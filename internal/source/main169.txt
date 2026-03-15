@@ -1,0 +1,104 @@
+void SUB_WRITEBUFFERS(qbs*_SUB_WRITEBUFFERS_STRING_SBNAME){
+qbs *tqbs;
+ptrszint tmp_long;
+int32 tmp_fileno;
+uint32 qbs_tmp_base=qbs_tmp_list_nexti;
+uint8 *tmp_mem_static_pointer=mem_static_pointer;
+uint32 tmp_cmem_sp=cmem_sp;
+#include "data169.txt"
+mem_lock *sf_mem_lock;
+new_mem_lock();
+sf_mem_lock=mem_lock_tmp;
+sf_mem_lock->type=3;
+if (is_error_pending()) goto exit_subfunc;
+do{
+if(!qbevent)break;evnt(24230,88,"sb_qb64pe_extension.bm");}while(r);
+S_34836:;
+if ((qbs_cleanup(qbs_tmp_base,qbs_notequal(_SUB_WRITEBUFFERS_STRING_SBNAME,qbs_new_txt_len("",0))))||is_error_pending()){
+if(qbevent){evnt(24230,90,"sb_qb64pe_extension.bm");if(r)goto S_34836;}
+S_34837:;
+fornext_value4047= 0 ;
+fornext_finalvalue4047=func_ubound(__ARRAY_STRING_SBUFN,1,1);
+fornext_step4047= 1 ;
+if (fornext_step4047<0) fornext_step_negative4047=1; else fornext_step_negative4047=0;
+if (is_error_pending()) goto fornext_error4047;
+goto fornext_entrylabel4047;
+while(1){
+fornext_value4047=fornext_step4047+(*_SUB_WRITEBUFFERS_INTEGER_BUF);
+fornext_entrylabel4047:
+*_SUB_WRITEBUFFERS_INTEGER_BUF=fornext_value4047;
+qbs_cleanup(qbs_tmp_base,0);
+if (fornext_step_negative4047){
+if (fornext_value4047<fornext_finalvalue4047) break;
+}else{
+if (fornext_value4047>fornext_finalvalue4047) break;
+}
+fornext_error4047:;
+if(qbevent){evnt(24230,91,"sb_qb64pe_extension.bm");if(r)goto S_34837;}
+S_34838:;
+if ((qbs_cleanup(qbs_tmp_base,qbs_equal(((qbs*)(((uint64*)(__ARRAY_STRING_SBUFN[0]))[array_check((*_SUB_WRITEBUFFERS_INTEGER_BUF)-__ARRAY_STRING_SBUFN[4],__ARRAY_STRING_SBUFN[5])])),_SUB_WRITEBUFFERS_STRING_SBNAME)))||is_error_pending()){
+if(qbevent){evnt(24230,92,"sb_qb64pe_extension.bm");if(r)goto S_34838;}
+do{
+goto fornext_exit_4046;
+if(!qbevent)break;evnt(24230,92,"sb_qb64pe_extension.bm");}while(r);
+}
+fornext_continue_4046:;
+}
+fornext_exit_4046:;
+S_34842:;
+if ((qbs_cleanup(qbs_tmp_base,-(*_SUB_WRITEBUFFERS_INTEGER_BUF>func_ubound(__ARRAY_STRING_SBUFN,1,1))))||is_error_pending()){
+if(qbevent){evnt(24230,94,"sb_qb64pe_extension.bm");if(r)goto S_34842;}
+do{
+goto exit_subfunc;
+if(!qbevent)break;evnt(24230,94,"sb_qb64pe_extension.bm");}while(r);
+}
+S_34845:;
+if ((FUNC_ISBUFCHANGED(_SUB_WRITEBUFFERS_INTEGER_BUF))||is_error_pending()){
+if(qbevent){evnt(24230,95,"sb_qb64pe_extension.bm");if(r)goto S_34845;}
+do{
+SUB_BUFTOFILE(_SUB_WRITEBUFFERS_INTEGER_BUF,((qbs*)(((uint64*)(__ARRAY_STRING_SBUFN[0]))[array_check((*_SUB_WRITEBUFFERS_INTEGER_BUF)-__ARRAY_STRING_SBUFN[4],__ARRAY_STRING_SBUFN[5])])));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(24230,95,"sb_qb64pe_extension.bm");}while(r);
+}
+}else{
+S_34849:;
+fornext_value4049= 0 ;
+fornext_finalvalue4049=func_ubound(__ARRAY_STRING_SBUFN,1,1);
+fornext_step4049= 1 ;
+if (fornext_step4049<0) fornext_step_negative4049=1; else fornext_step_negative4049=0;
+if (is_error_pending()) goto fornext_error4049;
+goto fornext_entrylabel4049;
+while(1){
+fornext_value4049=fornext_step4049+(*_SUB_WRITEBUFFERS_INTEGER_BUF);
+fornext_entrylabel4049:
+*_SUB_WRITEBUFFERS_INTEGER_BUF=fornext_value4049;
+qbs_cleanup(qbs_tmp_base,0);
+if (fornext_step_negative4049){
+if (fornext_value4049<fornext_finalvalue4049) break;
+}else{
+if (fornext_value4049>fornext_finalvalue4049) break;
+}
+fornext_error4049:;
+if(qbevent){evnt(24230,97,"sb_qb64pe_extension.bm");if(r)goto S_34849;}
+S_34850:;
+if ((qbs_cleanup(qbs_tmp_base,qbs_notequal(((qbs*)(((uint64*)(__ARRAY_STRING_SBUFN[0]))[array_check((*_SUB_WRITEBUFFERS_INTEGER_BUF)-__ARRAY_STRING_SBUFN[4],__ARRAY_STRING_SBUFN[5])])),qbs_new_txt_len("",0))))||is_error_pending()){
+if(qbevent){evnt(24230,98,"sb_qb64pe_extension.bm");if(r)goto S_34850;}
+S_34851:;
+if ((FUNC_ISBUFCHANGED(_SUB_WRITEBUFFERS_INTEGER_BUF))||is_error_pending()){
+if(qbevent){evnt(24230,99,"sb_qb64pe_extension.bm");if(r)goto S_34851;}
+do{
+SUB_BUFTOFILE(_SUB_WRITEBUFFERS_INTEGER_BUF,((qbs*)(((uint64*)(__ARRAY_STRING_SBUFN[0]))[array_check((*_SUB_WRITEBUFFERS_INTEGER_BUF)-__ARRAY_STRING_SBUFN[4],__ARRAY_STRING_SBUFN[5])])));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(24230,99,"sb_qb64pe_extension.bm");}while(r);
+}
+}
+fornext_continue_4048:;
+}
+fornext_exit_4048:;
+}
+exit_subfunc:;
+free_mem_lock(sf_mem_lock);
+#include "free169.txt"
+if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
+cmem_sp=tmp_cmem_sp;
+}

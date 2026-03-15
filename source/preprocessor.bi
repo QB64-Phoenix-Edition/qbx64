@@ -1,0 +1,487 @@
+$INCLUDEONCE
+
+'$INCLUDE:'logger.bi'
+
+TYPE Preprocessor_Line
+    content AS STRING
+    fileName AS STRING
+    lineNumber AS LONG
+END TYPE
+
+TYPE Preprocessor_Define
+    name AS STRING
+    value AS STRING
+END TYPE
+
+TYPE Preprocessor_StackEntry
+    isSkipping AS _BYTE
+    hasMetCondition AS _BYTE ' True if a block in this $IF-$ELSEIF-$ELSE chain has already been processed
+END TYPE
+
+REDIM SHARED Preprocessor_Lines(0 TO 0) AS Preprocessor_Line
+DIM SHARED Preprocessor_LineCount AS LONG
+
+REDIM SHARED __Preprocessor_Defines(0 TO 100) AS Preprocessor_Define
+DIM SHARED __Preprocessor_DefineCount AS LONG
+
+REDIM SHARED __Preprocessor_Stack(0 TO 100) AS Preprocessor_StackEntry
+DIM SHARED __Preprocessor_StackPtr AS LONG
+
+REDIM SHARED __Preprocessor_IncludedFiles(0 TO 100) AS STRING
+DIM SHARED __Preprocessor_IncludedFileCount AS LONG
+DIM SHARED __Preprocessor_ColorSet AS LONG
+DIM SHARED __Preprocessor_OsText AS STRING
+DIM SHARED __Preprocessor_IsWindows AS _BYTE
+DIM SHARED __Preprocessor_IsLinux AS _BYTE
+DIM SHARED __Preprocessor_IsMac AS _BYTE
+DIM SHARED __Preprocessor_Is32Bit AS _BYTE
+DIM SHARED __Preprocessor_IsArm AS _BYTE
+
+FUNCTION __Preprocessor_HasOsTag%% (osTag AS STRING)
+    __Preprocessor_HasOsTag = (INSTR(__Preprocessor_OsText, "[" + UCASE$(osTag) + "]") > 0)
+END FUNCTION
+
+SUB __Preprocessor_DetectPlatform
+    __Preprocessor_OsText = UCASE$(_OS$)
+    __Preprocessor_IsWindows = __Preprocessor_HasOsTag("WINDOWS")
+    __Preprocessor_IsLinux = __Preprocessor_HasOsTag("LINUX")
+    __Preprocessor_IsMac = __Preprocessor_HasOsTag("MACOSX")
+    __Preprocessor_Is32Bit = __Preprocessor_HasOsTag("32BIT")
+    __Preprocessor_IsArm = __Preprocessor_HasOsTag("ARM")
+END SUB
+
+SUB Preprocessor_Reset
+    Preprocessor_LineCount = 0
+    REDIM Preprocessor_Lines(0 TO 1000) AS Preprocessor_Line
+    __Preprocessor_DefineCount = 0
+    REDIM __Preprocessor_Defines(0 TO 100) AS Preprocessor_Define
+    __Preprocessor_StackPtr = 0
+    __Preprocessor_Stack(0).isSkipping = _FALSE
+    __Preprocessor_Stack(0).hasMetCondition = _TRUE
+    __Preprocessor_IncludedFileCount = 0
+    REDIM __Preprocessor_IncludedFiles(0 TO 100) AS STRING
+    __Preprocessor_ColorSet = 0
+
+    ' Set default defines
+    __Preprocessor_SetDefine "VERSION", "v1.0" ' TODO: Get actual version
+    __Preprocessor_SetDefine "_QB64PE_", "-1"
+    __Preprocessor_SetDefine "_SOCKETS_", "0"
+    __Preprocessor_DetectPlatform
+
+    __Preprocessor_SetDefine "WINDOWS", _IIF(__Preprocessor_IsWindows, "-1", "0")
+    __Preprocessor_SetDefine "WIN", _IIF(__Preprocessor_IsWindows, "-1", "0")
+    __Preprocessor_SetDefine "LINUX", _IIF(__Preprocessor_IsLinux, "-1", "0")
+    __Preprocessor_SetDefine "MAC", _IIF(__Preprocessor_IsMac, "-1", "0")
+    __Preprocessor_SetDefine "MACOSX", _IIF(__Preprocessor_IsMac, "-1", "0")
+    __Preprocessor_SetDefine "32BIT", _IIF(__Preprocessor_Is32Bit, "-1", "0")
+    __Preprocessor_SetDefine "64BIT", _IIF(__Preprocessor_Is32Bit, "0", "-1")
+    __Preprocessor_SetDefine "_ARM_", _IIF(__Preprocessor_IsArm, "-1", "0")
+END SUB
+
+FUNCTION __Preprocessor_PathEndsWith%% (fileName AS STRING, leafName AS STRING)
+    DIM fileUpper AS STRING: fileUpper = UCASE$(fileName)
+    DIM leafUpper AS STRING: leafUpper = UCASE$(leafName)
+
+    IF LEN(fileUpper) >= LEN(leafUpper) THEN
+        IF RIGHT$(fileUpper, LEN(leafUpper)) = leafUpper THEN
+            __Preprocessor_PathEndsWith = _TRUE
+            EXIT FUNCTION
+        END IF
+    END IF
+
+    __Preprocessor_PathEndsWith = _FALSE
+END FUNCTION
+
+FUNCTION __Preprocessor_GetMetaContent$ (lineContent AS STRING)
+    DIM trimmedLine AS STRING: trimmedLine = _TRIM$(lineContent)
+    DIM upperLine AS STRING: upperLine = UCASE$(trimmedLine)
+
+    IF LEFT$(trimmedLine, 1) = "$" THEN
+        __Preprocessor_GetMetaContent = _TRIM$(MID$(trimmedLine, 2))
+    ELSEIF LEFT$(upperLine, 3) = "REM" THEN
+        DIM remRest AS STRING: remRest = _TRIM$(MID$(trimmedLine, 4))
+        IF LEFT$(remRest, 1) = "$" THEN
+            __Preprocessor_GetMetaContent = _TRIM$(MID$(remRest, 2))
+        END IF
+    ELSEIF LEFT$(trimmedLine, 1) = _CHR_APOSTROPHE THEN
+        DIM commentRest AS STRING: commentRest = _TRIM$(MID$(trimmedLine, 2))
+        IF LEFT$(commentRest, 1) = "$" THEN
+            __Preprocessor_GetMetaContent = _TRIM$(MID$(commentRest, 2))
+        END IF
+    END IF
+END FUNCTION
+
+SUB __Preprocessor_AppendLine (fileName AS STRING, lineNumber AS LONG, lineContent AS STRING)
+    Preprocessor_LineCount = Preprocessor_LineCount + 1
+    IF Preprocessor_LineCount > UBOUND(Preprocessor_Lines) THEN
+        REDIM _PRESERVE Preprocessor_Lines(0 TO UBOUND(Preprocessor_Lines) + 1000) AS Preprocessor_Line
+    END IF
+    Preprocessor_Lines(Preprocessor_LineCount).content = lineContent
+    Preprocessor_Lines(Preprocessor_LineCount).fileName = fileName
+    Preprocessor_Lines(Preprocessor_LineCount).lineNumber = lineNumber
+END SUB
+
+FUNCTION __Preprocessor_GetIndent$ (lineContent AS STRING)
+    DIM i AS LONG
+    FOR i = 1 TO LEN(lineContent)
+        DIM c AS STRING: c = MID$(lineContent, i, 1)
+        IF c <> _CHR_SPACE _ANDALSO c <> _CHR_HT THEN EXIT FOR
+    NEXT
+
+    __Preprocessor_GetIndent = LEFT$(lineContent, i - 1)
+END FUNCTION
+
+FUNCTION __Preprocessor_StripComment$ (lineContent AS STRING)
+    DIM inString AS _BYTE: inString = _FALSE
+    DIM i AS LONG
+    FOR i = 1 TO LEN(lineContent)
+        DIM c AS STRING: c = MID$(lineContent, i, 1)
+        IF c = _CHR_QUOTE THEN
+            inString = NOT inString
+        ELSEIF c = _CHR_APOSTROPHE _ANDALSO NOT inString THEN
+            __Preprocessor_StripComment = LEFT$(lineContent, i - 1)
+            EXIT FUNCTION
+        END IF
+    NEXT
+
+    __Preprocessor_StripComment = lineContent
+END FUNCTION
+
+FUNCTION __Preprocessor_ReplaceIkw$ (lineContent AS STRING)
+    DIM result AS STRING: result = lineContent
+    DIM matchPos AS LONG: matchPos = INSTR(UCASE$(result), "_IKW_")
+    WHILE matchPos > 0
+        result = LEFT$(result, matchPos - 1) + "_" + MID$(result, matchPos + 5)
+        matchPos = INSTR(UCASE$(result), "_IKW_")
+    WEND
+    __Preprocessor_ReplaceIkw = result
+END FUNCTION
+
+SUB __Preprocessor_EmitColonStatements (fileName AS STRING, lineNumber AS LONG, indent AS STRING, statementText AS STRING)
+    DIM inString AS _BYTE: inString = _FALSE
+    DIM currentStatement AS STRING
+    DIM i AS LONG
+
+    FOR i = 1 TO LEN(statementText)
+        DIM c AS STRING: c = MID$(statementText, i, 1)
+        IF c = _CHR_QUOTE THEN
+            inString = NOT inString
+        END IF
+
+        IF c = _CHR_COLON _ANDALSO NOT inString THEN
+            currentStatement = _TRIM$(currentStatement)
+            IF LEN(currentStatement) > 0 THEN
+                __Preprocessor_AppendLine fileName, lineNumber, indent + currentStatement
+            END IF
+            currentStatement = ""
+        ELSE
+            currentStatement = currentStatement + c
+        END IF
+    NEXT
+
+    currentStatement = _TRIM$(currentStatement)
+    IF LEN(currentStatement) > 0 THEN
+        __Preprocessor_AppendLine fileName, lineNumber, indent + currentStatement
+    END IF
+END SUB
+
+SUB __Preprocessor_AddRegularLine (fileName AS STRING, lineNumber AS LONG, lineContent AS STRING)
+    IF __Preprocessor_PathEndsWith(fileName, "afterlastline.bm") THEN
+        DIM codePart AS STRING: codePart = __Preprocessor_StripComment(lineContent)
+        codePart = __Preprocessor_ReplaceIkw(codePart)
+        DIM ffPos AS LONG: ffPos = INSTR(UCASE$(codePart), "&HFF~%%")
+        WHILE ffPos > 0
+            codePart = LEFT$(codePart, ffPos - 1) + "255~%%" + MID$(codePart, ffPos + 7)
+            ffPos = INSTR(UCASE$(codePart), "&HFF~%%")
+        WEND
+        DIM maskPos AS LONG: maskPos = INSTR(UCASE$(codePart), " AND 255~%%")
+        WHILE maskPos > 0
+            codePart = LEFT$(codePart, maskPos - 1) + MID$(codePart, maskPos + 11)
+            maskPos = INSTR(UCASE$(codePart), " AND 255~%%")
+        WEND
+
+        IF LEN(_TRIM$(codePart)) = 0 THEN EXIT SUB
+
+        DIM indent AS STRING: indent = __Preprocessor_GetIndent(codePart)
+        DIM trimmedLine AS STRING: trimmedLine = _TRIM$(codePart)
+        DIM upperTrimmed AS STRING: upperTrimmed = UCASE$(trimmedLine)
+
+        IF LEFT$(upperTrimmed, 4) = "DIM " _ANDALSO INSTR(trimmedLine, ",") > 0 THEN
+            DIM dimItems AS STRING: dimItems = MID$(trimmedLine, 5)
+            DIM currentItem AS STRING
+            DIM j AS LONG
+
+            FOR j = 1 TO LEN(dimItems)
+                DIM dimChar AS STRING: dimChar = MID$(dimItems, j, 1)
+                IF dimChar = "," THEN
+                    currentItem = _TRIM$(currentItem)
+                    IF LEN(currentItem) > 0 THEN
+                        __Preprocessor_AppendLine fileName, lineNumber, indent + "DIM " + currentItem
+                    END IF
+                    currentItem = ""
+                ELSE
+                    currentItem = currentItem + dimChar
+                END IF
+            NEXT
+
+            currentItem = _TRIM$(currentItem)
+            IF LEN(currentItem) > 0 THEN
+                __Preprocessor_AppendLine fileName, lineNumber, indent + "DIM " + currentItem
+            END IF
+            EXIT SUB
+        END IF
+
+        IF LEFT$(upperTrimmed, 3) = "IF " THEN
+            DIM thenPos AS LONG: thenPos = INSTR(upperTrimmed, " THEN ")
+            IF thenPos > 0 THEN
+                DIM inlineBody AS STRING: inlineBody = _TRIM$(MID$(trimmedLine, thenPos + 6))
+                IF LEN(inlineBody) > 0 THEN
+                    __Preprocessor_AppendLine fileName, lineNumber, indent + _TRIM$(LEFT$(trimmedLine, thenPos + 4))
+                    __Preprocessor_EmitColonStatements fileName, lineNumber, indent + "    ", inlineBody
+                    __Preprocessor_AppendLine fileName, lineNumber, indent + "END IF"
+                    EXIT SUB
+                END IF
+            END IF
+        END IF
+
+        __Preprocessor_EmitColonStatements fileName, lineNumber, indent, trimmedLine
+        EXIT SUB
+    END IF
+
+    __Preprocessor_AppendLine fileName, lineNumber, lineContent
+END SUB
+
+SUB Preprocessor_ProcessProgram (sourceFile AS STRING, colorSet AS LONG)
+    IF NOT __Preprocessor_PathEndsWith(sourceFile, "beforefirstline.bi") THEN
+        Preprocessor_Process "internal/support/include/beforefirstline.bi"
+
+        IF colorSet = 1 THEN
+            IF NOT __Preprocessor_PathEndsWith(sourceFile, "color0.bi") AND NOT __Preprocessor_PathEndsWith(sourceFile, "color32.bi") THEN
+                Preprocessor_Process "internal/support/color/color0.bi"
+            END IF
+        ELSEIF colorSet = 2 THEN
+            IF NOT __Preprocessor_PathEndsWith(sourceFile, "color0.bi") AND NOT __Preprocessor_PathEndsWith(sourceFile, "color32.bi") THEN
+                Preprocessor_Process "internal/support/color/color32.bi"
+            END IF
+        END IF
+    END IF
+
+    Preprocessor_Process sourceFile
+
+    IF NOT __Preprocessor_PathEndsWith(sourceFile, "aftermain.bas") THEN
+        Preprocessor_Process "internal/support/include/aftermain.bas"
+    END IF
+
+    IF NOT __Preprocessor_PathEndsWith(sourceFile, "afterlastline.bm") THEN
+        Preprocessor_Process "internal/support/include/afterlastline.bm"
+    END IF
+END SUB
+
+FUNCTION __Preprocessor_GetDefineValue$ (defName AS STRING)
+    DIM i AS LONG
+    DIM nameUpper AS STRING: nameUpper = UCASE$(defName)
+    FOR i = 1 TO __Preprocessor_DefineCount
+        IF UCASE$(__Preprocessor_Defines(i).name) = nameUpper THEN
+            __Preprocessor_GetDefineValue = __Preprocessor_Defines(i).value
+            EXIT FUNCTION
+        END IF
+    NEXT
+    __Preprocessor_GetDefineValue = "0" ' Default to 0/False
+END FUNCTION
+
+SUB __Preprocessor_SetDefine (defName AS STRING, value AS STRING)
+    DIM i AS LONG
+    DIM nameUpper AS STRING: nameUpper = UCASE$(defName)
+    FOR i = 1 TO __Preprocessor_DefineCount
+        IF UCASE$(__Preprocessor_Defines(i).name) = nameUpper THEN
+            __Preprocessor_Defines(i).value = value
+            EXIT SUB
+        END IF
+    NEXT
+    __Preprocessor_DefineCount = __Preprocessor_DefineCount + 1
+    IF __Preprocessor_DefineCount > UBOUND(__Preprocessor_Defines) THEN
+        REDIM _PRESERVE __Preprocessor_Defines(0 TO UBOUND(__Preprocessor_Defines) + 100) AS Preprocessor_Define
+    END IF
+    __Preprocessor_Defines(__Preprocessor_DefineCount).name = defName
+    __Preprocessor_Defines(__Preprocessor_DefineCount).value = value
+END SUB
+
+FUNCTION __Preprocessor_EvaluateCondition%% (condition AS STRING)
+    ' Simple condition evaluator: "VAR = VAL" or "VAR"
+    DIM cond AS STRING: cond = _TRIM$(UCASE$(condition))
+    DIM equalPos AS LONG: equalPos = INSTR(cond, "=")
+    
+    IF equalPos > 0 THEN
+        DIM varName AS STRING: varName = _TRIM$(LEFT$(cond, equalPos - 1))
+        DIM value AS STRING: value = _TRIM$(MID$(cond, equalPos + 1))
+        IF __Preprocessor_GetDefineValue(varName) = value THEN
+            __Preprocessor_EvaluateCondition = _TRUE
+        ELSE
+            __Preprocessor_EvaluateCondition = _FALSE
+        END IF
+    ELSE
+        ' Treat as boolean (non-zero is true)
+        IF VAL(__Preprocessor_GetDefineValue(cond)) <> 0 THEN
+            __Preprocessor_EvaluateCondition = _TRUE
+        ELSE
+            __Preprocessor_EvaluateCondition = _FALSE
+        END IF
+    END IF
+END FUNCTION
+
+SUB Preprocessor_Process (fileName AS STRING)
+    ' Normalize path to avoid double-including the same file with different paths
+    ' This is a simple normalization for now
+    DIM normFileName AS STRING: normFileName = fileName ' TODO: Get absolute path
+
+    ' Check for $INCLUDEONCE
+    DIM i AS LONG
+    FOR i = 1 TO __Preprocessor_IncludedFileCount
+        IF __Preprocessor_IncludedFiles(i) = normFileName THEN
+            Logger_Trace "Skipping already included file: " + normFileName
+            EXIT SUB
+        END IF
+    NEXT
+
+    __Preprocessor_IncludedFileCount = __Preprocessor_IncludedFileCount + 1
+    IF __Preprocessor_IncludedFileCount > UBOUND(__Preprocessor_IncludedFiles) THEN
+        REDIM _PRESERVE __Preprocessor_IncludedFiles(0 TO UBOUND(__Preprocessor_IncludedFiles) + 100) AS STRING
+    END IF
+    __Preprocessor_IncludedFiles(__Preprocessor_IncludedFileCount) = normFileName
+
+    Logger_Trace "Preprocessing: " + fileName
+
+    DIM f AS LONG: f = FREEFILE
+    OPEN fileName FOR INPUT AS #f
+    
+    DIM currentLineNumber AS LONG: currentLineNumber = 0
+    
+    WHILE NOT EOF(f)
+        DIM lineContent AS STRING
+        LINE INPUT #f, lineContent
+        currentLineNumber = currentLineNumber + 1
+
+        DIM metaContent AS STRING: metaContent = __Preprocessor_GetMetaContent(lineContent)
+
+        IF LEN(metaContent) > 0 THEN
+            ' Process metacommand
+            ' Remove any spaces after $
+            ' We need a case-insensitive version for command matching, but case-sensitive for content
+            DIM metaContentUpper AS STRING: metaContentUpper = UCASE$(metaContent)
+
+            IF LEFT$(metaContentUpper, 4) = "LET " THEN
+                IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping THEN
+                    DIM letRest AS STRING: letRest = _TRIM$(MID$(metaContent, 5))
+                    DIM eqPos AS LONG: eqPos = INSTR(letRest, "=")
+                    IF eqPos > 0 THEN
+                        DIM vName AS STRING: vName = _TRIM$(LEFT$(letRest, eqPos - 1))
+                        DIM vVal AS STRING: vVal = _TRIM$(MID$(letRest, eqPos + 1))
+                        __Preprocessor_SetDefine vName, vVal
+                    END IF
+                END IF
+            ELSEIF LEFT$(metaContentUpper, 3) = "IF " THEN
+                __Preprocessor_StackPtr = __Preprocessor_StackPtr + 1
+                IF __Preprocessor_StackPtr > UBOUND(__Preprocessor_Stack) THEN
+                    REDIM _PRESERVE __Preprocessor_Stack(0 TO UBOUND(__Preprocessor_Stack) + 100) AS Preprocessor_StackEntry
+                END IF
+
+                IF __Preprocessor_Stack(__Preprocessor_StackPtr - 1).isSkipping THEN
+                    __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping = _TRUE
+                    __Preprocessor_Stack(__Preprocessor_StackPtr).hasMetCondition = _TRUE ' Don't care
+                ELSE
+                    DIM ifCond AS STRING: ifCond = _TRIM$(MID$(metaContent, 4))
+                    ' Remove " THEN" if present (case insensitive)
+                    IF UCASE$(RIGHT$(ifCond, 5)) = " THEN" THEN ifCond = LEFT$(ifCond, LEN(ifCond) - 5)
+
+                    IF __Preprocessor_EvaluateCondition(ifCond) THEN
+                        __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping = _FALSE
+                        __Preprocessor_Stack(__Preprocessor_StackPtr).hasMetCondition = _TRUE
+                    ELSE
+                        __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping = _TRUE
+                        __Preprocessor_Stack(__Preprocessor_StackPtr).hasMetCondition = _FALSE
+                    END IF
+                END IF
+            ELSEIF LEFT$(metaContentUpper, 7) = "ELSEIF " THEN
+                IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr - 1).isSkipping THEN
+                    IF __Preprocessor_Stack(__Preprocessor_StackPtr).hasMetCondition THEN
+                        __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping = _TRUE
+                    ELSE
+                        DIM elseifCond AS STRING: elseifCond = _TRIM$(MID$(metaContent, 8))
+                        ' Remove " THEN" if present (case insensitive)
+                        IF UCASE$(RIGHT$(elseifCond, 5)) = " THEN" THEN elseifCond = LEFT$(elseifCond, LEN(elseifCond) - 5)
+
+                        IF __Preprocessor_EvaluateCondition(elseifCond) THEN
+                            __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping = _FALSE
+                            __Preprocessor_Stack(__Preprocessor_StackPtr).hasMetCondition = _TRUE
+                        END IF
+                    END IF
+                END IF
+            ELSEIF metaContentUpper = "ELSE" THEN
+                IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr - 1).isSkipping THEN
+                    IF __Preprocessor_Stack(__Preprocessor_StackPtr).hasMetCondition THEN
+                        __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping = _TRUE
+                    ELSE
+                        __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping = _FALSE
+                        __Preprocessor_Stack(__Preprocessor_StackPtr).hasMetCondition = _TRUE
+                    END IF
+                END IF
+            ELSEIF metaContentUpper = "END IF" OR metaContentUpper = "ENDIF" THEN
+                IF __Preprocessor_StackPtr > 0 THEN
+                    __Preprocessor_StackPtr = __Preprocessor_StackPtr - 1
+                ELSE
+                    Logger_Error "Mismatched $END IF in " + fileName + " at line" + STR$(currentLineNumber)
+                END IF
+            ELSEIF metaContentUpper = "COLOR:0" THEN
+                IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping THEN
+                    IF __Preprocessor_ColorSet = 2 THEN
+                        Logger_Error "$COLOR:32 already set, cannot use both color sets together"
+                        SYSTEM 1
+                    END IF
+                    __Preprocessor_ColorSet = 1
+                END IF
+            ELSEIF metaContentUpper = "COLOR:32" THEN
+                IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping THEN
+                    IF __Preprocessor_ColorSet = 1 THEN
+                        Logger_Error "$COLOR:0 already set, cannot use both color sets together"
+                        SYSTEM 1
+                    END IF
+                    __Preprocessor_ColorSet = 2
+                END IF
+            ELSEIF LEFT$(metaContentUpper, 7) = "INCLUDE" AND MID$(metaContentUpper, 8, 4) <> "ONCE" THEN
+                IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping THEN
+                    ' Find the start of the filename (after : or space)
+                    DIM startPos AS LONG: startPos = 8
+                    WHILE startPos <= LEN(metaContent)
+                        DIM char AS STRING: char = MID$(metaContent, startPos, 1)
+                        IF char = _CHR_COLON OR char = _CHR_SPACE OR char = _CHR_HT THEN
+                            startPos = startPos + 1
+                        ELSE
+                            EXIT WHILE
+                        END IF
+                    WEND
+
+                    DIM includeFile AS STRING: includeFile = _TRIM$(MID$(metaContent, startPos))
+                    ' Handle both 'file' and "file"
+                    IF (LEFT$(includeFile, 1) = _CHR_APOSTROPHE AND RIGHT$(includeFile, 1) = _CHR_APOSTROPHE) OR (LEFT$(includeFile, 1) = _CHR_QUOTE AND RIGHT$(includeFile, 1) = _CHR_QUOTE) THEN
+                        includeFile = MID$(includeFile, 2, LEN(includeFile) - 2)
+                    END IF
+
+                    IF _FILEEXISTS(includeFile) THEN
+                        Preprocessor_Process includeFile
+                    ELSE
+                        Logger_Warning "Could not find include file: " + includeFile
+                    END IF
+                END IF
+            ELSEIF metaContentUpper = "INCLUDEONCE" THEN
+                ' Handled at the start of Preprocessor_Process
+            END IF
+        ELSE
+            ' Regular line
+            IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping THEN
+                __Preprocessor_AddRegularLine fileName, currentLineNumber, lineContent
+            END IF
+        END IF
+    WEND
+    
+    CLOSE #f
+END SUB

@@ -1,0 +1,2638 @@
+$INCLUDEONCE
+
+'$INCLUDE:'symbols.bi'
+'$INCLUDE:'parser.bi'
+
+DECLARE SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
+
+FUNCTION __CodegenCpp_GetCType$ (dataType AS LONG)
+    SELECT CASE dataType
+        CASE SYMBOLS_TYPE_LONG: __CodegenCpp_GetCType = "int32_t"
+        CASE SYMBOLS_TYPE_STRING: __CodegenCpp_GetCType = "qbs*"
+        CASE SYMBOLS_TYPE_BYTE: __CodegenCpp_GetCType = "int8_t"
+        CASE SYMBOLS_TYPE_INTEGER: __CodegenCpp_GetCType = "int16_t"
+        CASE SYMBOLS_TYPE_INTEGER64: __CodegenCpp_GetCType = "int64_t"
+        CASE SYMBOLS_TYPE_SINGLE: __CodegenCpp_GetCType = "float"
+        CASE SYMBOLS_TYPE_DOUBLE: __CodegenCpp_GetCType = "double"
+        CASE SYMBOLS_TYPE_FLOAT: __CodegenCpp_GetCType = "long double"
+        CASE SYMBOLS_TYPE_UBYTE: __CodegenCpp_GetCType = "uint8_t"
+        CASE SYMBOLS_TYPE_UINTEGER: __CodegenCpp_GetCType = "uint16_t"
+        CASE SYMBOLS_TYPE_ULONG: __CodegenCpp_GetCType = "uint32_t"
+        CASE SYMBOLS_TYPE_UINTEGER64: __CodegenCpp_GetCType = "uint64_t"
+        CASE SYMBOLS_TYPE_OFFSET: __CodegenCpp_GetCType = "intptr_t"
+        CASE SYMBOLS_TYPE_UOFFSET: __CodegenCpp_GetCType = "uintptr_t"
+        CASE SYMBOLS_TYPE_MEM: __CodegenCpp_GetCType = "mem_block"
+        CASE SYMBOLS_TYPE_BIT: __CodegenCpp_GetCType = "int64_t"
+        CASE SYMBOLS_TYPE_UBIT: __CodegenCpp_GetCType = "uint64_t"
+        CASE ELSE: __CodegenCpp_GetCType = "int32_t"
+    END SELECT
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetStorageCType$ (dataType AS LONG)
+    IF dataType = SYMBOLS_TYPE_FLOAT THEN
+        __CodegenCpp_GetStorageCType = "__qb64pe_float"
+    ELSE
+        __CodegenCpp_GetStorageCType = __CodegenCpp_GetCType(dataType)
+    END IF
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetCPrefix$ (dataType AS LONG)
+    SELECT CASE dataType
+        CASE SYMBOLS_TYPE_LONG: __CodegenCpp_GetCPrefix = "__long_"
+        CASE SYMBOLS_TYPE_STRING: __CodegenCpp_GetCPrefix = "__str_"
+        CASE SYMBOLS_TYPE_BYTE: __CodegenCpp_GetCPrefix = "__byte_"
+        CASE SYMBOLS_TYPE_INTEGER: __CodegenCpp_GetCPrefix = "__int_"
+        CASE SYMBOLS_TYPE_INTEGER64: __CodegenCpp_GetCPrefix = "__int64_"
+        CASE SYMBOLS_TYPE_SINGLE: __CodegenCpp_GetCPrefix = "__sng_"
+        CASE SYMBOLS_TYPE_DOUBLE: __CodegenCpp_GetCPrefix = "__dbl_"
+        CASE SYMBOLS_TYPE_FLOAT: __CodegenCpp_GetCPrefix = "__flt_"
+        CASE SYMBOLS_TYPE_UBYTE: __CodegenCpp_GetCPrefix = "__ubyte_"
+        CASE SYMBOLS_TYPE_UINTEGER: __CodegenCpp_GetCPrefix = "__uint_"
+        CASE SYMBOLS_TYPE_ULONG: __CodegenCpp_GetCPrefix = "__ulong_"
+        CASE SYMBOLS_TYPE_UINTEGER64: __CodegenCpp_GetCPrefix = "__uint64_"
+        CASE SYMBOLS_TYPE_OFFSET: __CodegenCpp_GetCPrefix = "__offset_"
+        CASE SYMBOLS_TYPE_UOFFSET: __CodegenCpp_GetCPrefix = "__uoffset_"
+        CASE SYMBOLS_TYPE_MEM: __CodegenCpp_GetCPrefix = "__mem_"
+        CASE SYMBOLS_TYPE_BIT: __CodegenCpp_GetCPrefix = "__bit_"
+        CASE SYMBOLS_TYPE_UBIT: __CodegenCpp_GetCPrefix = "__ubit_"
+        CASE SYMBOLS_TYPE_UDT: __CodegenCpp_GetCPrefix = "__udt_"
+        CASE ELSE: __CodegenCpp_GetCPrefix = "__long_"
+    END SELECT
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetNumberLiteralType%% (literalValue AS STRING)
+    DIM upperLiteral AS STRING: upperLiteral = UCASE$(literalValue)
+
+    DIM suffixType AS LONG: suffixType = Symbols_GetTypeFromSuffix(literalValue, SYMBOLS_TYPE_UNKNOWN)
+    IF suffixType <> SYMBOLS_TYPE_UNKNOWN THEN
+        __CodegenCpp_GetNumberLiteralType = suffixType
+        EXIT FUNCTION
+    END IF
+
+    IF INSTR(upperLiteral, "F") > 0 THEN
+        __CodegenCpp_GetNumberLiteralType = SYMBOLS_TYPE_FLOAT
+    ELSEIF INSTR(upperLiteral, "E") > 0 THEN
+        __CodegenCpp_GetNumberLiteralType = SYMBOLS_TYPE_SINGLE
+    ELSEIF INSTR(upperLiteral, "D") > 0 _ORELSE INSTR(upperLiteral, ".") > 0 THEN
+        __CodegenCpp_GetNumberLiteralType = SYMBOLS_TYPE_DOUBLE
+    ELSE
+        __CodegenCpp_GetNumberLiteralType = SYMBOLS_TYPE_LONG
+    END IF
+END FUNCTION
+
+FUNCTION __CodegenCpp_FormatNumberLiteral$ (literalValue AS STRING)
+    DIM suffixValue AS STRING: suffixValue = UCASE$(Symbols_GetSuffix(literalValue))
+    DIM normalizedValue AS STRING: normalizedValue = literalValue
+    IF LEN(suffixValue) > 0 THEN
+        normalizedValue = LEFT$(literalValue, LEN(literalValue) - LEN(suffixValue))
+    END IF
+
+    DIM upperBase AS STRING: upperBase = UCASE$(normalizedValue)
+    DIM i AS LONG
+    FOR i = 1 TO LEN(normalizedValue)
+        DIM c AS STRING: c = MID$(normalizedValue, i, 1)
+        IF UCASE$(c) = "D" _ORELSE UCASE$(c) = "F" THEN MID$(normalizedValue, i, 1) = "e"
+    NEXT
+
+    SELECT CASE suffixValue
+        CASE "!"
+            __CodegenCpp_FormatNumberLiteral = normalizedValue + "f"
+        CASE "##"
+            __CodegenCpp_FormatNumberLiteral = normalizedValue + "l"
+        CASE "#", "%", "&", "%%", "&&", "~%%", "~%", "~&", "~&&", "%&", "~%&"
+            __CodegenCpp_FormatNumberLiteral = normalizedValue
+        CASE ELSE
+            IF INSTR(upperBase, "F") > 0 THEN
+                __CodegenCpp_FormatNumberLiteral = normalizedValue + "l"
+            ELSE
+                __CodegenCpp_FormatNumberLiteral = normalizedValue
+            END IF
+    END SELECT
+END FUNCTION
+
+FUNCTION __CodegenCpp_EscapeString$ (value AS STRING)
+    DIM result AS STRING
+    DIM i AS LONG
+    FOR i = 1 TO LEN(value)
+        DIM c AS LONG: c = ASC(value, i)
+        SELECT CASE c
+            CASE _ASC_QUOTE
+                result = result + _CHR_BACKSLASH + _CHR_QUOTE
+            CASE _ASC_BACKSLASH
+                result = result + "\\"
+            CASE _ASC_SPACE TO _ASC_TILDE
+                result = result + CHR$(c)
+            CASE ELSE
+                DIM octValue AS STRING: octValue = OCT$(c)
+                WHILE LEN(octValue) < 3
+                    octValue = "0" + octValue
+                WEND
+                result = result + "\" + octValue
+        END SELECT
+    NEXT
+    __CodegenCpp_EscapeString = result
+END FUNCTION
+
+FUNCTION __CodegenCpp_NormalizeConstFloatText$ (text AS STRING, suffixValue AS STRING)
+    DIM i AS LONG
+    FOR i = 1 TO LEN(text)
+        DIM c AS STRING: c = MID$(text, i, 1)
+        IF UCASE$(c) = "D" _ORELSE UCASE$(c) = "F" THEN MID$(text, i, 1) = "E"
+    NEXT
+
+    DIM upperText AS STRING: upperText = UCASE$(text)
+    IF INSTR(text, ".") = 0 _ANDALSO INSTR(upperText, "E") = 0 THEN text = text + ".0"
+
+    __CodegenCpp_NormalizeConstFloatText = text + suffixValue
+END FUNCTION
+
+FUNCTION __CodegenCpp_FormatConstFloat$ (value AS _FLOAT, dataType AS LONG)
+    SELECT CASE dataType
+        CASE SYMBOLS_TYPE_SINGLE
+            DIM tSingle AS SINGLE: tSingle = value
+            __CodegenCpp_FormatConstFloat = __CodegenCpp_NormalizeConstFloatText(_TRIM$(STR$(tSingle)), "")
+        CASE SYMBOLS_TYPE_DOUBLE
+            DIM tDouble AS DOUBLE: tDouble = value
+            __CodegenCpp_FormatConstFloat = __CodegenCpp_NormalizeConstFloatText(_TRIM$(STR$(tDouble)), "")
+        CASE ELSE
+            DIM tFloat AS _FLOAT: tFloat = value
+            __CodegenCpp_FormatConstFloat = __CodegenCpp_NormalizeConstFloatText(_TRIM$(STR$(tFloat)), "l")
+    END SELECT
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetHexChars%% (nodeIdx AS LONG)
+    DIM dataType AS LONG: dataType = __CodegenCpp_GetNodeType(nodeIdx)
+
+    SELECT CASE dataType
+        CASE SYMBOLS_TYPE_BYTE, SYMBOLS_TYPE_UBYTE, SYMBOLS_TYPE_INTEGER, SYMBOLS_TYPE_UINTEGER, SYMBOLS_TYPE_LONG, SYMBOLS_TYPE_ULONG, SYMBOLS_TYPE_OFFSET, SYMBOLS_TYPE_UOFFSET
+            __CodegenCpp_GetHexChars = Symbols_GetTypeSizeBytes(dataType) * 2
+        CASE SYMBOLS_TYPE_INTEGER64, SYMBOLS_TYPE_UINTEGER64
+            DIM symIdx AS LONG
+            IF nodeIdx <> 0 THEN
+                IF Parser_Nodes(nodeIdx).nodeType = PARSER_NODE_TYPE_IDENTIFIER THEN
+                    symIdx = Symbols_GetIdx(Parser_Nodes(nodeIdx).value)
+                END IF
+            END IF
+
+            IF symIdx <> 0 THEN
+                IF Symbols_Symbols(symIdx).isConstant THEN
+                    __CodegenCpp_GetHexChars = 0
+                ELSE
+                    __CodegenCpp_GetHexChars = Symbols_GetTypeSizeBytes(dataType) * 2
+                END IF
+            ELSE
+                __CodegenCpp_GetHexChars = 0
+            END IF
+        CASE ELSE
+            __CodegenCpp_GetHexChars = Symbols_GetTypeSizeBytes(SYMBOLS_TYPE_LONG) * 2
+    END SELECT
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetTypeLiteralNodeType%% (nodeIdx AS LONG)
+    IF nodeIdx <> 0 THEN
+        IF Parser_Nodes(nodeIdx).nodeType = PARSER_NODE_TYPE_TYPE_LITERAL THEN
+            __CodegenCpp_GetTypeLiteralNodeType = VAL(Parser_Nodes(nodeIdx).value)
+            EXIT FUNCTION
+        END IF
+    END IF
+
+    __CodegenCpp_GetTypeLiteralNodeType = SYMBOLS_TYPE_UNKNOWN
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetTypeSizeExpr$ (dataType AS LONG)
+    DIM typeSize AS LONG: typeSize = Symbols_GetTypeSizeBytes(dataType)
+    IF typeSize > 0 THEN
+        __CodegenCpp_GetTypeSizeExpr = _TRIM$(STR$(typeSize))
+    ELSEIF dataType = SYMBOLS_TYPE_MEM THEN
+        __CodegenCpp_GetTypeSizeExpr = "sizeof(mem_block)"
+    ELSE
+        __CodegenCpp_GetTypeSizeExpr = ""
+    END IF
+END FUNCTION
+
+FUNCTION __CodegenCpp_TryEvalConstInt64%% (nodeIdx AS LONG, value AS _INTEGER64)
+    IF nodeIdx = 0 THEN EXIT FUNCTION
+
+    DIM node AS Parser_Node: node = Parser_Nodes(nodeIdx)
+    SELECT CASE node.nodeType
+        CASE PARSER_NODE_TYPE_NUMBER_LITERAL
+            value = VAL(node.value)
+            __CodegenCpp_TryEvalConstInt64 = _TRUE
+
+        CASE PARSER_NODE_TYPE_IDENTIFIER
+            DIM symIdx AS LONG: symIdx = Symbols_GetIdx(node.value)
+            IF symIdx <> 0 _ANDALSO Symbols_Symbols(symIdx).isConstant THEN
+                IF Symbols_IsUnsignedType(Symbols_Symbols(symIdx).dataType) THEN
+                    value = Symbols_Symbols(symIdx).constUIntValue
+                ELSEIF Symbols_IsFloatType(Symbols_Symbols(symIdx).dataType) THEN
+                    value = Symbols_Symbols(symIdx).constFloatValue
+                ELSE
+                    value = Symbols_Symbols(symIdx).constIntValue
+                END IF
+                __CodegenCpp_TryEvalConstInt64 = _TRUE
+            END IF
+
+        CASE PARSER_NODE_TYPE_UNARY_OP
+            DIM unaryValue AS _INTEGER64
+            IF __CodegenCpp_TryEvalConstInt64(node.firstChild, unaryValue) THEN
+                SELECT CASE node.value
+                    CASE "+"
+                        value = unaryValue
+                        __CodegenCpp_TryEvalConstInt64 = _TRUE
+                    CASE "-"
+                        value = -unaryValue
+                        __CodegenCpp_TryEvalConstInt64 = _TRUE
+                END SELECT
+            END IF
+
+        CASE PARSER_NODE_TYPE_BINARY_OP
+            DIM leftValue AS _INTEGER64
+            DIM rightValue AS _INTEGER64
+            IF __CodegenCpp_TryEvalConstInt64(node.firstChild, leftValue) THEN
+                DIM rightNode AS LONG: rightNode = Parser_Nodes(node.firstChild).nextSibling
+                IF __CodegenCpp_TryEvalConstInt64(rightNode, rightValue) THEN
+                    SELECT CASE node.value
+                        CASE "+"
+                            value = leftValue + rightValue
+                            __CodegenCpp_TryEvalConstInt64 = _TRUE
+                        CASE "-"
+                            value = leftValue - rightValue
+                            __CodegenCpp_TryEvalConstInt64 = _TRUE
+                        CASE "*"
+                            value = leftValue * rightValue
+                            __CodegenCpp_TryEvalConstInt64 = _TRUE
+                        CASE "\"
+                            IF rightValue <> 0 THEN
+                                value = leftValue \ rightValue
+                                __CodegenCpp_TryEvalConstInt64 = _TRUE
+                            END IF
+                        CASE "/"
+                            IF rightValue <> 0 THEN
+                                value = leftValue \ rightValue
+                                __CodegenCpp_TryEvalConstInt64 = _TRUE
+                            END IF
+                        CASE "MOD"
+                            IF rightValue <> 0 THEN
+                                value = leftValue MOD rightValue
+                                __CodegenCpp_TryEvalConstInt64 = _TRUE
+                            END IF
+                    END SELECT
+                END IF
+            END IF
+    END SELECT
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetRangeConstCount&& (rangeIdx AS LONG)
+    DIM totalCount AS _INTEGER64: totalCount = 1
+    DIM currentRange AS LONG: currentRange = rangeIdx
+
+    WHILE currentRange <> 0
+        DIM lowerIdx AS LONG: lowerIdx = Parser_Nodes(currentRange).firstChild
+        DIM upperIdx AS LONG: upperIdx = Parser_Nodes(lowerIdx).nextSibling
+        DIM lowerValue AS _INTEGER64
+        DIM upperValue AS _INTEGER64
+        IF NOT __CodegenCpp_TryEvalConstInt64(lowerIdx, lowerValue) THEN
+            __CodegenCpp_GetRangeConstCount = 0
+            EXIT FUNCTION
+        END IF
+        IF NOT __CodegenCpp_TryEvalConstInt64(upperIdx, upperValue) THEN
+            __CodegenCpp_GetRangeConstCount = 0
+            EXIT FUNCTION
+        END IF
+
+        totalCount = totalCount * (upperValue - lowerValue + 1)
+        currentRange = Parser_Nodes(currentRange).nextSibling
+    WEND
+
+    __CodegenCpp_GetRangeConstCount = totalCount
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetUdtSizeBytes&& (udtName AS STRING)
+    DIM uIdx AS LONG: uIdx = Symbols_GetUDTIdx(udtName)
+    IF uIdx = 0 THEN EXIT FUNCTION
+
+    DIM totalBytes AS _INTEGER64
+    DIM memberIdx AS LONG
+    FOR memberIdx = Symbols_UDTs(uIdx).memberStart TO Symbols_UDTs(uIdx).memberStart + Symbols_UDTs(uIdx).memberCount - 1
+        DIM memberBytes AS _INTEGER64
+        SELECT CASE Symbols_UDTMembers(memberIdx).dataType
+            CASE SYMBOLS_TYPE_STRING
+                IF Symbols_UDTMembers(memberIdx).fixedStringLength > 0 THEN
+                    memberBytes = Symbols_UDTMembers(memberIdx).fixedStringLength
+                ELSE
+                    memberBytes = _SIZE_OF_OFFSET
+                END IF
+            CASE SYMBOLS_TYPE_UDT
+                memberBytes = __CodegenCpp_GetUdtSizeBytes(Symbols_UDTMembers(memberIdx).udtName)
+            CASE ELSE
+                memberBytes = Symbols_GetTypeSizeBytes(Symbols_UDTMembers(memberIdx).dataType)
+        END SELECT
+
+        IF Symbols_UDTMembers(memberIdx).isArray THEN
+            DIM arrayCount AS _INTEGER64: arrayCount = __CodegenCpp_GetRangeConstCount(Symbols_UDTMembers(memberIdx).arrayRangeNode)
+            IF arrayCount <= 0 THEN
+                __CodegenCpp_GetUdtSizeBytes = 0
+                EXIT FUNCTION
+            END IF
+            memberBytes = memberBytes * arrayCount
+        END IF
+
+        totalBytes = totalBytes + memberBytes
+    NEXT
+
+    __CodegenCpp_GetUdtSizeBytes = totalBytes
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetValCallType%% (nodeIdx AS LONG)
+    __CodegenCpp_GetValCallType = SYMBOLS_TYPE_DOUBLE
+
+    IF nodeIdx = 0 THEN EXIT FUNCTION
+
+    DIM firstArg AS LONG: firstArg = Parser_Nodes(nodeIdx).firstChild
+    DIM secondArg AS LONG: secondArg = 0
+    IF firstArg <> 0 THEN secondArg = Parser_Nodes(firstArg).nextSibling
+
+    DIM targetType AS LONG: targetType = __CodegenCpp_GetTypeLiteralNodeType(secondArg)
+    IF targetType <> SYMBOLS_TYPE_UNKNOWN THEN
+        __CodegenCpp_GetValCallType = targetType
+    END IF
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetCastCallType%% (nodeIdx AS LONG)
+    __CodegenCpp_GetCastCallType = SYMBOLS_TYPE_UNKNOWN
+
+    IF nodeIdx = 0 THEN EXIT FUNCTION
+
+    DIM firstArg AS LONG: firstArg = Parser_Nodes(nodeIdx).firstChild
+    DIM targetType AS LONG: targetType = __CodegenCpp_GetTypeLiteralNodeType(firstArg)
+    IF targetType <> SYMBOLS_TYPE_UNKNOWN THEN
+        __CodegenCpp_GetCastCallType = targetType
+    END IF
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetValTemplateType$ (targetType AS LONG)
+    SELECT CASE targetType
+        CASE SYMBOLS_TYPE_BYTE, SYMBOLS_TYPE_INTEGER, SYMBOLS_TYPE_LONG, SYMBOLS_TYPE_INTEGER64, SYMBOLS_TYPE_OFFSET
+            __CodegenCpp_GetValTemplateType = "int64_t"
+        CASE SYMBOLS_TYPE_UBYTE, SYMBOLS_TYPE_UINTEGER, SYMBOLS_TYPE_ULONG, SYMBOLS_TYPE_UINTEGER64, SYMBOLS_TYPE_UOFFSET
+            __CodegenCpp_GetValTemplateType = "uint64_t"
+        CASE ELSE
+            __CodegenCpp_GetValTemplateType = "long double"
+    END SELECT
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetPrintUsingHelper$ (dataType AS LONG)
+    SELECT CASE dataType
+        CASE SYMBOLS_TYPE_STRING
+            __CodegenCpp_GetPrintUsingHelper = "print_using"
+        CASE SYMBOLS_TYPE_SINGLE
+            __CodegenCpp_GetPrintUsingHelper = "print_using_single"
+        CASE SYMBOLS_TYPE_DOUBLE
+            __CodegenCpp_GetPrintUsingHelper = "print_using_double"
+        CASE SYMBOLS_TYPE_FLOAT
+            __CodegenCpp_GetPrintUsingHelper = "print_using_float"
+        CASE SYMBOLS_TYPE_UBYTE, SYMBOLS_TYPE_UINTEGER, SYMBOLS_TYPE_ULONG, SYMBOLS_TYPE_UINTEGER64, SYMBOLS_TYPE_UOFFSET, SYMBOLS_TYPE_UBIT
+            __CodegenCpp_GetPrintUsingHelper = "print_using_uinteger64"
+        CASE ELSE
+            __CodegenCpp_GetPrintUsingHelper = "print_using_integer64"
+    END SELECT
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetPrintUsingCastType$ (dataType AS LONG)
+    SELECT CASE dataType
+        CASE SYMBOLS_TYPE_SINGLE, SYMBOLS_TYPE_DOUBLE, SYMBOLS_TYPE_FLOAT
+            __CodegenCpp_GetPrintUsingCastType = __CodegenCpp_GetCType(dataType)
+        CASE SYMBOLS_TYPE_UBYTE, SYMBOLS_TYPE_UINTEGER, SYMBOLS_TYPE_ULONG, SYMBOLS_TYPE_UINTEGER64, SYMBOLS_TYPE_UOFFSET, SYMBOLS_TYPE_UBIT
+            __CodegenCpp_GetPrintUsingCastType = "uint64_t"
+        CASE ELSE
+            __CodegenCpp_GetPrintUsingCastType = "int64_t"
+    END SELECT
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetUnaryCallType%% (nodeIdx AS LONG)
+    __CodegenCpp_GetUnaryCallType = SYMBOLS_TYPE_LONG
+
+    IF nodeIdx = 0 THEN EXIT FUNCTION
+
+    DIM firstArg AS LONG: firstArg = Parser_Nodes(nodeIdx).firstChild
+    IF firstArg <> 0 THEN
+        __CodegenCpp_GetUnaryCallType = __CodegenCpp_GetNodeType(firstArg)
+    END IF
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetMinMaxCallType%% (nodeIdx AS LONG)
+    DIM currentType AS LONG: currentType = SYMBOLS_TYPE_LONG
+
+    IF nodeIdx = 0 THEN EXIT FUNCTION
+
+    DIM firstArg AS LONG: firstArg = Parser_Nodes(nodeIdx).firstChild
+    DIM secondArg AS LONG: secondArg = 0
+    IF firstArg <> 0 THEN secondArg = Parser_Nodes(firstArg).nextSibling
+
+    IF firstArg <> 0 THEN
+        currentType = __CodegenCpp_GetNodeType(firstArg)
+    END IF
+    IF secondArg <> 0 THEN
+        currentType = __CodegenCpp_GetPromotedNumericType(currentType, __CodegenCpp_GetNodeType(secondArg))
+    END IF
+    __CodegenCpp_GetMinMaxCallType = currentType
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetClampCallType%% (nodeIdx AS LONG)
+    DIM currentType AS LONG: currentType = SYMBOLS_TYPE_LONG
+
+    IF nodeIdx = 0 THEN EXIT FUNCTION
+
+    DIM firstArg AS LONG: firstArg = Parser_Nodes(nodeIdx).firstChild
+    DIM secondArg AS LONG: secondArg = 0
+    DIM thirdArg AS LONG: thirdArg = 0
+    IF firstArg <> 0 THEN secondArg = Parser_Nodes(firstArg).nextSibling
+    IF secondArg <> 0 THEN thirdArg = Parser_Nodes(secondArg).nextSibling
+
+    IF firstArg <> 0 THEN
+        currentType = __CodegenCpp_GetNodeType(firstArg)
+    END IF
+    IF secondArg <> 0 THEN
+        currentType = __CodegenCpp_GetPromotedNumericType(currentType, __CodegenCpp_GetNodeType(secondArg))
+    END IF
+    IF thirdArg <> 0 THEN
+        currentType = __CodegenCpp_GetPromotedNumericType(currentType, __CodegenCpp_GetNodeType(thirdArg))
+    END IF
+    __CodegenCpp_GetClampCallType = currentType
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetConstLiteral$ (symIdx AS LONG)
+    DIM sym AS Symbols_Symbol: sym = Symbols_Symbols(symIdx)
+
+    SELECT CASE sym.dataType
+        CASE SYMBOLS_TYPE_STRING
+            __CodegenCpp_GetConstLiteral = "qbs_new_txt_len(" + _CHR_QUOTE + __CodegenCpp_EscapeString(sym.constStringValue) + _CHR_QUOTE + ", " + _TRIM$(STR$(LEN(sym.constStringValue))) + ")"
+        CASE SYMBOLS_TYPE_SINGLE
+            __CodegenCpp_GetConstLiteral = "((float)(" + __CodegenCpp_FormatConstFloat(sym.constFloatValue, SYMBOLS_TYPE_SINGLE) + "))"
+        CASE SYMBOLS_TYPE_DOUBLE
+            __CodegenCpp_GetConstLiteral = "((double)(" + __CodegenCpp_FormatConstFloat(sym.constFloatValue, SYMBOLS_TYPE_DOUBLE) + "))"
+        CASE SYMBOLS_TYPE_FLOAT
+            __CodegenCpp_GetConstLiteral = "((long double)(" + __CodegenCpp_FormatConstFloat(sym.constFloatValue, SYMBOLS_TYPE_FLOAT) + "))"
+        CASE SYMBOLS_TYPE_UBYTE, SYMBOLS_TYPE_UINTEGER, SYMBOLS_TYPE_ULONG, SYMBOLS_TYPE_UINTEGER64, SYMBOLS_TYPE_UOFFSET, SYMBOLS_TYPE_UBIT
+            __CodegenCpp_GetConstLiteral = "((" + __CodegenCpp_GetCType(sym.dataType) + ")(" + _TRIM$(_TOSTR$(sym.constUIntValue)) + "))"
+        CASE ELSE
+            __CodegenCpp_GetConstLiteral = "((" + __CodegenCpp_GetCType(sym.dataType) + ")(" + _TRIM$(_TOSTR$(sym.constIntValue)) + "))"
+    END SELECT
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetPromotedNumericType%% (leftType AS LONG, rightType AS LONG)
+    __CodegenCpp_GetPromotedNumericType = Symbols_GetPromotedArithmeticType(leftType, rightType)
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetOpenModeValue$ (modeName AS STRING)
+    SELECT CASE UCASE$(modeName)
+        CASE "RANDOM": __CodegenCpp_GetOpenModeValue = "1"
+        CASE "BINARY": __CodegenCpp_GetOpenModeValue = "2"
+        CASE "INPUT": __CodegenCpp_GetOpenModeValue = "3"
+        CASE "OUTPUT": __CodegenCpp_GetOpenModeValue = "4"
+        CASE "APPEND": __CodegenCpp_GetOpenModeValue = "5"
+        CASE ELSE: __CodegenCpp_GetOpenModeValue = "0"
+    END SELECT
+END FUNCTION
+
+SUB __CodegenCpp_WriteFile (file AS STRING, content AS STRING)
+    DIM f AS LONG: f = FREEFILE
+    OPEN file FOR OUTPUT AS #f
+    PRINT #f, content;
+    CLOSE #f
+END SUB
+
+FUNCTION __CodegenCpp_GetUDTMemberType% (udtName AS STRING, mName AS STRING)
+    DIM uIdx AS LONG: uIdx = Symbols_GetUDTIdx(udtName)
+    IF uIdx <> 0 THEN
+        DIM i AS LONG
+        FOR i = Symbols_UDTs(uIdx).memberStart TO Symbols_UDTs(uIdx).memberStart + Symbols_UDTs(uIdx).memberCount - 1
+            IF UCASE$(Symbols_UDTMembers(i).name) = UCASE$(mName) THEN
+                __CodegenCpp_GetUDTMemberType = Symbols_UDTMembers(i).dataType
+                EXIT FUNCTION
+            END IF
+        NEXT
+    END IF
+    __CodegenCpp_GetUDTMemberType = SYMBOLS_TYPE_LONG
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetUDTMemberUDTName$ (udtName AS STRING, mName AS STRING)
+    DIM uIdx AS LONG: uIdx = Symbols_GetUDTIdx(udtName)
+    IF uIdx <> 0 THEN
+        DIM i AS LONG
+        FOR i = Symbols_UDTs(uIdx).memberStart TO Symbols_UDTs(uIdx).memberStart + Symbols_UDTs(uIdx).memberCount - 1
+            IF UCASE$(Symbols_UDTMembers(i).name) = UCASE$(mName) THEN
+                __CodegenCpp_GetUDTMemberUDTName = Symbols_UDTMembers(i).udtName
+                EXIT FUNCTION
+            END IF
+        NEXT
+    END IF
+    __CodegenCpp_GetUDTMemberUDTName = ""
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetMemMemberField$ (memberName AS STRING)
+    SELECT CASE UCASE$(memberName)
+        CASE "OFFSET": __CodegenCpp_GetMemMemberField = "offset"
+        CASE "SIZE": __CodegenCpp_GetMemMemberField = "size"
+        CASE "TYPE": __CodegenCpp_GetMemMemberField = "type"
+        CASE "ELEMENTSIZE": __CodegenCpp_GetMemMemberField = "elementsize"
+        CASE "IMAGE": __CodegenCpp_GetMemMemberField = "image"
+        CASE "SOUND": __CodegenCpp_GetMemMemberField = "sound"
+        CASE ELSE: __CodegenCpp_GetMemMemberField = LCASE$(memberName)
+    END SELECT
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetNodeUDTName$ (nodeIdx AS LONG)
+    IF nodeIdx = 0 THEN
+        __CodegenCpp_GetNodeUDTName = ""
+        EXIT FUNCTION
+    END IF
+
+    DIM node AS Parser_Node: node = Parser_Nodes(nodeIdx)
+    SELECT CASE node.nodeType
+        CASE PARSER_NODE_TYPE_IDENTIFIER, PARSER_NODE_TYPE_ARRAY_ACCESS
+            DIM symIdx AS LONG: symIdx = Symbols_GetIdx(node.value)
+            IF symIdx <> 0 THEN
+                DIM nodeUDTName AS STRING: nodeUDTName = Symbols_Symbols(symIdx).udtName
+                IF LEN(nodeUDTName) = 0 THEN
+                    nodeUDTName = Symbols_GetBuiltinUDTName(Symbols_Symbols(symIdx).dataType)
+                END IF
+                __CodegenCpp_GetNodeUDTName = nodeUDTName
+            ELSE
+                __CodegenCpp_GetNodeUDTName = ""
+            END IF
+            
+        CASE PARSER_NODE_TYPE_MEMBER_ACCESS
+            DIM parentUDT AS STRING: parentUDT = __CodegenCpp_GetNodeUDTName(node.firstChild)
+            IF LEN(parentUDT) > 0 THEN
+                __CodegenCpp_GetNodeUDTName = __CodegenCpp_GetUDTMemberUDTName(parentUDT, node.value)
+            ELSE
+                __CodegenCpp_GetNodeUDTName = ""
+            END IF
+
+        CASE PARSER_NODE_TYPE_CALL
+            __CodegenCpp_GetNodeUDTName = Symbols_GetBuiltinUDTName(Parser_GetCallType(node.value))
+             
+        CASE ELSE
+            __CodegenCpp_GetNodeUDTName = ""
+    END SELECT
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetNodeType% (nodeIdx AS LONG)
+    IF nodeIdx = 0 THEN
+        __CodegenCpp_GetNodeType = SYMBOLS_TYPE_UNKNOWN
+        EXIT FUNCTION
+    END IF
+    
+    DIM node AS Parser_Node: node = Parser_Nodes(nodeIdx)
+    SELECT CASE node.nodeType
+        CASE PARSER_NODE_TYPE_STRING_LITERAL
+            __CodegenCpp_GetNodeType = SYMBOLS_TYPE_STRING
+            
+        CASE PARSER_NODE_TYPE_NUMBER_LITERAL
+            __CodegenCpp_GetNodeType = __CodegenCpp_GetNumberLiteralType(node.value)
+
+        CASE PARSER_NODE_TYPE_TYPE_LITERAL
+            __CodegenCpp_GetNodeType = VAL(node.value)
+            
+        CASE PARSER_NODE_TYPE_IDENTIFIER, PARSER_NODE_TYPE_ARRAY_ACCESS
+            DIM symIdx AS LONG: symIdx = Symbols_GetIdx(node.value)
+            IF symIdx <> 0 THEN
+                __CodegenCpp_GetNodeType = Symbols_Symbols(symIdx).dataType
+            ELSE
+                __CodegenCpp_GetNodeType = Symbols_GetTypeFromSuffix(node.rawValue, SYMBOLS_TYPE_SINGLE)
+            END IF
+            
+        CASE PARSER_NODE_TYPE_MEMBER_ACCESS
+            DIM parentUDT AS STRING: parentUDT = __CodegenCpp_GetNodeUDTName(node.firstChild)
+            IF LEN(parentUDT) > 0 THEN
+                __CodegenCpp_GetNodeType = __CodegenCpp_GetUDTMemberType(parentUDT, node.value)
+            ELSE
+                __CodegenCpp_GetNodeType = SYMBOLS_TYPE_SINGLE
+            END IF
+            
+        CASE PARSER_NODE_TYPE_BINARY_OP
+            DIM leftType AS LONG: leftType = __CodegenCpp_GetNodeType(node.firstChild)
+            IF node.value = "+" THEN
+                IF leftType = SYMBOLS_TYPE_STRING THEN
+                    __CodegenCpp_GetNodeType = SYMBOLS_TYPE_STRING
+                ELSE
+                    __CodegenCpp_GetNodeType = leftType
+                END IF
+            ELSEIF node.value = "=" _ORELSE node.value = "<>" _ORELSE node.value = "<" _ORELSE node.value = ">" _ORELSE node.value = "<=" _ORELSE node.value = ">=" THEN
+                __CodegenCpp_GetNodeType = SYMBOLS_TYPE_LONG
+            ELSE
+                __CodegenCpp_GetNodeType = leftType
+            END IF
+            
+        CASE PARSER_NODE_TYPE_CALL
+            IF UCASE$(node.value) = "_IIF" THEN
+                DIM iifCondIdx AS LONG: iifCondIdx = node.firstChild
+                DIM iifTrueIdx AS LONG: iifTrueIdx = 0
+                DIM iifFalseIdx AS LONG: iifFalseIdx = 0
+                IF iifCondIdx <> 0 THEN iifTrueIdx = Parser_Nodes(iifCondIdx).nextSibling
+                IF iifTrueIdx <> 0 THEN iifFalseIdx = Parser_Nodes(iifTrueIdx).nextSibling
+
+                DIM iifTrueType AS LONG: iifTrueType = __CodegenCpp_GetNodeType(iifTrueIdx)
+                DIM iifFalseType AS LONG: iifFalseType = __CodegenCpp_GetNodeType(iifFalseIdx)
+
+                IF iifTrueType = SYMBOLS_TYPE_STRING _ANDALSO iifFalseType = SYMBOLS_TYPE_STRING THEN
+                    __CodegenCpp_GetNodeType = SYMBOLS_TYPE_STRING
+                ELSE
+                    __CodegenCpp_GetNodeType = __CodegenCpp_GetPromotedNumericType(iifTrueType, iifFalseType)
+                END IF
+            ELSEIF UCASE$(node.value) = "VAL" THEN
+                __CodegenCpp_GetNodeType = __CodegenCpp_GetValCallType(nodeIdx)
+            ELSEIF UCASE$(node.value) = "_CAST" THEN
+                __CodegenCpp_GetNodeType = __CodegenCpp_GetCastCallType(nodeIdx)
+            ELSEIF UCASE$(node.value) = "_MIN" _ORELSE UCASE$(node.value) = "_MAX" THEN
+                __CodegenCpp_GetNodeType = __CodegenCpp_GetMinMaxCallType(nodeIdx)
+            ELSEIF UCASE$(node.value) = "_CLAMP" THEN
+                __CodegenCpp_GetNodeType = __CodegenCpp_GetClampCallType(nodeIdx)
+            ELSEIF UCASE$(node.value) = "INT" _ORELSE UCASE$(node.value) = "FIX" THEN
+                __CodegenCpp_GetNodeType = __CodegenCpp_GetUnaryCallType(nodeIdx)
+            ELSE
+                __CodegenCpp_GetNodeType = Parser_GetCallType(node.value)
+            END IF
+
+        CASE PARSER_NODE_TYPE_UNARY_OP
+            __CodegenCpp_GetNodeType = __CodegenCpp_GetNodeType(node.firstChild)
+              
+        CASE ELSE
+            __CodegenCpp_GetNodeType = SYMBOLS_TYPE_UNKNOWN
+    END SELECT
+END FUNCTION
+
+FUNCTION __CodegenCpp_IsArrayReference%% (nodeIdx AS LONG)
+    IF nodeIdx <> 0 THEN
+        IF Parser_Nodes(nodeIdx).nodeType = PARSER_NODE_TYPE_ARRAY_ACCESS _ANDALSO Parser_Nodes(nodeIdx).firstChild = 0 THEN
+            __CodegenCpp_IsArrayReference = _TRUE
+            EXIT FUNCTION
+        END IF
+    END IF
+
+    __CodegenCpp_IsArrayReference = _FALSE
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetMemTypeBits$ (dataType AS LONG)
+    SELECT CASE dataType
+        CASE SYMBOLS_TYPE_BYTE: __CodegenCpp_GetMemTypeBits = "129"
+        CASE SYMBOLS_TYPE_INTEGER: __CodegenCpp_GetMemTypeBits = "130"
+        CASE SYMBOLS_TYPE_LONG: __CodegenCpp_GetMemTypeBits = "132"
+        CASE SYMBOLS_TYPE_INTEGER64: __CodegenCpp_GetMemTypeBits = "136"
+        CASE SYMBOLS_TYPE_SINGLE: __CodegenCpp_GetMemTypeBits = "260"
+        CASE SYMBOLS_TYPE_DOUBLE: __CodegenCpp_GetMemTypeBits = "264"
+        CASE SYMBOLS_TYPE_FLOAT: __CodegenCpp_GetMemTypeBits = "288"
+        CASE SYMBOLS_TYPE_UBYTE: __CodegenCpp_GetMemTypeBits = "1153"
+        CASE SYMBOLS_TYPE_UINTEGER: __CodegenCpp_GetMemTypeBits = "1154"
+        CASE SYMBOLS_TYPE_ULONG: __CodegenCpp_GetMemTypeBits = "1156"
+        CASE SYMBOLS_TYPE_UINTEGER64: __CodegenCpp_GetMemTypeBits = "1160"
+        CASE SYMBOLS_TYPE_OFFSET: __CodegenCpp_GetMemTypeBits = "(8192 + 128 + (int32_t)sizeof(intptr_t))"
+        CASE SYMBOLS_TYPE_UOFFSET: __CodegenCpp_GetMemTypeBits = "(8192 + 128 + 1024 + (int32_t)sizeof(uintptr_t))"
+        CASE SYMBOLS_TYPE_MEM: __CodegenCpp_GetMemTypeBits = "4096"
+        CASE SYMBOLS_TYPE_STRING: __CodegenCpp_GetMemTypeBits = "512"
+        CASE ELSE: __CodegenCpp_GetMemTypeBits = "0"
+    END SELECT
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetNodeMemTypeBits$ (nodeIdx AS LONG)
+    DIM typeBits AS STRING: typeBits = __CodegenCpp_GetMemTypeBits(__CodegenCpp_GetNodeType(nodeIdx))
+    IF __CodegenCpp_IsArrayReference(nodeIdx) THEN
+        __CodegenCpp_GetNodeMemTypeBits = "(" + typeBits + " + 65536)"
+    ELSE
+        __CodegenCpp_GetNodeMemTypeBits = typeBits
+    END IF
+END FUNCTION
+
+SUB __CodegenCpp_GenerateAddressOf (nodeIdx AS LONG, f AS LONG)
+    IF __CodegenCpp_IsArrayReference(nodeIdx) THEN
+        PRINT #f, "((intptr_t)(&";
+        __CodegenCpp_GenerateExpression nodeIdx, f
+        PRINT #f, "[0]))";
+    ELSE
+        PRINT #f, "((intptr_t)(&";
+        __CodegenCpp_GenerateExpression nodeIdx, f
+        PRINT #f, "))";
+    END IF
+END SUB
+
+SUB __CodegenCpp_GenerateNodeSizeOf (nodeIdx AS LONG, f AS LONG)
+    DIM arraySymIdx AS LONG: arraySymIdx = __CodegenCpp_GetArraySymbolIdx(nodeIdx)
+    DIM fixedStringLength AS LONG: fixedStringLength = __CodegenCpp_GetFixedStrLen(nodeIdx)
+    DIM typeSizeExpr AS STRING: typeSizeExpr = __CodegenCpp_GetTypeSizeExpr(__CodegenCpp_GetNodeType(nodeIdx))
+    DIM nodeUdtName AS STRING: nodeUdtName = __CodegenCpp_GetNodeUDTName(nodeIdx)
+    DIM udtSizeBytes AS _INTEGER64
+    IF LEN(nodeUdtName) > 0 THEN udtSizeBytes = __CodegenCpp_GetUdtSizeBytes(nodeUdtName)
+    IF __CodegenCpp_IsArrayReference(nodeIdx) _ANDALSO arraySymIdx <> 0 THEN
+        PRINT #f, "((intptr_t)(";
+        __CodegenCpp_GenArrTotalCount arraySymIdx, f
+        PRINT #f, " * (" + __CodegenCpp_GetArrElemSizeExpr(arraySymIdx) + ")))";
+    ELSEIF __CodegenCpp_GetNodeType(nodeIdx) = SYMBOLS_TYPE_STRING _ANDALSO fixedStringLength > 0 THEN
+        PRINT #f, "((intptr_t)" + _TRIM$(STR$(fixedStringLength)) + ")";
+    ELSEIF __CodegenCpp_GetNodeType(nodeIdx) = SYMBOLS_TYPE_UDT _ANDALSO udtSizeBytes > 0 THEN
+        PRINT #f, "((intptr_t)(" + _TRIM$(_TOSTR$(udtSizeBytes)) + "))";
+    ELSEIF LEN(typeSizeExpr) > 0 THEN
+        PRINT #f, "((intptr_t)(" + typeSizeExpr + "))";
+    ELSE
+        PRINT #f, "((intptr_t)sizeof(";
+        __CodegenCpp_GenerateExpression nodeIdx, f
+        PRINT #f, "))";
+    END IF
+END SUB
+
+SUB __CodegenCpp_GenerateNodeElementSizeOf (nodeIdx AS LONG, f AS LONG)
+    DIM arraySymIdx AS LONG: arraySymIdx = __CodegenCpp_GetArraySymbolIdx(nodeIdx)
+    DIM fixedStringLength AS LONG: fixedStringLength = __CodegenCpp_GetFixedStrLen(nodeIdx)
+    DIM typeSizeExpr AS STRING: typeSizeExpr = __CodegenCpp_GetTypeSizeExpr(__CodegenCpp_GetNodeType(nodeIdx))
+    DIM nodeUdtName AS STRING: nodeUdtName = __CodegenCpp_GetNodeUDTName(nodeIdx)
+    DIM udtSizeBytes AS _INTEGER64
+    IF LEN(nodeUdtName) > 0 THEN udtSizeBytes = __CodegenCpp_GetUdtSizeBytes(nodeUdtName)
+    IF __CodegenCpp_IsArrayReference(nodeIdx) _ANDALSO arraySymIdx <> 0 THEN
+        PRINT #f, "((intptr_t)(" + __CodegenCpp_GetArrElemSizeExpr(arraySymIdx) + "))";
+    ELSEIF __CodegenCpp_GetNodeType(nodeIdx) = SYMBOLS_TYPE_STRING _ANDALSO fixedStringLength > 0 THEN
+        PRINT #f, "((intptr_t)" + _TRIM$(STR$(fixedStringLength)) + ")";
+    ELSEIF __CodegenCpp_GetNodeType(nodeIdx) = SYMBOLS_TYPE_UDT _ANDALSO udtSizeBytes > 0 THEN
+        PRINT #f, "((intptr_t)(" + _TRIM$(_TOSTR$(udtSizeBytes)) + "))";
+    ELSEIF LEN(typeSizeExpr) > 0 THEN
+        PRINT #f, "((intptr_t)(" + typeSizeExpr + "))";
+    ELSE
+        PRINT #f, "((intptr_t)sizeof(";
+        __CodegenCpp_GenerateExpression nodeIdx, f
+        IF __CodegenCpp_IsArrayReference(nodeIdx) THEN
+            PRINT #f, "[0]";
+        END IF
+        PRINT #f, "))";
+    END IF
+END SUB
+
+FUNCTION __CodegenCpp_IsProcedureIdentifier%% (nodeIdx AS LONG)
+    IF nodeIdx <> 0 THEN
+        IF Parser_Nodes(nodeIdx).nodeType = PARSER_NODE_TYPE_IDENTIFIER THEN
+            DIM symIdx AS LONG: symIdx = Symbols_GetIdx(Parser_Nodes(nodeIdx).value)
+            IF symIdx <> 0 THEN
+                __CodegenCpp_IsProcedureIdentifier = Symbols_Symbols(symIdx).isProcedure
+                EXIT FUNCTION
+            END IF
+        END IF
+    END IF
+
+    __CodegenCpp_IsProcedureIdentifier = _FALSE
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetProcedureCName$ (procName AS STRING)
+    __CodegenCpp_GetProcedureCName = UCASE$(__Symbols_StripSuffix(procName))
+END FUNCTION
+
+SUB __CodegenCpp_GenerateProcedureValue (nodeIdx AS LONG, f AS LONG)
+    IF __CodegenCpp_IsProcedureIdentifier(nodeIdx) THEN
+        PRINT #f, "func_" + __CodegenCpp_GetProcedureCName(Parser_Nodes(nodeIdx).value) + "()";
+    ELSE
+        __CodegenCpp_GenerateExpression nodeIdx, f
+    END IF
+END SUB
+
+FUNCTION __CodegenCpp_FindProcedureNode& (nodeIdx AS LONG, procName AS STRING)
+    IF nodeIdx = 0 THEN
+        __CodegenCpp_FindProcedureNode = 0
+        EXIT FUNCTION
+    END IF
+
+    DIM node AS Parser_Node: node = Parser_Nodes(nodeIdx)
+    IF (node.nodeType = PARSER_NODE_TYPE_FUNCTION _ORELSE node.nodeType = PARSER_NODE_TYPE_SUB) _ANDALSO UCASE$(node.value) = UCASE$(__Symbols_StripSuffix(procName)) THEN
+        __CodegenCpp_FindProcedureNode = nodeIdx
+        EXIT FUNCTION
+    END IF
+
+    DIM child AS LONG: child = node.firstChild
+    WHILE child <> 0
+        DIM foundIdx AS LONG: foundIdx = __CodegenCpp_FindProcedureNode(child, procName)
+        IF foundIdx <> 0 THEN
+            __CodegenCpp_FindProcedureNode = foundIdx
+            EXIT FUNCTION
+        END IF
+        child = Parser_Nodes(child).nextSibling
+    WEND
+
+    __CodegenCpp_FindProcedureNode = 0
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetProcedureNode& (procName AS STRING)
+    __CodegenCpp_GetProcedureNode = __CodegenCpp_FindProcedureNode(Parser_ASTRoot, procName)
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetArraySymbolIdx& (nodeIdx AS LONG)
+    IF nodeIdx <> 0 THEN
+        SELECT CASE Parser_Nodes(nodeIdx).nodeType
+            CASE PARSER_NODE_TYPE_IDENTIFIER, PARSER_NODE_TYPE_ARRAY_ACCESS
+                DIM symIdx AS LONG: symIdx = Symbols_GetIdx(Parser_Nodes(nodeIdx).value)
+                IF symIdx <> 0 THEN
+                    IF Symbols_Symbols(symIdx).isArray THEN
+                        __CodegenCpp_GetArraySymbolIdx = symIdx
+                        EXIT FUNCTION
+                    END IF
+                END IF
+        END SELECT
+    END IF
+
+    __CodegenCpp_GetArraySymbolIdx = 0
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetArrayLowerBoundName$ (symName AS STRING)
+    __CodegenCpp_GetArrayLowerBoundName = "__qb64pe_arr_lbound_" + symName
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetArrayUpperBoundName$ (symName AS STRING)
+    __CodegenCpp_GetArrayUpperBoundName = "__qb64pe_arr_ubound_" + symName
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetArrLBNameDim$ (symName AS STRING, dimension AS LONG)
+    __CodegenCpp_GetArrLBNameDim = "__qb64pe_arr_lbound_" + symName + "_" + _TRIM$(STR$(dimension))
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetArrUBNameDim$ (symName AS STRING, dimension AS LONG)
+    __CodegenCpp_GetArrUBNameDim = "__qb64pe_arr_ubound_" + symName + "_" + _TRIM$(STR$(dimension))
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetArrRangeNode& (firstRangeNode AS LONG, dimension AS LONG)
+    DIM rangeNode AS LONG: rangeNode = firstRangeNode
+    DIM currentDimension AS LONG: currentDimension = 1
+    WHILE rangeNode <> 0
+        IF currentDimension = dimension THEN
+            __CodegenCpp_GetArrRangeNode = rangeNode
+            EXIT FUNCTION
+        END IF
+        currentDimension = currentDimension + 1
+        rangeNode = Parser_Nodes(rangeNode).nextSibling
+    WEND
+    __CodegenCpp_GetArrRangeNode = 0
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetArrayElementType$ (symIdx AS LONG)
+    IF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_UDT THEN
+        __CodegenCpp_GetArrayElementType = "struct_" + Symbols_Symbols(symIdx).udtName
+    ELSEIF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_STRING THEN
+        __CodegenCpp_GetArrayElementType = "qbs *"
+    ELSE
+        __CodegenCpp_GetArrayElementType = __CodegenCpp_GetStorageCType(Symbols_Symbols(symIdx).dataType)
+    END IF
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetArrElemSizeExpr$ (symIdx AS LONG)
+    IF symIdx = 0 THEN
+        __CodegenCpp_GetArrElemSizeExpr = "0"
+    ELSEIF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_UDT THEN
+        __CodegenCpp_GetArrElemSizeExpr = _TRIM$(_TOSTR$(__CodegenCpp_GetUdtSizeBytes(Symbols_Symbols(symIdx).udtName)))
+    ELSEIF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_STRING _ANDALSO Symbols_Symbols(symIdx).fixedStringLength > 0 THEN
+        __CodegenCpp_GetArrElemSizeExpr = _TRIM$(STR$(Symbols_Symbols(symIdx).fixedStringLength))
+    ELSE
+        DIM typeSizeExpr AS STRING: typeSizeExpr = __CodegenCpp_GetTypeSizeExpr(Symbols_Symbols(symIdx).dataType)
+        IF LEN(typeSizeExpr) > 0 THEN
+            __CodegenCpp_GetArrElemSizeExpr = typeSizeExpr
+        ELSE
+            __CodegenCpp_GetArrElemSizeExpr = "sizeof(" + __CodegenCpp_GetArrayElementType(symIdx) + ")"
+        END IF
+    END IF
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetFixedStrLen& (nodeIdx AS LONG)
+    IF nodeIdx = 0 THEN
+        __CodegenCpp_GetFixedStrLen = 0
+        EXIT FUNCTION
+    END IF
+
+    SELECT CASE Parser_Nodes(nodeIdx).nodeType
+        CASE PARSER_NODE_TYPE_IDENTIFIER, PARSER_NODE_TYPE_ARRAY_ACCESS
+            DIM symIdx AS LONG: symIdx = Symbols_GetIdx(Parser_Nodes(nodeIdx).value)
+            IF symIdx <> 0 THEN
+                __CodegenCpp_GetFixedStrLen = Symbols_Symbols(symIdx).fixedStringLength
+                EXIT FUNCTION
+            END IF
+
+        CASE PARSER_NODE_TYPE_MEMBER_ACCESS
+            DIM parentUDT AS STRING: parentUDT = __CodegenCpp_GetNodeUDTName(Parser_Nodes(nodeIdx).firstChild)
+            DIM memberIdx AS LONG: memberIdx = Symbols_GetUDTMemberIdx(parentUDT, Parser_Nodes(nodeIdx).value)
+            IF memberIdx <> 0 THEN
+                __CodegenCpp_GetFixedStrLen = Symbols_UDTMembers(memberIdx).fixedStringLength
+                EXIT FUNCTION
+            END IF
+    END SELECT
+
+    __CodegenCpp_GetFixedStrLen = 0
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetBitLength& (nodeIdx AS LONG)
+    IF nodeIdx = 0 THEN
+        __CodegenCpp_GetBitLength = 0
+        EXIT FUNCTION
+    END IF
+
+    SELECT CASE Parser_Nodes(nodeIdx).nodeType
+        CASE PARSER_NODE_TYPE_IDENTIFIER, PARSER_NODE_TYPE_ARRAY_ACCESS
+            DIM symIdx AS LONG: symIdx = Symbols_GetIdx(Parser_Nodes(nodeIdx).value)
+            IF symIdx <> 0 THEN
+                __CodegenCpp_GetBitLength = Symbols_Symbols(symIdx).bitLength
+                EXIT FUNCTION
+            END IF
+
+        CASE PARSER_NODE_TYPE_MEMBER_ACCESS
+            DIM parentUDT AS STRING: parentUDT = __CodegenCpp_GetNodeUDTName(Parser_Nodes(nodeIdx).firstChild)
+            DIM memberIdx AS LONG: memberIdx = Symbols_GetUDTMemberIdx(parentUDT, Parser_Nodes(nodeIdx).value)
+            IF memberIdx <> 0 THEN
+                __CodegenCpp_GetBitLength = Symbols_UDTMembers(memberIdx).bitLength
+                EXIT FUNCTION
+            END IF
+    END SELECT
+
+    __CodegenCpp_GetBitLength = 0
+END FUNCTION
+
+SUB __CodegenCpp_GenBitExpr (valueIdx AS LONG, targetType AS LONG, bitLength AS LONG, f AS LONG)
+    DIM normalizedBitLength AS LONG: normalizedBitLength = bitLength
+    IF normalizedBitLength <= 0 THEN normalizedBitLength = 1
+
+    IF targetType = SYMBOLS_TYPE_UBIT THEN
+        PRINT #f, "__qb64pe_norm_ubit((uint64_t)(";
+    ELSE
+        PRINT #f, "__qb64pe_norm_sbit((int64_t)(";
+    END IF
+    __CodegenCpp_GenerateExpression valueIdx, f
+    PRINT #f, "), " + _TRIM$(STR$(normalizedBitLength)) + ")";
+END SUB
+
+SUB __CodegenCpp_GenArrLBBySymDim (symIdx AS LONG, dimension AS LONG, f AS LONG)
+    IF symIdx = 0 THEN
+        PRINT #f, "1";
+        EXIT SUB
+    END IF
+
+    IF Symbols_Symbols(symIdx).isDynamicArray THEN
+        PRINT #f, __CodegenCpp_GetArrLBNameDim(Symbols_Symbols(symIdx).name, dimension);
+    ELSEIF Symbols_Symbols(symIdx).isArrayParameter THEN
+        PRINT #f, __CodegenCpp_GetArrayLowerBoundName(Symbols_Symbols(symIdx).name);
+    ELSE
+        DIM rangeNode AS LONG: rangeNode = __CodegenCpp_GetArrRangeNode(Symbols_Symbols(symIdx).arrayRangeNode, dimension)
+        IF rangeNode <> 0 _ANDALSO Parser_Nodes(rangeNode).firstChild <> 0 THEN
+            __CodegenCpp_GenerateExpression Parser_Nodes(rangeNode).firstChild, f
+        ELSE
+            PRINT #f, "1";
+        END IF
+    END IF
+END SUB
+
+SUB __CodegenCpp_GenArrUBBySymDim (symIdx AS LONG, dimension AS LONG, f AS LONG)
+    IF symIdx = 0 THEN
+        PRINT #f, "1";
+        EXIT SUB
+    END IF
+
+    IF Symbols_Symbols(symIdx).isDynamicArray THEN
+        PRINT #f, __CodegenCpp_GetArrUBNameDim(Symbols_Symbols(symIdx).name, dimension);
+    ELSEIF Symbols_Symbols(symIdx).isArrayParameter THEN
+        PRINT #f, __CodegenCpp_GetArrayUpperBoundName(Symbols_Symbols(symIdx).name);
+    ELSE
+        DIM rangeNode AS LONG: rangeNode = __CodegenCpp_GetArrRangeNode(Symbols_Symbols(symIdx).arrayRangeNode, dimension)
+        IF rangeNode <> 0 THEN
+            DIM lowerIdx AS LONG: lowerIdx = Parser_Nodes(rangeNode).firstChild
+            DIM upperIdx AS LONG: upperIdx = Parser_Nodes(lowerIdx).nextSibling
+            IF upperIdx <> 0 THEN
+                __CodegenCpp_GenerateExpression upperIdx, f
+                EXIT SUB
+            END IF
+        END IF
+        PRINT #f, "1";
+    END IF
+END SUB
+
+SUB __CodegenCpp_GenArrLBBySym (symIdx AS LONG, f AS LONG)
+    __CodegenCpp_GenArrLBBySymDim symIdx, 1, f
+END SUB
+
+SUB __CodegenCpp_GenArrUBBySym (symIdx AS LONG, f AS LONG)
+    __CodegenCpp_GenArrUBBySymDim symIdx, 1, f
+END SUB
+
+SUB __CodegenCpp_GenArrLBByNode (nodeIdx AS LONG, f AS LONG)
+    __CodegenCpp_GenArrLBBySym __CodegenCpp_GetArraySymbolIdx(nodeIdx), f
+END SUB
+
+SUB __CodegenCpp_GenArrUBByNode (nodeIdx AS LONG, f AS LONG)
+    __CodegenCpp_GenArrUBBySym __CodegenCpp_GetArraySymbolIdx(nodeIdx), f
+END SUB
+
+SUB __CodegenCpp_GenDeclArrDims (firstRangeIdx AS LONG, f AS LONG)
+    DIM rangeIdx AS LONG: rangeIdx = firstRangeIdx
+    WHILE rangeIdx <> 0
+        DIM lowerIdx AS LONG: lowerIdx = Parser_Nodes(rangeIdx).firstChild
+        DIM upperIdx AS LONG: upperIdx = Parser_Nodes(lowerIdx).nextSibling
+        PRINT #f, "[((";
+        __CodegenCpp_GenerateExpression upperIdx, f
+        PRINT #f, ") - (";
+        __CodegenCpp_GenerateExpression lowerIdx, f
+        PRINT #f, ") + 1)]";
+        rangeIdx = Parser_Nodes(rangeIdx).nextSibling
+    WEND
+END SUB
+
+SUB __CodegenCpp_GenArrCountBySymDim (symIdx AS LONG, dimension AS LONG, f AS LONG)
+    PRINT #f, "(((";
+    __CodegenCpp_GenArrUBBySymDim symIdx, dimension, f
+    PRINT #f, ") - (";
+    __CodegenCpp_GenArrLBBySymDim symIdx, dimension, f
+    PRINT #f, ") + 1))";
+END SUB
+
+SUB __CodegenCpp_GenArrTotalCount (symIdx AS LONG, f AS LONG)
+    DIM dimension AS LONG
+    PRINT #f, "(";
+    FOR dimension = 1 TO Symbols_Symbols(symIdx).arrayDimensions
+        IF dimension > 1 THEN PRINT #f, " * ";
+        __CodegenCpp_GenArrCountBySymDim symIdx, dimension, f
+    NEXT
+    PRINT #f, ")";
+END SUB
+
+SUB __CodegenCpp_GenRangeCount (rangeIdx AS LONG, f AS LONG)
+    DIM currentRange AS LONG: currentRange = rangeIdx
+    DIM firstRange AS _BYTE: firstRange = _TRUE
+    PRINT #f, "(";
+    WHILE currentRange <> 0
+        IF NOT firstRange THEN PRINT #f, " * ";
+        DIM lowerIdx AS LONG: lowerIdx = Parser_Nodes(currentRange).firstChild
+        DIM upperIdx AS LONG: upperIdx = Parser_Nodes(lowerIdx).nextSibling
+        PRINT #f, "(((";
+        __CodegenCpp_GenerateExpression upperIdx, f
+        PRINT #f, ") - (";
+        __CodegenCpp_GenerateExpression lowerIdx, f
+        PRINT #f, ") + 1))";
+        firstRange = _FALSE
+        currentRange = Parser_Nodes(currentRange).nextSibling
+    WEND
+    IF firstRange THEN PRINT #f, "0";
+    PRINT #f, ")";
+END SUB
+
+FUNCTION __CodegenCpp_GetUdtInitName$ (udtName AS STRING)
+    __CodegenCpp_GetUdtInitName = "__qb64pe_init_udt_" + udtName
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetUdtArrInitName$ (udtName AS STRING)
+    __CodegenCpp_GetUdtArrInitName = "__qb64pe_init_udt_arr_" + udtName
+END FUNCTION
+
+SUB __CodegenCpp_GenUdtInitFns (f AS LONG)
+    DIM uIdx AS LONG
+    FOR uIdx = 1 TO Symbols_UDTCount
+        PRINT #f, "static inline void " + __CodegenCpp_GetUdtInitName(Symbols_UDTs(uIdx).name) + "(struct_" + Symbols_UDTs(uIdx).name + " *value);"
+        PRINT #f, "static inline void " + __CodegenCpp_GetUdtArrInitName(Symbols_UDTs(uIdx).name) + "(struct_" + Symbols_UDTs(uIdx).name + " *values, intptr_t start, intptr_t count);"
+    NEXT
+
+    FOR uIdx = 1 TO Symbols_UDTCount
+        DIM udtName AS STRING: udtName = Symbols_UDTs(uIdx).name
+        DIM initFuncName AS STRING: initFuncName = __CodegenCpp_GetUdtInitName(udtName)
+        DIM initArrFuncName AS STRING: initArrFuncName = __CodegenCpp_GetUdtArrInitName(udtName)
+
+        PRINT #f, "static inline void " + initFuncName + "(struct_" + udtName + " *value) {"
+        PRINT #f, "if (value == NULL) return;"
+
+        DIM memberIdx AS LONG
+        FOR memberIdx = Symbols_UDTs(uIdx).memberStart TO Symbols_UDTs(uIdx).memberStart + Symbols_UDTs(uIdx).memberCount - 1
+            DIM memberName AS STRING: memberName = Symbols_UDTMembers(memberIdx).name
+            IF Symbols_UDTMembers(memberIdx).dataType = SYMBOLS_TYPE_STRING THEN
+                IF Symbols_UDTMembers(memberIdx).isArray THEN
+                    PRINT #f, "for (intptr_t __qb64pe_member_idx = 0; __qb64pe_member_idx < ";
+                    __CodegenCpp_GenRangeCount Symbols_UDTMembers(memberIdx).arrayRangeNode, f
+                    PRINT #f, "; ++__qb64pe_member_idx) {"
+                    IF Symbols_UDTMembers(memberIdx).fixedStringLength > 0 THEN
+                        PRINT #f, "__qb64pe_init_fixed(&((qbs**)(&value->__str_" + memberName + "))[__qb64pe_member_idx], " + _TRIM$(STR$(Symbols_UDTMembers(memberIdx).fixedStringLength)) + ");"
+                    ELSE
+                        PRINT #f, "((qbs**)(&value->__str_" + memberName + "))[__qb64pe_member_idx] = nothingstring;"
+                    END IF
+                    PRINT #f, "}"
+                ELSEIF Symbols_UDTMembers(memberIdx).fixedStringLength > 0 THEN
+                    PRINT #f, "__qb64pe_init_fixed(&value->__str_" + memberName + ", " + _TRIM$(STR$(Symbols_UDTMembers(memberIdx).fixedStringLength)) + ");"
+                ELSE
+                    PRINT #f, "value->__str_" + memberName + " = nothingstring;"
+                END IF
+            ELSEIF Symbols_UDTMembers(memberIdx).dataType = SYMBOLS_TYPE_UDT THEN
+                IF Symbols_UDTMembers(memberIdx).isArray THEN
+                    PRINT #f, "for (intptr_t __qb64pe_member_idx = 0; __qb64pe_member_idx < ";
+                    __CodegenCpp_GenRangeCount Symbols_UDTMembers(memberIdx).arrayRangeNode, f
+                    PRINT #f, "; ++__qb64pe_member_idx) {"
+                    PRINT #f, __CodegenCpp_GetUdtInitName(Symbols_UDTMembers(memberIdx).udtName) + "(&((struct_" + Symbols_UDTMembers(memberIdx).udtName + "*)(&value->__udt_" + memberName + "))[__qb64pe_member_idx]);"
+                    PRINT #f, "}"
+                ELSE
+                    PRINT #f, __CodegenCpp_GetUdtInitName(Symbols_UDTMembers(memberIdx).udtName) + "(&value->__udt_" + memberName + ");"
+                END IF
+            END IF
+        NEXT
+        PRINT #f, "}"
+
+        PRINT #f, "static inline void " + initArrFuncName + "(struct_" + udtName + " *values, intptr_t start, intptr_t count) {"
+        PRINT #f, "if (values == NULL) return;"
+        PRINT #f, "for (intptr_t __qb64pe_idx = start; __qb64pe_idx < count; ++__qb64pe_idx) " + initFuncName + "(&values[__qb64pe_idx]);"
+        PRINT #f, "}"
+    NEXT
+END SUB
+
+SUB __CodegenCpp_GenArrLinIndex (symIdx AS LONG, argNode AS LONG, f AS LONG)
+    DIM currentArg AS LONG: currentArg = argNode
+    DIM dimension AS LONG: dimension = 1
+    DIM remainingCount AS LONG
+
+    WHILE currentArg <> 0
+        IF dimension > 1 THEN PRINT #f, " + ";
+        PRINT #f, "(array_check((";
+        __CodegenCpp_GenerateExpression currentArg, f
+        PRINT #f, ") - (";
+        __CodegenCpp_GenArrLBBySymDim symIdx, dimension, f
+        PRINT #f, "), ";
+        __CodegenCpp_GenArrCountBySymDim symIdx, dimension, f
+        PRINT #f, "))";
+
+        IF dimension < Symbols_Symbols(symIdx).arrayDimensions THEN
+            FOR remainingCount = dimension + 1 TO Symbols_Symbols(symIdx).arrayDimensions
+                PRINT #f, " * ";
+                __CodegenCpp_GenArrCountBySymDim symIdx, remainingCount, f
+            NEXT
+        END IF
+
+        currentArg = Parser_Nodes(currentArg).nextSibling
+        dimension = dimension + 1
+    WEND
+END SUB
+
+SUB __CodegenCpp_GeneratePromotedCallArg (nodeIdx AS LONG, targetType AS LONG, f AS LONG)
+    IF nodeIdx <> 0 THEN
+        IF Parser_Nodes(nodeIdx).nodeType = PARSER_NODE_TYPE_IDENTIFIER THEN
+            DIM symIdx AS LONG: symIdx = Symbols_GetIdx(Parser_Nodes(nodeIdx).value)
+            IF symIdx <> 0 THEN
+                IF Symbols_Symbols(symIdx).isConstant THEN
+                    IF Symbols_IsFloatType(Symbols_Symbols(symIdx).dataType) _ANDALSO Symbols_IsFloatType(targetType) THEN
+                        PRINT #f, "((" + __CodegenCpp_GetCType(targetType) + ")(" + __CodegenCpp_FormatConstFloat(Symbols_Symbols(symIdx).constFloatValue, Symbols_Symbols(symIdx).dataType) + "))";
+                        EXIT SUB
+                    END IF
+                END IF
+            END IF
+        END IF
+    END IF
+
+    __CodegenCpp_GenerateExpression nodeIdx, f
+END SUB
+
+SUB __CodegenCpp_GenerateUserCallArguments (procName AS STRING, firstArgNode AS LONG, f AS LONG)
+    DIM procNodeIdx AS LONG: procNodeIdx = __CodegenCpp_GetProcedureNode(procName)
+    DIM formalParamNode AS LONG: formalParamNode = 0
+    IF procNodeIdx <> 0 THEN formalParamNode = Parser_Nodes(procNodeIdx).firstChild
+
+    DIM argNode AS LONG: argNode = firstArgNode
+    DIM firstArg AS _BYTE: firstArg = _TRUE
+    WHILE argNode <> 0
+        IF procNodeIdx <> 0 THEN
+            WHILE formalParamNode <> 0 _ANDALSO Parser_Nodes(formalParamNode).nodeType <> PARSER_NODE_TYPE_PARAM
+                formalParamNode = Parser_Nodes(formalParamNode).nextSibling
+            WEND
+        END IF
+
+        IF NOT firstArg THEN PRINT #f, ", ";
+        __CodegenCpp_GenerateExpression argNode, f
+        firstArg = _FALSE
+
+        IF formalParamNode <> 0 THEN
+            DIM formalSymIdx AS LONG: formalSymIdx = Symbols_GetIdx(Parser_Nodes(formalParamNode).value)
+            IF formalSymIdx <> 0 THEN
+                IF Symbols_Symbols(formalSymIdx).isArrayParameter THEN
+                    PRINT #f, ", ";
+                    __CodegenCpp_GenArrLBByNode argNode, f
+                    PRINT #f, ", ";
+                    __CodegenCpp_GenArrUBByNode argNode, f
+                END IF
+            END IF
+            formalParamNode = Parser_Nodes(formalParamNode).nextSibling
+        END IF
+
+        argNode = Parser_Nodes(argNode).nextSibling
+    WEND
+END SUB
+
+SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
+    IF nodeIdx = 0 THEN EXIT SUB
+    
+    DIM node AS Parser_Node: node = Parser_Nodes(nodeIdx)
+    
+    SELECT CASE node.nodeType
+        CASE PARSER_NODE_TYPE_STRING_LITERAL
+            PRINT #f, "qbs_new_txt_len(" + _CHR_QUOTE + __CodegenCpp_EscapeString(node.value) + _CHR_QUOTE + ", " + _TRIM$(STR$(LEN(node.value))) + ")";
+            
+        CASE PARSER_NODE_TYPE_NUMBER_LITERAL
+            PRINT #f, __CodegenCpp_FormatNumberLiteral(node.value);
+
+        CASE PARSER_NODE_TYPE_TYPE_LITERAL
+            PRINT #f, node.value;
+            
+        CASE PARSER_NODE_TYPE_IDENTIFIER
+            DIM symIdx AS LONG: symIdx = Symbols_GetIdx(node.value)
+            IF symIdx <> 0 THEN
+                IF Symbols_Symbols(symIdx).isConstant THEN
+                    PRINT #f, __CodegenCpp_GetConstLiteral(symIdx);
+                ELSE
+                    PRINT #f, __CodegenCpp_GetCPrefix(Symbols_Symbols(symIdx).dataType) + node.value;
+                END IF
+            ELSEIF UCASE$(node.value) = "_TRUE" THEN
+                PRINT #f, "-1";
+            ELSEIF UCASE$(node.value) = "_FALSE" THEN
+                PRINT #f, "0";
+            ELSE
+                DIM implicitType AS LONG: implicitType = Symbols_GetTypeFromSuffix(node.rawValue, SYMBOLS_TYPE_SINGLE)
+                PRINT #f, __CodegenCpp_GetCPrefix(implicitType) + __Symbols_StripSuffix(node.rawValue);
+            END IF
+            
+        CASE PARSER_NODE_TYPE_ARRAY_ACCESS
+            DIM symIdxA AS LONG: symIdxA = Symbols_GetIdx(node.value)
+            IF symIdxA <> 0 THEN
+                IF Symbols_Symbols(symIdxA).dataType = SYMBOLS_TYPE_UDT THEN
+                    PRINT #f, "__udt_" + node.value;
+                ELSEIF Symbols_Symbols(symIdxA).dataType = SYMBOLS_TYPE_STRING THEN
+                    PRINT #f, __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value;
+                ELSE
+                    PRINT #f, __CodegenCpp_GetCPrefix(Symbols_Symbols(symIdxA).dataType) + node.value;
+                END IF
+            ELSE
+                DIM implicitArrayType AS LONG: implicitArrayType = Symbols_GetTypeFromSuffix(node.rawValue, SYMBOLS_TYPE_SINGLE)
+                PRINT #f, __CodegenCpp_GetCPrefix(implicitArrayType) + __Symbols_StripSuffix(node.rawValue);
+            END IF
+            DIM arg AS LONG: arg = node.firstChild
+            IF arg <> 0 THEN
+                IF symIdxA <> 0 _ANDALSO Symbols_Symbols(symIdxA).isDynamicArray THEN
+                    PRINT #f, "[";
+                    __CodegenCpp_GenArrLinIndex symIdxA, arg, f
+                    PRINT #f, "]";
+                ELSE
+                    DIM dimension AS LONG: dimension = 1
+                    WHILE arg <> 0
+                        PRINT #f, "[array_check((";
+                        __CodegenCpp_GenerateExpression arg, f
+                        IF symIdxA <> 0 THEN
+                            PRINT #f, ") - (";
+                            __CodegenCpp_GenArrLBBySymDim symIdxA, dimension, f
+                            PRINT #f, "), ";
+                            __CodegenCpp_GenArrCountBySymDim symIdxA, dimension, f
+                            PRINT #f, ")]";
+                        ELSE
+                            PRINT #f, ") - 1, (ptrszint)-1)]";
+                        END IF
+                        arg = Parser_Nodes(arg).nextSibling
+                        dimension = dimension + 1
+                    WEND
+                END IF
+            END IF
+            
+        CASE PARSER_NODE_TYPE_MEMBER_ACCESS
+            __CodegenCpp_GenerateExpression node.firstChild, f
+            DIM parentUDT AS STRING: parentUDT = __CodegenCpp_GetNodeUDTName(node.firstChild)
+            DIM mType AS LONG: mType = SYMBOLS_TYPE_LONG
+            IF LEN(parentUDT) > 0 THEN
+                mType = __CodegenCpp_GetUDTMemberType(parentUDT, node.value)
+            END IF
+            
+            IF parentUDT = "__MEM" THEN
+                PRINT #f, "." + __CodegenCpp_GetMemMemberField(node.value);
+            ELSEIF mType = SYMBOLS_TYPE_STRING THEN
+                PRINT #f, ".__str_" + node.value;
+            ELSEIF mType = SYMBOLS_TYPE_UDT THEN
+                PRINT #f, ".__udt_" + node.value;
+            ELSE
+                PRINT #f, "." + __CodegenCpp_GetCPrefix(mType) + node.value;
+            END IF
+            
+        CASE PARSER_NODE_TYPE_CALL
+            DIM fName AS STRING: fName = UCASE$(node.value)
+            DIM cppFunc AS STRING
+            DIM firstCallArg AS LONG: firstCallArg = node.firstChild
+            DIM secondCallArg AS LONG: secondCallArg = 0
+            DIM thirdCallArg AS LONG: thirdCallArg = 0
+            IF firstCallArg <> 0 THEN secondCallArg = Parser_Nodes(firstCallArg).nextSibling
+            IF secondCallArg <> 0 THEN thirdCallArg = Parser_Nodes(secondCallArg).nextSibling
+
+            IF fName = "_OFFSET" THEN
+                IF firstCallArg <> 0 THEN
+                    __CodegenCpp_GenerateAddressOf firstCallArg, f
+                ELSE
+                    PRINT #f, "0";
+                END IF
+                EXIT SELECT
+            ELSEIF fName = "_MEM" THEN
+                PRINT #f, "__qb64pe_make_mem_block(";
+                IF firstCallArg <> 0 THEN
+                    IF secondCallArg = 0 THEN
+                        __CodegenCpp_GenerateAddressOf firstCallArg, f
+                        PRINT #f, ", ";
+                        __CodegenCpp_GenerateNodeSizeOf firstCallArg, f
+                        PRINT #f, ", " + __CodegenCpp_GetNodeMemTypeBits(firstCallArg) + ", ";
+                        __CodegenCpp_GenerateNodeElementSizeOf firstCallArg, f
+                    ELSE
+                        __CodegenCpp_GenerateExpression firstCallArg, f
+                        PRINT #f, ", ";
+                        __CodegenCpp_GenerateExpression secondCallArg, f
+                        PRINT #f, ", 0, 1";
+                    END IF
+                ELSE
+                    PRINT #f, "0, 0, 0, 1";
+                END IF
+                PRINT #f, ")";
+                EXIT SELECT
+            ELSEIF fName = "_MEMNEW" THEN
+                PRINT #f, "func__memnew(";
+                IF firstCallArg <> 0 THEN
+                    __CodegenCpp_GenerateExpression firstCallArg, f
+                ELSE
+                    PRINT #f, "0";
+                END IF
+                PRINT #f, ")";
+                EXIT SELECT
+            ELSEIF fName = "_MEMIMAGE" THEN
+                PRINT #f, "func__memimage(";
+                IF firstCallArg <> 0 THEN
+                    __CodegenCpp_GenerateExpression firstCallArg, f
+                    PRINT #f, ", 1";
+                ELSE
+                    PRINT #f, "0, 0";
+                END IF
+                PRINT #f, ")";
+                EXIT SELECT
+            ELSEIF fName = "_IIF" THEN
+                DIM iifSecondArg AS LONG: iifSecondArg = 0
+                DIM iifThirdArg AS LONG: iifThirdArg = 0
+                IF firstCallArg <> 0 THEN iifSecondArg = Parser_Nodes(firstCallArg).nextSibling
+                IF iifSecondArg <> 0 THEN iifThirdArg = Parser_Nodes(iifSecondArg).nextSibling
+
+                PRINT #f, "((";
+                IF firstCallArg <> 0 THEN
+                    __CodegenCpp_GenerateExpression firstCallArg, f
+                ELSE
+                    PRINT #f, "0";
+                END IF
+                PRINT #f, ") ? (";
+                IF iifSecondArg <> 0 THEN
+                    __CodegenCpp_GenerateProcedureValue iifSecondArg, f
+                ELSE
+                    PRINT #f, "0";
+                END IF
+                PRINT #f, ") : (";
+                IF iifThirdArg <> 0 THEN
+                    __CodegenCpp_GenerateProcedureValue iifThirdArg, f
+                ELSE
+                    PRINT #f, "0";
+                END IF
+                PRINT #f, "))";
+                EXIT SELECT
+            ELSEIF fName = "HEX" THEN
+                DIM hexType AS LONG: hexType = __CodegenCpp_GetNodeType(firstCallArg)
+                IF hexType = SYMBOLS_TYPE_SINGLE _ORELSE hexType = SYMBOLS_TYPE_DOUBLE _ORELSE hexType = SYMBOLS_TYPE_FLOAT THEN
+                    PRINT #f, "func_hex_float(";
+                    __CodegenCpp_GenerateExpression firstCallArg, f
+                    PRINT #f, ")";
+                ELSE
+                    PRINT #f, "func_hex(";
+                    __CodegenCpp_GenerateExpression firstCallArg, f
+                    PRINT #f, ", " + _TRIM$(STR$(__CodegenCpp_GetHexChars(firstCallArg))) + ")";
+                END IF
+                EXIT SELECT
+            ELSEIF fName = "_MIN" _ORELSE fName = "_MAX" THEN
+                DIM minMaxType AS LONG: minMaxType = __CodegenCpp_GetMinMaxCallType(nodeIdx)
+                PRINT #f, "std::" + LCASE$(RIGHT$(fName, 3)) + "<" + __CodegenCpp_GetCType(minMaxType) + ">(";
+                IF firstCallArg <> 0 THEN
+                    __CodegenCpp_GeneratePromotedCallArg firstCallArg, minMaxType, f
+                ELSE
+                    PRINT #f, "0";
+                END IF
+                PRINT #f, ", ";
+                IF secondCallArg <> 0 THEN
+                    __CodegenCpp_GeneratePromotedCallArg secondCallArg, minMaxType, f
+                ELSE
+                    PRINT #f, "0";
+                END IF
+                PRINT #f, ")";
+                EXIT SELECT
+            ELSEIF fName = "_CLAMP" THEN
+                DIM clampType AS LONG: clampType = __CodegenCpp_GetClampCallType(nodeIdx)
+                PRINT #f, "func_clamp<" + __CodegenCpp_GetCType(clampType) + ">(";
+                IF firstCallArg <> 0 THEN
+                    __CodegenCpp_GeneratePromotedCallArg firstCallArg, clampType, f
+                ELSE
+                    PRINT #f, "0";
+                END IF
+                PRINT #f, ", ";
+                IF secondCallArg <> 0 THEN
+                    __CodegenCpp_GeneratePromotedCallArg secondCallArg, clampType, f
+                ELSE
+                    PRINT #f, "0";
+                END IF
+                PRINT #f, ", ";
+                IF thirdCallArg <> 0 THEN
+                    __CodegenCpp_GeneratePromotedCallArg thirdCallArg, clampType, f
+                ELSE
+                    PRINT #f, "0";
+                END IF
+                PRINT #f, ")";
+                EXIT SELECT
+            ELSEIF fName = "INT" THEN
+                DIM intType AS LONG: intType = __CodegenCpp_GetUnaryCallType(nodeIdx)
+                PRINT #f, "((" + __CodegenCpp_GetCType(intType) + ")(";
+                IF firstCallArg <> 0 THEN
+                    IF Symbols_IsFloatType(intType) THEN
+                        PRINT #f, "std::floor(";
+                        __CodegenCpp_GenerateExpression firstCallArg, f
+                        PRINT #f, ")";
+                    ELSE
+                        __CodegenCpp_GenerateExpression firstCallArg, f
+                    END IF
+                ELSE
+                    PRINT #f, "0";
+                END IF
+                PRINT #f, "))";
+                EXIT SELECT
+            ELSEIF fName = "FIX" THEN
+                DIM fixType AS LONG: fixType = __CodegenCpp_GetUnaryCallType(nodeIdx)
+                IF firstCallArg <> 0 THEN
+                    IF fixType = SYMBOLS_TYPE_FLOAT THEN
+                        PRINT #f, "func_fix_float(";
+                        __CodegenCpp_GenerateExpression firstCallArg, f
+                        PRINT #f, ")";
+                    ELSEIF fixType = SYMBOLS_TYPE_SINGLE _ORELSE fixType = SYMBOLS_TYPE_DOUBLE THEN
+                        PRINT #f, "func_fix_double(";
+                        __CodegenCpp_GenerateExpression firstCallArg, f
+                        PRINT #f, ")";
+                    ELSE
+                        PRINT #f, "((" + __CodegenCpp_GetCType(fixType) + ")(";
+                        __CodegenCpp_GenerateExpression firstCallArg, f
+                        PRINT #f, "))";
+                    END IF
+                ELSE
+                    PRINT #f, "0";
+                END IF
+                EXIT SELECT
+            ELSEIF fName = "VAL" THEN
+                DIM valTargetType AS LONG: valTargetType = __CodegenCpp_GetValCallType(nodeIdx)
+                PRINT #f, "((" + __CodegenCpp_GetCType(valTargetType) + ")(";
+                PRINT #f, "qbs_val<" + __CodegenCpp_GetValTemplateType(valTargetType) + ">(";
+                IF firstCallArg <> 0 THEN
+                    __CodegenCpp_GenerateExpression firstCallArg, f
+                ELSE
+                    PRINT #f, "qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0)";
+                END IF
+                PRINT #f, ")";
+                PRINT #f, "))";
+                EXIT SELECT
+            ELSEIF fName = "_CAST" THEN
+                DIM castTargetType AS LONG: castTargetType = __CodegenCpp_GetCastCallType(nodeIdx)
+                DIM castValueType AS LONG: castValueType = __CodegenCpp_GetNodeType(secondCallArg)
+                IF castTargetType = SYMBOLS_TYPE_UNKNOWN THEN
+                    Logger_Error "_CAST TYPE unsupported"
+                    SYSTEM 1
+                END IF
+                IF secondCallArg = 0 _ORELSE castValueType = SYMBOLS_TYPE_STRING _ORELSE castValueType = SYMBOLS_TYPE_MEM _ORELSE castValueType = SYMBOLS_TYPE_UDT THEN
+                    Logger_Error "Expected numeric argument"
+                    SYSTEM 1
+                END IF
+                PRINT #f, "((" + __CodegenCpp_GetCType(castTargetType) + ")(";
+                __CodegenCpp_GenerateExpression secondCallArg, f
+                PRINT #f, "))";
+                EXIT SELECT
+            ELSEIF fName = "LBOUND" _ORELSE fName = "UBOUND" THEN
+                DIM boundSymIdx AS LONG: boundSymIdx = __CodegenCpp_GetArraySymbolIdx(firstCallArg)
+                IF boundSymIdx <> 0 THEN
+                    IF fName = "LBOUND" THEN
+                        __CodegenCpp_GenArrLBBySym boundSymIdx, f
+                    ELSE
+                        __CodegenCpp_GenArrUBBySym boundSymIdx, f
+                    END IF
+                ELSE
+                    PRINT #f, "0";
+                END IF
+                EXIT SELECT
+            ELSEIF fName = "LEN" THEN
+                IF firstCallArg <> 0 THEN
+                    IF __CodegenCpp_IsArrayReference(firstCallArg) THEN
+                        __CodegenCpp_GenerateNodeSizeOf firstCallArg, f
+                    ELSEIF __CodegenCpp_GetNodeType(firstCallArg) = SYMBOLS_TYPE_STRING THEN
+                        DIM fixedLen AS LONG: fixedLen = __CodegenCpp_GetFixedStrLen(firstCallArg)
+                        IF fixedLen > 0 THEN
+                            PRINT #f, "((intptr_t)" + _TRIM$(STR$(fixedLen)) + ")";
+                        ELSE
+                            PRINT #f, "qbs_len(";
+                            __CodegenCpp_GenerateExpression firstCallArg, f
+                            PRINT #f, ")";
+                        END IF
+                    ELSE
+                        __CodegenCpp_GenerateNodeElementSizeOf firstCallArg, f
+                    END IF
+                ELSE
+                    PRINT #f, "0";
+                END IF
+                EXIT SELECT
+            END IF
+            
+            SELECT CASE fName
+                CASE "CHR": cppFunc = "func_chr"
+                CASE "ASC": cppFunc = "qbs_asc"
+                CASE "LEFT": cppFunc = "qbs_left"
+                CASE "RIGHT": cppFunc = "qbs_right"
+                CASE "MID": cppFunc = "func_mid"
+                CASE "UCASE": cppFunc = "qbs_ucase"
+                CASE "LCASE": cppFunc = "qbs_lcase"
+                CASE "STR": cppFunc = "qbs_str"
+                CASE "VAL": cppFunc = "qbs_val<long double>"
+                CASE "SPACE": cppFunc = "func_space"
+                CASE "STRING": cppFunc = "func_string"
+                CASE "INSTR": cppFunc = "func_instr"
+                CASE "_TRIM": cppFunc = "qbs__trim"
+                CASE "LTRIM": cppFunc = "qbs_ltrim"
+                CASE "RTRIM": cppFunc = "qbs_rtrim"
+                CASE "ABS": cppFunc = "func_abs"
+                CASE "SGN": cppFunc = "func_sgn"
+                CASE "EXP": cppFunc = "func_exp"
+                CASE "LOG": cppFunc = "func_log"
+                CASE "SQR": cppFunc = "func_sqr"
+                CASE "SIN": cppFunc = "func_sin"
+                CASE "COS": cppFunc = "func_cos"
+                CASE "TAN": cppFunc = "func_tan"
+                CASE "ATN": cppFunc = "func_atn"
+                CASE "TIMER": cppFunc = "func_timer"
+                CASE "FREEFILE": cppFunc = "func_freefile"
+                CASE ELSE: cppFunc = "func_" + __CodegenCpp_GetProcedureCName(node.value)
+            END SELECT
+             
+            PRINT #f, cppFunc + "(";
+            DIM argCount AS LONG: argCount = 0
+            DIM argCountNode AS LONG: argCountNode = node.firstChild
+            WHILE argCountNode <> 0
+                argCount = argCount + 1
+                argCountNode = Parser_Nodes(argCountNode).nextSibling
+            WEND
+
+            DIM procNodeIdxExpr AS LONG: procNodeIdxExpr = __CodegenCpp_GetProcedureNode(node.value)
+            IF procNodeIdxExpr <> 0 THEN
+                __CodegenCpp_GenerateUserCallArguments node.value, node.firstChild, f
+            ELSE
+                DIM argC AS LONG: argC = node.firstChild
+                DIM firstArg AS _BYTE: firstArg = _TRUE
+                WHILE argC <> 0
+                    IF NOT firstArg THEN PRINT #f, ", ";
+                    __CodegenCpp_GenerateExpression argC, f
+                    firstArg = _FALSE
+                    argC = Parser_Nodes(argC).nextSibling
+                WEND
+            END IF
+            
+            ' Handle default arguments for specific functions
+            IF fName = "MID" THEN
+                IF argCount = 2 THEN
+                    PRINT #f, ", -1, 0"; ' length omitted, passed bitmask 0
+                ELSEIF argCount = 3 THEN
+                    PRINT #f, ", 1"; ' passed bitmask 1 (all args provided)
+                END IF
+            ELSEIF fName = "TIMER" THEN
+                IF argCount = 0 THEN
+                    PRINT #f, "0.001, 0"; ' passed bitmask 0
+                END IF
+            ELSEIF fName = "INSTR" THEN
+                IF argCount = 2 THEN
+                    PRINT #f, ", 0"; ' passed bitmask 0 (start omitted)
+                ELSEIF argCount = 3 THEN
+                    PRINT #f, ", 1"; ' passed bitmask 1 (start provided)
+                END IF
+            END IF
+            
+            PRINT #f, ")";
+            
+        CASE PARSER_NODE_TYPE_BINARY_OP
+            DIM leftSide AS LONG: leftSide = node.firstChild
+            DIM rightSide AS LONG: rightSide = Parser_Nodes(leftSide).nextSibling
+            
+            IF node.value = "+" THEN
+                IF __CodegenCpp_GetNodeType(leftSide) = SYMBOLS_TYPE_STRING THEN
+                    PRINT #f, "qbs_add(";
+                    __CodegenCpp_GenerateExpression leftSide, f
+                    PRINT #f, ", ";
+                    __CodegenCpp_GenerateExpression rightSide, f
+                    PRINT #f, ")";
+                ELSE
+                    PRINT #f, "(";
+                    __CodegenCpp_GenerateExpression leftSide, f
+                    PRINT #f, " + ";
+                    __CodegenCpp_GenerateExpression rightSide, f
+                    PRINT #f, ")";
+                END IF
+            ELSEIF node.value = "=" _ORELSE node.value = "<>" _ORELSE node.value = "<" _ORELSE node.value = ">" _ORELSE node.value = "<=" _ORELSE node.value = ">=" THEN
+                PRINT #f, "((";
+                IF __CodegenCpp_GetNodeType(leftSide) = SYMBOLS_TYPE_STRING THEN
+                    DIM qbsFunc AS STRING
+                    SELECT CASE node.value
+                        CASE "=": qbsFunc = "qbs_equal"
+                        CASE "<>": qbsFunc = "qbs_notequal"
+                        CASE "<": qbsFunc = "qbs_lessthan"
+                        CASE ">": qbsFunc = "qbs_greaterthan"
+                        CASE "<=": qbsFunc = "qbs_lessorequal"
+                        CASE ">=": qbsFunc = "qbs_greaterorequal"
+                    END SELECT
+                    PRINT #f, qbsFunc + "(";
+                    __CodegenCpp_GenerateExpression leftSide, f
+                    PRINT #f, ", ";
+                    __CodegenCpp_GenerateExpression rightSide, f
+                    PRINT #f, ")";
+                ELSE
+                    __CodegenCpp_GenerateExpression leftSide, f
+                    DIM cppOp AS STRING: cppOp = node.value
+                    IF cppOp = "=" THEN
+                        cppOp = "=="
+                    ELSEIF cppOp = "<>" THEN
+                        cppOp = "!="
+                    END IF
+                    PRINT #f, " " + cppOp + " ";
+                    __CodegenCpp_GenerateExpression rightSide, f
+                END IF
+                PRINT #f, ") ? -1 : 0)";
+            ELSEIF node.value = "^" THEN
+                PRINT #f, "pow(";
+                __CodegenCpp_GenerateExpression leftSide, f
+                PRINT #f, ", ";
+                __CodegenCpp_GenerateExpression rightSide, f
+                PRINT #f, ")";
+            ELSEIF node.value = "\" THEN
+                PRINT #f, "((int32)(";
+                __CodegenCpp_GenerateExpression leftSide, f
+                PRINT #f, ") / (int32)(";
+                __CodegenCpp_GenerateExpression rightSide, f
+                PRINT #f, "))";
+            ELSEIF node.value = "MOD" THEN
+                PRINT #f, "((int32)(";
+                __CodegenCpp_GenerateExpression leftSide, f
+                PRINT #f, ") % (int32)(";
+                __CodegenCpp_GenerateExpression rightSide, f
+                PRINT #f, "))";
+            ELSEIF node.value = "EQV" THEN
+                PRINT #f, "((int32)~((int32)(";
+                __CodegenCpp_GenerateExpression leftSide, f
+                PRINT #f, ") ^ (int32)(";
+                __CodegenCpp_GenerateExpression rightSide, f
+                PRINT #f, ")))";
+            ELSEIF node.value = "IMP" THEN
+                PRINT #f, "((int32)(~(int32)(";
+                __CodegenCpp_GenerateExpression leftSide, f
+                PRINT #f, ")) | (int32)(";
+                __CodegenCpp_GenerateExpression rightSide, f
+                PRINT #f, "))";
+            ELSE
+                PRINT #f, "(";
+                __CodegenCpp_GenerateExpression leftSide, f
+                PRINT #f, " " + node.value + " ";
+                __CodegenCpp_GenerateExpression rightSide, f
+                PRINT #f, ")";
+            END IF
+            
+        CASE PARSER_NODE_TYPE_UNARY_OP
+            IF node.value = "~" THEN
+                PRINT #f, "((int32)~(int32)(";
+                __CodegenCpp_GenerateExpression node.firstChild, f
+                PRINT #f, "))";
+            ELSE
+                PRINT #f, "(" + node.value;
+                __CodegenCpp_GenerateExpression node.firstChild, f
+                PRINT #f, ")";
+            END IF
+    END SELECT
+END SUB
+
+SUB __CodegenCpp_GeneratePrintUsingStatement (nodeIdx AS LONG, f AS LONG)
+    DIM node AS Parser_Node: node = Parser_Nodes(nodeIdx)
+    DIM formatIdx AS LONG: formatIdx = node.firstChild
+    DIM valueIdx AS LONG: valueIdx = 0
+    IF formatIdx <> 0 THEN valueIdx = Parser_Nodes(formatIdx).nextSibling
+
+    IF formatIdx = 0 _ORELSE __CodegenCpp_GetNodeType(formatIdx) <> SYMBOLS_TYPE_STRING THEN
+        Logger_Error "Expected PRINT USING formatstring ; ..."
+        SYSTEM 1
+    END IF
+
+    DIM nodeSuffix AS STRING: nodeSuffix = _TRIM$(STR$(nodeIdx))
+    DIM formatVar AS STRING: formatVar = "__qb64pe_print_using_format_" + nodeSuffix
+    DIM textVar AS STRING: textVar = "__qb64pe_print_using_text_" + nodeSuffix
+    DIM posVar AS STRING: posVar = "__qb64pe_print_using_pos_" + nodeSuffix
+    DIM errVar AS STRING: errVar = "__qb64pe_print_using_error_" + nodeSuffix
+    DIM newlineFlag AS STRING: newlineFlag = _IIF(node.value = "NEWLINE", "1", "0")
+
+    PRINT #f, "qbs *" + formatVar + " = ";
+    __CodegenCpp_GenerateExpression formatIdx, f
+    PRINT #f, ";"
+    PRINT #f, "qbs *" + textVar + " = qbs_new(0, 0);"
+    PRINT #f, "int32_t " + posVar + " = 0;"
+
+    WHILE valueIdx <> 0
+        DIM valueType AS LONG: valueType = __CodegenCpp_GetNodeType(valueIdx)
+        IF valueType = SYMBOLS_TYPE_STRING THEN
+            PRINT #f, "if (!is_error_pending()) " + posVar + " = print_using(" + formatVar + ", " + posVar + ", " + textVar + ", ";
+            __CodegenCpp_GenerateExpression valueIdx, f
+            PRINT #f, ");"
+        ELSEIF valueType <> SYMBOLS_TYPE_UNKNOWN _ANDALSO valueType <> SYMBOLS_TYPE_MEM _ANDALSO valueType <> SYMBOLS_TYPE_UDT THEN
+            DIM helperName AS STRING: helperName = __CodegenCpp_GetPrintUsingHelper(valueType)
+            DIM castType AS STRING: castType = __CodegenCpp_GetPrintUsingCastType(valueType)
+            PRINT #f, "if (!is_error_pending()) " + posVar + " = " + helperName + "(" + formatVar + ", ";
+            PRINT #f, "((" + castType + ")(";
+            __CodegenCpp_GenerateExpression valueIdx, f
+            PRINT #f, ")), " + posVar + ", " + textVar + ");"
+        ELSE
+            Logger_Error "Expected PRINT USING formatstring ; ..."
+            SYSTEM 1
+        END IF
+
+        valueIdx = Parser_Nodes(valueIdx).nextSibling
+    WEND
+
+    PRINT #f, "if (is_error_pending()) { int32_t " + errVar + " = new_error; new_error = 0; qbs_print(" + textVar + ", 0); new_error = " + errVar + "; } else { qbs_print(" + textVar + ", " + newlineFlag + "); }"
+    PRINT #f, "qbs_free(" + textVar + ");"
+    PRINT #f, "qbs_cleanup(qbs_tmp_base, 0);"
+END SUB
+
+SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
+    IF nodeIdx = 0 THEN EXIT SUB
+    
+    DIM node AS Parser_Node: node = Parser_Nodes(nodeIdx)
+    'Logger_Trace "Generating C++ for node type: " + STR$(node.nodeType)
+    
+    SELECT CASE node.nodeType
+        CASE PARSER_NODE_TYPE_PROGRAM, PARSER_NODE_TYPE_BLOCK
+            DIM child AS LONG: child = node.firstChild
+            WHILE child <> 0
+                __CodegenCpp_GenerateNode child, f
+                child = Parser_Nodes(child).nextSibling
+            WEND
+            
+        CASE PARSER_NODE_TYPE_DIM
+            DIM symIdx AS LONG: symIdx = Symbols_GetIdx(node.value)
+            IF Symbols_Symbols(symIdx).isShared THEN
+                ' Declared in global.txt
+            ELSE
+                IF Symbols_Symbols(symIdx).isDynamicArray THEN
+                    IF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_STRING THEN
+                        PRINT #f, "qbs **" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " = NULL;"
+                    ELSEIF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_UDT THEN
+                        PRINT #f, "struct_" + Symbols_Symbols(symIdx).udtName + " *__udt_" + node.value + " = NULL;"
+                    ELSE
+                        PRINT #f, __CodegenCpp_GetStorageCType(Symbols_Symbols(symIdx).dataType) + " *" + __CodegenCpp_GetCPrefix(Symbols_Symbols(symIdx).dataType) + node.value + " = NULL;"
+                    END IF
+
+                    DIM dimIdx AS LONG
+                    FOR dimIdx = 1 TO Symbols_Symbols(symIdx).arrayDimensions
+                        PRINT #f, "intptr_t " + __CodegenCpp_GetArrLBNameDim(node.value, dimIdx) + " = 0;"
+                        PRINT #f, "intptr_t " + __CodegenCpp_GetArrUBNameDim(node.value, dimIdx) + " = -1;"
+                    NEXT
+                ELSEIF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_STRING THEN
+                    PRINT #f, "qbs *" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value;
+                    IF Symbols_Symbols(symIdx).isArray THEN
+                        __CodegenCpp_GenDeclArrDims Symbols_Symbols(symIdx).arrayRangeNode, f
+                        PRINT #f, " = {};"
+                    ELSEIF Symbols_Symbols(symIdx).fixedStringLength > 0 THEN
+                        PRINT #f, " = NULL;"
+                    ELSE
+                        PRINT #f, " = nothingstring;"
+                    END IF
+                ELSEIF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_UDT THEN
+                    PRINT #f, "struct_" + Symbols_Symbols(symIdx).udtName + " __udt_" + node.value;
+                    IF Symbols_Symbols(symIdx).isArray THEN
+                        __CodegenCpp_GenDeclArrDims Symbols_Symbols(symIdx).arrayRangeNode, f
+                    END IF
+                    PRINT #f, " = {};"
+                    IF Symbols_Symbols(symIdx).isArray THEN
+                        PRINT #f, __CodegenCpp_GetUdtArrInitName(Symbols_Symbols(symIdx).udtName) + "(__udt_" + node.value + ", 0, ";
+                        __CodegenCpp_GenArrTotalCount symIdx, f
+                        PRINT #f, ");"
+                    ELSE
+                        PRINT #f, __CodegenCpp_GetUdtInitName(Symbols_Symbols(symIdx).udtName) + "(&__udt_" + node.value + ");"
+                    END IF
+                ELSE
+                    PRINT #f, __CodegenCpp_GetStorageCType(Symbols_Symbols(symIdx).dataType) + " " + __CodegenCpp_GetCPrefix(Symbols_Symbols(symIdx).dataType) + node.value;
+                    IF Symbols_Symbols(symIdx).isArray THEN
+                        __CodegenCpp_GenDeclArrDims Symbols_Symbols(symIdx).arrayRangeNode, f
+                        IF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_MEM THEN
+                            PRINT #f, " = {}";
+                        ELSE
+                            PRINT #f, " = {0}";
+                        END IF
+                    ELSE
+                        IF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_MEM THEN
+                            PRINT #f, " = {}";
+                        ELSE
+                            PRINT #f, " = 0";
+                        END IF
+                    END IF
+                    PRINT #f, ";"
+                END IF
+            END IF
+            
+        CASE PARSER_NODE_TYPE_ASSIGN
+            DIM targetIdx AS LONG: targetIdx = VAL(node.value)
+            DIM targetType AS LONG: targetType = __CodegenCpp_GetNodeType(targetIdx)
+            DIM fixedStringLength AS LONG: fixedStringLength = __CodegenCpp_GetFixedStrLen(targetIdx)
+            IF targetType = SYMBOLS_TYPE_STRING _ANDALSO fixedStringLength > 0 THEN
+                PRINT #f, "__qb64pe_assign_fixed(&";
+                __CodegenCpp_GenerateExpression targetIdx, f
+                PRINT #f, ", " + _TRIM$(STR$(fixedStringLength)) + ", ";
+                __CodegenCpp_GenerateExpression node.firstChild, f
+                PRINT #f, ");"
+                EXIT SELECT
+            END IF
+            IF targetType = SYMBOLS_TYPE_STRING THEN
+                PRINT #f, "__qb64pe_assign_string(&";
+                __CodegenCpp_GenerateExpression targetIdx, f
+                PRINT #f, ", ";
+                __CodegenCpp_GenerateExpression node.firstChild, f
+                PRINT #f, ");"
+                EXIT SELECT
+            END IF
+            __CodegenCpp_GenerateExpression targetIdx, f
+            PRINT #f, " = ";
+            IF Symbols_IsBitType(targetType) THEN
+                __CodegenCpp_GenBitExpr node.firstChild, targetType, __CodegenCpp_GetBitLength(targetIdx), f
+            ELSE
+                __CodegenCpp_GenerateExpression node.firstChild, f
+            END IF
+            PRINT #f, ";"
+
+        CASE PARSER_NODE_TYPE_REDIM, PARSER_NODE_TYPE_REDIM_PRESERVE
+            DIM redimSymIdx AS LONG: redimSymIdx = Symbols_GetIdx(node.value)
+            IF redimSymIdx <> 0 THEN
+                DIM preserveRedim AS _BYTE: preserveRedim = (node.nodeType = PARSER_NODE_TYPE_REDIM_PRESERVE)
+                IF preserveRedim THEN
+                    PRINT #f, "{ intptr_t __qb64pe_old_count = ";
+                    __CodegenCpp_GenArrTotalCount redimSymIdx, f
+                    PRINT #f, ";"
+                ELSE
+                    IF Symbols_Symbols(redimSymIdx).dataType = SYMBOLS_TYPE_STRING THEN
+                        PRINT #f, "if (" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " != NULL) { free(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + "); " + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " = NULL; }"
+                    ELSEIF Symbols_Symbols(redimSymIdx).dataType = SYMBOLS_TYPE_UDT THEN
+                        PRINT #f, "if (__udt_" + node.value + " != NULL) { free(__udt_" + node.value + "); __udt_" + node.value + " = NULL; }"
+                    ELSE
+                        PRINT #f, "if (" + __CodegenCpp_GetCPrefix(Symbols_Symbols(redimSymIdx).dataType) + node.value + " != NULL) { free(" + __CodegenCpp_GetCPrefix(Symbols_Symbols(redimSymIdx).dataType) + node.value + "); " + __CodegenCpp_GetCPrefix(Symbols_Symbols(redimSymIdx).dataType) + node.value + " = NULL; }"
+                    END IF
+                END IF
+
+                DIM rangeIdxR AS LONG: rangeIdxR = node.firstChild
+                DIM dimNumR AS LONG: dimNumR = 1
+                WHILE rangeIdxR <> 0
+                    DIM lowerIdxR AS LONG: lowerIdxR = Parser_Nodes(rangeIdxR).firstChild
+                    DIM upperIdxR AS LONG: upperIdxR = Parser_Nodes(lowerIdxR).nextSibling
+                    PRINT #f, __CodegenCpp_GetArrLBNameDim(node.value, dimNumR) + " = ";
+                    __CodegenCpp_GenerateExpression lowerIdxR, f
+                    PRINT #f, ";"
+                    PRINT #f, __CodegenCpp_GetArrUBNameDim(node.value, dimNumR) + " = ";
+                    __CodegenCpp_GenerateExpression upperIdxR, f
+                    PRINT #f, ";"
+                    rangeIdxR = Parser_Nodes(rangeIdxR).nextSibling
+                    dimNumR = dimNumR + 1
+                WEND
+
+                IF preserveRedim THEN
+                    PRINT #f, "intptr_t __qb64pe_new_count = ";
+                    __CodegenCpp_GenArrTotalCount redimSymIdx, f
+                    PRINT #f, ";"
+                    IF Symbols_Symbols(redimSymIdx).dataType = SYMBOLS_TYPE_STRING THEN
+                        PRINT #f, __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " = (qbs**)__qb64pe_redim_preserve(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", __qb64pe_old_count, __qb64pe_new_count, sizeof(qbs*));"
+                        PRINT #f, "__qb64pe_init_qbs_array(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", __qb64pe_old_count, __qb64pe_new_count);"
+                    ELSEIF Symbols_Symbols(redimSymIdx).dataType = SYMBOLS_TYPE_UDT THEN
+                        PRINT #f, "__udt_" + node.value + " = (struct_" + Symbols_Symbols(redimSymIdx).udtName + "*)__qb64pe_redim_preserve(__udt_" + node.value + ", __qb64pe_old_count, __qb64pe_new_count, sizeof(struct_" + Symbols_Symbols(redimSymIdx).udtName + "));"
+                        PRINT #f, __CodegenCpp_GetUdtArrInitName(Symbols_Symbols(redimSymIdx).udtName) + "(__udt_" + node.value + ", __qb64pe_old_count, __qb64pe_new_count);"
+                    ELSE
+                        PRINT #f, __CodegenCpp_GetCPrefix(Symbols_Symbols(redimSymIdx).dataType) + node.value + " = (" + __CodegenCpp_GetStorageCType(Symbols_Symbols(redimSymIdx).dataType) + "*)__qb64pe_redim_preserve(" + __CodegenCpp_GetCPrefix(Symbols_Symbols(redimSymIdx).dataType) + node.value + ", __qb64pe_old_count, __qb64pe_new_count, sizeof(" + __CodegenCpp_GetStorageCType(Symbols_Symbols(redimSymIdx).dataType) + "));"
+                    END IF
+                    PRINT #f, "}"
+                ELSE
+                    IF Symbols_Symbols(redimSymIdx).dataType = SYMBOLS_TYPE_STRING THEN
+                        PRINT #f, __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " = (qbs**)calloc((size_t)(";
+                        __CodegenCpp_GenArrTotalCount redimSymIdx, f
+                        PRINT #f, "), sizeof(qbs*));"
+                        PRINT #f, "__qb64pe_init_qbs_array(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", 0, ";
+                        __CodegenCpp_GenArrTotalCount redimSymIdx, f
+                        PRINT #f, ");"
+                    ELSEIF Symbols_Symbols(redimSymIdx).dataType = SYMBOLS_TYPE_UDT THEN
+                        PRINT #f, "__udt_" + node.value + " = (struct_" + Symbols_Symbols(redimSymIdx).udtName + "*)calloc((size_t)(";
+                        __CodegenCpp_GenArrTotalCount redimSymIdx, f
+                        PRINT #f, "), sizeof(struct_" + Symbols_Symbols(redimSymIdx).udtName + "));"
+                        PRINT #f, __CodegenCpp_GetUdtArrInitName(Symbols_Symbols(redimSymIdx).udtName) + "(__udt_" + node.value + ", 0, ";
+                        __CodegenCpp_GenArrTotalCount redimSymIdx, f
+                        PRINT #f, ");"
+                    ELSE
+                        PRINT #f, __CodegenCpp_GetCPrefix(Symbols_Symbols(redimSymIdx).dataType) + node.value + " = (" + __CodegenCpp_GetStorageCType(Symbols_Symbols(redimSymIdx).dataType) + "*)calloc((size_t)(";
+                        __CodegenCpp_GenArrTotalCount redimSymIdx, f
+                        PRINT #f, "), sizeof(" + __CodegenCpp_GetStorageCType(Symbols_Symbols(redimSymIdx).dataType) + "));"
+                    END IF
+                END IF
+            END IF
+            
+        CASE PARSER_NODE_TYPE_CALL
+            DIM callName AS STRING: callName = UCASE$(node.value)
+            IF callName = "_MEMFREE" THEN
+                DIM memFreeNode AS LONG: memFreeNode = node.firstChild
+                IF memFreeNode <> 0 THEN
+                    PRINT #f, "sub__memfree((void*)(&";
+                    __CodegenCpp_GenerateExpression memFreeNode, f
+                    PRINT #f, "));"
+                END IF
+            ELSEIF callName = "_MEMPUT" THEN
+                DIM memPutNode AS LONG: memPutNode = node.firstChild
+                DIM memPutOffsetNode AS LONG: memPutOffsetNode = 0
+                DIM memPutValueNode AS LONG: memPutValueNode = 0
+                IF memPutNode <> 0 THEN memPutOffsetNode = Parser_Nodes(memPutNode).nextSibling
+                IF memPutOffsetNode <> 0 THEN memPutValueNode = Parser_Nodes(memPutOffsetNode).nextSibling
+
+                IF memPutNode <> 0 _ANDALSO memPutOffsetNode <> 0 _ANDALSO memPutValueNode <> 0 THEN
+                    DIM memPutType AS LONG: memPutType = __CodegenCpp_GetNodeType(memPutValueNode)
+                    DIM memPutUDT AS STRING: memPutUDT = __CodegenCpp_GetNodeUDTName(memPutValueNode)
+                    IF memPutType = SYMBOLS_TYPE_STRING THEN
+                        PRINT #f, "__qb64pe_memput_string(&";
+                        __CodegenCpp_GenerateExpression memPutNode, f
+                        PRINT #f, ", ";
+                        __CodegenCpp_GenerateExpression memPutOffsetNode, f
+                        PRINT #f, ", ";
+                        __CodegenCpp_GenerateExpression memPutValueNode, f
+                        PRINT #f, ");"
+                    ELSE
+                        PRINT #f, "{";
+                        IF memPutType = SYMBOLS_TYPE_UDT THEN
+                            PRINT #f, "struct_" + memPutUDT + " __qb64pe_memput_value = ";
+                        ELSE
+                            PRINT #f, __CodegenCpp_GetStorageCType(memPutType) + " __qb64pe_memput_value = ";
+                        END IF
+                        __CodegenCpp_GenerateExpression memPutValueNode, f
+                        PRINT #f, "; __qb64pe_memput(&";
+                        __CodegenCpp_GenerateExpression memPutNode, f
+                        PRINT #f, ", ";
+                        __CodegenCpp_GenerateExpression memPutOffsetNode, f
+                        PRINT #f, ", (void*)(&__qb64pe_memput_value), (intptr_t)sizeof(__qb64pe_memput_value)); }"
+                    END IF
+                END IF
+            ELSEIF callName = "_MEMGET" THEN
+                DIM memGetNode AS LONG: memGetNode = node.firstChild
+                DIM memGetOffsetNode AS LONG: memGetOffsetNode = 0
+                DIM memGetValueNode AS LONG: memGetValueNode = 0
+                IF memGetNode <> 0 THEN memGetOffsetNode = Parser_Nodes(memGetNode).nextSibling
+                IF memGetOffsetNode <> 0 THEN memGetValueNode = Parser_Nodes(memGetOffsetNode).nextSibling
+
+                IF memGetNode <> 0 _ANDALSO memGetOffsetNode <> 0 _ANDALSO memGetValueNode <> 0 THEN
+                    IF __CodegenCpp_GetNodeType(memGetValueNode) = SYMBOLS_TYPE_STRING THEN
+                        PRINT #f, "__qb64pe_memget_string(&";
+                        __CodegenCpp_GenerateExpression memGetNode, f
+                        PRINT #f, ", ";
+                        __CodegenCpp_GenerateExpression memGetOffsetNode, f
+                        PRINT #f, ", ";
+                        __CodegenCpp_GenerateExpression memGetValueNode, f
+                        PRINT #f, ");"
+                    ELSE
+                        PRINT #f, "__qb64pe_memget(&";
+                        __CodegenCpp_GenerateExpression memGetNode, f
+                        PRINT #f, ", ";
+                        __CodegenCpp_GenerateExpression memGetOffsetNode, f
+                        PRINT #f, ", (void*)(&";
+                        __CodegenCpp_GenerateExpression memGetValueNode, f
+                        PRINT #f, "), (intptr_t)sizeof(";
+                        __CodegenCpp_GenerateExpression memGetValueNode, f
+                        PRINT #f, "));"
+                    END IF
+                END IF
+            ELSE
+                PRINT #f, "sub_" + __CodegenCpp_GetProcedureCName(node.value) + "(";
+                DIM procNodeIdxStmt AS LONG: procNodeIdxStmt = __CodegenCpp_GetProcedureNode(node.value)
+                IF procNodeIdxStmt <> 0 THEN
+                    __CodegenCpp_GenerateUserCallArguments node.value, node.firstChild, f
+                ELSE
+                    DIM arg AS LONG: arg = node.firstChild
+                    DIM firstArg AS _BYTE: firstArg = _TRUE
+                    WHILE arg <> 0
+                        IF NOT firstArg THEN PRINT #f, ", ";
+                        __CodegenCpp_GenerateExpression arg, f
+                        firstArg = _FALSE
+                        arg = Parser_Nodes(arg).nextSibling
+                    WEND
+                END IF
+                PRINT #f, ");"
+            END IF
+            
+        CASE PARSER_NODE_TYPE_IF
+            PRINT #f, "if (";
+            __CodegenCpp_GenerateExpression node.firstChild, f
+            PRINT #f, ") {"
+            
+            DIM thenBlockIdx AS LONG: thenBlockIdx = Parser_Nodes(node.firstChild).nextSibling
+            __CodegenCpp_GenerateNode thenBlockIdx, f
+            
+            PRINT #f, "}"
+            DIM elseBlockIdx AS LONG: elseBlockIdx = Parser_Nodes(thenBlockIdx).nextSibling
+            IF elseBlockIdx <> 0 THEN
+                PRINT #f, " else {"
+                __CodegenCpp_GenerateNode elseBlockIdx, f
+                PRINT #f, "}"
+            END IF
+            
+        CASE PARSER_NODE_TYPE_FOR
+            ' FOR var = start TO end
+            DIM loopVar AS STRING: loopVar = node.value
+            DIM loopVarType AS LONG: loopVarType = SYMBOLS_TYPE_SINGLE
+            DIM symIdxFor AS LONG: symIdxFor = Symbols_GetIdx(loopVar)
+            IF symIdxFor <> 0 THEN loopVarType = Symbols_Symbols(symIdxFor).dataType
+            DIM varPrefix AS STRING: varPrefix = __CodegenCpp_GetCPrefix(loopVarType)
+            
+            DIM startExpr AS LONG: startExpr = node.firstChild
+            DIM endExpr AS LONG: endExpr = Parser_Nodes(startExpr).nextSibling
+            DIM bodyBlock AS LONG: bodyBlock = Parser_Nodes(endExpr).nextSibling
+            
+            PRINT #f, varPrefix + loopVar + " = ";
+            __CodegenCpp_GenerateExpression startExpr, f
+            PRINT #f, ";"
+            PRINT #f, "while (" + varPrefix + loopVar + " <= (";
+            __CodegenCpp_GenerateExpression endExpr, f
+            PRINT #f, ")) {"
+            PRINT #f, "do {"
+            
+            __CodegenCpp_GenerateNode bodyBlock, f
+            
+            PRINT #f, "if (is_error_pending()) break;"
+            PRINT #f, varPrefix + loopVar + "++;"
+            PRINT #f, "if (!qbevent) break;"
+            PRINT #f, "evnt(" + _TRIM$(STR$(node.lineNumber)) + ", 0, " + _CHR_QUOTE + node.fileName + _CHR_QUOTE + ");"
+            PRINT #f, "} while (0);"
+            PRINT #f, "if (is_error_pending()) break;"
+            PRINT #f, "}"
+
+        CASE PARSER_NODE_TYPE_SELECT
+            PRINT #f, "{"
+            DIM selType AS _BYTE: selType = __CodegenCpp_GetNodeType(node.firstChild)
+            IF selType = SYMBOLS_TYPE_STRING THEN
+                PRINT #f, "qbs *__switch_val = ";
+            ELSE
+                PRINT #f, "int32 __switch_val = ";
+            END IF
+            __CodegenCpp_GenerateExpression node.firstChild, f
+            PRINT #f, ";"
+            
+            DIM cNode AS LONG: cNode = Parser_Nodes(node.firstChild).nextSibling
+            DIM firstCase AS _BYTE: firstCase = _TRUE
+            
+            WHILE cNode <> 0
+                IF Parser_Nodes(cNode).value = "ELSE" THEN
+                    PRINT #f, "else {"
+                    __CodegenCpp_GenerateNode Parser_Nodes(cNode).firstChild, f
+                    PRINT #f, "}"
+                ELSE
+                    IF firstCase THEN
+                        PRINT #f, "if (";
+                    ELSE
+                        PRINT #f, "else if (";
+                    END IF
+                    
+                    ' Iterate case conditions
+                    DIM condNode AS LONG: condNode = Parser_Nodes(cNode).firstChild
+                    DIM cBlock AS LONG: cBlock = 0
+                    DIM condCount AS LONG: condCount = 0
+                    WHILE condNode <> 0
+                        IF Parser_Nodes(condNode).nodeType = PARSER_NODE_TYPE_BLOCK THEN
+                            cBlock = condNode
+                            EXIT WHILE
+                        END IF
+                        
+                        IF condCount > 0 THEN PRINT #f, " || ";
+                        PRINT #f, "(";
+                        
+                        IF Parser_Nodes(condNode).nodeType = PARSER_NODE_TYPE_RANGE THEN
+                            DIM r1 AS LONG: r1 = Parser_Nodes(condNode).firstChild
+                            DIM r2 AS LONG: r2 = Parser_Nodes(r1).nextSibling
+                            IF selType = SYMBOLS_TYPE_STRING THEN
+                                PRINT #f, "qbs_greaterorequal(__switch_val, ";
+                                __CodegenCpp_GenerateExpression r1, f
+                                PRINT #f, ") && qbs_lessorequal(__switch_val, ";
+                                __CodegenCpp_GenerateExpression r2, f
+                                PRINT #f, ")";
+                            ELSE
+                                PRINT #f, "__switch_val >= (";
+                                __CodegenCpp_GenerateExpression r1, f
+                                PRINT #f, ") && __switch_val <= (";
+                                __CodegenCpp_GenerateExpression r2, f
+                                PRINT #f, ")";
+                            END IF
+                        ELSEIF Parser_Nodes(condNode).nodeType = PARSER_NODE_TYPE_CASE_IS THEN
+                            DIM isOpStr AS STRING: isOpStr = Parser_Nodes(condNode).value
+                            IF isOpStr = "=" THEN isOpStr = "=="
+                            IF isOpStr = "<>" THEN isOpStr = "!="
+                            
+                            IF selType = SYMBOLS_TYPE_STRING THEN
+                                DIM qbsIsFunc AS STRING
+                                SELECT CASE isOpStr
+                                    CASE "==": qbsIsFunc = "qbs_equal"
+                                    CASE "!=": qbsIsFunc = "qbs_notequal"
+                                    CASE "<": qbsIsFunc = "qbs_lessthan"
+                                    CASE ">": qbsIsFunc = "qbs_greaterthan"
+                                    CASE "<=": qbsIsFunc = "qbs_lessorequal"
+                                    CASE ">=": qbsIsFunc = "qbs_greaterorequal"
+                                END SELECT
+                                PRINT #f, qbsIsFunc + "(__switch_val, ";
+                                __CodegenCpp_GenerateExpression Parser_Nodes(condNode).firstChild, f
+                                PRINT #f, ")";
+                            ELSE
+                                PRINT #f, "__switch_val " + isOpStr + " (";
+                                __CodegenCpp_GenerateExpression Parser_Nodes(condNode).firstChild, f
+                                PRINT #f, ")";
+                            END IF
+                        ELSE
+                            ' Exact match
+                            IF selType = SYMBOLS_TYPE_STRING THEN
+                                PRINT #f, "qbs_equal(__switch_val, ";
+                                __CodegenCpp_GenerateExpression condNode, f
+                                PRINT #f, ")";
+                            ELSE
+                                PRINT #f, "__switch_val == (";
+                                __CodegenCpp_GenerateExpression condNode, f
+                                PRINT #f, ")";
+                            END IF
+                        END IF
+                        
+                        PRINT #f, ")";
+                        condCount = condCount + 1
+                        condNode = Parser_Nodes(condNode).nextSibling
+                    WEND
+                    PRINT #f, ") {"
+                    IF cBlock <> 0 THEN __CodegenCpp_GenerateNode cBlock, f
+                    PRINT #f, "}"
+                    firstCase = _FALSE
+                END IF
+                
+                cNode = Parser_Nodes(cNode).nextSibling
+            WEND
+            
+            PRINT #f, "}"
+
+        CASE PARSER_NODE_TYPE_WHILE
+            PRINT #f, "while ((";
+            __CodegenCpp_GenerateExpression node.firstChild, f
+            PRINT #f, ")!=0) {"
+            PRINT #f, "do {"
+            
+            DIM wBlockIdx AS LONG: wBlockIdx = Parser_Nodes(node.firstChild).nextSibling
+            __CodegenCpp_GenerateNode wBlockIdx, f
+            
+            PRINT #f, "if (is_error_pending()) break;"
+            PRINT #f, "if (!qbevent) break;"
+            PRINT #f, "evnt(" + _TRIM$(STR$(node.lineNumber)) + ", 0, " + _CHR_QUOTE + node.fileName + _CHR_QUOTE + ");"
+            PRINT #f, "} while (0);"
+            PRINT #f, "if (is_error_pending()) break;"
+            PRINT #f, "}"
+
+        CASE PARSER_NODE_TYPE_DO
+            DIM doBlockIdx AS LONG
+            DIM doCondIdx AS LONG
+            
+            IF LEFT$(node.value, 3) = "PRE" AND node.value <> "PRE_" THEN
+                doCondIdx = node.firstChild
+                doBlockIdx = Parser_Nodes(doCondIdx).nextSibling
+            ELSE
+                doBlockIdx = node.firstChild
+                doCondIdx = Parser_Nodes(doBlockIdx).nextSibling
+            END IF
+            
+            IF node.value = "PRE_WHILE" THEN
+                PRINT #f, "while ((";
+                __CodegenCpp_GenerateExpression doCondIdx, f
+                PRINT #f, ")!=0) {"
+            ELSEIF node.value = "PRE_UNTIL" THEN
+                PRINT #f, "while (!((";
+                __CodegenCpp_GenerateExpression doCondIdx, f
+                PRINT #f, ")!=0)) {"
+            ELSE
+                PRINT #f, "do {"
+            END IF
+            
+            PRINT #f, "do {"
+            __CodegenCpp_GenerateNode doBlockIdx, f
+            PRINT #f, "if (is_error_pending()) break;"
+            PRINT #f, "if (!qbevent) break;"
+            PRINT #f, "evnt(" + _TRIM$(STR$(node.lineNumber)) + ", 0, " + _CHR_QUOTE + node.fileName + _CHR_QUOTE + ");"
+            PRINT #f, "} while(0);"
+            
+            IF node.value = "POST_WHILE" THEN
+                PRINT #f, "} while ((";
+                __CodegenCpp_GenerateExpression doCondIdx, f
+                PRINT #f, ")!=0);"
+            ELSEIF node.value = "POST_UNTIL" THEN
+                PRINT #f, "} while (!((";
+                __CodegenCpp_GenerateExpression doCondIdx, f
+                PRINT #f, ")!=0));"
+            ELSEIF node.value = "PRE_" THEN
+                PRINT #f, "} while (1);"
+            ELSE
+                PRINT #f, "}"
+            END IF
+            
+        CASE PARSER_NODE_TYPE_PRINT
+            DIM exprIdx AS LONG: exprIdx = node.firstChild
+            IF exprIdx = 0 THEN
+                PRINT #f, "qbs_print(nothingstring, 1);"
+            ELSE
+                WHILE exprIdx <> 0
+                    DIM printType AS LONG: printType = __CodegenCpp_GetNodeType(exprIdx)
+                    IF printType = SYMBOLS_TYPE_STRING THEN
+                        PRINT #f, "qbs_print(";
+                        __CodegenCpp_GenerateExpression exprIdx, f
+                        PRINT #f, ", ";
+                    ELSE
+                        PRINT #f, "qbs_print(__qb64pe_print_number_qbs(qbs_str(";
+                        __CodegenCpp_GenerateExpression exprIdx, f
+                        PRINT #f, ")), ";
+                    END IF
+                    
+                    IF Parser_Nodes(exprIdx).nextSibling = 0 _ANDALSO node.value = "NEWLINE" THEN
+                        PRINT #f, "1);"
+                    ELSE
+                        PRINT #f, "0);"
+                    END IF
+                    exprIdx = Parser_Nodes(exprIdx).nextSibling
+                WEND
+            END IF
+
+        CASE PARSER_NODE_TYPE_PRINT_USING
+            __CodegenCpp_GeneratePrintUsingStatement nodeIdx, f
+
+        CASE PARSER_NODE_TYPE_WRITE
+            DIM writeExprIdx AS LONG: writeExprIdx = node.firstChild
+            IF writeExprIdx = 0 THEN
+                PRINT #f, "qbs_print(nothingstring, 1);"
+            ELSE
+                WHILE writeExprIdx <> 0
+                    DIM writeType AS LONG: writeType = __CodegenCpp_GetNodeType(writeExprIdx)
+                    IF writeType = SYMBOLS_TYPE_STRING THEN
+                        PRINT #f, "qbs_print(__qb64pe_quote_qbs(";
+                        __CodegenCpp_GenerateExpression writeExprIdx, f
+                        PRINT #f, "), ";
+                    ELSE
+                        PRINT #f, "qbs_print(__qb64pe_write_number_qbs(qbs_str(";
+                        __CodegenCpp_GenerateExpression writeExprIdx, f
+                        PRINT #f, ")), ";
+                    END IF
+
+                    IF Parser_Nodes(writeExprIdx).nextSibling = 0 THEN
+                        PRINT #f, "1);"
+                    ELSE
+                        PRINT #f, "0);"
+                        PRINT #f, "qbs_print(qbs_new_txt_len(" + _CHR_QUOTE + _CHR_COMMA + _CHR_QUOTE + ", 1), 0);"
+                    END IF
+                    writeExprIdx = Parser_Nodes(writeExprIdx).nextSibling
+                WEND
+            END IF
+
+        CASE PARSER_NODE_TYPE_FILE_PRINT
+            DIM fileIdx AS LONG: fileIdx = node.firstChild
+            DIM fileExprIdx AS LONG: fileExprIdx = 0
+            IF fileIdx <> 0 THEN fileExprIdx = Parser_Nodes(fileIdx).nextSibling
+
+            IF fileIdx <> 0 THEN
+                IF fileExprIdx = 0 THEN
+                    PRINT #f, "sub_file_print(";
+                    __CodegenCpp_GenerateExpression fileIdx, f
+                    PRINT #f, ", nothingstring, 0, 0, " + _IIF(node.value = "NEWLINE", "1", "0") + ");"
+                ELSE
+                    WHILE fileExprIdx <> 0
+                        PRINT #f, "sub_file_print(";
+                        __CodegenCpp_GenerateExpression fileIdx, f
+                        PRINT #f, ", ";
+                        DIM filePrintType AS LONG: filePrintType = __CodegenCpp_GetNodeType(fileExprIdx)
+                        IF filePrintType = SYMBOLS_TYPE_STRING THEN
+                            __CodegenCpp_GenerateExpression fileExprIdx, f
+                        ELSE
+                            PRINT #f, "qbs_str(";
+                            __CodegenCpp_GenerateExpression fileExprIdx, f
+                            PRINT #f, ")";
+                        END IF
+                        PRINT #f, ", 0, 0, ";
+                        IF Parser_Nodes(fileExprIdx).nextSibling = 0 _ANDALSO node.value = "NEWLINE" THEN
+                            PRINT #f, "1);"
+                        ELSE
+                            PRINT #f, "0);"
+                        END IF
+                        fileExprIdx = Parser_Nodes(fileExprIdx).nextSibling
+                    WEND
+                END IF
+            END IF
+
+        CASE PARSER_NODE_TYPE_OPEN
+            DIM openNameIdx AS LONG: openNameIdx = node.firstChild
+            DIM openFileIdx AS LONG: openFileIdx = 0
+            DIM openLenIdx AS LONG: openLenIdx = 0
+
+            IF openNameIdx <> 0 THEN
+                openFileIdx = Parser_Nodes(openNameIdx).nextSibling
+                IF openFileIdx <> 0 THEN openLenIdx = Parser_Nodes(openFileIdx).nextSibling
+            END IF
+
+            IF openNameIdx <> 0 _ANDALSO openFileIdx <> 0 THEN
+                PRINT #f, "sub_open(";
+                __CodegenCpp_GenerateExpression openNameIdx, f
+                PRINT #f, ", " + __CodegenCpp_GetOpenModeValue(node.value) + ", 0, 0, ";
+                __CodegenCpp_GenerateExpression openFileIdx, f
+                IF openLenIdx <> 0 THEN
+                    PRINT #f, ", ";
+                    __CodegenCpp_GenerateExpression openLenIdx, f
+                    PRINT #f, ", 1);"
+                ELSE
+                    PRINT #f, ", 0, 0);"
+                END IF
+            END IF
+
+        CASE PARSER_NODE_TYPE_CLOSE
+            DIM closeFileIdx AS LONG: closeFileIdx = node.firstChild
+            IF closeFileIdx = 0 THEN
+                PRINT #f, "sub_close(0, 0);"
+            ELSE
+                PRINT #f, "sub_close(";
+                __CodegenCpp_GenerateExpression closeFileIdx, f
+                PRINT #f, ", 1);"
+            END IF
+            
+        CASE PARSER_NODE_TYPE_END
+            PRINT #f, "sub_end();"
+            
+        CASE PARSER_NODE_TYPE_SYSTEM
+            PRINT #f, "exit(0);"
+            
+        CASE PARSER_NODE_TYPE_CONST
+            ' Initialize string constants in main.txt
+            DIM dtC AS _BYTE: dtC = __CodegenCpp_GetNodeType(node.firstChild)
+            IF dtC = SYMBOLS_TYPE_STRING THEN
+                PRINT #f, "__str_" + node.value + " = ";
+                __CodegenCpp_GenerateExpression node.firstChild, f
+                PRINT #f, ";"
+            END IF
+            
+        CASE PARSER_NODE_TYPE_FUNCTION, PARSER_NODE_TYPE_SUB
+            ' Handled in procedures pass
+            
+        CASE PARSER_NODE_TYPE_TYPE_DEF
+            ' Handled in globals pass
+    END SELECT
+END SUB
+
+SUB __CodegenCpp_GenerateGlobals (nodeIdx AS LONG, f AS LONG)
+    IF nodeIdx = 0 THEN EXIT SUB
+    DIM node AS Parser_Node: node = Parser_Nodes(nodeIdx)
+    
+    SELECT CASE node.nodeType
+        CASE PARSER_NODE_TYPE_PROGRAM, PARSER_NODE_TYPE_BLOCK
+            DIM child AS LONG: child = node.firstChild
+            WHILE child <> 0
+                __CodegenCpp_GenerateGlobals child, f
+                child = Parser_Nodes(child).nextSibling
+            WEND
+            
+        CASE PARSER_NODE_TYPE_TYPE_DEF
+            PRINT #f, "struct struct_" + node.value + " {"
+            DIM uIdx AS LONG: uIdx = Symbols_GetUDTIdx(node.value)
+            IF uIdx <> 0 THEN
+                DIM i AS LONG
+                FOR i = Symbols_UDTs(uIdx).memberStart TO Symbols_UDTs(uIdx).memberStart + Symbols_UDTs(uIdx).memberCount - 1
+                    IF Symbols_UDTMembers(i).dataType = SYMBOLS_TYPE_STRING THEN
+                        PRINT #f, "qbs *" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + Symbols_UDTMembers(i).name;
+                        IF Symbols_UDTMembers(i).isArray THEN
+                            __CodegenCpp_GenDeclArrDims Symbols_UDTMembers(i).arrayRangeNode, f
+                        END IF
+                        PRINT #f, ";"
+                    ELSEIF Symbols_UDTMembers(i).dataType = SYMBOLS_TYPE_UDT THEN
+                        PRINT #f, "struct_" + Symbols_UDTMembers(i).udtName + " __udt_" + Symbols_UDTMembers(i).name;
+                        IF Symbols_UDTMembers(i).isArray THEN
+                            __CodegenCpp_GenDeclArrDims Symbols_UDTMembers(i).arrayRangeNode, f
+                        END IF
+                        PRINT #f, ";"
+                    ELSE
+                        PRINT #f, __CodegenCpp_GetStorageCType(Symbols_UDTMembers(i).dataType) + " " + __CodegenCpp_GetCPrefix(Symbols_UDTMembers(i).dataType) + Symbols_UDTMembers(i).name;
+                        IF Symbols_UDTMembers(i).isArray THEN
+                            __CodegenCpp_GenDeclArrDims Symbols_UDTMembers(i).arrayRangeNode, f
+                        END IF
+                        PRINT #f, ";"
+                    END IF
+                NEXT
+            END IF
+            PRINT #f, "};"
+
+        CASE PARSER_NODE_TYPE_CONST
+            DIM constSymIdx AS LONG: constSymIdx = Symbols_GetIdx(node.value)
+            IF constSymIdx <> 0 _ANDALSO Symbols_Symbols(constSymIdx).isShared THEN
+                DIM dt AS _BYTE: dt = __CodegenCpp_GetNodeType(node.firstChild)
+                IF dt = SYMBOLS_TYPE_STRING THEN
+                    PRINT #f, "qbs *__str_" + node.value + " = NULL;"
+                ELSE
+                    PRINT #f, "const " + __CodegenCpp_GetStorageCType(dt) + " " + __CodegenCpp_GetCPrefix(dt) + node.value + " = ";
+                    __CodegenCpp_GenerateExpression node.firstChild, f
+                    PRINT #f, ";"
+                END IF
+            END IF
+            
+        CASE PARSER_NODE_TYPE_DIM
+            DIM symIdx AS LONG: symIdx = Symbols_GetIdx(node.value)
+            IF Symbols_Symbols(symIdx).isShared THEN
+                IF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_STRING THEN
+                    PRINT #f, "qbs *" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value;
+                    IF node.firstChild <> 0 THEN
+                        __CodegenCpp_GenDeclArrDims node.firstChild, f
+                        PRINT #f, " = {};"
+                    ELSE
+                        PRINT #f, " = NULL;"
+                    END IF
+                ELSEIF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_UDT THEN
+                    PRINT #f, "struct_" + Symbols_Symbols(symIdx).udtName + " __udt_" + node.value;
+                    IF node.firstChild <> 0 THEN
+                        __CodegenCpp_GenDeclArrDims node.firstChild, f
+                    END IF
+                    PRINT #f, " = {};"
+                ELSE
+                    PRINT #f, __CodegenCpp_GetStorageCType(Symbols_Symbols(symIdx).dataType) + " " + __CodegenCpp_GetCPrefix(Symbols_Symbols(symIdx).dataType) + node.value;
+                    IF node.firstChild <> 0 THEN
+                        __CodegenCpp_GenDeclArrDims node.firstChild, f
+                        IF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_MEM THEN
+                            PRINT #f, " = {}";
+                        ELSE
+                            PRINT #f, " = {0}";
+                        END IF
+                    ELSE
+                        IF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_MEM THEN
+                            PRINT #f, " = {}";
+                        ELSE
+                            PRINT #f, " = 0";
+                        END IF
+                    END IF
+                    PRINT #f, ";"
+                END IF
+            END IF
+
+        CASE PARSER_NODE_TYPE_FUNCTION, PARSER_NODE_TYPE_SUB
+            DIM procChild AS LONG: procChild = node.firstChild
+            WHILE procChild <> 0
+                __CodegenCpp_GenerateGlobals procChild, f
+                procChild = Parser_Nodes(procChild).nextSibling
+            WEND
+    END SELECT
+END SUB
+
+SUB __CodegenCpp_GenerateGlobalInitializers (nodeIdx AS LONG, f AS LONG)
+    IF nodeIdx = 0 THEN EXIT SUB
+    DIM node AS Parser_Node: node = Parser_Nodes(nodeIdx)
+
+    SELECT CASE node.nodeType
+        CASE PARSER_NODE_TYPE_PROGRAM, PARSER_NODE_TYPE_BLOCK
+            DIM child AS LONG: child = node.firstChild
+            WHILE child <> 0
+                __CodegenCpp_GenerateGlobalInitializers child, f
+                child = Parser_Nodes(child).nextSibling
+            WEND
+
+        CASE PARSER_NODE_TYPE_DIM
+            DIM symIdx AS LONG: symIdx = Symbols_GetIdx(node.value)
+            IF symIdx <> 0 _ANDALSO Symbols_Symbols(symIdx).isShared _ANDALSO Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_UDT _ANDALSO NOT Symbols_Symbols(symIdx).isDynamicArray THEN
+                IF Symbols_Symbols(symIdx).isArray THEN
+                    PRINT #f, __CodegenCpp_GetUdtArrInitName(Symbols_Symbols(symIdx).udtName) + "(__udt_" + node.value + ", 0, ";
+                    __CodegenCpp_GenArrTotalCount symIdx, f
+                    PRINT #f, ");"
+                ELSE
+                    PRINT #f, __CodegenCpp_GetUdtInitName(Symbols_Symbols(symIdx).udtName) + "(&__udt_" + node.value + ");"
+                END IF
+            END IF
+
+        CASE PARSER_NODE_TYPE_FUNCTION, PARSER_NODE_TYPE_SUB
+            DIM procChild AS LONG: procChild = node.firstChild
+            WHILE procChild <> 0
+                __CodegenCpp_GenerateGlobalInitializers procChild, f
+                procChild = Parser_Nodes(procChild).nextSibling
+            WEND
+    END SELECT
+END SUB
+
+SUB __CodegenCpp_GenerateProcedures (nodeIdx AS LONG, f AS LONG)
+    IF nodeIdx = 0 THEN EXIT SUB
+    DIM node AS Parser_Node: node = Parser_Nodes(nodeIdx)
+    
+    SELECT CASE node.nodeType
+        CASE PARSER_NODE_TYPE_PROGRAM, PARSER_NODE_TYPE_BLOCK
+            DIM child AS LONG: child = node.firstChild
+            WHILE child <> 0
+                __CodegenCpp_GenerateProcedures child, f
+                child = Parser_Nodes(child).nextSibling
+            WEND
+            
+        CASE PARSER_NODE_TYPE_FUNCTION, PARSER_NODE_TYPE_SUB
+            DIM isFunc AS _BYTE: isFunc = (node.nodeType = PARSER_NODE_TYPE_FUNCTION)
+            DIM funcType AS LONG: funcType = SYMBOLS_TYPE_LONG
+            IF isFunc THEN
+                DIM symIdxF AS LONG: symIdxF = Symbols_GetIdx(node.value)
+                IF symIdxF <> 0 THEN funcType = Symbols_Symbols(symIdxF).dataType
+                PRINT #f, __CodegenCpp_GetStorageCType(funcType) + " func_" + __CodegenCpp_GetProcedureCName(node.value) + "(";
+            ELSE
+                PRINT #f, "void sub_" + __CodegenCpp_GetProcedureCName(node.value) + "(";
+            END IF
+            
+            ' Params
+            DIM p AS LONG: p = node.firstChild
+            DIM firstParam AS _BYTE: firstParam = _TRUE
+            WHILE p <> 0 _ANDALSO Parser_Nodes(p).nodeType = PARSER_NODE_TYPE_PARAM
+                IF NOT firstParam THEN PRINT #f, ", ";
+                DIM symIdxP AS LONG: symIdxP = Symbols_GetIdx(Parser_Nodes(p).value)
+                IF symIdxP <> 0 _ANDALSO Symbols_Symbols(symIdxP).isArrayParameter THEN
+                    IF Symbols_Symbols(symIdxP).dataType = SYMBOLS_TYPE_STRING THEN
+                        PRINT #f, "qbs **" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + Parser_Nodes(p).value;
+                    ELSEIF Symbols_Symbols(symIdxP).dataType = SYMBOLS_TYPE_UDT THEN
+                        PRINT #f, "struct_" + Symbols_Symbols(symIdxP).udtName + " *__udt_" + Parser_Nodes(p).value;
+                    ELSE
+                        PRINT #f, __CodegenCpp_GetStorageCType(Symbols_Symbols(symIdxP).dataType) + " *" + __CodegenCpp_GetCPrefix(Symbols_Symbols(symIdxP).dataType) + Parser_Nodes(p).value;
+                    END IF
+                    PRINT #f, ", intptr_t " + __CodegenCpp_GetArrayLowerBoundName(Parser_Nodes(p).value) + ", intptr_t " + __CodegenCpp_GetArrayUpperBoundName(Parser_Nodes(p).value);
+                ELSEIF symIdxP <> 0 _ANDALSO Symbols_Symbols(symIdxP).dataType = SYMBOLS_TYPE_STRING THEN
+                    PRINT #f, "qbs *" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + Parser_Nodes(p).value;
+                ELSEIF symIdxP <> 0 _ANDALSO Symbols_Symbols(symIdxP).dataType = SYMBOLS_TYPE_UDT THEN
+                    PRINT #f, "struct_" + Symbols_Symbols(symIdxP).udtName + " &__udt_" + Parser_Nodes(p).value;
+                ELSE
+                    DIM pType AS LONG: pType = SYMBOLS_TYPE_LONG
+                    IF symIdxP <> 0 THEN pType = Symbols_Symbols(symIdxP).dataType
+                    PRINT #f, __CodegenCpp_GetStorageCType(pType) + " " + __CodegenCpp_GetCPrefix(pType) + Parser_Nodes(p).value;
+                END IF
+                firstParam = _FALSE
+                p = Parser_Nodes(p).nextSibling
+            WEND
+            PRINT #f, ") {"
+            
+            IF isFunc THEN
+                IF funcType = SYMBOLS_TYPE_MEM THEN
+                    PRINT #f, __CodegenCpp_GetStorageCType(funcType) + " " + __CodegenCpp_GetCPrefix(funcType) + node.value + " = {};"
+                ELSE
+                    PRINT #f, __CodegenCpp_GetStorageCType(funcType) + " " + __CodegenCpp_GetCPrefix(funcType) + node.value + " = 0;"
+                END IF
+            END IF
+            
+            ' Body (p is now the block node)
+            __CodegenCpp_GenerateNode p, f
+            
+            IF isFunc THEN
+                PRINT #f, "return " + __CodegenCpp_GetCPrefix(funcType) + node.value + ";"
+            END IF
+            PRINT #f, "}"
+    END SELECT
+END SUB
+
+SUB CodegenCpp_Process
+    Logger_Info "CodegenCpp_Process"
+    
+    ' Generate all required files
+    DIM fg AS LONG: fg = FREEFILE
+    OPEN "internal/temp/global.txt" FOR OUTPUT AS #fg
+    PRINT #fg, "struct __qb64pe_float { uint8_t bytes[" + __CodegenCpp_GetTypeSizeExpr(SYMBOLS_TYPE_FLOAT) + "]{}; __qb64pe_float() = default; __qb64pe_float(long double value) { memset(bytes, 0, sizeof(bytes)); memcpy(bytes, &value, sizeof(value)); } operator long double() const { long double value = 0; memcpy(&value, bytes, sizeof(value)); return value; } };"
+    PRINT #fg, "int32 console=1; int32 screen_hide_startup=1; int32 asserts=0; int32 vwatch=0;"
+    PRINT #fg, "static inline mem_block __qb64pe_make_mem_block(intptr_t offset, intptr_t size, int32_t type, intptr_t elementsize) { mem_block block = func__mem_at_offset(offset, size); block.type = type; block.elementsize = elementsize; return block; }"
+    PRINT #fg, "static inline void __qb64pe_memput(mem_block *blk, intptr_t off, void *src, intptr_t bytes) { void *dst = func__memget(blk, off, bytes); if (dst != NULL) memcpy(dst, src, bytes); }"
+    PRINT #fg, "static inline void __qb64pe_memget(mem_block *blk, intptr_t off, void *dst, intptr_t bytes) { void *src = func__memget(blk, off, bytes); if (src != NULL) memcpy(dst, src, bytes); }"
+    PRINT #fg, "static inline void __qb64pe_memput_string(mem_block *blk, intptr_t off, qbs *src) { if (src != NULL) { intptr_t bytes = qbs_len(src); void *dst = func__memget(blk, off, bytes); if (dst != NULL && bytes > 0) memcpy(dst, src->chr, bytes); } }"
+    PRINT #fg, "static inline void __qb64pe_memget_string(mem_block *blk, intptr_t off, qbs *dst) { if (dst != NULL) { intptr_t bytes = qbs_len(dst); void *src = func__memget(blk, off, bytes); if (src != NULL && bytes > 0) memcpy(dst->chr, src, bytes); } }"
+    PRINT #fg, "static inline void __qb64pe_assign_string(qbs **target, qbs *source) { if (target == NULL) return; if (*target == NULL || *target == nothingstring) *target = qbs_new(0, 0); qbs_set(*target, source != NULL ? source : nothingstring); }"
+    PRINT #fg, "static inline void __qb64pe_init_fixed(qbs **target, int32_t length) { if (target == NULL) return; if (*target == NULL || *target == nothingstring) { *target = qbs_new(length, 0); (*target)->fixed = 1; } }"
+    PRINT #fg, "static inline void __qb64pe_assign_fixed(qbs **target, int32_t length, qbs *source) { __qb64pe_init_fixed(target, length); qbs_set(*target, source != NULL ? source : nothingstring); }"
+    PRINT #fg, "static inline void __qb64pe_init_qbs_array(qbs **values, intptr_t start, intptr_t count) { if (values == NULL) return; for (intptr_t i = start; i < count; ++i) values[i] = nothingstring; }"
+    PRINT #fg, "static inline void *__qb64pe_redim_preserve(void *ptr, intptr_t oldCount, intptr_t newCount, intptr_t elementSize) { if (ptr == NULL) return calloc((size_t)newCount, (size_t)elementSize); void *resized = realloc(ptr, (size_t)(newCount * elementSize)); if (resized != NULL && newCount > oldCount) memset(((uint8_t*)resized) + oldCount * elementSize, 0, (size_t)((newCount - oldCount) * elementSize)); return resized; }"
+    PRINT #fg, "static inline int64_t __qb64pe_norm_sbit(int64_t value, int32_t bits) { if (bits <= 1) return (value & 1ll) ? -1ll : 0ll; if (bits >= 64) return value; uint64_t mask = (1ull << bits) - 1ull; uint64_t raw = ((uint64_t)value) & mask; if (raw & (1ull << (bits - 1))) raw |= ~mask; return (int64_t)raw; }"
+    PRINT #fg, "static inline uint64_t __qb64pe_norm_ubit(uint64_t value, int32_t bits) { if (bits <= 1) return value & 1ull; if (bits >= 64) return value; return value & ((1ull << bits) - 1ull); }"
+    PRINT #fg, "static inline qbs *__qb64pe_quote_qbs(qbs *value) { return qbs_add(qbs_add(qbs_new_txt_len(" + _CHR_QUOTE + "\042" + _CHR_QUOTE + ", 1), value), qbs_new_txt_len(" + _CHR_QUOTE + "\042" + _CHR_QUOTE + ", 1)); }"
+    PRINT #fg, "static inline qbs *__qb64pe_write_number_qbs(qbs *value) { return qbs_ltrim(value); }"
+    PRINT #fg, "static inline qbs *__qb64pe_print_number_qbs(qbs *value) { return qbs_add(value, qbs_new_txt_len(" + _CHR_QUOTE + " " + _CHR_QUOTE + ", 1)); }"
+    __CodegenCpp_GenerateGlobals Parser_ASTRoot, fg
+    __CodegenCpp_GenUdtInitFns fg
+    __CodegenCpp_GenerateProcedures Parser_ASTRoot, fg
+    CLOSE #fg
+    
+    __CodegenCpp_WriteFile "internal/temp/regsf.txt", ""
+    __CodegenCpp_WriteFile "internal/temp/dyninfo.txt", "ScreenResize=0; ScreenResizeScale=0;"
+    __CodegenCpp_WriteFile "internal/temp/clear.txt", ""
+    __CodegenCpp_WriteFile "internal/temp/inpchain.txt", ""
+    __CodegenCpp_WriteFile "internal/temp/onstrig.txt", ""
+    __CodegenCpp_WriteFile "internal/temp/onkey.txt", ""
+    __CodegenCpp_WriteFile "internal/temp/ontimer.txt", ""
+    __CodegenCpp_WriteFile "internal/temp/maindata.txt", ""
+    __CodegenCpp_WriteFile "internal/temp/mainerr.txt", ""
+    __CodegenCpp_WriteFile "internal/temp/runline.txt", ""
+    __CodegenCpp_WriteFile "internal/temp/ontimerj.txt", ""
+    __CodegenCpp_WriteFile "internal/temp/onkeyj.txt", ""
+    __CodegenCpp_WriteFile "internal/temp/onstrigj.txt", ""
+    
+    ' Generate main.txt
+    DIM f AS LONG: f = FREEFILE
+    OPEN "internal/temp/main.txt" FOR OUTPUT AS #f
+    
+    PRINT #f, "// Logic starts here"
+    PRINT #f, "sub__console(1);"
+    PRINT #f, "sub__dest(func__console());"
+    __CodegenCpp_GenerateGlobalInitializers Parser_ASTRoot, f
+    __CodegenCpp_GenerateNode Parser_ASTRoot, f
+    
+    PRINT #f, "exit(0);"
+    PRINT #f, "}"
+    
+    CLOSE #f
+END SUB

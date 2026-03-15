@@ -1,0 +1,10 @@
+qbs*oldstr4197=NULL;
+if(_SUB_PARSENUMSETS_STRING_S->tmp||_SUB_PARSENUMSETS_STRING_S->fixed||_SUB_PARSENUMSETS_STRING_S->readonly){
+oldstr4197=_SUB_PARSENUMSETS_STRING_S;
+if (oldstr4197->cmem_descriptor){
+_SUB_PARSENUMSETS_STRING_S=qbs_new_cmem(oldstr4197->len,0);
+}else{
+_SUB_PARSENUMSETS_STRING_S=qbs_new(oldstr4197->len,0);
+}
+memcpy(_SUB_PARSENUMSETS_STRING_S->chr,oldstr4197->chr,oldstr4197->len);
+}

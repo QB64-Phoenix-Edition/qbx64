@@ -1,0 +1,5 @@
+if(oldstr4295){
+if(oldstr4295->fixed)qbs_set(oldstr4295,_FUNC_REMOVESYMBOL_STRING_VARNAME);
+qbs_free(_FUNC_REMOVESYMBOL_STRING_VARNAME);
+}
+qbs_free(_FUNC_REMOVESYMBOL_STRING_SYMBOL);
