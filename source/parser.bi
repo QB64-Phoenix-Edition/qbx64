@@ -576,6 +576,9 @@ FUNCTION __Parser_ParseDimStatement& (fileName AS STRING, lineNumber AS LONG, is
         IF Symbols_IsBitType(dt) THEN
             IF bitLength = 0 THEN bitLength = Symbols_Symbols(symIdx).bitLength
             IF bitLength = 0 THEN bitLength = 1
+            IF Parser_Nodes(dimNode).firstChild <> 0 _ANDALSO bitLength > 63 THEN
+                __Parser_ReportError "Cannot create a _BIT array of size > 63 bits", __Parser_LastTypeStartToken
+            END IF
         ELSE
             bitLength = 0
         END IF
@@ -1303,6 +1306,72 @@ FUNCTION Parser_GetNodeType%% (nodeIdx AS LONG)
     END SELECT
 END FUNCTION
 
+FUNCTION __Parser_IsBitAlignedNode%% (nodeIdx AS LONG)
+    IF nodeIdx = 0 THEN
+        __Parser_IsBitAlignedNode = _FALSE
+        EXIT FUNCTION
+    END IF
+
+    IF Parser_Nodes(nodeIdx).nodeType = PARSER_NODE_TYPE_TYPE_LITERAL THEN
+        __Parser_IsBitAlignedNode = _FALSE
+        EXIT FUNCTION
+    END IF
+
+    __Parser_IsBitAlignedNode = Symbols_IsBitType(Parser_GetNodeType(nodeIdx))
+END FUNCTION
+
+FUNCTION __Parser_IsBitArrayNode%% (nodeIdx AS LONG)
+    IF nodeIdx = 0 THEN
+        __Parser_IsBitArrayNode = _FALSE
+        EXIT FUNCTION
+    END IF
+
+    IF Parser_Nodes(nodeIdx).nodeType = PARSER_NODE_TYPE_ARRAY_ACCESS THEN
+        DIM symIdx AS LONG: symIdx = Symbols_GetIdx(Parser_Nodes(nodeIdx).value)
+        IF symIdx <> 0 _ANDALSO Symbols_IsBitType(Symbols_Symbols(symIdx).dataType) THEN
+            __Parser_IsBitArrayNode = _TRUE
+            EXIT FUNCTION
+        END IF
+    END IF
+
+    __Parser_IsBitArrayNode = _FALSE
+END FUNCTION
+
+SUB __Parser_ValidateBitRestrictedCall (callNode AS LONG, tokenIdx AS LONG)
+    IF callNode = 0 THEN EXIT SUB
+
+    DIM callName AS STRING: callName = UCASE$(Parser_Nodes(callNode).value)
+    DIM firstArg AS LONG: firstArg = Parser_Nodes(callNode).firstChild
+    DIM secondArg AS LONG: secondArg = 0
+    DIM thirdArg AS LONG: thirdArg = 0
+    IF firstArg <> 0 THEN secondArg = Parser_Nodes(firstArg).nextSibling
+    IF secondArg <> 0 THEN thirdArg = Parser_Nodes(secondArg).nextSibling
+
+    SELECT CASE callName
+        CASE "LEN"
+            IF __Parser_IsBitAlignedNode(firstArg) THEN
+                __Parser_ReportError "Variable/element cannot be _BIT aligned", tokenIdx
+            END IF
+
+        CASE "_OFFSET"
+            IF __Parser_IsBitArrayNode(firstArg) THEN
+                __Parser_ReportError "_OFFSET cannot reference _BIT type arrays", tokenIdx
+            ELSEIF __Parser_IsBitAlignedNode(firstArg) THEN
+                __Parser_ReportError "Variable/element cannot be _BIT aligned", tokenIdx
+            END IF
+
+        CASE "_MEM"
+            IF secondArg = 0 _ANDALSO __Parser_IsBitAlignedNode(firstArg) THEN
+                __Parser_ReportError "Variable/element cannot be _BIT aligned", tokenIdx
+            END IF
+
+        CASE "_MEMGET"
+            IF __Parser_IsBitAlignedNode(thirdArg) THEN
+                __Parser_ReportError "_BIT TYPE unsupported", tokenIdx
+            END IF
+    END SELECT
+END SUB
+
 DECLARE FUNCTION __Parser_ParseExpression& ()
 DECLARE FUNCTION __Parser_IsZeroArgFunction%% (funcName AS STRING)
 
@@ -1317,6 +1386,7 @@ FUNCTION __Parser_ParsePrimary&
         __Parser_ParsePrimary = Parser_NewNode(PARSER_NODE_TYPE_NUMBER_LITERAL, tn.value, tn.fileName, tn.lineNumber)
     ELSEIF __Parser_Match(LEXER_TOKEN_TYPE_IDENTIFIER) _ORELSE __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) THEN
         DIM ti AS Lexer_Token: ti = Lexer_Tokens(__Parser_CurrentToken)
+        DIM callTokenIdx AS LONG: callTokenIdx = __Parser_CurrentToken
         __Parser_CurrentToken = __Parser_CurrentToken + 1
         DIM resolvedName AS STRING: resolvedName = __Parser_ResolveIdentifierName(ti.value)
         DIM resolvedNameUpper AS STRING: resolvedNameUpper = UCASE$(resolvedName)
@@ -1367,6 +1437,9 @@ FUNCTION __Parser_ParsePrimary&
                 END IF
                 argPosition = argPosition + 1
             WEND
+            IF nodeType = PARSER_NODE_TYPE_CALL THEN
+                __Parser_ValidateBitRestrictedCall callNode, callTokenIdx
+            END IF
             IF nodeType = PARSER_NODE_TYPE_ARRAY_ACCESS _ANDALSO resolvedSymIdx = 0 THEN
                 DIM implicitArrayType AS LONG: implicitArrayType = __Parser_GetNameTypeFromSuffix(ti.value)
                 resolvedName = __Parser_GetTypedStoredName(ti.value, implicitArrayType, _FALSE)
@@ -1899,6 +1972,7 @@ END FUNCTION
 FUNCTION __Parser_ParseBuiltinCallStatement& (callName AS STRING, allowTypeOverride AS _BYTE)
     DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
     DIM dummyRes AS _BYTE
+    DIM callTokenIdx AS LONG: callTokenIdx = __Parser_CurrentToken
     DIM callNode AS LONG: callNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, callName, t.fileName, t.lineNumber)
 
     __Parser_CurrentToken = __Parser_CurrentToken + 1
@@ -1922,6 +1996,7 @@ FUNCTION __Parser_ParseBuiltinCallStatement& (callName AS STRING, allowTypeOverr
         END IF
     WEND
 
+    __Parser_ValidateBitRestrictedCall callNode, callTokenIdx
     dummyRes = __Parser_Consume(LEXER_TOKEN_TYPE_EOL)
     __Parser_ParseBuiltinCallStatement = callNode
 END FUNCTION
@@ -2138,6 +2213,11 @@ FUNCTION __Parser_ParseStatement&
                         DIM mFixedStringLength AS LONG: mFixedStringLength = __Parser_LastFixedStringLength
                         IF mType = SYMBOLS_TYPE_UNKNOWN THEN mType = __Parser_GetNameTypeFromSuffix(mName)
                         IF LEN(mUDTName) = 0 THEN mUDTName = Symbols_GetBuiltinUDTName(mType)
+                        IF Symbols_IsBitType(mType) THEN
+                            DIM bitTypeToken AS LONG: bitTypeToken = __Parser_LastTypeStartToken
+                            IF bitTypeToken = 0 THEN bitTypeToken = __Parser_CurrentToken - 1
+                            __Parser_ReportError "Cannot use _BIT inside user defined types", bitTypeToken
+                        END IF
 
                         DIM mRangeCount AS LONG: mRangeCount = 0
                         DIM walkRangeNode AS LONG: walkRangeNode = Parser_Nodes(mNode).firstChild
@@ -2199,7 +2279,12 @@ FUNCTION __Parser_ParseStatement&
                             DIM pBitLength AS LONG: pBitLength = __Parser_LastBitLength
                             IF pType = SYMBOLS_TYPE_UNKNOWN THEN pType = __Parser_GetNameTypeFromSuffix(pName)
                             IF LEN(pUDTName) = 0 THEN pUDTName = Symbols_GetBuiltinUDTName(pType)
-                            IF Symbols_IsBitType(pType) _ANDALSO pBitLength = 0 THEN pBitLength = 1
+                            IF Symbols_IsBitType(pType) THEN
+                                IF pBitLength = 0 THEN pBitLength = 1
+                                IF isArrayParam _ANDALSO pBitLength > 63 THEN
+                                    __Parser_ReportError "Cannot create a _BIT array of size > 63 bits", __Parser_LastTypeStartToken
+                                END IF
+                            END IF
 
                             DIM storedParamName AS STRING: storedParamName = Symbols_MakeScopedLocalName(__Parser_CurrentProcedure, pName)
                              
