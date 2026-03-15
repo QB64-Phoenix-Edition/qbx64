@@ -17,6 +17,7 @@
 #include "qbs.h"
 #include "tinyfiledialogs.h"
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <limits.h>
 #include <string.h>
@@ -345,6 +346,8 @@ void sub_beep() {
 /// @param type The type of dialog box (see tinyfd_messageBox)
 /// @return returns the value returned by tinyfd_messageBox
 int gui_alert(const char *message, const char *title, const char *type) {
+    // Also print to stderr
+    fprintf(stderr, "\n%s: %s\n", title ? title : "Alert", message ? message : "");
     return tinyfd_messageBox(title, message, type, "error", 1);
 }
 
