@@ -20,6 +20,7 @@ CONST SYMBOLS_TYPE_MEM = 15
 CONST SYMBOLS_TYPE_BIT = 16
 CONST SYMBOLS_TYPE_UBIT = 17
 CONST SYMBOLS_TYPE_UDT = 100
+CONST __SYMBOLS_DOT_TAG = "__ASCII_CHR_046__"
 ' TODO: Add more types
 
 TYPE Symbols_Symbol
@@ -178,24 +179,36 @@ FUNCTION __Symbols_StripSuffix$ (symName AS STRING)
     END IF
 END FUNCTION
 
+FUNCTION __Symbols_EncodeDots$ (symName AS STRING)
+    DIM suffix AS STRING: suffix = Symbols_GetSuffix(symName)
+    DIM baseName AS STRING: baseName = __Symbols_StripSuffix(symName)
+
+    DO WHILE INSTR(baseName, ".")
+        DIM dotPos AS LONG: dotPos = INSTR(baseName, ".")
+        baseName = LEFT$(baseName, dotPos - 1) + __SYMBOLS_DOT_TAG + MID$(baseName, dotPos + 1)
+    LOOP
+
+    __Symbols_EncodeDots = baseName + suffix
+END FUNCTION
+
 FUNCTION Symbols_MakeScopedConstName$ (scopeName AS STRING, symName AS STRING)
     IF LEN(scopeName) = 0 THEN
-        Symbols_MakeScopedConstName = __Symbols_StripSuffix(symName)
+        Symbols_MakeScopedConstName = __Symbols_EncodeDots(__Symbols_StripSuffix(symName))
     ELSE
-        Symbols_MakeScopedConstName = "__CONST_" + __Symbols_StripSuffix(scopeName) + "_" + __Symbols_StripSuffix(symName)
+        Symbols_MakeScopedConstName = "__CONST_" + __Symbols_EncodeDots(__Symbols_StripSuffix(scopeName)) + "_" + __Symbols_EncodeDots(__Symbols_StripSuffix(symName))
     END IF
 END FUNCTION
 
 FUNCTION Symbols_MakeScopedLocalName$ (scopeName AS STRING, symName AS STRING)
     IF LEN(scopeName) = 0 THEN
-        Symbols_MakeScopedLocalName = __Symbols_StripSuffix(symName)
+        Symbols_MakeScopedLocalName = __Symbols_EncodeDots(__Symbols_StripSuffix(symName))
     ELSE
-        Symbols_MakeScopedLocalName = "__LOCAL_" + __Symbols_StripSuffix(scopeName) + "_" + __Symbols_StripSuffix(symName)
+        Symbols_MakeScopedLocalName = "__LOCAL_" + __Symbols_EncodeDots(__Symbols_StripSuffix(scopeName)) + "_" + __Symbols_EncodeDots(__Symbols_StripSuffix(symName))
     END IF
 END FUNCTION
 
 FUNCTION Symbols_MakeTypedName$ (symName AS STRING, dataType AS LONG)
-    Symbols_MakeTypedName = "__TYPE_" + _TRIM$(STR$(dataType)) + "_" + __Symbols_StripSuffix(symName)
+    Symbols_MakeTypedName = "__TYPE_" + _TRIM$(STR$(dataType)) + "_" + __Symbols_EncodeDots(__Symbols_StripSuffix(symName))
 END FUNCTION
 
 FUNCTION Symbols_GetScopedLocalIdx& (scopeName AS STRING, symName AS STRING)
@@ -235,7 +248,8 @@ END FUNCTION
 FUNCTION Symbols_Add& (symName AS STRING, dataType AS LONG, isConstant AS _BYTE, isShared AS _BYTE)
     ' Check if already exists (simple linear search for now)
     DIM i AS LONG
-    DIM nameUpper AS STRING: nameUpper = UCASE$(__Symbols_StripSuffix(symName))
+    DIM storedName AS STRING: storedName = __Symbols_EncodeDots(symName)
+    DIM nameUpper AS STRING: nameUpper = UCASE$(__Symbols_StripSuffix(storedName))
     FOR i = 1 TO Symbols_SymbolCount
         IF UCASE$(__Symbols_StripSuffix(Symbols_Symbols(i).name)) = nameUpper THEN
             ' Already exists
@@ -248,7 +262,7 @@ FUNCTION Symbols_Add& (symName AS STRING, dataType AS LONG, isConstant AS _BYTE,
     IF Symbols_SymbolCount > UBOUND(Symbols_Symbols) THEN
         REDIM _PRESERVE Symbols_Symbols(0 TO UBOUND(Symbols_Symbols) + 1000) AS Symbols_Symbol
     END IF
-    Symbols_Symbols(Symbols_SymbolCount).name = symName
+    Symbols_Symbols(Symbols_SymbolCount).name = storedName
     Symbols_Symbols(Symbols_SymbolCount).dataType = dataType
     Symbols_Symbols(Symbols_SymbolCount).isConstant = isConstant
     Symbols_Symbols(Symbols_SymbolCount).isShared = isShared
@@ -449,7 +463,7 @@ END FUNCTION
 
 FUNCTION Symbols_GetIdx& (symName AS STRING)
     DIM i AS LONG
-    DIM nameUpper AS STRING: nameUpper = UCASE$(__Symbols_StripSuffix(symName))
+    DIM nameUpper AS STRING: nameUpper = UCASE$(__Symbols_StripSuffix(__Symbols_EncodeDots(symName)))
     FOR i = 1 TO Symbols_SymbolCount
         IF UCASE$(__Symbols_StripSuffix(Symbols_Symbols(i).name)) = nameUpper THEN
             Symbols_GetIdx = i

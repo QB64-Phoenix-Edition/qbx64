@@ -843,7 +843,12 @@ FUNCTION __CodegenCpp_IsProcedureIdentifier%% (nodeIdx AS LONG)
 END FUNCTION
 
 FUNCTION __CodegenCpp_GetProcedureCName$ (procName AS STRING)
-    __CodegenCpp_GetProcedureCName = UCASE$(__Symbols_StripSuffix(procName))
+    __CodegenCpp_GetProcedureCName = UCASE$(__Symbols_EncodeDots(__Symbols_StripSuffix(procName)))
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetFunctionResultName$ (procName AS STRING)
+    DIM procBase AS STRING: procBase = __Symbols_StripSuffix(procName)
+    __CodegenCpp_GetFunctionResultName = Symbols_MakeScopedLocalName(procBase, procName)
 END FUNCTION
 
 SUB __CodegenCpp_GenerateProcedureValue (nodeIdx AS LONG, f AS LONG)
@@ -861,7 +866,7 @@ FUNCTION __CodegenCpp_FindProcedureNode& (nodeIdx AS LONG, procName AS STRING)
     END IF
 
     DIM node AS Parser_Node: node = Parser_Nodes(nodeIdx)
-    IF (node.nodeType = PARSER_NODE_TYPE_FUNCTION _ORELSE node.nodeType = PARSER_NODE_TYPE_SUB) _ANDALSO UCASE$(node.value) = UCASE$(__Symbols_StripSuffix(procName)) THEN
+    IF (node.nodeType = PARSER_NODE_TYPE_FUNCTION _ORELSE node.nodeType = PARSER_NODE_TYPE_SUB) _ANDALSO UCASE$(node.value) = UCASE$(__Symbols_EncodeDots(__Symbols_StripSuffix(procName))) THEN
         __CodegenCpp_FindProcedureNode = nodeIdx
         EXIT FUNCTION
     END IF
@@ -1306,6 +1311,8 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
             IF symIdx <> 0 THEN
                 IF Symbols_Symbols(symIdx).isConstant THEN
                     PRINT #f, __CodegenCpp_GetConstLiteral(symIdx);
+                ELSEIF Symbols_Symbols(symIdx).isProcedure THEN
+                    PRINT #f, "func_" + __CodegenCpp_GetProcedureCName(node.value) + "()";
                 ELSE
                     PRINT #f, __CodegenCpp_GetCPrefix(Symbols_Symbols(symIdx).dataType) + node.value;
                 END IF
@@ -1315,7 +1322,7 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                 PRINT #f, "0";
             ELSE
                 DIM implicitType AS LONG: implicitType = Symbols_GetTypeFromSuffix(node.rawValue, SYMBOLS_TYPE_SINGLE)
-                PRINT #f, __CodegenCpp_GetCPrefix(implicitType) + __Symbols_StripSuffix(node.rawValue);
+                PRINT #f, __CodegenCpp_GetCPrefix(implicitType) + __Symbols_EncodeDots(__Symbols_StripSuffix(node.rawValue));
             END IF
             
         CASE PARSER_NODE_TYPE_ARRAY_ACCESS
@@ -1340,7 +1347,7 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                 END IF
             ELSE
                 DIM implicitArrayType AS LONG: implicitArrayType = Symbols_GetTypeFromSuffix(node.rawValue, SYMBOLS_TYPE_SINGLE)
-                PRINT #f, __CodegenCpp_GetCPrefix(implicitArrayType) + __Symbols_StripSuffix(node.rawValue);
+                PRINT #f, __CodegenCpp_GetCPrefix(implicitArrayType) + __Symbols_EncodeDots(__Symbols_StripSuffix(node.rawValue));
             END IF
             DIM arg AS LONG: arg = node.firstChild
             IF arg <> 0 THEN
@@ -2712,13 +2719,14 @@ SUB __CodegenCpp_GenerateProcedures (nodeIdx AS LONG, f AS LONG)
             PRINT #f, ") {"
             
             IF isFunc THEN
+                DIM funcResultName AS STRING: funcResultName = __CodegenCpp_GetFunctionResultName(node.value)
                 IF funcType = SYMBOLS_TYPE_MEM THEN
-                    PRINT #f, __CodegenCpp_GetStorageCType(funcType) + " " + __CodegenCpp_GetCPrefix(funcType) + node.value + " = {};"
+                    PRINT #f, __CodegenCpp_GetStorageCType(funcType) + " " + __CodegenCpp_GetCPrefix(funcType) + funcResultName + " = {};"
                 ELSE
                     IF symIdxF <> 0 THEN
-                        PRINT #f, __CodegenCpp_GetSymbolStorageCType(symIdxF) + " " + __CodegenCpp_GetCPrefix(funcType) + node.value + " = 0;"
+                        PRINT #f, __CodegenCpp_GetSymbolStorageCType(symIdxF) + " " + __CodegenCpp_GetCPrefix(funcType) + funcResultName + " = 0;"
                     ELSE
-                        PRINT #f, __CodegenCpp_GetStorageCType(funcType) + " " + __CodegenCpp_GetCPrefix(funcType) + node.value + " = 0;"
+                        PRINT #f, __CodegenCpp_GetStorageCType(funcType) + " " + __CodegenCpp_GetCPrefix(funcType) + funcResultName + " = 0;"
                     END IF
                 END IF
             END IF
@@ -2727,7 +2735,7 @@ SUB __CodegenCpp_GenerateProcedures (nodeIdx AS LONG, f AS LONG)
             __CodegenCpp_GenerateNode p, f
             
             IF isFunc THEN
-                PRINT #f, "return " + __CodegenCpp_GetCPrefix(funcType) + node.value + ";"
+                PRINT #f, "return " + __CodegenCpp_GetCPrefix(funcType) + __CodegenCpp_GetFunctionResultName(node.value) + ";"
             END IF
             PRINT #f, "}"
     END SELECT
