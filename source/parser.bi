@@ -179,6 +179,50 @@ FUNCTION __Parser_FormatLine$ (startToken AS LONG, endToken AS LONG)
     __Parser_FormatLine = result
 END FUNCTION
 
+FUNCTION __Parser_IsSupportSourceFile%% (fileName AS STRING)
+    DIM fileUpper AS STRING: fileUpper = UCASE$(fileName)
+    __Parser_IsSupportSourceFile = (INSTR(fileUpper, "INTERNAL/SUPPORT/") > 0)
+END FUNCTION
+
+FUNCTION __Parser_IsValidIdentifierName%% (nameWithSuffix AS STRING, fileName AS STRING)
+    DIM baseName AS STRING: baseName = __Symbols_StripSuffix(nameWithSuffix)
+    DIM nameLength AS LONG: nameLength = LEN(baseName)
+    IF nameLength = 0 _ORELSE nameLength > 40 THEN EXIT FUNCTION
+
+    IF NOT __Parser_IsSupportSourceFile(fileName) THEN
+        IF nameLength >= 2 THEN
+            IF ASC(baseName, 1) = 95 _ANDALSO ASC(baseName, 2) <> 95 THEN EXIT FUNCTION
+        END IF
+    END IF
+
+    DIM hasAlphabetLetter AS _BYTE
+    DIM trailingUnderscore AS _BYTE
+    DIM i AS LONG
+    FOR i = 1 TO nameLength
+        DIM c AS LONG: c = ASC(baseName, i)
+        IF NOT __Lexer_IsAlphaNumeric(c) THEN EXIT FUNCTION
+
+        IF __Lexer_IsDigit(c) THEN
+            trailingUnderscore = _FALSE
+            IF NOT hasAlphabetLetter THEN EXIT FUNCTION
+        ELSEIF c = 95 THEN
+            trailingUnderscore = _TRUE
+        ELSE
+            hasAlphabetLetter = _TRUE
+            trailingUnderscore = _FALSE
+        END IF
+    NEXT
+
+    IF trailingUnderscore THEN EXIT FUNCTION
+
+    __Parser_IsValidIdentifierName = _TRUE
+END FUNCTION
+
+SUB __Parser_ValidateIdentifierName (nameWithSuffix AS STRING, fileName AS STRING, tokenIdx AS LONG, errorMessage AS STRING)
+    IF __Parser_IsValidIdentifierName(nameWithSuffix, fileName) THEN EXIT SUB
+    __Parser_ReportError errorMessage, tokenIdx
+END SUB
+
 FUNCTION __Parser_GetSourceLine$ (fileName AS STRING, lineNumber AS LONG)
     DIM i AS LONG
     FOR i = 1 TO Preprocessor_LineCount
@@ -501,7 +545,9 @@ FUNCTION __Parser_ParseDimStatement& (fileName AS STRING, lineNumber AS LONG, is
     END IF
 
     IF __Parser_Match(LEXER_TOKEN_TYPE_IDENTIFIER) THEN
-        DIM varName AS STRING: varName = Lexer_Tokens(__Parser_CurrentToken).value
+        DIM varNameToken AS LONG: varNameToken = __Parser_CurrentToken
+        DIM varName AS STRING: varName = Lexer_Tokens(varNameToken).value
+        __Parser_ValidateIdentifierName varName, Lexer_Tokens(varNameToken).fileName, varNameToken, "Invalid variable name"
         __Parser_CurrentToken = __Parser_CurrentToken + 1
 
         DIM dimNodeType AS LONG: dimNodeType = PARSER_NODE_TYPE_DIM
@@ -603,23 +649,7 @@ FUNCTION __Parser_ParseDimStatement& (fileName AS STRING, lineNumber AS LONG, is
 END FUNCTION
 
 FUNCTION __Parser_GetNumberLiteralType%% (literalValue AS STRING)
-    DIM upperLiteral AS STRING: upperLiteral = UCASE$(literalValue)
-
-    DIM suffixType AS LONG: suffixType = Symbols_GetTypeFromSuffix(literalValue, SYMBOLS_TYPE_UNKNOWN)
-    IF suffixType <> SYMBOLS_TYPE_UNKNOWN THEN
-        __Parser_GetNumberLiteralType = suffixType
-        EXIT FUNCTION
-    END IF
-
-    IF INSTR(upperLiteral, "F") > 0 THEN
-        __Parser_GetNumberLiteralType = SYMBOLS_TYPE_FLOAT
-    ELSEIF INSTR(upperLiteral, "E") > 0 THEN
-        __Parser_GetNumberLiteralType = SYMBOLS_TYPE_SINGLE
-    ELSEIF INSTR(upperLiteral, "D") > 0 _ORELSE INSTR(upperLiteral, ".") > 0 THEN
-        __Parser_GetNumberLiteralType = SYMBOLS_TYPE_DOUBLE
-    ELSE
-        __Parser_GetNumberLiteralType = SYMBOLS_TYPE_LONG
-    END IF
+    __Parser_GetNumberLiteralType = Symbols_GetNumberLiteralType(literalValue)
 END FUNCTION
 
 FUNCTION __Parser_GetPromotedNumericType%% (leftType AS LONG, rightType AS LONG)
@@ -1144,7 +1174,7 @@ FUNCTION Parser_GetCallType%% (callName AS STRING)
     DIM normalizedName AS STRING: normalizedName = UCASE$(__Symbols_StripSuffix(callName))
 
     SELECT CASE normalizedName
-        CASE "CHR", "LEFT", "RIGHT", "MID", "UCASE", "LCASE", "STR", "SPACE", "STRING", "_TRIM", "LTRIM", "RTRIM", "INKEY"
+        CASE "CHR", "LEFT", "RIGHT", "MID", "UCASE", "LCASE", "STR", "SPACE", "STRING", "_TRIM", "LTRIM", "RTRIM", "INKEY", "OCT", "_BIN"
             Parser_GetCallType = SYMBOLS_TYPE_STRING
         CASE "HEX"
             Parser_GetCallType = SYMBOLS_TYPE_STRING
@@ -1438,6 +1468,7 @@ FUNCTION __Parser_ParsePrimary&
                 __Parser_ValidateBitRestrictedCall callNode, callTokenIdx
             END IF
             IF nodeType = PARSER_NODE_TYPE_ARRAY_ACCESS _ANDALSO resolvedSymIdx = 0 THEN
+                __Parser_ValidateIdentifierName ti.value, ti.fileName, callTokenIdx, "Invalid variable name"
                 DIM implicitArrayType AS LONG: implicitArrayType = __Parser_GetNameTypeFromSuffix(ti.value)
                 resolvedName = __Parser_GetTypedStoredName(ti.value, implicitArrayType, _FALSE)
                 Parser_Nodes(callNode).value = resolvedName
@@ -1465,6 +1496,7 @@ FUNCTION __Parser_ParsePrimary&
                 IF __Parser_IsKnownProcedureName(ti.value) THEN
                     resolvedName = __Symbols_StripSuffix(ti.value)
                 ELSE
+                    __Parser_ValidateIdentifierName ti.value, ti.fileName, callTokenIdx, "Invalid variable name"
                     IF __Parser_OptionExplicit THEN
                         __Parser_ReportError "Variable '" + ti.value + "' (" + __Parser_GetTypeDisplayName(__Parser_GetNameTypeFromSuffix(ti.value)) + ") not defined", __Parser_CurrentToken - 1
                     END IF
@@ -2041,7 +2073,9 @@ FUNCTION __Parser_ParseStatement&
                     END IF
                 END IF
 
-                DIM constName AS STRING: constName = Lexer_Tokens(__Parser_CurrentToken).value
+                DIM constNameToken AS LONG: constNameToken = __Parser_CurrentToken
+                DIM constName AS STRING: constName = Lexer_Tokens(constNameToken).value
+                __Parser_ValidateIdentifierName constName, Lexer_Tokens(constNameToken).fileName, constNameToken, "Invalid name"
                 __Parser_CurrentToken = __Parser_CurrentToken + 1
 
                 IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_OPERATOR) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "=") THEN
@@ -2184,7 +2218,9 @@ FUNCTION __Parser_ParseStatement&
         ELSEIF k = "TYPE" THEN
             __Parser_CurrentToken = __Parser_CurrentToken + 1
             IF __Parser_Match(LEXER_TOKEN_TYPE_IDENTIFIER) THEN
-                DIM udtName AS STRING: udtName = Lexer_Tokens(__Parser_CurrentToken).value
+                DIM udtToken AS LONG: udtToken = __Parser_CurrentToken
+                DIM udtName AS STRING: udtName = Lexer_Tokens(udtToken).value
+                __Parser_ValidateIdentifierName udtName, Lexer_Tokens(udtToken).fileName, udtToken, "Invalid name"
                 __Parser_CurrentToken = __Parser_CurrentToken + 1
                 dummyRes = __Parser_Consume(LEXER_TOKEN_TYPE_EOL)
                 
@@ -2201,7 +2237,9 @@ FUNCTION __Parser_ParseStatement&
                     END IF
                     
                     IF __Parser_Match(LEXER_TOKEN_TYPE_IDENTIFIER) THEN
-                        DIM mName AS STRING: mName = Lexer_Tokens(__Parser_CurrentToken).value
+                        DIM memberToken AS LONG: memberToken = __Parser_CurrentToken
+                        DIM mName AS STRING: mName = Lexer_Tokens(memberToken).value
+                        __Parser_ValidateIdentifierName mName, Lexer_Tokens(memberToken).fileName, memberToken, "Invalid name"
                         __Parser_CurrentToken = __Parser_CurrentToken + 1
                         DIM mNode AS LONG: mNode = Parser_NewNode(PARSER_NODE_TYPE_IDENTIFIER, mName, t.fileName, t.lineNumber)
                         __Parser_ParseRangesInto mNode, t.fileName, t.lineNumber
@@ -2237,7 +2275,9 @@ FUNCTION __Parser_ParseStatement&
             __Parser_CurrentToken = __Parser_CurrentToken + 1
             DIM isFunc AS _BYTE: isFunc = (k = "FUNCTION")
             IF __Parser_Match(LEXER_TOKEN_TYPE_IDENTIFIER) THEN
-                DIM procName AS STRING: procName = Lexer_Tokens(__Parser_CurrentToken).value
+                DIM procToken AS LONG: procToken = __Parser_CurrentToken
+                DIM procName AS STRING: procName = Lexer_Tokens(procToken).value
+                __Parser_ValidateIdentifierName procName, Lexer_Tokens(procToken).fileName, procToken, "Invalid name"
                 __Parser_CurrentToken = __Parser_CurrentToken + 1
                 DIM procType AS LONG: procType = _IIF(isFunc, __Parser_GetNameTypeFromSuffix(procName), SYMBOLS_TYPE_UNKNOWN)
                 IF isFunc THEN
@@ -2260,7 +2300,9 @@ FUNCTION __Parser_ParseStatement&
                         END IF
                         
                         IF __Parser_Match(LEXER_TOKEN_TYPE_IDENTIFIER) THEN
-                            DIM pName AS STRING: pName = Lexer_Tokens(__Parser_CurrentToken).value
+                            DIM paramToken AS LONG: paramToken = __Parser_CurrentToken
+                            DIM pName AS STRING: pName = Lexer_Tokens(paramToken).value
+                            __Parser_ValidateIdentifierName pName, Lexer_Tokens(paramToken).fileName, paramToken, "Invalid name"
                             __Parser_CurrentToken = __Parser_CurrentToken + 1
                             DIM isArrayParam AS _BYTE: isArrayParam = _FALSE
                             IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "(" THEN
@@ -2626,6 +2668,7 @@ FUNCTION __Parser_ParseStatement&
                 DIM storedLoopVar AS STRING: storedLoopVar = resolvedLoopVar
                 DIM loopSymIdx AS LONG: loopSymIdx = Symbols_GetIdx(storedLoopVar)
                 IF loopSymIdx = 0 THEN
+                    __Parser_ValidateIdentifierName loopVar, Lexer_Tokens(__Parser_CurrentToken).fileName, __Parser_CurrentToken, "Invalid variable name"
                     IF __Parser_OptionExplicit THEN
                         __Parser_ReportError "Variable '" + loopVar + "' (" + __Parser_GetTypeDisplayName(__Parser_GetNameTypeFromSuffix(loopVar)) + ") not defined", __Parser_CurrentToken
                     END IF

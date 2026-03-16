@@ -124,23 +124,7 @@ FUNCTION __CodegenCpp_GetCPrefix$ (dataType AS LONG)
 END FUNCTION
 
 FUNCTION __CodegenCpp_GetNumberLiteralType%% (literalValue AS STRING)
-    DIM upperLiteral AS STRING: upperLiteral = UCASE$(literalValue)
-
-    DIM suffixType AS LONG: suffixType = Symbols_GetTypeFromSuffix(literalValue, SYMBOLS_TYPE_UNKNOWN)
-    IF suffixType <> SYMBOLS_TYPE_UNKNOWN THEN
-        __CodegenCpp_GetNumberLiteralType = suffixType
-        EXIT FUNCTION
-    END IF
-
-    IF INSTR(upperLiteral, "F") > 0 THEN
-        __CodegenCpp_GetNumberLiteralType = SYMBOLS_TYPE_FLOAT
-    ELSEIF INSTR(upperLiteral, "E") > 0 THEN
-        __CodegenCpp_GetNumberLiteralType = SYMBOLS_TYPE_SINGLE
-    ELSEIF INSTR(upperLiteral, "D") > 0 _ORELSE INSTR(upperLiteral, ".") > 0 THEN
-        __CodegenCpp_GetNumberLiteralType = SYMBOLS_TYPE_DOUBLE
-    ELSE
-        __CodegenCpp_GetNumberLiteralType = SYMBOLS_TYPE_LONG
-    END IF
+    __CodegenCpp_GetNumberLiteralType = Symbols_GetNumberLiteralType(literalValue)
 END FUNCTION
 
 FUNCTION __CodegenCpp_FormatNumberLiteral$ (literalValue AS STRING)
@@ -248,6 +232,22 @@ FUNCTION __CodegenCpp_GetHexChars%% (nodeIdx AS LONG)
             END IF
         CASE ELSE
             __CodegenCpp_GetHexChars = Symbols_GetTypeSizeBytes(SYMBOLS_TYPE_LONG) * 2
+    END SELECT
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetBinOctBits%% (nodeIdx AS LONG)
+    DIM dataType AS LONG: dataType = __CodegenCpp_GetNodeType(nodeIdx)
+
+    SELECT CASE dataType
+        CASE SYMBOLS_TYPE_BIT, SYMBOLS_TYPE_UBIT
+            DIM bitLength AS LONG: bitLength = __CodegenCpp_GetBitLength(nodeIdx)
+            IF bitLength > 0 THEN
+                __CodegenCpp_GetBinOctBits = bitLength
+            ELSE
+                __CodegenCpp_GetBinOctBits = Symbols_GetTypeSizeBits(dataType)
+            END IF
+        CASE ELSE
+            __CodegenCpp_GetBinOctBits = Symbols_GetTypeSizeBits(dataType)
     END SELECT
 END FUNCTION
 
@@ -1477,6 +1477,30 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                     PRINT #f, "func_hex(";
                     __CodegenCpp_GenerateExpression firstCallArg, f
                     PRINT #f, ", " + _TRIM$(STR$(__CodegenCpp_GetHexChars(firstCallArg))) + ")";
+                END IF
+                EXIT SELECT
+            ELSEIF fName = "OCT" THEN
+                DIM octType AS LONG: octType = __CodegenCpp_GetNodeType(firstCallArg)
+                IF octType = SYMBOLS_TYPE_SINGLE _ORELSE octType = SYMBOLS_TYPE_DOUBLE _ORELSE octType = SYMBOLS_TYPE_FLOAT THEN
+                    PRINT #f, "func_oct_float(";
+                    __CodegenCpp_GenerateExpression firstCallArg, f
+                    PRINT #f, ")";
+                ELSE
+                    PRINT #f, "func_oct(";
+                    __CodegenCpp_GenerateExpression firstCallArg, f
+                    PRINT #f, ", " + _TRIM$(STR$(__CodegenCpp_GetBinOctBits(firstCallArg))) + ")";
+                END IF
+                EXIT SELECT
+            ELSEIF fName = "_BIN" THEN
+                DIM binType AS LONG: binType = __CodegenCpp_GetNodeType(firstCallArg)
+                IF binType = SYMBOLS_TYPE_SINGLE _ORELSE binType = SYMBOLS_TYPE_DOUBLE _ORELSE binType = SYMBOLS_TYPE_FLOAT THEN
+                    PRINT #f, "func__bin_float(";
+                    __CodegenCpp_GenerateExpression firstCallArg, f
+                    PRINT #f, ")";
+                ELSE
+                    PRINT #f, "func__bin(";
+                    __CodegenCpp_GenerateExpression firstCallArg, f
+                    PRINT #f, ", " + _TRIM$(STR$(__CodegenCpp_GetBinOctBits(firstCallArg))) + ")";
                 END IF
                 EXIT SELECT
             ELSEIF fName = "_MIN" _ORELSE fName = "_MAX" THEN

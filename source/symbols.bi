@@ -345,6 +345,43 @@ FUNCTION Symbols_GetTypeSizeBits& (dataType AS LONG)
     Symbols_GetTypeSizeBits = Symbols_GetTypeSizeBytes(dataType) * 8
 END FUNCTION
 
+FUNCTION Symbols_GetNumberLiteralType%% (literalValue AS STRING)
+    DIM upperLiteral AS STRING: upperLiteral = UCASE$(literalValue)
+
+    DIM suffixType AS LONG: suffixType = Symbols_GetTypeFromSuffix(literalValue, SYMBOLS_TYPE_UNKNOWN)
+    IF suffixType <> SYMBOLS_TYPE_UNKNOWN THEN
+        Symbols_GetNumberLiteralType = suffixType
+        EXIT FUNCTION
+    END IF
+
+    IF INSTR(upperLiteral, "F") > 0 THEN
+        Symbols_GetNumberLiteralType = SYMBOLS_TYPE_FLOAT
+        EXIT FUNCTION
+    ELSEIF INSTR(upperLiteral, "E") > 0 THEN
+        Symbols_GetNumberLiteralType = SYMBOLS_TYPE_SINGLE
+        EXIT FUNCTION
+    ELSEIF INSTR(upperLiteral, "D") > 0 _ORELSE INSTR(upperLiteral, ".") > 0 THEN
+        Symbols_GetNumberLiteralType = SYMBOLS_TYPE_DOUBLE
+        EXIT FUNCTION
+    END IF
+
+    IF LEFT$(upperLiteral, 2) = "&H" _ORELSE LEFT$(upperLiteral, 2) = "&B" _ORELSE LEFT$(upperLiteral, 2) = "&O" THEN
+        Symbols_GetNumberLiteralType = SYMBOLS_TYPE_LONG
+        EXIT FUNCTION
+    END IF
+
+    DIM numericValue AS _FLOAT: numericValue = VAL(literalValue)
+    IF numericValue <= 32767## THEN
+        Symbols_GetNumberLiteralType = SYMBOLS_TYPE_INTEGER
+    ELSEIF numericValue <= 2147483647## THEN
+        Symbols_GetNumberLiteralType = SYMBOLS_TYPE_LONG
+    ELSEIF numericValue <= 9223372036854775807## THEN
+        Symbols_GetNumberLiteralType = SYMBOLS_TYPE_INTEGER64
+    ELSE
+        Symbols_GetNumberLiteralType = SYMBOLS_TYPE_FLOAT
+    END IF
+END FUNCTION
+
 FUNCTION Symbols_GetPromotedArithmeticType%% (leftType AS LONG, rightType AS LONG)
     DIM typeA AS LONG: typeA = leftType
     DIM typeB AS LONG: typeB = rightType
