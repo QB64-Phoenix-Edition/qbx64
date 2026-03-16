@@ -45,6 +45,7 @@ CONST PARSER_NODE_TYPE_TYPE_LITERAL = 36
 CONST PARSER_NODE_TYPE_REDIM = 37
 CONST PARSER_NODE_TYPE_PRINT_USING = 38
 CONST PARSER_NODE_TYPE_REDIM_PRESERVE = 39
+CONST PARSER_NODE_TYPE_FILE_PRINT_USING = 40
 
 TYPE Parser_Node
     nodeType AS LONG
@@ -1258,13 +1259,13 @@ FUNCTION Parser_GetCallType%% (callName AS STRING)
     DIM normalizedName AS STRING: normalizedName = UCASE$(__Symbols_StripSuffix(callName))
 
     SELECT CASE normalizedName
-        CASE "CHR", "LEFT", "RIGHT", "MID", "UCASE", "LCASE", "STR", "SPACE", "STRING", "_TRIM", "LTRIM", "RTRIM", "INKEY", "OCT", "_BIN"
+        CASE "CHR", "LEFT", "RIGHT", "MID", "UCASE", "LCASE", "STR", "SPACE", "STRING", "TAB", "SPC", "_TOSTR", "_TRIM", "LTRIM", "RTRIM", "INKEY", "OCT", "_BIN"
             Parser_GetCallType = SYMBOLS_TYPE_STRING
         CASE "HEX"
             Parser_GetCallType = SYMBOLS_TYPE_STRING
-        CASE "LEN"
+        CASE "LEN", "INSTR"
             Parser_GetCallType = SYMBOLS_TYPE_LONG
-        CASE "VAL", "TIMER", "EXP", "LOG", "SQR", "SIN", "COS", "TAN", "ATN"
+        CASE "VAL", "TIMER", "EXP", "LOG", "SQR", "SIN", "COS", "TAN", "ATN", "_PI"
             Parser_GetCallType = SYMBOLS_TYPE_DOUBLE
         CASE "LBOUND", "UBOUND"
             Parser_GetCallType = SYMBOLS_TYPE_OFFSET
@@ -1791,11 +1792,19 @@ FUNCTION __Parser_ParseRelational&
     
     WHILE __Parser_Match(LEXER_TOKEN_TYPE_OPERATOR)
         DIM op AS STRING: op = Lexer_Tokens(__Parser_CurrentToken).value
-        IF op = "=" _ORELSE op = "<>" _ORELSE op = "<" _ORELSE op = ">" _ORELSE op = "<=" _ORELSE op = ">=" THEN
+        IF op = "=" _ORELSE op = "<>" _ORELSE op = "><" _ORELSE op = "<" _ORELSE op = ">" _ORELSE op = "<=" _ORELSE op = "=<" _ORELSE op = ">=" _ORELSE op = "=>" THEN
             DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
             __Parser_CurrentToken = __Parser_CurrentToken + 1
             DIM right AS LONG: right = __Parser_ParseAddition
-            DIM node AS LONG: node = Parser_NewNode(PARSER_NODE_TYPE_BINARY_OP, op, t.fileName, t.lineNumber)
+            DIM normalizedOp AS STRING: normalizedOp = op
+            IF op = "><" THEN
+                normalizedOp = "<>"
+            ELSEIF op = "=<" THEN
+                normalizedOp = "<="
+            ELSEIF op = "=>" THEN
+                normalizedOp = ">="
+            END IF
+            DIM node AS LONG: node = Parser_NewNode(PARSER_NODE_TYPE_BINARY_OP, normalizedOp, t.fileName, t.lineNumber)
             Parser_AddChild node, left
             Parser_AddChild node, right
             left = node
@@ -1941,39 +1950,154 @@ FUNCTION __Parser_IsZeroArgFunction%% (funcName AS STRING)
     __Parser_IsZeroArgFunction = _FALSE
 END FUNCTION
 
+FUNCTION __Parser_PrintSepMarker$ (separatorValue AS STRING)
+    IF separatorValue = ";" _ORELSE separatorValue = "," THEN
+        __Parser_PrintSepMarker = separatorValue
+    ELSE
+        __Parser_PrintSepMarker = " "
+    END IF
+END FUNCTION
+
+FUNCTION __Parser_ParseIfStmt& (fileName AS STRING, lineNumber AS LONG)
+    DIM dummyRes AS _BYTE
+    DIM ifNode AS LONG: ifNode = Parser_NewNode(PARSER_NODE_TYPE_IF, "", fileName, lineNumber)
+
+    DIM ifCond AS LONG: ifCond = __Parser_ParseExpression
+    Parser_AddChild ifNode, ifCond
+
+    IF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "THEN" THEN
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+    END IF
+
+    IF __Parser_Consume(LEXER_TOKEN_TYPE_EOL) THEN
+        DIM thenBlock AS LONG: thenBlock = Parser_NewNode(PARSER_NODE_TYPE_BLOCK, "THEN", fileName, lineNumber)
+        Parser_AddChild ifNode, thenBlock
+
+        WHILE __Parser_CurrentToken <= Lexer_TokenCount
+            DIM tk2 AS Lexer_Token: tk2 = Lexer_Tokens(__Parser_CurrentToken)
+            IF tk2.tokenType = LEXER_TOKEN_TYPE_KEYWORD THEN
+                DIM k2 AS STRING: k2 = UCASE$(tk2.value)
+                IF k2 = "ELSE" _ORELSE k2 = "ELSEIF" _ORELSE k2 = "END" THEN EXIT WHILE
+            END IF
+
+            DIM startIFT AS LONG: startIFT = __Parser_CurrentToken
+            __Parser_PushPendingImplicitDecls
+            __Parser_ClearPendingImplicitDecls
+            DIM s2 AS LONG: s2 = __Parser_ParseStatement
+            s2 = __Parser_WrapPendingImplicitDecls(s2, Lexer_Tokens(startIFT).fileName, Lexer_Tokens(startIFT).lineNumber)
+            __Parser_PopPendingImplicitDecls
+            IF s2 <> 0 THEN Parser_AddChild thenBlock, s2
+            IF __Parser_CurrentToken = startIFT THEN __Parser_CurrentToken = __Parser_CurrentToken + 1
+        WEND
+
+        WHILE __Parser_CurrentToken <= Lexer_TokenCount
+            DIM tk3 AS Lexer_Token: tk3 = Lexer_Tokens(__Parser_CurrentToken)
+            IF tk3.tokenType <> LEXER_TOKEN_TYPE_KEYWORD THEN EXIT WHILE
+
+            DIM k3 AS STRING: k3 = UCASE$(tk3.value)
+            IF k3 = "ELSEIF" THEN
+                __Parser_CurrentToken = __Parser_CurrentToken + 1
+                DIM elseIfBlock AS LONG: elseIfBlock = Parser_NewNode(PARSER_NODE_TYPE_BLOCK, "ELSE", tk3.fileName, tk3.lineNumber)
+                Parser_AddChild ifNode, elseIfBlock
+                DIM nestedIf AS LONG: nestedIf = __Parser_ParseIfStmt(tk3.fileName, tk3.lineNumber)
+                IF nestedIf <> 0 THEN Parser_AddChild elseIfBlock, nestedIf
+                EXIT WHILE
+            ELSEIF k3 = "ELSE" THEN
+                __Parser_CurrentToken = __Parser_CurrentToken + 1
+                dummyRes = __Parser_Consume(LEXER_TOKEN_TYPE_EOL)
+                DIM elseBlock AS LONG: elseBlock = Parser_NewNode(PARSER_NODE_TYPE_BLOCK, "ELSE", tk3.fileName, tk3.lineNumber)
+                Parser_AddChild ifNode, elseBlock
+                WHILE __Parser_CurrentToken <= Lexer_TokenCount
+                    IF Lexer_Tokens(__Parser_CurrentToken).tokenType = LEXER_TOKEN_TYPE_KEYWORD _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "END" THEN EXIT WHILE
+                    DIM startELSEBT AS LONG: startELSEBT = __Parser_CurrentToken
+                    __Parser_PushPendingImplicitDecls
+                    __Parser_ClearPendingImplicitDecls
+                    DIM s3 AS LONG: s3 = __Parser_ParseStatement
+                    s3 = __Parser_WrapPendingImplicitDecls(s3, Lexer_Tokens(startELSEBT).fileName, Lexer_Tokens(startELSEBT).lineNumber)
+                    __Parser_PopPendingImplicitDecls
+                    IF s3 <> 0 THEN Parser_AddChild elseBlock, s3
+                    IF __Parser_CurrentToken = startELSEBT THEN __Parser_CurrentToken = __Parser_CurrentToken + 1
+                WEND
+            ELSEIF k3 = "END" THEN
+                __Parser_CurrentToken = __Parser_CurrentToken + 1
+                IF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "IF" THEN
+                    __Parser_CurrentToken = __Parser_CurrentToken + 1
+                END IF
+                dummyRes = __Parser_Consume(LEXER_TOKEN_TYPE_EOL)
+                EXIT WHILE
+            ELSE
+                EXIT WHILE
+            END IF
+        WEND
+    ELSE
+        DIM thenBlockS AS LONG: thenBlockS = Parser_NewNode(PARSER_NODE_TYPE_BLOCK, "THEN", fileName, lineNumber)
+        Parser_AddChild ifNode, thenBlockS
+        __Parser_PushPendingImplicitDecls
+        __Parser_ClearPendingImplicitDecls
+        DIM stmtS AS LONG: stmtS = __Parser_ParseStatement
+        stmtS = __Parser_WrapPendingImplicitDecls(stmtS, fileName, lineNumber)
+        __Parser_PopPendingImplicitDecls
+        IF stmtS <> 0 THEN Parser_AddChild thenBlockS, stmtS
+
+        IF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "ELSE" THEN
+            DIM elseToken AS Lexer_Token: elseToken = Lexer_Tokens(__Parser_CurrentToken)
+            __Parser_CurrentToken = __Parser_CurrentToken + 1
+            DIM elseBlockS AS LONG: elseBlockS = Parser_NewNode(PARSER_NODE_TYPE_BLOCK, "ELSE", elseToken.fileName, elseToken.lineNumber)
+            Parser_AddChild ifNode, elseBlockS
+            __Parser_PushPendingImplicitDecls
+            __Parser_ClearPendingImplicitDecls
+            DIM elseStmtS AS LONG: elseStmtS = __Parser_ParseStatement
+            elseStmtS = __Parser_WrapPendingImplicitDecls(elseStmtS, elseToken.fileName, elseToken.lineNumber)
+            __Parser_PopPendingImplicitDecls
+            IF elseStmtS <> 0 THEN Parser_AddChild elseBlockS, elseStmtS
+        END IF
+
+        dummyRes = __Parser_Consume(LEXER_TOKEN_TYPE_EOL)
+    END IF
+
+    __Parser_ParseIfStmt = ifNode
+END FUNCTION
+
 FUNCTION __Parser_ParsePrintStatement&
     DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
     DIM dummyRes AS _BYTE
     DIM printNode AS LONG
+    DIM isFilePrint AS _BYTE
 
     __Parser_CurrentToken = __Parser_CurrentToken + 1
+    printNode = Parser_NewNode(PARSER_NODE_TYPE_PRINT, "NEWLINE", t.fileName, t.lineNumber)
 
     IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "#" THEN
+        isFilePrint = _TRUE
         __Parser_CurrentToken = __Parser_CurrentToken + 1
-        printNode = Parser_NewNode(PARSER_NODE_TYPE_FILE_PRINT, "NEWLINE", t.fileName, t.lineNumber)
+        Parser_Nodes(printNode).nodeType = PARSER_NODE_TYPE_FILE_PRINT
 
         DIM fileExpr AS LONG: fileExpr = __Parser_ParseExpression
         IF fileExpr <> 0 THEN Parser_AddChild printNode, fileExpr
 
         IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "," THEN
             __Parser_CurrentToken = __Parser_CurrentToken + 1
+            IF __Parser_Match(LEXER_TOKEN_TYPE_EOL) THEN
+                Parser_Nodes(printNode).value = "NONEWLINE"
+            END IF
         END IF
-    ELSE
-        IF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "USING" THEN
-            __Parser_CurrentToken = __Parser_CurrentToken + 1
-            printNode = Parser_NewNode(PARSER_NODE_TYPE_PRINT_USING, "NEWLINE", t.fileName, t.lineNumber)
+    END IF
 
-            DIM formatExpr AS LONG: formatExpr = __Parser_ParseExpression
-            IF formatExpr <> 0 THEN Parser_AddChild printNode, formatExpr
+    IF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "USING" THEN
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+        Parser_Nodes(printNode).nodeType = _IIF(isFilePrint, PARSER_NODE_TYPE_FILE_PRINT_USING, PARSER_NODE_TYPE_PRINT_USING)
 
-            IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) THEN
-                DIM usingSep AS STRING: usingSep = Lexer_Tokens(__Parser_CurrentToken).value
-                IF usingSep = ";" _ORELSE usingSep = "," THEN
-                    __Parser_CurrentToken = __Parser_CurrentToken + 1
+        DIM formatExpr AS LONG: formatExpr = __Parser_ParseExpression
+        IF formatExpr <> 0 THEN Parser_AddChild printNode, formatExpr
+
+        IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) THEN
+            DIM usingSep AS STRING: usingSep = Lexer_Tokens(__Parser_CurrentToken).value
+            IF usingSep = ";" _ORELSE usingSep = "," THEN
+                __Parser_CurrentToken = __Parser_CurrentToken + 1
+                IF __Parser_Match(LEXER_TOKEN_TYPE_EOL) THEN
+                    Parser_Nodes(printNode).value = "NONEWLINE"
                 END IF
             END IF
-        ELSE
-            printNode = Parser_NewNode(PARSER_NODE_TYPE_PRINT, "NEWLINE", t.fileName, t.lineNumber)
         END IF
     END IF
 
@@ -1982,16 +2106,19 @@ FUNCTION __Parser_ParsePrintStatement&
         DIM expr AS LONG: expr = __Parser_ParseExpression
         IF expr <> 0 THEN
             Parser_AddChild printNode, expr
-        END IF
 
-        IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) THEN
-            DIM sym AS STRING: sym = Lexer_Tokens(__Parser_CurrentToken).value
-            IF sym = ";" _ORELSE sym = "," THEN
-                __Parser_CurrentToken = __Parser_CurrentToken + 1
-                IF __Parser_Match(LEXER_TOKEN_TYPE_EOL) THEN
-                    Parser_Nodes(printNode).value = "NONEWLINE"
+            DIM separatorMarker AS STRING: separatorMarker = " "
+            IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) THEN
+                DIM sym AS STRING: sym = Lexer_Tokens(__Parser_CurrentToken).value
+                IF sym = ";" _ORELSE sym = "," THEN
+                    separatorMarker = __Parser_PrintSepMarker(sym)
+                    __Parser_CurrentToken = __Parser_CurrentToken + 1
+                    IF __Parser_Match(LEXER_TOKEN_TYPE_EOL) THEN
+                        Parser_Nodes(printNode).value = "NONEWLINE"
+                    END IF
                 END IF
             END IF
+            Parser_Nodes(printNode).rawValue = Parser_Nodes(printNode).rawValue + separatorMarker
         END IF
 
         IF __Parser_CurrentToken = startPT THEN
@@ -2493,92 +2620,7 @@ FUNCTION __Parser_ParseStatement&
             EXIT FUNCTION
         ELSEIF k = "IF" THEN
             __Parser_CurrentToken = __Parser_CurrentToken + 1
-            DIM ifNode AS LONG: ifNode = Parser_NewNode(PARSER_NODE_TYPE_IF, "", t.fileName, t.lineNumber)
-            
-            DIM ifCond AS LONG: ifCond = __Parser_ParseExpression
-            Parser_AddChild ifNode, ifCond
-            
-            IF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "THEN" THEN
-                __Parser_CurrentToken = __Parser_CurrentToken + 1
-            END IF
-            
-            IF __Parser_Consume(LEXER_TOKEN_TYPE_EOL) THEN
-                ' Multi-line IF
-                DIM thenBlock AS LONG: thenBlock = Parser_NewNode(PARSER_NODE_TYPE_BLOCK, "THEN", t.fileName, t.lineNumber)
-                Parser_AddChild ifNode, thenBlock
-                
-                WHILE __Parser_CurrentToken <= Lexer_TokenCount
-                    DIM tk2 AS Lexer_Token: tk2 = Lexer_Tokens(__Parser_CurrentToken)
-                    IF tk2.tokenType = LEXER_TOKEN_TYPE_KEYWORD THEN
-                        DIM k2 AS STRING: k2 = UCASE$(tk2.value)
-                        IF k2 = "ELSE" _ORELSE k2 = "ELSEIF" _ORELSE k2 = "END" THEN EXIT WHILE
-                    END IF
-                    
-                    DIM startIFT AS LONG: startIFT = __Parser_CurrentToken
-                    __Parser_PushPendingImplicitDecls
-                    __Parser_ClearPendingImplicitDecls
-                    DIM s2 AS LONG: s2 = __Parser_ParseStatement
-                    s2 = __Parser_WrapPendingImplicitDecls(s2, Lexer_Tokens(startIFT).fileName, Lexer_Tokens(startIFT).lineNumber)
-                    __Parser_PopPendingImplicitDecls
-                    IF s2 <> 0 THEN Parser_AddChild thenBlock, s2
-                    IF __Parser_CurrentToken = startIFT THEN __Parser_CurrentToken = __Parser_CurrentToken + 1
-                WEND
-                
-                ' Handle ELSEIF / ELSE / END IF
-                WHILE __Parser_CurrentToken <= Lexer_TokenCount
-                    DIM tk3 AS Lexer_Token: tk3 = Lexer_Tokens(__Parser_CurrentToken)
-                    IF tk3.tokenType = LEXER_TOKEN_TYPE_KEYWORD THEN
-                        DIM k3 AS STRING: k3 = UCASE$(tk3.value)
-                        IF k3 = "ELSEIF" THEN
-                            ' TODO: implement ELSEIF properly
-                            __Parser_CurrentToken = __Parser_CurrentToken + 1
-                            WHILE __Parser_CurrentToken <= Lexer_TokenCount _ANDALSO Lexer_Tokens(__Parser_CurrentToken).tokenType <> LEXER_TOKEN_TYPE_EOL
-                                __Parser_CurrentToken = __Parser_CurrentToken + 1
-                            WEND
-                            dummyRes = __Parser_Consume(LEXER_TOKEN_TYPE_EOL)
-                        ELSEIF k3 = "ELSE" THEN
-                            __Parser_CurrentToken = __Parser_CurrentToken + 1
-                            dummyRes = __Parser_Consume(LEXER_TOKEN_TYPE_EOL)
-                            DIM elseBlock AS LONG: elseBlock = Parser_NewNode(PARSER_NODE_TYPE_BLOCK, "ELSE", tk3.fileName, tk3.lineNumber)
-                            Parser_AddChild ifNode, elseBlock
-                            WHILE __Parser_CurrentToken <= Lexer_TokenCount
-                                IF Lexer_Tokens(__Parser_CurrentToken).tokenType = LEXER_TOKEN_TYPE_KEYWORD _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "END" THEN EXIT WHILE
-                                DIM startELSEBT AS LONG: startELSEBT = __Parser_CurrentToken
-                                __Parser_PushPendingImplicitDecls
-                                __Parser_ClearPendingImplicitDecls
-                                DIM s3 AS LONG: s3 = __Parser_ParseStatement
-                                s3 = __Parser_WrapPendingImplicitDecls(s3, Lexer_Tokens(startELSEBT).fileName, Lexer_Tokens(startELSEBT).lineNumber)
-                                __Parser_PopPendingImplicitDecls
-                                IF s3 <> 0 THEN Parser_AddChild elseBlock, s3
-                                IF __Parser_CurrentToken = startELSEBT THEN __Parser_CurrentToken = __Parser_CurrentToken + 1
-                            WEND
-                        ELSEIF k3 = "END" THEN
-                            __Parser_CurrentToken = __Parser_CurrentToken + 1
-                            IF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "IF" THEN
-                                __Parser_CurrentToken = __Parser_CurrentToken + 1
-                            END IF
-                            dummyRes = __Parser_Consume(LEXER_TOKEN_TYPE_EOL)
-                            EXIT WHILE
-                        ELSE
-                            EXIT WHILE
-                        END IF
-                    ELSE
-                        EXIT WHILE
-                    END IF
-                WEND
-            ELSE
-                ' Single-line IF
-                DIM thenBlockS AS LONG: thenBlockS = Parser_NewNode(PARSER_NODE_TYPE_BLOCK, "THEN", t.fileName, t.lineNumber)
-                Parser_AddChild ifNode, thenBlockS
-                __Parser_PushPendingImplicitDecls
-                __Parser_ClearPendingImplicitDecls
-                DIM stmtS AS LONG: stmtS = __Parser_ParseStatement
-                stmtS = __Parser_WrapPendingImplicitDecls(stmtS, t.fileName, t.lineNumber)
-                __Parser_PopPendingImplicitDecls
-                IF stmtS <> 0 THEN Parser_AddChild thenBlockS, stmtS
-            END IF
-            
-            __Parser_ParseStatement = ifNode
+            __Parser_ParseStatement = __Parser_ParseIfStmt(t.fileName, t.lineNumber)
             EXIT FUNCTION
         ELSEIF k = "WHILE" THEN
             __Parser_CurrentToken = __Parser_CurrentToken + 1

@@ -86,14 +86,8 @@ SUB Lexer_Process
                 WHILE j <= n
                     DIM c2 AS LONG: c2 = ASC(lineContent, j)
                     IF c2 = _ASC_QUOTE THEN
-                        ' Check for doubled quotes (QB64 way to escape)
-                        IF j < n _ANDALSO ASC(lineContent, j + 1) = _ASC_QUOTE THEN
-                            s = s + _CHR_QUOTE
-                            j = j + 2
-                        ELSE
-                            j = j + 1
-                            EXIT WHILE
-                        END IF
+                        j = j + 1
+                        EXIT WHILE
                     ELSE
                         s = s + CHR$(c2)
                         j = j + 1

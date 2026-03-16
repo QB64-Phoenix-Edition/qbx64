@@ -131,11 +131,32 @@ FUNCTION __CodegenCpp_FormatNumberLiteral$ (literalValue AS STRING)
     END IF
 
     DIM upperBase AS STRING: upperBase = UCASE$(normalizedValue)
-    DIM i AS LONG
-    FOR i = 1 TO LEN(normalizedValue)
-        DIM c AS STRING: c = MID$(normalizedValue, i, 1)
-        IF UCASE$(c) = "D" _ORELSE UCASE$(c) = "F" THEN MID$(normalizedValue, i, 1) = "e"
-    NEXT
+    DIM isBaseLiteral AS _BYTE
+    IF LEFT$(upperBase, 2) = "&H" THEN
+        normalizedValue = "0x" + MID$(upperBase, 3)
+        isBaseLiteral = _TRUE
+    ELSEIF LEFT$(upperBase, 2) = "&B" THEN
+        normalizedValue = "0b" + MID$(upperBase, 3)
+        isBaseLiteral = _TRUE
+    ELSEIF LEFT$(upperBase, 2) = "&O" THEN
+        normalizedValue = "0" + MID$(upperBase, 3)
+        isBaseLiteral = _TRUE
+    ELSE
+        DIM i AS LONG
+        FOR i = 1 TO LEN(normalizedValue)
+            DIM c AS STRING: c = MID$(normalizedValue, i, 1)
+            IF UCASE$(c) = "D" _ORELSE UCASE$(c) = "F" THEN MID$(normalizedValue, i, 1) = "e"
+        NEXT
+
+        upperBase = UCASE$(normalizedValue)
+        IF RIGHT$(upperBase, 2) = "E+" _ORELSE RIGHT$(upperBase, 2) = "E-" THEN
+            normalizedValue = normalizedValue + "0"
+        ELSEIF RIGHT$(upperBase, 1) = "E" THEN
+            normalizedValue = normalizedValue + "0"
+        END IF
+    END IF
+
+    upperBase = UCASE$(normalizedValue)
 
     SELECT CASE suffixValue
         CASE "!"
@@ -145,7 +166,9 @@ FUNCTION __CodegenCpp_FormatNumberLiteral$ (literalValue AS STRING)
         CASE "#", "%", "&", "%%", "&&", "~%%", "~%", "~&", "~&&", "%&", "~%&"
             __CodegenCpp_FormatNumberLiteral = normalizedValue
         CASE ELSE
-            IF INSTR(upperBase, "F") > 0 THEN
+            IF isBaseLiteral THEN
+                __CodegenCpp_FormatNumberLiteral = normalizedValue
+            ELSEIF INSTR(upperBase, "F") > 0 THEN
                 __CodegenCpp_FormatNumberLiteral = normalizedValue + "l"
             ELSE
                 __CodegenCpp_FormatNumberLiteral = normalizedValue
@@ -466,6 +489,32 @@ FUNCTION __CodegenCpp_GetPrintUsingCastType$ (dataType AS LONG)
         CASE ELSE
             __CodegenCpp_GetPrintUsingCastType = "int64_t"
     END SELECT
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetPrintSep$ (nodeIdx AS LONG, itemIndex AS LONG)
+    DIM separators AS STRING: separators = Parser_Nodes(nodeIdx).rawValue
+    IF itemIndex >= 1 _ANDALSO itemIndex <= LEN(separators) THEN
+        __CodegenCpp_GetPrintSep = MID$(separators, itemIndex, 1)
+    ELSE
+        __CodegenCpp_GetPrintSep = " "
+    END IF
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetLastPrintSep$ (nodeIdx AS LONG)
+    DIM separators AS STRING: separators = Parser_Nodes(nodeIdx).rawValue
+    IF LEN(separators) > 0 THEN
+        __CodegenCpp_GetLastPrintSep = RIGHT$(separators, 1)
+    ELSE
+        __CodegenCpp_GetLastPrintSep = " "
+    END IF
+END FUNCTION
+
+FUNCTION __CodegenCpp_IsPrintLayoutCall%% (nodeIdx AS LONG)
+    IF nodeIdx = 0 THEN EXIT FUNCTION
+    IF Parser_Nodes(nodeIdx).nodeType <> PARSER_NODE_TYPE_CALL THEN EXIT FUNCTION
+
+    DIM callName AS STRING: callName = UCASE$(__Symbols_StripSuffix(Parser_Nodes(nodeIdx).value))
+    __CodegenCpp_IsPrintLayoutCall = (callName = "TAB" _ORELSE callName = "SPC")
 END FUNCTION
 
 FUNCTION __CodegenCpp_GetUnaryCallType%% (nodeIdx AS LONG)
@@ -1639,6 +1688,26 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                     PRINT #f, "0";
                 END IF
                 EXIT SELECT
+            ELSEIF fName = "INSTR" THEN
+                PRINT #f, "func_instr(";
+                IF firstCallArg <> 0 _ANDALSO secondCallArg <> 0 _ANDALSO thirdCallArg = 0 THEN
+                    PRINT #f, "1, ";
+                    __CodegenCpp_GenerateExpression firstCallArg, f
+                    PRINT #f, ", ";
+                    __CodegenCpp_GenerateExpression secondCallArg, f
+                    PRINT #f, ", 0";
+                ELSEIF firstCallArg <> 0 _ANDALSO secondCallArg <> 0 _ANDALSO thirdCallArg <> 0 THEN
+                    __CodegenCpp_GenerateExpression firstCallArg, f
+                    PRINT #f, ", ";
+                    __CodegenCpp_GenerateExpression secondCallArg, f
+                    PRINT #f, ", ";
+                    __CodegenCpp_GenerateExpression thirdCallArg, f
+                    PRINT #f, ", 1";
+                ELSE
+                    PRINT #f, "1, qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0), qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0), 0";
+                END IF
+                PRINT #f, ")";
+                EXIT SELECT
             END IF
             
             SELECT CASE fName
@@ -1653,7 +1722,10 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                 CASE "VAL": cppFunc = "qbs_val<long double>"
                 CASE "SPACE": cppFunc = "func_space"
                 CASE "STRING": cppFunc = "func_string"
-                CASE "INSTR": cppFunc = "func_instr"
+                CASE "TAB": cppFunc = "func_tab"
+                CASE "SPC": cppFunc = "func_spc"
+                CASE "_PI": cppFunc = "func_pi"
+                CASE "_TOSTR": cppFunc = "qbs__tostr"
                 CASE "_TRIM": cppFunc = "qbs__trim"
                 CASE "LTRIM": cppFunc = "qbs_ltrim"
                 CASE "RTRIM": cppFunc = "qbs_rtrim"
@@ -1704,11 +1776,17 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                 IF argCount = 0 THEN
                     PRINT #f, "0.001, 0"; ' passed bitmask 0
                 END IF
-            ELSEIF fName = "INSTR" THEN
-                IF argCount = 2 THEN
-                    PRINT #f, ", 0"; ' passed bitmask 0 (start omitted)
-                ELSEIF argCount = 3 THEN
-                    PRINT #f, ", 1"; ' passed bitmask 1 (start provided)
+            ELSEIF fName = "_PI" THEN
+                IF argCount = 0 THEN
+                    PRINT #f, "0, 0"; ' multiplier omitted
+                ELSEIF argCount = 1 THEN
+                    PRINT #f, ", 1"; ' multiplier provided
+                END IF
+            ELSEIF fName = "_TOSTR" THEN
+                IF argCount = 1 THEN
+                    PRINT #f, ", 0, 0"; ' digits omitted, passed bitmask 0
+                ELSEIF argCount = 2 THEN
+                    PRINT #f, ", 1"; ' digits provided
                 END IF
             END IF
             
@@ -1857,7 +1935,67 @@ SUB __CodegenCpp_GeneratePrintUsingStatement (nodeIdx AS LONG, f AS LONG)
         valueIdx = Parser_Nodes(valueIdx).nextSibling
     WEND
 
-    PRINT #f, "if (is_error_pending()) { int32_t " + errVar + " = new_error; new_error = 0; qbs_print(" + textVar + ", 0); new_error = " + errVar + "; } else { qbs_print(" + textVar + ", " + newlineFlag + "); }"
+    PRINT #f, "if (is_error_pending()) { int32_t " + errVar + " = new_error; new_error = 0; qbs_print(" + textVar + ", 0); new_error = " + errVar + "; } else { qbs_print(" + textVar + ", 0);"
+    IF node.value = "NEWLINE" THEN
+        PRINT #f, "qbs_print(nothingstring, 1);"
+    END IF
+    PRINT #f, "}"
+    PRINT #f, "qbs_free(" + textVar + ");"
+    PRINT #f, "qbs_cleanup(qbs_tmp_base, 0);"
+END SUB
+
+SUB __CodegenCpp_GenFilePrintUsingStmt (nodeIdx AS LONG, f AS LONG)
+    DIM node AS Parser_Node: node = Parser_Nodes(nodeIdx)
+    DIM fileIdx AS LONG: fileIdx = node.firstChild
+    DIM formatIdx AS LONG
+    DIM valueIdx AS LONG
+    IF fileIdx <> 0 THEN formatIdx = Parser_Nodes(fileIdx).nextSibling
+    IF formatIdx <> 0 THEN valueIdx = Parser_Nodes(formatIdx).nextSibling
+
+    IF fileIdx = 0 _ORELSE formatIdx = 0 _ORELSE __CodegenCpp_GetNodeType(formatIdx) <> SYMBOLS_TYPE_STRING THEN
+        Logger_Error "Expected PRINT #filenum, USING formatstring ; ..."
+        SYSTEM 1
+    END IF
+
+    DIM nodeSuffix AS STRING: nodeSuffix = _TRIM$(STR$(nodeIdx))
+    DIM fileVar AS STRING: fileVar = "__qb64pe_print_file_" + nodeSuffix
+    DIM formatVar AS STRING: formatVar = "__qb64pe_file_print_using_format_" + nodeSuffix
+    DIM textVar AS STRING: textVar = "__qb64pe_file_print_using_text_" + nodeSuffix
+    DIM posVar AS STRING: posVar = "__qb64pe_file_print_using_pos_" + nodeSuffix
+    DIM errVar AS STRING: errVar = "__qb64pe_file_print_using_error_" + nodeSuffix
+    DIM newlineFlag AS STRING: newlineFlag = _IIF(node.value = "NEWLINE", "1", "0")
+
+    PRINT #f, "int32_t " + fileVar + " = (int32_t)(";
+    __CodegenCpp_GenerateExpression fileIdx, f
+    PRINT #f, ");"
+    PRINT #f, "qbs *" + formatVar + " = ";
+    __CodegenCpp_GenerateExpression formatIdx, f
+    PRINT #f, ";"
+    PRINT #f, "qbs *" + textVar + " = qbs_new(0, 0);"
+    PRINT #f, "int32_t " + posVar + " = 0;"
+
+    WHILE valueIdx <> 0
+        DIM valueType AS LONG: valueType = __CodegenCpp_GetNodeType(valueIdx)
+        IF valueType = SYMBOLS_TYPE_STRING THEN
+            PRINT #f, "if (!is_error_pending()) " + posVar + " = print_using(" + formatVar + ", " + posVar + ", " + textVar + ", ";
+            __CodegenCpp_GenerateExpression valueIdx, f
+            PRINT #f, ");"
+        ELSEIF valueType <> SYMBOLS_TYPE_UNKNOWN _ANDALSO valueType <> SYMBOLS_TYPE_MEM _ANDALSO valueType <> SYMBOLS_TYPE_UDT THEN
+            DIM helperName AS STRING: helperName = __CodegenCpp_GetPrintUsingHelper(valueType)
+            DIM castType AS STRING: castType = __CodegenCpp_GetPrintUsingCastType(valueType)
+            PRINT #f, "if (!is_error_pending()) " + posVar + " = " + helperName + "(" + formatVar + ", ";
+            PRINT #f, "((" + castType + ")(";
+            __CodegenCpp_GenerateExpression valueIdx, f
+            PRINT #f, ")), " + posVar + ", " + textVar + ");"
+        ELSE
+            Logger_Error "Expected PRINT #filenum, USING formatstring ; ..."
+            SYSTEM 1
+        END IF
+
+        valueIdx = Parser_Nodes(valueIdx).nextSibling
+    WEND
+
+    PRINT #f, "if (is_error_pending()) { int32_t " + errVar + " = new_error; new_error = 0; sub_file_print(" + fileVar + ", " + textVar + ", 0, 0, 0); new_error = " + errVar + "; } else { sub_file_print(" + fileVar + ", " + textVar + ", 0, 0, " + newlineFlag + "); }"
     PRINT #f, "qbs_free(" + textVar + ");"
     PRINT #f, "qbs_cleanup(qbs_tmp_base, 0);"
 END SUB
@@ -2372,31 +2510,40 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
         CASE PARSER_NODE_TYPE_PRINT
             DIM exprIdx AS LONG: exprIdx = node.firstChild
             IF exprIdx = 0 THEN
-                PRINT #f, "qbs_print(nothingstring, 1);"
+                IF node.value = "NEWLINE" THEN
+                    PRINT #f, "qbs_print(nothingstring, 1);"
+                END IF
             ELSE
+                DIM printItemIdx AS LONG
                 WHILE exprIdx <> 0
+                    printItemIdx = printItemIdx + 1
                     DIM printType AS LONG: printType = __CodegenCpp_GetNodeType(exprIdx)
                     IF printType = SYMBOLS_TYPE_STRING THEN
-                        PRINT #f, "qbs_print(";
+                        PRINT #f, "__qb64pe_print_console_item(";
                         __CodegenCpp_GenerateExpression exprIdx, f
-                        PRINT #f, ", ";
+                        PRINT #f, ", " + _IIF(__CodegenCpp_IsPrintLayoutCall(exprIdx), "0", "1") + ");"
                     ELSE
-                        PRINT #f, "qbs_print(__qb64pe_print_number_qbs(qbs_str(";
+                        PRINT #f, "__qb64pe_print_console_item(__qb64pe_print_number_qbs(qbs_str(";
                         __CodegenCpp_GenerateExpression exprIdx, f
-                        PRINT #f, ")), ";
+                        PRINT #f, ")), 1);"
                     END IF
-                    
-                    IF Parser_Nodes(exprIdx).nextSibling = 0 _ANDALSO node.value = "NEWLINE" THEN
-                        PRINT #f, "1);"
-                    ELSE
-                        PRINT #f, "0);"
+
+                    IF __CodegenCpp_GetPrintSep(nodeIdx, printItemIdx) = "," THEN
+                        PRINT #f, "tab();"
                     END IF
                     exprIdx = Parser_Nodes(exprIdx).nextSibling
                 WEND
+
+                IF node.value = "NEWLINE" THEN
+                    PRINT #f, "qbs_print(nothingstring, 1);"
+                END IF
             END IF
 
         CASE PARSER_NODE_TYPE_PRINT_USING
             __CodegenCpp_GeneratePrintUsingStatement nodeIdx, f
+
+        CASE PARSER_NODE_TYPE_FILE_PRINT_USING
+            __CodegenCpp_GenFilePrintUsingStmt nodeIdx, f
 
         CASE PARSER_NODE_TYPE_WRITE
             DIM writeExprIdx AS LONG: writeExprIdx = node.firstChild
@@ -2431,31 +2578,37 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
             IF fileIdx <> 0 THEN fileExprIdx = Parser_Nodes(fileIdx).nextSibling
 
             IF fileIdx <> 0 THEN
+                DIM fileVar AS STRING: fileVar = "__qb64pe_print_file_" + _TRIM$(STR$(nodeIdx))
+                PRINT #f, "int32_t " + fileVar + " = (int32_t)(";
+                __CodegenCpp_GenerateExpression fileIdx, f
+                PRINT #f, ");"
+
                 IF fileExprIdx = 0 THEN
-                    PRINT #f, "sub_file_print(";
-                    __CodegenCpp_GenerateExpression fileIdx, f
-                    PRINT #f, ", nothingstring, 0, 0, " + _IIF(node.value = "NEWLINE", "1", "0") + ");"
+                    IF node.value = "NEWLINE" THEN
+                        PRINT #f, "sub_file_print(" + fileVar + ", nothingstring, 0, 0, 1);"
+                    END IF
                 ELSE
+                    DIM fileItemIdx AS LONG
                     WHILE fileExprIdx <> 0
-                        PRINT #f, "sub_file_print(";
-                        __CodegenCpp_GenerateExpression fileIdx, f
-                        PRINT #f, ", ";
+                        fileItemIdx = fileItemIdx + 1
+                        PRINT #f, "sub_file_print(" + fileVar + ", ";
                         DIM filePrintType AS LONG: filePrintType = __CodegenCpp_GetNodeType(fileExprIdx)
                         IF filePrintType = SYMBOLS_TYPE_STRING THEN
                             __CodegenCpp_GenerateExpression fileExprIdx, f
+                            PRINT #f, ", 0"
                         ELSE
                             PRINT #f, "qbs_str(";
                             __CodegenCpp_GenerateExpression fileExprIdx, f
                             PRINT #f, ")";
+                            PRINT #f, ", 1"
                         END IF
-                        PRINT #f, ", 0, 0, ";
-                        IF Parser_Nodes(fileExprIdx).nextSibling = 0 _ANDALSO node.value = "NEWLINE" THEN
-                            PRINT #f, "1);"
-                        ELSE
-                            PRINT #f, "0);"
-                        END IF
+                        PRINT #f, ", " + _IIF(__CodegenCpp_GetPrintSep(nodeIdx, fileItemIdx) = ",", "1", "0") + ", 0);"
                         fileExprIdx = Parser_Nodes(fileExprIdx).nextSibling
                     WEND
+
+                    IF node.value = "NEWLINE" THEN
+                        PRINT #f, "sub_file_print(" + fileVar + ", nothingstring, 0, 0, 1);"
+                    END IF
                 END IF
             END IF
 
@@ -2521,7 +2674,7 @@ SUB __CodegenCpp_GenerateGlobals (nodeIdx AS LONG, f AS LONG)
     DIM node AS Parser_Node: node = Parser_Nodes(nodeIdx)
     
     SELECT CASE node.nodeType
-        CASE PARSER_NODE_TYPE_PROGRAM, PARSER_NODE_TYPE_BLOCK
+        CASE PARSER_NODE_TYPE_PROGRAM, PARSER_NODE_TYPE_BLOCK, PARSER_NODE_TYPE_IF, PARSER_NODE_TYPE_FOR, PARSER_NODE_TYPE_WHILE, PARSER_NODE_TYPE_DO, PARSER_NODE_TYPE_SELECT, PARSER_NODE_TYPE_CASE
             DIM child AS LONG: child = node.firstChild
             WHILE child <> 0
                 __CodegenCpp_GenerateGlobals child, f
@@ -2625,7 +2778,7 @@ SUB __CodegenCpp_GenerateGlobalInitializers (nodeIdx AS LONG, f AS LONG)
     DIM node AS Parser_Node: node = Parser_Nodes(nodeIdx)
 
     SELECT CASE node.nodeType
-        CASE PARSER_NODE_TYPE_PROGRAM, PARSER_NODE_TYPE_BLOCK
+        CASE PARSER_NODE_TYPE_PROGRAM, PARSER_NODE_TYPE_BLOCK, PARSER_NODE_TYPE_IF, PARSER_NODE_TYPE_FOR, PARSER_NODE_TYPE_WHILE, PARSER_NODE_TYPE_DO, PARSER_NODE_TYPE_SELECT, PARSER_NODE_TYPE_CASE
             DIM child AS LONG: child = node.firstChild
             WHILE child <> 0
                 __CodegenCpp_GenerateGlobalInitializers child, f
@@ -2760,6 +2913,7 @@ SUB CodegenCpp_Process
     PRINT #fg, "static inline qbs *__qb64pe_quote_qbs(qbs *value) { return qbs_add(qbs_add(qbs_new_txt_len(" + _CHR_QUOTE + "\042" + _CHR_QUOTE + ", 1), value), qbs_new_txt_len(" + _CHR_QUOTE + "\042" + _CHR_QUOTE + ", 1)); }"
     PRINT #fg, "static inline qbs *__qb64pe_write_number_qbs(qbs *value) { return qbs_ltrim(value); }"
     PRINT #fg, "static inline qbs *__qb64pe_print_number_qbs(qbs *value) { return qbs_add(value, qbs_new_txt_len(" + _CHR_QUOTE + " " + _CHR_QUOTE + ", 1)); }"
+    PRINT #fg, "static inline void __qb64pe_print_console_item(qbs *value, int32_t useMakeFit) { if (useMakeFit) makefit(value); qbs_print(value, 0); }"
     __CodegenCpp_GenerateGlobals Parser_ASTRoot, fg
     __CodegenCpp_GenUdtInitFns fg
     __CodegenCpp_GenerateProcedures Parser_ASTRoot, fg
