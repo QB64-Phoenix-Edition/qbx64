@@ -47,6 +47,7 @@ CONST PARSER_NODE_TYPE_PRINT_USING = 38
 CONST PARSER_NODE_TYPE_REDIM_PRESERVE = 39
 CONST PARSER_NODE_TYPE_FILE_PRINT_USING = 40
 CONST PARSER_NODE_TYPE_EXIT = 41
+CONST PARSER_NODE_TYPE_GET = 42
 
 TYPE Parser_Node
     nodeType AS LONG
@@ -75,6 +76,8 @@ DIM SHARED __Parser_OptionExplicitArray AS _BYTE
 REDIM SHARED __Parser_DefaultTypeByLetter(__ASCII_UPPER_A TO __ASCII_UPPER_Z) AS LONG
 REDIM SHARED __Parser_KnownProcedureNames(0 TO 0) AS STRING
 DIM SHARED __Parser_KnownProcedureCount AS LONG
+REDIM SHARED __Parser_LoopKinds(0 TO 0) AS STRING
+DIM SHARED __Parser_LoopDepth AS LONG
 REDIM SHARED __Parser_PendingImplicitDecls(0 TO 0) AS LONG
 DIM SHARED __Parser_PendingImplicitDeclCount AS LONG
 REDIM SHARED __Parser_PendingImplicitSavedCounts(0 TO 64) AS LONG
@@ -96,6 +99,8 @@ SUB Parser_Reset
     __Parser_OptionExplicitArray = _FALSE
     __Parser_KnownProcedureCount = 0
     REDIM __Parser_KnownProcedureNames(0 TO 32) AS STRING
+    __Parser_LoopDepth = 0
+    REDIM __Parser_LoopKinds(0 TO 16) AS STRING
     __Parser_PendingImplicitDeclCount = 0
     REDIM __Parser_PendingImplicitDecls(0 TO 32) AS LONG
     __Parser_PendingImplicitSaveDepth = 0
@@ -104,6 +109,31 @@ SUB Parser_Reset
         __Parser_DefaultTypeByLetter(letterCode) = SYMBOLS_TYPE_SINGLE
     NEXT
 END SUB
+
+SUB __Parser_PushLoopContext (loopKind AS STRING)
+    __Parser_LoopDepth = __Parser_LoopDepth + 1
+    IF __Parser_LoopDepth > UBOUND(__Parser_LoopKinds) THEN
+        REDIM _PRESERVE __Parser_LoopKinds(0 TO UBOUND(__Parser_LoopKinds) + 16) AS STRING
+    END IF
+    __Parser_LoopKinds(__Parser_LoopDepth) = loopKind
+END SUB
+
+SUB __Parser_PopLoopContext
+    IF __Parser_LoopDepth = 0 THEN EXIT SUB
+    __Parser_LoopKinds(__Parser_LoopDepth) = ""
+    __Parser_LoopDepth = __Parser_LoopDepth - 1
+END SUB
+
+FUNCTION __Parser_HasLoopContext%% (loopKind AS STRING)
+    DIM loopIdx AS LONG
+    FOR loopIdx = __Parser_LoopDepth TO 1 STEP -1
+        IF __Parser_LoopKinds(loopIdx) = loopKind THEN
+            __Parser_HasLoopContext = _TRUE
+            EXIT FUNCTION
+        END IF
+    NEXT
+    __Parser_HasLoopContext = _FALSE
+END FUNCTION
 
 FUNCTION Parser_NewNode& (nodeType AS LONG, symValue AS STRING, fileName AS STRING, lineNumber AS LONG)
     Parser_NodeCount = Parser_NodeCount + 1
@@ -1372,14 +1402,18 @@ FUNCTION Parser_GetCallType%% (callName AS STRING)
     DIM normalizedName AS STRING: normalizedName = UCASE$(__Symbols_StripSuffix(callName))
 
     SELECT CASE normalizedName
-        CASE "CHR", "LEFT", "RIGHT", "MID", "UCASE", "LCASE", "STR", "SPACE", "STRING", "TAB", "SPC", "_TOSTR", "_TRIM", "LTRIM", "RTRIM", "INKEY", "OCT", "_BIN", "_COMPILEDATE", "_COMPILETIME", "_COMPILERVERSION"
+        CASE "CHR", "LEFT", "RIGHT", "MID", "UCASE", "LCASE", "STR", "SPACE", "STRING", "TAB", "SPC", "_TOSTR", "_TRIM", "LTRIM", "RTRIM", "INKEY", "OCT", "_BIN", "_COMPILEDATE", "_COMPILETIME", "_COMPILERVERSION", "_CONNECTIONADDRESS"
             Parser_GetCallType = SYMBOLS_TYPE_STRING
         CASE "HEX"
             Parser_GetCallType = SYMBOLS_TYPE_STRING
-        CASE "LEN", "INSTR"
+        CASE "LEN", "INSTR", "_RED32", "_GREEN32", "_BLUE32", "_ALPHA32", "_OPENCLIENT", "_STATUSCODE", "EOF", "LOF"
             Parser_GetCallType = SYMBOLS_TYPE_LONG
-        CASE "VAL", "TIMER", "EXP", "LOG", "SQR", "SIN", "COS", "TAN", "ATN", "_PI"
+        CASE "VAL", "TIMER", "EXP", "LOG", "SQR", "SIN", "COS", "TAN", "ATN", "_PI", "_HUE32", "_SATURATION32", "_BRIGHTNESS32"
             Parser_GetCallType = SYMBOLS_TYPE_DOUBLE
+        CASE "_RGB32", "_RGBA32", "_HSB32", "_HSBA32"
+            Parser_GetCallType = SYMBOLS_TYPE_ULONG
+        CASE "CINT"
+            Parser_GetCallType = SYMBOLS_TYPE_INTEGER
         CASE "LBOUND", "UBOUND"
             Parser_GetCallType = SYMBOLS_TYPE_OFFSET
         CASE "_OFFSET"
@@ -1490,6 +1524,8 @@ FUNCTION Parser_GetNodeType%% (nodeIdx AS LONG)
                 ELSE
                     Parser_GetNodeType = leftType
                 END IF
+            ELSEIF node.value = "/" THEN
+                Parser_GetNodeType = SYMBOLS_TYPE_FLOAT
             ELSEIF node.value = "=" _ORELSE node.value = "<>" _ORELSE node.value = "<" _ORELSE node.value = ">" _ORELSE node.value = "<=" _ORELSE node.value = ">=" THEN
                 Parser_GetNodeType = SYMBOLS_TYPE_LONG
             ELSE
@@ -2393,6 +2429,62 @@ FUNCTION __Parser_ParseCloseStatement&
     __Parser_ParseCloseStatement = closeNode
 END FUNCTION
 
+FUNCTION __Parser_ParseGetStatement&
+    DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
+    DIM dummyRes AS _BYTE
+    DIM getNode AS LONG: getNode = Parser_NewNode(PARSER_NODE_TYPE_GET, "", t.fileName, t.lineNumber)
+
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "#" THEN
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+    END IF
+
+    DIM fileExpr AS LONG: fileExpr = __Parser_ParseExpression
+    IF fileExpr <> 0 THEN
+        Parser_AddChild getNode, fileExpr
+    ELSE
+        __Parser_ReportError "Expected file handle expression", __Parser_CurrentToken
+    END IF
+
+    IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "," THEN
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+    ELSE
+        __Parser_ReportError "Expected ,", __Parser_CurrentToken
+    END IF
+
+    DIM targetExpr AS LONG
+    IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "," THEN
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+        targetExpr = __Parser_ParseExpression
+    ELSE
+        DIM posExpr AS LONG: posExpr = __Parser_ParseExpression
+        IF posExpr <> 0 THEN
+            Parser_AddChild getNode, posExpr
+        END IF
+
+        IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "," THEN
+            __Parser_CurrentToken = __Parser_CurrentToken + 1
+        ELSE
+            __Parser_ReportError "Expected ,", __Parser_CurrentToken
+        END IF
+
+        targetExpr = __Parser_ParseExpression
+    END IF
+
+    IF targetExpr <> 0 THEN
+        IF Parser_GetNodeType(targetExpr) <> SYMBOLS_TYPE_STRING THEN
+            __Parser_ReportError "GET currently requires a string target", __Parser_CurrentToken
+        END IF
+        Parser_AddChild getNode, targetExpr
+    ELSE
+        __Parser_ReportError "Expected target expression", __Parser_CurrentToken
+    END IF
+
+    dummyRes = __Parser_ConsumeStatementTerminator
+    __Parser_ParseGetStatement = getNode
+END FUNCTION
+
 FUNCTION __Parser_ParseBuiltinCallStatement& (callName AS STRING, allowTypeOverride AS _BYTE)
     DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
     DIM dummyRes AS _BYTE
@@ -2448,6 +2540,15 @@ FUNCTION __Parser_ParseStatement&
             EXIT FUNCTION
         ELSEIF k = "CLOSE" THEN
             __Parser_ParseStatement = __Parser_ParseCloseStatement
+            EXIT FUNCTION
+        ELSEIF k = "GET" THEN
+            __Parser_ParseStatement = __Parser_ParseGetStatement
+            EXIT FUNCTION
+        ELSEIF k = "_LIMIT" THEN
+            __Parser_ParseStatement = __Parser_ParseBuiltinCallStatement(t.value, _FALSE)
+            EXIT FUNCTION
+        ELSEIF k = "_DELAY" THEN
+            __Parser_ParseStatement = __Parser_ParseBuiltinCallStatement(t.value, _FALSE)
             EXIT FUNCTION
         ELSEIF k = "_MEMFREE" THEN
             __Parser_ParseStatement = __Parser_ParseBuiltinCallStatement(t.value, _FALSE)
@@ -2836,10 +2937,10 @@ FUNCTION __Parser_ParseStatement&
             END IF
 
             DIM exitKind AS STRING: exitKind = UCASE$(Lexer_Tokens(__Parser_CurrentToken).value)
-            IF exitKind <> "SUB" _ANDALSO exitKind <> "FUNCTION" THEN
-                __Parser_ReportError "Expected SUB or FUNCTION", __Parser_CurrentToken
+            IF exitKind <> "SUB" _ANDALSO exitKind <> "FUNCTION" _ANDALSO exitKind <> "DO" _ANDALSO exitKind <> "FOR" THEN
+                __Parser_ReportError "Expected SUB, FUNCTION, DO, or FOR", __Parser_CurrentToken
             END IF
-            IF LEN(__Parser_CurrentProcedure) = 0 _ORELSE __Parser_CurrentProcedureNodeType = 0 THEN
+            IF (exitKind = "SUB" _ORELSE exitKind = "FUNCTION") _ANDALSO (LEN(__Parser_CurrentProcedure) = 0 _ORELSE __Parser_CurrentProcedureNodeType = 0) THEN
                 __Parser_ReportError "EXIT " + exitKind + " can only be used inside a procedure", __Parser_CurrentToken
             END IF
             IF exitKind = "SUB" _ANDALSO __Parser_CurrentProcedureNodeType <> PARSER_NODE_TYPE_SUB THEN
@@ -2847,6 +2948,12 @@ FUNCTION __Parser_ParseStatement&
             END IF
             IF exitKind = "FUNCTION" _ANDALSO __Parser_CurrentProcedureNodeType <> PARSER_NODE_TYPE_FUNCTION THEN
                 __Parser_ReportError "EXIT FUNCTION can only be used inside FUNCTION", __Parser_CurrentToken
+            END IF
+            IF exitKind = "DO" _ANDALSO NOT __Parser_HasLoopContext("DO") THEN
+                __Parser_ReportError "EXIT DO can only be used inside DO...LOOP", __Parser_CurrentToken
+            END IF
+            IF exitKind = "FOR" _ANDALSO NOT __Parser_HasLoopContext("FOR") THEN
+                __Parser_ReportError "EXIT FOR can only be used inside FOR...NEXT", __Parser_CurrentToken
             END IF
 
             __Parser_CurrentToken = __Parser_CurrentToken + 1
@@ -2907,6 +3014,7 @@ FUNCTION __Parser_ParseStatement&
             
             DIM doBlock AS LONG: doBlock = Parser_NewNode(PARSER_NODE_TYPE_BLOCK, "DO", t.fileName, t.lineNumber)
             Parser_AddChild doNode, doBlock
+            __Parser_PushLoopContext "DO"
             
             WHILE __Parser_CurrentToken <= Lexer_TokenCount
                 IF Lexer_Tokens(__Parser_CurrentToken).tokenType = LEXER_TOKEN_TYPE_KEYWORD _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "LOOP" THEN EXIT WHILE
@@ -2919,6 +3027,7 @@ FUNCTION __Parser_ParseStatement&
                 IF sD <> 0 THEN Parser_AddChild doBlock, sD
                 IF __Parser_CurrentToken = startDT THEN __Parser_CurrentToken = __Parser_CurrentToken + 1
             WEND
+            __Parser_PopLoopContext
             
             IF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "LOOP" THEN
                 __Parser_CurrentToken = __Parser_CurrentToken + 1
@@ -3080,6 +3189,7 @@ FUNCTION __Parser_ParseStatement&
                         
                         DIM forBlock AS LONG: forBlock = Parser_NewNode(PARSER_NODE_TYPE_BLOCK, "FOR", t.fileName, t.lineNumber)
                         Parser_AddChild forNode, forBlock
+                        __Parser_PushLoopContext "FOR"
                         
                         WHILE __Parser_CurrentToken <= Lexer_TokenCount
                             IF Lexer_Tokens(__Parser_CurrentToken).tokenType = LEXER_TOKEN_TYPE_KEYWORD _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "NEXT" THEN EXIT WHILE
@@ -3092,6 +3202,7 @@ FUNCTION __Parser_ParseStatement&
                             IF s4 <> 0 THEN Parser_AddChild forBlock, s4
                             IF __Parser_CurrentToken = startFORT THEN __Parser_CurrentToken = __Parser_CurrentToken + 1
                         WEND
+                        __Parser_PopLoopContext
                         
                         IF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "NEXT" THEN
                             __Parser_CurrentToken = __Parser_CurrentToken + 1

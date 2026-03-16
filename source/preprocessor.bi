@@ -71,15 +71,13 @@ SUB __Preprocessor_SetAssertsState (enabled AS _BYTE)
     __Preprocessor_SetDefine "_ASSERTS_", _IIF(enabled, "-1", "0")
 END SUB
 
+SUB Preprocessor_SetSocketsState (enabled AS _BYTE)
+    __Preprocessor_SetDefine "_SOCKETS_", _IIF(enabled, "-1", "0")
+END SUB
+
 SUB __Preprocessor_SetDebugState (enabled AS _BYTE)
     __Preprocessor_Debug = enabled
     __Preprocessor_SetDefine "_DEBUG_", _IIF(enabled, "-1", "0")
-
-    IF enabled THEN
-        __Preprocessor_SetDefine "_SOCKETS_", "-1"
-    ELSE
-        __Preprocessor_SetDefine "_SOCKETS_", "0"
-    END IF
 END SUB
 
 SUB Preprocessor_Reset
@@ -105,6 +103,7 @@ SUB Preprocessor_Reset
     __Preprocessor_SetConsoleMode 0
     __Preprocessor_SetAssertsState _FALSE
     __Preprocessor_SetDebugState _FALSE
+    Preprocessor_SetSocketsState _FALSE
 
     __Preprocessor_SetDefine "WINDOWS", _IIF(__Preprocessor_IsWindows, "-1", "0")
     __Preprocessor_SetDefine "WIN", _IIF(__Preprocessor_IsWindows, "-1", "0")

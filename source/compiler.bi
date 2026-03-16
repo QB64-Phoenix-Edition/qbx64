@@ -9,6 +9,52 @@ $INCLUDEONCE
 
 ' Compiler pseudo-namespace
 
+DIM SHARED __Compiler_DependencySockets AS _BYTE
+
+SUB __Compiler_ResetDependencies
+    __Compiler_DependencySockets = _FALSE
+END SUB
+
+FUNCTION __Compiler_IsSocketDependencyKeyword%% (keyword AS STRING)
+    SELECT CASE UCASE$(keyword)
+        CASE "_OPENCLIENT", "_OPENHOST", "_OPENCONNECTION", "_CONNECTED", "_CONNECTIONADDRESS", "_CONNECTIONADDRESS$", "_STATUSCODE"
+            __Compiler_IsSocketDependencyKeyword = _TRUE
+            EXIT FUNCTION
+    END SELECT
+
+    __Compiler_IsSocketDependencyKeyword = _FALSE
+END FUNCTION
+
+SUB __Compiler_DetectDependenciesFromTokens
+    DIM tokenIdx AS LONG
+
+    FOR tokenIdx = 1 TO Lexer_TokenCount
+        IF Lexer_Tokens(tokenIdx).tokenType = LEXER_TOKEN_TYPE_KEYWORD THEN
+            IF __Compiler_IsSocketDependencyKeyword(Lexer_Tokens(tokenIdx).value) THEN
+                __Compiler_DependencySockets = _TRUE
+                EXIT SUB
+            END IF
+        END IF
+    NEXT
+END SUB
+
+FUNCTION __Compiler_GetMakeDependencyFlags$
+    DIM flags AS STRING
+
+    SELECT CASE __Preprocessor_ConsoleMode
+        CASE 1
+            flags = flags + " DEP_CONSOLE=y"
+        CASE 2
+            flags = flags + " DEP_CONSOLE_ONLY=y"
+    END SELECT
+
+    IF __Compiler_DependencySockets THEN
+        flags = flags + " DEP_SOCKETS=y DEP_HTTP=y"
+    END IF
+
+    __Compiler_GetMakeDependencyFlags = flags
+END FUNCTION
+
 SUB Compiler_BuildBinary
     Logger_Info "Building binary..."
 
@@ -24,8 +70,9 @@ SUB Compiler_BuildBinary
     DIM cmd AS STRING
     ' We use the Makefile to build the final binary
     ' qbx.cpp includes our generated files in internal/temp
+    DIM depFlags AS STRING: depFlags = __Compiler_GetMakeDependencyFlags
 
-    cmd = "make -j22 OS=lnx EXE=" + _CHR_QUOTE + outExe + _CHR_QUOTE
+    cmd = "make -j22 OS=lnx EXE=" + _CHR_QUOTE + outExe + _CHR_QUOTE + depFlags
 
     Logger_Info "Executing: " + cmd
 
@@ -47,10 +94,17 @@ SUB Compiler_Start (sourceFile AS STRING)
 
     ' 1. Preprocess
     Logger_Info "Preprocessing..."
+    __Compiler_ResetDependencies
     Preprocessor_Reset
     Preprocessor_Process sourceFile
     DIM detectedColorSet AS LONG: detectedColorSet = __Preprocessor_ColorSet
+
+    Logger_Info "Lexing dependency prepass..."
+    Lexer_Process
+    __Compiler_DetectDependenciesFromTokens
+
     Preprocessor_Reset
+    Preprocessor_SetSocketsState __Compiler_DependencySockets
     Preprocessor_ProcessProgram sourceFile, detectedColorSet
     Logger_Info "Preprocessed" + STR$(Preprocessor_LineCount) + " lines."
 
