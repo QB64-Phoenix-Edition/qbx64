@@ -13,6 +13,13 @@ CONST LEXER_TOKEN_TYPE_SYMBOL = 6
 CONST LEXER_TOKEN_TYPE_EOL = 7
 CONST LEXER_TOKEN_TYPE_EOF = 8
 
+CONST __ASCII_DIGIT_0 = 48
+CONST __ASCII_DIGIT_9 = 57
+CONST __ASCII_UPPER_A = 65
+CONST __ASCII_UPPER_Z = 90
+CONST __ASCII_LOWER_A = 97
+CONST __ASCII_LOWER_Z = 122
+
 TYPE Lexer_Token
     tokenType AS LONG
     value AS STRING
@@ -43,15 +50,15 @@ END SUB
 '$INCLUDE:'keywords.bi'
 
 FUNCTION __Lexer_IsAlpha%% (c AS LONG)
-    __Lexer_IsAlpha = (c >= 65 AND c <= 90) OR (c >= 97 AND c <= 122) OR c = 95
+    __Lexer_IsAlpha = (c >= __ASCII_UPPER_A _ANDALSO c <= __ASCII_UPPER_Z) _ORELSE (c >= __ASCII_LOWER_A _ANDALSO c <= __ASCII_LOWER_Z) _ORELSE c = _ASC_UNDERSCORE
 END FUNCTION
 
 FUNCTION __Lexer_IsDigit%% (c AS LONG)
-    __Lexer_IsDigit = (c >= 48 AND c <= 57)
+    __Lexer_IsDigit = (c >= __ASCII_DIGIT_0 _ANDALSO c <= __ASCII_DIGIT_9)
 END FUNCTION
 
 FUNCTION __Lexer_IsAlphaNumeric%% (c AS LONG)
-    __Lexer_IsAlphaNumeric = __Lexer_IsAlpha(c) OR __Lexer_IsDigit(c)
+    __Lexer_IsAlphaNumeric = __Lexer_IsAlpha(c) _ORELSE __Lexer_IsDigit(c)
 END FUNCTION
 
 SUB Lexer_Process
@@ -69,7 +76,7 @@ SUB Lexer_Process
         WHILE j <= n
             DIM c AS LONG: c = ASC(lineContent, j)
             
-            IF c = _ASC_SPACE OR c = _ASC_HT THEN ' Skip whitespace
+            IF c = _ASC_SPACE _ORELSE c = _ASC_HT THEN ' Skip whitespace
                 j = j + 1
             ELSEIF c = _ASC_APOSTROPHE THEN ' Comment (ignore rest of line)
                 j = n + 1

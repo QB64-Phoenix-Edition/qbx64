@@ -69,7 +69,7 @@ DIM SHARED __Parser_CurrentProcedure AS STRING
 DIM SHARED __Parser_ArrayBase AS LONG
 DIM SHARED __Parser_OptionExplicit AS _BYTE
 DIM SHARED __Parser_OptionExplicitArray AS _BYTE
-REDIM SHARED __Parser_DefaultTypeByLetter(65 TO 90) AS LONG
+REDIM SHARED __Parser_DefaultTypeByLetter(__ASCII_UPPER_A TO __ASCII_UPPER_Z) AS LONG
 REDIM SHARED __Parser_KnownProcedureNames(0 TO 0) AS STRING
 DIM SHARED __Parser_KnownProcedureCount AS LONG
 REDIM SHARED __Parser_PendingImplicitDecls(0 TO 0) AS LONG
@@ -94,7 +94,7 @@ SUB Parser_Reset
     __Parser_PendingImplicitDeclCount = 0
     REDIM __Parser_PendingImplicitDecls(0 TO 32) AS LONG
     __Parser_PendingImplicitSaveDepth = 0
-    FOR letterCode = 65 TO 90
+    FOR letterCode = __ASCII_UPPER_A TO __ASCII_UPPER_Z
         __Parser_DefaultTypeByLetter(letterCode) = SYMBOLS_TYPE_SINGLE
     NEXT
 END SUB
@@ -191,7 +191,7 @@ FUNCTION __Parser_IsValidIdentifierName%% (nameWithSuffix AS STRING, fileName AS
 
     IF NOT __Parser_IsSupportSourceFile(fileName) THEN
         IF nameLength >= 2 THEN
-            IF ASC(baseName, 1) = 95 _ANDALSO ASC(baseName, 2) <> 95 THEN EXIT FUNCTION
+            IF ASC(baseName, 1) = _ASC_UNDERSCORE _ANDALSO ASC(baseName, 2) <> _ASC_UNDERSCORE THEN EXIT FUNCTION
         END IF
     END IF
 
@@ -209,7 +209,7 @@ FUNCTION __Parser_IsValidIdentifierName%% (nameWithSuffix AS STRING, fileName AS
             trailingUnderscore = _FALSE
             lastWasDot = _FALSE
             IF NOT hasAlphabetLetter THEN EXIT FUNCTION
-        ELSEIF c = 95 THEN
+        ELSEIF c = _ASC_UNDERSCORE THEN
             trailingUnderscore = _TRUE
             lastWasDot = _FALSE
         ELSEIF __Lexer_IsAlpha(c) THEN
@@ -388,7 +388,7 @@ FUNCTION __Parser_ParseType%%
                             IF (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ORELSE __Parser_Match(LEXER_TOKEN_TYPE_OPERATOR)) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "*" THEN
                                 __Parser_CurrentToken = __Parser_CurrentToken + 1
                                 DIM fixedStringLength AS _INTEGER64: fixedStringLength = __Parser_ParseSizedTypeValue(_TRUE)
-                                IF fixedStringLength < 1 OR fixedStringLength > 2147483647 THEN
+                                IF fixedStringLength < 1 _ORELSE fixedStringLength > 2147483647 THEN
                                     __Parser_ReportError "Expected STRING * number/constant", __Parser_LastTypeStartToken
                                 END IF
                                 __Parser_LastFixedStringLength = CLNG(fixedStringLength)
@@ -597,7 +597,7 @@ FUNCTION __Parser_ParseDimStatement& (fileName AS STRING, lineNumber AS LONG, is
         END IF
 
         dt = __Parser_ParseType
-        IF __Parser_LastUDTName = "" AND dt = SYMBOLS_TYPE_UNKNOWN THEN
+        IF __Parser_LastUDTName = "" _ANDALSO dt = SYMBOLS_TYPE_UNKNOWN THEN
             ' Might be just DIM var
         END IF
     END IF
@@ -716,10 +716,6 @@ FUNCTION __Parser_ParseDimStatement& (fileName AS STRING, lineNumber AS LONG, is
     __Parser_ParseDimStatement = 0
 END FUNCTION
 
-FUNCTION __Parser_GetNumberLiteralType%% (literalValue AS STRING)
-    __Parser_GetNumberLiteralType = Symbols_GetNumberLiteralType(literalValue)
-END FUNCTION
-
 FUNCTION __Parser_GetPromotedNumericType%% (leftType AS LONG, rightType AS LONG)
     __Parser_GetPromotedNumericType = Symbols_GetPromotedArithmeticType(leftType, rightType)
 END FUNCTION
@@ -815,7 +811,7 @@ FUNCTION __Parser_GetNameTypeFromSuffix%% (nameWithSuffix AS STRING)
     DIM baseName AS STRING: baseName = __Symbols_StripSuffix(nameWithSuffix)
     IF LEN(baseName) > 0 THEN
         DIM letterCode AS LONG: letterCode = ASC(UCASE$(LEFT$(baseName, 1)))
-        IF letterCode >= 65 _ANDALSO letterCode <= 90 THEN
+        IF letterCode >= __ASCII_UPPER_A _ANDALSO letterCode <= __ASCII_UPPER_Z THEN
             __Parser_GetNameTypeFromSuffix = __Parser_DefaultTypeByLetter(letterCode)
             EXIT FUNCTION
         END IF
@@ -1050,7 +1046,7 @@ END FUNCTION
 FUNCTION __Parser_ParseTypeRuleLetter$ ()
     IF __Parser_Match(LEXER_TOKEN_TYPE_IDENTIFIER) _ORELSE __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) THEN
         DIM letterText AS STRING: letterText = UCASE$(Lexer_Tokens(__Parser_CurrentToken).value)
-        IF LEN(letterText) = 1 _ANDALSO ASC(letterText) >= 65 _ANDALSO ASC(letterText) <= 90 THEN
+        IF LEN(letterText) = 1 _ANDALSO ASC(letterText) >= __ASCII_UPPER_A _ANDALSO ASC(letterText) <= __ASCII_UPPER_Z THEN
             __Parser_CurrentToken = __Parser_CurrentToken + 1
             __Parser_ParseTypeRuleLetter = letterText
             EXIT FUNCTION
@@ -1351,7 +1347,7 @@ FUNCTION Parser_GetNodeType%% (nodeIdx AS LONG)
             Parser_GetNodeType = SYMBOLS_TYPE_STRING
             
         CASE PARSER_NODE_TYPE_NUMBER_LITERAL
-            Parser_GetNodeType = __Parser_GetNumberLiteralType(node.value)
+            Parser_GetNodeType = Symbols_GetNumberLiteralType(node.value)
 
         CASE PARSER_NODE_TYPE_TYPE_LITERAL
             Parser_GetNodeType = VAL(node.value)

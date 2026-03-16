@@ -123,10 +123,6 @@ FUNCTION __CodegenCpp_GetCPrefix$ (dataType AS LONG)
     END SELECT
 END FUNCTION
 
-FUNCTION __CodegenCpp_GetNumberLiteralType%% (literalValue AS STRING)
-    __CodegenCpp_GetNumberLiteralType = Symbols_GetNumberLiteralType(literalValue)
-END FUNCTION
-
 FUNCTION __CodegenCpp_FormatNumberLiteral$ (literalValue AS STRING)
     DIM suffixValue AS STRING: suffixValue = UCASE$(Symbols_GetSuffix(literalValue))
     DIM normalizedValue AS STRING: normalizedValue = literalValue
@@ -653,7 +649,7 @@ FUNCTION __CodegenCpp_GetNodeType% (nodeIdx AS LONG)
             __CodegenCpp_GetNodeType = SYMBOLS_TYPE_STRING
             
         CASE PARSER_NODE_TYPE_NUMBER_LITERAL
-            __CodegenCpp_GetNodeType = __CodegenCpp_GetNumberLiteralType(node.value)
+            __CodegenCpp_GetNodeType = Symbols_GetNumberLiteralType(node.value)
 
         CASE PARSER_NODE_TYPE_TYPE_LITERAL
             __CodegenCpp_GetNodeType = VAL(node.value)
@@ -2332,7 +2328,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
             DIM doBlockIdx AS LONG
             DIM doCondIdx AS LONG
             
-            IF LEFT$(node.value, 3) = "PRE" AND node.value <> "PRE_" THEN
+            IF LEFT$(node.value, 3) = "PRE" _ANDALSO node.value <> "PRE_" THEN
                 doCondIdx = node.firstChild
                 doBlockIdx = Parser_Nodes(doCondIdx).nextSibling
             ELSE
