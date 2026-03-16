@@ -1372,7 +1372,7 @@ FUNCTION Parser_GetCallType%% (callName AS STRING)
     DIM normalizedName AS STRING: normalizedName = UCASE$(__Symbols_StripSuffix(callName))
 
     SELECT CASE normalizedName
-        CASE "CHR", "LEFT", "RIGHT", "MID", "UCASE", "LCASE", "STR", "SPACE", "STRING", "TAB", "SPC", "_TOSTR", "_TRIM", "LTRIM", "RTRIM", "INKEY", "OCT", "_BIN"
+        CASE "CHR", "LEFT", "RIGHT", "MID", "UCASE", "LCASE", "STR", "SPACE", "STRING", "TAB", "SPC", "_TOSTR", "_TRIM", "LTRIM", "RTRIM", "INKEY", "OCT", "_BIN", "_COMPILEDATE", "_COMPILETIME", "_COMPILERVERSION"
             Parser_GetCallType = SYMBOLS_TYPE_STRING
         CASE "HEX"
             Parser_GetCallType = SYMBOLS_TYPE_STRING
@@ -2055,7 +2055,7 @@ END FUNCTION
 
 FUNCTION __Parser_IsZeroArgFunction%% (funcName AS STRING)
     SELECT CASE UCASE$(__Symbols_StripSuffix(funcName))
-        CASE "FREEFILE"
+        CASE "FREEFILE", "_COMPILEDATE", "_COMPILETIME", "_COMPILERVERSION"
             __Parser_IsZeroArgFunction = _TRUE
             EXIT FUNCTION
     END SELECT
@@ -2801,13 +2801,33 @@ FUNCTION __Parser_ParseStatement&
             END IF
         ELSEIF k = "END" THEN
             __Parser_CurrentToken = __Parser_CurrentToken + 1
-            dummyRes = __Parser_Consume(LEXER_TOKEN_TYPE_EOL)
-            __Parser_ParseStatement = Parser_NewNode(PARSER_NODE_TYPE_END, "", t.fileName, t.lineNumber)
+            DIM endStatementNode AS LONG: endStatementNode = Parser_NewNode(PARSER_NODE_TYPE_END, "", t.fileName, t.lineNumber)
+            IF NOT __Parser_Match(LEXER_TOKEN_TYPE_EOL) THEN
+                IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = _CHR_COLON) THEN
+                    DIM endExitExprNode AS LONG: endExitExprNode = __Parser_ParseExpression
+                    IF endExitExprNode = 0 THEN
+                        __Parser_ReportError "Expected exit code expression", __Parser_CurrentToken
+                    END IF
+                    Parser_AddChild endStatementNode, endExitExprNode
+                END IF
+            END IF
+            dummyRes = __Parser_ConsumeStatementTerminator
+            __Parser_ParseStatement = endStatementNode
             EXIT FUNCTION
         ELSEIF k = "SYSTEM" THEN
             __Parser_CurrentToken = __Parser_CurrentToken + 1
-            dummyRes = __Parser_Consume(LEXER_TOKEN_TYPE_EOL)
-            __Parser_ParseStatement = Parser_NewNode(PARSER_NODE_TYPE_SYSTEM, "", t.fileName, t.lineNumber)
+            DIM systemStatementNode AS LONG: systemStatementNode = Parser_NewNode(PARSER_NODE_TYPE_SYSTEM, "", t.fileName, t.lineNumber)
+            IF NOT __Parser_Match(LEXER_TOKEN_TYPE_EOL) THEN
+                IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = _CHR_COLON) THEN
+                    DIM systemExitExprNode AS LONG: systemExitExprNode = __Parser_ParseExpression
+                    IF systemExitExprNode = 0 THEN
+                        __Parser_ReportError "Expected exit code expression", __Parser_CurrentToken
+                    END IF
+                    Parser_AddChild systemStatementNode, systemExitExprNode
+                END IF
+            END IF
+            dummyRes = __Parser_ConsumeStatementTerminator
+            __Parser_ParseStatement = systemStatementNode
             EXIT FUNCTION
         ELSEIF k = "EXIT" THEN
             __Parser_CurrentToken = __Parser_CurrentToken + 1

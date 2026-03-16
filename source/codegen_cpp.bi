@@ -1868,6 +1868,9 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                 CASE "TAB": cppFunc = "func_tab"
                 CASE "SPC": cppFunc = "func_spc"
                 CASE "_PI": cppFunc = "func_pi"
+                CASE "_COMPILEDATE": cppFunc = "func__compdate"
+                CASE "_COMPILETIME": cppFunc = "func__comptime"
+                CASE "_COMPILERVERSION": cppFunc = "func__compvers"
                 CASE "_TOSTR": cppFunc = "qbs__tostr"
                 CASE "_TRIM": cppFunc = "qbs__trim"
                 CASE "LTRIM": cppFunc = "qbs_ltrim"
@@ -2889,10 +2892,22 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
             END IF
             
         CASE PARSER_NODE_TYPE_END
+            IF node.firstChild <> 0 THEN
+                PRINT #f, "exit_code=(int64_t)(";
+                __CodegenCpp_GenerateExpression node.firstChild, f
+                PRINT #f, ");"
+            END IF
             PRINT #f, "sub_end();"
             
         CASE PARSER_NODE_TYPE_SYSTEM
-            PRINT #f, "exit(0);"
+            IF node.firstChild <> 0 THEN
+                PRINT #f, "exit_code=(int64_t)(";
+                __CodegenCpp_GenerateExpression node.firstChild, f
+                PRINT #f, ");"
+            END IF
+            PRINT #f, "if (sub_gl_called) error(271);"
+            PRINT #f, "close_program=1;"
+            PRINT #f, "end();"
 
         CASE PARSER_NODE_TYPE_EXIT
             PRINT #f, "goto exit_subfunc;"
@@ -3165,12 +3180,23 @@ END SUB
 
 SUB CodegenCpp_Process
     Logger_Info "CodegenCpp_Process"
+    DIM consoleEnabled AS LONG: consoleEnabled = _IIF(__Preprocessor_ConsoleMode > 0, 1, 0)
+    DIM consoleOnly AS _BYTE: consoleOnly = (__Preprocessor_ConsoleMode = 2)
+    DIM screenHideStartup AS LONG: screenHideStartup = _IIF(__Preprocessor_ScreenHide, 1, 0)
+    DIM assertsEnabled AS LONG: assertsEnabled = _IIF(__Preprocessor_Asserts, 1, 0)
+    DIM compilerVersion AS STRING: compilerVersion = Version_GetValue
+    IF LEN(compilerVersion) = 0 THEN compilerVersion = VERSION_BASE
     
     ' Generate all required files
     DIM fg AS LONG: fg = FREEFILE
     OPEN "internal/temp/global.txt" FOR OUTPUT AS #fg
     PRINT #fg, "struct __qb64pe_float { uint8_t bytes[" + __CodegenCpp_GetTypeSizeExpr(SYMBOLS_TYPE_FLOAT) + "]{}; __qb64pe_float() = default; __qb64pe_float(long double value) { memset(bytes, 0, sizeof(bytes)); memcpy(bytes, &value, sizeof(value)); } operator long double() const { long double value = 0; memcpy(&value, bytes, sizeof(value)); return value; } };"
-    PRINT #fg, "int32 console=1; int32 screen_hide_startup=1; int32 asserts=0; int32 vwatch=0;"
+    PRINT #fg, "int32 console=" + _TRIM$(STR$(consoleEnabled)) + ";"
+    PRINT #fg, "int32 screen_hide_startup=" + _TRIM$(STR$(screenHideStartup)) + ";"
+    PRINT #fg, "int32 asserts=" + _TRIM$(STR$(assertsEnabled)) + ";"
+    PRINT #fg, "int32 vwatch=0;"
+    PRINT #fg, "ptrszint data_size=0;"
+    PRINT #fg, "uint8 *data=(uint8*)calloc(1,1);"
     PRINT #fg, "static inline mem_block __qb64pe_make_mem_block(intptr_t offset, intptr_t size, int32_t type, intptr_t elementsize) { mem_block block = func__mem_at_offset(offset, size); block.type = type; block.elementsize = elementsize; return block; }"
     PRINT #fg, "static inline void __qb64pe_memput(mem_block *blk, intptr_t off, void *src, intptr_t bytes) { void *dst = func__memget(blk, off, bytes); if (dst != NULL) memcpy(dst, src, bytes); }"
     PRINT #fg, "static inline void __qb64pe_memget(mem_block *blk, intptr_t off, void *dst, intptr_t bytes) { void *src = func__memget(blk, off, bytes); if (src != NULL) memcpy(dst, src, bytes); }"
@@ -3201,7 +3227,7 @@ SUB CodegenCpp_Process
     __CodegenCpp_WriteFile "internal/temp/onkey.txt", ""
     __CodegenCpp_WriteFile "internal/temp/ontimer.txt", ""
     __CodegenCpp_WriteFile "internal/temp/maindata.txt", ""
-    __CodegenCpp_WriteFile "internal/temp/mainerr.txt", ""
+    __CodegenCpp_WriteFile "internal/temp/mainerr.txt", "if (!error_handler_history) error_handler_history = qbs_new(0, 0);" + _CHR_LF + "if (error_occurred){" + _CHR_LF + "error_occurred=0;" + _CHR_LF + "exit(99);" + _CHR_LF + "}"
     __CodegenCpp_WriteFile "internal/temp/runline.txt", ""
     __CodegenCpp_WriteFile "internal/temp/ontimerj.txt", ""
     __CodegenCpp_WriteFile "internal/temp/onkeyj.txt", ""
@@ -3212,14 +3238,26 @@ SUB CodegenCpp_Process
     OPEN "internal/temp/main.txt" FOR OUTPUT AS #f
     
     PRINT #f, "// Logic starts here"
-    PRINT #f, "sub__console(1);"
-    PRINT #f, "sub__dest(func__console());"
+    IF consoleOnly THEN
+        PRINT #f, "sub__dest(func__console());"
+        PRINT #f, "sub__source(func__console());"
+    END IF
     __CodegenCpp_ResetLocalDeclState
     __CodegenCpp_GenerateLocalDecls Parser_ASTRoot, f, _TRUE
     __CodegenCpp_GenerateGlobalInitializers Parser_ASTRoot, f
     __CodegenCpp_GenerateNode Parser_ASTRoot, f
     
-    PRINT #f, "exit(0);"
+    PRINT #f, "sub_end();"
+    PRINT #f, "return;"
+    PRINT #f, "}"
+    PRINT #f, "qbs *func__compdate() {"
+    PRINT #f, "return qbs_new_txt(__DATE__);"
+    PRINT #f, "}"
+    PRINT #f, "qbs *func__comptime() {"
+    PRINT #f, "return qbs_new_txt(__TIME__);"
+    PRINT #f, "}"
+    PRINT #f, "qbs *func__compvers() {"
+    PRINT #f, "return qbs_new_txt(" + _CHR_QUOTE + __CodegenCpp_EscapeString("QB64-PE v" + compilerVersion) + _CHR_QUOTE + ");"
     PRINT #f, "}"
     
     CLOSE #f

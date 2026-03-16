@@ -36,6 +36,10 @@ DIM SHARED __Preprocessor_IsLinux AS _BYTE
 DIM SHARED __Preprocessor_IsMac AS _BYTE
 DIM SHARED __Preprocessor_Is32Bit AS _BYTE
 DIM SHARED __Preprocessor_IsArm AS _BYTE
+DIM SHARED __Preprocessor_ConsoleMode AS LONG
+DIM SHARED __Preprocessor_ScreenHide AS _BYTE
+DIM SHARED __Preprocessor_Asserts AS _BYTE
+DIM SHARED __Preprocessor_Debug AS _BYTE
 
 FUNCTION __Preprocessor_HasOsTag%% (osTag AS STRING)
     __Preprocessor_HasOsTag = (INSTR(__Preprocessor_OsText, "[" + UCASE$(osTag) + "]") > 0)
@@ -50,6 +54,34 @@ SUB __Preprocessor_DetectPlatform
     __Preprocessor_IsArm = __Preprocessor_HasOsTag("ARM")
 END SUB
 
+SUB __Preprocessor_SetConsoleMode (mode AS LONG)
+    IF mode > __Preprocessor_ConsoleMode THEN
+        __Preprocessor_ConsoleMode = mode
+    END IF
+
+    __Preprocessor_SetDefine "_CONSOLE_", _TRIM$(STR$(__Preprocessor_ConsoleMode))
+END SUB
+
+SUB __Preprocessor_SetScreenHideState (enabled AS _BYTE)
+    __Preprocessor_ScreenHide = enabled
+END SUB
+
+SUB __Preprocessor_SetAssertsState (enabled AS _BYTE)
+    __Preprocessor_Asserts = enabled
+    __Preprocessor_SetDefine "_ASSERTS_", _IIF(enabled, "-1", "0")
+END SUB
+
+SUB __Preprocessor_SetDebugState (enabled AS _BYTE)
+    __Preprocessor_Debug = enabled
+    __Preprocessor_SetDefine "_DEBUG_", _IIF(enabled, "-1", "0")
+
+    IF enabled THEN
+        __Preprocessor_SetDefine "_SOCKETS_", "-1"
+    ELSE
+        __Preprocessor_SetDefine "_SOCKETS_", "0"
+    END IF
+END SUB
+
 SUB Preprocessor_Reset
     Preprocessor_LineCount = 0
     REDIM Preprocessor_Lines(0 TO 1000) AS Preprocessor_Line
@@ -61,12 +93,18 @@ SUB Preprocessor_Reset
     __Preprocessor_IncludedFileCount = 0
     REDIM __Preprocessor_IncludedFiles(0 TO 100) AS STRING
     __Preprocessor_ColorSet = 0
+    __Preprocessor_ConsoleMode = 0
+    __Preprocessor_ScreenHide = _FALSE
+    __Preprocessor_Asserts = _FALSE
+    __Preprocessor_Debug = _FALSE
 
     ' Set default defines
-    __Preprocessor_SetDefine "VERSION", "v1.0" ' TODO: Get actual version
+    __Preprocessor_SetDefine "VERSION", Version_GetValue
     __Preprocessor_SetDefine "_QB64PE_", "-1"
-    __Preprocessor_SetDefine "_SOCKETS_", "0"
     __Preprocessor_DetectPlatform
+    __Preprocessor_SetConsoleMode 0
+    __Preprocessor_SetAssertsState _FALSE
+    __Preprocessor_SetDebugState _FALSE
 
     __Preprocessor_SetDefine "WINDOWS", _IIF(__Preprocessor_IsWindows, "-1", "0")
     __Preprocessor_SetDefine "WIN", _IIF(__Preprocessor_IsWindows, "-1", "0")
@@ -483,6 +521,35 @@ SUB Preprocessor_Process (fileName AS STRING)
                         SYSTEM 1
                     END IF
                     __Preprocessor_ColorSet = 2
+                END IF
+            ELSEIF metaContentUpper = "CONSOLE" THEN
+                IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping THEN
+                    __Preprocessor_SetConsoleMode 1
+                END IF
+            ELSEIF metaContentUpper = "CONSOLE:ONLY" THEN
+                IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping THEN
+                    __Preprocessor_SetConsoleMode 2
+                END IF
+            ELSEIF metaContentUpper = "SCREENHIDE" THEN
+                IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping THEN
+                    __Preprocessor_SetScreenHideState _TRUE
+                END IF
+            ELSEIF metaContentUpper = "SCREENSHOW" THEN
+                IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping THEN
+                    __Preprocessor_SetScreenHideState _FALSE
+                END IF
+            ELSEIF metaContentUpper = "ASSERTS" THEN
+                IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping THEN
+                    __Preprocessor_SetAssertsState _TRUE
+                END IF
+            ELSEIF metaContentUpper = "ASSERTS:CONSOLE" THEN
+                IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping THEN
+                    __Preprocessor_SetAssertsState _TRUE
+                    __Preprocessor_SetConsoleMode 1
+                END IF
+            ELSEIF metaContentUpper = "DEBUG" THEN
+                IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping THEN
+                    __Preprocessor_SetDebugState _TRUE
                 END IF
             ELSEIF LEFT$(metaContentUpper, 7) = "INCLUDE" AND MID$(metaContentUpper, 8, 4) <> "ONCE" THEN
                 IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping THEN

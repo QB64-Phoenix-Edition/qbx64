@@ -1,6 +1,7 @@
 $INCLUDEONCE
 
 '$INCLUDE:'cli.bi'
+'$INCLUDE:'version.bi'
 '$INCLUDE:'preprocessor.bi'
 '$INCLUDE:'lexer.bi'
 '$INCLUDE:'parser.bi'
