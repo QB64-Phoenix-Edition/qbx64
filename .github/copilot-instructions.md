@@ -88,6 +88,23 @@
 - The repo is self-hosting, and CI still exercises command-line flags beyond the small rewrite CLI surface. Tests invoke `./qb64pe` with flags like `-m`, `-q`, and `-f:*`, so preserve command-line compatibility when touching the compiler front end.
 - `gold_source/`, `internal/help/`, and `tests/` are the main sources of truth for behavior. Studying `gold_source/` is encouraged, but re-implement behavior cleanly rather than copying legacy code.
 
+## Parity + debugging workflow (practical)
+
+- For statement syntax, **always** consult `internal/help/` first (many builtins have quirky optional-argument rules).
+- For statement→runtime mapping, check `gold_source/subs_functions/subs_functions.bas` (it documents the runtime `callname`, arg count/types, and the `specialformat` grammar used by gold).
+- For lowering details (especially graphics), check the runtime implementation in `internal/c/libqb.cpp` for the expected **passed-bit** contract.
+
+Common gotchas we’ve hit:
+
+- Many “weird” C++ errors are **secondary symptoms** of a missing statement parser:
+  - **C++**: `SUB_* was not declared` often means the parser mis-read an identifier as an implicit SUB call (because the real statement wasn’t recognized/consumed).
+  - **BASIC**: `Duplicate label` often means a statement parser didn’t consume tokens before `:` and the leftover identifier/number got parsed as a label definition.
+- Always ensure custom statement parsers consume their full syntax and finish with `__Parser_ConsumeStatementTerminator`.
+- Lexer quirk: `-` is tokenized as `LEXER_TOKEN_TYPE_OPERATOR` (not a symbol), so statement parsers that expect a dash separator (e.g. graphics `LINE`/`GET`) must accept operator `-`.
+- QB64 scoping quirk: `DIM` is procedure-scoped (even inside blocks). Repeating a `DIM` name inside one `FUNCTION` causes “Name already in use”.
+
+Recently implemented graphics statements in the rewrite include: `GET` (graphics form), `LINE`, `PSET`, `PRESET`, `DRAW`, and `CIRCLE`.
+
 **Context and Operating Constraints**
 
 ## Project Overview

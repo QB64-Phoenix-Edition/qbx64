@@ -15,6 +15,7 @@ DIM SHARED __CodegenCpp_GosubCount AS LONG
 CONST __CODEGENCPP_INPUTFLAG_ISSTRING = 1073741824
 CONST __CODEGENCPP_INPUTFLAG_ISFLOAT = 536870912
 CONST __CODEGENCPP_INPUTFLAG_ISUNSIGNED = 268435456
+CONST __CODEGENCPP_INPUTFLAG_LINEINPUT = 512
 
 FUNCTION __CodegenCpp_GetCType$ (dataType AS LONG)
     SELECT CASE dataType
@@ -2736,6 +2737,61 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                     PRINT #f, "sub_draw(";
                     __CodegenCpp_GenerateExpression drawStrNode, f
                     PRINT #f, ");"
+                END IF
+            ELSEIF callName = "__LINE_INPUT" THEN
+                DIM lineFirstNode AS LONG: lineFirstNode = node.firstChild
+                DIM linePromptNode AS LONG
+                DIM lineVarNode AS LONG: lineVarNode = lineFirstNode
+                DIM lineNewlineFlag AS LONG: lineNewlineFlag = VAL(node.rawValue)
+
+                IF lineFirstNode <> 0 _ANDALSO Parser_Nodes(lineFirstNode).nodeType = PARSER_NODE_TYPE_STRING_LITERAL THEN
+                    linePromptNode = lineFirstNode
+                    lineVarNode = Parser_Nodes(lineFirstNode).nextSibling
+                END IF
+
+                IF linePromptNode <> 0 THEN
+                    PRINT #f, "qbs_print(";
+                    __CodegenCpp_GenerateExpression linePromptNode, f
+                    PRINT #f, ", 0);"
+                END IF
+
+                IF lineVarNode <> 0 THEN
+                    DIM fixedLineLen AS LONG: fixedLineLen = __CodegenCpp_GetFixedStrLen(lineVarNode)
+                    PRINT #f, "qbs_input_variabletypes[1]=" + _TRIM$(STR$(__CODEGENCPP_INPUTFLAG_ISSTRING + __CODEGENCPP_INPUTFLAG_LINEINPUT)) + ";"
+                    PRINT #f, "qbs_input_variableoffsets[1]=";
+                    IF fixedLineLen > 0 THEN
+                        PRINT #f, "__qb64pe_ensure_fixed_string_target(";
+                        __CodegenCpp_GenerateLValueAddress lineVarNode, f
+                        PRINT #f, ", " + _TRIM$(STR$(fixedLineLen)) + ");"
+                    ELSE
+                        PRINT #f, "__qb64pe_ensure_string_target(";
+                        __CodegenCpp_GenerateLValueAddress lineVarNode, f
+                        PRINT #f, ");"
+                    END IF
+                    PRINT #f, "qbs_input(1, " + _TRIM$(STR$(lineNewlineFlag)) + ");"
+                    PRINT #f, "if (stop_program) end();"
+                    PRINT #f, "qbs_cleanup(qbs_tmp_base, 0);"
+                END IF
+            ELSEIF callName = "__FILE_LINE_INPUT_STRING" THEN
+                DIM fileLineFileNode AS LONG: fileLineFileNode = node.firstChild
+                DIM fileLineVarNode AS LONG
+                IF fileLineFileNode <> 0 THEN fileLineVarNode = Parser_Nodes(fileLineFileNode).nextSibling
+
+                IF fileLineFileNode <> 0 _ANDALSO fileLineVarNode <> 0 THEN
+                    DIM fixedFileLineLen AS LONG: fixedFileLineLen = __CodegenCpp_GetFixedStrLen(fileLineVarNode)
+                    PRINT #f, "sub_file_line_input_string((int32_t)(";
+                    __CodegenCpp_GenerateExpression fileLineFileNode, f
+                    PRINT #f, "), (qbs*)(";
+                    IF fixedFileLineLen > 0 THEN
+                        PRINT #f, "__qb64pe_ensure_fixed_string_target(";
+                        __CodegenCpp_GenerateLValueAddress fileLineVarNode, f
+                        PRINT #f, ", " + _TRIM$(STR$(fixedFileLineLen)) + ")";
+                    ELSE
+                        PRINT #f, "__qb64pe_ensure_string_target(";
+                        __CodegenCpp_GenerateLValueAddress fileLineVarNode, f
+                        PRINT #f, ")";
+                    END IF
+                    PRINT #f, "));"
                 END IF
             ELSEIF callName = "__GRAPHICS_CIRCLE" THEN
                 DIM circleXNode AS LONG: circleXNode = node.firstChild

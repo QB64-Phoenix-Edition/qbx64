@@ -2928,6 +2928,142 @@ FUNCTION __Parser_ParseLineStatement&
     __Parser_ParseLineStatement = lineNode
 END FUNCTION
 
+FUNCTION __Parser_ParseLineInputStatement&
+    DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
+    DIM dummyRes AS _BYTE
+    DIM varStartToken AS LONG
+
+    ' LINE INPUT ...
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+    IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "INPUT") THEN
+        __Parser_ReportError "Expected INPUT", __Parser_CurrentToken
+    END IF
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    ' File form: LINE INPUT #fileNumber, stringVariable$
+    IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "#" THEN
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+        DIM fileNoNode AS LONG: fileNoNode = __Parser_ParseExpression
+        IF fileNoNode = 0 THEN __Parser_ReportError "Expected file number", __Parser_CurrentToken
+
+        IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = ",") THEN
+            __Parser_ReportError "Expected ,", __Parser_CurrentToken
+        END IF
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+        varStartToken = __Parser_CurrentToken
+        DIM targetNode AS LONG: targetNode = __Parser_ParseExpression
+        IF targetNode = 0 THEN __Parser_ReportError "Expected string variable", __Parser_CurrentToken
+        IF NOT __Parser_IsInputTargetNode(targetNode) THEN __Parser_ReportError "Expected string variable", varStartToken
+        IF Parser_GetNodeType(targetNode) <> SYMBOLS_TYPE_STRING THEN __Parser_ReportError "Expected string variable", varStartToken
+
+        DIM fileLineNode AS LONG: fileLineNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, "__FILE_LINE_INPUT_STRING", t.fileName, t.lineNumber)
+        Parser_AddChild fileLineNode, fileNoNode
+        Parser_AddChild fileLineNode, targetNode
+
+        dummyRes = __Parser_ConsumeStatementTerminator
+        __Parser_ParseLineInputStatement = fileLineNode
+        EXIT FUNCTION
+    END IF
+
+    ' Keyboard form: LINE INPUT [;] ["prompt"{,|;}] stringVariable$
+    DIM newlineFlag AS LONG: newlineFlag = 1
+    IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = ";" THEN
+        newlineFlag = 0
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+    END IF
+
+    DIM promptNode AS LONG
+    IF __Parser_Match(LEXER_TOKEN_TYPE_STRING_LITERAL) THEN
+        promptNode = __Parser_ParseExpression
+        IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO (Lexer_Tokens(__Parser_CurrentToken).value = ";" _ORELSE Lexer_Tokens(__Parser_CurrentToken).value = ",") THEN
+            __Parser_CurrentToken = __Parser_CurrentToken + 1
+        ELSE
+            __Parser_ReportError "Expected ; or , after LINE INPUT prompt", __Parser_CurrentToken
+        END IF
+    END IF
+
+    varStartToken = __Parser_CurrentToken
+    DIM varNode AS LONG: varNode = __Parser_ParseExpression
+    IF varNode = 0 THEN __Parser_ReportError "Expected string variable", __Parser_CurrentToken
+    IF NOT __Parser_IsInputTargetNode(varNode) THEN __Parser_ReportError "Expected string variable", varStartToken
+    IF Parser_GetNodeType(varNode) <> SYMBOLS_TYPE_STRING THEN __Parser_ReportError "Expected string variable", varStartToken
+
+    DIM lineInputNode AS LONG: lineInputNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, "__LINE_INPUT", t.fileName, t.lineNumber)
+    Parser_Nodes(lineInputNode).rawValue = _TRIM$(STR$(newlineFlag))
+    IF promptNode <> 0 THEN Parser_AddChild lineInputNode, promptNode
+    Parser_AddChild lineInputNode, varNode
+
+    dummyRes = __Parser_ConsumeStatementTerminator
+    __Parser_ParseLineInputStatement = lineInputNode
+END FUNCTION
+
+FUNCTION __Parser_ParseDeclareStatement&
+    DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
+    DIM dummyRes AS _BYTE
+
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    IF NOT __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) THEN
+        __Parser_ReportError "Expected SUB or FUNCTION after DECLARE", __Parser_CurrentToken
+    END IF
+
+    DIM declareKind AS STRING: declareKind = UCASE$(Lexer_Tokens(__Parser_CurrentToken).value)
+    IF declareKind = "LIBRARY" THEN
+        __Parser_ReportError "DECLARE LIBRARY is not yet supported", __Parser_CurrentToken
+    END IF
+    IF declareKind <> "SUB" _ANDALSO declareKind <> "FUNCTION" THEN
+        __Parser_ReportError "Expected SUB, FUNCTION, or LIBRARY after DECLARE", __Parser_CurrentToken
+    END IF
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    ' Qualified procedure name (supports dots)
+    IF NOT __Parser_IsNameToken(__Parser_CurrentToken, _TRUE) THEN
+        __Parser_ReportError "Expected procedure name", __Parser_CurrentToken
+    END IF
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+    WHILE __Parser_CurrentToken + 1 <= Lexer_TokenCount
+        IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "." _ANDALSO __Parser_IsNameToken(__Parser_CurrentToken + 1, _TRUE) THEN
+            __Parser_CurrentToken = __Parser_CurrentToken + 2
+        ELSE
+            EXIT WHILE
+        END IF
+    WEND
+
+    ' Optional signature - we just validate balancing and consume
+    IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "(" THEN
+        DIM depth AS LONG
+        DO WHILE __Parser_CurrentToken <= Lexer_TokenCount _ANDALSO NOT __Parser_IsStatementBoundary(__Parser_CurrentToken)
+            IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) THEN
+                IF Lexer_Tokens(__Parser_CurrentToken).value = "(" THEN
+                    depth = depth + 1
+                ELSEIF Lexer_Tokens(__Parser_CurrentToken).value = ")" THEN
+                    depth = depth - 1
+                    IF depth = 0 THEN
+                        __Parser_CurrentToken = __Parser_CurrentToken + 1
+                        EXIT DO
+                    ELSEIF depth < 0 THEN
+                        __Parser_ReportError "Unexpected )", __Parser_CurrentToken
+                    END IF
+                END IF
+            END IF
+            __Parser_CurrentToken = __Parser_CurrentToken + 1
+        LOOP
+        IF depth <> 0 THEN
+            __Parser_ReportError "Expected )", __Parser_CurrentToken
+        END IF
+    END IF
+
+    ' Optional trailing type/alias info, consume remaining tokens
+    WHILE __Parser_CurrentToken <= Lexer_TokenCount _ANDALSO NOT __Parser_IsStatementBoundary(__Parser_CurrentToken)
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+    WEND
+
+    dummyRes = __Parser_ConsumeStatementTerminator
+    __Parser_ParseDeclareStatement = 0
+END FUNCTION
+
 FUNCTION __Parser_ParsePsetPresetStatement& (callName AS STRING)
     DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
     DIM dummyRes AS _BYTE
@@ -3300,7 +3436,11 @@ FUNCTION __Parser_ParseStatement&
             __Parser_ParseStatement = __Parser_ParseGetStatement
             EXIT FUNCTION
         ELSEIF k = "LINE" THEN
-            __Parser_ParseStatement = __Parser_ParseLineStatement
+            IF __Parser_CurrentToken + 1 <= Lexer_TokenCount _ANDALSO Lexer_Tokens(__Parser_CurrentToken + 1).tokenType = LEXER_TOKEN_TYPE_KEYWORD _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken + 1).value) = "INPUT" THEN
+                __Parser_ParseStatement = __Parser_ParseLineInputStatement
+            ELSE
+                __Parser_ParseStatement = __Parser_ParseLineStatement
+            END IF
             EXIT FUNCTION
         ELSEIF k = "PSET" THEN
             __Parser_ParseStatement = __Parser_ParsePsetPresetStatement("__GRAPHICS_PSET")
@@ -3313,6 +3453,9 @@ FUNCTION __Parser_ParseStatement&
             EXIT FUNCTION
         ELSEIF k = "CIRCLE" THEN
             __Parser_ParseStatement = __Parser_ParseCircleStatement
+            EXIT FUNCTION
+        ELSEIF k = "DECLARE" THEN
+            __Parser_ParseStatement = __Parser_ParseDeclareStatement
             EXIT FUNCTION
         ELSEIF k = "INPUT" THEN
             __Parser_ParseStatement = __Parser_ParseInputStatement
