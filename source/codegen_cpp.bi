@@ -549,6 +549,67 @@ SUB __CodegenCpp_RememberLocalDecl (declName AS STRING)
     __CodegenCpp_LocalDeclNames(__CodegenCpp_LocalDeclCount) = declName
 END SUB
 
+FUNCTION __CodegenCpp_GetOldStringName$ (paramName AS STRING)
+    __CodegenCpp_GetOldStringName = "__qb64pe_oldstr_" + paramName
+END FUNCTION
+
+FUNCTION __CodegenCpp_IsScalarStringParam%% (paramNodeIdx AS LONG)
+    IF paramNodeIdx = 0 THEN EXIT FUNCTION
+    IF Parser_Nodes(paramNodeIdx).nodeType <> PARSER_NODE_TYPE_PARAM THEN EXIT FUNCTION
+
+    DIM symIdx AS LONG: symIdx = Symbols_GetIdx(Parser_Nodes(paramNodeIdx).value)
+    IF symIdx = 0 THEN EXIT FUNCTION
+
+    __CodegenCpp_IsScalarStringParam = (Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_STRING _ANDALSO NOT Symbols_Symbols(symIdx).isArrayParameter)
+END FUNCTION
+
+SUB __CodegenCpp_GenerateStringParamTemps (procNodeIdx AS LONG, f AS LONG)
+    IF procNodeIdx = 0 THEN EXIT SUB
+
+    DIM paramNodeIdx AS LONG: paramNodeIdx = Parser_Nodes(procNodeIdx).firstChild
+    WHILE paramNodeIdx <> 0 _ANDALSO Parser_Nodes(paramNodeIdx).nodeType = PARSER_NODE_TYPE_PARAM
+        IF __CodegenCpp_IsScalarStringParam(paramNodeIdx) THEN
+            PRINT #f, "qbs *" + __CodegenCpp_GetOldStringName(Parser_Nodes(paramNodeIdx).value) + " = NULL;"
+        END IF
+        paramNodeIdx = Parser_Nodes(paramNodeIdx).nextSibling
+    WEND
+END SUB
+
+SUB __CodegenCpp_GenStrParamTempInits (procNodeIdx AS LONG, f AS LONG)
+    IF procNodeIdx = 0 THEN EXIT SUB
+
+    DIM paramNodeIdx AS LONG: paramNodeIdx = Parser_Nodes(procNodeIdx).firstChild
+    WHILE paramNodeIdx <> 0 _ANDALSO Parser_Nodes(paramNodeIdx).nodeType = PARSER_NODE_TYPE_PARAM
+        IF __CodegenCpp_IsScalarStringParam(paramNodeIdx) THEN
+            DIM paramName AS STRING: paramName = Parser_Nodes(paramNodeIdx).value
+            DIM oldStringName AS STRING: oldStringName = __CodegenCpp_GetOldStringName(paramName)
+            PRINT #f, "if (__str_" + paramName + " != NULL && (__str_" + paramName + "->tmp || __str_" + paramName + "->fixed || __str_" + paramName + "->readonly)) {"
+            PRINT #f, oldStringName + " = __str_" + paramName + ";"
+            PRINT #f, "if (" + oldStringName + "->cmem_descriptor) __str_" + paramName + " = qbs_new_cmem(" + oldStringName + "->len, 0); else __str_" + paramName + " = qbs_new(" + oldStringName + "->len, 0);"
+            PRINT #f, "memcpy(__str_" + paramName + "->chr, " + oldStringName + "->chr, " + oldStringName + "->len);"
+            PRINT #f, "}"
+        END IF
+        paramNodeIdx = Parser_Nodes(paramNodeIdx).nextSibling
+    WEND
+END SUB
+
+SUB __CodegenCpp_GenStrParamTempCleanup (procNodeIdx AS LONG, f AS LONG)
+    IF procNodeIdx = 0 THEN EXIT SUB
+
+    DIM paramNodeIdx AS LONG: paramNodeIdx = Parser_Nodes(procNodeIdx).firstChild
+    WHILE paramNodeIdx <> 0 _ANDALSO Parser_Nodes(paramNodeIdx).nodeType = PARSER_NODE_TYPE_PARAM
+        IF __CodegenCpp_IsScalarStringParam(paramNodeIdx) THEN
+            DIM paramName AS STRING: paramName = Parser_Nodes(paramNodeIdx).value
+            DIM oldStringName AS STRING: oldStringName = __CodegenCpp_GetOldStringName(paramName)
+            PRINT #f, "if (" + oldStringName + " != NULL) {"
+            PRINT #f, "if (" + oldStringName + "->fixed) qbs_set(" + oldStringName + ", __str_" + paramName + ");"
+            PRINT #f, "qbs_free(__str_" + paramName + ");"
+            PRINT #f, "}"
+        END IF
+        paramNodeIdx = Parser_Nodes(paramNodeIdx).nextSibling
+    WEND
+END SUB
+
 FUNCTION __CodegenCpp_IsPrintLayoutCall%% (nodeIdx AS LONG)
     IF nodeIdx = 0 THEN EXIT FUNCTION
     IF Parser_Nodes(nodeIdx).nodeType <> PARSER_NODE_TYPE_CALL THEN EXIT FUNCTION
@@ -1241,17 +1302,29 @@ FUNCTION __CodegenCpp_GetUdtArrInitName$ (udtName AS STRING)
     __CodegenCpp_GetUdtArrInitName = "__qb64pe_init_udt_arr_" + udtName
 END FUNCTION
 
+FUNCTION __CodegenCpp_GetUdtFreeName$ (udtName AS STRING)
+    __CodegenCpp_GetUdtFreeName = "__qb64pe_free_udt_" + udtName
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetUdtArrFreeName$ (udtName AS STRING)
+    __CodegenCpp_GetUdtArrFreeName = "__qb64pe_free_udt_arr_" + udtName
+END FUNCTION
+
 SUB __CodegenCpp_GenUdtInitFns (f AS LONG)
     DIM uIdx AS LONG
     FOR uIdx = 1 TO Symbols_UDTCount
         PRINT #f, "static inline void " + __CodegenCpp_GetUdtInitName(Symbols_UDTs(uIdx).name) + "(struct_" + Symbols_UDTs(uIdx).name + " *value);"
         PRINT #f, "static inline void " + __CodegenCpp_GetUdtArrInitName(Symbols_UDTs(uIdx).name) + "(struct_" + Symbols_UDTs(uIdx).name + " *values, intptr_t start, intptr_t count);"
+        PRINT #f, "static inline void " + __CodegenCpp_GetUdtFreeName(Symbols_UDTs(uIdx).name) + "(struct_" + Symbols_UDTs(uIdx).name + " *value);"
+        PRINT #f, "static inline void " + __CodegenCpp_GetUdtArrFreeName(Symbols_UDTs(uIdx).name) + "(struct_" + Symbols_UDTs(uIdx).name + " *values, intptr_t start, intptr_t count);"
     NEXT
 
     FOR uIdx = 1 TO Symbols_UDTCount
         DIM udtName AS STRING: udtName = Symbols_UDTs(uIdx).name
         DIM initFuncName AS STRING: initFuncName = __CodegenCpp_GetUdtInitName(udtName)
         DIM initArrFuncName AS STRING: initArrFuncName = __CodegenCpp_GetUdtArrInitName(udtName)
+        DIM freeFuncName AS STRING: freeFuncName = __CodegenCpp_GetUdtFreeName(udtName)
+        DIM freeArrFuncName AS STRING: freeArrFuncName = __CodegenCpp_GetUdtArrFreeName(udtName)
 
         PRINT #f, "static inline void " + initFuncName + "(struct_" + udtName + " *value) {"
         PRINT #f, "if (value == NULL) return;"
@@ -1292,6 +1365,36 @@ SUB __CodegenCpp_GenUdtInitFns (f AS LONG)
         PRINT #f, "static inline void " + initArrFuncName + "(struct_" + udtName + " *values, intptr_t start, intptr_t count) {"
         PRINT #f, "if (values == NULL) return;"
         PRINT #f, "for (intptr_t __qb64pe_idx = start; __qb64pe_idx < count; ++__qb64pe_idx) " + initFuncName + "(&values[__qb64pe_idx]);"
+        PRINT #f, "}"
+
+        PRINT #f, "static inline void " + freeFuncName + "(struct_" + udtName + " *value) {"
+        PRINT #f, "if (value == NULL) return;"
+
+        FOR memberIdx = Symbols_UDTs(uIdx).memberStart TO Symbols_UDTs(uIdx).memberStart + Symbols_UDTs(uIdx).memberCount - 1
+            memberName = Symbols_UDTMembers(memberIdx).name
+            IF Symbols_UDTMembers(memberIdx).dataType = SYMBOLS_TYPE_STRING THEN
+                IF Symbols_UDTMembers(memberIdx).isArray THEN
+                    PRINT #f, "__qb64pe_free_qbs_range((qbs**)(&value->__str_" + memberName + "), 0, ";
+                    __CodegenCpp_GenRangeCount Symbols_UDTMembers(memberIdx).arrayRangeNode, f
+                    PRINT #f, ");"
+                ELSE
+                    PRINT #f, "if (value->__str_" + memberName + " != NULL && value->__str_" + memberName + " != nothingstring) qbs_free(value->__str_" + memberName + ");"
+                END IF
+            ELSEIF Symbols_UDTMembers(memberIdx).dataType = SYMBOLS_TYPE_UDT THEN
+                IF Symbols_UDTMembers(memberIdx).isArray THEN
+                    PRINT #f, __CodegenCpp_GetUdtArrFreeName(Symbols_UDTMembers(memberIdx).udtName) + "((struct_" + Symbols_UDTMembers(memberIdx).udtName + "*)(&value->__udt_" + memberName + "), 0, ";
+                    __CodegenCpp_GenRangeCount Symbols_UDTMembers(memberIdx).arrayRangeNode, f
+                    PRINT #f, ");"
+                ELSE
+                    PRINT #f, __CodegenCpp_GetUdtFreeName(Symbols_UDTMembers(memberIdx).udtName) + "(&value->__udt_" + memberName + ");"
+                END IF
+            END IF
+        NEXT
+        PRINT #f, "}"
+
+        PRINT #f, "static inline void " + freeArrFuncName + "(struct_" + udtName + " *values, intptr_t start, intptr_t count) {"
+        PRINT #f, "if (values == NULL) return;"
+        PRINT #f, "for (intptr_t __qb64pe_idx = start; __qb64pe_idx < count; ++__qb64pe_idx) " + freeFuncName + "(&values[__qb64pe_idx]);"
         PRINT #f, "}"
     NEXT
 END SUB
@@ -2143,6 +2246,58 @@ SUB __CodegenCpp_GenerateLocalDecls (nodeIdx AS LONG, f AS LONG, allowDirectInit
     END SELECT
 END SUB
 
+SUB __CodegenCpp_GenerateLocalStringCleanup (nodeIdx AS LONG, excludeName AS STRING, f AS LONG)
+    IF nodeIdx = 0 THEN EXIT SUB
+
+    DIM node AS Parser_Node: node = Parser_Nodes(nodeIdx)
+
+    SELECT CASE node.nodeType
+        CASE PARSER_NODE_TYPE_PROGRAM, PARSER_NODE_TYPE_BLOCK, PARSER_NODE_TYPE_IF, PARSER_NODE_TYPE_FOR, PARSER_NODE_TYPE_WHILE, PARSER_NODE_TYPE_DO, PARSER_NODE_TYPE_SELECT, PARSER_NODE_TYPE_CASE
+            DIM child AS LONG: child = node.firstChild
+            WHILE child <> 0
+                __CodegenCpp_GenerateLocalStringCleanup child, excludeName, f
+                child = Parser_Nodes(child).nextSibling
+            WEND
+
+        CASE PARSER_NODE_TYPE_FUNCTION, PARSER_NODE_TYPE_SUB
+            ' Procedure headers are handled separately.
+
+        CASE PARSER_NODE_TYPE_DIM
+            DIM symIdx AS LONG: symIdx = Symbols_GetIdx(node.value)
+            IF symIdx <> 0 _ANDALSO NOT Symbols_Symbols(symIdx).isShared THEN
+                IF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_STRING THEN
+                    IF Symbols_Symbols(symIdx).isArray THEN
+                        IF Symbols_Symbols(symIdx).isDynamicArray THEN
+                            PRINT #f, "if (__str_" + node.value + " != NULL) { __qb64pe_free_qbs_range(__str_" + node.value + ", 0, ";
+                            __CodegenCpp_GenArrTotalCount symIdx, f
+                            PRINT #f, "); free(__str_" + node.value + "); __str_" + node.value + " = NULL; }"
+                        ELSE
+                            PRINT #f, "__qb64pe_free_qbs_range(__str_" + node.value + ", 0, ";
+                            __CodegenCpp_GenArrTotalCount symIdx, f
+                            PRINT #f, ");"
+                        END IF
+                    ELSEIF node.value <> excludeName THEN
+                        PRINT #f, "if (__str_" + node.value + " != NULL && __str_" + node.value + " != nothingstring) qbs_free(__str_" + node.value + ");"
+                    END IF
+                ELSEIF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_UDT THEN
+                    IF Symbols_Symbols(symIdx).isArray THEN
+                        IF Symbols_Symbols(symIdx).isDynamicArray THEN
+                            PRINT #f, "if (__udt_" + node.value + " != NULL) { " + __CodegenCpp_GetUdtArrFreeName(Symbols_Symbols(symIdx).udtName) + "(__udt_" + node.value + ", 0, ";
+                            __CodegenCpp_GenArrTotalCount symIdx, f
+                            PRINT #f, "); free(__udt_" + node.value + "); __udt_" + node.value + " = NULL; }"
+                        ELSE
+                            PRINT #f, __CodegenCpp_GetUdtArrFreeName(Symbols_Symbols(symIdx).udtName) + "(__udt_" + node.value + ", 0, ";
+                            __CodegenCpp_GenArrTotalCount symIdx, f
+                            PRINT #f, ");"
+                        END IF
+                    ELSE
+                        PRINT #f, __CodegenCpp_GetUdtFreeName(Symbols_Symbols(symIdx).udtName) + "(&__udt_" + node.value + ");"
+                    END IF
+                END IF
+            END IF
+    END SELECT
+END SUB
+
 SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
     IF nodeIdx = 0 THEN EXIT SUB
     
@@ -2216,9 +2371,13 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                     END IF
                 ELSE
                     IF Symbols_Symbols(redimSymIdx).dataType = SYMBOLS_TYPE_STRING THEN
-                        PRINT #f, "if (" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " != NULL) { free(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + "); " + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " = NULL; }"
+                        PRINT #f, "if (" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " != NULL) { __qb64pe_free_qbs_range(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", 0, ";
+                        __CodegenCpp_GenArrTotalCount redimSymIdx, f
+                        PRINT #f, "); free(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + "); " + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " = NULL; }"
                     ELSEIF Symbols_Symbols(redimSymIdx).dataType = SYMBOLS_TYPE_UDT THEN
-                        PRINT #f, "if (__udt_" + node.value + " != NULL) { free(__udt_" + node.value + "); __udt_" + node.value + " = NULL; }"
+                        PRINT #f, "if (__udt_" + node.value + " != NULL) { " + __CodegenCpp_GetUdtArrFreeName(Symbols_Symbols(redimSymIdx).udtName) + "(__udt_" + node.value + ", 0, ";
+                        __CodegenCpp_GenArrTotalCount redimSymIdx, f
+                        PRINT #f, "); free(__udt_" + node.value + "); __udt_" + node.value + " = NULL; }"
                     ELSEIF __CodegenCpp_IsBitArraySym(redimSymIdx) THEN
                         PRINT #f, "if (" + __CodegenCpp_GetCPrefix(Symbols_Symbols(redimSymIdx).dataType) + node.value + " != NULL) { free(" + __CodegenCpp_GetCPrefix(Symbols_Symbols(redimSymIdx).dataType) + node.value + "); " + __CodegenCpp_GetCPrefix(Symbols_Symbols(redimSymIdx).dataType) + node.value + " = NULL; }"
                     ELSE
@@ -2251,9 +2410,11 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                         PRINT #f, ";"
                         PRINT #f, __CodegenCpp_GetCPrefix(Symbols_Symbols(redimSymIdx).dataType) + node.value + " = (uint8_t*)__qb64pe_redim_preserve(" + __CodegenCpp_GetCPrefix(Symbols_Symbols(redimSymIdx).dataType) + node.value + ", __qb64pe_old_bytes, __qb64pe_new_bytes, 1);"
                     ELSEIF Symbols_Symbols(redimSymIdx).dataType = SYMBOLS_TYPE_STRING THEN
+                        PRINT #f, "if (" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " != NULL && __qb64pe_new_count < __qb64pe_old_count) __qb64pe_free_qbs_range(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", __qb64pe_new_count, __qb64pe_old_count);"
                         PRINT #f, __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " = (qbs**)__qb64pe_redim_preserve(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", __qb64pe_old_count, __qb64pe_new_count, sizeof(qbs*));"
                         PRINT #f, "__qb64pe_init_qbs_array(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", __qb64pe_old_count, __qb64pe_new_count);"
                     ELSEIF Symbols_Symbols(redimSymIdx).dataType = SYMBOLS_TYPE_UDT THEN
+                        PRINT #f, "if (__udt_" + node.value + " != NULL && __qb64pe_new_count < __qb64pe_old_count) " + __CodegenCpp_GetUdtArrFreeName(Symbols_Symbols(redimSymIdx).udtName) + "(__udt_" + node.value + ", __qb64pe_new_count, __qb64pe_old_count);"
                         PRINT #f, "__udt_" + node.value + " = (struct_" + Symbols_Symbols(redimSymIdx).udtName + "*)__qb64pe_redim_preserve(__udt_" + node.value + ", __qb64pe_old_count, __qb64pe_new_count, sizeof(struct_" + Symbols_Symbols(redimSymIdx).udtName + "));"
                         PRINT #f, __CodegenCpp_GetUdtArrInitName(Symbols_Symbols(redimSymIdx).udtName) + "(__udt_" + node.value + ", __qb64pe_old_count, __qb64pe_new_count);"
                     ELSE
@@ -2962,6 +3123,7 @@ SUB __CodegenCpp_GenerateProcedures (nodeIdx AS LONG, f AS LONG)
             PRINT #f, "new_mem_lock();"
             PRINT #f, "sf_mem_lock = mem_lock_tmp;"
             PRINT #f, "sf_mem_lock->type = 3;"
+            __CodegenCpp_GenerateStringParamTemps nodeIdx, f
             
             IF isFunc THEN
                 DIM funcResultName AS STRING: funcResultName = __CodegenCpp_GetFunctionResultName(node.value)
@@ -2978,11 +3140,18 @@ SUB __CodegenCpp_GenerateProcedures (nodeIdx AS LONG, f AS LONG)
 
             __CodegenCpp_ResetLocalDeclState
             __CodegenCpp_GenerateLocalDecls p, f, _TRUE
+            __CodegenCpp_GenStrParamTempInits nodeIdx, f
             PRINT #f, "if (is_error_pending()) goto exit_subfunc;"
             
             ' Body (p is now the block node)
             __CodegenCpp_GenerateNode p, f
             PRINT #f, "exit_subfunc:;"
+            IF isFunc _ANDALSO funcType = SYMBOLS_TYPE_STRING THEN
+                __CodegenCpp_GenerateLocalStringCleanup p, funcResultName, f
+            ELSE
+                __CodegenCpp_GenerateLocalStringCleanup p, "", f
+            END IF
+            __CodegenCpp_GenStrParamTempCleanup nodeIdx, f
             PRINT #f, "free_mem_lock(sf_mem_lock);"
             PRINT #f, "if ((tmp_mem_static_pointer >= mem_static) && (tmp_mem_static_pointer <= mem_static_limit)) mem_static_pointer = tmp_mem_static_pointer; else mem_static_pointer = mem_static;"
             PRINT #f, "cmem_sp = tmp_cmem_sp;"
@@ -3011,6 +3180,7 @@ SUB CodegenCpp_Process
     PRINT #fg, "static inline void __qb64pe_init_fixed(qbs **target, int32_t length) { if (target == NULL) return; if (*target == NULL || *target == nothingstring) { *target = qbs_new(length, 0); (*target)->fixed = 1; } }"
     PRINT #fg, "static inline void __qb64pe_assign_fixed(qbs **target, int32_t length, qbs *source) { __qb64pe_init_fixed(target, length); qbs_set(*target, source != NULL ? source : nothingstring); }"
     PRINT #fg, "static inline void __qb64pe_init_qbs_array(qbs **values, intptr_t start, intptr_t count) { if (values == NULL) return; for (intptr_t i = start; i < count; ++i) values[i] = nothingstring; }"
+    PRINT #fg, "static inline void __qb64pe_free_qbs_range(qbs **values, intptr_t start, intptr_t count) { if (values == NULL) return; for (intptr_t i = start; i < count; ++i) if (values[i] != NULL && values[i] != nothingstring) qbs_free(values[i]); }"
     PRINT #fg, "static inline void *__qb64pe_redim_preserve(void *ptr, intptr_t oldCount, intptr_t newCount, intptr_t elementSize) { if (ptr == NULL) return calloc((size_t)newCount, (size_t)elementSize); void *resized = realloc(ptr, (size_t)(newCount * elementSize)); if (resized != NULL && newCount > oldCount) memset(((uint8_t*)resized) + oldCount * elementSize, 0, (size_t)((newCount - oldCount) * elementSize)); return resized; }"
     PRINT #fg, "static inline int64_t __qb64pe_norm_sbit(int64_t value, int32_t bits) { if (bits <= 1) return (value & 1ll) ? -1ll : 0ll; if (bits >= 64) return value; uint64_t mask = (1ull << bits) - 1ull; uint64_t raw = ((uint64_t)value) & mask; if (raw & (1ull << (bits - 1))) raw |= ~mask; return (int64_t)raw; }"
     PRINT #fg, "static inline uint64_t __qb64pe_norm_ubit(uint64_t value, int32_t bits) { if (bits <= 1) return value & 1ull; if (bits >= 64) return value; return value & ((1ull << bits) - 1ull); }"

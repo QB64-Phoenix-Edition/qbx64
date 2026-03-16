@@ -504,10 +504,12 @@ FUNCTION __Parser_ParseTypeLiteralArgument& (fileName AS STRING, lineNumber AS L
     END IF
 END FUNCTION
 
-SUB __Parser_ParseRangesInto (parentNode AS LONG, fileName AS STRING, lineNumber AS LONG)
+SUB __Parser_ParseRangesInto (parentNode AS LONG, fileName AS STRING, lineNumber AS LONG, hadParens AS _BYTE)
     IF parentNode = 0 THEN EXIT SUB
 
+    hadParens = _FALSE
     IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "(" THEN
+        hadParens = _TRUE
         __Parser_CurrentToken = __Parser_CurrentToken + 1
 
         WHILE __Parser_CurrentToken <= Lexer_TokenCount
@@ -566,6 +568,11 @@ SUB __Parser_RegisterArrayMetadata (symIdx AS LONG, firstRangeNode AS LONG, isDy
             walkRangeNode = Parser_Nodes(walkRangeNode).nextSibling
         WEND
         Symbols_Symbols(symIdx).arrayDimensions = rangeCount
+    ELSEIF isDynamicArray THEN
+        Symbols_Symbols(symIdx).isArray = _TRUE
+        Symbols_Symbols(symIdx).arrayDimensions = 1
+        Symbols_Symbols(symIdx).arrayLowerBoundNode = 0
+        Symbols_Symbols(symIdx).arrayUpperBoundNode = 0
     ELSE
         Symbols_Symbols(symIdx).isArray = _FALSE
         Symbols_Symbols(symIdx).arrayDimensions = 0
@@ -644,7 +651,8 @@ FUNCTION __Parser_ParseDimStatement& (fileName AS STRING, lineNumber AS LONG, is
             END IF
         END IF
         DIM dimNode AS LONG: dimNode = Parser_NewNode(dimNodeType, varName, fileName, lineNumber)
-        __Parser_ParseRangesInto dimNode, fileName, lineNumber
+        DIM hadParens AS _BYTE
+        __Parser_ParseRangesInto dimNode, fileName, lineNumber, hadParens
         IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "." THEN
             DIM dimError AS STRING
             IF isRedim THEN
@@ -747,7 +755,8 @@ FUNCTION __Parser_ParseDimStatement& (fileName AS STRING, lineNumber AS LONG, is
             bitLength = 0
         END IF
 
-        __Parser_RegisterArrayMetadata symIdx, Parser_Nodes(dimNode).firstChild, isRedim, fixedStringLength, bitLength
+        DIM isDynamicArrayDecl AS _BYTE: isDynamicArrayDecl = (isRedim _ORELSE (hadParens _ANDALSO Parser_Nodes(dimNode).firstChild = 0))
+        __Parser_RegisterArrayMetadata symIdx, Parser_Nodes(dimNode).firstChild, isDynamicArrayDecl, fixedStringLength, bitLength
 
         DIM itemResultNode AS LONG
         IF isRedim _ANDALSO createdSymbol THEN
@@ -2640,7 +2649,11 @@ FUNCTION __Parser_ParseStatement&
                         __Parser_ValidateIdentifierName mName, Lexer_Tokens(memberToken).fileName, memberToken, "Invalid name"
                         __Parser_CurrentToken = __Parser_CurrentToken + 1
                         DIM mNode AS LONG: mNode = Parser_NewNode(PARSER_NODE_TYPE_IDENTIFIER, mName, t.fileName, t.lineNumber)
-                        __Parser_ParseRangesInto mNode, t.fileName, t.lineNumber
+                        DIM memberHadParens AS _BYTE
+                        __Parser_ParseRangesInto mNode, t.fileName, t.lineNumber, memberHadParens
+                        IF memberHadParens _ANDALSO Parser_Nodes(mNode).firstChild = 0 THEN
+                            __Parser_ReportError "Expected array bounds in TYPE member declaration", memberToken
+                        END IF
                         IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "." THEN
                             __Parser_ReportErrorWithFormat "Expected element-name AS type, AS type element-list, or END TYPE", __Parser_CurrentToken, _FALSE, _TRUE
                         END IF
