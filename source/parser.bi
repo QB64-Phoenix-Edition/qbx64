@@ -597,7 +597,7 @@ FUNCTION __Parser_ParseDimStatement& (fileName AS STRING, lineNumber AS LONG, is
         END IF
 
         dt = __Parser_ParseType
-        IF __Parser_LastUDTName = "" _ANDALSO dt = SYMBOLS_TYPE_UNKNOWN THEN
+        IF LEN(__Parser_LastUDTName) = 0 _ANDALSO dt = SYMBOLS_TYPE_UNKNOWN THEN
             ' Might be just DIM var
         END IF
     END IF
@@ -2645,7 +2645,7 @@ FUNCTION __Parser_ParseStatement&
             
             IF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "LOOP" THEN
                 __Parser_CurrentToken = __Parser_CurrentToken + 1
-                IF condType = "" THEN
+                IF LEN(condType) = 0 THEN
                     IF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) THEN
                         DIM lk AS STRING: lk = UCASE$(Lexer_Tokens(__Parser_CurrentToken).value)
                         IF lk = "WHILE" _ORELSE lk = "UNTIL" THEN
