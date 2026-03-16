@@ -2638,6 +2638,139 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                     __CodegenCpp_GenerateExpression memFreeNode, f
                     PRINT #f, "));"
                 END IF
+            ELSEIF callName = "__GRAPHICS_GET" THEN
+                DIM graphicsGetX1Node AS LONG: graphicsGetX1Node = node.firstChild
+                DIM graphicsGetY1Node AS LONG
+                DIM graphicsGetX2Node AS LONG
+                DIM graphicsGetY2Node AS LONG
+                DIM graphicsGetTargetNode AS LONG
+                DIM graphicsGetMaskNode AS LONG
+                DIM graphicsGetPassed AS LONG: graphicsGetPassed = VAL(node.rawValue)
+
+                IF graphicsGetX1Node <> 0 THEN graphicsGetY1Node = Parser_Nodes(graphicsGetX1Node).nextSibling
+                IF graphicsGetY1Node <> 0 THEN graphicsGetX2Node = Parser_Nodes(graphicsGetY1Node).nextSibling
+                IF graphicsGetX2Node <> 0 THEN graphicsGetY2Node = Parser_Nodes(graphicsGetX2Node).nextSibling
+                IF graphicsGetY2Node <> 0 THEN graphicsGetTargetNode = Parser_Nodes(graphicsGetY2Node).nextSibling
+                IF graphicsGetTargetNode <> 0 THEN graphicsGetMaskNode = Parser_Nodes(graphicsGetTargetNode).nextSibling
+
+                IF graphicsGetX1Node <> 0 _ANDALSO graphicsGetY1Node <> 0 _ANDALSO graphicsGetX2Node <> 0 _ANDALSO graphicsGetY2Node <> 0 _ANDALSO graphicsGetTargetNode <> 0 THEN
+                    DIM graphicsGetInfoName AS STRING: graphicsGetInfoName = "__qb64pe_graphics_get_info_" + _TRIM$(STR$(nodeIdx))
+                    IF graphicsGetMaskNode <> 0 THEN graphicsGetPassed = graphicsGetPassed + 4
+                    PRINT #f, "byte_element_struct " + graphicsGetInfoName + ";"
+                    PRINT #f, "sub_graphics_get(";
+                    __CodegenCpp_GenerateExpression graphicsGetX1Node, f
+                    PRINT #f, ", ";
+                    __CodegenCpp_GenerateExpression graphicsGetY1Node, f
+                    PRINT #f, ", ";
+                    __CodegenCpp_GenerateExpression graphicsGetX2Node, f
+                    PRINT #f, ", ";
+                    __CodegenCpp_GenerateExpression graphicsGetY2Node, f
+                    PRINT #f, ", byte_element((uint64_t)(";
+                    __CodegenCpp_GenerateAddressOf graphicsGetTargetNode, f
+                    PRINT #f, "), (int32_t)(";
+                    __CodegenCpp_GenerateNodeSizeOf graphicsGetTargetNode, f
+                    PRINT #f, "), &" + graphicsGetInfoName + "), ";
+                    IF graphicsGetMaskNode <> 0 THEN
+                        __CodegenCpp_GenerateExpression graphicsGetMaskNode, f
+                    ELSE
+                        PRINT #f, "0"
+                    END IF
+                    PRINT #f, ", " + _TRIM$(STR$(graphicsGetPassed)) + ");"
+                END IF
+            ELSEIF callName = "__GRAPHICS_LINE" THEN
+                DIM lineX1Node AS LONG: lineX1Node = node.firstChild
+                DIM lineY1Node AS LONG
+                DIM lineX2Node AS LONG
+                DIM lineY2Node AS LONG
+                DIM lineColorNode AS LONG
+                DIM lineBfNode AS LONG
+                DIM lineStyleNode AS LONG
+                DIM linePassed AS LONG: linePassed = VAL(node.rawValue)
+
+                IF lineX1Node <> 0 THEN lineY1Node = Parser_Nodes(lineX1Node).nextSibling
+                IF lineY1Node <> 0 THEN lineX2Node = Parser_Nodes(lineY1Node).nextSibling
+                IF lineX2Node <> 0 THEN lineY2Node = Parser_Nodes(lineX2Node).nextSibling
+                IF lineY2Node <> 0 THEN lineColorNode = Parser_Nodes(lineY2Node).nextSibling
+                IF lineColorNode <> 0 THEN lineBfNode = Parser_Nodes(lineColorNode).nextSibling
+                IF lineBfNode <> 0 THEN lineStyleNode = Parser_Nodes(lineBfNode).nextSibling
+
+                IF lineX1Node <> 0 _ANDALSO lineY1Node <> 0 _ANDALSO lineX2Node <> 0 _ANDALSO lineY2Node <> 0 _ANDALSO lineColorNode <> 0 _ANDALSO lineBfNode <> 0 _ANDALSO lineStyleNode <> 0 THEN
+                    PRINT #f, "sub_line((float)(";
+                    __CodegenCpp_GenerateExpression lineX1Node, f
+                    PRINT #f, "), (float)(";
+                    __CodegenCpp_GenerateExpression lineY1Node, f
+                    PRINT #f, "), (float)(";
+                    __CodegenCpp_GenerateExpression lineX2Node, f
+                    PRINT #f, "), (float)(";
+                    __CodegenCpp_GenerateExpression lineY2Node, f
+                    PRINT #f, "), (uint32_t)(";
+                    __CodegenCpp_GenerateExpression lineColorNode, f
+                    PRINT #f, "), (int32_t)(";
+                    __CodegenCpp_GenerateExpression lineBfNode, f
+                    PRINT #f, "), (uint32_t)(";
+                    __CodegenCpp_GenerateExpression lineStyleNode, f
+                    PRINT #f, "), " + _TRIM$(STR$(linePassed)) + ");"
+                END IF
+            ELSEIF callName = "__GRAPHICS_PSET" _ORELSE callName = "__GRAPHICS_PRESET" THEN
+                DIM psetXNode AS LONG: psetXNode = node.firstChild
+                DIM psetYNode AS LONG
+                DIM psetColorNode AS LONG
+                DIM psetPassed AS LONG: psetPassed = VAL(node.rawValue)
+
+                IF psetXNode <> 0 THEN psetYNode = Parser_Nodes(psetXNode).nextSibling
+                IF psetYNode <> 0 THEN psetColorNode = Parser_Nodes(psetYNode).nextSibling
+
+                IF psetXNode <> 0 _ANDALSO psetYNode <> 0 _ANDALSO psetColorNode <> 0 THEN
+                    DIM psetSubName AS STRING: psetSubName = _IIF(callName = "__GRAPHICS_PSET", "sub_pset", "sub_preset")
+                    PRINT #f, psetSubName + "((float)(";
+                    __CodegenCpp_GenerateExpression psetXNode, f
+                    PRINT #f, "), (float)(";
+                    __CodegenCpp_GenerateExpression psetYNode, f
+                    PRINT #f, "), (uint32_t)(";
+                    __CodegenCpp_GenerateExpression psetColorNode, f
+                    PRINT #f, "), " + _TRIM$(STR$(psetPassed)) + ");"
+                END IF
+            ELSEIF callName = "__GRAPHICS_DRAW" THEN
+                DIM drawStrNode AS LONG: drawStrNode = node.firstChild
+                IF drawStrNode <> 0 THEN
+                    PRINT #f, "sub_draw(";
+                    __CodegenCpp_GenerateExpression drawStrNode, f
+                    PRINT #f, ");"
+                END IF
+            ELSEIF callName = "__GRAPHICS_CIRCLE" THEN
+                DIM circleXNode AS LONG: circleXNode = node.firstChild
+                DIM circleYNode AS LONG
+                DIM circleRNode AS LONG
+                DIM circleColorNode AS LONG
+                DIM circleStartNode AS LONG
+                DIM circleEndNode AS LONG
+                DIM circleAspectNode AS LONG
+                DIM circlePassed AS LONG: circlePassed = VAL(node.rawValue)
+
+                IF circleXNode <> 0 THEN circleYNode = Parser_Nodes(circleXNode).nextSibling
+                IF circleYNode <> 0 THEN circleRNode = Parser_Nodes(circleYNode).nextSibling
+                IF circleRNode <> 0 THEN circleColorNode = Parser_Nodes(circleRNode).nextSibling
+                IF circleColorNode <> 0 THEN circleStartNode = Parser_Nodes(circleColorNode).nextSibling
+                IF circleStartNode <> 0 THEN circleEndNode = Parser_Nodes(circleStartNode).nextSibling
+                IF circleEndNode <> 0 THEN circleAspectNode = Parser_Nodes(circleEndNode).nextSibling
+
+                IF circleXNode <> 0 _ANDALSO circleYNode <> 0 _ANDALSO circleRNode <> 0 _ANDALSO circleColorNode <> 0 _ANDALSO circleStartNode <> 0 _ANDALSO circleEndNode <> 0 _ANDALSO circleAspectNode <> 0 THEN
+                    PRINT #f, "sub_circle((double)(";
+                    __CodegenCpp_GenerateExpression circleXNode, f
+                    PRINT #f, "), (double)(";
+                    __CodegenCpp_GenerateExpression circleYNode, f
+                    PRINT #f, "), (double)(";
+                    __CodegenCpp_GenerateExpression circleRNode, f
+                    PRINT #f, "), (uint32_t)(";
+                    __CodegenCpp_GenerateExpression circleColorNode, f
+                    PRINT #f, "), (double)(";
+                    __CodegenCpp_GenerateExpression circleStartNode, f
+                    PRINT #f, "), (double)(";
+                    __CodegenCpp_GenerateExpression circleEndNode, f
+                    PRINT #f, "), (double)(";
+                    __CodegenCpp_GenerateExpression circleAspectNode, f
+                    PRINT #f, "), " + _TRIM$(STR$(circlePassed)) + ");"
+                END IF
             ELSEIF callName = "_LIMIT" THEN
                 DIM limitNode AS LONG: limitNode = node.firstChild
                 IF limitNode <> 0 THEN
@@ -2651,6 +2784,27 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                     PRINT #f, "sub__delay(";
                     __CodegenCpp_GenerateExpression delayNode, f
                     PRINT #f, ");"
+                END IF
+            ELSEIF callName = "OUT" THEN
+                DIM outPortNode AS LONG: outPortNode = node.firstChild
+                DIM outValueNode AS LONG
+                IF outPortNode <> 0 THEN outValueNode = Parser_Nodes(outPortNode).nextSibling
+                IF outPortNode <> 0 _ANDALSO outValueNode <> 0 THEN
+                    PRINT #f, "sub_out((int32_t)(";
+                    __CodegenCpp_GenerateExpression outPortNode, f
+                    PRINT #f, "), (int32_t)(";
+                    __CodegenCpp_GenerateExpression outValueNode, f
+                    PRINT #f, "));"
+                END IF
+            ELSEIF callName = "_BLEND" _ORELSE callName = "_DONTBLEND" THEN
+                DIM blendTargetNode AS LONG: blendTargetNode = node.firstChild
+                DIM blendSubName AS STRING: blendSubName = _IIF(callName = "_BLEND", "sub__blend", "sub__dontblend")
+                PRINT #f, blendSubName + "(";
+                IF blendTargetNode <> 0 THEN
+                    __CodegenCpp_GenerateExpression blendTargetNode, f
+                    PRINT #f, ", 1);"
+                ELSE
+                    PRINT #f, "0, 0);"
                 END IF
             ELSEIF callName = "_MEMPUT" THEN
                 DIM memPutNode AS LONG: memPutNode = node.firstChild
@@ -3105,17 +3259,37 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
             END IF
 
             IF getFileIdx <> 0 _ANDALSO getTargetIdx <> 0 THEN
-                PRINT #f, "sub_get2(";
-                __CodegenCpp_GenerateExpression getFileIdx, f
-                IF getArg2Idx <> 0 THEN
-                    PRINT #f, ", (int64_t)(";
-                    __CodegenCpp_GenerateExpression getArg2Idx, f
-                    PRINT #f, "), ";
+                DIM getTargetType AS LONG: getTargetType = __CodegenCpp_GetNodeType(getTargetIdx)
+                IF getTargetType = SYMBOLS_TYPE_STRING THEN
+                    PRINT #f, "sub_get2(";
+                    __CodegenCpp_GenerateExpression getFileIdx, f
+                    IF getArg2Idx <> 0 THEN
+                        PRINT #f, ", (int64_t)(";
+                        __CodegenCpp_GenerateExpression getArg2Idx, f
+                        PRINT #f, "), ";
+                    ELSE
+                        PRINT #f, ", NULL, ";
+                    END IF
+                    __CodegenCpp_GenerateExpression getTargetIdx, f
+                    PRINT #f, ", " + _TRIM$(STR$(_IIF(getArg2Idx <> 0, 1, 0))) + ");"
                 ELSE
-                    PRINT #f, ", NULL, ";
+                    DIM getByteElementInfo AS STRING: getByteElementInfo = "__qb64pe_get_info_" + _TRIM$(STR$(nodeIdx))
+                    PRINT #f, "byte_element_struct " + getByteElementInfo + ";"
+                    PRINT #f, "sub_get(";
+                    __CodegenCpp_GenerateExpression getFileIdx, f
+                    IF getArg2Idx <> 0 THEN
+                        PRINT #f, ", (int64_t)(";
+                        __CodegenCpp_GenerateExpression getArg2Idx, f
+                        PRINT #f, "), ";
+                    ELSE
+                        PRINT #f, ", NULL, ";
+                    END IF
+                    PRINT #f, "byte_element((uint64_t)(";
+                    __CodegenCpp_GenerateAddressOf getTargetIdx, f
+                    PRINT #f, "), (int32_t)(";
+                    __CodegenCpp_GenerateNodeSizeOf getTargetIdx, f
+                    PRINT #f, "), &" + getByteElementInfo + "), " + _TRIM$(STR$(_IIF(getArg2Idx <> 0, 1, 0))) + ");"
                 END IF
-                __CodegenCpp_GenerateExpression getTargetIdx, f
-                PRINT #f, ", " + _TRIM$(STR$(_IIF(getArg2Idx <> 0, 1, 0))) + ");"
             END IF
 
         CASE PARSER_NODE_TYPE_LABEL

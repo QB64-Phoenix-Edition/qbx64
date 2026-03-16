@@ -1736,6 +1736,66 @@ FUNCTION __Parser_IsInputTargetNode%% (nodeIdx AS LONG)
     END SELECT
 END FUNCTION
 
+FUNCTION __Parser_IsGetTargetNode%% (nodeIdx AS LONG)
+    IF nodeIdx = 0 THEN EXIT FUNCTION
+
+    SELECT CASE Parser_Nodes(nodeIdx).nodeType
+        CASE PARSER_NODE_TYPE_IDENTIFIER
+            DIM symIdx AS LONG: symIdx = Symbols_GetIdx(Parser_Nodes(nodeIdx).value)
+            IF symIdx = 0 THEN
+                __Parser_IsGetTargetNode = _TRUE
+            ELSE
+                __Parser_IsGetTargetNode = (NOT Symbols_Symbols(symIdx).isProcedure) _ANDALSO (NOT Symbols_Symbols(symIdx).isConstant)
+            END IF
+
+        CASE PARSER_NODE_TYPE_ARRAY_ACCESS
+            __Parser_IsGetTargetNode = _TRUE
+
+        CASE PARSER_NODE_TYPE_MEMBER_ACCESS
+            __Parser_IsGetTargetNode = __Parser_IsGetTargetNode(Parser_Nodes(nodeIdx).firstChild)
+
+        CASE ELSE
+            __Parser_IsGetTargetNode = _FALSE
+    END SELECT
+END FUNCTION
+
+FUNCTION __Parser_IsGraphicsGetStart%% (tokenIdx AS LONG)
+    DIM depth AS LONG
+    DIM pairIdx AS LONG: pairIdx = tokenIdx
+    DIM hasComma AS _BYTE
+
+    IF pairIdx > Lexer_TokenCount THEN EXIT FUNCTION
+
+    IF Lexer_Tokens(pairIdx).tokenType = LEXER_TOKEN_TYPE_KEYWORD _ANDALSO UCASE$(Lexer_Tokens(pairIdx).value) = "STEP" THEN
+        __Parser_IsGraphicsGetStart = _TRUE
+        EXIT FUNCTION
+    END IF
+
+    IF NOT (Lexer_Tokens(pairIdx).tokenType = LEXER_TOKEN_TYPE_SYMBOL _ANDALSO Lexer_Tokens(pairIdx).value = "(") THEN EXIT FUNCTION
+
+    DO WHILE pairIdx <= Lexer_TokenCount
+        IF Lexer_Tokens(pairIdx).tokenType = LEXER_TOKEN_TYPE_SYMBOL THEN
+            SELECT CASE Lexer_Tokens(pairIdx).value
+                CASE "("
+                    depth = depth + 1
+
+                CASE ")"
+                    depth = depth - 1
+                    IF depth = 0 THEN EXIT DO
+
+                CASE ","
+                    IF depth = 1 THEN hasComma = _TRUE
+            END SELECT
+        END IF
+        pairIdx = pairIdx + 1
+    LOOP
+
+    IF depth <> 0 _ORELSE NOT hasComma THEN EXIT FUNCTION
+    pairIdx = pairIdx + 1
+
+    __Parser_IsGraphicsGetStart = (pairIdx <= Lexer_TokenCount _ANDALSO (Lexer_Tokens(pairIdx).tokenType = LEXER_TOKEN_TYPE_SYMBOL _ORELSE Lexer_Tokens(pairIdx).tokenType = LEXER_TOKEN_TYPE_OPERATOR) _ANDALSO Lexer_Tokens(pairIdx).value = "-")
+END FUNCTION
+
 SUB __Parser_ValidateBitRestrictedCall (callNode AS LONG, tokenIdx AS LONG)
     IF callNode = 0 THEN EXIT SUB
 
@@ -2567,9 +2627,107 @@ END FUNCTION
 FUNCTION __Parser_ParseGetStatement&
     DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
     DIM dummyRes AS _BYTE
-    DIM getNode AS LONG: getNode = Parser_NewNode(PARSER_NODE_TYPE_GET, "", t.fileName, t.lineNumber)
+    DIM getNode AS LONG
 
     __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    IF __Parser_IsGraphicsGetStart(__Parser_CurrentToken) THEN
+        DIM graphicsGetFlags AS LONG
+        DIM coordExpr AS LONG
+        DIM targetExpr AS LONG
+
+        getNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, "__GRAPHICS_GET", t.fileName, t.lineNumber)
+
+        IF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "STEP" THEN
+            graphicsGetFlags = graphicsGetFlags + 1
+            __Parser_CurrentToken = __Parser_CurrentToken + 1
+        END IF
+
+        IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "(") THEN
+            __Parser_ReportError "Expected (", __Parser_CurrentToken
+        END IF
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+        coordExpr = __Parser_ParseExpression
+        IF coordExpr = 0 THEN __Parser_ReportError "Expected x coordinate", __Parser_CurrentToken
+        Parser_AddChild getNode, coordExpr
+
+        IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = ",") THEN
+            __Parser_ReportError "Expected ,", __Parser_CurrentToken
+        END IF
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+        coordExpr = __Parser_ParseExpression
+        IF coordExpr = 0 THEN __Parser_ReportError "Expected y coordinate", __Parser_CurrentToken
+        Parser_AddChild getNode, coordExpr
+
+        IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = ")") THEN
+            __Parser_ReportError "Expected )", __Parser_CurrentToken
+        END IF
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+        IF NOT ((__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ORELSE __Parser_Match(LEXER_TOKEN_TYPE_OPERATOR)) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "-") THEN
+            __Parser_ReportError "Expected -", __Parser_CurrentToken
+        END IF
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+        IF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "STEP" THEN
+            graphicsGetFlags = graphicsGetFlags + 2
+            __Parser_CurrentToken = __Parser_CurrentToken + 1
+        END IF
+
+        IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "(") THEN
+            __Parser_ReportError "Expected (", __Parser_CurrentToken
+        END IF
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+        coordExpr = __Parser_ParseExpression
+        IF coordExpr = 0 THEN __Parser_ReportError "Expected x coordinate", __Parser_CurrentToken
+        Parser_AddChild getNode, coordExpr
+
+        IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = ",") THEN
+            __Parser_ReportError "Expected ,", __Parser_CurrentToken
+        END IF
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+        coordExpr = __Parser_ParseExpression
+        IF coordExpr = 0 THEN __Parser_ReportError "Expected y coordinate", __Parser_CurrentToken
+        Parser_AddChild getNode, coordExpr
+
+        IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = ")") THEN
+            __Parser_ReportError "Expected )", __Parser_CurrentToken
+        END IF
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+        IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = ",") THEN
+            __Parser_ReportError "Expected ,", __Parser_CurrentToken
+        END IF
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+        targetExpr = __Parser_ParseExpression
+        IF targetExpr = 0 THEN __Parser_ReportError "Expected target expression", __Parser_CurrentToken
+        IF NOT __Parser_IsGetTargetNode(targetExpr) THEN
+            __Parser_ReportError "Expected target variable", __Parser_CurrentToken
+        END IF
+        IF Symbols_IsBitType(Parser_GetNodeType(targetExpr)) THEN
+            __Parser_ReportError "GET cannot handle _BIT targets", __Parser_CurrentToken
+        END IF
+        Parser_AddChild getNode, targetExpr
+
+        IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "," THEN
+            __Parser_CurrentToken = __Parser_CurrentToken + 1
+            coordExpr = __Parser_ParseExpression
+            IF coordExpr = 0 THEN __Parser_ReportError "Expected offscreen color", __Parser_CurrentToken
+            Parser_AddChild getNode, coordExpr
+        END IF
+
+        Parser_Nodes(getNode).rawValue = _TRIM$(STR$(graphicsGetFlags))
+        dummyRes = __Parser_ConsumeStatementTerminator
+        __Parser_ParseGetStatement = getNode
+        EXIT FUNCTION
+    END IF
+
+    getNode = Parser_NewNode(PARSER_NODE_TYPE_GET, "", t.fileName, t.lineNumber)
 
     IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "#" THEN
         __Parser_CurrentToken = __Parser_CurrentToken + 1
@@ -2588,7 +2746,6 @@ FUNCTION __Parser_ParseGetStatement&
         __Parser_ReportError "Expected ,", __Parser_CurrentToken
     END IF
 
-    DIM targetExpr AS LONG
     IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "," THEN
         __Parser_CurrentToken = __Parser_CurrentToken + 1
         targetExpr = __Parser_ParseExpression
@@ -2608,8 +2765,13 @@ FUNCTION __Parser_ParseGetStatement&
     END IF
 
     IF targetExpr <> 0 THEN
-        IF Parser_GetNodeType(targetExpr) <> SYMBOLS_TYPE_STRING THEN
-            __Parser_ReportError "GET currently requires a string target", __Parser_CurrentToken
+        IF NOT __Parser_IsGetTargetNode(targetExpr) THEN
+            __Parser_ReportError "Expected target variable", __Parser_CurrentToken
+        END IF
+
+        DIM targetType AS LONG: targetType = Parser_GetNodeType(targetExpr)
+        IF Symbols_IsBitType(targetType) THEN
+            __Parser_ReportError "GET cannot handle _BIT targets", __Parser_CurrentToken
         END IF
         Parser_AddChild getNode, targetExpr
     ELSE
@@ -2618,6 +2780,327 @@ FUNCTION __Parser_ParseGetStatement&
 
     dummyRes = __Parser_ConsumeStatementTerminator
     __Parser_ParseGetStatement = getNode
+END FUNCTION
+
+FUNCTION __Parser_ParseLineStatement&
+    DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
+    DIM dummyRes AS _BYTE
+    DIM lineNode AS LONG: lineNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, "__GRAPHICS_LINE", t.fileName, t.lineNumber)
+
+    DIM passed AS LONG
+    DIM x1Node AS LONG
+    DIM y1Node AS LONG
+    DIM x2Node AS LONG
+    DIM y2Node AS LONG
+    DIM colorNode AS LONG
+    DIM bfNode AS LONG
+    DIM styleNode AS LONG
+
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    ' Optional: [STEP] [(x1,y1)]
+    DIM step1 AS _BYTE
+    IF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "STEP" THEN
+        step1 = _TRUE
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+    END IF
+
+    IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "(" THEN
+        passed = passed OR 1
+        IF step1 THEN passed = passed OR 4
+
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+        x1Node = __Parser_ParseExpression
+
+        IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = ",") THEN
+            __Parser_ReportError "Expected ,", __Parser_CurrentToken
+        END IF
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+        y1Node = __Parser_ParseExpression
+
+        IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = ")") THEN
+            __Parser_ReportError "Expected )", __Parser_CurrentToken
+        END IF
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+    ELSE
+        IF step1 THEN __Parser_ReportError "Expected (", __Parser_CurrentToken
+        x1Node = Parser_NewNode(PARSER_NODE_TYPE_NUMBER_LITERAL, "0", t.fileName, t.lineNumber)
+        y1Node = Parser_NewNode(PARSER_NODE_TYPE_NUMBER_LITERAL, "0", t.fileName, t.lineNumber)
+    END IF
+
+    ' Required: -(x2,y2)
+    IF (__Parser_Match(LEXER_TOKEN_TYPE_OPERATOR) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "-") _ORELSE (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "-") THEN
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+    ELSE
+        __Parser_ReportError "Expected -", __Parser_CurrentToken
+    END IF
+
+    DIM step2 AS _BYTE
+    IF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "STEP" THEN
+        step2 = _TRUE
+        passed = passed OR 2
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+    END IF
+
+    IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "(") THEN
+        __Parser_ReportError "Expected (", __Parser_CurrentToken
+    END IF
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    x2Node = __Parser_ParseExpression
+
+    IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = ",") THEN
+        __Parser_ReportError "Expected ,", __Parser_CurrentToken
+    END IF
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    y2Node = __Parser_ParseExpression
+
+    IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = ")") THEN
+        __Parser_ReportError "Expected )", __Parser_CurrentToken
+    END IF
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    colorNode = Parser_NewNode(PARSER_NODE_TYPE_NUMBER_LITERAL, "0", t.fileName, t.lineNumber)
+    bfNode = Parser_NewNode(PARSER_NODE_TYPE_NUMBER_LITERAL, "0", t.fileName, t.lineNumber)
+    styleNode = Parser_NewNode(PARSER_NODE_TYPE_NUMBER_LITERAL, "0", t.fileName, t.lineNumber)
+
+    ' Optional: , [color] , [B|BF] , [style]
+    IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "," THEN
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+        IF __Parser_IsStatementBoundary(__Parser_CurrentToken) THEN
+            ' Trailing comma, ignore
+        ELSEIF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "," THEN
+            ' Color omitted
+        ELSE
+            colorNode = __Parser_ParseExpression
+            passed = passed OR 8
+        END IF
+
+        ' Optional group for B/BF/style
+        IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "," THEN
+            __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+            IF __Parser_IsStatementBoundary(__Parser_CurrentToken) THEN
+                ' Trailing comma, ignore
+            ELSEIF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "," THEN
+                ' Empty B/BF, style may follow
+                __Parser_CurrentToken = __Parser_CurrentToken + 1
+                IF NOT __Parser_IsStatementBoundary(__Parser_CurrentToken) THEN
+                    styleNode = __Parser_ParseExpression
+                    passed = passed OR 16
+                END IF
+            ELSE
+                DIM optVal AS STRING: optVal = UCASE$(Lexer_Tokens(__Parser_CurrentToken).value)
+                IF optVal = "B" THEN
+                    Parser_Nodes(bfNode).value = "1"
+                    __Parser_CurrentToken = __Parser_CurrentToken + 1
+                ELSEIF optVal = "BF" THEN
+                    Parser_Nodes(bfNode).value = "2"
+                    __Parser_CurrentToken = __Parser_CurrentToken + 1
+                ELSE
+                    __Parser_ReportError "Expected B, BF, or ,", __Parser_CurrentToken
+                END IF
+
+                IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "," THEN
+                    __Parser_CurrentToken = __Parser_CurrentToken + 1
+                    IF NOT __Parser_IsStatementBoundary(__Parser_CurrentToken) THEN
+                        styleNode = __Parser_ParseExpression
+                        passed = passed OR 16
+                    END IF
+                END IF
+            END IF
+        END IF
+    END IF
+
+    Parser_AddChild lineNode, x1Node
+    Parser_AddChild lineNode, y1Node
+    Parser_AddChild lineNode, x2Node
+    Parser_AddChild lineNode, y2Node
+    Parser_AddChild lineNode, colorNode
+    Parser_AddChild lineNode, bfNode
+    Parser_AddChild lineNode, styleNode
+    Parser_Nodes(lineNode).rawValue = _TRIM$(STR$(passed))
+
+    dummyRes = __Parser_ConsumeStatementTerminator
+    __Parser_ParseLineStatement = lineNode
+END FUNCTION
+
+FUNCTION __Parser_ParsePsetPresetStatement& (callName AS STRING)
+    DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
+    DIM dummyRes AS _BYTE
+    DIM psetNode AS LONG: psetNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, callName, t.fileName, t.lineNumber)
+
+    DIM passed AS LONG
+    DIM xNode AS LONG
+    DIM yNode AS LONG
+    DIM colorNode AS LONG: colorNode = Parser_NewNode(PARSER_NODE_TYPE_NUMBER_LITERAL, "0", t.fileName, t.lineNumber)
+
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    IF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "STEP" THEN
+        passed = passed OR 1
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+    END IF
+
+    IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "(") THEN
+        __Parser_ReportError "Expected (", __Parser_CurrentToken
+    END IF
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    xNode = __Parser_ParseExpression
+
+    IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = ",") THEN
+        __Parser_ReportError "Expected ,", __Parser_CurrentToken
+    END IF
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    yNode = __Parser_ParseExpression
+
+    IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = ")") THEN
+        __Parser_ReportError "Expected )", __Parser_CurrentToken
+    END IF
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "," THEN
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+        IF NOT __Parser_IsStatementBoundary(__Parser_CurrentToken) THEN
+            colorNode = __Parser_ParseExpression
+            passed = passed OR 2
+        END IF
+    END IF
+
+    Parser_AddChild psetNode, xNode
+    Parser_AddChild psetNode, yNode
+    Parser_AddChild psetNode, colorNode
+    Parser_Nodes(psetNode).rawValue = _TRIM$(STR$(passed))
+
+    dummyRes = __Parser_ConsumeStatementTerminator
+    __Parser_ParsePsetPresetStatement = psetNode
+END FUNCTION
+
+FUNCTION __Parser_ParseDrawStatement&
+    DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
+    DIM dummyRes AS _BYTE
+    DIM drawNode AS LONG: drawNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, "__GRAPHICS_DRAW", t.fileName, t.lineNumber)
+
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+    DIM drawExpr AS LONG: drawExpr = __Parser_ParseExpression
+    IF drawExpr = 0 THEN __Parser_ReportError "Expected draw string expression", __Parser_CurrentToken
+
+    Parser_AddChild drawNode, drawExpr
+    dummyRes = __Parser_ConsumeStatementTerminator
+    __Parser_ParseDrawStatement = drawNode
+END FUNCTION
+
+FUNCTION __Parser_ParseCircleStatement&
+    DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
+    DIM dummyRes AS _BYTE
+    DIM circleNode AS LONG: circleNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, "__GRAPHICS_CIRCLE", t.fileName, t.lineNumber)
+
+    DIM passed AS LONG
+    DIM xNode AS LONG
+    DIM yNode AS LONG
+    DIM rNode AS LONG
+    DIM colorNode AS LONG: colorNode = Parser_NewNode(PARSER_NODE_TYPE_NUMBER_LITERAL, "0", t.fileName, t.lineNumber)
+    DIM startNode AS LONG: startNode = Parser_NewNode(PARSER_NODE_TYPE_NUMBER_LITERAL, "0", t.fileName, t.lineNumber)
+    DIM endNode AS LONG: endNode = Parser_NewNode(PARSER_NODE_TYPE_NUMBER_LITERAL, "0", t.fileName, t.lineNumber)
+    DIM aspectNode AS LONG: aspectNode = Parser_NewNode(PARSER_NODE_TYPE_NUMBER_LITERAL, "0", t.fileName, t.lineNumber)
+
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    IF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "STEP" THEN
+        passed = passed OR 1
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+    END IF
+
+    IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "(") THEN
+        __Parser_ReportError "Expected (", __Parser_CurrentToken
+    END IF
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    xNode = __Parser_ParseExpression
+
+    IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = ",") THEN
+        __Parser_ReportError "Expected ,", __Parser_CurrentToken
+    END IF
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    yNode = __Parser_ParseExpression
+
+    IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = ")") THEN
+        __Parser_ReportError "Expected )", __Parser_CurrentToken
+    END IF
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = ",") THEN
+        __Parser_ReportError "Expected ,", __Parser_CurrentToken
+    END IF
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    rNode = __Parser_ParseExpression
+
+    ' Optional group: [, color][, start, end][, aspect]
+    IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "," THEN
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+        IF __Parser_IsStatementBoundary(__Parser_CurrentToken) THEN
+            ' Trailing comma, ignore
+        ELSEIF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "," THEN
+            ' Empty color, start/end may follow
+        ELSE
+            colorNode = __Parser_ParseExpression
+            passed = passed OR 2
+        END IF
+
+        ' Optional group: , start, end
+        IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "," THEN
+            __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+            IF __Parser_IsStatementBoundary(__Parser_CurrentToken) THEN
+                ' Trailing comma, ignore
+            ELSEIF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "," THEN
+                ' Empty start
+            ELSE
+                startNode = __Parser_ParseExpression
+                passed = passed OR 4
+            END IF
+
+            IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "," THEN
+                __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+                IF NOT __Parser_IsStatementBoundary(__Parser_CurrentToken) _ANDALSO NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = ",") THEN
+                    endNode = __Parser_ParseExpression
+                    passed = passed OR 8
+                END IF
+
+                ' Optional group: , aspect
+                IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "," THEN
+                    __Parser_CurrentToken = __Parser_CurrentToken + 1
+                    IF NOT __Parser_IsStatementBoundary(__Parser_CurrentToken) THEN
+                        aspectNode = __Parser_ParseExpression
+                        passed = passed OR 16
+                    END IF
+                END IF
+            ELSEIF NOT __Parser_IsStatementBoundary(__Parser_CurrentToken) THEN
+                __Parser_ReportError "Expected ,", __Parser_CurrentToken
+            END IF
+        END IF
+    END IF
+
+    Parser_AddChild circleNode, xNode
+    Parser_AddChild circleNode, yNode
+    Parser_AddChild circleNode, rNode
+    Parser_AddChild circleNode, colorNode
+    Parser_AddChild circleNode, startNode
+    Parser_AddChild circleNode, endNode
+    Parser_AddChild circleNode, aspectNode
+    Parser_Nodes(circleNode).rawValue = _TRIM$(STR$(passed))
+
+    dummyRes = __Parser_ConsumeStatementTerminator
+    __Parser_ParseCircleStatement = circleNode
 END FUNCTION
 
 FUNCTION __Parser_ParseLabelStatement&
@@ -2816,8 +3299,29 @@ FUNCTION __Parser_ParseStatement&
         ELSEIF k = "GET" THEN
             __Parser_ParseStatement = __Parser_ParseGetStatement
             EXIT FUNCTION
+        ELSEIF k = "LINE" THEN
+            __Parser_ParseStatement = __Parser_ParseLineStatement
+            EXIT FUNCTION
+        ELSEIF k = "PSET" THEN
+            __Parser_ParseStatement = __Parser_ParsePsetPresetStatement("__GRAPHICS_PSET")
+            EXIT FUNCTION
+        ELSEIF k = "PRESET" THEN
+            __Parser_ParseStatement = __Parser_ParsePsetPresetStatement("__GRAPHICS_PRESET")
+            EXIT FUNCTION
+        ELSEIF k = "DRAW" THEN
+            __Parser_ParseStatement = __Parser_ParseDrawStatement
+            EXIT FUNCTION
+        ELSEIF k = "CIRCLE" THEN
+            __Parser_ParseStatement = __Parser_ParseCircleStatement
+            EXIT FUNCTION
         ELSEIF k = "INPUT" THEN
             __Parser_ParseStatement = __Parser_ParseInputStatement
+            EXIT FUNCTION
+        ELSEIF k = "OUT" THEN
+            __Parser_ParseStatement = __Parser_ParseBuiltinCallStatement(t.value, _FALSE)
+            EXIT FUNCTION
+        ELSEIF k = "_BLEND" _ORELSE k = "_DONTBLEND" THEN
+            __Parser_ParseStatement = __Parser_ParseBuiltinCallStatement(t.value, _FALSE)
             EXIT FUNCTION
         ELSEIF k = "GOTO" THEN
             __Parser_ParseStatement = __Parser_ParseJumpStatement(PARSER_NODE_TYPE_GOTO)
