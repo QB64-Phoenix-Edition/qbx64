@@ -147,6 +147,26 @@ FUNCTION __Preprocessor_StripComment$ (lineContent AS STRING)
     __Preprocessor_StripComment = lineContent
 END FUNCTION
 
+FUNCTION __Preprocessor_GetContinuationBase$ (lineContent AS STRING)
+    DIM codePart AS STRING: codePart = __Preprocessor_StripComment(lineContent)
+    DIM lastCodePos AS LONG: lastCodePos = LEN(codePart)
+
+    WHILE lastCodePos > 0
+        DIM c AS STRING: c = MID$(codePart, lastCodePos, 1)
+        IF c <> _CHR_SPACE _ANDALSO c <> _CHR_HT THEN EXIT WHILE
+        lastCodePos = lastCodePos - 1
+    WEND
+
+    IF lastCodePos > 1 THEN
+        IF MID$(codePart, lastCodePos, 1) = "_" THEN
+            DIM prevChar AS STRING: prevChar = MID$(codePart, lastCodePos - 1, 1)
+            IF prevChar = _CHR_SPACE _ORELSE prevChar = _CHR_HT THEN
+                __Preprocessor_GetContinuationBase = RTRIM$(LEFT$(codePart, lastCodePos - 1))
+            END IF
+        END IF
+    END IF
+END FUNCTION
+
 FUNCTION __Preprocessor_ReplaceIkw$ (lineContent AS STRING)
     DIM result AS STRING: result = lineContent
     DIM matchPos AS LONG: matchPos = INSTR(UCASE$(result), "_IKW_")
@@ -360,6 +380,23 @@ SUB Preprocessor_Process (fileName AS STRING)
         DIM lineContent AS STRING
         LINE INPUT #f, lineContent
         currentLineNumber = currentLineNumber + 1
+        DIM logicalLineNumber AS LONG: logicalLineNumber = currentLineNumber
+        DIM continuationBase AS STRING: continuationBase = __Preprocessor_GetContinuationBase(lineContent)
+
+        IF LEN(continuationBase) > 0 THEN
+            lineContent = continuationBase
+            WHILE LEN(continuationBase) > 0 _ANDALSO NOT EOF(f)
+                DIM continuedLine AS STRING
+                LINE INPUT #f, continuedLine
+                currentLineNumber = currentLineNumber + 1
+                continuationBase = __Preprocessor_GetContinuationBase(continuedLine)
+                IF LEN(continuationBase) > 0 THEN
+                    lineContent = lineContent + _CHR_SPACE + LTRIM$(continuationBase)
+                ELSE
+                    lineContent = lineContent + _CHR_SPACE + LTRIM$(continuedLine)
+                END IF
+            WEND
+        END IF
 
         DIM metaContent AS STRING: metaContent = __Preprocessor_GetMetaContent(lineContent)
 
@@ -478,7 +515,7 @@ SUB Preprocessor_Process (fileName AS STRING)
         ELSE
             ' Regular line
             IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping THEN
-                __Preprocessor_AddRegularLine fileName, currentLineNumber, lineContent
+                __Preprocessor_AddRegularLine fileName, logicalLineNumber, lineContent
             END IF
         END IF
     WEND
