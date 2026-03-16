@@ -10,9 +10,11 @@ $INCLUDEONCE
 ' Compiler pseudo-namespace
 
 DIM SHARED __Compiler_DependencySockets AS _BYTE
+DIM SHARED __Compiler_DependencyZlib AS _BYTE
 
 SUB __Compiler_ResetDependencies
     __Compiler_DependencySockets = _FALSE
+    __Compiler_DependencyZlib = _FALSE
 END SUB
 
 FUNCTION __Compiler_IsSocketDependencyKeyword%% (keyword AS STRING)
@@ -25,15 +27,24 @@ FUNCTION __Compiler_IsSocketDependencyKeyword%% (keyword AS STRING)
     __Compiler_IsSocketDependencyKeyword = _FALSE
 END FUNCTION
 
+FUNCTION __Compiler_IsZlibDependencyKeyword%% (keyword AS STRING)
+    SELECT CASE UCASE$(keyword)
+        CASE "_DEFLATE", "_DEFLATE$", "_INFLATE", "_INFLATE$", "_BASE64ENCODE", "_BASE64ENCODE$", "_BASE64DECODE", "_BASE64DECODE$"
+            __Compiler_IsZlibDependencyKeyword = _TRUE
+            EXIT FUNCTION
+    END SELECT
+
+    __Compiler_IsZlibDependencyKeyword = _FALSE
+END FUNCTION
+
 SUB __Compiler_DetectDependenciesFromTokens
     DIM tokenIdx AS LONG
 
     FOR tokenIdx = 1 TO Lexer_TokenCount
         IF Lexer_Tokens(tokenIdx).tokenType = LEXER_TOKEN_TYPE_KEYWORD THEN
-            IF __Compiler_IsSocketDependencyKeyword(Lexer_Tokens(tokenIdx).value) THEN
-                __Compiler_DependencySockets = _TRUE
-                EXIT SUB
-            END IF
+            DIM keyword AS STRING: keyword = Lexer_Tokens(tokenIdx).value
+            IF __Compiler_IsSocketDependencyKeyword(keyword) THEN __Compiler_DependencySockets = _TRUE
+            IF __Compiler_IsZlibDependencyKeyword(keyword) THEN __Compiler_DependencyZlib = _TRUE
         END IF
     NEXT
 END SUB
@@ -50,6 +61,9 @@ FUNCTION __Compiler_GetMakeDependencyFlags$
 
     IF __Compiler_DependencySockets THEN
         flags = flags + " DEP_SOCKETS=y DEP_HTTP=y"
+    END IF
+    IF __Compiler_DependencyZlib THEN
+        flags = flags + " DEP_ZLIB=y"
     END IF
 
     __Compiler_GetMakeDependencyFlags = flags

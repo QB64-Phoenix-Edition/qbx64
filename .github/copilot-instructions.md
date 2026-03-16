@@ -38,6 +38,10 @@
   CI_OS=lnx tests/compile_tests.sh ./qb64pe print auto_semicolon_insertion.bas
   ```
   The second form uses the script's filename filter and accepts the basename/pattern passed to `find`.
+- When running `tests/compile_tests.sh`, wrap it with the helper shim that defines `cp_if_exists`/`assert_success_named`:
+  ```sh
+  ./tests/assert.sh ./tests/compile_tests.sh ./qb64pe audio_mem_test sndopen_mem_test.bas
+  ```
 - Run one format-test category or a single format test:
   ```sh
   tests/format_tests.sh ./qb64pe general

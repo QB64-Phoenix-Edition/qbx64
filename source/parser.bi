@@ -54,6 +54,10 @@ CONST PARSER_NODE_TYPE_LABEL = 44
 CONST PARSER_NODE_TYPE_GOTO = 45
 CONST PARSER_NODE_TYPE_GOSUB = 46
 CONST PARSER_NODE_TYPE_RETURN = 47
+CONST PARSER_NODE_TYPE_RESTORE = 48
+CONST PARSER_NODE_TYPE_READ = 49
+CONST PARSER_NODE_TYPE_DATA = 50
+CONST PARSER_NODE_TYPE_DATA_FIELD = 51
 
 TYPE Parser_Node
     nodeType AS LONG
@@ -97,6 +101,15 @@ REDIM SHARED __Parser_LabelRefNames(0 TO 0) AS STRING
 REDIM SHARED __Parser_LabelRefScopes(0 TO 0) AS STRING
 REDIM SHARED __Parser_LabelRefTokens(0 TO 0) AS LONG
 DIM SHARED __Parser_LabelRefCount AS LONG
+
+' DATA/READ/RESTORE label references are global (not procedure-scoped)
+REDIM SHARED __Parser_DataLabelDefNames(0 TO 0) AS STRING
+REDIM SHARED __Parser_DataLabelDefTokens(0 TO 0) AS LONG
+DIM SHARED __Parser_DataLabelDefCount AS LONG
+REDIM SHARED __Parser_DataLabelRefNames(0 TO 0) AS STRING
+REDIM SHARED __Parser_DataLabelRefTokens(0 TO 0) AS LONG
+DIM SHARED __Parser_DataLabelRefCount AS LONG
+
 DIM SHARED __Parser_GosubIdCounter AS LONG
 
 SUB Parser_Reset
@@ -126,6 +139,14 @@ SUB Parser_Reset
     REDIM __Parser_LabelRefNames(0 TO 32) AS STRING
     REDIM __Parser_LabelRefScopes(0 TO 32) AS STRING
     REDIM __Parser_LabelRefTokens(0 TO 32) AS LONG
+
+    __Parser_DataLabelDefCount = 0
+    REDIM __Parser_DataLabelDefNames(0 TO 32) AS STRING
+    REDIM __Parser_DataLabelDefTokens(0 TO 32) AS LONG
+    __Parser_DataLabelRefCount = 0
+    REDIM __Parser_DataLabelRefNames(0 TO 32) AS STRING
+    REDIM __Parser_DataLabelRefTokens(0 TO 32) AS LONG
+
     __Parser_GosubIdCounter = 0
     FOR letterCode = __ASCII_UPPER_A TO __ASCII_UPPER_Z
         __Parser_DefaultTypeByLetter(letterCode) = SYMBOLS_TYPE_SINGLE
@@ -219,6 +240,48 @@ SUB __Parser_RecordLabelDefinition (labelName AS STRING, tokenIdx AS LONG)
     __Parser_LabelScopes(__Parser_LabelCount) = labelScope
 END SUB
 
+SUB __Parser_RecordDataLabelDefinition (labelName AS STRING, tokenIdx AS LONG)
+    __Parser_DataLabelDefCount = __Parser_DataLabelDefCount + 1
+    IF __Parser_DataLabelDefCount > UBOUND(__Parser_DataLabelDefNames) THEN
+        REDIM _PRESERVE __Parser_DataLabelDefNames(0 TO UBOUND(__Parser_DataLabelDefNames) + 32) AS STRING
+        REDIM _PRESERVE __Parser_DataLabelDefTokens(0 TO UBOUND(__Parser_DataLabelDefTokens) + 32) AS LONG
+    END IF
+
+    __Parser_DataLabelDefNames(__Parser_DataLabelDefCount) = labelName
+    __Parser_DataLabelDefTokens(__Parser_DataLabelDefCount) = tokenIdx
+END SUB
+
+SUB __Parser_RecordDataLabelReference (labelName AS STRING, tokenIdx AS LONG)
+    __Parser_DataLabelRefCount = __Parser_DataLabelRefCount + 1
+    IF __Parser_DataLabelRefCount > UBOUND(__Parser_DataLabelRefNames) THEN
+        REDIM _PRESERVE __Parser_DataLabelRefNames(0 TO UBOUND(__Parser_DataLabelRefNames) + 32) AS STRING
+        REDIM _PRESERVE __Parser_DataLabelRefTokens(0 TO UBOUND(__Parser_DataLabelRefTokens) + 32) AS LONG
+    END IF
+
+    __Parser_DataLabelRefNames(__Parser_DataLabelRefCount) = labelName
+    __Parser_DataLabelRefTokens(__Parser_DataLabelRefCount) = tokenIdx
+END SUB
+
+SUB __Parser_ValidateDataLabelReferences
+    DIM refIdx AS LONG
+    DIM defIdx AS LONG
+
+    FOR refIdx = 1 TO __Parser_DataLabelRefCount
+        DIM matchCount AS LONG
+        FOR defIdx = 1 TO __Parser_DataLabelDefCount
+            IF __Parser_DataLabelRefNames(refIdx) = __Parser_DataLabelDefNames(defIdx) THEN
+                matchCount = matchCount + 1
+            END IF
+        NEXT
+
+        IF matchCount = 0 THEN
+            __Parser_ReportError "Label '" + __Parser_DataLabelRefNames(refIdx) + "' not defined", __Parser_DataLabelRefTokens(refIdx)
+        ELSEIF matchCount > 1 THEN
+            __Parser_ReportError "Ambiguous DATA label", __Parser_DataLabelRefTokens(refIdx)
+        END IF
+    NEXT
+END SUB
+
 SUB __Parser_RecordLabelReference (labelName AS STRING, tokenIdx AS LONG)
     __Parser_LabelRefCount = __Parser_LabelRefCount + 1
     IF __Parser_LabelRefCount > UBOUND(__Parser_LabelRefNames) THEN
@@ -229,6 +292,19 @@ SUB __Parser_RecordLabelReference (labelName AS STRING, tokenIdx AS LONG)
 
     __Parser_LabelRefNames(__Parser_LabelRefCount) = labelName
     __Parser_LabelRefScopes(__Parser_LabelRefCount) = __Parser_GetLabelScope
+    __Parser_LabelRefTokens(__Parser_LabelRefCount) = tokenIdx
+END SUB
+
+SUB __Parser_RecordMainLabelReference (labelName AS STRING, tokenIdx AS LONG)
+    __Parser_LabelRefCount = __Parser_LabelRefCount + 1
+    IF __Parser_LabelRefCount > UBOUND(__Parser_LabelRefNames) THEN
+        REDIM _PRESERVE __Parser_LabelRefNames(0 TO UBOUND(__Parser_LabelRefNames) + 32) AS STRING
+        REDIM _PRESERVE __Parser_LabelRefScopes(0 TO UBOUND(__Parser_LabelRefScopes) + 32) AS STRING
+        REDIM _PRESERVE __Parser_LabelRefTokens(0 TO UBOUND(__Parser_LabelRefTokens) + 32) AS LONG
+    END IF
+
+    __Parser_LabelRefNames(__Parser_LabelRefCount) = labelName
+    __Parser_LabelRefScopes(__Parser_LabelRefCount) = "__MAIN"
     __Parser_LabelRefTokens(__Parser_LabelRefCount) = tokenIdx
 END SUB
 
@@ -1515,13 +1591,13 @@ FUNCTION Parser_GetCallType%% (callName AS STRING)
     DIM normalizedName AS STRING: normalizedName = UCASE$(__Symbols_StripSuffix(callName))
 
     SELECT CASE normalizedName
-        CASE "CHR", "LEFT", "RIGHT", "MID", "UCASE", "LCASE", "STR", "SPACE", "STRING", "TAB", "SPC", "_TOSTR", "_TRIM", "LTRIM", "RTRIM", "INKEY", "OCT", "_BIN", "_COMPILEDATE", "_COMPILETIME", "_COMPILERVERSION", "_CONNECTIONADDRESS"
+        CASE "CHR", "LEFT", "RIGHT", "MID", "UCASE", "LCASE", "STR", "SPACE", "STRING", "TAB", "SPC", "_TOSTR", "_TRIM", "LTRIM", "RTRIM", "INKEY", "OCT", "_BIN", "_COMPILEDATE", "_COMPILETIME", "_COMPILERVERSION", "_CONNECTIONADDRESS", "_DEFLATE", "_INFLATE", "_BASE64ENCODE", "_BASE64DECODE", "MKI", "MKL", "MKS", "MKD"
             Parser_GetCallType = SYMBOLS_TYPE_STRING
         CASE "HEX"
             Parser_GetCallType = SYMBOLS_TYPE_STRING
-        CASE "LEN", "INSTR", "_RED32", "_GREEN32", "_BLUE32", "_ALPHA32", "_OPENCLIENT", "_STATUSCODE", "EOF", "LOF"
+        CASE "LEN", "INSTR", "_RED32", "_GREEN32", "_BLUE32", "_ALPHA32", "_OPENCLIENT", "_STATUSCODE", "EOF", "LOF", "_STRCMP", "_STRICMP", "_SNDOPEN"
             Parser_GetCallType = SYMBOLS_TYPE_LONG
-        CASE "VAL", "TIMER", "EXP", "LOG", "SQR", "SIN", "COS", "TAN", "ATN", "_PI", "_HUE32", "_SATURATION32", "_BRIGHTNESS32"
+        CASE "VAL", "TIMER", "EXP", "LOG", "SQR", "SIN", "COS", "TAN", "ATN", "_PI", "_HUE32", "_SATURATION32", "_BRIGHTNESS32", "_SNDLEN"
             Parser_GetCallType = SYMBOLS_TYPE_DOUBLE
         CASE "_RGB32", "_RGBA32", "_HSB32", "_HSBA32"
             Parser_GetCallType = SYMBOLS_TYPE_ULONG
@@ -3240,6 +3316,20 @@ FUNCTION __Parser_ParseCircleStatement&
     __Parser_ParseCircleStatement = circleNode
 END FUNCTION
 
+FUNCTION __Parser_ParseLineNumberLabelStatement&
+    DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
+    DIM labelName AS STRING: labelName = __Parser_NormalizeLabelName(__Parser_CurrentToken)
+    IF LEN(labelName) = 0 THEN
+        __Parser_ReportError "Invalid line label", __Parser_CurrentToken
+    END IF
+
+    __Parser_RecordLabelDefinition labelName, __Parser_CurrentToken
+    __Parser_RecordDataLabelDefinition labelName, __Parser_CurrentToken
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    __Parser_ParseLineNumberLabelStatement = Parser_NewNode(PARSER_NODE_TYPE_LABEL, labelName, t.fileName, t.lineNumber)
+END FUNCTION
+
 FUNCTION __Parser_ParseLabelStatement&
     DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
     DIM labelName AS STRING: labelName = __Parser_NormalizeLabelName(__Parser_CurrentToken)
@@ -3248,6 +3338,7 @@ FUNCTION __Parser_ParseLabelStatement&
     END IF
 
     __Parser_RecordLabelDefinition labelName, __Parser_CurrentToken
+    __Parser_RecordDataLabelDefinition labelName, __Parser_CurrentToken
     __Parser_CurrentToken = __Parser_CurrentToken + 1
 
     IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = _CHR_COLON) THEN
@@ -3299,6 +3390,349 @@ FUNCTION __Parser_ParseReturnStatement&
 
     dummyRes = __Parser_ConsumeStatementTerminator
     __Parser_ParseReturnStatement = returnNode
+END FUNCTION
+
+FUNCTION __Parser_ParseResumeStatement&
+    DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
+    DIM dummyRes AS _BYTE
+    DIM resumeNode AS LONG: resumeNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, CALLNAME_RESUME, t.fileName, t.lineNumber)
+    DIM mode AS STRING
+    DIM labelName AS STRING
+
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    IF __Parser_IsStatementBoundary(__Parser_CurrentToken) THEN
+        mode = "RETRY"
+    ELSEIF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "NEXT" THEN
+        mode = "NEXT"
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+    ELSEIF __Parser_Match(LEXER_TOKEN_TYPE_NUMBER_LITERAL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "0" THEN
+        mode = "RETRY"
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+    ELSE
+        IF NOT __Parser_IsLabelToken(__Parser_CurrentToken) THEN
+            __Parser_ReportError "Expected label, 0, or NEXT", __Parser_CurrentToken
+        END IF
+        mode = "LABEL"
+        labelName = __Parser_NormalizeLabelName(__Parser_CurrentToken)
+        __Parser_RecordLabelReference labelName, __Parser_CurrentToken
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+    END IF
+
+    IF LEN(labelName) > 0 THEN
+        Parser_Nodes(resumeNode).rawValue = mode + "|" + labelName
+    ELSE
+        Parser_Nodes(resumeNode).rawValue = mode
+    END IF
+
+    dummyRes = __Parser_ConsumeStatementTerminator
+    __Parser_ParseResumeStatement = resumeNode
+END FUNCTION
+
+FUNCTION __Parser_ParseOnErrorStatement&
+    DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
+    DIM dummyRes AS _BYTE
+    DIM onErrorNode AS LONG: onErrorNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, CALLNAME_ON_ERROR, t.fileName, t.lineNumber)
+    DIM mode AS STRING
+    DIM labelName AS STRING
+
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "ERROR") THEN
+        __Parser_ReportError "Expected ERROR", __Parser_CurrentToken
+    END IF
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "GOTO") THEN
+        __Parser_ReportError "Expected GOTO", __Parser_CurrentToken
+    END IF
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    IF __Parser_IsStatementBoundary(__Parser_CurrentToken) THEN
+        __Parser_ReportError "Expected 0, _NEWHANDLER, _LASTHANDLER, or label", __Parser_CurrentToken
+    END IF
+
+    IF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) THEN
+        SELECT CASE UCASE$(Lexer_Tokens(__Parser_CurrentToken).value)
+            CASE "_LASTHANDLER"
+                mode = "LAST"
+                __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+            CASE "_NEWHANDLER"
+                mode = "NEW"
+                __Parser_CurrentToken = __Parser_CurrentToken + 1
+                IF NOT __Parser_IsLabelToken(__Parser_CurrentToken) THEN
+                    __Parser_ReportError "Expected label", __Parser_CurrentToken
+                END IF
+                labelName = __Parser_NormalizeLabelName(__Parser_CurrentToken)
+                IF labelName = "0" THEN __Parser_ReportError "Invalid label", __Parser_CurrentToken
+                __Parser_RecordMainLabelReference labelName, __Parser_CurrentToken
+                __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+        END SELECT
+    END IF
+
+    IF LEN(mode) = 0 THEN
+        IF __Parser_Match(LEXER_TOKEN_TYPE_NUMBER_LITERAL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "0" THEN
+            mode = "CLEAR"
+            __Parser_CurrentToken = __Parser_CurrentToken + 1
+        ELSE
+            IF NOT __Parser_IsLabelToken(__Parser_CurrentToken) THEN
+                __Parser_ReportError "Expected label", __Parser_CurrentToken
+            END IF
+            mode = "SET"
+            labelName = __Parser_NormalizeLabelName(__Parser_CurrentToken)
+            IF labelName = "0" THEN __Parser_ReportError "Invalid label", __Parser_CurrentToken
+            __Parser_RecordMainLabelReference labelName, __Parser_CurrentToken
+            __Parser_CurrentToken = __Parser_CurrentToken + 1
+        END IF
+    END IF
+
+    IF LEN(labelName) > 0 THEN
+        Parser_Nodes(onErrorNode).rawValue = mode + "|" + labelName
+    ELSE
+        Parser_Nodes(onErrorNode).rawValue = mode
+    END IF
+
+    dummyRes = __Parser_ConsumeStatementTerminator
+    __Parser_ParseOnErrorStatement = onErrorNode
+END FUNCTION
+
+FUNCTION __Parser_ParsePaletteStatement&
+    DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
+    DIM dummyRes AS _BYTE
+    DIM paletteNode AS LONG: paletteNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, CALLNAME_PALETTE, t.fileName, t.lineNumber)
+    DIM attrNode AS LONG
+    DIM colorNode AS LONG
+
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    IF __Parser_IsStatementBoundary(__Parser_CurrentToken) THEN
+        Parser_Nodes(paletteNode).rawValue = "0"
+        dummyRes = __Parser_ConsumeStatementTerminator
+        __Parser_ParsePaletteStatement = paletteNode
+        EXIT FUNCTION
+    END IF
+
+    attrNode = __Parser_ParseExpression
+    IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = ",") THEN
+        __Parser_ReportError "Expected ,", __Parser_CurrentToken
+    END IF
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    IF __Parser_IsStatementBoundary(__Parser_CurrentToken) THEN
+        __Parser_ReportError "Expected expression", __Parser_CurrentToken
+    END IF
+
+    colorNode = __Parser_ParseExpression
+    Parser_AddChild paletteNode, attrNode
+    Parser_AddChild paletteNode, colorNode
+    Parser_Nodes(paletteNode).rawValue = "3"
+
+    dummyRes = __Parser_ConsumeStatementTerminator
+    __Parser_ParsePaletteStatement = paletteNode
+END FUNCTION
+
+FUNCTION __Parser_ParsePaletteUsingStatement&
+    DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
+    DIM dummyRes AS _BYTE
+    DIM paletteUsingNode AS LONG: paletteUsingNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, CALLNAME_PALETTE_USING, t.fileName, t.lineNumber)
+
+    DIM arrayToken AS LONG
+    DIM arrayNameWithSuffix AS STRING
+    DIM symIdx AS LONG
+
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+    IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "USING") THEN
+        __Parser_ReportError "Expected USING", __Parser_CurrentToken
+    END IF
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    arrayToken = __Parser_CurrentToken
+    arrayNameWithSuffix = __Parser_ReadDottedName(_FALSE, _TRUE)
+    IF LEN(arrayNameWithSuffix) = 0 THEN
+        __Parser_ReportError "Expected array name", arrayToken
+    END IF
+
+    ' Use ARRAY_ACCESS to represent both array references (no indices) and element access (startIndex specified).
+    DIM arrayNode AS LONG: arrayNode = Parser_NewNode(PARSER_NODE_TYPE_ARRAY_ACCESS, arrayNameWithSuffix, Lexer_Tokens(arrayToken).fileName, Lexer_Tokens(arrayToken).lineNumber)
+
+    IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "(" THEN
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+        IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = ")" THEN
+            __Parser_CurrentToken = __Parser_CurrentToken + 1
+        ELSE
+            DIM idxExpr AS LONG: idxExpr = __Parser_ParseExpression
+            IF NOT (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = ")") THEN
+                __Parser_ReportError "Expected )", __Parser_CurrentToken
+            END IF
+            __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+            Parser_AddChild arrayNode, idxExpr
+        END IF
+    END IF
+
+    symIdx = Symbols_GetIdx(Parser_Nodes(arrayNode).value)
+    IF symIdx = 0 _ORELSE Symbols_Symbols(symIdx).isArray = _FALSE THEN
+        __Parser_ReportError "Expected INTEGER or LONG array", arrayToken
+    END IF
+
+    SELECT CASE Symbols_Symbols(symIdx).dataType
+        CASE SYMBOLS_TYPE_INTEGER
+            Parser_Nodes(paletteUsingNode).rawValue = "16"
+        CASE SYMBOLS_TYPE_LONG
+            Parser_Nodes(paletteUsingNode).rawValue = "32"
+        CASE ELSE
+            __Parser_ReportError "Expected INTEGER or LONG array", arrayToken
+    END SELECT
+
+    Parser_AddChild paletteUsingNode, arrayNode
+
+    dummyRes = __Parser_ConsumeStatementTerminator
+    __Parser_ParsePaletteUsingStatement = paletteUsingNode
+END FUNCTION
+
+FUNCTION __Parser_ParseDataStatement&
+    DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
+    DIM dummyRes AS _BYTE
+    DIM dataNode AS LONG: dataNode = Parser_NewNode(PARSER_NODE_TYPE_DATA, "", t.fileName, t.lineNumber)
+    DIM fieldCount AS LONG
+
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    ' DATA with no values yields one empty field
+    IF __Parser_IsStatementBoundary(__Parser_CurrentToken) THEN
+        DIM emptyField AS LONG: emptyField = Parser_NewNode(PARSER_NODE_TYPE_DATA_FIELD, "", t.fileName, t.lineNumber)
+        Parser_AddChild dataNode, emptyField
+        dummyRes = __Parser_ConsumeStatementTerminator
+        __Parser_ParseDataStatement = dataNode
+        EXIT FUNCTION
+    END IF
+
+    DO
+        ' Empty field
+        IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "," THEN
+            DIM emptyField2 AS LONG: emptyField2 = Parser_NewNode(PARSER_NODE_TYPE_DATA_FIELD, "", t.fileName, t.lineNumber)
+            Parser_AddChild dataNode, emptyField2
+            fieldCount = fieldCount + 1
+            __Parser_CurrentToken = __Parser_CurrentToken + 1
+            IF __Parser_IsStatementBoundary(__Parser_CurrentToken) THEN EXIT DO
+        ELSE
+            DIM fieldText AS STRING
+            DIM fieldStart AS LONG: fieldStart = __Parser_CurrentToken
+
+            IF __Parser_Match(LEXER_TOKEN_TYPE_STRING_LITERAL) THEN
+                ' Preserve quotes in the serialized DATA stream
+                fieldText = _CHR_QUOTE + Lexer_Tokens(__Parser_CurrentToken).value + _CHR_QUOTE
+                __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+                IF NOT (__Parser_IsStatementBoundary(__Parser_CurrentToken) _ORELSE (__Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = ",")) THEN
+                    __Parser_ReportError "Expected , after quoted string in DATA statement", __Parser_CurrentToken
+                END IF
+            ELSE
+                ' Unquoted field: concatenate token text until , or end-of-statement
+                WHILE __Parser_CurrentToken <= Lexer_TokenCount _ANDALSO NOT __Parser_IsStatementBoundary(__Parser_CurrentToken)
+                    IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "," THEN EXIT WHILE
+                    IF __Parser_Match(LEXER_TOKEN_TYPE_STRING_LITERAL) THEN
+                        __Parser_ReportError "Expected , after quoted string in DATA statement", __Parser_CurrentToken
+                    END IF
+
+                    fieldText = fieldText + Lexer_Tokens(__Parser_CurrentToken).value
+                    __Parser_CurrentToken = __Parser_CurrentToken + 1
+                WEND
+
+                IF __Parser_CurrentToken = fieldStart THEN
+                    __Parser_ReportError "Expected DATA value", __Parser_CurrentToken
+                END IF
+            END IF
+
+            DIM fieldNode AS LONG: fieldNode = Parser_NewNode(PARSER_NODE_TYPE_DATA_FIELD, fieldText, t.fileName, t.lineNumber)
+            Parser_AddChild dataNode, fieldNode
+            fieldCount = fieldCount + 1
+
+            IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "," THEN
+                __Parser_CurrentToken = __Parser_CurrentToken + 1
+                IF __Parser_IsStatementBoundary(__Parser_CurrentToken) THEN
+                    ' Trailing comma -> empty field
+                    DIM emptyField3 AS LONG: emptyField3 = Parser_NewNode(PARSER_NODE_TYPE_DATA_FIELD, "", t.fileName, t.lineNumber)
+                    Parser_AddChild dataNode, emptyField3
+                    fieldCount = fieldCount + 1
+                    EXIT DO
+                END IF
+            ELSE
+                EXIT DO
+            END IF
+        END IF
+    LOOP
+
+    IF fieldCount = 0 THEN __Parser_ReportError "Expected DATA value", __Parser_CurrentToken
+
+    dummyRes = __Parser_ConsumeStatementTerminator
+    __Parser_ParseDataStatement = dataNode
+END FUNCTION
+
+FUNCTION __Parser_ParseReadStatement&
+    DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
+    DIM dummyRes AS _BYTE
+    DIM readNode AS LONG: readNode = Parser_NewNode(PARSER_NODE_TYPE_READ, "", t.fileName, t.lineNumber)
+    DIM varCount AS LONG
+
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    DO
+        DIM varStartToken AS LONG: varStartToken = __Parser_CurrentToken
+        DIM varNode AS LONG: varNode = __Parser_ParseExpression
+        IF varNode = 0 THEN
+            __Parser_ReportError "Expected variable", __Parser_CurrentToken
+        END IF
+        IF NOT __Parser_IsInputTargetNode(varNode) THEN
+            __Parser_ReportError "Expected variable", varStartToken
+        END IF
+
+        DIM varType AS LONG: varType = Parser_GetNodeType(varNode)
+        IF varType = SYMBOLS_TYPE_UNKNOWN _ORELSE varType = SYMBOLS_TYPE_MEM _ORELSE varType = SYMBOLS_TYPE_UDT THEN
+            __Parser_ReportError "READ only supports primitive variables", varStartToken
+        END IF
+        IF Symbols_IsBitType(varType) THEN
+            __Parser_ReportError "READ cannot handle _BIT variables", varStartToken
+        END IF
+
+        Parser_AddChild readNode, varNode
+        varCount = varCount + 1
+
+        IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "," THEN
+            __Parser_CurrentToken = __Parser_CurrentToken + 1
+        ELSE
+            EXIT DO
+        END IF
+    LOOP
+
+    IF varCount = 0 THEN __Parser_ReportError "Expected variable", __Parser_CurrentToken
+
+    dummyRes = __Parser_ConsumeStatementTerminator
+    __Parser_ParseReadStatement = readNode
+END FUNCTION
+
+FUNCTION __Parser_ParseRestoreStatement&
+    DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
+    DIM dummyRes AS _BYTE
+    DIM restoreNode AS LONG: restoreNode = Parser_NewNode(PARSER_NODE_TYPE_RESTORE, "", t.fileName, t.lineNumber)
+
+    __Parser_CurrentToken = __Parser_CurrentToken + 1
+
+    IF NOT __Parser_IsStatementBoundary(__Parser_CurrentToken) THEN
+        IF NOT __Parser_IsLabelToken(__Parser_CurrentToken) THEN
+            __Parser_ReportError "Expected label", __Parser_CurrentToken
+        END IF
+
+        DIM labelName AS STRING: labelName = __Parser_NormalizeLabelName(__Parser_CurrentToken)
+        Parser_Nodes(restoreNode).value = labelName
+        __Parser_RecordDataLabelReference labelName, __Parser_CurrentToken
+        __Parser_CurrentToken = __Parser_CurrentToken + 1
+    END IF
+
+    dummyRes = __Parser_ConsumeStatementTerminator
+    __Parser_ParseRestoreStatement = restoreNode
 END FUNCTION
 
 FUNCTION __Parser_ParseInputStatement&
@@ -3409,6 +3843,13 @@ FUNCTION __Parser_ParseStatement&
         EXIT FUNCTION
     END IF
 
+    IF __Parser_Match(LEXER_TOKEN_TYPE_NUMBER_LITERAL) THEN
+        IF __Parser_IsNumericLabelText(Lexer_Tokens(__Parser_CurrentToken).value) THEN
+            __Parser_ParseStatement = __Parser_ParseLineNumberLabelStatement
+            EXIT FUNCTION
+        END IF
+    END IF
+
     IF __Parser_IsLabelToken(__Parser_CurrentToken) THEN
         IF __Parser_CurrentToken + 1 <= Lexer_TokenCount THEN
             IF Lexer_Tokens(__Parser_CurrentToken + 1).tokenType = LEXER_TOKEN_TYPE_SYMBOL _ANDALSO Lexer_Tokens(__Parser_CurrentToken + 1).value = _CHR_COLON THEN
@@ -3421,6 +3862,12 @@ FUNCTION __Parser_ParseStatement&
     IF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) THEN
         DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
         DIM k AS STRING: k = UCASE$(t.value)
+        IF k = "ON" THEN
+            IF __Parser_CurrentToken + 1 <= Lexer_TokenCount _ANDALSO Lexer_Tokens(__Parser_CurrentToken + 1).tokenType = LEXER_TOKEN_TYPE_KEYWORD _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken + 1).value) = "ERROR" THEN
+                __Parser_ParseStatement = __Parser_ParseOnErrorStatement
+                EXIT FUNCTION
+            END IF
+        END IF
         IF k = "PRINT" THEN
             __Parser_ParseStatement = __Parser_ParsePrintStatement
             EXIT FUNCTION
@@ -3475,6 +3922,16 @@ FUNCTION __Parser_ParseStatement&
             EXIT FUNCTION
         ELSEIF k = "RETURN" THEN
             __Parser_ParseStatement = __Parser_ParseReturnStatement
+            EXIT FUNCTION
+        ELSEIF k = "RESUME" THEN
+            __Parser_ParseStatement = __Parser_ParseResumeStatement
+            EXIT FUNCTION
+        ELSEIF k = "PALETTE" THEN
+            IF __Parser_CurrentToken + 1 <= Lexer_TokenCount _ANDALSO Lexer_Tokens(__Parser_CurrentToken + 1).tokenType = LEXER_TOKEN_TYPE_KEYWORD _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken + 1).value) = "USING" THEN
+                __Parser_ParseStatement = __Parser_ParsePaletteUsingStatement
+            ELSE
+                __Parser_ParseStatement = __Parser_ParsePaletteStatement
+            END IF
             EXIT FUNCTION
         ELSEIF k = "_LIMIT" THEN
             __Parser_ParseStatement = __Parser_ParseBuiltinCallStatement(t.value, _FALSE)
@@ -4159,6 +4616,15 @@ FUNCTION __Parser_ParseStatement&
         ELSEIF k = "REDIM" THEN
             __Parser_ParseStatement = __Parser_ParseDimStatement(t.fileName, t.lineNumber, _TRUE, _FALSE)
             EXIT FUNCTION
+        ELSEIF k = "DATA" THEN
+            __Parser_ParseStatement = __Parser_ParseDataStatement
+            EXIT FUNCTION
+        ELSEIF k = "READ" THEN
+            __Parser_ParseStatement = __Parser_ParseReadStatement
+            EXIT FUNCTION
+        ELSEIF k = "RESTORE" THEN
+            __Parser_ParseStatement = __Parser_ParseRestoreStatement
+            EXIT FUNCTION
         END IF
     ELSEIF __Parser_Match(LEXER_TOKEN_TYPE_IDENTIFIER) THEN
         ' Assignment?
@@ -4289,6 +4755,7 @@ SUB Parser_Parse
     WEND
 
     __Parser_ValidateLabelReferences
+    __Parser_ValidateDataLabelReferences
     
     DIM fAST AS LONG: fAST = FREEFILE
     OPEN "internal/temp/ast.txt" FOR OUTPUT AS #fAST

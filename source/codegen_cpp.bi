@@ -12,10 +12,24 @@ DIM SHARED __CodegenCpp_LoopExitLabelCount AS LONG
 REDIM SHARED __CodegenCpp_GosubIds(0 TO 0) AS LONG
 DIM SHARED __CodegenCpp_GosubCount AS LONG
 
+DIM SHARED __CodegenCpp_ErrorHandlerCount AS LONG
+REDIM SHARED __CodegenCpp_ErrorHandlerIds(0 TO 0) AS LONG
+REDIM SHARED __CodegenCpp_ErrorHandlerLabelNames(0 TO 0) AS STRING
+
+' DATA/READ/RESTORE codegen state
+DIM SHARED __CodegenCpp_DataByteCount AS LONG
+REDIM SHARED __CodegenCpp_DataBytes(0 TO 0) AS LONG
+DIM SHARED __CodegenCpp_DataRestoreLabelCount AS LONG
+REDIM SHARED __CodegenCpp_DataRestoreLabelNames(0 TO 0) AS STRING
+REDIM SHARED __CodegenCpp_DataRestoreLabelOffsets(0 TO 0) AS LONG
+
 CONST __CODEGENCPP_INPUTFLAG_ISSTRING = 1073741824
 CONST __CODEGENCPP_INPUTFLAG_ISFLOAT = 536870912
 CONST __CODEGENCPP_INPUTFLAG_ISUNSIGNED = 268435456
 CONST __CODEGENCPP_INPUTFLAG_LINEINPUT = 512
+
+CONST __CODEGENCPP_ASCII_COMMA = 44
+CONST __CODEGENCPP_ASCII_NUL = 0
 
 FUNCTION __CodegenCpp_GetCType$ (dataType AS LONG)
     SELECT CASE dataType
@@ -140,6 +154,196 @@ END FUNCTION
 SUB __CodegenCpp_ResetGosubState
     __CodegenCpp_GosubCount = 0
     REDIM __CodegenCpp_GosubIds(0 TO 16) AS LONG
+END SUB
+
+SUB __CodegenCpp_ResetErrorHandlerState
+    __CodegenCpp_ErrorHandlerCount = 0
+    REDIM __CodegenCpp_ErrorHandlerIds(0 TO 16) AS LONG
+    REDIM __CodegenCpp_ErrorHandlerLabelNames(0 TO 16) AS STRING
+END SUB
+
+SUB __CodegenCpp_ResetDataState
+    __CodegenCpp_DataByteCount = 0
+    REDIM __CodegenCpp_DataBytes(0 TO 256) AS LONG
+
+    __CodegenCpp_DataRestoreLabelCount = 0
+    REDIM __CodegenCpp_DataRestoreLabelNames(0 TO 32) AS STRING
+    REDIM __CodegenCpp_DataRestoreLabelOffsets(0 TO 32) AS LONG
+END SUB
+
+SUB __CodegenCpp_DataAppendByte (byteValue AS LONG)
+    __CodegenCpp_DataByteCount = __CodegenCpp_DataByteCount + 1
+    IF __CodegenCpp_DataByteCount > UBOUND(__CodegenCpp_DataBytes) THEN
+        REDIM _PRESERVE __CodegenCpp_DataBytes(0 TO UBOUND(__CodegenCpp_DataBytes) + 1024) AS LONG
+    END IF
+    __CodegenCpp_DataBytes(__CodegenCpp_DataByteCount) = byteValue AND 255
+END SUB
+
+SUB __CodegenCpp_DataAppendText (value AS STRING)
+    DIM i AS LONG
+    FOR i = 1 TO LEN(value)
+        __CodegenCpp_DataAppendByte ASC(value, i)
+    NEXT
+END SUB
+
+FUNCTION __CodegenCpp_GetDataAtLabelVar$ (labelName AS STRING)
+    __CodegenCpp_GetDataAtLabelVar = "data_at_LABEL_" + labelName
+END FUNCTION
+
+FUNCTION __CodegenCpp_FindDataRestoreLabelIdx& (labelName AS STRING)
+    DIM i AS LONG
+    FOR i = 1 TO __CodegenCpp_DataRestoreLabelCount
+        IF __CodegenCpp_DataRestoreLabelNames(i) = labelName THEN
+            __CodegenCpp_FindDataRestoreLabelIdx = i
+            EXIT FUNCTION
+        END IF
+    NEXT
+END FUNCTION
+
+SUB __CodegenCpp_AddDataRestoreLabel (labelName AS STRING)
+    IF LEN(labelName) = 0 THEN EXIT SUB
+    IF __CodegenCpp_FindDataRestoreLabelIdx(labelName) <> 0 THEN EXIT SUB
+
+    __CodegenCpp_DataRestoreLabelCount = __CodegenCpp_DataRestoreLabelCount + 1
+    IF __CodegenCpp_DataRestoreLabelCount > UBOUND(__CodegenCpp_DataRestoreLabelNames) THEN
+        REDIM _PRESERVE __CodegenCpp_DataRestoreLabelNames(0 TO UBOUND(__CodegenCpp_DataRestoreLabelNames) + 32) AS STRING
+        REDIM _PRESERVE __CodegenCpp_DataRestoreLabelOffsets(0 TO UBOUND(__CodegenCpp_DataRestoreLabelOffsets) + 32) AS LONG
+    END IF
+
+    __CodegenCpp_DataRestoreLabelNames(__CodegenCpp_DataRestoreLabelCount) = labelName
+    __CodegenCpp_DataRestoreLabelOffsets(__CodegenCpp_DataRestoreLabelCount) = 0
+END SUB
+
+SUB __CodegenCpp_CollectDataOffsets (nodeIdx AS LONG, dataOffset AS LONG)
+    IF nodeIdx = 0 THEN EXIT SUB
+
+    DIM node AS Parser_Node: node = Parser_Nodes(nodeIdx)
+
+    SELECT CASE node.nodeType
+        CASE PARSER_NODE_TYPE_DATA
+            DIM fieldIdx AS LONG: fieldIdx = node.firstChild
+            WHILE fieldIdx <> 0
+                DIM fieldText AS STRING: fieldText = Parser_Nodes(fieldIdx).value
+                __CodegenCpp_DataAppendText fieldText
+                __CodegenCpp_DataAppendByte __CODEGENCPP_ASCII_COMMA
+                dataOffset = dataOffset + LEN(fieldText) + 1
+                fieldIdx = Parser_Nodes(fieldIdx).nextSibling
+            WEND
+            EXIT SUB
+
+        CASE PARSER_NODE_TYPE_LABEL
+            DIM labelIdx AS LONG: labelIdx = __CodegenCpp_FindDataRestoreLabelIdx(node.value)
+            IF labelIdx <> 0 THEN
+                __CodegenCpp_DataRestoreLabelOffsets(labelIdx) = dataOffset
+            END IF
+    END SELECT
+
+    DIM child AS LONG: child = node.firstChild
+    WHILE child <> 0
+        __CodegenCpp_CollectDataOffsets child, dataOffset
+        child = Parser_Nodes(child).nextSibling
+    WEND
+END SUB
+
+SUB __CodegenCpp_BuildDataTables (rootIdx AS LONG)
+    __CodegenCpp_ResetDataState
+
+    DIM i AS LONG
+    FOR i = 1 TO __Parser_DataLabelRefCount
+        __CodegenCpp_AddDataRestoreLabel __Parser_DataLabelRefNames(i)
+    NEXT
+
+    DIM dataOffset AS LONG
+    __CodegenCpp_CollectDataOffsets rootIdx, dataOffset
+END SUB
+
+SUB __CodegenCpp_WriteDataGlobals (f AS LONG)
+    IF __CodegenCpp_DataByteCount = 0 THEN
+        PRINT #f, "ptrszint data_size=0;"
+        PRINT #f, "uint8 *data=(uint8*)calloc(1,1);"
+    ELSE
+        PRINT #f, "ptrszint data_size=" + _TRIM$(STR$(__CodegenCpp_DataByteCount)) + ";"
+        PRINT #f, "uint8 inline_data[] = {"
+
+        DIM i AS LONG
+        DIM bytesOnLine AS LONG
+        DIM outLine AS STRING
+        FOR i = 1 TO __CodegenCpp_DataByteCount
+            outLine = outLine + _TRIM$(STR$(__CodegenCpp_DataBytes(i))) + ","
+            bytesOnLine = bytesOnLine + 1
+            IF bytesOnLine >= 32 THEN
+                PRINT #f, outLine
+                outLine = ""
+                bytesOnLine = 0
+            END IF
+        NEXT
+        IF LEN(outLine) > 0 THEN PRINT #f, outLine
+
+        PRINT #f, _TRIM$(STR$(__CODEGENCPP_ASCII_NUL)) + " };"
+        PRINT #f, "uint8 *data=&inline_data[0];"
+    END IF
+
+    DIM j AS LONG
+    FOR j = 1 TO __CodegenCpp_DataRestoreLabelCount
+        PRINT #f, "ptrszint " + __CodegenCpp_GetDataAtLabelVar(__CodegenCpp_DataRestoreLabelNames(j)) + "=" + _TRIM$(STR$(__CodegenCpp_DataRestoreLabelOffsets(j))) + ";"
+    NEXT
+END SUB
+
+FUNCTION __CodegenCpp_IsDigitString%% (s AS STRING)
+    IF LEN(s) = 0 THEN
+        __CodegenCpp_IsDigitString = _FALSE
+        EXIT FUNCTION
+    END IF
+
+    DIM i AS LONG
+    FOR i = 1 TO LEN(s)
+        DIM ch AS LONG: ch = ASC(MID$(s, i, 1))
+        IF ch < 48 _ORELSE ch > 57 THEN
+            __CodegenCpp_IsDigitString = _FALSE
+            EXIT FUNCTION
+        END IF
+    NEXT
+
+    __CodegenCpp_IsDigitString = _TRUE
+END FUNCTION
+
+SUB __CodegenCpp_AssignErrorHandlerIds (nodeIdx AS LONG)
+    IF nodeIdx = 0 THEN EXIT SUB
+
+    DIM node AS Parser_Node: node = Parser_Nodes(nodeIdx)
+    IF node.nodeType = PARSER_NODE_TYPE_CALL _ANDALSO UCASE$(node.value) = CALLNAME_ON_ERROR THEN
+        DIM raw AS STRING: raw = node.rawValue
+        DIM sep1 AS LONG: sep1 = INSTR(raw, "|")
+        DIM mode AS STRING
+        DIM labelName AS STRING
+        IF sep1 > 0 THEN
+            mode = LEFT$(raw, sep1 - 1)
+            labelName = MID$(raw, sep1 + 1)
+        ELSE
+            mode = raw
+        END IF
+
+        IF mode = "SET" _ORELSE mode = "NEW" THEN
+            __CodegenCpp_ErrorHandlerCount = __CodegenCpp_ErrorHandlerCount + 1
+            DIM handlerId AS LONG: handlerId = __CodegenCpp_ErrorHandlerCount
+
+            IF handlerId > UBOUND(__CodegenCpp_ErrorHandlerIds) THEN
+                REDIM _PRESERVE __CodegenCpp_ErrorHandlerIds(0 TO UBOUND(__CodegenCpp_ErrorHandlerIds) + 16) AS LONG
+                REDIM _PRESERVE __CodegenCpp_ErrorHandlerLabelNames(0 TO UBOUND(__CodegenCpp_ErrorHandlerLabelNames) + 16) AS STRING
+            END IF
+
+            __CodegenCpp_ErrorHandlerIds(handlerId) = handlerId
+            __CodegenCpp_ErrorHandlerLabelNames(handlerId) = labelName
+
+            Parser_Nodes(nodeIdx).rawValue = mode + "|" + labelName + "|" + _TRIM$(STR$(handlerId))
+        END IF
+    END IF
+
+    DIM child AS LONG: child = node.firstChild
+    WHILE child <> 0
+        __CodegenCpp_AssignErrorHandlerIds child
+        child = Parser_Nodes(child).nextSibling
+    WEND
 END SUB
 
 SUB __CodegenCpp_AddGosubId (gosubId AS LONG)
@@ -1926,6 +2130,88 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                     PRINT #f, "0";
                 END IF
                 EXIT SELECT
+            ELSEIF fName = "_DEFLATE" THEN
+                PRINT #f, "func__deflate(";
+                IF firstCallArg <> 0 THEN
+                    __CodegenCpp_GenerateExpression firstCallArg, f
+                ELSE
+                    PRINT #f, "qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0)"
+                END IF
+                IF secondCallArg <> 0 THEN
+                    PRINT #f, ", ";
+                    __CodegenCpp_GenerateExpression secondCallArg, f
+                    PRINT #f, ", 1)"
+                ELSE
+                    PRINT #f, ", 0, 0)"
+                END IF
+                EXIT SELECT
+            ELSEIF fName = "_INFLATE" THEN
+                PRINT #f, "func__inflate(";
+                IF firstCallArg <> 0 THEN
+                    __CodegenCpp_GenerateExpression firstCallArg, f
+                ELSE
+                    PRINT #f, "qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0)"
+                END IF
+                PRINT #f, ", ";
+                IF secondCallArg <> 0 THEN
+                    PRINT #f, "(int64_t)(";
+                    __CodegenCpp_GenerateExpression secondCallArg, f
+                    PRINT #f, "), 1)"
+                ELSE
+                    PRINT #f, "0, 0)"
+                END IF
+                EXIT SELECT
+            ELSEIF fName = "_SNDOPEN" THEN
+                PRINT #f, "func__sndopen(";
+                IF firstCallArg <> 0 THEN
+                    __CodegenCpp_GenerateExpression firstCallArg, f
+                ELSE
+                    PRINT #f, "qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0)"
+                END IF
+                IF secondCallArg <> 0 THEN
+                    PRINT #f, ", ";
+                    __CodegenCpp_GenerateExpression secondCallArg, f
+                    PRINT #f, ", 1)"
+                ELSE
+                    PRINT #f, ", qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0), 0)"
+                END IF
+                EXIT SELECT
+            ELSEIF fName = "MKI" THEN
+                PRINT #f, "i2string((int16_t)(";
+                IF firstCallArg <> 0 THEN
+                    __CodegenCpp_GenerateExpression firstCallArg, f
+                ELSE
+                    PRINT #f, "0"
+                END IF
+                PRINT #f, "))";
+                EXIT SELECT
+            ELSEIF fName = "MKL" THEN
+                PRINT #f, "l2string((int32_t)(";
+                IF firstCallArg <> 0 THEN
+                    __CodegenCpp_GenerateExpression firstCallArg, f
+                ELSE
+                    PRINT #f, "0"
+                END IF
+                PRINT #f, "))";
+                EXIT SELECT
+            ELSEIF fName = "MKS" THEN
+                PRINT #f, "s2string((float)(";
+                IF firstCallArg <> 0 THEN
+                    __CodegenCpp_GenerateExpression firstCallArg, f
+                ELSE
+                    PRINT #f, "0"
+                END IF
+                PRINT #f, "))";
+                EXIT SELECT
+            ELSEIF fName = "MKD" THEN
+                PRINT #f, "d2string((double)(";
+                IF firstCallArg <> 0 THEN
+                    __CodegenCpp_GenerateExpression firstCallArg, f
+                ELSE
+                    PRINT #f, "0"
+                END IF
+                PRINT #f, "))";
+                EXIT SELECT
             ELSEIF fName = "VAL" THEN
                 DIM valTargetType AS LONG: valTargetType = __CodegenCpp_GetValCallType(nodeIdx)
                 PRINT #f, "((" + __CodegenCpp_GetCType(valTargetType) + ")(";
@@ -2036,6 +2322,10 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                 CASE "_OPENCLIENT": cppFunc = "func__openclient"
                 CASE "_CONNECTIONADDRESS": cppFunc = "func__connectionaddress"
                 CASE "_STATUSCODE": cppFunc = "func__statusCode"
+                CASE "_BASE64ENCODE": cppFunc = "func__base64encode"
+                CASE "_BASE64DECODE": cppFunc = "func__base64decode"
+                CASE "_STRCMP": cppFunc = "func__str_compare"
+                CASE "_STRICMP": cppFunc = "func__str_nc_compare"
                 CASE "LOF": cppFunc = "func_lof"
                 CASE "EOF": cppFunc = "func_eof"
                 CASE "CINT": cppFunc = __CodegenCpp_GetCIntHelper(nodeIdx)
@@ -2057,6 +2347,7 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                 CASE "ATN": cppFunc = "func_atn"
                 CASE "TIMER": cppFunc = "func_timer"
                 CASE "FREEFILE": cppFunc = "func_freefile"
+                CASE "_SNDLEN": cppFunc = "func__sndlen"
                 CASE ELSE: cppFunc = __CodegenCpp_GetGeneratedFuncName(node.value)
             END SELECT
              
@@ -2490,7 +2781,19 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
         CASE PARSER_NODE_TYPE_PROGRAM, PARSER_NODE_TYPE_BLOCK
             DIM child AS LONG: child = node.firstChild
             WHILE child <> 0
-                __CodegenCpp_GenerateNode child, f
+                DIM childNode AS Parser_Node: childNode = Parser_Nodes(child)
+
+                IF childNode.nodeType = PARSER_NODE_TYPE_FUNCTION _ORELSE childNode.nodeType = PARSER_NODE_TYPE_SUB _ORELSE childNode.nodeType = PARSER_NODE_TYPE_TYPE_DEF THEN
+                    __CodegenCpp_GenerateNode child, f
+                ELSEIF childNode.nodeType = PARSER_NODE_TYPE_LABEL THEN
+                    __CodegenCpp_GenerateNode child, f
+                ELSE
+                    PRINT #f, "do{" 
+                    __CodegenCpp_GenerateNode child, f
+                    PRINT #f, "qbs_cleanup(qbs_tmp_base, 0);"
+                    PRINT #f, "if(!qbevent)break;evnt(" + _TRIM$(STR$(childNode.lineNumber)) + ", 0, " + _CHR_QUOTE + __CodegenCpp_EscapeString(childNode.fileName) + _CHR_QUOTE + ");}while(r);"
+                END IF
+
                 child = Parser_Nodes(child).nextSibling
             WEND
             
@@ -2502,6 +2805,37 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
             
         CASE PARSER_NODE_TYPE_ASSIGN
             DIM targetIdx AS LONG: targetIdx = VAL(node.value)
+            DIM targetNode AS Parser_Node: targetNode = Parser_Nodes(targetIdx)
+            IF targetNode.nodeType = PARSER_NODE_TYPE_CALL THEN
+                DIM targetName AS STRING: targetName = UCASE$(__Symbols_StripSuffix(targetNode.value))
+                IF targetName = "MID" THEN
+                    DIM destArg AS LONG: destArg = targetNode.firstChild
+                    DIM startArg AS LONG
+                    IF destArg <> 0 THEN startArg = Parser_Nodes(destArg).nextSibling
+                    DIM lenArg AS LONG
+                    IF startArg <> 0 THEN lenArg = Parser_Nodes(startArg).nextSibling
+                    DIM lengthPassed AS _BYTE: lengthPassed = _IIF(lenArg <> 0, 1, 0)
+
+                    PRINT #f, "sub_mid(";
+                    __CodegenCpp_GenerateExpression destArg, f
+                    PRINT #f, ", ";
+                    IF startArg <> 0 THEN
+                        __CodegenCpp_GenerateExpression startArg, f
+                    ELSE
+                        PRINT #f, "1"
+                    END IF
+                    PRINT #f, ", ";
+                    IF lenArg <> 0 THEN
+                        __CodegenCpp_GenerateExpression lenArg, f
+                    ELSE
+                        PRINT #f, "0"
+                    END IF
+                    PRINT #f, ", ";
+                    __CodegenCpp_GenerateExpression node.firstChild, f
+                    PRINT #f, ", " + _TRIM$(STR$(lengthPassed)) + ");"
+                    EXIT SELECT
+                END IF
+            END IF
             DIM targetType AS LONG: targetType = __CodegenCpp_GetNodeType(targetIdx)
             DIM fixedStringLength AS LONG: fixedStringLength = __CodegenCpp_GetFixedStrLen(targetIdx)
             IF targetType = SYMBOLS_TYPE_STRING _ANDALSO fixedStringLength > 0 THEN
@@ -2639,6 +2973,119 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                     __CodegenCpp_GenerateExpression memFreeNode, f
                     PRINT #f, "));"
                 END IF
+
+            ELSEIF callName = CALLNAME_ON_ERROR THEN
+                DIM rawOnError AS STRING: rawOnError = node.rawValue
+                DIM sepA AS LONG: sepA = INSTR(rawOnError, "|")
+                DIM onErrorMode AS STRING
+                DIM onErrorLabel AS STRING
+                DIM onErrorId AS LONG
+
+                IF sepA > 0 THEN
+                    onErrorMode = LEFT$(rawOnError, sepA - 1)
+                    DIM restA AS STRING: restA = MID$(rawOnError, sepA + 1)
+                    DIM sepB AS LONG: sepB = INSTR(restA, "|")
+                    IF sepB > 0 THEN
+                        onErrorLabel = LEFT$(restA, sepB - 1)
+                        onErrorId = VAL(MID$(restA, sepB + 1))
+                    ELSE
+                        onErrorLabel = restA
+                    END IF
+                ELSE
+                    onErrorMode = rawOnError
+                END IF
+
+                SELECT CASE onErrorMode
+                    CASE "CLEAR"
+                        PRINT #f, "error_goto_line=0;"
+                        PRINT #f, "qbs_set(error_handler_history, qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0));"
+                        PRINT #f, "qbs_cleanup(qbs_tmp_base, 0);"
+
+                    CASE "SET"
+                        IF onErrorId <= 0 THEN onErrorId = 0
+                        PRINT #f, "error_goto_line=" + _TRIM$(STR$(onErrorId)) + ";"
+
+                    CASE "NEW"
+                        PRINT #f, "qbs_set(error_handler_history, qbs_add(qbs_add(qbs_str((int32)(error_goto_line)), qbs_new_txt_len(" + _CHR_QUOTE + "|" + _CHR_QUOTE + ", 1)), error_handler_history));"
+                        PRINT #f, "qbs_cleanup(qbs_tmp_base, 0);"
+                        IF onErrorId <= 0 THEN onErrorId = 0
+                        PRINT #f, "error_goto_line=" + _TRIM$(STR$(onErrorId)) + ";"
+
+                    CASE "LAST"
+                        PRINT #f, "error_goto_line = qbr(qbs_val<uint64_t>(error_handler_history));"
+                        PRINT #f, "qbs_set(error_handler_history, func_mid(error_handler_history, func_instr(NULL, error_handler_history, qbs_new_txt_len(" + _CHR_QUOTE + "|" + _CHR_QUOTE + ", 1), 0) + 1 , NULL, 0));"
+                        PRINT #f, "qbs_cleanup(qbs_tmp_base, 0);"
+
+                    CASE ELSE
+                        Logger_Error "Unhandled ON ERROR mode: " + onErrorMode
+                END SELECT
+
+            ELSEIF callName = CALLNAME_RESUME THEN
+                DIM rawResume AS STRING: rawResume = node.rawValue
+                DIM sepR AS LONG: sepR = INSTR(rawResume, "|")
+                DIM resumeMode AS STRING
+                DIM resumeLabel AS STRING
+
+                IF sepR > 0 THEN
+                    resumeMode = LEFT$(rawResume, sepR - 1)
+                    resumeLabel = MID$(rawResume, sepR + 1)
+                ELSE
+                    resumeMode = rawResume
+                END IF
+
+                SELECT CASE resumeMode
+                    CASE "NEXT"
+                        PRINT #f, "if (!error_handling){error(20);}else{error_handling=0; error_err=0; return;}"
+
+                    CASE "RETRY"
+                        PRINT #f, "if (!error_handling){error(20);}else{error_retry=1; qbevent=1; error_handling=0; error_err=0; return;}"
+
+                    CASE "LABEL"
+                        PRINT #f, "if (!error_handling){error(20);}else{error_handling=0; error_err=0; goto " + __CodegenCpp_GetLabelCName(resumeLabel) + ";}"
+
+                    CASE ELSE
+                        Logger_Error "Unhandled RESUME mode: " + resumeMode
+                END SELECT
+
+            ELSEIF callName = CALLNAME_PALETTE THEN
+                DIM palettePassed AS LONG: palettePassed = VAL(node.rawValue)
+                DIM paletteAttrNode AS LONG: paletteAttrNode = node.firstChild
+                DIM paletteColorNode AS LONG
+                IF paletteAttrNode <> 0 THEN paletteColorNode = Parser_Nodes(paletteAttrNode).nextSibling
+
+                IF palettePassed = 0 THEN
+                    PRINT #f, "qbg_palette(NULL,NULL,0);"
+                ELSE
+                    PRINT #f, "qbg_palette(";
+                    __CodegenCpp_GenerateExpression paletteAttrNode, f
+                    PRINT #f, ", ";
+                    __CodegenCpp_GenerateExpression paletteColorNode, f
+                    PRINT #f, ",1);"
+                END IF
+
+            ELSEIF callName = CALLNAME_PALETTE_USING THEN
+                DIM paletteBits AS LONG: paletteBits = VAL(node.rawValue)
+                DIM paletteArrayNode AS LONG: paletteArrayNode = node.firstChild
+                DIM paletteSymIdx AS LONG: paletteSymIdx = __CodegenCpp_GetArraySymbolIdx(paletteArrayNode)
+                DIM paletteInfoName AS STRING: paletteInfoName = "__qb64pe_palette_using_info_" + _TRIM$(STR$(nodeIdx))
+
+                PRINT #f, "byte_element_struct " + paletteInfoName + ";"
+                PRINT #f, "sub_paletteusing(byte_element((uint64_t)(";
+                __CodegenCpp_GenerateAddressOf paletteArrayNode, f
+                PRINT #f, "), (int32_t)(";
+
+                IF paletteSymIdx <> 0 _ANDALSO Parser_Nodes(paletteArrayNode).nodeType = PARSER_NODE_TYPE_ARRAY_ACCESS _ANDALSO Parser_Nodes(paletteArrayNode).firstChild <> 0 THEN
+                    PRINT #f, "((intptr_t)((";
+                    __CodegenCpp_GenArrTotalCount paletteSymIdx, f
+                    PRINT #f, ") - (";
+                    __CodegenCpp_GenArrLinIndex paletteSymIdx, Parser_Nodes(paletteArrayNode).firstChild, f
+                    PRINT #f, ")) * (" + __CodegenCpp_GetArrElemSizeExpr(paletteSymIdx) + "))";
+                ELSE
+                    __CodegenCpp_GenerateNodeSizeOf paletteArrayNode, f
+                END IF
+
+                PRINT #f, "), &" + paletteInfoName + "), " + _TRIM$(STR$(paletteBits)) + ");"
+
             ELSEIF callName = CALLNAME_GRAPHICS_GET THEN
                 DIM graphicsGetX1Node AS LONG: graphicsGetX1Node = node.firstChild
                 DIM graphicsGetY1Node AS LONG
@@ -3350,6 +3797,10 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
 
         CASE PARSER_NODE_TYPE_LABEL
             PRINT #f, __CodegenCpp_GetLabelCName(node.value) + ":;"
+            IF __CodegenCpp_IsDigitString(node.value) THEN
+                PRINT #f, "last_line=" + node.value + ";"
+            END IF
+            PRINT #f, "if(qbevent){evnt(" + _TRIM$(STR$(node.lineNumber)) + ", 0, " + _CHR_QUOTE + __CodegenCpp_EscapeString(node.fileName) + _CHR_QUOTE + ");r=0;}"
 
         CASE PARSER_NODE_TYPE_GOTO
             PRINT #f, "goto " + __CodegenCpp_GetLabelCName(node.value) + ";"
@@ -3374,6 +3825,53 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                 PRINT #f, "default: error(3); break;"
                 PRINT #f, "}"
             END IF
+
+        CASE PARSER_NODE_TYPE_RESTORE
+            IF LEN(node.value) > 0 THEN
+                PRINT #f, "data_offset = " + __CodegenCpp_GetDataAtLabelVar(node.value) + ";"
+            ELSE
+                PRINT #f, "data_offset = 0;"
+            END IF
+
+        CASE PARSER_NODE_TYPE_READ
+            DIM readTargetIdx AS LONG: readTargetIdx = node.firstChild
+            WHILE readTargetIdx <> 0
+                DIM readType AS LONG: readType = __CodegenCpp_GetNodeType(readTargetIdx)
+                DIM readFixedLen AS LONG: readFixedLen = __CodegenCpp_GetFixedStrLen(readTargetIdx)
+
+                IF readType = SYMBOLS_TYPE_STRING THEN
+                    PRINT #f, "sub_read_string(data, &data_offset, data_size, "
+                    IF readFixedLen > 0 THEN
+                        PRINT #f, "__qb64pe_ensure_fixed_string_target("
+                        __CodegenCpp_GenerateLValueAddress readTargetIdx, f
+                        PRINT #f, ", " + _TRIM$(STR$(readFixedLen)) + ")"
+                    ELSE
+                        PRINT #f, "__qb64pe_ensure_string_target("
+                        __CodegenCpp_GenerateLValueAddress readTargetIdx, f
+                        PRINT #f, ")"
+                    END IF
+                    PRINT #f, ");"
+                ELSE
+                    __CodegenCpp_GenerateExpression readTargetIdx, f
+                    PRINT #f, " = (" + __CodegenCpp_GetStorageCType(readType) + ")"
+
+                    DIM readBits AS LONG: readBits = Symbols_GetTypeSizeBits(readType)
+                    IF readBits = 64 _ANDALSO NOT Symbols_IsFloatType(readType) THEN
+                        IF Symbols_IsUnsignedType(readType) THEN
+                            PRINT #f, "func_read_uint64(data, &data_offset, data_size);"
+                        ELSE
+                            PRINT #f, "func_read_int64(data, &data_offset, data_size);"
+                        END IF
+                    ELSE
+                        PRINT #f, "func_read_float(data, &data_offset, data_size, " + __CodegenCpp_GetInputTypeFlags(readType) + ");"
+                    END IF
+                END IF
+
+                readTargetIdx = Parser_Nodes(readTargetIdx).nextSibling
+            WEND
+
+        CASE PARSER_NODE_TYPE_DATA
+            ' Compile-time only
 
         CASE PARSER_NODE_TYPE_INPUT
             DIM promptIdx AS LONG: promptIdx = node.firstChild
@@ -3746,6 +4244,23 @@ SUB __CodegenCpp_GenerateProcedures (nodeIdx AS LONG, f AS LONG)
     END SELECT
 END SUB
 
+SUB __CodegenCpp_WriteMainErrFile
+    DIM text AS STRING: text = "if (!error_handler_history) error_handler_history = qbs_new(0, 0);" + _CHR_LF
+    text = text + "if (error_occurred){ error_occurred=0;" + _CHR_LF
+
+    DIM i AS LONG
+    FOR i = 1 TO __CodegenCpp_ErrorHandlerCount
+        IF LEN(__CodegenCpp_ErrorHandlerLabelNames(i)) > 0 THEN
+            text = text + "if (error_goto_line==" + _TRIM$(STR$(__CodegenCpp_ErrorHandlerIds(i))) + "){error_handling=1; goto " + __CodegenCpp_GetLabelCName(__CodegenCpp_ErrorHandlerLabelNames(i)) + ";}" + _CHR_LF
+        END IF
+    NEXT
+
+    text = text + "exit(99);" + _CHR_LF
+    text = text + "}" 
+
+    __CodegenCpp_WriteFile "internal/temp/mainerr.txt", text
+END SUB
+
 SUB CodegenCpp_Process
     Logger_Info "CodegenCpp_Process"
     DIM consoleEnabled AS LONG: consoleEnabled = _IIF(__Preprocessor_ConsoleMode > 0, 1, 0)
@@ -3754,6 +4269,11 @@ SUB CodegenCpp_Process
     DIM assertsEnabled AS LONG: assertsEnabled = _IIF(__Preprocessor_Asserts, 1, 0)
     DIM compilerVersion AS STRING: compilerVersion = Version_GetValue
     IF LEN(compilerVersion) = 0 THEN compilerVersion = VERSION_BASE
+
+    __CodegenCpp_ResetErrorHandlerState
+    __CodegenCpp_AssignErrorHandlerIds Parser_ASTRoot
+
+    __CodegenCpp_BuildDataTables Parser_ASTRoot
     
     ' Generate all required files
     DIM fg AS LONG: fg = FREEFILE
@@ -3763,8 +4283,8 @@ SUB CodegenCpp_Process
     PRINT #fg, "int32 screen_hide_startup=" + _TRIM$(STR$(screenHideStartup)) + ";"
     PRINT #fg, "int32 asserts=" + _TRIM$(STR$(assertsEnabled)) + ";"
     PRINT #fg, "int32 vwatch=0;"
-    PRINT #fg, "ptrszint data_size=0;"
-    PRINT #fg, "uint8 *data=(uint8*)calloc(1,1);"
+    __CodegenCpp_WriteDataGlobals fg
+    PRINT #fg, "extern uint32 r;"
     PRINT #fg, "static inline mem_block __qb64pe_make_mem_block(intptr_t offset, intptr_t size, int32_t type, intptr_t elementsize) { mem_block block = func__mem_at_offset(offset, size); block.type = type; block.elementsize = elementsize; return block; }"
     PRINT #fg, "static inline void __qb64pe_memput(mem_block *blk, intptr_t off, void *src, intptr_t bytes) { void *dst = func__memget(blk, off, bytes); if (dst != NULL) memcpy(dst, src, bytes); }"
     PRINT #fg, "static inline void __qb64pe_memget(mem_block *blk, intptr_t off, void *dst, intptr_t bytes) { void *src = func__memget(blk, off, bytes); if (src != NULL) memcpy(dst, src, bytes); }"
@@ -3801,7 +4321,7 @@ SUB CodegenCpp_Process
     __CodegenCpp_WriteFile "internal/temp/onkey.txt", ""
     __CodegenCpp_WriteFile "internal/temp/ontimer.txt", ""
     __CodegenCpp_WriteFile "internal/temp/maindata.txt", ""
-    __CodegenCpp_WriteFile "internal/temp/mainerr.txt", "if (!error_handler_history) error_handler_history = qbs_new(0, 0);" + _CHR_LF + "if (error_occurred){" + _CHR_LF + "error_occurred=0;" + _CHR_LF + "exit(99);" + _CHR_LF + "}"
+    __CodegenCpp_WriteMainErrFile
     __CodegenCpp_WriteFile "internal/temp/runline.txt", ""
     __CodegenCpp_WriteFile "internal/temp/ontimerj.txt", ""
     __CodegenCpp_WriteFile "internal/temp/onkeyj.txt", ""
