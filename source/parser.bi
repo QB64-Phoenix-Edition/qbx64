@@ -690,13 +690,13 @@ FUNCTION __Parser_ParseDimStatement& (fileName AS STRING, lineNumber AS LONG, is
         DIM bindPlainName AS _BYTE: bindPlainName = (itemTypeHadAs _ANDALSO NOT hasExplicitSuffix)
         DIM storedName AS STRING
         IF bindPlainName THEN
-            IF isStatic _ANDALSO LEN(__Parser_CurrentProcedure) > 0 THEN
+            IF __Parser_UseScopedLocalStorage(isShared) THEN
                 storedName = Symbols_MakeScopedLocalName(__Parser_CurrentProcedure, varName)
             ELSE
                 storedName = __Symbols_EncodeDots(__Symbols_StripSuffix(varName))
             END IF
         ELSE
-            storedName = __Parser_GetTypedStoredName(varName, dt, isStatic)
+            storedName = __Parser_GetTypedStoredName(varName, dt, __Parser_UseScopedLocalStorage(isShared))
         END IF
         Parser_Nodes(dimNode).value = storedName
 
@@ -905,12 +905,26 @@ FUNCTION __Parser_GetNameTypeFromSuffix%% (nameWithSuffix AS STRING)
     __Parser_GetNameTypeFromSuffix = SYMBOLS_TYPE_SINGLE
 END FUNCTION
 
+FUNCTION __Parser_UseScopedLocalStorage%% (isShared AS _BYTE)
+    __Parser_UseScopedLocalStorage = (LEN(__Parser_CurrentProcedure) > 0 _ANDALSO NOT isShared)
+END FUNCTION
+
 FUNCTION __Parser_GetTypedStoredName$ (nameWithSuffix AS STRING, dataType AS LONG, useScopedLocal AS _BYTE)
     DIM storedName AS STRING: storedName = Symbols_MakeTypedName(__Symbols_StripSuffix(nameWithSuffix), dataType)
     IF useScopedLocal _ANDALSO LEN(__Parser_CurrentProcedure) > 0 THEN
         __Parser_GetTypedStoredName = Symbols_MakeScopedLocalName(__Parser_CurrentProcedure, storedName)
     ELSE
         __Parser_GetTypedStoredName = storedName
+    END IF
+END FUNCTION
+
+FUNCTION __Parser_IsOuterSymbolVisible%% (symIdx AS LONG)
+    IF symIdx = 0 THEN EXIT FUNCTION
+
+    IF LEN(__Parser_CurrentProcedure) = 0 THEN
+        __Parser_IsOuterSymbolVisible = _TRUE
+    ELSE
+        __Parser_IsOuterSymbolVisible = (Symbols_Symbols(symIdx).isShared _ORELSE Symbols_Symbols(symIdx).isConstant)
     END IF
 END FUNCTION
 
@@ -929,7 +943,7 @@ FUNCTION __Parser_GetPlainBindingIdx& (nameWithSuffix AS STRING)
     END IF
 
     DIM globalIdx AS LONG: globalIdx = Symbols_GetIdx(__Symbols_StripSuffix(nameWithSuffix))
-    IF globalIdx <> 0 _ANDALSO Symbols_Symbols(globalIdx).bindPlainName THEN
+    IF globalIdx <> 0 _ANDALSO Symbols_Symbols(globalIdx).bindPlainName _ANDALSO __Parser_IsOuterSymbolVisible(globalIdx) THEN
         IF explicitType = SYMBOLS_TYPE_UNKNOWN _ORELSE Symbols_Symbols(globalIdx).dataType = explicitType THEN
             __Parser_GetPlainBindingIdx = globalIdx
             EXIT FUNCTION
@@ -1332,10 +1346,13 @@ FUNCTION __Parser_ResolveIdentifierName$ (nameWithSuffix AS STRING)
 
     DIM globalTypedName AS STRING: globalTypedName = __Parser_GetTypedStoredName(nameWithSuffix, resolvedType, _FALSE)
     DIM globalTypedIdx AS LONG: globalTypedIdx = Symbols_GetIdx(globalTypedName)
-    IF globalTypedIdx <> 0 THEN
+    DIM defaultTypedName AS STRING: defaultTypedName = globalTypedName
+    IF __Parser_UseScopedLocalStorage(_FALSE) THEN defaultTypedName = localTypedName
+
+    IF globalTypedIdx <> 0 _ANDALSO __Parser_IsOuterSymbolVisible(globalTypedIdx) THEN
         __Parser_ResolveIdentifierName = Symbols_Symbols(globalTypedIdx).name
     ELSE
-        __Parser_ResolveIdentifierName = globalTypedName
+        __Parser_ResolveIdentifierName = defaultTypedName
     END IF
 END FUNCTION
 
@@ -1645,7 +1662,7 @@ FUNCTION __Parser_ParsePrimary&
             IF nodeType = PARSER_NODE_TYPE_ARRAY_ACCESS _ANDALSO resolvedSymIdx = 0 THEN
                 __Parser_ValidateIdentifierName rawName, ti.fileName, callTokenIdx, "Invalid variable name"
                 DIM implicitArrayType AS LONG: implicitArrayType = __Parser_GetNameTypeFromSuffix(rawName)
-                resolvedName = __Parser_GetTypedStoredName(rawName, implicitArrayType, _FALSE)
+                resolvedName = __Parser_GetTypedStoredName(rawName, implicitArrayType, __Parser_UseScopedLocalStorage(_FALSE))
                 Parser_Nodes(callNode).value = resolvedName
                 resolvedSymIdx = Symbols_GetIdx(resolvedName)
                 IF resolvedSymIdx = 0 THEN
@@ -1677,7 +1694,7 @@ FUNCTION __Parser_ParsePrimary&
                     END IF
 
                     DIM implicitType AS LONG: implicitType = __Parser_GetNameTypeFromSuffix(rawName)
-                    resolvedName = __Parser_GetTypedStoredName(rawName, implicitType, _FALSE)
+                    resolvedName = __Parser_GetTypedStoredName(rawName, implicitType, __Parser_UseScopedLocalStorage(_FALSE))
                     resolvedSymIdx = Symbols_GetIdx(resolvedName)
                     IF resolvedSymIdx = 0 THEN
                         resolvedSymIdx = Symbols_Add(resolvedName, implicitType, _FALSE, LEN(__Parser_CurrentProcedure) = 0)
@@ -2968,6 +2985,7 @@ FUNCTION __Parser_ParseStatement&
                         __Parser_ReportError "Variable '" + loopVar + "' (" + __Parser_GetTypeDisplayName(__Parser_GetNameTypeFromSuffix(loopVar)) + ") not defined", loopVarToken
                     END IF
                     DIM loopVarType AS LONG: loopVarType = __Parser_GetNameTypeFromSuffix(loopVar)
+                    storedLoopVar = __Parser_GetTypedStoredName(loopVar, loopVarType, __Parser_UseScopedLocalStorage(_FALSE))
                     loopSymIdx = Symbols_Add(storedLoopVar, loopVarType, _FALSE, LEN(__Parser_CurrentProcedure) = 0)
                     Symbols_Symbols(loopSymIdx).bindPlainName = _FALSE
                     Symbols_Symbols(loopSymIdx).udtName = Symbols_GetBuiltinUDTName(loopVarType)
@@ -3047,7 +3065,7 @@ FUNCTION __Parser_ParseStatement&
                         __Parser_ReportError "Variable '" + targetRawName + "' (" + __Parser_GetTypeDisplayName(__Parser_GetNameTypeFromSuffix(targetRawName)) + ") not defined", startPeekT
                     END IF
                     DIM targetType AS LONG: targetType = __Parser_GetNameTypeFromSuffix(targetRawName)
-                    targetName = __Parser_GetTypedStoredName(targetRawName, targetType, _FALSE)
+                    targetName = __Parser_GetTypedStoredName(targetRawName, targetType, __Parser_UseScopedLocalStorage(_FALSE))
                     Parser_Nodes(targetNode).value = targetName
                     targetSymIdx = Symbols_Add(targetName, targetType, _FALSE, LEN(__Parser_CurrentProcedure) = 0)
                     Symbols_Symbols(targetSymIdx).bindPlainName = _FALSE
