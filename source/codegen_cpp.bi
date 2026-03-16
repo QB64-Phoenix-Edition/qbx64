@@ -2732,6 +2732,9 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
             
         CASE PARSER_NODE_TYPE_SYSTEM
             PRINT #f, "exit(0);"
+
+        CASE PARSER_NODE_TYPE_EXIT
+            PRINT #f, "goto exit_subfunc;"
             
         CASE PARSER_NODE_TYPE_CONST
             ' Initialize string constants in main.txt

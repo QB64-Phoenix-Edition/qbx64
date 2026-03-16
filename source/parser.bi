@@ -46,6 +46,7 @@ CONST PARSER_NODE_TYPE_REDIM = 37
 CONST PARSER_NODE_TYPE_PRINT_USING = 38
 CONST PARSER_NODE_TYPE_REDIM_PRESERVE = 39
 CONST PARSER_NODE_TYPE_FILE_PRINT_USING = 40
+CONST PARSER_NODE_TYPE_EXIT = 41
 
 TYPE Parser_Node
     nodeType AS LONG
@@ -67,6 +68,7 @@ DIM SHARED __Parser_LastBitLength AS LONG
 DIM SHARED __Parser_LastTypeStartToken AS LONG
 DIM SHARED __Parser_LastTypeHadAs AS _BYTE
 DIM SHARED __Parser_CurrentProcedure AS STRING
+DIM SHARED __Parser_CurrentProcedureNodeType AS LONG
 DIM SHARED __Parser_ArrayBase AS LONG
 DIM SHARED __Parser_OptionExplicit AS _BYTE
 DIM SHARED __Parser_OptionExplicitArray AS _BYTE
@@ -89,6 +91,7 @@ SUB Parser_Reset
     __Parser_LastTypeStartToken = 0
     __Parser_LastTypeHadAs = _FALSE
     __Parser_CurrentProcedure = ""
+    __Parser_CurrentProcedureNodeType = 0
     __Parser_OptionExplicit = _FALSE
     __Parser_OptionExplicitArray = _FALSE
     __Parser_KnownProcedureCount = 0
@@ -2102,6 +2105,13 @@ FUNCTION __Parser_ConsumeStatementTerminator%% ()
     END IF
 END FUNCTION
 
+FUNCTION __Parser_PreviousTokenIsEol%% ()
+    IF __Parser_CurrentToken <= 1 THEN EXIT FUNCTION
+    IF __Parser_CurrentToken - 1 > Lexer_TokenCount THEN EXIT FUNCTION
+
+    __Parser_PreviousTokenIsEol = (Lexer_Tokens(__Parser_CurrentToken - 1).tokenType = LEXER_TOKEN_TYPE_EOL)
+END FUNCTION
+
 FUNCTION __Parser_ParseIfStmt& (fileName AS STRING, lineNumber AS LONG)
     DIM dummyRes AS _BYTE
     DIM ifNode AS LONG: ifNode = Parser_NewNode(PARSER_NODE_TYPE_IF, "", fileName, lineNumber)
@@ -2188,6 +2198,7 @@ FUNCTION __Parser_ParseIfStmt& (fileName AS STRING, lineNumber AS LONG)
             __Parser_PopPendingImplicitDecls
             IF stmtS <> 0 THEN Parser_AddChild thenBlockS, stmtS
             IF __Parser_CurrentToken = startThenStmtT THEN __Parser_CurrentToken = __Parser_CurrentToken + 1
+            IF __Parser_PreviousTokenIsEol THEN EXIT WHILE
         WEND
         __Parser_StopAtElseDepth = __Parser_StopAtElseDepth - 1
 
@@ -2206,6 +2217,7 @@ FUNCTION __Parser_ParseIfStmt& (fileName AS STRING, lineNumber AS LONG)
                 __Parser_PopPendingImplicitDecls
                 IF elseStmtS <> 0 THEN Parser_AddChild elseBlockS, elseStmtS
                 IF __Parser_CurrentToken = startElseStmtT THEN __Parser_CurrentToken = __Parser_CurrentToken + 1
+                IF __Parser_PreviousTokenIsEol THEN EXIT WHILE
             WEND
         END IF
 
@@ -2676,7 +2688,9 @@ FUNCTION __Parser_ParseStatement&
                 
                 DIM procNode AS LONG: procNode = Parser_NewNode(_IIF(isFunc, PARSER_NODE_TYPE_FUNCTION, PARSER_NODE_TYPE_SUB), procName, t.fileName, t.lineNumber)
                 DIM prevProcedure AS STRING: prevProcedure = __Parser_CurrentProcedure
+                DIM prevProcedureNodeType AS LONG: prevProcedureNodeType = __Parser_CurrentProcedureNodeType
                 __Parser_CurrentProcedure = __Symbols_StripSuffix(procName)
+                __Parser_CurrentProcedureNodeType = Parser_Nodes(procNode).nodeType
                 IF isFunc THEN
                     DIM funcResultName AS STRING: funcResultName = Symbols_MakeScopedLocalName(__Parser_CurrentProcedure, procName)
                     DIM symIdxResult AS LONG: symIdxResult = Symbols_Add(funcResultName, procType, _FALSE, _FALSE)
@@ -2767,6 +2781,7 @@ FUNCTION __Parser_ParseStatement&
                     IF __Parser_CurrentToken = startBT THEN __Parser_CurrentToken = __Parser_CurrentToken + 1
                 WEND
                 __Parser_CurrentProcedure = prevProcedure
+                __Parser_CurrentProcedureNodeType = prevProcedureNodeType
                 
                 __Parser_ParseStatement = procNode
                 EXIT FUNCTION
@@ -2780,6 +2795,30 @@ FUNCTION __Parser_ParseStatement&
             __Parser_CurrentToken = __Parser_CurrentToken + 1
             dummyRes = __Parser_Consume(LEXER_TOKEN_TYPE_EOL)
             __Parser_ParseStatement = Parser_NewNode(PARSER_NODE_TYPE_SYSTEM, "", t.fileName, t.lineNumber)
+            EXIT FUNCTION
+        ELSEIF k = "EXIT" THEN
+            __Parser_CurrentToken = __Parser_CurrentToken + 1
+            IF NOT __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) THEN
+                __Parser_ReportError "Expected SUB or FUNCTION", __Parser_CurrentToken
+            END IF
+
+            DIM exitKind AS STRING: exitKind = UCASE$(Lexer_Tokens(__Parser_CurrentToken).value)
+            IF exitKind <> "SUB" _ANDALSO exitKind <> "FUNCTION" THEN
+                __Parser_ReportError "Expected SUB or FUNCTION", __Parser_CurrentToken
+            END IF
+            IF LEN(__Parser_CurrentProcedure) = 0 _ORELSE __Parser_CurrentProcedureNodeType = 0 THEN
+                __Parser_ReportError "EXIT " + exitKind + " can only be used inside a procedure", __Parser_CurrentToken
+            END IF
+            IF exitKind = "SUB" _ANDALSO __Parser_CurrentProcedureNodeType <> PARSER_NODE_TYPE_SUB THEN
+                __Parser_ReportError "EXIT SUB can only be used inside SUB", __Parser_CurrentToken
+            END IF
+            IF exitKind = "FUNCTION" _ANDALSO __Parser_CurrentProcedureNodeType <> PARSER_NODE_TYPE_FUNCTION THEN
+                __Parser_ReportError "EXIT FUNCTION can only be used inside FUNCTION", __Parser_CurrentToken
+            END IF
+
+            __Parser_CurrentToken = __Parser_CurrentToken + 1
+            dummyRes = __Parser_ConsumeStatementTerminator
+            __Parser_ParseStatement = Parser_NewNode(PARSER_NODE_TYPE_EXIT, exitKind, t.fileName, t.lineNumber)
             EXIT FUNCTION
         ELSEIF k = "IF" THEN
             __Parser_CurrentToken = __Parser_CurrentToken + 1
