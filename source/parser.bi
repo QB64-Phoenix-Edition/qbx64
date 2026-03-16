@@ -3,6 +3,7 @@ $INCLUDEONCE
 '$INCLUDE:'lexer.bi'
 '$INCLUDE:'symbols.bi'
 '$INCLUDE:'const_eval.bi'
+'$INCLUDE:'call_names.bi'
 
 ' AST Node types
 CONST PARSER_NODE_TYPE_UNKNOWN = 0
@@ -2636,7 +2637,7 @@ FUNCTION __Parser_ParseGetStatement&
         DIM coordExpr AS LONG
         DIM targetExpr AS LONG
 
-        getNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, "__GRAPHICS_GET", t.fileName, t.lineNumber)
+        getNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, CALLNAME_GRAPHICS_GET, t.fileName, t.lineNumber)
 
         IF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "STEP" THEN
             graphicsGetFlags = graphicsGetFlags + 1
@@ -2785,7 +2786,7 @@ END FUNCTION
 FUNCTION __Parser_ParseLineStatement&
     DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
     DIM dummyRes AS _BYTE
-    DIM lineNode AS LONG: lineNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, "__GRAPHICS_LINE", t.fileName, t.lineNumber)
+    DIM lineNode AS LONG: lineNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, CALLNAME_GRAPHICS_LINE, t.fileName, t.lineNumber)
 
     DIM passed AS LONG
     DIM x1Node AS LONG
@@ -2958,7 +2959,7 @@ FUNCTION __Parser_ParseLineInputStatement&
         IF NOT __Parser_IsInputTargetNode(targetNode) THEN __Parser_ReportError "Expected string variable", varStartToken
         IF Parser_GetNodeType(targetNode) <> SYMBOLS_TYPE_STRING THEN __Parser_ReportError "Expected string variable", varStartToken
 
-        DIM fileLineNode AS LONG: fileLineNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, "__FILE_LINE_INPUT_STRING", t.fileName, t.lineNumber)
+        DIM fileLineNode AS LONG: fileLineNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, CALLNAME_FILE_LINE_INPUT_STRING, t.fileName, t.lineNumber)
         Parser_AddChild fileLineNode, fileNoNode
         Parser_AddChild fileLineNode, targetNode
 
@@ -2990,7 +2991,7 @@ FUNCTION __Parser_ParseLineInputStatement&
     IF NOT __Parser_IsInputTargetNode(varNode) THEN __Parser_ReportError "Expected string variable", varStartToken
     IF Parser_GetNodeType(varNode) <> SYMBOLS_TYPE_STRING THEN __Parser_ReportError "Expected string variable", varStartToken
 
-    DIM lineInputNode AS LONG: lineInputNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, "__LINE_INPUT", t.fileName, t.lineNumber)
+    DIM lineInputNode AS LONG: lineInputNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, CALLNAME_LINE_INPUT, t.fileName, t.lineNumber)
     Parser_Nodes(lineInputNode).rawValue = _TRIM$(STR$(newlineFlag))
     IF promptNode <> 0 THEN Parser_AddChild lineInputNode, promptNode
     Parser_AddChild lineInputNode, varNode
@@ -3120,7 +3121,7 @@ END FUNCTION
 FUNCTION __Parser_ParseDrawStatement&
     DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
     DIM dummyRes AS _BYTE
-    DIM drawNode AS LONG: drawNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, "__GRAPHICS_DRAW", t.fileName, t.lineNumber)
+    DIM drawNode AS LONG: drawNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, CALLNAME_GRAPHICS_DRAW, t.fileName, t.lineNumber)
 
     __Parser_CurrentToken = __Parser_CurrentToken + 1
     DIM drawExpr AS LONG: drawExpr = __Parser_ParseExpression
@@ -3134,7 +3135,7 @@ END FUNCTION
 FUNCTION __Parser_ParseCircleStatement&
     DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
     DIM dummyRes AS _BYTE
-    DIM circleNode AS LONG: circleNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, "__GRAPHICS_CIRCLE", t.fileName, t.lineNumber)
+    DIM circleNode AS LONG: circleNode = Parser_NewNode(PARSER_NODE_TYPE_CALL, CALLNAME_GRAPHICS_CIRCLE, t.fileName, t.lineNumber)
 
     DIM passed AS LONG
     DIM xNode AS LONG
@@ -3443,10 +3444,10 @@ FUNCTION __Parser_ParseStatement&
             END IF
             EXIT FUNCTION
         ELSEIF k = "PSET" THEN
-            __Parser_ParseStatement = __Parser_ParsePsetPresetStatement("__GRAPHICS_PSET")
+            __Parser_ParseStatement = __Parser_ParsePsetPresetStatement(CALLNAME_GRAPHICS_PSET)
             EXIT FUNCTION
         ELSEIF k = "PRESET" THEN
-            __Parser_ParseStatement = __Parser_ParsePsetPresetStatement("__GRAPHICS_PRESET")
+            __Parser_ParseStatement = __Parser_ParsePsetPresetStatement(CALLNAME_GRAPHICS_PRESET)
             EXIT FUNCTION
         ELSEIF k = "DRAW" THEN
             __Parser_ParseStatement = __Parser_ParseDrawStatement

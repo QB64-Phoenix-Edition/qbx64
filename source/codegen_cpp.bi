@@ -2639,7 +2639,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                     __CodegenCpp_GenerateExpression memFreeNode, f
                     PRINT #f, "));"
                 END IF
-            ELSEIF callName = "__GRAPHICS_GET" THEN
+            ELSEIF callName = CALLNAME_GRAPHICS_GET THEN
                 DIM graphicsGetX1Node AS LONG: graphicsGetX1Node = node.firstChild
                 DIM graphicsGetY1Node AS LONG
                 DIM graphicsGetX2Node AS LONG
@@ -2678,7 +2678,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                     END IF
                     PRINT #f, ", " + _TRIM$(STR$(graphicsGetPassed)) + ");"
                 END IF
-            ELSEIF callName = "__GRAPHICS_LINE" THEN
+            ELSEIF callName = CALLNAME_GRAPHICS_LINE THEN
                 DIM lineX1Node AS LONG: lineX1Node = node.firstChild
                 DIM lineY1Node AS LONG
                 DIM lineX2Node AS LONG
@@ -2712,7 +2712,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                     __CodegenCpp_GenerateExpression lineStyleNode, f
                     PRINT #f, "), " + _TRIM$(STR$(linePassed)) + ");"
                 END IF
-            ELSEIF callName = "__GRAPHICS_PSET" _ORELSE callName = "__GRAPHICS_PRESET" THEN
+            ELSEIF callName = CALLNAME_GRAPHICS_PSET _ORELSE callName = CALLNAME_GRAPHICS_PRESET THEN
                 DIM psetXNode AS LONG: psetXNode = node.firstChild
                 DIM psetYNode AS LONG
                 DIM psetColorNode AS LONG
@@ -2722,7 +2722,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                 IF psetYNode <> 0 THEN psetColorNode = Parser_Nodes(psetYNode).nextSibling
 
                 IF psetXNode <> 0 _ANDALSO psetYNode <> 0 _ANDALSO psetColorNode <> 0 THEN
-                    DIM psetSubName AS STRING: psetSubName = _IIF(callName = "__GRAPHICS_PSET", "sub_pset", "sub_preset")
+                    DIM psetSubName AS STRING: psetSubName = _IIF(callName = CALLNAME_GRAPHICS_PSET, "sub_pset", "sub_preset")
                     PRINT #f, psetSubName + "((float)(";
                     __CodegenCpp_GenerateExpression psetXNode, f
                     PRINT #f, "), (float)(";
@@ -2731,14 +2731,14 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                     __CodegenCpp_GenerateExpression psetColorNode, f
                     PRINT #f, "), " + _TRIM$(STR$(psetPassed)) + ");"
                 END IF
-            ELSEIF callName = "__GRAPHICS_DRAW" THEN
+            ELSEIF callName = CALLNAME_GRAPHICS_DRAW THEN
                 DIM drawStrNode AS LONG: drawStrNode = node.firstChild
                 IF drawStrNode <> 0 THEN
                     PRINT #f, "sub_draw(";
                     __CodegenCpp_GenerateExpression drawStrNode, f
                     PRINT #f, ");"
                 END IF
-            ELSEIF callName = "__LINE_INPUT" THEN
+            ELSEIF callName = CALLNAME_LINE_INPUT THEN
                 DIM lineFirstNode AS LONG: lineFirstNode = node.firstChild
                 DIM linePromptNode AS LONG
                 DIM lineVarNode AS LONG: lineVarNode = lineFirstNode
@@ -2772,7 +2772,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                     PRINT #f, "if (stop_program) end();"
                     PRINT #f, "qbs_cleanup(qbs_tmp_base, 0);"
                 END IF
-            ELSEIF callName = "__FILE_LINE_INPUT_STRING" THEN
+            ELSEIF callName = CALLNAME_FILE_LINE_INPUT_STRING THEN
                 DIM fileLineFileNode AS LONG: fileLineFileNode = node.firstChild
                 DIM fileLineVarNode AS LONG
                 IF fileLineFileNode <> 0 THEN fileLineVarNode = Parser_Nodes(fileLineFileNode).nextSibling
@@ -2793,7 +2793,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                     END IF
                     PRINT #f, "));"
                 END IF
-            ELSEIF callName = "__GRAPHICS_CIRCLE" THEN
+            ELSEIF callName = CALLNAME_GRAPHICS_CIRCLE THEN
                 DIM circleXNode AS LONG: circleXNode = node.firstChild
                 DIM circleYNode AS LONG
                 DIM circleRNode AS LONG
