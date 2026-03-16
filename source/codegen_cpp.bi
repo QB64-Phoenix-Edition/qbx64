@@ -9,6 +9,12 @@ REDIM SHARED __CodegenCpp_LoopExitKinds(0 TO 0) AS STRING
 REDIM SHARED __CodegenCpp_LoopExitLabels(0 TO 0) AS STRING
 DIM SHARED __CodegenCpp_LoopExitDepth AS LONG
 DIM SHARED __CodegenCpp_LoopExitLabelCount AS LONG
+REDIM SHARED __CodegenCpp_GosubIds(0 TO 0) AS LONG
+DIM SHARED __CodegenCpp_GosubCount AS LONG
+
+CONST __CODEGENCPP_INPUTFLAG_ISSTRING = 1073741824
+CONST __CODEGENCPP_INPUTFLAG_ISFLOAT = 536870912
+CONST __CODEGENCPP_INPUTFLAG_ISUNSIGNED = 268435456
 
 FUNCTION __CodegenCpp_GetCType$ (dataType AS LONG)
     SELECT CASE dataType
@@ -128,6 +134,66 @@ FUNCTION __CodegenCpp_GetCPrefix$ (dataType AS LONG)
         CASE SYMBOLS_TYPE_UDT: __CodegenCpp_GetCPrefix = "__udt_"
         CASE ELSE: __CodegenCpp_GetCPrefix = "__long_"
     END SELECT
+END FUNCTION
+
+SUB __CodegenCpp_ResetGosubState
+    __CodegenCpp_GosubCount = 0
+    REDIM __CodegenCpp_GosubIds(0 TO 16) AS LONG
+END SUB
+
+SUB __CodegenCpp_AddGosubId (gosubId AS LONG)
+    DIM i AS LONG
+    IF gosubId <= 0 THEN EXIT SUB
+
+    FOR i = 1 TO __CodegenCpp_GosubCount
+        IF __CodegenCpp_GosubIds(i) = gosubId THEN EXIT SUB
+    NEXT
+
+    __CodegenCpp_GosubCount = __CodegenCpp_GosubCount + 1
+    IF __CodegenCpp_GosubCount > UBOUND(__CodegenCpp_GosubIds) THEN
+        REDIM _PRESERVE __CodegenCpp_GosubIds(0 TO UBOUND(__CodegenCpp_GosubIds) + 16) AS LONG
+    END IF
+    __CodegenCpp_GosubIds(__CodegenCpp_GosubCount) = gosubId
+END SUB
+
+SUB __CodegenCpp_CollectGosubIds (nodeIdx AS LONG, walkIntoProcedures AS _BYTE)
+    IF nodeIdx = 0 THEN EXIT SUB
+
+    DIM node AS Parser_Node: node = Parser_Nodes(nodeIdx)
+    IF node.nodeType = PARSER_NODE_TYPE_GOSUB THEN
+        __CodegenCpp_AddGosubId VAL(node.rawValue)
+    END IF
+
+    IF (node.nodeType = PARSER_NODE_TYPE_FUNCTION _ORELSE node.nodeType = PARSER_NODE_TYPE_SUB) _ANDALSO NOT walkIntoProcedures THEN
+        EXIT SUB
+    END IF
+
+    DIM child AS LONG: child = node.firstChild
+    WHILE child <> 0
+        __CodegenCpp_CollectGosubIds child, walkIntoProcedures
+        child = Parser_Nodes(child).nextSibling
+    WEND
+END SUB
+
+FUNCTION __CodegenCpp_GetLabelCName$ (labelName AS STRING)
+    __CodegenCpp_GetLabelCName = "__qb64pe_label_" + labelName
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetGosubReturnLabel$ (gosubId AS LONG)
+    __CodegenCpp_GetGosubReturnLabel = "__qb64pe_gosub_return_" + _TRIM$(STR$(gosubId))
+END FUNCTION
+
+FUNCTION __CodegenCpp_GetInputTypeFlags$ (dataType AS LONG)
+    DIM typeFlags AS LONG: typeFlags = Symbols_GetTypeSizeBits(dataType)
+
+    IF Symbols_IsFloatType(dataType) THEN
+        typeFlags = typeFlags + __CODEGENCPP_INPUTFLAG_ISFLOAT
+    END IF
+    IF Symbols_IsUnsignedType(dataType) THEN
+        typeFlags = typeFlags + __CODEGENCPP_INPUTFLAG_ISUNSIGNED
+    END IF
+
+    __CodegenCpp_GetInputTypeFlags = _TRIM$(STR$(typeFlags))
 END FUNCTION
 
 FUNCTION __CodegenCpp_FormatNumberLiteral$ (literalValue AS STRING)
@@ -996,6 +1062,12 @@ SUB __CodegenCpp_GenerateAddressOf (nodeIdx AS LONG, f AS LONG)
         __CodegenCpp_GenerateExpression nodeIdx, f
         PRINT #f, "))";
     END IF
+END SUB
+
+SUB __CodegenCpp_GenerateLValueAddress (nodeIdx AS LONG, f AS LONG)
+    PRINT #f, "(&";
+    __CodegenCpp_GenerateExpression nodeIdx, f
+    PRINT #f, ")";
 END SUB
 
 SUB __CodegenCpp_GenerateNodeSizeOf (nodeIdx AS LONG, f AS LONG)
@@ -3045,6 +3117,79 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                 __CodegenCpp_GenerateExpression getTargetIdx, f
                 PRINT #f, ", " + _TRIM$(STR$(_IIF(getArg2Idx <> 0, 1, 0))) + ");"
             END IF
+
+        CASE PARSER_NODE_TYPE_LABEL
+            PRINT #f, __CodegenCpp_GetLabelCName(node.value) + ":;"
+
+        CASE PARSER_NODE_TYPE_GOTO
+            PRINT #f, "goto " + __CodegenCpp_GetLabelCName(node.value) + ";"
+
+        CASE PARSER_NODE_TYPE_GOSUB
+            DIM gosubId AS LONG: gosubId = VAL(node.rawValue)
+            PRINT #f, "if (next_return_point >= return_points) more_return_points();"
+            PRINT #f, "return_point[next_return_point++] = " + _TRIM$(STR$(gosubId)) + ";"
+            PRINT #f, "goto " + __CodegenCpp_GetLabelCName(node.value) + ";"
+            PRINT #f, __CodegenCpp_GetGosubReturnLabel(gosubId) + ":;"
+
+        CASE PARSER_NODE_TYPE_RETURN
+            PRINT #f, "if (!next_return_point) error(3);"
+            IF LEN(node.value) > 0 THEN
+                PRINT #f, "else { --next_return_point; goto " + __CodegenCpp_GetLabelCName(node.value) + "; }"
+            ELSE
+                PRINT #f, "else switch(return_point[--next_return_point]) {"
+                DIM gosubIdx AS LONG
+                FOR gosubIdx = 1 TO __CodegenCpp_GosubCount
+                    PRINT #f, "case " + _TRIM$(STR$(__CodegenCpp_GosubIds(gosubIdx))) + ": goto " + __CodegenCpp_GetGosubReturnLabel(__CodegenCpp_GosubIds(gosubIdx)) + ";"
+                NEXT
+                PRINT #f, "default: error(3); break;"
+                PRINT #f, "}"
+            END IF
+
+        CASE PARSER_NODE_TYPE_INPUT
+            DIM promptIdx AS LONG: promptIdx = node.firstChild
+            DIM inputVarIdx AS LONG: inputVarIdx = promptIdx
+            DIM inputVarCount AS LONG
+
+            IF promptIdx <> 0 _ANDALSO Parser_Nodes(promptIdx).nodeType = PARSER_NODE_TYPE_STRING_LITERAL THEN
+                inputVarIdx = Parser_Nodes(promptIdx).nextSibling
+                PRINT #f, "qbs_print(";
+                __CodegenCpp_GenerateExpression promptIdx, f
+                PRINT #f, ", 0);"
+                IF node.rawValue = ";" THEN
+                    PRINT #f, "qbs_print(qbs_new_txt(" + _CHR_QUOTE + "? " + _CHR_QUOTE + "), 0);"
+                END IF
+            ELSE
+                PRINT #f, "qbs_print(qbs_new_txt(" + _CHR_QUOTE + "? " + _CHR_QUOTE + "), 0);"
+            END IF
+
+            WHILE inputVarIdx <> 0
+                inputVarCount = inputVarCount + 1
+                DIM inputType AS LONG: inputType = __CodegenCpp_GetNodeType(inputVarIdx)
+                IF inputType = SYMBOLS_TYPE_STRING THEN
+                    DIM fixedInputLength AS LONG: fixedInputLength = __CodegenCpp_GetFixedStrLen(inputVarIdx)
+                    PRINT #f, "qbs_input_variabletypes[" + _TRIM$(STR$(inputVarCount)) + "]=" + _TRIM$(STR$(__CODEGENCPP_INPUTFLAG_ISSTRING)) + ";"
+                    PRINT #f, "qbs_input_variableoffsets[" + _TRIM$(STR$(inputVarCount)) + "]=";
+                    IF fixedInputLength > 0 THEN
+                        PRINT #f, "__qb64pe_ensure_fixed_string_target(";
+                        __CodegenCpp_GenerateLValueAddress inputVarIdx, f
+                        PRINT #f, ", " + _TRIM$(STR$(fixedInputLength)) + ");"
+                    ELSE
+                        PRINT #f, "__qb64pe_ensure_string_target(";
+                        __CodegenCpp_GenerateLValueAddress inputVarIdx, f
+                        PRINT #f, ");"
+                    END IF
+                ELSE
+                    PRINT #f, "qbs_input_variabletypes[" + _TRIM$(STR$(inputVarCount)) + "]=" + __CodegenCpp_GetInputTypeFlags(inputType) + ";"
+                    PRINT #f, "qbs_input_variableoffsets[" + _TRIM$(STR$(inputVarCount)) + "]=";
+                    __CodegenCpp_GenerateLValueAddress inputVarIdx, f
+                    PRINT #f, ";"
+                END IF
+                inputVarIdx = Parser_Nodes(inputVarIdx).nextSibling
+            WEND
+
+            PRINT #f, "qbs_input(" + _TRIM$(STR$(inputVarCount)) + ", " + node.value + ");"
+            PRINT #f, "if (stop_program) end();"
+            PRINT #f, "qbs_cleanup(qbs_tmp_base, 0);"
             
         CASE PARSER_NODE_TYPE_END
             IF node.firstChild <> 0 THEN
@@ -3345,6 +3490,8 @@ SUB __CodegenCpp_GenerateProcedures (nodeIdx AS LONG, f AS LONG)
 
             __CodegenCpp_ResetLocalDeclState
             __CodegenCpp_ResetLoopExitState
+            __CodegenCpp_ResetGosubState
+            __CodegenCpp_CollectGosubIds p, _TRUE
             __CodegenCpp_GenerateLocalDecls p, f, _TRUE
             __CodegenCpp_GenStrParamTempInits nodeIdx, f
             PRINT #f, "if (is_error_pending()) goto exit_subfunc;"
@@ -3396,6 +3543,8 @@ SUB CodegenCpp_Process
     PRINT #fg, "static inline void __qb64pe_assign_string(qbs **target, qbs *source) { if (target == NULL) return; if (*target == NULL || *target == nothingstring) *target = qbs_new(0, 0); qbs_set(*target, source != NULL ? source : nothingstring); }"
     PRINT #fg, "static inline void __qb64pe_init_fixed(qbs **target, int32_t length) { if (target == NULL) return; if (*target == NULL || *target == nothingstring) { *target = qbs_new(length, 0); (*target)->fixed = 1; } }"
     PRINT #fg, "static inline void __qb64pe_assign_fixed(qbs **target, int32_t length, qbs *source) { __qb64pe_init_fixed(target, length); qbs_set(*target, source != NULL ? source : nothingstring); }"
+    PRINT #fg, "static inline qbs *__qb64pe_ensure_string_target(qbs **target) { if (target == NULL) return nothingstring; if (*target == NULL || *target == nothingstring) *target = qbs_new(0, 0); return *target; }"
+    PRINT #fg, "static inline qbs *__qb64pe_ensure_fixed_string_target(qbs **target, int32_t length) { __qb64pe_init_fixed(target, length); return target != NULL ? *target : nothingstring; }"
     PRINT #fg, "static inline void __qb64pe_init_qbs_array(qbs **values, intptr_t start, intptr_t count) { if (values == NULL) return; for (intptr_t i = start; i < count; ++i) values[i] = nothingstring; }"
     PRINT #fg, "static inline void __qb64pe_free_qbs_range(qbs **values, intptr_t start, intptr_t count) { if (values == NULL) return; for (intptr_t i = start; i < count; ++i) if (values[i] != NULL && values[i] != nothingstring) qbs_free(values[i]); }"
     PRINT #fg, "static inline void *__qb64pe_redim_preserve(void *ptr, intptr_t oldCount, intptr_t newCount, intptr_t elementSize) { if (ptr == NULL) return calloc((size_t)newCount, (size_t)elementSize); void *resized = realloc(ptr, (size_t)(newCount * elementSize)); if (resized != NULL && newCount > oldCount) memset(((uint8_t*)resized) + oldCount * elementSize, 0, (size_t)((newCount - oldCount) * elementSize)); return resized; }"
@@ -3405,6 +3554,10 @@ SUB CodegenCpp_Process
     PRINT #fg, "static inline qbs *__qb64pe_write_number_qbs(qbs *value) { return qbs_ltrim(value); }"
     PRINT #fg, "static inline qbs *__qb64pe_print_number_qbs(qbs *value) { return qbs_add(value, qbs_new_txt_len(" + _CHR_QUOTE + " " + _CHR_QUOTE + ", 1)); }"
     PRINT #fg, "static inline void __qb64pe_print_console_item(qbs *value, int32_t useMakeFit) { if (useMakeFit) makefit(value); qbs_print(value, 0); }"
+    PRINT #fg, "static inline long double func_sin(long double value) { return std::sin(value); }"
+    PRINT #fg, "static inline long double func_cos(long double value) { return std::cos(value); }"
+    PRINT #fg, "static inline long double func_tan(long double value) { return std::tan(value); }"
+    PRINT #fg, "static inline long double func_atn(long double value) { return std::atan(value); }"
     __CodegenCpp_GenerateGlobals Parser_ASTRoot, fg
     __CodegenCpp_GenUdtInitFns fg
     __CodegenCpp_GenerateProcedures Parser_ASTRoot, fg
@@ -3435,6 +3588,8 @@ SUB CodegenCpp_Process
     END IF
     __CodegenCpp_ResetLocalDeclState
     __CodegenCpp_ResetLoopExitState
+    __CodegenCpp_ResetGosubState
+    __CodegenCpp_CollectGosubIds Parser_ASTRoot, _FALSE
     __CodegenCpp_GenerateLocalDecls Parser_ASTRoot, f, _TRUE
     __CodegenCpp_GenerateGlobalInitializers Parser_ASTRoot, f
     __CodegenCpp_GenerateNode Parser_ASTRoot, f
