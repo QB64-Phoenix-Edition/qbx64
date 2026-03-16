@@ -451,7 +451,7 @@ SUB __Parser_RegisterArrayMetadata (symIdx AS LONG, firstRangeNode AS LONG, isDy
             Symbols_Symbols(symIdx).arrayUpperBoundNode = 0
         END IF
 
-        DIM rangeCount AS LONG: rangeCount = 0
+        DIM rangeCount AS LONG
         DIM walkRangeNode AS LONG: walkRangeNode = firstRangeNode
         WHILE walkRangeNode <> 0
             rangeCount = rangeCount + 1
@@ -1037,7 +1037,7 @@ FUNCTION __Parser_GetValCallType%% (nodeIdx AS LONG)
     IF nodeIdx = 0 THEN EXIT FUNCTION
 
     DIM firstArg AS LONG: firstArg = Parser_Nodes(nodeIdx).firstChild
-    DIM secondArg AS LONG: secondArg = 0
+    DIM secondArg AS LONG
     IF firstArg <> 0 THEN secondArg = Parser_Nodes(firstArg).nextSibling
 
     DIM targetType AS LONG: targetType = __Parser_GetTypeLiteralNodeType(secondArg)
@@ -1075,7 +1075,7 @@ FUNCTION __Parser_GetMinMaxCallType%% (nodeIdx AS LONG)
     IF nodeIdx = 0 THEN EXIT FUNCTION
 
     DIM firstArg AS LONG: firstArg = Parser_Nodes(nodeIdx).firstChild
-    DIM secondArg AS LONG: secondArg = 0
+    DIM secondArg AS LONG
     IF firstArg <> 0 THEN secondArg = Parser_Nodes(firstArg).nextSibling
 
     IF firstArg <> 0 THEN
@@ -1093,8 +1093,8 @@ FUNCTION __Parser_GetClampCallType%% (nodeIdx AS LONG)
     IF nodeIdx = 0 THEN EXIT FUNCTION
 
     DIM firstArg AS LONG: firstArg = Parser_Nodes(nodeIdx).firstChild
-    DIM secondArg AS LONG: secondArg = 0
-    DIM thirdArg AS LONG: thirdArg = 0
+    DIM secondArg AS LONG
+    DIM thirdArg AS LONG
     IF firstArg <> 0 THEN secondArg = Parser_Nodes(firstArg).nextSibling
     IF secondArg <> 0 THEN thirdArg = Parser_Nodes(secondArg).nextSibling
 
@@ -1271,8 +1271,8 @@ FUNCTION Parser_GetNodeType%% (nodeIdx AS LONG)
         CASE PARSER_NODE_TYPE_CALL
             IF UCASE$(node.value) = "_IIF" THEN
                 DIM condIdx AS LONG: condIdx = node.firstChild
-                DIM trueIdx AS LONG: trueIdx = 0
-                DIM falseIdx AS LONG: falseIdx = 0
+                DIM trueIdx AS LONG
+                DIM falseIdx AS LONG
                 IF condIdx <> 0 THEN trueIdx = Parser_Nodes(condIdx).nextSibling
                 IF trueIdx <> 0 THEN falseIdx = Parser_Nodes(trueIdx).nextSibling
 
@@ -1342,8 +1342,8 @@ SUB __Parser_ValidateBitRestrictedCall (callNode AS LONG, tokenIdx AS LONG)
 
     DIM callName AS STRING: callName = UCASE$(Parser_Nodes(callNode).value)
     DIM firstArg AS LONG: firstArg = Parser_Nodes(callNode).firstChild
-    DIM secondArg AS LONG: secondArg = 0
-    DIM thirdArg AS LONG: thirdArg = 0
+    DIM secondArg AS LONG
+    DIM thirdArg AS LONG
     IF firstArg <> 0 THEN secondArg = Parser_Nodes(firstArg).nextSibling
     IF secondArg <> 0 THEN thirdArg = Parser_Nodes(secondArg).nextSibling
 
@@ -1372,9 +1372,6 @@ SUB __Parser_ValidateBitRestrictedCall (callNode AS LONG, tokenIdx AS LONG)
     END SELECT
 END SUB
 
-DECLARE FUNCTION __Parser_ParseExpression& ()
-DECLARE FUNCTION __Parser_IsZeroArgFunction%% (funcName AS STRING)
-
 FUNCTION __Parser_ParsePrimary&
     IF __Parser_Match(LEXER_TOKEN_TYPE_STRING_LITERAL) THEN
         DIM t AS Lexer_Token: t = Lexer_Tokens(__Parser_CurrentToken)
@@ -1392,7 +1389,7 @@ FUNCTION __Parser_ParsePrimary&
         DIM resolvedNameUpper AS STRING: resolvedNameUpper = UCASE$(resolvedName)
         DIM resolvedSymIdx AS LONG: resolvedSymIdx = Symbols_GetIdx(resolvedName)
          
-        DIM baseNode AS LONG: baseNode = 0
+        DIM baseNode AS LONG
         ' Check for function call or array access
         IF __Parser_Match(LEXER_TOKEN_TYPE_SYMBOL) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "(" THEN
             __Parser_CurrentToken = __Parser_CurrentToken + 1
@@ -1450,7 +1447,7 @@ FUNCTION __Parser_ParsePrimary&
                     Symbols_Symbols(resolvedSymIdx).bindPlainName = _FALSE
                     Symbols_Symbols(resolvedSymIdx).udtName = Symbols_GetBuiltinUDTName(implicitArrayType)
                     IF Symbols_IsBitType(implicitArrayType) THEN Symbols_Symbols(resolvedSymIdx).bitLength = 1
-                    DIM implicitArrayArgCount AS LONG: implicitArrayArgCount = 0
+                    DIM implicitArrayArgCount AS LONG
                     DIM implicitArrayArg AS LONG: implicitArrayArg = Parser_Nodes(callNode).firstChild
                     WHILE implicitArrayArg <> 0
                         implicitArrayArgCount = implicitArrayArgCount + 1
@@ -2471,8 +2468,8 @@ FUNCTION __Parser_ParseStatement&
             __Parser_CurrentToken = __Parser_CurrentToken + 1
             DIM doNode AS LONG: doNode = Parser_NewNode(PARSER_NODE_TYPE_DO, "", t.fileName, t.lineNumber)
             
-            DIM condType AS STRING: condType = ""
-            DIM doCond AS LONG: doCond = 0
+            DIM condType AS STRING
+            DIM doCond AS LONG
             IF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) THEN
                 DIM doK AS STRING: doK = UCASE$(Lexer_Tokens(__Parser_CurrentToken).value)
                 IF doK = "WHILE" _ORELSE doK = "UNTIL" THEN
@@ -2801,7 +2798,7 @@ SUB Parser_Parse
     
     Parser_ASTRoot = Parser_NewNode(PARSER_NODE_TYPE_PROGRAM, "ROOT", "", 0)
     
-    DIM lastT AS LONG: lastT = 0
+    DIM lastT AS LONG
     WHILE __Parser_CurrentToken <= Lexer_TokenCount
         IF Lexer_Tokens(__Parser_CurrentToken).tokenType = LEXER_TOKEN_TYPE_EOF THEN EXIT WHILE
         

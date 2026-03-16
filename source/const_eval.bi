@@ -17,24 +17,6 @@ DIM SHARED __ConstEval_StopToken AS LONG
 DIM SHARED __ConstEval_ScopeName AS STRING
 DIM SHARED __ConstEval_ErrorMessage AS STRING
 
-DECLARE FUNCTION __ConstEval_ParseExpression%% (result AS ConstEval_Value)
-DECLARE FUNCTION __ConstEval_ParseLogicalImp%% (result AS ConstEval_Value)
-DECLARE FUNCTION __ConstEval_ParseLogicalEqv%% (result AS ConstEval_Value)
-DECLARE FUNCTION __ConstEval_ParseLogicalXor%% (result AS ConstEval_Value)
-DECLARE FUNCTION __ConstEval_ParseLogicalOr%% (result AS ConstEval_Value)
-DECLARE FUNCTION __ConstEval_ParseLogicalAnd%% (result AS ConstEval_Value)
-DECLARE FUNCTION __ConstEval_ParseNot%% (result AS ConstEval_Value)
-DECLARE FUNCTION __ConstEval_ParseRelation%% (result AS ConstEval_Value)
-DECLARE FUNCTION __ConstEval_ParseAdditive%% (result AS ConstEval_Value)
-DECLARE FUNCTION __ConstEval_ParseModulo%% (result AS ConstEval_Value)
-DECLARE FUNCTION __ConstEval_ParseIntegerDivision%% (result AS ConstEval_Value)
-DECLARE FUNCTION __ConstEval_ParseMultiplication%% (result AS ConstEval_Value)
-DECLARE FUNCTION __ConstEval_ParseUnary%% (result AS ConstEval_Value)
-DECLARE FUNCTION __ConstEval_ParseExponent%% (result AS ConstEval_Value)
-DECLARE FUNCTION __ConstEval_ParsePrimary%% (result AS ConstEval_Value)
-DECLARE FUNCTION __ConstEval_ParseTypeLiteralValue%% (result AS ConstEval_Value)
-DECLARE FUNCTION __ConstEval_InvokeFunction%% (funcName AS STRING, argValues() AS ConstEval_Value, argCount AS LONG, result AS ConstEval_Value)
-
 FUNCTION __ConstEval_IsIntegerType%% (dataType AS LONG)
     SELECT CASE dataType
         CASE SYMBOLS_TYPE_BYTE, SYMBOLS_TYPE_INTEGER, SYMBOLS_TYPE_LONG, SYMBOLS_TYPE_INTEGER64, SYMBOLS_TYPE_BIT

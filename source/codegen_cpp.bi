@@ -3,8 +3,6 @@ $INCLUDEONCE
 '$INCLUDE:'symbols.bi'
 '$INCLUDE:'parser.bi'
 
-DECLARE SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
-
 FUNCTION __CodegenCpp_GetCType$ (dataType AS LONG)
     SELECT CASE dataType
         CASE SYMBOLS_TYPE_LONG: __CodegenCpp_GetCType = "int32_t"
@@ -414,7 +412,7 @@ FUNCTION __CodegenCpp_GetValCallType%% (nodeIdx AS LONG)
     IF nodeIdx = 0 THEN EXIT FUNCTION
 
     DIM firstArg AS LONG: firstArg = Parser_Nodes(nodeIdx).firstChild
-    DIM secondArg AS LONG: secondArg = 0
+    DIM secondArg AS LONG
     IF firstArg <> 0 THEN secondArg = Parser_Nodes(firstArg).nextSibling
 
     DIM targetType AS LONG: targetType = __CodegenCpp_GetTypeLiteralNodeType(secondArg)
@@ -491,7 +489,7 @@ FUNCTION __CodegenCpp_GetMinMaxCallType%% (nodeIdx AS LONG)
     IF nodeIdx = 0 THEN EXIT FUNCTION
 
     DIM firstArg AS LONG: firstArg = Parser_Nodes(nodeIdx).firstChild
-    DIM secondArg AS LONG: secondArg = 0
+    DIM secondArg AS LONG
     IF firstArg <> 0 THEN secondArg = Parser_Nodes(firstArg).nextSibling
 
     IF firstArg <> 0 THEN
@@ -509,8 +507,8 @@ FUNCTION __CodegenCpp_GetClampCallType%% (nodeIdx AS LONG)
     IF nodeIdx = 0 THEN EXIT FUNCTION
 
     DIM firstArg AS LONG: firstArg = Parser_Nodes(nodeIdx).firstChild
-    DIM secondArg AS LONG: secondArg = 0
-    DIM thirdArg AS LONG: thirdArg = 0
+    DIM secondArg AS LONG
+    DIM thirdArg AS LONG
     IF firstArg <> 0 THEN secondArg = Parser_Nodes(firstArg).nextSibling
     IF secondArg <> 0 THEN thirdArg = Parser_Nodes(secondArg).nextSibling
 
@@ -693,8 +691,8 @@ FUNCTION __CodegenCpp_GetNodeType% (nodeIdx AS LONG)
         CASE PARSER_NODE_TYPE_CALL
             IF UCASE$(node.value) = "_IIF" THEN
                 DIM iifCondIdx AS LONG: iifCondIdx = node.firstChild
-                DIM iifTrueIdx AS LONG: iifTrueIdx = 0
-                DIM iifFalseIdx AS LONG: iifFalseIdx = 0
+                DIM iifTrueIdx AS LONG
+                DIM iifFalseIdx AS LONG
                 IF iifCondIdx <> 0 THEN iifTrueIdx = Parser_Nodes(iifCondIdx).nextSibling
                 IF iifTrueIdx <> 0 THEN iifFalseIdx = Parser_Nodes(iifTrueIdx).nextSibling
 
@@ -1255,7 +1253,7 @@ END SUB
 
 SUB __CodegenCpp_GenerateUserCallArguments (procName AS STRING, firstArgNode AS LONG, f AS LONG)
     DIM procNodeIdx AS LONG: procNodeIdx = __CodegenCpp_GetProcedureNode(procName)
-    DIM formalParamNode AS LONG: formalParamNode = 0
+    DIM formalParamNode AS LONG
     IF procNodeIdx <> 0 THEN formalParamNode = Parser_Nodes(procNodeIdx).firstChild
 
     DIM argNode AS LONG: argNode = firstArgNode
@@ -1392,8 +1390,8 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
             DIM fName AS STRING: fName = UCASE$(node.value)
             DIM cppFunc AS STRING
             DIM firstCallArg AS LONG: firstCallArg = node.firstChild
-            DIM secondCallArg AS LONG: secondCallArg = 0
-            DIM thirdCallArg AS LONG: thirdCallArg = 0
+            DIM secondCallArg AS LONG
+            DIM thirdCallArg AS LONG
             IF firstCallArg <> 0 THEN secondCallArg = Parser_Nodes(firstCallArg).nextSibling
             IF secondCallArg <> 0 THEN thirdCallArg = Parser_Nodes(secondCallArg).nextSibling
 
@@ -1444,8 +1442,8 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                 PRINT #f, ")";
                 EXIT SELECT
             ELSEIF fName = "_IIF" THEN
-                DIM iifSecondArg AS LONG: iifSecondArg = 0
-                DIM iifThirdArg AS LONG: iifThirdArg = 0
+                DIM iifSecondArg AS LONG
+                DIM iifThirdArg AS LONG
                 IF firstCallArg <> 0 THEN iifSecondArg = Parser_Nodes(firstCallArg).nextSibling
                 IF iifSecondArg <> 0 THEN iifThirdArg = Parser_Nodes(iifSecondArg).nextSibling
 
@@ -1647,7 +1645,7 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
             END SELECT
              
             PRINT #f, cppFunc + "(";
-            DIM argCount AS LONG: argCount = 0
+            DIM argCount AS LONG
             DIM argCountNode AS LONG: argCountNode = node.firstChild
             WHILE argCountNode <> 0
                 argCount = argCount + 1
@@ -1790,7 +1788,7 @@ END SUB
 SUB __CodegenCpp_GeneratePrintUsingStatement (nodeIdx AS LONG, f AS LONG)
     DIM node AS Parser_Node: node = Parser_Nodes(nodeIdx)
     DIM formatIdx AS LONG: formatIdx = node.firstChild
-    DIM valueIdx AS LONG: valueIdx = 0
+    DIM valueIdx AS LONG
     IF formatIdx <> 0 THEN valueIdx = Parser_Nodes(formatIdx).nextSibling
 
     IF formatIdx = 0 _ORELSE __CodegenCpp_GetNodeType(formatIdx) <> SYMBOLS_TYPE_STRING THEN
@@ -2054,8 +2052,8 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                 END IF
             ELSEIF callName = "_MEMPUT" THEN
                 DIM memPutNode AS LONG: memPutNode = node.firstChild
-                DIM memPutOffsetNode AS LONG: memPutOffsetNode = 0
-                DIM memPutValueNode AS LONG: memPutValueNode = 0
+                DIM memPutOffsetNode AS LONG
+                DIM memPutValueNode AS LONG
                 IF memPutNode <> 0 THEN memPutOffsetNode = Parser_Nodes(memPutNode).nextSibling
                 IF memPutOffsetNode <> 0 THEN memPutValueNode = Parser_Nodes(memPutOffsetNode).nextSibling
 
@@ -2087,8 +2085,8 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                 END IF
             ELSEIF callName = "_MEMGET" THEN
                 DIM memGetNode AS LONG: memGetNode = node.firstChild
-                DIM memGetOffsetNode AS LONG: memGetOffsetNode = 0
-                DIM memGetValueNode AS LONG: memGetValueNode = 0
+                DIM memGetOffsetNode AS LONG
+                DIM memGetValueNode AS LONG
                 IF memGetNode <> 0 THEN memGetOffsetNode = Parser_Nodes(memGetNode).nextSibling
                 IF memGetOffsetNode <> 0 THEN memGetValueNode = Parser_Nodes(memGetOffsetNode).nextSibling
 
@@ -2402,7 +2400,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
 
         CASE PARSER_NODE_TYPE_FILE_PRINT
             DIM fileIdx AS LONG: fileIdx = node.firstChild
-            DIM fileExprIdx AS LONG: fileExprIdx = 0
+            DIM fileExprIdx AS LONG
             IF fileIdx <> 0 THEN fileExprIdx = Parser_Nodes(fileIdx).nextSibling
 
             IF fileIdx <> 0 THEN
@@ -2436,8 +2434,8 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
 
         CASE PARSER_NODE_TYPE_OPEN
             DIM openNameIdx AS LONG: openNameIdx = node.firstChild
-            DIM openFileIdx AS LONG: openFileIdx = 0
-            DIM openLenIdx AS LONG: openLenIdx = 0
+            DIM openFileIdx AS LONG
+            DIM openLenIdx AS LONG
 
             IF openNameIdx <> 0 THEN
                 openFileIdx = Parser_Nodes(openNameIdx).nextSibling
@@ -2643,7 +2641,7 @@ SUB __CodegenCpp_GenerateProcedures (nodeIdx AS LONG, f AS LONG)
         CASE PARSER_NODE_TYPE_FUNCTION, PARSER_NODE_TYPE_SUB
             DIM isFunc AS _BYTE: isFunc = (node.nodeType = PARSER_NODE_TYPE_FUNCTION)
             DIM funcType AS LONG: funcType = SYMBOLS_TYPE_LONG
-            DIM symIdxF AS LONG: symIdxF = 0
+            DIM symIdxF AS LONG
             IF isFunc THEN
                 symIdxF = Symbols_GetIdx(node.value)
                 IF symIdxF <> 0 THEN funcType = Symbols_Symbols(symIdxF).dataType

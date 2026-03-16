@@ -354,7 +354,7 @@ SUB Preprocessor_Process (fileName AS STRING)
     DIM f AS LONG: f = FREEFILE
     OPEN fileName FOR INPUT AS #f
     
-    DIM currentLineNumber AS LONG: currentLineNumber = 0
+    DIM currentLineNumber AS LONG
     
     WHILE NOT EOF(f)
         DIM lineContent AS STRING
