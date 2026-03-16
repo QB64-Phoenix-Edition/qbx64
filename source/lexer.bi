@@ -1,6 +1,7 @@
 $INCLUDEONCE
 
 '$INCLUDE:'preprocessor.bi'
+'$INCLUDE:'keywords.bi'
 
 ' Token types
 CONST LEXER_TOKEN_TYPE_UNKNOWN = 0
@@ -47,8 +48,6 @@ SUB Lexer_AddToken (tokenType AS LONG, value AS STRING, fileName AS STRING, line
     Lexer_Tokens(Lexer_TokenCount).lineNumber = lineNumber
 END SUB
 
-'$INCLUDE:'keywords.bi'
-
 FUNCTION __Lexer_IsAlpha%% (c AS LONG)
     __Lexer_IsAlpha = (c >= __ASCII_UPPER_A _ANDALSO c <= __ASCII_UPPER_Z) _ORELSE (c >= __ASCII_LOWER_A _ANDALSO c <= __ASCII_LOWER_Z) _ORELSE c = _ASC_UNDERSCORE
 END FUNCTION
@@ -75,7 +74,7 @@ SUB Lexer_Process
 
         WHILE j <= n
             DIM c AS LONG: c = ASC(lineContent, j)
-            
+
             IF c = _ASC_SPACE _ORELSE c = _ASC_HT THEN ' Skip whitespace
                 j = j + 1
             ELSEIF c = _ASC_APOSTROPHE THEN ' Comment (ignore rest of line)

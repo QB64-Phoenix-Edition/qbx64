@@ -1,3 +1,5 @@
+' QBX64 - A limit-removing rewrite of QB64-PE
+
 $CONSOLE
 $SCREENHIDE
 _DEFINE A-Z AS LONG

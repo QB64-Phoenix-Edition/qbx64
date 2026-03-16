@@ -7,8 +7,6 @@ $INCLUDEONCE
 '$INCLUDE:'parser.bi'
 '$INCLUDE:'codegen_cpp.bi'
 
-' Compiler pseudo-namespace
-
 DIM SHARED __Compiler_DependencySockets AS _BYTE
 DIM SHARED __Compiler_DependencyZlib AS _BYTE
 

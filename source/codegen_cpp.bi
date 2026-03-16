@@ -2788,7 +2788,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                 ELSEIF childNode.nodeType = PARSER_NODE_TYPE_LABEL THEN
                     __CodegenCpp_GenerateNode child, f
                 ELSE
-                    PRINT #f, "do{" 
+                    PRINT #f, "do{"
                     __CodegenCpp_GenerateNode child, f
                     PRINT #f, "qbs_cleanup(qbs_tmp_base, 0);"
                     PRINT #f, "if(!qbevent)break;evnt(" + _TRIM$(STR$(childNode.lineNumber)) + ", 0, " + _CHR_QUOTE + __CodegenCpp_EscapeString(childNode.fileName) + _CHR_QUOTE + ");}while(r);"
@@ -4256,7 +4256,7 @@ SUB __CodegenCpp_WriteMainErrFile
     NEXT
 
     text = text + "exit(99);" + _CHR_LF
-    text = text + "}" 
+    text = text + "}"
 
     __CodegenCpp_WriteFile "internal/temp/mainerr.txt", text
 END SUB

@@ -1,6 +1,7 @@
 $INCLUDEONCE
 
 '$INCLUDE:'logger.bi'
+'$INCLUDE:'version.bi'
 
 TYPE Preprocessor_Line
     content AS STRING
