@@ -283,6 +283,7 @@ FUNCTION Lexer_GetCharacter$ (stopOnError AS _BYTE)
 - Remove (or increase) 40-character identifier limit
 - LEN(TYPE) support. Example LEN(LOG), LEN(MyUTD), LEN(_MEM).
 - Support both number and constant for STRING * n and _BIT * n.
+- DIM variable initialization at declaration. Example DIM X AS LONG = 2.
 - Support fixed-length UDTs in arrays.
 
 ```basic

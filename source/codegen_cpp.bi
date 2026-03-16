@@ -509,6 +509,20 @@ FUNCTION __CodegenCpp_GetLastPrintSep$ (nodeIdx AS LONG)
     END IF
 END FUNCTION
 
+FUNCTION __CodegenCpp_DimHasFollowingInitAssign%% (dimNodeIdx AS LONG)
+    IF dimNodeIdx = 0 THEN EXIT FUNCTION
+
+    DIM assignNodeIdx AS LONG: assignNodeIdx = Parser_Nodes(dimNodeIdx).nextSibling
+    IF assignNodeIdx = 0 THEN EXIT FUNCTION
+    IF Parser_Nodes(assignNodeIdx).nodeType <> PARSER_NODE_TYPE_ASSIGN THEN EXIT FUNCTION
+
+    DIM targetNodeIdx AS LONG: targetNodeIdx = VAL(Parser_Nodes(assignNodeIdx).value)
+    IF targetNodeIdx = 0 THEN EXIT FUNCTION
+    IF Parser_Nodes(targetNodeIdx).nodeType <> PARSER_NODE_TYPE_IDENTIFIER THEN EXIT FUNCTION
+
+    __CodegenCpp_DimHasFollowingInitAssign = (Parser_Nodes(targetNodeIdx).value = Parser_Nodes(dimNodeIdx).value)
+END FUNCTION
+
 FUNCTION __CodegenCpp_IsPrintLayoutCall%% (nodeIdx AS LONG)
     IF nodeIdx = 0 THEN EXIT FUNCTION
     IF Parser_Nodes(nodeIdx).nodeType <> PARSER_NODE_TYPE_CALL THEN EXIT FUNCTION
@@ -2016,6 +2030,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
             
         CASE PARSER_NODE_TYPE_DIM
             DIM symIdx AS LONG: symIdx = Symbols_GetIdx(node.value)
+            DIM hasInitAssign AS _BYTE: hasInitAssign = __CodegenCpp_DimHasFollowingInitAssign(nodeIdx)
             IF Symbols_Symbols(symIdx).isShared THEN
                 ' Declared in global.txt
             ELSE
@@ -2041,6 +2056,8 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                         __CodegenCpp_GenDeclArrDims Symbols_Symbols(symIdx).arrayRangeNode, f
                         PRINT #f, " = {};"
                     ELSEIF Symbols_Symbols(symIdx).fixedStringLength > 0 THEN
+                        PRINT #f, " = NULL;"
+                    ELSEIF hasInitAssign THEN
                         PRINT #f, " = NULL;"
                     ELSE
                         PRINT #f, " = nothingstring;"
@@ -2071,6 +2088,8 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                         ELSE
                             PRINT #f, " = {0}";
                         END IF
+                    ELSEIF hasInitAssign _ANDALSO Symbols_Symbols(symIdx).dataType <> SYMBOLS_TYPE_MEM THEN
+                        ' Use the explicit assignment that follows instead of forcing a zero initializer.
                     ELSE
                         IF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_MEM THEN
                             PRINT #f, " = {}";
@@ -2725,12 +2744,15 @@ SUB __CodegenCpp_GenerateGlobals (nodeIdx AS LONG, f AS LONG)
             
         CASE PARSER_NODE_TYPE_DIM
             DIM symIdx AS LONG: symIdx = Symbols_GetIdx(node.value)
+            DIM hasInitAssign AS _BYTE: hasInitAssign = __CodegenCpp_DimHasFollowingInitAssign(nodeIdx)
             IF Symbols_Symbols(symIdx).isShared THEN
                 IF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_STRING THEN
                     PRINT #f, "qbs *" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value;
                     IF node.firstChild <> 0 THEN
                         __CodegenCpp_GenDeclArrDims node.firstChild, f
                         PRINT #f, " = {};"
+                    ELSEIF hasInitAssign THEN
+                        PRINT #f, ";"
                     ELSE
                         PRINT #f, " = NULL;"
                     END IF
@@ -2753,6 +2775,8 @@ SUB __CodegenCpp_GenerateGlobals (nodeIdx AS LONG, f AS LONG)
                         ELSE
                             PRINT #f, " = {0}";
                         END IF
+                    ELSEIF hasInitAssign _ANDALSO Symbols_Symbols(symIdx).dataType <> SYMBOLS_TYPE_MEM THEN
+                        PRINT #f, ";"
                     ELSE
                         IF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_MEM THEN
                             PRINT #f, " = {}";

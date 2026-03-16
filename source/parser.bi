@@ -582,6 +582,7 @@ FUNCTION __Parser_ParseDimStatement& (fileName AS STRING, lineNumber AS LONG, is
     DIM defaultTypeHadAs AS _BYTE: defaultTypeHadAs = _FALSE
     DIM resultNode AS LONG
     DIM listBlockNode AS LONG
+    DIM allowInitializer AS _BYTE: allowInitializer = (NOT isRedim AND NOT isStatic)
 
     __Parser_LastUDTName = ""
     __Parser_LastFixedStringLength = 0
@@ -660,6 +661,27 @@ FUNCTION __Parser_ParseDimStatement& (fileName AS STRING, lineNumber AS LONG, is
             bitLength = __Parser_LastBitLength
             itemTypeHadAs = __Parser_LastTypeHadAs
         END IF
+
+        DIM initExpr AS LONG: initExpr = 0
+        IF __Parser_Match(LEXER_TOKEN_TYPE_OPERATOR) _ANDALSO Lexer_Tokens(__Parser_CurrentToken).value = "=" THEN
+            IF NOT allowInitializer THEN
+                IF isRedim THEN
+                    __Parser_ReportError "REDIM initializers are not supported", __Parser_CurrentToken
+                ELSE
+                    __Parser_ReportError "STATIC initializers are not supported", __Parser_CurrentToken
+                END IF
+            END IF
+
+            __Parser_CurrentToken = __Parser_CurrentToken + 1
+            initExpr = __Parser_ParseExpression
+            IF initExpr = 0 THEN
+                __Parser_ReportError "Expected initializer expression", __Parser_CurrentToken
+            END IF
+            IF __Parser_Match(LEXER_TOKEN_TYPE_KEYWORD) _ANDALSO UCASE$(Lexer_Tokens(__Parser_CurrentToken).value) = "AS" THEN
+                __Parser_ReportError "Expected AS type before =", __Parser_CurrentToken
+            END IF
+        END IF
+
         IF dt = SYMBOLS_TYPE_UNKNOWN THEN
             dt = __Parser_GetNameTypeFromSuffix(varName)
         END IF
@@ -733,6 +755,23 @@ FUNCTION __Parser_ParseDimStatement& (fileName AS STRING, lineNumber AS LONG, is
             itemResultNode = blockNode
         ELSE
             itemResultNode = dimNode
+        END IF
+
+        IF initExpr <> 0 THEN
+            IF Parser_Nodes(dimNode).firstChild <> 0 THEN
+                __Parser_ReportError "DIM initializer only supports scalar variables", varNameToken
+            END IF
+            IF dt = SYMBOLS_TYPE_UDT _ORELSE dt = SYMBOLS_TYPE_MEM THEN
+                __Parser_ReportError "DIM initializer only supports primitive types", varNameToken
+            END IF
+
+            DIM initBlockNode AS LONG: initBlockNode = Parser_NewNode(PARSER_NODE_TYPE_BLOCK, "DIMINIT", fileName, lineNumber)
+            DIM targetNode AS LONG: targetNode = Parser_NewNode(PARSER_NODE_TYPE_IDENTIFIER, storedName, fileName, lineNumber)
+            DIM assignNode AS LONG: assignNode = Parser_NewNode(PARSER_NODE_TYPE_ASSIGN, _TRIM$(STR$(targetNode)), fileName, lineNumber)
+            Parser_AddChild assignNode, initExpr
+            Parser_AddChild initBlockNode, itemResultNode
+            Parser_AddChild initBlockNode, assignNode
+            itemResultNode = initBlockNode
         END IF
 
         IF resultNode = 0 THEN
