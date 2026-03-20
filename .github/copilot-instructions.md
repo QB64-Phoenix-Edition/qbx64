@@ -65,6 +65,8 @@
   3. `Parser_Parse`
   4. `Codegen_Cpp_Process`
   5. `Compiler_BuildBinary`
+- Compiler sources now live under `source/compiler/`; `source/ide/` is reserved for IDE work. `source/qb64pe.bas` stays at repo-root `source/` as the only `.bas` file.
+- The preprocessor resolves `$INCLUDE` paths relative to the including file (and then as provided), so nested includes inside subdirectories work without adjusting the working directory.
 - `source/preprocessor.bi` expands metacommands such as `$IF`, `$ELSEIF`, `$ELSE`, `$LET`, `$INCLUDE`, and `$INCLUDEONCE`, while preserving original file and line metadata in `Preprocessor_Lines`.
 - `source/lexer.bi` tokenizes the preprocessed lines into shared `Lexer_Tokens`; `source/keywords.bi` is the keyword lookup used to distinguish identifiers from QB64 keywords.
 - `source/parser.bi` builds the AST in `Parser_Nodes` and cooperates with `source/symbols.bi` for symbol and UDT tracking. The symbol table strips suffixes for lookups, so parser/codegen reason about canonical names rather than raw sigils.
@@ -75,7 +77,7 @@
 ## Key conventions
 
 - For rewrite work, default to editing only `source/` unless the user explicitly asks for something else.
-- `source/qb64pe.bas` must remain directly under `source/` and must remain the only `.bas` file. All other rewrite modules should be `.bi`.
+- `source/qb64pe.bas` must remain directly under `source/` and must remain the only `.bas` file. All other rewrite modules should be `.bi` and now live in `source/compiler/` unless they belong to the IDE (then `source/ide/`).
 - Treat each `.bi` as a pseudo-namespace. Use one namespace per file, `snake_case.bi` filenames, and guard include files with `$INCLUDEONCE`.
 - Keep the required header at the top of `source/qb64pe.bas` exactly in this form:
   ```basic

@@ -7,10 +7,10 @@ OPTION _EXPLICIT
 '$STATIC
 OPTION BASE 1
 
-'$INCLUDE:'logger.bi'
-'$INCLUDE:'cli.bi'
-'$INCLUDE:'formatter.bi'
-'$INCLUDE:'compiler.bi'
+'$INCLUDE:'compiler/logger.bi'
+'$INCLUDE:'compiler/cli.bi'
+'$INCLUDE:'compiler/formatter.bi'
+'$INCLUDE:'compiler/compiler.bi'
 
 ' Entry point for the QB64-PE compiler & IDE
 CLI_Parse

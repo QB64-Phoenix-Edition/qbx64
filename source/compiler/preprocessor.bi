@@ -42,6 +42,47 @@ DIM SHARED __Preprocessor_ScreenHide AS _BYTE
 DIM SHARED __Preprocessor_Asserts AS _BYTE
 DIM SHARED __Preprocessor_Debug AS _BYTE
 
+FUNCTION __Preprocessor_GetLastPathSeparatorPos%% (filePath AS STRING)
+    DIM i AS LONG
+    FOR i = LEN(filePath) TO 1 STEP -1
+        DIM ch AS STRING: ch = MID$(filePath, i, 1)
+        IF ch = "/" _ORELSE ch = "\" THEN
+            __Preprocessor_GetLastPathSeparatorPos = i
+            EXIT FUNCTION
+        END IF
+    NEXT
+END FUNCTION
+
+FUNCTION __Preprocessor_ResolveIncludePath$ (includeFile AS STRING, includingFile AS STRING)
+    IF LEN(includeFile) = 0 THEN EXIT FUNCTION
+
+    DIM firstChar AS STRING: firstChar = LEFT$(includeFile, 1)
+    IF firstChar = "/" _ORELSE firstChar = "\" THEN
+        __Preprocessor_ResolveIncludePath = includeFile
+        EXIT FUNCTION
+    END IF
+
+    IF LEN(includeFile) >= 2 THEN
+        DIM driveSep AS STRING: driveSep = MID$(includeFile, 2, 1)
+        IF driveSep = ":" THEN
+            __Preprocessor_ResolveIncludePath = includeFile
+            EXIT FUNCTION
+        END IF
+    END IF
+
+    DIM lastSep AS LONG: lastSep = __Preprocessor_GetLastPathSeparatorPos(includingFile)
+    IF lastSep > 0 THEN
+        DIM baseDir AS STRING: baseDir = LEFT$(includingFile, lastSep)
+        DIM candidate AS STRING: candidate = baseDir + includeFile
+        IF _FILEEXISTS(candidate) THEN
+            __Preprocessor_ResolveIncludePath = candidate
+            EXIT FUNCTION
+        END IF
+    END IF
+
+    __Preprocessor_ResolveIncludePath = includeFile
+END FUNCTION
+
 FUNCTION __Preprocessor_HasOsTag%% (osTag AS STRING)
     __Preprocessor_HasOsTag = (INSTR(__Preprocessor_OsText, "[" + UCASE$(osTag) + "]") > 0)
 END FUNCTION
@@ -570,8 +611,9 @@ SUB Preprocessor_Process (fileName AS STRING)
                         includeFile = MID$(includeFile, 2, LEN(includeFile) - 2)
                     END IF
 
-                    IF _FILEEXISTS(includeFile) THEN
-                        Preprocessor_Process includeFile
+                    DIM resolvedInclude AS STRING: resolvedInclude = __Preprocessor_ResolveIncludePath(includeFile, fileName)
+                    IF _FILEEXISTS(resolvedInclude) THEN
+                        Preprocessor_Process resolvedInclude
                     ELSE
                         Logger_Warning "Could not find include file: " + includeFile
                     END IF
