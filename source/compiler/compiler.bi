@@ -4,8 +4,8 @@ $INCLUDEONCE
 '$INCLUDE:'version.bi'
 '$INCLUDE:'preprocessor.bi'
 '$INCLUDE:'lexer.bi'
-'$INCLUDE:'parser/parser.bi'
-'$INCLUDE:'codegen_cpp/codegen.bi'
+'$INCLUDE:'parser.bi'
+'$INCLUDE:'codegen_cpp.bi'
 
 DIM SHARED __Compiler_DependencySockets AS _BYTE
 DIM SHARED __Compiler_DependencyZlib AS _BYTE
