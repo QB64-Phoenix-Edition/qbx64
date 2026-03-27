@@ -75,14 +75,15 @@
 - Current layout is monolithic under `source/compiler/` (e.g., `parser.bi`, `codegen_cpp.bi`); prior parser/codegen subdirectories were reverted. Add new `.bi` files only when required, not proactively.
 - The rewrite IDE should follow gold's overall text-screen structure: menu bar, main editor, status area, and an optional diagnostics/help/debug subwindow instead of a permanently docked side pane.
 - The reusable IDE/TUI layer is currently split as:
-  - `source/ide/tui/tui_core.bi`: reusable ASCII TUI primitives, boxes, fills, prompts, simple modal confirm/input. Prefer `_PRINTSTRING` for rendering work rather than `PRINT`.
-  - `source/ide/ide_state.bi`: IDE layout, pane state, diagnostics, watches, breakpoints, status.
-  - `source/ide/ide_buffer.bi`: text buffer, load/save, cursor movement, scrolling, editing.
-  - `source/ide/ide_render.bi`: pane rendering and syntax highlighting.
-  - `source/ide/ide_input.bi`: key dispatch and IDE command bindings.
+  - `source/ide/tui/tui_core.bi`: reusable ASCII TUI primitives, boxes, fills, prompts, simple modal confirm/input. Prefer `_PRINTSTRING` for rendering work rather than `PRINT`. Uses `_DISPLAY` manual mode (no `_AUTODISPLAY`) — call `Tui_Present` to flip the frame.
+  - `source/ide/ide_state.bi`: IDE layout, pane state, diagnostics, watches, breakpoints, status. Holds `IDEState_ActiveMenu`/`IDEState_MenuSelItem` for the open dropdown.
+  - `source/ide/ide_buffer.bi`: text buffer, load/save, cursor movement, scrolling, editing. Includes `DupLine`, `ToggleComment`, `IndentLine`, `InsertProcStub`, `GotoLine`.
+  - `source/ide/ide_menu.bi`: full 9-menu system (File/Edit/View/Search/Run/Debug/Options/Tools/Help). Must be included BEFORE `ide_render.bi`. Provides `IDEMenu_Init`, `IDEMenu_DrawDropdown`, `IDEMenu_DispatchAction`, hit-test helpers.
+  - `source/ide/ide_render.bi`: pane rendering and syntax highlighting. Draws each menu bar title individually; calls `IDEMenu_DrawDropdown` when a menu is open.
+  - `source/ide/ide_input.bi`: key dispatch and IDE command bindings. Handles mouse (click-to-cursor, scroll wheel, menu bar clicks, dropdown navigation) and keyboard (menu open/close/navigate, editor keys, Ctrl+S save, Ctrl+Home/End, auto-indent on Enter).
   - `source/ide/ide_help.bi`: local help lookup from `internal/help`.
   - `source/ide/ide_back.bi`: syntax/lint/format/build backend integration.
-  - `source/ide/ide_main.bi`: IDE entry loop.
+  - `source/ide/ide_main.bi`: IDE entry loop. Include order: `ide_menu.bi` before `ide_render.bi`.
 - The preprocessor resolves `$INCLUDE` paths relative to the including file (and then as provided), so nested includes inside subdirectories work without adjusting the working directory.
 - The preprocessor also resolves project-relative files against `_STARTDIR$`; this matters for IDE temp-buffer syntax checks and for injected support includes.
 - `source/preprocessor.bi` expands metacommands such as `$IF`, `$ELSEIF`, `$ELSE`, `$LET`, `$INCLUDE`, and `$INCLUDEONCE`, while preserving original file and line metadata in `Preprocessor_Lines`.
@@ -425,8 +426,12 @@ FUNCTION Lexer_GetCharacter$ (stopOnError AS _BYTE)
 ### Current IDE Rewrite Status
 
 - Implemented foundation: reusable ASCII TUI primitives, editor buffer, pane/state model, syntax highlighting, local help lookup, lint pass, formatting command wiring, syntax-check command wiring, breakpoint/watch UI state.
+- Full dropdown menu system implemented: 9 menus (File/Edit/View/Search/Run/Debug/Options/Tools/Help) matching the gold IDE. Mouse click opens menus, hover highlights items, click dispatches actions. Keyboard: Up/Down navigate (skipping separators), Left/Right switch menus, Enter activates, Escape closes.
+- Mouse support: click-to-cursor in editor, scroll wheel scrolling, menu bar and dropdown hit-testing. `_MOUSEX`/`_MOUSEY` return 1-based text column/row in SCREEN 0.
+- Double-buffering via `_DISPLAY` manual mode eliminates screen flicker. `Tui_Present` flips the frame.
+- Editor features: auto-indent on Enter, Ctrl+S save, Ctrl+Home/End, Tab indents 4 spaces, F-key shortcuts.
 - Current backend strategy: prefer `qb64pe_gold.exe` for IDE syntax/format/build commands until the rewrite front end reaches broader language parity.
-- Current gap: debugger UI is scaffolded, but runtime stepping, stack inspection, watch evaluation, and breakpoint execution are not implemented yet.
+- Current gap: debugger UI is scaffolded (breakpoints/watches tracked in state), but runtime stepping, stack inspection, watch evaluation, and breakpoint execution are not implemented yet. Clipboard (cut/copy/paste), undo/redo, and find/replace are also not yet implemented.
 - Current validation reality: compiling rewrite BASIC sources is verified via `./qb64pe_gold.exe -x -w source/qb64pe.bas`; running QB64-produced executables is not reliably verifiable in this headless sandbox.
 
 ### Secondary Goals

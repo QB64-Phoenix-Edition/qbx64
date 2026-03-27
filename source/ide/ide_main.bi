@@ -4,6 +4,7 @@ $INCLUDEONCE
 '$INCLUDE:'ide_buffer.bi'
 '$INCLUDE:'ide_help.bi'
 '$INCLUDE:'ide_back.bi'
+'$INCLUDE:'ide_menu.bi'
 '$INCLUDE:'ide_render.bi'
 '$INCLUDE:'ide_input.bi'
 
@@ -11,6 +12,7 @@ SUB IDE_Start (initialFile AS STRING)
     _ICON
     Tui_Init 120, 40
     IDEState_Init
+    IDEMenu_Init
     IDEBuffer_Init initialFile
 
     IDEState_CompilerExe = IDEBack_FindExe

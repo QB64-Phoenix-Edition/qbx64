@@ -395,3 +395,77 @@ SUB IDEBuffer_GotoLine (targetLine AS LONG)
     IDEBuffer_CurLine = _CLAMP(targetLine, 1, IDEBuffer_LineCount)
     IDEBuffer_CurCol = _CLAMP(IDEBuffer_PrefCol, 1, LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1)
 END SUB
+
+SUB IDEBuffer_DupLine
+    DIM lineText AS STRING
+    DIM curLine AS LONG
+
+    curLine = IDEBuffer_CurLine
+    lineText = IDEBuffer_Lines(curLine)
+    IDEBuffer_CurCol = LEN(lineText) + 1
+    IDEBuffer_InsertLine
+    IDEBuffer_Lines(IDEBuffer_CurLine) = lineText
+    IDEBuffer_CurCol = LEN(lineText) + 1
+    IDEBuffer_Dirty = _TRUE
+    IDEState_RequestDraw
+END SUB
+
+SUB IDEBuffer_ToggleComment
+    DIM lineText AS STRING
+
+    lineText = IDEBuffer_Lines(IDEBuffer_CurLine)
+    IF LEFT$(lineText, 1) = "'" THEN
+        IDEBuffer_Lines(IDEBuffer_CurLine) = MID$(lineText, 2)
+        IF IDEBuffer_CurCol > LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1 THEN
+            IDEBuffer_CurCol = LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1
+        END IF
+    ELSE
+        IDEBuffer_Lines(IDEBuffer_CurLine) = "'" + lineText
+        IDEBuffer_CurCol = IDEBuffer_CurCol + 1
+    END IF
+    IDEBuffer_Dirty = _TRUE
+    IDEState_RequestDraw
+END SUB
+
+SUB IDEBuffer_IndentLine (increase AS _BYTE)
+    DIM lineText AS STRING
+    DIM spaces AS STRING
+
+    spaces = SPACE$(4)
+    lineText = IDEBuffer_Lines(IDEBuffer_CurLine)
+
+    IF increase THEN
+        IDEBuffer_Lines(IDEBuffer_CurLine) = spaces + lineText
+        IDEBuffer_CurCol = IDEBuffer_CurCol + 4
+    ELSEIF LEFT$(lineText, 4) = spaces THEN
+        IDEBuffer_Lines(IDEBuffer_CurLine) = MID$(lineText, 5)
+        IDEBuffer_CurCol = _CLAMP(IDEBuffer_CurCol - 4, 1, LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1)
+    ELSEIF LEFT$(lineText, 1) = " " THEN
+        IDEBuffer_Lines(IDEBuffer_CurLine) = MID$(lineText, 2)
+        IDEBuffer_CurCol = _CLAMP(IDEBuffer_CurCol - 1, 1, LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1)
+    END IF
+    IDEBuffer_Dirty = _TRUE
+    IDEState_RequestDraw
+END SUB
+
+SUB IDEBuffer_InsertProcStub (procName AS STRING, isFunction AS _BYTE)
+    IDEBuffer_GotoLine IDEBuffer_LineCount
+    IDEBuffer_MoveEnd
+    IDEBuffer_InsertLine
+    IDEBuffer_InsertLine
+    IF isFunction THEN
+        IDEBuffer_InsertText "FUNCTION " + procName + "$ ()"
+    ELSE
+        IDEBuffer_InsertText "SUB " + procName + " ()"
+    END IF
+    IDEBuffer_InsertLine
+    IDEBuffer_InsertText "    "
+    IDEBuffer_InsertLine
+    IF isFunction THEN
+        IDEBuffer_InsertText "END FUNCTION"
+    ELSE
+        IDEBuffer_InsertText "END SUB"
+    END IF
+    IDEBuffer_Dirty = _TRUE
+    IDEState_RequestDraw
+END SUB

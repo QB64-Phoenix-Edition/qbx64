@@ -107,11 +107,40 @@ SUB __IDEInput_ClickEditor (mouseCol AS LONG, mouseRow AS LONG)
     IDEState_RequestDraw
 END SUB
 
+SUB __IDEMenu_NavSkipSep (menuIdx AS LONG, direction AS LONG)
+    DIM n AS LONG
+    DIM nextIdx AS LONG
+    DIM tries AS LONG
+
+    n = __IDEMenu_ItemCnt(menuIdx)
+    nextIdx = IDEState_MenuSelItem + direction
+    tries = 0
+
+    DO
+        IF nextIdx < 1 THEN nextIdx = n
+        IF nextIdx > n THEN nextIdx = 1
+        tries = tries + 1
+        IF tries > n THEN EXIT DO
+        IF __IDEMenu_ITitle(menuIdx, nextIdx) <> "---" THEN
+            IDEState_MenuSelItem = nextIdx
+            IDEState_RequestDraw
+            EXIT DO
+        END IF
+        nextIdx = nextIdx + direction
+    LOOP
+END SUB
+
 SUB __IDEInput_HandleMouse
     DIM mouseCol AS LONG
     DIM mouseRow AS LONG
     DIM wheelDelta AS LONG
     DIM btnNow AS _BYTE
+    DIM hitMenu AS LONG
+    DIM hitItem AS LONG
+    DIM actionId AS LONG
+    DIM newSel AS LONG
+    DIM paneTop AS LONG
+    DIM paneBot AS LONG
 
     DO WHILE _MOUSEINPUT
         mouseCol = _MOUSEX
@@ -119,38 +148,127 @@ SUB __IDEInput_HandleMouse
         wheelDelta = _MOUSEWHEEL
         btnNow = _MOUSEBUTTON(1)
 
-        IF wheelDelta <> 0 THEN
+        ' Scroll wheel — only when no menu is open
+        IF wheelDelta <> 0 AND IDEState_ActiveMenu = 0 THEN
             IF IDEState_Focus = IDESTATE_FOCUS_PANE AND IDEState_PaneVisible THEN
-                DIM paneMax AS LONG
-                paneMax = __IDEInput_PaneMax
-                IDEState_PaneScroll = _CLAMP(IDEState_PaneScroll - wheelDelta * 3, 1, paneMax)
+                IDEState_PaneScroll = _CLAMP(IDEState_PaneScroll - wheelDelta * 3, 1, __IDEInput_PaneMax)
             ELSE
                 IDEBuffer_ScrollLine = _CLAMP(IDEBuffer_ScrollLine - wheelDelta * 3, 1, IDEBuffer_LineCount)
             END IF
             IDEState_RequestDraw
         END IF
 
-        IF btnNow AND (__IDEInput_MouseBtnDown = _FALSE) THEN
-            IF IDEState_PaneVisible THEN
-                DIM paneTop AS LONG
-                DIM paneBot AS LONG
-                paneTop = IDEState_PaneRect.y
-                paneBot = IDEState_PaneRect.y + IDEState_PaneRect.h - 1
-                IF mouseRow >= paneTop AND mouseRow <= paneBot THEN
-                    IDEState_Focus = IDESTATE_FOCUS_PANE
-                    IDEState_RequestDraw
-                    __IDEInput_MouseBtnDown = btnNow
-                    _CONTINUE
+        ' Hover: update selected item in open dropdown
+        IF IDEState_ActiveMenu > 0 AND mouseRow >= 3 THEN
+            IF IDEMenu_DropHitX(IDEState_ActiveMenu, mouseCol) THEN
+                newSel = IDEMenu_HitTestDrop(IDEState_ActiveMenu, mouseRow)
+                IF newSel > 0 AND __IDEMenu_ITitle(IDEState_ActiveMenu, newSel) <> "---" THEN
+                    IF newSel <> IDEState_MenuSelItem THEN
+                        IDEState_MenuSelItem = newSel
+                        IDEState_RequestDraw
+                    END IF
                 END IF
             END IF
+        END IF
 
-            IF mouseRow >= IDEState_EditRect.y AND mouseRow < IDEState_EditRect.y + IDEState_EditRect.h THEN
-                __IDEInput_ClickEditor mouseCol, mouseRow
+        ' Click
+        IF btnNow AND (__IDEInput_MouseBtnDown = _FALSE) THEN
+            IF IDEState_ActiveMenu > 0 THEN
+                IF mouseRow = 1 THEN
+                    hitMenu = IDEMenu_HitTestBar(mouseCol)
+                    IF hitMenu = IDEState_ActiveMenu OR hitMenu = 0 THEN
+                        IDEState_ActiveMenu = 0
+                        IDEState_MenuSelItem = 0
+                    ELSE
+                        IDEState_ActiveMenu = hitMenu
+                        IDEState_MenuSelItem = 0
+                    END IF
+                    IDEState_RequestDraw
+                ELSEIF IDEMenu_DropHitX(IDEState_ActiveMenu, mouseCol) THEN
+                    hitItem = IDEMenu_HitTestDrop(IDEState_ActiveMenu, mouseRow)
+                    IF hitItem > 0 AND __IDEMenu_ITitle(IDEState_ActiveMenu, hitItem) <> "---" THEN
+                        actionId = __IDEMenu_IAction(IDEState_ActiveMenu, hitItem)
+                        IDEState_ActiveMenu = 0
+                        IDEState_MenuSelItem = 0
+                        IDEState_RequestDraw
+                        IF actionId > 0 THEN IDEMenu_DispatchAction actionId
+                    END IF
+                ELSE
+                    IDEState_ActiveMenu = 0
+                    IDEState_MenuSelItem = 0
+                    IDEState_RequestDraw
+                    ' Pass click through to editor/pane below
+                    IF mouseRow >= IDEState_EditRect.y AND mouseRow < IDEState_EditRect.y + IDEState_EditRect.h THEN
+                        __IDEInput_ClickEditor mouseCol, mouseRow
+                    END IF
+                END IF
+            ELSE
+                ' No menu open
+                IF mouseRow = 1 THEN
+                    hitMenu = IDEMenu_HitTestBar(mouseCol)
+                    IF hitMenu > 0 THEN
+                        IDEState_ActiveMenu = hitMenu
+                        IDEState_MenuSelItem = 0
+                        IDEState_RequestDraw
+                    END IF
+                ELSE
+                    paneTop = IDEState_PaneRect.y
+                    paneBot = IDEState_PaneRect.y + IDEState_PaneRect.h - 1
+                    IF IDEState_PaneVisible AND mouseRow >= paneTop AND mouseRow <= paneBot THEN
+                        IDEState_Focus = IDESTATE_FOCUS_PANE
+                        IDEState_RequestDraw
+                    ELSEIF mouseRow >= IDEState_EditRect.y AND mouseRow < IDEState_EditRect.y + IDEState_EditRect.h THEN
+                        __IDEInput_ClickEditor mouseCol, mouseRow
+                    END IF
+                END IF
             END IF
         END IF
 
         __IDEInput_MouseBtnDown = btnNow
     LOOP
+END SUB
+
+SUB __IDEInput_HandleMenuKey (keyCode AS LONG)
+    DIM actionId AS LONG
+
+    SELECT CASE keyCode
+        CASE _KEY_UP
+            IF IDEState_MenuSelItem = 0 THEN IDEState_MenuSelItem = 1
+            __IDEMenu_NavSkipSep IDEState_ActiveMenu, -1
+        CASE _KEY_DOWN
+            IF IDEState_MenuSelItem = 0 THEN
+                IDEState_MenuSelItem = 0
+                __IDEMenu_NavSkipSep IDEState_ActiveMenu, 1
+            ELSE
+                __IDEMenu_NavSkipSep IDEState_ActiveMenu, 1
+            END IF
+        CASE _KEY_LEFT
+            IDEState_ActiveMenu = IDEState_ActiveMenu - 1
+            IF IDEState_ActiveMenu < 1 THEN IDEState_ActiveMenu = IDEMENU_COUNT
+            IDEState_MenuSelItem = 0
+            IDEState_RequestDraw
+        CASE _KEY_RIGHT
+            IDEState_ActiveMenu = IDEState_ActiveMenu + 1
+            IF IDEState_ActiveMenu > IDEMENU_COUNT THEN IDEState_ActiveMenu = 1
+            IDEState_MenuSelItem = 0
+            IDEState_RequestDraw
+        CASE 13
+            IF IDEState_MenuSelItem > 0 THEN
+                actionId = __IDEMenu_IAction(IDEState_ActiveMenu, IDEState_MenuSelItem)
+                IDEState_ActiveMenu = 0
+                IDEState_MenuSelItem = 0
+                IDEState_RequestDraw
+                IF actionId > 0 THEN IDEMenu_DispatchAction actionId
+            END IF
+        CASE 27
+            IDEState_ActiveMenu = 0
+            IDEState_MenuSelItem = 0
+            IDEState_RequestDraw
+        CASE ELSE
+            IDEState_ActiveMenu = 0
+            IDEState_MenuSelItem = 0
+            IDEState_RequestDraw
+    END SELECT
 END SUB
 
 SUB __IDEInput_HandlePaneKey (keyCode AS LONG)
@@ -213,11 +331,7 @@ SUB __IDEInput_HandleEditKey (keyCode AS LONG)
             IDEBuffer_PageDown _CLAMP(IDEState_EditRect.h - 2, 1, 999999)
         CASE _KEY_INSERT
             IDEBuffer_InsertMode = NOT IDEBuffer_InsertMode
-            IF IDEBuffer_InsertMode THEN
-                IDEState_SetStatus "Insert mode"
-            ELSE
-                IDEState_SetStatus "Overwrite mode"
-            END IF
+            IDEState_SetStatus _IIF(IDEBuffer_InsertMode, "Insert mode", "Overwrite mode")
         CASE _KEY_DELETE
             IDEBuffer_DeleteChar
         CASE 8
@@ -245,6 +359,12 @@ SUB IDEInput_Handle
 
     keyCode = _KEYHIT
     IF keyCode = 0 THEN EXIT SUB
+
+    ' Menu open — route all keys to menu handler
+    IF IDEState_ActiveMenu > 0 THEN
+        __IDEInput_HandleMenuKey keyCode
+        EXIT SUB
+    END IF
 
     SELECT CASE keyCode
         CASE 27

@@ -2,6 +2,7 @@ $INCLUDEONCE
 
 '$INCLUDE:'ide_state.bi'
 '$INCLUDE:'ide_buffer.bi'
+'$INCLUDE:'ide_menu.bi'
 '$INCLUDE:'../compiler/keywords.bi'
 
 FUNCTION __IDERender_IsAlpha%% (ch AS STRING)
@@ -199,10 +200,22 @@ SUB __IDERender_DrawCodeLine (x AS LONG, y AS LONG, viewW AS LONG, lineText AS S
 END SUB
 
 SUB __IDERender_DrawMenuBar
-    DIM menuText AS STRING
+    DIM i AS LONG
+    DIM fg AS LONG
+    DIM bg AS LONG
 
-    menuText = " QB64-PE  File  Edit  Search  Run  Debug  Options  Help"
-    Tui_WriteAt 1, 1, Tui_PadRight(menuText, IDEState_ScreenW), 0, 7
+    Tui_WriteAt 1, 1, Tui_PadRight(" QB64-PE", IDEState_ScreenW), 0, 7
+
+    FOR i = 1 TO IDEMENU_COUNT
+        IF i = IDEState_ActiveMenu THEN
+            fg = 7
+            bg = 0
+        ELSE
+            fg = 0
+            bg = 7
+        END IF
+        Tui_WriteAt __IDEMenu_TitleX(i) - 2, 1, "  " + __IDEMenu_Title(i), fg, bg
+    NEXT
 END SUB
 
 SUB __IDERender_DrawEditor
@@ -508,6 +521,8 @@ SUB IDERender_Draw
     __IDERender_DrawStatus
     __IDERender_DrawPane
     __IDERender_DrawInfoBar
+
+    IF IDEState_ActiveMenu > 0 THEN IDEMenu_DrawDropdown IDEState_ActiveMenu
 
     gutterDigits = __IDERender_LineNumberDigits
     gutterW = gutterDigits + 2

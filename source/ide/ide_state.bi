@@ -40,6 +40,8 @@ DIM SHARED IDEState_NeedsDraw AS _BYTE
 DIM SHARED IDEState_SyntaxReady AS _BYTE
 DIM SHARED IDEState_LintReady AS _BYTE
 DIM SHARED IDEState_SyntaxOk AS _BYTE
+DIM SHARED IDEState_ActiveMenu AS LONG
+DIM SHARED IDEState_MenuSelItem AS LONG
 
 REDIM SHARED IDEState_Diags(1 TO 1) AS IDEState_Diagnostic
 DIM SHARED IDEState_DiagCount AS LONG
@@ -130,6 +132,8 @@ SUB IDEState_Init
     IDEState_SyntaxReady = _FALSE
     IDEState_LintReady = _FALSE
     IDEState_SyntaxOk = _FALSE
+    IDEState_ActiveMenu = 0
+    IDEState_MenuSelItem = 0
     IDEState_UpdateLayout
 
     IDEState_ClearDiag
@@ -259,5 +263,14 @@ SUB IDEState_AddWatch (watchText AS STRING)
     END IF
     IDEState_Watches(IDEState_WatchCount) = watchText
     IDEState_SetStatus "Added watch: " + watchText
+    IDEState_RequestDraw
+END SUB
+
+SUB IDEState_ClearBreakpoints
+    DIM i AS LONG
+    FOR i = 1 TO IDEState_BreakCount
+        IDEState_Breaks(i) = 0
+    NEXT
+    IDEState_BreakCount = 0
     IDEState_RequestDraw
 END SUB
