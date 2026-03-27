@@ -66,6 +66,7 @@
   4. `Codegen_Cpp_Process`
   5. `Compiler_BuildBinary`
 - Compiler sources now live under `source/compiler/`; `source/ide/` is reserved for IDE work. `source/qb64pe.bas` stays at repo-root `source/` as the only `.bas` file.
+- Current layout is monolithic under `source/compiler/` (e.g., `parser.bi`, `codegen_cpp.bi`); prior parser/codegen subdirectories were reverted. Add new `.bi` files only when required, not proactively.
 - The preprocessor resolves `$INCLUDE` paths relative to the including file (and then as provided), so nested includes inside subdirectories work without adjusting the working directory.
 - `source/preprocessor.bi` expands metacommands such as `$IF`, `$ELSEIF`, `$ELSE`, `$LET`, `$INCLUDE`, and `$INCLUDEONCE`, while preserving original file and line metadata in `Preprocessor_Lines`.
 - `source/lexer.bi` tokenizes the preprocessed lines into shared `Lexer_Tokens`; `source/keywords.bi` is the keyword lookup used to distinguish identifiers from QB64 keywords.
@@ -220,6 +221,7 @@ The compiler must function correctly on:
 - All other files must be `.bi`
 - Use **snake_case** for filenames  
   Example: `lexer.bi`, `code_generator.bi`
+- Subdirectories are permitted when needed, but the current layout keeps parser/codegen monolithic; do not split further unless required.
 
 ### Namespacing
 
