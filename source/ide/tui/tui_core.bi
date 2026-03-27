@@ -96,6 +96,8 @@ SUB Tui_Init (screenWidth AS LONG, screenHeight AS LONG)
     Tui_ScreenH = screenHeight
 
     _CONSOLE OFF
+    PCOPY 3, 0
+    SCREEN , , 3, 0
     _SCREENSHOW
     _AUTODISPLAY
     WIDTH Tui_ScreenW, Tui_ScreenH
@@ -126,7 +128,15 @@ SUB Tui_WriteAt (x AS LONG, y AS LONG, text AS STRING, fg AS LONG, bg AS LONG)
     END IF
 
     COLOR fg, bg
-    _PRINTSTRING (x, y), clipped
+    DIM printed AS LONG
+    DIM chunk AS STRING
+
+    printed = 0
+    DO WHILE printed < LEN(clipped)
+        chunk = MID$(clipped, printed + 1, 60)
+        _PRINTSTRING (x + printed, y), chunk
+        printed = printed + LEN(chunk)
+    LOOP
 END SUB
 
 SUB Tui_FillRect (rect AS Tui_Rect, fillText AS STRING, fg AS LONG, bg AS LONG)
