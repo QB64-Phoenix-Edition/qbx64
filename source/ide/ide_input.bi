@@ -8,6 +8,7 @@ $INCLUDEONCE
 FUNCTION __IDEInput_PaneMax& ()
     DIM itemCount AS LONG
     DIM viewH AS LONG
+    DIM result AS LONG
 
     IF IDEState_PaneVisible = _FALSE THEN
         __IDEInput_PaneMax = 1
@@ -24,8 +25,9 @@ FUNCTION __IDEInput_PaneMax& ()
     END SELECT
 
     viewH = _CLAMP(IDEState_PaneRect.h - 2, 1, 999999)
-    __IDEInput_PaneMax = itemCount - viewH + 1
-    IF __IDEInput_PaneMax < 1 THEN __IDEInput_PaneMax = 1
+    result = itemCount - viewH + 1
+    IF result < 1 THEN result = 1
+    __IDEInput_PaneMax = result
 END FUNCTION
 
 SUB __IDEInput_Save

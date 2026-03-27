@@ -341,3 +341,56 @@ FUNCTION Tui_Confirm%% (title AS STRING, promptText AS STRING)
         END IF
     LOOP
 END FUNCTION
+
+SUB Tui_Message (title AS STRING, messageText AS STRING)
+    DIM box AS Tui_Rect
+    DIM keyCode AS LONG
+
+    box.w = _CLAMP(Tui_ScreenW - 24, 28, 64)
+    box.h = 6
+    box.x = ((Tui_ScreenW - box.w) \ 2) + 1
+    box.y = ((Tui_ScreenH - box.h) \ 2) + 1
+
+    DO
+        Tui_DrawBox box, title, TUI_CLR_FRAME, TUI_CLR_BG
+        Tui_WriteAt box.x + 2, box.y + 2, Tui_PadRight(messageText, box.w - 4), TUI_CLR_TEXT, TUI_CLR_BG
+        Tui_WriteAt box.x + 2, box.y + 3, Tui_PadRight("[OK]", box.w - 4), TUI_CLR_ACTIVE, TUI_CLR_BG
+        LOCATE , , 0
+
+        keyCode = _KEYHIT
+        IF keyCode = 0 THEN
+            _LIMIT 30
+        ELSEIF keyCode = 27 OR keyCode = 13 OR keyCode = 32 THEN
+            EXIT DO
+        END IF
+    LOOP
+END SUB
+
+SUB Tui_DrawList (rect AS Tui_Rect, title AS STRING, itemCount AS LONG, scrollPos AS LONG, focusIdx AS LONG, fg AS LONG, bg AS LONG)
+    DIM viewH AS LONG
+    DIM i AS LONG
+    DIM y AS LONG
+    DIM lineBg AS LONG
+    DIM itemIdx AS LONG
+
+    Tui_DrawBox rect, title, fg, bg
+    viewH = rect.h - 2
+    IF viewH < 1 THEN EXIT SUB
+
+    FOR i = 0 TO viewH - 1
+        y = rect.y + 1 + i
+        itemIdx = scrollPos + i
+        lineBg = bg
+        IF itemIdx = focusIdx THEN lineBg = TUI_CLR_ACTIVE
+
+        Tui_WriteAt rect.x + 1, y, SPACE$(rect.w - 2), TUI_CLR_TEXT, lineBg
+    NEXT
+
+    IF itemCount > viewH THEN
+        DIM maxScroll AS LONG
+        maxScroll = itemCount - viewH + 1
+        IF maxScroll < 1 THEN maxScroll = 1
+        DIM dummy AS LONG
+        dummy = Tui_DrawVScroll(rect.x + rect.w - 1, rect.y + 1, viewH, scrollPos, maxScroll)
+    END IF
+END SUB

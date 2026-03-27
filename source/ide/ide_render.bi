@@ -23,40 +23,50 @@ FUNCTION __IDERender_IsDigit%% (ch AS STRING)
 END FUNCTION
 
 FUNCTION __IDERender_LineNumberDigits& ()
-    __IDERender_LineNumberDigits = LEN(_TOSTR$(IDEBuffer_LineCount))
-    IF __IDERender_LineNumberDigits < 4 THEN __IDERender_LineNumberDigits = 4
+    DIM result AS LONG
+    result = LEN(_TOSTR$(IDEBuffer_LineCount))
+    IF result < 4 THEN result = 4
+    __IDERender_LineNumberDigits = result
 END FUNCTION
 
 FUNCTION __IDERender_LongestLine& ()
     DIM i AS LONG
     DIM lineLen AS LONG
+    DIM maxLen AS LONG
 
+    maxLen = 0
     FOR i = 1 TO IDEBuffer_LineCount
         lineLen = LEN(IDEBuffer_ExpandTabs(IDEBuffer_Lines(i)))
-        IF lineLen > __IDERender_LongestLine THEN __IDERender_LongestLine = lineLen
+        IF lineLen > maxLen THEN maxLen = lineLen
     NEXT
+
+    __IDERender_LongestLine = maxLen
 END FUNCTION
 
 FUNCTION __IDERender_FirstDiagnostic$ ()
+    DIM result AS STRING
     IF IDEState_DiagCount < 1 THEN EXIT FUNCTION
 
-    __IDERender_FirstDiagnostic = IDEState_Diags(1).message
+    result = IDEState_Diags(1).message
     IF IDEState_Diags(1).lineNumber > 0 THEN
-        __IDERender_FirstDiagnostic = "Line " + _TOSTR$(IDEState_Diags(1).lineNumber) + ": " + __IDERender_FirstDiagnostic
+        result = "Line " + _TOSTR$(IDEState_Diags(1).lineNumber) + ": " + result
     END IF
+    __IDERender_FirstDiagnostic = result
 END FUNCTION
 
 FUNCTION __IDERender_PaneName$ ()
+    DIM result AS STRING
     SELECT CASE IDEState_PaneMode
         CASE IDESTATE_PANE_DIAG
-            __IDERender_PaneName = "Diagnostics"
+            result = "Diagnostics"
         CASE IDESTATE_PANE_HELP
-            __IDERender_PaneName = "Help"
+            result = "Help"
         CASE IDESTATE_PANE_DEBUG
-            __IDERender_PaneName = "Debug"
+            result = "Debug"
         CASE ELSE
-            __IDERender_PaneName = "Hidden"
+            result = "Hidden"
     END SELECT
+    __IDERender_PaneName = result
 END FUNCTION
 
 FUNCTION __IDERender_PaneScrollMax& (itemCount AS LONG)
@@ -271,17 +281,17 @@ SUB __IDERender_DrawDiagPane
     DIM lineText AS STRING
     DIM innerW AS LONG
     DIM viewH AS LONG
-    DIM scrollPos AS LONG
+
+    Tui_DrawList IDEState_PaneRect, " " + __IDERender_PaneName + " ", IDEState_DiagCount, IDEState_PaneScroll, 0, TUI_CLR_FRAME, TUI_CLR_BG
 
     innerW = IDEState_PaneRect.w - 2
     viewH = IDEState_PaneRect.h - 2
 
     FOR row = 0 TO viewH - 1
-        y = IDEState_PaneRect.y + 1 + row
-        Tui_WriteAt IDEState_PaneRect.x + 1, y, SPACE$(innerW), TUI_CLR_TEXT, TUI_CLR_BG
-
         idx = IDEState_PaneScroll + row
-        IF idx > IDEState_DiagCount THEN _CONTINUE
+        IF idx > IDEState_DiagCount THEN EXIT FOR
+
+        y = IDEState_PaneRect.y + 1 + row
 
         SELECT CASE IDEState_Diags(idx).severity
             CASE IDESTATE_DIAG_ERROR
@@ -299,8 +309,6 @@ SUB __IDERender_DrawDiagPane
         lineText = lineText + IDEState_Diags(idx).message
         Tui_WriteAt IDEState_PaneRect.x + 1, y, Tui_PadRight(lineText, innerW), fg, TUI_CLR_BG
     NEXT
-
-    scrollPos = Tui_DrawVScroll(IDEState_PaneRect.x + IDEState_PaneRect.w - 1, IDEState_PaneRect.y + 1, IDEState_PaneRect.h - 2, IDEState_PaneScroll, __IDERender_PaneScrollMax(IDEState_DiagCount))
 END SUB
 
 SUB __IDERender_DrawHelpPane
@@ -309,26 +317,30 @@ SUB __IDERender_DrawHelpPane
     DIM y AS LONG
     DIM innerW AS LONG
     DIM viewH AS LONG
-    DIM scrollPos AS LONG
+    DIM titleText AS STRING
+
+    titleText = " " + __IDERender_PaneName
+    IF LEN(IDEState_HelpTopic) > 0 THEN titleText = titleText + " [" + IDEState_HelpTopic + "]"
+    titleText = titleText + " "
+
+    Tui_DrawList IDEState_PaneRect, titleText, IDEState_HelpCount, IDEState_PaneScroll, 0, TUI_CLR_FRAME, TUI_CLR_BG
 
     innerW = IDEState_PaneRect.w - 2
     viewH = IDEState_PaneRect.h - 2
 
     FOR row = 0 TO viewH - 1
-        y = IDEState_PaneRect.y + 1 + row
-        Tui_WriteAt IDEState_PaneRect.x + 1, y, SPACE$(innerW), TUI_CLR_TEXT, TUI_CLR_BG
-
         idx = IDEState_PaneScroll + row
-        IF idx <= IDEState_HelpCount THEN
-            Tui_WriteAt IDEState_PaneRect.x + 1, y, Tui_PadRight(IDEState_HelpLines(idx), innerW), TUI_CLR_TEXT, TUI_CLR_BG
-        END IF
-    NEXT
+        IF idx > IDEState_HelpCount THEN EXIT FOR
 
-    scrollPos = Tui_DrawVScroll(IDEState_PaneRect.x + IDEState_PaneRect.w - 1, IDEState_PaneRect.y + 1, IDEState_PaneRect.h - 2, IDEState_PaneScroll, __IDERender_PaneScrollMax(IDEState_HelpCount))
+        y = IDEState_PaneRect.y + 1 + row
+        Tui_WriteAt IDEState_PaneRect.x + 1, y, Tui_PadRight(IDEState_HelpLines(idx), innerW), TUI_CLR_TEXT, TUI_CLR_BG
+    NEXT
 END SUB
 
 FUNCTION __IDERender_DebugTotal& ()
-    __IDERender_DebugTotal = 5 + IDEState_BreakCount + IDEState_WatchCount
+    DIM result AS LONG
+    result = 5 + IDEState_BreakCount + IDEState_WatchCount
+    __IDERender_DebugTotal = result
 END FUNCTION
 
 SUB __IDERender_GetDebugLine (logicalLine AS LONG, lineText AS STRING, fg AS LONG)
@@ -381,41 +393,27 @@ SUB __IDERender_DrawDebugPane
     DIM fg AS LONG
     DIM logicalLine AS LONG
     DIM totalLines AS LONG
-    DIM scrollPos AS LONG
+
+    totalLines = __IDERender_DebugTotal
+    Tui_DrawList IDEState_PaneRect, " " + __IDERender_PaneName + " ", totalLines, IDEState_PaneScroll, 0, TUI_CLR_FRAME, TUI_CLR_BG
 
     innerW = IDEState_PaneRect.w - 2
     viewH = IDEState_PaneRect.h - 2
-    totalLines = __IDERender_DebugTotal
 
     FOR row = 0 TO viewH - 1
-        y = IDEState_PaneRect.y + 1 + row
-        Tui_WriteAt IDEState_PaneRect.x + 1, y, SPACE$(innerW), TUI_CLR_TEXT, TUI_CLR_BG
-
         logicalLine = IDEState_PaneScroll + row
-        IF logicalLine > totalLines THEN _CONTINUE
+        IF logicalLine > totalLines THEN EXIT FOR
 
+        y = IDEState_PaneRect.y + 1 + row
         lineText = ""
         fg = TUI_CLR_TEXT
         __IDERender_GetDebugLine logicalLine, lineText, fg
         Tui_WriteAt IDEState_PaneRect.x + 1, y, Tui_PadRight(lineText, innerW), fg, TUI_CLR_BG
     NEXT
-
-    scrollPos = Tui_DrawVScroll(IDEState_PaneRect.x + IDEState_PaneRect.w - 1, IDEState_PaneRect.y + 1, IDEState_PaneRect.h - 2, IDEState_PaneScroll, __IDERender_PaneScrollMax(totalLines))
 END SUB
 
 SUB __IDERender_DrawPane
-    DIM titleText AS STRING
-
     IF IDEState_PaneVisible = _FALSE OR IDEState_PaneRect.h < 3 THEN EXIT SUB
-
-    Tui_DrawBox IDEState_PaneRect, "", TUI_CLR_FRAME, TUI_CLR_BG
-    titleText = " " + __IDERender_PaneName
-    IF IDEState_PaneMode = IDESTATE_PANE_HELP AND LEN(IDEState_HelpTopic) > 0 THEN
-        titleText = titleText + " [" + IDEState_HelpTopic + "]"
-    END IF
-    titleText = titleText + " "
-    IF LEN(titleText) > IDEState_PaneRect.w - 4 THEN titleText = LEFT$(titleText, IDEState_PaneRect.w - 4)
-    Tui_WriteAt IDEState_PaneRect.x + 2, IDEState_PaneRect.y, titleText, 1, 7
 
     SELECT CASE IDEState_PaneMode
         CASE IDESTATE_PANE_DIAG

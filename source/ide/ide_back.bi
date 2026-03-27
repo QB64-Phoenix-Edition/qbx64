@@ -4,15 +4,19 @@ $INCLUDEONCE
 '$INCLUDE:'ide_buffer.bi'
 
 FUNCTION __IDEBack_Quote$ (text AS STRING)
-    __IDEBack_Quote = CHR$(34) + text + CHR$(34)
+    DIM result AS STRING
+    result = CHR$(34) + text + CHR$(34)
+    __IDEBack_Quote = result
 END FUNCTION
 
 FUNCTION __IDEBack_TempDir$ ()
+    DIM result AS STRING
     IF INSTR(UCASE$(_OS$), "WIN") > 0 THEN
-        __IDEBack_TempDir = "internal\temp\ide\"
+        result = "internal\temp\ide\"
     ELSE
-        __IDEBack_TempDir = "/tmp/qbx64_ide/"
+        result = "/tmp/qbx64_ide/"
     END IF
+    __IDEBack_TempDir = result
 END FUNCTION
 
 SUB __IDEBack_EnsureTempDir
@@ -23,49 +27,55 @@ SUB __IDEBack_EnsureTempDir
 END SUB
 
 FUNCTION __IDEBack_IsGoldBackend%% ()
-    __IDEBack_IsGoldBackend = (INSTR(UCASE$(IDEState_CompilerExe), "GOLD") > 0)
+    DIM result AS _BYTE
+    result = (INSTR(UCASE$(IDEState_CompilerExe), "GOLD") > 0)
+    __IDEBack_IsGoldBackend = result
 END FUNCTION
 
 FUNCTION IDEBack_FindExe$ ()
     DIM candidate AS STRING
+    DIM result AS STRING
 
     candidate = _STARTDIR$ + "qb64pe_gold.exe"
     IF _FILEEXISTS(candidate) THEN
-        IDEBack_FindExe = candidate
-        EXIT FUNCTION
+        result = candidate
+        GOTO IDEBack_FindExe_End
     END IF
 
     candidate = _STARTDIR$ + "qb64pe"
     IF _FILEEXISTS(candidate) THEN
-        IDEBack_FindExe = candidate
-        EXIT FUNCTION
+        result = candidate
+        GOTO IDEBack_FindExe_End
     END IF
 
     candidate = _STARTDIR$ + "qb64pe.exe"
     IF _FILEEXISTS(candidate) THEN
-        IDEBack_FindExe = candidate
-        EXIT FUNCTION
+        result = candidate
+        GOTO IDEBack_FindExe_End
     END IF
 
     candidate = _STARTDIR$ + "source/qb64pe"
     IF _FILEEXISTS(candidate) THEN
-        IDEBack_FindExe = candidate
-        EXIT FUNCTION
+        result = candidate
+        GOTO IDEBack_FindExe_End
     END IF
 
     candidate = _STARTDIR$ + "source/qb64pe.exe"
     IF _FILEEXISTS(candidate) THEN
-        IDEBack_FindExe = candidate
-        EXIT FUNCTION
+        result = candidate
+        GOTO IDEBack_FindExe_End
     END IF
 
     candidate = _STARTDIR$ + "qb64pe_bootstrap"
     IF _FILEEXISTS(candidate) THEN
-        IDEBack_FindExe = candidate
-        EXIT FUNCTION
+        result = candidate
+        GOTO IDEBack_FindExe_End
     END IF
 
-    IDEBack_FindExe = "qb64pe"
+    result = "qb64pe"
+
+    IDEBack_FindExe_End:
+    IDEBack_FindExe = result
 END FUNCTION
 
 SUB __IDEBack_ParseLog (logText AS STRING, fallbackText AS STRING)
