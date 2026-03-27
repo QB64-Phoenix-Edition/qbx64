@@ -1,6 +1,7 @@
 $INCLUDEONCE
 
 '$INCLUDE:'tui/tui_core.bi'
+'$INCLUDE:'ide_settings.bi'
 
 CONST IDESTATE_PANE_NONE = 0
 CONST IDESTATE_FOCUS_EDITOR = 1
@@ -125,6 +126,7 @@ SUB IDEState_HidePane
 END SUB
 
 SUB IDEState_Init
+    IDESettings_Init
     IDEState_ScreenW = 120
     IDEState_ScreenH = 40
 
@@ -313,20 +315,20 @@ END SUB
 SUB IDEState_LoadRecent
     DIM filePath AS STRING
     DIM fh AS LONG
-    DIM line AS STRING
+    DIM lineText AS STRING
 
-    filePath = _STARTDIR$ + "/recent.txt"
+    filePath = IDESettings_FilePath("recent.bin")
     fh = FREEFILE
     OPEN filePath FOR INPUT AS #fh
     IF ERR <> 0 THEN EXIT SUB
 
     IDEState_RecentCount = 0
     DO WHILE NOT EOF(fh) _ANDALSO IDEState_RecentCount < IDESTATE_MAX_RECENT
-        LINE INPUT #fh, line
-        line = _TRIM$(line)
-        IF LEN(line) > 0 THEN
+        LINE INPUT #fh, lineText
+        lineText = _TRIM$(lineText)
+        IF LEN(lineText) > 0 THEN
             IDEState_RecentCount = IDEState_RecentCount + 1
-            IDEState_RecentFiles(IDEState_RecentCount) = line
+            IDEState_RecentFiles(IDEState_RecentCount) = lineText
         END IF
     LOOP
     CLOSE #fh
@@ -337,7 +339,7 @@ SUB IDEState_SaveRecent
     DIM fh AS LONG
     DIM i AS LONG
 
-    filePath = _STARTDIR$ + "/recent.txt"
+    filePath = IDESettings_FilePath("recent.bin")
     fh = FREEFILE
     OPEN filePath FOR OUTPUT AS #fh
     IF ERR <> 0 THEN EXIT SUB
