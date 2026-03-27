@@ -1,4 +1,0 @@
-if(oldstr3733){
-if(oldstr3733->fixed)qbs_set(oldstr3733,_FUNC_REMOVEFILEEXTENSION_STRING_F);
-qbs_free(_FUNC_REMOVEFILEEXTENSION_STRING_F);
-}

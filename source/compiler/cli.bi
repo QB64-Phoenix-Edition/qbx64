@@ -10,6 +10,7 @@ DIM SHARED CLI_Quiet AS _BYTE
 DIM SHARED CLI_Help AS _BYTE
 DIM SHARED CLI_Verbose AS _BYTE
 DIM SHARED CLI_FormatMode AS _BYTE
+DIM SHARED CLI_SyntaxMode AS _BYTE
 DIM SHARED CLI_FormatAutoIndent AS _BYTE
 DIM SHARED CLI_FormatAutoIndentSize AS LONG
 DIM SHARED CLI_FormatIndentSubs AS _BYTE
@@ -18,6 +19,7 @@ DIM SHARED CLI_FormatKeywordStyle AS LONG
 
 SUB __CLI_InitDefaults
     CLI_FormatMode = _FALSE
+    CLI_SyntaxMode = _FALSE
     CLI_FormatAutoIndent = _FALSE
     CLI_FormatAutoIndentSize = 4
     CLI_FormatIndentSubs = _FALSE
@@ -91,6 +93,9 @@ SUB CLI_Parse
         ELSEIF argUpper = "-Y" THEN
             CLI_FormatMode = _TRUE
             CLI_NoIDE = _TRUE
+        ELSEIF argUpper = "-K" THEN
+            CLI_SyntaxMode = _TRUE
+            CLI_NoIDE = _TRUE
         ELSEIF argUpper = "-O" THEN
             i = i + 1
             IF i <= _COMMANDCOUNT THEN
@@ -135,6 +140,7 @@ SUB CLI_ShowHelp
     _ECHO "  -x             Disable IDE and compile only (console mode)"
     _ECHO "  -c             Compile instead of edit"
     _ECHO "  -y             Format BASIC source instead of compiling"
+    _ECHO "  -k             Syntax check only"
     _ECHO "  -q             Quiet mode"
     _ECHO "  -v, --verbose  Verbose mode"
     _ECHO "  -o <file>      Specify output executable name"

@@ -1,5 +1,0 @@
-if(oldstr4098){
-if(oldstr4098->fixed)qbs_set(oldstr4098,_FUNC_LOGICALNOT_STRING_EXP);
-qbs_free(_FUNC_LOGICALNOT_STRING_EXP);
-}
-qbs_free(_FUNC_LOGICALNOT_STRING_ELE);

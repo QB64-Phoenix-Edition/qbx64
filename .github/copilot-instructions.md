@@ -4,7 +4,13 @@
 
 ### Build
 
-- Preferred local Linux rebuild of the compiler from the rewrite source:
+- `make OS=lnx BUILD_QB64=y EXE=./qb64pe -j22` only relinks from generated `internal/source`; it does **not** compile `source/qb64pe.bas`.
+- Preferred direct validation of the current BASIC rewrite source on Linux:
+  ```sh
+  ./qb64pe_gold.exe -x -w source/qb64pe.bas
+  ```
+- That bootstrap compile emits the executable as `source/qb64pe`; move or copy it to repo root as `./qb64pe` before relying on it for normal interactive use.
+- To rebuild `./qb64pe` from generated sources after refreshing them:
   ```sh
   make OS=lnx clean && make OS=lnx BUILD_QB64=y EXE=./qb64pe -j22
   ```
@@ -58,27 +64,40 @@
 
 ## High-level architecture
 
-- `source/qb64pe.bas` is the only `.bas` file in the rewrite and is the entry point. It includes `logger.bi`, `cli.bi`, and `compiler.bi`, parses CLI flags, adjusts logging, and currently routes either into CLI compilation or TODO IDE startup.
+- `source/qb64pe.bas` is the only `.bas` file in the rewrite and is the entry point. It includes compiler and IDE modules, parses CLI flags, adjusts logging, and routes into CLI compile/format/syntax flows or `IDE_Start`.
 - The rewrite compiler is a straight pipeline in `source/compiler.bi`:
   1. `Preprocessor_Process`
   2. `Lexer_Process`
   3. `Parser_Parse`
   4. `Codegen_Cpp_Process`
   5. `Compiler_BuildBinary`
-- Compiler sources now live under `source/compiler/`; `source/ide/` is reserved for IDE work. `source/qb64pe.bas` stays at repo-root `source/` as the only `.bas` file.
+- Compiler sources live under `source/compiler/`; IDE sources live under `source/ide/`; `source/qb64pe.bas` stays at repo-root `source/` as the only `.bas` file.
 - Current layout is monolithic under `source/compiler/` (e.g., `parser.bi`, `codegen_cpp.bi`); prior parser/codegen subdirectories were reverted. Add new `.bi` files only when required, not proactively.
+- The reusable IDE/TUI layer is currently split as:
+  - `source/ide/tui/tui_core.bi`: reusable ASCII TUI primitives, boxes, fills, prompts, simple modal confirm/input.
+  - `source/ide/ide_state.bi`: IDE layout, pane state, diagnostics, watches, breakpoints, status.
+  - `source/ide/ide_buffer.bi`: text buffer, load/save, cursor movement, scrolling, editing.
+  - `source/ide/ide_render.bi`: pane rendering and syntax highlighting.
+  - `source/ide/ide_input.bi`: key dispatch and IDE command bindings.
+  - `source/ide/ide_help.bi`: local help lookup from `internal/help`.
+  - `source/ide/ide_back.bi`: syntax/lint/format/build backend integration.
+  - `source/ide/ide_main.bi`: IDE entry loop.
 - The preprocessor resolves `$INCLUDE` paths relative to the including file (and then as provided), so nested includes inside subdirectories work without adjusting the working directory.
+- The preprocessor also resolves project-relative files against `_STARTDIR$`; this matters for IDE temp-buffer syntax checks and for injected support includes.
 - `source/preprocessor.bi` expands metacommands such as `$IF`, `$ELSEIF`, `$ELSE`, `$LET`, `$INCLUDE`, and `$INCLUDEONCE`, while preserving original file and line metadata in `Preprocessor_Lines`.
 - `source/lexer.bi` tokenizes the preprocessed lines into shared `Lexer_Tokens`; `source/keywords.bi` is the keyword lookup used to distinguish identifiers from QB64 keywords.
 - `source/parser.bi` builds the AST in `Parser_Nodes` and cooperates with `source/symbols.bi` for symbol and UDT tracking. The symbol table strips suffixes for lookups, so parser/codegen reason about canonical names rather than raw sigils.
 - `source/codegen_cpp.bi` emits legacy-shaped text fragments into `internal/temp/` such as `global.txt`, `main.txt`, `dyninfo.txt`, and related stub files. This contract matters: the C++ side expects those files.
 - The `Makefile` does not compile the BASIC rewrite directly. Instead, it rebuilds `internal/c/qbx.cpp` dependencies from the generated `internal/temp/*.txt` files and links them with the C++ runtime in `internal/c/`.
 - `gold_source/` is the legacy BASIC implementation and the main behavior reference. `qb64pe_gold.exe` is a known-good compiler binary for side-by-side behavior checks. `internal/source/` is generated C++ output that CI refreshes from compiler output; it is reference/build material, not the rewrite itself.
+- IDE backend commands currently prefer `qb64pe_gold.exe` when it exists so syntax checking, formatting, and compile/build parity remain usable while the rewrite parser/front-end coverage is still incomplete. The rewrite still exposes an experimental `-k` syntax mode for direct development/testing.
 
 ## Key conventions
 
 - For rewrite work, default to editing only `source/` unless the user explicitly asks for something else.
+- Keep `.github/copilot-instructions.md` updated when the active architecture or workflow changes; this file is the one expected non-`source/` exception.
 - `source/qb64pe.bas` must remain directly under `source/` and must remain the only `.bas` file. All other rewrite modules should be `.bi` and now live in `source/compiler/` unless they belong to the IDE (then `source/ide/`).
+- Prefer putting reusable terminal UI pieces under `source/ide/tui/` and building the IDE on top of those abstractions rather than writing pane-specific screen logic directly in `ide_main.bi`.
 - Treat each `.bi` as a pseudo-namespace. Use one namespace per file, `snake_case.bi` filenames, and guard include files with `$INCLUDEONCE`.
 - Keep the required header at the top of `source/qb64pe.bas` exactly in this form:
   ```basic
@@ -91,6 +110,11 @@
 - Arrays are expected to declare both bounds explicitly. Type sigils are not used except where QB64 requires them for function return names.
 - Naming is deliberate: local variables use `lowerCamelCase`; exported module members use `Namespace_VerbNoun` / `Namespace_TypeName`; pseudo-private globals shared across include files use a `__` prefix.
 - Prefer `_ANDALSO` and `_ORELSE` for boolean logic. Use `_OS$` for runtime OS decisions instead of metacommand conditionals in portable compiler output.
+- Prefer built-in `_CLAMP` over custom clamp helpers.
+- Use `_IIF` for simple ternary-style expressions when it keeps the code clearer.
+- Use `LEFT$` and `RIGHT$` directly; do not invent `_LEFT$` / `_RIGHT$`.
+- Use `_TRIM$` only when trimming both ends is actually intended. If only one side should be trimmed, use the appropriate one-sided logic.
+- Use `_TOSTR$(num)` instead of `_TRIM$(STR$(num))`.
 - The rewrite must continue generating into `internal/temp/`. Tests and CI depend on files there, and several scripts read `internal/temp/compilelog.txt` after compiles.
 - The repo is self-hosting, and CI still exercises command-line flags beyond the small rewrite CLI surface. Tests invoke `./qb64pe` with flags like `-m`, `-q`, and `-f:*`, so preserve command-line compatibility when touching the compiler front end.
 - `gold_source/`, `internal/help/`, and `tests/` are the main sources of truth for behavior. Studying `gold_source/` is encouraged, but re-implement behavior cleanly rather than copying legacy code.
@@ -118,7 +142,9 @@ Recently implemented graphics statements in the rewrite include: `GET` (graphics
 
 This is a **limit-removing surgical compiler rewrite project**.
 
-The primary objective is to **re-implement the complete BASIC-side of the QB64-PE compiler**, followed by the **IDE**, using a **professional, modular, and maintainable architecture**—unlike the legacy approach found in the `gold_source` directory.
+The primary objective is to **re-implement the complete BASIC-side of the QB64-PE compiler and IDE** using a **professional, modular, and maintainable architecture**—unlike the legacy approach found in the `gold_source` directory.
+
+The current active implementation area is the IDE rewrite in `source/ide/`. The compiler rewrite remains foundational, but IDE work is no longer future/TODO work.
 
 QB64-PE currently integrates the compiler and IDE into a **single executable**. While this rewrite will initially follow that model, the architecture **must allow clean separation into multiple executables** at a later stage.  
 As such, **shared, reusable, and modular code is mandatory**.
@@ -132,13 +158,14 @@ This project will **not be completed in a single iteration**. It is explicitly e
 ### Allowed Modifications
 
 - You **may only modify code inside the `source/` directory at the repository root**
+- You **should also update `.github/copilot-instructions.md`** when architecture, tooling workflow, or active implementation scope changes
 - You are **free to reorganize, refactor, or replace** anything inside `source/`
 - You **must follow the best practices defined in this document**
 - Other files in the repository **may change organically** as a result of running `make`
 
 ### Forbidden Modifications
 
-- No direct edits outside `source/` (except via build artifacts)
+- No direct edits outside `source/` (except build artifacts and updates to `.github/copilot-instructions.md`)
 - Do **not** modify repository structure outside permitted scope
 - If an exception to this is needed, then ask me for approval. And I will decide on a case-to-case basis.
 
@@ -221,7 +248,7 @@ The compiler must function correctly on:
 - All other files must be `.bi`
 - Use **snake_case** for filenames  
   Example: `lexer.bi`, `code_generator.bi`
-- Subdirectories are permitted when needed, but the current layout keeps parser/codegen monolithic; do not split further unless required.
+- Subdirectories are permitted when needed. `source/compiler/` stays mostly monolithic unless there is a clear need to split further; `source/ide/` and `source/ide/tui/` are the preferred homes for IDE/TUI work.
 
 ### Namespacing
 
@@ -377,6 +404,7 @@ FUNCTION Lexer_GetCharacter$ (stopOnError AS _BYTE)
 
 - Use `LEN(myStr) = 0` instead of `myStr = ""`
 - Use _TRIM$(s) instead of LTRIM$(RTRIM$(s))
+- Use `_TOSTR$(num)` instead of `_TRIM$(STR$(num))`
 - Avoid magic numbers and literals
 - Use `_ECHO` for temporary debug output
 - Comments only for TODO/FIXME
@@ -389,6 +417,13 @@ FUNCTION Lexer_GetCharacter$ (stopOnError AS _BYTE)
 ### Primary Goal
 
 - Match behavior of `qb64pe_gold.exe`
+
+### Current IDE Rewrite Status
+
+- Implemented foundation: reusable ASCII TUI primitives, editor buffer, pane/state model, syntax highlighting, local help lookup, lint pass, formatting command wiring, syntax-check command wiring, breakpoint/watch UI state.
+- Current backend strategy: prefer `qb64pe_gold.exe` for IDE syntax/format/build commands until the rewrite front end reaches broader language parity.
+- Current gap: debugger UI is scaffolded, but runtime stepping, stack inspection, watch evaluation, and breakpoint execution are not implemented yet.
+- Current validation reality: compiling rewrite BASIC sources is verified via `./qb64pe_gold.exe -x -w source/qb64pe.bas`; running QB64-produced executables is not reliably verifiable in this headless sandbox.
 
 ### Secondary Goals
 

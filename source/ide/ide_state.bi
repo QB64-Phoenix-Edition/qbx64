@@ -1,0 +1,210 @@
+$INCLUDEONCE
+
+'$INCLUDE:'tui/tui_core.bi'
+
+CONST IDESTATE_FOCUS_EDITOR = 1
+CONST IDESTATE_FOCUS_PANE = 2
+
+CONST IDESTATE_PANE_DIAG = 1
+CONST IDESTATE_PANE_HELP = 2
+CONST IDESTATE_PANE_DEBUG = 3
+
+CONST IDESTATE_DIAG_ERROR = 1
+CONST IDESTATE_DIAG_WARN = 2
+CONST IDESTATE_DIAG_INFO = 3
+
+TYPE IDEState_Diagnostic
+    severity AS LONG
+    lineNumber AS LONG
+    message AS STRING
+END TYPE
+
+DIM SHARED IDEState_ScreenW AS LONG
+DIM SHARED IDEState_ScreenH AS LONG
+DIM SHARED IDEState_EditRect AS Tui_Rect
+DIM SHARED IDEState_PaneRect AS Tui_Rect
+DIM SHARED IDEState_StatusRect AS Tui_Rect
+DIM SHARED IDEState_Focus AS LONG
+DIM SHARED IDEState_PaneMode AS LONG
+DIM SHARED IDEState_PaneScroll AS LONG
+DIM SHARED IDEState_StatusText AS STRING
+DIM SHARED IDEState_HelpTopic AS STRING
+DIM SHARED IDEState_DebugText AS STRING
+DIM SHARED IDEState_CompilerExe AS STRING
+DIM SHARED IDEState_RunBinary AS STRING
+DIM SHARED IDEState_ShouldQuit AS _BYTE
+DIM SHARED IDEState_NeedsDraw AS _BYTE
+DIM SHARED IDEState_SyntaxReady AS _BYTE
+DIM SHARED IDEState_LintReady AS _BYTE
+DIM SHARED IDEState_SyntaxOk AS _BYTE
+
+REDIM SHARED IDEState_Diags(1 TO 1) AS IDEState_Diagnostic
+DIM SHARED IDEState_DiagCount AS LONG
+
+REDIM SHARED IDEState_HelpLines(1 TO 1) AS STRING
+DIM SHARED IDEState_HelpCount AS LONG
+
+REDIM SHARED IDEState_Breaks(1 TO 1) AS LONG
+DIM SHARED IDEState_BreakCount AS LONG
+
+REDIM SHARED IDEState_Watches(1 TO 1) AS STRING
+DIM SHARED IDEState_WatchCount AS LONG
+
+SUB IDEState_RequestDraw
+    IDEState_NeedsDraw = _TRUE
+END SUB
+
+SUB IDEState_SetStatus (text AS STRING)
+    IDEState_StatusText = text
+    IDEState_RequestDraw
+END SUB
+
+SUB IDEState_Init
+    IDEState_ScreenW = 120
+    IDEState_ScreenH = 40
+
+    IDEState_EditRect.x = 1
+    IDEState_EditRect.y = 2
+    IDEState_EditRect.w = 78
+    IDEState_EditRect.h = 34
+
+    IDEState_PaneRect.x = 79
+    IDEState_PaneRect.y = 2
+    IDEState_PaneRect.w = 42
+    IDEState_PaneRect.h = 34
+
+    IDEState_StatusRect.x = 1
+    IDEState_StatusRect.y = 36
+    IDEState_StatusRect.w = 120
+    IDEState_StatusRect.h = 5
+
+    IDEState_Focus = IDESTATE_FOCUS_EDITOR
+    IDEState_PaneMode = IDESTATE_PANE_DIAG
+    IDEState_PaneScroll = 1
+    IDEState_DebugText = "Debugger backend scaffolded. Runtime protocol is pending."
+    IDEState_ShouldQuit = _FALSE
+    IDEState_SyntaxReady = _FALSE
+    IDEState_LintReady = _FALSE
+    IDEState_SyntaxOk = _FALSE
+
+    IDEState_ClearDiag
+    IDEState_ClearHelp
+    IDEState_SetStatus "F1 help  F2 pane  F3 syntax  F4 lint  F5 format  F6 run  F7 save  F8 focus  F9 break  F10 watch"
+    IDEState_RequestDraw
+END SUB
+
+SUB IDEState_CyclePane
+    IDEState_PaneMode = IDEState_PaneMode + 1
+    IF IDEState_PaneMode > IDESTATE_PANE_DEBUG THEN IDEState_PaneMode = IDESTATE_PANE_DIAG
+    IDEState_PaneScroll = 1
+    IDEState_RequestDraw
+END SUB
+
+SUB IDEState_ClearDiag
+    IDEState_DiagCount = 0
+    REDIM IDEState_Diags(1 TO 1) AS IDEState_Diagnostic
+    IDEState_RequestDraw
+END SUB
+
+SUB IDEState_AddDiag (severity AS LONG, lineNumber AS LONG, message AS STRING)
+    IDEState_DiagCount = IDEState_DiagCount + 1
+    IF IDEState_DiagCount > UBOUND(IDEState_Diags) THEN
+        REDIM _PRESERVE IDEState_Diags(1 TO UBOUND(IDEState_Diags) + 32) AS IDEState_Diagnostic
+    END IF
+
+    IDEState_Diags(IDEState_DiagCount).severity = severity
+    IDEState_Diags(IDEState_DiagCount).lineNumber = lineNumber
+    IDEState_Diags(IDEState_DiagCount).message = message
+    IDEState_RequestDraw
+END SUB
+
+FUNCTION IDEState_GetDiagLevel& (lineNumber AS LONG)
+    DIM i AS LONG
+    DIM level AS LONG
+
+    level = 0
+    FOR i = 1 TO IDEState_DiagCount
+        IF IDEState_Diags(i).lineNumber = lineNumber THEN
+            IF level = 0 OR IDEState_Diags(i).severity < level THEN
+                level = IDEState_Diags(i).severity
+            END IF
+        END IF
+    NEXT
+
+    IDEState_GetDiagLevel = level
+END FUNCTION
+
+SUB IDEState_ClearHelp
+    IDEState_HelpTopic = ""
+    IDEState_HelpCount = 0
+    REDIM IDEState_HelpLines(1 TO 1) AS STRING
+    IDEState_RequestDraw
+END SUB
+
+SUB IDEState_AddHelpLine (text AS STRING)
+    IDEState_HelpCount = IDEState_HelpCount + 1
+    IF IDEState_HelpCount > UBOUND(IDEState_HelpLines) THEN
+        REDIM _PRESERVE IDEState_HelpLines(1 TO UBOUND(IDEState_HelpLines) + 64) AS STRING
+    END IF
+
+    IDEState_HelpLines(IDEState_HelpCount) = text
+    IDEState_RequestDraw
+END SUB
+
+FUNCTION IDEState_HasBreak%% (lineNumber AS LONG)
+    DIM i AS LONG
+
+    FOR i = 1 TO IDEState_BreakCount
+        IF IDEState_Breaks(i) = lineNumber THEN
+            IDEState_HasBreak = _TRUE
+            EXIT FUNCTION
+        END IF
+    NEXT
+END FUNCTION
+
+SUB IDEState_ToggleBreak (lineNumber AS LONG)
+    DIM i AS LONG
+    DIM removeIdx AS LONG
+
+    FOR i = 1 TO IDEState_BreakCount
+        IF IDEState_Breaks(i) = lineNumber THEN
+            removeIdx = i
+            FOR i = removeIdx TO IDEState_BreakCount - 1
+                IDEState_Breaks(i) = IDEState_Breaks(i + 1)
+            NEXT
+            IDEState_BreakCount = IDEState_BreakCount - 1
+            IDEState_SetStatus "Breakpoint removed from line " + _TOSTR$(lineNumber)
+            IDEState_RequestDraw
+            EXIT SUB
+        END IF
+    NEXT
+
+    IDEState_BreakCount = IDEState_BreakCount + 1
+    IF IDEState_BreakCount > UBOUND(IDEState_Breaks) THEN
+        REDIM _PRESERVE IDEState_Breaks(1 TO UBOUND(IDEState_Breaks) + 32) AS LONG
+    END IF
+    IDEState_Breaks(IDEState_BreakCount) = lineNumber
+    IDEState_SetStatus "Breakpoint added at line " + _TOSTR$(lineNumber)
+    IDEState_RequestDraw
+END SUB
+
+SUB IDEState_AddWatch (watchText AS STRING)
+    DIM i AS LONG
+
+    IF LEN(watchText) = 0 THEN EXIT SUB
+
+    FOR i = 1 TO IDEState_WatchCount
+        IF UCASE$(IDEState_Watches(i)) = UCASE$(watchText) THEN
+            IDEState_SetStatus "Watch already exists: " + watchText
+            EXIT SUB
+        END IF
+    NEXT
+
+    IDEState_WatchCount = IDEState_WatchCount + 1
+    IF IDEState_WatchCount > UBOUND(IDEState_Watches) THEN
+        REDIM _PRESERVE IDEState_Watches(1 TO UBOUND(IDEState_Watches) + 16) AS STRING
+    END IF
+    IDEState_Watches(IDEState_WatchCount) = watchText
+    IDEState_SetStatus "Added watch: " + watchText
+    IDEState_RequestDraw
+END SUB

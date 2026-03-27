@@ -1,0 +1,377 @@
+$INCLUDEONCE
+
+DIM SHARED IDEBuffer_FilePath AS STRING
+DIM SHARED IDEBuffer_FileName AS STRING
+DIM SHARED IDEBuffer_CurLine AS LONG
+DIM SHARED IDEBuffer_CurCol AS LONG
+DIM SHARED IDEBuffer_PrefCol AS LONG
+DIM SHARED IDEBuffer_ScrollLine AS LONG
+DIM SHARED IDEBuffer_ScrollCol AS LONG
+DIM SHARED IDEBuffer_Dirty AS _BYTE
+DIM SHARED IDEBuffer_InsertMode AS _BYTE
+DIM SHARED IDEBuffer_LineCount AS LONG
+
+REDIM SHARED IDEBuffer_Lines(1 TO 1) AS STRING
+
+FUNCTION __IDEBuffer_BaseName$ (filePath AS STRING)
+    DIM i AS LONG
+
+    FOR i = LEN(filePath) TO 1 STEP -1
+        IF MID$(filePath, i, 1) = "/" _ORELSE MID$(filePath, i, 1) = "\" THEN
+            __IDEBuffer_BaseName = MID$(filePath, i + 1)
+            EXIT FUNCTION
+        END IF
+    NEXT
+
+    __IDEBuffer_BaseName = filePath
+END FUNCTION
+
+FUNCTION __IDEBuffer_NormalizeText$ (fileText AS STRING)
+    DIM result AS STRING
+    DIM i AS LONG
+    DIM c AS LONG
+
+    FOR i = 1 TO LEN(fileText)
+        c = ASC(fileText, i)
+        IF c = 13 THEN
+            IF i < LEN(fileText) AND ASC(fileText, i + 1) = 10 THEN i = i + 1
+            result = result + CHR$(10)
+        ELSE
+            result = result + CHR$(c)
+        END IF
+    NEXT
+
+    __IDEBuffer_NormalizeText = result
+END FUNCTION
+
+FUNCTION IDEBuffer_ExpandTabs$ (lineText AS STRING)
+    DIM result AS STRING
+    DIM i AS LONG
+    DIM ch AS STRING
+
+    FOR i = 1 TO LEN(lineText)
+        ch = MID$(lineText, i, 1)
+        IF ch = CHR$(9) THEN
+            result = result + SPACE$(4)
+        ELSE
+            result = result + ch
+        END IF
+    NEXT
+
+    IDEBuffer_ExpandTabs = result
+END FUNCTION
+
+FUNCTION __IDEBuffer_IsWordChar%% (ch AS STRING)
+    IF LEN(ch) = 0 THEN EXIT FUNCTION
+
+    SELECT CASE ASC(UCASE$(ch))
+        CASE 48 TO 57, 65 TO 90, 95
+            __IDEBuffer_IsWordChar = _TRUE
+            EXIT FUNCTION
+    END SELECT
+
+    IF ch = "$" _ORELSE ch = "%" _ORELSE ch = "&" _ORELSE ch = "!" _ORELSE ch = "#" THEN
+        __IDEBuffer_IsWordChar = _TRUE
+    END IF
+END FUNCTION
+
+SUB IDEBuffer_New (filePath AS STRING)
+    IDEBuffer_FilePath = filePath
+    IDEBuffer_FileName = __IDEBuffer_BaseName(filePath)
+    IF LEN(IDEBuffer_FileName) = 0 THEN IDEBuffer_FileName = "untitled.bas"
+
+    IDEBuffer_LineCount = 1
+    REDIM IDEBuffer_Lines(1 TO 1) AS STRING
+    IDEBuffer_Lines(1) = ""
+
+    IDEBuffer_CurLine = 1
+    IDEBuffer_CurCol = 1
+    IDEBuffer_PrefCol = 1
+    IDEBuffer_ScrollLine = 1
+    IDEBuffer_ScrollCol = 1
+    IDEBuffer_Dirty = _FALSE
+    IDEBuffer_InsertMode = _TRUE
+END SUB
+
+SUB IDEBuffer_LoadText (fileText AS STRING, filePath AS STRING, markDirty AS _BYTE)
+    DIM normalized AS STRING
+    DIM startPos AS LONG
+    DIM i AS LONG
+
+    normalized = __IDEBuffer_NormalizeText(fileText)
+
+    IDEBuffer_FilePath = filePath
+    IDEBuffer_FileName = __IDEBuffer_BaseName(filePath)
+    IF LEN(IDEBuffer_FileName) = 0 THEN IDEBuffer_FileName = "untitled.bas"
+
+    IDEBuffer_LineCount = 0
+    REDIM IDEBuffer_Lines(1 TO 32) AS STRING
+
+    startPos = 1
+    FOR i = 1 TO LEN(normalized)
+        IF ASC(normalized, i) = 10 THEN
+            IDEBuffer_LineCount = IDEBuffer_LineCount + 1
+            IF IDEBuffer_LineCount > UBOUND(IDEBuffer_Lines) THEN
+                REDIM _PRESERVE IDEBuffer_Lines(1 TO UBOUND(IDEBuffer_Lines) + 32) AS STRING
+            END IF
+            IDEBuffer_Lines(IDEBuffer_LineCount) = MID$(normalized, startPos, i - startPos)
+            startPos = i + 1
+        END IF
+    NEXT
+
+    IDEBuffer_LineCount = IDEBuffer_LineCount + 1
+    IF IDEBuffer_LineCount > UBOUND(IDEBuffer_Lines) THEN
+        REDIM _PRESERVE IDEBuffer_Lines(1 TO IDEBuffer_LineCount) AS STRING
+    END IF
+    IDEBuffer_Lines(IDEBuffer_LineCount) = MID$(normalized, startPos)
+
+    IDEBuffer_CurLine = 1
+    IDEBuffer_CurCol = 1
+    IDEBuffer_PrefCol = 1
+    IDEBuffer_ScrollLine = 1
+    IDEBuffer_ScrollCol = 1
+    IDEBuffer_Dirty = markDirty
+    IDEBuffer_InsertMode = _TRUE
+END SUB
+
+FUNCTION IDEBuffer_LoadPath%% (filePath AS STRING)
+    DIM fileText AS STRING
+
+    IF _FILEEXISTS(filePath) = 0 THEN
+        CALL IDEBuffer_New(filePath)
+        IDEBuffer_Dirty = _FALSE
+        IDEBuffer_LoadPath = _TRUE
+        EXIT FUNCTION
+    END IF
+
+    fileText = _READFILE$(filePath)
+    CALL IDEBuffer_LoadText(fileText, filePath, _FALSE)
+    IDEBuffer_LoadPath = _TRUE
+END FUNCTION
+
+SUB IDEBuffer_Init (filePath AS STRING)
+    DIM isLoaded AS _BYTE
+
+    IF LEN(filePath) = 0 THEN
+        CALL IDEBuffer_New("")
+    ELSE
+        isLoaded = IDEBuffer_LoadPath(filePath)
+    END IF
+END SUB
+
+FUNCTION IDEBuffer_SaveCopy%% (filePath AS STRING)
+    DIM f AS LONG
+    DIM i AS LONG
+
+    f = FREEFILE
+    OPEN filePath FOR OUTPUT AS #f
+    FOR i = 1 TO IDEBuffer_LineCount
+        PRINT #f, IDEBuffer_Lines(i);
+        IF i < IDEBuffer_LineCount THEN PRINT #f,
+    NEXT
+    CLOSE #f
+
+    IDEBuffer_SaveCopy = _TRUE
+END FUNCTION
+
+FUNCTION IDEBuffer_Save%% ()
+    IF LEN(IDEBuffer_FilePath) = 0 THEN EXIT FUNCTION
+    IF IDEBuffer_SaveCopy(IDEBuffer_FilePath) = 0 THEN EXIT FUNCTION
+    IDEBuffer_Dirty = _FALSE
+    IDEBuffer_Save = _TRUE
+END FUNCTION
+
+SUB IDEBuffer_EnsureView (viewW AS LONG, viewH AS LONG)
+    IF IDEBuffer_CurLine < IDEBuffer_ScrollLine THEN
+        IDEBuffer_ScrollLine = IDEBuffer_CurLine
+    END IF
+    IF IDEBuffer_CurLine >= IDEBuffer_ScrollLine + viewH THEN
+        IDEBuffer_ScrollLine = IDEBuffer_CurLine - viewH + 1
+    END IF
+    IF IDEBuffer_ScrollLine < 1 THEN IDEBuffer_ScrollLine = 1
+
+    IF IDEBuffer_CurCol < IDEBuffer_ScrollCol THEN
+        IDEBuffer_ScrollCol = IDEBuffer_CurCol
+    END IF
+    IF IDEBuffer_CurCol >= IDEBuffer_ScrollCol + viewW THEN
+        IDEBuffer_ScrollCol = IDEBuffer_CurCol - viewW + 1
+    END IF
+    IF IDEBuffer_ScrollCol < 1 THEN IDEBuffer_ScrollCol = 1
+END SUB
+
+SUB IDEBuffer_MoveLeft
+    IF IDEBuffer_CurCol > 1 THEN
+        IDEBuffer_CurCol = IDEBuffer_CurCol - 1
+    ELSEIF IDEBuffer_CurLine > 1 THEN
+        IDEBuffer_CurLine = IDEBuffer_CurLine - 1
+        IDEBuffer_CurCol = LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1
+    END IF
+    IDEBuffer_PrefCol = IDEBuffer_CurCol
+END SUB
+
+SUB IDEBuffer_MoveRight
+    IF IDEBuffer_CurCol <= LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) THEN
+        IDEBuffer_CurCol = IDEBuffer_CurCol + 1
+    ELSEIF IDEBuffer_CurLine < IDEBuffer_LineCount THEN
+        IDEBuffer_CurLine = IDEBuffer_CurLine + 1
+        IDEBuffer_CurCol = 1
+    END IF
+    IDEBuffer_PrefCol = IDEBuffer_CurCol
+END SUB
+
+SUB IDEBuffer_MoveUp
+    IF IDEBuffer_CurLine > 1 THEN IDEBuffer_CurLine = IDEBuffer_CurLine - 1
+    IF IDEBuffer_PrefCol < 1 THEN IDEBuffer_PrefCol = IDEBuffer_CurCol
+    IDEBuffer_CurCol = _CLAMP(IDEBuffer_PrefCol, 1, LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1)
+END SUB
+
+SUB IDEBuffer_MoveDown
+    IF IDEBuffer_CurLine < IDEBuffer_LineCount THEN IDEBuffer_CurLine = IDEBuffer_CurLine + 1
+    IF IDEBuffer_PrefCol < 1 THEN IDEBuffer_PrefCol = IDEBuffer_CurCol
+    IDEBuffer_CurCol = _CLAMP(IDEBuffer_PrefCol, 1, LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1)
+END SUB
+
+SUB IDEBuffer_MoveHome
+    IDEBuffer_CurCol = 1
+    IDEBuffer_PrefCol = IDEBuffer_CurCol
+END SUB
+
+SUB IDEBuffer_MoveEnd
+    IDEBuffer_CurCol = LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1
+    IDEBuffer_PrefCol = IDEBuffer_CurCol
+END SUB
+
+SUB IDEBuffer_PageUp (pageSize AS LONG)
+    IDEBuffer_CurLine = IDEBuffer_CurLine - pageSize
+    IF IDEBuffer_CurLine < 1 THEN IDEBuffer_CurLine = 1
+    IDEBuffer_CurCol = _CLAMP(IDEBuffer_PrefCol, 1, LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1)
+END SUB
+
+SUB IDEBuffer_PageDown (pageSize AS LONG)
+    IDEBuffer_CurLine = IDEBuffer_CurLine + pageSize
+    IF IDEBuffer_CurLine > IDEBuffer_LineCount THEN IDEBuffer_CurLine = IDEBuffer_LineCount
+    IDEBuffer_CurCol = _CLAMP(IDEBuffer_PrefCol, 1, LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1)
+END SUB
+
+SUB IDEBuffer_InsertLine
+    DIM leftText AS STRING
+    DIM rightText AS STRING
+    DIM i AS LONG
+
+    leftText = LEFT$(IDEBuffer_Lines(IDEBuffer_CurLine), IDEBuffer_CurCol - 1)
+    rightText = MID$(IDEBuffer_Lines(IDEBuffer_CurLine), IDEBuffer_CurCol)
+
+    IDEBuffer_Lines(IDEBuffer_CurLine) = leftText
+    IDEBuffer_LineCount = IDEBuffer_LineCount + 1
+    REDIM _PRESERVE IDEBuffer_Lines(1 TO IDEBuffer_LineCount) AS STRING
+
+    FOR i = IDEBuffer_LineCount TO IDEBuffer_CurLine + 2 STEP -1
+        IDEBuffer_Lines(i) = IDEBuffer_Lines(i - 1)
+    NEXT
+
+    IDEBuffer_Lines(IDEBuffer_CurLine + 1) = rightText
+    IDEBuffer_CurLine = IDEBuffer_CurLine + 1
+    IDEBuffer_CurCol = 1
+    IDEBuffer_PrefCol = IDEBuffer_CurCol
+    IDEBuffer_Dirty = _TRUE
+END SUB
+
+SUB IDEBuffer_InsertText (text AS STRING)
+    DIM i AS LONG
+    DIM lineText AS STRING
+    DIM oneText AS STRING
+
+    FOR i = 1 TO LEN(text)
+        oneText = MID$(text, i, 1)
+        IF oneText = CHR$(10) OR oneText = CHR$(13) THEN
+            CALL IDEBuffer_InsertLine
+        ELSE
+            lineText = IDEBuffer_Lines(IDEBuffer_CurLine)
+            IF IDEBuffer_InsertMode _ORELSE IDEBuffer_CurCol > LEN(lineText) THEN
+                lineText = LEFT$(lineText, IDEBuffer_CurCol - 1) + oneText + MID$(lineText, IDEBuffer_CurCol)
+            ELSE
+                MID$(lineText, IDEBuffer_CurCol, 1) = oneText
+            END IF
+            IDEBuffer_Lines(IDEBuffer_CurLine) = lineText
+            IDEBuffer_CurCol = IDEBuffer_CurCol + 1
+            IDEBuffer_PrefCol = IDEBuffer_CurCol
+            IDEBuffer_Dirty = _TRUE
+        END IF
+    NEXT
+END SUB
+
+SUB IDEBuffer_Backspace
+    DIM mergeCol AS LONG
+    DIM i AS LONG
+
+    IF IDEBuffer_CurCol > 1 THEN
+        IDEBuffer_Lines(IDEBuffer_CurLine) = LEFT$(IDEBuffer_Lines(IDEBuffer_CurLine), IDEBuffer_CurCol - 2) + MID$(IDEBuffer_Lines(IDEBuffer_CurLine), IDEBuffer_CurCol)
+        IDEBuffer_CurCol = IDEBuffer_CurCol - 1
+    ELSEIF IDEBuffer_CurLine > 1 THEN
+        mergeCol = LEN(IDEBuffer_Lines(IDEBuffer_CurLine - 1)) + 1
+        IDEBuffer_Lines(IDEBuffer_CurLine - 1) = IDEBuffer_Lines(IDEBuffer_CurLine - 1) + IDEBuffer_Lines(IDEBuffer_CurLine)
+        FOR i = IDEBuffer_CurLine TO IDEBuffer_LineCount - 1
+            IDEBuffer_Lines(i) = IDEBuffer_Lines(i + 1)
+        NEXT
+        IDEBuffer_LineCount = IDEBuffer_LineCount - 1
+        REDIM _PRESERVE IDEBuffer_Lines(1 TO IDEBuffer_LineCount) AS STRING
+        IDEBuffer_CurLine = IDEBuffer_CurLine - 1
+        IDEBuffer_CurCol = mergeCol
+    END IF
+
+    IDEBuffer_PrefCol = IDEBuffer_CurCol
+    IDEBuffer_Dirty = _TRUE
+END SUB
+
+SUB IDEBuffer_DeleteChar
+    DIM i AS LONG
+
+    IF IDEBuffer_CurCol <= LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) THEN
+        IDEBuffer_Lines(IDEBuffer_CurLine) = LEFT$(IDEBuffer_Lines(IDEBuffer_CurLine), IDEBuffer_CurCol - 1) + MID$(IDEBuffer_Lines(IDEBuffer_CurLine), IDEBuffer_CurCol + 1)
+        IDEBuffer_Dirty = _TRUE
+        EXIT SUB
+    END IF
+
+    IF IDEBuffer_CurLine < IDEBuffer_LineCount THEN
+        IDEBuffer_Lines(IDEBuffer_CurLine) = IDEBuffer_Lines(IDEBuffer_CurLine) + IDEBuffer_Lines(IDEBuffer_CurLine + 1)
+        FOR i = IDEBuffer_CurLine + 1 TO IDEBuffer_LineCount - 1
+            IDEBuffer_Lines(i) = IDEBuffer_Lines(i + 1)
+        NEXT
+        IDEBuffer_LineCount = IDEBuffer_LineCount - 1
+        REDIM _PRESERVE IDEBuffer_Lines(1 TO IDEBuffer_LineCount) AS STRING
+        IDEBuffer_Dirty = _TRUE
+    END IF
+END SUB
+
+FUNCTION IDEBuffer_CurrentWord$ ()
+    DIM lineText AS STRING
+    DIM leftPos AS LONG
+    DIM rightPos AS LONG
+
+    lineText = IDEBuffer_Lines(IDEBuffer_CurLine)
+    IF LEN(lineText) = 0 THEN EXIT FUNCTION
+
+    leftPos = IDEBuffer_CurCol
+    IF leftPos > LEN(lineText) THEN leftPos = LEN(lineText)
+    IF leftPos > 1 AND __IDEBuffer_IsWordChar(MID$(lineText, leftPos, 1)) = 0 THEN leftPos = leftPos - 1
+    IF leftPos < 1 THEN EXIT FUNCTION
+    IF __IDEBuffer_IsWordChar(MID$(lineText, leftPos, 1)) = 0 THEN
+        IF MID$(lineText, IDEBuffer_CurCol, 1) = "?" _ORELSE MID$(lineText, leftPos, 1) = "?" THEN
+            IDEBuffer_CurrentWord = "PRINT"
+        END IF
+        EXIT FUNCTION
+    END IF
+
+    rightPos = leftPos
+    DO WHILE leftPos > 1
+        IF __IDEBuffer_IsWordChar(MID$(lineText, leftPos - 1, 1)) = 0 THEN EXIT DO
+        leftPos = leftPos - 1
+    LOOP
+
+    DO WHILE rightPos < LEN(lineText)
+        IF __IDEBuffer_IsWordChar(MID$(lineText, rightPos + 1, 1)) = 0 THEN EXIT DO
+        rightPos = rightPos + 1
+    LOOP
+
+    IDEBuffer_CurrentWord = MID$(lineText, leftPos, rightPos - leftPos + 1)
+END FUNCTION

@@ -1,5 +1,0 @@
-if(oldstr3725){
-if(oldstr3725->fixed)qbs_set(oldstr3725,_FUNC_GETFILEPATH_STRING_F);
-qbs_free(_FUNC_GETFILEPATH_STRING_F);
-}
-qbs_free(_FUNC_GETFILEPATH_STRING_A);

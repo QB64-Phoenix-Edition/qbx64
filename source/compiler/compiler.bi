@@ -95,10 +95,7 @@ SUB Compiler_BuildBinary
     END IF
 END SUB
 
-SUB Compiler_Start (sourceFile AS STRING)
-    Logger_Info "Compiler_Start: " + sourceFile
-
-    ' Check if file exists
+SUB __Compiler_ParseSource (sourceFile AS STRING)
     IF _FILEEXISTS(sourceFile) = 0 THEN
         Logger_Error "Source file not found: " + sourceFile
         SYSTEM 1
@@ -128,6 +125,17 @@ SUB Compiler_Start (sourceFile AS STRING)
     ' 3. Parse
     Logger_Info "Parsing..."
     Parser_Parse
+END SUB
+
+SUB Compiler_CheckSyntax (sourceFile AS STRING)
+    Logger_Info "Compiler_CheckSyntax: " + sourceFile
+    __Compiler_ParseSource sourceFile
+    Logger_Info "Syntax check finished successfully."
+END SUB
+
+SUB Compiler_Start (sourceFile AS STRING)
+    Logger_Info "Compiler_Start: " + sourceFile
+    __Compiler_ParseSource sourceFile
 
     ' 4. Generate C++
     Logger_Info "Generating C++..."

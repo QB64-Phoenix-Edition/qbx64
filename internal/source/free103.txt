@@ -1,4 +1,0 @@
-if(oldstr3775){
-if(oldstr3775->fixed)qbs_set(oldstr3775,_FUNC_GETELEMENTSAFTER_STRING_A);
-qbs_free(_FUNC_GETELEMENTSAFTER_STRING_A);
-}

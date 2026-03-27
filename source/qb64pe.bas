@@ -11,6 +11,14 @@ OPTION BASE 1
 '$INCLUDE:'compiler/cli.bi'
 '$INCLUDE:'compiler/formatter.bi'
 '$INCLUDE:'compiler/compiler.bi'
+'$INCLUDE:'ide/tui/tui_core.bi'
+'$INCLUDE:'ide/ide_state.bi'
+'$INCLUDE:'ide/ide_buffer.bi'
+'$INCLUDE:'ide/ide_help.bi'
+'$INCLUDE:'ide/ide_back.bi'
+'$INCLUDE:'ide/ide_render.bi'
+'$INCLUDE:'ide/ide_input.bi'
+'$INCLUDE:'ide/ide_main.bi'
 
 ' Entry point for the QB64-PE compiler & IDE
 CLI_Parse
@@ -37,6 +45,16 @@ IF CLI_FormatMode THEN
     SYSTEM
 END IF
 
+IF CLI_SyntaxMode THEN
+    IF LEN(CLI_SourceFile) = 0 THEN
+        Logger_Error "No source file specified."
+        SYSTEM 1
+    END IF
+
+    Compiler_CheckSyntax CLI_SourceFile
+    SYSTEM
+END IF
+
 Logger_Info "QB64-PE Limit-Removing Compiler & IDE Rewrite"
 
 IF LEN(CLI_SourceFile) = 0 THEN
@@ -44,22 +62,12 @@ IF LEN(CLI_SourceFile) = 0 THEN
         Logger_Error "No source file specified."
         SYSTEM 1
     ELSE
-        ' Start IDE
-        _SCREENSHOW
-        Logger_Info "Starting IDE..."
-        ' TODO: Implement IDE entry point
+        IDE_Start ""
     END IF
 ELSE
-    ' Start Compilation
     IF CLI_NoIDE = _FALSE THEN
-        ' If we were called with a source file but NOT -x/-c,
-        ' we might still want to open it in the IDE?
-        ' gold_source opens it in the IDE if -c or -x is NOT specified.
-        _SCREENSHOW
-        Logger_Info "Starting IDE with file: " + CLI_SourceFile
-        ' TODO: Implement IDE entry point with file
+        IDE_Start CLI_SourceFile
     ELSE
-        ' CLI mode
         Compiler_Start CLI_SourceFile
     END IF
 END IF

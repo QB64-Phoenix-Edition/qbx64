@@ -80,6 +80,16 @@ FUNCTION __Preprocessor_ResolveIncludePath$ (includeFile AS STRING, includingFil
         END IF
     END IF
 
+    IF _FILEEXISTS(includeFile) THEN
+        __Preprocessor_ResolveIncludePath = includeFile
+        EXIT FUNCTION
+    END IF
+
+    IF _FILEEXISTS(_STARTDIR$ + includeFile) THEN
+        __Preprocessor_ResolveIncludePath = _STARTDIR$ + includeFile
+        EXIT FUNCTION
+    END IF
+
     __Preprocessor_ResolveIncludePath = includeFile
 END FUNCTION
 
@@ -101,7 +111,7 @@ SUB __Preprocessor_SetConsoleMode (mode AS LONG)
         __Preprocessor_ConsoleMode = mode
     END IF
 
-    __Preprocessor_SetDefine "_CONSOLE_", _TRIM$(STR$(__Preprocessor_ConsoleMode))
+    __Preprocessor_SetDefine "_CONSOLE_", _TOSTR$(__Preprocessor_ConsoleMode)
 END SUB
 
 SUB __Preprocessor_SetScreenHideState (enabled AS _BYTE)
@@ -429,9 +439,11 @@ FUNCTION __Preprocessor_EvaluateCondition%% (condition AS STRING)
 END FUNCTION
 
 SUB Preprocessor_Process (fileName AS STRING)
+    DIM resolvedFileName AS STRING: resolvedFileName = __Preprocessor_ResolveIncludePath(fileName, "")
+
     ' Normalize path to avoid double-including the same file with different paths
     ' This is a simple normalization for now
-    DIM normFileName AS STRING: normFileName = fileName ' TODO: Get absolute path
+    DIM normFileName AS STRING: normFileName = resolvedFileName ' TODO: Get absolute path
 
     ' Check for $INCLUDEONCE
     DIM i AS LONG
@@ -448,10 +460,10 @@ SUB Preprocessor_Process (fileName AS STRING)
     END IF
     __Preprocessor_IncludedFiles(__Preprocessor_IncludedFileCount) = normFileName
 
-    Logger_Trace "Preprocessing: " + fileName
+    Logger_Trace "Preprocessing: " + resolvedFileName
 
     DIM f AS LONG: f = FREEFILE
-    OPEN fileName FOR INPUT AS #f
+    OPEN resolvedFileName FOR INPUT AS #f
     
     DIM currentLineNumber AS LONG
     
@@ -545,7 +557,7 @@ SUB Preprocessor_Process (fileName AS STRING)
                 IF __Preprocessor_StackPtr > 0 THEN
                     __Preprocessor_StackPtr = __Preprocessor_StackPtr - 1
                 ELSE
-                    Logger_Error "Mismatched $END IF in " + fileName + " at line" + STR$(currentLineNumber)
+                        Logger_Error "Mismatched $END IF in " + resolvedFileName + " at line" + STR$(currentLineNumber)
                 END IF
             ELSEIF metaContentUpper = "COLOR:0" THEN
                 IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping THEN
@@ -611,7 +623,7 @@ SUB Preprocessor_Process (fileName AS STRING)
                         includeFile = MID$(includeFile, 2, LEN(includeFile) - 2)
                     END IF
 
-                    DIM resolvedInclude AS STRING: resolvedInclude = __Preprocessor_ResolveIncludePath(includeFile, fileName)
+                    DIM resolvedInclude AS STRING: resolvedInclude = __Preprocessor_ResolveIncludePath(includeFile, resolvedFileName)
                     IF _FILEEXISTS(resolvedInclude) THEN
                         Preprocessor_Process resolvedInclude
                     ELSE
@@ -624,10 +636,10 @@ SUB Preprocessor_Process (fileName AS STRING)
         ELSE
             ' Regular line
             IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping THEN
-                __Preprocessor_AddRegularLine fileName, logicalLineNumber, lineContent
+                    __Preprocessor_AddRegularLine resolvedFileName, logicalLineNumber, lineContent
+                END IF
             END IF
-        END IF
-    WEND
+        WEND
     
     CLOSE #f
 END SUB
