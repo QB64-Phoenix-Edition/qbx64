@@ -96,15 +96,18 @@ SUB Tui_Init (screenWidth AS LONG, screenHeight AS LONG)
     Tui_ScreenH = screenHeight
 
     _CONSOLE OFF
-    PCOPY 3, 0
-    SCREEN , , 3, 0
+    SCREEN 0
     _SCREENSHOW
-    _AUTODISPLAY
     WIDTH Tui_ScreenW, Tui_ScreenH
     Tui_ApplyDefaultPalette
     COLOR TUI_CLR_TEXT, TUI_CLR_BG
     CLS
     LOCATE , , 0
+    _DISPLAY
+END SUB
+
+SUB Tui_Present
+    _DISPLAY
 END SUB
 
 SUB Tui_WriteAt (x AS LONG, y AS LONG, text AS STRING, fg AS LONG, bg AS LONG)
@@ -285,6 +288,7 @@ FUNCTION Tui_Prompt$ (title AS STRING, promptText AS STRING, initialValue AS STR
         Tui_WriteAt box.x + 2, box.y + 3, shownText, TUI_CLR_ACTIVE, TUI_CLR_BG
 
         LOCATE box.y + 3, box.x + 2 + LEN(RIGHT$(inputText, viewWidth)), 1
+        Tui_Present
         keyCode = _KEYHIT
 
         IF keyCode = 0 THEN
@@ -322,6 +326,7 @@ FUNCTION Tui_Confirm%% (title AS STRING, promptText AS STRING)
         Tui_WriteAt box.x + 2, box.y + 2, Tui_PadRight(promptText, box.w - 4), TUI_CLR_TEXT, TUI_CLR_BG
         Tui_WriteAt box.x + 2, box.y + 3, Tui_PadRight("[Y]es  [N]o", box.w - 4), TUI_CLR_ACTIVE, TUI_CLR_BG
         LOCATE , , 0
+        Tui_Present
 
         keyCode = _KEYHIT
         IF keyCode = 0 THEN
@@ -356,6 +361,7 @@ SUB Tui_Message (title AS STRING, messageText AS STRING)
         Tui_WriteAt box.x + 2, box.y + 2, Tui_PadRight(messageText, box.w - 4), TUI_CLR_TEXT, TUI_CLR_BG
         Tui_WriteAt box.x + 2, box.y + 3, Tui_PadRight("[OK]", box.w - 4), TUI_CLR_ACTIVE, TUI_CLR_BG
         LOCATE , , 0
+        Tui_Present
 
         keyCode = _KEYHIT
         IF keyCode = 0 THEN

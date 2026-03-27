@@ -253,13 +253,28 @@ SUB IDEBuffer_PageDown (pageSize AS LONG)
     IDEBuffer_CurCol = _CLAMP(IDEBuffer_PrefCol, 1, LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1)
 END SUB
 
+FUNCTION __IDEBuffer_LeadingWhitespace$ (lineText AS STRING)
+    DIM i AS LONG
+
+    FOR i = 1 TO LEN(lineText)
+        IF MID$(lineText, i, 1) <> " " AND MID$(lineText, i, 1) <> CHR$(9) THEN
+            __IDEBuffer_LeadingWhitespace = LEFT$(lineText, i - 1)
+            EXIT FUNCTION
+        END IF
+    NEXT
+
+    __IDEBuffer_LeadingWhitespace = lineText
+END FUNCTION
+
 SUB IDEBuffer_InsertLine
     DIM leftText AS STRING
     DIM rightText AS STRING
+    DIM indent AS STRING
     DIM i AS LONG
 
+    indent = __IDEBuffer_LeadingWhitespace(IDEBuffer_Lines(IDEBuffer_CurLine))
     leftText = LEFT$(IDEBuffer_Lines(IDEBuffer_CurLine), IDEBuffer_CurCol - 1)
-    rightText = MID$(IDEBuffer_Lines(IDEBuffer_CurLine), IDEBuffer_CurCol)
+    rightText = indent + MID$(IDEBuffer_Lines(IDEBuffer_CurLine), IDEBuffer_CurCol)
 
     IDEBuffer_Lines(IDEBuffer_CurLine) = leftText
     IDEBuffer_LineCount = IDEBuffer_LineCount + 1
@@ -271,7 +286,7 @@ SUB IDEBuffer_InsertLine
 
     IDEBuffer_Lines(IDEBuffer_CurLine + 1) = rightText
     IDEBuffer_CurLine = IDEBuffer_CurLine + 1
-    IDEBuffer_CurCol = 1
+    IDEBuffer_CurCol = LEN(indent) + 1
     IDEBuffer_PrefCol = IDEBuffer_CurCol
     IDEBuffer_Dirty = _TRUE
 END SUB
@@ -375,3 +390,8 @@ FUNCTION IDEBuffer_CurrentWord$ ()
 
     IDEBuffer_CurrentWord = MID$(lineText, leftPos, rightPos - leftPos + 1)
 END FUNCTION
+
+SUB IDEBuffer_GotoLine (targetLine AS LONG)
+    IDEBuffer_CurLine = _CLAMP(targetLine, 1, IDEBuffer_LineCount)
+    IDEBuffer_CurCol = _CLAMP(IDEBuffer_PrefCol, 1, LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1)
+END SUB

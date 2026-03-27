@@ -25,6 +25,7 @@ SUB IDE_Start (initialFile AS STRING)
     DO WHILE IDEState_ShouldQuit = _FALSE
         IF IDEState_NeedsDraw THEN IDERender_Draw
         IDEInput_Handle
+        Tui_Present
         _LIMIT 30
     LOOP
 
