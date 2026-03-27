@@ -16,6 +16,8 @@ SUB IDE_Start (initialFile AS STRING)
     IDEBuffer_Init initialFile
 
     IDEState_CompilerExe = IDEBack_FindExe
+    IDEState_LoadRecent
+    IDEMenu_RefreshFileMenu
     IDEState_ClearDiag
     IDEState_AddDiag IDESTATE_DIAG_INFO, 0, "IDE ready"
     IDEState_AddDiag IDESTATE_DIAG_INFO, 0, "Compiler backend: " + IDEState_CompilerExe

@@ -203,8 +203,11 @@ SUB __IDERender_DrawMenuBar
     DIM i AS LONG
     DIM fg AS LONG
     DIM bg AS LONG
+    DIM titleText AS STRING
+    DIM txPos AS LONG
 
-    Tui_WriteAt 1, 1, Tui_PadRight(" QB64-PE", IDEState_ScreenW), 0, 7
+    ' Full gray bar
+    Tui_WriteAt 1, 1, SPACE$(IDEState_ScreenW), 0, 7
 
     FOR i = 1 TO IDEMENU_COUNT
         IF i = IDEState_ActiveMenu THEN
@@ -214,7 +217,25 @@ SUB __IDERender_DrawMenuBar
             fg = 0
             bg = 7
         END IF
-        Tui_WriteAt __IDEMenu_TitleX(i) - 2, 1, "  " + __IDEMenu_Title(i), fg, bg
+
+        txPos = __IDEMenu_TitleX(i)
+        titleText = __IDEMenu_Title(i)
+
+        ' Leading space before the title
+        Tui_WriteAt txPos - 1, 1, " ", fg, bg
+
+        ' When Alt is held: first letter bright white (accelerator highlight)
+        IF IDEState_AltHighlight _ANDALSO i <> IDEState_ActiveMenu THEN
+            Tui_WriteAt txPos, 1, LEFT$(titleText, 1), 15, 7
+            IF LEN(titleText) > 1 THEN
+                Tui_WriteAt txPos + 1, 1, MID$(titleText, 2), fg, bg
+            END IF
+        ELSE
+            Tui_WriteAt txPos, 1, titleText, fg, bg
+        END IF
+
+        ' Trailing space separator
+        Tui_WriteAt txPos + LEN(titleText), 1, " ", fg, bg
     NEXT
 END SUB
 

@@ -42,6 +42,12 @@ DIM SHARED IDEState_LintReady AS _BYTE
 DIM SHARED IDEState_SyntaxOk AS _BYTE
 DIM SHARED IDEState_ActiveMenu AS LONG
 DIM SHARED IDEState_MenuSelItem AS LONG
+DIM SHARED IDEState_AltHighlight AS _BYTE
+
+CONST IDESTATE_MAX_RECENT = 10
+REDIM SHARED IDEState_RecentFiles(1 TO IDESTATE_MAX_RECENT) AS STRING
+DIM SHARED IDEState_RecentCount AS LONG
+DIM SHARED IDEState_RecentPath AS STRING
 
 REDIM SHARED IDEState_Diags(1 TO 1) AS IDEState_Diagnostic
 DIM SHARED IDEState_DiagCount AS LONG
@@ -134,6 +140,8 @@ SUB IDEState_Init
     IDEState_SyntaxOk = _FALSE
     IDEState_ActiveMenu = 0
     IDEState_MenuSelItem = 0
+    IDEState_AltHighlight = _FALSE
+    IDEState_RecentCount = 0
     IDEState_UpdateLayout
 
     IDEState_ClearDiag
@@ -273,4 +281,69 @@ SUB IDEState_ClearBreakpoints
     NEXT
     IDEState_BreakCount = 0
     IDEState_RequestDraw
+END SUB
+
+SUB IDEState_AddRecent (filePath AS STRING)
+    DIM i AS LONG
+    DIM trimmed AS STRING
+
+    trimmed = _TRIM$(filePath)
+    IF LEN(trimmed) = 0 THEN EXIT SUB
+
+    FOR i = 1 TO IDEState_RecentCount
+        IF IDEState_RecentFiles(i) = trimmed THEN
+            ' Move to front
+            DIM j AS LONG
+            FOR j = i TO 2 STEP -1
+                IDEState_RecentFiles(j) = IDEState_RecentFiles(j - 1)
+            NEXT
+            IDEState_RecentFiles(1) = trimmed
+            EXIT SUB
+        END IF
+    NEXT
+
+    IF IDEState_RecentCount < IDESTATE_MAX_RECENT THEN IDEState_RecentCount = IDEState_RecentCount + 1
+
+    FOR i = IDEState_RecentCount TO 2 STEP -1
+        IDEState_RecentFiles(i) = IDEState_RecentFiles(i - 1)
+    NEXT
+    IDEState_RecentFiles(1) = trimmed
+END SUB
+
+SUB IDEState_LoadRecent
+    DIM filePath AS STRING
+    DIM fh AS LONG
+    DIM line AS STRING
+
+    filePath = _STARTDIR$ + "/recent.txt"
+    fh = FREEFILE
+    OPEN filePath FOR INPUT AS #fh
+    IF ERR <> 0 THEN EXIT SUB
+
+    IDEState_RecentCount = 0
+    DO WHILE NOT EOF(fh) _ANDALSO IDEState_RecentCount < IDESTATE_MAX_RECENT
+        LINE INPUT #fh, line
+        line = _TRIM$(line)
+        IF LEN(line) > 0 THEN
+            IDEState_RecentCount = IDEState_RecentCount + 1
+            IDEState_RecentFiles(IDEState_RecentCount) = line
+        END IF
+    LOOP
+    CLOSE #fh
+END SUB
+
+SUB IDEState_SaveRecent
+    DIM filePath AS STRING
+    DIM fh AS LONG
+    DIM i AS LONG
+
+    filePath = _STARTDIR$ + "/recent.txt"
+    fh = FREEFILE
+    OPEN filePath FOR OUTPUT AS #fh
+    IF ERR <> 0 THEN EXIT SUB
+
+    FOR i = 1 TO IDEState_RecentCount
+        PRINT #fh, IDEState_RecentFiles(i)
+    NEXT
+    CLOSE #fh
 END SUB

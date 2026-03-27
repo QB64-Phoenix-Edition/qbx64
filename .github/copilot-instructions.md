@@ -112,7 +112,8 @@
   ```
 - Arrays are expected to declare both bounds explicitly. Type sigils are not used except where QB64 requires them for function return names.
 - Naming is deliberate: local variables use `lowerCamelCase`; exported module members use `Namespace_VerbNoun` / `Namespace_TypeName`; pseudo-private globals shared across include files use a `__` prefix.
-- Prefer `_ANDALSO` and `_ORELSE` for boolean logic. Use `_OS$` for runtime OS decisions instead of metacommand conditionals in portable compiler output.
+- `internal/support/include/beforefirstline.bi` is auto-included by **both** the gold and rewrite compilers. Its constants are always available without re-declaring them. Key constants include: `_KEY_LALT = 100308`, `_KEY_RALT = 100307`, `_KEY_LCTRL = 100306`, `_KEY_RCTRL = 100305`, `_KEY_LSHIFT = 100304`, `_KEY_RSHIFT = 100303`, `_KEY_F1`–`_KEY_F12`, `_KEY_UP/DOWN/LEFT/RIGHT`, `_KEY_HOME/END/PAGEUP/PAGEDOWN`, `_KEY_INSERT/DELETE`, `_KEY_BACKSPACE/TAB/ENTER/ESC`, and many `_TRUE`/`_FALSE`/`_SIZE_OF_*`/`_ERR_*` constants.
+- Prefer `_ANDALSO` and `_ORELSE` for boolean logic. Unlike `AND`/`OR` (which are bitwise and evaluate **both** sides unconditionally), `_ANDALSO`/`_ORELSE` are short-circuit operators — the right operand is skipped when the result is already determined. This matters when the right side has side effects or accesses arrays/pointers that may be invalid (e.g., `IF i > 0 _ANDALSO arr(i) <> ""` is safe; `IF i > 0 AND arr(i) <> ""` will subscript-fault when `i = 0`). Use `_OS$` for runtime OS decisions instead of metacommand conditionals in portable compiler output.
 - Prefer built-in `_CLAMP` over custom clamp helpers.
 - Use `_IIF` for simple ternary-style expressions when it keeps the code clearer.
 - `CALL` is obsolete. Invoke SUBs directly, and when passing arguments do not wrap them in parenthesis.

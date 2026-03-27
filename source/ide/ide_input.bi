@@ -162,10 +162,12 @@ SUB __IDEInput_HandleMouse
         IF IDEState_ActiveMenu > 0 AND mouseRow >= 3 THEN
             IF IDEMenu_DropHitX(IDEState_ActiveMenu, mouseCol) THEN
                 newSel = IDEMenu_HitTestDrop(IDEState_ActiveMenu, mouseRow)
-                IF newSel > 0 AND __IDEMenu_ITitle(IDEState_ActiveMenu, newSel) <> "---" THEN
-                    IF newSel <> IDEState_MenuSelItem THEN
-                        IDEState_MenuSelItem = newSel
-                        IDEState_RequestDraw
+                IF newSel > 0 THEN
+                    IF __IDEMenu_ITitle(IDEState_ActiveMenu, newSel) <> "---" THEN
+                        IF newSel <> IDEState_MenuSelItem THEN
+                            IDEState_MenuSelItem = newSel
+                            IDEState_RequestDraw
+                        END IF
                     END IF
                 END IF
             END IF
@@ -186,12 +188,14 @@ SUB __IDEInput_HandleMouse
                     IDEState_RequestDraw
                 ELSEIF IDEMenu_DropHitX(IDEState_ActiveMenu, mouseCol) THEN
                     hitItem = IDEMenu_HitTestDrop(IDEState_ActiveMenu, mouseRow)
-                    IF hitItem > 0 AND __IDEMenu_ITitle(IDEState_ActiveMenu, hitItem) <> "---" THEN
-                        actionId = __IDEMenu_IAction(IDEState_ActiveMenu, hitItem)
-                        IDEState_ActiveMenu = 0
-                        IDEState_MenuSelItem = 0
-                        IDEState_RequestDraw
-                        IF actionId > 0 THEN IDEMenu_DispatchAction actionId
+                    IF hitItem > 0 THEN
+                        IF __IDEMenu_ITitle(IDEState_ActiveMenu, hitItem) <> "---" THEN
+                            actionId = __IDEMenu_IAction(IDEState_ActiveMenu, hitItem)
+                            IDEState_ActiveMenu = 0
+                            IDEState_MenuSelItem = 0
+                            IDEState_RequestDraw
+                            IF actionId > 0 THEN IDEMenu_DispatchAction actionId
+                        END IF
                     END IF
                 ELSE
                     IDEState_ActiveMenu = 0
@@ -300,7 +304,7 @@ SUB __IDEInput_HandleEditKey (keyCode AS LONG)
     DIM insertText AS STRING
     DIM isCtrl AS _BYTE
 
-    isCtrl = _KEYDOWN(100304) _ORELSE _KEYDOWN(100303)
+    isCtrl = _KEYDOWN(_KEY_LCTRL) _ORELSE _KEYDOWN(_KEY_RCTRL)
 
     SELECT CASE keyCode
         CASE _KEY_LEFT
@@ -354,11 +358,41 @@ END SUB
 SUB IDEInput_Handle
     DIM keyCode AS LONG
     DIM wordText AS STRING
+    DIM altHeld AS _BYTE
+    DIM menuIdx AS LONG
+    DIM altLetter AS STRING
 
     __IDEInput_HandleMouse
 
+    ' Sync Alt highlight state: redraw when Alt is pressed or released
+    altHeld = _IIF(_KEYDOWN(_KEY_LALT) _ORELSE _KEYDOWN(_KEY_RALT), _TRUE, _FALSE)
+    IF altHeld <> IDEState_AltHighlight THEN
+        IDEState_AltHighlight = altHeld
+        IDEState_RequestDraw
+    END IF
+
     keyCode = _KEYHIT
     IF keyCode = 0 THEN EXIT SUB
+
+    ' Skip raw Alt key-down/up events
+    IF keyCode = _KEY_LALT _ORELSE keyCode = _KEY_RALT _ORELSE _
+       keyCode = -_KEY_LALT _ORELSE keyCode = -_KEY_RALT THEN
+        EXIT SUB
+    END IF
+
+    ' Alt+letter: open matching menu by accelerator (first letter of title)
+    IF altHeld _ANDALSO IDEState_ActiveMenu = 0 _ANDALSO keyCode >= 32 _ANDALSO keyCode <= 126 THEN
+        altLetter = UCASE$(CHR$(keyCode))
+        FOR menuIdx = 1 TO IDEMENU_COUNT
+            IF UCASE$(LEFT$(__IDEMenu_Title(menuIdx), 1)) = altLetter THEN
+                IDEState_ActiveMenu = menuIdx
+                IDEState_MenuSelItem = 0
+                IDEState_AltHighlight = _FALSE
+                IDEState_RequestDraw
+                EXIT SUB
+            END IF
+        NEXT
+    END IF
 
     ' Menu open — route all keys to menu handler
     IF IDEState_ActiveMenu > 0 THEN

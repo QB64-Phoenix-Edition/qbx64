@@ -6,7 +6,7 @@ $INCLUDEONCE
 '$INCLUDE:'ide_back.bi'
 
 CONST IDEMENU_COUNT = 9
-CONST IDEMENU_MAX_ITEMS = 20
+CONST IDEMENU_MAX_ITEMS = 22
 
 ' File
 CONST IDEACTION_FILE_NEW = 101
@@ -14,6 +14,7 @@ CONST IDEACTION_FILE_OPEN = 102
 CONST IDEACTION_FILE_SAVE = 103
 CONST IDEACTION_FILE_SAVEAS = 104
 CONST IDEACTION_FILE_EXIT = 109
+CONST IDEACTION_FILE_RECENT_BASE = 120    ' recent file N = 120 + N (1-based)
 
 ' Edit
 CONST IDEACTION_EDIT_UNDO = 201
@@ -70,11 +71,10 @@ DIM SHARED __IDEMenu_ITitle(1 TO IDEMENU_COUNT, 1 TO IDEMENU_MAX_ITEMS) AS STRIN
 DIM SHARED __IDEMenu_IShort(1 TO IDEMENU_COUNT, 1 TO IDEMENU_MAX_ITEMS) AS STRING
 DIM SHARED __IDEMenu_IAction(1 TO IDEMENU_COUNT, 1 TO IDEMENU_MAX_ITEMS) AS LONG
 
-DIM SHARED __IDEMenu_CurMenu AS LONG
-
 SUB __IDEMenu_AddItem (menuIdx AS LONG, title AS STRING, shortcut AS STRING, actionId AS LONG)
     DIM n AS LONG
     n = __IDEMenu_ItemCnt(menuIdx) + 1
+    IF n > IDEMENU_MAX_ITEMS THEN EXIT SUB
     __IDEMenu_ItemCnt(menuIdx) = n
     __IDEMenu_ITitle(menuIdx, n) = title
     __IDEMenu_IShort(menuIdx, n) = shortcut
@@ -90,6 +90,32 @@ SUB __IDEMenu_SetTitle (menuIdx AS LONG, title AS STRING, xPos AS LONG)
     __IDEMenu_TitleX(menuIdx) = xPos
 END SUB
 
+SUB __IDEMenu_BuildFileMenu
+    DIM i AS LONG
+
+    __IDEMenu_ItemCnt(1) = 0
+    __IDEMenu_AddItem 1, "New", "Ctrl+N", IDEACTION_FILE_NEW
+    __IDEMenu_AddItem 1, "Open...", "Ctrl+O", IDEACTION_FILE_OPEN
+    __IDEMenu_Sep 1
+    __IDEMenu_AddItem 1, "Save", "F7/Ctrl+S", IDEACTION_FILE_SAVE
+    __IDEMenu_AddItem 1, "Save As...", "", IDEACTION_FILE_SAVEAS
+    __IDEMenu_Sep 1
+
+    IF IDEState_RecentCount > 0 THEN
+        FOR i = 1 TO IDEState_RecentCount
+            __IDEMenu_AddItem 1, _TOSTR$(i) + "  " + IDEState_RecentFiles(i), "", IDEACTION_FILE_RECENT_BASE + i
+        NEXT
+        __IDEMenu_Sep 1
+    END IF
+
+    __IDEMenu_AddItem 1, "Exit", "Esc", IDEACTION_FILE_EXIT
+END SUB
+
+SUB IDEMenu_RefreshFileMenu
+    __IDEMenu_BuildFileMenu
+    IDEState_RequestDraw
+END SUB
+
 SUB IDEMenu_Init
     DIM i AS LONG
     DIM x AS LONG
@@ -98,7 +124,8 @@ SUB IDEMenu_Init
         __IDEMenu_ItemCnt(i) = 0
     NEXT
 
-    x = 11
+    ' 3-space prefix; titles separated by 2 spaces; Help right-aligned
+    x = 4
     __IDEMenu_SetTitle 1, "File", x: x = x + LEN("File") + 2
     __IDEMenu_SetTitle 2, "Edit", x: x = x + LEN("Edit") + 2
     __IDEMenu_SetTitle 3, "View", x: x = x + LEN("View") + 2
@@ -106,17 +133,11 @@ SUB IDEMenu_Init
     __IDEMenu_SetTitle 5, "Run", x: x = x + LEN("Run") + 2
     __IDEMenu_SetTitle 6, "Debug", x: x = x + LEN("Debug") + 2
     __IDEMenu_SetTitle 7, "Options", x: x = x + LEN("Options") + 2
-    __IDEMenu_SetTitle 8, "Tools", x: x = x + LEN("Tools") + 2
-    __IDEMenu_SetTitle 9, "Help", x
+    __IDEMenu_SetTitle 8, "Tools", x
+    __IDEMenu_SetTitle 9, "Help", IDEState_ScreenW - LEN("Help") - 1
 
-    ' File
-    __IDEMenu_AddItem 1, "New", "Ctrl+N", IDEACTION_FILE_NEW
-    __IDEMenu_AddItem 1, "Open...", "Ctrl+O", IDEACTION_FILE_OPEN
-    __IDEMenu_Sep 1
-    __IDEMenu_AddItem 1, "Save", "F7/Ctrl+S", IDEACTION_FILE_SAVE
-    __IDEMenu_AddItem 1, "Save As...", "", IDEACTION_FILE_SAVEAS
-    __IDEMenu_Sep 1
-    __IDEMenu_AddItem 1, "Exit", "Esc", IDEACTION_FILE_EXIT
+    ' File (rebuilt separately to include recent files)
+    __IDEMenu_BuildFileMenu
 
     ' Edit
     __IDEMenu_AddItem 2, "Undo", "Ctrl+Z", IDEACTION_EDIT_UNDO
@@ -209,7 +230,6 @@ SUB IDEMenu_DrawDropdown (menuIdx AS LONG)
     DIM isFg AS LONG
     DIM isBg AS LONG
     DIM padded AS STRING
-    DIM sepLine AS STRING
     DIM fillRect AS Tui_Rect
 
     dropW = __IDEMenu_DropW(menuIdx)
@@ -227,19 +247,20 @@ SUB IDEMenu_DrawDropdown (menuIdx AS LONG)
     fillRect.h = dropH
     Tui_FillRect fillRect, " ", 0, 7
 
-    Tui_WriteAt dropX, 2, "+" + STRING$(dropW - 2, "-") + "+", 0, 7
-    Tui_WriteAt dropX, 2 + dropH - 1, "+" + STRING$(dropW - 2, "-") + "+", 0, 7
+    ' Top border
+    Tui_WriteAt dropX, 2, CHR$(218) + STRING$(dropW - 2, 196) + CHR$(191), 0, 7
+    ' Bottom border
+    Tui_WriteAt dropX, 2 + dropH - 1, CHR$(192) + STRING$(dropW - 2, 196) + CHR$(217), 0, 7
 
     FOR i = 1 TO __IDEMenu_ItemCnt(menuIdx)
         row = 2 + i
 
         IF __IDEMenu_ITitle(menuIdx, i) = "---" THEN
-            sepLine = "+" + STRING$(dropW - 2, "-") + "+"
-            Tui_WriteAt dropX, row, sepLine, 0, 7
+            Tui_WriteAt dropX, row, CHR$(195) + STRING$(dropW - 2, 196) + CHR$(180), 0, 7
         ELSE
             IF i = IDEState_MenuSelItem THEN
-                isFg = 7
-                isBg = 0
+                isFg = 15
+                isBg = 1
             ELSE
                 isFg = 0
                 isBg = 7
@@ -256,7 +277,7 @@ SUB IDEMenu_DrawDropdown (menuIdx AS LONG)
                 padded = padded + " "
             END IF
 
-            padded = "|" + LEFT$(padded, dropW - 2) + "|"
+            padded = CHR$(179) + LEFT$(padded, dropW - 2) + CHR$(179)
             Tui_WriteAt dropX, row, padded, isFg, isBg
         END IF
     NEXT
@@ -268,7 +289,7 @@ FUNCTION IDEMenu_HitTestBar& (mouseCol AS LONG)
 
     FOR i = 1 TO IDEMENU_COUNT
         titleEnd = __IDEMenu_TitleX(i) + LEN(__IDEMenu_Title(i)) - 1
-        IF mouseCol >= __IDEMenu_TitleX(i) - 2 AND mouseCol <= titleEnd + 1 THEN
+        IF mouseCol >= __IDEMenu_TitleX(i) - 1 _ANDALSO mouseCol <= titleEnd + 1 THEN
             IDEMenu_HitTestBar = i
             EXIT FUNCTION
         END IF
@@ -281,7 +302,7 @@ FUNCTION IDEMenu_HitTestDrop& (menuIdx AS LONG, mouseRow AS LONG)
     DIM itemRow AS LONG
 
     itemRow = mouseRow - 2
-    IF itemRow >= 1 AND itemRow <= __IDEMenu_ItemCnt(menuIdx) THEN
+    IF itemRow >= 1 _ANDALSO itemRow <= __IDEMenu_ItemCnt(menuIdx) THEN
         IDEMenu_HitTestDrop = itemRow
     ELSE
         IDEMenu_HitTestDrop = 0
@@ -299,7 +320,7 @@ FUNCTION IDEMenu_DropHitX& (menuIdx AS LONG, mouseCol AS LONG)
     END IF
     IF dropX < 1 THEN dropX = 1
 
-    IDEMenu_DropHitX = _IIF(mouseCol >= dropX AND mouseCol < dropX + dropW, -1, 0)
+    IDEMenu_DropHitX = _IIF(mouseCol >= dropX _ANDALSO mouseCol < dropX + dropW, -1, 0)
 END FUNCTION
 
 SUB __IDEMenu_NotImpl (feature AS STRING)
@@ -310,8 +331,7 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
     DIM pathText AS STRING
     DIM lineNum AS LONG
     DIM wordText AS STRING
-    DIM lineText AS STRING
-    DIM ind AS LONG
+    DIM recentIdx AS LONG
 
     SELECT CASE actionId
         ' --- File ---
@@ -324,40 +344,46 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
 
         CASE IDEACTION_FILE_OPEN
             pathText = Tui_Prompt$("Open File", "Enter file path", "")
-            IF Tui_PromptCancelled = _FALSE AND LEN(_TRIM$(pathText)) > 0 THEN
-                IF IDEBuffer_LoadPath(_TRIM$(pathText)) THEN
+            IF Tui_PromptCancelled = _FALSE _ANDALSO LEN(_TRIM$(pathText)) > 0 THEN
+                pathText = _TRIM$(pathText)
+                IF IDEBuffer_LoadPath(pathText) THEN
+                    IDEState_AddRecent pathText
+                    IDEState_SaveRecent
+                    IDEMenu_RefreshFileMenu
                     IDEState_SetStatus "Opened " + IDEBuffer_FilePath
                 ELSE
-                    IDEState_SetStatus "Could not open " + _TRIM$(pathText)
+                    IDEState_SetStatus "Could not open " + pathText
                 END IF
             END IF
 
-        CASE IDEACTION_FILE_SAVE, IDEACTION_TLS_KEYWORD
-            IF actionId = IDEACTION_FILE_SAVE THEN
-                IF LEN(IDEBuffer_FilePath) = 0 THEN
-                    pathText = Tui_Prompt$("Save File", "Enter output path", "untitled.bas")
-                    IF Tui_PromptCancelled = _FALSE AND LEN(_TRIM$(pathText)) > 0 THEN
-                        IDEBuffer_FilePath = _TRIM$(pathText)
-                        IDEBuffer_FileName = __IDEBuffer_BaseName(IDEBuffer_FilePath)
-                    ELSE
-                        EXIT SUB
-                    END IF
-                END IF
-                IF IDEBuffer_Save THEN
-                    IDEState_SetStatus "Saved " + IDEBuffer_FilePath
+        CASE IDEACTION_FILE_SAVE
+            IF LEN(IDEBuffer_FilePath) = 0 THEN
+                pathText = Tui_Prompt$("Save File", "Enter output path", "untitled.bas")
+                IF Tui_PromptCancelled = _FALSE _ANDALSO LEN(_TRIM$(pathText)) > 0 THEN
+                    IDEBuffer_FilePath = _TRIM$(pathText)
+                    IDEBuffer_FileName = __IDEBuffer_BaseName(IDEBuffer_FilePath)
                 ELSE
-                    IDEState_SetStatus "Save failed"
+                    EXIT SUB
                 END IF
+            END IF
+            IF IDEBuffer_Save THEN
+                IDEState_AddRecent IDEBuffer_FilePath
+                IDEState_SaveRecent
+                IDEMenu_RefreshFileMenu
+                IDEState_SetStatus "Saved " + IDEBuffer_FilePath
             ELSE
-                IDEHelp_ShowCurrent
+                IDEState_SetStatus "Save failed"
             END IF
 
         CASE IDEACTION_FILE_SAVEAS
             pathText = Tui_Prompt$("Save As", "Enter output path", IDEBuffer_FilePath)
-            IF Tui_PromptCancelled = _FALSE AND LEN(_TRIM$(pathText)) > 0 THEN
+            IF Tui_PromptCancelled = _FALSE _ANDALSO LEN(_TRIM$(pathText)) > 0 THEN
                 IDEBuffer_FilePath = _TRIM$(pathText)
                 IDEBuffer_FileName = __IDEBuffer_BaseName(IDEBuffer_FilePath)
                 IF IDEBuffer_Save THEN
+                    IDEState_AddRecent IDEBuffer_FilePath
+                    IDEState_SaveRecent
+                    IDEMenu_RefreshFileMenu
                     IDEState_SetStatus "Saved " + IDEBuffer_FilePath
                 ELSE
                     IDEState_SetStatus "Save failed"
@@ -369,6 +395,23 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
                 IF Tui_Confirm("Exit", "Discard unsaved changes?") = 0 THEN EXIT SUB
             END IF
             IDEState_ShouldQuit = _TRUE
+
+        CASE IDEACTION_FILE_RECENT_BASE + 1 TO IDEACTION_FILE_RECENT_BASE + IDESTATE_MAX_RECENT
+            recentIdx = actionId - IDEACTION_FILE_RECENT_BASE
+            IF recentIdx >= 1 _ANDALSO recentIdx <= IDEState_RecentCount THEN
+                pathText = IDEState_RecentFiles(recentIdx)
+                IF IDEBuffer_Dirty THEN
+                    IF Tui_Confirm("Open Recent", "Discard unsaved changes?") = 0 THEN EXIT SUB
+                END IF
+                IF IDEBuffer_LoadPath(pathText) THEN
+                    IDEState_AddRecent pathText
+                    IDEState_SaveRecent
+                    IDEMenu_RefreshFileMenu
+                    IDEState_SetStatus "Opened " + IDEBuffer_FilePath
+                ELSE
+                    IDEState_SetStatus "Could not open " + pathText
+                END IF
+            END IF
 
         ' --- Edit ---
         CASE IDEACTION_EDIT_UNDO
@@ -407,14 +450,14 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
 
         CASE IDEACTION_EDIT_NEWSUB
             pathText = Tui_Prompt$("New SUB", "Enter SUB name", "")
-            IF Tui_PromptCancelled = _FALSE AND LEN(_TRIM$(pathText)) > 0 THEN
+            IF Tui_PromptCancelled = _FALSE _ANDALSO LEN(_TRIM$(pathText)) > 0 THEN
                 IDEBuffer_InsertProcStub _TRIM$(pathText), _FALSE
                 IDEState_SetStatus "SUB scaffold inserted"
             END IF
 
         CASE IDEACTION_EDIT_NEWFUNC
             pathText = Tui_Prompt$("New FUNCTION", "Enter FUNCTION name", "")
-            IF Tui_PromptCancelled = _FALSE AND LEN(_TRIM$(pathText)) > 0 THEN
+            IF Tui_PromptCancelled = _FALSE _ANDALSO LEN(_TRIM$(pathText)) > 0 THEN
                 IDEBuffer_InsertProcStub _TRIM$(pathText), _TRUE
                 IDEState_SetStatus "FUNCTION scaffold inserted"
             END IF
@@ -439,9 +482,9 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
 
         CASE IDEACTION_SRCH_GOTO
             pathText = Tui_Prompt$("Go to Line", "Enter line number", "")
-            IF Tui_PromptCancelled = _FALSE AND LEN(_TRIM$(pathText)) > 0 THEN
+            IF Tui_PromptCancelled = _FALSE _ANDALSO LEN(_TRIM$(pathText)) > 0 THEN
                 lineNum = VAL(_TRIM$(pathText))
-                IF lineNum >= 1 AND lineNum <= IDEBuffer_LineCount THEN
+                IF lineNum >= 1 _ANDALSO lineNum <= IDEBuffer_LineCount THEN
                     IDEBuffer_GotoLine lineNum
                     IDEState_SetStatus "Line " + _TOSTR$(lineNum)
                 ELSE
@@ -498,13 +541,16 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
             END IF
 
         ' --- Tools ---
-        CASE IDEACTION_HLP_KEYWORD
+        CASE IDEACTION_TLS_KEYWORD
             IDEHelp_ShowCurrent
 
         CASE IDEACTION_TLS_ASCII
             __IDEMenu_NotImpl "ASCII Chart"
 
         ' --- Help ---
+        CASE IDEACTION_HLP_KEYWORD
+            IDEHelp_ShowCurrent
+
         CASE IDEACTION_HLP_ABOUT
             Tui_Message "About QB64-PE", "QB64-PE Compiler IDE (Rewrite)"
 
@@ -514,3 +560,6 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
 
     IDEState_RequestDraw
 END SUB
+
+
+' File
