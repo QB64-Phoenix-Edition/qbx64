@@ -1,19 +1,38 @@
 $INCLUDEONCE
 
-CONST TUI_CLR_TEXT = 7
 CONST TUI_CLR_BG = 1
-CONST TUI_CLR_FRAME = 15
-CONST TUI_CLR_TITLE = 14
-CONST TUI_CLR_MUTED = 8
-CONST TUI_CLR_ACTIVE = 11
-CONST TUI_CLR_ERROR = 12
+CONST TUI_CLR_MUTED = 2
+CONST TUI_CLR_ERROR_BAR = 3
+CONST TUI_CLR_ERROR = 4
+CONST TUI_CLR_MATCH = 5
+CONST TUI_CLR_ACTIVE = 6
+CONST TUI_CLR_FRAME = 7
+CONST TUI_CLR_NUMBER = 8
+CONST TUI_CLR_META = 10
+CONST TUI_CLR_COMMENT = 11
+CONST TUI_CLR_KEYWORD = 12
+CONST TUI_CLR_TEXT = 13
+CONST TUI_CLR_STRING = 14
+CONST TUI_CLR_BRIGHT = 15
+CONST TUI_CLR_TITLE = 1
 CONST TUI_CLR_WARN = 14
 CONST TUI_CLR_INFO = 10
-CONST TUI_CLR_KEYWORD = 11
-CONST TUI_CLR_STRING = 14
-CONST TUI_CLR_NUMBER = 10
-CONST TUI_CLR_COMMENT = 8
-CONST TUI_CLR_SYMBOL = 15
+CONST TUI_CLR_SYMBOL = 13
+
+CONST TUI_CHR_TL = CHR$(218)
+CONST TUI_CHR_TR = CHR$(191)
+CONST TUI_CHR_BL = CHR$(192)
+CONST TUI_CHR_BR = CHR$(217)
+CONST TUI_CHR_H = CHR$(196)
+CONST TUI_CHR_V = CHR$(179)
+CONST TUI_CHR_LT = CHR$(195)
+CONST TUI_CHR_RT = CHR$(180)
+CONST TUI_CHR_UP = CHR$(24)
+CONST TUI_CHR_DN = CHR$(25)
+CONST TUI_CHR_LF = CHR$(27)
+CONST TUI_CHR_RTARROW = CHR$(26)
+CONST TUI_CHR_SCROLL = CHR$(176)
+CONST TUI_CHR_SCROLLBOX = CHR$(219)
 
 TYPE Tui_Rect
     x AS LONG
@@ -25,6 +44,22 @@ END TYPE
 DIM SHARED Tui_ScreenW AS LONG
 DIM SHARED Tui_ScreenH AS LONG
 DIM SHARED Tui_PromptCancelled AS _BYTE
+
+SUB Tui_ApplyDefaultPalette
+    _PALETTECOLOR 1, _RGB32(0, 0, 39), 0
+    _PALETTECOLOR 2, _RGB32(84, 84, 84), 0
+    _PALETTECOLOR 4, _RGB32(170, 0, 0), 0
+    _PALETTECOLOR 5, _RGB32(0, 88, 108), 0
+    _PALETTECOLOR 6, _RGB32(0, 49, 78), 0
+    _PALETTECOLOR 7, _RGB32(170, 170, 170), 0
+    _PALETTECOLOR 8, _RGB32(216, 98, 78), 0
+    _PALETTECOLOR 10, _RGB32(85, 206, 85), 0
+    _PALETTECOLOR 11, _RGB32(98, 98, 98), 0
+    _PALETTECOLOR 12, _RGB32(69, 118, 147), 0
+    _PALETTECOLOR 13, _RGB32(216, 216, 216), 0
+    _PALETTECOLOR 14, _RGB32(255, 167, 0), 0
+    _PALETTECOLOR 15, _RGB32(255, 255, 255), 0
+END SUB
 
 FUNCTION Tui_Repeat$ (fillText AS STRING, count AS LONG)
     IF count <= 0 OR LEN(fillText) = 0 THEN EXIT FUNCTION
@@ -60,9 +95,11 @@ SUB Tui_Init (screenWidth AS LONG, screenHeight AS LONG)
     Tui_ScreenW = screenWidth
     Tui_ScreenH = screenHeight
 
-    _CONSOLE ON
-    _DEST _CONSOLE
+    _CONSOLE OFF
+    _SCREENSHOW
+    _AUTODISPLAY
     WIDTH Tui_ScreenW, Tui_ScreenH
+    Tui_ApplyDefaultPalette
     COLOR TUI_CLR_TEXT, TUI_CLR_BG
     CLS
     LOCATE , , 0
@@ -89,8 +126,7 @@ SUB Tui_WriteAt (x AS LONG, y AS LONG, text AS STRING, fg AS LONG, bg AS LONG)
     END IF
 
     COLOR fg, bg
-    LOCATE y, x
-    PRINT clipped;
+    _PRINTSTRING (x, y), clipped
 END SUB
 
 SUB Tui_FillRect (rect AS Tui_Rect, fillText AS STRING, fg AS LONG, bg AS LONG)
@@ -106,7 +142,6 @@ SUB Tui_FillRect (rect AS Tui_Rect, fillText AS STRING, fg AS LONG, bg AS LONG)
 END SUB
 
 SUB Tui_DrawBox (rect AS Tui_Rect, title AS STRING, fg AS LONG, bg AS LONG)
-    DIM innerWidth AS LONG
     DIM row AS LONG
     DIM topLine AS STRING
     DIM midLine AS STRING
@@ -115,25 +150,105 @@ SUB Tui_DrawBox (rect AS Tui_Rect, title AS STRING, fg AS LONG, bg AS LONG)
 
     IF rect.w < 2 OR rect.h < 2 THEN EXIT SUB
 
-    innerWidth = rect.w - 2
-    topLine = "+" + Tui_Repeat("-", innerWidth) + "+"
-    midLine = "|" + Tui_Repeat(" ", innerWidth) + "|"
-    bottomLine = topLine
-
+    topLine = TUI_CHR_TL + Tui_Repeat(TUI_CHR_H, rect.w - 2) + TUI_CHR_TR
+    midLine = TUI_CHR_V + Tui_Repeat(" ", rect.w - 2) + TUI_CHR_V
     Tui_WriteAt rect.x, rect.y, topLine, fg, bg
 
     FOR row = 1 TO rect.h - 2
         Tui_WriteAt rect.x, rect.y + row, midLine, fg, bg
     NEXT
 
+    bottomLine = TUI_CHR_BL + Tui_Repeat(TUI_CHR_H, rect.w - 2) + TUI_CHR_BR
     Tui_WriteAt rect.x, rect.y + rect.h - 1, bottomLine, fg, bg
 
     IF LEN(title) > 0 AND rect.w > 6 THEN
-        titleText = " " + Tui_PadRight(title, _CLAMP(rect.w - 4, 1, LEN(title))) + " "
+        titleText = " " + LEFT$(title, rect.w - 4) + " "
         IF LEN(titleText) > rect.w - 2 THEN titleText = LEFT$(titleText, rect.w - 2)
-        Tui_WriteAt rect.x + 2, rect.y, titleText, TUI_CLR_TITLE, bg
+        Tui_WriteAt rect.x + 2, rect.y, titleText, TUI_CLR_TITLE, TUI_CLR_FRAME
     END IF
 END SUB
+
+FUNCTION Tui_DrawVScroll& (x AS LONG, y AS LONG, height AS LONG, scrollPos AS LONG, maxScroll AS LONG)
+    DIM drawY AS LONG
+    DIM ratio AS SINGLE
+    DIM row AS LONG
+
+    IF height < 1 THEN EXIT FUNCTION
+
+    COLOR 0, 7
+
+    IF height = 1 THEN
+        Tui_WriteAt x, y, TUI_CHR_SCROLLBOX, 0, 7
+        Tui_DrawVScroll = y
+        EXIT FUNCTION
+    END IF
+
+    Tui_WriteAt x, y, TUI_CHR_UP, 0, 7
+    IF height > 1 THEN Tui_WriteAt x, y + height - 1, TUI_CHR_DN, 0, 7
+
+    FOR row = y + 1 TO y + height - 2
+        Tui_WriteAt x, row, TUI_CHR_SCROLL, 0, 7
+    NEXT
+
+    IF maxScroll < 1 THEN maxScroll = 1
+    IF scrollPos < 1 THEN scrollPos = 1
+    IF scrollPos > maxScroll THEN scrollPos = maxScroll
+
+    IF height <= 2 OR maxScroll = 1 THEN
+        drawY = y + _IIF(height > 2, 1, 0)
+    ELSEIF scrollPos = 1 THEN
+        drawY = y + 1
+    ELSEIF scrollPos = maxScroll THEN
+        drawY = y + height - 2
+    ELSE
+        ratio = (scrollPos - 1) / (maxScroll - 1)
+        drawY = y + 2 + INT(ratio * (height - 4))
+    END IF
+
+    Tui_WriteAt x, drawY, TUI_CHR_SCROLLBOX, 0, 7
+    Tui_DrawVScroll = drawY
+END FUNCTION
+
+FUNCTION Tui_DrawHScroll& (x AS LONG, y AS LONG, width AS LONG, scrollPos AS LONG, maxScroll AS LONG)
+    DIM drawX AS LONG
+    DIM ratio AS SINGLE
+    DIM col AS LONG
+
+    IF width < 1 THEN EXIT FUNCTION
+
+    COLOR 0, 7
+
+    IF width = 1 THEN
+        Tui_WriteAt x, y, TUI_CHR_SCROLLBOX, 0, 7
+        Tui_DrawHScroll = x
+        EXIT FUNCTION
+    END IF
+
+    Tui_WriteAt x, y, TUI_CHR_LF, 0, 7
+    IF width > 1 THEN Tui_WriteAt x + width - 1, y, TUI_CHR_RTARROW, 0, 7
+
+    FOR col = x + 1 TO x + width - 2
+        Tui_WriteAt col, y, TUI_CHR_SCROLL, 0, 7
+    NEXT
+
+    IF maxScroll < 1 THEN maxScroll = 1
+    IF scrollPos < 1 THEN scrollPos = 1
+    IF scrollPos > maxScroll THEN scrollPos = maxScroll
+
+    IF width <= 2 OR maxScroll = 1 THEN
+        drawX = x + _IIF(width > 2, 1, 0)
+    ELSEIF scrollPos = 1 THEN
+        drawX = x + 1
+    ELSEIF scrollPos = maxScroll THEN
+        drawX = x + width - 2
+    ELSE
+        ratio = (scrollPos - 1) / (maxScroll - 1)
+        drawX = x + 2 + INT(ratio * (width - 4))
+    END IF
+
+    Tui_WriteAt drawX, y, TUI_CHR_SCROLLBOX, 0, 7
+    Tui_DrawHScroll = drawX
+END FUNCTION
 
 FUNCTION Tui_Prompt$ (title AS STRING, promptText AS STRING, initialValue AS STRING)
     DIM box AS Tui_Rect
@@ -185,6 +300,7 @@ END FUNCTION
 FUNCTION Tui_Confirm%% (title AS STRING, promptText AS STRING)
     DIM box AS Tui_Rect
     DIM keyCode AS LONG
+    DIM keyText AS STRING
 
     box.w = _CLAMP(Tui_ScreenW - 24, 28, 64)
     box.h = 6
@@ -200,12 +316,18 @@ FUNCTION Tui_Confirm%% (title AS STRING, promptText AS STRING)
         keyCode = _KEYHIT
         IF keyCode = 0 THEN
             _LIMIT 30
-        ELSEIF keyCode = 27 OR UCASE$(CHR$(keyCode)) = "N" THEN
+        ELSEIF keyCode = 27 THEN
             Tui_Confirm = _FALSE
             EXIT FUNCTION
-        ELSEIF UCASE$(CHR$(keyCode)) = "Y" THEN
-            Tui_Confirm = _TRUE
-            EXIT FUNCTION
+        ELSEIF keyCode >= 1 AND keyCode <= 255 THEN
+            keyText = UCASE$(CHR$(keyCode))
+            IF keyText = "N" THEN
+                Tui_Confirm = _FALSE
+                EXIT FUNCTION
+            ELSEIF keyText = "Y" THEN
+                Tui_Confirm = _TRUE
+                EXIT FUNCTION
+            END IF
         END IF
     LOOP
 END FUNCTION

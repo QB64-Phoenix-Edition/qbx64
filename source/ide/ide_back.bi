@@ -106,16 +106,15 @@ SUB __IDEBack_ParseLog (logText AS STRING, fallbackText AS STRING)
         END IF
     NEXT
 
-    CALL IDEState_ClearDiag
-    CALL IDEState_AddDiag(IDESTATE_DIAG_ERROR, lineNo, msgText)
-    CALL IDEState_SetStatus(msgText)
-    IDEState_PaneMode = IDESTATE_PANE_DIAG
-    IDEState_PaneScroll = 1
+    IDEState_ClearDiag
+    IDEState_AddDiag IDESTATE_DIAG_ERROR, lineNo, msgText
+    IDEState_SetStatus msgText
+    IDEState_ShowPaneMode IDESTATE_PANE_DIAG
 END SUB
 
 FUNCTION __IDEBack_RunCmd& (cmd AS STRING)
     __IDEBack_RunCmd = SHELL(cmd)
-    CALL Tui_Init(IDEState_ScreenW, IDEState_ScreenH)
+    Tui_Init IDEState_ScreenW, IDEState_ScreenH
 END FUNCTION
 
 SUB IDEBack_CheckSyntax
@@ -127,7 +126,7 @@ SUB IDEBack_CheckSyntax
     DIM logText AS STRING
     DIM savedOk AS _BYTE
 
-    CALL __IDEBack_EnsureTempDir
+    __IDEBack_EnsureTempDir
     tempDir = __IDEBack_TempDir
     srcPath = tempDir + "buffer.bas"
     logPath = tempDir + "syntax.log"
@@ -146,14 +145,15 @@ SUB IDEBack_CheckSyntax
     IDEState_PaneScroll = 1
 
     IF result = 0 THEN
-        CALL IDEState_ClearDiag
-        CALL IDEState_AddDiag(IDESTATE_DIAG_INFO, 0, "Syntax OK")
-        CALL IDEState_SetStatus("Syntax check passed")
+        IDEState_ClearDiag
+        IDEState_AddDiag IDESTATE_DIAG_INFO, 0, "Syntax OK"
+        IDEState_SetStatus "Syntax check passed"
+        IDEState_ShowPaneMode IDESTATE_PANE_DIAG
         EXIT SUB
     END IF
 
     logText = _READFILE$(logPath)
-    CALL __IDEBack_ParseLog(logText, "Syntax check failed")
+    __IDEBack_ParseLog logText, "Syntax check failed"
 END SUB
 
 SUB IDEBack_RunLint
@@ -163,7 +163,7 @@ SUB IDEBack_RunLint
     DIM wordText AS STRING
     DIM j AS LONG
 
-    CALL IDEState_ClearDiag
+    IDEState_ClearDiag
     IDEState_LintReady = _TRUE
     sawWarn = _FALSE
 
@@ -171,19 +171,19 @@ SUB IDEBack_RunLint
         lineText = IDEBuffer_Lines(i)
 
         IF LEN(lineText) > 120 THEN
-            CALL IDEState_AddDiag(IDESTATE_DIAG_WARN, i, "Line exceeds 120 columns")
+            IDEState_AddDiag IDESTATE_DIAG_WARN, i, "Line exceeds 120 columns"
             sawWarn = _TRUE
         END IF
 
         IF LEN(lineText) > 0 THEN
             IF RIGHT$(lineText, 1) = " " _ORELSE RIGHT$(lineText, 1) = CHR$(9) THEN
-                CALL IDEState_AddDiag(IDESTATE_DIAG_WARN, i, "Trailing whitespace")
+                IDEState_AddDiag IDESTATE_DIAG_WARN, i, "Trailing whitespace"
                 sawWarn = _TRUE
             END IF
         END IF
 
         IF INSTR(lineText, CHR$(9)) > 0 THEN
-            CALL IDEState_AddDiag(IDESTATE_DIAG_WARN, i, "Tab character found; prefer spaces")
+            IDEState_AddDiag IDESTATE_DIAG_WARN, i, "Tab character found; prefer spaces"
             sawWarn = _TRUE
         END IF
 
@@ -193,7 +193,7 @@ SUB IDEBack_RunLint
                 wordText = wordText + MID$(lineText, j, 1)
             ELSE
                 IF LEN(wordText) > 40 THEN
-                    CALL IDEState_AddDiag(IDESTATE_DIAG_WARN, i, "Identifier exceeds 40 characters: " + LEFT$(wordText, 24) + "...")
+                    IDEState_AddDiag IDESTATE_DIAG_WARN, i, "Identifier exceeds 40 characters: " + LEFT$(wordText, 24) + "..."
                     sawWarn = _TRUE
                     EXIT FOR
                 END IF
@@ -201,20 +201,19 @@ SUB IDEBack_RunLint
             END IF
         NEXT
         IF LEN(wordText) > 40 THEN
-            CALL IDEState_AddDiag(IDESTATE_DIAG_WARN, i, "Identifier exceeds 40 characters: " + LEFT$(wordText, 24) + "...")
+            IDEState_AddDiag IDESTATE_DIAG_WARN, i, "Identifier exceeds 40 characters: " + LEFT$(wordText, 24) + "..."
             sawWarn = _TRUE
         END IF
     NEXT
 
     IF sawWarn = _FALSE THEN
-        CALL IDEState_AddDiag(IDESTATE_DIAG_INFO, 0, "No lint warnings")
-        CALL IDEState_SetStatus("Lint passed")
+        IDEState_AddDiag IDESTATE_DIAG_INFO, 0, "No lint warnings"
+        IDEState_SetStatus "Lint passed"
     ELSE
-        CALL IDEState_SetStatus("Lint finished with warnings")
+        IDEState_SetStatus "Lint finished with warnings"
     END IF
 
-    IDEState_PaneMode = IDESTATE_PANE_DIAG
-    IDEState_PaneScroll = 1
+    IDEState_ShowPaneMode IDESTATE_PANE_DIAG
 END SUB
 
 SUB IDEBack_Format
@@ -228,7 +227,7 @@ SUB IDEBack_Format
     DIM savedOk AS _BYTE
     DIM formattedText AS STRING
 
-    CALL __IDEBack_EnsureTempDir
+    __IDEBack_EnsureTempDir
     tempDir = __IDEBack_TempDir
     srcPath = tempDir + "format_input.bas"
     outPath = tempDir + "format_output.bas"
@@ -240,13 +239,13 @@ SUB IDEBack_Format
 
     IF result <> 0 THEN
         logText = _READFILE$(logPath)
-        CALL __IDEBack_ParseLog(logText, "Format failed")
+        __IDEBack_ParseLog logText, "Format failed"
         EXIT SUB
     END IF
 
     formattedText = _READFILE$(outPath)
-    CALL IDEBuffer_LoadText(formattedText, IDEBuffer_FilePath, _TRUE)
-    CALL IDEState_SetStatus("Formatting complete")
+    IDEBuffer_LoadText formattedText, IDEBuffer_FilePath, _TRUE
+    IDEState_SetStatus "Formatting complete"
 END SUB
 
 SUB IDEBack_RunProgram
@@ -259,7 +258,7 @@ SUB IDEBack_RunProgram
     DIM logText AS STRING
     DIM savedOk AS _BYTE
 
-    CALL __IDEBack_EnsureTempDir
+    __IDEBack_EnsureTempDir
     tempDir = __IDEBack_TempDir
     srcPath = tempDir + "run_input.bas"
     exePath = tempDir + "run_target"
@@ -273,23 +272,21 @@ SUB IDEBack_RunProgram
 
     IF result <> 0 THEN
         logText = _READFILE$(logPath)
-        CALL __IDEBack_ParseLog(logText, "Build failed")
+        __IDEBack_ParseLog logText, "Build failed"
         EXIT SUB
     END IF
 
     IDEState_RunBinary = exePath
     COLOR TUI_CLR_TEXT, 0
     CLS
-    PRINT "Running "; IDEState_RunBinary
-    PRINT
+    _PRINTSTRING (1, 1), "Running " + IDEState_RunBinary
     result = SHELL(__IDEBack_Quote(IDEState_RunBinary))
-    CALL Tui_Init(IDEState_ScreenW, IDEState_ScreenH)
+    Tui_Init IDEState_ScreenW, IDEState_ScreenH
 
-    CALL IDEState_SetStatus("Program exited with code " + _TOSTR$(result))
+    IDEState_SetStatus "Program exited with code " + _TOSTR$(result)
 END SUB
 
 SUB IDEBack_ShowDebug
-    IDEState_PaneMode = IDESTATE_PANE_DEBUG
-    IDEState_PaneScroll = 1
-    CALL IDEState_SetStatus("Debugger controls are scaffolded; runtime stepping is pending.")
+    IDEState_ShowPaneMode IDESTATE_PANE_DEBUG
+    IDEState_SetStatus "Debugger controls are scaffolded; runtime stepping is pending."
 END SUB

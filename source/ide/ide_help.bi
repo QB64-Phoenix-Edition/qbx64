@@ -259,7 +259,7 @@ SUB __IDEHelp_AddWrapped (text AS STRING, width AS LONG)
 
     workText = _TRIM$(text)
     IF LEN(workText) = 0 THEN
-        CALL IDEState_AddHelpLine("")
+        IDEState_AddHelpLine ""
         EXIT SUB
     END IF
 
@@ -273,12 +273,12 @@ SUB __IDEHelp_AddWrapped (text AS STRING, width AS LONG)
         NEXT
         IF cutPos = 0 THEN cutPos = width
         tempText = __IDEHelp_RTrim(LEFT$(workText, cutPos))
-        CALL IDEState_AddHelpLine(tempText)
+        IDEState_AddHelpLine tempText
         tempText = MID$(workText, cutPos + 1)
         workText = __IDEHelp_LTrim(tempText)
     LOOP
 
-    CALL IDEState_AddHelpLine(workText)
+    IDEState_AddHelpLine workText
 END SUB
 
 SUB IDEHelp_ShowTopic (topic AS STRING)
@@ -289,17 +289,16 @@ SUB IDEHelp_ShowTopic (topic AS STRING)
     DIM i AS LONG
     DIM pageLine AS STRING
 
-    CALL IDEState_ClearHelp
-    IDEState_PaneMode = IDESTATE_PANE_HELP
-    IDEState_PaneScroll = 1
+    IDEState_ClearHelp
+    IDEState_ShowPaneMode IDESTATE_PANE_HELP
     IDEState_HelpTopic = topic
 
     helpFile = __IDEHelp_FindFile(topic)
     IF LEN(helpFile) = 0 THEN
-        CALL IDEState_AddHelpLine("No local help found for: " + topic)
-        CALL IDEState_AddHelpLine("")
-        CALL IDEState_AddHelpLine("The cached help set lives in internal/help.")
-        CALL IDEState_SetStatus("No local help found for " + topic)
+        IDEState_AddHelpLine "No local help found for: " + topic
+        IDEState_AddHelpLine ""
+        IDEState_AddHelpLine "The cached help set lives in internal/help."
+        IDEState_SetStatus "No local help found for " + topic
         EXIT SUB
     END IF
 
@@ -310,17 +309,17 @@ SUB IDEHelp_ShowTopic (topic AS STRING)
     FOR i = 1 TO LEN(cleanText)
         IF ASC(cleanText, i) = 10 THEN
             pageLine = MID$(cleanText, startPos, i - startPos)
-            CALL __IDEHelp_AddWrapped(pageLine, IDEState_PaneRect.w - 4)
+            __IDEHelp_AddWrapped pageLine, IDEState_PaneRect.w - 4
             startPos = i + 1
         END IF
     NEXT
 
     IF startPos <= LEN(cleanText) THEN
         pageLine = MID$(cleanText, startPos)
-        CALL __IDEHelp_AddWrapped(pageLine, IDEState_PaneRect.w - 4)
+        __IDEHelp_AddWrapped pageLine, IDEState_PaneRect.w - 4
     END IF
 
-    CALL IDEState_SetStatus("Loaded help for " + topic)
+    IDEState_SetStatus "Loaded help for " + topic
 END SUB
 
 SUB IDEHelp_ShowCurrent
@@ -334,5 +333,5 @@ SUB IDEHelp_ShowCurrent
     END IF
 
     IF LEN(topic) = 0 THEN EXIT SUB
-    CALL IDEHelp_ShowTopic(topic)
+    IDEHelp_ShowTopic topic
 END SUB

@@ -138,14 +138,14 @@ FUNCTION IDEBuffer_LoadPath%% (filePath AS STRING)
     DIM fileText AS STRING
 
     IF _FILEEXISTS(filePath) = 0 THEN
-        CALL IDEBuffer_New(filePath)
+        IDEBuffer_New filePath
         IDEBuffer_Dirty = _FALSE
         IDEBuffer_LoadPath = _TRUE
         EXIT FUNCTION
     END IF
 
     fileText = _READFILE$(filePath)
-    CALL IDEBuffer_LoadText(fileText, filePath, _FALSE)
+    IDEBuffer_LoadText fileText, filePath, _FALSE
     IDEBuffer_LoadPath = _TRUE
 END FUNCTION
 
@@ -153,7 +153,7 @@ SUB IDEBuffer_Init (filePath AS STRING)
     DIM isLoaded AS _BYTE
 
     IF LEN(filePath) = 0 THEN
-        CALL IDEBuffer_New("")
+        IDEBuffer_New ""
     ELSE
         isLoaded = IDEBuffer_LoadPath(filePath)
     END IF
@@ -284,7 +284,7 @@ SUB IDEBuffer_InsertText (text AS STRING)
     FOR i = 1 TO LEN(text)
         oneText = MID$(text, i, 1)
         IF oneText = CHR$(10) OR oneText = CHR$(13) THEN
-            CALL IDEBuffer_InsertLine
+            IDEBuffer_InsertLine
         ELSE
             lineText = IDEBuffer_Lines(IDEBuffer_CurLine)
             IF IDEBuffer_InsertMode _ORELSE IDEBuffer_CurCol > LEN(lineText) THEN

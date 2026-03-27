@@ -2,6 +2,7 @@ $INCLUDEONCE
 
 '$INCLUDE:'tui/tui_core.bi'
 
+CONST IDESTATE_PANE_NONE = 0
 CONST IDESTATE_FOCUS_EDITOR = 1
 CONST IDESTATE_FOCUS_PANE = 2
 
@@ -24,9 +25,11 @@ DIM SHARED IDEState_ScreenH AS LONG
 DIM SHARED IDEState_EditRect AS Tui_Rect
 DIM SHARED IDEState_PaneRect AS Tui_Rect
 DIM SHARED IDEState_StatusRect AS Tui_Rect
+DIM SHARED IDEState_InfoRect AS Tui_Rect
 DIM SHARED IDEState_Focus AS LONG
 DIM SHARED IDEState_PaneMode AS LONG
 DIM SHARED IDEState_PaneScroll AS LONG
+DIM SHARED IDEState_PaneVisible AS _BYTE
 DIM SHARED IDEState_StatusText AS STRING
 DIM SHARED IDEState_HelpTopic AS STRING
 DIM SHARED IDEState_DebugText AS STRING
@@ -54,8 +57,62 @@ SUB IDEState_RequestDraw
     IDEState_NeedsDraw = _TRUE
 END SUB
 
+SUB IDEState_UpdateLayout
+    DIM mainBottom AS LONG
+    DIM paneHeight AS LONG
+
+    paneHeight = 0
+    IF IDEState_PaneVisible THEN paneHeight = IDEState_ScreenH \ 2
+
+    mainBottom = IDEState_ScreenH - paneHeight
+    IF mainBottom < 16 THEN mainBottom = 16
+
+    IDEState_EditRect.x = 1
+    IDEState_EditRect.y = 2
+    IDEState_EditRect.w = IDEState_ScreenW
+    IDEState_EditRect.h = mainBottom - 6
+    IF IDEState_EditRect.h < 8 THEN IDEState_EditRect.h = 8
+
+    IDEState_StatusRect.x = 1
+    IDEState_StatusRect.y = mainBottom - 4
+    IDEState_StatusRect.w = IDEState_ScreenW
+    IDEState_StatusRect.h = 5
+
+    IDEState_InfoRect.x = 1
+    IDEState_InfoRect.y = IDEState_ScreenH
+    IDEState_InfoRect.w = IDEState_ScreenW
+    IDEState_InfoRect.h = 1
+
+    IF IDEState_PaneVisible THEN
+        IDEState_PaneRect.x = 1
+        IDEState_PaneRect.y = mainBottom + 1
+        IDEState_PaneRect.w = IDEState_ScreenW
+        IDEState_PaneRect.h = IDEState_ScreenH - mainBottom - 1
+    ELSE
+        IDEState_PaneRect.x = 1
+        IDEState_PaneRect.y = 0
+        IDEState_PaneRect.w = IDEState_ScreenW
+        IDEState_PaneRect.h = 0
+        IF IDEState_Focus = IDESTATE_FOCUS_PANE THEN IDEState_Focus = IDESTATE_FOCUS_EDITOR
+    END IF
+END SUB
+
 SUB IDEState_SetStatus (text AS STRING)
     IDEState_StatusText = text
+    IDEState_RequestDraw
+END SUB
+
+SUB IDEState_ShowPaneMode (paneMode AS LONG)
+    IDEState_PaneMode = paneMode
+    IDEState_PaneVisible = _TRUE
+    IDEState_PaneScroll = 1
+    IDEState_UpdateLayout
+    IDEState_RequestDraw
+END SUB
+
+SUB IDEState_HidePane
+    IDEState_PaneVisible = _FALSE
+    IDEState_UpdateLayout
     IDEState_RequestDraw
 END SUB
 
@@ -63,39 +120,35 @@ SUB IDEState_Init
     IDEState_ScreenW = 120
     IDEState_ScreenH = 40
 
-    IDEState_EditRect.x = 1
-    IDEState_EditRect.y = 2
-    IDEState_EditRect.w = 78
-    IDEState_EditRect.h = 34
-
-    IDEState_PaneRect.x = 79
-    IDEState_PaneRect.y = 2
-    IDEState_PaneRect.w = 42
-    IDEState_PaneRect.h = 34
-
-    IDEState_StatusRect.x = 1
-    IDEState_StatusRect.y = 36
-    IDEState_StatusRect.w = 120
-    IDEState_StatusRect.h = 5
-
     IDEState_Focus = IDESTATE_FOCUS_EDITOR
     IDEState_PaneMode = IDESTATE_PANE_DIAG
     IDEState_PaneScroll = 1
-    IDEState_DebugText = "Debugger backend scaffolded. Runtime protocol is pending."
+    IDEState_PaneVisible = _FALSE
+    IDEState_DebugText = "Debugger UI is present. Runtime stepping is still pending."
     IDEState_ShouldQuit = _FALSE
+    IDEState_NeedsDraw = _TRUE
     IDEState_SyntaxReady = _FALSE
     IDEState_LintReady = _FALSE
     IDEState_SyntaxOk = _FALSE
+    IDEState_UpdateLayout
 
     IDEState_ClearDiag
     IDEState_ClearHelp
-    IDEState_SetStatus "F1 help  F2 pane  F3 syntax  F4 lint  F5 format  F6 run  F7 save  F8 focus  F9 break  F10 watch"
-    IDEState_RequestDraw
+    IDEState_SetStatus "QB64-PE rewrite IDE ready."
 END SUB
 
 SUB IDEState_CyclePane
+    IF IDEState_PaneVisible = _FALSE THEN
+        IDEState_ShowPaneMode IDESTATE_PANE_DIAG
+        EXIT SUB
+    END IF
+
     IDEState_PaneMode = IDEState_PaneMode + 1
-    IF IDEState_PaneMode > IDESTATE_PANE_DEBUG THEN IDEState_PaneMode = IDESTATE_PANE_DIAG
+    IF IDEState_PaneMode > IDESTATE_PANE_DEBUG THEN
+        IDEState_HidePane
+        EXIT SUB
+    END IF
+
     IDEState_PaneScroll = 1
     IDEState_RequestDraw
 END SUB

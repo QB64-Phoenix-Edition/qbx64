@@ -9,7 +9,7 @@
   ```sh
   ./qb64pe_gold.exe -x -w source/qb64pe.bas
   ```
-- That bootstrap compile emits the executable as `source/qb64pe`; move or copy it to repo root as `./qb64pe` before relying on it for normal interactive use.
+- That bootstrap compile emits the executable as `source/qb64pe`; move it to repo root as `./qb64pe` before relying on it for normal interactive use.
 - To rebuild `./qb64pe` from generated sources after refreshing them:
   ```sh
   make OS=lnx clean && make OS=lnx BUILD_QB64=y EXE=./qb64pe -j22
@@ -73,8 +73,9 @@
   5. `Compiler_BuildBinary`
 - Compiler sources live under `source/compiler/`; IDE sources live under `source/ide/`; `source/qb64pe.bas` stays at repo-root `source/` as the only `.bas` file.
 - Current layout is monolithic under `source/compiler/` (e.g., `parser.bi`, `codegen_cpp.bi`); prior parser/codegen subdirectories were reverted. Add new `.bi` files only when required, not proactively.
+- The rewrite IDE should follow gold's overall text-screen structure: menu bar, main editor, status area, and an optional diagnostics/help/debug subwindow instead of a permanently docked side pane.
 - The reusable IDE/TUI layer is currently split as:
-  - `source/ide/tui/tui_core.bi`: reusable ASCII TUI primitives, boxes, fills, prompts, simple modal confirm/input.
+  - `source/ide/tui/tui_core.bi`: reusable ASCII TUI primitives, boxes, fills, prompts, simple modal confirm/input. Prefer `_PRINTSTRING` for rendering work rather than `PRINT`.
   - `source/ide/ide_state.bi`: IDE layout, pane state, diagnostics, watches, breakpoints, status.
   - `source/ide/ide_buffer.bi`: text buffer, load/save, cursor movement, scrolling, editing.
   - `source/ide/ide_render.bi`: pane rendering and syntax highlighting.
@@ -95,6 +96,7 @@
 ## Key conventions
 
 - For rewrite work, default to editing only `source/` unless the user explicitly asks for something else.
+- The current project directive allows fixes outside `source/` as needed, including runtime/build/support files, but do not modify `tests/` unless explicitly requested. All test expectations still need to keep passing.
 - Keep `.github/copilot-instructions.md` updated when the active architecture or workflow changes; this file is the one expected non-`source/` exception.
 - `source/qb64pe.bas` must remain directly under `source/` and must remain the only `.bas` file. All other rewrite modules should be `.bi` and now live in `source/compiler/` unless they belong to the IDE (then `source/ide/`).
 - Prefer putting reusable terminal UI pieces under `source/ide/tui/` and building the IDE on top of those abstractions rather than writing pane-specific screen logic directly in `ide_main.bi`.
@@ -112,6 +114,8 @@
 - Prefer `_ANDALSO` and `_ORELSE` for boolean logic. Use `_OS$` for runtime OS decisions instead of metacommand conditionals in portable compiler output.
 - Prefer built-in `_CLAMP` over custom clamp helpers.
 - Use `_IIF` for simple ternary-style expressions when it keeps the code clearer.
+- `CALL` is obsolete. Invoke SUBs directly, and when passing arguments do not wrap them in parenthesis.
+- For TUI and IDE screen rendering, prefer `_PRINTSTRING` over `PRINT`; it is faster and works in both `SCREEN 0` and graphics modes.
 - Use `LEFT$` and `RIGHT$` directly; do not invent `_LEFT$` / `_RIGHT$`.
 - Use `_TRIM$` only when trimming both ends is actually intended. If only one side should be trimmed, use the appropriate one-sided logic.
 - Use `_TOSTR$(num)` instead of `_TRIM$(STR$(num))`.

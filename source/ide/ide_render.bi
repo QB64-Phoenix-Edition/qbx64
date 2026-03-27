@@ -22,6 +22,53 @@ FUNCTION __IDERender_IsDigit%% (ch AS STRING)
     IF code >= 48 AND code <= 57 THEN __IDERender_IsDigit = _TRUE
 END FUNCTION
 
+FUNCTION __IDERender_LineNumberDigits& ()
+    __IDERender_LineNumberDigits = LEN(_TOSTR$(IDEBuffer_LineCount))
+    IF __IDERender_LineNumberDigits < 4 THEN __IDERender_LineNumberDigits = 4
+END FUNCTION
+
+FUNCTION __IDERender_LongestLine& ()
+    DIM i AS LONG
+    DIM lineLen AS LONG
+
+    FOR i = 1 TO IDEBuffer_LineCount
+        lineLen = LEN(IDEBuffer_ExpandTabs(IDEBuffer_Lines(i)))
+        IF lineLen > __IDERender_LongestLine THEN __IDERender_LongestLine = lineLen
+    NEXT
+END FUNCTION
+
+FUNCTION __IDERender_FirstDiagnostic$ ()
+    IF IDEState_DiagCount < 1 THEN EXIT FUNCTION
+
+    __IDERender_FirstDiagnostic = IDEState_Diags(1).message
+    IF IDEState_Diags(1).lineNumber > 0 THEN
+        __IDERender_FirstDiagnostic = "Line " + _TOSTR$(IDEState_Diags(1).lineNumber) + ": " + __IDERender_FirstDiagnostic
+    END IF
+END FUNCTION
+
+FUNCTION __IDERender_PaneName$ ()
+    SELECT CASE IDEState_PaneMode
+        CASE IDESTATE_PANE_DIAG
+            __IDERender_PaneName = "Diagnostics"
+        CASE IDESTATE_PANE_HELP
+            __IDERender_PaneName = "Help"
+        CASE IDESTATE_PANE_DEBUG
+            __IDERender_PaneName = "Debug"
+        CASE ELSE
+            __IDERender_PaneName = "Hidden"
+    END SELECT
+END FUNCTION
+
+FUNCTION __IDERender_PaneScrollMax& (itemCount AS LONG)
+    DIM maxStart AS LONG
+    DIM viewH AS LONG
+
+    viewH = _CLAMP(IDEState_PaneRect.h - 2, 1, 999999)
+    maxStart = itemCount - viewH + 1
+    IF maxStart < 1 THEN maxStart = 1
+    __IDERender_PaneScrollMax = maxStart
+END FUNCTION
+
 SUB __IDERender_DrawSpan (baseX AS LONG, y AS LONG, segment AS STRING, segCol AS LONG, scrollCol AS LONG, viewW AS LONG, fg AS LONG, bg AS LONG)
     DIM startInSeg AS LONG
     DIM drawX AS LONG
@@ -40,7 +87,7 @@ SUB __IDERender_DrawSpan (baseX AS LONG, y AS LONG, segment AS STRING, segCol AS
     IF maxLen <= 0 THEN EXIT SUB
     IF LEN(drawText) > maxLen THEN drawText = LEFT$(drawText, maxLen)
 
-    CALL Tui_WriteAt(drawX, y, drawText, fg, bg)
+    Tui_WriteAt drawX, y, drawText, fg, bg
 END SUB
 
 SUB __IDERender_DrawCodeLine (x AS LONG, y AS LONG, viewW AS LONG, lineText AS STRING, scrollCol AS LONG, bg AS LONG)
@@ -52,14 +99,14 @@ SUB __IDERender_DrawCodeLine (x AS LONG, y AS LONG, viewW AS LONG, lineText AS S
     DIM upperPart AS STRING
 
     expanded = IDEBuffer_ExpandTabs(lineText)
-    CALL Tui_WriteAt(x, y, SPACE$(viewW), TUI_CLR_TEXT, bg)
+    Tui_WriteAt x, y, SPACE$(viewW), TUI_CLR_TEXT, bg
 
     i = 1
     DO WHILE i <= LEN(expanded)
         ch = MID$(expanded, i, 1)
 
         IF ch = "'" THEN
-            CALL __IDERender_DrawSpan(x, y, MID$(expanded, i), i, scrollCol, viewW, TUI_CLR_COMMENT, bg)
+            __IDERender_DrawSpan x, y, MID$(expanded, i), i, scrollCol, viewW, TUI_CLR_COMMENT, bg
             EXIT SUB
         END IF
 
@@ -73,7 +120,23 @@ SUB __IDERender_DrawCodeLine (x AS LONG, y AS LONG, viewW AS LONG, lineText AS S
                 j = j + 1
             LOOP
             part = MID$(expanded, i, j - i)
-            CALL __IDERender_DrawSpan(x, y, part, i, scrollCol, viewW, TUI_CLR_STRING, bg)
+            __IDERender_DrawSpan x, y, part, i, scrollCol, viewW, TUI_CLR_STRING, bg
+            i = j
+            _CONTINUE
+        END IF
+
+        IF ch = "$" THEN
+            j = i + 1
+            DO WHILE j <= LEN(expanded)
+                ch = MID$(expanded, j, 1)
+                IF __IDEBuffer_IsWordChar(ch) _ORELSE ch = "$" THEN
+                    j = j + 1
+                ELSE
+                    EXIT DO
+                END IF
+            LOOP
+            part = MID$(expanded, i, j - i)
+            __IDERender_DrawSpan x, y, part, i, scrollCol, viewW, TUI_CLR_META, bg
             i = j
             _CONTINUE
         END IF
@@ -89,7 +152,7 @@ SUB __IDERender_DrawCodeLine (x AS LONG, y AS LONG, viewW AS LONG, lineText AS S
                 END IF
             LOOP
             part = MID$(expanded, i, j - i)
-            CALL __IDERender_DrawSpan(x, y, part, i, scrollCol, viewW, TUI_CLR_NUMBER, bg)
+            __IDERender_DrawSpan x, y, part, i, scrollCol, viewW, TUI_CLR_NUMBER, bg
             i = j
             _CONTINUE
         END IF
@@ -107,99 +170,118 @@ SUB __IDERender_DrawCodeLine (x AS LONG, y AS LONG, viewW AS LONG, lineText AS S
             part = MID$(expanded, i, j - i)
             upperPart = UCASE$(part)
             IF upperPart = "REM" THEN
-                CALL __IDERender_DrawSpan(x, y, MID$(expanded, i), i, scrollCol, viewW, TUI_CLR_COMMENT, bg)
+                __IDERender_DrawSpan x, y, MID$(expanded, i), i, scrollCol, viewW, TUI_CLR_COMMENT, bg
                 EXIT SUB
             ELSEIF Keywords_IsKeyword(part) THEN
-                CALL __IDERender_DrawSpan(x, y, part, i, scrollCol, viewW, TUI_CLR_KEYWORD, bg)
+                __IDERender_DrawSpan x, y, part, i, scrollCol, viewW, TUI_CLR_KEYWORD, bg
             ELSE
-                CALL __IDERender_DrawSpan(x, y, part, i, scrollCol, viewW, TUI_CLR_TEXT, bg)
+                __IDERender_DrawSpan x, y, part, i, scrollCol, viewW, TUI_CLR_TEXT, bg
             END IF
             i = j
             _CONTINUE
         END IF
 
         IF ch <> " " THEN
-            CALL __IDERender_DrawSpan(x, y, ch, i, scrollCol, viewW, TUI_CLR_SYMBOL, bg)
+            __IDERender_DrawSpan x, y, ch, i, scrollCol, viewW, TUI_CLR_SYMBOL, bg
         END IF
         i = i + 1
     LOOP
 END SUB
 
+SUB __IDERender_DrawMenuBar
+    DIM menuText AS STRING
+
+    menuText = " QB64-PE  File  Edit  Search  Run  Debug  Options  Help"
+    Tui_WriteAt 1, 1, Tui_PadRight(menuText, IDEState_ScreenW), 0, 7
+END SUB
+
 SUB __IDERender_DrawEditor
-    DIM titleText AS STRING
+    DIM gutterDigits AS LONG
+    DIM gutterW AS LONG
+    DIM separatorX AS LONG
+    DIM contentX AS LONG
+    DIM contentW AS LONG
+    DIM viewH AS LONG
     DIM row AS LONG
+    DIM y AS LONG
     DIM lineNo AS LONG
     DIM marker AS STRING
     DIM diagLevel AS LONG
-    DIM gutterBg AS LONG
     DIM lineBg AS LONG
     DIM numText AS STRING
-    DIM lineNoText AS STRING
-    DIM contentX AS LONG
-    DIM contentW AS LONG
+    DIM barMax AS LONG
+    DIM scrollPos AS LONG
 
-    titleText = "Editor [" + IDEBuffer_FileName + "]"
-    IF IDEBuffer_Dirty THEN titleText = titleText + " *"
-    IF IDEState_Focus = IDESTATE_FOCUS_EDITOR THEN titleText = titleText + " <"
-    CALL Tui_DrawBox(IDEState_EditRect, titleText, TUI_CLR_FRAME, TUI_CLR_BG)
+    Tui_DrawBox IDEState_EditRect, "", TUI_CLR_FRAME, TUI_CLR_BG
 
-    contentX = IDEState_EditRect.x + 8
-    contentW = IDEState_EditRect.w - 9
+    gutterDigits = __IDERender_LineNumberDigits
+    gutterW = gutterDigits + 2
+    separatorX = IDEState_EditRect.x + gutterW + 1
+    contentX = separatorX + 1
+    contentW = IDEState_EditRect.w - gutterW - 3
+    viewH = IDEState_EditRect.h - 2
+
+    IF contentW < 1 THEN contentW = 1
+    IF viewH < 1 THEN viewH = 1
+
+    IDEBuffer_EnsureView contentW, viewH
 
     FOR row = 0 TO IDEState_EditRect.h - 3
+        y = IDEState_EditRect.y + 1 + row
         lineNo = IDEBuffer_ScrollLine + row
         lineBg = TUI_CLR_BG
-        gutterBg = TUI_CLR_BG
+        IF lineNo = IDEBuffer_CurLine THEN lineBg = TUI_CLR_ACTIVE
 
-        IF lineNo = IDEBuffer_CurLine THEN
-            lineBg = 6
-            gutterBg = 6
-        END IF
-
-        CALL Tui_WriteAt(IDEState_EditRect.x + 1, IDEState_EditRect.y + 1 + row, SPACE$(IDEState_EditRect.w - 2), TUI_CLR_TEXT, lineBg)
+        Tui_WriteAt IDEState_EditRect.x + 1, y, SPACE$(IDEState_EditRect.w - 2), TUI_CLR_TEXT, lineBg
 
         IF lineNo <= IDEBuffer_LineCount THEN
             marker = " "
-            IF IDEState_HasBreak(lineNo) THEN marker = "B"
+            IF IDEState_HasBreak(lineNo) THEN marker = CHR$(16)
 
             diagLevel = IDEState_GetDiagLevel(lineNo)
             IF diagLevel = IDESTATE_DIAG_ERROR THEN
                 marker = "!"
             ELSEIF diagLevel = IDESTATE_DIAG_WARN AND marker = " " THEN
-                marker = "W"
-            ELSEIF diagLevel = IDESTATE_DIAG_INFO AND marker = " " THEN
-                marker = "I"
+                marker = CHR$(7)
             END IF
 
             numText = _TOSTR$(lineNo)
-            IF LEN(numText) < 4 THEN numText = SPACE$(4 - LEN(numText)) + numText
-            lineNoText = marker + " " + numText + " |"
-            CALL Tui_WriteAt(IDEState_EditRect.x + 1, IDEState_EditRect.y + 1 + row, lineNoText, TUI_CLR_MUTED, gutterBg)
-            CALL __IDERender_DrawCodeLine(contentX, IDEState_EditRect.y + 1 + row, contentW, IDEBuffer_Lines(lineNo), IDEBuffer_ScrollCol, lineBg)
+            IF LEN(numText) < gutterDigits THEN numText = SPACE$(gutterDigits - LEN(numText)) + numText
+
+            Tui_WriteAt IDEState_EditRect.x + 1, y, marker + " " + numText, TUI_CLR_TEXT, lineBg
+            Tui_WriteAt separatorX, y, TUI_CHR_V, TUI_CLR_FRAME, lineBg
+            __IDERender_DrawCodeLine contentX, y, contentW, IDEBuffer_Lines(lineNo), IDEBuffer_ScrollCol, lineBg
         ELSE
-            CALL Tui_WriteAt(IDEState_EditRect.x + 1, IDEState_EditRect.y + 1 + row, "~      |", TUI_CLR_MUTED, gutterBg)
+            Tui_WriteAt separatorX, y, TUI_CHR_V, TUI_CLR_FRAME, lineBg
         END IF
     NEXT
+
+    scrollPos = Tui_DrawVScroll(IDEState_EditRect.x + IDEState_EditRect.w - 1, IDEState_EditRect.y + 1, IDEState_EditRect.h - 2, IDEBuffer_ScrollLine, IDEBuffer_LineCount)
+
+    barMax = __IDERender_LongestLine - contentW + 1
+    IF barMax < 1 THEN barMax = 1
+    scrollPos = Tui_DrawHScroll(IDEState_EditRect.x + 1, IDEState_EditRect.y + IDEState_EditRect.h - 1, IDEState_EditRect.w - 2, IDEBuffer_ScrollCol, barMax)
 END SUB
 
 SUB __IDERender_DrawDiagPane
     DIM row AS LONG
     DIM idx AS LONG
+    DIM y AS LONG
     DIM fg AS LONG
     DIM lineText AS STRING
     DIM innerW AS LONG
+    DIM viewH AS LONG
+    DIM scrollPos AS LONG
 
     innerW = IDEState_PaneRect.w - 2
-    CALL Tui_WriteAt(IDEState_PaneRect.x + 1, IDEState_PaneRect.y + 1, Tui_PadRight("Diagnostics", innerW), TUI_CLR_ACTIVE, TUI_CLR_BG)
+    viewH = IDEState_PaneRect.h - 2
 
-    IF IDEState_DiagCount = 0 THEN
-        CALL Tui_WriteAt(IDEState_PaneRect.x + 1, IDEState_PaneRect.y + 2, Tui_PadRight("No diagnostics yet.", innerW), TUI_CLR_MUTED, TUI_CLR_BG)
-        EXIT SUB
-    END IF
+    FOR row = 0 TO viewH - 1
+        y = IDEState_PaneRect.y + 1 + row
+        Tui_WriteAt IDEState_PaneRect.x + 1, y, SPACE$(innerW), TUI_CLR_TEXT, TUI_CLR_BG
 
-    FOR row = 0 TO IDEState_PaneRect.h - 4
         idx = IDEState_PaneScroll + row
-        IF idx > IDEState_DiagCount THEN EXIT FOR
+        IF idx > IDEState_DiagCount THEN _CONTINUE
 
         SELECT CASE IDEState_Diags(idx).severity
             CASE IDESTATE_DIAG_ERROR
@@ -215,129 +297,231 @@ SUB __IDERender_DrawDiagPane
             lineText = "L" + _TOSTR$(IDEState_Diags(idx).lineNumber) + " "
         END IF
         lineText = lineText + IDEState_Diags(idx).message
-        CALL Tui_WriteAt(IDEState_PaneRect.x + 1, IDEState_PaneRect.y + 2 + row, Tui_PadRight(lineText, innerW), fg, TUI_CLR_BG)
+        Tui_WriteAt IDEState_PaneRect.x + 1, y, Tui_PadRight(lineText, innerW), fg, TUI_CLR_BG
     NEXT
+
+    scrollPos = Tui_DrawVScroll(IDEState_PaneRect.x + IDEState_PaneRect.w - 1, IDEState_PaneRect.y + 1, IDEState_PaneRect.h - 2, IDEState_PaneScroll, __IDERender_PaneScrollMax(IDEState_DiagCount))
 END SUB
 
 SUB __IDERender_DrawHelpPane
     DIM row AS LONG
     DIM idx AS LONG
+    DIM y AS LONG
     DIM innerW AS LONG
-    DIM titleText AS STRING
+    DIM viewH AS LONG
+    DIM scrollPos AS LONG
 
     innerW = IDEState_PaneRect.w - 2
-    titleText = "Help"
-    IF LEN(IDEState_HelpTopic) > 0 THEN titleText = titleText + " [" + IDEState_HelpTopic + "]"
-    CALL Tui_WriteAt(IDEState_PaneRect.x + 1, IDEState_PaneRect.y + 1, Tui_PadRight(titleText, innerW), TUI_CLR_ACTIVE, TUI_CLR_BG)
+    viewH = IDEState_PaneRect.h - 2
 
-    FOR row = 0 TO IDEState_PaneRect.h - 4
+    FOR row = 0 TO viewH - 1
+        y = IDEState_PaneRect.y + 1 + row
+        Tui_WriteAt IDEState_PaneRect.x + 1, y, SPACE$(innerW), TUI_CLR_TEXT, TUI_CLR_BG
+
         idx = IDEState_PaneScroll + row
         IF idx <= IDEState_HelpCount THEN
-            CALL Tui_WriteAt(IDEState_PaneRect.x + 1, IDEState_PaneRect.y + 2 + row, Tui_PadRight(IDEState_HelpLines(idx), innerW), TUI_CLR_TEXT, TUI_CLR_BG)
+            Tui_WriteAt IDEState_PaneRect.x + 1, y, Tui_PadRight(IDEState_HelpLines(idx), innerW), TUI_CLR_TEXT, TUI_CLR_BG
         END IF
     NEXT
+
+    scrollPos = Tui_DrawVScroll(IDEState_PaneRect.x + IDEState_PaneRect.w - 1, IDEState_PaneRect.y + 1, IDEState_PaneRect.h - 2, IDEState_PaneScroll, __IDERender_PaneScrollMax(IDEState_HelpCount))
+END SUB
+
+FUNCTION __IDERender_DebugTotal& ()
+    __IDERender_DebugTotal = 5 + IDEState_BreakCount + IDEState_WatchCount
+END FUNCTION
+
+SUB __IDERender_GetDebugLine (logicalLine AS LONG, lineText AS STRING, fg AS LONG)
+    DIM watchBase AS LONG
+
+    fg = TUI_CLR_TEXT
+    watchBase = 5 + IDEState_BreakCount
+
+    SELECT CASE logicalLine
+        CASE 1
+            lineText = IDEState_DebugText
+            fg = TUI_CLR_MUTED
+        CASE 2
+            lineText = ""
+        CASE 3
+            lineText = "Breakpoints:"
+            fg = TUI_CLR_STRING
+        CASE ELSE
+            IF logicalLine >= 4 AND logicalLine < watchBase THEN
+                lineText = "line " + _TOSTR$(IDEState_Breaks(logicalLine - 3))
+                fg = TUI_CLR_WARN
+            ELSEIF logicalLine = watchBase THEN
+                lineText = ""
+            ELSEIF logicalLine = watchBase + 1 THEN
+                lineText = "Watches:"
+                fg = TUI_CLR_STRING
+            ELSEIF logicalLine > watchBase + 1 THEN
+                lineText = IDEState_Watches(logicalLine - watchBase - 1)
+                fg = TUI_CLR_INFO
+            END IF
+    END SELECT
+
+    IF IDEState_BreakCount = 0 AND logicalLine = 4 THEN
+        lineText = "(none)"
+        fg = TUI_CLR_MUTED
+    END IF
+
+    IF IDEState_WatchCount = 0 AND logicalLine = watchBase + 2 THEN
+        lineText = "(none)"
+        fg = TUI_CLR_MUTED
+    END IF
 END SUB
 
 SUB __IDERender_DrawDebugPane
-    DIM innerW AS LONG
     DIM row AS LONG
-    DIM i AS LONG
+    DIM y AS LONG
+    DIM innerW AS LONG
+    DIM viewH AS LONG
+    DIM lineText AS STRING
+    DIM fg AS LONG
+    DIM logicalLine AS LONG
+    DIM totalLines AS LONG
+    DIM scrollPos AS LONG
 
     innerW = IDEState_PaneRect.w - 2
-    CALL Tui_WriteAt(IDEState_PaneRect.x + 1, IDEState_PaneRect.y + 1, Tui_PadRight("Debug", innerW), TUI_CLR_ACTIVE, TUI_CLR_BG)
-    CALL Tui_WriteAt(IDEState_PaneRect.x + 1, IDEState_PaneRect.y + 2, Tui_PadRight(IDEState_DebugText, innerW), TUI_CLR_MUTED, TUI_CLR_BG)
+    viewH = IDEState_PaneRect.h - 2
+    totalLines = __IDERender_DebugTotal
 
-    row = 4
-    CALL Tui_WriteAt(IDEState_PaneRect.x + 1, IDEState_PaneRect.y + row, Tui_PadRight("Breakpoints:", innerW), TUI_CLR_TITLE, TUI_CLR_BG)
-    row = row + 1
-    IF IDEState_BreakCount = 0 THEN
-        CALL Tui_WriteAt(IDEState_PaneRect.x + 1, IDEState_PaneRect.y + row, Tui_PadRight("(none)", innerW), TUI_CLR_MUTED, TUI_CLR_BG)
-        row = row + 1
-    ELSE
-        FOR i = 1 TO IDEState_BreakCount
-            IF row >= IDEState_PaneRect.h - 1 THEN EXIT FOR
-            CALL Tui_WriteAt(IDEState_PaneRect.x + 1, IDEState_PaneRect.y + row, Tui_PadRight("line " + _TOSTR$(IDEState_Breaks(i)), innerW), TUI_CLR_WARN, TUI_CLR_BG)
-            row = row + 1
-        NEXT
-    END IF
+    FOR row = 0 TO viewH - 1
+        y = IDEState_PaneRect.y + 1 + row
+        Tui_WriteAt IDEState_PaneRect.x + 1, y, SPACE$(innerW), TUI_CLR_TEXT, TUI_CLR_BG
 
-    IF row < IDEState_PaneRect.h - 2 THEN
-        CALL Tui_WriteAt(IDEState_PaneRect.x + 1, IDEState_PaneRect.y + row, Tui_PadRight("Watches:", innerW), TUI_CLR_TITLE, TUI_CLR_BG)
-        row = row + 1
-    END IF
+        logicalLine = IDEState_PaneScroll + row
+        IF logicalLine > totalLines THEN _CONTINUE
 
-    IF IDEState_WatchCount = 0 AND row < IDEState_PaneRect.h - 1 THEN
-        CALL Tui_WriteAt(IDEState_PaneRect.x + 1, IDEState_PaneRect.y + row, Tui_PadRight("(none)", innerW), TUI_CLR_MUTED, TUI_CLR_BG)
-        row = row + 1
-    ELSE
-        FOR i = 1 TO IDEState_WatchCount
-            IF row >= IDEState_PaneRect.h - 1 THEN EXIT FOR
-            CALL Tui_WriteAt(IDEState_PaneRect.x + 1, IDEState_PaneRect.y + row, Tui_PadRight(IDEState_Watches(i), innerW), TUI_CLR_INFO, TUI_CLR_BG)
-            row = row + 1
-        NEXT
-    END IF
+        lineText = ""
+        fg = TUI_CLR_TEXT
+        __IDERender_GetDebugLine logicalLine, lineText, fg
+        Tui_WriteAt IDEState_PaneRect.x + 1, y, Tui_PadRight(lineText, innerW), fg, TUI_CLR_BG
+    NEXT
+
+    scrollPos = Tui_DrawVScroll(IDEState_PaneRect.x + IDEState_PaneRect.w - 1, IDEState_PaneRect.y + 1, IDEState_PaneRect.h - 2, IDEState_PaneScroll, __IDERender_PaneScrollMax(totalLines))
 END SUB
 
 SUB __IDERender_DrawPane
     DIM titleText AS STRING
 
-    titleText = "Pane"
-    IF IDEState_Focus = IDESTATE_FOCUS_PANE THEN titleText = titleText + " <"
-    CALL Tui_DrawBox(IDEState_PaneRect, titleText, TUI_CLR_FRAME, TUI_CLR_BG)
+    IF IDEState_PaneVisible = _FALSE OR IDEState_PaneRect.h < 3 THEN EXIT SUB
+
+    Tui_DrawBox IDEState_PaneRect, "", TUI_CLR_FRAME, TUI_CLR_BG
+    titleText = " " + __IDERender_PaneName
+    IF IDEState_PaneMode = IDESTATE_PANE_HELP AND LEN(IDEState_HelpTopic) > 0 THEN
+        titleText = titleText + " [" + IDEState_HelpTopic + "]"
+    END IF
+    titleText = titleText + " "
+    IF LEN(titleText) > IDEState_PaneRect.w - 4 THEN titleText = LEFT$(titleText, IDEState_PaneRect.w - 4)
+    Tui_WriteAt IDEState_PaneRect.x + 2, IDEState_PaneRect.y, titleText, 1, 7
 
     SELECT CASE IDEState_PaneMode
         CASE IDESTATE_PANE_DIAG
-            CALL __IDERender_DrawDiagPane
+            __IDERender_DrawDiagPane
         CASE IDESTATE_PANE_HELP
-            CALL __IDERender_DrawHelpPane
+            __IDERender_DrawHelpPane
         CASE ELSE
-            CALL __IDERender_DrawDebugPane
+            __IDERender_DrawDebugPane
     END SELECT
 END SUB
 
 SUB __IDERender_DrawStatus
-    DIM lineText AS STRING
+    DIM titleText AS STRING
+    DIM line1 AS STRING
+    DIM line2 AS STRING
+    DIM line3 AS STRING
+    DIM backendText AS STRING
 
-    CALL Tui_DrawBox(IDEState_StatusRect, "Status", TUI_CLR_FRAME, TUI_CLR_BG)
+    Tui_DrawBox IDEState_StatusRect, "", TUI_CLR_FRAME, TUI_CLR_BG
 
-    CALL Tui_WriteAt(IDEState_StatusRect.x + 1, IDEState_StatusRect.y + 1, Tui_PadRight(IDEState_StatusText, IDEState_StatusRect.w - 2), TUI_CLR_TEXT, TUI_CLR_BG)
+    titleText = " Status "
+    Tui_WriteAt ((IDEState_StatusRect.w - LEN(titleText)) \ 2) + 1, IDEState_StatusRect.y, titleText, 1, 7
 
-    lineText = IDEBuffer_FileName + "  line " + _TOSTR$(IDEBuffer_CurLine) + " col " + _TOSTR$(IDEBuffer_CurCol)
-    IF IDEBuffer_InsertMode THEN
-        lineText = lineText + "  INS"
-    ELSE
-        lineText = lineText + "  OVR"
+    line1 = IDEState_StatusText
+    backendText = __IDEBuffer_BaseName(IDEState_CompilerExe)
+    IF LEN(backendText) = 0 THEN backendText = IDEState_CompilerExe
+    line2 = "Backend: " + backendText + "  Pane: " + __IDERender_PaneName
+
+    IF IDEState_SyntaxReady THEN
+        IF IDEState_SyntaxOk THEN
+            line2 = line2 + "  Syntax: OK"
+        ELSE
+            line2 = line2 + "  Syntax: issues"
+        END IF
     END IF
-    IF IDEBuffer_Dirty THEN lineText = lineText + "  modified"
-    CALL Tui_WriteAt(IDEState_StatusRect.x + 1, IDEState_StatusRect.y + 2, Tui_PadRight(lineText, IDEState_StatusRect.w - 2), TUI_CLR_ACTIVE, TUI_CLR_BG)
 
-    lineText = "Tab editor/pane  Arrows move  Enter newline  Esc quit"
-    CALL Tui_WriteAt(IDEState_StatusRect.x + 1, IDEState_StatusRect.y + 3, Tui_PadRight(lineText, IDEState_StatusRect.w - 2), TUI_CLR_MUTED, TUI_CLR_BG)
+    line3 = __IDERender_FirstDiagnostic
+    IF LEN(line3) = 0 THEN
+        IF IDEState_PaneVisible THEN
+            line3 = "Esc closes subwindow. F2 cycles Diagnostics/Help/Debug."
+        ELSE
+            line3 = "F1 Help  F2 Pane  F3 Syntax  F4 Lint  F5 Format  F6 Run  F7 Save  F8 Focus  F9 Break  F10 Watch"
+        END IF
+    END IF
+
+    Tui_WriteAt 2, IDEState_StatusRect.y + 1, Tui_PadRight(line1, IDEState_StatusRect.w - 2), TUI_CLR_TEXT, TUI_CLR_BG
+    Tui_WriteAt 2, IDEState_StatusRect.y + 2, Tui_PadRight(line2, IDEState_StatusRect.w - 2), TUI_CLR_MUTED, TUI_CLR_BG
+    Tui_WriteAt 2, IDEState_StatusRect.y + 3, Tui_PadRight(line3, IDEState_StatusRect.w - 2), TUI_CLR_TEXT, TUI_CLR_BG
+END SUB
+
+SUB __IDERender_DrawInfoBar
+    DIM leftText AS STRING
+    DIM rightText AS STRING
+    DIM gapWidth AS LONG
+    DIM fileText AS STRING
+
+    fileText = IDEBuffer_FileName
+    IF IDEBuffer_Dirty THEN fileText = fileText + " *"
+
+    leftText = " " + fileText
+    rightText = "Ln " + _TOSTR$(IDEBuffer_CurLine) + "  Col " + _TOSTR$(IDEBuffer_CurCol)
+    rightText = rightText + "  " + _IIF(IDEBuffer_InsertMode, "INS", "OVR")
+
+    gapWidth = IDEState_InfoRect.w - LEN(leftText) - LEN(rightText)
+    IF gapWidth < 1 THEN
+        IF LEN(leftText) > IDEState_InfoRect.w - LEN(rightText) - 1 THEN
+            leftText = LEFT$(leftText, IDEState_InfoRect.w - LEN(rightText) - 1)
+        END IF
+        gapWidth = 1
+    END IF
+
+    Tui_WriteAt IDEState_InfoRect.x, IDEState_InfoRect.y, Tui_PadRight(leftText + SPACE$(gapWidth) + rightText, IDEState_InfoRect.w), 0, 3
 END SUB
 
 SUB IDERender_Draw
-    DIM cursorX AS LONG
-    DIM cursorY AS LONG
+    DIM row AS LONG
+    DIM gutterDigits AS LONG
+    DIM gutterW AS LONG
+    DIM separatorX AS LONG
+    DIM contentX AS LONG
     DIM contentW AS LONG
     DIM contentH AS LONG
+    DIM cursorX AS LONG
+    DIM cursorY AS LONG
 
-    CALL IDEBuffer_EnsureView(IDEState_EditRect.w - 9, IDEState_EditRect.h - 2)
-    CALL Tui_FillRect(IDEState_EditRect, " ", TUI_CLR_TEXT, TUI_CLR_BG)
-    CALL Tui_FillRect(IDEState_PaneRect, " ", TUI_CLR_TEXT, TUI_CLR_BG)
-    CALL Tui_FillRect(IDEState_StatusRect, " ", TUI_CLR_TEXT, TUI_CLR_BG)
+    FOR row = 2 TO IDEState_ScreenH
+        Tui_WriteAt 1, row, SPACE$(IDEState_ScreenW), TUI_CLR_TEXT, TUI_CLR_BG
+    NEXT
 
-    CALL Tui_WriteAt(1, 1, Tui_PadRight("QBX64 IDE Rewrite", IDEState_ScreenW), TUI_CLR_TITLE, TUI_CLR_BG)
+    __IDERender_DrawMenuBar
+    __IDERender_DrawEditor
+    __IDERender_DrawStatus
+    __IDERender_DrawPane
+    __IDERender_DrawInfoBar
 
-    CALL __IDERender_DrawEditor
-    CALL __IDERender_DrawPane
-    CALL __IDERender_DrawStatus
-
-    contentW = IDEState_EditRect.w - 9
+    gutterDigits = __IDERender_LineNumberDigits
+    gutterW = gutterDigits + 2
+    separatorX = IDEState_EditRect.x + gutterW + 1
+    contentX = separatorX + 1
+    contentW = IDEState_EditRect.w - gutterW - 3
     contentH = IDEState_EditRect.h - 2
+
     IF IDEState_Focus = IDESTATE_FOCUS_EDITOR THEN
-        cursorX = IDEState_EditRect.x + 8 + IDEBuffer_CurCol - IDEBuffer_ScrollCol
+        cursorX = contentX + IDEBuffer_CurCol - IDEBuffer_ScrollCol
         cursorY = IDEState_EditRect.y + 1 + IDEBuffer_CurLine - IDEBuffer_ScrollLine
-        IF cursorX >= IDEState_EditRect.x + 8 AND cursorX < IDEState_EditRect.x + IDEState_EditRect.w - 1 _ANDALSO cursorY > IDEState_EditRect.y _ANDALSO cursorY < IDEState_EditRect.y + IDEState_EditRect.h - 1 THEN
+        IF cursorX >= contentX AND cursorX < contentX + contentW _ANDALSO cursorY > IDEState_EditRect.y _ANDALSO cursorY < IDEState_EditRect.y + IDEState_EditRect.h - 1 THEN
             LOCATE cursorY, cursorX, 1
         ELSE
             LOCATE , , 0
