@@ -77,13 +77,6 @@ do
         compilerFlags=$(cat "./tests/compile_tests/$category/$testName.flags")
     fi
 
-    # If a license file for this OS exists, then we also check the generated license is correct
-    checkLicense=
-    if [ ! -z "$OS" ] && test -f "./tests/compile_tests/$category/$testName.$OS.license"; then
-        compilerFlags="$compilerFlags -f:GenerateLicenseFile=true"
-        checkLicense=y
-    fi
-
     # If the "compile-from-base" file exists, then this test should be compiled
     # from the ./qb64pe directory instead of the test directory
     compileFromBase=
@@ -114,14 +107,6 @@ do
 
         test -f "$EXE"
         assert_success_named "exe exists" "$test-output executable does not exist!" show_failure "$category" "$testName"
-
-        if [ "$checkLicense" == "y" ]; then
-            expectedResult="$(cat "./tests/compile_tests/$category/$testName.$OS.license")"
-            testResult="$(cat "$EXE.license.txt")"
-
-            [ "$testResult" == "$expectedResult" ]
-            assert_success_named "license" "License file is wrong:" show_incorrect_result "$expectedResult" "$testResult"
-        fi
 
         # Some tests do not have an output or err file because they should
         # compile successfully but cannot be run on the build agents

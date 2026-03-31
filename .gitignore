@@ -11,3 +11,12 @@ desktop.ini
 .fake
 *.dSYM
 /qbx64
+
+# QB64PE execution output
+qb64pe-screenshots/
+qb64pe-logs/
+*.exe
+*.dmg
+# QB64PE temporary files
+internal/temp/
+internal/c/parts/core/temp/
