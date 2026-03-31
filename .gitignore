@@ -10,3 +10,4 @@ desktop.ini
 .vscode
 .fake
 *.dSYM
+/qbx64

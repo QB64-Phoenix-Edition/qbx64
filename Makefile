@@ -1,102 +1,76 @@
 # QBX64 Compiler
 # Copyright (c) 2026 Samuel Gomes
 
-# Compiler
 CXX ?= g++
+AR ?= ar
+CXXFLAGS := -std=gnu++20 -Wall -Wextra
+LDFLAGS := 
 
-# Build configuration
-BUILD ?= debug
-
-# Common flags
-CXXFLAGS := -std=gnu++23 -Wall -Wextra -MMD
-LDFLAGS := -static-libgcc -static-libstdc++
-
-# Build types
-ifeq ($(BUILD),debug)
-    CXXFLAGS += -O0 -g -DDEBUG
-else ifeq ($(BUILD),release)
-    CXXFLAGS += -O3 -DNDEBUG
-    LDFLAGS += -s
-endif
-
-# Sources & targets
-SRC := source/abc.cpp
-TARGET := abc
-
-TEST_SRCS := \
-	tests/catch2/catch_amalgamated.cpp \
-	tests/test_string.cpp \
-	tests/test_tokens.cpp \
-	tests/test_preprocessor.cpp \
-	tests/test_lexer.cpp \
-	tests/test_parser.cpp \
-	tests/test_semantic_analyzer.cpp \
-	tests/test_code_generator.cpp \
-	tests/test_code_generator_advanced.cpp \
-	tests/test_linter.cpp \
-	tests/test_formatter.cpp \
-	tests/test_precedence.cpp \
-	tests/test_programs.cpp
-
-TEST_OBJS := $(TEST_SRCS:.cpp=.o)
-TEST_TARGET := run_tests
-
-# Sources to format
-FORMAT_SRCS := $(wildcard source/*.hpp source/*.cpp tests/*.cpp)
-
-# Platform specifics
 ifeq ($(OS),Windows_NT)
+	OS_NAME := Windows
 	EXE := .exe
 	RM := del /q
 	FIXPATH = $(subst /,\,$1)
 else
+	OS_NAME := $(shell uname -s)
 	EXE :=
 	RM := rm -f
 	FIXPATH = $1
 endif
 
-# Binaries
-BIN = $(TARGET)$(EXE)
-TEST_BIN = tests/$(TEST_TARGET)$(EXE)
+ifeq ($(OS_NAME),Linux)
+	OS_DIR := linux
+else ifeq ($(OS_NAME),Darwin)
+	OS_DIR := macos
+else
+	OS_DIR := windows
+endif
 
-# Default: debug build and run tests
-all: $(BIN) $(TEST_BIN)
+ARCH_NAME := $(shell uname -m)
+ifeq ($(ARCH_NAME),x86_64)
+	ARCH_DIR := x86-64
+else ifeq ($(ARCH_NAME),amd64)
+	ARCH_DIR := x86-64
+else ifeq ($(ARCH_NAME),aarch64)
+	ARCH_DIR := aarch64
+else ifeq ($(ARCH_NAME),arm64)
+	ARCH_DIR := aarch64
+else
+	ARCH_DIR := $(ARCH_NAME)
+endif
 
-# Build the main target
-$(BIN): $(SRC)
-	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $<
+RTL_DIR := lib/rtl/$(ARCH_DIR)/$(OS_DIR)
+RTL_TARGET := $(RTL_DIR)/libqbx64.a
 
-# Compile each test source to object file
-tests/catch2/catch_amalgamated.o: tests/catch2/catch_amalgamated.cpp
+# Runtime sources
+RTL_SRCS := $(wildcard lib/src/*.cpp)
+RTL_OBJS := $(RTL_SRCS:.cpp=.o)
+
+COMPILER_BIN := qbx64$(EXE)
+
+all: runtime compiler
+
+runtime: $(RTL_TARGET)
+
+$(RTL_TARGET): $(RTL_OBJS)
+	@mkdir -p $(RTL_DIR)
+	$(AR) rcs $@ $^
+
+lib/src/%.o: lib/src/%.cpp
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
-tests/%.o: tests/%.cpp
-	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
-# Link test objects to create test binary
-$(TEST_BIN): $(TEST_OBJS)
-	$(CXX) $(CXXFLAGS) $(LDFLAGS) -o $@ $^
+compiler: $(COMPILER_BIN)
 
-test: $(TEST_BIN)
-	./$(TEST_BIN)
+$(COMPILER_BIN): src/qbx64.bas
+	og/qb64pe/qb64pe -x -e -w -q src/qbx64.bas -o $(COMPILER_BIN)
 
-format:
-	clang-format -i --style=file $(FORMAT_SRCS)
+test: compiler
+	./tests/run_tests.sh
 
-# Release: clean, optimize and strip build
-release: clean
-	@$(MAKE) BUILD=release all
-
-# Include auto-generated dependency files
--include $(TEST_OBJS:.o=.d)
--include $(TARGET).d
-
-# Clean up binaries, object, and dependency files
 clean:
-	-$(RM) \
-		$(call FIXPATH,$(BIN)) \
-		$(call FIXPATH,$(TEST_BIN)) \
-		$(foreach f,$(TEST_OBJS),$(call FIXPATH,$(f))) \
-		$(foreach f,$(TEST_OBJS),$(call FIXPATH,$(f:.o=.d))) \
-		$(call FIXPATH,$(TARGET).d)
+	-$(RM) $(call FIXPATH,$(COMPILER_BIN))
+	-$(RM) $(call FIXPATH,$(RTL_TARGET))
+	-$(RM) $(call FIXPATH,$(RTL_OBJS))
+	-$(RM) $(call FIXPATH,$(RTL_OBJS:.o=.d))
 
-.PHONY: all release clean test format
+.PHONY: all runtime compiler test clean

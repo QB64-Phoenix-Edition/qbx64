@@ -36,22 +36,22 @@ END FUNCTION
 
 FUNCTION __Formatter_FindBootstrapExe$ ()
     DIM sep AS STRING
-    DIM base AS STRING
+    DIM basePath AS STRING
     DIM candidate AS STRING
 
     IF INSTR(UCASE$(_OS$), "WIN") > 0 THEN sep = "\" ELSE sep = "/"
 
     ' Prefer the rewrite binary itself at repo root (self-hosting once ready)
-    base = _STARTDIR$
-    candidate = base + sep + "qbx64"
+    basePath = _STARTDIR$
+    candidate = basePath + sep + "qbx64"
     IF _FILEEXISTS(candidate) THEN __Formatter_FindBootstrapExe = candidate: EXIT FUNCTION
-    candidate = base + sep + "qbx64.exe"
+    candidate = basePath + sep + "qbx64.exe"
     IF _FILEEXISTS(candidate) THEN __Formatter_FindBootstrapExe = candidate: EXIT FUNCTION
 
     ' Fall back to og/qb64pe bootstrap compiler
-    candidate = base + sep + "og" + sep + "qb64pe" + sep + "qb64pe"
+    candidate = basePath + sep + "og" + sep + "qb64pe" + sep + "qb64pe"
     IF _FILEEXISTS(candidate) THEN __Formatter_FindBootstrapExe = candidate: EXIT FUNCTION
-    candidate = base + sep + "og" + sep + "qb64pe" + sep + "qb64pe.exe"
+    candidate = basePath + sep + "og" + sep + "qb64pe" + sep + "qb64pe.exe"
     IF _FILEEXISTS(candidate) THEN __Formatter_FindBootstrapExe = candidate: EXIT FUNCTION
 
     __Formatter_FindBootstrapExe = ""
