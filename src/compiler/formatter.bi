@@ -34,24 +34,27 @@ FUNCTION __Formatter_BuildFlags$ ()
         "-f:keywordlowercase=" + keywordLowercase
 END FUNCTION
 
-FUNCTION __Formatter_FindGoldExe$ ()
-    DIM currentDir AS STRING: currentDir = _STARTDIR$
+FUNCTION __Formatter_FindBootstrapExe$ ()
+    DIM sep AS STRING
+    DIM base AS STRING
     DIM candidate AS STRING
 
-    DO WHILE LEN(currentDir) > 0
-        candidate = currentDir + "qb64pe_gold.exe"
-        IF _FILEEXISTS(candidate) THEN
-            __Formatter_FindGoldExe = candidate
-            EXIT FUNCTION
-        END IF
+    IF INSTR(UCASE$(_OS$), "WIN") > 0 THEN sep = "\" ELSE sep = "/"
 
-        IF RIGHT$(currentDir, 1) = "/" _ORELSE RIGHT$(currentDir, 1) = "\" THEN
-            currentDir = LEFT$(currentDir, LEN(currentDir) - 1)
-        END IF
-        currentDir = __CLI_GetDirectoryPath(currentDir)
-    LOOP
+    ' Prefer the rewrite binary itself at repo root (self-hosting once ready)
+    base = _STARTDIR$
+    candidate = base + sep + "qbx64"
+    IF _FILEEXISTS(candidate) THEN __Formatter_FindBootstrapExe = candidate: EXIT FUNCTION
+    candidate = base + sep + "qbx64.exe"
+    IF _FILEEXISTS(candidate) THEN __Formatter_FindBootstrapExe = candidate: EXIT FUNCTION
 
-    __Formatter_FindGoldExe = ""
+    ' Fall back to og/qb64pe bootstrap compiler
+    candidate = base + sep + "og" + sep + "qb64pe" + sep + "qb64pe"
+    IF _FILEEXISTS(candidate) THEN __Formatter_FindBootstrapExe = candidate: EXIT FUNCTION
+    candidate = base + sep + "og" + sep + "qb64pe" + sep + "qb64pe.exe"
+    IF _FILEEXISTS(candidate) THEN __Formatter_FindBootstrapExe = candidate: EXIT FUNCTION
+
+    __Formatter_FindBootstrapExe = ""
 END FUNCTION
 
 SUB Formatter_Start (sourceFile AS STRING)
@@ -69,7 +72,7 @@ SUB Formatter_Start (sourceFile AS STRING)
         outputFile = sourceFile + "-output"
     END IF
 
-    DIM goldExe AS STRING: goldExe = __Formatter_FindGoldExe
+    DIM goldExe AS STRING: goldExe = __Formatter_FindBootstrapExe
     IF _FILEEXISTS(goldExe) = 0 THEN
         Logger_Error "Formatter backend not found: " + goldExe
         SYSTEM 1

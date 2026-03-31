@@ -362,27 +362,27 @@ END SUB
 
 SUB Preprocessor_ProcessProgram (sourceFile AS STRING, colorSet AS LONG)
     IF NOT __Preprocessor_PathEndsWith(sourceFile, "beforefirstline.bi") THEN
-        Preprocessor_Process "internal/support/include/beforefirstline.bi"
+        Preprocessor_Process "inc/internal/beforefirstline.bi"
 
         IF colorSet = 1 THEN
             IF NOT __Preprocessor_PathEndsWith(sourceFile, "color0.bi") AND NOT __Preprocessor_PathEndsWith(sourceFile, "color32.bi") THEN
-                Preprocessor_Process "internal/support/color/color0.bi"
+                Preprocessor_Process "inc/internal/color0.bi"
             END IF
         ELSEIF colorSet = 2 THEN
             IF NOT __Preprocessor_PathEndsWith(sourceFile, "color0.bi") AND NOT __Preprocessor_PathEndsWith(sourceFile, "color32.bi") THEN
-                Preprocessor_Process "internal/support/color/color32.bi"
+                Preprocessor_Process "inc/internal/color32.bi"
             END IF
         END IF
     END IF
 
     Preprocessor_Process sourceFile
 
-    IF NOT __Preprocessor_PathEndsWith(sourceFile, "aftermain.bas") THEN
-        Preprocessor_Process "internal/support/include/aftermain.bas"
+    IF NOT __Preprocessor_PathEndsWith(sourceFile, "aftermain.bi") THEN
+        Preprocessor_Process "inc/internal/aftermain.bi"
     END IF
 
-    IF NOT __Preprocessor_PathEndsWith(sourceFile, "afterlastline.bm") THEN
-        Preprocessor_Process "internal/support/include/afterlastline.bm"
+    IF NOT __Preprocessor_PathEndsWith(sourceFile, "afterlastline.bi") THEN
+        Preprocessor_Process "inc/internal/afterlastline.bi"
     END IF
 END SUB
 
