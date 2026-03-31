@@ -56,24 +56,24 @@ CONST __CODEGENCPP_ASCII_NUL = 0
 
 FUNCTION __CodegenCpp_GetCType$ (dataType AS LONG)
     SELECT CASE dataType
-        CASE SYMBOLS_TYPE_LONG: __CodegenCpp_GetCType = "int32_t"
-        CASE SYMBOLS_TYPE_STRING: __CodegenCpp_GetCType = "qbs*"
+        CASE SYMBOLS_TYPE_LONG: __CodegenCpp_GetCType = "qbx64::Int32"
+        CASE SYMBOLS_TYPE_STRING: __CodegenCpp_GetCType = "qbx64::qbs *"
         CASE SYMBOLS_TYPE_BYTE: __CodegenCpp_GetCType = "int8_t"
         CASE SYMBOLS_TYPE_INTEGER: __CodegenCpp_GetCType = "int16_t"
-        CASE SYMBOLS_TYPE_INTEGER64: __CodegenCpp_GetCType = "int64_t"
+        CASE SYMBOLS_TYPE_INTEGER64: __CodegenCpp_GetCType = "qbx64::Int64"
         CASE SYMBOLS_TYPE_SINGLE: __CodegenCpp_GetCType = "float"
         CASE SYMBOLS_TYPE_DOUBLE: __CodegenCpp_GetCType = "double"
-        CASE SYMBOLS_TYPE_FLOAT: __CodegenCpp_GetCType = "long double"
-        CASE SYMBOLS_TYPE_UBYTE: __CodegenCpp_GetCType = "uint8_t"
+        CASE SYMBOLS_TYPE_FLOAT: __CodegenCpp_GetCType = "qbx64::Float128"
+        CASE SYMBOLS_TYPE_UBYTE: __CodegenCpp_GetCType = "qbx64::UInt8"
         CASE SYMBOLS_TYPE_UINTEGER: __CodegenCpp_GetCType = "uint16_t"
-        CASE SYMBOLS_TYPE_ULONG: __CodegenCpp_GetCType = "uint32_t"
-        CASE SYMBOLS_TYPE_UINTEGER64: __CodegenCpp_GetCType = "uint64_t"
-        CASE SYMBOLS_TYPE_OFFSET: __CodegenCpp_GetCType = "intptr_t"
-        CASE SYMBOLS_TYPE_UOFFSET: __CodegenCpp_GetCType = "uintptr_t"
+        CASE SYMBOLS_TYPE_ULONG: __CodegenCpp_GetCType = "qbx64::Int32"
+        CASE SYMBOLS_TYPE_UINTEGER64: __CodegenCpp_GetCType = "qbx64::Int64"
+        CASE SYMBOLS_TYPE_OFFSET: __CodegenCpp_GetCType = "qbx64::Offset"
+        CASE SYMBOLS_TYPE_UOFFSET: __CodegenCpp_GetCType = "qbx64::Offset"
         CASE SYMBOLS_TYPE_MEM: __CodegenCpp_GetCType = "mem_block"
-        CASE SYMBOLS_TYPE_BIT: __CodegenCpp_GetCType = "int64_t"
-        CASE SYMBOLS_TYPE_UBIT: __CodegenCpp_GetCType = "uint64_t"
-        CASE ELSE: __CodegenCpp_GetCType = "int32_t"
+        CASE SYMBOLS_TYPE_BIT: __CodegenCpp_GetCType = "qbx64::Int64"
+        CASE SYMBOLS_TYPE_UBIT: __CodegenCpp_GetCType = "qbx64::Int64"
+        CASE ELSE: __CodegenCpp_GetCType = "qbx64::Int32"
     END SELECT
 END FUNCTION
 
@@ -94,9 +94,9 @@ END FUNCTION
 FUNCTION __CodegenCpp_GetBitScalarCType$ (dataType AS LONG, bitLength AS LONG)
     DIM normalizedBitLength AS LONG: normalizedBitLength = __CodegenCpp_GetNormalizedBitLength(bitLength)
     IF normalizedBitLength <= 32 THEN
-        __CodegenCpp_GetBitScalarCType = _IIF(dataType = SYMBOLS_TYPE_UBIT, "uint32_t", "int32_t")
+        __CodegenCpp_GetBitScalarCType = _IIF(dataType = SYMBOLS_TYPE_UBIT, "qbx64::Int32", "qbx64::Int32")
     ELSE
-        __CodegenCpp_GetBitScalarCType = _IIF(dataType = SYMBOLS_TYPE_UBIT, "uint64_t", "int64_t")
+        __CodegenCpp_GetBitScalarCType = _IIF(dataType = SYMBOLS_TYPE_UBIT, "qbx64::Int64", "qbx64::Int64")
     END IF
 END FUNCTION
 
@@ -105,7 +105,7 @@ FUNCTION __CodegenCpp_GetStorageCTypeEx$ (dataType AS LONG, bitLength AS LONG, u
         __CodegenCpp_GetStorageCTypeEx = "__qb64pe_float"
     ELSEIF Symbols_IsBitType(dataType) THEN
         IF useBitArrayStorage THEN
-            __CodegenCpp_GetStorageCTypeEx = "uint8_t"
+            __CodegenCpp_GetStorageCTypeEx = "qbx64::UInt8"
         ELSE
             __CodegenCpp_GetStorageCTypeEx = __CodegenCpp_GetBitScalarCType(dataType, bitLength)
         END IF
@@ -282,11 +282,11 @@ END SUB
 
 SUB __CodegenCpp_WriteDataGlobals (f AS LONG)
     IF __CodegenCpp_DataByteCount = 0 THEN
-        PRINT #f, "ptrszint data_size=0;"
-        PRINT #f, "uint8 *data=(uint8*)calloc(1,1);"
+        PRINT #f, "qbx64::Offset data_size=0;"
+        PRINT #f, "qbx64::UInt8 *data=(qbx64::UInt8*)std::calloc(1,1);"
     ELSE
-        PRINT #f, "ptrszint data_size=" + _TRIM$(STR$(__CodegenCpp_DataByteCount)) + ";"
-        PRINT #f, "uint8 inline_data[] = {"
+        PRINT #f, "qbx64::Offset data_size=" + _TRIM$(STR$(__CodegenCpp_DataByteCount)) + ";"
+        PRINT #f, "qbx64::UInt8 inline_data[] = {"
 
         DIM i AS LONG
         DIM bytesOnLine AS LONG
@@ -303,12 +303,12 @@ SUB __CodegenCpp_WriteDataGlobals (f AS LONG)
         IF LEN(outLine) > 0 THEN PRINT #f, outLine
 
         PRINT #f, _TRIM$(STR$(__CODEGENCPP_ASCII_NUL)) + " };"
-        PRINT #f, "uint8 *data=&inline_data[0];"
+        PRINT #f, "qbx64::UInt8 *data=&inline_data[0];"
     END IF
 
     DIM j AS LONG
     FOR j = 1 TO __CodegenCpp_DataRestoreLabelCount
-        PRINT #f, "ptrszint " + __CodegenCpp_GetDataAtLabelVar(__CodegenCpp_DataRestoreLabelNames(j)) + "=" + _TRIM$(STR$(__CodegenCpp_DataRestoreLabelOffsets(j))) + ";"
+        PRINT #f, "qbx64::Offset " + __CodegenCpp_GetDataAtLabelVar(__CodegenCpp_DataRestoreLabelNames(j)) + "=" + _TRIM$(STR$(__CodegenCpp_DataRestoreLabelOffsets(j))) + ";"
     NEXT
 END SUB
 
@@ -756,11 +756,11 @@ END FUNCTION
 FUNCTION __CodegenCpp_GetValTemplateType$ (targetType AS LONG)
     SELECT CASE targetType
         CASE SYMBOLS_TYPE_BYTE, SYMBOLS_TYPE_INTEGER, SYMBOLS_TYPE_LONG, SYMBOLS_TYPE_INTEGER64, SYMBOLS_TYPE_OFFSET
-            __CodegenCpp_GetValTemplateType = "int64_t"
+            __CodegenCpp_GetValTemplateType = "qbx64::Int64"
         CASE SYMBOLS_TYPE_UBYTE, SYMBOLS_TYPE_UINTEGER, SYMBOLS_TYPE_ULONG, SYMBOLS_TYPE_UINTEGER64, SYMBOLS_TYPE_UOFFSET
-            __CodegenCpp_GetValTemplateType = "uint64_t"
+            __CodegenCpp_GetValTemplateType = "qbx64::Int64"
         CASE ELSE
-            __CodegenCpp_GetValTemplateType = "long double"
+            __CodegenCpp_GetValTemplateType = "qbx64::Float128"
     END SELECT
 END FUNCTION
 
@@ -813,9 +813,9 @@ FUNCTION __CodegenCpp_GetPrintUsingCastType$ (dataType AS LONG)
         CASE SYMBOLS_TYPE_SINGLE, SYMBOLS_TYPE_DOUBLE, SYMBOLS_TYPE_FLOAT
             __CodegenCpp_GetPrintUsingCastType = __CodegenCpp_GetCType(dataType)
         CASE SYMBOLS_TYPE_UBYTE, SYMBOLS_TYPE_UINTEGER, SYMBOLS_TYPE_ULONG, SYMBOLS_TYPE_UINTEGER64, SYMBOLS_TYPE_UOFFSET, SYMBOLS_TYPE_UBIT
-            __CodegenCpp_GetPrintUsingCastType = "uint64_t"
+            __CodegenCpp_GetPrintUsingCastType = "qbx64::Int64"
         CASE ELSE
-            __CodegenCpp_GetPrintUsingCastType = "int64_t"
+            __CodegenCpp_GetPrintUsingCastType = "qbx64::Int64"
     END SELECT
 END FUNCTION
 
@@ -934,7 +934,7 @@ SUB __CodegenCpp_GenerateStringParamTemps (procNodeIdx AS LONG, f AS LONG)
     DIM paramNodeIdx AS LONG: paramNodeIdx = Parser_Nodes(procNodeIdx).firstChild
     WHILE paramNodeIdx <> 0 _ANDALSO Parser_Nodes(paramNodeIdx).nodeType = PARSER_NODE_TYPE_PARAM
         IF __CodegenCpp_IsScalarStringParam(paramNodeIdx) THEN
-            PRINT #f, "qbs *" + __CodegenCpp_GetOldStringName(Parser_Nodes(paramNodeIdx).value) + " = NULL;"
+            PRINT #f, "qbx64::qbs *" + __CodegenCpp_GetOldStringName(Parser_Nodes(paramNodeIdx).value) + " = NULL;"
         END IF
         paramNodeIdx = Parser_Nodes(paramNodeIdx).nextSibling
     WEND
@@ -950,8 +950,8 @@ SUB __CodegenCpp_GenStrParamTempInits (procNodeIdx AS LONG, f AS LONG)
             DIM oldStringName AS STRING: oldStringName = __CodegenCpp_GetOldStringName(paramName)
             PRINT #f, "if (__str_" + paramName + " != NULL && (__str_" + paramName + "->tmp || __str_" + paramName + "->fixed || __str_" + paramName + "->readonly)) {"
             PRINT #f, oldStringName + " = __str_" + paramName + ";"
-            PRINT #f, "if (" + oldStringName + "->cmem_descriptor) __str_" + paramName + " = qbs_new_cmem(" + oldStringName + "->len, 0); else __str_" + paramName + " = qbs_new(" + oldStringName + "->len, 0);"
-            PRINT #f, "memcpy(__str_" + paramName + "->chr, " + oldStringName + "->chr, " + oldStringName + "->len);"
+            PRINT #f, "if (" + oldStringName + "->cmem_descriptor) __str_" + paramName + " = qbx64::qbs_new_cmem(" + oldStringName + "->len, 0); else __str_" + paramName + " = qbx64::qbs_new(" + oldStringName + "->len, 0);"
+            PRINT #f, "std::memcpy(__str_" + paramName + "->chr, " + oldStringName + "->chr, " + oldStringName + "->len);"
             PRINT #f, "}"
         END IF
         paramNodeIdx = Parser_Nodes(paramNodeIdx).nextSibling
@@ -967,8 +967,8 @@ SUB __CodegenCpp_GenStrParamTempCleanup (procNodeIdx AS LONG, f AS LONG)
             DIM paramName AS STRING: paramName = Parser_Nodes(paramNodeIdx).value
             DIM oldStringName AS STRING: oldStringName = __CodegenCpp_GetOldStringName(paramName)
             PRINT #f, "if (" + oldStringName + " != NULL) {"
-            PRINT #f, "if (" + oldStringName + "->fixed) qbs_set(" + oldStringName + ", __str_" + paramName + ");"
-            PRINT #f, "qbs_free(__str_" + paramName + ");"
+            PRINT #f, "if (" + oldStringName + "->fixed) qbx64::qbs_set(" + oldStringName + ", __str_" + paramName + ");"
+            PRINT #f, "qbx64::qbs_free(__str_" + paramName + ");"
             PRINT #f, "}"
         END IF
         paramNodeIdx = Parser_Nodes(paramNodeIdx).nextSibling
@@ -1040,13 +1040,13 @@ FUNCTION __CodegenCpp_GetConstLiteral$ (symIdx AS LONG)
 
     SELECT CASE sym.dataType
         CASE SYMBOLS_TYPE_STRING
-            __CodegenCpp_GetConstLiteral = "qbs_new_txt_len(" + _CHR_QUOTE + __CodegenCpp_EscapeString(sym.constStringValue) + _CHR_QUOTE + ", " + _TRIM$(STR$(LEN(sym.constStringValue))) + ")"
+            __CodegenCpp_GetConstLiteral = "qbx64::qbs_new_txt_len(" + _CHR_QUOTE + __CodegenCpp_EscapeString(sym.constStringValue) + _CHR_QUOTE + ", " + _TRIM$(STR$(LEN(sym.constStringValue))) + ")"
         CASE SYMBOLS_TYPE_SINGLE
             __CodegenCpp_GetConstLiteral = "((float)(" + __CodegenCpp_FormatConstFloat(sym.constFloatValue, SYMBOLS_TYPE_SINGLE) + "))"
         CASE SYMBOLS_TYPE_DOUBLE
             __CodegenCpp_GetConstLiteral = "((double)(" + __CodegenCpp_FormatConstFloat(sym.constFloatValue, SYMBOLS_TYPE_DOUBLE) + "))"
         CASE SYMBOLS_TYPE_FLOAT
-            __CodegenCpp_GetConstLiteral = "((long double)(" + __CodegenCpp_FormatConstFloat(sym.constFloatValue, SYMBOLS_TYPE_FLOAT) + "))"
+            __CodegenCpp_GetConstLiteral = "((qbx64::Float128)(" + __CodegenCpp_FormatConstFloat(sym.constFloatValue, SYMBOLS_TYPE_FLOAT) + "))"
         CASE SYMBOLS_TYPE_UBYTE, SYMBOLS_TYPE_UINTEGER, SYMBOLS_TYPE_ULONG, SYMBOLS_TYPE_UINTEGER64, SYMBOLS_TYPE_UOFFSET, SYMBOLS_TYPE_UBIT
             __CodegenCpp_GetConstLiteral = "((" + __CodegenCpp_GetCType(sym.dataType) + ")(" + _TRIM$(_TOSTR$(sym.constUIntValue)) + "))"
         CASE ELSE
@@ -1263,8 +1263,8 @@ FUNCTION __CodegenCpp_GetMemTypeBits$ (dataType AS LONG)
         CASE SYMBOLS_TYPE_UINTEGER: __CodegenCpp_GetMemTypeBits = "1154"
         CASE SYMBOLS_TYPE_ULONG: __CodegenCpp_GetMemTypeBits = "1156"
         CASE SYMBOLS_TYPE_UINTEGER64: __CodegenCpp_GetMemTypeBits = "1160"
-        CASE SYMBOLS_TYPE_OFFSET: __CodegenCpp_GetMemTypeBits = "(8192 + 128 + (int32_t)sizeof(intptr_t))"
-        CASE SYMBOLS_TYPE_UOFFSET: __CodegenCpp_GetMemTypeBits = "(8192 + 128 + 1024 + (int32_t)sizeof(uintptr_t))"
+        CASE SYMBOLS_TYPE_OFFSET: __CodegenCpp_GetMemTypeBits = "(8192 + 128 + (qbx64::Int32)sizeof(qbx64::Offset))"
+        CASE SYMBOLS_TYPE_UOFFSET: __CodegenCpp_GetMemTypeBits = "(8192 + 128 + 1024 + (qbx64::Int32)sizeof(qbx64::UOffset))"
         CASE SYMBOLS_TYPE_MEM: __CodegenCpp_GetMemTypeBits = "4096"
         CASE SYMBOLS_TYPE_STRING: __CodegenCpp_GetMemTypeBits = "512"
         CASE ELSE: __CodegenCpp_GetMemTypeBits = "0"
@@ -1282,11 +1282,11 @@ END FUNCTION
 
 SUB __CodegenCpp_GenerateAddressOf (nodeIdx AS LONG, f AS LONG)
     IF __CodegenCpp_IsArrayReference(nodeIdx) THEN
-        PRINT #f, "((intptr_t)(&";
+        PRINT #f, "((qbx64::Offset)(&";
         __CodegenCpp_GenerateExpression nodeIdx, f
         PRINT #f, "[0]))";
     ELSE
-        PRINT #f, "((intptr_t)(&";
+        PRINT #f, "((qbx64::Offset)(&";
         __CodegenCpp_GenerateExpression nodeIdx, f
         PRINT #f, "))";
     END IF
@@ -1306,17 +1306,17 @@ SUB __CodegenCpp_GenerateNodeSizeOf (nodeIdx AS LONG, f AS LONG)
     DIM udtSizeBytes AS _INTEGER64
     IF LEN(nodeUdtName) > 0 THEN udtSizeBytes = __CodegenCpp_GetUdtSizeBytes(nodeUdtName)
     IF __CodegenCpp_IsArrayReference(nodeIdx) _ANDALSO arraySymIdx <> 0 THEN
-        PRINT #f, "((intptr_t)(";
+        PRINT #f, "((qbx64::Offset)(";
         __CodegenCpp_GenArrTotalCount arraySymIdx, f
         PRINT #f, " * (" + __CodegenCpp_GetArrElemSizeExpr(arraySymIdx) + ")))";
     ELSEIF __CodegenCpp_GetNodeType(nodeIdx) = SYMBOLS_TYPE_STRING _ANDALSO fixedStringLength > 0 THEN
-        PRINT #f, "((intptr_t)" + _TRIM$(STR$(fixedStringLength)) + ")";
+        PRINT #f, "((qbx64::Offset)" + _TRIM$(STR$(fixedStringLength)) + ")";
     ELSEIF __CodegenCpp_GetNodeType(nodeIdx) = SYMBOLS_TYPE_UDT _ANDALSO udtSizeBytes > 0 THEN
-        PRINT #f, "((intptr_t)(" + _TRIM$(_TOSTR$(udtSizeBytes)) + "))";
+        PRINT #f, "((qbx64::Offset)(" + _TRIM$(_TOSTR$(udtSizeBytes)) + "))";
     ELSEIF LEN(typeSizeExpr) > 0 THEN
-        PRINT #f, "((intptr_t)(" + typeSizeExpr + "))";
+        PRINT #f, "((qbx64::Offset)(" + typeSizeExpr + "))";
     ELSE
-        PRINT #f, "((intptr_t)sizeof(";
+        PRINT #f, "((qbx64::Offset)sizeof(";
         __CodegenCpp_GenerateExpression nodeIdx, f
         PRINT #f, "))";
     END IF
@@ -1330,15 +1330,15 @@ SUB __CodegenCpp_GenerateNodeElementSizeOf (nodeIdx AS LONG, f AS LONG)
     DIM udtSizeBytes AS _INTEGER64
     IF LEN(nodeUdtName) > 0 THEN udtSizeBytes = __CodegenCpp_GetUdtSizeBytes(nodeUdtName)
     IF __CodegenCpp_IsArrayReference(nodeIdx) _ANDALSO arraySymIdx <> 0 THEN
-        PRINT #f, "((intptr_t)(" + __CodegenCpp_GetArrElemSizeExpr(arraySymIdx) + "))";
+        PRINT #f, "((qbx64::Offset)(" + __CodegenCpp_GetArrElemSizeExpr(arraySymIdx) + "))";
     ELSEIF __CodegenCpp_GetNodeType(nodeIdx) = SYMBOLS_TYPE_STRING _ANDALSO fixedStringLength > 0 THEN
-        PRINT #f, "((intptr_t)" + _TRIM$(STR$(fixedStringLength)) + ")";
+        PRINT #f, "((qbx64::Offset)" + _TRIM$(STR$(fixedStringLength)) + ")";
     ELSEIF __CodegenCpp_GetNodeType(nodeIdx) = SYMBOLS_TYPE_UDT _ANDALSO udtSizeBytes > 0 THEN
-        PRINT #f, "((intptr_t)(" + _TRIM$(_TOSTR$(udtSizeBytes)) + "))";
+        PRINT #f, "((qbx64::Offset)(" + _TRIM$(_TOSTR$(udtSizeBytes)) + "))";
     ELSEIF LEN(typeSizeExpr) > 0 THEN
-        PRINT #f, "((intptr_t)(" + typeSizeExpr + "))";
+        PRINT #f, "((qbx64::Offset)(" + typeSizeExpr + "))";
     ELSE
-        PRINT #f, "((intptr_t)sizeof(";
+        PRINT #f, "((qbx64::Offset)sizeof(";
         __CodegenCpp_GenerateExpression nodeIdx, f
         IF __CodegenCpp_IsArrayReference(nodeIdx) THEN
             PRINT #f, "[0]";
@@ -1466,7 +1466,7 @@ FUNCTION __CodegenCpp_GetArrayElementType$ (symIdx AS LONG)
     IF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_UDT THEN
         __CodegenCpp_GetArrayElementType = "struct_" + Symbols_Symbols(symIdx).udtName
     ELSEIF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_STRING THEN
-        __CodegenCpp_GetArrayElementType = "qbs *"
+        __CodegenCpp_GetArrayElementType = "qbx64::qbs *"
     ELSE
         __CodegenCpp_GetArrayElementType = __CodegenCpp_GetStorageCType(Symbols_Symbols(symIdx).dataType)
     END IF
@@ -1546,9 +1546,9 @@ SUB __CodegenCpp_GenBitExpr (valueIdx AS LONG, targetType AS LONG, bitLength AS 
     IF normalizedBitLength <= 0 THEN normalizedBitLength = 1
 
     IF targetType = SYMBOLS_TYPE_UBIT THEN
-        PRINT #f, "__qb64pe_norm_ubit((uint64_t)(";
+        PRINT #f, "__qb64pe_norm_ubit((qbx64::UInt64)(";
     ELSE
-        PRINT #f, "__qb64pe_norm_sbit((int64_t)(";
+        PRINT #f, "__qb64pe_norm_sbit((qbx64::Int64)(";
     END IF
     __CodegenCpp_GenerateExpression valueIdx, f
     PRINT #f, "), " + _TRIM$(STR$(normalizedBitLength)) + ")";
@@ -1695,9 +1695,9 @@ SUB __CodegenCpp_GenUdtInitFns (f AS LONG)
     DIM uIdx AS LONG
     FOR uIdx = 1 TO Symbols_UDTCount
         PRINT #f, "static inline void " + __CodegenCpp_GetUdtInitName(Symbols_UDTs(uIdx).name) + "(struct_" + Symbols_UDTs(uIdx).name + " *value);"
-        PRINT #f, "static inline void " + __CodegenCpp_GetUdtArrInitName(Symbols_UDTs(uIdx).name) + "(struct_" + Symbols_UDTs(uIdx).name + " *values, intptr_t start, intptr_t count);"
+        PRINT #f, "static inline void " + __CodegenCpp_GetUdtArrInitName(Symbols_UDTs(uIdx).name) + "(struct_" + Symbols_UDTs(uIdx).name + " *values, qbx64::Offset start, qbx64::Offset count);"
         PRINT #f, "static inline void " + __CodegenCpp_GetUdtFreeName(Symbols_UDTs(uIdx).name) + "(struct_" + Symbols_UDTs(uIdx).name + " *value);"
-        PRINT #f, "static inline void " + __CodegenCpp_GetUdtArrFreeName(Symbols_UDTs(uIdx).name) + "(struct_" + Symbols_UDTs(uIdx).name + " *values, intptr_t start, intptr_t count);"
+        PRINT #f, "static inline void " + __CodegenCpp_GetUdtArrFreeName(Symbols_UDTs(uIdx).name) + "(struct_" + Symbols_UDTs(uIdx).name + " *values, qbx64::Offset start, qbx64::Offset count);"
     NEXT
 
     FOR uIdx = 1 TO Symbols_UDTCount
@@ -1715,23 +1715,23 @@ SUB __CodegenCpp_GenUdtInitFns (f AS LONG)
             DIM memberName AS STRING: memberName = Symbols_UDTMembers(memberIdx).name
             IF Symbols_UDTMembers(memberIdx).dataType = SYMBOLS_TYPE_STRING THEN
                 IF Symbols_UDTMembers(memberIdx).isArray THEN
-                    PRINT #f, "for (intptr_t __qb64pe_member_idx = 0; __qb64pe_member_idx < ";
+                    PRINT #f, "for (qbx64::Offset __qb64pe_member_idx = 0; __qb64pe_member_idx < ";
                     __CodegenCpp_GenRangeCount Symbols_UDTMembers(memberIdx).arrayRangeNode, f
                     PRINT #f, "; ++__qb64pe_member_idx) {"
                     IF Symbols_UDTMembers(memberIdx).fixedStringLength > 0 THEN
-                        PRINT #f, "__qb64pe_init_fixed(&((qbs**)(&value->__str_" + memberName + "))[__qb64pe_member_idx], " + _TRIM$(STR$(Symbols_UDTMembers(memberIdx).fixedStringLength)) + ");"
+                        PRINT #f, "__qb64pe_init_fixed(&((qbx64::qbs **)(&value->__str_" + memberName + "))[__qb64pe_member_idx], " + _TRIM$(STR$(Symbols_UDTMembers(memberIdx).fixedStringLength)) + ");"
                     ELSE
-                        PRINT #f, "((qbs**)(&value->__str_" + memberName + "))[__qb64pe_member_idx] = nothingstring;"
+                        PRINT #f, "((qbx64::qbs **)(&value->__str_" + memberName + "))[__qb64pe_member_idx] = qbx64::nothingstring;"
                     END IF
                     PRINT #f, "}"
                 ELSEIF Symbols_UDTMembers(memberIdx).fixedStringLength > 0 THEN
                     PRINT #f, "__qb64pe_init_fixed(&value->__str_" + memberName + ", " + _TRIM$(STR$(Symbols_UDTMembers(memberIdx).fixedStringLength)) + ");"
                 ELSE
-                    PRINT #f, "value->__str_" + memberName + " = nothingstring;"
+                    PRINT #f, "value->__str_" + memberName + " = qbx64::nothingstring;"
                 END IF
             ELSEIF Symbols_UDTMembers(memberIdx).dataType = SYMBOLS_TYPE_UDT THEN
                 IF Symbols_UDTMembers(memberIdx).isArray THEN
-                    PRINT #f, "for (intptr_t __qb64pe_member_idx = 0; __qb64pe_member_idx < ";
+                    PRINT #f, "for (qbx64::Offset __qb64pe_member_idx = 0; __qb64pe_member_idx < ";
                     __CodegenCpp_GenRangeCount Symbols_UDTMembers(memberIdx).arrayRangeNode, f
                     PRINT #f, "; ++__qb64pe_member_idx) {"
                     PRINT #f, __CodegenCpp_GetUdtInitName(Symbols_UDTMembers(memberIdx).udtName) + "(&((struct_" + Symbols_UDTMembers(memberIdx).udtName + "*)(&value->__udt_" + memberName + "))[__qb64pe_member_idx]);"
@@ -1743,9 +1743,9 @@ SUB __CodegenCpp_GenUdtInitFns (f AS LONG)
         NEXT
         PRINT #f, "}"
 
-        PRINT #f, "static inline void " + initArrFuncName + "(struct_" + udtName + " *values, intptr_t start, intptr_t count) {"
+        PRINT #f, "static inline void " + initArrFuncName + "(struct_" + udtName + " *values, qbx64::Offset start, qbx64::Offset count) {"
         PRINT #f, "if (values == NULL) return;"
-        PRINT #f, "for (intptr_t __qb64pe_idx = start; __qb64pe_idx < count; ++__qb64pe_idx) " + initFuncName + "(&values[__qb64pe_idx]);"
+        PRINT #f, "for (qbx64::Offset __qb64pe_idx = start; __qb64pe_idx < count; ++__qb64pe_idx) " + initFuncName + "(&values[__qb64pe_idx]);"
         PRINT #f, "}"
 
         PRINT #f, "static inline void " + freeFuncName + "(struct_" + udtName + " *value) {"
@@ -1755,11 +1755,11 @@ SUB __CodegenCpp_GenUdtInitFns (f AS LONG)
             memberName = Symbols_UDTMembers(memberIdx).name
             IF Symbols_UDTMembers(memberIdx).dataType = SYMBOLS_TYPE_STRING THEN
                 IF Symbols_UDTMembers(memberIdx).isArray THEN
-                    PRINT #f, "__qb64pe_free_qbs_range((qbs**)(&value->__str_" + memberName + "), 0, ";
+                    PRINT #f, "__qb64pe_free_qbs_range((qbx64::qbs **)(&value->__str_" + memberName + "), 0, ";
                     __CodegenCpp_GenRangeCount Symbols_UDTMembers(memberIdx).arrayRangeNode, f
                     PRINT #f, ");"
                 ELSE
-                    PRINT #f, "if (value->__str_" + memberName + " != NULL && value->__str_" + memberName + " != nothingstring) qbs_free(value->__str_" + memberName + ");"
+                    PRINT #f, "if (value->__str_" + memberName + " != NULL && value->__str_" + memberName + " != qbx64::nothingstring) qbx64::qbs_free(value->__str_" + memberName + ");"
                 END IF
             ELSEIF Symbols_UDTMembers(memberIdx).dataType = SYMBOLS_TYPE_UDT THEN
                 IF Symbols_UDTMembers(memberIdx).isArray THEN
@@ -1773,9 +1773,9 @@ SUB __CodegenCpp_GenUdtInitFns (f AS LONG)
         NEXT
         PRINT #f, "}"
 
-        PRINT #f, "static inline void " + freeArrFuncName + "(struct_" + udtName + " *values, intptr_t start, intptr_t count) {"
+        PRINT #f, "static inline void " + freeArrFuncName + "(struct_" + udtName + " *values, qbx64::Offset start, qbx64::Offset count) {"
         PRINT #f, "if (values == NULL) return;"
-        PRINT #f, "for (intptr_t __qb64pe_idx = start; __qb64pe_idx < count; ++__qb64pe_idx) " + freeFuncName + "(&values[__qb64pe_idx]);"
+        PRINT #f, "for (qbx64::Offset __qb64pe_idx = start; __qb64pe_idx < count; ++__qb64pe_idx) " + freeFuncName + "(&values[__qb64pe_idx]);"
         PRINT #f, "}"
     NEXT
 END SUB
@@ -1787,7 +1787,7 @@ SUB __CodegenCpp_GenArrLinIndex (symIdx AS LONG, argNode AS LONG, f AS LONG)
 
     WHILE currentArg <> 0
         IF dimension > 1 THEN PRINT #f, " + ";
-        PRINT #f, "(array_check((";
+        PRINT #f, "(qbx64::array_check((";
         __CodegenCpp_GenerateExpression currentArg, f
         PRINT #f, ") - (";
         __CodegenCpp_GenArrLBBySymDim symIdx, dimension, f
@@ -1867,7 +1867,7 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
     
     SELECT CASE node.nodeType
         CASE PARSER_NODE_TYPE_STRING_LITERAL
-            PRINT #f, "qbs_new_txt_len(" + _CHR_QUOTE + __CodegenCpp_EscapeString(node.value) + _CHR_QUOTE + ", " + _TRIM$(STR$(LEN(node.value))) + ")";
+            PRINT #f, "qbx64::qbs_new_txt_len(" + CHR$(34) + __CodegenCpp_EscapeString(node.value) + CHR$(34) + ", " + _TRIM$(STR$(LEN(node.value))) + ")";
             
         CASE PARSER_NODE_TYPE_NUMBER_LITERAL
             PRINT #f, __CodegenCpp_FormatNumberLiteral(node.value);
@@ -1886,9 +1886,9 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                     PRINT #f, __CodegenCpp_GetCPrefix(Symbols_Symbols(symIdx).dataType) + node.value;
                 END IF
             ELSEIF UCASE$(node.value) = "_TRUE" THEN
-                PRINT #f, "-1";
+                PRINT #f, "((qbx64::Int64)-1)";
             ELSEIF UCASE$(node.value) = "_FALSE" THEN
-                PRINT #f, "0";
+                PRINT #f, "((qbx64::Int64)0)";
             ELSE
                 DIM implicitType AS LONG: implicitType = Symbols_GetTypeFromSuffix(node.rawValue, SYMBOLS_TYPE_SINGLE)
                 PRINT #f, __CodegenCpp_GetCPrefix(implicitType) + __Symbols_EncodeDots(__Symbols_StripSuffix(node.rawValue));
@@ -1899,11 +1899,11 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
             IF symIdxA <> 0 THEN
                 IF Parser_Nodes(nodeIdx).firstChild <> 0 _ANDALSO __CodegenCpp_IsBitArraySym(symIdxA) THEN
                     IF Symbols_Symbols(symIdxA).dataType = SYMBOLS_TYPE_UBIT THEN
-                        PRINT #f, "getubits(";
+                        PRINT #f, "qbx64::getubits(";
                     ELSE
-                        PRINT #f, "getbits(";
+                        PRINT #f, "qbx64::getbits(";
                     END IF
-                    PRINT #f, _TRIM$(STR$(__CodegenCpp_GetNormalizedBitLength(Symbols_Symbols(symIdxA).bitLength))) + ", (uint8_t*)(" + __CodegenCpp_GetCPrefix(Symbols_Symbols(symIdxA).dataType) + node.value + "), ";
+                    PRINT #f, _TRIM$(STR$(__CodegenCpp_GetNormalizedBitLength(Symbols_Symbols(symIdxA).bitLength))) + ", (qbx64::UInt8*)(" + __CodegenCpp_GetCPrefix(Symbols_Symbols(symIdxA).dataType) + node.value + "), ";
                     __CodegenCpp_GenArrLinIndex symIdxA, node.firstChild, f
                     PRINT #f, ")";
                     EXIT SELECT
@@ -1927,7 +1927,7 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                 ELSE
                     DIM dimension AS LONG: dimension = 1
                     WHILE arg <> 0
-                        PRINT #f, "[array_check((";
+                        PRINT #f, "[qbx64::array_check((";
                         __CodegenCpp_GenerateExpression arg, f
                         IF symIdxA <> 0 THEN
                             PRINT #f, ") - (";
@@ -1936,7 +1936,7 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                             __CodegenCpp_GenArrCountBySymDim symIdxA, dimension, f
                             PRINT #f, ")]";
                         ELSE
-                            PRINT #f, ") - 1, (ptrszint)-1)]";
+                            PRINT #f, ") - 1, (qbx64::Offset)-1)]";
                         END IF
                         arg = Parser_Nodes(arg).nextSibling
                         dimension = dimension + 1
@@ -1979,7 +1979,7 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                 END IF
                 EXIT SELECT
             ELSEIF fName = "_MEM" THEN
-                PRINT #f, "__qb64pe_make_mem_block(";
+                PRINT #f, "qbx64::__qb64pe_make_mem_block(";
                 IF firstCallArg <> 0 THEN
                     IF secondCallArg = 0 THEN
                         __CodegenCpp_GenerateAddressOf firstCallArg, f
@@ -2046,11 +2046,11 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
             ELSEIF fName = "HEX" THEN
                 DIM hexType AS LONG: hexType = __CodegenCpp_GetNodeType(firstCallArg)
                 IF hexType = SYMBOLS_TYPE_SINGLE _ORELSE hexType = SYMBOLS_TYPE_DOUBLE _ORELSE hexType = SYMBOLS_TYPE_FLOAT THEN
-                    PRINT #f, "func_hex_float(";
+                    PRINT #f, "qbx64::func_hex_float(";
                     __CodegenCpp_GenerateExpression firstCallArg, f
                     PRINT #f, ")";
                 ELSE
-                    PRINT #f, "func_hex(";
+                    PRINT #f, "qbx64::func_hex(";
                     __CodegenCpp_GenerateExpression firstCallArg, f
                     PRINT #f, ", " + _TRIM$(STR$(__CodegenCpp_GetHexChars(firstCallArg))) + ")";
                 END IF
@@ -2158,7 +2158,7 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                 IF firstCallArg <> 0 THEN
                     __CodegenCpp_GenerateExpression firstCallArg, f
                 ELSE
-                    PRINT #f, "qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0)"
+                    PRINT #f, "qbx64::qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0)"
                 END IF
                 IF secondCallArg <> 0 THEN
                     PRINT #f, ", ";
@@ -2173,11 +2173,11 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                 IF firstCallArg <> 0 THEN
                     __CodegenCpp_GenerateExpression firstCallArg, f
                 ELSE
-                    PRINT #f, "qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0)"
+                    PRINT #f, "qbx64::qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0)"
                 END IF
                 PRINT #f, ", ";
                 IF secondCallArg <> 0 THEN
-                    PRINT #f, "(int64_t)(";
+                    PRINT #f, "(qbx64::Int64)(";
                     __CodegenCpp_GenerateExpression secondCallArg, f
                     PRINT #f, "), 1)"
                 ELSE
@@ -2189,14 +2189,14 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                 IF firstCallArg <> 0 THEN
                     __CodegenCpp_GenerateExpression firstCallArg, f
                 ELSE
-                    PRINT #f, "qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0)"
+                    PRINT #f, "qbx64::qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0)"
                 END IF
                 IF secondCallArg <> 0 THEN
                     PRINT #f, ", ";
                     __CodegenCpp_GenerateExpression secondCallArg, f
                     PRINT #f, ", 1)"
                 ELSE
-                    PRINT #f, ", qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0), 0)"
+                    PRINT #f, ", qbx64::qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0), 0)"
                 END IF
                 EXIT SELECT
             ELSEIF fName = "MKI" THEN
@@ -2209,7 +2209,7 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                 PRINT #f, "))";
                 EXIT SELECT
             ELSEIF fName = "MKL" THEN
-                PRINT #f, "l2string((int32_t)(";
+                PRINT #f, "l2string((qbx64::Int32)(";
                 IF firstCallArg <> 0 THEN
                     __CodegenCpp_GenerateExpression firstCallArg, f
                 ELSE
@@ -2238,11 +2238,11 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
             ELSEIF fName = "VAL" THEN
                 DIM valTargetType AS LONG: valTargetType = __CodegenCpp_GetValCallType(nodeIdx)
                 PRINT #f, "((" + __CodegenCpp_GetCType(valTargetType) + ")(";
-                PRINT #f, "qbs_val<" + __CodegenCpp_GetValTemplateType(valTargetType) + ">(";
+                PRINT #f, "qbx64::qbs_val<" + __CodegenCpp_GetValTemplateType(valTargetType) + ">(";
                 IF firstCallArg <> 0 THEN
                     __CodegenCpp_GenerateExpression firstCallArg, f
                 ELSE
-                    PRINT #f, "qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0)";
+                    PRINT #f, "qbx64::qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0)";
                 END IF
                 PRINT #f, ")";
                 PRINT #f, "))";
@@ -2281,9 +2281,9 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                     ELSEIF __CodegenCpp_GetNodeType(firstCallArg) = SYMBOLS_TYPE_STRING THEN
                         DIM fixedLen AS LONG: fixedLen = __CodegenCpp_GetFixedStrLen(firstCallArg)
                         IF fixedLen > 0 THEN
-                            PRINT #f, "((intptr_t)" + _TRIM$(STR$(fixedLen)) + ")";
+                            PRINT #f, "((qbx64::Offset)" + _TRIM$(STR$(fixedLen)) + ")";
                         ELSE
-                            PRINT #f, "qbs_len(";
+                            PRINT #f, "qbx64::qbs_len(";
                             __CodegenCpp_GenerateExpression firstCallArg, f
                             PRINT #f, ")";
                         END IF
@@ -2310,22 +2310,22 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                     __CodegenCpp_GenerateExpression thirdCallArg, f
                     PRINT #f, ", 1";
                 ELSE
-                    PRINT #f, "1, qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0), qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0), 0";
+                    PRINT #f, "1, qbx64::qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0), qbx64::qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0), 0";
                 END IF
                 PRINT #f, ")";
                 EXIT SELECT
             END IF
             
             SELECT CASE fName
-                CASE "CHR": cppFunc = "func_chr"
-                CASE "ASC": cppFunc = "qbs_asc"
-                CASE "LEFT": cppFunc = "qbs_left"
-                CASE "RIGHT": cppFunc = "qbs_right"
-                CASE "MID": cppFunc = "func_mid"
-                CASE "UCASE": cppFunc = "qbs_ucase"
-                CASE "LCASE": cppFunc = "qbs_lcase"
-                CASE "STR": cppFunc = "qbs_str"
-                CASE "VAL": cppFunc = "qbs_val<long double>"
+                CASE "CHR": cppFunc = "qbx64::func_chr"
+                CASE "ASC": cppFunc = "qbx64::qbs_asc"
+                CASE "LEFT": cppFunc = "qbx64::qbs_left"
+                CASE "RIGHT": cppFunc = "qbx64::qbs_right"
+                CASE "MID": cppFunc = "qbx64::func_mid"
+                CASE "UCASE": cppFunc = "qbx64::qbs_ucase"
+                CASE "LCASE": cppFunc = "qbx64::qbs_lcase"
+                CASE "STR": cppFunc = "qbx64::qbs_str"
+                CASE "VAL": cppFunc = "qbx64::qbs_val<qbx64::Float128>"
                 CASE "SPACE": cppFunc = "func_space"
                 CASE "STRING": cppFunc = "func_string"
                 CASE "TAB": cppFunc = "func_tab"
@@ -2355,10 +2355,10 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                 CASE "_COMPILEDATE": cppFunc = "func__compdate"
                 CASE "_COMPILETIME": cppFunc = "func__comptime"
                 CASE "_COMPILERVERSION": cppFunc = "func__compvers"
-                CASE "_TOSTR": cppFunc = "qbs__tostr"
-                CASE "_TRIM": cppFunc = "qbs__trim"
-                CASE "LTRIM": cppFunc = "qbs_ltrim"
-                CASE "RTRIM": cppFunc = "qbs_rtrim"
+                CASE "_TOSTR": cppFunc = "qbx64::qbs__tostr"
+                CASE "_TRIM": cppFunc = "qbx64::qbs__trim"
+                CASE "LTRIM": cppFunc = "qbx64::qbs_ltrim"
+                CASE "RTRIM": cppFunc = "qbx64::qbs_rtrim"
                 CASE "ABS": cppFunc = "func_abs"
                 CASE "SGN": cppFunc = "func_sgn"
                 CASE "EXP": cppFunc = "func_exp"
@@ -2431,7 +2431,7 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
             
             IF node.value = "+" THEN
                 IF __CodegenCpp_GetNodeType(leftSide) = SYMBOLS_TYPE_STRING THEN
-                    PRINT #f, "qbs_add(";
+                    PRINT #f, "qbx64::qbs_add(";
                     __CodegenCpp_GenerateExpression leftSide, f
                     PRINT #f, ", ";
                     __CodegenCpp_GenerateExpression rightSide, f
@@ -2448,12 +2448,12 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                 IF __CodegenCpp_GetNodeType(leftSide) = SYMBOLS_TYPE_STRING THEN
                     DIM qbsFunc AS STRING
                     SELECT CASE node.value
-                        CASE "=": qbsFunc = "qbs_equal"
-                        CASE "<>": qbsFunc = "qbs_notequal"
-                        CASE "<": qbsFunc = "qbs_lessthan"
-                        CASE ">": qbsFunc = "qbs_greaterthan"
-                        CASE "<=": qbsFunc = "qbs_lessorequal"
-                        CASE ">=": qbsFunc = "qbs_greaterorequal"
+                        CASE "=": qbsFunc = "qbx64::qbs_equal"
+                        CASE "<>": qbsFunc = "qbx64::qbs_notequal"
+                        CASE "<": qbsFunc = "qbx64::qbs_lessthan"
+                        CASE ">": qbsFunc = "qbx64::qbs_greaterthan"
+                        CASE "<=": qbsFunc = "qbx64::qbs_lessorequal"
+                        CASE ">=": qbsFunc = "qbx64::qbs_greaterorequal"
                     END SELECT
                     PRINT #f, qbsFunc + "(";
                     __CodegenCpp_GenerateExpression leftSide, f
@@ -2479,33 +2479,51 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                 __CodegenCpp_GenerateExpression rightSide, f
                 PRINT #f, ")";
             ELSEIF node.value = "\" THEN
-                PRINT #f, "((int32)(";
+                PRINT #f, "((qbx64::Int64)(";
                 __CodegenCpp_GenerateExpression leftSide, f
-                PRINT #f, ") / (int32)(";
+                PRINT #f, ") / (qbx64::Int64)(";
                 __CodegenCpp_GenerateExpression rightSide, f
                 PRINT #f, "))";
             ELSEIF node.value = "/" THEN
                 PRINT #f, "(";
                 __CodegenCpp_GenerateExpression leftSide, f
-                PRINT #f, " / ((long double)(";
+                PRINT #f, " / ((qbx64::Float128)(";
                 __CodegenCpp_GenerateExpression rightSide, f
                 PRINT #f, ")))";
             ELSEIF node.value = "MOD" THEN
-                PRINT #f, "((int32)(";
+                PRINT #f, "((qbx64::Int64)(";
                 __CodegenCpp_GenerateExpression leftSide, f
-                PRINT #f, ") % (int32)(";
+                PRINT #f, ") % (qbx64::Int64)(";
+                __CodegenCpp_GenerateExpression rightSide, f
+                PRINT #f, "))";
+            ELSEIF node.value = "AND" _ORELSE node.value = "&" THEN
+                PRINT #f, "((qbx64::Int64)(";
+                __CodegenCpp_GenerateExpression leftSide, f
+                PRINT #f, ") & (qbx64::Int64)(";
+                __CodegenCpp_GenerateExpression rightSide, f
+                PRINT #f, "))";
+            ELSEIF node.value = "OR" _ORELSE node.value = "|" THEN
+                PRINT #f, "((qbx64::Int64)(";
+                __CodegenCpp_GenerateExpression leftSide, f
+                PRINT #f, ") | (qbx64::Int64)(";
+                __CodegenCpp_GenerateExpression rightSide, f
+                PRINT #f, "))";
+            ELSEIF node.value = "XOR" THEN
+                PRINT #f, "((qbx64::Int64)(";
+                __CodegenCpp_GenerateExpression leftSide, f
+                PRINT #f, ") ^ (qbx64::Int64)(";
                 __CodegenCpp_GenerateExpression rightSide, f
                 PRINT #f, "))";
             ELSEIF node.value = "EQV" THEN
-                PRINT #f, "((int32)~((int32)(";
+                PRINT #f, "((qbx64::Int64)~((qbx64::Int64)(";
                 __CodegenCpp_GenerateExpression leftSide, f
-                PRINT #f, ") ^ (int32)(";
+                PRINT #f, ") ^ (qbx64::Int64)(";
                 __CodegenCpp_GenerateExpression rightSide, f
                 PRINT #f, ")))";
             ELSEIF node.value = "IMP" THEN
-                PRINT #f, "((int32)(~(int32)(";
+                PRINT #f, "((qbx64::Int64)(~(qbx64::Int64)(";
                 __CodegenCpp_GenerateExpression leftSide, f
-                PRINT #f, ")) | (int32)(";
+                PRINT #f, ")) | (qbx64::Int64)(";
                 __CodegenCpp_GenerateExpression rightSide, f
                 PRINT #f, "))";
             ELSE
@@ -2518,7 +2536,7 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
             
         CASE PARSER_NODE_TYPE_UNARY_OP
             IF node.value = "~" THEN
-                PRINT #f, "((int32)~(int32)(";
+                PRINT #f, "((qbx64::Int64)~(qbx64::Int64)(";
                 __CodegenCpp_GenerateExpression node.firstChild, f
                 PRINT #f, "))";
             ELSE
@@ -2547,22 +2565,22 @@ SUB __CodegenCpp_GeneratePrintUsingStatement (nodeIdx AS LONG, f AS LONG)
     DIM errVar AS STRING: errVar = "__qb64pe_print_using_error_" + nodeSuffix
     DIM newlineFlag AS STRING: newlineFlag = _IIF(node.value = "NEWLINE", "1", "0")
 
-    PRINT #f, "qbs *" + formatVar + " = ";
+    PRINT #f, "qbx64::qbs *" + formatVar + " = ";
     __CodegenCpp_GenerateExpression formatIdx, f
     PRINT #f, ";"
-    PRINT #f, "qbs *" + textVar + " = qbs_new(0, 0);"
-    PRINT #f, "int32_t " + posVar + " = 0;"
+    PRINT #f, "qbx64::qbs *" + textVar + " = qbx64::qbs_new(0, 0);"
+    PRINT #f, "qbx64::Int32 " + posVar + " = 0;"
 
     WHILE valueIdx <> 0
         DIM valueType AS LONG: valueType = __CodegenCpp_GetNodeType(valueIdx)
         IF valueType = SYMBOLS_TYPE_STRING THEN
-            PRINT #f, "if (!is_error_pending()) " + posVar + " = print_using(" + formatVar + ", " + posVar + ", " + textVar + ", ";
+            PRINT #f, "if (!qbx64::is_error_pending()) " + posVar + " = print_using(" + formatVar + ", " + posVar + ", " + textVar + ", ";
             __CodegenCpp_GenerateExpression valueIdx, f
             PRINT #f, ");"
         ELSEIF valueType <> SYMBOLS_TYPE_UNKNOWN _ANDALSO valueType <> SYMBOLS_TYPE_MEM _ANDALSO valueType <> SYMBOLS_TYPE_UDT THEN
             DIM helperName AS STRING: helperName = __CodegenCpp_GetPrintUsingHelper(valueType)
             DIM castType AS STRING: castType = __CodegenCpp_GetPrintUsingCastType(valueType)
-            PRINT #f, "if (!is_error_pending()) " + posVar + " = " + helperName + "(" + formatVar + ", ";
+            PRINT #f, "if (!qbx64::is_error_pending()) " + posVar + " = " + helperName + "(" + formatVar + ", ";
             PRINT #f, "((" + castType + ")(";
             __CodegenCpp_GenerateExpression valueIdx, f
             PRINT #f, ")), " + posVar + ", " + textVar + ");"
@@ -2574,13 +2592,13 @@ SUB __CodegenCpp_GeneratePrintUsingStatement (nodeIdx AS LONG, f AS LONG)
         valueIdx = Parser_Nodes(valueIdx).nextSibling
     WEND
 
-    PRINT #f, "if (is_error_pending()) { int32_t " + errVar + " = new_error; new_error = 0; qbs_print(" + textVar + ", 0); new_error = " + errVar + "; } else { qbs_print(" + textVar + ", 0);"
+    PRINT #f, "if (qbx64::is_error_pending()) { qbx64::Int32 " + errVar + " = qbx64::new_error; qbx64::new_error = 0; qbx64::qbs_print(" + textVar + ", 0); qbx64::new_error = " + errVar + "; } else { qbx64::qbs_print(" + textVar + ", 0);"
     IF node.value = "NEWLINE" THEN
-        PRINT #f, "qbs_print(nothingstring, 1);"
+        PRINT #f, "qbx64::qbs_print(qbx64::nothingstring, 1);"
     END IF
     PRINT #f, "}"
-    PRINT #f, "qbs_free(" + textVar + ");"
-    PRINT #f, "qbs_cleanup(qbs_tmp_base, 0);"
+    PRINT #f, "qbx64::qbs_free(" + textVar + ");"
+    PRINT #f, "qbx64::qbs_cleanup(qbx64::qbs_tmp_base, 0);"
 END SUB
 
 SUB __CodegenCpp_GenFilePrintUsingStmt (nodeIdx AS LONG, f AS LONG)
@@ -2604,25 +2622,25 @@ SUB __CodegenCpp_GenFilePrintUsingStmt (nodeIdx AS LONG, f AS LONG)
     DIM errVar AS STRING: errVar = "__qb64pe_file_print_using_error_" + nodeSuffix
     DIM newlineFlag AS STRING: newlineFlag = _IIF(node.value = "NEWLINE", "1", "0")
 
-    PRINT #f, "int32_t " + fileVar + " = (int32_t)(";
+    PRINT #f, "qbx64::Int32 " + fileVar + " = (qbx64::Int32)(";
     __CodegenCpp_GenerateExpression fileIdx, f
     PRINT #f, ");"
-    PRINT #f, "qbs *" + formatVar + " = ";
+    PRINT #f, "qbx64::qbs *" + formatVar + " = ";
     __CodegenCpp_GenerateExpression formatIdx, f
     PRINT #f, ";"
-    PRINT #f, "qbs *" + textVar + " = qbs_new(0, 0);"
-    PRINT #f, "int32_t " + posVar + " = 0;"
+    PRINT #f, "qbx64::qbs *" + textVar + " = qbx64::qbs_new(0, 0);"
+    PRINT #f, "qbx64::Int32 " + posVar + " = 0;"
 
     WHILE valueIdx <> 0
         DIM valueType AS LONG: valueType = __CodegenCpp_GetNodeType(valueIdx)
         IF valueType = SYMBOLS_TYPE_STRING THEN
-            PRINT #f, "if (!is_error_pending()) " + posVar + " = print_using(" + formatVar + ", " + posVar + ", " + textVar + ", ";
+            PRINT #f, "if (!qbx64::is_error_pending()) " + posVar + " = print_using(" + formatVar + ", " + posVar + ", " + textVar + ", ";
             __CodegenCpp_GenerateExpression valueIdx, f
             PRINT #f, ");"
         ELSEIF valueType <> SYMBOLS_TYPE_UNKNOWN _ANDALSO valueType <> SYMBOLS_TYPE_MEM _ANDALSO valueType <> SYMBOLS_TYPE_UDT THEN
             DIM helperName AS STRING: helperName = __CodegenCpp_GetPrintUsingHelper(valueType)
             DIM castType AS STRING: castType = __CodegenCpp_GetPrintUsingCastType(valueType)
-            PRINT #f, "if (!is_error_pending()) " + posVar + " = " + helperName + "(" + formatVar + ", ";
+            PRINT #f, "if (!qbx64::is_error_pending()) " + posVar + " = " + helperName + "(" + formatVar + ", ";
             PRINT #f, "((" + castType + ")(";
             __CodegenCpp_GenerateExpression valueIdx, f
             PRINT #f, ")), " + posVar + ", " + textVar + ");"
@@ -2634,9 +2652,9 @@ SUB __CodegenCpp_GenFilePrintUsingStmt (nodeIdx AS LONG, f AS LONG)
         valueIdx = Parser_Nodes(valueIdx).nextSibling
     WEND
 
-    PRINT #f, "if (is_error_pending()) { int32_t " + errVar + " = new_error; new_error = 0; sub_file_print(" + fileVar + ", " + textVar + ", 0, 0, 0); new_error = " + errVar + "; } else { sub_file_print(" + fileVar + ", " + textVar + ", 0, 0, " + newlineFlag + "); }"
-    PRINT #f, "qbs_free(" + textVar + ");"
-    PRINT #f, "qbs_cleanup(qbs_tmp_base, 0);"
+    PRINT #f, "if (qbx64::is_error_pending()) { qbx64::Int32 " + errVar + " = qbx64::new_error; qbx64::new_error = 0; sub_file_print(" + fileVar + ", " + textVar + ", 0, 0, 0); qbx64::new_error = " + errVar + "; } else { sub_file_print(" + fileVar + ", " + textVar + ", 0, 0, " + newlineFlag + "); }"
+    PRINT #f, "qbx64::qbs_free(" + textVar + ");"
+    PRINT #f, "qbx64::qbs_cleanup(qbx64::qbs_tmp_base, 0);"
 END SUB
 
 SUB __CodegenCpp_GenerateLocalDimDecl (nodeIdx AS LONG, f AS LONG, allowDirectInit AS _BYTE)
@@ -2651,9 +2669,9 @@ SUB __CodegenCpp_GenerateLocalDimDecl (nodeIdx AS LONG, f AS LONG, allowDirectIn
     DIM hasInitAssign AS _BYTE: hasInitAssign = (allowDirectInit _ANDALSO __CodegenCpp_DimHasFollowingInitAssign(nodeIdx))
     IF Symbols_Symbols(symIdx).isDynamicArray THEN
         IF __CodegenCpp_IsBitArraySym(symIdx) THEN
-            PRINT #f, "uint8_t *" + __CodegenCpp_GetCPrefix(Symbols_Symbols(symIdx).dataType) + node.value + " = NULL;"
+            PRINT #f, "qbx64::UInt8 *" + __CodegenCpp_GetCPrefix(Symbols_Symbols(symIdx).dataType) + node.value + " = NULL;"
         ELSEIF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_STRING THEN
-            PRINT #f, "qbs **" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " = NULL;"
+            PRINT #f, "qbx64::qbs **" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " = NULL;"
         ELSEIF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_UDT THEN
             PRINT #f, "struct_" + Symbols_Symbols(symIdx).udtName + " *__udt_" + node.value + " = NULL;"
         ELSE
@@ -2662,11 +2680,11 @@ SUB __CodegenCpp_GenerateLocalDimDecl (nodeIdx AS LONG, f AS LONG, allowDirectIn
 
         DIM dimIdx AS LONG
         FOR dimIdx = 1 TO Symbols_Symbols(symIdx).arrayDimensions
-            PRINT #f, "intptr_t " + __CodegenCpp_GetArrLBNameDim(node.value, dimIdx) + " = 0;"
-            PRINT #f, "intptr_t " + __CodegenCpp_GetArrUBNameDim(node.value, dimIdx) + " = -1;"
+            PRINT #f, "qbx64::Offset " + __CodegenCpp_GetArrLBNameDim(node.value, dimIdx) + " = 0;"
+            PRINT #f, "qbx64::Offset " + __CodegenCpp_GetArrUBNameDim(node.value, dimIdx) + " = -1;"
         NEXT
     ELSEIF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_STRING THEN
-        PRINT #f, "qbs *" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value;
+        PRINT #f, "qbx64::qbs *" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value;
         IF Symbols_Symbols(symIdx).isArray THEN
             __CodegenCpp_GenDeclArrDims Symbols_Symbols(symIdx).arrayRangeNode, f
             PRINT #f, " = {};"
@@ -2675,7 +2693,7 @@ SUB __CodegenCpp_GenerateLocalDimDecl (nodeIdx AS LONG, f AS LONG, allowDirectIn
         ELSEIF hasInitAssign THEN
             PRINT #f, " = NULL;"
         ELSE
-            PRINT #f, " = nothingstring;"
+            PRINT #f, " = qbx64::nothingstring;"
         END IF
     ELSEIF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_UDT THEN
         PRINT #f, "struct_" + Symbols_Symbols(symIdx).udtName + " __udt_" + node.value;
@@ -2773,7 +2791,7 @@ SUB __CodegenCpp_GenerateLocalStringCleanup (nodeIdx AS LONG, excludeName AS STR
                             PRINT #f, ");"
                         END IF
                     ELSEIF node.value <> excludeName THEN
-                        PRINT #f, "if (__str_" + node.value + " != NULL && __str_" + node.value + " != nothingstring) qbs_free(__str_" + node.value + ");"
+                        PRINT #f, "if (__str_" + node.value + " != NULL && __str_" + node.value + " != qbx64::nothingstring) qbx64::qbs_free(__str_" + node.value + ");"
                     END IF
                 ELSEIF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_UDT THEN
                     IF Symbols_Symbols(symIdx).isArray THEN
@@ -2811,10 +2829,8 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                 ELSEIF childNode.nodeType = PARSER_NODE_TYPE_LABEL THEN
                     __CodegenCpp_GenerateNode child, f
                 ELSE
-                    PRINT #f, "do{"
                     __CodegenCpp_GenerateNode child, f
-                    PRINT #f, "qbs_cleanup(qbs_tmp_base, 0);"
-                    PRINT #f, "if(!qbevent)break;evnt(" + _TRIM$(STR$(childNode.lineNumber)) + ", 0, " + _CHR_QUOTE + __CodegenCpp_EscapeString(childNode.fileName) + _CHR_QUOTE + ");}while(r);"
+                    PRINT #f, "qbx64::qbs_cleanup(qbx64::qbs_tmp_base, 0);"
                 END IF
 
                 child = Parser_Nodes(child).nextSibling
@@ -2879,7 +2895,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
             END IF
             IF __CodegenCpp_IsBitArrayElem(targetIdx) THEN
                 DIM targetSymIdx AS LONG: targetSymIdx = Symbols_GetIdx(Parser_Nodes(targetIdx).value)
-                PRINT #f, "setbits(" + _TRIM$(STR$(__CodegenCpp_GetNormalizedBitLength(Symbols_Symbols(targetSymIdx).bitLength))) + ", (uint8_t*)(" + __CodegenCpp_GetCPrefix(Symbols_Symbols(targetSymIdx).dataType) + Parser_Nodes(targetIdx).value + "), ";
+                PRINT #f, "setbits(" + _TRIM$(STR$(__CodegenCpp_GetNormalizedBitLength(Symbols_Symbols(targetSymIdx).bitLength))) + ", (qbx64::UInt8*)(" + __CodegenCpp_GetCPrefix(Symbols_Symbols(targetSymIdx).dataType) + Parser_Nodes(targetIdx).value + "), ";
                 __CodegenCpp_GenArrLinIndex targetSymIdx, Parser_Nodes(targetIdx).firstChild, f
                 PRINT #f, ", ";
                 __CodegenCpp_GenBitExpr node.firstChild, targetType, Symbols_Symbols(targetSymIdx).bitLength, f
@@ -2900,11 +2916,11 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
             IF redimSymIdx <> 0 THEN
                 DIM preserveRedim AS _BYTE: preserveRedim = (node.nodeType = PARSER_NODE_TYPE_REDIM_PRESERVE)
                 IF preserveRedim THEN
-                    PRINT #f, "{ intptr_t __qb64pe_old_count = ";
+                    PRINT #f, "{ qbx64::Offset __qb64pe_old_count = ";
                     __CodegenCpp_GenArrTotalCount redimSymIdx, f
                     PRINT #f, ";"
                     IF __CodegenCpp_IsBitArraySym(redimSymIdx) THEN
-                        PRINT #f, "intptr_t __qb64pe_old_bytes = ";
+                        PRINT #f, "qbx64::Offset __qb64pe_old_bytes = ";
                         __CodegenCpp_GenBitArrayBytes redimSymIdx, f
                         PRINT #f, ";"
                     END IF
@@ -2940,17 +2956,17 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                 WEND
 
                 IF preserveRedim THEN
-                    PRINT #f, "intptr_t __qb64pe_new_count = ";
+                    PRINT #f, "qbx64::Offset __qb64pe_new_count = ";
                     __CodegenCpp_GenArrTotalCount redimSymIdx, f
                     PRINT #f, ";"
                     IF __CodegenCpp_IsBitArraySym(redimSymIdx) THEN
-                        PRINT #f, "intptr_t __qb64pe_new_bytes = ";
+                        PRINT #f, "qbx64::Offset __qb64pe_new_bytes = ";
                         __CodegenCpp_GenBitArrayBytes redimSymIdx, f
                         PRINT #f, ";"
-                        PRINT #f, __CodegenCpp_GetCPrefix(Symbols_Symbols(redimSymIdx).dataType) + node.value + " = (uint8_t*)__qb64pe_redim_preserve(" + __CodegenCpp_GetCPrefix(Symbols_Symbols(redimSymIdx).dataType) + node.value + ", __qb64pe_old_bytes, __qb64pe_new_bytes, 1);"
+                        PRINT #f, __CodegenCpp_GetCPrefix(Symbols_Symbols(redimSymIdx).dataType) + node.value + " = (qbx64::UInt8*)__qb64pe_redim_preserve(" + __CodegenCpp_GetCPrefix(Symbols_Symbols(redimSymIdx).dataType) + node.value + ", __qb64pe_old_bytes, __qb64pe_new_bytes, 1);"
                     ELSEIF Symbols_Symbols(redimSymIdx).dataType = SYMBOLS_TYPE_STRING THEN
                         PRINT #f, "if (" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " != NULL && __qb64pe_new_count < __qb64pe_old_count) __qb64pe_free_qbs_range(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", __qb64pe_new_count, __qb64pe_old_count);"
-                        PRINT #f, __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " = (qbs**)__qb64pe_redim_preserve(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", __qb64pe_old_count, __qb64pe_new_count, sizeof(qbs*));"
+                        PRINT #f, __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " = (qbx64::qbs **)__qb64pe_redim_preserve(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", __qb64pe_old_count, __qb64pe_new_count, sizeof(qbx64::qbs *));"
                         PRINT #f, "__qb64pe_init_qbs_array(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", __qb64pe_old_count, __qb64pe_new_count);"
                     ELSEIF Symbols_Symbols(redimSymIdx).dataType = SYMBOLS_TYPE_UDT THEN
                         PRINT #f, "if (__udt_" + node.value + " != NULL && __qb64pe_new_count < __qb64pe_old_count) " + __CodegenCpp_GetUdtArrFreeName(Symbols_Symbols(redimSymIdx).udtName) + "(__udt_" + node.value + ", __qb64pe_new_count, __qb64pe_old_count);"
@@ -2962,25 +2978,25 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                     PRINT #f, "}"
                 ELSE
                     IF __CodegenCpp_IsBitArraySym(redimSymIdx) THEN
-                        PRINT #f, __CodegenCpp_GetCPrefix(Symbols_Symbols(redimSymIdx).dataType) + node.value + " = (uint8_t*)calloc((size_t)(";
+                        PRINT #f, __CodegenCpp_GetCPrefix(Symbols_Symbols(redimSymIdx).dataType) + node.value + " = (qbx64::UInt8*)std::calloc((size_t)(";
                         __CodegenCpp_GenBitArrayBytes redimSymIdx, f
-                        PRINT #f, "), sizeof(uint8_t));"
+                        PRINT #f, "), sizeof(qbx64::UInt8));"
                     ELSEIF Symbols_Symbols(redimSymIdx).dataType = SYMBOLS_TYPE_STRING THEN
-                        PRINT #f, __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " = (qbs**)calloc((size_t)(";
+                        PRINT #f, __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " = (qbx64::qbs **)std::calloc((size_t)(";
                         __CodegenCpp_GenArrTotalCount redimSymIdx, f
-                        PRINT #f, "), sizeof(qbs*));"
+                        PRINT #f, "), sizeof(qbx64::qbs *));"
                         PRINT #f, "__qb64pe_init_qbs_array(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", 0, ";
                         __CodegenCpp_GenArrTotalCount redimSymIdx, f
                         PRINT #f, ");"
                     ELSEIF Symbols_Symbols(redimSymIdx).dataType = SYMBOLS_TYPE_UDT THEN
-                        PRINT #f, "__udt_" + node.value + " = (struct_" + Symbols_Symbols(redimSymIdx).udtName + "*)calloc((size_t)(";
+                        PRINT #f, "__udt_" + node.value + " = (struct_" + Symbols_Symbols(redimSymIdx).udtName + "*)std::calloc((size_t)(";
                         __CodegenCpp_GenArrTotalCount redimSymIdx, f
                         PRINT #f, "), sizeof(struct_" + Symbols_Symbols(redimSymIdx).udtName + "));"
                         PRINT #f, __CodegenCpp_GetUdtArrInitName(Symbols_Symbols(redimSymIdx).udtName) + "(__udt_" + node.value + ", 0, ";
                         __CodegenCpp_GenArrTotalCount redimSymIdx, f
                         PRINT #f, ");"
                     ELSE
-                        PRINT #f, __CodegenCpp_GetCPrefix(Symbols_Symbols(redimSymIdx).dataType) + node.value + " = (" + __CodegenCpp_GetStorageCType(Symbols_Symbols(redimSymIdx).dataType) + "*)calloc((size_t)(";
+                        PRINT #f, __CodegenCpp_GetCPrefix(Symbols_Symbols(redimSymIdx).dataType) + node.value + " = (" + __CodegenCpp_GetStorageCType(Symbols_Symbols(redimSymIdx).dataType) + "*)std::calloc((size_t)(";
                         __CodegenCpp_GenArrTotalCount redimSymIdx, f
                         PRINT #f, "), sizeof(" + __CodegenCpp_GetStorageCType(Symbols_Symbols(redimSymIdx).dataType) + "));"
                     END IF
@@ -3020,24 +3036,24 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
 
                 SELECT CASE onErrorMode
                     CASE "CLEAR"
-                        PRINT #f, "error_goto_line=0;"
-                        PRINT #f, "qbs_set(error_handler_history, qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0));"
-                        PRINT #f, "qbs_cleanup(qbs_tmp_base, 0);"
+                        PRINT #f, "qbx64::error_goto_line=0;"
+                        PRINT #f, "qbx64::qbs_set(qbx64::error_handler_history, qbx64::qbs_new_txt_len(" + _CHR_QUOTE + _CHR_QUOTE + ", 0));"
+                        PRINT #f, "qbx64::qbs_cleanup(qbx64::qbs_tmp_base, 0);"
 
                     CASE "SET"
                         IF onErrorId <= 0 THEN onErrorId = 0
-                        PRINT #f, "error_goto_line=" + _TRIM$(STR$(onErrorId)) + ";"
+                        PRINT #f, "qbx64::error_goto_line=" + _TRIM$(STR$(onErrorId)) + ";"
 
                     CASE "NEW"
-                        PRINT #f, "qbs_set(error_handler_history, qbs_add(qbs_add(qbs_str((int32)(error_goto_line)), qbs_new_txt_len(" + _CHR_QUOTE + "|" + _CHR_QUOTE + ", 1)), error_handler_history));"
-                        PRINT #f, "qbs_cleanup(qbs_tmp_base, 0);"
+                        PRINT #f, "qbx64::qbs_set(qbx64::error_handler_history, qbx64::qbs_add(qbx64::qbs_add(qbx64::qbs_str((int32)(qbx64::error_goto_line)), qbx64::qbs_new_txt_len(" + _CHR_QUOTE + "|" + _CHR_QUOTE + ", 1)), qbx64::error_handler_history));"
+                        PRINT #f, "qbx64::qbs_cleanup(qbx64::qbs_tmp_base, 0);"
                         IF onErrorId <= 0 THEN onErrorId = 0
-                        PRINT #f, "error_goto_line=" + _TRIM$(STR$(onErrorId)) + ";"
+                        PRINT #f, "qbx64::error_goto_line=" + _TRIM$(STR$(onErrorId)) + ";"
 
                     CASE "LAST"
-                        PRINT #f, "error_goto_line = qbr(qbs_val<uint64_t>(error_handler_history));"
-                        PRINT #f, "qbs_set(error_handler_history, func_mid(error_handler_history, func_instr(NULL, error_handler_history, qbs_new_txt_len(" + _CHR_QUOTE + "|" + _CHR_QUOTE + ", 1), 0) + 1 , NULL, 0));"
-                        PRINT #f, "qbs_cleanup(qbs_tmp_base, 0);"
+                        PRINT #f, "qbx64::error_goto_line = qbr(qbx64::qbs_val<qbx64::Int64>(qbx64::error_handler_history));"
+                        PRINT #f, "qbx64::qbs_set(qbx64::error_handler_history, qbx64::func_mid(qbx64::error_handler_history, func_instr(NULL, qbx64::error_handler_history, qbx64::qbs_new_txt_len(" + _CHR_QUOTE + "|" + _CHR_QUOTE + ", 1), 0) + 1 , NULL, 0));"
+                        PRINT #f, "qbx64::qbs_cleanup(qbx64::qbs_tmp_base, 0);"
 
                     CASE ELSE
                         Logger_Error "Unhandled ON ERROR mode: " + onErrorMode
@@ -3058,13 +3074,13 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
 
                 SELECT CASE resumeMode
                     CASE "NEXT"
-                        PRINT #f, "if (!error_handling){error(20);}else{error_handling=0; error_err=0; return;}"
+                        PRINT #f, "if (!qbx64::error_handling){qbx64::error(20);}else{qbx64::error_handling=0; error_err=0; return;}"
 
                     CASE "RETRY"
-                        PRINT #f, "if (!error_handling){error(20);}else{error_retry=1; qbevent=1; error_handling=0; error_err=0; return;}"
+                        PRINT #f, "if (!qbx64::error_handling){qbx64::error(20);}else{qbx64::error_retry=1; qbx64::qbevent=1; qbx64::error_handling=0; error_err=0; return;}"
 
                     CASE "LABEL"
-                        PRINT #f, "if (!error_handling){error(20);}else{error_handling=0; error_err=0; goto " + __CodegenCpp_GetLabelCName(resumeLabel) + ";}"
+                        PRINT #f, "if (!qbx64::error_handling){qbx64::error(20);}else{qbx64::error_handling=0; error_err=0; goto " + __CodegenCpp_GetLabelCName(resumeLabel) + ";}"
 
                     CASE ELSE
                         Logger_Error "Unhandled RESUME mode: " + resumeMode
@@ -3093,12 +3109,12 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                 DIM paletteInfoName AS STRING: paletteInfoName = "__qb64pe_palette_using_info_" + _TRIM$(STR$(nodeIdx))
 
                 PRINT #f, "byte_element_struct " + paletteInfoName + ";"
-                PRINT #f, "sub_paletteusing(byte_element((uint64_t)(";
+                PRINT #f, "sub_paletteusing(byte_element((qbx64::UInt64)(";
                 __CodegenCpp_GenerateAddressOf paletteArrayNode, f
-                PRINT #f, "), (int32_t)(";
+                PRINT #f, "), (qbx64::Int32)(";
 
                 IF paletteSymIdx <> 0 _ANDALSO Parser_Nodes(paletteArrayNode).nodeType = PARSER_NODE_TYPE_ARRAY_ACCESS _ANDALSO Parser_Nodes(paletteArrayNode).firstChild <> 0 THEN
-                    PRINT #f, "((intptr_t)((";
+                    PRINT #f, "((qbx64::Offset)((";
                     __CodegenCpp_GenArrTotalCount paletteSymIdx, f
                     PRINT #f, ") - (";
                     __CodegenCpp_GenArrLinIndex paletteSymIdx, Parser_Nodes(paletteArrayNode).firstChild, f
@@ -3136,9 +3152,9 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                     __CodegenCpp_GenerateExpression graphicsGetX2Node, f
                     PRINT #f, ", ";
                     __CodegenCpp_GenerateExpression graphicsGetY2Node, f
-                    PRINT #f, ", byte_element((uint64_t)(";
+                    PRINT #f, ", byte_element((qbx64::UInt64)(";
                     __CodegenCpp_GenerateAddressOf graphicsGetTargetNode, f
-                    PRINT #f, "), (int32_t)(";
+                    PRINT #f, "), (qbx64::Int32)(";
                     __CodegenCpp_GenerateNodeSizeOf graphicsGetTargetNode, f
                     PRINT #f, "), &" + graphicsGetInfoName + "), ";
                     IF graphicsGetMaskNode <> 0 THEN
@@ -3174,11 +3190,11 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                     __CodegenCpp_GenerateExpression lineX2Node, f
                     PRINT #f, "), (float)(";
                     __CodegenCpp_GenerateExpression lineY2Node, f
-                    PRINT #f, "), (uint32_t)(";
+                    PRINT #f, "), (qbx64::UInt32)(";
                     __CodegenCpp_GenerateExpression lineColorNode, f
-                    PRINT #f, "), (int32_t)(";
+                    PRINT #f, "), (qbx64::Int32)(";
                     __CodegenCpp_GenerateExpression lineBfNode, f
-                    PRINT #f, "), (uint32_t)(";
+                    PRINT #f, "), (qbx64::UInt32)(";
                     __CodegenCpp_GenerateExpression lineStyleNode, f
                     PRINT #f, "), " + _TRIM$(STR$(linePassed)) + ");"
                 END IF
@@ -3197,7 +3213,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                     __CodegenCpp_GenerateExpression psetXNode, f
                     PRINT #f, "), (float)(";
                     __CodegenCpp_GenerateExpression psetYNode, f
-                    PRINT #f, "), (uint32_t)(";
+                    PRINT #f, "), (qbx64::UInt32)(";
                     __CodegenCpp_GenerateExpression psetColorNode, f
                     PRINT #f, "), " + _TRIM$(STR$(psetPassed)) + ");"
                 END IF
@@ -3220,15 +3236,15 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                 END IF
 
                 IF linePromptNode <> 0 THEN
-                    PRINT #f, "qbs_print(";
+                    PRINT #f, "qbx64::qbs_print(";
                     __CodegenCpp_GenerateExpression linePromptNode, f
                     PRINT #f, ", 0);"
                 END IF
 
                 IF lineVarNode <> 0 THEN
                     DIM fixedLineLen AS LONG: fixedLineLen = __CodegenCpp_GetFixedStrLen(lineVarNode)
-                    PRINT #f, "qbs_input_variabletypes[1]=" + _TRIM$(STR$(__CODEGENCPP_INPUTFLAG_ISSTRING + __CODEGENCPP_INPUTFLAG_LINEINPUT)) + ";"
-                    PRINT #f, "qbs_input_variableoffsets[1]=";
+                    PRINT #f, "qbx64::qbs_input_variabletypes[1]=" + _TRIM$(STR$(__CODEGENCPP_INPUTFLAG_ISSTRING + __CODEGENCPP_INPUTFLAG_LINEINPUT)) + ";"
+                    PRINT #f, "qbx64::qbs_input_variableoffsets[1]=";
                     IF fixedLineLen > 0 THEN
                         PRINT #f, "__qb64pe_ensure_fixed_string_target(";
                         __CodegenCpp_GenerateLValueAddress lineVarNode, f
@@ -3238,9 +3254,9 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                         __CodegenCpp_GenerateLValueAddress lineVarNode, f
                         PRINT #f, ");"
                     END IF
-                    PRINT #f, "qbs_input(1, " + _TRIM$(STR$(lineNewlineFlag)) + ");"
-                    PRINT #f, "if (stop_program) end();"
-                    PRINT #f, "qbs_cleanup(qbs_tmp_base, 0);"
+                    PRINT #f, "qbx64::qbs_input(1, " + _TRIM$(STR$(lineNewlineFlag)) + ");"
+                    PRINT #f, "if (qbx64::stop_program) end();"
+                    PRINT #f, "qbx64::qbs_cleanup(qbx64::qbs_tmp_base, 0);"
                 END IF
             ELSEIF callName = CALLNAME_FILE_LINE_INPUT_STRING THEN
                 DIM fileLineFileNode AS LONG: fileLineFileNode = node.firstChild
@@ -3249,9 +3265,9 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
 
                 IF fileLineFileNode <> 0 _ANDALSO fileLineVarNode <> 0 THEN
                     DIM fixedFileLineLen AS LONG: fixedFileLineLen = __CodegenCpp_GetFixedStrLen(fileLineVarNode)
-                    PRINT #f, "sub_file_line_input_string((int32_t)(";
+                    PRINT #f, "sub_file_line_input_string((qbx64::Int32)(";
                     __CodegenCpp_GenerateExpression fileLineFileNode, f
-                    PRINT #f, "), (qbs*)(";
+                    PRINT #f, "), (qbx64::qbs *)(";
                     IF fixedFileLineLen > 0 THEN
                         PRINT #f, "__qb64pe_ensure_fixed_string_target(";
                         __CodegenCpp_GenerateLValueAddress fileLineVarNode, f
@@ -3287,7 +3303,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                     __CodegenCpp_GenerateExpression circleYNode, f
                     PRINT #f, "), (double)(";
                     __CodegenCpp_GenerateExpression circleRNode, f
-                    PRINT #f, "), (uint32_t)(";
+                    PRINT #f, "), (qbx64::UInt32)(";
                     __CodegenCpp_GenerateExpression circleColorNode, f
                     PRINT #f, "), (double)(";
                     __CodegenCpp_GenerateExpression circleStartNode, f
@@ -3316,9 +3332,9 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                 DIM outValueNode AS LONG
                 IF outPortNode <> 0 THEN outValueNode = Parser_Nodes(outPortNode).nextSibling
                 IF outPortNode <> 0 _ANDALSO outValueNode <> 0 THEN
-                    PRINT #f, "sub_out((int32_t)(";
+                    PRINT #f, "sub_out((qbx64::Int32)(";
                     __CodegenCpp_GenerateExpression outPortNode, f
-                    PRINT #f, "), (int32_t)(";
+                    PRINT #f, "), (qbx64::Int32)(";
                     __CodegenCpp_GenerateExpression outValueNode, f
                     PRINT #f, "));"
                 END IF
@@ -3362,7 +3378,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                         __CodegenCpp_GenerateExpression memPutNode, f
                         PRINT #f, ", ";
                         __CodegenCpp_GenerateExpression memPutOffsetNode, f
-                        PRINT #f, ", (void*)(&__qb64pe_memput_value), (intptr_t)sizeof(__qb64pe_memput_value)); }"
+                        PRINT #f, ", (void*)(&__qb64pe_memput_value), (qbx64::Offset)sizeof(__qb64pe_memput_value)); }"
                     END IF
                 END IF
             ELSEIF callName = "_MEMGET" THEN
@@ -3388,7 +3404,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                         __CodegenCpp_GenerateExpression memGetOffsetNode, f
                         PRINT #f, ", (void*)(&";
                         __CodegenCpp_GenerateExpression memGetValueNode, f
-                        PRINT #f, "), (intptr_t)sizeof(";
+                        PRINT #f, "), (qbx64::Offset)sizeof(";
                         __CodegenCpp_GenerateExpression memGetValueNode, f
                         PRINT #f, "));"
                     END IF
@@ -3452,12 +3468,12 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
             __CodegenCpp_GenerateNode bodyBlock, f
             __CodegenCpp_PopLoopExit
             
-            PRINT #f, "if (is_error_pending()) break;"
+            PRINT #f, "if (qbx64::is_error_pending()) break;"
             PRINT #f, varPrefix + loopVar + "++;"
-            PRINT #f, "if (!qbevent) break;"
-            PRINT #f, "evnt(" + _TRIM$(STR$(node.lineNumber)) + ", 0, " + _CHR_QUOTE + node.fileName + _CHR_QUOTE + ");"
+            PRINT #f, "if (!qbx64::qbevent) break;"
+            PRINT #f, "qbx64::evnt(" + _TRIM$(STR$(node.lineNumber)) + ", 0, " + _CHR_QUOTE + node.fileName + _CHR_QUOTE + ");"
             PRINT #f, "} while (0);"
-            PRINT #f, "if (is_error_pending()) break;"
+            PRINT #f, "if (qbx64::is_error_pending()) break;"
             PRINT #f, "}"
             PRINT #f, forExitLabel + ":;"
 
@@ -3465,9 +3481,9 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
             PRINT #f, "{"
             DIM selType AS _BYTE: selType = __CodegenCpp_GetNodeType(node.firstChild)
             IF selType = SYMBOLS_TYPE_STRING THEN
-                PRINT #f, "qbs *__switch_val = ";
+                PRINT #f, "qbx64::qbs *__switch_val = ";
             ELSE
-                PRINT #f, "int32 __switch_val = ";
+                PRINT #f, "qbx64::Int32 __switch_val = ";
             END IF
             __CodegenCpp_GenerateExpression node.firstChild, f
             PRINT #f, ";"
@@ -3504,9 +3520,9 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                             DIM r1 AS LONG: r1 = Parser_Nodes(condNode).firstChild
                             DIM r2 AS LONG: r2 = Parser_Nodes(r1).nextSibling
                             IF selType = SYMBOLS_TYPE_STRING THEN
-                                PRINT #f, "qbs_greaterorequal(__switch_val, ";
+                                PRINT #f, "qbx64::qbs_greaterorequal(__switch_val, ";
                                 __CodegenCpp_GenerateExpression r1, f
-                                PRINT #f, ") && qbs_lessorequal(__switch_val, ";
+                                PRINT #f, ") && qbx64::qbs_lessorequal(__switch_val, ";
                                 __CodegenCpp_GenerateExpression r2, f
                                 PRINT #f, ")";
                             ELSE
@@ -3524,12 +3540,12 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                             IF selType = SYMBOLS_TYPE_STRING THEN
                                 DIM qbsIsFunc AS STRING
                                 SELECT CASE isOpStr
-                                    CASE "==": qbsIsFunc = "qbs_equal"
-                                    CASE "!=": qbsIsFunc = "qbs_notequal"
-                                    CASE "<": qbsIsFunc = "qbs_lessthan"
-                                    CASE ">": qbsIsFunc = "qbs_greaterthan"
-                                    CASE "<=": qbsIsFunc = "qbs_lessorequal"
-                                    CASE ">=": qbsIsFunc = "qbs_greaterorequal"
+                                    CASE "==": qbsIsFunc = "qbx64::qbs_equal"
+                                    CASE "!=": qbsIsFunc = "qbx64::qbs_notequal"
+                                    CASE "<": qbsIsFunc = "qbx64::qbs_lessthan"
+                                    CASE ">": qbsIsFunc = "qbx64::qbs_greaterthan"
+                                    CASE "<=": qbsIsFunc = "qbx64::qbs_lessorequal"
+                                    CASE ">=": qbsIsFunc = "qbx64::qbs_greaterorequal"
                                 END SELECT
                                 PRINT #f, qbsIsFunc + "(__switch_val, ";
                                 __CodegenCpp_GenerateExpression Parser_Nodes(condNode).firstChild, f
@@ -3542,7 +3558,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                         ELSE
                             ' Exact match
                             IF selType = SYMBOLS_TYPE_STRING THEN
-                                PRINT #f, "qbs_equal(__switch_val, ";
+                                PRINT #f, "qbx64::qbs_equal(__switch_val, ";
                                 __CodegenCpp_GenerateExpression condNode, f
                                 PRINT #f, ")";
                             ELSE
@@ -3576,11 +3592,11 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
             DIM wBlockIdx AS LONG: wBlockIdx = Parser_Nodes(node.firstChild).nextSibling
             __CodegenCpp_GenerateNode wBlockIdx, f
             
-            PRINT #f, "if (is_error_pending()) break;"
-            PRINT #f, "if (!qbevent) break;"
-            PRINT #f, "evnt(" + _TRIM$(STR$(node.lineNumber)) + ", 0, " + _CHR_QUOTE + node.fileName + _CHR_QUOTE + ");"
+            PRINT #f, "if (qbx64::is_error_pending()) break;"
+            PRINT #f, "if (!qbx64::qbevent) break;"
+            PRINT #f, "qbx64::evnt(" + _TRIM$(STR$(node.lineNumber)) + ", 0, " + _CHR_QUOTE + node.fileName + _CHR_QUOTE + ");"
             PRINT #f, "} while (0);"
-            PRINT #f, "if (is_error_pending()) break;"
+            PRINT #f, "if (qbx64::is_error_pending()) break;"
             PRINT #f, "}"
 
         CASE PARSER_NODE_TYPE_DO
@@ -3612,9 +3628,9 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
             __CodegenCpp_PushLoopExit "DO", doExitLabel
             __CodegenCpp_GenerateNode doBlockIdx, f
             __CodegenCpp_PopLoopExit
-            PRINT #f, "if (is_error_pending()) break;"
-            PRINT #f, "if (!qbevent) break;"
-            PRINT #f, "evnt(" + _TRIM$(STR$(node.lineNumber)) + ", 0, " + _CHR_QUOTE + node.fileName + _CHR_QUOTE + ");"
+            PRINT #f, "if (qbx64::is_error_pending()) break;"
+            PRINT #f, "if (!qbx64::qbevent) break;"
+            PRINT #f, "qbx64::evnt(" + _TRIM$(STR$(node.lineNumber)) + ", 0, " + _CHR_QUOTE + node.fileName + _CHR_QUOTE + ");"
             PRINT #f, "} while(0);"
             
             IF node.value = "POST_WHILE" THEN
@@ -3636,32 +3652,30 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
             DIM exprIdx AS LONG: exprIdx = node.firstChild
             IF exprIdx = 0 THEN
                 IF node.value = "NEWLINE" THEN
-                    PRINT #f, "qbs_print(nothingstring, 1);"
+                    PRINT #f, "qbx64::Console::PrintNewline();"
                 END IF
             ELSE
                 DIM printItemIdx AS LONG
                 WHILE exprIdx <> 0
                     printItemIdx = printItemIdx + 1
-                    DIM printType AS LONG: printType = __CodegenCpp_GetNodeType(exprIdx)
-                    IF printType = SYMBOLS_TYPE_STRING THEN
-                        PRINT #f, "__qb64pe_print_console_item(";
-                        __CodegenCpp_GenerateExpression exprIdx, f
-                        PRINT #f, ", " + _IIF(__CodegenCpp_IsPrintLayoutCall(exprIdx), "0", "1") + ");"
-                    ELSE
-                        PRINT #f, "__qb64pe_print_console_item(__qb64pe_print_number_qbs(qbs_str(";
-                        __CodegenCpp_GenerateExpression exprIdx, f
-                        PRINT #f, ")), 1);"
+                    DIM sep AS STRING: sep = __CodegenCpp_GetPrintSep(nodeIdx, printItemIdx)
+                    DIM isLast AS _BYTE: isLast = (Parser_Nodes(exprIdx).nextSibling = 0)
+                    DIM useNewline AS _BYTE: useNewline = (isLast _ANDALSO node.value = "NEWLINE" _ANDALSO sep <> ";" _ANDALSO sep <> ",")
+
+                    PRINT #f, "qbx64::Console::Print(";
+                    __CodegenCpp_GenerateExpression exprIdx, f
+                    PRINT #f, ", " + _IIF(useNewline, "true", "false") + ");"
+
+                    IF sep = "," THEN
+                        PRINT #f, "qbx64::Console::PrintTab();"
                     END IF
 
-                    IF __CodegenCpp_GetPrintSep(nodeIdx, printItemIdx) = "," THEN
-                        PRINT #f, "tab();"
-                    END IF
                     exprIdx = Parser_Nodes(exprIdx).nextSibling
                 WEND
 
-                IF node.value = "NEWLINE" THEN
-                    PRINT #f, "qbs_print(nothingstring, 1);"
-                END IF
+                ' If we had items but suppressed the final newline because of a trailing separator,
+                ' but the node itself expects a newline, we might need a special case here.
+                ' However, the logic above handles it via useNewline.
             END IF
 
         CASE PARSER_NODE_TYPE_PRINT_USING
@@ -3673,16 +3687,16 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
         CASE PARSER_NODE_TYPE_WRITE
             DIM writeExprIdx AS LONG: writeExprIdx = node.firstChild
             IF writeExprIdx = 0 THEN
-                PRINT #f, "qbs_print(nothingstring, 1);"
+                PRINT #f, "qbx64::qbs_print(qbx64::nothingstring, 1);"
             ELSE
                 WHILE writeExprIdx <> 0
                     DIM writeType AS LONG: writeType = __CodegenCpp_GetNodeType(writeExprIdx)
                     IF writeType = SYMBOLS_TYPE_STRING THEN
-                        PRINT #f, "qbs_print(__qb64pe_quote_qbs(";
+                        PRINT #f, "qbx64::qbs_print(__qb64pe_quote_qbs(";
                         __CodegenCpp_GenerateExpression writeExprIdx, f
                         PRINT #f, "), ";
                     ELSE
-                        PRINT #f, "qbs_print(__qb64pe_write_number_qbs(qbs_str(";
+                        PRINT #f, "qbx64::qbs_print(__qb64pe_write_number_qbs(qbx64::qbs_str(";
                         __CodegenCpp_GenerateExpression writeExprIdx, f
                         PRINT #f, ")), ";
                     END IF
@@ -3691,7 +3705,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                         PRINT #f, "1);"
                     ELSE
                         PRINT #f, "0);"
-                        PRINT #f, "qbs_print(qbs_new_txt_len(" + _CHR_QUOTE + _CHR_COMMA + _CHR_QUOTE + ", 1), 0);"
+                        PRINT #f, "qbx64::qbs_print(qbx64::qbs_new_txt_len(" + _CHR_QUOTE + _CHR_COMMA + _CHR_QUOTE + ", 1), 0);"
                     END IF
                     writeExprIdx = Parser_Nodes(writeExprIdx).nextSibling
                 WEND
@@ -3704,13 +3718,13 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
 
             IF fileIdx <> 0 THEN
                 DIM fileVar AS STRING: fileVar = "__qb64pe_print_file_" + _TRIM$(STR$(nodeIdx))
-                PRINT #f, "int32_t " + fileVar + " = (int32_t)(";
+                PRINT #f, "qbx64::Int32 " + fileVar + " = (qbx64::Int32)(";
                 __CodegenCpp_GenerateExpression fileIdx, f
                 PRINT #f, ");"
 
                 IF fileExprIdx = 0 THEN
                     IF node.value = "NEWLINE" THEN
-                        PRINT #f, "sub_file_print(" + fileVar + ", nothingstring, 0, 0, 1);"
+                        PRINT #f, "sub_file_print(" + fileVar + ", qbx64::nothingstring, 0, 0, 1);"
                     END IF
                 ELSE
                     DIM fileItemIdx AS LONG
@@ -3722,7 +3736,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                             __CodegenCpp_GenerateExpression fileExprIdx, f
                             PRINT #f, ", 0"
                         ELSE
-                            PRINT #f, "qbs_str(";
+                            PRINT #f, "qbx64::qbs_str(";
                             __CodegenCpp_GenerateExpression fileExprIdx, f
                             PRINT #f, ")";
                             PRINT #f, ", 1"
@@ -3732,7 +3746,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                     WEND
 
                     IF node.value = "NEWLINE" THEN
-                        PRINT #f, "sub_file_print(" + fileVar + ", nothingstring, 0, 0, 1);"
+                        PRINT #f, "sub_file_print(" + fileVar + ", qbx64::nothingstring, 0, 0, 1);"
                     END IF
                 END IF
             END IF
@@ -3790,7 +3804,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                     PRINT #f, "sub_get2(";
                     __CodegenCpp_GenerateExpression getFileIdx, f
                     IF getArg2Idx <> 0 THEN
-                        PRINT #f, ", (int64_t)(";
+                        PRINT #f, ", (qbx64::Int64)(";
                         __CodegenCpp_GenerateExpression getArg2Idx, f
                         PRINT #f, "), ";
                     ELSE
@@ -3804,15 +3818,15 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                     PRINT #f, "sub_get(";
                     __CodegenCpp_GenerateExpression getFileIdx, f
                     IF getArg2Idx <> 0 THEN
-                        PRINT #f, ", (int64_t)(";
+                        PRINT #f, ", (qbx64::Int64)(";
                         __CodegenCpp_GenerateExpression getArg2Idx, f
                         PRINT #f, "), ";
                     ELSE
                         PRINT #f, ", NULL, ";
                     END IF
-                    PRINT #f, "byte_element((uint64_t)(";
+                    PRINT #f, "byte_element((qbx64::UInt64)(";
                     __CodegenCpp_GenerateAddressOf getTargetIdx, f
-                    PRINT #f, "), (int32_t)(";
+                    PRINT #f, "), (qbx64::Int32)(";
                     __CodegenCpp_GenerateNodeSizeOf getTargetIdx, f
                     PRINT #f, "), &" + getByteElementInfo + "), " + _TRIM$(STR$(_IIF(getArg2Idx <> 0, 1, 0))) + ");"
                 END IF
@@ -3823,7 +3837,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
             IF __CodegenCpp_IsDigitString(node.value) THEN
                 PRINT #f, "last_line=" + node.value + ";"
             END IF
-            PRINT #f, "if(qbevent){evnt(" + _TRIM$(STR$(node.lineNumber)) + ", 0, " + _CHR_QUOTE + __CodegenCpp_EscapeString(node.fileName) + _CHR_QUOTE + ");r=0;}"
+            PRINT #f, "if(qbx64::qbevent){qbx64::evnt(" + _TRIM$(STR$(node.lineNumber)) + ", 0, " + _CHR_QUOTE + __CodegenCpp_EscapeString(node.fileName) + _CHR_QUOTE + ");r=0;}"
 
         CASE PARSER_NODE_TYPE_GOTO
             PRINT #f, "goto " + __CodegenCpp_GetLabelCName(node.value) + ";"
@@ -3836,7 +3850,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
             PRINT #f, __CodegenCpp_GetGosubReturnLabel(gosubId) + ":;"
 
         CASE PARSER_NODE_TYPE_RETURN
-            PRINT #f, "if (!next_return_point) error(3);"
+            PRINT #f, "if (!next_return_point) qbx64::error(3);"
             IF LEN(node.value) > 0 THEN
                 PRINT #f, "else { --next_return_point; goto " + __CodegenCpp_GetLabelCName(node.value) + "; }"
             ELSE
@@ -3845,7 +3859,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                 FOR gosubIdx = 1 TO __CodegenCpp_GosubCount
                     PRINT #f, "case " + _TRIM$(STR$(__CodegenCpp_GosubIds(gosubIdx))) + ": goto " + __CodegenCpp_GetGosubReturnLabel(__CodegenCpp_GosubIds(gosubIdx)) + ";"
                 NEXT
-                PRINT #f, "default: error(3); break;"
+                PRINT #f, "default: qbx64::error(3); break;"
                 PRINT #f, "}"
             END IF
 
@@ -3903,14 +3917,14 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
 
             IF promptIdx <> 0 _ANDALSO Parser_Nodes(promptIdx).nodeType = PARSER_NODE_TYPE_STRING_LITERAL THEN
                 inputVarIdx = Parser_Nodes(promptIdx).nextSibling
-                PRINT #f, "qbs_print(";
+                PRINT #f, "qbx64::qbs_print(";
                 __CodegenCpp_GenerateExpression promptIdx, f
                 PRINT #f, ", 0);"
                 IF node.rawValue = ";" THEN
-                    PRINT #f, "qbs_print(qbs_new_txt(" + _CHR_QUOTE + "? " + _CHR_QUOTE + "), 0);"
+                    PRINT #f, "qbx64::qbs_print(qbx64::qbs_new_txt(" + _CHR_QUOTE + "? " + _CHR_QUOTE + "), 0);"
                 END IF
             ELSE
-                PRINT #f, "qbs_print(qbs_new_txt(" + _CHR_QUOTE + "? " + _CHR_QUOTE + "), 0);"
+                PRINT #f, "qbx64::qbs_print(qbx64::qbs_new_txt(" + _CHR_QUOTE + "? " + _CHR_QUOTE + "), 0);"
             END IF
 
             WHILE inputVarIdx <> 0
@@ -3918,8 +3932,8 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                 DIM inputType AS LONG: inputType = __CodegenCpp_GetNodeType(inputVarIdx)
                 IF inputType = SYMBOLS_TYPE_STRING THEN
                     DIM fixedInputLength AS LONG: fixedInputLength = __CodegenCpp_GetFixedStrLen(inputVarIdx)
-                    PRINT #f, "qbs_input_variabletypes[" + _TRIM$(STR$(inputVarCount)) + "]=" + _TRIM$(STR$(__CODEGENCPP_INPUTFLAG_ISSTRING)) + ";"
-                    PRINT #f, "qbs_input_variableoffsets[" + _TRIM$(STR$(inputVarCount)) + "]=";
+                    PRINT #f, "qbx64::qbs_input_variabletypes[" + _TRIM$(STR$(inputVarCount)) + "]=" + _TRIM$(STR$(__CODEGENCPP_INPUTFLAG_ISSTRING)) + ";"
+                    PRINT #f, "qbx64::qbs_input_variableoffsets[" + _TRIM$(STR$(inputVarCount)) + "]=";
                     IF fixedInputLength > 0 THEN
                         PRINT #f, "__qb64pe_ensure_fixed_string_target(";
                         __CodegenCpp_GenerateLValueAddress inputVarIdx, f
@@ -3930,35 +3944,35 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                         PRINT #f, ");"
                     END IF
                 ELSE
-                    PRINT #f, "qbs_input_variabletypes[" + _TRIM$(STR$(inputVarCount)) + "]=" + __CodegenCpp_GetInputTypeFlags(inputType) + ";"
-                    PRINT #f, "qbs_input_variableoffsets[" + _TRIM$(STR$(inputVarCount)) + "]=";
+                    PRINT #f, "qbx64::qbs_input_variabletypes[" + _TRIM$(STR$(inputVarCount)) + "]=" + __CodegenCpp_GetInputTypeFlags(inputType) + ";"
+                    PRINT #f, "qbx64::qbs_input_variableoffsets[" + _TRIM$(STR$(inputVarCount)) + "]=";
                     __CodegenCpp_GenerateLValueAddress inputVarIdx, f
                     PRINT #f, ";"
                 END IF
                 inputVarIdx = Parser_Nodes(inputVarIdx).nextSibling
             WEND
 
-            PRINT #f, "qbs_input(" + _TRIM$(STR$(inputVarCount)) + ", " + node.value + ");"
-            PRINT #f, "if (stop_program) end();"
-            PRINT #f, "qbs_cleanup(qbs_tmp_base, 0);"
+            PRINT #f, "qbx64::qbs_input(" + _TRIM$(STR$(inputVarCount)) + ", " + node.value + ");"
+            PRINT #f, "if (qbx64::stop_program) end();"
+            PRINT #f, "qbx64::qbs_cleanup(qbx64::qbs_tmp_base, 0);"
             
         CASE PARSER_NODE_TYPE_END
             IF node.firstChild <> 0 THEN
-                PRINT #f, "exit_code=(int64_t)(";
+                PRINT #f, "qbx64::exit_code=(qbx64::Int64)(";
                 __CodegenCpp_GenerateExpression node.firstChild, f
                 PRINT #f, ");"
             END IF
-            PRINT #f, "sub_end();"
+            PRINT #f, "qbx64::sub_end();"
             
         CASE PARSER_NODE_TYPE_SYSTEM
             IF node.firstChild <> 0 THEN
-                PRINT #f, "exit_code=(int64_t)(";
+                PRINT #f, "qbx64::exit_code=(qbx64::Int64)(";
                 __CodegenCpp_GenerateExpression node.firstChild, f
                 PRINT #f, ");"
             END IF
-            PRINT #f, "if (sub_gl_called) error(271);"
-            PRINT #f, "close_program=1;"
-            PRINT #f, "end();"
+            PRINT #f, "if (qbx64::sub_gl_called) qbx64::error(271);"
+            PRINT #f, "qbx64::close_program=1;"
+            PRINT #f, "qbx64::sub_end();"
 
         CASE PARSER_NODE_TYPE_EXIT
             SELECT CASE node.value
@@ -4009,7 +4023,7 @@ SUB __CodegenCpp_GenerateGlobals (nodeIdx AS LONG, f AS LONG)
                 DIM i AS LONG
                 FOR i = Symbols_UDTs(uIdx).memberStart TO Symbols_UDTs(uIdx).memberStart + Symbols_UDTs(uIdx).memberCount - 1
                     IF Symbols_UDTMembers(i).dataType = SYMBOLS_TYPE_STRING THEN
-                        PRINT #f, "qbs *" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + Symbols_UDTMembers(i).name;
+                        PRINT #f, "qbx64::qbs *" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + Symbols_UDTMembers(i).name;
                         IF Symbols_UDTMembers(i).isArray THEN
                             __CodegenCpp_GenDeclArrDims Symbols_UDTMembers(i).arrayRangeNode, f
                         END IF
@@ -4036,7 +4050,7 @@ SUB __CodegenCpp_GenerateGlobals (nodeIdx AS LONG, f AS LONG)
             IF constSymIdx <> 0 _ANDALSO Symbols_Symbols(constSymIdx).isShared THEN
                 DIM dt AS _BYTE: dt = __CodegenCpp_GetNodeType(node.firstChild)
                 IF dt = SYMBOLS_TYPE_STRING THEN
-                    PRINT #f, "qbs *__str_" + node.value + " = NULL;"
+                    PRINT #f, "qbx64::qbs *__str_" + node.value + " = NULL;"
                 ELSE
                     PRINT #f, "const " + __CodegenCpp_GetStorageCTypeEx(dt, Symbols_Symbols(constSymIdx).bitLength, _FALSE) + " " + __CodegenCpp_GetCPrefix(dt) + node.value + " = ";
                     __CodegenCpp_GenerateExpression node.firstChild, f
@@ -4049,7 +4063,7 @@ SUB __CodegenCpp_GenerateGlobals (nodeIdx AS LONG, f AS LONG)
             DIM hasInitAssign AS _BYTE: hasInitAssign = __CodegenCpp_DimHasFollowingInitAssign(nodeIdx)
             IF Symbols_Symbols(symIdx).isShared THEN
                 IF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_STRING THEN
-                    PRINT #f, "qbs *" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value;
+                    PRINT #f, "qbx64::qbs *" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value;
                     IF node.firstChild <> 0 THEN
                         __CodegenCpp_GenDeclArrDims node.firstChild, f
                         PRINT #f, " = {};"
@@ -4119,7 +4133,7 @@ SUB __CodegenCpp_GenerateGlobalInitializers (nodeIdx AS LONG, f AS LONG)
                     IF Symbols_Symbols(symIdx).isArray THEN
                         IF NOT Symbols_Symbols(symIdx).isDynamicArray THEN
                             IF Symbols_Symbols(symIdx).fixedStringLength > 0 THEN
-                                PRINT #f, "for (intptr_t __qb64pe_global_idx = 0; __qb64pe_global_idx < ";
+                                PRINT #f, "for (qbx64::Offset __qb64pe_global_idx = 0; __qb64pe_global_idx < ";
                                 __CodegenCpp_GenArrTotalCount symIdx, f
                                 PRINT #f, "; ++__qb64pe_global_idx) {"
                                 PRINT #f, "__qb64pe_init_fixed(&" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + "[__qb64pe_global_idx], " + _TRIM$(STR$(Symbols_Symbols(symIdx).fixedStringLength)) + ");"
@@ -4134,7 +4148,7 @@ SUB __CodegenCpp_GenerateGlobalInitializers (nodeIdx AS LONG, f AS LONG)
                         IF Symbols_Symbols(symIdx).fixedStringLength > 0 THEN
                             PRINT #f, "__qb64pe_init_fixed(&" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", " + _TRIM$(STR$(Symbols_Symbols(symIdx).fixedStringLength)) + ");"
                         ELSE
-                            PRINT #f, "if (" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " == NULL) " + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " = qbs_new(0, 0);"
+                            PRINT #f, "if (" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " == NULL) " + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " = qbx64::qbs_new(0, 0);"
                         END IF
                     END IF
                 ELSEIF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_UDT _ANDALSO NOT Symbols_Symbols(symIdx).isDynamicArray THEN
@@ -4193,15 +4207,15 @@ SUB __CodegenCpp_GenerateProcedures (nodeIdx AS LONG, f AS LONG)
                 DIM symIdxP AS LONG: symIdxP = Symbols_GetIdx(Parser_Nodes(p).value)
                 IF symIdxP <> 0 _ANDALSO Symbols_Symbols(symIdxP).isArrayParameter THEN
                     IF Symbols_Symbols(symIdxP).dataType = SYMBOLS_TYPE_STRING THEN
-                        PRINT #f, "qbs **" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + Parser_Nodes(p).value;
+                        PRINT #f, "qbx64::qbs **" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + Parser_Nodes(p).value;
                     ELSEIF Symbols_Symbols(symIdxP).dataType = SYMBOLS_TYPE_UDT THEN
                         PRINT #f, "struct_" + Symbols_Symbols(symIdxP).udtName + " *__udt_" + Parser_Nodes(p).value;
                     ELSE
                         PRINT #f, __CodegenCpp_GetSymbolStorageCType(symIdxP) + " *" + __CodegenCpp_GetCPrefix(Symbols_Symbols(symIdxP).dataType) + Parser_Nodes(p).value;
                     END IF
-                    PRINT #f, ", intptr_t " + __CodegenCpp_GetArrayLowerBoundName(Parser_Nodes(p).value) + ", intptr_t " + __CodegenCpp_GetArrayUpperBoundName(Parser_Nodes(p).value);
+                    PRINT #f, ", qbx64::Offset " + __CodegenCpp_GetArrayLowerBoundName(Parser_Nodes(p).value) + ", qbx64::Offset " + __CodegenCpp_GetArrayUpperBoundName(Parser_Nodes(p).value);
                 ELSEIF symIdxP <> 0 _ANDALSO Symbols_Symbols(symIdxP).dataType = SYMBOLS_TYPE_STRING THEN
-                    PRINT #f, "qbs *" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + Parser_Nodes(p).value;
+                    PRINT #f, "qbx64::qbs *" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + Parser_Nodes(p).value;
                 ELSEIF symIdxP <> 0 _ANDALSO Symbols_Symbols(symIdxP).dataType = SYMBOLS_TYPE_UDT THEN
                     PRINT #f, "struct_" + Symbols_Symbols(symIdxP).udtName + " &__udt_" + Parser_Nodes(p).value;
                 ELSE
@@ -4217,12 +4231,12 @@ SUB __CodegenCpp_GenerateProcedures (nodeIdx AS LONG, f AS LONG)
                 p = Parser_Nodes(p).nextSibling
             WEND
             PRINT #f, ") {"
-            PRINT #f, "uint32_t qbs_tmp_base = qbs_tmp_list_nexti;"
-            PRINT #f, "uint8_t *tmp_mem_static_pointer = mem_static_pointer;"
-            PRINT #f, "uint32_t tmp_cmem_sp = cmem_sp;"
-            PRINT #f, "mem_lock *sf_mem_lock;"
-            PRINT #f, "new_mem_lock();"
-            PRINT #f, "sf_mem_lock = mem_lock_tmp;"
+            PRINT #f, "qbx64::Int32 qbs_tmp_base = qbx64::qbs_tmp_list_nexti;"
+            PRINT #f, "qbx64::UInt8 *tmp_mem_static_pointer = qbx64::mem_static_pointer;"
+            PRINT #f, "qbx64::Int32 tmp_cmem_sp = qbx64::cmem_sp;"
+            PRINT #f, "qbx64::mem_lock *sf_mem_lock;"
+            PRINT #f, "qbx64::new_mem_lock();"
+            PRINT #f, "sf_mem_lock = qbx64::mem_lock_tmp;"
             PRINT #f, "sf_mem_lock->type = 3;"
             __CodegenCpp_GenerateStringParamTemps nodeIdx, f
             
@@ -4245,7 +4259,7 @@ SUB __CodegenCpp_GenerateProcedures (nodeIdx AS LONG, f AS LONG)
             __CodegenCpp_CollectGosubIds p, _TRUE
             __CodegenCpp_GenerateLocalDecls p, f, _TRUE
             __CodegenCpp_GenStrParamTempInits nodeIdx, f
-            PRINT #f, "if (is_error_pending()) goto exit_subfunc;"
+            PRINT #f, "if (qbx64::is_error_pending()) goto exit_subfunc;"
             
             ' Body (p is now the block node)
             __CodegenCpp_GenerateNode p, f
@@ -4256,9 +4270,9 @@ SUB __CodegenCpp_GenerateProcedures (nodeIdx AS LONG, f AS LONG)
                 __CodegenCpp_GenerateLocalStringCleanup p, "", f
             END IF
             __CodegenCpp_GenStrParamTempCleanup nodeIdx, f
-            PRINT #f, "free_mem_lock(sf_mem_lock);"
-            PRINT #f, "if ((tmp_mem_static_pointer >= mem_static) && (tmp_mem_static_pointer <= mem_static_limit)) mem_static_pointer = tmp_mem_static_pointer; else mem_static_pointer = mem_static;"
-            PRINT #f, "cmem_sp = tmp_cmem_sp;"
+            PRINT #f, "qbx64::free_mem_lock(sf_mem_lock);"
+            PRINT #f, "if ((tmp_mem_static_pointer >= qbx64::mem_static) && (tmp_mem_static_pointer <= qbx64::mem_static_limit)) qbx64::mem_static_pointer = tmp_mem_static_pointer; else qbx64::mem_static_pointer = qbx64::mem_static;"
+            PRINT #f, "qbx64::cmem_sp = tmp_cmem_sp;"
             
             IF isFunc THEN
                 PRINT #f, "return " + __CodegenCpp_GetCPrefix(funcType) + __CodegenCpp_GetFunctionResultName(node.value) + ";"
@@ -4268,17 +4282,17 @@ SUB __CodegenCpp_GenerateProcedures (nodeIdx AS LONG, f AS LONG)
 END SUB
 
 SUB __CodegenCpp_GenerateMainErrCode (f AS LONG)
-    PRINT #f, "if (!error_handler_history) error_handler_history = qbs_new(0, 0);"
-    PRINT #f, "if (error_occurred){ error_occurred=0;"
+    PRINT #f, "if (!qbx64::error_handler_history) qbx64::error_handler_history = qbx64::qbs_new(0, 0);"
+    PRINT #f, "if (qbx64::error_occurred){ qbx64::error_occurred=0;"
 
     DIM i AS LONG
     FOR i = 1 TO __CodegenCpp_ErrorHandlerCount
         IF LEN(__CodegenCpp_ErrorHandlerLabelNames(i)) > 0 THEN
-            PRINT #f, "if (error_goto_line==" + _TRIM$(STR$(__CodegenCpp_ErrorHandlerIds(i))) + "){error_handling=1; goto " + __CodegenCpp_GetLabelCName(__CodegenCpp_ErrorHandlerLabelNames(i)) + ";}"
+            PRINT #f, "if (qbx64::error_goto_line==" + _TRIM$(STR$(__CodegenCpp_ErrorHandlerIds(i))) + "){qbx64::error_handling=1; goto " + __CodegenCpp_GetLabelCName(__CodegenCpp_ErrorHandlerLabelNames(i)) + ";}"
         END IF
     NEXT
 
-    PRINT #f, "exit(99);"
+    PRINT #f, "std::exit(99);"
     PRINT #f, "}"
 END SUB
 
@@ -4308,48 +4322,47 @@ SUB CodegenCpp_Process
     PRINT #f, "// Generated by QBX64 Compiler"
     PRINT #f, "#include " + CHR$(34) + "qbx64.hpp" + CHR$(34)
     PRINT #f, "#include " + CHR$(34) + "qbx_string.hpp" + CHR$(34)
+    PRINT #f, "#include " + CHR$(34) + "qbx_console.hpp" + CHR$(34)
     PRINT #f, ""
 
-    PRINT #f, "struct __qb64pe_float { uint8_t bytes[" + __CodegenCpp_GetTypeSizeExpr(SYMBOLS_TYPE_FLOAT) + "]{}; __qb64pe_float() = default; __qb64pe_float(long double value) { memset(bytes, 0, sizeof(bytes)); memcpy(bytes, &value, sizeof(value)); } operator long double() const { long double value = 0; memcpy(&value, bytes, sizeof(value)); return value; } };"
-    PRINT #f, "int32_t console=" + _TRIM$(STR$(consoleEnabled)) + ";"
-    PRINT #f, "int32_t screen_hide_startup=" + _TRIM$(STR$(screenHideStartup)) + ";"
-    PRINT #f, "int32_t asserts=" + _TRIM$(STR$(assertsEnabled)) + ";"
-    PRINT #f, "int32_t vwatch=0;"
+    PRINT #f, "qbx64::Int32 console=" + _TRIM$(STR$(consoleEnabled)) + ";"
+    PRINT #f, "qbx64::Int32 screen_hide_startup=" + _TRIM$(STR$(screenHideStartup)) + ";"
+    PRINT #f, "qbx64::Int32 asserts=" + _TRIM$(STR$(assertsEnabled)) + ";"
+    PRINT #f, "qbx64::Int32 vwatch=0;"
     __CodegenCpp_WriteDataGlobals f
-    PRINT #f, "extern uint32_t r;"
-    PRINT #f, "static inline mem_block __qb64pe_make_mem_block(intptr_t offset, intptr_t size, int32_t type, intptr_t elementsize) { mem_block block = func__mem_at_offset(offset, size); block.type = type; block.elementsize = elementsize; return block; }"
-    PRINT #f, "static inline void __qb64pe_memput(mem_block *blk, intptr_t off, void *src, intptr_t bytes) { void *dst = func__memget(blk, off, bytes); if (dst != NULL) memcpy(dst, src, bytes); }"
-    PRINT #f, "static inline void __qb64pe_memget(mem_block *blk, intptr_t off, void *dst, intptr_t bytes) { void *src = func__memget(blk, off, bytes); if (src != NULL) memcpy(dst, src, bytes); }"
-    PRINT #f, "static inline void __qb64pe_memput_string(mem_block *blk, intptr_t off, qbs *src) { if (src != NULL) { intptr_t bytes = qbs_len(src); void *dst = func__memget(blk, off, bytes); if (dst != NULL && bytes > 0) memcpy(dst, src->chr, bytes); } }"
-    PRINT #f, "static inline void __qb64pe_memget_string(mem_block *blk, intptr_t off, qbs *dst) { if (dst != NULL) { intptr_t bytes = qbs_len(dst); void *src = func__memget(blk, off, bytes); if (src != NULL && bytes > 0) memcpy(dst->chr, src, bytes); } }"
-    PRINT #f, "static inline void __qb64pe_assign_string(qbs **target, qbs *source) { if (target == NULL) return; if (*target == NULL || *target == nothingstring) *target = qbs_new(0, 0); qbs_set(*target, source != NULL ? source : nothingstring); }"
-    PRINT #f, "static inline void __qb64pe_init_fixed(qbs **target, int32_t length) { if (target == NULL) return; if (*target == NULL || *target == nothingstring) { *target = qbs_new(length, 0); (*target)->fixed = 1; } }"
-    PRINT #f, "static inline void __qb64pe_assign_fixed(qbs **target, int32_t length, qbs *source) { __qb64pe_init_fixed(target, length); qbs_set(*target, source != NULL ? source : nothingstring); }"
-    PRINT #f, "static inline qbs *__qb64pe_ensure_string_target(qbs **target) { if (target == NULL) return nothingstring; if (*target == NULL || *target == nothingstring) *target = qbs_new(0, 0); return *target; }"
-    PRINT #f, "static inline qbs *__qb64pe_ensure_fixed_string_target(qbs **target, int32_t length) { __qb64pe_init_fixed(target, length); return target != NULL ? *target : nothingstring; }"
-    PRINT #f, "static inline void __qb64pe_init_qbs_array(qbs **values, intptr_t start, intptr_t count) { if (values == NULL) return; for (intptr_t i = start; i < count; ++i) values[i] = nothingstring; }"
-    PRINT #f, "static inline void __qb64pe_free_qbs_range(qbs **values, intptr_t start, intptr_t count) { if (values == NULL) return; for (intptr_t i = start; i < count; ++i) if (values[i] != NULL && values[i] != nothingstring) qbs_free(values[i]); }"
-    PRINT #f, "static inline void *__qb64pe_redim_preserve(void *ptr, intptr_t oldCount, intptr_t newCount, intptr_t elementSize) { if (ptr == NULL) return (void *)calloc((size_t)newCount, (size_t)elementSize); void *resized = realloc(ptr, (size_t)(newCount * elementSize)); if (resized != NULL && newCount > oldCount) memset(((uint8_t*)resized) + oldCount * elementSize, 0, (size_t)((newCount - oldCount) * elementSize)); return resized; }"
-    PRINT #f, "static inline int64_t __qb64pe_norm_sbit(int64_t value, int32_t bits) { if (bits <= 1) return (value & 1ll) ? -1ll : 0ll; if (bits >= 64) return value; uint64_t mask = (1ull << bits) - 1ull; uint64_t raw = ((uint64_t)value) & mask; if (raw & (1ull << (bits - 1))) raw |= ~mask; return (int64_t)raw; }"
-    PRINT #f, "static inline uint64_t __qb64pe_norm_ubit(uint64_t value, int32_t bits) { if (bits <= 1) return value & 1ull; if (bits >= 64) return value; return value & ((1ull << bits) - 1ull); }"
-    PRINT #f, "static inline qbs *__qb64pe_quote_qbs(qbs *value) { return qbs_add(qbs_add(qbs_new_txt_len(" + CHR$(34) + CHR$(34) + CHR$(34) + CHR$(34) + ", 1), value), qbs_new_txt_len(" + CHR$(34) + CHR$(34) + CHR$(34) + CHR$(34) + ", 1)); }"
-    PRINT #f, "static inline qbs *__qb64pe_write_number_qbs(qbs *value) { return qbs_ltrim(value); }"
-    PRINT #f, "static inline qbs *__qb64pe_print_number_qbs(qbs *value) { return qbs_add(value, qbs_new_txt_len(" + CHR$(34) + " " + CHR$(34) + ", 1)); }"
-    PRINT #f, "static inline void __qb64pe_print_console_item(qbs *value, int32_t useMakeFit) { if (useMakeFit) makefit(value); qbs_print(value, 0); }"
-    PRINT #f, "static inline long double func_sin(long double value) { return std::sin(value); }"
-    PRINT #f, "static inline long double func_cos(long double value) { return std::cos(value); }"
-    PRINT #f, "static inline long double func_tan(long double value) { return std::tan(value); }"
-    PRINT #f, "static inline long double func_atn(long double value) { return std::atan(value); }"
+    PRINT #f, "static inline qbx64::mem_block __qb64pe_make_mem_block(qbx64::Offset offset, qbx64::Offset size, qbx64::Int32 type, qbx64::Offset elementsize) { qbx64::mem_block block = qbx64::func__mem_at_offset(offset, size); block.type = type; block.elementsize = elementsize; return block; }"
+    PRINT #f, "static inline void __qb64pe_memput(qbx64::mem_block *blk, qbx64::Offset off, void *src, qbx64::Offset bytes) { void *dst = qbx64::func__memget(blk, off, bytes); if (dst != NULL) std::memcpy(dst, src, bytes); }"
+    PRINT #f, "static inline void __qb64pe_memget(qbx64::mem_block *blk, qbx64::Offset off, void *dst, qbx64::Offset bytes) { void *src = qbx64::func__memget(blk, off, bytes); if (src != NULL) std::memcpy(dst, src, bytes); }"
+    PRINT #f, "static inline void __qb64pe_memput_string(qbx64::mem_block *blk, qbx64::Offset off, qbx64::qbs *src) { if (src != NULL) { qbx64::Offset bytes = qbx64::qbs_len(src); void *dst = qbx64::func__memget(blk, off, bytes); if (dst != NULL && bytes > 0) std::memcpy(dst, src->chr, bytes); } }"
+    PRINT #f, "static inline void __qb64pe_memget_string(qbx64::mem_block *blk, qbx64::Offset off, qbx64::qbs *dst) { if (dst != NULL) { qbx64::Offset bytes = qbx64::qbs_len(dst); void *src = qbx64::func__memget(blk, off, bytes); if (src != NULL && bytes > 0) std::memcpy(dst->chr, src, bytes); } }"
+    PRINT #f, "static inline void __qb64pe_assign_string(qbx64::qbs **target, qbx64::qbs *source) { if (target == NULL) return; if (*target == NULL || *target == qbx64::nothingstring) *target = qbx64::qbs_new(0, 0); qbx64::qbs_set(*target, source != NULL ? source : qbx64::nothingstring); }"
+    PRINT #f, "static inline void __qb64pe_init_fixed(qbx64::qbs **target, qbx64::Int32 length) { if (target == NULL) return; if (*target == NULL || *target == qbx64::nothingstring) { *target = qbx64::qbs_new(length, 0); (*target)->fixed = 1; } }"
+    PRINT #f, "static inline void __qb64pe_assign_fixed(qbx64::qbs **target, qbx64::Int32 length, qbx64::qbs *source) { __qb64pe_init_fixed(target, length); qbx64::qbs_set(*target, source != NULL ? source : qbx64::nothingstring); }"
+    PRINT #f, "static inline qbx64::qbs *__qb64pe_ensure_string_target(qbx64::qbs **target) { if (target == NULL) return qbx64::nothingstring; if (*target == NULL || *target == qbx64::nothingstring) *target = qbx64::qbs_new(0, 0); return *target; }"
+    PRINT #f, "static inline qbx64::qbs *__qb64pe_ensure_fixed_string_target(qbx64::qbs **target, qbx64::Int32 length) { __qb64pe_init_fixed(target, length); return target != NULL ? *target : qbx64::nothingstring; }"
+    PRINT #f, "static inline void __qb64pe_init_qbs_array(qbx64::qbs **values, qbx64::Offset start, qbx64::Offset count) { if (values == NULL) return; for (qbx64::Offset i = start; i < count; ++i) values[i] = qbx64::nothingstring; }"
+    PRINT #f, "static inline void __qb64pe_free_qbs_range(qbx64::qbs **values, qbx64::Offset start, qbx64::Offset count) { if (values == NULL) return; for (qbx64::Offset i = start; i < count; ++i) if (values[i] != NULL && values[i] != qbx64::nothingstring) qbx64::qbs_free(values[i]); }"
+    PRINT #f, "static inline void *__qb64pe_redim_preserve(void *ptr, qbx64::Offset oldCount, qbx64::Offset newCount, qbx64::Offset elementSize) { if (ptr == NULL) return (void *)std::calloc((size_t)newCount, (size_t)elementSize); void *resized = std::realloc(ptr, (size_t)(newCount * elementSize)); if (resized != NULL && newCount > oldCount) std::memset(((qbx64::UInt8*)resized) + oldCount * elementSize, 0, (size_t)((newCount - oldCount) * elementSize)); return resized; }"
+    PRINT #f, "static inline qbx64::Int64 __qb64pe_norm_sbit(qbx64::Int64 value, qbx64::Int32 bits) { if (bits <= 1) return (value & 1ll) ? -1ll : 0ll; if (bits >= 64) return value; qbx64::UInt64 mask = (1ull << bits) - 1ull; qbx64::UInt64 raw = ((qbx64::UInt64)value) & mask; if (raw & (1ull << (bits - 1))) raw |= ~mask; return (qbx64::Int64)raw; }"
+    PRINT #f, "static inline qbx64::UInt64 __qb64pe_norm_ubit(qbx64::UInt64 value, qbx64::Int32 bits) { if (bits <= 1) return value & 1ull; if (bits >= 64) return value; return value & ((1ull << bits) - 1ull); }"
+    PRINT #f, "static inline qbx64::qbs *__qb64pe_quote_qbs(qbx64::qbs *value) { return qbx64::qbs_add(qbx64::qbs_add(qbx64::qbs_new_txt_len(" + CHR$(34) + CHR$(34) + CHR$(34) + CHR$(34) + ", 1), value), qbx64::qbs_new_txt_len(" + CHR$(34) + CHR$(34) + CHR$(34) + CHR$(34) + ", 1)); }"
+    PRINT #f, "static inline qbx64::qbs *__qb64pe_write_number_qbs(qbx64::qbs *value) { return qbx64::qbs_ltrim(value); }"
+    PRINT #f, "static inline qbx64::qbs *__qb64pe_print_number_qbs(qbx64::qbs *value) { return qbx64::qbs_add(value, qbx64::qbs_new_txt_len(" + CHR$(34) + " " + CHR$(34) + ", 1)); }"
+    PRINT #f, "static inline void __qb64pe_print_console_item(qbx64::qbs *value, qbx64::Int32 useMakeFit) { if (useMakeFit) qbx64::makefit(value); qbx64::qbs_print(value, 0); }"
+    PRINT #f, "static inline qbx64::Float128 func_sin(qbx64::Float128 value) { return std::sin(value); }"
+    PRINT #f, "static inline qbx64::Float128 func_cos(qbx64::Float128 value) { return std::cos(value); }"
+    PRINT #f, "static inline qbx64::Float128 func_tan(qbx64::Float128 value) { return std::tan(value); }"
+    PRINT #f, "static inline qbx64::Float128 func_atn(qbx64::Float128 value) { return std::atan(value); }"
 
     __CodegenCpp_GenerateGlobals Parser_ASTRoot, f
     __CodegenCpp_GenUdtInitFns f
     __CodegenCpp_GenerateProcedures Parser_ASTRoot, f
 
-    PRINT #f, "void qbx_main() {"
+    PRINT #f, "extern " + CHR$(34) + "C" + CHR$(34) + " void qbx_main() {"
     PRINT #f, "// Logic starts here"
     IF consoleOnly THEN
-        PRINT #f, "sub__dest(func__console());"
-        PRINT #f, "sub__source(func__console());"
+        PRINT #f, "qbx64::sub__dest(qbx64::func__console());"
+        PRINT #f, "qbx64::sub__source(qbx64::func__console());"
     END IF
     __CodegenCpp_ResetLocalDeclState
     __CodegenCpp_ResetLoopExitState
@@ -4359,18 +4372,18 @@ SUB CodegenCpp_Process
     __CodegenCpp_GenerateGlobalInitializers Parser_ASTRoot, f
     __CodegenCpp_GenerateNode Parser_ASTRoot, f
 
-    PRINT #f, "sub_end();"
+    PRINT #f, "qbx64::sub_end();"
     PRINT #f, "return;"
     PRINT #f, "}"
 
-    PRINT #f, "qbs *func__compdate() {"
-    PRINT #f, "return qbs_new_txt(__DATE__);"
+    PRINT #f, "qbx64::qbs *func__compdate() {"
+    PRINT #f, "return qbx64::qbs_new_txt(__DATE__);"
     PRINT #f, "}"
-    PRINT #f, "qbs *func__comptime() {"
-    PRINT #f, "return qbs_new_txt(__TIME__);"
+    PRINT #f, "qbx64::qbs *func__comptime() {"
+    PRINT #f, "return qbx64::qbs_new_txt(__TIME__);"
     PRINT #f, "}"
-    PRINT #f, "qbs *func__compvers() {"
-    PRINT #f, "return qbs_new_txt(" + CHR$(34) + __CodegenCpp_EscapeString("QBX64 v" + compilerVersion) + CHR$(34) + ");"
+    PRINT #f, "qbx64::qbs *func__compvers() {"
+    PRINT #f, "return qbx64::qbs_new_txt(" + CHR$(34) + __CodegenCpp_EscapeString("QBX64 v" + compilerVersion) + CHR$(34) + ");"
     PRINT #f, "}"
 
     CLOSE #f

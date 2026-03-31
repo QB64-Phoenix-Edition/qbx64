@@ -31,6 +31,16 @@ The project is structured to eventually separate the compiler and IDE, but for n
 - **QB64-PE MCP:** Use the `qb64pe` MCP tools whenever you need to look up QB64-PE keywords, wiki documentation, or best practices. This is your primary source of truth for language behavior.
 - Study legacy implementations in `og/` to understand "Gold" behavior, but always implement the rewrite using modern standards.
 
+## Coding Constraints & Guidelines
+
+- **No Shell Commands:** Avoid using shell commands (e.g., `system()`, `popen()`, `uname`) in the runtime or compiler. Use **Raylib** or **Standard C/C++ libraries** instead.
+- **OS-Specific Code:** If a feature is unavailable in Raylib or the standard library, you may write OS-specific implementations. However, you **must** provide implementations for **Windows, Linux, and macOS**.
+- **Logging:** Use Raylib's built-in logging functions (e.g., `TraceLog`) instead of custom logging implementations where applicable.
+- **C++ Namespacing & Types:**
+  - **Never use the `using` keyword** (e.g., `using namespace std;` or `using qbx64::int32_t;`). Always use **fully qualified names** (e.g., `std::cout`, `qbx64::String`).
+  - **Standard Types Only:** Do not use custom type aliases like `Int32` or `Byte`. Use the standard types from `<cstdint>` directly (e.g., `int32_t`, `uint8_t`, `int64_t`).
+- **Naming Conventions:** Strictly follow the project naming conventions defined below in all new and refactored code.
+
 ## Build and Test Commands
 
 ### Build
