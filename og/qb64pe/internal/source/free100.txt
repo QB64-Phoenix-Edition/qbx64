@@ -1,0 +1,4 @@
+if(oldstr3760){
+if(oldstr3760->fixed)qbs_set(oldstr3760,_FUNC_GETPREVELEMENT_STRING_A);
+qbs_free(_FUNC_GETPREVELEMENT_STRING_A);
+}

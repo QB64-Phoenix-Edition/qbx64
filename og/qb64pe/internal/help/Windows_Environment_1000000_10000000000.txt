@@ -1,0 +1,179 @@
+{{QBDLDATE:02-28-2026}}
+{{QBDLTIME:20:50:38}}
+You can try to set environmental values for a program. The program doesn't affect anything other than itself and its child processes.
+
+{{CodeStart}}
+{{Cl|DECLARE LIBRARY|DECLARE DYNAMIC LIBRARY}} "kernel32"
+ {{Cl|FUNCTION}} SetEnvironmentVariableA& ({{Cl|BYVAL}} lpName {{Cl|AS}} {{Cl|_OFFSET}}, {{Cl|BYVAL}} lpValue {{Cl|AS}} {{Cl|_OFFSET}})
+ {{Cl|FUNCTION}} GetLastError~& ()
+{{Cl|DECLARE LIBRARY|END DECLARE}}
+
+{{Cl|DIM}} Nam {{Cl|AS}} {{Cl|STRING}}
+{{Cl|DIM}} Value {{Cl|AS}} {{Cl|STRING}}
+
+Nam = "CalkinsDeleteMe" + {{Cl|CHR$}}(0)
+Value = "CalkinsDeleteMe1" + {{Cl|CHR$}}(0)
+
+{{Cl|IF...THEN|IF}} 0 = SetEnvironmentVariableA({{Cl|_OFFSET (function)|_OFFSET}}(Nam), {{Cl|_OFFSET (function)|_OFFSET}}(Value)) {{Cl|THEN}}
+ {{Cl|PRINT}} "SetEnvironmentVariableA failed. Error: 0x" + {{Cl|LCASE$}}({{Cl|HEX$}}(GetLastError))
+ {{Cl|END}}
+{{Cl|END IF}}
+
+{{Cl|PRINT}} "Type 'set|more' into the console then 'exit' to close it"
+{{Cl|SLEEP}} 1
+{{Cl|SHELL}} "cmd.exe"
+{{Cl|CLS}}
+{{Cl|PRINT}} "open another cmd.exe, and use 'set|more' to verify that the change was local."
+{{Cl|END}}
+{{CodeEnd}}
+{{Small|Public domain, Feb 2012, Michael Calkins}}
+: ''Note:'' The current user's account and related processes will only be affected by the environmental changes until program ends!
+: To verify that the values are reset, Run... 'cmd.exe' and type command 'set|more' to see the values after the program is done.
+
+
+This program sets environment variables in the registry, for both the system, and the current user, then removes them:
+{{CodeStart}}
+'public domain, feb 2012, michael calkins
+
+{{Cl|CONST}} milliseconds = 5000
+
+{{Cl|CONST}} HKEY_CURRENT_USER = {{Cl|&H}}80000001~&
+{{Cl|CONST}} HKEY_LOCAL_MACHINE = {{Cl|&H}}80000002~&
+{{Cl|CONST}} REG_SZ = 1
+{{Cl|CONST}} KEY_ALL_{{Cl|ACCESS}} = {{Cl|&H}}F003F&
+
+{{Cl|CONST}} {{Cl|ERROR}}_SUCCESS = 0
+{{Cl|CONST}} {{Cl|ERROR}}_{{Cl|ACCESS}}_DENIED = 5
+{{Cl|CONST}} {{Cl|ERROR}}_TIMEOUT = {{Cl|&H}}5B4
+
+{{Cl|CONST}} WM_SETTINGCHANGE = {{Cl|&H}}1A
+{{Cl|CONST}} HWND_BROADCAST = {{Cl|&H}}FFFF&
+
+{{Cl|DECLARE LIBRARY|DECLARE DYNAMIC LIBRARY}} "advapi32"
+ {{Cl|FUNCTION}} RegOpenKeyExA& ({{Cl|BYVAL}} hKey {{Cl|AS}} {{Cl|_OFFSET}}, {{Cl|BYVAL}} lpSubKey {{Cl|AS}} {{Cl|_OFFSET}}, {{Cl|BYVAL}} ulOptions {{Cl|AS}} {{Cl|_UNSIGNED}} {{Cl|LONG}}, {{Cl|BYVAL}} samDesired {{Cl|AS}} {{Cl|_UNSIGNED}} {{Cl|LONG}}, {{Cl|BYVAL}} phkResult {{Cl|AS}} {{Cl|_OFFSET}})
+ {{Cl|FUNCTION}} RegCloseKey& ({{Cl|BYVAL}} hKey {{Cl|AS}} {{Cl|_OFFSET}})
+ {{Cl|FUNCTION}} RegSetValueExA& ({{Cl|BYVAL}} hKey {{Cl|AS}} {{Cl|_OFFSET}}, {{Cl|BYVAL}} lpValueName {{Cl|AS}} {{Cl|_OFFSET}}, {{Cl|BYVAL}} Reserved {{Cl|AS}} {{Cl|_UNSIGNED}} {{Cl|LONG}}, {{Cl|BYVAL}} dwType {{Cl|AS}} {{Cl|_UNSIGNED}} {{Cl|LONG}}, {{Cl|BYVAL}} lpData {{Cl|AS}} {{Cl|_OFFSET}}, {{Cl|BYVAL}} cbData {{Cl|AS}} {{Cl|_UNSIGNED}} {{Cl|LONG}})
+ {{Cl|FUNCTION}} RegDeleteValueA& ({{Cl|BYVAL}} hKey {{Cl|AS}} {{Cl|_OFFSET}}, {{Cl|BYVAL}} lpValueName {{Cl|AS}} {{Cl|_OFFSET}})
+{{Cl|DECLARE LIBRARY|END DECLARE}}
+
+{{Cl|DECLARE LIBRARY|DECLARE DYNAMIC LIBRARY}} "user32"
+'lParem is actually a {{Cl|LONG}}_PTR, but qb64 complains if I make it a {{Cl|LONG}}.
+ {{Cl|FUNCTION}} SendMessageTimeoutA& ({{Cl|BYVAL}} hWnd {{Cl|AS}} {{Cl|_OFFSET}}, {{Cl|BYVAL}} Msg {{Cl|AS}} {{Cl|_UNSIGNED}} {{Cl|LONG}}, {{Cl|BYVAL}} wParam {{Cl|AS}} {{Cl|_UNSIGNED}} {{Cl|LONG}}, {{Cl|BYVAL}} lParam {{Cl|AS}} {{Cl|_OFFSET}}, {{Cl|BYVAL}} fuFlags {{Cl|AS}} {{Cl|_UNSIGNED}} {{Cl|LONG}}, {{Cl|BYVAL}} uTimeout {{Cl|AS}} {{Cl|_UNSIGNED}} {{Cl|LONG}}, {{Cl|BYVAL}} lpdwResult {{Cl|AS}} {{Cl|_OFFSET}})
+{{Cl|DECLARE LIBRARY|END DECLARE}}
+
+{{Cl|DECLARE LIBRARY|DECLARE DYNAMIC LIBRARY}} "kernel32"
+ {{Cl|FUNCTION}} GetLastError~& ()
+{{Cl|DECLARE LIBRARY|END DECLARE}}
+
+{{Cl|DIM}} hKeySys {{Cl|AS}} {{Cl|_OFFSET}}
+{{Cl|DIM}} hKeyUsr {{Cl|AS}} {{Cl|_OFFSET}}
+{{Cl|DIM}} SubKey {{Cl|AS}} {{Cl|STRING}}
+{{Cl|DIM}} Value {{Cl|AS}} {{Cl|STRING}}
+{{Cl|DIM}} bData {{Cl|AS}} {{Cl|STRING}}
+{{Cl|DIM}} l {{Cl|AS}} {{Cl|LONG}}
+
+{{Cl|PRINT}} "Please open 'System Properties', click 'Advanced', and click 'Environment"
+{{Cl|PRINT}} "Variables'."
+{{Cl|PRINT}}
+{{Cl|PRINT}} "Press any key to add them."
+{{Cl|PRINT}} "Expect to get an error message if you aren't admin, but the user variable should"
+{{Cl|PRINT}} "still change."
+{{Cl|SLEEP}}: {{Cl|DO...LOOP|DO}} {{Cl|WHILE}} {{Cl|LEN}}({{Cl|INKEY$}}): {{Cl|LOOP}}
+
+SubKey = "System\CurrentControlSet\Control\Session Manager\Environment" + {{Cl|CHR$}}(0)
+l = RegOpenKeyExA(HKEY_LOCAL_MACHINE, {{Cl|_OFFSET (function)|_OFFSET}}(SubKey), 0, KEY_ALL_ACCESS, {{Cl|_OFFSET (function)|_OFFSET}}(hKeySys))
+{{Cl|IF...THEN|IF}} l {{Cl|THEN}}
+ {{Cl|PRINT}} "(hKeySys) RegOpenKeyExA failed. Error: 0x" + {{Cl|LCASE$}}({{Cl|HEX$}}(l))
+ hKeySys = 0
+{{Cl|ELSE}}
+ Value = "CalkinsDeleteMeSys" + {{Cl|CHR$}}(0)
+ bData = "DeleteMe2" + {{Cl|CHR$}}(0)
+ l = RegSetValueExA(hKeySys, {{Cl|_OFFSET (function)|_OFFSET}}(Value), 0, REG_SZ, {{Cl|_OFFSET (function)|_OFFSET}}(bData), {{Cl|LEN}}(bData))
+ {{Cl|IF...THEN|IF}} l {{Cl|THEN}}
+  {{Cl|PRINT}} "RegSetValueExA failed. Error: 0x" + {{Cl|LCASE$}}({{Cl|HEX$}}(l))
+  {{Cl|END}}
+ {{Cl|END IF}}
+{{Cl|END IF}}
+
+SubKey = "Environment" + {{Cl|CHR$}}(0)
+l = RegOpenKeyExA(HKEY_CURRENT_USER, {{Cl|_OFFSET (function)|_OFFSET}}(SubKey), 0, KEY_ALL_ACCESS, {{Cl|_OFFSET (function)|_OFFSET}}(hKeyUsr))
+{{Cl|IF...THEN|IF}} l {{Cl|THEN}}
+ {{Cl|PRINT}} "(hKeyUsr) RegOpenKeyExA failed. Error: 0x" + {{Cl|LCASE$}}({{Cl|HEX$}}(l))
+ {{Cl|END}}
+{{Cl|END IF}}
+
+Value = "CalkinsDeleteMeUsr" + {{Cl|CHR$}}(0)
+bData = "DeleteMe3" + {{Cl|CHR$}}(0)
+l = RegSetValueExA(hKeyUsr, {{Cl|_OFFSET (function)|_OFFSET}}(Value), 0, REG_SZ, {{Cl|_OFFSET (function)|_OFFSET}}(bData), {{Cl|LEN}}(bData))
+{{Cl|IF...THEN|IF}} l {{Cl|THEN}}
+ {{Cl|PRINT}} "RegSetValueExA failed. Error: 0x" + {{Cl|LCASE$}}({{Cl|HEX$}}(l))
+ {{Cl|END}}
+{{Cl|END IF}}
+
+{{Cl|PRINT}}
+{{Cl|PRINT}} "Please wait while broadcasting the change."
+
+'SubKey still contains "Environment"+chr$(0)
+{{Cl|IF...THEN|IF}} 0 = SendMessageTimeoutA(HWND_BROADCAST, WM_SETTINGCHANGE, 0, {{Cl|_OFFSET (function)|_OFFSET}}(SubKey), 0, milliseconds, {{Cl|_OFFSET (function)|_OFFSET}}(l)) {{Cl|THEN}}
+ {{Cl|PRINT}} "SendMessageTimeoutA failed. Error: 0x" + {{Cl|LCASE$}}({{Cl|HEX$}}(GetLastError))
+{{Cl|END IF}}
+
+{{Cl|PRINT}}
+{{Cl|PRINT}} "You might need to exit and reopen the 'Environment Variables' window."
+{{Cl|PRINT}} "Press any key to delete them."
+{{Cl|SLEEP}}: {{Cl|DO...LOOP|DO}} {{Cl|WHILE}} {{Cl|LEN}}({{Cl|INKEY$}}): {{Cl|LOOP}}
+
+'Value still contains "CalkinsDeleteMeUsr"+chr$(0)
+l = RegDeleteValueA(hKeyUsr, {{Cl|_OFFSET (function)|_OFFSET}}(Value))
+{{Cl|IF...THEN|IF}} l {{Cl|THEN}}
+ {{Cl|PRINT}} "RegDeleteValueA failed. Error: 0x" + {{Cl|LCASE$}}({{Cl|HEX$}}(l))
+{{Cl|END IF}}
+
+l = RegCloseKey(hKeyUsr)
+{{Cl|IF...THEN|IF}} l {{Cl|THEN}}
+ {{Cl|PRINT}} "RegCloseKey failed. Error: 0x" + {{Cl|LCASE$}}({{Cl|HEX$}}(l))
+ {{Cl|END}}
+{{Cl|END IF}}
+
+{{Cl|IF...THEN|IF}} hKeySys {{Cl|THEN}}
+ Value = "CalkinsDeleteMeSys" + {{Cl|CHR$}}(0)
+ l = RegDeleteValueA(hKeySys, {{Cl|_OFFSET (function)|_OFFSET}}(Value))
+ {{Cl|IF...THEN|IF}} l {{Cl|THEN}}
+  {{Cl|PRINT}} "RegDeleteValueA failed. Error: 0x" + {{Cl|LCASE$}}({{Cl|HEX$}}(l))
+ {{Cl|END IF}}
+
+ l = RegCloseKey(hKeySys)
+ {{Cl|IF...THEN|IF}} l {{Cl|THEN}}
+  {{Cl|PRINT}} "RegCloseKey failed. Error: 0x" + {{Cl|LCASE$}}({{Cl|HEX$}}(l))
+  {{Cl|END}}
+ {{Cl|END IF}}
+{{Cl|END IF}}
+
+{{Cl|PRINT}}
+{{Cl|PRINT}} "Please wait while broadcasting the change."
+
+'SubKey still contains "Environment"+chr$(0)
+{{Cl|IF...THEN|IF}} 0 = SendMessageTimeoutA(HWND_BROADCAST, WM_SETTINGCHANGE, 0, {{Cl|_OFFSET (function)|_OFFSET}}(SubKey), 0, milliseconds, {{Cl|_OFFSET (function)|_OFFSET}}(l)) {{Cl|THEN}}
+ {{Cl|PRINT}} "SendMessageTimeoutA failed. Error: 0x" + {{Cl|LCASE$}}({{Cl|HEX$}}(GetLastError))
+{{Cl|END IF}}
+
+{{Cl|PRINT}}
+{{Cl|PRINT}} "You might need to exit and reopen the 'Environment Variables' window."
+{{Cl|PRINT}} "Please verify that they are deleted."
+{{Cl|END}}
+{{CodeEnd}}
+<center>'''[http://i301.photobucket.com/albums/nn53/burger2227/RegistryCalkins.gif Screenshot of Windows Environmental variables when program is run.]'''</center>
+: When prompted, open the "Environment Variables" window within System Properties(Control Panel - Performance and Maintenance - System - Advanced - Environment Variables) to see the changes or open a new ''cmd.exe'' console to see it.
+
+<center>'''Administrator privileges are required to change System-wide environmental values, but not current user account values.'''</center>
+
+
+{{PageSeeAlso}}
+* [[DECLARE LIBRARY]]
+* [[Libraries]]
+* [[Windows Libraries]]
+* [[Windows Registry Access]]
+* [[Windows Libraries#Windows_User|Windows User Paths]]
+
+
+{{PageReferences}}

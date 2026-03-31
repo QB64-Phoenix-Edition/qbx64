@@ -1,0 +1,6 @@
+if(oldstr6248){
+if(oldstr6248->fixed)qbs_set(oldstr6248,_FUNC_IDEZTAKEPATH_STRING_F);
+qbs_free(_FUNC_IDEZTAKEPATH_STRING_F);
+}
+qbs_free(_FUNC_IDEZTAKEPATH_STRING_P);
+qbs_free(_FUNC_IDEZTAKEPATH_STRING_A);

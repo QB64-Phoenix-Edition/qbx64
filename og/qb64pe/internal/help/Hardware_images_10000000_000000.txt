@@ -1,0 +1,104 @@
+{{QBDLDATE:02-28-2026}}
+{{QBDLTIME:20:50:40}}
+<center>'''Hardware Images (QB64 version 1.000 and up)'''</center>
+
+* QB64 can create hardware images using [[_LOADIMAGE]] files or [[_COPYIMAGE]] with mode 33 as the second [[parameter]].
+* Hardware images can be displayed using [[_PUTIMAGE]] or [[_MAPTRIANGLE]] with special texture properties.
+* [[_COPYIMAGE]] mode 33 can convert images created by [[_NEWIMAGE]], [[_LOADIMAGE]] or [[_SCREENIMAGE]] to hardware images.
+
+
+<center>'''Demonstration of the Advantages of Using Hardware Images'''</center>
+
+
+: The first example uses software images while using between 20 - 30% processor power:
+{{CodeStart}}
+{{Cl|SCREEN}} {{Cl|_NEWIMAGE}}({{Text|640|#F580B1}}, {{Text|480|#F580B1}}, {{Text|32|#F580B1}})
+
+{{Text|<nowiki>'create some software screens</nowiki>|#919191}}
+scr_bg = {{Cl|_NEWIMAGE}}({{Text|640|#F580B1}}, {{Text|480|#F580B1}}, {{Text|32|#F580B1}})
+scr_fg = {{Cl|_NEWIMAGE}}({{Text|50|#F580B1}}, {{Text|50|#F580B1}}, {{Text|32|#F580B1}})
+
+{{Text|<nowiki>'draw to the background one, and make a nice pattern</nowiki>|#919191}}
+{{Cl|_DEST}} scr_bg
+{{Cl|FOR}} i = {{Text|1|#F580B1}} {{Cl|TO}} {{Text|100|#F580B1}}
+    {{Cl|LINE}} ({{Cl|RND}} * {{Text|640|#F580B1}}, {{Cl|RND}} * {{Text|480|#F580B1}})-({{Cl|RND}} * {{Text|640|#F580B1}}, {{Cl|RND}} * {{Text|480|#F580B1}}), {{Cl|_RGBA32}}({{Cl|RND}} * {{Text|255|#F580B1}}, {{Cl|RND}} * {{Text|255|#F580B1}}, {{Cl|RND}} * {{Text|255|#F580B1}}, {{Cl|RND}} * {{Text|255|#F580B1}}), BF
+{{Cl|NEXT}} i
+
+{{Text|<nowiki>'then do the same thing for the foreground</nowiki>|#919191}}
+{{Cl|_DEST}} scr_fg
+{{Cl|LINE}} ({{Text|0|#F580B1}}, {{Text|0|#F580B1}})-({{Text|50|#F580B1}}, {{Text|50|#F580B1}}), {{Cl|_RGBA32}}({{Text|255|#F580B1}}, {{Text|255|#F580B1}}, {{Text|255|#F580B1}}, {{Text|200|#F580B1}}), BF
+
+{{Text|<nowiki>'set image destination to main screen</nowiki>|#919191}}
+{{Cl|_DEST}} {{Text|0|#F580B1}}
+{{Cl|DO}}
+    {{Cl|CLS}}
+    {{Cl|_PUTIMAGE}} , scr_bg
+    {{Cl|_PUTIMAGE}} (x, y), scr_fg
+    k = {{Cl|_KEYHIT}}
+    {{Cl|SELECT CASE}} k
+        {{Cl|CASE}} {{Cl|ASC (function)|ASC}}({{Text|<nowiki>"w"</nowiki>|#FFB100}}): y = y - {{Text|1|#F580B1}}
+        {{Cl|CASE}} {{Cl|ASC (function)|ASC}}({{Text|<nowiki>"a"</nowiki>|#FFB100}}): x = x - {{Text|1|#F580B1}}
+        {{Cl|CASE}} {{Cl|ASC (function)|ASC}}({{Text|<nowiki>"s"</nowiki>|#FFB100}}): y = y + {{Text|1|#F580B1}}
+        {{Cl|CASE}} {{Cl|ASC (function)|ASC}}({{Text|<nowiki>"d"</nowiki>|#FFB100}}): x = x + {{Text|1|#F580B1}}
+    {{Cl|END SELECT}}
+    {{Cl|_DISPLAY}} {{Text|<nowiki>'render image after changes</nowiki>|#919191}}
+    {{Cl|_LIMIT}} {{Text|30|#F580B1}} {{Text|<nowiki>'we're doing all this at 30 cycles/second</nowiki>|#919191}}
+{{Cl|LOOP}}
+{{CodeEnd}}
+{{Small|Example by Johny B.}}
+
+
+: The second example converts the foreground and background software screens to hardware using 6-7% processor power:
+{{CodeStart}}
+{{Cl|SCREEN}} {{Cl|_NEWIMAGE}}({{Text|640|#F580B1}}, {{Text|480|#F580B1}}, {{Text|32|#F580B1}})
+
+{{Text|<nowiki>'create some software screens</nowiki>|#919191}}
+scr_bg = {{Cl|_NEWIMAGE}}({{Text|640|#F580B1}}, {{Text|480|#F580B1}}, {{Text|32|#F580B1}})
+scr_fg = {{Cl|_NEWIMAGE}}({{Text|50|#F580B1}}, {{Text|50|#F580B1}}, {{Text|32|#F580B1}})
+
+{{Text|<nowiki>'draw to the background one, and make a nice pattern</nowiki>|#919191}}
+{{Cl|_DEST}} scr_bg
+{{Cl|FOR}} i = {{Text|1|#F580B1}} {{Cl|TO}} {{Text|100|#F580B1}}
+    {{Cl|LINE}} ({{Cl|RND}} * {{Text|640|#F580B1}}, {{Cl|RND}} * {{Text|480|#F580B1}})-({{Cl|RND}} * {{Text|640|#F580B1}}, {{Cl|RND}} * {{Text|480|#F580B1}}), {{Cl|_RGBA32}}({{Cl|RND}} * {{Text|255|#F580B1}}, {{Cl|RND}} * {{Text|255|#F580B1}}, {{Cl|RND}} * {{Text|255|#F580B1}}, {{Cl|RND}} * {{Text|255|#F580B1}}), BF
+{{Cl|NEXT}} i
+{{Text|<nowiki>'create a hardware screen version of the background</nowiki>|#919191}}
+scrh_bg = {{Cl|_COPYIMAGE}}(scr_bg, {{Text|33|#F580B1}})
+{{Cl|_FREEIMAGE}} scr_bg {{Text|<nowiki>'we no longer need the software version in memory</nowiki>|#919191}}
+
+{{Text|<nowiki>'then do the same thing for the foreground</nowiki>|#919191}}
+{{Cl|_DEST}} scr_fg
+{{Cl|LINE}} ({{Text|0|#F580B1}}, {{Text|0|#F580B1}})-({{Text|50|#F580B1}}, {{Text|50|#F580B1}}), {{Cl|_RGBA32}}({{Text|255|#F580B1}}, {{Text|255|#F580B1}}, {{Text|255|#F580B1}}, {{Text|200|#F580B1}}), BF
+{{Text|<nowiki>'copy to hardware screen</nowiki>|#919191}}
+scrh_fg = {{Cl|_COPYIMAGE}}(scr_fg, {{Text|33|#F580B1}})
+{{Cl|_FREEIMAGE}} scr_fg {{Text|<nowiki>'and free software screen from memory</nowiki>|#919191}}
+
+{{Text|<nowiki>'set image destination to main screen</nowiki>|#919191}}
+{{Cl|_DEST}} {{Text|0|#F580B1}}
+{{Cl|_DISPLAYORDER}} {{Cl|_HARDWARE}} {{Text|<nowiki>'do not even render the software layer, just the hardware one.</nowiki>|#919191}}
+{{Cl|DO}} {{Text|<nowiki>'main program loop</nowiki>|#919191}}
+    {{Text|<nowiki>'_putimage knows these are hardware screens, so destination of 0 is taken as hardware layer</nowiki>|#919191}}
+    {{Cl|_PUTIMAGE}} , scrh_bg
+    {{Cl|_PUTIMAGE}} (x, y), scrh_fg
+    {{Text|<nowiki>'just some input processing</nowiki>|#919191}}
+    k = {{Cl|_KEYHIT}}
+    {{Cl|SELECT CASE}} k
+        {{Cl|CASE}} {{Cl|ASC (function)|ASC}}({{Text|<nowiki>"w"</nowiki>|#FFB100}}): y = y - {{Text|1|#F580B1}}
+        {{Cl|CASE}} {{Cl|ASC (function)|ASC}}({{Text|<nowiki>"a"</nowiki>|#FFB100}}): x = x - {{Text|1|#F580B1}}
+        {{Cl|CASE}} {{Cl|ASC (function)|ASC}}({{Text|<nowiki>"s"</nowiki>|#FFB100}}): y = y + {{Text|1|#F580B1}}
+        {{Cl|CASE}} {{Cl|ASC (function)|ASC}}({{Text|<nowiki>"d"</nowiki>|#FFB100}}): x = x + {{Text|1|#F580B1}}
+    {{Cl|END SELECT}}
+    {{Cl|_DISPLAY}} {{Text|<nowiki>'render image after changes</nowiki>|#919191}}
+    {{Cl|_LIMIT}} {{Text|30|#F580B1}} {{Text|<nowiki>'we're doing all this at 30 cycles/second</nowiki>|#919191}}
+{{Cl|LOOP}}
+{{CodeEnd}}
+{{Small|Example by Johny B.}}
+
+
+{{PageSeeAlso}}
+* [[_LOADIMAGE]], [[_COPYIMAGE]], [[_SAVEIMAGE]]
+* [[_PUTIMAGE]], [[_MAPTRIANGLE]]
+* [[_DISPLAYORDER]]
+* [[_FREEIMAGE]]
+
+
+{{PageReferences}}

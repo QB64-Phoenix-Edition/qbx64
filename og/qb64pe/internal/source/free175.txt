@@ -1,0 +1,4 @@
+if(oldstr4058){
+if(oldstr4058->fixed)qbs_set(oldstr4058,_FUNC_NUMERICEXPRESSION_STRING_EXP);
+qbs_free(_FUNC_NUMERICEXPRESSION_STRING_EXP);
+}

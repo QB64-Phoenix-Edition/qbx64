@@ -1,0 +1,122 @@
+{{QBDLDATE:02-28-2026}}
+{{QBDLTIME:20:50:59}}
+'''Line numbers''' or line labels are used in QBasic as references to code lines. Numbers are required with [[GOTO]] and numbers or label names are required with [[GOSUB]]. Although not required in QBasic, other older programming languages such as GW Basic often required them. Line labels require a colon after them to differentiate them from keywords and variable names.
+
+
+<center>'''[ftp://ftp.microsoft.com/services/technet/windows/msdos/RESKIT/SUPPDISK/REMLINE.BAS Microsoft's REMLINE.BAS program removes unnecessary line numbers]'''</center>
+
+
+The following program can remove line numbers where they are not required by [[IF...THEN]], [[GOTO]], [[GOSUB]], [[ERL]], [[RUN]] or [[RESUME]]:
+{{CodeStart}}
+{{Cl|CLS}}
+{{Cl|REDIM}} linenumber(100000)
+{{Cl|PRINT}} "This Program removes unnecessary line numbers.": {{Cl|PRINT}}
+{{Cl|INPUT}} "Name of file: ", filename$: {{Cl|PRINT}}
+
+{{Cl|OPEN}} filename$ {{Cl|FOR (file statement)|FOR}} {{Cl|INPUT (file mode)|INPUT}} {{Cl|AS}} #1
+{{Cl|DO...LOOP|DO}} {{Cl|UNTIL}} {{Cl|EOF}}(1)
+{{Cl|LINE INPUT (file statement)|LINE INPUT}} #1, a$
+{{Cl|REM}} Get rid of quotes and {{Cl|REM}} statements.
+DO
+{{Cl|IF...THEN|IF}} {{Cl|INSTR}}(a$, {{Cl|CHR$}}(34)) <> 0 {{Cl|THEN}}
+{{Cl|IF...THEN|IF}} {{Cl|INSTR}}({{Cl|INSTR}}(a$, {{Cl|CHR$}}(34)) + 1, a$, {{Cl|CHR$}}(34)) = 0 {{Cl|THEN}} {{Cl|EXIT DO}}: {{Cl|REM}} Mismatched quotes. Illegal code.
+a$ = {{Cl|MID$ (function)|MID$}}(a$, 1, {{Cl|INSTR}}(a$, {{Cl|CHR$}}(34)) - 1) + {{Cl|MID$ (function)|MID$}}(a$, {{Cl|INSTR}}({{Cl|INSTR}}(a$, {{Cl|CHR$}}(34)) + 1, a$, {{Cl|CHR$}}(34)) + 1)
+{{Cl|ELSE}}
+{{Cl|EXIT DO}}
+{{Cl|END IF}}
+{{Cl|LOOP}}
+
+{{Cl|IF...THEN|IF}} {{Cl|INSTR}}({{Cl|UCASE$}}(a$), "{{Cl|REM}} ") <> 0 {{Cl|THEN}} a$ = {{Cl|MID$ (function)|MID$}}(a$, 1, {{Cl|INSTR}}({{Cl|UCASE$}}(a$), "{{Cl|REM}} "))
+{{Cl|IF...THEN|IF}} {{Cl|INSTR}}({{Cl|UCASE$}}(a$), "' ") <> 0 {{Cl|THEN}} a$ = {{Cl|MID$ (function)|MID$}}(a$, 1, {{Cl|INSTR}}(a$, "' "))
+
+DO
+flag = 0
+{{Cl|REM}} Break down compound statements and get line numbers.
+{{Cl|IF...THEN|IF}} {{Cl|INSTR}}(a$, "{{Cl|GOTO}} ") <> 0 {{Cl|THEN}} flag = 1: n = {{Cl|INSTR}}(a$, "{{Cl|GOTO}} ") + 5: {{Cl|GOSUB}} tracknumber
+{{Cl|IF...THEN|IF}} {{Cl|INSTR}}(a$, "{{Cl|GOSUB}} ") <> 0 {{Cl|THEN}} flag = 1: n = {{Cl|INSTR}}(a$, "{{Cl|GOSUB}} ") + 6: {{Cl|GOSUB}} tracknumber
+{{Cl|IF...THEN|IF}} {{Cl|INSTR}}(a$, "{{Cl|THEN}} ") <> 0 {{Cl|THEN}} flag = 1: n = {{Cl|INSTR}}(a$, "{{Cl|THEN}} ") + 5: {{Cl|GOSUB}} tracknumber
+{{Cl|IF...THEN|IF}} {{Cl|INSTR}}(a$, "{{Cl|ELSE}} ") <> 0 {{Cl|THEN}} flag = 1: n = {{Cl|INSTR}}(a$, "{{Cl|ELSE}} ") + 5: {{Cl|GOSUB}} tracknumber
+{{Cl|IF...THEN|IF}} {{Cl|INSTR}}(a$, "{{Cl|RUN}} ") <> 0 {{Cl|THEN}} flag = 1: n = {{Cl|INSTR}}(a$, "{{Cl|RUN}} ") + 4: {{Cl|GOSUB}} tracknumber
+{{Cl|IF...THEN|IF}} {{Cl|INSTR}}(a$, "{{Cl|RESUME}} ") <> 0 {{Cl|THEN}} flag = 1: n = {{Cl|INSTR}}(a$, "{{Cl|RESUME}} ") + 7: {{Cl|GOSUB}} tracknumber
+{{Cl|IF...THEN|IF}} {{Cl|INSTR}}(a$, "{{Cl|RETURN}} ") <> 0 {{Cl|THEN}} flag = 1: n = {{Cl|INSTR}}(a$, "{{Cl|RETURN}} ") + 7: {{Cl|GOSUB}} tracknumber
+{{Cl|IF...THEN|IF}} flag = 0 {{Cl|THEN}} {{Cl|EXIT DO}} {{Cl|ELSE}} a$ = {{Cl|MID$ (function)|MID$}}(a$, n)
+{{Cl|LOOP}}
+{{Cl|LOOP}}
+{{Cl|PRINT}} "Number of line-numbered statements kept:"; count
+{{Cl|CLOSE}} #1
+
+{{Cl|OPEN}} filename$ {{Cl|FOR (file statement)|FOR}} {{Cl|INPUT (file mode)|INPUT}} {{Cl|AS}} #1
+{{Cl|OPEN}} "filename.tmp" {{Cl|FOR...NEXT|FOR}} {{Cl|OUTPUT}} {{Cl|AS}} #2
+{{Cl|DO...LOOP|DO}} {{Cl|UNTIL}} {{Cl|EOF}}(1)
+{{Cl|LINE INPUT (file statement)|LINE INPUT}} #1, a$
+flag = 0
+{{Cl|IF...THEN|IF}} {{Cl|VAL}}({{Cl|MID$ (function)|MID$}}(a$, 1, 1)) <> 0 {{Cl|THEN}}
+{{Cl|FOR...NEXT|FOR}} i = 1 {{Cl|TO}} count
+{{Cl|IF...THEN|IF}} {{Cl|VAL}}(a$) = linenumber(i) {{Cl|THEN}} flag = 1: {{Cl|EXIT}} {{Cl|FOR...NEXT|FOR}}
+{{Cl|NEXT}}
+{{Cl|IF...THEN|IF}} flag = 0 {{Cl|THEN}} a$ = {{Cl|MID$ (function)|MID$}}(a$, {{Cl|INSTR}}(a$, " ") + 1)
+{{Cl|END IF}}
+{{Cl|PRINT (file statement)|PRINT}} #2, a$
+{{Cl|LOOP}}
+{{Cl|CLOSE}} #1, #2
+{{Cl|SHELL}} {{Cl|_DONTWAIT}} "notepad filename.tmp"
+{{Cl|PRINT}}
+{{Cl|PRINT}} "Back up original file as .org and give edited file original file name? [Y/N]"
+DO
+b$ = {{Cl|UCASE$}}({{Cl|INKEY$}})
+{{Cl|SELECT CASE}} b$
+{{Cl|CASE}} {{Cl|CHR$}}(27): {{Cl|SYSTEM}}
+{{Cl|CASE}} "N"
+{{Cl|ON ERROR}} {{Cl|GOTO}} RESNXT
+{{Cl|KILL}} "filename.tmp"
+{{Cl|ON ERROR}} {{Cl|GOTO}} 0
+{{Cl|PRINT}}
+{{Cl|PRINT}} "Temporary "+ {{Cl|CHR$}}(34) + "filename.tmp" + {{Cl|CHR$}}(34) + " was removed and no changes were made to original file."
+{{Cl|PRINT}}
+{{Cl|PRINT}} "Press any key to end."
+{{Cl|EXIT DO}}
+
+{{Cl|CASE}} "Y"
+{{Cl|ON ERROR}} {{Cl|GOTO}} resnxt
+{{Cl|KILL}} {{Cl|MID$ (function)|MID$}}(filename$, 1, {{Cl|INSTR}}(filename$, ".") - 1) + ".org"
+{{Cl|ON ERROR}} {{Cl|GOTO}} 0
+{{Cl|NAME}} filename$ {{Cl|AS}} {{Cl|MID$ (function)|MID$}}(filename$, 1, {{Cl|INSTR}}(filename$, ".") - 1) + ".org"
+{{Cl|NAME}} "filename.tmp" {{Cl|AS}} filename$
+{{Cl|PRINT}} : {{Cl|PRINT}} "File conversion completed. Press any key to end."
+{{Cl|EXIT DO}}
+{{Cl|END SELECT}}
+{{Cl|LOOP}}
+{{Cl|SLEEP}}
+{{Cl|SYSTEM}}
+
+tracknumber:
+DO
+count = count + 1
+linenumber(count) = {{Cl|VAL}}({{Cl|MID$ (function)|MID$}}(a$, n))
+{{Cl|IF...THEN|IF}} {{Cl|INSTR}}(a$, "ON") <> 0 {{Cl|AND (boolean)|AND}} {{Cl|INSTR}}(a$, "{{Cl|GOSUB}}") <> 0 {{Cl|OR (boolean)|OR}} {{Cl|INSTR}}(a$, "ON") <> 0 {{Cl|AND (boolean)|AND}} {{Cl|INSTR}}(a$, "{{Cl|GOTO}}") <> 0 {{Cl|THEN}}
+{{Cl|FOR...NEXT|FOR}} i = n {{Cl|TO}} {{Cl|LEN}}(a$)
+{{Cl|IF...THEN|IF}} {{Cl|VAL}}({{Cl|MID$ (function)|MID$}}(a$, i, 1)) = 0 {{Cl|AND (boolean)|AND}} {{Cl|MID$ (function)|MID$}}(a$, i, 1) <> "0" {{Cl|AND (boolean)|AND}} {{Cl|MID$ (function)|MID$}}(a$, i, 1) <> "," {{Cl|AND (boolean)|AND}} {{Cl|MID$ (function)|MID$}}(a$, i, 1) <> " " {{Cl|THEN}} {{Cl|EXIT}} {{Cl|FOR...NEXT|FOR}}
+{{Cl|IF...THEN|IF}} {{Cl|MID$ (function)|MID$}}(a$, i, 2) = ", " {{Cl|THEN}} n = i + 1: {{Cl|EXIT}} {{Cl|FOR...NEXT|FOR}}
+{{Cl|NEXT}}
+{{Cl|IF...THEN|IF}} n <> i + 1 {{Cl|THEN}} {{Cl|EXIT DO}}
+{{Cl|ELSE}}
+{{Cl|EXIT DO}}
+{{Cl|END IF}}
+{{Cl|LOOP}}
+{{Cl|RETURN}}
+
+resnxt:
+{{Cl|RESUME|RESUME NEXT}}
+{{CodeEnd}}
+{{Small|Code courtesy of Pete}}
+
+
+{{PageSeeAlso}}
+* [[GOTO]] , [[RUN]]
+* [[GOSUB]] , [[RETURN]]
+* [[RESUME]], [[NEXT]]
+* [[RESTORE]]
+* [[IF...THEN]]
+
+
+{{PageReferences}}

@@ -1,0 +1,4 @@
+if(oldstr5897){
+if(oldstr5897->fixed)qbs_set(oldstr5897,_FUNC_IDENEWTXT_STRING_A);
+qbs_free(_FUNC_IDENEWTXT_STRING_A);
+}

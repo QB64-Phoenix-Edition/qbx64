@@ -1,0 +1,424 @@
+{{QBDLDATE:02-28-2026}}
+{{QBDLTIME:20:51:05}}
+While QB64 offers [[_FONT]] and [[Unicode]] text options, QBasic was limited in what it could offer. This shortfall could be overcome in various ways including using sprite pictures. Thanks to QB64, we can have the best in both worlds without creating them yourself!
+
+:::::::::1) The characters can be loaded in a file for QBasic.
+:::::::::2) Text fonts can be sized without re-loading them.
+:::::::::3) Data files are smaller than [[BSAVE]] image files.
+:::::::::4} Proper character spacing is already done for you.
+
+
+== Bit Packing Pixel Data ==
+In QBasic, text blocks were always 8 pixels wide no matter what screen mode was used. This allowed the total data value of a row to be set by reading 8 pixels using [[POINT]]. The value can be stored in one [[_BYTE]](8 bits) of data using [[ASCII]] string characters.
+
+{{TextStart}}
+{{Cb|SCREEN}} 12             'text characters are 8 X 16 pixel blocks
+{{Cb|DIM}} {{Cb|SHARED}} Char(0 {{Cb|TO}} 255, 0 {{Cb|TO}} 15) {{Cb|AS}} {{Cb|STRING}} * 1  'store data by character row byte values
+TextSave                     'call to SUB at start of program
+
+{{Cb|SUB}} TextSave
+{{Cb|OUT}} {{Cb|&H}}3C8, 1: {{Cb|OUT}} {{Cb|&H}}3C9, 0: {{Cb|OUT}} {{Cb|&H}}3C9, 0: {{Cb|OUT}} {{Cb|&H}}3C9, 0 'print text as background color
+{{Cb|COLOR}} 1 'hide the character printing
+{{Cb|FOR...NEXT|FOR}} ascii% = 0 {{Cb|TO}} 255 'Draw map of each character
+   {{Cb|IF...THEN|IF}} ascii% = 7 {{Cb|THEN}} ascii% = 8              'eliminate beep character sound when printed
+   {{Cb|LOCATE}} 1, 1: {{Cb|PRINT}} {{Cb|CHR$}}(ascii%)            'PRINT ASCII characters to top left corner
+   {{Cb|FOR...NEXT|FOR}} row% = 0 {{Cb|TO}} 15                         'read 16 row byte values
+      byte = 0                                'reset value every row
+      {{Cb|FOR...NEXT|FOR}} col% = 7 {{Cb|TO}} 0 {{Cb|STEP}} -1               'read 8 pixels from right to left
+         byte = byte * 2 - ({{Cb|POINT}}(col%, row%) > 0)  'bit-packing with 2 ^ bit
+      {{Cb|NEXT}}
+      Char(ascii%, row%) = {{Cb|CHR$}}(byte)         'convert row byte value to ASCII character
+   {{Cb|NEXT}}
+   {{Cb|LOCATE}} {{Cb|CSRLIN}}, {{Cb|POS}}(0) - 1: {{Cb|PRINT}} {{Cb|SPACE$}}(1) 'erase previous character anywhere
+{{Cb|NEXT}}
+{{Cb|PALETTE}}  'restore all palette colors
+{{Cb|END SUB}}
+{{TextEnd}}
+{{Small|QBasic concept by Artelius}}
+: Above [[ASCII]] Characters 7, 9, 10, 11, 12, 13, 28, 29, 30, and 31 won't print in QBasic! '''QB64''' can print them with [[_PRINTSTRING]] or by using [[PRINT]] after [[_CONTROLCHR]] OFF is set.
+
+
+<center>'''Bit Packing'''</center>
+{{FixedStart}}
+      {{Cb|FOR...NEXT|FOR}} col% = 7 {{Cb|TO}} 0 {{Cb|STEP}} -1                     'read pixels from right to left
+         byte = byte * 2 - ({{Cb|POINT}}(col%, row%) > 0)  'bit-packing with 2 ^ bit
+      {{Cb|NEXT}}
+{{FixedEnd}}
+: Bit packing is done by doubling the current byte value and adding one for each bit where a pixel is not colored black.
+
+:The [[boolean]] statement {{InlineCode}}(POINT(col%, row%) > 0){{InlineCodeEnd}} evaluates to ''true(-1)'' when a pixel is on or ''false(0)'' when a pixel is off. This effectively adds 1 to the byte value. Each loop that byte value is doubled as [[POINT]] goes from right to left. If the left-most pixel is on, it will only add one to the byte value as expected. This makes the total sum of the bit values or the byte value equal to 255 if all of the pixels are on as shown below:
+
+{{FixedStart}} '''               Bit\Column #:  0   1   2   3   4   5   6   7   TOTAL '''
+                Exponent 2 ^:  0   1   2   3   4   5   6   7
+                Bit Value On:  1   2   4   8  16  32  64  128   255
+{{FixedEnd}}
+: Alpha-numeric text byte values will never be close to 255 because the first and last columns will normally be 0 as they are used to space text characters. Some characters, such as [[CHR$]](219) can have byte totals of 255 and have a value every row however.
+
+
+''Example Code:'' Displays the 16 one byte row values saved as [[ASCII]] characters in the [[STRING]] array using [[_PRINTSTRING]].
+{{CodeStart}}
+{{Cl|SCREEN}} 12 'text characters are 8 X 16 pixel blocks
+{{Cl|DIM}} {{Cl|SHARED}} Char(0 {{Cl|TO}} 255, 0 {{Cl|TO}} 15) {{Cl|AS}} {{Cl|STRING}} * 1 'store data by character row byte values
+TextSave 'call to {{Cl|SUB}} at start of program
+
+{{Cl|DO...LOOP|DO}}
+  {{Cl|COLOR}} 11: {{Cl|LOCATE}} 10, 10: {{Cl|INPUT}} "Enter keypress or an ASCII code 1 to 255: ", cod$
+  {{Cl|CLS}}: code = {{Cl|VAL}}(cod$)
+  {{Cl|IF...THEN|IF}} (code <= 0 {{Cl|AND (boolean)|AND}} {{Cl|LEN}}(cod$) > 0) {{Cl|OR (boolean)|OR}} code > 255 {{Cl|THEN}} code = {{Cl|ASC (function)|ASC}}(cod$)
+  {{Cl|COLOR}} 14: {{Cl|_PRINTSTRING}} (0, 50), {{Cl|LTRIM$}}({{Cl|STR$}}(code))
+  {{Cl|FOR...NEXT|FOR}} n = 0 {{Cl|TO}} 15
+    ch$ = Char(code, n)
+    {{Cl|_PRINTSTRING}} (n * 30 + 40, 50), ch$ + ","
+  {{Cl|NEXT}}
+  {{Cl|_PRINTSTRING}} (600, 50), {{Cl|CHR$}}(code)
+{{Cl|LOOP}} {{Cl|UNTIL}} {{Cl|LEN}}(cod$) = 0
+{{Cl|END}}
+
+{{Cl|SUB}} TextSave
+{{Cl|OUT}} {{Cl|&H}}3C8, 1: {{Cl|OUT}} {{Cl|&H}}3C9, 0: {{Cl|OUT}} {{Cl|&H}}3C9, 0: {{Cl|OUT}} {{Cl|&H}}3C9, 0 'print text as background color
+{{Cl|COLOR}} 1 'hide the character printing
+{{Cl|FOR...NEXT|FOR}} ascii% = 0 {{Cl|TO}} 255 'Draw map of each character
+  {{Cl|_PRINTSTRING}} (0, 0), {{Cl|CHR$}}(ascii%) '{{Cl|PRINT}} ASCII characters to top left corner
+  {{Cl|FOR...NEXT|FOR}} row% = 0 {{Cl|TO}} 15 'read 16 row byte values
+    byte = 0 'reset value every row
+    {{Cl|FOR...NEXT|FOR}} col% = 7 {{Cl|TO}} 0 {{Cl|STEP}} -1 'read 8 pixels from right to left
+      byte = byte * 2 - ({{Cl|POINT}}(col%, row%) > 0) 'bit-packing with 2 ^ bit
+    {{Cl|NEXT}}
+    Char(ascii%, row%) = {{Cl|CHR$}}(byte) 'convert row byte value to ASCII character
+  {{Cl|NEXT}}
+{{Cl|NEXT}}
+{{Cl|PALETTE}} 'restore all palette colors
+{{Cl|END SUB}}
+{{CodeEnd}}
+:::: ''Note:'' [[ASCII]] character values of [[CHR$]](0), [[CHR$]](32) and [[CHR$]](255) will only display an empty space!
+
+
+: The [[ASCII]] character data in the array can also be saved to a comma separated file with [[WRITE]] for later use. In fact, the data can be read and displayed by QBasic programs later using special [[_LOADFONT|fonts]] or [[Unicode]]! Wider characters will require larger values than [[_BYTE]].
+
+<p style="text-align: center">([[#toc|Return to Top]])</p>
+
+
+== Displaying Text Characters ==
+Once the data is saved, we need something to convert the data back into text characters. There are several ways to do this simply by using [[PSET]] for normal sizes or [[CIRCLE]] or [[LINE]] to amplify the displayed character sizes. Use a normal [[FOR...NEXT|FOR]] 0 TO 7 loop to read:
+
+
+<center>'''[[ASCII]] 8 X 16 Text character size increased using [[CIRCLE]]'''</center>
+{{CodeStart}}
+{{Cl|SCREEN}} 12 'text characters are 8 X 16 pixel blocks
+{{Cl|DIM}} {{Cl|SHARED}} Char(0 {{Cl|TO}} 255, 0 {{Cl|TO}} 15) {{Cl|AS}} {{Cl|STRING}} * 1 'store data by character row byte values
+TextSave 'call to {{Cl|SUB}} at start of program
+
+ch = 1 'character 1
+DO: rowy = 0
+  {{Cl|COLOR}} 14: {{Cl|LOCATE}} 26, 5
+  {{Cl|FOR...NEXT|FOR}} yy = 100 {{Cl|TO}} 220 {{Cl|STEP}} 8
+    rowval = {{Cl|ASC (function)|ASC}}(Char$(ch, rowy)) 'pixel row value
+    {{Cl|SELECT CASE}} ch
+      {{Cl|CASE}} 8, 10, 178, 182, 185, 186, 199, 204, 206, 215, 219, 222
+        {{Cl|PRINT}} {{Cl|STR$}}(rowval); 'compact the values
+      {{Cl|CASE ELSE}}: {{Cl|PRINT}} rowval;
+    {{Cl|END SELECT}}
+    SetCHR 25, {{Cl|POS}}(0) - 2, 11, rowval
+    colx = 0
+    {{Cl|FOR...NEXT|FOR}} xx = 300 {{Cl|TO}} 356 {{Cl|STEP}} 8
+      {{Cl|IF...THEN|IF}} (rowval {{Cl|AND (boolean)|AND}} 2 ^ colx) > 0 {{Cl|THEN}}
+        {{Cl|CIRCLE}} (xx, yy), 4, 7   'display text character as full white circles
+        {{Cl|PAINT}} {{Cl|STEP}}(0, 0), 15, 7
+        ' {{Cl|LINE}} (xx - 4, yy - 4)-(xx + 3, yy + 3), 15, BF
+      {{Cl|ELSE}}:
+        {{Cl|CIRCLE}} (xx, yy), 4, 1   'display background as full blue circles
+        {{Cl|PAINT}} {{Cl|STEP}}(0, 0), 1
+        '  {{Cl|LINE}} (xx - 4, yy - 4)-(xx + 3, yy + 3), 1, BF
+      {{Cl|END IF}}
+      colx = colx + 1
+    {{Cl|NEXT}}
+    {{Cl|_DELAY}} .2
+    rowy = rowy + 1
+  {{Cl|NEXT}}
+  {{Cl|LOCATE}} 22, 40: {{Cl|PRINT}} {{Cl|SPACE$}}(39)
+  {{Cl|LOCATE}} 22, 5: {{Cl|COLOR}} 13: {{Cl|LINE INPUT}} "Enter ASCII code(1 to 255) or press key character (Enter quits): ", ch$
+  {{Cl|LOCATE}} 23, 2: {{Cl|PRINT}} {{Cl|SPACE$}}(78)
+  {{Cl|LOCATE}} 25, 4: {{Cl|PRINT}} {{Cl|SPACE$}}(75)
+  {{Cl|LOCATE}} 26, 4: {{Cl|PRINT}} {{Cl|SPACE$}}(75)
+  ch = {{Cl|VAL}}(ch$)
+  {{Cl|IF...THEN|IF}} ch = 0 {{Cl|AND (boolean)|AND}} {{Cl|LEN}}(ch$) {{Cl|THEN}} ch = {{Cl|ASC (function)|ASC}}(ch$)
+{{Cl|LOOP}} {{Cl|UNTIL}} ch = 0 {{Cl|OR (boolean)|OR}} ch > 255
+{{Cl|END}}
+
+{{Cl|SUB}} SetCHR (Trow, Tcol, FG, ASCode)    'displays ASCII character value from array
+Srow = 16 * (Trow - 1): Scol = 8 * (Tcol - 1) 'convert text to graphic coordinates
+{{Cl|FOR...NEXT|FOR}} y = 0 {{Cl|TO}} 15
+  ybyte$ = Char$(ASCode, y): yval = {{Cl|ASC (function)|ASC}}(ybyte$)
+  {{Cl|FOR...NEXT|FOR}} x = 0 {{Cl|TO}} 7
+    {{Cl|IF...THEN|IF}} (yval {{Cl|AND}} 2 ^ x) > 0 {{Cl|THEN}} {{Cl|PSET}} (Scol + x, Srow + y), FG
+  {{Cl|NEXT}}
+{{Cl|NEXT}}
+{{Cl|END SUB}}
+
+{{Cl|SUB}} TextSave
+{{Cl|OUT}} {{Cl|&H}}3C8, 1: {{Cl|OUT}} {{Cl|&H}}3C9, 0: {{Cl|OUT}} {{Cl|&H}}3C9, 0: {{Cl|OUT}} {{Cl|&H}}3C9, 0 'print text as background color
+{{Cl|COLOR}} 1 'hide the character printing
+{{Cl|FOR...NEXT|FOR}} ascii% = 0 {{Cl|TO}} 255 'Draw map of each character
+  {{Cl|_PRINTSTRING}} (0, 0), {{Cl|CHR$}}(ascii%) '{{Cl|PRINT}} ASCII characters to top left corner
+  {{Cl|FOR...NEXT|FOR}} row% = 0 {{Cl|TO}} 15 'read 16 row byte values
+    byte = 0 'reset value every row
+    {{Cl|FOR...NEXT|FOR}} col% = 7 {{Cl|TO}} 0 {{Cl|STEP}} -1 'read 8 pixels from right to left
+      byte = byte * 2 - ({{Cl|POINT}}(col%, row%) > 0) 'bit-packing with 2 ^ bit
+    {{Cl|NEXT}}
+    Char(ascii%, row%) = {{Cl|CHR$}}(byte) 'convert row byte value to ASCII character
+  {{Cl|NEXT}}
+{{Cl|NEXT}}
+{{Cl|PALETTE}} 'restore all palette colors
+{{Cl|END SUB}}
+{{CodeEnd}}
+{{Small|Code by Ted Weissgerber}}
+: The program above shows each array [[_BYTE|byte]] character value and character. [[PRINT]] will not print some characters in QB64 or QB.
+<center>Use '''[[_CONTROLCHR]] OFF''' to [[PRINT]] control characters in QB64!</center>
+
+
+<center>'''[[ASCII]] 8 X 16 Text Character size increased using [[LINE]]'''</center>
+{{CodeStart}}
+{{Cl|SUB}} DisplayText (Xpos, Ypos, FG, BG, Xsize, Ysize, text$)
+x = Xpos: y = Ypos: Xoff = (8 * Xsize): L = {{Cl|LEN}}(text$)
+{{Cl|IF...THEN|IF}} BG {{Cl|THEN}}                                 'set BackGround if not 0
+{{Cl|LINE}} (x - (2 * Xsize), y - Ysize)-(x + (L * Xoff), y + (16 * Ysize)), BG, BF
+{{Cl|END IF}}
+{{Cl|FOR...NEXT|FOR}} character = 1 {{Cl|TO}} L                     'go through text chars
+  tx = {{Cl|ASC (function)|ASC}}({{Cl|MID$ (function)|MID$}}(text$, character, 1))      'get ASCII value
+  {{Cl|FOR...NEXT|FOR}} r = 0 {{Cl|TO}} 15                          'current row of 16
+    {{Cl|FOR...NEXT|FOR}} c = 0 {{Cl|TO}} 7 '                       'cycle through 8 bit values
+      {{Cl|IF...THEN|IF}} {{Cl|ASC (function)|ASC}}(Char(tx, r)) {{Cl|AND}} 2 ^ c {{Cl|THEN}}      'if bit is on
+        {{Cl|LINE}} (x, y)-(x + Xsize - 1, y + Ysize - 1), FG, BF
+      {{Cl|END IF}}  'adapted from code by TerryRitchie @ www.QB64.net
+      x = x + Xsize                        'move x position
+    {{Cl|NEXT}} c                                 'next bit
+    y = y + Ysize                          'move y position
+    x = Xpos                               'reset column position
+  {{Cl|NEXT}} r
+  y = Ypos                                 'reset y position
+  Xpos = Xpos + Xoff                       'set to next character column
+{{Cl|NEXT}} character                             'next character
+{{Cl|END SUB}}
+{{CodeEnd}}
+{{Small|Adapted from code by Terry Ritchie}}
+: '''NOTE: This procedure requires Char [[STRING]] array data created by the TextSave [[SUB]] from above to be run first!'''
+:* ''Xpos'' and ''Ypos'' parameters set the top left graphic start position coordinate of the text string. [[LOCATE]] cannot be used.
+:* ''FG'' and ''BG'' determine the text foreground and background colors respectively. If BG is 0, then no background color is used.
+:* ''Xsize'' and ''Ysize'' determines the size multiple increase of the letters. One is normal size, two is double size etc.
+:* ''text$'' is the text [[STRING]] that is to be printed. There will not be an error or screen roll if text goes out of the screen area!
+
+
+<p style="text-align: center">([[#toc|Return to Top]])</p>
+
+
+== Font and Unicode Conversion ==
+
+To convert different sized [[_FONT|fonts]] or [[Unicode]] characters, first determine the text block size to find how much data is required:
+{{CodeStart}}                           'Code must be run in QB64 ONLY!
+{{Cl|DEFINT}} A-Z
+{{Cl|DIM}} {{Cl|SHARED}} high%  'value is shared with both SUB procedures!
+DO
+  {{Cl|INPUT}} "Enter Screen mode 1, 2 or 7 to 13 or 256 for {{Cl|_NEWIMAGE}}: ", scr$
+  mode% = {{Cl|VAL}}(scr$)
+{{Cl|LOOP}} {{Cl|UNTIL}} mode% > 0
+{{Cl|SELECT CASE}} mode%
+  {{Cl|CASE}} 1, 2, 7 {{Cl|TO}} 13: {{Cl|SCREEN}} mode%
+  {{Cl|CASE}} 256: {{Cl|SCREEN}} {{Cl|_NEWIMAGE}}(800, 600, mode%)
+  {{Cl|CASE ELSE}}: {{Cl|PRINT}} "Invalid screen mode selected!": {{Cl|END}}
+{{Cl|END SELECT}}
+
+{{Cl|INPUT}} "Enter first name of TTF font to use or hit Enter for block size: ", TTFont$
+{{Cl|IF...THEN|IF}} {{Cl|LEN}}(TTFont$) {{Cl|THEN}} {{Cl|INPUT}} "Enter font height: ", hi$
+height% = {{Cl|VAL}}(hi$)
+{{Cl|IF...THEN|IF}} height% > 0 {{Cl|THEN}}
+  fnt& = {{Cl|_LOADFONT}}("C:\Windows\Fonts\" + TTFont$ + ".ttf", height%, style$)
+  {{Cl|IF...THEN|IF}} fnt& <= 0 {{Cl|THEN}} {{Cl|PRINT}} "Invalid Font handle!": {{Cl|END}}
+  {{Cl|_FONT}} fnt&
+{{Cl|END IF}}
+
+  'add {{Cl|Unicode}} {{Cl|Code Pages|Code Page}} data using {{Cl|_MAPUNICODE}} here:
+
+high% = {{Cl|_FONTHEIGHT}}: wid% = {{Cl|_PRINTWIDTH}}("W")
+{{Cl|DIM}} {{Cl|SHARED}} Char(0 {{Cl|TO}} 255, 0 {{Cl|TO}} high%) {{Cl|AS}} {{Cl|INTEGER}} 'size for integer {{Cl|MKI$}} strings up to 16 wide
+TextSave 'create character pixel data
+
+DisplayText 10, 20, 15, 2, 2, "This is a graphic test of font!"
+
+{{Cl|_PRINTSTRING}} (10, 120), "Actual text or font size =" + {{Cl|STR$}}(wid%) + " X" + {{Cl|STR$}}(high%)
+
+Char(0, 0) = high%  'place font height at start of array and file. Other dimension always 255
+ff = {{Cl|FREEFILE}}
+{{Cl|OPEN}} "FontText.bin" {{Cl|FOR}} {{Cl|OUTPUT}} {{Cl|AS}} #ff 'erase previous data
+{{Cl|CLOSE}} #ff
+{{Cl|OPEN}} "FontText.bin" {{Cl|FOR}} {{Cl|BINARY}} {{Cl|AS}} #ff
+{{Cl|PUT}} #ff, , Char()                'PUT the entire array into a BINARY file
+{{Cl|CLOSE}} #ff
+
+{{Cl|END}}
+
+{{Cl|SUB}} DisplayText (Xpos, Ypos, FG, Xsize, Ysize, text$)
+x = Xpos: y = Ypos: L = {{Cl|LEN}}(text$)
+{{Cl|FOR...NEXT|FOR}} character = 1 {{Cl|TO}} L 'go through text chars
+  tx = {{Cl|ASC (function)|ASC}}({{Cl|MID$ (function)|MID$}}(text$, character, 1))               'get each letter's ASCII value
+  wide% = Char(tx, high%): Xoff = wide% * Xsize     'get font width from high row
+  {{Cl|FOR...NEXT|FOR}} r% = 0 {{Cl|TO}} high% - 1                           'current row value
+    value% = Char(tx, r%)                           'row byte value
+    {{Cl|FOR...NEXT|FOR}} c% = 0 {{Cl|TO}} wide% - 1                         'cycle through bit values
+      {{Cl|IF...THEN|IF}} value% {{Cl|AND}} 2 ^ c% {{Cl|THEN}} 'if bit is on
+        {{Cl|LINE}} (x, y)-(x + Xsize - 1, y + Ysize - 1), FG, BF
+      {{Cl|END IF}}               'adapted from code by TerryRitchie @ www.QB64.net
+      x = x + Xsize                      'move x position
+    {{Cl|NEXT}} c%                              'next column bit
+    y = y + Ysize                        'move y position
+    x = Xpos                             'reset column position
+  {{Cl|NEXT}} r%
+  y = Ypos                               'reset y position
+  Xpos = Xpos + Xoff                     'set to next character column
+{{Cl|NEXT}} character
+{{Cl|END SUB}}
+
+{{Cl|SUB}} TextSave
+{{Cl|OUT}} {{Cl|&H}}3C8, 15: {{Cl|OUT}} {{Cl|&H}}3C9, 0: {{Cl|OUT}} {{Cl|&H}}3C9, 0: {{Cl|OUT}} {{Cl|&H}}3C9, 0 'print text as background color
+{{Cl|FOR...NEXT|FOR}} ascii% = 0 {{Cl|TO}} 255 'Draw map of each character
+  {{Cl|CLS}}
+  {{Cl|_PRINTSTRING}} (0, 0), {{Cl|CHR$}}(ascii%) '{{Cl|PRINT}} ASCII characters to top left corner
+  wide% = {{Cl|_PRINTWIDTH}}({{Cl|CHR$}}(ascii%))
+  {{Cl|FOR...NEXT|FOR}} row% = 0 {{Cl|TO}} high% - 1 'read row byte values
+    byte% = 0 'reset value every row
+    {{Cl|FOR...NEXT|FOR}} col% = wide% - 1 {{Cl|TO}} 0 {{Cl|STEP}} -1 'read pixels from right to left
+      byte% = byte% * 2 - ({{Cl|POINT}}(col%, row%) > 0) 'bit-packing with 2 ^ bit
+    {{Cl|NEXT}}
+    Char(ascii%, row%) = byte% 'convert row byte value to 2 byte {{Cl|MKI$}} character
+  {{Cl|NEXT}}
+  Char(ascii%, high%) = wide%  'place individual font widths into array high row
+{{Cl|NEXT}}
+{{Cl|PALETTE}} 'restore all palette colors
+{{Cl|END SUB}}
+{{CodeEnd}}
+{{Small|Code by Ted Weissgerber}}
+: ''Explanation:'' [[_PRINTWIDTH]] can read the pixel width of one character and can be used to measure non-monospace fonts.
+:If the character width is wider than 8 pixels, we can no longer store the exponent of two values in one [[_BYTE|byte]] or represent that byte as an [[ASCII]] character so we can use an [[INTEGER]] or [[LONG]] array to hold the values, which can be saved to file with [[PUT]].
+
+<center>'''Variable font widths'''</center>
+: Some fonts vary in width for every character so we can store ''wide&'' as a [[HEX$]] value in the ''high&'' array row value as we use 0 through ''high&'' - 1 to store the bit totals. Save the  ''high&'' [[_FONTHEIGHT]] value for the sub-procedures and to dimension an array!
+:'''This allows the use of DisplayText [[SUB]] in a QBasic program to read the data when you save the array data to a file.'''
+
+<p style="text-align: center">([[#toc|Return to Top]])</p>
+
+
+== Reading the Data File ==
+
+<center>'''Reading the file data in a QB64 program only'''</center>
+{{CodeStart}}
+{{Cl|DEFINT}} A-Z
+{{Cl|DIM}} {{Cl|SHARED}} high% 'must share with DisplayText SUB!
+{{Cl|SCREEN}} {{Cl|_NEWIMAGE}}(800, 600, 256)
+
+f = {{Cl|FREEFILE}}
+{{Cl|OPEN}} "FontText.bin" {{Cl|FOR...NEXT|FOR}} {{Cl|BINARY}} {{Cl|AS}} #f
+{{Cl|GET}} #f, , high%   'GET the first integer value as the second array dimension
+{{Cl|SEEK}} #f, 1        'SEEK moves back to the beginning of the file
+{{Cl|PRINT}} high%
+{{Cl|REDIM}} {{Cl|SHARED}} Char(0 {{Cl|TO}} 255, 0 {{Cl|TO}} high%) {{Cl|AS}} {{Cl|INTEGER}}  'Dynamic array
+{{Cl|GET}} #f, , Char()  'one GET moves all of the data back to the array once it is sized correctly
+{{Cl|CLOSE}} #f
+Char(0, 0) = 0
+
+DisplayText 10, 100, 12, 4, 4, "This is the font from the BIN file!"
+
+{{Cl|END}}
+
+{{Cl|SUB}} DisplayText (Xpos, Ypos, FG, Xsize, Ysize, text$)
+x = Xpos: y = Ypos: L = {{Cl|LEN}}(text$)
+{{Cl|FOR...NEXT|FOR}} character = 1 {{Cl|TO}} L                              'go through text chars
+  tx = {{Cl|ASC (function)|ASC}}({{Cl|MID$ (function)|MID$}}(text$, character, 1))               'get ASCII value
+  wide% = Char(tx, high%): Xoff = wide% * Xsize     'read variable font widths
+  {{Cl|FOR...NEXT|FOR}} r% = 0 {{Cl|TO}} high% - 1           'current row value
+    value% = Char(tx, r%)
+    {{Cl|FOR...NEXT|FOR}} c% = 0 {{Cl|TO}} wide% - 1        'cycle through bit values
+      {{Cl|IF...THEN|IF}} value% {{Cl|AND}} 2 ^ c% {{Cl|THEN}} 'if bit is on
+        {{Cl|LINE}} (x, y)-(x + Xsize - 1, y + Ysize - 1), FG, BF
+      {{Cl|END IF}}                'adapted from code by TerryRitchie @ www.QB64.net
+      x = x + Xsize                'move x position
+    {{Cl|NEXT}} c%                        'next bit
+    y = y + Ysize                  'move y position
+    x = Xpos                       'reset column position
+  {{Cl|NEXT}} r%
+  y = Ypos                         'reset y position
+  Xpos = Xpos + Xoff               'set to next character column
+{{Cl|NEXT}} character
+{{Cl|END SUB}}
+{{CodeEnd}}
+<center>''Note:'' Use empty parenthesis after the [[Arrays|array]] name to [[PUT]] # or [[GET]] # the entire array, even multi-dimensional ones.</center>
+
+
+<center>'''Reading the file data in a QBasic or QB64 program'''</center>
+{{CodeStart}}
+{{Cl|DEFINT}} A-Z
+{{Cl|SCREEN}} 12
+{{Cl|DIM}} {{Cl|SHARED}} high% 'must share with DisplayText SUB!
+
+f = {{Cl|FREEFILE}}
+{{Cl|OPEN}} "FontText.bin" {{Cl|FOR...NEXT|FOR}} {{Cl|BINARY}} {{Cl|AS}} #f
+{{Cl|GET}} #f, , high% '{{Cl|GET (graphics statement)|GET}} the first integer value as the second array dimension
+
+{{Cl|REDIM}} {{Cl|SHARED}} Char(0 {{Cl|TO}} 255, 0 {{Cl|TO}} high%) {{Cl|AS}} {{Cl|INTEGER}}  'Dynamic array
+ReadData (f)
+
+DisplayText 10, 100, 12, 4, 4, "This is the font from the BIN file!"
+
+{{Cl|END}}
+
+{{Cl|SUB}} ReadData (f)
+{{Cl|SEEK}} #f, 1                'SEEK moves back to the beginning of the file
+{{Cl|PRINT}} high%
+DO
+  {{Cl|FOR...NEXT|FOR}} row = 0 {{Cl|TO}} high%    'read each row as a group of 256 values
+    {{Cl|FOR...NEXT|FOR}} code = 0 {{Cl|TO}} 255   'read the row value for each character
+      {{Cl|GET}} #f, , valu%
+      {{Cl|IF...THEN|IF}} {{Cl|EOF}}(f) {{Cl|THEN}} {{Cl|EXIT DO}} 'prevents bad data
+      Char(code, row) = valu%
+  {{Cl|NEXT}}: {{Cl|NEXT}}
+{{Cl|LOOP}} {{Cl|UNTIL}} 1 = 1 'one time {{Cl|DO...LOOP|DO}} loop if End Of File
+{{Cl|CLOSE}} #f
+Char(0, 0) = 0          'remove the high% value from CHR$(0) array data
+{{Cl|END SUB}}
+
+{{Cl|SUB}} DisplayText (Xpos, Ypos, FG, Xsize, Ysize, text$)
+x = Xpos: y = Ypos: L = {{Cl|LEN}}(text$)
+{{Cl|FOR...NEXT|FOR}} character = 1 {{Cl|TO}} L                                    'go through text chars
+  tx = {{Cl|ASC (function)|ASC}}({{Cl|MID$ (function)|MID$}}(text$, character, 1))                     'get ASCII value
+  wide% = Char(tx, high%): Xoff = wide% * Xsize           'read variable font widths
+  {{Cl|FOR...NEXT|FOR}} r% = 0 {{Cl|TO}} high% - 1                                 'current row value
+    value% = Char(tx, r%)
+    {{Cl|FOR...NEXT|FOR}} c% = 0 {{Cl|TO}} wide% - 1 'cycle through bit values
+      {{Cl|IF...THEN|IF}} value% {{Cl|AND (boolean)|AND}} 2 ^ c% {{Cl|THEN}} 'if bit is on
+        {{Cl|LINE}} (x, y)-(x + Xsize - 1, y + Ysize - 1), FG, BF
+      {{Cl|END IF}}               'adapted from code by TerryRitchie @ www.QB64.net
+      x = x + Xsize               'move x position
+    {{Cl|NEXT}} 'next bit
+    y = y + Ysize 'move y position
+    x = Xpos 'reset column position
+  {{Cl|NEXT}} r%
+  y = Ypos 'reset y position
+  Xpos = Xpos + Xoff              'set to next character column
+{{Cl|NEXT}} character
+{{Cl|END SUB}}
+{{CodeEnd}}
+<center>The QB64 [[PUT]] [[BINARY]] file can be read to the array by reading the row values for all of the characters as above.</center>
+
+<center>'''The average font file with 256 characters is less than 20 KB in size!'''</center>
+
+
+<p style="text-align: center">([[#toc|Return to Top]])</p>
+
+
+{{PageSeeAlso}}
+* [[_PRINTSTRING]], [[_PRINTWIDTH]]
+* [[_LOADFONT]], [[_FONTHEIGHT]]
+* [[_MAPUNICODE]], [[_CONTROLCHR]]
+* [[Boolean]], [[AND]]
+* [[ASCII]], [[Unicode]], [[Code Pages]]
+
+
+{{PageReferences}}

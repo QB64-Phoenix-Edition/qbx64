@@ -1,0 +1,4 @@
+if(oldstr4036){
+if(oldstr4036->fixed)qbs_set(oldstr4036,_SUB_WRITEBUFFERS_STRING_SBNAME);
+qbs_free(_SUB_WRITEBUFFERS_STRING_SBNAME);
+}
