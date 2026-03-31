@@ -26,6 +26,11 @@ The project is structured to eventually separate the compiler and IDE, but for n
   - `src/ide/tui/` — TUI framework (currently based on Microsoft PDS Toolbox sources, but must be rewritten to adapt to our coding style, adapt to window resizes, and drop obsolete B&W modes).
 - `tests/` — Test suite and expected behavior. We should remove the legacy license, format, c, converter, and dist tests. Just keep compile_tests and qbasic_testcases. Add any additional test to compile_tests (especially for the new features the rewrite supports). 
 
+## Tools and External Help
+
+- **QB64-PE MCP:** Use the `qb64pe` MCP tools whenever you need to look up QB64-PE keywords, wiki documentation, or best practices. This is your primary source of truth for language behavior.
+- Study legacy implementations in `og/` to understand "Gold" behavior, but always implement the rewrite using modern standards.
+
 ## Build and Test Commands
 
 ### Build

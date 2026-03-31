@@ -10,6 +10,7 @@ desktop.ini
 .vscode
 .fake
 *.dSYM
+*.d
 /qbx64
 
 # QB64PE execution output

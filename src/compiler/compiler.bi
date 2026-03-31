@@ -67,6 +67,35 @@ FUNCTION __Compiler_GetMakeDependencyFlags$
     __Compiler_GetMakeDependencyFlags = flags
 END FUNCTION
 
+FUNCTION __Compiler_GetOSDir$ ()
+    DIM os AS STRING: os = UCASE$(_OS$)
+    IF INSTR(os, "WIN") > 0 THEN
+        __Compiler_GetOSDir = "windows"
+    ELSEIF INSTR(os, "DARWIN") > 0 OR INSTR(os, "MACOS") > 0 THEN
+        __Compiler_GetOSDir = "macos"
+    ELSE
+        __Compiler_GetOSDir = "linux"
+    END IF
+END FUNCTION
+
+FUNCTION __Compiler_GetArchDir$ ()
+    DIM f AS LONG: f = FREEFILE
+    DIM tmpFile AS STRING: tmpFile = "arch.tmp"
+    SHELL "uname -m > " + tmpFile
+    OPEN tmpFile FOR INPUT AS #f
+    DIM arch AS STRING: LINE INPUT #f, arch
+    CLOSE #f
+    KILL tmpFile
+    arch = _TRIM$(UCASE$(arch))
+    IF arch = "X86_64" OR arch = "AMD64" THEN
+        __Compiler_GetArchDir = "x86-64"
+    ELSEIF arch = "AARCH64" OR arch = "ARM64" THEN
+        __Compiler_GetArchDir = "aarch64"
+    ELSE
+        __Compiler_GetArchDir = arch
+    END IF
+END FUNCTION
+
 SUB Compiler_BuildBinary
     Logger_Info "Building binary..."
 
@@ -74,21 +103,46 @@ SUB Compiler_BuildBinary
     IF LEN(CLI_OutputFile) > 0 THEN
         outExe = CLI_OutputFile
     ELSE
-        ' Default output name (remove extension from sourceFile)
-        ' For now just "a.out" or "test"
-        outExe = "a.out"
+        ' Default output name
+        outExe = "qbx_out"
+        IF INSTR(UCASE$(_OS$), "WIN") > 0 THEN outExe = outExe + ".exe"
     END IF
 
-    DIM cmd AS STRING
-    ' We use the Makefile to build the final binary
-    ' qbx.cpp includes our generated files in internal/temp
-    DIM depFlags AS STRING: depFlags = __Compiler_GetMakeDependencyFlags
+    DIM osDir AS STRING: osDir = __Compiler_GetOSDir
+    DIM archDir AS STRING: archDir = __Compiler_GetArchDir
+    DIM libDir AS STRING: libDir = _STARTDIR$ + "lib"
+    DIM rtlDir AS STRING: rtlDir = libDir + "/rtl/" + archDir + "/" + osDir
+    DIM raylibLibDir AS STRING: raylibLibDir = libDir + "/raylib/lib/" + archDir + "/" + osDir
+    DIM raylibIncDir AS STRING: raylibIncDir = libDir + "/raylib/include"
+    DIM qbxIncDir AS STRING: qbxIncDir = _STARTDIR$ + "inc"
 
-    cmd = "make -j22 OS=lnx EXE=" + _CHR_QUOTE + outExe + _CHR_QUOTE + depFlags
+    DIM cmd AS STRING
+    cmd = "g++ -std=gnu++20 -O2 "
+    cmd = cmd + "-I" + _CHR_QUOTE + qbxIncDir + _CHR_QUOTE + " "
+    cmd = cmd + "-I" + _CHR_QUOTE + raylibIncDir + _CHR_QUOTE + " "
+    cmd = cmd + "-I" + _CHR_QUOTE + libDir + "/src" + _CHR_QUOTE + " "
+    cmd = cmd + _CHR_QUOTE + CodegenCpp_GeneratedFile + _CHR_QUOTE + " "
+    cmd = cmd + "-L" + _CHR_QUOTE + rtlDir + _CHR_QUOTE + " -lqbx64 "
+    cmd = cmd + "-L" + _CHR_QUOTE + raylibLibDir + _CHR_QUOTE + " -lraylib "
+
+    IF osDir = "linux" THEN
+        cmd = cmd + "-lGL -lm -lpthread -ldl -lrt -lX11 "
+    ELSEIF osDir = "macos" THEN
+        cmd = cmd + "-framework CoreVideo -framework IOKit -framework Cocoa -framework GLUT -framework OpenGL "
+    ELSEIF osDir = "windows" THEN
+        cmd = cmd + "-lopengl32 -lgdi32 -lwinmm "
+    END IF
+
+    cmd = cmd + "-o " + _CHR_QUOTE + outExe + _CHR_QUOTE
 
     Logger_Info "Executing: " + cmd
 
     DIM result AS LONG: result = SHELL(cmd)
+
+    IF CLI_Verbose = _FALSE THEN
+        IF _FILEEXISTS(CodegenCpp_GeneratedFile) THEN KILL CodegenCpp_GeneratedFile
+    END IF
+
     IF result <> 0 THEN
         Logger_Error "C++ compilation failed with code" + STR$(result)
         SYSTEM 1

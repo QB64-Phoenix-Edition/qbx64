@@ -3,7 +3,7 @@
 
 CXX ?= g++
 AR ?= ar
-CXXFLAGS := -std=gnu++20 -Wall -Wextra
+CXXFLAGS := -std=gnu++20 -Wall -Wextra -MMD -Ilib/raylib/include -Ilib/src
 LDFLAGS := 
 
 ifeq ($(OS),Windows_NT)
@@ -59,10 +59,13 @@ $(RTL_TARGET): $(RTL_OBJS)
 lib/src/%.o: lib/src/%.cpp
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
+COMPILER_SRCS := src/qbx64.bas $(wildcard src/compiler/*.bi) $(wildcard src/ide/*.bi) $(wildcard src/ide/tui/*.bi)
+
 compiler: $(COMPILER_BIN)
 
-$(COMPILER_BIN): src/qbx64.bas
-	og/qb64pe/qb64pe -x -e -w -q src/qbx64.bas -o $(COMPILER_BIN)
+$(COMPILER_BIN): $(COMPILER_SRCS)
+	og/qb64pe/qb64pe -e -q -x -w src/qbx64.bas -o $(COMPILER_BIN)
+
 
 test: compiler
 	./tests/run_tests.sh

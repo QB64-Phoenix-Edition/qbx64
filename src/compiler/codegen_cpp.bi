@@ -3,6 +3,29 @@ $INCLUDEONCE
 '$INCLUDE:'symbols.bi'
 '$INCLUDE:'parser.bi'
 
+DIM SHARED CodegenCpp_GeneratedFile AS STRING
+
+FUNCTION __CodegenCpp_GetRandomName$ ()
+    STATIC seeded AS _BYTE
+    IF seeded = _FALSE THEN
+        RANDOMIZE TIMER
+        seeded = _TRUE
+    END IF
+    DIM result AS STRING
+    DIM i AS LONG
+    FOR i = 1 TO 12
+        DIM c AS LONG: c = INT(RND * 62)
+        IF c < 10 THEN
+            result = result + CHR$(48 + c)
+        ELSEIF c < 36 THEN
+            result = result + CHR$(65 + c - 10)
+        ELSE
+            result = result + CHR$(97 + c - 36)
+        END IF
+    NEXT
+    __CodegenCpp_GetRandomName = result
+END FUNCTION
+
 DIM SHARED __CodegenCpp_LocalDeclCount AS LONG
 REDIM SHARED __CodegenCpp_LocalDeclNames(0 TO 0) AS STRING
 REDIM SHARED __CodegenCpp_LoopExitKinds(0 TO 0) AS STRING
@@ -4244,25 +4267,29 @@ SUB __CodegenCpp_GenerateProcedures (nodeIdx AS LONG, f AS LONG)
     END SELECT
 END SUB
 
-SUB __CodegenCpp_WriteMainErrFile
-    DIM text AS STRING: text = "if (!error_handler_history) error_handler_history = qbs_new(0, 0);" + _CHR_LF
-    text = text + "if (error_occurred){ error_occurred=0;" + _CHR_LF
+SUB __CodegenCpp_GenerateMainErrCode (f AS LONG)
+    PRINT #f, "if (!error_handler_history) error_handler_history = qbs_new(0, 0);"
+    PRINT #f, "if (error_occurred){ error_occurred=0;"
 
     DIM i AS LONG
     FOR i = 1 TO __CodegenCpp_ErrorHandlerCount
         IF LEN(__CodegenCpp_ErrorHandlerLabelNames(i)) > 0 THEN
-            text = text + "if (error_goto_line==" + _TRIM$(STR$(__CodegenCpp_ErrorHandlerIds(i))) + "){error_handling=1; goto " + __CodegenCpp_GetLabelCName(__CodegenCpp_ErrorHandlerLabelNames(i)) + ";}" + _CHR_LF
+            PRINT #f, "if (error_goto_line==" + _TRIM$(STR$(__CodegenCpp_ErrorHandlerIds(i))) + "){error_handling=1; goto " + __CodegenCpp_GetLabelCName(__CodegenCpp_ErrorHandlerLabelNames(i)) + ";}"
         END IF
     NEXT
 
-    text = text + "exit(99);" + _CHR_LF
-    text = text + "}"
-
-    __CodegenCpp_WriteFile "internal/temp/mainerr.txt", text
+    PRINT #f, "exit(99);"
+    PRINT #f, "}"
 END SUB
 
 SUB CodegenCpp_Process
     Logger_Info "CodegenCpp_Process"
+
+    DIM sourceDir AS STRING: sourceDir = __CLI_GetDirectoryPath(CLI_SourceFile)
+    DIM randomName AS STRING: randomName = __CodegenCpp_GetRandomName
+    CodegenCpp_GeneratedFile = sourceDir + randomName + ".cpp"
+    Logger_Info "Generating C++ to: " + CodegenCpp_GeneratedFile
+
     DIM consoleEnabled AS LONG: consoleEnabled = _IIF(__Preprocessor_ConsoleMode > 0, 1, 0)
     DIM consoleOnly AS _BYTE: consoleOnly = (__Preprocessor_ConsoleMode = 2)
     DIM screenHideStartup AS LONG: screenHideStartup = _IIF(__Preprocessor_ScreenHide, 1, 0)
@@ -4274,63 +4301,51 @@ SUB CodegenCpp_Process
     __CodegenCpp_AssignErrorHandlerIds Parser_ASTRoot
 
     __CodegenCpp_BuildDataTables Parser_ASTRoot
-    
-    ' Generate all required files
-    DIM fg AS LONG: fg = FREEFILE
-    OPEN "internal/temp/global.txt" FOR OUTPUT AS #fg
-    PRINT #fg, "struct __qb64pe_float { uint8_t bytes[" + __CodegenCpp_GetTypeSizeExpr(SYMBOLS_TYPE_FLOAT) + "]{}; __qb64pe_float() = default; __qb64pe_float(long double value) { memset(bytes, 0, sizeof(bytes)); memcpy(bytes, &value, sizeof(value)); } operator long double() const { long double value = 0; memcpy(&value, bytes, sizeof(value)); return value; } };"
-    PRINT #fg, "int32 console=" + _TRIM$(STR$(consoleEnabled)) + ";"
-    PRINT #fg, "int32 screen_hide_startup=" + _TRIM$(STR$(screenHideStartup)) + ";"
-    PRINT #fg, "int32 asserts=" + _TRIM$(STR$(assertsEnabled)) + ";"
-    PRINT #fg, "int32 vwatch=0;"
-    __CodegenCpp_WriteDataGlobals fg
-    PRINT #fg, "extern uint32 r;"
-    PRINT #fg, "static inline mem_block __qb64pe_make_mem_block(intptr_t offset, intptr_t size, int32_t type, intptr_t elementsize) { mem_block block = func__mem_at_offset(offset, size); block.type = type; block.elementsize = elementsize; return block; }"
-    PRINT #fg, "static inline void __qb64pe_memput(mem_block *blk, intptr_t off, void *src, intptr_t bytes) { void *dst = func__memget(blk, off, bytes); if (dst != NULL) memcpy(dst, src, bytes); }"
-    PRINT #fg, "static inline void __qb64pe_memget(mem_block *blk, intptr_t off, void *dst, intptr_t bytes) { void *src = func__memget(blk, off, bytes); if (src != NULL) memcpy(dst, src, bytes); }"
-    PRINT #fg, "static inline void __qb64pe_memput_string(mem_block *blk, intptr_t off, qbs *src) { if (src != NULL) { intptr_t bytes = qbs_len(src); void *dst = func__memget(blk, off, bytes); if (dst != NULL && bytes > 0) memcpy(dst, src->chr, bytes); } }"
-    PRINT #fg, "static inline void __qb64pe_memget_string(mem_block *blk, intptr_t off, qbs *dst) { if (dst != NULL) { intptr_t bytes = qbs_len(dst); void *src = func__memget(blk, off, bytes); if (src != NULL && bytes > 0) memcpy(dst->chr, src, bytes); } }"
-    PRINT #fg, "static inline void __qb64pe_assign_string(qbs **target, qbs *source) { if (target == NULL) return; if (*target == NULL || *target == nothingstring) *target = qbs_new(0, 0); qbs_set(*target, source != NULL ? source : nothingstring); }"
-    PRINT #fg, "static inline void __qb64pe_init_fixed(qbs **target, int32_t length) { if (target == NULL) return; if (*target == NULL || *target == nothingstring) { *target = qbs_new(length, 0); (*target)->fixed = 1; } }"
-    PRINT #fg, "static inline void __qb64pe_assign_fixed(qbs **target, int32_t length, qbs *source) { __qb64pe_init_fixed(target, length); qbs_set(*target, source != NULL ? source : nothingstring); }"
-    PRINT #fg, "static inline qbs *__qb64pe_ensure_string_target(qbs **target) { if (target == NULL) return nothingstring; if (*target == NULL || *target == nothingstring) *target = qbs_new(0, 0); return *target; }"
-    PRINT #fg, "static inline qbs *__qb64pe_ensure_fixed_string_target(qbs **target, int32_t length) { __qb64pe_init_fixed(target, length); return target != NULL ? *target : nothingstring; }"
-    PRINT #fg, "static inline void __qb64pe_init_qbs_array(qbs **values, intptr_t start, intptr_t count) { if (values == NULL) return; for (intptr_t i = start; i < count; ++i) values[i] = nothingstring; }"
-    PRINT #fg, "static inline void __qb64pe_free_qbs_range(qbs **values, intptr_t start, intptr_t count) { if (values == NULL) return; for (intptr_t i = start; i < count; ++i) if (values[i] != NULL && values[i] != nothingstring) qbs_free(values[i]); }"
-    PRINT #fg, "static inline void *__qb64pe_redim_preserve(void *ptr, intptr_t oldCount, intptr_t newCount, intptr_t elementSize) { if (ptr == NULL) return calloc((size_t)newCount, (size_t)elementSize); void *resized = realloc(ptr, (size_t)(newCount * elementSize)); if (resized != NULL && newCount > oldCount) memset(((uint8_t*)resized) + oldCount * elementSize, 0, (size_t)((newCount - oldCount) * elementSize)); return resized; }"
-    PRINT #fg, "static inline int64_t __qb64pe_norm_sbit(int64_t value, int32_t bits) { if (bits <= 1) return (value & 1ll) ? -1ll : 0ll; if (bits >= 64) return value; uint64_t mask = (1ull << bits) - 1ull; uint64_t raw = ((uint64_t)value) & mask; if (raw & (1ull << (bits - 1))) raw |= ~mask; return (int64_t)raw; }"
-    PRINT #fg, "static inline uint64_t __qb64pe_norm_ubit(uint64_t value, int32_t bits) { if (bits <= 1) return value & 1ull; if (bits >= 64) return value; return value & ((1ull << bits) - 1ull); }"
-    PRINT #fg, "static inline qbs *__qb64pe_quote_qbs(qbs *value) { return qbs_add(qbs_add(qbs_new_txt_len(" + _CHR_QUOTE + "\042" + _CHR_QUOTE + ", 1), value), qbs_new_txt_len(" + _CHR_QUOTE + "\042" + _CHR_QUOTE + ", 1)); }"
-    PRINT #fg, "static inline qbs *__qb64pe_write_number_qbs(qbs *value) { return qbs_ltrim(value); }"
-    PRINT #fg, "static inline qbs *__qb64pe_print_number_qbs(qbs *value) { return qbs_add(value, qbs_new_txt_len(" + _CHR_QUOTE + " " + _CHR_QUOTE + ", 1)); }"
-    PRINT #fg, "static inline void __qb64pe_print_console_item(qbs *value, int32_t useMakeFit) { if (useMakeFit) makefit(value); qbs_print(value, 0); }"
-    PRINT #fg, "static inline long double func_sin(long double value) { return std::sin(value); }"
-    PRINT #fg, "static inline long double func_cos(long double value) { return std::cos(value); }"
-    PRINT #fg, "static inline long double func_tan(long double value) { return std::tan(value); }"
-    PRINT #fg, "static inline long double func_atn(long double value) { return std::atan(value); }"
-    __CodegenCpp_GenerateGlobals Parser_ASTRoot, fg
-    __CodegenCpp_GenUdtInitFns fg
-    __CodegenCpp_GenerateProcedures Parser_ASTRoot, fg
-    CLOSE #fg
-    
-    __CodegenCpp_WriteFile "internal/temp/regsf.txt", ""
-    __CodegenCpp_WriteFile "internal/temp/dyninfo.txt", "ScreenResize=0; ScreenResizeScale=0;"
-    __CodegenCpp_WriteFile "internal/temp/clear.txt", ""
-    __CodegenCpp_WriteFile "internal/temp/inpchain.txt", ""
-    __CodegenCpp_WriteFile "internal/temp/onstrig.txt", ""
-    __CodegenCpp_WriteFile "internal/temp/onkey.txt", ""
-    __CodegenCpp_WriteFile "internal/temp/ontimer.txt", ""
-    __CodegenCpp_WriteFile "internal/temp/maindata.txt", ""
-    __CodegenCpp_WriteMainErrFile
-    __CodegenCpp_WriteFile "internal/temp/runline.txt", ""
-    __CodegenCpp_WriteFile "internal/temp/ontimerj.txt", ""
-    __CodegenCpp_WriteFile "internal/temp/onkeyj.txt", ""
-    __CodegenCpp_WriteFile "internal/temp/onstrigj.txt", ""
-    
-    ' Generate main.txt
+
     DIM f AS LONG: f = FREEFILE
-    OPEN "internal/temp/main.txt" FOR OUTPUT AS #f
-    
+    OPEN CodegenCpp_GeneratedFile FOR OUTPUT AS #f
+
+    PRINT #f, "// Generated by QBX64 Compiler"
+    PRINT #f, "#include " + CHR$(34) + "qbx64.hpp" + CHR$(34)
+    PRINT #f, "#include " + CHR$(34) + "qbx_string.hpp" + CHR$(34)
+    PRINT #f, ""
+
+    PRINT #f, "struct __qb64pe_float { uint8_t bytes[" + __CodegenCpp_GetTypeSizeExpr(SYMBOLS_TYPE_FLOAT) + "]{}; __qb64pe_float() = default; __qb64pe_float(long double value) { memset(bytes, 0, sizeof(bytes)); memcpy(bytes, &value, sizeof(value)); } operator long double() const { long double value = 0; memcpy(&value, bytes, sizeof(value)); return value; } };"
+    PRINT #f, "int32_t console=" + _TRIM$(STR$(consoleEnabled)) + ";"
+    PRINT #f, "int32_t screen_hide_startup=" + _TRIM$(STR$(screenHideStartup)) + ";"
+    PRINT #f, "int32_t asserts=" + _TRIM$(STR$(assertsEnabled)) + ";"
+    PRINT #f, "int32_t vwatch=0;"
+    __CodegenCpp_WriteDataGlobals f
+    PRINT #f, "extern uint32_t r;"
+    PRINT #f, "static inline mem_block __qb64pe_make_mem_block(intptr_t offset, intptr_t size, int32_t type, intptr_t elementsize) { mem_block block = func__mem_at_offset(offset, size); block.type = type; block.elementsize = elementsize; return block; }"
+    PRINT #f, "static inline void __qb64pe_memput(mem_block *blk, intptr_t off, void *src, intptr_t bytes) { void *dst = func__memget(blk, off, bytes); if (dst != NULL) memcpy(dst, src, bytes); }"
+    PRINT #f, "static inline void __qb64pe_memget(mem_block *blk, intptr_t off, void *dst, intptr_t bytes) { void *src = func__memget(blk, off, bytes); if (src != NULL) memcpy(dst, src, bytes); }"
+    PRINT #f, "static inline void __qb64pe_memput_string(mem_block *blk, intptr_t off, qbs *src) { if (src != NULL) { intptr_t bytes = qbs_len(src); void *dst = func__memget(blk, off, bytes); if (dst != NULL && bytes > 0) memcpy(dst, src->chr, bytes); } }"
+    PRINT #f, "static inline void __qb64pe_memget_string(mem_block *blk, intptr_t off, qbs *dst) { if (dst != NULL) { intptr_t bytes = qbs_len(dst); void *src = func__memget(blk, off, bytes); if (src != NULL && bytes > 0) memcpy(dst->chr, src, bytes); } }"
+    PRINT #f, "static inline void __qb64pe_assign_string(qbs **target, qbs *source) { if (target == NULL) return; if (*target == NULL || *target == nothingstring) *target = qbs_new(0, 0); qbs_set(*target, source != NULL ? source : nothingstring); }"
+    PRINT #f, "static inline void __qb64pe_init_fixed(qbs **target, int32_t length) { if (target == NULL) return; if (*target == NULL || *target == nothingstring) { *target = qbs_new(length, 0); (*target)->fixed = 1; } }"
+    PRINT #f, "static inline void __qb64pe_assign_fixed(qbs **target, int32_t length, qbs *source) { __qb64pe_init_fixed(target, length); qbs_set(*target, source != NULL ? source : nothingstring); }"
+    PRINT #f, "static inline qbs *__qb64pe_ensure_string_target(qbs **target) { if (target == NULL) return nothingstring; if (*target == NULL || *target == nothingstring) *target = qbs_new(0, 0); return *target; }"
+    PRINT #f, "static inline qbs *__qb64pe_ensure_fixed_string_target(qbs **target, int32_t length) { __qb64pe_init_fixed(target, length); return target != NULL ? *target : nothingstring; }"
+    PRINT #f, "static inline void __qb64pe_init_qbs_array(qbs **values, intptr_t start, intptr_t count) { if (values == NULL) return; for (intptr_t i = start; i < count; ++i) values[i] = nothingstring; }"
+    PRINT #f, "static inline void __qb64pe_free_qbs_range(qbs **values, intptr_t start, intptr_t count) { if (values == NULL) return; for (intptr_t i = start; i < count; ++i) if (values[i] != NULL && values[i] != nothingstring) qbs_free(values[i]); }"
+    PRINT #f, "static inline void *__qb64pe_redim_preserve(void *ptr, intptr_t oldCount, intptr_t newCount, intptr_t elementSize) { if (ptr == NULL) return (void *)calloc((size_t)newCount, (size_t)elementSize); void *resized = realloc(ptr, (size_t)(newCount * elementSize)); if (resized != NULL && newCount > oldCount) memset(((uint8_t*)resized) + oldCount * elementSize, 0, (size_t)((newCount - oldCount) * elementSize)); return resized; }"
+    PRINT #f, "static inline int64_t __qb64pe_norm_sbit(int64_t value, int32_t bits) { if (bits <= 1) return (value & 1ll) ? -1ll : 0ll; if (bits >= 64) return value; uint64_t mask = (1ull << bits) - 1ull; uint64_t raw = ((uint64_t)value) & mask; if (raw & (1ull << (bits - 1))) raw |= ~mask; return (int64_t)raw; }"
+    PRINT #f, "static inline uint64_t __qb64pe_norm_ubit(uint64_t value, int32_t bits) { if (bits <= 1) return value & 1ull; if (bits >= 64) return value; return value & ((1ull << bits) - 1ull); }"
+    PRINT #f, "static inline qbs *__qb64pe_quote_qbs(qbs *value) { return qbs_add(qbs_add(qbs_new_txt_len(" + CHR$(34) + CHR$(34) + CHR$(34) + CHR$(34) + ", 1), value), qbs_new_txt_len(" + CHR$(34) + CHR$(34) + CHR$(34) + CHR$(34) + ", 1)); }"
+    PRINT #f, "static inline qbs *__qb64pe_write_number_qbs(qbs *value) { return qbs_ltrim(value); }"
+    PRINT #f, "static inline qbs *__qb64pe_print_number_qbs(qbs *value) { return qbs_add(value, qbs_new_txt_len(" + CHR$(34) + " " + CHR$(34) + ", 1)); }"
+    PRINT #f, "static inline void __qb64pe_print_console_item(qbs *value, int32_t useMakeFit) { if (useMakeFit) makefit(value); qbs_print(value, 0); }"
+    PRINT #f, "static inline long double func_sin(long double value) { return std::sin(value); }"
+    PRINT #f, "static inline long double func_cos(long double value) { return std::cos(value); }"
+    PRINT #f, "static inline long double func_tan(long double value) { return std::tan(value); }"
+    PRINT #f, "static inline long double func_atn(long double value) { return std::atan(value); }"
+
+    __CodegenCpp_GenerateGlobals Parser_ASTRoot, f
+    __CodegenCpp_GenUdtInitFns f
+    __CodegenCpp_GenerateProcedures Parser_ASTRoot, f
+
+    PRINT #f, "void qbx_main() {"
     PRINT #f, "// Logic starts here"
     IF consoleOnly THEN
         PRINT #f, "sub__dest(func__console());"
@@ -4343,10 +4358,11 @@ SUB CodegenCpp_Process
     __CodegenCpp_GenerateLocalDecls Parser_ASTRoot, f, _TRUE
     __CodegenCpp_GenerateGlobalInitializers Parser_ASTRoot, f
     __CodegenCpp_GenerateNode Parser_ASTRoot, f
-    
+
     PRINT #f, "sub_end();"
     PRINT #f, "return;"
     PRINT #f, "}"
+
     PRINT #f, "qbs *func__compdate() {"
     PRINT #f, "return qbs_new_txt(__DATE__);"
     PRINT #f, "}"
@@ -4354,8 +4370,8 @@ SUB CodegenCpp_Process
     PRINT #f, "return qbs_new_txt(__TIME__);"
     PRINT #f, "}"
     PRINT #f, "qbs *func__compvers() {"
-    PRINT #f, "return qbs_new_txt(" + _CHR_QUOTE + __CodegenCpp_EscapeString("QB64-PE v" + compilerVersion) + _CHR_QUOTE + ");"
+    PRINT #f, "return qbs_new_txt(" + CHR$(34) + __CodegenCpp_EscapeString("QBX64 v" + compilerVersion) + CHR$(34) + ");"
     PRINT #f, "}"
-    
+
     CLOSE #f
 END SUB

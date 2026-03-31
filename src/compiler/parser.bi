@@ -406,13 +406,13 @@ END FUNCTION
 
 FUNCTION __Parser_IsSupportSourceFile%% (fileName AS STRING)
     DIM fileUpper AS STRING: fileUpper = UCASE$(fileName)
-    __Parser_IsSupportSourceFile = (INSTR(fileUpper, "INTERNAL/SUPPORT/") > 0)
+    __Parser_IsSupportSourceFile = (INSTR(fileUpper, "INC/INTERNAL/") > 0)
 END FUNCTION
 
 FUNCTION __Parser_IsValidIdentifierName%% (nameWithSuffix AS STRING, fileName AS STRING)
     DIM baseName AS STRING: baseName = __Symbols_StripSuffix(nameWithSuffix)
     DIM nameLength AS LONG: nameLength = LEN(baseName)
-    IF nameLength = 0 _ORELSE nameLength > 40 THEN EXIT FUNCTION
+    IF nameLength = 0 OR nameLength > 40 THEN EXIT FUNCTION
 
     IF NOT __Parser_IsSupportSourceFile(fileName) THEN
         IF nameLength >= 2 THEN
@@ -420,33 +420,28 @@ FUNCTION __Parser_IsValidIdentifierName%% (nameWithSuffix AS STRING, fileName AS
         END IF
     END IF
 
-    DIM hasAlphabetLetter AS _BYTE
-    DIM trailingUnderscore AS _BYTE
-    DIM lastWasDot AS _BYTE
+    DIM hasAlphabetLetter AS _BYTE: hasAlphabetLetter = _FALSE
     DIM i AS LONG
     FOR i = 1 TO nameLength
         DIM c AS LONG: c = ASC(baseName, i)
-        IF c = 46 THEN
-            IF i = 1 _ORELSE i = nameLength _ORELSE lastWasDot THEN EXIT FUNCTION
-            trailingUnderscore = _FALSE
-            lastWasDot = _TRUE
-        ELSEIF __Lexer_IsDigit(c) THEN
-            trailingUnderscore = _FALSE
-            lastWasDot = _FALSE
-            IF NOT hasAlphabetLetter THEN EXIT FUNCTION
-        ELSEIF c = _ASC_UNDERSCORE THEN
-            trailingUnderscore = _TRUE
-            lastWasDot = _FALSE
-        ELSEIF __Lexer_IsAlpha(c) THEN
+        IF (c >= 65 AND c <= 90) OR (c >= 97 AND c <= 122) THEN
             hasAlphabetLetter = _TRUE
-            trailingUnderscore = _FALSE
-            lastWasDot = _FALSE
+        ELSEIF (c >= 48 AND c <= 57) THEN
+            ' Digit is fine
+        ELSEIF c = 95 THEN
+            ' Underscore is fine
+        ELSEIF c = 46 THEN
+            ' Dot is fine
+            IF i = 1 OR i = nameLength THEN EXIT FUNCTION
         ELSE
             EXIT FUNCTION
         END IF
     NEXT
 
-    IF trailingUnderscore _ORELSE lastWasDot THEN EXIT FUNCTION
+    IF NOT hasAlphabetLetter THEN EXIT FUNCTION
+
+    DIM lastC AS LONG: lastC = ASC(baseName, nameLength)
+    IF lastC = 95 OR lastC = 46 THEN EXIT FUNCTION
 
     __Parser_IsValidIdentifierName = _TRUE
 END FUNCTION
