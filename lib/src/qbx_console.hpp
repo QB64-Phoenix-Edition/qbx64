@@ -11,24 +11,24 @@ public:
     // Basic print functions using overloading for different types
     static void Print(const String& s, bool newline = true);
     static void Print(qbs* s, bool newline = true);
-    static void Print(Int64 i, bool newline = true);
-    static void Print(Float128 f, bool newline = true);
+    static void Print(int64_t i, bool newline = true);
+    static void Print(long double f, bool newline = true);
     static void Print(bool b, bool newline = true);
 
     // Handle empty PRINT (just a newline)
     static void PrintNewline();
 
     // Placeholder for TAB and SPC
-    static void PrintTab(Int32 column = -1);
-    static void PrintSpc(Int32 count);
+    static void PrintTab(int32_t column = -1);
+    static void PrintSpc(int32_t count);
 
     // Console control
-    static void Locate(Int32 row, Int32 col, bool visible = true);
+    static void Locate(int32_t row, int32_t col, bool visible = true);
     static void Cls();
     
     // Screen information
-    static Int32 Width();
-    static Int32 Height();
+    static int32_t Width();
+    static int32_t Height();
 };
 
 } // namespace qbx64

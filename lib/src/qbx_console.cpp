@@ -20,15 +20,15 @@ void Console::Print(qbs* s, bool newline) {
     }
 }
 
-void Console::Print(Int64 i, bool newline) {
+void Console::Print(int64_t i, bool newline) {
     std::cout << i << " ";
     if (newline) {
         std::cout << std::endl;
     }
 }
 
-void Console::Print(Float128 f, bool newline) {
-    std::cout << static_cast<long double>(f) << " ";
+void Console::Print(long double f, bool newline) {
+    std::cout << f << " ";
     if (newline) {
         std::cout << std::endl;
     }
@@ -45,7 +45,7 @@ void Console::PrintNewline() {
     std::cout << std::endl;
 }
 
-void Console::PrintTab(Int32 column) {
+void Console::PrintTab(int32_t column) {
     // Basic implementation for now
     if (column < 0) {
         // Handle comma-separated PRINT (tab zones)
@@ -57,7 +57,7 @@ void Console::PrintTab(Int32 column) {
     }
 }
 
-void Console::PrintSpc(Int32 count) {
+void Console::PrintSpc(int32_t count) {
     if (count > 0) {
         std::cout << std::string(count, ' ');
     }
@@ -73,12 +73,11 @@ void Console::Cls() {
     // TODO: Implement actual screen clearing using Raylib or ANSI escapes
 }
 
-
-Int32 Console::Width() {
+int32_t Console::Width() {
     return 80; // Placeholder
 }
 
-Int32 Console::Height() {
+int32_t Console::Height() {
     return 25; // Placeholder
 }
 

@@ -37,4 +37,12 @@ private:
     std::string m_data;
 };
 
+template<>
+inline qbs* DataStore::Read<qbs*>() {
+    if (m_index >= (intptr_t)m_data.size()) return nothingstring;
+    std::any val = m_data[m_index++];
+    if (val.type() == typeid(qbs*)) return std::any_cast<qbs*>(val);
+    return nothingstring;
+}
+
 } // namespace qbx64

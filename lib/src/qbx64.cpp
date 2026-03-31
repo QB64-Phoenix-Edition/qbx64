@@ -24,6 +24,20 @@ int32_t error_handling = 0;
 int32_t error_err = 0;
 int32_t error_retry = 0;
 
+// DataStore implementation
+std::vector<std::any> DataStore::m_data;
+intptr_t DataStore::m_index = 0;
+
+void DataStore::Add(std::any value) {
+    m_data.push_back(value);
+}
+
+void DataStore::Restore(intptr_t index) {
+    m_index = index;
+    if (m_index < 0) m_index = 0;
+    if (m_index > (intptr_t)m_data.size()) m_index = m_data.size();
+}
+
 } // namespace qbx64
 
 extern "C" void qbx_main();

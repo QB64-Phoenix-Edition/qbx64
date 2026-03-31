@@ -7,6 +7,9 @@
 #include <cmath>
 #include <cstring>
 #include <cstdlib>
+#include <variant>
+#include <any>
+#include <iostream>
 #include "raylib.h"
 
 namespace qbx64 {
@@ -57,6 +60,40 @@ typedef struct mem_block {
 // Forward declarations
 class String;
 
+// Modern Data Store for DATA/READ/RESTORE
+class DataStore {
+public:
+    static void Add(std::any value);
+    static void Restore(intptr_t index = 0);
+    
+    template<typename T>
+    static T Read() {
+        if (m_index >= (intptr_t)m_data.size()) {
+            return T{};
+        }
+        std::any val = m_data[m_index++];
+        
+        // Try exact match
+        if (val.type() == typeid(T)) {
+            return std::any_cast<T>(val);
+        }
+
+        // Handle numeric conversions (e.g., double to int64_t)
+        if constexpr (std::is_arithmetic_v<T>) {
+            if (val.type() == typeid(double)) return static_cast<T>(std::any_cast<double>(val));
+            if (val.type() == typeid(int64_t)) return static_cast<T>(std::any_cast<int64_t>(val));
+        }
+
+        return T{};
+    }
+
+    static size_t Size() { return m_data.size(); }
+
+private:
+    static std::vector<std::any> m_data;
+    static intptr_t m_index;
+};
+
 // Program state
 extern int32_t console;
 extern int32_t screen_hide_startup;
@@ -84,3 +121,11 @@ extern int32_t error_retry;
 } // namespace qbx64
 
 #include "qbx_legacy.hpp"
+
+// Legacy names in global namespace for now
+using int32 = int32_t;
+using uint32 = uint32_t;
+using int64 = int64_t;
+using uint64 = uint64_t;
+using ptrszint = intptr_t;
+using uint8 = uint8_t;
