@@ -1237,8 +1237,3 @@ SUB SetupMenu
     MenuPreProcess
 
 END SUB
-
-'$INCLUDE:'General.bas'
-'$INCLUDE:'Mouse.bas'
-'$INCLUDE:'Menu.bas'
-'$INCLUDE:'Window.bas'
