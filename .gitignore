@@ -11,6 +11,7 @@ desktop.ini
 .fake
 *.dSYM
 *.d
+/settings
 /qbx64
 /qbx_out
 qb64pe-screenshots/

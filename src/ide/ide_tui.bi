@@ -43,6 +43,7 @@ END TYPE
 
 DIM SHARED __Tui_InternalScreenW AS LONG
 DIM SHARED __Tui_InternalScreenH AS LONG
+DIM SHARED __Tui_InternalFontHeight AS LONG
 DIM SHARED Tui_PromptCancelled AS _BYTE
 
 FUNCTION __Tui_InternalPointInRect%% (x AS LONG, y AS LONG, left AS LONG, top AS LONG, width AS LONG, height AS LONG)
@@ -156,11 +157,32 @@ SUB Tui_Init (screenWidth AS LONG, screenHeight AS LONG)
     SCREEN 0
     _SCREENSHOW
     WIDTH __Tui_InternalScreenW, __Tui_InternalScreenH
+    __Tui_InternalFontHeight = _FONTHEIGHT
+    IF __Tui_InternalFontHeight < 1 THEN __Tui_InternalFontHeight = 16
     Tui_ApplyDefaultPalette
     COLOR TUI_CLR_TEXT, TUI_CLR_BG
     CLS
     LOCATE , , 0
     _DISPLAY
+END SUB
+
+SUB Tui_Resize (screenWidth AS LONG, screenHeight AS LONG)
+    IF screenWidth < 20 THEN screenWidth = 20
+    IF screenHeight < 10 THEN screenHeight = 10
+
+    __Tui_InternalScreenW = screenWidth
+    __Tui_InternalScreenH = screenHeight
+
+    ' Update text buffer dimensions to match the resized window.
+    WIDTH __Tui_InternalScreenW, __Tui_InternalScreenH
+
+    ' Keep the same text font size after buffer resize.
+    IF __Tui_InternalFontHeight > 0 THEN _FONT __Tui_InternalFontHeight
+
+    ' WIDTH can reset visual attributes, so restore IDE colors.
+    Tui_ApplyDefaultPalette
+    COLOR TUI_CLR_TEXT, TUI_CLR_BG
+    LOCATE , , 0
 END SUB
 
 SUB Tui_Present

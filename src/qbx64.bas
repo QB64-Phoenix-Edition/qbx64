@@ -1,6 +1,7 @@
 ' QBX64 - A limit-removing rewrite of QB64-PE
 
 $CONSOLE
+$RESIZE:ON
 $SCREENHIDE
 _DEFINE A-Z AS LONG
 OPTION _EXPLICIT

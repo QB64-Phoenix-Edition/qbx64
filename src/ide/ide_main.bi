@@ -8,6 +8,35 @@ $INCLUDEONCE
 '$INCLUDE:'ide_render.bi'
 '$INCLUDE:'ide_input.bi'
 
+SUB __IDE_MainHandleResize
+    DIM newW AS LONG
+    DIM newH AS LONG
+
+    IF _RESIZE = 0 THEN EXIT SUB
+
+    newW = _RESIZEWIDTH \ _FONTWIDTH
+    newH = _RESIZEHEIGHT \ _FONTHEIGHT
+
+    IF newW < 80 THEN newW = 80
+    IF newH < 25 THEN newH = 25
+
+    IF newW <> IDEState_ScreenW _ORELSE newH <> IDEState_ScreenH THEN
+        Tui_Resize newW, newH
+        IDEState_ScreenW = newW
+        IDEState_ScreenH = newH
+        IDEState_ActiveMenu = 0
+        IDEState_MenuSelItem = 0
+        IDEState_UpdateLayout
+        IDEMenu_Init
+        IDEMenu_RefreshFileMenu
+        IDEState_SetStatus "Window resized to " + _TOSTR$(newW) + "x" + _TOSTR$(newH)
+        IDEState_RequestDraw
+    END IF
+
+    DO WHILE _RESIZE
+    LOOP
+END SUB
+
 SUB IDE_Start (initialFile AS STRING)
     _ICON
     Tui_Init 120, 40
@@ -27,6 +56,7 @@ SUB IDE_Start (initialFile AS STRING)
     IDEState_SetStatus "Loaded " + IDEBuffer_FileName
 
     DO WHILE IDEState_ShouldQuit = _FALSE
+        __IDE_MainHandleResize
         IF IDEState_NeedsDraw THEN IDERender_Draw
         IDEInput_Handle
         Tui_Present
