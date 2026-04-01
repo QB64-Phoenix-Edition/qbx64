@@ -41,9 +41,28 @@ TYPE Tui_Rect
     h AS LONG
 END TYPE
 
-DIM SHARED Tui_ScreenW AS LONG
-DIM SHARED Tui_ScreenH AS LONG
+DIM SHARED __Tui_InternalScreenW AS LONG
+DIM SHARED __Tui_InternalScreenH AS LONG
 DIM SHARED Tui_PromptCancelled AS _BYTE
+
+FUNCTION __Tui_InternalPointInRect%% (x AS LONG, y AS LONG, left AS LONG, top AS LONG, width AS LONG, height AS LONG)
+    IF x < left _ORELSE y < top THEN EXIT FUNCTION
+    IF x > left + width - 1 _ORELSE y > top + height - 1 THEN EXIT FUNCTION
+    __Tui_InternalPointInRect = _TRUE
+END FUNCTION
+
+SUB __Tui_InternalReadMouse (row AS LONG, col AS LONG, lButton AS LONG, click AS _BYTE)
+    STATIC prevLButton AS LONG
+
+    WHILE _MOUSEINPUT
+    WEND
+
+    row = _MOUSEY
+    col = _MOUSEX
+    lButton = _MOUSEBUTTON(1)
+    click = _IIF(lButton <> 0 _ANDALSO prevLButton = 0, _TRUE, _FALSE)
+    prevLButton = lButton
+END SUB
 
 SUB Tui_ApplyDefaultPalette
     _PALETTECOLOR 1, _RGB32(0, 0, 39), 0
@@ -92,13 +111,13 @@ FUNCTION Tui_ClipTail$ (text AS STRING, width AS LONG)
 END FUNCTION
 
 SUB Tui_Init (screenWidth AS LONG, screenHeight AS LONG)
-    Tui_ScreenW = screenWidth
-    Tui_ScreenH = screenHeight
+    __Tui_InternalScreenW = screenWidth
+    __Tui_InternalScreenH = screenHeight
 
     _CONSOLE OFF
     SCREEN 0
     _SCREENSHOW
-    WIDTH Tui_ScreenW, Tui_ScreenH
+    WIDTH __Tui_InternalScreenW, __Tui_InternalScreenH
     Tui_ApplyDefaultPalette
     COLOR TUI_CLR_TEXT, TUI_CLR_BG
     CLS
@@ -113,7 +132,7 @@ END SUB
 SUB Tui_WriteAt (x AS LONG, y AS LONG, text AS STRING, fg AS LONG, bg AS LONG)
     DIM clipped AS STRING
 
-    IF y < 1 OR y > Tui_ScreenH THEN EXIT SUB
+    IF y < 1 OR y > __Tui_InternalScreenH THEN EXIT SUB
     IF LEN(text) = 0 THEN EXIT SUB
 
     clipped = text
@@ -124,10 +143,10 @@ SUB Tui_WriteAt (x AS LONG, y AS LONG, text AS STRING, fg AS LONG, bg AS LONG)
         x = 1
     END IF
 
-    IF x > Tui_ScreenW THEN EXIT SUB
+    IF x > __Tui_InternalScreenW THEN EXIT SUB
 
-    IF LEN(clipped) > Tui_ScreenW - x + 1 THEN
-        clipped = LEFT$(clipped, Tui_ScreenW - x + 1)
+    IF LEN(clipped) > __Tui_InternalScreenW - x + 1 THEN
+        clipped = LEFT$(clipped, __Tui_InternalScreenW - x + 1)
     END IF
 
     COLOR fg, bg
@@ -269,14 +288,26 @@ FUNCTION Tui_Prompt$ (title AS STRING, promptText AS STRING, initialValue AS STR
     DIM keyCode AS LONG
     DIM viewWidth AS LONG
     DIM shownText AS STRING
+    DIM mouseRow AS LONG
+    DIM mouseCol AS LONG
+    DIM mouseButton AS LONG
+    DIM mouseClick AS _BYTE
+    DIM okX AS LONG
+    DIM cancelX AS LONG
+    DIM buttonY AS LONG
+    DIM okHot AS _BYTE
+    DIM cancelHot AS _BYTE
 
     Tui_PromptCancelled = _FALSE
     inputText = initialValue
 
-    box.w = _CLAMP(Tui_ScreenW - 20, 32, 72)
-    box.h = 6
-    box.x = ((Tui_ScreenW - box.w) \ 2) + 1
-    box.y = ((Tui_ScreenH - box.h) \ 2) + 1
+    box.w = _CLAMP(__Tui_InternalScreenW - 20, 32, 72)
+    box.h = 7
+    box.x = ((__Tui_InternalScreenW - box.w) \ 2) + 1
+    box.y = ((__Tui_InternalScreenH - box.h) \ 2) + 1
+    buttonY = box.y + 5
+    okX = box.x + box.w - 18
+    cancelX = box.x + box.w - 10
 
     DO
         Tui_DrawBox box, title, TUI_CLR_FRAME, TUI_CLR_BG
@@ -287,11 +318,23 @@ FUNCTION Tui_Prompt$ (title AS STRING, promptText AS STRING, initialValue AS STR
         shownText = Tui_ClipTail(inputText, viewWidth)
         Tui_WriteAt box.x + 2, box.y + 3, shownText, TUI_CLR_ACTIVE, TUI_CLR_BG
 
+        __Tui_InternalReadMouse mouseRow, mouseCol, mouseButton, mouseClick
+        okHot = __Tui_InternalPointInRect(mouseCol, mouseRow, okX, buttonY, 6, 1)
+        cancelHot = __Tui_InternalPointInRect(mouseCol, mouseRow, cancelX, buttonY, 10, 1)
+        Tui_WriteAt okX, buttonY, "[ OK ]", _IIF(okHot, TUI_CLR_BG, TUI_CLR_ACTIVE), _IIF(okHot, TUI_CLR_ACTIVE, TUI_CLR_BG)
+        Tui_WriteAt cancelX, buttonY, "[ Cancel ]", _IIF(cancelHot, TUI_CLR_BG, TUI_CLR_ACTIVE), _IIF(cancelHot, TUI_CLR_ACTIVE, TUI_CLR_BG)
+
         LOCATE box.y + 3, box.x + 2 + LEN(RIGHT$(inputText, viewWidth)), 1
         Tui_Present
         keyCode = _KEYHIT
 
-        IF keyCode = 0 THEN
+        IF mouseClick THEN
+            IF okHot THEN EXIT DO
+            IF cancelHot THEN
+                Tui_PromptCancelled = _TRUE
+                EXIT DO
+            END IF
+        ELSEIF keyCode = 0 THEN
             _LIMIT 30
         ELSEIF keyCode = 27 THEN
             Tui_PromptCancelled = _TRUE
@@ -315,21 +358,46 @@ FUNCTION Tui_Confirm%% (title AS STRING, promptText AS STRING)
     DIM box AS Tui_Rect
     DIM keyCode AS LONG
     DIM keyText AS STRING
+    DIM mouseRow AS LONG
+    DIM mouseCol AS LONG
+    DIM mouseButton AS LONG
+    DIM mouseClick AS _BYTE
+    DIM yesX AS LONG
+    DIM noX AS LONG
+    DIM buttonY AS LONG
+    DIM yesHot AS _BYTE
+    DIM noHot AS _BYTE
 
-    box.w = _CLAMP(Tui_ScreenW - 24, 28, 64)
-    box.h = 6
-    box.x = ((Tui_ScreenW - box.w) \ 2) + 1
-    box.y = ((Tui_ScreenH - box.h) \ 2) + 1
+    box.w = _CLAMP(__Tui_InternalScreenW - 24, 28, 64)
+    box.h = 7
+    box.x = ((__Tui_InternalScreenW - box.w) \ 2) + 1
+    box.y = ((__Tui_InternalScreenH - box.h) \ 2) + 1
+    buttonY = box.y + 5
+    yesX = box.x + box.w - 18
+    noX = box.x + box.w - 10
 
     DO
         Tui_DrawBox box, title, TUI_CLR_FRAME, TUI_CLR_BG
         Tui_WriteAt box.x + 2, box.y + 2, Tui_PadRight(promptText, box.w - 4), TUI_CLR_TEXT, TUI_CLR_BG
-        Tui_WriteAt box.x + 2, box.y + 3, Tui_PadRight("[Y]es  [N]o", box.w - 4), TUI_CLR_ACTIVE, TUI_CLR_BG
+
+        __Tui_InternalReadMouse mouseRow, mouseCol, mouseButton, mouseClick
+        yesHot = __Tui_InternalPointInRect(mouseCol, mouseRow, yesX, buttonY, 7, 1)
+        noHot = __Tui_InternalPointInRect(mouseCol, mouseRow, noX, buttonY, 6, 1)
+        Tui_WriteAt yesX, buttonY, "[ Yes ]", _IIF(yesHot, TUI_CLR_BG, TUI_CLR_ACTIVE), _IIF(yesHot, TUI_CLR_ACTIVE, TUI_CLR_BG)
+        Tui_WriteAt noX, buttonY, "[ No ]", _IIF(noHot, TUI_CLR_BG, TUI_CLR_ACTIVE), _IIF(noHot, TUI_CLR_ACTIVE, TUI_CLR_BG)
         LOCATE , , 0
         Tui_Present
 
         keyCode = _KEYHIT
-        IF keyCode = 0 THEN
+        IF mouseClick THEN
+            IF yesHot THEN
+                Tui_Confirm = _TRUE
+                EXIT FUNCTION
+            ELSEIF noHot THEN
+                Tui_Confirm = _FALSE
+                EXIT FUNCTION
+            END IF
+        ELSEIF keyCode = 0 THEN
             _LIMIT 30
         ELSEIF keyCode = 27 THEN
             Tui_Confirm = _FALSE
@@ -350,21 +418,35 @@ END FUNCTION
 SUB Tui_Message (title AS STRING, messageText AS STRING)
     DIM box AS Tui_Rect
     DIM keyCode AS LONG
+    DIM mouseRow AS LONG
+    DIM mouseCol AS LONG
+    DIM mouseButton AS LONG
+    DIM mouseClick AS _BYTE
+    DIM okX AS LONG
+    DIM okY AS LONG
+    DIM okHot AS _BYTE
 
-    box.w = _CLAMP(Tui_ScreenW - 24, 28, 64)
-    box.h = 6
-    box.x = ((Tui_ScreenW - box.w) \ 2) + 1
-    box.y = ((Tui_ScreenH - box.h) \ 2) + 1
+    box.w = _CLAMP(__Tui_InternalScreenW - 24, 28, 64)
+    box.h = 7
+    box.x = ((__Tui_InternalScreenW - box.w) \ 2) + 1
+    box.y = ((__Tui_InternalScreenH - box.h) \ 2) + 1
+    okX = box.x + box.w - 10
+    okY = box.y + 5
 
     DO
         Tui_DrawBox box, title, TUI_CLR_FRAME, TUI_CLR_BG
         Tui_WriteAt box.x + 2, box.y + 2, Tui_PadRight(messageText, box.w - 4), TUI_CLR_TEXT, TUI_CLR_BG
-        Tui_WriteAt box.x + 2, box.y + 3, Tui_PadRight("[OK]", box.w - 4), TUI_CLR_ACTIVE, TUI_CLR_BG
+
+        __Tui_InternalReadMouse mouseRow, mouseCol, mouseButton, mouseClick
+        okHot = __Tui_InternalPointInRect(mouseCol, mouseRow, okX, okY, 6, 1)
+        Tui_WriteAt okX, okY, "[ OK ]", _IIF(okHot, TUI_CLR_BG, TUI_CLR_ACTIVE), _IIF(okHot, TUI_CLR_ACTIVE, TUI_CLR_BG)
         LOCATE , , 0
         Tui_Present
 
         keyCode = _KEYHIT
-        IF keyCode = 0 THEN
+        IF mouseClick _ANDALSO okHot THEN
+            EXIT DO
+        ELSEIF keyCode = 0 THEN
             _LIMIT 30
         ELSEIF keyCode = 27 OR keyCode = 13 OR keyCode = 32 THEN
             EXIT DO

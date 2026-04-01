@@ -1,6 +1,6 @@
 $INCLUDEONCE
 
-'$INCLUDE:'tui/tui_core.bi'
+'$INCLUDE:'ide_tui.bi'
 '$INCLUDE:'ide_state.bi'
 '$INCLUDE:'ide_buffer.bi'
 '$INCLUDE:'ide_back.bi'

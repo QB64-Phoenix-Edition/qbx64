@@ -11,7 +11,7 @@ OPTION BASE 1
 '$INCLUDE:'compiler/cli.bi'
 '$INCLUDE:'compiler/formatter.bi'
 '$INCLUDE:'compiler/compiler.bi'
-'$INCLUDE:'ide/tui/tui_core.bi'
+'$INCLUDE:'ide/ide_tui.bi'
 '$INCLUDE:'ide/ide_state.bi'
 '$INCLUDE:'ide/ide_buffer.bi'
 '$INCLUDE:'ide/ide_help.bi'

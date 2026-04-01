@@ -1,6 +1,6 @@
 $INCLUDEONCE
 
-'$INCLUDE:'tui/tui_core.bi'
+'$INCLUDE:'ide_tui.bi'
 '$INCLUDE:'ide_settings.bi'
 
 CONST IDESTATE_PANE_NONE = 0

@@ -156,19 +156,14 @@ Track these known issues and fix them in priority order. Remove entries as they 
 1. **Implement remaining runtime helper functions**: Some builtins and utility functions still need C++ implementations (e.g., `func__base64decode`, `func__base64encode`, `func__inflate`, `func__deflate`, `funcscompare`, etc.)
 2. **Fix string/type conversion issues**: Address runtime type conversion errors in generated code (e.g., string indexing with `[]`, `ucd` variable handling).
 
-### Tests (`tests/`) — LOW
-3. **Remove legacy `qb64pe/` tests**: `tests/compile_tests/qb64pe/` targets QB64-PE internal APIs that don't exist in the rewrite. Remove or replace.
-4. **Remove legacy test categories**: Remove `license`, `format`, `c`, `converter`, `dist` test categories — not applicable to the rewrite.
-
-### IDE / TUI (`src/ide/`) — LOW
-5. **TUI rewrite**: Legacy Microsoft PDS Toolbox sources in `src/ide/tui/` must be rewritten to match coding style, support window resize, and drop B&W mode constraints.
-
 ## Recently Completed (Latest Session)
 
  ✅ **Runtime Helper Functions (Batch 1)**: Implemented `array_check()` for array bounds validation, and `print_using*()` family for PRINT USING string formatting in `lib/src/qbx_console.cpp` and `qbx_legacy.hpp`.
  ✅ **Error Handling Alias**: Added `#define new_error var_int32_new_error` for generated code compatibility.
  ✅ **String Functions (Batch 2)**: Implemented `String::InStr()` methods for substring searching, and `func_spc()` wrapper for SPC() builtin.
  ✅ **Codegen Fix for InStr**: Removed legacy 4th parameter (bitmask padding) from INSTR codegen to match modern function signature.
+ ✅ **Legacy Test Cleanup**: Removed `tests/compile_tests/qb64pe/` and legacy categories `license`, `format`, `c`, `converter`, `dist`.
+ ✅ **TUI Module Rewrite**: Replaced legacy Microsoft PDS toolbox modules in `src/ide/tui/General.bi`, `src/ide/tui/Menu.bi`, `src/ide/tui/Mouse.bi`, and `src/ide/tui/Window.bi` with modernized, lightweight modules and compatibility wrappers.
  ✅ **Compiler Fixes**: Previously completed optional argument codegen fix (removed legacy bitmask padding scheme) and GOSUB codegen fixes.
 - This is a long-term iterative rewrite.
 - Gold behavior is authoritative; gold implementation quality is not.
