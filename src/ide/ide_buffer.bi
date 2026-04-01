@@ -297,15 +297,70 @@ FUNCTION __IDEBuffer_LeadingWhitespace$ (lineText AS STRING)
     __IDEBuffer_LeadingWhitespace = lineText
 END FUNCTION
 
+FUNCTION __IDEBuffer_ShouldIndentAfter%% (lineText AS STRING)
+    DIM upText AS STRING
+
+    upText = UCASE$(LTRIM$(RTRIM$(lineText)))
+    IF LEN(upText) = 0 THEN EXIT FUNCTION
+
+    IF LEFT$(upText, 3) = "FOR" _ORELSE LEFT$(upText, 2) = "DO" _ORELSE LEFT$(upText, 5) = "WHILE" _ORELSE LEFT$(upText, 6) = "SELECT" _ORELSE LEFT$(upText, 3) = "SUB" _ORELSE LEFT$(upText, 8) = "FUNCTION" _ORELSE LEFT$(upText, 4) = "TYPE" THEN
+        __IDEBuffer_ShouldIndentAfter = _TRUE
+        EXIT FUNCTION
+    END IF
+
+    IF LEFT$(upText, 4) = "ELSE" _ORELSE LEFT$(upText, 4) = "CASE" THEN
+        __IDEBuffer_ShouldIndentAfter = _TRUE
+        EXIT FUNCTION
+    END IF
+
+    IF LEFT$(upText, 2) = "IF" _ANDALSO INSTR(upText, "THEN") > 0 _ANDALSO INSTR(upText, ":") = 0 THEN
+        __IDEBuffer_ShouldIndentAfter = _TRUE
+    END IF
+END FUNCTION
+
+FUNCTION __IDEBuffer_ShouldDedentLine%% (lineText AS STRING)
+    DIM upText AS STRING
+
+    upText = UCASE$(LTRIM$(RTRIM$(lineText)))
+    IF LEN(upText) = 0 THEN EXIT FUNCTION
+
+    IF LEFT$(upText, 3) = "END" _ORELSE LEFT$(upText, 4) = "NEXT" _ORELSE LEFT$(upText, 4) = "LOOP" _ORELSE LEFT$(upText, 4) = "WEND" THEN
+        __IDEBuffer_ShouldDedentLine = _TRUE
+        EXIT FUNCTION
+    END IF
+
+    IF LEFT$(upText, 4) = "ELSE" _ORELSE LEFT$(upText, 4) = "CASE" THEN
+        __IDEBuffer_ShouldDedentLine = _TRUE
+        EXIT FUNCTION
+    END IF
+
+    IF upText = "$ELSE" _ORELSE LEFT$(upText, 7) = "$ELSEIF" _ORELSE upText = "$END IF" _ORELSE upText = "$ENDIF" THEN
+        __IDEBuffer_ShouldDedentLine = _TRUE
+    END IF
+END FUNCTION
+
 SUB IDEBuffer_InsertLine
     IDEBuffer_DetachedScroll = _FALSE
     DIM leftText AS STRING
     DIM rightText AS STRING
     DIM indent AS STRING
+    DIM baseIndent AS STRING
     DIM i AS LONG
 
-    indent = __IDEBuffer_LeadingWhitespace(IDEBuffer_Lines(IDEBuffer_CurLine))
+    baseIndent = __IDEBuffer_LeadingWhitespace(IDEBuffer_Lines(IDEBuffer_CurLine))
+    indent = baseIndent
     leftText = LEFT$(IDEBuffer_Lines(IDEBuffer_CurLine), IDEBuffer_CurCol - 1)
+
+    IF __IDEBuffer_ShouldIndentAfter(leftText) THEN
+        indent = baseIndent + SPACE$(4)
+    ELSEIF __IDEBuffer_ShouldDedentLine(leftText) THEN
+        IF LEN(baseIndent) >= 4 THEN
+            indent = LEFT$(baseIndent, LEN(baseIndent) - 4)
+        ELSE
+            indent = ""
+        END IF
+    END IF
+
     rightText = indent + MID$(IDEBuffer_Lines(IDEBuffer_CurLine), IDEBuffer_CurCol)
 
     IDEBuffer_Lines(IDEBuffer_CurLine) = leftText

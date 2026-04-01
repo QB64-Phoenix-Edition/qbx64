@@ -134,6 +134,31 @@ FUNCTION __Formatter_ShouldIndentAfter%% (lineText AS STRING)
     END IF
 END FUNCTION
 
+FUNCTION __Formatter_IsPreprocessorLine%% (lineText AS STRING)
+    DIM trimmed AS STRING
+    trimmed = LTRIM$(lineText)
+    IF LEN(trimmed) = 0 THEN EXIT FUNCTION
+    __Formatter_IsPreprocessorLine = _IIF(LEFT$(trimmed, 1) = "$", _TRUE, _FALSE)
+END FUNCTION
+
+FUNCTION __Formatter_ShouldPreprocDedent%% (lineText AS STRING)
+    DIM upText AS STRING
+    upText = UCASE$(LTRIM$(RTRIM$(lineText)))
+
+    IF upText = "$ELSE" _ORELSE LEFT$(upText, 7) = "$ELSEIF" _ORELSE upText = "$END IF" _ORELSE upText = "$ENDIF" THEN
+        __Formatter_ShouldPreprocDedent = _TRUE
+    END IF
+END FUNCTION
+
+FUNCTION __Formatter_ShouldPreprocIndentAfter%% (lineText AS STRING)
+    DIM upText AS STRING
+    upText = UCASE$(LTRIM$(RTRIM$(lineText)))
+
+    IF LEFT$(upText, 3) = "$IF" _ORELSE upText = "$ELSE" _ORELSE LEFT$(upText, 7) = "$ELSEIF" THEN
+        __Formatter_ShouldPreprocIndentAfter = _TRUE
+    END IF
+END FUNCTION
+
 FUNCTION Formatter_FormatText$ (sourceText AS STRING, keywordStyle AS LONG, autoIndent AS _BYTE, indentSize AS LONG)
     DIM normalized AS STRING
     DIM i AS LONG
@@ -142,9 +167,13 @@ FUNCTION Formatter_FormatText$ (sourceText AS STRING, keywordStyle AS LONG, auto
     DIM lineCount AS LONG
     DIM startPos AS LONG
     DIM lineText AS STRING
-    DIM indentLevel AS LONG
+    DIM codeIndentLevel AS LONG
+    DIM ppIndentLevel AS LONG
     DIM currentIndent AS LONG
+    DIM currentCodeIndent AS LONG
+    DIM currentPPIndent AS LONG
     DIM formatted AS STRING
+    DIM isPreproc AS _BYTE
 
     IF indentSize < 1 THEN indentSize = 4
     IF keywordStyle = 0 THEN keywordStyle = 1
@@ -174,15 +203,26 @@ FUNCTION Formatter_FormatText$ (sourceText AS STRING, keywordStyle AS LONG, auto
     IF lineCount > UBOUND(lines) THEN REDIM _PRESERVE lines(1 TO lineCount) AS STRING
     lines(lineCount) = MID$(normalized, startPos)
 
-    indentLevel = 0
+    codeIndentLevel = 0
+    ppIndentLevel = 0
     FOR i = 1 TO lineCount
         lineText = RTRIM$(lines(i))
         lineText = LTRIM$(lineText)
+        isPreproc = __Formatter_IsPreprocessorLine(lineText)
 
         IF autoIndent THEN
-            currentIndent = indentLevel
-            IF __Formatter_ShouldDedent(lineText) THEN currentIndent = currentIndent - 1
-            IF currentIndent < 0 THEN currentIndent = 0
+            currentCodeIndent = codeIndentLevel
+            currentPPIndent = ppIndentLevel
+
+            IF isPreproc THEN
+                IF __Formatter_ShouldPreprocDedent(lineText) THEN currentPPIndent = currentPPIndent - 1
+            ELSE
+                IF __Formatter_ShouldDedent(lineText) THEN currentCodeIndent = currentCodeIndent - 1
+            END IF
+
+            IF currentCodeIndent < 0 THEN currentCodeIndent = 0
+            IF currentPPIndent < 0 THEN currentPPIndent = 0
+            currentIndent = currentCodeIndent + currentPPIndent
         ELSE
             currentIndent = 0
         END IF
@@ -195,8 +235,13 @@ FUNCTION Formatter_FormatText$ (sourceText AS STRING, keywordStyle AS LONG, auto
         END IF
 
         IF autoIndent THEN
-            indentLevel = currentIndent
-            IF __Formatter_ShouldIndentAfter(lineText) THEN indentLevel = indentLevel + 1
+            IF isPreproc THEN
+                ppIndentLevel = currentPPIndent
+                IF __Formatter_ShouldPreprocIndentAfter(lineText) THEN ppIndentLevel = ppIndentLevel + 1
+            ELSE
+                codeIndentLevel = currentCodeIndent
+                IF __Formatter_ShouldIndentAfter(lineText) THEN codeIndentLevel = codeIndentLevel + 1
+            END IF
         END IF
     NEXT
 

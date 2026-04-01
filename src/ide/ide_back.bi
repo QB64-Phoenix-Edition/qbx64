@@ -336,6 +336,40 @@ SUB IDEBack_CreateExecutableOnly
     IDEState_SetStatus "Created executable: " + exePath
 END SUB
 
+SUB IDEBack_LiveSyntaxCheck
+    STATIC triggerCounter AS LONG
+    DIM tempDir AS STRING
+    DIM srcPath AS STRING
+    DIM statusMsg AS STRING
+    DIM savedOk AS _BYTE
+    DIM wasSyntaxOk AS _BYTE
+
+    triggerCounter = triggerCounter + 1
+    IF triggerCounter < 2 THEN EXIT SUB
+    triggerCounter = 0
+
+    __IDEBack_EnsureTempDir
+    tempDir = __IDEBack_TempDir
+    srcPath = tempDir + "live_syntax.bas"
+
+    savedOk = IDEBuffer_SaveCopy(srcPath)
+    wasSyntaxOk = IDEState_SyntaxOk
+
+    Compiler_ClearStatus
+    Compiler_CheckSyntax srcPath
+
+    IDEState_SyntaxReady = _TRUE
+    IF Compiler_DidAbort THEN
+        IDEState_SyntaxOk = _FALSE
+        statusMsg = Compiler_GetLastError
+        IF LEN(statusMsg) = 0 THEN statusMsg = "Syntax issue"
+        IDEState_SetStatus "Syntax issue: " + statusMsg
+    ELSE
+        IDEState_SyntaxOk = _TRUE
+        IF wasSyntaxOk = _FALSE THEN IDEState_SetStatus "Syntax OK"
+    END IF
+END SUB
+
 SUB IDEBack_ShowDebug
     IDEState_ShowPaneMode IDESTATE_PANE_DEBUG
     IDEState_SetStatus "Debugger controls are scaffolded; runtime stepping is pending."
