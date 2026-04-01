@@ -12,6 +12,8 @@ DIM SHARED __IDEInput_PendingMenuItem AS LONG
 DIM SHARED __IDEInput_ScrollDragMode AS LONG
 DIM SHARED __IDEInput_ScrollDragAnchorCell AS LONG
 DIM SHARED __IDEInput_ScrollDragAnchorPos AS LONG
+DIM SHARED __IDEInput_ScrollDragMax AS LONG
+DIM SHARED __IDEInput_ScrollDragTrackSpan AS LONG
 
 CONST __IDEINPUT_SCROLLDRAG_NONE = 0
 CONST __IDEINPUT_SCROLLDRAG_EDITOR_V = 1
@@ -213,6 +215,8 @@ SUB __IDEInput_StopScrollThumbDrag
     __IDEInput_ScrollDragMode = __IDEINPUT_SCROLLDRAG_NONE
     __IDEInput_ScrollDragAnchorCell = 0
     __IDEInput_ScrollDragAnchorPos = 0
+    __IDEInput_ScrollDragMax = 0
+    __IDEInput_ScrollDragTrackSpan = 0
 END SUB
 
 FUNCTION __IDEInput_BeginScrollThumbDrag%% (mouseCol AS LONG, mouseRow AS LONG)
@@ -241,6 +245,8 @@ FUNCTION __IDEInput_BeginScrollThumbDrag%% (mouseCol AS LONG, mouseRow AS LONG)
             __IDEInput_ScrollDragMode = __IDEINPUT_SCROLLDRAG_EDITOR_V
             __IDEInput_ScrollDragAnchorCell = mouseRow
             __IDEInput_ScrollDragAnchorPos = IDEBuffer_ScrollLine
+            __IDEInput_ScrollDragMax = scrollMax
+            __IDEInput_ScrollDragTrackSpan = scrollH - 3
             IDEBuffer_DetachedScroll = _TRUE
             __IDEInput_BeginScrollThumbDrag = _TRUE
             EXIT FUNCTION
@@ -264,6 +270,8 @@ FUNCTION __IDEInput_BeginScrollThumbDrag%% (mouseCol AS LONG, mouseRow AS LONG)
             __IDEInput_ScrollDragMode = __IDEINPUT_SCROLLDRAG_EDITOR_H
             __IDEInput_ScrollDragAnchorCell = mouseCol
             __IDEInput_ScrollDragAnchorPos = IDEBuffer_ScrollCol
+            __IDEInput_ScrollDragMax = barMax
+            __IDEInput_ScrollDragTrackSpan = scrollW - 3
             IDEBuffer_DetachedScroll = _TRUE
             __IDEInput_BeginScrollThumbDrag = _TRUE
             EXIT FUNCTION
@@ -283,6 +291,8 @@ FUNCTION __IDEInput_BeginScrollThumbDrag%% (mouseCol AS LONG, mouseRow AS LONG)
                 __IDEInput_ScrollDragMode = __IDEINPUT_SCROLLDRAG_PANE_V
                 __IDEInput_ScrollDragAnchorCell = mouseRow
                 __IDEInput_ScrollDragAnchorPos = IDEState_PaneScroll
+                __IDEInput_ScrollDragMax = scrollMax
+                __IDEInput_ScrollDragTrackSpan = scrollH - 3
                 __IDEInput_BeginScrollThumbDrag = _TRUE
                 EXIT FUNCTION
             END IF
@@ -294,12 +304,7 @@ FUNCTION __IDEInput_UpdateScrollThumbDrag%% (mouseCol AS LONG, mouseRow AS LONG,
     DIM deltaCells AS LONG
     DIM maxScroll AS LONG
     DIM newPos AS LONG
-    DIM scrollH AS LONG
-    DIM scrollW AS LONG
     DIM trackSpan AS LONG
-    DIM gutterW AS LONG
-    DIM contentW AS LONG
-    DIM barMax AS LONG
 
     __IDEInput_UpdateScrollThumbDrag = _FALSE
     IF __IDEInput_ScrollDragMode = __IDEINPUT_SCROLLDRAG_NONE THEN EXIT FUNCTION
@@ -311,10 +316,9 @@ FUNCTION __IDEInput_UpdateScrollThumbDrag%% (mouseCol AS LONG, mouseRow AS LONG,
 
     SELECT CASE __IDEInput_ScrollDragMode
         CASE __IDEINPUT_SCROLLDRAG_EDITOR_V
-            maxScroll = IDEBuffer_LineCount
+            maxScroll = __IDEInput_ScrollDragMax
             IF maxScroll < 1 THEN maxScroll = 1
-            scrollH = IDEState_EditRect.h - 2
-            trackSpan = scrollH - 3
+            trackSpan = __IDEInput_ScrollDragTrackSpan
             deltaCells = mouseRow - __IDEInput_ScrollDragAnchorCell
             IF trackSpan > 0 AND maxScroll > 1 THEN
                 newPos = __IDEInput_ScrollDragAnchorPos + CINT((deltaCells * (maxScroll - 1)) / trackSpan)
@@ -330,20 +334,16 @@ FUNCTION __IDEInput_UpdateScrollThumbDrag%% (mouseCol AS LONG, mouseRow AS LONG,
             __IDEInput_UpdateScrollThumbDrag = _TRUE
 
         CASE __IDEINPUT_SCROLLDRAG_EDITOR_H
-            gutterW = __IDEInput_GutterW
-            contentW = IDEState_EditRect.w - gutterW - 3
-            IF contentW < 1 THEN contentW = 1
-            barMax = __IDEInput_LongestLine - contentW + 1
-            IF barMax < 1 THEN barMax = 1
-            scrollW = IDEState_EditRect.w - 2
-            trackSpan = scrollW - 3
+            maxScroll = __IDEInput_ScrollDragMax
+            IF maxScroll < 1 THEN maxScroll = 1
+            trackSpan = __IDEInput_ScrollDragTrackSpan
             deltaCells = mouseCol - __IDEInput_ScrollDragAnchorCell
-            IF trackSpan > 0 AND barMax > 1 THEN
-                newPos = __IDEInput_ScrollDragAnchorPos + CINT((deltaCells * (barMax - 1)) / trackSpan)
+            IF trackSpan > 0 AND maxScroll > 1 THEN
+                newPos = __IDEInput_ScrollDragAnchorPos + CINT((deltaCells * (maxScroll - 1)) / trackSpan)
             ELSE
                 newPos = 1
             END IF
-            newPos = _CLAMP(newPos, 1, barMax)
+            newPos = _CLAMP(newPos, 1, maxScroll)
             IF newPos <> IDEBuffer_ScrollCol THEN
                 IDEBuffer_ScrollCol = newPos
                 IDEBuffer_DetachedScroll = _TRUE
@@ -352,9 +352,9 @@ FUNCTION __IDEInput_UpdateScrollThumbDrag%% (mouseCol AS LONG, mouseRow AS LONG,
             __IDEInput_UpdateScrollThumbDrag = _TRUE
 
         CASE __IDEINPUT_SCROLLDRAG_PANE_V
-            maxScroll = __IDEInput_PaneMax
-            scrollH = IDEState_PaneRect.h - 2
-            trackSpan = scrollH - 3
+            maxScroll = __IDEInput_ScrollDragMax
+            IF maxScroll < 1 THEN maxScroll = 1
+            trackSpan = __IDEInput_ScrollDragTrackSpan
             deltaCells = mouseRow - __IDEInput_ScrollDragAnchorCell
             IF trackSpan > 0 AND maxScroll > 1 THEN
                 newPos = __IDEInput_ScrollDragAnchorPos + CINT((deltaCells * (maxScroll - 1)) / trackSpan)
