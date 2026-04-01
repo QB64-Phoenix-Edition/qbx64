@@ -152,12 +152,22 @@ We use the root `Makefile` to build both the runtime and bootstrap the compiler.
 
 Track these known issues and fix them in priority order. Remove entries as they are resolved.
 
+### Compiler / Runtime (`src/`, `lib/src/`) — MEDIUM
+1. **Implement remaining runtime helper functions**: Some builtins and utility functions still need C++ implementations (e.g., `func__base64decode`, `func__base64encode`, `func__inflate`, `func__deflate`, `funcscompare`, etc.)
+2. **Fix string/type conversion issues**: Address runtime type conversion errors in generated code (e.g., string indexing with `[]`, `ucd` variable handling).
+
 ### Tests (`tests/`) — LOW
-1. **Remove legacy `qb64pe/` tests**: `tests/compile_tests/qb64pe/` targets QB64-PE internal APIs that don't exist in the rewrite. Remove or replace.
-2. **Remove legacy test categories**: Remove `license`, `format`, `c`, `converter`, `dist` test categories — not applicable to the rewrite.
+3. **Remove legacy `qb64pe/` tests**: `tests/compile_tests/qb64pe/` targets QB64-PE internal APIs that don't exist in the rewrite. Remove or replace.
+4. **Remove legacy test categories**: Remove `license`, `format`, `c`, `converter`, `dist` test categories — not applicable to the rewrite.
 
 ### IDE / TUI (`src/ide/`) — LOW
-3. **TUI rewrite**: Legacy Microsoft PDS Toolbox sources in `src/ide/tui/` must be rewritten to match coding style, support window resize, and drop B&W mode constraints.
+5. **TUI rewrite**: Legacy Microsoft PDS Toolbox sources in `src/ide/tui/` must be rewritten to match coding style, support window resize, and drop B&W mode constraints.
+
+## Recently Completed (Latest Session)
+
+- ✅ **Runtime Helper Functions**: Implemented `array_check()` for array bounds validation, and `print_using*()` family for PRINT USING string formatting in `lib/src/qbx_console.cpp` and `qbx_legacy.hpp`.
+- ✅ **Error Handling Alias**: Added `#define new_error var_int32_new_error` for generated code compatibility.
+- ✅ **Compiler Fixes**: Previously completed optional argument codegen fix (removed legacy bitmask padding scheme) and GOSUB codegen fixes.
 
 ## Final Notes
 

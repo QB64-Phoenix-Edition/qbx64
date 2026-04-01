@@ -92,6 +92,100 @@ namespace qbx64 {
         (void)newline;
     }
 
+    // --- PRINT USING Helpers ---
+
+    // Helper to format a value into a PRINT USING formatted string
+    static String FormatPrintUsing(const String &format, int32_t &pos, const String &valueStr) {
+        String result;
+        const char *fmt = format.Data();
+        const char *val = valueStr.Data();
+        size_t valIdx = 0;
+        size_t valLen = valueStr.Length();
+
+        while (fmt[pos] != '\0') {
+            if (fmt[pos] == '#') {
+                // Insert digit from value or space
+                if (valIdx < valLen && (val[valIdx] == '-' || val[valIdx] == '+' || (val[valIdx] >= '0' && val[valIdx] <= '9') || val[valIdx] == '.')) {
+                    result = result + String(&val[valIdx], 1);
+                    valIdx++;
+                } else {
+                    result = result + String(" ", 1);
+                }
+                pos++;
+            } else if (fmt[pos] == '&') {
+                // String field - insert entire string
+                result = result + String(val + valIdx, valLen - valIdx);
+                valIdx = valLen;
+                pos++;
+            } else if (fmt[pos] == '!') {
+                // Single character field
+                if (valIdx < valLen) {
+                    result = result + String(&val[valIdx], 1);
+                    valIdx++;
+                } else {
+                    result = result + String(" ", 1);
+                }
+                pos++;
+            } else if (fmt[pos] == ',') {
+                // Field separator - return for next field
+                pos++;
+                break;
+            } else if (fmt[pos] == ';') {
+                // Suppress newline - skip
+                pos++;
+            } else if (fmt[pos] == '_') {
+                // Escape sequence - next character is literal
+                pos++;
+                if (fmt[pos] != '\0') {
+                    result = result + String(&fmt[pos], 1);
+                    pos++;
+                }
+            } else if (fmt[pos] == '\n' || fmt[pos] == '\r') {
+                // Newline in format
+                result = result + String(&fmt[pos], 1);
+                pos++;
+                break;
+            } else {
+                // Literal character
+                result = result + String(&fmt[pos], 1);
+                pos++;
+            }
+        }
+
+        return result;
+    }
+
+    int32_t print_using(const String &format, int32_t pos, String &text, const String &value) {
+        String formatted = FormatPrintUsing(format, pos, value);
+        text = text + formatted;
+        return pos;
+    }
+
+    int32_t print_using_single(const String &format, float value, int32_t pos, String &text) {
+        String valueStr = String::Str(static_cast<double>(value));
+        return print_using(format, pos, text, valueStr);
+    }
+
+    int32_t print_using_double(const String &format, double value, int32_t pos, String &text) {
+        String valueStr = String::Str(value);
+        return print_using(format, pos, text, valueStr);
+    }
+
+    int32_t print_using_float(const String &format, long double value, int32_t pos, String &text) {
+        String valueStr = String::Str(static_cast<double>(value));
+        return print_using(format, pos, text, valueStr);
+    }
+
+    int32_t print_using_integer64(const String &format, int64_t value, int32_t pos, String &text) {
+        String valueStr = String::Str(static_cast<double>(value));
+        return print_using(format, pos, text, valueStr);
+    }
+
+    int32_t print_using_uinteger64(const String &format, uint64_t value, int32_t pos, String &text) {
+        String valueStr = String::Str(static_cast<double>(value));
+        return print_using(format, pos, text, valueStr);
+    }
+
     // --- Graphics ---
 
     bool Graphics::m_active = false;

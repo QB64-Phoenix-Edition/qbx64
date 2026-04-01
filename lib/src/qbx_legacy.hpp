@@ -101,4 +101,20 @@ namespace qbx64 {
         return val & ((uint64_t(1) << bits) - 1);
     }
 
+    // Array bounds checking helper
+    inline int64_t array_check(int64_t index, int64_t size) {
+        if (index < 0 || index >= size) {
+            var_int32_new_error = 9; // Subscript out of range
+        }
+        return index;
+    }
+
+    // PRINT USING formatting helpers for different numeric types
+    int32_t print_using(const String &format, int32_t pos, String &text, const String &value);
+    int32_t print_using_single(const String &format, float value, int32_t pos, String &text);
+    int32_t print_using_double(const String &format, double value, int32_t pos, String &text);
+    int32_t print_using_float(const String &format, long double value, int32_t pos, String &text);
+    int32_t print_using_integer64(const String &format, int64_t value, int32_t pos, String &text);
+    int32_t print_using_uinteger64(const String &format, uint64_t value, int32_t pos, String &text);
+
 } // namespace qbx64
