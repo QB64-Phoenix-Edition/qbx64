@@ -76,6 +76,22 @@ FUNCTION __IDEBuffer_IsWordChar%% (ch AS STRING)
     END IF
 END FUNCTION
 
+FUNCTION __IDEBuffer_LiveFormatLine$ (lineText AS STRING)
+    DIM formatted AS STRING
+
+    formatted = IDEBuffer_ExpandTabs(lineText)
+
+    DO WHILE LEN(formatted) > 0
+        IF RIGHT$(formatted, 1) = " " _ORELSE RIGHT$(formatted, 1) = CHR$(9) THEN
+            formatted = LEFT$(formatted, LEN(formatted) - 1)
+        ELSE
+            EXIT DO
+        END IF
+    LOOP
+
+    __IDEBuffer_LiveFormatLine = formatted
+END FUNCTION
+
 SUB IDEBuffer_New (filePath AS STRING)
     IDEBuffer_FilePath = filePath
     IDEBuffer_FileName = __IDEBuffer_BaseName(filePath)
@@ -413,7 +429,7 @@ SUB IDEBuffer_LiveFormatLine (lineNumber AS LONG)
     IF lineNumber < 1 _ORELSE lineNumber > IDEBuffer_LineCount THEN EXIT SUB
 
     oldLine = IDEBuffer_Lines(lineNumber)
-    newLine = Formatter_FormatLineLive(oldLine, 1)
+    newLine = __IDEBuffer_LiveFormatLine(oldLine)
     IF newLine = oldLine THEN EXIT SUB
 
     cursorWasOnLine = _IIF(IDEBuffer_CurLine = lineNumber, _TRUE, _FALSE)
