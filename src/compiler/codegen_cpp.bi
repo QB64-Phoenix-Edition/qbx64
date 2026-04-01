@@ -2321,16 +2321,14 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                     __CodegenCpp_GenerateExpression firstCallArg, f
                     PRINT #f, ", ";
                     __CodegenCpp_GenerateExpression secondCallArg, f
-                    PRINT #f, ", 0";
                 ELSEIF firstCallArg <> 0 _ANDALSO secondCallArg <> 0 _ANDALSO thirdCallArg <> 0 THEN
                     __CodegenCpp_GenerateExpression firstCallArg, f
                     PRINT #f, ", ";
                     __CodegenCpp_GenerateExpression secondCallArg, f
                     PRINT #f, ", ";
                     __CodegenCpp_GenerateExpression thirdCallArg, f
-                    PRINT #f, ", 1";
                 ELSE
-                    PRINT #f, "1, String(" + _CHR_QUOTE + _CHR_QUOTE + ", 0), String(" + _CHR_QUOTE + _CHR_QUOTE + ", 0), 0";
+                    PRINT #f, "1, String(" + _CHR_QUOTE + _CHR_QUOTE + ", 0), String(" + _CHR_QUOTE + _CHR_QUOTE + ", 0)";
                 END IF
                 PRINT #f, ")";
                 EXIT SELECT

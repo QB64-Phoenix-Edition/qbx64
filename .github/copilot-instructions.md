@@ -165,11 +165,10 @@ Track these known issues and fix them in priority order. Remove entries as they 
 
 ## Recently Completed (Latest Session)
 
-- ✅ **Runtime Helper Functions**: Implemented `array_check()` for array bounds validation, and `print_using*()` family for PRINT USING string formatting in `lib/src/qbx_console.cpp` and `qbx_legacy.hpp`.
-- ✅ **Error Handling Alias**: Added `#define new_error var_int32_new_error` for generated code compatibility.
-- ✅ **Compiler Fixes**: Previously completed optional argument codegen fix (removed legacy bitmask padding scheme) and GOSUB codegen fixes.
-
-## Final Notes
-
+ ✅ **Runtime Helper Functions (Batch 1)**: Implemented `array_check()` for array bounds validation, and `print_using*()` family for PRINT USING string formatting in `lib/src/qbx_console.cpp` and `qbx_legacy.hpp`.
+ ✅ **Error Handling Alias**: Added `#define new_error var_int32_new_error` for generated code compatibility.
+ ✅ **String Functions (Batch 2)**: Implemented `String::InStr()` methods for substring searching, and `func_spc()` wrapper for SPC() builtin.
+ ✅ **Codegen Fix for InStr**: Removed legacy 4th parameter (bitmask padding) from INSTR codegen to match modern function signature.
+ ✅ **Compiler Fixes**: Previously completed optional argument codegen fix (removed legacy bitmask padding scheme) and GOSUB codegen fixes.
 - This is a long-term iterative rewrite.
 - Gold behavior is authoritative; gold implementation quality is not.

@@ -207,6 +207,20 @@ namespace qbx64 {
         return String(m_data + other.m_data);
     }
 
+    int64_t String::InStr(int64_t start, const String &haystack, const String &needle) {
+        if (start <= 0)
+            start = 1;
+        if (start > haystack.Length())
+            return 0;
+
+        size_t pos = haystack.m_data.find(needle.m_data, (size_t)start - 1);
+        return pos != std::string::npos ? static_cast<int64_t>(pos) + 1 : 0;
+    }
+
+    int64_t String::InStr(const String &haystack, const String &needle) {
+        return InStr(1, haystack, needle);
+    }
+
     uint32_t var_uint32_qbs_tmp_base = 0;
     uint32_t var_uint32_qbs_tmp_list_nexti = 0;
     int32_t var_int32_qbevent = 1;
@@ -267,6 +281,85 @@ namespace qbx64 {
 
     String func_space(int32_t n) {
         return String(std::string((size_t)n, ' '));
+    }
+
+    int64_t funcscompare(const String &a, const String &b) {
+        if (a == b)
+            return 0;
+        return (a < b) ? -1 : 1;
+    }
+
+    String func__base64encode(const String &input) {
+        int32_t outputSize = 0;
+        char *encoded = EncodeDataBase64(reinterpret_cast<const unsigned char *>(input.Data()), static_cast<int>(input.Length()), &outputSize);
+        if (!encoded || outputSize <= 0) {
+            if (encoded)
+                MemFree(encoded);
+            return String();
+        }
+
+        // Raylib can report a trailing NUL in output size; exclude it from BASIC string payload.
+        if (encoded[outputSize - 1] == '\0')
+            outputSize--;
+
+        String result(encoded, outputSize);
+        MemFree(encoded);
+        return result;
+    }
+
+    String func__base64decode(const String &input) {
+        int32_t outputSize = 0;
+        unsigned char *decoded = DecodeDataBase64(reinterpret_cast<const unsigned char *>(input.Data()), &outputSize);
+        if (!decoded || outputSize <= 0) {
+            if (decoded)
+                MemFree(decoded);
+            return String();
+        }
+
+        String result(reinterpret_cast<const char *>(decoded), outputSize);
+        MemFree(decoded);
+        return result;
+    }
+
+    String func__deflate(const String &input, int32_t level, int32_t hasLevelArg) {
+        (void)level;
+        (void)hasLevelArg;
+
+        SetTraceLogLevel(LOG_ERROR);
+        int32_t raylibSize = 0;
+        unsigned char *raylibCompressed = CompressData(reinterpret_cast<const unsigned char *>(input.Data()), static_cast<int>(input.Length()), &raylibSize);
+        SetTraceLogLevel(LOG_INFO);
+
+        if (!raylibCompressed || raylibSize <= 0) {
+            if (raylibCompressed)
+                MemFree(raylibCompressed);
+            return String();
+        }
+
+        String result(reinterpret_cast<const char *>(raylibCompressed), raylibSize);
+        MemFree(raylibCompressed);
+        return result;
+    }
+
+    String func__inflate(const String &input, int32_t originalSize, int32_t hasOriginalSizeArg) {
+        (void)originalSize;
+        (void)hasOriginalSizeArg;
+
+        SetTraceLogLevel(LOG_ERROR);
+        int32_t raylibSize = 0;
+        unsigned char *raylibDecompressed =
+            DecompressData(reinterpret_cast<const unsigned char *>(input.Data()), static_cast<int>(input.Length()), &raylibSize);
+        SetTraceLogLevel(LOG_INFO);
+
+        if (!raylibDecompressed || raylibSize <= 0) {
+            if (raylibDecompressed)
+                MemFree(raylibDecompressed);
+            return String();
+        }
+
+        String result(reinterpret_cast<const char *>(raylibDecompressed), raylibSize);
+        MemFree(raylibDecompressed);
+        return result;
     }
 
 } // namespace qbx64

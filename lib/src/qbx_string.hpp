@@ -37,6 +37,8 @@ namespace qbx64 {
         static String Str(double value, int32_t digits);
         static String Str(double value, int32_t digits, int32_t flags);
         static intptr_t Length(const String &s);
+        static int64_t InStr(int64_t start, const String &haystack, const String &needle);
+        static int64_t InStr(const String &haystack, const String &needle);
 
         bool operator==(const String &other) const;
         bool operator!=(const String &other) const;

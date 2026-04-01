@@ -117,4 +117,14 @@ namespace qbx64 {
     int32_t print_using_integer64(const String &format, int64_t value, int32_t pos, String &text);
     int32_t print_using_uinteger64(const String &format, uint64_t value, int32_t pos, String &text);
 
+    // String output helper
+    String func_spc(int32_t count);
+
+    // String/Compression helpers used by generated code
+    int64_t funcscompare(const String &a, const String &b);
+    String func__base64encode(const String &input);
+    String func__base64decode(const String &input);
+    String func__deflate(const String &input, int32_t level, int32_t hasLevelArg);
+    String func__inflate(const String &input, int32_t originalSize, int32_t hasOriginalSizeArg);
+
 } // namespace qbx64

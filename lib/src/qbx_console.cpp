@@ -104,14 +104,33 @@ namespace qbx64 {
 
         while (fmt[pos] != '\0') {
             if (fmt[pos] == '#') {
-                // Insert digit from value or space
-                if (valIdx < valLen && (val[valIdx] == '-' || val[valIdx] == '+' || (val[valIdx] >= '0' && val[valIdx] <= '9') || val[valIdx] == '.')) {
-                    result = result + String(&val[valIdx], 1);
-                    valIdx++;
+                // Numeric field: consume a full run of # and right-align the numeric text.
+                int32_t width = 0;
+                while (fmt[pos + width] == '#') {
+                    width++;
+                }
+
+                std::string numeric(val, valLen);
+                size_t first = numeric.find_first_not_of(' ');
+                size_t last = numeric.find_last_not_of(' ');
+                if (first == std::string::npos) {
+                    numeric.clear();
                 } else {
+                    numeric = numeric.substr(first, last - first + 1);
+                }
+
+                if ((int32_t)numeric.size() > width) {
+                    numeric = numeric.substr(numeric.size() - (size_t)width);
+                }
+
+                int32_t pad = width - (int32_t)numeric.size();
+                for (int32_t i = 0; i < pad; ++i) {
                     result = result + String(" ", 1);
                 }
-                pos++;
+                if (!numeric.empty()) {
+                    result = result + String(numeric);
+                }
+                pos += width;
             } else if (fmt[pos] == '&') {
                 // String field - insert entire string
                 result = result + String(val + valIdx, valLen - valIdx);
@@ -184,6 +203,13 @@ namespace qbx64 {
     int32_t print_using_uinteger64(const String &format, uint64_t value, int32_t pos, String &text) {
         String valueStr = String::Str(static_cast<double>(value));
         return print_using(format, pos, text, valueStr);
+    }
+
+    // SPC function wrapper - returns a string of spaces
+    String func_spc(int32_t count) {
+        if (count <= 0)
+            return String();
+        return String(std::string((size_t)count, ' '));
     }
 
     // --- Graphics ---
