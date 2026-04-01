@@ -46,6 +46,9 @@ DIM SHARED __Tui_InternalScreenH AS LONG
 DIM SHARED __Tui_InternalFontHeight AS LONG
 DIM SHARED Tui_PromptCancelled AS _BYTE
 
+CONST __TUI_MIN_W = 80
+CONST __TUI_MIN_H = 25
+
 FUNCTION __Tui_InternalPointInRect%% (x AS LONG, y AS LONG, left AS LONG, top AS LONG, width AS LONG, height AS LONG)
     IF x < left _ORELSE y < top THEN EXIT FUNCTION
     IF x > left + width - 1 _ORELSE y > top + height - 1 THEN EXIT FUNCTION
@@ -150,6 +153,9 @@ SUB Tui_DrawShadowH (leftX AS LONG, y AS LONG, width AS LONG)
 END SUB
 
 SUB Tui_Init (screenWidth AS LONG, screenHeight AS LONG)
+    IF screenWidth < __TUI_MIN_W THEN screenWidth = __TUI_MIN_W
+    IF screenHeight < __TUI_MIN_H THEN screenHeight = __TUI_MIN_H
+
     __Tui_InternalScreenW = screenWidth
     __Tui_InternalScreenH = screenHeight
 
@@ -167,8 +173,8 @@ SUB Tui_Init (screenWidth AS LONG, screenHeight AS LONG)
 END SUB
 
 SUB Tui_Resize (screenWidth AS LONG, screenHeight AS LONG)
-    IF screenWidth < 20 THEN screenWidth = 20
-    IF screenHeight < 10 THEN screenHeight = 10
+    IF screenWidth < __TUI_MIN_W THEN screenWidth = __TUI_MIN_W
+    IF screenHeight < __TUI_MIN_H THEN screenHeight = __TUI_MIN_H
 
     __Tui_InternalScreenW = screenWidth
     __Tui_InternalScreenH = screenHeight
@@ -177,12 +183,46 @@ SUB Tui_Resize (screenWidth AS LONG, screenHeight AS LONG)
     WIDTH __Tui_InternalScreenW, __Tui_InternalScreenH
 
     ' Keep the same text font size after buffer resize.
-    IF __Tui_InternalFontHeight > 0 THEN _FONT __Tui_InternalFontHeight
+    IF __Tui_InternalFontHeight > 0 THEN
+        _FONT __Tui_InternalFontHeight
+        WIDTH __Tui_InternalScreenW, __Tui_InternalScreenH
+        IF _FONTHEIGHT <> __Tui_InternalFontHeight THEN _FONT __Tui_InternalFontHeight
+    END IF
 
     ' WIDTH can reset visual attributes, so restore IDE colors.
     Tui_ApplyDefaultPalette
     COLOR TUI_CLR_TEXT, TUI_CLR_BG
     LOCATE , , 0
+END SUB
+
+SUB Tui_SetFontHeight (fontHeight AS LONG)
+    IF fontHeight < 8 THEN fontHeight = 8
+    __Tui_InternalFontHeight = fontHeight
+    WIDTH __Tui_InternalScreenW, __Tui_InternalScreenH
+
+    ' Apply the requested font after the target grid is in place.
+    _FONT __Tui_InternalFontHeight
+
+    ' If the font change snapped the grid back, restore the grid and try once more.
+    IF _WIDTH <> __Tui_InternalScreenW _ORELSE _HEIGHT <> __Tui_InternalScreenH THEN
+        WIDTH __Tui_InternalScreenW, __Tui_InternalScreenH
+        _FONT __Tui_InternalFontHeight
+    END IF
+
+    Tui_ApplyDefaultPalette
+    COLOR TUI_CLR_TEXT, TUI_CLR_BG
+    LOCATE , , 0
+END SUB
+
+SUB Tui_SetConsoleFont (fontFile AS STRING)
+    DIM trimmedPath AS STRING
+
+    trimmedPath = _TRIM$(fontFile)
+    IF LEN(trimmedPath) = 0 THEN EXIT SUB
+    IF NOT _FILEEXISTS(trimmedPath) THEN EXIT SUB
+
+    ' QB64-PE rewrite currently uses built-in console fonts.
+    ' Keep this hook for config compatibility and future custom font support.
 END SUB
 
 SUB Tui_Present

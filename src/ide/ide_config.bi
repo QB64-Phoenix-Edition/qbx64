@@ -29,7 +29,7 @@ END FUNCTION
 
 ' Reads a key from a section.  Returns _TRUE if found; value is set to
 ' the trimmed, unquoted value.  Returns _FALSE and leaves value="" otherwise.
-FUNCTION IDEConfig_Read%% (section AS STRING, key AS STRING, value AS STRING)
+FUNCTION IDEConfig_Read%% (section AS STRING, cfgKey AS STRING, value AS STRING)
     DIM filePath AS STRING
     DIM fh AS LONG
     DIM lineText AS STRING
@@ -66,7 +66,7 @@ FUNCTION IDEConfig_Read%% (section AS STRING, key AS STRING, value AS STRING)
             eqPos = INSTR(lineText, "=")
             IF eqPos > 0 THEN
                 lineKey = _TRIM$(LEFT$(lineText, eqPos - 1))
-                IF UCASE$(lineKey) = UCASE$(key) THEN
+                IF UCASE$(lineKey) = UCASE$(cfgKey) THEN
                     value = _TRIM$(MID$(lineText, eqPos + 1))
                     IF LEFT$(value, 1) = CHR$(34) _ANDALSO RIGHT$(value, 1) = CHR$(34) THEN
                         value = MID$(value, 2, LEN(value) - 2)
@@ -84,7 +84,7 @@ END FUNCTION
 
 ' Writes key=value in section.  Creates file/section/key as needed.
 ' Existing key is updated in-place.
-SUB IDEConfig_Write (section AS STRING, key AS STRING, value AS STRING)
+SUB IDEConfig_Write (section AS STRING, cfgKey AS STRING, value AS STRING)
     DIM filePath AS STRING
     DIM fh AS LONG
     DIM lineText AS STRING
@@ -138,14 +138,14 @@ SUB IDEConfig_Write (section AS STRING, key AS STRING, value AS STRING)
             eqPos = INSTR(trimLine, "=")
             IF eqPos > 0 THEN
                 lineKey = _TRIM$(LEFT$(trimLine, eqPos - 1))
-                IF UCASE$(lineKey) = UCASE$(key) THEN
+                IF UCASE$(lineKey) = UCASE$(cfgKey) THEN
                     keyLine = i
                 END IF
             END IF
         END IF
     NEXT
 
-    newEntry = key + "=" + value
+    newEntry = cfgKey + "=" + value
 
     IF keyLine > 0 THEN
         allLines(keyLine) = newEntry

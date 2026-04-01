@@ -38,8 +38,28 @@ SUB __IDE_MainHandleResize
 END SUB
 
 SUB IDE_Start (initialFile AS STRING)
+    DIM configWidth AS LONG
+    DIM configHeight AS LONG
+
+    IDESettings_Init
+    configWidth = IDESettings_IdeWidth
+    configHeight = IDESettings_IdeHeight
     _ICON
-    Tui_Init 120, 40
+    Tui_Init IDESettings_IdeWidth, IDESettings_IdeHeight
+
+    IF IDESettings_CustomFont THEN
+        Tui_SetConsoleFont IDESettings_CustomFontFile
+        IF IDESettings_CustomFontSize > 0 THEN Tui_SetFontHeight IDESettings_CustomFontSize
+    ELSEIF IDESettings_UseFont8 THEN
+        Tui_SetFontHeight 8
+    ELSE
+        Tui_SetFontHeight 16
+    END IF
+
+    IF IDESettings_AutoPosition = _FALSE THEN
+        _SCREENMOVE IDESettings_IdeLeftPosition, IDESettings_IdeTopPosition
+    END IF
+
     IDEState_Init
     IDEMenu_Init
     IDEBuffer_Init initialFile
@@ -53,15 +73,20 @@ SUB IDE_Start (initialFile AS STRING)
     IDEState_AddHelpLine "Press F1 on a keyword for local language help."
     IDEState_AddHelpLine "Use F3 for syntax checks, F4 for lint, F5 for format."
     IDEState_AddHelpLine "F9 marks breakpoints and F10 records watches in the debug pane."
-    IDEState_SetStatus "Loaded " + IDEBuffer_FileName
+    IDEState_SetStatus "Loaded " + IDEBuffer_FileName + " | Config size " + _TOSTR$(configWidth) + "x" + _TOSTR$(configHeight) + " | Applied " + _TOSTR$(IDEState_ScreenW) + "x" + _TOSTR$(IDEState_ScreenH)
 
     DO WHILE IDEState_ShouldQuit = _FALSE
+        IF _EXIT THEN
+            __IDEInput_ConfirmQuit
+        END IF
         __IDE_MainHandleResize
         IF IDEState_NeedsDraw THEN IDERender_Draw
         IDEInput_Handle
         Tui_Present
         _LIMIT 30
     LOOP
+
+    IDESettings_SaveConfig IDEState_ScreenW, IDEState_ScreenH, _SCREENX, _SCREENY
 
     COLOR 7, 0
     CLS

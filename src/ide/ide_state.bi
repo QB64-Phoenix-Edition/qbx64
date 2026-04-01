@@ -125,9 +125,10 @@ SUB IDEState_HidePane
 END SUB
 
 SUB IDEState_Init
-    IDESettings_Init
-    IDEState_ScreenW = 120
-    IDEState_ScreenH = 40
+    IDEState_ScreenW = _WIDTH
+    IDEState_ScreenH = _HEIGHT
+    IF IDEState_ScreenW < 80 THEN IDEState_ScreenW = 80
+    IF IDEState_ScreenH < 25 THEN IDEState_ScreenH = 25
 
     IDEState_Focus = IDESTATE_FOCUS_EDITOR
     IDEState_PaneMode = IDESTATE_PANE_DIAG
