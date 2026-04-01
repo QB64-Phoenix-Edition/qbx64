@@ -34,11 +34,11 @@ END FUNCTION
 
 SUB __IDEInput_Save
     DIM pathText AS STRING
+    DIM saveDialogResult AS STRING
 
     IF LEN(IDEBuffer_FilePath) = 0 THEN
-        pathText = Tui_Prompt$("Save File", "Enter output path", "untitled.bas")
-        IF Tui_PromptCancelled THEN EXIT SUB
-        pathText = _TRIM$(pathText)
+        saveDialogResult = _SAVEFILEDIALOG$("Save Source File", "untitled.bas", "*.bas|*.BAS|*.Bas|*.bi|*.BI|*.Bi|*.bm|*.BM|*.Bm", "QB Source Files")
+        pathText = _TRIM$(saveDialogResult)
         IF LEN(pathText) = 0 THEN EXIT SUB
         IDEBuffer_FilePath = pathText
         IDEBuffer_FileName = __IDEBuffer_BaseName(pathText)
@@ -64,8 +64,11 @@ SUB __IDEInput_ToggleFocus
 END SUB
 
 SUB __IDEInput_ConfirmQuit
+    DIM confirmResult AS LONG
+
     IF IDEBuffer_Dirty THEN
-        IF Tui_Confirm("Unsaved Changes", "Discard changes and quit?") = 0 THEN EXIT SUB
+        confirmResult = _MESSAGEBOX("Unsaved Changes", "Discard changes and quit?", "yesno", "warning")
+        IF confirmResult <> 1 THEN EXIT SUB
     END IF
     IDEState_ShouldQuit = _TRUE
 END SUB
@@ -130,6 +133,20 @@ SUB __IDEMenu_NavSkipSep (menuIdx AS LONG, direction AS LONG)
     LOOP
 END SUB
 
+SUB __IDEMenu_SelectFirst (menuIdx AS LONG)
+    DIM i AS LONG
+    DIM n AS LONG
+
+    IDEState_MenuSelItem = 0
+    n = __IDEMenu_ItemCnt(menuIdx)
+    FOR i = 1 TO n
+        IF __IDEMenu_ITitle(menuIdx, i) <> "---" THEN
+            IDEState_MenuSelItem = i
+            EXIT FOR
+        END IF
+    NEXT
+END SUB
+
 SUB __IDEInput_HandleMouse
     DIM mouseCol AS LONG
     DIM mouseRow AS LONG
@@ -158,15 +175,26 @@ SUB __IDEInput_HandleMouse
             IDEState_RequestDraw
         END IF
 
-        ' Hover: update selected item in open dropdown
-        IF IDEState_ActiveMenu > 0 AND mouseRow >= 3 THEN
-            IF IDEMenu_DropHitX(IDEState_ActiveMenu, mouseCol) THEN
-                newSel = IDEMenu_HitTestDrop(IDEState_ActiveMenu, mouseRow)
-                IF newSel > 0 THEN
-                    IF __IDEMenu_ITitle(IDEState_ActiveMenu, newSel) <> "---" THEN
-                        IF newSel <> IDEState_MenuSelItem THEN
-                            IDEState_MenuSelItem = newSel
-                            IDEState_RequestDraw
+        ' Hover while menu is open:
+        ' 1) Move across top menu bar to switch active dropdown.
+        ' 2) Inside dropdown, update highlighted item.
+        IF IDEState_ActiveMenu > 0 THEN
+            IF mouseRow = 1 THEN
+                hitMenu = IDEMenu_HitTestBar(mouseCol)
+                IF hitMenu > 0 AND hitMenu <> IDEState_ActiveMenu THEN
+                    IDEState_ActiveMenu = hitMenu
+                    __IDEMenu_SelectFirst IDEState_ActiveMenu
+                    IDEState_RequestDraw
+                END IF
+            ELSEIF mouseRow >= 3 THEN
+                IF IDEMenu_DropHitX(IDEState_ActiveMenu, mouseCol) THEN
+                    newSel = IDEMenu_HitTestDrop(IDEState_ActiveMenu, mouseRow)
+                    IF newSel > 0 THEN
+                        IF __IDEMenu_ITitle(IDEState_ActiveMenu, newSel) <> "---" THEN
+                            IF newSel <> IDEState_MenuSelItem THEN
+                                IDEState_MenuSelItem = newSel
+                                IDEState_RequestDraw
+                            END IF
                         END IF
                     END IF
                 END IF
@@ -183,7 +211,7 @@ SUB __IDEInput_HandleMouse
                         IDEState_MenuSelItem = 0
                     ELSE
                         IDEState_ActiveMenu = hitMenu
-                        IDEState_MenuSelItem = 0
+                        __IDEMenu_SelectFirst IDEState_ActiveMenu
                     END IF
                     IDEState_RequestDraw
                 ELSEIF IDEMenu_DropHitX(IDEState_ActiveMenu, mouseCol) THEN
@@ -212,7 +240,7 @@ SUB __IDEInput_HandleMouse
                     hitMenu = IDEMenu_HitTestBar(mouseCol)
                     IF hitMenu > 0 THEN
                         IDEState_ActiveMenu = hitMenu
-                        IDEState_MenuSelItem = 0
+                        __IDEMenu_SelectFirst IDEState_ActiveMenu
                         IDEState_RequestDraw
                     END IF
                 ELSE
@@ -269,9 +297,8 @@ SUB __IDEInput_HandleMenuKey (keyCode AS LONG)
             IDEState_MenuSelItem = 0
             IDEState_RequestDraw
         CASE ELSE
-            IDEState_ActiveMenu = 0
-            IDEState_MenuSelItem = 0
-            IDEState_RequestDraw
+            ' Ignore non-navigation keys while the menu is open.
+            ' This prevents Alt+letter activation from immediately closing the menu.
     END SELECT
 END SUB
 
@@ -386,7 +413,7 @@ SUB IDEInput_Handle
         FOR menuIdx = 1 TO IDEMENU_COUNT
             IF UCASE$(LEFT$(__IDEMenu_Title(menuIdx), 1)) = altLetter THEN
                 IDEState_ActiveMenu = menuIdx
-                IDEState_MenuSelItem = 0
+                __IDEMenu_SelectFirst IDEState_ActiveMenu
                 IDEState_AltHighlight = _FALSE
                 IDEState_RequestDraw
                 EXIT SUB

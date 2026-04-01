@@ -231,6 +231,9 @@ SUB IDEMenu_DrawDropdown (menuIdx AS LONG)
     DIM isBg AS LONG
     DIM padded AS STRING
     DIM fillRect AS Tui_Rect
+    DIM shadowX AS LONG
+    DIM shadowY AS LONG
+    DIM contentText AS STRING
 
     dropW = __IDEMenu_DropW(menuIdx)
     dropH = __IDEMenu_ItemCnt(menuIdx) + 2
@@ -246,6 +249,15 @@ SUB IDEMenu_DrawDropdown (menuIdx AS LONG)
     fillRect.w = dropW
     fillRect.h = dropH
     Tui_FillRect fillRect, " ", 0, 7
+
+    ' Subtle right/bottom drop shadow.
+    shadowX = dropX + dropW
+    FOR shadowY = 3 TO 2 + dropH
+        Tui_WriteAt shadowX, shadowY, " ", 0, 2
+    NEXT
+    IF 2 + dropH <= IDEState_ScreenH THEN
+        Tui_WriteAt dropX + 1, 2 + dropH, STRING$(dropW, " "), 0, 2
+    END IF
 
     ' Top border
     Tui_WriteAt dropX, 2, CHR$(218) + STRING$(dropW - 2, 196) + CHR$(191), 0, 7
@@ -277,8 +289,10 @@ SUB IDEMenu_DrawDropdown (menuIdx AS LONG)
                 padded = padded + " "
             END IF
 
-            padded = CHR$(179) + LEFT$(padded, dropW - 2) + CHR$(179)
-            Tui_WriteAt dropX, row, padded, isFg, isBg
+            contentText = LEFT$(padded, dropW - 2)
+            Tui_WriteAt dropX, row, CHR$(179), 0, 7
+            Tui_WriteAt dropX + 1, row, contentText, isFg, isBg
+            Tui_WriteAt dropX + dropW - 1, row, CHR$(179), 0, 7
         END IF
     NEXT
 END SUB
@@ -327,6 +341,19 @@ SUB __IDEMenu_NotImpl (feature AS STRING)
     IDEState_SetStatus feature + " not yet implemented"
 END SUB
 
+FUNCTION __IDEMenu_Confirm%% (title AS STRING, message AS STRING)
+    __IDEMenu_Confirm = _IIF(_MESSAGEBOX(title, message, "yesno", "warning") = 1, _TRUE, _FALSE)
+END FUNCTION
+
+FUNCTION __IDEMenu_OpenSourcePath$ ()
+    __IDEMenu_OpenSourcePath = _OPENFILEDIALOG$("Open Source File", _STARTDIR$, "*.bas|*.BAS|*.Bas|*.bi|*.BI|*.Bi|*.bm|*.BM|*.Bm", "QB Source Files", 0)
+END FUNCTION
+
+FUNCTION __IDEMenu_SaveSourcePath$ (defaultPath AS STRING)
+    IF LEN(_TRIM$(defaultPath)) = 0 THEN defaultPath = "untitled.bas"
+    __IDEMenu_SaveSourcePath = _SAVEFILEDIALOG$("Save Source File", defaultPath, "*.bas|*.BAS|*.Bas|*.bi|*.BI|*.Bi|*.bm|*.BM|*.Bm", "QB Source Files")
+END FUNCTION
+
 SUB IDEMenu_DispatchAction (actionId AS LONG)
     DIM pathText AS STRING
     DIM lineNum AS LONG
@@ -337,15 +364,14 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
         ' --- File ---
         CASE IDEACTION_FILE_NEW
             IF IDEBuffer_Dirty THEN
-                IF Tui_Confirm("New File", "Discard unsaved changes?") = 0 THEN EXIT SUB
+                IF __IDEMenu_Confirm("New File", "Discard unsaved changes?") = 0 THEN EXIT SUB
             END IF
             IDEBuffer_New ""
             IDEState_SetStatus "New file"
 
         CASE IDEACTION_FILE_OPEN
-            pathText = Tui_Prompt$("Open File", "Enter file path", "")
-            IF Tui_PromptCancelled = _FALSE _ANDALSO LEN(_TRIM$(pathText)) > 0 THEN
-                pathText = _TRIM$(pathText)
+            pathText = _TRIM$(__IDEMenu_OpenSourcePath)
+            IF LEN(pathText) > 0 THEN
                 IF IDEBuffer_LoadPath(pathText) THEN
                     IDEState_AddRecent pathText
                     IDEState_SaveRecent
@@ -358,9 +384,9 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
 
         CASE IDEACTION_FILE_SAVE
             IF LEN(IDEBuffer_FilePath) = 0 THEN
-                pathText = Tui_Prompt$("Save File", "Enter output path", "untitled.bas")
-                IF Tui_PromptCancelled = _FALSE _ANDALSO LEN(_TRIM$(pathText)) > 0 THEN
-                    IDEBuffer_FilePath = _TRIM$(pathText)
+                pathText = _TRIM$(__IDEMenu_SaveSourcePath("untitled.bas"))
+                IF LEN(pathText) > 0 THEN
+                    IDEBuffer_FilePath = pathText
                     IDEBuffer_FileName = __IDEBuffer_BaseName(IDEBuffer_FilePath)
                 ELSE
                     EXIT SUB
@@ -376,9 +402,9 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
             END IF
 
         CASE IDEACTION_FILE_SAVEAS
-            pathText = Tui_Prompt$("Save As", "Enter output path", IDEBuffer_FilePath)
-            IF Tui_PromptCancelled = _FALSE _ANDALSO LEN(_TRIM$(pathText)) > 0 THEN
-                IDEBuffer_FilePath = _TRIM$(pathText)
+            pathText = _TRIM$(__IDEMenu_SaveSourcePath(IDEBuffer_FilePath))
+            IF LEN(pathText) > 0 THEN
+                IDEBuffer_FilePath = pathText
                 IDEBuffer_FileName = __IDEBuffer_BaseName(IDEBuffer_FilePath)
                 IF IDEBuffer_Save THEN
                     IDEState_AddRecent IDEBuffer_FilePath
@@ -392,7 +418,7 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
 
         CASE IDEACTION_FILE_EXIT
             IF IDEBuffer_Dirty THEN
-                IF Tui_Confirm("Exit", "Discard unsaved changes?") = 0 THEN EXIT SUB
+                IF __IDEMenu_Confirm("Exit", "Discard unsaved changes?") = 0 THEN EXIT SUB
             END IF
             IDEState_ShouldQuit = _TRUE
 
@@ -401,7 +427,7 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
             IF recentIdx >= 1 _ANDALSO recentIdx <= IDEState_RecentCount THEN
                 pathText = IDEState_RecentFiles(recentIdx)
                 IF IDEBuffer_Dirty THEN
-                    IF Tui_Confirm("Open Recent", "Discard unsaved changes?") = 0 THEN EXIT SUB
+                    IF __IDEMenu_Confirm("Open Recent", "Discard unsaved changes?") = 0 THEN EXIT SUB
                 END IF
                 IF IDEBuffer_LoadPath(pathText) THEN
                     IDEState_AddRecent pathText
@@ -449,15 +475,15 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
             IDEState_SetStatus "Indent decreased"
 
         CASE IDEACTION_EDIT_NEWSUB
-            pathText = Tui_Prompt$("New SUB", "Enter SUB name", "")
-            IF Tui_PromptCancelled = _FALSE _ANDALSO LEN(_TRIM$(pathText)) > 0 THEN
+            pathText = _TRIM$(_INPUTBOX$("New SUB", "Enter SUB name", ""))
+            IF LEN(pathText) > 0 THEN
                 IDEBuffer_InsertProcStub _TRIM$(pathText), _FALSE
                 IDEState_SetStatus "SUB scaffold inserted"
             END IF
 
         CASE IDEACTION_EDIT_NEWFUNC
-            pathText = Tui_Prompt$("New FUNCTION", "Enter FUNCTION name", "")
-            IF Tui_PromptCancelled = _FALSE _ANDALSO LEN(_TRIM$(pathText)) > 0 THEN
+            pathText = _TRIM$(_INPUTBOX$("New FUNCTION", "Enter FUNCTION name", ""))
+            IF LEN(pathText) > 0 THEN
                 IDEBuffer_InsertProcStub _TRIM$(pathText), _TRUE
                 IDEState_SetStatus "FUNCTION scaffold inserted"
             END IF
@@ -481,9 +507,9 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
             __IDEMenu_NotImpl "Replace"
 
         CASE IDEACTION_SRCH_GOTO
-            pathText = Tui_Prompt$("Go to Line", "Enter line number", "")
-            IF Tui_PromptCancelled = _FALSE _ANDALSO LEN(_TRIM$(pathText)) > 0 THEN
-                lineNum = VAL(_TRIM$(pathText))
+            pathText = _TRIM$(_INPUTBOX$("Go to Line", "Enter line number", ""))
+            IF LEN(pathText) > 0 THEN
+                lineNum = VAL(pathText)
                 IF lineNum >= 1 _ANDALSO lineNum <= IDEBuffer_LineCount THEN
                     IDEBuffer_GotoLine lineNum
                     IDEState_SetStatus "Line " + _TOSTR$(lineNum)
@@ -552,7 +578,7 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
             IDEHelp_ShowCurrent
 
         CASE IDEACTION_HLP_ABOUT
-            Tui_Message "About QB64-PE", "QB64-PE Compiler IDE (Rewrite)"
+            _MESSAGEBOX "About QB64-PE", "QB64-PE Compiler IDE (Rewrite)", "info"
 
         CASE ELSE
             IDEState_SetStatus "Unknown action " + _TOSTR$(actionId)

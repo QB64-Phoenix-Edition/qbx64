@@ -552,7 +552,7 @@ SUB IDERender_Draw
     contentW = IDEState_EditRect.w - gutterW - 3
     contentH = IDEState_EditRect.h - 2
 
-    IF IDEState_Focus = IDESTATE_FOCUS_EDITOR THEN
+    IF IDEState_Focus = IDESTATE_FOCUS_EDITOR _ANDALSO IDEState_ActiveMenu = 0 THEN
         cursorX = contentX + IDEBuffer_CurCol - IDEBuffer_ScrollCol
         cursorY = IDEState_EditRect.y + 1 + IDEBuffer_CurLine - IDEBuffer_ScrollLine
         IF cursorX >= contentX AND cursorX < contentX + contentW _ANDALSO cursorY > IDEState_EditRect.y _ANDALSO cursorY < IDEState_EditRect.y + IDEState_EditRect.h - 1 THEN

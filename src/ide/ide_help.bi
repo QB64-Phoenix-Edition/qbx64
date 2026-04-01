@@ -327,9 +327,7 @@ SUB IDEHelp_ShowCurrent
 
     topic = IDEBuffer_CurrentWord
     IF LEN(topic) = 0 THEN
-        topic = Tui_Prompt$("Help Topic", "Enter a QB64 keyword or topic", "")
-        IF Tui_PromptCancelled THEN EXIT SUB
-        topic = _TRIM$(topic)
+        topic = _TRIM$(_INPUTBOX$("Help Topic", "Enter a QB64 keyword or topic", ""))
     END IF
 
     IF LEN(topic) = 0 THEN EXIT SUB
