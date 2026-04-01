@@ -371,10 +371,15 @@ SUB IDEBack_LiveSyntaxCheck
         IDEState_SyntaxOk = _FALSE
         statusMsg = Compiler_GetLastError
         IF LEN(statusMsg) = 0 THEN statusMsg = "Syntax issue"
+        IDEState_ClearDiag
+        IDEState_AddDiag IDESTATE_DIAG_ERROR, 0, statusMsg
         IDEState_SetStatus "Syntax issue: " + statusMsg
     ELSE
         IDEState_SyntaxOk = _TRUE
-        IF wasSyntaxOk = _FALSE THEN IDEState_SetStatus "Syntax OK"
+        IF wasSyntaxOk = _FALSE THEN
+            IDEState_ClearDiag
+            IDEState_SetStatus "Syntax OK"
+        END IF
     END IF
 END SUB
 
