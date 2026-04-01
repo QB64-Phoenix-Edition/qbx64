@@ -17,8 +17,7 @@ uint32_t r = 1;
 int64_t exit_code = 0;
 int32_t stop_program = 0;
 int32_t new_error = 0;
-// Note: error_handler_history is no longer used but kept for legacy linkage
-String* error_handler_history = nullptr;
+String error_handler_history = String();
 int32_t error_occurred = 0;
 int32_t error_goto_line = 0;
 int32_t error_handling = 0;

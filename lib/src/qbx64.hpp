@@ -14,26 +14,6 @@
 
 namespace qbx64 {
 
-// Legacy compatibility types (will be removed eventually)
-typedef struct qbs {
-    uint8_t* chr;
-    intptr_t len;
-    int32_t fixed;
-    int32_t static_mem;
-    int32_t temp;
-    int32_t tmp; // Alias for temp
-    int32_t readonly;
-    int32_t cmem_descriptor;
-} qbs;
-
-typedef struct mem_lock {
-    int32_t type;
-} mem_lock;
-
-extern mem_lock* mem_lock_tmp;
-void new_mem_lock();
-void free_mem_lock(mem_lock* lock);
-
 typedef struct mem_block {
     intptr_t offset;
     int64_t size;
@@ -95,12 +75,12 @@ extern uint32_t r;
 extern int64_t exit_code;
 extern int32_t stop_program;
 extern int32_t new_error;
-extern qbs* error_handler_history;
 extern int32_t error_occurred;
 extern int32_t error_goto_line;
 extern int32_t error_handling;
 extern int32_t error_err;
 extern int32_t error_retry;
+extern String error_handler_history;
 
 } // namespace qbx64
 

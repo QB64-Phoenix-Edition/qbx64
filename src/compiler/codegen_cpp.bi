@@ -1689,7 +1689,7 @@ SUB __CodegenCpp_GenUdtInitFns (f AS LONG)
             memberName = Symbols_UDTMembers(memberIdx).name
             IF Symbols_UDTMembers(memberIdx).dataType = SYMBOLS_TYPE_STRING THEN
                 IF Symbols_UDTMembers(memberIdx).isArray THEN
-                    PRINT #f, "__qb64pe_free_qbs_range(&value->s" + memberName + "[0], 0, ";
+                    PRINT #f, "__qb64pe_free_string_range(&value->s" + memberName + "[0], 0, ";
                     __CodegenCpp_GenRangeCount Symbols_UDTMembers(memberIdx).arrayRangeNode, f
                     PRINT #f, ");"
                 END IF
@@ -2790,11 +2790,11 @@ SUB __CodegenCpp_GenerateLocalStringCleanup (nodeIdx AS LONG, excludeName AS STR
                 IF Symbols_Symbols(symIdx).dataType = SYMBOLS_TYPE_STRING THEN
                     IF Symbols_Symbols(symIdx).isArray THEN
                         IF Symbols_Symbols(symIdx).isDynamicArray THEN
-                            PRINT #f, "if (s" + node.value + " != NULL) { __qb64pe_free_qbs_range(s" + node.value + ", 0, ";
+                            PRINT #f, "if (s" + node.value + " != NULL) { __qb64pe_free_string_range(s" + node.value + ", 0, ";
                             __CodegenCpp_GenArrTotalCount symIdx, f
                             PRINT #f, "); free(s" + node.value + "); s" + node.value + " = NULL; }"
                         ELSE
-                            PRINT #f, "__qb64pe_free_qbs_range(s" + node.value + ", 0, ";
+                            PRINT #f, "__qb64pe_free_string_range(s" + node.value + ", 0, ";
                             __CodegenCpp_GenArrTotalCount symIdx, f
                             PRINT #f, ");"
                         END IF
@@ -2934,7 +2934,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                     END IF
                 ELSE
                     IF Symbols_Symbols(redimSymIdx).dataType = SYMBOLS_TYPE_STRING THEN
-                        PRINT #f, "if (" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " != NULL) { __qb64pe_free_qbs_range(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", 0, ";
+                        PRINT #f, "if (" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " != NULL) { __qb64pe_free_string_range(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", 0, ";
                         __CodegenCpp_GenArrTotalCount redimSymIdx, f
                         PRINT #f, "); free(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + "); " + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " = NULL; }"
                     ELSEIF Symbols_Symbols(redimSymIdx).dataType = SYMBOLS_TYPE_UDT THEN
@@ -2973,9 +2973,9 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                         PRINT #f, ";"
                         PRINT #f, __CodegenCpp_GetCPrefix(Symbols_Symbols(redimSymIdx).dataType) + node.value + " = (uint8_t*)__qb64pe_redim_preserve(" + __CodegenCpp_GetCPrefix(Symbols_Symbols(redimSymIdx).dataType) + node.value + ", __qb64pe_old_bytes, __qb64pe_new_bytes, 1);"
                     ELSEIF Symbols_Symbols(redimSymIdx).dataType = SYMBOLS_TYPE_STRING THEN
-                        PRINT #f, "if (" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " != NULL && __qb64pe_new_count < __qb64pe_old_count) __qb64pe_free_qbs_range(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", __qb64pe_new_count, __qb64pe_old_count);"
+                        PRINT #f, "if (" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " != NULL && __qb64pe_new_count < __qb64pe_old_count) __qb64pe_free_string_range(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", __qb64pe_new_count, __qb64pe_old_count);"
                         PRINT #f, __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " = (String )__qb64pe_redim_preserve(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", __qb64pe_old_count, __qb64pe_new_count, sizeof(String ));"
-                        PRINT #f, "__qb64pe_init_qbs_array(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", __qb64pe_old_count, __qb64pe_new_count);"
+                        PRINT #f, "__qb64pe_init_string_array(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", __qb64pe_old_count, __qb64pe_new_count);"
                     ELSEIF Symbols_Symbols(redimSymIdx).dataType = SYMBOLS_TYPE_UDT THEN
                         PRINT #f, "if (u" + node.value + " != NULL && __qb64pe_new_count < __qb64pe_old_count) " + __CodegenCpp_GetUdtArrFreeName(Symbols_Symbols(redimSymIdx).udtName) + "(u" + node.value + ", __qb64pe_new_count, __qb64pe_old_count);"
                         PRINT #f, "u" + node.value + " = (struct_" + Symbols_Symbols(redimSymIdx).udtName + "*)__qb64pe_redim_preserve(u" + node.value + ", __qb64pe_old_count, __qb64pe_new_count, sizeof(struct_" + Symbols_Symbols(redimSymIdx).udtName + "));"
@@ -2993,7 +2993,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                         PRINT #f, __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + " = (String )std::calloc((size_t)(";
                         __CodegenCpp_GenArrTotalCount redimSymIdx, f
                         PRINT #f, "), sizeof(String ));"
-                        PRINT #f, "__qb64pe_init_qbs_array(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", 0, ";
+                        PRINT #f, "__qb64pe_init_string_array(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", 0, ";
                         __CodegenCpp_GenArrTotalCount redimSymIdx, f
                         PRINT #f, ");"
                     ELSEIF Symbols_Symbols(redimSymIdx).dataType = SYMBOLS_TYPE_UDT THEN
@@ -3963,13 +3963,13 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
 
                 IF readType = SYMBOLS_TYPE_STRING THEN
                     IF readFixedLen > 0 THEN
-                        PRINT #f, "qbs_set(__qb64pe_ensure_fixed_string_target(";
+                        PRINT #f, "(*__qb64pe_ensure_fixed_string_target(";
                         __CodegenCpp_GenerateLValueAddress readTargetIdx, f
-                        PRINT #f, ", " + _TRIM$(STR$(readFixedLen)) + "), DataStore::Read<String >());"
+                        PRINT #f, ", " + _TRIM$(STR$(readFixedLen)) + ")) = DataStore::Read<String>();"
                     ELSE
-                        PRINT #f, "qbs_set(__qb64pe_ensure_string_target(";
+                        PRINT #f, "(*__qb64pe_ensure_string_target(";
                         __CodegenCpp_GenerateLValueAddress readTargetIdx, f
-                        PRINT #f, "), DataStore::Read<String >());"
+                        PRINT #f, ")) = DataStore::Read<String>();"
                     END IF
                 ELSE
                     __CodegenCpp_GenerateExpression readTargetIdx, f
@@ -4244,7 +4244,7 @@ SUB __CodegenCpp_GenerateGlobalInitializers (nodeIdx AS LONG, f AS LONG)
                                 PRINT #f, "__qb64pe_init_fixed(&" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + "[__qb64pe_global_idx], " + _TRIM$(STR$(Symbols_Symbols(symIdx).fixedStringLength)) + ");"
                                 PRINT #f, "}"
                             ELSE
-                                PRINT #f, "__qb64pe_init_qbs_array(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", 0, ";
+                                PRINT #f, "__qb64pe_init_string_array(" + __CodegenCpp_GetCPrefix(SYMBOLS_TYPE_STRING) + node.value + ", 0, ";
                                 __CodegenCpp_GenArrTotalCount symIdx, f
                                 PRINT #f, ");"
                             END IF

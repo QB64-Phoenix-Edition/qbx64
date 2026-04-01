@@ -57,25 +57,8 @@ void __qb64pe_init_fixed(String* s, intptr_t len);
 void __qb64pe_assign_fixed(String* target, intptr_t length, const String& source);
 void __qb64pe_ensure_string_target(String* s);
 void __qb64pe_ensure_fixed_string_target(String* s, intptr_t len);
-void __qb64pe_free_qbs_range(String* s, intptr_t start, intptr_t count);
+void __qb64pe_free_string_range(String* s, intptr_t start, intptr_t count);
 void __qb64pe_assign_string(String* target, const String& source);
-
-// Deprecated/Legacy compatibility (to be removed)
-qbs* qbs_new(intptr_t len, int32_t temp);
-void qbs_set(qbs* dest, qbs* src);
-void qbs_free(qbs* s);
-intptr_t qbs_len(qbs* s);
-qbs* qbs_add(qbs* s1, qbs* s2);
-qbs* qbs_ltrim(qbs* s);
-void qbs_print(qbs* s, int32_t newline);
-qbs* qbs_new_txt(const char* s);
-qbs* qbs_new_txt_len(const char* s, intptr_t len);
-qbs* qbs_str(double v);
-int32_t qbs_asc(qbs* s, intptr_t pos);
-qbs* func_chr(int32_t code);
-qbs* func_hex(int64_t value, int32_t digits);
-qbs* func_mid(qbs* s, intptr_t start, intptr_t count, int32_t useCount);
-intptr_t func_instr(void* dummy, qbs* s1, qbs* s2, intptr_t start);
-qbs* qbs_right(qbs* s, intptr_t count);
+void __qb64pe_init_string_array(String* s, intptr_t start, intptr_t count);
 
 } // namespace qbx64
