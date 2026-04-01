@@ -62,7 +62,8 @@ SUB Formatter_Start (sourceFile AS STRING)
 
     IF _FILEEXISTS(sourceFile) = 0 THEN
         Logger_Error "Source file not found: " + sourceFile
-        SYSTEM 1
+        Compiler_RequestAbort "Source file not found: " + sourceFile
+        EXIT SUB
     END IF
 
     DIM outputFile AS STRING
@@ -75,7 +76,8 @@ SUB Formatter_Start (sourceFile AS STRING)
     DIM goldExe AS STRING: goldExe = __Formatter_FindBootstrapExe
     IF _FILEEXISTS(goldExe) = 0 THEN
         Logger_Error "Formatter backend not found: " + goldExe
-        SYSTEM 1
+        Compiler_RequestAbort "Formatter backend not found"
+        EXIT SUB
     END IF
 
     DIM cmd AS STRING
@@ -86,7 +88,8 @@ SUB Formatter_Start (sourceFile AS STRING)
     DIM result AS LONG: result = SHELL(cmd)
     IF result <> 0 THEN
         Logger_Error "Formatting failed with code" + STR$(result)
-        SYSTEM 1
+        Compiler_RequestAbort "Formatting failed"
+        EXIT SUB
     END IF
 
     Logger_Info "Formatting finished successfully."

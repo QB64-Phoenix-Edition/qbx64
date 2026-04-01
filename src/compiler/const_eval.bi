@@ -362,7 +362,8 @@ SUB ConstEval_ReportError (message AS STRING, lineNumber AS LONG, lineText AS ST
     _ECHO message
     _ECHO "Caused by (or after):"
     _ECHO "LINE " + _TRIM$(STR$(lineNumber)) + ":" + lineText
-    SYSTEM 1
+    Compiler_RequestAbort message
+    EXIT SUB
 END SUB
 
 FUNCTION __ConstEval_ParseDecimalNumber%% (literalValue AS STRING, result AS ConstEval_Value)

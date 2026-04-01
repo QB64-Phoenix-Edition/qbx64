@@ -2272,11 +2272,13 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                 DIM castValueType AS LONG: castValueType = __CodegenCpp_GetNodeType(secondCallArg)
                 IF castTargetType = SYMBOLS_TYPE_UNKNOWN THEN
                     Logger_Error "_CAST TYPE unsupported"
-                    SYSTEM 1
+                    Compiler_RequestAbort "_CAST TYPE unsupported"
+                    EXIT SUB
                 END IF
                 IF secondCallArg = 0 _ORELSE castValueType = SYMBOLS_TYPE_STRING _ORELSE castValueType = SYMBOLS_TYPE_MEM _ORELSE castValueType = SYMBOLS_TYPE_UDT THEN
                     Logger_Error "Expected numeric argument"
-                    SYSTEM 1
+                    Compiler_RequestAbort "Expected numeric argument"
+                    EXIT SUB
                 END IF
                 PRINT #f, "((" + __CodegenCpp_GetCType(castTargetType) + ")(";
                 __CodegenCpp_GenerateExpression secondCallArg, f
@@ -2560,7 +2562,8 @@ SUB __CodegenCpp_GeneratePrintUsingStatement (nodeIdx AS LONG, f AS LONG)
 
     IF formatIdx = 0 _ORELSE __CodegenCpp_GetNodeType(formatIdx) <> SYMBOLS_TYPE_STRING THEN
         Logger_Error "Expected PRINT USING formatstring ; ..."
-        SYSTEM 1
+        Compiler_RequestAbort "Expected PRINT USING formatstring ; ..."
+        EXIT SUB
     END IF
 
     DIM nodeSuffix AS STRING: nodeSuffix = _TRIM$(STR$(nodeIdx))
@@ -2591,7 +2594,8 @@ SUB __CodegenCpp_GeneratePrintUsingStatement (nodeIdx AS LONG, f AS LONG)
             PRINT #f, ")), " + posVar + ", " + textVar + ");"
         ELSE
             Logger_Error "Expected PRINT USING formatstring ; ..."
-            SYSTEM 1
+            Compiler_RequestAbort "Expected PRINT USING formatstring ; ..."
+            EXIT SUB
         END IF
 
         valueIdx = Parser_Nodes(valueIdx).nextSibling
@@ -2616,7 +2620,8 @@ SUB __CodegenCpp_GenFilePrintUsingStmt (nodeIdx AS LONG, f AS LONG)
 
     IF fileIdx = 0 _ORELSE formatIdx = 0 _ORELSE __CodegenCpp_GetNodeType(formatIdx) <> SYMBOLS_TYPE_STRING THEN
         Logger_Error "Expected PRINT #filenum, USING formatstring ; ..."
-        SYSTEM 1
+        Compiler_RequestAbort "Expected PRINT #filenum, USING formatstring ; ..."
+        EXIT SUB
     END IF
 
     DIM nodeSuffix AS STRING: nodeSuffix = _TRIM$(STR$(nodeIdx))
@@ -2651,7 +2656,8 @@ SUB __CodegenCpp_GenFilePrintUsingStmt (nodeIdx AS LONG, f AS LONG)
             PRINT #f, ")), " + posVar + ", " + textVar + ");"
         ELSE
             Logger_Error "Expected PRINT #filenum, USING formatstring ; ..."
-            SYSTEM 1
+            Compiler_RequestAbort "Expected PRINT #filenum, USING formatstring ; ..."
+            EXIT SUB
         END IF
 
         valueIdx = Parser_Nodes(valueIdx).nextSibling

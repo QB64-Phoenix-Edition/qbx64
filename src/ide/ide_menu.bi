@@ -176,7 +176,7 @@ SUB IDEMenu_Init
     __IDEMenu_AddItem 5, "Lint", "", IDEACTION_RUN_LINT
     __IDEMenu_AddItem 5, "Format Source", "F6", IDEACTION_RUN_FORMAT
     __IDEMenu_Sep 5
-    __IDEMenu_AddItem 5, "Create EXE only", "", IDEACTION_RUN_MAKEEXE
+    __IDEMenu_AddItem 5, "Create executable only", "", IDEACTION_RUN_MAKEEXE
 
     ' Debug
     __IDEMenu_AddItem 6, "Debug Pane", "F8", IDEACTION_DBG_PANE
@@ -527,7 +527,7 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
             IDEBack_Format
 
         CASE IDEACTION_RUN_MAKEEXE
-            __IDEMenu_NotImpl "Create EXE only"
+            IDEBack_CreateExecutableOnly
 
         ' --- Debug ---
         CASE IDEACTION_DBG_PANE

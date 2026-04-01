@@ -178,14 +178,16 @@ SUB Compiler_BuildBinary
 
     IF result <> 0 THEN
         Logger_Error "C++ compilation failed with code" + STR$(result)
-        SYSTEM 1
+        Compiler_RequestAbort "C++ compilation failed"
+        EXIT SUB
     END IF
 END SUB
 
 SUB __Compiler_ParseSource (sourceFile AS STRING)
     IF _FILEEXISTS(sourceFile) = 0 THEN
         Logger_Error "Source file not found: " + sourceFile
-        SYSTEM 1
+        Compiler_RequestAbort "Source file not found: " + sourceFile
+        EXIT SUB
     END IF
 
     ' 1. Preprocess
@@ -193,43 +195,54 @@ SUB __Compiler_ParseSource (sourceFile AS STRING)
     __Compiler_ResetDependencies
     Preprocessor_Reset
     Preprocessor_Process sourceFile
+    IF Compiler_DidAbort THEN EXIT SUB
     DIM detectedColorSet AS LONG: detectedColorSet = __Preprocessor_ColorSet
 
     Logger_Info "Lexing dependency prepass..."
     Lexer_Process
+    IF Compiler_DidAbort THEN EXIT SUB
     __Compiler_DetectDependenciesFromTokens
 
     Preprocessor_Reset
     Preprocessor_SetSocketsState __Compiler_DependencySockets
     Preprocessor_ProcessProgram sourceFile, detectedColorSet
+    IF Compiler_DidAbort THEN EXIT SUB
     Logger_Info "Preprocessed" + STR$(Preprocessor_LineCount) + " lines."
 
     ' 2. Lex
     Logger_Info "Lexing..."
     Lexer_Process
+    IF Compiler_DidAbort THEN EXIT SUB
     Logger_Info "Lexed" + STR$(Lexer_TokenCount) + " tokens."
 
     ' 3. Parse
     Logger_Info "Parsing..."
     Parser_Parse
+    IF Compiler_DidAbort THEN EXIT SUB
 END SUB
 
 SUB Compiler_CheckSyntax (sourceFile AS STRING)
+    Compiler_ClearStatus
     Logger_Info "Compiler_CheckSyntax: " + sourceFile
     __Compiler_ParseSource sourceFile
+    IF Compiler_DidAbort THEN EXIT SUB
     Logger_Info "Syntax check finished successfully."
 END SUB
 
 SUB Compiler_Start (sourceFile AS STRING)
+    Compiler_ClearStatus
     Logger_Info "Compiler_Start: " + sourceFile
     __Compiler_ParseSource sourceFile
+    IF Compiler_DidAbort THEN EXIT SUB
 
     ' 4. Generate C++
     Logger_Info "Generating C++..."
     CodegenCpp_Process
+    IF Compiler_DidAbort THEN EXIT SUB
 
     ' 5. Compile C++
     Compiler_BuildBinary
+    IF Compiler_DidAbort THEN EXIT SUB
 
     Logger_Info "Compilation finished successfully."
 END SUB

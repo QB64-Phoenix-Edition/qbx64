@@ -533,7 +533,9 @@ SUB __Parser_ReportErrorWithFormat (message AS STRING, tokenIdx AS LONG, include
     _ECHO message
     _ECHO "Caused by (or after):" + _IIF(includeFormattedCause, formattedLine, "")
     _ECHO "LINE " + _TRIM$(STR$(Lexer_Tokens(errorToken).lineNumber)) + ":" + lineText
-    SYSTEM 1
+    Compiler_RequestAbort message
+    __Parser_CurrentToken = Lexer_TokenCount + 1
+    EXIT SUB
 END SUB
 
 SUB __Parser_ReportError (message AS STRING, tokenIdx AS LONG)

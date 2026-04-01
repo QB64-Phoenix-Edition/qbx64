@@ -9,6 +9,42 @@ FUNCTION __IDEBack_Quote$ (text AS STRING)
     __IDEBack_Quote = result
 END FUNCTION
 
+FUNCTION __IDEBack_DefaultExePath$ ()
+    DIM sourcePath AS STRING
+    DIM dotPos AS LONG
+    DIM i AS LONG
+    DIM ch AS STRING
+
+    sourcePath = IDEBuffer_FilePath
+    IF LEN(sourcePath) = 0 THEN
+        __IDEBack_DefaultExePath = __IDEBack_TempDir + "qbx_out"
+        IF INSTR(UCASE$(_OS$), "WIN") > 0 THEN __IDEBack_DefaultExePath = __IDEBack_DefaultExePath + ".exe"
+        EXIT FUNCTION
+    END IF
+
+    dotPos = 0
+    FOR i = LEN(sourcePath) TO 1 STEP -1
+        ch = MID$(sourcePath, i, 1)
+        IF ch = "." THEN
+            dotPos = i
+            EXIT FOR
+        END IF
+        IF ch = "/" _ORELSE ch = "\" THEN EXIT FOR
+    NEXT
+
+    IF dotPos > 0 THEN
+        __IDEBack_DefaultExePath = LEFT$(sourcePath, dotPos - 1)
+    ELSE
+        __IDEBack_DefaultExePath = sourcePath
+    END IF
+
+    IF INSTR(UCASE$(_OS$), "WIN") > 0 THEN
+        IF UCASE$(RIGHT$(__IDEBack_DefaultExePath, 4)) <> ".EXE" THEN
+            __IDEBack_DefaultExePath = __IDEBack_DefaultExePath + ".exe"
+        END IF
+    END IF
+END FUNCTION
+
 FUNCTION __IDEBack_TempDir$ ()
     DIM result AS STRING
     IF INSTR(UCASE$(_OS$), "WIN") > 0 THEN
@@ -108,27 +144,23 @@ END FUNCTION
 SUB IDEBack_CheckSyntax
     DIM tempDir AS STRING
     DIM srcPath AS STRING
-    DIM logPath AS STRING
-    DIM cmd AS STRING
-    DIM result AS LONG
-    DIM logText AS STRING
+    DIM statusMsg AS STRING
     DIM savedOk AS _BYTE
 
     __IDEBack_EnsureTempDir
     tempDir = __IDEBack_TempDir
     srcPath = tempDir + "buffer.bas"
-    logPath = tempDir + "syntax.log"
 
     savedOk = IDEBuffer_SaveCopy(srcPath)
-    cmd = __IDEBack_Quote(IDEState_CompilerExe) + " -q -k " + __IDEBack_Quote(srcPath) + " > " + __IDEBack_Quote(logPath) + " 2>&1"
-    result = __IDEBack_RunCmd(cmd)
+    Compiler_ClearStatus
+    Compiler_CheckSyntax srcPath
 
     IDEState_SyntaxReady = _TRUE
-    IDEState_SyntaxOk = (result = 0)
+    IDEState_SyntaxOk = _IIF(Compiler_DidAbort, _FALSE, _TRUE)
     IDEState_PaneMode = IDESTATE_PANE_DIAG
     IDEState_PaneScroll = 1
 
-    IF result = 0 THEN
+    IF Compiler_DidAbort = _FALSE THEN
         IDEState_ClearDiag
         IDEState_AddDiag IDESTATE_DIAG_INFO, 0, "Syntax OK"
         IDEState_SetStatus "Syntax check passed"
@@ -136,8 +168,12 @@ SUB IDEBack_CheckSyntax
         EXIT SUB
     END IF
 
-    logText = _READFILE$(logPath)
-    __IDEBack_ParseLog logText, "Syntax check failed"
+    statusMsg = Compiler_GetLastError
+    IF LEN(statusMsg) = 0 THEN statusMsg = "Syntax check failed"
+    IDEState_ClearDiag
+    IDEState_AddDiag IDESTATE_DIAG_ERROR, 0, statusMsg
+    IDEState_SetStatus statusMsg
+    IDEState_ShowPaneMode IDESTATE_PANE_DIAG
 END SUB
 
 SUB IDEBack_RunLint
@@ -236,27 +272,32 @@ SUB IDEBack_RunProgram
     DIM tempDir AS STRING
     DIM srcPath AS STRING
     DIM exePath AS STRING
-    DIM logPath AS STRING
-    DIM cmd AS STRING
     DIM result AS LONG
-    DIM logText AS STRING
+    DIM statusMsg AS STRING
     DIM savedOk AS _BYTE
+    DIM oldOutputFile AS STRING
 
     __IDEBack_EnsureTempDir
     tempDir = __IDEBack_TempDir
     srcPath = tempDir + "run_input.bas"
     exePath = tempDir + "run_target"
-    logPath = tempDir + "run_build.log"
 
     IF INSTR(UCASE$(_OS$), "WIN") > 0 THEN exePath = exePath + ".exe"
 
     savedOk = IDEBuffer_SaveCopy(srcPath)
-    cmd = __IDEBack_Quote(IDEState_CompilerExe) + " -q -x " + __IDEBack_Quote(srcPath) + " -o " + __IDEBack_Quote(exePath) + " > " + __IDEBack_Quote(logPath) + " 2>&1"
-    result = __IDEBack_RunCmd(cmd)
+    oldOutputFile = CLI_OutputFile
+    CLI_OutputFile = exePath
+    Compiler_ClearStatus
+    Compiler_Start srcPath
+    CLI_OutputFile = oldOutputFile
 
-    IF result <> 0 THEN
-        logText = _READFILE$(logPath)
-        __IDEBack_ParseLog logText, "Build failed"
+    IF Compiler_DidAbort THEN
+        statusMsg = Compiler_GetLastError
+        IF LEN(statusMsg) = 0 THEN statusMsg = "Build failed"
+        IDEState_ClearDiag
+        IDEState_AddDiag IDESTATE_DIAG_ERROR, 0, statusMsg
+        IDEState_SetStatus statusMsg
+        IDEState_ShowPaneMode IDESTATE_PANE_DIAG
         EXIT SUB
     END IF
 
@@ -276,6 +317,40 @@ SUB IDEBack_RunProgram
     END IF
 
     IDEState_SetStatus "Program exited with code " + _TOSTR$(result)
+END SUB
+
+SUB IDEBack_CreateExecutableOnly
+    DIM tempDir AS STRING
+    DIM srcPath AS STRING
+    DIM exePath AS STRING
+    DIM statusMsg AS STRING
+    DIM savedOk AS _BYTE
+    DIM oldOutputFile AS STRING
+
+    __IDEBack_EnsureTempDir
+    tempDir = __IDEBack_TempDir
+    srcPath = tempDir + "build_only_input.bas"
+    exePath = __IDEBack_DefaultExePath
+
+    savedOk = IDEBuffer_SaveCopy(srcPath)
+    oldOutputFile = CLI_OutputFile
+    CLI_OutputFile = exePath
+    Compiler_ClearStatus
+    Compiler_Start srcPath
+    CLI_OutputFile = oldOutputFile
+
+    IF Compiler_DidAbort THEN
+        statusMsg = Compiler_GetLastError
+        IF LEN(statusMsg) = 0 THEN statusMsg = "Build failed"
+        IDEState_ClearDiag
+        IDEState_AddDiag IDESTATE_DIAG_ERROR, 0, statusMsg
+        IDEState_SetStatus statusMsg
+        IDEState_ShowPaneMode IDESTATE_PANE_DIAG
+        EXIT SUB
+    END IF
+
+    IDEState_RunBinary = exePath
+    IDEState_SetStatus "Created executable: " + exePath
 END SUB
 
 SUB IDEBack_ShowDebug

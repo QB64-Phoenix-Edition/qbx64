@@ -9,6 +9,7 @@ OPTION _EXPLICIT
 OPTION BASE 1
 
 '$INCLUDE:'compiler/logger.bi'
+'$INCLUDE:'compiler/status.bi'
 '$INCLUDE:'compiler/cli.bi'
 '$INCLUDE:'compiler/formatter.bi'
 '$INCLUDE:'compiler/compiler.bi'
@@ -37,23 +38,27 @@ IF CLI_Help THEN
 END IF
 
 IF CLI_FormatMode THEN
+    Compiler_ClearStatus
     IF LEN(CLI_SourceFile) = 0 THEN
         Logger_Error "No source file specified."
-        SYSTEM 1
+        Compiler_RequestAbort "No source file specified."
+        SYSTEM Compiler_GetExitCode
     END IF
 
     Formatter_Start CLI_SourceFile
-    SYSTEM
+    SYSTEM Compiler_GetExitCode
 END IF
 
 IF CLI_SyntaxMode THEN
+    Compiler_ClearStatus
     IF LEN(CLI_SourceFile) = 0 THEN
         Logger_Error "No source file specified."
-        SYSTEM 1
+        Compiler_RequestAbort "No source file specified."
+        SYSTEM Compiler_GetExitCode
     END IF
 
     Compiler_CheckSyntax CLI_SourceFile
-    SYSTEM
+    SYSTEM Compiler_GetExitCode
 END IF
 
 Logger_Info "QB64-PE Limit-Removing Compiler & IDE Rewrite"
@@ -61,7 +66,8 @@ Logger_Info "QB64-PE Limit-Removing Compiler & IDE Rewrite"
 IF LEN(CLI_SourceFile) = 0 THEN
     IF CLI_NoIDE THEN
         Logger_Error "No source file specified."
-        SYSTEM 1
+        Compiler_RequestAbort "No source file specified."
+        SYSTEM Compiler_GetExitCode
     ELSE
         IDE_Start ""
     END IF
@@ -69,7 +75,9 @@ ELSE
     IF CLI_NoIDE = _FALSE THEN
         IDE_Start CLI_SourceFile
     ELSE
+        Compiler_ClearStatus
         Compiler_Start CLI_SourceFile
+        SYSTEM Compiler_GetExitCode
     END IF
 END IF
 

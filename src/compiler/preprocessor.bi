@@ -555,7 +555,8 @@ SUB Preprocessor_Process (fileName AS STRING)
                 IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping THEN
                     IF __Preprocessor_ColorSet = 2 THEN
                         Logger_Error "$COLOR:32 already set, cannot use both color sets together"
-                        SYSTEM 1
+                        Compiler_RequestAbort "$COLOR:32 already set, cannot use both color sets together"
+                        EXIT SUB
                     END IF
                     __Preprocessor_ColorSet = 1
                 END IF
@@ -563,7 +564,8 @@ SUB Preprocessor_Process (fileName AS STRING)
                 IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping THEN
                     IF __Preprocessor_ColorSet = 1 THEN
                         Logger_Error "$COLOR:0 already set, cannot use both color sets together"
-                        SYSTEM 1
+                        Compiler_RequestAbort "$COLOR:0 already set, cannot use both color sets together"
+                        EXIT SUB
                     END IF
                     __Preprocessor_ColorSet = 2
                 END IF
