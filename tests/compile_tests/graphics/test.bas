@@ -1,0 +1,8 @@
+$CONSOLE:ONLY
+SCREEN 32
+CLS _RGB32(0, 0, 255)
+LINE (100, 100)-(200, 200), _RGB32(255, 255, 255), BF
+CIRCLE (320, 240), 50, _RGB32(255, 0, 0)
+PRINT "Graphics initialized! Close window to exit."
+_DISPLAY
+END

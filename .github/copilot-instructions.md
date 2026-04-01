@@ -103,6 +103,11 @@ We use the root `Makefile` to build both the runtime and bootstrap the compiler.
   - **Variables**: `camelCase` (e.g., `current`, `tok`).
   - **Constants**: `CamelCase` for static/global constants (e.g., `MaxDepth`), and `UPPER_SNAKE_CASE` for macros (e.g., `DEBUG_LOG`).
   - **Filenames**: Match primary class/struct in `snake_case` (e.g., `semantic_analyzer.hpp`, `test_lexer.cpp`).
+- **Generated Code Naming (Critical for BASIC uniqueness):**
+  - **Functions**: Prefix with `FUNC_` (e.g., `FUNC_MyFunction`).
+  - **Subroutines**: Prefix with `SUB_` (e.g., `SUB_MySub`).
+  - **Types/Structs**: Prefix with `TYPE_` (e.g., `TYPE_MyStruct`).
+  - **Variables**: Prefix with `VAR_<TYPE>_` where TYPE is the standard C++ type (e.g., `VAR_INT32_i`, `VAR_STRING_myStr`, `VAR_FLOAT64_result`). This is essential because BASIC allows `i%`, `i&`, `i$` to be unique in the same scope.
 - Arrays must declare both bounds explicitly.
 - **Never use type symbols** (`%`, `%%`, `&`, `!`, `#`) except in function names where `AS TYPE` isn't supported.
 - **Boolean Logic:** Prefer `_ANDALSO` and `_ORELSE` for short-circuiting.

@@ -155,105 +155,12 @@ String String::operator+(const String& other) const {
     return String(m_data + other.m_data);
 }
 
+uint32_t var_uint32_qbs_tmp_base = 0;
+uint32_t var_uint32_qbs_tmp_list_nexti = 0;
+int32_t var_int32_qbevent = 1;
 
 void makefit(const String& s) { (void)s; }
 void qbs_cleanup(uint32_t base, int32_t limit) { (void)base; (void)limit; }
-
-void sub__dest(int32_t d) { (void)d; }
-void sub__source(int32_t s) { (void)s; }
-int32_t func__console() { return 0; }
-void evnt(int32_t id, int32_t event, const char* file) { (void)id; (void)event; (void)file; }
-void sub_end() { 
-    TraceLog(LOG_INFO, "Runtime: sub_end called");
-    std::exit(0); 
-}
-void error(int32_t code) { 
-    TraceLog(LOG_ERROR, "Runtime: error called with code %d", code);
-    std::exit(99); 
-}
-bool is_error_pending() { return false; }
-mem_block func__mem_at_offset(intptr_t offset, int64_t size) { return { offset, size, 0, 1 }; }
-void* func__memget(mem_block* blk, void* off, intptr_t bytes) { 
-    (void)blk; (void)bytes;
-    return (void*)off; 
-}
-
-uint32_t func__rgb32(int32_t r, int32_t g, int32_t b, int32_t a) { (void)r; (void)g; (void)b; (void)a; return 0; }
-int32_t func__newimage(int32_t w, int32_t h, int32_t bpp) { 
-    TraceLog(LOG_INFO, "Runtime: func__newimage(%d, %d, %d)", w, h, bpp);
-    return 1; 
-}
-void sub_cls(uint32_t color, int32_t method) { (void)color; (void)method; }
-void sub_line(float x1, float y1, float x2, float y2, uint32_t color, int32_t style, uint32_t pattern, int32_t flags) { (void)x1; (void)y1; (void)x2; (void)y2; (void)color; (void)style; (void)pattern; (void)flags; }
-int32_t func__width(int32_t handle) { (void)handle; return 1280; }
-int32_t func__height(int32_t handle) { (void)handle; return 720; }
-int32_t func__pixelsize(int32_t handle) { (void)handle; return 4; }
-
-void sub_chdir(const String& path) { TraceLog(LOG_INFO, "Runtime: sub_chdir(%s)", path.Data()); }
-void sub_kill(const String& path) { TraceLog(LOG_INFO, "Runtime: sub_kill(%s)", path.Data()); }
-void sub_open(const String& path, int32_t mode, int32_t access, int32_t lock, int32_t fileNum, int32_t reclen, int32_t isBinary) { 
-    TraceLog(LOG_INFO, "Runtime: sub_open(%s, %d, %d, %d, %d, %d, %d)", path.Data(), mode, access, lock, fileNum, reclen, isBinary); 
-}
-void sub_close(int32_t fileNum, int32_t all) { TraceLog(LOG_INFO, "Runtime: sub_close(%d, %d)", fileNum, all); }
-int32_t func_freefile() { return 1; }
-void sub_put(int32_t fileNum, int64_t pos, const String& data, int32_t hasPos) { 
-    TraceLog(LOG_INFO, "Runtime: sub_put(%d, %lld, [string len %ld], %d)", fileNum, pos, data.Length(), hasPos); 
-}
-String func__startdir() { return String("."); }
-
-mem_block func__memnew(intptr_t size) { 
-    TraceLog(LOG_INFO, "Runtime: func__memnew(%ld)", size);
-    void* ptr = std::malloc((size_t)size);
-    if (ptr) std::memset(ptr, 0, (size_t)size);
-    return { (intptr_t)ptr, (int64_t)size, 0, 1 }; 
-}
-void sub__memfree(mem_block* block) { 
-    if (block) {
-        TraceLog(LOG_INFO, "Runtime: sub__memfree(offset=%ld)", block->offset);
-        if (block->offset) std::free((void*)block->offset); 
-        block->offset = 0; 
-    }
-}
-mem_block func__memimage(int32_t handle, int32_t flags) { 
-    TraceLog(LOG_INFO, "Runtime: func__memimage(%d, %d)", handle, flags);
-    size_t size = 1280 * 720 * 4;
-    void* ptr = std::malloc(size);
-    if (ptr) std::memset(ptr, 0, size);
-    return { (intptr_t)ptr, (int64_t)size, 0, 1 }; 
-}
-void __qb64pe_memput(mem_block* blk, intptr_t off, void* src, intptr_t bytes) { 
-    (void)blk;
-    if (off && src) {
-        std::memcpy((void*)off, src, (size_t)bytes); 
-    }
-}
-void __qb64pe_memget_string(mem_block* blk, intptr_t off, String& dst) { 
-    (void)blk; (void)off; (void)dst; 
-}
-void __qb64pe_memput_string(mem_block* blk, intptr_t off, const String& src) { 
-    (void)blk;
-    if (off) {
-        std::memcpy((void*)off, src.Data(), (size_t)src.Length());
-    }
-}
-
-void sub_swap(void* a, void* b, size_t size) {
-    if (!a || !b) return;
-    char* ca = (char*)a;
-    char* cb = (char*)b;
-    for (size_t i = 0; i < size; ++i) {
-        char tmp = ca[i];
-        ca[i] = cb[i];
-        cb[i] = tmp;
-    }
-}
-double func_rnd(float n) { (void)n; return (double)std::rand() / RAND_MAX; }
-void sub_randomize(double seed, int32_t hasSeed) { 
-    TraceLog(LOG_INFO, "Runtime: sub_randomize(%f, %d)", seed, hasSeed);
-    std::srand(hasSeed ? (unsigned int)seed : (unsigned int)std::time(nullptr)); 
-    (void)seed;
-}
-String func_space(int32_t n) { return String(std::string((size_t)n, ' ')); }
 
 void __qb64pe_init_fixed(String* s, intptr_t len) {
     if (s) *s = String(std::string((size_t)len, ' '));
@@ -282,5 +189,7 @@ void __qb64pe_init_string_array(String* s, intptr_t start, intptr_t count) {
         s[i] = String();
     }
 }
+
+String func_space(int32_t n) { return String(std::string((size_t)n, ' ')); }
 
 } // namespace qbx64

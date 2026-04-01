@@ -208,7 +208,7 @@ FUNCTION Symbols_MakeScopedLocalName$ (scopeName AS STRING, symName AS STRING)
 END FUNCTION
 
 FUNCTION Symbols_MakeTypedName$ (symName AS STRING, dataType AS LONG)
-    Symbols_MakeTypedName = "__TYPE_" + _TRIM$(STR$(dataType)) + "_" + __Symbols_EncodeDots(__Symbols_StripSuffix(symName))
+    Symbols_MakeTypedName = "VAR_TYPE_" + _TRIM$(STR$(dataType)) + "_" + __Symbols_EncodeDots(__Symbols_StripSuffix(symName))
 END FUNCTION
 
 FUNCTION Symbols_GetScopedLocalIdx& (scopeName AS STRING, symName AS STRING)

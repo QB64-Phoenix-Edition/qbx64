@@ -1,0 +1,53 @@
+#include "qbx_memory.hpp"
+#include <cstdlib>
+#include <cstring>
+
+namespace qbx64 {
+
+mem_block func__memnew(intptr_t size) { 
+    TraceLog(LOG_INFO, "Runtime: func__memnew(%ld)", size);
+    void* ptr = std::malloc((size_t)size);
+    if (ptr) std::memset(ptr, 0, (size_t)size);
+    return { (intptr_t)ptr, (int64_t)size, 0, 1 }; 
+}
+
+void sub__memfree(mem_block* block) { 
+    if (block) {
+        TraceLog(LOG_INFO, "Runtime: sub__memfree(offset=%ld)", block->offset);
+        if (block->offset) std::free((void*)block->offset); 
+        block->offset = 0; 
+    }
+}
+
+mem_block func__memimage(int32_t handle, int32_t flags) { 
+    TraceLog(LOG_INFO, "Runtime: func__memimage(%d, %d)", handle, flags);
+    size_t size = 1280 * 720 * 4;
+    void* ptr = std::malloc(size);
+    if (ptr) std::memset(ptr, 0, size);
+    return { (intptr_t)ptr, (int64_t)size, 0, 1 }; 
+}
+
+void* func__memget(mem_block* blk, intptr_t off, intptr_t bytes) { 
+    (void)blk; (void)bytes;
+    return (void*)off; 
+}
+
+void __qb64pe_memput(mem_block* blk, intptr_t off, void* src, intptr_t bytes) { 
+    (void)blk;
+    if (off && src) {
+        std::memcpy((void*)off, src, (size_t)bytes); 
+    }
+}
+
+void __qb64pe_memget_string(mem_block* blk, intptr_t off, String& dst) { 
+    (void)blk; (void)off; (void)dst; 
+}
+
+void __qb64pe_memput_string(mem_block* blk, intptr_t off, const String& src) { 
+    (void)blk;
+    if (off) {
+        std::memcpy((void*)off, src.Data(), (size_t)src.Length());
+    }
+}
+
+} // namespace qbx64

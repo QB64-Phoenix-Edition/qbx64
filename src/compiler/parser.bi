@@ -3955,6 +3955,9 @@ FUNCTION __Parser_ParseStatement&
         ELSEIF k = "LOCATE" THEN
             __Parser_ParseStatement = __Parser_ParseBuiltinCallStatement(t.value, _FALSE)
             EXIT FUNCTION
+        ELSEIF k = "_DISPLAY" THEN
+            __Parser_ParseStatement = __Parser_ParseBuiltinCallStatement(t.value, _FALSE)
+            EXIT FUNCTION
         ELSEIF k = "_DEST" _ORELSE k = "_SOURCE" THEN
             __Parser_ParseStatement = __Parser_ParseBuiltinCallStatement(t.value, _FALSE)
             EXIT FUNCTION

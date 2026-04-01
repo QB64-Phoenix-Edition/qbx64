@@ -3,7 +3,7 @@
 
 CXX ?= g++
 AR ?= ar
-CXXFLAGS := -std=gnu++20 -Wall -Wextra -MMD -Ilib/raylib/include -Ilib/src
+CXXFLAGS := -std=gnu++20 -Wall -Wextra -MMD -Ilib/src
 LDFLAGS := 
 
 ifeq ($(OS),Windows_NT)

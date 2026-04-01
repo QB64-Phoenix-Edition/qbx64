@@ -10,16 +10,16 @@
 #include <variant>
 #include <any>
 #include <iostream>
-#include "raylib.h"
+#include "../raylib/include/raylib.h"
 
 namespace qbx64 {
 
-typedef struct mem_block {
+typedef struct type_mem_block {
     intptr_t offset;
     int64_t size;
     int32_t type;
     int64_t elementsize;
-} mem_block;
+} type_mem_block;
 
 // Forward declarations
 class String;
@@ -59,30 +59,39 @@ private:
 };
 
 // Program state
-extern int32_t console;
-extern int32_t screen_hide_startup;
-extern int32_t asserts;
-extern int32_t vwatch;
+extern int32_t var_int32_console;
+extern int32_t var_int32_screen_hide_startup;
+extern int32_t var_int32_asserts;
+extern int32_t var_int32_vwatch;
 
 // Legacy compatibility globals
-extern uint8_t* mem_static_pointer;
-extern uint8_t* mem_static;
-extern uint8_t* mem_static_limit;
-extern uint32_t cmem_sp;
-extern int32_t sub_gl_called;
-extern int32_t close_program;
-extern uint32_t r;
-extern int64_t exit_code;
-extern int32_t stop_program;
-extern int32_t new_error;
-extern int32_t error_occurred;
-extern int32_t error_goto_line;
-extern int32_t error_handling;
-extern int32_t error_err;
-extern int32_t error_retry;
-extern String error_handler_history;
+extern uint8_t* var_uint8_ptr_mem_static_pointer;
+extern uint8_t* var_uint8_ptr_mem_static;
+extern uint8_t* var_uint8_ptr_mem_static_limit;
+extern uint32_t var_uint32_cmem_sp;
+extern int32_t var_int32_sub_gl_called;
+extern int32_t var_int32_close_program;
+extern uint32_t var_uint32_r;
+extern int64_t var_int64_exit_code;
+extern int32_t var_int32_stop_program;
+extern int32_t var_int32_new_error;
+extern int32_t var_int32_error_occurred;
+extern int32_t var_int32_error_goto_line;
+extern int32_t var_int32_error_handling;
+extern int32_t var_int32_error_err;
+extern int32_t var_int32_error_retry;
 
 } // namespace qbx64
 
 #include "qbx_string.hpp"
+#include "qbx_graphics.hpp"
+#include "qbx_console.hpp"
+#include "qbx_math.hpp"
+#include "qbx_filesystem.hpp"
+#include "qbx_memory.hpp"
+#include "qbx_system.hpp"
 #include "qbx_legacy.hpp"
+
+namespace qbx64 {
+    extern String var_string_error_handler_history;
+}

@@ -117,9 +117,12 @@ SUB Compiler_BuildBinary
     DIM qbxIncDir AS STRING: qbxIncDir = _STARTDIR$ + "inc"
 
     DIM cmd AS STRING
-    cmd = "g++ -std=gnu++20 -O2 "
+    IF CLI_Optimize THEN
+        cmd = "g++ -std=gnu++20 -O3 -flto "
+    ELSE
+        cmd = "g++ -std=gnu++20 -O2 "
+    END IF
     cmd = cmd + "-I" + _CHR_QUOTE + qbxIncDir + _CHR_QUOTE + " "
-    cmd = cmd + "-I" + _CHR_QUOTE + raylibIncDir + _CHR_QUOTE + " "
     cmd = cmd + "-I" + _CHR_QUOTE + libDir + "/src" + _CHR_QUOTE + " "
     cmd = cmd + _CHR_QUOTE + CodegenCpp_GeneratedFile + _CHR_QUOTE + " "
     cmd = cmd + "-L" + _CHR_QUOTE + rtlDir + _CHR_QUOTE + " -lqbx64 "

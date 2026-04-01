@@ -10,6 +10,7 @@ DIM SHARED CLI_Quiet AS _BYTE
 DIM SHARED CLI_Help AS _BYTE
 DIM SHARED CLI_Verbose AS _BYTE
 DIM SHARED CLI_KeepCPP AS _BYTE
+DIM SHARED CLI_Optimize AS _BYTE
 DIM SHARED CLI_FormatMode AS _BYTE
 DIM SHARED CLI_SyntaxMode AS _BYTE
 DIM SHARED CLI_FormatAutoIndent AS _BYTE
@@ -91,6 +92,8 @@ SUB CLI_Parse
             CLI_Verbose = _TRUE
         ELSEIF argUpper = "-Z" THEN
             CLI_KeepCPP = _TRUE
+        ELSEIF argUpper = "-O3" THEN
+            CLI_Optimize = _TRUE
         ELSEIF argUpper = "-H" _ORELSE argUpper = "--HELP" _ORELSE argUpper = "/?" _ORELSE argUpper = "-?" THEN
             CLI_Help = _TRUE
         ELSEIF argUpper = "-Y" THEN
@@ -147,6 +150,7 @@ SUB CLI_ShowHelp
     _ECHO "  -q             Quiet mode"
     _ECHO "  -v, --verbose  Verbose mode"
     _ECHO "  -z             Do not delete the generated C++ file"
+    _ECHO "  -o3            Enable high-level optimization (-O3) and LTO"
     _ECHO "  -o <file>      Specify output executable name"
     _ECHO "  -h, --help, /? Show this help"
 END SUB
