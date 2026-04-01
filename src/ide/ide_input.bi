@@ -9,6 +9,14 @@ DIM SHARED __IDEInput_MouseBtnDown AS _BYTE
 DIM SHARED __IDEInput_PendingMenuAction AS LONG
 DIM SHARED __IDEInput_PendingMenuIdx AS LONG
 DIM SHARED __IDEInput_PendingMenuItem AS LONG
+DIM SHARED __IDEInput_ScrollDragMode AS LONG
+DIM SHARED __IDEInput_ScrollDragAnchorCell AS LONG
+DIM SHARED __IDEInput_ScrollDragAnchorPos AS LONG
+
+CONST __IDEINPUT_SCROLLDRAG_NONE = 0
+CONST __IDEINPUT_SCROLLDRAG_EDITOR_V = 1
+CONST __IDEINPUT_SCROLLDRAG_EDITOR_H = 2
+CONST __IDEINPUT_SCROLLDRAG_PANE_V = 3
 
 FUNCTION __IDEInput_PaneMax& ()
     DIM itemCount AS LONG
@@ -169,6 +177,337 @@ SUB __IDEInput_RunMenuAction (actionId AS LONG)
     IF actionId > 0 THEN IDEMenu_DispatchAction actionId
 END SUB
 
+FUNCTION __IDEInput_LongestLine& ()
+    DIM i AS LONG
+    DIM maxLen AS LONG
+    DIM lineLen AS LONG
+
+    maxLen = 0
+    FOR i = 1 TO IDEBuffer_LineCount
+        lineLen = LEN(IDEBuffer_ExpandTabs(IDEBuffer_Lines(i)))
+        IF lineLen > maxLen THEN maxLen = lineLen
+    NEXT
+
+    __IDEInput_LongestLine = maxLen
+END FUNCTION
+
+FUNCTION __IDEInput_ScrollThumbPos& (barStart AS LONG, barLength AS LONG, scrollPos AS LONG, maxScroll AS LONG)
+    DIM ratio AS SINGLE
+
+    IF maxScroll < 1 THEN maxScroll = 1
+    scrollPos = _CLAMP(scrollPos, 1, maxScroll)
+
+    IF barLength <= 2 OR maxScroll = 1 THEN
+        __IDEInput_ScrollThumbPos = barStart + _IIF(barLength > 2, 1, 0)
+    ELSEIF scrollPos = 1 THEN
+        __IDEInput_ScrollThumbPos = barStart + 1
+    ELSEIF scrollPos = maxScroll THEN
+        __IDEInput_ScrollThumbPos = barStart + barLength - 2
+    ELSE
+        ratio = (scrollPos - 1) / (maxScroll - 1)
+        __IDEInput_ScrollThumbPos = barStart + 2 + INT(ratio * (barLength - 4))
+    END IF
+END FUNCTION
+
+SUB __IDEInput_StopScrollThumbDrag
+    __IDEInput_ScrollDragMode = __IDEINPUT_SCROLLDRAG_NONE
+    __IDEInput_ScrollDragAnchorCell = 0
+    __IDEInput_ScrollDragAnchorPos = 0
+END SUB
+
+FUNCTION __IDEInput_BeginScrollThumbDrag%% (mouseCol AS LONG, mouseRow AS LONG)
+    DIM scrollX AS LONG
+    DIM scrollY AS LONG
+    DIM scrollH AS LONG
+    DIM scrollW AS LONG
+    DIM thumbPos AS LONG
+    DIM gutterW AS LONG
+    DIM contentW AS LONG
+    DIM barMax AS LONG
+    DIM scrollMax AS LONG
+
+    __IDEInput_BeginScrollThumbDrag = _FALSE
+
+    ' Editor vertical thumb.
+    scrollX = IDEState_EditRect.x + IDEState_EditRect.w - 1
+    scrollY = IDEState_EditRect.y + 1
+    scrollH = IDEState_EditRect.h - 2
+    IF mouseCol = scrollX _ANDALSO mouseRow >= scrollY _ANDALSO mouseRow <= scrollY + scrollH - 1 THEN
+        scrollMax = IDEBuffer_LineCount
+        IF scrollMax < 1 THEN scrollMax = 1
+        thumbPos = __IDEInput_ScrollThumbPos(scrollY, scrollH, IDEBuffer_ScrollLine, scrollMax)
+        IF mouseRow = thumbPos THEN
+            IDEState_Focus = IDESTATE_FOCUS_EDITOR
+            __IDEInput_ScrollDragMode = __IDEINPUT_SCROLLDRAG_EDITOR_V
+            __IDEInput_ScrollDragAnchorCell = mouseRow
+            __IDEInput_ScrollDragAnchorPos = IDEBuffer_ScrollLine
+            IDEBuffer_DetachedScroll = _TRUE
+            __IDEInput_BeginScrollThumbDrag = _TRUE
+            EXIT FUNCTION
+        END IF
+    END IF
+
+    ' Editor horizontal thumb.
+    scrollY = IDEState_EditRect.y + IDEState_EditRect.h - 1
+    scrollX = IDEState_EditRect.x + 1
+    scrollW = IDEState_EditRect.w - 2
+    IF mouseRow = scrollY _ANDALSO mouseCol >= scrollX _ANDALSO mouseCol <= scrollX + scrollW - 1 THEN
+        gutterW = __IDEInput_GutterW
+        contentW = IDEState_EditRect.w - gutterW - 3
+        IF contentW < 1 THEN contentW = 1
+        barMax = __IDEInput_LongestLine - contentW + 1
+        IF barMax < 1 THEN barMax = 1
+
+        thumbPos = __IDEInput_ScrollThumbPos(scrollX, scrollW, IDEBuffer_ScrollCol, barMax)
+        IF mouseCol = thumbPos THEN
+            IDEState_Focus = IDESTATE_FOCUS_EDITOR
+            __IDEInput_ScrollDragMode = __IDEINPUT_SCROLLDRAG_EDITOR_H
+            __IDEInput_ScrollDragAnchorCell = mouseCol
+            __IDEInput_ScrollDragAnchorPos = IDEBuffer_ScrollCol
+            IDEBuffer_DetachedScroll = _TRUE
+            __IDEInput_BeginScrollThumbDrag = _TRUE
+            EXIT FUNCTION
+        END IF
+    END IF
+
+    ' Pane vertical thumb.
+    IF IDEState_PaneVisible AND IDEState_PaneRect.h >= 3 THEN
+        scrollX = IDEState_PaneRect.x + IDEState_PaneRect.w - 1
+        scrollY = IDEState_PaneRect.y + 1
+        scrollH = IDEState_PaneRect.h - 2
+        IF mouseCol = scrollX _ANDALSO mouseRow >= scrollY _ANDALSO mouseRow <= scrollY + scrollH - 1 THEN
+            scrollMax = __IDEInput_PaneMax
+            thumbPos = __IDEInput_ScrollThumbPos(scrollY, scrollH, IDEState_PaneScroll, scrollMax)
+            IF mouseRow = thumbPos THEN
+                IDEState_Focus = IDESTATE_FOCUS_PANE
+                __IDEInput_ScrollDragMode = __IDEINPUT_SCROLLDRAG_PANE_V
+                __IDEInput_ScrollDragAnchorCell = mouseRow
+                __IDEInput_ScrollDragAnchorPos = IDEState_PaneScroll
+                __IDEInput_BeginScrollThumbDrag = _TRUE
+                EXIT FUNCTION
+            END IF
+        END IF
+    END IF
+END FUNCTION
+
+FUNCTION __IDEInput_UpdateScrollThumbDrag%% (mouseCol AS LONG, mouseRow AS LONG, btnNow AS _BYTE)
+    DIM deltaCells AS LONG
+    DIM maxScroll AS LONG
+    DIM newPos AS LONG
+    DIM scrollH AS LONG
+    DIM scrollW AS LONG
+    DIM trackSpan AS LONG
+    DIM gutterW AS LONG
+    DIM contentW AS LONG
+    DIM barMax AS LONG
+
+    __IDEInput_UpdateScrollThumbDrag = _FALSE
+    IF __IDEInput_ScrollDragMode = __IDEINPUT_SCROLLDRAG_NONE THEN EXIT FUNCTION
+
+    IF btnNow = _FALSE THEN
+        __IDEInput_StopScrollThumbDrag
+        EXIT FUNCTION
+    END IF
+
+    SELECT CASE __IDEInput_ScrollDragMode
+        CASE __IDEINPUT_SCROLLDRAG_EDITOR_V
+            maxScroll = IDEBuffer_LineCount
+            IF maxScroll < 1 THEN maxScroll = 1
+            scrollH = IDEState_EditRect.h - 2
+            trackSpan = scrollH - 3
+            deltaCells = mouseRow - __IDEInput_ScrollDragAnchorCell
+            IF trackSpan > 0 AND maxScroll > 1 THEN
+                newPos = __IDEInput_ScrollDragAnchorPos + CINT((deltaCells * (maxScroll - 1)) / trackSpan)
+            ELSE
+                newPos = 1
+            END IF
+            newPos = _CLAMP(newPos, 1, maxScroll)
+            IF newPos <> IDEBuffer_ScrollLine THEN
+                IDEBuffer_ScrollLine = newPos
+                IDEBuffer_DetachedScroll = _TRUE
+                IDEState_RequestDraw
+            END IF
+            __IDEInput_UpdateScrollThumbDrag = _TRUE
+
+        CASE __IDEINPUT_SCROLLDRAG_EDITOR_H
+            gutterW = __IDEInput_GutterW
+            contentW = IDEState_EditRect.w - gutterW - 3
+            IF contentW < 1 THEN contentW = 1
+            barMax = __IDEInput_LongestLine - contentW + 1
+            IF barMax < 1 THEN barMax = 1
+            scrollW = IDEState_EditRect.w - 2
+            trackSpan = scrollW - 3
+            deltaCells = mouseCol - __IDEInput_ScrollDragAnchorCell
+            IF trackSpan > 0 AND barMax > 1 THEN
+                newPos = __IDEInput_ScrollDragAnchorPos + CINT((deltaCells * (barMax - 1)) / trackSpan)
+            ELSE
+                newPos = 1
+            END IF
+            newPos = _CLAMP(newPos, 1, barMax)
+            IF newPos <> IDEBuffer_ScrollCol THEN
+                IDEBuffer_ScrollCol = newPos
+                IDEBuffer_DetachedScroll = _TRUE
+                IDEState_RequestDraw
+            END IF
+            __IDEInput_UpdateScrollThumbDrag = _TRUE
+
+        CASE __IDEINPUT_SCROLLDRAG_PANE_V
+            maxScroll = __IDEInput_PaneMax
+            scrollH = IDEState_PaneRect.h - 2
+            trackSpan = scrollH - 3
+            deltaCells = mouseRow - __IDEInput_ScrollDragAnchorCell
+            IF trackSpan > 0 AND maxScroll > 1 THEN
+                newPos = __IDEInput_ScrollDragAnchorPos + CINT((deltaCells * (maxScroll - 1)) / trackSpan)
+            ELSE
+                newPos = 1
+            END IF
+            newPos = _CLAMP(newPos, 1, maxScroll)
+            IF newPos <> IDEState_PaneScroll THEN
+                IDEState_PaneScroll = newPos
+                IDEState_RequestDraw
+            END IF
+            __IDEInput_UpdateScrollThumbDrag = _TRUE
+    END SELECT
+END FUNCTION
+
+FUNCTION __IDEInput_HandleScrollBarClick%% (mouseCol AS LONG, mouseRow AS LONG)
+    DIM scrollX AS LONG
+    DIM scrollY AS LONG
+    DIM scrollH AS LONG
+    DIM scrollW AS LONG
+    DIM scrollMax AS LONG
+    DIM thumbPos AS LONG
+    DIM ratio AS SINGLE
+    DIM pageStep AS LONG
+    DIM gutterW AS LONG
+    DIM contentW AS LONG
+    DIM barMax AS LONG
+
+    ' Editor vertical scrollbar.
+    scrollX = IDEState_EditRect.x + IDEState_EditRect.w - 1
+    scrollY = IDEState_EditRect.y + 1
+    scrollH = IDEState_EditRect.h - 2
+    IF mouseCol = scrollX _ANDALSO mouseRow >= scrollY _ANDALSO mouseRow <= scrollY + scrollH - 1 THEN
+        IDEState_Focus = IDESTATE_FOCUS_EDITOR
+        pageStep = _CLAMP(IDEState_EditRect.h - 2, 1, 999999)
+
+        IF mouseRow = scrollY THEN
+            IDEBuffer_ScrollLine = IDEBuffer_ScrollLine - 1
+        ELSEIF mouseRow = scrollY + scrollH - 1 THEN
+            IDEBuffer_ScrollLine = IDEBuffer_ScrollLine + 1
+        ELSE
+            scrollMax = IDEBuffer_LineCount
+            IF scrollMax < 1 THEN scrollMax = 1
+
+            IF scrollH <= 2 OR scrollMax = 1 THEN
+                thumbPos = scrollY + _IIF(scrollH > 2, 1, 0)
+            ELSEIF IDEBuffer_ScrollLine = 1 THEN
+                thumbPos = scrollY + 1
+            ELSEIF IDEBuffer_ScrollLine = scrollMax THEN
+                thumbPos = scrollY + scrollH - 2
+            ELSE
+                ratio = (IDEBuffer_ScrollLine - 1) / (scrollMax - 1)
+                thumbPos = scrollY + 2 + INT(ratio * (scrollH - 4))
+            END IF
+
+            IF mouseRow < thumbPos THEN
+                IDEBuffer_ScrollLine = IDEBuffer_ScrollLine - pageStep
+            ELSEIF mouseRow > thumbPos THEN
+                IDEBuffer_ScrollLine = IDEBuffer_ScrollLine + pageStep
+            END IF
+        END IF
+
+        IDEBuffer_ScrollLine = _CLAMP(IDEBuffer_ScrollLine, 1, IDEBuffer_LineCount)
+        IDEBuffer_DetachedScroll = _TRUE
+        IDEState_RequestDraw
+        __IDEInput_HandleScrollBarClick = _TRUE
+        EXIT FUNCTION
+    END IF
+
+    ' Editor horizontal scrollbar.
+    scrollY = IDEState_EditRect.y + IDEState_EditRect.h - 1
+    scrollX = IDEState_EditRect.x + 1
+    scrollW = IDEState_EditRect.w - 2
+    IF mouseRow = scrollY _ANDALSO mouseCol >= scrollX _ANDALSO mouseCol <= scrollX + scrollW - 1 THEN
+        IDEState_Focus = IDESTATE_FOCUS_EDITOR
+        gutterW = __IDEInput_GutterW
+        contentW = IDEState_EditRect.w - gutterW - 3
+        IF contentW < 1 THEN contentW = 1
+        barMax = __IDEInput_LongestLine - contentW + 1
+        IF barMax < 1 THEN barMax = 1
+
+        IF mouseCol = scrollX THEN
+            IDEBuffer_ScrollCol = IDEBuffer_ScrollCol - 1
+        ELSEIF mouseCol = scrollX + scrollW - 1 THEN
+            IDEBuffer_ScrollCol = IDEBuffer_ScrollCol + 1
+        ELSE
+            IF scrollW <= 2 OR barMax = 1 THEN
+                thumbPos = scrollX + _IIF(scrollW > 2, 1, 0)
+            ELSEIF IDEBuffer_ScrollCol = 1 THEN
+                thumbPos = scrollX + 1
+            ELSEIF IDEBuffer_ScrollCol = barMax THEN
+                thumbPos = scrollX + scrollW - 2
+            ELSE
+                ratio = (IDEBuffer_ScrollCol - 1) / (barMax - 1)
+                thumbPos = scrollX + 2 + INT(ratio * (scrollW - 4))
+            END IF
+
+            IF mouseCol < thumbPos THEN
+                IDEBuffer_ScrollCol = IDEBuffer_ScrollCol - contentW
+            ELSEIF mouseCol > thumbPos THEN
+                IDEBuffer_ScrollCol = IDEBuffer_ScrollCol + contentW
+            END IF
+        END IF
+
+        IDEBuffer_ScrollCol = _CLAMP(IDEBuffer_ScrollCol, 1, barMax)
+        IDEBuffer_DetachedScroll = _TRUE
+        IDEState_RequestDraw
+        __IDEInput_HandleScrollBarClick = _TRUE
+        EXIT FUNCTION
+    END IF
+
+    ' Pane vertical scrollbar.
+    IF IDEState_PaneVisible AND IDEState_PaneRect.h >= 3 THEN
+        scrollX = IDEState_PaneRect.x + IDEState_PaneRect.w - 1
+        scrollY = IDEState_PaneRect.y + 1
+        scrollH = IDEState_PaneRect.h - 2
+
+        IF mouseCol = scrollX _ANDALSO mouseRow >= scrollY _ANDALSO mouseRow <= scrollY + scrollH - 1 THEN
+            IDEState_Focus = IDESTATE_FOCUS_PANE
+            pageStep = _CLAMP(IDEState_PaneRect.h - 2, 1, 999999)
+            scrollMax = __IDEInput_PaneMax
+
+            IF mouseRow = scrollY THEN
+                IDEState_PaneScroll = IDEState_PaneScroll - 1
+            ELSEIF mouseRow = scrollY + scrollH - 1 THEN
+                IDEState_PaneScroll = IDEState_PaneScroll + 1
+            ELSE
+                IF scrollH <= 2 OR scrollMax = 1 THEN
+                    thumbPos = scrollY + _IIF(scrollH > 2, 1, 0)
+                ELSEIF IDEState_PaneScroll = 1 THEN
+                    thumbPos = scrollY + 1
+                ELSEIF IDEState_PaneScroll = scrollMax THEN
+                    thumbPos = scrollY + scrollH - 2
+                ELSE
+                    ratio = (IDEState_PaneScroll - 1) / (scrollMax - 1)
+                    thumbPos = scrollY + 2 + INT(ratio * (scrollH - 4))
+                END IF
+
+                IF mouseRow < thumbPos THEN
+                    IDEState_PaneScroll = IDEState_PaneScroll - pageStep
+                ELSEIF mouseRow > thumbPos THEN
+                    IDEState_PaneScroll = IDEState_PaneScroll + pageStep
+                END IF
+            END IF
+
+            IDEState_PaneScroll = _CLAMP(IDEState_PaneScroll, 1, scrollMax)
+            IDEState_RequestDraw
+            __IDEInput_HandleScrollBarClick = _TRUE
+            EXIT FUNCTION
+        END IF
+    END IF
+END FUNCTION
+
 SUB __IDEInput_HandleMouse
     DIM mouseCol AS LONG
     DIM mouseRow AS LONG
@@ -180,12 +519,15 @@ SUB __IDEInput_HandleMouse
     DIM newSel AS LONG
     DIM paneTop AS LONG
     DIM paneBot AS LONG
+    DIM dragHandled AS _BYTE
 
     DO WHILE _MOUSEINPUT
         mouseCol = _MOUSEX
         mouseRow = _MOUSEY
         wheelDelta = _MOUSEWHEEL
         btnNow = _MOUSEBUTTON(1)
+
+        dragHandled = __IDEInput_UpdateScrollThumbDrag(mouseCol, mouseRow, btnNow)
 
         ' Scroll wheel — only when no menu is open
         IF wheelDelta <> 0 AND IDEState_ActiveMenu = 0 THEN
@@ -261,7 +603,11 @@ SUB __IDEInput_HandleMouse
                 END IF
             ELSE
                 ' No menu open
-                IF mouseRow = 1 THEN
+                IF __IDEInput_BeginScrollThumbDrag(mouseCol, mouseRow) THEN
+                    ' handled by thumb-drag start
+                ELSEIF __IDEInput_HandleScrollBarClick(mouseCol, mouseRow) THEN
+                    ' handled by scrollbar logic
+                ELSEIF mouseRow = 1 THEN
                     __IDEInput_ClearPendingMenuAction
                     hitMenu = IDEMenu_HitTestBar(mouseCol)
                     IF hitMenu > 0 THEN
