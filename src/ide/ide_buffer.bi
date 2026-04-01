@@ -96,36 +96,61 @@ SUB IDEBuffer_New (filePath AS STRING)
 END SUB
 
 SUB IDEBuffer_LoadText (fileText AS STRING, filePath AS STRING, markDirty AS _BYTE)
-    DIM normalized AS STRING
+    DIM textLen AS LONG
     DIM startPos AS LONG
+    DIM lineStart AS LONG
     DIM i AS LONG
+    DIM c AS LONG
+    DIM nextC AS LONG
 
-    normalized = __IDEBuffer_NormalizeText(fileText)
+    textLen = LEN(fileText)
 
     IDEBuffer_FilePath = filePath
     IDEBuffer_FileName = __IDEBuffer_BaseName(filePath)
     IF LEN(IDEBuffer_FileName) = 0 THEN IDEBuffer_FileName = "untitled.bas"
 
-    IDEBuffer_LineCount = 0
-    REDIM IDEBuffer_Lines(1 TO 32) AS STRING
-
-    startPos = 1
-    FOR i = 1 TO LEN(normalized)
-        IF ASC(normalized, i) = 10 THEN
+    ' Pass 1: count logical lines while treating CRLF as a single line break.
+    IDEBuffer_LineCount = 1
+    i = 1
+    DO WHILE i <= textLen
+        c = ASC(fileText, i)
+        IF c = 10 THEN
             IDEBuffer_LineCount = IDEBuffer_LineCount + 1
-            IF IDEBuffer_LineCount > UBOUND(IDEBuffer_Lines) THEN
-                REDIM _PRESERVE IDEBuffer_Lines(1 TO UBOUND(IDEBuffer_Lines) + 32) AS STRING
+        ELSEIF c = 13 THEN
+            IDEBuffer_LineCount = IDEBuffer_LineCount + 1
+            IF i < textLen THEN
+                nextC = ASC(fileText, i + 1)
+                IF nextC = 10 THEN i = i + 1
             END IF
-            IDEBuffer_Lines(IDEBuffer_LineCount) = MID$(normalized, startPos, i - startPos)
+        END IF
+        i = i + 1
+    LOOP
+
+    REDIM IDEBuffer_Lines(1 TO IDEBuffer_LineCount) AS STRING
+
+    ' Pass 2: split lines without normalization/reallocation overhead.
+    startPos = 1
+    lineStart = 1
+    i = 1
+    DO WHILE i <= textLen
+        c = ASC(fileText, i)
+        IF c = 10 THEN
+            IDEBuffer_Lines(lineStart) = MID$(fileText, startPos, i - startPos)
+            lineStart = lineStart + 1
+            startPos = i + 1
+        ELSEIF c = 13 THEN
+            IDEBuffer_Lines(lineStart) = MID$(fileText, startPos, i - startPos)
+            lineStart = lineStart + 1
+            IF i < textLen THEN
+                nextC = ASC(fileText, i + 1)
+                IF nextC = 10 THEN i = i + 1
+            END IF
             startPos = i + 1
         END IF
-    NEXT
+        i = i + 1
+    LOOP
 
-    IDEBuffer_LineCount = IDEBuffer_LineCount + 1
-    IF IDEBuffer_LineCount > UBOUND(IDEBuffer_Lines) THEN
-        REDIM _PRESERVE IDEBuffer_Lines(1 TO IDEBuffer_LineCount) AS STRING
-    END IF
-    IDEBuffer_Lines(IDEBuffer_LineCount) = MID$(normalized, startPos)
+    IDEBuffer_Lines(lineStart) = MID$(fileText, startPos)
 
     IDEBuffer_CurLine = 1
     IDEBuffer_CurCol = 1
