@@ -40,6 +40,7 @@ DECLARE LIBRARY "compiler/qbx64_api"
     FUNCTION qbx64_check_syntax% (source AS STRING, BYVAL sourceLen AS LONG, diagOut AS STRING, BYVAL diagOutMax AS LONG)
     FUNCTION qbx64_format% (source AS STRING, BYVAL sourceLen AS LONG, outText AS STRING, BYVAL outMax AS LONG)
     FUNCTION qbx64_compile_file% (inputPath AS STRING, outputPath AS STRING, errOut AS STRING, BYVAL errOutMax AS LONG)
+    FUNCTION qbx64_compile_file_ex% (inputPath AS STRING, BYVAL inputPathLen AS LONG, outputPath AS STRING, BYVAL outputPathLen AS LONG, errOut AS STRING, BYVAL errOutMax AS LONG)
     FUNCTION qbx64_complete% (source AS STRING, BYVAL sourceLen AS LONG, BYVAL lineNo AS LONG, BYVAL colNo AS LONG, outText AS STRING, BYVAL outMax AS LONG)
     FUNCTION qbx64_hover% (source AS STRING, BYVAL sourceLen AS LONG, BYVAL lineNo AS LONG, BYVAL colNo AS LONG, outText AS STRING, BYVAL outMax AS LONG)
 END DECLARE
@@ -173,7 +174,7 @@ ELSE
             DIM compileRc AS LONG
 
             compileErrText = SPACE$(8192)
-            compileRc = qbx64_compile_file(CLI_SourceFile, CLI_OutputFile, compileErrText, LEN(compileErrText))
+            compileRc = qbx64_compile_file_ex(CLI_SourceFile, LEN(CLI_SourceFile), CLI_OutputFile, LEN(CLI_OutputFile), compileErrText, LEN(compileErrText))
             IF compileRc <> 0 THEN
                 Logger_Error __QBX64_CStrTrim(compileErrText)
                 Compiler_RequestAbort "Build failed"

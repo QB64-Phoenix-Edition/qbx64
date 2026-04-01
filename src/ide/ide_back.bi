@@ -336,7 +336,7 @@ SUB IDEBack_RunProgram
     __IDEBack_EnsureCompilerApi
     IF __IDEBack_CApiReady THEN
         errText = SPACE$(8192)
-        rc = qbx64_compile_file(srcPath, exePath, errText, LEN(errText))
+        rc = qbx64_compile_file_ex(srcPath, LEN(srcPath), exePath, LEN(exePath), errText, LEN(errText))
         IF rc <> 0 THEN
             statusMsg = __IDEBack_CStrTrim(errText)
             IF LEN(statusMsg) = 0 THEN statusMsg = "Build failed"
@@ -391,7 +391,7 @@ SUB IDEBack_CreateExecutableOnly
     __IDEBack_EnsureCompilerApi
     IF __IDEBack_CApiReady THEN
         errText = SPACE$(8192)
-        rc = qbx64_compile_file(srcPath, exePath, errText, LEN(errText))
+        rc = qbx64_compile_file_ex(srcPath, LEN(srcPath), exePath, LEN(exePath), errText, LEN(errText))
         IF rc <> 0 THEN
             statusMsg = __IDEBack_CStrTrim(errText)
             IF LEN(statusMsg) = 0 THEN statusMsg = "Build failed"

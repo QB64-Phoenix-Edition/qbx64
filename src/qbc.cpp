@@ -19,6 +19,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -134,9 +136,40 @@ int main(int argc, char* argv[]) {
         opts.keepCpp = true;
     }
 
-    qbx64::Compiler compiler(std::move(opts));
+    qbx64::Compiler compiler(opts);
 
     qbx64::CompileResult result = compiler.CompileFile(inputPath, outputPath);
+
+    if (result.ok && emitCppOnly) {
+        std::ifstream generated(result.cppPath);
+        if (!generated) {
+            std::fprintf(stderr, "error: failed to open generated C++ file: %s\n", result.cppPath.c_str());
+            return 1;
+        }
+        std::string line;
+        while (std::getline(generated, line)) {
+            std::fputs(line.c_str(), stdout);
+            std::fputc('\n', stdout);
+        }
+        return 0;
+    }
+
+    if (result.ok) {
+        std::string compileErr;
+        int compileRc = compiler.CompileGeneratedCpp(result.cppPath, outputPath, &compileErr);
+        if (compileRc != 0) {
+            std::fprintf(stderr, "error: native compile failed (%d)%s%s\n", compileRc,
+                         compileErr.empty() ? "" : ": ", compileErr.c_str());
+            result.ok = false;
+            result.errorCount = 1;
+        } else {
+            result.outputPath = outputPath;
+            if (!opts.keepCpp) {
+                std::error_code ec;
+                std::filesystem::remove(result.cppPath, ec);
+            }
+        }
+    }
 
     if (warningsAsErrors && result.warningCount > 0 && result.ok) {
         std::fprintf(stderr, "error: %d warning(s) treated as errors\n",

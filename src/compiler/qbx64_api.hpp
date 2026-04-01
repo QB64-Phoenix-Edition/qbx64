@@ -57,12 +57,48 @@ inline int qbx64_format(const char* source, int sourceLen,
     return written;
 }
 
+inline int qbx64_compile_file_ex(const char* inputPath, int inputPathLen,
+                                 const char* outputPath, int outputPathLen,
+                                 char* errOut, int errOutMax);
+
 inline int qbx64_compile_file(const char* inputPath, const char* outputPath,
                               char* errOut, int errOutMax) {
     if (!inputPath || !outputPath) return -1;
+    return qbx64_compile_file_ex(inputPath, static_cast<int>(std::strlen(inputPath)),
+                                 outputPath, static_cast<int>(std::strlen(outputPath)),
+                                 errOut, errOutMax);
+}
+
+inline int qbx64_compile_file_ex(const char* inputPath, int inputPathLen,
+                                 const char* outputPath, int outputPathLen,
+                                 char* errOut, int errOutMax) {
+    if (!inputPath || !outputPath || inputPathLen <= 0 || outputPathLen <= 0) return -1;
     if (!qbx64_api_detail::CompilerInstance()) return -1;
 
-    qbx64::CompileResult res = qbx64_api_detail::CompilerInstance()->CompileFile(inputPath, outputPath);
+    std::string inPath(inputPath, static_cast<std::size_t>(inputPathLen));
+    std::string outPath(outputPath, static_cast<std::size_t>(outputPathLen));
+
+    // QB64 strings can carry padding/embedded NUL; keep only real C text prefix.
+    std::size_t nulPos = inPath.find('\0');
+    if (nulPos != std::string::npos) inPath.resize(nulPos);
+    nulPos = outPath.find('\0');
+    if (nulPos != std::string::npos) outPath.resize(nulPos);
+
+    qbx64::CompileResult res = qbx64_api_detail::CompilerInstance()->CompileFile(inPath, outPath);
+    if (res.ok) {
+        std::string nativeErr;
+        int nativeRc = qbx64_api_detail::CompilerInstance()->CompileGeneratedCpp(res.cppPath, outPath, &nativeErr);
+        if (nativeRc != 0) {
+            res.ok = false;
+            res.errorCount = nativeRc;
+            if (errOut && errOutMax > 0) {
+                int written = std::min(static_cast<int>(nativeErr.size()), errOutMax - 1);
+                std::memcpy(errOut, nativeErr.c_str(), static_cast<std::size_t>(written));
+                errOut[written] = '\0';
+            }
+            return res.errorCount;
+        }
+    }
     if (!res.ok && errOut && errOutMax > 0) {
         const char* msg = "compilation failed";
         int written = std::min(static_cast<int>(std::strlen(msg)), errOutMax - 1);

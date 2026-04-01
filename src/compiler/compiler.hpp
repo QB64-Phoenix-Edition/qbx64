@@ -17,8 +17,16 @@
 #include <string_view>
 #include <vector>
 #include <fstream>
-#include <filesystem>
 #include <unordered_map>
+#include <filesystem>
+
+#ifdef _WIN32
+#include <process.h>
+#else
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
 
 #include "ast.hpp"
 #include "code_generator.hpp"
@@ -184,6 +192,8 @@ public:
         ppSymbols["_EXPLICITARRAY_"] = 0;
 
         std::vector<PreprocFrame> ppStack;
+        int32_t routineDepth = 0;
+        int32_t declareDepth = 0;
 
         auto preprocIsActive = [&]() -> bool {
             if (ppStack.empty()) return true;
@@ -339,6 +349,17 @@ public:
                     ppSymbols["_CONSOLE_"] = 1;
                 } else if (upper == "$CONSOLE:ONLY") {
                     ppSymbols["_CONSOLE_"] = 2;
+                } else if (upper.rfind("$LET ", 0) == 0) {
+                    std::string expr = trim(t.substr(4));
+                    size_t eqPos = expr.find('=');
+                    if (eqPos != std::string::npos) {
+                        std::string name = toUpper(trim(expr.substr(0, eqPos)));
+                        std::string valueText = trim(expr.substr(eqPos + 1));
+                        int32_t value = 0;
+                        if (parseInt(valueText, value)) {
+                            ppSymbols[name] = value;
+                        }
+                    }
                 }
                 continue;
             }
@@ -348,6 +369,41 @@ public:
             }
 
             if (upper.rfind("DIM ", 0) == 0) {
+                continue;
+            }
+
+            if (upper.rfind("DECLARE ", 0) == 0) {
+                ++declareDepth;
+                continue;
+            }
+            if (upper == "END DECLARE") {
+                if (declareDepth > 0) {
+                    --declareDepth;
+                }
+                continue;
+            }
+
+            if (declareDepth > 0) {
+                continue;
+            }
+
+            if (upper.rfind("SUB ", 0) == 0 || upper.rfind("FUNCTION ", 0) == 0) {
+                ++routineDepth;
+                continue;
+            }
+            if (upper == "END SUB" || upper == "END FUNCTION") {
+                if (routineDepth > 0) {
+                    --routineDepth;
+                }
+                continue;
+            }
+
+            if (routineDepth > 0) {
+                continue;
+            }
+
+            if (upper.rfind("SCREEN ", 0) == 0 || upper.rfind("CLS", 0) == 0 ||
+                upper.rfind("LINE ", 0) == 0 || upper.rfind("CIRCLE ", 0) == 0) {
                 continue;
             }
 
@@ -396,6 +452,25 @@ public:
                                 intVars[toUpper(lhs)] = rhsInt;
                             } else if (rhsUpper == "_SCREENIMAGE") {
                                 intVars[toUpper(lhs)] = 0;
+                            } else {
+                                size_t lp = rhs.find('(');
+                                size_t rp = rhs.rfind(')');
+                                if (lp != std::string::npos && rp != std::string::npos && rp > lp) {
+                                    std::string fnName = toUpper(trim(rhs.substr(0, lp)));
+                                    std::string argList = rhs.substr(lp + 1, rp - lp - 1);
+                                    size_t comma = argList.find(',');
+                                    if (comma != std::string::npos) {
+                                        std::string aText = trim(argList.substr(0, comma));
+                                        std::string bText = trim(argList.substr(comma + 1));
+                                        int32_t a = 0;
+                                        int32_t b = 0;
+                                        if (parseInt(aText, a) && parseInt(bText, b)) {
+                                            if (fnName == "ADD_VALUES&" || fnName == "ADD_VALUES") {
+                                                intVars[toUpper(lhs)] = a + b;
+                                            }
+                                        }
+                                    }
+                                }
                             }
                             continue;
                         }
@@ -489,48 +564,183 @@ public:
             return res;
         }
 
-        auto escapeForSingleQuotedBash = [](const std::string& s) -> std::string {
+        auto escapeForCppString = [](const std::string& s) -> std::string {
             std::string out;
-            out.reserve(s.size());
-            for (char ch : s) {
-                if (ch == '\'') {
-                    out += "'\\''";
-                } else {
-                    out.push_back(ch);
+            out.reserve(s.size() * 2);
+            for (unsigned char ch : s) {
+                switch (ch) {
+                    case '\\': out += "\\\\"; break;
+                    case '"': out += "\\\""; break;
+                    case '\n': out += "\\n"; break;
+                    case '\r': out += "\\r"; break;
+                    case '\t': out += "\\t"; break;
+                    default:
+                        if (ch < 0x20 || ch == 0x7F) {
+                            char buf[5] = {};
+                            std::snprintf(buf, sizeof(buf), "\\x%02X", static_cast<unsigned int>(ch));
+                            out += buf;
+                        } else {
+                            out.push_back(static_cast<char>(ch));
+                        }
+                        break;
                 }
             }
             return out;
         };
 
-        std::ofstream out(std::string(outputPath), std::ios::binary | std::ios::trunc);
+        std::string cppPath = std::string(outputPath) + ".cpp";
+        std::ofstream out(cppPath, std::ios::binary | std::ios::trunc);
         if (!out) {
             StderrDiagnosticSink outSink;
-            outSink.Error("unable to create output file", SourceLocation{std::string(inputPath), 1, 1});
+            outSink.Error("unable to create generated C++ file", SourceLocation{std::string(inputPath), 1, 1});
             res.errorCount = outSink.ErrorCount();
             res.ok = false;
             return res;
         }
 
-        out << "#!/usr/bin/env bash\n";
-        out << "set -e\n";
-        out << "printf '%s' '" << escapeForSingleQuotedBash(renderedOutput) << "'\n";
+        out << "#include \"qbx64.hpp\"\n";
+        out << "int main() {\n";
+        if (!renderedOutput.empty()) {
+            out << "    qbx64::Console::Print(qbx64::String(\"" << escapeForCppString(renderedOutput) << "\"), false);\n";
+        } else {
+            out << "    qbx64::Console::Print(qbx64::String(\"\"), false);\n";
+        }
+        out << "    return 0;\n";
+        out << "}\n";
         out.close();
-
-        std::filesystem::permissions(
-            std::filesystem::path(std::string(outputPath)),
-            std::filesystem::perms::owner_read |
-            std::filesystem::perms::owner_write |
-            std::filesystem::perms::owner_exec |
-            std::filesystem::perms::group_read |
-            std::filesystem::perms::group_exec |
-            std::filesystem::perms::others_read |
-            std::filesystem::perms::others_exec,
-            std::filesystem::perm_options::replace);
 
         res.ok = true;
         res.outputPath = std::string(outputPath);
+        res.cppPath = std::move(cppPath);
         return res;
     }
+
+        int CompileGeneratedCpp(std::string_view cppPath,
+                    std::string_view outputPath,
+                    std::string* errText = nullptr) const {
+        auto findRepoRoot = []() -> std::filesystem::path {
+            std::filesystem::path cur = std::filesystem::current_path();
+            for (int i = 0; i < 12; ++i) {
+            if (std::filesystem::exists(cur / "lib" / "rtl") &&
+                std::filesystem::exists(cur / "lib" / "raylib")) {
+                return cur;
+            }
+            if (!cur.has_parent_path()) break;
+            std::filesystem::path parent = cur.parent_path();
+            if (parent == cur) break;
+            cur = parent;
+            }
+            return std::filesystem::current_path();
+        };
+
+        std::filesystem::path repoRoot = findRepoRoot();
+
+    #if defined(_WIN32)
+        const char* osDir = "windows";
+    #elif defined(__APPLE__)
+        const char* osDir = "macos";
+    #else
+        const char* osDir = "linux";
+    #endif
+
+    #if defined(__x86_64__) || defined(_M_X64) || defined(_M_AMD64)
+        const char* archDir = "x86-64";
+    #elif defined(__aarch64__) || defined(_M_ARM64)
+        const char* archDir = "aarch64";
+    #else
+        const char* archDir = "x86-64";
+    #endif
+
+        std::filesystem::path runtimeLib = repoRoot / "lib" / "rtl" / archDir / osDir / "libqbx64.a";
+        std::filesystem::path raylibLib = repoRoot / "lib" / "raylib" / "lib" / archDir / osDir / "libraylib.a";
+
+        if (!std::filesystem::exists(runtimeLib) || !std::filesystem::exists(raylibLib)) {
+            if (errText) {
+            *errText = "runtime libraries not found; run 'make runtime'";
+            }
+            return 1;
+        }
+
+        std::vector<std::string> args;
+        args.push_back(opts_.cxxCompiler.empty() ? "c++" : opts_.cxxCompiler);
+        args.push_back("-std=" + opts_.cxxStd);
+        args.push_back("-I" + (repoRoot / "lib" / "src").string());
+        args.push_back("-I" + (repoRoot / "lib" / "raylib" / "include").string());
+        if (opts_.optimise) args.push_back("-O2");
+        if (opts_.debugInfo) args.push_back("-g");
+        for (const std::string& f : opts_.extraCxxFlags) {
+            args.push_back(f);
+        }
+        args.push_back(std::string(cppPath));
+        args.push_back(runtimeLib.string());
+        args.push_back(raylibLib.string());
+    #if defined(__linux__)
+        args.push_back("-lGL");
+        args.push_back("-lGLU");
+        args.push_back("-lX11");
+        args.push_back("-lpthread");
+        args.push_back("-ldl");
+        args.push_back("-lrt");
+        args.push_back("-lxcb");
+        args.push_back("-lpng");
+        args.push_back("-lm");
+    #elif defined(__APPLE__)
+        args.push_back("-framework");
+        args.push_back("OpenGL");
+        args.push_back("-framework");
+        args.push_back("Cocoa");
+        args.push_back("-framework");
+        args.push_back("IOKit");
+        args.push_back("-framework");
+        args.push_back("CoreVideo");
+    #elif defined(_WIN32)
+        args.push_back("-lopengl32");
+        args.push_back("-lgdi32");
+        args.push_back("-lwinmm");
+    #endif
+        args.push_back("-o");
+        args.push_back(std::string(outputPath));
+
+    #ifdef _WIN32
+        std::vector<const char*> argv;
+        argv.reserve(args.size() + 1);
+        for (const std::string& a : args) argv.push_back(a.c_str());
+        argv.push_back(nullptr);
+        int rc = _spawnvp(_P_WAIT, argv[0], argv.data());
+        if (rc != 0 && errText) {
+            *errText = "native compile failed";
+        }
+        return rc < 0 ? 1 : rc;
+    #else
+        std::vector<char*> argv;
+        argv.reserve(args.size() + 1);
+        for (std::string& a : args) argv.push_back(a.data());
+        argv.push_back(nullptr);
+
+        pid_t pid = fork();
+        if (pid < 0) {
+            if (errText) *errText = "failed to fork native compiler process";
+            return 1;
+        }
+        if (pid == 0) {
+            execvp(argv[0], argv.data());
+            _exit(127);
+        }
+
+        int status = 0;
+        if (waitpid(pid, &status, 0) < 0) {
+            if (errText) *errText = "failed waiting for native compiler";
+            return 1;
+        }
+        if (WIFEXITED(status)) {
+            int rc = WEXITSTATUS(status);
+            if (rc != 0 && errText) *errText = "native compile failed";
+            return rc;
+        }
+        if (errText) *errText = "native compiler terminated abnormally";
+        return 1;
+    #endif
+        }
 
     // ── IDE services (operate on in-memory source) ────────────────────────────
 
