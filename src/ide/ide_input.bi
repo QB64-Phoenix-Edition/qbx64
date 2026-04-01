@@ -14,6 +14,20 @@ DIM SHARED __IDEInput_ScrollDragAnchorCell AS LONG
 DIM SHARED __IDEInput_ScrollDragAnchorPos AS LONG
 DIM SHARED __IDEInput_ScrollDragMax AS LONG
 DIM SHARED __IDEInput_ScrollDragTrackSpan AS LONG
+DIM SHARED __IDEInput_ScrollArrowMode AS LONG
+DIM SHARED __IDEInput_ScrollArrowCol AS LONG
+DIM SHARED __IDEInput_ScrollArrowRow AS LONG
+DIM SHARED __IDEInput_ScrollArrowNextTime AS DOUBLE
+
+CONST __IDEINPUT_SARROW_NONE = 0
+CONST __IDEINPUT_SARROW_EDIT_V_UP = 1
+CONST __IDEINPUT_SARROW_EDIT_V_DOWN = 2
+CONST __IDEINPUT_SARROW_EDIT_H_LEFT = 3
+CONST __IDEINPUT_SARROW_EDIT_H_RIGHT = 4
+CONST __IDEINPUT_SARROW_PANE_V_UP = 5
+CONST __IDEINPUT_SARROW_PANE_V_DOWN = 6
+CONST __IDEINPUT_SARROW_INITIAL_DELAY = 0.4
+CONST __IDEINPUT_SARROW_REPEAT_INTERVAL = 0.05
 
 CONST __IDEINPUT_SCROLLDRAG_NONE = 0
 CONST __IDEINPUT_SCROLLDRAG_EDITOR_V = 1
@@ -393,9 +407,18 @@ FUNCTION __IDEInput_HandleScrollBarClick%% (mouseCol AS LONG, mouseRow AS LONG)
 
         IF mouseRow = scrollY THEN
             IDEBuffer_ScrollLine = IDEBuffer_ScrollLine - 1
+            __IDEInput_ScrollArrowMode = __IDEINPUT_SARROW_EDIT_V_UP
+            __IDEInput_ScrollArrowCol = mouseCol
+            __IDEInput_ScrollArrowRow = mouseRow
+            __IDEInput_ScrollArrowNextTime = TIMER + __IDEINPUT_SARROW_INITIAL_DELAY
         ELSEIF mouseRow = scrollY + scrollH - 1 THEN
             IDEBuffer_ScrollLine = IDEBuffer_ScrollLine + 1
+            __IDEInput_ScrollArrowMode = __IDEINPUT_SARROW_EDIT_V_DOWN
+            __IDEInput_ScrollArrowCol = mouseCol
+            __IDEInput_ScrollArrowRow = mouseRow
+            __IDEInput_ScrollArrowNextTime = TIMER + __IDEINPUT_SARROW_INITIAL_DELAY
         ELSE
+            __IDEInput_ScrollArrowMode = __IDEINPUT_SARROW_NONE
             scrollMax = IDEBuffer_LineCount
             IF scrollMax < 1 THEN scrollMax = 1
 
@@ -438,9 +461,18 @@ FUNCTION __IDEInput_HandleScrollBarClick%% (mouseCol AS LONG, mouseRow AS LONG)
 
         IF mouseCol = scrollX THEN
             IDEBuffer_ScrollCol = IDEBuffer_ScrollCol - 1
+            __IDEInput_ScrollArrowMode = __IDEINPUT_SARROW_EDIT_H_LEFT
+            __IDEInput_ScrollArrowCol = mouseCol
+            __IDEInput_ScrollArrowRow = mouseRow
+            __IDEInput_ScrollArrowNextTime = TIMER + __IDEINPUT_SARROW_INITIAL_DELAY
         ELSEIF mouseCol = scrollX + scrollW - 1 THEN
             IDEBuffer_ScrollCol = IDEBuffer_ScrollCol + 1
+            __IDEInput_ScrollArrowMode = __IDEINPUT_SARROW_EDIT_H_RIGHT
+            __IDEInput_ScrollArrowCol = mouseCol
+            __IDEInput_ScrollArrowRow = mouseRow
+            __IDEInput_ScrollArrowNextTime = TIMER + __IDEINPUT_SARROW_INITIAL_DELAY
         ELSE
+            __IDEInput_ScrollArrowMode = __IDEINPUT_SARROW_NONE
             IF scrollW <= 2 OR barMax = 1 THEN
                 thumbPos = scrollX + _IIF(scrollW > 2, 1, 0)
             ELSEIF IDEBuffer_ScrollCol = 1 THEN
@@ -479,9 +511,18 @@ FUNCTION __IDEInput_HandleScrollBarClick%% (mouseCol AS LONG, mouseRow AS LONG)
 
             IF mouseRow = scrollY THEN
                 IDEState_PaneScroll = IDEState_PaneScroll - 1
+                __IDEInput_ScrollArrowMode = __IDEINPUT_SARROW_PANE_V_UP
+                __IDEInput_ScrollArrowCol = mouseCol
+                __IDEInput_ScrollArrowRow = mouseRow
+                __IDEInput_ScrollArrowNextTime = TIMER + __IDEINPUT_SARROW_INITIAL_DELAY
             ELSEIF mouseRow = scrollY + scrollH - 1 THEN
                 IDEState_PaneScroll = IDEState_PaneScroll + 1
+                __IDEInput_ScrollArrowMode = __IDEINPUT_SARROW_PANE_V_DOWN
+                __IDEInput_ScrollArrowCol = mouseCol
+                __IDEInput_ScrollArrowRow = mouseRow
+                __IDEInput_ScrollArrowNextTime = TIMER + __IDEINPUT_SARROW_INITIAL_DELAY
             ELSE
+                __IDEInput_ScrollArrowMode = __IDEINPUT_SARROW_NONE
                 IF scrollH <= 2 OR scrollMax = 1 THEN
                     thumbPos = scrollY + _IIF(scrollH > 2, 1, 0)
                 ELSEIF IDEState_PaneScroll = 1 THEN
@@ -507,6 +548,77 @@ FUNCTION __IDEInput_HandleScrollBarClick%% (mouseCol AS LONG, mouseRow AS LONG)
         END IF
     END IF
 END FUNCTION
+
+SUB __IDEInput_TickScrollArrow
+    DIM gutterW AS LONG
+    DIM contentW AS LONG
+    DIM barMax AS LONG
+    DIM scrollMax AS LONG
+    DIM timeNow AS DOUBLE
+
+    IF __IDEInput_ScrollArrowMode = __IDEINPUT_SARROW_NONE THEN EXIT SUB
+
+    ' Release: mouse button no longer held.
+    IF _MOUSEBUTTON(1) = _FALSE THEN
+        __IDEInput_ScrollArrowMode = __IDEINPUT_SARROW_NONE
+        EXIT SUB
+    END IF
+
+    ' Release: cursor moved off the arrow cell.
+    IF _MOUSEX <> __IDEInput_ScrollArrowCol _ORELSE _MOUSEY <> __IDEInput_ScrollArrowRow THEN
+        __IDEInput_ScrollArrowMode = __IDEINPUT_SARROW_NONE
+        EXIT SUB
+    END IF
+
+    timeNow = TIMER
+    ' Guard against midnight TIMER wrap (difference > 10s is clearly a wrap).
+    IF __IDEInput_ScrollArrowNextTime - timeNow > 10 THEN __IDEInput_ScrollArrowNextTime = timeNow
+    IF timeNow < __IDEInput_ScrollArrowNextTime THEN EXIT SUB
+
+    __IDEInput_ScrollArrowNextTime = timeNow + __IDEINPUT_SARROW_REPEAT_INTERVAL
+
+    SELECT CASE __IDEInput_ScrollArrowMode
+        CASE __IDEINPUT_SARROW_EDIT_V_UP
+            IDEBuffer_ScrollLine = _CLAMP(IDEBuffer_ScrollLine - 1, 1, IDEBuffer_LineCount)
+            IDEBuffer_DetachedScroll = _TRUE
+            IDEState_RequestDraw
+
+        CASE __IDEINPUT_SARROW_EDIT_V_DOWN
+            IDEBuffer_ScrollLine = _CLAMP(IDEBuffer_ScrollLine + 1, 1, IDEBuffer_LineCount)
+            IDEBuffer_DetachedScroll = _TRUE
+            IDEState_RequestDraw
+
+        CASE __IDEINPUT_SARROW_EDIT_H_LEFT
+            gutterW = __IDEInput_GutterW
+            contentW = IDEState_EditRect.w - gutterW - 3
+            IF contentW < 1 THEN contentW = 1
+            barMax = __IDEInput_LongestLine - contentW + 1
+            IF barMax < 1 THEN barMax = 1
+            IDEBuffer_ScrollCol = _CLAMP(IDEBuffer_ScrollCol - 1, 1, barMax)
+            IDEBuffer_DetachedScroll = _TRUE
+            IDEState_RequestDraw
+
+        CASE __IDEINPUT_SARROW_EDIT_H_RIGHT
+            gutterW = __IDEInput_GutterW
+            contentW = IDEState_EditRect.w - gutterW - 3
+            IF contentW < 1 THEN contentW = 1
+            barMax = __IDEInput_LongestLine - contentW + 1
+            IF barMax < 1 THEN barMax = 1
+            IDEBuffer_ScrollCol = _CLAMP(IDEBuffer_ScrollCol + 1, 1, barMax)
+            IDEBuffer_DetachedScroll = _TRUE
+            IDEState_RequestDraw
+
+        CASE __IDEINPUT_SARROW_PANE_V_UP
+            scrollMax = __IDEInput_PaneMax
+            IDEState_PaneScroll = _CLAMP(IDEState_PaneScroll - 1, 1, scrollMax)
+            IDEState_RequestDraw
+
+        CASE __IDEINPUT_SARROW_PANE_V_DOWN
+            scrollMax = __IDEInput_PaneMax
+            IDEState_PaneScroll = _CLAMP(IDEState_PaneScroll + 1, 1, scrollMax)
+            IDEState_RequestDraw
+    END SELECT
+END SUB
 
 SUB __IDEInput_HandleMouse
     DIM mouseCol AS LONG
@@ -779,6 +891,7 @@ SUB IDEInput_Handle
     DIM altLetter AS STRING
 
     __IDEInput_HandleMouse
+    __IDEInput_TickScrollArrow
 
     ' Sync Alt highlight state: redraw when Alt is pressed or released
     altHeld = _IIF(_KEYDOWN(_KEY_LALT) _ORELSE _KEYDOWN(_KEY_RALT), _TRUE, _FALSE)
