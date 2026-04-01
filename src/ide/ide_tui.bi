@@ -184,8 +184,8 @@ SUB Tui_Resize (screenWidth AS LONG, screenHeight AS LONG)
     __Tui_InternalScreenH = screenHeight
 
     ' Apply explicit font choice first, then restore target grid.
-    IF __Tui_InternalForceFont THEN _FONT __Tui_InternalFontHeight
     WIDTH __Tui_InternalScreenW, __Tui_InternalScreenH
+    IF __Tui_InternalForceFont THEN _FONT __Tui_InternalFontHeight
     _CONTROLCHR OFF
     _BLINK OFF
     Tui_ApplyDefaultPalette
