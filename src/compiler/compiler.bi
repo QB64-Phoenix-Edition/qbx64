@@ -221,12 +221,57 @@ SUB __Compiler_ParseSource (sourceFile AS STRING)
     IF Compiler_DidAbort THEN EXIT SUB
 END SUB
 
+SUB __Compiler_ParseSourceText (sourceText AS STRING, sourceName AS STRING)
+    DIM effectiveSourceName AS STRING
+
+    effectiveSourceName = sourceName
+    IF LEN(effectiveSourceName) = 0 THEN effectiveSourceName = "__memory__.bas"
+
+    ' 1. Preprocess
+    Logger_Info "Preprocessing (in-memory)..."
+    __Compiler_ResetDependencies
+    Preprocessor_Reset
+    Preprocessor_ProcessText sourceText, effectiveSourceName
+    IF Compiler_DidAbort THEN EXIT SUB
+    DIM detectedColorSet AS LONG: detectedColorSet = __Preprocessor_ColorSet
+
+    Logger_Info "Lexing dependency prepass..."
+    Lexer_Process
+    IF Compiler_DidAbort THEN EXIT SUB
+    __Compiler_DetectDependenciesFromTokens
+
+    Preprocessor_Reset
+    Preprocessor_SetSocketsState __Compiler_DependencySockets
+    Preprocessor_ProcessProgramText sourceText, effectiveSourceName, detectedColorSet
+    IF Compiler_DidAbort THEN EXIT SUB
+    Logger_Info "Preprocessed" + STR$(Preprocessor_LineCount) + " lines."
+
+    ' 2. Lex
+    Logger_Info "Lexing..."
+    Lexer_Process
+    IF Compiler_DidAbort THEN EXIT SUB
+    Logger_Info "Lexed" + STR$(Lexer_TokenCount) + " tokens."
+
+    ' 3. Parse
+    Logger_Info "Parsing..."
+    Parser_Parse
+    IF Compiler_DidAbort THEN EXIT SUB
+END SUB
+
 SUB Compiler_CheckSyntax (sourceFile AS STRING)
     Compiler_ClearStatus
     Logger_Info "Compiler_CheckSyntax: " + sourceFile
     __Compiler_ParseSource sourceFile
     IF Compiler_DidAbort THEN EXIT SUB
     Logger_Info "Syntax check finished successfully."
+END SUB
+
+SUB Compiler_CheckSyntaxText (sourceText AS STRING, sourceName AS STRING)
+    Compiler_ClearStatus
+    Logger_Info "Compiler_CheckSyntaxText: " + sourceName
+    __Compiler_ParseSourceText sourceText, sourceName
+    IF Compiler_DidAbort THEN EXIT SUB
+    Logger_Info "In-memory syntax check finished successfully."
 END SUB
 
 SUB Compiler_Start (sourceFile AS STRING)

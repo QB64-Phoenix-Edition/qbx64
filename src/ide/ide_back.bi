@@ -62,6 +62,18 @@ SUB __IDEBack_EnsureTempDir
     IF _DIREXISTS(tempDir) = 0 THEN MKDIR tempDir
 END SUB
 
+FUNCTION __IDEBack_BufferText$ ()
+    DIM sourceText AS STRING
+    DIM i AS LONG
+
+    FOR i = 1 TO IDEBuffer_LineCount
+        IF i > 1 THEN sourceText = sourceText + CHR$(10)
+        sourceText = sourceText + IDEBuffer_Lines(i)
+    NEXT
+
+    __IDEBack_BufferText = sourceText
+END FUNCTION
+
 FUNCTION IDEBack_FindExe$ ()
     DIM candidate AS STRING
     DIM result AS STRING
@@ -142,18 +154,16 @@ FUNCTION __IDEBack_RunCmd& (cmd AS STRING)
 END FUNCTION
 
 SUB IDEBack_CheckSyntax
-    DIM tempDir AS STRING
-    DIM srcPath AS STRING
+    DIM sourceText AS STRING
+    DIM sourceName AS STRING
     DIM statusMsg AS STRING
-    DIM savedOk AS _BYTE
 
-    __IDEBack_EnsureTempDir
-    tempDir = __IDEBack_TempDir
-    srcPath = tempDir + "buffer.bas"
+    sourceText = __IDEBack_BufferText
+    sourceName = IDEBuffer_FilePath
+    IF LEN(sourceName) = 0 THEN sourceName = "untitled.bas"
 
-    savedOk = IDEBuffer_SaveCopy(srcPath)
     Compiler_ClearStatus
-    Compiler_CheckSyntax srcPath
+    Compiler_CheckSyntaxText sourceText, sourceName
 
     IDEState_SyntaxReady = _TRUE
     IDEState_SyntaxOk = _IIF(Compiler_DidAbort, _FALSE, _TRUE)
@@ -338,25 +348,23 @@ END SUB
 
 SUB IDEBack_LiveSyntaxCheck
     STATIC triggerCounter AS LONG
-    DIM tempDir AS STRING
-    DIM srcPath AS STRING
+    DIM sourceText AS STRING
+    DIM sourceName AS STRING
     DIM statusMsg AS STRING
-    DIM savedOk AS _BYTE
     DIM wasSyntaxOk AS _BYTE
 
     triggerCounter = triggerCounter + 1
     IF triggerCounter < 2 THEN EXIT SUB
     triggerCounter = 0
 
-    __IDEBack_EnsureTempDir
-    tempDir = __IDEBack_TempDir
-    srcPath = tempDir + "live_syntax.bas"
+    sourceText = __IDEBack_BufferText
+    sourceName = IDEBuffer_FilePath
+    IF LEN(sourceName) = 0 THEN sourceName = "untitled.bas"
 
-    savedOk = IDEBuffer_SaveCopy(srcPath)
     wasSyntaxOk = IDEState_SyntaxOk
 
     Compiler_ClearStatus
-    Compiler_CheckSyntax srcPath
+    Compiler_CheckSyntaxText sourceText, sourceName
 
     IDEState_SyntaxReady = _TRUE
     IF Compiler_DidAbort THEN

@@ -360,117 +360,56 @@ SUB __Preprocessor_AddRegularLine (fileName AS STRING, lineNumber AS LONG, lineC
     __Preprocessor_AppendLine fileName, lineNumber, lineContent
 END SUB
 
-SUB Preprocessor_ProcessProgram (sourceFile AS STRING, colorSet AS LONG)
-    IF NOT __Preprocessor_PathEndsWith(sourceFile, "constants.bi") THEN
-        Preprocessor_Process "inc/internal/constants.bi"
+FUNCTION __Preprocessor_ReadNextLineFromText$ (textBuffer AS STRING, cursorPos AS LONG)
+    DIM textLength AS LONG
+    DIM lineStart AS LONG
+    DIM c AS LONG
 
-        IF colorSet = 1 THEN
-            IF NOT __Preprocessor_PathEndsWith(sourceFile, "color0.bi") AND NOT __Preprocessor_PathEndsWith(sourceFile, "color32.bi") THEN
-                Preprocessor_Process "inc/internal/color0.bi"
-            END IF
-        ELSEIF colorSet = 2 THEN
-            IF NOT __Preprocessor_PathEndsWith(sourceFile, "color0.bi") AND NOT __Preprocessor_PathEndsWith(sourceFile, "color32.bi") THEN
-                Preprocessor_Process "inc/internal/color32.bi"
-            END IF
-        END IF
-    END IF
+    textLength = LEN(textBuffer)
+    IF cursorPos < 1 THEN cursorPos = 1
+    IF cursorPos > textLength THEN EXIT FUNCTION
 
-    Preprocessor_Process sourceFile
-END SUB
+    lineStart = cursorPos
+    WHILE cursorPos <= textLength
+        c = ASC(textBuffer, cursorPos)
+        IF c = 10 _ORELSE c = 13 THEN EXIT WHILE
+        cursorPos = cursorPos + 1
+    WEND
 
-FUNCTION __Preprocessor_GetDefineValue$ (defName AS STRING)
-    DIM i AS LONG
-    DIM nameUpper AS STRING: nameUpper = UCASE$(defName)
-    FOR i = 1 TO __Preprocessor_DefineCount
-        IF UCASE$(__Preprocessor_Defines(i).name) = nameUpper THEN
-            __Preprocessor_GetDefineValue = __Preprocessor_Defines(i).value
-            EXIT FUNCTION
-        END IF
-    NEXT
-    __Preprocessor_GetDefineValue = "0" ' Default to 0/False
-END FUNCTION
+    __Preprocessor_ReadNextLineFromText = MID$(textBuffer, lineStart, cursorPos - lineStart)
 
-SUB __Preprocessor_SetDefine (defName AS STRING, value AS STRING)
-    DIM i AS LONG
-    DIM nameUpper AS STRING: nameUpper = UCASE$(defName)
-    FOR i = 1 TO __Preprocessor_DefineCount
-        IF UCASE$(__Preprocessor_Defines(i).name) = nameUpper THEN
-            __Preprocessor_Defines(i).value = value
-            EXIT SUB
-        END IF
-    NEXT
-    __Preprocessor_DefineCount = __Preprocessor_DefineCount + 1
-    IF __Preprocessor_DefineCount > UBOUND(__Preprocessor_Defines) THEN
-        REDIM _PRESERVE __Preprocessor_Defines(0 TO UBOUND(__Preprocessor_Defines) + 100) AS Preprocessor_Define
-    END IF
-    __Preprocessor_Defines(__Preprocessor_DefineCount).name = defName
-    __Preprocessor_Defines(__Preprocessor_DefineCount).value = value
-END SUB
-
-FUNCTION __Preprocessor_EvaluateCondition%% (condition AS STRING)
-    ' Simple condition evaluator: "VAR = VAL" or "VAR"
-    DIM cond AS STRING: cond = _TRIM$(UCASE$(condition))
-    DIM equalPos AS LONG: equalPos = INSTR(cond, "=")
-    
-    IF equalPos > 0 THEN
-        DIM varName AS STRING: varName = _TRIM$(LEFT$(cond, equalPos - 1))
-        DIM value AS STRING: value = _TRIM$(MID$(cond, equalPos + 1))
-        IF __Preprocessor_GetDefineValue(varName) = value THEN
-            __Preprocessor_EvaluateCondition = _TRUE
-        ELSE
-            __Preprocessor_EvaluateCondition = _FALSE
-        END IF
-    ELSE
-        ' Treat as boolean (non-zero is true)
-        IF VAL(__Preprocessor_GetDefineValue(cond)) <> 0 THEN
-            __Preprocessor_EvaluateCondition = _TRUE
-        ELSE
-            __Preprocessor_EvaluateCondition = _FALSE
+    IF cursorPos <= textLength THEN
+        c = ASC(textBuffer, cursorPos)
+        cursorPos = cursorPos + 1
+        IF c = 13 _ANDALSO cursorPos <= textLength THEN
+            IF ASC(textBuffer, cursorPos) = 10 THEN cursorPos = cursorPos + 1
         END IF
     END IF
 END FUNCTION
 
-SUB Preprocessor_Process (fileName AS STRING)
-    DIM resolvedFileName AS STRING: resolvedFileName = __Preprocessor_ResolveIncludePath(fileName, "")
-
-    ' Normalize path to avoid double-including the same file with different paths
-    ' This is a simple normalization for now
-    DIM normFileName AS STRING: normFileName = resolvedFileName ' TODO: Get absolute path
-
-    ' Check for $INCLUDEONCE
-    DIM i AS LONG
-    FOR i = 1 TO __Preprocessor_IncludedFileCount
-        IF __Preprocessor_IncludedFiles(i) = normFileName THEN
-            Logger_Trace "Skipping already included file: " + normFileName
-            EXIT SUB
-        END IF
-    NEXT
-
-    __Preprocessor_IncludedFileCount = __Preprocessor_IncludedFileCount + 1
-    IF __Preprocessor_IncludedFileCount > UBOUND(__Preprocessor_IncludedFiles) THEN
-        REDIM _PRESERVE __Preprocessor_IncludedFiles(0 TO UBOUND(__Preprocessor_IncludedFiles) + 100) AS STRING
-    END IF
-    __Preprocessor_IncludedFiles(__Preprocessor_IncludedFileCount) = normFileName
-
-    Logger_Trace "Preprocessing: " + resolvedFileName
-
-    DIM f AS LONG: f = FREEFILE
-    OPEN resolvedFileName FOR INPUT AS #f
-    
+SUB __Preprocessor_ProcessResolvedText (resolvedFileName AS STRING, sourceText AS STRING)
     DIM currentLineNumber AS LONG
-    
-    WHILE NOT EOF(f)
+    DIM textCursor AS LONG
+    DIM textLength AS LONG
+
+    textCursor = 1
+    textLength = LEN(sourceText)
+
+    WHILE textCursor <= textLength
         DIM lineContent AS STRING
-        LINE INPUT #f, lineContent
+        DIM logicalLineNumber AS LONG
+        DIM continuationBase AS STRING
+
+        lineContent = __Preprocessor_ReadNextLineFromText(sourceText, textCursor)
         currentLineNumber = currentLineNumber + 1
-        DIM logicalLineNumber AS LONG: logicalLineNumber = currentLineNumber
-        DIM continuationBase AS STRING: continuationBase = __Preprocessor_GetContinuationBase(lineContent)
+        logicalLineNumber = currentLineNumber
+        continuationBase = __Preprocessor_GetContinuationBase(lineContent)
 
         IF LEN(continuationBase) > 0 THEN
             lineContent = continuationBase
-            WHILE LEN(continuationBase) > 0 _ANDALSO NOT EOF(f)
+            WHILE LEN(continuationBase) > 0 _ANDALSO textCursor <= textLength
                 DIM continuedLine AS STRING
-                LINE INPUT #f, continuedLine
+                continuedLine = __Preprocessor_ReadNextLineFromText(sourceText, textCursor)
                 currentLineNumber = currentLineNumber + 1
                 continuationBase = __Preprocessor_GetContinuationBase(continuedLine)
                 IF LEN(continuationBase) > 0 THEN
@@ -549,7 +488,7 @@ SUB Preprocessor_Process (fileName AS STRING)
                 IF __Preprocessor_StackPtr > 0 THEN
                     __Preprocessor_StackPtr = __Preprocessor_StackPtr - 1
                 ELSE
-                        Logger_Error "Mismatched $END IF in " + resolvedFileName + " at line" + STR$(currentLineNumber)
+                    Logger_Error "Mismatched $END IF in " + resolvedFileName + " at line" + STR$(currentLineNumber)
                 END IF
             ELSEIF metaContentUpper = "COLOR:0" THEN
                 IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping THEN
@@ -603,8 +542,8 @@ SUB Preprocessor_Process (fileName AS STRING)
                     ' Find the start of the filename (after : or space)
                     DIM startPos AS LONG: startPos = 8
                     WHILE startPos <= LEN(metaContent)
-                        DIM char AS STRING: char = MID$(metaContent, startPos, 1)
-                        IF char = _CHR_COLON OR char = _CHR_SPACE OR char = _CHR_HT THEN
+                        DIM includeChar AS STRING: includeChar = MID$(metaContent, startPos, 1)
+                        IF includeChar = _CHR_COLON OR includeChar = _CHR_SPACE OR includeChar = _CHR_HT THEN
                             startPos = startPos + 1
                         ELSE
                             EXIT WHILE
@@ -630,10 +569,153 @@ SUB Preprocessor_Process (fileName AS STRING)
         ELSE
             ' Regular line
             IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping THEN
-                    __Preprocessor_AddRegularLine resolvedFileName, logicalLineNumber, lineContent
-                END IF
+                __Preprocessor_AddRegularLine resolvedFileName, logicalLineNumber, lineContent
             END IF
-        WEND
+        END IF
+    WEND
+END SUB
+
+SUB Preprocessor_ProcessProgram (sourceFile AS STRING, colorSet AS LONG)
+    IF NOT __Preprocessor_PathEndsWith(sourceFile, "constants.bi") THEN
+        Preprocessor_Process "inc/internal/constants.bi"
+
+        IF colorSet = 1 THEN
+            IF NOT __Preprocessor_PathEndsWith(sourceFile, "color0.bi") AND NOT __Preprocessor_PathEndsWith(sourceFile, "color32.bi") THEN
+                Preprocessor_Process "inc/internal/color0.bi"
+            END IF
+        ELSEIF colorSet = 2 THEN
+            IF NOT __Preprocessor_PathEndsWith(sourceFile, "color0.bi") AND NOT __Preprocessor_PathEndsWith(sourceFile, "color32.bi") THEN
+                Preprocessor_Process "inc/internal/color32.bi"
+            END IF
+        END IF
+    END IF
+
+    Preprocessor_Process sourceFile
+END SUB
+
+SUB Preprocessor_ProcessProgramText (sourceText AS STRING, virtualFileName AS STRING, colorSet AS LONG)
+    IF NOT __Preprocessor_PathEndsWith(virtualFileName, "constants.bi") THEN
+        Preprocessor_Process "inc/internal/constants.bi"
+
+        IF colorSet = 1 THEN
+            IF NOT __Preprocessor_PathEndsWith(virtualFileName, "color0.bi") AND NOT __Preprocessor_PathEndsWith(virtualFileName, "color32.bi") THEN
+                Preprocessor_Process "inc/internal/color0.bi"
+            END IF
+        ELSEIF colorSet = 2 THEN
+            IF NOT __Preprocessor_PathEndsWith(virtualFileName, "color0.bi") AND NOT __Preprocessor_PathEndsWith(virtualFileName, "color32.bi") THEN
+                Preprocessor_Process "inc/internal/color32.bi"
+            END IF
+        END IF
+    END IF
+
+    Preprocessor_ProcessText sourceText, virtualFileName
+END SUB
+
+FUNCTION __Preprocessor_GetDefineValue$ (defName AS STRING)
+    DIM i AS LONG
+    DIM nameUpper AS STRING: nameUpper = UCASE$(defName)
+    FOR i = 1 TO __Preprocessor_DefineCount
+        IF UCASE$(__Preprocessor_Defines(i).name) = nameUpper THEN
+            __Preprocessor_GetDefineValue = __Preprocessor_Defines(i).value
+            EXIT FUNCTION
+        END IF
+    NEXT
+    __Preprocessor_GetDefineValue = "0" ' Default to 0/False
+END FUNCTION
+
+SUB __Preprocessor_SetDefine (defName AS STRING, value AS STRING)
+    DIM i AS LONG
+    DIM nameUpper AS STRING: nameUpper = UCASE$(defName)
+    FOR i = 1 TO __Preprocessor_DefineCount
+        IF UCASE$(__Preprocessor_Defines(i).name) = nameUpper THEN
+            __Preprocessor_Defines(i).value = value
+            EXIT SUB
+        END IF
+    NEXT
+    __Preprocessor_DefineCount = __Preprocessor_DefineCount + 1
+    IF __Preprocessor_DefineCount > UBOUND(__Preprocessor_Defines) THEN
+        REDIM _PRESERVE __Preprocessor_Defines(0 TO UBOUND(__Preprocessor_Defines) + 100) AS Preprocessor_Define
+    END IF
+    __Preprocessor_Defines(__Preprocessor_DefineCount).name = defName
+    __Preprocessor_Defines(__Preprocessor_DefineCount).value = value
+END SUB
+
+FUNCTION __Preprocessor_EvaluateCondition%% (condition AS STRING)
+    ' Simple condition evaluator: "VAR = VAL" or "VAR"
+    DIM cond AS STRING: cond = _TRIM$(UCASE$(condition))
+    DIM equalPos AS LONG: equalPos = INSTR(cond, "=")
     
-    CLOSE #f
+    IF equalPos > 0 THEN
+        DIM varName AS STRING: varName = _TRIM$(LEFT$(cond, equalPos - 1))
+        DIM value AS STRING: value = _TRIM$(MID$(cond, equalPos + 1))
+        IF __Preprocessor_GetDefineValue(varName) = value THEN
+            __Preprocessor_EvaluateCondition = _TRUE
+        ELSE
+            __Preprocessor_EvaluateCondition = _FALSE
+        END IF
+    ELSE
+        ' Treat as boolean (non-zero is true)
+        IF VAL(__Preprocessor_GetDefineValue(cond)) <> 0 THEN
+            __Preprocessor_EvaluateCondition = _TRUE
+        ELSE
+            __Preprocessor_EvaluateCondition = _FALSE
+        END IF
+    END IF
+END FUNCTION
+
+SUB Preprocessor_Process (fileName AS STRING)
+    DIM resolvedFileName AS STRING: resolvedFileName = __Preprocessor_ResolveIncludePath(fileName, "")
+
+    ' Normalize path to avoid double-including the same file with different paths
+    ' This is a simple normalization for now
+    DIM normFileName AS STRING: normFileName = resolvedFileName ' TODO: Get absolute path
+
+    ' Check for $INCLUDEONCE
+    DIM i AS LONG
+    FOR i = 1 TO __Preprocessor_IncludedFileCount
+        IF __Preprocessor_IncludedFiles(i) = normFileName THEN
+            Logger_Trace "Skipping already included file: " + normFileName
+            EXIT SUB
+        END IF
+    NEXT
+
+    __Preprocessor_IncludedFileCount = __Preprocessor_IncludedFileCount + 1
+    IF __Preprocessor_IncludedFileCount > UBOUND(__Preprocessor_IncludedFiles) THEN
+        REDIM _PRESERVE __Preprocessor_IncludedFiles(0 TO UBOUND(__Preprocessor_IncludedFiles) + 100) AS STRING
+    END IF
+    __Preprocessor_IncludedFiles(__Preprocessor_IncludedFileCount) = normFileName
+
+    Logger_Trace "Preprocessing: " + resolvedFileName
+
+    __Preprocessor_ProcessResolvedText resolvedFileName, _READFILE$(resolvedFileName)
+END SUB
+
+SUB Preprocessor_ProcessText (sourceText AS STRING, virtualFileName AS STRING)
+    DIM resolvedFileName AS STRING
+    DIM normFileName AS STRING
+    DIM i AS LONG
+
+    IF LEN(virtualFileName) > 0 THEN
+        resolvedFileName = virtualFileName
+    ELSE
+        resolvedFileName = "__memory__.bas"
+    END IF
+
+    normFileName = resolvedFileName
+
+    FOR i = 1 TO __Preprocessor_IncludedFileCount
+        IF __Preprocessor_IncludedFiles(i) = normFileName THEN
+            Logger_Trace "Skipping already included file: " + normFileName
+            EXIT SUB
+        END IF
+    NEXT
+
+    __Preprocessor_IncludedFileCount = __Preprocessor_IncludedFileCount + 1
+    IF __Preprocessor_IncludedFileCount > UBOUND(__Preprocessor_IncludedFiles) THEN
+        REDIM _PRESERVE __Preprocessor_IncludedFiles(0 TO UBOUND(__Preprocessor_IncludedFiles) + 100) AS STRING
+    END IF
+    __Preprocessor_IncludedFiles(__Preprocessor_IncludedFileCount) = normFileName
+
+    Logger_Trace "Preprocessing (in-memory): " + resolvedFileName
+    __Preprocessor_ProcessResolvedText resolvedFileName, sourceText
 END SUB
