@@ -18,6 +18,8 @@ CONST TUI_CLR_TITLE = 1
 CONST TUI_CLR_WARN = 14
 CONST TUI_CLR_INFO = 10
 CONST TUI_CLR_SYMBOL = 13
+CONST TUI_CLR_SHADOW_FG = 2
+CONST TUI_CLR_SHADOW_BG = 0
 
 CONST TUI_CHR_TL = CHR$(218)
 CONST TUI_CHR_TR = CHR$(191)
@@ -117,19 +119,14 @@ END FUNCTION
 
 SUB Tui_DrawShadowCell (x AS LONG, y AS LONG)
     DIM chCode AS LONG
-    DIM attr AS LONG
-    DIM fg AS LONG
 
     IF x < 1 _ORELSE y < 1 _ORELSE x > __Tui_InternalScreenW _ORELSE y > __Tui_InternalScreenH THEN EXIT SUB
 
     chCode = SCREEN(y, x)
     IF chCode < 32 OR chCode > 255 THEN chCode = 32
 
-    attr = SCREEN(y, x, 1)
-    fg = attr AND 15
-
-    ' Keep existing character/foreground and only darken the background.
-    Tui_WriteAt x, y, CHR$(chCode), fg, 0
+    ' Keep the existing glyph but render it using the configured shadow colors.
+    Tui_WriteAt x, y, CHR$(chCode), TUI_CLR_SHADOW_FG, TUI_CLR_SHADOW_BG
 END SUB
 
 SUB Tui_DrawShadowV (x AS LONG, topY AS LONG, bottomY AS LONG)
