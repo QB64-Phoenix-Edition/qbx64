@@ -702,6 +702,12 @@ SUB __IDEInput_HandleMouse
                             IDEState_MenuSelItem = hitItem
                             IDEState_RequestDraw
                         END IF
+                    ELSE
+                        ' Click landed in menu X-range but outside item rows; treat as outside click.
+                        __IDEInput_ClearPendingMenuAction
+                        IDEState_ActiveMenu = 0
+                        IDEState_MenuSelItem = 0
+                        IDEState_RequestDraw
                     END IF
                 ELSE
                     __IDEInput_ClearPendingMenuAction
