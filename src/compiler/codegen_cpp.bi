@@ -380,6 +380,18 @@ FUNCTION __CodegenCpp_GetGosubReturnLabel$ (gosubId AS LONG)
     __CodegenCpp_GetGosubReturnLabel = "__qb64pe_gosub_return_" + _TRIM$(STR$(gosubId))
 END FUNCTION
 
+SUB __CodegenCpp_GenerateGosubDecls (f AS LONG)
+    IF __CodegenCpp_GosubCount <= 0 THEN EXIT SUB
+
+    PRINT #f, "intptr_t next_return_point = 0;"
+    PRINT #f, "intptr_t return_points = 16;"
+    PRINT #f, "std::vector<int32_t> return_point((size_t)return_points);"
+    PRINT #f, "auto more_return_points = [&]() {"
+    PRINT #f, "    return_points += 16;"
+    PRINT #f, "    return_point.resize((size_t)return_points);"
+    PRINT #f, "};"
+END SUB
+
 FUNCTION __CodegenCpp_GetInputTypeFlags$ (dataType AS LONG)
     DIM typeFlags AS LONG: typeFlags = Symbols_GetTypeSizeBits(dataType)
 
@@ -2404,33 +2416,6 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                 WEND
             END IF
             
-            ' Handle default arguments for specific functions
-            IF fName = "MID" THEN
-                IF argCount = 2 THEN
-                    PRINT #f, ", -1, 0"; ' length omitted, passed bitmask 0
-                ELSEIF argCount = 3 THEN
-                    PRINT #f, ", 1"; ' passed bitmask 1 (all args provided)
-                END IF
-            ELSEIF fName = "TIMER" THEN
-                IF argCount = 0 THEN
-                    PRINT #f, "0.001, 0"; ' passed bitmask 0
-                ELSEIF argCount = 1 THEN
-                    PRINT #f, ", 1"; ' accuracy provided
-                END IF
-            ELSEIF fName = "_PI" THEN
-                IF argCount = 0 THEN
-                    PRINT #f, "0, 0"; ' multiplier omitted
-                ELSEIF argCount = 1 THEN
-                    PRINT #f, ", 1"; ' multiplier provided
-                END IF
-            ELSEIF fName = "_TOSTR" THEN
-                IF argCount = 1 THEN
-                    PRINT #f, ", 0, 0"; ' digits omitted, passed bitmask 0
-                ELSEIF argCount = 2 THEN
-                    PRINT #f, ", 1"; ' digits provided
-                END IF
-            END IF
-            
             PRINT #f, ")";
             
         CASE PARSER_NODE_TYPE_BINARY_OP
@@ -4380,6 +4365,7 @@ SUB __CodegenCpp_GenerateProcedures (nodeIdx AS LONG, f AS LONG)
             __CodegenCpp_ResetLoopExitState
             __CodegenCpp_ResetGosubState
             __CodegenCpp_CollectGosubIds p, _TRUE
+            __CodegenCpp_GenerateGosubDecls f
             __CodegenCpp_GenerateLocalDecls p, f, _TRUE
             PRINT #f, "if (is_error_pending()) goto exit_subfunc;"
             
@@ -4462,6 +4448,7 @@ SUB CodegenCpp_Process
     __CodegenCpp_ResetLoopExitState
     __CodegenCpp_ResetGosubState
     __CodegenCpp_CollectGosubIds Parser_ASTRoot, _FALSE
+    __CodegenCpp_GenerateGosubDecls f
     __CodegenCpp_GenerateLocalDecls Parser_ASTRoot, f, _TRUE
     __CodegenCpp_GenerateGlobalInitializers Parser_ASTRoot, f
     __CodegenCpp_GenerateNode Parser_ASTRoot, f

@@ -152,16 +152,12 @@ We use the root `Makefile` to build both the runtime and bootstrap the compiler.
 
 Track these known issues and fix them in priority order. Remove entries as they are resolved.
 
-### Compiler (`src/compiler/`) — MEDIUM
-1. **GOSUB codegen**: `next_return_point`, `return_points`, `more_return_points` not declared in generated code. Fix GOSUB codegen to emit the necessary variable declarations.
-2. **Optional argument codegen**: Trailing `;` inside argument list when optional args are omitted. Generates `expected ')' before ';'` C++ error.
-
 ### Tests (`tests/`) — LOW
-3. **Remove legacy `qb64pe/` tests**: `tests/compile_tests/qb64pe/` targets QB64-PE internal APIs that don't exist in the rewrite. Remove or replace.
-4. **Remove legacy test categories**: Remove `license`, `format`, `c`, `converter`, `dist` test categories — not applicable to the rewrite.
+1. **Remove legacy `qb64pe/` tests**: `tests/compile_tests/qb64pe/` targets QB64-PE internal APIs that don't exist in the rewrite. Remove or replace.
+2. **Remove legacy test categories**: Remove `license`, `format`, `c`, `converter`, `dist` test categories — not applicable to the rewrite.
 
 ### IDE / TUI (`src/ide/`) — LOW
-5. **TUI rewrite**: Legacy Microsoft PDS Toolbox sources in `src/ide/tui/` must be rewritten to match coding style, support window resize, and drop B&W mode constraints.
+3. **TUI rewrite**: Legacy Microsoft PDS Toolbox sources in `src/ide/tui/` must be rewritten to match coding style, support window resize, and drop B&W mode constraints.
 
 ## Final Notes
 

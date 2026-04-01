@@ -34,6 +34,7 @@ namespace qbx64 {
         static String Hex(int64_t value);
         static double Val(const String &s);
         static String Str(double value);
+        static String Str(double value, int32_t digits);
         static String Str(double value, int32_t digits, int32_t flags);
         static intptr_t Length(const String &s);
 

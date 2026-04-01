@@ -164,6 +164,10 @@ namespace qbx64 {
         return String(FormatBasicFloat(value, true));
     }
 
+    String String::Str(double value, int32_t digits) {
+        return String(FormatBasicFloat(value, false, digits));
+    }
+
     String String::Str(double value, int32_t digits, int32_t flags) {
         if (flags != 0 && digits >= 0) {
             return String(FormatBasicFloat(value, false, digits));
