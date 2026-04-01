@@ -210,15 +210,15 @@ SUB IDEBuffer_EnsureView (viewW AS LONG, viewH AS LONG)
         IF IDEBuffer_CurLine >= IDEBuffer_ScrollLine + viewH THEN
             IDEBuffer_ScrollLine = IDEBuffer_CurLine - viewH + 1
         END IF
+
+        IF IDEBuffer_CurCol < IDEBuffer_ScrollCol THEN
+            IDEBuffer_ScrollCol = IDEBuffer_CurCol
+        END IF
+        IF IDEBuffer_CurCol >= IDEBuffer_ScrollCol + viewW THEN
+            IDEBuffer_ScrollCol = IDEBuffer_CurCol - viewW + 1
+        END IF
     END IF
     IF IDEBuffer_ScrollLine < 1 THEN IDEBuffer_ScrollLine = 1
-
-    IF IDEBuffer_CurCol < IDEBuffer_ScrollCol THEN
-        IDEBuffer_ScrollCol = IDEBuffer_CurCol
-    END IF
-    IF IDEBuffer_CurCol >= IDEBuffer_ScrollCol + viewW THEN
-        IDEBuffer_ScrollCol = IDEBuffer_CurCol - viewW + 1
-    END IF
     IF IDEBuffer_ScrollCol < 1 THEN IDEBuffer_ScrollCol = 1
 END SUB
 
