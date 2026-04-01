@@ -45,7 +45,7 @@ extern "C" void qbx_main();
 
 int main(int argc, char* argv[]) {
     (void)argc; (void)argv;
-    TraceLog(LOG_INFO, "QBX64 Runtime Starting");
+    SetTraceLogLevel(LOG_WARNING);
     qbx_init_globals();
     qbx_main();
     return 0;

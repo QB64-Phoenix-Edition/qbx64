@@ -78,21 +78,51 @@ FUNCTION __Compiler_GetOSDir$ ()
     END IF
 END FUNCTION
 
-FUNCTION __Compiler_GetArchDir$ ()
-    DIM f AS LONG: f = FREEFILE
-    DIM tmpFile AS STRING: tmpFile = "arch.tmp"
-    SHELL "uname -m > " + tmpFile
-    OPEN tmpFile FOR INPUT AS #f
-    DIM arch AS STRING: LINE INPUT #f, arch
-    CLOSE #f
-    KILL tmpFile
-    arch = _TRIM$(UCASE$(arch))
-    IF arch = "X86_64" OR arch = "AMD64" THEN
+FUNCTION __Compiler_GetParentDir$ (path AS STRING)
+    DIM normalizedPath AS STRING: normalizedPath = path
+    DO WHILE LEN(normalizedPath) > 0
+        DIM tail AS STRING: tail = RIGHT$(normalizedPath, 1)
+        IF tail = "/" _ORELSE tail = "\" THEN
+            normalizedPath = LEFT$(normalizedPath, LEN(normalizedPath) - 1)
+        ELSE
+            EXIT DO
+        END IF
+    LOOP
+
+    DIM i AS LONG
+    FOR i = LEN(normalizedPath) TO 1 STEP -1
+        DIM c AS STRING: c = MID$(normalizedPath, i, 1)
+        IF c = "/" _ORELSE c = "\" THEN
+            __Compiler_GetParentDir = LEFT$(normalizedPath, i)
+            EXIT FUNCTION
+        END IF
+    NEXT
+END FUNCTION
+
+FUNCTION __Compiler_GetProjectRoot$ ()
+    DIM candidate AS STRING: candidate = _STARTDIR$
+    DIM i AS LONG
+    FOR i = 1 TO 10
+        IF _FILEEXISTS(candidate + "lib/src/qbx64.hpp") _ANDALSO _DIREXISTS(candidate + "lib/rtl") _ANDALSO _DIREXISTS(candidate + "inc") THEN
+            __Compiler_GetProjectRoot = candidate
+            EXIT FUNCTION
+        END IF
+
+        DIM parentDir AS STRING: parentDir = __Compiler_GetParentDir(candidate)
+        IF LEN(parentDir) = 0 _ORELSE parentDir = candidate THEN EXIT FOR
+        candidate = parentDir
+    NEXT
+
+    __Compiler_GetProjectRoot = _STARTDIR$
+END FUNCTION
+
+FUNCTION __Compiler_GetArchDir$ (projectRoot AS STRING)
+    IF _DIREXISTS(projectRoot + "lib/rtl/x86-64") THEN
         __Compiler_GetArchDir = "x86-64"
-    ELSEIF arch = "AARCH64" OR arch = "ARM64" THEN
+    ELSEIF _DIREXISTS(projectRoot + "lib/rtl/aarch64") THEN
         __Compiler_GetArchDir = "aarch64"
     ELSE
-        __Compiler_GetArchDir = arch
+        __Compiler_GetArchDir = "x86-64"
     END IF
 END FUNCTION
 
@@ -108,13 +138,13 @@ SUB Compiler_BuildBinary
         IF INSTR(UCASE$(_OS$), "WIN") > 0 THEN outExe = outExe + ".exe"
     END IF
 
+    DIM projectRoot AS STRING: projectRoot = __Compiler_GetProjectRoot
     DIM osDir AS STRING: osDir = __Compiler_GetOSDir
-    DIM archDir AS STRING: archDir = __Compiler_GetArchDir
-    DIM libDir AS STRING: libDir = _STARTDIR$ + "lib"
+    DIM archDir AS STRING: archDir = __Compiler_GetArchDir(projectRoot)
+    DIM libDir AS STRING: libDir = projectRoot + "lib"
     DIM rtlDir AS STRING: rtlDir = libDir + "/rtl/" + archDir + "/" + osDir
     DIM raylibLibDir AS STRING: raylibLibDir = libDir + "/raylib/lib/" + archDir + "/" + osDir
-    DIM raylibIncDir AS STRING: raylibIncDir = libDir + "/raylib/include"
-    DIM qbxIncDir AS STRING: qbxIncDir = _STARTDIR$ + "inc"
+    DIM qbxIncDir AS STRING: qbxIncDir = projectRoot + "inc"
 
     DIM cmd AS STRING
     IF CLI_Optimize THEN

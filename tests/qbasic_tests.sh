@@ -11,10 +11,22 @@ mkdir -p $EXES_DIR
 
 QB64=$1
 
+if ! command -v cp_if_exists >/dev/null 2>&1; then
+    cp_if_exists ()
+    (
+        [ -f "$1" ] && cp "$1" "$2"
+    )
+fi
+
 show_failure()
 {
     cat "$RESULTS_DIR/$1-compile_result.txt"
-    cat "$RESULTS_DIR/$1-compilelog.txt"
+
+    if [ -f "$RESULTS_DIR/$1-compilelog.txt" ]; then
+        cat "$RESULTS_DIR/$1-compilelog.txt"
+    else
+        echo "(no compilelog produced by compiler)"
+    fi
 }
 
 for sourceFile in $(find ./tests/qbasic_testcases/n54/ -name '*.bas') \

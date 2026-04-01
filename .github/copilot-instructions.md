@@ -34,7 +34,22 @@ The project is structured to eventually separate the compiler and IDE, but for n
 ## Coding Constraints & Guidelines
 
 - **No Shell Commands:** Avoid using shell commands (e.g., `system()`, `popen()`, `uname`) in the runtime or compiler. Use **Raylib** or **Standard C/C++ libraries** instead.
+- **No `ON ERROR` in Compiler/IDE Code:** Do not use `ON ERROR GOTO`, `ON ERROR RESUME NEXT`, or any `ON ERROR` variant anywhere in the compiler (`src/compiler/`) or IDE (`src/ide/`) source. These constructs are supported as a *language feature* users can write in their BASIC programs, but our own internal tooling must use structured, explicit checks (e.g., `_FILEEXISTS`, `_DIREXISTS`) instead of error trapping.
 - **OS-Specific Code:** If a feature is unavailable in Raylib or the standard library, you may write OS-specific implementations. However, you **must** provide implementations for **Windows, Linux, and macOS**.
+  - Use the `$IF` metacommand with the following precompiler variables:
+    - `$IF MACOSX` — Check for macOS **first** (both `LINUX` and `MACOSX` are defined on macOS in the legacy compiler, so order matters).
+    - `$IF LINUX` — Check for Linux (but only after macOS check).
+    - `$IF WINDOWS` — Check for Windows.
+  - Example:
+    ```basic
+    $IF MACOSX THEN
+        ' macOS-specific code here
+    $ELSEIF LINUX THEN
+        ' Linux-specific code here
+    $ELSEIF WINDOWS THEN
+        ' Windows-specific code here
+    $END IF
+    ```
 - **Logging:** Use Raylib's built-in logging functions (e.g., `TraceLog`) instead of custom logging implementations where applicable.
 - **C++ Namespacing & Types:**
   - **Never use the `using` keyword** (e.g., `using namespace std;` or `using qbx64::int32_t;`). Always use **fully qualified names** (e.g., `std::cout`, `qbx64::String`).
@@ -66,6 +81,11 @@ We use the root `Makefile` to build both the runtime and bootstrap the compiler.
   ```sh
   make test
   ```
+- For focused smoke checks while iterating, prefer:
+  ```sh
+  ./tests/assert.sh ./tests/compile_tests.sh ./qbx64 <category>
+  ```
+- Do not assume `internal/temp/compilelog.txt` is always emitted by the rewrite compiler. Test scripts must gracefully handle missing compile logs.
 
 ## Runtime Architecture (C++20 & Raylib)
 
@@ -111,7 +131,16 @@ We use the root `Makefile` to build both the runtime and bootstrap the compiler.
 - Arrays must declare both bounds explicitly.
 - **Never use type symbols** (`%`, `%%`, `&`, `!`, `#`) except in function names where `AS TYPE` isn't supported.
 - **Boolean Logic:** Prefer `_ANDALSO` and `_ORELSE` for short-circuiting.
-- **Paths:** Resolve project-relative files against `_STARTDIR$`.
+- **Paths:** Resolve project-relative files against `_STARTDIR$`. If the process starts in a nested directory (for example while tests `cd` into subfolders), walk parent directories to locate the project root before composing `lib/`, `inc/`, and `tests/` paths.
+
+## Language Features & QB64-PE Semantics
+
+- **DIM vs REDIM**:
+  - `DIM` declares variables with optional initializers (e.g., `DIM x = 42`, `DIM arr(10) = {1,2,3,...}`).
+  - `REDIM` redimensions **existing dynamic arrays only**. It does NOT support initializers; attempting `REDIM x = value` is a syntax error.
+  - Parser will reject `REDIM` statements with initializers and report error: "REDIM does not support initializers".
+- **Arrays**: Must declare bounds explicitly in both DIM and REDIM (e.g., `DIM arr(1 TO 10)`, `REDIM arr(1 TO 20)`).
+- Consult the **QB64-PE MCP** tools (keyword lookup, wiki search) for definitive language semantics when in doubt.
 
 ## Allowed Modifications
 

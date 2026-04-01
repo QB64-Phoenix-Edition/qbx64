@@ -58,10 +58,13 @@ To compile a BASIC file, use the following command:
 
 **Compiler Flags:**
 
-- `-f:OptimizeCppProgram=[true|false]`: Enable high-level optimization (`-O3`) and LTO.
-- `-f:StripDebugSymbols=[true|false]`: Strip C++ symbols from the executable.
+- `-o3`: Enable high-level optimization (`-O3`) and LTO for generated C++ compilation.
 - `-z`: Do not delete the generated C++ source file after compilation.
+- `-f:*`: Legacy compatibility form accepted by the CLI for test harness compatibility.
 
 ## Next Steps
 
-The immediate focus is on modernizing `REDIM` and array management to complete the transition away from legacy systems. Following that, the TUI framework will be rewritten to be more responsive and feature-rich.
+1. Complete `REDIM` and dynamic array behavior parity, including parser/symbol pipeline updates.
+2. Continue replacing legacy TUI toolbox modules under `src/ide/tui/` with rewrite-native modules that support resize-aware layouts.
+3. Expand compile tests for rewrite-only behaviors and remove remaining assumptions tied to legacy `internal/temp/compilelog.txt` output.
+4. Keep generated C++ naming and source placement behavior aligned with the rewrite architecture (`random.cpp` near source input).

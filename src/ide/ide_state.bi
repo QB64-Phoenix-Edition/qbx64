@@ -317,9 +317,10 @@ SUB IDEState_LoadRecent
     DIM lineText AS STRING
 
     filePath = IDESettings_FilePath("recent.bin")
+    IF NOT _FILEEXISTS(filePath) THEN EXIT SUB
+
     fh = FREEFILE
     OPEN filePath FOR INPUT AS #fh
-    IF ERR <> 0 THEN EXIT SUB
 
     IDEState_RecentCount = 0
     DO WHILE NOT EOF(fh) _ANDALSO IDEState_RecentCount < IDESTATE_MAX_RECENT
@@ -339,9 +340,10 @@ SUB IDEState_SaveRecent
     DIM i AS LONG
 
     filePath = IDESettings_FilePath("recent.bin")
+    IF NOT _DIREXISTS(IDESettings_Folder) THEN EXIT SUB
+
     fh = FREEFILE
     OPEN filePath FOR OUTPUT AS #fh
-    IF ERR <> 0 THEN EXIT SUB
 
     FOR i = 1 TO IDEState_RecentCount
         PRINT #fh, IDEState_RecentFiles(i)

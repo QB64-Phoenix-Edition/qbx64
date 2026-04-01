@@ -806,7 +806,7 @@ FUNCTION __Parser_ParseDimStatement& (fileName AS STRING, lineNumber AS LONG, is
     DIM defaultTypeHadAs AS _BYTE: defaultTypeHadAs = _FALSE
     DIM resultNode AS LONG
     DIM listBlockNode AS LONG
-    DIM allowInitializer AS _BYTE: allowInitializer = (NOT isRedim AND NOT isStatic)
+    DIM allowInitializer AS _BYTE: allowInitializer = (NOT isStatic)
 
     __Parser_LastUDTName = ""
     __Parser_LastFixedStringLength = 0
@@ -984,6 +984,9 @@ FUNCTION __Parser_ParseDimStatement& (fileName AS STRING, lineNumber AS LONG, is
         END IF
 
         IF initExpr <> 0 THEN
+            IF isRedim THEN
+                __Parser_ReportError "REDIM does not support initializers", varNameToken
+            END IF
             IF Parser_Nodes(dimNode).firstChild <> 0 THEN
                 __Parser_ReportError "DIM initializer only supports scalar variables", varNameToken
             END IF

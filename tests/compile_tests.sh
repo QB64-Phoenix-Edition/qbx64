@@ -10,6 +10,13 @@ mkdir -p $RESULTS_DIR
 
 QB64=$1
 
+if ! command -v cp_if_exists >/dev/null 2>&1; then
+    cp_if_exists ()
+    (
+        [ -f "$1" ] && cp "$1" "$2"
+    )
+fi
+
 if [ "$#" -ge 2 ]; then
     CATEGORY="/$2"
 fi
@@ -23,7 +30,12 @@ fi
 show_failure()
 {
     cat "$RESULTS_DIR/$1-$2-compile_result.txt"
-    cat "$RESULTS_DIR/$1-$2-compilelog.txt"
+
+    if [ -f "$RESULTS_DIR/$1-$2-compilelog.txt" ]; then
+        cat "$RESULTS_DIR/$1-$2-compilelog.txt"
+    else
+        echo "(no compilelog produced by compiler)"
+    fi
 }
 
 show_incorrect_result()
@@ -67,7 +79,7 @@ do
     rm -fr ./internal/temp/*
 
     # Clean up existing EXE, so we don't use it by accident
-    rm -f "$EXE*"
+    rm -f "$EXE"*
 
     compileResultOutput="$RESULTS_DIR/$category-$testName-compile_result.txt"
 
