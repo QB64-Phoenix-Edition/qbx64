@@ -965,11 +965,11 @@ SUB IDEInput_Handle
             IDEState_RequestDraw
             EXIT SUB
         CASE _KEY_F5
-            IDEBack_Format
+            IDEBack_RunProgram
             IDEState_RequestDraw
             EXIT SUB
         CASE _KEY_F6
-            IDEBack_RunProgram
+            IDEBack_Format
             IDEState_RequestDraw
             EXIT SUB
         CASE _KEY_F7

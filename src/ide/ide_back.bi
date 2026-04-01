@@ -26,53 +26,23 @@ SUB __IDEBack_EnsureTempDir
     IF _DIREXISTS(tempDir) = 0 THEN MKDIR tempDir
 END SUB
 
-FUNCTION __IDEBack_IsGoldBackend%% ()
-    DIM result AS _BYTE
-    result = (INSTR(UCASE$(IDEState_CompilerExe), "GOLD") > 0)
-    __IDEBack_IsGoldBackend = result
-END FUNCTION
-
 FUNCTION IDEBack_FindExe$ ()
     DIM candidate AS STRING
     DIM result AS STRING
 
-    candidate = _STARTDIR$ + "qb64pe_gold.exe"
+    candidate = _STARTDIR$ + "qbx64"
     IF _FILEEXISTS(candidate) THEN
         result = candidate
         GOTO IDEBack_FindExe_End
     END IF
 
-    candidate = _STARTDIR$ + "qb64pe"
+    candidate = _STARTDIR$ + "qbx64.exe"
     IF _FILEEXISTS(candidate) THEN
         result = candidate
         GOTO IDEBack_FindExe_End
     END IF
 
-    candidate = _STARTDIR$ + "qb64pe.exe"
-    IF _FILEEXISTS(candidate) THEN
-        result = candidate
-        GOTO IDEBack_FindExe_End
-    END IF
-
-    candidate = _STARTDIR$ + "source/qb64pe"
-    IF _FILEEXISTS(candidate) THEN
-        result = candidate
-        GOTO IDEBack_FindExe_End
-    END IF
-
-    candidate = _STARTDIR$ + "source/qb64pe.exe"
-    IF _FILEEXISTS(candidate) THEN
-        result = candidate
-        GOTO IDEBack_FindExe_End
-    END IF
-
-    candidate = _STARTDIR$ + "qb64pe_bootstrap"
-    IF _FILEEXISTS(candidate) THEN
-        result = candidate
-        GOTO IDEBack_FindExe_End
-    END IF
-
-    result = "qb64pe"
+    result = "qbx64"
 
     IDEBack_FindExe_End:
     IDEBack_FindExe = result
@@ -150,11 +120,7 @@ SUB IDEBack_CheckSyntax
     logPath = tempDir + "syntax.log"
 
     savedOk = IDEBuffer_SaveCopy(srcPath)
-    IF __IDEBack_IsGoldBackend THEN
-        cmd = __IDEBack_Quote(IDEState_CompilerExe) + " -q -z " + __IDEBack_Quote(srcPath) + " > " + __IDEBack_Quote(logPath) + " 2>&1"
-    ELSE
-        cmd = __IDEBack_Quote(IDEState_CompilerExe) + " -q -k " + __IDEBack_Quote(srcPath) + " > " + __IDEBack_Quote(logPath) + " 2>&1"
-    END IF
+    cmd = __IDEBack_Quote(IDEState_CompilerExe) + " -q -k " + __IDEBack_Quote(srcPath) + " > " + __IDEBack_Quote(logPath) + " 2>&1"
     result = __IDEBack_RunCmd(cmd)
 
     IDEState_SyntaxReady = _TRUE

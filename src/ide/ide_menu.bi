@@ -170,11 +170,11 @@ SUB IDEMenu_Init
     __IDEMenu_AddItem 4, "Go to Line...", "Ctrl+L", IDEACTION_SRCH_GOTO
 
     ' Run
-    __IDEMenu_AddItem 5, "Start", "F6", IDEACTION_RUN_START
+    __IDEMenu_AddItem 5, "Start", "F5", IDEACTION_RUN_START
     __IDEMenu_Sep 5
     __IDEMenu_AddItem 5, "Syntax Check", "F3", IDEACTION_RUN_SYNTAX
     __IDEMenu_AddItem 5, "Lint", "", IDEACTION_RUN_LINT
-    __IDEMenu_AddItem 5, "Format Source", "F5", IDEACTION_RUN_FORMAT
+    __IDEMenu_AddItem 5, "Format Source", "F6", IDEACTION_RUN_FORMAT
     __IDEMenu_Sep 5
     __IDEMenu_AddItem 5, "Create EXE only", "", IDEACTION_RUN_MAKEEXE
 
