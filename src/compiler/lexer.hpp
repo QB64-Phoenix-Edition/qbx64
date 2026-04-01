@@ -437,9 +437,11 @@ inline TokenKind Lexer::LookupKeyword_(std::string_view upper) {
     static const std::unordered_map<std::string, TokenKind> table = {
         {"ALIAS", TokenKind::KwAlias},
         {"AND", TokenKind::KwAnd},
+        {"ANY", TokenKind::KwAny},
         {"AS", TokenKind::KwAs},
         {"CALL", TokenKind::KwCall},
         {"CASE", TokenKind::KwCase},
+        {"CDECL", TokenKind::KwCdecl},
         {"CONST", TokenKind::KwConst},
         {"DATA", TokenKind::KwData},
         {"DECLARE", TokenKind::KwDeclare},

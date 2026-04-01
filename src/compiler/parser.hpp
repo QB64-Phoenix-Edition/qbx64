@@ -333,8 +333,72 @@ inline StmtPtr Parser::ParseIf_() {
 }
 
 inline StmtPtr Parser::ParseSelect_() {
-    sink_.Error("SELECT CASE parsing not implemented yet", Peek_().location);
-    return nullptr;
+    Token start = Advance_();
+    auto stmt = std::make_unique<SelectStmt>();
+    stmt->location = start.location;
+
+    Expect_(TokenKind::KwCase, "expected CASE after SELECT");
+    stmt->testExpr = ParseExpr_();
+    SkipNewlines_();
+
+    while (!Check_(TokenKind::Eof) && !Check_(TokenKind::KwEnd)) {
+        if (!Match_(TokenKind::KwCase)) {
+            sink_.Error("expected CASE or END SELECT in SELECT block", Peek_().location);
+            SyncToNextStatement_();
+            continue;
+        }
+
+        CaseClause clause;
+        if (!Match_(TokenKind::KwElse)) {
+            do {
+                CaseClause::Range range;
+
+                if (Match_(TokenKind::KwIs)) {
+                    range.isIs = true;
+                    Token op = Peek_();
+                    if (Check_(TokenKind::Eq) || Check_(TokenKind::NotEq) ||
+                        Check_(TokenKind::Lt) || Check_(TokenKind::LtEq) ||
+                        Check_(TokenKind::Gt) || Check_(TokenKind::GtEq)) {
+                        range.isOp = Advance_().kind;
+                    } else {
+                        sink_.Error("expected relational operator after CASE IS", op.location);
+                    }
+                    range.low = ParseExpr_();
+                } else {
+                    range.low = ParseExpr_();
+                    if (Match_(TokenKind::KwTo)) {
+                        range.high = ParseExpr_();
+                    }
+                }
+
+                clause.ranges.push_back(std::move(range));
+            } while (Match_(TokenKind::Comma));
+        }
+
+        SkipNewlines_();
+        auto body = std::make_unique<BlockStmt>();
+        body->location = Peek_().location;
+
+        while (!Check_(TokenKind::Eof) && !Check_(TokenKind::KwCase) && !Check_(TokenKind::KwEnd)) {
+            StmtPtr s = ParseStatement_();
+            if (s) {
+                body->body.push_back(std::move(s));
+            } else {
+                SyncToNextStatement_();
+            }
+            SkipNewlines_();
+        }
+
+        clause.body = std::move(body);
+        stmt->cases.push_back(std::move(clause));
+    }
+
+    if (!Match_(TokenKind::KwEnd)) {
+        sink_.Error("expected END SELECT", Peek_().location);
+        return stmt;
+    }
+    Expect_(TokenKind::KwSelect, "expected SELECT after END");
+    return stmt;
 }
 
 inline StmtPtr Parser::ParseFor_() {
@@ -424,13 +488,119 @@ inline StmtPtr Parser::ParseFunction_() {
 }
 
 inline StmtPtr Parser::ParseDeclare_() {
-    sink_.Error("DECLARE parsing not fully implemented yet", Peek_().location);
-    return nullptr;
+    Token start = Advance_();
+    auto stmt = std::make_unique<DeclareStmt>();
+    stmt->location = start.location;
+
+    if (Match_(TokenKind::KwSub)) {
+        stmt->isSub = true;
+    } else if (Match_(TokenKind::KwFunction)) {
+        stmt->isSub = false;
+    } else {
+        sink_.Error("expected SUB or FUNCTION after DECLARE", Peek_().location);
+        return nullptr;
+    }
+
+    if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
+        stmt->name = Advance_().text;
+    } else {
+        sink_.Error("expected declared procedure name", Peek_().location);
+        return nullptr;
+    }
+
+    if (Match_(TokenKind::KwCdecl)) {
+        stmt->isCdecl = true;
+    }
+
+    auto isIdentText = [&](std::string_view expectedUpper) -> bool {
+        if (!Check_(TokenKind::Identifier)) return false;
+        std::string upper = Peek_().text;
+        for (char& ch : upper) ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+        return upper == expectedUpper;
+    };
+
+    bool parsingAttrs = true;
+    while (parsingAttrs) {
+        if (Match_(TokenKind::KwAlias) || isIdentText("ALIAS")) {
+            if (Check_(TokenKind::Identifier)) Advance_();
+            Token aliasTok = Expect_(TokenKind::StringLiteral, "expected string literal after ALIAS");
+            stmt->alias = aliasTok.text;
+            continue;
+        }
+
+        if (isIdentText("LIBRARY")) {
+            Advance_();
+            Token libTok = Expect_(TokenKind::StringLiteral, "expected string literal after LIBRARY");
+            stmt->lib = libTok.text;
+            continue;
+        }
+
+        parsingAttrs = false;
+    }
+
+    if (Match_(TokenKind::LParen)) {
+        stmt->params = ParseParamList_();
+        Expect_(TokenKind::RParen, "expected ')' after DECLARE params");
+    }
+
+    if (!stmt->isSub) {
+        std::optional<TypeRef> rt = ParseOptionalAs_();
+        if (rt.has_value()) {
+            stmt->returnType = rt.value();
+        }
+    }
+
+    return stmt;
 }
 
 inline StmtPtr Parser::ParseTypeDef_() {
-    sink_.Error("TYPE parsing not fully implemented yet", Peek_().location);
-    return nullptr;
+    Token start = Advance_();
+    auto stmt = std::make_unique<TypeDefStmt>();
+    stmt->location = start.location;
+
+    Token nameTok = Expect_(TokenKind::Identifier, "expected TYPE name");
+    stmt->name = nameTok.text;
+
+    SkipNewlines_();
+    while (!Check_(TokenKind::Eof) && !Check_(TokenKind::KwEnd)) {
+        if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent)) {
+            sink_.Error("expected TYPE field name", Peek_().location);
+            SyncToNextStatement_();
+            continue;
+        }
+
+        TypeField field;
+        field.name = Advance_().text;
+
+        if (Match_(TokenKind::LParen)) {
+            sink_.Error("TYPE field arrays are not implemented yet", Peek_().location);
+            while (!Check_(TokenKind::Eof) && !Check_(TokenKind::RParen)) {
+                Advance_();
+            }
+            Match_(TokenKind::RParen);
+        }
+
+        std::optional<TypeRef> ft = ParseOptionalAs_();
+        if (ft.has_value()) {
+            field.type = ft.value();
+        } else {
+            sink_.Error("expected AS type in TYPE field declaration", Peek_().location);
+        }
+
+        stmt->fields.push_back(std::move(field));
+
+        while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon) && !Check_(TokenKind::KwEnd)) {
+            Advance_();
+        }
+        SkipNewlines_();
+    }
+
+    if (!Match_(TokenKind::KwEnd)) {
+        sink_.Error("expected END TYPE", Peek_().location);
+        return stmt;
+    }
+    Expect_(TokenKind::KwType, "expected TYPE after END");
+    return stmt;
 }
 
 inline StmtPtr Parser::ParsePrint_() {
@@ -469,7 +639,29 @@ inline StmtPtr Parser::ParseRead_() { sink_.Error("READ parsing not implemented 
 inline StmtPtr Parser::ParseRestore_() { sink_.Error("RESTORE parsing not implemented yet", Peek_().location); return nullptr; }
 inline StmtPtr Parser::ParseErase_() { sink_.Error("ERASE parsing not implemented yet", Peek_().location); return nullptr; }
 inline StmtPtr Parser::ParseSwap_() { sink_.Error("SWAP parsing not implemented yet", Peek_().location); return nullptr; }
-inline StmtPtr Parser::ParseExit_() { sink_.Error("EXIT parsing not implemented yet", Peek_().location); return nullptr; }
+inline StmtPtr Parser::ParseExit_() {
+    Token start = Advance_();
+    auto stmt = std::make_unique<ExitStmt>();
+    stmt->location = start.location;
+
+    if (Match_(TokenKind::KwSub)) {
+        stmt->target = ExitStmt::Target::Sub;
+    } else if (Match_(TokenKind::KwFunction)) {
+        stmt->target = ExitStmt::Target::Function;
+    } else if (Match_(TokenKind::KwFor)) {
+        stmt->target = ExitStmt::Target::For;
+    } else if (Match_(TokenKind::KwDo)) {
+        stmt->target = ExitStmt::Target::Do;
+    } else if (Match_(TokenKind::KwWhile)) {
+        stmt->target = ExitStmt::Target::While;
+    } else if (Match_(TokenKind::KwSelect)) {
+        stmt->target = ExitStmt::Target::Select;
+    } else {
+        sink_.Error("expected EXIT target (SUB/FUNCTION/FOR/DO/WHILE/SELECT)", Peek_().location);
+    }
+
+    return stmt;
+}
 inline StmtPtr Parser::ParseGetPut_(bool isGet) { (void)isGet; sink_.Error("GET/PUT parsing not implemented yet", Peek_().location); return nullptr; }
 
 inline StmtPtr Parser::ParseCall_() {
@@ -613,10 +805,14 @@ inline TypeRef Parser::ParseTypeRef_() {
     else if (Match_(TokenKind::KwDouble)) t.kind = TypeRef::Kind::Double;
     else if (Match_(TokenKind::KwString)) t.kind = TypeRef::Kind::String;
     else if (Match_(TokenKind::KwExtByte)) t.kind = TypeRef::Kind::Byte;
+    else if (Match_(TokenKind::KwAny)) {
+        t.kind = TypeRef::Kind::UserType;
+        t.userTypeName = "ANY";
+    }
     else {
         t.kind = TypeRef::Kind::UserType;
         t.userTypeName = k.text;
-        if (k.kind == TokenKind::Identifier || k.kind == TokenKind::FunctionIdent) Advance_();
+        Advance_();
     }
     return t;
 }
