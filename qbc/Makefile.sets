@@ -1,0 +1,38 @@
+CPPDEBUG=-g -pipe
+
+# Options for compiling, generally.
+CPPFLAGS=-DVERSION=\"$(VERSION)\" $(CPPDEBUG) -DDEFAULT_CXX=\"$(DEFAULT_CXX)\" -DTARGET=\"$(TARGET)\"
+#         -fmessage-length=0
+
+# C specific warnings
+CCOPTS=$(WARNINGS) $(CWARNINGS)
+# C++ specific warnings
+CXXOPTS=$(WARNINGS) $(CXXWARNINGS)
+
+
+# Optimization
+OPTIM=-Ofast
+#-march=pentiumpro
+
+# Flags.
+CFLAGS=$(OPTIM) $(CCOPTS)
+CXXFLAGS=$(OPTIM) $(CXXOPTS)
+#-fno-rtti
+
+#LDFLAGS=-pg -ax
+LDFLAGS=-g
+
+#####
+#
+CC=gcc
+CPP=cpp
+CXX=g++
+OPTIM +=  
+CPPFLAGS +=  -fopenmp
+LDFLAGS +=  -fopenmp -Xlinker --gc-sections
+WARNINGS +=  -Wall -Wextra
+CWARNINGS += 
+CXXWARNINGS += 
+
+DEFAULT_CXX=c++
+TARGET=$$($(CXX) -dumpmachine)

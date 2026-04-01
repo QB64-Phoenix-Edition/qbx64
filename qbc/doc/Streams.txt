@@ -1,0 +1,96 @@
+INPUT AND OUTPUT (PRINT, INPUT AND SUCH)
+
+InputStreamBase   (in inputstreambase.hh)
+	Defines methods: InputTo, GetRedoMsg
+	Abstract methods:  void ReadLine(string&)
+	                   std::string Input_N(size_t)
+	                   void BeginInput()
+	                   int InputChar()
+	                   void GotOverflow()
+
+	If INPUT/LINE INPUT is used, needs (in input_methods.hh, token IMP)
+
+OutputStreamBase  (in printstreambase.hh)
+	Abstract methods:  void Write(const void*, size_t)
+	                   void DoCRLF()
+	                   unsigned GetXpos()
+	                   unsigned GetXsize()
+
+	If PRINT/WRITE is used, needs (in print_methods.hh, token APPEND)
+	Defines operator <<
+
+UsingFormatter    (in printusing.hh, token USING)
+	requires printstreambase.hh
+	Will use << (const char*)
+	         << (char)
+	         << (const std::string &)
+
+
+QbFIstream (in qbfistream.hh)
+	Specializes InputStreamBase for disk files
+	Provides ReadLine,BeginInput,Input_N,InputChar,GotOverflow
+	Construted using fd and reclen
+	reclen is only used for buffering
+
+QbFPstream (in qbfpstream.hh)
+	Specializes PrintStreamBase for disk files
+	Provides Write,DoCRLF,dummy GetXpos,dummy GetXsize
+	Constructed using fd and reclen
+	reclen is only used for buffering
+
+ConsoleStream (in consolestream.hh)
+	Specializes both InputStreamBase and PrintStreamBase for console I/O
+	Provides ReadLine,BeginInput,Input_N,InputChar,GotOverflow
+	Provides Write,DoCRLF,dummy GetXpos,dummy GetXsize
+	Depends on
+		CurScreen->Inkeys(false)
+		CurScreen->OutS(const char*, std::size_t)
+		CurScreen->GetCursorPos()
+		CurScreen->SetCursorPos()
+		CurScreen->GetWinSize()
+		- see Consoles.txt
+
+GET_STDOUT (in stdout.hh, token PRINT)
+	Returns QbFPstream(1) or ConsoleStream depending on isatty(1)
+	Obviously depends on both
+
+GET_STDIN  (in stdin.hh,  token INPUT$)
+	Returns QbFIstream(0) or ConsoleStream depending on isatty(0)
+	Obviously depends on both
+
+FileDescriptor (in filedescriptor.hh)
+	Depends on QbFIstream, QbFPstream
+	Hosts both objects, the fd, and knows whether readable/writable
+	Also hosts Fields for the FIELD command
+	Global: fdmap
+
+GET_STREAM_INPUT  (in stream_input.hh, token INPUT)
+	Depends on filedescriptor.hh
+	Returns a InputStreamBase&
+GET_STREAM_OUTPUT (in stream_output.hh, token OUTPUT)
+	Depends on filedescriptor.hh
+	Returns a PrintStreamBase&
+GET_PRINTER() (in stream_printer.hh, token LPRINT)
+	Currently unimplemented
+	Returns a PrintStreamBase&
+
+PRINT		stdout.hh	print_methods.hh
+WRITE		stdout.hh	print_methods.hh
+PRINT USING	stdout.hh	print_methods.hh	printusing.hh
+INPUT		stdin.hh	input_methods.hh
+LINE INPUT	stdin.hh	input_methods.hh
+INPUT$(..)	stdin.hh
+INKEY$		see Consoles.txt
+POS()		see Consoles.txt
+
+PRINT #		stream_output.hh	print_methods.hh
+WRITE #		stream_output.hh	print_methods.hh
+PRINT USING #	stream_output.hh	print_methods.hh	printusing.hh
+INPUT #		stream_input.hh		input_methods.hh
+LINE INPUT #	stream_input.hh		input_methods.hh
+INPUT$(#..)	stream_input.hh
+LPRINT		stream_printer.hh	print_methods.hh
+LPRINT USING	stream_printer.hh	print_methods.hh	printusing.hh
+LPOS()		stream_printer.hh
+
+OPEN,FIELD,GET,PUT... All of these depend on filedescriptor.hh.

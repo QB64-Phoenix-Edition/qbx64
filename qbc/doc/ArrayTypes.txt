@@ -1,0 +1,167 @@
+QuickBASIC has three types of arrays:
+
+	Static arrays
+		
+		Example:
+		
+		'$STATIC
+		DIM test(1 TO 50, -10 TO 10)
+		
+		These arrays are constructed as static memory
+		blocks from the moment they're created.
+		An evaluation of UBOUND() or LBOUND() is a compile-time
+		constant, and accessing the array elements is really fast.
+		The DIM statement here is merely a variable declaration.
+		It does not produce a runtime statement.
+		
+		Attempting to REDIM such an array
+		will produce a compile time error.
+		
+		
+
+	Dynamic arrays
+		
+		Example:
+		
+		'$DYNAMIC
+		DIM test(1 TO 50, 2 TO 10)
+		REDIM test(1 TO 10, 5 TO 50)
+		
+		These arrays are constructed as N-dimensional objects that are
+		initialized with the indexes given in the DIM statement. The
+		moment of initialization is either the DIM statement, or lacking
+		that, the first use.
+		If a DIM statement was not given, indexes are assumed to be
+		<OPTION BASE> TO 10.
+		
+		The REDIM statement may be used to reshape the array's dimensions,
+		but it cannot change the number of dimensions. (Note: REDIM destroys
+		the existing array contents.)
+	
+
+	Magic arrays
+		
+		Example:
+		
+		SUB test( param() AS INTEGER )
+		END SUB
+		
+		This is the worst case. When the sub is executed, the code
+		within the SUB has no idea what kind of array it is in question.
+		It does not know:
+		- The number of dimensions
+		- The lower bound of each dimension
+		- The upper bound of each dimension
+		- Whether the array is dynamic or static
+		
+		So it has to be prepared for everything. In fact, the same SUB
+		can be called with different types of arrays, even the magic arrays.
+		
+		Consider this example:
+		'''''''''''''''''''''''''''''''''''''''''''
+		DECLARE SUB test (arr() AS ANY)
+		
+		OPTION BASE 1
+
+		DIM a(10)        ' Declares a $STATIC array
+		REDIM b(50, 20)  ' Declares a $DYNAMIC array
+
+		ON ERROR GOTO ignoreerrors
+
+		PRINT "a:": test a()
+		PRINT "b:": test b()
+
+		END
+		ignoreerrors: RESUME NEXT
+
+		SUB test (arr())
+		    PRINT LBOUND(arr, 1), UBOUND(arr, 1)
+		    PRINT LBOUND(arr, 2), UBOUND(arr, 2)
+		    
+		    ' The second line of LBOUND and UBOUND will fail
+		    ' when given an array with single dimension, so
+		    ' we use ON ERROR to catch and ignore the error.
+		END SUB
+		'''''''''''''''''''''''''''''''''''''''''''
+		(You can try compiling and running that code:
+		    ./qb < arraycomparison.bas  > tmp.cc
+		    g++ tmp.cc -I. -Iqblib qblib/*.cc -g
+		    ./a.out
+		)
+		
+		The magic array is implemented in QBLIB as a virtual
+		template object that has generic methods:
+		
+			T& Index(num_dims, index, ...)
+			Redim(num_dims, index, ...)
+			Erase()
+			Lbound(dimindex)
+			Rbound(dimindex)
+		
+		It may be instantiated with either a static array:
+			BAS_MAGICARRAY a(T* data, unsigned numdims, ...);
+		Or a dynamic array:
+			BAS_MAGICARRAY a(BAS_DYNARRAY<T,numdims>& data);
+		Behind the scenes, it will instantiate either
+		a BAS_MAGICARRAY_ImplSTATIC() or a BAS_MAGICARRAY_ImplDYNAMIC(),
+		each of which has different implementations for those generic
+		methods. The frontend, BAS_MAGICARRAY, will call those virtual
+		methods to provide the access methods.
+		
+		This enables the parameter to be specified as a single
+		automatically allocated object that has a consistent interface
+		regardless of how it was initialized.
+			
+		
+		Note that the element type is a compile-time constant.
+		An "AS ANY" is allowed in the DECLARE statement, but
+		the actual SUB definition must indicate the exact type.
+
+
+Static arrays:
+		Element type:         Compile-time constant
+		Number of dimensions: Compile-time constant
+		Bounds:               Compile-time constant
+		Initializing with
+			Implicit:        Ok
+			DIM (const):     If '$STATIC is in effect
+			DIM (non-const): Creates a dynamic array instead
+			REDIM:           Creates a dynamic array instead
+		ERASE does:
+			Contents:     Cleared
+			Dimensions:   Intact
+			Memory:       Intact
+		Resizing with:
+		        DIM:          Forbidden
+		        REDIM:        Forbidden
+
+
+Dynamic arrays:
+		Element type:         Compile-time constant
+		Number of dimensions: Compile-time constant
+		Bounds:               Runtime
+		Initializing with
+			Implicit:        Creates a static array instead
+			DIM (const):     If '$DYNAMIC is in effect
+			DIM (non-const): Ok
+			REDIM:           Ok
+		ERASE does:
+			Contents:     Cleared
+			Dimensions:   Each set to zero
+			Memory:       Deallocated
+		Resizing with:
+		        DIM:          Only if array is ERASEd first
+		        REDIM:        Ok
+
+Magic arrays:
+		Element type:         Compile-time constant
+		Number of dimensions: Runtime
+		Bounds:               Runtime
+		Initializing with:    Caller initializes
+		ERASE does:
+			Depends on what was passed as parameter
+		Resizing with:
+		        DIM:          Depends on what was passed as parameter
+		        REDIM:        Depends on what was passed as parameter
+
+		        Note: QuickBASIC does not support DIM / REDIM on parameter arrays.

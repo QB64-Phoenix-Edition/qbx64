@@ -1,0 +1,17 @@
+
+The DATA control statements in QBC are really simple, actually.
+
+Most of the work done by DATA is done by the lexer (qb.l).
+It converts each item in DATA to strings, and the parser
+will just add each of them into a global DATA table.
+The compiler will produce the table if it is needed.
+
+The READ statement is equivalent to DATA_TABLE[DataPointer++].
+It is responsible of doing a runtime type check, though.
+
+The RESTORE statement needs to change DataPointer to whatever
+value it is at the point where the label resides.
+
+For this reason, every label that is in the code, has an associated
+value of DataPointer with it. That value is simply the number of
+DATA parameters encountered so far.

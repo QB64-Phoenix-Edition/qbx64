@@ -1,0 +1,43 @@
+#include <utility>
+/**
+ *
+ * Block-local temporaries
+ *
+ *  Copyright (C) 2006,2014 Bisqwit (http://iki.fi/bisqwit/)
+ *
+ * Example use:
+ *    bool in_critical_context = false;
+ * 
+ *    void example()
+ *    {
+ *        block_setting<bool> block_marker(in_critical_context, true);
+ *        ...
+ *        // in_critical_context will be automatically restored to
+ *        // whatever it was at function entrance, when the scope is exited.
+ *    }
+ *
+ *    void example()
+ *    {
+ *        std::unique_ptr<bool, > block_marker(&in_critical_context);
+ *    }
+ *
+ **/
+
+template<typename T>
+class block_setting
+{
+    T oldvalue;
+    T& var;
+public:
+    block_setting(T& v, const T& tempval) : oldvalue(std::move(v)), var(v)
+    {
+        var = tempval;
+    }
+    ~block_setting()
+    {
+        var = std::move(oldvalue);
+    }
+    
+    block_setting& operator=(const block_setting&) = delete;
+    block_setting(const block_setting&) = delete;
+};
