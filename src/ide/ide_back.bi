@@ -125,6 +125,14 @@ END SUB
 FUNCTION __IDEBack_RunCmd& (cmd AS STRING)
     __IDEBack_RunCmd = SHELL(cmd)
     Tui_Init IDEState_ScreenW, IDEState_ScreenH
+    IF IDESettings_CustomFont THEN
+        Tui_SetConsoleFont IDESettings_CustomFontFile
+        IF IDESettings_CustomFontSize > 0 THEN Tui_SetFontHeight IDESettings_CustomFontSize
+    ELSEIF IDESettings_UseFont8 THEN
+        Tui_SetFontHeight 8
+    ELSE
+        Tui_SetFontHeight 16
+    END IF
 END FUNCTION
 
 SUB IDEBack_CheckSyntax
@@ -292,6 +300,14 @@ SUB IDEBack_RunProgram
     _PRINTSTRING (1, 1), "Running " + IDEState_RunBinary
     result = SHELL(__IDEBack_Quote(IDEState_RunBinary))
     Tui_Init IDEState_ScreenW, IDEState_ScreenH
+    IF IDESettings_CustomFont THEN
+        Tui_SetConsoleFont IDESettings_CustomFontFile
+        IF IDESettings_CustomFontSize > 0 THEN Tui_SetFontHeight IDESettings_CustomFontSize
+    ELSEIF IDESettings_UseFont8 THEN
+        Tui_SetFontHeight 8
+    ELSE
+        Tui_SetFontHeight 16
+    END IF
 
     IDEState_SetStatus "Program exited with code " + _TOSTR$(result)
 END SUB

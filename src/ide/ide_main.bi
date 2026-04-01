@@ -56,6 +56,12 @@ SUB IDE_Start (initialFile AS STRING)
         Tui_SetFontHeight 16
     END IF
 
+    Tui_Resize configWidth, configHeight
+
+    ' Drop stale startup resize events so they don't overwrite loaded config size.
+    DO WHILE _RESIZE
+    LOOP
+
     IF IDESettings_AutoPosition = _FALSE THEN
         _SCREENMOVE IDESettings_IdeLeftPosition, IDESettings_IdeTopPosition
     END IF
