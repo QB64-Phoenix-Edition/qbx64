@@ -70,7 +70,7 @@ FUNCTION __CodegenCpp_GetCType$ (dataType AS LONG)
         CASE SYMBOLS_TYPE_UINTEGER64: __CodegenCpp_GetCType = "uint64_t"
         CASE SYMBOLS_TYPE_OFFSET: __CodegenCpp_GetCType = "intptr_t"
         CASE SYMBOLS_TYPE_UOFFSET: __CodegenCpp_GetCType = "uintptr_t"
-        CASE SYMBOLS_TYPE_MEM: __CodegenCpp_GetCType = "mem_block"
+        CASE SYMBOLS_TYPE_MEM: __CodegenCpp_GetCType = "type_mem_block"
         CASE SYMBOLS_TYPE_BIT: __CodegenCpp_GetCType = "int64_t"
         CASE SYMBOLS_TYPE_UBIT: __CodegenCpp_GetCType = "uint64_t"
         CASE SYMBOLS_TYPE_UDT: __CodegenCpp_GetCType = "void *" ' Placeholder
@@ -556,7 +556,7 @@ FUNCTION __CodegenCpp_GetTypeSizeExpr$ (dataType AS LONG)
     IF typeSize > 0 THEN
         __CodegenCpp_GetTypeSizeExpr = _TRIM$(STR$(typeSize))
     ELSEIF dataType = SYMBOLS_TYPE_MEM THEN
-        __CodegenCpp_GetTypeSizeExpr = "sizeof(mem_block)"
+        __CodegenCpp_GetTypeSizeExpr = "sizeof(type_mem_block)"
     ELSE
         __CodegenCpp_GetTypeSizeExpr = ""
     END IF
@@ -3044,23 +3044,23 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
 
                 SELECT CASE onErrorMode
                     CASE "CLEAR"
-                        PRINT #f, "error_goto_line=0;"
-                        PRINT #f, "error_handler_history = String();"
+                        PRINT #f, "var_int32_error_goto_line=0;"
+                        PRINT #f, "var_string_error_handler_history = String();"
                         PRINT #f, ""
 
                     CASE "SET"
                         IF onErrorId <= 0 THEN onErrorId = 0
-                        PRINT #f, "error_goto_line=" + _TRIM$(STR$(onErrorId)) + ";"
+                        PRINT #f, "var_int32_error_goto_line=" + _TRIM$(STR$(onErrorId)) + ";"
 
                     CASE "NEW"
-                        PRINT #f, "error_handler_history = String::Str((int32_t)error_goto_line) + String(" + _CHR_QUOTE + "|" + _CHR_QUOTE + ") + error_handler_history;"
+                        PRINT #f, "var_string_error_handler_history = String::Str((int32_t)var_int32_error_goto_line) + String(" + _CHR_QUOTE + "|" + _CHR_QUOTE + ") + var_string_error_handler_history;"
                         PRINT #f, ""
                         IF onErrorId <= 0 THEN onErrorId = 0
-                        PRINT #f, "error_goto_line=" + _TRIM$(STR$(onErrorId)) + ";"
+                        PRINT #f, "var_int32_error_goto_line=" + _TRIM$(STR$(onErrorId)) + ";"
 
                     CASE "LAST"
-                        PRINT #f, "error_goto_line = (int32_t)String::Val(error_handler_history);"
-                        PRINT #f, "error_handler_history = String::Mid(error_handler_history, (intptr_t)String::InStr(error_handler_history, String(" + _CHR_QUOTE + "|" + _CHR_QUOTE + ")) + 1);"
+                        PRINT #f, "var_int32_error_goto_line = (int32_t)String::Val(var_string_error_handler_history);"
+                        PRINT #f, "var_string_error_handler_history = String::Mid(var_string_error_handler_history, (intptr_t)String::InStr(var_string_error_handler_history, String(" + _CHR_QUOTE + "|" + _CHR_QUOTE + ")) + 1);"
                         PRINT #f, ""
 
                     CASE ELSE
@@ -3082,13 +3082,13 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
 
                 SELECT CASE resumeMode
                     CASE "NEXT"
-                        PRINT #f, "if (!error_handling){error(20);}else{error_handling=0; error_err=0; return;}"
+                        PRINT #f, "if (!var_int32_error_handling){error(20);}else{var_int32_error_handling=0; var_int32_error_err=0; return;}"
 
                     CASE "RETRY"
-                        PRINT #f, "if (!error_handling){error(20);}else{error_retry=1; error_handling=0; error_err=0; return;}"
+                        PRINT #f, "if (!var_int32_error_handling){error(20);}else{var_int32_error_retry=1; var_int32_error_handling=0; var_int32_error_err=0; return;}"
 
                     CASE "LABEL"
-                        PRINT #f, "if (!error_handling){error(20);}else{error_handling=0; error_err=0; goto " + __CodegenCpp_GetLabelCName(resumeLabel) + ";}"
+                        PRINT #f, "if (!var_int32_error_handling){error(20);}else{var_int32_error_handling=0; var_int32_error_err=0; goto " + __CodegenCpp_GetLabelCName(resumeLabel) + ";}"
 
                     CASE ELSE
                         Logger_Error "Unhandled RESUME mode: " + resumeMode
@@ -3263,7 +3263,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
                         PRINT #f, ");"
                     END IF
                     PRINT #f, "Console::Input(1, " + _TRIM$(STR$(lineNewlineFlag)) + ");"
-                    PRINT #f, "if (stop_program) sub_end();"
+                    PRINT #f, "if (var_int32_stop_program) sub_end();"
                     PRINT #f, ""
                 END IF
             ELSEIF callName = CALLNAME_FILE_LINE_INPUT_STRING THEN
@@ -3569,7 +3569,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
             
             PRINT #f, "if (is_error_pending()) break;"
             PRINT #f, varPrefix + loopVar + "++;"
-            PRINT #f, "if (!qbevent) break;"
+            PRINT #f, "if (!var_int32_qbevent) break;"
             PRINT #f, "} while (0);"
             PRINT #f, "if (is_error_pending()) break;"
             PRINT #f, "}"
@@ -3691,7 +3691,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
             __CodegenCpp_GenerateNode wBlockIdx, f
             
             PRINT #f, "if (is_error_pending()) break;"
-            PRINT #f, "if (!qbevent) break;"
+            PRINT #f, "if (!var_int32_qbevent) break;"
             PRINT #f, "} while (0);"
             PRINT #f, "if (is_error_pending()) break;"
             PRINT #f, "}"
@@ -3726,7 +3726,7 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
             __CodegenCpp_GenerateNode doBlockIdx, f
             __CodegenCpp_PopLoopExit
             PRINT #f, "if (is_error_pending()) break;"
-            PRINT #f, "if (!qbevent) break;"
+            PRINT #f, "if (!var_int32_qbevent) break;"
             PRINT #f, "} while(0);"
             
             IF node.value = "POST_WHILE" THEN
@@ -4035,12 +4035,12 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
             WEND
 
             PRINT #f, "Console::Input(" + _TRIM$(STR$(inputVarCount)) + ", " + node.value + ");"
-            PRINT #f, "if (stop_program) end();"
+            PRINT #f, "if (var_int32_stop_program) end();"
             PRINT #f, ""
             
         CASE PARSER_NODE_TYPE_END
             IF node.firstChild <> 0 THEN
-                PRINT #f, "exit_code=(int64_t)(";
+                PRINT #f, "var_int64_exit_code=(int64_t)(";
                 __CodegenCpp_GenerateExpression node.firstChild, f
                 PRINT #f, ");"
             END IF
@@ -4048,12 +4048,12 @@ SUB __CodegenCpp_GenerateNode (nodeIdx AS LONG, f AS LONG)
             
         CASE PARSER_NODE_TYPE_SYSTEM
             IF node.firstChild <> 0 THEN
-                PRINT #f, "exit_code=(int64_t)(";
+                PRINT #f, "var_int64_exit_code=(int64_t)(";
                 __CodegenCpp_GenerateExpression node.firstChild, f
                 PRINT #f, ");"
             END IF
-            PRINT #f, "if (sub_gl_called) error(271);"
-            PRINT #f, "close_program=1;"
+            PRINT #f, "if (var_int32_sub_gl_called) error(271);"
+            PRINT #f, "var_int32_close_program=1;"
             PRINT #f, "sub_end();"
 
         CASE PARSER_NODE_TYPE_EXIT
@@ -4346,8 +4346,8 @@ SUB __CodegenCpp_GenerateProcedures (nodeIdx AS LONG, f AS LONG)
                 p = Parser_Nodes(p).nextSibling
             WEND
             PRINT #f, ") {"
-            PRINT #f, "uint8_t *tmp_mem_static_pointer = mem_static_pointer;"
-            PRINT #f, "uint32_t tmp_cmem_sp = cmem_sp;"
+            PRINT #f, "uint8_t *tmp_mem_static_pointer = var_uint8_ptr_mem_static_pointer;"
+            PRINT #f, "uint32_t tmp_cmem_sp = var_uint32_cmem_sp;"
             
             IF isFunc THEN
                 DIM funcResultName AS STRING: funcResultName = __CodegenCpp_GetFunctionResultName(node.value)
@@ -4380,13 +4380,13 @@ SUB __CodegenCpp_GenerateProcedures (nodeIdx AS LONG, f AS LONG)
 END SUB
 
 SUB __CodegenCpp_GenerateMainErrCode (f AS LONG)
-    PRINT #f, "if (!error_handler_history) error_handler_history = String(0, 0);"
-    PRINT #f, "if (error_occurred){ error_occurred=0;"
+    PRINT #f, "if (!var_string_error_handler_history) var_string_error_handler_history = String(0, 0);"
+    PRINT #f, "if (var_int32_error_occurred){ var_int32_error_occurred=0;"
 
     DIM i AS LONG
     FOR i = 1 TO __CodegenCpp_ErrorHandlerCount
         IF LEN(__CodegenCpp_ErrorHandlerLabelNames(i)) > 0 THEN
-            PRINT #f, "if (error_goto_line==" + _TRIM$(STR$(__CodegenCpp_ErrorHandlerIds(i))) + "){error_handling=1; goto " + __CodegenCpp_GetLabelCName(__CodegenCpp_ErrorHandlerLabelNames(i)) + ";}"
+            PRINT #f, "if (var_int32_error_goto_line==" + _TRIM$(STR$(__CodegenCpp_ErrorHandlerIds(i))) + "){var_int32_error_handling=1; goto " + __CodegenCpp_GetLabelCName(__CodegenCpp_ErrorHandlerLabelNames(i)) + ";}"
         END IF
     NEXT
 

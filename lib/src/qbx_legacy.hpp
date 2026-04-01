@@ -1,6 +1,12 @@
 #pragma once
 
 #include "qbx64.hpp"
+#include "qbx_graphics.hpp"
+#include "qbx_console.hpp"
+#include "qbx_math.hpp"
+#include "qbx_filesystem.hpp"
+#include "qbx_memory.hpp"
+#include "qbx_system.hpp"
 
 namespace qbx64 {
 
@@ -8,6 +14,22 @@ namespace qbx64 {
 extern uint32_t var_uint32_qbs_tmp_base;
 extern uint32_t var_uint32_qbs_tmp_list_nexti;
 extern int32_t var_int32_qbevent;
+
+// Graphics stubs (mapped to Graphics class)
+inline uint32_t func__rgb32(int32_t r, int32_t g, int32_t b, int32_t a = 255) { return Graphics::RGB32(r, g, b, a); }
+inline int32_t func__newimage(int32_t w, int32_t h, int32_t bpp) { return Graphics::NewImage(w, h, bpp); }
+inline void sub__dest(int32_t handle) { Graphics::Dest(handle); }
+inline void sub__source(int32_t handle) { Graphics::Source(handle); }
+inline void sub_cls(uint32_t color = 0, int32_t method = 0) { Graphics::Cls(color, method); }
+inline void sub_line(float x1, float y1, float x2, float y2, uint32_t color, int32_t style, uint32_t pattern, int32_t flags) { Graphics::Line(x1, y1, x2, y2, color, style, pattern, flags); }
+inline int32_t func__width(int32_t handle) { return Graphics::GetWidth(handle); }
+inline int32_t func__height(int32_t handle) { return Graphics::GetHeight(handle); }
+inline int32_t func__pixelsize(int32_t handle) { return Graphics::GetPixelSize(handle); }
+inline void sub_screen(int32_t mode) { Graphics::Screen(mode); }
+inline void sub_pset(float x, float y, uint32_t color, int32_t flags = 0) { Graphics::PSet(x, y, color, flags); }
+inline void sub_preset(float x, float y, uint32_t color, int32_t flags = 0) { Graphics::PSet(x, y, color, flags); }
+inline void sub_circle(double x, double y, double r, uint32_t color, double start = 0, double end = 6.283185307179586, double aspect = 1.0, int32_t flags = 0) { Graphics::Circle(x, y, r, color, start, end, aspect, flags); }
+inline void sub__display() { Graphics::Present(); }
 
 void makefit(const String& s);
 void qbs_cleanup(uint32_t base, int32_t limit);
