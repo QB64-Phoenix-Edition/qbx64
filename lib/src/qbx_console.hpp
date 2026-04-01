@@ -10,7 +10,6 @@ class Console {
 public:
     // Basic print functions using overloading for different types
     static void Print(const String& s, bool newline = true);
-    static void Print(qbs* s, bool newline = true);
     static void Print(int64_t i, bool newline = true);
     static void Print(long double f, bool newline = true);
     static void Print(bool b, bool newline = true);
@@ -29,6 +28,11 @@ public:
     // Screen information
     static int32_t Width();
     static int32_t Height();
+
+    // Modern input stub
+    static void Input(int32_t count, int32_t newline);
+    static int32_t input_variabletypes[256];
+    static void* input_variableoffsets[256];
 };
 
 } // namespace qbx64

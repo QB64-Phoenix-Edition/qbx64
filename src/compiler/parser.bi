@@ -2358,7 +2358,7 @@ END FUNCTION
 
 FUNCTION __Parser_IsZeroArgFunction%% (funcName AS STRING)
     SELECT CASE UCASE$(__Symbols_StripSuffix(funcName))
-        CASE "FREEFILE", "_COMPILEDATE", "_COMPILETIME", "_COMPILERVERSION"
+        CASE "FREEFILE", "_COMPILEDATE", "_COMPILETIME", "_COMPILERVERSION", "_STARTDIR", "_CONSOLE", "RND"
             __Parser_IsZeroArgFunction = _TRUE
             EXIT FUNCTION
     END SELECT
@@ -3943,6 +3943,33 @@ FUNCTION __Parser_ParseStatement&
         ELSEIF k = "_MEMGET" THEN
             __Parser_ParseStatement = __Parser_ParseBuiltinCallStatement(t.value, _FALSE)
             EXIT FUNCTION
+        ELSEIF k = "CLS" THEN
+            __Parser_ParseStatement = __Parser_ParseBuiltinCallStatement(t.value, _FALSE)
+            EXIT FUNCTION
+        ELSEIF k = "SCREEN" THEN
+            __Parser_ParseStatement = __Parser_ParseBuiltinCallStatement(t.value, _FALSE)
+            EXIT FUNCTION
+        ELSEIF k = "COLOR" THEN
+            __Parser_ParseStatement = __Parser_ParseBuiltinCallStatement(t.value, _FALSE)
+            EXIT FUNCTION
+        ELSEIF k = "LOCATE" THEN
+            __Parser_ParseStatement = __Parser_ParseBuiltinCallStatement(t.value, _FALSE)
+            EXIT FUNCTION
+        ELSEIF k = "_DEST" _ORELSE k = "_SOURCE" THEN
+            __Parser_ParseStatement = __Parser_ParseBuiltinCallStatement(t.value, _FALSE)
+            EXIT FUNCTION
+        ELSEIF k = "CHDIR" THEN
+            __Parser_ParseStatement = __Parser_ParseBuiltinCallStatement(t.value, _FALSE)
+            EXIT FUNCTION
+        ELSEIF k = "KILL" THEN
+            __Parser_ParseStatement = __Parser_ParseBuiltinCallStatement(t.value, _FALSE)
+            EXIT FUNCTION
+        ELSEIF k = "SWAP" THEN
+            __Parser_ParseStatement = __Parser_ParseBuiltinCallStatement(t.value, _TRUE)
+            EXIT FUNCTION
+        ELSEIF k = "PUT" THEN
+            __Parser_ParseStatement = __Parser_ParseBuiltinCallStatement(t.value, _TRUE)
+            EXIT FUNCTION
         ELSEIF k = "CONST" THEN
             DIM lineStartToken AS LONG: lineStartToken = __Parser_CurrentToken
             DIM lineEndToken AS LONG: lineEndToken = __Parser_CurrentToken
@@ -4620,6 +4647,8 @@ FUNCTION __Parser_ParseStatement&
         ELSEIF k = "RESTORE" THEN
             __Parser_ParseStatement = __Parser_ParseRestoreStatement
             EXIT FUNCTION
+        ELSE
+            __Parser_ReportError "Unknown keyword in statement context: " + k, __Parser_CurrentToken
         END IF
     ELSEIF __Parser_Match(LEXER_TOKEN_TYPE_IDENTIFIER) THEN
         ' Assignment?
@@ -4702,9 +4731,9 @@ FUNCTION __Parser_ParseStatement&
         EXIT FUNCTION
     END IF
     
-    ' Skip unknown tokens for now
+    ' Report error for unexpected tokens
     IF __Parser_CurrentToken <= Lexer_TokenCount THEN
-        __Parser_CurrentToken = __Parser_CurrentToken + 1
+        __Parser_ReportError "Unexpected token: " + Lexer_Tokens(__Parser_CurrentToken).value, __Parser_CurrentToken
     END IF
     __Parser_ParseStatement = 0
 END FUNCTION

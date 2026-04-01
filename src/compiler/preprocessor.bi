@@ -361,8 +361,8 @@ SUB __Preprocessor_AddRegularLine (fileName AS STRING, lineNumber AS LONG, lineC
 END SUB
 
 SUB Preprocessor_ProcessProgram (sourceFile AS STRING, colorSet AS LONG)
-    IF NOT __Preprocessor_PathEndsWith(sourceFile, "beforefirstline.bi") THEN
-        Preprocessor_Process "inc/internal/beforefirstline.bi"
+    IF NOT __Preprocessor_PathEndsWith(sourceFile, "constants.bi") THEN
+        Preprocessor_Process "inc/internal/constants.bi"
 
         IF colorSet = 1 THEN
             IF NOT __Preprocessor_PathEndsWith(sourceFile, "color0.bi") AND NOT __Preprocessor_PathEndsWith(sourceFile, "color32.bi") THEN
@@ -376,14 +376,6 @@ SUB Preprocessor_ProcessProgram (sourceFile AS STRING, colorSet AS LONG)
     END IF
 
     Preprocessor_Process sourceFile
-
-    IF NOT __Preprocessor_PathEndsWith(sourceFile, "aftermain.bi") THEN
-        Preprocessor_Process "inc/internal/aftermain.bi"
-    END IF
-
-    IF NOT __Preprocessor_PathEndsWith(sourceFile, "afterlastline.bi") THEN
-        Preprocessor_Process "inc/internal/afterlastline.bi"
-    END IF
 END SUB
 
 FUNCTION __Preprocessor_GetDefineValue$ (defName AS STRING)

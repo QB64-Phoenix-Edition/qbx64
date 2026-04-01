@@ -4,17 +4,11 @@
 
 namespace qbx64 {
 
+int32_t Console::input_variabletypes[256];
+void* Console::input_variableoffsets[256];
+
 void Console::Print(const String& s, bool newline) {
     std::cout << s.Data();
-    if (newline) {
-        std::cout << std::endl;
-    }
-}
-
-void Console::Print(qbs* s, bool newline) {
-    if (s && s->len > 0) {
-        std::cout.write(reinterpret_cast<const char*>(s->chr), s->len);
-    }
     if (newline) {
         std::cout << std::endl;
     }
@@ -46,13 +40,9 @@ void Console::PrintNewline() {
 }
 
 void Console::PrintTab(int32_t column) {
-    // Basic implementation for now
     if (column < 0) {
-        // Handle comma-separated PRINT (tab zones)
         std::cout << "\t";
     } else {
-        // Handle TAB(n)
-        // TODO: Implement actual terminal tab positioning
         std::cout << " "; 
     }
 }
@@ -70,15 +60,19 @@ void Console::Locate(int32_t row, int32_t col, bool visible) {
 
 void Console::Cls() {
     TraceLog(LOG_INFO, "Console::Cls()");
-    // TODO: Implement actual screen clearing using Raylib or ANSI escapes
 }
 
 int32_t Console::Width() {
-    return 80; // Placeholder
+    return 80;
 }
 
 int32_t Console::Height() {
-    return 25; // Placeholder
+    return 25;
+}
+
+void Console::Input(int32_t count, int32_t newline) {
+    (void)count; (void)newline;
+    // TODO: Implement input
 }
 
 } // namespace qbx64

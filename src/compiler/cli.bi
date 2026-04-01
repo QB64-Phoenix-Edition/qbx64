@@ -9,6 +9,7 @@ DIM SHARED CLI_ConsoleMode AS _BYTE
 DIM SHARED CLI_Quiet AS _BYTE
 DIM SHARED CLI_Help AS _BYTE
 DIM SHARED CLI_Verbose AS _BYTE
+DIM SHARED CLI_KeepCPP AS _BYTE
 DIM SHARED CLI_FormatMode AS _BYTE
 DIM SHARED CLI_SyntaxMode AS _BYTE
 DIM SHARED CLI_FormatAutoIndent AS _BYTE
@@ -88,6 +89,8 @@ SUB CLI_Parse
             CLI_Quiet = _TRUE
         ELSEIF argUpper = "-V" _ORELSE argUpper = "--VERBOSE" THEN
             CLI_Verbose = _TRUE
+        ELSEIF argUpper = "-KEEP-CPP" THEN
+            CLI_KeepCPP = _TRUE
         ELSEIF argUpper = "-H" _ORELSE argUpper = "--HELP" _ORELSE argUpper = "/?" _ORELSE argUpper = "-?" THEN
             CLI_Help = _TRUE
         ELSEIF argUpper = "-Y" THEN
@@ -143,6 +146,7 @@ SUB CLI_ShowHelp
     _ECHO "  -k             Syntax check only"
     _ECHO "  -q             Quiet mode"
     _ECHO "  -v, --verbose  Verbose mode"
+    _ECHO "  -keep-cpp      Do not delete the generated C++ file"
     _ECHO "  -o <file>      Specify output executable name"
     _ECHO "  -h, --help, /? Show this help"
 END SUB

@@ -14,22 +14,6 @@
 
 namespace qbx64 {
 
-// Core types
-typedef int8_t Int8;
-typedef uint8_t UInt8;
-typedef int16_t Int16;
-typedef uint16_t UInt16;
-typedef int32_t Int32;
-typedef uint32_t UInt32;
-typedef int64_t Int64;
-typedef uint64_t UInt64;
-typedef float Float32;
-typedef double Float64;
-typedef long double Float128;
-typedef uint8_t Byte;
-typedef intptr_t Offset;
-typedef uintptr_t UOffset;
-
 // Legacy compatibility types (will be removed eventually)
 typedef struct qbs {
     uint8_t* chr;
@@ -51,10 +35,10 @@ void new_mem_lock();
 void free_mem_lock(mem_lock* lock);
 
 typedef struct mem_block {
-    void* offset;
-    intptr_t size;
+    intptr_t offset;
+    int64_t size;
     int32_t type;
-    intptr_t elementsize;
+    int64_t elementsize;
 } mem_block;
 
 // Forward declarations
@@ -78,7 +62,7 @@ public:
             return std::any_cast<T>(val);
         }
 
-        // Handle numeric conversions (e.g., double to int64_t)
+        // Handle numeric conversions
         if constexpr (std::is_arithmetic_v<T>) {
             if (val.type() == typeid(double)) return static_cast<T>(std::any_cast<double>(val));
             if (val.type() == typeid(int64_t)) return static_cast<T>(std::any_cast<int64_t>(val));
@@ -120,12 +104,5 @@ extern int32_t error_retry;
 
 } // namespace qbx64
 
+#include "qbx_string.hpp"
 #include "qbx_legacy.hpp"
-
-// Legacy names in global namespace for now
-using int32 = int32_t;
-using uint32 = uint32_t;
-using int64 = int64_t;
-using uint64 = uint64_t;
-using ptrszint = intptr_t;
-using uint8 = uint8_t;

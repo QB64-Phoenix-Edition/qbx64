@@ -139,7 +139,7 @@ SUB Compiler_BuildBinary
 
     DIM result AS LONG: result = SHELL(cmd)
 
-    IF CLI_Verbose = _FALSE THEN
+    IF CLI_KeepCPP = _FALSE THEN
         IF _FILEEXISTS(CodegenCpp_GeneratedFile) THEN KILL CodegenCpp_GeneratedFile
     END IF
 
