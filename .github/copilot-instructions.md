@@ -2,73 +2,81 @@
 
 ## Project Overview
 
-This is a **major shift** to a complete, limit-removing, modern rewrite of both the **compiler** and the **runtime** for QB64-PE. We are no longer retrofitting the rewrite compiler into the gold runtime. We have complete freedom to implement both the way we want without being limited by legacy constraints.
+This is a **major architectural shift**: the primary QB64 compiler is now a native **C++20** implementation (`src/compiler/`), replacing the previous BASIC compiler. The BASIC IDE (`src/ide/`, `src/qbx64.bas`) remains and consumes compiler services from the C++ header-only pipeline. The runtime remains Raylib-based (`lib/src/`).
 
-The project is structured to eventually separate the compiler and IDE, but for now they remain integrated. The code must be professional, modular, and maintainable.
+The C++ compiler is designed as a **header-only library** (`src/compiler/*.hpp`) plus a thin CLI driver (`src/compiler/main.cpp`). This dual-mode design allows it to be embedded directly into the BASIC IDE without spawning a subprocess.
+
+The repository produces two root binaries:
+- `qbc` (or `qbc.exe`) — standalone command-line compiler driver.
+- `qbx64` (or `qbx64.exe`) — BASIC IDE executable, consuming compiler services from the C++ side.
+
+The **ultimate test** is that the C++ compiler can successfully compile the BASIC IDE itself (`src/qbx64.bas`). Reaching that milestone means feature parity with QB64-PE and the BASIC compiler can be permanently deleted.
+
+The code must be professional, modular, and maintainable at all times.
 
 ## Repository Structure
 
-- `og/` — The "original" legacy compilers for reference and bootstrapping.
-  - `og/qb64-sdl/` — The old SDL-based QB64.
-  - `og/qb64/` — The last "official" QB64 compiler.
-  - `og/qb64pe/` — The latest QB64-PE compiler. We use its binary (`og/qb64pe/qb64pe` or `og/qb64pe/qb64pe.exe`) to **bootstrap** our rewrite compiler.
+- `og/` — Legacy compilers, **read-only reference only**. Do not modify.
+  - `og/qb64-sdl/` — Historical SDL-based QB64.
+  - `og/qb64/` — Last "official" QB64 compiler.
+  - `og/qb64pe/` — Latest QB64-PE. Used to **bootstrap** any remaining BASIC IDE code during transition. Its binary is `og/qb64pe/qb64pe` (or `.exe`).
+- `og/qbc/` — The original qbc C++ QB64 compiler, **read-only reference only**. Do not modify. Study this for algorithm and language coverage reference. Key directories:
+  - `og/qbc/src/` — Compiler pipeline: lexer, parser framework, binder, code generator.
+  - `og/qbc/language/` — Per-statement/function C++ runtime snippets (SDL1-based, must be ported to Raylib).
+  - `og/qbc/lib/zopfli/` — Zopfli/deflate implementation (can be salvaged into `lib/`).
+  - `og/qbc/data/` — Generated tables from the language/macro system.
+  - `og/qbc/obsolete/` — Legacy Bison/Flex parsers kept for historical reference.
 - `inc/` — QBX64 BASIC header (.bi) files.
   - `inc/internal/` — Internal auto-included files.
-- `lib/` — Third-party libraries and our C++ runtime.
+- `lib/` — Third-party libraries and our C++20 runtime.
   - `lib/raylib/include/` — Raylib 5.5 headers.
   - `lib/raylib/lib/<arch>/<os>/` — Raylib static libraries (Linux, macOS, Windows across x86-64 and aarch64).
-  - `lib/src/` — Our rewritten C++20 runtime source files (`.cpp`, `.hpp`).
-  - `lib/rtl/<arch>/<os>/` — Where our compiled runtime library (`libqbx64.a`) is generated.
-- `src/` — The rewrite compiler and IDE BASIC sources.
-  - `src/qbx64.bas` — The main entry point for the compiler/IDE.
-  - `src/compiler/` — Compiler modules (`.bi` files).
-  - `src/ide/` — IDE modules (`.bi` files).
-  - `src/ide/tui/` — TUI framework (currently based on Microsoft PDS Toolbox sources, but must be rewritten to adapt to our coding style, adapt to window resizes, and drop obsolete B&W modes).
-- `tests/` — Test suite and expected behavior. We should remove the legacy license, format, c, converter, and dist tests. Just keep compile_tests and qbasic_testcases. Add any additional test to compile_tests (especially for the new features the rewrite supports). 
+  - `lib/src/` — C++20 runtime source files (`.cpp`, `.hpp`). Built into `libqbx64.a`.
+  - `lib/rtl/<arch>/<os>/` — Output location for the compiled runtime library (`libqbx64.a`).
+- `src/` — Compiler, IDE, and related sources.
+  - `src/qbx64.bas` — Main entry point for the BASIC IDE.
+  - `src/compiler/` — **C++20 compiler** (the primary, active compiler). Header-only pipeline plus a CLI driver. See *Compiler Architecture* below.
+  - `src/compiler_basic/` — **Temporary**: The old BASIC compiler modules (`.bi` files), kept until the C++ compiler reaches feature parity. Will be deleted once the ultimate test passes.
+  - `src/ide/` — BASIC IDE modules (`.bi` files).
+  - `src/ide/tui/` — TUI framework (rewritten; adapts to window resizes, no B&W modes).
+- `tests/` — Test suite. Contains `compile_tests/` and `qbasic_testcases/`. Add new tests to `compile_tests/` especially for features unique to QBX64.
 
-## Tools and External Help
+## Reference Sources
 
-- **QB64-PE MCP:** Use the `qb64pe` MCP tools whenever you need to look up QB64-PE keywords, wiki documentation, or best practices. This is your primary source of truth for language behavior.
-- **OG Compiler as Oracle:** When the correct language behavior is unclear, you may run test programs with `og/qb64pe/qb64pe -x -w` to observe gold behavior directly. You may also read source code under `og/` to understand how the gold compiler implements something. All we need to do is follow the guidelines here — implement the rewrite cleanly rather than copying legacy code.
+- **QB64-PE MCP:** Use the `qb64pe` MCP tools for keyword lookup, wiki documentation, and language semantics. Primary source of truth for QB64-PE behavior.
+- **OG Compiler (`og/qb64pe/qb64pe -x -w`):** Run test programs to observe gold behavior. Read source under `og/` to understand how things are implemented — then rewrite cleanly.
+- **qbc Reference:** Read `og/qbc/src/`, `og/qbc/language/`, and `og/qbc/doc/` to understand the compiler pipeline and per-statement runtime patterns. Do not copy code verbatim; understand the design and implement it cleanly following our conventions.
 
 ## Coding Constraints & Guidelines
 
-- **No Shell Commands:** Avoid using shell commands (e.g., `system()`, `popen()`, `uname`) in the runtime or compiler. Use **Raylib** or **Standard C/C++ libraries** instead.
-- **No `ON ERROR` in Compiler/IDE Code:** Do not use `ON ERROR GOTO`, `ON ERROR RESUME NEXT`, or any `ON ERROR` variant anywhere in the compiler (`src/compiler/`) or IDE (`src/ide/`) source. These constructs are supported as a *language feature* users can write in their BASIC programs, but our own internal tooling must use structured, explicit checks (e.g., `_FILEEXISTS`, `_DIREXISTS`) instead of error trapping.
-- **OS-Specific Code:** If a feature is unavailable in Raylib or the standard library, you may write OS-specific implementations. However, you **must** provide implementations for **Windows, Linux, and macOS**.
-  - Use the `$IF` metacommand with the following precompiler variables:
-    - `$IF MACOSX` — Check for macOS **first** (both `LINUX` and `MACOSX` are defined on macOS in the legacy compiler, so order matters).
-    - `$IF LINUX` — Check for Linux (but only after macOS check).
-    - `$IF WINDOWS` — Check for Windows.
-  - Example:
-    ```basic
-    $IF MACOSX THEN
-        ' macOS-specific code here
-    $ELSEIF LINUX THEN
-        ' Linux-specific code here
-    $ELSEIF WINDOWS THEN
-        ' Windows-specific code here
-    $END IF
-    ```
-- **Logging:** Use Raylib's built-in logging functions (e.g., `TraceLog`) instead of custom logging implementations where applicable.
+- **No Shell Commands:** Avoid `system()`, `popen()`, `uname`, or any subprocess invocation in the runtime or compiler. Use **Raylib** or **standard C/C++ libraries** instead.
+- **No `ON ERROR` in Compiler/IDE Code:** Do not use `ON ERROR GOTO`, `ON ERROR RESUME NEXT`, or any `ON ERROR` variant anywhere in `src/compiler/` or `src/ide/`. These are language features for user programs; internal code uses structured checks (`_FILEEXISTS`, `_DIREXISTS`, etc.).
+- **OS-Specific Code:** Must cover Windows, Linux, and macOS. Use `$IF` metacommands in BASIC or `#ifdef` in C++:
+  - BASIC: check `MACOSX` first (it also defines `LINUX`), then `LINUX`, then `WINDOWS`.
+  - C++: use `__APPLE__`, `__linux__`, `_WIN32` guards, always in that order.
+- **Logging:** Use Raylib `TraceLog` in C++ runtime/compiler code; avoid custom loggers.
 - **C++ Namespacing & Types:**
-  - **Never use the `using` keyword** (e.g., `using namespace std;` or `using qbx64::int32_t;`). Always use **fully qualified names** (e.g., `std::cout`, `qbx64::String`).
-  - **Standard Types Only:** Do not use custom type aliases like `Int32` or `Byte`. Use the standard types from `<cstdint>` directly (e.g., `int32_t`, `uint8_t`, `int64_t`).
-- **Naming Conventions:** Strictly follow the project naming conventions defined below in all new and refactored code.
+  - **Never use the `using` keyword** (e.g., `using namespace std;`). Always use fully qualified names (`std::string`, `qbx64::String`).
+  - **Standard types only**: use `<cstdint>` types directly (`int32_t`, `uint8_t`, `int64_t`). No custom aliases like `Int32` or `Byte`.
+- **Naming Conventions:** Strictly follow the project conventions defined below.
 
 ## Build and Test Commands
 
 ### Build
 
-We use the root `Makefile` to build both the runtime and bootstrap the compiler.
+The root `Makefile` orchestrates everything.
 
 - Build the C++20 runtime (`libqbx64.a`):
   ```sh
   make runtime
   ```
-- Bootstrap the rewrite compiler (`qbx64`):
+- Build the standalone C++20 compiler driver (`qbc` binary):
   ```sh
   make compiler
+  ```
+- Build the BASIC IDE (`qbx64` binary):
+  ```sh
+  make ide
   ```
 - Build both:
   ```sh
@@ -77,97 +85,185 @@ We use the root `Makefile` to build both the runtime and bootstrap the compiler.
 
 ### Tests
 
-- Run the full test suite using the newly built `qbx64`:
+- Run the full test suite with the newly built `qbc`:
   ```sh
   make test
   ```
-- For focused smoke checks while iterating, prefer:
+- Focused smoke checks while iterating:
   ```sh
-  ./tests/assert.sh ./tests/compile_tests.sh ./qbx64 <category>
+  ./tests/assert.sh ./tests/compile_tests.sh ./qbc <category>
   ```
-- Do not assume `internal/temp/compilelog.txt` is always emitted by the rewrite compiler. Test scripts must gracefully handle missing compile logs.
+- Do not assume `internal/temp/compilelog.txt` is emitted. Test scripts must handle its absence.
 
 ## Runtime Architecture (C++20 & Raylib)
 
-- The new runtime is written in **C++20** (gnu++20).
-- It is built on top of **Raylib 5.5**.
-- Source files (`.cpp`, `.hpp`) belong in `lib/src/` and should be grouped logically with appropriate names.
-- Compiling the runtime generates `lib/rtl/<arch>/<os>/libqbx64.a`.
-- The generated C++ output from our BASIC compiler will be linked directly against `libqbx64.a` and `libraylib.a`. This delegates dependency management to the linker, abandoning the legacy gold compiler's pre-processor define approach.
-- Support **Optional Arguments** using modern C++ features (like overloaded functions or `std::optional`) rather than the legacy bit-mask approach.
+- Written in **C++20** (gnu++20), built on **Raylib 5.5**.
+- Source files in `lib/src/` grouped by domain (console, filesystem, graphics, math, memory, string, system).
+- Compiles to `lib/rtl/<arch>/<os>/libqbx64.a`.
+- Generated C++ from the compiler links directly against `libqbx64.a` and `libraylib.a`.
+- **Optional Arguments**: use overloaded functions or `std::optional`. No legacy bit-mask padding.
+- **Runtime language snippets**: Port the per-statement/function C++ snippets from `og/qbc/language/*.hh` to our Raylib-based runtime. Each `og/qbc/language/foo.hh` contains inline C++ that implements a BASIC statement or function — replace SDL1 calls with Raylib equivalents and integrate into `lib/src/`.
 
 ## Compiler Architecture
 
-- The compiler is written in BASIC and starts at `src/qbx64.bas`.
-- Output generation: Instead of outputting to `internal/temp`, the compiler should generate a `.cpp` file with a **random unique name** at the **same location** as the input `.bas` source file. It then compiles that `.cpp` file using the C++ compiler.
-- Once we have 100% confidence in our code, the `og/` directory will be deleted, and CI workflows will dynamically download the latest QB64-PE to bootstrap our compiler.
-- You are free to "cheat" and study code from any compiler in `og/`, but you must write clean, professional code instead of copying spaghetti code.
+The compiler (`src/compiler/`) is a **header-only C++20 pipeline** plus a thin CLI entry point. All pipeline stages are implemented in `.hpp` files so the compiler can be embedded into the BASIC IDE without any `.cpp` linkage requirements for compiler services. A single `main.cpp` provides the standalone `qbc` CLI.
+
+### Pipeline Stages (each in its own `.hpp`)
+
+| File | Responsibility |
+|---|---|
+| `token.hpp` | Token type enum and `Token` struct with source location |
+| `source_location.hpp` | `SourceLocation` (file, line, col) |
+| `lexer.hpp` | Hand-rolled lexer. No re2c, no generated tables. |
+| `ast.hpp` | AST node hierarchy: `Expr` and `Stmt` subtypes, `AstNode` base |
+| `parser.hpp` | Recursive-descent parser. No boost, no yacc/bison. |
+| `symbol_table.hpp` | `SymbolTable`, `Symbol`, `Scope` — type-safe, no raw maps of strings |
+| `type_system.hpp` | `Type`, `TypeInfo`, `UserType` — mirrors qbc's types.hh but clean |
+| `semantic_analyzer.hpp` | Walks the AST, resolves symbols, type-checks, emits diagnostics |
+| `code_generator.hpp` | Traverses the type-annotated AST, emits valid C++20 source |
+| `formatter.hpp` | Pretty-prints BASIC source from AST (for IDE format-on-save) |
+| `diagnostics.hpp` | `Diagnostic` struct, `DiagnosticSink` — structured error/warning output |
+| `compiler.hpp` | Top-level `Compiler` class that owns all stages; primary include |
+
+### Public C API (`src/compiler/qbx64_api.h`)
+
+This header defines the compiler service ABI consumed by the IDE side. The compiler implementation is header-only; no standalone compiler `.cpp` unit is required by IDE integration for compiler services. All strings are null-terminated C strings. All functions return 0 on success, non-zero on error.
+
+```c
+// Initialize/teardown (call once)
+int  qbx64_init(void);
+void qbx64_shutdown(void);
+
+// Syntax check: source in memory → JSON diagnostics out
+int qbx64_check_syntax(const char* source, int sourceLen,
+                       char* diagOut, int diagOutMax);
+
+// Format source in memory → formatted source out
+int qbx64_format(const char* source, int sourceLen,
+                 char* out, int outMax);
+
+// Compile a .bas file to a native executable
+int qbx64_compile_file(const char* inputPath, const char* outputPath,
+                       char* errOut, int errOutMax);
+
+// Get insert-mode completions at (line, col) in source
+int qbx64_complete(const char* source, int sourceLen,
+                   int line, int col,
+                   char* out, int outMax);
+
+// Get hover info / signature help at (line, col)
+int qbx64_hover(const char* source, int sourceLen,
+                int line, int col,
+                char* out, int outMax);
+```
+
+The BASIC IDE consumes these services via `DECLARE LIBRARY` declarations:
+```basic
+DECLARE LIBRARY "qbx64_compiler"
+    FUNCTION qbx64_init%()
+    SUB qbx64_check_syntax(source AS STRING, sourceLen AS LONG, diagOut AS STRING, diagOutMax AS LONG)
+    ...
+END DECLARE
+```
+
+### CLI Driver (`src/compiler/main.cpp`)
+
+Thin wrapper around `Compiler` (from `compiler.hpp`) that handles flags, invokes the pipeline, and shells out to `$CXX` to compile the emitted `.cpp` file. Compiles into `qbc` (or `qbc.exe`) and replaces the old BASIC compiler CLI role.
+
+### Language Coverage Source
+
+Use `og/qbc/language/*.hh` as the authoritative catalog of which BASIC statements and functions need to be supported and what their C++ implementation looks like. Each file represents one statement/function. Port the logic to our Raylib-based runtime in `lib/src/`, replacing all SDL1 calls.
 
 ## IDE and TUI Architecture
 
-- The IDE remains integrated in `src/qbx64.bas` for now but uses components from `src/ide/`.
-- The TUI currently has legacy Microsoft PDS Toolbox files in `src/ide/tui/`. These must be **rewritten** to match our project's naming conventions and coding style.
-- The new TUI must adapt to window resizes and should disregard obsolete constraints like black-and-white modes. Reference `UIDemo.bas` to understand the goal.
+- The IDE is BASIC, lives in `src/qbx64.bas` and `src/ide/`. It is now a **consumer** of the C++ compiler library via `DECLARE LIBRARY`.
+- The TUI in `src/ide/tui/` has been rewritten: no legacy PDS Toolbox code, adapts to window resizes, no B&W mode constraints.
+- IDE services (syntax highlighting, format-on-save, live diagnostics, build) all route through the `qbx64_api.h` C API.
 
 ## Key Conventions
 
-- **BASIC Sources:** Use pseudo-namespaces. Each namespace must live in one `.bi` file. Use `snake_case.bi` filenames. Guard all `.bi` files with `$INCLUDEONCE`.
-- **C++ Sources:** Must use C++20. Use modern, clean C++ paradigms.
-- **BASIC Naming:** 
+- **BASIC Sources:** Pseudo-namespaces. One namespace per `.bi` file. `snake_case.bi` filenames. Guard with `$INCLUDEONCE`.
+- **C++ Sources:** C++20. Modern, clean paradigms only.
+- **BASIC Naming:**
   - `Namespace_VerbNoun` / `Namespace_TypeName` for exported members.
   - `__Namespace_Internal` for private globals.
   - `lowerCamelCase` for local variables.
 - **C++ Naming:**
-  - **Types**: `CamelCase` (e.g., `CodeGenerator`, `ASTNode`).
+  - **Types**: `CamelCase` (e.g., `CodeGenerator`, `AstNode`).
   - **Functions**: `CamelCase` (e.g., `ProcessFile()`, `Match()`).
   - **Variables**: `camelCase` (e.g., `current`, `tok`).
-  - **Constants**: `CamelCase` for static/global constants (e.g., `MaxDepth`), and `UPPER_SNAKE_CASE` for macros (e.g., `DEBUG_LOG`).
-  - **Filenames**: Match primary class/struct in `snake_case` (e.g., `semantic_analyzer.hpp`, `test_lexer.cpp`).
-- **Generated Code Naming (Critical for BASIC uniqueness):**
-  - **Functions**: Prefix with `FUNC_` (e.g., `FUNC_MyFunction`).
-  - **Subroutines**: Prefix with `SUB_` (e.g., `SUB_MySub`).
-  - **Types/Structs**: Prefix with `TYPE_` (e.g., `TYPE_MyStruct`).
-  - **Variables**: Prefix with `VAR_<TYPE>_` where TYPE is the standard C++ type (e.g., `VAR_INT32_i`, `VAR_STRING_myStr`, `VAR_FLOAT64_result`). This is essential because BASIC allows `i%`, `i&`, `i$` to be unique in the same scope.
+  - **Constants**: `CamelCase` for static/global constants (e.g., `MaxDepth`), `UPPER_SNAKE_CASE` for macros.
+  - **Filenames**: `snake_case` matching the primary class (e.g., `semantic_analyzer.hpp`, `token.hpp`).
+- **Generated Code Naming (critical for BASIC variable uniqueness):**
+  - Functions: `FUNC_MyFunction`
+  - Subroutines: `SUB_MySub`
+  - Types/Structs: `TYPE_MyStruct`
+  - Variables: `VAR_<CPPTYPE>_name` (e.g., `VAR_INT32_i`, `VAR_STRING_s`, `VAR_FLOAT64_result`). BASIC allows `i%`, `i&`, `i$` in the same scope — the prefix disambiguates.
 - Arrays must declare both bounds explicitly.
-- **Never use type symbols** (`%`, `%%`, `&`, `!`, `#`) except in function names where `AS TYPE` isn't supported.
-- **Boolean Logic:** Prefer `_ANDALSO` and `_ORELSE` for short-circuiting.
-- **Paths:** Resolve project-relative files against `_STARTDIR$`. If the process starts in a nested directory (for example while tests `cd` into subfolders), walk parent directories to locate the project root before composing `lib/`, `inc/`, and `tests/` paths.
+- **Never use type symbols** (`%`, `%%`, `&`, `!`, `#`) except in function names where `AS TYPE` is not supported.
+- **Boolean Logic:** Prefer `_ANDALSO` and `_ORELSE` for short-circuit evaluation.
+- **Paths (BASIC IDE):** Resolve project-relative files against `_STARTDIR$`. Walk parent directories to locate the repo root before composing `lib/`, `inc/`, and `tests/` paths.
 
 ## Language Features & QB64-PE Semantics
 
 - **DIM vs REDIM**:
-  - `DIM` declares variables with optional initializers (e.g., `DIM x = 42`, `DIM arr(10) = {1,2,3,...}`).
-  - `REDIM` redimensions **existing dynamic arrays only**. It does NOT support initializers; attempting `REDIM x = value` is a syntax error.
-  - Parser will reject `REDIM` statements with initializers and report error: "REDIM does not support initializers".
-- **Arrays**: Must declare bounds explicitly in both DIM and REDIM (e.g., `DIM arr(1 TO 10)`, `REDIM arr(1 TO 20)`).
-- Consult the **QB64-PE MCP** tools (keyword lookup, wiki search) for definitive language semantics when in doubt.
+  - `DIM` declares variables with optional initializers (`DIM x = 42`, `DIM arr(10) = {1, 2, 3}`).
+  - `REDIM` redimensions existing dynamic arrays only. No initializers — `REDIM x = value` is a syntax error ("REDIM does not support initializers").
+- **Arrays**: Declare bounds explicitly in both DIM and REDIM (`DIM arr(1 TO 10)`, `REDIM arr(1 TO 20)`).
+- Use the **QB64-PE MCP** tools for definitive semantics when in doubt.
 
 ## Allowed Modifications
 
-- You may modify code inside `src/`, `lib/src/`, `inc/`, `tests/`, `.github/` and the root including `Makefile`.
-- You should update `.github/copilot-instructions.md` when the architecture or workflow changes.
-- Do not modify files in `og/` unless explicitly requested.
+- Modify code in `src/`, `lib/src/`, `inc/`, `tests/`, `.github/`, and the root `Makefile`.
+- Update `.github/copilot-instructions.md` whenever architecture or workflow changes.
+- **Do not modify** files in `og/` unless explicitly requested. It is a read-only reference directory.
 
 ## Active TODOs
 
-Track these known issues and fix them in priority order. Remove entries as they are resolved.
+Track these in priority order. Remove entries when resolved.
 
-### Compiler / Runtime (`src/`, `lib/src/`) — MEDIUM
-1. **Implement remaining runtime helper functions**: Some builtins and utility functions still need C++ implementations (e.g., `func__base64decode`, `func__base64encode`, `func__inflate`, `func__deflate`, `funcscompare`, etc.)
-2. **Fix string/type conversion issues**: Address runtime type conversion errors in generated code (e.g., string indexing with `[]`, `ucd` variable handling).
+### Phase 1 — C++ Compiler Foundation — HIGH PRIORITY
+
+1. **Move BASIC compiler to `src/compiler_basic/`**: Move all `.bi` files currently in `src/compiler/` into `src/compiler_basic/`. Update `src/qbx64.bas` `$INCLUDE` paths accordingly.
+2. **Scaffold `src/compiler/` C++20 structure**: Create empty, correctly-namespaced `.hpp` files for every pipeline stage (`token.hpp`, `source_location.hpp`, `lexer.hpp`, `ast.hpp`, `parser.hpp`, `symbol_table.hpp`, `type_system.hpp`, `semantic_analyzer.hpp`, `code_generator.hpp`, `formatter.hpp`, `diagnostics.hpp`, `compiler.hpp`) and the C API header (`qbx64_api.h`).
+3. **Implement `token.hpp` + `lexer.hpp`**: Hand-rolled lexer with no re2c dependency. Model the token set on `og/qbc/src/tokens.hh` but clean it up to our naming conventions.
+4. **Implement `ast.hpp`**: Clean expression and statement AST hierarchy. Study `og/qbc/src/expr.hh`, `og/qbc/src/stmt.hh` for coverage but rewrite to modern C++20 (`std::variant` or virtual dispatch).
+5. **Implement `parser.hpp`**: Recursive-descent parser. Study `og/qbc/src/parser_*.hh` for precedence and grammar reference — but write it clean, no boost-spirit idioms.
+6. **Implement `symbol_table.hpp` + `type_system.hpp`**: Clean rewrite from `og/qbc/src/symtables.hh` and `og/qbc/src/types.hh`.
+7. **Implement `semantic_analyzer.hpp`**: AST walk, symbol resolution, type checking, diagnostic emission.
+8. **Implement `code_generator.hpp`**: Emit C++20 targeting `libqbx64.a`. Model on `og/qbc/src/compile.cc` but adapt to our runtime API.
+9. **Implement `formatter.hpp`**: BASIC source pretty-printer for IDE format-on-save.
+10. **Implement `qbx64_api.h` integration surface**: Keep compiler service integration header-first and compatible with header-only pipeline consumption by the IDE.
+11. **CLI driver `main.cpp`**: Thin wrapper that calls `Compiler`, handles flags, invokes `$CXX` on emitted `.cpp`.
+12. **Update `Makefile`**: Add rules for C++ compiler build, shared lib, and update `make compiler` / `make all`.
+
+### Phase 2 — Runtime Language Coverage — MEDIUM PRIORITY
+
+13. **Port `og/qbc/language/*.hh` snippets to `lib/src/`**: Each file is a per-statement/function SDL1-based C++ runtime snippet. Replace SDL1 calls with Raylib equivalents and integrate into the runtime. Priority order: strings, file I/O, math, console I/O, graphics.
+14. **Salvage `og/qbc/lib/zopfli/`** into `lib/` for deflate/inflate support (`_DEFLATE`, `_INFLATE` builtins).
+15. **Implement remaining runtime builtins**: `func__base64decode`, `func__base64encode`, and others pending from the prior roadmap.
+
+### Phase 3 — IDE Integration — MEDIUM PRIORITY
+
+16. **Update BASIC IDE to use C API**: Replace in-process BASIC compiler calls in `src/ide/` with `DECLARE LIBRARY` calls to `qbx64_api.h` functions.
+17. **Live diagnostics via `qbx64_check_syntax`**: Wire `IDEBack_LiveSyntaxCheck` to the C API call.
+18. **Format-on-save via `qbx64_format`**: Wire IDE formatter action to the C API call.
+
+### Phase 4 — Ultimate Test — HIGH PRIORITY (milestone gate)
+
+19. **Compile the BASIC IDE with the C++ compiler**: `./qbc src/qbx64.bas -o qbx64` must produce a working IDE binary. This is the feature-parity milestone. Once it passes, `src/compiler_basic/` is deleted and the BASIC bootstrap is retired.
 
 ## Recently Completed (Latest Session)
 
- ✅ **Runtime Helper Functions (Batch 1)**: Implemented `array_check()` for array bounds validation, and `print_using*()` family for PRINT USING string formatting in `lib/src/qbx_console.cpp` and `qbx_legacy.hpp`.
- ✅ **Error Handling Alias**: Added `#define new_error var_int32_new_error` for generated code compatibility.
- ✅ **String Functions (Batch 2)**: Implemented `String::InStr()` methods for substring searching, and `func_spc()` wrapper for SPC() builtin.
- ✅ **Codegen Fix for InStr**: Removed legacy 4th parameter (bitmask padding) from INSTR codegen to match modern function signature.
- ✅ **Legacy Test Cleanup**: Removed `tests/compile_tests/qb64pe/` and legacy categories `license`, `format`, `c`, `converter`, `dist`.
- ✅ **TUI Module Rewrite**: Replaced legacy Microsoft PDS toolbox modules in `src/ide/tui/General.bi`, `src/ide/tui/Menu.bi`, `src/ide/tui/Mouse.bi`, and `src/ide/tui/Window.bi` with modernized, lightweight modules and compatibility wrappers.
- ✅ **Compiler Fixes**: Previously completed optional argument codegen fix (removed legacy bitmask padding scheme) and GOSUB codegen fixes.
- ✅ **IDE In-Process Workflows**: IDE syntax checks and build actions now use compiler entry points directly instead of shelling out to the executable.
- ✅ **In-Memory Live Syntax Checks**: `IDEBack_LiveSyntaxCheck` no longer writes temporary source files to disk.
- ✅ **Project Root Resolution**: CLI, preprocessor, and parser now walk parent directories from `_STARTDIR$` when resolving project-relative files and debug outputs.
- ✅ **Test Harness Refresh**: Shell tests now resolve repo-root-relative compiler/result paths and tolerate missing `compilelog.txt` artifacts.
-- This is a long-term iterative rewrite.
+ ✅ **Architecture Shift to C++ Compiler**: Defined qbc-based C++20 compiler as primary; BASIC compiler moved to `src/compiler_basic/` (temporary); header-only pipeline design with `extern "C"` API adopted.
+ ✅ **Runtime Helper Functions (Batch 1)**: Implemented `array_check()` and `print_using*()` family.
+ ✅ **Error Handling Alias**: Added `#define new_error var_int32_new_error`.
+ ✅ **String Functions (Batch 2)**: Implemented `String::InStr()` and `func_spc()`.
+ ✅ **Codegen Fix for InStr**: Removed legacy bitmask padding from INSTR codegen.
+ ✅ **Legacy Test Cleanup**: Removed `tests/compile_tests/qb64pe/` and defunct test categories.
+ ✅ **TUI Module Rewrite**: Replaced PDS Toolbox modules; new TUI handles window resizes.
+ ✅ **IDE In-Process Workflows**: IDE actions use compiler entry points directly.
+ ✅ **In-Memory Live Syntax Checks**: `IDEBack_LiveSyntaxCheck` needs no temp files.
+ ✅ **Project Root Resolution**: Compiler and IDE walk parent directories from `_STARTDIR$`.
+ ✅ **Test Harness Refresh**: Shell tests are repo-root-anchored, tolerate missing compilelog.
 - Gold behavior is authoritative; gold implementation quality is not.

@@ -8,11 +8,11 @@ OPTION _EXPLICIT
 '$STATIC
 OPTION BASE 1
 
-'$INCLUDE:'compiler/logger.bi'
-'$INCLUDE:'compiler/status.bi'
-'$INCLUDE:'compiler/cli.bi'
-'$INCLUDE:'compiler/formatter.bi'
-'$INCLUDE:'compiler/compiler.bi'
+'$INCLUDE:'compiler_basic/logger.bi'
+'$INCLUDE:'compiler_basic/status.bi'
+'$INCLUDE:'compiler_basic/cli.bi'
+'$INCLUDE:'compiler_basic/formatter.bi'
+'$INCLUDE:'compiler_basic/compiler.bi'
 '$INCLUDE:'ide/ide_tui.bi'
 '$INCLUDE:'ide/ide_state.bi'
 '$INCLUDE:'ide/ide_buffer.bi'

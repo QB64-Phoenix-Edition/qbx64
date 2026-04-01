@@ -3,7 +3,7 @@ $INCLUDEONCE
 '$INCLUDE:'ide_state.bi'
 '$INCLUDE:'ide_buffer.bi'
 '$INCLUDE:'ide_menu.bi'
-'$INCLUDE:'../compiler/keywords.bi'
+'$INCLUDE:'../compiler_basic/keywords.bi'
 
 FUNCTION __IDERender_IsAlpha%% (ch AS STRING)
     DIM code AS LONG
