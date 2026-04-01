@@ -237,33 +237,16 @@ SUB IDEBack_RunLint
 END SUB
 
 SUB IDEBack_Format
-    DIM tempDir AS STRING
-    DIM srcPath AS STRING
-    DIM outPath AS STRING
-    DIM logPath AS STRING
-    DIM cmd AS STRING
-    DIM result AS LONG
-    DIM logText AS STRING
-    DIM savedOk AS _BYTE
+    DIM i AS LONG
+    DIM sourceText AS STRING
     DIM formattedText AS STRING
 
-    __IDEBack_EnsureTempDir
-    tempDir = __IDEBack_TempDir
-    srcPath = tempDir + "format_input.bas"
-    outPath = tempDir + "format_output.bas"
-    logPath = tempDir + "format.log"
+    FOR i = 1 TO IDEBuffer_LineCount
+        IF i > 1 THEN sourceText = sourceText + CHR$(10)
+        sourceText = sourceText + IDEBuffer_Lines(i)
+    NEXT
 
-    savedOk = IDEBuffer_SaveCopy(srcPath)
-    cmd = __IDEBack_Quote(IDEState_CompilerExe) + " -q -y " + __IDEBack_Quote(srcPath) + " -o " + __IDEBack_Quote(outPath) + " > " + __IDEBack_Quote(logPath) + " 2>&1"
-    result = __IDEBack_RunCmd(cmd)
-
-    IF result <> 0 THEN
-        logText = _READFILE$(logPath)
-        __IDEBack_ParseLog logText, "Format failed"
-        EXIT SUB
-    END IF
-
-    formattedText = _READFILE$(outPath)
+    formattedText = Formatter_FormatText(sourceText, 1, _TRUE, 4)
     IDEBuffer_LoadText formattedText, IDEBuffer_FilePath, _TRUE
     IDEState_SetStatus "Formatting complete"
 END SUB

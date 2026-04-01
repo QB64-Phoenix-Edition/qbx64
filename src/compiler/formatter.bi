@@ -2,9 +2,205 @@ $INCLUDEONCE
 
 '$INCLUDE:'logger.bi'
 '$INCLUDE:'cli.bi'
+'$INCLUDE:'keywords.bi'
 
 FUNCTION __Formatter_Quote$ (value AS STRING)
     __Formatter_Quote = _CHR_QUOTE + value + _CHR_QUOTE
+END FUNCTION
+
+FUNCTION __Formatter_IsWordChar%% (ch AS STRING)
+    DIM code AS LONG
+
+    IF LEN(ch) = 0 THEN EXIT FUNCTION
+    code = ASC(ch)
+
+    IF (code >= 48 AND code <= 57) _ORELSE (code >= 65 AND code <= 90) _ORELSE (code >= 97 AND code <= 122) THEN
+        __Formatter_IsWordChar = _TRUE
+        EXIT FUNCTION
+    END IF
+
+    IF ch = "_" _ORELSE ch = "$" _ORELSE ch = "%" _ORELSE ch = "&" _ORELSE ch = "!" _ORELSE ch = "#" THEN
+        __Formatter_IsWordChar = _TRUE
+    END IF
+END FUNCTION
+
+FUNCTION __Formatter_ApplyKeywordStyle$ (wordText AS STRING, keywordStyle AS LONG)
+    IF Keywords_IsKeyword(wordText) = 0 THEN
+        __Formatter_ApplyKeywordStyle = wordText
+        EXIT FUNCTION
+    END IF
+
+    IF keywordStyle = 2 THEN
+        __Formatter_ApplyKeywordStyle = LCASE$(wordText)
+    ELSE
+        __Formatter_ApplyKeywordStyle = UCASE$(wordText)
+    END IF
+END FUNCTION
+
+FUNCTION Formatter_FormatLineLive$ (lineText AS STRING, keywordStyle AS LONG)
+    DIM i AS LONG
+    DIM j AS LONG
+    DIM wordText AS STRING
+    DIM result AS STRING
+    DIM inString AS _BYTE
+    DIM ch AS STRING
+    DIM prevCh AS STRING
+    DIM nextCh AS STRING
+
+    i = 1
+    DO WHILE i <= LEN(lineText)
+        ch = MID$(lineText, i, 1)
+
+        IF inString THEN
+            result = result + ch
+            IF ch = _CHR_QUOTE THEN inString = _FALSE
+            i = i + 1
+            _CONTINUE
+        END IF
+
+        IF ch = _CHR_QUOTE THEN
+            inString = _TRUE
+            result = result + ch
+            i = i + 1
+            _CONTINUE
+        END IF
+
+        IF ch = "'" THEN
+            result = result + MID$(lineText, i)
+            EXIT DO
+        END IF
+
+        IF __Formatter_IsWordChar(ch) THEN
+            j = i
+            DO WHILE j <= LEN(lineText)
+                IF __Formatter_IsWordChar(MID$(lineText, j, 1)) = 0 THEN EXIT DO
+                j = j + 1
+            LOOP
+
+            wordText = MID$(lineText, i, j - i)
+            result = result + __Formatter_ApplyKeywordStyle(wordText, keywordStyle)
+
+            IF UCASE$(wordText) = "REM" THEN
+                prevCh = " "
+                nextCh = " "
+                IF i > 1 THEN prevCh = MID$(lineText, i - 1, 1)
+                IF j <= LEN(lineText) THEN nextCh = MID$(lineText, j, 1)
+                IF __Formatter_IsWordChar(prevCh) = 0 _ANDALSO __Formatter_IsWordChar(nextCh) = 0 THEN
+                    result = result + MID$(lineText, j)
+                    EXIT DO
+                END IF
+            END IF
+
+            i = j
+        ELSE
+            result = result + ch
+            i = i + 1
+        END IF
+    LOOP
+
+    Formatter_FormatLineLive = result
+END FUNCTION
+
+FUNCTION __Formatter_ShouldDedent%% (lineText AS STRING)
+    DIM upText AS STRING
+    upText = UCASE$(LTRIM$(lineText))
+
+    IF LEFT$(upText, 3) = "END" _ORELSE LEFT$(upText, 4) = "NEXT" _ORELSE LEFT$(upText, 4) = "LOOP" _ORELSE LEFT$(upText, 4) = "WEND" THEN
+        __Formatter_ShouldDedent = _TRUE
+        EXIT FUNCTION
+    END IF
+
+    IF LEFT$(upText, 4) = "ELSE" _ORELSE LEFT$(upText, 4) = "CASE" THEN
+        __Formatter_ShouldDedent = _TRUE
+    END IF
+END FUNCTION
+
+FUNCTION __Formatter_ShouldIndentAfter%% (lineText AS STRING)
+    DIM upText AS STRING
+    upText = UCASE$(LTRIM$(lineText))
+
+    IF LEFT$(upText, 3) = "FOR" _ORELSE LEFT$(upText, 2) = "DO" _ORELSE LEFT$(upText, 5) = "WHILE" _ORELSE LEFT$(upText, 6) = "SELECT" _ORELSE LEFT$(upText, 3) = "SUB" _ORELSE LEFT$(upText, 8) = "FUNCTION" _ORELSE LEFT$(upText, 4) = "TYPE" THEN
+        __Formatter_ShouldIndentAfter = _TRUE
+        EXIT FUNCTION
+    END IF
+
+    IF LEFT$(upText, 4) = "ELSE" _ORELSE LEFT$(upText, 4) = "CASE" THEN
+        __Formatter_ShouldIndentAfter = _TRUE
+        EXIT FUNCTION
+    END IF
+
+    IF LEFT$(upText, 2) = "IF" _ANDALSO INSTR(upText, "THEN") > 0 _ANDALSO INSTR(upText, ":") = 0 THEN
+        __Formatter_ShouldIndentAfter = _TRUE
+    END IF
+END FUNCTION
+
+FUNCTION Formatter_FormatText$ (sourceText AS STRING, keywordStyle AS LONG, autoIndent AS _BYTE, indentSize AS LONG)
+    DIM normalized AS STRING
+    DIM i AS LONG
+    DIM c AS LONG
+    DIM lines(1 TO 1) AS STRING
+    DIM lineCount AS LONG
+    DIM startPos AS LONG
+    DIM lineText AS STRING
+    DIM indentLevel AS LONG
+    DIM currentIndent AS LONG
+    DIM formatted AS STRING
+
+    IF indentSize < 1 THEN indentSize = 4
+    IF keywordStyle = 0 THEN keywordStyle = 1
+
+    FOR i = 1 TO LEN(sourceText)
+        c = ASC(sourceText, i)
+        IF c = 13 THEN
+            IF i < LEN(sourceText) _ANDALSO ASC(sourceText, i + 1) = 10 THEN i = i + 1
+            normalized = normalized + CHR$(10)
+        ELSE
+            normalized = normalized + CHR$(c)
+        END IF
+    NEXT
+
+    lineCount = 0
+    REDIM lines(1 TO 32) AS STRING
+    startPos = 1
+    FOR i = 1 TO LEN(normalized)
+        IF ASC(normalized, i) = 10 THEN
+            lineCount = lineCount + 1
+            IF lineCount > UBOUND(lines) THEN REDIM _PRESERVE lines(1 TO UBOUND(lines) + 32) AS STRING
+            lines(lineCount) = MID$(normalized, startPos, i - startPos)
+            startPos = i + 1
+        END IF
+    NEXT
+    lineCount = lineCount + 1
+    IF lineCount > UBOUND(lines) THEN REDIM _PRESERVE lines(1 TO lineCount) AS STRING
+    lines(lineCount) = MID$(normalized, startPos)
+
+    indentLevel = 0
+    FOR i = 1 TO lineCount
+        lineText = RTRIM$(lines(i))
+        lineText = LTRIM$(lineText)
+
+        IF autoIndent THEN
+            currentIndent = indentLevel
+            IF __Formatter_ShouldDedent(lineText) THEN currentIndent = currentIndent - 1
+            IF currentIndent < 0 THEN currentIndent = 0
+        ELSE
+            currentIndent = 0
+        END IF
+
+        lineText = Formatter_FormatLineLive(lineText, keywordStyle)
+
+        IF LEN(formatted) > 0 THEN formatted = formatted + CHR$(10)
+        IF LEN(lineText) > 0 THEN
+            formatted = formatted + SPACE$(currentIndent * indentSize) + lineText
+        END IF
+
+        IF autoIndent THEN
+            indentLevel = currentIndent
+            IF __Formatter_ShouldIndentAfter(lineText) THEN indentLevel = indentLevel + 1
+        END IF
+    NEXT
+
+    Formatter_FormatText = formatted
 END FUNCTION
 
 FUNCTION __Formatter_BoolText$ (value AS _BYTE)
@@ -34,29 +230,6 @@ FUNCTION __Formatter_BuildFlags$ ()
         "-f:keywordlowercase=" + keywordLowercase
 END FUNCTION
 
-FUNCTION __Formatter_FindBootstrapExe$ ()
-    DIM sep AS STRING
-    DIM basePath AS STRING
-    DIM candidate AS STRING
-
-    IF INSTR(UCASE$(_OS$), "WIN") > 0 THEN sep = "\" ELSE sep = "/"
-
-    ' Prefer the rewrite binary itself at repo root (self-hosting once ready)
-    basePath = _STARTDIR$
-    candidate = basePath + sep + "qbx64"
-    IF _FILEEXISTS(candidate) THEN __Formatter_FindBootstrapExe = candidate: EXIT FUNCTION
-    candidate = basePath + sep + "qbx64.exe"
-    IF _FILEEXISTS(candidate) THEN __Formatter_FindBootstrapExe = candidate: EXIT FUNCTION
-
-    ' Fall back to og/qb64pe bootstrap compiler
-    candidate = basePath + sep + "og" + sep + "qb64pe" + sep + "qb64pe"
-    IF _FILEEXISTS(candidate) THEN __Formatter_FindBootstrapExe = candidate: EXIT FUNCTION
-    candidate = basePath + sep + "og" + sep + "qb64pe" + sep + "qb64pe.exe"
-    IF _FILEEXISTS(candidate) THEN __Formatter_FindBootstrapExe = candidate: EXIT FUNCTION
-
-    __Formatter_FindBootstrapExe = ""
-END FUNCTION
-
 SUB Formatter_Start (sourceFile AS STRING)
     Logger_Info "Formatter_Start: " + sourceFile
 
@@ -73,24 +246,17 @@ SUB Formatter_Start (sourceFile AS STRING)
         outputFile = sourceFile + "-output"
     END IF
 
-    DIM goldExe AS STRING: goldExe = __Formatter_FindBootstrapExe
-    IF _FILEEXISTS(goldExe) = 0 THEN
-        Logger_Error "Formatter backend not found: " + goldExe
-        Compiler_RequestAbort "Formatter backend not found"
-        EXIT SUB
-    END IF
+    DIM sourceText AS STRING
+    DIM formattedText AS STRING
+    DIM f AS LONG
 
-    DIM cmd AS STRING
-    cmd = __Formatter_Quote(goldExe) + " -y -m " + __Formatter_BuildFlags + " " + __Formatter_Quote(sourceFile) + " -o " + __Formatter_Quote(outputFile)
+    sourceText = _READFILE$(sourceFile)
+    formattedText = Formatter_FormatText(sourceText, _IIF(CLI_FormatKeywordStyle = 0, 1, CLI_FormatKeywordStyle), CLI_FormatAutoIndent, CLI_FormatAutoIndentSize)
 
-    Logger_Info "Executing formatter: " + cmd
-
-    DIM result AS LONG: result = SHELL(cmd)
-    IF result <> 0 THEN
-        Logger_Error "Formatting failed with code" + STR$(result)
-        Compiler_RequestAbort "Formatting failed"
-        EXIT SUB
-    END IF
+    f = FREEFILE
+    OPEN outputFile FOR OUTPUT AS #f
+    PRINT #f, formattedText;
+    CLOSE #f
 
     Logger_Info "Formatting finished successfully."
 END SUB

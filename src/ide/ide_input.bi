@@ -837,6 +837,7 @@ END SUB
 SUB __IDEInput_HandleEditKey (keyCode AS LONG)
     DIM insertText AS STRING
     DIM isCtrl AS _BYTE
+    DIM typedChar AS STRING
 
     isCtrl = _KEYDOWN(_KEY_LCTRL) _ORELSE _KEYDOWN(_KEY_RCTRL)
 
@@ -879,10 +880,15 @@ SUB __IDEInput_HandleEditKey (keyCode AS LONG)
             IDEBuffer_InsertText insertText
         CASE 13
             IDEBuffer_InsertLine
+            IDEBuffer_LiveFormatLine IDEBuffer_CurLine - 1
         CASE ELSE
             IF keyCode >= 32 AND keyCode <= 126 THEN
                 insertText = CHR$(keyCode)
                 IDEBuffer_InsertText insertText
+                typedChar = insertText
+                IF typedChar = " " _ORELSE typedChar = ":" _ORELSE typedChar = "," _ORELSE typedChar = ")" _ORELSE typedChar = "]" _ORELSE typedChar = ";" THEN
+                    IDEBuffer_LiveFormatLine IDEBuffer_CurLine
+                END IF
             END IF
     END SELECT
 

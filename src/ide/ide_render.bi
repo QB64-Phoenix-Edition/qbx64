@@ -489,7 +489,7 @@ SUB __IDERender_DrawStatus
         IF IDEState_PaneVisible THEN
             line3 = "Esc closes subwindow. F2 cycles Diagnostics/Help/Debug."
         ELSE
-            line3 = "F1 Help  F2 Pane  F3 Syntax  F4 Lint  F5 Format  F6 Run  F7/^S Save  F8 Focus  F9 Break  F10 Watch"
+            line3 = "F1 Help  F2 Pane  F3 Syntax  F4 Lint  F5 Run  F6 Format  F7/^S Save  F8 Focus  F9 Break  F10 Watch"
         END IF
     END IF
 

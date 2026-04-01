@@ -348,6 +348,33 @@ SUB IDEBuffer_InsertText (text AS STRING)
     NEXT
 END SUB
 
+SUB IDEBuffer_LiveFormatLine (lineNumber AS LONG)
+    DIM oldLine AS STRING
+    DIM newLine AS STRING
+    DIM cursorWasOnLine AS _BYTE
+    DIM oldLen AS LONG
+    DIM newLen AS LONG
+
+    IF lineNumber < 1 _ORELSE lineNumber > IDEBuffer_LineCount THEN EXIT SUB
+
+    oldLine = IDEBuffer_Lines(lineNumber)
+    newLine = Formatter_FormatLineLive(oldLine, 1)
+    IF newLine = oldLine THEN EXIT SUB
+
+    cursorWasOnLine = _IIF(IDEBuffer_CurLine = lineNumber, _TRUE, _FALSE)
+    oldLen = LEN(oldLine)
+    newLen = LEN(newLine)
+
+    IDEBuffer_Lines(lineNumber) = newLine
+    IDEBuffer_Dirty = _TRUE
+
+    IF cursorWasOnLine THEN
+        IF IDEBuffer_CurCol > newLen + 1 THEN IDEBuffer_CurCol = newLen + 1
+        IF IDEBuffer_CurCol < 1 THEN IDEBuffer_CurCol = 1
+        IDEBuffer_PrefCol = IDEBuffer_CurCol
+    END IF
+END SUB
+
 SUB IDEBuffer_Backspace
     IDEBuffer_DetachedScroll = _FALSE
     DIM mergeCol AS LONG
