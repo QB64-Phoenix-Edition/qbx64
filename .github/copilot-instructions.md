@@ -165,5 +165,9 @@ Track these known issues and fix them in priority order. Remove entries as they 
  ✅ **Legacy Test Cleanup**: Removed `tests/compile_tests/qb64pe/` and legacy categories `license`, `format`, `c`, `converter`, `dist`.
  ✅ **TUI Module Rewrite**: Replaced legacy Microsoft PDS toolbox modules in `src/ide/tui/General.bi`, `src/ide/tui/Menu.bi`, `src/ide/tui/Mouse.bi`, and `src/ide/tui/Window.bi` with modernized, lightweight modules and compatibility wrappers.
  ✅ **Compiler Fixes**: Previously completed optional argument codegen fix (removed legacy bitmask padding scheme) and GOSUB codegen fixes.
+ ✅ **IDE In-Process Workflows**: IDE syntax checks and build actions now use compiler entry points directly instead of shelling out to the executable.
+ ✅ **In-Memory Live Syntax Checks**: `IDEBack_LiveSyntaxCheck` no longer writes temporary source files to disk.
+ ✅ **Project Root Resolution**: CLI, preprocessor, and parser now walk parent directories from `_STARTDIR$` when resolving project-relative files and debug outputs.
+ ✅ **Test Harness Refresh**: Shell tests now resolve repo-root-relative compiler/result paths and tolerate missing `compilelog.txt` artifacts.
 - This is a long-term iterative rewrite.
 - Gold behavior is authoritative; gold implementation quality is not.

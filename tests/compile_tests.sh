@@ -4,11 +4,18 @@
 
 PREFIX="Compilation"
 
-RESULTS_DIR="./tests/results/$PREFIX"
+ROOT_DIR=$(cd "$(dirname "$0")/.." && pwd)
 
-mkdir -p $RESULTS_DIR
+RESULTS_DIR="$ROOT_DIR/tests/results/$PREFIX"
+
+mkdir -p "$RESULTS_DIR"
 
 QB64=$1
+
+case "$QB64" in
+    /*) QB64_PATH="$QB64" ;;
+    *) QB64_PATH="$ROOT_DIR/$QB64" ;;
+esac
 
 if ! command -v cp_if_exists >/dev/null 2>&1; then
     cp_if_exists ()
@@ -71,12 +78,12 @@ do
 
     # If a .err file exists, then this test is actually testing a compilation error
     testType="success"
-    if test -f "./tests/compile_tests/$category/$testName.err"; then
+    if test -f "$ROOT_DIR/tests/compile_tests/$category/$testName.err"; then
         testType="error"
     fi
 
-    # Clear out temp folder before next compile, avoids stale compilelog files
-    rm -fr ./internal/temp/*
+    # Clear out repo temp folder before next compile, avoids stale debug artifacts.
+    rm -fr "$ROOT_DIR/internal/temp"/*
 
     # Clean up existing EXE, so we don't use it by accident
     rm -f "$EXE"*
@@ -85,33 +92,33 @@ do
 
     # A .flags file contains any extra compiler flags to provide to QB64 for this test
     compilerFlags=
-    if test -f "./tests/compile_tests/$category/$testName.flags"; then
-        compilerFlags=$(cat "./tests/compile_tests/$category/$testName.flags")
+    if test -f "$ROOT_DIR/tests/compile_tests/$category/$testName.flags"; then
+        compilerFlags=$(cat "$ROOT_DIR/tests/compile_tests/$category/$testName.flags")
     fi
 
     # If the "compile-from-base" file exists, then this test should be compiled
     # from the ./qb64pe directory instead of the test directory
     compileFromBase=
-    if test -f "./tests/compile_tests/$category/$testName.compile-from-base"; then
+    if test -f "$ROOT_DIR/tests/compile_tests/$category/$testName.compile-from-base"; then
         compileFromBase=y
     fi
 
     if [ "$compileFromBase" == "y" ]; then
         # -m and -q make sure that we get predictable results
-        "$QB64" "-f:OptimizeCppProgram=true" "-f:StripDebugSymbols=false" $compilerFlags -q -m -x "./tests/compile_tests/$category/$testName.bas" -o "$EXE" 1>"$compileResultOutput"
+        "$QB64_PATH" "-f:OptimizeCppProgram=true" "-f:StripDebugSymbols=false" $compilerFlags -q -m -x "$ROOT_DIR/tests/compile_tests/$category/$testName.bas" -o "$EXE" >"$compileResultOutput" 2>&1
         ERR=$?
     else
         pushd . >/dev/null
-        cd "./tests/compile_tests/$category"
+        cd "$ROOT_DIR/tests/compile_tests/$category"
 
         # -m and -q make sure that we get predictable results
-        "../../../$QB64" "-f:OptimizeCppProgram=true" "-f:StripDebugSymbols=false" $compilerFlags -q -m -x "$testName.bas" -o "../../../$EXE" 1>"../../../$compileResultOutput"
+        "$QB64_PATH" "-f:OptimizeCppProgram=true" "-f:StripDebugSymbols=false" $compilerFlags -q -m -x "$testName.bas" -o "$EXE" >"$compileResultOutput" 2>&1
         ERR=$?
 
         popd >/dev/null
     fi
 
-    cp_if_exists ./internal/temp/compilelog.txt "$RESULTS_DIR/$category-$testName-compilelog.txt"
+    cp_if_exists "$ROOT_DIR/internal/temp/compilelog.txt" "$RESULTS_DIR/$category-$testName-compilelog.txt"
 
     if [ "$testType" == "success" ]; then
         (exit $ERR)
@@ -122,19 +129,19 @@ do
 
         # Some tests do not have an output or err file because they should
         # compile successfully but cannot be run on the build agents
-        if [ ! -f "./tests/compile_tests/$category/$testName.output" ]; then
+        if [ ! -f "$ROOT_DIR/tests/compile_tests/$category/$testName.output" ]; then
             continue
         fi
 
-        expectedResult="$(cat "./tests/compile_tests/$category/$testName.output")"
+        expectedResult="$(cat "$ROOT_DIR/tests/compile_tests/$category/$testName.output")"
 
         pushd . > /dev/null
-        cd "./tests/compile_tests/$category"
+        cd "$ROOT_DIR/tests/compile_tests/$category"
         testResult=$(\
             QB64PE_LOG_HANDLERS=file \
             QB64PE_LOG_SCOPES="qb64,libqb,libqb-image,libqb-audio" \
-            QB64PE_LOG_FILE_PATH="../../../$RESULTS_DIR/$category-$testName-log.txt" \
-            $LNX_PREFIX "../../../$EXE" "../../../$RESULTS_DIR" "$category-$testName" 2>&1)
+            QB64PE_LOG_FILE_PATH="$RESULTS_DIR/$category-$testName-log.txt" \
+            $LNX_PREFIX "$EXE" "$RESULTS_DIR" "$category-$testName" 2>&1)
         ERR=$?
         popd > /dev/null
 
@@ -160,9 +167,9 @@ do
         ! test -f "$EXE"
         assert_success_named "Exe exists" "'$category-$testName - output' exists, it should not!" show_failure "$category" "$testName"
 
-        expectedErr="$(cat "./tests/compile_tests/$category/$testName.err")"
+        expectedErr="$(cat "$ROOT_DIR/tests/compile_tests/$category/$testName.err")"
 
-        diffResult=$(diff -y "./tests/compile_tests/$category/$testName.err" "$compileResultOutput")
+        diffResult=$(diff -y "$ROOT_DIR/tests/compile_tests/$category/$testName.err" "$compileResultOutput")
         assert_success_named "Error result" "Error reporting is wrong:" echo "$diffResult"
     fi
-done < <(find "./tests/compile_tests$CATEGORY" -name "$TESTS_TO_RUN" -print)
+    done < <(find "$ROOT_DIR/tests/compile_tests$CATEGORY" -name "$TESTS_TO_RUN" -print)

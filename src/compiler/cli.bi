@@ -74,6 +74,60 @@ FUNCTION __CLI_GetDirectoryPath$ (filePath AS STRING)
     __CLI_GetDirectoryPath = ""
 END FUNCTION
 
+FUNCTION __CLI_IsAbsolutePath%% (filePath AS STRING)
+    IF LEN(filePath) = 0 THEN EXIT FUNCTION
+
+    DIM firstChar AS STRING: firstChar = LEFT$(filePath, 1)
+    IF firstChar = "/" _ORELSE firstChar = "\" THEN
+        __CLI_IsAbsolutePath = _TRUE
+        EXIT FUNCTION
+    END IF
+
+    IF LEN(filePath) >= 2 THEN
+        IF MID$(filePath, 2, 1) = ":" THEN __CLI_IsAbsolutePath = _TRUE
+    END IF
+END FUNCTION
+
+FUNCTION __CLI_GetParentDir$ (path AS STRING)
+    DIM normalizedPath AS STRING: normalizedPath = path
+
+    DO WHILE LEN(normalizedPath) > 0
+        DIM tail AS STRING: tail = RIGHT$(normalizedPath, 1)
+        IF tail = "/" _ORELSE tail = "\" THEN
+            normalizedPath = LEFT$(normalizedPath, LEN(normalizedPath) - 1)
+        ELSE
+            EXIT DO
+        END IF
+    LOOP
+
+    DIM i AS LONG
+    FOR i = LEN(normalizedPath) TO 1 STEP -1
+        DIM c AS STRING: c = MID$(normalizedPath, i, 1)
+        IF c = "/" _ORELSE c = "\" THEN
+            __CLI_GetParentDir = LEFT$(normalizedPath, i)
+            EXIT FUNCTION
+        END IF
+    NEXT
+END FUNCTION
+
+FUNCTION __CLI_GetProjectRoot$ ()
+    DIM candidate AS STRING: candidate = _STARTDIR$
+    DIM i AS LONG
+
+    FOR i = 1 TO 10
+        IF _FILEEXISTS(candidate + "lib/src/qbx64.hpp") _ANDALSO _DIREXISTS(candidate + "lib/rtl") _ANDALSO _DIREXISTS(candidate + "inc") THEN
+            __CLI_GetProjectRoot = candidate
+            EXIT FUNCTION
+        END IF
+
+        DIM parentDir AS STRING: parentDir = __CLI_GetParentDir(candidate)
+        IF LEN(parentDir) = 0 _ORELSE parentDir = candidate THEN EXIT FOR
+        candidate = parentDir
+    NEXT
+
+    __CLI_GetProjectRoot = _STARTDIR$
+END FUNCTION
+
 SUB CLI_Parse
     __CLI_InitDefaults
     DIM i AS LONG: i = 1
@@ -126,14 +180,22 @@ SUB CLI_Parse
 END SUB
 
 SUB CLI_NormalizePaths
-    IF LEN(CLI_SourceFile) > 0 _ANDALSO _FILEEXISTS(_STARTDIR$ + CLI_SourceFile) THEN
-        CLI_SourceFile = _STARTDIR$ + CLI_SourceFile
+    DIM projectRoot AS STRING: projectRoot = __CLI_GetProjectRoot
+
+    IF LEN(CLI_SourceFile) > 0 _ANDALSO __CLI_IsAbsolutePath(CLI_SourceFile) = 0 THEN
+        IF _FILEEXISTS(_STARTDIR$ + CLI_SourceFile) THEN
+            CLI_SourceFile = _STARTDIR$ + CLI_SourceFile
+        ELSEIF _FILEEXISTS(projectRoot + CLI_SourceFile) THEN
+            CLI_SourceFile = projectRoot + CLI_SourceFile
+        END IF
     END IF
 
-    IF LEN(CLI_OutputFile) > 0 THEN
+    IF LEN(CLI_OutputFile) > 0 _ANDALSO __CLI_IsAbsolutePath(CLI_OutputFile) = 0 THEN
         DIM outputDir AS STRING: outputDir = __CLI_GetDirectoryPath(CLI_OutputFile)
         IF LEN(outputDir) > 0 _ANDALSO _DIREXISTS(_STARTDIR$ + outputDir) THEN
             CLI_OutputFile = _STARTDIR$ + CLI_OutputFile
+        ELSEIF LEN(outputDir) > 0 _ANDALSO _DIREXISTS(projectRoot + outputDir) THEN
+            CLI_OutputFile = projectRoot + CLI_OutputFile
         END IF
     END IF
 END SUB

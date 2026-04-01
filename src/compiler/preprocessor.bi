@@ -28,8 +28,8 @@ DIM SHARED __Preprocessor_DefineCount AS LONG
 REDIM SHARED __Preprocessor_Stack(0 TO 100) AS Preprocessor_StackEntry
 DIM SHARED __Preprocessor_StackPtr AS LONG
 
-REDIM SHARED __Preprocessor_IncludedFiles(0 TO 100) AS STRING
-DIM SHARED __Preprocessor_IncludedFileCount AS LONG
+REDIM SHARED __Preprocessor_IncludeOnceFiles(0 TO 100) AS STRING
+DIM SHARED __Preprocessor_IncludeOnceFileCount AS LONG
 DIM SHARED __Preprocessor_ColorSet AS LONG
 DIM SHARED __Preprocessor_OsText AS STRING
 DIM SHARED __Preprocessor_IsWindows AS _BYTE
@@ -51,6 +51,130 @@ FUNCTION __Preprocessor_GetLastPathSeparatorPos%% (filePath AS STRING)
             EXIT FUNCTION
         END IF
     NEXT
+END FUNCTION
+
+FUNCTION __Preprocessor_GetParentDir$ (path AS STRING)
+    DIM normalizedPath AS STRING: normalizedPath = path
+
+    DO WHILE LEN(normalizedPath) > 0
+        DIM tail AS STRING: tail = RIGHT$(normalizedPath, 1)
+        IF tail = "/" _ORELSE tail = "\" THEN
+            normalizedPath = LEFT$(normalizedPath, LEN(normalizedPath) - 1)
+        ELSE
+            EXIT DO
+        END IF
+    LOOP
+
+    DIM i AS LONG
+    FOR i = LEN(normalizedPath) TO 1 STEP -1
+        DIM ch AS STRING: ch = MID$(normalizedPath, i, 1)
+        IF ch = "/" _ORELSE ch = "\" THEN
+            __Preprocessor_GetParentDir = LEFT$(normalizedPath, i)
+            EXIT FUNCTION
+        END IF
+    NEXT
+END FUNCTION
+
+FUNCTION __Preprocessor_NormalizePathCanonical$ (filePath AS STRING)
+    ' Normalize a path to canonical form by resolving . and .. components
+    ' Handles both / and \ separators, preserves drive letters on Windows
+    
+    IF LEN(filePath) = 0 THEN EXIT FUNCTION
+    
+    ' Normalize separators to forward slashes for processing
+    DIM normalized AS STRING: normalized = filePath
+    DIM i AS LONG
+    FOR i = 1 TO LEN(normalized)
+        IF MID$(normalized, i, 1) = "\" THEN
+            MID$(normalized, i, 1) = "/"
+        END IF
+    NEXT
+    
+    ' Remove trailing slashes
+    DO WHILE LEN(normalized) > 0 _ANDALSO RIGHT$(normalized, 1) = "/"
+        normalized = LEFT$(normalized, LEN(normalized) - 1)
+    LOOP
+    
+    ' Preserve root (/, C:/, etc.)
+    DIM root AS STRING: root = ""
+    IF LEFT$(normalized, 1) = "/" THEN
+        root = "/"
+        normalized = MID$(normalized, 2)
+    ELSEIF LEN(normalized) >= 2 _ANDALSO MID$(normalized, 2, 1) = ":" THEN
+        root = LEFT$(normalized, 2) + "/"
+        normalized = MID$(normalized, 4)
+    END IF
+    
+    ' Split by /, process components
+    REDIM components(1 TO 500) AS STRING
+    DIM compCount AS LONG: compCount = 0
+    DIM currentPos AS LONG: currentPos = 1
+    
+    DO WHILE currentPos <= LEN(normalized)
+        DIM slashPos AS LONG: slashPos = INSTR(currentPos, normalized, "/")
+        DIM component AS STRING
+        
+        IF slashPos = 0 THEN
+            component = MID$(normalized, currentPos)
+            currentPos = LEN(normalized) + 1
+        ELSE
+            component = MID$(normalized, currentPos, slashPos - currentPos)
+            currentPos = slashPos + 1
+        END IF
+        
+        IF component = "" _ORELSE component = "." THEN
+            ' Skip empty components and "."
+        ELSEIF component = ".." THEN
+            ' Pop previous component if not empty
+            IF compCount > 0 THEN compCount = compCount - 1
+        ELSE
+            ' Add normal component
+            compCount = compCount + 1
+            IF compCount > UBOUND(components) THEN
+                REDIM _PRESERVE components(1 TO UBOUND(components) + 100) AS STRING
+            END IF
+            components(compCount) = component
+        END IF
+    LOOP
+    
+    ' Rebuild path
+    DIM result AS STRING: result = root
+    FOR i = 1 TO compCount
+        result = result + components(i)
+        IF i < compCount THEN result = result + "/"
+    NEXT
+    
+    __Preprocessor_NormalizePathCanonical = result
+END FUNCTION
+
+FUNCTION __Preprocessor_GetProjectRoot$ ()
+    DIM candidate AS STRING: candidate = _CWD$
+    IF LEN(candidate) = 0 THEN candidate = _STARTDIR$
+    DIM i AS LONG
+
+    FOR i = 1 TO 10
+        DIM probeCandidate AS STRING: probeCandidate = candidate
+        IF LEN(probeCandidate) > 0 THEN
+            DIM tail AS STRING: tail = RIGHT$(probeCandidate, 1)
+            IF tail <> "/" _ANDALSO tail <> "\" THEN probeCandidate = probeCandidate + "/"
+        END IF
+
+        IF _FILEEXISTS(probeCandidate + "lib/src/qbx64.hpp") _ANDALSO _DIREXISTS(probeCandidate + "lib/rtl") _ANDALSO _DIREXISTS(probeCandidate + "inc") THEN
+            __Preprocessor_GetProjectRoot = probeCandidate
+            EXIT FUNCTION
+        END IF
+
+        DIM parentDir AS STRING: parentDir = __Preprocessor_GetParentDir(candidate)
+        IF LEN(parentDir) = 0 _ORELSE parentDir = candidate THEN EXIT FOR
+        candidate = parentDir
+    NEXT
+
+    __Preprocessor_GetProjectRoot = _CWD$
+    IF LEN(__Preprocessor_GetProjectRoot) = 0 THEN __Preprocessor_GetProjectRoot = _STARTDIR$
+    IF LEN(__Preprocessor_GetProjectRoot) > 0 THEN
+        DIM finalTail AS STRING: finalTail = RIGHT$(__Preprocessor_GetProjectRoot, 1)
+        IF finalTail <> "/" _ANDALSO finalTail <> "\" THEN __Preprocessor_GetProjectRoot = __Preprocessor_GetProjectRoot + "/"
+    END IF
 END FUNCTION
 
 FUNCTION __Preprocessor_ResolveIncludePath$ (includeFile AS STRING, includingFile AS STRING)
@@ -85,10 +209,39 @@ FUNCTION __Preprocessor_ResolveIncludePath$ (includeFile AS STRING, includingFil
         EXIT FUNCTION
     END IF
 
-    IF _FILEEXISTS(_STARTDIR$ + includeFile) THEN
-        __Preprocessor_ResolveIncludePath = _STARTDIR$ + includeFile
+    DIM includeForRoot AS STRING: includeForRoot = includeFile
+    IF LEN(includeForRoot) >= 2 THEN
+        DIM leadTwo AS STRING: leadTwo = LEFT$(includeForRoot, 2)
+        IF leadTwo = "./" _ORELSE leadTwo = ".\" THEN includeForRoot = MID$(includeForRoot, 3)
+    END IF
+
+    DIM projectRoot AS STRING: projectRoot = __Preprocessor_GetProjectRoot
+    IF _FILEEXISTS(projectRoot + includeForRoot) THEN
+        __Preprocessor_ResolveIncludePath = projectRoot + includeForRoot
         EXIT FUNCTION
     END IF
+
+    ' Fallback: search from _STARTDIR$ and its parents for compiler-relative include paths.
+    DIM searchDir AS STRING: searchDir = _CWD$
+    IF LEN(searchDir) = 0 THEN searchDir = _STARTDIR$
+    DIM i AS LONG
+    FOR i = 1 TO 10
+        DIM probeDir AS STRING: probeDir = searchDir
+        IF LEN(probeDir) > 0 THEN
+            DIM probeTail AS STRING: probeTail = RIGHT$(probeDir, 1)
+            IF probeTail <> "/" _ANDALSO probeTail <> "\" THEN probeDir = probeDir + "/"
+        END IF
+
+        DIM probePath AS STRING: probePath = probeDir + includeForRoot
+        IF _FILEEXISTS(probePath) THEN
+            __Preprocessor_ResolveIncludePath = probePath
+            EXIT FUNCTION
+        END IF
+
+        DIM parentDir AS STRING: parentDir = __Preprocessor_GetParentDir(searchDir)
+        IF LEN(parentDir) = 0 _ORELSE parentDir = searchDir THEN EXIT FOR
+        searchDir = parentDir
+    NEXT
 
     __Preprocessor_ResolveIncludePath = includeFile
 END FUNCTION
@@ -140,8 +293,8 @@ SUB Preprocessor_Reset
     __Preprocessor_StackPtr = 0
     __Preprocessor_Stack(0).isSkipping = _FALSE
     __Preprocessor_Stack(0).hasMetCondition = _TRUE
-    __Preprocessor_IncludedFileCount = 0
-    REDIM __Preprocessor_IncludedFiles(0 TO 100) AS STRING
+    __Preprocessor_IncludeOnceFileCount = 0
+    REDIM __Preprocessor_IncludeOnceFiles(0 TO 100) AS STRING
     __Preprocessor_ColorSet = 0
     __Preprocessor_ConsoleMode = 0
     __Preprocessor_ScreenHide = _FALSE
@@ -165,6 +318,22 @@ SUB Preprocessor_Reset
     __Preprocessor_SetDefine "32BIT", _IIF(__Preprocessor_Is32Bit, "-1", "0")
     __Preprocessor_SetDefine "64BIT", _IIF(__Preprocessor_Is32Bit, "0", "-1")
     __Preprocessor_SetDefine "_ARM_", _IIF(__Preprocessor_IsArm, "-1", "0")
+END SUB
+
+SUB __Preprocessor_RegisterIncludeOnce (normFileName AS STRING)
+    IF LEN(normFileName) = 0 THEN EXIT SUB
+
+    DIM i AS LONG
+    FOR i = 1 TO __Preprocessor_IncludeOnceFileCount
+        IF __Preprocessor_IncludeOnceFiles(i) = normFileName THEN EXIT SUB
+    NEXT
+
+    __Preprocessor_IncludeOnceFileCount = __Preprocessor_IncludeOnceFileCount + 1
+    IF __Preprocessor_IncludeOnceFileCount > UBOUND(__Preprocessor_IncludeOnceFiles) THEN
+        REDIM _PRESERVE __Preprocessor_IncludeOnceFiles(0 TO UBOUND(__Preprocessor_IncludeOnceFiles) + 100) AS STRING
+    END IF
+
+    __Preprocessor_IncludeOnceFiles(__Preprocessor_IncludeOnceFileCount) = normFileName
 END SUB
 
 FUNCTION __Preprocessor_PathEndsWith%% (fileName AS STRING, leafName AS STRING)
@@ -387,7 +556,7 @@ FUNCTION __Preprocessor_ReadNextLineFromText$ (textBuffer AS STRING, cursorPos A
     END IF
 END FUNCTION
 
-SUB __Preprocessor_ProcessResolvedText (resolvedFileName AS STRING, sourceText AS STRING)
+SUB __Preprocessor_ProcessResolvedText (resolvedFileName AS STRING, sourceText AS STRING, normFileName AS STRING)
     DIM currentLineNumber AS LONG
     DIM textCursor AS LONG
     DIM textLength AS LONG
@@ -564,7 +733,9 @@ SUB __Preprocessor_ProcessResolvedText (resolvedFileName AS STRING, sourceText A
                     END IF
                 END IF
             ELSEIF metaContentUpper = "INCLUDEONCE" THEN
-                ' Handled at the start of Preprocessor_Process
+                IF NOT __Preprocessor_Stack(__Preprocessor_StackPtr).isSkipping THEN
+                    __Preprocessor_RegisterIncludeOnce normFileName
+                END IF
             END IF
         ELSE
             ' Regular line
@@ -666,28 +837,21 @@ END FUNCTION
 SUB Preprocessor_Process (fileName AS STRING)
     DIM resolvedFileName AS STRING: resolvedFileName = __Preprocessor_ResolveIncludePath(fileName, "")
 
-    ' Normalize path to avoid double-including the same file with different paths
-    ' This is a simple normalization for now
-    DIM normFileName AS STRING: normFileName = resolvedFileName ' TODO: Get absolute path
+    ' Normalize path to canonical form for $INCLUDEONCE checking
+    DIM normFileName AS STRING: normFileName = __Preprocessor_NormalizePathCanonical(resolvedFileName)
 
-    ' Check for $INCLUDEONCE
+    ' Skip only files that previously declared $INCLUDEONCE
     DIM i AS LONG
-    FOR i = 1 TO __Preprocessor_IncludedFileCount
-        IF __Preprocessor_IncludedFiles(i) = normFileName THEN
+    FOR i = 1 TO __Preprocessor_IncludeOnceFileCount
+        IF __Preprocessor_IncludeOnceFiles(i) = normFileName THEN
             Logger_Trace "Skipping already included file: " + normFileName
             EXIT SUB
         END IF
     NEXT
 
-    __Preprocessor_IncludedFileCount = __Preprocessor_IncludedFileCount + 1
-    IF __Preprocessor_IncludedFileCount > UBOUND(__Preprocessor_IncludedFiles) THEN
-        REDIM _PRESERVE __Preprocessor_IncludedFiles(0 TO UBOUND(__Preprocessor_IncludedFiles) + 100) AS STRING
-    END IF
-    __Preprocessor_IncludedFiles(__Preprocessor_IncludedFileCount) = normFileName
-
     Logger_Trace "Preprocessing: " + resolvedFileName
 
-    __Preprocessor_ProcessResolvedText resolvedFileName, _READFILE$(resolvedFileName)
+    __Preprocessor_ProcessResolvedText resolvedFileName, _READFILE$(resolvedFileName), normFileName
 END SUB
 
 SUB Preprocessor_ProcessText (sourceText AS STRING, virtualFileName AS STRING)
@@ -703,19 +867,13 @@ SUB Preprocessor_ProcessText (sourceText AS STRING, virtualFileName AS STRING)
 
     normFileName = resolvedFileName
 
-    FOR i = 1 TO __Preprocessor_IncludedFileCount
-        IF __Preprocessor_IncludedFiles(i) = normFileName THEN
+    FOR i = 1 TO __Preprocessor_IncludeOnceFileCount
+        IF __Preprocessor_IncludeOnceFiles(i) = normFileName THEN
             Logger_Trace "Skipping already included file: " + normFileName
             EXIT SUB
         END IF
     NEXT
 
-    __Preprocessor_IncludedFileCount = __Preprocessor_IncludedFileCount + 1
-    IF __Preprocessor_IncludedFileCount > UBOUND(__Preprocessor_IncludedFiles) THEN
-        REDIM _PRESERVE __Preprocessor_IncludedFiles(0 TO UBOUND(__Preprocessor_IncludedFiles) + 100) AS STRING
-    END IF
-    __Preprocessor_IncludedFiles(__Preprocessor_IncludedFileCount) = normFileName
-
     Logger_Trace "Preprocessing (in-memory): " + resolvedFileName
-    __Preprocessor_ProcessResolvedText resolvedFileName, sourceText
+    __Preprocessor_ProcessResolvedText resolvedFileName, sourceText, normFileName
 END SUB

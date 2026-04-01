@@ -502,6 +502,46 @@ FUNCTION __Parser_GetSourceLine$ (fileName AS STRING, lineNumber AS LONG)
     __Parser_GetSourceLine = ""
 END FUNCTION
 
+FUNCTION __Parser_GetParentDir$ (path AS STRING)
+    DIM normalizedPath AS STRING: normalizedPath = path
+
+    DO WHILE LEN(normalizedPath) > 0
+        DIM tail AS STRING: tail = RIGHT$(normalizedPath, 1)
+        IF tail = "/" _ORELSE tail = "\" THEN
+            normalizedPath = LEFT$(normalizedPath, LEN(normalizedPath) - 1)
+        ELSE
+            EXIT DO
+        END IF
+    LOOP
+
+    DIM i AS LONG
+    FOR i = LEN(normalizedPath) TO 1 STEP -1
+        DIM c AS STRING: c = MID$(normalizedPath, i, 1)
+        IF c = "/" _ORELSE c = "\" THEN
+            __Parser_GetParentDir = LEFT$(normalizedPath, i)
+            EXIT FUNCTION
+        END IF
+    NEXT
+END FUNCTION
+
+FUNCTION __Parser_GetProjectRoot$ ()
+    DIM candidate AS STRING: candidate = _STARTDIR$
+    DIM i AS LONG
+
+    FOR i = 1 TO 10
+        IF _FILEEXISTS(candidate + "lib/src/qbx64.hpp") _ANDALSO _DIREXISTS(candidate + "lib/rtl") _ANDALSO _DIREXISTS(candidate + "inc") THEN
+            __Parser_GetProjectRoot = candidate
+            EXIT FUNCTION
+        END IF
+
+        DIM parentDir AS STRING: parentDir = __Parser_GetParentDir(candidate)
+        IF LEN(parentDir) = 0 _ORELSE parentDir = candidate THEN EXIT FOR
+        candidate = parentDir
+    NEXT
+
+    __Parser_GetProjectRoot = _STARTDIR$
+END FUNCTION
+
 SUB __Parser_ReportErrorWithFormat (message AS STRING, tokenIdx AS LONG, includeFormattedCause AS _BYTE, useFormattedLineText AS _BYTE)
     DIM errorToken AS LONG: errorToken = tokenIdx
     IF errorToken < 1 THEN errorToken = 1
@@ -4789,10 +4829,13 @@ SUB Parser_Parse
     __Parser_ValidateLabelReferences
     __Parser_ValidateDataLabelReferences
     
-    DIM fAST AS LONG: fAST = FREEFILE
-    OPEN "internal/temp/ast.txt" FOR OUTPUT AS #fAST
-    __Parser_DumpAstNode Parser_ASTRoot, fAST, 0
-    CLOSE #fAST
+    DIM astPath AS STRING: astPath = __Parser_GetProjectRoot + "internal/temp/ast.txt"
+    IF _DIREXISTS(__Parser_GetProjectRoot + "internal/temp") THEN
+        DIM fAST AS LONG: fAST = FREEFILE
+        OPEN astPath FOR OUTPUT AS #fAST
+        __Parser_DumpAstNode Parser_ASTRoot, fAST, 0
+        CLOSE #fAST
+    END IF
     
     Logger_Info "Parsed" + STR$(Parser_NodeCount) + " nodes."
 END SUB

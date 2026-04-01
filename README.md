@@ -19,6 +19,10 @@ The project is under active development. Key milestones achieved so far:
 - **Raylib Integration:** The graphics engine is now based on Raylib, with core drawing primitives (`SCREEN`, `PSET`, `LINE`, `CIRCLE`) implemented.
 - **Strict Naming Conventions:** A clear and consistent naming scheme is enforced for both the C++ runtime and the generated BASIC code, ensuring uniqueness and readability.
 - **Build System:** The `Makefile` has been modernized to support the new architecture, including optimization flags.
+- **Integrated IDE Workflows:** IDE syntax checks and build/run actions now call the in-process compiler pipeline instead of shelling out to legacy tools.
+- **In-Memory Live Syntax:** The editor's live syntax check no longer writes temporary source files to disk.
+- **Project-Root-Aware Paths:** Compiler and preprocessor path resolution now walk parent directories so tests and nested invocations resolve `inc/`, `lib/`, and project-relative includes correctly.
+- **Native Formatting Path:** Formatting no longer depends on the OG formatter and uses rewrite-native formatter logic.
 
 ## How to Build
 
@@ -66,5 +70,5 @@ To compile a BASIC file, use the following command:
 
 1. Complete `REDIM` and dynamic array behavior parity, including parser/symbol pipeline updates.
 2. Continue replacing legacy TUI toolbox modules under `src/ide/tui/` with rewrite-native modules that support resize-aware layouts.
-3. Expand compile tests for rewrite-only behaviors and remove remaining assumptions tied to legacy `internal/temp/compilelog.txt` output.
+3. Expand compile and QBasic smoke coverage for rewrite-only behaviors and keep the shell harness aligned with the rewrite compiler's optional debug artifacts.
 4. Keep generated C++ naming and source placement behavior aligned with the rewrite architecture (`random.cpp` near source input).

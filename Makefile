@@ -66,9 +66,14 @@ compiler: $(COMPILER_BIN)
 $(COMPILER_BIN): $(COMPILER_SRCS)
 	og/qb64pe/qb64pe -x -e -w -q src/qbx64.bas -o $(COMPILER_BIN)
 
+ifeq ($(OS_NAME),Windows)
+TEST_CMD := pwsh -NoProfile -ExecutionPolicy Bypass -File ./tests/run_tests.ps1
+else
+TEST_CMD := ./tests/run_tests.sh
+endif
 
 test: compiler
-	./tests/run_tests.sh
+	$(TEST_CMD)
 
 clean:
 	-$(RM) $(call FIXPATH,$(COMPILER_BIN))

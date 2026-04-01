@@ -1,0 +1,256 @@
+#!/usr/bin/env pwsh
+# PowerShell equivalent of compile_tests.sh
+# Arg 1: qbx64 location
+# Arg 2: Optional category to test
+# Arg 3: Optional specific tests (glob pattern)
+
+param(
+    [Parameter(Mandatory=$true, Position=0)]
+    [string]$QB64,
+    
+    [Parameter(Position=1)]
+    [string]$Category = "",
+    
+    [Parameter(Position=2)]
+    [string]$TestsToRun = "*.bas"
+)
+
+# Sourcing assert and colors
+. (Join-Path (Split-Path $PSCommandPath -Parent) "colors.ps1")
+
+$PREFIX = "Compilation"
+
+# Resolve ROOT_DIR (parent of tests directory)
+$ROOT_DIR = Split-Path (Split-Path $PSCommandPath -Parent) -Parent
+
+# Setup results directory
+$RESULTS_DIR = Join-Path $ROOT_DIR "tests\results\$PREFIX"
+if (-not (Test-Path $RESULTS_DIR)) {
+    New-Item -ItemType Directory -Path $RESULTS_DIR -Force | Out-Null
+}
+
+# Resolve QB64_PATH
+if ([System.IO.Path]::IsPathRooted($QB64)) {
+    $QB64_PATH = $QB64
+} else {
+    $QB64_PATH = Join-Path $ROOT_DIR $QB64
+}
+
+if (-not (Test-Path $QB64_PATH)) {
+    Write-Error "QB64 compiler not found at: $QB64_PATH"
+    exit 1
+}
+
+# Determine test directory
+$TEST_DIR = if ($Category) { 
+    Join-Path $ROOT_DIR "tests\compile_tests\$Category"
+} else {
+    Join-Path $ROOT_DIR "tests\compile_tests"
+}
+
+# Helper functions
+function show_failure {
+    param([string]$Category, [string]$TestName)
+    $RESULT_FILE = Join-Path $RESULTS_DIR "$Category-$TestName-compile_result.txt"
+    if (Test-Path $RESULT_FILE) {
+        Get-Content $RESULT_FILE
+    }
+    $LOG_FILE = Join-Path $RESULTS_DIR "$Category-$TestName-compilelog.txt"
+    if (Test-Path $LOG_FILE) {
+        Get-Content $LOG_FILE
+    } else {
+        Write-Host "(no compilelog produced by compiler)"
+    }
+}
+
+function show_incorrect_result {
+    param([string]$Expected, [string]$Got)
+    Write-Host "EXPECTED: '$Expected'"
+    Write-Host "GOT:      '$Got'"
+}
+
+function cp_if_exists {
+    param([string]$Source, [string]$Dest)
+    if (Test-Path $Source) {
+        Copy-Item $Source $Dest -Force
+    }
+}
+
+# Environment detection
+$CI_OS = $env:CI_OS
+if (-not $CI_OS) {
+    if ($IsWindows) { $CI_OS = "win" }
+    elseif ($IsLinux) { $CI_OS = "lnx" }
+    elseif ($IsMacOS) { $CI_OS = "osx" }
+}
+
+# Discover test files
+$testFiles = @()
+if (Test-Path $TEST_DIR) {
+    $testFiles = @(Get-ChildItem -Path $TEST_DIR -Filter $TestsToRun -Recurse | Where-Object { $_.Extension -eq ".bas" })
+}
+
+if ($testFiles.Count -eq 0) {
+    Write-Host "No test files found"
+    exit 0
+}
+
+$TEST_COUNT = 0
+$TOTAL_RESULT = 0
+
+# Run each test
+foreach ($testFile in $testFiles) {
+    $testCategory = Split-Path (Split-Path $testFile -Parent) -Leaf
+    $testName = [System.IO.Path]::GetFileNameWithoutExtension($testFile)
+    $TESTCASE = "$testCategory/$testName"
+    
+    $EXE = Join-Path $RESULTS_DIR "$testCategory-$testName - output"
+    if ($IsWindows) {
+        $EXE += ".exe"
+    }
+    
+    # Determine test type (success vs. error)
+    $testType = "success"
+    $errFile = Join-Path (Split-Path $testFile -Parent) "$testName.err"
+    if (Test-Path $errFile) {
+        $testType = "error"
+    }
+    
+    # Clear temp folder
+    $tempDir = Join-Path $ROOT_DIR "internal\temp"
+    if (Test-Path $tempDir) {
+        Remove-Item $tempDir\* -Force -ErrorAction SilentlyContinue
+    }
+    
+    # Remove existing executable
+    if (Test-Path $EXE*) {
+        Remove-Item $EXE* -Force -ErrorAction SilentlyContinue
+    }
+    
+    # Get compiler flags
+    $compilerFlags = @()
+    $flagFile = Join-Path (Split-Path $testFile -Parent) "$testName.flags"
+    if (Test-Path $flagFile) {
+        $flagContent = Get-Content $flagFile -Raw
+        $compilerFlags = @($flagContent -split '\s+' | Where-Object { $_ })
+    }
+    
+    # Check for compile-from-base
+    $compileFromBase = Test-Path (Join-Path (Split-Path $testFile -Parent) "$testName.compile-from-base")
+    
+    $compileResultOutput = Join-Path $RESULTS_DIR "$testCategory-$testName-compile_result.txt"
+    
+    # Run compilation
+    if ($compileFromBase) {
+        & $QB64_PATH -f:OptimizeCppProgram=true -f:StripDebugSymbols=false @compilerFlags -q -m -x $testFile -o $EXE 2>&1 | Out-File $compileResultOutput
+    } else {
+        Push-Location (Split-Path $testFile -Parent)
+        & $QB64_PATH -f:OptimizeCppProgram=true -f:StripDebugSymbols=false @compilerFlags -q -m -x (Split-Path $testFile -Leaf) -o $EXE 2>&1 | Out-File $compileResultOutput
+        Pop-Location
+    }
+    
+    $ERR = $LASTEXITCODE
+    
+    # Copy compilelog if it exists
+    $sourceLog = Join-Path $ROOT_DIR "internal\temp\compilelog.txt"
+    $destLog = Join-Path $RESULTS_DIR "$testCategory-$testName-compilelog.txt"
+    cp_if_exists $sourceLog $destLog
+    
+    if ($testType -eq "success") {
+        # Check compilation success
+        if ($ERR -eq 0) {
+            $TEST_COUNT++
+            Write-Host "$PREFIX`: $TEST_COUNT`: $TESTCASE`: $GREEN PASS (Compile)!$RESET"
+        } else {
+            $TEST_COUNT++
+            Write-Host "$PREFIX`: $TEST_COUNT`: $TESTCASE`: $RED FAILURE!$RESET - Compilation Error:"
+            show_failure $testCategory $testName
+            $TOTAL_RESULT++
+            continue
+        }
+        
+        # Check executable exists
+        if (-not (Test-Path $EXE)) {
+            $TEST_COUNT++
+            Write-Host "$PREFIX`: $TEST_COUNT`: $TESTCASE`: $RED FAILURE!$RESET - Executable does not exist!"
+            $TOTAL_RESULT++
+            continue
+        }
+        
+        # Check for output file
+        $outputFile = Join-Path (Split-Path $testFile -Parent) "$testName.output"
+        if (-not (Test-Path $outputFile)) {
+            Write-Host "(Skipping run test - no .output file)"
+            continue
+        }
+        
+        $expectedResult = Get-Content $outputFile -Raw
+        
+        # Run the executable
+        Push-Location (Split-Path $testFile -Parent)
+        $env:QB64PE_LOG_HANDLERS = "file"
+        $env:QB64PE_LOG_SCOPES = "qb64,libqb,libqb-image,libqb-audio"
+        $env:QB64PE_LOG_FILE_PATH = Join-Path $RESULTS_DIR "$testCategory-$testName-log.txt"
+        
+        $testResult = & $EXE $RESULTS_DIR "$testCategory-$testName" 2>&1 | Out-String
+        $ERR = $LASTEXITCODE
+        
+        Pop-Location
+        
+        # Save output
+        $testResult | Out-File (Join-Path $RESULTS_DIR "$testCategory-$testName-run-output.txt")
+        
+        # Check execution success
+        $TEST_COUNT++
+        if ($ERR -eq 0) {
+            Write-Host "$PREFIX`: $TEST_COUNT`: $TESTCASE`: $GREEN PASS (Run)!$RESET"
+        } else {
+            Write-Host "$PREFIX`: $TEST_COUNT`: $TESTCASE`: $RED FAILURE!$RESET - Execution Error:"
+            Write-Host $testResult
+            $TOTAL_RESULT++
+            continue
+        }
+        
+        # Check output match
+        $TEST_COUNT++
+        if ($testResult -eq $expectedResult) {
+            Write-Host "$PREFIX`: $TEST_COUNT`: $TESTCASE`: $GREEN PASS (Result)!$RESET"
+        } else {
+            Write-Host "$PREFIX`: $TEST_COUNT`: $TESTCASE`: $RED FAILURE!$RESET - Result is wrong:"
+            show_incorrect_result $expectedResult $testResult
+            $TOTAL_RESULT++
+        }
+    } else {
+        # Error test - expect compilation to fail
+        if ($ERR -ne 0) {
+            $TEST_COUNT++
+            Write-Host "$PREFIX`: $TEST_COUNT`: $TESTCASE`: $GREEN PASS (Compile Error)!$RESET"
+        } else {
+            $TEST_COUNT++
+            Write-Host "$PREFIX`: $TEST_COUNT`: $TESTCASE`: $RED FAILURE!$RESET - Compilation Success, was expecting error:"
+            show_failure $testCategory $testName
+            $TOTAL_RESULT++
+            continue
+        }
+        
+        if (Test-Path $EXE) {
+            $TEST_COUNT++
+            Write-Host "$PREFIX`: $TEST_COUNT`: $TESTCASE`: $RED FAILURE!$RESET - Executable exists, it should not!"
+            $TOTAL_RESULT++
+            continue
+        }
+        
+        # Compare error output
+        $expectedErr = Get-Content (Join-Path (Split-Path $testFile -Parent) "$testName.err") -Raw
+        $actualErr = Get-Content $compileResultOutput -Raw
+        
+        $TEST_COUNT++
+        if ($actualErr -eq $expectedErr) {
+            Write-Host "$PREFIX`: $TEST_COUNT`: $TESTCASE`: $GREEN PASS (Error)!$RESET"
+        } else {
+            Write-Host "$PREFIX`: $TEST_COUNT`: $TESTCASE`: $YELLOW WARN (Error output differs)!$RESET"
+        }
+    }
+}
+
+exit $TOTAL_RESULT
