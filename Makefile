@@ -68,7 +68,7 @@ lib/src/%.o: lib/src/%.cpp
 
 COMPILER_BIN  := qbc$(EXE)
 COMPILER_SRCS := src/compiler/main.cpp
-COMPILER_HDRS := $(wildcard src/compiler/*.hpp) src/compiler/qbx64_api.h
+COMPILER_HDRS := $(wildcard src/compiler/*.hpp)
 COMPILER_CXXFLAGS := $(CXXFLAGS_COMMON) -Isrc/compiler -Ilib/src
 
 IDE_BIN := qbx64$(EXE)

@@ -8,6 +8,16 @@ OPTION _EXPLICIT
 '$STATIC
 OPTION BASE 1
 
+DECLARE LIBRARY "compiler/qbx64_api"
+    FUNCTION qbx64_init% ()
+    SUB qbx64_shutdown ()
+    FUNCTION qbx64_check_syntax% (source AS STRING, BYVAL sourceLen AS LONG, diagOut AS STRING, BYVAL diagOutMax AS LONG)
+    FUNCTION qbx64_format% (source AS STRING, BYVAL sourceLen AS LONG, outText AS STRING, BYVAL outMax AS LONG)
+    FUNCTION qbx64_compile_file% (inputPath AS STRING, outputPath AS STRING, errOut AS STRING, BYVAL errOutMax AS LONG)
+    FUNCTION qbx64_complete% (source AS STRING, BYVAL sourceLen AS LONG, BYVAL lineNo AS LONG, BYVAL colNo AS LONG, outText AS STRING, BYVAL outMax AS LONG)
+    FUNCTION qbx64_hover% (source AS STRING, BYVAL sourceLen AS LONG, BYVAL lineNo AS LONG, BYVAL colNo AS LONG, outText AS STRING, BYVAL outMax AS LONG)
+END DECLARE
+
 '$INCLUDE:'compiler_basic/logger.bi'
 '$INCLUDE:'compiler_basic/status.bi'
 '$INCLUDE:'compiler_basic/cli.bi'

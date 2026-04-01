@@ -1,6 +1,6 @@
 #!/usr/bin/env pwsh
 # PowerShell equivalent of qbasic_tests.sh
-# Arg 1: qbx64 location
+# Arg 1: qbc location
 
 param(
     [Parameter(Mandatory=$true)]
@@ -24,7 +24,7 @@ if ([System.IO.Path]::IsPathRooted($QB64)) {
 }
 
 if (-not (Test-Path $QB64_PATH)) {
-    Write-Error "QB64 compiler not found at: $QB64_PATH"
+    Write-Error "QBC compiler not found at: $QB64_PATH"
     exit 1
 }
 

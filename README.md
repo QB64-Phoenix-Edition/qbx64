@@ -57,7 +57,7 @@ The project is under active development. Key milestones achieved so far:
 To compile a BASIC file, use the following command:
 
 ```bash
-./qbx64 -x <your_file.bas>
+./qbc -x <your_file.bas>
 ```
 
 **Compiler Flags:**

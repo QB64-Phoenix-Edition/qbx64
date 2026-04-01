@@ -8,18 +8,18 @@ param(
 
 $SCRIPT_DIR = Split-Path $PSCommandPath -Parent
 $ROOT_DIR = Split-Path $SCRIPT_DIR -Parent
-$QB64_PATH = Join-Path $ROOT_DIR "qbx64"
+$QB64_PATH = Join-Path $ROOT_DIR "qbc"
 
 if (-not (Test-Path $QB64_PATH)) {
     # Try with .exe on Windows
-    $QB64_PATH = Join-Path $ROOT_DIR "qbx64.exe"
+    $QB64_PATH = Join-Path $ROOT_DIR "qbc.exe"
     if (-not (Test-Path $QB64_PATH)) {
-        Write-Error "QB64 compiler not found at expected location"
+        Write-Error "QBC compiler not found at expected location"
         exit 1
     }
 }
 
-Write-Host "Running tests with QB64: $QB64_PATH"
+Write-Host "Running tests with QBC: $QB64_PATH"
 Write-Host ""
 
 # Run compile tests

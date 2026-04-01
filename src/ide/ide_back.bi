@@ -3,6 +3,32 @@ $INCLUDEONCE
 '$INCLUDE:'ide_state.bi'
 '$INCLUDE:'ide_buffer.bi'
 
+DIM SHARED __IDEBack_CApiInitTried AS _BYTE
+DIM SHARED __IDEBack_CApiReady AS _BYTE
+
+FUNCTION __IDEBack_CStrTrim$ (rawText AS STRING)
+    DIM i AS LONG
+
+    FOR i = 1 TO LEN(rawText)
+        IF ASC(rawText, i) = 0 THEN
+            __IDEBack_CStrTrim = LEFT$(rawText, i - 1)
+            EXIT FUNCTION
+        END IF
+    NEXT
+
+    __IDEBack_CStrTrim = _TRIM$(rawText)
+END FUNCTION
+
+SUB __IDEBack_EnsureCompilerApi
+    DIM rc AS LONG
+
+    IF __IDEBack_CApiInitTried THEN EXIT SUB
+    __IDEBack_CApiInitTried = _TRUE
+
+    rc = qbx64_init
+    IF rc = 0 THEN __IDEBack_CApiReady = _TRUE
+END SUB
+
 FUNCTION __IDEBack_Quote$ (text AS STRING)
     DIM result AS STRING
     result = CHR$(34) + text + CHR$(34)
@@ -157,10 +183,37 @@ SUB IDEBack_CheckSyntax
     DIM sourceText AS STRING
     DIM sourceName AS STRING
     DIM statusMsg AS STRING
+    DIM rc AS LONG
+    DIM diagJson AS STRING
 
     sourceText = __IDEBack_BufferText
     sourceName = IDEBuffer_FilePath
     IF LEN(sourceName) = 0 THEN sourceName = "untitled.bas"
+
+    __IDEBack_EnsureCompilerApi
+    IF __IDEBack_CApiReady THEN
+        diagJson = SPACE$(16384)
+        rc = qbx64_check_syntax(sourceText, LEN(sourceText), diagJson, LEN(diagJson))
+
+        IDEState_SyntaxReady = _TRUE
+        IF rc = 0 THEN
+            IDEState_SyntaxOk = _TRUE
+            IDEState_ClearDiag
+            IDEState_AddDiag IDESTATE_DIAG_INFO, 0, "Syntax OK"
+            IDEState_SetStatus "Syntax check passed"
+            IDEState_ShowPaneMode IDESTATE_PANE_DIAG
+            EXIT SUB
+        ELSE
+            IDEState_SyntaxOk = _FALSE
+            statusMsg = __IDEBack_CStrTrim(diagJson)
+            IF LEN(statusMsg) = 0 THEN statusMsg = "Syntax check failed"
+            IDEState_ClearDiag
+            IDEState_AddDiag IDESTATE_DIAG_ERROR, 0, statusMsg
+            IDEState_SetStatus statusMsg
+            IDEState_ShowPaneMode IDESTATE_PANE_DIAG
+            EXIT SUB
+        END IF
+    END IF
 
     Compiler_ClearStatus
     Compiler_CheckSyntaxText sourceText, sourceName
@@ -250,13 +303,28 @@ SUB IDEBack_Format
     DIM i AS LONG
     DIM sourceText AS STRING
     DIM formattedText AS STRING
+    DIM outText AS STRING
+    DIM rc AS LONG
 
     FOR i = 1 TO IDEBuffer_LineCount
         IF i > 1 THEN sourceText = sourceText + CHR$(10)
         sourceText = sourceText + IDEBuffer_Lines(i)
     NEXT
 
-    formattedText = Formatter_FormatText(sourceText, 1, _TRUE, 4)
+    __IDEBack_EnsureCompilerApi
+    IF __IDEBack_CApiReady THEN
+        outText = SPACE$(LEN(sourceText) * 2 + 4096)
+        rc = qbx64_format(sourceText, LEN(sourceText), outText, LEN(outText))
+        IF rc = 0 THEN
+            formattedText = __IDEBack_CStrTrim(outText)
+            IF LEN(formattedText) = 0 THEN formattedText = sourceText
+        END IF
+    END IF
+
+    IF LEN(formattedText) = 0 THEN
+        formattedText = Formatter_FormatText(sourceText, 1, _TRUE, 4)
+    END IF
+
     IDEBuffer_LoadText formattedText, IDEBuffer_FilePath, _TRUE
     IDEState_SetStatus "Formatting complete"
 END SUB
@@ -352,6 +420,8 @@ SUB IDEBack_LiveSyntaxCheck
     DIM sourceName AS STRING
     DIM statusMsg AS STRING
     DIM wasSyntaxOk AS _BYTE
+    DIM rc AS LONG
+    DIM diagJson AS STRING
 
     triggerCounter = triggerCounter + 1
     IF triggerCounter < 2 THEN EXIT SUB
@@ -362,6 +432,30 @@ SUB IDEBack_LiveSyntaxCheck
     IF LEN(sourceName) = 0 THEN sourceName = "untitled.bas"
 
     wasSyntaxOk = IDEState_SyntaxOk
+
+    __IDEBack_EnsureCompilerApi
+    IF __IDEBack_CApiReady THEN
+        diagJson = SPACE$(8192)
+        rc = qbx64_check_syntax(sourceText, LEN(sourceText), diagJson, LEN(diagJson))
+
+        IDEState_SyntaxReady = _TRUE
+        IF rc = 0 THEN
+            IDEState_SyntaxOk = _TRUE
+            IF wasSyntaxOk = _FALSE THEN
+                IDEState_ClearDiag
+                IDEState_SetStatus "Syntax OK"
+            END IF
+            EXIT SUB
+        END IF
+
+        IDEState_SyntaxOk = _FALSE
+        statusMsg = __IDEBack_CStrTrim(diagJson)
+        IF LEN(statusMsg) = 0 THEN statusMsg = "Syntax issue"
+        IDEState_ClearDiag
+        IDEState_AddDiag IDESTATE_DIAG_ERROR, 0, statusMsg
+        IDEState_SetStatus "Syntax issue: " + statusMsg
+        EXIT SUB
+    END IF
 
     Compiler_ClearStatus
     Compiler_CheckSyntaxText sourceText, sourceName

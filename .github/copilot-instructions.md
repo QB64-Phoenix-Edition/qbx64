@@ -125,7 +125,7 @@ The compiler (`src/compiler/`) is a **header-only C++20 pipeline** plus a thin C
 | `diagnostics.hpp` | `Diagnostic` struct, `DiagnosticSink` — structured error/warning output |
 | `compiler.hpp` | Top-level `Compiler` class that owns all stages; primary include |
 
-### Public C API (`src/compiler/qbx64_api.h`)
+### Public C API (`src/compiler/qbx64_api.hpp`)
 
 This header defines the compiler service ABI consumed by the IDE side. The compiler implementation is header-only; no standalone compiler `.cpp` unit is required by IDE integration for compiler services. All strings are null-terminated C strings. All functions return 0 on success, non-zero on error.
 
@@ -178,7 +178,7 @@ Use `og/qbc/language/*.hh` as the authoritative catalog of which BASIC statement
 
 - The IDE is BASIC, lives in `src/qbx64.bas` and `src/ide/`. It is now a **consumer** of the C++ compiler library via `DECLARE LIBRARY`.
 - The TUI in `src/ide/tui/` has been rewritten: no legacy PDS Toolbox code, adapts to window resizes, no B&W mode constraints.
-- IDE services (syntax highlighting, format-on-save, live diagnostics, build) all route through the `qbx64_api.h` C API.
+- IDE services (syntax highlighting, format-on-save, live diagnostics, build) all route through the `qbx64_api.hpp` C API.
 
 ## Key Conventions
 
@@ -225,7 +225,7 @@ Track these in priority order. Remove entries when resolved.
 ### Phase 1 — C++ Compiler Foundation — HIGH PRIORITY
 
 1. **Move BASIC compiler to `src/compiler_basic/`**: Move all `.bi` files currently in `src/compiler/` into `src/compiler_basic/`. Update `src/qbx64.bas` `$INCLUDE` paths accordingly.
-2. **Scaffold `src/compiler/` C++20 structure**: Create empty, correctly-namespaced `.hpp` files for every pipeline stage (`token.hpp`, `source_location.hpp`, `lexer.hpp`, `ast.hpp`, `parser.hpp`, `symbol_table.hpp`, `type_system.hpp`, `semantic_analyzer.hpp`, `code_generator.hpp`, `formatter.hpp`, `diagnostics.hpp`, `compiler.hpp`) and the C API header (`qbx64_api.h`).
+2. **Scaffold `src/compiler/` C++20 structure**: Create empty, correctly-namespaced `.hpp` files for every pipeline stage (`token.hpp`, `source_location.hpp`, `lexer.hpp`, `ast.hpp`, `parser.hpp`, `symbol_table.hpp`, `type_system.hpp`, `semantic_analyzer.hpp`, `code_generator.hpp`, `formatter.hpp`, `diagnostics.hpp`, `compiler.hpp`) and the C API header (`qbx64_api.hpp`).
 3. **Implement `token.hpp` + `lexer.hpp`**: Hand-rolled lexer with no re2c dependency. Model the token set on `og/qbc/src/tokens.hh` but clean it up to our naming conventions.
 4. **Implement `ast.hpp`**: Clean expression and statement AST hierarchy. Study `og/qbc/src/expr.hh`, `og/qbc/src/stmt.hh` for coverage but rewrite to modern C++20 (`std::variant` or virtual dispatch).
 5. **Implement `parser.hpp`**: Recursive-descent parser. Study `og/qbc/src/parser_*.hh` for precedence and grammar reference — but write it clean, no boost-spirit idioms.
@@ -233,7 +233,7 @@ Track these in priority order. Remove entries when resolved.
 7. **Implement `semantic_analyzer.hpp`**: AST walk, symbol resolution, type checking, diagnostic emission.
 8. **Implement `code_generator.hpp`**: Emit C++20 targeting `libqbx64.a`. Model on `og/qbc/src/compile.cc` but adapt to our runtime API.
 9. **Implement `formatter.hpp`**: BASIC source pretty-printer for IDE format-on-save.
-10. **Implement `qbx64_api.h` integration surface**: Keep compiler service integration header-first and compatible with header-only pipeline consumption by the IDE.
+10. **Implement `qbx64_api.hpp` integration surface**: Keep compiler service integration header-first and compatible with header-only pipeline consumption by the IDE.
 11. **CLI driver `main.cpp`**: Thin wrapper that calls `Compiler`, handles flags, invokes `$CXX` on emitted `.cpp`.
 12. **Update `Makefile`**: Add rules for C++ compiler build, shared lib, and update `make compiler` / `make all`.
 
@@ -245,7 +245,7 @@ Track these in priority order. Remove entries when resolved.
 
 ### Phase 3 — IDE Integration — MEDIUM PRIORITY
 
-16. **Update BASIC IDE to use C API**: Replace in-process BASIC compiler calls in `src/ide/` with `DECLARE LIBRARY` calls to `qbx64_api.h` functions.
+16. **Update BASIC IDE to use C API**: Replace in-process BASIC compiler calls in `src/ide/` with `DECLARE LIBRARY` calls to `qbx64_api.hpp` functions.
 17. **Live diagnostics via `qbx64_check_syntax`**: Wire `IDEBack_LiveSyntaxCheck` to the C API call.
 18. **Format-on-save via `qbx64_format`**: Wire IDE formatter action to the C API call.
 
