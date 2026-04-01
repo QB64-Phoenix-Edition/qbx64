@@ -6,221 +6,244 @@
 
 namespace qbx64 {
 
-// --- Console ---
+    // --- Console ---
 
-int32_t Console::inputVariableTypes[256];
-void* Console::inputVariableOffsets[256];
+    int32_t Console::inputVariableTypes[256];
+    void *Console::inputVariableOffsets[256];
 
-void Console::Print(const String& s, bool newline) {
-    std::cout << s.Data();
-    if (newline) {
-        std::cout << std::endl;
-    }
-}
-
-void Console::Print(int64_t i, bool newline) {
-    std::cout << i << " ";
-    if (newline) {
-        std::cout << std::endl;
-    }
-}
-
-void Console::Print(long double f, bool newline) {
-    std::cout << f << " ";
-    if (newline) {
-        std::cout << std::endl;
-    }
-}
-
-void Console::Print(bool b, bool newline) {
-    std::cout << (b ? "-1 " : "0 ");
-    if (newline) {
-        std::cout << std::endl;
-    }
-}
-
-void Console::PrintNewline() {
-    std::cout << std::endl;
-}
-
-void Console::PrintTab(int32_t column) {
-    if (column < 0) {
-        std::cout << "\t";
-    } else {
-        std::cout << std::string((size_t)column, ' '); 
-    }
-}
-
-void Console::PrintSpc(int32_t count) {
-    if (count > 0) {
-        std::cout << std::string((size_t)count, ' ');
-    }
-}
-
-void Console::Locate(int32_t row, int32_t col, bool visible) {
-    (void)row; (void)col; (void)visible;
-}
-
-void Console::Cls() {
-    if (Graphics::IsActive()) {
-        Graphics::Cls();
-    }
-}
-
-int32_t Console::Width() {
-    return Graphics::IsActive() ? Graphics::GetWidth() / 8 : 80;
-}
-
-int32_t Console::Height() {
-    return Graphics::IsActive() ? Graphics::GetHeight() / 16 : 25;
-}
-
-void Console::Input(int32_t count, int32_t newline) {
-    (void)count; (void)newline;
-}
-
-// --- Graphics ---
-
-bool Graphics::m_active = false;
-int32_t Graphics::m_destHandle = 0;
-int32_t Graphics::m_sourceHandle = 0;
-std::vector<Image> Graphics::m_images;
-std::vector<Texture2D> Graphics::m_textures;
-RenderTexture2D Graphics::m_screenTarget;
-
-void Graphics::Init() {
-    if (m_active) return;
-    SetConfigFlags(FLAG_WINDOW_RESIZABLE);
-    InitWindow(640, 480, "QBX64");
-    SetTargetFPS(60);
-    m_screenTarget = LoadRenderTexture(640, 480);
-    
-    // Clear the screen target initially
-    BeginTextureMode(m_screenTarget);
-    ClearBackground(BLACK);
-    EndTextureMode();
-    
-    m_active = true;
-    m_destHandle = 0;
-    m_sourceHandle = 0;
-}
-
-void Graphics::Cleanup() {
-    if (!m_active) return;
-    UnloadRenderTexture(m_screenTarget);
-    CloseWindow();
-    m_active = false;
-}
-
-bool Graphics::IsActive() {
-    return m_active;
-}
-
-void Graphics::Screen(int32_t mode) {
-    if (mode == 0) {
-        Cleanup();
-        return;
-    }
-    if (!m_active) {
-        Init();
-    }
-}
-
-int32_t Graphics::NewImage(int32_t w, int32_t h, int32_t bpp) {
-    (void)w; (void)h; (void)bpp;
-    TraceLog(LOG_INFO, "Runtime: func__newimage(%d, %d, %d)", w, h, bpp);
-    return 1;
-}
-
-void Graphics::FreeImage(int32_t handle) {
-    (void)handle;
-}
-
-void Graphics::Dest(int32_t handle) {
-    m_destHandle = handle;
-}
-
-void Graphics::Source(int32_t handle) {
-    m_sourceHandle = handle;
-}
-
-void Graphics::Cls(uint32_t color, int32_t method) {
-    (void)method;
-    if (!m_active) return;
-    BeginTextureMode(m_screenTarget);
-    ClearBackground(GetColor(color));
-    EndTextureMode();
-}
-
-void Graphics::PSet(float x, float y, uint32_t color, int32_t flags) {
-    (void)flags;
-    if (!m_active) return;
-    BeginTextureMode(m_screenTarget);
-    DrawPixel((int)x, (int)y, GetColor(color));
-    EndTextureMode();
-}
-
-void Graphics::Line(float x1, float y1, float x2, float y2, uint32_t color, int32_t style, uint32_t pattern, int32_t flags) {
-    (void)style; (void)pattern;
-    if (!m_active) return;
-    BeginTextureMode(m_screenTarget);
-    if (flags & 1) { // B
-        if (flags & 2) { // BF
-            DrawRectangle((int)x1, (int)y1, (int)(x2 - x1), (int)(y2 - y1), GetColor(color));
-        } else {
-            DrawRectangleLines((int)x1, (int)y1, (int)(x2 - x1), (int)(y2 - y1), GetColor(color));
+    void Console::Print(const String &s, bool newline) {
+        std::cout << s.Data();
+        if (newline) {
+            std::cout << std::endl;
         }
-    } else {
-        DrawLine((int)x1, (int)y1, (int)x2, (int)y2, GetColor(color));
     }
-    EndTextureMode();
-}
 
-void Graphics::Circle(double x, double y, double r, uint32_t color, double start, double end, double aspect, int32_t flags) {
-    (void)start; (void)end; (void)aspect;
-    if (!m_active) return;
-    BeginTextureMode(m_screenTarget);
-    if (flags & 4) {
-        DrawCircle((int)x, (int)y, (float)r, GetColor(color));
-    } else {
-        DrawCircleLines((int)x, (int)y, (float)r, GetColor(color));
+    void Console::Print(int64_t i, bool newline) {
+        if (i >= 0) {
+            std::cout << " ";
+        }
+        std::cout << i << " ";
+        if (newline) {
+            std::cout << std::endl;
+        }
     }
-    EndTextureMode();
-}
 
-void Graphics::Present() {
-    if (!m_active) return;
-    
-    BeginDrawing();
-    ClearBackground(BLACK);
-    
-    // Draw the target texture to the screen
-    // Note: Raylib texture coordinates are flipped
-    DrawTextureRec(m_screenTarget.texture, 
-                  { 0, 0, (float)m_screenTarget.texture.width, (float)-m_screenTarget.texture.height }, 
-                  { 0, 0 }, WHITE);
-    
-    EndDrawing();
-}
+    void Console::Print(uint64_t i, bool newline) {
+        std::cout << " " << i << " ";
+        if (newline) {
+            std::cout << std::endl;
+        }
+    }
 
-uint32_t Graphics::RGB32(int32_t r, int32_t g, int32_t b, int32_t a) {
-    Color c = {(unsigned char)r, (unsigned char)g, (unsigned char)b, (unsigned char)a};
-    return (uint32_t)ColorToInt(c);
-}
+    void Console::Print(long double f, bool newline) {
+        std::cout << String::Str(static_cast<double>(f)).Data() << " ";
+        if (newline) {
+            std::cout << std::endl;
+        }
+    }
 
-int32_t Graphics::GetWidth(int32_t handle) {
-    (void)handle;
-    return 640;
-}
+    void Console::Print(bool b, bool newline) {
+        std::cout << (b ? "-1 " : "0 ");
+        if (newline) {
+            std::cout << std::endl;
+        }
+    }
 
-int32_t Graphics::GetHeight(int32_t handle) {
-    (void)handle;
-    return 480;
-}
+    void Console::PrintNewline() {
+        std::cout << std::endl;
+    }
 
-int32_t Graphics::GetPixelSize(int32_t handle) {
-    (void)handle;
-    return 4;
-}
+    void Console::PrintTab(int32_t column) {
+        if (column < 0) {
+            std::cout << "\t";
+        } else {
+            std::cout << std::string((size_t)column, ' ');
+        }
+    }
+
+    void Console::PrintSpc(int32_t count) {
+        if (count > 0) {
+            std::cout << std::string((size_t)count, ' ');
+        }
+    }
+
+    void Console::Locate(int32_t row, int32_t col, bool visible) {
+        (void)row;
+        (void)col;
+        (void)visible;
+    }
+
+    void Console::Cls() {
+        if (Graphics::IsActive()) {
+            Graphics::Cls();
+        }
+    }
+
+    int32_t Console::Width() {
+        return Graphics::IsActive() ? Graphics::GetWidth() / 8 : 80;
+    }
+
+    int32_t Console::Height() {
+        return Graphics::IsActive() ? Graphics::GetHeight() / 16 : 25;
+    }
+
+    void Console::Input(int32_t count, int32_t newline) {
+        (void)count;
+        (void)newline;
+    }
+
+    // --- Graphics ---
+
+    bool Graphics::m_active = false;
+    int32_t Graphics::m_destHandle = 0;
+    int32_t Graphics::m_sourceHandle = 0;
+    std::vector<Image> Graphics::m_images;
+    std::vector<Texture2D> Graphics::m_textures;
+    RenderTexture2D Graphics::m_screenTarget;
+
+    void Graphics::Init() {
+        if (m_active)
+            return;
+        SetConfigFlags(FLAG_WINDOW_RESIZABLE);
+        InitWindow(640, 480, "QBX64");
+        SetTargetFPS(60);
+        m_screenTarget = LoadRenderTexture(640, 480);
+
+        // Clear the screen target initially
+        BeginTextureMode(m_screenTarget);
+        ClearBackground(BLACK);
+        EndTextureMode();
+
+        m_active = true;
+        m_destHandle = 0;
+        m_sourceHandle = 0;
+    }
+
+    void Graphics::Cleanup() {
+        if (!m_active)
+            return;
+        UnloadRenderTexture(m_screenTarget);
+        CloseWindow();
+        m_active = false;
+    }
+
+    bool Graphics::IsActive() {
+        return m_active;
+    }
+
+    void Graphics::Screen(int32_t mode) {
+        if (mode == 0) {
+            Cleanup();
+            return;
+        }
+        if (!m_active) {
+            Init();
+        }
+    }
+
+    int32_t Graphics::NewImage(int32_t w, int32_t h, int32_t bpp) {
+        (void)w;
+        (void)h;
+        (void)bpp;
+        TraceLog(LOG_INFO, "Runtime: func__newimage(%d, %d, %d)", w, h, bpp);
+        return 1;
+    }
+
+    void Graphics::FreeImage(int32_t handle) {
+        (void)handle;
+    }
+
+    void Graphics::Dest(int32_t handle) {
+        m_destHandle = handle;
+    }
+
+    void Graphics::Source(int32_t handle) {
+        m_sourceHandle = handle;
+    }
+
+    void Graphics::Cls(uint32_t color, int32_t method) {
+        (void)method;
+        if (!m_active)
+            return;
+        BeginTextureMode(m_screenTarget);
+        ClearBackground(GetColor(color));
+        EndTextureMode();
+    }
+
+    void Graphics::PSet(float x, float y, uint32_t color, int32_t flags) {
+        (void)flags;
+        if (!m_active)
+            return;
+        BeginTextureMode(m_screenTarget);
+        DrawPixel((int)x, (int)y, GetColor(color));
+        EndTextureMode();
+    }
+
+    void Graphics::Line(float x1, float y1, float x2, float y2, uint32_t color, int32_t style, uint32_t pattern, int32_t flags) {
+        (void)style;
+        (void)pattern;
+        if (!m_active)
+            return;
+        BeginTextureMode(m_screenTarget);
+        if (flags & 1) {     // B
+            if (flags & 2) { // BF
+                DrawRectangle((int)x1, (int)y1, (int)(x2 - x1), (int)(y2 - y1), GetColor(color));
+            } else {
+                DrawRectangleLines((int)x1, (int)y1, (int)(x2 - x1), (int)(y2 - y1), GetColor(color));
+            }
+        } else {
+            DrawLine((int)x1, (int)y1, (int)x2, (int)y2, GetColor(color));
+        }
+        EndTextureMode();
+    }
+
+    void Graphics::Circle(double x, double y, double r, uint32_t color, double start, double end, double aspect, int32_t flags) {
+        (void)start;
+        (void)end;
+        (void)aspect;
+        if (!m_active)
+            return;
+        BeginTextureMode(m_screenTarget);
+        if (flags & 4) {
+            DrawCircle((int)x, (int)y, (float)r, GetColor(color));
+        } else {
+            DrawCircleLines((int)x, (int)y, (float)r, GetColor(color));
+        }
+        EndTextureMode();
+    }
+
+    void Graphics::Present() {
+        if (!m_active)
+            return;
+
+        BeginDrawing();
+        ClearBackground(BLACK);
+
+        // Draw the target texture to the screen
+        // Note: Raylib texture coordinates are flipped
+        DrawTextureRec(m_screenTarget.texture, {0, 0, (float)m_screenTarget.texture.width, (float)-m_screenTarget.texture.height}, {0, 0}, WHITE);
+
+        EndDrawing();
+    }
+
+    uint32_t Graphics::RGB32(int32_t r, int32_t g, int32_t b, int32_t a) {
+        Color c = {(unsigned char)r, (unsigned char)g, (unsigned char)b, (unsigned char)a};
+        return (uint32_t)ColorToInt(c);
+    }
+
+    int32_t Graphics::GetWidth(int32_t handle) {
+        (void)handle;
+        return 640;
+    }
+
+    int32_t Graphics::GetHeight(int32_t handle) {
+        (void)handle;
+        return 480;
+    }
+
+    int32_t Graphics::GetPixelSize(int32_t handle) {
+        (void)handle;
+        return 4;
+    }
 
 } // namespace qbx64

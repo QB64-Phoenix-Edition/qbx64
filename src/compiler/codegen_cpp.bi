@@ -2439,12 +2439,12 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
             
             IF node.value = "+" THEN
                 IF __CodegenCpp_GetNodeType(leftSide) = SYMBOLS_TYPE_STRING THEN
-                    PRINT #f, "operator+(";
-                    __CodegenCpp_GenerateExpression leftSide, f
-                    PRINT #f, ", ";
-                    __CodegenCpp_GenerateExpression rightSide, f
-                    PRINT #f, ")";
-                ELSE
+                        PRINT #f, "(";
+                        __CodegenCpp_GenerateExpression leftSide, f
+                        PRINT #f, " + ";
+                        __CodegenCpp_GenerateExpression rightSide, f
+                        PRINT #f, ")";
+                    ELSE
                     PRINT #f, "(";
                     __CodegenCpp_GenerateExpression leftSide, f
                     PRINT #f, " + ";
@@ -2463,11 +2463,9 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                         CASE "<=": qbsFunc = "<="
                         CASE ">=": qbsFunc = ">="
                     END SELECT
-                    PRINT #f, qbsFunc + "(";
                     __CodegenCpp_GenerateExpression leftSide, f
-                    PRINT #f, ", ";
+                    PRINT #f, " " + qbsFunc + " ";
                     __CodegenCpp_GenerateExpression rightSide, f
-                    PRINT #f, ")";
                 ELSE
                     __CodegenCpp_GenerateExpression leftSide, f
                     DIM cppOp AS STRING: cppOp = node.value
@@ -2510,12 +2508,24 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                 PRINT #f, ") & (int64_t)(";
                 __CodegenCpp_GenerateExpression rightSide, f
                 PRINT #f, "))";
+            ELSEIF node.value = "&&" THEN
+                PRINT #f, "(((";
+                __CodegenCpp_GenerateExpression leftSide, f
+                PRINT #f, ") && (";
+                __CodegenCpp_GenerateExpression rightSide, f
+                PRINT #f, ")) ? -1 : 0)";
             ELSEIF node.value = "OR" _ORELSE node.value = "|" THEN
                 PRINT #f, "((int64_t)(";
                 __CodegenCpp_GenerateExpression leftSide, f
                 PRINT #f, ") | (int64_t)(";
                 __CodegenCpp_GenerateExpression rightSide, f
                 PRINT #f, "))";
+            ELSEIF node.value = "||" THEN
+                PRINT #f, "(((";
+                __CodegenCpp_GenerateExpression leftSide, f
+                PRINT #f, ") || (";
+                __CodegenCpp_GenerateExpression rightSide, f
+                PRINT #f, ")) ? -1 : 0)";
             ELSEIF node.value = "XOR" THEN
                 PRINT #f, "((int64_t)(";
                 __CodegenCpp_GenerateExpression leftSide, f
@@ -2547,6 +2557,10 @@ SUB __CodegenCpp_GenerateExpression (nodeIdx AS LONG, f AS LONG)
                 PRINT #f, "((int64_t)~(int64_t)(";
                 __CodegenCpp_GenerateExpression node.firstChild, f
                 PRINT #f, "))";
+            ELSEIF node.value = "!" THEN
+                PRINT #f, "(((";
+                __CodegenCpp_GenerateExpression node.firstChild, f
+                PRINT #f, ") != 0) ? 0 : -1)";
             ELSE
                 PRINT #f, "(" + node.value;
                 __CodegenCpp_GenerateExpression node.firstChild, f

@@ -2291,7 +2291,7 @@ FUNCTION __Parser_ParseLogicalOr&
             IF k = "OR" THEN
                 opStr = "|"
             ELSEIF k = "XOR" THEN
-                opStr = "^"
+                opStr = "XOR"
             ELSE
                 opStr = "||"
             END IF

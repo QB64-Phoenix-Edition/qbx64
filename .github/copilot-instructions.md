@@ -29,7 +29,7 @@ The project is structured to eventually separate the compiler and IDE, but for n
 ## Tools and External Help
 
 - **QB64-PE MCP:** Use the `qb64pe` MCP tools whenever you need to look up QB64-PE keywords, wiki documentation, or best practices. This is your primary source of truth for language behavior.
-- Study legacy implementations in `og/` to understand "Gold" behavior, but always implement the rewrite using modern standards.
+- **OG Compiler as Oracle:** When the correct language behavior is unclear, you may run test programs with `og/qb64pe/qb64pe -x -w` to observe gold behavior directly. You may also read source code under `og/` to understand how the gold compiler implements something. All we need to do is follow the guidelines here — implement the rewrite cleanly rather than copying legacy code.
 
 ## Coding Constraints & Guidelines
 
@@ -147,6 +147,21 @@ We use the root `Makefile` to build both the runtime and bootstrap the compiler.
 - You may modify code inside `src/`, `lib/src/`, `inc/`, `tests/`, `.github/` and the root including `Makefile`.
 - You should update `.github/copilot-instructions.md` when the architecture or workflow changes.
 - Do not modify files in `og/` unless explicitly requested.
+
+## Active TODOs
+
+Track these known issues and fix them in priority order. Remove entries as they are resolved.
+
+### Compiler (`src/compiler/`) — MEDIUM
+1. **GOSUB codegen**: `next_return_point`, `return_points`, `more_return_points` not declared in generated code. Fix GOSUB codegen to emit the necessary variable declarations.
+2. **Optional argument codegen**: Trailing `;` inside argument list when optional args are omitted. Generates `expected ')' before ';'` C++ error.
+
+### Tests (`tests/`) — LOW
+3. **Remove legacy `qb64pe/` tests**: `tests/compile_tests/qb64pe/` targets QB64-PE internal APIs that don't exist in the rewrite. Remove or replace.
+4. **Remove legacy test categories**: Remove `license`, `format`, `c`, `converter`, `dist` test categories — not applicable to the rewrite.
+
+### IDE / TUI (`src/ide/`) — LOW
+5. **TUI rewrite**: Legacy Microsoft PDS Toolbox sources in `src/ide/tui/` must be rewritten to match coding style, support window resize, and drop B&W mode constraints.
 
 ## Final Notes
 

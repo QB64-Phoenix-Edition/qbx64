@@ -1,195 +1,268 @@
 #include "qbx_string.hpp"
 #include "qbx_legacy.hpp"
 #include <algorithm>
-#include <cstring>
 #include <cctype>
-#include <sstream>
-#include <iostream>
+#include <cstring>
 #include <ctime>
+#include <iomanip>
+#include <iostream>
+#include <sstream>
 
 namespace qbx64 {
 
-String::String() : m_data("") {}
+    static std::string FormatBasicFloat(double value, bool leadingSpace, int32_t digits = -1) {
+        std::ostringstream ss;
+        if (digits >= 0) {
+            ss << std::fixed << std::setprecision(digits);
+        } else {
+            ss << std::setprecision(15);
+        }
+        ss << value;
 
-String::String(const char* s) : m_data(s ? s : "") {}
+        std::string text = ss.str();
+        if (digits < 0) {
+            if (text.find('.') != std::string::npos) {
+                while (!text.empty() && text.back() == '0')
+                    text.pop_back();
+                if (!text.empty() && text.back() == '.')
+                    text.pop_back();
+            }
+        }
 
-String::String(const char* s, intptr_t len) : m_data(s && len > 0 ? std::string(s, (size_t)len) : "") {}
+        if (text == "-0")
+            text = "0";
+        if (text.rfind("0.", 0) == 0) {
+            text.erase(0, 1);
+        } else if (text.rfind("-0.", 0) == 0) {
+            text.erase(1, 1);
+        }
 
-String::String(const std::string& s) : m_data(s) {}
+        if (leadingSpace && value >= 0) {
+            text.insert(text.begin(), ' ');
+        }
 
-String::String(const String& other) : m_data(other.m_data) {}
-
-String::String(String&& other) noexcept : m_data(std::move(other.m_data)) {}
-
-String::~String() = default;
-
-String& String::operator=(const String& other) {
-    if (this != &other) {
-        m_data = other.m_data;
+        return text;
     }
-    return *this;
-}
 
-String& String::operator=(String&& other) noexcept {
-    if (this != &other) {
-        m_data = std::move(other.m_data);
+    String::String() : m_data("") {}
+
+    String::String(const char *s) : m_data(s ? s : "") {}
+
+    String::String(const char *s, intptr_t len) : m_data(s && len > 0 ? std::string(s, (size_t)len) : "") {}
+
+    String::String(const std::string &s) : m_data(s) {}
+
+    String::String(const String &other) : m_data(other.m_data) {}
+
+    String::String(String &&other) noexcept : m_data(std::move(other.m_data)) {}
+
+    String::~String() = default;
+
+    String &String::operator=(const String &other) {
+        if (this != &other) {
+            m_data = other.m_data;
+        }
+        return *this;
     }
-    return *this;
-}
 
-intptr_t String::Length() const {
-    return static_cast<intptr_t>(m_data.length());
-}
-
-const char* String::Data() const {
-    return m_data.c_str();
-}
-
-String String::Left(const String& s, int64_t count) {
-    if (count <= 0) return String();
-    if (count >= s.Length()) return s;
-    return String(s.m_data.substr(0, (size_t)count));
-}
-
-String String::Right(const String& s, int64_t count) {
-    if (count <= 0) return String();
-    if (count >= s.Length()) return s;
-    return String(s.m_data.substr(s.Length() - (size_t)count));
-}
-
-String String::Mid(const String& s, int64_t start, int64_t count) {
-    if (start <= 0) start = 1;
-    if (start > s.Length()) return String();
-    size_t sub_start = (size_t)start - 1;
-    if (count < 0) return String(s.m_data.substr(sub_start));
-    return String(s.m_data.substr(sub_start, (size_t)count));
-}
-
-String String::UCase(const String& s) {
-    std::string data = s.m_data;
-    std::transform(data.begin(), data.end(), data.begin(), [](unsigned char c) { return (unsigned char)std::toupper(c); });
-    return String(data);
-}
-
-String String::LCase(const String& s) {
-    std::string data = s.m_data;
-    std::transform(data.begin(), data.end(), data.begin(), [](unsigned char c) { return (unsigned char)std::tolower(c); });
-    return String(data);
-}
-
-String String::LTrim(const String& s) {
-    std::string data = s.m_data;
-    data.erase(data.begin(), std::find_if(data.begin(), data.end(), [](unsigned char ch) {
-        return !std::isspace(ch);
-    }));
-    return String(data);
-}
-
-String String::RTrim(const String& s) {
-    std::string data = s.m_data;
-    data.erase(std::find_if(data.rbegin(), data.rend(), [](unsigned char ch) {
-        return !std::isspace(ch);
-    }).base(), data.end());
-    return String(data);
-}
-
-String String::Trim(const String& s) {
-    return RTrim(LTrim(s));
-}
-
-String String::Chr(int32_t code) {
-    char c = static_cast<char>(code);
-    return String(&c, 1);
-}
-
-int32_t String::Asc(const String& s, intptr_t pos) {
-    if (pos < 1 || pos > s.Length()) return 0;
-    return static_cast<uint8_t>(s.m_data[(size_t)pos - 1]);
-}
-
-String String::Hex(int64_t value) {
-    std::stringstream ss;
-    ss << std::hex << std::uppercase << value;
-    return String(ss.str());
-}
-
-double String::Val(const String& s) {
-    try {
-        return std::stod(s.m_data);
-    } catch (...) {
-        return 0.0;
+    String &String::operator=(String &&other) noexcept {
+        if (this != &other) {
+            m_data = std::move(other.m_data);
+        }
+        return *this;
     }
-}
 
-String String::Str(double value) {
-    std::stringstream ss;
-    ss << value;
-    return String(ss.str());
-}
-
-bool String::operator==(const String& other) const {
-    return m_data == other.m_data;
-}
-
-bool String::operator!=(const String& other) const {
-    return m_data != other.m_data;
-}
-
-bool String::operator<(const String& other) const {
-    return m_data < other.m_data;
-}
-
-bool String::operator>(const String& other) const {
-    return m_data > other.m_data;
-}
-
-bool String::operator<=(const String& other) const {
-    return m_data <= other.m_data;
-}
-
-bool String::operator>=(const String& other) const {
-    return m_data >= other.m_data;
-}
-
-String String::operator+(const String& other) const {
-    return String(m_data + other.m_data);
-}
-
-uint32_t var_uint32_qbs_tmp_base = 0;
-uint32_t var_uint32_qbs_tmp_list_nexti = 0;
-int32_t var_int32_qbevent = 1;
-
-void makefit(const String& s) { (void)s; }
-void qbs_cleanup(uint32_t base, int32_t limit) { (void)base; (void)limit; }
-
-void __qb64pe_init_fixed(String* s, intptr_t len) {
-    if (s) *s = String(std::string((size_t)len, ' '));
-}
-
-void __qb64pe_assign_fixed(String* target, intptr_t length, const String& source) {
-    if (!target) return;
-    std::string s = source.Data();
-    if ((intptr_t)s.length() > length) {
-        s = s.substr(0, (size_t)length);
-    } else {
-        s.append((size_t)(length - s.length()), ' ');
+    intptr_t String::Length() const {
+        return static_cast<intptr_t>(m_data.length());
     }
-    *target = String(s);
-}
 
-void __qb64pe_ensure_string_target(String* s) { (void)s; }
-void __qb64pe_ensure_fixed_string_target(String* s, intptr_t len) { (void)s; (void)len; }
-void __qb64pe_free_string_range(String* s, intptr_t start, intptr_t count) { 
-    (void)s; (void)start; (void)count; 
-}
-void __qb64pe_assign_string(String* target, const String& source) { if (target) *target = source; }
-void __qb64pe_init_string_array(String* s, intptr_t start, intptr_t count) {
-    if (!s) return;
-    for (intptr_t i = start; i < count; ++i) {
-        s[i] = String();
+    const char *String::Data() const {
+        return m_data.c_str();
     }
-}
 
-String func_space(int32_t n) { return String(std::string((size_t)n, ' ')); }
+    String String::Left(const String &s, int64_t count) {
+        if (count <= 0)
+            return String();
+        if (count >= s.Length())
+            return s;
+        return String(s.m_data.substr(0, (size_t)count));
+    }
+
+    String String::Right(const String &s, int64_t count) {
+        if (count <= 0)
+            return String();
+        if (count >= s.Length())
+            return s;
+        return String(s.m_data.substr(s.Length() - (size_t)count));
+    }
+
+    String String::Mid(const String &s, int64_t start, int64_t count) {
+        if (start <= 0)
+            start = 1;
+        if (start > s.Length())
+            return String();
+        size_t sub_start = (size_t)start - 1;
+        if (count < 0)
+            return String(s.m_data.substr(sub_start));
+        return String(s.m_data.substr(sub_start, (size_t)count));
+    }
+
+    String String::UCase(const String &s) {
+        std::string data = s.m_data;
+        std::transform(data.begin(), data.end(), data.begin(), [](unsigned char c) { return (unsigned char)std::toupper(c); });
+        return String(data);
+    }
+
+    String String::LCase(const String &s) {
+        std::string data = s.m_data;
+        std::transform(data.begin(), data.end(), data.begin(), [](unsigned char c) { return (unsigned char)std::tolower(c); });
+        return String(data);
+    }
+
+    String String::LTrim(const String &s) {
+        std::string data = s.m_data;
+        data.erase(data.begin(), std::find_if(data.begin(), data.end(), [](unsigned char ch) { return !std::isspace(ch); }));
+        return String(data);
+    }
+
+    String String::RTrim(const String &s) {
+        std::string data = s.m_data;
+        data.erase(std::find_if(data.rbegin(), data.rend(), [](unsigned char ch) { return !std::isspace(ch); }).base(), data.end());
+        return String(data);
+    }
+
+    String String::Trim(const String &s) {
+        return RTrim(LTrim(s));
+    }
+
+    String String::Chr(int32_t code) {
+        char c = static_cast<char>(code);
+        return String(&c, 1);
+    }
+
+    int32_t String::Asc(const String &s, intptr_t pos) {
+        if (pos < 1 || pos > s.Length())
+            return 0;
+        return static_cast<uint8_t>(s.m_data[(size_t)pos - 1]);
+    }
+
+    String String::Hex(int64_t value) {
+        std::stringstream ss;
+        ss << std::hex << std::uppercase << value;
+        return String(ss.str());
+    }
+
+    double String::Val(const String &s) {
+        try {
+            return std::stod(s.m_data);
+        } catch (...) {
+            return 0.0;
+        }
+    }
+
+    String String::Str(double value) {
+        return String(FormatBasicFloat(value, true));
+    }
+
+    String String::Str(double value, int32_t digits, int32_t flags) {
+        if (flags != 0 && digits >= 0) {
+            return String(FormatBasicFloat(value, false, digits));
+        }
+        return String(FormatBasicFloat(value, false));
+    }
+
+    intptr_t String::Length(const String &s) {
+        return s.Length();
+    }
+
+    bool String::operator==(const String &other) const {
+        return m_data == other.m_data;
+    }
+
+    bool String::operator!=(const String &other) const {
+        return m_data != other.m_data;
+    }
+
+    bool String::operator<(const String &other) const {
+        return m_data < other.m_data;
+    }
+
+    bool String::operator>(const String &other) const {
+        return m_data > other.m_data;
+    }
+
+    bool String::operator<=(const String &other) const {
+        return m_data <= other.m_data;
+    }
+
+    bool String::operator>=(const String &other) const {
+        return m_data >= other.m_data;
+    }
+
+    String String::operator+(const String &other) const {
+        return String(m_data + other.m_data);
+    }
+
+    uint32_t var_uint32_qbs_tmp_base = 0;
+    uint32_t var_uint32_qbs_tmp_list_nexti = 0;
+    int32_t var_int32_qbevent = 1;
+
+    void makefit(const String &s) {
+        (void)s;
+    }
+
+    void qbs_cleanup(uint32_t base, int32_t limit) {
+        (void)base;
+        (void)limit;
+    }
+
+    void __qb64pe_init_fixed(String *s, intptr_t len) {
+        if (s)
+            *s = String(std::string((size_t)len, ' '));
+    }
+
+    void __qb64pe_assign_fixed(String *target, intptr_t length, const String &source) {
+        if (!target)
+            return;
+        std::string s = source.Data();
+        if ((intptr_t)s.length() > length) {
+            s = s.substr(0, (size_t)length);
+        } else {
+            s.append((size_t)(length - s.length()), ' ');
+        }
+        *target = String(s);
+    }
+
+    void __qb64pe_ensure_string_target(String *s) {
+        (void)s;
+    }
+
+    void __qb64pe_ensure_fixed_string_target(String *s, intptr_t len) {
+        (void)s;
+        (void)len;
+    }
+
+    void __qb64pe_free_string_range(String *s, intptr_t start, intptr_t count) {
+        (void)s;
+        (void)start;
+        (void)count;
+    }
+
+    void __qb64pe_assign_string(String *target, const String &source) {
+        if (target)
+            *target = source;
+    }
+
+    void __qb64pe_init_string_array(String *s, intptr_t start, intptr_t count) {
+        if (!s)
+            return;
+        for (intptr_t i = start; i < count; ++i) {
+            s[i] = String();
+        }
+    }
+
+    String func_space(int32_t n) {
+        return String(std::string((size_t)n, ' '));
+    }
 
 } // namespace qbx64
