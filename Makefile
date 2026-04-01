@@ -63,11 +63,11 @@ lib/src/%.o: lib/src/%.cpp
 
 # ── C++20 compiler (qbc binary) ──────────────────────────────────────────────
 #
-# The C++20 compiler is entirely in src/compiler/ as a header-only library plus
-# a thin main.cpp CLI driver.  No generated tables, no re2c, no yacc/bison.
+# The C++20 compiler pipeline is header-only in src/compiler/ and the
+# standalone CLI driver lives in src/qbc.cpp.
 
 COMPILER_BIN  := qbc$(EXE)
-COMPILER_SRCS := src/compiler/main.cpp
+COMPILER_SRCS := src/qbc.cpp
 COMPILER_HDRS := $(wildcard src/compiler/*.hpp)
 COMPILER_CXXFLAGS := $(CXXFLAGS_COMMON) -Isrc/compiler -Ilib/src
 

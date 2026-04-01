@@ -4,7 +4,7 @@
 
 This is a **major architectural shift**: the primary QB64 compiler is now a native **C++20** implementation (`src/compiler/`), replacing the previous BASIC compiler. The BASIC IDE (`src/ide/`, `src/qbx64.bas`) remains and consumes compiler services from the C++ header-only pipeline. The runtime remains Raylib-based (`lib/src/`).
 
-The C++ compiler is designed as a **header-only library** (`src/compiler/*.hpp`) plus a thin CLI driver (`src/compiler/main.cpp`). This dual-mode design allows it to be embedded directly into the BASIC IDE without spawning a subprocess.
+The C++ compiler is designed as a **header-only library** (`src/compiler/*.hpp`) plus a thin CLI driver (`src/qbc.cpp`). This dual-mode design allows it to be embedded directly into the BASIC IDE without spawning a subprocess.
 
 The repository produces two root binaries:
 - `qbc` (or `qbc.exe`) — standalone command-line compiler driver.
@@ -166,7 +166,7 @@ DECLARE LIBRARY "qbx64_compiler"
 END DECLARE
 ```
 
-### CLI Driver (`src/compiler/main.cpp`)
+### CLI Driver (`src/qbc.cpp`)
 
 Thin wrapper around `Compiler` (from `compiler.hpp`) that handles flags, invokes the pipeline, and shells out to `$CXX` to compile the emitted `.cpp` file. Compiles into `qbc` (or `qbc.exe`) and replaces the old BASIC compiler CLI role.
 
@@ -234,7 +234,7 @@ Track these in priority order. Remove entries when resolved.
 8. **Implement `code_generator.hpp`**: Emit C++20 targeting `libqbx64.a`. Model on `og/qbc/src/compile.cc` but adapt to our runtime API.
 9. **Implement `formatter.hpp`**: BASIC source pretty-printer for IDE format-on-save.
 10. **Implement `qbx64_api.hpp` integration surface**: Keep compiler service integration header-first and compatible with header-only pipeline consumption by the IDE.
-11. **CLI driver `main.cpp`**: Thin wrapper that calls `Compiler`, handles flags, invokes `$CXX` on emitted `.cpp`.
+11. **CLI driver `qbc.cpp`**: Thin wrapper that calls `Compiler`, handles flags, invokes `$CXX` on emitted `.cpp`.
 12. **Update `Makefile`**: Add rules for C++ compiler build, shared lib, and update `make compiler` / `make all`.
 
 ### Phase 2 — Runtime Language Coverage — MEDIUM PRIORITY

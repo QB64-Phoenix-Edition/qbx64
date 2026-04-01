@@ -215,24 +215,9 @@ SUB IDEBack_CheckSyntax
         END IF
     END IF
 
-    Compiler_ClearStatus
-    Compiler_CheckSyntaxText sourceText, sourceName
-
     IDEState_SyntaxReady = _TRUE
-    IDEState_SyntaxOk = _IIF(Compiler_DidAbort, _FALSE, _TRUE)
-    IDEState_PaneMode = IDESTATE_PANE_DIAG
-    IDEState_PaneScroll = 1
-
-    IF Compiler_DidAbort = _FALSE THEN
-        IDEState_ClearDiag
-        IDEState_AddDiag IDESTATE_DIAG_INFO, 0, "Syntax OK"
-        IDEState_SetStatus "Syntax check passed"
-        IDEState_ShowPaneMode IDESTATE_PANE_DIAG
-        EXIT SUB
-    END IF
-
-    statusMsg = Compiler_GetLastError
-    IF LEN(statusMsg) = 0 THEN statusMsg = "Syntax check failed"
+    IDEState_SyntaxOk = _FALSE
+    statusMsg = "Compiler API unavailable"
     IDEState_ClearDiag
     IDEState_AddDiag IDESTATE_DIAG_ERROR, 0, statusMsg
     IDEState_SetStatus statusMsg
@@ -322,7 +307,8 @@ SUB IDEBack_Format
     END IF
 
     IF LEN(formattedText) = 0 THEN
-        formattedText = Formatter_FormatText(sourceText, 1, _TRUE, 4)
+        IDEState_SetStatus "Compiler API unavailable"
+        EXIT SUB
     END IF
 
     IDEBuffer_LoadText formattedText, IDEBuffer_FilePath, _TRUE
@@ -336,7 +322,8 @@ SUB IDEBack_RunProgram
     DIM result AS LONG
     DIM statusMsg AS STRING
     DIM savedOk AS _BYTE
-    DIM oldOutputFile AS STRING
+    DIM rc AS LONG
+    DIM errText AS STRING
 
     __IDEBack_EnsureTempDir
     tempDir = __IDEBack_TempDir
@@ -346,15 +333,21 @@ SUB IDEBack_RunProgram
     IF INSTR(UCASE$(_OS$), "WIN") > 0 THEN exePath = exePath + ".exe"
 
     savedOk = IDEBuffer_SaveCopy(srcPath)
-    oldOutputFile = CLI_OutputFile
-    CLI_OutputFile = exePath
-    Compiler_ClearStatus
-    Compiler_Start srcPath
-    CLI_OutputFile = oldOutputFile
-
-    IF Compiler_DidAbort THEN
-        statusMsg = Compiler_GetLastError
-        IF LEN(statusMsg) = 0 THEN statusMsg = "Build failed"
+    __IDEBack_EnsureCompilerApi
+    IF __IDEBack_CApiReady THEN
+        errText = SPACE$(8192)
+        rc = qbx64_compile_file(srcPath, exePath, errText, LEN(errText))
+        IF rc <> 0 THEN
+            statusMsg = __IDEBack_CStrTrim(errText)
+            IF LEN(statusMsg) = 0 THEN statusMsg = "Build failed"
+            IDEState_ClearDiag
+            IDEState_AddDiag IDESTATE_DIAG_ERROR, 0, statusMsg
+            IDEState_SetStatus statusMsg
+            IDEState_ShowPaneMode IDESTATE_PANE_DIAG
+            EXIT SUB
+        END IF
+    ELSE
+        statusMsg = "Compiler API unavailable"
         IDEState_ClearDiag
         IDEState_AddDiag IDESTATE_DIAG_ERROR, 0, statusMsg
         IDEState_SetStatus statusMsg
@@ -386,7 +379,8 @@ SUB IDEBack_CreateExecutableOnly
     DIM exePath AS STRING
     DIM statusMsg AS STRING
     DIM savedOk AS _BYTE
-    DIM oldOutputFile AS STRING
+    DIM rc AS LONG
+    DIM errText AS STRING
 
     __IDEBack_EnsureTempDir
     tempDir = __IDEBack_TempDir
@@ -394,15 +388,21 @@ SUB IDEBack_CreateExecutableOnly
     exePath = __IDEBack_DefaultExePath
 
     savedOk = IDEBuffer_SaveCopy(srcPath)
-    oldOutputFile = CLI_OutputFile
-    CLI_OutputFile = exePath
-    Compiler_ClearStatus
-    Compiler_Start srcPath
-    CLI_OutputFile = oldOutputFile
-
-    IF Compiler_DidAbort THEN
-        statusMsg = Compiler_GetLastError
-        IF LEN(statusMsg) = 0 THEN statusMsg = "Build failed"
+    __IDEBack_EnsureCompilerApi
+    IF __IDEBack_CApiReady THEN
+        errText = SPACE$(8192)
+        rc = qbx64_compile_file(srcPath, exePath, errText, LEN(errText))
+        IF rc <> 0 THEN
+            statusMsg = __IDEBack_CStrTrim(errText)
+            IF LEN(statusMsg) = 0 THEN statusMsg = "Build failed"
+            IDEState_ClearDiag
+            IDEState_AddDiag IDESTATE_DIAG_ERROR, 0, statusMsg
+            IDEState_SetStatus statusMsg
+            IDEState_ShowPaneMode IDESTATE_PANE_DIAG
+            EXIT SUB
+        END IF
+    ELSE
+        statusMsg = "Compiler API unavailable"
         IDEState_ClearDiag
         IDEState_AddDiag IDESTATE_DIAG_ERROR, 0, statusMsg
         IDEState_SetStatus statusMsg
@@ -457,23 +457,10 @@ SUB IDEBack_LiveSyntaxCheck
         EXIT SUB
     END IF
 
-    Compiler_ClearStatus
-    Compiler_CheckSyntaxText sourceText, sourceName
-
     IDEState_SyntaxReady = _TRUE
-    IF Compiler_DidAbort THEN
-        IDEState_SyntaxOk = _FALSE
-        statusMsg = Compiler_GetLastError
-        IF LEN(statusMsg) = 0 THEN statusMsg = "Syntax issue"
-        IDEState_ClearDiag
-        IDEState_AddDiag IDESTATE_DIAG_ERROR, 0, statusMsg
-        IDEState_SetStatus "Syntax issue: " + statusMsg
-    ELSE
-        IDEState_SyntaxOk = _TRUE
-        IF wasSyntaxOk = _FALSE THEN
-            IDEState_ClearDiag
-            IDEState_SetStatus "Syntax OK"
-        END IF
+    IDEState_SyntaxOk = _FALSE
+    IF wasSyntaxOk = _TRUE THEN
+        IDEState_SetStatus "Compiler API unavailable"
     END IF
 END SUB
 

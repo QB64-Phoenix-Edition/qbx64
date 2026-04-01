@@ -1,7 +1,7 @@
 // qbc CLI driver — thin wrapper around the C++ Compiler class.
 //
-// Replaces the old BASIC src/qbx64.bas compiler role once the C++ compiler
-// reaches feature parity with QB64-PE.
+// The standalone compiler entry point lives at src/qbc.cpp (next to qbx64.bas)
+// while the compiler pipeline remains header-only under src/compiler/.
 //
 // Supported flags (subset matching QB64-PE for compatibility):
 //   -x                  Compile only (no run)
