@@ -6,6 +6,9 @@ $INCLUDEONCE
 '$INCLUDE:'ide_help.bi'
 
 DIM SHARED __IDEInput_MouseBtnDown AS _BYTE
+DIM SHARED __IDEInput_PendingMenuAction AS LONG
+DIM SHARED __IDEInput_PendingMenuIdx AS LONG
+DIM SHARED __IDEInput_PendingMenuItem AS LONG
 
 FUNCTION __IDEInput_PaneMax& ()
     DIM itemCount AS LONG
@@ -147,6 +150,25 @@ SUB __IDEMenu_SelectFirst (menuIdx AS LONG)
     NEXT
 END SUB
 
+SUB __IDEInput_ClearPendingMenuAction
+    __IDEInput_PendingMenuAction = 0
+    __IDEInput_PendingMenuIdx = 0
+    __IDEInput_PendingMenuItem = 0
+END SUB
+
+SUB __IDEInput_RunMenuAction (actionId AS LONG)
+    __IDEInput_ClearPendingMenuAction
+    IDEState_ActiveMenu = 0
+    IDEState_MenuSelItem = 0
+    IDEState_RequestDraw
+
+    ' Flush one frame so menu closes before opening blocking dialogs.
+    IDERender_Draw
+    Tui_Present
+
+    IF actionId > 0 THEN IDEMenu_DispatchAction actionId
+END SUB
+
 SUB __IDEInput_HandleMouse
     DIM mouseCol AS LONG
     DIM mouseRow AS LONG
@@ -205,6 +227,7 @@ SUB __IDEInput_HandleMouse
         IF btnNow AND (__IDEInput_MouseBtnDown = _FALSE) THEN
             IF IDEState_ActiveMenu > 0 THEN
                 IF mouseRow = 1 THEN
+                    __IDEInput_ClearPendingMenuAction
                     hitMenu = IDEMenu_HitTestBar(mouseCol)
                     IF hitMenu = IDEState_ActiveMenu OR hitMenu = 0 THEN
                         IDEState_ActiveMenu = 0
@@ -218,14 +241,15 @@ SUB __IDEInput_HandleMouse
                     hitItem = IDEMenu_HitTestDrop(IDEState_ActiveMenu, mouseRow)
                     IF hitItem > 0 THEN
                         IF __IDEMenu_ITitle(IDEState_ActiveMenu, hitItem) <> "---" THEN
-                            actionId = __IDEMenu_IAction(IDEState_ActiveMenu, hitItem)
-                            IDEState_ActiveMenu = 0
-                            IDEState_MenuSelItem = 0
+                            __IDEInput_PendingMenuAction = __IDEMenu_IAction(IDEState_ActiveMenu, hitItem)
+                            __IDEInput_PendingMenuIdx = IDEState_ActiveMenu
+                            __IDEInput_PendingMenuItem = hitItem
+                            IDEState_MenuSelItem = hitItem
                             IDEState_RequestDraw
-                            IF actionId > 0 THEN IDEMenu_DispatchAction actionId
                         END IF
                     END IF
                 ELSE
+                    __IDEInput_ClearPendingMenuAction
                     IDEState_ActiveMenu = 0
                     IDEState_MenuSelItem = 0
                     IDEState_RequestDraw
@@ -237,6 +261,7 @@ SUB __IDEInput_HandleMouse
             ELSE
                 ' No menu open
                 IF mouseRow = 1 THEN
+                    __IDEInput_ClearPendingMenuAction
                     hitMenu = IDEMenu_HitTestBar(mouseCol)
                     IF hitMenu > 0 THEN
                         IDEState_ActiveMenu = hitMenu
@@ -253,6 +278,25 @@ SUB __IDEInput_HandleMouse
                         __IDEInput_ClickEditor mouseCol, mouseRow
                     END IF
                 END IF
+            END IF
+        END IF
+
+        ' Mouse-up commit for menu actions.
+        IF (btnNow = _FALSE) AND __IDEInput_MouseBtnDown THEN
+            IF __IDEInput_PendingMenuAction > 0 THEN
+                actionId = 0
+
+                IF IDEState_ActiveMenu = __IDEInput_PendingMenuIdx THEN
+                    IF IDEMenu_DropHitX(IDEState_ActiveMenu, mouseCol) THEN
+                        hitItem = IDEMenu_HitTestDrop(IDEState_ActiveMenu, mouseRow)
+                        IF hitItem = __IDEInput_PendingMenuItem THEN
+                            actionId = __IDEInput_PendingMenuAction
+                        END IF
+                    END IF
+                END IF
+
+                __IDEInput_ClearPendingMenuAction
+                IF actionId > 0 THEN __IDEInput_RunMenuAction actionId
             END IF
         END IF
 
@@ -287,12 +331,10 @@ SUB __IDEInput_HandleMenuKey (keyCode AS LONG)
         CASE 13
             IF IDEState_MenuSelItem > 0 THEN
                 actionId = __IDEMenu_IAction(IDEState_ActiveMenu, IDEState_MenuSelItem)
-                IDEState_ActiveMenu = 0
-                IDEState_MenuSelItem = 0
-                IDEState_RequestDraw
-                IF actionId > 0 THEN IDEMenu_DispatchAction actionId
+                __IDEInput_RunMenuAction actionId
             END IF
         CASE 27
+            __IDEInput_ClearPendingMenuAction
             IDEState_ActiveMenu = 0
             IDEState_MenuSelItem = 0
             IDEState_RequestDraw
