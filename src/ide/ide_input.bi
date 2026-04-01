@@ -103,7 +103,7 @@ END SUB
 FUNCTION __IDEInput_GutterW& ()
     DIM digits AS LONG
     digits = LEN(_TOSTR$(IDEBuffer_LineCount))
-    IF digits < 4 THEN digits = 4
+    IF digits < 1 THEN digits = 1
     __IDEInput_GutterW = digits + 2
 END FUNCTION
 

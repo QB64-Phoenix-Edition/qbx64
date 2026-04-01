@@ -26,7 +26,7 @@ END FUNCTION
 FUNCTION __IDERender_LineNumberDigits& ()
     DIM result AS LONG
     result = LEN(_TOSTR$(IDEBuffer_LineCount))
-    IF result < 4 THEN result = 4
+    IF result < 1 THEN result = 1
     __IDERender_LineNumberDigits = result
 END FUNCTION
 
