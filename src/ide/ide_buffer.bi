@@ -7,6 +7,7 @@ DIM SHARED IDEBuffer_CurCol AS LONG
 DIM SHARED IDEBuffer_PrefCol AS LONG
 DIM SHARED IDEBuffer_ScrollLine AS LONG
 DIM SHARED IDEBuffer_ScrollCol AS LONG
+DIM SHARED IDEBuffer_DetachedScroll AS _BYTE
 DIM SHARED IDEBuffer_Dirty AS _BYTE
 DIM SHARED IDEBuffer_InsertMode AS _BYTE
 DIM SHARED IDEBuffer_LineCount AS LONG
@@ -89,6 +90,7 @@ SUB IDEBuffer_New (filePath AS STRING)
     IDEBuffer_PrefCol = 1
     IDEBuffer_ScrollLine = 1
     IDEBuffer_ScrollCol = 1
+    IDEBuffer_DetachedScroll = _FALSE
     IDEBuffer_Dirty = _FALSE
     IDEBuffer_InsertMode = _TRUE
 END SUB
@@ -132,17 +134,11 @@ SUB IDEBuffer_LoadText (fileText AS STRING, filePath AS STRING, markDirty AS _BY
     IDEBuffer_ScrollCol = 1
     IDEBuffer_Dirty = markDirty
     IDEBuffer_InsertMode = _TRUE
+    IDEBuffer_DetachedScroll = _FALSE
 END SUB
 
 FUNCTION IDEBuffer_LoadPath%% (filePath AS STRING)
     DIM fileText AS STRING
-
-    IF _FILEEXISTS(filePath) = 0 THEN
-        IDEBuffer_New filePath
-        IDEBuffer_Dirty = _FALSE
-        IDEBuffer_LoadPath = _TRUE
-        EXIT FUNCTION
-    END IF
 
     fileText = _READFILE$(filePath)
     IDEBuffer_LoadText fileText, filePath, _FALSE
@@ -182,11 +178,13 @@ FUNCTION IDEBuffer_Save%% ()
 END FUNCTION
 
 SUB IDEBuffer_EnsureView (viewW AS LONG, viewH AS LONG)
-    IF IDEBuffer_CurLine < IDEBuffer_ScrollLine THEN
-        IDEBuffer_ScrollLine = IDEBuffer_CurLine
-    END IF
-    IF IDEBuffer_CurLine >= IDEBuffer_ScrollLine + viewH THEN
-        IDEBuffer_ScrollLine = IDEBuffer_CurLine - viewH + 1
+    IF IDEBuffer_DetachedScroll = _FALSE THEN
+        IF IDEBuffer_CurLine < IDEBuffer_ScrollLine THEN
+            IDEBuffer_ScrollLine = IDEBuffer_CurLine
+        END IF
+        IF IDEBuffer_CurLine >= IDEBuffer_ScrollLine + viewH THEN
+            IDEBuffer_ScrollLine = IDEBuffer_CurLine - viewH + 1
+        END IF
     END IF
     IF IDEBuffer_ScrollLine < 1 THEN IDEBuffer_ScrollLine = 1
 
@@ -200,6 +198,7 @@ SUB IDEBuffer_EnsureView (viewW AS LONG, viewH AS LONG)
 END SUB
 
 SUB IDEBuffer_MoveLeft
+    IDEBuffer_DetachedScroll = _FALSE
     IF IDEBuffer_CurCol > 1 THEN
         IDEBuffer_CurCol = IDEBuffer_CurCol - 1
     ELSEIF IDEBuffer_CurLine > 1 THEN
@@ -210,6 +209,7 @@ SUB IDEBuffer_MoveLeft
 END SUB
 
 SUB IDEBuffer_MoveRight
+    IDEBuffer_DetachedScroll = _FALSE
     IF IDEBuffer_CurCol <= LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) THEN
         IDEBuffer_CurCol = IDEBuffer_CurCol + 1
     ELSEIF IDEBuffer_CurLine < IDEBuffer_LineCount THEN
@@ -220,34 +220,40 @@ SUB IDEBuffer_MoveRight
 END SUB
 
 SUB IDEBuffer_MoveUp
+    IDEBuffer_DetachedScroll = _FALSE
     IF IDEBuffer_CurLine > 1 THEN IDEBuffer_CurLine = IDEBuffer_CurLine - 1
     IF IDEBuffer_PrefCol < 1 THEN IDEBuffer_PrefCol = IDEBuffer_CurCol
     IDEBuffer_CurCol = _CLAMP(IDEBuffer_PrefCol, 1, LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1)
 END SUB
 
 SUB IDEBuffer_MoveDown
+    IDEBuffer_DetachedScroll = _FALSE
     IF IDEBuffer_CurLine < IDEBuffer_LineCount THEN IDEBuffer_CurLine = IDEBuffer_CurLine + 1
     IF IDEBuffer_PrefCol < 1 THEN IDEBuffer_PrefCol = IDEBuffer_CurCol
     IDEBuffer_CurCol = _CLAMP(IDEBuffer_PrefCol, 1, LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1)
 END SUB
 
 SUB IDEBuffer_MoveHome
+    IDEBuffer_DetachedScroll = _FALSE
     IDEBuffer_CurCol = 1
     IDEBuffer_PrefCol = IDEBuffer_CurCol
 END SUB
 
 SUB IDEBuffer_MoveEnd
+    IDEBuffer_DetachedScroll = _FALSE
     IDEBuffer_CurCol = LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1
     IDEBuffer_PrefCol = IDEBuffer_CurCol
 END SUB
 
 SUB IDEBuffer_PageUp (pageSize AS LONG)
+    IDEBuffer_DetachedScroll = _FALSE
     IDEBuffer_CurLine = IDEBuffer_CurLine - pageSize
     IF IDEBuffer_CurLine < 1 THEN IDEBuffer_CurLine = 1
     IDEBuffer_CurCol = _CLAMP(IDEBuffer_PrefCol, 1, LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1)
 END SUB
 
 SUB IDEBuffer_PageDown (pageSize AS LONG)
+    IDEBuffer_DetachedScroll = _FALSE
     IDEBuffer_CurLine = IDEBuffer_CurLine + pageSize
     IF IDEBuffer_CurLine > IDEBuffer_LineCount THEN IDEBuffer_CurLine = IDEBuffer_LineCount
     IDEBuffer_CurCol = _CLAMP(IDEBuffer_PrefCol, 1, LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1)
@@ -267,6 +273,7 @@ FUNCTION __IDEBuffer_LeadingWhitespace$ (lineText AS STRING)
 END FUNCTION
 
 SUB IDEBuffer_InsertLine
+    IDEBuffer_DetachedScroll = _FALSE
     DIM leftText AS STRING
     DIM rightText AS STRING
     DIM indent AS STRING
@@ -292,6 +299,7 @@ SUB IDEBuffer_InsertLine
 END SUB
 
 SUB IDEBuffer_InsertText (text AS STRING)
+    IDEBuffer_DetachedScroll = _FALSE
     DIM i AS LONG
     DIM lineText AS STRING
     DIM oneText AS STRING
@@ -316,6 +324,7 @@ SUB IDEBuffer_InsertText (text AS STRING)
 END SUB
 
 SUB IDEBuffer_Backspace
+    IDEBuffer_DetachedScroll = _FALSE
     DIM mergeCol AS LONG
     DIM i AS LONG
 
@@ -339,6 +348,7 @@ SUB IDEBuffer_Backspace
 END SUB
 
 SUB IDEBuffer_DeleteChar
+    IDEBuffer_DetachedScroll = _FALSE
     DIM i AS LONG
 
     IF IDEBuffer_CurCol <= LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) THEN
@@ -392,11 +402,13 @@ FUNCTION IDEBuffer_CurrentWord$ ()
 END FUNCTION
 
 SUB IDEBuffer_GotoLine (targetLine AS LONG)
+    IDEBuffer_DetachedScroll = _FALSE
     IDEBuffer_CurLine = _CLAMP(targetLine, 1, IDEBuffer_LineCount)
     IDEBuffer_CurCol = _CLAMP(IDEBuffer_PrefCol, 1, LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1)
 END SUB
 
 SUB IDEBuffer_DupLine
+    IDEBuffer_DetachedScroll = _FALSE
     DIM lineText AS STRING
     DIM curLine AS LONG
 
@@ -411,6 +423,7 @@ SUB IDEBuffer_DupLine
 END SUB
 
 SUB IDEBuffer_ToggleComment
+    IDEBuffer_DetachedScroll = _FALSE
     DIM lineText AS STRING
 
     lineText = IDEBuffer_Lines(IDEBuffer_CurLine)
@@ -428,6 +441,7 @@ SUB IDEBuffer_ToggleComment
 END SUB
 
 SUB IDEBuffer_IndentLine (increase AS _BYTE)
+    IDEBuffer_DetachedScroll = _FALSE
     DIM lineText AS STRING
     DIM spaces AS STRING
 
@@ -449,6 +463,7 @@ SUB IDEBuffer_IndentLine (increase AS _BYTE)
 END SUB
 
 SUB IDEBuffer_InsertProcStub (procName AS STRING, isFunction AS _BYTE)
+    IDEBuffer_DetachedScroll = _FALSE
     IDEBuffer_GotoLine IDEBuffer_LineCount
     IDEBuffer_MoveEnd
     IDEBuffer_InsertLine

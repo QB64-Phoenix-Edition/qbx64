@@ -192,6 +192,7 @@ SUB __IDEInput_HandleMouse
             IF IDEState_Focus = IDESTATE_FOCUS_PANE AND IDEState_PaneVisible THEN
                 IDEState_PaneScroll = _CLAMP(IDEState_PaneScroll + wheelDelta * 3, 1, __IDEInput_PaneMax)
             ELSE
+                IDEBuffer_DetachedScroll = _TRUE
                 IDEBuffer_ScrollLine = _CLAMP(IDEBuffer_ScrollLine + wheelDelta * 3, 1, IDEBuffer_LineCount)
             END IF
             IDEState_RequestDraw
