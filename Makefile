@@ -64,7 +64,7 @@ COMPILER_SRCS := src/qbx64.bas $(wildcard src/compiler/*.bi) $(wildcard src/ide/
 compiler: $(COMPILER_BIN)
 
 $(COMPILER_BIN): $(COMPILER_SRCS)
-	og/qb64pe/qb64pe -e -q -x -w src/qbx64.bas -o $(COMPILER_BIN)
+	og/qb64pe/qb64pe -x -e -w -q src/qbx64.bas -o $(COMPILER_BIN)
 
 
 test: compiler

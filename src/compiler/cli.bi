@@ -89,7 +89,7 @@ SUB CLI_Parse
             CLI_Quiet = _TRUE
         ELSEIF argUpper = "-V" _ORELSE argUpper = "--VERBOSE" THEN
             CLI_Verbose = _TRUE
-        ELSEIF argUpper = "-KEEP-CPP" THEN
+        ELSEIF argUpper = "-Z" THEN
             CLI_KeepCPP = _TRUE
         ELSEIF argUpper = "-H" _ORELSE argUpper = "--HELP" _ORELSE argUpper = "/?" _ORELSE argUpper = "-?" THEN
             CLI_Help = _TRUE
@@ -146,7 +146,7 @@ SUB CLI_ShowHelp
     _ECHO "  -k             Syntax check only"
     _ECHO "  -q             Quiet mode"
     _ECHO "  -v, --verbose  Verbose mode"
-    _ECHO "  -keep-cpp      Do not delete the generated C++ file"
+    _ECHO "  -z             Do not delete the generated C++ file"
     _ECHO "  -o <file>      Specify output executable name"
     _ECHO "  -h, --help, /? Show this help"
 END SUB
