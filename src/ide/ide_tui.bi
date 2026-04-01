@@ -110,6 +110,44 @@ FUNCTION Tui_ClipTail$ (text AS STRING, width AS LONG)
     END IF
 END FUNCTION
 
+SUB Tui_DrawShadowCell (x AS LONG, y AS LONG)
+    DIM chCode AS LONG
+    DIM attr AS LONG
+    DIM fg AS LONG
+
+    IF x < 1 _ORELSE y < 1 _ORELSE x > __Tui_InternalScreenW _ORELSE y > __Tui_InternalScreenH THEN EXIT SUB
+
+    chCode = SCREEN(y, x)
+    IF chCode < 32 OR chCode > 255 THEN chCode = 32
+
+    attr = SCREEN(y, x, 1)
+    fg = attr AND 15
+
+    ' Keep existing character/foreground and only darken the background.
+    Tui_WriteAt x, y, CHR$(chCode), fg, 0
+END SUB
+
+SUB Tui_DrawShadowV (x AS LONG, topY AS LONG, bottomY AS LONG)
+    DIM y AS LONG
+
+    IF bottomY < topY THEN EXIT SUB
+    FOR y = topY TO bottomY
+        Tui_DrawShadowCell x, y
+    NEXT
+END SUB
+
+SUB Tui_DrawShadowH (leftX AS LONG, y AS LONG, width AS LONG)
+    DIM x AS LONG
+    DIM rightX AS LONG
+
+    IF width <= 0 THEN EXIT SUB
+    rightX = leftX + width - 1
+
+    FOR x = leftX TO rightX
+        Tui_DrawShadowCell x, y
+    NEXT
+END SUB
+
 SUB Tui_Init (screenWidth AS LONG, screenHeight AS LONG)
     __Tui_InternalScreenW = screenWidth
     __Tui_InternalScreenH = screenHeight

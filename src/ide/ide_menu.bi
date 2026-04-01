@@ -232,7 +232,6 @@ SUB IDEMenu_DrawDropdown (menuIdx AS LONG)
     DIM padded AS STRING
     DIM fillRect AS Tui_Rect
     DIM shadowX AS LONG
-    DIM shadowY AS LONG
     DIM contentText AS STRING
 
     dropW = __IDEMenu_DropW(menuIdx)
@@ -252,12 +251,8 @@ SUB IDEMenu_DrawDropdown (menuIdx AS LONG)
 
     ' Subtle right/bottom drop shadow.
     shadowX = dropX + dropW
-    FOR shadowY = 3 TO 2 + dropH
-        Tui_WriteAt shadowX, shadowY, " ", 0, 2
-    NEXT
-    IF 2 + dropH <= IDEState_ScreenH THEN
-        Tui_WriteAt dropX + 1, 2 + dropH, STRING$(dropW, " "), 0, 2
-    END IF
+    Tui_DrawShadowV shadowX, 3, 2 + dropH
+    Tui_DrawShadowH dropX + 1, 2 + dropH, dropW
 
     ' Top border
     Tui_WriteAt dropX, 2, CHR$(218) + STRING$(dropW - 2, 196) + CHR$(191), 0, 7
