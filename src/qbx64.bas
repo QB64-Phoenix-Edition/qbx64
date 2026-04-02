@@ -30,19 +30,20 @@ SUB __QBX64_EnsureCompilerApi
     IF __QBX64_CApiInitTried THEN EXIT SUB
     __QBX64_CApiInitTried = _TRUE
 
-    rc = qbx64_init
+    rc = QBC_Initialize
     IF rc = 0 THEN __QBX64_CApiReady = _TRUE
 END SUB
 
-DECLARE LIBRARY "compiler/qbx64_api"
-    FUNCTION qbx64_init% ()
-    SUB qbx64_shutdown ()
-    FUNCTION qbx64_check_syntax% (source AS STRING, BYVAL sourceLen AS LONG, diagOut AS STRING, BYVAL diagOutMax AS LONG)
-    FUNCTION qbx64_format% (source AS STRING, BYVAL sourceLen AS LONG, outText AS STRING, BYVAL outMax AS LONG)
-    FUNCTION qbx64_compile_file% (inputPath AS STRING, outputPath AS STRING, errOut AS STRING, BYVAL errOutMax AS LONG)
-    FUNCTION qbx64_compile_file_ex% (inputPath AS STRING, BYVAL inputPathLen AS LONG, outputPath AS STRING, BYVAL outputPathLen AS LONG, errOut AS STRING, BYVAL errOutMax AS LONG)
-    FUNCTION qbx64_complete% (source AS STRING, BYVAL sourceLen AS LONG, BYVAL lineNo AS LONG, BYVAL colNo AS LONG, outText AS STRING, BYVAL outMax AS LONG)
-    FUNCTION qbx64_hover% (source AS STRING, BYVAL sourceLen AS LONG, BYVAL lineNo AS LONG, BYVAL colNo AS LONG, outText AS STRING, BYVAL outMax AS LONG)
+DECLARE LIBRARY "compiler/QBC_Api"
+    FUNCTION QBC_Initialize% ()
+    SUB QBC_Shutdown ()
+    FUNCTION QBC_GetHelpText% (driverName AS STRING, extraOptions AS STRING, outBuffer AS STRING, BYVAL outBufferMax AS LONG)
+    FUNCTION QBC_CheckSyntax% (source AS STRING, BYVAL sourceLen AS LONG, diagOut AS STRING, BYVAL diagOutMax AS LONG)
+    FUNCTION QBC_Format% (source AS STRING, BYVAL sourceLen AS LONG, outText AS STRING, BYVAL outMax AS LONG)
+    FUNCTION QBC_CompileFile% (inputPath AS STRING, outputPath AS STRING, errOut AS STRING, BYVAL errOutMax AS LONG)
+    FUNCTION QBC_CompileFileEx% (inputPath AS STRING, BYVAL inputPathLen AS LONG, outputPath AS STRING, BYVAL outputPathLen AS LONG, errOut AS STRING, BYVAL errOutMax AS LONG)
+    FUNCTION QBC_Complete% (source AS STRING, BYVAL sourceLen AS LONG, BYVAL lineNo AS LONG, BYVAL colNo AS LONG, outText AS STRING, BYVAL outMax AS LONG)
+    FUNCTION QBC_Hover% (source AS STRING, BYVAL sourceLen AS LONG, BYVAL lineNo AS LONG, BYVAL colNo AS LONG, outText AS STRING, BYVAL outMax AS LONG)
 END DECLARE
 
 '$INCLUDE:'compiler_basic/logger.bi'
@@ -100,7 +101,7 @@ IF CLI_FormatMode THEN
         CLOSE #formatInFile
 
         formatOutText = SPACE$(LEN(formatSrcText) * 2 + 4096)
-        formatRc = qbx64_format(formatSrcText, LEN(formatSrcText), formatOutText, LEN(formatOutText))
+        formatRc = QBC_Format(formatSrcText, LEN(formatSrcText), formatOutText, LEN(formatOutText))
 
         IF formatRc < 0 THEN
             Logger_Error "Format failed"
@@ -144,7 +145,7 @@ IF CLI_SyntaxMode THEN
         CLOSE #syntaxInFile
 
         syntaxDiagText = SPACE$(16384)
-        syntaxRc = qbx64_check_syntax(syntaxSrcText, LEN(syntaxSrcText), syntaxDiagText, LEN(syntaxDiagText))
+        syntaxRc = QBC_CheckSyntax(syntaxSrcText, LEN(syntaxSrcText), syntaxDiagText, LEN(syntaxDiagText))
         IF syntaxRc <> 0 THEN
             Logger_Error __QBX64_CStrTrim(syntaxDiagText)
             Compiler_RequestAbort "Syntax check failed"
@@ -177,7 +178,7 @@ ELSE
             DIM compileRc AS LONG
 
             compileErrText = SPACE$(8192)
-            compileRc = qbx64_compile_file_ex(CLI_SourceFile, LEN(CLI_SourceFile), CLI_OutputFile, LEN(CLI_OutputFile), compileErrText, LEN(compileErrText))
+            compileRc = QBC_CompileFileEx(CLI_SourceFile, LEN(CLI_SourceFile), CLI_OutputFile, LEN(CLI_OutputFile), compileErrText, LEN(compileErrText))
             IF compileRc <> 0 THEN
                 Logger_Error __QBX64_CStrTrim(compileErrText)
                 Compiler_RequestAbort "Build failed"

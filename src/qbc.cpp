@@ -25,38 +25,23 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
-#include <fstream>
 #include <string>
 #include <vector>
 #include <algorithm>
 
 #include "compiler.hpp"
+#include "QBC_Api.hpp"
 
 namespace {
 
 constexpr const char* kVersion = "0.1.0";
 
 void PrintUsage(const char* argv0) {
-    std::fprintf(stdout,
-        "Usage: %s [options] <source.bas>\n"
-        "Options:\n"
-        "  -?, -h, --help  Show help text\n"
-        "  -v, --version   Show version information\n"
-        "  -o <output>     Output binary path (default: source directory + source basename)\n"
-        "  -e              Enforce variable declaration (compilation-scoped)\n"
-        "  -w              Show warnings\n"
-        "  -q              Quiet mode\n"
-        "  -m              Monochrome output (disable colorization)\n"
-        "  -k              Syntax-check only\n"
-        "  -y              Format BASIC source instead of compiling (-o required)\n"
-        "  -z, -z0         Generate C++ only (no native link)\n"
-        "  -z1             Compile and keep generated C++\n"
-        "  -EE             Emit generated C++ to stdout and exit\n"
-        "  -fkeep-cpp      Keep the generated .cpp file\n"
-        "  -f:<name>=<v>   Compiler/formatter setting\n"
-        "  -cxx <compiler> Override C++ compiler\n"
-        "  -x, -c          Accepted; compile-only is the qbc default\n",
-        argv0);
+    (void)argv0;  // Unused parameter
+    char helpBuffer[4096];
+    if (QBC_GetHelpText("qbc", nullptr, helpBuffer, static_cast<int>(sizeof(helpBuffer))) > 0) {
+        std::fprintf(stdout, "%s\n", helpBuffer);
+    }
 }
 
 static std::string ToUpper(std::string s) {
@@ -86,7 +71,6 @@ int main(int argc, char* argv[]) {
     qbx64::CompilerOptions opts;
     std::string inputPath;
     std::string outputPath;
-    bool        emitCppOnly     = false;
     bool        generateCppOnly = false;
 
     for (int i = 1; i < argc; ++i) {
@@ -106,14 +90,10 @@ int main(int argc, char* argv[]) {
             // qbc is compile-only by nature; these are no-ops for compatibility.
         } else if (argUpper == "-W") {
             opts.showWarnings = true;
-        } else if (argUpper == "-EE") {
-            emitCppOnly = true;
         } else if (argUpper == "-Z" || argUpper == "-Z0") {
             opts.keepCpp = true;
             generateCppOnly = true;
         } else if (argUpper == "-Z1") {
-            opts.keepCpp = true;
-        } else if (argUpper == "-FKEEP-CPP") {
             opts.keepCpp = true;
         } else if (argUpper == "-Q") {
             opts.quiet = true;
@@ -121,19 +101,36 @@ int main(int argc, char* argv[]) {
             // Accepted for CLI compatibility; phased behavior will be implemented.
         } else if (argUpper == "-O" && i + 1 < argc) {
             outputPath = argv[++i];
-        } else if (argUpper == "-CXX" && i + 1 < argc) {
-            opts.cxxCompiler = argv[++i];
         } else if (argUpper.rfind("-F:", 0) == 0) {
-            // Accept compiler/formatter settings for compatibility. Implementation is phased.
-            if (argUpper.find("OVERRIDECPPCOMPILER=") == 3) {
-                std::size_t eqPos = arg.find('=');
-                if (eqPos != std::string::npos && eqPos + 1 < arg.size()) {
-                    opts.cxxCompiler = arg.substr(eqPos + 1);
-                }
-            } else if (argUpper.find("DEBUGINFO=") == 3) {
-                opts.debugInfo = (argUpper.find("=TRUE") != std::string::npos || argUpper.find("=1") != std::string::npos);
-            } else if (argUpper.find("OPTIMIZECPPPROGRAM=") == 3) {
-                opts.optimise = (argUpper.find("=TRUE") != std::string::npos || argUpper.find("=1") != std::string::npos);
+            // Parse -f:<name>=<value> compiler/formatter settings.
+            std::size_t eqPos = arg.find('=');
+            if (eqPos == std::string::npos || eqPos + 1 >= arg.size()) {
+                continue;  // Malformed; skip.
+            }
+            std::string setting = ToUpper(arg.substr(3, eqPos - 3));  // Extract name
+            std::string value = arg.substr(eqPos + 1);  // Extract value (preserve case)
+            std::string valueUpper = ToUpper(value);
+
+            if (setting == "DEBUGINFO") {
+                opts.debugInfo = (valueUpper == "TRUE" || valueUpper == "1");
+            } else if (setting == "STRIPDEBUGSYMBOLS") {
+                // Phased: accepted but not yet implemented
+            } else if (setting == "OPTIMIZATIONLEVEL") {
+                // Phased: accepted but not yet implemented
+                // Would map 0|1|2|3 to compiler flags
+            } else if (setting == "OPTIMIZECPPPROGRAM") {
+                opts.optimise = (valueUpper == "TRUE" || valueUpper == "1");
+            } else if (setting == "ENABLELTO") {
+                // Phased: accepted but not yet implemented
+            } else if (setting == "EXTRACPPFLAGS") {
+                opts.extraCxxFlags.push_back(value);
+            } else if (setting == "EXTRALINKERFLAGS") {
+                // Phased: accepted but not yet implemented
+            } else if (setting == "OVERRIDECPPCOMPILER") {
+                opts.cxxCompiler = value;
+            } else if (setting == "AUTOINDENTSIZE" || setting == "AUTOLAYOUT" || 
+                       setting == "KEYWORDCAPITALS" || setting == "KEYWORDLOWERCASE") {
+                // Formatter-only settings; qbc accepts but ignores
             }
         } else if (!arg.empty() && arg[0] != '-') {
             if (!inputPath.empty()) {
@@ -156,27 +153,9 @@ int main(int argc, char* argv[]) {
         outputPath = DefaultOutputPath(inputPath);
     }
 
-    if (emitCppOnly) {
-        opts.keepCpp = true;
-    }
-
     qbx64::Compiler compiler(opts);
 
     qbx64::CompileResult result = compiler.CompileFile(inputPath, outputPath);
-
-    if (result.ok && emitCppOnly) {
-        std::ifstream generated(result.cppPath);
-        if (!generated) {
-            std::fprintf(stderr, "error: failed to open generated C++ file: %s\n", result.cppPath.c_str());
-            return 1;
-        }
-        std::string line;
-        while (std::getline(generated, line)) {
-            std::fputs(line.c_str(), stdout);
-            std::fputc('\n', stdout);
-        }
-        return 0;
-    }
 
     if (result.ok && !generateCppOnly) {
         std::string compileErr;

@@ -25,7 +25,7 @@ SUB __IDEBack_EnsureCompilerApi
     IF __IDEBack_CApiInitTried THEN EXIT SUB
     __IDEBack_CApiInitTried = _TRUE
 
-    rc = qbx64_init
+    rc = QBC_Initialize
     IF rc = 0 THEN __IDEBack_CApiReady = _TRUE
 END SUB
 
@@ -193,7 +193,7 @@ SUB IDEBack_CheckSyntax
     __IDEBack_EnsureCompilerApi
     IF __IDEBack_CApiReady THEN
         diagJson = SPACE$(16384)
-        rc = qbx64_check_syntax(sourceText, LEN(sourceText), diagJson, LEN(diagJson))
+        rc = QBC_CheckSyntax(sourceText, LEN(sourceText), diagJson, LEN(diagJson))
 
         IDEState_SyntaxReady = _TRUE
         IF rc = 0 THEN
@@ -299,7 +299,7 @@ SUB IDEBack_Format
     __IDEBack_EnsureCompilerApi
     IF __IDEBack_CApiReady THEN
         outText = SPACE$(LEN(sourceText) * 2 + 4096)
-        rc = qbx64_format(sourceText, LEN(sourceText), outText, LEN(outText))
+        rc = QBC_Format(sourceText, LEN(sourceText), outText, LEN(outText))
         IF rc = 0 THEN
             formattedText = __IDEBack_CStrTrim(outText)
             IF LEN(formattedText) = 0 THEN formattedText = sourceText
@@ -336,7 +336,7 @@ SUB IDEBack_RunProgram
     __IDEBack_EnsureCompilerApi
     IF __IDEBack_CApiReady THEN
         errText = SPACE$(8192)
-        rc = qbx64_compile_file_ex(srcPath, LEN(srcPath), exePath, LEN(exePath), errText, LEN(errText))
+        rc = QBC_CompileFileEx(srcPath, LEN(srcPath), exePath, LEN(exePath), errText, LEN(errText))
         IF rc <> 0 THEN
             statusMsg = __IDEBack_CStrTrim(errText)
             IF LEN(statusMsg) = 0 THEN statusMsg = "Build failed"
@@ -391,7 +391,7 @@ SUB IDEBack_CreateExecutableOnly
     __IDEBack_EnsureCompilerApi
     IF __IDEBack_CApiReady THEN
         errText = SPACE$(8192)
-        rc = qbx64_compile_file_ex(srcPath, LEN(srcPath), exePath, LEN(exePath), errText, LEN(errText))
+        rc = QBC_CompileFileEx(srcPath, LEN(srcPath), exePath, LEN(exePath), errText, LEN(errText))
         IF rc <> 0 THEN
             statusMsg = __IDEBack_CStrTrim(errText)
             IF LEN(statusMsg) = 0 THEN statusMsg = "Build failed"
@@ -436,7 +436,7 @@ SUB IDEBack_LiveSyntaxCheck
     __IDEBack_EnsureCompilerApi
     IF __IDEBack_CApiReady THEN
         diagJson = SPACE$(8192)
-        rc = qbx64_check_syntax(sourceText, LEN(sourceText), diagJson, LEN(diagJson))
+        rc = QBC_CheckSyntax(sourceText, LEN(sourceText), diagJson, LEN(diagJson))
 
         IDEState_SyntaxReady = _TRUE
         IF rc = 0 THEN
