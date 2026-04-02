@@ -12,6 +12,7 @@ namespace qbx64 {
 
     static std::string FormatBasicFloat(double value, bool leadingSpace, int32_t digits = -1) {
         std::ostringstream ss;
+        ss << std::uppercase;  // Use uppercase for scientific notation
         if (digits >= 0) {
             ss << std::fixed << std::setprecision(digits);
         } else {
@@ -21,7 +22,7 @@ namespace qbx64 {
 
         std::string text = ss.str();
         if (digits < 0) {
-            if (text.find('.') != std::string::npos) {
+            if (text.find('.') != std::string::npos && text.find('E') == std::string::npos) {
                 while (!text.empty() && text.back() == '0')
                     text.pop_back();
                 if (!text.empty() && text.back() == '.')

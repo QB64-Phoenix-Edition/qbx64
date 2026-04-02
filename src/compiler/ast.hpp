@@ -62,6 +62,7 @@ namespace qbx64 {
 
         Kind kind = Kind::Unknown;
         uint32_t fixedLength = 0;             // For FixedString
+        std::string fixedLengthName;          // For STRING * CONST / _BIT * CONST
         std::string userTypeName;             // For UserType
         std::shared_ptr<TypeRef> elementType; // For Array
 
@@ -106,6 +107,8 @@ namespace qbx64 {
 
     struct IntLiteralExpr final : Expr {
         int64_t value = 0;
+        std::string numericSuffix;  // For type suffixes: "%" for INTEGER, "&" for LONG, etc.
+        std::string rawText;        // Original token text (e.g. "&HFF00")
 
         std::string_view NodeKind() const override {
             return "IntLiteral";
@@ -114,6 +117,7 @@ namespace qbx64 {
 
     struct FloatLiteralExpr final : Expr {
         long double value = 0.0L;
+        char exponentMarker = 0; // 'E', 'D', 'F' when literal used explicit exponent flavor
 
         std::string_view NodeKind() const override {
             return "FloatLiteral";
@@ -265,6 +269,7 @@ namespace qbx64 {
 
     struct ConstStmt final : Stmt {
         std::string name;
+        std::optional<TypeRef> declaredType;
         ExprPtr value;
 
         std::string_view NodeKind() const override {

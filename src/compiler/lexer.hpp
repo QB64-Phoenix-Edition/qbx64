@@ -149,6 +149,10 @@ namespace qbx64 {
             return ReadNumberLiteral_();
         }
 
+        if (c == '.' && std::isdigit(static_cast<unsigned char>(Peek2_()))) {
+            return ReadNumberLiteral_();
+        }
+
         if (c == '&' && (Peek2_() == 'H' || Peek2_() == 'h' || Peek2_() == 'B' || Peek2_() == 'b' || Peek2_() == 'O' || Peek2_() == 'o')) {
             return ReadNumberLiteral_();
         }
@@ -316,7 +320,7 @@ namespace qbx64 {
                 }
             }
 
-            if (!IsAtEnd_() && (Peek_() == 'E' || Peek_() == 'e' || Peek_() == 'D' || Peek_() == 'd')) {
+            if (!IsAtEnd_() && (Peek_() == 'E' || Peek_() == 'e' || Peek_() == 'D' || Peek_() == 'd' || Peek_() == 'F' || Peek_() == 'f')) {
                 kind = TokenKind::FloatLiteral;
                 text.push_back(Advance_());
                 if (!IsAtEnd_() && (Peek_() == '+' || Peek_() == '-')) {
@@ -329,19 +333,47 @@ namespace qbx64 {
         }
 
         Token t(kind, text, start);
+        if (!IsAtEnd_() && Peek_() == '~') {
+            t.numericSuffix.push_back(Advance_());
+        }
         if (!IsAtEnd_()) {
             char suffix = Peek_();
             if (suffix == '%' || suffix == '&' || suffix == '!' || suffix == '#') {
-                t.numericSuffix.push_back(suffix);
-                Advance_();
+                t.numericSuffix.push_back(Advance_());
+                if (!IsAtEnd_() && Peek_() == suffix && (suffix == '%' || suffix == '&' || suffix == '#')) {
+                    t.numericSuffix.push_back(Advance_());
+                }
             }
         }
 
         try {
+            std::string normalized = text;
             if (kind == TokenKind::FloatLiteral) {
-                t.numericValue = std::stold(text);
+                for (char &ch : normalized) {
+                    if (ch == 'D' || ch == 'd' || ch == 'F' || ch == 'f') {
+                        ch = 'E';
+                    }
+                }
+            }
+            if (kind == TokenKind::IntegerLiteral && normalized.size() > 2 && normalized[0] == '&') {
+                int base = 10;
+                char prefix = static_cast<char>(std::toupper(static_cast<unsigned char>(normalized[1])));
+                if (prefix == 'H') {
+                    base = 16;
+                } else if (prefix == 'O') {
+                    base = 8;
+                } else if (prefix == 'B') {
+                    base = 2;
+                }
+
+                if (base != 10) {
+                    uint64_t value = std::stoull(normalized.substr(2), nullptr, base);
+                    t.numericValue = static_cast<long double>(value);
+                } else {
+                    t.numericValue = std::stold(normalized);
+                }
             } else {
-                t.numericValue = std::stold(text);
+                t.numericValue = std::stold(normalized);
             }
         } catch (...) {
             t.numericValue = 0.0L;
@@ -374,10 +406,31 @@ namespace qbx64 {
         }
 
         if (!IsAtEnd_()) {
-            char suffix = Peek_();
-            if (suffix == '$' || suffix == '%' || suffix == '&' || suffix == '!' || suffix == '#') {
-                std::string withSuffix = text;
+            std::string withSuffix = text;
+            bool hasSuffix = false;
+
+            if (Peek_() == '$') {
                 withSuffix.push_back(Advance_());
+                hasSuffix = true;
+            } else {
+                if (Peek_() == '~') {
+                    withSuffix.push_back(Advance_());
+                    hasSuffix = true;
+                }
+
+                if (!IsAtEnd_()) {
+                    char suffix = Peek_();
+                    if (suffix == '%' || suffix == '&' || suffix == '!' || suffix == '#') {
+                        withSuffix.push_back(Advance_());
+                        hasSuffix = true;
+                        if (!IsAtEnd_() && Peek_() == suffix && (suffix == '%' || suffix == '&' || suffix == '#')) {
+                            withSuffix.push_back(Advance_());
+                        }
+                    }
+                }
+            }
+
+            if (hasSuffix) {
                 return Token(TokenKind::FunctionIdent, std::move(withSuffix), start);
             }
         }
@@ -416,6 +469,16 @@ namespace qbx64 {
         case ';':
             return Token(TokenKind::Semicolon, ";", start);
         case '=':
+            if (!IsAtEnd_() && Peek_() == '<') {
+                Advance_();
+                // Legacy '=<' (same as '<=')
+                return Token(TokenKind::LtEq, "=<", start);
+            }
+            if (!IsAtEnd_() && Peek_() == '>') {
+                Advance_();
+                // Legacy '=>' (same as '>=')
+                return Token(TokenKind::GtEq, "=>", start);
+            }
             return Token(TokenKind::Eq, "=", start);
         case '\\':
             return Token(TokenKind::Backslash, "\\", start);
@@ -447,6 +510,11 @@ namespace qbx64 {
             if (!IsAtEnd_() && Peek_() == '=') {
                 Advance_();
                 return Token(TokenKind::GtEq, ">=", start);
+            }
+            if (!IsAtEnd_() && Peek_() == '<') {
+                Advance_();
+                // Legacy '>< ' (same as '<>')
+                return Token(TokenKind::NotEq, "><", start);
             }
             if (!IsAtEnd_() && Peek_() == '>') {
                 Advance_();
@@ -480,6 +548,7 @@ namespace qbx64 {
             {"ELSE", TokenKind::KwElse},
             {"ELSEIF", TokenKind::KwElseIf},
             {"END", TokenKind::KwEnd},
+            {"EQV", TokenKind::KwEqv},
             {"ERASE", TokenKind::KwErase},
             {"ERROR", TokenKind::KwError},
             {"EXIT", TokenKind::KwExit},
@@ -489,6 +558,7 @@ namespace qbx64 {
             {"GOSUB", TokenKind::KwGosub},
             {"GOTO", TokenKind::KwGoto},
             {"IF", TokenKind::KwIf},
+            {"IMP", TokenKind::KwImp},
             {"INPUT", TokenKind::KwInput},
             {"INTEGER", TokenKind::KwInteger},
             {"LET", TokenKind::KwLet},

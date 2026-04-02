@@ -26,6 +26,11 @@ namespace qbx64 {
 
         std::string FormatPrintFloat(long double f) {
             std::string out = String::Str(static_cast<double>(f)).Data();
+            for (char &ch : out) {
+                if (ch == 'E' || ch == 'e') {
+                    ch = 'D';
+                }
+            }
             out.push_back(' ');
             return out;
         }

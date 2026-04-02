@@ -10,6 +10,7 @@
 //    all scopes. The SemanticAnalyzer pushes/pops scopes as it descends.
 
 #include <cstdint>
+#include <cctype>
 #include <memory>
 #include <optional>
 #include <string>
@@ -21,6 +22,14 @@
 #include "type_system.hpp"
 
 namespace qbx64 {
+
+  inline std::string CanonicalSymbolName_(std::string_view name) {
+    std::string out(name);
+    for (char &ch : out) {
+      ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+    }
+    return out;
+  }
 
     // ── Symbol kinds ──────────────────────────────────────────────────────────────
 
@@ -164,17 +173,18 @@ namespace qbx64 {
 namespace qbx64 {
 
   inline bool Scope::Declare(Symbol symbol) {
+    symbol.name = CanonicalSymbolName_(symbol.name);
     auto [it, inserted] = symbols_.emplace(symbol.name, std::move(symbol));
     return inserted;
   }
 
   inline Symbol *Scope::LookupLocal(std::string_view name) {
-    auto it = symbols_.find(std::string(name));
+    auto it = symbols_.find(CanonicalSymbolName_(name));
     return it == symbols_.end() ? nullptr : &it->second;
   }
 
   inline const Symbol *Scope::LookupLocal(std::string_view name) const {
-    auto it = symbols_.find(std::string(name));
+    auto it = symbols_.find(CanonicalSymbolName_(name));
     return it == symbols_.end() ? nullptr : &it->second;
   }
 

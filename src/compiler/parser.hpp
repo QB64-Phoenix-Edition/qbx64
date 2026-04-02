@@ -340,13 +340,51 @@ namespace qbx64 {
 
     inline StmtPtr Parser::ParseConst_() {
         Token start = Advance_();
-        auto stmt = std::make_unique<ConstStmt>();
-        stmt->location = start.location;
-        Token nameTok = Expect_(TokenKind::Identifier, "expected constant name");
-        stmt->name = nameTok.text;
-        Expect_(TokenKind::Eq, "expected '=' in CONST");
-        stmt->value = ParseExpr_();
-        return stmt;
+        auto parseOneConst = [this, &start]() -> std::unique_ptr<ConstStmt> {
+            auto stmt = std::make_unique<ConstStmt>();
+            stmt->location = start.location;
+            Token nameTok = Peek_();
+            if (nameTok.kind != TokenKind::Identifier && nameTok.kind != TokenKind::FunctionIdent) {
+                sink_.Error("expected constant name", nameTok.location);
+                nameTok = Token{TokenKind::Identifier, "", nameTok.location};
+            } else {
+                Advance_();
+            }
+            stmt->name = nameTok.text;
+
+            if (Match_(TokenKind::Percent)) {
+                stmt->name += "%";
+            } else if (Match_(TokenKind::Bang)) {
+                stmt->name += "!";
+            } else if (Match_(TokenKind::Ampersand)) {
+                stmt->name += "&";
+            } else if (Match_(TokenKind::At)) {
+                stmt->name += "@";
+            }
+
+            if (Match_(TokenKind::KwAs)) {
+                stmt->declaredType = ParseTypeRef_();
+            }
+
+            Expect_(TokenKind::Eq, "expected '=' in CONST");
+            stmt->value = ParseExpr_();
+            return stmt;
+        };
+
+        std::unique_ptr<ConstStmt> first = parseOneConst();
+        if (!Match_(TokenKind::Comma)) {
+            return first;
+        }
+
+        auto block = std::make_unique<BlockStmt>();
+        block->location = start.location;
+        block->body.push_back(std::move(first));
+
+        do {
+            block->body.push_back(parseOneConst());
+        } while (Match_(TokenKind::Comma));
+
+        return block;
     }
 
     inline StmtPtr Parser::ParseIf_() {
@@ -925,6 +963,25 @@ namespace qbx64 {
 
         while (true) {
             Token op = Peek_();
+            std::string upperOp = op.text;
+            for (char &ch : upperOp) {
+                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            }
+            if ((op.kind == TokenKind::Identifier || op.kind == TokenKind::FunctionIdent) && upperOp == "ROOT") {
+                int prec = 6;
+                if (prec < minPrec) {
+                    break;
+                }
+                Advance_();
+                ExprPtr right = ParseExprPrec_(prec + 1);
+                auto call = std::make_unique<CallExpr>();
+                call->location = op.location;
+                call->name = "_ROOTOP";
+                call->args.push_back(std::move(left));
+                call->args.push_back(std::move(right));
+                left = std::move(call);
+                continue;
+            }
             if (!IsBinaryOp_(op.kind))
                 break;
             int prec = OperatorPrecedence_(op.kind);
@@ -1014,12 +1071,21 @@ namespace qbx64 {
             auto e = std::make_unique<IntLiteralExpr>();
             e->location = t.location;
             e->value = static_cast<int64_t>(t.numericValue);
+            e->numericSuffix = t.numericSuffix;
+            e->rawText = t.text;
             return e;
         }
         if (Match_(TokenKind::FloatLiteral)) {
             auto e = std::make_unique<FloatLiteralExpr>();
             e->location = t.location;
             e->value = t.numericValue;
+            for (char ch : t.text) {
+                char up = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                if (up == 'E' || up == 'D' || up == 'F') {
+                    e->exponentMarker = up;
+                    break;
+                }
+            }
             return e;
         }
         if (Match_(TokenKind::StringLiteral)) {
@@ -1028,7 +1094,9 @@ namespace qbx64 {
             e->value = t.text;
             return e;
         }
-        if (Match_(TokenKind::Identifier) || Match_(TokenKind::FunctionIdent) || (t.IsExt() && (Advance_().kind, true))) {
+        // Don't consume binary operators (AND, OR, XOR, EQV, IMP, etc.) in primary position.
+        // Let ParseExprPrec_() handle operator precedence.
+        if (!IsBinaryOp_(t.kind) && (Match_(TokenKind::Identifier) || Match_(TokenKind::FunctionIdent) || (t.IsExt() && (Advance_().kind, true)))) {
             auto v = std::make_unique<VariableExpr>();
             v->location = t.location;
             v->name = t.text;
@@ -1073,9 +1141,14 @@ namespace qbx64 {
         } else if (Match_(TokenKind::KwString)) {
             t.kind = TypeRef::Kind::String;
             if (Match_(TokenKind::Star)) {
-                Token lenTok = Expect_(TokenKind::IntegerLiteral, "Expected STRING * number/constant");
                 t.kind = TypeRef::Kind::FixedString;
-                t.fixedLength = static_cast<uint32_t>(lenTok.numericValue);
+                if (Match_(TokenKind::IntegerLiteral)) {
+                    t.fixedLength = static_cast<uint32_t>(current_.numericValue);
+                } else if (Match_(TokenKind::Identifier) || Match_(TokenKind::FunctionIdent)) {
+                    t.fixedLengthName = current_.text;
+                } else {
+                    sink_.Error("Expected STRING * number/constant", Peek_().location);
+                }
             }
         } else if (Match_(TokenKind::KwExtByte)) {
             t.kind = isUnsigned ? TypeRef::Kind::UnsignedByte : TypeRef::Kind::Byte;
@@ -1088,8 +1161,13 @@ namespace qbx64 {
         } else if (Match_(TokenKind::KwExtBit)) {
             t.kind = isUnsigned ? TypeRef::Kind::UnsignedBit : TypeRef::Kind::Bit;
             if (Match_(TokenKind::Star)) {
-                Token bitsTok = Expect_(TokenKind::IntegerLiteral, "Expected _BIT * number");
-                t.fixedLength = static_cast<uint32_t>(bitsTok.numericValue);
+                if (Match_(TokenKind::IntegerLiteral)) {
+                    t.fixedLength = static_cast<uint32_t>(current_.numericValue);
+                } else if (Match_(TokenKind::Identifier) || Match_(TokenKind::FunctionIdent)) {
+                    t.fixedLengthName = current_.text;
+                } else {
+                    sink_.Error("Expected _BIT * number", Peek_().location);
+                }
             }
         } else if (Match_(TokenKind::KwExtMem)) {
             t.kind = TypeRef::Kind::Mem;

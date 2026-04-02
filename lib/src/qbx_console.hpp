@@ -1,7 +1,9 @@
 #pragma once
 
 #include "qbx_string.hpp"
+#include <iomanip>
 #include <iostream>
+#include <sstream>
 
 namespace qbx64 {
 
@@ -45,11 +47,38 @@ namespace qbx64 {
         }
 
         inline static void Print(float v, bool newline = true) {
-            Print(static_cast<long double>(v), newline);
+            std::ostringstream ss;
+            ss << std::uppercase << std::setprecision(7) << static_cast<double>(v);
+            std::string text = ss.str();
+            if (text.find('.') != std::string::npos && text.find('E') == std::string::npos) {
+                while (!text.empty() && text.back() == '0') {
+                    text.pop_back();
+                }
+                if (!text.empty() && text.back() == '.') {
+                    text.pop_back();
+                }
+            }
+            if (text.rfind("0.", 0) == 0) {
+                text.erase(0, 1);
+            } else if (text.rfind("-0.", 0) == 0) {
+                text.erase(1, 1);
+            }
+            if (v >= 0.0f) {
+                text.insert(text.begin(), ' ');
+            }
+            text.push_back(' ');
+            Print(String(text), newline);
         }
 
         inline static void Print(double v, bool newline = true) {
-            Print(static_cast<long double>(v), newline);
+            std::string text = String::Str(v).Data();
+            for (char &ch : text) {
+                if (ch == 'E' || ch == 'e') {
+                    ch = 'D';
+                }
+            }
+            text.push_back(' ');
+            Print(String(text), newline);
         }
 
         inline static void Echo(int8_t v, bool newline = true) {
@@ -77,11 +106,38 @@ namespace qbx64 {
         }
 
         inline static void Echo(float v, bool newline = true) {
-            Echo(static_cast<long double>(v), newline);
+            std::ostringstream ss;
+            ss << std::uppercase << std::setprecision(7) << static_cast<double>(v);
+            std::string text = ss.str();
+            if (text.find('.') != std::string::npos && text.find('E') == std::string::npos) {
+                while (!text.empty() && text.back() == '0') {
+                    text.pop_back();
+                }
+                if (!text.empty() && text.back() == '.') {
+                    text.pop_back();
+                }
+            }
+            if (text.rfind("0.", 0) == 0) {
+                text.erase(0, 1);
+            } else if (text.rfind("-0.", 0) == 0) {
+                text.erase(1, 1);
+            }
+            if (v >= 0.0f) {
+                text.insert(text.begin(), ' ');
+            }
+            text.push_back(' ');
+            Echo(String(text), newline);
         }
 
         inline static void Echo(double v, bool newline = true) {
-            Echo(static_cast<long double>(v), newline);
+            std::string text = String::Str(v).Data();
+            for (char &ch : text) {
+                if (ch == 'E' || ch == 'e') {
+                    ch = 'D';
+                }
+            }
+            text.push_back(' ');
+            Echo(String(text), newline);
         }
 
         static void PrintNewline();
