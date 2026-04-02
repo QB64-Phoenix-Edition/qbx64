@@ -1,31 +1,7 @@
+// QBX64 Compiler
+// Copyright (c) 2026 Samuel Gomes
+
 #pragma once
-
-// Compiler — top-level orchestrator of all compiler pipeline stages.
-//
-// Usage:
-//   qbx64::Compiler compiler;
-//   qbx64::CompileResult result = compiler.CompileFile("program.bas", "program");
-//   if (!result.ok) { /* handle errors */ }
-//
-// The Compiler class owns a DiagnosticSink (stderr by default) and creates
-// fresh TypeSystem / SymbolTable / AST instances per compilation.
-// It is the primary include for embedding the compiler in the BASIC IDE.
-
-#include <filesystem>
-#include <fstream>
-#include <iterator>
-#include <memory>
-#include <sstream>
-#include <cstdio>
-#include <vector>
-
-#ifdef _WIN32
-#    include <windows.h>
-#else
-#    include <sys/types.h>
-#    include <sys/wait.h>
-#    include <unistd.h>
-#endif
 
 #include "ast.hpp"
 #include "code_generator.hpp"
@@ -36,10 +12,23 @@
 #include "semantic_analyzer.hpp"
 #include "symbol_table.hpp"
 #include "type_system.hpp"
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <memory>
+#include <process.h>
+#include <sstream>
+#include <string>
+#include <string_view>
+#include <sys/types.h>
+#include <unistd.h>
+#include <vector>
+#ifndef _WIN32
+#    include <sys/wait.h>
+#endif
 
 namespace qbx64 {
-
-    // ── Result types ──────────────────────────────────────────────────────────────
 
     struct CompileResult {
         bool ok = false;
@@ -78,8 +67,6 @@ namespace qbx64 {
         std::vector<Item> items;
     };
 
-    // ── Compiler options ──────────────────────────────────────────────────────────
-
     struct CompilerOptions {
         bool showWarnings = false;       // Print warnings to stderr
         std::string cxxCompiler = "c++"; // Path/name of C++ compiler to invoke
@@ -91,13 +78,10 @@ namespace qbx64 {
         std::vector<std::string> extraCxxFlags;
     };
 
-    // ── Compiler ─────────────────────────────────────────────────────────────────
-
     class Compiler {
       public:
         explicit Compiler(CompilerOptions opts = {}) : opts_(std::move(opts)) {}
 
-        // ── Full compilation pipeline ─────────────────────────────────────────────
         CompileResult CompileFile(std::string_view inputPath, std::string_view outputPath) {
             CompileResult res;
 
@@ -330,8 +314,6 @@ namespace qbx64 {
             return 1;
 #endif
         }
-
-        // ── IDE services (operate on in-memory source) ────────────────────────────
 
         // Syntax check without code generation. Fast path for live diagnostics.
         SyntaxCheckResult CheckSyntax(std::string_view source, std::string_view filename = "<stdin>") {

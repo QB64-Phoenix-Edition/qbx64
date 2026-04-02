@@ -1,50 +1,51 @@
 #pragma once
 
+#include "../raylib/include/raylib.h"
 #include "qbx_string.hpp"
 #include <vector>
-#include "../raylib/include/raylib.h"
 
 namespace qbx64 {
 
-class Graphics {
-public:
-    // Core Graphics
-    static void Screen(int32_t mode);
-    static int32_t NewImage(int32_t w, int32_t h, int32_t bpp = 32);
-    static void FreeImage(int32_t handle);
-    static void Dest(int32_t handle);
-    static void Source(int32_t handle);
-    static int32_t GetDest();
-    static int32_t GetSource();
-    
-    // Drawing
-    static void Cls(uint32_t color = 0, int32_t method = 0);
-    static void PSet(float x, float y, uint32_t color, int32_t flags = 0);
-    static void Line(float x1, float y1, float x2, float y2, uint32_t color, int32_t style = 0, uint32_t pattern = 0, int32_t flags = 0);
-    static void Circle(double x, double y, double r, uint32_t color, double start = 0, double end = 6.283185307179586, double aspect = 1.0, int32_t flags = 0);
-    static void PrintText(const char *text, int32_t x, int32_t y, uint32_t color = 0xFFFFFFFF);
-    static void Present();
-    
-    // Color
-    static uint32_t RGB32(int32_t r, int32_t g, int32_t b, int32_t a = 255);
-    
-    // State
-    static int32_t GetWidth(int32_t handle = -1);
-    static int32_t GetHeight(int32_t handle = -1);
-    static int32_t GetPixelSize(int32_t handle = -1);
+    class Graphics {
+      public:
+        // Core Graphics
+        static void Screen(int32_t mode);
+        static int32_t NewImage(int32_t w, int32_t h, int32_t bpp = 32);
+        static void FreeImage(int32_t handle);
+        static void Dest(int32_t handle);
+        static void Source(int32_t handle);
+        static int32_t GetDest();
+        static int32_t GetSource();
 
-    // Internal initialization
-    static void Init();
-    static void Cleanup();
-    static bool IsActive();
+        // Drawing
+        static void Cls(uint32_t color = 0, int32_t method = 0);
+        static void PSet(float x, float y, uint32_t color, int32_t flags = 0);
+        static void Line(float x1, float y1, float x2, float y2, uint32_t color, int32_t style = 0, uint32_t pattern = 0, int32_t flags = 0);
+        static void Circle(double x, double y, double r, uint32_t color, double start = 0, double end = 6.283185307179586, double aspect = 1.0,
+                           int32_t flags = 0);
+        static void PrintText(const char *text, int32_t x, int32_t y, uint32_t color = 0xFFFFFFFF);
+        static void Present();
 
-private:
-    static bool m_active;
-    static int32_t m_destHandle;
-    static int32_t m_sourceHandle;
-    static std::vector<Image> m_images;
-    static std::vector<Texture2D> m_textures;
-    static RenderTexture2D m_screenTarget;
-};
+        // Color
+        static uint32_t RGB32(int32_t r, int32_t g, int32_t b, int32_t a = 255);
+
+        // State
+        static int32_t GetWidth(int32_t handle = -1);
+        static int32_t GetHeight(int32_t handle = -1);
+        static int32_t GetPixelSize(int32_t handle = -1);
+
+        // Internal initialization
+        static void Init();
+        static void Cleanup();
+        static bool IsActive();
+
+      private:
+        static bool m_active;
+        static int32_t m_destHandle;
+        static int32_t m_sourceHandle;
+        static std::vector<Image> m_images;
+        static std::vector<Texture2D> m_textures;
+        static RenderTexture2D m_screenTarget;
+    };
 
 } // namespace qbx64

@@ -12,14 +12,13 @@
 //  - Type information (TypeRef) is attached to each expression node by the
 //    semantic analyser; it is nullptr until that pass runs.
 
+#include "source_location.hpp"
+#include "token.hpp"
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
 #include <vector>
-
-#include "source_location.hpp"
-#include "token.hpp"
 
 namespace qbx64 {
 
@@ -53,11 +52,11 @@ namespace qbx64 {
             UnsignedInteger64,
             Offset, // _OFFSET
             UnsignedOffset,
-            Bit,      // _BIT
+            Bit,         // _BIT
             UnsignedBit, // _UNSIGNED _BIT
-            Mem,      // _MEM
-            UserType, // TYPE...END TYPE
-            Array,    // wraps another TypeRef + dimensions
+            Mem,         // _MEM
+            UserType,    // TYPE...END TYPE
+            Array,       // wraps another TypeRef + dimensions
         };
 
         Kind kind = Kind::Unknown;
@@ -107,8 +106,8 @@ namespace qbx64 {
 
     struct IntLiteralExpr final : Expr {
         int64_t value = 0;
-        std::string numericSuffix;  // For type suffixes: "%" for INTEGER, "&" for LONG, etc.
-        std::string rawText;        // Original token text (e.g. "&HFF00")
+        std::string numericSuffix; // For type suffixes: "%" for INTEGER, "&" for LONG, etc.
+        std::string rawText;       // Original token text (e.g. "&HFF00")
 
         std::string_view NodeKind() const override {
             return "IntLiteral";

@@ -2,7 +2,6 @@
 
 #include "compiler.hpp"
 #include "version.hpp"
-
 #include <algorithm>
 #include <cstring>
 #include <memory>

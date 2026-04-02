@@ -15,11 +15,11 @@ namespace qbx64 {
         static void Print(long double f, bool newline = true);
         static void Print(bool b, bool newline = true);
 
-                static void Echo(const String &s, bool newline = true);
-                static void Echo(int64_t i, bool newline = true);
-                static void Echo(uint64_t i, bool newline = true);
-                static void Echo(long double f, bool newline = true);
-                static void Echo(bool b, bool newline = true);
+        static void Echo(const String &s, bool newline = true);
+        static void Echo(int64_t i, bool newline = true);
+        static void Echo(uint64_t i, bool newline = true);
+        static void Echo(long double f, bool newline = true);
+        static void Echo(bool b, bool newline = true);
 
         // Explicit overloads to avoid ambiguity for all numeric types the codegen emits.
         inline static void Print(int8_t v, bool newline = true) {
@@ -151,9 +151,9 @@ namespace qbx64 {
         static int32_t inputVariableTypes[256];
         static void *inputVariableOffsets[256];
 
-            private:
-                static int32_t textCursorX;
-                static int32_t textCursorY;
+      private:
+        static int32_t textCursorX;
+        static int32_t textCursorY;
     };
 
 } // namespace qbx64

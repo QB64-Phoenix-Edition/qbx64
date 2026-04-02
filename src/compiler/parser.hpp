@@ -13,16 +13,15 @@
 //  - The parser produces a TranslationUnit (AST root) which is then handed to
 //    the SemanticAnalyzer.
 
+#include "ast.hpp"
+#include "diagnostics.hpp"
+#include "lexer.hpp"
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
-
-#include "ast.hpp"
-#include "diagnostics.hpp"
-#include "lexer.hpp"
 
 namespace qbx64 {
 

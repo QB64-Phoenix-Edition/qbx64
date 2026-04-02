@@ -1,13 +1,12 @@
 #pragma once
 
+#include "source_location.hpp"
 #include <cstdint>
 #include <cstdio>
 #include <functional>
 #include <memory>
 #include <string>
 #include <vector>
-
-#include "source_location.hpp"
 
 namespace qbx64 {
 

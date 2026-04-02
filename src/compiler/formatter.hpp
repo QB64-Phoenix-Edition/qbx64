@@ -10,12 +10,11 @@
 //  - Spaces around binary operators
 //  - No trailing whitespace
 
+#include "ast.hpp"
+#include "diagnostics.hpp"
 #include <ostream>
 #include <string>
 #include <string_view>
-
-#include "ast.hpp"
-#include "diagnostics.hpp"
 
 namespace qbx64 {
 

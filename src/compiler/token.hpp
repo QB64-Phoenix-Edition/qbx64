@@ -1,9 +1,8 @@
 #pragma once
 
+#include "source_location.hpp"
 #include <cstdint>
 #include <string>
-
-#include "source_location.hpp"
 
 namespace qbx64 {
 

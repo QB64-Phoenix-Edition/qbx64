@@ -13,15 +13,14 @@
 //  - QB64-style comments (REM and ') are consumed entirely and returned as
 //    Newline tokens so the parser never sees raw comment text.
 
+#include "diagnostics.hpp"
+#include "token.hpp"
 #include <cctype>
 #include <cstdint>
 #include <string>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
-
-#include "diagnostics.hpp"
-#include "token.hpp"
 
 namespace qbx64 {
 

@@ -1,11 +1,12 @@
 #pragma once
 
+#include "diagnostics.hpp"
 #include <algorithm>
 #include <array>
 #include <cctype>
 #include <cstdint>
-#include <cstring>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -15,8 +16,6 @@
 #include <unordered_set>
 #include <utility>
 #include <vector>
-
-#include "diagnostics.hpp"
 
 namespace qbx64 {
 

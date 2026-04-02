@@ -10,14 +10,13 @@
 //  - TypeRef (defined in ast.hpp) is the lightweight handle. TypeInfo is the
 //    full backing record; callers rarely need the full record.
 
+#include "ast.hpp"
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
-
-#include "ast.hpp" // TypeRef definition lives in ast.hpp
 
 namespace qbx64 {
 
@@ -238,58 +237,72 @@ namespace qbx64 {
             static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::Integer);
             return type;
         }
+
         inline std::shared_ptr<TypeRef> Long() {
             static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::Long);
             return type;
         }
+
         inline std::shared_ptr<TypeRef> Integer64() {
             static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::Integer64);
             return type;
         }
+
         inline std::shared_ptr<TypeRef> Single() {
             static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::Single);
             return type;
         }
+
         inline std::shared_ptr<TypeRef> Double() {
             static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::Double);
             return type;
         }
+
         inline std::shared_ptr<TypeRef> Float() {
             static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::Float);
             return type;
         }
+
         inline std::shared_ptr<TypeRef> String() {
             static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::String);
             return type;
         }
+
         inline std::shared_ptr<TypeRef> Byte() {
             static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::Byte);
             return type;
         }
+
         inline std::shared_ptr<TypeRef> UnsignedByte() {
             static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::UnsignedByte);
             return type;
         }
+
         inline std::shared_ptr<TypeRef> UnsignedInt() {
             static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::UnsignedInteger);
             return type;
         }
+
         inline std::shared_ptr<TypeRef> UnsignedLong() {
             static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::UnsignedLong);
             return type;
         }
+
         inline std::shared_ptr<TypeRef> UnsignedInt64() {
             static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::UnsignedInteger64);
             return type;
         }
+
         inline std::shared_ptr<TypeRef> Offset() {
             static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::Offset);
             return type;
         }
+
         inline std::shared_ptr<TypeRef> UnsignedOff() {
             static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::UnsignedOffset);
             return type;
         }
+
         inline std::shared_ptr<TypeRef> Bit() {
             static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::Bit);
             return type;
