@@ -1,0 +1,4 @@
+
+Variable must be declared (OPTION _EXPLICIT)
+Caused by (or after):X = 1
+LINE 3:x = 1

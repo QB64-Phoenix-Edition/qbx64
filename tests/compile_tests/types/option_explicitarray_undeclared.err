@@ -1,0 +1,4 @@
+
+Array must be declared (OPTION _EXPLICITARRAY)
+Caused by (or after):A(1) = 1
+LINE 3:a(1) = 1

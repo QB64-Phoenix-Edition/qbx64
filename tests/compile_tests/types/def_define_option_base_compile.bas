@@ -1,0 +1,19 @@
+$CONSOLE:ONLY
+
+DEFINT A-C
+DEFSNG D-F
+DEFDBL G-I
+DEFLNG J-L
+DEFSTR M-O
+_DEFINE P-Z AS LONG
+OPTION BASE 1
+
+a = 1
+f = 2.5
+g = 3.25
+j = 4
+m = "text"
+p = 5
+arr(1) = 123
+
+SYSTEM

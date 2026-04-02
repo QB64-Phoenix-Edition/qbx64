@@ -601,10 +601,12 @@ namespace qbx64 {
     }
 
     inline std::string CodeGenerator::GenIndex_(const IndexExpr &idx) {
+        const Symbol *symbol = symbols_.Lookup(idx.name);
+        const TypeRef &arrayType = (symbol && symbol->type) ? *symbol->type : *BuiltinType::Single();
         if (idx.indices.empty()) {
-            return MangleVar_(idx.name, idx.type ? *idx.type : *BuiltinType::Single());
+            return MangleVar_(idx.name, arrayType);
         }
-        return MangleVar_(idx.name, idx.type ? *idx.type : *BuiltinType::Single()) + "[static_cast<size_t>(" + GenExpr_(*idx.indices[0]) + ")]";
+        return MangleVar_(idx.name, arrayType) + "[static_cast<size_t>(" + GenExpr_(*idx.indices[0]) + ")]";
     }
 
     inline std::string CodeGenerator::GenMember_(const MemberExpr &mem) {

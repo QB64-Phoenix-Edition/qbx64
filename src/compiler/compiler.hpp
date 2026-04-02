@@ -19,7 +19,9 @@
 #include <string>
 #include <string_view>
 #include <cstring>
+#include <array>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -336,6 +338,101 @@ namespace qbx64 {
             std::unordered_map<std::string, int32_t> intVars;
             std::unordered_map<std::string, std::string> scalarVars;
             std::unordered_map<std::string, int32_t> fixedStringLens;
+            std::unordered_set<std::string> declaredScalars;
+            std::unordered_set<std::string> declaredArrays;
+
+            enum class CompatDefaultType : uint8_t {
+                Single,
+                Double,
+                Integer,
+                Long,
+                String,
+            };
+
+            std::array<CompatDefaultType, 26> defaultTypes;
+            defaultTypes.fill(CompatDefaultType::Single);
+            int32_t optionBase = 0;
+
+            auto isNameStart = [](char ch) {
+                return std::isalpha(static_cast<unsigned char>(ch)) || ch == '_';
+            };
+
+            auto hasTypeSigil = [](const std::string &name) {
+                return name.find('$') != std::string::npos || name.find('%') != std::string::npos || name.find('&') != std::string::npos ||
+                       name.find('!') != std::string::npos || name.find('#') != std::string::npos || name.find('`') != std::string::npos;
+            };
+
+            auto applyDefaultRangeList = [&](const std::string &rangesText, CompatDefaultType dt) {
+                std::string rest = trim(rangesText);
+                std::string item;
+                for (size_t i = 0; i <= rest.size(); ++i) {
+                    if (i == rest.size() || rest[i] == ',') {
+                        item = trim(item);
+                        if (!item.empty()) {
+                            std::string up = toUpper(item);
+                            char a = up[0];
+                            char b = a;
+                            size_t dash = up.find('-');
+                            if (dash != std::string::npos && dash + 1 < up.size()) {
+                                b = up[dash + 1];
+                            }
+                            if (a >= 'A' && a <= 'Z' && b >= 'A' && b <= 'Z') {
+                                if (a > b) {
+                                    std::swap(a, b);
+                                }
+                                for (char c = a; c <= b; ++c) {
+                                    defaultTypes[static_cast<size_t>(c - 'A')] = dt;
+                                }
+                            }
+                        }
+                        item.clear();
+                    } else {
+                        item.push_back(rest[i]);
+                    }
+                }
+            };
+
+            auto parseDefineType = [&](const std::string &typeText, CompatDefaultType &dt) {
+                std::string tu = toUpper(trim(typeText));
+                if (tu == "SINGLE") {
+                    dt = CompatDefaultType::Single;
+                    return true;
+                }
+                if (tu == "DOUBLE") {
+                    dt = CompatDefaultType::Double;
+                    return true;
+                }
+                if (tu == "INTEGER" || tu == "_UNSIGNED INTEGER") {
+                    dt = CompatDefaultType::Integer;
+                    return true;
+                }
+                if (tu == "LONG" || tu == "_UNSIGNED LONG" || tu == "_INTEGER64" || tu == "_UNSIGNED _INTEGER64" || tu == "_BYTE" ||
+                    tu == "_UNSIGNED _BYTE" || tu == "_OFFSET" || tu == "_UNSIGNED _OFFSET" || tu == "_BIT" || tu == "_UNSIGNED _BIT") {
+                    dt = CompatDefaultType::Long;
+                    return true;
+                }
+                if (tu == "STRING" || tu.rfind("STRING *", 0) == 0) {
+                    dt = CompatDefaultType::String;
+                    return true;
+                }
+                if (tu == "_FLOAT") {
+                    dt = CompatDefaultType::Double;
+                    return true;
+                }
+                return false;
+            };
+
+            auto registerDeclaredName = [&](const std::string &rawName, bool isArray) {
+                std::string base = toUpper(extractBaseName(rawName));
+                if (base.empty() || !isNameStart(base[0])) {
+                    return;
+                }
+                if (isArray) {
+                    declaredArrays.insert(base);
+                } else {
+                    declaredScalars.insert(base);
+                }
+            };
 #ifdef _WIN32
             ppSymbols["WIN"] = 1;
             ppSymbols["WINDOWS"] = 1;
@@ -578,8 +675,39 @@ namespace qbx64 {
                 }
 
                 if (upper.rfind("DIM ", 0) == 0) {
+                    std::string decl = trim(t.substr(3));
+                    std::string piece;
+                    int32_t parenDepth = 0;
+                    bool inString = false;
+                    for (size_t i = 0; i <= decl.size(); ++i) {
+                        char ch = (i < decl.size()) ? decl[i] : ',';
+                        if (i < decl.size() && ch == '"') {
+                            inString = !inString;
+                        } else if (!inString) {
+                            if (ch == '(') {
+                                ++parenDepth;
+                            } else if (ch == ')' && parenDepth > 0) {
+                                --parenDepth;
+                            }
+                        }
+                        if (i == decl.size() || (!inString && parenDepth == 0 && ch == ',')) {
+                            std::string item = trim(piece);
+                            if (!item.empty()) {
+                                size_t asPosItem = toUpper(item).find(" AS ");
+                                std::string left = (asPosItem == std::string::npos) ? item : trim(item.substr(0, asPosItem));
+                                size_t eqPos = left.find('=');
+                                if (eqPos != std::string::npos) {
+                                    left = trim(left.substr(0, eqPos));
+                                }
+                                registerDeclaredName(left, left.find('(') != std::string::npos);
+                            }
+                            piece.clear();
+                        } else {
+                            piece.push_back(ch);
+                        }
+                    }
+
                     if (!legacyCompatibilityMode) {
-                        std::string decl = trim(t.substr(3));
                         std::string declUpper = toUpper(decl);
 
                         size_t asPos = declUpper.find(" AS ");
@@ -637,8 +765,39 @@ namespace qbx64 {
                 }
 
                 if (upper.rfind("STATIC ", 0) == 0) {
+                    std::string decl = trim(t.substr(6));
+                    std::string piece;
+                    int32_t parenDepth = 0;
+                    bool inString = false;
+                    for (size_t i = 0; i <= decl.size(); ++i) {
+                        char ch = (i < decl.size()) ? decl[i] : ',';
+                        if (i < decl.size() && ch == '"') {
+                            inString = !inString;
+                        } else if (!inString) {
+                            if (ch == '(') {
+                                ++parenDepth;
+                            } else if (ch == ')' && parenDepth > 0) {
+                                --parenDepth;
+                            }
+                        }
+                        if (i == decl.size() || (!inString && parenDepth == 0 && ch == ',')) {
+                            std::string item = trim(piece);
+                            if (!item.empty()) {
+                                size_t asPosItem = toUpper(item).find(" AS ");
+                                std::string left = (asPosItem == std::string::npos) ? item : trim(item.substr(0, asPosItem));
+                                size_t eqPos = left.find('=');
+                                if (eqPos != std::string::npos) {
+                                    left = trim(left.substr(0, eqPos));
+                                }
+                                registerDeclaredName(left, left.find('(') != std::string::npos);
+                            }
+                            piece.clear();
+                        } else {
+                            piece.push_back(ch);
+                        }
+                    }
+
                     if (!legacyCompatibilityMode) {
-                        std::string decl = trim(t.substr(6));
                         std::string declUpper = toUpper(decl);
                         size_t asPos = declUpper.find(" AS ");
                         if (asPos != std::string::npos) {
@@ -740,6 +899,34 @@ namespace qbx64 {
                 }
 
                 if (upper.rfind("REDIM ", 0) == 0) {
+                    std::string decl = trim(t.substr(5));
+                    std::string piece;
+                    int32_t parenDepth = 0;
+                    bool inString = false;
+                    for (size_t i = 0; i <= decl.size(); ++i) {
+                        char ch = (i < decl.size()) ? decl[i] : ',';
+                        if (i < decl.size() && ch == '"') {
+                            inString = !inString;
+                        } else if (!inString) {
+                            if (ch == '(') {
+                                ++parenDepth;
+                            } else if (ch == ')' && parenDepth > 0) {
+                                --parenDepth;
+                            }
+                        }
+                        if (i == decl.size() || (!inString && parenDepth == 0 && ch == ',')) {
+                            std::string item = trim(piece);
+                            if (!item.empty()) {
+                                size_t asPosItem = toUpper(item).find(" AS ");
+                                std::string left = (asPosItem == std::string::npos) ? item : trim(item.substr(0, asPosItem));
+                                registerDeclaredName(left, true);
+                            }
+                            piece.clear();
+                        } else {
+                            piece.push_back(ch);
+                        }
+                    }
+
                     if (t.find('=') != std::string::npos) {
                         sink.Error("REDIM does not support initializers", SourceLocation{std::string(inputPath), lineNo, 1});
                     }
@@ -783,6 +970,29 @@ namespace qbx64 {
                                 std::string rhsUpper = toUpper(rhs);
                                 std::string lhsKey = toUpper(lhsName);
                                 std::string lhsExprKey = toUpper(trim(lhs));
+                                bool lhsIsArray = lhs.find('(') != std::string::npos;
+
+                                if (lhsIsArray) {
+                                    if (ppSymbols["_EXPLICITARRAY_"] != 0 && declaredArrays.find(lhsKey) == declaredArrays.end() && !hasTypeSigil(lhsName)) {
+                                        sink.Error(makeTypeError("Array must be declared (OPTION _EXPLICITARRAY)", t, lineNo),
+                                                   SourceLocation{std::string(inputPath), lineNo, 1});
+                                        continue;
+                                    }
+                                    if (declaredArrays.find(lhsKey) == declaredArrays.end()) {
+                                        declaredArrays.insert(lhsKey);
+                                        (void)optionBase;
+                                    }
+                                } else {
+                                    if (ppSymbols["_EXPLICIT_"] != 0 && declaredScalars.find(lhsKey) == declaredScalars.end() && !hasTypeSigil(lhsName)) {
+                                        sink.Error(makeTypeError("Variable must be declared (OPTION _EXPLICIT)", t, lineNo),
+                                                   SourceLocation{std::string(inputPath), lineNo, 1});
+                                        continue;
+                                    }
+                                    if (declaredScalars.find(lhsKey) == declaredScalars.end()) {
+                                        declaredScalars.insert(lhsKey);
+                                    }
+                                }
+
                                 if (rhsUpper.find("_OPENCLIENT(") != std::string::npos || rhsUpper.find("_OPENHOST(") != std::string::npos) {
                                     ppSymbols["_SOCKETS_"] = 1;
                                 }
@@ -879,6 +1089,56 @@ namespace qbx64 {
                 }
                 if (upper.rfind("OPTION _EXPLICITARRAY", 0) == 0) {
                     ppSymbols["_EXPLICITARRAY_"] = 1;
+                    continue;
+                }
+                if (upper.rfind("OPTION BASE", 0) == 0) {
+                    std::string valText = trim(t.substr(11));
+                    int32_t baseVal = 0;
+                    if (!parseInt(valText, baseVal) || (baseVal != 0 && baseVal != 1)) {
+                        sink.Error(makeTypeError("OPTION BASE must be 0 or 1", t, lineNo), SourceLocation{std::string(inputPath), lineNo, 1});
+                        continue;
+                    }
+                    optionBase = baseVal;
+                    continue;
+                }
+
+                if (startsWithKeyword(upper, "DEFINT") || startsWithKeyword(upper, "DEFSNG") || startsWithKeyword(upper, "DEFDBL") ||
+                    startsWithKeyword(upper, "DEFLNG") || startsWithKeyword(upper, "DEFSTR")) {
+                    CompatDefaultType dt = CompatDefaultType::Single;
+                    if (startsWithKeyword(upper, "DEFINT")) {
+                        dt = CompatDefaultType::Integer;
+                    } else if (startsWithKeyword(upper, "DEFSNG")) {
+                        dt = CompatDefaultType::Single;
+                    } else if (startsWithKeyword(upper, "DEFDBL")) {
+                        dt = CompatDefaultType::Double;
+                    } else if (startsWithKeyword(upper, "DEFLNG")) {
+                        dt = CompatDefaultType::Long;
+                    } else if (startsWithKeyword(upper, "DEFSTR")) {
+                        dt = CompatDefaultType::String;
+                    }
+
+                    size_t sp = t.find(' ');
+                    if (sp != std::string::npos) {
+                        applyDefaultRangeList(t.substr(sp + 1), dt);
+                    }
+                    continue;
+                }
+
+                if (startsWithKeyword(upper, "_DEFINE")) {
+                    std::string rest = trim(t.substr(7));
+                    size_t asPos = toUpper(rest).rfind(" AS ");
+                    if (asPos == std::string::npos) {
+                        sink.Error(makeTypeError("_DEFINE requires AS <datatype>", t, lineNo), SourceLocation{std::string(inputPath), lineNo, 1});
+                        continue;
+                    }
+                    std::string ranges = trim(rest.substr(0, asPos));
+                    std::string typeText = trim(rest.substr(asPos + 4));
+                    CompatDefaultType dt = CompatDefaultType::Single;
+                    if (!parseDefineType(typeText, dt)) {
+                        sink.Error(makeTypeError("Unsupported _DEFINE datatype", t, lineNo), SourceLocation{std::string(inputPath), lineNo, 1});
+                        continue;
+                    }
+                    applyDefaultRangeList(ranges, dt);
                     continue;
                 }
 

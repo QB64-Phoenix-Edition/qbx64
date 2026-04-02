@@ -471,7 +471,17 @@ namespace qbx64 {
       } else {
         idx.type = symbol->type;
       }
+      return;
     }
+
+    TypeRef implicitElem = *ResolveDefaultType_(idx.name);
+    auto elemType = types_.Intern(implicitElem);
+    std::vector<TypeRef::Dimension> dims;
+    dims.push_back(TypeRef::Dimension{0, 10});
+    auto arrayType = types_.MakeArray(elemType, std::move(dims));
+    Symbol implicit(SymbolKind::Array, idx.name, arrayType, idx.location);
+    symbols_.Declare(std::move(implicit));
+    idx.type = elemType;
   }
 
   inline void SemanticAnalyzer::AnalyzeMember_(MemberExpr &mem) {
