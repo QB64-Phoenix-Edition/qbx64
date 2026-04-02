@@ -56,9 +56,9 @@ IF CLI_Quiet THEN
 END IF
 
 IF CLI_Version THEN
-    DIM versionMajor AS LONG
-    DIM versionMinor AS LONG
-    DIM versionRevision AS LONG
+    DIM versionMajor AS _UNSIGNED LONG
+    DIM versionMinor AS _UNSIGNED LONG
+    DIM versionRevision AS _UNSIGNED LONG
     DIM versionNeeded AS LONG
     DIM versionText AS STRING
 
@@ -66,7 +66,7 @@ IF CLI_Version THEN
     IF versionNeeded > 0 THEN
         versionText = SPACE$(versionNeeded + 1)
         versionNeeded = QBC_GetVersion(versionText, LEN(versionText), versionMajor, versionMinor, versionRevision)
-        _ECHO "qbx64 " + __QBX64_CStrTrim(versionText)
+        _ECHO "QBX64 version " + __QBX64_CStrTrim(versionText) + " " + _OS$
     END IF
     SYSTEM
 END IF

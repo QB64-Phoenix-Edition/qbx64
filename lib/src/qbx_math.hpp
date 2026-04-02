@@ -1,55 +1,24 @@
 #pragma once
 
+#include "qbx_core.hpp"
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <ctime>
 #include <string>
+#include <type_traits>
 
 namespace QBC {
-
-    template <typename T> static inline constexpr int32_t bool_to_basic(T value) {
-        return value ? -1 : 0;
-    }
-
-    template <typename T> static inline constexpr bool basic_is_true(T value) {
-        return value != 0;
-    }
-
-    static inline constexpr int64_t op_not(int64_t value) {
-        return ~value;
-    }
-
-    static inline constexpr int64_t op_and(int64_t lhs, int64_t rhs) {
-        return lhs & rhs;
-    }
-
-    static inline constexpr int64_t op_or(int64_t lhs, int64_t rhs) {
-        return lhs | rhs;
-    }
-
-    static inline constexpr int64_t op_xor(int64_t lhs, int64_t rhs) {
-        return lhs ^ rhs;
-    }
-
-    static inline constexpr int64_t op_eqv(int64_t lhs, int64_t rhs) {
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    static inline constexpr T OpEqv(T lhs, T rhs) noexcept {
         return ~(lhs ^ rhs);
     }
 
-    static inline constexpr int64_t op_imp(int64_t lhs, int64_t rhs) {
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    static inline constexpr T OpImp(T lhs, T rhs) noexcept {
         return (~lhs) | rhs;
-    }
-
-    static inline constexpr int32_t op_andalso(int64_t lhs, int64_t rhs) {
-        return bool_to_basic(basic_is_true(lhs) && basic_is_true(rhs));
-    }
-
-    static inline constexpr int32_t op_orelse(int64_t lhs, int64_t rhs) {
-        return bool_to_basic(basic_is_true(lhs) || basic_is_true(rhs));
-    }
-
-    static inline constexpr int32_t func__negate(int64_t value) {
-        return bool_to_basic(!basic_is_true(value));
     }
 
     inline double func_rnd(float n = 1.0f) {

@@ -1,10 +1,12 @@
 #pragma once
 
+#include <cstdint>
+
 namespace QBC {
 
-    inline constexpr auto VersionMajor = 0;
-    inline constexpr auto VersionMinor = 2;
-    inline constexpr auto VersionRevision = 0;
-    inline constexpr auto VersionString = "0.2.0";
+    static inline constexpr uint32_t VersionMajor = 0;
+    static inline constexpr uint32_t VersionMinor = 2;
+    static inline constexpr uint32_t VersionRevision = 0;
+    static inline constexpr auto VersionString = "0.2.0";
 
 } // namespace QBC

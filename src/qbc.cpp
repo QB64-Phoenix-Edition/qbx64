@@ -80,14 +80,14 @@ int main(int argc, char *argv[]) {
             return 0;
         }
         if (argUpper == "--VERSION" || argUpper == "-V") {
-            int versionMajor = 0;
-            int versionMinor = 0;
-            int versionRevision = 0;
-            int needed = QBC_GetVersion(nullptr, 0, &versionMajor, &versionMinor, &versionRevision);
+            uint32_t versionMajor = 0;
+            uint32_t versionMinor = 0;
+            uint32_t versionRevision = 0;
+            auto needed = QBC_GetVersion(nullptr, 0, &versionMajor, &versionMinor, &versionRevision);
             if (needed > 0) {
                 std::string versionText(static_cast<std::size_t>(needed) + 1, '\0');
                 QBC_GetVersion(versionText.data(), needed + 1, &versionMajor, &versionMinor, &versionRevision);
-                std::printf("qbc %s\n", versionText.c_str());
+                std::printf("QBC version %s\n", versionText.c_str());
             }
             return 0;
         }

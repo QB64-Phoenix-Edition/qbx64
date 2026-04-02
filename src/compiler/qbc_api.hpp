@@ -3,6 +3,7 @@
 #include "compiler.hpp"
 #include "version.hpp"
 #include <algorithm>
+#include <cstdint>
 #include <cstring>
 #include <memory>
 #include <string>
@@ -77,25 +78,27 @@ int QBC_GetHelpText(const char *driverName, const char *extraOptions, char *outB
     if (outBuffer == nullptr || outBufferMax == 0)
         return needed;
 
-    int written = std::min(needed, outBufferMax - 1);
+    int written = std::min(needed, static_cast<int>(outBufferMax) - 1);
     std::memcpy(outBuffer, help.c_str(), static_cast<std::size_t>(written));
     outBuffer[written] = '\0';
     return written;
 }
 
-int QBC_GetVersion(char *outBuffer, int outBufferMax, int *majorOut, int *minorOut, int *revisionOut) {
+int32_t QBC_GetVersion(char *outBuffer, uint32_t outBufferMax, uint32_t *majorOut, uint32_t *minorOut, uint32_t *revisionOut) {
     if (majorOut)
         *majorOut = QBC::VersionMajor;
+
     if (minorOut)
         *minorOut = QBC::VersionMinor;
+
     if (revisionOut)
         *revisionOut = QBC::VersionRevision;
 
-    int needed = static_cast<int>(std::strlen(QBC::VersionString));
+    auto needed = static_cast<int32_t>(std::strlen(QBC::VersionString));
     if (outBuffer == nullptr || outBufferMax == 0)
         return needed;
 
-    int written = std::min(needed, outBufferMax - 1);
+    auto written = std::min(needed, static_cast<int32_t>(outBufferMax - 1));
     std::memcpy(outBuffer, QBC::VersionString, static_cast<std::size_t>(written));
     outBuffer[written] = '\0';
     return written;
