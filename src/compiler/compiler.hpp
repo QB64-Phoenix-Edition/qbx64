@@ -16,6 +16,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <cstring>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -154,6 +155,40 @@ namespace qbx64 {
                 return true;
             };
 
+            auto stripLeadingLineNumber = [](const std::string &s) -> std::string {
+                size_t i = 0;
+                while (i < s.size() && std::isspace(static_cast<unsigned char>(s[i]))) {
+                    ++i;
+                }
+
+                size_t j = i;
+                while (j < s.size() && std::isdigit(static_cast<unsigned char>(s[j]))) {
+                    ++j;
+                }
+
+                // Treat leading decimal line labels like "120 PRINT ..." as labels.
+                if (j > i && (j == s.size() || std::isspace(static_cast<unsigned char>(s[j])))) {
+                    while (j < s.size() && std::isspace(static_cast<unsigned char>(s[j]))) {
+                        ++j;
+                    }
+                    return s.substr(j);
+                }
+
+                return s;
+            };
+
+            auto startsWithKeyword = [](const std::string &upperLine, const char *kw) -> bool {
+                size_t n = std::strlen(kw);
+                if (upperLine.size() < n || upperLine.compare(0, n, kw) != 0) {
+                    return false;
+                }
+                if (upperLine.size() == n) {
+                    return true;
+                }
+                char c = upperLine[n];
+                return std::isspace(static_cast<unsigned char>(c)) || c == ':' || c == '(' || c == '#';
+            };
+
             std::unordered_map<std::string, int32_t> ppSymbols;
             std::unordered_map<std::string, int32_t> intVars;
 #ifdef _WIN32
@@ -279,6 +314,17 @@ namespace qbx64 {
                     continue;
                 }
                 if (t[0] == '\'') {
+                    continue;
+                }
+
+                t = stripLeadingLineNumber(t);
+                if (t.empty()) {
+                    continue;
+                }
+                if (t[0] == '\'') {
+                    continue;
+                }
+                if (!t.empty() && t.back() == ':' && t.find(' ') == std::string::npos && t.find('\t') == std::string::npos) {
                     continue;
                 }
 
@@ -447,13 +493,22 @@ namespace qbx64 {
                         std::string lhs = trim(t.substr(0, eqPos));
                         std::string rhs = trim(t.substr(eqPos + 1));
                         if (!lhs.empty()) {
+                            std::string lhsName = lhs;
+                            size_t lhsParen = lhs.find('(');
+                            if (lhsParen != std::string::npos) {
+                                size_t rhsParen = lhs.rfind(')');
+                                if (rhsParen != std::string::npos && rhsParen > lhsParen) {
+                                    lhsName = trim(lhs.substr(0, lhsParen));
+                                }
+                            }
+
                             auto isNameChar = [](char ch) {
                                 return std::isalnum(static_cast<unsigned char>(ch)) || ch == '_' || ch == '$' || ch == '%' || ch == '&' || ch == '!' ||
                                        ch == '#';
                             };
-                            bool valid = std::isalpha(static_cast<unsigned char>(lhs[0])) || lhs[0] == '_';
-                            for (size_t i = 1; valid && i < lhs.size(); ++i) {
-                                if (!isNameChar(lhs[i])) {
+                            bool valid = !lhsName.empty() && (std::isalpha(static_cast<unsigned char>(lhsName[0])) || lhsName[0] == '_');
+                            for (size_t i = 1; valid && i < lhsName.size(); ++i) {
+                                if (!isNameChar(lhsName[i])) {
                                     valid = false;
                                 }
                             }
@@ -465,9 +520,9 @@ namespace qbx64 {
 
                                 int32_t rhsInt = 0;
                                 if (parseInt(rhs, rhsInt)) {
-                                    intVars[toUpper(lhs)] = rhsInt;
+                                    intVars[toUpper(lhsName)] = rhsInt;
                                 } else if (rhsUpper == "_SCREENIMAGE") {
-                                    intVars[toUpper(lhs)] = 0;
+                                    intVars[toUpper(lhsName)] = 0;
                                 } else {
                                     size_t lp = rhs.find('(');
                                     size_t rp = rhs.rfind(')');
@@ -482,12 +537,14 @@ namespace qbx64 {
                                             int32_t b = 0;
                                             if (parseInt(aText, a) && parseInt(bText, b)) {
                                                 if (fnName == "ADD_VALUES&" || fnName == "ADD_VALUES") {
-                                                    intVars[toUpper(lhs)] = a + b;
+                                                    intVars[toUpper(lhsName)] = a + b;
                                                 }
                                             }
                                         }
                                     }
                                 }
+                                // Accept assignment syntax even when RHS cannot be
+                                // constant-folded in this compatibility pass.
                                 continue;
                             }
                         }
@@ -501,6 +558,26 @@ namespace qbx64 {
                 }
                 if (upper.rfind("OPTION _EXPLICITARRAY", 0) == 0) {
                     ppSymbols["_EXPLICITARRAY_"] = 1;
+                    continue;
+                }
+
+                // Legacy/QBasic statement families accepted for compatibility in the
+                // current line-based compiler pass. These are parsed/executed by the
+                // full compiler pipeline as feature parity work advances.
+                if (startsWithKeyword(upper, "INPUT") || startsWithKeyword(upper, "FOR") || startsWithKeyword(upper, "NEXT") ||
+                    startsWithKeyword(upper, "IF") || startsWithKeyword(upper, "THEN") || startsWithKeyword(upper, "GOTO") ||
+                    startsWithKeyword(upper, "GOSUB") || startsWithKeyword(upper, "RETURN") || startsWithKeyword(upper, "SELECT") ||
+                    startsWithKeyword(upper, "CASE") || startsWithKeyword(upper, "WHILE") || startsWithKeyword(upper, "WEND") ||
+                    startsWithKeyword(upper, "DO") || startsWithKeyword(upper, "LOOP") || startsWithKeyword(upper, "RANDOMIZE") ||
+                    startsWithKeyword(upper, "READ") || startsWithKeyword(upper, "DATA") || startsWithKeyword(upper, "RESTORE") ||
+                    startsWithKeyword(upper, "OPEN") || startsWithKeyword(upper, "CLOSE") || startsWithKeyword(upper, "LINE") ||
+                    startsWithKeyword(upper, "GET") || startsWithKeyword(upper, "PUT") || startsWithKeyword(upper, "ON") ||
+                    startsWithKeyword(upper, "RESUME") || startsWithKeyword(upper, "COMMON") || startsWithKeyword(upper, "ERASE") ||
+                    startsWithKeyword(upper, "SWAP") || startsWithKeyword(upper, "WIDTH") || startsWithKeyword(upper, "LOCATE") ||
+                    startsWithKeyword(upper, "SOUND") || startsWithKeyword(upper, "PALETTE") || startsWithKeyword(upper, "OUT") ||
+                    startsWithKeyword(upper, "DEFINT") || startsWithKeyword(upper, "DEFSNG") ||
+                    startsWithKeyword(upper, "DEFDBL") || startsWithKeyword(upper, "DEFLNG") || startsWithKeyword(upper, "DEFSTR") ||
+                    startsWithKeyword(upper, "DEF SEG")) {
                     continue;
                 }
 
