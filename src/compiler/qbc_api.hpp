@@ -205,35 +205,3 @@ inline int QBC_Hover(const char* source, int sourceLen,
     outText[written] = '\0';
     return written;
 }
-
-// ── Backward compatibility aliases (deprecated) ──────────────────────────────
-
-inline int qbx64_init(void) { return QBC_Initialize(); }
-inline void qbx64_shutdown(void) { QBC_Shutdown(); }
-inline int qbx64_check_syntax(const char* source, int sourceLen,
-                              char* diagOut, int diagOutMax) {
-    return QBC_CheckSyntax(source, sourceLen, diagOut, diagOutMax);
-}
-inline int qbx64_format(const char* source, int sourceLen,
-                        char* outText, int outMax) {
-    return QBC_Format(source, sourceLen, outText, outMax);
-}
-inline int qbx64_compile_file(const char* inputPath, const char* outputPath,
-                              char* errOut, int errOutMax) {
-    return QBC_CompileFile(inputPath, outputPath, errOut, errOutMax);
-}
-inline int qbx64_compile_file_ex(const char* inputPath, int inputPathLen,
-                                 const char* outputPath, int outputPathLen,
-                                 char* errOut, int errOutMax) {
-    return QBC_CompileFileEx(inputPath, inputPathLen, outputPath, outputPathLen, errOut, errOutMax);
-}
-inline int qbx64_complete(const char* source, int sourceLen,
-                          int lineNo, int colNo,
-                          char* outText, int outMax) {
-    return QBC_Complete(source, sourceLen, lineNo, colNo, outText, outMax);
-}
-inline int qbx64_hover(const char* source, int sourceLen,
-                       int lineNo, int colNo,
-                       char* outText, int outMax) {
-    return QBC_Hover(source, sourceLen, lineNo, colNo, outText, outMax);
-}

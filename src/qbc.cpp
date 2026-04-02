@@ -30,7 +30,7 @@
 #include <algorithm>
 
 #include "compiler.hpp"
-#include "QBC_Api.hpp"
+#include "qbc_api.hpp"
 
 namespace {
 

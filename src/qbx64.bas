@@ -34,7 +34,7 @@ SUB __QBX64_EnsureCompilerApi
     IF rc = 0 THEN __QBX64_CApiReady = _TRUE
 END SUB
 
-DECLARE LIBRARY "compiler/QBC_Api"
+DECLARE LIBRARY "compiler/qbc_api"
     FUNCTION QBC_Initialize% ()
     SUB QBC_Shutdown ()
     FUNCTION QBC_GetHelpText% (driverName AS STRING, extraOptions AS STRING, outBuffer AS STRING, BYVAL outBufferMax AS LONG)
