@@ -255,6 +255,14 @@ namespace qbx64 {
   }
 
   inline void SemanticAnalyzer::AnalyzePrint_(PrintStmt &print) {
+    if (print.fileNum.has_value() && print.fileNum.value()) {
+      AnalyzeExpr_(*print.fileNum.value());
+    }
+
+    if (print.isUsing && print.usingFmt.has_value() && print.usingFmt.value()) {
+      AnalyzeExpr_(*print.usingFmt.value());
+    }
+
     for (PrintItem &item : print.items) {
       if (item.expr) {
         AnalyzeExpr_(*item.expr);

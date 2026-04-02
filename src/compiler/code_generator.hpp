@@ -299,6 +299,68 @@ namespace qbx64 {
     inline void CodeGenerator::GenDeclare_(const DeclareStmt &) {}
 
     inline void CodeGenerator::GenPrint_(const PrintStmt &print) {
+        if (print.isUsing && print.usingFmt.has_value() && print.usingFmt.value()) {
+            std::string formatExpr = GenExpr_(*print.usingFmt.value());
+
+            EmitLine_("{");
+            {
+                IndentGuard guard(*this);
+                EmitLine_("qbx64::String __printUsingText;");
+                EmitLine_("int32_t __printUsingPos = 0;");
+
+                for (const PrintItem &item : print.items) {
+                    if (item.expr) {
+                        std::string itemExpr = GenExpr_(*item.expr);
+                        TypeRef::Kind itemKind = item.expr->type ? item.expr->type->kind : TypeRef::Kind::Unknown;
+
+                        switch (itemKind) {
+                        case TypeRef::Kind::Single:
+                            EmitLine_("__printUsingPos = qbx64::print_using_single(" + formatExpr + ", static_cast<float>(" + itemExpr + "), __printUsingPos, __printUsingText);");
+                            break;
+                        case TypeRef::Kind::Double:
+                            EmitLine_("__printUsingPos = qbx64::print_using_double(" + formatExpr + ", static_cast<double>(" + itemExpr + "), __printUsingPos, __printUsingText);");
+                            break;
+                        case TypeRef::Kind::Float:
+                            EmitLine_("__printUsingPos = qbx64::print_using_float(" + formatExpr + ", static_cast<long double>(" + itemExpr + "), __printUsingPos, __printUsingText);");
+                            break;
+                        case TypeRef::Kind::UnsignedByte:
+                        case TypeRef::Kind::UnsignedInteger:
+                        case TypeRef::Kind::UnsignedLong:
+                        case TypeRef::Kind::UnsignedInteger64:
+                        case TypeRef::Kind::UnsignedOffset:
+                            EmitLine_("__printUsingPos = qbx64::print_using_uinteger64(" + formatExpr + ", static_cast<uint64_t>(" + itemExpr + "), __printUsingPos, __printUsingText);");
+                            break;
+                        case TypeRef::Kind::Integer:
+                        case TypeRef::Kind::Long:
+                        case TypeRef::Kind::Integer64:
+                        case TypeRef::Kind::Byte:
+                        case TypeRef::Kind::Offset:
+                        case TypeRef::Kind::Bit:
+                            EmitLine_("__printUsingPos = qbx64::print_using_integer64(" + formatExpr + ", static_cast<int64_t>(" + itemExpr + "), __printUsingPos, __printUsingText);");
+                            break;
+                        default:
+                            EmitLine_("__printUsingPos = qbx64::print_using(" + formatExpr + ", __printUsingPos, __printUsingText, " + itemExpr + ");");
+                            break;
+                        }
+                    }
+
+                    if (item.sep == PrintItem::Separator::Comma) {
+                        EmitLine_("if (__printUsingText.Length() > 0) qbx64::Console::Print(__printUsingText, false);");
+                        EmitLine_("qbx64::Console::PrintTab();");
+                        EmitLine_("__printUsingText = qbx64::String(\"\");");
+                    }
+                }
+
+                bool newline = true;
+                if (!print.items.empty() && print.items.back().sep != PrintItem::Separator::None) {
+                    newline = false;
+                }
+                EmitLine_("if (__printUsingText.Length() > 0 || " + std::string(newline ? "true" : "false") + ") qbx64::Console::Print(__printUsingText, " + std::string(newline ? "true" : "false") + ");");
+            }
+            EmitLine_("}");
+            return;
+        }
+
         if (print.items.empty()) {
             EmitLine_("qbx64::Console::PrintNewline();");
             return;

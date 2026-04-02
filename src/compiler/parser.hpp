@@ -668,13 +668,45 @@ namespace qbx64 {
         Token start = Advance_();
         auto stmt = std::make_unique<PrintStmt>();
         stmt->location = start.location;
+
+        if (Match_(TokenKind::Hash)) {
+            stmt->fileNum = ParseExpr_();
+            if (!Match_(TokenKind::Comma) && !Match_(TokenKind::Semicolon)) {
+                sink_.Error("expected ',' or ';' after PRINT file number", Peek_().location);
+            }
+        }
+
+        if (Match_(TokenKind::KwUsing)) {
+            stmt->isUsing = true;
+            stmt->usingFmt = ParseExpr_();
+            if (!Match_(TokenKind::Semicolon)) {
+                sink_.Error("expected ';' after PRINT USING format", Peek_().location);
+            }
+        }
+
         while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon)) {
             PrintItem item;
-            item.expr = ParseExpr_();
-            if (Match_(TokenKind::Comma))
+
+            if (Match_(TokenKind::Comma)) {
                 item.sep = PrintItem::Separator::Comma;
-            else if (Match_(TokenKind::Semicolon))
+                stmt->items.push_back(std::move(item));
+                continue;
+            }
+
+            if (Match_(TokenKind::Semicolon)) {
                 item.sep = PrintItem::Separator::Semicolon;
+                stmt->items.push_back(std::move(item));
+                continue;
+            }
+
+            item.expr = ParseExpr_();
+
+            if (Match_(TokenKind::Comma)) {
+                item.sep = PrintItem::Separator::Comma;
+            } else if (Match_(TokenKind::Semicolon)) {
+                item.sep = PrintItem::Separator::Semicolon;
+            }
+
             stmt->items.push_back(std::move(item));
             if (stmt->items.back().sep == PrintItem::Separator::None)
                 break;

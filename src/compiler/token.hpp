@@ -161,6 +161,7 @@ namespace qbx64 {
         KwType,
         KwUnlock,
         KwUntil,
+        KwUsing,
         KwView,
         KwWend,
         KwWhile,
@@ -500,6 +501,8 @@ namespace qbx64 {
             return "KwUnlock";
         case TokenKind::KwUntil:
             return "KwUntil";
+        case TokenKind::KwUsing:
+            return "KwUsing";
         case TokenKind::KwView:
             return "KwView";
         case TokenKind::KwWend:

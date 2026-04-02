@@ -522,6 +522,7 @@ namespace qbx64 {
             {"TO", TokenKind::KwTo},
             {"TYPE", TokenKind::KwType},
             {"UNTIL", TokenKind::KwUntil},
+            {"USING", TokenKind::KwUsing},
             {"WEND", TokenKind::KwWend},
             {"WHILE", TokenKind::KwWhile},
             {"XOR", TokenKind::KwXor},
