@@ -23,7 +23,7 @@
 #include <utility>
 #include <vector>
 
-namespace qbx64 {
+namespace QBC {
 
     class Parser {
       public:
@@ -113,9 +113,9 @@ namespace qbx64 {
         bool IsBinaryOp_(TokenKind op) const;
     };
 
-} // namespace qbx64
+} // namespace QBC
 
-namespace qbx64 {
+namespace QBC {
 
     inline Parser::Parser(std::string_view source, std::string filename, DiagnosticSink &sink) : lexer_(source, std::move(filename), sink), sink_(sink) {}
 
@@ -1256,4 +1256,4 @@ namespace qbx64 {
         return OperatorPrecedence_(op) > 0;
     }
 
-} // namespace qbx64
+} // namespace QBC

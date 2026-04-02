@@ -4,7 +4,7 @@
 #include <cstdio>
 #include <iomanip>
 
-namespace qbx64 {
+namespace QBC {
 
     namespace {
         constexpr int32_t ConsoleCellWidth = 8;
@@ -463,4 +463,4 @@ namespace qbx64 {
         return 4;
     }
 
-} // namespace qbx64
+} // namespace QBC

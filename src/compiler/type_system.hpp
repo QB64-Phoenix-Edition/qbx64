@@ -18,7 +18,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace qbx64 {
+namespace QBC {
 
     // ── Canonical type singletons ─────────────────────────────────────────────────
 
@@ -115,9 +115,9 @@ namespace qbx64 {
         std::string TypeKey_(const TypeRef &ref) const;
     };
 
-} // namespace qbx64
+} // namespace QBC
 
-namespace qbx64 {
+namespace QBC {
 
     inline bool TypeRef::IsNumeric() const {
         switch (kind) {
@@ -196,7 +196,7 @@ namespace qbx64 {
             return "long double";
         case Kind::String:
         case Kind::FixedString:
-            return "qbx64::String";
+            return "QBC::String";
         case Kind::Byte:
             return "int8_t";
         case Kind::UnsignedByte:
@@ -216,7 +216,7 @@ namespace qbx64 {
         case Kind::UnsignedBit:
             return "uint64_t";
         case Kind::Mem:
-            return "qbx64::type_mem_block";
+            return "QBC::type_mem_block";
         case Kind::UserType:
             return "TYPE_" + userTypeName;
         case Kind::Array:
@@ -468,4 +468,4 @@ namespace qbx64 {
         return false;
     }
 
-} // namespace qbx64
+} // namespace QBC

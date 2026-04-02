@@ -8,7 +8,7 @@
 #include "qbx_memory.hpp"
 #include "qbx_system.hpp"
 
-namespace qbx64 {
+namespace QBC {
 
     // Legacy functions/variables in qbx64 namespace
     extern uint32_t var_uint32_qbs_tmp_base;
@@ -127,4 +127,4 @@ namespace qbx64 {
     String func__deflate(const String &input, int32_t level, int32_t hasLevelArg);
     String func__inflate(const String &input, int32_t originalSize, int32_t hasOriginalSizeArg);
 
-} // namespace qbx64
+} // namespace QBC

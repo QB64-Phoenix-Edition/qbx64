@@ -2,7 +2,7 @@
 #include <cstdlib>
 #include <cstring>
 
-namespace qbx64 {
+namespace QBC {
 
     void sub_swap(void *a, void *b, size_t size) {
         if (!a || !b)
@@ -68,4 +68,4 @@ namespace qbx64 {
         }
     }
 
-} // namespace qbx64
+} // namespace QBC

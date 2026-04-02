@@ -12,7 +12,7 @@
 #include <variant>
 #include <vector>
 
-namespace qbx64 {
+namespace QBC {
 
     typedef struct type_mem_block {
         intptr_t offset;
@@ -87,7 +87,7 @@ namespace qbx64 {
 // Short alias for generated code compatibility
 #define new_error var_int32_new_error
 
-} // namespace qbx64
+} // namespace QBC
 
 #include "qbx_console.hpp"
 #include "qbx_filesystem.hpp"
@@ -98,6 +98,6 @@ namespace qbx64 {
 #include "qbx_string.hpp"
 #include "qbx_system.hpp"
 
-namespace qbx64 {
+namespace QBC {
     extern String var_string_error_handler_history;
 }

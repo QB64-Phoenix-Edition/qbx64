@@ -41,7 +41,7 @@ CONST X = 1, Y = 2, Z AS _INTEGER64 = 3
 
 - Numeric constants are emitted with type-correct casts.
 - Unsigned and hex-based constant behavior is preserved using semantic constant values.
-- String constants are emitted as `qbx64::String` literals.
+- String constants are emitted as `QBC::String` literals.
 
 ## Related Tests
 

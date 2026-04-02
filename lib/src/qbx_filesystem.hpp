@@ -2,7 +2,7 @@
 
 #include "qbx64.hpp"
 
-namespace qbx64 {
+namespace QBC {
 
     void sub_chdir(const String &path);
     void sub_kill(const String &path);
@@ -12,4 +12,4 @@ namespace qbx64 {
     void sub_put(int32_t fileNum, int64_t pos, const String &data, int32_t hasPos);
     String func__startdir();
 
-} // namespace qbx64
+} // namespace QBC

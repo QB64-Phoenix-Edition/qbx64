@@ -4,7 +4,7 @@
 #include "qbx_string.hpp"
 #include <vector>
 
-namespace qbx64 {
+namespace QBC {
 
     class Graphics {
       public:
@@ -48,4 +48,4 @@ namespace qbx64 {
         static RenderTexture2D m_screenTarget;
     };
 
-} // namespace qbx64
+} // namespace QBC

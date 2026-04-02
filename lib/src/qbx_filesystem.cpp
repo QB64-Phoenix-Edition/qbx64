@@ -1,6 +1,6 @@
 #include "qbx_filesystem.hpp"
 
-namespace qbx64 {
+namespace QBC {
 
     void sub_chdir(const String &path) {
         TraceLog(LOG_INFO, "Runtime: sub_chdir(%s)", path.Data());
@@ -30,4 +30,4 @@ namespace qbx64 {
         return String(".");
     }
 
-} // namespace qbx64
+} // namespace QBC

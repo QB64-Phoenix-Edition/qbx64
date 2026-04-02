@@ -20,7 +20,7 @@
 #include <string>
 #include <vector>
 
-namespace qbx64 {
+namespace QBC {
 
     // Forward declarations so types can reference each other.
     struct TypeRef;
@@ -662,4 +662,4 @@ namespace qbx64 {
         std::vector<StmtPtr> statements; // Top-level / module-level statements
     };
 
-} // namespace qbx64
+} // namespace QBC

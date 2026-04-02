@@ -16,7 +16,7 @@
 #include <string>
 #include <string_view>
 
-namespace qbx64 {
+namespace QBC {
 
     struct FormatterOptions {
         int32_t indentSize = 4;
@@ -91,4 +91,4 @@ namespace qbx64 {
         std::string FmtTypeRef_(const TypeRef &type) const;
     };
 
-} // namespace qbx64
+} // namespace QBC

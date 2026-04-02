@@ -6,51 +6,49 @@
 #include <ctime>
 #include <string>
 
-#include "qbx64.hpp"
+namespace QBC {
 
-namespace qbx64 {
-
-    inline int32_t bool_to_basic(bool value) {
+    template <typename T> static inline constexpr int32_t bool_to_basic(T value) {
         return value ? -1 : 0;
     }
 
-    inline bool basic_is_true(int64_t value) {
+    template <typename T> static inline constexpr bool basic_is_true(T value) {
         return value != 0;
     }
 
-    inline int64_t op_not(int64_t value) {
+    static inline constexpr int64_t op_not(int64_t value) {
         return ~value;
     }
 
-    inline int64_t op_and(int64_t lhs, int64_t rhs) {
+    static inline constexpr int64_t op_and(int64_t lhs, int64_t rhs) {
         return lhs & rhs;
     }
 
-    inline int64_t op_or(int64_t lhs, int64_t rhs) {
+    static inline constexpr int64_t op_or(int64_t lhs, int64_t rhs) {
         return lhs | rhs;
     }
 
-    inline int64_t op_xor(int64_t lhs, int64_t rhs) {
+    static inline constexpr int64_t op_xor(int64_t lhs, int64_t rhs) {
         return lhs ^ rhs;
     }
 
-    inline int64_t op_eqv(int64_t lhs, int64_t rhs) {
+    static inline constexpr int64_t op_eqv(int64_t lhs, int64_t rhs) {
         return ~(lhs ^ rhs);
     }
 
-    inline int64_t op_imp(int64_t lhs, int64_t rhs) {
+    static inline constexpr int64_t op_imp(int64_t lhs, int64_t rhs) {
         return (~lhs) | rhs;
     }
 
-    inline int32_t op_andalso(int64_t lhs, int64_t rhs) {
+    static inline constexpr int32_t op_andalso(int64_t lhs, int64_t rhs) {
         return bool_to_basic(basic_is_true(lhs) && basic_is_true(rhs));
     }
 
-    inline int32_t op_orelse(int64_t lhs, int64_t rhs) {
+    static inline constexpr int32_t op_orelse(int64_t lhs, int64_t rhs) {
         return bool_to_basic(basic_is_true(lhs) || basic_is_true(rhs));
     }
 
-    inline int32_t func__negate(int64_t value) {
+    static inline constexpr int32_t func__negate(int64_t value) {
         return bool_to_basic(!basic_is_true(value));
     }
 
@@ -167,7 +165,7 @@ namespace qbx64 {
         return std::fabs(value);
     }
 
-    inline int64_t func_sgn(double value) {
+    static inline constexpr int64_t func_sgn(double value) {
         return value > 0.0 ? 1 : (value < 0.0 ? -1 : 0);
     }
 
@@ -219,8 +217,7 @@ namespace qbx64 {
     }
 
     inline void sub_randomize(double seed, int32_t hasSeed) {
-        TraceLog(LOG_INFO, "Runtime: sub_randomize(%f, %d)", seed, hasSeed);
         std::srand(hasSeed ? static_cast<unsigned int>(seed) : static_cast<unsigned int>(std::time(nullptr)));
     }
 
-} // namespace qbx64
+} // namespace QBC

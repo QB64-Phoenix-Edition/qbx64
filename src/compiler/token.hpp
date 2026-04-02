@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <string>
 
-namespace qbx64 {
+namespace QBC {
 
     // All terminal symbols produced by the lexer. Names use CamelCase per project
     // conventions; ASCII punctuation tokens are named descriptively so the enum
@@ -662,4 +662,4 @@ namespace qbx64 {
         }
     };
 
-} // namespace qbx64
+} // namespace QBC

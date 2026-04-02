@@ -5,7 +5,7 @@
 #include <iostream>
 #include <sstream>
 
-namespace qbx64 {
+namespace QBC {
 
     class Console {
       public:
@@ -156,4 +156,4 @@ namespace qbx64 {
         static int32_t textCursorY;
     };
 
-} // namespace qbx64
+} // namespace QBC

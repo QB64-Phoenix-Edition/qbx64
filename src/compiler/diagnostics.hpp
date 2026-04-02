@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace qbx64 {
+namespace QBC {
 
     // ── Severity ─────────────────────────────────────────────────────────────────
 
@@ -216,4 +216,4 @@ namespace qbx64 {
         std::vector<Diagnostic> diagnostics_;
     };
 
-} // namespace qbx64
+} // namespace QBC

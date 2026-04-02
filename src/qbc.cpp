@@ -66,7 +66,7 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    qbx64::CompilerOptions opts;
+    QBC::CompilerOptions opts;
     std::string inputPath;
     std::string outputPath;
     bool generateCppOnly = false;
@@ -158,9 +158,9 @@ int main(int argc, char *argv[]) {
         outputPath = DefaultOutputPath(inputPath);
     }
 
-    qbx64::Compiler compiler(opts);
+    QBC::Compiler compiler(opts);
 
-    qbx64::CompileResult result = compiler.CompileFile(inputPath, outputPath);
+    QBC::CompileResult result = compiler.CompileFile(inputPath, outputPath);
 
     if (result.ok && !generateCppOnly) {
         std::string compileErr;

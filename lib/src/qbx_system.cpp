@@ -2,7 +2,7 @@
 #include "qbx_graphics.hpp"
 #include <cstdlib>
 
-namespace qbx64 {
+namespace QBC {
 
     void sub_end() {
         if (Graphics::IsActive()) {
@@ -42,4 +42,4 @@ namespace qbx64 {
         return 0;
     }
 
-} // namespace qbx64
+} // namespace QBC

@@ -22,7 +22,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace qbx64 {
+namespace QBC {
 
     class Lexer {
       public:
@@ -77,9 +77,9 @@ namespace qbx64 {
         static TokenKind LookupKeyword_(std::string_view upper);
     };
 
-} // namespace qbx64
+} // namespace QBC
 
-namespace qbx64 {
+namespace QBC {
 
     inline Lexer::Lexer(std::string_view source, std::string filename, DiagnosticSink &sink) : source_(source), filename_(std::move(filename)), sink_(sink) {}
 
@@ -641,4 +641,4 @@ namespace qbx64 {
         return it->second;
     }
 
-} // namespace qbx64
+} // namespace QBC

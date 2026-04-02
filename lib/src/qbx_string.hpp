@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string>
 
-namespace qbx64 {
+namespace QBC {
 
     class String {
       public:
@@ -55,4 +55,4 @@ namespace qbx64 {
 
     String func_space(int32_t n);
 
-} // namespace qbx64
+} // namespace QBC

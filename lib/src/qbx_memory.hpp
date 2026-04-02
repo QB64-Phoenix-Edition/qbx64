@@ -2,7 +2,7 @@
 
 #include "qbx64.hpp"
 
-namespace qbx64 {
+namespace QBC {
 
     void sub_swap(void *a, void *b, size_t size);
     type_mem_block func__memnew(intptr_t size);
@@ -13,4 +13,4 @@ namespace qbx64 {
     void __qb64pe_memget_string(type_mem_block *blk, intptr_t off, String &dst);
     void __qb64pe_memput_string(type_mem_block *blk, intptr_t off, const String &src);
 
-} // namespace qbx64
+} // namespace QBC

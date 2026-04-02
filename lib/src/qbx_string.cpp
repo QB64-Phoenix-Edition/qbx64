@@ -8,7 +8,7 @@
 #include <iostream>
 #include <sstream>
 
-namespace qbx64 {
+namespace QBC {
 
     static std::string FormatBasicFloat(double value, bool leadingSpace, int32_t digits = -1) {
         std::ostringstream ss;
@@ -363,4 +363,4 @@ namespace qbx64 {
         return result;
     }
 
-} // namespace qbx64
+} // namespace QBC

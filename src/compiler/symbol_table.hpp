@@ -20,7 +20,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace qbx64 {
+namespace QBC {
 
     inline std::string CanonicalSymbolName_(std::string_view name) {
         std::string out(name);
@@ -167,9 +167,9 @@ namespace qbx64 {
         std::vector<Scope *> scopeStack_; // stack[0] = root
     };
 
-} // namespace qbx64
+} // namespace QBC
 
-namespace qbx64 {
+namespace QBC {
 
     inline bool Scope::Declare(Symbol symbol) {
         symbol.name = CanonicalSymbolName_(symbol.name);
@@ -275,4 +275,4 @@ namespace qbx64 {
         return CurrentScope() == RootScope() || CurrentScope()->Declare(std::move(symbol));
     }
 
-} // namespace qbx64
+} // namespace QBC

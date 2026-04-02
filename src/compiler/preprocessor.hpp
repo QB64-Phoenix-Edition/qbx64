@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-namespace qbx64 {
+namespace QBC {
 
     struct PreprocessResult {
         bool ok = false;
@@ -661,4 +661,4 @@ namespace qbx64 {
         }
     };
 
-} // namespace qbx64
+} // namespace QBC

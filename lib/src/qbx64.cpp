@@ -1,6 +1,6 @@
 #include "qbx64.hpp"
 
-namespace qbx64 {
+namespace QBC {
 
     int32_t var_int32_console = 0;
     int32_t var_int32_screen_hide_startup = 0;
@@ -40,7 +40,7 @@ namespace qbx64 {
             m_index = static_cast<intptr_t>(m_data.size());
     }
 
-} // namespace qbx64
+} // namespace QBC
 
 extern "C" void qbx_init_globals();
 extern "C" void qbx_main();

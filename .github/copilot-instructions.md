@@ -116,7 +116,7 @@ Supported `-f` settings:
   - C++: use `__APPLE__`, `__linux__`, `_WIN32` guards, always in that order.
 - **Logging:** Use Raylib `TraceLog` in C++ runtime/compiler code; avoid custom loggers.
 - **C++ Namespacing & Types:**
-  - **Never use the `using` keyword** (e.g., `using namespace std;`). Always use fully qualified names (`std::string`, `qbx64::String`).
+  - **Never use the `using` keyword** (e.g., `using namespace std;`). Always use fully qualified names (`std::string`, `QBC::String`).
   - **Standard types only**: use `<cstdint>` types directly (`int32_t`, `uint8_t`, `int64_t`). No custom aliases like `Int32` or `Byte`.
 - **Naming Conventions:** Strictly follow the project conventions defined below.
 

@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string>
 
-namespace qbx64 {
+namespace QBC {
 
     // Pinpoints a position in a source file.
     struct SourceLocation {
@@ -32,4 +32,4 @@ namespace qbx64 {
         }
     };
 
-} // namespace qbx64
+} // namespace QBC

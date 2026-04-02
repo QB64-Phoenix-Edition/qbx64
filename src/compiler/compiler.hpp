@@ -17,18 +17,19 @@
 #include <fstream>
 #include <iterator>
 #include <memory>
-#include <process.h>
 #include <sstream>
 #include <string>
 #include <string_view>
 #include <sys/types.h>
 #include <unistd.h>
 #include <vector>
-#ifndef _WIN32
+#ifdef _WIN32
+#    include <process.h>
+#else
 #    include <sys/wait.h>
 #endif
 
-namespace qbx64 {
+namespace QBC {
 
     struct CompileResult {
         bool ok = false;
@@ -395,4 +396,4 @@ namespace qbx64 {
         }
     };
 
-} // namespace qbx64
+} // namespace QBC

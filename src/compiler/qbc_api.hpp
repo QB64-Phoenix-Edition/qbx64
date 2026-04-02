@@ -8,9 +8,9 @@
 #include <string>
 #include <string_view>
 
-namespace QBCAPIDetail {
-    static inline std::unique_ptr<qbx64::Compiler> &CompilerInstance() {
-        static std::unique_ptr<qbx64::Compiler> compiler;
+namespace QBC {
+    static inline std::unique_ptr<QBC::Compiler> &CompilerInstance() {
+        static std::unique_ptr<QBC::Compiler> compiler;
         return compiler;
     }
 
@@ -55,22 +55,22 @@ namespace QBCAPIDetail {
 
         return help;
     }
-} // namespace QBCAPIDetail
+} // namespace QBC
 
 int QBC_Initialize(void) {
-    QBCAPIDetail::CompilerInstance() = std::make_unique<qbx64::Compiler>();
+    QBC::CompilerInstance() = std::make_unique<QBC::Compiler>();
     return 0;
 }
 
 void QBC_Shutdown(void) {
-    QBCAPIDetail::CompilerInstance().reset();
+    QBC::CompilerInstance().reset();
 }
 
 int QBC_GetHelpText(const char *driverName, const char *extraOptions, char *outBuffer, int outBufferMax) {
     if (!driverName)
         return -1;
 
-    std::string help = QBCAPIDetail::GenerateHelpText(driverName, extraOptions);
+    std::string help = QBC::GenerateHelpText(driverName, extraOptions);
     int needed = static_cast<int>(help.size());
 
     // Return needed character count (excluding NUL) when caller is probing.
@@ -85,18 +85,18 @@ int QBC_GetHelpText(const char *driverName, const char *extraOptions, char *outB
 
 int QBC_GetVersion(char *outBuffer, int outBufferMax, int *majorOut, int *minorOut, int *revisionOut) {
     if (majorOut)
-        *majorOut = qbx64::VersionMajor;
+        *majorOut = QBC::VersionMajor;
     if (minorOut)
-        *minorOut = qbx64::VersionMinor;
+        *minorOut = QBC::VersionMinor;
     if (revisionOut)
-        *revisionOut = qbx64::VersionRevision;
+        *revisionOut = QBC::VersionRevision;
 
-    int needed = static_cast<int>(std::strlen(qbx64::VersionString));
+    int needed = static_cast<int>(std::strlen(QBC::VersionString));
     if (outBuffer == nullptr || outBufferMax == 0)
         return needed;
 
     int written = std::min(needed, outBufferMax - 1);
-    std::memcpy(outBuffer, qbx64::VersionString, static_cast<std::size_t>(written));
+    std::memcpy(outBuffer, QBC::VersionString, static_cast<std::size_t>(written));
     outBuffer[written] = '\0';
     return written;
 }
@@ -104,11 +104,11 @@ int QBC_GetVersion(char *outBuffer, int outBufferMax, int *majorOut, int *minorO
 int QBC_CheckSyntax(const char *source, int sourceLen, char *diagOut, int diagOutMax) {
     if (!source || sourceLen <= 0 || !diagOut || diagOutMax <= 0)
         return -1;
-    if (!QBCAPIDetail::CompilerInstance())
+    if (!QBC::CompilerInstance())
         return -1;
 
     std::string_view src(source, static_cast<std::size_t>(sourceLen));
-    qbx64::SyntaxCheckResult res = QBCAPIDetail::CompilerInstance()->CheckSyntax(src, "<ide>");
+    QBC::SyntaxCheckResult res = QBC::CompilerInstance()->CheckSyntax(src, "<ide>");
 
     const std::string &json = res.json;
     int written = std::min(static_cast<int>(json.size()), diagOutMax - 1);
@@ -121,11 +121,11 @@ int QBC_CheckSyntax(const char *source, int sourceLen, char *diagOut, int diagOu
 int QBC_Format(const char *source, int sourceLen, char *outText, int outMax) {
     if (!source || sourceLen <= 0 || !outText || outMax <= 0)
         return -1;
-    if (!QBCAPIDetail::CompilerInstance())
+    if (!QBC::CompilerInstance())
         return -1;
 
     std::string_view src(source, static_cast<std::size_t>(sourceLen));
-    qbx64::FormatResult res = QBCAPIDetail::CompilerInstance()->FormatSource(src, "<ide>");
+    QBC::FormatResult res = QBC::CompilerInstance()->FormatSource(src, "<ide>");
     if (!res.ok)
         return -1;
 
@@ -138,7 +138,7 @@ int QBC_Format(const char *source, int sourceLen, char *outText, int outMax) {
 int QBC_CompileFileEx(const char *inputPath, int inputPathLen, const char *outputPath, int outputPathLen, char *errOut, int errOutMax) {
     if (!inputPath || !outputPath || inputPathLen <= 0 || outputPathLen <= 0)
         return -1;
-    if (!QBCAPIDetail::CompilerInstance())
+    if (!QBC::CompilerInstance())
         return -1;
 
     std::string inPath(inputPath, static_cast<std::size_t>(inputPathLen));
@@ -152,10 +152,10 @@ int QBC_CompileFileEx(const char *inputPath, int inputPathLen, const char *outpu
     if (nulPos != std::string::npos)
         outPath.resize(nulPos);
 
-    qbx64::CompileResult res = QBCAPIDetail::CompilerInstance()->CompileFile(inPath, outPath);
+    QBC::CompileResult res = QBC::CompilerInstance()->CompileFile(inPath, outPath);
     if (res.ok) {
         std::string nativeErr;
-        int nativeRc = QBCAPIDetail::CompilerInstance()->CompileGeneratedCpp(res.cppPath, outPath, &nativeErr);
+        int nativeRc = QBC::CompilerInstance()->CompileGeneratedCpp(res.cppPath, outPath, &nativeErr);
         if (nativeRc != 0) {
             res.ok = false;
             res.errorCount = nativeRc;
@@ -186,15 +186,15 @@ int QBC_CompileFile(const char *inputPath, const char *outputPath, char *errOut,
 int QBC_Complete(const char *source, int sourceLen, int lineNo, int colNo, char *outText, int outMax) {
     if (!source || sourceLen <= 0 || !outText || outMax <= 0)
         return -1;
-    if (!QBCAPIDetail::CompilerInstance())
+    if (!QBC::CompilerInstance())
         return -1;
 
     std::string_view src(source, static_cast<std::size_t>(sourceLen));
-    qbx64::CompletionResult res = QBCAPIDetail::CompilerInstance()->Complete(src, "<ide>", lineNo, colNo);
+    QBC::CompletionResult res = QBC::CompilerInstance()->Complete(src, "<ide>", lineNo, colNo);
 
     std::string json = "[";
     for (std::size_t i = 0; i < res.items.size(); ++i) {
-        const qbx64::CompletionResult::Item &item = res.items[i];
+        const QBC::CompletionResult::Item &item = res.items[i];
         if (i > 0)
             json += ',';
         json += "{\"label\":\"" + item.label + "\",";
@@ -212,11 +212,11 @@ int QBC_Complete(const char *source, int sourceLen, int lineNo, int colNo, char 
 int QBC_Hover(const char *source, int sourceLen, int lineNo, int colNo, char *outText, int outMax) {
     if (!source || sourceLen <= 0 || !outText || outMax <= 0)
         return -1;
-    if (!QBCAPIDetail::CompilerInstance())
+    if (!QBC::CompilerInstance())
         return -1;
 
     std::string_view src(source, static_cast<std::size_t>(sourceLen));
-    qbx64::HoverResult res = QBCAPIDetail::CompilerInstance()->Hover(src, "<ide>", lineNo, colNo);
+    QBC::HoverResult res = QBC::CompilerInstance()->Hover(src, "<ide>", lineNo, colNo);
 
     int written = std::min(static_cast<int>(res.text.size()), outMax - 1);
     std::memcpy(outText, res.text.c_str(), static_cast<std::size_t>(written));

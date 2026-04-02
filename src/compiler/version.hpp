@@ -1,10 +1,10 @@
 #pragma once
 
-namespace qbx64 {
+namespace QBC {
 
-    inline constexpr int VersionMajor = 0;
-    inline constexpr int VersionMinor = 2;
-    inline constexpr int VersionRevision = 0;
-    inline constexpr const char *VersionString = "0.2.0";
+    inline constexpr auto VersionMajor = 0;
+    inline constexpr auto VersionMinor = 2;
+    inline constexpr auto VersionRevision = 0;
+    inline constexpr auto VersionString = "0.2.0";
 
-} // namespace qbx64
+} // namespace QBC
