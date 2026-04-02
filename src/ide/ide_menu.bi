@@ -4,6 +4,7 @@ $INCLUDEONCE
 '$INCLUDE:'ide_state.bi'
 '$INCLUDE:'ide_buffer.bi'
 '$INCLUDE:'ide_back.bi'
+'$INCLUDE:'ide_help.bi'
 
 CONST IDEMENU_COUNT = 9
 CONST IDEMENU_MAX_ITEMS = 22
@@ -14,7 +15,7 @@ CONST IDEACTION_FILE_OPEN = 102
 CONST IDEACTION_FILE_SAVE = 103
 CONST IDEACTION_FILE_SAVEAS = 104
 CONST IDEACTION_FILE_EXIT = 109
-CONST IDEACTION_FILE_RECENT_BASE = 120    ' recent file N = 120 + N (1-based)
+CONST IDEACTION_FILE_RECENT_BASE = 120 ' recent file N = 120 + N (1-based)
 
 ' Edit
 CONST IDEACTION_EDIT_UNDO = 201
@@ -434,7 +435,7 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
                 END IF
             END IF
 
-        ' --- Edit ---
+            ' --- Edit ---
         CASE IDEACTION_EDIT_UNDO
             __IDEMenu_NotImpl "Undo"
 
@@ -483,7 +484,7 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
                 IDEState_SetStatus "FUNCTION scaffold inserted"
             END IF
 
-        ' --- View ---
+            ' --- View ---
         CASE IDEACTION_VIEW_SUBS
             IDEState_CyclePane
 
@@ -491,7 +492,7 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
             IDEState_ShowPaneMode IDESTATE_PANE_DIAG
             IDEState_Focus = IDESTATE_FOCUS_PANE
 
-        ' --- Search ---
+            ' --- Search ---
         CASE IDEACTION_SRCH_FIND
             __IDEMenu_NotImpl "Find"
 
@@ -513,7 +514,7 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
                 END IF
             END IF
 
-        ' --- Run ---
+            ' --- Run ---
         CASE IDEACTION_RUN_START
             IDEBack_RunProgram
 
@@ -529,7 +530,7 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
         CASE IDEACTION_RUN_MAKEEXE
             IDEBack_CreateExecutableOnly
 
-        ' --- Debug ---
+            ' --- Debug ---
         CASE IDEACTION_DBG_PANE
             IDEState_CyclePane
 
@@ -552,7 +553,7 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
                 __IDEMenu_NotImpl "Add Watch (no symbol under cursor)"
             END IF
 
-        ' --- Options ---
+            ' --- Options ---
         CASE IDEACTION_OPT_PANE
             IF IDEState_PaneVisible THEN
                 IDEState_HidePane
@@ -561,14 +562,14 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
                 IDEState_Focus = IDESTATE_FOCUS_PANE
             END IF
 
-        ' --- Tools ---
+            ' --- Tools ---
         CASE IDEACTION_TLS_KEYWORD
             IDEHelp_ShowCurrent
 
         CASE IDEACTION_TLS_ASCII
             __IDEMenu_NotImpl "ASCII Chart"
 
-        ' --- Help ---
+            ' --- Help ---
         CASE IDEACTION_HLP_KEYWORD
             IDEHelp_ShowCurrent
 

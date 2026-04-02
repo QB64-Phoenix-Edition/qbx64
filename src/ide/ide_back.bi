@@ -1,5 +1,6 @@
 $INCLUDEONCE
 
+'$INCLUDE:'../compiler/qbc_api.bi'
 '$INCLUDE:'ide_state.bi'
 '$INCLUDE:'ide_buffer.bi'
 

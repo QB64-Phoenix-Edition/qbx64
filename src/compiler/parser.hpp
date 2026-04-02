@@ -14,872 +14,986 @@
 //    the SemanticAnalyzer.
 
 #include <memory>
-#include <utility>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
-#include <optional>
 
-#include "lexer.hpp"
 #include "ast.hpp"
 #include "diagnostics.hpp"
+#include "lexer.hpp"
 
 namespace qbx64 {
 
-class Parser {
-public:
-    // Constructs a parser over an in-memory source buffer.
-    // 'filename' is forwarded to the Lexer for SourceLocation.
-    Parser(std::string_view source, std::string filename, DiagnosticSink& sink);
+    class Parser {
+      public:
+        // Constructs a parser over an in-memory source buffer.
+        // 'filename' is forwarded to the Lexer for SourceLocation.
+        Parser(std::string_view source, std::string filename, DiagnosticSink &sink);
 
-    // Parse the entire source and return the translation unit.
-    // After this call, sink may contain errors/warnings.
-    TranslationUnit Parse();
+        // Parse the entire source and return the translation unit.
+        // After this call, sink may contain errors/warnings.
+        TranslationUnit Parse();
 
-private:
-    Lexer           lexer_;
-    DiagnosticSink& sink_;
+      private:
+        Lexer lexer_;
+        DiagnosticSink &sink_;
 
-    Token current_;  // The current (most-recently-consumed) token
-    Token peeked_;   // Look-ahead (filled on first Peek())
-    bool  hasPeek_ = false;
+        Token current_; // The current (most-recently-consumed) token
+        Token peeked_;  // Look-ahead (filled on first Peek())
+        bool hasPeek_ = false;
 
-    // ── Token management ──────────────────────────────────────────────────────
-    Token  Peek_();
-    Token  Advance_();
-    bool   Check_(TokenKind kind);
-    bool   Match_(TokenKind kind);
-    Token  Expect_(TokenKind kind, std::string_view errorMsg);
-    void   SkipNewlines_();
-    void   SyncToNextStatement_();  // Error-recovery: skip to next Newline or Eof
+        // ── Token management ──────────────────────────────────────────────────────
+        Token Peek_();
+        Token Advance_();
+        bool Check_(TokenKind kind);
+        bool Match_(TokenKind kind);
+        Token Expect_(TokenKind kind, std::string_view errorMsg);
+        void SkipNewlines_();
+        void SyncToNextStatement_(); // Error-recovery: skip to next Newline or Eof
 
-    SourceLocation Loc_() const { return current_.location; }
+        SourceLocation Loc_() const {
+            return current_.location;
+        }
 
-    // ── Statement parsers ─────────────────────────────────────────────────────
-    StmtPtr ParseStatement_();
-    StmtPtr ParseBlock_(TokenKind terminator1,
-                        TokenKind terminator2 = TokenKind::Eof);
+        // ── Statement parsers ─────────────────────────────────────────────────────
+        StmtPtr ParseStatement_();
+        StmtPtr ParseBlock_(TokenKind terminator1, TokenKind terminator2 = TokenKind::Eof);
 
-    StmtPtr ParseDim_(bool isRedim);
-    StmtPtr ParseConst_();
-    StmtPtr ParseIf_();
-    StmtPtr ParseSelect_();
-    StmtPtr ParseFor_();
-    StmtPtr ParseDo_();
-    StmtPtr ParseWhile_();
-    StmtPtr ParseSub_();
-    StmtPtr ParseFunction_();
-    StmtPtr ParseDeclare_();
-    StmtPtr ParseTypeDef_();
-    StmtPtr ParsePrint_();
-    StmtPtr ParseInput_();
-    StmtPtr ParseOpen_();
-    StmtPtr ParseClose_();
-    StmtPtr ParseLine_();       // LINE INPUT or LINE (graphics)
-    StmtPtr ParseOn_();         // ON ERROR / ON event GOSUB
-    StmtPtr ParseResume_();
-    StmtPtr ParseCommon_();
-    StmtPtr ParseData_();
-    StmtPtr ParseRead_();
-    StmtPtr ParseRestore_();
-    StmtPtr ParseErase_();
-    StmtPtr ParseSwap_();
-    StmtPtr ParseExit_();
-    StmtPtr ParseGetPut_(bool isGet);
-    StmtPtr ParseCall_();
-    StmtPtr ParseAssignOrCall_(); // Ambiguous: could be assignment or sub call
+        StmtPtr ParseDim_(bool isRedim);
+        StmtPtr ParseConst_();
+        StmtPtr ParseIf_();
+        StmtPtr ParseSelect_();
+        StmtPtr ParseFor_();
+        StmtPtr ParseDo_();
+        StmtPtr ParseWhile_();
+        StmtPtr ParseSub_();
+        StmtPtr ParseFunction_();
+        StmtPtr ParseDeclare_();
+        StmtPtr ParseTypeDef_();
+        StmtPtr ParsePrint_();
+        StmtPtr ParseInput_();
+        StmtPtr ParseOpen_();
+        StmtPtr ParseClose_();
+        StmtPtr ParseLine_(); // LINE INPUT or LINE (graphics)
+        StmtPtr ParseOn_();   // ON ERROR / ON event GOSUB
+        StmtPtr ParseResume_();
+        StmtPtr ParseCommon_();
+        StmtPtr ParseData_();
+        StmtPtr ParseRead_();
+        StmtPtr ParseRestore_();
+        StmtPtr ParseErase_();
+        StmtPtr ParseSwap_();
+        StmtPtr ParseExit_();
+        StmtPtr ParseGetPut_(bool isGet);
+        StmtPtr ParseCall_();
+        StmtPtr ParseAssignOrCall_(); // Ambiguous: could be assignment or sub call
 
-    // ── Expression parsers (precedence climbing) ──────────────────────────────
-    ExprPtr ParseExpr_();
-    ExprPtr ParseExprPrec_(int minPrec);
-    ExprPtr ParseUnary_();
-    ExprPtr ParsePostfix_(ExprPtr base);
-    ExprPtr ParsePrimary_();
-    ExprPtr ParseCallArgs_(std::string name, SourceLocation loc);
+        // ── Expression parsers (precedence climbing) ──────────────────────────────
+        ExprPtr ParseExpr_();
+        ExprPtr ParseExprPrec_(int minPrec);
+        ExprPtr ParseUnary_();
+        ExprPtr ParsePostfix_(ExprPtr base);
+        ExprPtr ParsePrimary_();
+        ExprPtr ParseCallArgs_(std::string name, SourceLocation loc);
 
-    // ── Type spec parsers ─────────────────────────────────────────────────────
-    TypeRef ParseTypeRef_();
-    std::optional<TypeRef> ParseOptionalAs_();
+        // ── Type spec parsers ─────────────────────────────────────────────────────
+        TypeRef ParseTypeRef_();
+        std::optional<TypeRef> ParseOptionalAs_();
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
-    DimDecl ParseOneDimDecl_(bool isRedim);
-    ParamDecl ParseOneParam_();
-    std::vector<ParamDecl> ParseParamList_();
+        // ── Helpers ───────────────────────────────────────────────────────────────
+        DimDecl ParseOneDimDecl_(bool isRedim);
+        ParamDecl ParseOneParam_();
+        std::vector<ParamDecl> ParseParamList_();
 
-    int OperatorPrecedence_(TokenKind op) const;
-    bool IsBinaryOp_(TokenKind op) const;
-};
+        int OperatorPrecedence_(TokenKind op) const;
+        bool IsBinaryOp_(TokenKind op) const;
+    };
 
 } // namespace qbx64
 
 namespace qbx64 {
 
-inline Parser::Parser(std::string_view source, std::string filename, DiagnosticSink& sink)
-    : lexer_(source, std::move(filename), sink), sink_(sink) {}
+    inline Parser::Parser(std::string_view source, std::string filename, DiagnosticSink &sink) : lexer_(source, std::move(filename), sink), sink_(sink) {}
 
-inline TranslationUnit Parser::Parse() {
-    TranslationUnit tu;
-    current_ = Token();
-    hasPeek_ = false;
-
-    SkipNewlines_();
-    while (!Check_(TokenKind::Eof)) {
-        StmtPtr stmt = ParseStatement_();
-        if (stmt) {
-            tu.statements.push_back(std::move(stmt));
-        } else {
-            SyncToNextStatement_();
-        }
-        SkipNewlines_();
-    }
-    return tu;
-}
-
-inline Token Parser::Peek_() {
-    if (!hasPeek_) {
-        peeked_ = lexer_.NextToken();
-        hasPeek_ = true;
-    }
-    return peeked_;
-}
-
-inline Token Parser::Advance_() {
-    if (hasPeek_) {
-        current_ = peeked_;
+    inline TranslationUnit Parser::Parse() {
+        TranslationUnit tu;
+        current_ = Token();
         hasPeek_ = false;
-    } else {
-        current_ = lexer_.NextToken();
-    }
-    return current_;
-}
-
-inline bool Parser::Check_(TokenKind kind) {
-    return Peek_().kind == kind;
-}
-
-inline bool Parser::Match_(TokenKind kind) {
-    if (Check_(kind)) {
-        Advance_();
-        return true;
-    }
-    return false;
-}
-
-inline Token Parser::Expect_(TokenKind kind, std::string_view errorMsg) {
-    Token t = Peek_();
-    if (t.kind != kind) {
-        sink_.Error(std::string(errorMsg), t.location);
-        return t;
-    }
-    return Advance_();
-}
-
-inline void Parser::SkipNewlines_() {
-    while (Match_(TokenKind::Newline) || Match_(TokenKind::Colon)) {}
-}
-
-inline void Parser::SyncToNextStatement_() {
-    while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline)) {
-        Advance_();
-    }
-    SkipNewlines_();
-}
-
-inline StmtPtr Parser::ParseStatement_() {
-    Token t = Peek_();
-    switch (t.kind) {
-        case TokenKind::KwDim: return ParseDim_(false);
-        case TokenKind::KwRedim: return ParseDim_(true);
-        case TokenKind::KwConst: return ParseConst_();
-        case TokenKind::KwPrint: return ParsePrint_();
-        case TokenKind::KwInput: return ParseInput_();
-        case TokenKind::KwIf: return ParseIf_();
-        case TokenKind::KwFor: return ParseFor_();
-        case TokenKind::KwDo: return ParseDo_();
-        case TokenKind::KwWhile: return ParseWhile_();
-        case TokenKind::KwSub: return ParseSub_();
-        case TokenKind::KwFunction: return ParseFunction_();
-        case TokenKind::KwDeclare: return ParseDeclare_();
-        case TokenKind::KwType: return ParseTypeDef_();
-        case TokenKind::KwOpen: return ParseOpen_();
-        case TokenKind::KwClose: return ParseClose_();
-        case TokenKind::KwOn: return ParseOn_();
-        case TokenKind::KwResume: return ParseResume_();
-        case TokenKind::KwRead: return ParseRead_();
-        case TokenKind::KwRestore: return ParseRestore_();
-        case TokenKind::KwData: return ParseData_();
-        case TokenKind::KwErase: return ParseErase_();
-        case TokenKind::KwSwap: return ParseSwap_();
-        case TokenKind::KwExit: return ParseExit_();
-        case TokenKind::KwGet: return ParseGetPut_(true);
-        case TokenKind::KwPut: return ParseGetPut_(false);
-        case TokenKind::KwCall: return ParseCall_();
-        default:
-            return ParseAssignOrCall_();
-    }
-}
-
-inline StmtPtr Parser::ParseBlock_(TokenKind terminator1, TokenKind terminator2) {
-    auto block = std::make_unique<BlockStmt>();
-    block->location = Peek_().location;
-
-    SkipNewlines_();
-    while (!Check_(TokenKind::Eof) && !Check_(terminator1) && !Check_(terminator2)) {
-        StmtPtr stmt = ParseStatement_();
-        if (stmt) block->body.push_back(std::move(stmt));
-        else SyncToNextStatement_();
-        SkipNewlines_();
-    }
-    return block;
-}
-
-inline DimDecl Parser::ParseOneDimDecl_(bool isRedim) {
-    (void)isRedim;
-    DimDecl decl;
-    Token nameTok = Peek_();
-    if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent) {
-        decl.name = Advance_().text;
-    } else {
-        sink_.Error("expected variable name in DIM/REDIM", nameTok.location);
-        return decl;
-    }
-
-    if (Match_(TokenKind::LParen)) {
-        do {
-            DimDecl::DimSpec spec;
-            ExprPtr first = ParseExpr_();
-            if (Match_(TokenKind::KwTo)) {
-                spec.lower = std::move(first);
-                spec.upper = ParseExpr_();
-            } else {
-                spec.upper = std::move(first);
-            }
-            decl.dimensions.push_back(std::move(spec));
-        } while (Match_(TokenKind::Comma));
-        Expect_(TokenKind::RParen, "expected ')' after DIM bounds");
-    }
-
-    std::optional<TypeRef> asType = ParseOptionalAs_();
-    if (asType.has_value()) decl.type = asType.value();
-
-    if (!decl.dimensions.empty() && Match_(TokenKind::Eq)) {
-        sink_.Error("REDIM/DIM array initializer is not supported in parser yet", Loc_());
-        (void)ParseExpr_();
-    } else if (Match_(TokenKind::Eq)) {
-        decl.initializer = ParseExpr_();
-    }
-
-    return decl;
-}
-
-inline StmtPtr Parser::ParseDim_(bool isRedim) {
-    Token start = Advance_();
-    auto stmt = std::make_unique<DimStmt>();
-    stmt->location = start.location;
-    stmt->isRedim = isRedim;
-
-    do {
-        stmt->decls.push_back(ParseOneDimDecl_(isRedim));
-    } while (Match_(TokenKind::Comma));
-
-    return stmt;
-}
-
-inline StmtPtr Parser::ParseConst_() {
-    Token start = Advance_();
-    auto stmt = std::make_unique<ConstStmt>();
-    stmt->location = start.location;
-    Token nameTok = Expect_(TokenKind::Identifier, "expected constant name");
-    stmt->name = nameTok.text;
-    Expect_(TokenKind::Eq, "expected '=' in CONST");
-    stmt->value = ParseExpr_();
-    return stmt;
-}
-
-inline StmtPtr Parser::ParseIf_() {
-    Token start = Advance_();
-    auto stmt = std::make_unique<IfStmt>();
-    stmt->location = start.location;
-
-    IfBranch branch;
-    branch.condition = ParseExpr_();
-    if (Check_(TokenKind::KwThen)) Advance_();
-
-    if (Check_(TokenKind::Newline) || Check_(TokenKind::Colon)) {
-        SkipNewlines_();
-        branch.body = ParseBlock_(TokenKind::KwElse, TokenKind::KwEnd);
-        stmt->branches.push_back(std::move(branch));
-
-        if (Match_(TokenKind::KwElse)) {
-            IfBranch elseBranch;
-            elseBranch.body = ParseBlock_(TokenKind::KwEnd, TokenKind::Eof);
-            stmt->branches.push_back(std::move(elseBranch));
-        }
-
-        if (Match_(TokenKind::KwEnd)) {
-            Expect_(TokenKind::KwIf, "expected IF after END");
-        }
-    } else {
-        auto oneLine = std::make_unique<BlockStmt>();
-        oneLine->location = start.location;
-        StmtPtr s = ParseStatement_();
-        if (s) oneLine->body.push_back(std::move(s));
-        branch.body = std::move(oneLine);
-        stmt->branches.push_back(std::move(branch));
-        stmt->hasSingleLineForm = true;
-    }
-
-    return stmt;
-}
-
-inline StmtPtr Parser::ParseSelect_() {
-    Token start = Advance_();
-    auto stmt = std::make_unique<SelectStmt>();
-    stmt->location = start.location;
-
-    Expect_(TokenKind::KwCase, "expected CASE after SELECT");
-    stmt->testExpr = ParseExpr_();
-    SkipNewlines_();
-
-    while (!Check_(TokenKind::Eof) && !Check_(TokenKind::KwEnd)) {
-        if (!Match_(TokenKind::KwCase)) {
-            sink_.Error("expected CASE or END SELECT in SELECT block", Peek_().location);
-            SyncToNextStatement_();
-            continue;
-        }
-
-        CaseClause clause;
-        if (!Match_(TokenKind::KwElse)) {
-            do {
-                CaseClause::Range range;
-
-                if (Match_(TokenKind::KwIs)) {
-                    range.isIs = true;
-                    Token op = Peek_();
-                    if (Check_(TokenKind::Eq) || Check_(TokenKind::NotEq) ||
-                        Check_(TokenKind::Lt) || Check_(TokenKind::LtEq) ||
-                        Check_(TokenKind::Gt) || Check_(TokenKind::GtEq)) {
-                        range.isOp = Advance_().kind;
-                    } else {
-                        sink_.Error("expected relational operator after CASE IS", op.location);
-                    }
-                    range.low = ParseExpr_();
-                } else {
-                    range.low = ParseExpr_();
-                    if (Match_(TokenKind::KwTo)) {
-                        range.high = ParseExpr_();
-                    }
-                }
-
-                clause.ranges.push_back(std::move(range));
-            } while (Match_(TokenKind::Comma));
-        }
 
         SkipNewlines_();
-        auto body = std::make_unique<BlockStmt>();
-        body->location = Peek_().location;
-
-        while (!Check_(TokenKind::Eof) && !Check_(TokenKind::KwCase) && !Check_(TokenKind::KwEnd)) {
-            StmtPtr s = ParseStatement_();
-            if (s) {
-                body->body.push_back(std::move(s));
+        while (!Check_(TokenKind::Eof)) {
+            StmtPtr stmt = ParseStatement_();
+            if (stmt) {
+                tu.statements.push_back(std::move(stmt));
             } else {
                 SyncToNextStatement_();
             }
             SkipNewlines_();
         }
-
-        clause.body = std::move(body);
-        stmt->cases.push_back(std::move(clause));
+        return tu;
     }
 
-    if (!Match_(TokenKind::KwEnd)) {
-        sink_.Error("expected END SELECT", Peek_().location);
-        return stmt;
-    }
-    Expect_(TokenKind::KwSelect, "expected SELECT after END");
-    return stmt;
-}
-
-inline StmtPtr Parser::ParseFor_() {
-    Token start = Advance_();
-    auto stmt = std::make_unique<ForStmt>();
-    stmt->location = start.location;
-    Token v = Expect_(TokenKind::Identifier, "expected loop variable");
-    stmt->var = v.text;
-    Expect_(TokenKind::Eq, "expected '=' in FOR");
-    stmt->start = ParseExpr_();
-    Expect_(TokenKind::KwTo, "expected TO in FOR");
-    stmt->limit = ParseExpr_();
-    if (Match_(TokenKind::KwStep)) stmt->step = ParseExpr_();
-    SkipNewlines_();
-    stmt->body = ParseBlock_(TokenKind::KwNext, TokenKind::Eof);
-    if (Match_(TokenKind::KwNext) && Check_(TokenKind::Identifier)) {
-        stmt->nextVar = Advance_().text;
-    }
-    return stmt;
-}
-
-inline StmtPtr Parser::ParseDo_() {
-    Token start = Advance_();
-    auto stmt = std::make_unique<DoLoopStmt>();
-    stmt->location = start.location;
-    if (Match_(TokenKind::KwWhile)) {
-        stmt->preCondition = ParseExpr_();
-        stmt->preIsWhile = true;
-    } else if (Match_(TokenKind::KwUntil)) {
-        stmt->preCondition = ParseExpr_();
-        stmt->preIsWhile = false;
-    }
-    SkipNewlines_();
-    stmt->body = ParseBlock_(TokenKind::KwLoop, TokenKind::Eof);
-    Match_(TokenKind::KwLoop);
-    if (Match_(TokenKind::KwWhile)) {
-        stmt->postCondition = ParseExpr_();
-        stmt->postIsWhile = true;
-    } else if (Match_(TokenKind::KwUntil)) {
-        stmt->postCondition = ParseExpr_();
-        stmt->postIsWhile = false;
-    }
-    return stmt;
-}
-
-inline StmtPtr Parser::ParseWhile_() {
-    Token start = Advance_();
-    auto stmt = std::make_unique<WhileStmt>();
-    stmt->location = start.location;
-    stmt->condition = ParseExpr_();
-    SkipNewlines_();
-    stmt->body = ParseBlock_(TokenKind::KwWend, TokenKind::Eof);
-    Match_(TokenKind::KwWend);
-    return stmt;
-}
-
-inline StmtPtr Parser::ParseSub_() {
-    Token start = Advance_();
-    auto stmt = std::make_unique<SubDefStmt>();
-    stmt->location = start.location;
-    stmt->name = Expect_(TokenKind::Identifier, "expected SUB name").text;
-    if (Match_(TokenKind::LParen)) {
-        stmt->params = ParseParamList_();
-        Expect_(TokenKind::RParen, "expected ')' after SUB params");
-    }
-    SkipNewlines_();
-    stmt->body = ParseBlock_(TokenKind::KwEnd, TokenKind::Eof);
-    if (Match_(TokenKind::KwEnd)) Expect_(TokenKind::KwSub, "expected SUB after END");
-    return stmt;
-}
-
-inline StmtPtr Parser::ParseFunction_() {
-    Token start = Advance_();
-    auto stmt = std::make_unique<FunctionDefStmt>();
-    stmt->location = start.location;
-    stmt->name = Expect_(TokenKind::Identifier, "expected FUNCTION name").text;
-    if (Match_(TokenKind::LParen)) {
-        stmt->params = ParseParamList_();
-        Expect_(TokenKind::RParen, "expected ')' after FUNCTION params");
-    }
-    std::optional<TypeRef> rt = ParseOptionalAs_();
-    if (rt.has_value()) stmt->returnType = rt.value();
-    SkipNewlines_();
-    stmt->body = ParseBlock_(TokenKind::KwEnd, TokenKind::Eof);
-    if (Match_(TokenKind::KwEnd)) Expect_(TokenKind::KwFunction, "expected FUNCTION after END");
-    return stmt;
-}
-
-inline StmtPtr Parser::ParseDeclare_() {
-    Token start = Advance_();
-    auto stmt = std::make_unique<DeclareStmt>();
-    stmt->location = start.location;
-
-    if (Match_(TokenKind::KwSub)) {
-        stmt->isSub = true;
-    } else if (Match_(TokenKind::KwFunction)) {
-        stmt->isSub = false;
-    } else {
-        sink_.Error("expected SUB or FUNCTION after DECLARE", Peek_().location);
-        return nullptr;
-    }
-
-    if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
-        stmt->name = Advance_().text;
-    } else {
-        sink_.Error("expected declared procedure name", Peek_().location);
-        return nullptr;
-    }
-
-    if (Match_(TokenKind::KwCdecl)) {
-        stmt->isCdecl = true;
-    }
-
-    auto isIdentText = [&](std::string_view expectedUpper) -> bool {
-        if (!Check_(TokenKind::Identifier)) return false;
-        std::string upper = Peek_().text;
-        for (char& ch : upper) ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
-        return upper == expectedUpper;
-    };
-
-    bool parsingAttrs = true;
-    while (parsingAttrs) {
-        if (Match_(TokenKind::KwAlias) || isIdentText("ALIAS")) {
-            if (Check_(TokenKind::Identifier)) Advance_();
-            Token aliasTok = Expect_(TokenKind::StringLiteral, "expected string literal after ALIAS");
-            stmt->alias = aliasTok.text;
-            continue;
+    inline Token Parser::Peek_() {
+        if (!hasPeek_) {
+            peeked_ = lexer_.NextToken();
+            hasPeek_ = true;
         }
-
-        if (isIdentText("LIBRARY")) {
-            Advance_();
-            Token libTok = Expect_(TokenKind::StringLiteral, "expected string literal after LIBRARY");
-            stmt->lib = libTok.text;
-            continue;
-        }
-
-        parsingAttrs = false;
+        return peeked_;
     }
 
-    if (Match_(TokenKind::LParen)) {
-        stmt->params = ParseParamList_();
-        Expect_(TokenKind::RParen, "expected ')' after DECLARE params");
-    }
-
-    if (!stmt->isSub) {
-        std::optional<TypeRef> rt = ParseOptionalAs_();
-        if (rt.has_value()) {
-            stmt->returnType = rt.value();
-        }
-    }
-
-    return stmt;
-}
-
-inline StmtPtr Parser::ParseTypeDef_() {
-    Token start = Advance_();
-    auto stmt = std::make_unique<TypeDefStmt>();
-    stmt->location = start.location;
-
-    Token nameTok = Expect_(TokenKind::Identifier, "expected TYPE name");
-    stmt->name = nameTok.text;
-
-    SkipNewlines_();
-    while (!Check_(TokenKind::Eof) && !Check_(TokenKind::KwEnd)) {
-        if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent)) {
-            sink_.Error("expected TYPE field name", Peek_().location);
-            SyncToNextStatement_();
-            continue;
-        }
-
-        TypeField field;
-        field.name = Advance_().text;
-
-        if (Match_(TokenKind::LParen)) {
-            sink_.Error("TYPE field arrays are not implemented yet", Peek_().location);
-            while (!Check_(TokenKind::Eof) && !Check_(TokenKind::RParen)) {
-                Advance_();
-            }
-            Match_(TokenKind::RParen);
-        }
-
-        std::optional<TypeRef> ft = ParseOptionalAs_();
-        if (ft.has_value()) {
-            field.type = ft.value();
+    inline Token Parser::Advance_() {
+        if (hasPeek_) {
+            current_ = peeked_;
+            hasPeek_ = false;
         } else {
-            sink_.Error("expected AS type in TYPE field declaration", Peek_().location);
+            current_ = lexer_.NextToken();
         }
+        return current_;
+    }
 
-        stmt->fields.push_back(std::move(field));
+    inline bool Parser::Check_(TokenKind kind) {
+        return Peek_().kind == kind;
+    }
 
-        while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon) && !Check_(TokenKind::KwEnd)) {
+    inline bool Parser::Match_(TokenKind kind) {
+        if (Check_(kind)) {
+            Advance_();
+            return true;
+        }
+        return false;
+    }
+
+    inline Token Parser::Expect_(TokenKind kind, std::string_view errorMsg) {
+        Token t = Peek_();
+        if (t.kind != kind) {
+            sink_.Error(std::string(errorMsg), t.location);
+            return t;
+        }
+        return Advance_();
+    }
+
+    inline void Parser::SkipNewlines_() {
+        while (Match_(TokenKind::Newline) || Match_(TokenKind::Colon)) {
+        }
+    }
+
+    inline void Parser::SyncToNextStatement_() {
+        while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline)) {
             Advance_();
         }
         SkipNewlines_();
     }
 
-    if (!Match_(TokenKind::KwEnd)) {
-        sink_.Error("expected END TYPE", Peek_().location);
+    inline StmtPtr Parser::ParseStatement_() {
+        Token t = Peek_();
+        switch (t.kind) {
+        case TokenKind::KwDim:
+            return ParseDim_(false);
+        case TokenKind::KwRedim:
+            return ParseDim_(true);
+        case TokenKind::KwConst:
+            return ParseConst_();
+        case TokenKind::KwPrint:
+            return ParsePrint_();
+        case TokenKind::KwInput:
+            return ParseInput_();
+        case TokenKind::KwIf:
+            return ParseIf_();
+        case TokenKind::KwFor:
+            return ParseFor_();
+        case TokenKind::KwDo:
+            return ParseDo_();
+        case TokenKind::KwWhile:
+            return ParseWhile_();
+        case TokenKind::KwSub:
+            return ParseSub_();
+        case TokenKind::KwFunction:
+            return ParseFunction_();
+        case TokenKind::KwDeclare:
+            return ParseDeclare_();
+        case TokenKind::KwType:
+            return ParseTypeDef_();
+        case TokenKind::KwOpen:
+            return ParseOpen_();
+        case TokenKind::KwClose:
+            return ParseClose_();
+        case TokenKind::KwOn:
+            return ParseOn_();
+        case TokenKind::KwResume:
+            return ParseResume_();
+        case TokenKind::KwRead:
+            return ParseRead_();
+        case TokenKind::KwRestore:
+            return ParseRestore_();
+        case TokenKind::KwData:
+            return ParseData_();
+        case TokenKind::KwErase:
+            return ParseErase_();
+        case TokenKind::KwSwap:
+            return ParseSwap_();
+        case TokenKind::KwExit:
+            return ParseExit_();
+        case TokenKind::KwGet:
+            return ParseGetPut_(true);
+        case TokenKind::KwPut:
+            return ParseGetPut_(false);
+        case TokenKind::KwCall:
+            return ParseCall_();
+        default:
+            return ParseAssignOrCall_();
+        }
+    }
+
+    inline StmtPtr Parser::ParseBlock_(TokenKind terminator1, TokenKind terminator2) {
+        auto block = std::make_unique<BlockStmt>();
+        block->location = Peek_().location;
+
+        SkipNewlines_();
+        while (!Check_(TokenKind::Eof) && !Check_(terminator1) && !Check_(terminator2)) {
+            StmtPtr stmt = ParseStatement_();
+            if (stmt)
+                block->body.push_back(std::move(stmt));
+            else
+                SyncToNextStatement_();
+            SkipNewlines_();
+        }
+        return block;
+    }
+
+    inline DimDecl Parser::ParseOneDimDecl_(bool isRedim) {
+        (void)isRedim;
+        DimDecl decl;
+        Token nameTok = Peek_();
+        if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent) {
+            decl.name = Advance_().text;
+        } else {
+            sink_.Error("expected variable name in DIM/REDIM", nameTok.location);
+            return decl;
+        }
+
+        if (Match_(TokenKind::LParen)) {
+            do {
+                DimDecl::DimSpec spec;
+                ExprPtr first = ParseExpr_();
+                if (Match_(TokenKind::KwTo)) {
+                    spec.lower = std::move(first);
+                    spec.upper = ParseExpr_();
+                } else {
+                    spec.upper = std::move(first);
+                }
+                decl.dimensions.push_back(std::move(spec));
+            } while (Match_(TokenKind::Comma));
+            Expect_(TokenKind::RParen, "expected ')' after DIM bounds");
+        }
+
+        std::optional<TypeRef> asType = ParseOptionalAs_();
+        if (asType.has_value())
+            decl.type = asType.value();
+
+        if (!decl.dimensions.empty() && Match_(TokenKind::Eq)) {
+            sink_.Error("REDIM/DIM array initializer is not supported in parser yet", Loc_());
+            (void)ParseExpr_();
+        } else if (Match_(TokenKind::Eq)) {
+            decl.initializer = ParseExpr_();
+        }
+
+        return decl;
+    }
+
+    inline StmtPtr Parser::ParseDim_(bool isRedim) {
+        Token start = Advance_();
+        auto stmt = std::make_unique<DimStmt>();
+        stmt->location = start.location;
+        stmt->isRedim = isRedim;
+
+        do {
+            stmt->decls.push_back(ParseOneDimDecl_(isRedim));
+        } while (Match_(TokenKind::Comma));
+
         return stmt;
     }
-    Expect_(TokenKind::KwType, "expected TYPE after END");
-    return stmt;
-}
 
-inline StmtPtr Parser::ParsePrint_() {
-    Token start = Advance_();
-    auto stmt = std::make_unique<PrintStmt>();
-    stmt->location = start.location;
-    while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon)) {
-        PrintItem item;
-        item.expr = ParseExpr_();
-        if (Match_(TokenKind::Comma)) item.sep = PrintItem::Separator::Comma;
-        else if (Match_(TokenKind::Semicolon)) item.sep = PrintItem::Separator::Semicolon;
-        stmt->items.push_back(std::move(item));
-        if (!Check_(TokenKind::Comma) && !Check_(TokenKind::Semicolon)) break;
-    }
-    return stmt;
-}
-
-inline StmtPtr Parser::ParseInput_() {
-    Token start = Advance_();
-    auto stmt = std::make_unique<InputStmt>();
-    stmt->location = start.location;
-    do {
-        stmt->targets.push_back(ParseExpr_());
-    } while (Match_(TokenKind::Comma));
-    return stmt;
-}
-
-inline StmtPtr Parser::ParseOpen_() { sink_.Error("OPEN parsing not implemented yet", Peek_().location); return nullptr; }
-inline StmtPtr Parser::ParseClose_() { sink_.Error("CLOSE parsing not implemented yet", Peek_().location); return nullptr; }
-inline StmtPtr Parser::ParseLine_() { sink_.Error("LINE parsing not implemented yet", Peek_().location); return nullptr; }
-inline StmtPtr Parser::ParseOn_() { sink_.Error("ON parsing not implemented yet", Peek_().location); return nullptr; }
-inline StmtPtr Parser::ParseResume_() { sink_.Error("RESUME parsing not implemented yet", Peek_().location); return nullptr; }
-inline StmtPtr Parser::ParseCommon_() { sink_.Error("COMMON parsing not implemented yet", Peek_().location); return nullptr; }
-inline StmtPtr Parser::ParseData_() { sink_.Error("DATA parsing not implemented yet", Peek_().location); return nullptr; }
-inline StmtPtr Parser::ParseRead_() { sink_.Error("READ parsing not implemented yet", Peek_().location); return nullptr; }
-inline StmtPtr Parser::ParseRestore_() { sink_.Error("RESTORE parsing not implemented yet", Peek_().location); return nullptr; }
-inline StmtPtr Parser::ParseErase_() { sink_.Error("ERASE parsing not implemented yet", Peek_().location); return nullptr; }
-inline StmtPtr Parser::ParseSwap_() { sink_.Error("SWAP parsing not implemented yet", Peek_().location); return nullptr; }
-inline StmtPtr Parser::ParseExit_() {
-    Token start = Advance_();
-    auto stmt = std::make_unique<ExitStmt>();
-    stmt->location = start.location;
-
-    if (Match_(TokenKind::KwSub)) {
-        stmt->target = ExitStmt::Target::Sub;
-    } else if (Match_(TokenKind::KwFunction)) {
-        stmt->target = ExitStmt::Target::Function;
-    } else if (Match_(TokenKind::KwFor)) {
-        stmt->target = ExitStmt::Target::For;
-    } else if (Match_(TokenKind::KwDo)) {
-        stmt->target = ExitStmt::Target::Do;
-    } else if (Match_(TokenKind::KwWhile)) {
-        stmt->target = ExitStmt::Target::While;
-    } else if (Match_(TokenKind::KwSelect)) {
-        stmt->target = ExitStmt::Target::Select;
-    } else {
-        sink_.Error("expected EXIT target (SUB/FUNCTION/FOR/DO/WHILE/SELECT)", Peek_().location);
+    inline StmtPtr Parser::ParseConst_() {
+        Token start = Advance_();
+        auto stmt = std::make_unique<ConstStmt>();
+        stmt->location = start.location;
+        Token nameTok = Expect_(TokenKind::Identifier, "expected constant name");
+        stmt->name = nameTok.text;
+        Expect_(TokenKind::Eq, "expected '=' in CONST");
+        stmt->value = ParseExpr_();
+        return stmt;
     }
 
-    return stmt;
-}
-inline StmtPtr Parser::ParseGetPut_(bool isGet) { (void)isGet; sink_.Error("GET/PUT parsing not implemented yet", Peek_().location); return nullptr; }
+    inline StmtPtr Parser::ParseIf_() {
+        Token start = Advance_();
+        auto stmt = std::make_unique<IfStmt>();
+        stmt->location = start.location;
 
-inline StmtPtr Parser::ParseCall_() {
-    Token start = Advance_();
-    auto stmt = std::make_unique<CallStmt>();
-    stmt->location = start.location;
-    stmt->name = Expect_(TokenKind::Identifier, "expected CALL target").text;
-    if (Match_(TokenKind::LParen)) {
-        if (!Check_(TokenKind::RParen)) {
-            do { stmt->args.push_back(ParseExpr_()); } while (Match_(TokenKind::Comma));
+        IfBranch branch;
+        branch.condition = ParseExpr_();
+        if (Check_(TokenKind::KwThen))
+            Advance_();
+
+        if (Check_(TokenKind::Newline) || Check_(TokenKind::Colon)) {
+            SkipNewlines_();
+            branch.body = ParseBlock_(TokenKind::KwElse, TokenKind::KwEnd);
+            stmt->branches.push_back(std::move(branch));
+
+            if (Match_(TokenKind::KwElse)) {
+                IfBranch elseBranch;
+                elseBranch.body = ParseBlock_(TokenKind::KwEnd, TokenKind::Eof);
+                stmt->branches.push_back(std::move(elseBranch));
+            }
+
+            if (Match_(TokenKind::KwEnd)) {
+                Expect_(TokenKind::KwIf, "expected IF after END");
+            }
+        } else {
+            auto oneLine = std::make_unique<BlockStmt>();
+            oneLine->location = start.location;
+            StmtPtr s = ParseStatement_();
+            if (s)
+                oneLine->body.push_back(std::move(s));
+            branch.body = std::move(oneLine);
+            stmt->branches.push_back(std::move(branch));
+            stmt->hasSingleLineForm = true;
         }
-        Expect_(TokenKind::RParen, "expected ')' after CALL args");
-    }
-    return stmt;
-}
 
-inline StmtPtr Parser::ParseAssignOrCall_() {
-    if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent)) {
-        sink_.Error("expected statement", Peek_().location);
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseSelect_() {
+        Token start = Advance_();
+        auto stmt = std::make_unique<SelectStmt>();
+        stmt->location = start.location;
+
+        Expect_(TokenKind::KwCase, "expected CASE after SELECT");
+        stmt->testExpr = ParseExpr_();
+        SkipNewlines_();
+
+        while (!Check_(TokenKind::Eof) && !Check_(TokenKind::KwEnd)) {
+            if (!Match_(TokenKind::KwCase)) {
+                sink_.Error("expected CASE or END SELECT in SELECT block", Peek_().location);
+                SyncToNextStatement_();
+                continue;
+            }
+
+            CaseClause clause;
+            if (!Match_(TokenKind::KwElse)) {
+                do {
+                    CaseClause::Range range;
+
+                    if (Match_(TokenKind::KwIs)) {
+                        range.isIs = true;
+                        Token op = Peek_();
+                        if (Check_(TokenKind::Eq) || Check_(TokenKind::NotEq) || Check_(TokenKind::Lt) || Check_(TokenKind::LtEq) || Check_(TokenKind::Gt) ||
+                            Check_(TokenKind::GtEq)) {
+                            range.isOp = Advance_().kind;
+                        } else {
+                            sink_.Error("expected relational operator after CASE IS", op.location);
+                        }
+                        range.low = ParseExpr_();
+                    } else {
+                        range.low = ParseExpr_();
+                        if (Match_(TokenKind::KwTo)) {
+                            range.high = ParseExpr_();
+                        }
+                    }
+
+                    clause.ranges.push_back(std::move(range));
+                } while (Match_(TokenKind::Comma));
+            }
+
+            SkipNewlines_();
+            auto body = std::make_unique<BlockStmt>();
+            body->location = Peek_().location;
+
+            while (!Check_(TokenKind::Eof) && !Check_(TokenKind::KwCase) && !Check_(TokenKind::KwEnd)) {
+                StmtPtr s = ParseStatement_();
+                if (s) {
+                    body->body.push_back(std::move(s));
+                } else {
+                    SyncToNextStatement_();
+                }
+                SkipNewlines_();
+            }
+
+            clause.body = std::move(body);
+            stmt->cases.push_back(std::move(clause));
+        }
+
+        if (!Match_(TokenKind::KwEnd)) {
+            sink_.Error("expected END SELECT", Peek_().location);
+            return stmt;
+        }
+        Expect_(TokenKind::KwSelect, "expected SELECT after END");
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseFor_() {
+        Token start = Advance_();
+        auto stmt = std::make_unique<ForStmt>();
+        stmt->location = start.location;
+        Token v = Expect_(TokenKind::Identifier, "expected loop variable");
+        stmt->var = v.text;
+        Expect_(TokenKind::Eq, "expected '=' in FOR");
+        stmt->start = ParseExpr_();
+        Expect_(TokenKind::KwTo, "expected TO in FOR");
+        stmt->limit = ParseExpr_();
+        if (Match_(TokenKind::KwStep))
+            stmt->step = ParseExpr_();
+        SkipNewlines_();
+        stmt->body = ParseBlock_(TokenKind::KwNext, TokenKind::Eof);
+        if (Match_(TokenKind::KwNext) && Check_(TokenKind::Identifier)) {
+            stmt->nextVar = Advance_().text;
+        }
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseDo_() {
+        Token start = Advance_();
+        auto stmt = std::make_unique<DoLoopStmt>();
+        stmt->location = start.location;
+        if (Match_(TokenKind::KwWhile)) {
+            stmt->preCondition = ParseExpr_();
+            stmt->preIsWhile = true;
+        } else if (Match_(TokenKind::KwUntil)) {
+            stmt->preCondition = ParseExpr_();
+            stmt->preIsWhile = false;
+        }
+        SkipNewlines_();
+        stmt->body = ParseBlock_(TokenKind::KwLoop, TokenKind::Eof);
+        Match_(TokenKind::KwLoop);
+        if (Match_(TokenKind::KwWhile)) {
+            stmt->postCondition = ParseExpr_();
+            stmt->postIsWhile = true;
+        } else if (Match_(TokenKind::KwUntil)) {
+            stmt->postCondition = ParseExpr_();
+            stmt->postIsWhile = false;
+        }
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseWhile_() {
+        Token start = Advance_();
+        auto stmt = std::make_unique<WhileStmt>();
+        stmt->location = start.location;
+        stmt->condition = ParseExpr_();
+        SkipNewlines_();
+        stmt->body = ParseBlock_(TokenKind::KwWend, TokenKind::Eof);
+        Match_(TokenKind::KwWend);
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseSub_() {
+        Token start = Advance_();
+        auto stmt = std::make_unique<SubDefStmt>();
+        stmt->location = start.location;
+        stmt->name = Expect_(TokenKind::Identifier, "expected SUB name").text;
+        if (Match_(TokenKind::LParen)) {
+            stmt->params = ParseParamList_();
+            Expect_(TokenKind::RParen, "expected ')' after SUB params");
+        }
+        SkipNewlines_();
+        stmt->body = ParseBlock_(TokenKind::KwEnd, TokenKind::Eof);
+        if (Match_(TokenKind::KwEnd))
+            Expect_(TokenKind::KwSub, "expected SUB after END");
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseFunction_() {
+        Token start = Advance_();
+        auto stmt = std::make_unique<FunctionDefStmt>();
+        stmt->location = start.location;
+        stmt->name = Expect_(TokenKind::Identifier, "expected FUNCTION name").text;
+        if (Match_(TokenKind::LParen)) {
+            stmt->params = ParseParamList_();
+            Expect_(TokenKind::RParen, "expected ')' after FUNCTION params");
+        }
+        std::optional<TypeRef> rt = ParseOptionalAs_();
+        if (rt.has_value())
+            stmt->returnType = rt.value();
+        SkipNewlines_();
+        stmt->body = ParseBlock_(TokenKind::KwEnd, TokenKind::Eof);
+        if (Match_(TokenKind::KwEnd))
+            Expect_(TokenKind::KwFunction, "expected FUNCTION after END");
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseDeclare_() {
+        Token start = Advance_();
+        auto stmt = std::make_unique<DeclareStmt>();
+        stmt->location = start.location;
+
+        if (Match_(TokenKind::KwSub)) {
+            stmt->isSub = true;
+        } else if (Match_(TokenKind::KwFunction)) {
+            stmt->isSub = false;
+        } else {
+            sink_.Error("expected SUB or FUNCTION after DECLARE", Peek_().location);
+            return nullptr;
+        }
+
+        if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
+            stmt->name = Advance_().text;
+        } else {
+            sink_.Error("expected declared procedure name", Peek_().location);
+            return nullptr;
+        }
+
+        if (Match_(TokenKind::KwCdecl)) {
+            stmt->isCdecl = true;
+        }
+
+        auto isIdentText = [&](std::string_view expectedUpper) -> bool {
+            if (!Check_(TokenKind::Identifier))
+                return false;
+            std::string upper = Peek_().text;
+            for (char &ch : upper)
+                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            return upper == expectedUpper;
+        };
+
+        bool parsingAttrs = true;
+        while (parsingAttrs) {
+            if (Match_(TokenKind::KwAlias) || isIdentText("ALIAS")) {
+                if (Check_(TokenKind::Identifier))
+                    Advance_();
+                Token aliasTok = Expect_(TokenKind::StringLiteral, "expected string literal after ALIAS");
+                stmt->alias = aliasTok.text;
+                continue;
+            }
+
+            if (isIdentText("LIBRARY")) {
+                Advance_();
+                Token libTok = Expect_(TokenKind::StringLiteral, "expected string literal after LIBRARY");
+                stmt->lib = libTok.text;
+                continue;
+            }
+
+            parsingAttrs = false;
+        }
+
+        if (Match_(TokenKind::LParen)) {
+            stmt->params = ParseParamList_();
+            Expect_(TokenKind::RParen, "expected ')' after DECLARE params");
+        }
+
+        if (!stmt->isSub) {
+            std::optional<TypeRef> rt = ParseOptionalAs_();
+            if (rt.has_value()) {
+                stmt->returnType = rt.value();
+            }
+        }
+
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseTypeDef_() {
+        Token start = Advance_();
+        auto stmt = std::make_unique<TypeDefStmt>();
+        stmt->location = start.location;
+
+        Token nameTok = Expect_(TokenKind::Identifier, "expected TYPE name");
+        stmt->name = nameTok.text;
+
+        SkipNewlines_();
+        while (!Check_(TokenKind::Eof) && !Check_(TokenKind::KwEnd)) {
+            if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent)) {
+                sink_.Error("expected TYPE field name", Peek_().location);
+                SyncToNextStatement_();
+                continue;
+            }
+
+            TypeField field;
+            field.name = Advance_().text;
+
+            if (Match_(TokenKind::LParen)) {
+                sink_.Error("TYPE field arrays are not implemented yet", Peek_().location);
+                while (!Check_(TokenKind::Eof) && !Check_(TokenKind::RParen)) {
+                    Advance_();
+                }
+                Match_(TokenKind::RParen);
+            }
+
+            std::optional<TypeRef> ft = ParseOptionalAs_();
+            if (ft.has_value()) {
+                field.type = ft.value();
+            } else {
+                sink_.Error("expected AS type in TYPE field declaration", Peek_().location);
+            }
+
+            stmt->fields.push_back(std::move(field));
+
+            while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon) && !Check_(TokenKind::KwEnd)) {
+                Advance_();
+            }
+            SkipNewlines_();
+        }
+
+        if (!Match_(TokenKind::KwEnd)) {
+            sink_.Error("expected END TYPE", Peek_().location);
+            return stmt;
+        }
+        Expect_(TokenKind::KwType, "expected TYPE after END");
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParsePrint_() {
+        Token start = Advance_();
+        auto stmt = std::make_unique<PrintStmt>();
+        stmt->location = start.location;
+        while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon)) {
+            PrintItem item;
+            item.expr = ParseExpr_();
+            if (Match_(TokenKind::Comma))
+                item.sep = PrintItem::Separator::Comma;
+            else if (Match_(TokenKind::Semicolon))
+                item.sep = PrintItem::Separator::Semicolon;
+            stmt->items.push_back(std::move(item));
+            if (!Check_(TokenKind::Comma) && !Check_(TokenKind::Semicolon))
+                break;
+        }
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseInput_() {
+        Token start = Advance_();
+        auto stmt = std::make_unique<InputStmt>();
+        stmt->location = start.location;
+        do {
+            stmt->targets.push_back(ParseExpr_());
+        } while (Match_(TokenKind::Comma));
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseOpen_() {
+        sink_.Error("OPEN parsing not implemented yet", Peek_().location);
         return nullptr;
     }
 
-    Token id = Advance_();
-    if (Match_(TokenKind::Eq)) {
-        auto stmt = std::make_unique<AssignStmt>();
-        stmt->location = id.location;
-        auto lv = std::make_unique<VariableExpr>();
-        lv->location = id.location;
-        lv->name = id.text;
-        stmt->lvalue = std::move(lv);
-        stmt->rvalue = ParseExpr_();
+    inline StmtPtr Parser::ParseClose_() {
+        sink_.Error("CLOSE parsing not implemented yet", Peek_().location);
+        return nullptr;
+    }
+
+    inline StmtPtr Parser::ParseLine_() {
+        sink_.Error("LINE parsing not implemented yet", Peek_().location);
+        return nullptr;
+    }
+
+    inline StmtPtr Parser::ParseOn_() {
+        sink_.Error("ON parsing not implemented yet", Peek_().location);
+        return nullptr;
+    }
+
+    inline StmtPtr Parser::ParseResume_() {
+        sink_.Error("RESUME parsing not implemented yet", Peek_().location);
+        return nullptr;
+    }
+
+    inline StmtPtr Parser::ParseCommon_() {
+        sink_.Error("COMMON parsing not implemented yet", Peek_().location);
+        return nullptr;
+    }
+
+    inline StmtPtr Parser::ParseData_() {
+        sink_.Error("DATA parsing not implemented yet", Peek_().location);
+        return nullptr;
+    }
+
+    inline StmtPtr Parser::ParseRead_() {
+        sink_.Error("READ parsing not implemented yet", Peek_().location);
+        return nullptr;
+    }
+
+    inline StmtPtr Parser::ParseRestore_() {
+        sink_.Error("RESTORE parsing not implemented yet", Peek_().location);
+        return nullptr;
+    }
+
+    inline StmtPtr Parser::ParseErase_() {
+        sink_.Error("ERASE parsing not implemented yet", Peek_().location);
+        return nullptr;
+    }
+
+    inline StmtPtr Parser::ParseSwap_() {
+        sink_.Error("SWAP parsing not implemented yet", Peek_().location);
+        return nullptr;
+    }
+
+    inline StmtPtr Parser::ParseExit_() {
+        Token start = Advance_();
+        auto stmt = std::make_unique<ExitStmt>();
+        stmt->location = start.location;
+
+        if (Match_(TokenKind::KwSub)) {
+            stmt->target = ExitStmt::Target::Sub;
+        } else if (Match_(TokenKind::KwFunction)) {
+            stmt->target = ExitStmt::Target::Function;
+        } else if (Match_(TokenKind::KwFor)) {
+            stmt->target = ExitStmt::Target::For;
+        } else if (Match_(TokenKind::KwDo)) {
+            stmt->target = ExitStmt::Target::Do;
+        } else if (Match_(TokenKind::KwWhile)) {
+            stmt->target = ExitStmt::Target::While;
+        } else if (Match_(TokenKind::KwSelect)) {
+            stmt->target = ExitStmt::Target::Select;
+        } else {
+            sink_.Error("expected EXIT target (SUB/FUNCTION/FOR/DO/WHILE/SELECT)", Peek_().location);
+        }
+
         return stmt;
     }
 
-    auto stmt = std::make_unique<CallStmt>();
-    stmt->location = id.location;
-    stmt->name = id.text;
-    if (Match_(TokenKind::LParen)) {
-        if (!Check_(TokenKind::RParen)) {
-            do { stmt->args.push_back(ParseExpr_()); } while (Match_(TokenKind::Comma));
+    inline StmtPtr Parser::ParseGetPut_(bool isGet) {
+        (void)isGet;
+        sink_.Error("GET/PUT parsing not implemented yet", Peek_().location);
+        return nullptr;
+    }
+
+    inline StmtPtr Parser::ParseCall_() {
+        Token start = Advance_();
+        auto stmt = std::make_unique<CallStmt>();
+        stmt->location = start.location;
+        stmt->name = Expect_(TokenKind::Identifier, "expected CALL target").text;
+        if (Match_(TokenKind::LParen)) {
+            if (!Check_(TokenKind::RParen)) {
+                do {
+                    stmt->args.push_back(ParseExpr_());
+                } while (Match_(TokenKind::Comma));
+            }
+            Expect_(TokenKind::RParen, "expected ')' after CALL args");
         }
-        Expect_(TokenKind::RParen, "expected ')' after call args");
-    }
-    return stmt;
-}
-
-inline ExprPtr Parser::ParseExpr_() {
-    return ParseExprPrec_(1);
-}
-
-inline ExprPtr Parser::ParseExprPrec_(int minPrec) {
-    ExprPtr left = ParseUnary_();
-    if (!left) return nullptr;
-
-    while (true) {
-        Token op = Peek_();
-        if (!IsBinaryOp_(op.kind)) break;
-        int prec = OperatorPrecedence_(op.kind);
-        if (prec < minPrec) break;
-        Advance_();
-        ExprPtr right = ParseExprPrec_(prec + 1);
-        auto bin = std::make_unique<BinaryExpr>();
-        bin->location = op.location;
-        bin->op = op.kind;
-        bin->left = std::move(left);
-        bin->right = std::move(right);
-        left = std::move(bin);
-    }
-    return left;
-}
-
-inline ExprPtr Parser::ParseUnary_() {
-    if (Check_(TokenKind::Plus) || Check_(TokenKind::Minus) || Check_(TokenKind::KwNot)) {
-        Token op = Advance_();
-        auto un = std::make_unique<UnaryExpr>();
-        un->location = op.location;
-        un->op = op.kind;
-        un->operand = ParseUnary_();
-        return un;
-    }
-    return ParsePrimary_();
-}
-
-inline ExprPtr Parser::ParsePostfix_(ExprPtr base) {
-    return base;
-}
-
-inline ExprPtr Parser::ParsePrimary_() {
-    Token t = Peek_();
-    if (Match_(TokenKind::IntegerLiteral)) {
-        auto e = std::make_unique<IntLiteralExpr>();
-        e->location = t.location;
-        e->value = static_cast<int64_t>(t.numericValue);
-        return e;
-    }
-    if (Match_(TokenKind::FloatLiteral)) {
-        auto e = std::make_unique<FloatLiteralExpr>();
-        e->location = t.location;
-        e->value = t.numericValue;
-        return e;
-    }
-    if (Match_(TokenKind::StringLiteral)) {
-        auto e = std::make_unique<StringLiteralExpr>();
-        e->location = t.location;
-        e->value = t.text;
-        return e;
-    }
-    if (Match_(TokenKind::Identifier) || Match_(TokenKind::FunctionIdent)) {
-        auto v = std::make_unique<VariableExpr>();
-        v->location = t.location;
-        v->name = t.text;
-        return ParsePostfix_(std::move(v));
-    }
-    if (Match_(TokenKind::LParen)) {
-        ExprPtr e = ParseExpr_();
-        Expect_(TokenKind::RParen, "expected ')' after expression");
-        return e;
+        return stmt;
     }
 
-    sink_.Error("expected expression", t.location);
-    return nullptr;
-}
+    inline StmtPtr Parser::ParseAssignOrCall_() {
+        if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent)) {
+            sink_.Error("expected statement", Peek_().location);
+            return nullptr;
+        }
 
-inline ExprPtr Parser::ParseCallArgs_(std::string name, SourceLocation loc) {
-    auto call = std::make_unique<CallExpr>();
-    call->location = std::move(loc);
-    call->name = std::move(name);
-    if (!Check_(TokenKind::RParen)) {
-        do { call->args.push_back(ParseExpr_()); } while (Match_(TokenKind::Comma));
+        Token id = Advance_();
+        if (Match_(TokenKind::Eq)) {
+            auto stmt = std::make_unique<AssignStmt>();
+            stmt->location = id.location;
+            auto lv = std::make_unique<VariableExpr>();
+            lv->location = id.location;
+            lv->name = id.text;
+            stmt->lvalue = std::move(lv);
+            stmt->rvalue = ParseExpr_();
+            return stmt;
+        }
+
+        auto stmt = std::make_unique<CallStmt>();
+        stmt->location = id.location;
+        stmt->name = id.text;
+        if (Match_(TokenKind::LParen)) {
+            if (!Check_(TokenKind::RParen)) {
+                do {
+                    stmt->args.push_back(ParseExpr_());
+                } while (Match_(TokenKind::Comma));
+            }
+            Expect_(TokenKind::RParen, "expected ')' after call args");
+        }
+        return stmt;
     }
-    Expect_(TokenKind::RParen, "expected ')' after function args");
-    return call;
-}
 
-inline TypeRef Parser::ParseTypeRef_() {
-    TypeRef t;
-    Token k = Peek_();
-    if (Match_(TokenKind::KwInteger)) t.kind = TypeRef::Kind::Integer;
-    else if (Match_(TokenKind::KwLong)) t.kind = TypeRef::Kind::Long;
-    else if (Match_(TokenKind::KwSingle)) t.kind = TypeRef::Kind::Single;
-    else if (Match_(TokenKind::KwDouble)) t.kind = TypeRef::Kind::Double;
-    else if (Match_(TokenKind::KwString)) t.kind = TypeRef::Kind::String;
-    else if (Match_(TokenKind::KwExtByte)) t.kind = TypeRef::Kind::Byte;
-    else if (Match_(TokenKind::KwAny)) {
-        t.kind = TypeRef::Kind::UserType;
-        t.userTypeName = "ANY";
+    inline ExprPtr Parser::ParseExpr_() {
+        return ParseExprPrec_(1);
     }
-    else {
-        t.kind = TypeRef::Kind::UserType;
-        t.userTypeName = k.text;
-        Advance_();
-    }
-    return t;
-}
 
-inline std::optional<TypeRef> Parser::ParseOptionalAs_() {
-    if (!Match_(TokenKind::KwAs)) return std::nullopt;
-    return ParseTypeRef_();
-}
+    inline ExprPtr Parser::ParseExprPrec_(int minPrec) {
+        ExprPtr left = ParseUnary_();
+        if (!left)
+            return nullptr;
 
-inline ParamDecl Parser::ParseOneParam_() {
-    ParamDecl p;
-    if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
-        Token maybeByVal = Peek_();
-        std::string upper = maybeByVal.text;
-        for (char& ch : upper) ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
-        if (upper == "BYVAL") {
+        while (true) {
+            Token op = Peek_();
+            if (!IsBinaryOp_(op.kind))
+                break;
+            int prec = OperatorPrecedence_(op.kind);
+            if (prec < minPrec)
+                break;
             Advance_();
-            p.byVal = true;
+            ExprPtr right = ParseExprPrec_(prec + 1);
+            auto bin = std::make_unique<BinaryExpr>();
+            bin->location = op.location;
+            bin->op = op.kind;
+            bin->left = std::move(left);
+            bin->right = std::move(right);
+            left = std::move(bin);
         }
+        return left;
     }
-    p.name = Expect_(TokenKind::Identifier, "expected parameter name").text;
-    if (Match_(TokenKind::LParen)) {
-        p.isArray = true;
-        Expect_(TokenKind::RParen, "expected ')' in parameter array declarator");
+
+    inline ExprPtr Parser::ParseUnary_() {
+        if (Check_(TokenKind::Plus) || Check_(TokenKind::Minus) || Check_(TokenKind::KwNot)) {
+            Token op = Advance_();
+            auto un = std::make_unique<UnaryExpr>();
+            un->location = op.location;
+            un->op = op.kind;
+            un->operand = ParseUnary_();
+            return un;
+        }
+        return ParsePrimary_();
     }
-    std::optional<TypeRef> t = ParseOptionalAs_();
-    if (t.has_value()) p.type = t.value();
-    return p;
-}
 
-inline std::vector<ParamDecl> Parser::ParseParamList_() {
-    std::vector<ParamDecl> params;
-    if (Check_(TokenKind::RParen)) return params;
-    do {
-        params.push_back(ParseOneParam_());
-    } while (Match_(TokenKind::Comma));
-    return params;
-}
+    inline ExprPtr Parser::ParsePostfix_(ExprPtr base) {
+        return base;
+    }
 
-inline int Parser::OperatorPrecedence_(TokenKind op) const {
-    switch (op) {
-        case TokenKind::Caret: return 7;
+    inline ExprPtr Parser::ParsePrimary_() {
+        Token t = Peek_();
+        if (Match_(TokenKind::IntegerLiteral)) {
+            auto e = std::make_unique<IntLiteralExpr>();
+            e->location = t.location;
+            e->value = static_cast<int64_t>(t.numericValue);
+            return e;
+        }
+        if (Match_(TokenKind::FloatLiteral)) {
+            auto e = std::make_unique<FloatLiteralExpr>();
+            e->location = t.location;
+            e->value = t.numericValue;
+            return e;
+        }
+        if (Match_(TokenKind::StringLiteral)) {
+            auto e = std::make_unique<StringLiteralExpr>();
+            e->location = t.location;
+            e->value = t.text;
+            return e;
+        }
+        if (Match_(TokenKind::Identifier) || Match_(TokenKind::FunctionIdent)) {
+            auto v = std::make_unique<VariableExpr>();
+            v->location = t.location;
+            v->name = t.text;
+            return ParsePostfix_(std::move(v));
+        }
+        if (Match_(TokenKind::LParen)) {
+            ExprPtr e = ParseExpr_();
+            Expect_(TokenKind::RParen, "expected ')' after expression");
+            return e;
+        }
+
+        sink_.Error("expected expression", t.location);
+        return nullptr;
+    }
+
+    inline ExprPtr Parser::ParseCallArgs_(std::string name, SourceLocation loc) {
+        auto call = std::make_unique<CallExpr>();
+        call->location = std::move(loc);
+        call->name = std::move(name);
+        if (!Check_(TokenKind::RParen)) {
+            do {
+                call->args.push_back(ParseExpr_());
+            } while (Match_(TokenKind::Comma));
+        }
+        Expect_(TokenKind::RParen, "expected ')' after function args");
+        return call;
+    }
+
+    inline TypeRef Parser::ParseTypeRef_() {
+        TypeRef t;
+        Token k = Peek_();
+        if (Match_(TokenKind::KwInteger))
+            t.kind = TypeRef::Kind::Integer;
+        else if (Match_(TokenKind::KwLong))
+            t.kind = TypeRef::Kind::Long;
+        else if (Match_(TokenKind::KwSingle))
+            t.kind = TypeRef::Kind::Single;
+        else if (Match_(TokenKind::KwDouble))
+            t.kind = TypeRef::Kind::Double;
+        else if (Match_(TokenKind::KwString))
+            t.kind = TypeRef::Kind::String;
+        else if (Match_(TokenKind::KwExtByte))
+            t.kind = TypeRef::Kind::Byte;
+        else if (Match_(TokenKind::KwAny)) {
+            t.kind = TypeRef::Kind::UserType;
+            t.userTypeName = "ANY";
+        } else {
+            t.kind = TypeRef::Kind::UserType;
+            t.userTypeName = k.text;
+            Advance_();
+        }
+        return t;
+    }
+
+    inline std::optional<TypeRef> Parser::ParseOptionalAs_() {
+        if (!Match_(TokenKind::KwAs))
+            return std::nullopt;
+        return ParseTypeRef_();
+    }
+
+    inline ParamDecl Parser::ParseOneParam_() {
+        ParamDecl p;
+        if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
+            Token maybeByVal = Peek_();
+            std::string upper = maybeByVal.text;
+            for (char &ch : upper)
+                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            if (upper == "BYVAL") {
+                Advance_();
+                p.byVal = true;
+            }
+        }
+        p.name = Expect_(TokenKind::Identifier, "expected parameter name").text;
+        if (Match_(TokenKind::LParen)) {
+            p.isArray = true;
+            Expect_(TokenKind::RParen, "expected ')' in parameter array declarator");
+        }
+        std::optional<TypeRef> t = ParseOptionalAs_();
+        if (t.has_value())
+            p.type = t.value();
+        return p;
+    }
+
+    inline std::vector<ParamDecl> Parser::ParseParamList_() {
+        std::vector<ParamDecl> params;
+        if (Check_(TokenKind::RParen))
+            return params;
+        do {
+            params.push_back(ParseOneParam_());
+        } while (Match_(TokenKind::Comma));
+        return params;
+    }
+
+    inline int Parser::OperatorPrecedence_(TokenKind op) const {
+        switch (op) {
+        case TokenKind::Caret:
+            return 7;
         case TokenKind::Star:
         case TokenKind::Slash:
         case TokenKind::Backslash:
-        case TokenKind::KwMod: return 6;
+        case TokenKind::KwMod:
+            return 6;
         case TokenKind::Plus:
-        case TokenKind::Minus: return 5;
+        case TokenKind::Minus:
+            return 5;
         case TokenKind::Eq:
         case TokenKind::NotEq:
         case TokenKind::Lt:
         case TokenKind::LtEq:
         case TokenKind::Gt:
-        case TokenKind::GtEq: return 4;
+        case TokenKind::GtEq:
+            return 4;
         case TokenKind::KwAnd:
         case TokenKind::KwOr:
         case TokenKind::KwXor:
         case TokenKind::KwEqv:
         case TokenKind::KwImp:
         case TokenKind::KwExtAndAlso:
-        case TokenKind::KwExtOrElse: return 3;
-        default: return 0;
+        case TokenKind::KwExtOrElse:
+            return 3;
+        default:
+            return 0;
+        }
     }
-}
 
-inline bool Parser::IsBinaryOp_(TokenKind op) const {
-    return OperatorPrecedence_(op) > 0;
-}
+    inline bool Parser::IsBinaryOp_(TokenKind op) const {
+        return OperatorPrecedence_(op) > 0;
+    }
 
 } // namespace qbx64

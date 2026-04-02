@@ -212,21 +212,18 @@ SUB CLI_NormalizePaths
 END SUB
 
 SUB CLI_ShowHelp
-    _ECHO "QBX64 Compiler & IDE"
-    _ECHO "Usage: qbx64 [options] [sourcefile]"
-    _ECHO ""
-    _ECHO "Options:"
-    _ECHO "  -?, -h, --help  Show help text"
-    _ECHO "  -v, --version   Show version information"
-    _ECHO "  -o <output>     Specify output executable name"
-    _ECHO "  -e              Enforce variable declaration (compilation-scoped)"
-    _ECHO "  -w              Show warnings"
-    _ECHO "  -q              Quiet mode"
-    _ECHO "  -m              Monochrome output (disable colorization)"
-    _ECHO "  -y              Format BASIC source instead of compiling (-o required)"
-    _ECHO "  -k              Syntax-check only"
-    _ECHO "  -z, -z0         Generate C++ only (no native link)"
-    _ECHO "  -z1             Compile and keep generated C++"
-    _ECHO "  -x, -c          Disable IDE and compile only (console mode)"
-    _ECHO "  -l:<line>       Load source in IDE and move cursor to line"
+    DIM extraOpts AS STRING
+    DIM needed AS LONG
+    DIM helpBuf AS STRING
+
+    extraOpts = "  -l:<line>       Load source in IDE and move cursor to line" + _CHR_NUL
+
+    __QBX64_EnsureCompilerApi
+    needed = QBC_GetHelpText("qbx64", extraOpts, "", 0)
+    IF needed > 0 THEN
+        DIM helpRc AS LONG
+        helpBuf = SPACE$(needed)
+        helpRc = QBC_GetHelpText("qbx64", extraOpts, helpBuf, LEN(helpBuf))
+        _ECHO __QBX64_CStrTrim(helpBuf)
+    END IF
 END SUB

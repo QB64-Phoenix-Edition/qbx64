@@ -4,6 +4,8 @@ $INCLUDEONCE
 '$INCLUDE:'ide_buffer.bi'
 '$INCLUDE:'ide_back.bi'
 '$INCLUDE:'ide_help.bi'
+'$INCLUDE:'ide_menu.bi'
+'$INCLUDE:'ide_render.bi'
 
 DIM SHARED __IDEInput_MouseBtnDown AS _BYTE
 DIM SHARED __IDEInput_PendingMenuAction AS LONG

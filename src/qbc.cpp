@@ -21,48 +21,48 @@
 //   -cxx <compiler>             Override C++ compiler
 //   -x, -c                      Accepted and ignored (qbc is always compile-only)
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <string>
 #include <vector>
-#include <algorithm>
 
 #include "compiler.hpp"
 #include "qbc_api.hpp"
 
 namespace {
 
-constexpr const char* kVersion = "0.1.0";
+    constexpr const char *kVersion = "0.1.0";
 
-void PrintUsage(const char* argv0) {
-    (void)argv0;  // Unused parameter
-    char helpBuffer[4096];
-    if (QBC_GetHelpText("qbc", nullptr, helpBuffer, static_cast<int>(sizeof(helpBuffer))) > 0) {
-        std::fprintf(stdout, "%s\n", helpBuffer);
+    void PrintUsage(const char *argv0) {
+        (void)argv0; // Unused parameter
+        int needed = QBC_GetHelpText("qbc", nullptr, nullptr, 0);
+        if (needed <= 0)
+            return;
+        std::string helpBuffer(static_cast<std::size_t>(needed) + 1, '\0');
+        QBC_GetHelpText("qbc", nullptr, helpBuffer.data(), needed + 1);
+        std::printf("%s\n", helpBuffer.c_str());
     }
-}
 
-static std::string ToUpper(std::string s) {
-    std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) {
-        return static_cast<char>(std::toupper(c));
-    });
-    return s;
-}
+    static std::string ToUpper(std::string s) {
+        std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+        return s;
+    }
 
-static std::string DefaultOutputPath(const std::string& inputPath) {
-    std::filesystem::path in(inputPath);
-    std::filesystem::path out = in.parent_path() / in.stem();
+    static std::string DefaultOutputPath(const std::string &inputPath) {
+        std::filesystem::path in(inputPath);
+        std::filesystem::path out = in.parent_path() / in.stem();
 #ifdef _WIN32
-    out += ".exe";
+        out += ".exe";
 #endif
-    return out.string();
-}
+        return out.string();
+    }
 
 } // anonymous namespace
 
-int main(int argc, char* argv[]) {
+int main(int argc, char *argv[]) {
     if (argc < 2) {
         PrintUsage(argv[0]);
         return 1;
@@ -71,7 +71,7 @@ int main(int argc, char* argv[]) {
     qbx64::CompilerOptions opts;
     std::string inputPath;
     std::string outputPath;
-    bool        generateCppOnly = false;
+    bool generateCppOnly = false;
 
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
@@ -82,7 +82,7 @@ int main(int argc, char* argv[]) {
             return 0;
         }
         if (argUpper == "--VERSION" || argUpper == "-V") {
-            std::fprintf(stdout, "qbc %s\n", kVersion);
+            std::printf("qbc %s\n", kVersion);
             return 0;
         }
 
@@ -105,10 +105,10 @@ int main(int argc, char* argv[]) {
             // Parse -f:<name>=<value> compiler/formatter settings.
             std::size_t eqPos = arg.find('=');
             if (eqPos == std::string::npos || eqPos + 1 >= arg.size()) {
-                continue;  // Malformed; skip.
+                continue; // Malformed; skip.
             }
-            std::string setting = ToUpper(arg.substr(3, eqPos - 3));  // Extract name
-            std::string value = arg.substr(eqPos + 1);  // Extract value (preserve case)
+            std::string setting = ToUpper(arg.substr(3, eqPos - 3)); // Extract name
+            std::string value = arg.substr(eqPos + 1);               // Extract value (preserve case)
             std::string valueUpper = ToUpper(value);
 
             if (setting == "DEBUGINFO") {
@@ -128,8 +128,7 @@ int main(int argc, char* argv[]) {
                 // Phased: accepted but not yet implemented
             } else if (setting == "OVERRIDECPPCOMPILER") {
                 opts.cxxCompiler = value;
-            } else if (setting == "AUTOINDENTSIZE" || setting == "AUTOLAYOUT" || 
-                       setting == "KEYWORDCAPITALS" || setting == "KEYWORDLOWERCASE") {
+            } else if (setting == "AUTOINDENTSIZE" || setting == "AUTOLAYOUT" || setting == "KEYWORDCAPITALS" || setting == "KEYWORDLOWERCASE") {
                 // Formatter-only settings; qbc accepts but ignores
             }
         } else if (!arg.empty() && arg[0] != '-') {
@@ -161,8 +160,7 @@ int main(int argc, char* argv[]) {
         std::string compileErr;
         int compileRc = compiler.CompileGeneratedCpp(result.cppPath, outputPath, &compileErr);
         if (compileRc != 0) {
-            std::fprintf(stderr, "error: native compile failed (%d)%s%s\n", compileRc,
-                         compileErr.empty() ? "" : ": ", compileErr.c_str());
+            std::fprintf(stderr, "error: native compile failed (%d)%s%s\n", compileRc, compileErr.empty() ? "" : ": ", compileErr.c_str());
             result.ok = false;
             result.errorCount = 1;
         } else {
@@ -179,13 +177,12 @@ int main(int argc, char* argv[]) {
     }
 
     if (!result.ok) {
-        std::fprintf(stderr, "compilation failed with %d error(s)\n",
-                     result.errorCount);
+        std::fprintf(stderr, "compilation failed with %d error(s)\n", result.errorCount);
         return result.errorCount > 0 ? result.errorCount : 1;
     }
 
     if (!opts.quiet) {
-        std::fprintf(stdout, "compiled: %s\n", result.outputPath.c_str());
+        std::printf("compiled: %s\n", result.outputPath.c_str());
     }
 
     return 0;

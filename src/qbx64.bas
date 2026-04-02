@@ -8,6 +8,19 @@ OPTION _EXPLICIT
 '$STATIC
 OPTION BASE 1
 
+'$INCLUDE:'compiler/qbc_api.bi'
+'$INCLUDE:'compiler_basic/logger.bi'
+'$INCLUDE:'compiler_basic/status.bi'
+'$INCLUDE:'compiler_basic/cli.bi'
+'$INCLUDE:'ide/ide_tui.bi'
+'$INCLUDE:'ide/ide_state.bi'
+'$INCLUDE:'ide/ide_buffer.bi'
+'$INCLUDE:'ide/ide_help.bi'
+'$INCLUDE:'ide/ide_back.bi'
+'$INCLUDE:'ide/ide_render.bi'
+'$INCLUDE:'ide/ide_input.bi'
+'$INCLUDE:'ide/ide_main.bi'
+
 DIM SHARED __QBX64_CApiInitTried AS _BYTE
 DIM SHARED __QBX64_CApiReady AS _BYTE
 
@@ -33,30 +46,6 @@ SUB __QBX64_EnsureCompilerApi
     rc = QBC_Initialize
     IF rc = 0 THEN __QBX64_CApiReady = _TRUE
 END SUB
-
-DECLARE LIBRARY "compiler/qbc_api"
-    FUNCTION QBC_Initialize% ()
-    SUB QBC_Shutdown ()
-    FUNCTION QBC_GetHelpText% (driverName AS STRING, extraOptions AS STRING, outBuffer AS STRING, BYVAL outBufferMax AS LONG)
-    FUNCTION QBC_CheckSyntax% (source AS STRING, BYVAL sourceLen AS LONG, diagOut AS STRING, BYVAL diagOutMax AS LONG)
-    FUNCTION QBC_Format% (source AS STRING, BYVAL sourceLen AS LONG, outText AS STRING, BYVAL outMax AS LONG)
-    FUNCTION QBC_CompileFile% (inputPath AS STRING, outputPath AS STRING, errOut AS STRING, BYVAL errOutMax AS LONG)
-    FUNCTION QBC_CompileFileEx% (inputPath AS STRING, BYVAL inputPathLen AS LONG, outputPath AS STRING, BYVAL outputPathLen AS LONG, errOut AS STRING, BYVAL errOutMax AS LONG)
-    FUNCTION QBC_Complete% (source AS STRING, BYVAL sourceLen AS LONG, BYVAL lineNo AS LONG, BYVAL colNo AS LONG, outText AS STRING, BYVAL outMax AS LONG)
-    FUNCTION QBC_Hover% (source AS STRING, BYVAL sourceLen AS LONG, BYVAL lineNo AS LONG, BYVAL colNo AS LONG, outText AS STRING, BYVAL outMax AS LONG)
-END DECLARE
-
-'$INCLUDE:'compiler_basic/logger.bi'
-'$INCLUDE:'compiler_basic/status.bi'
-'$INCLUDE:'compiler_basic/cli.bi'
-'$INCLUDE:'ide/ide_tui.bi'
-'$INCLUDE:'ide/ide_state.bi'
-'$INCLUDE:'ide/ide_buffer.bi'
-'$INCLUDE:'ide/ide_help.bi'
-'$INCLUDE:'ide/ide_back.bi'
-'$INCLUDE:'ide/ide_render.bi'
-'$INCLUDE:'ide/ide_input.bi'
-'$INCLUDE:'ide/ide_main.bi'
 
 ' Entry point for the QB64-PE compiler & IDE
 CLI_Parse

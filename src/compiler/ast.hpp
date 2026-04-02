@@ -23,475 +23,629 @@
 
 namespace qbx64 {
 
-// Forward declarations so types can reference each other.
-struct TypeRef;
-struct Expr;
-struct Stmt;
+    // Forward declarations so types can reference each other.
+    struct TypeRef;
+    struct Expr;
+    struct Stmt;
 
-using ExprPtr = std::unique_ptr<Expr>;
-using StmtPtr = std::unique_ptr<Stmt>;
+    using ExprPtr = std::unique_ptr<Expr>;
+    using StmtPtr = std::unique_ptr<Stmt>;
 
-// ── Type reference (set by semantic analyser) ─────────────────────────────────
+    // ── Type reference (set by semantic analyser) ─────────────────────────────────
 
-// A lightweight handle to a resolved type. The full type definition lives in
-// the TypeSystem; here we store just enough for code generation.
-struct TypeRef {
-    enum class Kind : uint8_t {
-        Unknown,
-        Integer,      // 16-bit INTEGER / %
-        Long,         // 32-bit LONG / &
-        Integer64,    // 64-bit _INTEGER64 / &&
-        Single,       // 32-bit SINGLE / !
-        Double,       // 64-bit DOUBLE / #
-        Float,        // 80-bit _FLOAT
-        String,       // variable-length STRING / $
-        FixedString,  // STRING * n
-        Byte,         // _BYTE
-        UnsignedByte, // _UNSIGNED _BYTE
-        UnsignedInteger,
-        UnsignedLong,
-        UnsignedInteger64,
-        Offset,       // _OFFSET
-        UnsignedOffset,
-        Bit,          // _BIT
-        UserType,     // TYPE...END TYPE
-        Array,        // wraps another TypeRef + dimensions
+    // A lightweight handle to a resolved type. The full type definition lives in
+    // the TypeSystem; here we store just enough for code generation.
+    struct TypeRef {
+        enum class Kind : uint8_t {
+            Unknown,
+            Integer,      // 16-bit INTEGER / %
+            Long,         // 32-bit LONG / &
+            Integer64,    // 64-bit _INTEGER64 / &&
+            Single,       // 32-bit SINGLE / !
+            Double,       // 64-bit DOUBLE / #
+            Float,        // 80-bit _FLOAT
+            String,       // variable-length STRING / $
+            FixedString,  // STRING * n
+            Byte,         // _BYTE
+            UnsignedByte, // _UNSIGNED _BYTE
+            UnsignedInteger,
+            UnsignedLong,
+            UnsignedInteger64,
+            Offset, // _OFFSET
+            UnsignedOffset,
+            Bit,      // _BIT
+            UserType, // TYPE...END TYPE
+            Array,    // wraps another TypeRef + dimensions
+        };
+
+        Kind kind = Kind::Unknown;
+        uint32_t fixedLength = 0;             // For FixedString
+        std::string userTypeName;             // For UserType
+        std::shared_ptr<TypeRef> elementType; // For Array
+
+        struct Dimension {
+            int64_t lower = 0;
+            int64_t upper = 0;
+        };
+
+        std::vector<Dimension> dimensions; // For Array
+
+        bool IsNumeric() const;
+        bool IsString() const;
+
+        bool IsArray() const {
+            return kind == Kind::Array;
+        }
+
+        bool IsUserType() const {
+            return kind == Kind::UserType;
+        }
+
+        bool IsInteger() const;
+        bool IsUnsigned() const;
+
+        // C++ type name emitted by the code generator for this type.
+        std::string CppTypeName() const;
     };
 
-    Kind         kind         = Kind::Unknown;
-    uint32_t     fixedLength  = 0;         // For FixedString
-    std::string  userTypeName;             // For UserType
-    std::shared_ptr<TypeRef> elementType;  // For Array
+    // ── Expression nodes ──────────────────────────────────────────────────────────
 
-    struct Dimension { int64_t lower = 0; int64_t upper = 0; };
-    std::vector<Dimension> dimensions;     // For Array
+    struct Expr {
+        SourceLocation location;
+        std::shared_ptr<TypeRef> type; // Filled by SemanticAnalyzer
 
-    bool IsNumeric()  const;
-    bool IsString()   const;
-    bool IsArray()    const { return kind == Kind::Array; }
-    bool IsUserType() const { return kind == Kind::UserType; }
-    bool IsInteger()  const;
-    bool IsUnsigned() const;
+        virtual ~Expr() = default;
 
-    // C++ type name emitted by the code generator for this type.
-    std::string CppTypeName() const;
-};
-
-// ── Expression nodes ──────────────────────────────────────────────────────────
-
-struct Expr {
-    SourceLocation            location;
-    std::shared_ptr<TypeRef>  type;  // Filled by SemanticAnalyzer
-
-    virtual ~Expr() = default;
-
-    // Visitor-style dispatch helper: returns a string tag for each node kind.
-    virtual std::string_view NodeKind() const = 0;
-};
-
-// ── Literal expressions ───────────────────────────────────────────────────────
-
-struct IntLiteralExpr final : Expr {
-    int64_t value = 0;
-    std::string_view NodeKind() const override { return "IntLiteral"; }
-};
-
-struct FloatLiteralExpr final : Expr {
-    long double value = 0.0L;
-    std::string_view NodeKind() const override { return "FloatLiteral"; }
-};
-
-struct StringLiteralExpr final : Expr {
-    std::string value;
-    std::string_view NodeKind() const override { return "StringLiteral"; }
-};
-
-// ── Variable / function reference ─────────────────────────────────────────────
-
-struct VariableExpr final : Expr {
-    std::string name;  // upper-cased
-    std::string_view NodeKind() const override { return "Variable"; }
-};
-
-// ── Unary expression ──────────────────────────────────────────────────────────
-
-struct UnaryExpr final : Expr {
-    TokenKind op;
-    ExprPtr   operand;
-    std::string_view NodeKind() const override { return "Unary"; }
-};
-
-// ── Binary expression ─────────────────────────────────────────────────────────
-
-struct BinaryExpr final : Expr {
-    TokenKind op;
-    ExprPtr   left;
-    ExprPtr   right;
-    std::string_view NodeKind() const override { return "Binary"; }
-};
-
-// ── Function / built-in call ──────────────────────────────────────────────────
-
-struct CallExpr final : Expr {
-    std::string            name;  // upper-cased
-    std::vector<ExprPtr>   args;
-    std::string_view NodeKind() const override { return "Call"; }
-};
-
-// ── Array element access ──────────────────────────────────────────────────────
-
-struct IndexExpr final : Expr {
-    std::string          name;   // array name, upper-cased
-    std::vector<ExprPtr> indices;
-    std::string_view NodeKind() const override { return "Index"; }
-};
-
-// ── Member access (user-defined type) ─────────────────────────────────────────
-
-struct MemberExpr final : Expr {
-    ExprPtr     object;
-    std::string member;
-    std::string_view NodeKind() const override { return "Member"; }
-};
-
-// ── Type cast (implicit, injected by semantic pass) ───────────────────────────
-
-struct CastExpr final : Expr {
-    ExprPtr  inner;
-    TypeRef  targetType;
-    std::string_view NodeKind() const override { return "Cast"; }
-};
-
-// ── Statement nodes ───────────────────────────────────────────────────────────
-
-struct Stmt {
-    SourceLocation location;
-    virtual ~Stmt() = default;
-    virtual std::string_view NodeKind() const = 0;
-};
-
-// ── Statement list (used for SUB/FUNCTION bodies, IF branches, etc.) ──────────
-
-struct BlockStmt final : Stmt {
-    std::vector<StmtPtr> body;
-    std::string_view NodeKind() const override { return "Block"; }
-};
-
-// ── Assignment (LET x = expr) ────────────────────────────────────────────────
-
-struct AssignStmt final : Stmt {
-    ExprPtr lvalue;  // Variable, Index, or Member expr
-    ExprPtr rvalue;
-    std::string_view NodeKind() const override { return "Assign"; }
-};
-
-// ── DIM / REDIM ───────────────────────────────────────────────────────────────
-
-struct DimDecl {
-    std::string  name;
-    TypeRef      type;
-    // For array declarations: list of (lower TO upper) dimension specs
-    struct DimSpec { std::optional<ExprPtr> lower; ExprPtr upper; };
-    std::vector<DimSpec> dimensions;
-    std::optional<ExprPtr> initializer;  // DIM x = expr (non-array only)
-    bool  isShared  = false;
-    bool  isStatic  = false;
-};
-
-struct DimStmt final : Stmt {
-    std::vector<DimDecl> decls;
-    bool isRedim = false;
-    std::string_view NodeKind() const override { return "Dim"; }
-};
-
-// ── CONST ────────────────────────────────────────────────────────────────────
-
-struct ConstStmt final : Stmt {
-    std::string name;
-    ExprPtr     value;
-    std::string_view NodeKind() const override { return "Const"; }
-};
-
-// ── IF ... ELSEIF ... ELSE ... END IF ─────────────────────────────────────────
-
-struct IfBranch {
-    ExprPtr   condition;  // nullptr for the ELSE branch
-    StmtPtr   body;
-};
-
-struct IfStmt final : Stmt {
-    std::vector<IfBranch> branches;  // branches[0] = IF, rest = ELSEIF, last optional (ELSE)
-    bool hasSingleLineForm = false;
-    std::string_view NodeKind() const override { return "If"; }
-};
-
-// ── SELECT CASE ───────────────────────────────────────────────────────────────
-
-struct CaseClause {
-    // Multiple discriminators per CASE are allowed: CASE 1, 3, 5 TO 9
-    struct Range {
-        ExprPtr low;                  // If high is null: single value
-        std::optional<ExprPtr> high;  // Present for "low TO high"
-        bool isIs = false;            // True for "CASE IS relop expr"
-        TokenKind isOp = TokenKind::Eq; // The relational op for IS
+        // Visitor-style dispatch helper: returns a string tag for each node kind.
+        virtual std::string_view NodeKind() const = 0;
     };
-    std::vector<Range> ranges;  // empty = CASE ELSE
-    StmtPtr body;
-};
 
-struct SelectStmt final : Stmt {
-    ExprPtr              testExpr;
-    std::vector<CaseClause> cases;
-    std::string_view NodeKind() const override { return "Select"; }
-};
+    // ── Literal expressions ───────────────────────────────────────────────────────
 
-// ── DO / LOOP ─────────────────────────────────────────────────────────────────
+    struct IntLiteralExpr final : Expr {
+        int64_t value = 0;
 
-struct DoLoopStmt final : Stmt {
-    std::optional<ExprPtr> preCondition;   // DO WHILE / DO UNTIL
-    std::optional<ExprPtr> postCondition;  // LOOP WHILE / LOOP UNTIL
-    bool preIsWhile  = true;
-    bool postIsWhile = true;
-    StmtPtr body;
-    std::string_view NodeKind() const override { return "DoLoop"; }
-};
+        std::string_view NodeKind() const override {
+            return "IntLiteral";
+        }
+    };
 
-// ── FOR ... NEXT ──────────────────────────────────────────────────────────────
+    struct FloatLiteralExpr final : Expr {
+        long double value = 0.0L;
 
-struct ForStmt final : Stmt {
-    std::string          var;
-    ExprPtr              start;
-    ExprPtr              limit;
-    std::optional<ExprPtr> step;
-    StmtPtr              body;
-    std::string          nextVar;  // Optional variable name after NEXT
-    std::string_view NodeKind() const override { return "For"; }
-};
+        std::string_view NodeKind() const override {
+            return "FloatLiteral";
+        }
+    };
 
-// ── WHILE ... WEND ────────────────────────────────────────────────────────────
+    struct StringLiteralExpr final : Expr {
+        std::string value;
 
-struct WhileStmt final : Stmt {
-    ExprPtr condition;
-    StmtPtr body;
-    std::string_view NodeKind() const override { return "While"; }
-};
+        std::string_view NodeKind() const override {
+            return "StringLiteral";
+        }
+    };
 
-// ── GOTO / GOSUB / LABEL ──────────────────────────────────────────────────────
+    // ── Variable / function reference ─────────────────────────────────────────────
 
-struct LabelStmt final : Stmt {
-    std::string label;
-    std::string_view NodeKind() const override { return "Label"; }
-};
+    struct VariableExpr final : Expr {
+        std::string name; // upper-cased
 
-struct GotoStmt final : Stmt {
-    std::string label;
-    std::string_view NodeKind() const override { return "Goto"; }
-};
+        std::string_view NodeKind() const override {
+            return "Variable";
+        }
+    };
 
-struct GosubStmt final : Stmt {
-    std::string label;
-    std::string_view NodeKind() const override { return "Gosub"; }
-};
+    // ── Unary expression ──────────────────────────────────────────────────────────
 
-struct ReturnStmt final : Stmt {
-    std::optional<std::string> label;  // RETURN label (rarely used)
-    std::string_view NodeKind() const override { return "Return"; }
-};
+    struct UnaryExpr final : Expr {
+        TokenKind op;
+        ExprPtr operand;
 
-// ── CALL / SUB invocation ─────────────────────────────────────────────────────
+        std::string_view NodeKind() const override {
+            return "Unary";
+        }
+    };
 
-struct CallStmt final : Stmt {
-    std::string          name;
-    std::vector<ExprPtr> args;
-    std::string_view NodeKind() const override { return "CallStmt"; }
-};
+    // ── Binary expression ─────────────────────────────────────────────────────────
 
-// ── PRINT / PRINT USING ───────────────────────────────────────────────────────
+    struct BinaryExpr final : Expr {
+        TokenKind op;
+        ExprPtr left;
+        ExprPtr right;
 
-struct PrintItem {
-    enum class Separator { None, Comma, Semicolon };
-    ExprPtr   expr;      // nullptr for a trailing separator
-    Separator sep = Separator::None;
-};
+        std::string_view NodeKind() const override {
+            return "Binary";
+        }
+    };
 
-struct PrintStmt final : Stmt {
-    std::optional<ExprPtr> fileNum;   // PRINT #n, ...
-    bool isUsing = false;
-    std::optional<ExprPtr> usingFmt;  // PRINT USING fmt$; ...
-    std::vector<PrintItem> items;
-    std::string_view NodeKind() const override { return "Print"; }
-};
+    // ── Function / built-in call ──────────────────────────────────────────────────
 
-// ── INPUT / LINE INPUT ────────────────────────────────────────────────────────
+    struct CallExpr final : Expr {
+        std::string name; // upper-cased
+        std::vector<ExprPtr> args;
 
-struct InputStmt final : Stmt {
-    std::optional<ExprPtr>  fileNum;
-    std::optional<ExprPtr>  prompt;
-    bool                    isLineInput = false;
-    bool                    suppressNewline = false;  // INPUT "prompt";
-    std::vector<ExprPtr>    targets;
-    std::string_view NodeKind() const override { return "Input"; }
-};
+        std::string_view NodeKind() const override {
+            return "Call";
+        }
+    };
 
-// ── OPEN / CLOSE ─────────────────────────────────────────────────────────────
+    // ── Array element access ──────────────────────────────────────────────────────
 
-struct OpenStmt final : Stmt {
-    ExprPtr              fileName;
-    std::string          mode;    // INPUT, OUTPUT, APPEND, RANDOM, BINARY
-    std::optional<ExprPtr> fileNum;
-    std::optional<ExprPtr> recLen;
-    std::string_view NodeKind() const override { return "Open"; }
-};
+    struct IndexExpr final : Expr {
+        std::string name; // array name, upper-cased
+        std::vector<ExprPtr> indices;
 
-struct CloseStmt final : Stmt {
-    std::vector<ExprPtr> fileNums;  // empty = CLOSE ALL
-    std::string_view NodeKind() const override { return "Close"; }
-};
+        std::string_view NodeKind() const override {
+            return "Index";
+        }
+    };
 
-// ── GET / PUT (file I/O) ─────────────────────────────────────────────────────
+    // ── Member access (user-defined type) ─────────────────────────────────────────
 
-struct GetPutStmt final : Stmt {
-    bool    isGet = true;
-    ExprPtr fileNum;
-    std::optional<ExprPtr> recNum;
-    ExprPtr variable;
-    std::string_view NodeKind() const override { return "GetPut"; }
-};
+    struct MemberExpr final : Expr {
+        ExprPtr object;
+        std::string member;
 
-// ── TYPE ... END TYPE ─────────────────────────────────────────────────────────
+        std::string_view NodeKind() const override {
+            return "Member";
+        }
+    };
 
-struct TypeField {
-    std::string name;
-    TypeRef     type;
-};
+    // ── Type cast (implicit, injected by semantic pass) ───────────────────────────
 
-struct TypeDefStmt final : Stmt {
-    std::string            name;
-    std::vector<TypeField> fields;
-    std::string_view NodeKind() const override { return "TypeDef"; }
-};
+    struct CastExpr final : Expr {
+        ExprPtr inner;
+        TypeRef targetType;
 
-// ── SUB / FUNCTION definitions ────────────────────────────────────────────────
+        std::string_view NodeKind() const override {
+            return "Cast";
+        }
+    };
 
-struct ParamDecl {
-    std::string name;
-    TypeRef     type;
-    bool        isArray  = false;
-    bool        byVal    = false;
-};
+    // ── Statement nodes ───────────────────────────────────────────────────────────
 
-struct SubDefStmt final : Stmt {
-    std::string             name;
-    std::vector<ParamDecl>  params;
-    StmtPtr                 body;
-    bool                    isStatic   = false;
-    std::string_view NodeKind() const override { return "SubDef"; }
-};
+    struct Stmt {
+        SourceLocation location;
+        virtual ~Stmt() = default;
+        virtual std::string_view NodeKind() const = 0;
+    };
 
-struct FunctionDefStmt final : Stmt {
-    std::string             name;
-    std::vector<ParamDecl>  params;
-    TypeRef                 returnType;
-    StmtPtr                 body;
-    bool                    isStatic   = false;
-    std::string_view NodeKind() const override { return "FunctionDef"; }
-};
+    // ── Statement list (used for SUB/FUNCTION bodies, IF branches, etc.) ──────────
 
-struct ExitStmt final : Stmt {
-    enum class Target { Sub, Function, For, Do, While, Select };
-    Target target = Target::Sub;
-    std::string_view NodeKind() const override { return "Exit"; }
-};
+    struct BlockStmt final : Stmt {
+        std::vector<StmtPtr> body;
 
-// ── DECLARE ───────────────────────────────────────────────────────────────────
+        std::string_view NodeKind() const override {
+            return "Block";
+        }
+    };
 
-struct DeclareStmt final : Stmt {
-    bool              isSub  = true;
-    std::string       name;
-    std::string       lib;    // DECLARE LIBRARY "lib"
-    std::string       alias;
-    bool              isCdecl = false;
-    std::vector<ParamDecl> params;
-    TypeRef           returnType;  // For FUNCTION declarations
-    std::string_view NodeKind() const override { return "Declare"; }
-};
+    // ── Assignment (LET x = expr) ────────────────────────────────────────────────
 
-// ── COMMON / SHARED ───────────────────────────────────────────────────────────
+    struct AssignStmt final : Stmt {
+        ExprPtr lvalue; // Variable, Index, or Member expr
+        ExprPtr rvalue;
 
-struct CommonStmt final : Stmt {
-    std::string  blockName;  // Optional COMMON block name
-    std::vector<DimDecl> vars;
-    std::string_view NodeKind() const override { return "Common"; }
-};
+        std::string_view NodeKind() const override {
+            return "Assign";
+        }
+    };
 
-// ── DATA / READ / RESTORE ─────────────────────────────────────────────────────
+    // ── DIM / REDIM ───────────────────────────────────────────────────────────────
 
-struct DataStmt final : Stmt {
-    std::vector<ExprPtr> items;
-    std::string_view NodeKind() const override { return "Data"; }
-};
+    struct DimDecl {
+        std::string name;
+        TypeRef type;
 
-struct ReadStmt final : Stmt {
-    std::vector<ExprPtr> targets;
-    std::string_view NodeKind() const override { return "Read"; }
-};
+        // For array declarations: list of (lower TO upper) dimension specs
+        struct DimSpec {
+            std::optional<ExprPtr> lower;
+            ExprPtr upper;
+        };
 
-struct RestoreStmt final : Stmt {
-    std::optional<std::string> label;
-    std::string_view NodeKind() const override { return "Restore"; }
-};
+        std::vector<DimSpec> dimensions;
+        std::optional<ExprPtr> initializer; // DIM x = expr (non-array only)
+        bool isShared = false;
+        bool isStatic = false;
+    };
 
-// ── Miscellaneous single-statement nodes ─────────────────────────────────────
+    struct DimStmt final : Stmt {
+        std::vector<DimDecl> decls;
+        bool isRedim = false;
 
-struct EndStmt final : Stmt {
-    std::optional<ExprPtr> exitCode;
-    std::string_view NodeKind() const override { return "End"; }
-};
+        std::string_view NodeKind() const override {
+            return "Dim";
+        }
+    };
 
-struct SystemStmt final : Stmt {
-    std::string_view NodeKind() const override { return "System"; }
-};
+    // ── CONST ────────────────────────────────────────────────────────────────────
 
-struct SwapStmt final : Stmt {
-    ExprPtr a, b;
-    std::string_view NodeKind() const override { return "Swap"; }
-};
+    struct ConstStmt final : Stmt {
+        std::string name;
+        ExprPtr value;
 
-struct EraseStmt final : Stmt {
-    std::vector<std::string> arrays;
-    std::string_view NodeKind() const override { return "Erase"; }
-};
+        std::string_view NodeKind() const override {
+            return "Const";
+        }
+    };
 
-struct OnErrorStmt final : Stmt {
-    // ON ERROR GOTO label  / ON ERROR RESUME NEXT
-    bool   resumeNext = false;
-    std::optional<std::string> label;
-    std::string_view NodeKind() const override { return "OnError"; }
-};
+    // ── IF ... ELSEIF ... ELSE ... END IF ─────────────────────────────────────────
 
-struct ResumeStmt final : Stmt {
-    // RESUME  /  RESUME NEXT  /  RESUME label
-    bool resumeNext = false;
-    std::optional<std::string> label;
-    std::string_view NodeKind() const override { return "Resume"; }
-};
+    struct IfBranch {
+        ExprPtr condition; // nullptr for the ELSE branch
+        StmtPtr body;
+    };
 
-struct ErrorStmt final : Stmt {
-    ExprPtr code;
-    std::string_view NodeKind() const override { return "ErrorStmt"; }
-};
+    struct IfStmt final : Stmt {
+        std::vector<IfBranch> branches; // branches[0] = IF, rest = ELSEIF, last optional (ELSE)
+        bool hasSingleLineForm = false;
 
-struct RandomizeStmt final : Stmt {
-    std::optional<ExprPtr> seed;
-    std::string_view NodeKind() const override { return "Randomize"; }
-};
+        std::string_view NodeKind() const override {
+            return "If";
+        }
+    };
 
-// ── Top-level translation unit ────────────────────────────────────────────────
+    // ── SELECT CASE ───────────────────────────────────────────────────────────────
 
-// The root node produced by the parser for a single source file.
-struct TranslationUnit {
-    std::string          fileName;
-    std::vector<StmtPtr> statements;  // Top-level / module-level statements
-};
+    struct CaseClause {
+        // Multiple discriminators per CASE are allowed: CASE 1, 3, 5 TO 9
+        struct Range {
+            ExprPtr low;                    // If high is null: single value
+            std::optional<ExprPtr> high;    // Present for "low TO high"
+            bool isIs = false;              // True for "CASE IS relop expr"
+            TokenKind isOp = TokenKind::Eq; // The relational op for IS
+        };
+
+        std::vector<Range> ranges; // empty = CASE ELSE
+        StmtPtr body;
+    };
+
+    struct SelectStmt final : Stmt {
+        ExprPtr testExpr;
+        std::vector<CaseClause> cases;
+
+        std::string_view NodeKind() const override {
+            return "Select";
+        }
+    };
+
+    // ── DO / LOOP ─────────────────────────────────────────────────────────────────
+
+    struct DoLoopStmt final : Stmt {
+        std::optional<ExprPtr> preCondition;  // DO WHILE / DO UNTIL
+        std::optional<ExprPtr> postCondition; // LOOP WHILE / LOOP UNTIL
+        bool preIsWhile = true;
+        bool postIsWhile = true;
+        StmtPtr body;
+
+        std::string_view NodeKind() const override {
+            return "DoLoop";
+        }
+    };
+
+    // ── FOR ... NEXT ──────────────────────────────────────────────────────────────
+
+    struct ForStmt final : Stmt {
+        std::string var;
+        ExprPtr start;
+        ExprPtr limit;
+        std::optional<ExprPtr> step;
+        StmtPtr body;
+        std::string nextVar; // Optional variable name after NEXT
+
+        std::string_view NodeKind() const override {
+            return "For";
+        }
+    };
+
+    // ── WHILE ... WEND ────────────────────────────────────────────────────────────
+
+    struct WhileStmt final : Stmt {
+        ExprPtr condition;
+        StmtPtr body;
+
+        std::string_view NodeKind() const override {
+            return "While";
+        }
+    };
+
+    // ── GOTO / GOSUB / LABEL ──────────────────────────────────────────────────────
+
+    struct LabelStmt final : Stmt {
+        std::string label;
+
+        std::string_view NodeKind() const override {
+            return "Label";
+        }
+    };
+
+    struct GotoStmt final : Stmt {
+        std::string label;
+
+        std::string_view NodeKind() const override {
+            return "Goto";
+        }
+    };
+
+    struct GosubStmt final : Stmt {
+        std::string label;
+
+        std::string_view NodeKind() const override {
+            return "Gosub";
+        }
+    };
+
+    struct ReturnStmt final : Stmt {
+        std::optional<std::string> label; // RETURN label (rarely used)
+
+        std::string_view NodeKind() const override {
+            return "Return";
+        }
+    };
+
+    // ── CALL / SUB invocation ─────────────────────────────────────────────────────
+
+    struct CallStmt final : Stmt {
+        std::string name;
+        std::vector<ExprPtr> args;
+
+        std::string_view NodeKind() const override {
+            return "CallStmt";
+        }
+    };
+
+    // ── PRINT / PRINT USING ───────────────────────────────────────────────────────
+
+    struct PrintItem {
+        enum class Separator { None, Comma, Semicolon };
+        ExprPtr expr; // nullptr for a trailing separator
+        Separator sep = Separator::None;
+    };
+
+    struct PrintStmt final : Stmt {
+        std::optional<ExprPtr> fileNum; // PRINT #n, ...
+        bool isUsing = false;
+        std::optional<ExprPtr> usingFmt; // PRINT USING fmt$; ...
+        std::vector<PrintItem> items;
+
+        std::string_view NodeKind() const override {
+            return "Print";
+        }
+    };
+
+    // ── INPUT / LINE INPUT ────────────────────────────────────────────────────────
+
+    struct InputStmt final : Stmt {
+        std::optional<ExprPtr> fileNum;
+        std::optional<ExprPtr> prompt;
+        bool isLineInput = false;
+        bool suppressNewline = false; // INPUT "prompt";
+        std::vector<ExprPtr> targets;
+
+        std::string_view NodeKind() const override {
+            return "Input";
+        }
+    };
+
+    // ── OPEN / CLOSE ─────────────────────────────────────────────────────────────
+
+    struct OpenStmt final : Stmt {
+        ExprPtr fileName;
+        std::string mode; // INPUT, OUTPUT, APPEND, RANDOM, BINARY
+        std::optional<ExprPtr> fileNum;
+        std::optional<ExprPtr> recLen;
+
+        std::string_view NodeKind() const override {
+            return "Open";
+        }
+    };
+
+    struct CloseStmt final : Stmt {
+        std::vector<ExprPtr> fileNums; // empty = CLOSE ALL
+
+        std::string_view NodeKind() const override {
+            return "Close";
+        }
+    };
+
+    // ── GET / PUT (file I/O) ─────────────────────────────────────────────────────
+
+    struct GetPutStmt final : Stmt {
+        bool isGet = true;
+        ExprPtr fileNum;
+        std::optional<ExprPtr> recNum;
+        ExprPtr variable;
+
+        std::string_view NodeKind() const override {
+            return "GetPut";
+        }
+    };
+
+    // ── TYPE ... END TYPE ─────────────────────────────────────────────────────────
+
+    struct TypeField {
+        std::string name;
+        TypeRef type;
+    };
+
+    struct TypeDefStmt final : Stmt {
+        std::string name;
+        std::vector<TypeField> fields;
+
+        std::string_view NodeKind() const override {
+            return "TypeDef";
+        }
+    };
+
+    // ── SUB / FUNCTION definitions ────────────────────────────────────────────────
+
+    struct ParamDecl {
+        std::string name;
+        TypeRef type;
+        bool isArray = false;
+        bool byVal = false;
+    };
+
+    struct SubDefStmt final : Stmt {
+        std::string name;
+        std::vector<ParamDecl> params;
+        StmtPtr body;
+        bool isStatic = false;
+
+        std::string_view NodeKind() const override {
+            return "SubDef";
+        }
+    };
+
+    struct FunctionDefStmt final : Stmt {
+        std::string name;
+        std::vector<ParamDecl> params;
+        TypeRef returnType;
+        StmtPtr body;
+        bool isStatic = false;
+
+        std::string_view NodeKind() const override {
+            return "FunctionDef";
+        }
+    };
+
+    struct ExitStmt final : Stmt {
+        enum class Target { Sub, Function, For, Do, While, Select };
+        Target target = Target::Sub;
+
+        std::string_view NodeKind() const override {
+            return "Exit";
+        }
+    };
+
+    // ── DECLARE ───────────────────────────────────────────────────────────────────
+
+    struct DeclareStmt final : Stmt {
+        bool isSub = true;
+        std::string name;
+        std::string lib; // DECLARE LIBRARY "lib"
+        std::string alias;
+        bool isCdecl = false;
+        std::vector<ParamDecl> params;
+        TypeRef returnType; // For FUNCTION declarations
+
+        std::string_view NodeKind() const override {
+            return "Declare";
+        }
+    };
+
+    // ── COMMON / SHARED ───────────────────────────────────────────────────────────
+
+    struct CommonStmt final : Stmt {
+        std::string blockName; // Optional COMMON block name
+        std::vector<DimDecl> vars;
+
+        std::string_view NodeKind() const override {
+            return "Common";
+        }
+    };
+
+    // ── DATA / READ / RESTORE ─────────────────────────────────────────────────────
+
+    struct DataStmt final : Stmt {
+        std::vector<ExprPtr> items;
+
+        std::string_view NodeKind() const override {
+            return "Data";
+        }
+    };
+
+    struct ReadStmt final : Stmt {
+        std::vector<ExprPtr> targets;
+
+        std::string_view NodeKind() const override {
+            return "Read";
+        }
+    };
+
+    struct RestoreStmt final : Stmt {
+        std::optional<std::string> label;
+
+        std::string_view NodeKind() const override {
+            return "Restore";
+        }
+    };
+
+    // ── Miscellaneous single-statement nodes ─────────────────────────────────────
+
+    struct EndStmt final : Stmt {
+        std::optional<ExprPtr> exitCode;
+
+        std::string_view NodeKind() const override {
+            return "End";
+        }
+    };
+
+    struct SystemStmt final : Stmt {
+        std::string_view NodeKind() const override {
+            return "System";
+        }
+    };
+
+    struct SwapStmt final : Stmt {
+        ExprPtr a, b;
+
+        std::string_view NodeKind() const override {
+            return "Swap";
+        }
+    };
+
+    struct EraseStmt final : Stmt {
+        std::vector<std::string> arrays;
+
+        std::string_view NodeKind() const override {
+            return "Erase";
+        }
+    };
+
+    struct OnErrorStmt final : Stmt {
+        // ON ERROR GOTO label  / ON ERROR RESUME NEXT
+        bool resumeNext = false;
+        std::optional<std::string> label;
+
+        std::string_view NodeKind() const override {
+            return "OnError";
+        }
+    };
+
+    struct ResumeStmt final : Stmt {
+        // RESUME  /  RESUME NEXT  /  RESUME label
+        bool resumeNext = false;
+        std::optional<std::string> label;
+
+        std::string_view NodeKind() const override {
+            return "Resume";
+        }
+    };
+
+    struct ErrorStmt final : Stmt {
+        ExprPtr code;
+
+        std::string_view NodeKind() const override {
+            return "ErrorStmt";
+        }
+    };
+
+    struct RandomizeStmt final : Stmt {
+        std::optional<ExprPtr> seed;
+
+        std::string_view NodeKind() const override {
+            return "Randomize";
+        }
+    };
+
+    // ── Top-level translation unit ────────────────────────────────────────────────
+
+    // The root node produced by the parser for a single source file.
+    struct TranslationUnit {
+        std::string fileName;
+        std::vector<StmtPtr> statements; // Top-level / module-level statements
+    };
 
 } // namespace qbx64

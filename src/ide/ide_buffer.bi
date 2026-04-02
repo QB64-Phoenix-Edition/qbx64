@@ -1,5 +1,7 @@
 $INCLUDEONCE
 
+'$INCLUDE:'ide_state.bi'
+
 DIM SHARED IDEBuffer_FilePath AS STRING
 DIM SHARED IDEBuffer_FileName AS STRING
 DIM SHARED IDEBuffer_CurLine AS LONG
