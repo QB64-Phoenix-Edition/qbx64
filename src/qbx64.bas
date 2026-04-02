@@ -63,8 +63,11 @@ CLI_NormalizePaths
 
 IF CLI_Quiet THEN
     Logger_SetLevel LOGGER_LEVEL_ERROR
-ELSEIF CLI_Verbose THEN
-    Logger_SetLevel LOGGER_LEVEL_TRACE
+END IF
+
+IF CLI_Version THEN
+    _ECHO "qbx64 0.1.0"
+    SYSTEM
 END IF
 
 IF CLI_Help THEN

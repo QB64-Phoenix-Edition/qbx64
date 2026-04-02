@@ -14,6 +14,66 @@ The **ultimate test** is that the C++ compiler can successfully compile the BASI
 
 The code must be professional, modular, and maintainable at all times.
 
+## Strategic Goals (Recorded)
+
+- **Compiler toolchains**: The compiler must work with both **GCC** and **Clang**.
+- **Language standard floor**: `-std=gnu++20` is the minimum required C++ standard for compiler/runtime builds.
+- **Target platforms**: Windows, macOS, and Linux.
+- **Target architectures**: x86-64 and ARM64 (aarch64) where each OS supports them.
+- **Runtime foundation**: Runtime is layered on Raylib (latest supported, currently 5.5), standard C++20, and C17 libraries.
+- **System library policy**: Avoid dependencies on optional OS libraries that are not consistently available across all three target OSes.
+- **OS API usage policy**: Native OS APIs are allowed when needed for runtime capabilities (for example high-performance console I/O), but must be used sparingly and implemented for all relevant platforms/architectures.
+- **OS version policy**: No hard floor is imposed if a newer OS API materially improves implementation quality. Example: Windows 7 compatibility is desirable, but using a better API available on newer Windows versions is acceptable.
+- **Language compatibility policy**:
+  - QB64-PE 4.4 behavior remains the gold semantic reference.
+  - We may intentionally drop legacy features that are no longer meaningful (examples: `TRON`, `TROFF`, `SIGNAL`, `CLEAR`) when justified.
+  - Future support for selected QuickBASIC PDS 7.1 and possibly Visual Basic 1.0 DOS features is allowed, but never at the expense of QB64-PE compatibility.
+
+## CLI Standardization (Recorded)
+
+Both `qbc` and `qbx64` must expose a standardized, case-insensitive CLI surface modeled for QB64-PE drop-in compatibility.
+
+- **Usage**: `qbc|qbx64 [options] <source file>`
+- **Case-insensitive switches**: All CLI switches are case-insensitive.
+- **Default output location**: When `-o` is not supplied, output is generated next to the source file.
+- **Default output name**: Base name follows source file base name; on Windows append `.exe`.
+- **`-o` requirement for formatter mode**: `-o` is mandatory when `-y` is used.
+
+### Common switches for `qbc` and `qbx64`
+
+- `-?`, `-h`, `--help`: Show help text.
+- `-v`, `--version`: Show version information.
+- `-o <output file>`: Specify output path and optionally override executable name.
+- `-e`: Enforce variable declaration even when source has no `OPTION _EXPLICIT` (compilation-scoped only; does not modify source).
+- `-w`: Show warnings (for example unused variables).
+- `-q`: Quiet mode (suppress progress output, keep warnings/errors).
+- `-m`: Monochrome output (disable compiler output colorization).
+- `-y`: Format BASIC source instead of compiling; write formatted source to `-o <output file>`.
+- `-k`: Syntax-check only; print issues with line/position.
+- `-z`, `-z0`: Generate C++ code from source without linking executable (temporary C++ file near source or near `-o` location if specified).
+- `-z1`: Compile executable and keep generated C++ file (temporary C++ file near source or near `-o` location if specified).
+- `-x`, `-c`: Accepted by both binaries. In `qbx64`, disables the IDE and compiles only (console mode). In `qbc`, silently ignored — it is always compile-only by nature.
+- `-f[:setting=value]`: Compiler/formatter settings.
+
+Supported `-f` settings:
+
+- `-f:DebugInfo=[true|false]`: Embed C++ debug info (default `true`).
+- `-f:StripDebugSymbols=[true|false]`: Strip C++ symbols (default `false`).
+- `-f:OptimizationLevel=[0|1|2|3]`: Optimization level (default none).
+- `-f:OptimizeCppProgram=[true|false]`: Enable high-level optimization (default `false`).
+- `-f:EnableLTO=[true|false]`: Enable link-time optimization (default `false`).
+- `-f:ExtraCppFlags=[string]`: Extra C++ compiler flags.
+- `-f:ExtraLinkerFlags=[string]`: Extra linker flags.
+- `-f:OverrideCppCompiler=[name|path]`: Override C++ compiler (path or executable name).
+- `-f:AutoIndentSize=[integer]`: Formatter indent width (default `4`).
+- `-f:AutoLayout=[true|false]`: Formatter auto single-spacing (default `true`).
+- `-f:KeywordCapitals=[true|false]`: Upper-case keywords (default `true`).
+- `-f:KeywordLowercase=[true|false]`: Lower-case keywords (default `false`).
+
+### `qbx64`-only switches
+
+- `-l:<line number>`: Load source in IDE and move cursor to given line when possible.
+
 ## Repository Structure
 
 - `og/` — Legacy compilers, **read-only reference only**. Do not modify.

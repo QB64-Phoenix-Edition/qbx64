@@ -81,6 +81,7 @@ struct CompletionResult {
 // ── Compiler options ──────────────────────────────────────────────────────────
 
 struct CompilerOptions {
+    bool        showWarnings  = false;  // Print warnings to stderr
     std::string cxxCompiler   = "c++";  // Path/name of C++ compiler to invoke
     std::string cxxStd        = "gnu++20";
     bool        keepCpp       = false;  // Keep generated .cpp file
