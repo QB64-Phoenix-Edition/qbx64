@@ -44,7 +44,7 @@ namespace qbx64 {
       private:
         DiagnosticSink &sink_;
         SymbolTable &symbols_;
-        TypeSystem &types_;
+        [[maybe_unused]] TypeSystem &types_;
         CodeGenOptions opts_;
 
         int32_t indentLevel_ = 0;

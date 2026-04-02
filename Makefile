@@ -4,7 +4,10 @@
 CXX ?= c++
 AR  ?= ar
 CXXFLAGS_COMMON := -std=gnu++20 -Wall -Wextra -MMD
+CXXFLAGS_RELEASE := -O3 -DNDEBUG
 CXXFLAGS := $(CXXFLAGS_COMMON) -Ilib/src
+CXXLIBS += $(CXXLIBS_EXTRA)
+CXXLIBS_RELEASE += $(CXXLIBS_EXTRA_RELEASE)
 
 ifeq ($(OS),Windows_NT)
 	HOST_OS_RAW   := Windows_NT
@@ -16,26 +19,28 @@ endif
 
 ifneq ($(filter Windows_NT MINGW% MSYS% CYGWIN%,$(HOST_OS_RAW)),)
 	OS_NAME := Windows
-	OS_DIR  := windows
-	EXE     := .exe
-	SOEXT   := dll
-	RM      := del /q
+	OS_DIR := windows
+	EXE := .exe
+	SOEXT := dll
+	RM := del /q
 	FIXPATH = $(subst /,\,$1)
 	MKDIR_P = if not exist "$(call FIXPATH,$1)" mkdir "$(call FIXPATH,$1)"
+	CXXLIBS += -static-libgcc -static-libstdc++ -mconsole
 else ifneq ($(filter Darwin,$(HOST_OS_RAW)),)
 	OS_NAME := Darwin
-	OS_DIR  := macos
-	EXE     :=
-	SOEXT   := dylib
-	RM      := rm -f
+	OS_DIR := macos
+	EXE :=
+	SOEXT := dylib
+	RM := rm -f
 	FIXPATH = $1
 	MKDIR_P = mkdir -p $1
+	CXXLIBS_RELEASE += -s
 else ifneq ($(filter Linux,$(HOST_OS_RAW)),)
 	OS_NAME := Linux
-	OS_DIR  := linux
-	EXE     :=
-	SOEXT   := so
-	RM      := rm -f
+	OS_DIR := linux
+	EXE :=
+	SOEXT := so
+	RM := rm -f
 	FIXPATH = $1
 	MKDIR_P = mkdir -p $1
 else
@@ -74,7 +79,7 @@ IDE_BIN := qbx64$(EXE)
 compiler: $(COMPILER_BIN)
 
 $(COMPILER_BIN): $(COMPILER_SRCS) $(COMPILER_HDRS)
-	$(CXX) $(COMPILER_CXXFLAGS) -o $@ $(COMPILER_SRCS)
+	$(CXX) $(COMPILER_CXXFLAGS) -o $@ $(COMPILER_SRCS) $(CXXLIBS)
 
 BASIC_IDE_SRCS := src/qbx64.bas \
 	$(wildcard src/compiler_basic/*.bi) \

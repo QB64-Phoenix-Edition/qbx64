@@ -1095,7 +1095,7 @@ namespace qbx64 {
         }
         // Don't consume binary operators (AND, OR, XOR, EQV, IMP, etc.) in primary position.
         // Let ParseExprPrec_() handle operator precedence.
-        if (!IsBinaryOp_(t.kind) && (Match_(TokenKind::Identifier) || Match_(TokenKind::FunctionIdent) || (t.IsExt() && (Advance_().kind, true)))) {
+        if (!IsBinaryOp_(t.kind) && (Match_(TokenKind::Identifier) || Match_(TokenKind::FunctionIdent) || (t.IsExt() && (Advance_(), true)))) {
             auto v = std::make_unique<VariableExpr>();
             v->location = t.location;
             v->name = t.text;
