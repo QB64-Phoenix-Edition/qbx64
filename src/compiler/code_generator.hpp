@@ -242,7 +242,9 @@ namespace qbx64 {
     inline void CodeGenerator::GenAssign_(const AssignStmt &assign) {
         std::string lvalue = GenExpr_(*assign.lvalue);
         std::string rvalue = GenExpr_(*assign.rvalue);
-        if (assign.lvalue && assign.lvalue->type && assign.lvalue->type->kind == TypeRef::Kind::Bit && assign.lvalue->type->fixedLength > 0) {
+        if (assign.lvalue && assign.lvalue->type &&
+            (assign.lvalue->type->kind == TypeRef::Kind::Bit || assign.lvalue->type->kind == TypeRef::Kind::UnsignedBit) &&
+            assign.lvalue->type->fixedLength > 0) {
             uint32_t bits = assign.lvalue->type->fixedLength;
             if (assign.lvalue->type->IsUnsigned()) {
                 EmitLine_(lvalue + " = static_cast<int64_t>(qbx64::__qb64pe_norm_ubit(static_cast<uint64_t>(" + rvalue + "), " +
@@ -328,6 +330,7 @@ namespace qbx64 {
                         case TypeRef::Kind::UnsignedLong:
                         case TypeRef::Kind::UnsignedInteger64:
                         case TypeRef::Kind::UnsignedOffset:
+                        case TypeRef::Kind::UnsignedBit:
                             EmitLine_("__printUsingPos = qbx64::print_using_uinteger64(" + formatExpr + ", static_cast<uint64_t>(" + itemExpr + "), __printUsingPos, __printUsingText);");
                             break;
                         case TypeRef::Kind::Integer:
@@ -660,6 +663,12 @@ namespace qbx64 {
             break;
         case TypeRef::Kind::Bit:
             prefix = type.IsUnsigned() ? "UBIT" : "SBIT";
+            break;
+        case TypeRef::Kind::UnsignedBit:
+            prefix = "UBIT";
+            break;
+        case TypeRef::Kind::Mem:
+            prefix = "MEM";
             break;
         case TypeRef::Kind::Array:
             prefix = "ARRAY";

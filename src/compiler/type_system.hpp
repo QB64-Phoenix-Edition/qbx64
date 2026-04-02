@@ -136,6 +136,7 @@ namespace qbx64 {
         case Kind::Offset:
         case Kind::UnsignedOffset:
         case Kind::Bit:
+        case Kind::UnsignedBit:
             return true;
         default:
             return false;
@@ -159,6 +160,7 @@ namespace qbx64 {
         case Kind::Offset:
         case Kind::UnsignedOffset:
         case Kind::Bit:
+        case Kind::UnsignedBit:
             return true;
         default:
             return false;
@@ -172,6 +174,7 @@ namespace qbx64 {
         case Kind::UnsignedLong:
         case Kind::UnsignedInteger64:
         case Kind::UnsignedOffset:
+        case Kind::UnsignedBit:
             return true;
         default:
             return false;
@@ -211,6 +214,10 @@ namespace qbx64 {
             return "uintptr_t";
         case Kind::Bit:
             return "int64_t";
+        case Kind::UnsignedBit:
+            return "uint64_t";
+        case Kind::Mem:
+            return "qbx64::type_mem_block";
         case Kind::UserType:
             return "TYPE_" + userTypeName;
         case Kind::Array:

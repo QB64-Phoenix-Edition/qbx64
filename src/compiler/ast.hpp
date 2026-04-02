@@ -54,6 +54,8 @@ namespace qbx64 {
             Offset, // _OFFSET
             UnsignedOffset,
             Bit,      // _BIT
+            UnsignedBit, // _UNSIGNED _BIT
+            Mem,      // _MEM
             UserType, // TYPE...END TYPE
             Array,    // wraps another TypeRef + dimensions
         };

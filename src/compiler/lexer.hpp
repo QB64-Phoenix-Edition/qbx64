@@ -536,6 +536,7 @@ namespace qbx64 {
             {"_DEFINE", TokenKind::KwExtDefine},
             {"_BIT", TokenKind::KwExtBit},
             {"_INTEGER64", TokenKind::KwExtInteger64},
+            {"_MEM", TokenKind::KwExtMem},
             {"_NEWIMAGE", TokenKind::KwExtNewImage},
             {"_PUTIMAGE", TokenKind::KwExtPutImage},
             {"_SOURCE", TokenKind::KwExtSource},

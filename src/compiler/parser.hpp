@@ -1086,11 +1086,13 @@ namespace qbx64 {
         } else if (Match_(TokenKind::KwExtFloat)) {
             t.kind = TypeRef::Kind::Float;
         } else if (Match_(TokenKind::KwExtBit)) {
-            t.kind = TypeRef::Kind::Bit;
+            t.kind = isUnsigned ? TypeRef::Kind::UnsignedBit : TypeRef::Kind::Bit;
             if (Match_(TokenKind::Star)) {
                 Token bitsTok = Expect_(TokenKind::IntegerLiteral, "Expected _BIT * number");
                 t.fixedLength = static_cast<uint32_t>(bitsTok.numericValue);
             }
+        } else if (Match_(TokenKind::KwExtMem)) {
+            t.kind = TypeRef::Kind::Mem;
         } else if (Match_(TokenKind::KwAny)) {
             t.kind = TypeRef::Kind::UserType;
             t.userTypeName = "ANY";

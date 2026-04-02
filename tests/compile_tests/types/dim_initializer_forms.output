@@ -1,0 +1,10 @@
+i=20
+b=100
+fname=screen.png
+xyz=34.2,45.5,56.3
+s,n,c=Hello,-45,32
+dflt,p,q=77,-12,7
+fixed='QB   '
+PRINT plain:Hello,screen.png
+PRINT USING b= 100
+_ECHO z=56.3

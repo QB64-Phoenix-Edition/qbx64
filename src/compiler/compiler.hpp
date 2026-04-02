@@ -607,6 +607,10 @@ namespace qbx64 {
                                     if (afterString.rfind("*", 0) == 0) {
                                         int32_t fixedLen = 0;
                                         std::string lenText = trim(afterString.substr(1));
+                                        size_t lenEnd = lenText.find_first_of(" =\t");
+                                        if (lenEnd != std::string::npos) {
+                                            lenText = lenText.substr(0, lenEnd);
+                                        }
                                         if (!parseInt(lenText, fixedLen) || fixedLen <= 0) {
                                             sink.Error(makeTypeError("Expected STRING * number/constant", t, lineNo),
                                                        SourceLocation{std::string(inputPath), lineNo, 1});
@@ -615,7 +619,7 @@ namespace qbx64 {
                                         if (!varName.empty()) {
                                             fixedStringLens[varName] = fixedLen;
                                         }
-                                    } else {
+                                    } else if (afterString.rfind("=", 0) != 0) {
                                         sink.Error(makeTypeError("Expected STRING * number/constant", t, lineNo),
                                                    SourceLocation{std::string(inputPath), lineNo, 1});
                                         continue;
@@ -655,14 +659,18 @@ namespace qbx64 {
                             size_t stringPos = typeUpper.find("STRING");
                             if (stringPos == 0) {
                                 std::string afterString = trim(typePart.substr(6));
-                                if (!afterString.empty() && afterString.rfind("*", 0) != 0) {
+                                if (!afterString.empty() && afterString.rfind("*", 0) != 0 && afterString.rfind("=", 0) != 0) {
                                     sink.Error(makeTypeError("Expected STRING * number/constant", t, lineNo),
                                                SourceLocation{std::string(inputPath), lineNo, 1});
                                     continue;
                                 }
-                                if (!afterString.empty()) {
+                                if (!afterString.empty() && afterString.rfind("*", 0) == 0) {
                                     int32_t fixedLen = 0;
                                     std::string lenText = trim(afterString.substr(1));
+                                    size_t lenEnd = lenText.find_first_of(" =\t");
+                                    if (lenEnd != std::string::npos) {
+                                        lenText = lenText.substr(0, lenEnd);
+                                    }
                                     if (!parseInt(lenText, fixedLen) || fixedLen <= 0) {
                                         sink.Error(makeTypeError("Expected STRING * number/constant", t, lineNo),
                                                    SourceLocation{std::string(inputPath), lineNo, 1});
