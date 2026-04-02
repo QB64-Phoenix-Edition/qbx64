@@ -1,0 +1,3 @@
+$CONSOLE:ONLY
+$INCLUDE ./missing.bi
+SYSTEM
