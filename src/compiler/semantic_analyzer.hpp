@@ -430,6 +430,20 @@ namespace qbx64 {
       call.type = BuiltinType::Long();
       return;
     }
+    if (upper == "_NEWIMAGE" || upper == "_DEST" || upper == "_SOURCE" || upper == "_FREEIMAGE" || upper == "SCREEN" ||
+      upper == "_OPENHOST" || upper == "_OPENCLIENT") {
+      call.type = BuiltinType::Long();
+      return;
+    }
+    if (upper == "_IIF") {
+      if (call.args.size() >= 3 && call.args[1] && call.args[2] && call.args[1]->type && call.args[2]->type) {
+        call.type = types_.BinaryResultType(*call.args[1]->type, TokenKind::Eq, *call.args[2]->type);
+      }
+      if (!call.type) {
+        call.type = BuiltinType::Single();
+      }
+      return;
+    }
     if (Symbol *symbol = symbols_.LookupSubOrFunction(call.name)) {
       call.type = symbol->type ? symbol->type : BuiltinType::Single();
       return;

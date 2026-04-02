@@ -218,9 +218,9 @@ namespace qbx64 {
             GenPrint_(*print);
         } else if (auto *echo = dynamic_cast<const EchoStmt *>(&stmt)) {
             if (echo->value.has_value() && echo->value.value()) {
-                EmitLine_("qbx64::Console::Print(" + GenExpr_(*echo->value.value()) + ", true);");
+                EmitLine_("qbx64::Console::Echo(" + GenExpr_(*echo->value.value()) + ", true);");
             } else {
-                EmitLine_("qbx64::Console::Print(qbx64::String(\"\"), true);");
+                EmitLine_("qbx64::Console::Echo(qbx64::String(\"\"), true);");
             }
         } else if (auto *assign = dynamic_cast<const AssignStmt *>(&stmt)) {
             GenAssign_(*assign);
@@ -319,6 +319,40 @@ namespace qbx64 {
     inline void CodeGenerator::GenOpen_(const OpenStmt &) {}
     inline void CodeGenerator::GenClose_(const CloseStmt &) {}
     inline void CodeGenerator::GenCallStmt_(const CallStmt &call) {
+        std::string upper = call.name;
+        for (char &ch : upper) {
+            ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+        }
+
+        if (upper == "_DEST") {
+            if (!call.args.empty()) {
+                EmitLine_("qbx64::Graphics::Dest(static_cast<int32_t>(" + GenExpr_(*call.args[0]) + "));");
+            }
+            return;
+        }
+        if (upper == "_SOURCE") {
+            if (!call.args.empty()) {
+                EmitLine_("qbx64::Graphics::Source(static_cast<int32_t>(" + GenExpr_(*call.args[0]) + "));");
+            }
+            return;
+        }
+        if (upper == "_FREEIMAGE") {
+            if (!call.args.empty()) {
+                EmitLine_("qbx64::Graphics::FreeImage(static_cast<int32_t>(" + GenExpr_(*call.args[0]) + "));");
+            }
+            return;
+        }
+        if (upper == "SCREEN") {
+            if (!call.args.empty()) {
+                EmitLine_("qbx64::Graphics::Screen(static_cast<int32_t>(" + GenExpr_(*call.args[0]) + "));");
+            }
+            return;
+        }
+        if (upper == "COLOR") {
+            // TODO: map full QB64 COLOR semantics in compiler pipeline.
+            return;
+        }
+
         std::ostringstream ss;
         ss << MangleSub_(call.name) << "(";
         for (size_t i = 0; i < call.args.size(); ++i) {
@@ -461,6 +495,32 @@ namespace qbx64 {
                 return "static_cast<int32_t>(" + GenExpr_(*call.args[0]) + ".size())";
             }
             return "static_cast<int32_t>(" + GenExpr_(*call.args[0]) + ".Length())";
+        }
+        if (upper == "_NEWIMAGE") {
+            std::string w = call.args.size() > 0 ? GenExpr_(*call.args[0]) : "640";
+            std::string h = call.args.size() > 1 ? GenExpr_(*call.args[1]) : "480";
+            std::string bpp = call.args.size() > 2 ? GenExpr_(*call.args[2]) : "32";
+            return "qbx64::Graphics::NewImage(static_cast<int32_t>(" + w + "), static_cast<int32_t>(" + h + "), static_cast<int32_t>(" + bpp + "))";
+        }
+        if (upper == "_DEST") {
+            if (call.args.empty()) {
+                return "qbx64::Graphics::GetDest()";
+            }
+            return "(qbx64::Graphics::Dest(static_cast<int32_t>(" + GenExpr_(*call.args[0]) + ")), qbx64::Graphics::GetDest())";
+        }
+        if (upper == "_SOURCE") {
+            if (call.args.empty()) {
+                return "qbx64::Graphics::GetSource()";
+            }
+            return "(qbx64::Graphics::Source(static_cast<int32_t>(" + GenExpr_(*call.args[0]) + ")), qbx64::Graphics::GetSource())";
+        }
+        if (upper == "_IIF" && call.args.size() >= 3) {
+            return "((" + GenExpr_(*call.args[0]) + ") ? (" + GenExpr_(*call.args[1]) + ") : (" + GenExpr_(*call.args[2]) + "))";
+        }
+        if (upper == "_OPENHOST" || upper == "_OPENCLIENT") {
+            // Socket runtime API is not wired in this C++ pipeline slice yet.
+            // Return the legacy failure sentinel used by current tests.
+            return "0";
         }
 
         std::ostringstream ss;

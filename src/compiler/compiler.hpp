@@ -175,6 +175,26 @@ namespace qbx64 {
                 CollectingDiagnosticSink pipelineSink;
                 ParsePhaseResult parseRes = RunParsePhase_(sourceText, inputPathText, pipelineSink);
                 if (parseRes.ok) {
+                    bool pipelineEligible = true;
+                    for (const StmtPtr &stmt : parseRes.tu.statements) {
+                        if (!stmt) {
+                            continue;
+                        }
+                        bool supported = dynamic_cast<DimStmt *>(stmt.get()) || dynamic_cast<PrintStmt *>(stmt.get()) ||
+                                         dynamic_cast<EchoStmt *>(stmt.get()) || dynamic_cast<AssignStmt *>(stmt.get()) ||
+                                         dynamic_cast<SystemStmt *>(stmt.get()) || dynamic_cast<EndStmt *>(stmt.get());
+                        if (!supported) {
+                            pipelineEligible = false;
+                            break;
+                        }
+                    }
+
+                    if (!pipelineEligible) {
+                        in.clear();
+                        in.seekg(0, std::ios::beg);
+                        goto LegacyCompatibilityPass;
+                    }
+
                     SymbolTable symbols;
                     TypeSystem types;
                     if (RunSemanticPhase_(parseRes.tu, pipelineSink, symbols, types) && !pipelineSink.HasErrors()) {
@@ -202,6 +222,8 @@ namespace qbx64 {
                 in.clear();
                 in.seekg(0, std::ios::beg);
             }
+
+            LegacyCompatibilityPass:
             std::string line;
             int32_t lineNo = 0;
 

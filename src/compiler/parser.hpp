@@ -91,6 +91,7 @@ namespace qbx64 {
         StmtPtr ParseCall_();
         StmtPtr ParseAssignOrCall_(); // Ambiguous: could be assignment or sub call
         StmtPtr ParseSystemLike_();
+        StmtPtr ParseKeywordCallStmt_(std::string name);
 
         // ── Expression parsers (precedence climbing) ──────────────────────────────
         ExprPtr ParseExpr_();
@@ -250,6 +251,16 @@ namespace qbx64 {
             return ParseGetPut_(false);
         case TokenKind::KwCall:
             return ParseCall_();
+        case TokenKind::KwScreen:
+            return ParseKeywordCallStmt_("SCREEN");
+        case TokenKind::KwColor:
+            return ParseKeywordCallStmt_("COLOR");
+        case TokenKind::KwExtDest:
+            return ParseKeywordCallStmt_("_DEST");
+        case TokenKind::KwExtSource:
+            return ParseKeywordCallStmt_("_SOURCE");
+        case TokenKind::KwExtFreeImage:
+            return ParseKeywordCallStmt_("_FREEIMAGE");
         case TokenKind::KwSystem:
         case TokenKind::KwEnd:
             return ParseSystemLike_();
@@ -809,7 +820,7 @@ namespace qbx64 {
     }
 
     inline StmtPtr Parser::ParseAssignOrCall_() {
-        if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent)) {
+        if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent) && !Peek_().IsExt()) {
             sink_.Error("expected statement", Peek_().location);
             return nullptr;
         }
@@ -845,6 +856,29 @@ namespace qbx64 {
             }
             Expect_(TokenKind::RParen, "expected ')' after call args");
         }
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseKeywordCallStmt_(std::string name) {
+        Token start = Advance_();
+        auto stmt = std::make_unique<CallStmt>();
+        stmt->location = start.location;
+        stmt->name = std::move(name);
+
+        while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon)) {
+            if (Match_(TokenKind::Comma)) {
+                auto zero = std::make_unique<IntLiteralExpr>();
+                zero->location = start.location;
+                zero->value = 0;
+                stmt->args.push_back(std::move(zero));
+                continue;
+            }
+            stmt->args.push_back(ParseExpr_());
+            if (!Match_(TokenKind::Comma)) {
+                break;
+            }
+        }
+
         return stmt;
     }
 
@@ -962,7 +996,7 @@ namespace qbx64 {
             e->value = t.text;
             return e;
         }
-        if (Match_(TokenKind::Identifier) || Match_(TokenKind::FunctionIdent)) {
+        if (Match_(TokenKind::Identifier) || Match_(TokenKind::FunctionIdent) || (t.IsExt() && (Advance_().kind, true))) {
             auto v = std::make_unique<VariableExpr>();
             v->location = t.location;
             v->name = t.text;

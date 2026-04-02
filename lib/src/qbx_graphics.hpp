@@ -14,12 +14,15 @@ public:
     static void FreeImage(int32_t handle);
     static void Dest(int32_t handle);
     static void Source(int32_t handle);
+    static int32_t GetDest();
+    static int32_t GetSource();
     
     // Drawing
     static void Cls(uint32_t color = 0, int32_t method = 0);
     static void PSet(float x, float y, uint32_t color, int32_t flags = 0);
     static void Line(float x1, float y1, float x2, float y2, uint32_t color, int32_t style = 0, uint32_t pattern = 0, int32_t flags = 0);
     static void Circle(double x, double y, double r, uint32_t color, double start = 0, double end = 6.283185307179586, double aspect = 1.0, int32_t flags = 0);
+    static void PrintText(const char *text, int32_t x, int32_t y, uint32_t color = 0xFFFFFFFF);
     static void Present();
     
     // Color

@@ -6,54 +6,127 @@
 
 namespace qbx64 {
 
+    namespace {
+        constexpr int32_t ConsoleCellWidth = 8;
+        constexpr int32_t ConsoleCellHeight = 16;
+
+        std::string FormatPrintInt(int64_t i) {
+            std::string out;
+            if (i >= 0) {
+                out.push_back(' ');
+            }
+            out += std::to_string(i);
+            out.push_back(' ');
+            return out;
+        }
+
+        std::string FormatPrintUInt(uint64_t i) {
+            return " " + std::to_string(i) + " ";
+        }
+
+        std::string FormatPrintFloat(long double f) {
+            std::string out = String::Str(static_cast<double>(f)).Data();
+            out.push_back(' ');
+            return out;
+        }
+
+        std::string FormatPrintBool(bool b) {
+            return b ? "-1 " : "0 ";
+        }
+    } // namespace
+
     // --- Console ---
 
     int32_t Console::inputVariableTypes[256];
     void *Console::inputVariableOffsets[256];
+    int32_t Console::textCursorX = 0;
+    int32_t Console::textCursorY = 0;
 
     void Console::Print(const String &s, bool newline) {
-        std::cout << s.Data();
+        const std::string text = s.Data();
+        if (Graphics::IsActive()) {
+            Graphics::PrintText(text.c_str(), textCursorX, textCursorY);
+            textCursorX += static_cast<int32_t>(text.size()) * ConsoleCellWidth;
+            if (newline) {
+                textCursorX = 0;
+                textCursorY += ConsoleCellHeight;
+                Graphics::Present();
+            }
+        } else {
+            std::cout << text;
+            if (newline) {
+                std::cout << std::endl;
+            }
+        }
         if (newline) {
-            std::cout << std::endl;
+            if (Graphics::IsActive()) {
+                return;
+            }
         }
     }
 
     void Console::Print(int64_t i, bool newline) {
-        if (i >= 0) {
-            std::cout << " ";
-        }
-        std::cout << i << " ";
-        if (newline) {
-            std::cout << std::endl;
-        }
+        Print(String(FormatPrintInt(i)), newline);
     }
 
     void Console::Print(uint64_t i, bool newline) {
-        std::cout << " " << i << " ";
-        if (newline) {
-            std::cout << std::endl;
-        }
+        Print(String(FormatPrintUInt(i)), newline);
     }
 
     void Console::Print(long double f, bool newline) {
-        std::cout << String::Str(static_cast<double>(f)).Data() << " ";
-        if (newline) {
-            std::cout << std::endl;
-        }
+        Print(String(FormatPrintFloat(f)), newline);
     }
 
     void Console::Print(bool b, bool newline) {
-        std::cout << (b ? "-1 " : "0 ");
+        Print(String(FormatPrintBool(b)), newline);
+    }
+
+    void Console::Echo(const String &s, bool newline) {
+        std::fputs(s.Data(), stderr);
         if (newline) {
-            std::cout << std::endl;
+            std::fputc('\n', stderr);
+        }
+        if (Graphics::IsActive()) {
+            Console::Print(s, newline);
         }
     }
 
+    void Console::Echo(int64_t i, bool newline) {
+        Echo(String(FormatPrintInt(i)), newline);
+    }
+
+    void Console::Echo(uint64_t i, bool newline) {
+        Echo(String(FormatPrintUInt(i)), newline);
+    }
+
+    void Console::Echo(long double f, bool newline) {
+        Echo(String(FormatPrintFloat(f)), newline);
+    }
+
+    void Console::Echo(bool b, bool newline) {
+        Echo(String(FormatPrintBool(b)), newline);
+    }
+
     void Console::PrintNewline() {
+        if (Graphics::IsActive()) {
+            textCursorX = 0;
+            textCursorY += ConsoleCellHeight;
+            Graphics::Present();
+            return;
+        }
         std::cout << std::endl;
     }
 
     void Console::PrintTab(int32_t column) {
+        if (Graphics::IsActive()) {
+            int32_t currentCol = textCursorX / ConsoleCellWidth;
+            int32_t targetCol = (column < 0) ? (((currentCol / 8) + 1) * 8) : column;
+            if (targetCol < currentCol) {
+                targetCol = currentCol;
+            }
+            textCursorX = targetCol * ConsoleCellWidth;
+            return;
+        }
         if (column < 0) {
             std::cout << "\t";
         } else {
@@ -63,7 +136,7 @@ namespace qbx64 {
 
     void Console::PrintSpc(int32_t count) {
         if (count > 0) {
-            std::cout << std::string((size_t)count, ' ');
+            Print(String(std::string((size_t)count, ' ')), false);
         }
     }
 
@@ -76,15 +149,17 @@ namespace qbx64 {
     void Console::Cls() {
         if (Graphics::IsActive()) {
             Graphics::Cls();
+            textCursorX = 0;
+            textCursorY = 0;
         }
     }
 
     int32_t Console::Width() {
-        return Graphics::IsActive() ? Graphics::GetWidth() / 8 : 80;
+        return Graphics::IsActive() ? Graphics::GetWidth() / ConsoleCellWidth : 80;
     }
 
     int32_t Console::Height() {
-        return Graphics::IsActive() ? Graphics::GetHeight() / 16 : 25;
+        return Graphics::IsActive() ? Graphics::GetHeight() / ConsoleCellHeight : 25;
     }
 
     void Console::Input(int32_t count, int32_t newline) {
@@ -281,6 +356,14 @@ namespace qbx64 {
         m_sourceHandle = handle;
     }
 
+    int32_t Graphics::GetDest() {
+        return m_destHandle;
+    }
+
+    int32_t Graphics::GetSource() {
+        return m_sourceHandle;
+    }
+
     void Graphics::Cls(uint32_t color, int32_t method) {
         (void)method;
         if (!m_active)
@@ -329,6 +412,15 @@ namespace qbx64 {
         } else {
             DrawCircleLines((int)x, (int)y, (float)r, GetColor(color));
         }
+        EndTextureMode();
+    }
+
+    void Graphics::PrintText(const char *text, int32_t x, int32_t y, uint32_t color) {
+        if (!m_active || !text) {
+            return;
+        }
+        BeginTextureMode(m_screenTarget);
+        DrawText(text, x, y, 16, GetColor(color));
         EndTextureMode();
     }
 

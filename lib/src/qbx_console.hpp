@@ -13,6 +13,12 @@ namespace qbx64 {
         static void Print(long double f, bool newline = true);
         static void Print(bool b, bool newline = true);
 
+                static void Echo(const String &s, bool newline = true);
+                static void Echo(int64_t i, bool newline = true);
+                static void Echo(uint64_t i, bool newline = true);
+                static void Echo(long double f, bool newline = true);
+                static void Echo(bool b, bool newline = true);
+
         // Explicit overloads to avoid ambiguity for all numeric types the codegen emits.
         inline static void Print(int8_t v, bool newline = true) {
             Print(static_cast<int64_t>(v), newline);
@@ -46,6 +52,38 @@ namespace qbx64 {
             Print(static_cast<long double>(v), newline);
         }
 
+        inline static void Echo(int8_t v, bool newline = true) {
+            Echo(static_cast<int64_t>(v), newline);
+        }
+
+        inline static void Echo(int16_t v, bool newline = true) {
+            Echo(static_cast<int64_t>(v), newline);
+        }
+
+        inline static void Echo(int32_t v, bool newline = true) {
+            Echo(static_cast<int64_t>(v), newline);
+        }
+
+        inline static void Echo(uint8_t v, bool newline = true) {
+            Echo(static_cast<uint64_t>(v), newline);
+        }
+
+        inline static void Echo(uint16_t v, bool newline = true) {
+            Echo(static_cast<uint64_t>(v), newline);
+        }
+
+        inline static void Echo(uint32_t v, bool newline = true) {
+            Echo(static_cast<uint64_t>(v), newline);
+        }
+
+        inline static void Echo(float v, bool newline = true) {
+            Echo(static_cast<long double>(v), newline);
+        }
+
+        inline static void Echo(double v, bool newline = true) {
+            Echo(static_cast<long double>(v), newline);
+        }
+
         static void PrintNewline();
         static void PrintTab(int32_t column = -1);
         static void PrintSpc(int32_t count);
@@ -56,6 +94,10 @@ namespace qbx64 {
         static void Input(int32_t count, int32_t newline);
         static int32_t inputVariableTypes[256];
         static void *inputVariableOffsets[256];
+
+            private:
+                static int32_t textCursorX;
+                static int32_t textCursorY;
     };
 
 } // namespace qbx64
