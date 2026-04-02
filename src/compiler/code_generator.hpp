@@ -18,6 +18,7 @@
 #include <cctype>
 #include <cmath>
 #include <limits>
+#include <unordered_map>
 
 #include "ast.hpp"
 #include "diagnostics.hpp"
@@ -48,6 +49,7 @@ namespace qbx64 {
         CodeGenOptions opts_;
 
         int32_t indentLevel_ = 0;
+        std::vector<std::unordered_map<std::string, std::string>> constInlineScopes_;
 
         // ── Output helpers ────────────────────────────────────────────────────────
         std::ostream *out_ = nullptr;
@@ -131,6 +133,8 @@ namespace qbx64 {
         std::string MangleSub_(std::string_view name) const;
         std::string MangleFunction_(std::string_view name) const;
         std::string MangleType_(std::string_view name) const;
+        std::string ResolveConstInlineValue_(std::string_view name) const;
+        static std::string CanonicalConstName_(std::string_view name);
     };
 
 } // namespace qbx64
@@ -142,6 +146,8 @@ namespace qbx64 {
 
     inline bool CodeGenerator::Generate(const TranslationUnit &tu, std::ostream &out) {
         out_ = &out;
+        constInlineScopes_.clear();
+        constInlineScopes_.emplace_back();
         EmitPreamble_(tu);
         
         // First pass: emit all SUB and FUNCTION definitions before main()
@@ -327,115 +333,56 @@ namespace qbx64 {
     }
 
     inline void CodeGenerator::GenConst_(const ConstStmt &cst) {
-        if (!cst.value) {
+        if (!cst.value || constInlineScopes_.empty()) {
             return;
         }
 
-        auto makeConstName = [](std::string_view name) {
-            std::string clean;
-            clean.reserve(name.size());
-            for (char ch : std::string(name)) {
-                if (std::isalnum(static_cast<unsigned char>(ch)) || ch == '_') {
-                    clean.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(ch))));
+        std::string value;
+        Symbol *symbol = symbols_.Lookup(cst.name);
+        if (!symbol && symbols_.RootScope()) {
+            symbol = symbols_.RootScope()->LookupLocal(cst.name);
+        }
+
+        if (symbol && symbol->kind == SymbolKind::Constant) {
+            const TypeRef &type = symbol->type ? *symbol->type : *BuiltinType::Single();
+            if (symbol->constIsStr || type.IsString()) {
+                std::string escaped;
+                for (char ch : symbol->constStr) {
+                    if (ch == '\\' || ch == '"') {
+                        escaped.push_back('\\');
+                    }
+                    escaped.push_back(ch);
                 }
-            }
-            return "CONST_" + clean;
-        };
-
-        auto findConstSymbol = [&](std::string_view name) -> Symbol * {
-            auto directLookup = [&](std::string_view key) -> Symbol * {
-                Symbol *s = symbols_.Lookup(key);
-                if (!s && symbols_.RootScope()) {
-                    s = symbols_.RootScope()->LookupLocal(key);
-                }
-                return s;
-            };
-
-            Symbol *s = directLookup(name);
-            if (s && s->kind == SymbolKind::Constant) {
-                return s;
-            }
-
-            std::string base(name);
-            auto endsWith = [&](std::string_view suffix) {
-                return base.size() >= suffix.size() && base.compare(base.size() - suffix.size(), suffix.size(), suffix) == 0;
-            };
-            static const char *kTrimSuffixes[] = {"~&&", "~%%", "~&", "~%", "&&", "%%", "##", "$", "!", "#", "&", "%"};
-            for (const char *suffix : kTrimSuffixes) {
-                if (endsWith(suffix)) {
-                    base.resize(base.size() - std::char_traits<char>::length(suffix));
-                    break;
-                }
-            }
-
-            s = directLookup(base);
-            if (s && s->kind == SymbolKind::Constant) {
-                return s;
-            }
-
-            static const char *kSuffixes[] = {"%%", "~%%", "%", "~%", "&&", "~&&", "&", "~&", "!", "##", "#", "$"};
-            for (const char *suffix : kSuffixes) {
-                std::string candidate = base + suffix;
-                s = directLookup(candidate);
-                if (s && s->kind == SymbolKind::Constant) {
-                    return s;
-                }
-            }
-            return nullptr;
-        };
-
-        Symbol *symbol = findConstSymbol(cst.name);
-        std::string varName = makeConstName(cst.name);
-
-        if (!symbol) {
-            const TypeRef &type = cst.value->type ? *cst.value->type : *BuiltinType::Single();
-            std::string typeName = type.CppTypeName();
-            std::string valueExpr = GenExpr_(*cst.value);
-            if (type.IsString()) {
-                EmitLine_("const " + typeName + " " + varName + " = " + valueExpr + ";");
+                value = "qbx64::String(\"" + escaped + "\")";
+            } else if (symbol->constIsFloat || type.kind == TypeRef::Kind::Single || type.kind == TypeRef::Kind::Double || type.kind == TypeRef::Kind::Float) {
+                std::ostringstream ss;
+                ss.precision(std::numeric_limits<long double>::max_digits10);
+                ss << symbol->constFloat;
+                value = "static_cast<" + type.CppTypeName() + ">(" + ss.str() + ")";
+            } else if (type.IsUnsigned()) {
+                std::ostringstream ss;
+                ss << "static_cast<" << type.CppTypeName() << ">(0x" << std::hex << std::uppercase << static_cast<uint64_t>(symbol->constInt) << "ULL)";
+                value = ss.str();
+            } else if (symbol->constInt == std::numeric_limits<int64_t>::min()) {
+                value = "static_cast<" + type.CppTypeName() + ">(0x8000000000000000ULL)";
             } else {
-                EmitLine_("const " + typeName + " " + varName + " = static_cast<" + typeName + ">(" + valueExpr + ");");
+                value = "static_cast<" + type.CppTypeName() + ">(" + std::to_string(symbol->constInt) + "LL)";
             }
-            return;
-        }
-
-        const TypeRef &type = symbol->type ? *symbol->type : *BuiltinType::Single();
-        std::string typeName = type.CppTypeName();
-
-        if (symbol->constIsStr) {
-            std::string escaped;
-            for (char ch : symbol->constStr) {
-                if (ch == '\\' || ch == '"') {
-                    escaped.push_back('\\');
-                }
-                escaped.push_back(ch);
+        } else {
+            TypeRef type = cst.value->type ? *cst.value->type : *BuiltinType::Single();
+            if (cst.declaredType.has_value()) {
+                type = cst.declaredType.value();
             }
-            EmitLine_("const " + typeName + " " + varName + " = qbx64::String(\"" + escaped + "\");");
-            return;
+
+            std::string expr = GenExpr_(*cst.value);
+            if (type.IsString()) {
+                value = expr;
+            } else {
+                value = "static_cast<" + type.CppTypeName() + ">(" + expr + ")";
+            }
         }
 
-        if (symbol->constIsFloat) {
-            std::ostringstream ss;
-            ss.precision(std::numeric_limits<long double>::max_digits10);
-            ss << symbol->constFloat;
-            EmitLine_("const " + typeName + " " + varName + " = static_cast<" + typeName + ">(" + ss.str() + ");");
-            return;
-        }
-
-        if (type.IsUnsigned()) {
-            std::ostringstream ss;
-            ss << "const " << typeName << " " << varName << " = static_cast<" << typeName << ">(0x" << std::hex << std::uppercase
-               << static_cast<uint64_t>(symbol->constInt) << "ULL);";
-            EmitLine_(ss.str());
-            return;
-        }
-
-        if (symbol->constInt == std::numeric_limits<int64_t>::min()) {
-            EmitLine_("const " + typeName + " " + varName + " = static_cast<" + typeName + ">(0x8000000000000000ULL);");
-            return;
-        }
-
-        EmitLine_("const " + typeName + " " + varName + " = static_cast<" + typeName + ">(" + std::to_string(symbol->constInt) + "LL);");
+        constInlineScopes_.back()[CanonicalConstName_(cst.name)] = value;
     }
     inline void CodeGenerator::GenIf_(const IfStmt &) {}
     inline void CodeGenerator::GenSelect_(const SelectStmt &) {}
@@ -448,6 +395,7 @@ namespace qbx64 {
         EmitLine_("");
         EmitLine_("void " + subName + "() {");
         ++indentLevel_;
+        constInlineScopes_.push_back(constInlineScopes_.back());
         if (sub.body) {
             if (auto *block = dynamic_cast<const BlockStmt *>(sub.body.get())) {
                 GenBlock_(*block);
@@ -455,6 +403,7 @@ namespace qbx64 {
                 GenStmt_(*sub.body);
             }
         }
+        constInlineScopes_.pop_back();
         --indentLevel_;
         EmitLine_("}");
     }
@@ -465,6 +414,7 @@ namespace qbx64 {
         EmitLine_("");
         EmitLine_(returnType + " " + funcName + "() {");
         ++indentLevel_;
+        constInlineScopes_.push_back(constInlineScopes_.back());
         if (func.body) {
             if (auto *block = dynamic_cast<const BlockStmt *>(func.body.get())) {
                 GenBlock_(*block);
@@ -472,6 +422,7 @@ namespace qbx64 {
                 GenStmt_(*func.body);
             }
         }
+        constInlineScopes_.pop_back();
         EmitLine_("return {};");
         --indentLevel_;
         EmitLine_("}");
@@ -698,6 +649,10 @@ namespace qbx64 {
     }
 
     inline std::string CodeGenerator::GenVariable_(const VariableExpr &var) {
+        if (std::string inlined = ResolveConstInlineValue_(var.name); !inlined.empty()) {
+            return inlined;
+        }
+
         Symbol *symbol = symbols_.Lookup(var.name);
         if (!symbol && symbols_.RootScope()) {
             symbol = symbols_.RootScope()->LookupLocal(var.name);
@@ -739,14 +694,33 @@ namespace qbx64 {
         }
 
         if (symbol && symbol->kind == SymbolKind::Constant) {
-            std::string cleanName;
-            cleanName.reserve(symbol->name.size());
-            for (char ch : symbol->name) {
-                if (std::isalnum(static_cast<unsigned char>(ch)) || ch == '_') {
-                    cleanName.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(ch))));
+            const TypeRef &type = symbol->type ? *symbol->type : *BuiltinType::Single();
+            if (symbol->constIsStr || type.IsString()) {
+                std::string escaped;
+                for (char ch : symbol->constStr) {
+                    if (ch == '\\' || ch == '"') {
+                        escaped.push_back('\\');
+                    }
+                    escaped.push_back(ch);
                 }
+                return "qbx64::String(\"" + escaped + "\")";
             }
-            return "CONST_" + cleanName;
+            if (symbol->constIsFloat || type.kind == TypeRef::Kind::Single || type.kind == TypeRef::Kind::Double || type.kind == TypeRef::Kind::Float) {
+                std::ostringstream ss;
+                ss.precision(std::numeric_limits<long double>::max_digits10);
+                ss << symbol->constFloat;
+                return "static_cast<" + type.CppTypeName() + ">(" + ss.str() + ")";
+            }
+            if (type.IsUnsigned()) {
+                std::ostringstream ss;
+                ss << "static_cast<" << type.CppTypeName() << ">(0x" << std::hex << std::uppercase << static_cast<uint64_t>(symbol->constInt)
+                   << "ULL)";
+                return ss.str();
+            }
+            if (symbol->constInt == std::numeric_limits<int64_t>::min()) {
+                return "static_cast<" + type.CppTypeName() + ">(0x8000000000000000ULL)";
+            }
+            return "static_cast<" + type.CppTypeName() + ">(" + std::to_string(symbol->constInt) + "LL)";
         }
 
         if (symbol) {
@@ -893,6 +867,57 @@ namespace qbx64 {
 
     inline std::string CodeGenerator::GenCast_(const CastExpr &cast) {
         return "static_cast<" + cast.targetType.CppTypeName() + ">(" + GenExpr_(*cast.inner) + ")";
+    }
+
+    inline std::string CodeGenerator::CanonicalConstName_(std::string_view name) {
+        std::string out(name);
+        for (char &ch : out) {
+            ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+        }
+        return out;
+    }
+
+    inline std::string CodeGenerator::ResolveConstInlineValue_(std::string_view name) const {
+        auto lookup = [&](std::string_view key) -> std::string {
+            std::string canonical = CanonicalConstName_(key);
+            for (auto it = constInlineScopes_.rbegin(); it != constInlineScopes_.rend(); ++it) {
+                auto found = it->find(canonical);
+                if (found != it->end()) {
+                    return found->second;
+                }
+            }
+            return {};
+        };
+
+        if (std::string direct = lookup(name); !direct.empty()) {
+            return direct;
+        }
+
+        std::string base(name);
+        auto endsWith = [&](std::string_view suffix) {
+            return base.size() >= suffix.size() && base.compare(base.size() - suffix.size(), suffix.size(), suffix) == 0;
+        };
+        static const char *kTrimSuffixes[] = {"~&&", "~%%", "~&", "~%", "&&", "%%", "##", "$", "!", "#", "&", "%"};
+        for (const char *suffix : kTrimSuffixes) {
+            if (endsWith(suffix)) {
+                base.resize(base.size() - std::char_traits<char>::length(suffix));
+                break;
+            }
+        }
+
+        if (std::string found = lookup(base); !found.empty()) {
+            return found;
+        }
+
+        static const char *kSuffixes[] = {"%%", "~%%", "%", "~%", "&&", "~&&", "&", "~&", "!", "##", "#", "$"};
+        for (const char *suffix : kSuffixes) {
+            std::string candidate = base + suffix;
+            if (std::string found = lookup(candidate); !found.empty()) {
+                return found;
+            }
+        }
+
+        return {};
     }
 
     inline std::string CodeGenerator::MangleVar_(std::string_view name, const TypeRef &type) const {
