@@ -344,6 +344,8 @@ void sub_beep() {
 /// @param type The type of dialog box (see tinyfd_messageBox)
 /// @return returns the value returned by tinyfd_messageBox
 int gui_alert(const char *message, const char *title, const char *type) {
+    fprintf(stderr, "\nRuntime error: %s\n", message ? message : (title ? title : type));
+    fflush(stderr);
     return tinyfd_messageBox(title, message, type, "error", 1);
 }
 
