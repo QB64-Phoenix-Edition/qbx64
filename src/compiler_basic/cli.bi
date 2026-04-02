@@ -222,7 +222,7 @@ SUB CLI_ShowHelp
     needed = QBC_GetHelpText("qbx64", extraOpts, "", 0)
     IF needed > 0 THEN
         DIM helpRc AS LONG
-        helpBuf = SPACE$(needed)
+        helpBuf = SPACE$(needed + 1)
         helpRc = QBC_GetHelpText("qbx64", extraOpts, helpBuf, LEN(helpBuf))
         _ECHO __QBX64_CStrTrim(helpBuf)
     END IF

@@ -34,8 +34,6 @@
 
 namespace {
 
-    constexpr const char *kVersion = "0.1.0";
-
     void PrintUsage(const char *argv0) {
         (void)argv0; // Unused parameter
         int needed = QBC_GetHelpText("qbc", nullptr, nullptr, 0);
@@ -82,7 +80,15 @@ int main(int argc, char *argv[]) {
             return 0;
         }
         if (argUpper == "--VERSION" || argUpper == "-V") {
-            std::printf("qbc %s\n", kVersion);
+            int versionMajor = 0;
+            int versionMinor = 0;
+            int versionRevision = 0;
+            int needed = QBC_GetVersion(nullptr, 0, &versionMajor, &versionMinor, &versionRevision);
+            if (needed > 0) {
+                std::string versionText(static_cast<std::size_t>(needed) + 1, '\0');
+                QBC_GetVersion(versionText.data(), needed + 1, &versionMajor, &versionMinor, &versionRevision);
+                std::printf("qbc %s\n", versionText.c_str());
+            }
             return 0;
         }
 

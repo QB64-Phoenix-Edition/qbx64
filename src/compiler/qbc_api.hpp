@@ -1,6 +1,7 @@
 #pragma once
 
 #include "compiler.hpp"
+#include "version.hpp"
 
 #include <algorithm>
 #include <cstring>
@@ -79,6 +80,24 @@ int QBC_GetHelpText(const char *driverName, const char *extraOptions, char *outB
 
     int written = std::min(needed, outBufferMax - 1);
     std::memcpy(outBuffer, help.c_str(), static_cast<std::size_t>(written));
+    outBuffer[written] = '\0';
+    return written;
+}
+
+int QBC_GetVersion(char *outBuffer, int outBufferMax, int *majorOut, int *minorOut, int *revisionOut) {
+    if (majorOut)
+        *majorOut = qbx64::VersionMajor;
+    if (minorOut)
+        *minorOut = qbx64::VersionMinor;
+    if (revisionOut)
+        *revisionOut = qbx64::VersionRevision;
+
+    int needed = static_cast<int>(std::strlen(qbx64::VersionString));
+    if (outBuffer == nullptr || outBufferMax == 0)
+        return needed;
+
+    int written = std::min(needed, outBufferMax - 1);
+    std::memcpy(outBuffer, qbx64::VersionString, static_cast<std::size_t>(written));
     outBuffer[written] = '\0';
     return written;
 }
