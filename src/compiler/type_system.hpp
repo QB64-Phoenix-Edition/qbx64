@@ -117,3 +117,335 @@ namespace qbx64 {
     };
 
 } // namespace qbx64
+
+namespace qbx64 {
+
+    inline bool TypeRef::IsNumeric() const {
+        switch (kind) {
+        case Kind::Integer:
+        case Kind::Long:
+        case Kind::Integer64:
+        case Kind::Single:
+        case Kind::Double:
+        case Kind::Float:
+        case Kind::Byte:
+        case Kind::UnsignedByte:
+        case Kind::UnsignedInteger:
+        case Kind::UnsignedLong:
+        case Kind::UnsignedInteger64:
+        case Kind::Offset:
+        case Kind::UnsignedOffset:
+        case Kind::Bit:
+            return true;
+        default:
+            return false;
+        }
+    }
+
+    inline bool TypeRef::IsString() const {
+        return kind == Kind::String || kind == Kind::FixedString;
+    }
+
+    inline bool TypeRef::IsInteger() const {
+        switch (kind) {
+        case Kind::Integer:
+        case Kind::Long:
+        case Kind::Integer64:
+        case Kind::Byte:
+        case Kind::UnsignedByte:
+        case Kind::UnsignedInteger:
+        case Kind::UnsignedLong:
+        case Kind::UnsignedInteger64:
+        case Kind::Offset:
+        case Kind::UnsignedOffset:
+        case Kind::Bit:
+            return true;
+        default:
+            return false;
+        }
+    }
+
+    inline bool TypeRef::IsUnsigned() const {
+        switch (kind) {
+        case Kind::UnsignedByte:
+        case Kind::UnsignedInteger:
+        case Kind::UnsignedLong:
+        case Kind::UnsignedInteger64:
+        case Kind::UnsignedOffset:
+            return true;
+        default:
+            return false;
+        }
+    }
+
+    inline std::string TypeRef::CppTypeName() const {
+        switch (kind) {
+        case Kind::Integer:
+            return "int16_t";
+        case Kind::Long:
+            return "int32_t";
+        case Kind::Integer64:
+            return "int64_t";
+        case Kind::Single:
+            return "float";
+        case Kind::Double:
+            return "double";
+        case Kind::Float:
+            return "long double";
+        case Kind::String:
+        case Kind::FixedString:
+            return "qbx64::String";
+        case Kind::Byte:
+            return "int8_t";
+        case Kind::UnsignedByte:
+            return "uint8_t";
+        case Kind::UnsignedInteger:
+            return "uint16_t";
+        case Kind::UnsignedLong:
+            return "uint32_t";
+        case Kind::UnsignedInteger64:
+            return "uint64_t";
+        case Kind::Offset:
+            return "intptr_t";
+        case Kind::UnsignedOffset:
+            return "uintptr_t";
+        case Kind::Bit:
+            return "int64_t";
+        case Kind::UserType:
+            return "TYPE_" + userTypeName;
+        case Kind::Array:
+            return elementType ? ("std::vector<" + elementType->CppTypeName() + ">") : "std::vector<int32_t>";
+        default:
+            return "int32_t";
+        }
+    }
+
+    namespace BuiltinType {
+        inline std::shared_ptr<TypeRef> MakeBuiltin(TypeRef::Kind kind) {
+            auto type = std::make_shared<TypeRef>();
+            type->kind = kind;
+            return type;
+        }
+
+        inline std::shared_ptr<TypeRef> Integer() {
+            static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::Integer);
+            return type;
+        }
+        inline std::shared_ptr<TypeRef> Long() {
+            static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::Long);
+            return type;
+        }
+        inline std::shared_ptr<TypeRef> Integer64() {
+            static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::Integer64);
+            return type;
+        }
+        inline std::shared_ptr<TypeRef> Single() {
+            static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::Single);
+            return type;
+        }
+        inline std::shared_ptr<TypeRef> Double() {
+            static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::Double);
+            return type;
+        }
+        inline std::shared_ptr<TypeRef> Float() {
+            static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::Float);
+            return type;
+        }
+        inline std::shared_ptr<TypeRef> String() {
+            static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::String);
+            return type;
+        }
+        inline std::shared_ptr<TypeRef> Byte() {
+            static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::Byte);
+            return type;
+        }
+        inline std::shared_ptr<TypeRef> UnsignedByte() {
+            static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::UnsignedByte);
+            return type;
+        }
+        inline std::shared_ptr<TypeRef> UnsignedInt() {
+            static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::UnsignedInteger);
+            return type;
+        }
+        inline std::shared_ptr<TypeRef> UnsignedLong() {
+            static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::UnsignedLong);
+            return type;
+        }
+        inline std::shared_ptr<TypeRef> UnsignedInt64() {
+            static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::UnsignedInteger64);
+            return type;
+        }
+        inline std::shared_ptr<TypeRef> Offset() {
+            static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::Offset);
+            return type;
+        }
+        inline std::shared_ptr<TypeRef> UnsignedOff() {
+            static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::UnsignedOffset);
+            return type;
+        }
+        inline std::shared_ptr<TypeRef> Bit() {
+            static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::Bit);
+            return type;
+        }
+    } // namespace BuiltinType
+
+    inline DefaultTypeTable::DefaultTypeTable() {
+        for (std::shared_ptr<TypeRef> &type : table) {
+            type = BuiltinType::Single();
+        }
+    }
+
+    inline std::shared_ptr<TypeRef> DefaultTypeTable::For(char letter) const {
+        if (letter >= 'a' && letter <= 'z') {
+            letter = static_cast<char>(letter - 'a' + 'A');
+        }
+        if (letter < 'A' || letter > 'Z') {
+            return BuiltinType::Single();
+        }
+        return table[letter - 'A'];
+    }
+
+    inline void DefaultTypeTable::SetRange(char first, char last, std::shared_ptr<TypeRef> type) {
+        if (!type) {
+            return;
+        }
+        if (first > last) {
+            std::swap(first, last);
+        }
+        for (char c = first; c <= last; ++c) {
+            if (c >= 'A' && c <= 'Z') {
+                table[c - 'A'] = type;
+            }
+        }
+    }
+
+    inline const UserTypeField *UserTypeInfo::FindField(std::string_view fname) const {
+        for (const UserTypeField &field : fields) {
+            if (field.name == fname) {
+                return &field;
+            }
+        }
+        return nullptr;
+    }
+
+    inline TypeSystem::TypeSystem() = default;
+
+    inline std::string TypeSystem::TypeKey_(const TypeRef &ref) const {
+        std::string key = std::to_string(static_cast<int32_t>(ref.kind));
+        key += ":" + ref.userTypeName;
+        key += ":" + std::to_string(ref.fixedLength);
+        if (ref.elementType) {
+            key += ":elem=" + TypeKey_(*ref.elementType);
+        }
+        for (const TypeRef::Dimension &dim : ref.dimensions) {
+            key += ":" + std::to_string(dim.lower) + ":" + std::to_string(dim.upper);
+        }
+        return key;
+    }
+
+    inline std::shared_ptr<TypeRef> TypeSystem::Intern(const TypeRef &ref) {
+        std::string key = TypeKey_(ref);
+        for (const std::shared_ptr<TypeRef> &candidate : interned_) {
+            if (TypeKey_(*candidate) == key) {
+                return candidate;
+            }
+        }
+        auto stored = std::make_shared<TypeRef>(ref);
+        interned_.push_back(stored);
+        return stored;
+    }
+
+    inline void TypeSystem::RegisterUserType(UserTypeInfo info) {
+        userTypes_[info.name] = std::move(info);
+    }
+
+    inline const UserTypeInfo *TypeSystem::FindUserType(std::string_view name) const {
+        auto it = userTypes_.find(std::string(name));
+        return it == userTypes_.end() ? nullptr : &it->second;
+    }
+
+    inline std::shared_ptr<TypeRef> TypeSystem::MakeArray(std::shared_ptr<TypeRef> elemType, std::vector<TypeRef::Dimension> dims) {
+        TypeRef ref;
+        ref.kind = TypeRef::Kind::Array;
+        ref.elementType = std::move(elemType);
+        ref.dimensions = std::move(dims);
+        return Intern(ref);
+    }
+
+    inline std::shared_ptr<TypeRef> TypeSystem::TypeOfLiteral(const Token &tok) const {
+        switch (tok.kind) {
+        case TokenKind::IntegerLiteral:
+            return BuiltinType::Long();
+        case TokenKind::FloatLiteral:
+            return BuiltinType::Double();
+        case TokenKind::StringLiteral:
+            return BuiltinType::String();
+        default:
+            return BuiltinType::Single();
+        }
+    }
+
+    inline int TypeSystem::NumericRank(const TypeRef &type) const {
+        switch (type.kind) {
+        case TypeRef::Kind::Byte:
+        case TypeRef::Kind::UnsignedByte:
+        case TypeRef::Kind::Bit:
+            return 1;
+        case TypeRef::Kind::Integer:
+        case TypeRef::Kind::UnsignedInteger:
+            return 2;
+        case TypeRef::Kind::Long:
+        case TypeRef::Kind::UnsignedLong:
+        case TypeRef::Kind::Offset:
+        case TypeRef::Kind::UnsignedOffset:
+            return 3;
+        case TypeRef::Kind::Integer64:
+        case TypeRef::Kind::UnsignedInteger64:
+            return 4;
+        case TypeRef::Kind::Single:
+            return 5;
+        case TypeRef::Kind::Double:
+            return 6;
+        case TypeRef::Kind::Float:
+            return 7;
+        default:
+            return 0;
+        }
+    }
+
+    inline std::shared_ptr<TypeRef> TypeSystem::BinaryResultType(const TypeRef &left, TokenKind op, const TypeRef &right) const {
+        (void)op;
+        if (left.IsString() || right.IsString()) {
+            if (left.IsString() && right.IsString()) {
+                return BuiltinType::String();
+            }
+            return nullptr;
+        }
+        if (!left.IsNumeric() || !right.IsNumeric()) {
+            return nullptr;
+        }
+        return NumericRank(left) >= NumericRank(right) ? std::make_shared<TypeRef>(left) : std::make_shared<TypeRef>(right);
+    }
+
+    inline std::shared_ptr<TypeRef> TypeSystem::UnaryResultType(TokenKind op, const TypeRef &operand) const {
+        (void)op;
+        if (operand.IsNumeric()) {
+            return std::make_shared<TypeRef>(operand);
+        }
+        return nullptr;
+    }
+
+    inline bool TypeSystem::IsConvertible(const TypeRef &from, const TypeRef &to) const {
+        if (from.kind == to.kind) {
+            return true;
+        }
+        if (from.IsNumeric() && to.IsNumeric()) {
+            return true;
+        }
+        if (from.IsString() && to.IsString()) {
+            return true;
+        }
+        return false;
+    }
+
+} // namespace qbx64

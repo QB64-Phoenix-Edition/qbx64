@@ -414,6 +414,14 @@ namespace qbx64 {
         }
     };
 
+    struct EchoStmt final : Stmt {
+        std::optional<ExprPtr> value;
+
+        std::string_view NodeKind() const override {
+            return "Echo";
+        }
+    };
+
     // ── INPUT / LINE INPUT ────────────────────────────────────────────────────────
 
     struct InputStmt final : Stmt {

@@ -190,6 +190,7 @@ namespace qbx64 {
         KwExtFileExists,  // _FILEEXISTS
         KwExtDirExists,   // _DIREXISTS
         KwExtEnvironment, // _ENVIRONMENTCOUNT / _ENVIRONMENT$
+        KwExtEcho,        // _ECHO
         KwExtKeyDown,     // _KEYDOWN
         KwExtKeyhit,      // _KEYHIT
         KwExtMouseX,      // _MOUSEX / _MOUSEY etc.
@@ -553,6 +554,8 @@ namespace qbx64 {
             return "KwExtDirExists";
         case TokenKind::KwExtEnvironment:
             return "KwExtEnvironment";
+        case TokenKind::KwExtEcho:
+            return "KwExtEcho";
         case TokenKind::KwExtKeyDown:
             return "KwExtKeyDown";
         case TokenKind::KwExtKeyhit:

@@ -155,7 +155,115 @@ namespace qbx64 {
 
       private:
         std::unique_ptr<Scope> root_;
+        std::vector<std::unique_ptr<Scope>> ownedScopes_;
         std::vector<Scope *> scopeStack_; // stack[0] = root
     };
+
+} // namespace qbx64
+
+namespace qbx64 {
+
+  inline bool Scope::Declare(Symbol symbol) {
+    auto [it, inserted] = symbols_.emplace(symbol.name, std::move(symbol));
+    return inserted;
+  }
+
+  inline Symbol *Scope::LookupLocal(std::string_view name) {
+    auto it = symbols_.find(std::string(name));
+    return it == symbols_.end() ? nullptr : &it->second;
+  }
+
+  inline const Symbol *Scope::LookupLocal(std::string_view name) const {
+    auto it = symbols_.find(std::string(name));
+    return it == symbols_.end() ? nullptr : &it->second;
+  }
+
+  inline Symbol *Scope::Lookup(std::string_view name) {
+    if (Symbol *local = LookupLocal(name)) {
+      return local;
+    }
+    return parent_ ? parent_->Lookup(name) : nullptr;
+  }
+
+  inline const Symbol *Scope::Lookup(std::string_view name) const {
+    if (const Symbol *local = LookupLocal(name)) {
+      return local;
+    }
+    return parent_ ? parent_->Lookup(name) : nullptr;
+  }
+
+  inline std::vector<const Symbol *> Scope::AllSymbols() const {
+    std::vector<const Symbol *> out;
+    out.reserve(symbols_.size());
+    for (const auto &[name, symbol] : symbols_) {
+      (void)name;
+      out.push_back(&symbol);
+    }
+    return out;
+  }
+
+  inline SymbolTable::SymbolTable() {
+    root_ = std::make_unique<Scope>("module", nullptr);
+    scopeStack_.push_back(root_.get());
+  }
+
+  inline Scope *SymbolTable::PushScope(std::string name) {
+    Scope *parent = CurrentScope();
+    auto child = std::make_unique<Scope>(std::move(name), parent);
+    Scope *raw = child.get();
+    ownedScopes_.push_back(std::move(child));
+    scopeStack_.push_back(raw);
+    return raw;
+  }
+
+  inline void SymbolTable::PopScope() {
+    if (scopeStack_.size() > 1) {
+      scopeStack_.pop_back();
+    }
+  }
+
+  inline Scope *SymbolTable::CurrentScope() {
+    return scopeStack_.empty() ? nullptr : scopeStack_.back();
+  }
+
+  inline const Scope *SymbolTable::CurrentScope() const {
+    return scopeStack_.empty() ? nullptr : scopeStack_.back();
+  }
+
+  inline Scope *SymbolTable::RootScope() {
+    return root_.get();
+  }
+
+  inline const Scope *SymbolTable::RootScope() const {
+    return root_.get();
+  }
+
+  inline bool SymbolTable::Declare(Symbol symbol) {
+    return CurrentScope() ? CurrentScope()->Declare(std::move(symbol)) : false;
+  }
+
+  inline Symbol *SymbolTable::Lookup(std::string_view name) {
+    return CurrentScope() ? CurrentScope()->Lookup(name) : nullptr;
+  }
+
+  inline const Symbol *SymbolTable::Lookup(std::string_view name) const {
+    return CurrentScope() ? CurrentScope()->Lookup(name) : nullptr;
+  }
+
+  inline Symbol *SymbolTable::LookupSubOrFunction(std::string_view name) {
+    Symbol *symbol = RootScope() ? RootScope()->LookupLocal(name) : nullptr;
+    if (!symbol) {
+      return nullptr;
+    }
+    return (symbol->kind == SymbolKind::Sub || symbol->kind == SymbolKind::Function) ? symbol : nullptr;
+  }
+
+  inline bool SymbolTable::DeclareShared(Symbol symbol) {
+    symbol.isShared = true;
+    if (!RootScope()->Declare(symbol)) {
+      return false;
+    }
+    return CurrentScope() == RootScope() || CurrentScope()->Declare(std::move(symbol));
+  }
 
 } // namespace qbx64

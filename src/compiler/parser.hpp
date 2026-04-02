@@ -73,6 +73,7 @@ namespace qbx64 {
         StmtPtr ParseDeclare_();
         StmtPtr ParseTypeDef_();
         StmtPtr ParsePrint_();
+        StmtPtr ParseEcho_();
         StmtPtr ParseInput_();
         StmtPtr ParseOpen_();
         StmtPtr ParseClose_();
@@ -89,6 +90,7 @@ namespace qbx64 {
         StmtPtr ParseGetPut_(bool isGet);
         StmtPtr ParseCall_();
         StmtPtr ParseAssignOrCall_(); // Ambiguous: could be assignment or sub call
+        StmtPtr ParseSystemLike_();
 
         // ── Expression parsers (precedence climbing) ──────────────────────────────
         ExprPtr ParseExpr_();
@@ -124,6 +126,11 @@ namespace qbx64 {
 
         SkipNewlines_();
         while (!Check_(TokenKind::Eof)) {
+            if (Peek_().IsMeta()) {
+                SyncToNextStatement_();
+                SkipNewlines_();
+                continue;
+            }
             StmtPtr stmt = ParseStatement_();
             if (stmt) {
                 tu.statements.push_back(std::move(stmt));
@@ -197,6 +204,8 @@ namespace qbx64 {
             return ParseConst_();
         case TokenKind::KwPrint:
             return ParsePrint_();
+        case TokenKind::KwExtEcho:
+            return ParseEcho_();
         case TokenKind::KwInput:
             return ParseInput_();
         case TokenKind::KwIf:
@@ -241,6 +250,9 @@ namespace qbx64 {
             return ParseGetPut_(false);
         case TokenKind::KwCall:
             return ParseCall_();
+        case TokenKind::KwSystem:
+        case TokenKind::KwEnd:
+            return ParseSystemLike_();
         default:
             return ParseAssignOrCall_();
         }
@@ -653,8 +665,18 @@ namespace qbx64 {
             else if (Match_(TokenKind::Semicolon))
                 item.sep = PrintItem::Separator::Semicolon;
             stmt->items.push_back(std::move(item));
-            if (!Check_(TokenKind::Comma) && !Check_(TokenKind::Semicolon))
+            if (stmt->items.back().sep == PrintItem::Separator::None)
                 break;
+        }
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseEcho_() {
+        Token start = Advance_();
+        auto stmt = std::make_unique<EchoStmt>();
+        stmt->location = start.location;
+        if (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon)) {
+            stmt->value = ParseExpr_();
         }
         return stmt;
     }
@@ -770,6 +792,22 @@ namespace qbx64 {
         return stmt;
     }
 
+    inline StmtPtr Parser::ParseSystemLike_() {
+        Token start = Advance_();
+        if (start.kind == TokenKind::KwSystem) {
+            auto stmt = std::make_unique<SystemStmt>();
+            stmt->location = start.location;
+            return stmt;
+        }
+
+        auto stmt = std::make_unique<EndStmt>();
+        stmt->location = start.location;
+        if (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon)) {
+            stmt->exitCode = ParseExpr_();
+        }
+        return stmt;
+    }
+
     inline StmtPtr Parser::ParseAssignOrCall_() {
         if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent)) {
             sink_.Error("expected statement", Peek_().location);
@@ -777,13 +815,16 @@ namespace qbx64 {
         }
 
         Token id = Advance_();
+        ExprPtr head;
+        auto var = std::make_unique<VariableExpr>();
+        var->location = id.location;
+        var->name = id.text;
+        head = ParsePostfix_(std::move(var));
+
         if (Match_(TokenKind::Eq)) {
             auto stmt = std::make_unique<AssignStmt>();
             stmt->location = id.location;
-            auto lv = std::make_unique<VariableExpr>();
-            lv->location = id.location;
-            lv->name = id.text;
-            stmt->lvalue = std::move(lv);
+            stmt->lvalue = std::move(head);
             stmt->rvalue = ParseExpr_();
             return stmt;
         }
@@ -791,7 +832,12 @@ namespace qbx64 {
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = id.location;
         stmt->name = id.text;
-        if (Match_(TokenKind::LParen)) {
+        if (auto *call = dynamic_cast<CallExpr *>(head.get())) {
+            stmt->name = call->name;
+            for (ExprPtr &arg : call->args) {
+                stmt->args.push_back(std::move(arg));
+            }
+        } else if (Match_(TokenKind::LParen)) {
             if (!Check_(TokenKind::RParen)) {
                 do {
                     stmt->args.push_back(ParseExpr_());
@@ -843,6 +889,56 @@ namespace qbx64 {
     }
 
     inline ExprPtr Parser::ParsePostfix_(ExprPtr base) {
+        while (base) {
+            if (Match_(TokenKind::LParen)) {
+                if (auto *var = dynamic_cast<VariableExpr *>(base.get())) {
+                    ExprPtr callOrIndex;
+                    std::vector<ExprPtr> args;
+                    if (!Check_(TokenKind::RParen)) {
+                        do {
+                            args.push_back(ParseExpr_());
+                        } while (Match_(TokenKind::Comma));
+                    }
+                    Expect_(TokenKind::RParen, "expected ')' after arguments");
+
+                    if (!args.empty() && Match_(TokenKind::Dot)) {
+                        auto index = std::make_unique<IndexExpr>();
+                        index->location = var->location;
+                        index->name = var->name;
+                        index->indices = std::move(args);
+
+                        Token memberTok = Expect_(TokenKind::Identifier, "expected member name after '.'");
+                        auto member = std::make_unique<MemberExpr>();
+                        member->location = memberTok.location;
+                        member->object = std::move(index);
+                        member->member = memberTok.text;
+                        base = std::move(member);
+                        continue;
+                    }
+
+                    auto call = std::make_unique<CallExpr>();
+                    call->location = var->location;
+                    call->name = var->name;
+                    call->args = std::move(args);
+                    base = std::move(call);
+                    continue;
+                }
+                sink_.Error("unexpected postfix arguments", Peek_().location);
+                return base;
+            }
+
+            if (Match_(TokenKind::Dot)) {
+                Token memberTok = Expect_(TokenKind::Identifier, "expected member name after '.'");
+                auto member = std::make_unique<MemberExpr>();
+                member->location = memberTok.location;
+                member->object = std::move(base);
+                member->member = memberTok.text;
+                base = std::move(member);
+                continue;
+            }
+
+            break;
+        }
         return base;
     }
 
@@ -898,19 +994,38 @@ namespace qbx64 {
     inline TypeRef Parser::ParseTypeRef_() {
         TypeRef t;
         Token k = Peek_();
-        if (Match_(TokenKind::KwInteger))
-            t.kind = TypeRef::Kind::Integer;
-        else if (Match_(TokenKind::KwLong))
-            t.kind = TypeRef::Kind::Long;
-        else if (Match_(TokenKind::KwSingle))
+        bool isUnsigned = Match_(TokenKind::KwExtUnsigned);
+
+        if (Match_(TokenKind::KwInteger)) {
+            t.kind = isUnsigned ? TypeRef::Kind::UnsignedInteger : TypeRef::Kind::Integer;
+        } else if (Match_(TokenKind::KwLong)) {
+            t.kind = isUnsigned ? TypeRef::Kind::UnsignedLong : TypeRef::Kind::Long;
+        } else if (Match_(TokenKind::KwSingle)) {
             t.kind = TypeRef::Kind::Single;
-        else if (Match_(TokenKind::KwDouble))
+        } else if (Match_(TokenKind::KwDouble)) {
             t.kind = TypeRef::Kind::Double;
-        else if (Match_(TokenKind::KwString))
+        } else if (Match_(TokenKind::KwString)) {
             t.kind = TypeRef::Kind::String;
-        else if (Match_(TokenKind::KwExtByte))
-            t.kind = TypeRef::Kind::Byte;
-        else if (Match_(TokenKind::KwAny)) {
+            if (Match_(TokenKind::Star)) {
+                Token lenTok = Expect_(TokenKind::IntegerLiteral, "Expected STRING * number/constant");
+                t.kind = TypeRef::Kind::FixedString;
+                t.fixedLength = static_cast<uint32_t>(lenTok.numericValue);
+            }
+        } else if (Match_(TokenKind::KwExtByte)) {
+            t.kind = isUnsigned ? TypeRef::Kind::UnsignedByte : TypeRef::Kind::Byte;
+        } else if (Match_(TokenKind::KwExtInteger64)) {
+            t.kind = isUnsigned ? TypeRef::Kind::UnsignedInteger64 : TypeRef::Kind::Integer64;
+        } else if (Match_(TokenKind::KwExtOffset)) {
+            t.kind = isUnsigned ? TypeRef::Kind::UnsignedOffset : TypeRef::Kind::Offset;
+        } else if (Match_(TokenKind::KwExtFloat)) {
+            t.kind = TypeRef::Kind::Float;
+        } else if (Match_(TokenKind::KwExtBit)) {
+            t.kind = TypeRef::Kind::Bit;
+            if (Match_(TokenKind::Star)) {
+                Token bitsTok = Expect_(TokenKind::IntegerLiteral, "Expected _BIT * number");
+                t.fixedLength = static_cast<uint32_t>(bitsTok.numericValue);
+            }
+        } else if (Match_(TokenKind::KwAny)) {
             t.kind = TypeRef::Kind::UserType;
             t.userTypeName = "ANY";
         } else {

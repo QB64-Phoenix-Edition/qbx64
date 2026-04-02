@@ -13,7 +13,9 @@
 //    errors reference the original .bas source line, not the generated file.
 
 #include <ostream>
+#include <sstream>
 #include <string>
+#include <cctype>
 
 #include "ast.hpp"
 #include "diagnostics.hpp"
@@ -128,5 +130,446 @@ namespace qbx64 {
         std::string MangleFunction_(std::string_view name) const;
         std::string MangleType_(std::string_view name) const;
     };
+
+} // namespace qbx64
+
+namespace qbx64 {
+
+    inline CodeGenerator::CodeGenerator(DiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types, CodeGenOptions opts)
+        : sink_(sink), symbols_(symbols), types_(types), opts_(std::move(opts)) {}
+
+    inline bool CodeGenerator::Generate(const TranslationUnit &tu, std::ostream &out) {
+        out_ = &out;
+        EmitPreamble_(tu);
+        EmitMainWrapper_();
+        for (const StmtPtr &stmt : tu.statements) {
+            if (stmt) {
+                GenStmt_(*stmt);
+            }
+        }
+        EmitEpilogue_();
+        return !sink_.HasErrors();
+    }
+
+    inline void CodeGenerator::Emit_(std::string_view text) {
+        (*out_) << text;
+    }
+
+    inline void CodeGenerator::EmitIndent_() {
+        for (int32_t i = 0; i < indentLevel_; ++i) {
+            (*out_) << "    ";
+        }
+    }
+
+    inline void CodeGenerator::EmitLine_(std::string_view text) {
+        EmitIndent_();
+        Emit_(text);
+        Emit_("\n");
+    }
+
+    inline void CodeGenerator::EmitLineDirective_(const SourceLocation &loc) {
+        if (!opts_.emitLineDirectives || !loc.IsValid()) {
+            return;
+        }
+        EmitLine_("#line " + std::to_string(loc.line) + " \"" + loc.file + "\"");
+    }
+
+    inline void CodeGenerator::EmitPreamble_(const TranslationUnit &) {
+        EmitLine_("#include \"qbx64.hpp\"");
+        EmitLine_("#include <cstdint>");
+        EmitLine_("#include <vector>");
+        EmitLine_("");
+
+        for (const Symbol *symbol : symbols_.RootScope()->AllSymbols()) {
+            if (!symbol || (symbol->kind != SymbolKind::Variable && symbol->kind != SymbolKind::Array)) {
+                continue;
+            }
+            std::string typeName = symbol->type ? symbol->type->CppTypeName() : std::string("int32_t");
+            std::string varName = MangleVar_(symbol->name, symbol->type ? *symbol->type : *BuiltinType::Long());
+            if (symbol->type && symbol->type->IsArray()) {
+                EmitLine_(typeName + " " + varName + ";");
+            } else if (symbol->type && symbol->type->kind == TypeRef::Kind::FixedString) {
+                EmitLine_(typeName + " " + varName + ";");
+                EmitLine_("static bool __init_" + varName + " = (qbx64::__qb64pe_init_fixed(&" + varName + ", " +
+                          std::to_string(symbol->type->fixedLength) + "), true);");
+            } else {
+                EmitLine_(typeName + " " + varName + "{};");
+            }
+        }
+        EmitLine_("");
+    }
+
+    inline void CodeGenerator::EmitMainWrapper_() {
+        EmitLine_("int main() {");
+        ++indentLevel_;
+    }
+
+    inline void CodeGenerator::EmitEpilogue_() {
+        EmitLine_("return 0;");
+        --indentLevel_;
+        EmitLine_("}");
+    }
+
+    inline void CodeGenerator::GenStmt_(const Stmt &stmt) {
+        EmitLineDirective_(stmt.location);
+        if (auto *dim = dynamic_cast<const DimStmt *>(&stmt)) {
+            GenDim_(*dim);
+        } else if (auto *print = dynamic_cast<const PrintStmt *>(&stmt)) {
+            GenPrint_(*print);
+        } else if (auto *echo = dynamic_cast<const EchoStmt *>(&stmt)) {
+            if (echo->value.has_value() && echo->value.value()) {
+                EmitLine_("qbx64::Console::Print(" + GenExpr_(*echo->value.value()) + ", true);");
+            } else {
+                EmitLine_("qbx64::Console::Print(qbx64::String(\"\"), true);");
+            }
+        } else if (auto *assign = dynamic_cast<const AssignStmt *>(&stmt)) {
+            GenAssign_(*assign);
+        } else if (auto *call = dynamic_cast<const CallStmt *>(&stmt)) {
+            GenCallStmt_(*call);
+        } else if (dynamic_cast<const SystemStmt *>(&stmt) || dynamic_cast<const EndStmt *>(&stmt)) {
+            EmitLine_("return 0;");
+        }
+    }
+
+    inline void CodeGenerator::GenBlock_(const BlockStmt &block) {
+        for (const StmtPtr &stmt : block.body) {
+            if (stmt) {
+                GenStmt_(*stmt);
+            }
+        }
+    }
+
+    inline void CodeGenerator::GenAssign_(const AssignStmt &assign) {
+        std::string lvalue = GenExpr_(*assign.lvalue);
+        std::string rvalue = GenExpr_(*assign.rvalue);
+        if (assign.lvalue && assign.lvalue->type && assign.lvalue->type->kind == TypeRef::Kind::Bit && assign.lvalue->type->fixedLength > 0) {
+            uint32_t bits = assign.lvalue->type->fixedLength;
+            if (assign.lvalue->type->IsUnsigned()) {
+                EmitLine_(lvalue + " = static_cast<int64_t>(qbx64::__qb64pe_norm_ubit(static_cast<uint64_t>(" + rvalue + "), " +
+                          std::to_string(bits) + "));");
+            } else {
+                EmitLine_(lvalue + " = qbx64::__qb64pe_norm_sbit(static_cast<int64_t>(" + rvalue + "), " + std::to_string(bits) + ");");
+            }
+            return;
+        }
+        EmitLine_(lvalue + " = " + rvalue + ";");
+    }
+
+    inline void CodeGenerator::GenDim_(const DimStmt &dim) {
+        for (const DimDecl &decl : dim.decls) {
+            if (decl.initializer.has_value() && decl.initializer.value()) {
+                std::string tempName = MangleVar_(decl.name, decl.type.kind == TypeRef::Kind::Unknown ? *BuiltinType::Single() : decl.type);
+                if (decl.type.kind == TypeRef::Kind::FixedString && decl.type.fixedLength > 0) {
+                    EmitLine_("qbx64::__qb64pe_assign_fixed(&" + tempName + ", " + std::to_string(decl.type.fixedLength) + ", " +
+                              GenExpr_(*decl.initializer.value()) + ");");
+                } else {
+                    EmitLine_(tempName + " = " + GenExpr_(*decl.initializer.value()) + ";");
+                }
+            } else if (!decl.dimensions.empty()) {
+                int64_t totalSize = 1;
+                for (const DimDecl::DimSpec &spec : decl.dimensions) {
+                    int64_t lower = 0;
+                    int64_t upper = 0;
+                    if (spec.lower.has_value() && spec.lower.value()) {
+                        if (auto *lit = dynamic_cast<IntLiteralExpr *>(spec.lower.value().get())) {
+                            lower = lit->value;
+                        }
+                    }
+                    if (spec.upper) {
+                        if (auto *lit = dynamic_cast<IntLiteralExpr *>(spec.upper.get())) {
+                            upper = lit->value;
+                        }
+                    }
+                    totalSize *= (upper - lower + 1);
+                }
+                std::string tempName = MangleVar_(decl.name, decl.type.kind == TypeRef::Kind::Unknown ? *BuiltinType::Single() : decl.type);
+                EmitLine_(tempName + ".assign(" + std::to_string(totalSize) + ", {});");
+            }
+        }
+    }
+
+    inline void CodeGenerator::GenConst_(const ConstStmt &) {}
+    inline void CodeGenerator::GenIf_(const IfStmt &) {}
+    inline void CodeGenerator::GenSelect_(const SelectStmt &) {}
+    inline void CodeGenerator::GenFor_(const ForStmt &) {}
+    inline void CodeGenerator::GenDoLoop_(const DoLoopStmt &) {}
+    inline void CodeGenerator::GenWhile_(const WhileStmt &) {}
+    inline void CodeGenerator::GenSubDef_(const SubDefStmt &) {}
+    inline void CodeGenerator::GenFunctionDef_(const FunctionDefStmt &) {}
+    inline void CodeGenerator::GenDeclare_(const DeclareStmt &) {}
+
+    inline void CodeGenerator::GenPrint_(const PrintStmt &print) {
+        if (print.items.empty()) {
+            EmitLine_("qbx64::Console::PrintNewline();");
+            return;
+        }
+        for (size_t i = 0; i < print.items.size(); ++i) {
+            const PrintItem &item = print.items[i];
+            if (item.expr) {
+                bool newline = (i + 1 == print.items.size()) && item.sep == PrintItem::Separator::None;
+                EmitLine_("qbx64::Console::Print(" + GenExpr_(*item.expr) + ", " + (newline ? "true" : "false") + ");");
+            }
+            if (item.sep == PrintItem::Separator::Comma) {
+                EmitLine_("qbx64::Console::PrintTab();");
+            }
+        }
+    }
+
+    inline void CodeGenerator::GenInput_(const InputStmt &) {}
+    inline void CodeGenerator::GenOpen_(const OpenStmt &) {}
+    inline void CodeGenerator::GenClose_(const CloseStmt &) {}
+    inline void CodeGenerator::GenCallStmt_(const CallStmt &call) {
+        std::ostringstream ss;
+        ss << MangleSub_(call.name) << "(";
+        for (size_t i = 0; i < call.args.size(); ++i) {
+            if (i) {
+                ss << ", ";
+            }
+            ss << GenExpr_(*call.args[i]);
+        }
+        ss << ");";
+        EmitLine_(ss.str());
+    }
+    inline void CodeGenerator::GenGetPut_(const GetPutStmt &) {}
+    inline void CodeGenerator::GenData_(const DataStmt &) {}
+    inline void CodeGenerator::GenRead_(const ReadStmt &) {}
+    inline void CodeGenerator::GenRestore_(const RestoreStmt &) {}
+    inline void CodeGenerator::GenLabel_(const LabelStmt &) {}
+    inline void CodeGenerator::GenGoto_(const GotoStmt &) {}
+    inline void CodeGenerator::GenGosub_(const GosubStmt &) {}
+    inline void CodeGenerator::GenReturn_(const ReturnStmt &) {}
+    inline void CodeGenerator::GenExit_(const ExitStmt &) {}
+    inline void CodeGenerator::GenEnd_(const EndStmt &) {}
+    inline void CodeGenerator::GenSwap_(const SwapStmt &) {}
+    inline void CodeGenerator::GenErase_(const EraseStmt &) {}
+    inline void CodeGenerator::GenOnError_(const OnErrorStmt &) {}
+    inline void CodeGenerator::GenResume_(const ResumeStmt &) {}
+    inline void CodeGenerator::GenError_(const ErrorStmt &) {}
+    inline void CodeGenerator::GenRandomize_(const RandomizeStmt &) {}
+
+    inline std::string CodeGenerator::GenExpr_(const Expr &expr) {
+        if (auto *lit = dynamic_cast<const IntLiteralExpr *>(&expr)) {
+            return GenIntLiteral_(*lit);
+        }
+        if (auto *lit = dynamic_cast<const FloatLiteralExpr *>(&expr)) {
+            return GenFloatLiteral_(*lit);
+        }
+        if (auto *lit = dynamic_cast<const StringLiteralExpr *>(&expr)) {
+            return GenStringLiteral_(*lit);
+        }
+        if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
+            return GenVariable_(*var);
+        }
+        if (auto *unary = dynamic_cast<const UnaryExpr *>(&expr)) {
+            return GenUnary_(*unary);
+        }
+        if (auto *bin = dynamic_cast<const BinaryExpr *>(&expr)) {
+            return GenBinary_(*bin);
+        }
+        if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
+            return GenCall_(*call);
+        }
+        if (auto *idx = dynamic_cast<const IndexExpr *>(&expr)) {
+            return GenIndex_(*idx);
+        }
+        if (auto *mem = dynamic_cast<const MemberExpr *>(&expr)) {
+            return GenMember_(*mem);
+        }
+        if (auto *cast = dynamic_cast<const CastExpr *>(&expr)) {
+            return GenCast_(*cast);
+        }
+        return "0";
+    }
+
+    inline std::string CodeGenerator::GenIntLiteral_(const IntLiteralExpr &lit) {
+        return std::to_string(lit.value);
+    }
+
+    inline std::string CodeGenerator::GenFloatLiteral_(const FloatLiteralExpr &lit) {
+        std::ostringstream ss;
+        ss << static_cast<double>(lit.value);
+        return ss.str();
+    }
+
+    inline std::string CodeGenerator::GenStringLiteral_(const StringLiteralExpr &lit) {
+        std::string escaped;
+        for (char ch : lit.value) {
+            if (ch == '\\' || ch == '"') {
+                escaped.push_back('\\');
+            }
+            escaped.push_back(ch);
+        }
+        return "qbx64::String(\"" + escaped + "\")";
+    }
+
+    inline std::string CodeGenerator::GenVariable_(const VariableExpr &var) {
+        return MangleVar_(var.name, var.type ? *var.type : *BuiltinType::Single());
+    }
+
+    inline std::string CodeGenerator::GenUnary_(const UnaryExpr &unary) {
+        std::string op = unary.op == TokenKind::Minus ? "-" : unary.op == TokenKind::Plus ? "+" : "~";
+        return "(" + op + GenExpr_(*unary.operand) + ")";
+    }
+
+    inline std::string CodeGenerator::GenBinary_(const BinaryExpr &bin) {
+        std::string op;
+        switch (bin.op) {
+        case TokenKind::Plus:
+            op = "+";
+            break;
+        case TokenKind::Minus:
+            op = "-";
+            break;
+        case TokenKind::Star:
+            op = "*";
+            break;
+        case TokenKind::Slash:
+            op = "/";
+            break;
+        case TokenKind::Eq:
+            op = "==";
+            break;
+        case TokenKind::NotEq:
+            op = "!=";
+            break;
+        case TokenKind::Lt:
+            op = "<";
+            break;
+        case TokenKind::LtEq:
+            op = "<=";
+            break;
+        case TokenKind::Gt:
+            op = ">";
+            break;
+        case TokenKind::GtEq:
+            op = ">=";
+            break;
+        default:
+            op = "+";
+            break;
+        }
+        return "(" + GenExpr_(*bin.left) + " " + op + " " + GenExpr_(*bin.right) + ")";
+    }
+
+    inline std::string CodeGenerator::GenCall_(const CallExpr &call) {
+        std::string upper = call.name;
+        for (char &ch : upper) {
+            ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+        }
+        if (upper == "LEN" && !call.args.empty()) {
+            if (call.args[0]->type && call.args[0]->type->IsArray()) {
+                return "static_cast<int32_t>(" + GenExpr_(*call.args[0]) + ".size())";
+            }
+            return "static_cast<int32_t>(" + GenExpr_(*call.args[0]) + ".Length())";
+        }
+
+        std::ostringstream ss;
+        ss << MangleFunction_(call.name) << "(";
+        for (size_t i = 0; i < call.args.size(); ++i) {
+            if (i) {
+                ss << ", ";
+            }
+            ss << GenExpr_(*call.args[i]);
+        }
+        ss << ")";
+        return ss.str();
+    }
+
+    inline std::string CodeGenerator::GenIndex_(const IndexExpr &idx) {
+        if (idx.indices.empty()) {
+            return MangleVar_(idx.name, idx.type ? *idx.type : *BuiltinType::Single());
+        }
+        return MangleVar_(idx.name, idx.type ? *idx.type : *BuiltinType::Single()) + "[static_cast<size_t>(" + GenExpr_(*idx.indices[0]) + ")]";
+    }
+
+    inline std::string CodeGenerator::GenMember_(const MemberExpr &mem) {
+        return GenExpr_(*mem.object) + "." + mem.member;
+    }
+
+    inline std::string CodeGenerator::GenCast_(const CastExpr &cast) {
+        return "static_cast<" + cast.targetType.CppTypeName() + ">(" + GenExpr_(*cast.inner) + ")";
+    }
+
+    inline std::string CodeGenerator::MangleVar_(std::string_view name, const TypeRef &type) const {
+        std::string prefix;
+        switch (type.kind) {
+        case TypeRef::Kind::Integer:
+            prefix = "INT16";
+            break;
+        case TypeRef::Kind::Long:
+            prefix = "INT32";
+            break;
+        case TypeRef::Kind::Integer64:
+            prefix = "INT64";
+            break;
+        case TypeRef::Kind::Single:
+            prefix = "FLOAT32";
+            break;
+        case TypeRef::Kind::Double:
+            prefix = "FLOAT64";
+            break;
+        case TypeRef::Kind::Float:
+            prefix = "FLOAT80";
+            break;
+        case TypeRef::Kind::String:
+        case TypeRef::Kind::FixedString:
+            prefix = "STRING";
+            break;
+        case TypeRef::Kind::Byte:
+            prefix = "INT8";
+            break;
+        case TypeRef::Kind::UnsignedByte:
+            prefix = "UINT8";
+            break;
+        case TypeRef::Kind::UnsignedInteger:
+            prefix = "UINT16";
+            break;
+        case TypeRef::Kind::UnsignedLong:
+            prefix = "UINT32";
+            break;
+        case TypeRef::Kind::UnsignedInteger64:
+            prefix = "UINT64";
+            break;
+        case TypeRef::Kind::Offset:
+            prefix = "OFFSET";
+            break;
+        case TypeRef::Kind::UnsignedOffset:
+            prefix = "UOFFSET";
+            break;
+        case TypeRef::Kind::Bit:
+            prefix = type.IsUnsigned() ? "UBIT" : "SBIT";
+            break;
+        case TypeRef::Kind::Array:
+            prefix = "ARRAY";
+            break;
+        case TypeRef::Kind::UserType:
+            prefix = "TYPE";
+            break;
+        default:
+            prefix = "UNKNOWN";
+            break;
+        }
+
+        std::string cleanName;
+        cleanName.reserve(name.size());
+        for (char ch : std::string(name)) {
+            if (std::isalnum(static_cast<unsigned char>(ch)) || ch == '_') {
+                cleanName.push_back(ch);
+            }
+        }
+        return "VAR_" + prefix + "_" + cleanName;
+    }
+
+    inline std::string CodeGenerator::MangleSub_(std::string_view name) const {
+        return "SUB_" + std::string(name);
+    }
+
+    inline std::string CodeGenerator::MangleFunction_(std::string_view name) const {
+        return "FUNC_" + std::string(name);
+    }
+
+    inline std::string CodeGenerator::MangleType_(std::string_view name) const {
+        return "TYPE_" + std::string(name);
+    }
 
 } // namespace qbx64

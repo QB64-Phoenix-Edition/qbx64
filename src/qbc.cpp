@@ -183,7 +183,9 @@ int main(int argc, char *argv[]) {
     }
 
     if (!result.ok) {
-        std::fprintf(stderr, "compilation failed with %d error(s)\n", result.errorCount);
+        if (!opts.quiet) {
+            std::fprintf(stderr, "compilation failed with %d error(s)\n", result.errorCount);
+        }
         return result.errorCount > 0 ? result.errorCount : 1;
     }
 
