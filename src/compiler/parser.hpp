@@ -61,6 +61,7 @@ namespace QBC {
         StmtPtr ParseBlock_(TokenKind terminator1, TokenKind terminator2 = TokenKind::Eof);
 
         StmtPtr ParseDim_(bool isRedim);
+        StmtPtr ParseOption_();
         StmtPtr ParseConst_();
         StmtPtr ParseIf_();
         StmtPtr ParseSelect_();
@@ -202,6 +203,8 @@ namespace QBC {
             return ParseDim_(true);
         case TokenKind::KwConst:
             return ParseConst_();
+        case TokenKind::KwOption:
+            return ParseOption_();
         case TokenKind::KwPrint:
             return ParsePrint_();
         case TokenKind::KwExtEcho:
@@ -332,10 +335,61 @@ namespace QBC {
         stmt->location = start.location;
         stmt->isRedim = isRedim;
 
+        if (isRedim) {
+            if (Match_(TokenKind::KwExtPreserve)) {
+                stmt->isPreserve = true;
+            } else if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
+                std::string upper = Peek_().text;
+                for (char &ch : upper) {
+                    ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                }
+                if (upper == "_PRESERVE") {
+                    Advance_();
+                    stmt->isPreserve = true;
+                }
+            }
+        }
+
         do {
             stmt->decls.push_back(ParseOneDimDecl_(isRedim));
         } while (Match_(TokenKind::Comma));
 
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseOption_() {
+        Token start = Advance_();
+
+        if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent)) {
+            sink_.Error("expected OPTION setting", Peek_().location);
+            return nullptr;
+        }
+
+        std::string setting = Advance_().text;
+        for (char &ch : setting) {
+            ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+        }
+
+        if (setting != "BASE") {
+            sink_.Error("only OPTION BASE is currently supported", start.location);
+            return nullptr;
+        }
+
+        auto stmt = std::make_unique<OptionBaseStmt>();
+        stmt->location = start.location;
+
+        Token valueTok = Peek_();
+        if (!Match_(TokenKind::IntegerLiteral)) {
+            sink_.Error("expected 0 or 1 after OPTION BASE", valueTok.location);
+            return stmt;
+        }
+
+        int64_t baseValue = static_cast<int64_t>(current_.numericValue);
+        if (baseValue != 0 && baseValue != 1) {
+            sink_.Error("OPTION BASE value must be 0 or 1", current_.location);
+            baseValue = 0;
+        }
+        stmt->base = static_cast<int32_t>(baseValue);
         return stmt;
     }
 
@@ -1004,8 +1058,20 @@ namespace QBC {
     }
 
     inline StmtPtr Parser::ParseErase_() {
-        sink_.Error("ERASE parsing not implemented yet", Peek_().location);
-        return nullptr;
+        Token start = Advance_();
+        auto stmt = std::make_unique<EraseStmt>();
+        stmt->location = start.location;
+
+        do {
+            Token nameTok = Peek_();
+            if (nameTok.kind != TokenKind::Identifier && nameTok.kind != TokenKind::FunctionIdent) {
+                sink_.Error("expected array name in ERASE", nameTok.location);
+                break;
+            }
+            stmt->arrays.push_back(Advance_().text);
+        } while (Match_(TokenKind::Comma));
+
+        return stmt;
     }
 
     inline StmtPtr Parser::ParseSwap_() {

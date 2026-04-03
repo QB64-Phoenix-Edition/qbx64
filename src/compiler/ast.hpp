@@ -259,9 +259,18 @@ namespace QBC {
     struct DimStmt final : Stmt {
         std::vector<DimDecl> decls;
         bool isRedim = false;
+        bool isPreserve = false;
 
         std::string_view NodeKind() const override {
             return "Dim";
+        }
+    };
+
+    struct OptionBaseStmt final : Stmt {
+        int32_t base = 0;
+
+        std::string_view NodeKind() const override {
+            return "OptionBase";
         }
     };
 

@@ -187,6 +187,7 @@ namespace QBC {
         KwExtSource,      // _SOURCE
         KwExtDest,        // _DEST
         KwExtFreeImage,   // _FREEIMAGE
+        KwExtPreserve,    // _PRESERVE
         KwExtTitle,       // _TITLE
         KwExtStartDir,    // _STARTDIR$
         KwExtFileExists,  // _FILEEXISTS
@@ -558,6 +559,8 @@ namespace QBC {
             return "KwExtDest";
         case TokenKind::KwExtFreeImage:
             return "KwExtFreeImage";
+        case TokenKind::KwExtPreserve:
+            return "KwExtPreserve";
         case TokenKind::KwExtTitle:
             return "KwExtTitle";
         case TokenKind::KwExtStartDir:

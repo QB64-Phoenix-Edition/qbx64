@@ -143,7 +143,7 @@ namespace QBC {
             SymbolTable symbols;
             TypeSystem types;
             pipelineSink.Clear();
-            if (!RunSemanticPhase_(parseRes.tu, pipelineSink, symbols, types)) {
+            if (!RunSemanticPhase_(parseRes.tu, pipelineSink, symbols, types, ppRes.metadata)) {
                 forwardDiagnostics(pipelineSink);
                 flushQuietDiagnostics();
                 res.errorCount = sink.ErrorCount();
@@ -499,8 +499,11 @@ namespace QBC {
             return res;
         }
 
-        bool RunSemanticPhase_(TranslationUnit &tu, CollectingDiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types) const {
-            SemanticAnalyzer analyzer(sink, symbols, types);
+        bool RunSemanticPhase_(TranslationUnit &tu, CollectingDiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types,
+                               const PreprocessMetadata &metadata) const {
+            SemanticAnalyzerOptions semOpts;
+            semOpts.defaultArraysDynamic = metadata.defaultArraysDynamic;
+            SemanticAnalyzer analyzer(sink, symbols, types, semOpts);
             return analyzer.Analyze(tu);
         }
 

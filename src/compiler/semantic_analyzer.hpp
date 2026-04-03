@@ -27,10 +27,14 @@
 
 namespace QBC {
 
+    struct SemanticAnalyzerOptions {
+        bool defaultArraysDynamic = true;
+    };
+
     class SemanticAnalyzer {
       public:
         // The analyser takes ownership of nothing; all objects are external.
-        SemanticAnalyzer(DiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types);
+        SemanticAnalyzer(DiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types, const SemanticAnalyzerOptions &opts = {});
 
         // Run the analysis pass over a parsed translation unit.
         // Returns true if no errors were emitted.
@@ -41,6 +45,8 @@ namespace QBC {
         SymbolTable &symbols_;
         TypeSystem &types_;
         DefaultTypeTable defaults_;
+        int32_t optionBase_ = 0;
+        bool defaultArraysDynamic_ = true;
 
         // Current SUB/FUNCTION return type (nullptr at module level)
         std::shared_ptr<TypeRef> returnType_;
@@ -55,6 +61,7 @@ namespace QBC {
         void AnalyzeStmt_(Stmt &stmt);
         void AnalyzeBlock_(BlockStmt &block);
         void AnalyzeDim_(DimStmt &dim);
+        void AnalyzeOptionBase_(OptionBaseStmt &opt);
         void AnalyzeConst_(ConstStmt &cst);
         void AnalyzeIf_(IfStmt &ifStmt);
         void AnalyzeSelect_(SelectStmt &sel);
@@ -67,6 +74,7 @@ namespace QBC {
         void AnalyzeTypeDef_(TypeDefStmt &td);
         void AnalyzePrint_(PrintStmt &print);
         void AnalyzeInput_(InputStmt &input);
+        void AnalyzeErase_(EraseStmt &eraseStmt);
         void AnalyzeOpen_(OpenStmt &open);
         void AnalyzeClose_(CloseStmt &close);
         void AnalyzeAssign_(AssignStmt &assign);
@@ -122,8 +130,8 @@ namespace QBC {
 
 namespace QBC {
 
-    inline SemanticAnalyzer::SemanticAnalyzer(DiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types)
-        : sink_(sink), symbols_(symbols), types_(types), defaults_(), returnType_(nullptr) {}
+    inline SemanticAnalyzer::SemanticAnalyzer(DiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types, const SemanticAnalyzerOptions &opts)
+        : sink_(sink), symbols_(symbols), types_(types), defaults_(), optionBase_(0), defaultArraysDynamic_(opts.defaultArraysDynamic), returnType_(nullptr) {}
 
     inline bool SemanticAnalyzer::Analyze(TranslationUnit &tu) {
         HoistDeclarations_(tu);
@@ -176,6 +184,8 @@ namespace QBC {
             AnalyzeBlock_(*block);
         } else if (auto *dim = dynamic_cast<DimStmt *>(&stmt)) {
             AnalyzeDim_(*dim);
+        } else if (auto *opt = dynamic_cast<OptionBaseStmt *>(&stmt)) {
+            AnalyzeOptionBase_(*opt);
         } else if (auto *cst = dynamic_cast<ConstStmt *>(&stmt)) {
             AnalyzeConst_(*cst);
         } else if (auto *print = dynamic_cast<PrintStmt *>(&stmt)) {
@@ -198,7 +208,17 @@ namespace QBC {
             AnalyzeTypeDef_(*typeDef);
         } else if (auto *input = dynamic_cast<InputStmt *>(&stmt)) {
             AnalyzeInput_(*input);
+        } else if (auto *eraseStmt = dynamic_cast<EraseStmt *>(&stmt)) {
+            AnalyzeErase_(*eraseStmt);
         }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeOptionBase_(OptionBaseStmt &opt) {
+        if (opt.base != 0 && opt.base != 1) {
+            sink_.Error("OPTION BASE value must be 0 or 1", opt.location);
+            opt.base = 0;
+        }
+        optionBase_ = opt.base;
     }
 
     inline void SemanticAnalyzer::AnalyzeBlock_(BlockStmt &block) {
@@ -293,7 +313,7 @@ namespace QBC {
                 std::vector<TypeRef::Dimension> dims;
                 dims.reserve(decl.dimensions.size());
                 for (DimDecl::DimSpec &spec : decl.dimensions) {
-                    int64_t lower = 0;
+                    int64_t lower = optionBase_;
                     int64_t upper = 0;
                     if (spec.lower.has_value() && spec.lower.value()) {
                         AnalyzeExpr_(*spec.lower.value());
@@ -312,11 +332,32 @@ namespace QBC {
                 type = types_.MakeArray(type, std::move(dims));
             }
 
-            Symbol symbol(decl.dimensions.empty() ? SymbolKind::Variable : SymbolKind::Array, decl.name, type, dim.location);
-            symbol.isStatic = decl.isStatic;
-            symbol.isShared = decl.isShared;
-            if (!symbols_.Declare(symbol)) {
-                sink_.Error("Duplicate definition of " + decl.name, dim.location);
+            if (dim.isRedim) {
+                Symbol *existing = symbols_.Lookup(decl.name);
+                if (!existing || existing->kind != SymbolKind::Array) {
+                    sink_.Error("REDIM requires an existing array", dim.location);
+                } else if (!type || !type->IsArray()) {
+                    sink_.Error("REDIM target must be an array", dim.location);
+                } else {
+                    if (existing->isStatic) {
+                        sink_.Error("REDIM is not allowed for static arrays", dim.location);
+                        continue;
+                    }
+                    if (dim.isPreserve && existing->type && existing->type->IsArray() && existing->type->dimensions.size() != type->dimensions.size()) {
+                        sink_.Error("REDIM _PRESERVE cannot change number of dimensions", dim.location);
+                    }
+                    existing->type = type;
+                }
+            } else {
+                Symbol symbol(decl.dimensions.empty() ? SymbolKind::Variable : SymbolKind::Array, decl.name, type, dim.location);
+                symbol.isStatic = decl.isStatic;
+                if (symbol.kind == SymbolKind::Array && !decl.isStatic && !defaultArraysDynamic_) {
+                    symbol.isStatic = true;
+                }
+                symbol.isShared = decl.isShared;
+                if (!symbols_.Declare(symbol)) {
+                    sink_.Error("Duplicate definition of " + decl.name, dim.location);
+                }
             }
 
             if (decl.initializer.has_value() && decl.initializer.value()) {
@@ -468,6 +509,15 @@ namespace QBC {
             }
             if (!param.hasDefault) {
                 sink_.Error("Missing argument for call", call.location);
+            }
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeErase_(EraseStmt &eraseStmt) {
+        for (const std::string &arrayName : eraseStmt.arrays) {
+            Symbol *symbol = symbols_.Lookup(arrayName);
+            if (!symbol || symbol->kind != SymbolKind::Array) {
+                sink_.Error("ERASE requires an existing array", eraseStmt.location);
             }
         }
     }

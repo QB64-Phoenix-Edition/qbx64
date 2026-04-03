@@ -39,6 +39,7 @@ namespace QBC {
 
     struct PreprocessMetadata {
         FormatPolicy formatPolicy = FormatPolicy::Default;
+        bool defaultArraysDynamic = true;
         std::vector<EmbeddedAsset> embeddedAssets;
         std::vector<VersionInfoEntry> versionInfo;
         std::vector<std::string> useLibraries;
@@ -72,6 +73,12 @@ namespace QBC {
             }
 
             result.ok = !sink_.HasErrors();
+            auto arraysMode = defines_.find("_DEFAULT_ARRAYS_DYNAMIC_");
+            if (arraysMode != defines_.end()) {
+                metadata_.defaultArraysDynamic = arraysMode->second != 0;
+            } else {
+                metadata_.defaultArraysDynamic = true;
+            }
             result.source = out.str();
             result.metadata = metadata_;
             return result;
@@ -138,6 +145,7 @@ namespace QBC {
 #endif
 
             defines_["_DEBUG_"] = 0;
+            defines_["_DEFAULT_ARRAYS_DYNAMIC_"] = 1;
             defines_["_ASSERTS_"] = 0;
             defines_["_CONSOLE_"] = 0;
             defines_["_SOCKETS_"] = 0;

@@ -62,6 +62,18 @@ The project is under active development. Key milestones achieved so far:
 - Using a `BYREF`-returning function inside `_IIF` is safe: selected branch value is used and no dangling-reference handling is required by user code.
 - `_IIF(...)` itself is not treated as a `BYREF`-assignable argument target.
 
+## Array Notes
+
+- `OPTION BASE 0|1` is parsed and applied to omitted lower bounds in subsequent array declarations.
+- `$STATIC` and `$DYNAMIC` control the default array mode used by semantic analysis.
+- Arrays declared while `$STATIC` is active are treated as static by default and `REDIM` is rejected for them.
+- `$DYNAMIC` restores the default dynamic-array behavior and allows later `REDIM` on arrays declared under that mode.
+- Multidimensional array declarations and indexing are supported with flattened storage codegen.
+- `LEN(array)` returns the flattened element count.
+- `LBOUND(array [, dim])` and `UBOUND(array [, dim])` are supported when bounds are available from declaration metadata.
+- `REDIM _PRESERVE` resizes existing arrays while preserving existing leading elements.
+- `ERASE array1, array2, ...` is parsed, validated, and clears dynamic array storage.
+
 ## How to Build
 
 ### Prerequisites
@@ -106,7 +118,7 @@ To compile a BASIC file, use the following command:
 
 ## Next Steps
 
-1. Complete `REDIM` and dynamic array behavior parity, including parser/symbol pipeline updates.
+1. Complete remaining dynamic-array parity details (`$STATIC/$DYNAMIC`, full `_PRESERVE` shape rules, runtime-compatible bound metadata updates).
 2. Continue replacing legacy TUI toolbox modules under `src/ide/tui/` with rewrite-native modules that support resize-aware layouts.
 3. Expand compile and QBasic smoke coverage for rewrite-only behaviors and keep the shell harness aligned with the rewrite compiler's optional debug artifacts.
 4. Keep generated C++ naming and source placement behavior aligned with the rewrite architecture (`random.cpp` near source input).

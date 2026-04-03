@@ -408,6 +408,8 @@ namespace QBC {
         EmitLineDirective_(stmt.location);
         if (auto *dim = dynamic_cast<const DimStmt *>(&stmt)) {
             GenDim_(*dim);
+        } else if (dynamic_cast<const OptionBaseStmt *>(&stmt)) {
+            // OPTION BASE is compile-time only; semantic analysis consumes it.
         } else if (auto *cst = dynamic_cast<const ConstStmt *>(&stmt)) {
             GenConst_(*cst);
         } else if (auto *print = dynamic_cast<const PrintStmt *>(&stmt)) {
@@ -432,6 +434,8 @@ namespace QBC {
             GenWhile_(*whileStmt);
         } else if (auto *call = dynamic_cast<const CallStmt *>(&stmt)) {
             GenCallStmt_(*call);
+        } else if (auto *eraseStmt = dynamic_cast<const EraseStmt *>(&stmt)) {
+            GenErase_(*eraseStmt);
         } else if (auto *sub = dynamic_cast<const SubDefStmt *>(&stmt)) {
             GenSubDef_(*sub);
         } else if (auto *func = dynamic_cast<const FunctionDefStmt *>(&stmt)) {
@@ -472,6 +476,42 @@ namespace QBC {
             if (!declSymbol && symbols_.RootScope()) {
                 declSymbol = symbols_.RootScope()->LookupLocal(decl.name);
             }
+
+            auto resolvedArraySize = [&](const std::vector<DimDecl::DimSpec> &fallbackSpecs) {
+                int64_t totalSize = 1;
+                if (declSymbol && declSymbol->type && declSymbol->type->IsArray() && !declSymbol->type->dimensions.empty()) {
+                    for (const TypeRef::Dimension &dimSpec : declSymbol->type->dimensions) {
+                        int64_t length = (dimSpec.upper - dimSpec.lower) + 1;
+                        if (length < 0) {
+                            length = 0;
+                        }
+                        totalSize *= length;
+                    }
+                    return totalSize;
+                }
+
+                for (const DimDecl::DimSpec &spec : fallbackSpecs) {
+                    int64_t lower = 0;
+                    int64_t upper = 0;
+                    if (spec.lower.has_value() && spec.lower.value()) {
+                        if (auto *lit = dynamic_cast<IntLiteralExpr *>(spec.lower.value().get())) {
+                            lower = lit->value;
+                        }
+                    }
+                    if (spec.upper) {
+                        if (auto *lit = dynamic_cast<IntLiteralExpr *>(spec.upper.get())) {
+                            upper = lit->value;
+                        }
+                    }
+                    int64_t length = (upper - lower) + 1;
+                    if (length < 0) {
+                        length = 0;
+                    }
+                    totalSize *= length;
+                }
+                return totalSize;
+            };
+
             TypeRef declaredType = decl.type.kind == TypeRef::Kind::Unknown ? *BuiltinType::Single() : decl.type;
             TypeRef storageType = (declSymbol && declSymbol->type) ? *declSymbol->type : declaredType;
             std::string tempName = MangleVar_(decl.name, storageType);
@@ -479,26 +519,7 @@ namespace QBC {
                 if (decl.dimensions.empty()) {
                     EmitLine_(declaredType.CppTypeName() + " " + tempName + "{};");
                 } else {
-                    int64_t totalSize = 1;
-                    for (const DimDecl::DimSpec &spec : decl.dimensions) {
-                        int64_t lower = 0;
-                        int64_t upper = 0;
-                        if (spec.lower.has_value() && spec.lower.value()) {
-                            if (auto *lit = dynamic_cast<IntLiteralExpr *>(spec.lower.value().get())) {
-                                lower = lit->value;
-                            }
-                        }
-                        if (spec.upper) {
-                            if (auto *lit = dynamic_cast<IntLiteralExpr *>(spec.upper.get())) {
-                                upper = lit->value;
-                            }
-                        }
-                        int64_t length = (upper - lower) + 1;
-                        if (length < 0) {
-                            length = 0;
-                        }
-                        totalSize *= length;
-                    }
+                    int64_t totalSize = resolvedArraySize(decl.dimensions);
                     EmitLine_("std::vector<" + declaredType.CppTypeName() + "> " + tempName + "(" + std::to_string(totalSize) + ");");
                 }
                 if (decl.type.kind == TypeRef::Kind::FixedString && decl.type.fixedLength > 0) {
@@ -514,23 +535,12 @@ namespace QBC {
                     EmitLine_(tempName + " = " + GenExpr_(*decl.initializer.value()) + ";");
                 }
             } else if (!decl.dimensions.empty()) {
-                int64_t totalSize = 1;
-                for (const DimDecl::DimSpec &spec : decl.dimensions) {
-                    int64_t lower = 0;
-                    int64_t upper = 0;
-                    if (spec.lower.has_value() && spec.lower.value()) {
-                        if (auto *lit = dynamic_cast<IntLiteralExpr *>(spec.lower.value().get())) {
-                            lower = lit->value;
-                        }
-                    }
-                    if (spec.upper) {
-                        if (auto *lit = dynamic_cast<IntLiteralExpr *>(spec.upper.get())) {
-                            upper = lit->value;
-                        }
-                    }
-                    totalSize *= (upper - lower + 1);
+                int64_t totalSize = resolvedArraySize(decl.dimensions);
+                if (dim.isRedim && dim.isPreserve) {
+                    EmitLine_(tempName + ".resize(" + std::to_string(totalSize) + ");");
+                } else {
+                    EmitLine_(tempName + ".assign(" + std::to_string(totalSize) + ", {});");
                 }
-                EmitLine_(tempName + ".assign(" + std::to_string(totalSize) + ", {});");
             }
         }
     }
@@ -1218,7 +1228,18 @@ namespace QBC {
 
     inline void CodeGenerator::GenSwap_(const SwapStmt &) {}
 
-    inline void CodeGenerator::GenErase_(const EraseStmt &) {}
+    inline void CodeGenerator::GenErase_(const EraseStmt &er) {
+        for (const std::string &arrayName : er.arrays) {
+            Symbol *symbol = symbols_.Lookup(arrayName);
+            if (!symbol || symbol->kind != SymbolKind::Array) {
+                continue;
+            }
+
+            const TypeRef &arrayType = symbol->type ? *symbol->type : *BuiltinType::Single();
+            std::string varName = MangleVar_(symbol->name, arrayType);
+            EmitLine_(varName + ".clear();");
+        }
+    }
 
     inline void CodeGenerator::GenOnError_(const OnErrorStmt &) {}
 
@@ -1482,8 +1503,85 @@ namespace QBC {
                 if (call.args.empty()) {
                     return base;
                 }
+
+                if (arrayType.IsArray() && !arrayType.dimensions.empty()) {
+                    std::string flatIndex;
+                    int32_t dimsCount = static_cast<int32_t>(arrayType.dimensions.size());
+                    for (int32_t i = 0; i < dimsCount; ++i) {
+                        const TypeRef::Dimension &dim = arrayType.dimensions[static_cast<std::size_t>(i)];
+                        int64_t extent = (dim.upper - dim.lower) + 1;
+                        if (extent < 1) {
+                            extent = 1;
+                        }
+
+                        std::string term;
+                        if (i < static_cast<int32_t>(call.args.size())) {
+                            term = "(static_cast<int64_t>(" + GenExpr_(*call.args[static_cast<std::size_t>(i)]) + ") - " + std::to_string(dim.lower) + ")";
+                        } else {
+                            term = "0";
+                        }
+
+                        int64_t stride = 1;
+                        for (int32_t j = i + 1; j < dimsCount; ++j) {
+                            const TypeRef::Dimension &nextDim = arrayType.dimensions[static_cast<std::size_t>(j)];
+                            int64_t nextExtent = (nextDim.upper - nextDim.lower) + 1;
+                            if (nextExtent < 1) {
+                                nextExtent = 1;
+                            }
+                            stride *= nextExtent;
+                        }
+
+                        if (stride > 1) {
+                            term = "(" + term + " * " + std::to_string(stride) + ")";
+                        }
+
+                        if (flatIndex.empty()) {
+                            flatIndex = term;
+                        } else {
+                            flatIndex += " + " + term;
+                        }
+                    }
+
+                    if (flatIndex.empty()) {
+                        flatIndex = "0";
+                    }
+
+                    return base + "[static_cast<size_t>(" + flatIndex + ")]";
+                }
+
                 return base + "[static_cast<size_t>(" + GenExpr_(*call.args[0]) + ")]";
             }
+        }
+
+        if ((upper == "LBOUND" || upper == "UBOUND") && !call.args.empty()) {
+            const Expr *arrayArg = call.args[0].get();
+            std::string arrayName;
+            if (auto *var = dynamic_cast<const VariableExpr *>(arrayArg)) {
+                arrayName = var->name;
+            } else if (auto *arrayCall = dynamic_cast<const CallExpr *>(arrayArg)) {
+                arrayName = arrayCall->name;
+            }
+
+            Symbol *symbol = arrayName.empty() ? nullptr : symbols_.Lookup(arrayName);
+            if (symbol && symbol->kind == SymbolKind::Array && symbol->type && symbol->type->IsArray()) {
+                int32_t dimIndex = 1;
+                if (call.args.size() >= 2) {
+                    if (auto *dimLit = dynamic_cast<const IntLiteralExpr *>(call.args[1].get())) {
+                        dimIndex = static_cast<int32_t>(dimLit->value);
+                    } else {
+                        return "0";
+                    }
+                }
+
+                if (dimIndex < 1 || static_cast<std::size_t>(dimIndex) > symbol->type->dimensions.size()) {
+                    return "0";
+                }
+
+                const TypeRef::Dimension &dim = symbol->type->dimensions[static_cast<std::size_t>(dimIndex - 1)];
+                return upper == "LBOUND" ? std::to_string(dim.lower) : std::to_string(dim.upper);
+            }
+
+            return "0";
         }
 
         if (upper == "LEN" && !call.args.empty()) {

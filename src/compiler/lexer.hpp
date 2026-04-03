@@ -641,6 +641,7 @@ namespace QBC {
             {"_SOURCE", TokenKind::KwExtSource},
             {"_DEST", TokenKind::KwExtDest},
             {"_FREEIMAGE", TokenKind::KwExtFreeImage},
+            {"_PRESERVE", TokenKind::KwExtPreserve},
             {"_TITLE", TokenKind::KwExtTitle},
             {"_FILEEXISTS", TokenKind::KwExtFileExists},
             {"_DIREXISTS", TokenKind::KwExtDirExists},
