@@ -91,15 +91,18 @@ namespace QBC {
         struct ConstValue {
             bool isString = false;
             bool isFloat = false;
+            bool isUnsigned = false;  // Track if this is an unsigned value
             std::string stringValue;
             long double floatValue = 0.0L;
             int64_t intValue = 0;
+            uint64_t uintValue = 0;
         };
 
         bool EvalConstExpr_(const Expr &expr, ConstValue &out, std::vector<std::string> &stack);
         bool EvalConstExpr_(const Expr &expr, ConstValue &out);
         bool ResolveFixedLength_(const TypeRef &typeRef, const SourceLocation &loc, int64_t &outLength);
         bool IsPrimitiveConstType_(const TypeRef &type) const;
+        bool IsUnsignedType_(const TypeRef &type) const;
         void StoreConstSymbolValue_(Symbol &symbol, const ConstValue &value);
         ConstValue CastConstValue_(const ConstValue &value, const TypeRef &target);
 
@@ -686,6 +689,7 @@ namespace QBC {
         if (auto *lit = dynamic_cast<const IntLiteralExpr *>(&expr)) {
             out = ConstValue{};
             out.intValue = lit->value;
+            out.uintValue = static_cast<uint64_t>(lit->value);
 
             if (lit->rawText.size() > 2 && lit->rawText[0] == '&') {
                 char basePrefix = static_cast<char>(std::toupper(static_cast<unsigned char>(lit->rawText[1])));
@@ -720,19 +724,31 @@ namespace QBC {
                         }
                     }
                     out.intValue = static_cast<int64_t>(raw);
+                    out.uintValue = raw;
                 }
             }
 
-            // Apply type suffix semantics for sign extension
+            // Apply type suffix semantics for sign extension and detect unsigned types
             if (!lit->numericSuffix.empty()) {
-                if (lit->numericSuffix == "~%%") {
+                if (lit->numericSuffix == "~%%" || lit->numericSuffix == "~~%%") {
+                    // Unsigned byte
+                    out.isUnsigned = (lit->numericSuffix == "~~%%");
                     out.intValue = static_cast<int64_t>(static_cast<uint8_t>(out.intValue));
-                } else if (lit->numericSuffix == "~%") {
+                    out.uintValue = static_cast<uint8_t>(out.intValue);
+                } else if (lit->numericSuffix == "~%" || lit->numericSuffix == "~~%") {
+                    // Unsigned integer
+                    out.isUnsigned = (lit->numericSuffix == "~~%");
                     out.intValue = static_cast<int64_t>(static_cast<uint16_t>(out.intValue));
-                } else if (lit->numericSuffix == "~&") {
+                    out.uintValue = static_cast<uint16_t>(out.intValue);
+                } else if (lit->numericSuffix == "~&" || lit->numericSuffix == "~~&") {
+                    // Unsigned long
+                    out.isUnsigned = (lit->numericSuffix == "~~&");
                     out.intValue = static_cast<int64_t>(static_cast<uint32_t>(out.intValue));
-                } else if (lit->numericSuffix == "~&&") {
-                    out.intValue = static_cast<int64_t>(static_cast<uint64_t>(out.intValue));
+                    out.uintValue = static_cast<uint32_t>(out.intValue);
+                } else if (lit->numericSuffix == "~&&" || lit->numericSuffix == "~~~&&") {
+                    // Unsigned 64-bit
+                    out.isUnsigned = (lit->numericSuffix == "~~~&&");
+                    out.uintValue = static_cast<uint64_t>(out.intValue);
                 } else if (lit->numericSuffix[0] == '%') {
                     // Integer (16-bit): sign-extend from 16 bits
                     int16_t val16 = static_cast<int16_t>(lit->value & 0xFFFF);
@@ -766,7 +782,7 @@ namespace QBC {
             if (upperName == "_PI") {
                 out = ConstValue{};
                 out.isFloat = true;
-                out.floatValue = QBC::func_pi();
+                out.floatValue = QBC::func_pi<double>();
                 out.intValue = static_cast<int64_t>(out.floatValue);
                 return true;
             }
@@ -884,10 +900,10 @@ namespace QBC {
 
             if (upper == "_PI") {
                 if (args.empty()) {
-                    return makeFloat(QBC::func_pi());
+                    return makeFloat(QBC::func_pi<double>());
                 }
                 if (needArgs(1)) {
-                    return makeFloat(QBC::func_pi(static_cast<double>(asFloat(args[0]))));
+                    return makeFloat(QBC::func_pi<double>(static_cast<double>(asFloat(args[0]))));  
                 }
                 return false;
             }
@@ -1034,13 +1050,22 @@ namespace QBC {
                 if (out.isFloat) {
                     out.floatValue = -out.floatValue;
                     out.intValue = static_cast<int64_t>(out.floatValue);
+                } else if (out.isUnsigned) {
+                    // Negation of unsigned: preserve uintValue (2's complement)
+                    out.uintValue = -out.uintValue;
+                    out.intValue = static_cast<int64_t>(out.uintValue);
                 } else {
                     out.intValue = -out.intValue;
                 }
                 return true;
             case TokenKind::KwNot:
                 out.isFloat = false;
-                out.intValue = ~out.intValue;
+                if (out.isUnsigned) {
+                    out.uintValue = ~out.uintValue;
+                    out.intValue = static_cast<int64_t>(out.uintValue);
+                } else {
+                    out.intValue = ~out.intValue;
+                }
                 return true;
             case TokenKind::KwExtNegate:
                 out.isFloat = false;
@@ -1110,14 +1135,22 @@ namespace QBC {
                 if (v.isFloat) {
                     return v.floatValue;
                 }
-                return static_cast<long double>(v.intValue);
+                return static_cast<long double>(v.isUnsigned ? v.uintValue : v.intValue);
             };
 
             auto asInt = [](const ConstValue &v) -> int64_t {
                 if (v.isFloat) {
                     return static_cast<int64_t>(v.floatValue);
                 }
-                return v.intValue;
+                // For unsigned values, return the int representation (may be negative if > INT64_MAX)
+                return v.isUnsigned ? static_cast<int64_t>(v.uintValue) : v.intValue;
+            };
+
+            auto asUint = [](const ConstValue &v) -> uint64_t {
+                if (v.isFloat) {
+                    return static_cast<uint64_t>(v.floatValue);
+                }
+                return v.isUnsigned ? v.uintValue : static_cast<uint64_t>(v.intValue);
             };
 
             bool useFloat = lhs.isFloat || rhs.isFloat;
@@ -1137,6 +1170,10 @@ namespace QBC {
                     out.isFloat = true;
                     out.floatValue = asFloat(lhs) + asFloat(rhs);
                     out.intValue = static_cast<int64_t>(out.floatValue);
+                } else if (lhs.isUnsigned || rhs.isUnsigned) {
+                    out.isUnsigned = true;
+                    out.uintValue = asUint(lhs) + asUint(rhs);
+                    out.intValue = static_cast<int64_t>(out.uintValue);
                 } else {
                     out.intValue = asInt(lhs) + asInt(rhs);
                 }
@@ -1149,6 +1186,10 @@ namespace QBC {
                     out.isFloat = true;
                     out.floatValue = asFloat(lhs) - asFloat(rhs);
                     out.intValue = static_cast<int64_t>(out.floatValue);
+                } else if (lhs.isUnsigned || rhs.isUnsigned) {
+                    out.isUnsigned = true;
+                    out.uintValue = asUint(lhs) - asUint(rhs);
+                    out.intValue = static_cast<int64_t>(out.uintValue);
                 } else {
                     out.intValue = asInt(lhs) - asInt(rhs);
                 }
@@ -1161,6 +1202,10 @@ namespace QBC {
                     out.isFloat = true;
                     out.floatValue = asFloat(lhs) * asFloat(rhs);
                     out.intValue = static_cast<int64_t>(out.floatValue);
+                } else if (lhs.isUnsigned || rhs.isUnsigned) {
+                    out.isUnsigned = true;
+                    out.uintValue = asUint(lhs) * asUint(rhs);
+                    out.intValue = static_cast<int64_t>(out.uintValue);
                 } else {
                     out.intValue = asInt(lhs) * asInt(rhs);
                 }
@@ -1177,13 +1222,25 @@ namespace QBC {
                 if (lhs.isString || rhs.isString) {
                     return false;
                 }
-                out.intValue = asInt(lhs) / asInt(rhs);
+                if (lhs.isUnsigned || rhs.isUnsigned) {
+                    out.isUnsigned = true;
+                    out.uintValue = asUint(lhs) / asUint(rhs);
+                    out.intValue = static_cast<int64_t>(out.uintValue);
+                } else {
+                    out.intValue = asInt(lhs) / asInt(rhs);
+                }
                 return true;
             case TokenKind::KwMod:
                 if (lhs.isString || rhs.isString) {
                     return false;
                 }
-                out.intValue = asInt(lhs) % asInt(rhs);
+                if (lhs.isUnsigned || rhs.isUnsigned) {
+                    out.isUnsigned = true;
+                    out.uintValue = asUint(lhs) % asUint(rhs);
+                    out.intValue = static_cast<int64_t>(out.uintValue);
+                } else {
+                    out.intValue = asInt(lhs) % asInt(rhs);
+                }
                 return true;
             case TokenKind::Caret: {
                 // Power operator: base ^ exponent
@@ -1198,7 +1255,12 @@ namespace QBC {
                     out.floatValue = result;
                     out.intValue = static_cast<int64_t>(result);
                 } else {
+                    // Integer power result
                     out.intValue = static_cast<int64_t>(result);
+                    out.uintValue = static_cast<uint64_t>(result);
+                    if (lhs.isUnsigned || rhs.isUnsigned) {
+                        out.isUnsigned = true;
+                    }
                 }
                 return true;
             }
@@ -1240,7 +1302,24 @@ namespace QBC {
                         cond = l > r;
                     if (bin->op == TokenKind::GtEq)
                         cond = l >= r;
+                } else if (lhs.isUnsigned || rhs.isUnsigned) {
+                    // Unsigned comparison path
+                    uint64_t l = asUint(lhs);
+                    uint64_t r = asUint(rhs);
+                    if (bin->op == TokenKind::Eq)
+                        cond = l == r;
+                    if (bin->op == TokenKind::NotEq)
+                        cond = l != r;
+                    if (bin->op == TokenKind::Lt)
+                        cond = l < r;
+                    if (bin->op == TokenKind::LtEq)
+                        cond = l <= r;
+                    if (bin->op == TokenKind::Gt)
+                        cond = l > r;
+                    if (bin->op == TokenKind::GtEq)
+                        cond = l >= r;
                 } else {
+                    // Signed comparison path
                     int64_t l = asInt(lhs);
                     int64_t r = asInt(rhs);
                     if (bin->op == TokenKind::Eq)
@@ -1260,19 +1339,37 @@ namespace QBC {
                 return true;
             }
             case TokenKind::KwAnd:
-                out.intValue = asInt(lhs) & asInt(rhs);
+                if (lhs.isUnsigned || rhs.isUnsigned) {
+                    out.isUnsigned = true;
+                    out.uintValue = asUint(lhs) & asUint(rhs);
+                    out.intValue = static_cast<int64_t>(out.uintValue);
+                } else {
+                    out.intValue = asInt(lhs) & asInt(rhs);
+                }
                 return true;
             case TokenKind::KwExtAndAlso:
                 out.intValue = QBC::OpAndAlso(asInt(lhs), asInt(rhs));
                 return true;
             case TokenKind::KwOr:
-                out.intValue = asInt(lhs) | asInt(rhs);
+                if (lhs.isUnsigned || rhs.isUnsigned) {
+                    out.isUnsigned = true;
+                    out.uintValue = asUint(lhs) | asUint(rhs);
+                    out.intValue = static_cast<int64_t>(out.uintValue);
+                } else {
+                    out.intValue = asInt(lhs) | asInt(rhs);
+                }
                 return true;
             case TokenKind::KwExtOrElse:
                 out.intValue = QBC::OpOrElse(asInt(lhs), asInt(rhs));
                 return true;
             case TokenKind::KwXor:
-                out.intValue = asInt(lhs) ^ asInt(rhs);
+                if (lhs.isUnsigned || rhs.isUnsigned) {
+                    out.isUnsigned = true;
+                    out.uintValue = asUint(lhs) ^ asUint(rhs);
+                    out.intValue = static_cast<int64_t>(out.uintValue);
+                } else {
+                    out.intValue = asInt(lhs) ^ asInt(rhs);
+                }
                 return true;
             case TokenKind::KwEqv:
                 out.intValue = QBC::OpEqv(asInt(lhs), asInt(rhs));
@@ -1334,12 +1431,29 @@ namespace QBC {
         }
     }
 
+    inline bool SemanticAnalyzer::IsUnsignedType_(const TypeRef &type) const {
+        switch (type.kind) {
+        case TypeRef::Kind::UnsignedByte:
+        case TypeRef::Kind::UnsignedInteger:
+        case TypeRef::Kind::UnsignedLong:
+        case TypeRef::Kind::UnsignedInteger64:
+        case TypeRef::Kind::UnsignedOffset:
+        case TypeRef::Kind::UnsignedBit:
+            return true;
+        default:
+            return false;
+        }
+    }
+
     inline void SemanticAnalyzer::StoreConstSymbolValue_(Symbol &symbol, const ConstValue &value) {
         symbol.constIsStr = value.isString;
         symbol.constIsFloat = value.isFloat && !value.isString;
         symbol.constStr = value.stringValue;
         symbol.constFloat = value.floatValue;
         symbol.constInt = value.intValue;
+        // Store unsigned flag: if unsigned, use uintValue; otherwise use intValue
+        symbol.constIsUnsigned = value.isUnsigned;
+        symbol.constUint = value.uintValue;
     }
 
     inline SemanticAnalyzer::ConstValue SemanticAnalyzer::CastConstValue_(const ConstValue &value, const TypeRef &target) {
@@ -1351,6 +1465,8 @@ namespace QBC {
                 out.stringValue = value.stringValue;
             } else if (value.isFloat) {
                 out.stringValue = std::to_string(static_cast<double>(value.floatValue));
+            } else if (value.isUnsigned) {
+                out.stringValue = std::to_string(value.uintValue);
             } else {
                 out.stringValue = std::to_string(value.intValue);
             }
@@ -1364,42 +1480,102 @@ namespace QBC {
         if (target.kind == TypeRef::Kind::Single || target.kind == TypeRef::Kind::Double || target.kind == TypeRef::Kind::Float) {
             out.isString = false;
             out.isFloat = true;
-            out.floatValue = value.isFloat ? value.floatValue : static_cast<long double>(value.intValue);
+            if (value.isFloat) {
+                out.floatValue = value.floatValue;
+            } else if (value.isUnsigned) {
+                out.floatValue = static_cast<long double>(value.uintValue);
+            } else {
+                out.floatValue = static_cast<long double>(value.intValue);
+            }
             out.intValue = static_cast<int64_t>(out.floatValue);
+            out.uintValue = static_cast<uint64_t>(out.floatValue);
             return out;
         }
 
         out.isString = false;
         out.isFloat = false;
-        int64_t baseInt = value.isFloat ? static_cast<int64_t>(value.floatValue) : value.intValue;
+        uint64_t baseUint = value.isFloat ? static_cast<uint64_t>(value.floatValue) : (value.isUnsigned ? value.uintValue : static_cast<uint64_t>(value.intValue));
+        int64_t baseSint = value.isFloat ? static_cast<int64_t>(value.floatValue) : (value.isUnsigned ? static_cast<int64_t>(value.uintValue) : value.intValue );
 
         switch (target.kind) {
-        case TypeRef::Kind::Byte:
-            out.intValue = static_cast<int64_t>(static_cast<int8_t>(baseInt));
+        case TypeRef::Kind::Byte: {
+            int8_t val = static_cast<int8_t>(baseSint);
+            out.intValue = static_cast<int64_t>(val);
+            out.uintValue = static_cast<uint64_t>(out.intValue);
+            out.isUnsigned = false;
             break;
-        case TypeRef::Kind::Integer:
-            out.intValue = static_cast<int64_t>(static_cast<int16_t>(baseInt));
+        }
+        case TypeRef::Kind::Integer: {
+            int16_t val = static_cast<int16_t>(baseSint);
+            out.intValue = static_cast<int64_t>(val);
+            out.uintValue = static_cast<uint64_t>(out.intValue);
+            out.isUnsigned = false;
             break;
-        case TypeRef::Kind::Long:
-            out.intValue = static_cast<int64_t>(static_cast<int32_t>(baseInt));
+        }
+        case TypeRef::Kind::Long: {
+            int32_t val = static_cast<int32_t>(baseSint);
+            out.intValue = static_cast<int64_t>(val);
+            out.uintValue = static_cast<uint64_t>(out.intValue);
+            out.isUnsigned = false;
             break;
+        }
         case TypeRef::Kind::Integer64:
-            out.intValue = static_cast<int64_t>(baseInt);
+            out.intValue = baseSint;
+            out.uintValue = static_cast<uint64_t>(baseSint);
+            out.isUnsigned = false;
             break;
-        case TypeRef::Kind::UnsignedByte:
-            out.intValue = static_cast<int64_t>(static_cast<uint8_t>(baseInt));
+        case TypeRef::Kind::UnsignedByte: {
+            uint8_t val = static_cast<uint8_t>(baseUint);
+            out.uintValue = val;
+            out.intValue = static_cast<int64_t>(val);
+            out.isUnsigned = true;
             break;
-        case TypeRef::Kind::UnsignedInteger:
-            out.intValue = static_cast<int64_t>(static_cast<uint16_t>(baseInt));
+        }
+        case TypeRef::Kind::UnsignedInteger: {
+            uint16_t val = static_cast<uint16_t>(baseUint);
+            out.uintValue = val;
+            out.intValue = static_cast<int64_t>(val);
+            out.isUnsigned = true;
             break;
-        case TypeRef::Kind::UnsignedLong:
-            out.intValue = static_cast<int64_t>(static_cast<uint32_t>(baseInt));
+        }
+        case TypeRef::Kind::UnsignedLong: {
+            uint32_t val = static_cast<uint32_t>(baseUint);
+            out.uintValue = val;
+            out.intValue = static_cast<int64_t>(val);
+            out.isUnsigned = true;
             break;
+        }
         case TypeRef::Kind::UnsignedInteger64:
-            out.intValue = static_cast<int64_t>(static_cast<uint64_t>(baseInt));
+            out.uintValue = baseUint;
+            out.intValue = static_cast<int64_t>(baseUint);
+            out.isUnsigned = true;
             break;
+        case TypeRef::Kind::Offset:
+            out.intValue = baseSint;
+            out.uintValue = static_cast<uint64_t>(baseSint);
+            out.isUnsigned = false;
+            break;
+        case TypeRef::Kind::UnsignedOffset:
+            out.uintValue = baseUint;
+            out.intValue = static_cast<int64_t>(baseUint);
+            out.isUnsigned = true;
+            break;
+        case TypeRef::Kind::Bit:
+            out.intValue = baseSint & 1;
+            out.uintValue = static_cast<uint64_t>(out.intValue);
+            out.isUnsigned = false;
+            break;
+        case TypeRef::Kind::UnsignedBit: {
+            uint64_t val = baseUint & 1;
+            out.uintValue = val;
+            out.intValue = static_cast<int64_t>(val);
+            out.isUnsigned = true;
+            break;
+        }
         default:
-            out.intValue = baseInt;
+            out.intValue = baseSint;
+            out.uintValue = baseUint;
+            out.isUnsigned = IsUnsignedType_(target);
             break;
         }
         return out;

@@ -48,81 +48,129 @@ namespace QBC {
         return QBC::ToQBBool(lhs || rhs);
     }
 
-    inline double func_rnd(float n = 1.0f) {
+    // Random number generator (runtime-only, cannot be constexpr)
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_rnd(T n = static_cast<T>(1.0)) noexcept {
         (void)n;
-        return static_cast<double>(std::rand()) / RAND_MAX;
+        return static_cast<T>(std::rand()) / RAND_MAX;
     }
 
-    inline double func_pi(double multiplier = 1.0) {
-        return std::acos(-1.0) * multiplier;
+    // Pi constant (runtime evaluation; cannot be constexpr due to acos)
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_pi(T multiplier = static_cast<T>(1.0)) noexcept {
+        return std::acos(static_cast<T>(-1.0)) * multiplier;
     }
 
-    inline double func_arcsec(double value) {
-        return std::acos(1.0 / value);
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_arcsec(T value) noexcept {
+        return std::acos(static_cast<T>(1.0) / value);
     }
 
-    inline double func_arccot(double value) {
-        return std::atan(1.0 / value);
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_arccot(T value) noexcept {
+        return std::atan(static_cast<T>(1.0) / value);
     }
 
-    inline double func_arccsc(double value) {
-        return std::asin(1.0 / value);
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_arccsc(T value) noexcept {
+        return std::asin(static_cast<T>(1.0) / value);
     }
 
-    inline double func_sech(double value) {
-        return 1.0 / std::cosh(value);
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_sech(T value) noexcept {
+        return static_cast<T>(1.0) / std::cosh(value);
     }
 
-    inline double func_csch(double value) {
-        return 1.0 / std::sinh(value);
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_csch(T value) noexcept {
+        return static_cast<T>(1.0) / std::sinh(value);
     }
 
-    inline double func_coth(double value) {
-        return 2.0 * std::exp(value) - 1.0;
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_coth(T value) noexcept {
+        return static_cast<T>(2.0) * std::exp(value) - static_cast<T>(1.0);
     }
 
-    inline double func_d2r(double value) {
-        return value * (func_pi() / 180.0);
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_d2r(T value) noexcept {
+        return value * (func_pi<T>() / static_cast<T>(180.0));
     }
 
-    inline double func_d2g(double value) {
-        return value * (10.0 / 9.0);
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_d2g(T value) noexcept {
+        return value * (static_cast<T>(10.0) / static_cast<T>(9.0));
     }
 
-    inline double func_r2d(double value) {
-        return value * (180.0 / func_pi());
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_r2d(T value) noexcept {
+        return value * (static_cast<T>(180.0) / func_pi<T>());
     }
 
-    inline double func_r2g(double value) {
-        return value * (func_pi() / 200.0);
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_r2g(T value) noexcept {
+        return value * (func_pi<T>() / static_cast<T>(200.0));
     }
 
-    inline double func_g2d(double value) {
-        return value * (9.0 / 10.0);
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_g2d(T value) noexcept {
+        return value * (static_cast<T>(9.0) / static_cast<T>(10.0));
     }
 
-    inline double func_g2r(double value) {
-        return (value * 200.0) / func_pi();
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_g2r(T value) noexcept {
+        return (value * static_cast<T>(200.0)) / func_pi<T>();
     }
 
-    inline double func_sec(double value) {
-        return 1.0 / std::cos(value);
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_sec(T value) noexcept {
+        return static_cast<T>(1.0) / std::cos(value);
     }
 
-    inline double func_csc(double value) {
-        return 1.0 / std::sin(value);
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_csc(T value) noexcept {
+        return static_cast<T>(1.0) / std::sin(value);
     }
 
-    inline double func_cot(double value) {
-        return 1.0 / std::tan(value);
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_cot(T value) noexcept {
+        return static_cast<T>(1.0) / std::tan(value);
     }
 
-    inline double func_root(double value, double degree) {
-        return std::pow(value, 1.0 / degree);
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_root(T value, T degree) noexcept {
+        return std::pow(value, static_cast<T>(1.0) / degree);
     }
 
-    inline double func_abs(double value) {
-        return std::fabs(value);
+    // Absolute value: templatized for all arithmetic types
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    static inline constexpr T func_abs(T value) noexcept {
+        if constexpr (std::is_floating_point_v<T>) {
+            // Note: std::fabs is not constexpr, so we handle sign manually
+            return value < 0 ? -value : value;
+        } else if constexpr (std::is_unsigned_v<T>) {
+            return value;  // Already unsigned
+        } else {
+            return value < 0 ? -value : value;
+        }
     }
 
     static inline constexpr int64_t func_sgn(double value) {
@@ -149,25 +197,37 @@ namespace QBC {
         }
     }
 
-    inline double func_round(double value) {
-        return std::round(value);
+    // Rounding functions: templatized for floating-point types
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    static inline constexpr T func_round(T value) noexcept {
+        // Simple constexpr rounding: truncate to nearest integer
+        T lower = std::floor(value);
+        T upper = lower + static_cast<T>(1.0);
+        return (value - lower) < (upper - value) ? lower : upper;
     }
 
-    inline double func_ceil(double value) {
-        return std::ceil(value);
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    static inline constexpr T func_ceil(T value) noexcept {
+        T floor_val = std::floor(value);
+        return (floor_val == value) ? value : (floor_val + static_cast<T>(1.0));
     }
 
-    inline uint32_t func_rgb32(int32_t r, int32_t g, int32_t b, int32_t a = 255) {
+    // RGBA color packing: compile-time constant safe
+    static inline constexpr uint32_t func_rgb32(int32_t r, int32_t g, int32_t b, int32_t a = 255) noexcept {
         return (static_cast<uint32_t>(a & 0xFF) << 24) | (static_cast<uint32_t>(r & 0xFF) << 16) | (static_cast<uint32_t>(g & 0xFF) << 8) |
                static_cast<uint32_t>(b & 0xFF);
     }
 
-    inline std::string func_chr(int32_t code) {
+    // Character from code point: string construction requires runtime
+    inline std::string func_chr(int32_t code) noexcept {
         char c = static_cast<char>(code);
         return std::string(1, c);
     }
 
-    inline int32_t func_asc(const std::string &s, intptr_t pos = 1) {
+    // ASCII code from string: runtime operation
+    inline int32_t func_asc(const std::string &s, intptr_t pos = 1) noexcept {
         if (pos < 1 || pos > static_cast<intptr_t>(s.size())) {
             return 0;
         }

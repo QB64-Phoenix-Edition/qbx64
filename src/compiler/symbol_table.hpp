@@ -75,10 +75,12 @@ namespace QBC {
         // For constants
         // The value is stored as the evaluated expression result:
         int64_t constInt = 0;
+        uint64_t constUint = 0;       // Separate unsigned value (like QB64-PE)
         long double constFloat = 0.0L;
         std::string constStr;
         bool constIsStr = false;
         bool constIsFloat = false;
+        bool constIsUnsigned = false;  // Track if this is an unsigned constant
 
         // For variables
         bool isShared = false;
