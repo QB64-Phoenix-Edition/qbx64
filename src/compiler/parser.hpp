@@ -335,6 +335,35 @@ namespace QBC {
         stmt->location = start.location;
         stmt->isRedim = isRedim;
 
+        bool stmtShared = false;
+        bool stmtStatic = false;
+        bool parsingModifiers = true;
+        auto matchDimModifier = [this](std::string_view expectedUpper) {
+            if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent)) {
+                return false;
+            }
+            std::string upper = Peek_().text;
+            for (char &ch : upper) {
+                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            }
+            if (upper == expectedUpper) {
+                Advance_();
+                return true;
+            }
+            return false;
+        };
+        while (parsingModifiers) {
+            if (Match_(TokenKind::KwShared) || matchDimModifier("SHARED")) {
+                stmtShared = true;
+                continue;
+            }
+            if (Match_(TokenKind::KwStatic) || matchDimModifier("STATIC")) {
+                stmtStatic = true;
+                continue;
+            }
+            parsingModifiers = false;
+        }
+
         if (isRedim) {
             if (Match_(TokenKind::KwExtPreserve)) {
                 stmt->isPreserve = true;
@@ -351,7 +380,10 @@ namespace QBC {
         }
 
         do {
-            stmt->decls.push_back(ParseOneDimDecl_(isRedim));
+            DimDecl decl = ParseOneDimDecl_(isRedim);
+            decl.isShared = stmtShared;
+            decl.isStatic = stmtStatic;
+            stmt->decls.push_back(std::move(decl));
         } while (Match_(TokenKind::Comma));
 
         return stmt;

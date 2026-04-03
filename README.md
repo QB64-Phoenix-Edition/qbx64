@@ -66,12 +66,14 @@ The project is under active development. Key milestones achieved so far:
 
 - `OPTION BASE 0|1` is parsed and applied to omitted lower bounds in subsequent array declarations.
 - `$STATIC` and `$DYNAMIC` control the default array mode used by semantic analysis.
+- `DIM STATIC ...` and `DIM SHARED ...` declaration modifiers are parsed and propagated into symbol metadata.
 - Arrays declared while `$STATIC` is active are treated as static by default and `REDIM` is rejected for them.
 - `$DYNAMIC` restores the default dynamic-array behavior and allows later `REDIM` on arrays declared under that mode.
 - Multidimensional array declarations and indexing are supported with flattened storage codegen.
 - `LEN(array)` returns the flattened element count.
 - `LBOUND(array [, dim])` and `UBOUND(array [, dim])` are supported when bounds are available from declaration metadata.
 - `REDIM _PRESERVE` resizes existing arrays while preserving existing leading elements.
+- `REDIM _PRESERVE` is constrained to QB-style shape safety: only the upper bound of the last dimension may change.
 - `ERASE array1, array2, ...` is parsed, validated, and clears dynamic array storage.
 
 ## How to Build
@@ -115,6 +117,7 @@ To compile a BASIC file, use the following command:
 - `-o3`: Enable high-level optimization (`-O3`) and LTO for generated C++ compilation.
 - `-z`: Do not delete the generated C++ source file after compilation.
 - `-f:*`: Legacy compatibility form accepted by the CLI for test harness compatibility.
+- `-f:FORMAT=<on|off>`: Overrides formatter policy for `ShouldFormat`-driven paths.
 
 ## Next Steps
 

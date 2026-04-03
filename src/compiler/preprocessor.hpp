@@ -619,7 +619,8 @@ namespace QBC {
                 std::string meta = Trim_(rest.substr(1));
                 std::string metaUpper = ToUpper_(meta);
                 if (metaUpper.rfind("INCLUDE", 0) == 0 || metaUpper == "STATIC" || metaUpper == "DYNAMIC" || metaUpper == "FORMAT" ||
-                    metaUpper.rfind("FORMAT:", 0) == 0) {
+                    metaUpper.rfind("FORMAT:", 0) == 0 || metaUpper.rfind("EMBED", 0) == 0 || metaUpper.rfind("EXEICON", 0) == 0 ||
+                    metaUpper.rfind("USELIBRARY", 0) == 0 || metaUpper.rfind("VERSIONINFO", 0) == 0) {
                     return meta;
                 }
                 return "";

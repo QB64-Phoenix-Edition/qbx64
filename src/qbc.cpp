@@ -119,6 +119,13 @@ int main(int argc, char *argv[]) {
 
             if (setting == "DEBUGINFO") {
                 opts.debugInfo = (valueUpper == "TRUE" || valueUpper == "1");
+            } else if (setting == "FORMAT") {
+                if (valueUpper == "OFF" || valueUpper == "NONE" || valueUpper == "DISABLE" || valueUpper == "DISABLED" || valueUpper == "FALSE" ||
+                    valueUpper == "0") {
+                    opts.formatPolicy = QBC::FormatPolicy::Disabled;
+                } else {
+                    opts.formatPolicy = QBC::FormatPolicy::Enabled;
+                }
             } else if (setting == "STRIPDEBUGSYMBOLS") {
                 // Phased: accepted but not yet implemented
             } else if (setting == "OPTIMIZATIONLEVEL") {

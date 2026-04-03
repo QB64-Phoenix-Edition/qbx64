@@ -343,8 +343,35 @@ namespace QBC {
                         sink_.Error("REDIM is not allowed for static arrays", dim.location);
                         continue;
                     }
-                    if (dim.isPreserve && existing->type && existing->type->IsArray() && existing->type->dimensions.size() != type->dimensions.size()) {
-                        sink_.Error("REDIM _PRESERVE cannot change number of dimensions", dim.location);
+                    bool preserveCompatible = true;
+                    if (dim.isPreserve && existing->type && existing->type->IsArray()) {
+                        const std::vector<TypeRef::Dimension> &oldDims = existing->type->dimensions;
+                        const std::vector<TypeRef::Dimension> &newDims = type->dimensions;
+                        if (oldDims.size() != newDims.size()) {
+                            sink_.Error("REDIM _PRESERVE cannot change number of dimensions", dim.location);
+                            preserveCompatible = false;
+                        } else if (!oldDims.empty()) {
+                            const std::size_t last = oldDims.size() - 1;
+                            for (std::size_t i = 0; i < oldDims.size(); ++i) {
+                                if (i < last) {
+                                    if (oldDims[i].lower != newDims[i].lower || oldDims[i].upper != newDims[i].upper) {
+                                        sink_.Error("REDIM _PRESERVE can only change upper bound of last dimension", dim.location);
+                                        preserveCompatible = false;
+                                        break;
+                                    }
+                                } else {
+                                    if (oldDims[i].lower != newDims[i].lower) {
+                                        sink_.Error("REDIM _PRESERVE cannot change lower bound of last dimension", dim.location);
+                                        preserveCompatible = false;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (!preserveCompatible) {
+                        continue;
                     }
                     existing->type = type;
                 }
