@@ -1,6 +1,7 @@
 #pragma once
 
 #include "compiler.hpp"
+#include "lexer.hpp"
 #include "version.hpp"
 #include <algorithm>
 #include <cstdint>
@@ -82,6 +83,20 @@ int QBC_GetHelpText(const char *driverName, const char *extraOptions, char *outB
     std::memcpy(outBuffer, help.c_str(), static_cast<std::size_t>(written));
     outBuffer[written] = '\0';
     return written;
+}
+
+int QBC_IsKeyword(const char *word, int wordLen) {
+    if (!word || wordLen <= 0) {
+        return 0;
+    }
+
+    std::string text(word, static_cast<std::size_t>(wordLen));
+    std::size_t nulPos = text.find('\0');
+    if (nulPos != std::string::npos) {
+        text.resize(nulPos);
+    }
+
+    return static_cast<int>(QBC::Lexer::ClassifyWord(text));
 }
 
 int32_t QBC_GetVersion(char *outBuffer, uint32_t outBufferMax, uint32_t *majorOut, uint32_t *minorOut, uint32_t *revisionOut) {

@@ -9,9 +9,9 @@ OPTION _EXPLICIT
 OPTION BASE 1
 
 '$INCLUDE:'compiler/qbc_api.bi'
-'$INCLUDE:'common/logger.bi'
-'$INCLUDE:'common/status.bi'
-'$INCLUDE:'common/cli.bi'
+'$INCLUDE:'ide/ide_logger.bi'
+'$INCLUDE:'ide/ide_status.bi'
+'$INCLUDE:'ide/ide_cli.bi'
 '$INCLUDE:'ide/ide_tui.bi'
 '$INCLUDE:'ide/ide_state.bi'
 '$INCLUDE:'ide/ide_buffer.bi'

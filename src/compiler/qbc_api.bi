@@ -3,6 +3,7 @@ $INCLUDEONCE
 DECLARE LIBRARY "qbc_api"
     FUNCTION QBC_Initialize% ()
     SUB QBC_Shutdown ()
+    FUNCTION QBC_IsKeyword& (word AS STRING, BYVAL wordLen AS LONG)
     FUNCTION QBC_GetHelpText& (driverName AS STRING, extraOptions AS STRING, outBuffer AS STRING, BYVAL outBufferMax AS LONG)
     FUNCTION QBC_GetVersion& (outBuffer AS STRING, BYVAL outBufferMax AS _UNSIGNED LONG, majorOut AS _UNSIGNED LONG, minorOut AS _UNSIGNED LONG, revisionOut AS _UNSIGNED LONG)
     FUNCTION QBC_CheckSyntax% (source AS STRING, BYVAL sourceLen AS LONG, diagOut AS STRING, BYVAL diagOutMax AS LONG)

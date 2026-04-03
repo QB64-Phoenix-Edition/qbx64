@@ -1,6 +1,6 @@
 $INCLUDEONCE
 
-'$INCLUDE:'logger.bi'
+'$INCLUDE:'ide_logger.bi'
 
 DIM SHARED CLI_SourceFile AS STRING
 DIM SHARED CLI_OutputFile AS STRING

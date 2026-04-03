@@ -3,7 +3,7 @@ $INCLUDEONCE
 '$INCLUDE:'ide_state.bi'
 '$INCLUDE:'ide_buffer.bi'
 '$INCLUDE:'ide_menu.bi'
-'$INCLUDE:'../common/keywords.bi'
+'$INCLUDE:'../compiler/qbc_api.bi'
 
 FUNCTION __IDERender_IsAlpha%% (ch AS STRING)
     DIM code AS LONG
@@ -21,6 +21,11 @@ FUNCTION __IDERender_IsDigit%% (ch AS STRING)
 
     code = ASC(ch)
     IF code >= 48 AND code <= 57 THEN __IDERender_IsDigit = _TRUE
+END FUNCTION
+
+FUNCTION __IDERender_KeywordClass% (word AS STRING)
+    IF LEN(word) = 0 THEN EXIT FUNCTION
+    __IDERender_KeywordClass = QBC_IsKeyword(word, LEN(word))
 END FUNCTION
 
 FUNCTION __IDERender_LineNumberDigits& ()
@@ -108,6 +113,7 @@ SUB __IDERender_DrawCodeLine (x AS LONG, y AS LONG, viewW AS LONG, lineText AS S
     DIM ch AS STRING
     DIM part AS STRING
     DIM upperPart AS STRING
+    DIM keywordClass AS LONG
 
     expanded = IDEBuffer_ExpandTabs(lineText)
     Tui_WriteAt x, y, SPACE$(viewW), TUI_CLR_TEXT, bg
@@ -147,7 +153,14 @@ SUB __IDERender_DrawCodeLine (x AS LONG, y AS LONG, viewW AS LONG, lineText AS S
                 END IF
             LOOP
             part = MID$(expanded, i, j - i)
-            __IDERender_DrawSpan x, y, part, i, scrollCol, viewW, TUI_CLR_META, bg
+            keywordClass = __IDERender_KeywordClass(part)
+            IF keywordClass = 3 THEN
+                __IDERender_DrawSpan x, y, part, i, scrollCol, viewW, TUI_CLR_META, bg
+            ELSEIF keywordClass = 1 _ORELSE keywordClass = 2 THEN
+                __IDERender_DrawSpan x, y, part, i, scrollCol, viewW, TUI_CLR_KEYWORD, bg
+            ELSE
+                __IDERender_DrawSpan x, y, part, i, scrollCol, viewW, TUI_CLR_SYMBOL, bg
+            END IF
             i = j
             _CONTINUE
         END IF
@@ -183,7 +196,13 @@ SUB __IDERender_DrawCodeLine (x AS LONG, y AS LONG, viewW AS LONG, lineText AS S
             IF upperPart = "REM" THEN
                 __IDERender_DrawSpan x, y, MID$(expanded, i), i, scrollCol, viewW, TUI_CLR_COMMENT, bg
                 EXIT SUB
-            ELSEIF Keywords_IsKeyword(part) THEN
+            ELSE
+                keywordClass = __IDERender_KeywordClass(part)
+            END IF
+
+            IF keywordClass = 3 THEN
+                __IDERender_DrawSpan x, y, part, i, scrollCol, viewW, TUI_CLR_META, bg
+            ELSEIF keywordClass = 1 _ORELSE keywordClass = 2 THEN
                 __IDERender_DrawSpan x, y, part, i, scrollCol, viewW, TUI_CLR_KEYWORD, bg
             ELSE
                 __IDERender_DrawSpan x, y, part, i, scrollCol, viewW, TUI_CLR_TEXT, bg

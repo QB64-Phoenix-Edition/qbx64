@@ -15,6 +15,7 @@
 
 #include "diagnostics.hpp"
 #include "token.hpp"
+#include "util.hpp"
 #include <cctype>
 #include <cstdint>
 #include <string>
@@ -23,6 +24,13 @@
 #include <vector>
 
 namespace QBC {
+
+    enum class KeywordClass : uint8_t {
+        None = 0,
+        Core = 1,
+        Extended = 2,
+        Meta = 3,
+    };
 
     class Lexer {
       public:
@@ -40,6 +48,9 @@ namespace QBC {
         // Produce all remaining tokens (including the final Eof) in one call.
         // Useful for testing and for IDEs that need a full token stream upfront.
         std::vector<Token> TokenizeAll();
+
+        // Fast keyword classifier for IDE services and tooling.
+        static KeywordClass ClassifyWord(std::string_view word);
 
         // Current source position (useful for parser error recovery).
         SourceLocation CurrentLocation() const;
@@ -176,6 +187,26 @@ namespace QBC {
                 break;
         }
         return out;
+    }
+
+    inline KeywordClass Lexer::ClassifyWord(std::string_view word) {
+        std::string_view trimmed = Util::Trim(word);
+        if (trimmed.empty()) {
+            return KeywordClass::None;
+        }
+
+        std::string upper = Util::ToUpper(trimmed);
+        TokenKind kind = LookupKeyword_(upper);
+        if (kind >= TokenKind::KwAlias && kind <= TokenKind::KwXor) {
+            return KeywordClass::Core;
+        }
+        if (kind >= TokenKind::KwExtAndAlso && kind <= TokenKind::KwExtBase64Dec) {
+            return KeywordClass::Extended;
+        }
+        if (kind >= TokenKind::MetaIf && kind <= TokenKind::MetaEmbed) {
+            return KeywordClass::Meta;
+        }
+        return KeywordClass::None;
     }
 
     inline SourceLocation Lexer::CurrentLocation() const {

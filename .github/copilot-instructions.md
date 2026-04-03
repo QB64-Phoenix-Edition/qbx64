@@ -80,12 +80,13 @@ Supported `-f` settings:
   - `og/qb64-sdl/` — Historical SDL-based QB64.
   - `og/qb64/` — Last "official" QB64 compiler.
   - `og/qb64pe/` — Latest QB64-PE. Used to **bootstrap** any remaining BASIC IDE code during transition. Its binary is `og/qb64pe/qb64pe` (or `.exe`).
-- `og/qbc/` — The original qbc C++ QB64 compiler, **read-only reference only**. Do not modify. Study this for algorithm and language coverage reference. Key directories:
-  - `og/qbc/src/` — Compiler pipeline: lexer, parser framework, binder, code generator.
-  - `og/qbc/language/` — Per-statement/function C++ runtime snippets (SDL1-based, must be ported to Raylib).
-  - `og/qbc/lib/zopfli/` — Zopfli/deflate implementation (can be salvaged into `lib/`).
-  - `og/qbc/data/` — Generated tables from the language/macro system.
-  - `og/qbc/obsolete/` — Legacy Bison/Flex parsers kept for historical reference.
+  - `og/compiler_basic/` — The old BASIC compiler modules (`.bi` files), kept as reference. No longer used in active compilation.
+  - `og/qbc/` — The original qbc C++ QB64 compiler, **read-only reference only**. Do not modify. Study this for algorithm and language coverage reference. Key directories:
+    - `og/qbc/src/` — Compiler pipeline: lexer, parser framework, binder, code generator.
+    - `og/qbc/language/` — Per-statement/function C++ runtime snippets (SDL1-based, must be ported to Raylib).
+    - `og/qbc/lib/zopfli/` — Zopfli/deflate implementation (can be salvaged into `lib/`).
+    - `og/qbc/data/` — Generated tables from the language/macro system.
+    - `og/qbc/obsolete/` — Legacy Bison/Flex parsers kept for historical reference.
 - `inc/` — QBX64 BASIC header (.bi) files.
   - `inc/internal/` — Internal auto-included files.
 - `lib/` — Third-party libraries and our C++20 runtime.
@@ -96,9 +97,8 @@ Supported `-f` settings:
 - `src/` — Compiler, IDE, and related sources.
   - `src/qbx64.bas` — Main entry point for the BASIC IDE.
   - `src/compiler/` — **C++20 compiler** (the primary, active compiler). Header-only pipeline plus a CLI driver. See *Compiler Architecture* below.
-  - `src/compiler_basic/` — **Temporary**: The old BASIC compiler modules (`.bi` files), kept until the C++ compiler reaches feature parity. Will be deleted once the ultimate test passes.
-  - `src/ide/` — BASIC IDE modules (`.bi` files).
-  - `src/ide/tui/` — TUI framework (rewritten; adapts to window resizes, no B&W modes).
+  - `src/ide/` — BASIC IDE modules (`.bi` files), including CLI, logger, status, and TUI framework.
+    - `src/ide/tui/` — TUI framework (rewritten; adapts to window resizes, no B&W modes).
 - `tests/` — Test suite. Contains `compile_tests/` and `qbasic_testcases/`. Add new tests to `compile_tests/` especially for features unique to QBX64.
 
 ## Reference Sources
@@ -254,6 +254,11 @@ Use `og/qbc/language/*.hh` as the authoritative catalog of which BASIC statement
   - **Variables**: `camelCase` (e.g., `current`, `tok`).
   - **Constants**: `CamelCase` for static/global constants (e.g., `MaxDepth`), `UPPER_SNAKE_CASE` for macros.
   - **Filenames**: `snake_case` matching the primary class (e.g., `semantic_analyzer.hpp`, `token.hpp`).
+- **C++ Standard Types (MANDATORY):**
+  - **Always use `<cstdint>` types:** `int8_t`, `uint8_t`, `int16_t`, `uint16_t`, `int32_t`, `uint32_t`, `int64_t`, `uint64_t`, `uintptr_t`, `std::size_t`.
+  - **Never use legacy types:** No `int`, `long`, `short`, `unsigned int`, etc. Exceptions: `char`, `signed char`, `unsigned char` for byte/character operations; `bool` for logical values; `float`, `double` for IEEE floats (not for fixed-width constraints).
+  - **Rationale:** Portable, unambiguous sizes across all platforms (Windows/macOS/Linux, x86-64/aarch64). Ensures binary compatibility and prevents subtle bugs from platform-dependent type sizes.
+  - **Generated code example:** `VAR_INT32_i` uses `int32_t i;`, `VAR_UINT64_result` uses `uint64_t result;`.
 - **Generated Code Naming (critical for BASIC variable uniqueness):**
   - Functions: `FUNC_MyFunction`
   - Subroutines: `SUB_MySub`
