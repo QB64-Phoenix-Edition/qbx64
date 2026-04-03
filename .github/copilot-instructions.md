@@ -154,6 +154,7 @@ The root `Makefile` orchestrates everything.
   ./tests/assert.sh ./tests/compile_tests.sh ./qbc <category>
   ```
 - Do not assume `internal/temp/compilelog.txt` is emitted. Test scripts must handle its absence.
+- Test naming hygiene: if a test file name or test directory name is unclear or misleading, rename it to a behavior-driven name when touching that test area.
 
 ## Runtime Architecture (C++20 & Raylib)
 

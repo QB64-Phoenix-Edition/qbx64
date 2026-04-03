@@ -71,6 +71,7 @@ The project is under active development. Key milestones achieved so far:
 - `$DYNAMIC` restores the default dynamic-array behavior and allows later `REDIM` on arrays declared under that mode.
 - Multidimensional array declarations and indexing are supported with flattened storage codegen.
 - `LEN(array)` returns the flattened element count.
+- `LEN(typeName)` returns the size of a data type in bytes (for example `LEN(_OFFSET)`, `LEN(_MEM)`, `LEN(MyUTD)`).
 - `LBOUND(array [, dim])` and `UBOUND(array [, dim])` are supported when bounds are available from declaration metadata.
 - `REDIM _PRESERVE` resizes existing arrays while preserving existing leading elements.
 - `REDIM _PRESERVE` is constrained to QB-style shape safety: only the upper bound of the last dimension may change.

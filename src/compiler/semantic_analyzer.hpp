@@ -99,6 +99,7 @@ namespace QBC {
         void AnalyzeCall_(CallExpr &call);
         void AnalyzeIndex_(IndexExpr &idx);
         void AnalyzeMember_(MemberExpr &mem);
+        bool TryResolveLenTypeToken_(std::string_view token, TypeRef &out) const;
 
         struct ConstValue {
             bool isString = false;
@@ -964,14 +965,35 @@ namespace QBC {
         for (char &ch : upper) {
             ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
         }
+
+        if (upper == "LEN") {
+            if (call.args.size() == 1) {
+                if (auto *var = dynamic_cast<VariableExpr *>(call.args[0].get())) {
+                    // LEN(typeName) extension: treat unresolved type-like token as a type query.
+                    if (!symbols_.Lookup(var->name)) {
+                        TypeRef resolved;
+                        if (TryResolveLenTypeToken_(var->name, resolved)) {
+                            var->type = types_.Intern(resolved);
+                            call.type = BuiltinType::Long();
+                            return;
+                        }
+                    }
+                }
+            }
+
+            for (ExprPtr &arg : call.args) {
+                if (arg) {
+                    AnalyzeExpr_(*arg);
+                }
+            }
+            call.type = BuiltinType::Long();
+            return;
+        }
+
         for (ExprPtr &arg : call.args) {
             if (arg) {
                 AnalyzeExpr_(*arg);
             }
-        }
-        if (upper == "LEN") {
-            call.type = BuiltinType::Long();
-            return;
         }
         if (upper == "_EMBEDDED$") {
             call.type = BuiltinType::String();
@@ -1046,6 +1068,49 @@ namespace QBC {
             return;
         }
         call.type = ResolveDefaultType_(call.name);
+    }
+
+    inline bool SemanticAnalyzer::TryResolveLenTypeToken_(std::string_view token, TypeRef &out) const {
+        std::string upper(token);
+        for (char &ch : upper) {
+            ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+        }
+
+        TypeRef t;
+        if (upper == "INTEGER") {
+            t.kind = TypeRef::Kind::Integer;
+        } else if (upper == "LONG") {
+            t.kind = TypeRef::Kind::Long;
+        } else if (upper == "_INTEGER64") {
+            t.kind = TypeRef::Kind::Integer64;
+        } else if (upper == "SINGLE") {
+            t.kind = TypeRef::Kind::Single;
+        } else if (upper == "DOUBLE") {
+            t.kind = TypeRef::Kind::Double;
+        } else if (upper == "_FLOAT") {
+            t.kind = TypeRef::Kind::Float;
+        } else if (upper == "STRING") {
+            t.kind = TypeRef::Kind::String;
+        } else if (upper == "_BYTE") {
+            t.kind = TypeRef::Kind::Byte;
+        } else if (upper == "_OFFSET") {
+            t.kind = TypeRef::Kind::Offset;
+        } else if (upper == "_MEM") {
+            t.kind = TypeRef::Kind::Mem;
+        } else {
+            if (types_.FindUserType(token)) {
+                t.kind = TypeRef::Kind::UserType;
+                t.userTypeName = std::string(token);
+            } else if (types_.FindUserType(upper)) {
+                t.kind = TypeRef::Kind::UserType;
+                t.userTypeName = upper;
+            } else {
+                return false;
+            }
+        }
+
+        out = std::move(t);
+        return true;
     }
 
     inline void SemanticAnalyzer::AnalyzeIndex_(IndexExpr &idx) {

@@ -136,6 +136,8 @@ namespace QBC {
         std::string GenIndex_(const IndexExpr &idx);
         std::string GenMember_(const MemberExpr &mem);
         std::string GenCast_(const CastExpr &cast);
+        bool TryResolveLenTypeToken_(std::string_view token, TypeRef &out) const;
+        std::string LenTypeSizeExpr_(const TypeRef &type) const;
 
         // ── Identifier mangling ────────────────────────────────────────────────────
         // Converts a BASIC identifier to a safe C++ identifier following the
@@ -1621,6 +1623,14 @@ namespace QBC {
         }
 
         if (upper == "LEN" && !call.args.empty()) {
+            if (auto *varArg = dynamic_cast<const VariableExpr *>(call.args[0].get())) {
+                if (!symbols_.Lookup(varArg->name)) {
+                    TypeRef resolved;
+                    if (TryResolveLenTypeToken_(varArg->name, resolved)) {
+                        return LenTypeSizeExpr_(resolved);
+                    }
+                }
+            }
             if (call.args[0]->type && call.args[0]->type->IsArray()) {
                 return "static_cast<int32_t>(" + GenExpr_(*call.args[0]) + ".size())";
             }
@@ -1928,6 +1938,59 @@ namespace QBC {
             }
         }
         return "TYPE_" + cleanName;
+    }
+
+    inline bool CodeGenerator::TryResolveLenTypeToken_(std::string_view token, TypeRef &out) const {
+        std::string upper(token);
+        for (char &ch : upper) {
+            ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+        }
+
+        TypeRef t;
+        if (upper == "INTEGER") {
+            t.kind = TypeRef::Kind::Integer;
+        } else if (upper == "LONG") {
+            t.kind = TypeRef::Kind::Long;
+        } else if (upper == "_INTEGER64") {
+            t.kind = TypeRef::Kind::Integer64;
+        } else if (upper == "SINGLE") {
+            t.kind = TypeRef::Kind::Single;
+        } else if (upper == "DOUBLE") {
+            t.kind = TypeRef::Kind::Double;
+        } else if (upper == "_FLOAT") {
+            t.kind = TypeRef::Kind::Float;
+        } else if (upper == "STRING") {
+            t.kind = TypeRef::Kind::String;
+        } else if (upper == "_BYTE") {
+            t.kind = TypeRef::Kind::Byte;
+        } else if (upper == "_OFFSET") {
+            t.kind = TypeRef::Kind::Offset;
+        } else if (upper == "_MEM") {
+            t.kind = TypeRef::Kind::Mem;
+        } else {
+            if (types_.FindUserType(token)) {
+                t.kind = TypeRef::Kind::UserType;
+                t.userTypeName = std::string(token);
+            } else if (types_.FindUserType(upper)) {
+                t.kind = TypeRef::Kind::UserType;
+                t.userTypeName = upper;
+            } else {
+                return false;
+            }
+        }
+
+        out = std::move(t);
+        return true;
+    }
+
+    inline std::string CodeGenerator::LenTypeSizeExpr_(const TypeRef &type) const {
+        if (type.kind == TypeRef::Kind::UserType) {
+            return "static_cast<int32_t>(sizeof(" + MangleType_(type.userTypeName) + "))";
+        }
+        if (type.kind == TypeRef::Kind::Mem) {
+            return "static_cast<int32_t>(sizeof(QBC::type_mem_block))";
+        }
+        return "static_cast<int32_t>(sizeof(" + type.CppTypeName() + "))";
     }
 
 } // namespace QBC
