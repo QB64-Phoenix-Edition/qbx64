@@ -210,6 +210,8 @@ namespace QBC {
             return ParseInput_();
         case TokenKind::KwIf:
             return ParseIf_();
+        case TokenKind::KwSelect:
+            return ParseSelect_();
         case TokenKind::KwFor:
             return ParseFor_();
         case TokenKind::KwDo:
@@ -391,6 +393,22 @@ namespace QBC {
         auto stmt = std::make_unique<IfStmt>();
         stmt->location = start.location;
 
+        auto parseIfBlockUntilBoundary = [this]() -> StmtPtr {
+            auto block = std::make_unique<BlockStmt>();
+            block->location = Peek_().location;
+            SkipNewlines_();
+            while (!Check_(TokenKind::Eof) && !Check_(TokenKind::KwElseIf) && !Check_(TokenKind::KwElse) && !Check_(TokenKind::KwEnd)) {
+                StmtPtr s = ParseStatement_();
+                if (s) {
+                    block->body.push_back(std::move(s));
+                } else {
+                    SyncToNextStatement_();
+                }
+                SkipNewlines_();
+            }
+            return block;
+        };
+
         IfBranch branch;
         branch.condition = ParseExpr_();
         if (Check_(TokenKind::KwThen))
@@ -398,11 +416,23 @@ namespace QBC {
 
         if (Check_(TokenKind::Newline) || Check_(TokenKind::Colon)) {
             SkipNewlines_();
-            branch.body = ParseBlock_(TokenKind::KwElse, TokenKind::KwEnd);
+            branch.body = parseIfBlockUntilBoundary();
             stmt->branches.push_back(std::move(branch));
+
+            while (Match_(TokenKind::KwElseIf)) {
+                IfBranch elseifBranch;
+                elseifBranch.condition = ParseExpr_();
+                if (Match_(TokenKind::KwThen)) {
+                    // Accept optional THEN for multiline ELSEIF, matching IF parser behavior.
+                }
+                SkipNewlines_();
+                elseifBranch.body = parseIfBlockUntilBoundary();
+                stmt->branches.push_back(std::move(elseifBranch));
+            }
 
             if (Match_(TokenKind::KwElse)) {
                 IfBranch elseBranch;
+                SkipNewlines_();
                 elseBranch.body = ParseBlock_(TokenKind::KwEnd, TokenKind::Eof);
                 stmt->branches.push_back(std::move(elseBranch));
             }

@@ -321,8 +321,16 @@ namespace QBC {
             }
         } else if (auto *assign = dynamic_cast<const AssignStmt *>(&stmt)) {
             GenAssign_(*assign);
+        } else if (auto *ifStmt = dynamic_cast<const IfStmt *>(&stmt)) {
+            GenIf_(*ifStmt);
+        } else if (auto *selectStmt = dynamic_cast<const SelectStmt *>(&stmt)) {
+            GenSelect_(*selectStmt);
         } else if (auto *forStmt = dynamic_cast<const ForStmt *>(&stmt)) {
             GenFor_(*forStmt);
+        } else if (auto *doLoopStmt = dynamic_cast<const DoLoopStmt *>(&stmt)) {
+            GenDoLoop_(*doLoopStmt);
+        } else if (auto *whileStmt = dynamic_cast<const WhileStmt *>(&stmt)) {
+            GenWhile_(*whileStmt);
         } else if (auto *call = dynamic_cast<const CallStmt *>(&stmt)) {
             GenCallStmt_(*call);
         } else if (auto *sub = dynamic_cast<const SubDefStmt *>(&stmt)) {
@@ -445,9 +453,117 @@ namespace QBC {
         constInlineScopes_.back()[CanonicalConstName_(cst.name)] = value;
     }
 
-    inline void CodeGenerator::GenIf_(const IfStmt &) {}
+    inline void CodeGenerator::GenIf_(const IfStmt &ifStmt) {
+        if (ifStmt.branches.empty()) {
+            return;
+        }
 
-    inline void CodeGenerator::GenSelect_(const SelectStmt &) {}
+        bool emittedAnyConditional = false;
+        for (const IfBranch &branch : ifStmt.branches) {
+            if (branch.condition) {
+                const std::string keyword = emittedAnyConditional ? "else if" : "if";
+                EmitLine_(keyword + " (" + GenExpr_(*branch.condition) + ") {");
+                {
+                    IndentGuard guard(*this);
+                    if (branch.body) {
+                        if (auto *block = dynamic_cast<const BlockStmt *>(branch.body.get())) {
+                            GenBlock_(*block);
+                        } else {
+                            GenStmt_(*branch.body);
+                        }
+                    }
+                }
+                EmitLine_("}");
+                emittedAnyConditional = true;
+            } else {
+                EmitLine_("else {");
+                {
+                    IndentGuard guard(*this);
+                    if (branch.body) {
+                        if (auto *block = dynamic_cast<const BlockStmt *>(branch.body.get())) {
+                            GenBlock_(*block);
+                        } else {
+                            GenStmt_(*branch.body);
+                        }
+                    }
+                }
+                EmitLine_("}");
+            }
+        }
+    }
+
+    inline void CodeGenerator::GenSelect_(const SelectStmt &sel) {
+        const std::string suffix = std::to_string(++tempCounter_);
+        const std::string testVar = "__select_value_" + suffix;
+        const std::string matchedVar = "__select_matched_" + suffix;
+
+        EmitLine_("{");
+        {
+            IndentGuard guard(*this);
+            EmitLine_("const auto " + testVar + " = " + GenExpr_(*sel.testExpr) + ";");
+            EmitLine_("bool " + matchedVar + " = false;");
+
+            auto opText = [](TokenKind op) -> const char * {
+                switch (op) {
+                case TokenKind::Eq:
+                    return "==";
+                case TokenKind::NotEq:
+                    return "!=";
+                case TokenKind::Lt:
+                    return "<";
+                case TokenKind::LtEq:
+                    return "<=";
+                case TokenKind::Gt:
+                    return ">";
+                case TokenKind::GtEq:
+                    return ">=";
+                default:
+                    return "==";
+                }
+            };
+
+            for (const CaseClause &clause : sel.cases) {
+                std::string cond;
+                if (clause.ranges.empty()) {
+                    cond = "!" + matchedVar;
+                } else {
+                    for (size_t i = 0; i < clause.ranges.size(); ++i) {
+                        const CaseClause::Range &range = clause.ranges[i];
+                        std::string rangeCond;
+                        if (range.isIs) {
+                            rangeCond = "(" + testVar + " " + std::string(opText(range.isOp)) + " " + GenExpr_(*range.low) + ")";
+                        } else if (range.high.has_value() && range.high.value()) {
+                            rangeCond = "((" + testVar + " >= " + GenExpr_(*range.low) + ") && (" + testVar + " <= " + GenExpr_(*range.high.value()) + "))";
+                        } else {
+                            rangeCond = "(" + testVar + " == " + GenExpr_(*range.low) + ")";
+                        }
+
+                        if (i == 0) {
+                            cond = rangeCond;
+                        } else {
+                            cond += " || " + rangeCond;
+                        }
+                    }
+                    cond = "(!" + matchedVar + " && (" + cond + "))";
+                }
+
+                EmitLine_("if (" + cond + ") {");
+                {
+                    IndentGuard clauseGuard(*this);
+                    EmitLine_(matchedVar + " = true;");
+                    if (clause.body) {
+                        if (auto *block = dynamic_cast<const BlockStmt *>(clause.body.get())) {
+                            GenBlock_(*block);
+                        } else {
+                            GenStmt_(*clause.body);
+                        }
+                    }
+                }
+                EmitLine_("}");
+            }
+        }
+        EmitLine_("}");
+    }
 
     inline void CodeGenerator::GenFor_(const ForStmt &forStmt) {
         auto inferTypeFromSuffix = [](std::string_view name) -> std::shared_ptr<TypeRef> {
@@ -526,9 +642,54 @@ namespace QBC {
         EmitLine_("}");
     }
 
-    inline void CodeGenerator::GenDoLoop_(const DoLoopStmt &) {}
+    inline void CodeGenerator::GenDoLoop_(const DoLoopStmt &doLoop) {
+        EmitLine_("while (true) {");
+        {
+            IndentGuard guard(*this);
+            if (doLoop.preCondition.has_value() && doLoop.preCondition.value()) {
+                const std::string cond = GenExpr_(*doLoop.preCondition.value());
+                if (doLoop.preIsWhile) {
+                    EmitLine_("if (!(" + cond + ")) break;");
+                } else {
+                    EmitLine_("if (" + cond + ") break;");
+                }
+            }
 
-    inline void CodeGenerator::GenWhile_(const WhileStmt &) {}
+            if (doLoop.body) {
+                if (auto *block = dynamic_cast<const BlockStmt *>(doLoop.body.get())) {
+                    GenBlock_(*block);
+                } else {
+                    GenStmt_(*doLoop.body);
+                }
+            }
+
+            if (doLoop.postCondition.has_value() && doLoop.postCondition.value()) {
+                const std::string cond = GenExpr_(*doLoop.postCondition.value());
+                if (doLoop.postIsWhile) {
+                    EmitLine_("if (!(" + cond + ")) break;");
+                } else {
+                    EmitLine_("if (" + cond + ") break;");
+                }
+            }
+        }
+        EmitLine_("}");
+    }
+
+    inline void CodeGenerator::GenWhile_(const WhileStmt &whl) {
+        const std::string cond = whl.condition ? GenExpr_(*whl.condition) : std::string("false");
+        EmitLine_("while (" + cond + ") {");
+        {
+            IndentGuard guard(*this);
+            if (whl.body) {
+                if (auto *block = dynamic_cast<const BlockStmt *>(whl.body.get())) {
+                    GenBlock_(*block);
+                } else {
+                    GenStmt_(*whl.body);
+                }
+            }
+        }
+        EmitLine_("}");
+    }
 
     inline void CodeGenerator::GenSubDef_(const SubDefStmt &sub) {
         std::string subName = MangleSub_(sub.name);

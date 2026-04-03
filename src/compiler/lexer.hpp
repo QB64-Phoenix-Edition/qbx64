@@ -591,6 +591,7 @@ namespace QBC {
             {"IMP", TokenKind::KwImp},
             {"INPUT", TokenKind::KwInput},
             {"INTEGER", TokenKind::KwInteger},
+            {"IS", TokenKind::KwIs},
             {"LET", TokenKind::KwLet},
             {"LONG", TokenKind::KwLong},
             {"LOOP", TokenKind::KwLoop},
