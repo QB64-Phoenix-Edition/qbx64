@@ -4427,7 +4427,7 @@ SUB CodegenCpp_Process
     PRINT #f, "#include " + CHR$(34) + "qbx_console.hpp" + CHR$(34)
     PRINT #f, ""
 
-    PRINT #f, "namespace QBC {"
+    PRINT #f, "namespace qbx64 {"
     PRINT #f, ""
 
     PRINT #f, "extern " + CHR$(34) + "C" + CHR$(34) + " void qbx_init_globals() {"
@@ -4461,17 +4461,17 @@ SUB CodegenCpp_Process
     PRINT #f, "return;"
     PRINT #f, "}"
 
-    PRINT #f, "static inline String func__compdate() {"
+    PRINT #f, "String func__compdate() {"
     PRINT #f, "return String(__DATE__);"
     PRINT #f, "}"
-    PRINT #f, "static inline String func__comptime() {"
+    PRINT #f, "String func__comptime() {"
     PRINT #f, "return String(__TIME__);"
     PRINT #f, "}"
-    PRINT #f, "static inline String func__compvers() {"
+    PRINT #f, "String func__compvers() {"
     PRINT #f, "return String(" + CHR$(34) + __CodegenCpp_EscapeString("QBX64 v" + compilerVersion) + CHR$(34) + ");"
     PRINT #f, "}"
     PRINT #f, ""
-    PRINT #f, "} // namespace QBC"
+    PRINT #f, "} // namespace qbx64"
 
     CLOSE #f
 END SUB

@@ -7,9 +7,8 @@ DIM SHARED CLI_OutputFile AS STRING
 DIM SHARED CLI_NoIDE AS _BYTE
 DIM SHARED CLI_ConsoleMode AS _BYTE
 DIM SHARED CLI_Quiet AS _BYTE
-DIM SHARED CLI_ShowWarnings AS _BYTE
 DIM SHARED CLI_Help AS _BYTE
-DIM SHARED CLI_Version AS _BYTE
+DIM SHARED CLI_Verbose AS _BYTE
 DIM SHARED CLI_KeepCPP AS _BYTE
 DIM SHARED CLI_Optimize AS _BYTE
 DIM SHARED CLI_FormatMode AS _BYTE
@@ -21,14 +20,6 @@ DIM SHARED CLI_FormatAutoLayout AS _BYTE
 DIM SHARED CLI_FormatKeywordStyle AS LONG
 
 SUB __CLI_InitDefaults
-    CLI_Help = _FALSE
-    CLI_Quiet = _FALSE
-    CLI_ShowWarnings = _FALSE
-    CLI_Version = _FALSE
-    CLI_NoIDE = _FALSE
-    CLI_ConsoleMode = _FALSE
-    CLI_KeepCPP = _FALSE
-    CLI_Optimize = _FALSE
     CLI_FormatMode = _FALSE
     CLI_SyntaxMode = _FALSE
     CLI_FormatAutoIndent = _FALSE
@@ -151,11 +142,9 @@ SUB CLI_Parse
             CLI_NoIDE = _TRUE
         ELSEIF argUpper = "-Q" THEN
             CLI_Quiet = _TRUE
-        ELSEIF argUpper = "-V" _ORELSE argUpper = "--VERSION" THEN
-            CLI_Version = _TRUE
-        ELSEIF argUpper = "-W" THEN
-            CLI_ShowWarnings = _TRUE
-        ELSEIF argUpper = "-Z" _ORELSE argUpper = "-Z0" _ORELSE argUpper = "-Z1" THEN
+        ELSEIF argUpper = "-V" _ORELSE argUpper = "--VERBOSE" THEN
+            CLI_Verbose = _TRUE
+        ELSEIF argUpper = "-Z" THEN
             CLI_KeepCPP = _TRUE
         ELSEIF argUpper = "-O3" THEN
             CLI_Optimize = _TRUE
@@ -173,7 +162,7 @@ SUB CLI_Parse
                 CLI_OutputFile = COMMAND$(i)
             END IF
         ELSEIF argUpper = "-W" _ORELSE argUpper = "-M" _ORELSE argUpper = "-P" _ORELSE argUpper = "-E" THEN
-            ' -w already handled above; -m/-p/-e accepted for compatibility.
+            ' Accepted for compatibility with the existing test harness.
         ELSEIF argUpper = "-F" _ORELSE argUpper = "-S" THEN
             ' Consume the following value if present.
             i = i + 1
@@ -212,18 +201,18 @@ SUB CLI_NormalizePaths
 END SUB
 
 SUB CLI_ShowHelp
-    DIM extraOpts AS STRING
-    DIM needed AS LONG
-    DIM helpBuf AS STRING
-
-    extraOpts = "  -l:<line>       Load source in IDE and move cursor to line" + _CHR_NUL
-
-    __QBX64_EnsureCompilerApi
-    needed = QBC_GetHelpText("qbx64", extraOpts, "", 0)
-    IF needed > 0 THEN
-        DIM helpRc AS LONG
-        helpBuf = SPACE$(needed + 1)
-        helpRc = QBC_GetHelpText("qbx64", extraOpts, helpBuf, LEN(helpBuf))
-        _ECHO __QBX64_CStrTrim(helpBuf)
-    END IF
+    _ECHO "QB64-PE Limit-Removing Compiler"
+    _ECHO "Usage: qb64pe [options] [sourcefile]"
+    _ECHO ""
+    _ECHO "Options:"
+    _ECHO "  -x             Disable IDE and compile only (console mode)"
+    _ECHO "  -c             Compile instead of edit"
+    _ECHO "  -y             Format BASIC source instead of compiling"
+    _ECHO "  -k             Syntax check only"
+    _ECHO "  -q             Quiet mode"
+    _ECHO "  -v, --verbose  Verbose mode"
+    _ECHO "  -z             Do not delete the generated C++ file"
+    _ECHO "  -o3            Enable high-level optimization (-O3) and LTO"
+    _ECHO "  -o <file>      Specify output executable name"
+    _ECHO "  -h, --help, /? Show this help"
 END SUB
