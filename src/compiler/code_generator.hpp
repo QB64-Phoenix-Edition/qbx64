@@ -143,6 +143,7 @@ namespace QBC {
         std::string MangleSub_(std::string_view name) const;
         std::string MangleFunction_(std::string_view name) const;
         std::string MangleType_(std::string_view name) const;
+        std::string MangleLabel_(std::string_view name) const;
         std::string ResolveConstInlineValue_(std::string_view name) const;
         static std::string CanonicalConstName_(std::string_view name);
     };
@@ -1194,9 +1195,13 @@ namespace QBC {
 
     inline void CodeGenerator::GenRestore_(const RestoreStmt &) {}
 
-    inline void CodeGenerator::GenLabel_(const LabelStmt &) {}
+    inline void CodeGenerator::GenLabel_(const LabelStmt &label) {
+        EmitLine_(MangleLabel_(label.label) + ":");
+    }
 
-    inline void CodeGenerator::GenGoto_(const GotoStmt &) {}
+    inline void CodeGenerator::GenGoto_(const GotoStmt &gt) {
+        EmitLine_("goto " + MangleLabel_(gt.label) + ";");
+    }
 
     inline void CodeGenerator::GenGosub_(const GosubStmt &) {}
 
@@ -1870,6 +1875,17 @@ namespace QBC {
             }
         }
         return "FUNC_" + cleanName;
+    }
+
+    inline std::string CodeGenerator::MangleLabel_(std::string_view name) const {
+        std::string cleanName;
+        cleanName.reserve(name.size());
+        for (char ch : std::string(name)) {
+            if (std::isalnum(static_cast<unsigned char>(ch)) || ch == '_') {
+                cleanName.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(ch))));
+            }
+        }
+        return "LABEL_" + cleanName;
     }
 
     inline std::string CodeGenerator::MangleType_(std::string_view name) const {

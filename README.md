@@ -76,6 +76,20 @@ The project is under active development. Key milestones achieved so far:
 - `REDIM _PRESERVE` is constrained to QB-style shape safety: only the upper bound of the last dimension may change.
 - `ERASE array1, array2, ...` is parsed, validated, and clears dynamic array storage.
 
+## C++ Name Mangling
+
+The compiler uses a consistent naming scheme for all generated C++ identifiers to ensure uniqueness and avoid symbol collisions. This is critical because BASIC allows constructs like `i%`, `i&`, and `i$` in the same scope, which cannot coexist in C++.
+
+**Mangling Scheme:**
+
+- **Variables:** `VAR_<TYPE>_<NAME>` — Type prefix includes C++ type information (e.g., `INT32`, `FLOAT64`, `STRING`). Example: `VAR_INT32_X`, `VAR_STRING_NAME`, `VAR_ARRAY_DATA`.
+- **Functions:** `FUNC_<NAME>` — Function names are prefixed with `FUNC_`. Example: `FUNC_DOSOMETHING`, `FUNC_CALCULATE`.
+- **Subroutines:** `SUB_<NAME>` — Subroutine names are prefixed with `SUB_`. Example: `SUB_SETUP`, `SUB_CLEANUP`.
+- **Types:** `TYPE_<NAME>` — User-defined types are prefixed with `TYPE_`. Example: `TYPE_STUDENT`, `TYPE_POINT`.
+- **Labels:** `LABEL_<NAME>` — Labels are prefixed with `LABEL_` for goto/label statements. Example: `LABEL_START`, `LABEL_ERROR_HANDLER`.
+
+All mangled names use uppercase alphanumeric characters and underscores, with non-alphanumeric characters from the original BASIC name stripped. This ensures compatibility with C++ identifier rules and prevents name collisions across different symbol categories.
+
 ## How to Build
 
 ### Prerequisites
