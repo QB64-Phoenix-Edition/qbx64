@@ -1,3 +1,6 @@
+// QBX64 Compiler
+// Copyright (c) 2026 Samuel Gomes
+
 #pragma once
 
 // AST — abstract syntax tree for the QBX64 compiler.
@@ -10,7 +13,7 @@
 //  - Source locations are stored on every node for precise diagnostics and
 //    #line directives in generated C++.
 //  - Type information (TypeRef) is attached to each expression node by the
-//    semantic analyser; it is nullptr until that pass runs.
+//    semantic analyzer; it is nullptr until that pass runs.
 
 #include "source_location.hpp"
 #include "token.hpp"
@@ -178,7 +181,7 @@ namespace QBC {
     // ── Array element access ──────────────────────────────────────────────────────
 
     struct IndexExpr final : Expr {
-        ExprPtr object; // optional: base expression for member-array access
+        ExprPtr object;   // optional: base expression for member-array access
         std::string name; // array name, upper-cased
         std::vector<ExprPtr> indices;
 
@@ -386,8 +389,8 @@ namespace QBC {
 
     struct OnGotoStmt final : Stmt {
         // ON numericalExpression GOTO label1 [, label2] [, ...]
-        ExprPtr selector;                  // The numerical expression
-        std::vector<std::string> targets;  // List of target labels
+        ExprPtr selector;                 // The numerical expression
+        std::vector<std::string> targets; // List of target labels
 
         std::string_view NodeKind() const override {
             return "OnGoto";
@@ -506,6 +509,7 @@ namespace QBC {
             int64_t lower = 0;
             int64_t upper = 0;
         };
+
         std::vector<DimensionSpec> dimensions;
 
         bool IsArray() const {

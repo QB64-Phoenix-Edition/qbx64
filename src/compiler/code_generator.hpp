@@ -1,3 +1,6 @@
+// QBX64 Compiler
+// Copyright (c) 2026 Samuel Gomes
+
 #pragma once
 
 // Code generator — traverses the type-annotated AST and emits C++20 source
@@ -312,7 +315,8 @@ namespace QBC {
             ++indentLevel_;
             for (const EmbeddedAsset &asset : opts_.metadata->embeddedAssets) {
                 const std::string symbolName = "EMBED_ASSET_" + sanitizeName(asset.handle);
-                EmitLine_("if (handle == QBC::String(\"" + asset.handle + "\")) return QBC::String(reinterpret_cast<const char *>(" + symbolName + "), static_cast<intptr_t>(" + symbolName + "_SIZE));");
+                EmitLine_("if (handle == QBC::String(\"" + asset.handle + "\")) return QBC::String(reinterpret_cast<const char *>(" + symbolName +
+                          "), static_cast<intptr_t>(" + symbolName + "_SIZE));");
             }
             EmitLine_("return QBC::String();");
             --indentLevel_;
@@ -724,9 +728,7 @@ namespace QBC {
 
     inline void CodeGenerator::GenFor_(const ForStmt &forStmt) {
         auto inferTypeFromSuffix = [](std::string_view name) -> std::shared_ptr<TypeRef> {
-            auto endsWith = [&](std::string_view suffix) {
-                return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix;
-            };
+            auto endsWith = [&](std::string_view suffix) { return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix; };
             if (endsWith("~&&"))
                 return BuiltinType::UnsignedInt64();
             if (endsWith("&&"))
@@ -852,9 +854,7 @@ namespace QBC {
         std::string subName = MangleSub_(sub.name);
         auto inferTypeFromName = [](std::string_view name) -> TypeRef {
             TypeRef t;
-            auto endsWith = [&](std::string_view suffix) {
-                return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix;
-            };
+            auto endsWith = [&](std::string_view suffix) { return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix; };
             if (endsWith("~&&"))
                 t.kind = TypeRef::Kind::UnsignedInteger64;
             else if (endsWith("&&"))
@@ -918,9 +918,7 @@ namespace QBC {
         std::string returnType = func.returnType.CppTypeName();
         auto inferTypeFromName = [](std::string_view name) -> TypeRef {
             TypeRef t;
-            auto endsWith = [&](std::string_view suffix) {
-                return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix;
-            };
+            auto endsWith = [&](std::string_view suffix) { return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix; };
             if (endsWith("~&&"))
                 t.kind = TypeRef::Kind::UnsignedInteger64;
             else if (endsWith("&&"))
@@ -1218,18 +1216,18 @@ namespace QBC {
         // ON expression GOTO label1, label2, ...
         // Evaluate the expression and switch based on its value
         std::string selector = GenExpr_(*ogt.selector);
-        
+
         // Generate a switch statement; case values are 1-based
         EmitLine_("switch (" + selector + ") {");
         {
             IndentGuard guard(*this);
-            
+
             for (size_t i = 0; i < ogt.targets.size(); ++i) {
                 // Case index is 1-based (first target is case 1, second is case 2, etc.)
                 EmitLine_("case " + std::to_string(i + 1) + ":");
                 EmitLine_("goto " + MangleLabel_(ogt.targets[i]) + ";");
             }
-            
+
             // Default: do nothing (fall through)
             EmitLine_("default: break;");
         }
@@ -1442,9 +1440,7 @@ namespace QBC {
         }
 
         auto inferTypeFromSuffix = [](std::string_view name) -> std::shared_ptr<TypeRef> {
-            auto endsWith = [&](std::string_view suffix) {
-                return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix;
-            };
+            auto endsWith = [&](std::string_view suffix) { return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix; };
             if (endsWith("~&&"))
                 return BuiltinType::UnsignedInt64();
             if (endsWith("&&"))

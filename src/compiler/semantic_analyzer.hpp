@@ -1,3 +1,6 @@
+// QBX64 Compiler
+// Copyright (c) 2026 Samuel Gomes
+
 #pragma once
 
 // Semantic analyser — walks the AST, resolves symbols, type-checks, and
@@ -104,7 +107,7 @@ namespace QBC {
         struct ConstValue {
             bool isString = false;
             bool isFloat = false;
-            bool isUnsigned = false;  // Track if this is an unsigned value
+            bool isUnsigned = false; // Track if this is an unsigned value
             std::string stringValue;
             long double floatValue = 0.0L;
             int64_t intValue = 0;
@@ -1407,7 +1410,7 @@ namespace QBC {
                     return makeFloat(QBC::func_pi<double>());
                 }
                 if (needArgs(1)) {
-                    return makeFloat(QBC::func_pi<double>(static_cast<double>(asFloat(args[0]))));  
+                    return makeFloat(QBC::func_pi<double>(static_cast<double>(asFloat(args[0]))));
                 }
                 return false;
             }
@@ -2017,8 +2020,9 @@ namespace QBC {
 
         out.isString = false;
         out.isFloat = false;
-        uint64_t baseUint = value.isFloat ? static_cast<uint64_t>(value.floatValue) : (value.isUnsigned ? value.uintValue : static_cast<uint64_t>(value.intValue));
-        int64_t baseSint = value.isFloat ? static_cast<int64_t>(value.floatValue) : (value.isUnsigned ? static_cast<int64_t>(value.uintValue) : value.intValue );
+        uint64_t baseUint =
+            value.isFloat ? static_cast<uint64_t>(value.floatValue) : (value.isUnsigned ? value.uintValue : static_cast<uint64_t>(value.intValue));
+        int64_t baseSint = value.isFloat ? static_cast<int64_t>(value.floatValue) : (value.isUnsigned ? static_cast<int64_t>(value.uintValue) : value.intValue);
 
         switch (target.kind) {
         case TypeRef::Kind::Byte: {

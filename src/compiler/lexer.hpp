@@ -1,3 +1,6 @@
+// QBX64 Compiler
+// Copyright (c) 2026 Samuel Gomes
+
 #pragma once
 
 // Lexer — hand-rolled, zero external dependencies (no re2c, no generated tables).

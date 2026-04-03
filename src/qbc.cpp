@@ -1,26 +1,8 @@
-// qbc CLI driver — thin wrapper around the C++ Compiler class.
-//
-// The standalone compiler entry point lives at src/qbc.cpp (next to qbx64.bas)
-// while the compiler pipeline remains header-only under src/compiler/.
-//
-// Supported flags (standardized CLI contract):
-//   -?, -h, --help              Show help text
-//   -v, --version               Show version information
-//   -o <output>                 Output binary path
-//   -e                          Enforce variable declaration
-//   -w                          Show warnings
-//   -q                          Quiet mode
-//   -m                          Monochrome mode
-//   -y                          Format mode (-o required)
-//   -k                          Syntax-check only
-//   -z, -z0                     Generate C++ only (no native link)
-//   -z1                         Compile and keep generated C++
-//   -EE                         Emit generated C++ to stdout and exit
-//   -fkeep-cpp                  Keep the generated .cpp file
-//   -f:<name>=<v>               Compiler/formatter setting
-//   -cxx <compiler>             Override C++ compiler
-//   -x, -c                      Accepted and ignored (qbc is always compile-only)
+// QBX64 Compiler
+// Copyright (c) 2026 Samuel Gomes
 
+#include "compiler.hpp"
+#include "qbc_api.hpp"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -28,9 +10,6 @@
 #include <filesystem>
 #include <string>
 #include <vector>
-
-#include "compiler.hpp"
-#include "qbc_api.hpp"
 
 namespace {
 

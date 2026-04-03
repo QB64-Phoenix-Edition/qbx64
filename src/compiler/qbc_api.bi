@@ -1,3 +1,6 @@
+' QBX64 Compiler
+' Copyright (c) 2026 Samuel Gomes
+
 $INCLUDEONCE
 
 DECLARE LIBRARY "qbc_api"

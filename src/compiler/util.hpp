@@ -1,5 +1,5 @@
-// A BASIC Compiler
-// Copyright (c) 2025 Samuel Gomes
+// QBX64 Compiler
+// Copyright (c) 2026 Samuel Gomes
 
 #pragma once
 

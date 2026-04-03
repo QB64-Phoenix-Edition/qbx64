@@ -1,3 +1,6 @@
+// QBX64 Compiler
+// Copyright (c) 2026 Samuel Gomes
+
 #pragma once
 
 // Parser — recursive-descent, hand-written, zero external dependencies.
@@ -89,10 +92,10 @@ namespace QBC {
         StmtPtr ParseExit_();
         StmtPtr ParseGetPut_(bool isGet);
         StmtPtr ParseCall_();
-        StmtPtr ParseGoto_();      // GOTO label|number
-        StmtPtr ParseLabel_();      // label: statement
+        StmtPtr ParseGoto_();           // GOTO label|number
+        StmtPtr ParseLabel_();          // label: statement
         StmtPtr ParseLineNumberStmt_(); // [lineNumber] [statement]
-        StmtPtr ParseAssignOrCall_(); // Ambiguous: could be assignment or sub call
+        StmtPtr ParseAssignOrCall_();   // Ambiguous: could be assignment or sub call
         StmtPtr ParseSystemLike_();
         StmtPtr ParseKeywordCallStmt_(std::string name);
 
@@ -767,9 +770,7 @@ namespace QBC {
 
         auto inferTypeFromName = [](std::string_view name) -> TypeRef {
             TypeRef t;
-            auto endsWith = [&](std::string_view suffix) {
-                return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix;
-            };
+            auto endsWith = [&](std::string_view suffix) { return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix; };
 
             if (endsWith("~&&")) {
                 t.kind = TypeRef::Kind::UnsignedInteger64;
@@ -979,7 +980,8 @@ namespace QBC {
 
         auto isPrintExprStart = [&](TokenKind kind) {
             if (kind == TokenKind::IntegerLiteral || kind == TokenKind::FloatLiteral || kind == TokenKind::StringLiteral || kind == TokenKind::Identifier ||
-                kind == TokenKind::FunctionIdent || kind == TokenKind::LParen || kind == TokenKind::Plus || kind == TokenKind::Minus || kind == TokenKind::KwNot) {
+                kind == TokenKind::FunctionIdent || kind == TokenKind::LParen || kind == TokenKind::Plus || kind == TokenKind::Minus ||
+                kind == TokenKind::KwNot) {
                 return true;
             }
             return kind >= TokenKind::KwExtAndAlso && kind <= TokenKind::KwExtBase64Dec;
@@ -1070,21 +1072,21 @@ namespace QBC {
 
     inline StmtPtr Parser::ParseOn_() {
         Token start = Advance_(); // consume ON
-        
+
         // Parse the selector expression
         ExprPtr selector = ParseExpr_();
-        
+
         if (Match_(TokenKind::KwGoto)) {
             // ON expression GOTO label1, label2, ...
             auto stmt = std::make_unique<OnGotoStmt>();
             stmt->location = start.location;
             stmt->selector = std::move(selector);
-            
+
             // Parse list of target labels (numbers or identifiers)
             do {
                 Token targetTok = Peek_();
                 std::string target;
-                
+
                 if (targetTok.kind == TokenKind::IntegerLiteral) {
                     // Line number: e.g., 100, 200
                     target = Advance_().text;
@@ -1095,10 +1097,10 @@ namespace QBC {
                     sink_.Error("expected label or line number in ON...GOTO", targetTok.location);
                     return nullptr;
                 }
-                
+
                 stmt->targets.push_back(target);
             } while (Match_(TokenKind::Comma));
-            
+
             return stmt;
         } else if (Match_(TokenKind::KwGosub)) {
             // ON expression GOSUB label1, label2, ...
@@ -1116,7 +1118,7 @@ namespace QBC {
         Token start = Advance_(); // consume GOTO
         Token targetTok = Peek_();
         std::string target;
-        
+
         if (targetTok.kind == TokenKind::IntegerLiteral) {
             // Line number: e.g., 100, 200
             target = Advance_().text;
@@ -1127,11 +1129,11 @@ namespace QBC {
             sink_.Error("expected label name or line number in GOTO", targetTok.location);
             return nullptr;
         }
-        
+
         auto stmt = std::make_unique<GotoStmt>();
         stmt->location = start.location;
         stmt->label = target;
-        
+
         return stmt;
     }
 
@@ -1139,7 +1141,7 @@ namespace QBC {
         // This is called when we encounter identifier: at statement level
         // or from other contexts that know a label is coming
         Token labelTok = Peek_();
-        
+
         if (labelTok.kind == TokenKind::IntegerLiteral) {
             // Line number label: 100
             Advance_();
@@ -1155,11 +1157,11 @@ namespace QBC {
             sink_.Error("expected label name or line number", labelTok.location);
             return nullptr;
         }
-        
+
         auto stmt = std::make_unique<LabelStmt>();
         stmt->location = labelTok.location;
         stmt->label = labelTok.text;
-        
+
         return stmt;
     }
 
@@ -1304,7 +1306,7 @@ namespace QBC {
         }
 
         Token id = Advance_();
-        
+
         // Check for a label declaration (identifier followed by colon)
         if (Check_(TokenKind::Colon)) {
             Advance_(); // consume the colon
@@ -1313,7 +1315,7 @@ namespace QBC {
             stmt->label = id.text;
             return stmt;
         }
-        
+
         ExprPtr head;
         auto var = std::make_unique<VariableExpr>();
         var->location = id.location;
@@ -1643,9 +1645,7 @@ namespace QBC {
 
         auto inferTypeFromName = [](std::string_view name) -> TypeRef {
             TypeRef t;
-            auto endsWith = [&](std::string_view suffix) {
-                return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix;
-            };
+            auto endsWith = [&](std::string_view suffix) { return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix; };
 
             if (endsWith("~&&")) {
                 t.kind = TypeRef::Kind::UnsignedInteger64;

@@ -1,3 +1,6 @@
+// QBX64 Compiler
+// Copyright (c) 2026 Samuel Gomes
+
 #pragma once
 
 // Symbol table — scope-aware symbol resolution for the semantic analyser.
@@ -77,12 +80,12 @@ namespace QBC {
         // For constants
         // The value is stored as the evaluated expression result:
         int64_t constInt = 0;
-        uint64_t constUint = 0;       // Separate unsigned value (like QB64-PE)
+        uint64_t constUint = 0; // Separate unsigned value (like QB64-PE)
         long double constFloat = 0.0L;
         std::string constStr;
         bool constIsStr = false;
         bool constIsFloat = false;
-        bool constIsUnsigned = false;  // Track if this is an unsigned constant
+        bool constIsUnsigned = false; // Track if this is an unsigned constant
 
         // For variables
         bool isShared = false;

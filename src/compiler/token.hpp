@@ -1,3 +1,6 @@
+// QBX64 Compiler
+// Copyright (c) 2026 Samuel Gomes
+
 #pragma once
 
 #include "source_location.hpp"
@@ -204,32 +207,32 @@ namespace QBC {
         KwExtBase64Dec,   // _BASE64DECODE$
 
         // ── Metacommand tokens (preprocessor directives) ──────────────────────
-        MetaIf,          // $IF
-        MetaElseIf,      // $ELSEIF
-        MetaElse,        // $ELSE
-        MetaEndIf,       // $ENDIF / $END IF
-        MetaInclude,     // $INCLUDE
-        MetaIncludeOnce, // $INCLUDEONCE
-        MetaStatic,      // $STATIC
-        MetaDynamic,     // $DYNAMIC
-        MetaFormat,      // $FORMAT
-        MetaChecking,    // $CHECKING
-        MetaAsserts,     // $ASSERTS
-        MetaConsole,     // $CONSOLE
-        MetaScreenhide,  // $SCREENHIDE / $SCREENSHOW
-        MetaScreenshow,  // $SCREENSHOW
-        MetaResize,      // $RESIZE
-        MetaLet,         // $LET
-        MetaError,       // $ERROR
-        MetaColor,       // $COLOR
-        MetaExeIcon,     // $EXEICON
+        MetaIf,            // $IF
+        MetaElseIf,        // $ELSEIF
+        MetaElse,          // $ELSE
+        MetaEndIf,         // $ENDIF / $END IF
+        MetaInclude,       // $INCLUDE
+        MetaIncludeOnce,   // $INCLUDEONCE
+        MetaStatic,        // $STATIC
+        MetaDynamic,       // $DYNAMIC
+        MetaFormat,        // $FORMAT
+        MetaChecking,      // $CHECKING
+        MetaAsserts,       // $ASSERTS
+        MetaConsole,       // $CONSOLE
+        MetaScreenhide,    // $SCREENHIDE / $SCREENSHOW
+        MetaScreenshow,    // $SCREENSHOW
+        MetaResize,        // $RESIZE
+        MetaLet,           // $LET
+        MetaError,         // $ERROR
+        MetaColor,         // $COLOR
+        MetaExeIcon,       // $EXEICON
         MetaMidiSoundfont, // $MIDISOUNDFONT
-        MetaNoPrefix,    // $NOPREFIX
-        MetaDebug,       // $DEBUG
-        MetaEmbed,       // $EMBED
-        MetaUnstable,    // $UNSTABLE
-        MetaUseLibrary,  // $USELIBRARY
-        MetaVersionInfo, // $VERSIONINFO
+        MetaNoPrefix,      // $NOPREFIX
+        MetaDebug,         // $DEBUG
+        MetaEmbed,         // $EMBED
+        MetaUnstable,      // $UNSTABLE
+        MetaUseLibrary,    // $USELIBRARY
+        MetaVersionInfo,   // $VERSIONINFO
     };
 
     // Returns a human-readable name for a token kind (for diagnostics / debugging).

@@ -1,3 +1,6 @@
+// QBX64 Compiler
+// Copyright (c) 2026 Samuel Gomes
+
 #pragma once
 
 #include "diagnostics.hpp"
@@ -405,14 +408,8 @@ namespace QBC {
             }
 
             static constexpr std::array<const char *, 8> kCandidates = {
-                "inc/{name}.bi",
-                "inc/{name}.bas",
-                "inc/{name}.bm",
-                "inc/{name}/index.bi",
-                "inc/{name}/index.bas",
-                "inc/{name}/{name}.bi",
-                "inc/{name}/{name}.bas",
-                "inc/{name}/{name}.bm",
+                "inc/{name}.bi",        "inc/{name}.bas",       "inc/{name}.bm",         "inc/{name}/index.bi",
+                "inc/{name}/index.bas", "inc/{name}/{name}.bi", "inc/{name}/{name}.bas", "inc/{name}/{name}.bm",
             };
 
             for (const char *pattern : kCandidates) {
@@ -1020,7 +1017,7 @@ namespace QBC {
             }
 
             if (upperMeta == "UNSTABLE") {
-                    SetDefine_("_UNSTABLE_", 1);
+                SetDefine_("_UNSTABLE_", 1);
                 return;
             }
 
