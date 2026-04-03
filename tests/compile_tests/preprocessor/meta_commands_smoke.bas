@@ -8,16 +8,14 @@ $CHECKING:OFF
 $CHECKING:ON
 $COLOR:32
 $DEBUG
-$EMBED:'./meta_commands_asset.bin'
+$EMBED:'./meta_commands_asset.bin','asset'
 $EXEICON:'./meta_commands_icon.ico'
-$MIDISOUNDFONT:'./meta_commands_soundfont.sf2'
-$NOPREFIX
 $RESIZE:ON
 $RESIZE:SMOOTH
 $SCREENHIDE
 $SCREENSHOW
 $UNSTABLE
-$USELIBRARY:'demo'
+$USELIBRARY:'internal/color0'
 $VERSIONINFO:ProductVersion#=1,2,3,4
 $LET FEATURE = 1
 $IF FEATURE THEN

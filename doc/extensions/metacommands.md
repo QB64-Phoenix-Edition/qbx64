@@ -4,9 +4,9 @@ QBX64 handles metacommands during preprocessing, before lexing and parsing the a
 
 QBX64 follows QB64-PE as the semantic baseline and currently divides metacommands into three groups: directives with active preprocessing behavior, directives with partial compiler-side behavior, and directives that are accepted for compatibility but not yet wired through to backend/runtime integration.
 
-## Legacy Commented Metacommands
+## Legacy Metacommands
 
-Legacy QBasic-style metacommands are expected to be commented.
+Legacy QBasic-style metacommands are accepted in both commented and non-commented form.
 
 Supported legacy directives:
 
@@ -15,12 +15,16 @@ Supported legacy directives:
 '$INCLUDE:'path/to/file.bi'
 '$STATIC
 REM $INCLUDE:'path/to/file.bi'
+
+$DYNAMIC
+$INCLUDE:'path/to/file.bi'
+$STATIC
 ```
 
 QBX64 extension:
 
-- The preprocessor accepts both apostrophe and `REM` forms for `$INCLUDE` and `$INCLUDEONCE`.
-- This support is intentionally narrow. Other commented metacommands remain comments and do not execute.
+- The preprocessor accepts both apostrophe and `REM` forms for legacy metacommands.
+- Legacy `$FORMAT` is also accepted in both forms.
 
 ## Fully Processed Directives
 
@@ -54,30 +58,30 @@ These directives are recognized and acted on by the current compiler pipeline:
 - `$SCREENHIDE`
 - `$SCREENSHOW`
 - `$STATIC`
+- `$USELIBRARY`
+- `$VERSIONINFO` (metadata captured; resource wiring on Windows builds)
+- `$EXEICON` (icon path captured; resource wiring on Windows builds)
+- `$EMBED`
 
 Notes:
 
 - `$COLOR:0` and `$COLOR:32` auto-include the matching support files from `inc/internal/`.
 - `$ERROR` emits a compiler diagnostic during preprocessing.
 - `$IF/$ELSEIF/$ELSE/$END IF` are compile-time branch controls, not runtime statements.
+- `$USELIBRARY:'name'` resolves and includes library sources from the compiler-distributed `inc/` tree.
+- `$FORMAT` is surfaced through compiler services so the IDE can decide whether to invoke formatting.
 
 ## Compatibility-Accepted Directives
 
-These directives are accepted so QB64-PE source parses cleanly through the compiler, but QBX64 does not yet implement their full backend effect:
+These directives are intentionally deprecated in QBX64 and scheduled for removal:
 
-- `$EMBED`
-- `$EXEICON`
-- `$FORMAT`
 - `$MIDISOUNDFONT`
 - `$NOPREFIX`
-- `$UNSTABLE`
-- `$USELIBRARY`
-- `$VERSIONINFO`
 
 Current behavior:
 
 - The preprocessor recognizes these directives and does not reject them as unknown metacommands.
-- Full runtime, binary-resource, library-pack, or formatter integration still needs dedicated implementation.
+- QBX64 treats these deprecated directives as unsupported.
 
 ## Related Files
 

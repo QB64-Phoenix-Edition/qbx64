@@ -8,6 +8,7 @@ DECLARE LIBRARY "qbc_api"
     FUNCTION QBC_GetVersion& (outBuffer AS STRING, BYVAL outBufferMax AS _UNSIGNED LONG, majorOut AS _UNSIGNED LONG, minorOut AS _UNSIGNED LONG, revisionOut AS _UNSIGNED LONG)
     FUNCTION QBC_CheckSyntax% (source AS STRING, BYVAL sourceLen AS LONG, diagOut AS STRING, BYVAL diagOutMax AS LONG)
     FUNCTION QBC_Format% (source AS STRING, BYVAL sourceLen AS LONG, outText AS STRING, BYVAL outMax AS LONG)
+    FUNCTION QBC_ShouldFormat% (source AS STRING, BYVAL sourceLen AS LONG)
     FUNCTION QBC_CompileFile% (inputPath AS STRING, outputPath AS STRING, errOut AS STRING, BYVAL errOutMax AS LONG)
     FUNCTION QBC_CompileFileEx% (inputPath AS STRING, BYVAL inputPathLen AS LONG, outputPath AS STRING, BYVAL outputPathLen AS LONG, errOut AS STRING, BYVAL errOutMax AS LONG)
     FUNCTION QBC_Complete% (source AS STRING, BYVAL sourceLen AS LONG, BYVAL lineNo AS LONG, BYVAL colNo AS LONG, outText AS STRING, BYVAL outMax AS LONG)

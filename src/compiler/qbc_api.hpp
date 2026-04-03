@@ -153,6 +153,16 @@ int QBC_Format(const char *source, int sourceLen, char *outText, int outMax) {
     return written;
 }
 
+int QBC_ShouldFormat(const char *source, int sourceLen) {
+    if (!source || sourceLen < 0)
+        return -1;
+    if (!QBC::CompilerInstance())
+        return -1;
+
+    std::string_view src(source, static_cast<std::size_t>(sourceLen));
+    return QBC::CompilerInstance()->ShouldFormat(src, "<ide>") ? 1 : 0;
+}
+
 int QBC_CompileFileEx(const char *inputPath, int inputPathLen, const char *outputPath, int outputPathLen, char *errOut, int errOutMax) {
     if (!inputPath || !outputPath || inputPathLen <= 0 || outputPathLen <= 0)
         return -1;
@@ -173,7 +183,7 @@ int QBC_CompileFileEx(const char *inputPath, int inputPathLen, const char *outpu
     QBC::CompileResult res = QBC::CompilerInstance()->CompileFile(inPath, outPath);
     if (res.ok) {
         std::string nativeErr;
-        int nativeRc = QBC::CompilerInstance()->CompileGeneratedCpp(res.cppPath, outPath, &nativeErr);
+        int nativeRc = QBC::CompilerInstance()->CompileGeneratedCpp(res.cppPath, outPath, res.metadata, &nativeErr);
         if (nativeRc != 0) {
             res.ok = false;
             res.errorCount = nativeRc;

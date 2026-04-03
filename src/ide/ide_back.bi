@@ -291,6 +291,7 @@ SUB IDEBack_Format
     DIM formattedText AS STRING
     DIM outText AS STRING
     DIM rc AS LONG
+    DIM formatAllowed AS LONG
 
     FOR i = 1 TO IDEBuffer_LineCount
         IF i > 1 THEN sourceText = sourceText + CHR$(10)
@@ -299,6 +300,11 @@ SUB IDEBack_Format
 
     __IDEBack_EnsureCompilerApi
     IF __IDEBack_CApiReady THEN
+        formatAllowed = QBC_ShouldFormat(sourceText, LEN(sourceText))
+        IF formatAllowed = 0 THEN
+            IDEState_SetStatus "$FORMAT disabled compiler formatting"
+            EXIT SUB
+        END IF
         outText = SPACE$(LEN(sourceText) * 2 + 4096)
         rc = QBC_Format(sourceText, LEN(sourceText), outText, LEN(outText))
         IF rc = 0 THEN

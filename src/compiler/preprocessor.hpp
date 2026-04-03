@@ -19,9 +19,37 @@
 
 namespace QBC {
 
+    enum class FormatPolicy : uint8_t {
+        Default = 0,
+        Enabled = 1,
+        Disabled = 2,
+    };
+
+    struct EmbeddedAsset {
+        std::string handle;
+        std::string sourcePath;
+        std::string resolvedPath;
+    };
+
+    struct VersionInfoEntry {
+        std::string key;
+        std::string value;
+        bool numeric = false;
+    };
+
+    struct PreprocessMetadata {
+        FormatPolicy formatPolicy = FormatPolicy::Default;
+        std::vector<EmbeddedAsset> embeddedAssets;
+        std::vector<VersionInfoEntry> versionInfo;
+        std::vector<std::string> useLibraries;
+        std::string exeIconPath;
+        bool hasExeIcon = false;
+    };
+
     struct PreprocessResult {
         bool ok = false;
         std::string source;
+        PreprocessMetadata metadata;
     };
 
     class Preprocessor {
@@ -45,6 +73,7 @@ namespace QBC {
 
             result.ok = !sink_.HasErrors();
             result.source = out.str();
+            result.metadata = metadata_;
             return result;
         }
 
@@ -63,12 +92,14 @@ namespace QBC {
         std::unordered_set<std::string> includeOnceFiles_;
         std::vector<std::string> includeStack_;
         std::vector<IfFrame> ifStack_;
+        PreprocessMetadata metadata_;
 
         void ResetDefines_() {
             defines_.clear();
             ifStack_.clear();
             includeOnceFiles_.clear();
             includeStack_.clear();
+            metadata_ = PreprocessMetadata{};
 
             // Sentinel frame for root scope.
             ifStack_.push_back(IfFrame{});
@@ -236,8 +267,64 @@ namespace QBC {
             return text.substr(1, text.size() - 2);
         }
 
-        std::filesystem::path ResolveIncludePath_(const std::string &includeArg, const std::string &fromFile) {
-            const std::string includeName = ParseIncludePathArgument_(includeArg);
+        static bool ParseQuotedString_(std::string_view text, std::string &valueOut, size_t &nextPos) {
+            std::string trimmed = Trim_(text);
+            if (trimmed.size() < 2) {
+                return false;
+            }
+
+            const char quote = trimmed.front();
+            if (quote != '\'' && quote != '"') {
+                return false;
+            }
+
+            size_t endPos = 1;
+            while (endPos < trimmed.size() && trimmed[endPos] != quote) {
+                ++endPos;
+            }
+            if (endPos >= trimmed.size()) {
+                return false;
+            }
+
+            valueOut = trimmed.substr(1, endPos - 1);
+            nextPos = endPos + 1;
+            return true;
+        }
+
+        static std::string StripOptionalColon_(std::string text) {
+            text = Trim_(text);
+            if (!text.empty() && text.front() == ':') {
+                text = Trim_(text.substr(1));
+            }
+            return text;
+        }
+
+        static FormatPolicy ParseFormatPolicy_(const std::string &metaText) {
+            std::string payload = StripOptionalColon_(metaText.substr(6));
+            if (payload.empty()) {
+                return FormatPolicy::Enabled;
+            }
+
+            payload = ToUpper_(payload);
+            if (payload == "OFF" || payload == "NONE" || payload == "DISABLE" || payload == "DISABLED") {
+                return FormatPolicy::Disabled;
+            }
+            return FormatPolicy::Enabled;
+        }
+
+        std::filesystem::path ResolveIncludePath_(const std::string &includeArg, const std::string &fromFile, bool allowRawPath = false) {
+            std::string includeName = ParseIncludePathArgument_(includeArg);
+            if (includeName.empty() && allowRawPath) {
+                std::string raw = StripOptionalColon_(includeArg);
+                if (raw.size() >= 2) {
+                    const char first = raw.front();
+                    const char last = raw.back();
+                    if ((first == '\'' || first == '"') && last == first) {
+                        raw = raw.substr(1, raw.size() - 2);
+                    }
+                }
+                includeName = Trim_(raw);
+            }
             if (includeName.empty()) {
                 return std::filesystem::path();
             }
@@ -260,6 +347,11 @@ namespace QBC {
             std::filesystem::path cwdCandidate = (std::filesystem::current_path() / includePath).lexically_normal();
             if (std::filesystem::exists(cwdCandidate)) {
                 return cwdCandidate;
+            }
+
+            std::filesystem::path workspaceCandidate = ResolveWorkspaceRelativePath_(includePath, fromFile);
+            if (!workspaceCandidate.empty()) {
+                return workspaceCandidate;
             }
 
             return candidate;
@@ -296,6 +388,140 @@ namespace QBC {
                 return fromCandidate;
             }
             return searchFrom(std::filesystem::current_path());
+        }
+
+        std::filesystem::path ResolveUseLibraryPath_(const std::string &libraryName, const std::string &fromFile) const {
+            const std::string cleanName = Trim_(libraryName);
+            if (cleanName.empty()) {
+                return std::filesystem::path();
+            }
+
+            static constexpr std::array<const char *, 8> kCandidates = {
+                "inc/{name}.bi",
+                "inc/{name}.bas",
+                "inc/{name}.bm",
+                "inc/{name}/index.bi",
+                "inc/{name}/index.bas",
+                "inc/{name}/{name}.bi",
+                "inc/{name}/{name}.bas",
+                "inc/{name}/{name}.bm",
+            };
+
+            for (const char *pattern : kCandidates) {
+                std::string rel = pattern;
+                while (rel.find("{name}") != std::string::npos) {
+                    rel.replace(rel.find("{name}"), 6, cleanName);
+                }
+                std::filesystem::path resolved = ResolveWorkspaceRelativePath_(rel, fromFile);
+                if (!resolved.empty()) {
+                    return resolved;
+                }
+            }
+
+            return std::filesystem::path();
+        }
+
+        bool RegisterEmbeddedAsset_(const std::string &metaText, const std::string &filename, int32_t lineNo) {
+            std::string payload = StripOptionalColon_(metaText.substr(5));
+            std::string sourcePath;
+            size_t nextPos = 0;
+            if (!ParseQuotedString_(payload, sourcePath, nextPos)) {
+                sink_.Error("invalid $EMBED syntax; expected $EMBED:'file','handle'", SourceLocation{filename, lineNo, 1});
+                return false;
+            }
+
+            payload = Trim_(payload.substr(nextPos));
+            if (payload.empty() || payload.front() != ',') {
+                sink_.Error("invalid $EMBED syntax; expected $EMBED:'file','handle'", SourceLocation{filename, lineNo, 1});
+                return false;
+            }
+            payload = Trim_(payload.substr(1));
+
+            std::string handle;
+            nextPos = 0;
+            if (!ParseQuotedString_(payload, handle, nextPos)) {
+                sink_.Error("invalid $EMBED syntax; expected quoted handle", SourceLocation{filename, lineNo, 1});
+                return false;
+            }
+
+            if (handle.empty() || !std::isalpha(static_cast<unsigned char>(handle.front()))) {
+                sink_.Error("$EMBED handle must start with a letter", SourceLocation{filename, lineNo, 1});
+                return false;
+            }
+            for (char ch : handle) {
+                const unsigned char uch = static_cast<unsigned char>(ch);
+                if (!std::isalnum(uch)) {
+                    sink_.Error("$EMBED handle must contain only letters and digits", SourceLocation{filename, lineNo, 1});
+                    return false;
+                }
+            }
+
+            for (const EmbeddedAsset &asset : metadata_.embeddedAssets) {
+                if (ToUpper_(asset.handle) == ToUpper_(handle)) {
+                    sink_.Error("duplicate $EMBED handle: " + handle, SourceLocation{filename, lineNo, 1});
+                    return false;
+                }
+            }
+
+            std::filesystem::path resolvedPath = ResolveIncludePath_(sourcePath, filename, true);
+            if (resolvedPath.empty() || !std::filesystem::exists(resolvedPath)) {
+                sink_.Error("embedded file not found: " + sourcePath, SourceLocation{filename, lineNo, 1});
+                return false;
+            }
+
+            metadata_.embeddedAssets.push_back(EmbeddedAsset{handle, sourcePath, NormalizePath_(resolvedPath)});
+            return true;
+        }
+
+        bool RegisterExeIcon_(const std::string &metaText, const std::string &filename, int32_t lineNo) {
+            std::string iconArg = StripOptionalColon_(metaText.substr(7));
+            std::filesystem::path resolvedPath = ResolveIncludePath_(iconArg, filename);
+            if (resolvedPath.empty() || !std::filesystem::exists(resolvedPath)) {
+                sink_.Error("invalid $EXEICON syntax or file not found", SourceLocation{filename, lineNo, 1});
+                return false;
+            }
+
+            metadata_.exeIconPath = NormalizePath_(resolvedPath);
+            metadata_.hasExeIcon = true;
+            return true;
+        }
+
+        bool RegisterVersionInfo_(const std::string &metaText, const std::string &filename, int32_t lineNo) {
+            std::string payload = StripOptionalColon_(metaText.substr(11));
+            const size_t eqPos = payload.find('=');
+            if (eqPos == std::string::npos || eqPos == 0 || eqPos + 1 >= payload.size()) {
+                sink_.Error("invalid $VERSIONINFO syntax; expected $VERSIONINFO:key=value", SourceLocation{filename, lineNo, 1});
+                return false;
+            }
+
+            std::string key = ToUpper_(Trim_(payload.substr(0, eqPos)));
+            std::string valueText = Trim_(payload.substr(eqPos + 1));
+            bool numeric = false;
+            std::string value;
+            if (!valueText.empty() && (valueText.front() == '\'' || valueText.front() == '"')) {
+                size_t nextPos = 0;
+                if (!ParseQuotedString_(valueText, value, nextPos)) {
+                    sink_.Error("invalid $VERSIONINFO value", SourceLocation{filename, lineNo, 1});
+                    return false;
+                }
+            } else {
+                value = valueText;
+                numeric = key.find('#') != std::string::npos;
+            }
+
+            bool replaced = false;
+            for (VersionInfoEntry &entry : metadata_.versionInfo) {
+                if (entry.key == key) {
+                    entry.value = value;
+                    entry.numeric = numeric;
+                    replaced = true;
+                    break;
+                }
+            }
+            if (!replaced) {
+                metadata_.versionInfo.push_back(VersionInfoEntry{key, value, numeric});
+            }
+            return true;
         }
 
         bool IncludeResolvedFile_(const std::filesystem::path &includePath, const std::string &filename, int32_t lineNo, std::ostringstream &out) {
@@ -373,19 +599,19 @@ namespace QBC {
                 return Trim_(trimmed.substr(1));
             }
 
-            // Legacy include forms accepted by QB64 family:
-            //   REM $INCLUDE:'file'
-            //   '$INCLUDE:'file'
-            // Keep this narrow to INCLUDE/INCLUDEONCE so ordinary commented
-            // metacommands (used in tests) remain inactive.
-            auto maybeIncludeMeta = [&](std::string_view s) -> std::string {
+            // Legacy metacommands are traditionally commented. QBX64 extends
+            // them so the same directive works in both commented and direct
+            // form for the legacy subset: INCLUDE, INCLUDEONCE, STATIC,
+            // DYNAMIC, and FORMAT.
+            auto maybeLegacyMeta = [&](std::string_view s) -> std::string {
                 std::string rest = Trim_(s);
                 if (rest.empty() || rest.front() != '$') {
                     return "";
                 }
                 std::string meta = Trim_(rest.substr(1));
                 std::string metaUpper = ToUpper_(meta);
-                if (metaUpper.rfind("INCLUDE", 0) == 0) {
+                if (metaUpper.rfind("INCLUDE", 0) == 0 || metaUpper == "STATIC" || metaUpper == "DYNAMIC" || metaUpper == "FORMAT" ||
+                    metaUpper.rfind("FORMAT:", 0) == 0) {
                     return meta;
                 }
                 return "";
@@ -393,10 +619,10 @@ namespace QBC {
 
             std::string upper = ToUpper_(trimmed);
             if (upper.rfind("REM", 0) == 0) {
-                return maybeIncludeMeta(trimmed.substr(3));
+                return maybeLegacyMeta(trimmed.substr(3));
             }
             if (trimmed.front() == '\'') {
-                return maybeIncludeMeta(trimmed.substr(1));
+                return maybeLegacyMeta(trimmed.substr(1));
             }
             return "";
         }
@@ -676,6 +902,7 @@ namespace QBC {
                 return;
             }
             if (upperMeta == "FORMAT" || upperMeta.rfind("FORMAT:", 0) == 0) {
+                metadata_.formatPolicy = ParseFormatPolicy_(upperMeta);
                 return;
             }
             if (upperMeta == "CHECKING" || upperMeta == "CHECKING:ON") {
@@ -773,13 +1000,41 @@ namespace QBC {
                 return;
             }
 
-            if (upperMeta.rfind("EMBED", 0) == 0 || upperMeta.rfind("EXEICON", 0) == 0 || upperMeta.rfind("MIDISOUNDFONT", 0) == 0 ||
-                upperMeta == "NOPREFIX" || upperMeta == "UNSTABLE" || upperMeta.rfind("USELIBRARY", 0) == 0 || upperMeta.rfind("VERSIONINFO", 0) == 0) {
-                if (upperMeta == "NOPREFIX") {
-                    SetDefine_("_NOPREFIX_", 1);
-                } else if (upperMeta == "UNSTABLE") {
+            if (upperMeta.rfind("EMBED", 0) == 0) {
+                RegisterEmbeddedAsset_(trimmedMeta, filename, lineNo);
+                return;
+            }
+
+            if (upperMeta.rfind("EXEICON", 0) == 0) {
+                RegisterExeIcon_(trimmedMeta, filename, lineNo);
+                return;
+            }
+
+            if (upperMeta == "UNSTABLE") {
                     SetDefine_("_UNSTABLE_", 1);
+                return;
+            }
+
+            if (upperMeta.rfind("USELIBRARY", 0) == 0) {
+                std::string libraryName = StripOptionalColon_(trimmedMeta.substr(10));
+                std::string parsedLibrary;
+                size_t nextPos = 0;
+                if (!ParseQuotedString_(libraryName, parsedLibrary, nextPos)) {
+                    sink_.Error("invalid $USELIBRARY syntax; expected quoted library name", SourceLocation{filename, lineNo, 1});
+                    return;
                 }
+                std::filesystem::path libraryPath = ResolveUseLibraryPath_(parsedLibrary, filename);
+                if (libraryPath.empty()) {
+                    sink_.Error("library not found for $USELIBRARY: " + parsedLibrary, SourceLocation{filename, lineNo, 1});
+                    return;
+                }
+                metadata_.useLibraries.push_back(parsedLibrary);
+                IncludeResolvedFile_(libraryPath, filename, lineNo, out);
+                return;
+            }
+
+            if (upperMeta.rfind("VERSIONINFO", 0) == 0) {
+                RegisterVersionInfo_(trimmedMeta, filename, lineNo);
                 return;
             }
 

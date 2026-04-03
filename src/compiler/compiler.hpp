@@ -37,6 +37,7 @@ namespace QBC {
         int32_t warningCount = 0;
         std::string outputPath; // Path to the produced native binary (if ok)
         std::string cppPath;    // Path to the generated .cpp (if kept)
+        PreprocessMetadata metadata;
     };
 
     struct SyntaxCheckResult {
@@ -77,6 +78,7 @@ namespace QBC {
         bool debugInfo = false; // Pass -g
         bool quiet = false;     // Suppress informational messages
         std::vector<std::string> extraCxxFlags;
+        FormatPolicy formatPolicy = FormatPolicy::Default;
     };
 
     class Compiler {
@@ -155,6 +157,7 @@ namespace QBC {
                 res.ok = false;
                 return res;
             }
+            res.metadata = ppRes.metadata;
 
             std::string cppPath = std::string(outputPath) + ".cpp";
             std::ofstream out(cppPath, std::ios::binary | std::ios::trunc);
@@ -166,7 +169,12 @@ namespace QBC {
                 return res;
             }
 
-            CodeGenerator gen(sink, symbols, types, CodeGenOptions{});
+            CodeGenOptions codeGenOpts;
+            codeGenOpts.emitLineDirectives = true;
+            codeGenOpts.keepCppFile = opts_.keepCpp;
+            codeGenOpts.debugMode = false;
+            codeGenOpts.metadata = &res.metadata;
+            CodeGenerator gen(sink, symbols, types, codeGenOpts);
             if (!gen.Generate(parseRes.tu, out) || sink.HasErrors()) {
                 out.close();
                 flushQuietDiagnostics();
@@ -182,7 +190,23 @@ namespace QBC {
             return res;
         }
 
-        int CompileGeneratedCpp(std::string_view cppPath, std::string_view outputPath, std::string *errText = nullptr) const {
+        bool ShouldFormat(std::string_view source, std::string_view filename = "<stdin>") const {
+            CollectingDiagnosticSink sink;
+            Preprocessor preprocessor(sink);
+            PreprocessResult result = preprocessor.Process(source, filename);
+            if (!result.ok) {
+                return true;
+            }
+            if (result.metadata.formatPolicy == FormatPolicy::Disabled) {
+                return false;
+            }
+            if (opts_.formatPolicy == FormatPolicy::Disabled) {
+                return false;
+            }
+            return true;
+        }
+
+        int CompileGeneratedCpp(std::string_view cppPath, std::string_view outputPath, const PreprocessMetadata &metadata, std::string *errText = nullptr) const {
             auto findRepoRoot = []() -> std::filesystem::path {
                 std::filesystem::path cur = std::filesystem::current_path();
                 for (int i = 0; i < 12; ++i) {
@@ -227,6 +251,138 @@ namespace QBC {
                 return 1;
             }
 
+            auto runProcess = [&](const std::vector<std::string> &command, const char *failureMessage) -> int {
+#ifdef _WIN32
+                std::vector<const char *> argv;
+                argv.reserve(command.size() + 1);
+                for (const std::string &a : command)
+                    argv.push_back(a.c_str());
+                argv.push_back(nullptr);
+                int rc = _spawnvp(_P_WAIT, argv[0], argv.data());
+                if (rc != 0 && errText) {
+                    *errText = failureMessage;
+                }
+                return rc < 0 ? 1 : rc;
+#else
+                std::vector<std::string> mutableCommand = command;
+                std::vector<char *> argv;
+                argv.reserve(mutableCommand.size() + 1);
+                for (std::string &a : mutableCommand)
+                    argv.push_back(a.data());
+                argv.push_back(nullptr);
+
+                pid_t pid = fork();
+                if (pid < 0) {
+                    if (errText)
+                        *errText = failureMessage;
+                    return 1;
+                }
+                if (pid == 0) {
+                    execvp(argv[0], argv.data());
+                    _exit(127);
+                }
+
+                int status = 0;
+                if (waitpid(pid, &status, 0) < 0) {
+                    if (errText)
+                        *errText = failureMessage;
+                    return 1;
+                }
+                if (WIFEXITED(status)) {
+                    const int rc = WEXITSTATUS(status);
+                    if (rc != 0 && errText) {
+                        *errText = failureMessage;
+                    }
+                    return rc;
+                }
+                if (errText)
+                    *errText = failureMessage;
+                return 1;
+#endif
+            };
+
+            std::filesystem::path resourceObject;
+#ifdef _WIN32
+            if (metadata.hasExeIcon || !metadata.versionInfo.empty()) {
+                const std::filesystem::path outputBase = std::filesystem::path(std::string(outputPath));
+                const std::filesystem::path rcPath = outputBase.string() + ".rc";
+                resourceObject = outputBase.string() + ".res.o";
+                std::ofstream rcOut(rcPath, std::ios::binary | std::ios::trunc);
+                if (!rcOut) {
+                    if (errText) {
+                        *errText = "failed to create Windows resource script";
+                    }
+                    return 1;
+                }
+
+                auto escapeRc = [](std::string value) {
+                    std::string out;
+                    out.reserve(value.size());
+                    for (char ch : value) {
+                        if (ch == '\\' || ch == '"') {
+                            out.push_back('\\');
+                        }
+                        out.push_back(ch);
+                    }
+                    return out;
+                };
+
+                auto findVersion = [&](const char *key, const char *fallback) {
+                    for (const VersionInfoEntry &entry : metadata.versionInfo) {
+                        if (entry.key == key) {
+                            return entry.value;
+                        }
+                    }
+                    return std::string(fallback);
+                };
+
+                auto findNumericVersion = [&](const char *key) {
+                    for (const VersionInfoEntry &entry : metadata.versionInfo) {
+                        if (entry.key == key) {
+                            return entry.value;
+                        }
+                    }
+                    return std::string("1,0,0,0");
+                };
+
+                if (metadata.hasExeIcon) {
+                    rcOut << "1 ICON \"" << escapeRc(metadata.exeIconPath) << "\"\n";
+                }
+                if (!metadata.versionInfo.empty()) {
+                    rcOut << "1 VERSIONINFO\n";
+                    rcOut << "FILEVERSION " << findNumericVersion("FILEVERSION#") << "\n";
+                    rcOut << "PRODUCTVERSION " << findNumericVersion("PRODUCTVERSION#") << "\n";
+                    rcOut << "BEGIN\n";
+                    rcOut << "  BLOCK \"StringFileInfo\"\n";
+                    rcOut << "  BEGIN\n";
+                    rcOut << "    BLOCK \"040904E4\"\n";
+                    rcOut << "    BEGIN\n";
+                    for (const VersionInfoEntry &entry : metadata.versionInfo) {
+                        if (entry.numeric) {
+                            continue;
+                        }
+                        rcOut << "      VALUE \"" << escapeRc(entry.key) << "\", \"" << escapeRc(entry.value) << "\"\n";
+                    }
+                    rcOut << "    END\n";
+                    rcOut << "  END\n";
+                    rcOut << "  BLOCK \"VarFileInfo\"\n";
+                    rcOut << "  BEGIN\n";
+                    rcOut << "    VALUE \"Translation\", 0x409, 1252\n";
+                    rcOut << "  END\n";
+                    rcOut << "END\n";
+                }
+                rcOut.close();
+
+                std::vector<std::string> rcCommand = {"windres", rcPath.string(), "-O", "coff", "-o", resourceObject.string()};
+                int rc = runProcess(rcCommand, "failed to compile Windows resource file");
+                if (rc != 0) {
+                    return rc;
+                }
+            }
+#else
+            (void)metadata;
+#endif
+
             std::vector<std::string> args;
             args.push_back(opts_.cxxCompiler.empty() ? "c++" : opts_.cxxCompiler);
             args.push_back("-std=" + opts_.cxxStd);
@@ -240,6 +396,9 @@ namespace QBC {
                 args.push_back(f);
             }
             args.push_back(std::string(cppPath));
+            if (!resourceObject.empty()) {
+                args.push_back(resourceObject.string());
+            }
             args.push_back(runtimeLib.string());
             args.push_back(raylibLib.string());
 #if defined(__linux__)
@@ -268,52 +427,7 @@ namespace QBC {
 #endif
             args.push_back("-o");
             args.push_back(std::string(outputPath));
-
-#ifdef _WIN32
-            std::vector<const char *> argv;
-            argv.reserve(args.size() + 1);
-            for (const std::string &a : args)
-                argv.push_back(a.c_str());
-            argv.push_back(nullptr);
-            int rc = _spawnvp(_P_WAIT, argv[0], argv.data());
-            if (rc != 0 && errText) {
-                *errText = "native compile failed";
-            }
-            return rc < 0 ? 1 : rc;
-#else
-            std::vector<char *> argv;
-            argv.reserve(args.size() + 1);
-            for (std::string &a : args)
-                argv.push_back(a.data());
-            argv.push_back(nullptr);
-
-            pid_t pid = fork();
-            if (pid < 0) {
-                if (errText)
-                    *errText = "failed to fork native compiler process";
-                return 1;
-            }
-            if (pid == 0) {
-                execvp(argv[0], argv.data());
-                _exit(127);
-            }
-
-            int status = 0;
-            if (waitpid(pid, &status, 0) < 0) {
-                if (errText)
-                    *errText = "failed waiting for native compiler";
-                return 1;
-            }
-            if (WIFEXITED(status)) {
-                int rc = WEXITSTATUS(status);
-                if (rc != 0 && errText)
-                    *errText = "native compile failed";
-                return rc;
-            }
-            if (errText)
-                *errText = "native compiler terminated abnormally";
-            return 1;
-#endif
+            return runProcess(args, "native compile failed");
         }
 
         // Syntax check without code generation. Fast path for live diagnostics.
@@ -328,8 +442,12 @@ namespace QBC {
 
         // Format source text according to canonical style.
         FormatResult FormatSource(std::string_view source, std::string_view filename = "<stdin>") {
-            (void)filename;
             FormatResult res;
+            if (!ShouldFormat(source, filename)) {
+                res.ok = true;
+                res.formatted = std::string(source);
+                return res;
+            }
             res.ok = true;
             res.formatted = std::string(source);
             return res;

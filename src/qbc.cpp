@@ -164,7 +164,7 @@ int main(int argc, char *argv[]) {
 
     if (result.ok && !generateCppOnly) {
         std::string compileErr;
-        int compileRc = compiler.CompileGeneratedCpp(result.cppPath, outputPath, &compileErr);
+        int compileRc = compiler.CompileGeneratedCpp(result.cppPath, outputPath, result.metadata, &compileErr);
         if (compileRc != 0) {
             std::fprintf(stderr, "error: native compile failed (%d)%s%s\n", compileRc, compileErr.empty() ? "" : ": ", compileErr.c_str());
             result.ok = false;

@@ -496,8 +496,11 @@ namespace QBC {
         Token start = Advance_();
         auto stmt = std::make_unique<ForStmt>();
         stmt->location = start.location;
-        Token v = Expect_(TokenKind::Identifier, "expected loop variable");
-        stmt->var = v.text;
+        if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
+            stmt->var = Advance_().text;
+        } else {
+            sink_.Error("expected loop variable", Peek_().location);
+        }
         Expect_(TokenKind::Eq, "expected '=' in FOR");
         stmt->start = ParseExpr_();
         Expect_(TokenKind::KwTo, "expected TO in FOR");
@@ -506,7 +509,7 @@ namespace QBC {
             stmt->step = ParseExpr_();
         SkipNewlines_();
         stmt->body = ParseBlock_(TokenKind::KwNext, TokenKind::Eof);
-        if (Match_(TokenKind::KwNext) && Check_(TokenKind::Identifier)) {
+        if (Match_(TokenKind::KwNext) && (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent))) {
             stmt->nextVar = Advance_().text;
         }
         return stmt;

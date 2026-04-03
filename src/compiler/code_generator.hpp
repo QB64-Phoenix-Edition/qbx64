@@ -14,15 +14,19 @@
 
 #include "ast.hpp"
 #include "diagnostics.hpp"
+#include "preprocessor.hpp"
 #include "symbol_table.hpp"
 #include "type_system.hpp"
 #include <cctype>
 #include <cmath>
+#include <fstream>
+#include <iterator>
 #include <limits>
 #include <ostream>
 #include <sstream>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace QBC {
 
@@ -31,6 +35,7 @@ namespace QBC {
         bool emitLineDirectives = true; // #line N "file.bas" directives
         bool keepCppFile = false;       // Set by -fkeep-cpp CLI flag
         bool debugMode = false;         // Emit extra runtime checks
+        const PreprocessMetadata *metadata = nullptr;
     };
 
     class CodeGenerator {
@@ -48,6 +53,7 @@ namespace QBC {
         CodeGenOptions opts_;
 
         int32_t indentLevel_ = 0;
+        int64_t tempCounter_ = 0;
         std::vector<std::unordered_map<std::string, std::string>> constInlineScopes_;
 
         // ── Output helpers ────────────────────────────────────────────────────────
@@ -199,8 +205,61 @@ namespace QBC {
     inline void CodeGenerator::EmitPreamble_(const TranslationUnit &) {
         EmitLine_("#include \"qbx64.hpp\"");
         EmitLine_("#include <cstdint>");
+        EmitLine_("#include <cstddef>");
         EmitLine_("#include <vector>");
         EmitLine_("");
+
+        if (opts_.metadata) {
+            auto sanitizeName = [](std::string_view name) {
+                std::string out;
+                out.reserve(name.size());
+                for (char ch : std::string(name)) {
+                    unsigned char uch = static_cast<unsigned char>(ch);
+                    if (std::isalnum(uch) || ch == '_') {
+                        out.push_back(static_cast<char>(std::toupper(uch)));
+                    }
+                }
+                return out;
+            };
+
+            for (const EmbeddedAsset &asset : opts_.metadata->embeddedAssets) {
+                std::ifstream input(asset.resolvedPath, std::ios::binary);
+                std::vector<unsigned char> bytes;
+                if (input) {
+                    bytes.assign(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>());
+                }
+
+                const std::string symbolName = "EMBED_ASSET_" + sanitizeName(asset.handle);
+                Emit_("static const unsigned char " + symbolName + "[] = {");
+                if (!bytes.empty()) {
+                    for (std::size_t i = 0; i < bytes.size(); ++i) {
+                        if (i % 12 == 0) {
+                            Emit_("\n    ");
+                        }
+                        std::ostringstream cell;
+                        cell << "0x" << std::hex << std::uppercase << static_cast<int32_t>(bytes[i]);
+                        Emit_(cell.str());
+                        if (i + 1 < bytes.size()) {
+                            Emit_(", ");
+                        }
+                    }
+                    Emit_("\n");
+                }
+                EmitLine_("};");
+                EmitLine_("static constexpr std::size_t " + symbolName + "_SIZE = " + std::to_string(bytes.size()) + ";");
+            }
+
+            EmitLine_("static QBC::String FUNC__EMBEDDED(const QBC::String &handle) {");
+            ++indentLevel_;
+            for (const EmbeddedAsset &asset : opts_.metadata->embeddedAssets) {
+                const std::string symbolName = "EMBED_ASSET_" + sanitizeName(asset.handle);
+                EmitLine_("if (handle == QBC::String(\"" + asset.handle + "\")) return QBC::String(reinterpret_cast<const char *>(" + symbolName + "), static_cast<intptr_t>(" + symbolName + "_SIZE));");
+            }
+            EmitLine_("return QBC::String();");
+            --indentLevel_;
+            EmitLine_("}");
+            EmitLine_("");
+        }
 
         for (const Symbol *symbol : symbols_.RootScope()->AllSymbols()) {
             if (!symbol || (symbol->kind != SymbolKind::Variable && symbol->kind != SymbolKind::Array)) {
@@ -262,6 +321,8 @@ namespace QBC {
             }
         } else if (auto *assign = dynamic_cast<const AssignStmt *>(&stmt)) {
             GenAssign_(*assign);
+        } else if (auto *forStmt = dynamic_cast<const ForStmt *>(&stmt)) {
+            GenFor_(*forStmt);
         } else if (auto *call = dynamic_cast<const CallStmt *>(&stmt)) {
             GenCallStmt_(*call);
         } else if (auto *sub = dynamic_cast<const SubDefStmt *>(&stmt)) {
@@ -388,7 +449,82 @@ namespace QBC {
 
     inline void CodeGenerator::GenSelect_(const SelectStmt &) {}
 
-    inline void CodeGenerator::GenFor_(const ForStmt &) {}
+    inline void CodeGenerator::GenFor_(const ForStmt &forStmt) {
+        auto inferTypeFromSuffix = [](std::string_view name) -> std::shared_ptr<TypeRef> {
+            auto endsWith = [&](std::string_view suffix) {
+                return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix;
+            };
+            if (endsWith("~&&"))
+                return BuiltinType::UnsignedInt64();
+            if (endsWith("&&"))
+                return BuiltinType::Integer64();
+            if (endsWith("~%%") || endsWith("~%"))
+                return BuiltinType::UnsignedInt();
+            if (endsWith("%%") || endsWith("%"))
+                return BuiltinType::Integer();
+            if (endsWith("~&"))
+                return BuiltinType::UnsignedLong();
+            if (endsWith("&"))
+                return BuiltinType::Long();
+            if (endsWith("##"))
+                return BuiltinType::Float();
+            if (endsWith("#"))
+                return BuiltinType::Double();
+            if (endsWith("!"))
+                return BuiltinType::Single();
+            if (endsWith("$"))
+                return BuiltinType::String();
+            return BuiltinType::Single();
+        };
+
+        VariableExpr loopVarExpr;
+        loopVarExpr.location = forStmt.location;
+        loopVarExpr.name = forStmt.var;
+
+        Symbol *loopVarSymbol = symbols_.Lookup(forStmt.var);
+        if (!loopVarSymbol && symbols_.RootScope()) {
+            loopVarSymbol = symbols_.RootScope()->LookupLocal(forStmt.var);
+        }
+        if (loopVarSymbol && loopVarSymbol->type) {
+            loopVarExpr.type = loopVarSymbol->type;
+        } else {
+            loopVarExpr.type = inferTypeFromSuffix(forStmt.var);
+        }
+
+        const std::string loopVar = GenVariable_(loopVarExpr);
+        const std::string startExpr = forStmt.start ? GenExpr_(*forStmt.start) : std::string("0");
+        const std::string limitExpr = forStmt.limit ? GenExpr_(*forStmt.limit) : std::string("0");
+        const std::string stepExpr = (forStmt.step.has_value() && forStmt.step.value()) ? GenExpr_(*forStmt.step.value()) : std::string("1");
+
+        const std::string suffix = std::to_string(++tempCounter_);
+        const std::string stepVar = "__for_step_" + suffix;
+        const std::string limitVar = "__for_limit_" + suffix;
+
+        EmitLine_("{");
+        {
+            IndentGuard scopeGuard(*this);
+            if (!loopVarSymbol) {
+                EmitLine_(loopVarExpr.type->CppTypeName() + " " + loopVar + "{};");
+            }
+            EmitLine_("const auto " + stepVar + " = " + stepExpr + ";");
+            EmitLine_("const auto " + limitVar + " = " + limitExpr + ";");
+            EmitLine_(loopVar + " = " + startExpr + ";");
+            EmitLine_("while ((" + stepVar + " >= 0) ? (" + loopVar + " <= " + limitVar + ") : (" + loopVar + " >= " + limitVar + ")) {");
+            {
+                IndentGuard loopGuard(*this);
+                if (forStmt.body) {
+                    if (auto *block = dynamic_cast<const BlockStmt *>(forStmt.body.get())) {
+                        GenBlock_(*block);
+                    } else {
+                        GenStmt_(*forStmt.body);
+                    }
+                }
+                EmitLine_(loopVar + " = static_cast<decltype(" + loopVar + ")>(" + loopVar + " + " + stepVar + ");");
+            }
+            EmitLine_("}");
+        }
+        EmitLine_("}");
+    }
 
     inline void CodeGenerator::GenDoLoop_(const DoLoopStmt &) {}
 
@@ -755,7 +891,38 @@ namespace QBC {
             return MangleVar_(symbol->name, symbol->type ? *symbol->type : *BuiltinType::Single());
         }
 
-        return MangleVar_(var.name, var.type ? *var.type : *BuiltinType::Single());
+        if (var.type) {
+            return MangleVar_(var.name, *var.type);
+        }
+
+        auto inferTypeFromSuffix = [](std::string_view name) -> std::shared_ptr<TypeRef> {
+            auto endsWith = [&](std::string_view suffix) {
+                return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix;
+            };
+            if (endsWith("~&&"))
+                return BuiltinType::UnsignedInt64();
+            if (endsWith("&&"))
+                return BuiltinType::Integer64();
+            if (endsWith("~%%") || endsWith("~%"))
+                return BuiltinType::UnsignedInt();
+            if (endsWith("%%") || endsWith("%"))
+                return BuiltinType::Integer();
+            if (endsWith("~&"))
+                return BuiltinType::UnsignedLong();
+            if (endsWith("&"))
+                return BuiltinType::Long();
+            if (endsWith("##"))
+                return BuiltinType::Float();
+            if (endsWith("#"))
+                return BuiltinType::Double();
+            if (endsWith("!"))
+                return BuiltinType::Single();
+            if (endsWith("$"))
+                return BuiltinType::String();
+            return BuiltinType::Single();
+        };
+
+        return MangleVar_(var.name, *inferTypeFromSuffix(var.name));
     }
 
     inline std::string CodeGenerator::GenUnary_(const UnaryExpr &unary) {
@@ -852,6 +1019,21 @@ namespace QBC {
                 return "QBC::String::Hex(static_cast<int64_t>(" + argExpr + "))";
             }
         }
+        if ((upper == "MID$" || upper == "MID") && call.args.size() >= 2) {
+            std::string source = GenExpr_(*call.args[0]);
+            std::string start = GenExpr_(*call.args[1]);
+            if (call.args.size() >= 3) {
+                return "QBC::String::Mid(" + source + ", static_cast<int64_t>(" + start + "), static_cast<int64_t>(" + GenExpr_(*call.args[2]) + "))";
+            }
+            return "QBC::String::Mid(" + source + ", static_cast<int64_t>(" + start + "))";
+        }
+        if (upper == "ASC" && !call.args.empty()) {
+            std::string source = GenExpr_(*call.args[0]);
+            if (call.args.size() >= 2) {
+                return "QBC::String::Asc(" + source + ", static_cast<intptr_t>(" + GenExpr_(*call.args[1]) + "))";
+            }
+            return "QBC::String::Asc(" + source + ")";
+        }
         if (upper == "_ROOTOP" && call.args.size() == 2) {
             return "std::pow(" + GenExpr_(*call.args[0]) + ", 1.0 / " + GenExpr_(*call.args[1]) + ")";
         }
@@ -875,6 +1057,9 @@ namespace QBC {
         }
         if (upper == "_IIF" && call.args.size() >= 3) {
             return "((" + GenExpr_(*call.args[0]) + ") ? (" + GenExpr_(*call.args[1]) + ") : (" + GenExpr_(*call.args[2]) + "))";
+        }
+        if (upper == "_EMBEDDED$" && call.args.size() == 1) {
+            return "FUNC__EMBEDDED(" + GenExpr_(*call.args[0]) + ")";
         }
         if (upper == "_OPENHOST" || upper == "_OPENCLIENT") {
             // Socket runtime API is not wired in this C++ pipeline slice yet.

@@ -607,6 +607,10 @@ namespace QBC {
             call.type = BuiltinType::Long();
             return;
         }
+        if (upper == "_EMBEDDED$") {
+            call.type = BuiltinType::String();
+            return;
+        }
         if (upper == "_NEWIMAGE" || upper == "_DEST" || upper == "_SOURCE" || upper == "_FREEIMAGE" || upper == "SCREEN" || upper == "_OPENHOST" ||
             upper == "_OPENCLIENT") {
             call.type = BuiltinType::Long();

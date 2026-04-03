@@ -667,7 +667,7 @@ namespace QBC {
         }
 
         bool IsMeta() const {
-            return kind >= TokenKind::MetaIf && kind <= TokenKind::MetaEmbed;
+            return kind >= TokenKind::MetaIf && kind <= TokenKind::MetaVersionInfo;
         }
 
         bool IsEof() const {
