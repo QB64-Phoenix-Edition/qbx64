@@ -1,6 +1,7 @@
 #pragma once
 
 #include <chrono>
+#include <cstdint>
 #include <cmath>
 #include <cstdlib>
 #include <ctime>
@@ -46,6 +47,16 @@ namespace QBC {
     requires std::is_arithmetic_v<T>
     static inline constexpr T OpOrElse(T lhs, T rhs) noexcept {
         return QBC::ToQBBool(lhs || rhs);
+    }
+
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    static inline int64_t QbInt(T value) noexcept {
+        return static_cast<int64_t>(std::floor(static_cast<long double>(value)));
+    }
+
+    static inline int64_t QbInt(bool value) noexcept {
+        return value ? static_cast<int64_t>(-1) : static_cast<int64_t>(0);
     }
 
     // Random number generator (runtime-only, cannot be constexpr)

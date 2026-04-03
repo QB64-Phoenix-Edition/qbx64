@@ -23,6 +23,13 @@ The project is under active development. Key milestones achieved so far:
 - **In-Memory Live Syntax:** The editor's live syntax check no longer writes temporary source files to disk.
 - **Project-Root-Aware Paths:** Compiler and preprocessor path resolution now walk parent directories so tests and nested invocations resolve `inc/`, `lib/`, and project-relative includes correctly.
 - **Native Formatting Path:** Formatting no longer depends on the OG formatter and uses rewrite-native formatter logic.
+- **QB64-Style Logical Lines:** `:` statement separators and trailing `_` line continuation are handled in the lexer/parser for logical-line behavior compatible with QB64-PE guidance.
+
+## Syntax Notes (QB64-PE Aligned)
+
+- `:` can separate multiple executable statements on one source line.
+- A trailing `_` before newline continues the logical statement onto the next source line.
+- Some constructs (for example metacommands and block terminators such as `END IF`) should remain on their own logical lines as in QB64-PE docs.
 
 ## How to Build
 

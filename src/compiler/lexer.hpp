@@ -299,11 +299,6 @@ namespace QBC {
         while (!IsAtEnd_()) {
             char c = Advance_();
             if (c == '"') {
-                if (!IsAtEnd_() && Peek_() == '"') {
-                    text.push_back('"');
-                    Advance_();
-                    continue;
-                }
                 Token t(TokenKind::StringLiteral, text, start);
                 return t;
             }
@@ -514,6 +509,8 @@ namespace QBC {
             return Token(TokenKind::Backslash, "\\", start);
         case '^':
             return Token(TokenKind::Caret, "^", start);
+        case '~':
+            return Token(TokenKind::Tilde, "~", start);
         case '@':
             return Token(TokenKind::At, "@", start);
         case '&':

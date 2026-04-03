@@ -36,7 +36,7 @@ namespace QBC {
         }
 
         std::string FormatPrintBool(bool b) {
-            return b ? "-1 " : "0 ";
+            return b ? "-1 " : " 0 ";
         }
     } // namespace
 
@@ -46,6 +46,17 @@ namespace QBC {
     void *Console::inputVariableOffsets[256];
     int32_t Console::textCursorX = 0;
     int32_t Console::textCursorY = 0;
+    int32_t Console::textCursorCol = 0;
+
+    static void AdvanceTextCursor(const std::string &text, int32_t &cursorCol) {
+        for (char ch : text) {
+            if (ch == '\n') {
+                cursorCol = 0;
+            } else if (ch != '\r') {
+                ++cursorCol;
+            }
+        }
+    }
 
     void Console::Print(const String &s, bool newline) {
         const std::string text = s.Data();
@@ -59,8 +70,10 @@ namespace QBC {
             }
         } else {
             std::cout << text;
+            AdvanceTextCursor(text, textCursorCol);
             if (newline) {
                 std::cout << std::endl;
+                textCursorCol = 0;
             }
         }
         if (newline) {
@@ -120,28 +133,75 @@ namespace QBC {
             return;
         }
         std::cout << std::endl;
+        textCursorCol = 0;
     }
 
     void Console::PrintTab(int32_t column) {
+        constexpr int32_t ColumnWidth = 14;
         if (Graphics::IsActive()) {
             int32_t currentCol = textCursorX / ConsoleCellWidth;
-            int32_t targetCol = (column < 0) ? (((currentCol / 8) + 1) * 8) : column;
-            if (targetCol < currentCol) {
-                targetCol = currentCol;
+            int32_t xsize = Width();
+            int32_t targetCol = 0;
+            if (column < 0) {
+                targetCol = ((currentCol / ColumnWidth) + 1) * ColumnWidth;
+            } else {
+                targetCol = column - 1;
+                if (targetCol < 0) {
+                    targetCol = 0;
+                }
+                if (xsize > 0) {
+                    targetCol %= xsize;
+                }
+                if (targetCol < currentCol) {
+                    textCursorX = 0;
+                    textCursorY += ConsoleCellHeight;
+                    targetCol = 0;
+                }
             }
             textCursorX = targetCol * ConsoleCellWidth;
             return;
         }
+
+        int32_t currentCol = textCursorCol;
+        int32_t xsize = Width();
+        int32_t targetCol = 0;
         if (column < 0) {
-            std::cout << "\t";
+            targetCol = ((currentCol / ColumnWidth) + 1) * ColumnWidth;
         } else {
-            std::cout << std::string((size_t)column, ' ');
+            targetCol = column - 1;
+            if (targetCol < 0) {
+                targetCol = 0;
+            }
+            if (xsize > 0) {
+                targetCol %= xsize;
+            }
+            if (targetCol < currentCol) {
+                std::cout << std::endl;
+                textCursorCol = 0;
+                currentCol = 0;
+                targetCol = 0;
+            }
+        }
+
+        if (targetCol > currentCol) {
+            const int32_t spaces = targetCol - currentCol;
+            std::string pad(static_cast<size_t>(spaces), ' ');
+            std::cout << pad;
+            textCursorCol += spaces;
         }
     }
 
     void Console::PrintSpc(int32_t count) {
+        if (count < 0) {
+            count = 0;
+        }
+        const int32_t xsize = Width();
+        if (xsize > 0) {
+            count %= xsize;
+        }
         if (count > 0) {
-            Print(String(std::string((size_t)count, ' ')), false);
+            std::string pad(static_cast<size_t>(count), ' ');
+            Print(String(pad), false);
         }
     }
 

@@ -341,7 +341,12 @@ namespace QBC {
 
     inline StmtPtr Parser::ParseConst_() {
         Token start = Advance_();
-        auto parseOneConst = [this, &start]() -> std::unique_ptr<ConstStmt> {
+        std::optional<TypeRef> sharedConstType;
+        if (Match_(TokenKind::KwAs)) {
+            sharedConstType = ParseTypeRef_();
+        }
+
+        auto parseOneConst = [this, &start, &sharedConstType]() -> std::unique_ptr<ConstStmt> {
             auto stmt = std::make_unique<ConstStmt>();
             stmt->location = start.location;
             Token nameTok = Peek_();
@@ -365,6 +370,8 @@ namespace QBC {
 
             if (Match_(TokenKind::KwAs)) {
                 stmt->declaredType = ParseTypeRef_();
+            } else if (sharedConstType.has_value()) {
+                stmt->declaredType = sharedConstType.value();
             }
 
             Expect_(TokenKind::Eq, "expected '=' in CONST");
@@ -739,6 +746,14 @@ namespace QBC {
         auto stmt = std::make_unique<PrintStmt>();
         stmt->location = start.location;
 
+        auto isPrintExprStart = [&](TokenKind kind) {
+            if (kind == TokenKind::IntegerLiteral || kind == TokenKind::FloatLiteral || kind == TokenKind::StringLiteral || kind == TokenKind::Identifier ||
+                kind == TokenKind::FunctionIdent || kind == TokenKind::LParen || kind == TokenKind::Plus || kind == TokenKind::Minus || kind == TokenKind::KwNot) {
+                return true;
+            }
+            return kind >= TokenKind::KwExtAndAlso && kind <= TokenKind::KwExtBase64Dec;
+        };
+
         if (Match_(TokenKind::Hash)) {
             stmt->fileNum = ParseExpr_();
             if (!Match_(TokenKind::Comma) && !Match_(TokenKind::Semicolon)) {
@@ -774,6 +789,9 @@ namespace QBC {
             if (Match_(TokenKind::Comma)) {
                 item.sep = PrintItem::Separator::Comma;
             } else if (Match_(TokenKind::Semicolon)) {
+                item.sep = PrintItem::Separator::Semicolon;
+            } else if (isPrintExprStart(Peek_().kind)) {
+                // QB64 auto-inserts ';' between adjacent printable expressions.
                 item.sep = PrintItem::Separator::Semicolon;
             }
 

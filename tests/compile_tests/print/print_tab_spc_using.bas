@@ -1,0 +1,7 @@
+$CONSOLE:ONLY
+
+PRINT "A"; TAB(14); "B"
+PRINT "X"; SPC(3); "Y"
+PRINT USING "###,###"; TAB(20); 7, 8
+
+SYSTEM

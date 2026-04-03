@@ -1,0 +1,6 @@
+CONST AS INTEGER n1 = 10, n2 = 20
+CONST s1 AS STRING = "A", s2 AS STRING = "B"
+CONST AS STRING p1 = "X", p2 = "Y"
+
+PRINT n1 + n2
+PRINT s1 + s2 + p1 + p2

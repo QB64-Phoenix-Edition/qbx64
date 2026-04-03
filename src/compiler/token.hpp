@@ -42,6 +42,7 @@ namespace QBC {
         Gt,        // '>'
         Backslash, // '\'  (integer division)
         Caret,     // '^'  (exponentiation)
+        Tilde,     // '~'  (unsigned sigil)
         At,        // '@'  (type suffix / address-of in some contexts)
         Ampersand, // '&'  (used raw before H/B/O literals)
         Bang,      // '!'  (single precision type suffix)
@@ -279,6 +280,8 @@ namespace QBC {
             return "Backslash";
         case TokenKind::Caret:
             return "Caret";
+        case TokenKind::Tilde:
+            return "Tilde";
         case TokenKind::At:
             return "At";
         case TokenKind::Ampersand:

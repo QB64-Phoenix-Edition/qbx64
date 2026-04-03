@@ -732,6 +732,32 @@ namespace QBC {
     inline void CodeGenerator::GenDeclare_(const DeclareStmt &) {}
 
     inline void CodeGenerator::GenPrint_(const PrintStmt &print) {
+        auto emitPrintDirective = [this](const Expr &expr) -> bool {
+            auto *callExpr = dynamic_cast<const CallExpr *>(&expr);
+            if (!callExpr) {
+                return false;
+            }
+
+            std::string upper = callExpr->name;
+            for (char &ch : upper) {
+                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            }
+
+            if (upper == "SPC" && callExpr->args.size() == 1) {
+                EmitLine_("QBC::Console::PrintSpc(static_cast<int32_t>(" + GenExpr_(*callExpr->args[0]) + "));");
+                return true;
+            }
+            if (upper == "TAB") {
+                if (callExpr->args.empty()) {
+                    EmitLine_("QBC::Console::PrintTab();");
+                } else {
+                    EmitLine_("QBC::Console::PrintTab(static_cast<int32_t>(" + GenExpr_(*callExpr->args[0]) + "));");
+                }
+                return true;
+            }
+            return false;
+        };
+
         if (print.isUsing && print.usingFmt.has_value() && print.usingFmt.value()) {
             std::string formatExpr = GenExpr_(*print.usingFmt.value());
 
@@ -743,6 +769,12 @@ namespace QBC {
 
                 for (const PrintItem &item : print.items) {
                     if (item.expr) {
+                        if (emitPrintDirective(*item.expr)) {
+                            EmitLine_("if (__printUsingText.Length() > 0) QBC::Console::Print(__printUsingText, false);");
+                            EmitLine_("__printUsingText = QBC::String(\"\");");
+                            continue;
+                        }
+
                         std::string itemExpr = GenExpr_(*item.expr);
                         TypeRef::Kind itemKind = item.expr->type ? item.expr->type->kind : TypeRef::Kind::Unknown;
 
@@ -808,6 +840,12 @@ namespace QBC {
         for (size_t i = 0; i < print.items.size(); ++i) {
             const PrintItem &item = print.items[i];
             if (item.expr) {
+                if (emitPrintDirective(*item.expr)) {
+                    if ((i + 1 == print.items.size()) && item.sep == PrintItem::Separator::None) {
+                        EmitLine_("QBC::Console::PrintNewline();");
+                    }
+                    continue;
+                }
                 bool newline = (i + 1 == print.items.size()) && item.sep == PrintItem::Separator::None;
                 EmitLine_("QBC::Console::Print(" + GenExpr_(*item.expr) + ", " + (newline ? "true" : "false") + ");");
             }
@@ -1187,6 +1225,12 @@ namespace QBC {
                 return "QBC::String::Mid(" + source + ", static_cast<int64_t>(" + start + "), static_cast<int64_t>(" + GenExpr_(*call.args[2]) + "))";
             }
             return "QBC::String::Mid(" + source + ", static_cast<int64_t>(" + start + "))";
+        }
+        if (upper == "INT" && !call.args.empty()) {
+            return "QBC::QbInt(" + GenExpr_(*call.args[0]) + ")";
+        }
+        if (upper == "_TOSTR$" && !call.args.empty()) {
+            return "QBC::String::Str(static_cast<double>(" + GenExpr_(*call.args[0]) + "), 0, 0)";
         }
         if (upper == "ASC" && !call.args.empty()) {
             std::string source = GenExpr_(*call.args[0]);
