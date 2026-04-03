@@ -23,6 +23,7 @@
 #include <cmath>
 #include <memory>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace QBC {
@@ -75,6 +76,9 @@ namespace QBC {
         void AnalyzePrint_(PrintStmt &print);
         void AnalyzeInput_(InputStmt &input);
         void AnalyzeErase_(EraseStmt &eraseStmt);
+        void AnalyzeLabel_(LabelStmt &label);
+        void AnalyzeGoto_(GotoStmt &gt);
+        void AnalyzeOnGoto_(OnGotoStmt &onGoto);
         void AnalyzeOpen_(OpenStmt &open);
         void AnalyzeClose_(CloseStmt &close);
         void AnalyzeAssign_(AssignStmt &assign);
@@ -124,6 +128,20 @@ namespace QBC {
 
         // Ensure lvalue is assignable (variable, array element, or member).
         bool CheckLvalue_(const Expr &expr);
+
+        struct LabelContext {
+            std::string routine;
+            std::unordered_set<std::string> declared;
+            std::vector<std::pair<std::string, SourceLocation>> referenced;
+        };
+
+        std::vector<LabelContext> labelContexts_;
+
+        static std::string CanonicalLabel_(std::string_view raw);
+        void BeginLabelContext_(std::string_view routineName);
+        void EndLabelContext_();
+        void RegisterLabel_(std::string_view label, const SourceLocation &loc);
+        void RegisterJumpTarget_(std::string_view label, const SourceLocation &loc);
     };
 
 } // namespace QBC
@@ -135,11 +153,13 @@ namespace QBC {
 
     inline bool SemanticAnalyzer::Analyze(TranslationUnit &tu) {
         HoistDeclarations_(tu);
+        BeginLabelContext_("MAIN");
         for (StmtPtr &stmt : tu.statements) {
             if (stmt) {
                 AnalyzeStmt_(*stmt);
             }
         }
+        EndLabelContext_();
         return !sink_.HasErrors();
     }
 
@@ -198,6 +218,22 @@ namespace QBC {
             AnalyzeAssign_(*assign);
         } else if (auto *call = dynamic_cast<CallStmt *>(&stmt)) {
             AnalyzeCallStmt_(*call);
+        } else if (auto *label = dynamic_cast<LabelStmt *>(&stmt)) {
+            AnalyzeLabel_(*label);
+        } else if (auto *gt = dynamic_cast<GotoStmt *>(&stmt)) {
+            AnalyzeGoto_(*gt);
+        } else if (auto *onGoto = dynamic_cast<OnGotoStmt *>(&stmt)) {
+            AnalyzeOnGoto_(*onGoto);
+        } else if (auto *ifStmt = dynamic_cast<IfStmt *>(&stmt)) {
+            AnalyzeIf_(*ifStmt);
+        } else if (auto *selectStmt = dynamic_cast<SelectStmt *>(&stmt)) {
+            AnalyzeSelect_(*selectStmt);
+        } else if (auto *forStmt = dynamic_cast<ForStmt *>(&stmt)) {
+            AnalyzeFor_(*forStmt);
+        } else if (auto *doLoop = dynamic_cast<DoLoopStmt *>(&stmt)) {
+            AnalyzeDoLoop_(*doLoop);
+        } else if (auto *whl = dynamic_cast<WhileStmt *>(&stmt)) {
+            AnalyzeWhile_(*whl);
         } else if (auto *sub = dynamic_cast<SubDefStmt *>(&stmt)) {
             AnalyzeSubDef_(*sub);
         } else if (auto *fn = dynamic_cast<FunctionDefStmt *>(&stmt)) {
@@ -549,6 +585,23 @@ namespace QBC {
         }
     }
 
+    inline void SemanticAnalyzer::AnalyzeLabel_(LabelStmt &label) {
+        RegisterLabel_(label.label, label.location);
+    }
+
+    inline void SemanticAnalyzer::AnalyzeGoto_(GotoStmt &gt) {
+        RegisterJumpTarget_(gt.label, gt.location);
+    }
+
+    inline void SemanticAnalyzer::AnalyzeOnGoto_(OnGotoStmt &onGoto) {
+        if (onGoto.selector) {
+            AnalyzeExpr_(*onGoto.selector);
+        }
+        for (const std::string &target : onGoto.targets) {
+            RegisterJumpTarget_(target, onGoto.location);
+        }
+    }
+
     inline void SemanticAnalyzer::AnalyzeSubDef_(SubDefStmt &sub) {
         // Register the SUB in the root (global) scope for forward declaration
         std::shared_ptr<TypeRef> subType = nullptr; // SUBs don't return a value
@@ -562,6 +615,7 @@ namespace QBC {
         // Create a new scope for the SUB body
         symbols_.PushScope(sub.name);
         inSub_ = true;
+        BeginLabelContext_(sub.name);
 
         for (ParamDecl &param : sub.params) {
             std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType_(param.name) : types_.Intern(param.type);
@@ -578,6 +632,7 @@ namespace QBC {
         if (sub.body) {
             AnalyzeStmt_(*sub.body);
         }
+        EndLabelContext_();
         inSub_ = false;
         symbols_.PopScope();
     }
@@ -597,6 +652,7 @@ namespace QBC {
         symbols_.PushScope(fn.name);
         inFunction_ = true;
         returnType_ = types_.Intern(fn.returnType);
+        BeginLabelContext_(fn.name);
 
         for (ParamDecl &param : fn.params) {
             std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType_(param.name) : types_.Intern(param.type);
@@ -632,6 +688,7 @@ namespace QBC {
         if (fn.body) {
             AnalyzeStmt_(*fn.body);
         }
+        EndLabelContext_();
         returnType_.reset();
         inFunction_ = false;
         symbols_.PopScope();
@@ -653,15 +710,135 @@ namespace QBC {
         }
     }
 
-    inline void SemanticAnalyzer::AnalyzeIf_(IfStmt &) {}
+    inline void SemanticAnalyzer::AnalyzeIf_(IfStmt &ifStmt) {
+        for (IfBranch &branch : ifStmt.branches) {
+            if (branch.condition) {
+                AnalyzeExpr_(*branch.condition);
+            }
+            if (branch.body) {
+                AnalyzeStmt_(*branch.body);
+            }
+        }
+    }
 
-    inline void SemanticAnalyzer::AnalyzeSelect_(SelectStmt &) {}
+    inline void SemanticAnalyzer::AnalyzeSelect_(SelectStmt &sel) {
+        if (sel.testExpr) {
+            AnalyzeExpr_(*sel.testExpr);
+        }
 
-    inline void SemanticAnalyzer::AnalyzeFor_(ForStmt &) {}
+        for (CaseClause &clause : sel.cases) {
+            for (CaseClause::Range &range : clause.ranges) {
+                if (range.low) {
+                    AnalyzeExpr_(*range.low);
+                }
+                if (range.high.has_value() && range.high.value()) {
+                    AnalyzeExpr_(*range.high.value());
+                }
+            }
+            if (clause.body) {
+                AnalyzeStmt_(*clause.body);
+            }
+        }
+    }
 
-    inline void SemanticAnalyzer::AnalyzeDoLoop_(DoLoopStmt &) {}
+    inline void SemanticAnalyzer::AnalyzeFor_(ForStmt &forStmt) {
+        if (forStmt.start) {
+            AnalyzeExpr_(*forStmt.start);
+        }
+        if (forStmt.limit) {
+            AnalyzeExpr_(*forStmt.limit);
+        }
+        if (forStmt.step.has_value() && forStmt.step.value()) {
+            AnalyzeExpr_(*forStmt.step.value());
+        }
+        if (forStmt.body) {
+            AnalyzeStmt_(*forStmt.body);
+        }
+    }
 
-    inline void SemanticAnalyzer::AnalyzeWhile_(WhileStmt &) {}
+    inline void SemanticAnalyzer::AnalyzeDoLoop_(DoLoopStmt &doLoop) {
+        if (doLoop.preCondition.has_value() && doLoop.preCondition.value()) {
+            AnalyzeExpr_(*doLoop.preCondition.value());
+        }
+        if (doLoop.body) {
+            AnalyzeStmt_(*doLoop.body);
+        }
+        if (doLoop.postCondition.has_value() && doLoop.postCondition.value()) {
+            AnalyzeExpr_(*doLoop.postCondition.value());
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeWhile_(WhileStmt &whl) {
+        if (whl.condition) {
+            AnalyzeExpr_(*whl.condition);
+        }
+        if (whl.body) {
+            AnalyzeStmt_(*whl.body);
+        }
+    }
+
+    inline std::string SemanticAnalyzer::CanonicalLabel_(std::string_view raw) {
+        std::string clean;
+        clean.reserve(raw.size());
+        for (char ch : raw) {
+            if (std::isalnum(static_cast<unsigned char>(ch)) || ch == '_') {
+                clean.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(ch))));
+            }
+        }
+        return clean;
+    }
+
+    inline void SemanticAnalyzer::BeginLabelContext_(std::string_view routineName) {
+        LabelContext ctx;
+        ctx.routine = std::string(routineName);
+        labelContexts_.push_back(std::move(ctx));
+    }
+
+    inline void SemanticAnalyzer::EndLabelContext_() {
+        if (labelContexts_.empty()) {
+            return;
+        }
+
+        const LabelContext &ctx = labelContexts_.back();
+        for (const auto &ref : ctx.referenced) {
+            if (ctx.declared.find(ref.first) == ctx.declared.end()) {
+                sink_.Error("Label '" + ref.first + "' not defined", ref.second);
+            }
+        }
+
+        labelContexts_.pop_back();
+    }
+
+    inline void SemanticAnalyzer::RegisterLabel_(std::string_view label, const SourceLocation &loc) {
+        if (labelContexts_.empty()) {
+            return;
+        }
+
+        std::string canonical = CanonicalLabel_(label);
+        if (canonical.empty()) {
+            sink_.Error("invalid label", loc);
+            return;
+        }
+
+        auto inserted = labelContexts_.back().declared.insert(canonical);
+        if (!inserted.second) {
+            sink_.Error("Duplicate label (" + std::string(label) + ")", loc);
+        }
+    }
+
+    inline void SemanticAnalyzer::RegisterJumpTarget_(std::string_view label, const SourceLocation &loc) {
+        if (labelContexts_.empty()) {
+            return;
+        }
+
+        std::string canonical = CanonicalLabel_(label);
+        if (canonical.empty()) {
+            sink_.Error("invalid label target", loc);
+            return;
+        }
+
+        labelContexts_.back().referenced.emplace_back(canonical, loc);
+    }
 
     inline void SemanticAnalyzer::AnalyzeOpen_(OpenStmt &) {}
 

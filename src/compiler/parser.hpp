@@ -89,6 +89,9 @@ namespace QBC {
         StmtPtr ParseExit_();
         StmtPtr ParseGetPut_(bool isGet);
         StmtPtr ParseCall_();
+        StmtPtr ParseGoto_();      // GOTO label|number
+        StmtPtr ParseLabel_();      // label: statement
+        StmtPtr ParseLineNumberStmt_(); // [lineNumber] [statement]
         StmtPtr ParseAssignOrCall_(); // Ambiguous: could be assignment or sub call
         StmtPtr ParseSystemLike_();
         StmtPtr ParseKeywordCallStmt_(std::string name);
@@ -196,6 +199,10 @@ namespace QBC {
 
     inline StmtPtr Parser::ParseStatement_() {
         Token t = Peek_();
+        if (t.kind == TokenKind::IntegerLiteral) {
+            return ParseLineNumberStmt_();
+        }
+
         switch (t.kind) {
         case TokenKind::KwDim:
             return ParseDim_(false);
@@ -233,6 +240,8 @@ namespace QBC {
             return ParseOpen_();
         case TokenKind::KwClose:
             return ParseClose_();
+        case TokenKind::KwGoto:
+            return ParseGoto_();
         case TokenKind::KwOn:
             return ParseOn_();
         case TokenKind::KwResume:
@@ -1060,8 +1069,123 @@ namespace QBC {
     }
 
     inline StmtPtr Parser::ParseOn_() {
-        sink_.Error("ON parsing not implemented yet", Peek_().location);
-        return nullptr;
+        Token start = Advance_(); // consume ON
+        
+        // Parse the selector expression
+        ExprPtr selector = ParseExpr_();
+        
+        if (Match_(TokenKind::KwGoto)) {
+            // ON expression GOTO label1, label2, ...
+            auto stmt = std::make_unique<OnGotoStmt>();
+            stmt->location = start.location;
+            stmt->selector = std::move(selector);
+            
+            // Parse list of target labels (numbers or identifiers)
+            do {
+                Token targetTok = Peek_();
+                std::string target;
+                
+                if (targetTok.kind == TokenKind::IntegerLiteral) {
+                    // Line number: e.g., 100, 200
+                    target = Advance_().text;
+                } else if (targetTok.kind == TokenKind::Identifier || targetTok.kind == TokenKind::FunctionIdent) {
+                    // Label identifier: e.g., start, loop_end
+                    target = Advance_().text;
+                } else {
+                    sink_.Error("expected label or line number in ON...GOTO", targetTok.location);
+                    return nullptr;
+                }
+                
+                stmt->targets.push_back(target);
+            } while (Match_(TokenKind::Comma));
+            
+            return stmt;
+        } else if (Match_(TokenKind::KwGosub)) {
+            // ON expression GOSUB label1, label2, ...
+            // Similar to ON...GOTO but for GOSUB
+            sink_.Error("ON...GOSUB parsing not implemented yet", start.location);
+            return nullptr;
+        } else {
+            // Assume it was part of ON ERROR or other statement (not implemented)
+            sink_.Error("expected GOTO or GOSUB after ON expression", Peek_().location);
+            return nullptr;
+        }
+    }
+
+    inline StmtPtr Parser::ParseGoto_() {
+        Token start = Advance_(); // consume GOTO
+        Token targetTok = Peek_();
+        std::string target;
+        
+        if (targetTok.kind == TokenKind::IntegerLiteral) {
+            // Line number: e.g., 100, 200
+            target = Advance_().text;
+        } else if (targetTok.kind == TokenKind::Identifier || targetTok.kind == TokenKind::FunctionIdent) {
+            // Label identifier: e.g., start, loop_end
+            target = Advance_().text;
+        } else {
+            sink_.Error("expected label name or line number in GOTO", targetTok.location);
+            return nullptr;
+        }
+        
+        auto stmt = std::make_unique<GotoStmt>();
+        stmt->location = start.location;
+        stmt->label = target;
+        
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseLabel_() {
+        // This is called when we encounter identifier: at statement level
+        // or from other contexts that know a label is coming
+        Token labelTok = Peek_();
+        
+        if (labelTok.kind == TokenKind::IntegerLiteral) {
+            // Line number label: 100
+            Advance_();
+            Expect_(TokenKind::Colon, "expected ':' after line number label");
+        } else if (labelTok.kind == TokenKind::Identifier || labelTok.kind == TokenKind::FunctionIdent) {
+            // Named label: start:
+            Advance_();
+            if (!Match_(TokenKind::Colon)) {
+                sink_.Error("expected ':' after label", labelTok.location);
+                return nullptr;
+            }
+        } else {
+            sink_.Error("expected label name or line number", labelTok.location);
+            return nullptr;
+        }
+        
+        auto stmt = std::make_unique<LabelStmt>();
+        stmt->location = labelTok.location;
+        stmt->label = labelTok.text;
+        
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseLineNumberStmt_() {
+        Token lineTok = Expect_(TokenKind::IntegerLiteral, "expected line number");
+
+        auto label = std::make_unique<LabelStmt>();
+        label->location = lineTok.location;
+        label->label = lineTok.text;
+
+        // Accept both modern "100:" and classic "100 PRINT ..." forms.
+        if (Match_(TokenKind::Colon) || Check_(TokenKind::Newline) || Check_(TokenKind::Eof)) {
+            return label;
+        }
+
+        auto block = std::make_unique<BlockStmt>();
+        block->location = lineTok.location;
+        block->body.push_back(std::move(label));
+
+        StmtPtr trailing = ParseStatement_();
+        if (trailing) {
+            block->body.push_back(std::move(trailing));
+        } else {
+            sink_.Error("expected statement after line number", lineTok.location);
+        }
+        return block;
     }
 
     inline StmtPtr Parser::ParseResume_() {
@@ -1180,6 +1304,16 @@ namespace QBC {
         }
 
         Token id = Advance_();
+        
+        // Check for a label declaration (identifier followed by colon)
+        if (Check_(TokenKind::Colon)) {
+            Advance_(); // consume the colon
+            auto stmt = std::make_unique<LabelStmt>();
+            stmt->location = id.location;
+            stmt->label = id.text;
+            return stmt;
+        }
+        
         ExprPtr head;
         auto var = std::make_unique<VariableExpr>();
         var->location = id.location;

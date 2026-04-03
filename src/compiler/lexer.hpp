@@ -491,6 +491,9 @@ namespace QBC {
             return Token(TokenKind::Dot, ".", start);
         case '/':
             return Token(TokenKind::Slash, "/", start);
+        case '?':
+            // GW-BASIC/QB shorthand: ? expr == PRINT expr
+            return Token(TokenKind::KwPrint, "?", start);
         case ';':
             return Token(TokenKind::Semicolon, ";", start);
         case '=':

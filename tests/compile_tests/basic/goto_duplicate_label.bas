@@ -1,0 +1,8 @@
+$CONSOLE:ONLY
+
+a:
+PRINT "one"
+a:
+PRINT "two"
+
+SYSTEM

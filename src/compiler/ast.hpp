@@ -369,7 +369,7 @@ namespace QBC {
     // ── GOTO / GOSUB / LABEL ──────────────────────────────────────────────────────
 
     struct LabelStmt final : Stmt {
-        std::string label;
+        std::string label; // Can be a number (e.g., "100") or identifier (e.g., "start")
 
         std::string_view NodeKind() const override {
             return "Label";
@@ -377,10 +377,20 @@ namespace QBC {
     };
 
     struct GotoStmt final : Stmt {
-        std::string label;
+        std::string label; // Target label (number or identifier)
 
         std::string_view NodeKind() const override {
             return "Goto";
+        }
+    };
+
+    struct OnGotoStmt final : Stmt {
+        // ON numericalExpression GOTO label1 [, label2] [, ...]
+        ExprPtr selector;                  // The numerical expression
+        std::vector<std::string> targets;  // List of target labels
+
+        std::string_view NodeKind() const override {
+            return "OnGoto";
         }
     };
 

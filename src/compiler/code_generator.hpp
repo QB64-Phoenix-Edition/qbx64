@@ -111,6 +111,7 @@ namespace QBC {
         void GenRestore_(const RestoreStmt &restore);
         void GenLabel_(const LabelStmt &label);
         void GenGoto_(const GotoStmt &gt);
+        void GenOnGoto_(const OnGotoStmt &ogt);
         void GenGosub_(const GosubStmt &gs);
         void GenReturn_(const ReturnStmt &ret);
         void GenExit_(const ExitStmt &ex);
@@ -407,7 +408,9 @@ namespace QBC {
 
     inline void CodeGenerator::GenStmt_(const Stmt &stmt) {
         EmitLineDirective_(stmt.location);
-        if (auto *dim = dynamic_cast<const DimStmt *>(&stmt)) {
+        if (auto *block = dynamic_cast<const BlockStmt *>(&stmt)) {
+            GenBlock_(*block);
+        } else if (auto *dim = dynamic_cast<const DimStmt *>(&stmt)) {
             GenDim_(*dim);
         } else if (dynamic_cast<const OptionBaseStmt *>(&stmt)) {
             // OPTION BASE is compile-time only; semantic analysis consumes it.
@@ -437,6 +440,12 @@ namespace QBC {
             GenCallStmt_(*call);
         } else if (auto *eraseStmt = dynamic_cast<const EraseStmt *>(&stmt)) {
             GenErase_(*eraseStmt);
+        } else if (auto *label = dynamic_cast<const LabelStmt *>(&stmt)) {
+            GenLabel_(*label);
+        } else if (auto *gt = dynamic_cast<const GotoStmt *>(&stmt)) {
+            GenGoto_(*gt);
+        } else if (auto *ogt = dynamic_cast<const OnGotoStmt *>(&stmt)) {
+            GenOnGoto_(*ogt);
         } else if (auto *sub = dynamic_cast<const SubDefStmt *>(&stmt)) {
             GenSubDef_(*sub);
         } else if (auto *func = dynamic_cast<const FunctionDefStmt *>(&stmt)) {
@@ -1201,6 +1210,28 @@ namespace QBC {
 
     inline void CodeGenerator::GenGoto_(const GotoStmt &gt) {
         EmitLine_("goto " + MangleLabel_(gt.label) + ";");
+    }
+
+    inline void CodeGenerator::GenOnGoto_(const OnGotoStmt &ogt) {
+        // ON expression GOTO label1, label2, ...
+        // Evaluate the expression and switch based on its value
+        std::string selector = GenExpr_(*ogt.selector);
+        
+        // Generate a switch statement; case values are 1-based
+        EmitLine_("switch (" + selector + ") {");
+        {
+            IndentGuard guard(*this);
+            
+            for (size_t i = 0; i < ogt.targets.size(); ++i) {
+                // Case index is 1-based (first target is case 1, second is case 2, etc.)
+                EmitLine_("case " + std::to_string(i + 1) + ":");
+                EmitLine_("goto " + MangleLabel_(ogt.targets[i]) + ";");
+            }
+            
+            // Default: do nothing (fall through)
+            EmitLine_("default: break;");
+        }
+        EmitLine_("}");
     }
 
     inline void CodeGenerator::GenGosub_(const GosubStmt &) {}

@@ -76,6 +76,19 @@ The project is under active development. Key milestones achieved so far:
 - `REDIM _PRESERVE` is constrained to QB-style shape safety: only the upper bound of the last dimension may change.
 - `ERASE array1, array2, ...` is parsed, validated, and clears dynamic array storage.
 
+## GOTO, Labels, and Control Flow
+
+- **Labels:** Identifiers followed by a colon (e.g., `loop_start:`) and classic line numbers (e.g., `100 PRINT "hello"` or `100: PRINT "hello"`) are valid jump targets.
+- **GOTO:** `GOTO label` transfers execution to the specified label. Labels can be identifiers or numeric line numbers. Example: `GOTO end_program` or `GOTO 1000`.
+- **ON...GOTO:** `ON expression GOTO label1, label2, ...` provides multi-way branching based on a numeric expression. The expression value determines which label to jump to (1-indexed). If the value is outside the range, execution continues normally. Example: `ON choice GOTO opt1, opt2, opt3`.
+- **IF...GOTO:** Ancient QB64-PE syntax: `IF condition GOTO label` is equivalent to `IF condition THEN GOTO label` and is parsed and supported.
+- **QB64-PE Jump Rules Enforced:** Undefined jump targets are rejected (`Label 'X' not defined`), duplicate labels in the same program unit are rejected (`Duplicate label (...)`), and labels are routine-local (a `GOTO` in main cannot target a label inside a `SUB`/`FUNCTION`).
+
+## PRINT Shorthand (`?`)
+
+- QB64-PE/GW-BASIC shorthand `?` is supported as an alias for `PRINT`.
+- Example: `? "Hello"` is parsed exactly like `PRINT "Hello"`.
+
 ## C++ Name Mangling
 
 The compiler uses a consistent naming scheme for all generated C++ identifiers to ensure uniqueness and avoid symbol collisions. This is critical because BASIC allows constructs like `i%`, `i&`, and `i$` in the same scope, which cannot coexist in C++.

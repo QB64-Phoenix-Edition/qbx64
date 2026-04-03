@@ -1,0 +1,6 @@
+$CONSOLE:ONLY
+
+GOTO missing
+PRINT "never"
+
+SYSTEM

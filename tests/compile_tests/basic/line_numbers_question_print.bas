@@ -1,0 +1,8 @@
+$CONSOLE:ONLY
+
+10 ? "A"
+20 GOTO 40
+30 ? "B"
+40 ? "C"
+
+SYSTEM
