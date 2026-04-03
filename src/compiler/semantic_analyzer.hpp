@@ -418,11 +418,25 @@ namespace QBC {
         // Register the SUB in the root (global) scope for forward declaration
         std::shared_ptr<TypeRef> subType = nullptr; // SUBs don't return a value
         Symbol subSymbol(SymbolKind::Sub, sub.name, subType, sub.location);
+        for (const ParamDecl &param : sub.params) {
+            std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType_(param.name) : types_.Intern(param.type);
+            subSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal);
+        }
         symbols_.RootScope()->Declare(std::move(subSymbol));
 
         // Create a new scope for the SUB body
         symbols_.PushScope(sub.name);
         inSub_ = true;
+
+        for (ParamDecl &param : sub.params) {
+            std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType_(param.name) : types_.Intern(param.type);
+            if (param.defaultValue) {
+                AnalyzeExpr_(*param.defaultValue);
+            }
+            Symbol paramSymbol(SymbolKind::Variable, param.name, pType, sub.location);
+            symbols_.Declare(std::move(paramSymbol));
+        }
+
         if (sub.body) {
             AnalyzeStmt_(*sub.body);
         }
@@ -434,12 +448,45 @@ namespace QBC {
         // Register the FUNCTION in the root (global) scope for forward declaration
         std::shared_ptr<TypeRef> fnType = types_.Intern(fn.returnType);
         Symbol fnSymbol(SymbolKind::Function, fn.name, fnType, fn.location);
+        for (const ParamDecl &param : fn.params) {
+            std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType_(param.name) : types_.Intern(param.type);
+            fnSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal);
+        }
         symbols_.RootScope()->Declare(std::move(fnSymbol));
 
         // Create a new scope for the FUNCTION body
         symbols_.PushScope(fn.name);
         inFunction_ = true;
         returnType_ = types_.Intern(fn.returnType);
+
+        for (ParamDecl &param : fn.params) {
+            std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType_(param.name) : types_.Intern(param.type);
+            if (param.defaultValue) {
+                AnalyzeExpr_(*param.defaultValue);
+            }
+            Symbol paramSymbol(SymbolKind::Variable, param.name, pType, fn.location);
+            symbols_.Declare(std::move(paramSymbol));
+        }
+
+        Symbol fnResult(SymbolKind::Variable, fn.name, returnType_, fn.location);
+        symbols_.Declare(std::move(fnResult));
+
+        std::string baseName = fn.name;
+        auto endsWith = [&](std::string_view suffix) {
+            return baseName.size() >= suffix.size() && baseName.compare(baseName.size() - suffix.size(), suffix.size(), suffix) == 0;
+        };
+        static const char *kSuffixes[] = {"~&&", "~%%", "~&", "~%", "&&", "%%", "##", "$", "!", "#", "&", "%"};
+        for (const char *suffix : kSuffixes) {
+            if (endsWith(suffix)) {
+                baseName.resize(baseName.size() - std::char_traits<char>::length(suffix));
+                break;
+            }
+        }
+        if (!baseName.empty() && baseName != fn.name) {
+            Symbol fnBaseResult(SymbolKind::Variable, baseName, returnType_, fn.location);
+            symbols_.Declare(std::move(fnBaseResult));
+        }
+
         if (fn.body) {
             AnalyzeStmt_(*fn.body);
         }

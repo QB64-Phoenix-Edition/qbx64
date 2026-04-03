@@ -11,6 +11,7 @@
 //    full backing record; callers rarely need the full record.
 
 #include "ast.hpp"
+#include <cctype>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -217,8 +218,16 @@ namespace QBC {
             return "uint64_t";
         case Kind::Mem:
             return "QBC::type_mem_block";
-        case Kind::UserType:
-            return "TYPE_" + userTypeName;
+        case Kind::UserType: {
+            std::string cleanName;
+            cleanName.reserve(userTypeName.size());
+            for (char ch : userTypeName) {
+                if (std::isalnum(static_cast<unsigned char>(ch)) || ch == '_') {
+                    cleanName.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(ch))));
+                }
+            }
+            return "TYPE_" + cleanName;
+        }
         case Kind::Array:
             return elementType ? ("std::vector<" + elementType->CppTypeName() + ">") : "std::vector<int32_t>";
         default:

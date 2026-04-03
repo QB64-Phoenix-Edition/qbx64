@@ -498,7 +498,9 @@ namespace QBC {
         std::string name;
         TypeRef type;
         bool isArray = false;
+        bool byRef = false;
         bool byVal = false;
+        ExprPtr defaultValue;
     };
 
     struct SubDefStmt final : Stmt {
@@ -517,6 +519,7 @@ namespace QBC {
         std::vector<ParamDecl> params;
         TypeRef returnType;
         StmtPtr body;
+        bool returnByRef = false;
         bool isStatic = false;
 
         std::string_view NodeKind() const override {

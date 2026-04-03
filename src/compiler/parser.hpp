@@ -591,11 +591,40 @@ namespace QBC {
         Token start = Advance_();
         auto stmt = std::make_unique<SubDefStmt>();
         stmt->location = start.location;
-        stmt->name = Expect_(TokenKind::Identifier, "expected SUB name").text;
+
+        Token nameTok = Peek_();
+        if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent) {
+            stmt->name = Advance_().text;
+        } else {
+            sink_.Error("expected SUB name", nameTok.location);
+        }
+
         if (Match_(TokenKind::LParen)) {
             stmt->params = ParseParamList_();
             Expect_(TokenKind::RParen, "expected ')' after SUB params");
         }
+
+        auto matchStaticKeyword = [this]() -> bool {
+            if (Match_(TokenKind::KwStatic)) {
+                return true;
+            }
+            if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
+                std::string upper = Peek_().text;
+                for (char &ch : upper) {
+                    ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                }
+                if (upper == "STATIC") {
+                    Advance_();
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        if (matchStaticKeyword()) {
+            stmt->isStatic = true;
+        }
+
         SkipNewlines_();
         stmt->body = ParseBlock_(TokenKind::KwEnd, TokenKind::Eof);
         if (Match_(TokenKind::KwEnd))
@@ -607,14 +636,100 @@ namespace QBC {
         Token start = Advance_();
         auto stmt = std::make_unique<FunctionDefStmt>();
         stmt->location = start.location;
-        stmt->name = Expect_(TokenKind::Identifier, "expected FUNCTION name").text;
+
+        Token nameTok = Peek_();
+        if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent) {
+            stmt->name = Advance_().text;
+        } else {
+            sink_.Error("expected FUNCTION name", nameTok.location);
+        }
+
         if (Match_(TokenKind::LParen)) {
             stmt->params = ParseParamList_();
             Expect_(TokenKind::RParen, "expected ')' after FUNCTION params");
         }
+
+        auto maybeConsumeByRefByVal = [this](bool &byRefOut, bool &byValOut) {
+            if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent)) {
+                return;
+            }
+            std::string upper = Peek_().text;
+            for (char &ch : upper) {
+                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            }
+            if (upper == "BYREF") {
+                Advance_();
+                byRefOut = true;
+            } else if (upper == "BYVAL") {
+                Advance_();
+                byValOut = true;
+            }
+        };
+
+        bool ignoredByValReturn = false;
+        maybeConsumeByRefByVal(stmt->returnByRef, ignoredByValReturn);
+        (void)ignoredByValReturn;
+
+        auto inferTypeFromName = [](std::string_view name) -> TypeRef {
+            TypeRef t;
+            auto endsWith = [&](std::string_view suffix) {
+                return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix;
+            };
+
+            if (endsWith("~&&")) {
+                t.kind = TypeRef::Kind::UnsignedInteger64;
+            } else if (endsWith("&&")) {
+                t.kind = TypeRef::Kind::Integer64;
+            } else if (endsWith("~%%") || endsWith("~%")) {
+                t.kind = TypeRef::Kind::UnsignedInteger;
+            } else if (endsWith("%%") || endsWith("%")) {
+                t.kind = TypeRef::Kind::Integer;
+            } else if (endsWith("~&")) {
+                t.kind = TypeRef::Kind::UnsignedLong;
+            } else if (endsWith("&")) {
+                t.kind = TypeRef::Kind::Long;
+            } else if (endsWith("##")) {
+                t.kind = TypeRef::Kind::Float;
+            } else if (endsWith("#")) {
+                t.kind = TypeRef::Kind::Double;
+            } else if (endsWith("!")) {
+                t.kind = TypeRef::Kind::Single;
+            } else if (endsWith("$")) {
+                t.kind = TypeRef::Kind::String;
+            } else {
+                t.kind = TypeRef::Kind::Single;
+            }
+            return t;
+        };
+
         std::optional<TypeRef> rt = ParseOptionalAs_();
-        if (rt.has_value())
+        if (rt.has_value()) {
             stmt->returnType = rt.value();
+        } else {
+            stmt->returnType = inferTypeFromName(stmt->name);
+        }
+
+        auto matchStaticKeyword = [this]() -> bool {
+            if (Match_(TokenKind::KwStatic)) {
+                return true;
+            }
+            if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
+                std::string upper = Peek_().text;
+                for (char &ch : upper) {
+                    ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                }
+                if (upper == "STATIC") {
+                    Advance_();
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        if (matchStaticKeyword()) {
+            stmt->isStatic = true;
+        }
+
         SkipNewlines_();
         stmt->body = ParseBlock_(TokenKind::KwEnd, TokenKind::Eof);
         if (Match_(TokenKind::KwEnd))
@@ -1241,23 +1356,73 @@ namespace QBC {
     inline ParamDecl Parser::ParseOneParam_() {
         ParamDecl p;
         if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
-            Token maybeByVal = Peek_();
-            std::string upper = maybeByVal.text;
+            Token modeTok = Peek_();
+            std::string upper = modeTok.text;
             for (char &ch : upper)
                 ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
             if (upper == "BYVAL") {
                 Advance_();
                 p.byVal = true;
+            } else if (upper == "BYREF") {
+                Advance_();
+                p.byRef = true;
             }
         }
-        p.name = Expect_(TokenKind::Identifier, "expected parameter name").text;
+
+        if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
+            p.name = Advance_().text;
+        } else {
+            p.name = Expect_(TokenKind::Identifier, "expected parameter name").text;
+        }
+
         if (Match_(TokenKind::LParen)) {
             p.isArray = true;
             Expect_(TokenKind::RParen, "expected ')' in parameter array declarator");
         }
+
+        auto inferTypeFromName = [](std::string_view name) -> TypeRef {
+            TypeRef t;
+            auto endsWith = [&](std::string_view suffix) {
+                return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix;
+            };
+
+            if (endsWith("~&&")) {
+                t.kind = TypeRef::Kind::UnsignedInteger64;
+            } else if (endsWith("&&")) {
+                t.kind = TypeRef::Kind::Integer64;
+            } else if (endsWith("~%%") || endsWith("~%")) {
+                t.kind = TypeRef::Kind::UnsignedInteger;
+            } else if (endsWith("%%") || endsWith("%")) {
+                t.kind = TypeRef::Kind::Integer;
+            } else if (endsWith("~&")) {
+                t.kind = TypeRef::Kind::UnsignedLong;
+            } else if (endsWith("&")) {
+                t.kind = TypeRef::Kind::Long;
+            } else if (endsWith("##")) {
+                t.kind = TypeRef::Kind::Float;
+            } else if (endsWith("#")) {
+                t.kind = TypeRef::Kind::Double;
+            } else if (endsWith("!")) {
+                t.kind = TypeRef::Kind::Single;
+            } else if (endsWith("$")) {
+                t.kind = TypeRef::Kind::String;
+            } else {
+                t.kind = TypeRef::Kind::Single;
+            }
+            return t;
+        };
+
         std::optional<TypeRef> t = ParseOptionalAs_();
-        if (t.has_value())
+        if (t.has_value()) {
             p.type = t.value();
+        } else {
+            p.type = inferTypeFromName(p.name);
+        }
+
+        if (Match_(TokenKind::Eq)) {
+            p.defaultValue = ParseExpr_();
+        }
+
         return p;
     }
 

@@ -1,0 +1,17 @@
+$CONSOLE:ONLY
+
+x% = 2
+SELECT CASE x%
+    CASE 1: PRINT "A"
+    CASE 2 _
+    TO 3: PRINT "B": PRINT "C"
+    CASE ELSE: PRINT "D"
+END SELECT
+
+y% = 5
+SELECT CASE y%
+    CASE IS >= _
+    5: PRINT "E"
+END SELECT
+
+SYSTEM

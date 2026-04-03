@@ -31,6 +31,15 @@ The project is under active development. Key milestones achieved so far:
 - A trailing `_` before newline continues the logical statement onto the next source line.
 - Some constructs (for example metacommands and block terminators such as `END IF`) should remain on their own logical lines as in QB64-PE docs.
 
+## FUNCTION/SUB Extensions
+
+- `FUNCTION` and `SUB` parameter lists support `BYREF` and `BYVAL` markers.
+- Parameters support default values (`param = literal_or_const`) and omitted trailing arguments are filled from defaults at call sites.
+- `FUNCTION` headers support the extension form `FUNCTION name [(params)] [BYREF] AS type [STATIC]`.
+- Function returns support primitive and UDT types via `AS <type>`.
+- Legacy typed function names (for example `FUNCTION Name$`) are accepted.
+- `EXIT FUNCTION` and `EXIT SUB` are supported in code generation.
+
 ## How to Build
 
 ### Prerequisites

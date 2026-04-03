@@ -55,6 +55,10 @@ namespace QBC {
         int32_t indentLevel_ = 0;
         int64_t tempCounter_ = 0;
         std::vector<std::unordered_map<std::string, std::string>> constInlineScopes_;
+        std::unordered_map<std::string, const SubDefStmt *> subDefs_;
+        std::unordered_map<std::string, const FunctionDefStmt *> functionDefs_;
+        std::vector<const SubDefStmt *> subStack_;
+        std::vector<const FunctionDefStmt *> functionStack_;
 
         // ── Output helpers ────────────────────────────────────────────────────────
         std::ostream *out_ = nullptr;
@@ -78,6 +82,7 @@ namespace QBC {
 
         // ── Header / preamble ─────────────────────────────────────────────────────
         void EmitPreamble_(const TranslationUnit &tu);
+        void IndexProcedures_(const TranslationUnit &tu);
         void EmitMainWrapper_();
         void EmitEpilogue_();
 
@@ -153,6 +158,7 @@ namespace QBC {
         out_ = &out;
         constInlineScopes_.clear();
         constInlineScopes_.emplace_back();
+        IndexProcedures_(tu);
         EmitPreamble_(tu);
 
         // First pass: emit all SUB and FUNCTION definitions before main()
@@ -202,12 +208,48 @@ namespace QBC {
         EmitLine_("#line " + std::to_string(loc.line) + " \"" + loc.file + "\"");
     }
 
-    inline void CodeGenerator::EmitPreamble_(const TranslationUnit &) {
+    inline void CodeGenerator::IndexProcedures_(const TranslationUnit &tu) {
+        subDefs_.clear();
+        functionDefs_.clear();
+        for (const StmtPtr &stmt : tu.statements) {
+            if (!stmt) {
+                continue;
+            }
+            if (auto *sub = dynamic_cast<const SubDefStmt *>(stmt.get())) {
+                subDefs_[MangleSub_(sub->name)] = sub;
+            } else if (auto *fn = dynamic_cast<const FunctionDefStmt *>(stmt.get())) {
+                functionDefs_[MangleFunction_(fn->name)] = fn;
+            }
+        }
+    }
+
+    inline void CodeGenerator::EmitPreamble_(const TranslationUnit &tu) {
         EmitLine_("#include \"qbx64.hpp\"");
         EmitLine_("#include <cstdint>");
         EmitLine_("#include <cstddef>");
         EmitLine_("#include <vector>");
         EmitLine_("");
+
+        // Emit UDT declarations before globals/prototypes so TYPE_ names resolve.
+        for (const StmtPtr &stmt : tu.statements) {
+            if (!stmt) {
+                continue;
+            }
+            auto *typeDef = dynamic_cast<const TypeDefStmt *>(stmt.get());
+            if (!typeDef) {
+                continue;
+            }
+
+            EmitLine_("struct " + MangleType_(typeDef->name) + " {");
+            {
+                IndentGuard guard(*this);
+                for (const TypeField &field : typeDef->fields) {
+                    EmitLine_(field.type.CppTypeName() + " " + field.name + "{};");
+                }
+            }
+            EmitLine_("};");
+            EmitLine_("");
+        }
 
         if (opts_.metadata) {
             auto sanitizeName = [](std::string_view name) {
@@ -283,10 +325,52 @@ namespace QBC {
             if (!symbol)
                 continue;
             if (symbol->kind == SymbolKind::Sub) {
-                EmitLine_("void " + MangleSub_(symbol->name) + "();");
+                std::ostringstream sig;
+                auto subIt = subDefs_.find(MangleSub_(symbol->name));
+                if (subIt != subDefs_.end() && subIt->second) {
+                    const SubDefStmt &sub = *subIt->second;
+                    for (size_t i = 0; i < sub.params.size(); ++i) {
+                        const ParamDecl &param = sub.params[i];
+                        TypeRef paramType = param.type;
+                        if (paramType.kind == TypeRef::Kind::Unknown) {
+                            paramType.kind = TypeRef::Kind::Single;
+                        }
+                        if (i) {
+                            sig << ", ";
+                        }
+                        if (param.isArray) {
+                            sig << "std::vector<" << paramType.CppTypeName() << ">& ";
+                        } else {
+                            sig << paramType.CppTypeName() << (param.byVal ? " " : "& ");
+                        }
+                        sig << MangleVar_(param.name, paramType);
+                    }
+                }
+                EmitLine_("void " + MangleSub_(symbol->name) + "(" + sig.str() + ");");
             } else if (symbol->kind == SymbolKind::Function) {
                 std::string returnType = symbol->type ? symbol->type->CppTypeName() : std::string("int32_t");
-                EmitLine_(returnType + " " + MangleFunction_(symbol->name) + "();");
+                std::ostringstream sig;
+                auto fnIt = functionDefs_.find(MangleFunction_(symbol->name));
+                if (fnIt != functionDefs_.end() && fnIt->second) {
+                    const FunctionDefStmt &fn = *fnIt->second;
+                    for (size_t i = 0; i < fn.params.size(); ++i) {
+                        const ParamDecl &param = fn.params[i];
+                        TypeRef paramType = param.type;
+                        if (paramType.kind == TypeRef::Kind::Unknown) {
+                            paramType.kind = TypeRef::Kind::Single;
+                        }
+                        if (i) {
+                            sig << ", ";
+                        }
+                        if (param.isArray) {
+                            sig << "std::vector<" << paramType.CppTypeName() << ">& ";
+                        } else {
+                            sig << paramType.CppTypeName() << (param.byVal ? " " : "& ");
+                        }
+                        sig << MangleVar_(param.name, paramType);
+                    }
+                }
+                EmitLine_(returnType + " " + MangleFunction_(symbol->name) + "(" + sig.str() + ");");
             }
         }
         if (!symbols_.RootScope()->AllSymbols().empty()) {
@@ -369,8 +453,44 @@ namespace QBC {
 
     inline void CodeGenerator::GenDim_(const DimStmt &dim) {
         for (const DimDecl &decl : dim.decls) {
+            Symbol *declSymbol = symbols_.Lookup(decl.name);
+            if (!declSymbol && symbols_.RootScope()) {
+                declSymbol = symbols_.RootScope()->LookupLocal(decl.name);
+            }
+            TypeRef declaredType = decl.type.kind == TypeRef::Kind::Unknown ? *BuiltinType::Single() : decl.type;
+            std::string tempName = MangleVar_(decl.name, declaredType);
+            if (!declSymbol) {
+                if (decl.dimensions.empty()) {
+                    EmitLine_(declaredType.CppTypeName() + " " + tempName + "{};");
+                } else {
+                    int64_t totalSize = 1;
+                    for (const DimDecl::DimSpec &spec : decl.dimensions) {
+                        int64_t lower = 0;
+                        int64_t upper = 0;
+                        if (spec.lower.has_value() && spec.lower.value()) {
+                            if (auto *lit = dynamic_cast<IntLiteralExpr *>(spec.lower.value().get())) {
+                                lower = lit->value;
+                            }
+                        }
+                        if (spec.upper) {
+                            if (auto *lit = dynamic_cast<IntLiteralExpr *>(spec.upper.get())) {
+                                upper = lit->value;
+                            }
+                        }
+                        int64_t length = (upper - lower) + 1;
+                        if (length < 0) {
+                            length = 0;
+                        }
+                        totalSize *= length;
+                    }
+                    EmitLine_("std::vector<" + declaredType.CppTypeName() + "> " + tempName + "(" + std::to_string(totalSize) + ");");
+                }
+                if (decl.type.kind == TypeRef::Kind::FixedString && decl.type.fixedLength > 0) {
+                    EmitLine_("QBC::__qb64pe_init_fixed(&" + tempName + ", " + std::to_string(decl.type.fixedLength) + ");");
+                }
+            }
+
             if (decl.initializer.has_value() && decl.initializer.value()) {
-                std::string tempName = MangleVar_(decl.name, decl.type.kind == TypeRef::Kind::Unknown ? *BuiltinType::Single() : decl.type);
                 if (decl.type.kind == TypeRef::Kind::FixedString && decl.type.fixedLength > 0) {
                     EmitLine_("QBC::__qb64pe_assign_fixed(&" + tempName + ", " + std::to_string(decl.type.fixedLength) + ", " +
                               GenExpr_(*decl.initializer.value()) + ");");
@@ -693,9 +813,55 @@ namespace QBC {
 
     inline void CodeGenerator::GenSubDef_(const SubDefStmt &sub) {
         std::string subName = MangleSub_(sub.name);
+        auto inferTypeFromName = [](std::string_view name) -> TypeRef {
+            TypeRef t;
+            auto endsWith = [&](std::string_view suffix) {
+                return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix;
+            };
+            if (endsWith("~&&"))
+                t.kind = TypeRef::Kind::UnsignedInteger64;
+            else if (endsWith("&&"))
+                t.kind = TypeRef::Kind::Integer64;
+            else if (endsWith("~%%") || endsWith("~%"))
+                t.kind = TypeRef::Kind::UnsignedInteger;
+            else if (endsWith("%%") || endsWith("%"))
+                t.kind = TypeRef::Kind::Integer;
+            else if (endsWith("~&"))
+                t.kind = TypeRef::Kind::UnsignedLong;
+            else if (endsWith("&"))
+                t.kind = TypeRef::Kind::Long;
+            else if (endsWith("##"))
+                t.kind = TypeRef::Kind::Float;
+            else if (endsWith("#"))
+                t.kind = TypeRef::Kind::Double;
+            else if (endsWith("!"))
+                t.kind = TypeRef::Kind::Single;
+            else if (endsWith("$"))
+                t.kind = TypeRef::Kind::String;
+            else
+                t.kind = TypeRef::Kind::Single;
+            return t;
+        };
+
+        std::ostringstream signature;
+        for (size_t i = 0; i < sub.params.size(); ++i) {
+            const ParamDecl &param = sub.params[i];
+            TypeRef paramType = param.type.kind == TypeRef::Kind::Unknown ? inferTypeFromName(param.name) : param.type;
+            if (i) {
+                signature << ", ";
+            }
+            if (param.isArray) {
+                signature << "std::vector<" << paramType.CppTypeName() << ">& ";
+            } else {
+                signature << paramType.CppTypeName() << (param.byVal ? " " : "& ");
+            }
+            signature << MangleVar_(param.name, paramType);
+        }
+
         EmitLine_("");
-        EmitLine_("void " + subName + "() {");
+        EmitLine_("void " + subName + "(" + signature.str() + ") {");
         ++indentLevel_;
+        subStack_.push_back(&sub);
         constInlineScopes_.push_back(constInlineScopes_.back());
         if (sub.body) {
             if (auto *block = dynamic_cast<const BlockStmt *>(sub.body.get())) {
@@ -705,6 +871,7 @@ namespace QBC {
             }
         }
         constInlineScopes_.pop_back();
+        subStack_.pop_back();
         --indentLevel_;
         EmitLine_("}");
     }
@@ -712,10 +879,77 @@ namespace QBC {
     inline void CodeGenerator::GenFunctionDef_(const FunctionDefStmt &func) {
         std::string funcName = MangleFunction_(func.name);
         std::string returnType = func.returnType.CppTypeName();
+        auto inferTypeFromName = [](std::string_view name) -> TypeRef {
+            TypeRef t;
+            auto endsWith = [&](std::string_view suffix) {
+                return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix;
+            };
+            if (endsWith("~&&"))
+                t.kind = TypeRef::Kind::UnsignedInteger64;
+            else if (endsWith("&&"))
+                t.kind = TypeRef::Kind::Integer64;
+            else if (endsWith("~%%") || endsWith("~%"))
+                t.kind = TypeRef::Kind::UnsignedInteger;
+            else if (endsWith("%%") || endsWith("%"))
+                t.kind = TypeRef::Kind::Integer;
+            else if (endsWith("~&"))
+                t.kind = TypeRef::Kind::UnsignedLong;
+            else if (endsWith("&"))
+                t.kind = TypeRef::Kind::Long;
+            else if (endsWith("##"))
+                t.kind = TypeRef::Kind::Float;
+            else if (endsWith("#"))
+                t.kind = TypeRef::Kind::Double;
+            else if (endsWith("!"))
+                t.kind = TypeRef::Kind::Single;
+            else if (endsWith("$"))
+                t.kind = TypeRef::Kind::String;
+            else
+                t.kind = TypeRef::Kind::Single;
+            return t;
+        };
+
+        std::ostringstream signature;
+        for (size_t i = 0; i < func.params.size(); ++i) {
+            const ParamDecl &param = func.params[i];
+            TypeRef paramType = param.type.kind == TypeRef::Kind::Unknown ? inferTypeFromName(param.name) : param.type;
+            if (i) {
+                signature << ", ";
+            }
+            if (param.isArray) {
+                signature << "std::vector<" << paramType.CppTypeName() << ">& ";
+            } else {
+                signature << paramType.CppTypeName() << (param.byVal ? " " : "& ");
+            }
+            signature << MangleVar_(param.name, paramType);
+        }
+
+        std::string resultVar = MangleVar_(func.name, func.returnType);
+        std::string baseName = func.name;
+        auto endsWith = [&](std::string_view suffix) {
+            return baseName.size() >= suffix.size() && baseName.compare(baseName.size() - suffix.size(), suffix.size(), suffix) == 0;
+        };
+        static const char *kSuffixes[] = {"~&&", "~%%", "~&", "~%", "&&", "%%", "##", "$", "!", "#", "&", "%"};
+        for (const char *suffix : kSuffixes) {
+            if (endsWith(suffix)) {
+                baseName.resize(baseName.size() - std::char_traits<char>::length(suffix));
+                break;
+            }
+        }
+        std::string baseResultVar;
+        if (!baseName.empty()) {
+            baseResultVar = MangleVar_(baseName, func.returnType);
+        }
+
         EmitLine_("");
-        EmitLine_(returnType + " " + funcName + "() {");
+        EmitLine_(returnType + " " + funcName + "(" + signature.str() + ") {");
         ++indentLevel_;
+        functionStack_.push_back(&func);
         constInlineScopes_.push_back(constInlineScopes_.back());
+        EmitLine_(returnType + " " + resultVar + "{};");
+        if (!baseResultVar.empty() && baseResultVar != resultVar) {
+            EmitLine_(returnType + " &" + baseResultVar + " = " + resultVar + ";");
+        }
         if (func.body) {
             if (auto *block = dynamic_cast<const BlockStmt *>(func.body.get())) {
                 GenBlock_(*block);
@@ -724,7 +958,8 @@ namespace QBC {
             }
         }
         constInlineScopes_.pop_back();
-        EmitLine_("return {};");
+        EmitLine_("return " + resultVar + ";");
+        functionStack_.pop_back();
         --indentLevel_;
         EmitLine_("}");
     }
@@ -897,12 +1132,25 @@ namespace QBC {
         }
 
         std::ostringstream ss;
-        ss << MangleSub_(call.name) << "(";
-        for (size_t i = 0; i < call.args.size(); ++i) {
+        std::string subName = MangleSub_(call.name);
+        auto subIt = subDefs_.find(subName);
+        const SubDefStmt *subDef = (subIt != subDefs_.end()) ? subIt->second : nullptr;
+        size_t argCount = call.args.size();
+        size_t targetCount = subDef ? subDef->params.size() : argCount;
+
+        ss << subName << "(";
+        for (size_t i = 0; i < targetCount; ++i) {
             if (i) {
                 ss << ", ";
             }
-            ss << GenExpr_(*call.args[i]);
+            if (i < argCount) {
+                ss << GenExpr_(*call.args[i]);
+            } else if (subDef && subDef->params[i].defaultValue) {
+                ss << GenExpr_(*subDef->params[i].defaultValue);
+            } else {
+                sink_.Error("missing argument for SUB call", call.location);
+                ss << "{}";
+            }
         }
         ss << ");";
         EmitLine_(ss.str());
@@ -924,7 +1172,27 @@ namespace QBC {
 
     inline void CodeGenerator::GenReturn_(const ReturnStmt &) {}
 
-    inline void CodeGenerator::GenExit_(const ExitStmt &) {}
+    inline void CodeGenerator::GenExit_(const ExitStmt &ex) {
+        switch (ex.target) {
+        case ExitStmt::Target::Sub:
+            EmitLine_("return;");
+            break;
+        case ExitStmt::Target::Function:
+            if (!functionStack_.empty()) {
+                const FunctionDefStmt &func = *functionStack_.back();
+                EmitLine_("return " + MangleVar_(func.name, func.returnType) + ";");
+            } else {
+                EmitLine_("return;");
+            }
+            break;
+        case ExitStmt::Target::For:
+        case ExitStmt::Target::Do:
+        case ExitStmt::Target::While:
+        case ExitStmt::Target::Select:
+            EmitLine_("break;");
+            break;
+        }
+    }
 
     inline void CodeGenerator::GenEnd_(const EndStmt &) {}
 
@@ -1273,12 +1541,25 @@ namespace QBC {
         }
 
         std::ostringstream ss;
-        ss << MangleFunction_(call.name) << "(";
-        for (size_t i = 0; i < call.args.size(); ++i) {
+        std::string funcName = MangleFunction_(call.name);
+        auto fnIt = functionDefs_.find(funcName);
+        const FunctionDefStmt *fnDef = (fnIt != functionDefs_.end()) ? fnIt->second : nullptr;
+        size_t argCount = call.args.size();
+        size_t targetCount = fnDef ? fnDef->params.size() : argCount;
+
+        ss << funcName << "(";
+        for (size_t i = 0; i < targetCount; ++i) {
             if (i) {
                 ss << ", ";
             }
-            ss << GenExpr_(*call.args[i]);
+            if (i < argCount) {
+                ss << GenExpr_(*call.args[i]);
+            } else if (fnDef && fnDef->params[i].defaultValue) {
+                ss << GenExpr_(*fnDef->params[i].defaultValue);
+            } else {
+                sink_.Error("missing argument for FUNCTION call", call.location);
+                ss << "{}";
+            }
         }
         ss << ")";
         return ss.str();
