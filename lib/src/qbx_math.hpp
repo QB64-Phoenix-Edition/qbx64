@@ -214,6 +214,31 @@ namespace QBC {
         return (floor_val == value) ? value : (floor_val + static_cast<T>(1.0));
     }
 
+    // Type conversion functions - compile-time safe
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    static inline constexpr int16_t func_cint(T value) noexcept {
+        return static_cast<int16_t>(value);
+    }
+
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    static inline constexpr int32_t func_clng(T value) noexcept {
+        return static_cast<int32_t>(value);
+    }
+
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    static inline constexpr float func_csng(T value) noexcept {
+        return static_cast<float>(value);
+    }
+
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    static inline constexpr double func_cdbl(T value) noexcept {
+        return static_cast<double>(value);
+    }
+
     // RGBA color packing: compile-time constant safe
     static inline constexpr uint32_t func_rgb32(int32_t r, int32_t g, int32_t b, int32_t a = 255) noexcept {
         return (static_cast<uint32_t>(a & 0xFF) << 24) | (static_cast<uint32_t>(r & 0xFF) << 16) | (static_cast<uint32_t>(g & 0xFF) << 8) |

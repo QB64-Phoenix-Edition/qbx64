@@ -965,6 +965,25 @@ namespace QBC {
             if (upper == "SGN" && needArgs(1)) {
                 return makeInt(QBC::func_sgn(static_cast<double>(asFloat(args[0]))));
             }
+            // Type conversion functions for const evaluation
+            if (upper == "CINT" && needArgs(1)) {
+                // Convert to INTEGER (16-bit signed)
+                int16_t val = static_cast<int16_t>(asInt(args[0]));
+                return makeInt(static_cast<int64_t>(val));
+            }
+            if (upper == "CLNG" && needArgs(1)) {
+                // Convert to LONG (32-bit signed)
+                int32_t val = static_cast<int32_t>(asInt(args[0]));
+                return makeInt(static_cast<int64_t>(val));
+            }
+            if (upper == "CSNG" && needArgs(1)) {
+                // Convert to SINGLE (32-bit float)
+                return makeFloat(static_cast<float>(asFloat(args[0])));
+            }
+            if (upper == "CDBL" && needArgs(1)) {
+                // Convert to DOUBLE (64-bit float)
+                return makeFloat(static_cast<double>(asFloat(args[0])));
+            }
             if (upper == "INT" && needArgs(1))
                 return makeFloat(QBC::func_int(static_cast<double>(asFloat(args[0]))));
             if (upper == "FIX" && needArgs(1))
