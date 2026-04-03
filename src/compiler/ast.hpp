@@ -178,6 +178,7 @@ namespace QBC {
     // ── Array element access ──────────────────────────────────────────────────────
 
     struct IndexExpr final : Expr {
+        ExprPtr object; // optional: base expression for member-array access
         std::string name; // array name, upper-cased
         std::vector<ExprPtr> indices;
 
@@ -481,6 +482,16 @@ namespace QBC {
     struct TypeField {
         std::string name;
         TypeRef type;
+
+        struct DimensionSpec {
+            int64_t lower = 0;
+            int64_t upper = 0;
+        };
+        std::vector<DimensionSpec> dimensions;
+
+        bool IsArray() const {
+            return !dimensions.empty();
+        }
     };
 
     struct TypeDefStmt final : Stmt {

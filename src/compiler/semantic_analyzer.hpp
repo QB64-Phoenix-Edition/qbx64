@@ -147,7 +147,20 @@ namespace QBC {
                 for (const TypeField &field : typeDef->fields) {
                     UserTypeField userField;
                     userField.name = field.name;
-                    userField.type = types_.Intern(field.type);
+                    std::shared_ptr<TypeRef> baseType = types_.Intern(field.type);
+                    if (!field.dimensions.empty()) {
+                        std::vector<TypeRef::Dimension> dims;
+                        dims.reserve(field.dimensions.size());
+                        for (const TypeField::DimensionSpec &dim : field.dimensions) {
+                            if (dim.upper < dim.lower) {
+                                sink_.Error("TYPE array upper bound must be >= lower bound", typeDef->location);
+                            }
+                            dims.push_back(TypeRef::Dimension{dim.lower, dim.upper});
+                        }
+                        userField.type = types_.MakeArray(baseType, std::move(dims));
+                    } else {
+                        userField.type = baseType;
+                    }
                     userField.offset = offset;
                     offset += 8;
                     info.fields.push_back(std::move(userField));
@@ -680,6 +693,25 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeIndex_(IndexExpr &idx) {
+        if (idx.object) {
+            AnalyzeExpr_(*idx.object);
+            for (ExprPtr &expr : idx.indices) {
+                if (expr) {
+                    AnalyzeExpr_(*expr);
+                }
+            }
+
+            if (!idx.object->type) {
+                return;
+            }
+            if (idx.object->type->IsArray() && idx.object->type->elementType) {
+                idx.type = idx.object->type->elementType;
+            } else {
+                idx.type = idx.object->type;
+            }
+            return;
+        }
+
         for (ExprPtr &expr : idx.indices) {
             if (expr) {
                 AnalyzeExpr_(*expr);

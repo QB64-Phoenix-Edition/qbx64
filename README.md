@@ -40,6 +40,11 @@ The project is under active development. Key milestones achieved so far:
 - Legacy typed function names (for example `FUNCTION Name$`) are accepted.
 - `EXIT FUNCTION` and `EXIT SUB` are supported in code generation.
 
+## UDT Notes
+
+- `TYPE ... END TYPE` supports fixed-length array fields, for example `grade(1 TO 10) AS SINGLE`.
+- UDT field arrays are generated as fixed-size storage and can be indexed using member indexing syntax (for example `student.grade(0)`).
+
 ## How to Build
 
 ### Prerequisites

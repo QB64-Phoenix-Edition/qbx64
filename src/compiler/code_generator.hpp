@@ -225,6 +225,7 @@ namespace QBC {
 
     inline void CodeGenerator::EmitPreamble_(const TranslationUnit &tu) {
         EmitLine_("#include \"qbx64.hpp\"");
+        EmitLine_("#include <array>");
         EmitLine_("#include <cstdint>");
         EmitLine_("#include <cstddef>");
         EmitLine_("#include <vector>");
@@ -244,7 +245,19 @@ namespace QBC {
             {
                 IndentGuard guard(*this);
                 for (const TypeField &field : typeDef->fields) {
-                    EmitLine_(field.type.CppTypeName() + " " + field.name + "{};");
+                    if (!field.dimensions.empty()) {
+                        int64_t totalCount = 1;
+                        for (const TypeField::DimensionSpec &dim : field.dimensions) {
+                            int64_t extent = (dim.upper - dim.lower) + 1;
+                            if (extent < 0) {
+                                extent = 0;
+                            }
+                            totalCount *= extent;
+                        }
+                        EmitLine_("std::array<" + field.type.CppTypeName() + ", " + std::to_string(totalCount) + "> " + field.name + "{};");
+                    } else {
+                        EmitLine_(field.type.CppTypeName() + " " + field.name + "{};");
+                    }
                 }
             }
             EmitLine_("};");
@@ -1566,6 +1579,13 @@ namespace QBC {
     }
 
     inline std::string CodeGenerator::GenIndex_(const IndexExpr &idx) {
+        if (idx.object) {
+            if (idx.indices.empty()) {
+                return GenExpr_(*idx.object);
+            }
+            return GenExpr_(*idx.object) + "[static_cast<size_t>(" + GenExpr_(*idx.indices[0]) + ")]";
+        }
+
         const Symbol *symbol = symbols_.Lookup(idx.name);
         const TypeRef &arrayType = (symbol && symbol->type) ? *symbol->type : *BuiltinType::Single();
         if (idx.indices.empty()) {

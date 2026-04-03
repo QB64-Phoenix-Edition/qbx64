@@ -826,11 +826,32 @@ namespace QBC {
             field.name = Advance_().text;
 
             if (Match_(TokenKind::LParen)) {
-                sink_.Error("TYPE field arrays are not implemented yet", Peek_().location);
-                while (!Check_(TokenKind::Eof) && !Check_(TokenKind::RParen)) {
-                    Advance_();
-                }
-                Match_(TokenKind::RParen);
+                do {
+                    TypeField::DimensionSpec dim{};
+                    ExprPtr firstExpr = ParseExpr_();
+                    auto *firstLit = dynamic_cast<IntLiteralExpr *>(firstExpr.get());
+                    if (!firstLit) {
+                        sink_.Error("TYPE array bounds must be integer literals", Peek_().location);
+                    }
+
+                    if (Match_(TokenKind::KwTo)) {
+                        dim.lower = firstLit ? firstLit->value : 0;
+                        ExprPtr upperExpr = ParseExpr_();
+                        auto *upperLit = dynamic_cast<IntLiteralExpr *>(upperExpr.get());
+                        if (!upperLit) {
+                            sink_.Error("TYPE array upper bound must be integer literal", Peek_().location);
+                            dim.upper = dim.lower;
+                        } else {
+                            dim.upper = upperLit->value;
+                        }
+                    } else {
+                        dim.lower = 0;
+                        dim.upper = firstLit ? firstLit->value : 0;
+                    }
+
+                    field.dimensions.push_back(dim);
+                } while (Match_(TokenKind::Comma));
+                Expect_(TokenKind::RParen, "expected ')' in TYPE field array declarator");
             }
 
             std::optional<TypeRef> ft = ParseOptionalAs_();
@@ -1179,16 +1200,24 @@ namespace QBC {
     inline ExprPtr Parser::ParsePostfix_(ExprPtr base) {
         while (base) {
             if (Match_(TokenKind::LParen)) {
-                if (auto *var = dynamic_cast<VariableExpr *>(base.get())) {
-                    ExprPtr callOrIndex;
-                    std::vector<ExprPtr> args;
-                    if (!Check_(TokenKind::RParen)) {
-                        do {
-                            args.push_back(ParseExpr_());
-                        } while (Match_(TokenKind::Comma));
-                    }
-                    Expect_(TokenKind::RParen, "expected ')' after arguments");
+                std::vector<ExprPtr> args;
+                if (!Check_(TokenKind::RParen)) {
+                    do {
+                        args.push_back(ParseExpr_());
+                    } while (Match_(TokenKind::Comma));
+                }
+                Expect_(TokenKind::RParen, "expected ')' after arguments");
 
+                if (auto *member = dynamic_cast<MemberExpr *>(base.get())) {
+                    auto index = std::make_unique<IndexExpr>();
+                    index->location = member->location;
+                    index->object = std::move(base);
+                    index->indices = std::move(args);
+                    base = std::move(index);
+                    continue;
+                }
+
+                if (auto *var = dynamic_cast<VariableExpr *>(base.get())) {
                     if (!args.empty() && Match_(TokenKind::Dot)) {
                         auto index = std::make_unique<IndexExpr>();
                         index->location = var->location;

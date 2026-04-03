@@ -1,0 +1,5 @@
+TYPE Student
+    grade(10 TO 1) AS SINGLE
+END TYPE
+
+SYSTEM
