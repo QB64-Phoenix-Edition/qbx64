@@ -14,6 +14,7 @@ The goal is to keep these pages aligned with the current compiler pipeline, whil
 - [Extended Types and Type Suffixes](extensions/extended-types-and-suffixes.md)
 - [_CAST](extensions/cast.md)
 - [_IIF](extensions/iif.md)
+- [_NEGATE](extensions/negate.md)
 - [_ANDALSO and _ORELSE](extensions/short-circuit-logic.md)
 
 ## Maintenance Rule

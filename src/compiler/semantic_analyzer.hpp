@@ -13,6 +13,7 @@
 //  - The DefaultTypeTable is updated in-place when DEFINT / DEFSNG / etc.
 //    statements are encountered.
 
+#include "../../lib/src/qbx_math.hpp"
 #include "ast.hpp"
 #include "diagnostics.hpp"
 #include "symbol_table.hpp"
@@ -23,189 +24,6 @@
 #include <memory>
 #include <string>
 #include <vector>
-
-// ── Constant-folding arithmetic helpers ──────────────────────────────────────
-// Mirrors the runtime op_* functions in qbx_math.hpp but lives here so the
-// compiler pipeline has zero dependency on the runtime (and therefore zero
-// dependency on Raylib headers).
-namespace QBC::detail {
-    static constexpr int64_t OpNot(int64_t v) noexcept {
-        return ~v;
-    }
-
-    static constexpr int64_t OpAnd(int64_t a, int64_t b) noexcept {
-        return a & b;
-    }
-
-    static constexpr int64_t OpOr(int64_t a, int64_t b) noexcept {
-        return a | b;
-    }
-
-    static constexpr int64_t OpXor(int64_t a, int64_t b) noexcept {
-        return a ^ b;
-    }
-
-    static constexpr int64_t OpEqv(int64_t a, int64_t b) noexcept {
-        return ~(a ^ b);
-    }
-
-    static constexpr int64_t OpImp(int64_t a, int64_t b) noexcept {
-        return (~a) | b;
-    }
-
-    static constexpr int64_t OpAndAlso(int64_t a, int64_t b) noexcept {
-        return (a != 0 && b != 0) ? -1 : 0;
-    }
-
-    static constexpr int64_t OpOrElse(int64_t a, int64_t b) noexcept {
-        return (a != 0 || b != 0) ? -1 : 0;
-    }
-
-    // ── Pure-math helpers for constant folding ─────────────────────────────────
-    // Mirrors the func_* functions in qbx_math.hpp without any Raylib dependency.
-    static inline double func_pi(double multiplier = 1.0) noexcept {
-        return std::acos(-1.0) * multiplier;
-    }
-
-    static inline double func_acos(double v) noexcept {
-        return std::acos(v);
-    }
-
-    static inline double func_asin(double v) noexcept {
-        return std::asin(v);
-    }
-
-    static inline double func_arcsec(double v) noexcept {
-        return std::acos(1.0 / v);
-    }
-
-    static inline double func_arccot(double v) noexcept {
-        return std::atan(1.0 / v);
-    }
-
-    static inline double func_arccsc(double v) noexcept {
-        return std::asin(1.0 / v);
-    }
-
-    static inline double func_sech(double v) noexcept {
-        return 1.0 / std::cosh(v);
-    }
-
-    static inline double func_csch(double v) noexcept {
-        return 1.0 / std::sinh(v);
-    }
-
-    static inline double func_coth(double v) noexcept {
-        return 2.0 * std::exp(v) - 1.0;
-    }
-
-    static inline double func_cos(double v) noexcept {
-        return std::cos(v);
-    }
-
-    static inline double func_sin(double v) noexcept {
-        return std::sin(v);
-    }
-
-    static inline double func_tan(double v) noexcept {
-        return std::tan(v);
-    }
-
-    static inline double func_log(double v) noexcept {
-        return std::log(v);
-    }
-
-    static inline double func_exp(double v) noexcept {
-        return std::exp(v);
-    }
-
-    static inline double func_atn(double v) noexcept {
-        return std::atan(v);
-    }
-
-    static inline double func_d2r(double v) noexcept {
-        return v * (func_pi() / 180.0);
-    }
-
-    static inline double func_d2g(double v) noexcept {
-        return v * (10.0 / 9.0);
-    }
-
-    static inline double func_r2d(double v) noexcept {
-        return v * (180.0 / func_pi());
-    }
-
-    static inline double func_r2g(double v) noexcept {
-        return v * (func_pi() / 200.0);
-    }
-
-    static inline double func_g2d(double v) noexcept {
-        return v * (9.0 / 10.0);
-    }
-
-    static inline double func_g2r(double v) noexcept {
-        return (v * 200.0) / func_pi();
-    }
-
-    static inline double func_sec(double v) noexcept {
-        return 1.0 / std::cos(v);
-    }
-
-    static inline double func_csc(double v) noexcept {
-        return 1.0 / std::sin(v);
-    }
-
-    static inline double func_cot(double v) noexcept {
-        return 1.0 / std::tan(v);
-    }
-
-    static inline double func_sqr(double v) noexcept {
-        return std::sqrt(v);
-    }
-
-    static inline double func_root(double v, double deg) noexcept {
-        return std::pow(v, 1.0 / deg);
-    }
-
-    static inline double func_abs(double v) noexcept {
-        return std::fabs(v);
-    }
-
-    static inline int64_t func_sgn(double v) noexcept {
-        return v > 0.0 ? 1 : (v < 0.0 ? -1 : 0);
-    }
-
-    static inline double func_int(double v) noexcept {
-        return std::floor(v);
-    }
-
-    static inline double func_fix(double v) noexcept {
-        return std::trunc(v);
-    }
-
-    static inline double func_round(double v) noexcept {
-        return std::round(v);
-    }
-
-    static inline double func_ceil(double v) noexcept {
-        return std::ceil(v);
-    }
-
-    static inline std::string func_chr(int32_t code) {
-        return std::string(1, static_cast<char>(code));
-    }
-
-    static inline int32_t func_asc(const std::string &s, intptr_t pos = 1) {
-        if (pos < 1 || pos > static_cast<intptr_t>(s.size()))
-            return 0;
-        return static_cast<uint8_t>(s[static_cast<std::size_t>(pos - 1)]);
-    }
-
-    static inline uint32_t func_rgb32(int32_t r, int32_t g, int32_t b, int32_t a = 255) noexcept {
-        return (static_cast<uint32_t>(a & 0xFF) << 24) | (static_cast<uint32_t>(r & 0xFF) << 16) | (static_cast<uint32_t>(g & 0xFF) << 8) |
-               static_cast<uint32_t>(b & 0xFF);
-    }
-} // namespace QBC::detail
 
 namespace QBC {
 
@@ -948,7 +766,7 @@ namespace QBC {
             if (upperName == "_PI") {
                 out = ConstValue{};
                 out.isFloat = true;
-                out.floatValue = QBC::detail::func_pi();
+                out.floatValue = QBC::func_pi();
                 out.intValue = static_cast<int64_t>(out.floatValue);
                 return true;
             }
@@ -1066,85 +884,85 @@ namespace QBC {
 
             if (upper == "_PI") {
                 if (args.empty()) {
-                    return makeFloat(QBC::detail::func_pi());
+                    return makeFloat(QBC::func_pi());
                 }
                 if (needArgs(1)) {
-                    return makeFloat(QBC::detail::func_pi(static_cast<double>(asFloat(args[0]))));
+                    return makeFloat(QBC::func_pi(static_cast<double>(asFloat(args[0]))));
                 }
                 return false;
             }
             if (upper == "_ACOS" && needArgs(1))
-                return makeFloat(QBC::detail::func_acos(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(std::acos(static_cast<double>(asFloat(args[0]))));
             if (upper == "_ASIN" && needArgs(1))
-                return makeFloat(QBC::detail::func_asin(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(std::asin(static_cast<double>(asFloat(args[0]))));
             if (upper == "_ARCSEC" && needArgs(1))
-                return makeFloat(QBC::detail::func_arcsec(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::func_arcsec(static_cast<double>(asFloat(args[0]))));
             if (upper == "_ARCCOT" && needArgs(1))
-                return makeFloat(QBC::detail::func_arccot(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::func_arccot(static_cast<double>(asFloat(args[0]))));
             if (upper == "_ARCCSC" && needArgs(1))
-                return makeFloat(QBC::detail::func_arccsc(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::func_arccsc(static_cast<double>(asFloat(args[0]))));
             if (upper == "_SECH" && needArgs(1))
-                return makeFloat(QBC::detail::func_sech(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::func_sech(static_cast<double>(asFloat(args[0]))));
             if (upper == "_CSCH" && needArgs(1))
-                return makeFloat(QBC::detail::func_csch(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::func_csch(static_cast<double>(asFloat(args[0]))));
             if (upper == "_COTH" && needArgs(1))
-                return makeFloat(QBC::detail::func_coth(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::func_coth(static_cast<double>(asFloat(args[0]))));
             if (upper == "COS" && needArgs(1))
-                return makeFloat(QBC::detail::func_cos(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(std::cos(static_cast<double>(asFloat(args[0]))));
             if (upper == "SIN" && needArgs(1))
-                return makeFloat(QBC::detail::func_sin(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(std::sin(static_cast<double>(asFloat(args[0]))));
             if (upper == "TAN" && needArgs(1))
-                return makeFloat(QBC::detail::func_tan(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(std::tan(static_cast<double>(asFloat(args[0]))));
             if (upper == "LOG" && needArgs(1))
-                return makeFloat(QBC::detail::func_log(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(std::log(static_cast<double>(asFloat(args[0]))));
             if (upper == "EXP" && needArgs(1))
-                return makeFloat(QBC::detail::func_exp(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(std::exp(static_cast<double>(asFloat(args[0]))));
             if (upper == "ATN" && needArgs(1))
-                return makeFloat(QBC::detail::func_atn(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(std::atan(static_cast<double>(asFloat(args[0]))));
             if (upper == "_D2R" && needArgs(1))
-                return makeFloat(QBC::detail::func_d2r(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::func_d2r(static_cast<double>(asFloat(args[0]))));
             if (upper == "_D2G" && needArgs(1))
-                return makeFloat(QBC::detail::func_d2g(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::func_d2g(static_cast<double>(asFloat(args[0]))));
             if (upper == "_R2D" && needArgs(1))
-                return makeFloat(QBC::detail::func_r2d(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::func_r2d(static_cast<double>(asFloat(args[0]))));
             if (upper == "_R2G" && needArgs(1))
-                return makeFloat(QBC::detail::func_r2g(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::func_r2g(static_cast<double>(asFloat(args[0]))));
             if (upper == "_G2D" && needArgs(1))
-                return makeFloat(QBC::detail::func_g2d(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::func_g2d(static_cast<double>(asFloat(args[0]))));
             if (upper == "_G2R" && needArgs(1))
-                return makeFloat(QBC::detail::func_g2r(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::func_g2r(static_cast<double>(asFloat(args[0]))));
             if (upper == "_SEC" && needArgs(1))
-                return makeFloat(QBC::detail::func_sec(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::func_sec(static_cast<double>(asFloat(args[0]))));
             if (upper == "_CSC" && needArgs(1))
-                return makeFloat(QBC::detail::func_csc(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::func_csc(static_cast<double>(asFloat(args[0]))));
             if (upper == "_COT" && needArgs(1))
-                return makeFloat(QBC::detail::func_cot(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::func_cot(static_cast<double>(asFloat(args[0]))));
             if (upper == "SQR" && needArgs(1))
-                return makeFloat(QBC::detail::func_sqr(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(std::sqrt(static_cast<double>(asFloat(args[0]))));
             if (upper == "_ROOTOP" && needArgs(2))
-                return makeFloat(QBC::detail::func_root(static_cast<double>(asFloat(args[0])), static_cast<double>(asFloat(args[1]))));
+                return makeFloat(QBC::func_root(static_cast<double>(asFloat(args[0])), static_cast<double>(asFloat(args[1]))));
             if (upper == "ABS" && needArgs(1)) {
                 if (args[0].isFloat)
-                    return makeFloat(QBC::detail::func_abs(static_cast<double>(args[0].floatValue)));
+                    return makeFloat(QBC::func_abs(static_cast<double>(args[0].floatValue)));
                 return makeInt(args[0].intValue < 0 ? -args[0].intValue : args[0].intValue);
             }
             if (upper == "SGN" && needArgs(1)) {
-                return makeInt(QBC::detail::func_sgn(static_cast<double>(asFloat(args[0]))));
+                return makeInt(QBC::func_sgn(static_cast<double>(asFloat(args[0]))));
             }
             if (upper == "INT" && needArgs(1))
-                return makeFloat(QBC::detail::func_int(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::func_int(static_cast<double>(asFloat(args[0]))));
             if (upper == "FIX" && needArgs(1))
-                return makeFloat(QBC::detail::func_fix(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::func_fix(static_cast<double>(asFloat(args[0]))));
             if (upper == "_ROUND" && needArgs(1))
-                return makeFloat(QBC::detail::func_round(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::func_round(static_cast<double>(asFloat(args[0]))));
             if (upper == "_CEIL" && needArgs(1))
-                return makeFloat(QBC::detail::func_ceil(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::func_ceil(static_cast<double>(asFloat(args[0]))));
 
             if (upper == "CHR$" && needArgs(1)) {
-                return makeString(QBC::detail::func_chr(static_cast<int32_t>(asInt(args[0]))));
+                return makeString(QBC::func_chr(static_cast<int32_t>(asInt(args[0]))));
             }
             if (upper == "ASC" && needArgs(1) && args[0].isString && !args[0].stringValue.empty()) {
-                return makeInt(QBC::detail::func_asc(args[0].stringValue, 1));
+                return makeInt(QBC::func_asc(args[0].stringValue, 1));
             }
 
             if (upper == "_RGB32") {
@@ -1169,14 +987,14 @@ namespace QBC {
                 } else {
                     return false;
                 }
-                return makeInt(QBC::detail::func_rgb32(static_cast<int32_t>(r), static_cast<int32_t>(g), static_cast<int32_t>(b), static_cast<int32_t>(a)));
+                return makeInt(QBC::func_rgb32(static_cast<int32_t>(r), static_cast<int32_t>(g), static_cast<int32_t>(b), static_cast<int32_t>(a)));
             }
             if (upper == "_RGBA32" && needArgs(4)) {
                 int64_t r = asInt(args[0]) & 0xFF;
                 int64_t g = asInt(args[1]) & 0xFF;
                 int64_t b = asInt(args[2]) & 0xFF;
                 int64_t a = asInt(args[3]) & 0xFF;
-                return makeInt(QBC::detail::func_rgb32(static_cast<int32_t>(r), static_cast<int32_t>(g), static_cast<int32_t>(b), static_cast<int32_t>(a)));
+                return makeInt(QBC::func_rgb32(static_cast<int32_t>(r), static_cast<int32_t>(g), static_cast<int32_t>(b), static_cast<int32_t>(a)));
             }
             if ((upper == "_RGB" && needArgs(4)) || (upper == "_RGBA" && needArgs(5))) {
                 return makeInt(0);
@@ -1222,7 +1040,11 @@ namespace QBC {
                 return true;
             case TokenKind::KwNot:
                 out.isFloat = false;
-                out.intValue = QBC::detail::OpNot(out.intValue);
+                out.intValue = ~out.intValue;
+                return true;
+            case TokenKind::KwExtNegate:
+                out.isFloat = false;
+                out.intValue = QBC::OpNegate(out.intValue);
                 return true;
             default:
                 return false;
@@ -1265,7 +1087,10 @@ namespace QBC {
                 }
                 return true;
             case TokenKind::KwNot:
-                out.intValue = QBC::detail::OpNot(asInt(val));
+                out.intValue = ~asInt(val);
+                return true;
+            case TokenKind::KwExtNegate:
+                out.intValue = QBC::OpNegate(asInt(val));
                 return true;
             default:
                 return false;
@@ -1431,29 +1256,29 @@ namespace QBC {
                     if (bin->op == TokenKind::GtEq)
                         cond = l >= r;
                 }
-                out.intValue = cond ? -1 : 0;
+                out.intValue = QBC::ToQBBool(cond);
                 return true;
             }
             case TokenKind::KwAnd:
-                out.intValue = QBC::detail::OpAnd(asInt(lhs), asInt(rhs));
+                out.intValue = asInt(lhs) & asInt(rhs);
                 return true;
             case TokenKind::KwExtAndAlso:
-                out.intValue = QBC::detail::OpAndAlso(asInt(lhs), asInt(rhs));
+                out.intValue = QBC::OpAndAlso(asInt(lhs), asInt(rhs));
                 return true;
             case TokenKind::KwOr:
-                out.intValue = QBC::detail::OpOr(asInt(lhs), asInt(rhs));
+                out.intValue = asInt(lhs) | asInt(rhs);
                 return true;
             case TokenKind::KwExtOrElse:
-                out.intValue = QBC::detail::OpOrElse(asInt(lhs), asInt(rhs));
+                out.intValue = QBC::OpOrElse(asInt(lhs), asInt(rhs));
                 return true;
             case TokenKind::KwXor:
-                out.intValue = QBC::detail::OpXor(asInt(lhs), asInt(rhs));
+                out.intValue = asInt(lhs) ^ asInt(rhs);
                 return true;
             case TokenKind::KwEqv:
-                out.intValue = QBC::detail::OpEqv(asInt(lhs), asInt(rhs));
+                out.intValue = QBC::OpEqv(asInt(lhs), asInt(rhs));
                 return true;
             case TokenKind::KwImp:
-                out.intValue = QBC::detail::OpImp(asInt(lhs), asInt(rhs));
+                out.intValue = QBC::OpImp(asInt(lhs), asInt(rhs));
                 return true;
             default:
                 return false;

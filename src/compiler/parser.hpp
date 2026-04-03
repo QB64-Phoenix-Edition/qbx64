@@ -999,7 +999,7 @@ namespace QBC {
     }
 
     inline ExprPtr Parser::ParseUnary_() {
-        if (Check_(TokenKind::Plus) || Check_(TokenKind::Minus) || Check_(TokenKind::KwNot)) {
+        if (Check_(TokenKind::Plus) || Check_(TokenKind::Minus) || Check_(TokenKind::KwNot) || Check_(TokenKind::KwExtNegate)) {
             Token op = Advance_();
             auto un = std::make_unique<UnaryExpr>();
             un->location = op.location;

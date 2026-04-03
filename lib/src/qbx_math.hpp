@@ -1,6 +1,5 @@
 #pragma once
 
-#include "qbx_core.hpp"
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
@@ -8,7 +7,17 @@
 #include <string>
 #include <type_traits>
 
+// TODO: Implement error handling!
+
 namespace QBC {
+    using QBBool = int32_t;
+
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    static inline constexpr QBBool ToQBBool(T value) noexcept {
+        return -bool(value);
+    }
+
     template <typename T>
     requires std::is_arithmetic_v<T>
     static inline constexpr T OpEqv(T lhs, T rhs) noexcept {
@@ -21,6 +30,24 @@ namespace QBC {
         return (~lhs) | rhs;
     }
 
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    static inline constexpr T OpNegate(T value) noexcept {
+        return QBC::ToQBBool(!value);
+    }
+
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    static inline constexpr T OpAndAlso(T lhs, T rhs) noexcept {
+        return QBC::ToQBBool(lhs && rhs);
+    }
+
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    static inline constexpr T OpOrElse(T lhs, T rhs) noexcept {
+        return QBC::ToQBBool(lhs || rhs);
+    }
+
     inline double func_rnd(float n = 1.0f) {
         (void)n;
         return static_cast<double>(std::rand()) / RAND_MAX;
@@ -28,14 +55,6 @@ namespace QBC {
 
     inline double func_pi(double multiplier = 1.0) {
         return std::acos(-1.0) * multiplier;
-    }
-
-    inline double func_acos(double value) {
-        return std::acos(value);
-    }
-
-    inline double func_asin(double value) {
-        return std::asin(value);
     }
 
     inline double func_arcsec(double value) {
@@ -60,30 +79,6 @@ namespace QBC {
 
     inline double func_coth(double value) {
         return 2.0 * std::exp(value) - 1.0;
-    }
-
-    inline double func_cos(double value) {
-        return std::cos(value);
-    }
-
-    inline double func_sin(double value) {
-        return std::sin(value);
-    }
-
-    inline double func_tan(double value) {
-        return std::tan(value);
-    }
-
-    inline double func_log(double value) {
-        return std::log(value);
-    }
-
-    inline double func_exp(double value) {
-        return std::exp(value);
-    }
-
-    inline double func_atn(double value) {
-        return std::atan(value);
     }
 
     inline double func_d2r(double value) {
@@ -122,10 +117,6 @@ namespace QBC {
         return 1.0 / std::tan(value);
     }
 
-    inline double func_sqr(double value) {
-        return std::sqrt(value);
-    }
-
     inline double func_root(double value, double degree) {
         return std::pow(value, 1.0 / degree);
     }
@@ -138,12 +129,24 @@ namespace QBC {
         return value > 0.0 ? 1 : (value < 0.0 ? -1 : 0);
     }
 
-    inline double func_int(double value) {
-        return std::floor(value);
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    static inline constexpr T func_int(T value) noexcept {
+        if constexpr (std::is_floating_point_v<T>) {
+            return static_cast<T>(std::floor(value));
+        } else {
+            return value;
+        }
     }
 
-    inline double func_fix(double value) {
-        return std::trunc(value);
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    static inline constexpr T func_fix(T value) noexcept {
+        if constexpr (std::is_floating_point_v<T>) {
+            return static_cast<T>(value < 0 ? std::ceil(value) : std::floor(value));
+        } else {
+            return value;
+        }
     }
 
     inline double func_round(double value) {

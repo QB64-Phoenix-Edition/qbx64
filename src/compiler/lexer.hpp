@@ -598,6 +598,7 @@ namespace QBC {
             {"DOUBLE", TokenKind::KwDouble},
             {"_ANDALSO", TokenKind::KwExtAndAlso},
             {"_ORELSE", TokenKind::KwExtOrElse},
+            {"_NEGATE", TokenKind::KwExtNegate},
             {"_BYTE", TokenKind::KwExtByte},
             {"_UNSIGNED", TokenKind::KwExtUnsigned},
             {"_OFFSET", TokenKind::KwExtOffset},

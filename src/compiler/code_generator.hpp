@@ -759,8 +759,20 @@ namespace QBC {
     }
 
     inline std::string CodeGenerator::GenUnary_(const UnaryExpr &unary) {
-        std::string op = unary.op == TokenKind::Minus ? "-" : unary.op == TokenKind::Plus ? "+" : "~";
-        return "(" + op + GenExpr_(*unary.operand) + ")";
+        std::string operand = GenExpr_(*unary.operand);
+        if (unary.op == TokenKind::Plus) {
+            return "(+" + operand + ")";
+        }
+        if (unary.op == TokenKind::Minus) {
+            return "(-" + operand + ")";
+        }
+        if (unary.op == TokenKind::KwNot) {
+            return "(~" + operand + ")";
+        }
+        if (unary.op == TokenKind::KwExtNegate) {
+            return "((" + operand + ") == 0 ? static_cast<int64_t>(-1) : static_cast<int64_t>(0))";
+        }
+        return "(" + operand + ")";
     }
 
     inline std::string CodeGenerator::GenBinary_(const BinaryExpr &bin) {

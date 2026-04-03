@@ -172,6 +172,7 @@ namespace QBC {
         // ── QB64-extension keywords (prefixed with '_') ────────────────────────
         KwExtAndAlso,     // _ANDALSO
         KwExtOrElse,      // _ORELSE
+        KwExtNegate,      // _NEGATE
         KwExtByte,        // _BYTE / BYTE
         KwExtUnsigned,    // _UNSIGNED
         KwExtOffset,      // _OFFSET
@@ -520,6 +521,8 @@ namespace QBC {
             return "KwExtAndAlso";
         case TokenKind::KwExtOrElse:
             return "KwExtOrElse";
+        case TokenKind::KwExtNegate:
+            return "KwExtNegate";
         case TokenKind::KwExtByte:
             return "KwExtByte";
         case TokenKind::KwExtUnsigned:
