@@ -154,7 +154,7 @@ namespace QBC {
       private:
         static int32_t textCursorX;
         static int32_t textCursorY;
-                static int32_t textCursorCol;
+        static int32_t textCursorCol;
     };
 
 } // namespace QBC

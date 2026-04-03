@@ -3,11 +3,19 @@
 
 CXX ?= c++
 AR  ?= ar
+CLANG_FORMAT ?= clang-format
+BASIC_FORMATTER ?= og/qb64pe/qb64pe
+RELEASE ?= 0
 CXXFLAGS_COMMON := -std=gnu++20 -Wall -Wextra -MMD
-CXXFLAGS_RELEASE := -O3 -DNDEBUG
+ifeq ($(RELEASE),1)
+CXXFLAGS_COMMON += -O3 -DNDEBUG
+CXXLIBS += -s
+endif
 CXXFLAGS := $(CXXFLAGS_COMMON) -Ilib/src
 CXXLIBS += $(CXXLIBS_EXTRA)
-CXXLIBS_RELEASE += $(CXXLIBS_EXTRA_RELEASE)
+
+CPP_FORMAT_DIRS := src lib/src
+BASIC_FORMAT_DIRS := src inc
 
 ifeq ($(OS),Windows_NT)
 	HOST_OS_RAW   := Windows_NT
@@ -86,8 +94,14 @@ BASIC_IDE_SRCS := src/qbx64.bas \
 	$(wildcard src/ide/*.bi) \
 	$(wildcard src/ide/tui/*.bi)
 
+ifeq ($(RELEASE),1)
+BASIC_IDE_FLAGS := -f:OptimizeCppProgram=true
+else
+BASIC_IDE_FLAGS :=
+endif
+
 ide: $(COMPILER_BIN)
-	og/qb64pe/qb64pe -x -e -w -q src/qbx64.bas -o $(IDE_BIN)
+	og/qb64pe/qb64pe -x -e -w -q $(BASIC_IDE_FLAGS) src/qbx64.bas -o $(IDE_BIN)
 
 ifeq ($(OS_NAME),Windows)
 TEST_CMD := pwsh -NoProfile -ExecutionPolicy Bypass -File ./tests/run_tests.ps1
@@ -98,6 +112,16 @@ endif
 test: compiler
 	$(TEST_CMD)
 
+format: format-cpp format-basic
+
+format-cpp:
+	@command -v $(CLANG_FORMAT) >/dev/null 2>&1 || { echo "clang-format not found: $(CLANG_FORMAT)"; exit 1; }
+	@find $(CPP_FORMAT_DIRS) -type f \( -name '*.cpp' -o -name '*.hpp' \) -print0 | xargs -0 -r $(CLANG_FORMAT) -i --style=file
+
+format-basic:
+	@test -x "$(BASIC_FORMATTER)" || { echo "BASIC formatter not found/executable: $(BASIC_FORMATTER)"; exit 1; }
+	@find $(BASIC_FORMAT_DIRS) -type f \( -name '*.bas' -o -name '*.bi' -o -name '*.bm' \) -exec $(BASIC_FORMATTER) -y {} -o {} \;
+
 print-host:
 	@echo HOST_OS_RAW=$(HOST_OS_RAW)
 	@echo HOST_ARCH_RAW=$(HOST_ARCH_RAW)
@@ -107,6 +131,9 @@ print-host:
 
 all: runtime compiler ide
 
+release: clean
+	$(MAKE) RELEASE=1 all
+
 clean:
 	-$(RM) $(call FIXPATH,$(COMPILER_BIN))
 	-$(RM) $(call FIXPATH,$(IDE_BIN))
@@ -114,4 +141,4 @@ clean:
 	-$(RM) $(call FIXPATH,$(RTL_OBJS))
 	-$(RM) $(call FIXPATH,$(RTL_OBJS:.o=.d))
 
-.PHONY: all runtime compiler ide test print-host clean
+.PHONY: all runtime compiler ide test format format-cpp format-basic print-host release clean

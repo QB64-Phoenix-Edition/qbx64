@@ -1,8 +1,8 @@
 #pragma once
 
 #include <chrono>
-#include <cstdint>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <ctime>
 #include <string>
@@ -178,7 +178,7 @@ namespace QBC {
             // Note: std::fabs is not constexpr, so we handle sign manually
             return value < 0 ? -value : value;
         } else if constexpr (std::is_unsigned_v<T>) {
-            return value;  // Already unsigned
+            return value; // Already unsigned
         } else {
             return value < 0 ? -value : value;
         }
