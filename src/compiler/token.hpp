@@ -210,18 +210,24 @@ namespace QBC {
         MetaIncludeOnce, // $INCLUDEONCE
         MetaStatic,      // $STATIC
         MetaDynamic,     // $DYNAMIC
+        MetaFormat,      // $FORMAT
         MetaChecking,    // $CHECKING
         MetaAsserts,     // $ASSERTS
         MetaConsole,     // $CONSOLE
         MetaScreenhide,  // $SCREENHIDE / $SCREENSHOW
+        MetaScreenshow,  // $SCREENSHOW
         MetaResize,      // $RESIZE
         MetaLet,         // $LET
         MetaError,       // $ERROR
         MetaColor,       // $COLOR
         MetaExeIcon,     // $EXEICON
+        MetaMidiSoundfont, // $MIDISOUNDFONT
         MetaNoPrefix,    // $NOPREFIX
         MetaDebug,       // $DEBUG
         MetaEmbed,       // $EMBED
+        MetaUnstable,    // $UNSTABLE
+        MetaUseLibrary,  // $USELIBRARY
+        MetaVersionInfo, // $VERSIONINFO
     };
 
     // Returns a human-readable name for a token kind (for diagnostics / debugging).
@@ -593,6 +599,8 @@ namespace QBC {
             return "MetaStatic";
         case TokenKind::MetaDynamic:
             return "MetaDynamic";
+        case TokenKind::MetaFormat:
+            return "MetaFormat";
         case TokenKind::MetaChecking:
             return "MetaChecking";
         case TokenKind::MetaAsserts:
@@ -601,6 +609,8 @@ namespace QBC {
             return "MetaConsole";
         case TokenKind::MetaScreenhide:
             return "MetaScreenhide";
+        case TokenKind::MetaScreenshow:
+            return "MetaScreenshow";
         case TokenKind::MetaResize:
             return "MetaResize";
         case TokenKind::MetaLet:
@@ -611,12 +621,20 @@ namespace QBC {
             return "MetaColor";
         case TokenKind::MetaExeIcon:
             return "MetaExeIcon";
+        case TokenKind::MetaMidiSoundfont:
+            return "MetaMidiSoundfont";
         case TokenKind::MetaNoPrefix:
             return "MetaNoPrefix";
         case TokenKind::MetaDebug:
             return "MetaDebug";
         case TokenKind::MetaEmbed:
             return "MetaEmbed";
+        case TokenKind::MetaUnstable:
+            return "MetaUnstable";
+        case TokenKind::MetaUseLibrary:
+            return "MetaUseLibrary";
+        case TokenKind::MetaVersionInfo:
+            return "MetaVersionInfo";
         }
         return "<unknown-token>";
     }

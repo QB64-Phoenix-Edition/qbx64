@@ -265,6 +265,70 @@ namespace QBC {
             return candidate;
         }
 
+        std::filesystem::path ResolveWorkspaceRelativePath_(const std::filesystem::path &relativePath, const std::string &fromFile) const {
+            auto searchFrom = [&](std::filesystem::path current) -> std::filesystem::path {
+                if (current.empty()) {
+                    return std::filesystem::path();
+                }
+                std::error_code ec;
+                current = std::filesystem::weakly_canonical(current, ec);
+                if (ec) {
+                    current = current.lexically_normal();
+                }
+
+                while (true) {
+                    const std::filesystem::path candidate = (current / relativePath).lexically_normal();
+                    if (std::filesystem::exists(candidate)) {
+                        return candidate;
+                    }
+                    const std::filesystem::path parent = current.parent_path();
+                    if (parent.empty() || parent == current) {
+                        break;
+                    }
+                    current = parent;
+                }
+
+                return std::filesystem::path();
+            };
+
+            std::filesystem::path fromCandidate = searchFrom(std::filesystem::path(fromFile).parent_path());
+            if (!fromCandidate.empty()) {
+                return fromCandidate;
+            }
+            return searchFrom(std::filesystem::current_path());
+        }
+
+        bool IncludeResolvedFile_(const std::filesystem::path &includePath, const std::string &filename, int32_t lineNo, std::ostringstream &out) {
+            if (includePath.empty()) {
+                sink_.Error("invalid $INCLUDE syntax; expected quoted path", SourceLocation{filename, lineNo, 1});
+                return false;
+            }
+
+            const std::string normalized = NormalizePath_(includePath);
+            if (includeOnceFiles_.find(normalized) != includeOnceFiles_.end()) {
+                return true;
+            }
+
+            if (std::find(includeStack_.begin(), includeStack_.end(), normalized) != includeStack_.end()) {
+                sink_.Error("circular include detected: " + normalized, SourceLocation{filename, lineNo, 1});
+                return false;
+            }
+
+            if (!std::filesystem::exists(includePath)) {
+                sink_.Error("include file not found: " + includePath.string(), SourceLocation{filename, lineNo, 1});
+                return false;
+            }
+
+            const std::string includeText = ReadTextFile_(includePath);
+            if (includeText.empty() && std::filesystem::file_size(includePath) > 0) {
+                sink_.Error("failed to read include file: " + includePath.string(), SourceLocation{filename, lineNo, 1});
+                return false;
+            }
+
+            ProcessSourceText_(includeText, includePath, out);
+            return true;
+        }
+
         void ProcessSourceText_(std::string_view source, const std::filesystem::path &filePath, std::ostringstream &out) {
             const std::string normalizedFile = NormalizePath_(filePath);
             includeStack_.push_back(normalizedFile);
@@ -591,6 +655,38 @@ namespace QBC {
                 return;
             }
 
+            if (upperMeta == "ERROR" || upperMeta.rfind("ERROR:", 0) == 0 || upperMeta.rfind("ERROR ", 0) == 0) {
+                std::string message = Trim_(trimmedMeta.substr(5));
+                if (!message.empty() && message.front() == ':') {
+                    message = Trim_(message.substr(1));
+                }
+                if (message.empty()) {
+                    message = "$ERROR triggered";
+                }
+                sink_.Error(message, SourceLocation{filename, lineNo, 1});
+                return;
+            }
+
+            if (upperMeta == "STATIC") {
+                SetDefine_("_DEFAULT_ARRAYS_DYNAMIC_", 0);
+                return;
+            }
+            if (upperMeta == "DYNAMIC") {
+                SetDefine_("_DEFAULT_ARRAYS_DYNAMIC_", 1);
+                return;
+            }
+            if (upperMeta == "FORMAT" || upperMeta.rfind("FORMAT:", 0) == 0) {
+                return;
+            }
+            if (upperMeta == "CHECKING" || upperMeta == "CHECKING:ON") {
+                SetDefine_("_CHECKING_", 1);
+                return;
+            }
+            if (upperMeta == "CHECKING:OFF") {
+                SetDefine_("_CHECKING_", 0);
+                return;
+            }
+
             if (upperMeta == "CONSOLE") {
                 SetConsoleMode_(1);
                 return;
@@ -614,6 +710,35 @@ namespace QBC {
                 return;
             }
 
+            if (upperMeta == "SCREENHIDE") {
+                SetDefine_("_SCREENHIDE_", 1);
+                return;
+            }
+            if (upperMeta == "SCREENSHOW") {
+                SetDefine_("_SCREENHIDE_", 0);
+                return;
+            }
+            if (upperMeta == "RESIZE:OFF") {
+                SetDefine_("_RESIZE_", 0);
+                SetDefine_("_RESIZE_MODE_", 0);
+                return;
+            }
+            if (upperMeta == "RESIZE" || upperMeta == "RESIZE:ON") {
+                SetDefine_("_RESIZE_", 1);
+                SetDefine_("_RESIZE_MODE_", 1);
+                return;
+            }
+            if (upperMeta == "RESIZE:STRETCH") {
+                SetDefine_("_RESIZE_", 1);
+                SetDefine_("_RESIZE_MODE_", 2);
+                return;
+            }
+            if (upperMeta == "RESIZE:SMOOTH") {
+                SetDefine_("_RESIZE_", 1);
+                SetDefine_("_RESIZE_MODE_", 3);
+                return;
+            }
+
             if (upperMeta == "INCLUDEONCE") {
                 includeOnceFiles_.insert(filename);
                 return;
@@ -622,38 +747,43 @@ namespace QBC {
             if (upperMeta.rfind("INCLUDE", 0) == 0 && upperMeta.rfind("INCLUDEONCE", 0) != 0) {
                 const std::string includeArg = Trim_(trimmedMeta.substr(7));
                 const std::filesystem::path includePath = ResolveIncludePath_(includeArg, filename);
-                if (includePath.empty()) {
-                    sink_.Error("invalid $INCLUDE syntax; expected quoted path", SourceLocation{filename, lineNo, 1});
-                    return;
-                }
-
-                const std::string normalized = NormalizePath_(includePath);
-                if (includeOnceFiles_.find(normalized) != includeOnceFiles_.end()) {
-                    return;
-                }
-
-                if (std::find(includeStack_.begin(), includeStack_.end(), normalized) != includeStack_.end()) {
-                    sink_.Error("circular include detected: " + normalized, SourceLocation{filename, lineNo, 1});
-                    return;
-                }
-
-                if (!std::filesystem::exists(includePath)) {
-                    sink_.Error("include file not found: " + includePath.string(), SourceLocation{filename, lineNo, 1});
-                    return;
-                }
-
-                const std::string includeText = ReadTextFile_(includePath);
-                if (includeText.empty() && std::filesystem::file_size(includePath) > 0) {
-                    sink_.Error("failed to read include file: " + includePath.string(), SourceLocation{filename, lineNo, 1});
-                    return;
-                }
-
-                ProcessSourceText_(includeText, includePath, out);
+                IncludeResolvedFile_(includePath, filename, lineNo, out);
                 return;
             }
 
-            if (upperMeta == "SCREENHIDE" || upperMeta == "SCREENSHOW" || upperMeta.rfind("COLOR:", 0) == 0 || upperMeta == "INCLUDEONCE" ||
-                upperMeta.rfind("INCLUDE", 0) == 0) {
+            if (upperMeta == "COLOR" || upperMeta.rfind("COLOR:", 0) == 0) {
+                std::string colorMode = Trim_(trimmedMeta.substr(5));
+                if (!colorMode.empty() && colorMode.front() == ':') {
+                    colorMode = Trim_(colorMode.substr(1));
+                }
+                if (colorMode.empty()) {
+                    return;
+                }
+
+                const std::string upperMode = ToUpper_(colorMode);
+                if (upperMode == "0" || upperMode == "32") {
+                    const std::filesystem::path colorFile = ResolveWorkspaceRelativePath_(
+                        upperMode == "0" ? std::filesystem::path("inc/internal/color0.bi") : std::filesystem::path("inc/internal/color32.bi"), filename);
+                    if (colorFile.empty()) {
+                        sink_.Error("support include file not found for $COLOR:" + upperMode, SourceLocation{filename, lineNo, 1});
+                        return;
+                    }
+                    IncludeResolvedFile_(colorFile, filename, lineNo, out);
+                }
+                return;
+            }
+
+            if (upperMeta.rfind("EMBED", 0) == 0 || upperMeta.rfind("EXEICON", 0) == 0 || upperMeta.rfind("MIDISOUNDFONT", 0) == 0 ||
+                upperMeta == "NOPREFIX" || upperMeta == "UNSTABLE" || upperMeta.rfind("USELIBRARY", 0) == 0 || upperMeta.rfind("VERSIONINFO", 0) == 0) {
+                if (upperMeta == "NOPREFIX") {
+                    SetDefine_("_NOPREFIX_", 1);
+                } else if (upperMeta == "UNSTABLE") {
+                    SetDefine_("_UNSTABLE_", 1);
+                }
+                return;
+            }
+
+            if (upperMeta == "INCLUDEONCE" || upperMeta.rfind("INCLUDE", 0) == 0) {
                 return;
             }
 

@@ -11,6 +11,7 @@ The goal is to keep these pages aligned with the current compiler pipeline, whil
 - [CONST Behavior](extensions/const-behavior.md)
 - [DECLARE SUB/FUNCTION Handling](extensions/declare-procedure-handling.md)
 - [OPTION _EXPLICIT and _EXPLICITARRAY](extensions/option-explicit.md)
+- [Metacommands](extensions/metacommands.md)
 - [Extended Types and Type Suffixes](extensions/extended-types-and-suffixes.md)
 - [_CAST](extensions/cast.md)
 - [_IIF](extensions/iif.md)

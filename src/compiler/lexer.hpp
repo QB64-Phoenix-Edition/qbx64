@@ -203,7 +203,7 @@ namespace QBC {
         if (kind >= TokenKind::KwExtAndAlso && kind <= TokenKind::KwExtBase64Dec) {
             return KeywordClass::Extended;
         }
-        if (kind >= TokenKind::MetaIf && kind <= TokenKind::MetaEmbed) {
+        if (kind >= TokenKind::MetaIf && kind <= TokenKind::MetaVersionInfo) {
             return KeywordClass::Meta;
         }
         return KeywordClass::None;
@@ -657,14 +657,23 @@ namespace QBC {
             {"$INCLUDEONCE", TokenKind::MetaIncludeOnce},
             {"$STATIC", TokenKind::MetaStatic},
             {"$DYNAMIC", TokenKind::MetaDynamic},
+            {"$FORMAT", TokenKind::MetaFormat},
+            {"$CHECKING", TokenKind::MetaChecking},
             {"$CONSOLE", TokenKind::MetaConsole},
             {"$SCREENHIDE", TokenKind::MetaScreenhide},
+            {"$SCREENSHOW", TokenKind::MetaScreenshow},
             {"$RESIZE", TokenKind::MetaResize},
             {"$LET", TokenKind::MetaLet},
             {"$ERROR", TokenKind::MetaError},
             {"$COLOR", TokenKind::MetaColor},
+            {"$EXEICON", TokenKind::MetaExeIcon},
+            {"$MIDISOUNDFONT", TokenKind::MetaMidiSoundfont},
+            {"$NOPREFIX", TokenKind::MetaNoPrefix},
             {"$DEBUG", TokenKind::MetaDebug},
             {"$EMBED", TokenKind::MetaEmbed},
+            {"$UNSTABLE", TokenKind::MetaUnstable},
+            {"$USELIBRARY", TokenKind::MetaUseLibrary},
+            {"$VERSIONINFO", TokenKind::MetaVersionInfo},
         };
 
         auto it = table.find(std::string(upper));
