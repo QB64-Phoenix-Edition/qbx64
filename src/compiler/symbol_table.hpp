@@ -49,11 +49,12 @@ namespace QBC {
         std::shared_ptr<TypeRef> type;
         bool isArray = false;
         bool byVal = false;
+        bool hasDefault = false;
 
         ParamSpec() = default;
 
-        ParamSpec(std::string n, std::shared_ptr<TypeRef> t, bool arr = false, bool byv = false)
-            : name(std::move(n)), type(std::move(t)), isArray(arr), byVal(byv) {}
+        ParamSpec(std::string n, std::shared_ptr<TypeRef> t, bool arr = false, bool byv = false, bool hasDef = false)
+            : name(std::move(n)), type(std::move(t)), isArray(arr), byVal(byv), hasDefault(hasDef) {}
     };
 
     // ── Symbol record ─────────────────────────────────────────────────────────────
@@ -71,6 +72,7 @@ namespace QBC {
         std::string libName;     // DECLARE LIBRARY "..."
         std::string aliasName;   // DECLARE ... ALIAS "..."
         bool isCdecl = false;
+        bool returnByRef = false;
 
         // For constants
         // The value is stored as the evaluated expression result:

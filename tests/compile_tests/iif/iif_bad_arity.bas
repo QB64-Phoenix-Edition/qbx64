@@ -1,0 +1,2 @@
+PRINT _IIF(1, 2)
+SYSTEM

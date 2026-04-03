@@ -401,7 +401,21 @@ namespace QBC {
     }
 
     inline bool SemanticAnalyzer::CheckLvalue_(const Expr &expr) {
-        return dynamic_cast<const VariableExpr *>(&expr) || dynamic_cast<const IndexExpr *>(&expr) || dynamic_cast<const MemberExpr *>(&expr);
+        if (dynamic_cast<const VariableExpr *>(&expr) || dynamic_cast<const IndexExpr *>(&expr) || dynamic_cast<const MemberExpr *>(&expr)) {
+            return true;
+        }
+
+        if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
+            if (Symbol *symbol = symbols_.Lookup(call->name)) {
+                if (symbol->kind == SymbolKind::Array) {
+                    return true;
+                }
+            }
+            if (Symbol *symbol = symbols_.LookupSubOrFunction(call->name)) {
+                return symbol->kind == SymbolKind::Function && symbol->returnByRef;
+            }
+        }
+        return false;
     }
 
     inline void SemanticAnalyzer::AnalyzeAssign_(AssignStmt &assign) {
@@ -425,6 +439,37 @@ namespace QBC {
                 AnalyzeExpr_(*arg);
             }
         }
+
+        Symbol *symbol = symbols_.LookupSubOrFunction(call.name);
+        if (!symbol) {
+            return;
+        }
+
+        if (call.args.size() > symbol->params.size()) {
+            sink_.Error("Too many arguments for call", call.location);
+            return;
+        }
+
+        for (size_t i = 0; i < call.args.size(); ++i) {
+            if (i >= symbol->params.size()) {
+                break;
+            }
+            const ParamSpec &param = symbol->params[i];
+            if (!param.byVal && call.args[i] && !CheckLvalue_(*call.args[i])) {
+                sink_.Error("BYREF argument must be assignable expression", call.location);
+            }
+        }
+
+        for (size_t i = call.args.size(); i < symbol->params.size(); ++i) {
+            const ParamSpec &param = symbol->params[i];
+            if (!param.byVal) {
+                sink_.Error("BYREF parameter requires explicit argument", call.location);
+                continue;
+            }
+            if (!param.hasDefault) {
+                sink_.Error("Missing argument for call", call.location);
+            }
+        }
     }
 
     inline void SemanticAnalyzer::AnalyzeSubDef_(SubDefStmt &sub) {
@@ -433,7 +478,7 @@ namespace QBC {
         Symbol subSymbol(SymbolKind::Sub, sub.name, subType, sub.location);
         for (const ParamDecl &param : sub.params) {
             std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType_(param.name) : types_.Intern(param.type);
-            subSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal);
+            subSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue));
         }
         symbols_.RootScope()->Declare(std::move(subSymbol));
 
@@ -443,6 +488,9 @@ namespace QBC {
 
         for (ParamDecl &param : sub.params) {
             std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType_(param.name) : types_.Intern(param.type);
+            if (!param.byVal && param.defaultValue) {
+                sink_.Error("BYREF parameter cannot have a default value", sub.location);
+            }
             if (param.defaultValue) {
                 AnalyzeExpr_(*param.defaultValue);
             }
@@ -461,9 +509,10 @@ namespace QBC {
         // Register the FUNCTION in the root (global) scope for forward declaration
         std::shared_ptr<TypeRef> fnType = types_.Intern(fn.returnType);
         Symbol fnSymbol(SymbolKind::Function, fn.name, fnType, fn.location);
+        fnSymbol.returnByRef = fn.returnByRef;
         for (const ParamDecl &param : fn.params) {
             std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType_(param.name) : types_.Intern(param.type);
-            fnSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal);
+            fnSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue));
         }
         symbols_.RootScope()->Declare(std::move(fnSymbol));
 
@@ -474,6 +523,9 @@ namespace QBC {
 
         for (ParamDecl &param : fn.params) {
             std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType_(param.name) : types_.Intern(param.type);
+            if (!param.byVal && param.defaultValue) {
+                sink_.Error("BYREF parameter cannot have a default value", fn.location);
+            }
             if (param.defaultValue) {
                 AnalyzeExpr_(*param.defaultValue);
             }
@@ -677,15 +729,65 @@ namespace QBC {
             return;
         }
         if (upper == "_IIF") {
-            if (call.args.size() >= 3 && call.args[1] && call.args[2] && call.args[1]->type && call.args[2]->type) {
-                call.type = types_.BinaryResultType(*call.args[1]->type, TokenKind::Eq, *call.args[2]->type);
+            if (call.args.size() != 3) {
+                sink_.Error("_IIF requires exactly 3 arguments", call.location);
+                call.type = BuiltinType::Single();
+                return;
+            }
+
+            if (call.args[1] && call.args[2] && call.args[1]->type && call.args[2]->type) {
+                if (call.args[1]->type->kind == call.args[2]->type->kind) {
+                    call.type = call.args[1]->type;
+                } else {
+                    call.type = types_.BinaryResultType(*call.args[1]->type, TokenKind::Eq, *call.args[2]->type);
+                }
             }
             if (!call.type) {
+                sink_.Error("Type mismatch in _IIF branches", call.location);
                 call.type = BuiltinType::Single();
             }
             return;
         }
+
+        if (Symbol *directSymbol = symbols_.Lookup(call.name)) {
+            if (directSymbol->kind == SymbolKind::Array) {
+                if (directSymbol->type && directSymbol->type->IsArray() && directSymbol->type->elementType) {
+                    call.type = directSymbol->type->elementType;
+                } else {
+                    call.type = BuiltinType::Single();
+                }
+                return;
+            }
+        }
+
         if (Symbol *symbol = symbols_.LookupSubOrFunction(call.name)) {
+            if (call.args.size() > symbol->params.size()) {
+                sink_.Error("Too many arguments for call", call.location);
+                call.type = symbol->type ? symbol->type : BuiltinType::Single();
+                return;
+            }
+
+            for (size_t i = 0; i < call.args.size(); ++i) {
+                if (i >= symbol->params.size()) {
+                    break;
+                }
+                const ParamSpec &param = symbol->params[i];
+                if (!param.byVal && call.args[i] && !CheckLvalue_(*call.args[i])) {
+                    sink_.Error("BYREF argument must be assignable expression", call.location);
+                }
+            }
+
+            for (size_t i = call.args.size(); i < symbol->params.size(); ++i) {
+                const ParamSpec &param = symbol->params[i];
+                if (!param.byVal) {
+                    sink_.Error("BYREF parameter requires explicit argument", call.location);
+                    continue;
+                }
+                if (!param.hasDefault) {
+                    sink_.Error("Missing argument for call", call.location);
+                }
+            }
+
             call.type = symbol->type ? symbol->type : BuiltinType::Single();
             return;
         }

@@ -1,0 +1,16 @@
+$CONSOLE:ONLY
+
+FUNCTION Slot BYREF AS INTEGER
+END FUNCTION
+
+SUB SetSlot (BYREF x AS INTEGER, BYVAL v AS INTEGER)
+    x = v
+END SUB
+
+CALL SetSlot(Slot(), 10)
+PRINT _IIF(-1, Slot(), 99)
+
+CALL SetSlot(Slot(), 20)
+PRINT _IIF(0, Slot(), 77)
+
+SYSTEM

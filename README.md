@@ -40,10 +40,27 @@ The project is under active development. Key milestones achieved so far:
 - Legacy typed function names (for example `FUNCTION Name$`) are accepted.
 - `EXIT FUNCTION` and `EXIT SUB` are supported in code generation.
 
+### ByRef Safety
+
+- Parameter mode defaults to `BYREF` when neither `BYVAL` nor `BYREF` is specified (QB64-PE compatible).
+- `BYREF` arguments must be assignable expressions (variables, indexed values, or members).
+- Passing literals or temporary expressions to `BYREF` parameters is rejected at semantic analysis time.
+- `BYREF` parameters cannot declare default values.
+- Omitted arguments are only valid for parameters with defaults and are not allowed for `BYREF` parameters.
+- `FUNCTION ... BYREF AS T` returns a reference-compatible value and can be passed into `BYREF` parameters.
+- ByRef-return functions use compiler-managed stable storage for safety, avoiding dangling-reference hazards without requiring user action.
+
 ## UDT Notes
 
 - `TYPE ... END TYPE` supports fixed-length array fields, for example `grade(1 TO 10) AS SINGLE`.
 - UDT field arrays are generated as fixed-size storage and can be indexed using member indexing syntax (for example `student.grade(0)`).
+
+## _IIF Notes
+
+- `_IIF(condition, whenTrue, whenFalse)` requires exactly 3 arguments.
+- `_IIF` evaluates like a ternary value expression (result value, not assignable storage).
+- Using a `BYREF`-returning function inside `_IIF` is safe: selected branch value is used and no dangling-reference handling is required by user code.
+- `_IIF(...)` itself is not treated as a `BYREF`-assignable argument target.
 
 ## How to Build
 

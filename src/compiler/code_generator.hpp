@@ -364,8 +364,10 @@ namespace QBC {
                 std::string returnType = symbol->type ? symbol->type->CppTypeName() : std::string("int32_t");
                 std::ostringstream sig;
                 auto fnIt = functionDefs_.find(MangleFunction_(symbol->name));
+                bool returnsByRef = symbol->returnByRef;
                 if (fnIt != functionDefs_.end() && fnIt->second) {
                     const FunctionDefStmt &fn = *fnIt->second;
+                    returnsByRef = fn.returnByRef;
                     for (size_t i = 0; i < fn.params.size(); ++i) {
                         const ParamDecl &param = fn.params[i];
                         TypeRef paramType = param.type;
@@ -383,7 +385,7 @@ namespace QBC {
                         sig << MangleVar_(param.name, paramType);
                     }
                 }
-                EmitLine_(returnType + " " + MangleFunction_(symbol->name) + "(" + sig.str() + ");");
+                EmitLine_(returnType + (returnsByRef ? " &" : " ") + MangleFunction_(symbol->name) + "(" + sig.str() + ");");
             }
         }
         if (!symbols_.RootScope()->AllSymbols().empty()) {
@@ -471,7 +473,8 @@ namespace QBC {
                 declSymbol = symbols_.RootScope()->LookupLocal(decl.name);
             }
             TypeRef declaredType = decl.type.kind == TypeRef::Kind::Unknown ? *BuiltinType::Single() : decl.type;
-            std::string tempName = MangleVar_(decl.name, declaredType);
+            TypeRef storageType = (declSymbol && declSymbol->type) ? *declSymbol->type : declaredType;
+            std::string tempName = MangleVar_(decl.name, storageType);
             if (!declSymbol) {
                 if (decl.dimensions.empty()) {
                     EmitLine_(declaredType.CppTypeName() + " " + tempName + "{};");
@@ -527,7 +530,6 @@ namespace QBC {
                     }
                     totalSize *= (upper - lower + 1);
                 }
-                std::string tempName = MangleVar_(decl.name, decl.type.kind == TypeRef::Kind::Unknown ? *BuiltinType::Single() : decl.type);
                 EmitLine_(tempName + ".assign(" + std::to_string(totalSize) + ", {});");
             }
         }
@@ -955,11 +957,16 @@ namespace QBC {
         }
 
         EmitLine_("");
-        EmitLine_(returnType + " " + funcName + "(" + signature.str() + ") {");
+        EmitLine_(returnType + (func.returnByRef ? " &" : " ") + funcName + "(" + signature.str() + ") {");
         ++indentLevel_;
         functionStack_.push_back(&func);
         constInlineScopes_.push_back(constInlineScopes_.back());
-        EmitLine_(returnType + " " + resultVar + "{};");
+        if (func.returnByRef) {
+            EmitLine_("static " + returnType + " __byref_return_storage{};");
+            EmitLine_(returnType + " &" + resultVar + " = __byref_return_storage;");
+        } else {
+            EmitLine_(returnType + " " + resultVar + "{};");
+        }
         if (!baseResultVar.empty() && baseResultVar != resultVar) {
             EmitLine_(returnType + " &" + baseResultVar + " = " + resultVar + ";");
         }
@@ -1467,6 +1474,18 @@ namespace QBC {
         for (char &ch : upper) {
             ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
         }
+
+        if (Symbol *directSymbol = symbols_.Lookup(call.name)) {
+            if (directSymbol->kind == SymbolKind::Array) {
+                const TypeRef &arrayType = directSymbol->type ? *directSymbol->type : *BuiltinType::Single();
+                std::string base = MangleVar_(directSymbol->name, arrayType);
+                if (call.args.empty()) {
+                    return base;
+                }
+                return base + "[static_cast<size_t>(" + GenExpr_(*call.args[0]) + ")]";
+            }
+        }
+
         if (upper == "LEN" && !call.args.empty()) {
             if (call.args[0]->type && call.args[0]->type->IsArray()) {
                 return "static_cast<int32_t>(" + GenExpr_(*call.args[0]) + ".size())";
@@ -1541,7 +1560,11 @@ namespace QBC {
             }
             return "(QBC::Graphics::Source(static_cast<int32_t>(" + GenExpr_(*call.args[0]) + ")), QBC::Graphics::GetSource())";
         }
-        if (upper == "_IIF" && call.args.size() >= 3) {
+        if (upper == "_IIF") {
+            if (call.args.size() != 3) {
+                sink_.Error("_IIF requires exactly 3 arguments", call.location);
+                return "0";
+            }
             return "((" + GenExpr_(*call.args[0]) + ") ? (" + GenExpr_(*call.args[1]) + ") : (" + GenExpr_(*call.args[2]) + "))";
         }
         if (upper == "_EMBEDDED$" && call.args.size() == 1) {

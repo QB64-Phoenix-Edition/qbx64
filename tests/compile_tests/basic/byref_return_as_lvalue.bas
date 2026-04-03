@@ -1,0 +1,14 @@
+$CONSOLE:ONLY
+
+FUNCTION RefSlot BYREF AS INTEGER
+END FUNCTION
+
+SUB AddOne (BYREF v AS INTEGER)
+    v = v + 1
+END SUB
+
+CALL AddOne(RefSlot())
+CALL AddOne(RefSlot())
+PRINT RefSlot()
+
+SYSTEM
