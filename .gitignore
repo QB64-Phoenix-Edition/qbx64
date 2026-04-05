@@ -3,6 +3,7 @@
 *.dll
 *.so
 *.dylib
+a.out
 .DS_Store
 Thumbs.db
 desktop.ini
@@ -12,12 +13,8 @@ desktop.ini
 *.dSYM
 *.d
 /settings
-/qbx64
-/qbx_out
 /qbc
-qb64pe-screenshots/
-qb64pe-logs/
-*.exe
-*.dmg
-internal/temp/
-internal/c/parts/core/temp/
+/source/qbc
+/qbx64
+/source/qbx64
+/qbx_out

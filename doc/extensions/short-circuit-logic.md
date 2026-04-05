@@ -1,4 +1,4 @@
-# _ANDALSO and _ORELSE
+# _ANDALSO and_ORELSE
 
 This page tracks current QBX64 support for QB64 short-circuit boolean operators.
 

@@ -1,8 +1,8 @@
 // QBX64 Compiler
 // Copyright (c) 2026 Samuel Gomes
 
-#include "compiler.hpp"
-#include "qbc_api.hpp"
+#include "compiler/compiler.hpp"
+#include "compiler/qbc_api.hpp"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>

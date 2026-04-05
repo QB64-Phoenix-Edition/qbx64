@@ -1,4 +1,4 @@
-# OPTION _EXPLICIT and _EXPLICITARRAY
+# OPTION _EXPLICIT and_EXPLICITARRAY
 
 QBX64 preprocessor logic recognizes and activates explicit declaration flags from source directives.
 

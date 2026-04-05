@@ -7,6 +7,7 @@ This is a **major architectural shift**: the primary QB64 compiler is now a nati
 The C++ compiler is designed as a **header-only library** (`src/compiler/*.hpp`) plus a thin CLI driver (`src/qbc.cpp`). This dual-mode design allows it to be embedded directly into the BASIC IDE without spawning a subprocess.
 
 The repository produces two root binaries:
+
 - `qbc` (or `qbc.exe`) — standalone command-line compiler driver.
 - `qbx64` (or `qbx64.exe`) — BASIC IDE executable, consuming compiler services from the C++ side.
 
@@ -127,18 +128,25 @@ Supported `-f` settings:
 The root `Makefile` orchestrates everything.
 
 - Build the C++20 runtime (`libqbx64.a`):
+
   ```sh
   make runtime
   ```
+
 - Build the standalone C++20 compiler driver (`qbc` binary):
+
   ```sh
   make compiler
   ```
+
 - Build the BASIC IDE (`qbx64` binary):
+
   ```sh
   make ide
   ```
+
 - Build both:
+
   ```sh
   make all
   ```
@@ -146,13 +154,17 @@ The root `Makefile` orchestrates everything.
 ### Tests
 
 - Run the full test suite with the newly built `qbc`:
+
   ```sh
   make test
   ```
+
 - Focused smoke checks while iterating:
+
   ```sh
   ./tests/assert.sh ./tests/compile_tests.sh ./qbc <category>
   ```
+
 - Do not assume `internal/temp/compilelog.txt` is emitted. Test scripts must handle its absence.
 - Test naming hygiene: if a test file name or test directory name is unclear or misleading, rename it to a behavior-driven name when touching that test area.
 
@@ -219,6 +231,7 @@ int qbx64_hover(const char* source, int sourceLen,
 ```
 
 The BASIC IDE consumes these services via `DECLARE LIBRARY` declarations:
+
 ```basic
 DECLARE LIBRARY "qbx64_compiler"
     FUNCTION qbx64_init%()
@@ -305,19 +318,19 @@ Track these in priority order. Remove entries when resolved.
 
 ### Phase 2 — Runtime Language Coverage — MEDIUM PRIORITY
 
-13. **Port `og/qbc/language/*.hh` snippets to `lib/src/`**: Each file is a per-statement/function SDL1-based C++ runtime snippet. Replace SDL1 calls with Raylib equivalents and integrate into the runtime. Priority order: strings, file I/O, math, console I/O, graphics.
-14. **Salvage `og/qbc/lib/zopfli/`** into `lib/` for deflate/inflate support (`_DEFLATE`, `_INFLATE` builtins).
-15. **Implement remaining runtime builtins**: `func__base64decode`, `func__base64encode`, and others pending from the prior roadmap.
+1. **Port `og/qbc/language/*.hh` snippets to `lib/src/`**: Each file is a per-statement/function SDL1-based C++ runtime snippet. Replace SDL1 calls with Raylib equivalents and integrate into the runtime. Priority order: strings, file I/O, math, console I/O, graphics.
+2. **Salvage `og/qbc/lib/zopfli/`** into `lib/` for deflate/inflate support (`_DEFLATE`, `_INFLATE` builtins).
+3. **Implement remaining runtime builtins**: `func__base64decode`, `func__base64encode`, and others pending from the prior roadmap.
 
 ### Phase 3 — IDE Integration — MEDIUM PRIORITY
 
-16. **Update BASIC IDE to use C API**: Replace in-process BASIC compiler calls in `src/ide/` with `DECLARE LIBRARY` calls to `qbx64_api.hpp` functions.
-17. **Live diagnostics via `qbx64_check_syntax`**: Wire `IDEBack_LiveSyntaxCheck` to the C API call.
-18. **Format-on-save via `qbx64_format`**: Wire IDE formatter action to the C API call.
+1. **Update BASIC IDE to use C API**: Replace in-process BASIC compiler calls in `src/ide/` with `DECLARE LIBRARY` calls to `qbx64_api.hpp` functions.
+2. **Live diagnostics via `qbx64_check_syntax`**: Wire `IDEBack_LiveSyntaxCheck` to the C API call.
+3. **Format-on-save via `qbx64_format`**: Wire IDE formatter action to the C API call.
 
 ### Phase 4 — Ultimate Test — HIGH PRIORITY (milestone gate)
 
-19. **Compile the BASIC IDE with the C++ compiler**: `./qbc src/qbx64.bas -o qbx64` must produce a working IDE binary. This is the feature-parity milestone. Once it passes, `src/compiler_basic/` is deleted and the BASIC bootstrap is retired.
+1. **Compile the BASIC IDE with the C++ compiler**: `./qbc src/qbx64.bas -o qbx64` must produce a working IDE binary. This is the feature-parity milestone. Once it passes, `src/compiler_basic/` is deleted and the BASIC bootstrap is retired.
 
 ## Recently Completed (Latest Session)
 
@@ -332,4 +345,5 @@ Track these in priority order. Remove entries when resolved.
  ✅ **In-Memory Live Syntax Checks**: `IDEBack_LiveSyntaxCheck` needs no temp files.
  ✅ **Project Root Resolution**: Compiler and IDE walk parent directories from `_STARTDIR$`.
  ✅ **Test Harness Refresh**: Shell tests are repo-root-anchored, tolerate missing compilelog.
+
 - Gold behavior is authoritative; gold implementation quality is not.
