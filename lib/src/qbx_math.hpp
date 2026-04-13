@@ -55,34 +55,39 @@ namespace QBC {
         return ToQBBool(lhs >= rhs);
     }
 
-    template <typename T>
-    requires std::is_arithmetic_v<T>
-    static inline constexpr T OpEqv(T lhs, T rhs) noexcept {
-        return ~(lhs ^ rhs);
+    template <typename L, typename R>
+    requires(std::is_arithmetic_v<L> && std::is_arithmetic_v<R>)
+    static inline constexpr std::common_type_t<L, R> OpEqv(L lhs, R rhs) noexcept {
+        using Common = std::common_type_t<L, R>;
+        return ~(static_cast<Common>(lhs) ^ static_cast<Common>(rhs));
     }
 
-    template <typename T>
-    requires std::is_arithmetic_v<T>
-    static inline constexpr T OpImp(T lhs, T rhs) noexcept {
-        return (~lhs) | rhs;
+    template <typename L, typename R>
+    requires(std::is_arithmetic_v<L> && std::is_arithmetic_v<R>)
+    static inline constexpr std::common_type_t<L, R> OpImp(L lhs, R rhs) noexcept {
+        using Common = std::common_type_t<L, R>;
+        return (~static_cast<Common>(lhs)) | static_cast<Common>(rhs);
     }
 
-    template <typename T>
-    requires std::is_arithmetic_v<T>
-    static inline constexpr T OpAnd(T lhs, T rhs) noexcept {
-        return lhs & rhs;
+    template <typename L, typename R>
+    requires(std::is_arithmetic_v<L> && std::is_arithmetic_v<R>)
+    static inline constexpr std::common_type_t<L, R> OpAnd(L lhs, R rhs) noexcept {
+        using Common = std::common_type_t<L, R>;
+        return static_cast<Common>(lhs) & static_cast<Common>(rhs);
     }
 
-    template <typename T>
-    requires std::is_arithmetic_v<T>
-    static inline constexpr T OpOr(T lhs, T rhs) noexcept {
-        return lhs | rhs;
+    template <typename L, typename R>
+    requires(std::is_arithmetic_v<L> && std::is_arithmetic_v<R>)
+    static inline constexpr std::common_type_t<L, R> OpOr(L lhs, R rhs) noexcept {
+        using Common = std::common_type_t<L, R>;
+        return static_cast<Common>(lhs) | static_cast<Common>(rhs);
     }
 
-    template <typename T>
-    requires std::is_arithmetic_v<T>
-    static inline constexpr T OpXor(T lhs, T rhs) noexcept {
-        return lhs ^ rhs;
+    template <typename L, typename R>
+    requires(std::is_arithmetic_v<L> && std::is_arithmetic_v<R>)
+    static inline constexpr std::common_type_t<L, R> OpXor(L lhs, R rhs) noexcept {
+        using Common = std::common_type_t<L, R>;
+        return static_cast<Common>(lhs) ^ static_cast<Common>(rhs);
     }
 
     template <typename T>

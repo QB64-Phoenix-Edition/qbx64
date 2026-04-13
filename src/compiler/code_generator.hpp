@@ -418,6 +418,8 @@ namespace QBC {
             GenBlock_(*block);
         } else if (auto *dim = dynamic_cast<const DimStmt *>(&stmt)) {
             GenDim_(*dim);
+        } else if (dynamic_cast<const MetaStmt *>(&stmt)) {
+            // Parsed metadata-style statements (for example _DEFINE) are no-ops.
         } else if (dynamic_cast<const OptionBaseStmt *>(&stmt)) {
             // OPTION BASE is compile-time only; semantic analysis consumes it.
         } else if (auto *cst = dynamic_cast<const ConstStmt *>(&stmt)) {
@@ -1515,15 +1517,15 @@ namespace QBC {
         case TokenKind::GtEq:
             return "QBC::ToQBBool(" + lhs + " >= " + rhs + ")";
         case TokenKind::KwAnd:
-            return "QBC::OpAnd(" + lhs + ", " + rhs + ")";
+            return "([&]() { auto __qbc_lhs = (" + lhs + "); auto __qbc_rhs = (" + rhs + "); return QBC::OpAnd(__qbc_lhs, __qbc_rhs); }())";
         case TokenKind::KwOr:
-            return "QBC::OpOr(" + lhs + ", " + rhs + ")";
+            return "([&]() { auto __qbc_lhs = (" + lhs + "); auto __qbc_rhs = (" + rhs + "); return QBC::OpOr(__qbc_lhs, __qbc_rhs); }())";
         case TokenKind::KwXor:
-            return "QBC::OpXor(" + lhs + ", " + rhs + ")";
+            return "([&]() { auto __qbc_lhs = (" + lhs + "); auto __qbc_rhs = (" + rhs + "); return QBC::OpXor(__qbc_lhs, __qbc_rhs); }())";
         case TokenKind::KwEqv:
-            return "QBC::OpEqv(" + lhs + ", " + rhs + ")";
+            return "([&]() { auto __qbc_lhs = (" + lhs + "); auto __qbc_rhs = (" + rhs + "); return QBC::OpEqv(__qbc_lhs, __qbc_rhs); }())";
         case TokenKind::KwImp:
-            return "QBC::OpImp(" + lhs + ", " + rhs + ")";
+            return "([&]() { auto __qbc_lhs = (" + lhs + "); auto __qbc_rhs = (" + rhs + "); return QBC::OpImp(__qbc_lhs, __qbc_rhs); }())";
         case TokenKind::KwExtAndAlso:
             return "QBC::ToQBBool((" + lhs + ") && (" + rhs + "))";
         case TokenKind::KwExtOrElse:

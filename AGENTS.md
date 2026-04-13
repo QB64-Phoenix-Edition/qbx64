@@ -104,6 +104,7 @@ Supported `-f` settings:
 
 ## Reference Sources
 
+- **Gold docs first:** Before implementing or changing any language/compiler/runtime feature, consult the gold QB64-PE help docs under `og/qb64pe/internal/help` and align behavior with that reference unless an explicit deviation is requested.
 - **QB64-PE MCP:** Use the `qb64pe` MCP tools for keyword lookup, wiki documentation, and language semantics. Primary source of truth for QB64-PE behavior.
 - **OG Compiler (`og/qb64pe/qb64pe -x -w`):** Run test programs to observe gold behavior. Read source under `og/` to understand how things are implemented — then rewrite cleanly.
 - **qbc Reference:** Read `og/qbc/src/`, `og/qbc/language/`, and `og/qbc/doc/` to understand the compiler pipeline and per-statement runtime patterns. Do not copy code verbatim; understand the design and implement it cleanly following our conventions.

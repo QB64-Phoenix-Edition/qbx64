@@ -208,6 +208,8 @@ namespace QBC {
             AnalyzeBlock_(*block);
         } else if (auto *dim = dynamic_cast<DimStmt *>(&stmt)) {
             AnalyzeDim_(*dim);
+        } else if (dynamic_cast<MetaStmt *>(&stmt)) {
+            // Parsed metadata-style statements (for example _DEFINE) are no-ops.
         } else if (auto *opt = dynamic_cast<OptionBaseStmt *>(&stmt)) {
             AnalyzeOptionBase_(*opt);
         } else if (auto *cst = dynamic_cast<ConstStmt *>(&stmt)) {

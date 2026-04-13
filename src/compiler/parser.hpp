@@ -97,6 +97,7 @@ namespace QBC {
         StmtPtr ParseLineNumberStmt_(); // [lineNumber] [statement]
         StmtPtr ParseAssignOrCall_();   // Ambiguous: could be assignment or sub call
         StmtPtr ParseSystemLike_();
+        StmtPtr ParseMetaDefine_();
         StmtPtr ParseKeywordCallStmt_(std::string name);
 
         // ── Expression parsers (precedence climbing) ──────────────────────────────
@@ -277,6 +278,8 @@ namespace QBC {
             return ParseKeywordCallStmt_("_SOURCE");
         case TokenKind::KwExtFreeImage:
             return ParseKeywordCallStmt_("_FREEIMAGE");
+        case TokenKind::KwExtDefine:
+            return ParseMetaDefine_();
         case TokenKind::KwSystem:
         case TokenKind::KwEnd:
             return ParseSystemLike_();
@@ -391,12 +394,33 @@ namespace QBC {
             }
         }
 
+        std::optional<TypeRef> sharedType;
+        if (Match_(TokenKind::KwAs)) {
+            sharedType = ParseTypeRef_();
+        }
+
         do {
             DimDecl decl = ParseOneDimDecl_(isRedim);
+            if (decl.type.kind == TypeRef::Kind::Unknown && sharedType.has_value()) {
+                decl.type = sharedType.value();
+            }
             decl.isShared = stmtShared;
             decl.isStatic = stmtStatic;
             stmt->decls.push_back(std::move(decl));
         } while (Match_(TokenKind::Comma));
+
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseMetaDefine_() {
+        Token start = Advance_();
+        auto stmt = std::make_unique<MetaStmt>();
+        stmt->location = start.location;
+
+        // _DEFINE is compile-time metadata; parse acceptance only for now.
+        while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon)) {
+            Advance_();
+        }
 
         return stmt;
     }
@@ -1644,10 +1668,12 @@ namespace QBC {
                 ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
             if (upper == "BYVAL") {
                 Advance_();
+                p.byRef = false;
                 p.byVal = true;
             } else if (upper == "BYREF") {
                 Advance_();
                 p.byRef = true;
+                p.byVal = false;
             }
         }
 

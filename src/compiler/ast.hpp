@@ -277,6 +277,12 @@ namespace QBC {
         }
     };
 
+    struct MetaStmt final : Stmt {
+        std::string_view NodeKind() const override {
+            return "Meta";
+        }
+    };
+
     // ── CONST ────────────────────────────────────────────────────────────────────
 
     struct ConstStmt final : Stmt {
