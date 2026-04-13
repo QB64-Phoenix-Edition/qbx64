@@ -4,8 +4,8 @@
 #pragma once
 
 #include <cctype>
-#include <cstdint>
 #include <cmath>
+#include <cstdint>
 #include <fstream>
 #include <iomanip>
 #include <sstream>
@@ -208,8 +208,18 @@ namespace QBC {
                 }
             }
 
-            while (pos < bytes.size() && (bytes[pos] == 0x1A || bytes[pos] == 0x00)) {
+            // Ctrl-Z is the canonical file EOF marker for GW-BASIC saves.
+            // Some files carry trailing container/padding bytes after it.
+            if (pos < bytes.size() && bytes[pos] == 0x1A) {
+                return emittedAnyLine;
+            }
+
+            while (pos < bytes.size() && bytes[pos] == 0x00) {
                 ++pos;
+            }
+
+            if (pos < bytes.size() && bytes[pos] == 0x1A) {
+                return emittedAnyLine;
             }
 
             return emittedAnyLine && pos == bytes.size();
@@ -356,9 +366,7 @@ namespace QBC {
             }
 
             const int32_t exponent = static_cast<int32_t>(exponentByte) - 129;
-            const uint32_t mantissa = static_cast<uint32_t>(b0) |
-                                      (static_cast<uint32_t>(b1) << 8) |
-                                      (static_cast<uint32_t>(b2 | 0x80) << 16);
+            const uint32_t mantissa = static_cast<uint32_t>(b0) | (static_cast<uint32_t>(b1) << 8) | (static_cast<uint32_t>(b2 | 0x80) << 16);
             long double value = std::ldexp(static_cast<long double>(mantissa), exponent - 23);
             if ((b2 & 0x80) != 0) {
                 value = -value;
@@ -380,12 +388,8 @@ namespace QBC {
             }
 
             const int32_t exponent = static_cast<int32_t>(exponentByte) - 129;
-            const uint64_t mantissa = static_cast<uint64_t>(b0) |
-                                      (static_cast<uint64_t>(b1) << 8) |
-                                      (static_cast<uint64_t>(b2) << 16) |
-                                      (static_cast<uint64_t>(b3) << 24) |
-                                      (static_cast<uint64_t>(b4) << 32) |
-                                      (static_cast<uint64_t>(b5) << 40) |
+            const uint64_t mantissa = static_cast<uint64_t>(b0) | (static_cast<uint64_t>(b1) << 8) | (static_cast<uint64_t>(b2) << 16) |
+                                      (static_cast<uint64_t>(b3) << 24) | (static_cast<uint64_t>(b4) << 32) | (static_cast<uint64_t>(b5) << 40) |
                                       (static_cast<uint64_t>(b6 | 0x80) << 48);
             long double value = std::ldexp(static_cast<long double>(mantissa), exponent - 55);
             if ((b6 & 0x80) != 0) {

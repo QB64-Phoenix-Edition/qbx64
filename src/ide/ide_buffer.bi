@@ -189,7 +189,7 @@ FUNCTION IDEBuffer_LoadPath%% (filePath AS STRING)
     DIM neededChars AS LONG
     DIM readCount AS LONG
 
-    neededChars = QBC_ReadSourceFile(filePath, probeText, 0, formatId, errText, 0)
+    neededChars = QBC_ReadSourceFileEx(filePath, LEN(filePath), probeText, 0, formatId, errText, 0)
     IF neededChars >= 0 THEN
         IF neededChars > 0 THEN
             readOut = SPACE$(neededChars + 1)
@@ -197,7 +197,7 @@ FUNCTION IDEBuffer_LoadPath%% (filePath AS STRING)
             readOut = SPACE$(1)
         END IF
 
-        readCount = QBC_ReadSourceFile(filePath, readOut, LEN(readOut), formatId, errText, 0)
+        readCount = QBC_ReadSourceFileEx(filePath, LEN(filePath), readOut, LEN(readOut), formatId, errText, 0)
         IF readCount >= 0 THEN
             IF readCount > 0 THEN
                 fileText = LEFT$(readOut, readCount)
