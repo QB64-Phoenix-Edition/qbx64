@@ -1,4 +1,1 @@
-
-Variable must be declared (OPTION _EXPLICIT)
-Caused by (or after):X = 1
-LINE 3:x = 1
+option_explicit_undeclared.bas:273:1: error: Variable must be declared (OPTION _EXPLICIT)

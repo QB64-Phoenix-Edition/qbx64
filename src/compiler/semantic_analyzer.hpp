@@ -33,6 +33,8 @@ namespace QBC {
 
     struct SemanticAnalyzerOptions {
         bool defaultArraysDynamic = true;
+        bool requireExplicitVariables = false;
+        bool requireExplicitArrays = false;
     };
 
     class SemanticAnalyzer {
@@ -51,6 +53,8 @@ namespace QBC {
         DefaultTypeTable defaults_;
         int32_t optionBase_ = 0;
         bool defaultArraysDynamic_ = true;
+        bool requireExplicitVariables_ = false;
+        bool requireExplicitArrays_ = false;
 
         // Current SUB/FUNCTION return type (nullptr at module level)
         std::shared_ptr<TypeRef> returnType_;
@@ -153,7 +157,8 @@ namespace QBC {
 namespace QBC {
 
     inline SemanticAnalyzer::SemanticAnalyzer(DiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types, const SemanticAnalyzerOptions &opts)
-        : sink_(sink), symbols_(symbols), types_(types), defaults_(), optionBase_(0), defaultArraysDynamic_(opts.defaultArraysDynamic), returnType_(nullptr) {}
+                : sink_(sink), symbols_(symbols), types_(types), defaults_(), optionBase_(0), defaultArraysDynamic_(opts.defaultArraysDynamic),
+                    requireExplicitVariables_(opts.requireExplicitVariables), requireExplicitArrays_(opts.requireExplicitArrays), returnType_(nullptr) {}
 
     inline bool SemanticAnalyzer::Analyze(TranslationUnit &tu) {
         HoistDeclarations_(tu);
@@ -1038,6 +1043,13 @@ namespace QBC {
             var.type = symbol->type ? symbol->type : BuiltinType::Single();
             return;
         }
+
+        if (requireExplicitVariables_) {
+            sink_.Error("Variable must be declared (OPTION _EXPLICIT)", var.location);
+            var.type = BuiltinType::Single();
+            return;
+        }
+
         var.type = ResolveDefaultType_(var.name);
         Symbol implicit(SymbolKind::Variable, var.name, var.type, var.location);
         symbols_.Declare(std::move(implicit));
@@ -1252,6 +1264,12 @@ namespace QBC {
             } else {
                 idx.type = symbol->type;
             }
+            return;
+        }
+
+        if (requireExplicitArrays_) {
+            sink_.Error("Array must be declared (OPTION _EXPLICITARRAY)", idx.location);
+            idx.type = BuiltinType::Single();
             return;
         }
 

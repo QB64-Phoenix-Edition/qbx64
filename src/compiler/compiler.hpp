@@ -510,6 +510,8 @@ namespace QBC {
                                const PreprocessMetadata &metadata) const {
             SemanticAnalyzerOptions semOpts;
             semOpts.defaultArraysDynamic = metadata.defaultArraysDynamic;
+            semOpts.requireExplicitVariables = metadata.requireExplicitVariables;
+            semOpts.requireExplicitArrays = metadata.requireExplicitArrays;
             SemanticAnalyzer analyzer(sink, symbols, types, semOpts);
             return analyzer.Analyze(tu);
         }
