@@ -626,13 +626,24 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeCallStmt_(CallStmt &call) {
-        for (ExprPtr &arg : call.args) {
+        Symbol *symbol = symbols_.LookupSubOrFunction(call.name);
+
+        for (size_t i = 0; i < call.args.size(); ++i) {
+            ExprPtr &arg = call.args[i];
             if (arg) {
                 AnalyzeExpr_(*arg);
             }
+
+            if (!symbol || i >= symbol->params.size() || !arg) {
+                continue;
+            }
+
+            const ParamSpec &param = symbol->params[i];
+            if (!param.byVal && !CheckLvalue_(*arg)) {
+                sink_.Error("BYREF argument must be assignable expression", arg->location);
+            }
         }
 
-        Symbol *symbol = symbols_.LookupSubOrFunction(call.name);
         if (!symbol) {
             return;
         }
@@ -1086,9 +1097,21 @@ namespace QBC {
             return;
         }
 
-        for (ExprPtr &arg : call.args) {
+        Symbol *symbol = symbols_.LookupSubOrFunction(call.name);
+
+        for (size_t i = 0; i < call.args.size(); ++i) {
+            ExprPtr &arg = call.args[i];
             if (arg) {
                 AnalyzeExpr_(*arg);
+            }
+
+            if (!symbol || i >= symbol->params.size() || !arg) {
+                continue;
+            }
+
+            const ParamSpec &param = symbol->params[i];
+            if (!param.byVal && !CheckLvalue_(*arg)) {
+                sink_.Error("BYREF argument must be assignable expression", arg->location);
             }
         }
         if (upper == "_EMBEDDED$") {

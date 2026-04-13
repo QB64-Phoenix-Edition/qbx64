@@ -1,5 +1,6 @@
 #include "qbx_string.hpp"
 #include "qbx_legacy.hpp"
+#include "../raylib/include/raylib.h"
 #include <algorithm>
 #include <cctype>
 #include <cstring>

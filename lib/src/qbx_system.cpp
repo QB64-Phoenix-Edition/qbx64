@@ -1,5 +1,6 @@
 #include "qbx_system.hpp"
 #include "qbx_graphics.hpp"
+#include "../raylib/include/raylib.h"
 #include <cstdlib>
 
 namespace QBC {

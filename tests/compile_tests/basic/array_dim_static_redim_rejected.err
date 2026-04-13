@@ -1,2 +1,1 @@
-
-REDIM is not allowed for static arrays
+array_dim_static_redim_rejected.bas:272:1: error: REDIM is not allowed for static arrays

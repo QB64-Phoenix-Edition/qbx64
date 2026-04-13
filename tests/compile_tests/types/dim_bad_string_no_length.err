@@ -1,4 +1,1 @@
-
-Expected STRING * number/constant
-Caused by (or after):DIM S AS STRING *
-LINE 3:Dim s As String *
+dim_bad_string_no_length.bas:273:19: error: Expected STRING * number/constant

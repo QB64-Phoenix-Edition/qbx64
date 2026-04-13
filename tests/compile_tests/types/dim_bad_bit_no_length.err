@@ -1,4 +1,1 @@
-
-Expected _BIT * number
-Caused by (or after):DIM BI AS _BIT *
-LINE 3:Dim bi As _Bit *
+dim_bad_bit_no_length.bas:273:18: error: Expected _BIT * number

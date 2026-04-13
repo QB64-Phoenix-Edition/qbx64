@@ -1,2 +1,1 @@
-
-BYREF parameter cannot have a default value
+byref_default_not_allowed.bas:271:1: error: BYREF parameter cannot have a default value

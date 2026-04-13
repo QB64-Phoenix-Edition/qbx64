@@ -1,2 +1,1 @@
-
-Duplicate label (a)
+goto_duplicate_label.bas:275:1: error: Duplicate label (a)

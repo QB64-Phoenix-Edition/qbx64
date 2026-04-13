@@ -1,8 +1,7 @@
 #pragma once
 
-#include "../raylib/include/raylib.h"
 #include "qbx_string.hpp"
-#include <vector>
+#include <cstdint>
 
 namespace QBC {
 
@@ -43,9 +42,8 @@ namespace QBC {
         static bool m_active;
         static int32_t m_destHandle;
         static int32_t m_sourceHandle;
-        static std::vector<Image> m_images;
-        static std::vector<Texture2D> m_textures;
-        static RenderTexture2D m_screenTarget;
+        // Image/texture/render-target storage lives in qbx_graphics.cpp to avoid
+        // leaking raylib types into this header.
     };
 
 } // namespace QBC

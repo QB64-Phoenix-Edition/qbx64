@@ -1,2 +1,1 @@
-
-$IF without THEN
+/home/samuelgomes/source/repos/a740g/qbx64/tests/compile_tests/preprocessor/syntax_if_missing_then.bas:2:1: error: $IF without THEN

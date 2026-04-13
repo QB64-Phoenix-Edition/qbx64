@@ -1,2 +1,1 @@
-
-Label 'MISSING' not defined
+goto_undefined_label.bas:273:1: error: Label 'MISSING' not defined

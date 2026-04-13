@@ -1,4 +1,1 @@
-
-Expected STRING * number/constant
-Caused by (or after):STATIC S AS STRING *
-LINE 4:Static s As String *
+static_bad_string_no_length.bas:274:24: error: Expected STRING * number/constant

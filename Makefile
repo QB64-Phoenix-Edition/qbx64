@@ -75,6 +75,7 @@ lib/src/%.o: lib/src/%.cpp
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
 COMPILER_BIN  := qbc$(EXE)
+COMPILER_DEP  := $(basename $(COMPILER_BIN)).d
 COMPILER_SRCS := src/qbc.cpp
 COMPILER_HDRS := $(wildcard src/compiler/*.hpp)
 
@@ -119,6 +120,7 @@ release: clean
 
 clean:
 	-$(RM) $(call FIXPATH,$(COMPILER_BIN))
+	-$(RM) $(call FIXPATH,$(COMPILER_DEP))
 	-$(RM) $(call FIXPATH,$(IDE_BIN))
 	-$(RM) $(call FIXPATH,$(RTL_TARGET))
 	-$(RM) $(call FIXPATH,$(RTL_OBJS))

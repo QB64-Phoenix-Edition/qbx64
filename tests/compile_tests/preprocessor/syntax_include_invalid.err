@@ -1,2 +1,1 @@
-
-invalid $INCLUDE syntax; expected quoted path
+/home/samuelgomes/source/repos/a740g/qbx64/tests/compile_tests/preprocessor/syntax_include_invalid.bas:2:1: error: invalid $INCLUDE syntax; expected quoted path

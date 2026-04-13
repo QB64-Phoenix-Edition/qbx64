@@ -1,1 +1,1 @@
-not_string.bas:3:1: error: CONST value must be a compile-time constant
+not_string.bas:273:1: error: CONST value must be a compile-time constant

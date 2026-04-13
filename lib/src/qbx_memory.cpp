@@ -1,4 +1,5 @@
 #include "qbx_memory.hpp"
+#include "../raylib/include/raylib.h"
 #include <cstdlib>
 #include <cstring>
 

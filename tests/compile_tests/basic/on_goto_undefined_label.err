@@ -1,2 +1,1 @@
-
-Label 'B' not defined
+on_goto_undefined_label.bas:274:1: error: Label 'B' not defined

@@ -3,7 +3,7 @@
 
 PREFIX="qbasic"
 
-ROOT_DIR=$(cd "$(dirname "$0")/..&& pwd)
+ROOT_DIR=$(cd "$(dirname "$0")/.." && pwd)
 
 RESULTS_DIR="$ROOT_DIR/tests/results/$PREFIX"
 

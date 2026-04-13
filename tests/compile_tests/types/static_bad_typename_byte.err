@@ -1,4 +1,1 @@
-
-Unknown type
-Caused by (or after):STATIC B AS _BYTEF
-LINE 4:Static b As _Bytef
+static_bad_typename_byte.bas:274:3: error: Unknown type

@@ -1,4 +1,5 @@
 #include "qbx_filesystem.hpp"
+#include "../raylib/include/raylib.h"
 
 namespace QBC {
 
