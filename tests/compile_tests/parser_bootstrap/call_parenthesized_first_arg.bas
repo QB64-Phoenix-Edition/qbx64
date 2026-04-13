@@ -1,0 +1,8 @@
+OPTION _EXPLICIT
+
+DECLARE SUB AddValues (x AS LONG, y AS LONG)
+
+SUB AddValues (x AS LONG, y AS LONG)
+END SUB
+
+AddValues (1) + 1, 2

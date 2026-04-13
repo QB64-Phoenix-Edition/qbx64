@@ -1226,6 +1226,20 @@ namespace QBC {
             return false;
         };
 
+        auto isAsToken = [this]() {
+            if (Check_(TokenKind::KwAs)) {
+                return true;
+            }
+            if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
+                std::string upper = Peek_().text;
+                for (char &ch : upper) {
+                    ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                }
+                return upper == "AS";
+            }
+            return false;
+        };
+
         if (Check_(TokenKind::Newline) || Check_(TokenKind::Colon) || Check_(TokenKind::Eof)) {
             sink_.Error("expected file name expression in OPEN", Peek_().location);
             return stmt;
@@ -1239,11 +1253,23 @@ namespace QBC {
             }
         }
 
-        while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon) && !Check_(TokenKind::KwAs)) {
+        while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon) && !isAsToken()) {
             Advance_();
         }
 
-        if (Match_(TokenKind::KwAs)) {
+        bool hasAs = Match_(TokenKind::KwAs);
+        if (!hasAs && (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent))) {
+            std::string maybeAs = Peek_().text;
+            for (char &ch : maybeAs) {
+                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            }
+            if (maybeAs == "AS") {
+                Advance_();
+                hasAs = true;
+            }
+        }
+
+        if (hasAs) {
             Match_(TokenKind::Hash);
             if (!Check_(TokenKind::Newline) && !Check_(TokenKind::Colon) && !Check_(TokenKind::Eof)) {
                 stmt->fileNum = ParseExpr_();
@@ -1335,6 +1361,47 @@ namespace QBC {
     inline StmtPtr Parser::ParseOn_() {
         Token start = Advance_(); // consume ON
 
+        auto matchKeywordToken = [this](std::string_view word) {
+            if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
+                std::string upper = Peek_().text;
+                for (char &ch : upper) {
+                    ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                }
+                if (upper == word) {
+                    Advance_();
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        // ON ERROR GOTO label / ON ERROR RESUME NEXT
+        if (Match_(TokenKind::KwError) || matchKeywordToken("ERROR")) {
+            auto stmt = std::make_unique<OnErrorStmt>();
+            stmt->location = start.location;
+
+            if (Match_(TokenKind::KwGoto)) {
+                if (Check_(TokenKind::IntegerLiteral) || Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
+                    stmt->label = Advance_().text;
+                    return stmt;
+                }
+                sink_.Error("expected label or line number after ON ERROR GOTO", Peek_().location);
+                return stmt;
+            }
+
+            if (Match_(TokenKind::KwResume) || matchKeywordToken("RESUME")) {
+                if (Match_(TokenKind::KwNext) || matchKeywordToken("NEXT")) {
+                    stmt->resumeNext = true;
+                    return stmt;
+                }
+                sink_.Error("expected NEXT after ON ERROR RESUME", Peek_().location);
+                return stmt;
+            }
+
+            sink_.Error("expected GOTO or RESUME after ON ERROR", Peek_().location);
+            return stmt;
+        }
+
         // Parse the selector expression
         ExprPtr selector = ParseExpr_();
 
@@ -1370,9 +1437,13 @@ namespace QBC {
             sink_.Error("ON...GOSUB parsing not implemented yet", start.location);
             return nullptr;
         } else {
-            // Assume it was part of ON ERROR or other statement (not implemented)
-            sink_.Error("expected GOTO or GOSUB after ON expression", Peek_().location);
-            return nullptr;
+            // Keep parser forward progress for unsupported ON variants.
+            auto stmt = std::make_unique<OnErrorStmt>();
+            stmt->location = start.location;
+            while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon)) {
+                Advance_();
+            }
+            return stmt;
         }
     }
 
@@ -1453,8 +1524,34 @@ namespace QBC {
     }
 
     inline StmtPtr Parser::ParseResume_() {
-        sink_.Error("RESUME parsing not implemented yet", Peek_().location);
-        return nullptr;
+        Token start = Advance_(); // consume RESUME
+        auto stmt = std::make_unique<ResumeStmt>();
+        stmt->location = start.location;
+
+        auto matchKeywordToken = [this](std::string_view word) {
+            if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
+                std::string upper = Peek_().text;
+                for (char &ch : upper) {
+                    ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                }
+                if (upper == word) {
+                    Advance_();
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        if (Match_(TokenKind::KwNext) || matchKeywordToken("NEXT")) {
+            stmt->resumeNext = true;
+            return stmt;
+        }
+
+        if (Check_(TokenKind::IntegerLiteral) || Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
+            stmt->label = Advance_().text;
+        }
+
+        return stmt;
     }
 
     inline StmtPtr Parser::ParseCommon_() {
@@ -1575,6 +1672,9 @@ namespace QBC {
         if (start.kind == TokenKind::KwSystem) {
             auto stmt = std::make_unique<SystemStmt>();
             stmt->location = start.location;
+            if (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon)) {
+                (void)ParseExpr_();
+            }
             return stmt;
         }
 
@@ -1660,6 +1760,42 @@ namespace QBC {
                 stmt->fileNums.push_back(ParseExpr_());
             } while (Match_(TokenKind::Comma));
 
+            return stmt;
+        }
+
+        if (idUpper == "NAME") {
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = "NAME";
+
+            if (Check_(TokenKind::Eof) || Check_(TokenKind::Newline) || Check_(TokenKind::Colon)) {
+                sink_.Error("expected source path in NAME", Peek_().location);
+                return stmt;
+            }
+            stmt->args.push_back(ParseExpr_());
+
+            bool hasAs = Match_(TokenKind::KwAs);
+            if (!hasAs && (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent))) {
+                std::string maybeAs = Peek_().text;
+                for (char &ch : maybeAs) {
+                    ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                }
+                if (maybeAs == "AS") {
+                    Advance_();
+                    hasAs = true;
+                }
+            }
+
+            if (!hasAs) {
+                sink_.Error("expected AS in NAME statement", Peek_().location);
+                return stmt;
+            }
+
+            if (Check_(TokenKind::Eof) || Check_(TokenKind::Newline) || Check_(TokenKind::Colon)) {
+                sink_.Error("expected destination path in NAME", Peek_().location);
+                return stmt;
+            }
+            stmt->args.push_back(ParseExpr_());
             return stmt;
         }
 
