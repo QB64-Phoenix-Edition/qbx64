@@ -318,23 +318,74 @@ namespace QBC {
         }
 
         if (Match_(TokenKind::LParen)) {
-            do {
+            if (Check_(TokenKind::RParen)) {
                 DimDecl::DimSpec spec;
-                ExprPtr first = ParseExpr_();
-                if (Match_(TokenKind::KwTo)) {
-                    spec.lower = std::move(first);
-                    spec.upper = ParseExpr_();
-                } else {
-                    spec.upper = std::move(first);
-                }
+                auto zero = std::make_unique<IntLiteralExpr>();
+                zero->location = Peek_().location;
+                zero->value = 0;
+                spec.upper = std::move(zero);
                 decl.dimensions.push_back(std::move(spec));
-            } while (Match_(TokenKind::Comma));
+            } else {
+                do {
+                    DimDecl::DimSpec spec;
+                    ExprPtr first = ParseExpr_();
+                    if (Match_(TokenKind::KwTo)) {
+                        spec.lower = std::move(first);
+                        spec.upper = ParseExpr_();
+                    } else {
+                        spec.upper = std::move(first);
+                    }
+                    decl.dimensions.push_back(std::move(spec));
+                } while (Match_(TokenKind::Comma));
+            }
             Expect_(TokenKind::RParen, "expected ')' after DIM bounds");
         }
 
+        auto inferTypeFromName = [](std::string_view name) -> TypeRef {
+            TypeRef t;
+            auto endsWith = [&](std::string_view suffix) { return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix; };
+
+            if (endsWith("~&&")) {
+                t.kind = TypeRef::Kind::UnsignedInteger64;
+            } else if (endsWith("&&")) {
+                t.kind = TypeRef::Kind::Integer64;
+            } else if (endsWith("~%%")) {
+                t.kind = TypeRef::Kind::UnsignedByte;
+            } else if (endsWith("%%")) {
+                t.kind = TypeRef::Kind::Byte;
+            } else if (endsWith("~%")) {
+                t.kind = TypeRef::Kind::UnsignedInteger;
+            } else if (endsWith("%")) {
+                t.kind = TypeRef::Kind::Integer;
+            } else if (endsWith("~&")) {
+                t.kind = TypeRef::Kind::UnsignedLong;
+            } else if (endsWith("&")) {
+                t.kind = TypeRef::Kind::Long;
+            } else if (endsWith("##")) {
+                t.kind = TypeRef::Kind::Float;
+            } else if (endsWith("#")) {
+                t.kind = TypeRef::Kind::Double;
+            } else if (endsWith("!")) {
+                t.kind = TypeRef::Kind::Single;
+            } else if (endsWith("$")) {
+                t.kind = TypeRef::Kind::String;
+            } else if (endsWith("~`")) {
+                t.kind = TypeRef::Kind::UnsignedBit;
+            } else if (endsWith("`")) {
+                t.kind = TypeRef::Kind::Bit;
+            } else {
+                t.kind = TypeRef::Kind::Unknown;
+            }
+
+            return t;
+        };
+
         std::optional<TypeRef> asType = ParseOptionalAs_();
-        if (asType.has_value())
+        if (asType.has_value()) {
             decl.type = asType.value();
+        } else {
+            decl.type = inferTypeFromName(decl.name);
+        }
 
         if (!decl.dimensions.empty() && Match_(TokenKind::Eq)) {
             sink_.Error("REDIM/DIM array initializer is not supported in parser yet", Loc_());
@@ -1156,18 +1207,129 @@ namespace QBC {
     }
 
     inline StmtPtr Parser::ParseOpen_() {
-        sink_.Error("OPEN parsing not implemented yet", Peek_().location);
-        return nullptr;
+        Token start = Advance_();
+        auto stmt = std::make_unique<OpenStmt>();
+        stmt->location = start.location;
+
+        auto matchLenKeyword = [this]() {
+            if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent)) {
+                return false;
+            }
+            std::string upper = Peek_().text;
+            for (char &ch : upper) {
+                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            }
+            if (upper == "LEN") {
+                Advance_();
+                return true;
+            }
+            return false;
+        };
+
+        if (Check_(TokenKind::Newline) || Check_(TokenKind::Colon) || Check_(TokenKind::Eof)) {
+            sink_.Error("expected file name expression in OPEN", Peek_().location);
+            return stmt;
+        }
+
+        stmt->fileName = ParseExpr_();
+
+        if (Match_(TokenKind::KwFor)) {
+            if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
+                stmt->mode = Advance_().text;
+            }
+        }
+
+        while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon) && !Check_(TokenKind::KwAs)) {
+            Advance_();
+        }
+
+        if (Match_(TokenKind::KwAs)) {
+            Match_(TokenKind::Hash);
+            if (!Check_(TokenKind::Newline) && !Check_(TokenKind::Colon) && !Check_(TokenKind::Eof)) {
+                stmt->fileNum = ParseExpr_();
+            }
+        } else {
+            sink_.Error("expected AS in OPEN", Peek_().location);
+        }
+
+        if (matchLenKeyword()) {
+            Match_(TokenKind::Eq);
+            if (!Check_(TokenKind::Newline) && !Check_(TokenKind::Colon) && !Check_(TokenKind::Eof)) {
+                stmt->recLen = ParseExpr_();
+            }
+        }
+
+        return stmt;
     }
 
     inline StmtPtr Parser::ParseClose_() {
-        sink_.Error("CLOSE parsing not implemented yet", Peek_().location);
-        return nullptr;
+        Token start = Advance_();
+        auto stmt = std::make_unique<CloseStmt>();
+        stmt->location = start.location;
+
+        if (Check_(TokenKind::Newline) || Check_(TokenKind::Colon) || Check_(TokenKind::Eof)) {
+            return stmt;
+        }
+
+        do {
+            Match_(TokenKind::Hash);
+            if (Check_(TokenKind::Newline) || Check_(TokenKind::Colon) || Check_(TokenKind::Eof)) {
+                break;
+            }
+            stmt->fileNums.push_back(ParseExpr_());
+        } while (Match_(TokenKind::Comma));
+
+        return stmt;
     }
 
     inline StmtPtr Parser::ParseLine_() {
-        sink_.Error("LINE parsing not implemented yet", Peek_().location);
-        return nullptr;
+        Token start = Advance_();
+
+        auto matchInputKeyword = [this]() {
+            if (Match_(TokenKind::KwInput)) {
+                return true;
+            }
+            if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
+                std::string upper = Peek_().text;
+                for (char &ch : upper) {
+                    ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                }
+                if (upper == "INPUT") {
+                    Advance_();
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        if (matchInputKeyword()) {
+            auto stmt = std::make_unique<InputStmt>();
+            stmt->location = start.location;
+            stmt->isLineInput = true;
+
+            if (Match_(TokenKind::Hash)) {
+                stmt->fileNum = ParseExpr_();
+                Expect_(TokenKind::Comma, "expected ',' after LINE INPUT file number");
+            }
+
+            if (Check_(TokenKind::Eof) || Check_(TokenKind::Newline) || Check_(TokenKind::Colon)) {
+                sink_.Error("expected LINE INPUT target", Peek_().location);
+                return stmt;
+            }
+            stmt->targets.push_back(ParseExpr_());
+            return stmt;
+        }
+
+        auto stmt = std::make_unique<CallStmt>();
+        stmt->location = start.location;
+        stmt->name = "LINE";
+        while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon)) {
+            stmt->args.push_back(ParseExpr_());
+            if (!Match_(TokenKind::Comma)) {
+                break;
+            }
+        }
+        return stmt;
     }
 
     inline StmtPtr Parser::ParseOn_() {
@@ -1362,9 +1524,34 @@ namespace QBC {
     }
 
     inline StmtPtr Parser::ParseGetPut_(bool isGet) {
-        (void)isGet;
-        sink_.Error("GET/PUT parsing not implemented yet", Peek_().location);
-        return nullptr;
+        Token start = Advance_();
+        auto stmt = std::make_unique<GetPutStmt>();
+        stmt->location = start.location;
+        stmt->isGet = isGet;
+
+        Match_(TokenKind::Hash);
+        if (Check_(TokenKind::Newline) || Check_(TokenKind::Colon) || Check_(TokenKind::Eof)) {
+            sink_.Error("expected file number in GET/PUT", Peek_().location);
+            return stmt;
+        }
+        stmt->fileNum = ParseExpr_();
+
+        if (Match_(TokenKind::Comma)) {
+            if (!Check_(TokenKind::Comma) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon) && !Check_(TokenKind::Eof)) {
+                stmt->recNum = ParseExpr_();
+            }
+            if (!Match_(TokenKind::Comma)) {
+                sink_.Error("expected ',' before GET/PUT target", Peek_().location);
+            }
+        }
+
+        if (!Check_(TokenKind::Newline) && !Check_(TokenKind::Colon) && !Check_(TokenKind::Eof)) {
+            stmt->variable = ParseExpr_();
+        } else {
+            sink_.Error("expected GET/PUT target", Peek_().location);
+        }
+
+        return stmt;
     }
 
     inline StmtPtr Parser::ParseCall_() {
@@ -1406,6 +1593,10 @@ namespace QBC {
         }
 
         Token id = Advance_();
+        std::string idUpper = id.text;
+        for (char &ch : idUpper) {
+            ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+        }
 
         // Check for a label declaration (identifier followed by colon)
         if (Check_(TokenKind::Colon)) {
@@ -1413,6 +1604,62 @@ namespace QBC {
             auto stmt = std::make_unique<LabelStmt>();
             stmt->location = id.location;
             stmt->label = id.text;
+            return stmt;
+        }
+
+        if (idUpper == "LINE") {
+            auto matchInputKeyword = [this]() {
+                if (Match_(TokenKind::KwInput)) {
+                    return true;
+                }
+                if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
+                    std::string upper = Peek_().text;
+                    for (char &ch : upper) {
+                        ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                    }
+                    if (upper == "INPUT") {
+                        Advance_();
+                        return true;
+                    }
+                }
+                return false;
+            };
+
+            if (matchInputKeyword()) {
+                auto stmt = std::make_unique<InputStmt>();
+                stmt->location = id.location;
+                stmt->isLineInput = true;
+
+                if (Match_(TokenKind::Hash)) {
+                    stmt->fileNum = ParseExpr_();
+                    Expect_(TokenKind::Comma, "expected ',' after LINE INPUT file number");
+                }
+
+                if (Check_(TokenKind::Eof) || Check_(TokenKind::Newline) || Check_(TokenKind::Colon)) {
+                    sink_.Error("expected LINE INPUT target", Peek_().location);
+                    return stmt;
+                }
+                stmt->targets.push_back(ParseExpr_());
+                return stmt;
+            }
+        }
+
+        if (idUpper == "CLOSE") {
+            auto stmt = std::make_unique<CloseStmt>();
+            stmt->location = id.location;
+
+            if (Check_(TokenKind::Newline) || Check_(TokenKind::Colon) || Check_(TokenKind::Eof)) {
+                return stmt;
+            }
+
+            do {
+                Match_(TokenKind::Hash);
+                if (Check_(TokenKind::Newline) || Check_(TokenKind::Colon) || Check_(TokenKind::Eof)) {
+                    break;
+                }
+                stmt->fileNums.push_back(ParseExpr_());
+            } while (Match_(TokenKind::Comma));
+
             return stmt;
         }
 
@@ -1443,6 +1690,19 @@ namespace QBC {
         };
         if (auto *call = dynamic_cast<CallExpr *>(head.get())) {
             stmt->name = call->name;
+            if (!call->args.empty() && IsBinaryOp_(Peek_().kind)) {
+                ExprPtr mergedArg = std::move(call->args.back());
+                while (IsBinaryOp_(Peek_().kind)) {
+                    Token opTok = Advance_();
+                    auto bin = std::make_unique<BinaryExpr>();
+                    bin->location = opTok.location;
+                    bin->op = opTok.kind;
+                    bin->left = std::move(mergedArg);
+                    bin->right = ParseExprPrec_(OperatorPrecedence_(opTok.kind) + 1);
+                    mergedArg = std::move(bin);
+                }
+                call->args.back() = std::move(mergedArg);
+            }
             for (ExprPtr &arg : call->args) {
                 stmt->args.push_back(std::move(arg));
             }
