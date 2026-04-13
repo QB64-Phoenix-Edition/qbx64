@@ -68,6 +68,15 @@ namespace QBC {
             std::ostringstream out;
 
             const std::filesystem::path virtualPath = ResolveVirtualPath_(filename);
+            const std::filesystem::path constantsPath = ResolveWorkspaceRelativePath_(std::filesystem::path("inc/internal/constants.bi"), virtualPath.string());
+            const std::string normalizedInput = NormalizePath_(virtualPath);
+            const std::string normalizedConstants = constantsPath.empty() ? std::string() : NormalizePath_(constantsPath);
+
+            if (constantsPath.empty() || !std::filesystem::exists(constantsPath)) {
+                sink_.Error("auto-include file not found: inc/internal/constants.bi", SourceLocation{virtualPath.string(), 1, 1});
+            } else if (normalizedInput != normalizedConstants) {
+                IncludeResolvedFile_(constantsPath, virtualPath.string(), 1, out);
+            }
             ProcessSourceText_(source, virtualPath, out);
 
             if (ifStack_.size() > 1) {

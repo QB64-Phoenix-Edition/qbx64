@@ -172,6 +172,44 @@ namespace QBC {
             if (!stmt) {
                 continue;
             }
+            if (auto *subDef = dynamic_cast<SubDefStmt *>(stmt.get())) {
+                if (!symbols_.RootScope()->LookupLocal(subDef->name)) {
+                    Symbol subSymbol(SymbolKind::Sub, subDef->name, nullptr, subDef->location);
+                    for (const ParamDecl &param : subDef->params) {
+                        std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? BuiltinType::Single() : types_.Intern(param.type);
+                        subSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue));
+                    }
+                    symbols_.RootScope()->Declare(std::move(subSymbol));
+                }
+                continue;
+            }
+
+            if (auto *fnDef = dynamic_cast<FunctionDefStmt *>(stmt.get())) {
+                if (!symbols_.RootScope()->LookupLocal(fnDef->name)) {
+                    std::shared_ptr<TypeRef> fnType = types_.Intern(fnDef->returnType);
+                    Symbol fnSymbol(SymbolKind::Function, fnDef->name, fnType, fnDef->location);
+                    fnSymbol.returnByRef = fnDef->returnByRef;
+                    for (const ParamDecl &param : fnDef->params) {
+                        std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? BuiltinType::Single() : types_.Intern(param.type);
+                        fnSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue));
+                    }
+                    symbols_.RootScope()->Declare(std::move(fnSymbol));
+                }
+                continue;
+            }
+
+            if (auto *decl = dynamic_cast<DeclareStmt *>(stmt.get())) {
+                if (!symbols_.RootScope()->LookupLocal(decl->name)) {
+                    Symbol symbol(decl->isSub ? SymbolKind::Sub : SymbolKind::Function, decl->name, decl->isSub ? nullptr : types_.Intern(decl->returnType),
+                                  decl->location);
+                    symbol.isExternal = true;
+                    symbol.libName = decl->lib;
+                    symbol.aliasName = decl->alias;
+                    symbols_.RootScope()->Declare(std::move(symbol));
+                }
+                continue;
+            }
+
             if (auto *typeDef = dynamic_cast<TypeDefStmt *>(stmt.get())) {
                 UserTypeInfo info;
                 info.name = typeDef->name;
@@ -617,14 +655,15 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeSubDef_(SubDefStmt &sub) {
-        // Register the SUB in the root (global) scope for forward declaration
-        std::shared_ptr<TypeRef> subType = nullptr; // SUBs don't return a value
-        Symbol subSymbol(SymbolKind::Sub, sub.name, subType, sub.location);
-        for (const ParamDecl &param : sub.params) {
-            std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType_(param.name) : types_.Intern(param.type);
-            subSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue));
+        if (!symbols_.RootScope()->LookupLocal(sub.name)) {
+            std::shared_ptr<TypeRef> subType = nullptr;
+            Symbol subSymbol(SymbolKind::Sub, sub.name, subType, sub.location);
+            for (const ParamDecl &param : sub.params) {
+                std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType_(param.name) : types_.Intern(param.type);
+                subSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue));
+            }
+            symbols_.RootScope()->Declare(std::move(subSymbol));
         }
-        symbols_.RootScope()->Declare(std::move(subSymbol));
 
         // Create a new scope for the SUB body
         symbols_.PushScope(sub.name);
@@ -652,15 +691,16 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeFunctionDef_(FunctionDefStmt &fn) {
-        // Register the FUNCTION in the root (global) scope for forward declaration
-        std::shared_ptr<TypeRef> fnType = types_.Intern(fn.returnType);
-        Symbol fnSymbol(SymbolKind::Function, fn.name, fnType, fn.location);
-        fnSymbol.returnByRef = fn.returnByRef;
-        for (const ParamDecl &param : fn.params) {
-            std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType_(param.name) : types_.Intern(param.type);
-            fnSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue));
+        if (!symbols_.RootScope()->LookupLocal(fn.name)) {
+            std::shared_ptr<TypeRef> fnType = types_.Intern(fn.returnType);
+            Symbol fnSymbol(SymbolKind::Function, fn.name, fnType, fn.location);
+            fnSymbol.returnByRef = fn.returnByRef;
+            for (const ParamDecl &param : fn.params) {
+                std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType_(param.name) : types_.Intern(param.type);
+                fnSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue));
+            }
+            symbols_.RootScope()->Declare(std::move(fnSymbol));
         }
-        symbols_.RootScope()->Declare(std::move(fnSymbol));
 
         // Create a new scope for the FUNCTION body
         symbols_.PushScope(fn.name);
@@ -709,11 +749,13 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeDeclare_(DeclareStmt &decl) {
-        Symbol symbol(decl.isSub ? SymbolKind::Sub : SymbolKind::Function, decl.name, decl.isSub ? nullptr : types_.Intern(decl.returnType), decl.location);
-        symbol.isExternal = true;
-        symbol.libName = decl.lib;
-        symbol.aliasName = decl.alias;
-        symbols_.RootScope()->Declare(std::move(symbol));
+        if (!symbols_.RootScope()->LookupLocal(decl.name)) {
+            Symbol symbol(decl.isSub ? SymbolKind::Sub : SymbolKind::Function, decl.name, decl.isSub ? nullptr : types_.Intern(decl.returnType), decl.location);
+            symbol.isExternal = true;
+            symbol.libName = decl.lib;
+            symbol.aliasName = decl.alias;
+            symbols_.RootScope()->Declare(std::move(symbol));
+        }
     }
 
     inline void SemanticAnalyzer::AnalyzeTypeDef_(TypeDefStmt &td) {

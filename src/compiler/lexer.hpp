@@ -257,10 +257,26 @@ namespace QBC {
             }
 
             if (c == '_' && !IsAtEnd_()) {
+                bool hasCodeBeforeUnderscore = false;
+                if (pos_ > 0) {
+                    std::size_t b = pos_;
+                    while (b > 0) {
+                        char prev = source_[b - 1];
+                        if (prev == '\n' || prev == '\r') {
+                            break;
+                        }
+                        if (prev != ' ' && prev != '\t') {
+                            hasCodeBeforeUnderscore = true;
+                            break;
+                        }
+                        --b;
+                    }
+                }
+
                 std::size_t p = pos_ + 1;
                 while (p < source_.size() && (source_[p] == ' ' || source_[p] == '\t'))
                     ++p;
-                if (p < source_.size() && (source_[p] == '\r' || source_[p] == '\n')) {
+                if (hasCodeBeforeUnderscore && p < source_.size() && (source_[p] == '\r' || source_[p] == '\n')) {
                     Advance_();
                     while (!IsAtEnd_() && (Peek_() == ' ' || Peek_() == '\t'))
                         Advance_();
@@ -366,7 +382,7 @@ namespace QBC {
         }
         if (!IsAtEnd_()) {
             char suffix = Peek_();
-            if (suffix == '%' || suffix == '&' || suffix == '!' || suffix == '#') {
+            if (suffix == '%' || suffix == '&' || suffix == '!' || suffix == '#' || suffix == '`') {
                 t.numericSuffix.push_back(Advance_());
                 if (!IsAtEnd_() && Peek_() == suffix && (suffix == '%' || suffix == '&' || suffix == '#')) {
                     t.numericSuffix.push_back(Advance_());
@@ -448,7 +464,7 @@ namespace QBC {
 
                 if (!IsAtEnd_()) {
                     char suffix = Peek_();
-                    if (suffix == '%' || suffix == '&' || suffix == '!' || suffix == '#') {
+                    if (suffix == '%' || suffix == '&' || suffix == '!' || suffix == '#' || suffix == '`') {
                         withSuffix.push_back(Advance_());
                         hasSuffix = true;
                         if (!IsAtEnd_() && Peek_() == suffix && (suffix == '%' || suffix == '&' || suffix == '#')) {
@@ -617,6 +633,7 @@ namespace QBC {
             {"SELECT", TokenKind::KwSelect},
             {"SHARED", TokenKind::KwShared},
             {"SINGLE", TokenKind::KwSingle},
+            {"STATIC", TokenKind::KwStatic},
             {"STEP", TokenKind::KwStep},
             {"STRING", TokenKind::KwString},
             {"SUB", TokenKind::KwSub},

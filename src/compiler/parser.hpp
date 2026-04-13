@@ -210,6 +210,8 @@ namespace QBC {
         switch (t.kind) {
         case TokenKind::KwDim:
             return ParseDim_(false);
+        case TokenKind::KwStatic:
+            return ParseDim_(false);
         case TokenKind::KwRedim:
             return ParseDim_(true);
         case TokenKind::KwConst:
@@ -351,7 +353,7 @@ namespace QBC {
         stmt->isRedim = isRedim;
 
         bool stmtShared = false;
-        bool stmtStatic = false;
+        bool stmtStatic = (start.kind == TokenKind::KwStatic);
         bool parsingModifiers = true;
         auto matchDimModifier = [this](std::string_view expectedUpper) {
             if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent)) {
@@ -867,31 +869,8 @@ namespace QBC {
 
     inline StmtPtr Parser::ParseDeclare_() {
         Token start = Advance_();
-        auto stmt = std::make_unique<DeclareStmt>();
-        stmt->location = start.location;
-
-        if (Match_(TokenKind::KwSub)) {
-            stmt->isSub = true;
-        } else if (Match_(TokenKind::KwFunction)) {
-            stmt->isSub = false;
-        } else {
-            sink_.Error("expected SUB or FUNCTION after DECLARE", Peek_().location);
-            return nullptr;
-        }
-
-        if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
-            stmt->name = Advance_().text;
-        } else {
-            sink_.Error("expected declared procedure name", Peek_().location);
-            return nullptr;
-        }
-
-        if (Match_(TokenKind::KwCdecl)) {
-            stmt->isCdecl = true;
-        }
-
         auto isIdentText = [&](std::string_view expectedUpper) -> bool {
-            if (!Check_(TokenKind::Identifier))
+            if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent))
                 return false;
             std::string upper = Peek_().text;
             for (char &ch : upper)
@@ -899,39 +878,128 @@ namespace QBC {
             return upper == expectedUpper;
         };
 
-        bool parsingAttrs = true;
-        while (parsingAttrs) {
-            if (Match_(TokenKind::KwAlias) || isIdentText("ALIAS")) {
-                if (Check_(TokenKind::Identifier))
+        auto parseOneDeclareProc = [&](bool isSub, const std::string &libraryName) -> StmtPtr {
+            auto proc = std::make_unique<DeclareStmt>();
+            proc->location = Peek_().location;
+            proc->isSub = isSub;
+            proc->lib = libraryName;
+
+            if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
+                proc->name = Advance_().text;
+            } else {
+                sink_.Error("expected declared procedure name", Peek_().location);
+                return nullptr;
+            }
+
+            if (Match_(TokenKind::KwCdecl)) {
+                proc->isCdecl = true;
+            }
+
+            bool parsingAttrs = true;
+            while (parsingAttrs) {
+                if (Match_(TokenKind::KwAlias) || isIdentText("ALIAS")) {
+                    if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent))
+                        Advance_();
+                    Token aliasTok = Expect_(TokenKind::StringLiteral, "expected string literal after ALIAS");
+                    proc->alias = aliasTok.text;
+                    continue;
+                }
+
+                if (isIdentText("LIBRARY")) {
                     Advance_();
-                Token aliasTok = Expect_(TokenKind::StringLiteral, "expected string literal after ALIAS");
-                stmt->alias = aliasTok.text;
-                continue;
+                    Token libTok = Expect_(TokenKind::StringLiteral, "expected string literal after LIBRARY");
+                    proc->lib = libTok.text;
+                    continue;
+                }
+
+                parsingAttrs = false;
             }
 
-            if (isIdentText("LIBRARY")) {
+            if (Match_(TokenKind::LParen)) {
+                proc->params = ParseParamList_();
+                Expect_(TokenKind::RParen, "expected ')' after DECLARE params");
+            }
+
+            if (!proc->isSub) {
+                std::optional<TypeRef> rt = ParseOptionalAs_();
+                if (rt.has_value()) {
+                    proc->returnType = rt.value();
+                }
+            }
+
+            return proc;
+        };
+
+        // DECLARE LIBRARY ["name"] ... END DECLARE block
+        if (Match_(TokenKind::KwStatic) || isIdentText("DYNAMIC") || isIdentText("CUSTOMTYPE") || isIdentText("LIBRARY")) {
+            if (!Check_(TokenKind::KwStatic) && (isIdentText("DYNAMIC") || isIdentText("CUSTOMTYPE"))) {
                 Advance_();
-                Token libTok = Expect_(TokenKind::StringLiteral, "expected string literal after LIBRARY");
-                stmt->lib = libTok.text;
-                continue;
             }
 
-            parsingAttrs = false;
-        }
-
-        if (Match_(TokenKind::LParen)) {
-            stmt->params = ParseParamList_();
-            Expect_(TokenKind::RParen, "expected ')' after DECLARE params");
-        }
-
-        if (!stmt->isSub) {
-            std::optional<TypeRef> rt = ParseOptionalAs_();
-            if (rt.has_value()) {
-                stmt->returnType = rt.value();
+            if (!isIdentText("LIBRARY")) {
+                sink_.Error("expected LIBRARY after DECLARE", Peek_().location);
+                return nullptr;
             }
+            Advance_();
+
+            std::string libraryName;
+            if (Check_(TokenKind::StringLiteral)) {
+                libraryName = Advance_().text;
+                while (Match_(TokenKind::Comma)) {
+                    // Multi-library headers are allowed; we keep the first for now.
+                    (void)Expect_(TokenKind::StringLiteral, "expected string literal in library list");
+                }
+            }
+
+            auto block = std::make_unique<BlockStmt>();
+            block->location = start.location;
+            SkipNewlines_();
+
+            while (!Check_(TokenKind::Eof)) {
+                if (Match_(TokenKind::KwEnd)) {
+                    Expect_(TokenKind::KwDeclare, "expected DECLARE after END");
+                    return block;
+                }
+
+                bool isSub = false;
+                if (Match_(TokenKind::KwSub)) {
+                    isSub = true;
+                } else if (Match_(TokenKind::KwFunction)) {
+                    isSub = false;
+                } else {
+                    sink_.Error("expected SUB or FUNCTION inside DECLARE LIBRARY", Peek_().location);
+                    SyncToNextStatement_();
+                    SkipNewlines_();
+                    continue;
+                }
+
+                StmtPtr procStmt = parseOneDeclareProc(isSub, libraryName);
+                if (procStmt) {
+                    block->body.push_back(std::move(procStmt));
+                }
+
+                while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon)) {
+                    Advance_();
+                }
+                SkipNewlines_();
+            }
+
+            sink_.Error("expected END DECLARE", Peek_().location);
+            return block;
         }
 
-        return stmt;
+        // Single-line DECLARE SUB/FUNCTION ...
+        bool isSub = false;
+        if (Match_(TokenKind::KwSub)) {
+            isSub = true;
+        } else if (Match_(TokenKind::KwFunction)) {
+            isSub = false;
+        } else {
+            sink_.Error("expected SUB or FUNCTION after DECLARE", Peek_().location);
+            return nullptr;
+        }
+
+        return parseOneDeclareProc(isSub, "");
     }
 
     inline StmtPtr Parser::ParseTypeDef_() {
@@ -1365,10 +1433,21 @@ namespace QBC {
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = id.location;
         stmt->name = id.text;
+        auto isExprStart = [this](TokenKind kind) {
+            if (kind == TokenKind::IntegerLiteral || kind == TokenKind::FloatLiteral || kind == TokenKind::StringLiteral || kind == TokenKind::Identifier ||
+                kind == TokenKind::FunctionIdent || kind == TokenKind::LParen || kind == TokenKind::Plus || kind == TokenKind::Minus ||
+                kind == TokenKind::KwNot) {
+                return true;
+            }
+            return Peek_().IsExt();
+        };
         if (auto *call = dynamic_cast<CallExpr *>(head.get())) {
             stmt->name = call->name;
             for (ExprPtr &arg : call->args) {
                 stmt->args.push_back(std::move(arg));
+            }
+            while (Match_(TokenKind::Comma)) {
+                stmt->args.push_back(ParseExpr_());
             }
         } else if (Match_(TokenKind::LParen)) {
             if (!Check_(TokenKind::RParen)) {
@@ -1377,6 +1456,23 @@ namespace QBC {
                 } while (Match_(TokenKind::Comma));
             }
             Expect_(TokenKind::RParen, "expected ')' after call args");
+            while (Match_(TokenKind::Comma)) {
+                stmt->args.push_back(ParseExpr_());
+            }
+        } else if (Check_(TokenKind::Comma)) {
+            while (Match_(TokenKind::Comma)) {
+                auto zero = std::make_unique<IntLiteralExpr>();
+                zero->location = id.location;
+                zero->value = 0;
+                stmt->args.push_back(std::move(zero));
+                if (!Check_(TokenKind::Comma) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon) && !Check_(TokenKind::Eof)) {
+                    stmt->args.push_back(ParseExpr_());
+                }
+            }
+        } else if (isExprStart(Peek_().kind)) {
+            do {
+                stmt->args.push_back(ParseExpr_());
+            } while (Match_(TokenKind::Comma));
         }
         return stmt;
     }

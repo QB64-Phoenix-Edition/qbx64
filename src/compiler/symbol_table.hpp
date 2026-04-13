@@ -268,10 +268,39 @@ namespace QBC {
 
     inline Symbol *SymbolTable::LookupSubOrFunction(std::string_view name) {
         Symbol *symbol = RootScope() ? RootScope()->LookupLocal(name) : nullptr;
-        if (!symbol) {
-            return nullptr;
+        auto isProc = [](Symbol *s) { return s && (s->kind == SymbolKind::Sub || s->kind == SymbolKind::Function); };
+
+        if (isProc(symbol)) {
+            return symbol;
         }
-        return (symbol->kind == SymbolKind::Sub || symbol->kind == SymbolKind::Function) ? symbol : nullptr;
+
+        std::string baseName(name);
+        auto endsWith = [&](std::string_view suffix) {
+            return baseName.size() >= suffix.size() && baseName.compare(baseName.size() - suffix.size(), suffix.size(), suffix) == 0;
+        };
+        static const char *kTypedSuffixes[] = {"~&&", "~%%", "~&", "~%", "&&", "%%", "##", "$", "!", "#", "&", "%"};
+        for (const char *suffix : kTypedSuffixes) {
+            if (endsWith(suffix)) {
+                baseName.resize(baseName.size() - std::char_traits<char>::length(suffix));
+                break;
+            }
+        }
+
+        symbol = RootScope() ? RootScope()->LookupLocal(baseName) : nullptr;
+        if (isProc(symbol)) {
+            return symbol;
+        }
+
+        static const char *kLookupSuffixes[] = {"%%", "~%%", "%", "~%", "&&", "~&&", "&", "~&", "!", "##", "#", "$"};
+        for (const char *suffix : kLookupSuffixes) {
+            std::string candidate = baseName + suffix;
+            symbol = RootScope() ? RootScope()->LookupLocal(candidate) : nullptr;
+            if (isProc(symbol)) {
+                return symbol;
+            }
+        }
+
+        return nullptr;
     }
 
     inline bool SymbolTable::DeclareShared(Symbol symbol) {
