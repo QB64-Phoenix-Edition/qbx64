@@ -214,6 +214,51 @@ int QBC_CompileFile(const char *inputPath, const char *outputPath, char *errOut,
     return QBC_CompileFileEx(inputPath, static_cast<int>(std::strlen(inputPath)), outputPath, static_cast<int>(std::strlen(outputPath)), errOut, errOutMax);
 }
 
+int QBC_ReadSourceFileEx(const char *inputPath, int inputPathLen, char *outText, int outMax, int *formatOut, char *errOut, int errOutMax) {
+    if (!inputPath || inputPathLen <= 0)
+        return -1;
+
+    std::string path(inputPath, static_cast<std::size_t>(inputPathLen));
+    std::size_t nulPos = path.find('\0');
+    if (nulPos != std::string::npos)
+        path.resize(nulPos);
+
+    QBC::SourceReader reader;
+    QBC::SourceReadResult res = reader.ReadFile(path);
+    if (!res.ok) {
+        if (formatOut) {
+            *formatOut = static_cast<int>(res.format);
+        }
+        if (errOut && errOutMax > 0) {
+            const std::string &msg = res.error.empty() ? std::string("unable to read source") : res.error;
+            int errWritten = std::min(static_cast<int>(msg.size()), errOutMax - 1);
+            std::memcpy(errOut, msg.c_str(), static_cast<std::size_t>(errWritten));
+            errOut[errWritten] = '\0';
+        }
+        return -1;
+    }
+
+    if (formatOut) {
+        *formatOut = static_cast<int>(res.format);
+    }
+
+    int needed = static_cast<int>(res.text.size());
+    if (!outText || outMax <= 0) {
+        return needed;
+    }
+
+    int written = std::min(needed, outMax - 1);
+    std::memcpy(outText, res.text.c_str(), static_cast<std::size_t>(written));
+    outText[written] = '\0';
+    return written;
+}
+
+int QBC_ReadSourceFile(const char *inputPath, char *outText, int outMax, int *formatOut, char *errOut, int errOutMax) {
+    if (!inputPath)
+        return -1;
+    return QBC_ReadSourceFileEx(inputPath, static_cast<int>(std::strlen(inputPath)), outText, outMax, formatOut, errOut, errOutMax);
+}
+
 int QBC_Complete(const char *source, int sourceLen, int lineNo, int colNo, char *outText, int outMax) {
     if (!source || sourceLen <= 0 || !outText || outMax <= 0)
         return -1;

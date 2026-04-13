@@ -10,6 +10,7 @@
 #include "parser.hpp"
 #include "preprocessor.hpp"
 #include "semantic_analyzer.hpp"
+#include "source_reader.hpp"
 #include "symbol_table.hpp"
 #include "type_system.hpp"
 #include <cstdio>
@@ -109,16 +110,17 @@ namespace QBC {
                 }
             };
 
-            std::ifstream in{std::string(inputPath)};
-            if (!in) {
-                sink.Error("unable to open input file", SourceLocation{std::string(inputPath), 1, 1});
+            SourceReader sourceReader;
+            SourceReadResult sourceResult = sourceReader.ReadFile(inputPath);
+            if (!sourceResult.ok) {
+                sink.Error(sourceResult.error.empty() ? "unable to read input file" : sourceResult.error, SourceLocation{std::string(inputPath), 1, 1});
                 flushQuietDiagnostics();
                 res.errorCount = sink.ErrorCount();
                 res.ok = false;
                 return res;
             }
 
-            std::string sourceText((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            std::string sourceText = std::move(sourceResult.text);
             CollectingDiagnosticSink pipelineSink;
             auto forwardDiagnostics = [&](const CollectingDiagnosticSink &from) {
                 for (const Diagnostic &diag : from.Diagnostics()) {
