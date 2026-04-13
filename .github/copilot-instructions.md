@@ -119,6 +119,9 @@ Supported `-f` settings:
 - **C++ Namespacing & Types:**
   - **Never use the `using` keyword** (e.g., `using namespace std;`). Always use fully qualified names (`std::string`, `QBC::String`).
   - **Standard types only**: use `<cstdint>` types directly (`int32_t`, `uint8_t`, `int64_t`). No custom aliases like `Int32` or `Byte`.
+- **C++ Style Source of Truth:**
+  - When editing C++ files, follow the root `.clang-tidy` style and checks.
+  - Keep naming, formatting, and modern C++ usage aligned with `.clang-tidy` guidance before and after each change.
 - **Naming Conventions:** Strictly follow the project conventions defined below.
 
 ## Build and Test Commands

@@ -1485,43 +1485,52 @@ namespace QBC {
     }
 
     inline std::string CodeGenerator::GenBinary_(const BinaryExpr &bin) {
-        std::string op;
+        std::string lhs = GenExpr_(*bin.left);
+        std::string rhs = GenExpr_(*bin.right);
         switch (bin.op) {
         case TokenKind::Plus:
-            op = "+";
-            break;
+            return "(" + lhs + " + " + rhs + ")";
         case TokenKind::Minus:
-            op = "-";
-            break;
+            return "(" + lhs + " - " + rhs + ")";
         case TokenKind::Star:
-            op = "*";
-            break;
+            return "(" + lhs + " * " + rhs + ")";
         case TokenKind::Slash:
-            op = "/";
-            break;
+            return "(" + lhs + " / " + rhs + ")";
+        case TokenKind::Backslash:
+            return "QBC::OpIDiv(" + lhs + ", " + rhs + ")";
+        case TokenKind::KwMod:
+            return "QBC::OpMod(" + lhs + ", " + rhs + ")";
+        case TokenKind::Caret:
+            return "QBC::OpPow(" + lhs + ", " + rhs + ")";
         case TokenKind::Eq:
-            op = "==";
-            break;
+            return "QBC::ToQBBool(" + lhs + " == " + rhs + ")";
         case TokenKind::NotEq:
-            op = "!=";
-            break;
+            return "QBC::ToQBBool(" + lhs + " != " + rhs + ")";
         case TokenKind::Lt:
-            op = "<";
-            break;
+            return "QBC::ToQBBool(" + lhs + " < " + rhs + ")";
         case TokenKind::LtEq:
-            op = "<=";
-            break;
+            return "QBC::ToQBBool(" + lhs + " <= " + rhs + ")";
         case TokenKind::Gt:
-            op = ">";
-            break;
+            return "QBC::ToQBBool(" + lhs + " > " + rhs + ")";
         case TokenKind::GtEq:
-            op = ">=";
-            break;
+            return "QBC::ToQBBool(" + lhs + " >= " + rhs + ")";
+        case TokenKind::KwAnd:
+            return "QBC::OpAnd(" + lhs + ", " + rhs + ")";
+        case TokenKind::KwOr:
+            return "QBC::OpOr(" + lhs + ", " + rhs + ")";
+        case TokenKind::KwXor:
+            return "QBC::OpXor(" + lhs + ", " + rhs + ")";
+        case TokenKind::KwEqv:
+            return "QBC::OpEqv(" + lhs + ", " + rhs + ")";
+        case TokenKind::KwImp:
+            return "QBC::OpImp(" + lhs + ", " + rhs + ")";
+        case TokenKind::KwExtAndAlso:
+            return "QBC::ToQBBool((" + lhs + ") && (" + rhs + "))";
+        case TokenKind::KwExtOrElse:
+            return "QBC::ToQBBool((" + lhs + ") || (" + rhs + "))";
         default:
-            op = "+";
-            break;
+            return "(" + lhs + " + " + rhs + ")";
         }
-        return "(" + GenExpr_(*bin.left) + " " + op + " " + GenExpr_(*bin.right) + ")";
     }
 
     inline std::string CodeGenerator::GenCall_(const CallExpr &call) {

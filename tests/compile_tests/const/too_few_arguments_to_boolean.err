@@ -1,4 +1,1 @@
-
-Expected variable/value after 'OR'
-Caused by (or after):
-LINE 3:CONST FOOBAR = 1 OR 2 OR
+too_few_arguments_to_boolean.bas:3:25: error: expected expression

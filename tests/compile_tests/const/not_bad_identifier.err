@@ -1,4 +1,2 @@
-
-Expected variable/value after 'NOT'
-Caused by (or after):
-LINE 3:CONST FOOBAR = NOT OR
+not_bad_identifier.bas:3:20: error: expected expression
+not_bad_identifier.bas:3:22: error: expected expression

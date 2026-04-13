@@ -98,7 +98,13 @@ namespace QBC {
                 }
                 for (const Diagnostic &d : quietSink.Diagnostics()) {
                     if (d.IsError()) {
-                        std::fprintf(stderr, "\n%s\n", d.message.c_str());
+                        const char *sev = (d.severity == DiagnosticSeverity::FatalError) ? "fatal error" : "error";
+                        if (d.location.IsValid()) {
+                            std::fprintf(stderr, "%s:%d:%d: %s: %s\n", d.location.file.empty() ? "<stdin>" : d.location.file.c_str(), d.location.line,
+                                         d.location.col, sev, d.message.c_str());
+                        } else {
+                            std::fprintf(stderr, "%s: %s\n", sev, d.message.c_str());
+                        }
                     }
                 }
             };

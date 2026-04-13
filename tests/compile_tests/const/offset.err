@@ -1,4 +1,1 @@
-
-Cannot use _OFFSET symbols after numbers
-Caused by (or after):
-LINE 3:
+offset.bas:3:20: error: unexpected token after CONST expression

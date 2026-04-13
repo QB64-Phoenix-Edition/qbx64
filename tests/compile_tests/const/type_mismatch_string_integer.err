@@ -1,4 +1,2 @@
-
-Unexpected element '20'
-Caused by (or after):
-LINE 3:CONST FOOBAR = "asdf",4 + 20
+type_mismatch_string_integer.bas:3:23: error: Type mismatch in expression
+type_mismatch_string_integer.bas:3:1: error: CONST value must be a compile-time constant

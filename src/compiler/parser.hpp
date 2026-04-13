@@ -474,6 +474,14 @@ namespace QBC {
 
             Expect_(TokenKind::Eq, "expected '=' in CONST");
             stmt->value = ParseExpr_();
+
+            // CONST initializers must end at statement boundary or comma-separated CONST list.
+            if (!Check_(TokenKind::Comma) && !Check_(TokenKind::Colon) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Eof)) {
+                sink_.Error("unexpected token after CONST expression", Peek_().location);
+                while (!Check_(TokenKind::Comma) && !Check_(TokenKind::Colon) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Eof)) {
+                    Advance_();
+                }
+            }
             return stmt;
         };
 
@@ -1420,12 +1428,23 @@ namespace QBC {
     }
 
     inline ExprPtr Parser::ParseUnary_() {
-        if (Check_(TokenKind::Plus) || Check_(TokenKind::Minus) || Check_(TokenKind::KwNot) || Check_(TokenKind::KwExtNegate)) {
+        if (Check_(TokenKind::KwNot) || Check_(TokenKind::KwExtNegate)) {
             Token op = Advance_();
             auto un = std::make_unique<UnaryExpr>();
             un->location = op.location;
             un->op = op.kind;
-            un->operand = ParseUnary_();
+            // QB precedence: NOT/_NEGATE bind lower than arithmetic/comparison,
+            // but higher than AND/OR family.
+            un->operand = ParseExprPrec_(OperatorPrecedence_(TokenKind::Eq));
+            return un;
+        }
+        if (Check_(TokenKind::Plus) || Check_(TokenKind::Minus)) {
+            Token op = Advance_();
+            auto un = std::make_unique<UnaryExpr>();
+            un->location = op.location;
+            un->op = op.kind;
+            // QB precedence: exponentiation binds tighter than unary operators.
+            un->operand = ParseExprPrec_(OperatorPrecedence_(TokenKind::Caret));
             return un;
         }
         return ParsePrimary_();

@@ -19,6 +19,42 @@ namespace QBC {
         return -bool(value);
     }
 
+    template <typename L, typename R>
+    requires(std::is_arithmetic_v<L> && std::is_arithmetic_v<R>)
+    static inline constexpr QBBool OpEq(L lhs, R rhs) noexcept {
+        return ToQBBool(lhs == rhs);
+    }
+
+    template <typename L, typename R>
+    requires(std::is_arithmetic_v<L> && std::is_arithmetic_v<R>)
+    static inline constexpr QBBool OpNe(L lhs, R rhs) noexcept {
+        return ToQBBool(lhs != rhs);
+    }
+
+    template <typename L, typename R>
+    requires(std::is_arithmetic_v<L> && std::is_arithmetic_v<R>)
+    static inline constexpr QBBool OpLt(L lhs, R rhs) noexcept {
+        return ToQBBool(lhs < rhs);
+    }
+
+    template <typename L, typename R>
+    requires(std::is_arithmetic_v<L> && std::is_arithmetic_v<R>)
+    static inline constexpr QBBool OpLe(L lhs, R rhs) noexcept {
+        return ToQBBool(lhs <= rhs);
+    }
+
+    template <typename L, typename R>
+    requires(std::is_arithmetic_v<L> && std::is_arithmetic_v<R>)
+    static inline constexpr QBBool OpGt(L lhs, R rhs) noexcept {
+        return ToQBBool(lhs > rhs);
+    }
+
+    template <typename L, typename R>
+    requires(std::is_arithmetic_v<L> && std::is_arithmetic_v<R>)
+    static inline constexpr QBBool OpGe(L lhs, R rhs) noexcept {
+        return ToQBBool(lhs >= rhs);
+    }
+
     template <typename T>
     requires std::is_arithmetic_v<T>
     static inline constexpr T OpEqv(T lhs, T rhs) noexcept {
@@ -29,6 +65,30 @@ namespace QBC {
     requires std::is_arithmetic_v<T>
     static inline constexpr T OpImp(T lhs, T rhs) noexcept {
         return (~lhs) | rhs;
+    }
+
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    static inline constexpr T OpAnd(T lhs, T rhs) noexcept {
+        return lhs & rhs;
+    }
+
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    static inline constexpr T OpOr(T lhs, T rhs) noexcept {
+        return lhs | rhs;
+    }
+
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    static inline constexpr T OpXor(T lhs, T rhs) noexcept {
+        return lhs ^ rhs;
+    }
+
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    static inline constexpr T OpNot(T value) noexcept {
+        return ~value;
     }
 
     template <typename T>
@@ -59,6 +119,24 @@ namespace QBC {
         return value ? static_cast<int64_t>(-1) : static_cast<int64_t>(0);
     }
 
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    static inline constexpr int64_t OpIDiv(T lhs, T rhs) noexcept {
+        return static_cast<int64_t>(lhs) / static_cast<int64_t>(rhs);
+    }
+
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    static inline constexpr int64_t OpMod(T lhs, T rhs) noexcept {
+        return static_cast<int64_t>(lhs) % static_cast<int64_t>(rhs);
+    }
+
+    template <typename T>
+    requires std::is_arithmetic_v<T>
+    static inline T OpPow(T lhs, T rhs) noexcept {
+        return static_cast<T>(std::pow(static_cast<long double>(lhs), static_cast<long double>(rhs)));
+    }
+
     // Random number generator (runtime-only, cannot be constexpr)
     template <typename T>
     requires std::is_floating_point_v<T>
@@ -78,6 +156,18 @@ namespace QBC {
     requires std::is_floating_point_v<T>
     inline T func_arcsec(T value) noexcept {
         return std::acos(static_cast<T>(1.0) / value);
+    }
+
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_acos(T value) noexcept {
+        return std::acos(value);
+    }
+
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_asin(T value) noexcept {
+        return std::asin(value);
     }
 
     template <typename T>
@@ -108,6 +198,42 @@ namespace QBC {
     requires std::is_floating_point_v<T>
     inline T func_coth(T value) noexcept {
         return static_cast<T>(2.0) * std::exp(value) - static_cast<T>(1.0);
+    }
+
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_cos(T value) noexcept {
+        return std::cos(value);
+    }
+
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_sin(T value) noexcept {
+        return std::sin(value);
+    }
+
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_tan(T value) noexcept {
+        return std::tan(value);
+    }
+
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_log(T value) noexcept {
+        return std::log(value);
+    }
+
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_exp(T value) noexcept {
+        return std::exp(value);
+    }
+
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_atn(T value) noexcept {
+        return std::atan(value);
     }
 
     template <typename T>
@@ -168,6 +294,12 @@ namespace QBC {
     requires std::is_floating_point_v<T>
     inline T func_root(T value, T degree) noexcept {
         return std::pow(value, static_cast<T>(1.0) / degree);
+    }
+
+    template <typename T>
+    requires std::is_floating_point_v<T>
+    inline T func_sqr(T value) noexcept {
+        return std::sqrt(value);
     }
 
     // Absolute value: templatized for all arithmetic types
@@ -254,6 +386,46 @@ namespace QBC {
     static inline constexpr uint32_t func_rgb32(int32_t r, int32_t g, int32_t b, int32_t a = 255) noexcept {
         return (static_cast<uint32_t>(a & 0xFF) << 24) | (static_cast<uint32_t>(r & 0xFF) << 16) | (static_cast<uint32_t>(g & 0xFF) << 8) |
                static_cast<uint32_t>(b & 0xFF);
+    }
+
+    static inline constexpr int32_t func_red32(uint32_t color) noexcept {
+        return static_cast<int32_t>((color >> 16) & 0xFF);
+    }
+
+    static inline constexpr int32_t func_green32(uint32_t color) noexcept {
+        return static_cast<int32_t>((color >> 8) & 0xFF);
+    }
+
+    static inline constexpr int32_t func_blue32(uint32_t color) noexcept {
+        return static_cast<int32_t>(color & 0xFF);
+    }
+
+    static inline constexpr int32_t func_alpha32(uint32_t color) noexcept {
+        return static_cast<int32_t>((color >> 24) & 0xFF);
+    }
+
+    static inline constexpr int32_t func_rgb(int32_t, int32_t, int32_t, int32_t) noexcept {
+        return 0;
+    }
+
+    static inline constexpr int32_t func_rgba(int32_t, int32_t, int32_t, int32_t, int32_t) noexcept {
+        return 0;
+    }
+
+    static inline constexpr int32_t func_red(int32_t, int32_t) noexcept {
+        return 0;
+    }
+
+    static inline constexpr int32_t func_green(int32_t, int32_t) noexcept {
+        return 0;
+    }
+
+    static inline constexpr int32_t func_blue(int32_t, int32_t) noexcept {
+        return 0;
+    }
+
+    static inline constexpr int32_t func_alpha(int32_t, int32_t) noexcept {
+        return 255;
     }
 
     // Character from code point: string construction requires runtime

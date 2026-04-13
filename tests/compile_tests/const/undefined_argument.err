@@ -1,4 +1,1 @@
-
-Unexpected element 'UNDEFINED'
-Caused by (or after):
-LINE 3:CONST FOOBAR = 20 OR UNDEFINED
+undefined_argument.bas:3:1: error: CONST value must be a compile-time constant

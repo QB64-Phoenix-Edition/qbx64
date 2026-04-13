@@ -1,4 +1,2 @@
-
-Unexpected element 'OR'
-Caused by (or after):
-LINE 3:CONST FOOBAR = OR
+bad_single_arg.bas:3:16: error: expected expression
+bad_single_arg.bas:3:16: error: unexpected token after CONST expression
