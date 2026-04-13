@@ -83,6 +83,7 @@ namespace QBC {
         StmtPtr ParseLine_(); // LINE INPUT or LINE (graphics)
         StmtPtr ParseOn_();   // ON ERROR / ON event GOSUB
         StmtPtr ParseResume_();
+        StmtPtr ParseError_();
         StmtPtr ParseCommon_();
         StmtPtr ParseData_();
         StmtPtr ParseRead_();
@@ -252,6 +253,8 @@ namespace QBC {
             return ParseOn_();
         case TokenKind::KwResume:
             return ParseResume_();
+        case TokenKind::KwError:
+            return ParseError_();
         case TokenKind::KwRead:
             return ParseRead_();
         case TokenKind::KwRestore:
@@ -1375,13 +1378,44 @@ namespace QBC {
             return false;
         };
 
-        // ON ERROR GOTO label / ON ERROR RESUME NEXT
+        // ON ERROR ...
         if (Match_(TokenKind::KwError) || matchKeywordToken("ERROR")) {
             auto stmt = std::make_unique<OnErrorStmt>();
             stmt->location = start.location;
 
             if (Match_(TokenKind::KwGoto)) {
+                if (Check_(TokenKind::IntegerLiteral) && Peek_().text == "0") {
+                    Advance_();
+                    stmt->mode = OnErrorStmt::Mode::Disable;
+                    return stmt;
+                }
+
+                if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent) || Peek_().IsExt()) {
+                    std::string headUpper = Peek_().text;
+                    for (char &ch : headUpper) {
+                        ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                    }
+
+                    if (headUpper == "_LASTHANDLER") {
+                        Advance_();
+                        stmt->mode = OnErrorStmt::Mode::LastHandler;
+                        return stmt;
+                    }
+
+                    if (headUpper == "_NEWHANDLER") {
+                        Advance_();
+                        stmt->mode = OnErrorStmt::Mode::NewHandler;
+                        if (Check_(TokenKind::IntegerLiteral) || Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent) || Peek_().IsExt()) {
+                            stmt->label = Advance_().text;
+                            return stmt;
+                        }
+                        sink_.Error("expected label or line number after ON ERROR GOTO _NEWHANDLER", Peek_().location);
+                        return stmt;
+                    }
+                }
+
                 if (Check_(TokenKind::IntegerLiteral) || Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
+                    stmt->mode = OnErrorStmt::Mode::GotoLabel;
                     stmt->label = Advance_().text;
                     return stmt;
                 }
@@ -1391,7 +1425,7 @@ namespace QBC {
 
             if (Match_(TokenKind::KwResume) || matchKeywordToken("RESUME")) {
                 if (Match_(TokenKind::KwNext) || matchKeywordToken("NEXT")) {
-                    stmt->resumeNext = true;
+                    stmt->mode = OnErrorStmt::Mode::ResumeNext;
                     return stmt;
                 }
                 sink_.Error("expected NEXT after ON ERROR RESUME", Peek_().location);
@@ -1549,6 +1583,18 @@ namespace QBC {
 
         if (Check_(TokenKind::IntegerLiteral) || Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
             stmt->label = Advance_().text;
+        }
+
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseError_() {
+        Token start = Advance_(); // consume ERROR
+        auto stmt = std::make_unique<ErrorStmt>();
+        stmt->location = start.location;
+
+        if (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon)) {
+            stmt->code = ParseExpr_();
         }
 
         return stmt;

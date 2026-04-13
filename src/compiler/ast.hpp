@@ -662,8 +662,17 @@ namespace QBC {
     };
 
     struct OnErrorStmt final : Stmt {
-        // ON ERROR GOTO label  / ON ERROR RESUME NEXT
-        bool resumeNext = false;
+        enum class Mode {
+            GotoLabel,
+            ResumeNext,
+            NewHandler,
+            LastHandler,
+            Disable
+        };
+
+        // ON ERROR GOTO label / ON ERROR RESUME NEXT / ON ERROR GOTO _NEWHANDLER label
+        // / ON ERROR GOTO _LASTHANDLER / ON ERROR GOTO 0
+        Mode mode = Mode::GotoLabel;
         std::optional<std::string> label;
 
         std::string_view NodeKind() const override {

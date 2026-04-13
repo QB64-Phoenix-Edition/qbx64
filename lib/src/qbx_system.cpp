@@ -17,19 +17,15 @@ namespace QBC {
     }
 
     void error(int32_t code) {
-        TraceLog(LOG_ERROR, "Runtime: error called with code %d", code);
-        if (Graphics::IsActive()) {
-            Graphics::Present();
-            while (!WindowShouldClose()) {
-                Graphics::Present();
-            }
-            Graphics::Cleanup();
+        if (code == 0) {
+            code = 5;
         }
-        std::exit(99);
+        var_int32_new_error = code;
+        var_int32_error_occurred = code;
     }
 
     bool is_error_pending() {
-        return false;
+        return var_int32_new_error != 0;
     }
 
     void evnt(int32_t id, int32_t event, const char *file) {

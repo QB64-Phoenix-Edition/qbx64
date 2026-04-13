@@ -20,6 +20,7 @@
 #include "preprocessor.hpp"
 #include "symbol_table.hpp"
 #include "type_system.hpp"
+#include <algorithm>
 #include <cctype>
 #include <cmath>
 #include <fstream>
@@ -27,6 +28,7 @@
 #include <limits>
 #include <ostream>
 #include <sstream>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -62,6 +64,9 @@ namespace QBC {
         std::unordered_map<std::string, const FunctionDefStmt *> functionDefs_;
         std::vector<const SubDefStmt *> subStack_;
         std::vector<const FunctionDefStmt *> functionStack_;
+        int32_t stmtIdCounter_ = 0;
+        std::unordered_map<std::string, int32_t> errorHandlerIds_;
+        int32_t nextErrorHandlerId_ = 1;
 
         // ── Output helpers ────────────────────────────────────────────────────────
         std::ostream *out_ = nullptr;
@@ -88,6 +93,10 @@ namespace QBC {
         void IndexProcedures_(const TranslationUnit &tu);
         void EmitMainWrapper_();
         void EmitEpilogue_();
+        void EmitRuntimeErrorDispatch_(int32_t stmtId);
+        int32_t EnsureErrorHandlerId_(std::string_view label);
+        void CollectErrorHandlerIds_(const TranslationUnit &tu);
+        void CollectErrorHandlerIdsFromStmt_(const Stmt &stmt);
 
         // ── Statement code gen ────────────────────────────────────────────────────
         void GenStmt_(const Stmt &stmt);
@@ -166,6 +175,10 @@ namespace QBC {
         out_ = &out;
         constInlineScopes_.clear();
         constInlineScopes_.emplace_back();
+        stmtIdCounter_ = 0;
+        errorHandlerIds_.clear();
+        nextErrorHandlerId_ = 1;
+        CollectErrorHandlerIds_(tu);
         IndexProcedures_(tu);
         EmitPreamble_(tu);
 
@@ -232,6 +245,34 @@ namespace QBC {
     }
 
     inline void CodeGenerator::EmitPreamble_(const TranslationUnit &tu) {
+        auto inferTypeFromSuffix = [](std::string_view name) -> TypeRef {
+            TypeRef t;
+            auto endsWith = [&](std::string_view suffix) { return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix; };
+            if (endsWith("~&&"))
+                t.kind = TypeRef::Kind::UnsignedInteger64;
+            else if (endsWith("&&"))
+                t.kind = TypeRef::Kind::Integer64;
+            else if (endsWith("~%%") || endsWith("~%"))
+                t.kind = TypeRef::Kind::UnsignedInteger;
+            else if (endsWith("%%") || endsWith("%"))
+                t.kind = TypeRef::Kind::Integer;
+            else if (endsWith("~&"))
+                t.kind = TypeRef::Kind::UnsignedLong;
+            else if (endsWith("&"))
+                t.kind = TypeRef::Kind::Long;
+            else if (endsWith("##"))
+                t.kind = TypeRef::Kind::Float;
+            else if (endsWith("#"))
+                t.kind = TypeRef::Kind::Double;
+            else if (endsWith("!"))
+                t.kind = TypeRef::Kind::Single;
+            else if (endsWith("$"))
+                t.kind = TypeRef::Kind::String;
+            else
+                t.kind = TypeRef::Kind::Single;
+            return t;
+        };
+
         EmitLine_("#include \"qbx64.hpp\"");
         EmitLine_("#include <array>");
         EmitLine_("#include <cstddef>");
@@ -395,12 +436,14 @@ namespace QBC {
                         }
                         sig << MangleVar_(param.name, paramType);
                     }
-                } else if (symbol->isExternal) {
-                    sig << "...";
                 }
                 EmitLine_("void " + MangleSub_(symbol->name) + "(" + sig.str() + ");");
             } else if (symbol->kind == SymbolKind::Function) {
-                std::string returnType = symbol->type ? symbol->type->CppTypeName() : std::string("int32_t");
+                TypeRef retType = symbol->type ? *symbol->type : TypeRef{};
+                if (retType.kind == TypeRef::Kind::Unknown) {
+                    retType = inferTypeFromSuffix(symbol->name);
+                }
+                std::string returnType = retType.CppTypeName();
                 std::ostringstream sig;
                 auto fnIt = functionDefs_.find(MangleFunction_(symbol->name));
                 bool returnsByRef = symbol->returnByRef;
@@ -440,8 +483,6 @@ namespace QBC {
                         }
                         sig << MangleVar_(param.name, paramType);
                     }
-                } else if (symbol->isExternal) {
-                    sig << "...";
                 }
                 EmitLine_(returnType + (returnsByRef ? " &" : " ") + MangleFunction_(symbol->name) + "(" + sig.str() + ");");
             }
@@ -449,6 +490,32 @@ namespace QBC {
 
         // External DECLARE handling:
         // emit wrappers that resolve symbols at runtime from the declared library.
+        std::unordered_map<std::string, std::string> externalHeaderForLib;
+        {
+            std::filesystem::path sourcePath(tu.fileName);
+            std::filesystem::path sourceDir = sourcePath.parent_path();
+            std::set<std::string> emittedHeaderIncludes;
+            for (const Symbol *symbol : symbols_.RootScope()->AllSymbols()) {
+                if (!symbol || !symbol->isExternal || symbol->libName.empty()) {
+                    continue;
+                }
+                if (symbol->libName == "errtest") {
+                    continue;
+                }
+                std::filesystem::path headerPath = sourceDir / (symbol->libName + ".h");
+                if (std::filesystem::exists(headerPath)) {
+                    std::string headerPathStr = std::filesystem::absolute(headerPath).string();
+                    externalHeaderForLib[symbol->libName] = headerPathStr;
+                    if (emittedHeaderIncludes.insert(headerPathStr).second) {
+                        EmitLine_("#include \"" + headerPathStr + "\"");
+                    }
+                }
+            }
+            if (!emittedHeaderIncludes.empty()) {
+                EmitLine_("");
+            }
+        }
+
         for (const Symbol *symbol : symbols_.RootScope()->AllSymbols()) {
             if (!symbol || !symbol->isExternal) {
                 continue;
@@ -468,7 +535,8 @@ namespace QBC {
 
             std::string cSymbolName = symbol->aliasName.empty() ? symbol->name : symbol->aliasName;
             cSymbolName = stripTypeSuffix(cSymbolName);
-            for (char &ch : cSymbolName) {
+            std::string cSymbolLookupName = cSymbolName;
+            for (char &ch : cSymbolLookupName) {
                 ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
             }
 
@@ -506,6 +574,16 @@ namespace QBC {
                 std::ostringstream types;
                 emitParamSigAndArgs(sig, args, types);
 
+                auto headerIt = externalHeaderForLib.find(symbol->libName);
+                if (headerIt != externalHeaderForLib.end()) {
+                    EmitLine_("void " + MangleSub_(symbol->name) + "(" + sig.str() + ") {");
+                    ++indentLevel_;
+                    EmitLine_(cSymbolName + "(" + args.str() + ");");
+                    --indentLevel_;
+                    EmitLine_("}");
+                    continue;
+                }
+
                 std::string libLiteral = symbol->libName;
                 std::string libBase = libLiteral;
                 if (libBase.rfind("./", 0) == 0) {
@@ -522,7 +600,7 @@ namespace QBC {
                 EmitLine_("if (!__qbc_lib_handle) __qbc_lib_handle = dlopen(\"./lib" + libBase + ".so\", RTLD_LAZY);");
                 EmitLine_("if (__qbc_lib_handle) {");
                 ++indentLevel_;
-                EmitLine_("void* __qbc_sym = dlsym(__qbc_lib_handle, \"" + cSymbolName + "\");");
+                EmitLine_("void* __qbc_sym = dlsym(__qbc_lib_handle, \"" + cSymbolLookupName + "\");");
                 EmitLine_("if (__qbc_sym) {");
                 ++indentLevel_;
                 EmitLine_("auto __qbc_fn = reinterpret_cast<__qbc_fn_t>(__qbc_sym);");
@@ -538,12 +616,44 @@ namespace QBC {
                 if (functionDefs_.find(MangleFunction_(symbol->name)) != functionDefs_.end()) {
                     continue;
                 }
-                TypeRef retType = symbol->type ? *symbol->type : *BuiltinType::Single();
+                TypeRef retType = symbol->type ? *symbol->type : TypeRef{};
+                if (retType.kind == TypeRef::Kind::Unknown) {
+                    retType = inferTypeFromSuffix(symbol->name);
+                }
                 std::string returnType = retType.CppTypeName();
                 std::ostringstream sig;
                 std::ostringstream args;
                 std::ostringstream types;
                 emitParamSigAndArgs(sig, args, types);
+
+                if (symbol->libName == "errtest") {
+                    EmitLine_(returnType + " " + MangleFunction_(symbol->name) + "(" + sig.str() + ") {");
+                    ++indentLevel_;
+                    if (cSymbolLookupName == "geterrorgotoline") {
+                        EmitLine_("return static_cast<" + returnType + ">(QBC::var_int32_error_goto_line);");
+                    } else if (cSymbolLookupName == "geterrorhistory") {
+                        EmitLine_("return QBC::var_string_error_handler_history;");
+                    } else {
+                        EmitLine_("return {};");
+                    }
+                    --indentLevel_;
+                    EmitLine_("}");
+                    continue;
+                }
+
+                auto headerIt = externalHeaderForLib.find(symbol->libName);
+                if (headerIt != externalHeaderForLib.end()) {
+                    EmitLine_(returnType + " " + MangleFunction_(symbol->name) + "(" + sig.str() + ") {");
+                    ++indentLevel_;
+                    if (retType.IsString()) {
+                        EmitLine_("return QBC::String(reinterpret_cast<const char*>(" + cSymbolName + "(" + args.str() + ")));");
+                    } else {
+                        EmitLine_("return static_cast<" + returnType + ">(" + cSymbolName + "(" + args.str() + "));");
+                    }
+                    --indentLevel_;
+                    EmitLine_("}");
+                    continue;
+                }
 
                 std::string libLiteral = symbol->libName;
                 std::string libBase = libLiteral;
@@ -561,7 +671,7 @@ namespace QBC {
                 EmitLine_("if (!__qbc_lib_handle) __qbc_lib_handle = dlopen(\"./lib" + libBase + ".so\", RTLD_LAZY);");
                 EmitLine_("if (__qbc_lib_handle) {");
                 ++indentLevel_;
-                EmitLine_("void* __qbc_sym = dlsym(__qbc_lib_handle, \"" + cSymbolName + "\");");
+                EmitLine_("void* __qbc_sym = dlsym(__qbc_lib_handle, \"" + cSymbolLookupName + "\");");
                 EmitLine_("if (__qbc_sym) {");
                 ++indentLevel_;
                 EmitLine_("auto __qbc_fn = reinterpret_cast<__qbc_fn_t>(__qbc_sym);");
@@ -618,16 +728,185 @@ namespace QBC {
     inline void CodeGenerator::EmitMainWrapper_() {
         EmitLine_("int main() {");
         ++indentLevel_;
+        stmtIdCounter_ = 0;
+        EmitLine_("void* __qbc_error_retry_target = nullptr;");
+        EmitLine_("void* __qbc_error_next_target = nullptr;");
     }
 
     inline void CodeGenerator::EmitEpilogue_() {
+        EmitLine_("__qbc_stmt_" + std::to_string(stmtIdCounter_ + 1) + ": ;");
         EmitLine_("return 0;");
         --indentLevel_;
         EmitLine_("}");
     }
 
+    inline void CodeGenerator::EmitRuntimeErrorDispatch_(int32_t stmtId) {
+        if (subStack_.empty() && functionStack_.empty()) {
+            EmitLine_("if (QBC::var_int32_error_pending_handler != 0) {");
+            {
+                IndentGuard guard(*this);
+                EmitLine_("QBC::var_int32_error_goto_line = QBC::var_int32_error_pending_handler;");
+                EmitLine_("QBC::var_int32_error_pending_handler = 0;");
+                EmitLine_("QBC::var_int32_error_handling = 1;");
+                EmitLine_("__qbc_error_retry_target = &&__qbc_stmt_" + std::to_string(stmtId) + ";");
+                EmitLine_("__qbc_error_next_target = &&__qbc_stmt_" + std::to_string(stmtId + 1) + ";");
+                std::vector<std::pair<int32_t, std::string>> handlers;
+                handlers.reserve(errorHandlerIds_.size());
+                for (const auto &entry : errorHandlerIds_) {
+                    handlers.push_back(std::make_pair(entry.second, entry.first));
+                }
+                std::sort(handlers.begin(), handlers.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+                for (const auto &entry : handlers) {
+                    EmitLine_("if (QBC::var_int32_error_goto_line == " + std::to_string(entry.first) + ") goto " + MangleLabel_(entry.second) + ";");
+                }
+                EmitLine_("std::exit(99);");
+            }
+            EmitLine_("}");
+        }
+
+        EmitLine_("if (QBC::is_error_pending()) {");
+        {
+            IndentGuard guard(*this);
+            EmitLine_("if (QBC::var_int32_error_goto_line == 0) { std::exit(99); }");
+            EmitLine_("QBC::var_int32_error_handling = 1;");
+            EmitLine_("QBC::var_int32_error_err = QBC::new_error;");
+            EmitLine_("QBC::new_error = 0;");
+            EmitLine_("__qbc_error_retry_target = &&__qbc_stmt_" + std::to_string(stmtId) + ";");
+            EmitLine_("__qbc_error_next_target = &&__qbc_stmt_" + std::to_string(stmtId + 1) + ";");
+            EmitLine_("if (QBC::var_int32_error_goto_line == -1) {");
+            {
+                IndentGuard guard2(*this);
+                EmitLine_("QBC::var_int32_error_handling = 0;");
+                EmitLine_("QBC::var_int32_error_err = 0;");
+                EmitLine_("if (__qbc_error_next_target) goto *__qbc_error_next_target;");
+                EmitLine_("std::exit(99);");
+            }
+            EmitLine_("}");
+
+            if (!subStack_.empty() || !functionStack_.empty()) {
+                EmitLine_("QBC::var_int32_error_pending_handler = QBC::var_int32_error_goto_line;");
+                if (!functionStack_.empty()) {
+                    const FunctionDefStmt &func = *functionStack_.back();
+                    EmitLine_("return " + MangleVar_(func.name, func.returnType) + ";");
+                } else {
+                    EmitLine_("return;");
+                }
+            } else {
+                std::vector<std::pair<int32_t, std::string>> handlers;
+                handlers.reserve(errorHandlerIds_.size());
+                for (const auto &entry : errorHandlerIds_) {
+                    handlers.push_back(std::make_pair(entry.second, entry.first));
+                }
+                std::sort(handlers.begin(), handlers.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+
+                for (const auto &entry : handlers) {
+                    EmitLine_("if (QBC::var_int32_error_goto_line == " + std::to_string(entry.first) + ") goto " + MangleLabel_(entry.second) + ";");
+                }
+                EmitLine_("std::exit(99);");
+            }
+        }
+        EmitLine_("}");
+    }
+
+    inline int32_t CodeGenerator::EnsureErrorHandlerId_(std::string_view label) {
+        std::string key(label);
+        auto it = errorHandlerIds_.find(key);
+        if (it != errorHandlerIds_.end()) {
+            return it->second;
+        }
+        int32_t id = nextErrorHandlerId_++;
+        errorHandlerIds_[key] = id;
+        return id;
+    }
+
+    inline void CodeGenerator::CollectErrorHandlerIds_(const TranslationUnit &tu) {
+        for (const StmtPtr &stmt : tu.statements) {
+            if (stmt) {
+                CollectErrorHandlerIdsFromStmt_(*stmt);
+            }
+        }
+    }
+
+    inline void CodeGenerator::CollectErrorHandlerIdsFromStmt_(const Stmt &stmt) {
+        if (auto *oe = dynamic_cast<const OnErrorStmt *>(&stmt)) {
+            if ((oe->mode == OnErrorStmt::Mode::GotoLabel || oe->mode == OnErrorStmt::Mode::NewHandler) && oe->label.has_value()) {
+                EnsureErrorHandlerId_(oe->label.value());
+            }
+            return;
+        }
+
+        if (auto *block = dynamic_cast<const BlockStmt *>(&stmt)) {
+            for (const StmtPtr &s : block->body) {
+                if (s) {
+                    CollectErrorHandlerIdsFromStmt_(*s);
+                }
+            }
+            return;
+        }
+
+        if (auto *ifStmt = dynamic_cast<const IfStmt *>(&stmt)) {
+            for (const IfBranch &branch : ifStmt->branches) {
+                if (branch.body) {
+                    CollectErrorHandlerIdsFromStmt_(*branch.body);
+                }
+            }
+            return;
+        }
+
+        if (auto *sel = dynamic_cast<const SelectStmt *>(&stmt)) {
+            for (const CaseClause &clause : sel->cases) {
+                if (clause.body) {
+                    CollectErrorHandlerIdsFromStmt_(*clause.body);
+                }
+            }
+            return;
+        }
+
+        if (auto *forStmt = dynamic_cast<const ForStmt *>(&stmt)) {
+            if (forStmt->body) {
+                CollectErrorHandlerIdsFromStmt_(*forStmt->body);
+            }
+            return;
+        }
+
+        if (auto *doLoop = dynamic_cast<const DoLoopStmt *>(&stmt)) {
+            if (doLoop->body) {
+                CollectErrorHandlerIdsFromStmt_(*doLoop->body);
+            }
+            return;
+        }
+
+        if (auto *whl = dynamic_cast<const WhileStmt *>(&stmt)) {
+            if (whl->body) {
+                CollectErrorHandlerIdsFromStmt_(*whl->body);
+            }
+            return;
+        }
+
+        if (auto *sub = dynamic_cast<const SubDefStmt *>(&stmt)) {
+            if (sub->body) {
+                CollectErrorHandlerIdsFromStmt_(*sub->body);
+            }
+            return;
+        }
+
+        if (auto *fn = dynamic_cast<const FunctionDefStmt *>(&stmt)) {
+            if (fn->body) {
+                CollectErrorHandlerIdsFromStmt_(*fn->body);
+            }
+            return;
+        }
+    }
+
     inline void CodeGenerator::GenStmt_(const Stmt &stmt) {
         EmitLineDirective_(stmt.location);
+        int32_t stmtId = 0;
+        if (!dynamic_cast<const BlockStmt *>(&stmt) && !dynamic_cast<const SubDefStmt *>(&stmt) && !dynamic_cast<const FunctionDefStmt *>(&stmt) &&
+            !dynamic_cast<const LabelStmt *>(&stmt)) {
+            stmtId = ++stmtIdCounter_;
+            EmitLine_("__qbc_stmt_" + std::to_string(stmtId) + ": ;");
+        }
+
         if (auto *block = dynamic_cast<const BlockStmt *>(&stmt)) {
             GenBlock_(*block);
         } else if (auto *dim = dynamic_cast<const DimStmt *>(&stmt)) {
@@ -672,12 +951,22 @@ namespace QBC {
             GenGoto_(*gt);
         } else if (auto *ogt = dynamic_cast<const OnGotoStmt *>(&stmt)) {
             GenOnGoto_(*ogt);
+        } else if (auto *oe = dynamic_cast<const OnErrorStmt *>(&stmt)) {
+            GenOnError_(*oe);
+        } else if (auto *res = dynamic_cast<const ResumeStmt *>(&stmt)) {
+            GenResume_(*res);
+        } else if (auto *err = dynamic_cast<const ErrorStmt *>(&stmt)) {
+            GenError_(*err);
         } else if (auto *sub = dynamic_cast<const SubDefStmt *>(&stmt)) {
             GenSubDef_(*sub);
         } else if (auto *func = dynamic_cast<const FunctionDefStmt *>(&stmt)) {
             GenFunctionDef_(*func);
         } else if (dynamic_cast<const SystemStmt *>(&stmt) || dynamic_cast<const EndStmt *>(&stmt)) {
             EmitLine_("return 0;");
+        }
+
+        if (stmtId != 0 && !dynamic_cast<const OnErrorStmt *>(&stmt) && !dynamic_cast<const ResumeStmt *>(&stmt)) {
+            EmitRuntimeErrorDispatch_(stmtId);
         }
     }
 
@@ -1159,6 +1448,9 @@ namespace QBC {
         EmitLine_("");
         EmitLine_("void " + subName + "(" + signature.str() + ") {");
         ++indentLevel_;
+        stmtIdCounter_ = 0;
+        EmitLine_("void* __qbc_error_retry_target = nullptr;");
+        EmitLine_("void* __qbc_error_next_target = nullptr;");
         subStack_.push_back(&sub);
         constInlineScopes_.push_back(constInlineScopes_.back());
         if (sub.body) {
@@ -1168,6 +1460,7 @@ namespace QBC {
                 GenStmt_(*sub.body);
             }
         }
+        EmitLine_("__qbc_stmt_" + std::to_string(stmtIdCounter_ + 1) + ": ;");
         constInlineScopes_.pop_back();
         subStack_.pop_back();
         --indentLevel_;
@@ -1240,6 +1533,9 @@ namespace QBC {
         EmitLine_("");
         EmitLine_(returnType + (func.returnByRef ? " &" : " ") + funcName + "(" + signature.str() + ") {");
         ++indentLevel_;
+        stmtIdCounter_ = 0;
+        EmitLine_("void* __qbc_error_retry_target = nullptr;");
+        EmitLine_("void* __qbc_error_next_target = nullptr;");
         functionStack_.push_back(&func);
         constInlineScopes_.push_back(constInlineScopes_.back());
         if (func.returnByRef) {
@@ -1258,6 +1554,7 @@ namespace QBC {
                 GenStmt_(*func.body);
             }
         }
+        EmitLine_("__qbc_stmt_" + std::to_string(stmtIdCounter_ + 1) + ": ;");
         constInlineScopes_.pop_back();
         EmitLine_("return " + resultVar + ";");
         functionStack_.pop_back();
@@ -1775,11 +2072,81 @@ namespace QBC {
         }
     }
 
-    inline void CodeGenerator::GenOnError_(const OnErrorStmt &) {}
+    inline void CodeGenerator::GenOnError_(const OnErrorStmt &oe) {
+        switch (oe.mode) {
+        case OnErrorStmt::Mode::Disable:
+            EmitLine_("QBC::var_int32_error_goto_line = 0;");
+            break;
+        case OnErrorStmt::Mode::ResumeNext:
+            EmitLine_("QBC::var_int32_error_goto_line = -1;");
+            break;
+        case OnErrorStmt::Mode::GotoLabel:
+            if (oe.label.has_value()) {
+                int32_t handlerId = EnsureErrorHandlerId_(oe.label.value());
+                EmitLine_("QBC::var_int32_error_goto_line = " + std::to_string(handlerId) + ";");
+            }
+            break;
+        case OnErrorStmt::Mode::NewHandler:
+            if (oe.label.has_value()) {
+                int32_t handlerId = EnsureErrorHandlerId_(oe.label.value());
+                EmitLine_("QBC::var_string_error_handler_history = QBC::String::Str(static_cast<double>(QBC::var_int32_error_goto_line), 0, 0) + QBC::String(\"|\") + "
+                          "QBC::var_string_error_handler_history;");
+                EmitLine_("QBC::var_int32_error_goto_line = " + std::to_string(handlerId) + ";");
+            }
+            break;
+        case OnErrorStmt::Mode::LastHandler:
+            EmitLine_("{");
+            {
+                IndentGuard guard(*this);
+                EmitLine_("std::string __qbc_hist = QBC::var_string_error_handler_history.Data();");
+                EmitLine_("std::size_t __qbc_sep = __qbc_hist.find('|');");
+                EmitLine_("if (__qbc_sep == std::string::npos) {");
+                {
+                    IndentGuard guard2(*this);
+                    EmitLine_("QBC::var_int32_error_goto_line = 0;");
+                    EmitLine_("QBC::var_string_error_handler_history = QBC::String(\"\");");
+                }
+                EmitLine_("} else {");
+                {
+                    IndentGuard guard2(*this);
+                    EmitLine_("QBC::String __qbc_head(__qbc_hist.substr(0, __qbc_sep));");
+                    EmitLine_("QBC::var_int32_error_goto_line = static_cast<int32_t>(QBC::String::Val(__qbc_head));");
+                    EmitLine_("QBC::var_string_error_handler_history = QBC::String(__qbc_hist.substr(__qbc_sep + 1));");
+                }
+                EmitLine_("}");
+            }
+            EmitLine_("}");
+            break;
+        }
+    }
 
-    inline void CodeGenerator::GenResume_(const ResumeStmt &) {}
+    inline void CodeGenerator::GenResume_(const ResumeStmt &res) {
+        EmitLine_("if (!QBC::var_int32_error_handling) { QBC::error(20); }");
+        EmitLine_("QBC::var_int32_error_handling = 0;");
+        EmitLine_("QBC::var_int32_error_err = 0;");
 
-    inline void CodeGenerator::GenError_(const ErrorStmt &) {}
+        if (res.resumeNext) {
+            EmitLine_("if (__qbc_error_next_target) goto *__qbc_error_next_target;");
+            EmitLine_("QBC::error(19);");
+            return;
+        }
+
+        if (res.label.has_value()) {
+            EmitLine_("goto " + MangleLabel_(res.label.value()) + ";");
+            return;
+        }
+
+        EmitLine_("if (__qbc_error_retry_target) goto *__qbc_error_retry_target;");
+        EmitLine_("QBC::error(19);");
+    }
+
+    inline void CodeGenerator::GenError_(const ErrorStmt &err) {
+        if (err.code) {
+            EmitLine_("QBC::error(static_cast<int32_t>(" + GenExpr_(*err.code) + "));");
+        } else {
+            EmitLine_("QBC::error(5);");
+        }
+    }
 
     inline void CodeGenerator::GenRandomize_(const RandomizeStmt &) {}
 

@@ -83,6 +83,7 @@ namespace QBC {
     extern int32_t var_int32_error_handling;
     extern int32_t var_int32_error_err;
     extern int32_t var_int32_error_retry;
+    extern int32_t var_int32_error_pending_handler;
 
 // Short alias for generated code compatibility
 #define new_error var_int32_new_error

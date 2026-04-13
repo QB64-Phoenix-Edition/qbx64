@@ -23,6 +23,7 @@ namespace QBC {
     int32_t var_int32_error_handling = 0;
     int32_t var_int32_error_err = 0;
     int32_t var_int32_error_retry = 0;
+    int32_t var_int32_error_pending_handler = 0;
 
     // DataStore implementation
     std::vector<std::any> DataStore::m_data;
@@ -42,6 +43,7 @@ namespace QBC {
 
 } // namespace QBC
 
+#ifdef QBX64_BUILD_STANDALONE_MAIN
 extern "C" void qbx_init_globals();
 extern "C" void qbx_main();
 
@@ -53,3 +55,4 @@ int main(int argc, char *argv[]) {
     qbx_main();
     return 0;
 }
+#endif
