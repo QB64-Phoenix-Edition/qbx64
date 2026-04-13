@@ -522,7 +522,14 @@ namespace QBC {
     }
 
     inline bool SemanticAnalyzer::CheckLvalue_(const Expr &expr) {
-        if (dynamic_cast<const VariableExpr *>(&expr) || dynamic_cast<const IndexExpr *>(&expr) || dynamic_cast<const MemberExpr *>(&expr)) {
+        if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
+            if (Symbol *symbol = symbols_.Lookup(var->name)) {
+                return symbol->kind != SymbolKind::Constant;
+            }
+            return true;
+        }
+
+        if (dynamic_cast<const IndexExpr *>(&expr) || dynamic_cast<const MemberExpr *>(&expr)) {
             return true;
         }
 
@@ -569,16 +576,6 @@ namespace QBC {
         if (call.args.size() > symbol->params.size()) {
             sink_.Error("Too many arguments for call", call.location);
             return;
-        }
-
-        for (size_t i = 0; i < call.args.size(); ++i) {
-            if (i >= symbol->params.size()) {
-                break;
-            }
-            const ParamSpec &param = symbol->params[i];
-            if (!param.byVal && call.args[i] && !CheckLvalue_(*call.args[i])) {
-                sink_.Error("BYREF argument must be assignable expression", call.location);
-            }
         }
 
         for (size_t i = call.args.size(); i < symbol->params.size(); ++i) {
@@ -1057,16 +1054,6 @@ namespace QBC {
                 sink_.Error("Too many arguments for call", call.location);
                 call.type = symbol->type ? symbol->type : BuiltinType::Single();
                 return;
-            }
-
-            for (size_t i = 0; i < call.args.size(); ++i) {
-                if (i >= symbol->params.size()) {
-                    break;
-                }
-                const ParamSpec &param = symbol->params[i];
-                if (!param.byVal && call.args[i] && !CheckLvalue_(*call.args[i])) {
-                    sink_.Error("BYREF argument must be assignable expression", call.location);
-                }
             }
 
             for (size_t i = call.args.size(); i < symbol->params.size(); ++i) {

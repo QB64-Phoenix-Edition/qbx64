@@ -139,6 +139,7 @@ namespace QBC {
         std::string GenIndex_(const IndexExpr &idx);
         std::string GenMember_(const MemberExpr &mem);
         std::string GenCast_(const CastExpr &cast);
+        bool IsAssignableExpr_(const Expr &expr) const;
         bool TryResolveLenTypeToken_(std::string_view token, TypeRef &out) const;
         std::string LenTypeSizeExpr_(const TypeRef &type) const;
 
@@ -1180,6 +1181,54 @@ namespace QBC {
         size_t argCount = call.args.size();
         size_t targetCount = subDef ? subDef->params.size() : argCount;
 
+        bool needsByRefTemps = false;
+        if (subDef) {
+            for (size_t i = 0; i < argCount && i < subDef->params.size(); ++i) {
+                const ParamDecl &param = subDef->params[i];
+                if (!param.byVal && call.args[i] && !IsAssignableExpr_(*call.args[i])) {
+                    needsByRefTemps = true;
+                    break;
+                }
+            }
+        }
+
+        if (needsByRefTemps) {
+            EmitLine_("([&]() {");
+            ++indentLevel_;
+
+            std::ostringstream callExpr;
+            callExpr << subName << "(";
+            for (size_t i = 0; i < targetCount; ++i) {
+                if (i) {
+                    callExpr << ", ";
+                }
+
+                if (i < argCount) {
+                    if (subDef && i < subDef->params.size() && !subDef->params[i].byVal && call.args[i] && !IsAssignableExpr_(*call.args[i])) {
+                        TypeRef tempType = subDef->params[i].type;
+                        if (tempType.kind == TypeRef::Kind::Unknown) {
+                            tempType.kind = TypeRef::Kind::Single;
+                        }
+                        std::string tempName = "__qbc_byref_tmp_" + std::to_string(++tempCounter_);
+                        EmitLine_(tempType.CppTypeName() + " " + tempName + " = " + GenExpr_(*call.args[i]) + ";");
+                        callExpr << tempName;
+                    } else {
+                        callExpr << GenExpr_(*call.args[i]);
+                    }
+                } else if (subDef && subDef->params[i].defaultValue) {
+                    callExpr << GenExpr_(*subDef->params[i].defaultValue);
+                } else {
+                    sink_.Error("missing argument for SUB call", call.location);
+                    callExpr << "{}";
+                }
+            }
+            callExpr << ");";
+            EmitLine_(callExpr.str());
+            --indentLevel_;
+            EmitLine_("}());");
+            return;
+        }
+
         ss << subName << "(";
         for (size_t i = 0; i < targetCount; ++i) {
             if (i) {
@@ -1734,6 +1783,57 @@ namespace QBC {
         size_t argCount = call.args.size();
         size_t targetCount = fnDef ? fnDef->params.size() : argCount;
 
+        bool needsByRefTemps = false;
+        if (fnDef) {
+            for (size_t i = 0; i < argCount && i < fnDef->params.size(); ++i) {
+                const ParamDecl &param = fnDef->params[i];
+                if (!param.byVal && call.args[i] && !IsAssignableExpr_(*call.args[i])) {
+                    needsByRefTemps = true;
+                    break;
+                }
+            }
+        }
+
+        if (needsByRefTemps) {
+            std::ostringstream lambda;
+            std::unordered_map<size_t, std::string> byRefTemps;
+            lambda << "([&]() { ";
+            for (size_t i = 0; i < argCount && fnDef && i < fnDef->params.size(); ++i) {
+                const ParamDecl &param = fnDef->params[i];
+                if (!param.byVal && call.args[i] && !IsAssignableExpr_(*call.args[i])) {
+                    TypeRef tempType = param.type;
+                    if (tempType.kind == TypeRef::Kind::Unknown) {
+                        tempType.kind = TypeRef::Kind::Single;
+                    }
+                    std::string tempName = "__qbc_byref_tmp_" + std::to_string(++tempCounter_);
+                    byRefTemps.emplace(i, tempName);
+                    lambda << tempType.CppTypeName() << " " << tempName << " = " << GenExpr_(*call.args[i]) << "; ";
+                }
+            }
+
+            lambda << "return " << funcName << "(";
+            for (size_t i = 0; i < targetCount; ++i) {
+                if (i) {
+                    lambda << ", ";
+                }
+                if (i < argCount) {
+                    auto tempIt = byRefTemps.find(i);
+                    if (tempIt != byRefTemps.end()) {
+                        lambda << tempIt->second;
+                    } else {
+                        lambda << GenExpr_(*call.args[i]);
+                    }
+                } else if (fnDef && fnDef->params[i].defaultValue) {
+                    lambda << GenExpr_(*fnDef->params[i].defaultValue);
+                } else {
+                    sink_.Error("missing argument for FUNCTION call", call.location);
+                    lambda << "{}";
+                }
+            }
+            lambda << "); }())";
+            return lambda.str();
+        }
+
         ss << funcName << "(";
         for (size_t i = 0; i < targetCount; ++i) {
             if (i) {
@@ -1774,6 +1874,31 @@ namespace QBC {
 
     inline std::string CodeGenerator::GenCast_(const CastExpr &cast) {
         return "static_cast<" + cast.targetType.CppTypeName() + ">(" + GenExpr_(*cast.inner) + ")";
+    }
+
+    inline bool CodeGenerator::IsAssignableExpr_(const Expr &expr) const {
+        if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
+            if (Symbol *symbol = symbols_.Lookup(var->name)) {
+                return symbol->kind != SymbolKind::Constant;
+            }
+            return true;
+        }
+
+        if (dynamic_cast<const IndexExpr *>(&expr) || dynamic_cast<const MemberExpr *>(&expr)) {
+            return true;
+        }
+
+        if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
+            if (Symbol *symbol = symbols_.Lookup(call->name)) {
+                if (symbol->kind == SymbolKind::Array) {
+                    return true;
+                }
+            }
+            if (Symbol *symbol = symbols_.LookupSubOrFunction(call->name)) {
+                return symbol->kind == SymbolKind::Function && symbol->returnByRef;
+            }
+        }
+        return false;
     }
 
     inline std::string CodeGenerator::CanonicalConstName_(std::string_view name) {
