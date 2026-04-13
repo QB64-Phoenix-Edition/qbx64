@@ -23,7 +23,6 @@ namespace QBC {
     int32_t var_int32_error_handling = 0;
     int32_t var_int32_error_err = 0;
     int32_t var_int32_error_retry = 0;
-    int32_t var_int32_error_pending_handler = 0;
 
     // DataStore implementation
     std::vector<std::any> DataStore::m_data;
