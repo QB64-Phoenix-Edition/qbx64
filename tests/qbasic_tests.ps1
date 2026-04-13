@@ -9,13 +9,11 @@ param(
 
 . (Join-Path $PSScriptRoot "colors.ps1")
 
-$PREFIX = "QBasic"
+$PREFIX = "qbasic"
 $ROOT_DIR = Split-Path $PSScriptRoot -Parent
 $RESULTS_DIR = Join-Path $ROOT_DIR "tests/results/$PREFIX"
-$EXES_DIR = Join-Path $ROOT_DIR "tests/exes/$PREFIX"
 
 New-Item -ItemType Directory -Path $RESULTS_DIR -Force | Out-Null
-New-Item -ItemType Directory -Path $EXES_DIR -Force | Out-Null
 
 if ([System.IO.Path]::IsPathRooted($QB64)) {
     $QB64_PATH = $QB64
@@ -66,18 +64,11 @@ $sources += Get-ChildItem (Join-Path $ROOT_DIR "tests/qbasic_testcases/misc") -F
 foreach ($sourceFile in $sources) {
     $test = [System.IO.Path]::GetFileNameWithoutExtension($sourceFile.Name)
 
-    $tempDir = Join-Path $ROOT_DIR "internal/temp"
-    if (Test-Path $tempDir) {
-        Remove-Item (Join-Path $tempDir "*") -Force -ErrorAction SilentlyContinue
-    }
-
     $compileResult = Join-Path $RESULTS_DIR "$test-compile_result.txt"
-    $exePath = Join-Path $EXES_DIR "$test-output$EXE_SUFFIX"
+    $exePath = Join-Path $RESULTS_DIR "$test - output$EXE_SUFFIX"
 
     & $QB64_PATH -x -z1 $sourceFile.FullName -o $exePath 2>&1 | Out-File $compileResult
     $ERR = $LASTEXITCODE
-
-    cp_if_exists (Join-Path $ROOT_DIR "internal/temp/compilelog.txt") (Join-Path $RESULTS_DIR "$test-compilelog.txt")
 
     $script:TEST_COUNT++
     if ($ERR -eq 0) {

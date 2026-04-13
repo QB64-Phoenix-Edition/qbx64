@@ -18,7 +18,7 @@ param(
 # Sourcing assert and colors
 . (Join-Path (Split-Path $PSCommandPath -Parent) "colors.ps1")
 
-$PREFIX = "Compilation"
+$PREFIX = "compilation"
 
 # Resolve ROOT_DIR (parent of tests directory)
 $ROOT_DIR = Split-Path (Split-Path $PSCommandPath -Parent) -Parent
@@ -150,11 +150,6 @@ foreach ($testFile in $testFiles) {
     }
     
     $ERR = $LASTEXITCODE
-    
-    # Copy compilelog if it exists
-    $sourceLog = Join-Path $ROOT_DIR "internal\temp\compilelog.txt"
-    $destLog = Join-Path $RESULTS_DIR "$testCategory-$testName-compilelog.txt"
-    cp_if_exists $sourceLog $destLog
     
     if ($testType -eq "success") {
         # Check compilation success

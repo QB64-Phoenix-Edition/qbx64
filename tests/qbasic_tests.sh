@@ -1,15 +1,13 @@
 #!/bin/bash
 # Arg 1: qb54 location
 
-PREFIX="QBasic"
+PREFIX="qbasic"
 
-ROOT_DIR=$(cd "$(dirname "$0")/.." && pwd)
+ROOT_DIR=$(cd "$(dirname "$0")/..&& pwd)
 
 RESULTS_DIR="$ROOT_DIR/tests/results/$PREFIX"
-EXES_DIR="$ROOT_DIR/tests/exes/$PREFIX"
 
 mkdir -p "$RESULTS_DIR"
-mkdir -p "$EXES_DIR"
 
 QB64=$1
 
@@ -52,12 +50,8 @@ do
 
     TESTCASE=$test
 
-    # Clear out repo temp folder before next compile, avoids stale debug artifacts.
-    rm -fr "$ROOT_DIR/internal/temp"/*
-
-    "$QB64_PATH" -x -z1 "$sourceFile" -o "$EXES_DIR/$test-output$EXE_SUFFIX" >"$RESULTS_DIR/$test-compile_result.txt" 2>&1
+    "$QB64_PATH" -x -z1 "$sourceFile" -o "$RESULTS_DIR/$test - output$EXE_SUFFIX" >"$RESULTS_DIR/$test-compile_result.txt" 2>&1
     ERR=$?
-    cp_if_exists "$ROOT_DIR/internal/temp/compilelog.txt" "$RESULTS_DIR/$test-compilelog.txt"
 
     (exit $ERR)
     assert_success_named "Compile" "Compilation Error:" show_failure "$test"

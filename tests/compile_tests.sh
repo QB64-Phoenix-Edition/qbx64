@@ -2,7 +2,7 @@
 # Arg 1: qb64 location
 # Arg 2: Optional category to test
 
-PREFIX="Compilation"
+PREFIX="compilation"
 
 ROOT_DIR=$(cd "$(dirname "$0")/.." && pwd)
 
@@ -82,9 +82,6 @@ do
         testType="error"
     fi
 
-    # Clear out repo temp folder before next compile, avoids stale debug artifacts.
-    rm -fr "$ROOT_DIR/internal/temp"/*
-
     # Clean up existing EXE, so we don't use it by accident
     rm -f "$EXE"*
 
@@ -117,8 +114,6 @@ do
 
         popd >/dev/null
     fi
-
-    cp_if_exists "$ROOT_DIR/internal/temp/compilelog.txt" "$RESULTS_DIR/$category-$testName-compilelog.txt"
 
     if [ "$testType" == "success" ]; then
         (exit $ERR)
