@@ -74,7 +74,7 @@ foreach ($sourceFile in $sources) {
     $compileResult = Join-Path $RESULTS_DIR "$test-compile_result.txt"
     $exePath = Join-Path $EXES_DIR "$test-output$EXE_SUFFIX"
 
-    & $QB64_PATH -x $sourceFile.FullName -o $exePath 2>&1 | Out-File $compileResult
+    & $QB64_PATH -x -z1 $sourceFile.FullName -o $exePath 2>&1 | Out-File $compileResult
     $ERR = $LASTEXITCODE
 
     cp_if_exists (Join-Path $ROOT_DIR "internal/temp/compilelog.txt") (Join-Path $RESULTS_DIR "$test-compilelog.txt")

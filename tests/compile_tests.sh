@@ -105,14 +105,14 @@ do
 
     if [ "$compileFromBase" == "y" ]; then
         # -m and -q make sure that we get predictable results
-        "$QB64_PATH" "-f:OptimizeCppProgram=true" "-f:StripDebugSymbols=false" $compilerFlags -q -m -x "$ROOT_DIR/tests/compile_tests/$category/$testName.bas" -o "$EXE" >"$compileResultOutput" 2>&1
+        "$QB64_PATH" "-f:OptimizeCppProgram=true" "-f:StripDebugSymbols=false" $compilerFlags -q -m -x -z1 "$ROOT_DIR/tests/compile_tests/$category/$testName.bas" -o "$EXE" >"$compileResultOutput" 2>&1
         ERR=$?
     else
         pushd . >/dev/null
         cd "$ROOT_DIR/tests/compile_tests/$category"
 
         # -m and -q make sure that we get predictable results
-        "$QB64_PATH" "-f:OptimizeCppProgram=true" "-f:StripDebugSymbols=false" $compilerFlags -q -m -x "$testName.bas" -o "$EXE" >"$compileResultOutput" 2>&1
+        "$QB64_PATH" "-f:OptimizeCppProgram=true" "-f:StripDebugSymbols=false" $compilerFlags -q -m -x -z1 "$testName.bas" -o "$EXE" >"$compileResultOutput" 2>&1
         ERR=$?
 
         popd >/dev/null

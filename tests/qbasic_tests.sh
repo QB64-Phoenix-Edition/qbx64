@@ -55,7 +55,7 @@ do
     # Clear out repo temp folder before next compile, avoids stale debug artifacts.
     rm -fr "$ROOT_DIR/internal/temp"/*
 
-    "$QB64_PATH" -x "$sourceFile" -o "$EXES_DIR/$test-output$EXE_SUFFIX" >"$RESULTS_DIR/$test-compile_result.txt" 2>&1
+    "$QB64_PATH" -x -z1 "$sourceFile" -o "$EXES_DIR/$test-output$EXE_SUFFIX" >"$RESULTS_DIR/$test-compile_result.txt" 2>&1
     ERR=$?
     cp_if_exists "$ROOT_DIR/internal/temp/compilelog.txt" "$RESULTS_DIR/$test-compilelog.txt"
 

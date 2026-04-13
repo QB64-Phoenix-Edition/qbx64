@@ -140,12 +140,12 @@ foreach ($testFile in $testFiles) {
     
     $compileResultOutput = Join-Path $RESULTS_DIR "$testCategory-$testName-compile_result.txt"
     
-    # Run compilation
+    # Run compilation and preserve generated C++ next to test output.
     if ($compileFromBase) {
-        & $QB64_PATH -f:OptimizeCppProgram=true -f:StripDebugSymbols=false @compilerFlags -q -m -x $testFile -o $EXE 2>&1 | Out-File $compileResultOutput
+        & $QB64_PATH -f:OptimizeCppProgram=true -f:StripDebugSymbols=false @compilerFlags -q -m -x -z1 $testFile -o $EXE 2>&1 | Out-File $compileResultOutput
     } else {
         Push-Location (Split-Path $testFile -Parent)
-        & $QB64_PATH -f:OptimizeCppProgram=true -f:StripDebugSymbols=false @compilerFlags -q -m -x (Split-Path $testFile -Leaf) -o $EXE 2>&1 | Out-File $compileResultOutput
+        & $QB64_PATH -f:OptimizeCppProgram=true -f:StripDebugSymbols=false @compilerFlags -q -m -x -z1 (Split-Path $testFile -Leaf) -o $EXE 2>&1 | Out-File $compileResultOutput
         Pop-Location
     }
     
