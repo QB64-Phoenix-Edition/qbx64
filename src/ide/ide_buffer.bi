@@ -183,22 +183,31 @@ END SUB
 FUNCTION IDEBuffer_LoadPath%% (filePath AS STRING)
     DIM fileText AS STRING
     DIM errText AS STRING
+    DIM probeText AS STRING
     DIM readOut AS STRING
     DIM formatId AS LONG
+    DIM neededChars AS LONG
     DIM readCount AS LONG
 
-    readOut = SPACE$(1024 * 1024)
-    errText = SPACE$(1024)
-    readCount = QBC_ReadSourceFile(filePath, readOut, LEN(readOut), formatId, errText, LEN(errText))
-    IF readCount >= 0 THEN
-        IF readCount > 0 THEN
-            fileText = LEFT$(readOut, readCount)
+    neededChars = QBC_ReadSourceFile(filePath, probeText, 0, formatId, errText, 0)
+    IF neededChars >= 0 THEN
+        IF neededChars > 0 THEN
+            readOut = SPACE$(neededChars + 1)
         ELSE
-            fileText = ""
+            readOut = SPACE$(1)
         END IF
-        IDEBuffer_LoadText fileText, filePath, _FALSE
-        IDEBuffer_LoadPath = _TRUE
-        EXIT FUNCTION
+
+        readCount = QBC_ReadSourceFile(filePath, readOut, LEN(readOut), formatId, errText, 0)
+        IF readCount >= 0 THEN
+            IF readCount > 0 THEN
+                fileText = LEFT$(readOut, readCount)
+            ELSE
+                fileText = ""
+            END IF
+            IDEBuffer_LoadText fileText, filePath, _FALSE
+            IDEBuffer_LoadPath = _TRUE
+            EXIT FUNCTION
+        END IF
     END IF
 
     fileText = _READFILE$(filePath)
