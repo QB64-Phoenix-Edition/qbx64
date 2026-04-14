@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "qb45_decoder.hpp"
+
 #include <cctype>
 #include <cmath>
 #include <cstdint>
@@ -57,7 +59,8 @@ namespace QBC {
             if (LooksLikeQuickBinary_(bytes)) {
                 out.format = SourceFormat::QuickBinary;
                 std::string quickText;
-                if (DecodeTokenizedProgram_(bytes, 4, quickText)) {
+                Qb45Decoder decoder;
+                if (decoder.Decode(bytes, quickText)) {
                     out.ok = true;
                     out.text = std::move(quickText);
                     return out;
