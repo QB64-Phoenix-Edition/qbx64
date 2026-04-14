@@ -924,9 +924,20 @@ namespace QBC {
 
             std::string line;
             bool emitted = false;
+            bool needBlankAfterDoUntil = false;
             while (ReadLine_(line)) {
                 line.erase(std::remove(line.begin(), line.end(), '\r'), line.end());
                 line.erase(std::remove(line.begin(), line.end(), '\n'), line.end());
+
+                if (needBlankAfterDoUntil) {
+                    if (line.empty()) {
+                        needBlankAfterDoUntil = false;
+                    } else if (emitted) {
+                        outText.push_back('\n');
+                        needBlankAfterDoUntil = false;
+                    }
+                }
+
                 if (!emitted && line.empty()) {
                     continue;
                 }
@@ -935,6 +946,10 @@ namespace QBC {
                 }
                 emitted = true;
                 outText += line;
+
+                std::string trimmed = line;
+                trimmed.erase(trimmed.begin(), std::find_if(trimmed.begin(), trimmed.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
+                needBlankAfterDoUntil = (trimmed.rfind("DO UNTIL ", 0) == 0);
             }
 
             return emitted;
@@ -1559,6 +1574,99 @@ namespace QBC {
             return out;
         }
 
+        void ApplyDefTypeFromToken_(std::array<int32_t, 27> &target) {
+            int32_t alphaMask = FetchLng_(2);
+            const int32_t defType = std::max(0, std::min(5, alphaMask & 7));
+
+            alphaMask /= 2;
+            for (int32_t i = 0; i <= 26; ++i) {
+                const bool bitSet = (alphaMask & 0x40000000) != 0;
+                alphaMask &= 0x3FFFFFE0;
+                alphaMask *= 2;
+
+                if (i < 26 && bitSet) {
+                    target[static_cast<std::size_t>(i + 1)] = defType;
+                }
+            }
+        }
+
+        void ProcessProcedureDefTypeAtModuleStart_() {
+            // QB45BIN starts each procedure with implicit SINGLE defaults,
+            // consumes any leading DEFTYPE tokens, then emits only the
+            // differences from the active defaults.
+            std::array<int32_t, 27> procDefType{};
+            procDefType.fill(3);
+
+            // Mirror QB45BIN ProcessProcDefType: while look-ahead is newline,
+            // consume newline; if next token is not DEFTYPE, unread newline.
+            while (ip_ < code_.size()) {
+                const uint16_t lookAheadWord = static_cast<uint16_t>(code_[ip_]);
+                const int32_t lookAhead = static_cast<int32_t>(lookAheadWord & 0x03FF);
+                if (lookAhead != 0x000) {
+                    break;
+                }
+
+                if (!ReadToken_()) {
+                    break;
+                }
+
+                if (ip_ >= code_.size()) {
+                    break;
+                }
+                const uint16_t nextWord = static_cast<uint16_t>(code_[ip_]);
+                const int32_t nextPcode = static_cast<int32_t>(nextWord & 0x03FF);
+                if (nextPcode != 0x01B) {
+                    if (ip_ > 0) {
+                        --ip_;
+                    }
+                    break;
+                }
+
+                if (!ReadToken_()) {
+                    break;
+                }
+                ApplyDefTypeFromToken_(procDefType);
+            }
+
+            for (int32_t i = 1; i <= 5; ++i) {
+                std::string out;
+                int32_t initialLetter = 0;
+                bool anythingOutput = false;
+
+                for (int32_t j = 1; j <= 27; ++j) {
+                    bool bitSet = false;
+                    if (j < 27) {
+                        bitSet = (procDefType[static_cast<std::size_t>(j)] == i) && (defType_[static_cast<std::size_t>(j)] != i);
+                    }
+
+                    if (bitSet && initialLetter == 0) {
+                        initialLetter = j + 64;
+                    } else if (initialLetter != 0 && !bitSet) {
+                        if (anythingOutput) {
+                            out += ", ";
+                        }
+
+                        out.push_back(static_cast<char>(initialLetter));
+                        const int32_t range = j + 64 - initialLetter;
+                        if (range > 1) {
+                            out += "-";
+                            out.push_back(static_cast<char>(j + 63));
+                        }
+
+                        anythingOutput = true;
+                        initialLetter = 0;
+                    }
+                }
+
+                if (anythingOutput) {
+                    stack_[0].second += "\r\x01";
+                    stack_[0].second += "DEF" + GetTypeAbbr_(i) + " " + out;
+                }
+            }
+
+            defType_ = procDefType;
+        }
+
         std::string ParseProcDecl_(int32_t dp, bool parenthesis) {
             std::string id = GetId_(FetchInt_(dp + 0));
             const int32_t flags = FetchIntAsLong_(dp + 2);
@@ -1832,7 +1940,6 @@ namespace QBC {
                 argC = 1;
                 asType = " {0}";
             }
-
 
             // Return {N} tag strings (not text) so ExecuteRule_ processes them
             // as proper StackABS references and updates finalSp correctly.
@@ -2407,8 +2514,9 @@ namespace QBC {
                         ++moduleIndex_;
                         code_ = modules_[moduleIndex_];
                         ip_ = 0;
-                        suppressLeadingDefType_ = true;
                         stack_[0].second += "\r\x01";
+                        suppressLeadingDefType_ = false;
+                        ProcessProcedureDefTypeAtModuleStart_();
                         if (hasLine) {
                             return true;
                         }
