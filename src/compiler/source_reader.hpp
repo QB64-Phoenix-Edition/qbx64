@@ -137,6 +137,24 @@ namespace QBC {
         int32_t hparam_ = 0;
         std::string token_;
 
+        void AppendUnsupportedTokenComment_(const char *reason) {
+            if (!stack_[0].second.empty()) {
+                stack_[0].second += "\r\x01";
+            }
+
+            const uint16_t rawWord = static_cast<uint16_t>((static_cast<uint16_t>(hparam_ & 0x3F) << 10) | static_cast<uint16_t>(pcode_ & 0x03FF));
+
+            std::ostringstream ss;
+            ss << "REM QBX64 QUICKBINARY UNSUPPORTED TOKEN"
+               << " [reason=" << reason << "]"
+               << " [pcode=" << pcode_ << "]"
+               << " [hparam=" << hparam_ << "]"
+               << " [raw=0x" << std::uppercase << std::hex << std::setw(4) << std::setfill('0') << static_cast<uint32_t>(rawWord) << std::dec << "]"
+               << " [wordIndex=" << (ip_ > 0 ? (ip_ - 1) : 0) << "]";
+
+            stack_[0].second += ss.str();
+        }
+
         static int32_t ReadLe16_(const std::vector<uint8_t> &bytes, std::size_t pos) {
             return static_cast<int32_t>(static_cast<uint16_t>(bytes[pos] | (static_cast<uint16_t>(bytes[pos + 1]) << 8)));
         }
@@ -1535,7 +1553,7 @@ namespace QBC {
         void DefaultParseRule_() {
             auto it = parseRules_.find(pcode_);
             if (it == parseRules_.end()) {
-                // Unknown token: skip silently (don't add to stack)
+                AppendUnsupportedTokenComment_("missing-parse-rule");
                 return;
             }
             for (const Rule &rule : it->second.rules) {
@@ -1548,6 +1566,8 @@ namespace QBC {
                     return;
                 }
             }
+
+            AppendUnsupportedTokenComment_("no-rule-matched");
         }
 
         void FlushStack_() {
