@@ -927,12 +927,6 @@ namespace QBC {
             while (ReadLine_(line)) {
                 line.erase(std::remove(line.begin(), line.end(), '\r'), line.end());
                 line.erase(std::remove(line.begin(), line.end(), '\n'), line.end());
-                if (!line.empty()) {
-                    const bool whitespaceOnly = std::all_of(line.begin(), line.end(), [](unsigned char c) { return std::isspace(c) != 0; });
-                    if (whitespaceOnly) {
-                        line.clear();
-                    }
-                }
                 if (!emitted && line.empty()) {
                     continue;
                 }
@@ -2314,8 +2308,8 @@ namespace QBC {
                     int32_t n = static_cast<int32_t>(static_cast<uint16_t>(static_cast<unsigned char>(text[marker + 2]) |
                                                                            (static_cast<uint16_t>(static_cast<unsigned char>(text[marker + 3])) << 8)));
                     n -= offsetFromNewline;
-                    if (n < 1) {
-                        n = (offsetFromNewline == 0) ? 0 : 1;
+                    if (n < 0) {
+                        n = 1;
                     }
                     out.append(static_cast<std::size_t>(n), ' ');
                     offsetFromNewline += n;
@@ -2344,26 +2338,24 @@ namespace QBC {
             }
             if (ready) {
                 lineOut = out;
-                while (!lineOut.empty() && std::isspace(static_cast<unsigned char>(lineOut.back()))) {
-                    lineOut.pop_back();
+                const bool allSpace = !lineOut.empty() && std::all_of(lineOut.begin(), lineOut.end(), [](unsigned char c) { return std::isspace(c) != 0; });
+                if (!allSpace) {
+                    while (!lineOut.empty() && std::isspace(static_cast<unsigned char>(lineOut.back()))) {
+                        lineOut.pop_back();
+                    }
                 }
             }
             return ready;
         }
 
         bool ReadLine_(std::string &lineOut) {
-            if (eof_) {
-                return false;
-            }
-
             if (PostProcessLine_(lineOut)) {
                 std::string lineTrim = lineOut;
                 lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
                 if (suppressLeadingDefType_ && lineTrim.rfind("DEF", 0) == 0) {
                     return ReadLine_(lineOut);
                 }
-                if (suppressLeadingDefType_ &&
-                    (lineTrim.rfind("'", 0) == 0 || lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
+                if (suppressLeadingDefType_ && (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
                     suppressLeadingDefType_ = false;
                 }
                 return true;
@@ -2389,8 +2381,8 @@ namespace QBC {
                             if (suppressLeadingDefType_ && lineTrim.rfind("DEF", 0) == 0) {
                                 continue;
                             }
-                            if (suppressLeadingDefType_ && (lineTrim.rfind("'", 0) == 0 || lineTrim.rfind("SUB ", 0) == 0 ||
-                                                            lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
+                            if (suppressLeadingDefType_ &&
+                                (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
                                 suppressLeadingDefType_ = false;
                             }
                             return true;
@@ -2402,19 +2394,44 @@ namespace QBC {
                 }
                 DefaultParseRule_();
                 if (PostProcessLine_(lineOut)) {
+                    std::string lineTrim = lineOut;
+                    lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
+                    if (suppressLeadingDefType_ && lineTrim.rfind("DEF", 0) == 0) {
+                        continue;
+                    }
+                    if (suppressLeadingDefType_ && (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
+                        suppressLeadingDefType_ = false;
+                    }
                     return true;
                 }
             }
 
-            // Flush final buffered text.
-            std::string tail = stack_[0].second;
-            stack_[0].second.clear();
-            while (!tail.empty() && std::isspace(static_cast<unsigned char>(tail.back()))) {
-                tail.pop_back();
-            }
-            if (!tail.empty()) {
-                lineOut = tail;
+            if (PostProcessLine_(lineOut)) {
+                std::string lineTrim = lineOut;
+                lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
+                if (suppressLeadingDefType_ && lineTrim.rfind("DEF", 0) == 0) {
+                    return ReadLine_(lineOut);
+                }
+                if (suppressLeadingDefType_ && (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
+                    suppressLeadingDefType_ = false;
+                }
                 return true;
+            }
+
+            // Flush any final buffered text through marker-aware post-processing.
+            if (!stack_[0].second.empty()) {
+                stack_[0].second += "\r\x01";
+                if (PostProcessLine_(lineOut)) {
+                    std::string lineTrim = lineOut;
+                    lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
+                    if (suppressLeadingDefType_ && lineTrim.rfind("DEF", 0) == 0) {
+                        return ReadLine_(lineOut);
+                    }
+                    if (suppressLeadingDefType_ && (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
+                        suppressLeadingDefType_ = false;
+                    }
+                    return true;
+                }
             }
             return false;
         }
