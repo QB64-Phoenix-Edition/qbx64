@@ -210,9 +210,7 @@ FUNCTION IDEBuffer_LoadPath%% (filePath AS STRING)
         END IF
     END IF
 
-    fileText = _READFILE$(filePath)
-    IDEBuffer_LoadText fileText, filePath, _FALSE
-    IDEBuffer_LoadPath = _TRUE
+    _MESSAGEBOX "Error", "Error loading file: " + errText, "error"
 END FUNCTION
 
 SUB IDEBuffer_Init (filePath AS STRING)
