@@ -911,9 +911,21 @@ namespace QBC {
         ".",
     };
 
-    // Inline QB45 decoder class (from qb45_decoder.hpp, modified to accept all three magic values)
-    class Qb45Decoder {
+    // Inline QuickBinary decoder (from qb45_decoder.hpp, modified to accept all three magic values)
+    class QuickBinaryDecoder {
       public:
+        bool Detect(const std::vector<uint8_t> &bytes) const {
+            return CanDecode(bytes);
+        }
+
+        static bool CanDecode(const std::vector<uint8_t> &bytes) {
+            if (bytes.size() < 4) {
+                return false;
+            }
+            const uint16_t marker = static_cast<uint16_t>(bytes[0] | (bytes[1] << 8));
+            return marker == 252 || marker == 764 || marker == 2300;
+        }
+
         bool Decode(const std::vector<uint8_t> &bytes, std::string &outText) {
             outText.clear();
             if (!LoadFile_(bytes)) {
@@ -2589,101 +2601,57 @@ namespace QBC {
         SourceFormat format = SourceFormat::PlainText;
     };
 
-    class SourceReader {
+    class FormatPlugin {
       public:
-        SourceReadResult ReadFile(std::string_view filePath) const {
-            SourceReadResult out;
+        virtual ~FormatPlugin() = default;
+        virtual bool Detect(const std::vector<uint8_t> &bytes) const = 0;
+        virtual bool Load(const std::vector<uint8_t> &bytes, SourceReadResult &out) const = 0;
+    };
 
-            std::ifstream in(std::string(filePath), std::ios::binary);
-            if (!in) {
-                out.error = "unable to open input file";
-                return out;
-            }
+    class QuickBinaryPlugin final : public FormatPlugin {
+      public:
+        bool Detect(const std::vector<uint8_t> &bytes) const override {
+            return QuickBinaryDecoder::CanDecode(bytes);
+        }
 
-            std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-            if (bytes.empty()) {
-                out.ok = true;
-                out.text.clear();
-                out.format = SourceFormat::PlainText;
-                return out;
-            }
-
-            if (LooksLikeText_(bytes)) {
-                out.ok = true;
-                out.text = NormalizeText_(bytes);
-                out.format = SourceFormat::PlainText;
-                return out;
-            }
-
-            if (LooksLikeQuickBinary_(bytes)) {
-                out.format = SourceFormat::QuickBinary;
-                std::string quickText;
-                Qb45Decoder decoder;
-                if (decoder.Decode(bytes, quickText)) {
-                    out.ok = true;
-                    out.text = std::move(quickText);
-                    return out;
-                }
+        bool Load(const std::vector<uint8_t> &bytes, SourceReadResult &out) const override {
+            QuickBinaryDecoder decoder;
+            std::string quickText;
+            if (!decoder.Decode(bytes, quickText)) {
                 out.error = "QuickBASIC/QB4.5/PDS 7.1/VBDOS 1.0 quick-load binary could not be decoded";
-                return out;
+                out.format = SourceFormat::QuickBinary;
+                return false;
             }
 
+            out.ok = true;
+            out.text = std::move(quickText);
+            out.format = SourceFormat::QuickBinary;
+            return true;
+        }
+    };
+
+    class TokenizedPlugin final : public FormatPlugin {
+      public:
+        bool Detect(const std::vector<uint8_t> &bytes) const override {
+            return !bytes.empty() && (bytes[0] == 0xFF || bytes[0] == 0xFE);
+        }
+
+        bool Load(const std::vector<uint8_t> &bytes, SourceReadResult &out) const override {
             std::string gwText;
             SourceFormat gwFormat = SourceFormat::Tokenized;
-            if (DecodeGwBasicFile_(bytes, gwText, gwFormat)) {
-                out.ok = true;
-                out.text = std::move(gwText);
-                out.format = gwFormat;
-                return out;
+            if (!DecodeGwBasicFile_(bytes, gwText, gwFormat)) {
+                out.error = "unable to decode tokenized BASIC source";
+                out.format = SourceFormat::Tokenized;
+                return false;
             }
 
-            out.error = "unable to decode tokenized BASIC source";
-            out.format = SourceFormat::Tokenized;
-            return out;
+            out.ok = true;
+            out.text = std::move(gwText);
+            out.format = gwFormat;
+            return true;
         }
 
       private:
-        static bool LooksLikeQuickBinary_(const std::vector<uint8_t> &bytes) {
-            if (bytes.size() < 4) {
-                return false;
-            }
-            uint16_t marker = static_cast<uint16_t>(bytes[0] | (bytes[1] << 8));
-            return marker == 252 || marker == 764 || marker == 2300;
-        }
-
-        static bool LooksLikeText_(const std::vector<uint8_t> &bytes) {
-            std::size_t printable = 0;
-            std::size_t control = 0;
-            for (uint8_t b : bytes) {
-                if (b == 0) {
-                    return false;
-                }
-                if (b == 9 || b == 10 || b == 13 || (b >= 32 && b < 127)) {
-                    ++printable;
-                } else {
-                    ++control;
-                }
-            }
-            return printable >= control * 8;
-        }
-
-        static std::string NormalizeText_(const std::vector<uint8_t> &bytes) {
-            std::string out;
-            out.reserve(bytes.size());
-            for (std::size_t i = 0; i < bytes.size(); ++i) {
-                uint8_t b = bytes[i];
-                if (b == '\r') {
-                    if (i + 1 < bytes.size() && bytes[i + 1] == '\n') {
-                        ++i;
-                    }
-                    out.push_back('\n');
-                } else {
-                    out.push_back(static_cast<char>(b));
-                }
-            }
-            return out;
-        }
-
         static bool DecodeGwBasicFile_(const std::vector<uint8_t> &bytes, std::string &outText, SourceFormat &outFormat) {
             if (bytes.empty()) {
                 return false;
@@ -3343,6 +3311,77 @@ namespace QBC {
             default:
                 return nullptr;
             }
+        }
+    };
+
+    class PlainTextPlugin final : public FormatPlugin {
+      public:
+        bool Detect(const std::vector<uint8_t> &) const override {
+            return true;
+        }
+
+        bool Load(const std::vector<uint8_t> &bytes, SourceReadResult &out) const override {
+            out.ok = true;
+            out.text = NormalizeText_(bytes);
+            out.format = SourceFormat::PlainText;
+            return true;
+        }
+
+      private:
+        static std::string NormalizeText_(const std::vector<uint8_t> &bytes) {
+            std::string out;
+            out.reserve(bytes.size());
+            for (std::size_t i = 0; i < bytes.size(); ++i) {
+                uint8_t b = bytes[i];
+                if (b == '\r') {
+                    if (i + 1 < bytes.size() && bytes[i + 1] == '\n') {
+                        ++i;
+                    }
+                    out.push_back('\n');
+                } else {
+                    out.push_back(static_cast<char>(b));
+                }
+            }
+            return out;
+        }
+    };
+
+    class SourceReader {
+      public:
+        SourceReadResult ReadFile(std::string_view filePath) const {
+            SourceReadResult out;
+
+            std::ifstream in(std::string(filePath), std::ios::binary);
+            if (!in) {
+                out.error = "unable to open input file";
+                return out;
+            }
+
+            std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            if (bytes.empty()) {
+                out.ok = true;
+                out.text.clear();
+                out.format = SourceFormat::PlainText;
+                return out;
+            }
+
+            QuickBinaryPlugin quickBinary;
+            TokenizedPlugin tokenized;
+            PlainTextPlugin plainText;
+
+            const std::array<const FormatPlugin *, 3> plugins = {&quickBinary, &tokenized, &plainText};
+            for (const FormatPlugin *plugin : plugins) {
+                if (!plugin->Detect(bytes)) {
+                    continue;
+                }
+                if (plugin->Load(bytes, out)) {
+                    return out;
+                }
+                return out;
+            }
+
+            out.error = "unable to decode source";
+            return out;
         }
     };
 
