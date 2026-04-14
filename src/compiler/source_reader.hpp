@@ -38,21 +38,24 @@ namespace QBC {
     class FormatPlugin {
       public:
         virtual ~FormatPlugin() = default;
-        virtual bool Detect(const std::vector<uint8_t> &bytes) const = 0;
-        virtual bool Load(const std::vector<uint8_t> &bytes, SourceReadResult &out) const = 0;
+        virtual bool Detect(const std::vector<uint8_t> &bytes) = 0;
+        virtual bool Load(const std::vector<uint8_t> &bytes, SourceReadResult &out) = 0;
     };
 
     // Inline QuickBinary plugin (from qb45_decoder.hpp, modified to accept all three magic values)
     class QuickBinaryPlugin final : public FormatPlugin {
       public:
-        bool Detect(const std::vector<uint8_t> &bytes) const override {
-            return CanDecode(bytes);
+        bool Detect(const std::vector<uint8_t> &bytes) override {
+            if (bytes.size() < 4) {
+                return false;
+            }
+            const uint16_t marker = static_cast<uint16_t>(bytes[0] | (bytes[1] << 8));
+            return marker == 252 || marker == 764 || marker == 2300;
         }
 
-        bool Load(const std::vector<uint8_t> &bytes, SourceReadResult &out) const override {
-            QuickBinaryPlugin decoder;
+        bool Load(const std::vector<uint8_t> &bytes, SourceReadResult &out) override {
             std::string quickText;
-            if (!decoder.Decode(bytes, quickText)) {
+            if (!Decode(bytes, quickText)) {
                 out.error = "QuickBASIC/QB4.5/PDS 7.1/VBDOS 1.0 quick-load binary could not be decoded";
                 out.format = SourceFormat::QuickBinary;
                 return false;
@@ -62,14 +65,6 @@ namespace QBC {
             out.text = std::move(quickText);
             out.format = SourceFormat::QuickBinary;
             return true;
-        }
-
-        static bool CanDecode(const std::vector<uint8_t> &bytes) {
-            if (bytes.size() < 4) {
-                return false;
-            }
-            const uint16_t marker = static_cast<uint16_t>(bytes[0] | (bytes[1] << 8));
-            return marker == 252 || marker == 764 || marker == 2300;
         }
 
         bool Decode(const std::vector<uint8_t> &bytes, std::string &outText) {
@@ -2622,11 +2617,11 @@ namespace QBC {
 
     class TokenizedPlugin final : public FormatPlugin {
       public:
-        bool Detect(const std::vector<uint8_t> &bytes) const override {
+        bool Detect(const std::vector<uint8_t> &bytes) override {
             return !bytes.empty() && (bytes[0] == 0xFF || bytes[0] == 0xFE);
         }
 
-        bool Load(const std::vector<uint8_t> &bytes, SourceReadResult &out) const override {
+        bool Load(const std::vector<uint8_t> &bytes, SourceReadResult &out) override {
             std::string gwText;
             SourceFormat gwFormat = SourceFormat::Tokenized;
             if (!DecodeGwBasicFile_(bytes, gwText, gwFormat)) {
@@ -3306,11 +3301,11 @@ namespace QBC {
 
     class PlainTextPlugin final : public FormatPlugin {
       public:
-        bool Detect(const std::vector<uint8_t> &) const override {
+        bool Detect(const std::vector<uint8_t> &) override {
             return true;
         }
 
-        bool Load(const std::vector<uint8_t> &bytes, SourceReadResult &out) const override {
+        bool Load(const std::vector<uint8_t> &bytes, SourceReadResult &out) override {
             out.ok = true;
             out.text = NormalizeText_(bytes);
             out.format = SourceFormat::PlainText;
@@ -3359,8 +3354,8 @@ namespace QBC {
             TokenizedPlugin tokenized;
             PlainTextPlugin plainText;
 
-            const std::array<const FormatPlugin *, 3> plugins = {&quickBinary, &tokenized, &plainText};
-            for (const FormatPlugin *plugin : plugins) {
+            const std::array<FormatPlugin *, 3> plugins = {&quickBinary, &tokenized, &plainText};
+            for (FormatPlugin *plugin : plugins) {
                 if (!plugin->Detect(bytes)) {
                     continue;
                 }
