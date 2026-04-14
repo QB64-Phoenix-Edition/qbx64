@@ -1483,7 +1483,13 @@ namespace QBC {
             std::memcpy(&value, token_.data() + p, sizeof(float));
             std::ostringstream os;
             os << value;
-            return os.str();
+            std::string out = os.str();
+            if (out.rfind("0.", 0) == 0) {
+                out.erase(0, 1);
+            } else if (out.rfind("-0.", 0) == 0) {
+                out.erase(1, 1);
+            }
+            return out;
         }
 
         std::string FetchLiteralDbl_(int32_t offset) const {
@@ -1496,6 +1502,11 @@ namespace QBC {
             std::ostringstream os;
             os << value;
             std::string out = os.str();
+            if (out.rfind("0.", 0) == 0) {
+                out.erase(0, 1);
+            } else if (out.rfind("-0.", 0) == 0) {
+                out.erase(1, 1);
+            }
             if (static_cast<double>(static_cast<float>(value)) == value) {
                 out += "#";
             }
@@ -1781,7 +1792,15 @@ namespace QBC {
         std::string ParseArrayExpr_() {
             const int32_t n = FetchInt_(0);
             std::string id = GetId_(FetchInt_(2)) + GetTypeSuffix_(hparam_);
-            if (n <= 0) {
+            // QB45BIN: when next token is REDIM (0x1C), parse as declaration form.
+            if (ip_ < code_.size()) {
+                const uint16_t nextWord = static_cast<uint16_t>(code_[ip_]);
+                const int32_t lookAhead = static_cast<int32_t>(nextWord & 0x03FF);
+                if (lookAhead == 0x1C) {
+                    return ParseArrayDecl_();
+                }
+            }
+            if ((n & 0x8000) != 0) {
                 return id;
             }
             // Return {N} tag strings (not text) so ExecuteRule_ processes them
@@ -1813,6 +1832,7 @@ namespace QBC {
                 argC = 1;
                 asType = " {0}";
             }
+
 
             // Return {N} tag strings (not text) so ExecuteRule_ processes them
             // as proper StackABS references and updates finalSp correctly.
@@ -2352,7 +2372,7 @@ namespace QBC {
             if (PostProcessLine_(lineOut)) {
                 std::string lineTrim = lineOut;
                 lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
-                if (suppressLeadingDefType_ && lineTrim.rfind("DEF", 0) == 0) {
+                if (suppressLeadingDefType_ && lineTrim == "DEFINT A-Z") {
                     return ReadLine_(lineOut);
                 }
                 if (suppressLeadingDefType_ && (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
@@ -2373,7 +2393,7 @@ namespace QBC {
                     if (PostProcessLine_(lineOut)) {
                         std::string lineTrim = lineOut;
                         lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
-                        if (suppressLeadingDefType_ && lineTrim.rfind("DEF", 0) == 0) {
+                        if (suppressLeadingDefType_ && lineTrim == "DEFINT A-Z") {
                             hasLine = false;
                         } else {
                             if (suppressLeadingDefType_ &&
@@ -2387,7 +2407,6 @@ namespace QBC {
                         ++moduleIndex_;
                         code_ = modules_[moduleIndex_];
                         ip_ = 0;
-                        defType_.fill(3);
                         suppressLeadingDefType_ = true;
                         stack_[0].second += "\r\x01";
                         if (hasLine) {
@@ -2405,7 +2424,7 @@ namespace QBC {
                 if (PostProcessLine_(lineOut)) {
                     std::string lineTrim = lineOut;
                     lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
-                    if (suppressLeadingDefType_ && lineTrim.rfind("DEF", 0) == 0) {
+                    if (suppressLeadingDefType_ && lineTrim == "DEFINT A-Z") {
                         continue;
                     }
                     if (suppressLeadingDefType_ && (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
@@ -2418,7 +2437,7 @@ namespace QBC {
             if (PostProcessLine_(lineOut)) {
                 std::string lineTrim = lineOut;
                 lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
-                if (suppressLeadingDefType_ && lineTrim.rfind("DEF", 0) == 0) {
+                if (suppressLeadingDefType_ && lineTrim == "DEFINT A-Z") {
                     return ReadLine_(lineOut);
                 }
                 if (suppressLeadingDefType_ && (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
@@ -2433,7 +2452,7 @@ namespace QBC {
                 if (PostProcessLine_(lineOut)) {
                     std::string lineTrim = lineOut;
                     lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
-                    if (suppressLeadingDefType_ && lineTrim.rfind("DEF", 0) == 0) {
+                    if (suppressLeadingDefType_ && lineTrim == "DEFINT A-Z") {
                         return ReadLine_(lineOut);
                     }
                     if (suppressLeadingDefType_ && (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
