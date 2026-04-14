@@ -928,9 +928,7 @@ namespace QBC {
                 line.erase(std::remove(line.begin(), line.end(), '\r'), line.end());
                 line.erase(std::remove(line.begin(), line.end(), '\n'), line.end());
                 if (!line.empty()) {
-                    const bool whitespaceOnly = std::all_of(line.begin(), line.end(), [](unsigned char c) {
-                        return std::isspace(c) != 0;
-                    });
+                    const bool whitespaceOnly = std::all_of(line.begin(), line.end(), [](unsigned char c) { return std::isspace(c) != 0; });
                     if (whitespaceOnly) {
                         line.clear();
                     }
@@ -971,6 +969,7 @@ namespace QBC {
         std::string pending_;
         std::array<int32_t, 27> defType_{};
         std::string procedureType_;
+        bool suppressLeadingDefType_ = false;
 
         std::size_t ip_ = 0;
         bool eof_ = false;
@@ -1046,6 +1045,13 @@ namespace QBC {
                 modulePos += 16;
             }
 
+            struct ProcedureModule {
+                std::string name;
+                std::vector<int16_t> code;
+            };
+
+            std::vector<ProcedureModule> procedureModules;
+
             // Load procedure modules that follow the main block.
             while (modulePos + 6 <= bytes.size()) {
                 modulePos += 1; // leading junk byte
@@ -1056,6 +1062,11 @@ namespace QBC {
                 modulePos += 2;
                 if (modulePos + procNameLen + 3 + 2 > bytes.size()) {
                     break;
+                }
+                std::string procName;
+                procName.reserve(procNameLen);
+                for (std::size_t i = 0; i < procNameLen; ++i) {
+                    procName.push_back(static_cast<char>(std::toupper(bytes[modulePos + i])));
                 }
                 modulePos += procNameLen;
                 modulePos += 3; // junk bytes
@@ -1074,7 +1085,7 @@ namespace QBC {
                     }
                     procCode.push_back(static_cast<int16_t>(word));
                 }
-                modules_.push_back(std::move(procCode));
+                procedureModules.push_back({std::move(procName), std::move(procCode)});
                 modulePos += procCodeBytes;
 
                 if (modulePos + 16 <= bytes.size()) {
@@ -1082,6 +1093,11 @@ namespace QBC {
                 } else {
                     break;
                 }
+            }
+
+            std::sort(procedureModules.begin(), procedureModules.end(), [](const ProcedureModule &a, const ProcedureModule &b) { return a.name < b.name; });
+            for (auto &proc : procedureModules) {
+                modules_.push_back(std::move(proc.code));
             }
 
             if (modules_.empty()) {
@@ -1098,6 +1114,7 @@ namespace QBC {
             pending_.clear();
             defType_.fill(3);
             procedureType_ = "MAIN";
+            suppressLeadingDefType_ = false;
             return true;
         }
 
@@ -1222,6 +1239,8 @@ namespace QBC {
                 }
                 if (item.rfind(".default", 0) == 0) {
                     defaultRuleId = item.substr(8);
+                    const std::size_t dfFirst = defaultRuleId.find_first_not_of(" \t");
+                    defaultRuleId = (dfFirst == std::string::npos) ? "" : defaultRuleId.substr(dfFirst);
                     continue;
                 }
 
@@ -1771,12 +1790,17 @@ namespace QBC {
             if (n <= 0) {
                 return id;
             }
+            // Return {N} tag strings (not text) so ExecuteRule_ processes them
+            // as proper StackABS references and updates finalSp correctly.
             std::string idx;
+            int32_t argC = 0;
             for (int32_t i = n - 1; i >= 0; --i) {
-                if (!idx.empty()) {
-                    idx = ", " + idx;
+                if (i != 0) {
+                    idx = ", {" + std::to_string(argC) + "}" + idx;
+                } else {
+                    idx = "{" + std::to_string(argC) + "}" + idx;
                 }
-                idx = StackPeekText_(i) + idx;
+                ++argC;
             }
             return id + "(" + idx + ")";
         }
@@ -1796,11 +1820,13 @@ namespace QBC {
                 asType = " {0}";
             }
 
+            // Return {N} tag strings (not text) so ExecuteRule_ processes them
+            // as proper StackABS references and updates finalSp correctly.
             std::string indices;
             int32_t remaining = nElmts;
             while (remaining > 0) {
                 --remaining;
-                indices = StackPeekText_(argC) + indices;
+                indices = "{" + std::to_string(argC) + "}" + indices;
                 ++argC;
 
                 if ((remaining & 1) != 0) {
@@ -1817,22 +1843,24 @@ namespace QBC {
             }
 
             if (StackPeekId_(argC) == ruleDeclsId) {
-                return StackPeekText_(argC) + ", " + id + indices + asType;
+                return "{" + std::to_string(argC) + "}, " + id + indices + asType;
             }
             if (StackPeekId_(argC) == ruleDeclId) {
-                return StackPeekText_(argC) + " " + id + indices + asType;
+                return "{" + std::to_string(argC) + "} " + id + indices + asType;
             }
             return id + indices + asType;
         }
 
         std::string ParseCall_(bool withParens) {
             const int32_t argc = FetchInt_(0);
+            // Return {N} tag strings (not text) so ExecuteRule_ processes them
+            // as proper StackABS references and updates finalSp correctly.
             std::string args;
             for (int32_t i = 0; i < argc; ++i) {
                 if (!args.empty()) {
                     args = ", " + args;
                 }
-                args = StackPeekText_(i) + args;
+                args = "{" + std::to_string(i) + "}" + args;
             }
             if (args.empty()) {
                 return "";
@@ -1843,18 +1871,24 @@ namespace QBC {
         std::string ParseVarArgs_() {
             const int32_t argc = FetchInt_(0);
             const int32_t nulArgId = GetSymbolId_("nularg");
+            // Return {N} tag strings (not text) matching QB45BIN.bas STAG() logic,
+            // so ExecuteRule_ re-processes them as proper StackABS references and
+            // updates finalSp correctly, consuming the vararg stack items.
             std::string out;
             for (int32_t i = 0; i < argc; ++i) {
-                if (StackPeekId_(i) == nulArgId) {
-                    continue;
+                if (StackPeekId_(i) != nulArgId) {
+                    out = ", " + out; // prepend separator for non-nul args
                 }
-                std::string s = StackPeekText_(i);
-                if (!s.empty()) {
-                    out = ", " + s + out;
-                }
+                out = "{" + std::to_string(i) + "}" + out; // always prepend {N}
+            }
+            // trim trailing commas/spaces
+            const std::size_t last = out.find_last_not_of(" ,");
+            if (last != std::string::npos) {
+                out = out.substr(0, last + 1);
+            } else {
+                out.clear();
             }
             if (!out.empty()) {
-                out.erase(0, 2);
                 out = " " + out;
             }
             return out;
@@ -1868,7 +1902,8 @@ namespace QBC {
             }
             if ((flags & 0x4) != 0) {
                 out += "{$+0}";
-                out.push_back(((flags & 0x1) != 0) ? ';' : ',');
+                // QB45BIN: prompt separator is ',' when fComma is set, otherwise ';'
+                out.push_back(((flags & 0x1) != 0) ? ',' : ';');
             }
             return out;
         }
@@ -2000,22 +2035,39 @@ namespace QBC {
         bool TokenizeTag_(std::string tag, int32_t &tagType, int32_t &tagParam, std::string &tagName) {
             tagType = 4; // abs stack default
             tagParam = 0;
+
+            std::size_t prefixLen = 0;
             const std::size_t colon = tag.find(':');
-            if (colon != std::string::npos) {
-                std::string param = tag.substr(colon + 1);
-                tag = tag.substr(0, colon);
-                if (!param.empty() && param[0] == '$') {
-                    tagType = 3; // rel stack
-                    int32_t v = 0;
-                    if (ParseInt_(param.substr(1), v)) {
-                        tagParam = v;
-                    }
+            std::string param = (colon == std::string::npos) ? tag : tag.substr(colon + 1);
+            param.erase(param.begin(), std::find_if(param.begin(), param.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
+
+            if (!param.empty() && param[0] == '$') {
+                tagType = 3; // rel stack
+                int32_t v = 0;
+                if (ParseInt_(param.substr(1), v)) {
+                    tagParam = v;
+                    prefixLen = (colon == std::string::npos) ? 0 : colon;
                 } else {
-                    int32_t v = 0;
-                    if (ParseInt_(param, v)) {
-                        tagParam = v;
-                    }
+                    prefixLen = tag.size();
                 }
+            } else {
+                tagType = 4; // abs stack
+                int32_t v = 0;
+                if (ParseInt_(param, v)) {
+                    tagParam = v;
+                    prefixLen = (colon == std::string::npos) ? 0 : colon;
+                } else {
+                    prefixLen = tag.size();
+                }
+            }
+
+            tag = tag.substr(0, prefixLen);
+            const std::size_t first = tag.find_first_not_of(" \t");
+            if (first == std::string::npos) {
+                tag.clear();
+            } else {
+                const std::size_t last = tag.find_last_not_of(" \t");
+                tag = tag.substr(first, last - first + 1);
             }
 
             if (tag.rfind("##", 0) == 0) {
@@ -2212,6 +2264,7 @@ namespace QBC {
         void DefaultParseRule_() {
             auto it = parseRules_.find(pcode_);
             if (it == parseRules_.end()) {
+                // Unknown token: skip silently (don't add to stack)
                 return;
             }
             for (const Rule &rule : it->second.rules) {
@@ -2304,6 +2357,15 @@ namespace QBC {
             }
 
             if (PostProcessLine_(lineOut)) {
+                std::string lineTrim = lineOut;
+                lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
+                if (suppressLeadingDefType_ && lineTrim.rfind("DEF", 0) == 0) {
+                    return ReadLine_(lineOut);
+                }
+                if (suppressLeadingDefType_ &&
+                    (lineTrim.rfind("'", 0) == 0 || lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
+                    suppressLeadingDefType_ = false;
+                }
                 return true;
             }
 
@@ -2318,8 +2380,19 @@ namespace QBC {
                         code_ = modules_[moduleIndex_];
                         ip_ = 0;
                         defType_.fill(3);
+                        suppressLeadingDefType_ = true;
                         stack_[0].second += "\r\x01";
                         if (PostProcessLine_(lineOut)) {
+                            std::string lineTrim = lineOut;
+                            lineTrim.erase(lineTrim.begin(),
+                                           std::find_if(lineTrim.begin(), lineTrim.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
+                            if (suppressLeadingDefType_ && lineTrim.rfind("DEF", 0) == 0) {
+                                continue;
+                            }
+                            if (suppressLeadingDefType_ && (lineTrim.rfind("'", 0) == 0 || lineTrim.rfind("SUB ", 0) == 0 ||
+                                                            lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
+                                suppressLeadingDefType_ = false;
+                            }
                             return true;
                         }
                         continue;
