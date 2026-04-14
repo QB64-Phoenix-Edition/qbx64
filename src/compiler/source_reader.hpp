@@ -55,21 +55,10 @@ namespace QBC {
 
         bool Load(const std::vector<uint8_t> &bytes, SourceReadResult &out) override {
             std::string quickText;
-            if (!Decode(bytes, quickText)) {
+            quickText.clear();
+            if (!LoadFile_(bytes)) {
                 out.error = "QuickBASIC/QB4.5/PDS 7.1/VBDOS 1.0 quick-load binary could not be decoded";
                 out.format = SourceFormat::QuickBinary;
-                return false;
-            }
-
-            out.ok = true;
-            out.text = std::move(quickText);
-            out.format = SourceFormat::QuickBinary;
-            return true;
-        }
-
-        bool Decode(const std::vector<uint8_t> &bytes, std::string &outText) {
-            outText.clear();
-            if (!LoadFile_(bytes)) {
                 return false;
             }
 
@@ -86,7 +75,7 @@ namespace QBC {
                     if (line.empty()) {
                         needBlankAfterDoUntil = false;
                     } else if (emitted) {
-                        outText.push_back('\n');
+                        quickText.push_back('\n');
                         needBlankAfterDoUntil = false;
                     }
                 }
@@ -95,17 +84,26 @@ namespace QBC {
                     continue;
                 }
                 if (emitted) {
-                    outText.push_back('\n');
+                    quickText.push_back('\n');
                 }
                 emitted = true;
-                outText += line;
+                quickText += line;
 
                 std::string trimmed = line;
                 trimmed.erase(trimmed.begin(), std::find_if(trimmed.begin(), trimmed.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
                 needBlankAfterDoUntil = (trimmed.rfind("DO UNTIL ", 0) == 0);
             }
 
-            return emitted;
+            if (!emitted) {
+                out.error = "QuickBASIC/QB4.5/PDS 7.1/VBDOS 1.0 quick-load binary could not be decoded";
+                out.format = SourceFormat::QuickBinary;
+                return false;
+            }
+
+            out.ok = true;
+            out.text = std::move(quickText);
+            out.format = SourceFormat::QuickBinary;
+            return true;
         }
 
       private:
