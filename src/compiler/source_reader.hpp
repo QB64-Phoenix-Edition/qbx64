@@ -24,8 +24,7 @@ namespace QBC {
     enum class SourceFormat : int32_t {
         PlainText = 0,
         Tokenized = 1,
-        TokenizedProtected = 2,
-        QuickBinary = 3,
+        QuickBinary = 2,
     };
 
     struct SourceReadResult {
@@ -2644,12 +2643,10 @@ namespace QBC {
                 return false;
             }
 
+            outFormat = SourceFormat::Tokenized;
             std::vector<uint8_t> decoded(bytes);
             if (decoded[0] == 0xFE) {
                 UnprotectGwBasic_(decoded);
-                outFormat = SourceFormat::TokenizedProtected;
-            } else {
-                outFormat = SourceFormat::Tokenized;
             }
 
             return DecodeGwTokenizedBody_(decoded, outText);
