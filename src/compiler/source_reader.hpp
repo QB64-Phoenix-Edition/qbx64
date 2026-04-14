@@ -925,7 +925,17 @@ namespace QBC {
             std::string line;
             bool emitted = false;
             while (ReadLine_(line)) {
-                if (line.empty()) {
+                line.erase(std::remove(line.begin(), line.end(), '\r'), line.end());
+                line.erase(std::remove(line.begin(), line.end(), '\n'), line.end());
+                if (!line.empty()) {
+                    const bool whitespaceOnly = std::all_of(line.begin(), line.end(), [](unsigned char c) {
+                        return std::isspace(c) != 0;
+                    });
+                    if (whitespaceOnly) {
+                        line.clear();
+                    }
+                }
+                if (!emitted && line.empty()) {
                     continue;
                 }
                 if (emitted) {
@@ -1400,7 +1410,7 @@ namespace QBC {
         std::string GetTypeName_(int32_t typeId) const {
             switch (typeId & 0xFFFF) {
             case 0:
-                return "";
+                return "ANY";
             case 1:
                 return "INTEGER";
             case 2:
@@ -2252,7 +2262,7 @@ namespace QBC {
                                                                            (static_cast<uint16_t>(static_cast<unsigned char>(text[marker + 3])) << 8)));
                     n -= offsetFromNewline;
                     if (n < 1) {
-                        n = 1;
+                        n = (offsetFromNewline == 0) ? 0 : 1;
                     }
                     out.append(static_cast<std::size_t>(n), ' ');
                     offsetFromNewline += n;
