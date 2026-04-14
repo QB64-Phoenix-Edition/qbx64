@@ -2367,6 +2367,22 @@ namespace QBC {
                     break;
                 }
                 if (pcode_ == 8) {
+                    // Let 0x008 run its parse rule first ('.' flush), matching QB45BIN behavior.
+                    DefaultParseRule_();
+                    bool hasLine = false;
+                    if (PostProcessLine_(lineOut)) {
+                        std::string lineTrim = lineOut;
+                        lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
+                        if (suppressLeadingDefType_ && lineTrim.rfind("DEF", 0) == 0) {
+                            hasLine = false;
+                        } else {
+                            if (suppressLeadingDefType_ &&
+                                (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
+                                suppressLeadingDefType_ = false;
+                            }
+                            hasLine = true;
+                        }
+                    }
                     if (moduleIndex_ + 1 < modules_.size()) {
                         ++moduleIndex_;
                         code_ = modules_[moduleIndex_];
@@ -2374,20 +2390,13 @@ namespace QBC {
                         defType_.fill(3);
                         suppressLeadingDefType_ = true;
                         stack_[0].second += "\r\x01";
-                        if (PostProcessLine_(lineOut)) {
-                            std::string lineTrim = lineOut;
-                            lineTrim.erase(lineTrim.begin(),
-                                           std::find_if(lineTrim.begin(), lineTrim.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
-                            if (suppressLeadingDefType_ && lineTrim.rfind("DEF", 0) == 0) {
-                                continue;
-                            }
-                            if (suppressLeadingDefType_ &&
-                                (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
-                                suppressLeadingDefType_ = false;
-                            }
+                        if (hasLine) {
                             return true;
                         }
                         continue;
+                    }
+                    if (hasLine) {
+                        return true;
                     }
                     eof_ = true;
                     break;
