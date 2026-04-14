@@ -183,13 +183,15 @@ END SUB
 FUNCTION IDEBuffer_LoadPath%% (filePath AS STRING)
     DIM fileText AS STRING
     DIM errText AS STRING
+    DIM errTrimmed AS STRING
     DIM probeText AS STRING
     DIM readOut AS STRING
     DIM formatId AS LONG
     DIM neededChars AS LONG
     DIM readCount AS LONG
 
-    neededChars = QBC_ReadSourceFileEx(filePath, LEN(filePath), probeText, 0, formatId, errText, 0)
+    errText = SPACE$(1024)
+    neededChars = QBC_ReadSourceFileEx(filePath, LEN(filePath), probeText, 0, formatId, errText, LEN(errText))
     IF neededChars >= 0 THEN
         IF neededChars > 0 THEN
             readOut = SPACE$(neededChars + 1)
@@ -197,7 +199,7 @@ FUNCTION IDEBuffer_LoadPath%% (filePath AS STRING)
             readOut = SPACE$(1)
         END IF
 
-        readCount = QBC_ReadSourceFileEx(filePath, LEN(filePath), readOut, LEN(readOut), formatId, errText, 0)
+        readCount = QBC_ReadSourceFileEx(filePath, LEN(filePath), readOut, LEN(readOut), formatId, errText, LEN(errText))
         IF readCount >= 0 THEN
             IF readCount > 0 THEN
                 fileText = LEFT$(readOut, readCount)
@@ -210,7 +212,9 @@ FUNCTION IDEBuffer_LoadPath%% (filePath AS STRING)
         END IF
     END IF
 
-    _MESSAGEBOX "Error", "Error loading file: " + errText, "error"
+    errTrimmed = __QBX64_CStrTrim(errText)
+    IF LEN(errTrimmed) = 0 THEN errTrimmed = "The file could not be loaded."
+    _MESSAGEBOX "File Load Error", "Unable to open the selected source file." + CHR$(10) + CHR$(10) + errTrimmed, "error"
 END FUNCTION
 
 SUB IDEBuffer_Init (filePath AS STRING)
