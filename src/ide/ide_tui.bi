@@ -394,3 +394,164 @@ SUB Tui_DrawList (rect AS Tui_Rect, title AS STRING, itemCount AS LONG, scrollPo
         dummy = Tui_DrawVScroll(rect.x + rect.w - 1, rect.y + 1, viewH, scrollPos, maxScroll)
     END IF
 END SUB
+
+' ─────────────────────────────────────────────────────────────────────────────
+' Progress bar
+' Draws a horizontal filled bar inside a bordered panel.
+' percent: 0..100
+' ─────────────────────────────────────────────────────────────────────────────
+
+SUB Tui_DrawProgress (x AS LONG, y AS LONG, width AS LONG, percent AS LONG, label AS STRING)
+    DIM filled AS LONG
+    DIM pct AS LONG
+    DIM barW AS LONG
+    DIM centreText AS STRING
+
+    IF width < 4 THEN EXIT SUB
+
+    pct = _CLAMP(percent, 0, 100)
+    barW = width - 2
+    filled = (pct * barW) \ 100
+
+    Tui_WriteAt x, y, CHR$(195) + STRING$(width - 2, 196) + CHR$(180), TUI_CLR_FRAME, TUI_CLR_BG
+    Tui_WriteAt x, y + 1, CHR$(179), TUI_CLR_FRAME, TUI_CLR_BG
+    Tui_WriteAt x + width - 1, y + 1, CHR$(179), TUI_CLR_FRAME, TUI_CLR_BG
+    Tui_WriteAt x, y + 2, CHR$(195) + STRING$(width - 2, 196) + CHR$(180), TUI_CLR_FRAME, TUI_CLR_BG
+
+    IF filled > 0 THEN
+        Tui_WriteAt x + 1, y + 1, STRING$(filled, 219), TUI_CLR_ACTIVE, TUI_CLR_BG
+    END IF
+    IF filled < barW THEN
+        Tui_WriteAt x + 1 + filled, y + 1, SPACE$(barW - filled), TUI_CLR_TEXT, TUI_CLR_BG
+    END IF
+
+    centreText = _TOSTR$(pct) + "%"
+    IF LEN(label) > 0 THEN centreText = label + " " + centreText
+    IF LEN(centreText) > barW THEN centreText = LEFT$(centreText, barW)
+    DIM textX AS LONG
+    textX = x + 1 + (barW - LEN(centreText)) \ 2
+    Tui_WriteAt textX, y + 1, centreText, TUI_CLR_BG, TUI_CLR_ACTIVE
+END SUB
+
+' ─────────────────────────────────────────────────────────────────────────────
+' Status bar with clickable zones
+'
+' Usage (non-modal; called from the main render loop):
+'   1. Tui_StatusBarBegin bar, y, width          ' set up
+'   2. Tui_StatusBarAddZone bar, text, id         ' add left zones
+'   3. Tui_StatusBarAddZoneRight bar, text, id    ' add right-aligned zones
+'   4. Tui_StatusBarDraw bar                      ' render
+'   5. zoneId = Tui_StatusBarHit(bar, mouseCol)   ' hit-test click (returns id, 0=none)
+' ─────────────────────────────────────────────────────────────────────────────
+
+CONST TUI_STATUSBAR_MAX_ZONES = 16
+
+TYPE Tui_StatusZone
+    text AS STRING
+    zoneId AS LONG
+    startCol AS LONG    ' 1-based column, filled by Tui_StatusBarDraw
+    zoneW AS LONG
+    alignRight AS _BYTE
+END TYPE
+
+TYPE Tui_StatusBar
+    y AS LONG
+    width AS LONG
+    zoneCount AS LONG
+END TYPE
+
+DIM SHARED __Tui_StatusZones(1 TO TUI_STATUSBAR_MAX_ZONES) AS Tui_StatusZone
+
+SUB Tui_StatusBarBegin (bar AS Tui_StatusBar, y AS LONG, width AS LONG)
+    DIM i AS LONG
+    bar.y = y
+    bar.width = width
+    bar.zoneCount = 0
+    FOR i = 1 TO TUI_STATUSBAR_MAX_ZONES
+        __Tui_StatusZones(i).text = ""
+        __Tui_StatusZones(i).zoneId = 0
+        __Tui_StatusZones(i).startCol = 0
+        __Tui_StatusZones(i).zoneW = 0
+        __Tui_StatusZones(i).alignRight = _FALSE
+    NEXT
+END SUB
+
+SUB Tui_StatusBarAddZone (bar AS Tui_StatusBar, text AS STRING, zoneId AS LONG)
+    IF bar.zoneCount >= TUI_STATUSBAR_MAX_ZONES THEN EXIT SUB
+    bar.zoneCount = bar.zoneCount + 1
+    __Tui_StatusZones(bar.zoneCount).text = text
+    __Tui_StatusZones(bar.zoneCount).zoneId = zoneId
+    __Tui_StatusZones(bar.zoneCount).alignRight = _FALSE
+END SUB
+
+SUB Tui_StatusBarAddZoneRight (bar AS Tui_StatusBar, text AS STRING, zoneId AS LONG)
+    IF bar.zoneCount >= TUI_STATUSBAR_MAX_ZONES THEN EXIT SUB
+    bar.zoneCount = bar.zoneCount + 1
+    __Tui_StatusZones(bar.zoneCount).text = text
+    __Tui_StatusZones(bar.zoneCount).zoneId = zoneId
+    __Tui_StatusZones(bar.zoneCount).alignRight = _TRUE
+END SUB
+
+SUB Tui_StatusBarSetZoneText (bar AS Tui_StatusBar, zoneId AS LONG, text AS STRING)
+    DIM i AS LONG
+    FOR i = 1 TO bar.zoneCount
+        IF __Tui_StatusZones(i).zoneId = zoneId THEN
+            __Tui_StatusZones(i).text = text
+            EXIT FOR
+        END IF
+    NEXT
+END SUB
+
+SUB Tui_StatusBarDraw (bar AS Tui_StatusBar)
+    DIM i AS LONG
+    DIM leftX AS LONG
+    DIM rightX AS LONG
+    DIM zText AS STRING
+    DIM zW AS LONG
+
+    ' Background
+    Tui_WriteAt 1, bar.y, SPACE$(bar.width), 0, 3
+
+    leftX = 1
+    rightX = bar.width
+
+    ' Right-aligned zones: walk right to left
+    FOR i = bar.zoneCount TO 1 STEP -1
+        IF __Tui_StatusZones(i).alignRight THEN
+            zText = " " + __Tui_StatusZones(i).text + " "
+            zW = LEN(zText)
+            __Tui_StatusZones(i).startCol = rightX - zW + 1
+            __Tui_StatusZones(i).zoneW = zW
+            IF __Tui_StatusZones(i).startCol >= leftX THEN
+                Tui_WriteAt __Tui_StatusZones(i).startCol, bar.y, zText, 0, 3
+            END IF
+            rightX = rightX - zW
+        END IF
+    NEXT
+
+    ' Left-aligned zones
+    FOR i = 1 TO bar.zoneCount
+        IF NOT __Tui_StatusZones(i).alignRight THEN
+            zText = " " + __Tui_StatusZones(i).text + " "
+            zW = LEN(zText)
+            __Tui_StatusZones(i).startCol = leftX
+            __Tui_StatusZones(i).zoneW = zW
+            IF leftX + zW - 1 <= rightX THEN
+                Tui_WriteAt leftX, bar.y, zText, 0, 3
+            END IF
+            leftX = leftX + zW
+        END IF
+    NEXT
+END SUB
+
+' Returns zone id at mouseCol, or 0 if none.
+FUNCTION Tui_StatusBarHit& (bar AS Tui_StatusBar, mouseCol AS LONG)
+    DIM i AS LONG
+    FOR i = 1 TO bar.zoneCount
+        IF mouseCol >= __Tui_StatusZones(i).startCol _ANDALSO _
+           mouseCol < __Tui_StatusZones(i).startCol + __Tui_StatusZones(i).zoneW THEN
+            Tui_StatusBarHit = __Tui_StatusZones(i).zoneId
+            EXIT FUNCTION
+        END IF
+    NEXT
+END FUNCTION
