@@ -455,175 +455,8 @@ SUB __Tui_DialogUpdateFocusFromMouse (dlg AS Tui_DialogModel, mouseCol AS LONG, 
 END SUB
 
 FUNCTION Tui_DialogRun& (dlg AS Tui_DialogModel)
-    DIM keyCode AS LONG
-    DIM mouseRow AS LONG
-    DIM mouseCol AS LONG
-    DIM mouseButton AS LONG
-    DIM mouseClick AS _BYTE
-    DIM i AS LONG
-    DIM focusCtl AS Tui_DialogControl
-    DIM inputViewW AS LONG
-    DIM caretOffset AS LONG
-    DIM inputLeft AS LONG
-    DIM accelKey AS STRING
-    DIM ctlAccel AS STRING
-    DIM lineCount AS LONG
-    DIM viewH AS LONG
-
-    ' Depth tracking: hide cursor until we return.
-    __Tui_DialogDepth = __Tui_DialogDepth + 1
-    LOCATE , , 0
-
-    DO
-        __Tui_InternalReadMouse mouseRow, mouseCol, mouseButton, mouseClick
-        Tui_DialogUpdateDrag dlg.frame, mouseCol, mouseRow, mouseButton, mouseClick
-
-        Tui_DialogDrawFrame dlg.frame
-        FOR i = 1 TO dlg.controlCount
-            __Tui_DialogDrawControl dlg, i, mouseCol, mouseRow
-        NEXT
-
-        ' Show text cursor only for focused INPUT in the topmost dialog.
-        IF dlg.focusIndex > 0 THEN
-            focusCtl = __Tui_DlgControls(dlg.focusIndex)
-            IF focusCtl.kind = TUI_DLGCTL_INPUT THEN
-                inputViewW = focusCtl.w - 2
-                IF inputViewW < 1 THEN inputViewW = 1
-                caretOffset = LEN(RIGHT$(LEFT$(focusCtl.value, focusCtl.cursorPos - 1), inputViewW))
-                inputLeft = dlg.frame.rect.x + focusCtl.x + 1
-                LOCATE dlg.frame.rect.y + focusCtl.y, inputLeft + caretOffset, 1
-            ELSE
-                LOCATE , , 0
-            END IF
-        ELSE
-            LOCATE , , 0
-        END IF
-
-        Tui_Present
-
-        __Tui_DialogUpdateFocusFromMouse dlg, mouseCol, mouseRow, mouseClick
-        IF dlg.resultId <> 0 THEN EXIT DO
-
-        keyCode = _KEYHIT
-        IF keyCode = 0 THEN
-            _LIMIT 30
-            _CONTINUE
-        END IF
-
-        SELECT CASE keyCode
-            CASE 27
-                dlg.resultId = dlg.cancelButtonId
-                EXIT DO
-
-            CASE 9
-                IF _KEYDOWN(_KEY_LSHIFT) _ORELSE _KEYDOWN(_KEY_RSHIFT) THEN
-                    dlg.focusIndex = __Tui_DialogFocusNext(dlg, dlg.focusIndex, -1)
-                ELSE
-                    dlg.focusIndex = __Tui_DialogFocusNext(dlg, dlg.focusIndex, 1)
-                END IF
-
-            CASE 13
-                IF dlg.focusIndex > 0 THEN
-                    focusCtl = __Tui_DlgControls(dlg.focusIndex)
-                    IF focusCtl.kind = TUI_DLGCTL_BUTTON THEN
-                        dlg.resultId = focusCtl.id
-                        EXIT DO
-                    ELSEIF focusCtl.kind = TUI_DLGCTL_INPUT THEN
-                        IF dlg.acceptButtonId <> 0 THEN
-                            dlg.resultId = dlg.acceptButtonId
-                            EXIT DO
-                        END IF
-                    ELSEIF focusCtl.kind = TUI_DLGCTL_CHECKBOX THEN
-                        IF __Tui_DlgControls(dlg.focusIndex).value = "1" THEN
-                            __Tui_DlgControls(dlg.focusIndex).value = "0"
-                        ELSE
-                            __Tui_DlgControls(dlg.focusIndex).value = "1"
-                        END IF
-                    END IF
-                END IF
-
-            CASE 32  ' Space
-                IF dlg.focusIndex > 0 THEN
-                    focusCtl = __Tui_DlgControls(dlg.focusIndex)
-                    IF focusCtl.kind = TUI_DLGCTL_CHECKBOX THEN
-                        IF __Tui_DlgControls(dlg.focusIndex).value = "1" THEN
-                            __Tui_DlgControls(dlg.focusIndex).value = "0"
-                        ELSE
-                            __Tui_DlgControls(dlg.focusIndex).value = "1"
-                        END IF
-                    ELSEIF focusCtl.kind = TUI_DLGCTL_INPUT THEN
-                        __Tui_DialogHandleInputKey dlg.focusIndex, keyCode
-                    END IF
-                END IF
-
-            CASE _KEY_UP, _KEY_DOWN
-                ' Multiline edit: scroll.
-                IF dlg.focusIndex > 0 THEN
-                    focusCtl = __Tui_DlgControls(dlg.focusIndex)
-                    IF focusCtl.kind = TUI_DLGCTL_MLEDIT THEN
-                        viewH = focusCtl.h
-                        ' Count lines (pipes + 1).
-                        lineCount = 1
-                        FOR i = 1 TO LEN(focusCtl.value)
-                            IF MID$(focusCtl.value, i, 1) = "|" THEN lineCount = lineCount + 1
-                        NEXT
-                        IF keyCode = _KEY_DOWN THEN
-                            IF __Tui_DlgControls(dlg.focusIndex).scrollLine + viewH - 1 < lineCount THEN
-                                __Tui_DlgControls(dlg.focusIndex).scrollLine = __Tui_DlgControls(dlg.focusIndex).scrollLine + 1
-                            END IF
-                        ELSE
-                            IF __Tui_DlgControls(dlg.focusIndex).scrollLine > 1 THEN
-                                __Tui_DlgControls(dlg.focusIndex).scrollLine = __Tui_DlgControls(dlg.focusIndex).scrollLine - 1
-                            END IF
-                        END IF
-                    END IF
-                END IF
-
-            CASE ELSE
-                ' Alt+letter accelerator routing.
-                IF keyCode >= -122 AND keyCode <= -65 THEN
-                    accelKey = UCASE$(CHR$(-keyCode))
-                    FOR i = 1 TO dlg.controlCount
-                        IF __Tui_DlgControls(i).focusable THEN
-                            SELECT CASE __Tui_DlgControls(i).kind
-                                CASE TUI_DLGCTL_BUTTON, TUI_DLGCTL_CHECKBOX
-                                    ctlAccel = Tui_AccelChar(__Tui_DlgControls(i).text)
-                                CASE TUI_DLGCTL_LABEL
-                                    ctlAccel = Tui_AccelChar(__Tui_DlgControls(i).text)
-                                CASE ELSE
-                                    ctlAccel = ""
-                            END SELECT
-                            IF LEN(ctlAccel) > 0 _ANDALSO UCASE$(ctlAccel) = accelKey THEN
-                                dlg.focusIndex = i
-                                IF __Tui_DlgControls(i).kind = TUI_DLGCTL_BUTTON THEN
-                                    dlg.resultId = __Tui_DlgControls(i).id
-                                    EXIT DO
-                                ELSEIF __Tui_DlgControls(i).kind = TUI_DLGCTL_CHECKBOX THEN
-                                    IF __Tui_DlgControls(i).value = "1" THEN
-                                        __Tui_DlgControls(i).value = "0"
-                                    ELSE
-                                        __Tui_DlgControls(i).value = "1"
-                                    END IF
-                                END IF
-                                EXIT FOR
-                            END IF
-                        END IF
-                    NEXT
-                ELSE
-                    ' Regular keystroke — forward to focused input control.
-                    IF dlg.focusIndex > 0 THEN
-                        IF __Tui_DlgControls(dlg.focusIndex).kind = TUI_DLGCTL_INPUT THEN
-                            __Tui_DialogHandleInputKey dlg.focusIndex, keyCode
-                        END IF
-                    END IF
-                END IF
-        END SELECT
-    LOOP
-
-    LOCATE , , 0
-    __Tui_DialogDepth = __Tui_DialogDepth - 1
-    IF __Tui_DialogDepth < 0 THEN __Tui_DialogDepth = 0
-    Tui_DialogRun = dlg.resultId
+    ' Delegate to the Window Manager modal runner.
+    Tui_DialogRun = IDEWM_RunModal(dlg)
 END FUNCTION
 
 FUNCTION Tui_DialogInputValue$ (dlg AS Tui_DialogModel, controlId AS LONG)
@@ -639,33 +472,6 @@ SUB Tui_DialogSetAcceptCancel (dlg AS Tui_DialogModel, acceptId AS LONG, cancelI
     dlg.acceptButtonId = acceptId
     dlg.cancelButtonId = cancelId
 END SUB
-
-' ─────────────────────────────────────────────────────────────────────────────
-' Accelerator helpers
-'
-' Convention: a '&' prefix in a label/button caption marks the accelerator key.
-'   e.g. "&OK"    → accelerator letter = 'O'
-'        "&Cancel" → 'C'
-'        "Se&arch" → 'a'
-' The drawn character is underlined (displayed in TUI_CLR_BRIGHT instead of the
-' normal foreground colour).
-' ─────────────────────────────────────────────────────────────────────────────
-
-' Returns the accelerator character (upper-case), or "" if none.
-FUNCTION Tui_AccelChar$ (caption AS STRING)
-    DIM i AS LONG
-    DIM c AS STRING
-
-    FOR i = 1 TO LEN(caption) - 1
-        IF MID$(caption, i, 1) = "&" THEN
-            c = MID$(caption, i + 1, 1)
-            IF LEN(c) > 0 THEN
-                Tui_AccelChar = UCASE$(c)
-                EXIT FUNCTION
-            END IF
-        END IF
-    NEXT
-END FUNCTION
 
 ' Returns the caption with the '&' marker stripped (for width calculations).
 FUNCTION Tui_AccelStrip$ (caption AS STRING)
@@ -684,6 +490,21 @@ FUNCTION Tui_AccelStrip$ (caption AS STRING)
         i = i + 1
     LOOP
     Tui_AccelStrip = result
+END FUNCTION
+
+' Extract just the accelerator character (the one immediately after '&').
+FUNCTION Tui_AccelChar$ (caption AS STRING)
+    DIM i AS LONG
+
+    i = 1
+    DO WHILE i <= LEN(caption)
+        IF MID$(caption, i, 1) = "&" AND i < LEN(caption) THEN
+            Tui_AccelChar = MID$(caption, i + 1, 1)
+            EXIT FUNCTION
+        END IF
+        i = i + 1
+    LOOP
+    Tui_AccelChar = ""
 END FUNCTION
 
 ' Draw a label with the accelerator character highlighted.
@@ -894,6 +715,7 @@ SUB Tui_PopupDraw (pop AS Tui_PopupModel, selItem AS LONG, mouseCol AS LONG, mou
     DIM isFg AS LONG
     DIM isBg AS LONG
     DIM itemText AS STRING
+    DIM strippedText AS STRING
     DIM shortText AS STRING
     DIM padded AS STRING
     DIM contentText AS STRING
@@ -903,6 +725,8 @@ SUB Tui_PopupDraw (pop AS Tui_PopupModel, selItem AS LONG, mouseCol AS LONG, mou
     DIM dropY AS LONG
     DIM dropW AS LONG
     DIM dropH AS LONG
+    DIM ampPos AS LONG
+    DIM accelCol AS LONG
 
     dropX = pop.rect.x
     dropY = pop.rect.y
@@ -936,17 +760,27 @@ SUB Tui_PopupDraw (pop AS Tui_PopupModel, selItem AS LONG, mouseCol AS LONG, mou
 
             itemText = " " + __Tui_PopItemText(pop.slot, i)
             shortText = __Tui_PopItemShort(pop.slot, i)
+            strippedText = Tui_AccelStrip(itemText)
+            ampPos = INSTR(itemText, "&")
 
             IF LEN(shortText) > 0 THEN
-                padded = Tui_PadRight(itemText, dropW - LEN(shortText) - 2) + shortText + " "
+                padded = Tui_PadRight(strippedText, dropW - LEN(shortText) - 2) + shortText + " "
             ELSE
-                padded = Tui_PadRight(itemText, dropW - 2) + " "
+                padded = Tui_PadRight(strippedText, dropW - 2) + " "
             END IF
 
             contentText = LEFT$(padded, dropW - 2)
             Tui_WriteAt dropX, row, CHR$(179), 0, 7
             Tui_WriteAt dropX + 1, row, contentText, isFg, isBg
             Tui_WriteAt dropX + dropW - 1, row, CHR$(179), 0, 7
+
+            ' Overlay accelerator char in red (color 4) on light-gray bg for unselected.
+            IF ampPos > 0 AND NOT isHover AND i <> selItem THEN
+                accelCol = dropX + ampPos
+                IF accelCol >= dropX + 1 _ANDALSO accelCol <= dropX + dropW - 2 THEN
+                    Tui_WriteAt accelCol, row, MID$(itemText, ampPos + 1, 1), 4, 7
+                END IF
+            END IF
         END IF
     NEXT
 END SUB

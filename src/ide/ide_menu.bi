@@ -160,17 +160,17 @@ END SUB
 
 SUB __IDEMenu_BuildFileMenu
     __IDEMenu_ItemCnt(1) = 0
-    __IDEMenu_AddItem 1, "New", "Ctrl+N", IDEACTION_FILE_NEW
-    __IDEMenu_AddItem 1, "Open...", "Ctrl+O", IDEACTION_FILE_OPEN
+    __IDEMenu_AddItem 1, "&New", "Ctrl+N", IDEACTION_FILE_NEW
+    __IDEMenu_AddItem 1, "&Open...", "Ctrl+O", IDEACTION_FILE_OPEN
     __IDEMenu_Sep 1
-    __IDEMenu_AddItem 1, "Save", "F7/Ctrl+S", IDEACTION_FILE_SAVE
-    __IDEMenu_AddItem 1, "Save As...", "", IDEACTION_FILE_SAVEAS
-    __IDEMenu_Sep 1
-
-    __IDEMenu_AddItemSubmenu 1, "Recent Files", IDEMENU_SUBMENU_FILE_RECENT
+    __IDEMenu_AddItem 1, "&Save", "F7/Ctrl+S", IDEACTION_FILE_SAVE
+    __IDEMenu_AddItem 1, "Save &As...", "", IDEACTION_FILE_SAVEAS
     __IDEMenu_Sep 1
 
-    __IDEMenu_AddItem 1, "Exit", "Esc", IDEACTION_FILE_EXIT
+    __IDEMenu_AddItemSubmenu 1, "&Recent Files", IDEMENU_SUBMENU_FILE_RECENT
+    __IDEMenu_Sep 1
+
+    __IDEMenu_AddItem 1, "E&xit", "Esc", IDEACTION_FILE_EXIT
 
     __IDEMenu_BuildRecentSubmenu
 END SUB
@@ -204,64 +204,64 @@ SUB IDEMenu_Init
     __IDEMenu_BuildFileMenu
 
     ' Edit
-    __IDEMenu_AddItem 2, "Undo", "Ctrl+Z", IDEACTION_EDIT_UNDO
-    __IDEMenu_AddItem 2, "Redo", "Ctrl+Y", IDEACTION_EDIT_REDO
+    __IDEMenu_AddItem 2, "&Undo", "Ctrl+Z", IDEACTION_EDIT_UNDO
+    __IDEMenu_AddItem 2, "&Redo", "Ctrl+Y", IDEACTION_EDIT_REDO
     __IDEMenu_Sep 2
-    __IDEMenu_AddItem 2, "Cut", "Ctrl+X", IDEACTION_EDIT_CUT
-    __IDEMenu_AddItem 2, "Copy", "Ctrl+C", IDEACTION_EDIT_COPY
-    __IDEMenu_AddItem 2, "Paste", "Ctrl+V", IDEACTION_EDIT_PASTE
-    __IDEMenu_AddItem 2, "Select All", "Ctrl+A", IDEACTION_EDIT_SELALL
+    __IDEMenu_AddItem 2, "Cu&t", "Ctrl+X", IDEACTION_EDIT_CUT
+    __IDEMenu_AddItem 2, "&Copy", "Ctrl+C", IDEACTION_EDIT_COPY
+    __IDEMenu_AddItem 2, "&Paste", "Ctrl+V", IDEACTION_EDIT_PASTE
+    __IDEMenu_AddItem 2, "Select &All", "Ctrl+A", IDEACTION_EDIT_SELALL
     __IDEMenu_Sep 2
-    __IDEMenu_AddItem 2, "Duplicate Line", "", IDEACTION_EDIT_DUPLINE
+    __IDEMenu_AddItem 2, "&Duplicate Line", "", IDEACTION_EDIT_DUPLINE
     __IDEMenu_Sep 2
-    __IDEMenu_AddItem 2, "Toggle Comment", "", IDEACTION_EDIT_TOGCMT
-    __IDEMenu_AddItem 2, "Increase Indent", "Tab", IDEACTION_EDIT_INDINC
-    __IDEMenu_AddItem 2, "Decrease Indent", "", IDEACTION_EDIT_INDDEC
+    __IDEMenu_AddItem 2, "T&oggle Comment", "", IDEACTION_EDIT_TOGCMT
+    __IDEMenu_AddItem 2, "&Increase Indent", "Tab", IDEACTION_EDIT_INDINC
+    __IDEMenu_AddItem 2, "D&ecrease Indent", "", IDEACTION_EDIT_INDDEC
     __IDEMenu_Sep 2
-    __IDEMenu_AddItem 2, "New SUB...", "", IDEACTION_EDIT_NEWSUB
-    __IDEMenu_AddItem 2, "New FUNCTION...", "", IDEACTION_EDIT_NEWFUNC
+    __IDEMenu_AddItem 2, "New &SUB...", "", IDEACTION_EDIT_NEWSUB
+    __IDEMenu_AddItem 2, "New &FUNCTION...", "", IDEACTION_EDIT_NEWFUNC
 
     ' View
-    __IDEMenu_AddItem 3, "SUBs/FUNCTIONs", "F2", IDEACTION_VIEW_SUBS
+    __IDEMenu_AddItem 3, "&SUBs/FUNCTIONs", "F2", IDEACTION_VIEW_SUBS
     __IDEMenu_Sep 3
-    __IDEMenu_AddItem 3, "Warnings/Errors", "F4", IDEACTION_VIEW_WARNS
+    __IDEMenu_AddItem 3, "&Warnings/Errors", "F4", IDEACTION_VIEW_WARNS
 
     ' Search
-    __IDEMenu_AddItem 4, "Find...", "Ctrl+F", IDEACTION_SRCH_FIND
-    __IDEMenu_AddItem 4, "Find Next", "Ctrl+G", IDEACTION_SRCH_NEXT
-    __IDEMenu_AddItem 4, "Replace...", "Ctrl+H", IDEACTION_SRCH_REPLACE
+    __IDEMenu_AddItem 4, "&Find...", "Ctrl+F", IDEACTION_SRCH_FIND
+    __IDEMenu_AddItem 4, "Find &Next", "Ctrl+G", IDEACTION_SRCH_NEXT
+    __IDEMenu_AddItem 4, "&Replace...", "Ctrl+H", IDEACTION_SRCH_REPLACE
     __IDEMenu_Sep 4
-    __IDEMenu_AddItem 4, "Go to Line...", "Ctrl+L", IDEACTION_SRCH_GOTO
+    __IDEMenu_AddItem 4, "Go to &Line...", "Ctrl+L", IDEACTION_SRCH_GOTO
 
     ' Run
-    __IDEMenu_AddItem 5, "Start", "F5", IDEACTION_RUN_START
+    __IDEMenu_AddItem 5, "&Start", "F5", IDEACTION_RUN_START
     __IDEMenu_Sep 5
-    __IDEMenu_AddItem 5, "Syntax Check", "F3", IDEACTION_RUN_SYNTAX
-    __IDEMenu_AddItem 5, "Lint", "", IDEACTION_RUN_LINT
-    __IDEMenu_AddItem 5, "Format Source", "F6", IDEACTION_RUN_FORMAT
+    __IDEMenu_AddItem 5, "S&yntax Check", "F3", IDEACTION_RUN_SYNTAX
+    __IDEMenu_AddItem 5, "&Lint", "", IDEACTION_RUN_LINT
+    __IDEMenu_AddItem 5, "&Format Source", "F6", IDEACTION_RUN_FORMAT
     __IDEMenu_Sep 5
-    __IDEMenu_AddItem 5, "Create executable only", "", IDEACTION_RUN_MAKEEXE
+    __IDEMenu_AddItem 5, "Create &executable only", "", IDEACTION_RUN_MAKEEXE
 
     ' Debug
-    __IDEMenu_AddItem 6, "Debug Pane", "F8", IDEACTION_DBG_PANE
+    __IDEMenu_AddItem 6, "Debug &Pane", "F8", IDEACTION_DBG_PANE
     __IDEMenu_Sep 6
-    __IDEMenu_AddItem 6, "Toggle Breakpoint", "F9", IDEACTION_DBG_BREAK
-    __IDEMenu_AddItem 6, "Clear All Breakpoints", "", IDEACTION_DBG_CLRBRKS
+    __IDEMenu_AddItem 6, "Toggle &Breakpoint", "F9", IDEACTION_DBG_BREAK
+    __IDEMenu_AddItem 6, "Clear &All Breakpoints", "", IDEACTION_DBG_CLRBRKS
     __IDEMenu_Sep 6
-    __IDEMenu_AddItem 6, "Add Watch...", "F10", IDEACTION_DBG_WATCHES
+    __IDEMenu_AddItem 6, "Add &Watch...", "F10", IDEACTION_DBG_WATCHES
 
     ' Options
-    __IDEMenu_AddItem 7, "Toggle Subwindow", "F8", IDEACTION_OPT_PANE
+    __IDEMenu_AddItem 7, "Toggle &Subwindow", "F8", IDEACTION_OPT_PANE
 
     ' Tools
-    __IDEMenu_AddItem 8, "Keyword Help", "F1", IDEACTION_TLS_KEYWORD
+    __IDEMenu_AddItem 8, "&Keyword Help", "F1", IDEACTION_TLS_KEYWORD
     __IDEMenu_Sep 8
-    __IDEMenu_AddItem 8, "ASCII Chart", "", IDEACTION_TLS_ASCII
+    __IDEMenu_AddItem 8, "&ASCII Chart", "", IDEACTION_TLS_ASCII
 
     ' Help
-    __IDEMenu_AddItem 9, "Keyword Help", "F1", IDEACTION_HLP_KEYWORD
+    __IDEMenu_AddItem 9, "&Keyword Help", "F1", IDEACTION_HLP_KEYWORD
     __IDEMenu_Sep 9
-    __IDEMenu_AddItem 9, "About QB64-PE", "", IDEACTION_HLP_ABOUT
+    __IDEMenu_AddItem 9, "&About QB64-PE", "", IDEACTION_HLP_ABOUT
 END SUB
 
 FUNCTION __IDEMenu_DropW& (menuIdx AS LONG)
@@ -272,7 +272,7 @@ FUNCTION __IDEMenu_DropW& (menuIdx AS LONG)
     maxW = 0
     FOR i = 1 TO __IDEMenu_ItemCnt(menuIdx)
         IF __IDEMenu_ITitle(menuIdx, i) <> "---" THEN
-            w = LEN(__IDEMenu_ITitle(menuIdx, i)) + 2
+            w = LEN(Tui_AccelStrip(__IDEMenu_ITitle(menuIdx, i))) + 2
             IF LEN(__IDEMenu_IShort(menuIdx, i)) > 0 THEN
                 w = w + LEN(__IDEMenu_IShort(menuIdx, i)) + 2
             END IF
@@ -293,7 +293,7 @@ FUNCTION __IDEMenu_SubDropW& (submenuId AS LONG)
 
     FOR i = 1 TO __IDEMenu_SubItemCnt(submenuId)
         IF __IDEMenu_SubITitle(submenuId, i) <> "---" THEN
-            w = LEN(__IDEMenu_SubITitle(submenuId, i)) + 2
+            w = LEN(Tui_AccelStrip(__IDEMenu_SubITitle(submenuId, i))) + 2
             IF LEN(__IDEMenu_SubIShort(submenuId, i)) > 0 THEN
                 w = w + LEN(__IDEMenu_SubIShort(submenuId, i)) + 2
             END IF

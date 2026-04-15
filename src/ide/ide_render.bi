@@ -564,6 +564,10 @@ SUB IDERender_Draw
 
     IF IDEState_ActiveMenu > 0 THEN IDEMenu_DrawDropdown IDEState_ActiveMenu
 
+    ' Window manager: draw all open windows on top of the IDE chrome.
+    IDEWM_DrawAll
+
+
     gutterDigits = __IDERender_LineNumberDigits
     gutterW = gutterDigits + 2
     separatorX = IDEState_EditRect.x + gutterW + 1

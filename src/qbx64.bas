@@ -19,6 +19,7 @@ OPTION BASE 1
 '$INCLUDE:'ide/ide_help.bi'
 '$INCLUDE:'ide/ide_back.bi'
 '$INCLUDE:'ide/ide_render.bi'
+'$INCLUDE:'ide/ide_wm.bi'
 '$INCLUDE:'ide/ide_input.bi'
 '$INCLUDE:'ide/ide_main.bi'
 

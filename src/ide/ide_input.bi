@@ -887,6 +887,9 @@ END SUB
 SUB __IDEInput_HandleMenuKey (keyCode AS LONG)
     DIM actionId AS LONG
     DIM subId AS LONG
+    DIM ii AS LONG
+    DIM accelLetter AS STRING
+    DIM itemAccel AS STRING
 
     SELECT CASE keyCode
         CASE _KEY_UP
@@ -968,8 +971,28 @@ SUB __IDEInput_HandleMenuKey (keyCode AS LONG)
             IDEState_SubmenuSelItem = 0
             IDEState_RequestDraw
         CASE ELSE
-            ' Ignore non-navigation keys while the menu is open.
-            ' This prevents Alt+letter activation from immediately closing the menu.
+            ' Printable letter: jump to first item whose accelerator matches.
+            IF keyCode >= 65 _ANDALSO keyCode <= 122 THEN
+                accelLetter = UCASE$(CHR$(keyCode))
+                FOR ii = 1 TO __IDEMenu_ItemCnt(IDEState_ActiveMenu)
+                    itemAccel = Tui_AccelChar(__IDEMenu_ITitle(IDEState_ActiveMenu, ii))
+                    IF LEN(itemAccel) > 0 _ANDALSO UCASE$(itemAccel) = accelLetter THEN
+                        IDEState_MenuSelItem = ii
+                        IDEState_RequestDraw
+                        subId = IDEMenu_ItemSubmenu(IDEState_ActiveMenu, ii)
+                        IF subId > 0 THEN
+                            IDEState_ActiveSubmenu = subId
+                            IDEState_SubmenuParentItem = ii
+                            IDEState_SubmenuSelItem = 0
+                            __IDEMenu_NavSkipSubSep subId, 1
+                        ELSE
+                            actionId = __IDEMenu_IAction(IDEState_ActiveMenu, ii)
+                            __IDEInput_RunMenuAction actionId
+                        END IF
+                        EXIT FOR
+                    END IF
+                NEXT
+            END IF
     END SELECT
 END SUB
 
@@ -1069,9 +1092,20 @@ SUB IDEInput_Handle
     DIM altHeld AS _BYTE
     DIM menuIdx AS LONG
     DIM altLetter AS STRING
+    DIM wmConsumed AS _BYTE
 
     __IDEInput_HandleMouse
     __IDEInput_TickScrollArrow
+
+    ' Update shared mouse position for IDEWM_DrawAll hover rendering.
+    ' _MOUSEY/_MOUSEX hold the last-processed position after the queue is drained.
+    Tui_MouseRow = _MOUSEY
+    Tui_MouseCol = _MOUSEX
+
+    ' When a modal WM window is running via IDEWM_RunModal it has its own event
+    ' loop and blocks this path.  Guard here handles any edge-case where a modal
+    ' was opened without RunModal.
+    IF IDEWM_HasModal THEN EXIT SUB
 
     ' Sync Alt highlight state: redraw when Alt is pressed or released
     altHeld = _IIF(_KEYDOWN(_KEY_LALT) _ORELSE _KEYDOWN(_KEY_RALT), _TRUE, _FALSE)
@@ -1082,6 +1116,10 @@ SUB IDEInput_Handle
 
     keyCode = _KEYHIT
     IF keyCode = 0 THEN EXIT SUB
+
+    ' Give WM focused window first crack at the key.
+    wmConsumed = IDEWM_DispatchKey(keyCode)
+    IF wmConsumed THEN EXIT SUB
 
     ' Skip raw Alt key-down/up events
     IF keyCode = _KEY_LALT _ORELSE keyCode = _KEY_RALT _ORELSE _

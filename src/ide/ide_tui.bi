@@ -48,6 +48,12 @@ DIM SHARED __Tui_InternalScreenH AS LONG
 DIM SHARED __Tui_InternalFontHeight AS LONG
 DIM SHARED __Tui_InternalForceFont AS _BYTE
 DIM SHARED Tui_PromptCancelled AS _BYTE
+' Last-known mouse position (character cells, 1-based).  Updated each frame by
+' IDEInput_Handle and by IDEWM_RunModal so that render helpers can use it for
+' hover effects without calling _MOUSEINPUT again (which would advance the
+' event queue and swallow click-detection state).
+DIM SHARED Tui_MouseRow AS LONG
+DIM SHARED Tui_MouseCol AS LONG
 
 CONST __TUI_MIN_W = 80
 CONST __TUI_MIN_H = 25
@@ -551,7 +557,32 @@ FUNCTION Tui_StatusBarHit& (bar AS Tui_StatusBar, mouseCol AS LONG)
         IF mouseCol >= __Tui_StatusZones(i).startCol _ANDALSO _
            mouseCol < __Tui_StatusZones(i).startCol + __Tui_StatusZones(i).zoneW THEN
             Tui_StatusBarHit = __Tui_StatusZones(i).zoneId
+
             EXIT FUNCTION
         END IF
     NEXT
 END FUNCTION
+' ─────────────────────────────────────────────────────────────────────────────
+' Tooltip
+' Draws a tooltip box near (anchorCol, anchorRow).  Floats below the anchor
+' unless there is no room, in which case it floats above.
+' ─────────────────────────────────────────────────────────────────────────────
+SUB Tui_DrawTooltip (anchorCol AS LONG, anchorRow AS LONG, tipText AS STRING)
+    DIM tipW AS LONG
+    DIM tipX AS LONG
+    DIM tipY AS LONG
+
+    IF LEN(tipText) = 0 THEN EXIT SUB
+
+    tipW = LEN(tipText) + 2
+    tipX = anchorCol
+    tipY = anchorRow + 1
+    IF tipY + 2 > __Tui_InternalScreenH THEN tipY = anchorRow - 2
+    IF tipY < 1 THEN tipY = 1
+    IF tipX + tipW - 1 > __Tui_InternalScreenW THEN tipX = __Tui_InternalScreenW - tipW + 1
+    IF tipX < 1 THEN tipX = 1
+
+    Tui_WriteAt tipX, tipY, TUI_CHR_TL + STRING$(tipW - 2, 196) + TUI_CHR_TR, TUI_CLR_FRAME, TUI_CLR_BG
+    Tui_WriteAt tipX, tipY + 1, TUI_CHR_V + " " + tipText + " " + TUI_CHR_V, TUI_CLR_BRIGHT, TUI_CLR_BG
+    Tui_WriteAt tipX, tipY + 2, TUI_CHR_BL + STRING$(tipW - 2, 196) + TUI_CHR_BR, TUI_CLR_FRAME, TUI_CLR_BG
+END SUB
