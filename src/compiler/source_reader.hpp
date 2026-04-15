@@ -58,11 +58,15 @@ namespace QBC {
             LoadParseRules_();
 
             std::string line;
+            std::string previousTrimmed;
             bool emitted = false;
             bool needBlankAfterDoUntil = false;
             while (ReadLine_(line)) {
                 line.erase(std::remove(line.begin(), line.end(), '\r'), line.end());
                 line.erase(std::remove(line.begin(), line.end(), '\n'), line.end());
+
+                std::string trimmed = line;
+                trimmed.erase(trimmed.begin(), std::find_if(trimmed.begin(), trimmed.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
 
                 if (needBlankAfterDoUntil) {
                     if (line.empty()) {
@@ -77,13 +81,17 @@ namespace QBC {
                     continue;
                 }
                 if (emitted) {
+                    if (ShouldInsertBlankLineBetweenProcedureBlocks_() && !previousTrimmed.empty() && !trimmed.empty() &&
+                        (previousTrimmed == "END" || previousTrimmed == "END SUB" || previousTrimmed == "END FUNCTION") &&
+                        trimmed[0] == '\'') {
+                        quickText.push_back('\n');
+                    }
                     quickText.push_back('\n');
                 }
                 emitted = true;
                 quickText += line;
 
-                std::string trimmed = line;
-                trimmed.erase(trimmed.begin(), std::find_if(trimmed.begin(), trimmed.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
+                previousTrimmed = trimmed;
                 needBlankAfterDoUntil = (trimmed.rfind("DO UNTIL ", 0) == 0);
             }
 
@@ -91,6 +99,13 @@ namespace QBC {
                 out.error = "QuickBASIC/QB4.5/PDS 7.1/VBDOS 1.0 quick-load binary could not be decoded";
                 out.format = SourceFormat::QuickBinary;
                 return false;
+            }
+
+            if (emitted && ShouldAppendTrailingNewline_()) {
+                quickText.push_back('\n');
+                if (ShouldInsertBlankLineBetweenProcedureBlocks_()) {
+                    quickText.push_back('\n');
+                }
             }
 
             out.ok = true;
@@ -117,6 +132,7 @@ namespace QBC {
         bool isPds71_ = false;
         std::vector<int16_t> code_;
         std::vector<std::vector<int16_t>> modules_;
+        std::vector<bool> moduleStatic_;
         std::size_t moduleIndex_ = 0;
 
         std::vector<std::pair<int32_t, std::string>> stack_;
@@ -124,6 +140,7 @@ namespace QBC {
         std::array<int32_t, 27> defType_{};
         std::string procedureType_;
         bool suppressLeadingDefType_ = false;
+        bool pendingStaticProcedurePrefix_ = false;
 
         std::size_t ip_ = 0;
         bool eof_ = false;
@@ -268,8 +285,11 @@ namespace QBC {
             }
 
             std::sort(procedureModules.begin(), procedureModules.end(), [](const ProcedureModule &a, const ProcedureModule &b) { return a.name < b.name; });
+            moduleStatic_.clear();
+            moduleStatic_.push_back(false);
             for (auto &proc : procedureModules) {
                 modules_.push_back(std::move(proc.code));
+                moduleStatic_.push_back(false);
             }
 
             return InitializeDecodedModules_();
@@ -290,11 +310,46 @@ namespace QBC {
             defType_.fill(3);
             procedureType_ = "MAIN";
             suppressLeadingDefType_ = false;
+            pendingStaticProcedurePrefix_ = false;
             return true;
         }
 
         virtual int32_t GetProcedureArgStride_() const {
             return isPds71_ ? 8 : 6;
+        }
+
+        virtual int32_t NormalizeSymbolOffset_(int32_t symOffset) const {
+            return symOffset;
+        }
+
+        virtual bool UseCurrentDefTypeAtProcedureStart_() const {
+            return false;
+        }
+
+        virtual bool ShouldInsertBlankLineBetweenProcedureBlocks_() const {
+            return false;
+        }
+
+        virtual bool ShouldAppendTrailingNewline_() const {
+            return false;
+        }
+
+        virtual bool ShouldParenthesizeZeroArgProcedureDefinitions_() const {
+            return false;
+        }
+
+        void MaybePrefixStaticProcedureLine_(std::string &lineOut, std::string &lineTrim) {
+            if (!pendingStaticProcedurePrefix_) {
+                return;
+            }
+            if (lineTrim.rfind("SUB ", 0) != 0 && lineTrim.rfind("FUNCTION ", 0) != 0 && lineTrim.rfind("DEF ", 0) != 0) {
+                return;
+            }
+
+            const std::size_t indentLen = lineOut.size() - lineTrim.size();
+            lineOut.insert(indentLen, "STATIC ");
+            lineTrim = "STATIC " + lineTrim;
+            pendingStaticProcedurePrefix_ = false;
         }
 
         static bool ParseInt_(const std::string &text, int32_t &outValue) {
@@ -535,7 +590,8 @@ namespace QBC {
         }
 
         std::string GetId_(int32_t symOffset) const {
-            const int32_t u = symOffset & 0xFFFF;
+            const int32_t normalizedOffset = NormalizeSymbolOffset_(symOffset);
+            const int32_t u = normalizedOffset & 0xFFFF;
             if (u == 0xFFFF) {
                 return "0";
             }
@@ -586,6 +642,9 @@ namespace QBC {
             case 6:
                 // PDS 7.1 shifted the string type code from 5 to 6.
                 return "$";
+            case 7:
+                // VBDOS 1.0 shifted the string type code again from 6 to 7.
+                return "$";
             default:
                 return "";
             }
@@ -602,6 +661,8 @@ namespace QBC {
             case 4:
                 return "DBL";
             case 5:
+            case 6:
+            case 7:
                 return "STR";
             default:
                 return "ANY";
@@ -621,6 +682,8 @@ namespace QBC {
             case 4:
                 return "DOUBLE";
             case 5:
+            case 6:
+            case 7:
                 return "STRING";
             default:
                 return GetId_(typeId);
@@ -768,7 +831,11 @@ namespace QBC {
             // consumes any leading DEFTYPE tokens, then emits only the
             // differences from the active defaults.
             std::array<int32_t, 27> procDefType{};
-            procDefType.fill(3);
+            if (UseCurrentDefTypeAtProcedureStart_()) {
+                procDefType = defType_;
+            } else {
+                procDefType.fill(3);
+            }
 
             // Mirror QB45BIN ProcessProcDefType: while look-ahead is newline,
             // consume newline; if next token is not DEFTYPE, unread newline.
@@ -896,7 +963,7 @@ namespace QBC {
                 args += argName;
             }
 
-            if (parenthesis || !args.empty()) {
+            if (parenthesis || !args.empty() || (ShouldParenthesizeZeroArgProcedureDefinitions_() && argc == 0 && (pcode_ == 0x58 || pcode_ == 0x76))) {
                 args = " (" + args + ")";
             }
 
@@ -1727,6 +1794,7 @@ namespace QBC {
                     if (PostProcessLine_(lineOut)) {
                         std::string lineTrim = lineOut;
                         lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
+                        MaybePrefixStaticProcedureLine_(lineOut, lineTrim);
                         if (suppressLeadingDefType_ && lineTrim == "DEFINT A-Z") {
                             hasLine = false;
                         } else {
@@ -1742,7 +1810,11 @@ namespace QBC {
                         code_ = modules_[moduleIndex_];
                         ip_ = 0;
                         stack_[0].second += "\r\x01";
+                        if (ShouldInsertBlankLineBetweenProcedureBlocks_()) {
+                            stack_[0].second += "\r\x01";
+                        }
                         suppressLeadingDefType_ = false;
+                        pendingStaticProcedurePrefix_ = (moduleIndex_ < moduleStatic_.size()) ? moduleStatic_[moduleIndex_] : false;
                         ProcessProcedureDefTypeAtModuleStart_();
                         if (hasLine) {
                             return true;
@@ -1759,6 +1831,7 @@ namespace QBC {
                 if (PostProcessLine_(lineOut)) {
                     std::string lineTrim = lineOut;
                     lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
+                    MaybePrefixStaticProcedureLine_(lineOut, lineTrim);
                     if (suppressLeadingDefType_ && lineTrim == "DEFINT A-Z") {
                         continue;
                     }
@@ -1772,6 +1845,7 @@ namespace QBC {
             if (PostProcessLine_(lineOut)) {
                 std::string lineTrim = lineOut;
                 lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
+                MaybePrefixStaticProcedureLine_(lineOut, lineTrim);
                 if (suppressLeadingDefType_ && lineTrim == "DEFINT A-Z") {
                     return ReadLine_(lineOut);
                 }
@@ -1787,6 +1861,7 @@ namespace QBC {
                 if (PostProcessLine_(lineOut)) {
                     std::string lineTrim = lineOut;
                     lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
+                    MaybePrefixStaticProcedureLine_(lineOut, lineTrim);
                     if (suppressLeadingDefType_ && lineTrim == "DEFINT A-Z") {
                         return ReadLine_(lineOut);
                     }
@@ -2719,6 +2794,35 @@ namespace QBC {
             return 8;
         }
 
+        bool UseCurrentDefTypeAtProcedureStart_() const override {
+            return true;
+        }
+
+        bool ShouldInsertBlankLineBetweenProcedureBlocks_() const override {
+            return true;
+        }
+
+        bool ShouldAppendTrailingNewline_() const override {
+            return true;
+        }
+
+        bool ShouldParenthesizeZeroArgProcedureDefinitions_() const override {
+            return true;
+        }
+
+        int32_t NormalizeSymbolOffset_(int32_t symOffset) const override {
+            if (symOffset == -1) {
+                return symOffset;
+            }
+
+            const uint32_t u = static_cast<uint32_t>(symOffset) & 0xFFFFu;
+            if (u == 0xFFFFu || u < 0x60u) {
+                return symOffset;
+            }
+
+            return static_cast<int32_t>(u - 0x60u);
+        }
+
         bool LoadFile_(const std::vector<uint8_t> &bytes) override {
             if (bytes.size() < 32) {
                 return false;
@@ -2741,6 +2845,9 @@ namespace QBC {
             while (vbSymEnd + 4 <= bytes.size()) {
                 const uint8_t vbFlags = bytes[vbSymEnd + 2];
                 if ((vbFlags & 2) != 0) {
+                    if (vbFlags != 2 || bytes[vbSymEnd + 3] != 2) {
+                        break;
+                    }
                     if (vbSymEnd + 6 > bytes.size()) {
                         break;
                     }
@@ -2826,24 +2933,30 @@ namespace QBC {
             struct VbProcModule {
                 std::string name;
                 std::vector<int16_t> code;
+                bool isStatic = false;
             };
             std::vector<VbProcModule> vbProcModules;
             for (std::size_t pi = 0; pi < vbProcs.size(); ++pi) {
-                const std::size_t codeStart = vbProcs[pi].recStart + 8 + vbProcs[pi].name.size() + 17;
+                const std::size_t headerStart = vbProcs[pi].recStart + 8 + vbProcs[pi].name.size();
+                const std::size_t codeStart = headerStart + 17;
                 const std::size_t codeEnd = (pi + 1 < vbProcs.size()) ? vbProcs[pi + 1].recStart : bytes.size();
                 if (codeStart <= codeEnd) {
                     std::string upperName = vbProcs[pi].name;
                     for (char &c : upperName) {
                         c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
                     }
-                    vbProcModules.push_back({std::move(upperName), VbLoadCode(codeStart, codeEnd)});
+                    const bool isStatic = (headerStart + 2 < bytes.size()) && ((bytes[headerStart + 2] & 0x80) != 0);
+                    vbProcModules.push_back({std::move(upperName), VbLoadCode(codeStart, codeEnd), isStatic});
                 }
             }
 
             std::sort(vbProcModules.begin(), vbProcModules.end(),
                       [](const VbProcModule &a, const VbProcModule &b) { return a.name < b.name; });
+            moduleStatic_.clear();
+            moduleStatic_.push_back(false);
             for (auto &pm : vbProcModules) {
                 modules_.push_back(std::move(pm.code));
+                moduleStatic_.push_back(pm.isStatic);
             }
 
             return InitializeDecodedModules_();
