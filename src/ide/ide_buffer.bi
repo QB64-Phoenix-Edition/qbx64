@@ -183,7 +183,6 @@ END SUB
 FUNCTION IDEBuffer_LoadPath%% (filePath AS STRING)
     DIM fileText AS STRING
     DIM errText AS STRING
-    DIM errTrimmed AS STRING
     DIM probeText AS STRING
     DIM readOut AS STRING
     DIM formatId AS LONG
@@ -211,10 +210,6 @@ FUNCTION IDEBuffer_LoadPath%% (filePath AS STRING)
             EXIT FUNCTION
         END IF
     END IF
-
-    errTrimmed = __QBX64_CStrTrim(errText)
-    IF LEN(errTrimmed) = 0 THEN errTrimmed = "The file could not be loaded."
-    _MESSAGEBOX "File Load Error", "Unable to open the selected source file." + CHR$(10) + CHR$(10) + errTrimmed, "error"
 END FUNCTION
 
 SUB IDEBuffer_Init (filePath AS STRING)
