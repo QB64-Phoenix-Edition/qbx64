@@ -21,9 +21,9 @@ SUB MnuBar_AddItem (itemId AS LONG, caption AS STRING)
     idx = __MnuBar_Count + 1
     IF idx > MNUBAR_MAX_ITEMS THEN EXIT SUB
 
-    itemWidth = LEN(Tui_AccelStrip(caption)) + 6
+    itemWidth = LEN(Tui_AccelStrip(caption)) + 2
     IF idx = 1 THEN
-        __MnuBar_X(idx) = 1
+        __MnuBar_X(idx) = 2
     ELSE
         __MnuBar_X(idx) = __MnuBar_X(idx - 1) + __MnuBar_W(idx - 1)
     END IF
@@ -101,6 +101,6 @@ SUB MnuBar_Draw (activeItemId AS LONG, altHighlight AS _BYTE, screenW AS LONG)
         END IF
 
         Tui_WriteAt __MnuBar_X(idx), 1, SPACE$(__MnuBar_W(idx)), fg, bg
-        Tui_DrawAccelLabel __MnuBar_X(idx) + 3, 1, __MnuBar_Caption(idx), fg, accelFg, bg
+        Tui_DrawAccelLabel __MnuBar_X(idx) + 1, 1, __MnuBar_Caption(idx), fg, accelFg, bg
     NEXT
 END SUB

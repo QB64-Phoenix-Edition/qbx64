@@ -1132,8 +1132,8 @@ SUB IDEInput_Handle
         EXIT SUB
     END IF
 
-    ' Alt+letter: open matching menu by accelerator (first letter of title)
-    IF altHeld _ANDALSO IDEState_ActiveMenu = 0 _ANDALSO keyCode >= 32 _ANDALSO keyCode <= 126 THEN
+    ' Alt+letter: switch to matching menu bar item even if another menu is open.
+    IF altHeld _ANDALSO keyCode >= 32 _ANDALSO keyCode <= 126 THEN
         altLetter = UCASE$(CHR$(keyCode))
         menuIdx = MnuBar_FindByAccel(altLetter)
         IF menuIdx > 0 THEN

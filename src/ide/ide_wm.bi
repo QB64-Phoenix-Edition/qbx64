@@ -263,7 +263,7 @@ END FUNCTION
 ' Internal draw routines
 ' ─────────────────────────────────────────────────────────────────────────────
 
-SUB __IDEWM_DrawTextSlot (slot AS LONG, mouseCol AS LONG, mouseRow AS LONG)
+SUB __IDEWM_DrawTextSlot (slot AS LONG)
     DIM r AS Tui_Rect
     DIM innerR AS Tui_Rect
     DIM innerH AS LONG
@@ -382,7 +382,7 @@ SUB IDEWM_DrawAll ()
             FOR i = 1 TO IDEWM_MAX_WINDOWS
                 IF __IDEWM_Windows(i).isOpen _ANDALSO __IDEWM_Windows(i).zOrder = curZ THEN
                     IF __IDEWM_Windows(i).wType = IDEWM_WTYPE_TEXT THEN
-                        __IDEWM_DrawTextSlot i, Tui_MouseCol, Tui_MouseRow
+                        __IDEWM_DrawTextSlot i
                     ELSEIF __IDEWM_Windows(i).wType = IDEWM_WTYPE_DIALOG THEN
                         __IDEWM_DrawDialogSlot i, Tui_MouseCol, Tui_MouseRow
                     END IF
@@ -408,7 +408,7 @@ SUB IDEWM_DrawAll ()
             FOR i = 1 TO IDEWM_MAX_WINDOWS
                 IF __IDEWM_Windows(i).isOpen _ANDALSO NOT __IDEWM_Windows(i).isModal _ANDALSO __IDEWM_Windows(i).zOrder = curZ THEN
                     IF __IDEWM_Windows(i).wType = IDEWM_WTYPE_TEXT THEN
-                        __IDEWM_DrawTextSlot i, 0, 0
+                        __IDEWM_DrawTextSlot i
                     ELSEIF __IDEWM_Windows(i).wType = IDEWM_WTYPE_DIALOG THEN
                         __IDEWM_DrawDialogSlot i, 0, 0
                     END IF
@@ -432,7 +432,7 @@ SUB IDEWM_DrawAll ()
             FOR i = 1 TO IDEWM_MAX_WINDOWS
                 IF __IDEWM_Windows(i).isOpen _ANDALSO __IDEWM_Windows(i).isModal _ANDALSO __IDEWM_Windows(i).zOrder = curZ THEN
                     IF __IDEWM_Windows(i).wType = IDEWM_WTYPE_TEXT THEN
-                        __IDEWM_DrawTextSlot i, Tui_MouseCol, Tui_MouseRow
+                        __IDEWM_DrawTextSlot i
                     ELSEIF __IDEWM_Windows(i).wType = IDEWM_WTYPE_DIALOG THEN
                         __IDEWM_DrawDialogSlot i, Tui_MouseCol, Tui_MouseRow
                     END IF

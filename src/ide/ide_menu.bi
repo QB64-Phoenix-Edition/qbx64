@@ -324,7 +324,7 @@ END FUNCTION
 SUB __IDEMenu_DropRect (menuIdx AS LONG, rect AS Tui_Rect)
     rect.w = __IDEMenu_DropW(menuIdx)
     rect.h = __IDEMenu_ItemCnt(menuIdx) + 2
-    rect.x = MnuBar_ItemXById(menuIdx) + 1
+    rect.x = MnuBar_ItemXById(menuIdx) - 1
     rect.y = 2
 
     IF rect.x + rect.w - 1 > IDEState_ScreenW THEN rect.x = IDEState_ScreenW - rect.w + 1
