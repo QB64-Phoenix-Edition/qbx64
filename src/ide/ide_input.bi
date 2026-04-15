@@ -11,6 +11,8 @@ DIM SHARED __IDEInput_MouseBtnDown AS _BYTE
 DIM SHARED __IDEInput_PendingMenuAction AS LONG
 DIM SHARED __IDEInput_PendingMenuIdx AS LONG
 DIM SHARED __IDEInput_PendingMenuItem AS LONG
+DIM SHARED __IDEInput_PendingSubmenuId AS LONG
+DIM SHARED __IDEInput_PendingSubmenuItem AS LONG
 DIM SHARED __IDEInput_ScrollDragMode AS LONG
 DIM SHARED __IDEInput_ScrollDragAnchorCell AS LONG
 DIM SHARED __IDEInput_ScrollDragAnchorPos AS LONG
@@ -155,6 +157,41 @@ SUB __IDEMenu_NavSkipSep (menuIdx AS LONG, direction AS LONG)
         IF tries > n THEN EXIT DO
         IF __IDEMenu_ITitle(menuIdx, nextIdx) <> "---" THEN
             IDEState_MenuSelItem = nextIdx
+            IF IDEMenu_ItemSubmenu(menuIdx, IDEState_MenuSelItem) > 0 THEN
+                IDEState_ActiveSubmenu = IDEMenu_ItemSubmenu(menuIdx, IDEState_MenuSelItem)
+                IDEState_SubmenuParentItem = IDEState_MenuSelItem
+                IDEState_SubmenuSelItem = 0
+                __IDEMenu_NavSkipSubSep IDEState_ActiveSubmenu, 1
+            ELSE
+                IDEState_ActiveSubmenu = 0
+                IDEState_SubmenuParentItem = 0
+                IDEState_SubmenuSelItem = 0
+            END IF
+            IDEState_RequestDraw
+            EXIT DO
+        END IF
+        nextIdx = nextIdx + direction
+    LOOP
+END SUB
+
+SUB __IDEMenu_NavSkipSubSep (submenuId AS LONG, direction AS LONG)
+    DIM n AS LONG
+    DIM nextIdx AS LONG
+    DIM tries AS LONG
+
+    n = IDEMenu_SubItemCount(submenuId)
+    IF n < 1 THEN EXIT SUB
+
+    nextIdx = IDEState_SubmenuSelItem + direction
+    tries = 0
+
+    DO
+        IF nextIdx < 1 THEN nextIdx = n
+        IF nextIdx > n THEN nextIdx = 1
+        tries = tries + 1
+        IF tries > n THEN EXIT DO
+        IF IDEMenu_SubItemTitle(submenuId, nextIdx) <> "---" THEN
+            IDEState_SubmenuSelItem = nextIdx
             IDEState_RequestDraw
             EXIT DO
         END IF
@@ -174,18 +211,34 @@ SUB __IDEMenu_SelectFirst (menuIdx AS LONG)
             EXIT FOR
         END IF
     NEXT
+
+    IF IDEState_MenuSelItem > 0 AND IDEMenu_ItemSubmenu(menuIdx, IDEState_MenuSelItem) > 0 THEN
+        IDEState_ActiveSubmenu = IDEMenu_ItemSubmenu(menuIdx, IDEState_MenuSelItem)
+        IDEState_SubmenuParentItem = IDEState_MenuSelItem
+        IDEState_SubmenuSelItem = 0
+        __IDEMenu_NavSkipSubSep IDEState_ActiveSubmenu, 1
+    ELSE
+        IDEState_ActiveSubmenu = 0
+        IDEState_SubmenuParentItem = 0
+        IDEState_SubmenuSelItem = 0
+    END IF
 END SUB
 
 SUB __IDEInput_ClearPendingMenuAction
     __IDEInput_PendingMenuAction = 0
     __IDEInput_PendingMenuIdx = 0
     __IDEInput_PendingMenuItem = 0
+    __IDEInput_PendingSubmenuId = 0
+    __IDEInput_PendingSubmenuItem = 0
 END SUB
 
 SUB __IDEInput_RunMenuAction (actionId AS LONG)
     __IDEInput_ClearPendingMenuAction
     IDEState_ActiveMenu = 0
     IDEState_MenuSelItem = 0
+    IDEState_ActiveSubmenu = 0
+    IDEState_SubmenuParentItem = 0
+    IDEState_SubmenuSelItem = 0
     IDEState_RequestDraw
 
     ' Flush one frame so menu closes before opening blocking dialogs.
@@ -665,13 +718,33 @@ SUB __IDEInput_HandleMouse
                     __IDEMenu_SelectFirst IDEState_ActiveMenu
                     IDEState_RequestDraw
                 END IF
-            ELSEIF mouseRow >= 3 THEN
-                IF IDEMenu_DropHitX(IDEState_ActiveMenu, mouseCol) THEN
+            ELSEIF mouseRow >= 2 THEN
+                IF IDEState_ActiveSubmenu > 0 _ANDALSO IDEMenu_SubHit(IDEState_ActiveMenu, IDEState_SubmenuParentItem, IDEState_ActiveSubmenu, mouseCol, mouseRow) THEN
+                    newSel = IDEMenu_SubHitItem(IDEState_ActiveMenu, IDEState_SubmenuParentItem, IDEState_ActiveSubmenu, mouseRow)
+                    IF newSel > 0 THEN
+                        IF IDEMenu_SubItemTitle(IDEState_ActiveSubmenu, newSel) <> "---" THEN
+                            IF newSel <> IDEState_SubmenuSelItem THEN
+                                IDEState_SubmenuSelItem = newSel
+                                IDEState_RequestDraw
+                            END IF
+                        END IF
+                    END IF
+                ELSEIF IDEMenu_DropHitX(IDEState_ActiveMenu, mouseCol) _ANDALSO IDEMenu_DropHitY(IDEState_ActiveMenu, mouseRow) THEN
                     newSel = IDEMenu_HitTestDrop(IDEState_ActiveMenu, mouseRow)
                     IF newSel > 0 THEN
                         IF __IDEMenu_ITitle(IDEState_ActiveMenu, newSel) <> "---" THEN
                             IF newSel <> IDEState_MenuSelItem THEN
                                 IDEState_MenuSelItem = newSel
+                                IF IDEMenu_ItemSubmenu(IDEState_ActiveMenu, IDEState_MenuSelItem) > 0 THEN
+                                    IDEState_ActiveSubmenu = IDEMenu_ItemSubmenu(IDEState_ActiveMenu, IDEState_MenuSelItem)
+                                    IDEState_SubmenuParentItem = IDEState_MenuSelItem
+                                    IDEState_SubmenuSelItem = 0
+                                    __IDEMenu_NavSkipSubSep IDEState_ActiveSubmenu, 1
+                                ELSE
+                                    IDEState_ActiveSubmenu = 0
+                                    IDEState_SubmenuParentItem = 0
+                                    IDEState_SubmenuSelItem = 0
+                                END IF
                                 IDEState_RequestDraw
                             END IF
                         END IF
@@ -689,32 +762,65 @@ SUB __IDEInput_HandleMouse
                     IF hitMenu = IDEState_ActiveMenu OR hitMenu = 0 THEN
                         IDEState_ActiveMenu = 0
                         IDEState_MenuSelItem = 0
+                        IDEState_ActiveSubmenu = 0
+                        IDEState_SubmenuParentItem = 0
+                        IDEState_SubmenuSelItem = 0
                     ELSE
                         IDEState_ActiveMenu = hitMenu
                         __IDEMenu_SelectFirst IDEState_ActiveMenu
                     END IF
                     IDEState_RequestDraw
-                ELSEIF IDEMenu_DropHitX(IDEState_ActiveMenu, mouseCol) THEN
+                ELSEIF IDEState_ActiveSubmenu > 0 _ANDALSO IDEMenu_SubHit(IDEState_ActiveMenu, IDEState_SubmenuParentItem, IDEState_ActiveSubmenu, mouseCol, mouseRow) THEN
+                    hitItem = IDEMenu_SubHitItem(IDEState_ActiveMenu, IDEState_SubmenuParentItem, IDEState_ActiveSubmenu, mouseRow)
+                    IF hitItem > 0 THEN
+                        IF IDEMenu_SubItemTitle(IDEState_ActiveSubmenu, hitItem) <> "---" THEN
+                            __IDEInput_PendingMenuAction = IDEMenu_SubItemAction(IDEState_ActiveSubmenu, hitItem)
+                            __IDEInput_PendingMenuIdx = IDEState_ActiveMenu
+                            __IDEInput_PendingMenuItem = IDEState_SubmenuParentItem
+                            __IDEInput_PendingSubmenuId = IDEState_ActiveSubmenu
+                            __IDEInput_PendingSubmenuItem = hitItem
+                            IDEState_SubmenuSelItem = hitItem
+                            IDEState_RequestDraw
+                        END IF
+                    END IF
+                ELSEIF IDEMenu_DropHitX(IDEState_ActiveMenu, mouseCol) _ANDALSO IDEMenu_DropHitY(IDEState_ActiveMenu, mouseRow) THEN
                     hitItem = IDEMenu_HitTestDrop(IDEState_ActiveMenu, mouseRow)
                     IF hitItem > 0 THEN
                         IF __IDEMenu_ITitle(IDEState_ActiveMenu, hitItem) <> "---" THEN
-                            __IDEInput_PendingMenuAction = __IDEMenu_IAction(IDEState_ActiveMenu, hitItem)
-                            __IDEInput_PendingMenuIdx = IDEState_ActiveMenu
-                            __IDEInput_PendingMenuItem = hitItem
-                            IDEState_MenuSelItem = hitItem
-                            IDEState_RequestDraw
+                            IF IDEMenu_ItemSubmenu(IDEState_ActiveMenu, hitItem) > 0 THEN
+                                IDEState_MenuSelItem = hitItem
+                                IDEState_ActiveSubmenu = IDEMenu_ItemSubmenu(IDEState_ActiveMenu, hitItem)
+                                IDEState_SubmenuParentItem = hitItem
+                                IDEState_SubmenuSelItem = 0
+                                __IDEMenu_NavSkipSubSep IDEState_ActiveSubmenu, 1
+                                IDEState_RequestDraw
+                            ELSE
+                                __IDEInput_PendingMenuAction = __IDEMenu_IAction(IDEState_ActiveMenu, hitItem)
+                                __IDEInput_PendingMenuIdx = IDEState_ActiveMenu
+                                __IDEInput_PendingMenuItem = hitItem
+                                __IDEInput_PendingSubmenuId = 0
+                                __IDEInput_PendingSubmenuItem = 0
+                                IDEState_MenuSelItem = hitItem
+                                IDEState_RequestDraw
+                            END IF
                         END IF
                     ELSE
                         ' Click landed in menu X-range but outside item rows; treat as outside click.
                         __IDEInput_ClearPendingMenuAction
                         IDEState_ActiveMenu = 0
                         IDEState_MenuSelItem = 0
+                        IDEState_ActiveSubmenu = 0
+                        IDEState_SubmenuParentItem = 0
+                        IDEState_SubmenuSelItem = 0
                         IDEState_RequestDraw
                     END IF
                 ELSE
                     __IDEInput_ClearPendingMenuAction
                     IDEState_ActiveMenu = 0
                     IDEState_MenuSelItem = 0
+                    IDEState_ActiveSubmenu = 0
+                    IDEState_SubmenuParentItem = 0
+                    IDEState_SubmenuSelItem = 0
                     IDEState_RequestDraw
                     ' Pass click through to editor/pane below
                     IF mouseRow >= IDEState_EditRect.y AND mouseRow < IDEState_EditRect.y + IDEState_EditRect.h THEN
@@ -754,7 +860,14 @@ SUB __IDEInput_HandleMouse
                 actionId = 0
 
                 IF IDEState_ActiveMenu = __IDEInput_PendingMenuIdx THEN
-                    IF IDEMenu_DropHitX(IDEState_ActiveMenu, mouseCol) THEN
+                    IF __IDEInput_PendingSubmenuId > 0 THEN
+                        IF IDEMenu_SubHit(IDEState_ActiveMenu, __IDEInput_PendingMenuItem, __IDEInput_PendingSubmenuId, mouseCol, mouseRow) THEN
+                            hitItem = IDEMenu_SubHitItem(IDEState_ActiveMenu, __IDEInput_PendingMenuItem, __IDEInput_PendingSubmenuId, mouseRow)
+                            IF hitItem = __IDEInput_PendingSubmenuItem THEN
+                                actionId = __IDEInput_PendingMenuAction
+                            END IF
+                        END IF
+                    ELSEIF IDEMenu_DropHitX(IDEState_ActiveMenu, mouseCol) _ANDALSO IDEMenu_DropHitY(IDEState_ActiveMenu, mouseRow) THEN
                         hitItem = IDEMenu_HitTestDrop(IDEState_ActiveMenu, mouseRow)
                         IF hitItem = __IDEInput_PendingMenuItem THEN
                             actionId = __IDEInput_PendingMenuAction
@@ -773,37 +886,86 @@ END SUB
 
 SUB __IDEInput_HandleMenuKey (keyCode AS LONG)
     DIM actionId AS LONG
+    DIM subId AS LONG
 
     SELECT CASE keyCode
         CASE _KEY_UP
-            IF IDEState_MenuSelItem = 0 THEN IDEState_MenuSelItem = 1
-            __IDEMenu_NavSkipSep IDEState_ActiveMenu, -1
-        CASE _KEY_DOWN
-            IF IDEState_MenuSelItem = 0 THEN
-                IDEState_MenuSelItem = 0
-                __IDEMenu_NavSkipSep IDEState_ActiveMenu, 1
+            IF IDEState_ActiveSubmenu > 0 THEN
+                IF IDEState_SubmenuSelItem = 0 THEN IDEState_SubmenuSelItem = 1
+                __IDEMenu_NavSkipSubSep IDEState_ActiveSubmenu, -1
             ELSE
-                __IDEMenu_NavSkipSep IDEState_ActiveMenu, 1
+                IF IDEState_MenuSelItem = 0 THEN IDEState_MenuSelItem = 1
+                __IDEMenu_NavSkipSep IDEState_ActiveMenu, -1
+            END IF
+        CASE _KEY_DOWN
+            IF IDEState_ActiveSubmenu > 0 THEN
+                IF IDEState_SubmenuSelItem = 0 THEN
+                    IDEState_SubmenuSelItem = 0
+                    __IDEMenu_NavSkipSubSep IDEState_ActiveSubmenu, 1
+                ELSE
+                    __IDEMenu_NavSkipSubSep IDEState_ActiveSubmenu, 1
+                END IF
+            ELSE
+                IF IDEState_MenuSelItem = 0 THEN
+                    IDEState_MenuSelItem = 0
+                    __IDEMenu_NavSkipSep IDEState_ActiveMenu, 1
+                ELSE
+                    __IDEMenu_NavSkipSep IDEState_ActiveMenu, 1
+                END IF
             END IF
         CASE _KEY_LEFT
-            IDEState_ActiveMenu = IDEState_ActiveMenu - 1
-            IF IDEState_ActiveMenu < 1 THEN IDEState_ActiveMenu = IDEMENU_COUNT
-            IDEState_MenuSelItem = 0
-            IDEState_RequestDraw
+            IF IDEState_ActiveSubmenu > 0 THEN
+                IDEState_ActiveSubmenu = 0
+                IDEState_SubmenuParentItem = 0
+                IDEState_SubmenuSelItem = 0
+                IDEState_RequestDraw
+            ELSE
+                IDEState_ActiveMenu = IDEState_ActiveMenu - 1
+                IF IDEState_ActiveMenu < 1 THEN IDEState_ActiveMenu = IDEMENU_COUNT
+                IDEState_MenuSelItem = 0
+                __IDEMenu_SelectFirst IDEState_ActiveMenu
+                IDEState_RequestDraw
+            END IF
         CASE _KEY_RIGHT
-            IDEState_ActiveMenu = IDEState_ActiveMenu + 1
-            IF IDEState_ActiveMenu > IDEMENU_COUNT THEN IDEState_ActiveMenu = 1
-            IDEState_MenuSelItem = 0
-            IDEState_RequestDraw
+            subId = IDEMenu_ItemSubmenu(IDEState_ActiveMenu, IDEState_MenuSelItem)
+            IF subId > 0 THEN
+                IDEState_ActiveSubmenu = subId
+                IDEState_SubmenuParentItem = IDEState_MenuSelItem
+                IF IDEState_SubmenuSelItem = 0 THEN __IDEMenu_NavSkipSubSep subId, 1
+                IDEState_RequestDraw
+            ELSE
+                IDEState_ActiveMenu = IDEState_ActiveMenu + 1
+                IF IDEState_ActiveMenu > IDEMENU_COUNT THEN IDEState_ActiveMenu = 1
+                IDEState_MenuSelItem = 0
+                __IDEMenu_SelectFirst IDEState_ActiveMenu
+                IDEState_RequestDraw
+            END IF
         CASE 13
-            IF IDEState_MenuSelItem > 0 THEN
-                actionId = __IDEMenu_IAction(IDEState_ActiveMenu, IDEState_MenuSelItem)
-                __IDEInput_RunMenuAction actionId
+            IF IDEState_ActiveSubmenu > 0 THEN
+                IF IDEState_SubmenuSelItem > 0 THEN
+                    actionId = IDEMenu_SubItemAction(IDEState_ActiveSubmenu, IDEState_SubmenuSelItem)
+                    IF actionId > 0 THEN __IDEInput_RunMenuAction actionId
+                END IF
+            ELSEIF IDEState_MenuSelItem > 0 THEN
+                subId = IDEMenu_ItemSubmenu(IDEState_ActiveMenu, IDEState_MenuSelItem)
+                IF subId > 0 THEN
+                    IDEState_ActiveSubmenu = subId
+                    IDEState_SubmenuParentItem = IDEState_MenuSelItem
+                    IDEState_SubmenuSelItem = 0
+                    __IDEMenu_NavSkipSubSep subId, 1
+                    IDEState_RequestDraw
+                ELSE
+                    actionId = __IDEMenu_IAction(IDEState_ActiveMenu, IDEState_MenuSelItem)
+                    __IDEInput_RunMenuAction actionId
+                END IF
             END IF
         CASE 27
             __IDEInput_ClearPendingMenuAction
             IDEState_ActiveMenu = 0
             IDEState_MenuSelItem = 0
+            IDEState_ActiveSubmenu = 0
+            IDEState_SubmenuParentItem = 0
+            IDEState_SubmenuSelItem = 0
             IDEState_RequestDraw
         CASE ELSE
             ' Ignore non-navigation keys while the menu is open.

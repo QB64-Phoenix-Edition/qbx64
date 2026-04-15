@@ -43,6 +43,9 @@ DIM SHARED IDEState_LintReady AS _BYTE
 DIM SHARED IDEState_SyntaxOk AS _BYTE
 DIM SHARED IDEState_ActiveMenu AS LONG
 DIM SHARED IDEState_MenuSelItem AS LONG
+DIM SHARED IDEState_ActiveSubmenu AS LONG
+DIM SHARED IDEState_SubmenuSelItem AS LONG
+DIM SHARED IDEState_SubmenuParentItem AS LONG
 DIM SHARED IDEState_AltHighlight AS _BYTE
 
 CONST IDESTATE_MAX_RECENT = 10
@@ -142,6 +145,9 @@ SUB IDEState_Init
     IDEState_SyntaxOk = _FALSE
     IDEState_ActiveMenu = 0
     IDEState_MenuSelItem = 0
+    IDEState_ActiveSubmenu = 0
+    IDEState_SubmenuSelItem = 0
+    IDEState_SubmenuParentItem = 0
     IDEState_AltHighlight = _FALSE
     IDEState_RecentCount = 0
     IDEState_UpdateLayout
@@ -350,4 +356,32 @@ SUB IDEState_SaveRecent
         PRINT #fh, IDEState_RecentFiles(i)
     NEXT
     CLOSE #fh
+END SUB
+
+SUB IDEState_RemoveRecentAt (index AS LONG)
+    DIM i AS LONG
+
+    IF index < 1 _ORELSE index > IDEState_RecentCount THEN EXIT SUB
+
+    FOR i = index TO IDEState_RecentCount - 1
+        IDEState_RecentFiles(i) = IDEState_RecentFiles(i + 1)
+    NEXT
+
+    IF IDEState_RecentCount > 0 THEN
+        IDEState_RecentFiles(IDEState_RecentCount) = ""
+        IDEState_RecentCount = IDEState_RecentCount - 1
+    END IF
+
+    IDEState_RequestDraw
+END SUB
+
+SUB IDEState_ClearRecent
+    DIM i AS LONG
+
+    FOR i = 1 TO IDESTATE_MAX_RECENT
+        IDEState_RecentFiles(i) = ""
+    NEXT
+    IDEState_RecentCount = 0
+
+    IDEState_RequestDraw
 END SUB

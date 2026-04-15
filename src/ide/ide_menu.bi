@@ -5,15 +5,21 @@ $INCLUDEONCE
 '$INCLUDE:'ide_buffer.bi'
 '$INCLUDE:'ide_back.bi'
 '$INCLUDE:'ide_help.bi'
+'$INCLUDE:'ide_dialog.bi'
 
 CONST IDEMENU_COUNT = 9
 CONST IDEMENU_MAX_ITEMS = 22
+CONST IDEMENU_SUBMENU_NONE = 0
+CONST IDEMENU_SUBMENU_FILE_RECENT = 1
+CONST IDEMENU_SUBMENU_COUNT = 1
+CONST IDEMENU_SUBMENU_MAX_ITEMS = 14
 
 ' File
 CONST IDEACTION_FILE_NEW = 101
 CONST IDEACTION_FILE_OPEN = 102
 CONST IDEACTION_FILE_SAVE = 103
 CONST IDEACTION_FILE_SAVEAS = 104
+CONST IDEACTION_FILE_RECENT_CLEAR = 108
 CONST IDEACTION_FILE_EXIT = 109
 CONST IDEACTION_FILE_RECENT_BASE = 120 ' recent file N = 120 + N (1-based)
 
@@ -71,6 +77,13 @@ DIM SHARED __IDEMenu_ItemCnt(1 TO IDEMENU_COUNT) AS LONG
 DIM SHARED __IDEMenu_ITitle(1 TO IDEMENU_COUNT, 1 TO IDEMENU_MAX_ITEMS) AS STRING
 DIM SHARED __IDEMenu_IShort(1 TO IDEMENU_COUNT, 1 TO IDEMENU_MAX_ITEMS) AS STRING
 DIM SHARED __IDEMenu_IAction(1 TO IDEMENU_COUNT, 1 TO IDEMENU_MAX_ITEMS) AS LONG
+DIM SHARED __IDEMenu_ISubmenu(1 TO IDEMENU_COUNT, 1 TO IDEMENU_MAX_ITEMS) AS LONG
+
+DIM SHARED __IDEMenu_SubTitle(1 TO IDEMENU_SUBMENU_COUNT) AS STRING
+DIM SHARED __IDEMenu_SubItemCnt(1 TO IDEMENU_SUBMENU_COUNT) AS LONG
+DIM SHARED __IDEMenu_SubITitle(1 TO IDEMENU_SUBMENU_COUNT, 1 TO IDEMENU_SUBMENU_MAX_ITEMS) AS STRING
+DIM SHARED __IDEMenu_SubIShort(1 TO IDEMENU_SUBMENU_COUNT, 1 TO IDEMENU_SUBMENU_MAX_ITEMS) AS STRING
+DIM SHARED __IDEMenu_SubIAction(1 TO IDEMENU_SUBMENU_COUNT, 1 TO IDEMENU_SUBMENU_MAX_ITEMS) AS LONG
 
 SUB __IDEMenu_AddItem (menuIdx AS LONG, title AS STRING, shortcut AS STRING, actionId AS LONG)
     DIM n AS LONG
@@ -80,10 +93,59 @@ SUB __IDEMenu_AddItem (menuIdx AS LONG, title AS STRING, shortcut AS STRING, act
     __IDEMenu_ITitle(menuIdx, n) = title
     __IDEMenu_IShort(menuIdx, n) = shortcut
     __IDEMenu_IAction(menuIdx, n) = actionId
+    __IDEMenu_ISubmenu(menuIdx, n) = IDEMENU_SUBMENU_NONE
+END SUB
+
+SUB __IDEMenu_AddItemSubmenu (menuIdx AS LONG, title AS STRING, submenuId AS LONG)
+    DIM n AS LONG
+
+    n = __IDEMenu_ItemCnt(menuIdx) + 1
+    IF n > IDEMENU_MAX_ITEMS THEN EXIT SUB
+
+    __IDEMenu_ItemCnt(menuIdx) = n
+    __IDEMenu_ITitle(menuIdx, n) = title
+    __IDEMenu_IShort(menuIdx, n) = ""
+    __IDEMenu_IAction(menuIdx, n) = 0
+    __IDEMenu_ISubmenu(menuIdx, n) = submenuId
 END SUB
 
 SUB __IDEMenu_Sep (menuIdx AS LONG)
     __IDEMenu_AddItem menuIdx, "---", "", 0
+END SUB
+
+SUB __IDEMenu_SubAddItem (submenuId AS LONG, title AS STRING, shortcut AS STRING, actionId AS LONG)
+    DIM n AS LONG
+
+    IF submenuId < 1 _ORELSE submenuId > IDEMENU_SUBMENU_COUNT THEN EXIT SUB
+
+    n = __IDEMenu_SubItemCnt(submenuId) + 1
+    IF n > IDEMENU_SUBMENU_MAX_ITEMS THEN EXIT SUB
+
+    __IDEMenu_SubItemCnt(submenuId) = n
+    __IDEMenu_SubITitle(submenuId, n) = title
+    __IDEMenu_SubIShort(submenuId, n) = shortcut
+    __IDEMenu_SubIAction(submenuId, n) = actionId
+END SUB
+
+SUB __IDEMenu_SubSep (submenuId AS LONG)
+    __IDEMenu_SubAddItem submenuId, "---", "", 0
+END SUB
+
+SUB __IDEMenu_BuildRecentSubmenu
+    DIM i AS LONG
+
+    __IDEMenu_SubItemCnt(IDEMENU_SUBMENU_FILE_RECENT) = 0
+    __IDEMenu_SubTitle(IDEMENU_SUBMENU_FILE_RECENT) = "Recent Files"
+
+    IF IDEState_RecentCount > 0 THEN
+        FOR i = 1 TO IDEState_RecentCount
+            __IDEMenu_SubAddItem IDEMENU_SUBMENU_FILE_RECENT, _TOSTR$(i) + "  " + IDEState_RecentFiles(i), "", IDEACTION_FILE_RECENT_BASE + i
+        NEXT
+        __IDEMenu_SubSep IDEMENU_SUBMENU_FILE_RECENT
+        __IDEMenu_SubAddItem IDEMENU_SUBMENU_FILE_RECENT, "Clear List", "", IDEACTION_FILE_RECENT_CLEAR
+    ELSE
+        __IDEMenu_SubAddItem IDEMENU_SUBMENU_FILE_RECENT, "(empty)", "", 0
+    END IF
 END SUB
 
 SUB __IDEMenu_SetTitle (menuIdx AS LONG, title AS STRING, xPos AS LONG)
@@ -92,8 +154,6 @@ SUB __IDEMenu_SetTitle (menuIdx AS LONG, title AS STRING, xPos AS LONG)
 END SUB
 
 SUB __IDEMenu_BuildFileMenu
-    DIM i AS LONG
-
     __IDEMenu_ItemCnt(1) = 0
     __IDEMenu_AddItem 1, "New", "Ctrl+N", IDEACTION_FILE_NEW
     __IDEMenu_AddItem 1, "Open...", "Ctrl+O", IDEACTION_FILE_OPEN
@@ -102,14 +162,12 @@ SUB __IDEMenu_BuildFileMenu
     __IDEMenu_AddItem 1, "Save As...", "", IDEACTION_FILE_SAVEAS
     __IDEMenu_Sep 1
 
-    IF IDEState_RecentCount > 0 THEN
-        FOR i = 1 TO IDEState_RecentCount
-            __IDEMenu_AddItem 1, _TOSTR$(i) + "  " + IDEState_RecentFiles(i), "", IDEACTION_FILE_RECENT_BASE + i
-        NEXT
-        __IDEMenu_Sep 1
-    END IF
+    __IDEMenu_AddItemSubmenu 1, "Recent Files", IDEMENU_SUBMENU_FILE_RECENT
+    __IDEMenu_Sep 1
 
     __IDEMenu_AddItem 1, "Exit", "Esc", IDEACTION_FILE_EXIT
+
+    __IDEMenu_BuildRecentSubmenu
 END SUB
 
 SUB IDEMenu_RefreshFileMenu
@@ -220,7 +278,60 @@ FUNCTION __IDEMenu_DropW& (menuIdx AS LONG)
     __IDEMenu_DropW = maxW + 2
 END FUNCTION
 
+FUNCTION __IDEMenu_SubDropW& (submenuId AS LONG)
+    DIM maxW AS LONG
+    DIM i AS LONG
+    DIM w AS LONG
+
+    maxW = 0
+    IF submenuId < 1 _ORELSE submenuId > IDEMENU_SUBMENU_COUNT THEN EXIT FUNCTION
+
+    FOR i = 1 TO __IDEMenu_SubItemCnt(submenuId)
+        IF __IDEMenu_SubITitle(submenuId, i) <> "---" THEN
+            w = LEN(__IDEMenu_SubITitle(submenuId, i)) + 2
+            IF LEN(__IDEMenu_SubIShort(submenuId, i)) > 0 THEN
+                w = w + LEN(__IDEMenu_SubIShort(submenuId, i)) + 2
+            END IF
+            IF w > maxW THEN maxW = w
+        END IF
+    NEXT
+    IF maxW < 16 THEN maxW = 16
+    __IDEMenu_SubDropW = maxW + 2
+END FUNCTION
+
+SUB __IDEMenu_DropRect (menuIdx AS LONG, rect AS Tui_Rect)
+    rect.w = __IDEMenu_DropW(menuIdx)
+    rect.h = __IDEMenu_ItemCnt(menuIdx) + 2
+    rect.x = __IDEMenu_TitleX(menuIdx) - 2
+    rect.y = 2
+
+    IF rect.x + rect.w - 1 > IDEState_ScreenW THEN rect.x = IDEState_ScreenW - rect.w + 1
+    IF rect.x < 1 THEN rect.x = 1
+END SUB
+
+SUB __IDEMenu_SubDropRect (menuIdx AS LONG, parentItem AS LONG, submenuId AS LONG, rect AS Tui_Rect)
+    DIM parentRect AS Tui_Rect
+
+    __IDEMenu_DropRect menuIdx, parentRect
+
+    rect.w = __IDEMenu_SubDropW(submenuId)
+    rect.h = __IDEMenu_SubItemCnt(submenuId) + 2
+    rect.x = parentRect.x + parentRect.w - 1
+    rect.y = parentRect.y + parentItem
+
+    IF rect.x + rect.w - 1 > IDEState_ScreenW THEN
+        rect.x = parentRect.x - rect.w + 1
+    END IF
+    IF rect.x < 1 THEN rect.x = 1
+
+    IF rect.y + rect.h - 1 > IDEState_ScreenH THEN
+        rect.y = IDEState_ScreenH - rect.h + 1
+    END IF
+    IF rect.y < 2 THEN rect.y = 2
+END SUB
+
 SUB IDEMenu_DrawDropdown (menuIdx AS LONG)
+    DIM dropRect AS Tui_Rect
     DIM dropW AS LONG
     DIM dropH AS LONG
     DIM dropX AS LONG
@@ -234,34 +345,39 @@ SUB IDEMenu_DrawDropdown (menuIdx AS LONG)
     DIM fillRect AS Tui_Rect
     DIM shadowX AS LONG
     DIM contentText AS STRING
+    DIM subId AS LONG
+    DIM subRect AS Tui_Rect
+    DIM subW AS LONG
+    DIM subH AS LONG
+    DIM subRow AS LONG
+    DIM j AS LONG
+    DIM subPadded AS STRING
+    DIM subText AS STRING
+    DIM subShort AS STRING
 
-    dropW = __IDEMenu_DropW(menuIdx)
-    dropH = __IDEMenu_ItemCnt(menuIdx) + 2
-    dropX = __IDEMenu_TitleX(menuIdx) - 2
-
-    IF dropX + dropW - 1 > IDEState_ScreenW THEN
-        dropX = IDEState_ScreenW - dropW + 1
-    END IF
-    IF dropX < 1 THEN dropX = 1
+    __IDEMenu_DropRect menuIdx, dropRect
+    dropW = dropRect.w
+    dropH = dropRect.h
+    dropX = dropRect.x
 
     fillRect.x = dropX
-    fillRect.y = 2
+    fillRect.y = dropRect.y
     fillRect.w = dropW
     fillRect.h = dropH
     Tui_FillRect fillRect, " ", 0, 7
 
     ' Subtle right/bottom drop shadow.
     shadowX = dropX + dropW
-    Tui_DrawShadowV shadowX, 3, 2 + dropH
-    Tui_DrawShadowH dropX + 1, 2 + dropH, dropW
+    Tui_DrawShadowV shadowX, dropRect.y + 1, dropRect.y + dropH
+    Tui_DrawShadowH dropX + 1, dropRect.y + dropH, dropW
 
     ' Top border
-    Tui_WriteAt dropX, 2, CHR$(218) + STRING$(dropW - 2, 196) + CHR$(191), 0, 7
+    Tui_WriteAt dropX, dropRect.y, CHR$(218) + STRING$(dropW - 2, 196) + CHR$(191), 0, 7
     ' Bottom border
-    Tui_WriteAt dropX, 2 + dropH - 1, CHR$(192) + STRING$(dropW - 2, 196) + CHR$(217), 0, 7
+    Tui_WriteAt dropX, dropRect.y + dropH - 1, CHR$(192) + STRING$(dropW - 2, 196) + CHR$(217), 0, 7
 
     FOR i = 1 TO __IDEMenu_ItemCnt(menuIdx)
-        row = 2 + i
+        row = dropRect.y + i
 
         IF __IDEMenu_ITitle(menuIdx, i) = "---" THEN
             Tui_WriteAt dropX, row, CHR$(195) + STRING$(dropW - 2, 196) + CHR$(180), 0, 7
@@ -276,10 +392,14 @@ SUB IDEMenu_DrawDropdown (menuIdx AS LONG)
 
             itemText = " " + __IDEMenu_ITitle(menuIdx, i)
             shortText = __IDEMenu_IShort(menuIdx, i)
+            subId = __IDEMenu_ISubmenu(menuIdx, i)
 
             IF LEN(shortText) > 0 THEN
                 padded = Tui_PadRight(itemText, dropW - LEN(shortText) - 2)
                 padded = padded + shortText + " "
+            ELSEIF subId > 0 THEN
+                padded = Tui_PadRight(itemText, dropW - 3)
+                padded = padded + CHR$(16) + " "
             ELSE
                 padded = Tui_PadRight(itemText, dropW - 2)
                 padded = padded + " "
@@ -291,6 +411,52 @@ SUB IDEMenu_DrawDropdown (menuIdx AS LONG)
             Tui_WriteAt dropX + dropW - 1, row, CHR$(179), 0, 7
         END IF
     NEXT
+
+    IF IDEState_ActiveSubmenu > 0 _ANDALSO IDEState_SubmenuParentItem > 0 THEN
+        __IDEMenu_SubDropRect menuIdx, IDEState_SubmenuParentItem, IDEState_ActiveSubmenu, subRect
+        subW = subRect.w
+        subH = subRect.h
+
+        fillRect = subRect
+        Tui_FillRect fillRect, " ", 0, 7
+
+        shadowX = subRect.x + subW
+        Tui_DrawShadowV shadowX, subRect.y + 1, subRect.y + subH
+        Tui_DrawShadowH subRect.x + 1, subRect.y + subH, subW
+
+        Tui_WriteAt subRect.x, subRect.y, CHR$(218) + STRING$(subW - 2, 196) + CHR$(191), 0, 7
+        Tui_WriteAt subRect.x, subRect.y + subH - 1, CHR$(192) + STRING$(subW - 2, 196) + CHR$(217), 0, 7
+
+        FOR j = 1 TO __IDEMenu_SubItemCnt(IDEState_ActiveSubmenu)
+            subRow = subRect.y + j
+            IF __IDEMenu_SubITitle(IDEState_ActiveSubmenu, j) = "---" THEN
+                Tui_WriteAt subRect.x, subRow, CHR$(195) + STRING$(subW - 2, 196) + CHR$(180), 0, 7
+            ELSE
+                IF j = IDEState_SubmenuSelItem THEN
+                    isFg = 15
+                    isBg = 1
+                ELSE
+                    isFg = 0
+                    isBg = 7
+                END IF
+
+                subText = " " + __IDEMenu_SubITitle(IDEState_ActiveSubmenu, j)
+                subShort = __IDEMenu_SubIShort(IDEState_ActiveSubmenu, j)
+                IF LEN(subShort) > 0 THEN
+                    subPadded = Tui_PadRight(subText, subW - LEN(subShort) - 2)
+                    subPadded = subPadded + subShort + " "
+                ELSE
+                    subPadded = Tui_PadRight(subText, subW - 2)
+                    subPadded = subPadded + " "
+                END IF
+
+                contentText = LEFT$(subPadded, subW - 2)
+                Tui_WriteAt subRect.x, subRow, CHR$(179), 0, 7
+                Tui_WriteAt subRect.x + 1, subRow, contentText, isFg, isBg
+                Tui_WriteAt subRect.x + subW - 1, subRow, CHR$(179), 0, 7
+            END IF
+        NEXT
+    END IF
 END SUB
 
 FUNCTION IDEMenu_HitTestBar& (mouseCol AS LONG)
@@ -310,8 +476,10 @@ END FUNCTION
 
 FUNCTION IDEMenu_HitTestDrop& (menuIdx AS LONG, mouseRow AS LONG)
     DIM itemRow AS LONG
+    DIM dropRect AS Tui_Rect
 
-    itemRow = mouseRow - 2
+    __IDEMenu_DropRect menuIdx, dropRect
+    itemRow = mouseRow - dropRect.y
     IF itemRow >= 1 _ANDALSO itemRow <= __IDEMenu_ItemCnt(menuIdx) THEN
         IDEMenu_HitTestDrop = itemRow
     ELSE
@@ -320,17 +488,58 @@ FUNCTION IDEMenu_HitTestDrop& (menuIdx AS LONG, mouseRow AS LONG)
 END FUNCTION
 
 FUNCTION IDEMenu_DropHitX& (menuIdx AS LONG, mouseCol AS LONG)
-    DIM dropW AS LONG
-    DIM dropX AS LONG
+    DIM dropRect AS Tui_Rect
+    __IDEMenu_DropRect menuIdx, dropRect
+    IDEMenu_DropHitX = _IIF(mouseCol >= dropRect.x _ANDALSO mouseCol < dropRect.x + dropRect.w, -1, 0)
+END FUNCTION
 
-    dropW = __IDEMenu_DropW(menuIdx)
-    dropX = __IDEMenu_TitleX(menuIdx) - 2
-    IF dropX + dropW - 1 > IDEState_ScreenW THEN
-        dropX = IDEState_ScreenW - dropW + 1
+FUNCTION IDEMenu_DropHitY%% (menuIdx AS LONG, mouseRow AS LONG)
+    DIM dropRect AS Tui_Rect
+    __IDEMenu_DropRect menuIdx, dropRect
+    IDEMenu_DropHitY = _IIF(mouseRow >= dropRect.y _ANDALSO mouseRow < dropRect.y + dropRect.h, _TRUE, _FALSE)
+END FUNCTION
+
+FUNCTION IDEMenu_ItemSubmenu& (menuIdx AS LONG, itemIdx AS LONG)
+    IF menuIdx < 1 _ORELSE menuIdx > IDEMENU_COUNT THEN EXIT FUNCTION
+    IF itemIdx < 1 _ORELSE itemIdx > __IDEMenu_ItemCnt(menuIdx) THEN EXIT FUNCTION
+    IDEMenu_ItemSubmenu = __IDEMenu_ISubmenu(menuIdx, itemIdx)
+END FUNCTION
+
+FUNCTION IDEMenu_SubHit%% (menuIdx AS LONG, parentItem AS LONG, submenuId AS LONG, mouseCol AS LONG, mouseRow AS LONG)
+    DIM subRect AS Tui_Rect
+
+    IF submenuId < 1 _ORELSE submenuId > IDEMENU_SUBMENU_COUNT THEN EXIT FUNCTION
+    __IDEMenu_SubDropRect menuIdx, parentItem, submenuId, subRect
+    IDEMenu_SubHit = _IIF(mouseCol >= subRect.x _ANDALSO mouseCol < subRect.x + subRect.w _ANDALSO mouseRow >= subRect.y _ANDALSO mouseRow < subRect.y + subRect.h, _TRUE, _FALSE)
+END FUNCTION
+
+FUNCTION IDEMenu_SubHitItem& (menuIdx AS LONG, parentItem AS LONG, submenuId AS LONG, mouseRow AS LONG)
+    DIM subRect AS Tui_Rect
+    DIM itemRow AS LONG
+
+    IF submenuId < 1 _ORELSE submenuId > IDEMENU_SUBMENU_COUNT THEN EXIT FUNCTION
+    __IDEMenu_SubDropRect menuIdx, parentItem, submenuId, subRect
+    itemRow = mouseRow - subRect.y
+    IF itemRow >= 1 _ANDALSO itemRow <= __IDEMenu_SubItemCnt(submenuId) THEN
+        IDEMenu_SubHitItem = itemRow
     END IF
-    IF dropX < 1 THEN dropX = 1
+END FUNCTION
 
-    IDEMenu_DropHitX = _IIF(mouseCol >= dropX _ANDALSO mouseCol < dropX + dropW, -1, 0)
+FUNCTION IDEMenu_SubItemTitle$ (submenuId AS LONG, itemIdx AS LONG)
+    IF submenuId < 1 _ORELSE submenuId > IDEMENU_SUBMENU_COUNT THEN EXIT FUNCTION
+    IF itemIdx < 1 _ORELSE itemIdx > __IDEMenu_SubItemCnt(submenuId) THEN EXIT FUNCTION
+    IDEMenu_SubItemTitle = __IDEMenu_SubITitle(submenuId, itemIdx)
+END FUNCTION
+
+FUNCTION IDEMenu_SubItemAction& (submenuId AS LONG, itemIdx AS LONG)
+    IF submenuId < 1 _ORELSE submenuId > IDEMENU_SUBMENU_COUNT THEN EXIT FUNCTION
+    IF itemIdx < 1 _ORELSE itemIdx > __IDEMenu_SubItemCnt(submenuId) THEN EXIT FUNCTION
+    IDEMenu_SubItemAction = __IDEMenu_SubIAction(submenuId, itemIdx)
+END FUNCTION
+
+FUNCTION IDEMenu_SubItemCount& (submenuId AS LONG)
+    IF submenuId < 1 _ORELSE submenuId > IDEMENU_SUBMENU_COUNT THEN EXIT FUNCTION
+    IDEMenu_SubItemCount = __IDEMenu_SubItemCnt(submenuId)
 END FUNCTION
 
 SUB __IDEMenu_NotImpl (feature AS STRING)
@@ -339,6 +548,11 @@ END SUB
 
 FUNCTION __IDEMenu_Confirm%% (title AS STRING, message AS STRING)
     __IDEMenu_Confirm = _IIF(_MESSAGEBOX(title, message, "yesno", "warning") = 1, _TRUE, _FALSE)
+END FUNCTION
+
+FUNCTION __IDEMenu_Prompt$ (title AS STRING, message AS STRING, defaultText AS STRING)
+    __IDEMenu_Prompt = Tui_Prompt(title, message, defaultText)
+    IF Tui_PromptCancelled THEN __IDEMenu_Prompt = ""
 END FUNCTION
 
 FUNCTION __IDEMenu_OpenSourcePath$ ()
@@ -418,6 +632,15 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
             END IF
             IDEState_ShouldQuit = _TRUE
 
+        CASE IDEACTION_FILE_RECENT_CLEAR
+            IF IDEState_RecentCount > 0 THEN
+                IF __IDEMenu_Confirm("Recent Files", "Clear all recent files?") = 0 THEN EXIT SUB
+                IDEState_ClearRecent
+                IDEState_SaveRecent
+                IDEMenu_RefreshFileMenu
+                IDEState_SetStatus "Recent file list cleared"
+            END IF
+
         CASE IDEACTION_FILE_RECENT_BASE + 1 TO IDEACTION_FILE_RECENT_BASE + IDESTATE_MAX_RECENT
             recentIdx = actionId - IDEACTION_FILE_RECENT_BASE
             IF recentIdx >= 1 _ANDALSO recentIdx <= IDEState_RecentCount THEN
@@ -431,6 +654,9 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
                     IDEMenu_RefreshFileMenu
                     IDEState_SetStatus "Opened " + IDEBuffer_FilePath
                 ELSE
+                    IDEState_RemoveRecentAt recentIdx
+                    IDEState_SaveRecent
+                    IDEMenu_RefreshFileMenu
                     IDEState_SetStatus "Could not open " + pathText
                 END IF
             END IF
@@ -471,14 +697,14 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
             IDEState_SetStatus "Indent decreased"
 
         CASE IDEACTION_EDIT_NEWSUB
-            pathText = _TRIM$(_INPUTBOX$("New SUB", "Enter SUB name", ""))
+            pathText = _TRIM$(__IDEMenu_Prompt("New SUB", "Enter SUB name", ""))
             IF LEN(pathText) > 0 THEN
                 IDEBuffer_InsertProcStub _TRIM$(pathText), _FALSE
                 IDEState_SetStatus "SUB scaffold inserted"
             END IF
 
         CASE IDEACTION_EDIT_NEWFUNC
-            pathText = _TRIM$(_INPUTBOX$("New FUNCTION", "Enter FUNCTION name", ""))
+            pathText = _TRIM$(__IDEMenu_Prompt("New FUNCTION", "Enter FUNCTION name", ""))
             IF LEN(pathText) > 0 THEN
                 IDEBuffer_InsertProcStub _TRIM$(pathText), _TRUE
                 IDEState_SetStatus "FUNCTION scaffold inserted"
@@ -503,7 +729,7 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
             __IDEMenu_NotImpl "Replace"
 
         CASE IDEACTION_SRCH_GOTO
-            pathText = _TRIM$(_INPUTBOX$("Go to Line", "Enter line number", ""))
+            pathText = _TRIM$(__IDEMenu_Prompt("Go to Line", "Enter line number", ""))
             IF LEN(pathText) > 0 THEN
                 lineNum = VAL(pathText)
                 IF lineNum >= 1 _ANDALSO lineNum <= IDEBuffer_LineCount THEN
