@@ -1,6 +1,8 @@
 $INCLUDEONCE
 
+'$INCLUDE:'../compiler/qbc_api.bi'
 '$INCLUDE:'ide_logger.bi'
+'$INCLUDE:'ide_utils.bi'
 
 DIM SHARED CLI_SourceFile AS STRING
 DIM SHARED CLI_OutputFile AS STRING

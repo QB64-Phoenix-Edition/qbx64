@@ -303,7 +303,7 @@ SUB __IDEWM_DrawTextSlot (slot AS LONG)
     innerH = r.h - 2
     IF innerH < 1 THEN EXIT SUB
     textLineCount = __IDEWM_TextLineCounts(slot)
-    contentW = r.w - 3  ' left border + scrollbar col + right border = 3 overhead
+    contentW = r.w - 3 ' left border + scrollbar col + right border = 3 overhead
     IF contentW < 1 THEN contentW = 1
 
     FOR row = 1 TO innerH
@@ -525,40 +525,40 @@ SUB __IDEWM_DispatchKeyToDialog (slot AS LONG, keyCode AS LONG)
             IF __Tui_DialogHandleShortcut(dlg, keyCode) THEN
                 ' Shortcut already applied.
             ELSE
-            ' Alt+letter accelerator routing.
-            IF keyCode >= -122 _ANDALSO keyCode <= -65 THEN
-                accelKey = UCASE$(CHR$(-keyCode))
-                FOR i = 1 TO dlg.controlCount
-                    IF __Tui_DlgControls(i).focusable THEN
-                        SELECT CASE __Tui_DlgControls(i).kind
-                            CASE TUI_DLGCTL_BUTTON, TUI_DLGCTL_CHECKBOX, TUI_DLGCTL_LABEL
-                                ctlAccel = Tui_AccelChar(__Tui_DlgControls(i).text)
-                            CASE ELSE
-                                ctlAccel = ""
-                        END SELECT
-                        IF LEN(ctlAccel) > 0 _ANDALSO UCASE$(ctlAccel) = accelKey THEN
-                            dlg.focusIndex = i
-                            IF __Tui_DlgControls(i).kind = TUI_DLGCTL_BUTTON THEN
-                                dlg.resultId = __Tui_DlgControls(i).id
-                            ELSEIF __Tui_DlgControls(i).kind = TUI_DLGCTL_CHECKBOX THEN
-                                IF __Tui_DlgControls(i).value = "1" THEN
-                                    __Tui_DlgControls(i).value = "0"
-                                ELSE
-                                    __Tui_DlgControls(i).value = "1"
+                ' Alt+letter accelerator routing.
+                IF keyCode >= -122 _ANDALSO keyCode <= -65 THEN
+                    accelKey = UCASE$(CHR$(-keyCode))
+                    FOR i = 1 TO dlg.controlCount
+                        IF __Tui_DlgControls(i).focusable THEN
+                            SELECT CASE __Tui_DlgControls(i).kind
+                                CASE TUI_DLGCTL_BUTTON, TUI_DLGCTL_CHECKBOX, TUI_DLGCTL_LABEL
+                                    ctlAccel = Tui_AccelChar(__Tui_DlgControls(i).text)
+                                CASE ELSE
+                                    ctlAccel = ""
+                            END SELECT
+                            IF LEN(ctlAccel) > 0 _ANDALSO UCASE$(ctlAccel) = accelKey THEN
+                                dlg.focusIndex = i
+                                IF __Tui_DlgControls(i).kind = TUI_DLGCTL_BUTTON THEN
+                                    dlg.resultId = __Tui_DlgControls(i).id
+                                ELSEIF __Tui_DlgControls(i).kind = TUI_DLGCTL_CHECKBOX THEN
+                                    IF __Tui_DlgControls(i).value = "1" THEN
+                                        __Tui_DlgControls(i).value = "0"
+                                    ELSE
+                                        __Tui_DlgControls(i).value = "1"
+                                    END IF
                                 END IF
+                                EXIT FOR
                             END IF
-                            EXIT FOR
+                        END IF
+                    NEXT
+                ELSE
+                    ' Regular keystroke — forward to the focused input control.
+                    IF dlg.focusIndex > 0 THEN
+                        IF __Tui_DlgControls(dlg.focusIndex).kind = TUI_DLGCTL_INPUT THEN
+                            __Tui_DialogHandleInputKey dlg.focusIndex, keyCode
                         END IF
                     END IF
-                NEXT
-            ELSE
-                ' Regular keystroke — forward to the focused input control.
-                IF dlg.focusIndex > 0 THEN
-                    IF __Tui_DlgControls(dlg.focusIndex).kind = TUI_DLGCTL_INPUT THEN
-                        __Tui_DialogHandleInputKey dlg.focusIndex, keyCode
-                    END IF
                 END IF
-            END IF
             END IF
     END SELECT
 

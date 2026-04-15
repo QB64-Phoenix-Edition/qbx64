@@ -33,13 +33,13 @@ TYPE Tui_DialogControl
     x AS LONG
     y AS LONG
     w AS LONG
-    h AS LONG           ' used by TUI_DLGCTL_MLEDIT for height in rows
-    syntaxHL AS _BYTE   ' TUI_DLGCTL_MLEDIT only: enable syntax highlighting
+    h AS LONG ' used by TUI_DLGCTL_MLEDIT for height in rows
+    syntaxHL AS _BYTE ' TUI_DLGCTL_MLEDIT only: enable syntax highlighting
     text AS STRING
     value AS STRING
     shortcutText AS STRING
     cursorPos AS LONG
-    scrollLine AS LONG  ' TUI_DLGCTL_MLEDIT: first visible line (1-based)
+    scrollLine AS LONG ' TUI_DLGCTL_MLEDIT: first visible line (1-based)
     focusable AS _BYTE
     shortcutKeyCode AS LONG
     shortcutAltKeyCode AS LONG
@@ -470,7 +470,7 @@ SUB __Tui_DialogUpdateFocusFromMouse (dlg AS Tui_DialogModel, mouseCol AS LONG, 
 
             CASE TUI_DLGCTL_MLEDIT
                 w = __Tui_DlgControls(i).w
-                h = __Tui_DlgControls(i).h + 2  ' include border rows
+                h = __Tui_DlgControls(i).h + 2 ' include border rows
                 IF __Tui_InternalPointInRect(mouseCol, mouseRow, gx, gy, w, h) THEN
                     dlg.focusIndex = i
                     EXIT SUB

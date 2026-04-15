@@ -455,7 +455,7 @@ CONST TUI_STATUSBAR_MAX_ZONES = 16
 TYPE Tui_StatusZone
     text AS STRING
     zoneId AS LONG
-    startCol AS LONG    ' 1-based column, filled by Tui_StatusBarDraw
+    startCol AS LONG ' 1-based column, filled by Tui_StatusBarDraw
     zoneW AS LONG
     alignRight AS _BYTE
 END TYPE
