@@ -1533,6 +1533,52 @@ namespace QBC {
 
             auto it = parseRules_.find(pcode_);
             if (it == parseRules_.end()) {
+                auto isAsciiTextByte = [](uint8_t b) {
+                    return b == 9 || b == 32 || (b >= 33 && b <= 126);
+                };
+
+                // PDS 7.1 sources can occasionally contain inline raw text words in
+                // places where QB45 has a parse rule. Recover by treating contiguous
+                // ASCII words as literal text and resynchronize on the next token.
+                const uint8_t lo = static_cast<uint8_t>(w & 0xFF);
+                const uint8_t hi = static_cast<uint8_t>((w >> 8) & 0xFF);
+                if (isAsciiTextByte(lo) && isAsciiTextByte(hi)) {
+                    std::string rescued;
+                    std::size_t scan = ip_;
+                    while (scan < code_.size()) {
+                        const uint16_t rw = static_cast<uint16_t>(code_[scan]);
+                        if (rw == 0) {
+                            break;
+                        }
+
+                        const uint8_t rlo = static_cast<uint8_t>(rw & 0xFF);
+                        const uint8_t rhi = static_cast<uint8_t>((rw >> 8) & 0xFF);
+                        if (!isAsciiTextByte(rlo)) {
+                            break;
+                        }
+                        rescued.push_back(static_cast<char>(rlo));
+
+                        if (rhi == 0) {
+                            ++scan;
+                            break;
+                        }
+                        if (!isAsciiTextByte(rhi)) {
+                            break;
+                        }
+                        rescued.push_back(static_cast<char>(rhi));
+                        ++scan;
+                    }
+
+                    if (!rescued.empty()) {
+                        stack_[0].second += rescued;
+                        ip_ = scan;
+                        pcode_ = 9;
+                        hparam_ = 0;
+                        token_.clear();
+                        return true;
+                    }
+                }
+
                 ++ip_;
                 token_.clear();
                 return true;
@@ -1755,7 +1801,7 @@ namespace QBC {
             return false;
         }
 
-        static constexpr std::array<std::string_view, 886> Qb45DataItems = {
+        static constexpr std::array<std::string_view, 890> Qb45DataItems = {
             "0x000",
             "newline::=.{#newline}{#tabh}",
             "0x001",
@@ -2641,6 +2687,10 @@ namespace QBC {
             "0x17d",
             "2",
             "decl::=DIM {declmod:0}|DIM",
+            "0x1e0",
+            "_",
+            "0x3ff",
+            "",
             ".",
         };
     };
