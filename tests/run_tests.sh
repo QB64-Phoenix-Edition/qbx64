@@ -9,5 +9,6 @@ fi
 
 ./tests/assert.sh ./tests/compile_tests.sh "$compiler" || result=1
 ./tests/assert.sh ./tests/qbasic_tests.sh "$compiler" || result=1
+./tests/formatter_tests.sh "$compiler" || result=1
 
 exit $result

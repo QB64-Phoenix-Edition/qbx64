@@ -39,5 +39,11 @@ Write-Host "=== Running QBasic Tests ==="
 & (Join-Path $SCRIPT_DIR "qbasic_tests.ps1") $QB64_PATH
 $QBASIC_RESULT = $LASTEXITCODE
 
+Write-Host ""
+Write-Host "=== Running Formatter Tests ==="
+& (Join-Path $SCRIPT_DIR "formatter_tests.ps1") $QB64_PATH
+$FORMATTER_RESULT = $LASTEXITCODE
+
 if ($COMPILE_RESULT -ne 0) { exit $COMPILE_RESULT }
-exit $QBASIC_RESULT
+if ($QBASIC_RESULT -ne 0) { exit $QBASIC_RESULT }
+exit $FORMATTER_RESULT
