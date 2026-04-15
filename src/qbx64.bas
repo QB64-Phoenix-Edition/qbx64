@@ -24,7 +24,7 @@ OPTION BASE 1
 '$INCLUDE:'ide/ide_wm.bi'
 '$INCLUDE:'ide/ide_input.bi'
 '$INCLUDE:'ide/ide_main.bi'
-'$INCLUDE:'ide/ide_utils.bi'
+'$INCLUDE:'ide/ide_util.bi'
 
 ' Entry point for the QB64-PE compiler & IDE
 CLI_Parse

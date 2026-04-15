@@ -662,13 +662,7 @@ namespace QBC {
     };
 
     struct OnErrorStmt final : Stmt {
-        enum class Mode {
-            GotoLabel,
-            ResumeNext,
-            NewHandler,
-            LastHandler,
-            Disable
-        };
+        enum class Mode { GotoLabel, ResumeNext, NewHandler, LastHandler, Disable };
 
         // ON ERROR GOTO label / ON ERROR RESUME NEXT / ON ERROR GOTO _NEWHANDLER label
         // / ON ERROR GOTO _LASTHANDLER / ON ERROR GOTO 0

@@ -82,8 +82,7 @@ namespace QBC {
                 }
                 if (emitted) {
                     if (ShouldInsertBlankLineBetweenProcedureBlocks_() && !previousTrimmed.empty() && !trimmed.empty() &&
-                        (previousTrimmed == "END" || previousTrimmed == "END SUB" || previousTrimmed == "END FUNCTION") &&
-                        trimmed[0] == '\'') {
+                        (previousTrimmed == "END" || previousTrimmed == "END SUB" || previousTrimmed == "END FUNCTION") && trimmed[0] == '\'') {
                         quickText.push_back('\n');
                     }
                     quickText.push_back('\n');
@@ -114,7 +113,7 @@ namespace QBC {
             return true;
         }
 
-    protected:
+      protected:
         struct Rule {
             int32_t id = -1;
             std::string text;
@@ -1598,9 +1597,7 @@ namespace QBC {
 
             auto it = parseRules_.find(pcode_);
             if (it == parseRules_.end()) {
-                auto isAsciiTextByte = [](uint8_t b) {
-                    return b == 9 || b == 32 || (b >= 33 && b <= 126);
-                };
+                auto isAsciiTextByte = [](uint8_t b) { return b == 9 || b == 32 || (b >= 33 && b <= 126); };
 
                 // PDS 7.1 sources can occasionally contain inline raw text words in
                 // places where QB45 has a parse rule. Recover by treating contiguous
@@ -2886,12 +2883,19 @@ namespace QBC {
                 std::size_t recStart = 0;
                 std::string name;
             };
+
             std::vector<VbdosProcHeader> vbProcs;
 
             auto IsIdentChar = [](uint8_t ch, bool first) -> bool {
-                if (ch >= 'A' && ch <= 'Z') { return true; }
-                if (ch >= 'a' && ch <= 'z') { return true; }
-                if (!first && ch >= '0' && ch <= '9') { return true; }
+                if (ch >= 'A' && ch <= 'Z') {
+                    return true;
+                }
+                if (ch >= 'a' && ch <= 'z') {
+                    return true;
+                }
+                if (!first && ch >= '0' && ch <= '9') {
+                    return true;
+                }
                 return false;
             };
 
@@ -2899,8 +2903,7 @@ namespace QBC {
             while (vbScan + 9 <= bytes.size()) {
                 if (bytes[vbScan] == 0 && bytes[vbScan + 3] == 3 && bytes[vbScan + 5] == 0) {
                     const uint8_t nLen = bytes[vbScan + 6];
-                    if (bytes[vbScan + 7] == 0 && nLen >= 1 && nLen <= 40 &&
-                        vbScan + 8 + nLen <= bytes.size()) {
+                    if (bytes[vbScan + 7] == 0 && nLen >= 1 && nLen <= 40 && vbScan + 8 + nLen <= bytes.size()) {
                         bool nameOk = IsIdentChar(bytes[vbScan + 8], true);
                         for (uint8_t k = 1; nameOk && k < nLen; ++k) {
                             nameOk = IsIdentChar(bytes[vbScan + 8 + k], false);
@@ -2919,8 +2922,7 @@ namespace QBC {
             auto VbLoadCode = [&](std::size_t start, std::size_t end) -> std::vector<int16_t> {
                 std::vector<int16_t> vbCode;
                 for (std::size_t i = start; i + 1 < end; i += 2) {
-                    const uint16_t w = static_cast<uint16_t>(bytes[i]) |
-                                       (static_cast<uint16_t>(bytes[i + 1]) << 8);
+                    const uint16_t w = static_cast<uint16_t>(bytes[i]) | (static_cast<uint16_t>(bytes[i + 1]) << 8);
                     vbCode.push_back(static_cast<int16_t>(w));
                 }
                 return vbCode;
@@ -2935,6 +2937,7 @@ namespace QBC {
                 std::vector<int16_t> code;
                 bool isStatic = false;
             };
+
             std::vector<VbProcModule> vbProcModules;
             for (std::size_t pi = 0; pi < vbProcs.size(); ++pi) {
                 const std::size_t headerStart = vbProcs[pi].recStart + 8 + vbProcs[pi].name.size();
@@ -2950,8 +2953,7 @@ namespace QBC {
                 }
             }
 
-            std::sort(vbProcModules.begin(), vbProcModules.end(),
-                      [](const VbProcModule &a, const VbProcModule &b) { return a.name < b.name; });
+            std::sort(vbProcModules.begin(), vbProcModules.end(), [](const VbProcModule &a, const VbProcModule &b) { return a.name < b.name; });
             moduleStatic_.clear();
             moduleStatic_.push_back(false);
             for (auto &pm : vbProcModules) {

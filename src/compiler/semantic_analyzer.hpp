@@ -157,8 +157,8 @@ namespace QBC {
 namespace QBC {
 
     inline SemanticAnalyzer::SemanticAnalyzer(DiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types, const SemanticAnalyzerOptions &opts)
-                : sink_(sink), symbols_(symbols), types_(types), defaults_(), optionBase_(0), defaultArraysDynamic_(opts.defaultArraysDynamic),
-                    requireExplicitVariables_(opts.requireExplicitVariables), requireExplicitArrays_(opts.requireExplicitArrays), returnType_(nullptr) {}
+        : sink_(sink), symbols_(symbols), types_(types), defaults_(), optionBase_(0), defaultArraysDynamic_(opts.defaultArraysDynamic),
+          requireExplicitVariables_(opts.requireExplicitVariables), requireExplicitArrays_(opts.requireExplicitArrays), returnType_(nullptr) {}
 
     inline bool SemanticAnalyzer::Analyze(TranslationUnit &tu) {
         HoistDeclarations_(tu);
@@ -211,7 +211,8 @@ namespace QBC {
                     symbol.libName = decl->lib;
                     symbol.aliasName = decl->alias;
                     for (const ParamDecl &param : decl->params) {
-                        std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType_(param.name) : types_.Intern(param.type);
+                        std::shared_ptr<TypeRef> pType =
+                            param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType_(param.name) : types_.Intern(param.type);
                         symbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue));
                     }
                     symbols_.RootScope()->Declare(std::move(symbol));
