@@ -1,11 +1,13 @@
 $INCLUDEONCE
 
 '$INCLUDE:'ide_tui.bi'
+'$INCLUDE:'ide_shortcut.bi'
 '$INCLUDE:'ide_state.bi'
 '$INCLUDE:'ide_buffer.bi'
 '$INCLUDE:'ide_back.bi'
 '$INCLUDE:'ide_help.bi'
 '$INCLUDE:'ide_dialog.bi'
+'$INCLUDE:'ide_menubar.bi'
 
 CONST IDEMENU_COUNT = 9
 CONST IDEMENU_MAX_ITEMS = 22
@@ -71,24 +73,38 @@ CONST IDEACTION_TLS_ASCII = 802
 CONST IDEACTION_HLP_KEYWORD = 901
 CONST IDEACTION_HLP_ABOUT = 902
 
-DIM SHARED __IDEMenu_Title(1 TO IDEMENU_COUNT) AS STRING
-DIM SHARED __IDEMenu_TitleX(1 TO IDEMENU_COUNT) AS LONG
 DIM SHARED __IDEMenu_ItemCnt(1 TO IDEMENU_COUNT) AS LONG
 DIM SHARED __IDEMenu_ITitle(1 TO IDEMENU_COUNT, 1 TO IDEMENU_MAX_ITEMS) AS STRING
 DIM SHARED __IDEMenu_IShort(1 TO IDEMENU_COUNT, 1 TO IDEMENU_MAX_ITEMS) AS STRING
 DIM SHARED __IDEMenu_IAction(1 TO IDEMENU_COUNT, 1 TO IDEMENU_MAX_ITEMS) AS LONG
 DIM SHARED __IDEMenu_ISubmenu(1 TO IDEMENU_COUNT, 1 TO IDEMENU_MAX_ITEMS) AS LONG
+DIM SHARED __IDEMenu_IShortKey(1 TO IDEMENU_COUNT, 1 TO IDEMENU_MAX_ITEMS) AS LONG
+DIM SHARED __IDEMenu_IShortAltKey(1 TO IDEMENU_COUNT, 1 TO IDEMENU_MAX_ITEMS) AS LONG
+DIM SHARED __IDEMenu_IShortCtrl(1 TO IDEMENU_COUNT, 1 TO IDEMENU_MAX_ITEMS) AS _BYTE
+DIM SHARED __IDEMenu_IShortAlt(1 TO IDEMENU_COUNT, 1 TO IDEMENU_MAX_ITEMS) AS _BYTE
+DIM SHARED __IDEMenu_IShortShift(1 TO IDEMENU_COUNT, 1 TO IDEMENU_MAX_ITEMS) AS _BYTE
+DIM SHARED __IDEMenu_IShortValid(1 TO IDEMENU_COUNT, 1 TO IDEMENU_MAX_ITEMS) AS _BYTE
 
 DIM SHARED __IDEMenu_SubTitle(1 TO IDEMENU_SUBMENU_COUNT) AS STRING
 DIM SHARED __IDEMenu_SubItemCnt(1 TO IDEMENU_SUBMENU_COUNT) AS LONG
 DIM SHARED __IDEMenu_SubITitle(1 TO IDEMENU_SUBMENU_COUNT, 1 TO IDEMENU_SUBMENU_MAX_ITEMS) AS STRING
 DIM SHARED __IDEMenu_SubIShort(1 TO IDEMENU_SUBMENU_COUNT, 1 TO IDEMENU_SUBMENU_MAX_ITEMS) AS STRING
 DIM SHARED __IDEMenu_SubIAction(1 TO IDEMENU_SUBMENU_COUNT, 1 TO IDEMENU_SUBMENU_MAX_ITEMS) AS LONG
+DIM SHARED __IDEMenu_SubIShortKey(1 TO IDEMENU_SUBMENU_COUNT, 1 TO IDEMENU_SUBMENU_MAX_ITEMS) AS LONG
+DIM SHARED __IDEMenu_SubIShortAltKey(1 TO IDEMENU_SUBMENU_COUNT, 1 TO IDEMENU_SUBMENU_MAX_ITEMS) AS LONG
+DIM SHARED __IDEMenu_SubIShortCtrl(1 TO IDEMENU_SUBMENU_COUNT, 1 TO IDEMENU_SUBMENU_MAX_ITEMS) AS _BYTE
+DIM SHARED __IDEMenu_SubIShortAlt(1 TO IDEMENU_SUBMENU_COUNT, 1 TO IDEMENU_SUBMENU_MAX_ITEMS) AS _BYTE
+DIM SHARED __IDEMenu_SubIShortShift(1 TO IDEMENU_SUBMENU_COUNT, 1 TO IDEMENU_SUBMENU_MAX_ITEMS) AS _BYTE
+DIM SHARED __IDEMenu_SubIShortValid(1 TO IDEMENU_SUBMENU_COUNT, 1 TO IDEMENU_SUBMENU_MAX_ITEMS) AS _BYTE
 
 ' Cached popup models; populated by IDEMenu_DrawDropdown each render frame.
 ' Hit-test functions read these instead of recomputing geometry.
 DIM SHARED __IDEMenu_MainPop AS Tui_PopupModel
 DIM SHARED __IDEMenu_SubPop AS Tui_PopupModel
+
+SUB __IDEMenu_ParseShortcut (shortcut AS STRING, keyCode AS LONG, altKeyCode AS LONG, ctrlRequired AS _BYTE, altRequired AS _BYTE, shiftRequired AS _BYTE, isValid AS _BYTE)
+    Tui_ShortcutParse shortcut, keyCode, altKeyCode, ctrlRequired, altRequired, shiftRequired, isValid
+END SUB
 
 SUB __IDEMenu_AddItem (menuIdx AS LONG, title AS STRING, shortcut AS STRING, actionId AS LONG)
     DIM n AS LONG
@@ -99,6 +115,7 @@ SUB __IDEMenu_AddItem (menuIdx AS LONG, title AS STRING, shortcut AS STRING, act
     __IDEMenu_IShort(menuIdx, n) = shortcut
     __IDEMenu_IAction(menuIdx, n) = actionId
     __IDEMenu_ISubmenu(menuIdx, n) = IDEMENU_SUBMENU_NONE
+    __IDEMenu_ParseShortcut shortcut, __IDEMenu_IShortKey(menuIdx, n), __IDEMenu_IShortAltKey(menuIdx, n), __IDEMenu_IShortCtrl(menuIdx, n), __IDEMenu_IShortAlt(menuIdx, n), __IDEMenu_IShortShift(menuIdx, n), __IDEMenu_IShortValid(menuIdx, n)
 END SUB
 
 SUB __IDEMenu_AddItemSubmenu (menuIdx AS LONG, title AS STRING, submenuId AS LONG)
@@ -112,6 +129,12 @@ SUB __IDEMenu_AddItemSubmenu (menuIdx AS LONG, title AS STRING, submenuId AS LON
     __IDEMenu_IShort(menuIdx, n) = ""
     __IDEMenu_IAction(menuIdx, n) = 0
     __IDEMenu_ISubmenu(menuIdx, n) = submenuId
+    __IDEMenu_IShortKey(menuIdx, n) = 0
+    __IDEMenu_IShortAltKey(menuIdx, n) = 0
+    __IDEMenu_IShortCtrl(menuIdx, n) = _FALSE
+    __IDEMenu_IShortAlt(menuIdx, n) = _FALSE
+    __IDEMenu_IShortShift(menuIdx, n) = _FALSE
+    __IDEMenu_IShortValid(menuIdx, n) = _FALSE
 END SUB
 
 SUB __IDEMenu_Sep (menuIdx AS LONG)
@@ -130,6 +153,7 @@ SUB __IDEMenu_SubAddItem (submenuId AS LONG, title AS STRING, shortcut AS STRING
     __IDEMenu_SubITitle(submenuId, n) = title
     __IDEMenu_SubIShort(submenuId, n) = shortcut
     __IDEMenu_SubIAction(submenuId, n) = actionId
+    __IDEMenu_ParseShortcut shortcut, __IDEMenu_SubIShortKey(submenuId, n), __IDEMenu_SubIShortAltKey(submenuId, n), __IDEMenu_SubIShortCtrl(submenuId, n), __IDEMenu_SubIShortAlt(submenuId, n), __IDEMenu_SubIShortShift(submenuId, n), __IDEMenu_SubIShortValid(submenuId, n)
 END SUB
 
 SUB __IDEMenu_SubSep (submenuId AS LONG)
@@ -151,11 +175,6 @@ SUB __IDEMenu_BuildRecentSubmenu
     ELSE
         __IDEMenu_SubAddItem IDEMENU_SUBMENU_FILE_RECENT, "(empty)", "", 0
     END IF
-END SUB
-
-SUB __IDEMenu_SetTitle (menuIdx AS LONG, title AS STRING, xPos AS LONG)
-    __IDEMenu_Title(menuIdx) = title
-    __IDEMenu_TitleX(menuIdx) = xPos
 END SUB
 
 SUB __IDEMenu_BuildFileMenu
@@ -182,23 +201,21 @@ END SUB
 
 SUB IDEMenu_Init
     DIM i AS LONG
-    DIM x AS LONG
 
+    MnuBar_Init
     FOR i = 1 TO IDEMENU_COUNT
         __IDEMenu_ItemCnt(i) = 0
     NEXT
 
-    ' 3-space prefix; titles separated by 2 spaces; Help right-aligned
-    x = 4
-    __IDEMenu_SetTitle 1, "File", x: x = x + LEN("File") + 2
-    __IDEMenu_SetTitle 2, "Edit", x: x = x + LEN("Edit") + 2
-    __IDEMenu_SetTitle 3, "View", x: x = x + LEN("View") + 2
-    __IDEMenu_SetTitle 4, "Search", x: x = x + LEN("Search") + 2
-    __IDEMenu_SetTitle 5, "Run", x: x = x + LEN("Run") + 2
-    __IDEMenu_SetTitle 6, "Debug", x: x = x + LEN("Debug") + 2
-    __IDEMenu_SetTitle 7, "Options", x: x = x + LEN("Options") + 2
-    __IDEMenu_SetTitle 8, "Tools", x
-    __IDEMenu_SetTitle 9, "Help", IDEState_ScreenW - LEN("Help") - 1
+    MnuBar_AddItem 1, "&File"
+    MnuBar_AddItem 2, "&Edit"
+    MnuBar_AddItem 3, "&View"
+    MnuBar_AddItem 4, "&Search"
+    MnuBar_AddItem 5, "&Run"
+    MnuBar_AddItem 6, "&Debug"
+    MnuBar_AddItem 7, "&Options"
+    MnuBar_AddItem 8, "&Tools"
+    MnuBar_AddItem 9, "&Help"
 
     ' File (rebuilt separately to include recent files)
     __IDEMenu_BuildFileMenu
@@ -307,7 +324,7 @@ END FUNCTION
 SUB __IDEMenu_DropRect (menuIdx AS LONG, rect AS Tui_Rect)
     rect.w = __IDEMenu_DropW(menuIdx)
     rect.h = __IDEMenu_ItemCnt(menuIdx) + 2
-    rect.x = __IDEMenu_TitleX(menuIdx) - 2
+    rect.x = MnuBar_ItemXById(menuIdx) + 1
     rect.y = 2
 
     IF rect.x + rect.w - 1 > IDEState_ScreenW THEN rect.x = IDEState_ScreenW - rect.w + 1
@@ -377,18 +394,37 @@ SUB IDEMenu_DrawDropdown (menuIdx AS LONG)
 END SUB
 
 FUNCTION IDEMenu_HitTestBar& (mouseCol AS LONG)
-    DIM i AS LONG
-    DIM titleEnd AS LONG
+    IDEMenu_HitTestBar = MnuBar_HitTest(mouseCol)
+END FUNCTION
 
-    FOR i = 1 TO IDEMENU_COUNT
-        titleEnd = __IDEMenu_TitleX(i) + LEN(__IDEMenu_Title(i)) - 1
-        IF mouseCol >= __IDEMenu_TitleX(i) - 1 _ANDALSO mouseCol <= titleEnd + 1 THEN
-            IDEMenu_HitTestBar = i
-            EXIT FUNCTION
-        END IF
+FUNCTION IDEMenu_FindShortcutAction& (keyCode AS LONG, ctrlHeld AS _BYTE, altHeld AS _BYTE, shiftHeld AS _BYTE)
+    DIM menuIdx AS LONG
+    DIM itemIdx AS LONG
+    DIM subId AS LONG
+
+    FOR menuIdx = 1 TO IDEMENU_COUNT
+        FOR itemIdx = 1 TO __IDEMenu_ItemCnt(menuIdx)
+            IF __IDEMenu_IAction(menuIdx, itemIdx) > 0 AND __IDEMenu_IShortValid(menuIdx, itemIdx) THEN
+                IF Tui_ShortcutMatches(keyCode, __IDEMenu_IShortKey(menuIdx, itemIdx), __IDEMenu_IShortAltKey(menuIdx, itemIdx), __IDEMenu_IShortCtrl(menuIdx, itemIdx), __IDEMenu_IShortAlt(menuIdx, itemIdx), __IDEMenu_IShortShift(menuIdx, itemIdx), ctrlHeld, altHeld, shiftHeld) THEN
+                    IDEMenu_FindShortcutAction = __IDEMenu_IAction(menuIdx, itemIdx)
+                    EXIT FUNCTION
+                END IF
+            END IF
+
+            subId = __IDEMenu_ISubmenu(menuIdx, itemIdx)
+            IF subId > 0 THEN
+                DIM subItemIdx AS LONG
+                FOR subItemIdx = 1 TO __IDEMenu_SubItemCnt(subId)
+                    IF __IDEMenu_SubIAction(subId, subItemIdx) > 0 AND __IDEMenu_SubIShortValid(subId, subItemIdx) THEN
+                        IF Tui_ShortcutMatches(keyCode, __IDEMenu_SubIShortKey(subId, subItemIdx), __IDEMenu_SubIShortAltKey(subId, subItemIdx), __IDEMenu_SubIShortCtrl(subId, subItemIdx), __IDEMenu_SubIShortAlt(subId, subItemIdx), __IDEMenu_SubIShortShift(subId, subItemIdx), ctrlHeld, altHeld, shiftHeld) THEN
+                            IDEMenu_FindShortcutAction = __IDEMenu_SubIAction(subId, subItemIdx)
+                            EXIT FUNCTION
+                        END IF
+                    END IF
+                NEXT
+            END IF
+        NEXT
     NEXT
-
-    IDEMenu_HitTestBar = 0
 END FUNCTION
 
 FUNCTION IDEMenu_HitTestDrop& (menuIdx AS LONG, mouseRow AS LONG)

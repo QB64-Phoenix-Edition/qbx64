@@ -522,6 +522,9 @@ SUB __IDEWM_DispatchKeyToDialog (slot AS LONG, keyCode AS LONG)
             END IF
 
         CASE ELSE
+            IF __Tui_DialogHandleShortcut(dlg, keyCode) THEN
+                ' Shortcut already applied.
+            ELSE
             ' Alt+letter accelerator routing.
             IF keyCode >= -122 _ANDALSO keyCode <= -65 THEN
                 accelKey = UCASE$(CHR$(-keyCode))
@@ -555,6 +558,7 @@ SUB __IDEWM_DispatchKeyToDialog (slot AS LONG, keyCode AS LONG)
                         __Tui_DialogHandleInputKey dlg.focusIndex, keyCode
                     END IF
                 END IF
+            END IF
             END IF
     END SELECT
 

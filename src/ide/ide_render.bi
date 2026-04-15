@@ -219,43 +219,7 @@ SUB __IDERender_DrawCodeLine (x AS LONG, y AS LONG, viewW AS LONG, lineText AS S
 END SUB
 
 SUB __IDERender_DrawMenuBar
-    DIM i AS LONG
-    DIM fg AS LONG
-    DIM bg AS LONG
-    DIM titleText AS STRING
-    DIM txPos AS LONG
-
-    ' Full gray bar
-    Tui_WriteAt 1, 1, SPACE$(IDEState_ScreenW), 0, 7
-
-    FOR i = 1 TO IDEMENU_COUNT
-        IF i = IDEState_ActiveMenu THEN
-            fg = 7
-            bg = 0
-        ELSE
-            fg = 0
-            bg = 7
-        END IF
-
-        txPos = __IDEMenu_TitleX(i)
-        titleText = __IDEMenu_Title(i)
-
-        ' Leading space before the title
-        Tui_WriteAt txPos - 1, 1, " ", fg, bg
-
-        ' When Alt is held: first letter bright white (accelerator highlight)
-        IF IDEState_AltHighlight _ANDALSO i <> IDEState_ActiveMenu THEN
-            Tui_WriteAt txPos, 1, LEFT$(titleText, 1), 15, 7
-            IF LEN(titleText) > 1 THEN
-                Tui_WriteAt txPos + 1, 1, MID$(titleText, 2), fg, bg
-            END IF
-        ELSE
-            Tui_WriteAt txPos, 1, titleText, fg, bg
-        END IF
-
-        ' Trailing space separator
-        Tui_WriteAt txPos + LEN(titleText), 1, " ", fg, bg
-    NEXT
+    MnuBar_Draw IDEState_ActiveMenu, IDEState_AltHighlight, IDEState_ScreenW
 END SUB
 
 SUB __IDERender_DrawEditor

@@ -1,6 +1,7 @@
 $INCLUDEONCE
 
 '$INCLUDE:'ide_tui.bi'
+'$INCLUDE:'ide_shortcut.bi'
 
 CONST TUI_DLGCTL_NONE = 0
 CONST TUI_DLGCTL_LABEL = 1
@@ -36,9 +37,16 @@ TYPE Tui_DialogControl
     syntaxHL AS _BYTE   ' TUI_DLGCTL_MLEDIT only: enable syntax highlighting
     text AS STRING
     value AS STRING
+    shortcutText AS STRING
     cursorPos AS LONG
     scrollLine AS LONG  ' TUI_DLGCTL_MLEDIT: first visible line (1-based)
     focusable AS _BYTE
+    shortcutKeyCode AS LONG
+    shortcutAltKeyCode AS LONG
+    shortcutCtrl AS _BYTE
+    shortcutAlt AS _BYTE
+    shortcutShift AS _BYTE
+    shortcutValid AS _BYTE
 END TYPE
 
 TYPE Tui_DialogModel
@@ -135,9 +143,16 @@ SUB __Tui_DialogResetControls
         __Tui_DlgControls(i).syntaxHL = _FALSE
         __Tui_DlgControls(i).text = ""
         __Tui_DlgControls(i).value = ""
+        __Tui_DlgControls(i).shortcutText = ""
         __Tui_DlgControls(i).cursorPos = 1
         __Tui_DlgControls(i).scrollLine = 1
         __Tui_DlgControls(i).focusable = _FALSE
+        __Tui_DlgControls(i).shortcutKeyCode = 0
+        __Tui_DlgControls(i).shortcutAltKeyCode = 0
+        __Tui_DlgControls(i).shortcutCtrl = _FALSE
+        __Tui_DlgControls(i).shortcutAlt = _FALSE
+        __Tui_DlgControls(i).shortcutShift = _FALSE
+        __Tui_DlgControls(i).shortcutValid = _FALSE
     NEXT
 END SUB
 
@@ -206,11 +221,21 @@ SUB Tui_DialogAddButton (dlg AS Tui_DialogModel, controlId AS LONG, caption AS S
     ctl.x = x
     ctl.y = y
     ctl.text = caption
-    ctl.w = LEN(caption) + 4
+    ctl.w = LEN(Tui_AccelStrip(caption)) + 4
     ctl.focusable = _TRUE
     __Tui_DialogAddControl dlg, ctl
 
     IF dlg.focusIndex = 0 THEN dlg.focusIndex = dlg.controlCount
+END SUB
+
+SUB Tui_DialogSetControlShortcut (dlg AS Tui_DialogModel, controlId AS LONG, shortcutText AS STRING)
+    DIM idx AS LONG
+
+    idx = __Tui_DialogFindControlById(dlg, controlId)
+    IF idx < 1 THEN EXIT SUB
+
+    __Tui_DlgControls(idx).shortcutText = shortcutText
+    Tui_ShortcutParse shortcutText, __Tui_DlgControls(idx).shortcutKeyCode, __Tui_DlgControls(idx).shortcutAltKeyCode, __Tui_DlgControls(idx).shortcutCtrl, __Tui_DlgControls(idx).shortcutAlt, __Tui_DlgControls(idx).shortcutShift, __Tui_DlgControls(idx).shortcutValid
 END SUB
 
 FUNCTION __Tui_DialogFindControlById& (dlg AS Tui_DialogModel, controlId AS LONG)
@@ -473,65 +498,6 @@ SUB Tui_DialogSetAcceptCancel (dlg AS Tui_DialogModel, acceptId AS LONG, cancelI
     dlg.cancelButtonId = cancelId
 END SUB
 
-' Returns the caption with the '&' marker stripped (for width calculations).
-FUNCTION Tui_AccelStrip$ (caption AS STRING)
-    DIM i AS LONG
-    DIM result AS STRING
-
-    result = ""
-    i = 1
-    DO WHILE i <= LEN(caption)
-        IF MID$(caption, i, 1) = "&" AND i < LEN(caption) THEN
-            i = i + 1   ' skip '&', keep next char
-            result = result + MID$(caption, i, 1)
-        ELSE
-            result = result + MID$(caption, i, 1)
-        END IF
-        i = i + 1
-    LOOP
-    Tui_AccelStrip = result
-END FUNCTION
-
-' Extract just the accelerator character (the one immediately after '&').
-FUNCTION Tui_AccelChar$ (caption AS STRING)
-    DIM i AS LONG
-
-    i = 1
-    DO WHILE i <= LEN(caption)
-        IF MID$(caption, i, 1) = "&" AND i < LEN(caption) THEN
-            Tui_AccelChar = MID$(caption, i + 1, 1)
-            EXIT FUNCTION
-        END IF
-        i = i + 1
-    LOOP
-    Tui_AccelChar = ""
-END FUNCTION
-
-' Draw a label with the accelerator character highlighted.
-SUB Tui_DrawAccelLabel (x AS LONG, y AS LONG, caption AS STRING, fg AS LONG, accelFg AS LONG, bg AS LONG)
-    DIM i AS LONG
-    DIM cx AS LONG
-    DIM ch AS STRING
-    DIM skipAmp AS _BYTE
-
-    cx = x
-    skipAmp = _FALSE
-
-    FOR i = 1 TO LEN(caption)
-        ch = MID$(caption, i, 1)
-        IF skipAmp THEN
-            Tui_WriteAt cx, y, ch, accelFg, bg
-            cx = cx + 1
-            skipAmp = _FALSE
-        ELSEIF ch = "&" THEN
-            skipAmp = _TRUE
-        ELSE
-            Tui_WriteAt cx, y, ch, fg, bg
-            cx = cx + 1
-        END IF
-    NEXT
-END SUB
-
 ' ─────────────────────────────────────────────────────────────────────────────
 ' Checkbox control builder
 ' ─────────────────────────────────────────────────────────────────────────────
@@ -558,6 +524,37 @@ FUNCTION Tui_DialogCheckboxValue%% (dlg AS Tui_DialogModel, controlId AS LONG)
     IF idx > 0 THEN
         Tui_DialogCheckboxValue = _IIF(__Tui_DlgControls(idx).value = "1", _TRUE, _FALSE)
     END IF
+END FUNCTION
+
+FUNCTION __Tui_DialogHandleShortcut%% (dlg AS Tui_DialogModel, keyCode AS LONG)
+    DIM i AS LONG
+    DIM ctrlHeld AS _BYTE
+    DIM altHeld AS _BYTE
+    DIM shiftHeld AS _BYTE
+
+    ctrlHeld = _IIF(_KEYDOWN(_KEY_LCTRL) _ORELSE _KEYDOWN(_KEY_RCTRL), _TRUE, _FALSE)
+    altHeld = _IIF(_KEYDOWN(_KEY_LALT) _ORELSE _KEYDOWN(_KEY_RALT), _TRUE, _FALSE)
+    shiftHeld = _IIF(_KEYDOWN(_KEY_LSHIFT) _ORELSE _KEYDOWN(_KEY_RSHIFT), _TRUE, _FALSE)
+
+    FOR i = 1 TO dlg.controlCount
+        IF __Tui_DlgControls(i).shortcutValid THEN
+            IF Tui_ShortcutMatches(keyCode, __Tui_DlgControls(i).shortcutKeyCode, __Tui_DlgControls(i).shortcutAltKeyCode, __Tui_DlgControls(i).shortcutCtrl, __Tui_DlgControls(i).shortcutAlt, __Tui_DlgControls(i).shortcutShift, ctrlHeld, altHeld, shiftHeld) THEN
+                dlg.focusIndex = i
+                SELECT CASE __Tui_DlgControls(i).kind
+                    CASE TUI_DLGCTL_BUTTON
+                        dlg.resultId = __Tui_DlgControls(i).id
+                    CASE TUI_DLGCTL_CHECKBOX
+                        IF __Tui_DlgControls(i).value = "1" THEN
+                            __Tui_DlgControls(i).value = "0"
+                        ELSE
+                            __Tui_DlgControls(i).value = "1"
+                        END IF
+                END SELECT
+                __Tui_DialogHandleShortcut = _TRUE
+                EXIT FUNCTION
+            END IF
+        END IF
+    NEXT
 END FUNCTION
 
 ' ─────────────────────────────────────────────────────────────────────────────

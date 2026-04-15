@@ -1090,9 +1090,12 @@ SUB IDEInput_Handle
     DIM keyCode AS LONG
     DIM wordText AS STRING
     DIM altHeld AS _BYTE
+    DIM ctrlHeld AS _BYTE
+    DIM shiftHeld AS _BYTE
     DIM menuIdx AS LONG
     DIM altLetter AS STRING
     DIM wmConsumed AS _BYTE
+    DIM actionId AS LONG
 
     __IDEInput_HandleMouse
     __IDEInput_TickScrollArrow
@@ -1109,6 +1112,8 @@ SUB IDEInput_Handle
 
     ' Sync Alt highlight state: redraw when Alt is pressed or released
     altHeld = _IIF(_KEYDOWN(_KEY_LALT) _ORELSE _KEYDOWN(_KEY_RALT), _TRUE, _FALSE)
+    ctrlHeld = _IIF(_KEYDOWN(_KEY_LCTRL) _ORELSE _KEYDOWN(_KEY_RCTRL), _TRUE, _FALSE)
+    shiftHeld = _IIF(_KEYDOWN(_KEY_LSHIFT) _ORELSE _KEYDOWN(_KEY_RSHIFT), _TRUE, _FALSE)
     IF altHeld <> IDEState_AltHighlight THEN
         IDEState_AltHighlight = altHeld
         IDEState_RequestDraw
@@ -1130,20 +1135,25 @@ SUB IDEInput_Handle
     ' Alt+letter: open matching menu by accelerator (first letter of title)
     IF altHeld _ANDALSO IDEState_ActiveMenu = 0 _ANDALSO keyCode >= 32 _ANDALSO keyCode <= 126 THEN
         altLetter = UCASE$(CHR$(keyCode))
-        FOR menuIdx = 1 TO IDEMENU_COUNT
-            IF UCASE$(LEFT$(__IDEMenu_Title(menuIdx), 1)) = altLetter THEN
-                IDEState_ActiveMenu = menuIdx
-                __IDEMenu_SelectFirst IDEState_ActiveMenu
-                IDEState_AltHighlight = _FALSE
-                IDEState_RequestDraw
-                EXIT SUB
-            END IF
-        NEXT
+        menuIdx = MnuBar_FindByAccel(altLetter)
+        IF menuIdx > 0 THEN
+            IDEState_ActiveMenu = menuIdx
+            __IDEMenu_SelectFirst IDEState_ActiveMenu
+            IDEState_AltHighlight = _FALSE
+            IDEState_RequestDraw
+            EXIT SUB
+        END IF
     END IF
 
     ' Menu open — route all keys to menu handler
     IF IDEState_ActiveMenu > 0 THEN
         __IDEInput_HandleMenuKey keyCode
+        EXIT SUB
+    END IF
+
+    actionId = IDEMenu_FindShortcutAction(keyCode, ctrlHeld, altHeld, shiftHeld)
+    IF actionId > 0 THEN
+        __IDEInput_RunMenuAction actionId
         EXIT SUB
     END IF
 
