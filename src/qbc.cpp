@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -49,6 +50,7 @@ int main(int argc, char *argv[]) {
     std::string inputPath;
     std::string outputPath;
     bool generateCppOnly = false;
+    bool formatOnly = false;
 
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
@@ -82,7 +84,9 @@ int main(int argc, char *argv[]) {
             opts.keepCpp = true;
         } else if (argUpper == "-Q") {
             opts.quiet = true;
-        } else if (argUpper == "-M" || argUpper == "-E" || argUpper == "-K" || argUpper == "-Y") {
+        } else if (argUpper == "-Y") {
+            formatOnly = true;
+        } else if (argUpper == "-M" || argUpper == "-E" || argUpper == "-K") {
             // Accepted for CLI compatibility; phased behavior will be implemented.
         } else if (argUpper == "-O" && i + 1 < argc) {
             outputPath = argv[++i];
@@ -138,6 +142,29 @@ int main(int argc, char *argv[]) {
         std::fprintf(stderr, "error: no input file\n");
         PrintUsage(argv[0]);
         return 1;
+    }
+
+    if (formatOnly) {
+        if (outputPath.empty()) {
+            std::fprintf(stderr, "error: -y requires -o <output file>\n");
+            return 1;
+        }
+        QBC::SourceReader sourceReader;
+        QBC::SourceReadResult sourceResult = sourceReader.ReadFile(inputPath);
+        if (!sourceResult.ok) {
+            std::fprintf(stderr, "%s\n", sourceResult.error.empty() ? "error: unable to read input file" : sourceResult.error.c_str());
+            return 1;
+        }
+        std::ofstream outFile(outputPath, std::ios::binary | std::ios::trunc);
+        if (!outFile) {
+            std::fprintf(stderr, "error: cannot write output file '%s'\n", outputPath.c_str());
+            return 1;
+        }
+        outFile << sourceResult.text;
+        if (!opts.quiet) {
+            std::printf("formatted: %s\n", outputPath.c_str());
+        }
+        return 0;
     }
 
     if (outputPath.empty()) {

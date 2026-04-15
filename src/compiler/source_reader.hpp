@@ -120,6 +120,7 @@ namespace QBC {
         std::unordered_map<std::string, int32_t> symbols_;
 
         std::vector<int16_t> symtbl_;
+        bool isPds71_ = false;
         std::vector<int16_t> code_;
         std::vector<std::vector<int16_t>> modules_;
         std::size_t moduleIndex_ = 0;
@@ -174,12 +175,15 @@ namespace QBC {
                 return false;
             }
 
-            const std::size_t symLenPos = 26;
+            // PDS 7.1 (magic=764) adds one extra byte to the fixed header block,
+            // shifting the symLen field and symtbl start by 1 byte relative to QB45.
+            const std::size_t symLenPos = (magic == 764) ? 27 : 26;
+            isPds71_ = (magic == 764);
+            const std::size_t symStart = symLenPos + 2;
             if (symLenPos + 2 > bytes.size()) {
                 return false;
             }
             const std::size_t symLen = static_cast<std::size_t>(ReadLe16_(bytes, symLenPos));
-            const std::size_t symStart = 28;
             if (symStart + symLen > bytes.size()) {
                 return false;
             }
@@ -581,6 +585,9 @@ namespace QBC {
                 return "#";
             case 5:
                 return "$";
+            case 6:
+                // PDS 7.1 shifted the string type code from 5 to 6.
+                return "$";
             default:
                 return "";
             }
@@ -860,9 +867,14 @@ namespace QBC {
 
             std::string args;
             for (int32_t argI = 1; argI <= argc; ++argI) {
-                std::string argName = GetId_(FetchInt_(dp + argI * 6 + 0));
-                const int32_t argFlags = FetchInt_(dp + argI * 6 + 2);
-                const int32_t argType = FetchInt_(dp + argI * 6 + 4);
+                // PDS 7.1 pads each argument record from 6 to 8 bytes; QB45 uses 6.
+                // The fixed header (proc_id + flags + argc) is always 6 bytes; only
+                // the per-arg stride changes.
+                const int32_t argStride = isPds71_ ? 8 : 6;
+                const int32_t argBase = dp + 6 + (argI - 1) * argStride;
+                std::string argName = GetId_(FetchInt_(argBase + 0));
+                const int32_t argFlags = FetchInt_(argBase + 2);
+                const int32_t argType = FetchInt_(argBase + 4);
 
                 if ((argFlags & 0x200) != 0) {
                     argName += GetTypeSuffix_(argType);
@@ -895,7 +907,8 @@ namespace QBC {
             }
 
             if (lenAlias > 0) {
-                const int32_t aliasPos = dp + (argc + 1) * 6;
+                const int32_t argStride = isPds71_ ? 8 : 6;
+                const int32_t aliasPos = dp + 6 + argc * argStride;
                 std::string alias = FetchRaw_(aliasPos);
                 if (static_cast<std::size_t>(lenAlias) < alias.size()) {
                     alias.resize(static_cast<std::size_t>(lenAlias));
