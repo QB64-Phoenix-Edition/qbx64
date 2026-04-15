@@ -41,16 +41,10 @@ namespace QBC {
         virtual bool Load(const std::vector<uint8_t> &bytes, SourceReadResult &out) = 0;
     };
 
-    // Inline QuickBinary plugin (from qb45_decoder.hpp, modified to accept all three magic values)
-    class QuickBinaryPlugin final : public FormatPlugin {
+    // Shared QuickBinary decoding support used by format-specific plugins.
+    class QuickBinaryDecoderBase : public FormatPlugin {
       public:
-        bool Detect(const std::vector<uint8_t> &bytes) override {
-            if (bytes.size() < 4) {
-                return false;
-            }
-            const uint16_t marker = static_cast<uint16_t>(bytes[0] | (bytes[1] << 8));
-            return marker == 252 || marker == 764 || marker == 2300;
-        }
+        virtual bool Detect(const std::vector<uint8_t> &bytes) override = 0;
 
         bool Load(const std::vector<uint8_t> &bytes, SourceReadResult &out) override {
             std::string quickText;
@@ -105,7 +99,7 @@ namespace QBC {
             return true;
         }
 
-      private:
+    protected:
         struct Rule {
             int32_t id = -1;
             std::string text;
@@ -160,25 +154,22 @@ namespace QBC {
             return static_cast<int32_t>(static_cast<uint16_t>(bytes[pos] | (static_cast<uint16_t>(bytes[pos + 1]) << 8)));
         }
 
-        bool LoadFile_(const std::vector<uint8_t> &bytes) {
+        virtual bool LoadFile_(const std::vector<uint8_t> &bytes) {
             if (bytes.size() < 32) {
                 return false;
             }
             const int32_t magic = ReadLe16_(bytes, 0);
             const int32_t version = ReadLe16_(bytes, 2);
 
-            // Accept QB45 (252), PDS71 (764), and VBDOS1 (2300) magic values
+            // Accept QB45 (252) and PDS71 (764) magic values.
             if (version != 1) {
                 return false;
             }
-            if (magic != 252 && magic != 764 && magic != 2300) {
+            if (magic != 252 && magic != 764) {
                 return false;
             }
-
-            // PDS 7.1 (magic=764) adds one extra byte to the fixed header block,
-            // shifting the symLen field and symtbl start by 1 byte relative to QB45.
-            const std::size_t symLenPos = (magic == 764) ? 27 : 26;
             isPds71_ = (magic == 764);
+            const std::size_t symLenPos = isPds71_ ? 27 : 26;
             const std::size_t symStart = symLenPos + 2;
             if (symLenPos + 2 > bytes.size()) {
                 return false;
@@ -281,13 +272,16 @@ namespace QBC {
                 modules_.push_back(std::move(proc.code));
             }
 
+            return InitializeDecodedModules_();
+        }
+
+        bool InitializeDecodedModules_() {
             if (modules_.empty()) {
                 return false;
             }
 
             moduleIndex_ = 0;
             code_ = modules_[moduleIndex_];
-
             ip_ = 0;
             eof_ = code_.empty();
             stack_.clear();
@@ -297,6 +291,10 @@ namespace QBC {
             procedureType_ = "MAIN";
             suppressLeadingDefType_ = false;
             return true;
+        }
+
+        virtual int32_t GetProcedureArgStride_() const {
+            return isPds71_ ? 8 : 6;
         }
 
         static bool ParseInt_(const std::string &text, int32_t &outValue) {
@@ -403,10 +401,10 @@ namespace QBC {
             std::size_t idx = 0;
 
             auto readItem = [&](std::string &value) -> bool {
-                if (idx >= Qb45DataItems.size()) {
+                if (idx >= QuickBinaryParseRules.size()) {
                     return false;
                 }
-                value = std::string(Qb45DataItems[idx++]);
+                value = std::string(QuickBinaryParseRules[idx++]);
                 return true;
             };
 
@@ -870,7 +868,7 @@ namespace QBC {
                 // PDS 7.1 pads each argument record from 6 to 8 bytes; QB45 uses 6.
                 // The fixed header (proc_id + flags + argc) is always 6 bytes; only
                 // the per-arg stride changes.
-                const int32_t argStride = isPds71_ ? 8 : 6;
+                const int32_t argStride = GetProcedureArgStride_();
                 const int32_t argBase = dp + 6 + (argI - 1) * argStride;
                 std::string argName = GetId_(FetchInt_(argBase + 0));
                 const int32_t argFlags = FetchInt_(argBase + 2);
@@ -907,7 +905,7 @@ namespace QBC {
             }
 
             if (lenAlias > 0) {
-                const int32_t argStride = isPds71_ ? 8 : 6;
+                const int32_t argStride = GetProcedureArgStride_();
                 const int32_t aliasPos = dp + 6 + argc * argStride;
                 std::string alias = FetchRaw_(aliasPos);
                 if (static_cast<std::size_t>(lenAlias) < alias.size()) {
@@ -1801,7 +1799,7 @@ namespace QBC {
             return false;
         }
 
-        static constexpr std::array<std::string_view, 890> Qb45DataItems = {
+        static constexpr std::array<std::string_view, 890> QuickBinaryParseRules = {
             "0x000",
             "newline::=.{#newline}{#tabh}",
             "0x001",
@@ -2695,6 +2693,163 @@ namespace QBC {
         };
     };
 
+    class QuickBinaryPlugin final : public QuickBinaryDecoderBase {
+      public:
+        bool Detect(const std::vector<uint8_t> &bytes) override {
+            if (bytes.size() < 4) {
+                return false;
+            }
+            const uint16_t marker = static_cast<uint16_t>(bytes[0] | (bytes[1] << 8));
+            return marker == 252 || marker == 764;
+        }
+    };
+
+    class Vbdos1QuickBinaryPlugin final : public QuickBinaryDecoderBase {
+      public:
+        bool Detect(const std::vector<uint8_t> &bytes) override {
+            if (bytes.size() < 4) {
+                return false;
+            }
+            const uint16_t marker = static_cast<uint16_t>(bytes[0] | (bytes[1] << 8));
+            return marker == 2300;
+        }
+
+      protected:
+        int32_t GetProcedureArgStride_() const override {
+            return 8;
+        }
+
+        bool LoadFile_(const std::vector<uint8_t> &bytes) override {
+            if (bytes.size() < 32) {
+                return false;
+            }
+
+            const int32_t magic = ReadLe16_(bytes, 0);
+            const int32_t version = ReadLe16_(bytes, 2);
+            if (version != 1 || magic != 2300) {
+                return false;
+            }
+
+            isPds71_ = false;
+
+            static constexpr std::size_t VbSymStart = 128;
+            if (VbSymStart > bytes.size()) {
+                return false;
+            }
+
+            std::size_t vbSymEnd = VbSymStart;
+            while (vbSymEnd + 4 <= bytes.size()) {
+                const uint8_t vbFlags = bytes[vbSymEnd + 2];
+                if ((vbFlags & 2) != 0) {
+                    if (vbSymEnd + 6 > bytes.size()) {
+                        break;
+                    }
+                    vbSymEnd += 6;
+                } else {
+                    const uint8_t vbLen = bytes[vbSymEnd + 3];
+                    if (vbSymEnd + 4 + vbLen > bytes.size()) {
+                        break;
+                    }
+                    bool vbOk = true;
+                    for (std::size_t k = 0; k < vbLen; ++k) {
+                        const uint8_t ch = bytes[vbSymEnd + 4 + k];
+                        if (ch < 9 || (ch > 13 && ch < 32) || ch > 126) {
+                            vbOk = false;
+                            break;
+                        }
+                    }
+                    if (!vbOk) {
+                        break;
+                    }
+                    vbSymEnd += 4 + vbLen;
+                }
+            }
+
+            symtbl_.clear();
+            const std::size_t vbSymLen = vbSymEnd - VbSymStart;
+            for (std::size_t i = 0; i < vbSymLen; i += 2) {
+                uint16_t vbWord = bytes[VbSymStart + i];
+                if (i + 1 < vbSymLen) {
+                    vbWord = static_cast<uint16_t>(vbWord | (static_cast<uint16_t>(bytes[VbSymStart + i + 1]) << 8));
+                }
+                symtbl_.push_back(static_cast<int16_t>(vbWord));
+            }
+
+            struct VbdosProcHeader {
+                std::size_t recStart = 0;
+                std::string name;
+            };
+            std::vector<VbdosProcHeader> vbProcs;
+
+            auto IsIdentChar = [](uint8_t ch, bool first) -> bool {
+                if (ch >= 'A' && ch <= 'Z') { return true; }
+                if (ch >= 'a' && ch <= 'z') { return true; }
+                if (!first && ch >= '0' && ch <= '9') { return true; }
+                return false;
+            };
+
+            std::size_t vbScan = vbSymEnd;
+            while (vbScan + 9 <= bytes.size()) {
+                if (bytes[vbScan] == 0 && bytes[vbScan + 3] == 3 && bytes[vbScan + 5] == 0) {
+                    const uint8_t nLen = bytes[vbScan + 6];
+                    if (bytes[vbScan + 7] == 0 && nLen >= 1 && nLen <= 40 &&
+                        vbScan + 8 + nLen <= bytes.size()) {
+                        bool nameOk = IsIdentChar(bytes[vbScan + 8], true);
+                        for (uint8_t k = 1; nameOk && k < nLen; ++k) {
+                            nameOk = IsIdentChar(bytes[vbScan + 8 + k], false);
+                        }
+                        if (nameOk) {
+                            std::string vbProcName(reinterpret_cast<const char *>(&bytes[vbScan + 8]), nLen);
+                            vbProcs.push_back({vbScan, std::move(vbProcName)});
+                            vbScan += 8 + nLen + 17;
+                            continue;
+                        }
+                    }
+                }
+                ++vbScan;
+            }
+
+            auto VbLoadCode = [&](std::size_t start, std::size_t end) -> std::vector<int16_t> {
+                std::vector<int16_t> vbCode;
+                for (std::size_t i = start; i + 1 < end; i += 2) {
+                    const uint16_t w = static_cast<uint16_t>(bytes[i]) |
+                                       (static_cast<uint16_t>(bytes[i + 1]) << 8);
+                    vbCode.push_back(static_cast<int16_t>(w));
+                }
+                return vbCode;
+            };
+
+            modules_.clear();
+            const std::size_t vbMainEnd = vbProcs.empty() ? bytes.size() : vbProcs[0].recStart;
+            modules_.push_back(VbLoadCode(vbSymEnd, vbMainEnd));
+
+            struct VbProcModule {
+                std::string name;
+                std::vector<int16_t> code;
+            };
+            std::vector<VbProcModule> vbProcModules;
+            for (std::size_t pi = 0; pi < vbProcs.size(); ++pi) {
+                const std::size_t codeStart = vbProcs[pi].recStart + 8 + vbProcs[pi].name.size() + 17;
+                const std::size_t codeEnd = (pi + 1 < vbProcs.size()) ? vbProcs[pi + 1].recStart : bytes.size();
+                if (codeStart <= codeEnd) {
+                    std::string upperName = vbProcs[pi].name;
+                    for (char &c : upperName) {
+                        c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+                    }
+                    vbProcModules.push_back({std::move(upperName), VbLoadCode(codeStart, codeEnd)});
+                }
+            }
+
+            std::sort(vbProcModules.begin(), vbProcModules.end(),
+                      [](const VbProcModule &a, const VbProcModule &b) { return a.name < b.name; });
+            for (auto &pm : vbProcModules) {
+                modules_.push_back(std::move(pm.code));
+            }
+
+            return InitializeDecodedModules_();
+        }
+    };
+
     class TokenizedPlugin final : public FormatPlugin {
       public:
         bool Detect(const std::vector<uint8_t> &bytes) override {
@@ -3429,10 +3584,11 @@ namespace QBC {
             }
 
             QuickBinaryPlugin quickBinary;
+            Vbdos1QuickBinaryPlugin vbdos1QuickBinary;
             TokenizedPlugin tokenized;
             PlainTextPlugin plainText;
 
-            const std::array<FormatPlugin *, 3> plugins = {&quickBinary, &tokenized, &plainText};
+            const std::array<FormatPlugin *, 4> plugins = {&quickBinary, &vbdos1QuickBinary, &tokenized, &plainText};
             for (FormatPlugin *plugin : plugins) {
                 if (!plugin->Detect(bytes)) {
                     continue;
