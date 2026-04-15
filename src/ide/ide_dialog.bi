@@ -461,6 +461,246 @@ SUB Tui_DialogSetAcceptCancel (dlg AS Tui_DialogModel, acceptId AS LONG, cancelI
     dlg.cancelButtonId = cancelId
 END SUB
 
+' ─────────────────────────────────────────────────────────────────────────────
+' Popup list-window component
+' ─────────────────────────────────────────────────────────────────────────────
+'
+' A lightweight bordered popup panel that shows a scrollable list of items with
+' optional shortcut/annotation columns and separator rows.  Two usage modes:
+'
+'   Non-modal (for menu dropdowns drawn inside the main render loop):
+'     1. Tui_PopupBegin pop, slot, x, y, width
+'     2. Tui_PopupAddItem / Tui_PopupAddSep  (build item list)
+'     3. Tui_PopupDraw pop, selItem, 0, 0    (render; pass 0,0 to skip hover)
+'     4. Tui_PopupHitItem / Tui_PopupHitBounds  (hit-test in input handler)
+'
+'   Modal (for standalone pickers):
+'     1. Tui_PopupBegin pop, slot, x, y, width
+'     2. Tui_PopupAddItem / Tui_PopupAddSep
+'     3. result = Tui_PopupRun(pop)          (blocks until selection or Esc)
+'
+' Multiple simultaneous popups (e.g. menu + submenu) are supported using
+' different slot indices (0..TUI_POPUP_MAX_INSTANCES-1).
+' ─────────────────────────────────────────────────────────────────────────────
+
+CONST TUI_POPUP_MAX_ITEMS = 64
+CONST TUI_POPUP_MAX_INSTANCES = 4
+
+TYPE Tui_PopupModel
+    slot AS LONG        ' item storage slot index (0-based)
+    rect AS Tui_Rect    ' position and size (h auto = itemCount + 2)
+    itemCount AS LONG
+    selItem AS LONG     ' 1-based; managed internally by Tui_PopupRun
+END TYPE
+
+DIM SHARED __Tui_PopItemText(0 TO TUI_POPUP_MAX_INSTANCES - 1, 1 TO TUI_POPUP_MAX_ITEMS) AS STRING
+DIM SHARED __Tui_PopItemShort(0 TO TUI_POPUP_MAX_INSTANCES - 1, 1 TO TUI_POPUP_MAX_ITEMS) AS STRING
+DIM SHARED __Tui_PopItemData(0 TO TUI_POPUP_MAX_INSTANCES - 1, 1 TO TUI_POPUP_MAX_ITEMS) AS LONG
+
+SUB Tui_PopupBegin (pop AS Tui_PopupModel, slot AS LONG, x AS LONG, y AS LONG, width AS LONG)
+    DIM i AS LONG
+
+    pop.slot = _CLAMP(slot, 0, TUI_POPUP_MAX_INSTANCES - 1)
+    pop.rect.x = x
+    pop.rect.y = y
+    pop.rect.w = width
+    pop.rect.h = 2
+    pop.itemCount = 0
+    pop.selItem = 0
+
+    FOR i = 1 TO TUI_POPUP_MAX_ITEMS
+        __Tui_PopItemText(pop.slot, i) = ""
+        __Tui_PopItemShort(pop.slot, i) = ""
+        __Tui_PopItemData(pop.slot, i) = 0
+    NEXT
+END SUB
+
+SUB Tui_PopupAddItem (pop AS Tui_PopupModel, text AS STRING, shortcut AS STRING, itemData AS LONG)
+    IF pop.itemCount >= TUI_POPUP_MAX_ITEMS THEN EXIT SUB
+    pop.itemCount = pop.itemCount + 1
+    pop.rect.h = pop.itemCount + 2
+    __Tui_PopItemText(pop.slot, pop.itemCount) = text
+    __Tui_PopItemShort(pop.slot, pop.itemCount) = shortcut
+    __Tui_PopItemData(pop.slot, pop.itemCount) = itemData
+END SUB
+
+SUB Tui_PopupAddSep (pop AS Tui_PopupModel)
+    Tui_PopupAddItem pop, "---", "", 0
+END SUB
+
+' Draw the popup at its stored position.  selItem is 1-based highlighted row
+' (0 = none).  Pass mouseCol=0, mouseRow=0 to disable mouse-hover highlighting.
+SUB Tui_PopupDraw (pop AS Tui_PopupModel, selItem AS LONG, mouseCol AS LONG, mouseRow AS LONG)
+    DIM i AS LONG
+    DIM row AS LONG
+    DIM isFg AS LONG
+    DIM isBg AS LONG
+    DIM itemText AS STRING
+    DIM shortText AS STRING
+    DIM padded AS STRING
+    DIM contentText AS STRING
+    DIM fillRect AS Tui_Rect
+    DIM isHover AS _BYTE
+    DIM dropX AS LONG
+    DIM dropY AS LONG
+    DIM dropW AS LONG
+    DIM dropH AS LONG
+
+    dropX = pop.rect.x
+    dropY = pop.rect.y
+    dropW = pop.rect.w
+    dropH = pop.rect.h
+
+    fillRect = pop.rect
+    Tui_FillRect fillRect, " ", 0, 7
+
+    Tui_DrawShadowV dropX + dropW, dropY + 1, dropY + dropH
+    Tui_DrawShadowH dropX + 1, dropY + dropH, dropW
+
+    Tui_WriteAt dropX, dropY, CHR$(218) + STRING$(dropW - 2, 196) + CHR$(191), 0, 7
+    Tui_WriteAt dropX, dropY + dropH - 1, CHR$(192) + STRING$(dropW - 2, 196) + CHR$(217), 0, 7
+
+    FOR i = 1 TO pop.itemCount
+        row = dropY + i
+
+        IF __Tui_PopItemText(pop.slot, i) = "---" THEN
+            Tui_WriteAt dropX, row, CHR$(195) + STRING$(dropW - 2, 196) + CHR$(180), 0, 7
+        ELSE
+            isHover = _IIF(mouseCol >= dropX _ANDALSO mouseCol < dropX + dropW _ANDALSO mouseRow = row, _TRUE, _FALSE)
+
+            IF i = selItem OR isHover THEN
+                isFg = 15
+                isBg = 1
+            ELSE
+                isFg = 0
+                isBg = 7
+            END IF
+
+            itemText = " " + __Tui_PopItemText(pop.slot, i)
+            shortText = __Tui_PopItemShort(pop.slot, i)
+
+            IF LEN(shortText) > 0 THEN
+                padded = Tui_PadRight(itemText, dropW - LEN(shortText) - 2) + shortText + " "
+            ELSE
+                padded = Tui_PadRight(itemText, dropW - 2) + " "
+            END IF
+
+            contentText = LEFT$(padded, dropW - 2)
+            Tui_WriteAt dropX, row, CHR$(179), 0, 7
+            Tui_WriteAt dropX + 1, row, contentText, isFg, isBg
+            Tui_WriteAt dropX + dropW - 1, row, CHR$(179), 0, 7
+        END IF
+    NEXT
+END SUB
+
+' Returns 1-based item index at mouseRow, or 0 if the row is a separator or miss.
+FUNCTION Tui_PopupHitItem& (pop AS Tui_PopupModel, mouseRow AS LONG)
+    DIM itemRow AS LONG
+
+    itemRow = mouseRow - pop.rect.y
+    IF itemRow < 1 OR itemRow > pop.itemCount THEN EXIT FUNCTION
+    IF __Tui_PopItemText(pop.slot, itemRow) = "---" THEN EXIT FUNCTION
+    Tui_PopupHitItem = itemRow
+END FUNCTION
+
+' Returns true (_TRUE) when (mouseCol, mouseRow) falls inside the popup border.
+FUNCTION Tui_PopupHitBounds%% (pop AS Tui_PopupModel, mouseCol AS LONG, mouseRow AS LONG)
+    Tui_PopupHitBounds = __Tui_InternalPointInRect(mouseCol, mouseRow, pop.rect.x, pop.rect.y, pop.rect.w, pop.rect.h)
+END FUNCTION
+
+' Returns the data value stored for item at itemIdx (1-based).
+FUNCTION Tui_PopupGetItemData& (pop AS Tui_PopupModel, itemIdx AS LONG)
+    IF itemIdx < 1 OR itemIdx > pop.itemCount THEN EXIT FUNCTION
+    Tui_PopupGetItemData = __Tui_PopItemData(pop.slot, itemIdx)
+END FUNCTION
+
+' Modal event loop.  Returns the data value of the confirmed item, or 0 on cancel.
+FUNCTION Tui_PopupRun& (pop AS Tui_PopupModel)
+    DIM keyCode AS LONG
+    DIM mouseRow AS LONG
+    DIM mouseCol AS LONG
+    DIM mouseButton AS LONG
+    DIM mouseClick AS _BYTE
+    DIM hitItem AS LONG
+    DIM newSel AS LONG
+    DIM tries AS LONG
+
+    ' Advance to first non-separator item.
+    pop.selItem = 1
+    tries = 0
+    DO WHILE pop.selItem <= pop.itemCount AND __Tui_PopItemText(pop.slot, pop.selItem) = "---"
+        pop.selItem = pop.selItem + 1
+        tries = tries + 1
+        IF tries > pop.itemCount THEN EXIT DO
+    LOOP
+    IF pop.selItem > pop.itemCount THEN pop.selItem = 0
+
+    DO
+        __Tui_InternalReadMouse mouseRow, mouseCol, mouseButton, mouseClick
+
+        Tui_PopupDraw pop, pop.selItem, mouseCol, mouseRow
+        Tui_Present
+
+        ' Update hover selection.
+        hitItem = Tui_PopupHitItem(pop, mouseRow)
+        IF hitItem > 0 THEN pop.selItem = hitItem
+
+        ' Mouse click confirms; click outside cancels.
+        IF mouseClick THEN
+            IF hitItem > 0 THEN
+                Tui_PopupRun = __Tui_PopItemData(pop.slot, hitItem)
+                EXIT DO
+            END IF
+            IF NOT Tui_PopupHitBounds(pop, mouseCol, mouseRow) THEN EXIT DO
+        END IF
+
+        keyCode = _KEYHIT
+        IF keyCode = 0 THEN
+            _LIMIT 30
+            _CONTINUE
+        END IF
+
+        SELECT CASE keyCode
+            CASE 27
+                EXIT DO
+
+            CASE 13
+                IF pop.selItem > 0 THEN
+                    Tui_PopupRun = __Tui_PopItemData(pop.slot, pop.selItem)
+                END IF
+                EXIT DO
+
+            CASE _KEY_UP
+                newSel = _IIF(pop.selItem > 1, pop.selItem - 1, pop.itemCount)
+                tries = 0
+                DO WHILE __Tui_PopItemText(pop.slot, newSel) = "---"
+                    newSel = newSel - 1
+                    IF newSel < 1 THEN newSel = pop.itemCount
+                    tries = tries + 1
+                    IF tries > pop.itemCount THEN EXIT DO
+                LOOP
+                IF __Tui_PopItemText(pop.slot, newSel) <> "---" THEN pop.selItem = newSel
+
+            CASE _KEY_DOWN
+                newSel = _IIF(pop.selItem < pop.itemCount, pop.selItem + 1, 1)
+                tries = 0
+                DO WHILE __Tui_PopItemText(pop.slot, newSel) = "---"
+                    newSel = newSel + 1
+                    IF newSel > pop.itemCount THEN newSel = 1
+                    tries = tries + 1
+                    IF tries > pop.itemCount THEN EXIT DO
+                LOOP
+                IF __Tui_PopItemText(pop.slot, newSel) <> "---" THEN pop.selItem = newSel
+        END SELECT
+    LOOP
+
+    LOCATE , , 0
+END FUNCTION
+
+' ─────────────────────────────────────────────────────────────────────────────
+' Prompt dialog
+' ─────────────────────────────────────────────────────────────────────────────
+
 FUNCTION Tui_Prompt$ (title AS STRING, promptText AS STRING, initialValue AS STRING)
     DIM dlg AS Tui_DialogModel
     DIM resultId AS LONG

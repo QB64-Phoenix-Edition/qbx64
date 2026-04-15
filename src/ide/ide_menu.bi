@@ -85,6 +85,11 @@ DIM SHARED __IDEMenu_SubITitle(1 TO IDEMENU_SUBMENU_COUNT, 1 TO IDEMENU_SUBMENU_
 DIM SHARED __IDEMenu_SubIShort(1 TO IDEMENU_SUBMENU_COUNT, 1 TO IDEMENU_SUBMENU_MAX_ITEMS) AS STRING
 DIM SHARED __IDEMenu_SubIAction(1 TO IDEMENU_SUBMENU_COUNT, 1 TO IDEMENU_SUBMENU_MAX_ITEMS) AS LONG
 
+' Cached popup models; populated by IDEMenu_DrawDropdown each render frame.
+' Hit-test functions read these instead of recomputing geometry.
+DIM SHARED __IDEMenu_MainPop AS Tui_PopupModel
+DIM SHARED __IDEMenu_SubPop AS Tui_PopupModel
+
 SUB __IDEMenu_AddItem (menuIdx AS LONG, title AS STRING, shortcut AS STRING, actionId AS LONG)
     DIM n AS LONG
     n = __IDEMenu_ItemCnt(menuIdx) + 1
@@ -332,130 +337,42 @@ END SUB
 
 SUB IDEMenu_DrawDropdown (menuIdx AS LONG)
     DIM dropRect AS Tui_Rect
-    DIM dropW AS LONG
-    DIM dropH AS LONG
-    DIM dropX AS LONG
-    DIM i AS LONG
-    DIM row AS LONG
-    DIM itemText AS STRING
-    DIM shortText AS STRING
-    DIM isFg AS LONG
-    DIM isBg AS LONG
-    DIM padded AS STRING
-    DIM fillRect AS Tui_Rect
-    DIM shadowX AS LONG
-    DIM contentText AS STRING
-    DIM subId AS LONG
     DIM subRect AS Tui_Rect
-    DIM subW AS LONG
-    DIM subH AS LONG
-    DIM subRow AS LONG
-    DIM j AS LONG
-    DIM subPadded AS STRING
-    DIM subText AS STRING
-    DIM subShort AS STRING
+    DIM i AS LONG
 
+    ' Build and draw the main dropdown popup (slot 0).
     __IDEMenu_DropRect menuIdx, dropRect
-    dropW = dropRect.w
-    dropH = dropRect.h
-    dropX = dropRect.x
-
-    fillRect.x = dropX
-    fillRect.y = dropRect.y
-    fillRect.w = dropW
-    fillRect.h = dropH
-    Tui_FillRect fillRect, " ", 0, 7
-
-    ' Subtle right/bottom drop shadow.
-    shadowX = dropX + dropW
-    Tui_DrawShadowV shadowX, dropRect.y + 1, dropRect.y + dropH
-    Tui_DrawShadowH dropX + 1, dropRect.y + dropH, dropW
-
-    ' Top border
-    Tui_WriteAt dropX, dropRect.y, CHR$(218) + STRING$(dropW - 2, 196) + CHR$(191), 0, 7
-    ' Bottom border
-    Tui_WriteAt dropX, dropRect.y + dropH - 1, CHR$(192) + STRING$(dropW - 2, 196) + CHR$(217), 0, 7
+    Tui_PopupBegin __IDEMenu_MainPop, 0, dropRect.x, dropRect.y, dropRect.w
 
     FOR i = 1 TO __IDEMenu_ItemCnt(menuIdx)
-        row = dropRect.y + i
-
         IF __IDEMenu_ITitle(menuIdx, i) = "---" THEN
-            Tui_WriteAt dropX, row, CHR$(195) + STRING$(dropW - 2, 196) + CHR$(180), 0, 7
+            Tui_PopupAddSep __IDEMenu_MainPop
+        ELSEIF __IDEMenu_ISubmenu(menuIdx, i) > 0 THEN
+            ' Submenu items show a ► arrow in the shortcut column.
+            Tui_PopupAddItem __IDEMenu_MainPop, __IDEMenu_ITitle(menuIdx, i), CHR$(16), __IDEMenu_IAction(menuIdx, i)
         ELSE
-            IF i = IDEState_MenuSelItem THEN
-                isFg = 15
-                isBg = 1
-            ELSE
-                isFg = 0
-                isBg = 7
-            END IF
-
-            itemText = " " + __IDEMenu_ITitle(menuIdx, i)
-            shortText = __IDEMenu_IShort(menuIdx, i)
-            subId = __IDEMenu_ISubmenu(menuIdx, i)
-
-            IF LEN(shortText) > 0 THEN
-                padded = Tui_PadRight(itemText, dropW - LEN(shortText) - 2)
-                padded = padded + shortText + " "
-            ELSEIF subId > 0 THEN
-                padded = Tui_PadRight(itemText, dropW - 3)
-                padded = padded + CHR$(16) + " "
-            ELSE
-                padded = Tui_PadRight(itemText, dropW - 2)
-                padded = padded + " "
-            END IF
-
-            contentText = LEFT$(padded, dropW - 2)
-            Tui_WriteAt dropX, row, CHR$(179), 0, 7
-            Tui_WriteAt dropX + 1, row, contentText, isFg, isBg
-            Tui_WriteAt dropX + dropW - 1, row, CHR$(179), 0, 7
+            Tui_PopupAddItem __IDEMenu_MainPop, __IDEMenu_ITitle(menuIdx, i), __IDEMenu_IShort(menuIdx, i), __IDEMenu_IAction(menuIdx, i)
         END IF
     NEXT
 
+    ' selItem comes from IDEState; pass mouseCol/Row = 0 to suppress hover
+    ' (hover is managed by the input handler via IDEState_MenuSelItem).
+    Tui_PopupDraw __IDEMenu_MainPop, IDEState_MenuSelItem, 0, 0
+
+    ' Build and draw the submenu popup (slot 1) when one is open.
     IF IDEState_ActiveSubmenu > 0 _ANDALSO IDEState_SubmenuParentItem > 0 THEN
         __IDEMenu_SubDropRect menuIdx, IDEState_SubmenuParentItem, IDEState_ActiveSubmenu, subRect
-        subW = subRect.w
-        subH = subRect.h
+        Tui_PopupBegin __IDEMenu_SubPop, 1, subRect.x, subRect.y, subRect.w
 
-        fillRect = subRect
-        Tui_FillRect fillRect, " ", 0, 7
-
-        shadowX = subRect.x + subW
-        Tui_DrawShadowV shadowX, subRect.y + 1, subRect.y + subH
-        Tui_DrawShadowH subRect.x + 1, subRect.y + subH, subW
-
-        Tui_WriteAt subRect.x, subRect.y, CHR$(218) + STRING$(subW - 2, 196) + CHR$(191), 0, 7
-        Tui_WriteAt subRect.x, subRect.y + subH - 1, CHR$(192) + STRING$(subW - 2, 196) + CHR$(217), 0, 7
-
-        FOR j = 1 TO __IDEMenu_SubItemCnt(IDEState_ActiveSubmenu)
-            subRow = subRect.y + j
-            IF __IDEMenu_SubITitle(IDEState_ActiveSubmenu, j) = "---" THEN
-                Tui_WriteAt subRect.x, subRow, CHR$(195) + STRING$(subW - 2, 196) + CHR$(180), 0, 7
+        FOR i = 1 TO __IDEMenu_SubItemCnt(IDEState_ActiveSubmenu)
+            IF __IDEMenu_SubITitle(IDEState_ActiveSubmenu, i) = "---" THEN
+                Tui_PopupAddSep __IDEMenu_SubPop
             ELSE
-                IF j = IDEState_SubmenuSelItem THEN
-                    isFg = 15
-                    isBg = 1
-                ELSE
-                    isFg = 0
-                    isBg = 7
-                END IF
-
-                subText = " " + __IDEMenu_SubITitle(IDEState_ActiveSubmenu, j)
-                subShort = __IDEMenu_SubIShort(IDEState_ActiveSubmenu, j)
-                IF LEN(subShort) > 0 THEN
-                    subPadded = Tui_PadRight(subText, subW - LEN(subShort) - 2)
-                    subPadded = subPadded + subShort + " "
-                ELSE
-                    subPadded = Tui_PadRight(subText, subW - 2)
-                    subPadded = subPadded + " "
-                END IF
-
-                contentText = LEFT$(subPadded, subW - 2)
-                Tui_WriteAt subRect.x, subRow, CHR$(179), 0, 7
-                Tui_WriteAt subRect.x + 1, subRow, contentText, isFg, isBg
-                Tui_WriteAt subRect.x + subW - 1, subRow, CHR$(179), 0, 7
+                Tui_PopupAddItem __IDEMenu_SubPop, __IDEMenu_SubITitle(IDEState_ActiveSubmenu, i), __IDEMenu_SubIShort(IDEState_ActiveSubmenu, i), __IDEMenu_SubIAction(IDEState_ActiveSubmenu, i)
             END IF
         NEXT
+
+        Tui_PopupDraw __IDEMenu_SubPop, IDEState_SubmenuSelItem, 0, 0
     END IF
 END SUB
 
@@ -475,28 +392,18 @@ FUNCTION IDEMenu_HitTestBar& (mouseCol AS LONG)
 END FUNCTION
 
 FUNCTION IDEMenu_HitTestDrop& (menuIdx AS LONG, mouseRow AS LONG)
-    DIM itemRow AS LONG
-    DIM dropRect AS Tui_Rect
-
-    __IDEMenu_DropRect menuIdx, dropRect
-    itemRow = mouseRow - dropRect.y
-    IF itemRow >= 1 _ANDALSO itemRow <= __IDEMenu_ItemCnt(menuIdx) THEN
-        IDEMenu_HitTestDrop = itemRow
-    ELSE
-        IDEMenu_HitTestDrop = 0
-    END IF
+    IF menuIdx < 1 OR menuIdx > IDEMENU_COUNT THEN EXIT FUNCTION
+    IDEMenu_HitTestDrop = Tui_PopupHitItem(__IDEMenu_MainPop, mouseRow)
 END FUNCTION
 
 FUNCTION IDEMenu_DropHitX& (menuIdx AS LONG, mouseCol AS LONG)
-    DIM dropRect AS Tui_Rect
-    __IDEMenu_DropRect menuIdx, dropRect
-    IDEMenu_DropHitX = _IIF(mouseCol >= dropRect.x _ANDALSO mouseCol < dropRect.x + dropRect.w, -1, 0)
+    IF menuIdx < 1 OR menuIdx > IDEMENU_COUNT THEN EXIT FUNCTION
+    IDEMenu_DropHitX = _IIF(mouseCol >= __IDEMenu_MainPop.rect.x _ANDALSO mouseCol < __IDEMenu_MainPop.rect.x + __IDEMenu_MainPop.rect.w, -1, 0)
 END FUNCTION
 
 FUNCTION IDEMenu_DropHitY%% (menuIdx AS LONG, mouseRow AS LONG)
-    DIM dropRect AS Tui_Rect
-    __IDEMenu_DropRect menuIdx, dropRect
-    IDEMenu_DropHitY = _IIF(mouseRow >= dropRect.y _ANDALSO mouseRow < dropRect.y + dropRect.h, _TRUE, _FALSE)
+    IF menuIdx < 1 OR menuIdx > IDEMENU_COUNT THEN EXIT FUNCTION
+    IDEMenu_DropHitY = _IIF(mouseRow >= __IDEMenu_MainPop.rect.y _ANDALSO mouseRow < __IDEMenu_MainPop.rect.y + __IDEMenu_MainPop.rect.h, _TRUE, _FALSE)
 END FUNCTION
 
 FUNCTION IDEMenu_ItemSubmenu& (menuIdx AS LONG, itemIdx AS LONG)
@@ -506,23 +413,13 @@ FUNCTION IDEMenu_ItemSubmenu& (menuIdx AS LONG, itemIdx AS LONG)
 END FUNCTION
 
 FUNCTION IDEMenu_SubHit%% (menuIdx AS LONG, parentItem AS LONG, submenuId AS LONG, mouseCol AS LONG, mouseRow AS LONG)
-    DIM subRect AS Tui_Rect
-
-    IF submenuId < 1 _ORELSE submenuId > IDEMENU_SUBMENU_COUNT THEN EXIT FUNCTION
-    __IDEMenu_SubDropRect menuIdx, parentItem, submenuId, subRect
-    IDEMenu_SubHit = _IIF(mouseCol >= subRect.x _ANDALSO mouseCol < subRect.x + subRect.w _ANDALSO mouseRow >= subRect.y _ANDALSO mouseRow < subRect.y + subRect.h, _TRUE, _FALSE)
+    IF menuIdx < 1 OR parentItem < 1 OR submenuId < 1 _ORELSE submenuId > IDEMENU_SUBMENU_COUNT THEN EXIT FUNCTION
+    IDEMenu_SubHit = Tui_PopupHitBounds(__IDEMenu_SubPop, mouseCol, mouseRow)
 END FUNCTION
 
 FUNCTION IDEMenu_SubHitItem& (menuIdx AS LONG, parentItem AS LONG, submenuId AS LONG, mouseRow AS LONG)
-    DIM subRect AS Tui_Rect
-    DIM itemRow AS LONG
-
-    IF submenuId < 1 _ORELSE submenuId > IDEMENU_SUBMENU_COUNT THEN EXIT FUNCTION
-    __IDEMenu_SubDropRect menuIdx, parentItem, submenuId, subRect
-    itemRow = mouseRow - subRect.y
-    IF itemRow >= 1 _ANDALSO itemRow <= __IDEMenu_SubItemCnt(submenuId) THEN
-        IDEMenu_SubHitItem = itemRow
-    END IF
+    IF menuIdx < 1 OR parentItem < 1 OR submenuId < 1 _ORELSE submenuId > IDEMENU_SUBMENU_COUNT THEN EXIT FUNCTION
+    IDEMenu_SubHitItem = Tui_PopupHitItem(__IDEMenu_SubPop, mouseRow)
 END FUNCTION
 
 FUNCTION IDEMenu_SubItemTitle$ (submenuId AS LONG, itemIdx AS LONG)
