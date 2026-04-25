@@ -1,6 +1,8 @@
 #include "qbx_string.hpp"
 #include "qbx_legacy.hpp"
+
 #include "../raylib/include/raylib.h"
+
 #include <algorithm>
 #include <cctype>
 #include <cstring>
@@ -84,7 +86,7 @@ namespace QBC {
 
     String String::Left(const String &s, int64_t count) {
         if (count <= 0)
-            return String();
+            return {};
         if (count >= s.Length())
             return s;
         return String(s.m_data.substr(0, (size_t)count));
@@ -92,7 +94,7 @@ namespace QBC {
 
     String String::Right(const String &s, int64_t count) {
         if (count <= 0)
-            return String();
+            return {};
         if (count >= s.Length())
             return s;
         return String(s.m_data.substr(s.Length() - (size_t)count));
@@ -311,11 +313,11 @@ namespace QBC {
 
     String func__base64decode(const String &input) {
         int32_t outputSize = 0;
-        unsigned char *decoded = DecodeDataBase64(reinterpret_cast<const unsigned char *>(input.Data()), &outputSize);
+        unsigned char *decoded = DecodeDataBase64(input.Data(), &outputSize);
         if (!decoded || outputSize <= 0) {
             if (decoded)
                 MemFree(decoded);
-            return String();
+            return {};
         }
 
         String result(reinterpret_cast<const char *>(decoded), outputSize);
@@ -335,7 +337,7 @@ namespace QBC {
         if (!raylibCompressed || raylibSize <= 0) {
             if (raylibCompressed)
                 MemFree(raylibCompressed);
-            return String();
+            return {};
         }
 
         String result(reinterpret_cast<const char *>(raylibCompressed), raylibSize);
@@ -356,7 +358,7 @@ namespace QBC {
         if (!raylibDecompressed || raylibSize <= 0) {
             if (raylibDecompressed)
                 MemFree(raylibDecompressed);
-            return String();
+            return {};
         }
 
         String result(reinterpret_cast<const char *>(raylibDecompressed), raylibSize);
