@@ -12,9 +12,13 @@ desktop.ini
 .fake
 *.dSYM
 *.d
+qbx64_start.command
 /settings
-/qbc
+qbc
+qbc.exe
 /source/qbc
+/source/qbc.exe
 /qbx64
+/qbx64.exe
 /source/qbx64
-/qbx_out
+/source/qbx64.exe
