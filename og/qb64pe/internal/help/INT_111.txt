@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:06:43}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:43}}
 The [[INT]] function rounds a numeric value down to the next whole number.
 
 

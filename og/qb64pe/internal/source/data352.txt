@@ -1,67 +1,55 @@
-qbs *_FUNC_FINDCURRENTSF_STRING_FINDCURRENTSF=NULL;
-if (!_FUNC_FINDCURRENTSF_STRING_FINDCURRENTSF)_FUNC_FINDCURRENTSF_STRING_FINDCURRENTSF=qbs_new(0,0);
-qbs *_FUNC_FINDCURRENTSF_STRING_SFNAME=NULL;
-if (!_FUNC_FINDCURRENTSF_STRING_SFNAME)_FUNC_FINDCURRENTSF_STRING_SFNAME=qbs_new(0,0);
-int32 *_FUNC_FINDCURRENTSF_LONG_CURRSF_CHECK=NULL;
-if(_FUNC_FINDCURRENTSF_LONG_CURRSF_CHECK==NULL){
-_FUNC_FINDCURRENTSF_LONG_CURRSF_CHECK=(int32*)mem_static_malloc(4);
-*_FUNC_FINDCURRENTSF_LONG_CURRSF_CHECK=0;
+int32 *_SUB_IDEMAKEFILEMENU_LONG_M=NULL;
+if(_SUB_IDEMAKEFILEMENU_LONG_M==NULL){
+_SUB_IDEMAKEFILEMENU_LONG_M=(int32*)mem_static_malloc(4);
+*_SUB_IDEMAKEFILEMENU_LONG_M=0;
 }
-int64 fornext_value6745;
-int64 fornext_finalvalue6745;
-int64 fornext_step6745;
-uint8 fornext_step_negative6745;
-qbs *_FUNC_FINDCURRENTSF_STRING_THISLINE=NULL;
-if (!_FUNC_FINDCURRENTSF_STRING_THISLINE)_FUNC_FINDCURRENTSF_STRING_THISLINE=qbs_new(0,0);
-int32 *_FUNC_FINDCURRENTSF_LONG_ISSF=NULL;
-if(_FUNC_FINDCURRENTSF_LONG_ISSF==NULL){
-_FUNC_FINDCURRENTSF_LONG_ISSF=(int32*)mem_static_malloc(4);
-*_FUNC_FINDCURRENTSF_LONG_ISSF=0;
+int32 *_SUB_IDEMAKEFILEMENU_LONG_I=NULL;
+if(_SUB_IDEMAKEFILEMENU_LONG_I==NULL){
+_SUB_IDEMAKEFILEMENU_LONG_I=(int32*)mem_static_malloc(4);
+*_SUB_IDEMAKEFILEMENU_LONG_I=0;
 }
-qbs *_FUNC_FINDCURRENTSF_STRING_NCTHISLINE=NULL;
-if (!_FUNC_FINDCURRENTSF_STRING_NCTHISLINE)_FUNC_FINDCURRENTSF_STRING_NCTHISLINE=qbs_new(0,0);
-byte_element_struct *byte_element_6746=NULL;
-if (!byte_element_6746){
-if ((mem_static_pointer+=12)<mem_static_limit) byte_element_6746=(byte_element_struct*)(mem_static_pointer-12); else byte_element_6746=(byte_element_struct*)mem_static_malloc(12);
+qbs *_SUB_IDEMAKEFILEMENU_STRING_EAA=NULL;
+if (!_SUB_IDEMAKEFILEMENU_STRING_EAA)_SUB_IDEMAKEFILEMENU_STRING_EAA=qbs_new(0,0);
+int16 *_SUB_IDEMAKEFILEMENU_INTEGER_BH=NULL;
+if(_SUB_IDEMAKEFILEMENU_INTEGER_BH==NULL){
+_SUB_IDEMAKEFILEMENU_INTEGER_BH=(int16*)mem_static_malloc(2);
+*_SUB_IDEMAKEFILEMENU_INTEGER_BH=0;
 }
-byte_element_struct *byte_element_6747=NULL;
-if (!byte_element_6747){
-if ((mem_static_pointer+=12)<mem_static_limit) byte_element_6747=(byte_element_struct*)(mem_static_pointer-12); else byte_element_6747=(byte_element_struct*)mem_static_malloc(12);
+int16 *_SUB_IDEMAKEFILEMENU_INTEGER_MAXFILES=NULL;
+if(_SUB_IDEMAKEFILEMENU_INTEGER_MAXFILES==NULL){
+_SUB_IDEMAKEFILEMENU_INTEGER_MAXFILES=(int16*)mem_static_malloc(2);
+*_SUB_IDEMAKEFILEMENU_INTEGER_MAXFILES=0;
 }
-byte_element_struct *byte_element_6748=NULL;
-if (!byte_element_6748){
-if ((mem_static_pointer+=12)<mem_static_limit) byte_element_6748=(byte_element_struct*)(mem_static_pointer-12); else byte_element_6748=(byte_element_struct*)mem_static_malloc(12);
+int16 *_SUB_IDEMAKEFILEMENU_INTEGER_MAXLENGTH=NULL;
+if(_SUB_IDEMAKEFILEMENU_INTEGER_MAXLENGTH==NULL){
+_SUB_IDEMAKEFILEMENU_INTEGER_MAXLENGTH=(int16*)mem_static_malloc(2);
+*_SUB_IDEMAKEFILEMENU_INTEGER_MAXLENGTH=0;
 }
-int32 *_FUNC_FINDCURRENTSF_LONG_CHECKARGS=NULL;
-if(_FUNC_FINDCURRENTSF_LONG_CHECKARGS==NULL){
-_FUNC_FINDCURRENTSF_LONG_CHECKARGS=(int32*)mem_static_malloc(4);
-*_FUNC_FINDCURRENTSF_LONG_CHECKARGS=0;
+int16 *_SUB_IDEMAKEFILEMENU_INTEGER_R=NULL;
+if(_SUB_IDEMAKEFILEMENU_INTEGER_R==NULL){
+_SUB_IDEMAKEFILEMENU_INTEGER_R=(int16*)mem_static_malloc(2);
+*_SUB_IDEMAKEFILEMENU_INTEGER_R=0;
 }
-int32 *_FUNC_FINDCURRENTSF_LONG_INSIDEDECLARE=NULL;
-if(_FUNC_FINDCURRENTSF_LONG_INSIDEDECLARE==NULL){
-_FUNC_FINDCURRENTSF_LONG_INSIDEDECLARE=(int32*)mem_static_malloc(4);
-*_FUNC_FINDCURRENTSF_LONG_INSIDEDECLARE=0;
+int32 fornext_value6883;
+int32 fornext_finalvalue6883;
+int32 fornext_step6883;
+uint8 fornext_step_negative6883;
+qbs *_SUB_IDEMAKEFILEMENU_STRING_F=NULL;
+if (!_SUB_IDEMAKEFILEMENU_STRING_F)_SUB_IDEMAKEFILEMENU_STRING_F=qbs_new(0,0);
+byte_element_struct *byte_element_6884=NULL;
+if (!byte_element_6884){
+if ((mem_static_pointer+=12)<mem_static_limit) byte_element_6884=(byte_element_struct*)(mem_static_pointer-12); else byte_element_6884=(byte_element_struct*)mem_static_malloc(12);
 }
-int32 *_FUNC_FINDCURRENTSF_LONG_DECLIB_CHECK=NULL;
-if(_FUNC_FINDCURRENTSF_LONG_DECLIB_CHECK==NULL){
-_FUNC_FINDCURRENTSF_LONG_DECLIB_CHECK=(int32*)mem_static_malloc(4);
-*_FUNC_FINDCURRENTSF_LONG_DECLIB_CHECK=0;
+byte_element_struct *byte_element_6885=NULL;
+if (!byte_element_6885){
+if ((mem_static_pointer+=12)<mem_static_limit) byte_element_6885=(byte_element_struct*)(mem_static_pointer-12); else byte_element_6885=(byte_element_struct*)mem_static_malloc(12);
 }
-int64 fornext_value6750;
-int64 fornext_finalvalue6750;
-int64 fornext_step6750;
-uint8 fornext_step_negative6750;
-int32 *_FUNC_FINDCURRENTSF_LONG_ENDEDSF=NULL;
-if(_FUNC_FINDCURRENTSF_LONG_ENDEDSF==NULL){
-_FUNC_FINDCURRENTSF_LONG_ENDEDSF=(int32*)mem_static_malloc(4);
-*_FUNC_FINDCURRENTSF_LONG_ENDEDSF=0;
+int16 *_SUB_IDEMAKEFILEMENU_INTEGER_CUT=NULL;
+if(_SUB_IDEMAKEFILEMENU_INTEGER_CUT==NULL){
+_SUB_IDEMAKEFILEMENU_INTEGER_CUT=(int16*)mem_static_malloc(2);
+*_SUB_IDEMAKEFILEMENU_INTEGER_CUT=0;
 }
-int32 *_FUNC_FINDCURRENTSF_LONG_ENDSF_CHECK=NULL;
-if(_FUNC_FINDCURRENTSF_LONG_ENDSF_CHECK==NULL){
-_FUNC_FINDCURRENTSF_LONG_ENDSF_CHECK=(int32*)mem_static_malloc(4);
-*_FUNC_FINDCURRENTSF_LONG_ENDSF_CHECK=0;
+byte_element_struct *byte_element_6886=NULL;
+if (!byte_element_6886){
+if ((mem_static_pointer+=12)<mem_static_limit) byte_element_6886=(byte_element_struct*)(mem_static_pointer-12); else byte_element_6886=(byte_element_struct*)mem_static_malloc(12);
 }
-int64 fornext_value6752;
-int64 fornext_finalvalue6752;
-int64 fornext_step6752;
-uint8 fornext_step_negative6752;

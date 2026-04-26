@@ -1,4 +1,4 @@
-int32 FUNC_LOGICALXOR(qbs*_FUNC_LOGICALXOR_STRING_EXP,void*_FUNC_LOGICALXOR_UDT_STATE){
+void SUB_WRITEBUFFERS(qbs*_SUB_WRITEBUFFERS_STRING_SBNAME){
 qbs *tqbs;
 ptrszint tmp_long;
 int32 tmp_fileno;
@@ -11,88 +11,94 @@ new_mem_lock();
 sf_mem_lock=mem_lock_tmp;
 sf_mem_lock->type=3;
 if (is_error_pending()) goto exit_subfunc;
-S_35058:;
-if (( 0ll )||is_error_pending()){
-if(qbevent){evnt(24222,308,"const_eval.bas");if(r)goto S_35058;}
 do{
-sub__echo(qbs_new_txt_len("LogicalXor",10));
+if(!qbevent)break;evnt(25755,88,"sb_qb64pe_extension.bm");}while(r);
+S_36324:;
+if ((qbs_cleanup(qbs_tmp_base,qbs_notequal(_SUB_WRITEBUFFERS_STRING_SBNAME,qbs_new_txt_len("",0))))||is_error_pending()){
+if(qbevent){evnt(25755,90,"sb_qb64pe_extension.bm");if(r)goto S_36324;}
+S_36325:;
+fornext_value4269= 0 ;
+fornext_finalvalue4269=func_ubound(__ARRAY_STRING_SBUFN,1,1);
+fornext_step4269= 1 ;
+if (fornext_step4269<0) fornext_step_negative4269=1; else fornext_step_negative4269=0;
+if (is_error_pending()) goto fornext_error4269;
+goto fornext_entrylabel4269;
+while(1){
+fornext_value4269=fornext_step4269+(*_SUB_WRITEBUFFERS_INTEGER_BUF);
+fornext_entrylabel4269:
+*_SUB_WRITEBUFFERS_INTEGER_BUF=fornext_value4269;
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24222,308,"const_eval.bas");}while(r);
-}
-S_35061:;
-if ((qbs_cleanup(qbs_tmp_base,-(FUNC_LOGICALOR(_FUNC_LOGICALXOR_STRING_EXP,(void*)( ((char*)(_FUNC_LOGICALXOR_UDT_STATE)) + (0) ))== 0 )))||is_error_pending()){
-if(qbevent){evnt(24222,309,"const_eval.bas");if(r)goto S_35061;}
-do{
-goto exit_subfunc;
-if(!qbevent)break;evnt(24222,309,"const_eval.bas");}while(r);
-}
-do{
-if(!qbevent)break;evnt(24222,311,"const_eval.bas");}while(r);
-do{
-memcpy((((char*)_FUNC_LOGICALXOR_UDT_NUM)+(0)+ 0),(((char*)_FUNC_LOGICALXOR_UDT_STATE)+(8)+ 0), 32);
-memcpy((((char*)_FUNC_LOGICALXOR_UDT_NUM)+(0)+ 32),(((char*)_FUNC_LOGICALXOR_UDT_STATE)+(8)+ 32), 8);
-memcpy((((char*)_FUNC_LOGICALXOR_UDT_NUM)+(0)+ 40),(((char*)_FUNC_LOGICALXOR_UDT_STATE)+(8)+ 40), 8);
-qbs_set(*(qbs**)(((char*)_FUNC_LOGICALXOR_UDT_NUM)+(0)+ 48), *(qbs**)(((char*)_FUNC_LOGICALXOR_UDT_STATE)+(8)+ 48));
-memcpy((((char*)_FUNC_LOGICALXOR_UDT_NUM)+(0)+ 56),(((char*)_FUNC_LOGICALXOR_UDT_STATE)+(8)+ 56), 4);
-if(!qbevent)break;evnt(24222,312,"const_eval.bas");}while(r);
-S_35066:;
-do{
-if(qbevent){evnt(24222,314,"const_eval.bas");if(r)goto S_35066;}
-do{
-qbs_set(_FUNC_LOGICALXOR_STRING_ELE,FUNC_PEEKNEXTELEMENT(_FUNC_LOGICALXOR_STRING_EXP,(int32*)(void*)( ((char*)(_FUNC_LOGICALXOR_UDT_STATE)) + (0) ),(int32*)(void*)( ((char*)(_FUNC_LOGICALXOR_UDT_STATE)) + (4) )));
-qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24222,315,"const_eval.bas");}while(r);
-S_35068:;
-if ((qbs_cleanup(qbs_tmp_base,qbs_equal(_FUNC_LOGICALXOR_STRING_ELE,qbs_new_txt_len("XOR",3))))||is_error_pending()){
-if(qbevent){evnt(24222,316,"const_eval.bas");if(r)goto S_35068;}
-do{
-qbs_set(_FUNC_LOGICALXOR_STRING_ELE,FUNC_GETNEXTELEMENT(_FUNC_LOGICALXOR_STRING_EXP,(int32*)(void*)( ((char*)(_FUNC_LOGICALXOR_UDT_STATE)) + (0) ),(int32*)(void*)( ((char*)(_FUNC_LOGICALXOR_UDT_STATE)) + (4) )));
-qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24222,317,"const_eval.bas");}while(r);
-S_35070:;
-if ((qbs_cleanup(qbs_tmp_base,-(FUNC_LOGICALOR(_FUNC_LOGICALXOR_STRING_EXP,(void*)( ((char*)(_FUNC_LOGICALXOR_UDT_STATE)) + (0) ))== 0 )))||is_error_pending()){
-if(qbevent){evnt(24222,318,"const_eval.bas");if(r)goto S_35070;}
-do{
-SUB_FIXUPERRORMESSAGE((void*)( ((char*)(_FUNC_LOGICALXOR_UDT_STATE)) + (0) ),qbs_new_txt_len("XOR",3));
-qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24222,318,"const_eval.bas");}while(r);
-do{
-goto exit_subfunc;
-if(!qbevent)break;evnt(24222,318,"const_eval.bas");}while(r);
-}
-S_35074:;
-if (((*(int32*)(((char*)_FUNC_LOGICALXOR_UDT_NUM)+(56))&*__LONG_ISUNSIGNED)|(*(int32*)(((char*)_FUNC_LOGICALXOR_UDT_STATE)+(64))&*__LONG_ISUNSIGNED))||is_error_pending()){
-if(qbevent){evnt(24222,320,"const_eval.bas");if(r)goto S_35074;}
-do{
-SUB_PARSENUMSETUI((void*)( ((char*)(_FUNC_LOGICALXOR_UDT_NUM)) + (0) ),&(pass4073=*__LONG_UINTEGER64TYPE-*__LONG_ISPOINTER),&(pass4074=*(uint64*)(((char*)_FUNC_LOGICALXOR_UDT_NUM)+(40))^*(uint64*)(((char*)_FUNC_LOGICALXOR_UDT_STATE)+(48))));
-if(!qbevent)break;evnt(24222,321,"const_eval.bas");}while(r);
+if (fornext_step_negative4269){
+if (fornext_value4269<fornext_finalvalue4269) break;
 }else{
+if (fornext_value4269>fornext_finalvalue4269) break;
+}
+fornext_error4269:;
+if(qbevent){evnt(25755,91,"sb_qb64pe_extension.bm");if(r)goto S_36325;}
+S_36326:;
+if ((qbs_cleanup(qbs_tmp_base,qbs_equal(((qbs*)(((uint64*)(__ARRAY_STRING_SBUFN[0]))[array_check((*_SUB_WRITEBUFFERS_INTEGER_BUF)-__ARRAY_STRING_SBUFN[4],__ARRAY_STRING_SBUFN[5])])),_SUB_WRITEBUFFERS_STRING_SBNAME)))||is_error_pending()){
+if(qbevent){evnt(25755,92,"sb_qb64pe_extension.bm");if(r)goto S_36326;}
 do{
-SUB_PARSENUMSETI((void*)( ((char*)(_FUNC_LOGICALXOR_UDT_NUM)) + (0) ),&(pass4075=*__LONG_INTEGER64TYPE-*__LONG_ISPOINTER),&(pass4076=*(int64*)(((char*)_FUNC_LOGICALXOR_UDT_NUM)+(32))^*(int64*)(((char*)_FUNC_LOGICALXOR_UDT_STATE)+(40))));
-if(!qbevent)break;evnt(24222,323,"const_eval.bas");}while(r);
+goto fornext_exit_4268;
+if(!qbevent)break;evnt(25755,92,"sb_qb64pe_extension.bm");}while(r);
+}
+fornext_continue_4268:;
+}
+fornext_exit_4268:;
+S_36330:;
+if ((qbs_cleanup(qbs_tmp_base,-(*_SUB_WRITEBUFFERS_INTEGER_BUF>func_ubound(__ARRAY_STRING_SBUFN,1,1))))||is_error_pending()){
+if(qbevent){evnt(25755,94,"sb_qb64pe_extension.bm");if(r)goto S_36330;}
+do{
+goto exit_subfunc;
+if(!qbevent)break;evnt(25755,94,"sb_qb64pe_extension.bm");}while(r);
+}
+S_36333:;
+if ((FUNC_ISBUFCHANGED(_SUB_WRITEBUFFERS_INTEGER_BUF))||is_error_pending()){
+if(qbevent){evnt(25755,95,"sb_qb64pe_extension.bm");if(r)goto S_36333;}
+do{
+SUB_BUFTOFILE(_SUB_WRITEBUFFERS_INTEGER_BUF,((qbs*)(((uint64*)(__ARRAY_STRING_SBUFN[0]))[array_check((*_SUB_WRITEBUFFERS_INTEGER_BUF)-__ARRAY_STRING_SBUFN[4],__ARRAY_STRING_SBUFN[5])])));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25755,95,"sb_qb64pe_extension.bm");}while(r);
 }
 }else{
-do{
-memcpy((((char*)_FUNC_LOGICALXOR_UDT_STATE)+(8)+ 0),(((char*)_FUNC_LOGICALXOR_UDT_NUM)+(0)+ 0), 32);
-memcpy((((char*)_FUNC_LOGICALXOR_UDT_STATE)+(8)+ 32),(((char*)_FUNC_LOGICALXOR_UDT_NUM)+(0)+ 32), 8);
-memcpy((((char*)_FUNC_LOGICALXOR_UDT_STATE)+(8)+ 40),(((char*)_FUNC_LOGICALXOR_UDT_NUM)+(0)+ 40), 8);
-qbs_set(*(qbs**)(((char*)_FUNC_LOGICALXOR_UDT_STATE)+(8)+ 48), *(qbs**)(((char*)_FUNC_LOGICALXOR_UDT_NUM)+(0)+ 48));
-memcpy((((char*)_FUNC_LOGICALXOR_UDT_STATE)+(8)+ 56),(((char*)_FUNC_LOGICALXOR_UDT_NUM)+(0)+ 56), 4);
-if(!qbevent)break;evnt(24222,326,"const_eval.bas");}while(r);
-do{
-*_FUNC_LOGICALXOR_LONG_LOGICALXOR= -1 ;
-if(!qbevent)break;evnt(24222,327,"const_eval.bas");}while(r);
-do{
-goto exit_subfunc;
-if(!qbevent)break;evnt(24222,328,"const_eval.bas");}while(r);
+S_36337:;
+fornext_value4271= 0 ;
+fornext_finalvalue4271=func_ubound(__ARRAY_STRING_SBUFN,1,1);
+fornext_step4271= 1 ;
+if (fornext_step4271<0) fornext_step_negative4271=1; else fornext_step_negative4271=0;
+if (is_error_pending()) goto fornext_error4271;
+goto fornext_entrylabel4271;
+while(1){
+fornext_value4271=fornext_step4271+(*_SUB_WRITEBUFFERS_INTEGER_BUF);
+fornext_entrylabel4271:
+*_SUB_WRITEBUFFERS_INTEGER_BUF=fornext_value4271;
+qbs_cleanup(qbs_tmp_base,0);
+if (fornext_step_negative4271){
+if (fornext_value4271<fornext_finalvalue4271) break;
+}else{
+if (fornext_value4271>fornext_finalvalue4271) break;
 }
-dl_continue_4072:;
-}while(1);
-dl_exit_4072:;
+fornext_error4271:;
+if(qbevent){evnt(25755,97,"sb_qb64pe_extension.bm");if(r)goto S_36337;}
+S_36338:;
+if ((qbs_cleanup(qbs_tmp_base,qbs_notequal(((qbs*)(((uint64*)(__ARRAY_STRING_SBUFN[0]))[array_check((*_SUB_WRITEBUFFERS_INTEGER_BUF)-__ARRAY_STRING_SBUFN[4],__ARRAY_STRING_SBUFN[5])])),qbs_new_txt_len("",0))))||is_error_pending()){
+if(qbevent){evnt(25755,98,"sb_qb64pe_extension.bm");if(r)goto S_36338;}
+S_36339:;
+if ((FUNC_ISBUFCHANGED(_SUB_WRITEBUFFERS_INTEGER_BUF))||is_error_pending()){
+if(qbevent){evnt(25755,99,"sb_qb64pe_extension.bm");if(r)goto S_36339;}
+do{
+SUB_BUFTOFILE(_SUB_WRITEBUFFERS_INTEGER_BUF,((qbs*)(((uint64*)(__ARRAY_STRING_SBUFN[0]))[array_check((*_SUB_WRITEBUFFERS_INTEGER_BUF)-__ARRAY_STRING_SBUFN[4],__ARRAY_STRING_SBUFN[5])])));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25755,99,"sb_qb64pe_extension.bm");}while(r);
+}
+}
+fornext_continue_4270:;
+}
+fornext_exit_4270:;
+}
 exit_subfunc:;
 free_mem_lock(sf_mem_lock);
 #include "free178.txt"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
 cmem_sp=tmp_cmem_sp;
-return *_FUNC_LOGICALXOR_LONG_LOGICALXOR;
 }

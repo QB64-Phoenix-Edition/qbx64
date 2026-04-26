@@ -1,4 +1,4 @@
-int32 FUNC_HASHFINDREV(qbs*_FUNC_HASHFINDREV_STRING_A,int32*_FUNC_HASHFINDREV_LONG_SEARCHFLAGS,int32*_FUNC_HASHFINDREV_LONG_RESULTFLAGS,int32*_FUNC_HASHFINDREV_LONG_RESULTREFERENCE){
+void SUB_PARSEEXPRESSION2(qbs*_SUB_PARSEEXPRESSION2_STRING_EXP){
 qbs *tqbs;
 ptrszint tmp_long;
 int32 tmp_fileno;
@@ -12,92 +12,78 @@ sf_mem_lock=mem_lock_tmp;
 sf_mem_lock->type=3;
 if (is_error_pending()) goto exit_subfunc;
 do{
-*_FUNC_HASHFINDREV_LONG_I=((int32*)(__ARRAY_LONG_HASHTABLE[0]))[array_check((FUNC_HASHVALUE(_FUNC_HASHFINDREV_STRING_A))-__ARRAY_LONG_HASHTABLE[4],__ARRAY_LONG_HASHTABLE[5])];
+qbs_set(_SUB_PARSEEXPRESSION2_STRING_EXP,FUNC_DWD(_SUB_PARSEEXPRESSION2_STRING_EXP));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24223,122,"hash.bas");}while(r);
-S_36105:;
-if ((*_FUNC_HASHFINDREV_LONG_I)||is_error_pending()){
-if(qbevent){evnt(24223,123,"hash.bas");if(r)goto S_36105;}
+if(!qbevent)break;evnt(25756,792,"const_eval.bas");}while(r);
 do{
-*_FUNC_HASHFINDREV_LONG_I=*(int32*)(((char*)__ARRAY_UDT_HASHLIST[0])+((array_check((*_FUNC_HASHFINDREV_LONG_I)-__ARRAY_UDT_HASHLIST[4],__ARRAY_UDT_HASHLIST[5]))*20+16));
-if(!qbevent)break;evnt(24223,124,"hash.bas");}while(r);
+if(!qbevent)break;evnt(25756,794,"const_eval.bas");}while(r);
 do{
-qbs_set(_FUNC_HASHFINDREV_STRING_UA,qbs_add(qbs_ucase(_FUNC_HASHFINDREV_STRING_A),func_space( 256 -_FUNC_HASHFINDREV_STRING_A->len)));
+*(int32*)(((char*)_SUB_PARSEEXPRESSION2_UDT_STATE)+((0+0)))= 0 ;
+if(!qbevent)break;evnt(25756,795,"const_eval.bas");}while(r);
+do{
+*(int32*)(((char*)_SUB_PARSEEXPRESSION2_UDT_STATE)+((0+4)))= 0 ;
+if(!qbevent)break;evnt(25756,796,"const_eval.bas");}while(r);
+do{
+*(long double*)(((char*)_SUB_PARSEEXPRESSION2_UDT_STATE)+((0+8)))= 0 ;
+if(!qbevent)break;evnt(25756,797,"const_eval.bas");}while(r);
+do{
+*(int64*)(((char*)_SUB_PARSEEXPRESSION2_UDT_STATE)+((0+40)))= 0 ;
+if(!qbevent)break;evnt(25756,798,"const_eval.bas");}while(r);
+do{
+*(int32*)(((char*)_SUB_PARSEEXPRESSION2_UDT_STATE)+((0+64)))= 0 ;
+if(!qbevent)break;evnt(25756,799,"const_eval.bas");}while(r);
+do{
+qbs_set(*((qbs**)((char*)(_SUB_PARSEEXPRESSION2_UDT_STATE)+((0+68)))),qbs_new_txt_len("",0));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24223,125,"hash.bas");}while(r);
-LABEL_HASHFINDREV_NEXT:;
-if(qbevent){evnt(24223,126,"hash.bas");r=0;}
+if(!qbevent)break;evnt(25756,800,"const_eval.bas");}while(r);
 do{
-*_FUNC_HASHFINDREV_LONG_F=*(int32*)(((char*)__ARRAY_UDT_HASHLIST[0])+((array_check((*_FUNC_HASHFINDREV_LONG_I)-__ARRAY_UDT_HASHLIST[4],__ARRAY_UDT_HASHLIST[5]))*20));
-if(!qbevent)break;evnt(24223,127,"hash.bas");}while(r);
-S_36109:;
-if ((*_FUNC_HASHFINDREV_LONG_SEARCHFLAGS&*_FUNC_HASHFINDREV_LONG_F)||is_error_pending()){
-if(qbevent){evnt(24223,128,"hash.bas");if(r)goto S_36109;}
-S_36110:;
-if ((qbs_cleanup(qbs_tmp_base,qbs_equal(qbs_new_fixed(&((uint8*)(__ARRAY_STRING256_HASHLISTNAME[0]))[(array_check((*_FUNC_HASHFINDREV_LONG_I)-__ARRAY_STRING256_HASHLISTNAME[4],__ARRAY_STRING256_HASHLISTNAME[5]))*256],256,1),_FUNC_HASHFINDREV_STRING_UA)))||is_error_pending()){
-if(qbevent){evnt(24223,129,"hash.bas");if(r)goto S_36110;}
-do{
-*_FUNC_HASHFINDREV_LONG_RESULTFLAGS=*_FUNC_HASHFINDREV_LONG_F;
-if(!qbevent)break;evnt(24223,130,"hash.bas");}while(r);
-do{
-*_FUNC_HASHFINDREV_LONG_RESULTREFERENCE=*(int32*)(((char*)__ARRAY_UDT_HASHLIST[0])+((array_check((*_FUNC_HASHFINDREV_LONG_I)-__ARRAY_UDT_HASHLIST[4],__ARRAY_UDT_HASHLIST[5]))*20+4));
-if(!qbevent)break;evnt(24223,131,"hash.bas");}while(r);
-do{
-*_FUNC_HASHFINDREV_LONG_I2=*(int32*)(((char*)__ARRAY_UDT_HASHLIST[0])+((array_check((*_FUNC_HASHFINDREV_LONG_I)-__ARRAY_UDT_HASHLIST[4],__ARRAY_UDT_HASHLIST[5]))*20+12));
-if(!qbevent)break;evnt(24223,132,"hash.bas");}while(r);
-S_36114:;
-if ((*_FUNC_HASHFINDREV_LONG_I2)||is_error_pending()){
-if(qbevent){evnt(24223,133,"hash.bas");if(r)goto S_36114;}
-do{
-*_FUNC_HASHFINDREV_LONG_HASHFINDREV= 2 ;
-if(!qbevent)break;evnt(24223,134,"hash.bas");}while(r);
-do{
-*__LONG_HASHFIND_NEXTLISTITEM=*_FUNC_HASHFINDREV_LONG_I2;
-if(!qbevent)break;evnt(24223,135,"hash.bas");}while(r);
-do{
-*__LONG_HASHFIND_REVERSE= 1 ;
-if(!qbevent)break;evnt(24223,136,"hash.bas");}while(r);
-do{
-*__LONG_HASHFIND_SEARCHFLAGS=*_FUNC_HASHFINDREV_LONG_SEARCHFLAGS;
-if(!qbevent)break;evnt(24223,137,"hash.bas");}while(r);
-do{
-qbs_set(__STRING_HASHFIND_NAME,_FUNC_HASHFINDREV_STRING_UA);
+qbs_set(*((qbs**)((char*)(_SUB_PARSEEXPRESSION2_UDT_STATE)+((0+76)))),qbs_new_txt_len("",0));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24223,138,"hash.bas");}while(r);
+if(!qbevent)break;evnt(25756,801,"const_eval.bas");}while(r);
 do{
-*__LONG_HASHREMOVE_LASTFOUND=*_FUNC_HASHFINDREV_LONG_I;
-if(!qbevent)break;evnt(24223,139,"hash.bas");}while(r);
+*_SUB_PARSEEXPRESSION2_LONG_RES=FUNC_COMMAEXPRESSION(_SUB_PARSEEXPRESSION2_STRING_EXP,(void*)( ((char*)(_SUB_PARSEEXPRESSION2_UDT_STATE)) + ((0+0)) ));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25756,803,"const_eval.bas");}while(r);
+S_37101:;
+if (( 0ll )||is_error_pending()){
+if(qbevent){evnt(25756,804,"const_eval.bas");if(r)goto S_37101;}
 do{
-goto exit_subfunc;
-if(!qbevent)break;evnt(24223,140,"hash.bas");}while(r);
+sub__echo(qbs_add(qbs_new_txt_len("res:",4),qbs_str((int32)(*_SUB_PARSEEXPRESSION2_LONG_RES))));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25756,804,"const_eval.bas");}while(r);
+}
+S_37104:;
+if (( 0ll )||is_error_pending()){
+if(qbevent){evnt(25756,805,"const_eval.bas");if(r)goto S_37104;}
+do{
+sub__echo(qbs_add(qbs_new_txt_len("resulting string: ",18),*((qbs**)((char*)_SUB_PARSEEXPRESSION2_UDT_STATE+((0+76))))));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25756,805,"const_eval.bas");}while(r);
+}
+S_37107:;
+if (( 0ll )||is_error_pending()){
+if(qbevent){evnt(25756,806,"const_eval.bas");if(r)goto S_37107;}
+do{
+sub__echo(qbs_add(qbs_new_txt_len("resulting err: ",15),*((qbs**)((char*)_SUB_PARSEEXPRESSION2_UDT_STATE+((0+68))))));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25756,806,"const_eval.bas");}while(r);
+}
+S_37110:;
+if ((-(*_SUB_PARSEEXPRESSION2_LONG_RES== 0 ))||is_error_pending()){
+if(qbevent){evnt(25756,808,"const_eval.bas");if(r)goto S_37110;}
+do{
+qbs_set(_SUB_PARSEEXPRESSION2_STRING_EXP,*((qbs**)((char*)_SUB_PARSEEXPRESSION2_UDT_STATE+((0+68)))));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25756,809,"const_eval.bas");}while(r);
 }else{
 do{
-*_FUNC_HASHFINDREV_LONG_HASHFINDREV= 1 ;
-if(!qbevent)break;evnt(24223,142,"hash.bas");}while(r);
-do{
-*__LONG_HASHREMOVE_LASTFOUND=*_FUNC_HASHFINDREV_LONG_I;
-if(!qbevent)break;evnt(24223,143,"hash.bas");}while(r);
-do{
-goto exit_subfunc;
-if(!qbevent)break;evnt(24223,144,"hash.bas");}while(r);
-}
-}
-}
-do{
-*_FUNC_HASHFINDREV_LONG_I=*(int32*)(((char*)__ARRAY_UDT_HASHLIST[0])+((array_check((*_FUNC_HASHFINDREV_LONG_I)-__ARRAY_UDT_HASHLIST[4],__ARRAY_UDT_HASHLIST[5]))*20+12));
-if(!qbevent)break;evnt(24223,148,"hash.bas");}while(r);
-S_36130:;
-if ((*_FUNC_HASHFINDREV_LONG_I)||is_error_pending()){
-if(qbevent){evnt(24223,149,"hash.bas");if(r)goto S_36130;}
-do{
-goto LABEL_HASHFINDREV_NEXT;
-if(!qbevent)break;evnt(24223,149,"hash.bas");}while(r);
-}
+qbs_set(_SUB_PARSEEXPRESSION2_STRING_EXP,*((qbs**)((char*)_SUB_PARSEEXPRESSION2_UDT_STATE+((0+76)))));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25756,811,"const_eval.bas");}while(r);
 }
 exit_subfunc:;
 free_mem_lock(sf_mem_lock);
 #include "free205.txt"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
 cmem_sp=tmp_cmem_sp;
-return *_FUNC_HASHFINDREV_LONG_HASHFINDREV;
 }

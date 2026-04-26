@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:33}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:41:57}}
 {{DISPLAYTITLE:_CLEARCOLOR (function)}}
 The [[_CLEARCOLOR (function)|_CLEARCOLOR]] function returns the current transparent color of an image or page.
 
@@ -16,6 +16,20 @@ The [[_CLEARCOLOR (function)|_CLEARCOLOR]] function returns the current transpar
 * Returns the color that currently is transparent, or if no color is transparent -1 without error.
 * A [[_CLEARCOLOR]] statement can set the transparent color of an image or screen.
 * '''NOTE: Default 32 bit backgrounds are clear black or [[_RGBA]](0, 0, 0, 0). Use [[CLS]] to make the black opaque.'''
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''v0.934'''
+File:Qbpe.png|'''all'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+* Text (SCREEN 0) surface support was added in '''QB64-PE v4.5.0'''.
 
 
 {{PageSeeAlso}}

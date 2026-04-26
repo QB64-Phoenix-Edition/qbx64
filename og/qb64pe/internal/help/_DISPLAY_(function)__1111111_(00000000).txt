@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:59}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:11}}
 {{DISPLAYTITLE:_DISPLAY (function)}}
 The [[_DISPLAY]] function returns the handle of the current image that is displayed on the screen.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:05:29}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:01}}
 {{DISPLAYTITLE:_SNDCOPY}}
 The [[_SNDCOPY]] function copies a sound to a new handle so that two or more of the same sound can be played at once. The passed handle parameter is from the [[_SNDOPEN]] function.
 

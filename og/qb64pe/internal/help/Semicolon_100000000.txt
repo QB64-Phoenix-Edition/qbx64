@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:08:09}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:44:27}}
 The '''semicolon''' is used in a [[PRINT]] statement to stop the screen print cursor immediately after the printed value.
 
 

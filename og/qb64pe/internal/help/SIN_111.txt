@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:07:42}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:44:13}}
 The [[SIN]] function returns the vertical component or sine of an angle measured in radians.
 
 

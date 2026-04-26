@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:05:03}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:46}}
 {{DISPLAYTITLE:_PIXELSIZE}}
 The [[_PIXELSIZE]] function returns the color depth (Bits Per Pixel) of an image as 0 for text, 1 for 1 to 8 BPP or 4 for 32 bit.
 

@@ -1,4 +1,4 @@
-int32 FUNC_ELEMENTISNUMBER(qbs*_FUNC_ELEMENTISNUMBER_STRING_OELE){
+int32 FUNC_NUMELEMENTS(qbs*_FUNC_NUMELEMENTS_STRING_A){
 qbs *tqbs;
 ptrszint tmp_long;
 int32 tmp_fileno;
@@ -12,45 +12,49 @@ sf_mem_lock=mem_lock_tmp;
 sf_mem_lock->type=3;
 if (is_error_pending()) goto exit_subfunc;
 do{
-if(!qbevent)break;evnt(24218,533,"elements.bas");}while(r);
-S_33020:;
-if ((qbs_cleanup(qbs_tmp_base,qbs_equal(_FUNC_ELEMENTISNUMBER_STRING_OELE,qbs_new_txt_len("",0))))||is_error_pending()){
-if(qbevent){evnt(24218,534,"elements.bas");if(r)goto S_33020;}
+if(!qbevent)break;evnt(25752,165,"elements.bas");}while(r);
+S_34235:;
+if ((qbs_cleanup(qbs_tmp_base,qbs_equal(_FUNC_NUMELEMENTS_STRING_A,qbs_new_txt_len("",0))))||is_error_pending()){
+if(qbevent){evnt(25752,167,"elements.bas");if(r)goto S_34235;}
 do{
 goto exit_subfunc;
-if(!qbevent)break;evnt(24218,534,"elements.bas");}while(r);
+if(!qbevent)break;evnt(25752,167,"elements.bas");}while(r);
 }
 do{
-qbs_set(_FUNC_ELEMENTISNUMBER_STRING_ELE,_FUNC_ELEMENTISNUMBER_STRING_OELE);
-qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24218,535,"elements.bas");}while(r);
-S_33024:;
-if ((qbs_cleanup(qbs_tmp_base,-(qbs_asc(_FUNC_ELEMENTISNUMBER_STRING_ELE)==qbs_asc(qbs_new_txt_len("-",1)))))||is_error_pending()){
-if(qbevent){evnt(24218,538,"elements.bas");if(r)goto S_33024;}
+*_FUNC_NUMELEMENTS_LONG_N= 1 ;
+if(!qbevent)break;evnt(25752,168,"elements.bas");}while(r);
 do{
-qbs_set(_FUNC_ELEMENTISNUMBER_STRING_ELE,func_mid(_FUNC_ELEMENTISNUMBER_STRING_ELE, 2 ,NULL,0));
+*_FUNC_NUMELEMENTS_LONG_P= 1 ;
+if(!qbevent)break;evnt(25752,169,"elements.bas");}while(r);
+LABEL_NUMELEMENTSNEXT:;
+if(qbevent){evnt(25752,170,"elements.bas");r=0;}
+do{
+*_FUNC_NUMELEMENTS_LONG_I=func_instr(*_FUNC_NUMELEMENTS_LONG_P,_FUNC_NUMELEMENTS_STRING_A,__STRING1_SP,0|1);
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24218,538,"elements.bas");}while(r);
+if(!qbevent)break;evnt(25752,171,"elements.bas");}while(r);
+S_34241:;
+if ((-(*_FUNC_NUMELEMENTS_LONG_I== 0 ))||is_error_pending()){
+if(qbevent){evnt(25752,172,"elements.bas");if(r)goto S_34241;}
+do{
+*_FUNC_NUMELEMENTS_LONG_NUMELEMENTS=*_FUNC_NUMELEMENTS_LONG_N;
+if(!qbevent)break;evnt(25752,172,"elements.bas");}while(r);
+do{
+goto exit_subfunc;
+if(!qbevent)break;evnt(25752,172,"elements.bas");}while(r);
 }
 do{
-*_FUNC_ELEMENTISNUMBER_LONG_RES=((-(qbs_asc(_FUNC_ELEMENTISNUMBER_STRING_ELE)>=qbs_asc(qbs_new_txt_len("0",1))))&(-(qbs_asc(_FUNC_ELEMENTISNUMBER_STRING_ELE)<=qbs_asc(qbs_new_txt_len("9",1)))));
-qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24218,541,"elements.bas");}while(r);
-S_33028:;
-if ((qbs_cleanup(qbs_tmp_base,(~(*_FUNC_ELEMENTISNUMBER_LONG_RES))&(-(_FUNC_ELEMENTISNUMBER_STRING_ELE->len> 1 ))))||is_error_pending()){
-if(qbevent){evnt(24218,542,"elements.bas");if(r)goto S_33028;}
+*_FUNC_NUMELEMENTS_LONG_N=*_FUNC_NUMELEMENTS_LONG_N+ 1 ;
+if(!qbevent)break;evnt(25752,173,"elements.bas");}while(r);
 do{
-*_FUNC_ELEMENTISNUMBER_LONG_RES=((-(qbs_asc(_FUNC_ELEMENTISNUMBER_STRING_ELE)==qbs_asc(qbs_new_txt_len(".",1))))&(((-(qbs_asc(_FUNC_ELEMENTISNUMBER_STRING_ELE, 2 )>=qbs_asc(qbs_new_txt_len("0",1))))&(-(qbs_asc(_FUNC_ELEMENTISNUMBER_STRING_ELE, 2 )<=qbs_asc(qbs_new_txt_len("9",1)))))));
-qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24218,542,"elements.bas");}while(r);
-}
+*_FUNC_NUMELEMENTS_LONG_P=*_FUNC_NUMELEMENTS_LONG_I+ 1 ;
+if(!qbevent)break;evnt(25752,174,"elements.bas");}while(r);
 do{
-*_FUNC_ELEMENTISNUMBER_LONG_ELEMENTISNUMBER=*_FUNC_ELEMENTISNUMBER_LONG_RES;
-if(!qbevent)break;evnt(24218,544,"elements.bas");}while(r);
+goto LABEL_NUMELEMENTSNEXT;
+if(!qbevent)break;evnt(25752,175,"elements.bas");}while(r);
 exit_subfunc:;
 free_mem_lock(sf_mem_lock);
 #include "free113.txt"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
 cmem_sp=tmp_cmem_sp;
-return *_FUNC_ELEMENTISNUMBER_LONG_ELEMENTISNUMBER;
+return *_FUNC_NUMELEMENTS_LONG_NUMELEMENTS;
 }

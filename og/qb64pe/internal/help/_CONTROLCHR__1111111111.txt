@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:43}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:03}}
 {{DISPLAYTITLE:_CONTROLCHR}}
 The [[_CONTROLCHR]] statement can be used to turn OFF control character attributes and allow them to be printed.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:34}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:30}}
 {{DISPLAYTITLE:_MAPTRIANGLE}}
 The [[_MAPTRIANGLE]] statement maps a triangular portion of an image onto a destination image or screen page.
 

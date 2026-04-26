@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:08:08}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:44:27}}
 [[XOR (boolean)|XOR]] evaluates two conditions and if either of them is True then it returns True, if both of them are True then it returns False, if both of them are False then it returns False.
 
 

@@ -1,50 +1,56 @@
-qbs*oldstr3649=NULL;
-if(_SUB_ADDWARNING_STRING_INCFILENAME->tmp||_SUB_ADDWARNING_STRING_INCFILENAME->fixed||_SUB_ADDWARNING_STRING_INCFILENAME->readonly){
-oldstr3649=_SUB_ADDWARNING_STRING_INCFILENAME;
-if (oldstr3649->cmem_descriptor){
-_SUB_ADDWARNING_STRING_INCFILENAME=qbs_new_cmem(oldstr3649->len,0);
+int32 *_FUNC_VALIDNAME_LONG_VALIDNAME=NULL;
+if(_FUNC_VALIDNAME_LONG_VALIDNAME==NULL){
+_FUNC_VALIDNAME_LONG_VALIDNAME=(int32*)mem_static_malloc(4);
+*_FUNC_VALIDNAME_LONG_VALIDNAME=0;
+}
+qbs*oldstr3818=NULL;
+if(_FUNC_VALIDNAME_STRING_A->tmp||_FUNC_VALIDNAME_STRING_A->fixed||_FUNC_VALIDNAME_STRING_A->readonly){
+oldstr3818=_FUNC_VALIDNAME_STRING_A;
+if (oldstr3818->cmem_descriptor){
+_FUNC_VALIDNAME_STRING_A=qbs_new_cmem(oldstr3818->len,0);
 }else{
-_SUB_ADDWARNING_STRING_INCFILENAME=qbs_new(oldstr3649->len,0);
+_FUNC_VALIDNAME_STRING_A=qbs_new(oldstr3818->len,0);
 }
-memcpy(_SUB_ADDWARNING_STRING_INCFILENAME->chr,oldstr3649->chr,oldstr3649->len);
+memcpy(_FUNC_VALIDNAME_STRING_A->chr,oldstr3818->chr,oldstr3818->len);
 }
-qbs*oldstr3650=NULL;
-if(_SUB_ADDWARNING_STRING_HEADER->tmp||_SUB_ADDWARNING_STRING_HEADER->fixed||_SUB_ADDWARNING_STRING_HEADER->readonly){
-oldstr3650=_SUB_ADDWARNING_STRING_HEADER;
-if (oldstr3650->cmem_descriptor){
-_SUB_ADDWARNING_STRING_HEADER=qbs_new_cmem(oldstr3650->len,0);
-}else{
-_SUB_ADDWARNING_STRING_HEADER=qbs_new(oldstr3650->len,0);
+int32 *_FUNC_VALIDNAME_LONG_L=NULL;
+if(_FUNC_VALIDNAME_LONG_L==NULL){
+_FUNC_VALIDNAME_LONG_L=(int32*)mem_static_malloc(4);
+*_FUNC_VALIDNAME_LONG_L=0;
 }
-memcpy(_SUB_ADDWARNING_STRING_HEADER->chr,oldstr3650->chr,oldstr3650->len);
+byte_element_struct *byte_element_3819=NULL;
+if (!byte_element_3819){
+if ((mem_static_pointer+=12)<mem_static_limit) byte_element_3819=(byte_element_struct*)(mem_static_pointer-12); else byte_element_3819=(byte_element_struct*)mem_static_malloc(12);
 }
-qbs*oldstr3651=NULL;
-if(_SUB_ADDWARNING_STRING_TEXT->tmp||_SUB_ADDWARNING_STRING_TEXT->fixed||_SUB_ADDWARNING_STRING_TEXT->readonly){
-oldstr3651=_SUB_ADDWARNING_STRING_TEXT;
-if (oldstr3651->cmem_descriptor){
-_SUB_ADDWARNING_STRING_TEXT=qbs_new_cmem(oldstr3651->len,0);
-}else{
-_SUB_ADDWARNING_STRING_TEXT=qbs_new(oldstr3651->len,0);
+int32 *_FUNC_VALIDNAME_LONG_I=NULL;
+if(_FUNC_VALIDNAME_LONG_I==NULL){
+_FUNC_VALIDNAME_LONG_I=(int32*)mem_static_malloc(4);
+*_FUNC_VALIDNAME_LONG_I=0;
 }
-memcpy(_SUB_ADDWARNING_STRING_TEXT->chr,oldstr3651->chr,oldstr3651->len);
+byte_element_struct *byte_element_3821=NULL;
+if (!byte_element_3821){
+if ((mem_static_pointer+=12)<mem_static_limit) byte_element_3821=(byte_element_struct*)(mem_static_pointer-12); else byte_element_3821=(byte_element_struct*)mem_static_malloc(12);
 }
-qbs *_SUB_ADDWARNING_STRING_THISSOURCE=NULL;
-if (!_SUB_ADDWARNING_STRING_THISSOURCE)_SUB_ADDWARNING_STRING_THISSOURCE=qbs_new(0,0);
-byte_element_struct *byte_element_3652=NULL;
-if (!byte_element_3652){
-if ((mem_static_pointer+=12)<mem_static_limit) byte_element_3652=(byte_element_struct*)(mem_static_pointer-12); else byte_element_3652=(byte_element_struct*)mem_static_malloc(12);
+byte_element_struct *byte_element_3822=NULL;
+if (!byte_element_3822){
+if ((mem_static_pointer+=12)<mem_static_limit) byte_element_3822=(byte_element_struct*)(mem_static_pointer-12); else byte_element_3822=(byte_element_struct*)mem_static_malloc(12);
 }
-qbs *_SUB_ADDWARNING_STRING_THISINCNAME=NULL;
-if (!_SUB_ADDWARNING_STRING_THISINCNAME)_SUB_ADDWARNING_STRING_THISINCNAME=qbs_new(0,0);
-byte_element_struct *byte_element_3653=NULL;
-if (!byte_element_3653){
-if ((mem_static_pointer+=12)<mem_static_limit) byte_element_3653=(byte_element_struct*)(mem_static_pointer-12); else byte_element_3653=(byte_element_struct*)mem_static_malloc(12);
+int64 fornext_value3824;
+int64 fornext_finalvalue3824;
+int64 fornext_step3824;
+uint8 fornext_step_negative3824;
+int32 *_FUNC_VALIDNAME_LONG_A=NULL;
+if(_FUNC_VALIDNAME_LONG_A==NULL){
+_FUNC_VALIDNAME_LONG_A=(int32*)mem_static_malloc(4);
+*_FUNC_VALIDNAME_LONG_A=0;
 }
-byte_element_struct *byte_element_3660=NULL;
-if (!byte_element_3660){
-if ((mem_static_pointer+=12)<mem_static_limit) byte_element_3660=(byte_element_struct*)(mem_static_pointer-12); else byte_element_3660=(byte_element_struct*)mem_static_malloc(12);
+int32 *_FUNC_VALIDNAME_LONG_TRAILINGUNDERSCORE=NULL;
+if(_FUNC_VALIDNAME_LONG_TRAILINGUNDERSCORE==NULL){
+_FUNC_VALIDNAME_LONG_TRAILINGUNDERSCORE=(int32*)mem_static_malloc(4);
+*_FUNC_VALIDNAME_LONG_TRAILINGUNDERSCORE=0;
 }
-byte_element_struct *byte_element_3662=NULL;
-if (!byte_element_3662){
-if ((mem_static_pointer+=12)<mem_static_limit) byte_element_3662=(byte_element_struct*)(mem_static_pointer-12); else byte_element_3662=(byte_element_struct*)mem_static_malloc(12);
+int32 *_FUNC_VALIDNAME_LONG_ALPHABETLETTER=NULL;
+if(_FUNC_VALIDNAME_LONG_ALPHABETLETTER==NULL){
+_FUNC_VALIDNAME_LONG_ALPHABETLETTER=(int32*)mem_static_malloc(4);
+*_FUNC_VALIDNAME_LONG_ALPHABETLETTER=0;
 }

@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:38}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:32}}
 {{DISPLAYTITLE:_MEM}}
 The [[_MEM]] variable type can be used when working with memory blocks. It has no variable [[Variable Types|type]] suffix.
 
@@ -181,6 +181,86 @@ m = {{Cl|_MEM (function)|_MEM}}(x)
 
 
 ''Explanation:'' The above will print two numbers which should match.  These numbers will vary, as they're representations of where X is stored in memory, and that position is going to vary every time the program is run.  What it should illustrate, however, is a way to convert _OFFSET to _INTEGER64 values, which can sometimes be useful when trying to run calculations involving mem.SIZE, mem.TYPE, or mem.ELEMENTSIZE.
+
+
+''Example 4:'' Using _MEM with nested static arrays - basic form:
+
+{{CodeStart}}
+{{Cl|OPTION|Option}} {{Cl|_EXPLICIT|_Explicit}}
+
+{{Cl|TYPE|Type}} TBox
+    Values({{Text|0|#F580B1}} {{Cl|TO|To}} {{Text|3|#F580B1}}) {{Cl|AS|As}} {{Cl|INTEGER|Integer}}
+{{Cl|END TYPE|End Type}}
+
+{{Cl|DIM|Dim}} Box({{Text|0|#F580B1}} {{Cl|TO|To}} {{Text|1|#F580B1}}) {{Cl|AS|As}} TBox
+{{Cl|DIM|Dim}} M {{Cl|AS|As}} {{Cl|_MEM}}
+{{Cl|DIM|Dim}} X {{Cl|AS|As}} {{Cl|INTEGER|Integer}}
+
+Box({{Text|1|#F580B1}}).Values({{Text|0|#F580B1}}) = {{Text|100|#F580B1}}
+Box({{Text|1|#F580B1}}).Values({{Text|1|#F580B1}}) = {{Text|200|#F580B1}}
+Box({{Text|1|#F580B1}}).Values({{Text|2|#F580B1}}) = {{Text|300|#F580B1}}
+Box({{Text|1|#F580B1}}).Values({{Text|3|#F580B1}}) = {{Text|400|#F580B1}}
+
+M = {{Cl|_MEM (function)|_Mem}}(Box({{Text|1|#F580B1}}).Values())
+
+{{Cl|PRINT|Print}} {{Text|<nowiki>"SIZE        ="</nowiki>|#FFB100}}; M.SIZE
+{{Cl|PRINT|Print}} {{Text|<nowiki>"ELEMENTSIZE ="</nowiki>|#FFB100}}; M.ELEMENTSIZE
+
+X = {{Cl|_MEMGET (function)|_MemGet}}(M, M.OFFSET + M.ELEMENTSIZE * {{Text|2|#F580B1}}, {{Cl|INTEGER|Integer}})
+{{Cl|PRINT|Print}} {{Text|<nowiki>"Third element in array ="</nowiki>|#FFB100}}; X
+
+{{Cl|_MEMFREE|_MemFree}} M
+{{Cl|END|End}}
+{{CodeEnd}}
+
+This example shows the simplest use of '''_MEM''' with a nested static array member. It creates a memory view for the nested array itself, then uses [[_MEMGET (function)|_MEMGET]] with '''.OFFSET''' and '''_MEM.ELEMENTSIZE''' to read one element.
+
+
+''Example 5:'' Using _MEM with nested static arrays - advanced form:
+
+{{CodeStart}}
+{{Cm|$CONSOLE|$Console}}:{{Cl|ONLY|Only}}
+{{Cl|DIM|Dim}} {{Cl|AS|As}} {{Cl|_MEM}} Parent, Kid1, Kid2, OneElement
+
+{{Cl|TYPE|Type}} UnsignedByte50
+    U({{Text|49|#F580B1}}) {{Cl|AS|As}} {{Cl|_UNSIGNED|_Unsigned}} {{Cl|_BYTE|_Byte}}
+{{Cl|END TYPE|End Type}}
+
+{{Cl|TYPE|Type}} A
+    NestedA({{Text|49|#F580B1}}) {{Cl|AS|As}} UnsignedByte50 {{Text|<nowiki>'50 records, each containing 50 _UNSIGNED _BYTE elements</nowiki>|#919191}}
+    NestedB({{Text|49|#F580B1}}) {{Cl|AS|As}} {{Cl|STRING|String}} * {{Text|50|#F580B1}}
+{{Cl|END TYPE|End Type}}
+
+{{Cl|DIM|Dim}} Family({{Text|10|#F580B1}}) {{Cl|AS|As}} A
+{{Cl|DIM|Dim}} Text {{Cl|AS|As}} {{Cl|LONG|Long}}, Value {{Cl|AS|As}} {{Cl|_UNSIGNED|_Unsigned}} {{Cl|_BYTE|_Byte}}
+
+Parent = {{Cl|_MEM (function)|_Mem}}(Family())
+Kid1 = {{Cl|_MEM (function)|_Mem}}(Family({{Text|0|#F580B1}}).NestedA())
+Kid2 = {{Cl|_MEM (function)|_Mem}}(Family({{Text|0|#F580B1}}).NestedB())
+OneElement = {{Cl|_MEM (function)|_Mem}}(Family({{Text|1|#F580B1}}).NestedA({{Text|0|#F580B1}}))
+
+Family({{Text|0|#F580B1}}).NestedB({{Text|1|#F580B1}}) = {{Text|<nowiki>"Qb64PE is beautiful"</nowiki>|#FFB100}} {{Text|<nowiki>'store text in the nested fixed-length string array</nowiki>|#919191}}
+
+{{Cl|_MEMCOPY|_MemCopy}} Kid2, Kid2.OFFSET, Kid2.SIZE {{Cl|TO|To}} Kid1, Kid1.OFFSET {{Text|<nowiki>'copy the string data as raw bytes into NestedA</nowiki>|#919191}}
+
+{{Cl|DO...LOOP|Do Until}} Text = Kid2.SIZE
+    Value = {{Cl|_MEMGET (function)|_MemGet}}(Kid1, Kid1.OFFSET + Text, {{Cl|_UNSIGNED|_Unsigned}} {{Cl|_BYTE|_Byte}})
+    {{Cl|IF|If}} Value > {{Text|0|#F580B1}} {{Cl|THEN|Then}} {{Cl|PRINT|Print}} {{Cl|CHR$|Chr$}}(Value);
+    Text = Text + {{Text|1|#F580B1}}
+{{Cl|LOOP|Loop}}
+{{Cl|PRINT|Print}}
+{{Cl|PRINT|Print}} {{Text|<nowiki>"Element size for Family(1).NestedA(0):"</nowiki>|#FFB100}}; OneElement.ELEMENTSIZE
+{{Cl|PRINT|Print}} {{Text|<nowiki>"Nested ArrayA size:"</nowiki>|#FFB100}}; Kid1.SIZE
+{{Cl|PRINT|Print}} {{Text|<nowiki>"Nested ArrayB size:"</nowiki>|#FFB100}}; Kid2.SIZE
+{{Cl|PRINT|Print}} {{Text|<nowiki>"Array Family size:"</nowiki>|#FFB100}}; Parent.SIZE
+
+{{Cl|_MEMFREE|_MemFree}} OneElement
+{{Cl|_MEMFREE|_MemFree}} Kid2
+{{Cl|_MEMFREE|_MemFree}} Kid1
+{{Cl|_MEMFREE|_MemFree}} Parent
+{{CodeEnd}}
+
+''Note:'' Example 5 shows that '''_MEM''' can reference the parent array, a nested array member, or even a single element inside a nested array member. It also copies a text string from a nested fixed-length [[STRING]] array into a nested [[_UNSIGNED]] [[_BYTE]] record array and then reads it back as text.
 
 
 {{PageSeeAlso}}

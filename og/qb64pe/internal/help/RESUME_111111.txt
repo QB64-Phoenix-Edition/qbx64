@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:07:33}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:44:08}}
 The '''RESUME''' statement is used with '''NEXT''' or a line number or label in an error handling routine.
 
 

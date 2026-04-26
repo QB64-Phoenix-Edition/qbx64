@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:46}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:05}}
 {{DISPLAYTITLE:_CV}}
 The [[_CV]] function is used to convert [[_MK$]], [[ASCII]], [[STRING]] values to numerical values.
 

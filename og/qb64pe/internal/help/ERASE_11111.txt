@@ -1,27 +1,134 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:06:28}}
-The [[ERASE]] statement is used to clear all data from an array. [[$STATIC]] [[Arrays|array]] dimensions are not affected.
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:34}}
+The '''ERASE''' statement is used to clear all data from an array.
 
 
 {{PageSyntax}}
-: ERASE ''arrayName'' [, ''arrayName2''...]
+: [[ERASE]] {{Parameter|arrayName}} [, {{Parameter|arrayName2}} ...]
+: [[ERASE]] {{Parameter|parentArray(index).subordinateNestedArray}}
 
 
 {{PageDescription}}
-* All string array elements become null strings ("") and all numerical array elements become 0.
-* Multiple arrays can be erased using commas between the array names.
-* [[$DYNAMIC|Dynamic]] arrays must be [[REDIM]]ensioned if they are referenced after erased.
-* Dimension subprocedure arrays as [[STATIC]] to use [[ERASE]] and not have to REDIM.
-* You do not have to include array brackets in an [[ERASE]] call.
+* You do not have to include the array brackets in an ordinary [[ERASE]] call, but you must specify the parent index to clear a subordinary array.
+* Multiple arrays can be erased using commas between the array names for ordinary arrays only.
+* [[$STATIC|Static]] arrays will always keep their dimensions and bounds, only the values in the array (contents) are cleared as follows:
+**  All numerical array elements become zero(0).
+**  All chars of fixed length [[STRING]] array elements are filled with [[CHR$]](0).
+**  Variable length [[STRING]]s will be emptied ("").
+* [[$DYNAMIC|Dynamic]] arrays otherwise are completly destroyed by '''ERASE''', i.e. all its contents is gone and the memory associated with the array is freed.
+** Dynamic arrays must be [[REDIM]]ed if they are referenced after being erased.
+** You may reduce the memory impact of your program by erasing no longer needed dynamic arrays.
 
+=== Notes on the second Syntax ===
+'''QB64-PE v4.5.0''' extends '''ERASE''' support for arrays nested inside [[TYPE]] definitions. Besides the traditional use on ordinary arrays, '''ERASE''' may now also be used on an individual nested array member, or on a parent array/variable containing such members. Erasing the parent also clears all subordinate nested arrays. Since arrays inside [[TYPE]]s are always static arrays, their dimensions and bounds remain unchanged, only the contents is reset.
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''all'''
+File:Qbpe.png|'''all'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+* Since arrays in [[TYPE]]s were implemented in '''QB64-PE v4.5.0''', this statement was adapted to properly handle it (see Example 2).
+
+
+{{PageExamples}}
+; Example 1: The classical use on ordinary arrays.
+{{CodeStart}}
+{{Cl|DIM}} NumArr({{Text|5|#F580B1}}) {{Cl|AS}} {{Cl|INTEGER}}
+{{Cl|DIM}} FixArr({{Text|5|#F580B1}}) {{Cl|AS}} {{Cl|STRING}} * {{Text|3|#F580B1}}
+{{Cl|DIM}} VarArr({{Text|5|#F580B1}}) {{Cl|AS}} {{Cl|STRING}}
+NumArr({{Text|1|#F580B1}}) = {{Text|123|#F580B1}}
+FixArr({{Text|1|#F580B1}}) = {{Text|<nowiki>"ABC"</nowiki>|#FFB100}}
+VarArr({{Text|1|#F580B1}}) = {{Text|<nowiki>"XYZ"</nowiki>|#FFB100}}
+
+{{Cl|PRINT}} {{Text|<nowiki>"Numeric before ERASE: "</nowiki>|#FFB100}}; NumArr({{Text|1|#F580B1}})
+{{Cl|PRINT}} {{Text|<nowiki>"FixStr  before ERASE: "</nowiki>|#FFB100}}; FixArr({{Text|1|#F580B1}}), {{Text|<nowiki>"LEN = "</nowiki>|#FFB100}}; {{Cl|LEN}}(FixArr({{Text|1|#F580B1}}))
+{{Cl|PRINT}} {{Text|<nowiki>"VarStr  before ERASE: "</nowiki>|#FFB100}}; VarArr({{Text|1|#F580B1}}), {{Text|<nowiki>"LEN = "</nowiki>|#FFB100}}; {{Cl|LEN}}(VarArr({{Text|1|#F580B1}}))
+{{Cl|PRINT}}
+
+{{Cl|ERASE}} NumArr, FixArr, VarArr
+
+{{Cl|PRINT}} {{Text|<nowiki>"Numeric  after ERASE: "</nowiki>|#FFB100}}; NumArr({{Text|1|#F580B1}})
+{{Cl|PRINT}} {{Text|<nowiki>"FixStr   after ERASE: "</nowiki>|#FFB100}}; FixArr({{Text|1|#F580B1}}), {{Text|<nowiki>"LEN = "</nowiki>|#FFB100}}; {{Cl|LEN}}(FixArr({{Text|1|#F580B1}}))
+{{Cl|PRINT}} {{Text|<nowiki>"VarStr   after ERASE: "</nowiki>|#FFB100}}; VarArr({{Text|1|#F580B1}}), {{Text|<nowiki>"LEN = "</nowiki>|#FFB100}}; {{Cl|LEN}}(VarArr({{Text|1|#F580B1}}))
+{{Cl|PRINT}}
+
+{{Cl|PRINT}} {{Text|<nowiki>"Note that the lenght of the fixed length STRING is unchanged,"</nowiki>|#FFB100}}
+{{Cl|PRINT}} {{Text|<nowiki>"it's now just filled with CHR$(0) chars, which don't print."</nowiki>|#FFB100}}
+{{CodeEnd}}
+
+----
+
+;Example 2: The new usage on subordinary and nested arrays.
+{{CodeStart}}
+{{Cl|TYPE}} TestType
+    aaa({{Text|2|#F580B1}}) {{Cl|AS}} {{Cl|DOUBLE}}
+{{Cl|END TYPE}}
+
+{{Cl|DIM}} a({{Text|1|#F580B1}}) {{Cl|AS}} TestType
+{{Cl|DIM}} x {{Cl|AS}} {{Cl|INTEGER}}
+{{Cl|DIM}} y {{Cl|AS}} {{Cl|INTEGER}}
+
+{{Cl|PRINT}} {{Text|<nowiki>"Generating values..."</nowiki>|#FFB100}}
+{{Cl|FOR}} y = {{Text|0|#F580B1}} {{Cl|TO}} {{Text|1|#F580B1}}
+    {{Cl|FOR}} x = {{Text|0|#F580B1}} {{Cl|TO}} {{Text|2|#F580B1}}
+        a(y).aaa(x) = (x + {{Text|1|#F580B1}}) * (y + {{Text|1|#F580B1}})
+        {{Cl|PRINT}} a(y).aaa(x);
+    {{Cl|NEXT}} x
+{{Cl|NEXT}} y
+{{Cl|PRINT}}
+{{Cl|PRINT}}
+
+{{Cl|PRINT}} {{Text|<nowiki>"Erasing only one nested member array: a(0).aaa"</nowiki>|#FFB100}}
+{{Cl|ERASE}} a({{Text|0|#F580B1}}).aaa
+
+{{Cl|FOR}} y = {{Text|0|#F580B1}} {{Cl|TO}} {{Text|1|#F580B1}}
+    {{Cl|FOR}} x = {{Text|0|#F580B1}} {{Cl|TO}} {{Text|2|#F580B1}}
+        {{Cl|PRINT}} a(y).aaa(x);
+    {{Cl|NEXT}} x
+{{Cl|NEXT}} y
+{{Cl|PRINT}}
+{{Cl|PRINT}}
+
+{{Cl|PRINT}} {{Text|<nowiki>"Generating values again..."</nowiki>|#FFB100}}
+{{Cl|FOR}} y = {{Text|0|#F580B1}} {{Cl|TO}} {{Text|1|#F580B1}}
+    {{Cl|FOR}} x = {{Text|0|#F580B1}} {{Cl|TO}} {{Text|2|#F580B1}}
+        a(y).aaa(x) = (x + {{Text|1|#F580B1}}) * (y + {{Text|1|#F580B1}})
+    {{Cl|NEXT}} x
+{{Cl|NEXT}} y
+
+{{Cl|PRINT}} {{Text|<nowiki>"Erasing the parent array: a"</nowiki>|#FFB100}}
+{{Cl|ERASE}} a
+
+{{Cl|FOR}} y = {{Text|0|#F580B1}} {{Cl|TO}} {{Text|1|#F580B1}}
+    {{Cl|FOR}} x = {{Text|0|#F580B1}} {{Cl|TO}} {{Text|2|#F580B1}}
+        {{Cl|PRINT}} a(y).aaa(x);
+    {{Cl|NEXT}} x
+{{Cl|NEXT}} y
+{{Cl|PRINT}}
+{{CodeEnd}}
+{{Small|Example by Petr}}
+{{PreStart}}
+'''Explanation'''
+ In this example, aaa() is a array member inside TestType, and a()
+ is an array of TestType elements. '''ERASE a(0).aaa''' clears only that
+ nested member array. '''ERASE a''' clears the parent array and all nested
+ array members it contains. This extends the original use of ERASE.
+ Since arrays inside [[TYPE]]s are always static arrays, their dimensions
+ and bounds remain unchanged, only the contents is reset.
+{{PreEnd}}
 
 {{PageSeeAlso}}
 * [https://qb64phoenix.com/forum/showthread.php?tid=1243 Featured in our "Keyword of the Day" series]
-* [[DIM]], [[REDIM]]
-* [[CLEAR]]
-* [[STATIC]]
-* [[$DYNAMIC]]
-* [[Arrays]]
+* [[DIM]], [[REDIM]], [[CLEAR]]
+* [[$STATIC]], [[$DYNAMIC]]
+* [[Arrays]], [[TYPE]]
 
 
 {{PageNavigation}}

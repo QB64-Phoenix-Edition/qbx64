@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:54}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:41}}
 The now {{Text|deprecated|red}} [[$NOPREFIX]] metacommand did allow all QB64 functions and statements to be used without the leading underscore.
 
 

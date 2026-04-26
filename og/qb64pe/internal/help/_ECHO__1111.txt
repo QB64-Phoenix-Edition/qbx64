@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:02}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:12}}
 {{DISPLAYTITLE:_ECHO}}
 The [[_ECHO]] statement allows outputting text to a [[$CONSOLE]] window without having to alternate between [[_DEST]] pages.
 

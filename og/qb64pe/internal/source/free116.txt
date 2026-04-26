@@ -1,6 +1,4 @@
-if(oldstr3812){
-if(oldstr3812->fixed)qbs_set(oldstr3812,_FUNC_ESCAPESTRING_STRING_S);
-qbs_free(_FUNC_ESCAPESTRING_STRING_S);
+if(oldstr4010){
+if(oldstr4010->fixed)qbs_set(oldstr4010,_FUNC_COUNTFUNCTIONELEMENTS_STRING_A);
+qbs_free(_FUNC_COUNTFUNCTIONELEMENTS_STRING_A);
 }
-qbs_free(_FUNC_ESCAPESTRING_STRING_ELE);
-qbs_free(_FUNC_ESCAPESTRING_STRING_O);

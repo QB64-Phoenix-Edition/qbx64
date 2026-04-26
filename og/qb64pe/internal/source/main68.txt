@@ -1,4 +1,4 @@
-qbs* FUNC_SCASE(qbs*_FUNC_SCASE_STRING_T){
+qbs* FUNC_STR_NTH(int32*_FUNC_STR_NTH_LONG_X){
 qbs *tqbs;
 ptrszint tmp_long;
 int32 tmp_fileno;
@@ -11,37 +11,47 @@ new_mem_lock();
 sf_mem_lock=mem_lock_tmp;
 sf_mem_lock->type=3;
 if (is_error_pending()) goto exit_subfunc;
-S_32318:;
-if(qbevent){evnt(24145);if(r)goto S_32318;}
-S_32319:;
-if (((*__LONG_IDEAUTOLAYOUTKWSTYLE<( 0 )))||is_error_pending()){
-if(qbevent){evnt(24146);if(r)goto S_32319;}
+S_33359:;
+if ((-(*_FUNC_STR_NTH_LONG_X== 1 ))||is_error_pending()){
+if(qbevent){evnt(25274);if(r)goto S_33359;}
 do{
-qbs_set(_FUNC_SCASE_STRING_SCASE,qbs_lcase(_FUNC_SCASE_STRING_T));
+qbs_set(_FUNC_STR_NTH_STRING_STR_NTH,qbs_new_txt_len("1st",3));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24146);}while(r);
-sc_ec_103_end:;
-goto sc_3664_end;
+if(!qbevent)break;evnt(25274);}while(r);
+do{
+goto exit_subfunc;
+if(!qbevent)break;evnt(25274);}while(r);
 }
-S_32321:;
-if (((*__LONG_IDEAUTOLAYOUTKWSTYLE>( 0 )))||is_error_pending()){
-if(qbevent){evnt(24147);if(r)goto S_32321;}
+S_33363:;
+if ((-(*_FUNC_STR_NTH_LONG_X== 2 ))||is_error_pending()){
+if(qbevent){evnt(25275);if(r)goto S_33363;}
 do{
-qbs_set(_FUNC_SCASE_STRING_SCASE,qbs_ucase(_FUNC_SCASE_STRING_T));
+qbs_set(_FUNC_STR_NTH_STRING_STR_NTH,qbs_new_txt_len("2nd",3));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24147);}while(r);
-sc_ec_104_end:;
-goto sc_3664_end;
+if(!qbevent)break;evnt(25275);}while(r);
+do{
+goto exit_subfunc;
+if(!qbevent)break;evnt(25275);}while(r);
+}
+S_33367:;
+if ((-(*_FUNC_STR_NTH_LONG_X== 3 ))||is_error_pending()){
+if(qbevent){evnt(25276);if(r)goto S_33367;}
+do{
+qbs_set(_FUNC_STR_NTH_STRING_STR_NTH,qbs_new_txt_len("3rd",3));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25276);}while(r);
+do{
+goto exit_subfunc;
+if(!qbevent)break;evnt(25276);}while(r);
 }
 do{
-qbs_set(_FUNC_SCASE_STRING_SCASE,_FUNC_SCASE_STRING_T);
+qbs_set(_FUNC_STR_NTH_STRING_STR_NTH,qbs_add(qbs__tostr((int32)(*_FUNC_STR_NTH_LONG_X),NULL,0),qbs_new_txt_len("th",2)));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24148);}while(r);
-sc_3664_end:;
+if(!qbevent)break;evnt(25277);}while(r);
 exit_subfunc:;
 free_mem_lock(sf_mem_lock);
 #include "free68.txt"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
 cmem_sp=tmp_cmem_sp;
-qbs_maketmp(_FUNC_SCASE_STRING_SCASE);return _FUNC_SCASE_STRING_SCASE;
+qbs_maketmp(_FUNC_STR_NTH_STRING_STR_NTH);return _FUNC_STR_NTH_STRING_STR_NTH;
 }

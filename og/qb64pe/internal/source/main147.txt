@@ -1,4 +1,4 @@
-int32 FUNC_GETBUFMARK(int16*_FUNC_GETBUFMARK_INTEGER_HANDLE,int16*_FUNC_GETBUFMARK_INTEGER_MARKID){
+void SUB_BUFINSERTBUF(int16*_SUB_BUFINSERTBUF_INTEGER_HANDLE,int16*_SUB_BUFINSERTBUF_INTEGER_FROMHANDLE){
 qbs *tqbs;
 ptrszint tmp_long;
 int32 tmp_fileno;
@@ -12,63 +12,39 @@ sf_mem_lock=mem_lock_tmp;
 sf_mem_lock->type=3;
 if (is_error_pending()) goto exit_subfunc;
 do{
-if(!qbevent)break;evnt(24221,438,"simplebuffer.bm");}while(r);
-S_34236:;
-if ((~(FUNC_CHECKHANDLE(_FUNC_GETBUFMARK_INTEGER_HANDLE)))||is_error_pending()){
-if(qbevent){evnt(24221,440,"simplebuffer.bm");if(r)goto S_34236;}
+if(!qbevent)break;evnt(25755,170,"simplebuffer.bm");}while(r);
+S_35574:;
+if ((~(FUNC_CHECKHANDLE(_SUB_BUFINSERTBUF_INTEGER_HANDLE)))||is_error_pending()){
+if(qbevent){evnt(25755,172,"simplebuffer.bm");if(r)goto S_35574;}
 do{
 error( 258 );
-if(!qbevent)break;evnt(24221,440,"simplebuffer.bm");}while(r);
+if(!qbevent)break;evnt(25755,172,"simplebuffer.bm");}while(r);
 do{
 close_program=1;
 end();
-if(!qbevent)break;evnt(24221,440,"simplebuffer.bm");}while(r);
+if(!qbevent)break;evnt(25755,172,"simplebuffer.bm");}while(r);
+}
+S_35578:;
+if ((~(FUNC_CHECKHANDLE(_SUB_BUFINSERTBUF_INTEGER_FROMHANDLE)))||is_error_pending()){
+if(qbevent){evnt(25755,173,"simplebuffer.bm");if(r)goto S_35578;}
+do{
+error( 258 );
+if(!qbevent)break;evnt(25755,173,"simplebuffer.bm");}while(r);
+do{
+close_program=1;
+end();
+if(!qbevent)break;evnt(25755,173,"simplebuffer.bm");}while(r);
 }
 do{
-*_FUNC_GETBUFMARK_LONG_BUF=*_FUNC_GETBUFMARK_INTEGER_HANDLE* 106 ;
-if(!qbevent)break;evnt(24221,441,"simplebuffer.bm");}while(r);
+*_SUB_BUFINSERTBUF_LONG_FBUF=*_SUB_BUFINSERTBUF_INTEGER_FROMHANDLE* 106 ;
+if(!qbevent)break;evnt(25755,174,"simplebuffer.bm");}while(r);
 do{
-*_FUNC_GETBUFMARK_LONG_GETBUFMARK= -13ll ;
-if(!qbevent)break;evnt(24221,443,"simplebuffer.bm");}while(r);
-S_34242:;
-if ((qbs_cleanup(qbs_tmp_base,((-(*_FUNC_GETBUFMARK_INTEGER_MARKID< 1 ))|(-(*_FUNC_GETBUFMARK_INTEGER_MARKID> 100 )))&(-(((qbs*)(((uint64*)(__ARRAY_STRING_SIMPLEBUFFER_ARRAY[0]))[array_check((*_FUNC_GETBUFMARK_LONG_BUF+ 1 )-__ARRAY_STRING_SIMPLEBUFFER_ARRAY[4],__ARRAY_STRING_SIMPLEBUFFER_ARRAY[5])]))->len== 16 ))))||is_error_pending()){
-if(qbevent){evnt(24221,444,"simplebuffer.bm");if(r)goto S_34242;}
-do{
-goto exit_subfunc;
-if(!qbevent)break;evnt(24221,444,"simplebuffer.bm");}while(r);
-}
-do{
-*_FUNC_GETBUFMARK_LONG_MARKPOS=string2l(func_mid(((qbs*)(((uint64*)(__ARRAY_STRING_SIMPLEBUFFER_ARRAY[0]))[array_check((*_FUNC_GETBUFMARK_LONG_BUF+ 2 )-__ARRAY_STRING_SIMPLEBUFFER_ARRAY[4],__ARRAY_STRING_SIMPLEBUFFER_ARRAY[5])])),*_FUNC_GETBUFMARK_INTEGER_MARKID* 4 , 4 ,0|1));
+SUB_WRITEBUFRAWDATA(_SUB_BUFINSERTBUF_INTEGER_HANDLE,qbs_left(((qbs*)(((uint64*)(__ARRAY_STRING_SIMPLEBUFFER_ARRAY[0]))[array_check((*_SUB_BUFINSERTBUF_LONG_FBUF+ 0 )-__ARRAY_STRING_SIMPLEBUFFER_ARRAY[4],__ARRAY_STRING_SIMPLEBUFFER_ARRAY[5])])),FUNC_GETBUFLEN(_SUB_BUFINSERTBUF_INTEGER_FROMHANDLE)));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24221,446,"simplebuffer.bm");}while(r);
-S_34246:;
-if(qbevent){evnt(24221,447,"simplebuffer.bm");if(r)goto S_34246;}
-S_34247:;
-if (((*_FUNC_GETBUFMARK_LONG_MARKPOS==( -889275714 )))||is_error_pending()){
-if(qbevent){evnt(24221,448,"simplebuffer.bm");if(r)goto S_34247;}
-do{
-*_FUNC_GETBUFMARK_LONG_GETBUFMARK= -14ll ;
-if(!qbevent)break;evnt(24221,448,"simplebuffer.bm");}while(r);
-sc_ec_118_end:;
-goto sc_3960_end;
-}
-S_34249:;
-if (((*_FUNC_GETBUFMARK_LONG_MARKPOS==( -559038737 )))||is_error_pending()){
-if(qbevent){evnt(24221,449,"simplebuffer.bm");if(r)goto S_34249;}
-do{
-*_FUNC_GETBUFMARK_LONG_GETBUFMARK= -15ll ;
-if(!qbevent)break;evnt(24221,449,"simplebuffer.bm");}while(r);
-sc_ec_119_end:;
-goto sc_3960_end;
-}
-do{
-*_FUNC_GETBUFMARK_LONG_GETBUFMARK=*_FUNC_GETBUFMARK_LONG_MARKPOS;
-if(!qbevent)break;evnt(24221,450,"simplebuffer.bm");}while(r);
-sc_3960_end:;
+if(!qbevent)break;evnt(25755,176,"simplebuffer.bm");}while(r);
 exit_subfunc:;
 free_mem_lock(sf_mem_lock);
 #include "free147.txt"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
 cmem_sp=tmp_cmem_sp;
-return *_FUNC_GETBUFMARK_LONG_GETBUFMARK;
 }

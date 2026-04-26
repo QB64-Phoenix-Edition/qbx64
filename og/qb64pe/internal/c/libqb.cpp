@@ -33,13 +33,13 @@
 #include "graphics.h"
 #include "gui.h"
 #include "hashing.h"
-#include "http.h"
 #include "image.h"
 #include "keyhandler.h"
 #include "logging.h"
 #include "mac-mouse-support.h"
-#include "mem.h"
+#include "memblock.h"
 #include "mutex.h"
+#include "qb_http.h"
 #include "qblist.h"
 #include "qbs.h"
 #include "rounding.h"
@@ -954,10 +954,6 @@ int32 convert_unicode(int32 src_fmt, void *src_buf, int32 src_size, int32 dest_f
 
     return dest_size;
 }
-
-#ifdef QB64_WINDOWS
-void showvalue(__int64);
-#endif
 
 int32 lastfont = 48;
 int32 *font = (int32 *)calloc(4 * (48 + 1), 1); // NULL=unused index
@@ -4071,6 +4067,9 @@ void flush_old_hardware_commands() {
     } // next_hardware_command_to_remove&&last_hardware_command_rendered
 } // flush_old_hardware_commands
 
+uint8 charset8x8[256][8][8];
+uint8 charset8x16[256][16][8];
+
 void sub__putimage(double f_dx1, double f_dy1, double f_dx2, double f_dy2, int32 src, int32 dst, double f_sx1, double f_sy1, double f_sx2, double f_sy2,
                    int32 passed) {
 
@@ -4172,10 +4171,6 @@ void sub__putimage(double f_dx1, double f_dy1, double f_dx2, double f_dy2, int32
     } else {
         s = read_page;
     } // src
-    if (s->text) {
-        error(5);
-        return;
-    }
     sbpp = s->bytes_per_pixel;
 
     if (passed & 32) { // dst
@@ -4198,11 +4193,18 @@ void sub__putimage(double f_dx1, double f_dy1, double f_dx2, double f_dy2, int32
     } else {
         d = write_page;
     } // dst
-    if (d->text) {
+    if (!s->text && d->text) {
         error(5);
         return;
     }
     dbpp = d->bytes_per_pixel;
+    if (s->text && !d->text) {
+        // Text glyphs use up to 16 palette indices; destination must be able to represent all of them.
+        if ((d->bits_per_pixel != 32) && (d->bits_per_pixel < 4)) {
+            error(5);
+            return;
+        }
+    }
     if ((sbpp == 4) && (dbpp == 1)) {
         error(5);
         return;
@@ -4362,6 +4364,219 @@ resolve_coordinates:
 
     // all co-ordinates resolved (but omitted co-ordinates are set to 0!)
 
+    if (s->text) {
+        int32 srcCellStepX = 1;
+        int32 srcCellStepY = 1;
+        int32 dstStepX = 1;
+        int32 dstStepY = 1;
+
+        if (passed & 64) {
+            if (passed & 512) {
+                srcCellStepX = (sx2 >= sx1) ? 1 : -1;
+                srcCellStepY = (sy2 >= sy1) ? 1 : -1;
+            } else {
+                sx2 = sw - 1;
+                sy2 = sh - 1;
+            }
+        } else {
+            sx1 = 0;
+            sy1 = 0;
+            sx2 = sw - 1;
+            sy2 = sh - 1;
+        }
+
+        const int32 srcCellsW = abs(sx2 - sx1) + 1;
+        const int32 srcCellsH = abs(sy2 - sy1) + 1;
+        const int32 fontWidth = fontwidth[s->font];
+        const int32 fontHeight = fontheight[s->font];
+        const int32 expectedDstW = d->text ? srcCellsW : (srcCellsW * fontWidth);
+        const int32 expectedDstH = d->text ? srcCellsH : (srcCellsH * fontHeight);
+
+        if (passed & 1) {
+            if (passed & 4) {
+                dstStepX = (dx2 >= dx1) ? 1 : -1;
+                dstStepY = (dy2 >= dy1) ? 1 : -1;
+
+                // Text source blit is copy-only (no scaling).
+                if (((abs(dx2 - dx1) + 1) != expectedDstW) || ((abs(dy2 - dy1) + 1) != expectedDstH)) {
+                    error(5);
+                    return;
+                }
+            } else {
+                dx2 = dx1 + expectedDstW - 1;
+                dy2 = dy1 + expectedDstH - 1;
+            }
+        } else {
+            dx1 = 0;
+            dy1 = 0;
+            dx2 = expectedDstW - 1;
+            dy2 = expectedDstH - 1;
+        }
+
+        int32 clipLeadX = 0;
+        int32 clipTrailX = 0;
+        int32 clipLeadY = 0;
+        int32 clipTrailY = 0;
+
+        const int32 srcClipX1 = s->clipping_or_scaling ? s->view_x1 : 0;
+        const int32 srcClipY1 = s->clipping_or_scaling ? s->view_y1 : 0;
+        const int32 srcClipX2 = s->clipping_or_scaling ? s->view_x2 : (sw - 1);
+        const int32 srcClipY2 = s->clipping_or_scaling ? s->view_y2 : (sh - 1);
+
+        if (srcCellStepX > 0) {
+            if (sx1 < srcClipX1)
+                clipLeadX = srcClipX1 - sx1;
+            if (sx2 > srcClipX2)
+                clipTrailX = sx2 - srcClipX2;
+        } else {
+            if (sx1 > srcClipX2)
+                clipLeadX = sx1 - srcClipX2;
+            if (sx2 < srcClipX1)
+                clipTrailX = srcClipX1 - sx2;
+        }
+
+        if (srcCellStepY > 0) {
+            if (sy1 < srcClipY1)
+                clipLeadY = srcClipY1 - sy1;
+            if (sy2 > srcClipY2)
+                clipTrailY = sy2 - srcClipY2;
+        } else {
+            if (sy1 > srcClipY2)
+                clipLeadY = sy1 - srcClipY2;
+            if (sy2 < srcClipY1)
+                clipTrailY = srcClipY1 - sy2;
+        }
+
+        if ((clipLeadX + clipTrailX >= srcCellsW) || (clipLeadY + clipTrailY >= srcCellsH))
+            return;
+
+        sx1 += srcCellStepX * clipLeadX;
+        sy1 += srcCellStepY * clipLeadY;
+        sx2 -= srcCellStepX * clipTrailX;
+        sy2 -= srcCellStepY * clipTrailY;
+
+        const int32 dstUnitX = d->text ? 1 : fontWidth;
+        const int32 dstUnitY = d->text ? 1 : fontHeight;
+        dx1 += dstStepX * clipLeadX * dstUnitX;
+        dy1 += dstStepY * clipLeadY * dstUnitY;
+        dx2 -= dstStepX * clipTrailX * dstUnitX;
+        dy2 -= dstStepY * clipTrailY * dstUnitY;
+
+        const int32 clippedCellsW = abs(sx2 - sx1) + 1;
+        const int32 clippedCellsH = abs(sy2 - sy1) + 1;
+
+        auto srcData = reinterpret_cast<uint16 *>(s->offset);
+        const uint32 textTransparentColor = uint32(s->transparent_color);
+
+        if (d->text) {
+            auto dstData = reinterpret_cast<uint16 *>(d->offset);
+            const int32 viewPrintTop = d->top_row - 1;
+            const int32 viewPrintBottom = d->bottom_row - 1;
+
+            for (int32 cellY = 0; cellY < clippedCellsH; ++cellY) {
+                const int32 srcY = sy1 + cellY * srcCellStepY;
+                const int32 dstY = dy1 + cellY * dstStepY;
+                if ((dstY < 0) || (dstY >= d->height))
+                    continue;
+                if ((dstY < viewPrintTop) || (dstY > viewPrintBottom))
+                    continue;
+
+                for (int32 cellX = 0; cellX < clippedCellsW; ++cellX) {
+                    const int32 srcX = sx1 + cellX * srcCellStepX;
+                    const int32 dstX = dx1 + cellX * dstStepX;
+                    if ((dstX < 0) || (dstX >= d->width))
+                        continue;
+
+                    const uint16 cell = srcData[srcY * s->width + srcX];
+                    if (uint32(cell) != textTransparentColor)
+                        dstData[dstY * d->width + dstX] = cell;
+                }
+            }
+        } else {
+            const int32 dstClipX1 = d->clipping_or_scaling ? d->view_x1 : 0;
+            const int32 dstClipY1 = d->clipping_or_scaling ? d->view_y1 : 0;
+            const int32 dstClipX2 = d->clipping_or_scaling ? d->view_x2 : (d->width - 1);
+            const int32 dstClipY2 = d->clipping_or_scaling ? d->view_y2 : (d->height - 1);
+
+            for (int32 cellY = 0; cellY < clippedCellsH; ++cellY) {
+                const int32 srcY = sy1 + cellY * srcCellStepY;
+
+                for (int32 cellX = 0; cellX < clippedCellsW; ++cellX) {
+                    const int32 srcX = sx1 + cellX * srcCellStepX;
+                    const uint16 cell = srcData[srcY * s->width + srcX];
+                    if (uint32(cell) == textTransparentColor)
+                        continue;
+
+                    const uint8 c = uint8(cell & 0xFF);
+                    const uint8 attr = uint8(cell >> 8);
+                    const uint8 fc = uint8(attr & 0x0F);
+                    const uint8 bc = uint8(((attr >> 4) & 7) + ((attr >> 7) << 3));
+
+                    const uint8 *glyphBits;
+                    uint8 *ttfGlyphData = nullptr;
+
+                    if (s->font >= 32) {
+                        int32 rt_w, rt_h;
+                        if (!FontRenderTextASCII(font[s->font], &c, 1, FONT_RENDER_MONOCHROME, &ttfGlyphData, &rt_w, &rt_h))
+                            continue;
+                        glyphBits = ttfGlyphData;
+                    } else {
+                        switch (fontHeight) {
+                        case 8:
+                            glyphBits = &charset8x8[c][0][0];
+                            break;
+                        case 14:
+                            glyphBits = &charset8x16[c][1][0];
+                            break;
+                        default:
+                            glyphBits = &charset8x16[c][0][0];
+                            break;
+                        }
+                    }
+
+                    if (d->bits_per_pixel == 32) {
+                        for (int32 py = 0; py < fontHeight; ++py) {
+                            const int32 dstY = dy1 + dstStepY * (cellY * fontHeight + py);
+                            if ((dstY < dstClipY1) || (dstY > dstClipY2))
+                                continue;
+
+                            for (int32 px = 0; px < fontWidth; ++px) {
+                                const int32 dstX = dx1 + dstStepX * (cellX * fontWidth + px);
+                                if ((dstX < dstClipX1) || (dstX > dstClipX2))
+                                    continue;
+
+                                const uint8 bit = glyphBits[py * fontWidth + px];
+                                d->offset32[dstY * d->width + dstX] = bit ? s->pal[fc] : s->pal[bc];
+                            }
+                        }
+                    } else {
+                        for (int32 py = 0; py < fontHeight; ++py) {
+                            const int32 dstY = dy1 + dstStepY * (cellY * fontHeight + py);
+                            if ((dstY < dstClipY1) || (dstY > dstClipY2))
+                                continue;
+
+                            for (int32 px = 0; px < fontWidth; ++px) {
+                                const int32 dstX = dx1 + dstStepX * (cellX * fontWidth + px);
+                                if ((dstX < dstClipX1) || (dstX > dstClipX2))
+                                    continue;
+
+                                const uint8 bit = glyphBits[py * fontWidth + px];
+                                d->offset[dstY * d->width + dstX] = bit ? fc : bc;
+                            }
+                        }
+                    }
+
+                    if (ttfGlyphData) {
+                        free(ttfGlyphData);
+                        ttfGlyphData = nullptr;
+                    }
+                }
+            }
+        }
+
+        return;
+    }
+
     if (use_hardware) {
         // calculate omitted co-ordinates
         if ((passed & 4) && (passed & 512))
@@ -4459,6 +4674,15 @@ resolve_coordinates:
 
     //(decided not to throw error, QB64 will use linear filtering if/when available)
     // if (passed&128){error(5); return;}//software surfaces do not support pixel _SMOOTHing yet
+
+    const int32 srcClipX1 = s->clipping_or_scaling ? s->view_x1 : 0;
+    const int32 srcClipY1 = s->clipping_or_scaling ? s->view_y1 : 0;
+    const int32 srcClipX2 = s->clipping_or_scaling ? s->view_x2 : (sw - 1);
+    const int32 srcClipY2 = s->clipping_or_scaling ? s->view_y2 : (sh - 1);
+    const int32 dstClipX1 = d->clipping_or_scaling ? d->view_x1 : 0;
+    const int32 dstClipY1 = d->clipping_or_scaling ? d->view_y1 : 0;
+    const int32 dstClipX2 = d->clipping_or_scaling ? d->view_x2 : (dw - 1);
+    const int32 dstClipY2 = d->clipping_or_scaling ? d->view_y2 : (dh - 1);
 
     if ((passed & 4) && (passed & 512)) { // all co-ords given
         // could be stretched
@@ -4642,47 +4866,47 @@ stretch:
         my = 0.0;
     // note: mx & my represent the amount of change per dest pixel
 
-    // crop dest offscreen pixels
-    if (dx1 < 0) {
+    // crop dest pixels against destination clipping bounds
+    if (dx1 < dstClipX1) {
         if (mirror)
-            fsx2 += ((double)dx1) * mx;
+            fsx2 += ((double)(dx1 - dstClipX1)) * mx;
         else
-            fsx1 -= ((double)dx1) * mx;
-        dx1 = 0;
+            fsx1 -= ((double)(dx1 - dstClipX1)) * mx;
+        dx1 = dstClipX1;
     }
-    if (dy1 < 0) {
+    if (dy1 < dstClipY1) {
         if (flip)
-            fsy2 += ((double)dy1) * my;
+            fsy2 += ((double)(dy1 - dstClipY1)) * my;
         else
-            fsy1 -= ((double)dy1) * my;
-        dy1 = 0;
+            fsy1 -= ((double)(dy1 - dstClipY1)) * my;
+        dy1 = dstClipY1;
     }
-    if (dx2 >= dw) {
+    if (dx2 > dstClipX2) {
         if (mirror)
-            fsx1 += ((double)(dx2 - dw + 1)) * mx;
+            fsx1 += ((double)(dx2 - dstClipX2)) * mx;
         else
-            fsx2 -= ((double)(dx2 - dw + 1)) * mx;
-        dx2 = dw - 1;
+            fsx2 -= ((double)(dx2 - dstClipX2)) * mx;
+        dx2 = dstClipX2;
     }
-    if (dy2 >= dh) {
+    if (dy2 > dstClipY2) {
         if (flip)
-            fsy1 += ((double)(dy2 - dh + 1)) * my;
+            fsy1 += ((double)(dy2 - dstClipY2)) * my;
         else
-            fsy2 -= ((double)(dy2 - dh + 1)) * my;
-        dy2 = dh - 1;
+            fsy2 -= ((double)(dy2 - dstClipY2)) * my;
+        dy2 = dstClipY2;
     }
-    // crop source offscreen pixels
+    // crop source pixels against source clipping bounds
     if (w) { // gradient cannot be 0
-        if (fsx1 < -0.4999999) {
-            x = (-fsx1 - 0.499999) / mx + 1.0;
+        if (fsx1 < (((double)srcClipX1) - 0.4999999)) {
+            x = ((((double)srcClipX1) - 0.499999) - fsx1) / mx + 1.0;
             if (mirror)
                 dx2 -= x;
             else
                 dx1 += x;
             fsx1 += ((double)x) * mx;
         }
-        if (fsx2 > (((double)sw) - 0.5000001)) {
-            x = (fsx2 - (((double)sw) - 0.500001)) / mx + 1.0;
+        if (fsx2 > (((double)srcClipX2) + 0.4999999)) {
+            x = (fsx2 - (((double)srcClipX2) + 0.499999)) / mx + 1.0;
             if (mirror)
                 dx1 += x;
             else
@@ -4691,16 +4915,16 @@ stretch:
         }
     } // w
     if (h) { // gradient cannot be 0
-        if (fsy1 < -0.4999999) {
-            y = (-fsy1 - 0.499999) / my + 1.0;
+        if (fsy1 < (((double)srcClipY1) - 0.4999999)) {
+            y = ((((double)srcClipY1) - 0.499999) - fsy1) / my + 1.0;
             if (flip)
                 dy2 -= y;
             else
                 dy1 += y;
             fsy1 += ((double)y) * my;
         }
-        if (fsy2 > (((double)sh) - 0.5000001)) {
-            y = (fsy2 - (((double)sh) - 0.500001)) / my + 1.0;
+        if (fsy2 > (((double)srcClipY2) + 0.4999999)) {
+            y = (fsy2 - (((double)srcClipY2) + 0.499999)) / my + 1.0;
             if (flip)
                 dy1 += y;
             else
@@ -5043,63 +5267,63 @@ reverse:
     }
 
 clip:
-    // crop dest offscreen pixels
-    if (dx1 < 0) {
+    // crop destination against destination clipping bounds
+    if (dx1 < dstClipX1) {
         if (mirror)
-            sx2 += dx1;
+            sx2 += (dx1 - dstClipX1);
         else
-            sx1 -= dx1;
-        dx1 = 0;
+            sx1 -= (dx1 - dstClipX1);
+        dx1 = dstClipX1;
     }
-    if (dy1 < 0) {
+    if (dy1 < dstClipY1) {
         if (flip)
-            sy2 += dy1;
+            sy2 += (dy1 - dstClipY1);
         else
-            sy1 -= dy1;
-        dy1 = 0;
+            sy1 -= (dy1 - dstClipY1);
+        dy1 = dstClipY1;
     }
-    if (dx2 >= dw) {
+    if (dx2 > dstClipX2) {
         if (mirror)
-            sx1 += (dx2 - dw + 1);
+            sx1 += (dx2 - dstClipX2);
         else
-            sx2 -= (dx2 - dw + 1);
-        dx2 = dw - 1;
+            sx2 -= (dx2 - dstClipX2);
+        dx2 = dstClipX2;
     }
-    if (dy2 >= dh) {
+    if (dy2 > dstClipY2) {
         if (flip)
-            sy1 += (dy2 - dh + 1);
+            sy1 += (dy2 - dstClipY2);
         else
-            sy2 -= (dy2 - dh + 1);
-        dy2 = dh - 1;
+            sy2 -= (dy2 - dstClipY2);
+        dy2 = dstClipY2;
     }
-    // crop source offscreen pixels
-    if (sx1 < 0) {
+    // crop source against source clipping bounds
+    if (sx1 < srcClipX1) {
         if (mirror)
-            dx2 += sx1;
+            dx2 += (sx1 - srcClipX1);
         else
-            dx1 -= sx1;
-        sx1 = 0;
+            dx1 -= (sx1 - srcClipX1);
+        sx1 = srcClipX1;
     }
-    if (sy1 < 0) {
+    if (sy1 < srcClipY1) {
         if (flip)
-            dy2 += sy1;
+            dy2 += (sy1 - srcClipY1);
         else
-            dy1 -= sy1;
-        sy1 = 0;
+            dy1 -= (sy1 - srcClipY1);
+        sy1 = srcClipY1;
     }
-    if (sx2 >= sw) {
+    if (sx2 > srcClipX2) {
         if (mirror)
-            dx1 += (sx2 - sw + 1);
+            dx1 += (sx2 - srcClipX2);
         else
-            dx2 -= (sx2 - sw + 1);
-        sx2 = sw - 1;
+            dx2 -= (sx2 - srcClipX2);
+        sx2 = srcClipX2;
     }
-    if (sy2 >= sh) {
+    if (sy2 > srcClipY2) {
         if (flip)
-            dy1 += (sy2 - sh + 1);
+            dy1 += (sy2 - srcClipY2);
         else
-            dy2 -= (sy2 - sh + 1);
-        sy2 = sh - 1;
+            dy2 -= (sy2 - srcClipY2);
+        sy2 = srcClipY2;
     }
     //<0-size/offscreen?
     // note: <0-size will cause reversal of dest
@@ -5709,8 +5933,8 @@ uint16 *reg16[8];
 uint32 *reg32[8];
 uint16 *segreg[8];
 
-int32 a32;
-int32 b32; // size of data to read/write in bits is 32
+int32_t emu_a32;
+int32_t emu_b32; // size of data to read/write in bits is 32
 
 uint32 sib() {
     static uint32 i; // sib byte
@@ -5780,7 +6004,7 @@ uint8 *rm8() {
         return reg8[i & 7];
         break;
     case 0:
-        if (a32) {
+        if (emu_a32) {
             switch (i & 7) {
             case 0:
                 return seg + cpu.ax;
@@ -5837,7 +6061,7 @@ uint8 *rm8() {
         }
         break;
     case 1:
-        if (a32) {
+        if (emu_a32) {
             switch (i & 7) {
             case 0:
                 return seg + ((uint16)(cpu.eax + *(int8 *)ip++));
@@ -5895,7 +6119,7 @@ uint8 *rm8() {
         }
         break;
     case 2:
-        if (a32) {
+        if (emu_a32) {
             switch (i & 7) {
             case 0:
                 return seg + ((uint16)(cpu.eax + *(uint32 *)((ip += 4) - 4)));
@@ -5967,7 +6191,7 @@ uint16 *rm16() {
         break;
     case 0:
         ip++;
-        if (a32) {
+        if (emu_a32) {
             switch (i & 7) {
             case 0:
                 return (uint16 *)(seg + cpu.ax);
@@ -6025,7 +6249,7 @@ uint16 *rm16() {
         break;
     case 1:
         ip++;
-        if (a32) {
+        if (emu_a32) {
             switch (i & 7) {
             case 0:
                 return (uint16 *)(seg + ((uint16)(cpu.eax + *(int8 *)ip++)));
@@ -6084,7 +6308,7 @@ uint16 *rm16() {
         break;
     case 2:
         ip++;
-        if (a32) {
+        if (emu_a32) {
             switch (i & 7) {
             case 0:
                 return (uint16 *)(seg + ((uint16)(cpu.eax + *(uint32 *)((ip += 4) - 4))));
@@ -6156,7 +6380,7 @@ uint32 *rm32() {
         break;
     case 0:
         ip++;
-        if (a32) {
+        if (emu_a32) {
             switch (i & 7) {
             case 0:
                 return (uint32 *)(seg + cpu.ax);
@@ -6214,7 +6438,7 @@ uint32 *rm32() {
         break;
     case 1:
         ip++;
-        if (a32) {
+        if (emu_a32) {
             switch (i & 7) {
             case 0:
                 return (uint32 *)(seg + ((uint16)(cpu.eax + *(int8 *)ip++)));
@@ -6273,7 +6497,7 @@ uint32 *rm32() {
         break;
     case 2:
         ip++;
-        if (a32) {
+        if (emu_a32) {
             switch (i & 7) {
             case 0:
                 return (uint32 *)(seg + ((uint16)(cpu.eax + *(uint32 *)((ip += 4) - 4))));
@@ -6370,8 +6594,8 @@ void cpu_call() {
     seg_gs_ptr = (uint8 *)cmem + cpu.gs * 16;
 
 next_opcode:
-    b32 = 0;
-    a32 = 0;
+    emu_b32 = 0;
+    emu_a32 = 0;
     seg = seg_ds_ptr;
     seg_bp = seg_ss_ptr;
 
@@ -6379,7 +6603,7 @@ next_opcode:
 
     // read any prefixes
     if (i == 0x66) {
-        b32 = 1;
+        emu_b32 = 1;
         i = *ip++;
     }
     if (i == 0x26) {
@@ -6407,7 +6631,7 @@ next_opcode:
         i = *ip++;
     }
     if (i == 0x67) {
-        a32 = 1;
+        emu_a32 = 1;
         i = *ip++;
     }
 
@@ -6424,7 +6648,7 @@ next_opcode:
                 *rm8() = *reg8[r];
                 break;
             case 0x89: // /r r/m16(32),r16(32)
-                if (b32)
+                if (emu_b32)
                     *rm32() = *reg32[r];
                 else
                     *rm16() = *reg16[r];
@@ -6433,7 +6657,7 @@ next_opcode:
                 *reg8[r] = *rm8();
                 break;
             case 0x8B: // /r r16(32),r/m16(32)
-                if (b32)
+                if (emu_b32)
                     *reg32[r] = *rm32();
                 else
                     *reg16[r] = *rm16();
@@ -6466,7 +6690,7 @@ next_opcode:
             ip += 2;
             break;
         case 0xA1: // (e)ax,moffs16(32)
-            if (b32) {
+            if (emu_b32) {
                 cpu.eax = *(uint32 *)(seg + *(uint16 *)ip);
                 ip += 2;
             } else {
@@ -6479,7 +6703,7 @@ next_opcode:
             ip += 2;
             break;
         case 0xA3: // moffs16(32),(e)ax
-            if (b32) {
+            if (emu_b32) {
                 *(uint32 *)(seg + *(uint16 *)ip) = cpu.eax;
                 ip += 2;
             } else {
@@ -6495,7 +6719,7 @@ next_opcode:
         goto done;
     }
     if (i >= 0xB8 && i <= 0xBF) { // +rw(rd) reg16(32),imm16(32)
-        if (b32) {
+        if (emu_b32) {
             *reg32[op_r] = *(uint32 *)ip;
             ip += 4;
         } else {
@@ -6510,7 +6734,7 @@ next_opcode:
         goto done;
     }
     if (i == 0xC7) { // r/m16(32),imm16(32)
-        if (b32) {
+        if (emu_b32) {
             uint32p = rm32();
             *uint32p = *(uint32 *)ip;
             ip += 4;
@@ -6540,7 +6764,7 @@ next_opcode:
 
     // push
     if (i == 0xFF) {
-        if (b32) {
+        if (emu_b32) {
             *((uint32 *)(seg_ss_ptr + (cpu.sp -= 4))) = *rm32();
         } else {
             *((uint16 *)(seg_ss_ptr + (cpu.sp -= 2))) = *rm16();
@@ -6548,7 +6772,7 @@ next_opcode:
         goto done;
     }
     if (i >= 0x50 && i <= 0x57) { //+ /r r16(32)
-        if (b32) {
+        if (emu_b32) {
             *((uint32 *)(seg_ss_ptr + (cpu.sp -= 4))) = *reg32[op_r];
         } else {
             *((uint16 *)(seg_ss_ptr + (cpu.sp -= 2))) = *reg16[op_r];
@@ -6560,7 +6784,7 @@ next_opcode:
         goto done;
     }
     if (i == 0x68) { // imm16(32)
-        if (b32) {
+        if (emu_b32) {
             *((uint32 *)(seg_ss_ptr + (cpu.sp -= 4))) = *(uint32 *)ip;
             ip += 4;
         } else {
@@ -6588,7 +6812,7 @@ next_opcode:
 
     // pop
     if (i == 0x8F) {
-        if (b32) {
+        if (emu_b32) {
             *rm32() = *((uint32 *)(seg_ss_ptr - 4 + (cpu.sp += 4)));
         } else {
             *rm16() = *((uint16 *)(seg_ss_ptr - 2 + (cpu.sp += 2)));
@@ -6596,7 +6820,7 @@ next_opcode:
         goto done;
     }
     if (i >= 0x58 && i <= 0x5F) { //+rw(d) r16(32)
-        if (b32) {
+        if (emu_b32) {
             *reg32[op_r] = *((uint32 *)(seg_ss_ptr - 4 + (cpu.sp += 4)));
         } else {
             *reg16[op_r] = *((uint16 *)(seg_ss_ptr - 2 + (cpu.sp += 2)));
@@ -7082,9 +7306,6 @@ uint8 *qbg_visual_page_offset;
 int32 qbg_color_assign[256]; // for modes with quasi palettes!
 uint32 pal_mode10[2][9];
 
-uint8 charset8x8[256][8][8];
-uint8 charset8x16[256][16][8];
-
 int32 lineclip_draw; // 1=draw, 0=don't draw
 int32 lineclip_x1, lineclip_y1, lineclip_x2, lineclip_y2;
 int32 lineclip_skippixels; // the number of pixels from x1,y1 which won't be drawn
@@ -7436,12 +7657,35 @@ error:
     return;
 }
 
-void qbg_sub_color(uint32 col1, uint32 col2, uint32 bordercolor, int32 passed) {
+void qbg_sub_color(uint32 col1, uint32 col2, uint32 bordercolor, int32 i, int32 passed) {
     if (is_error_pending())
         return;
     if (!passed) {
         // performs no action if nothing passed (as in QBASIC for some modes)
         return;
+    }
+
+    int32 opi = -1; // originally passed image
+    int32 sod = -1; // saved old destination
+    if (passed & 8) {
+        opi = i;
+        if (i >= 0) { // validate i
+            validatepage(i);
+        } else {
+            i = -i;
+            if (i >= nextimg) {
+                error(258);
+                return;
+            }
+            if (!img[i].valid) {
+                error(258);
+                return;
+            }
+        }
+    }
+    if (opi != -1) { // set given image as destination
+        sod = func__dest();
+        sub__dest(opi);
     }
 
     if (write_page->console) {
@@ -7464,9 +7708,8 @@ void qbg_sub_color(uint32 col1, uint32 col2, uint32 bordercolor, int32 passed) {
         if (passed & 2)
             printf("\033[48;5;%dm", col2);
 #endif
-        return;
+        goto done;
     }
-
     if (write_page->compatible_mode == 32) {
         if (passed & 4)
             goto error;
@@ -7474,7 +7717,7 @@ void qbg_sub_color(uint32 col1, uint32 col2, uint32 bordercolor, int32 passed) {
             write_page->color = col1;
         if (passed & 2)
             write_page->background_color = col2;
-        return;
+        goto done;
     }
     if (write_page->compatible_mode == 256) {
         if (passed & 4)
@@ -7489,7 +7732,7 @@ void qbg_sub_color(uint32 col1, uint32 col2, uint32 bordercolor, int32 passed) {
             write_page->color = col1;
         if (passed & 2)
             write_page->background_color = col2;
-        return;
+        goto done;
     }
     if (write_page->compatible_mode == 13) {
         // if (passed&6) goto error;
@@ -7507,7 +7750,7 @@ void qbg_sub_color(uint32 col1, uint32 col2, uint32 bordercolor, int32 passed) {
             write_page->color = col1;
         if (passed & 2)
             write_page->background_color = col2;
-        return;
+        goto done;
     }
     if (write_page->compatible_mode == 12) {
         // if (passed&6) goto error;
@@ -7525,7 +7768,7 @@ void qbg_sub_color(uint32 col1, uint32 col2, uint32 bordercolor, int32 passed) {
             write_page->color = col1;
         if (passed & 2)
             write_page->background_color = col2;
-        return;
+        goto done;
     }
     if (write_page->compatible_mode == 11) {
         // if (passed&6) goto error;
@@ -7543,7 +7786,7 @@ void qbg_sub_color(uint32 col1, uint32 col2, uint32 bordercolor, int32 passed) {
             write_page->color = col1;
         if (passed & 2)
             write_page->background_color = col2;
-        return;
+        goto done;
     }
     if (write_page->compatible_mode == 10) {
         if (passed & 4)
@@ -7559,7 +7802,7 @@ void qbg_sub_color(uint32 col1, uint32 col2, uint32 bordercolor, int32 passed) {
         // if (passed&2) ..._color_assign[0]=col2;
         if (passed & 2)
             write_page->pal[4] = col2;
-        return;
+        goto done;
     }
     if (write_page->compatible_mode == 9) {
         if (passed & 4)
@@ -7574,7 +7817,7 @@ void qbg_sub_color(uint32 col1, uint32 col2, uint32 bordercolor, int32 passed) {
             write_page->color = col1;
         if (passed & 2)
             write_page->pal[0] = palette_64[col2];
-        return;
+        goto done;
     }
     if (write_page->compatible_mode == 8) {
         if (passed & 4)
@@ -7589,7 +7832,7 @@ void qbg_sub_color(uint32 col1, uint32 col2, uint32 bordercolor, int32 passed) {
             write_page->color = col1;
         if (passed & 2)
             write_page->pal[0] = palette_256[col2];
-        return;
+        goto done;
     }
     if (write_page->compatible_mode == 7) {
         if (passed & 4)
@@ -7604,7 +7847,7 @@ void qbg_sub_color(uint32 col1, uint32 col2, uint32 bordercolor, int32 passed) {
             write_page->color = col1;
         if (passed & 2)
             write_page->pal[0] = palette_256[col2];
-        return;
+        goto done;
     }
     if (write_page->compatible_mode == 2) {
         if (passed & 4)
@@ -7619,7 +7862,7 @@ void qbg_sub_color(uint32 col1, uint32 col2, uint32 bordercolor, int32 passed) {
             write_page->color = col1;
         if (passed & 2)
             write_page->pal[0] = palette_256[col2];
-        return;
+        goto done;
     }
     if (write_page->compatible_mode == 1) {
         if (passed & 4)
@@ -7640,7 +7883,7 @@ void qbg_sub_color(uint32 col1, uint32 col2, uint32 bordercolor, int32 passed) {
                 write_page->pal[3] = palette_256[6];
             }
         }
-        return;
+        goto done;
     }
     if (write_page->compatible_mode == 0) {
         if (passed & 1)
@@ -7653,10 +7896,13 @@ void qbg_sub_color(uint32 col1, uint32 col2, uint32 bordercolor, int32 passed) {
             write_page->color = col1;
         if (passed & 2)
             write_page->background_color = col2 & 7;
-        return;
+        goto done;
     }
 error:
     error(5);
+done:
+    if (opi != -1)
+        sub__dest(sod); // reset old destination, if required
     return;
 }
 
@@ -11432,7 +11678,7 @@ void qbs_lprint(qbs *str, int32 finish_on_new_line) {
         sub__dest(lprint_image);
         sub_cls(NULL, 15, 2);
         sub__font(16, NULL, 0);
-        qbg_sub_color(0, 15, NULL, 3);
+        qbg_sub_color(0, 15, NULL, NULL, 3);
         qbg_sub_view_print(1, 60, 1);
     } else {
         sub__dest(lprint_image);
@@ -11897,12 +12143,26 @@ void qbg_sub_window(float x1, float y1, float x2, float y2, int32 passed) {
         }
         // Note: Window's coordinates are not based on prev. WINDOW values
         write_page->clipping_or_scaling = 2;
-        write_page->scaling_x = ((float)(write_page->view_x2 - write_page->view_x1)) / (x2 - x1);
-        write_page->scaling_y = ((float)(write_page->view_y2 - write_page->view_y1)) / (y2 - y1);
-        write_page->scaling_offset_x = -x1 * write_page->scaling_x; // scaling offset should be applied before scaling
-        write_page->scaling_offset_y = -y1 * write_page->scaling_y;
-        if (!(passed & 2)) {
-            write_page->scaling_offset_y = -y2 * write_page->scaling_y + (write_page->view_y2 - write_page->view_y1);
+        if (passed & 2) {
+            // WINDOW SCREEN uses the active viewport dimensions and offset behavior.
+            write_page->scaling_x = ((float)(write_page->view_x2 - write_page->view_x1)) / (x2 - x1);
+            write_page->scaling_y = ((float)(write_page->view_y2 - write_page->view_y1)) / (y2 - y1);
+            write_page->scaling_offset_x = write_page->view_x1 - write_page->view_offset_x - x1 * write_page->scaling_x;
+            write_page->scaling_offset_y = write_page->view_y1 - write_page->view_offset_y - y1 * write_page->scaling_y;
+        } else {
+            if ((write_page->view_offset_x == write_page->view_x1) && (write_page->view_offset_y == write_page->view_y1)) {
+                // Regular VIEW uses viewport-relative coordinates, so WINDOW should scale against that viewport.
+                write_page->scaling_x = ((float)(write_page->view_x2 - write_page->view_x1)) / (x2 - x1);
+                write_page->scaling_y = ((float)(write_page->view_y2 - write_page->view_y1)) / (y2 - y1);
+                write_page->scaling_offset_x = write_page->view_x1 - write_page->view_offset_x - x1 * write_page->scaling_x;
+                write_page->scaling_offset_y = write_page->view_y1 - write_page->view_offset_y - y1 * write_page->scaling_y;
+            } else {
+                // VIEW SCREEN keeps window coordinates screen-based.
+                write_page->scaling_x = ((float)(write_page->width - 1)) / (x2 - x1);
+                write_page->scaling_y = ((float)(write_page->height - 1)) / (y2 - y1);
+                write_page->scaling_offset_x = -x1 * write_page->scaling_x;
+                write_page->scaling_offset_y = -y1 * write_page->scaling_y;
+            }
         }
         write_page->window_x1 = x1;
         write_page->window_x2 = x2;
@@ -12085,16 +12345,6 @@ void qbg_sub_view(int32 x1, int32 y1, int32 x2, int32 y2, int32 fillcolor, int32
             write_page->clipping_or_scaling = 0;
     }
 
-    // recalculate window values based on new viewport (if necessary)
-    if (write_page->clipping_or_scaling == 2) { // WINDOW'ing in use
-        write_page->scaling_x = ((float)(write_page->view_x2 - write_page->view_x1)) / (write_page->window_x2 - write_page->window_x1);
-        write_page->scaling_y = ((float)(write_page->view_y2 - write_page->view_y1)) / (write_page->window_y2 - write_page->window_y1);
-        write_page->scaling_offset_x = -write_page->window_x1 * write_page->scaling_x;
-        write_page->scaling_offset_y = -write_page->window_y1 * write_page->scaling_y;
-        if (write_page->window_y2 < write_page->window_y1)
-            write_page->scaling_offset_y = -write_page->window_y2 * write_page->scaling_y + write_page->view_y2;
-    }
-
     if (passed & 4) { // fillcolor
         qb32_boxfill(write_page->window_x1, write_page->window_y1, write_page->window_x2, write_page->window_y2, fillcolor);
     }
@@ -12170,7 +12420,7 @@ void sub_cls(int32 method, uint32 use_color, int32 passed) {
         qbg_sub_locate(1, 1, 0, 0, 0, 3); // is this really necessary?
 #else
         if (passed & 2)
-            qbg_sub_color(0, use_color, 0, 2);
+            qbg_sub_color(0, use_color, 0, 0, 2);
         std::cout << "\033[2J";
         qbg_sub_locate(1, 1, 0, 0, 0, 3);
 #endif
@@ -13681,7 +13931,7 @@ int32 func__blink() {
     return -H3C0_blink_enable;
 }
 
-int64 func__handle() {
+uintptr_t func__windowhandle() {
 #ifdef QB64_WINDOWS
 #    ifdef DEPENDENCY_CONSOLE_ONLY
     if (!window_handle) {
@@ -13717,7 +13967,7 @@ void set_foreground_window(ptrszint i) {
 int32 func__hasfocus() {
 #ifdef QB64_GUI
 #    ifdef QB64_WINDOWS
-    return -((HWND)func__handle() == GetForegroundWindow());
+    return -((HWND)func__windowhandle() == GetForegroundWindow());
 #    elif defined(QB64_LINUX)
     return window_focused;
 #    endif
@@ -19039,9 +19289,23 @@ void sub__clearcolor(uint32 c, int32 i, int32 passed) {
     im = &img[i];
     // text?
     if (im->text) {
-        if ((passed & 1) && (!(passed & 2)))
-            return; // you can disable clearcolor using _CLEARCOLOR _NONE in text modes
-        error(5);
+        if (passed & 1) {
+            if (passed & 2) {
+                error(5);
+                return;
+            } // invalid options
+            im->transparent_color = -1; // _CLEARCOLOR _NONE: disable transparency
+            return;
+        }
+        if (!(passed & 2)) {
+            error(5);
+            return;
+        } // invalid options
+        if (c > 65535) {
+            error(5);
+            return;
+        } // invalid cell value for a text surface
+        im->transparent_color = (int32)c;
         return;
     }
     // palette?
@@ -19325,7 +19589,7 @@ int32 func__clearcolor(int32 i, int32 passed) {
         i = write_page_index;
     }
     if (img[i].text)
-        return -1;
+        return img[i].transparent_color; // -1 = none, 0-65535 = cell value
     if (img[i].compatible_mode == 32)
         return 0;
     return img[i].transparent_color;
@@ -21620,7 +21884,7 @@ void sub__icon(int32 handle_icon, int32 handle_window_icon, int32 passed) {
     }
 
 #        ifdef QB64_WINDOWS
-    HWND win = (HWND)func__handle();
+    HWND win = (HWND)func__windowhandle();
     if (!win) {
         return;
     }
@@ -21723,7 +21987,7 @@ void sub__icon(int32 handle_icon, int32 handle_window_icon, int32 passed) {
 } // sub__icon
 #endif // DEPENDENCY_ICON
 
-int32 func_screenwidth() {
+int32_t func__desktopwidth() {
 #ifdef QB64_WINDOWS
     return GetSystemMetrics(SM_CXSCREEN);
 #else
@@ -21736,7 +22000,7 @@ int32 func_screenwidth() {
 #endif
 }
 
-int32 func_screenheight() {
+int32_t func__desktopheight() {
 #ifdef QB64_WINDOWS
     return GetSystemMetrics(SM_CYSCREEN);
 #else
@@ -21767,7 +22031,7 @@ int32 func_windowexists() {
 int32 func_screenicon() {
 #ifdef QB64_GLUT
 #    ifdef QB64_WINDOWS
-    HWND win = (HWND)func__handle();
+    HWND win = (HWND)func__windowhandle();
     if (!win) {
         return 0;
     }
@@ -22494,16 +22758,6 @@ udlr:
     prefix_n = 0;
     goto nextchar;
 }
-
-#ifdef QB64_WINDOWS
-void showvalue(__int64 v) {
-    static qbs *s = NULL;
-    if (s == NULL)
-        s = qbs_new(0, 0);
-    qbs_set(s, qbs_str(v));
-    gui_alert((char *)s->chr, "showvalue", "ok");
-}
-#endif
 
 // Referenced: http://johnnie.jerrata.com/winsocktutorial/
 // Much of the unix sockets code based on http://beej.us/guide/bgnet/
@@ -23829,7 +24083,7 @@ int32 func__screenimage(int32 x1, int32 y1, int32 x2, int32 y2, int32 passed) {
     ReleaseDC(NULL, hdc);
     return i;
 #    else
-    return func__newimage(func_screenwidth(), func_screenheight(), 32, 1);
+    return func__newimage(func__desktopwidth(), func__desktopheight(), 32, 1);
 #    endif
 }
 #endif // DEPENDENCY_SCREENIMAGE
@@ -28190,7 +28444,7 @@ void sub__writefile(qbs *filespec, qbs *contents) {
 
 void sub__filedrop(int32 on_off = NULL) {
 #ifdef QB64_WINDOWS
-    HWND win = (HWND)func__handle();
+    HWND win = (HWND)func__windowhandle();
     if (!win)
         return;
 

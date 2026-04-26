@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:06:52}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:47}}
 The '''LOC''' function returns the status of a serial (COM) port received buffer or the last read/written byte or record position in an open file.
 
 

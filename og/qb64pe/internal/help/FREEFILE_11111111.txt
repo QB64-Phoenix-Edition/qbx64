@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:06:34}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:37}}
 The [[FREEFILE]] function returns a [[LONG]] value that is an unused file access number.
 
 

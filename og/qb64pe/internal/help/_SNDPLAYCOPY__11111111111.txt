@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:05:35}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:04}}
 {{DISPLAYTITLE:_SNDPLAYCOPY}}
 The [[_SNDPLAYCOPY]] statement copies a sound, plays it, and automatically closes the copy using a handle parameter passed from [[_SNDOPEN]] or [[_SNDCOPY]]
 

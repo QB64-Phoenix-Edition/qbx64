@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:21}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:41:51}}
 {{DISPLAYTITLE:_AXIS}}
 The [[_AXIS]] function returns the relative position of a specified axis number on a controller device.
 

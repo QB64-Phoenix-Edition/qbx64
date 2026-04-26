@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:07:13}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:44:00}}
 The [[PALETTE]] statement can swap color settings, set colors to default or set the red, green and blue color components of palette colors.
 
 

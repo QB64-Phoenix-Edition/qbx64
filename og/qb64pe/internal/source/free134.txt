@@ -1,4 +1,5 @@
-if(oldstr3926){
-if(oldstr3926->fixed)qbs_set(oldstr3926,_SUB_INILOAD_STRING_FILE);
-qbs_free(_SUB_INILOAD_STRING_FILE);
+if(oldstr4125){
+if(oldstr4125->fixed)qbs_set(oldstr4125,_FUNC_INIFORMATSECTION_STRING___SECTION);
+qbs_free(_FUNC_INIFORMATSECTION_STRING___SECTION);
 }
+qbs_free(_FUNC_INIFORMATSECTION_STRING_SECTION);

@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:05:44}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:09}}
 {{DISPLAYTITLE:_STRICMP}}
 
 The [[_STRICMP]] function compares the relationship between two strings, ignoring upper or lower case letters.

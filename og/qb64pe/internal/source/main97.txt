@@ -1,4 +1,4 @@
-qbs* FUNC_GETNEXTELEMENT(qbs*_FUNC_GETNEXTELEMENT_STRING_A,int32*_FUNC_GETNEXTELEMENT_LONG_INDEX,int32*_FUNC_GETNEXTELEMENT_LONG_STRINDEX){
+qbs* FUNC_GETESCAPEDPATH(qbs*_FUNC_GETESCAPEDPATH_STRING_PATH_NAME){
 qbs *tqbs;
 ptrszint tmp_long;
 int32 tmp_fileno;
@@ -12,56 +12,53 @@ sf_mem_lock=mem_lock_tmp;
 sf_mem_lock->type=3;
 if (is_error_pending()) goto exit_subfunc;
 do{
-if(!qbevent)break;evnt(24218,34,"elements.bas");}while(r);
-S_32622:;
-if ((-(*_FUNC_GETNEXTELEMENT_LONG_STRINDEX== 0 ))||is_error_pending()){
-if(qbevent){evnt(24218,36,"elements.bas");if(r)goto S_32622;}
-do{
-*_FUNC_GETNEXTELEMENT_LONG_STRINDEX= 1 ;
-if(!qbevent)break;evnt(24218,36,"elements.bas");}while(r);
-}
-do{
-*_FUNC_GETNEXTELEMENT_LONG_I=func_instr(*_FUNC_GETNEXTELEMENT_LONG_STRINDEX,_FUNC_GETNEXTELEMENT_STRING_A,__STRING1_SP,0|1);
+if(!qbevent)break;evnt(25750,87,"file.bas");}while(r);
+S_34062:;
+fornext_value3972= 1 ;
+fornext_finalvalue3972=_FUNC_GETESCAPEDPATH_STRING_PATH_NAME->len;
+fornext_step3972= 1 ;
+if (fornext_step3972<0) fornext_step_negative3972=1; else fornext_step_negative3972=0;
+if (is_error_pending()) goto fornext_error3972;
+goto fornext_entrylabel3972;
+while(1){
+fornext_value3972=fornext_step3972+(*_FUNC_GETESCAPEDPATH_ULONG_Z);
+fornext_entrylabel3972:
+*_FUNC_GETESCAPEDPATH_ULONG_Z=fornext_value3972;
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24218,38,"elements.bas");}while(r);
-S_32626:;
-if ((*_FUNC_GETNEXTELEMENT_LONG_I)||is_error_pending()){
-if(qbevent){evnt(24218,40,"elements.bas");if(r)goto S_32626;}
-do{
-qbs_set(_FUNC_GETNEXTELEMENT_STRING_GETNEXTELEMENT,func_mid(_FUNC_GETNEXTELEMENT_STRING_A,*_FUNC_GETNEXTELEMENT_LONG_STRINDEX,*_FUNC_GETNEXTELEMENT_LONG_I-*_FUNC_GETNEXTELEMENT_LONG_STRINDEX,0|1));
-qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24218,41,"elements.bas");}while(r);
-do{
-*_FUNC_GETNEXTELEMENT_LONG_STRINDEX=*_FUNC_GETNEXTELEMENT_LONG_I+ 1 ;
-if(!qbevent)break;evnt(24218,42,"elements.bas");}while(r);
-do{
-*_FUNC_GETNEXTELEMENT_LONG_INDEX=*_FUNC_GETNEXTELEMENT_LONG_INDEX+ 1 ;
-if(!qbevent)break;evnt(24218,43,"elements.bas");}while(r);
-S_32630:;
+if (fornext_step_negative3972){
+if (fornext_value3972<fornext_finalvalue3972) break;
 }else{
-if (qbs_cleanup(qbs_tmp_base,-(*_FUNC_GETNEXTELEMENT_LONG_STRINDEX!=(_FUNC_GETNEXTELEMENT_STRING_A->len+ 1 )))){
-if(qbevent){evnt(24218,44,"elements.bas");if(r)goto S_32630;}
-do{
-qbs_set(_FUNC_GETNEXTELEMENT_STRING_GETNEXTELEMENT,func_mid(_FUNC_GETNEXTELEMENT_STRING_A,*_FUNC_GETNEXTELEMENT_LONG_STRINDEX,NULL,0));
-qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24218,45,"elements.bas");}while(r);
-do{
-*_FUNC_GETNEXTELEMENT_LONG_STRINDEX=_FUNC_GETNEXTELEMENT_STRING_A->len+ 1 ;
-qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24218,46,"elements.bas");}while(r);
-do{
-*_FUNC_GETNEXTELEMENT_LONG_INDEX=*_FUNC_GETNEXTELEMENT_LONG_INDEX+ 1 ;
-if(!qbevent)break;evnt(24218,47,"elements.bas");}while(r);
-}else{
-do{
-*_FUNC_GETNEXTELEMENT_LONG_INDEX= -1 ;
-if(!qbevent)break;evnt(24218,49,"elements.bas");}while(r);
+if (fornext_value3972>fornext_finalvalue3972) break;
 }
+fornext_error3972:;
+if(qbevent){evnt(25750,89,"file.bas");if(r)goto S_34062;}
+do{
+*_FUNC_GETESCAPEDPATH_UBYTE_A=qbs_asc(_FUNC_GETESCAPEDPATH_STRING_PATH_NAME,*_FUNC_GETESCAPEDPATH_ULONG_Z);
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25750,90,"file.bas");}while(r);
+do{
+qbs_set(_FUNC_GETESCAPEDPATH_STRING_BUF,qbs_add(_FUNC_GETESCAPEDPATH_STRING_BUF,func_chr(*_FUNC_GETESCAPEDPATH_UBYTE_A)));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25750,91,"file.bas");}while(r);
+S_34065:;
+if ((-(*_FUNC_GETESCAPEDPATH_UBYTE_A== 92 ))||is_error_pending()){
+if(qbevent){evnt(25750,92,"file.bas");if(r)goto S_34065;}
+do{
+qbs_set(_FUNC_GETESCAPEDPATH_STRING_BUF,qbs_add(_FUNC_GETESCAPEDPATH_STRING_BUF,qbs_new_txt_len("\\",1)));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25750,92,"file.bas");}while(r);
 }
+fornext_continue_3971:;
+}
+fornext_exit_3971:;
+do{
+qbs_set(_FUNC_GETESCAPEDPATH_STRING_GETESCAPEDPATH,_FUNC_GETESCAPEDPATH_STRING_BUF);
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25750,95,"file.bas");}while(r);
 exit_subfunc:;
 free_mem_lock(sf_mem_lock);
 #include "free97.txt"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
 cmem_sp=tmp_cmem_sp;
-qbs_maketmp(_FUNC_GETNEXTELEMENT_STRING_GETNEXTELEMENT);return _FUNC_GETNEXTELEMENT_STRING_GETNEXTELEMENT;
+qbs_maketmp(_FUNC_GETESCAPEDPATH_STRING_GETESCAPEDPATH);return _FUNC_GETESCAPEDPATH_STRING_GETESCAPEDPATH;
 }

@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:06:55}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:49}}
 The [[LPRINT]] statement sends string text or numerical values to a parallel port (LPT1) printer in QBasic or a USB printer in '''QB64'''.
 
 

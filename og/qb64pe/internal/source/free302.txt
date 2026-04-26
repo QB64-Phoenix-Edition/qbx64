@@ -1,1 +1,5 @@
-qbs_free(_FUNC_IDESAVENOW_STRING_M);
+if(oldstr6117){
+if(oldstr6117->fixed)qbs_set(oldstr6117,_SUB_IDEHPRINT_STRING_A);
+qbs_free(_SUB_IDEHPRINT_STRING_A);
+}
+qbs_free(_SUB_IDEHPRINT_STRING_C);

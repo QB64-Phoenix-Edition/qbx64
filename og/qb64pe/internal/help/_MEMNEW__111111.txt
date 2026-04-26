@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:43}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:34}}
 {{DISPLAYTITLE:_MEMNEW}}
 The [[_MEMNEW]] function allocates new memory and returns a [[_MEM]] memory block referring to it.
 

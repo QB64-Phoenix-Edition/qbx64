@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:05:18}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:55}}
 {{DISPLAYTITLE:_SCREENCLICK}}
 The [[_SCREENCLICK]] statement simulates clicking on a pixel coordinate on the desktop screen with the left mouse button.
 

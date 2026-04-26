@@ -1,4 +1,5 @@
-if(oldstr3720){
-if(oldstr3720->fixed)qbs_set(oldstr3720,_FUNC_FILEHASEXTENSION_STRING_F);
-qbs_free(_FUNC_FILEHASEXTENSION_STRING_F);
+if(oldstr3929){
+if(oldstr3929->fixed)qbs_set(oldstr3929,_FUNC_TFSTRINGTOBOOL_STRING_S);
+qbs_free(_FUNC_TFSTRINGTOBOOL_STRING_S);
 }
+qbs_free(_FUNC_TFSTRINGTOBOOL_STRING_S2);

@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:05:17}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:54}}
 {{DISPLAYTITLE:_SAVEIMAGE}}
 '''_SAVEIMAGE''' saves the contents of an image or screen page to an image file.
 

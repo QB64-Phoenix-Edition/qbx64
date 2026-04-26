@@ -1,6 +1,4 @@
-if(oldstr5934){
-if(oldstr5934->fixed)qbs_set(oldstr5934,_SUB_IDESAVE_STRING_F);
-qbs_free(_SUB_IDESAVE_STRING_F);
+if(oldstr6114){
+if(oldstr6114->fixed)qbs_set(oldstr6114,_FUNC_IDEHLEN_STRING_A);
+qbs_free(_FUNC_IDEHLEN_STRING_A);
 }
-qbs_free(_SUB_IDESAVE_STRING_LINEENDING);
-qbs_free(_SUB_IDESAVE_STRING_OUTFILE);

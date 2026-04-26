@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:33}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:29}}
 {{DISPLAYTITLE:_LOGMINLEVEL}}
 The '''_LOGMINLEVEL''' function returns the current minimum logging level that is being output.
 

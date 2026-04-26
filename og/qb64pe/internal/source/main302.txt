@@ -1,4 +1,4 @@
-qbs* FUNC_IDESAVENOW(){
+void SUB_IDEHPRINT(qbs*_SUB_IDEHPRINT_STRING_A){
 qbs *tqbs;
 ptrszint tmp_long;
 int32 tmp_fileno;
@@ -12,50 +12,65 @@ sf_mem_lock=mem_lock_tmp;
 sf_mem_lock->type=3;
 if (is_error_pending()) goto exit_subfunc;
 do{
-qbs_set(_FUNC_IDESAVENOW_STRING_M,qbs_new_txt_len("Program is not saved. Save it now?",34));
-qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24235,12781,"ide_methods.bas");}while(r);
+*_SUB_IDEHPRINT_LONG_DC=func__defaultcolor(NULL,0);
+if(!qbevent)break;evnt(25769,12045,"ide_methods.bas");}while(r);
 do{
-*_FUNC_IDESAVENOW_LONG_RESULT=FUNC_IDEMESSAGEBOX(qbs_new_txt_len("",0),_FUNC_IDESAVENOW_STRING_M,qbs_new_txt_len("#Yes;#No;#Cancel",16));
+qbg_sub_color(*_SUB_IDEHPRINT_LONG_DC, 7 ,NULL,NULL,3);
+if(!qbevent)break;evnt(25769,12046,"ide_methods.bas");}while(r);
+S_53018:;
+fornext_value6119= 1 ;
+fornext_finalvalue6119=_SUB_IDEHPRINT_STRING_A->len;
+fornext_step6119= 1 ;
+if (fornext_step6119<0) fornext_step_negative6119=1; else fornext_step_negative6119=0;
+if (is_error_pending()) goto fornext_error6119;
+goto fornext_entrylabel6119;
+while(1){
+fornext_value6119=fornext_step6119+(*_SUB_IDEHPRINT_LONG_I);
+fornext_entrylabel6119:
+*_SUB_IDEHPRINT_LONG_I=fornext_value6119;
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24235,12782,"ide_methods.bas");}while(r);
-S_52154:;
-if(qbevent){evnt(24235,12783,"ide_methods.bas");if(r)goto S_52154;}
-S_52155:;
-if (((*_FUNC_IDESAVENOW_LONG_RESULT==( 1 )))||is_error_pending()){
-if(qbevent){evnt(24235,12784,"ide_methods.bas");if(r)goto S_52155;}
-do{
-qbs_set(_FUNC_IDESAVENOW_STRING_IDESAVENOW,qbs_new_txt_len("Y",1));
-qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24235,12784,"ide_methods.bas");}while(r);
-sc_ec_374_end:;
-goto sc_5938_end;
+if (fornext_step_negative6119){
+if (fornext_value6119<fornext_finalvalue6119) break;
+}else{
+if (fornext_value6119>fornext_finalvalue6119) break;
 }
-S_52157:;
-if (((*_FUNC_IDESAVENOW_LONG_RESULT==( 2 )))||is_error_pending()){
-if(qbevent){evnt(24235,12785,"ide_methods.bas");if(r)goto S_52157;}
+fornext_error6119:;
+if(qbevent){evnt(25769,12047,"ide_methods.bas");if(r)goto S_53018;}
 do{
-qbs_set(_FUNC_IDESAVENOW_STRING_IDESAVENOW,qbs_new_txt_len("N",1));
+qbs_set(_SUB_IDEHPRINT_STRING_C,func_mid(_SUB_IDEHPRINT_STRING_A,*_SUB_IDEHPRINT_LONG_I, 1 ,0|1));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24235,12785,"ide_methods.bas");}while(r);
-sc_ec_375_end:;
-goto sc_5938_end;
-}
-S_52159:;
-if (((*_FUNC_IDESAVENOW_LONG_RESULT==( 0 ))||(*_FUNC_IDESAVENOW_LONG_RESULT==( 3 )))||is_error_pending()){
-if(qbevent){evnt(24235,12786,"ide_methods.bas");if(r)goto S_52159;}
+if(!qbevent)break;evnt(25769,12048,"ide_methods.bas");}while(r);
+S_53020:;
+if ((qbs_cleanup(qbs_tmp_base,qbs_equal(_SUB_IDEHPRINT_STRING_C,qbs_new_txt_len("#",1))))||is_error_pending()){
+if(qbevent){evnt(25769,12049,"ide_methods.bas");if(r)goto S_53020;}
+S_53021:;
+if ((*__LONG_IDEHL)||is_error_pending()){
+if(qbevent){evnt(25769,12050,"ide_methods.bas");if(r)goto S_53021;}
 do{
-qbs_set(_FUNC_IDESAVENOW_STRING_IDESAVENOW,qbs_new_txt_len("C",1));
-qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24235,12786,"ide_methods.bas");}while(r);
-sc_ec_376_end:;
-goto sc_5938_end;
+qbg_sub_color( 15 , 7 ,NULL,NULL,3);
+if(!qbevent)break;evnt(25769,12050,"ide_methods.bas");}while(r);
 }
-sc_5938_end:;
+}else{
+do{
+tqbs=qbs_new(0,0);
+qbs_set(tqbs,_SUB_IDEHPRINT_STRING_C);
+if (is_error_pending()) goto skip6121;
+makefit(tqbs);
+qbs_print(tqbs,0);
+skip6121:
+qbs_free(tqbs);
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25769,12052,"ide_methods.bas");}while(r);
+do{
+qbg_sub_color(*_SUB_IDEHPRINT_LONG_DC, 7 ,NULL,NULL,3);
+if(!qbevent)break;evnt(25769,12052,"ide_methods.bas");}while(r);
+}
+fornext_continue_6118:;
+}
+fornext_exit_6118:;
 exit_subfunc:;
 free_mem_lock(sf_mem_lock);
 #include "free302.txt"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
 cmem_sp=tmp_cmem_sp;
-qbs_maketmp(_FUNC_IDESAVENOW_STRING_IDESAVENOW);return _FUNC_IDESAVENOW_STRING_IDESAVENOW;
 }

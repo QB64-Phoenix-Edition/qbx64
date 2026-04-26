@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:27}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:41:54}}
 {{DISPLAYTITLE:_BRIGHTNESS32}}
 The [[_BRIGHTNESS32]] function returns the brightness value ([https://www.learnui.design/blog/the-hsb-color-system-practicioners-primer.html HSB colorspace]) of a given 32-bit ''ARGB'' color.
 

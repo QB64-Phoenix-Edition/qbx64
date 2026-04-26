@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:11}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:41:45}}
 {| align="center"
 |  __TOC__
 |}
@@ -33,13 +33,13 @@ The original Repository [https://github.com/galleondragon/qb64 Galleon] (2013-20
           <nowiki>|</nowiki>
 The QB64Team Repository [https://github.com/QB64Team/qb64 QB64Team] (2019-2022) v1.4 to v2.0.2
           <nowiki>|</nowiki>                   <nowiki>|</nowiki>
-          <nowiki>|</nowiki>     The QB64Official Repository [https://github.com/QB64Official/qb64 QB64Official] (2022-Today?) v2.1 (then stuck)
+          <nowiki>|</nowiki>     The QB64Official Repository [https://github.com/QB64Official/qb64 QB64Official] (2022-2023) v2.1 (then got stuck)
           <nowiki>|</nowiki>
-The Phoenix Edition Repository [https://github.com/QB64-Phoenix-Edition/QB64pe Phoenix Edition] (2022-Today) v3.0.0 - v4.1.0++ (and active)
+The Phoenix Edition Repository [https://github.com/QB64-Phoenix-Edition/QB64pe Phoenix Edition] (2022-Today) v3.0.0 - v4.4.0++ (and active)
 {{FixedEnd}}
 As you can see both, the '''QB64Official''' and the '''Phoenix Edition''', forked off the '''QB64Team''' repository and hence continued development from it's last released v2.0.2 version. The reason for the '''Phoenix Edition''' to label its first major release v3.0.0 is just to avoid overlapping with the existing v1.0 to v2.0.2 releases of the former repositories and not (as some bad voices mentioned in the Forum and Discord) to beat out the '''QB64Official''' release v2.1, which came in fact two weeks later than Phoenix's v3.0.0 release.
 
-Obviously with eight beta releases and already twentytwo major releases in the repository since its start in April 2022 (by the time of this writing), the '''Phoenix Edition''' is now far ahead of the '''QB64Official''' v2.1, with lots of bug fixes and useful enhancements which you can review in the [https://github.com/QB64-Phoenix-Edition/QB64pe/releases release notes] and in the [[Change Logs - By released Versions|related Wiki pages]]. All active developers, some from former repositories and some new ones, have gathered in the '''Phoenix Edition''' repository now.
+Obviously with eight beta releases and already twenty-five major releases in the repository since its start in April 2022 (by the time of this writing), the '''Phoenix Edition''' is now far ahead of the '''QB64Official''' v2.1, with lots of bug fixes and useful enhancements which you can review in the [https://github.com/QB64-Phoenix-Edition/QB64pe/releases release notes] and in the [[Change Logs - By released Versions|related Wiki pages]]. All active developers, some from former repositories and some new ones, have gathered in the '''Phoenix Edition''' repository now.
 
 So you see, just choosing the word "official" and paying big money for the domain "QB64.com" doesn't necessarily mean that they're on the way to success, it just attracts more search bots and gives more results on Google. Should '''QB64Official''' ever resume to active development in the future, then I doubt they can become a serious competitor to the '''Phoenix Edition''' anymore.
 
@@ -213,7 +213,7 @@ A: Yes! Just type QB64pe '''-?''' at the command prompt to see a list of availab
 :*The '''-z''' option does not open the IDE and does not create an executable file, it performs the first compile pass only (syntax checking and generate C code), so it can be used to scan your program for errors.
 
 {{FixedStart}}
-QB64-PE Compiler V4.3.0
+QB64-PE Compiler V4.5.0
 
 USAGE: qb64pe [options] <source file> [-o <output file>]
 

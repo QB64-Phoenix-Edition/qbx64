@@ -1,6 +1,4 @@
-if(oldstr6812){
-if(oldstr6812->fixed)qbs_set(oldstr6812,_FUNC_SAVEFILE_STRING_IDEOPENFILE);
-qbs_free(_FUNC_SAVEFILE_STRING_IDEOPENFILE);
+if(oldstr7031){
+if(oldstr7031->fixed)qbs_set(oldstr7031,_SUB_CLEANSUBNAME_STRING_N);
+qbs_free(_SUB_CLEANSUBNAME_STRING_N);
 }
-qbs_free(_FUNC_SAVEFILE_STRING_F);
-qbs_free(_FUNC_SAVEFILE_STRING_PATH);

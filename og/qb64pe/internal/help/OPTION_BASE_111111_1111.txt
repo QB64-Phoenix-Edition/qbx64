@@ -1,6 +1,6 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:07:10}}
-The [[OPTION BASE]] statement is used to set the default lower bound of arrays.
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:58}}
+The '''OPTION BASE''' statement is used to set the default lower bound of arrays.
 
 
 {{PageSyntax}}
@@ -9,37 +9,54 @@ The [[OPTION BASE]] statement is used to set the default lower bound of arrays.
 
 {{PageDescription}}
 * This statement affects array declarations where the lower bound of a dimension is not specified.
-* When used, [[OPTION BASE]] must come before any array declarations ([[DIM]]) to be affected.
-* By default, the lower bound for arrays is zero, and may be changed to one using the statement.
-* Otherwise, arrays will be dimensioned from element 0 if you DIM just the upper bounds.
-* You can also set other array boundaries by using [[TO]] in the DIM declaration such as {{InlineCode}}DIM array(5 TO 10){{InlineCodeEnd}}
+* When used, '''OPTION BASE''' must be placed '''before''' any array declarations ([[DIM]] or [[REDIM]]) and/or [[TYPE]]s which are defining arrys in it, best place is the first line of your program.
+* By default, the lower bound for arrays is zero(0), and may be changed to one(1) using this statement.
+* Otherwise, arrays will be dimensioned from element 0 if you [[DIM]] just the upper bounds.
+* You can also set other array boundaries by using [[TO]] in the [[DIM]] declaration such as {{InlineCode}}{{Cl|DIM}} array({{Text|5|#F580B1}} {{Cl|TO}} {{Text|10|#F580B1}}){{InlineCodeEnd}}
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''all'''
+File:Qbpe.png|'''all'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
 
 
 {{PageExamples}}
-''Example 1:'' Set the default lower bound for array declarations to one.
+;Example 1: Set the default lower bound for array declarations to one.
 {{CodeStart}}
-{{Cl|OPTION BASE}} 1
+{{Cl|OPTION BASE}} {{Text|1|#F580B1}}
 
-' Declare a 5-element one-dimensional array with element indexes of one through five.
-{{Cl|DIM}} array(5) {{Cl|AS}} {{Cl|INTEGER}}
+{{Text|<nowiki>' Declare a 5-element one-dimensional array with element indexes of one through five.</nowiki>|#919191}}
+{{Cl|DIM}} array({{Text|5|#F580B1}}) {{Cl|AS}} {{Cl|INTEGER}}
 
 {{Cl|PRINT}} {{Cl|LBOUND}}(array)
 {{CodeEnd}}
-{{OutputStart}} 1{{OutputEnd}}
+{{OutputStart}}
+ 1
+{{OutputEnd}}
 
+----
 
-''Example 2:'' Set the default lower bound for array declarations to zero.
+;Example 2: Set the default lower bound for array declarations to zero.
 {{CodeStart}}
-{{Cl|OPTION BASE}} 0
+{{Cl|OPTION BASE}} {{Text|0|#F580B1}}
 
-' Declare an 18-element two-dimensional array with element indexes of zero through two
-' for the first dimension, and 10 through 15 for the second dimension.
-{{Cl|DIM}} array(2, 10 to 15) {{Cl|AS}} {{Cl|INTEGER}}
+{{Text|<nowiki>' Declare an 18-element two-dimensional array with element indexes of zero through two</nowiki>|#919191}}
+{{Text|<nowiki>' for the first dimension, and 10 through 15 for the second dimension.</nowiki>|#919191}}
+{{Cl|DIM}} array({{Text|2|#F580B1}}, {{Text|10|#F580B1}} {{Cl|TO}} {{Text|15|#F580B1}}) {{Cl|AS}} {{Cl|INTEGER}}
 
-{{Cl|PRINT}} {{Cl|LBOUND}}(array, 1)
-{{Cl|PRINT}} {{Cl|LBOUND}}(array, 2)
+{{Cl|PRINT}} {{Cl|LBOUND}}(array, {{Text|1|#F580B1}})
+{{Cl|PRINT}} {{Cl|LBOUND}}(array, {{Text|2|#F580B1}})
 {{CodeEnd}}
-{{OutputStart}} 0
+{{OutputStart}}
+ 0
  10
 {{OutputEnd}}
 

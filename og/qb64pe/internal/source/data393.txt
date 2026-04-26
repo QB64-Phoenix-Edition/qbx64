@@ -1,32 +1,36 @@
-qbs *_FUNC__DECODEURL_STRING__DECODEURL=NULL;
-if (!_FUNC__DECODEURL_STRING__DECODEURL)_FUNC__DECODEURL_STRING__DECODEURL=qbs_new(0,0);
-qbs*oldstr7247=NULL;
-if(_FUNC__DECODEURL_STRING__URL->tmp||_FUNC__DECODEURL_STRING__URL->fixed||_FUNC__DECODEURL_STRING__URL->readonly){
-oldstr7247=_FUNC__DECODEURL_STRING__URL;
-if (oldstr7247->cmem_descriptor){
-_FUNC__DECODEURL_STRING__URL=qbs_new_cmem(oldstr7247->len,0);
+qbs *_FUNC_WIKISAFENAME_STRING_WIKISAFENAME=NULL;
+if (!_FUNC_WIKISAFENAME_STRING_WIKISAFENAME)_FUNC_WIKISAFENAME_STRING_WIKISAFENAME=qbs_new(0,0);
+qbs*oldstr7349=NULL;
+if(_FUNC_WIKISAFENAME_STRING_PAGE->tmp||_FUNC_WIKISAFENAME_STRING_PAGE->fixed||_FUNC_WIKISAFENAME_STRING_PAGE->readonly){
+oldstr7349=_FUNC_WIKISAFENAME_STRING_PAGE;
+if (oldstr7349->cmem_descriptor){
+_FUNC_WIKISAFENAME_STRING_PAGE=qbs_new_cmem(oldstr7349->len,0);
 }else{
-_FUNC__DECODEURL_STRING__URL=qbs_new(oldstr7247->len,0);
+_FUNC_WIKISAFENAME_STRING_PAGE=qbs_new(oldstr7349->len,0);
 }
-memcpy(_FUNC__DECODEURL_STRING__URL->chr,oldstr7247->chr,oldstr7247->len);
+memcpy(_FUNC_WIKISAFENAME_STRING_PAGE->chr,oldstr7349->chr,oldstr7349->len);
 }
-qbs *_FUNC__DECODEURL_STRING__TMP=NULL;
-if (!_FUNC__DECODEURL_STRING__TMP)_FUNC__DECODEURL_STRING__TMP=qbs_new(0,0);
-int16 *_FUNC__DECODEURL_INTEGER__P=NULL;
-if(_FUNC__DECODEURL_INTEGER__P==NULL){
-_FUNC__DECODEURL_INTEGER__P=(int16*)mem_static_malloc(2);
-*_FUNC__DECODEURL_INTEGER__P=0;
+qbs *_FUNC_WIKISAFENAME_STRING_EXT=NULL;
+if (!_FUNC_WIKISAFENAME_STRING_EXT)_FUNC_WIKISAFENAME_STRING_EXT=qbs_new(0,0);
+byte_element_struct *byte_element_7350=NULL;
+if (!byte_element_7350){
+if ((mem_static_pointer+=12)<mem_static_limit) byte_element_7350=(byte_element_struct*)(mem_static_pointer-12); else byte_element_7350=(byte_element_struct*)mem_static_malloc(12);
 }
-int16 *_FUNC__DECODEURL_INTEGER__A=NULL;
-if(_FUNC__DECODEURL_INTEGER__A==NULL){
-_FUNC__DECODEURL_INTEGER__A=(int16*)mem_static_malloc(2);
-*_FUNC__DECODEURL_INTEGER__A=0;
+int32 *_FUNC_WIKISAFENAME_LONG_I=NULL;
+if(_FUNC_WIKISAFENAME_LONG_I==NULL){
+_FUNC_WIKISAFENAME_LONG_I=(int32*)mem_static_malloc(4);
+*_FUNC_WIKISAFENAME_LONG_I=0;
 }
-int32 fornext_value7249;
-int32 fornext_finalvalue7249;
-int32 fornext_step7249;
-uint8 fornext_step_negative7249;
-byte_element_struct *byte_element_7250=NULL;
-if (!byte_element_7250){
-if ((mem_static_pointer+=12)<mem_static_limit) byte_element_7250=(byte_element_struct*)(mem_static_pointer-12); else byte_element_7250=(byte_element_struct*)mem_static_malloc(12);
+int64 fornext_value7352;
+int64 fornext_finalvalue7352;
+int64 fornext_step7352;
+uint8 fornext_step_negative7352;
+byte_element_struct *byte_element_7353=NULL;
+if (!byte_element_7353){
+if ((mem_static_pointer+=12)<mem_static_limit) byte_element_7353=(byte_element_struct*)(mem_static_pointer-12); else byte_element_7353=(byte_element_struct*)mem_static_malloc(12);
+}
+int32 *_FUNC_WIKISAFENAME_LONG_C=NULL;
+if(_FUNC_WIKISAFENAME_LONG_C==NULL){
+_FUNC_WIKISAFENAME_LONG_C=(int32*)mem_static_malloc(4);
+*_FUNC_WIKISAFENAME_LONG_C=0;
 }

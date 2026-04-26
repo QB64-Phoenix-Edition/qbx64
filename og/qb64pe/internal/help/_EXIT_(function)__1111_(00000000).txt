@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:08}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:15}}
 {{DISPLAYTITLE:_EXIT (function)}}
 The [[_EXIT]] function prevents the user from closing a program and indicates if a user has clicked the close button in the window title ('''X''' button) or used CTRL + BREAK.
 

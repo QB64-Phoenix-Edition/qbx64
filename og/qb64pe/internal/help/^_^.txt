@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:08:19}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:44:32}}
 The '''^''' operation raises a numerical value to an exponential value expressing how many times the value is multiplied by itself.
 
 

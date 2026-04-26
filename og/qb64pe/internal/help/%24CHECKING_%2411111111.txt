@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:31}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:41:56}}
 The [[$CHECKING]] metacommand turns C++ event checking ON or OFF.
 
 

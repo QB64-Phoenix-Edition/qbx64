@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:06:22}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:30}}
 '''DOUBLE''' variables are 64-bits floating point numerical values up to sixteen digits precision ([[Wikipedia:Double-precision_floating-point_format|see IEEE 754 Double precision]]).
 
 

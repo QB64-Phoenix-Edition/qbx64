@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:06:00}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:18}}
 The [[ATN]] or arctangent function returns the angle in radians of a numerical [[TAN|tangent]] value.
 
 

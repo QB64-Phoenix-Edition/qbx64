@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:05:15}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:53}}
 {{DISPLAYTITLE:_ROL}}
 The [[_ROL]] function is used to rotate the bits of a numerical value to the left. A rotation (or circular shift) is an operation similar to shift ([[_SHL]] and [[_SHR]]) except that the bits that fall off at one end are put back to the other end.
 

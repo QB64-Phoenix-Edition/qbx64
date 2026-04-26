@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:06:38}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:40}}
 The [[IMP]] logical operator converts the result of two comparative values and returns a bit result.
 
 

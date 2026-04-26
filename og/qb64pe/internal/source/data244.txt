@@ -1,5 +1,18 @@
-int8 *_FUNC_TYPE_ISINTEGRAL_BYTE_TYPE_ISINTEGRAL=NULL;
-if(_FUNC_TYPE_ISINTEGRAL_BYTE_TYPE_ISINTEGRAL==NULL){
-_FUNC_TYPE_ISINTEGRAL_BYTE_TYPE_ISINTEGRAL=(int8*)mem_static_malloc(1);
-*_FUNC_TYPE_ISINTEGRAL_BYTE_TYPE_ISINTEGRAL=0;
+int32 *_SUB_DUMP_UDTS_LONG_FH=NULL;
+if(_SUB_DUMP_UDTS_LONG_FH==NULL){
+_SUB_DUMP_UDTS_LONG_FH=(int32*)mem_static_malloc(4);
+*_SUB_DUMP_UDTS_LONG_FH=0;
 }
+int32 *_SUB_DUMP_UDTS_LONG_I=NULL;
+if(_SUB_DUMP_UDTS_LONG_I==NULL){
+_SUB_DUMP_UDTS_LONG_I=(int32*)mem_static_malloc(4);
+*_SUB_DUMP_UDTS_LONG_I=0;
+}
+int64 fornext_value4594;
+int64 fornext_finalvalue4594;
+int64 fornext_step4594;
+uint8 fornext_step_negative4594;
+int64 fornext_value4598;
+int64 fornext_finalvalue4598;
+int64 fornext_step4598;
+uint8 fornext_step_negative4598;

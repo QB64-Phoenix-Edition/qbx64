@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:45}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:36}}
 {{DISPLAYTITLE:_MESSAGEBOX}}
 The '''_MESSAGEBOX''' statement displays a message dialog box, which presents a message to the user.
 
@@ -21,7 +21,16 @@ The '''_MESSAGEBOX''' statement displays a message dialog box, which presents a 
 
 
 {{PageAvailability}}
-* '''QB64-PE v3.4.0 and up'''
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''none'''
+File:Qbpe.png|'''v3.4.0'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
 
 
 {{PageExamples}}

@@ -1,20 +1,16 @@
-qbs*oldstr3758=NULL;
-if(_SUB_PUSHELEMENT_STRING_A->tmp||_SUB_PUSHELEMENT_STRING_A->fixed||_SUB_PUSHELEMENT_STRING_A->readonly){
-oldstr3758=_SUB_PUSHELEMENT_STRING_A;
-if (oldstr3758->cmem_descriptor){
-_SUB_PUSHELEMENT_STRING_A=qbs_new_cmem(oldstr3758->len,0);
+qbs *_FUNC_FIXDIRECTORYNAME_STRING_FIXDIRECTORYNAME=NULL;
+if (!_FUNC_FIXDIRECTORYNAME_STRING_FIXDIRECTORYNAME)_FUNC_FIXDIRECTORYNAME_STRING_FIXDIRECTORYNAME=qbs_new(0,0);
+qbs*oldstr3977=NULL;
+if(_FUNC_FIXDIRECTORYNAME_STRING_DIR_NAME->tmp||_FUNC_FIXDIRECTORYNAME_STRING_DIR_NAME->fixed||_FUNC_FIXDIRECTORYNAME_STRING_DIR_NAME->readonly){
+oldstr3977=_FUNC_FIXDIRECTORYNAME_STRING_DIR_NAME;
+if (oldstr3977->cmem_descriptor){
+_FUNC_FIXDIRECTORYNAME_STRING_DIR_NAME=qbs_new_cmem(oldstr3977->len,0);
 }else{
-_SUB_PUSHELEMENT_STRING_A=qbs_new(oldstr3758->len,0);
+_FUNC_FIXDIRECTORYNAME_STRING_DIR_NAME=qbs_new(oldstr3977->len,0);
 }
-memcpy(_SUB_PUSHELEMENT_STRING_A->chr,oldstr3758->chr,oldstr3758->len);
+memcpy(_FUNC_FIXDIRECTORYNAME_STRING_DIR_NAME->chr,oldstr3977->chr,oldstr3977->len);
 }
-qbs*oldstr3759=NULL;
-if(_SUB_PUSHELEMENT_STRING_B->tmp||_SUB_PUSHELEMENT_STRING_B->fixed||_SUB_PUSHELEMENT_STRING_B->readonly){
-oldstr3759=_SUB_PUSHELEMENT_STRING_B;
-if (oldstr3759->cmem_descriptor){
-_SUB_PUSHELEMENT_STRING_B=qbs_new_cmem(oldstr3759->len,0);
-}else{
-_SUB_PUSHELEMENT_STRING_B=qbs_new(oldstr3759->len,0);
-}
-memcpy(_SUB_PUSHELEMENT_STRING_B->chr,oldstr3759->chr,oldstr3759->len);
+byte_element_struct *byte_element_3978=NULL;
+if (!byte_element_3978){
+if ((mem_static_pointer+=12)<mem_static_limit) byte_element_3978=(byte_element_struct*)(mem_static_pointer-12); else byte_element_3978=(byte_element_struct*)mem_static_malloc(12);
 }

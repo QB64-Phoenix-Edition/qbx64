@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:05:08}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:49}}
 {{DISPLAYTITLE:_RED}}
 The [[_RED]] function returns the palette index or the red component intensity of a 32-bit image color.
 

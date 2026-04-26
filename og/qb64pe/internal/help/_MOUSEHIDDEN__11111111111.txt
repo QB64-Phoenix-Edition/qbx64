@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:48}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:38}}
 {{DISPLAYTITLE: _MOUSEHIDDEN}}
 The '''_MOUSEHIDDEN''' function returns a boolean value according to the current mouse cursor state (hidden or visible).
 

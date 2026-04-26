@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:32}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:41:57}}
 {{DISPLAYTITLE:_CLAMP}}
 The '''_CLAMP''' function forces the given numeric value into a specific range, returning either the given value as is, or the closest boundary if the range is exceeded.
 
@@ -10,9 +10,9 @@ The '''_CLAMP''' function forces the given numeric value into a specific range, 
 
 {{PageParameters}}
 * {{Parameter|value}} is the number to clamp, any integer or floating point type is supported.
-* {{Parameter|minVal}} is the minimum range bondary, any integer or floating point type is supported.
-* {{Parameter|maxVal}} is the maximum range bondary, any integer or floating point type is supported.
-* {{Parameter|clamped}} is the clamped number. The [[Variable Types|type]] depends on the returned value and will be a best fit without losing precision (see Availability notes below).
+* {{Parameter|minVal}} is the minimum range boundary, any integer or floating point type is supported.
+* {{Parameter|maxVal}} is the maximum range boundary, any integer or floating point type is supported.
+* {{Parameter|clamped}} is the clamped number. The [[Variable Types|type]] depends on the returned value and will be a best fit without losing precision (see [[#Availability|Availability]] notes below).
 
 
 {{PageDescription}}

@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:33}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:41:57}}
 {{DISPLAYTITLE:_CLEARCOLOR}}
 The [[_CLEARCOLOR]] statement sets a specific color to be treated as transparent when an image is later put (via [[_PUTIMAGE]]) onto another image.
 
@@ -21,6 +21,20 @@ The [[_CLEARCOLOR]] statement sets a specific color to be treated as transparent
 * In the second syntax, transparency is disabled for color modes using a palette.
 * '''Note:''' [[_SETALPHA]] can affect any _CLEARCOLOR alpha setting within the color range set.
 * '''NOTE: 32 bit [[_NEWIMAGE]] screen page backgrounds are transparent black or [[_ALPHA]] 0. Use [[_DONTBLEND]] or [[CLS]] for opaque.'''
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''v0.934'''
+File:Qbpe.png|'''all'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+* Text (SCREEN 0) surface support was added in '''QB64-PE v4.5.0'''.
 
 
 {{PageExamples}}
@@ -93,6 +107,7 @@ a& = {{Text|0|#F580B1}}: d = {{Text|1|#F580B1}}
 * [[_CLEARCOLOR (function)]]
 * [[_SETALPHA]] {{Text|(sets transparency level)}}
 * [[_ALPHA]], [[_ALPHA32]] {{Text|(read functions)}}
+* [[_PUTIMAGE]]
 * [[Images]], [[Creating Sprite Masks]]
 
 

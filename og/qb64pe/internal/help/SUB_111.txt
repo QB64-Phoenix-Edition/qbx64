@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:07:51}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:44:18}}
 A '''SUB''' procedure is a procedure within a program that can calculate and return multiple parameter values just like a full program.
 
 

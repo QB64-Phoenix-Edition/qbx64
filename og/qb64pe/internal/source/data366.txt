@@ -1,28 +1,14 @@
-qbs*oldstr6787=NULL;
-if(_SUB_INSERTATCURSOR_STRING_TEMPK->tmp||_SUB_INSERTATCURSOR_STRING_TEMPK->fixed||_SUB_INSERTATCURSOR_STRING_TEMPK->readonly){
-oldstr6787=_SUB_INSERTATCURSOR_STRING_TEMPK;
-if (oldstr6787->cmem_descriptor){
-_SUB_INSERTATCURSOR_STRING_TEMPK=qbs_new_cmem(oldstr6787->len,0);
+qbs*oldstr7027=NULL;
+if(_SUB_UPDATEMENUHELPLINE_STRING_A->tmp||_SUB_UPDATEMENUHELPLINE_STRING_A->fixed||_SUB_UPDATEMENUHELPLINE_STRING_A->readonly){
+oldstr7027=_SUB_UPDATEMENUHELPLINE_STRING_A;
+if (oldstr7027->cmem_descriptor){
+_SUB_UPDATEMENUHELPLINE_STRING_A=qbs_new_cmem(oldstr7027->len,0);
 }else{
-_SUB_INSERTATCURSOR_STRING_TEMPK=qbs_new(oldstr6787->len,0);
+_SUB_UPDATEMENUHELPLINE_STRING_A=qbs_new(oldstr7027->len,0);
 }
-memcpy(_SUB_INSERTATCURSOR_STRING_TEMPK->chr,oldstr6787->chr,oldstr6787->len);
+memcpy(_SUB_UPDATEMENUHELPLINE_STRING_A->chr,oldstr7027->chr,oldstr7027->len);
 }
-qbs *_SUB_INSERTATCURSOR_STRING_A=NULL;
-if (!_SUB_INSERTATCURSOR_STRING_A)_SUB_INSERTATCURSOR_STRING_A=qbs_new(0,0);
-byte_element_struct *byte_element_6788=NULL;
-if (!byte_element_6788){
-if ((mem_static_pointer+=12)<mem_static_limit) byte_element_6788=(byte_element_struct*)(mem_static_pointer-12); else byte_element_6788=(byte_element_struct*)mem_static_malloc(12);
-}
-byte_element_struct *byte_element_6789=NULL;
-if (!byte_element_6789){
-if ((mem_static_pointer+=12)<mem_static_limit) byte_element_6789=(byte_element_struct*)(mem_static_pointer-12); else byte_element_6789=(byte_element_struct*)mem_static_malloc(12);
-}
-byte_element_struct *byte_element_6790=NULL;
-if (!byte_element_6790){
-if ((mem_static_pointer+=12)<mem_static_limit) byte_element_6790=(byte_element_struct*)(mem_static_pointer-12); else byte_element_6790=(byte_element_struct*)mem_static_malloc(12);
-}
-byte_element_struct *byte_element_6791=NULL;
-if (!byte_element_6791){
-if ((mem_static_pointer+=12)<mem_static_limit) byte_element_6791=(byte_element_struct*)(mem_static_pointer-12); else byte_element_6791=(byte_element_struct*)mem_static_malloc(12);
+byte_element_struct *byte_element_7028=NULL;
+if (!byte_element_7028){
+if ((mem_static_pointer+=12)<mem_static_limit) byte_element_7028=(byte_element_struct*)(mem_static_pointer-12); else byte_element_7028=(byte_element_struct*)mem_static_malloc(12);
 }

@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:12}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:41:46}}
 {{DISPLAYTITLE:_ACOS}}
 The [[_ACOS]] function returns the angle measured in radians based on an input [[COS]]ine value ranging from -1 to 1.
 

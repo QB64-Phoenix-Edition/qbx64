@@ -594,6 +594,33 @@ SUB reginternal
     regid
 
     clearid
+    id.n = "_CompileDate"
+    id.musthave = "$"
+    id.subfunc = 1
+    id.callname = "func__compdate"
+    id.ret = STRINGTYPE - ISPOINTER
+    id.hr_syntax = "_COMPILEDATE$"
+    regid
+
+    clearid
+    id.n = "_CompileTime"
+    id.musthave = "$"
+    id.subfunc = 1
+    id.callname = "func__comptime"
+    id.ret = STRINGTYPE - ISPOINTER
+    id.hr_syntax = "_COMPILETIME$"
+    regid
+
+    clearid
+    id.n = "_CompilerVersion"
+    id.musthave = "$"
+    id.subfunc = 1
+    id.callname = "func__compvers"
+    id.ret = STRINGTYPE - ISPOINTER
+    id.hr_syntax = "_COMPILERVERSION$"
+    regid
+
+    clearid
     id.n = "_Title"
     id.musthave = "$"
     id.subfunc = 1
@@ -643,8 +670,8 @@ SUB reginternal
     clearid
     id.n = "_WindowHandle"
     id.subfunc = 1
-    id.callname = "func__handle"
-    id.ret = INTEGER64TYPE - ISPOINTER
+    id.callname = "func__windowhandle"
+    id.ret = UOFFSETTYPE - ISPOINTER
     id.hr_syntax = "_WINDOWHANDLE"
     regid
 
@@ -3278,10 +3305,10 @@ SUB reginternal
     id.n = "Color"
     id.subfunc = 2
     id.callname = "qbg_sub_color"
-    id.args = 3
-    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
-    id.specialformat = "[?][,[?][,?]]"
-    id.hr_syntax = "COLOR [foreground&][, background&]"
+    id.args = 4
+    id.arg = MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER) + MKL$(LONGTYPE - ISPOINTER)
+    id.specialformat = "[?][,[?][,[?][,?]]]"
+    id.hr_syntax = "COLOR [foreground&][, background&][, , destHandle&]"
     regid
 
     clearid
@@ -3732,7 +3759,7 @@ SUB reginternal
     clearid
     id.n = "_DesktopHeight"
     id.subfunc = 1
-    id.callname = "func_screenheight"
+    id.callname = "func__desktopheight"
     id.args = 0
     id.ret = LONGTYPE - ISPOINTER
     id.hr_syntax = "_DESKTOPHEIGHT"
@@ -3741,7 +3768,7 @@ SUB reginternal
     clearid
     id.n = "_DesktopWidth"
     id.subfunc = 1
-    id.callname = "func_screenwidth"
+    id.callname = "func__desktopwidth"
     id.args = 0
     id.ret = LONGTYPE - ISPOINTER
     id.hr_syntax = "_DESKTOPWIDTH"

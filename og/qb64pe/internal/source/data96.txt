@@ -1,31 +1,31 @@
-qbs *_FUNC_GETELEMENT_STRING_GETELEMENT=NULL;
-if (!_FUNC_GETELEMENT_STRING_GETELEMENT)_FUNC_GETELEMENT_STRING_GETELEMENT=qbs_new(0,0);
-qbs*oldstr3750=NULL;
-if(_FUNC_GETELEMENT_STRING_A->tmp||_FUNC_GETELEMENT_STRING_A->fixed||_FUNC_GETELEMENT_STRING_A->readonly){
-oldstr3750=_FUNC_GETELEMENT_STRING_A;
-if (oldstr3750->cmem_descriptor){
-_FUNC_GETELEMENT_STRING_A=qbs_new_cmem(oldstr3750->len,0);
+qbs*oldstr3963=NULL;
+if(_SUB_PATH_SLASH_CORRECT_STRING_A->tmp||_SUB_PATH_SLASH_CORRECT_STRING_A->fixed||_SUB_PATH_SLASH_CORRECT_STRING_A->readonly){
+oldstr3963=_SUB_PATH_SLASH_CORRECT_STRING_A;
+if (oldstr3963->cmem_descriptor){
+_SUB_PATH_SLASH_CORRECT_STRING_A=qbs_new_cmem(oldstr3963->len,0);
 }else{
-_FUNC_GETELEMENT_STRING_A=qbs_new(oldstr3750->len,0);
+_SUB_PATH_SLASH_CORRECT_STRING_A=qbs_new(oldstr3963->len,0);
 }
-memcpy(_FUNC_GETELEMENT_STRING_A->chr,oldstr3750->chr,oldstr3750->len);
+memcpy(_SUB_PATH_SLASH_CORRECT_STRING_A->chr,oldstr3963->chr,oldstr3963->len);
 }
-int32 *_FUNC_GETELEMENT_LONG_P=NULL;
-if(_FUNC_GETELEMENT_LONG_P==NULL){
-_FUNC_GETELEMENT_LONG_P=(int32*)mem_static_malloc(4);
-*_FUNC_GETELEMENT_LONG_P=0;
+int32 *_SUB_PATH_SLASH_CORRECT_LONG_X=NULL;
+if(_SUB_PATH_SLASH_CORRECT_LONG_X==NULL){
+_SUB_PATH_SLASH_CORRECT_LONG_X=(int32*)mem_static_malloc(4);
+*_SUB_PATH_SLASH_CORRECT_LONG_X=0;
 }
-int32 *_FUNC_GETELEMENT_LONG_N=NULL;
-if(_FUNC_GETELEMENT_LONG_N==NULL){
-_FUNC_GETELEMENT_LONG_N=(int32*)mem_static_malloc(4);
-*_FUNC_GETELEMENT_LONG_N=0;
+int64 fornext_value3965;
+int64 fornext_finalvalue3965;
+int64 fornext_step3965;
+uint8 fornext_step_negative3965;
+byte_element_struct *byte_element_3966=NULL;
+if (!byte_element_3966){
+if ((mem_static_pointer+=12)<mem_static_limit) byte_element_3966=(byte_element_struct*)(mem_static_pointer-12); else byte_element_3966=(byte_element_struct*)mem_static_malloc(12);
 }
-int32 *_FUNC_GETELEMENT_LONG_I=NULL;
-if(_FUNC_GETELEMENT_LONG_I==NULL){
-_FUNC_GETELEMENT_LONG_I=(int32*)mem_static_malloc(4);
-*_FUNC_GETELEMENT_LONG_I=0;
-}
-byte_element_struct *byte_element_3751=NULL;
-if (!byte_element_3751){
-if ((mem_static_pointer+=12)<mem_static_limit) byte_element_3751=(byte_element_struct*)(mem_static_pointer-12); else byte_element_3751=(byte_element_struct*)mem_static_malloc(12);
+int64 fornext_value3968;
+int64 fornext_finalvalue3968;
+int64 fornext_step3968;
+uint8 fornext_step_negative3968;
+byte_element_struct *byte_element_3969=NULL;
+if (!byte_element_3969){
+if ((mem_static_pointer+=12)<mem_static_limit) byte_element_3969=(byte_element_struct*)(mem_static_pointer-12); else byte_element_3969=(byte_element_struct*)mem_static_malloc(12);
 }

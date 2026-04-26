@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:20}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:41:50}}
 {{DISPLAYTITLE:_AUTODISPLAY (function)}}
 The [[_AUTODISPLAY (function)|_AUTODISPLAY]] function returns the current display mode as true (-1) if automatic or false (0) if disabled using [[_DISPLAY]].
 

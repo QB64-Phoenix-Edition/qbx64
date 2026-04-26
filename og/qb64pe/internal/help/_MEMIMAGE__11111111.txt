@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:42}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:34}}
 {{DISPLAYTITLE:_MEMIMAGE}}
 The [[_MEMIMAGE]] function returns a [[_MEM]] value referring to an image's memory using a designated image handle.
 

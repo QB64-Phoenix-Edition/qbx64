@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:01}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:12}}
 {{DISPLAYTITLE:_DROPPEDFILE}}
 The [[_DROPPEDFILE]] function returns the list of items (files or folders) dropped in a program's window after [[_ACCEPTFILEDROP]] is enabled.
 

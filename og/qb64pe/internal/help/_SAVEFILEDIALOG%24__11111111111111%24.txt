@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:05:17}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:54}}
 {{DISPLAYTITLE:_SAVEFILEDIALOG$}}
 The '''_SAVEFILEDIALOG$''' function displays a standard dialog box that prompts the user to save a file. The returned string is an empty string ('''""''') if the user cancelled.
 
@@ -22,7 +22,16 @@ The '''_SAVEFILEDIALOG$''' function displays a standard dialog box that prompts 
 
 
 {{PageAvailability}}
-* '''QB64-PE v3.4.0 and up'''
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''none'''
+File:Qbpe.png|'''v3.4.0'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
 
 
 {{PageExamples}}

@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:04}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:13}}
 {{DISPLAYTITLE:_EMBEDDED$}}
 The '''_EMBEDDED$''' function is used to recall the data of a file which was earlier embedded into the EXE file using the [[$EMBED]] metacommand. You can roughly compare this to a [[RESTORE]] to any [[DATA]] block and then using [[READ]] to retrieve the data.
 

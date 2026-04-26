@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:58}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:10}}
 {{DISPLAYTITLE:_DISPLAY}}
 The [[_DISPLAY]] statement turns off the automatic display while only displaying the screen changes when called.
 

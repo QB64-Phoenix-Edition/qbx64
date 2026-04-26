@@ -1,8 +1,8 @@
-if(oldstr4314){
-if(oldstr4314->fixed)qbs_set(oldstr4314,_SUB_COPY_FULL_UDT_STRING_DST);
-qbs_free(_SUB_COPY_FULL_UDT_STRING_DST);
+if(oldstr4502){
+if(oldstr4502->fixed)qbs_set(oldstr4502,_FUNC_TYPNAME2TYP_STRING_T2);
+qbs_free(_FUNC_TYPNAME2TYP_STRING_T2);
 }
-if(oldstr4315){
-if(oldstr4315->fixed)qbs_set(oldstr4315,_SUB_COPY_FULL_UDT_STRING_SRC);
-qbs_free(_SUB_COPY_FULL_UDT_STRING_SRC);
-}
+qbs_free(_FUNC_TYPNAME2TYP_STRING_T);
+qbs_free(_FUNC_TYPNAME2TYP_STRING_TS);
+qbs_free(_FUNC_TYPNAME2TYP_STRING_N);
+qbs_free(_FUNC_TYPNAME2TYP_STRING_HASHNAME);

@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:21}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:41:51}}
 {{DISPLAYTITLE:_BACKGROUNDCOLOR}}
 The '''_BACKGROUNDCOLOR''' function returns the current background color for an image handle or page.
 

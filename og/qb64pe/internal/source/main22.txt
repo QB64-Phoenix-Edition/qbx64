@@ -1,4 +1,4 @@
-qbs* FUNC_VARIABLESIZE(int32*_FUNC_VARIABLESIZE_LONG_I){
+void SUB_CLOSEMAIN(){
 qbs *tqbs;
 ptrszint tmp_long;
 int32 tmp_fileno;
@@ -11,135 +11,155 @@ new_mem_lock();
 sf_mem_lock=mem_lock_tmp;
 sf_mem_lock->type=3;
 if (is_error_pending()) goto exit_subfunc;
-S_21520:;
-if ((-(*_FUNC_VARIABLESIZE_LONG_I!= -1 ))||is_error_pending()){
-if(qbevent){evnt(18344);if(r)goto S_21520;}
+S_17796:;
+if ((-(FUNC_GETRCSTATEVAR((void*)( ((char*)(__UDT_VWATCHON)) + ((0+0)) ))== 1 ))||is_error_pending()){
+if(qbevent){evnt(15348);if(r)goto S_17796;}
 do{
-SUB_GETID(_FUNC_VARIABLESIZE_LONG_I);
-if(!qbevent)break;evnt(18344);}while(r);
-}
-S_21523:;
-if ((*__LONG_ERROR_HAPPENED)||is_error_pending()){
-if(qbevent){evnt(18345);if(r)goto S_21523;}
-do{
-goto exit_subfunc;
-if(!qbevent)break;evnt(18345);}while(r);
+SUB_VWATCHADDLABEL(&(pass2617= 0 ),&(pass2618= -1 ));
+if(!qbevent)break;evnt(15348);}while(r);
 }
 do{
-*_FUNC_VARIABLESIZE_LONG_T=*(int32*)(((char*)__UDT_ID)+(536));
-if(!qbevent)break;evnt(18347);}while(r);
-S_21527:;
-if ((-(*_FUNC_VARIABLESIZE_LONG_T== 0 ))||is_error_pending()){
-if(qbevent){evnt(18347);if(r)goto S_21527;}
+SUB_XEND();
+if(!qbevent)break;evnt(15349);}while(r);
 do{
-*_FUNC_VARIABLESIZE_LONG_T=*(int32*)(((char*)__UDT_ID)+(512));
-if(!qbevent)break;evnt(18347);}while(r);
-}
-do{
-*_FUNC_VARIABLESIZE_LONG_BYTES=(*_FUNC_VARIABLESIZE_LONG_T& 511 )/  8 ;
-if(!qbevent)break;evnt(18348);}while(r);
-S_21531:;
-if ((*_FUNC_VARIABLESIZE_LONG_T&*__LONG_ISUDT)||is_error_pending()){
-if(qbevent){evnt(18350);if(r)goto S_21531;}
-do{
-*_FUNC_VARIABLESIZE_LONG_U=*_FUNC_VARIABLESIZE_LONG_T& 511 ;
-if(!qbevent)break;evnt(18351);}while(r);
-do{
-*_FUNC_VARIABLESIZE_LONG_BYTES=((int32*)(__ARRAY_LONG_UDTXSIZE[0]))[array_check((*_FUNC_VARIABLESIZE_LONG_U)-__ARRAY_LONG_UDTXSIZE[4],__ARRAY_LONG_UDTXSIZE[5])]/  8 ;
-if(!qbevent)break;evnt(18352);}while(r);
-}
-S_21535:;
-if ((*_FUNC_VARIABLESIZE_LONG_T&*__LONG_ISSTRING)||is_error_pending()){
-if(qbevent){evnt(18355);if(r)goto S_21535;}
-S_21536:;
-if ((*_FUNC_VARIABLESIZE_LONG_T&*__LONG_ISFIXEDLENGTH)||is_error_pending()){
-if(qbevent){evnt(18356);if(r)goto S_21536;}
-do{
-*_FUNC_VARIABLESIZE_LONG_BYTES=*(int32*)(((char*)__UDT_ID)+(540));
-if(!qbevent)break;evnt(18357);}while(r);
-}else{
-S_21539:;
-if ((*(int32*)(((char*)__UDT_ID)+(512)))||is_error_pending()){
-if(qbevent){evnt(18359);if(r)goto S_21539;}
-do{
-SUB_GIVE_ERROR(qbs_new_txt_len("Cannot determine size of variable-length string array",53));
+SUB_WRITEBUFLINE(&(pass2619=*__LONG_MAINTXTBUF),qbs_new_txt_len("return;",7));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(18359);}while(r);
+if(!qbevent)break;evnt(15350);}while(r);
+S_17801:;
+if ((-(FUNC_GETRCSTATEVAR((void*)( ((char*)(__UDT_VWATCHON)) + ((0+0)) ))== 1 ))||is_error_pending()){
+if(qbevent){evnt(15351);if(r)goto S_17801;}
 do{
-goto exit_subfunc;
-if(!qbevent)break;evnt(18359);}while(r);
-}
-do{
-qbs_set(_FUNC_VARIABLESIZE_STRING_VARIABLESIZE,qbs_add(qbs_add(qbs_add(FUNC_SCOPE(),qbs_new_txt_len("STRING_",7)),qbs_rtrim(qbs_new_fixed((((uint8*)__UDT_ID)+(0)),256,1))),qbs_new_txt_len("->len",5)));
+SUB_WRITEBUFLINE(&(pass2620=*__LONG_MAINTXTBUF),qbs_new_txt_len("VWATCH_SETNEXTLINE:;",20));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(18360);}while(r);
+if(!qbevent)break;evnt(15352);}while(r);
 do{
-goto exit_subfunc;
-if(!qbevent)break;evnt(18361);}while(r);
-}
-}
-S_21547:;
-if ((*(int32*)(((char*)__UDT_ID)+(512)))||is_error_pending()){
-if(qbevent){evnt(18365);if(r)goto S_21547;}
-do{
-qbs_set(_FUNC_VARIABLESIZE_STRING_N,qbs_rtrim(qbs_new_fixed((((uint8*)__UDT_ID)+(550)),256,1)));
+SUB_WRITEBUFLINE(&(pass2621=*__LONG_MAINTXTBUF),qbs_new_txt_len("switch (*__LONG_VWATCH_GOTO) {",30));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(18366);}while(r);
+if(!qbevent)break;evnt(15353);}while(r);
 do{
-qbs_set(_FUNC_VARIABLESIZE_STRING_S,qbs_add(qbs_add(qbs_add(qbs__tostr((int32)(*_FUNC_VARIABLESIZE_LONG_BYTES),NULL,0),qbs_new_txt_len("*(",2)),_FUNC_VARIABLESIZE_STRING_N),qbs_new_txt_len("[2]&1)",6)));
+SUB_WRITEBUFLINE(&(pass2622=*__LONG_MAINTXTBUF),qbs_add(qbs_add(qbs_add(qbs_new_txt_len("#include ",9),func_chr( 34 )),qbs_new_txt_len("vw_main_dispatch.txt",20)),func_chr( 34 )));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(18367);}while(r);
+if(!qbevent)break;evnt(15354);}while(r);
 do{
-*_FUNC_VARIABLESIZE_LONG_ARRAYELEMENTS=*(int16*)(((char*)__UDT_ID)+(516));
-if(!qbevent)break;evnt(18368);}while(r);
-S_21551:;
-if ((-(*_FUNC_VARIABLESIZE_LONG_ARRAYELEMENTS== -1 ))||is_error_pending()){
-if(qbevent){evnt(18368);if(r)goto S_21551;}
+SUB_WRITEBUFLINE(&(pass2623=*__LONG_MAINTXTBUF),qbs_new_txt_len("    default:",12));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(15355);}while(r);
 do{
-*_FUNC_VARIABLESIZE_LONG_ARRAYELEMENTS= 1 ;
-if(!qbevent)break;evnt(18368);}while(r);
+SUB_WRITEBUFLINE(&(pass2624=*__LONG_MAINTXTBUF),qbs_new_txt_len("        *__LONG_VWATCH_GOTO=*__LONG_VWATCH_LINENUMBER;",54));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(15356);}while(r);
+do{
+SUB_WRITEBUFLINE(&(pass2625=*__LONG_MAINTXTBUF),qbs_new_txt_len("        goto VWATCH_SETNEXTLINE;",32));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(15357);}while(r);
+do{
+SUB_WRITEBUFLINE(&(pass2626=*__LONG_MAINTXTBUF),qbs_new_txt_len("}",1));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(15358);}while(r);
+do{
+SUB_WRITEBUFLINE(&(pass2627=*__LONG_MAINTXTBUF),qbs_new_txt_len("VWATCH_SKIPLINE:;",17));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(15360);}while(r);
+do{
+SUB_WRITEBUFLINE(&(pass2628=*__LONG_MAINTXTBUF),qbs_new_txt_len("switch (*__LONG_VWATCH_GOTO) {",30));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(15361);}while(r);
+do{
+SUB_WRITEBUFLINE(&(pass2629=*__LONG_MAINTXTBUF),qbs_add(qbs_add(qbs_add(qbs_new_txt_len("#include ",9),func_chr( 34 )),qbs_new_txt_len("vw_main_skip.txt",16)),func_chr( 34 )));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(15362);}while(r);
+do{
+SUB_WRITEBUFLINE(&(pass2630=*__LONG_MAINTXTBUF),qbs_new_txt_len("}",1));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(15363);}while(r);
 }
-S_21554:;
-fornext_value2857= 1 ;
-fornext_finalvalue2857=*_FUNC_VARIABLESIZE_LONG_ARRAYELEMENTS;
-fornext_step2857= 1 ;
-if (fornext_step2857<0) fornext_step_negative2857=1; else fornext_step_negative2857=0;
-if (is_error_pending()) goto fornext_error2857;
-goto fornext_entrylabel2857;
+do{
+SUB_WRITEBUFLINE(&(pass2631=*__LONG_MAINTXTBUF),qbs_new_txt_len("}",1));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(15366);}while(r);
+do{
+SUB_WRITEBUFLINE(&(pass2632=*__LONG_RETTXTBUF),qbs_new_txt_len("}",1));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(15367);}while(r);
+do{
+SUB_WRITEBUFLINE(&(pass2633=*__LONG_RETTXTBUF),qbs_new_txt_len("}",1));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(15368);}while(r);
+do{
+SUB_WRITEBUFLINE(&(pass2634=*__LONG_RETTXTBUF),qbs_new_txt_len("error(3);",9));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(15369);}while(r);
+do{
+*_SUB_CLOSEMAIN_LONG_MAININCBUF=FUNC_OPENBUFFER(qbs_new_txt_len("O",1),qbs_add(__STRING_TMPDIR,qbs_new_txt_len("main.txt",8)));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(15371);}while(r);
+S_17819:;
+fornext_value2636= 0 ;
+fornext_finalvalue2636=*__LONG_SUBFUNCNLAST;
+fornext_step2636= 1 ;
+if (fornext_step2636<0) fornext_step_negative2636=1; else fornext_step_negative2636=0;
+if (is_error_pending()) goto fornext_error2636;
+goto fornext_entrylabel2636;
 while(1){
-fornext_value2857=fornext_step2857+(*_FUNC_VARIABLESIZE_LONG_I2);
-fornext_entrylabel2857:
-*_FUNC_VARIABLESIZE_LONG_I2=fornext_value2857;
-if (fornext_step_negative2857){
-if (fornext_value2857<fornext_finalvalue2857) break;
+fornext_value2636=fornext_step2636+(*_SUB_CLOSEMAIN_LONG_I);
+fornext_entrylabel2636:
+*_SUB_CLOSEMAIN_LONG_I=fornext_value2636;
+if (fornext_step_negative2636){
+if (fornext_value2636<fornext_finalvalue2636) break;
 }else{
-if (fornext_value2857>fornext_finalvalue2857) break;
+if (fornext_value2636>fornext_finalvalue2636) break;
 }
-fornext_error2857:;
-if(qbevent){evnt(18369);if(r)goto S_21554;}
+fornext_error2636:;
+if(qbevent){evnt(15372);if(r)goto S_17819;}
 do{
-qbs_set(_FUNC_VARIABLESIZE_STRING_S,qbs_add(qbs_add(qbs_add(qbs_add(qbs_add(_FUNC_VARIABLESIZE_STRING_S,qbs_new_txt_len("*",1)),_FUNC_VARIABLESIZE_STRING_N),qbs_new_txt_len("[",1)),qbs__tostr((int64)((*_FUNC_VARIABLESIZE_LONG_I2* 4 )-( 4 )+( 5 )),NULL,0)),qbs_new_txt_len("]",1)));
+SUB_WRITEBUFLINE(&(pass2637=*_SUB_CLOSEMAIN_LONG_MAININCBUF),qbs_add(qbs_add(qbs_add(qbs_add(qbs_add(qbs_new_txt_len("#include ",9),func_chr( 34 )),qbs_new_txt_len("main",4)),qbs__tostr((int32)(*_SUB_CLOSEMAIN_LONG_I),NULL,0)),qbs_new_txt_len(".txt",4)),func_chr( 34 )));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(18370);}while(r);
-fornext_continue_2856:;
+if(!qbevent)break;evnt(15373);}while(r);
+fornext_continue_2635:;
 }
-fornext_exit_2856:;
+fornext_exit_2635:;
 do{
-qbs_set(_FUNC_VARIABLESIZE_STRING_VARIABLESIZE,qbs_add(qbs_add(qbs_new_txt_len("(",1),_FUNC_VARIABLESIZE_STRING_S),qbs_new_txt_len(")",1)));
+SUB_WRITEBUFLINE(&(pass2638=*_SUB_CLOSEMAIN_LONG_MAININCBUF),qbs_new_txt_len("qbs *func__compdate() {",23));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(18372);}while(r);
+if(!qbevent)break;evnt(15375);}while(r);
 do{
-goto exit_subfunc;
-if(!qbevent)break;evnt(18373);}while(r);
-}
-do{
-qbs_set(_FUNC_VARIABLESIZE_STRING_VARIABLESIZE,qbs__tostr((int32)(*_FUNC_VARIABLESIZE_LONG_BYTES),NULL,0));
+SUB_WRITEBUFLINE(&(pass2639=*_SUB_CLOSEMAIN_LONG_MAININCBUF),qbs_new_txt_len("return qbs_new_txt(__DATE__);",29));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(18376);}while(r);
+if(!qbevent)break;evnt(15376);}while(r);
+do{
+SUB_WRITEBUFLINE(&(pass2640=*_SUB_CLOSEMAIN_LONG_MAININCBUF),qbs_new_txt_len("}",1));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(15377);}while(r);
+do{
+SUB_WRITEBUFLINE(&(pass2641=*_SUB_CLOSEMAIN_LONG_MAININCBUF),qbs_new_txt_len("qbs *func__comptime() {",23));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(15378);}while(r);
+do{
+SUB_WRITEBUFLINE(&(pass2642=*_SUB_CLOSEMAIN_LONG_MAININCBUF),qbs_new_txt_len("return qbs_new_txt(__TIME__);",29));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(15379);}while(r);
+do{
+SUB_WRITEBUFLINE(&(pass2643=*_SUB_CLOSEMAIN_LONG_MAININCBUF),qbs_new_txt_len("}",1));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(15380);}while(r);
+do{
+SUB_WRITEBUFLINE(&(pass2644=*_SUB_CLOSEMAIN_LONG_MAININCBUF),qbs_new_txt_len("qbs *func__compvers() {",23));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(15381);}while(r);
+do{
+SUB_WRITEBUFLINE(&(pass2645=*_SUB_CLOSEMAIN_LONG_MAININCBUF),qbs_add(qbs_add(qbs_add(qbs_add(qbs_add(qbs_new_txt_len("return qbs_new_txt(",19),func_chr( 34 )),qbs_new_txt_len("QB64-PE v",9)),__STRING_VERSION),func_chr( 34 )),qbs_new_txt_len(");",2)));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(15382);}while(r);
+do{
+SUB_WRITEBUFLINE(&(pass2646=*_SUB_CLOSEMAIN_LONG_MAININCBUF),qbs_new_txt_len("}",1));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(15383);}while(r);
+do{
+*__LONG_FIRSTLINENUMBERLABELVWATCH= 0 ;
+if(!qbevent)break;evnt(15385);}while(r);
 exit_subfunc:;
 free_mem_lock(sf_mem_lock);
 #include "free22.txt"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
 cmem_sp=tmp_cmem_sp;
-qbs_maketmp(_FUNC_VARIABLESIZE_STRING_VARIABLESIZE);return _FUNC_VARIABLESIZE_STRING_VARIABLESIZE;
 }

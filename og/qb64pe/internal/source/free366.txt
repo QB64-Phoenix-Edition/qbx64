@@ -1,5 +1,4 @@
-if(oldstr6787){
-if(oldstr6787->fixed)qbs_set(oldstr6787,_SUB_INSERTATCURSOR_STRING_TEMPK);
-qbs_free(_SUB_INSERTATCURSOR_STRING_TEMPK);
+if(oldstr7027){
+if(oldstr7027->fixed)qbs_set(oldstr7027,_SUB_UPDATEMENUHELPLINE_STRING_A);
+qbs_free(_SUB_UPDATEMENUHELPLINE_STRING_A);
 }
-qbs_free(_SUB_INSERTATCURSOR_STRING_A);

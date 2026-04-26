@@ -1,5 +1,4 @@
-if(oldstr3806){
-if(oldstr3806->fixed)qbs_set(oldstr3806,_FUNC_ELEMENTISNUMBER_STRING_OELE);
-qbs_free(_FUNC_ELEMENTISNUMBER_STRING_OELE);
+if(oldstr4003){
+if(oldstr4003->fixed)qbs_set(oldstr4003,_FUNC_NUMELEMENTS_STRING_A);
+qbs_free(_FUNC_NUMELEMENTS_STRING_A);
 }
-qbs_free(_FUNC_ELEMENTISNUMBER_STRING_ELE);

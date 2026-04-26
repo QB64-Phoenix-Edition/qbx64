@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:05:55}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:15}}
 The [[ABS]] function returns the unsigned numerical value of a variable or literal value.
 
 

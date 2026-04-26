@@ -1,9 +1,4 @@
-if(oldstr3714){
-if(oldstr3714->fixed)qbs_set(oldstr3714,_FUNC_COPYFILE_STRING_SOURCEFILE);
-qbs_free(_FUNC_COPYFILE_STRING_SOURCEFILE);
+if(oldstr3928){
+if(oldstr3928->fixed)qbs_set(oldstr3928,_FUNC_ADDQUOTES_STRING_S);
+qbs_free(_FUNC_ADDQUOTES_STRING_S);
 }
-if(oldstr3715){
-if(oldstr3715->fixed)qbs_set(oldstr3715,_FUNC_COPYFILE_STRING_DESTFILE);
-qbs_free(_FUNC_COPYFILE_STRING_DESTFILE);
-}
-qbs_free(_FUNC_COPYFILE_STRING_DAT);

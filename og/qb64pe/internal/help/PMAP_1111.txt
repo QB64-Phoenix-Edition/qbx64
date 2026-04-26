@@ -1,6 +1,6 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:07:16}}
-The '''PMAP''' statement returns the physical or [[WINDOW]] view port coordinates.
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:44:02}}
+The '''PMAP''' function returns the physical or [[WINDOW]] view port coordinates.
 
 
 {{PageSyntax}}

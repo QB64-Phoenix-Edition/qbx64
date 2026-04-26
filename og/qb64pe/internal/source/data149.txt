@@ -1,30 +1,64 @@
-int16 *_FUNC_SETBUFFIND_INTEGER_SETBUFFIND=NULL;
-if(_FUNC_SETBUFFIND_INTEGER_SETBUFFIND==NULL){
-_FUNC_SETBUFFIND_INTEGER_SETBUFFIND=(int16*)mem_static_malloc(2);
-*_FUNC_SETBUFFIND_INTEGER_SETBUFFIND=0;
-}
-qbs*oldstr3961=NULL;
-if(_FUNC_SETBUFFIND_STRING_FIND->tmp||_FUNC_SETBUFFIND_STRING_FIND->fixed||_FUNC_SETBUFFIND_STRING_FIND->readonly){
-oldstr3961=_FUNC_SETBUFFIND_STRING_FIND;
-if (oldstr3961->cmem_descriptor){
-_FUNC_SETBUFFIND_STRING_FIND=qbs_new_cmem(oldstr3961->len,0);
+qbs*oldstr4170=NULL;
+if(_SUB_WRITEBUFLINE_STRING_TEXT->tmp||_SUB_WRITEBUFLINE_STRING_TEXT->fixed||_SUB_WRITEBUFLINE_STRING_TEXT->readonly){
+oldstr4170=_SUB_WRITEBUFLINE_STRING_TEXT;
+if (oldstr4170->cmem_descriptor){
+_SUB_WRITEBUFLINE_STRING_TEXT=qbs_new_cmem(oldstr4170->len,0);
 }else{
-_FUNC_SETBUFFIND_STRING_FIND=qbs_new(oldstr3961->len,0);
+_SUB_WRITEBUFLINE_STRING_TEXT=qbs_new(oldstr4170->len,0);
 }
-memcpy(_FUNC_SETBUFFIND_STRING_FIND->chr,oldstr3961->chr,oldstr3961->len);
+memcpy(_SUB_WRITEBUFLINE_STRING_TEXT->chr,oldstr4170->chr,oldstr4170->len);
 }
-int32 *_FUNC_SETBUFFIND_LONG_BUF=NULL;
-if(_FUNC_SETBUFFIND_LONG_BUF==NULL){
-_FUNC_SETBUFFIND_LONG_BUF=(int32*)mem_static_malloc(4);
-*_FUNC_SETBUFFIND_LONG_BUF=0;
+int32 *_SUB_WRITEBUFLINE_LONG_BUF=NULL;
+if(_SUB_WRITEBUFLINE_LONG_BUF==NULL){
+_SUB_WRITEBUFLINE_LONG_BUF=(int32*)mem_static_malloc(4);
+*_SUB_WRITEBUFLINE_LONG_BUF=0;
 }
-int16 *_FUNC_SETBUFFIND_INTEGER_FID=NULL;
-if(_FUNC_SETBUFFIND_INTEGER_FID==NULL){
-_FUNC_SETBUFFIND_INTEGER_FID=(int16*)mem_static_malloc(2);
-*_FUNC_SETBUFFIND_INTEGER_FID=0;
+int32 *_SUB_WRITEBUFLINE_LONG_CUR=NULL;
+if(_SUB_WRITEBUFLINE_LONG_CUR==NULL){
+_SUB_WRITEBUFLINE_LONG_CUR=(int32*)mem_static_malloc(4);
+*_SUB_WRITEBUFLINE_LONG_CUR=0;
 }
-int16 pass3962;
-byte_element_struct *byte_element_3963=NULL;
-if (!byte_element_3963){
-if ((mem_static_pointer+=12)<mem_static_limit) byte_element_3963=(byte_element_struct*)(mem_static_pointer-12); else byte_element_3963=(byte_element_struct*)mem_static_malloc(12);
+int32 *_SUB_WRITEBUFLINE_LONG_TXL=NULL;
+if(_SUB_WRITEBUFLINE_LONG_TXL==NULL){
+_SUB_WRITEBUFLINE_LONG_TXL=(int32*)mem_static_malloc(4);
+*_SUB_WRITEBUFLINE_LONG_TXL=0;
+}
+qbs *_SUB_WRITEBUFLINE_STRING_BRC=NULL;
+if (!_SUB_WRITEBUFLINE_STRING_BRC)_SUB_WRITEBUFLINE_STRING_BRC=qbs_new(0,0);
+int16 *_SUB_WRITEBUFLINE_INTEGER_BRL=NULL;
+if(_SUB_WRITEBUFLINE_INTEGER_BRL==NULL){
+_SUB_WRITEBUFLINE_INTEGER_BRL=(int16*)mem_static_malloc(2);
+*_SUB_WRITEBUFLINE_INTEGER_BRL=0;
+}
+int64 *_SUB_WRITEBUFLINE_INTEGER64_CBL=NULL;
+if(_SUB_WRITEBUFLINE_INTEGER64_CBL==NULL){
+_SUB_WRITEBUFLINE_INTEGER64_CBL=(int64*)mem_static_malloc(8);
+*_SUB_WRITEBUFLINE_INTEGER64_CBL=0;
+}
+int32 *_SUB_WRITEBUFLINE_LONG_CHG=NULL;
+if(_SUB_WRITEBUFLINE_LONG_CHG==NULL){
+_SUB_WRITEBUFLINE_LONG_CHG=(int32*)mem_static_malloc(4);
+*_SUB_WRITEBUFLINE_LONG_CHG=0;
+}
+int32 *_SUB_WRITEBUFLINE_LONG_BSZ=NULL;
+if(_SUB_WRITEBUFLINE_LONG_BSZ==NULL){
+_SUB_WRITEBUFLINE_LONG_BSZ=(int32*)mem_static_malloc(4);
+*_SUB_WRITEBUFLINE_LONG_BSZ=0;
+}
+int32 *_SUB_WRITEBUFLINE_LONG_EXT=NULL;
+if(_SUB_WRITEBUFLINE_LONG_EXT==NULL){
+_SUB_WRITEBUFLINE_LONG_EXT=(int32*)mem_static_malloc(4);
+*_SUB_WRITEBUFLINE_LONG_EXT=0;
+}
+byte_element_struct *byte_element_4171=NULL;
+if (!byte_element_4171){
+if ((mem_static_pointer+=12)<mem_static_limit) byte_element_4171=(byte_element_struct*)(mem_static_pointer-12); else byte_element_4171=(byte_element_struct*)mem_static_malloc(12);
+}
+byte_element_struct *byte_element_4172=NULL;
+if (!byte_element_4172){
+if ((mem_static_pointer+=12)<mem_static_limit) byte_element_4172=(byte_element_struct*)(mem_static_pointer-12); else byte_element_4172=(byte_element_struct*)mem_static_malloc(12);
+}
+byte_element_struct *byte_element_4173=NULL;
+if (!byte_element_4173){
+if ((mem_static_pointer+=12)<mem_static_limit) byte_element_4173=(byte_element_struct*)(mem_static_pointer-12); else byte_element_4173=(byte_element_struct*)mem_static_malloc(12);
 }

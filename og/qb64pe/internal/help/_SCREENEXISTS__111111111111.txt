@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:05:18}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:55}}
 {{DISPLAYTITLE:_SCREENEXISTS}}
 The [[_SCREENEXISTS]] function returns true (-1) once a screen has been created.
 

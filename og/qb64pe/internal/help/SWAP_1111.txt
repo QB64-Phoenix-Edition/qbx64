@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:07:52}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:44:19}}
 The [[SWAP]] statement is used to exchange two variable or array element values.
 
 

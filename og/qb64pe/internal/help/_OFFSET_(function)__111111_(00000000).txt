@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:56}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:42}}
 {{DISPLAYTITLE:_OFFSET (function)}}
 The [[_OFFSET]] function returns the memory offset of/within a given variable.
 

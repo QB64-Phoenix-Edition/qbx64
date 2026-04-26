@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:05:49}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:11}}
 {{DISPLAYTITLE:_ULINESPACING}}
 The '''_ULINESPACING''' function returns the vertical line spacing (distance between two consecutive baselines) in pixels.
 

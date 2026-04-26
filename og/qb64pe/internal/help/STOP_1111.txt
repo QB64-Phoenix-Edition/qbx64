@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:07:48}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:44:17}}
 The '''STOP''' statement is used to stop program execution when troubleshooting a program or to suspend event trapping.
 
 

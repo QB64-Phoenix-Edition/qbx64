@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:42}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:03}}
 {{DISPLAYTITLE:_CONSOLETITLE}}
 The [[_CONSOLETITLE]] statement creates the title of the console window using a literal or variable [[STRING|string]].
 

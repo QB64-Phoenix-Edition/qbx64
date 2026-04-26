@@ -1,4 +1,11 @@
-if(oldstr6759){
-if(oldstr6759->fixed)qbs_set(oldstr6759,_SUB_UPDATEMENUHELPLINE_STRING_A);
-qbs_free(_SUB_UPDATEMENUHELPLINE_STRING_A);
+if(oldstr6922){
+if(oldstr6922->fixed)qbs_set(oldstr6922,_SUB_ADDTOHISTORY_STRING_WHICH);
+qbs_free(_SUB_ADDTOHISTORY_STRING_WHICH);
 }
+if(oldstr6923){
+if(oldstr6923->fixed)qbs_set(oldstr6923,_SUB_ADDTOHISTORY_STRING_ENTRY);
+qbs_free(_SUB_ADDTOHISTORY_STRING_ENTRY);
+}
+qbs_free(_SUB_ADDTOHISTORY_STRING_E);
+qbs_free(_SUB_ADDTOHISTORY_STRING_UE);
+qbs_free(_SUB_ADDTOHISTORY_STRING_BE);

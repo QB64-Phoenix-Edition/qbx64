@@ -1,8 +1,4 @@
-if(oldstr3595){
-if(oldstr3595->fixed)qbs_set(oldstr3595,_SUB_SETPRELET_STRING_FLAGNAME);
-qbs_free(_SUB_SETPRELET_STRING_FLAGNAME);
-}
-if(oldstr3596){
-if(oldstr3596->fixed)qbs_set(oldstr3596,_SUB_SETPRELET_STRING_FLAGVALUE);
-qbs_free(_SUB_SETPRELET_STRING_FLAGVALUE);
+if(oldstr3807){
+if(oldstr3807->fixed)qbs_set(oldstr3807,_FUNC_QUOTEDFILENAME_STRING_F);
+qbs_free(_FUNC_QUOTEDFILENAME_STRING_F);
 }

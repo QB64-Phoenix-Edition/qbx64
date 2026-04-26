@@ -1,6 +1,4 @@
-if(oldstr3794){
-if(oldstr3794->fixed)qbs_set(oldstr3794,_FUNC_ELEUCASE_STRING_A);
-qbs_free(_FUNC_ELEUCASE_STRING_A);
+if(oldstr3997){
+if(oldstr3997->fixed)qbs_set(oldstr3997,_FUNC_GETELEMENTSAFTER_STRING_A);
+qbs_free(_FUNC_GETELEMENTSAFTER_STRING_A);
 }
-qbs_free(_FUNC_ELEUCASE_STRING_A2);
-qbs_free(_FUNC_ELEUCASE_STRING_SP34);

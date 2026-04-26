@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:11}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:41:45}}
 {{DISPLAYTITLE:_ACCEPTFILEDROP}}
 The [[_ACCEPTFILEDROP]] statement prepares a program window to receive files dropped from Windows Explorer in a drag/drop operation.
 

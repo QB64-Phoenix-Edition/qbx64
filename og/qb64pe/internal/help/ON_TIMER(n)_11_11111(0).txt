@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:07:07}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:56}}
 The [[ON TIMER(n)|ON TIMER]] statement sets up a timed event to be repeated at specified intervals throughout a program when enabled.
 
 

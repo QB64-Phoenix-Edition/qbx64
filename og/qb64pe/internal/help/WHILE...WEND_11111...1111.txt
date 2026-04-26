@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:08:04}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:44:25}}
 The [[WHILE...WEND]] statement is used to repeat a block of statements while the condition is met.
 
 

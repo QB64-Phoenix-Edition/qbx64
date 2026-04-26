@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:29}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:27}}
 {{DISPLAYTITLE:_LASTAXIS}}
 The [[_LASTAXIS]] function returns the number of axis a specified number INPUT device on your computer has.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:57}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:43}}
 {{DISPLAYTITLE:_OPENCLIENT}}
 The '''_OPENCLIENT''' function connects to a Host on the Internet as a Client and returns the Client status handle.
 

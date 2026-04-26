@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:11}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:16}}
 {{DISPLAYTITLE:_FONT}}
 The [[_FONT]] statement sets the current [[_LOADFONT]] function font handle to be used by [[PRINT]].
 

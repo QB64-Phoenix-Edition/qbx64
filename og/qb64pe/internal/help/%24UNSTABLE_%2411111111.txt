@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:05:50}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:12}}
 The [[$UNSTABLE]] metacommand is used to enable the use of features that have not yet been made a permanent part of the language. Features hidden behind this metacommand may have breaking changes or be removed between releases.
 
 
@@ -9,7 +9,7 @@ The [[$UNSTABLE]] metacommand is used to enable the use of features that have no
 
 {{PageParameters}}
 * The current unstable features are as follows:
-** '''MIDI''' allows usage of the [[$MIDISOUNDFONT]] metacommand ({{Text|no longer required|red}}, see Availability below)
+** '''MIDI''' allows usage of the [[$MIDISOUNDFONT]] metacommand ({{Text|no longer required|red}}, see [[#Availability|Availability]] below)
 ** '''HTTP''' allows opening HTTP connections using [[_OPENCLIENT]] ({{Text|no longer required|red}}, see Availability below)
 
 

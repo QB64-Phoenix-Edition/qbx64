@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:06:03}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:19}}
 [[CALL]] sends code execution to a subroutine procedure in a program. In '''QB64''' the subroutine doesn't need to be declared.
 
 

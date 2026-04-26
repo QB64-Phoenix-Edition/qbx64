@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:03}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:13}}
 The '''$EMBED''' metacommand can embed any designated file (e.g. images, sounds, fonts and all other file types) into the compiled EXE file. You can roughly compare this to converting and placing a file's contents into [[DATA]] lines, but '''$EMBED''' obviously is much more convenient.
 
 

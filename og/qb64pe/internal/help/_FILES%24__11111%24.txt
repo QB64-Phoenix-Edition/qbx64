@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:09}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:16}}
 {{DISPLAYTITLE:_FILES$}}
 The [[_FILES$]] function returns a file or directory name that matches the specified pattern.
 
@@ -57,6 +57,11 @@ File:Osx.png|'''yes'''
 {{Cm|$CONSOLE}}:{{Cl|ONLY}}
 {{Cl|OPTION}} {{Cl|_EXPLICIT}}
 
+{{Cl|CONST}} NODE_FILE = {{Cl|CHR$}}({{Text|195|#F580B1}}) + {{Cl|CHR$}}({{Text|196|#F580B1}}) + _CHR_SPACE
+{{Cl|CONST}} NODE_FILE_END = {{Cl|CHR$}}({{Text|192|#F580B1}}) + {{Cl|CHR$}}({{Text|196|#F580B1}}) + _CHR_SPACE
+{{Cl|CONST}} NODE_DIR = {{Cl|CHR$}}({{Text|179|#F580B1}}) + _CHR_SPACE + _CHR_SPACE
+{{Cl|CONST}} NODE_DIR_END = _CHR_SPACE + _CHR_SPACE + _CHR_SPACE
+
 {{Cl|DIM}} directory {{Cl|AS}} {{Cl|STRING}}: directory = {{Cl|COMMAND$}}
 
 {{Cl|IF}} {{Cl|NOT}} {{Cl|_DIREXISTS}}(directory) {{Cl|THEN}} directory = {{Cl|_CWD$}}
@@ -65,42 +70,56 @@ File:Osx.png|'''yes'''
     {{Cl|IF}} {{Cl|RIGHT$}}(directory, {{Text|1|#F580B1}}) <> {{Text|<nowiki>"\"</nowiki>|#FFB100}} {{Cl|THEN}} directory = directory + {{Text|<nowiki>"\"</nowiki>|#FFB100}}
 {{Cm|$ELSE}}
     {{Cl|IF}} {{Cl|RIGHT$}}(directory, {{Text|1|#F580B1}}) <> {{Text|<nowiki>"/"</nowiki>|#FFB100}} {{Cl|THEN}} directory = directory + {{Text|<nowiki>"/"</nowiki>|#FFB100}}
-{{Cm|$END IF}}
+{{Cm|$END IF}} 
 
-{{Text|PrintDirectory|#55FF55}} {{Text|3|#F580B1}}, directory
+{{Text|PrintDirectory|#55FF55}} directory, {{Text|<nowiki>""</nowiki>|#FFB100}}
 
 {{Cl|END}}
 
-{{Cl|SUB}} {{Text|PrintDirectory|#55FF55}} (L {{Cl|AS}} {{Cl|LONG}}, directory {{Cl|AS}} {{Cl|STRING}})
+{{Cl|SUB}} {{Text|PrintDirectory|#55FF55}} (directory {{Cl|AS}} {{Cl|STRING}}, prefix {{Cl|AS}} {{Cl|STRING}})
     {{Cl|DIM}} entry({{Text|0|#F580B1}} {{Cl|TO}} {{Text|0|#F580B1}}) {{Cl|AS}} {{Cl|STRING}}, n {{Cl|AS}} {{Cl|_UNSIGNED}} {{Cl|LONG}}
-
-    {{Cl|DIM}} CL {{Cl|AS}} {{Cl|LONG}}: CL = L
-    {{Cl|IF}} CL > {{Cl|_WIDTH (function)|_WIDTH}} {{Cl|THEN}} CL = {{Cl|_WIDTH (function)|_WIDTH}}
 
     {{Cl|DIM}} e {{Cl|AS}} {{Cl|STRING}}: e = {{Cl|_FILES$}}(directory)
 
     {{Cl|DO}}
         entry(n) = e
         n = n + {{Text|1|#F580B1}}
-
         {{Cl|IF}} n > {{Cl|UBOUND}}(entry) {{Cl|THEN}} {{Cl|REDIM}} {{Cl|_PRESERVE}} entry({{Text|0|#F580B1}} {{Cl|TO}} n) {{Cl|AS}} {{Cl|STRING}}
-
         e = {{Cl|_FILES$}}
     {{Cl|DO...LOOP|LOOP WHILE}} {{Cl|LEN}}(e) > {{Text|0|#F580B1}}
 
-    {{Cl|IF}} CL > {{Text|2|#F580B1}} {{Cl|THEN}} {{Cl|LOCATE}} , CL - {{Text|2|#F580B1}} {{Cl|ELSE}} {{Cl|LOCATE}} , CL
-    {{Cl|PRINT}} directory
+    {{Cl|PRINT}} prefix; directory
 
     {{Cl|DIM}} i {{Cl|AS}} {{Cl|_UNSIGNED}} {{Cl|LONG}}
-
     {{Cl|WHILE}} i < n
-        {{Cl|LOCATE}} , CL: {{Cl|PRINT}} entry(i)
+        {{Cl|DIM}} isLast {{Cl|AS}} {{Cl|_BYTE}}: isLast = (i = n - {{Text|1|#F580B1}})
+
+        {{Cl|DIM}} connector {{Cl|AS}} {{Cl|STRING}}
+        {{Cl|IF}} isLast {{Cl|THEN}}
+            connector = NODE_FILE_END
+        {{Cl|ELSE}}
+            connector = NODE_FILE
+        {{Cl|END IF}}
+
+        {{Cl|PRINT}} prefix; connector; entry(i)
 
         {{Cm|$IF}} {{Text|WINDOWS|#55FF55}} {{Cm|THEN}}
-            {{Cl|IF}} entry(i) <> {{Text|<nowiki>".\"</nowiki>|#FFB100}} {{Cl|AND (boolean)|AND}} entry(i) <> {{Text|<nowiki>"..\"</nowiki>|#FFB100}} {{Cl|AND (boolean)|AND}} {{Cl|RIGHT$}}(entry(i), {{Text|1|#F580B1}}) = {{Text|<nowiki>"\"</nowiki>|#FFB100}} {{Cl|THEN}} {{Text|PrintDirectory|#55FF55}} CL + {{Text|2|#F580B1}}, directory + entry(i)
+            {{Cl|IF}} entry(i) <> {{Text|<nowiki>".\"</nowiki>|#FFB100}} {{Cl|AND (boolean)|AND}} entry(i) <> {{Text|<nowiki>"..\"</nowiki>|#FFB100}} {{Cl|AND (boolean)|AND}} {{Cl|RIGHT$}}(entry(i), {{Text|1|#F580B1}}) = {{Text|<nowiki>"\"</nowiki>|#FFB100}} {{Cl|THEN}}
+                {{Cl|IF}} isLast {{Cl|THEN}}
+                    {{Text|PrintDirectory|#55FF55}} directory + entry(i), prefix + NODE_DIR_END
+                {{Cl|ELSE}}
+                    {{Text|PrintDirectory|#55FF55}} directory + entry(i), prefix + NODE_DIR
+                {{Cl|END IF}}
+            {{Cl|END IF}}
         {{Cm|$ELSE}}
-            {{Cl|IF}} entry(i) <> {{Text|<nowiki>"./"</nowiki>|#FFB100}} {{Cl|AND (boolean)|AND}} entry(i) <> {{Text|<nowiki>"../"</nowiki>|#FFB100}} {{Cl|AND (boolean)|AND}} {{Cl|RIGHT$}}(entry(i), {{Text|1|#F580B1}}) = {{Text|<nowiki>"/"</nowiki>|#FFB100}} {{Cl|THEN}} {{Text|PrintDirectory|#55FF55}} CL + {{Text|2|#F580B1}}, directory + entry(i)
-        {{Cm|$END IF}}
+            {{Cl|IF}} entry(i) <> {{Text|<nowiki>"./"</nowiki>|#FFB100}} {{Cl|AND (boolean)|AND}} entry(i) <> {{Text|<nowiki>"../"</nowiki>|#FFB100}} {{Cl|AND (boolean)|AND}} {{Cl|RIGHT$}}(entry(i), {{Text|1|#F580B1}}) = {{Text|<nowiki>"/"</nowiki>|#FFB100}} {{Cl|THEN}}
+                {{Cl|IF}} isLast {{Cl|THEN}}
+                    {{Text|PrintDirectory|#55FF55}} directory + entry(i), prefix + NODE_DIR_END
+                {{Cl|ELSE}}
+                    {{Text|PrintDirectory|#55FF55}} directory + entry(i), prefix + NODE_DIR
+                {{Cl|END IF}}
+            {{Cl|END IF}}
+        {{Cm|$END IF}} 
 
         i = i + {{Text|1|#F580B1}}
     {{Cl|WEND}}

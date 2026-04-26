@@ -1,5 +1,6 @@
-if(oldstr3698){
-if(oldstr3698->fixed)qbs_set(oldstr3698,_FUNC_TFSTRINGTOBOOL_STRING_S);
-qbs_free(_FUNC_TFSTRINGTOBOOL_STRING_S);
+if(oldstr3896){
+if(oldstr3896->fixed)qbs_set(oldstr3896,_FUNC_SCASE2_STRING_T);
+qbs_free(_FUNC_SCASE2_STRING_T);
 }
-qbs_free(_FUNC_TFSTRINGTOBOOL_STRING_S2);
+qbs_free(_FUNC_SCASE2_STRING_TEMP);
+qbs_free(_FUNC_SCASE2_STRING_S);

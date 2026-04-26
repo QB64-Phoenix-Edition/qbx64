@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:36}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:31}}
 {{DISPLAYTITLE:_MAX}}
 The '''_MAX''' function returns the greater of two given numeric values.
 
@@ -10,7 +10,7 @@ The '''_MAX''' function returns the greater of two given numeric values.
 
 {{PageParameters}}
 * {{Parameter|value1}} and {{Parameter|value2}} are the two numbers to compare, any integer or floating point type is supported.
-* {{Parameter|maximum}} is the greater of both values. The [[Variable Types|type]] depends on the returned value and will be a best fit without losing precision (see Availability notes below).
+* {{Parameter|maximum}} is the greater of both values. The [[Variable Types|type]] depends on the returned value and will be a best fit without losing precision (see [[#Availability|Availability]] notes below).
 
 
 {{PageDescription}}

@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:05:04}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:47}}
 {{DISPLAYTITLE:_PRINTMODE}}
 The [[_PRINTMODE]] statement sets the text or [[_FONT]] printing mode on an image when using [[PRINT]] or [[_PRINTSTRING]].
 

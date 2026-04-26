@@ -1,4 +1,4 @@
-qbs* FUNC_IDEZGETROOT(){
+qbs* FUNC_IDESAVENOW(){
 qbs *tqbs;
 ptrszint tmp_long;
 int32 tmp_fileno;
@@ -11,67 +11,51 @@ new_mem_lock();
 sf_mem_lock=mem_lock_tmp;
 sf_mem_lock->type=3;
 if (is_error_pending()) goto exit_subfunc;
-S_54639:;
-if ((qbs_cleanup(qbs_tmp_base,qbs_equal(__STRING_OS,qbs_new_txt_len("WIN",3))))||is_error_pending()){
-if(qbevent){evnt(24235,15110,"ide_methods.bas");if(r)goto S_54639;}
 do{
-sub_shell2(qbs_new_txt_len("cd >.\\internal\\temp\\root.txt",28),2);
+qbs_set(_FUNC_IDESAVENOW_STRING_M,qbs_new_txt_len("Program is not saved. Save it now?",34));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24235,15111,"ide_methods.bas");}while(r);
+if(!qbevent)break;evnt(25769,12782,"ide_methods.bas");}while(r);
 do{
-sub_open(qbs_new_txt_len(".\\internal\\temp\\root.txt",24), 3 ,NULL,NULL, 150 ,NULL,0);
+*_FUNC_IDESAVENOW_LONG_RESULT=FUNC_IDEMESSAGEBOX(qbs_new_txt_len("",0),_FUNC_IDESAVENOW_STRING_M,qbs_new_txt_len("#Yes;#No;#Cancel",16));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24235,15112,"ide_methods.bas");}while(r);
+if(!qbevent)break;evnt(25769,12783,"ide_methods.bas");}while(r);
+S_53819:;
+if(qbevent){evnt(25769,12784,"ide_methods.bas");if(r)goto S_53819;}
+S_53820:;
+if (((*_FUNC_IDESAVENOW_LONG_RESULT==( 1 )))||is_error_pending()){
+if(qbevent){evnt(25769,12785,"ide_methods.bas");if(r)goto S_53820;}
 do{
-tmp_fileno= 150 ;
-if (is_error_pending()) goto skip6229;
-sub_file_line_input_string(tmp_fileno,_FUNC_IDEZGETROOT_STRING_A);
-if (is_error_pending()) goto skip6229;
-skip6229:
+qbs_set(_FUNC_IDESAVENOW_STRING_IDESAVENOW,qbs_new_txt_len("Y",1));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24235,15113,"ide_methods.bas");}while(r);
-do{
-qbs_set(_FUNC_IDEZGETROOT_STRING_IDEZGETROOT,_FUNC_IDEZGETROOT_STRING_A);
-qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24235,15114,"ide_methods.bas");}while(r);
-do{
-sub_close( 150 ,1);
-if(!qbevent)break;evnt(24235,15115,"ide_methods.bas");}while(r);
-do{
-goto exit_subfunc;
-if(!qbevent)break;evnt(24235,15116,"ide_methods.bas");}while(r);
-}else{
-do{
-sub_shell2(qbs_new_txt_len("pwd >./internal/temp/root.txt",29),2);
-qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24235,15118,"ide_methods.bas");}while(r);
-do{
-sub_open(qbs_new_txt_len("./internal/temp/root.txt",24), 3 ,NULL,NULL, 150 ,NULL,0);
-qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24235,15119,"ide_methods.bas");}while(r);
-do{
-tmp_fileno= 150 ;
-if (is_error_pending()) goto skip6230;
-sub_file_line_input_string(tmp_fileno,_FUNC_IDEZGETROOT_STRING_A);
-if (is_error_pending()) goto skip6230;
-skip6230:
-qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24235,15120,"ide_methods.bas");}while(r);
-do{
-qbs_set(_FUNC_IDEZGETROOT_STRING_IDEZGETROOT,_FUNC_IDEZGETROOT_STRING_A);
-qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24235,15121,"ide_methods.bas");}while(r);
-do{
-sub_close( 150 ,1);
-if(!qbevent)break;evnt(24235,15122,"ide_methods.bas");}while(r);
-do{
-goto exit_subfunc;
-if(!qbevent)break;evnt(24235,15123,"ide_methods.bas");}while(r);
+if(!qbevent)break;evnt(25769,12785,"ide_methods.bas");}while(r);
+sc_ec_374_end:;
+goto sc_6206_end;
 }
+S_53822:;
+if (((*_FUNC_IDESAVENOW_LONG_RESULT==( 2 )))||is_error_pending()){
+if(qbevent){evnt(25769,12786,"ide_methods.bas");if(r)goto S_53822;}
+do{
+qbs_set(_FUNC_IDESAVENOW_STRING_IDESAVENOW,qbs_new_txt_len("N",1));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25769,12786,"ide_methods.bas");}while(r);
+sc_ec_375_end:;
+goto sc_6206_end;
+}
+S_53824:;
+if (((*_FUNC_IDESAVENOW_LONG_RESULT==( 0 ))||(*_FUNC_IDESAVENOW_LONG_RESULT==( 3 )))||is_error_pending()){
+if(qbevent){evnt(25769,12787,"ide_methods.bas");if(r)goto S_53824;}
+do{
+qbs_set(_FUNC_IDESAVENOW_STRING_IDESAVENOW,qbs_new_txt_len("C",1));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25769,12787,"ide_methods.bas");}while(r);
+sc_ec_376_end:;
+goto sc_6206_end;
+}
+sc_6206_end:;
 exit_subfunc:;
 free_mem_lock(sf_mem_lock);
 #include "free313.txt"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
 cmem_sp=tmp_cmem_sp;
-qbs_maketmp(_FUNC_IDEZGETROOT_STRING_IDEZGETROOT);return _FUNC_IDEZGETROOT_STRING_IDEZGETROOT;
+qbs_maketmp(_FUNC_IDESAVENOW_STRING_IDESAVENOW);return _FUNC_IDESAVENOW_STRING_IDESAVENOW;
 }

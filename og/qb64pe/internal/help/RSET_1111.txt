@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:07:35}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:44:10}}
 The '''RSET''' statement right-justifies a string according to length of the string expression.
 
 

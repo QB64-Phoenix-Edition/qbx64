@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:21}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:22}}
 {{DISPLAYTITLE:_HYPOT}}
 The [[_HYPOT]] function returns the hypotenuse of a right-angled triangle whose legs are x and y.
 

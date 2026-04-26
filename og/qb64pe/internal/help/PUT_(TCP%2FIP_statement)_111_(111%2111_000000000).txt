@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:07:28}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:44:05}}
 The '''PUT #'''  TCP/IP statement sends unformatted(raw) data to an open connection using a user's handle.
 
 
@@ -8,7 +8,7 @@ The '''PUT #'''  TCP/IP statement sends unformatted(raw) data to an open connect
 
 
 {{PageParameters}}
-* The ''handle'' value is returned by the [[_OPENCLIENT]], [[_OPENHOST]] or [[_OPENCONNECTION]] '''QB64''' functions.
+* The ''handle'' value is returned by the [[_OPENCLIENT]] or [[_OPENCONNECTION]] '''QB64''' functions.
 * The ''data'' can be any variable type value. Literal values are not allowed.
 
 

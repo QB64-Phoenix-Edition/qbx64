@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:38}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:01}}
 {{DISPLAYTITLE:_CONNECTED}}
 The [[_CONNECTED]] function returns the status of a TCP/IP or HTTP connection handle.
 

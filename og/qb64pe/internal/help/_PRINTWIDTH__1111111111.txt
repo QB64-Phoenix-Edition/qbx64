@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:05:06}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:47}}
 {{DISPLAYTITLE:_PRINTWIDTH}}
 The [[_PRINTWIDTH]] function returns the width in pixels of the text [[STRING|string]] specified.
 

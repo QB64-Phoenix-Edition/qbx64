@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:06:37}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:39}}
 [[GOSUB]] sends the program flow to a sub procedure identified by a line number or label.
 
 

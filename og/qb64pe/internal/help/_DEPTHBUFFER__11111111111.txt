@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:53}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:08}}
 {{DISPLAYTITLE:_DEPTHBUFFER}}
 The [[_DEPTHBUFFER]] statement turns depth buffering ON or OFF, LOCKs or _CLEARS the buffer.
 

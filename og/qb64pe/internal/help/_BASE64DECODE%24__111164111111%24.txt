@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:22}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:41:51}}
 {{DISPLAYTITLE:_BASE64DECODE$}}
 The '''_BASE64DECODE$''' function decodes a Base64-encoded [[STRING|string]] back to its original binary or textual representation.
 

@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:05:24}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:59}}
 {{DISPLAYTITLE: _SCROLLLOCK}}
 The [[_SCROLLLOCK]] statement sets the state of the Scroll Lock key.
 

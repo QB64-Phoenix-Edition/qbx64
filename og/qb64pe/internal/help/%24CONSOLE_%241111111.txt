@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:39}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:01}}
 The [[$CONSOLE]] [[Metacommand]] creates a console window that can be used throughout a QB64 program module.
 
 

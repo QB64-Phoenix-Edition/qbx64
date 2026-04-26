@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:06:45}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:44}}
 The [[KEY n]] statement is used to assign a "soft key" string or a flag and scan code to a function key or display function soft key assignments.
 
 

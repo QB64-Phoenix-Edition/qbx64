@@ -1,53 +1,36 @@
-int32 *_FUNC_HASFUNCTIONELEMENT_LONG_HASFUNCTIONELEMENT=NULL;
-if(_FUNC_HASFUNCTIONELEMENT_LONG_HASFUNCTIONELEMENT==NULL){
-_FUNC_HASFUNCTIONELEMENT_LONG_HASFUNCTIONELEMENT=(int32*)mem_static_malloc(4);
-*_FUNC_HASFUNCTIONELEMENT_LONG_HASFUNCTIONELEMENT=0;
-}
-qbs*oldstr3783=NULL;
-if(_FUNC_HASFUNCTIONELEMENT_STRING_A->tmp||_FUNC_HASFUNCTIONELEMENT_STRING_A->fixed||_FUNC_HASFUNCTIONELEMENT_STRING_A->readonly){
-oldstr3783=_FUNC_HASFUNCTIONELEMENT_STRING_A;
-if (oldstr3783->cmem_descriptor){
-_FUNC_HASFUNCTIONELEMENT_STRING_A=qbs_new_cmem(oldstr3783->len,0);
+qbs *_FUNC_GETELEMENTS_STRING_GETELEMENTS=NULL;
+if (!_FUNC_GETELEMENTS_STRING_GETELEMENTS)_FUNC_GETELEMENTS_STRING_GETELEMENTS=qbs_new(0,0);
+qbs*oldstr3993=NULL;
+if(_FUNC_GETELEMENTS_STRING_A->tmp||_FUNC_GETELEMENTS_STRING_A->fixed||_FUNC_GETELEMENTS_STRING_A->readonly){
+oldstr3993=_FUNC_GETELEMENTS_STRING_A;
+if (oldstr3993->cmem_descriptor){
+_FUNC_GETELEMENTS_STRING_A=qbs_new_cmem(oldstr3993->len,0);
 }else{
-_FUNC_HASFUNCTIONELEMENT_STRING_A=qbs_new(oldstr3783->len,0);
+_FUNC_GETELEMENTS_STRING_A=qbs_new(oldstr3993->len,0);
 }
-memcpy(_FUNC_HASFUNCTIONELEMENT_STRING_A->chr,oldstr3783->chr,oldstr3783->len);
+memcpy(_FUNC_GETELEMENTS_STRING_A->chr,oldstr3993->chr,oldstr3993->len);
 }
-int32 *_FUNC_HASFUNCTIONELEMENT_LONG_COUNT=NULL;
-if(_FUNC_HASFUNCTIONELEMENT_LONG_COUNT==NULL){
-_FUNC_HASFUNCTIONELEMENT_LONG_COUNT=(int32*)mem_static_malloc(4);
-*_FUNC_HASFUNCTIONELEMENT_LONG_COUNT=0;
+int32 *_FUNC_GETELEMENTS_LONG_P=NULL;
+if(_FUNC_GETELEMENTS_LONG_P==NULL){
+_FUNC_GETELEMENTS_LONG_P=(int32*)mem_static_malloc(4);
+*_FUNC_GETELEMENTS_LONG_P=0;
 }
-int32 *_FUNC_HASFUNCTIONELEMENT_LONG_P=NULL;
-if(_FUNC_HASFUNCTIONELEMENT_LONG_P==NULL){
-_FUNC_HASFUNCTIONELEMENT_LONG_P=(int32*)mem_static_malloc(4);
-*_FUNC_HASFUNCTIONELEMENT_LONG_P=0;
+int32 *_FUNC_GETELEMENTS_LONG_N=NULL;
+if(_FUNC_GETELEMENTS_LONG_N==NULL){
+_FUNC_GETELEMENTS_LONG_N=(int32*)mem_static_malloc(4);
+*_FUNC_GETELEMENTS_LONG_N=0;
 }
-int32 *_FUNC_HASFUNCTIONELEMENT_LONG_LVL=NULL;
-if(_FUNC_HASFUNCTIONELEMENT_LONG_LVL==NULL){
-_FUNC_HASFUNCTIONELEMENT_LONG_LVL=(int32*)mem_static_malloc(4);
-*_FUNC_HASFUNCTIONELEMENT_LONG_LVL=0;
+int32 *_FUNC_GETELEMENTS_LONG_I=NULL;
+if(_FUNC_GETELEMENTS_LONG_I==NULL){
+_FUNC_GETELEMENTS_LONG_I=(int32*)mem_static_malloc(4);
+*_FUNC_GETELEMENTS_LONG_I=0;
 }
-int32 *_FUNC_HASFUNCTIONELEMENT_LONG_I=NULL;
-if(_FUNC_HASFUNCTIONELEMENT_LONG_I==NULL){
-_FUNC_HASFUNCTIONELEMENT_LONG_I=(int32*)mem_static_malloc(4);
-*_FUNC_HASFUNCTIONELEMENT_LONG_I=0;
+int32 *_FUNC_GETELEMENTS_LONG_I1POS=NULL;
+if(_FUNC_GETELEMENTS_LONG_I1POS==NULL){
+_FUNC_GETELEMENTS_LONG_I1POS=(int32*)mem_static_malloc(4);
+*_FUNC_GETELEMENTS_LONG_I1POS=0;
 }
-int32 *_FUNC_HASFUNCTIONELEMENT_LONG_START=NULL;
-if(_FUNC_HASFUNCTIONELEMENT_LONG_START==NULL){
-_FUNC_HASFUNCTIONELEMENT_LONG_START=(int32*)mem_static_malloc(4);
-*_FUNC_HASFUNCTIONELEMENT_LONG_START=0;
+byte_element_struct *byte_element_3994=NULL;
+if (!byte_element_3994){
+if ((mem_static_pointer+=12)<mem_static_limit) byte_element_3994=(byte_element_struct*)(mem_static_pointer-12); else byte_element_3994=(byte_element_struct*)mem_static_malloc(12);
 }
-byte_element_struct *byte_element_3784=NULL;
-if (!byte_element_3784){
-if ((mem_static_pointer+=12)<mem_static_limit) byte_element_3784=(byte_element_struct*)(mem_static_pointer-12); else byte_element_3784=(byte_element_struct*)mem_static_malloc(12);
-}
-byte_element_struct *byte_element_3785=NULL;
-if (!byte_element_3785){
-if ((mem_static_pointer+=12)<mem_static_limit) byte_element_3785=(byte_element_struct*)(mem_static_pointer-12); else byte_element_3785=(byte_element_struct*)mem_static_malloc(12);
-}
-byte_element_struct *byte_element_3787=NULL;
-if (!byte_element_3787){
-if ((mem_static_pointer+=12)<mem_static_limit) byte_element_3787=(byte_element_struct*)(mem_static_pointer-12); else byte_element_3787=(byte_element_struct*)mem_static_malloc(12);
-}
-static int32 sc_3788;

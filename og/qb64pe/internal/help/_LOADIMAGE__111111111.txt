@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:31}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:28}}
 {{DISPLAYTITLE:_LOADIMAGE}}
 The '''_LOADIMAGE''' function loads an image into memory and returns valid [[LONG]] image handle values that are less than -1.
 
@@ -30,7 +30,7 @@ The '''_LOADIMAGE''' function loads an image into memory and returns valid [[LON
 
 
 {{PageDescription}}
-* Image file formats '''JPG, PNG, TGA, BMP, PSD, GIF, HDR, PIC, PNM, PCX, SVG, ICO, CUR and QOI''' are supported. A path can also be given.
+* Image file formats '''GIF, JPG, PNG, WebP, TGA, BMP, PSD, HDR, PIC, PNM, PCX, SVG, ICO, CUR and QOI''' are supported. A path can also be given.
 *The {{Parameter|mode&}} parameter can be 32, 33, 256, or 257. Omit to use the current graphic screen settings.
 *Mode 33 images are '''hardware''' accelerated and are created using [[_LOADIMAGE]] or [[_COPYIMAGE]] ('''version 1.000 and up''').
 *Mode 256 images are loaded using the QB64-PE master VGA palette. This is the same palette that is used for 256 color screens like [[SCREEN]] 13.
@@ -62,10 +62,12 @@ File:Osx.png|'''yes'''
 * Mode 33 was added in '''QB64 v1.0''', which makes it also available in '''all QB64-PE''' versions.
 * Mode 257 was added in '''QB64-PE v3.1.0''', hence it's '''not available''' in the original '''QB64''' versions.
 * In '''QB64-PE v3.6.0''' this function got a new optional parameter {{Parameter|requirements$}} and the ability to load image files from memory.
-* SVG and QOI support was added in '''QB64-PE v3.9.0'''.
+* '''SVG''' and '''QOI''' support was added in '''QB64-PE v3.9.0'''.
 * Pixel scaler support was added in '''QB64-PE v3.9.0'''.
-* ICO and CUR support was added in '''QB64-PE v3.14.0'''.
-* SXBR3 and SXBR4 pixel scalers were added in '''QB64-PE v4.1.0'''.
+* '''ICO''' and '''CUR''' support was added in '''QB64-PE v3.14.0'''.
+* '''SXBR3''' and '''SXBR4''' pixel scalers were added in '''QB64-PE v4.1.0'''.
+* '''WebP''' support was added in '''QB64-PE v4.5.0'''.
+* Also in '''QB64-PE v4.5.0''' the former ordered dithering in modes 256 and 257 was replaced by Floyd-Steinberg dithering. The new method is a bit slower but gives a great quality improvement, which really is worth taking the slightly slower processing.
 
 
 {{PageExamples}}

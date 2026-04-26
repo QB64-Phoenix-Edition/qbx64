@@ -1,4 +1,12 @@
-if(oldstr3728){
-if(oldstr3728->fixed)qbs_set(oldstr3728,_FUNC_GETFILEEXTENSION_STRING_F);
-qbs_free(_FUNC_GETFILEEXTENSION_STRING_F);
+if(oldstr3933){
+if(oldstr3933->fixed)qbs_set(oldstr3933,_FUNC_READCONFIGSETTING_STRING_SECTION);
+qbs_free(_FUNC_READCONFIGSETTING_STRING_SECTION);
+}
+if(oldstr3934){
+if(oldstr3934->fixed)qbs_set(oldstr3934,_FUNC_READCONFIGSETTING_STRING_ITEM);
+qbs_free(_FUNC_READCONFIGSETTING_STRING_ITEM);
+}
+if(oldstr3935){
+if(oldstr3935->fixed)qbs_set(oldstr3935,_FUNC_READCONFIGSETTING_STRING_VALUE);
+qbs_free(_FUNC_READCONFIGSETTING_STRING_VALUE);
 }

@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:07:58}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:44:22}}
 This statement opens access to parts or all of a file to other programs and network users.
 
 

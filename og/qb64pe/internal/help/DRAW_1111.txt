@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:06:22}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:30}}
 The [[DRAW]] statement uses a [[STRING]] expression to draw lines on the screen.
 
 

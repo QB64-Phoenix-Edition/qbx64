@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:05}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:41:42}}
 {| align="Right"
 |  __TOC__
 |}
@@ -23,6 +23,7 @@
 <center>'''Arrays'''</center>
 * [[_DEFINE]] (statement)  {{Text|defines a range of untyped variable names according to their first character as a datatype.}}
 * [[_PRESERVE]] ([[REDIM]] option) {{Text|preserves the existing element values when an array is resized.}}
+* [[_RETAIN]] ([[REDIM]] option) {{Text|retains the existing element values when an array is resized.}}
 * [[CLEAR]] (statement) {{Text|resets all variable values and array element values to 0 or null [[STRING|strings]] and closes all open files.}}
 * [[DIM]] (statement) {{Text|dimensions(sizes) a [[STATIC|static]] array and defines the type.}}
 * [[$DYNAMIC]] (metacommand) {{Text|defines that all arrays are dynamic or changeable in size.}}
@@ -192,7 +193,7 @@ See also: [[Arrays]]
 * [[_HIDE]] (SHELL action) {{Text|hides the DOS screen output during a shell.}}
 * [[_LASTBUTTON]] (function) {{Text|returns the number of buttons available on a specified number device listed by [[DEVICE$]].}}
 * [[_OPENFILEDIALOG$]] (function) {{Text|Displays a standard dialog box that prompts the user to open a file.}}
-* [[_OS$]] (function) {{Text| returns the QB64 compiler version in which the program was compiled as [WINDOWS], [LINUX] or [MACOSX] and [32BIT] or [64BIT].}}
+* [[_OS$]] (function) {{Text|returns the operating system name and QB64(PE) compiler bit version used to compile a program.}}
 * [[_SAVEFILEDIALOG$]] (function) {{Text|Displays a standard dialog box that prompts the user to save a file.}}
 * [[_SCREENCLICK]]  {{Text|simulates clicking the mouse at a position on the screen to get focus.}}
 * [[_SCREENIMAGE]]  {{Text|captures the current desktop screen image.}}
@@ -230,11 +231,15 @@ See also: [[Arrays]]
 
 * [[_ASSERT]] (statement) {{Text|Performs debug tests.}}
 * [[_ERRORLINE]] (function) {{Text|returns the actual text code line where a program error occurred.}}
+* [[_COMPILEDATE$]] (function) {{Text|returns the date when a program was compiled.}}
+* [[_COMPILETIME$]] (function) {{Text|returns the time in the day when a program was compiled.}}
+* [[_COMPILERVERSION$]] (function) {{Text|returns the QB64-PE compiler version used to compile a program.}}
 * [[_LOGERROR]] (statement) {{Text|writes a log message at the Error level with an accompanying stacktrace.}}
 * [[_LOGINFO]] (statement) {{Text|writes a log message at the Information level.}}
 * [[_LOGMINLEVEL]] (function) {{Text|returns the current minimum logging level that is being output.}}
 * [[_LOGTRACE]] (statement) {{Text|writes a log message at the Trace level.}}
 * [[_LOGWARN]] (statement) {{Text|writes a log message at the Warning level.}}
+* [[_OS$]] (function) {{Text|returns the operating system name and QB64(PE) compiler bit version used to compile a program.}}
 
 
 * [[ERR]] (function) {{Text|returns the error code number of the last error to occur.}}
@@ -632,7 +637,6 @@ See also: [[Arrays]]
 * [[_CAST]] (function) {{Text|performs a C-like cast of a numerical value to a specified numerical type.}}
 * [[_CV]] (function)  {{Text|used to convert [[_MK$]] [[ASCII]] [[STRING|string]] values to specified numerical value types.}}
 * [[_MK$]] (function)  {{Text|converts a specified numerical type into an [[ASCII]] [[STRING|string]]  value that must be converted back using [[_CV]].}}
-* [[_PRESERVE]] ([[REDIM]] action) {{Text|preserves the current contents of an [[arrays|array]], when re-dimensioning it.}}
 * [[_TOSTR$]] (function) {{Text|Returns the [[STRING]] representation of a numerical value. It's a successor of the legacy [[STR$]] function.}}
 * [[_UNSIGNED]] {numerical [[TYPE|type]]) {{Text|defines a numerical value as being positive only using QB64.}}
 
@@ -816,7 +820,8 @@ See also: [[Arrays]]
 * [[LEN]] (function) {{Text|returns the number of bytes or characters in a [[STRING]] value.}}
 * [[LSET]] (statement) {{Text|left-justifies a fixed length string expression based on the size of the STRING.}}
 * [[LTRIM$]] (function) {{Text|returns a string with all leading spaces removed.}}
-* [[MID$]] (statement) {{Text|allows a QB64 program to change existing characters of a predefined STRING.}}
+* [[MID$ (function)]] {{Text|returns a designated portion of a [[STRING]].}}
+* [[MID$]] (statement) {{Text|redefines existing characters in a [[STRING]].}}
 * [[MKD$]] (function) {{Text|converts a [[DOUBLE]] numerical value into an 8 byte [[ASCII]] [[STRING]] value.}}
 * [[MKDMBF$]] (function) {{Text|converts a double-precision number to a string containing a value in Microsoft Binary format.}}
 * [[MKI$]] (function) {{Text|converts a numerical [[INTEGER]] value to a 2 byte [[ASCII]] string value.}}

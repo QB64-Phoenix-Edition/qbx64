@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:49}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:38}}
 {{DISPLAYTITLE:_MOUSEHIDE}}
 The [[_MOUSEHIDE]] statement hides the mouse cursor.
 

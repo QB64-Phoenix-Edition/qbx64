@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:06:53}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:48}}
 The [[LOCK]] statement restricts access to parts of a file by other programs or processes.
 
 

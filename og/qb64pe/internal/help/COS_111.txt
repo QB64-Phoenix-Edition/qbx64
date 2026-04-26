@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:06:12}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:24}}
 The [[COS]] function returns the horizontal component or the cosine of an angle measured in radians.
 
 

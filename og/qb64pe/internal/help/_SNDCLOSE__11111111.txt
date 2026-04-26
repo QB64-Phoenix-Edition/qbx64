@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:05:29}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:01}}
 {{DISPLAYTITLE:_SNDCLOSE}}
 The [[_SNDCLOSE]] statement frees and unloads an open sound using a [[_SNDOPEN]] or [[_SNDCOPY]] handle.
 

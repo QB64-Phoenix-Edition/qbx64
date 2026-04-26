@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:46}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:36}}
 {{DISPLAYTITLE:_SCREENMOVE}}
 The [[_SCREENMOVE]] statement positions the program window on the desktop using designated coordinates.
 

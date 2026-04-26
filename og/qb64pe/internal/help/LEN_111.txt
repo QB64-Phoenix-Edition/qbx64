@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:06:49}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:46}}
 The '''LEN''' function returns the number of bytes used by a variable value or the number of characters in a [[STRING]]. In QB64 it can also return the size of an array or [[TYPE]] variable.
 
 
@@ -136,6 +136,28 @@ PRINT NumRecords%; "records"
 {{Cl|PRINT}} {{Text|<nowiki>"Element size ="</nowiki>|#FFB100}}; {{Cl|LEN}}(e({{Text|1|#F580B1}})), {{Text|<nowiki>"Overall size ="</nowiki>|#FFB100}}; {{Cl|LEN}}(e()) {{Text|<nowiki>'5 elements * 6 bytes = 30 bytes</nowiki>|#919191}}
 {{CodeEnd}}
 
+''Example 6:'' Find the size of nested arrays and nested array elements.
+{{CodeStart}}
+{{Cl|TYPE}} test
+    a({{Text|1|#F580B1}} {{Cl|TO|to}} {{Text|50|#F580B1}}) {{Cl|AS}} {{Cl|LONG}}
+{{Cl|END TYPE}}
+{{Cl|DIM}} Parent({{Text|1|#F580B1}}) {{Cl|AS}} test
+
+{{Cl|SCREEN}} {{Cl|_NEWIMAGE}}({{Text|1200|#F580B1}}, {{Text|300|#F580B1}}, {{Text|256|#F580B1}})
+{{Cl|PRINT}} {{Text|<nowiki>"Total array lenght (50 * LONG = 50 * 4 = 200 BYTES and * 2 because Parent contains two this arrays. Expected is 400)"</nowiki>|#FFB100}};
+{{Cl|PRINT}} {{Cl|LEN}}(Parent())
+{{Cl|PRINT}} {{Text|<nowiki>"Expected Nested Array Lenght (50 * 4, expected is 200)"</nowiki>|#FFB100}};
+{{Cl|PRINT}} {{Cl|LEN}}(Parent({{Text|0|#F580B1}}).a())
+{{Cl|PRINT}} {{Text|<nowiki>"Expected Nested Array Element size is 4:"</nowiki>|#FFB100}};
+{{Cl|PRINT}} {{Cl|LEN}}(Parent({{Text|0|#F580B1}}).a({{Text|1|#F580B1}}))
+{{CodeEnd}}
+
+{{OutputStart}}Total array lenght (50 * LONG = 50 * 4 = 200 BYTES 
+and * 2 because Parent contains two this arrays. 
+Expected is 400) 400
+Expected Nested Array Lenght (50 * 4, expected is 200) 200 
+Expected Nested Array Element size is 4: 4
+{{OutputEnd}}
 
 {{PageSeeAlso}}
 * [[LOF]], [[EOF]]

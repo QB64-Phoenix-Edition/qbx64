@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:09}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:41:44}}
 Any [[Expression|expression]], including [[CONST|constants]] and [[Variable|variables]] all have an associated type to describe their value. QB64 has various built-in data types used to represent number and text values. [[#Numeric_types|Numeric types]] represent number values, while [[#String_types|string types]] represent text values.
 
 

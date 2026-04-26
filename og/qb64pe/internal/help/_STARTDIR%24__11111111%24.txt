@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:05:42}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:08}}
 {{DISPLAYTITLE:_STARTDIR$}}
 The [[_STARTDIR$]] function returns the path a user called a QB64 program from as a string value without a trailing path separator (see also '''Availabitlity''' below).
 
@@ -24,7 +24,7 @@ File:Osx.png|'''yes'''
 </gallery>
 <!-- additional availability notes go below here -->
 * Since '''QB64-PE v4.1.0''' the path is always returned '''with''' a trailing path separator, hence you don't need to add it yourself anymore. The change was implemented to be in line with [[_DIR$]] and [[_FULLPATH$]].
-** Old code, which is adding a separator, still works as all supported platforms were tested and proved they doesn't care about multiple consecutive path separators.
+** Old code, which adds a separator by its own, still works as all supported platforms were tested and proved they doesn't care about multiple consecutive path separators.
 
 
 {{PageExamples}}

@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:05:30}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:02}}
 {{DISPLAYTITLE:_SNDLEN}}
 The [[_SNDLEN]] function returns the length in seconds of a loaded sound using a handle from the [[_SNDOPEN]] function.
 

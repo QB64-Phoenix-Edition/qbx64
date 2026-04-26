@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:05:28}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:00}}
 {{DISPLAYTITLE:_SMOOTH (function)}}
 The [[_SMOOTH (function)]] returns -1 when the current [[_FULLSCREEN]] mode has antialiasing enabled or 0 when it's disabled.
 

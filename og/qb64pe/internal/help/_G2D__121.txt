@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:16}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:20}}
 {{DISPLAYTITLE:_G2D}}
 The [[_G2D]] function converts a '''gradient''' value into a '''degree''' value.
 

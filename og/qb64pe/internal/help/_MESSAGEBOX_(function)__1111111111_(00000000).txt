@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:45}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:35}}
 {{DISPLAYTITLE:_MESSAGEBOX (function)}}
 The '''_MESSAGEBOX''' function displays a message dialog box, which presents a message and returns the button ID clicked by the user. The return value can be '''0''' for '''"cancel"'''/'''"no"''', '''1''' for '''"ok"'''/'''"yes"''', '''2''' for '''"no"''' in '''"yesnocancel"'''.
 
@@ -24,7 +24,16 @@ The '''_MESSAGEBOX''' function displays a message dialog box, which presents a m
 
 
 {{PageAvailability}}
-* '''QB64-PE v3.4.0 and up'''
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''none'''
+File:Qbpe.png|'''v3.4.0'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
 
 
 {{PageExamples}}

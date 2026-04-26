@@ -1,4 +1,5 @@
-if(oldstr4329){
-if(oldstr4329->fixed)qbs_set(oldstr4329,_FUNC_ISUINTEGER_STRING_I);
-qbs_free(_FUNC_ISUINTEGER_STRING_I);
+if(oldstr4519){
+if(oldstr4519->fixed)qbs_set(oldstr4519,_FUNC_TRYREMOVESYMBOL_STRING_VARNAME);
+qbs_free(_FUNC_TRYREMOVESYMBOL_STRING_VARNAME);
 }
+qbs_free(_FUNC_TRYREMOVESYMBOL_STRING_SYMBOL);

@@ -1,6 +1,4 @@
-if(oldstr4071){
-if(oldstr4071->fixed)qbs_set(oldstr4071,_FUNC_LOGICALXOR_STRING_EXP);
-qbs_free(_FUNC_LOGICALXOR_STRING_EXP);
+if(oldstr4267){
+if(oldstr4267->fixed)qbs_set(oldstr4267,_SUB_WRITEBUFFERS_STRING_SBNAME);
+qbs_free(_SUB_WRITEBUFFERS_STRING_SBNAME);
 }
-qbs_free(*((qbs**)(((char*)_FUNC_LOGICALXOR_UDT_NUM)+ 48)));
-qbs_free(_FUNC_LOGICALXOR_STRING_ELE);

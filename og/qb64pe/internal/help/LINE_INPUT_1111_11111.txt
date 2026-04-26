@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:06:51}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:47}}
 The [[LINE INPUT]] statement requests a [[STRING]] keyboard entry from a program user.
 
 

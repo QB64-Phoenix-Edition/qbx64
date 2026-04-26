@@ -1,36 +1,21 @@
-qbs *_FUNC_WIKISAFENAME_STRING_WIKISAFENAME=NULL;
-if (!_FUNC_WIKISAFENAME_STRING_WIKISAFENAME)_FUNC_WIKISAFENAME_STRING_WIKISAFENAME=qbs_new(0,0);
-qbs*oldstr7081=NULL;
-if(_FUNC_WIKISAFENAME_STRING_PAGE->tmp||_FUNC_WIKISAFENAME_STRING_PAGE->fixed||_FUNC_WIKISAFENAME_STRING_PAGE->readonly){
-oldstr7081=_FUNC_WIKISAFENAME_STRING_PAGE;
-if (oldstr7081->cmem_descriptor){
-_FUNC_WIKISAFENAME_STRING_PAGE=qbs_new_cmem(oldstr7081->len,0);
+qbs *_FUNC_SAVEFILE_STRING_SAVEFILE=NULL;
+if (!_FUNC_SAVEFILE_STRING_SAVEFILE)_FUNC_SAVEFILE_STRING_SAVEFILE=qbs_new(0,0);
+qbs*oldstr7080=NULL;
+if(_FUNC_SAVEFILE_STRING_IDEOPENFILE->tmp||_FUNC_SAVEFILE_STRING_IDEOPENFILE->fixed||_FUNC_SAVEFILE_STRING_IDEOPENFILE->readonly){
+oldstr7080=_FUNC_SAVEFILE_STRING_IDEOPENFILE;
+if (oldstr7080->cmem_descriptor){
+_FUNC_SAVEFILE_STRING_IDEOPENFILE=qbs_new_cmem(oldstr7080->len,0);
 }else{
-_FUNC_WIKISAFENAME_STRING_PAGE=qbs_new(oldstr7081->len,0);
+_FUNC_SAVEFILE_STRING_IDEOPENFILE=qbs_new(oldstr7080->len,0);
 }
-memcpy(_FUNC_WIKISAFENAME_STRING_PAGE->chr,oldstr7081->chr,oldstr7081->len);
+memcpy(_FUNC_SAVEFILE_STRING_IDEOPENFILE->chr,oldstr7080->chr,oldstr7080->len);
 }
-qbs *_FUNC_WIKISAFENAME_STRING_EXT=NULL;
-if (!_FUNC_WIKISAFENAME_STRING_EXT)_FUNC_WIKISAFENAME_STRING_EXT=qbs_new(0,0);
-byte_element_struct *byte_element_7082=NULL;
-if (!byte_element_7082){
-if ((mem_static_pointer+=12)<mem_static_limit) byte_element_7082=(byte_element_struct*)(mem_static_pointer-12); else byte_element_7082=(byte_element_struct*)mem_static_malloc(12);
-}
-int32 *_FUNC_WIKISAFENAME_LONG_I=NULL;
-if(_FUNC_WIKISAFENAME_LONG_I==NULL){
-_FUNC_WIKISAFENAME_LONG_I=(int32*)mem_static_malloc(4);
-*_FUNC_WIKISAFENAME_LONG_I=0;
-}
-int64 fornext_value7084;
-int64 fornext_finalvalue7084;
-int64 fornext_step7084;
-uint8 fornext_step_negative7084;
-byte_element_struct *byte_element_7085=NULL;
-if (!byte_element_7085){
-if ((mem_static_pointer+=12)<mem_static_limit) byte_element_7085=(byte_element_struct*)(mem_static_pointer-12); else byte_element_7085=(byte_element_struct*)mem_static_malloc(12);
-}
-int32 *_FUNC_WIKISAFENAME_LONG_C=NULL;
-if(_FUNC_WIKISAFENAME_LONG_C==NULL){
-_FUNC_WIKISAFENAME_LONG_C=(int32*)mem_static_malloc(4);
-*_FUNC_WIKISAFENAME_LONG_C=0;
+qbs *_FUNC_SAVEFILE_STRING_F=NULL;
+if (!_FUNC_SAVEFILE_STRING_F)_FUNC_SAVEFILE_STRING_F=qbs_new(0,0);
+qbs *_FUNC_SAVEFILE_STRING_PATH=NULL;
+if (!_FUNC_SAVEFILE_STRING_PATH)_FUNC_SAVEFILE_STRING_PATH=qbs_new(0,0);
+int32 *_FUNC_SAVEFILE_LONG_PATHSEPPOS=NULL;
+if(_FUNC_SAVEFILE_LONG_PATHSEPPOS==NULL){
+_FUNC_SAVEFILE_LONG_PATHSEPPOS=(int32*)mem_static_malloc(4);
+*_FUNC_SAVEFILE_LONG_PATHSEPPOS=0;
 }

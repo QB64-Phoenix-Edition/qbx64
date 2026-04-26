@@ -1,4 +1,4 @@
-if(oldstr5939){
-if(oldstr5939->fixed)qbs_set(oldstr5939,_SUB_IDESETLINE_STRING_TEXT);
-qbs_free(_SUB_IDESETLINE_STRING_TEXT);
+if(oldstr6122){
+if(oldstr6122->fixed)qbs_set(oldstr6122,_SUB_IDEINSLINE_STRING_TEXT);
+qbs_free(_SUB_IDEINSLINE_STRING_TEXT);
 }

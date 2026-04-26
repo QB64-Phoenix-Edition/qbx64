@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:05:47}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:10}}
 {{DISPLAYTITLE:_TOTALDROPPEDFILES}}
 The [[_TOTALDROPPEDFILES]] function returns the number of items (files or folders) dropped in a program's window after [[_ACCEPTFILEDROP]] is enabled.
 

@@ -1,4 +1,4 @@
-int16 FUNC_SETBUFMARK(int16*_FUNC_SETBUFMARK_INTEGER_HANDLE){
+int16 FUNC_FILETOBUF(qbs*_FUNC_FILETOBUF_STRING_FILESPEC){
 qbs *tqbs;
 ptrszint tmp_long;
 int32 tmp_fileno;
@@ -12,38 +12,75 @@ sf_mem_lock=mem_lock_tmp;
 sf_mem_lock->type=3;
 if (is_error_pending()) goto exit_subfunc;
 do{
-if(!qbevent)break;evnt(24221,407,"simplebuffer.bm");}while(r);
-S_34213:;
-if ((~(FUNC_CHECKHANDLE(_FUNC_SETBUFMARK_INTEGER_HANDLE)))||is_error_pending()){
-if(qbevent){evnt(24221,409,"simplebuffer.bm");if(r)goto S_34213;}
+if(!qbevent)break;evnt(25755,79,"simplebuffer.bm");}while(r);
 do{
-error( 258 );
-if(!qbevent)break;evnt(24221,409,"simplebuffer.bm");}while(r);
+*_FUNC_FILETOBUF_INTEGER_HAN=FUNC_CREATEBUF();
+if(!qbevent)break;evnt(25755,81,"simplebuffer.bm");}while(r);
 do{
-close_program=1;
-end();
-if(!qbevent)break;evnt(24221,409,"simplebuffer.bm");}while(r);
+*_FUNC_FILETOBUF_LONG_BUF=*_FUNC_FILETOBUF_INTEGER_HAN* 106 ;
+if(!qbevent)break;evnt(25755,82,"simplebuffer.bm");}while(r);
+S_35539:;
+if ((-(*_FUNC_FILETOBUF_INTEGER_HAN>= 0 ))||is_error_pending()){
+if(qbevent){evnt(25755,84,"simplebuffer.bm");if(r)goto S_35539;}
+do{
+*_FUNC_FILETOBUF_INTEGER_FF=func_freefile();
+if(!qbevent)break;evnt(25755,85,"simplebuffer.bm");}while(r);
+do{
+sub_open(_FUNC_FILETOBUF_STRING_FILESPEC, 2 ,NULL, 4 ,*_FUNC_FILETOBUF_INTEGER_FF,NULL,0);
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25755,86,"simplebuffer.bm");}while(r);
+do{
+*_FUNC_FILETOBUF_INTEGER64_FL=func_lof(*_FUNC_FILETOBUF_INTEGER_FF);
+if(!qbevent)break;evnt(25755,87,"simplebuffer.bm");}while(r);
+do{
+*_FUNC_FILETOBUF_LONG_EXT=*_FUNC_FILETOBUF_INTEGER64_FL% 16384 ;
+if(!qbevent)break;evnt(25755,87,"simplebuffer.bm");}while(r);
+S_35544:;
+if ((-(*_FUNC_FILETOBUF_INTEGER64_FL> 1073741824ll ))||is_error_pending()){
+if(qbevent){evnt(25755,89,"simplebuffer.bm");if(r)goto S_35544;}
+do{
+error( 7 );
+if(!qbevent)break;evnt(25755,90,"simplebuffer.bm");}while(r);
+}else{
+do{
+tmp_long=array_check((*_FUNC_FILETOBUF_LONG_BUF+ 0 )-__ARRAY_STRING_SIMPLEBUFFER_ARRAY[4],__ARRAY_STRING_SIMPLEBUFFER_ARRAY[5]);
+if (!is_error_pending()) qbs_set( ((qbs*)(((uint64*)(__ARRAY_STRING_SIMPLEBUFFER_ARRAY[0]))[tmp_long])),func_space(*_FUNC_FILETOBUF_INTEGER64_FL));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25755,95,"simplebuffer.bm");}while(r);
+do{
+sub_get2(*_FUNC_FILETOBUF_INTEGER_FF,NULL,((qbs*)(((uint64*)(__ARRAY_STRING_SIMPLEBUFFER_ARRAY[0]))[array_check((*_FUNC_FILETOBUF_LONG_BUF+ 0 )-__ARRAY_STRING_SIMPLEBUFFER_ARRAY[4],__ARRAY_STRING_SIMPLEBUFFER_ARRAY[5])])),0);
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25755,96,"simplebuffer.bm");}while(r);
+S_35549:;
+if ((-(*_FUNC_FILETOBUF_LONG_EXT> 0 ))||is_error_pending()){
+if(qbevent){evnt(25755,97,"simplebuffer.bm");if(r)goto S_35549;}
+do{
+tmp_long=array_check((*_FUNC_FILETOBUF_LONG_BUF+ 0 )-__ARRAY_STRING_SIMPLEBUFFER_ARRAY[4],__ARRAY_STRING_SIMPLEBUFFER_ARRAY[5]);
+if (!is_error_pending()) qbs_set( ((qbs*)(((uint64*)(__ARRAY_STRING_SIMPLEBUFFER_ARRAY[0]))[tmp_long])),qbs_add(((qbs*)(((uint64*)(__ARRAY_STRING_SIMPLEBUFFER_ARRAY[0]))[array_check((*_FUNC_FILETOBUF_LONG_BUF+ 0 )-__ARRAY_STRING_SIMPLEBUFFER_ARRAY[4],__ARRAY_STRING_SIMPLEBUFFER_ARRAY[5])])),func_space( 16384 -*_FUNC_FILETOBUF_LONG_EXT)));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25755,98,"simplebuffer.bm");}while(r);
 }
 do{
-*_FUNC_SETBUFMARK_LONG_BUF=*_FUNC_SETBUFMARK_INTEGER_HANDLE* 106 ;
-if(!qbevent)break;evnt(24221,410,"simplebuffer.bm");}while(r);
+sub_mid(((qbs*)(((uint64*)(__ARRAY_STRING_SIMPLEBUFFER_ARRAY[0]))[array_check((*_FUNC_FILETOBUF_LONG_BUF+ 1 )-__ARRAY_STRING_SIMPLEBUFFER_ARRAY[4],__ARRAY_STRING_SIMPLEBUFFER_ARRAY[5])])), 1 , 4 ,l2string( 1 ),1);
+if(!qbevent)break;evnt(25755,101,"simplebuffer.bm");}while(r);
 do{
-*_FUNC_SETBUFMARK_INTEGER_FID=FUNC_FREEID(_FUNC_SETBUFMARK_INTEGER_HANDLE,&(pass3957= 2 ));
-if(!qbevent)break;evnt(24221,412,"simplebuffer.bm");}while(r);
-S_34219:;
-if ((-(*_FUNC_SETBUFMARK_INTEGER_FID> 0 ))||is_error_pending()){
-if(qbevent){evnt(24221,413,"simplebuffer.bm");if(r)goto S_34219;}
+sub_mid(((qbs*)(((uint64*)(__ARRAY_STRING_SIMPLEBUFFER_ARRAY[0]))[array_check((*_FUNC_FILETOBUF_LONG_BUF+ 1 )-__ARRAY_STRING_SIMPLEBUFFER_ARRAY[4],__ARRAY_STRING_SIMPLEBUFFER_ARRAY[5])])), 5 , 4 ,l2string(*_FUNC_FILETOBUF_INTEGER64_FL),1);
+if(!qbevent)break;evnt(25755,102,"simplebuffer.bm");}while(r);
 do{
-sub_mid(((qbs*)(((uint64*)(__ARRAY_STRING_SIMPLEBUFFER_ARRAY[0]))[array_check((*_FUNC_SETBUFMARK_LONG_BUF+ 2 )-__ARRAY_STRING_SIMPLEBUFFER_ARRAY[4],__ARRAY_STRING_SIMPLEBUFFER_ARRAY[5])])),*_FUNC_SETBUFMARK_INTEGER_FID* 4 , 4 ,func_mid(((qbs*)(((uint64*)(__ARRAY_STRING_SIMPLEBUFFER_ARRAY[0]))[array_check((*_FUNC_SETBUFMARK_LONG_BUF+ 1 )-__ARRAY_STRING_SIMPLEBUFFER_ARRAY[4],__ARRAY_STRING_SIMPLEBUFFER_ARRAY[5])])), 1 , 4 ,0|1),1);
-if(!qbevent)break;evnt(24221,413,"simplebuffer.bm");}while(r);
+sub_mid(((qbs*)(((uint64*)(__ARRAY_STRING_SIMPLEBUFFER_ARRAY[0]))[array_check((*_FUNC_FILETOBUF_LONG_BUF+ 1 )-__ARRAY_STRING_SIMPLEBUFFER_ARRAY[4],__ARRAY_STRING_SIMPLEBUFFER_ARRAY[5])])), 13 , 4 ,l2string( 0 ),1);
+if(!qbevent)break;evnt(25755,103,"simplebuffer.bm");}while(r);
 }
 do{
-*_FUNC_SETBUFMARK_INTEGER_SETBUFMARK=*_FUNC_SETBUFMARK_INTEGER_FID;
-if(!qbevent)break;evnt(24221,415,"simplebuffer.bm");}while(r);
+sub_close(*_FUNC_FILETOBUF_INTEGER_FF,1);
+if(!qbevent)break;evnt(25755,105,"simplebuffer.bm");}while(r);
+}
+do{
+*_FUNC_FILETOBUF_INTEGER_FILETOBUF=*_FUNC_FILETOBUF_INTEGER_HAN;
+if(!qbevent)break;evnt(25755,108,"simplebuffer.bm");}while(r);
 exit_subfunc:;
 free_mem_lock(sf_mem_lock);
 #include "free145.txt"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
 cmem_sp=tmp_cmem_sp;
-return *_FUNC_SETBUFMARK_INTEGER_SETBUFMARK;
+return *_FUNC_FILETOBUF_INTEGER_FILETOBUF;
 }

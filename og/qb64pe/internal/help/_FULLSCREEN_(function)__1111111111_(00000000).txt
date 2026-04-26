@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:16}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:19}}
 {{DISPLAYTITLE:_FULLSCREEN (function)}}
 The [[_FULLSCREEN]] function returns the present full screen mode setting of the screen window.
 

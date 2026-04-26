@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:06:17}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:43:27}}
 The '''DECLARE LIBRARY''' declaration allows for the utilization of external library [[SUB]] and [[FUNCTION]] procedures.
 
 

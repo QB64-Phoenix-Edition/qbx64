@@ -1,27 +1,33 @@
-qbs *_FUNC_IDEYESNOBOX_STRING_IDEYESNOBOX=NULL;
-if (!_FUNC_IDEYESNOBOX_STRING_IDEYESNOBOX)_FUNC_IDEYESNOBOX_STRING_IDEYESNOBOX=qbs_new(0,0);
-qbs*oldstr6380=NULL;
-if(_FUNC_IDEYESNOBOX_STRING_TITLESTR->tmp||_FUNC_IDEYESNOBOX_STRING_TITLESTR->fixed||_FUNC_IDEYESNOBOX_STRING_TITLESTR->readonly){
-oldstr6380=_FUNC_IDEYESNOBOX_STRING_TITLESTR;
-if (oldstr6380->cmem_descriptor){
-_FUNC_IDEYESNOBOX_STRING_TITLESTR=qbs_new_cmem(oldstr6380->len,0);
+qbs *_FUNC_IDEZTAKEPATH_STRING_IDEZTAKEPATH=NULL;
+if (!_FUNC_IDEZTAKEPATH_STRING_IDEZTAKEPATH)_FUNC_IDEZTAKEPATH_STRING_IDEZTAKEPATH=qbs_new(0,0);
+qbs*oldstr6516=NULL;
+if(_FUNC_IDEZTAKEPATH_STRING_F->tmp||_FUNC_IDEZTAKEPATH_STRING_F->fixed||_FUNC_IDEZTAKEPATH_STRING_F->readonly){
+oldstr6516=_FUNC_IDEZTAKEPATH_STRING_F;
+if (oldstr6516->cmem_descriptor){
+_FUNC_IDEZTAKEPATH_STRING_F=qbs_new_cmem(oldstr6516->len,0);
 }else{
-_FUNC_IDEYESNOBOX_STRING_TITLESTR=qbs_new(oldstr6380->len,0);
+_FUNC_IDEZTAKEPATH_STRING_F=qbs_new(oldstr6516->len,0);
 }
-memcpy(_FUNC_IDEYESNOBOX_STRING_TITLESTR->chr,oldstr6380->chr,oldstr6380->len);
+memcpy(_FUNC_IDEZTAKEPATH_STRING_F->chr,oldstr6516->chr,oldstr6516->len);
 }
-qbs*oldstr6381=NULL;
-if(_FUNC_IDEYESNOBOX_STRING_MESSAGESTR->tmp||_FUNC_IDEYESNOBOX_STRING_MESSAGESTR->fixed||_FUNC_IDEYESNOBOX_STRING_MESSAGESTR->readonly){
-oldstr6381=_FUNC_IDEYESNOBOX_STRING_MESSAGESTR;
-if (oldstr6381->cmem_descriptor){
-_FUNC_IDEYESNOBOX_STRING_MESSAGESTR=qbs_new_cmem(oldstr6381->len,0);
-}else{
-_FUNC_IDEYESNOBOX_STRING_MESSAGESTR=qbs_new(oldstr6381->len,0);
+qbs *_FUNC_IDEZTAKEPATH_STRING_P=NULL;
+if (!_FUNC_IDEZTAKEPATH_STRING_P)_FUNC_IDEZTAKEPATH_STRING_P=qbs_new(0,0);
+int32 *_FUNC_IDEZTAKEPATH_LONG_I=NULL;
+if(_FUNC_IDEZTAKEPATH_LONG_I==NULL){
+_FUNC_IDEZTAKEPATH_LONG_I=(int32*)mem_static_malloc(4);
+*_FUNC_IDEZTAKEPATH_LONG_I=0;
 }
-memcpy(_FUNC_IDEYESNOBOX_STRING_MESSAGESTR->chr,oldstr6381->chr,oldstr6381->len);
+int64 fornext_value6518;
+int64 fornext_finalvalue6518;
+int64 fornext_step6518;
+uint8 fornext_step_negative6518;
+byte_element_struct *byte_element_6519=NULL;
+if (!byte_element_6519){
+if ((mem_static_pointer+=12)<mem_static_limit) byte_element_6519=(byte_element_struct*)(mem_static_pointer-12); else byte_element_6519=(byte_element_struct*)mem_static_malloc(12);
 }
-int32 *_FUNC_IDEYESNOBOX_LONG_RESULT=NULL;
-if(_FUNC_IDEYESNOBOX_LONG_RESULT==NULL){
-_FUNC_IDEYESNOBOX_LONG_RESULT=(int32*)mem_static_malloc(4);
-*_FUNC_IDEYESNOBOX_LONG_RESULT=0;
+qbs *_FUNC_IDEZTAKEPATH_STRING_A=NULL;
+if (!_FUNC_IDEZTAKEPATH_STRING_A)_FUNC_IDEZTAKEPATH_STRING_A=qbs_new(0,0);
+byte_element_struct *byte_element_6520=NULL;
+if (!byte_element_6520){
+if ((mem_static_pointer+=12)<mem_static_limit) byte_element_6520=(byte_element_struct*)(mem_static_pointer-12); else byte_element_6520=(byte_element_struct*)mem_static_malloc(12);
 }

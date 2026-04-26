@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:04:52}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:40}}
 {{DISPLAYTITLE:_MOUSEX}}
 The [[_MOUSEX]] function returns the current horizontal (column) mouse cursor position when read after [[_MOUSEINPUT]].
 

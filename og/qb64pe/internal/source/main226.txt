@@ -1,4 +1,4 @@
-void SUB_INCREASEUDTARRAYS(){
+qbs* FUNC_ID2SHORTTYPENAME(){
 qbs *tqbs;
 ptrszint tmp_long;
 int32 tmp_fileno;
@@ -12,492 +12,202 @@ sf_mem_lock=mem_lock_tmp;
 sf_mem_lock->type=3;
 if (is_error_pending()) goto exit_subfunc;
 do{
-*_SUB_INCREASEUDTARRAYS_LONG_X=func_ubound(__ARRAY_STRING256_UDTXNAME,1,1);
+*_FUNC_ID2SHORTTYPENAME_LONG_T=*(int32*)(((char*)__UDT_ID)+((0+536)));
+if(!qbevent)break;evnt(25759,74,"type.bas");}while(r);
+S_37940:;
+if ((-(*_FUNC_ID2SHORTTYPENAME_LONG_T== 0 ))||is_error_pending()){
+if(qbevent){evnt(25759,75,"type.bas");if(r)goto S_37940;}
+do{
+*_FUNC_ID2SHORTTYPENAME_LONG_T=*(int32*)(((char*)__UDT_ID)+((0+512)));
+if(!qbevent)break;evnt(25759,75,"type.bas");}while(r);
+}
+do{
+*_FUNC_ID2SHORTTYPENAME_LONG_SIZE=*(int32*)(((char*)__UDT_ID)+((0+540)));
+if(!qbevent)break;evnt(25759,76,"type.bas");}while(r);
+do{
+*_FUNC_ID2SHORTTYPENAME_LONG_BITS=*_FUNC_ID2SHORTTYPENAME_LONG_T& 511 ;
+if(!qbevent)break;evnt(25759,77,"type.bas");}while(r);
+S_37945:;
+if ((*_FUNC_ID2SHORTTYPENAME_LONG_T&*__LONG_ISUDT)||is_error_pending()){
+if(qbevent){evnt(25759,78,"type.bas");if(r)goto S_37945;}
+do{
+qbs_set(_FUNC_ID2SHORTTYPENAME_STRING_A,qbs_rtrim(qbs_new_fixed(&((uint8*)(__ARRAY_STRING256_UDTXCNAME[0]))[(array_check((*_FUNC_ID2SHORTTYPENAME_LONG_T& 511 )-__ARRAY_STRING256_UDTXCNAME[4],__ARRAY_STRING256_UDTXCNAME[5]))*256],256,1)));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24225,585,"type.bas");}while(r);
+if(!qbevent)break;evnt(25759,79,"type.bas");}while(r);
 do{
-
-if (__ARRAY_STRING256_UDTXNAME[2]&2){
-error(10);
-}else{
-((mem_lock*)((ptrszint*)__ARRAY_STRING256_UDTXNAME)[8])->id=(++mem_lock_id);
-static int32 preserved_elements;
-if (__ARRAY_STRING256_UDTXNAME[2]&1){
-preserved_elements=__ARRAY_STRING256_UDTXNAME[5];
-}
-else preserved_elements=0;
-__ARRAY_STRING256_UDTXNAME[4]= 0 ;
-__ARRAY_STRING256_UDTXNAME[5]=(*_SUB_INCREASEUDTARRAYS_LONG_X+ 1000 )-__ARRAY_STRING256_UDTXNAME[4]+1;
-__ARRAY_STRING256_UDTXNAME[6]=1;
-if (__ARRAY_STRING256_UDTXNAME[2]&4){
-if (preserved_elements){
-memcpy(redim_preserve_cmem_buffer,(void*)(__ARRAY_STRING256_UDTXNAME[0]),preserved_elements*256);
-cmem_dynamic_free((uint8*)(__ARRAY_STRING256_UDTXNAME[0]));
-tmp_long=__ARRAY_STRING256_UDTXNAME[5];
-__ARRAY_STRING256_UDTXNAME[0]=(ptrszint)cmem_dynamic_malloc(tmp_long*256);
-memcpy((void*)(__ARRAY_STRING256_UDTXNAME[0]),redim_preserve_cmem_buffer,preserved_elements*256);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_STRING256_UDTXNAME[0]))+preserved_elements*256,(tmp_long*256)-(preserved_elements*256));
-}else{
-__ARRAY_STRING256_UDTXNAME[0]=(ptrszint)cmem_dynamic_malloc(__ARRAY_STRING256_UDTXNAME[5]*256);
-memset((void*)(__ARRAY_STRING256_UDTXNAME[0]),0,__ARRAY_STRING256_UDTXNAME[5]*256);
-}
-}else{
-if (preserved_elements){
-tmp_long=__ARRAY_STRING256_UDTXNAME[5];
-__ARRAY_STRING256_UDTXNAME[0]=(ptrszint)realloc((void*)(__ARRAY_STRING256_UDTXNAME[0]),tmp_long*256);
-if (!__ARRAY_STRING256_UDTXNAME[0]) error(257);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_STRING256_UDTXNAME[0]))+preserved_elements*256,(tmp_long*256)-(preserved_elements*256));
-}else{
-__ARRAY_STRING256_UDTXNAME[0]=(ptrszint)calloc(__ARRAY_STRING256_UDTXNAME[5]*256,1);
-if (!__ARRAY_STRING256_UDTXNAME[0]) error(257);
-}
-}
-__ARRAY_STRING256_UDTXNAME[2]|=1;
-}
-if(!qbevent)break;evnt(24225,586,"type.bas");}while(r);
+qbs_set(_FUNC_ID2SHORTTYPENAME_STRING_ID2SHORTTYPENAME,_FUNC_ID2SHORTTYPENAME_STRING_A);
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25759,80,"type.bas");}while(r);
 do{
-
-if (__ARRAY_STRING256_UDTXCNAME[2]&2){
-error(10);
-}else{
-((mem_lock*)((ptrszint*)__ARRAY_STRING256_UDTXCNAME)[8])->id=(++mem_lock_id);
-static int32 preserved_elements;
-if (__ARRAY_STRING256_UDTXCNAME[2]&1){
-preserved_elements=__ARRAY_STRING256_UDTXCNAME[5];
+goto exit_subfunc;
+if(!qbevent)break;evnt(25759,80,"type.bas");}while(r);
 }
-else preserved_elements=0;
-__ARRAY_STRING256_UDTXCNAME[4]= 0 ;
-__ARRAY_STRING256_UDTXCNAME[5]=(*_SUB_INCREASEUDTARRAYS_LONG_X+ 1000 )-__ARRAY_STRING256_UDTXCNAME[4]+1;
-__ARRAY_STRING256_UDTXCNAME[6]=1;
-if (__ARRAY_STRING256_UDTXCNAME[2]&4){
-if (preserved_elements){
-memcpy(redim_preserve_cmem_buffer,(void*)(__ARRAY_STRING256_UDTXCNAME[0]),preserved_elements*256);
-cmem_dynamic_free((uint8*)(__ARRAY_STRING256_UDTXCNAME[0]));
-tmp_long=__ARRAY_STRING256_UDTXCNAME[5];
-__ARRAY_STRING256_UDTXCNAME[0]=(ptrszint)cmem_dynamic_malloc(tmp_long*256);
-memcpy((void*)(__ARRAY_STRING256_UDTXCNAME[0]),redim_preserve_cmem_buffer,preserved_elements*256);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_STRING256_UDTXCNAME[0]))+preserved_elements*256,(tmp_long*256)-(preserved_elements*256));
-}else{
-__ARRAY_STRING256_UDTXCNAME[0]=(ptrszint)cmem_dynamic_malloc(__ARRAY_STRING256_UDTXCNAME[5]*256);
-memset((void*)(__ARRAY_STRING256_UDTXCNAME[0]),0,__ARRAY_STRING256_UDTXCNAME[5]*256);
-}
-}else{
-if (preserved_elements){
-tmp_long=__ARRAY_STRING256_UDTXCNAME[5];
-__ARRAY_STRING256_UDTXCNAME[0]=(ptrszint)realloc((void*)(__ARRAY_STRING256_UDTXCNAME[0]),tmp_long*256);
-if (!__ARRAY_STRING256_UDTXCNAME[0]) error(257);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_STRING256_UDTXCNAME[0]))+preserved_elements*256,(tmp_long*256)-(preserved_elements*256));
-}else{
-__ARRAY_STRING256_UDTXCNAME[0]=(ptrszint)calloc(__ARRAY_STRING256_UDTXCNAME[5]*256,1);
-if (!__ARRAY_STRING256_UDTXCNAME[0]) error(257);
-}
-}
-__ARRAY_STRING256_UDTXCNAME[2]|=1;
-}
-if(!qbevent)break;evnt(24225,587,"type.bas");}while(r);
+S_37950:;
+if ((*_FUNC_ID2SHORTTYPENAME_LONG_T&*__LONG_ISSTRING)||is_error_pending()){
+if(qbevent){evnt(25759,82,"type.bas");if(r)goto S_37950;}
+S_37951:;
+if ((*_FUNC_ID2SHORTTYPENAME_LONG_T&*__LONG_ISFIXEDLENGTH)||is_error_pending()){
+if(qbevent){evnt(25759,83,"type.bas");if(r)goto S_37951;}
 do{
-
-if (__ARRAY_LONG_UDTXSIZE[2]&2){
-error(10);
+qbs_set(_FUNC_ID2SHORTTYPENAME_STRING_A,qbs_add(qbs_new_txt_len("STRING",6),qbs__tostr((int32)(*_FUNC_ID2SHORTTYPENAME_LONG_SIZE),NULL,0)));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25759,83,"type.bas");}while(r);
 }else{
-((mem_lock*)((ptrszint*)__ARRAY_LONG_UDTXSIZE)[8])->id=(++mem_lock_id);
-static int32 preserved_elements;
-if (__ARRAY_LONG_UDTXSIZE[2]&1){
-preserved_elements=__ARRAY_LONG_UDTXSIZE[5];
-}
-else preserved_elements=0;
-__ARRAY_LONG_UDTXSIZE[4]= 0 ;
-__ARRAY_LONG_UDTXSIZE[5]=(*_SUB_INCREASEUDTARRAYS_LONG_X+ 1000 )-__ARRAY_LONG_UDTXSIZE[4]+1;
-__ARRAY_LONG_UDTXSIZE[6]=1;
-if (__ARRAY_LONG_UDTXSIZE[2]&4){
-if (preserved_elements){
-memcpy(redim_preserve_cmem_buffer,(void*)(__ARRAY_LONG_UDTXSIZE[0]),preserved_elements*4);
-cmem_dynamic_free((uint8*)(__ARRAY_LONG_UDTXSIZE[0]));
-tmp_long=__ARRAY_LONG_UDTXSIZE[5];
-__ARRAY_LONG_UDTXSIZE[0]=(ptrszint)cmem_dynamic_malloc(tmp_long*4);
-memcpy((void*)(__ARRAY_LONG_UDTXSIZE[0]),redim_preserve_cmem_buffer,preserved_elements*4);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_LONG_UDTXSIZE[0]))+preserved_elements*4,(tmp_long*4)-(preserved_elements*4));
-}else{
-__ARRAY_LONG_UDTXSIZE[0]=(ptrszint)cmem_dynamic_malloc(__ARRAY_LONG_UDTXSIZE[5]*4);
-memset((void*)(__ARRAY_LONG_UDTXSIZE[0]),0,__ARRAY_LONG_UDTXSIZE[5]*4);
-}
-}else{
-if (preserved_elements){
-tmp_long=__ARRAY_LONG_UDTXSIZE[5];
-__ARRAY_LONG_UDTXSIZE[0]=(ptrszint)realloc((void*)(__ARRAY_LONG_UDTXSIZE[0]),tmp_long*4);
-if (!__ARRAY_LONG_UDTXSIZE[0]) error(257);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_LONG_UDTXSIZE[0]))+preserved_elements*4,(tmp_long*4)-(preserved_elements*4));
-}else{
-__ARRAY_LONG_UDTXSIZE[0]=(ptrszint)calloc(__ARRAY_LONG_UDTXSIZE[5]*4,1);
-if (!__ARRAY_LONG_UDTXSIZE[0]) error(257);
-}
-}
-__ARRAY_LONG_UDTXSIZE[2]|=1;
-}
-if(!qbevent)break;evnt(24225,588,"type.bas");}while(r);
 do{
-
-if (__ARRAY_LONG_UDTXNEXT[2]&2){
-error(10);
-}else{
-((mem_lock*)((ptrszint*)__ARRAY_LONG_UDTXNEXT)[8])->id=(++mem_lock_id);
-static int32 preserved_elements;
-if (__ARRAY_LONG_UDTXNEXT[2]&1){
-preserved_elements=__ARRAY_LONG_UDTXNEXT[5];
+qbs_set(_FUNC_ID2SHORTTYPENAME_STRING_A,qbs_new_txt_len("STRING",6));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25759,83,"type.bas");}while(r);
 }
-else preserved_elements=0;
-__ARRAY_LONG_UDTXNEXT[4]= 0 ;
-__ARRAY_LONG_UDTXNEXT[5]=(*_SUB_INCREASEUDTARRAYS_LONG_X+ 1000 )-__ARRAY_LONG_UDTXNEXT[4]+1;
-__ARRAY_LONG_UDTXNEXT[6]=1;
-if (__ARRAY_LONG_UDTXNEXT[2]&4){
-if (preserved_elements){
-memcpy(redim_preserve_cmem_buffer,(void*)(__ARRAY_LONG_UDTXNEXT[0]),preserved_elements*4);
-cmem_dynamic_free((uint8*)(__ARRAY_LONG_UDTXNEXT[0]));
-tmp_long=__ARRAY_LONG_UDTXNEXT[5];
-__ARRAY_LONG_UDTXNEXT[0]=(ptrszint)cmem_dynamic_malloc(tmp_long*4);
-memcpy((void*)(__ARRAY_LONG_UDTXNEXT[0]),redim_preserve_cmem_buffer,preserved_elements*4);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_LONG_UDTXNEXT[0]))+preserved_elements*4,(tmp_long*4)-(preserved_elements*4));
-}else{
-__ARRAY_LONG_UDTXNEXT[0]=(ptrszint)cmem_dynamic_malloc(__ARRAY_LONG_UDTXNEXT[5]*4);
-memset((void*)(__ARRAY_LONG_UDTXNEXT[0]),0,__ARRAY_LONG_UDTXNEXT[5]*4);
-}
-}else{
-if (preserved_elements){
-tmp_long=__ARRAY_LONG_UDTXNEXT[5];
-__ARRAY_LONG_UDTXNEXT[0]=(ptrszint)realloc((void*)(__ARRAY_LONG_UDTXNEXT[0]),tmp_long*4);
-if (!__ARRAY_LONG_UDTXNEXT[0]) error(257);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_LONG_UDTXNEXT[0]))+preserved_elements*4,(tmp_long*4)-(preserved_elements*4));
-}else{
-__ARRAY_LONG_UDTXNEXT[0]=(ptrszint)calloc(__ARRAY_LONG_UDTXNEXT[5]*4,1);
-if (!__ARRAY_LONG_UDTXNEXT[0]) error(257);
-}
-}
-__ARRAY_LONG_UDTXNEXT[2]|=1;
-}
-if(!qbevent)break;evnt(24225,589,"type.bas");}while(r);
 do{
-
-if (__ARRAY_INTEGER_UDTXVARIABLE[2]&2){
-error(10);
-}else{
-((mem_lock*)((ptrszint*)__ARRAY_INTEGER_UDTXVARIABLE)[8])->id=(++mem_lock_id);
-static int32 preserved_elements;
-if (__ARRAY_INTEGER_UDTXVARIABLE[2]&1){
-preserved_elements=__ARRAY_INTEGER_UDTXVARIABLE[5];
-}
-else preserved_elements=0;
-__ARRAY_INTEGER_UDTXVARIABLE[4]= 0 ;
-__ARRAY_INTEGER_UDTXVARIABLE[5]=(*_SUB_INCREASEUDTARRAYS_LONG_X+ 1000 )-__ARRAY_INTEGER_UDTXVARIABLE[4]+1;
-__ARRAY_INTEGER_UDTXVARIABLE[6]=1;
-if (__ARRAY_INTEGER_UDTXVARIABLE[2]&4){
-if (preserved_elements){
-memcpy(redim_preserve_cmem_buffer,(void*)(__ARRAY_INTEGER_UDTXVARIABLE[0]),preserved_elements*2);
-cmem_dynamic_free((uint8*)(__ARRAY_INTEGER_UDTXVARIABLE[0]));
-tmp_long=__ARRAY_INTEGER_UDTXVARIABLE[5];
-__ARRAY_INTEGER_UDTXVARIABLE[0]=(ptrszint)cmem_dynamic_malloc(tmp_long*2);
-memcpy((void*)(__ARRAY_INTEGER_UDTXVARIABLE[0]),redim_preserve_cmem_buffer,preserved_elements*2);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_INTEGER_UDTXVARIABLE[0]))+preserved_elements*2,(tmp_long*2)-(preserved_elements*2));
-}else{
-__ARRAY_INTEGER_UDTXVARIABLE[0]=(ptrszint)cmem_dynamic_malloc(__ARRAY_INTEGER_UDTXVARIABLE[5]*2);
-memset((void*)(__ARRAY_INTEGER_UDTXVARIABLE[0]),0,__ARRAY_INTEGER_UDTXVARIABLE[5]*2);
-}
-}else{
-if (preserved_elements){
-tmp_long=__ARRAY_INTEGER_UDTXVARIABLE[5];
-__ARRAY_INTEGER_UDTXVARIABLE[0]=(ptrszint)realloc((void*)(__ARRAY_INTEGER_UDTXVARIABLE[0]),tmp_long*2);
-if (!__ARRAY_INTEGER_UDTXVARIABLE[0]) error(257);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_INTEGER_UDTXVARIABLE[0]))+preserved_elements*2,(tmp_long*2)-(preserved_elements*2));
-}else{
-__ARRAY_INTEGER_UDTXVARIABLE[0]=(ptrszint)calloc(__ARRAY_INTEGER_UDTXVARIABLE[5]*2,1);
-if (!__ARRAY_INTEGER_UDTXVARIABLE[0]) error(257);
-}
-}
-__ARRAY_INTEGER_UDTXVARIABLE[2]|=1;
-}
-if(!qbevent)break;evnt(24225,590,"type.bas");}while(r);
+qbs_set(_FUNC_ID2SHORTTYPENAME_STRING_ID2SHORTTYPENAME,_FUNC_ID2SHORTTYPENAME_STRING_A);
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25759,84,"type.bas");}while(r);
 do{
-
-if (__ARRAY_STRING256_UDTENAME[2]&2){
-error(10);
-}else{
-((mem_lock*)((ptrszint*)__ARRAY_STRING256_UDTENAME)[8])->id=(++mem_lock_id);
-static int32 preserved_elements;
-if (__ARRAY_STRING256_UDTENAME[2]&1){
-preserved_elements=__ARRAY_STRING256_UDTENAME[5];
+goto exit_subfunc;
+if(!qbevent)break;evnt(25759,84,"type.bas");}while(r);
 }
-else preserved_elements=0;
-__ARRAY_STRING256_UDTENAME[4]= 0 ;
-__ARRAY_STRING256_UDTENAME[5]=(*_SUB_INCREASEUDTARRAYS_LONG_X+ 1000 )-__ARRAY_STRING256_UDTENAME[4]+1;
-__ARRAY_STRING256_UDTENAME[6]=1;
-if (__ARRAY_STRING256_UDTENAME[2]&4){
-if (preserved_elements){
-memcpy(redim_preserve_cmem_buffer,(void*)(__ARRAY_STRING256_UDTENAME[0]),preserved_elements*256);
-cmem_dynamic_free((uint8*)(__ARRAY_STRING256_UDTENAME[0]));
-tmp_long=__ARRAY_STRING256_UDTENAME[5];
-__ARRAY_STRING256_UDTENAME[0]=(ptrszint)cmem_dynamic_malloc(tmp_long*256);
-memcpy((void*)(__ARRAY_STRING256_UDTENAME[0]),redim_preserve_cmem_buffer,preserved_elements*256);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_STRING256_UDTENAME[0]))+preserved_elements*256,(tmp_long*256)-(preserved_elements*256));
-}else{
-__ARRAY_STRING256_UDTENAME[0]=(ptrszint)cmem_dynamic_malloc(__ARRAY_STRING256_UDTENAME[5]*256);
-memset((void*)(__ARRAY_STRING256_UDTENAME[0]),0,__ARRAY_STRING256_UDTENAME[5]*256);
-}
-}else{
-if (preserved_elements){
-tmp_long=__ARRAY_STRING256_UDTENAME[5];
-__ARRAY_STRING256_UDTENAME[0]=(ptrszint)realloc((void*)(__ARRAY_STRING256_UDTENAME[0]),tmp_long*256);
-if (!__ARRAY_STRING256_UDTENAME[0]) error(257);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_STRING256_UDTENAME[0]))+preserved_elements*256,(tmp_long*256)-(preserved_elements*256));
-}else{
-__ARRAY_STRING256_UDTENAME[0]=(ptrszint)calloc(__ARRAY_STRING256_UDTENAME[5]*256,1);
-if (!__ARRAY_STRING256_UDTENAME[0]) error(257);
-}
-}
-__ARRAY_STRING256_UDTENAME[2]|=1;
-}
-if(!qbevent)break;evnt(24225,592,"type.bas");}while(r);
+S_37959:;
+if ((*_FUNC_ID2SHORTTYPENAME_LONG_T&*__LONG_ISOFFSETINBITS)||is_error_pending()){
+if(qbevent){evnt(25759,86,"type.bas");if(r)goto S_37959;}
+S_37960:;
+if ((*_FUNC_ID2SHORTTYPENAME_LONG_T&*__LONG_ISUNSIGNED)||is_error_pending()){
+if(qbevent){evnt(25759,87,"type.bas");if(r)goto S_37960;}
 do{
-
-if (__ARRAY_STRING256_UDTECNAME[2]&2){
-error(10);
+qbs_set(_FUNC_ID2SHORTTYPENAME_STRING_A,qbs_new_txt_len("_U",2));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25759,87,"type.bas");}while(r);
 }else{
-((mem_lock*)((ptrszint*)__ARRAY_STRING256_UDTECNAME)[8])->id=(++mem_lock_id);
-static int32 preserved_elements;
-if (__ARRAY_STRING256_UDTECNAME[2]&1){
-preserved_elements=__ARRAY_STRING256_UDTECNAME[5];
-}
-else preserved_elements=0;
-__ARRAY_STRING256_UDTECNAME[4]= 0 ;
-__ARRAY_STRING256_UDTECNAME[5]=(*_SUB_INCREASEUDTARRAYS_LONG_X+ 1000 )-__ARRAY_STRING256_UDTECNAME[4]+1;
-__ARRAY_STRING256_UDTECNAME[6]=1;
-if (__ARRAY_STRING256_UDTECNAME[2]&4){
-if (preserved_elements){
-memcpy(redim_preserve_cmem_buffer,(void*)(__ARRAY_STRING256_UDTECNAME[0]),preserved_elements*256);
-cmem_dynamic_free((uint8*)(__ARRAY_STRING256_UDTECNAME[0]));
-tmp_long=__ARRAY_STRING256_UDTECNAME[5];
-__ARRAY_STRING256_UDTECNAME[0]=(ptrszint)cmem_dynamic_malloc(tmp_long*256);
-memcpy((void*)(__ARRAY_STRING256_UDTECNAME[0]),redim_preserve_cmem_buffer,preserved_elements*256);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_STRING256_UDTECNAME[0]))+preserved_elements*256,(tmp_long*256)-(preserved_elements*256));
-}else{
-__ARRAY_STRING256_UDTECNAME[0]=(ptrszint)cmem_dynamic_malloc(__ARRAY_STRING256_UDTECNAME[5]*256);
-memset((void*)(__ARRAY_STRING256_UDTECNAME[0]),0,__ARRAY_STRING256_UDTECNAME[5]*256);
-}
-}else{
-if (preserved_elements){
-tmp_long=__ARRAY_STRING256_UDTECNAME[5];
-__ARRAY_STRING256_UDTECNAME[0]=(ptrszint)realloc((void*)(__ARRAY_STRING256_UDTECNAME[0]),tmp_long*256);
-if (!__ARRAY_STRING256_UDTECNAME[0]) error(257);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_STRING256_UDTECNAME[0]))+preserved_elements*256,(tmp_long*256)-(preserved_elements*256));
-}else{
-__ARRAY_STRING256_UDTECNAME[0]=(ptrszint)calloc(__ARRAY_STRING256_UDTECNAME[5]*256,1);
-if (!__ARRAY_STRING256_UDTECNAME[0]) error(257);
-}
-}
-__ARRAY_STRING256_UDTECNAME[2]|=1;
-}
-if(!qbevent)break;evnt(24225,593,"type.bas");}while(r);
 do{
-
-if (__ARRAY_LONG_UDTESIZE[2]&2){
-error(10);
-}else{
-((mem_lock*)((ptrszint*)__ARRAY_LONG_UDTESIZE)[8])->id=(++mem_lock_id);
-static int32 preserved_elements;
-if (__ARRAY_LONG_UDTESIZE[2]&1){
-preserved_elements=__ARRAY_LONG_UDTESIZE[5];
+qbs_set(_FUNC_ID2SHORTTYPENAME_STRING_A,qbs_new_txt_len("_",1));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25759,87,"type.bas");}while(r);
 }
-else preserved_elements=0;
-__ARRAY_LONG_UDTESIZE[4]= 0 ;
-__ARRAY_LONG_UDTESIZE[5]=(*_SUB_INCREASEUDTARRAYS_LONG_X+ 1000 )-__ARRAY_LONG_UDTESIZE[4]+1;
-__ARRAY_LONG_UDTESIZE[6]=1;
-if (__ARRAY_LONG_UDTESIZE[2]&4){
-if (preserved_elements){
-memcpy(redim_preserve_cmem_buffer,(void*)(__ARRAY_LONG_UDTESIZE[0]),preserved_elements*4);
-cmem_dynamic_free((uint8*)(__ARRAY_LONG_UDTESIZE[0]));
-tmp_long=__ARRAY_LONG_UDTESIZE[5];
-__ARRAY_LONG_UDTESIZE[0]=(ptrszint)cmem_dynamic_malloc(tmp_long*4);
-memcpy((void*)(__ARRAY_LONG_UDTESIZE[0]),redim_preserve_cmem_buffer,preserved_elements*4);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_LONG_UDTESIZE[0]))+preserved_elements*4,(tmp_long*4)-(preserved_elements*4));
-}else{
-__ARRAY_LONG_UDTESIZE[0]=(ptrszint)cmem_dynamic_malloc(__ARRAY_LONG_UDTESIZE[5]*4);
-memset((void*)(__ARRAY_LONG_UDTESIZE[0]),0,__ARRAY_LONG_UDTESIZE[5]*4);
-}
-}else{
-if (preserved_elements){
-tmp_long=__ARRAY_LONG_UDTESIZE[5];
-__ARRAY_LONG_UDTESIZE[0]=(ptrszint)realloc((void*)(__ARRAY_LONG_UDTESIZE[0]),tmp_long*4);
-if (!__ARRAY_LONG_UDTESIZE[0]) error(257);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_LONG_UDTESIZE[0]))+preserved_elements*4,(tmp_long*4)-(preserved_elements*4));
-}else{
-__ARRAY_LONG_UDTESIZE[0]=(ptrszint)calloc(__ARRAY_LONG_UDTESIZE[5]*4,1);
-if (!__ARRAY_LONG_UDTESIZE[0]) error(257);
-}
-}
-__ARRAY_LONG_UDTESIZE[2]|=1;
-}
-if(!qbevent)break;evnt(24225,594,"type.bas");}while(r);
+S_37965:;
+if ((-(*_FUNC_ID2SHORTTYPENAME_LONG_BITS> 1 ))||is_error_pending()){
+if(qbevent){evnt(25759,88,"type.bas");if(r)goto S_37965;}
 do{
-
-if (__ARRAY_LONG_UDTETYPE[2]&2){
-error(10);
+qbs_set(_FUNC_ID2SHORTTYPENAME_STRING_A,qbs_add(qbs_add(_FUNC_ID2SHORTTYPENAME_STRING_A,qbs_new_txt_len("BIT",3)),qbs__tostr((int32)(*_FUNC_ID2SHORTTYPENAME_LONG_BITS),NULL,0)));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25759,88,"type.bas");}while(r);
 }else{
-((mem_lock*)((ptrszint*)__ARRAY_LONG_UDTETYPE)[8])->id=(++mem_lock_id);
-static int32 preserved_elements;
-if (__ARRAY_LONG_UDTETYPE[2]&1){
-preserved_elements=__ARRAY_LONG_UDTETYPE[5];
-}
-else preserved_elements=0;
-__ARRAY_LONG_UDTETYPE[4]= 0 ;
-__ARRAY_LONG_UDTETYPE[5]=(*_SUB_INCREASEUDTARRAYS_LONG_X+ 1000 )-__ARRAY_LONG_UDTETYPE[4]+1;
-__ARRAY_LONG_UDTETYPE[6]=1;
-if (__ARRAY_LONG_UDTETYPE[2]&4){
-if (preserved_elements){
-memcpy(redim_preserve_cmem_buffer,(void*)(__ARRAY_LONG_UDTETYPE[0]),preserved_elements*4);
-cmem_dynamic_free((uint8*)(__ARRAY_LONG_UDTETYPE[0]));
-tmp_long=__ARRAY_LONG_UDTETYPE[5];
-__ARRAY_LONG_UDTETYPE[0]=(ptrszint)cmem_dynamic_malloc(tmp_long*4);
-memcpy((void*)(__ARRAY_LONG_UDTETYPE[0]),redim_preserve_cmem_buffer,preserved_elements*4);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_LONG_UDTETYPE[0]))+preserved_elements*4,(tmp_long*4)-(preserved_elements*4));
-}else{
-__ARRAY_LONG_UDTETYPE[0]=(ptrszint)cmem_dynamic_malloc(__ARRAY_LONG_UDTETYPE[5]*4);
-memset((void*)(__ARRAY_LONG_UDTETYPE[0]),0,__ARRAY_LONG_UDTETYPE[5]*4);
-}
-}else{
-if (preserved_elements){
-tmp_long=__ARRAY_LONG_UDTETYPE[5];
-__ARRAY_LONG_UDTETYPE[0]=(ptrszint)realloc((void*)(__ARRAY_LONG_UDTETYPE[0]),tmp_long*4);
-if (!__ARRAY_LONG_UDTETYPE[0]) error(257);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_LONG_UDTETYPE[0]))+preserved_elements*4,(tmp_long*4)-(preserved_elements*4));
-}else{
-__ARRAY_LONG_UDTETYPE[0]=(ptrszint)calloc(__ARRAY_LONG_UDTETYPE[5]*4,1);
-if (!__ARRAY_LONG_UDTETYPE[0]) error(257);
-}
-}
-__ARRAY_LONG_UDTETYPE[2]|=1;
-}
-if(!qbevent)break;evnt(24225,595,"type.bas");}while(r);
 do{
-
-if (__ARRAY_LONG_UDTETYPESIZE[2]&2){
-error(10);
-}else{
-((mem_lock*)((ptrszint*)__ARRAY_LONG_UDTETYPESIZE)[8])->id=(++mem_lock_id);
-static int32 preserved_elements;
-if (__ARRAY_LONG_UDTETYPESIZE[2]&1){
-preserved_elements=__ARRAY_LONG_UDTETYPESIZE[5];
+qbs_set(_FUNC_ID2SHORTTYPENAME_STRING_A,qbs_add(_FUNC_ID2SHORTTYPENAME_STRING_A,qbs_new_txt_len("BIT1",4)));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25759,88,"type.bas");}while(r);
 }
-else preserved_elements=0;
-__ARRAY_LONG_UDTETYPESIZE[4]= 0 ;
-__ARRAY_LONG_UDTETYPESIZE[5]=(*_SUB_INCREASEUDTARRAYS_LONG_X+ 1000 )-__ARRAY_LONG_UDTETYPESIZE[4]+1;
-__ARRAY_LONG_UDTETYPESIZE[6]=1;
-if (__ARRAY_LONG_UDTETYPESIZE[2]&4){
-if (preserved_elements){
-memcpy(redim_preserve_cmem_buffer,(void*)(__ARRAY_LONG_UDTETYPESIZE[0]),preserved_elements*4);
-cmem_dynamic_free((uint8*)(__ARRAY_LONG_UDTETYPESIZE[0]));
-tmp_long=__ARRAY_LONG_UDTETYPESIZE[5];
-__ARRAY_LONG_UDTETYPESIZE[0]=(ptrszint)cmem_dynamic_malloc(tmp_long*4);
-memcpy((void*)(__ARRAY_LONG_UDTETYPESIZE[0]),redim_preserve_cmem_buffer,preserved_elements*4);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_LONG_UDTETYPESIZE[0]))+preserved_elements*4,(tmp_long*4)-(preserved_elements*4));
-}else{
-__ARRAY_LONG_UDTETYPESIZE[0]=(ptrszint)cmem_dynamic_malloc(__ARRAY_LONG_UDTETYPESIZE[5]*4);
-memset((void*)(__ARRAY_LONG_UDTETYPESIZE[0]),0,__ARRAY_LONG_UDTETYPESIZE[5]*4);
-}
-}else{
-if (preserved_elements){
-tmp_long=__ARRAY_LONG_UDTETYPESIZE[5];
-__ARRAY_LONG_UDTETYPESIZE[0]=(ptrszint)realloc((void*)(__ARRAY_LONG_UDTETYPESIZE[0]),tmp_long*4);
-if (!__ARRAY_LONG_UDTETYPESIZE[0]) error(257);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_LONG_UDTETYPESIZE[0]))+preserved_elements*4,(tmp_long*4)-(preserved_elements*4));
-}else{
-__ARRAY_LONG_UDTETYPESIZE[0]=(ptrszint)calloc(__ARRAY_LONG_UDTETYPESIZE[5]*4,1);
-if (!__ARRAY_LONG_UDTETYPESIZE[0]) error(257);
-}
-}
-__ARRAY_LONG_UDTETYPESIZE[2]|=1;
-}
-if(!qbevent)break;evnt(24225,596,"type.bas");}while(r);
 do{
-
-if (__ARRAY_LONG_UDTEARRAYELEMENTS[2]&2){
-error(10);
-}else{
-((mem_lock*)((ptrszint*)__ARRAY_LONG_UDTEARRAYELEMENTS)[8])->id=(++mem_lock_id);
-static int32 preserved_elements;
-if (__ARRAY_LONG_UDTEARRAYELEMENTS[2]&1){
-preserved_elements=__ARRAY_LONG_UDTEARRAYELEMENTS[5];
-}
-else preserved_elements=0;
-__ARRAY_LONG_UDTEARRAYELEMENTS[4]= 0 ;
-__ARRAY_LONG_UDTEARRAYELEMENTS[5]=(*_SUB_INCREASEUDTARRAYS_LONG_X+ 1000 )-__ARRAY_LONG_UDTEARRAYELEMENTS[4]+1;
-__ARRAY_LONG_UDTEARRAYELEMENTS[6]=1;
-if (__ARRAY_LONG_UDTEARRAYELEMENTS[2]&4){
-if (preserved_elements){
-memcpy(redim_preserve_cmem_buffer,(void*)(__ARRAY_LONG_UDTEARRAYELEMENTS[0]),preserved_elements*4);
-cmem_dynamic_free((uint8*)(__ARRAY_LONG_UDTEARRAYELEMENTS[0]));
-tmp_long=__ARRAY_LONG_UDTEARRAYELEMENTS[5];
-__ARRAY_LONG_UDTEARRAYELEMENTS[0]=(ptrszint)cmem_dynamic_malloc(tmp_long*4);
-memcpy((void*)(__ARRAY_LONG_UDTEARRAYELEMENTS[0]),redim_preserve_cmem_buffer,preserved_elements*4);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_LONG_UDTEARRAYELEMENTS[0]))+preserved_elements*4,(tmp_long*4)-(preserved_elements*4));
-}else{
-__ARRAY_LONG_UDTEARRAYELEMENTS[0]=(ptrszint)cmem_dynamic_malloc(__ARRAY_LONG_UDTEARRAYELEMENTS[5]*4);
-memset((void*)(__ARRAY_LONG_UDTEARRAYELEMENTS[0]),0,__ARRAY_LONG_UDTEARRAYELEMENTS[5]*4);
-}
-}else{
-if (preserved_elements){
-tmp_long=__ARRAY_LONG_UDTEARRAYELEMENTS[5];
-__ARRAY_LONG_UDTEARRAYELEMENTS[0]=(ptrszint)realloc((void*)(__ARRAY_LONG_UDTEARRAYELEMENTS[0]),tmp_long*4);
-if (!__ARRAY_LONG_UDTEARRAYELEMENTS[0]) error(257);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_LONG_UDTEARRAYELEMENTS[0]))+preserved_elements*4,(tmp_long*4)-(preserved_elements*4));
-}else{
-__ARRAY_LONG_UDTEARRAYELEMENTS[0]=(ptrszint)calloc(__ARRAY_LONG_UDTEARRAYELEMENTS[5]*4,1);
-if (!__ARRAY_LONG_UDTEARRAYELEMENTS[0]) error(257);
-}
-}
-__ARRAY_LONG_UDTEARRAYELEMENTS[2]|=1;
-}
-if(!qbevent)break;evnt(24225,597,"type.bas");}while(r);
+qbs_set(_FUNC_ID2SHORTTYPENAME_STRING_ID2SHORTTYPENAME,_FUNC_ID2SHORTTYPENAME_STRING_A);
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25759,89,"type.bas");}while(r);
 do{
-
-if (__ARRAY_LONG_UDTENEXT[2]&2){
-error(10);
+goto exit_subfunc;
+if(!qbevent)break;evnt(25759,89,"type.bas");}while(r);
+}
+S_37973:;
+if ((*_FUNC_ID2SHORTTYPENAME_LONG_T&*__LONG_ISFLOAT)||is_error_pending()){
+if(qbevent){evnt(25759,91,"type.bas");if(r)goto S_37973;}
+S_37974:;
+if ((-(*_FUNC_ID2SHORTTYPENAME_LONG_BITS== 32 ))||is_error_pending()){
+if(qbevent){evnt(25759,92,"type.bas");if(r)goto S_37974;}
+do{
+qbs_set(_FUNC_ID2SHORTTYPENAME_STRING_A,qbs_new_txt_len("SINGLE",6));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25759,92,"type.bas");}while(r);
+}
+S_37977:;
+if ((-(*_FUNC_ID2SHORTTYPENAME_LONG_BITS== 64 ))||is_error_pending()){
+if(qbevent){evnt(25759,93,"type.bas");if(r)goto S_37977;}
+do{
+qbs_set(_FUNC_ID2SHORTTYPENAME_STRING_A,qbs_new_txt_len("DOUBLE",6));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25759,93,"type.bas");}while(r);
+}
+S_37980:;
+if ((-(*_FUNC_ID2SHORTTYPENAME_LONG_BITS== 256 ))||is_error_pending()){
+if(qbevent){evnt(25759,94,"type.bas");if(r)goto S_37980;}
+do{
+qbs_set(_FUNC_ID2SHORTTYPENAME_STRING_A,qbs_new_txt_len("_FLOAT",6));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25759,94,"type.bas");}while(r);
+}
 }else{
-((mem_lock*)((ptrszint*)__ARRAY_LONG_UDTENEXT)[8])->id=(++mem_lock_id);
-static int32 preserved_elements;
-if (__ARRAY_LONG_UDTENEXT[2]&1){
-preserved_elements=__ARRAY_LONG_UDTENEXT[5];
-}
-else preserved_elements=0;
-__ARRAY_LONG_UDTENEXT[4]= 0 ;
-__ARRAY_LONG_UDTENEXT[5]=(*_SUB_INCREASEUDTARRAYS_LONG_X+ 1000 )-__ARRAY_LONG_UDTENEXT[4]+1;
-__ARRAY_LONG_UDTENEXT[6]=1;
-if (__ARRAY_LONG_UDTENEXT[2]&4){
-if (preserved_elements){
-memcpy(redim_preserve_cmem_buffer,(void*)(__ARRAY_LONG_UDTENEXT[0]),preserved_elements*4);
-cmem_dynamic_free((uint8*)(__ARRAY_LONG_UDTENEXT[0]));
-tmp_long=__ARRAY_LONG_UDTENEXT[5];
-__ARRAY_LONG_UDTENEXT[0]=(ptrszint)cmem_dynamic_malloc(tmp_long*4);
-memcpy((void*)(__ARRAY_LONG_UDTENEXT[0]),redim_preserve_cmem_buffer,preserved_elements*4);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_LONG_UDTENEXT[0]))+preserved_elements*4,(tmp_long*4)-(preserved_elements*4));
+S_37984:;
+if ((-(*_FUNC_ID2SHORTTYPENAME_LONG_BITS== 8 ))||is_error_pending()){
+if(qbevent){evnt(25759,96,"type.bas");if(r)goto S_37984;}
+S_37985:;
+if (((*_FUNC_ID2SHORTTYPENAME_LONG_T&*__LONG_ISUNSIGNED))||is_error_pending()){
+if(qbevent){evnt(25759,97,"type.bas");if(r)goto S_37985;}
+do{
+qbs_set(_FUNC_ID2SHORTTYPENAME_STRING_A,qbs_new_txt_len("_UBYTE",6));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25759,97,"type.bas");}while(r);
 }else{
-__ARRAY_LONG_UDTENEXT[0]=(ptrszint)cmem_dynamic_malloc(__ARRAY_LONG_UDTENEXT[5]*4);
-memset((void*)(__ARRAY_LONG_UDTENEXT[0]),0,__ARRAY_LONG_UDTENEXT[5]*4);
+do{
+qbs_set(_FUNC_ID2SHORTTYPENAME_STRING_A,qbs_new_txt_len("_BYTE",5));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25759,97,"type.bas");}while(r);
 }
+}
+S_37991:;
+if ((-(*_FUNC_ID2SHORTTYPENAME_LONG_BITS== 16 ))||is_error_pending()){
+if(qbevent){evnt(25759,99,"type.bas");if(r)goto S_37991;}
+S_37992:;
+if (((*_FUNC_ID2SHORTTYPENAME_LONG_T&*__LONG_ISUNSIGNED))||is_error_pending()){
+if(qbevent){evnt(25759,100,"type.bas");if(r)goto S_37992;}
+do{
+qbs_set(_FUNC_ID2SHORTTYPENAME_STRING_A,qbs_new_txt_len("UINTEGER",8));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25759,100,"type.bas");}while(r);
 }else{
-if (preserved_elements){
-tmp_long=__ARRAY_LONG_UDTENEXT[5];
-__ARRAY_LONG_UDTENEXT[0]=(ptrszint)realloc((void*)(__ARRAY_LONG_UDTENEXT[0]),tmp_long*4);
-if (!__ARRAY_LONG_UDTENEXT[0]) error(257);
-if (preserved_elements<tmp_long) ZeroMemory(((uint8*)(__ARRAY_LONG_UDTENEXT[0]))+preserved_elements*4,(tmp_long*4)-(preserved_elements*4));
+do{
+qbs_set(_FUNC_ID2SHORTTYPENAME_STRING_A,qbs_new_txt_len("INTEGER",7));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25759,100,"type.bas");}while(r);
+}
+}
+S_37998:;
+if ((-(*_FUNC_ID2SHORTTYPENAME_LONG_BITS== 32 ))||is_error_pending()){
+if(qbevent){evnt(25759,102,"type.bas");if(r)goto S_37998;}
+S_37999:;
+if (((*_FUNC_ID2SHORTTYPENAME_LONG_T&*__LONG_ISUNSIGNED))||is_error_pending()){
+if(qbevent){evnt(25759,103,"type.bas");if(r)goto S_37999;}
+do{
+qbs_set(_FUNC_ID2SHORTTYPENAME_STRING_A,qbs_new_txt_len("ULONG",5));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25759,103,"type.bas");}while(r);
 }else{
-__ARRAY_LONG_UDTENEXT[0]=(ptrszint)calloc(__ARRAY_LONG_UDTENEXT[5]*4,1);
-if (!__ARRAY_LONG_UDTENEXT[0]) error(257);
+do{
+qbs_set(_FUNC_ID2SHORTTYPENAME_STRING_A,qbs_new_txt_len("LONG",4));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25759,103,"type.bas");}while(r);
 }
 }
-__ARRAY_LONG_UDTENEXT[2]|=1;
+S_38005:;
+if ((-(*_FUNC_ID2SHORTTYPENAME_LONG_BITS== 64 ))||is_error_pending()){
+if(qbevent){evnt(25759,105,"type.bas");if(r)goto S_38005;}
+S_38006:;
+if (((*_FUNC_ID2SHORTTYPENAME_LONG_T&*__LONG_ISUNSIGNED))||is_error_pending()){
+if(qbevent){evnt(25759,106,"type.bas");if(r)goto S_38006;}
+do{
+qbs_set(_FUNC_ID2SHORTTYPENAME_STRING_A,qbs_new_txt_len("_UINTEGER64",11));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25759,106,"type.bas");}while(r);
+}else{
+do{
+qbs_set(_FUNC_ID2SHORTTYPENAME_STRING_A,qbs_new_txt_len("_INTEGER64",10));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25759,106,"type.bas");}while(r);
 }
-if(!qbevent)break;evnt(24225,598,"type.bas");}while(r);
+}
+}
+do{
+qbs_set(_FUNC_ID2SHORTTYPENAME_STRING_ID2SHORTTYPENAME,_FUNC_ID2SHORTTYPENAME_STRING_A);
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25759,109,"type.bas");}while(r);
 exit_subfunc:;
 free_mem_lock(sf_mem_lock);
 #include "free226.txt"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
 cmem_sp=tmp_cmem_sp;
+qbs_maketmp(_FUNC_ID2SHORTTYPENAME_STRING_ID2SHORTTYPENAME);return _FUNC_ID2SHORTTYPENAME_STRING_ID2SHORTTYPENAME;
 }

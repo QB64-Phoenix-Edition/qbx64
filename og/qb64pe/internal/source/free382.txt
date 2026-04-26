@@ -1,5 +1,6 @@
-if(oldstr7081){
-if(oldstr7081->fixed)qbs_set(oldstr7081,_FUNC_WIKISAFENAME_STRING_PAGE);
-qbs_free(_FUNC_WIKISAFENAME_STRING_PAGE);
+if(oldstr7080){
+if(oldstr7080->fixed)qbs_set(oldstr7080,_FUNC_SAVEFILE_STRING_IDEOPENFILE);
+qbs_free(_FUNC_SAVEFILE_STRING_IDEOPENFILE);
 }
-qbs_free(_FUNC_WIKISAFENAME_STRING_EXT);
+qbs_free(_FUNC_SAVEFILE_STRING_F);
+qbs_free(_FUNC_SAVEFILE_STRING_PATH);

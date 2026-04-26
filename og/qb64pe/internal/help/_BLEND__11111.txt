@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:24}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:41:52}}
 {{DISPLAYTITLE:_BLEND}}
 The [[_BLEND]] statement turns on 32 bit alpha blending for an image or screen mode and is on by default.
 

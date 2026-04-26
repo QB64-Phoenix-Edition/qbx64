@@ -63,8 +63,11 @@ FUNCTION Wiki$ (PageName$) 'Read cached wiki page (download, if not yet cached)
         PCOPY 3, 0
     END IF
 
-    'Url query and output file name
-    url$ = wikiBaseAddress$ + "/index.php?title=" + PageName2$ + "&action=edit"
+    'Url query and output file name (&qbide=1 is used to identify a request
+    'from the IDE to distinguish it from regular browser or bot requests,
+    'it won't hurt wiki operations but may be used on the server side to
+    'implement rewrite rules to fight bots)
+    url$ = wikiBaseAddress$ + "/index.php?title=" + PageName2$ + "&qbide=1&action=edit"
     outputFile$ = Cache_Folder$ + "/" + PageName3$ + ".txt"
     'Wikitext delimiters
     s1$ = "name=" + CHR$(34) + "wpTextbox1" + CHR$(34) + ">"
@@ -1155,7 +1158,7 @@ FUNCTION wikiDLPage$ (url$, timeout#)
     retry:
     FOR r% = 1 TO 3
         ch& = _OPENCLIENT(wik$)
-        IF ch& = 0 THEN _DELAY 5: ELSE EXIT FOR
+        IF ch& = 0 THEN _DELAY 3.33: ELSE EXIT FOR
     NEXT r%
     IF Help_Recaching < 2 THEN 'avoid messages for 'qb64pe -u' (build time update)
         IF ch& = 0 AND LCASE$(LEFT$(wik$, 8)) = "https://" THEN
@@ -1208,12 +1211,12 @@ FUNCTION wikiDLPage$ (url$, timeout#)
             IF LCASE$(LEFT$(wik$, 7)) = "http://" THEN wik$ = "https://" + MID$(wik$, 8)
             '--- issue curl request ---
             responseFile$ = Cache_Folder$ + "/curlResponse.txt"
-            SHELL _HIDE "curl --silent -o " + CHR$(34) + responseFile$ + CHR$(34) + " " + CHR$(34) + wik$ + CHR$(34)
-            '--- read the response ---
-            res$ = _READFILE$(responseFile$)
-            KILL responseFile$
-            '--- set result ---
-            wikiDLPage$ = res$
+            SHELL _HIDE "curl --silent --retry 3 -o " + CHR$(34) + responseFile$ + CHR$(34) + " " + CHR$(34) + wik$ + CHR$(34)
+            IF _FILEEXISTS(responseFile$) THEN
+                '--- read the response ---
+                wikiDLPage$ = _READFILE$(responseFile$)
+                KILL responseFile$
+            END IF
         END IF
     END IF
 END FUNCTION

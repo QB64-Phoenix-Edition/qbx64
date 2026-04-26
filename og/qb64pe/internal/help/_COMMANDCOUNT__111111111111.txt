@@ -1,5 +1,5 @@
-{{QBDLDATE:01-29-2026}}
-{{QBDLTIME:10:03:38}}
+{{QBDLDATE:04-26-2026}}
+{{QBDLTIME:15:42:00}}
 {{DISPLAYTITLE:_COMMANDCOUNT}}
 The '''_COMMANDCOUNT''' function returns the number or arguments passed from the command line to the [[COMMAND$]] function.
 

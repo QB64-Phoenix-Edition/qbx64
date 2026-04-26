@@ -1,14 +1,4 @@
-if(oldstr3649){
-if(oldstr3649->fixed)qbs_set(oldstr3649,_SUB_ADDWARNING_STRING_INCFILENAME);
-qbs_free(_SUB_ADDWARNING_STRING_INCFILENAME);
+if(oldstr3818){
+if(oldstr3818->fixed)qbs_set(oldstr3818,_FUNC_VALIDNAME_STRING_A);
+qbs_free(_FUNC_VALIDNAME_STRING_A);
 }
-if(oldstr3650){
-if(oldstr3650->fixed)qbs_set(oldstr3650,_SUB_ADDWARNING_STRING_HEADER);
-qbs_free(_SUB_ADDWARNING_STRING_HEADER);
-}
-if(oldstr3651){
-if(oldstr3651->fixed)qbs_set(oldstr3651,_SUB_ADDWARNING_STRING_TEXT);
-qbs_free(_SUB_ADDWARNING_STRING_TEXT);
-}
-qbs_free(_SUB_ADDWARNING_STRING_THISSOURCE);
-qbs_free(_SUB_ADDWARNING_STRING_THISINCNAME);

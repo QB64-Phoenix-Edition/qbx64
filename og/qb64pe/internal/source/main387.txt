@@ -1,4 +1,4 @@
-int16 FUNC_OFFERNOPREFIXCONVERSION(qbs*_FUNC_OFFERNOPREFIXCONVERSION_STRING_FILE){
+void SUB_HELP_NEWLINE(){
 qbs *tqbs;
 ptrszint tmp_long;
 int32 tmp_fileno;
@@ -11,103 +11,127 @@ new_mem_lock();
 sf_mem_lock=mem_lock_tmp;
 sf_mem_lock->type=3;
 if (is_error_pending()) goto exit_subfunc;
+S_63205:;
+if ((-(*__LONG_HELP_POS>*__LONG_HELP_W))||is_error_pending()){
+if(qbevent){evnt(25769,183,"wiki_methods.bas");if(r)goto S_63205;}
 do{
-qbs_set(_FUNC_OFFERNOPREFIXCONVERSION_STRING_WHAT,FUNC_IDEYESNOBOX(qbs_new_txt_len("$NOPREFIX",9),qbs_new_txt_len("This program uses the $NOPREFIX directive which is unsupported.\\n\\nQB64PE can automatically convert this file and any included files to\\nremove $NOPREFIX. Backups of all files will be made.\\n\\nConvert this program?",214)));
-qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24235,108,"ide_converters.bas");}while(r);
-S_63169:;
-if ((qbs_cleanup(qbs_tmp_base,qbs_notequal(_FUNC_OFFERNOPREFIXCONVERSION_STRING_WHAT,qbs_new_txt_len("Y",1))))||is_error_pending()){
-if(qbevent){evnt(24235,109,"ide_converters.bas");if(r)goto S_63169;}
-do{
-goto exit_subfunc;
-if(!qbevent)break;evnt(24235,109,"ide_converters.bas");}while(r);
+*__LONG_HELP_W=*__LONG_HELP_POS;
+if(!qbevent)break;evnt(25769,183,"wiki_methods.bas");}while(r);
 }
 do{
-qbg_screen(NULL,NULL, 3 , 0 ,NULL,12);
-if(!qbevent)break;evnt(24235,111,"ide_converters.bas");}while(r);
+*__LONG_HELP_TXT_LEN=*__LONG_HELP_TXT_LEN+ 1 ;
+if(!qbevent)break;evnt(25769,185,"wiki_methods.bas");}while(r);
 do{
-*_FUNC_OFFERNOPREFIXCONVERSION_LONG_DUMMY=FUNC_DARKENFGBG(&(pass7163= 1 ));
-if(!qbevent)break;evnt(24235,112,"ide_converters.bas");}while(r);
+tqbs=__STRING_HELP_TXT; if (!is_error_pending()){
+tmp_fileno=*__LONG_HELP_TXT_LEN; if (!is_error_pending()){
+tmp_long= 13 ; if (!is_error_pending()){
+if ((tmp_fileno>0)&&(tmp_fileno<=tqbs->len)){tqbs->chr[tmp_fileno-1]=tmp_long;}else{error(5);}
+}}}
+if(!qbevent)break;evnt(25769,185,"wiki_methods.bas");}while(r);
 do{
-qbg_sub_color( 15 , 1 ,NULL,3);
-if(!qbevent)break;evnt(24235,113,"ide_converters.bas");}while(r);
+*__LONG_HELP_TXT_LEN=*__LONG_HELP_TXT_LEN+ 1 ;
+if(!qbevent)break;evnt(25769,186,"wiki_methods.bas");}while(r);
 do{
-sub__printstring( 2 ,*__LONG_IDEWY- 3 ,qbs_new_txt_len("Converting...          ",23),NULL,0);
+tqbs=__STRING_HELP_TXT; if (!is_error_pending()){
+tmp_fileno=*__LONG_HELP_TXT_LEN; if (!is_error_pending()){
+tmp_long= 128 +(*__LONG_HELP_BG_COL* 16 ); if (!is_error_pending()){
+if ((tmp_fileno>0)&&(tmp_fileno<=tqbs->len)){tqbs->chr[tmp_fileno-1]=tmp_long;}else{error(5);}
+}}}
+if(!qbevent)break;evnt(25769,186,"wiki_methods.bas");}while(r);
+do{
+*__LONG_HELP_TXT_LEN=*__LONG_HELP_TXT_LEN+ 1 ;
+if(!qbevent)break;evnt(25769,187,"wiki_methods.bas");}while(r);
+do{
+tqbs=__STRING_HELP_TXT; if (!is_error_pending()){
+tmp_fileno=*__LONG_HELP_TXT_LEN; if (!is_error_pending()){
+tmp_long= 0 ; if (!is_error_pending()){
+if ((tmp_fileno>0)&&(tmp_fileno<=tqbs->len)){tqbs->chr[tmp_fileno-1]=tmp_long;}else{error(5);}
+}}}
+if(!qbevent)break;evnt(25769,187,"wiki_methods.bas");}while(r);
+do{
+*__LONG_HELP_TXT_LEN=*__LONG_HELP_TXT_LEN+ 1 ;
+if(!qbevent)break;evnt(25769,188,"wiki_methods.bas");}while(r);
+do{
+tqbs=__STRING_HELP_TXT; if (!is_error_pending()){
+tmp_fileno=*__LONG_HELP_TXT_LEN; if (!is_error_pending()){
+tmp_long= 0 ; if (!is_error_pending()){
+if ((tmp_fileno>0)&&(tmp_fileno<=tqbs->len)){tqbs->chr[tmp_fileno-1]=tmp_long;}else{error(5);}
+}}}
+if(!qbevent)break;evnt(25769,188,"wiki_methods.bas");}while(r);
+do{
+*__LONG_HELP_H=*__LONG_HELP_H+ 1 ;
+if(!qbevent)break;evnt(25769,190,"wiki_methods.bas");}while(r);
+do{
+qbs_set(__STRING_HELP_LINE,qbs_add(__STRING_HELP_LINE,l2string(*__LONG_HELP_TXT_LEN+ 1 )));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24235,114,"ide_converters.bas");}while(r);
+if(!qbevent)break;evnt(25769,191,"wiki_methods.bas");}while(r);
 do{
-sub_pcopy( 3 , 0 );
-if(!qbevent)break;evnt(24235,115,"ide_converters.bas");}while(r);
-S_63177:;
-if ((qbs_cleanup(qbs_tmp_base,func_instr(NULL,func__os(),qbs_new_txt_len("WIN",3),0)))||is_error_pending()){
-if(qbevent){evnt(24235,117,"ide_converters.bas");if(r)goto S_63177;}
+*__LONG_HELP_WRAP_POS= 0 ;
+if(!qbevent)break;evnt(25769,192,"wiki_methods.bas");}while(r);
+S_63219:;
+if ((-(*__LONG_HELP_UNDERLINE> 0 ))||is_error_pending()){
+if(qbevent){evnt(25769,194,"wiki_methods.bas");if(r)goto S_63219;}
 do{
-qbs_set(_FUNC_OFFERNOPREFIXCONVERSION_STRING_CONVERTUTILITY,qbs_new_txt_len("internal\\utilities\\AddPREFIX.exe",32));
+*_SUB_HELP_NEWLINE_LONG_W=*__LONG_HELP_POS;
+if(!qbevent)break;evnt(25769,195,"wiki_methods.bas");}while(r);
+do{
+*__LONG_HELP_POS= 1 ;
+if(!qbevent)break;evnt(25769,196,"wiki_methods.bas");}while(r);
+S_63222:;
+if ((-(*__LONG_HELP_UNDERLINE== 2 ))||is_error_pending()){
+if(qbevent){evnt(25769,197,"wiki_methods.bas");if(r)goto S_63222;}
+do{
+SUB_HELP_ADDTXT(func_string(*_SUB_HELP_NEWLINE_LONG_W- 1 , 205 ),__LONG_HELP_COL_SECTION,&(pass7110= 0 ));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24235,118,"ide_converters.bas");}while(r);
+if(!qbevent)break;evnt(25769,198,"wiki_methods.bas");}while(r);
 }else{
 do{
-qbs_set(_FUNC_OFFERNOPREFIXCONVERSION_STRING_CONVERTUTILITY,qbs_new_txt_len("./internal/utilities/AddPREFIX",30));
+SUB_HELP_ADDTXT(func_string(*_SUB_HELP_NEWLINE_LONG_W- 1 , 196 ),__LONG_HELP_COL_SECTION,&(pass7111= 0 ));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24235,120,"ide_converters.bas");}while(r);
+if(!qbevent)break;evnt(25769,200,"wiki_methods.bas");}while(r);
 }
-S_63182:;
-if ((qbs_cleanup(qbs_tmp_base,~(func__fileexists(_FUNC_OFFERNOPREFIXCONVERSION_STRING_CONVERTUTILITY))))||is_error_pending()){
-if(qbevent){evnt(24235,122,"ide_converters.bas");if(r)goto S_63182;}
-S_63183:;
-if ((qbs_cleanup(qbs_tmp_base,-(func__direxists(qbs_new_txt_len("./internal/utilities",20))== 0 )))||is_error_pending()){
-if(qbevent){evnt(24235,123,"ide_converters.bas");if(r)goto S_63183;}
 do{
-sub_mkdir(qbs_new_txt_len("./internal/utilities",20));
-qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24235,123,"ide_converters.bas");}while(r);
+*__LONG_HELP_UNDERLINE= 0 ;
+if(!qbevent)break;evnt(25769,202,"wiki_methods.bas");}while(r);
+do{
+SUB_HELP_NEWLINE();
+if(!qbevent)break;evnt(25769,203,"wiki_methods.bas");}while(r);
 }
-S_63186:;
-if ((qbs_cleanup(qbs_tmp_base,func_instr(NULL,func__os(),qbs_new_txt_len("WIN",3),0)))||is_error_pending()){
-if(qbevent){evnt(24235,124,"ide_converters.bas");if(r)goto S_63186;}
 do{
-sub_shell2(qbs_add(qbs_new_txt_len("qb64pe -x internal/support/converter/AddPREFIX.bas -o ",54),_FUNC_OFFERNOPREFIXCONVERSION_STRING_CONVERTUTILITY),2);
+*__LONG_HELP_POS= 1 ;
+if(!qbevent)break;evnt(25769,205,"wiki_methods.bas");}while(r);
+S_63231:;
+if ((-(*__LONG_HELP_CHKBLANK== 0 ))||is_error_pending()){
+if(qbevent){evnt(25769,207,"wiki_methods.bas");if(r)goto S_63231;}
+S_63232:;
+if ((-(*__LONG_HELP_CENTER> 0 ))||is_error_pending()){
+if(qbevent){evnt(25769,208,"wiki_methods.bas");if(r)goto S_63232;}
+do{
+qbs_set(__STRING_HELP_LINDENT,qbs_new_txt_len("",0));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24235,125,"ide_converters.bas");}while(r);
+if(!qbevent)break;evnt(25769,209,"wiki_methods.bas");}while(r);
+do{
+SUB_HELP_ADDTXT(func_space(qbs_asc(__STRING_HELP_CINDENT, 1 )),&(pass7112=FUNC_HELP_COL()),&(pass7113= 0 ));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25769,210,"wiki_methods.bas");}while(r);
+do{
+qbs_set(__STRING_HELP_CINDENT,func_mid(__STRING_HELP_CINDENT, 2 ,NULL,0));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(25769,211,"wiki_methods.bas");}while(r);
+S_63236:;
 }else{
+if (qbs_cleanup(qbs_tmp_base,qbs_notequal(__STRING_HELP_LINDENT,qbs_new_txt_len("",0)))){
+if(qbevent){evnt(25769,212,"wiki_methods.bas");if(r)goto S_63236;}
 do{
-sub_shell2(qbs_add(qbs_new_txt_len("./qb64pe -x ./internal/support/converter/AddPREFIX.bas -o ",58),_FUNC_OFFERNOPREFIXCONVERSION_STRING_CONVERTUTILITY),2);
+SUB_HELP_ADDTXT(__STRING_HELP_LINDENT,&(pass7114= 11 ),&(pass7115= 0 ));
 qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24235,127,"ide_converters.bas");}while(r);
+if(!qbevent)break;evnt(25769,213,"wiki_methods.bas");}while(r);
 }
 }
-do{
-qbs_set(_FUNC_OFFERNOPREFIXCONVERSION_STRING_CONVERTLINE,qbs_add(qbs_add(_FUNC_OFFERNOPREFIXCONVERSION_STRING_CONVERTUTILITY,qbs_new_txt_len(" ",1)),FUNC_QUOTEDFILENAME(_FUNC_OFFERNOPREFIXCONVERSION_STRING_FILE)));
-qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24235,131,"ide_converters.bas");}while(r);
-S_63193:;
-if ((qbs_cleanup(qbs_tmp_base,-((-(func__shellhide(_FUNC_OFFERNOPREFIXCONVERSION_STRING_CONVERTLINE)== 0 ))&&(qbs_notequal(FUNC_OPENFILE(_FUNC_OFFERNOPREFIXCONVERSION_STRING_FILE),qbs_new_txt_len("C",1))))))||is_error_pending()){
-if(qbevent){evnt(24235,132,"ide_converters.bas");if(r)goto S_63193;}
-do{
-*_FUNC_OFFERNOPREFIXCONVERSION_INTEGER_OFFERNOPREFIXCONVERSION= -1ll ;
-if(!qbevent)break;evnt(24235,133,"ide_converters.bas");}while(r);
-}else{
-do{
-SUB_CLEARSTATUSWINDOW(&(pass7164= 0 ));
-if(!qbevent)break;evnt(24235,135,"ide_converters.bas");}while(r);
-do{
-*_FUNC_OFFERNOPREFIXCONVERSION_LONG_DUMMY=FUNC_DARKENFGBG(&(pass7165= 0 ));
-if(!qbevent)break;evnt(24235,136,"ide_converters.bas");}while(r);
-do{
-sub_pcopy( 3 , 0 );
-if(!qbevent)break;evnt(24235,137,"ide_converters.bas");}while(r);
-do{
-qbg_screen(NULL,NULL, 3 , 0 ,NULL,12);
-if(!qbevent)break;evnt(24235,138,"ide_converters.bas");}while(r);
-do{
-*_FUNC_OFFERNOPREFIXCONVERSION_LONG_RESULT=FUNC_IDEMESSAGEBOX(qbs_new_txt_len("$NOPREFIX",9),qbs_new_txt_len("Error running conversion utility.",33),qbs_new_txt_len("",0));
-qbs_cleanup(qbs_tmp_base,0);
-if(!qbevent)break;evnt(24235,139,"ide_converters.bas");}while(r);
 }
 exit_subfunc:;
 free_mem_lock(sf_mem_lock);
 #include "free387.txt"
 if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
 cmem_sp=tmp_cmem_sp;
-return *_FUNC_OFFERNOPREFIXCONVERSION_INTEGER_OFFERNOPREFIXCONVERSION;
 }
