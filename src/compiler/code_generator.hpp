@@ -152,19 +152,19 @@ namespace QBC {
         std::string GenIndex(const IndexExpr &idx);
         std::string GenMember(const MemberExpr &mem);
         std::string GenCast(const CastExpr &cast);
-        bool IsAssignableExpr(const Expr &expr) const;
+        [[nodiscard]] bool IsAssignableExpr(const Expr &expr) const;
         bool TryResolveLenTypeToken(std::string_view token, TypeRef &out) const;
-        std::string LenTypeSizeExpr(const TypeRef &type) const;
+        [[nodiscard]] std::string LenTypeSizeExpr(const TypeRef &type) const;
 
         // ── Identifier mangling ────────────────────────────────────────────────────
         // Converts a BASIC identifier to a safe C++ identifier following the
         // VAR_<CPPTYPE>_name scheme.
-        std::string MangleVar(std::string_view name, const TypeRef &type) const;
-        std::string MangleSub(std::string_view name) const;
-        std::string MangleFunction(std::string_view name) const;
-        std::string MangleType(std::string_view name) const;
-        std::string MangleLabel(std::string_view name) const;
-        std::string ResolveConstInlineValue(std::string_view name) const;
+        [[nodiscard]] std::string MangleVar(std::string_view name, const TypeRef &type) const;
+        [[nodiscard]] std::string MangleSub(std::string_view name) const;
+        [[nodiscard]] std::string MangleFunction(std::string_view name) const;
+        [[nodiscard]] std::string MangleType(std::string_view name) const;
+        [[nodiscard]] std::string MangleLabel(std::string_view name) const;
+        [[nodiscard]] std::string ResolveConstInlineValue(std::string_view name) const;
         static std::string CanonicalConstName(std::string_view name);
     };
 

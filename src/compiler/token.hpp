@@ -663,31 +663,31 @@ namespace QBC {
 
         Token(TokenKind k, std::string t, SourceLocation loc) : kind(k), text(std::move(t)), location(std::move(loc)) {}
 
-        bool Is(TokenKind k) const {
+        [[nodiscard]] bool Is(TokenKind k) const {
             return kind == k;
         }
 
-        bool IsKeyword() const {
+        [[nodiscard]] bool IsKeyword() const {
             return kind >= TokenKind::KwAlias && kind <= TokenKind::KwXor;
         }
 
-        bool IsExt() const {
+        [[nodiscard]] bool IsExt() const {
             return kind >= TokenKind::KwExtAndAlso && kind <= TokenKind::KwExtBase64Dec;
         }
 
-        bool IsMeta() const {
+        [[nodiscard]] bool IsMeta() const {
             return kind >= TokenKind::MetaIf && kind <= TokenKind::MetaVersionInfo;
         }
 
-        bool IsEof() const {
+        [[nodiscard]] bool IsEof() const {
             return kind == TokenKind::Eof;
         }
 
-        bool IsNewline() const {
+        [[nodiscard]] bool IsNewline() const {
             return kind == TokenKind::Newline;
         }
 
-        bool IsLiteral() const {
+        [[nodiscard]] bool IsLiteral() const {
             return kind == TokenKind::IntegerLiteral || kind == TokenKind::FloatLiteral || kind == TokenKind::StringLiteral;
         }
     };

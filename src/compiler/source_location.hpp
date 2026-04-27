@@ -19,18 +19,18 @@ namespace QBC {
         SourceLocation(std::string f, int32_t l, int32_t c) : file(std::move(f)), line(l), col(c) {}
 
         // Returns "file:line:col" for use in diagnostics.
-        std::string Format() const {
+        [[nodiscard]] std::string Format() const {
             if (file.empty())
                 return "<unknown>";
             return file + ":" + std::to_string(line) + ":" + std::to_string(col);
         }
 
         // Emits a #line directive for the generated C++ source.
-        std::string MakeCppLine() const {
+        [[nodiscard]] std::string MakeCppLine() const {
             return "#line " + std::to_string(line) + " \"" + file + "\"";
         }
 
-        bool IsValid() const {
+        [[nodiscard]] bool IsValid() const {
             return line > 0;
         }
     };

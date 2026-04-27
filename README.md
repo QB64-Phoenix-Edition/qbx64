@@ -1,6 +1,6 @@
 # QBX64 - A Modern QB64-PE Rewrite
 
-This repository is a complete, limit-removing, modern rewrite of the QB64-PE compiler and runtime. The goal is to create a professional, high-performance BASIC compiler and IDE using C++20 and Raylib 5.5, while eliminating legacy constraints.
+This repository is a complete, limit-removing, modern rewrite of the QB64-PE compiler and runtime. The goal is to create a professional, high-performance BASIC compiler and IDE using C++20 and Raylib 6.0, while eliminating legacy constraints.
 
 ## Project Goals
 
@@ -109,7 +109,7 @@ All mangled names use uppercase alphanumeric characters and underscores, with no
 ### Prerequisites
 
 - A C++20 compatible compiler (e.g., g++ 10 or later).
-- Raylib 5.5 library and headers.
+- Raylib 6.0 library and headers.
 - The original `qb64pe` compiler for bootstrapping.
 
 ### Build Commands

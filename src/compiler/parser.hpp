@@ -55,7 +55,7 @@ namespace QBC {
         void SkipNewlines();
         void SyncToNextStatement(); // Error-recovery: skip to next Newline or Eof
 
-        SourceLocation Loc() const {
+        [[nodiscard]] SourceLocation Loc() const {
             return current.location;
         }
 
@@ -118,8 +118,8 @@ namespace QBC {
         ParamDecl ParseOneParam();
         std::vector<ParamDecl> ParseParamList();
 
-        int OperatorPrecedence(TokenKind op) const;
-        bool IsBinaryOp(TokenKind op) const;
+        [[nodiscard]] int OperatorPrecedence(TokenKind op) const;
+        [[nodiscard]] bool IsBinaryOp(TokenKind op) const;
     };
 
 } // namespace QBC

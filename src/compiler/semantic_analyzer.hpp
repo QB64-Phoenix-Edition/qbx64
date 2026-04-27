@@ -121,8 +121,8 @@ namespace QBC {
         bool EvalConstExpr(const Expr &expr, ConstValue &out, std::vector<std::string> &stack);
         bool EvalConstExpr(const Expr &expr, ConstValue &out);
         bool ResolveFixedLength(const TypeRef &typeRef, const SourceLocation &loc, int64_t &outLength);
-        bool IsPrimitiveConstType(const TypeRef &type) const;
-        bool IsUnsignedType(const TypeRef &type) const;
+        [[nodiscard]] bool IsPrimitiveConstType(const TypeRef &type) const;
+        [[nodiscard]] bool IsUnsignedType(const TypeRef &type) const;
         void StoreConstSymbolValue(Symbol &symbol, const ConstValue &value);
         ConstValue CastConstValue(const ConstValue &value, const TypeRef &target);
 
@@ -132,7 +132,7 @@ namespace QBC {
         ExprPtr Coerce(ExprPtr expr, std::shared_ptr<TypeRef> targetType, const SourceLocation &loc);
 
         // Resolve the type of an identifier, applying DEF* defaults if needed.
-        std::shared_ptr<TypeRef> ResolveDefaultType(std::string_view name) const;
+        [[nodiscard]] std::shared_ptr<TypeRef> ResolveDefaultType(std::string_view name) const;
 
         // Ensure lvalue is assignable (variable, array element, or member).
         bool CheckLvalue(const Expr &expr);

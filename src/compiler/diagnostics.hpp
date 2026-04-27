@@ -62,7 +62,7 @@ namespace QBC {
             return d;
         }
 
-        bool IsError() const {
+        [[nodiscard]] bool IsError() const {
             return severity == DiagnosticSeverity::Error || severity == DiagnosticSeverity::FatalError;
         }
     };
@@ -91,19 +91,19 @@ namespace QBC {
             Emit(Diagnostic::Note(std::move(msg), std::move(loc)));
         }
 
-        bool HasErrors() const {
+        [[nodiscard]] bool HasErrors() const {
             return errorCount > 0;
         }
 
-        bool HasWarnings() const {
+        [[nodiscard]] bool HasWarnings() const {
             return warningCount > 0;
         }
 
-        int32_t ErrorCount() const {
+        [[nodiscard]] int32_t ErrorCount() const {
             return errorCount;
         }
 
-        int32_t WarningCount() const {
+        [[nodiscard]] int32_t WarningCount() const {
             return warningCount;
         }
 
@@ -151,7 +151,7 @@ namespace QBC {
             diagnostics.push_back(diag);
         }
 
-        const std::vector<Diagnostic> &Diagnostics() const {
+        [[nodiscard]] const std::vector<Diagnostic> &Diagnostics() const {
             return diagnostics;
         }
 
@@ -163,7 +163,7 @@ namespace QBC {
 
         // Serialise all collected diagnostics to a compact JSON array string.
         // Format: [{"severity":"error","message":"...","file":"...","line":1,"col":5}, ...]
-        std::string ToJson() const {
+        [[nodiscard]] std::string ToJson() const {
             auto jsonEscape = [](const std::string &s) {
                 std::string out;
                 out.reserve(s.size());

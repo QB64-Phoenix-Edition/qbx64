@@ -48,7 +48,7 @@ namespace QBC {
         void Emit(std::string_view text);
         void EmitLine(std::string_view text = "");
         void EmitIndent();
-        std::string Kw(std::string_view kw) const; // Apply uppercase if needed
+        [[nodiscard]] std::string Kw(std::string_view kw) const; // Apply uppercase if needed
 
         struct IndentGuard {
             Formatter &f;
@@ -91,7 +91,7 @@ namespace QBC {
         std::string FmtIndex(const IndexExpr &idx);
 
         // ── Type formatters ───────────────────────────────────────────────────────
-        std::string FmtTypeRef(const TypeRef &type) const;
+        [[nodiscard]] std::string FmtTypeRef(const TypeRef &type) const;
     };
 
 } // namespace QBC

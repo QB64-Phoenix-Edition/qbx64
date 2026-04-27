@@ -75,22 +75,22 @@ namespace QBC {
 
         std::vector<Dimension> dimensions; // For Array
 
-        bool IsNumeric() const;
-        bool IsString() const;
+        [[nodiscard]] bool IsNumeric() const;
+        [[nodiscard]] bool IsString() const;
 
-        bool IsArray() const {
+        [[nodiscard]] bool IsArray() const {
             return kind == Kind::Array;
         }
 
-        bool IsUserType() const {
+        [[nodiscard]] bool IsUserType() const {
             return kind == Kind::UserType;
         }
 
-        bool IsInteger() const;
-        bool IsUnsigned() const;
+        [[nodiscard]] bool IsInteger() const;
+        [[nodiscard]] bool IsUnsigned() const;
 
         // C++ type name emitted by the code generator for this type.
-        std::string CppTypeName() const;
+        [[nodiscard]] std::string CppTypeName() const;
     };
 
     // ── Expression nodes ──────────────────────────────────────────────────────────
@@ -102,7 +102,7 @@ namespace QBC {
         virtual ~Expr() = default;
 
         // Visitor-style dispatch helper: returns a string tag for each node kind.
-        virtual std::string_view NodeKind() const = 0;
+        [[nodiscard]] virtual std::string_view NodeKind() const = 0;
     };
 
     // ── Literal expressions ───────────────────────────────────────────────────────
@@ -112,7 +112,7 @@ namespace QBC {
         std::string numericSuffix; // For type suffixes: "%" for INTEGER, "&" for LONG, etc.
         std::string rawText;       // Original token text (e.g. "&HFF00")
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "IntLiteral";
         }
     };
@@ -121,7 +121,7 @@ namespace QBC {
         long double value = 0.0L;
         char exponentMarker = 0; // 'E', 'D', 'F' when literal used explicit exponent flavor
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "FloatLiteral";
         }
     };
@@ -129,7 +129,7 @@ namespace QBC {
     struct StringLiteralExpr final : Expr {
         std::string value;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "StringLiteral";
         }
     };
@@ -139,7 +139,7 @@ namespace QBC {
     struct VariableExpr final : Expr {
         std::string name; // upper-cased
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Variable";
         }
     };
@@ -150,7 +150,7 @@ namespace QBC {
         TokenKind op;
         ExprPtr operand;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Unary";
         }
     };
@@ -162,7 +162,7 @@ namespace QBC {
         ExprPtr left;
         ExprPtr right;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Binary";
         }
     };
@@ -173,7 +173,7 @@ namespace QBC {
         std::string name; // upper-cased
         std::vector<ExprPtr> args;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Call";
         }
     };
@@ -185,7 +185,7 @@ namespace QBC {
         std::string name; // array name, upper-cased
         std::vector<ExprPtr> indices;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Index";
         }
     };
@@ -196,7 +196,7 @@ namespace QBC {
         ExprPtr object;
         std::string member;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Member";
         }
     };
@@ -207,7 +207,7 @@ namespace QBC {
         ExprPtr inner;
         TypeRef targetType;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Cast";
         }
     };
@@ -217,7 +217,7 @@ namespace QBC {
     struct Stmt {
         SourceLocation location;
         virtual ~Stmt() = default;
-        virtual std::string_view NodeKind() const = 0;
+        [[nodiscard]] virtual std::string_view NodeKind() const = 0;
     };
 
     // ── Statement list (used for SUB/FUNCTION bodies, IF branches, etc.) ──────────
@@ -225,7 +225,7 @@ namespace QBC {
     struct BlockStmt final : Stmt {
         std::vector<StmtPtr> body;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Block";
         }
     };
@@ -236,7 +236,7 @@ namespace QBC {
         ExprPtr lvalue; // Variable, Index, or Member expr
         ExprPtr rvalue;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Assign";
         }
     };
@@ -269,7 +269,7 @@ namespace QBC {
         bool isPreserve = false;
         bool isRetain = false; // _RETAIN: like _PRESERVE but cannot change dimension count
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Dim";
         }
     };
@@ -277,13 +277,13 @@ namespace QBC {
     struct OptionBaseStmt final : Stmt {
         int32_t base = 0;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "OptionBase";
         }
     };
 
     struct MetaStmt final : Stmt {
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Meta";
         }
     };
@@ -295,7 +295,7 @@ namespace QBC {
         std::optional<TypeRef> declaredType;
         ExprPtr value;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Const";
         }
     };
@@ -311,7 +311,7 @@ namespace QBC {
         std::vector<IfBranch> branches; // branches[0] = IF, rest = ELSEIF, last optional (ELSE)
         bool hasSingleLineForm = false;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "If";
         }
     };
@@ -335,7 +335,7 @@ namespace QBC {
         ExprPtr testExpr;
         std::vector<CaseClause> cases;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Select";
         }
     };
@@ -349,7 +349,7 @@ namespace QBC {
         bool postIsWhile = true;
         StmtPtr body;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "DoLoop";
         }
     };
@@ -364,7 +364,7 @@ namespace QBC {
         StmtPtr body;
         std::string nextVar; // Optional variable name after NEXT
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "For";
         }
     };
@@ -375,7 +375,7 @@ namespace QBC {
         ExprPtr condition;
         StmtPtr body;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "While";
         }
     };
@@ -385,7 +385,7 @@ namespace QBC {
     struct LabelStmt final : Stmt {
         std::string label; // Can be a number (e.g., "100") or identifier (e.g., "start")
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Label";
         }
     };
@@ -393,7 +393,7 @@ namespace QBC {
     struct GotoStmt final : Stmt {
         std::string label; // Target label (number or identifier)
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Goto";
         }
     };
@@ -403,7 +403,7 @@ namespace QBC {
         ExprPtr selector;                 // The numerical expression
         std::vector<std::string> targets; // List of target labels
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "OnGoto";
         }
     };
@@ -411,7 +411,7 @@ namespace QBC {
     struct GosubStmt final : Stmt {
         std::string label;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Gosub";
         }
     };
@@ -419,7 +419,7 @@ namespace QBC {
     struct ReturnStmt final : Stmt {
         std::optional<std::string> label; // RETURN label (rarely used)
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Return";
         }
     };
@@ -430,7 +430,7 @@ namespace QBC {
         std::string name;
         std::vector<ExprPtr> args;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "CallStmt";
         }
     };
@@ -449,7 +449,7 @@ namespace QBC {
         std::optional<ExprPtr> usingFmt; // PRINT USING fmt$; ...
         std::vector<PrintItem> items;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Print";
         }
     };
@@ -457,7 +457,7 @@ namespace QBC {
     struct EchoStmt final : Stmt {
         std::optional<ExprPtr> value;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Echo";
         }
     };
@@ -471,7 +471,7 @@ namespace QBC {
         bool suppressNewline = false; // INPUT "prompt";
         std::vector<ExprPtr> targets;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Input";
         }
     };
@@ -484,7 +484,7 @@ namespace QBC {
         std::optional<ExprPtr> fileNum;
         std::optional<ExprPtr> recLen;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Open";
         }
     };
@@ -492,7 +492,7 @@ namespace QBC {
     struct CloseStmt final : Stmt {
         std::vector<ExprPtr> fileNums; // empty = CLOSE ALL
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Close";
         }
     };
@@ -505,7 +505,7 @@ namespace QBC {
         std::optional<ExprPtr> recNum;
         ExprPtr variable;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "GetPut";
         }
     };
@@ -524,7 +524,7 @@ namespace QBC {
 
         std::vector<DimensionSpec> dimensions;
 
-        bool IsArray() const {
+        [[nodiscard]] bool IsArray() const {
             return !dimensions.empty();
         }
     };
@@ -533,7 +533,7 @@ namespace QBC {
         std::string name;
         std::vector<TypeField> fields;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "TypeDef";
         }
     };
@@ -555,7 +555,7 @@ namespace QBC {
         StmtPtr body;
         bool isStatic = false;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "SubDef";
         }
     };
@@ -568,7 +568,7 @@ namespace QBC {
         bool returnByRef = false;
         bool isStatic = false;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "FunctionDef";
         }
     };
@@ -577,7 +577,7 @@ namespace QBC {
         enum class Target { Sub, Function, For, Do, While, Select };
         Target target = Target::Sub;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Exit";
         }
     };
@@ -593,7 +593,7 @@ namespace QBC {
         std::vector<ParamDecl> params;
         TypeRef returnType; // For FUNCTION declarations
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Declare";
         }
     };
@@ -604,7 +604,7 @@ namespace QBC {
         std::string blockName; // Optional COMMON block name
         std::vector<DimDecl> vars;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Common";
         }
     };
@@ -614,7 +614,7 @@ namespace QBC {
     struct DataStmt final : Stmt {
         std::vector<ExprPtr> items;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Data";
         }
     };
@@ -622,7 +622,7 @@ namespace QBC {
     struct ReadStmt final : Stmt {
         std::vector<ExprPtr> targets;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Read";
         }
     };
@@ -630,7 +630,7 @@ namespace QBC {
     struct RestoreStmt final : Stmt {
         std::optional<std::string> label;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Restore";
         }
     };
@@ -640,13 +640,13 @@ namespace QBC {
     struct EndStmt final : Stmt {
         std::optional<ExprPtr> exitCode;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "End";
         }
     };
 
     struct SystemStmt final : Stmt {
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "System";
         }
     };
@@ -654,7 +654,7 @@ namespace QBC {
     struct SwapStmt final : Stmt {
         ExprPtr a, b;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Swap";
         }
     };
@@ -672,7 +672,7 @@ namespace QBC {
 
         std::vector<Item> arrays;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Erase";
         }
     };
@@ -685,7 +685,7 @@ namespace QBC {
         Mode mode = Mode::GotoLabel;
         std::optional<std::string> label;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "OnError";
         }
     };
@@ -695,7 +695,7 @@ namespace QBC {
         bool resumeNext = false;
         std::optional<std::string> label;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Resume";
         }
     };
@@ -703,7 +703,7 @@ namespace QBC {
     struct ErrorStmt final : Stmt {
         ExprPtr code;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "ErrorStmt";
         }
     };
@@ -711,7 +711,7 @@ namespace QBC {
     struct RandomizeStmt final : Stmt {
         std::optional<ExprPtr> seed;
 
-        std::string_view NodeKind() const override {
+        [[nodiscard]] std::string_view NodeKind() const override {
             return "Randomize";
         }
     };

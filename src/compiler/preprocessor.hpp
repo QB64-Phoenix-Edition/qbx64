@@ -172,7 +172,7 @@ namespace QBC {
             defines["_EXPLICITARRAY_"] = 0;
         }
 
-        bool CurrentBranchActive() const {
+        [[nodiscard]] bool CurrentBranchActive() const {
             return ifStack.back().currentActive;
         }
 

@@ -60,7 +60,7 @@ namespace QBC {
         DefaultTypeTable();
 
         // Returns the default type for an identifier starting with 'letter' (A-Z).
-        std::shared_ptr<TypeRef> For(char letter) const;
+        [[nodiscard]] std::shared_ptr<TypeRef> For(char letter) const;
         void SetRange(char first, char last, std::shared_ptr<TypeRef> type);
     };
 
@@ -77,7 +77,7 @@ namespace QBC {
         std::vector<UserTypeField> fields;
         uint32_t size = 0; // Total size in bytes (computed)
 
-        const UserTypeField *FindField(std::string_view fname) const;
+        [[nodiscard]] const UserTypeField *FindField(std::string_view fname) const;
     };
 
     // ── TypeSystem ────────────────────────────────────────────────────────────────
@@ -95,31 +95,31 @@ namespace QBC {
         void RegisterUserType(UserTypeInfo info);
 
         // Look up a user-defined TYPE by name (upper-cased).
-        const UserTypeInfo *FindUserType(std::string_view name) const;
+        [[nodiscard]] const UserTypeInfo *FindUserType(std::string_view name) const;
 
         // Convenience: build an array TypeRef wrapping an element TypeRef.
         std::shared_ptr<TypeRef> MakeArray(std::shared_ptr<TypeRef> elemType, std::vector<TypeRef::Dimension> dims);
 
         // Infer the type of a literal token value.
-        std::shared_ptr<TypeRef> TypeOfLiteral(const Token &tok) const;
+        [[nodiscard]] std::shared_ptr<TypeRef> TypeOfLiteral(const Token &tok) const;
 
         // Determine the result type of a binary operation, or nullptr if invalid.
-        std::shared_ptr<TypeRef> BinaryResultType(const TypeRef &left, TokenKind op, const TypeRef &right) const;
+        [[nodiscard]] std::shared_ptr<TypeRef> BinaryResultType(const TypeRef &left, TokenKind op, const TypeRef &right) const;
 
         // Determine the result type of a unary operation, or nullptr if invalid.
-        std::shared_ptr<TypeRef> UnaryResultType(TokenKind op, const TypeRef &operand) const;
+        [[nodiscard]] std::shared_ptr<TypeRef> UnaryResultType(TokenKind op, const TypeRef &operand) const;
 
         // Is an implicit conversion from 'from' to 'to' allowed?
-        bool IsConvertible(const TypeRef &from, const TypeRef &to) const;
+        [[nodiscard]] bool IsConvertible(const TypeRef &from, const TypeRef &to) const;
 
         // Numeric rank: used for implicit widening in mixed-mode arithmetic.
-        int NumericRank(const TypeRef &type) const;
+        [[nodiscard]] int NumericRank(const TypeRef &type) const;
 
       private:
         std::unordered_map<std::string, UserTypeInfo> userTypes;
         std::vector<std::shared_ptr<TypeRef>> interned;
 
-        std::string TypeKey(const TypeRef &ref) const;
+        [[nodiscard]] std::string TypeKey(const TypeRef &ref) const;
     };
 
 } // namespace QBC

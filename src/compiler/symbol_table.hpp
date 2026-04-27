@@ -109,25 +109,25 @@ namespace QBC {
 
         // Look up a symbol in this scope only (no parent walk).
         Symbol *LookupLocal(std::string_view name);
-        const Symbol *LookupLocal(std::string_view name) const;
+        [[nodiscard]] const Symbol *LookupLocal(std::string_view name) const;
 
         // Look up a symbol walking up the scope chain.
         Symbol *Lookup(std::string_view name);
-        const Symbol *Lookup(std::string_view name) const;
+        [[nodiscard]] const Symbol *Lookup(std::string_view name) const;
 
         Scope *Parent() {
             return parent;
         }
 
-        const Scope *Parent() const {
+        [[nodiscard]] const Scope *Parent() const {
             return parent;
         }
 
-        const std::string &Name() const {
+        [[nodiscard]] const std::string &Name() const {
             return name;
         }
 
-        std::vector<const Symbol *> AllSymbols() const;
+        [[nodiscard]] std::vector<const Symbol *> AllSymbols() const;
 
       private:
         std::string name;
@@ -150,18 +150,18 @@ namespace QBC {
 
         // Current active scope.
         Scope *CurrentScope();
-        const Scope *CurrentScope() const;
+        [[nodiscard]] const Scope *CurrentScope() const;
 
         // Module-level (root) scope.
         Scope *RootScope();
-        const Scope *RootScope() const;
+        [[nodiscard]] const Scope *RootScope() const;
 
         // Declare a symbol in the current scope.
         bool Declare(Symbol symbol);
 
         // Look up a symbol in the current scope chain.
         Symbol *Lookup(std::string_view name);
-        const Symbol *Lookup(std::string_view name) const;
+        [[nodiscard]] const Symbol *Lookup(std::string_view name) const;
 
         // Look up a sub/function by name (searches root scope only for global decls).
         Symbol *LookupSubOrFunction(std::string_view name);

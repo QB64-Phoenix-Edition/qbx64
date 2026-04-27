@@ -56,7 +56,7 @@ namespace QBC {
         static KeywordClass ClassifyWord(std::string_view word);
 
         // Current source position (useful for parser error recovery).
-        SourceLocation CurrentLocation() const;
+        [[nodiscard]] SourceLocation CurrentLocation() const;
 
       private:
         std::string_view source;
@@ -72,10 +72,10 @@ namespace QBC {
 
         // ── Internal helpers ──────────────────────────────────────────────────────
 
-        char PeekChar() const;     // Peek without advancing
-        char PeekNextChar() const; // Peek two characters ahead
-        char AdvanceChar();        // Return current char and advance pos
-        bool IsAtEnd() const;
+        [[nodiscard]] char PeekChar() const;     // Peek without advancing
+        [[nodiscard]] char PeekNextChar() const; // Peek two characters ahead
+        char AdvanceChar();                      // Return current char and advance pos
+        [[nodiscard]] bool IsAtEnd() const;
 
         void SkipWhitespaceAndContinuation(); // spaces, tabs, line-continuation '_'
         void SkipLineComment();               // ' ... or REM ...
@@ -84,7 +84,7 @@ namespace QBC {
         Token ReadIdentifierOrKeyword();
         Token ReadOperator();
 
-        SourceLocation MakeLoc() const;
+        [[nodiscard]] SourceLocation MakeLoc() const;
 
         // Attempts to map an identifier text (already upper-cased) to a keyword
         // TokenKind. Returns TokenKind::Identifier if not a keyword.

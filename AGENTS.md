@@ -21,7 +21,7 @@ The code must be professional, modular, and maintainable at all times.
 - **Language standard floor**: `-std=gnu++20` is the minimum required C++ standard for compiler/runtime builds.
 - **Target platforms**: Windows, macOS, and Linux.
 - **Target architectures**: x86-64 and ARM64 (aarch64) where each OS supports them.
-- **Runtime foundation**: Runtime is layered on Raylib (latest supported, currently 5.5), standard C++20, and C17 libraries.
+- **Runtime foundation**: Runtime is layered on Raylib (latest supported, currently 6.0), standard C++20, and C17 libraries.
 - **System library policy**: Avoid dependencies on optional OS libraries that are not consistently available across all three target OSes.
 - **OS API usage policy**: Native OS APIs are allowed when needed for runtime capabilities (for example high-performance console I/O), but must be used sparingly and implemented for all relevant platforms/architectures.
 - **OS version policy**: No hard floor is imposed if a newer OS API materially improves implementation quality. Example: Windows 7 compatibility is desirable, but using a better API available on newer Windows versions is acceptable.
@@ -91,7 +91,7 @@ Supported `-f` settings:
 - `inc/` — QBX64 BASIC header (.bi) files.
   - `inc/internal/` — Internal auto-included files.
 - `lib/` — Third-party libraries and our C++20 runtime.
-  - `lib/raylib/include/` — Raylib 5.5 headers.
+  - `lib/raylib/include/` — Raylib 6.0 headers.
   - `lib/raylib/lib/<arch>/<os>/` — Raylib static libraries (Linux, macOS, Windows across x86-64 and aarch64).
   - `lib/src/` — C++20 runtime source files (`.cpp`, `.hpp`). Built into `libqbx64.a`.
   - `lib/rtl/<arch>/<os>/` — Output location for the compiled runtime library (`libqbx64.a`).
@@ -174,7 +174,7 @@ The root `Makefile` orchestrates everything.
 
 ## Runtime Architecture (C++20 & Raylib)
 
-- Written in **C++20** (gnu++20), built on **Raylib 5.5**.
+- Written in **C++20** (gnu++20), built on **Raylib 6.0**.
 - Source files in `lib/src/` grouped by domain (console, filesystem, graphics, math, memory, string, system).
 - Compiles to `lib/rtl/<arch>/<os>/libqbx64.a`.
 - Generated C++ from the compiler links directly against `libqbx64.a` and `libraylib.a`.
