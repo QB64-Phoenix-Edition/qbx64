@@ -629,7 +629,7 @@ namespace QBC {
         if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
             std::string upper = call->name;
             for (char &ch : upper) {
-                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                ch = Util::ToUpper(ch);
             }
             if (upper == "MID$" || upper == "MID") {
                 return true;
@@ -936,8 +936,8 @@ namespace QBC {
         std::string clean;
         clean.reserve(raw.size());
         for (char ch : raw) {
-            if (std::isalnum(static_cast<unsigned char>(ch)) || ch == '_') {
-                clean.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(ch))));
+            if (Util::IsAlphanumeric(ch) || ch == '_') {
+                clean.push_back(Util::ToUpper(ch));
             }
         }
         return clean;
@@ -1114,7 +1114,7 @@ namespace QBC {
     inline void SemanticAnalyzer::AnalyzeCall(CallExpr &call) {
         std::string upper = call.name;
         for (char &ch : upper) {
-            ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            ch = Util::ToUpper(ch);
         }
 
         if (upper == "LEN") {
@@ -1236,7 +1236,7 @@ namespace QBC {
     inline bool SemanticAnalyzer::TryResolveLenTypeToken(std::string_view token, TypeRef &out) const {
         std::string upper(token);
         for (char &ch : upper) {
-            ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            ch = Util::ToUpper(ch);
         }
 
         TypeRef t;
@@ -1342,7 +1342,7 @@ namespace QBC {
         if (objectType->kind == TypeRef::Kind::Mem) {
             std::string upper = mem.member;
             for (char &ch : upper) {
-                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                ch = Util::ToUpper(ch);
             }
             if (upper == "SIZE" || upper == "ELEMENTSIZE") {
                 mem.member = (upper == "SIZE") ? "size" : "elementsize";
@@ -1389,7 +1389,7 @@ namespace QBC {
             out.uintValue = static_cast<uint64_t>(lit->value);
 
             if (lit->rawText.size() > 2 && lit->rawText[0] == '&') {
-                char basePrefix = static_cast<char>(std::toupper(static_cast<unsigned char>(lit->rawText[1])));
+                char basePrefix = Util::ToUpper(lit->rawText[1]);
                 int base = 10;
                 int bitsPerDigit = 0;
                 if (basePrefix == 'H') {
@@ -1485,7 +1485,7 @@ namespace QBC {
         if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
             std::string upperName = var->name;
             for (char &ch : upperName) {
-                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                ch = Util::ToUpper(ch);
             }
             if (upperName == "_PI") {
                 out = ConstValue{};
@@ -1535,7 +1535,7 @@ namespace QBC {
         if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
             std::string upper = call->name;
             for (char &ch : upper) {
-                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                ch = Util::ToUpper(ch);
             }
 
             std::vector<ConstValue> args;

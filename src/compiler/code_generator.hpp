@@ -342,9 +342,8 @@ namespace QBC {
                 std::string out;
                 out.reserve(name.size());
                 for (char ch : std::string(name)) {
-                    unsigned char uch = static_cast<unsigned char>(ch);
-                    if (std::isalnum(uch) || ch == '_') {
-                        out.push_back(static_cast<char>(std::toupper(uch)));
+                    if (Util::IsAlphanumeric(ch) || ch == '_') {
+                        out.push_back(Util::ToUpper(ch));
                     }
                 }
                 return out;
@@ -548,7 +547,7 @@ namespace QBC {
             cSymbolName = stripTypeSuffix(cSymbolName);
             std::string cSymbolLookupName = cSymbolName;
             for (char &ch : cSymbolLookupName) {
-                ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+                ch = Util::ToLower(ch);
             }
 
             auto emitParamSigAndArgs = [&](std::ostringstream &sig, std::ostringstream &args, std::ostringstream &types) {
@@ -1057,7 +1056,7 @@ namespace QBC {
         if (auto *call = dynamic_cast<const CallExpr *>(assign.lvalue.get())) {
             std::string upper = call->name;
             for (char &ch : upper) {
-                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                ch = Util::ToUpper(ch);
             }
 
             if ((upper == "MID$" || upper == "MID") && call->args.size() >= 2 && call->args[0] && call->args[1] && assign.rvalue) {
@@ -1770,7 +1769,7 @@ namespace QBC {
 
             std::string upper = callExpr->name;
             for (char &ch : upper) {
-                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                ch = Util::ToUpper(ch);
             }
 
             if (upper == "SPC" && callExpr->args.size() == 1) {
@@ -1901,7 +1900,7 @@ namespace QBC {
 
         std::string modeUpper = open.mode;
         for (char &ch : modeUpper) {
-            ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            ch = Util::ToUpper(ch);
         }
 
         std::string modeExpr = "std::ios::in";
@@ -1967,7 +1966,7 @@ namespace QBC {
     inline void CodeGenerator::GenCallStmt(const CallStmt &call) {
         std::string upper = call.name;
         for (char &ch : upper) {
-            ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            ch = Util::ToUpper(ch);
         }
 
         if (upper == "CLS") {
@@ -2618,7 +2617,7 @@ namespace QBC {
     inline std::string CodeGenerator::GenVariable(const VariableExpr &var) {
         std::string upper = var.name;
         for (char &ch : upper) {
-            ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            ch = Util::ToUpper(ch);
         }
 
         if (upper == "_TRUE" || upper == "ON") {
@@ -2707,10 +2706,10 @@ namespace QBC {
                 std::string currentUpper = currentFn.name;
                 std::string symbolUpper = symbol->name;
                 for (char &ch : currentUpper) {
-                    ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                    ch = Util::ToUpper(ch);
                 }
                 for (char &ch : symbolUpper) {
-                    ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                    ch = Util::ToUpper(ch);
                 }
                 if (currentUpper == symbolUpper) {
                     return MangleVar(currentFn.name, currentFn.returnType);
@@ -2822,7 +2821,7 @@ namespace QBC {
     inline std::string CodeGenerator::GenCall(const CallExpr &call) {
         std::string upper = call.name;
         for (char &ch : upper) {
-            ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            ch = Util::ToUpper(ch);
         }
 
         if (upper == "_FILEEXISTS" && !call.args.empty()) {
@@ -3457,7 +3456,7 @@ namespace QBC {
     inline std::string CodeGenerator::CanonicalConstName(std::string_view name) {
         std::string out(name);
         for (char &ch : out) {
-            ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            ch = Util::ToUpper(ch);
         }
         return out;
     }
@@ -3563,8 +3562,8 @@ namespace QBC {
         std::string cleanName;
         cleanName.reserve(name.size());
         for (char ch : std::string(name)) {
-            if (std::isalnum(static_cast<unsigned char>(ch)) || ch == '_') {
-                cleanName.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(ch))));
+            if (Util::IsAlphanumeric(ch) || ch == '_') {
+                cleanName.push_back(Util::ToUpper(ch));
             }
         }
         return "VAR_" + prefix + "_" + cleanName;
@@ -3574,8 +3573,8 @@ namespace QBC {
         std::string cleanName;
         cleanName.reserve(name.size());
         for (char ch : std::string(name)) {
-            if (std::isalnum(static_cast<unsigned char>(ch)) || ch == '_') {
-                cleanName.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(ch))));
+            if (Util::IsAlphanumeric(ch) || ch == '_') {
+                cleanName.push_back(Util::ToUpper(ch));
             }
         }
         return "SUB_" + cleanName;
@@ -3585,8 +3584,8 @@ namespace QBC {
         std::string cleanName;
         cleanName.reserve(name.size());
         for (char ch : std::string(name)) {
-            if (std::isalnum(static_cast<unsigned char>(ch)) || ch == '_') {
-                cleanName.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(ch))));
+            if (Util::IsAlphanumeric(ch) || ch == '_') {
+                cleanName.push_back(Util::ToUpper(ch));
             }
         }
         return "FUNC_" + cleanName;
@@ -3596,8 +3595,8 @@ namespace QBC {
         std::string cleanName;
         cleanName.reserve(name.size());
         for (char ch : std::string(name)) {
-            if (std::isalnum(static_cast<unsigned char>(ch)) || ch == '_') {
-                cleanName.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(ch))));
+            if (Util::IsAlphanumeric(ch) || ch == '_') {
+                cleanName.push_back(Util::ToUpper(ch));
             }
         }
         return "LABEL_" + cleanName;
@@ -3607,8 +3606,8 @@ namespace QBC {
         std::string cleanName;
         cleanName.reserve(name.size());
         for (char ch : std::string(name)) {
-            if (std::isalnum(static_cast<unsigned char>(ch)) || ch == '_') {
-                cleanName.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(ch))));
+            if (Util::IsAlphanumeric(ch) || ch == '_') {
+                cleanName.push_back(Util::ToUpper(ch));
             }
         }
         return "TYPE_" + cleanName;
@@ -3617,7 +3616,7 @@ namespace QBC {
     inline bool CodeGenerator::TryResolveLenTypeToken(std::string_view token, TypeRef &out) const {
         std::string upper(token);
         for (char &ch : upper) {
-            ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            ch = Util::ToUpper(ch);
         }
 
         TypeRef t;

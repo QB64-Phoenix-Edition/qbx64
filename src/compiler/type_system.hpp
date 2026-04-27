@@ -228,8 +228,8 @@ namespace QBC {
             std::string cleanName;
             cleanName.reserve(userTypeName.size());
             for (char ch : userTypeName) {
-                if (std::isalnum(static_cast<unsigned char>(ch)) || ch == '_') {
-                    cleanName.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(ch))));
+                if (Util::IsAlphanumeric(ch) || ch == '_') {
+                    cleanName.push_back(Util::ToUpper(ch));
                 }
             }
             return "TYPE_" + cleanName;
@@ -372,7 +372,7 @@ namespace QBC {
             if (field.name.size() == fname.size()) {
                 bool match = true;
                 for (std::size_t i = 0; i < field.name.size(); ++i) {
-                    if (std::toupper(static_cast<unsigned char>(field.name[i])) != std::toupper(static_cast<unsigned char>(fname[i]))) {
+                    if (Util::ToUpper(field.name[i]) != Util::ToUpper(fname[i])) {
                         match = false;
                         break;
                     }

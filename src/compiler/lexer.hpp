@@ -133,7 +133,7 @@ namespace QBC {
             meta.push_back(AdvanceChar());
             while (!IsAtEnd()) {
                 char mc = PeekChar();
-                if (std::isalnum(static_cast<unsigned char>(mc)) || mc == '_') {
+                if (Util::IsAlphanumeric(mc) || mc == '_') {
                     meta.push_back(AdvanceChar());
                 } else {
                     break;
@@ -142,7 +142,7 @@ namespace QBC {
 
             std::string upper = meta;
             for (char &ch : upper)
-                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                ch = Util::ToUpper(ch);
 
             TokenKind kind = LookupKeyword(upper);
             if (kind == TokenKind::Identifier) {
@@ -154,15 +154,15 @@ namespace QBC {
         if (c == '"')
             return ReadStringLiteral();
 
-        if (std::isalpha(static_cast<unsigned char>(c)) || c == '_') {
+        if (Util::IsAlphabetic(c) || c == '_') {
             return ReadIdentifierOrKeyword();
         }
 
-        if (std::isdigit(static_cast<unsigned char>(c))) {
+        if (Util::IsDecimalDigit(c)) {
             return ReadNumberLiteral();
         }
 
-        if (c == '.' && std::isdigit(static_cast<unsigned char>(PeekNextChar()))) {
+        if (c == '.' && Util::IsDecimalDigit(PeekNextChar())) {
             return ReadNumberLiteral();
         }
 
@@ -340,12 +340,12 @@ namespace QBC {
 
         if (PeekChar() == '&') {
             text.push_back(AdvanceChar());
-            char base = static_cast<char>(std::toupper(static_cast<unsigned char>(PeekChar())));
+            char base = Util::ToUpper(PeekChar());
             if (base == 'H' || base == 'B' || base == 'O') {
                 text.push_back(AdvanceChar());
                 while (!IsAtEnd()) {
                     char c = PeekChar();
-                    if (std::isalnum(static_cast<unsigned char>(c))) {
+                    if (Util::IsAlphanumeric(c)) {
                         text.push_back(AdvanceChar());
                     } else {
                         break;
@@ -353,14 +353,14 @@ namespace QBC {
                 }
             }
         } else {
-            while (!IsAtEnd() && std::isdigit(static_cast<unsigned char>(PeekChar()))) {
+            while (!IsAtEnd() && Util::IsDecimalDigit(PeekChar())) {
                 text.push_back(AdvanceChar());
             }
 
             if (!IsAtEnd() && PeekChar() == '.') {
                 kind = TokenKind::FloatLiteral;
                 text.push_back(AdvanceChar());
-                while (!IsAtEnd() && std::isdigit(static_cast<unsigned char>(PeekChar()))) {
+                while (!IsAtEnd() && Util::IsDecimalDigit(PeekChar())) {
                     text.push_back(AdvanceChar());
                 }
             }
@@ -371,7 +371,7 @@ namespace QBC {
                 if (!IsAtEnd() && (PeekChar() == '+' || PeekChar() == '-')) {
                     text.push_back(AdvanceChar());
                 }
-                while (!IsAtEnd() && std::isdigit(static_cast<unsigned char>(PeekChar()))) {
+                while (!IsAtEnd() && Util::IsDecimalDigit(PeekChar())) {
                     text.push_back(AdvanceChar());
                 }
             }
@@ -394,7 +394,7 @@ namespace QBC {
         };
 
         auto consumeSuffixDigits = [&]() {
-            while (!IsAtEnd() && std::isdigit(static_cast<unsigned char>(PeekChar()))) {
+            while (!IsAtEnd() && Util::IsDecimalDigit(PeekChar())) {
                 t.numericSuffix.push_back(AdvanceChar());
             }
         };
@@ -418,7 +418,7 @@ namespace QBC {
             }
             if (kind == TokenKind::IntegerLiteral && normalized.size() > 2 && normalized[0] == '&') {
                 int base = 10;
-                char prefix = static_cast<char>(std::toupper(static_cast<unsigned char>(normalized[1])));
+                char prefix = Util::ToUpper(normalized[1]);
                 if (prefix == 'H') {
                     base = 16;
                 } else if (prefix == 'O') {
@@ -448,7 +448,7 @@ namespace QBC {
         std::string text;
         while (!IsAtEnd()) {
             char c = PeekChar();
-            if (std::isalnum(static_cast<unsigned char>(c)) || c == '_') {
+            if (Util::IsAlphanumeric(c) || c == '_') {
                 text.push_back(AdvanceChar());
             } else {
                 break;
@@ -457,7 +457,7 @@ namespace QBC {
 
         std::string upper = text;
         for (char &ch : upper)
-            ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            ch = Util::ToUpper(ch);
 
         TokenKind kind = LookupKeyword(upper);
         if (kind == TokenKind::KwRem) {
@@ -485,7 +485,7 @@ namespace QBC {
             };
 
             auto consumeNameSuffixDigits = [&]() {
-                while (!IsAtEnd() && std::isdigit(static_cast<unsigned char>(PeekChar()))) {
+                while (!IsAtEnd() && Util::IsDecimalDigit(PeekChar())) {
                     withSuffix.push_back(AdvanceChar());
                     hasSuffix = true;
                 }

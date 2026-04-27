@@ -28,7 +28,7 @@ namespace QBC {
     inline std::string CanonicalSymbolName(std::string_view name) {
         std::string out(name);
         for (char &ch : out) {
-            ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            ch = Util::ToUpper(ch);
         }
         return out;
     }

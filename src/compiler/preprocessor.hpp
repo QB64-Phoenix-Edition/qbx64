@@ -185,19 +185,18 @@ namespace QBC {
                 return true;
             }
             const char c = lineUpper[n];
-            return std::isspace(static_cast<unsigned char>(c)) || c == ':' || c == '(' || c == '#';
+            return Util::IsWhitespace(c) || c == ':' || c == '(' || c == '#';
         }
 
         static bool IsValidDefineName(const std::string &name) {
             if (name.empty()) {
                 return false;
             }
-            if (!(std::isalpha(static_cast<unsigned char>(name[0])) || name[0] == '_')) {
+            if (!(Util::IsAlphabetic(name[0]) || name[0] == '_')) {
                 return false;
             }
             for (size_t i = 1; i < name.size(); ++i) {
-                const unsigned char ch = static_cast<unsigned char>(name[i]);
-                if (!(std::isalnum(ch) || ch == '_')) {
+                if (!(Util::IsAlphanumeric(name[i]) || name[i] == '_')) {
                     return false;
                 }
             }
@@ -430,13 +429,12 @@ namespace QBC {
                 return false;
             }
 
-            if (handle.empty() || !std::isalpha(static_cast<unsigned char>(handle.front()))) {
+            if (handle.empty() || !Util::IsAlphabetic(handle.front())) {
                 errAt("$EMBED handle must start with a letter");
                 return false;
             }
             for (char ch : handle) {
-                const unsigned char uch = static_cast<unsigned char>(ch);
-                if (!std::isalnum(uch)) {
+                if (!Util::IsAlphanumeric(ch)) {
                     errAt("$EMBED handle must contain only letters and digits");
                     return false;
                 }

@@ -4,14 +4,12 @@
 #pragma once
 
 #include <algorithm>
-#include <cctype>
 #include <cerrno>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
-#include <locale>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -31,24 +29,24 @@ namespace Util {
     static inline constexpr auto Empty = "";
     static inline constexpr auto NullTerminator = '\0';
 
-    [[nodiscard]] static inline bool IsAlphanumeric(char c) {
-        return std::isalnum(c, std::locale::classic());
+    [[nodiscard]] static inline constexpr bool IsAlphanumeric(char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
     }
 
-    [[nodiscard]] static inline bool IsAlphabetic(char c) {
-        return std::isalpha(c, std::locale::classic());
+    [[nodiscard]] static inline constexpr bool IsAlphabetic(char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
     }
 
-    [[nodiscard]] static inline bool IsLowercase(char c) {
-        return std::islower(c, std::locale::classic());
+    [[nodiscard]] static inline constexpr bool IsLowercase(char c) {
+        return c >= 'a' && c <= 'z';
     }
 
-    [[nodiscard]] static inline bool IsUppercase(char c) {
-        return std::isupper(c, std::locale::classic());
+    [[nodiscard]] static inline constexpr bool IsUppercase(char c) {
+        return c >= 'A' && c <= 'Z';
     }
 
-    [[nodiscard]] static inline bool IsDecimalDigit(char c) {
-        return std::isdigit(c, std::locale::classic());
+    [[nodiscard]] static inline constexpr bool IsDecimalDigit(char c) {
+        return c >= '0' && c <= '9';
     }
 
     [[nodiscard]] static inline constexpr bool IsBinaryDigit(char c) {
@@ -59,24 +57,24 @@ namespace Util {
         return c >= '0' && c <= '7';
     }
 
-    [[nodiscard]] static inline bool IsHexadecimalDigit(char c) {
-        return std::isxdigit(c, std::locale::classic());
+    [[nodiscard]] static inline constexpr bool IsHexadecimalDigit(char c) {
+        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
     }
 
-    [[nodiscard]] static inline bool IsNewline(char c) {
+    [[nodiscard]] static inline constexpr bool IsNewline(char c) {
         return c == '\r' || c == '\n';
     }
 
-    [[nodiscard]] static inline bool IsWhitespace(char c) {
+    [[nodiscard]] static inline constexpr bool IsWhitespace(char c) {
         return c == ' ' || c == '\t';
     }
 
-    [[nodiscard]] static inline char ToLower(char c) {
-        return std::tolower(c, std::locale::classic());
+    [[nodiscard]] static inline constexpr char ToLower(char c) {
+        return IsLowercase(c) ? c : (IsUppercase(c) ? static_cast<char>(c + 32) : c);
     }
 
-    [[nodiscard]] static inline char ToUpper(char c) {
-        return std::toupper(c, std::locale::classic());
+    [[nodiscard]] static inline constexpr char ToUpper(char c) {
+        return IsUppercase(c) ? c : (IsLowercase(c) ? static_cast<char>(c - 32) : c);
     }
 
     static inline void LeftTrimInPlace(std::string &s) {
@@ -187,7 +185,7 @@ namespace Util {
         std::string s;
         s.reserve(text.size());
         for (char c : text) {
-            if (!std::isspace(static_cast<unsigned char>(c))) {
+            if (!IsWhitespace(c)) {
                 s.push_back(ToUpper(c));
             }
         }

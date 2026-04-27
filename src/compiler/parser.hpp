@@ -476,7 +476,7 @@ namespace QBC {
             }
             std::string upper = Peek().text;
             for (char &ch : upper) {
-                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                ch = Util::ToUpper(ch);
             }
             if (upper == expectedUpper) {
                 Advance();
@@ -502,7 +502,7 @@ namespace QBC {
             } else if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
                 std::string upper = Peek().text;
                 for (char &ch : upper) {
-                    ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                    ch = Util::ToUpper(ch);
                 }
                 if (upper == "_PRESERVE") {
                     Advance();
@@ -556,7 +556,7 @@ namespace QBC {
 
         std::string setting = Advance().text;
         for (char &ch : setting) {
-            ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            ch = Util::ToUpper(ch);
         }
 
         if (setting != "BASE") {
@@ -874,7 +874,7 @@ namespace QBC {
             if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
                 std::string upper = Peek().text;
                 for (char &ch : upper) {
-                    ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                    ch = Util::ToUpper(ch);
                 }
                 if (upper == "STATIC") {
                     Advance();
@@ -918,7 +918,7 @@ namespace QBC {
             }
             std::string upper = Peek().text;
             for (char &ch : upper) {
-                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                ch = Util::ToUpper(ch);
             }
             if (upper == "BYREF") {
                 Advance();
@@ -947,7 +947,7 @@ namespace QBC {
             if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
                 std::string upper = Peek().text;
                 for (char &ch : upper) {
-                    ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                    ch = Util::ToUpper(ch);
                 }
                 if (upper == "STATIC") {
                     Advance();
@@ -975,7 +975,7 @@ namespace QBC {
                 return false;
             std::string upper = Peek().text;
             for (char &ch : upper)
-                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                ch = Util::ToUpper(ch);
             return upper == expectedUpper;
         };
 
@@ -1303,7 +1303,7 @@ namespace QBC {
             }
             std::string upper = Peek().text;
             for (char &ch : upper) {
-                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                ch = Util::ToUpper(ch);
             }
             if (upper == "LEN") {
                 Advance();
@@ -1319,7 +1319,7 @@ namespace QBC {
             if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
                 std::string upper = Peek().text;
                 for (char &ch : upper) {
-                    ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                    ch = Util::ToUpper(ch);
                 }
                 return upper == "AS";
             }
@@ -1347,7 +1347,7 @@ namespace QBC {
         if (!hasAs && (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent))) {
             std::string maybeAs = Peek().text;
             for (char &ch : maybeAs) {
-                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                ch = Util::ToUpper(ch);
             }
             if (maybeAs == "AS") {
                 Advance();
@@ -1404,7 +1404,7 @@ namespace QBC {
             if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
                 std::string upper = Peek().text;
                 for (char &ch : upper) {
-                    ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                    ch = Util::ToUpper(ch);
                 }
                 if (upper == "INPUT") {
                     Advance();
@@ -1451,7 +1451,7 @@ namespace QBC {
             if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
                 std::string upper = Peek().text;
                 for (char &ch : upper) {
-                    ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                    ch = Util::ToUpper(ch);
                 }
                 if (upper == word) {
                     Advance();
@@ -1476,7 +1476,7 @@ namespace QBC {
                 if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent) || Peek().IsExt()) {
                     std::string headUpper = Peek().text;
                     for (char &ch : headUpper) {
-                        ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                        ch = Util::ToUpper(ch);
                     }
 
                     if (headUpper == "_LASTHANDLER") {
@@ -1649,7 +1649,7 @@ namespace QBC {
             if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
                 std::string upper = Peek().text;
                 for (char &ch : upper) {
-                    ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                    ch = Util::ToUpper(ch);
                 }
                 if (upper == word) {
                     Advance();
@@ -1908,7 +1908,7 @@ namespace QBC {
         Token id = Advance();
         std::string idUpper = id.text;
         for (char &ch : idUpper) {
-            ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            ch = Util::ToUpper(ch);
         }
 
         // Check for a label declaration (identifier followed by colon)
@@ -1928,7 +1928,7 @@ namespace QBC {
                 if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
                     std::string upper = Peek().text;
                     for (char &ch : upper) {
-                        ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                        ch = Util::ToUpper(ch);
                     }
                     if (upper == "INPUT") {
                         Advance();
@@ -2011,7 +2011,7 @@ namespace QBC {
             if (!hasAs && (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent))) {
                 std::string maybeAs = Peek().text;
                 for (char &ch : maybeAs) {
-                    ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                    ch = Util::ToUpper(ch);
                 }
                 if (maybeAs == "AS") {
                     Advance();
@@ -2154,7 +2154,7 @@ namespace QBC {
             Token op = Peek();
             std::string upperOp = op.text;
             for (char &ch : upperOp) {
-                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                ch = Util::ToUpper(ch);
             }
             if ((op.kind == TokenKind::Identifier || op.kind == TokenKind::FunctionIdent) && upperOp == "ROOT") {
                 int prec = 6;
@@ -2288,7 +2288,7 @@ namespace QBC {
             e->location = t.location;
             e->value = t.numericValue;
             for (char ch : t.text) {
-                char up = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                char up = Util::ToUpper(ch);
                 if (up == 'E' || up == 'D' || up == 'F') {
                     e->exponentMarker = up;
                     break;
@@ -2403,7 +2403,7 @@ namespace QBC {
             Token modeTok = Peek();
             std::string upper = modeTok.text;
             for (char &ch : upper)
-                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                ch = Util::ToUpper(ch);
             if (upper == "BYVAL") {
                 Advance();
                 p.byRef = false;
