@@ -661,14 +661,15 @@ namespace QBC {
 
     struct EraseStmt final : Stmt {
         struct Item {
-            std::string name;       // base array name (or scalar variable)
-            ExprPtr index;          // optional: subscript for obj(idx).member — null if absent
-            std::string member;     // optional: member field name (for obj.member or obj(idx).member)
+            std::string name;   // base array name (or scalar variable)
+            ExprPtr index;      // optional: subscript for obj(idx).member — null if absent
+            std::string member; // optional: member field name (for obj.member or obj(idx).member)
             // For multi-level member chains (e.g. ERASE a(0).Boards(1).Grid):
             // memberObject holds the parent chain expression; member holds the leaf name.
             // When set, name/index are unused for code generation.
             ExprPtr memberObject;
         };
+
         std::vector<Item> arrays;
 
         std::string_view NodeKind() const override {

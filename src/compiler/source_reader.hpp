@@ -49,19 +49,19 @@ namespace QBC {
         bool Load(const std::vector<uint8_t> &bytes, SourceReadResult &out) override {
             std::string quickText;
             quickText.clear();
-            if (!LoadFile_(bytes)) {
+            if (!LoadFile(bytes)) {
                 out.error = "QuickBASIC/QB4.5/PDS 7.1/VBDOS 1.0 quick-load binary could not be decoded";
                 out.format = SourceFormat::QuickBinary;
                 return false;
             }
 
-            LoadParseRules_();
+            LoadParseRules();
 
             std::string line;
             std::string previousTrimmed;
             bool emitted = false;
             bool needBlankAfterDoUntil = false;
-            while (ReadLine_(line)) {
+            while (ReadLine(line)) {
                 line.erase(std::remove(line.begin(), line.end(), '\r'), line.end());
                 line.erase(std::remove(line.begin(), line.end(), '\n'), line.end());
 
@@ -81,7 +81,7 @@ namespace QBC {
                     continue;
                 }
                 if (emitted) {
-                    if (ShouldInsertBlankLineBetweenProcedureBlocks_() && !previousTrimmed.empty() && !trimmed.empty() &&
+                    if (ShouldInsertBlankLineBetweenProcedureBlocks() && !previousTrimmed.empty() && !trimmed.empty() &&
                         (previousTrimmed == "END" || previousTrimmed == "END SUB" || previousTrimmed == "END FUNCTION") && trimmed[0] == '\'') {
                         quickText.push_back('\n');
                     }
@@ -100,9 +100,9 @@ namespace QBC {
                 return false;
             }
 
-            if (emitted && ShouldAppendTrailingNewline_()) {
+            if (emitted && ShouldAppendTrailingNewline()) {
                 quickText.push_back('\n');
-                if (ShouldInsertBlankLineBetweenProcedureBlocks_()) {
+                if (ShouldInsertBlankLineBetweenProcedureBlocks()) {
                     quickText.push_back('\n');
                 }
             }
@@ -124,58 +124,58 @@ namespace QBC {
             std::vector<Rule> rules;
         };
 
-        std::unordered_map<int32_t, RuleBucket> parseRules_;
-        std::unordered_map<std::string, int32_t> symbols_;
+        std::unordered_map<int32_t, RuleBucket> parseRules;
+        std::unordered_map<std::string, int32_t> symbols;
 
-        std::vector<int16_t> symtbl_;
-        bool isPds71_ = false;
-        std::vector<int16_t> code_;
-        std::vector<std::vector<int16_t>> modules_;
-        std::vector<bool> moduleStatic_;
-        std::size_t moduleIndex_ = 0;
+        std::vector<int16_t> symtbl;
+        bool isPds71 = false;
+        std::vector<int16_t> code;
+        std::vector<std::vector<int16_t>> modules;
+        std::vector<bool> moduleStatic;
+        std::size_t moduleIndex = 0;
 
-        std::vector<std::pair<int32_t, std::string>> stack_;
-        std::string pending_;
-        std::array<int32_t, 27> defType_{};
-        std::string procedureType_;
-        bool suppressLeadingDefType_ = false;
-        bool pendingStaticProcedurePrefix_ = false;
+        std::vector<std::pair<int32_t, std::string>> stack;
+        std::string pending;
+        std::array<int32_t, 27> defType{};
+        std::string procedureType;
+        bool suppressLeadingDefType = false;
+        bool pendingStaticProcedurePrefix = false;
 
-        std::size_t ip_ = 0;
-        bool eof_ = false;
+        std::size_t ip = 0;
+        bool eof = false;
 
-        int32_t pcode_ = 0;
-        int32_t hparam_ = 0;
-        std::string token_;
+        int32_t pcode = 0;
+        int32_t hparam = 0;
+        std::string token;
 
-        void AppendUnsupportedTokenComment_(const char *reason) {
-            if (!stack_[0].second.empty()) {
-                stack_[0].second += "\r\x01";
+        void AppendUnsupportedTokenComment(const char *reason) {
+            if (!stack[0].second.empty()) {
+                stack[0].second += "\r\x01";
             }
 
-            const uint16_t rawWord = static_cast<uint16_t>((static_cast<uint16_t>(hparam_ & 0x3F) << 10) | static_cast<uint16_t>(pcode_ & 0x03FF));
+            const uint16_t rawWord = static_cast<uint16_t>((static_cast<uint16_t>(hparam & 0x3F) << 10) | static_cast<uint16_t>(pcode & 0x03FF));
 
             std::ostringstream ss;
             ss << "REM QBX64 QUICKBINARY UNSUPPORTED TOKEN"
                << " [reason=" << reason << "]"
-               << " [pcode=" << pcode_ << "]"
-               << " [hparam=" << hparam_ << "]"
+               << " [pcode=" << pcode << "]"
+               << " [hparam=" << hparam << "]"
                << " [raw=0x" << std::uppercase << std::hex << std::setw(4) << std::setfill('0') << static_cast<uint32_t>(rawWord) << std::dec << "]"
-               << " [wordIndex=" << (ip_ > 0 ? (ip_ - 1) : 0) << "]";
+               << " [wordIndex=" << (ip > 0 ? (ip - 1) : 0) << "]";
 
-            stack_[0].second += ss.str();
+            stack[0].second += ss.str();
         }
 
-        static int32_t ReadLe16_(const std::vector<uint8_t> &bytes, std::size_t pos) {
+        static int32_t ReadLe16(const std::vector<uint8_t> &bytes, std::size_t pos) {
             return static_cast<int32_t>(static_cast<uint16_t>(bytes[pos] | (static_cast<uint16_t>(bytes[pos + 1]) << 8)));
         }
 
-        virtual bool LoadFile_(const std::vector<uint8_t> &bytes) {
+        virtual bool LoadFile(const std::vector<uint8_t> &bytes) {
             if (bytes.size() < 32) {
                 return false;
             }
-            const int32_t magic = ReadLe16_(bytes, 0);
-            const int32_t version = ReadLe16_(bytes, 2);
+            const int32_t magic = ReadLe16(bytes, 0);
+            const int32_t version = ReadLe16(bytes, 2);
 
             // Accept QB45 (252) and PDS71 (764) magic values.
             if (version != 1) {
@@ -184,34 +184,34 @@ namespace QBC {
             if (magic != 252 && magic != 764) {
                 return false;
             }
-            isPds71_ = (magic == 764);
-            const std::size_t symLenPos = isPds71_ ? 27 : 26;
+            isPds71 = (magic == 764);
+            const std::size_t symLenPos = isPds71 ? 27 : 26;
             const std::size_t symStart = symLenPos + 2;
             if (symLenPos + 2 > bytes.size()) {
                 return false;
             }
-            const std::size_t symLen = static_cast<std::size_t>(ReadLe16_(bytes, symLenPos));
+            const std::size_t symLen = static_cast<std::size_t>(ReadLe16(bytes, symLenPos));
             if (symStart + symLen > bytes.size()) {
                 return false;
             }
 
-            symtbl_.clear();
+            symtbl.clear();
             for (std::size_t i = 0; i < symLen; i += 2) {
                 uint16_t word = bytes[symStart + i];
                 if (i + 1 < symLen) {
                     word = static_cast<uint16_t>(word | (static_cast<uint16_t>(bytes[symStart + i + 1]) << 8));
                 }
-                symtbl_.push_back(static_cast<int16_t>(word));
+                symtbl.push_back(static_cast<int16_t>(word));
             }
 
-            modules_.clear();
+            modules.clear();
 
             // Load main module.
             std::size_t modulePos = symStart + symLen;
             if (modulePos + 2 > bytes.size()) {
                 return false;
             }
-            const std::size_t moduleBytes = static_cast<std::size_t>(ReadLe16_(bytes, modulePos));
+            const std::size_t moduleBytes = static_cast<std::size_t>(ReadLe16(bytes, modulePos));
             modulePos += 2;
             if (modulePos + moduleBytes > bytes.size()) {
                 return false;
@@ -226,7 +226,7 @@ namespace QBC {
                 }
                 mainCode.push_back(static_cast<int16_t>(word));
             }
-            modules_.push_back(std::move(mainCode));
+            modules.push_back(std::move(mainCode));
 
             modulePos += moduleBytes;
             if (modulePos + 16 <= bytes.size()) {
@@ -246,7 +246,7 @@ namespace QBC {
                 if (modulePos + 2 > bytes.size()) {
                     break;
                 }
-                const std::size_t procNameLen = static_cast<std::size_t>(ReadLe16_(bytes, modulePos));
+                const std::size_t procNameLen = static_cast<std::size_t>(ReadLe16(bytes, modulePos));
                 modulePos += 2;
                 if (modulePos + procNameLen + 3 + 2 > bytes.size()) {
                     break;
@@ -259,7 +259,7 @@ namespace QBC {
                 modulePos += procNameLen;
                 modulePos += 3; // junk bytes
 
-                const std::size_t procCodeBytes = static_cast<std::size_t>(ReadLe16_(bytes, modulePos));
+                const std::size_t procCodeBytes = static_cast<std::size_t>(ReadLe16(bytes, modulePos));
                 modulePos += 2;
                 if (modulePos + procCodeBytes > bytes.size()) {
                     break;
@@ -284,61 +284,61 @@ namespace QBC {
             }
 
             std::sort(procedureModules.begin(), procedureModules.end(), [](const ProcedureModule &a, const ProcedureModule &b) { return a.name < b.name; });
-            moduleStatic_.clear();
-            moduleStatic_.push_back(false);
+            moduleStatic.clear();
+            moduleStatic.push_back(false);
             for (auto &proc : procedureModules) {
-                modules_.push_back(std::move(proc.code));
-                moduleStatic_.push_back(false);
+                modules.push_back(std::move(proc.code));
+                moduleStatic.push_back(false);
             }
 
-            return InitializeDecodedModules_();
+            return InitializeDecodedModules();
         }
 
-        bool InitializeDecodedModules_() {
-            if (modules_.empty()) {
+        bool InitializeDecodedModules() {
+            if (modules.empty()) {
                 return false;
             }
 
-            moduleIndex_ = 0;
-            code_ = modules_[moduleIndex_];
-            ip_ = 0;
-            eof_ = code_.empty();
-            stack_.clear();
-            stack_.push_back({0, ""});
-            pending_.clear();
-            defType_.fill(3);
-            procedureType_ = "MAIN";
-            suppressLeadingDefType_ = false;
-            pendingStaticProcedurePrefix_ = false;
+            moduleIndex = 0;
+            code = modules[moduleIndex];
+            ip = 0;
+            eof = code.empty();
+            stack.clear();
+            stack.push_back({0, ""});
+            pending.clear();
+            defType.fill(3);
+            procedureType = "MAIN";
+            suppressLeadingDefType = false;
+            pendingStaticProcedurePrefix = false;
             return true;
         }
 
-        virtual int32_t GetProcedureArgStride_() const {
-            return isPds71_ ? 8 : 6;
+        virtual int32_t GetProcedureArgStride() const {
+            return isPds71 ? 8 : 6;
         }
 
-        virtual int32_t NormalizeSymbolOffset_(int32_t symOffset) const {
+        virtual int32_t NormalizeSymbolOffset(int32_t symOffset) const {
             return symOffset;
         }
 
-        virtual bool UseCurrentDefTypeAtProcedureStart_() const {
+        virtual bool UseCurrentDefTypeAtProcedureStart() const {
             return false;
         }
 
-        virtual bool ShouldInsertBlankLineBetweenProcedureBlocks_() const {
+        virtual bool ShouldInsertBlankLineBetweenProcedureBlocks() const {
             return false;
         }
 
-        virtual bool ShouldAppendTrailingNewline_() const {
+        virtual bool ShouldAppendTrailingNewline() const {
             return false;
         }
 
-        virtual bool ShouldParenthesizeZeroArgProcedureDefinitions_() const {
+        virtual bool ShouldParenthesizeZeroArgProcedureDefinitions() const {
             return false;
         }
 
-        void MaybePrefixStaticProcedureLine_(std::string &lineOut, std::string &lineTrim) {
-            if (!pendingStaticProcedurePrefix_) {
+        void MaybePrefixStaticProcedureLine(std::string &lineOut, std::string &lineTrim) {
+            if (!pendingStaticProcedurePrefix) {
                 return;
             }
             if (lineTrim.rfind("SUB ", 0) != 0 && lineTrim.rfind("FUNCTION ", 0) != 0 && lineTrim.rfind("DEF ", 0) != 0) {
@@ -348,10 +348,10 @@ namespace QBC {
             const std::size_t indentLen = lineOut.size() - lineTrim.size();
             lineOut.insert(indentLen, "STATIC ");
             lineTrim = "STATIC " + lineTrim;
-            pendingStaticProcedurePrefix_ = false;
+            pendingStaticProcedurePrefix = false;
         }
 
-        static bool ParseInt_(const std::string &text, int32_t &outValue) {
+        static bool ParseInt(const std::string &text, int32_t &outValue) {
             std::string s;
             for (char c : text) {
                 if (!std::isspace(static_cast<unsigned char>(c))) {
@@ -403,23 +403,23 @@ namespace QBC {
             return true;
         }
 
-        int32_t GetSymbolId_(const std::string &name) {
+        int32_t GetSymbolId(const std::string &name) {
             int32_t n = 0;
-            if (ParseInt_(name, n)) {
+            if (ParseInt(name, n)) {
                 return n;
             }
 
-            auto it = symbols_.find(name);
-            if (it != symbols_.end()) {
+            auto it = symbols.find(name);
+            if (it != symbols.end()) {
                 return it->second;
             }
 
-            int32_t next = 1024 + static_cast<int32_t>(symbols_.size());
-            symbols_.insert({name, next});
+            int32_t next = 1024 + static_cast<int32_t>(symbols.size());
+            symbols.insert({name, next});
             return next;
         }
 
-        static std::vector<std::string> SplitOutsideBraces_(const std::string &text, char sep) {
+        static std::vector<std::string> SplitOutsideBraces(const std::string &text, char sep) {
             std::vector<std::string> out;
             std::string cur;
             int depth = 0;
@@ -447,9 +447,9 @@ namespace QBC {
             return out;
         }
 
-        void LoadParseRules_() {
-            parseRules_.clear();
-            symbols_.clear();
+        void LoadParseRules() {
+            parseRules.clear();
+            symbols.clear();
 
             std::string defaultRuleId;
             std::size_t idx = 0;
@@ -478,7 +478,7 @@ namespace QBC {
                 }
 
                 int32_t maybeToken = 0;
-                bool hasNewToken = ParseInt_(item, maybeToken);
+                bool hasNewToken = ParseInt(item, maybeToken);
                 if (hasNewToken) {
                     tokenId = maybeToken;
                     std::string lenOrRule;
@@ -486,7 +486,7 @@ namespace QBC {
                         break;
                     }
                     int32_t maybeLen = 0;
-                    if (ParseInt_(lenOrRule, maybeLen)) {
+                    if (ParseInt(lenOrRule, maybeLen)) {
                         tokenLen = maybeLen;
                         if (!readItem(item)) {
                             break;
@@ -502,12 +502,12 @@ namespace QBC {
                     }
                 }
 
-                RuleBucket &bucket = parseRules_[tokenId];
+                RuleBucket &bucket = parseRules[tokenId];
                 if (bucket.rules.empty()) {
                     bucket.tokenLen = tokenLen;
                 }
 
-                std::vector<std::string> variants = SplitOutsideBraces_(item, '|');
+                std::vector<std::string> variants = SplitOutsideBraces(item, '|');
                 std::string inheritedLhs;
                 for (std::size_t i = 0; i < variants.size(); ++i) {
                     std::string variant = variants[i];
@@ -526,81 +526,81 @@ namespace QBC {
 
                     int32_t ruleId = tokenId;
                     if (!lhs.empty()) {
-                        ruleId = GetSymbolId_(lhs);
+                        ruleId = GetSymbolId(lhs);
                     }
                     bucket.rules.push_back({ruleId, variant});
                 }
             }
         }
 
-        int32_t StackPeekId_(int32_t offset) const {
-            const std::size_t sp = stack_.size() - 1;
+        int32_t StackPeekId(int32_t offset) const {
+            const std::size_t sp = stack.size() - 1;
             if (offset < 0 || static_cast<std::size_t>(offset) >= sp) {
                 return -1;
             }
-            const std::size_t idx = stack_.size() - 1 - static_cast<std::size_t>(offset);
-            return stack_[idx].first;
+            const std::size_t idx = stack.size() - 1 - static_cast<std::size_t>(offset);
+            return stack[idx].first;
         }
 
-        std::string StackPeekText_(int32_t offset) const {
-            const std::size_t sp = stack_.size() - 1;
+        std::string StackPeekText(int32_t offset) const {
+            const std::size_t sp = stack.size() - 1;
             if (offset < 0 || static_cast<std::size_t>(offset) >= sp) {
                 return "";
             }
-            const std::size_t idx = stack_.size() - 1 - static_cast<std::size_t>(offset);
-            return stack_[idx].second;
+            const std::size_t idx = stack.size() - 1 - static_cast<std::size_t>(offset);
+            return stack[idx].second;
         }
 
-        static uint16_t ReadU16_(const std::string &blob, std::size_t pos) {
+        static uint16_t ReadU16(const std::string &blob, std::size_t pos) {
             if (pos + 1 >= blob.size()) {
                 return 0;
             }
             return static_cast<uint16_t>(static_cast<uint8_t>(blob[pos]) | (static_cast<uint16_t>(static_cast<uint8_t>(blob[pos + 1])) << 8));
         }
 
-        int32_t FetchInt_(int32_t offset) const {
+        int32_t FetchInt(int32_t offset) const {
             const std::size_t p = 2 + static_cast<std::size_t>(offset);
-            return static_cast<int16_t>(ReadU16_(token_, p));
+            return static_cast<int16_t>(ReadU16(token, p));
         }
 
-        int32_t FetchIntAsLong_(int32_t offset) const {
+        int32_t FetchIntAsLong(int32_t offset) const {
             const std::size_t p = 2 + static_cast<std::size_t>(offset);
-            return static_cast<int32_t>(ReadU16_(token_, p));
+            return static_cast<int32_t>(ReadU16(token, p));
         }
 
-        int32_t FetchLng_(int32_t offset) const {
+        int32_t FetchLng(int32_t offset) const {
             const std::size_t p = 2 + static_cast<std::size_t>(offset);
-            if (p + 3 >= token_.size()) {
+            if (p + 3 >= token.size()) {
                 return -1;
             }
-            uint32_t value = static_cast<uint32_t>(static_cast<uint8_t>(token_[p]));
-            value |= static_cast<uint32_t>(static_cast<uint8_t>(token_[p + 1])) << 8;
-            value |= static_cast<uint32_t>(static_cast<uint8_t>(token_[p + 2])) << 16;
-            value |= static_cast<uint32_t>(static_cast<uint8_t>(token_[p + 3])) << 24;
+            uint32_t value = static_cast<uint32_t>(static_cast<uint8_t>(token[p]));
+            value |= static_cast<uint32_t>(static_cast<uint8_t>(token[p + 1])) << 8;
+            value |= static_cast<uint32_t>(static_cast<uint8_t>(token[p + 2])) << 16;
+            value |= static_cast<uint32_t>(static_cast<uint8_t>(token[p + 3])) << 24;
             return static_cast<int32_t>(value);
         }
 
-        std::string FetchRaw_(int32_t offset) const {
+        std::string FetchRaw(int32_t offset) const {
             const std::size_t p = 2 + static_cast<std::size_t>(offset);
-            if (p >= token_.size()) {
+            if (p >= token.size()) {
                 return "";
             }
-            return token_.substr(p);
+            return token.substr(p);
         }
 
-        std::string GetId_(int32_t symOffset) const {
-            const int32_t normalizedOffset = NormalizeSymbolOffset_(symOffset);
+        std::string GetId(int32_t symOffset) const {
+            const int32_t normalizedOffset = NormalizeSymbolOffset(symOffset);
             const int32_t u = normalizedOffset & 0xFFFF;
             if (u == 0xFFFF) {
                 return "0";
             }
-            if (u < 0 || static_cast<std::size_t>(u + 4) > symtbl_.size() * 2) {
+            if (u < 0 || static_cast<std::size_t>(u + 4) > symtbl.size() * 2) {
                 return "QB45_SYMBOL_ERR";
             }
 
             std::vector<uint8_t> bytes;
-            bytes.reserve(symtbl_.size() * 2);
-            for (int16_t w : symtbl_) {
+            bytes.reserve(symtbl.size() * 2);
+            for (int16_t w : symtbl) {
                 const uint16_t uw = static_cast<uint16_t>(w);
                 bytes.push_back(static_cast<uint8_t>(uw & 0xFF));
                 bytes.push_back(static_cast<uint8_t>((uw >> 8) & 0xFF));
@@ -626,7 +626,7 @@ namespace QBC {
             return std::string(reinterpret_cast<const char *>(&bytes[pos + 4]), reinterpret_cast<const char *>(&bytes[pos + 4 + len]));
         }
 
-        std::string GetTypeSuffix_(int32_t typeId) const {
+        std::string GetTypeSuffix(int32_t typeId) const {
             switch (typeId & 0xFFFF) {
             case 1:
                 return "%";
@@ -649,7 +649,7 @@ namespace QBC {
             }
         }
 
-        std::string GetTypeAbbr_(int32_t typeId) const {
+        std::string GetTypeAbbr(int32_t typeId) const {
             switch (typeId & 0xFFFF) {
             case 1:
                 return "INT";
@@ -668,7 +668,7 @@ namespace QBC {
             }
         }
 
-        std::string GetTypeName_(int32_t typeId) const {
+        std::string GetTypeName(int32_t typeId) const {
             switch (typeId & 0xFFFF) {
             case 0:
                 return "ANY";
@@ -685,12 +685,12 @@ namespace QBC {
             case 7:
                 return "STRING";
             default:
-                return GetId_(typeId);
+                return GetId(typeId);
             }
         }
 
-        std::string FetchLiteralInt_(int32_t offset, int32_t radix) const {
-            const int32_t value = FetchInt_(offset);
+        std::string FetchLiteralInt(int32_t offset, int32_t radix) const {
+            const int32_t value = FetchInt(offset);
             if (radix == 16) {
                 std::ostringstream os;
                 os << "&H" << std::uppercase << std::hex << static_cast<uint16_t>(value);
@@ -704,8 +704,8 @@ namespace QBC {
             return std::to_string(value);
         }
 
-        std::string FetchLiteralLng_(int32_t offset, int32_t radix) const {
-            const int32_t value = FetchLng_(offset);
+        std::string FetchLiteralLng(int32_t offset, int32_t radix) const {
+            const int32_t value = FetchLng(offset);
             std::string out;
             if (radix == 16) {
                 std::ostringstream os;
@@ -724,13 +724,13 @@ namespace QBC {
             return out;
         }
 
-        std::string FetchLiteralSng_(int32_t offset) const {
+        std::string FetchLiteralSng(int32_t offset) const {
             const std::size_t p = 2 + static_cast<std::size_t>(offset);
-            if (p + 3 >= token_.size()) {
+            if (p + 3 >= token.size()) {
                 return "0";
             }
             float value = 0.0f;
-            std::memcpy(&value, token_.data() + p, sizeof(float));
+            std::memcpy(&value, token.data() + p, sizeof(float));
             std::ostringstream os;
             os << value;
             std::string out = os.str();
@@ -742,13 +742,13 @@ namespace QBC {
             return out;
         }
 
-        std::string FetchLiteralDbl_(int32_t offset) const {
+        std::string FetchLiteralDbl(int32_t offset) const {
             const std::size_t p = 2 + static_cast<std::size_t>(offset);
-            if (p + 7 >= token_.size()) {
+            if (p + 7 >= token.size()) {
                 return "0#";
             }
             double value = 0.0;
-            std::memcpy(&value, token_.data() + p, sizeof(double));
+            std::memcpy(&value, token.data() + p, sizeof(double));
             std::ostringstream os;
             os << value;
             std::string out = os.str();
@@ -763,18 +763,18 @@ namespace QBC {
             return out;
         }
 
-        std::string FetchBlockName_(int32_t dp) const {
-            const int32_t id = FetchInt_(dp);
+        std::string FetchBlockName(int32_t dp) const {
+            const int32_t id = FetchInt(dp);
             if (id == -1) {
                 return "";
             }
-            return " /" + GetId_(id) + "/";
+            return " /" + GetId(id) + "/";
         }
 
-        std::string SubstDefxxx_() {
-            int32_t alphaMask = FetchLng_(2);
-            const int32_t defType = std::max(0, std::min(5, alphaMask & 7));
-            std::string out = "DEF" + GetTypeAbbr_(defType) + " ";
+        std::string SubstDefxxx() {
+            int32_t alphaMask = FetchLng(2);
+            const int32_t defTypeCode = std::max(0, std::min(5, alphaMask & 7));
+            std::string out = "DEF" + GetTypeAbbr(defTypeCode) + " ";
 
             alphaMask /= 2;
             int32_t initialLetter = 0;
@@ -786,7 +786,7 @@ namespace QBC {
                 alphaMask *= 2;
 
                 if (i < 26 && bitSet) {
-                    defType_[static_cast<std::size_t>(i + 1)] = defType;
+                    defType[static_cast<std::size_t>(i + 1)] = defTypeCode;
                 }
 
                 if (bitSet && initialLetter == 0) {
@@ -809,8 +809,8 @@ namespace QBC {
             return out;
         }
 
-        void ApplyDefTypeFromToken_(std::array<int32_t, 27> &target) {
-            int32_t alphaMask = FetchLng_(2);
+        void ApplyDefTypeFromToken(std::array<int32_t, 27> &target) {
+            int32_t alphaMask = FetchLng(2);
             const int32_t defType = std::max(0, std::min(5, alphaMask & 7));
 
             alphaMask /= 2;
@@ -825,46 +825,46 @@ namespace QBC {
             }
         }
 
-        void ProcessProcedureDefTypeAtModuleStart_() {
+        void ProcessProcedureDefTypeAtModuleStart() {
             // QB45BIN starts each procedure with implicit SINGLE defaults,
             // consumes any leading DEFTYPE tokens, then emits only the
             // differences from the active defaults.
             std::array<int32_t, 27> procDefType{};
-            if (UseCurrentDefTypeAtProcedureStart_()) {
-                procDefType = defType_;
+            if (UseCurrentDefTypeAtProcedureStart()) {
+                procDefType = defType;
             } else {
                 procDefType.fill(3);
             }
 
             // Mirror QB45BIN ProcessProcDefType: while look-ahead is newline,
             // consume newline; if next token is not DEFTYPE, unread newline.
-            while (ip_ < code_.size()) {
-                const uint16_t lookAheadWord = static_cast<uint16_t>(code_[ip_]);
+            while (ip < code.size()) {
+                const uint16_t lookAheadWord = static_cast<uint16_t>(code[ip]);
                 const int32_t lookAhead = static_cast<int32_t>(lookAheadWord & 0x03FF);
                 if (lookAhead != 0x000) {
                     break;
                 }
 
-                if (!ReadToken_()) {
+                if (!ReadToken()) {
                     break;
                 }
 
-                if (ip_ >= code_.size()) {
+                if (ip >= code.size()) {
                     break;
                 }
-                const uint16_t nextWord = static_cast<uint16_t>(code_[ip_]);
+                const uint16_t nextWord = static_cast<uint16_t>(code[ip]);
                 const int32_t nextPcode = static_cast<int32_t>(nextWord & 0x03FF);
                 if (nextPcode != 0x01B) {
-                    if (ip_ > 0) {
-                        --ip_;
+                    if (ip > 0) {
+                        --ip;
                     }
                     break;
                 }
 
-                if (!ReadToken_()) {
+                if (!ReadToken()) {
                     break;
                 }
-                ApplyDefTypeFromToken_(procDefType);
+                ApplyDefTypeFromToken(procDefType);
             }
 
             for (int32_t i = 1; i <= 5; ++i) {
@@ -875,7 +875,7 @@ namespace QBC {
                 for (int32_t j = 1; j <= 27; ++j) {
                     bool bitSet = false;
                     if (j < 27) {
-                        bitSet = (procDefType[static_cast<std::size_t>(j)] == i) && (defType_[static_cast<std::size_t>(j)] != i);
+                        bitSet = (procDefType[static_cast<std::size_t>(j)] == i) && (defType[static_cast<std::size_t>(j)] != i);
                     }
 
                     if (bitSet && initialLetter == 0) {
@@ -898,35 +898,35 @@ namespace QBC {
                 }
 
                 if (anythingOutput) {
-                    stack_[0].second += "\r\x01";
-                    stack_[0].second += "DEF" + GetTypeAbbr_(i) + " " + out;
+                    stack[0].second += "\r\x01";
+                    stack[0].second += "DEF" + GetTypeAbbr(i) + " " + out;
                 }
             }
 
-            defType_ = procDefType;
+            defType = procDefType;
         }
 
-        std::string ParseProcDecl_(int32_t dp, bool parenthesis) {
-            std::string id = GetId_(FetchInt_(dp + 0));
-            const int32_t flags = FetchIntAsLong_(dp + 2);
-            const int32_t argc = FetchIntAsLong_(dp + 4);
+        std::string ParseProcDecl(int32_t dp, bool parenthesis) {
+            std::string id = GetId(FetchInt(dp + 0));
+            const int32_t flags = FetchIntAsLong(dp + 2);
+            const int32_t argc = FetchIntAsLong(dp + 4);
 
             const int32_t lenAlias = (flags / 0x400) & 0x1F;
             std::string ts;
             if ((flags & 0x80) != 0) {
-                ts = GetTypeSuffix_(flags & 7);
+                ts = GetTypeSuffix(flags & 7);
             }
 
             const int32_t procType = (flags & 0x300) / 256;
             if (procType == 1) {
                 id = "SUB " + id + ts;
-                procedureType_ = "SUB";
+                procedureType = "SUB";
             } else if (procType == 2) {
                 id = "FUNCTION " + id + ts;
-                procedureType_ = "FUNCTION";
+                procedureType = "FUNCTION";
             } else if (procType == 3) {
                 id = "DEF " + id + ts;
-                procedureType_ = "DEF";
+                procedureType = "DEF";
             }
 
             std::string args;
@@ -934,14 +934,14 @@ namespace QBC {
                 // PDS 7.1 pads each argument record from 6 to 8 bytes; QB45 uses 6.
                 // The fixed header (proc_id + flags + argc) is always 6 bytes; only
                 // the per-arg stride changes.
-                const int32_t argStride = GetProcedureArgStride_();
+                const int32_t argStride = GetProcedureArgStride();
                 const int32_t argBase = dp + 6 + (argI - 1) * argStride;
-                std::string argName = GetId_(FetchInt_(argBase + 0));
-                const int32_t argFlags = FetchInt_(argBase + 2);
-                const int32_t argType = FetchInt_(argBase + 4);
+                std::string argName = GetId(FetchInt(argBase + 0));
+                const int32_t argFlags = FetchInt(argBase + 2);
+                const int32_t argType = FetchInt(argBase + 4);
 
                 if ((argFlags & 0x200) != 0) {
-                    argName += GetTypeSuffix_(argType);
+                    argName += GetTypeSuffix(argType);
                 }
                 if ((argFlags & 0x400) != 0) {
                     argName += "()";
@@ -953,7 +953,7 @@ namespace QBC {
                     argName = "BYVAL " + argName;
                 }
                 if ((argFlags & 0x2000) != 0) {
-                    argName += " AS " + GetTypeName_(argType);
+                    argName += " AS " + GetTypeName(argType);
                 }
 
                 if (!args.empty()) {
@@ -962,7 +962,7 @@ namespace QBC {
                 args += argName;
             }
 
-            if (parenthesis || !args.empty() || (ShouldParenthesizeZeroArgProcedureDefinitions_() && argc == 0 && (pcode_ == 0x58 || pcode_ == 0x76))) {
+            if (parenthesis || !args.empty() || (ShouldParenthesizeZeroArgProcedureDefinitions() && argc == 0 && (pcode == 0x58 || pcode == 0x76))) {
                 args = " (" + args + ")";
             }
 
@@ -971,9 +971,9 @@ namespace QBC {
             }
 
             if (lenAlias > 0) {
-                const int32_t argStride = GetProcedureArgStride_();
+                const int32_t argStride = GetProcedureArgStride();
                 const int32_t aliasPos = dp + 6 + argc * argStride;
-                std::string alias = FetchRaw_(aliasPos);
+                std::string alias = FetchRaw(aliasPos);
                 if (static_cast<std::size_t>(lenAlias) < alias.size()) {
                     alias.resize(static_cast<std::size_t>(lenAlias));
                 }
@@ -985,31 +985,31 @@ namespace QBC {
             return id + args;
         }
 
-        std::string GetTaggedItem_(const std::string &tag, int32_t dp) {
-            const std::string lower = Lower_(tag);
+        std::string GetTaggedItem(const std::string &tag, int32_t dp) {
+            const std::string lower = Lower(tag);
             if (lower == "id") {
-                return GetId_(FetchInt_(dp));
+                return GetId(FetchInt(dp));
             }
             if (lower == "id+") {
-                return GetId_(FetchInt_(dp)) + GetTypeSuffix_(hparam_);
+                return GetId(FetchInt(dp)) + GetTypeSuffix(hparam);
             }
             if (lower == "type") {
-                return GetTypeName_(FetchInt_(dp));
+                return GetTypeName(FetchInt(dp));
             }
             if (lower == "proctype") {
-                return procedureType_;
+                return procedureType;
             }
             if (lower == "defxxx") {
-                return SubstDefxxx_();
+                return SubstDefxxx();
             }
             if (lower == "raw") {
-                return FetchRaw_(dp);
+                return FetchRaw(dp);
             }
             if (lower == "qstr") {
-                return std::string("\"") + FetchRaw_(dp) + "\"";
+                return std::string("\"") + FetchRaw(dp) + "\"";
             }
             if (lower == "cstr") {
-                std::string s = FetchRaw_(dp);
+                std::string s = FetchRaw(dp);
                 const std::size_t nul = s.find('\0');
                 if (nul != std::string::npos) {
                     s.resize(nul);
@@ -1017,39 +1017,39 @@ namespace QBC {
                 return s;
             }
             if (lower == "int") {
-                return FetchLiteralInt_(dp, 10);
+                return FetchLiteralInt(dp, 10);
             }
             if (lower == "int&h") {
-                return FetchLiteralInt_(dp, 16);
+                return FetchLiteralInt(dp, 16);
             }
             if (lower == "int&o") {
-                return FetchLiteralInt_(dp, 8);
+                return FetchLiteralInt(dp, 8);
             }
             if (lower == "lng") {
-                return FetchLiteralLng_(dp, 10);
+                return FetchLiteralLng(dp, 10);
             }
             if (lower == "lng&h") {
-                return FetchLiteralLng_(dp, 16);
+                return FetchLiteralLng(dp, 16);
             }
             if (lower == "lng&o") {
-                return FetchLiteralLng_(dp, 8);
+                return FetchLiteralLng(dp, 8);
             }
             if (lower == "sng") {
-                return FetchLiteralSng_(dp);
+                return FetchLiteralSng(dp);
             }
             if (lower == "dbl") {
-                return FetchLiteralDbl_(dp);
+                return FetchLiteralDbl(dp);
             }
             if (lower == "tabh") {
-                const int32_t n = hparam_ & 0xFFFF;
+                const int32_t n = hparam & 0xFFFF;
                 return std::string("\r\0", 2) + static_cast<char>(n & 0xFF) + static_cast<char>((n >> 8) & 0xFF);
             }
             if (lower == "tabi") {
-                const int32_t n = FetchInt_(dp) & 0xFFFF;
+                const int32_t n = FetchInt(dp) & 0xFFFF;
                 return std::string("\r\0", 2) + static_cast<char>(n & 0xFF) + static_cast<char>((n >> 8) & 0xFF);
             }
             if (lower == "indent") {
-                return std::string(static_cast<std::size_t>(FetchInt_(dp) & 0xFFFF), ' ');
+                return std::string(static_cast<std::size_t>(FetchInt(dp) & 0xFFFF), ' ');
             }
             if (lower == "newline") {
                 return std::string("\r\x01");
@@ -1058,65 +1058,65 @@ namespace QBC {
                 return std::string("\r\x02");
             }
             if (lower == "label") {
-                std::string id = GetId_(FetchInt_(dp));
+                std::string id = GetId(FetchInt(dp));
                 if (!id.empty() && std::isdigit(static_cast<unsigned char>(id[0]))) {
                     return id + " ";
                 }
                 return id + ":";
             }
             if (lower == "hprm") {
-                return std::to_string(hparam_);
+                return std::to_string(hparam);
             }
             if (lower == "nul") {
                 return "";
             }
             if (lower == "type-abbr") {
-                return GetTypeAbbr_(hparam_);
+                return GetTypeAbbr(hparam);
             }
             if (lower == "blockname") {
-                return FetchBlockName_(dp);
+                return FetchBlockName(dp);
             }
             if (lower == "call") {
-                return ParseCall_(false);
+                return ParseCall(false);
             }
             if (lower == "call()") {
-                return ParseCall_(true);
+                return ParseCall(true);
             }
             if (lower == "procdecl") {
-                return ParseProcDecl_(dp, false);
+                return ParseProcDecl(dp, false);
             }
             if (lower == "procdecl()") {
-                return ParseProcDecl_(dp, true);
+                return ParseProcDecl(dp, true);
             }
             if (lower == "varargs") {
-                return ParseVarArgs_();
+                return ParseVarArgs();
             }
             if (lower == "id-list") {
-                return FetchIdList_(dp);
+                return FetchIdList(dp);
             }
             if (lower == "open-args") {
-                return SubstOpen_();
+                return SubstOpen();
             }
             if (lower == "line-args") {
-                return SubstLine_();
+                return SubstLine();
             }
             if (lower == "lock-args") {
-                return SubstLock_();
+                return SubstLock();
             }
             if (lower == "keymode") {
-                return SubstKey_();
+                return SubstKey();
             }
             if (lower == "action-verb") {
-                return SubstVerb_();
+                return SubstVerb();
             }
             if (lower == "input-args") {
-                return SubstInput_();
+                return SubstInput();
             }
             if (lower == "id(expr)") {
-                return ParseArrayExpr_();
+                return ParseArrayExpr();
             }
             if (lower == "id(decl)") {
-                return ParseArrayDecl_();
+                return ParseArrayDecl();
             }
             if (lower == "thaddr") {
                 return "";
@@ -1124,39 +1124,39 @@ namespace QBC {
             return "";
         }
 
-        static std::string Lower_(const std::string &s) {
+        static std::string Lower(const std::string &s) {
             std::string out = s;
             std::transform(out.begin(), out.end(), out.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
             return out;
         }
 
-        std::string FetchIdList_(int32_t dp) {
+        std::string FetchIdList(int32_t dp) {
             std::string out;
-            for (std::size_t p = 2 + static_cast<std::size_t>(dp); p + 1 < token_.size(); p += 2) {
-                int16_t id = static_cast<int16_t>(ReadU16_(token_, p));
+            for (std::size_t p = 2 + static_cast<std::size_t>(dp); p + 1 < token.size(); p += 2) {
+                int16_t id = static_cast<int16_t>(ReadU16(token, p));
                 if (!out.empty()) {
                     out += ", ";
                 }
-                out += GetId_(id);
+                out += GetId(id);
             }
             return out;
         }
 
-        std::string ParseArrayExpr_() {
-            const int32_t n = FetchInt_(0);
-            std::string id = GetId_(FetchInt_(2)) + GetTypeSuffix_(hparam_);
+        std::string ParseArrayExpr() {
+            const int32_t n = FetchInt(0);
+            std::string id = GetId(FetchInt(2)) + GetTypeSuffix(hparam);
             // QB45BIN: when next token is REDIM (0x1C), parse as declaration form.
-            if (ip_ < code_.size()) {
-                const uint16_t nextWord = static_cast<uint16_t>(code_[ip_]);
+            if (ip < code.size()) {
+                const uint16_t nextWord = static_cast<uint16_t>(code[ip]);
                 const int32_t lookAhead = static_cast<int32_t>(nextWord & 0x03FF);
                 if (lookAhead == 0x1C) {
-                    return ParseArrayDecl_();
+                    return ParseArrayDecl();
                 }
             }
             if ((n & 0x8000) != 0) {
                 return id;
             }
-            // Return {N} tag strings (not text) so ExecuteRule_ processes them
+            // Return {N} tag strings (not text) so ExecuteRule processes them
             // as proper StackABS references and updates finalSp correctly.
             std::string idx;
             int32_t argC = 0;
@@ -1171,22 +1171,22 @@ namespace QBC {
             return id + "(" + idx + ")";
         }
 
-        std::string ParseArrayDecl_() {
-            const int32_t nElmts = FetchInt_(0);
-            std::string id = GetId_(FetchInt_(2)) + GetTypeSuffix_(hparam_);
+        std::string ParseArrayDecl() {
+            const int32_t nElmts = FetchInt(0);
+            std::string id = GetId(FetchInt(2)) + GetTypeSuffix(hparam);
 
-            const int32_t ruleAsTypeId = GetSymbolId_("astype");
-            const int32_t ruleDeclId = GetSymbolId_("decl");
-            const int32_t ruleDeclsId = GetSymbolId_("decls");
+            const int32_t ruleAsTypeId = GetSymbolId("astype");
+            const int32_t ruleDeclId = GetSymbolId("decl");
+            const int32_t ruleDeclsId = GetSymbolId("decls");
 
             int32_t argC = 0;
             std::string asType;
-            if (StackPeekId_(0) == ruleAsTypeId) {
+            if (StackPeekId(0) == ruleAsTypeId) {
                 argC = 1;
                 asType = " {0}";
             }
 
-            // Return {N} tag strings (not text) so ExecuteRule_ processes them
+            // Return {N} tag strings (not text) so ExecuteRule processes them
             // as proper StackABS references and updates finalSp correctly.
             std::string indices;
             int32_t remaining = nElmts;
@@ -1196,7 +1196,7 @@ namespace QBC {
                 ++argC;
 
                 if ((remaining & 1) != 0) {
-                    if (StackPeekId_(argC) != 0x18) {
+                    if (StackPeekId(argC) != 0x18) {
                         indices = " TO " + indices;
                     }
                 } else if (remaining != 0) {
@@ -1208,18 +1208,18 @@ namespace QBC {
                 indices = "(" + indices + ")";
             }
 
-            if (StackPeekId_(argC) == ruleDeclsId) {
+            if (StackPeekId(argC) == ruleDeclsId) {
                 return "{" + std::to_string(argC) + "}, " + id + indices + asType;
             }
-            if (StackPeekId_(argC) == ruleDeclId) {
+            if (StackPeekId(argC) == ruleDeclId) {
                 return "{" + std::to_string(argC) + "} " + id + indices + asType;
             }
             return id + indices + asType;
         }
 
-        std::string ParseCall_(bool withParens) {
-            const int32_t argc = FetchInt_(0);
-            // Return {N} tag strings (not text) so ExecuteRule_ processes them
+        std::string ParseCall(bool withParens) {
+            const int32_t argc = FetchInt(0);
+            // Return {N} tag strings (not text) so ExecuteRule processes them
             // as proper StackABS references and updates finalSp correctly.
             std::string args;
             for (int32_t i = 0; i < argc; ++i) {
@@ -1234,15 +1234,15 @@ namespace QBC {
             return withParens ? ("(" + args + ")") : (" " + args);
         }
 
-        std::string ParseVarArgs_() {
-            const int32_t argc = FetchInt_(0);
-            const int32_t nulArgId = GetSymbolId_("nularg");
+        std::string ParseVarArgs() {
+            const int32_t argc = FetchInt(0);
+            const int32_t nulArgId = GetSymbolId("nularg");
             // Return {N} tag strings (not text) matching QB45BIN.bas STAG() logic,
-            // so ExecuteRule_ re-processes them as proper StackABS references and
+            // so ExecuteRule re-processes them as proper StackABS references and
             // updates finalSp correctly, consuming the vararg stack items.
             std::string out;
             for (int32_t i = 0; i < argc; ++i) {
-                if (StackPeekId_(i) != nulArgId) {
+                if (StackPeekId(i) != nulArgId) {
                     out = ", " + out; // prepend separator for non-nul args
                 }
                 out = "{" + std::to_string(i) + "}" + out; // always prepend {N}
@@ -1260,8 +1260,8 @@ namespace QBC {
             return out;
         }
 
-        std::string SubstInput_() {
-            const uint8_t flags = token_.size() > 2 ? static_cast<uint8_t>(token_[2]) : 0;
+        std::string SubstInput() {
+            const uint8_t flags = token.size() > 2 ? static_cast<uint8_t>(token[2]) : 0;
             std::string out;
             if ((flags & 0x2) != 0) {
                 out = "; ";
@@ -1274,8 +1274,8 @@ namespace QBC {
             return out;
         }
 
-        std::string SubstKey_() {
-            const int32_t v = FetchInt_(0);
+        std::string SubstKey() {
+            const int32_t v = FetchInt(0);
             if (v == 1) {
                 return "ON";
             }
@@ -1285,9 +1285,9 @@ namespace QBC {
             return "OFF";
         }
 
-        std::string SubstVerb_() {
+        std::string SubstVerb() {
             static const char *verbs[] = {"OR", "AND", "PRESET", "PSET", "XOR"};
-            int32_t v = FetchInt_(0);
+            int32_t v = FetchInt(0);
             if (v < 0) {
                 v = 0;
             }
@@ -1297,8 +1297,8 @@ namespace QBC {
             return verbs[v];
         }
 
-        std::string SubstLock_() {
-            const int32_t flags = FetchIntAsLong_(0);
+        std::string SubstLock() {
+            const int32_t flags = FetchIntAsLong(0);
             if ((flags & 2) == 0) {
                 return "{0}";
             }
@@ -1312,8 +1312,8 @@ namespace QBC {
             return "{1}, {0}";
         }
 
-        std::string SubstOpen_() {
-            const int32_t flags = FetchIntAsLong_(0);
+        std::string SubstOpen() {
+            const int32_t flags = FetchIntAsLong(0);
             std::string forMode;
             switch (flags & 0x3F) {
             case 0x1:
@@ -1371,9 +1371,9 @@ namespace QBC {
             return out;
         }
 
-        std::string SubstLine_() {
-            const int32_t lineForm = pcode_ - 0xBB;
-            const int32_t flags = FetchInt_(0) & 3;
+        std::string SubstLine() {
+            const int32_t lineForm = pcode - 0xBB;
+            const int32_t flags = FetchInt(0) & 3;
             std::string bf;
             if (flags == 1) {
                 bf = "B";
@@ -1398,7 +1398,7 @@ namespace QBC {
             return "{1}, , , {0}";
         }
 
-        bool TokenizeTag_(std::string tag, int32_t &tagType, int32_t &tagParam, std::string &tagName) {
+        bool TokenizeTag(std::string tag, int32_t &tagType, int32_t &tagParam, std::string &tagName) {
             tagType = 4; // abs stack default
             tagParam = 0;
 
@@ -1410,7 +1410,7 @@ namespace QBC {
             if (!param.empty() && param[0] == '$') {
                 tagType = 3; // rel stack
                 int32_t v = 0;
-                if (ParseInt_(param.substr(1), v)) {
+                if (ParseInt(param.substr(1), v)) {
                     tagParam = v;
                     prefixLen = (colon == std::string::npos) ? 0 : colon;
                 } else {
@@ -1419,7 +1419,7 @@ namespace QBC {
             } else {
                 tagType = 4; // abs stack
                 int32_t v = 0;
-                if (ParseInt_(param, v)) {
+                if (ParseInt(param, v)) {
                     tagParam = v;
                     prefixLen = (colon == std::string::npos) ? 0 : colon;
                 } else {
@@ -1447,8 +1447,8 @@ namespace QBC {
             return true;
         }
 
-        bool ValidateStackTag_(int32_t ruleId, const std::string &tagName, int32_t offset) {
-            const std::size_t sp = stack_.size() - 1;
+        bool ValidateStackTag(int32_t ruleId, const std::string &tagName, int32_t offset) {
+            const std::size_t sp = stack.size() - 1;
             if (offset < 0 || static_cast<std::size_t>(offset) >= sp) {
                 return tagName.empty();
             }
@@ -1457,8 +1457,8 @@ namespace QBC {
                 return true;
             }
 
-            std::vector<std::string> opts = SplitOutsideBraces_(tagName, '|');
-            int32_t actual = StackPeekId_(offset);
+            std::vector<std::string> opts = SplitOutsideBraces(tagName, '|');
+            int32_t actual = StackPeekId(offset);
             for (const std::string &optRaw : opts) {
                 std::string opt = optRaw;
                 opt.erase(std::remove_if(opt.begin(), opt.end(), [](unsigned char c) { return std::isspace(c) != 0; }), opt.end());
@@ -1472,8 +1472,8 @@ namespace QBC {
                     continue;
                 }
                 int32_t id = 0;
-                if (!ParseInt_(opt, id)) {
-                    id = GetSymbolId_(opt);
+                if (!ParseInt(opt, id)) {
+                    id = GetSymbolId(opt);
                 }
                 if (actual == id) {
                     return true;
@@ -1482,15 +1482,15 @@ namespace QBC {
             return false;
         }
 
-        bool ExecuteRule_(int32_t ruleId, const std::string &ruleText) {
+        bool ExecuteRule(int32_t ruleId, const std::string &ruleText) {
             std::string text = ruleText;
             std::size_t pos = 0;
             std::string out;
-            std::size_t initialSp = stack_.size() - 1;
-            std::size_t finalSp = stack_.size() - 1;
+            std::size_t initialSp = stack.size() - 1;
+            std::size_t finalSp = stack.size() - 1;
 
             if (!text.empty() && text[0] == '.') {
-                FlushStack_();
+                FlushStack();
                 text.erase(text.begin());
             }
 
@@ -1510,7 +1510,7 @@ namespace QBC {
                 int32_t tagType = 0;
                 int32_t tagParam = 0;
                 std::string tagName;
-                TokenizeTag_(tagExpr, tagType, tagParam, tagName);
+                TokenizeTag(tagExpr, tagType, tagParam, tagName);
 
                 if (tagType == 3) {
                     const uint32_t marker = 0;
@@ -1522,21 +1522,21 @@ namespace QBC {
                     out.push_back(static_cast<char>((tagParam >> 8) & 0xFF));
                     out += tagName;
                 } else if (tagType == 4) {
-                    if (!ValidateStackTag_(ruleId, tagName, tagParam)) {
-                        while (stack_.size() > initialSp + 1) {
-                            stack_.pop_back();
+                    if (!ValidateStackTag(ruleId, tagName, tagParam)) {
+                        while (stack.size() > initialSp + 1) {
+                            stack.pop_back();
                         }
                         return false;
                     }
-                    out += StackPeekText_(tagParam);
-                    if (stack_.size() > static_cast<std::size_t>(tagParam + 1)) {
-                        const std::size_t newFinal = stack_.size() - static_cast<std::size_t>(tagParam + 1) - 1;
+                    out += StackPeekText(tagParam);
+                    if (stack.size() > static_cast<std::size_t>(tagParam + 1)) {
+                        const std::size_t newFinal = stack.size() - static_cast<std::size_t>(tagParam + 1) - 1;
                         finalSp = std::min(finalSp, newFinal);
                     }
                 } else if (tagType == 2) {
-                    out += GetTaggedItem_(tagName, tagParam);
+                    out += GetTaggedItem(tagName, tagParam);
                 } else {
-                    text = text.substr(0, b) + GetTaggedItem_(tagName, tagParam) + text.substr(e + 1);
+                    text = text.substr(0, b) + GetTaggedItem(tagName, tagParam) + text.substr(e + 1);
                     pos = b;
                     continue;
                 }
@@ -1544,8 +1544,8 @@ namespace QBC {
                 pos = e + 1;
             }
 
-            while (stack_.size() > finalSp + 1) {
-                stack_.pop_back();
+            while (stack.size() > finalSp + 1) {
+                stack.pop_back();
             }
 
             const std::string marker(4, '\0');
@@ -1562,41 +1562,41 @@ namespace QBC {
                     break;
                 }
                 const std::string relTag = out.substr(mpos + 8, tagLen);
-                if (!ValidateStackTag_(ruleId, relTag, relParam)) {
-                    while (stack_.size() > initialSp + 1) {
-                        stack_.pop_back();
+                if (!ValidateStackTag(ruleId, relTag, relParam)) {
+                    while (stack.size() > initialSp + 1) {
+                        stack.pop_back();
                     }
                     return false;
                 }
 
-                const std::string repl = StackPeekText_(relParam);
+                const std::string repl = StackPeekText(relParam);
                 out.replace(mpos, static_cast<std::size_t>(8) + tagLen, repl);
 
-                if (stack_.size() > static_cast<std::size_t>(relParam + 1)) {
-                    const std::size_t newFinal = stack_.size() - static_cast<std::size_t>(relParam + 1) - 1;
+                if (stack.size() > static_cast<std::size_t>(relParam + 1)) {
+                    const std::size_t newFinal = stack.size() - static_cast<std::size_t>(relParam + 1) - 1;
                     finalSp = std::min(finalSp, newFinal);
                 }
                 mpos += repl.size();
             }
 
-            while (stack_.size() > finalSp + 1) {
-                stack_.pop_back();
+            while (stack.size() > finalSp + 1) {
+                stack.pop_back();
             }
-            stack_.push_back({ruleId, out});
+            stack.push_back({ruleId, out});
             return true;
         }
 
-        bool ReadToken_() {
-            if (ip_ >= code_.size()) {
+        bool ReadToken() {
+            if (ip >= code.size()) {
                 return false;
             }
 
-            const uint16_t w = static_cast<uint16_t>(code_[ip_]);
-            pcode_ = static_cast<int32_t>(w & 0x03FF);
-            hparam_ = static_cast<int32_t>((w >> 10) & 0x3F);
+            const uint16_t w = static_cast<uint16_t>(code[ip]);
+            pcode = static_cast<int32_t>(w & 0x03FF);
+            hparam = static_cast<int32_t>((w >> 10) & 0x3F);
 
-            auto it = parseRules_.find(pcode_);
-            if (it == parseRules_.end()) {
+            auto it = parseRules.find(pcode);
+            if (it == parseRules.end()) {
                 auto isAsciiTextByte = [](uint8_t b) { return b == 9 || b == 32 || (b >= 33 && b <= 126); };
 
                 // PDS 7.1 sources can occasionally contain inline raw text words in
@@ -1606,9 +1606,9 @@ namespace QBC {
                 const uint8_t hi = static_cast<uint8_t>((w >> 8) & 0xFF);
                 if (isAsciiTextByte(lo) && isAsciiTextByte(hi)) {
                     std::string rescued;
-                    std::size_t scan = ip_;
-                    while (scan < code_.size()) {
-                        const uint16_t rw = static_cast<uint16_t>(code_[scan]);
+                    std::size_t scan = ip;
+                    while (scan < code.size()) {
+                        const uint16_t rw = static_cast<uint16_t>(code[scan]);
                         if (rw == 0) {
                             break;
                         }
@@ -1632,49 +1632,49 @@ namespace QBC {
                     }
 
                     if (!rescued.empty()) {
-                        stack_[0].second += rescued;
-                        ip_ = scan;
-                        pcode_ = 9;
-                        hparam_ = 0;
-                        token_.clear();
+                        stack[0].second += rescued;
+                        ip = scan;
+                        pcode = 9;
+                        hparam = 0;
+                        token.clear();
                         return true;
                     }
                 }
 
-                ++ip_;
-                token_.clear();
+                ++ip;
+                token.clear();
                 return true;
             }
 
             int32_t tokLen = it->second.tokenLen;
-            std::size_t dataStartWord = ip_ + 1;
+            std::size_t dataStartWord = ip + 1;
             if (tokLen < 0) {
-                if (dataStartWord >= code_.size()) {
+                if (dataStartWord >= code.size()) {
                     return false;
                 }
-                tokLen = static_cast<int32_t>(static_cast<uint16_t>(code_[dataStartWord]));
+                tokLen = static_cast<int32_t>(static_cast<uint16_t>(code[dataStartWord]));
                 ++dataStartWord;
             }
 
-            token_.clear();
-            token_.push_back(static_cast<char>(w & 0xFF));
-            token_.push_back(static_cast<char>((w >> 8) & 0xFF));
+            token.clear();
+            token.push_back(static_cast<char>(w & 0xFF));
+            token.push_back(static_cast<char>((w >> 8) & 0xFF));
             const std::size_t words = (static_cast<std::size_t>(tokLen) + 1) / 2;
-            for (std::size_t i = 0; i < words && dataStartWord + i < code_.size(); ++i) {
-                const uint16_t dw = static_cast<uint16_t>(code_[dataStartWord + i]);
-                token_.push_back(static_cast<char>(dw & 0xFF));
-                token_.push_back(static_cast<char>((dw >> 8) & 0xFF));
+            for (std::size_t i = 0; i < words && dataStartWord + i < code.size(); ++i) {
+                const uint16_t dw = static_cast<uint16_t>(code[dataStartWord + i]);
+                token.push_back(static_cast<char>(dw & 0xFF));
+                token.push_back(static_cast<char>((dw >> 8) & 0xFF));
             }
-            token_.resize(static_cast<std::size_t>(tokLen) + 2);
+            token.resize(static_cast<std::size_t>(tokLen) + 2);
 
-            ip_ = dataStartWord + words;
+            ip = dataStartWord + words;
             return true;
         }
 
-        void DefaultParseRule_() {
-            auto it = parseRules_.find(pcode_);
-            if (it == parseRules_.end()) {
-                AppendUnsupportedTokenComment_("missing-parse-rule");
+        void DefaultParseRule() {
+            auto it = parseRules.find(pcode);
+            if (it == parseRules.end()) {
+                AppendUnsupportedTokenComment("missing-parse-rule");
                 return;
             }
             for (const Rule &rule : it->second.rules) {
@@ -1683,24 +1683,24 @@ namespace QBC {
                 if (lhs != std::string::npos) {
                     text = text.substr(lhs + 3);
                 }
-                if (ExecuteRule_(rule.id, text)) {
+                if (ExecuteRule(rule.id, text)) {
                     return;
                 }
             }
 
-            AppendUnsupportedTokenComment_("no-rule-matched");
+            AppendUnsupportedTokenComment("no-rule-matched");
         }
 
-        void FlushStack_() {
-            for (std::size_t i = 1; i < stack_.size(); ++i) {
-                stack_[0].second += stack_[i].second;
+        void FlushStack() {
+            for (std::size_t i = 1; i < stack.size(); ++i) {
+                stack[0].second += stack[i].second;
             }
-            stack_.resize(1);
+            stack.resize(1);
         }
 
-        bool PostProcessLine_(std::string &lineOut) {
+        bool PostProcessLine(std::string &lineOut) {
             lineOut.clear();
-            std::string &text = stack_[0].second;
+            std::string &text = stack[0].second;
             std::string out;
             std::size_t pos = 0;
             bool ready = false;
@@ -1766,53 +1766,53 @@ namespace QBC {
             return ready;
         }
 
-        bool ReadLine_(std::string &lineOut) {
-            if (PostProcessLine_(lineOut)) {
+        bool ReadLine(std::string &lineOut) {
+            if (PostProcessLine(lineOut)) {
                 std::string lineTrim = lineOut;
                 lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
-                if (suppressLeadingDefType_ && lineTrim == "DEFINT A-Z") {
-                    return ReadLine_(lineOut);
+                if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
+                    return ReadLine(lineOut);
                 }
-                if (suppressLeadingDefType_ && (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
-                    suppressLeadingDefType_ = false;
+                if (suppressLeadingDefType && (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
+                    suppressLeadingDefType = false;
                 }
                 return true;
             }
 
-            while (!eof_) {
-                if (!ReadToken_()) {
-                    eof_ = true;
+            while (!eof) {
+                if (!ReadToken()) {
+                    eof = true;
                     break;
                 }
-                if (pcode_ == 8) {
+                if (pcode == 8) {
                     // Let 0x008 run its parse rule first ('.' flush), matching QB45BIN behavior.
-                    DefaultParseRule_();
+                    DefaultParseRule();
                     bool hasLine = false;
-                    if (PostProcessLine_(lineOut)) {
+                    if (PostProcessLine(lineOut)) {
                         std::string lineTrim = lineOut;
                         lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
-                        MaybePrefixStaticProcedureLine_(lineOut, lineTrim);
-                        if (suppressLeadingDefType_ && lineTrim == "DEFINT A-Z") {
+                        MaybePrefixStaticProcedureLine(lineOut, lineTrim);
+                        if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
                             hasLine = false;
                         } else {
-                            if (suppressLeadingDefType_ &&
+                            if (suppressLeadingDefType &&
                                 (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
-                                suppressLeadingDefType_ = false;
+                                suppressLeadingDefType = false;
                             }
                             hasLine = true;
                         }
                     }
-                    if (moduleIndex_ + 1 < modules_.size()) {
-                        ++moduleIndex_;
-                        code_ = modules_[moduleIndex_];
-                        ip_ = 0;
-                        stack_[0].second += "\r\x01";
-                        if (ShouldInsertBlankLineBetweenProcedureBlocks_()) {
-                            stack_[0].second += "\r\x01";
+                    if (moduleIndex + 1 < modules.size()) {
+                        ++moduleIndex;
+                        code = modules[moduleIndex];
+                        ip = 0;
+                        stack[0].second += "\r\x01";
+                        if (ShouldInsertBlankLineBetweenProcedureBlocks()) {
+                            stack[0].second += "\r\x01";
                         }
-                        suppressLeadingDefType_ = false;
-                        pendingStaticProcedurePrefix_ = (moduleIndex_ < moduleStatic_.size()) ? moduleStatic_[moduleIndex_] : false;
-                        ProcessProcedureDefTypeAtModuleStart_();
+                        suppressLeadingDefType = false;
+                        pendingStaticProcedurePrefix = (moduleIndex < moduleStatic.size()) ? moduleStatic[moduleIndex] : false;
+                        ProcessProcedureDefTypeAtModuleStart();
                         if (hasLine) {
                             return true;
                         }
@@ -1821,49 +1821,49 @@ namespace QBC {
                     if (hasLine) {
                         return true;
                     }
-                    eof_ = true;
+                    eof = true;
                     break;
                 }
-                DefaultParseRule_();
-                if (PostProcessLine_(lineOut)) {
+                DefaultParseRule();
+                if (PostProcessLine(lineOut)) {
                     std::string lineTrim = lineOut;
                     lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
-                    MaybePrefixStaticProcedureLine_(lineOut, lineTrim);
-                    if (suppressLeadingDefType_ && lineTrim == "DEFINT A-Z") {
+                    MaybePrefixStaticProcedureLine(lineOut, lineTrim);
+                    if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
                         continue;
                     }
-                    if (suppressLeadingDefType_ && (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
-                        suppressLeadingDefType_ = false;
+                    if (suppressLeadingDefType && (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
+                        suppressLeadingDefType = false;
                     }
                     return true;
                 }
             }
 
-            if (PostProcessLine_(lineOut)) {
+            if (PostProcessLine(lineOut)) {
                 std::string lineTrim = lineOut;
                 lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
-                MaybePrefixStaticProcedureLine_(lineOut, lineTrim);
-                if (suppressLeadingDefType_ && lineTrim == "DEFINT A-Z") {
-                    return ReadLine_(lineOut);
+                MaybePrefixStaticProcedureLine(lineOut, lineTrim);
+                if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
+                    return ReadLine(lineOut);
                 }
-                if (suppressLeadingDefType_ && (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
-                    suppressLeadingDefType_ = false;
+                if (suppressLeadingDefType && (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
+                    suppressLeadingDefType = false;
                 }
                 return true;
             }
 
             // Flush any final buffered text through marker-aware post-processing.
-            if (!stack_[0].second.empty()) {
-                stack_[0].second += "\r\x01";
-                if (PostProcessLine_(lineOut)) {
+            if (!stack[0].second.empty()) {
+                stack[0].second += "\r\x01";
+                if (PostProcessLine(lineOut)) {
                     std::string lineTrim = lineOut;
                     lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](unsigned char c) { return std::isspace(c) == 0; }));
-                    MaybePrefixStaticProcedureLine_(lineOut, lineTrim);
-                    if (suppressLeadingDefType_ && lineTrim == "DEFINT A-Z") {
-                        return ReadLine_(lineOut);
+                    MaybePrefixStaticProcedureLine(lineOut, lineTrim);
+                    if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
+                        return ReadLine(lineOut);
                     }
-                    if (suppressLeadingDefType_ && (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
-                        suppressLeadingDefType_ = false;
+                    if (suppressLeadingDefType && (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
+                        suppressLeadingDefType = false;
                     }
                     return true;
                 }
@@ -2787,27 +2787,27 @@ namespace QBC {
         }
 
       protected:
-        int32_t GetProcedureArgStride_() const override {
+        int32_t GetProcedureArgStride() const override {
             return 8;
         }
 
-        bool UseCurrentDefTypeAtProcedureStart_() const override {
+        bool UseCurrentDefTypeAtProcedureStart() const override {
             return true;
         }
 
-        bool ShouldInsertBlankLineBetweenProcedureBlocks_() const override {
+        bool ShouldInsertBlankLineBetweenProcedureBlocks() const override {
             return true;
         }
 
-        bool ShouldAppendTrailingNewline_() const override {
+        bool ShouldAppendTrailingNewline() const override {
             return true;
         }
 
-        bool ShouldParenthesizeZeroArgProcedureDefinitions_() const override {
+        bool ShouldParenthesizeZeroArgProcedureDefinitions() const override {
             return true;
         }
 
-        int32_t NormalizeSymbolOffset_(int32_t symOffset) const override {
+        int32_t NormalizeSymbolOffset(int32_t symOffset) const override {
             if (symOffset == -1) {
                 return symOffset;
             }
@@ -2820,18 +2820,18 @@ namespace QBC {
             return static_cast<int32_t>(u - 0x60u);
         }
 
-        bool LoadFile_(const std::vector<uint8_t> &bytes) override {
+        bool LoadFile(const std::vector<uint8_t> &bytes) override {
             if (bytes.size() < 32) {
                 return false;
             }
 
-            const int32_t magic = ReadLe16_(bytes, 0);
-            const int32_t version = ReadLe16_(bytes, 2);
+            const int32_t magic = ReadLe16(bytes, 0);
+            const int32_t version = ReadLe16(bytes, 2);
             if (version != 1 || magic != 2300) {
                 return false;
             }
 
-            isPds71_ = false;
+            isPds71 = false;
 
             static constexpr std::size_t VbSymStart = 128;
             if (VbSymStart > bytes.size()) {
@@ -2869,14 +2869,14 @@ namespace QBC {
                 }
             }
 
-            symtbl_.clear();
+            symtbl.clear();
             const std::size_t vbSymLen = vbSymEnd - VbSymStart;
             for (std::size_t i = 0; i < vbSymLen; i += 2) {
                 uint16_t vbWord = bytes[VbSymStart + i];
                 if (i + 1 < vbSymLen) {
                     vbWord = static_cast<uint16_t>(vbWord | (static_cast<uint16_t>(bytes[VbSymStart + i + 1]) << 8));
                 }
-                symtbl_.push_back(static_cast<int16_t>(vbWord));
+                symtbl.push_back(static_cast<int16_t>(vbWord));
             }
 
             struct VbdosProcHeader {
@@ -2886,7 +2886,7 @@ namespace QBC {
 
             std::vector<VbdosProcHeader> vbProcs;
 
-            auto IsIdentChar = [](uint8_t ch, bool first) -> bool {
+            auto isIdentChar = [](uint8_t ch, bool first) -> bool {
                 if (ch >= 'A' && ch <= 'Z') {
                     return true;
                 }
@@ -2904,9 +2904,9 @@ namespace QBC {
                 if (bytes[vbScan] == 0 && bytes[vbScan + 3] == 3 && bytes[vbScan + 5] == 0) {
                     const uint8_t nLen = bytes[vbScan + 6];
                     if (bytes[vbScan + 7] == 0 && nLen >= 1 && nLen <= 40 && vbScan + 8 + nLen <= bytes.size()) {
-                        bool nameOk = IsIdentChar(bytes[vbScan + 8], true);
+                        bool nameOk = isIdentChar(bytes[vbScan + 8], true);
                         for (uint8_t k = 1; nameOk && k < nLen; ++k) {
-                            nameOk = IsIdentChar(bytes[vbScan + 8 + k], false);
+                            nameOk = isIdentChar(bytes[vbScan + 8 + k], false);
                         }
                         if (nameOk) {
                             std::string vbProcName(reinterpret_cast<const char *>(&bytes[vbScan + 8]), nLen);
@@ -2919,7 +2919,7 @@ namespace QBC {
                 ++vbScan;
             }
 
-            auto VbLoadCode = [&](std::size_t start, std::size_t end) -> std::vector<int16_t> {
+            auto vbLoadCode = [&](std::size_t start, std::size_t end) -> std::vector<int16_t> {
                 std::vector<int16_t> vbCode;
                 for (std::size_t i = start; i + 1 < end; i += 2) {
                     const uint16_t w = static_cast<uint16_t>(bytes[i]) | (static_cast<uint16_t>(bytes[i + 1]) << 8);
@@ -2928,9 +2928,9 @@ namespace QBC {
                 return vbCode;
             };
 
-            modules_.clear();
+            modules.clear();
             const std::size_t vbMainEnd = vbProcs.empty() ? bytes.size() : vbProcs[0].recStart;
-            modules_.push_back(VbLoadCode(vbSymEnd, vbMainEnd));
+            modules.push_back(vbLoadCode(vbSymEnd, vbMainEnd));
 
             struct VbProcModule {
                 std::string name;
@@ -2949,19 +2949,19 @@ namespace QBC {
                         c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
                     }
                     const bool isStatic = (headerStart + 2 < bytes.size()) && ((bytes[headerStart + 2] & 0x80) != 0);
-                    vbProcModules.push_back({std::move(upperName), VbLoadCode(codeStart, codeEnd), isStatic});
+                    vbProcModules.push_back({std::move(upperName), vbLoadCode(codeStart, codeEnd), isStatic});
                 }
             }
 
             std::sort(vbProcModules.begin(), vbProcModules.end(), [](const VbProcModule &a, const VbProcModule &b) { return a.name < b.name; });
-            moduleStatic_.clear();
-            moduleStatic_.push_back(false);
+            moduleStatic.clear();
+            moduleStatic.push_back(false);
             for (auto &pm : vbProcModules) {
-                modules_.push_back(std::move(pm.code));
-                moduleStatic_.push_back(pm.isStatic);
+                modules.push_back(std::move(pm.code));
+                moduleStatic.push_back(pm.isStatic);
             }
 
-            return InitializeDecodedModules_();
+            return InitializeDecodedModules();
         }
     };
 
@@ -2974,7 +2974,7 @@ namespace QBC {
         bool Load(const std::vector<uint8_t> &bytes, SourceReadResult &out) override {
             std::string gwText;
             SourceFormat gwFormat = SourceFormat::Tokenized;
-            if (!DecodeGwBasicFile_(bytes, gwText, gwFormat)) {
+            if (!DecodeGwBasicFile(bytes, gwText, gwFormat)) {
                 out.error = "unable to decode tokenized BASIC source";
                 out.format = SourceFormat::Tokenized;
                 return false;
@@ -2987,7 +2987,7 @@ namespace QBC {
         }
 
       private:
-        static bool DecodeGwBasicFile_(const std::vector<uint8_t> &bytes, std::string &outText, SourceFormat &outFormat) {
+        static bool DecodeGwBasicFile(const std::vector<uint8_t> &bytes, std::string &outText, SourceFormat &outFormat) {
             if (bytes.empty()) {
                 return false;
             }
@@ -2999,15 +2999,15 @@ namespace QBC {
             outFormat = SourceFormat::Tokenized;
             std::vector<uint8_t> decoded(bytes);
             if (decoded[0] == 0xFE) {
-                UnprotectGwBasic_(decoded);
+                UnprotectGwBasic(decoded);
             }
 
-            return DecodeGwTokenizedBody_(decoded, outText);
+            return DecodeGwTokenizedBody(decoded, outText);
         }
 
-        static void UnprotectGwBasic_(std::vector<uint8_t> &bytes) {
-            static constexpr uint8_t key13[13] = {0xA9, 0x84, 0x8D, 0xCD, 0x75, 0x83, 0x43, 0x63, 0x24, 0x83, 0x19, 0xF7, 0x9A};
-            static constexpr uint8_t key11[11] = {0x1E, 0x1D, 0xC4, 0x77, 0x26, 0x97, 0xE0, 0x74, 0x59, 0x88, 0x7C};
+        static void UnprotectGwBasic(std::vector<uint8_t> &bytes) {
+            static constexpr uint8_t Key13[13] = {0xA9, 0x84, 0x8D, 0xCD, 0x75, 0x83, 0x43, 0x63, 0x24, 0x83, 0x19, 0xF7, 0x9A};
+            static constexpr uint8_t Key11[11] = {0x1E, 0x1D, 0xC4, 0x77, 0x26, 0x97, 0xE0, 0x74, 0x59, 0x88, 0x7C};
 
             if (bytes.empty()) {
                 return;
@@ -3024,8 +3024,8 @@ namespace QBC {
             for (std::size_t i = 1; i < transformEnd; ++i) {
                 uint8_t value = bytes[i];
                 value = static_cast<uint8_t>(value - static_cast<uint8_t>(11 - idx11));
-                value = static_cast<uint8_t>(value ^ key11[idx11]);
-                value = static_cast<uint8_t>(value ^ key13[idx13]);
+                value = static_cast<uint8_t>(value ^ Key11[idx11]);
+                value = static_cast<uint8_t>(value ^ Key13[idx13]);
                 value = static_cast<uint8_t>(value + static_cast<uint8_t>(13 - idx13));
                 bytes[i] = value;
 
@@ -3034,7 +3034,7 @@ namespace QBC {
             }
         }
 
-        static bool DecodeGwTokenizedBody_(const std::vector<uint8_t> &bytes, std::string &outText) {
+        static bool DecodeGwTokenizedBody(const std::vector<uint8_t> &bytes, std::string &outText) {
             if (bytes.size() < 5 || bytes[0] != 0xFF) {
                 return false;
             }
@@ -3044,12 +3044,12 @@ namespace QBC {
             bool emittedAnyLine = false;
 
             while (pos + 4 <= bytes.size()) {
-                const uint16_t nextLinePtr = ReadLe16_(bytes, pos);
+                const uint16_t nextLinePtr = ReadLe16(bytes, pos);
                 if (nextLinePtr == 0) {
                     break;
                 }
 
-                const uint16_t lineNo = ReadLe16_(bytes, pos + 2);
+                const uint16_t lineNo = ReadLe16(bytes, pos + 2);
                 pos += 4;
 
                 if (emittedAnyLine) {
@@ -3065,7 +3065,7 @@ namespace QBC {
                         ++pos;
                         break;
                     }
-                    if (!DecodeGwToken_(bytes, pos, outText)) {
+                    if (!DecodeGwToken(bytes, pos, outText)) {
                         return false;
                     }
                 }
@@ -3088,7 +3088,7 @@ namespace QBC {
             return emittedAnyLine && pos == bytes.size();
         }
 
-        static bool DecodeGwToken_(const std::vector<uint8_t> &bytes, std::size_t &pos, std::string &outText) {
+        static bool DecodeGwToken(const std::vector<uint8_t> &bytes, std::size_t &pos, std::string &outText) {
             if (pos >= bytes.size()) {
                 return false;
             }
@@ -3117,54 +3117,54 @@ namespace QBC {
 
             switch (token) {
             case 0x0B:
-                if (!NeedBytes_(bytes, pos, 2)) {
+                if (!NeedBytes(bytes, pos, 2)) {
                     return false;
                 }
                 outText += "&O";
-                outText += ToOctString_(ReadLe16_(bytes, pos));
+                outText += ToOctString(ReadLe16(bytes, pos));
                 pos += 2;
                 return true;
             case 0x0C:
-                if (!NeedBytes_(bytes, pos, 2)) {
+                if (!NeedBytes(bytes, pos, 2)) {
                     return false;
                 }
                 outText += "&H";
-                outText += ToHexString_(ReadLe16_(bytes, pos));
+                outText += ToHexString(ReadLe16(bytes, pos));
                 pos += 2;
                 return true;
             case 0x0E:
-                if (!NeedBytes_(bytes, pos, 2)) {
+                if (!NeedBytes(bytes, pos, 2)) {
                     return false;
                 }
-                outText += std::to_string(ReadLe16_(bytes, pos));
+                outText += std::to_string(ReadLe16(bytes, pos));
                 pos += 2;
                 return true;
             case 0x0F:
-                if (!NeedBytes_(bytes, pos, 1)) {
+                if (!NeedBytes(bytes, pos, 1)) {
                     return false;
                 }
                 outText += std::to_string(static_cast<uint32_t>(bytes[pos]));
                 ++pos;
                 return true;
             case 0x1C:
-                if (!NeedBytes_(bytes, pos, 2)) {
+                if (!NeedBytes(bytes, pos, 2)) {
                     return false;
                 }
-                outText += std::to_string(static_cast<int16_t>(ReadLe16_(bytes, pos)));
+                outText += std::to_string(static_cast<int16_t>(ReadLe16(bytes, pos)));
                 pos += 2;
                 return true;
             case 0x1D:
-                if (!NeedBytes_(bytes, pos, 4)) {
+                if (!NeedBytes(bytes, pos, 4)) {
                     return false;
                 }
-                outText += FormatFloat_(ReadMbf32_(bytes, pos), 9);
+                outText += FormatFloat(ReadMbf32(bytes, pos), 9);
                 pos += 4;
                 return true;
             case 0x1F:
-                if (!NeedBytes_(bytes, pos, 8)) {
+                if (!NeedBytes(bytes, pos, 8)) {
                     return false;
                 }
-                outText += FormatFloat_(ReadMbf64_(bytes, pos), 17);
+                outText += FormatFloat(ReadMbf64(bytes, pos), 17);
                 pos += 8;
                 return true;
             default:
@@ -3177,7 +3177,7 @@ namespace QBC {
             }
 
             if (token >= 0x81 && token <= 0xF4) {
-                const char *kw = LookupGwToken_(token);
+                const char *kw = LookupGwToken(token);
                 if (!kw) {
                     return false;
                 }
@@ -3185,10 +3185,10 @@ namespace QBC {
                 return true;
             }
 
-            if ((token == 0xFD || token == 0xFE || token == 0xFF) && NeedBytes_(bytes, pos, 1)) {
+            if ((token == 0xFD || token == 0xFE || token == 0xFF) && NeedBytes(bytes, pos, 1)) {
                 const uint16_t ext = static_cast<uint16_t>((static_cast<uint16_t>(token) << 8) | bytes[pos]);
                 ++pos;
-                const char *kw = LookupGwToken_(ext);
+                const char *kw = LookupGwToken(ext);
                 if (!kw) {
                     return false;
                 }
@@ -3199,27 +3199,27 @@ namespace QBC {
             return false;
         }
 
-        static uint16_t ReadLe16_(const std::vector<uint8_t> &bytes, std::size_t pos) {
+        static uint16_t ReadLe16(const std::vector<uint8_t> &bytes, std::size_t pos) {
             return static_cast<uint16_t>(bytes[pos] | (static_cast<uint16_t>(bytes[pos + 1]) << 8));
         }
 
-        static bool NeedBytes_(const std::vector<uint8_t> &bytes, std::size_t pos, std::size_t count) {
+        static bool NeedBytes(const std::vector<uint8_t> &bytes, std::size_t pos, std::size_t count) {
             return pos + count <= bytes.size();
         }
 
-        static std::string ToOctString_(uint16_t value) {
+        static std::string ToOctString(uint16_t value) {
             std::ostringstream stream;
             stream << std::oct << value;
             return stream.str();
         }
 
-        static std::string ToHexString_(uint16_t value) {
+        static std::string ToHexString(uint16_t value) {
             std::ostringstream stream;
             stream << std::uppercase << std::hex << value;
             return stream.str();
         }
 
-        static double ReadMbf32_(const std::vector<uint8_t> &bytes, std::size_t pos) {
+        static double ReadMbf32(const std::vector<uint8_t> &bytes, std::size_t pos) {
             const uint8_t b0 = bytes[pos];
             const uint8_t b1 = bytes[pos + 1];
             const uint8_t b2 = bytes[pos + 2];
@@ -3237,7 +3237,7 @@ namespace QBC {
             return static_cast<double>(value);
         }
 
-        static double ReadMbf64_(const std::vector<uint8_t> &bytes, std::size_t pos) {
+        static double ReadMbf64(const std::vector<uint8_t> &bytes, std::size_t pos) {
             const uint8_t b0 = bytes[pos];
             const uint8_t b1 = bytes[pos + 1];
             const uint8_t b2 = bytes[pos + 2];
@@ -3261,7 +3261,7 @@ namespace QBC {
             return static_cast<double>(value);
         }
 
-        static std::string FormatFloat_(double value, int32_t precision) {
+        static std::string FormatFloat(double value, int32_t precision) {
             std::ostringstream stream;
             stream << std::setprecision(precision) << std::defaultfloat << value;
             std::string text = stream.str();
@@ -3271,7 +3271,7 @@ namespace QBC {
             return text;
         }
 
-        static const char *LookupGwToken_(uint16_t token) {
+        static const char *LookupGwToken(uint16_t token) {
             switch (token) {
             case 0x81:
                 return "END";
@@ -3655,13 +3655,13 @@ namespace QBC {
 
         bool Load(const std::vector<uint8_t> &bytes, SourceReadResult &out) override {
             out.ok = true;
-            out.text = NormalizeText_(bytes);
+            out.text = NormalizeText(bytes);
             out.format = SourceFormat::PlainText;
             return true;
         }
 
       private:
-        static std::string NormalizeText_(const std::vector<uint8_t> &bytes) {
+        static std::string NormalizeText(const std::vector<uint8_t> &bytes) {
             std::string out;
             out.reserve(bytes.size());
             for (std::size_t i = 0; i < bytes.size(); ++i) {

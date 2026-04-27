@@ -108,8 +108,8 @@ namespace QBC {
         }
 
       protected:
-                int32_t errorCount = 0;
-                int32_t warningCount = 0;
+        int32_t errorCount = 0;
+        int32_t warningCount = 0;
 
         void TrackCounts(const Diagnostic &d) {
             if (d.severity == DiagnosticSeverity::Error || d.severity == DiagnosticSeverity::FatalError)

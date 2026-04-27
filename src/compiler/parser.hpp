@@ -2051,11 +2051,17 @@ namespace QBC {
             stmt->location = id.location;
             stmt->name = "_MEMCOPY";
             stmt->args.push_back(ParseExpr_()); // src mem block
-            if (Match_(TokenKind::Comma)) { stmt->args.push_back(ParseExpr_()); } // srcOffset
-            if (Match_(TokenKind::Comma)) { stmt->args.push_back(ParseExpr_()); } // size
-            Match_(TokenKind::KwTo);                                               // TO
-            stmt->args.push_back(ParseExpr_());                                    // dst mem block
-            if (Match_(TokenKind::Comma)) { stmt->args.push_back(ParseExpr_()); } // dstOffset
+            if (Match_(TokenKind::Comma)) {
+                stmt->args.push_back(ParseExpr_());
+            } // srcOffset
+            if (Match_(TokenKind::Comma)) {
+                stmt->args.push_back(ParseExpr_());
+            }                                   // size
+            Match_(TokenKind::KwTo);            // TO
+            stmt->args.push_back(ParseExpr_()); // dst mem block
+            if (Match_(TokenKind::Comma)) {
+                stmt->args.push_back(ParseExpr_());
+            } // dstOffset
             return stmt;
         }
 

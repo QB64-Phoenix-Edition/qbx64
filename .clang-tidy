@@ -99,9 +99,7 @@ CheckOptions:
       value: camelBack,
     }
   - { key: readability-identifier-naming.PrivateMemberCase, value: camelBack }
-  - { key: readability-identifier-naming.PrivateMemberSuffix, value: _ }
   - { key: readability-identifier-naming.PrivateMethodCase, value: CamelCase }
-  - { key: readability-identifier-naming.PrivateMethodSuffix, value: _ }
   - { key: readability-identifier-naming.ProtectedMemberCase, value: camelBack }
   - { key: readability-identifier-naming.ProtectedMethodCase, value: CamelCase }
   - { key: readability-identifier-naming.PublicMemberCase, value: camelBack }
