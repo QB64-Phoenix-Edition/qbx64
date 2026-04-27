@@ -205,6 +205,7 @@ namespace QBC {
         KwExtInflate,     // _INFLATE$
         KwExtBase64Enc,   // _BASE64ENCODE$
         KwExtBase64Dec,   // _BASE64DECODE$
+        KwExtReserved,    // catch-all for reserved/highlighter keywords not yet semantically specialized
 
         // ── Metacommand tokens (preprocessor directives) ──────────────────────
         MetaIf,            // $IF
@@ -592,6 +593,8 @@ namespace QBC {
             return "KwExtBase64Enc";
         case TokenKind::KwExtBase64Dec:
             return "KwExtBase64Dec";
+        case TokenKind::KwExtReserved:
+            return "KwExtReserved";
         case TokenKind::MetaIf:
             return "MetaIf";
         case TokenKind::MetaElseIf:
@@ -672,7 +675,7 @@ namespace QBC {
         }
 
         [[nodiscard]] bool IsExt() const {
-            return kind >= TokenKind::KwExtAndAlso && kind <= TokenKind::KwExtBase64Dec;
+            return kind >= TokenKind::KwExtAndAlso && kind <= TokenKind::KwExtReserved;
         }
 
         [[nodiscard]] bool IsMeta() const {

@@ -1221,7 +1221,7 @@ namespace QBC {
                 kind == TokenKind::KwNot) {
                 return true;
             }
-            return kind >= TokenKind::KwExtAndAlso && kind <= TokenKind::KwExtBase64Dec;
+            return kind >= TokenKind::KwExtAndAlso && kind <= TokenKind::KwExtReserved;
         };
 
         if (Match(TokenKind::Hash)) {
