@@ -1427,7 +1427,13 @@ namespace QBC {
 
             // Apply type suffix semantics for sign extension and detect unsigned types
             if (!lit->numericSuffix.empty()) {
-                if (lit->numericSuffix == "~%%" || lit->numericSuffix == "~~%%") {
+                if (lit->numericSuffix == "~%&" || lit->numericSuffix == "~~%&") {
+                    // Unsigned _OFFSET
+                    out.isUnsigned = true;
+                    uintptr_t uv = static_cast<uintptr_t>(out.intValue);
+                    out.uintValue = static_cast<uint64_t>(uv);
+                    out.intValue = static_cast<int64_t>(uv);
+                } else if (lit->numericSuffix == "~%%" || lit->numericSuffix == "~~%%") {
                     // Unsigned byte
                     out.isUnsigned = (lit->numericSuffix == "~~%%");
                     out.intValue = static_cast<int64_t>(static_cast<uint8_t>(out.intValue));
@@ -1446,6 +1452,11 @@ namespace QBC {
                     // Unsigned 64-bit
                     out.isUnsigned = (lit->numericSuffix == "~~~&&");
                     out.uintValue = static_cast<uint64_t>(out.intValue);
+                } else if (lit->numericSuffix == "%&") {
+                    // _OFFSET (signed)
+                    intptr_t sv = static_cast<intptr_t>(out.intValue);
+                    out.intValue = static_cast<int64_t>(sv);
+                    out.uintValue = static_cast<uint64_t>(static_cast<uintptr_t>(sv));
                 } else if (lit->numericSuffix[0] == '%') {
                     // Integer (16-bit): sign-extend from 16 bits
                     int16_t val16 = static_cast<int16_t>(lit->value & 0xFFFF);

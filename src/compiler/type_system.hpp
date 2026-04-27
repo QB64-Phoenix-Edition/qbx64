@@ -46,6 +46,7 @@ namespace QBC {
         inline std::shared_ptr<TypeRef> Offset();      // _OFFSET
         inline std::shared_ptr<TypeRef> UnsignedOff(); // _UNSIGNED _OFFSET
         inline std::shared_ptr<TypeRef> Bit();         // _BIT
+        inline std::shared_ptr<TypeRef> UnsignedBit(); // _UNSIGNED _BIT
     } // namespace BuiltinType
 
     // ── Default type resolution (DEF INT / DEF SNG / etc.) ────────────────────────
@@ -318,7 +319,20 @@ namespace QBC {
         }
 
         inline std::shared_ptr<TypeRef> Bit() {
-            static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::Bit);
+            static std::shared_ptr<TypeRef> type = []() {
+                auto t = MakeBuiltin(TypeRef::Kind::Bit);
+                t->fixedLength = 1;
+                return t;
+            }();
+            return type;
+        }
+
+        inline std::shared_ptr<TypeRef> UnsignedBit() {
+            static std::shared_ptr<TypeRef> type = []() {
+                auto t = MakeBuiltin(TypeRef::Kind::UnsignedBit);
+                t->fixedLength = 1;
+                return t;
+            }();
             return type;
         }
     } // namespace BuiltinType
@@ -495,11 +509,13 @@ namespace QBC {
     //
     // QB64 type-suffix reference (longest-first, must be matched in that order):
     //
+    //   ~%&   _UNSIGNED _OFFSET
     //   ~&&   _UNSIGNED _INTEGER64   (64-bit unsigned)
     //   ~%%   _UNSIGNED _BYTE        (8-bit unsigned)
     //   ~&    _UNSIGNED LONG         (32-bit unsigned)
     //   ~%    _UNSIGNED INTEGER      (16-bit unsigned)
     //   ~`    _UNSIGNED _BIT
+    //   %&    _OFFSET
     //   &&    _INTEGER64             (64-bit signed)
     //   %%    _BYTE                  (8-bit signed)
     //   ##    _FLOAT                 (80-bit extended)
@@ -512,14 +528,65 @@ namespace QBC {
 
     // Strip order: longest-first so multi-char suffixes are matched before their
     // single-char prefixes.  Use when removing a type suffix from an identifier.
-    inline constexpr std::array<std::string_view, 14> kQbTypeSuffixes = {"~&&", "~%%", "~&", "~%", "~`", "&&", "%%", "##", "$", "!", "#", "&", "%", "`"};
+    inline constexpr std::array<std::string_view, 16> kQbTypeSuffixes = {"~%&", "~&&", "~%%", "~&", "~%", "~`", "%&", "&&",
+                                                                         "%%",  "##",  "$",   "!",  "#",  "&",  "%",  "`"};
 
     // Lookup order: used when retrying symbol lookup by appending each suffix in
     // turn to a stripped base name.
-    inline constexpr std::array<std::string_view, 14> kQbLookupSuffixes = {"`", "~`", "%%", "~%%", "%", "~%", "&&", "~&&", "&", "~&", "!", "##", "#", "$"};
+    inline constexpr std::array<std::string_view, 16> kQbLookupSuffixes = {"`",  "~`",  "%%", "~%%", "%", "~%", "%&", "~%&",
+                                                                           "&&", "~&&", "&",  "~&",  "!", "##", "#",  "$"};
+
+    [[nodiscard]] inline bool ParseSuffixLength_(std::string_view text, uint32_t &value) noexcept {
+        if (text.empty()) {
+            return false;
+        }
+        uint64_t accum = 0;
+        for (char ch : text) {
+            if (ch < '0' || ch > '9') {
+                return false;
+            }
+            accum = accum * 10 + static_cast<uint64_t>(ch - '0');
+            if (accum > static_cast<uint64_t>(UINT32_MAX)) {
+                return false;
+            }
+        }
+        value = static_cast<uint32_t>(accum);
+        return true;
+    }
+
+    [[nodiscard]] inline bool ParseBitLengthSuffix_(std::string_view name, std::size_t &suffixStart, bool &isUnsigned, uint32_t &bitLength) noexcept {
+        std::size_t tickPos = name.rfind('`');
+        if (tickPos == std::string_view::npos || tickPos + 1 >= name.size()) {
+            return false;
+        }
+        if (!ParseSuffixLength_(name.substr(tickPos + 1), bitLength)) {
+            return false;
+        }
+        isUnsigned = tickPos > 0 && name[tickPos - 1] == '~';
+        suffixStart = isUnsigned ? tickPos - 1 : tickPos;
+        return true;
+    }
+
+    [[nodiscard]] inline bool ParseFixedStringLengthSuffix_(std::string_view name, std::size_t &suffixStart, uint32_t &strLength) noexcept {
+        std::size_t dollarPos = name.rfind('$');
+        if (dollarPos == std::string_view::npos || dollarPos + 1 >= name.size()) {
+            return false;
+        }
+        if (!ParseSuffixLength_(name.substr(dollarPos + 1), strLength)) {
+            return false;
+        }
+        suffixStart = dollarPos;
+        return true;
+    }
 
     // Returns true if `name` ends with any known QB64 type suffix.
     [[nodiscard]] inline bool HasTypeSuffix(std::string_view name) noexcept {
+        std::size_t suffixStart = 0;
+        bool isUnsigned = false;
+        uint32_t suffixLen = 0;
+        if (ParseBitLengthSuffix_(name, suffixStart, isUnsigned, suffixLen) || ParseFixedStringLengthSuffix_(name, suffixStart, suffixLen)) {
+            return true;
+        }
         for (std::string_view suf : kQbTypeSuffixes) {
             if (name.size() >= suf.size() && name.substr(name.size() - suf.size()) == suf) {
                 return true;
@@ -531,6 +598,12 @@ namespace QBC {
     // Returns `name` with its longest matching QB64 type suffix removed.
     // If no suffix is present the original view is returned unchanged.
     [[nodiscard]] inline std::string_view StripTypeSuffix(std::string_view name) noexcept {
+        std::size_t suffixStart = 0;
+        bool isUnsigned = false;
+        uint32_t suffixLen = 0;
+        if (ParseBitLengthSuffix_(name, suffixStart, isUnsigned, suffixLen) || ParseFixedStringLengthSuffix_(name, suffixStart, suffixLen)) {
+            return name.substr(0, suffixStart);
+        }
         for (std::string_view suf : kQbTypeSuffixes) {
             if (name.size() >= suf.size() && name.substr(name.size() - suf.size()) == suf) {
                 return name.substr(0, name.size() - suf.size());
@@ -542,21 +615,64 @@ namespace QBC {
     // Maps the type suffix found at the end of `name` to the corresponding
     // TypeRef::Kind.  Returns TypeRef::Kind::Unknown when no suffix is present.
     [[nodiscard]] inline TypeRef::Kind TypeKindFromSuffix(std::string_view name) noexcept {
+        std::size_t suffixStart = 0;
+        bool isUnsigned = false;
+        uint32_t suffixLen = 0;
+        if (ParseBitLengthSuffix_(name, suffixStart, isUnsigned, suffixLen)) {
+            return isUnsigned ? TypeRef::Kind::UnsignedBit : TypeRef::Kind::Bit;
+        }
+        if (ParseFixedStringLengthSuffix_(name, suffixStart, suffixLen)) {
+            return TypeRef::Kind::FixedString;
+        }
         auto endsWith = [&](std::string_view suf) noexcept -> bool { return name.size() >= suf.size() && name.substr(name.size() - suf.size()) == suf; };
-        if (endsWith("~&&")) { return TypeRef::Kind::UnsignedInteger64; }
-        if (endsWith("&&"))  { return TypeRef::Kind::Integer64; }
-        if (endsWith("~%%")) { return TypeRef::Kind::UnsignedByte; }
-        if (endsWith("%%"))  { return TypeRef::Kind::Byte; }
-        if (endsWith("~%"))  { return TypeRef::Kind::UnsignedInteger; }
-        if (endsWith("%"))   { return TypeRef::Kind::Integer; }
-        if (endsWith("~&"))  { return TypeRef::Kind::UnsignedLong; }
-        if (endsWith("&"))   { return TypeRef::Kind::Long; }
-        if (endsWith("##"))  { return TypeRef::Kind::Float; }
-        if (endsWith("#"))   { return TypeRef::Kind::Double; }
-        if (endsWith("!"))   { return TypeRef::Kind::Single; }
-        if (endsWith("$"))   { return TypeRef::Kind::String; }
-        if (endsWith("~`"))  { return TypeRef::Kind::UnsignedBit; }
-        if (endsWith("`"))   { return TypeRef::Kind::Bit; }
+        if (endsWith("~%&")) {
+            return TypeRef::Kind::UnsignedOffset;
+        }
+        if (endsWith("~&&")) {
+            return TypeRef::Kind::UnsignedInteger64;
+        }
+        if (endsWith("&&")) {
+            return TypeRef::Kind::Integer64;
+        }
+        if (endsWith("~%%")) {
+            return TypeRef::Kind::UnsignedByte;
+        }
+        if (endsWith("%%")) {
+            return TypeRef::Kind::Byte;
+        }
+        if (endsWith("%&")) {
+            return TypeRef::Kind::Offset;
+        }
+        if (endsWith("~%")) {
+            return TypeRef::Kind::UnsignedInteger;
+        }
+        if (endsWith("%")) {
+            return TypeRef::Kind::Integer;
+        }
+        if (endsWith("~&")) {
+            return TypeRef::Kind::UnsignedLong;
+        }
+        if (endsWith("&")) {
+            return TypeRef::Kind::Long;
+        }
+        if (endsWith("##")) {
+            return TypeRef::Kind::Float;
+        }
+        if (endsWith("#")) {
+            return TypeRef::Kind::Double;
+        }
+        if (endsWith("!")) {
+            return TypeRef::Kind::Single;
+        }
+        if (endsWith("$")) {
+            return TypeRef::Kind::String;
+        }
+        if (endsWith("~`")) {
+            return TypeRef::Kind::UnsignedBit;
+        }
+        if (endsWith("`")) {
+            return TypeRef::Kind::Bit;
+        }
         return TypeRef::Kind::Unknown;
     }
 
@@ -564,20 +680,56 @@ namespace QBC {
     // Returns nullptr when no known suffix is present (caller should fall back to
     // the DEF* table or another default).
     [[nodiscard]] inline std::shared_ptr<TypeRef> TypeRefFromSuffix(std::string_view name) {
+        std::size_t suffixStart = 0;
+        bool isUnsigned = false;
+        uint32_t suffixLen = 0;
+        if (ParseBitLengthSuffix_(name, suffixStart, isUnsigned, suffixLen)) {
+            auto t = std::make_shared<TypeRef>();
+            t->kind = isUnsigned ? TypeRef::Kind::UnsignedBit : TypeRef::Kind::Bit;
+            t->fixedLength = suffixLen;
+            return t;
+        }
+        if (ParseFixedStringLengthSuffix_(name, suffixStart, suffixLen)) {
+            auto t = std::make_shared<TypeRef>();
+            t->kind = TypeRef::Kind::FixedString;
+            t->fixedLength = suffixLen;
+            return t;
+        }
         switch (TypeKindFromSuffix(name)) {
-        case TypeRef::Kind::UnsignedInteger64: return BuiltinType::UnsignedInt64();
-        case TypeRef::Kind::Integer64:         return BuiltinType::Integer64();
-        case TypeRef::Kind::UnsignedByte:      return BuiltinType::UnsignedByte();
-        case TypeRef::Kind::Byte:              return BuiltinType::Byte();
-        case TypeRef::Kind::UnsignedInteger:   return BuiltinType::UnsignedInt();
-        case TypeRef::Kind::Integer:           return BuiltinType::Integer();
-        case TypeRef::Kind::UnsignedLong:      return BuiltinType::UnsignedLong();
-        case TypeRef::Kind::Long:              return BuiltinType::Long();
-        case TypeRef::Kind::Float:             return BuiltinType::Float();
-        case TypeRef::Kind::Double:            return BuiltinType::Double();
-        case TypeRef::Kind::Single:            return BuiltinType::Single();
-        case TypeRef::Kind::String:            return BuiltinType::String();
-        default:                               return nullptr;
+        case TypeRef::Kind::UnsignedOffset:
+            return BuiltinType::UnsignedOff();
+        case TypeRef::Kind::UnsignedInteger64:
+            return BuiltinType::UnsignedInt64();
+        case TypeRef::Kind::Integer64:
+            return BuiltinType::Integer64();
+        case TypeRef::Kind::UnsignedByte:
+            return BuiltinType::UnsignedByte();
+        case TypeRef::Kind::Byte:
+            return BuiltinType::Byte();
+        case TypeRef::Kind::Offset:
+            return BuiltinType::Offset();
+        case TypeRef::Kind::UnsignedInteger:
+            return BuiltinType::UnsignedInt();
+        case TypeRef::Kind::Integer:
+            return BuiltinType::Integer();
+        case TypeRef::Kind::UnsignedLong:
+            return BuiltinType::UnsignedLong();
+        case TypeRef::Kind::Long:
+            return BuiltinType::Long();
+        case TypeRef::Kind::Float:
+            return BuiltinType::Float();
+        case TypeRef::Kind::Double:
+            return BuiltinType::Double();
+        case TypeRef::Kind::Single:
+            return BuiltinType::Single();
+        case TypeRef::Kind::String:
+            return BuiltinType::String();
+        case TypeRef::Kind::UnsignedBit:
+            return BuiltinType::UnsignedBit();
+        case TypeRef::Kind::Bit:
+            return BuiltinType::Bit();
+        default:
+            return nullptr;
         }
     }
 
@@ -586,9 +738,25 @@ namespace QBC {
     // variable inference where a suffix-less name defaults to SINGLE).
     [[nodiscard]] inline TypeRef TypeRefValueFromSuffix(std::string_view name) noexcept {
         TypeRef t;
+        std::size_t suffixStart = 0;
+        bool isUnsigned = false;
+        uint32_t suffixLen = 0;
+        if (ParseBitLengthSuffix_(name, suffixStart, isUnsigned, suffixLen)) {
+            t.kind = isUnsigned ? TypeRef::Kind::UnsignedBit : TypeRef::Kind::Bit;
+            t.fixedLength = suffixLen;
+            return t;
+        }
+        if (ParseFixedStringLengthSuffix_(name, suffixStart, suffixLen)) {
+            t.kind = TypeRef::Kind::FixedString;
+            t.fixedLength = suffixLen;
+            return t;
+        }
         t.kind = TypeKindFromSuffix(name);
         if (t.kind == TypeRef::Kind::Unknown) {
             t.kind = TypeRef::Kind::Single;
+        }
+        if (t.kind == TypeRef::Kind::Bit || t.kind == TypeRef::Kind::UnsignedBit) {
+            t.fixedLength = 1;
         }
         return t;
     }

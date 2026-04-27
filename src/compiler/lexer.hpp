@@ -377,17 +377,33 @@ namespace QBC {
         }
 
         Token t(kind, text, start);
-        if (!IsAtEnd_() && Peek_() == '~') {
-            t.numericSuffix.push_back(Advance_());
-        }
-        if (!IsAtEnd_()) {
-            char suffix = Peek_();
-            if (suffix == '%' || suffix == '&' || suffix == '!' || suffix == '#' || suffix == '`') {
-                t.numericSuffix.push_back(Advance_());
-                if (!IsAtEnd_() && Peek_() == suffix && (suffix == '%' || suffix == '&' || suffix == '#')) {
-                    t.numericSuffix.push_back(Advance_());
-                }
+        auto tryConsumeSuffix = [&](std::string_view suffix) -> bool {
+            if (pos_ + suffix.size() > source_.size()) {
+                return false;
             }
+            if (source_.compare(pos_, suffix.size(), suffix) != 0) {
+                return false;
+            }
+            for (char ch : suffix) {
+                t.numericSuffix.push_back(ch);
+            }
+            pos_ += suffix.size();
+            col_ += static_cast<int32_t>(suffix.size());
+            return true;
+        };
+
+        auto consumeSuffixDigits = [&]() {
+            while (!IsAtEnd_() && std::isdigit(static_cast<unsigned char>(Peek_()))) {
+                t.numericSuffix.push_back(Advance_());
+            }
+        };
+
+        if (tryConsumeSuffix("~`") || tryConsumeSuffix("`")) {
+            consumeSuffixDigits();
+        } else {
+            (void)(tryConsumeSuffix("~%&") || tryConsumeSuffix("~&&") || tryConsumeSuffix("~%%") || tryConsumeSuffix("~%") || tryConsumeSuffix("~&") ||
+                   tryConsumeSuffix("%&") || tryConsumeSuffix("&&") || tryConsumeSuffix("%%") || tryConsumeSuffix("##") || tryConsumeSuffix("%") ||
+                   tryConsumeSuffix("&") || tryConsumeSuffix("!") || tryConsumeSuffix("#"));
         }
 
         try {
@@ -453,24 +469,39 @@ namespace QBC {
             std::string withSuffix = text;
             bool hasSuffix = false;
 
-            if (Peek_() == '$') {
-                withSuffix.push_back(Advance_());
+            auto tryConsumeNameSuffix = [&](std::string_view suffix) -> bool {
+                if (pos_ + suffix.size() > source_.size()) {
+                    return false;
+                }
+                if (source_.compare(pos_, suffix.size(), suffix) != 0) {
+                    return false;
+                }
+                withSuffix.append(suffix.begin(), suffix.end());
+                pos_ += suffix.size();
+                col_ += static_cast<int32_t>(suffix.size());
                 hasSuffix = true;
-            } else {
-                if (Peek_() == '~') {
+                return true;
+            };
+
+            auto consumeNameSuffixDigits = [&]() {
+                while (!IsAtEnd_() && std::isdigit(static_cast<unsigned char>(Peek_()))) {
                     withSuffix.push_back(Advance_());
                     hasSuffix = true;
                 }
+            };
 
-                if (!IsAtEnd_()) {
-                    char suffix = Peek_();
-                    if (suffix == '%' || suffix == '&' || suffix == '!' || suffix == '#' || suffix == '`') {
-                        withSuffix.push_back(Advance_());
-                        hasSuffix = true;
-                        if (!IsAtEnd_() && Peek_() == suffix && (suffix == '%' || suffix == '&' || suffix == '#')) {
-                            withSuffix.push_back(Advance_());
-                        }
-                    }
+            if (Peek_() == '$') {
+                withSuffix.push_back(Advance_());
+                hasSuffix = true;
+                consumeNameSuffixDigits();
+            } else {
+                if (tryConsumeNameSuffix("~`") || tryConsumeNameSuffix("`")) {
+                    consumeNameSuffixDigits();
+                } else {
+                    (void)(tryConsumeNameSuffix("~%&") || tryConsumeNameSuffix("~&&") || tryConsumeNameSuffix("~%%") || tryConsumeNameSuffix("~%") ||
+                           tryConsumeNameSuffix("~&") || tryConsumeNameSuffix("%&") || tryConsumeNameSuffix("&&") || tryConsumeNameSuffix("%%") ||
+                           tryConsumeNameSuffix("##") || tryConsumeNameSuffix("%") || tryConsumeNameSuffix("&") || tryConsumeNameSuffix("!") ||
+                           tryConsumeNameSuffix("#"));
                 }
             }
 

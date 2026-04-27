@@ -448,9 +448,7 @@ namespace QBC {
         if (asType.has_value()) {
             decl.type = asType.value();
         } else {
-            TypeRef t;
-            t.kind = TypeKindFromSuffix(decl.name);
-            decl.type = t;
+            decl.type = TypeRefValueFromSuffix(decl.name);
         }
 
         if (!decl.dimensions.empty() && Match_(TokenKind::Eq)) {
@@ -2370,6 +2368,7 @@ namespace QBC {
             t.kind = TypeRef::Kind::Float;
         } else if (Match_(TokenKind::KwExtBit)) {
             t.kind = isUnsigned ? TypeRef::Kind::UnsignedBit : TypeRef::Kind::Bit;
+            t.fixedLength = 1;
             if (Match_(TokenKind::Star)) {
                 if (Match_(TokenKind::IntegerLiteral)) {
                     t.fixedLength = static_cast<uint32_t>(current_.numericValue);
