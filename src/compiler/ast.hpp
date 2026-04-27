@@ -257,12 +257,17 @@ namespace QBC {
         std::optional<ExprPtr> initializer; // DIM x = expr (non-array only)
         bool isShared = false;
         bool isStatic = false;
+
+        // For REDIM obj(indices).member(dims): the full member-access object expression.
+        // When set, 'name' is the member field name and 'dimensions' are the new bounds.
+        ExprPtr memberObject; // optional; non-null for member-array REDIM
     };
 
     struct DimStmt final : Stmt {
         std::vector<DimDecl> decls;
         bool isRedim = false;
         bool isPreserve = false;
+        bool isRetain = false; // _RETAIN: like _PRESERVE but cannot change dimension count
 
         std::string_view NodeKind() const override {
             return "Dim";
@@ -514,6 +519,7 @@ namespace QBC {
         struct DimensionSpec {
             int64_t lower = 0;
             int64_t upper = 0;
+            bool lowerExplicit = false; // true when "lower TO upper" form was written
         };
 
         std::vector<DimensionSpec> dimensions;
@@ -654,7 +660,16 @@ namespace QBC {
     };
 
     struct EraseStmt final : Stmt {
-        std::vector<std::string> arrays;
+        struct Item {
+            std::string name;       // base array name (or scalar variable)
+            ExprPtr index;          // optional: subscript for obj(idx).member — null if absent
+            std::string member;     // optional: member field name (for obj.member or obj(idx).member)
+            // For multi-level member chains (e.g. ERASE a(0).Boards(1).Grid):
+            // memberObject holds the parent chain expression; member holds the leaf name.
+            // When set, name/index are unused for code generation.
+            ExprPtr memberObject;
+        };
+        std::vector<Item> arrays;
 
         std::string_view NodeKind() const override {
             return "Erase";

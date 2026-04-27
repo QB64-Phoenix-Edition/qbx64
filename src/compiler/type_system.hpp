@@ -353,8 +353,16 @@ namespace QBC {
 
     inline const UserTypeField *UserTypeInfo::FindField(std::string_view fname) const {
         for (const UserTypeField &field : fields) {
-            if (field.name == fname) {
-                return &field;
+            if (field.name.size() == fname.size()) {
+                bool match = true;
+                for (std::size_t i = 0; i < field.name.size(); ++i) {
+                    if (std::toupper(static_cast<unsigned char>(field.name[i])) !=
+                        std::toupper(static_cast<unsigned char>(fname[i]))) {
+                        match = false;
+                        break;
+                    }
+                }
+                if (match) { return &field; }
             }
         }
         return nullptr;

@@ -240,7 +240,7 @@ namespace QBC {
 
     void __qb64pe_init_fixed(String *s, intptr_t len) {
         if (s)
-            *s = String(std::string((size_t)len, ' '));
+            *s = String(std::string((size_t)len, '\0'));
     }
 
     void __qb64pe_assign_fixed(String *target, intptr_t length, const String &source) {

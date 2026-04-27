@@ -90,6 +90,7 @@ namespace QBC {
         // For variables
         bool isShared = false;
         bool isStatic = false;
+        bool isDynamic = false; // true for REDIM-declared arrays (ERASE deallocates)
 
         Symbol() = default;
 

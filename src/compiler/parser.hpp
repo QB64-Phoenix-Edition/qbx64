@@ -320,28 +320,128 @@ namespace QBC {
             return decl;
         }
 
-        if (Match_(TokenKind::LParen)) {
-            if (Check_(TokenKind::RParen)) {
+        // Helper: parse a comma-separated list of (optional lower TO) upper expressions.
+        auto parseDimSpecs = [&](std::vector<DimDecl::DimSpec> &specs) {
+            do {
                 DimDecl::DimSpec spec;
-                auto zero = std::make_unique<IntLiteralExpr>();
-                zero->location = Peek_().location;
-                zero->value = 0;
-                spec.upper = std::move(zero);
-                decl.dimensions.push_back(std::move(spec));
-            } else {
-                do {
-                    DimDecl::DimSpec spec;
-                    ExprPtr first = ParseExpr_();
-                    if (Match_(TokenKind::KwTo)) {
-                        spec.lower = std::move(first);
-                        spec.upper = ParseExpr_();
-                    } else {
-                        spec.upper = std::move(first);
+                ExprPtr first = ParseExpr_();
+                if (Match_(TokenKind::KwTo)) {
+                    spec.lower = std::move(first);
+                    spec.upper = ParseExpr_();
+                } else {
+                    spec.upper = std::move(first);
+                }
+                specs.push_back(std::move(spec));
+            } while (Match_(TokenKind::Comma));
+        };
+
+        // For REDIM, handle multi-level member chain: name(idx1).m1(idx2).m2(newdims)
+        // Strategy: build an ExprPtr chain incrementally.  After each (args) block, if the
+        // next token is '.', the args were subscripts (chain continues); otherwise they are
+        // the new dimension specs (end of chain).
+        if (isRedim) {
+            ExprPtr chain;
+
+            if (Check_(TokenKind::Dot)) {
+                // Scalar.member case: no subscript for the base.
+                auto v = std::make_unique<VariableExpr>();
+                v->location = nameTok.location;
+                v->name = decl.name;
+                chain = std::move(v);
+            } else if (Match_(TokenKind::LParen)) {
+                // Parse (args) for the base.
+                std::vector<DimDecl::DimSpec> parsedArgs;
+                if (!Check_(TokenKind::RParen)) {
+                    parseDimSpecs(parsedArgs);
+                }
+                Expect_(TokenKind::RParen, "expected ')' after DIM/REDIM bounds");
+
+                if (Check_(TokenKind::Dot)) {
+                    // args were subscripts; start chain as IndexExpr(name, args)
+                    auto idxExpr = std::make_unique<IndexExpr>();
+                    idxExpr->location = nameTok.location;
+                    idxExpr->name = decl.name;
+                    for (DimDecl::DimSpec &spec : parsedArgs) {
+                        idxExpr->indices.push_back(std::move(spec.upper));
                     }
-                    decl.dimensions.push_back(std::move(spec));
-                } while (Match_(TokenKind::Comma));
+                    chain = std::move(idxExpr);
+                } else {
+                    // No '.' follows: parsedArgs are the new dimension specs (plain REDIM).
+                    decl.dimensions = std::move(parsedArgs);
+                    // Fall through to type parsing (no member chain).
+                    chain = nullptr; // signal: not a chain
+                }
             }
-            Expect_(TokenKind::RParen, "expected ')' after DIM bounds");
+
+            // If chain is non-null, we're in member chain mode.
+            if (chain) {
+                // Loop: consume .memberName(args) until args are final bounds (no '.' after).
+                while (Check_(TokenKind::Dot)) {
+                    Advance_(); // consume '.'
+                    Token memberTok = Peek_();
+                    if (memberTok.kind != TokenKind::Identifier && memberTok.kind != TokenKind::FunctionIdent) {
+                        sink_.Error("expected member name after '.' in REDIM", memberTok.location);
+                        return decl;
+                    }
+                    std::string memberName = Advance_().text;
+
+                    Expect_(TokenKind::LParen, "expected '(' after member name in REDIM");
+                    std::vector<DimDecl::DimSpec> parsedArgs;
+                    if (!Check_(TokenKind::RParen)) {
+                        parseDimSpecs(parsedArgs);
+                    }
+                    Expect_(TokenKind::RParen, "expected ')' after REDIM member bounds/subscript");
+
+                    if (Check_(TokenKind::Dot)) {
+                        // Chain continues: these were subscripts for memberName.
+                        auto memExpr = std::make_unique<MemberExpr>();
+                        memExpr->object = std::move(chain);
+                        memExpr->member = memberName;
+                        auto idxExpr = std::make_unique<IndexExpr>();
+                        idxExpr->object = std::move(memExpr);
+                        for (DimDecl::DimSpec &spec : parsedArgs) {
+                            idxExpr->indices.push_back(std::move(spec.upper));
+                        }
+                        chain = std::move(idxExpr);
+                    } else {
+                        // End of chain: parsedArgs are the new dimension specs.
+                        decl.memberObject = std::move(chain);
+                        decl.name = memberName;
+                        decl.dimensions = std::move(parsedArgs);
+                        // Type is inferred from the member — leave as Unknown; semantic pass fills in.
+                        return decl;
+                    }
+                }
+                // Loop exited without finding final bounds — error.
+                sink_.Error("expected member access in REDIM chain", Peek_().location);
+                return decl;
+            }
+            // chain == null: plain REDIM (dimensions already set), fall through to type parsing.
+        } else {
+            // DIM (not REDIM): parse standard array bounds.
+            if (Match_(TokenKind::LParen)) {
+                if (Check_(TokenKind::RParen)) {
+                    DimDecl::DimSpec spec;
+                    auto zero = std::make_unique<IntLiteralExpr>();
+                    zero->location = Peek_().location;
+                    zero->value = 0;
+                    spec.upper = std::move(zero);
+                    decl.dimensions.push_back(std::move(spec));
+                } else {
+                    do {
+                        DimDecl::DimSpec spec;
+                        ExprPtr first = ParseExpr_();
+                        if (Match_(TokenKind::KwTo)) {
+                            spec.lower = std::move(first);
+                            spec.upper = ParseExpr_();
+                        } else {
+                            spec.upper = std::move(first);
+                        }
+                        decl.dimensions.push_back(std::move(spec));
+                    } while (Match_(TokenKind::Comma));
+                }
+                Expect_(TokenKind::RParen, "expected ')' after DIM bounds");
+            }
         }
 
         auto inferTypeFromName = [](std::string_view name) -> TypeRef {
@@ -446,6 +546,10 @@ namespace QBC {
                 if (upper == "_PRESERVE") {
                     Advance_();
                     stmt->isPreserve = true;
+                } else if (upper == "_RETAIN") {
+                    Advance_();
+                    stmt->isPreserve = true;
+                    stmt->isRetain = true;
                 }
             }
         }
@@ -642,6 +746,18 @@ namespace QBC {
             branch.body = std::move(oneLine);
             stmt->branches.push_back(std::move(branch));
             stmt->hasSingleLineForm = true;
+            // Single-line ELSE clause: IF cond THEN stmt1 ELSE stmt2
+            if (Match_(TokenKind::KwElse)) {
+                IfBranch elseBranch;
+                auto elseBody = std::make_unique<BlockStmt>();
+                elseBody->location = Peek_().location;
+                StmtPtr es = ParseStatement_();
+                if (es) {
+                    elseBody->body.push_back(std::move(es));
+                }
+                elseBranch.body = std::move(elseBody);
+                stmt->branches.push_back(std::move(elseBranch));
+            }
         }
 
         return stmt;
@@ -1064,8 +1180,72 @@ namespace QBC {
         Token nameTok = Expect_(TokenKind::Identifier, "expected TYPE name");
         stmt->name = nameTok.text;
 
+        // Helper: parse one array subscript list into a TypeField's dimensions.
+        // Helper: extract integer constant from an expression (handles negative literals).
+        auto extractIntConst = [this](const ExprPtr &expr, const char *errMsg) -> int64_t {
+            if (auto *lit = dynamic_cast<IntLiteralExpr *>(expr.get())) {
+                return lit->value;
+            }
+            if (auto *un = dynamic_cast<UnaryExpr *>(expr.get())) {
+                if (un->op == TokenKind::Minus) {
+                    if (auto *lit = dynamic_cast<IntLiteralExpr *>(un->operand.get())) {
+                        return -lit->value;
+                    }
+                }
+            }
+            sink_.Error(errMsg, expr ? expr->location : Peek_().location);
+            return 0;
+        };
+
+        auto parseFieldDims = [this, &extractIntConst](TypeField &fld) {
+            if (Match_(TokenKind::LParen)) {
+                do {
+                    TypeField::DimensionSpec dim{};
+                    ExprPtr firstExpr = ParseExpr_();
+                    int64_t firstVal = extractIntConst(firstExpr, "TYPE array bounds must be integer literals");
+
+                    if (Match_(TokenKind::KwTo)) {
+                        dim.lower = firstVal;
+                        dim.lowerExplicit = true;
+                        ExprPtr upperExpr = ParseExpr_();
+                        dim.upper = extractIntConst(upperExpr, "TYPE array upper bound must be integer literal");
+                    } else {
+                        dim.lower = 0;
+                        dim.lowerExplicit = false;
+                        dim.upper = firstVal;
+                    }
+
+                    fld.dimensions.push_back(dim);
+                } while (Match_(TokenKind::Comma));
+                Expect_(TokenKind::RParen, "expected ')' in TYPE field array declarator");
+            }
+        };
+
         SkipNewlines_();
         while (!Check_(TokenKind::Eof) && !Check_(TokenKind::KwEnd)) {
+            // Support "AS type field1(dims), field2(dims)" AS-list form (QB64-PE 4.5+)
+            if (Match_(TokenKind::KwAs)) {
+                std::optional<TypeRef> sharedType = ParseTypeRef_();
+                do {
+                    if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent)) {
+                        sink_.Error("expected TYPE field name after AS type", Peek_().location);
+                        break;
+                    }
+                    TypeField field;
+                    field.name = Advance_().text;
+                    parseFieldDims(field);
+                    if (sharedType.has_value()) {
+                        field.type = sharedType.value();
+                    }
+                    stmt->fields.push_back(std::move(field));
+                } while (Match_(TokenKind::Comma));
+                while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon) && !Check_(TokenKind::KwEnd)) {
+                    Advance_();
+                }
+                SkipNewlines_();
+                continue;
+            }
+
             if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent)) {
                 sink_.Error("expected TYPE field name", Peek_().location);
                 SyncToNextStatement_();
@@ -1074,35 +1254,7 @@ namespace QBC {
 
             TypeField field;
             field.name = Advance_().text;
-
-            if (Match_(TokenKind::LParen)) {
-                do {
-                    TypeField::DimensionSpec dim{};
-                    ExprPtr firstExpr = ParseExpr_();
-                    auto *firstLit = dynamic_cast<IntLiteralExpr *>(firstExpr.get());
-                    if (!firstLit) {
-                        sink_.Error("TYPE array bounds must be integer literals", Peek_().location);
-                    }
-
-                    if (Match_(TokenKind::KwTo)) {
-                        dim.lower = firstLit ? firstLit->value : 0;
-                        ExprPtr upperExpr = ParseExpr_();
-                        auto *upperLit = dynamic_cast<IntLiteralExpr *>(upperExpr.get());
-                        if (!upperLit) {
-                            sink_.Error("TYPE array upper bound must be integer literal", Peek_().location);
-                            dim.upper = dim.lower;
-                        } else {
-                            dim.upper = upperLit->value;
-                        }
-                    } else {
-                        dim.lower = 0;
-                        dim.upper = firstLit ? firstLit->value : 0;
-                    }
-
-                    field.dimensions.push_back(dim);
-                } while (Match_(TokenKind::Comma));
-                Expect_(TokenKind::RParen, "expected ')' in TYPE field array declarator");
-            }
+            parseFieldDims(field);
 
             std::optional<TypeRef> ft = ParseOptionalAs_();
             if (ft.has_value()) {
@@ -1631,7 +1783,91 @@ namespace QBC {
                 sink_.Error("expected array name in ERASE", nameTok.location);
                 break;
             }
-            stmt->arrays.push_back(Advance_().text);
+            EraseStmt::Item item;
+            item.name = Advance_().text;
+
+            // Build an expression chain: name(idx1).member1(idx2).member2 ...
+            // Start with a VariableExpr for the base name.
+            ExprPtr chain;
+            {
+                auto v = std::make_unique<VariableExpr>();
+                v->location = nameTok.location;
+                v->name = item.name;
+                chain = std::move(v);
+            }
+
+            // Handle optional subscript for the base: a(idx)
+            if (Match_(TokenKind::LParen)) {
+                auto idx = std::make_unique<IndexExpr>();
+                idx->location = nameTok.location;
+                idx->name = item.name;
+                idx->indices.push_back(ParseExpr_());
+                while (Match_(TokenKind::Comma)) {
+                    idx->indices.push_back(ParseExpr_());
+                }
+                Expect_(TokenKind::RParen, "expected ')' in ERASE subscript");
+                chain = std::move(idx);
+            }
+
+            // Handle chain of .member(idx)... following, building nested expressions.
+            // When we reach a .memberLeaf with no further '.' after it, that is the target array.
+            bool inChain = false;
+            while (Check_(TokenKind::Dot)) {
+                Advance_(); // consume '.'
+                Token memberTok = Peek_();
+                if (memberTok.kind != TokenKind::Identifier && memberTok.kind != TokenKind::FunctionIdent) {
+                    break; // unexpected, stop
+                }
+                std::string memberName = Advance_().text;
+
+                // Check for subscript after member name.
+                if (Match_(TokenKind::LParen)) {
+                    auto idx2 = ParseExpr_();
+                    std::vector<ExprPtr> moreIndices;
+                    while (Match_(TokenKind::Comma)) {
+                        moreIndices.push_back(ParseExpr_());
+                    }
+                    Expect_(TokenKind::RParen, "expected ')' in ERASE member subscript");
+
+                    if (Check_(TokenKind::Dot)) {
+                        // Chain continues: build IndexExpr(MemberExpr(chain, memberName), [idx2, ...])
+                        auto memExpr = std::make_unique<MemberExpr>();
+                        memExpr->object = std::move(chain);
+                        memExpr->member = memberName;
+                        auto idxExpr = std::make_unique<IndexExpr>();
+                        idxExpr->object = std::move(memExpr);
+                        idxExpr->indices.push_back(std::move(idx2));
+                        for (auto &mi : moreIndices) {
+                            idxExpr->indices.push_back(std::move(mi));
+                        }
+                        chain = std::move(idxExpr);
+                        inChain = true;
+                    } else {
+                        // This memberName(idx) is the leaf: ERASE arr(0).member(idx) is unusual
+                        // but treat memberName as the field to erase, and its subscript is part
+                        // of the chain (erase that single element's sub-member). For now ignore idx.
+                        item.memberObject = std::move(chain);
+                        item.member = memberName;
+                        inChain = true;
+                        break;
+                    }
+                } else {
+                    // No subscript: this memberName is the leaf array to erase.
+                    item.memberObject = std::move(chain);
+                    item.member = memberName;
+                    inChain = true;
+                    break;
+                }
+            }
+
+            if (!inChain) {
+                // Simple case: ERASE arr or ERASE arr(idx) — no member access.
+                // Keep legacy item.name (already set) and item.index (not set here).
+                // The chain is either VariableExpr or IndexExpr; for backward compat,
+                // don't set memberObject when there's no member involved.
+            }
+
+            stmt->arrays.push_back(std::move(item));
         } while (Match_(TokenKind::Comma));
 
         return stmt;
@@ -1809,6 +2045,20 @@ namespace QBC {
             return stmt;
         }
 
+        // _MEMCOPY src, srcOffset, size TO dst, dstOffset
+        if (idUpper == "_MEMCOPY") {
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = "_MEMCOPY";
+            stmt->args.push_back(ParseExpr_()); // src mem block
+            if (Match_(TokenKind::Comma)) { stmt->args.push_back(ParseExpr_()); } // srcOffset
+            if (Match_(TokenKind::Comma)) { stmt->args.push_back(ParseExpr_()); } // size
+            Match_(TokenKind::KwTo);                                               // TO
+            stmt->args.push_back(ParseExpr_());                                    // dst mem block
+            if (Match_(TokenKind::Comma)) { stmt->args.push_back(ParseExpr_()); } // dstOffset
+            return stmt;
+        }
+
         if (idUpper == "NAME") {
             auto stmt = std::make_unique<CallStmt>();
             stmt->location = id.location;
@@ -1943,7 +2193,19 @@ namespace QBC {
     }
 
     inline ExprPtr Parser::ParseExpr_() {
-        return ParseExprPrec_(1);
+        ExprPtr result = ParseExprPrec_(1);
+        // Handle `expr AS type` — a type annotation / cast used in contexts like
+        // `_MEMFILL m, offset, size, 0 AS INTEGER` or DATA items.
+        if (result && Check_(TokenKind::KwAs)) {
+            Advance_(); // consume AS
+            TypeRef castType = ParseTypeRef_();
+            auto cast = std::make_unique<CastExpr>();
+            cast->location = result->location;
+            cast->targetType = std::move(castType);
+            cast->inner = std::move(result);
+            return cast;
+        }
+        return result;
     }
 
     inline ExprPtr Parser::ParseExprPrec_(int minPrec) {

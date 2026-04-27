@@ -173,6 +173,7 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::HoistDeclarations_(TranslationUnit &tu) {
+        int32_t hoistOptionBase = 0; // Track OPTION BASE as seen during hoisting pass
         for (StmtPtr &stmt : tu.statements) {
             if (!stmt) {
                 continue;
@@ -220,6 +221,11 @@ namespace QBC {
                 continue;
             }
 
+            if (auto *optBase = dynamic_cast<OptionBaseStmt *>(stmt.get())) {
+                hoistOptionBase = optBase->base;
+                continue;
+            }
+
             if (auto *typeDef = dynamic_cast<TypeDefStmt *>(stmt.get())) {
                 UserTypeInfo info;
                 info.name = typeDef->name;
@@ -232,10 +238,12 @@ namespace QBC {
                         std::vector<TypeRef::Dimension> dims;
                         dims.reserve(field.dimensions.size());
                         for (const TypeField::DimensionSpec &dim : field.dimensions) {
-                            if (dim.upper < dim.lower) {
+                            int64_t lower = dim.lowerExplicit ? dim.lower : static_cast<int64_t>(hoistOptionBase);
+                            int64_t upper = dim.upper;
+                            if (upper < lower) {
                                 sink_.Error("TYPE array upper bound must be >= lower bound", typeDef->location);
                             }
-                            dims.push_back(TypeRef::Dimension{dim.lower, dim.upper});
+                            dims.push_back(TypeRef::Dimension{lower, upper});
                         }
                         userField.type = types_.MakeArray(baseType, std::move(dims));
                     } else {
@@ -368,6 +376,21 @@ namespace QBC {
 
     inline void SemanticAnalyzer::AnalyzeDim_(DimStmt &dim) {
         for (DimDecl &decl : dim.decls) {
+            // Member-array REDIM (e.g. `REDIM item(0).Values(0 To 3)`): analyze the object
+            // expression and validate bounds, but do not create a new symbol.
+            if (decl.memberObject) {
+                AnalyzeExpr_(*decl.memberObject);
+                for (DimDecl::DimSpec &spec : decl.dimensions) {
+                    if (spec.lower.has_value() && spec.lower.value()) {
+                        AnalyzeExpr_(*spec.lower.value());
+                    }
+                    if (spec.upper) {
+                        AnalyzeExpr_(*spec.upper);
+                    }
+                }
+                continue;
+            }
+
             if ((decl.type.kind == TypeRef::Kind::FixedString || decl.type.kind == TypeRef::Kind::Bit || decl.type.kind == TypeRef::Kind::UnsignedBit) &&
                 decl.type.fixedLength == 0 && !decl.type.fixedLengthName.empty()) {
                 int64_t resolvedLength = 0;
@@ -405,18 +428,61 @@ namespace QBC {
                 for (DimDecl::DimSpec &spec : decl.dimensions) {
                     int64_t lower = optionBase_;
                     int64_t upper = 0;
+                    bool lowerKnown = false;
+                    bool upperKnown = false;
+
+                    // Helper: evaluate a simple constant expression (literal or unary minus of literal).
+                    auto tryEvalConstInt = [](const Expr *e, int64_t &out) -> bool {
+                        if (!e) {
+                            return false;
+                        }
+                        if (auto *lit = dynamic_cast<const IntLiteralExpr *>(e)) {
+                            out = lit->value;
+                            return true;
+                        }
+                        if (auto *un = dynamic_cast<const UnaryExpr *>(e)) {
+                            if (un->op == TokenKind::Minus) {
+                                if (auto *lit = dynamic_cast<const IntLiteralExpr *>(un->operand.get())) {
+                                    out = -lit->value;
+                                    return true;
+                                }
+                            }
+                        }
+                        return false;
+                    };
+
                     if (spec.lower.has_value() && spec.lower.value()) {
                         AnalyzeExpr_(*spec.lower.value());
-                        if (auto *lit = dynamic_cast<IntLiteralExpr *>(spec.lower.value().get())) {
-                            lower = lit->value;
+                        lowerKnown = tryEvalConstInt(spec.lower.value().get(), lower);
+                        if (!lowerKnown) {
+                            if (auto *lit = dynamic_cast<IntLiteralExpr *>(spec.lower.value().get())) {
+                                lower = lit->value;
+                                lowerKnown = true;
+                            }
                         }
+                    } else {
+                        lowerKnown = true; // defaults to optionBase_ which is known
                     }
                     if (spec.upper) {
                         AnalyzeExpr_(*spec.upper);
-                        if (auto *lit = dynamic_cast<IntLiteralExpr *>(spec.upper.get())) {
-                            upper = lit->value;
+                        upperKnown = tryEvalConstInt(spec.upper.get(), upper);
+                        if (!upperKnown) {
+                            if (auto *lit = dynamic_cast<IntLiteralExpr *>(spec.upper.get())) {
+                                upper = lit->value;
+                                upperKnown = true;
+                            }
                         }
                     }
+
+                    if (lowerKnown && upperKnown && upper < lower) {
+                        // If lower was implicit (OPTION BASE) and result is invalid, silently fall back to 0.
+                        if (!spec.lower.has_value() || !spec.lower.value()) {
+                            lower = 0;
+                        } else {
+                            sink_.Error("Invalid array bounds", spec.upper ? spec.upper->location : dim.location);
+                        }
+                    }
+
                     dims.push_back(TypeRef::Dimension{lower, upper});
                 }
                 type = types_.MakeArray(type, std::move(dims));
@@ -431,6 +497,7 @@ namespace QBC {
                     }
                     Symbol symbol(SymbolKind::Array, decl.name, type, dim.location);
                     symbol.isStatic = false;
+                    symbol.isDynamic = true;
                     symbol.isShared = decl.isShared;
                     if (!symbols_.Declare(std::move(symbol))) {
                         sink_.Error("Duplicate variable declaration: " + decl.name, dim.location);
@@ -452,9 +519,15 @@ namespace QBC {
                         const std::vector<TypeRef::Dimension> &oldDims = existing->type->dimensions;
                         const std::vector<TypeRef::Dimension> &newDims = type->dimensions;
                         if (oldDims.size() != newDims.size()) {
-                            sink_.Error("REDIM _PRESERVE cannot change number of dimensions", dim.location);
+                            if (dim.isRetain) {
+                                sink_.Error("Cannot change the number of elements an array has!", dim.location);
+                            } else {
+                                sink_.Error("REDIM _PRESERVE cannot change number of dimensions", dim.location);
+                            }
                             preserveCompatible = false;
-                        } else if (!oldDims.empty()) {
+                        } else if (!oldDims.empty() && !dim.isRetain) {
+                            // _PRESERVE: only upper bound of last dimension can change.
+                            // _RETAIN: any dimension bounds can change — skip these checks.
                             const std::size_t last = oldDims.size() - 1;
                             for (std::size_t i = 0; i < oldDims.size(); ++i) {
                                 if (i < last) {
@@ -464,11 +537,8 @@ namespace QBC {
                                         break;
                                     }
                                 } else {
-                                    if (oldDims[i].lower != newDims[i].lower) {
-                                        sink_.Error("REDIM _PRESERVE cannot change lower bound of last dimension", dim.location);
-                                        preserveCompatible = false;
-                                        break;
-                                    }
+                                    // QB64-PE allows lower bound to change for the last dimension
+                                    // when using _PRESERVE: elements are mapped by relative position.
                                 }
                             }
                         }
@@ -478,6 +548,7 @@ namespace QBC {
                         continue;
                     }
                     existing->type = type;
+                    existing->isDynamic = true;
                 }
             } else {
                 Symbol symbol(decl.dimensions.empty() ? SymbolKind::Variable : SymbolKind::Array, decl.name, type, dim.location);
@@ -644,10 +715,9 @@ namespace QBC {
                 continue;
             }
 
-            const ParamSpec &param = symbol->params[i];
-            if (!param.byVal && !CheckLvalue_(*arg)) {
-                sink_.Error("BYREF argument must be assignable expression", arg->location);
-            }
+            // QB64-PE allows passing literals/expressions to BYREF params (creates an implicit temp copy).
+            // The code generator handles this transparently.
+            (void)symbol;
         }
 
         if (!symbol) {
@@ -671,8 +741,23 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeErase_(EraseStmt &eraseStmt) {
-        for (const std::string &arrayName : eraseStmt.arrays) {
-            Symbol *symbol = symbols_.Lookup(arrayName);
+        for (EraseStmt::Item &item : eraseStmt.arrays) {
+            if (item.memberObject) {
+                // Deep member ERASE: analyze the chain expression to populate types.
+                AnalyzeExpr_(*item.memberObject);
+                continue;
+            }
+            if (item.index) {
+                AnalyzeExpr_(*item.index);
+            }
+            if (!item.member.empty()) {
+                Symbol *symbol = symbols_.Lookup(item.name);
+                if (!symbol) {
+                    sink_.Error("ERASE requires an existing array", eraseStmt.location);
+                }
+                continue;
+            }
+            Symbol *symbol = symbols_.Lookup(item.name);
             if (!symbol || symbol->kind != SymbolKind::Array) {
                 sink_.Error("ERASE requires an existing array", eraseStmt.location);
             }
@@ -820,6 +905,12 @@ namespace QBC {
         for (TypeField &field : td.fields) {
             if (field.type.kind == TypeRef::Kind::Unknown) {
                 sink_.Error("TYPE field missing type", td.location);
+            }
+            // Apply OPTION BASE to TYPE field array dimensions with implicit lower bound.
+            for (TypeField::DimensionSpec &dim : field.dimensions) {
+                if (!dim.lowerExplicit) {
+                    dim.lower = optionBase_;
+                }
             }
         }
     }
@@ -985,6 +1076,12 @@ namespace QBC {
             AnalyzeIndex_(*idx);
         } else if (auto *mem = dynamic_cast<MemberExpr *>(&expr)) {
             AnalyzeMember_(*mem);
+        } else if (auto *cast = dynamic_cast<CastExpr *>(&expr)) {
+            // expr AS type — user-supplied type annotation or cast
+            if (cast->inner) {
+                AnalyzeExpr_(*cast->inner);
+            }
+            cast->type = types_.Intern(cast->targetType);
         }
     }
 
@@ -1110,6 +1207,19 @@ namespace QBC {
             return;
         }
 
+        if (upper == "_OFFSET" && call.args.size() == 1) {
+            AnalyzeExpr_(*call.args[0]);
+            call.type = BuiltinType::MakeBuiltin(TypeRef::Kind::UnsignedInteger64);
+            return;
+        }
+
+        // _MEM(expr) — create a mem block descriptor for a variable/array
+        if (upper == "_MEM" && call.args.size() == 1) {
+            AnalyzeExpr_(*call.args[0]);
+            call.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Mem);
+            return;
+        }
+
         Symbol *symbol = symbols_.LookupSubOrFunction(call.name);
 
         for (size_t i = 0; i < call.args.size(); ++i) {
@@ -1122,10 +1232,8 @@ namespace QBC {
                 continue;
             }
 
-            const ParamSpec &param = symbol->params[i];
-            if (!param.byVal && !CheckLvalue_(*arg)) {
-                sink_.Error("BYREF argument must be assignable expression", arg->location);
-            }
+            // QB64-PE allows passing literals/expressions to BYREF params (creates an implicit temp copy).
+            (void)symbol;
         }
         if (upper == "_EMBEDDED$") {
             call.type = BuiltinType::String();
@@ -1295,6 +1403,29 @@ namespace QBC {
         if (objectType->IsArray() && objectType->elementType) {
             objectType = objectType->elementType;
         }
+
+        // Handle _MEM type member access: .SIZE, .ELEMENTSIZE, .OFFSET, .TYPE
+        if (objectType->kind == TypeRef::Kind::Mem) {
+            std::string upper = mem.member;
+            for (char &ch : upper) {
+                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            }
+            if (upper == "SIZE" || upper == "ELEMENTSIZE") {
+                mem.member = (upper == "SIZE") ? "size" : "elementsize";
+                mem.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Integer64);
+            } else if (upper == "OFFSET") {
+                mem.member = "offset";
+                mem.type = BuiltinType::MakeBuiltin(TypeRef::Kind::UnsignedInteger64);
+            } else if (upper == "TYPE") {
+                mem.member = "type";
+                mem.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Long);
+            } else {
+                sink_.Error("Unknown _MEM field: " + mem.member, mem.location);
+                mem.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Long);
+            }
+            return;
+        }
+
         if (!objectType->IsUserType()) {
             sink_.Error("Member access on non-UDT value", mem.location);
             return;
@@ -1305,6 +1436,7 @@ namespace QBC {
             return;
         }
         if (const UserTypeField *field = userType->FindField(mem.member)) {
+            mem.member = field->name; // normalize to declared case
             mem.type = field->type;
         } else {
             sink_.Error("Unknown TYPE field " + mem.member, mem.location);

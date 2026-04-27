@@ -6,12 +6,12 @@ DIM SHARED FailCount AS LONG
 
 TYPE MultiArrays
     Prefix AS LONG
-    A( 1 To 3) AS INTEGER
+    A(1 To 3) AS INTEGER
     Flag AS _UNSIGNED _BYTE
-    B( - 1 To 1 , 2 To 3) AS LONG
+    B(-1 To 1, 2 To 3) AS LONG
     Tail AS LONG
-    C( 0 To 1 , 0 To 1 , 0 To 1) AS _BYTE
-    S( 2) AS STRING * 5
+    C(0 To 1, 0 To 1, 0 To 1) AS _BYTE
+    S(2) AS STRING * 5
 END TYPE
 
 DIM x(0) AS MultiArrays
@@ -54,20 +54,20 @@ CheckTrue "layout order 3", _OFFSET(x(0).B) > _OFFSET(x(0).Flag)
 CheckTrue "layout order 4", _OFFSET(x(0).Tail) > _OFFSET(x(0).B)
 CheckTrue "layout order 5", _OFFSET(x(0).C) > _OFFSET(x(0).Tail)
 
-ERASE x ( 0 ) . B
+ERASE x(0).B
 CheckTrue "Erase member keeps prefix", x(0).Prefix = 1000
 CheckTrue "Erase member keeps A", x(0).A(2) = 20
 CheckTrue "Erase member zeroes B", x(0).B(-1, 2) = 0 AND x(0).B(1, 3) = 0
 CheckTrue "Erase member keeps tail", x(0).Tail = 3000
 CheckTrue "Erase member keeps C", x(0).C(1, 1, 1) = 7
 
-x ( 0 ) . S ( 0 ) = "hello"
-ERASE x ( 0 ) . S
-CheckTrue "Erase member sets fixed string to 0s", x().s(0) = STRING$(5, 0)
+x(0).S(0) = "hello"
+ERASE x(0).S
+CheckTrue "Erase member sets fixed string to 0s", x(0).S(0) = STRING$(5, 0)
 
-x ( 0 ) . S ( 0 ) = "hello"
+x(0).S(0) = "hello"
 ERASE x
-CheckTrue "Erase array sets nested fixed string to 0s", x().s(0) = STRING$(5, 0)
+CheckTrue "Erase array sets nested fixed string to 0s", x(0).S(0) = STRING$(5, 0)
 
 FinishTest
 'sleep
