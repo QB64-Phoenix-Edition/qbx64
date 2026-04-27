@@ -70,6 +70,7 @@ namespace QBC {
         KwChdir,
         KwCircle,
         KwClear,
+        KwCls,
         KwClose,
         KwColor,
         KwCommon,
@@ -108,6 +109,7 @@ namespace QBC {
         KwLet,
         KwLine,
         KwLocal,
+        KwLocate,
         KwLock,
         KwLong,
         KwLoop,
@@ -327,6 +329,8 @@ namespace QBC {
             return "KwCircle";
         case TokenKind::KwClear:
             return "KwClear";
+        case TokenKind::KwCls:
+            return "KwCls";
         case TokenKind::KwClose:
             return "KwClose";
         case TokenKind::KwColor:
@@ -403,6 +407,8 @@ namespace QBC {
             return "KwLine";
         case TokenKind::KwLocal:
             return "KwLocal";
+        case TokenKind::KwLocate:
+            return "KwLocate";
         case TokenKind::KwLock:
             return "KwLock";
         case TokenKind::KwLong:

@@ -100,6 +100,12 @@ namespace QBC {
         StmtPtr ParseSystemLike();
         StmtPtr ParseMetaDefine();
         StmtPtr ParseKeywordCallStmt(std::string name);
+        // Slurp all tokens until EOL — for complex-syntax statements whose full AST
+        // is not yet implemented (CIRCLE, PSET, _PUTIMAGE, etc.).
+        StmtPtr ParseOpaqueStmt(std::string name);
+        StmtPtr ParseGosub();
+        StmtPtr ParseReturn();
+        StmtPtr ParseLet();
 
         // ── Expression parsers (precedence climbing) ──────────────────────────────
         ExprPtr ParseExpr();
@@ -221,6 +227,8 @@ namespace QBC {
             return ParseOption();
         case TokenKind::KwPrint:
             return ParsePrint();
+        case TokenKind::KwBeep:
+            return ParseKeywordCallStmt("BEEP");
         case TokenKind::KwExtEcho:
             return ParseEcho();
         case TokenKind::KwInput:
@@ -247,6 +255,10 @@ namespace QBC {
             return ParseOpen();
         case TokenKind::KwClose:
             return ParseClose();
+        case TokenKind::KwLine:
+            return ParseLine();
+        case TokenKind::KwCls:
+            return ParseKeywordCallStmt("CLS");
         case TokenKind::KwGoto:
             return ParseGoto();
         case TokenKind::KwOn:
@@ -275,6 +287,8 @@ namespace QBC {
             return ParseCall();
         case TokenKind::KwScreen:
             return ParseKeywordCallStmt("SCREEN");
+        case TokenKind::KwSound:
+            return ParseKeywordCallStmt("SOUND");
         case TokenKind::KwColor:
             return ParseKeywordCallStmt("COLOR");
         case TokenKind::KwExtDest:
@@ -288,6 +302,84 @@ namespace QBC {
         case TokenKind::KwSystem:
         case TokenKind::KwEnd:
             return ParseSystemLike();
+        // ── Simple statement keywords (comma-separated expression args) ──────────
+        case TokenKind::KwSleep:
+            return ParseKeywordCallStmt("SLEEP");
+        case TokenKind::KwRandomize:
+            return ParseKeywordCallStmt("RANDOMIZE");
+        case TokenKind::KwShell:
+            return ParseKeywordCallStmt("SHELL");
+        case TokenKind::KwWidth:
+            return ParseKeywordCallStmt("WIDTH");
+        case TokenKind::KwPcopy:
+            return ParseKeywordCallStmt("PCOPY");
+        case TokenKind::KwKill:
+            return ParseKeywordCallStmt("KILL");
+        case TokenKind::KwMkdir:
+            return ParseKeywordCallStmt("MKDIR");
+        case TokenKind::KwRmdir:
+            return ParseKeywordCallStmt("RMDIR");
+        case TokenKind::KwChdir:
+            return ParseKeywordCallStmt("CHDIR");
+        case TokenKind::KwPoke:
+            return ParseKeywordCallStmt("POKE");
+        case TokenKind::KwOut:
+            return ParseKeywordCallStmt("OUT");
+        case TokenKind::KwRun:
+            return ParseKeywordCallStmt("RUN");
+        case TokenKind::KwPlay:
+            return ParseKeywordCallStmt("PLAY");
+        case TokenKind::KwWrite:
+            return ParseKeywordCallStmt("WRITE");
+        case TokenKind::KwStop:
+            return ParseKeywordCallStmt("STOP");
+        case TokenKind::KwSeek:
+            return ParseKeywordCallStmt("SEEK");
+        case TokenKind::KwLock:
+            return ParseKeywordCallStmt("LOCK");
+        case TokenKind::KwUnlock:
+            return ParseKeywordCallStmt("UNLOCK");
+        case TokenKind::KwEnviron:
+            return ParseKeywordCallStmt("ENVIRON");
+        case TokenKind::KwField:
+            return ParseKeywordCallStmt("FIELD");
+        // LET is just a syntactic prefix before an assignment.
+        case TokenKind::KwLet:
+            return ParseLet();
+        // GOSUB / RETURN use dedicated AST nodes.
+        case TokenKind::KwGosub:
+            return ParseGosub();
+        case TokenKind::KwReturn:
+            return ParseReturn();
+        // ── Complex / coordinate-syntax keywords (opaque token slurp for now) ───
+        case TokenKind::KwCircle:
+            return ParseOpaqueStmt("CIRCLE");
+        case TokenKind::KwDraw:
+            return ParseOpaqueStmt("DRAW");
+        case TokenKind::KwPaint:
+            return ParseOpaqueStmt("PAINT");
+        case TokenKind::KwPset:
+            return ParseOpaqueStmt("PSET");
+        case TokenKind::KwPreset:
+            return ParseOpaqueStmt("PRESET");
+        case TokenKind::KwView:
+            return ParseOpaqueStmt("VIEW");
+        case TokenKind::KwWindow:
+            return ParseOpaqueStmt("WINDOW");
+        case TokenKind::KwPalette:
+            return ParseOpaqueStmt("PALETTE");
+        case TokenKind::KwPen:
+            return ParseOpaqueStmt("PEN");
+        case TokenKind::KwLocate:
+            return ParseOpaqueStmt("LOCATE");
+        case TokenKind::KwLset:
+            return ParseOpaqueStmt("LSET");
+        case TokenKind::KwRset:
+            return ParseOpaqueStmt("RSET");
+        case TokenKind::KwMid:
+            return ParseOpaqueStmt("MID$");
+        case TokenKind::KwExtPutImage:
+            return ParseOpaqueStmt("_PUTIMAGE");
         default:
             return ParseAssignOrCall();
         }
@@ -2104,6 +2196,49 @@ namespace QBC {
             } while (Match(TokenKind::Comma));
         }
         return stmt;
+    }
+
+    inline StmtPtr Parser::ParseOpaqueStmt(std::string name) {
+        // TODO: parse full syntax for this statement (e.g. CIRCLE, PSET, _PUTIMAGE).
+        // For now, slurp all tokens until end-of-statement so the rest of the parse
+        // is not disrupted.
+        Token start = Advance();
+        auto stmt = std::make_unique<CallStmt>();
+        stmt->location = start.location;
+        stmt->name = std::move(name);
+        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+            Advance();
+        }
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseGosub() {
+        Token start = Advance(); // consume GOSUB
+        auto stmt = std::make_unique<GosubStmt>();
+        stmt->location = start.location;
+        Token targetTok = Peek();
+        if (targetTok.kind == TokenKind::IntegerLiteral || targetTok.kind == TokenKind::Identifier || targetTok.kind == TokenKind::FunctionIdent) {
+            stmt->label = Advance().text;
+        } else {
+            sink.Error("expected label or line number after GOSUB", targetTok.location);
+        }
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseReturn() {
+        Token start = Advance(); // consume RETURN
+        auto stmt = std::make_unique<ReturnStmt>();
+        stmt->location = start.location;
+        Token next = Peek();
+        if (next.kind == TokenKind::IntegerLiteral || next.kind == TokenKind::Identifier || next.kind == TokenKind::FunctionIdent) {
+            stmt->label = Advance().text;
+        }
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseLet() {
+        Advance(); // consume LET
+        return ParseAssignOrCall();
     }
 
     inline StmtPtr Parser::ParseKeywordCallStmt(std::string name) {
