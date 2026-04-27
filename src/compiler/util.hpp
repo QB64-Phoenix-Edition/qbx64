@@ -174,6 +174,75 @@ namespace Util {
         return result;
     }
 
+    [[nodiscard]] static inline bool ParseInt32(std::string_view text, int32_t &value) {
+        std::string s;
+        s.reserve(text.size());
+        for (char c : text) {
+            if (!std::isspace(static_cast<unsigned char>(c))) {
+                s.push_back(ToUpper(c));
+            }
+        }
+        if (s.empty()) {
+            return false;
+        }
+
+        int sign = 1;
+        if (s[0] == '+' || s[0] == '-') {
+            sign = (s[0] == '-') ? -1 : 1;
+            s.erase(s.begin());
+        }
+        if (s.empty()) {
+            return false;
+        }
+
+        int base = 10;
+        std::size_t pos = 0;
+        if (s.rfind("&H", 0) == 0 || s.rfind("0X", 0) == 0) {
+            base = 16;
+            pos = 2;
+        } else if (s.rfind("&O", 0) == 0) {
+            base = 8;
+            pos = 2;
+        } else if (s.rfind("&B", 0) == 0) {
+            base = 2;
+            pos = 2;
+        }
+
+        if (pos >= s.size()) {
+            return false;
+        }
+
+        int64_t parsed = 0;
+        for (; pos < s.size(); ++pos) {
+            char ch = s[pos];
+            int digit = -1;
+            if (ch >= '0' && ch <= '9') {
+                digit = ch - '0';
+            } else if (ch >= 'A' && ch <= 'F') {
+                digit = 10 + (ch - 'A');
+            }
+            if (digit < 0 || digit >= base) {
+                return false;
+            }
+            parsed = parsed * base + digit;
+            if (parsed > static_cast<int64_t>(INT32_MAX) + 1) {
+                return false;
+            }
+        }
+
+        if (sign < 0) {
+            parsed = -parsed;
+            if (parsed < INT32_MIN) {
+                return false;
+            }
+        } else if (parsed > INT32_MAX) {
+            return false;
+        }
+
+        value = static_cast<int32_t>(parsed);
+        return true;
+    }
+
     [[nodiscard]] static inline constexpr std::string_view TrimSuffix(std::string_view s, std::string_view suffix) noexcept {
         return s.ends_with(suffix) ? s.substr(0, s.size() - suffix.size()) : s;
     }

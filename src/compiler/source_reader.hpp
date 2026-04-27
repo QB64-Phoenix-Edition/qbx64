@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "util.hpp"
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -351,61 +352,9 @@ namespace QBC {
             pendingStaticProcedurePrefix = false;
         }
 
-        static bool ParseInt(const std::string &text, int32_t &outValue) {
-            std::string s;
-            for (char c : text) {
-                if (!std::isspace(static_cast<unsigned char>(c))) {
-                    s.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(c))));
-                }
-            }
-            if (s.empty()) {
-                return false;
-            }
-
-            int sign = 1;
-            if (s[0] == '+' || s[0] == '-') {
-                sign = (s[0] == '-') ? -1 : 1;
-                s.erase(s.begin());
-            }
-            if (s.empty()) {
-                return false;
-            }
-
-            int base = 10;
-            std::size_t pos = 0;
-            if (s.rfind("&H", 0) == 0 || s.rfind("0X", 0) == 0) {
-                base = 16;
-                pos = 2;
-            } else if (s.rfind("&O", 0) == 0) {
-                base = 8;
-                pos = 2;
-            }
-
-            int64_t value = 0;
-            if (pos >= s.size()) {
-                return false;
-            }
-            for (; pos < s.size(); ++pos) {
-                char ch = s[pos];
-                int digit = -1;
-                if (ch >= '0' && ch <= '9') {
-                    digit = ch - '0';
-                } else if (ch >= 'A' && ch <= 'F') {
-                    digit = 10 + (ch - 'A');
-                }
-                if (digit < 0 || digit >= base) {
-                    return false;
-                }
-                value = value * base + digit;
-            }
-
-            outValue = static_cast<int32_t>(value * sign);
-            return true;
-        }
-
         int32_t GetSymbolId(const std::string &name) {
             int32_t n = 0;
-            if (ParseInt(name, n)) {
+            if (Util::ParseInt32(name, n)) {
                 return n;
             }
 
@@ -478,7 +427,7 @@ namespace QBC {
                 }
 
                 int32_t maybeToken = 0;
-                bool hasNewToken = ParseInt(item, maybeToken);
+                bool hasNewToken = Util::ParseInt32(item, maybeToken);
                 if (hasNewToken) {
                     tokenId = maybeToken;
                     std::string lenOrRule;
@@ -486,7 +435,7 @@ namespace QBC {
                         break;
                     }
                     int32_t maybeLen = 0;
-                    if (ParseInt(lenOrRule, maybeLen)) {
+                    if (Util::ParseInt32(lenOrRule, maybeLen)) {
                         tokenLen = maybeLen;
                         if (!readItem(item)) {
                             break;
@@ -1410,7 +1359,7 @@ namespace QBC {
             if (!param.empty() && param[0] == '$') {
                 tagType = 3; // rel stack
                 int32_t v = 0;
-                if (ParseInt(param.substr(1), v)) {
+                if (Util::ParseInt32(param.substr(1), v)) {
                     tagParam = v;
                     prefixLen = (colon == std::string::npos) ? 0 : colon;
                 } else {
@@ -1419,7 +1368,7 @@ namespace QBC {
             } else {
                 tagType = 4; // abs stack
                 int32_t v = 0;
-                if (ParseInt(param, v)) {
+                if (Util::ParseInt32(param, v)) {
                     tagParam = v;
                     prefixLen = (colon == std::string::npos) ? 0 : colon;
                 } else {
@@ -1472,7 +1421,7 @@ namespace QBC {
                     continue;
                 }
                 int32_t id = 0;
-                if (!ParseInt(opt, id)) {
+                if (!Util::ParseInt32(opt, id)) {
                     id = GetSymbolId(opt);
                 }
                 if (actual == id) {

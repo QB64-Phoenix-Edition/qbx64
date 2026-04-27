@@ -4,6 +4,7 @@
 #pragma once
 
 #include "diagnostics.hpp"
+#include "util.hpp"
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -176,34 +177,11 @@ namespace QBC {
         }
 
         static std::string Trim(std::string_view text) {
-            size_t b = 0;
-            size_t e = text.size();
-            while (b < e && std::isspace(static_cast<unsigned char>(text[b]))) {
-                ++b;
-            }
-            while (e > b && std::isspace(static_cast<unsigned char>(text[e - 1]))) {
-                --e;
-            }
-            return std::string(text.substr(b, e - b));
+            return std::string(Util::Trim(text));
         }
 
         static std::string ToUpper(std::string text) {
-            std::transform(text.begin(), text.end(), text.begin(), [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
-            return text;
-        }
-
-        static bool ParseInt(std::string_view text, int32_t &value) {
-            std::string trimmed = Trim(text);
-            if (trimmed.empty()) {
-                return false;
-            }
-            char *end = nullptr;
-            long parsed = std::strtol(trimmed.c_str(), &end, 10);
-            if (end == nullptr || *end != '\0') {
-                return false;
-            }
-            value = static_cast<int32_t>(parsed);
-            return true;
+            return Util::ToUpper(std::move(text));
         }
 
         static bool StartsWithKeyword(const std::string &lineUpper, const char *kw) {
@@ -660,7 +638,7 @@ namespace QBC {
                 return 0;
             }
             int32_t parsed = 0;
-            if (ParseInt(token, parsed)) {
+            if (Util::ParseInt32(token, parsed)) {
                 return parsed;
             }
             auto it = defines.find(token);
@@ -894,7 +872,7 @@ namespace QBC {
                     return;
                 }
                 int32_t value = 0;
-                if (!ParseInt(valueText, value)) {
+                if (!Util::ParseInt32(valueText, value)) {
                     sink.Error("$LET value must be an integer", SourceLocation{filename, lineNo, 1});
                     return;
                 }
