@@ -144,6 +144,15 @@ namespace Util {
         return (first < last) ? std::string_view(first, static_cast<size_t>(last - first)) : std::string_view{};
     }
 
+    [[nodiscard]] static inline std::string TrimCopy(std::string_view sv) {
+        std::string_view trimmed = Trim(sv);
+        return std::string(trimmed.data(), trimmed.size());
+    }
+
+    [[nodiscard]] static inline std::string TrimCopy(const std::string &s) {
+        return TrimCopy(std::string_view(s));
+    }
+
     static inline void ToUpperInPlace(std::string &s) {
         std::transform(s.begin(), s.end(), s.begin(), static_cast<char (*)(char)>(ToUpper));
     }
@@ -451,6 +460,28 @@ namespace Util {
         } catch (...) {
             return std::string(path);
         }
+    }
+
+    /// Canonicalize and normalize a filesystem path with weakly_canonical fallback.
+    [[nodiscard]] inline std::string NormalizePath(const std::filesystem::path &path) noexcept {
+        std::error_code ec;
+        std::filesystem::path normalized = std::filesystem::weakly_canonical(path, ec);
+        if (ec) {
+            normalized = path.lexically_normal();
+        }
+        return normalized.string();
+    }
+
+    /// Resolve in-memory/relative inputs to a stable absolute virtual source path.
+    [[nodiscard]] inline std::filesystem::path ResolveVirtualPath(std::string_view filename) noexcept {
+        std::filesystem::path path = std::filesystem::path(std::string(filename));
+        if (path.empty() || path == "<stdin>") {
+            return std::filesystem::current_path() / "__memory__.bas";
+        }
+        if (path.is_absolute()) {
+            return path.lexically_normal();
+        }
+        return (std::filesystem::current_path() / path).lexically_normal();
     }
 
     // ==========================================================================
