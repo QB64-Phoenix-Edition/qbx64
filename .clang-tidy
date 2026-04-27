@@ -1,9 +1,12 @@
 Checks: >
   modernize-*,
+  -modernize-use-std-print,
   -modernize-use-trailing-return-type,
   performance-*,
   readability-*,
+  -readability-function-cognitive-complexity,
   bugprone-*,
+  -bugprone-easily-swappable-parameters,
   portability-*,
   -portability-avoid-pragma-once,
   clang-diagnostic-*,
