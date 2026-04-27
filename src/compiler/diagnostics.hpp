@@ -92,30 +92,30 @@ namespace QBC {
         }
 
         bool HasErrors() const {
-            return errorCount_ > 0;
+            return errorCount > 0;
         }
 
         bool HasWarnings() const {
-            return warningCount_ > 0;
+            return warningCount > 0;
         }
 
         int32_t ErrorCount() const {
-            return errorCount_;
+            return errorCount;
         }
 
         int32_t WarningCount() const {
-            return warningCount_;
+            return warningCount;
         }
 
       protected:
-        int32_t errorCount_ = 0;
-        int32_t warningCount_ = 0;
+                int32_t errorCount = 0;
+                int32_t warningCount = 0;
 
         void TrackCounts(const Diagnostic &d) {
             if (d.severity == DiagnosticSeverity::Error || d.severity == DiagnosticSeverity::FatalError)
-                ++errorCount_;
+                ++errorCount;
             if (d.severity == DiagnosticSeverity::Warning)
-                ++warningCount_;
+                ++warningCount;
         }
     };
 
@@ -157,8 +157,8 @@ namespace QBC {
 
         void Clear() {
             diagnostics_.clear();
-            errorCount_ = 0;
-            warningCount_ = 0;
+            errorCount = 0;
+            warningCount = 0;
         }
 
         // Serialise all collected diagnostics to a compact JSON array string.

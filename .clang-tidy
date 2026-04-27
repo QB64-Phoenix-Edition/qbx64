@@ -16,8 +16,8 @@ CheckOptions:
   - { key: readability-identifier-naming.AbstractClassCase, value: CamelCase }
   - { key: readability-identifier-naming.ClassCase, value: CamelCase }
   - { key: readability-identifier-naming.ClassConstexprCase, value: CamelCase }
-  - { key: readability-identifier-naming.ClassConstantCase, value: CamelBack }
-  - { key: readability-identifier-naming.ClassMemberCase, value: CamelBack }
+  - { key: readability-identifier-naming.ClassConstantCase, value: camelBack }
+  - { key: readability-identifier-naming.ClassMemberCase, value: camelBack }
   - { key: readability-identifier-naming.ClassMethodCase, value: CamelCase }
   - { key: readability-identifier-naming.ConceptCase, value: CamelCase }
   - { key: readability-identifier-naming.ConstantCase, value: camelBack }
@@ -34,6 +34,10 @@ CheckOptions:
       key: readability-identifier-naming.ConstexprFunctionCase,
       value: CamelCase,
     }
+  - {
+      key: readability-identifier-naming.ConstexprFunctionIgnoredRegexp,
+      value: "^(func_.*|sub_.*)$",
+    }
   - { key: readability-identifier-naming.ConstexprMethodCase, value: CamelCase }
   - {
       key: readability-identifier-naming.ConstexprVariableCase,
@@ -42,6 +46,10 @@ CheckOptions:
   - { key: readability-identifier-naming.EnumCase, value: CamelCase }
   - { key: readability-identifier-naming.EnumConstantCase, value: CamelCase }
   - { key: readability-identifier-naming.FunctionCase, value: CamelCase }
+  - {
+      key: readability-identifier-naming.FunctionIgnoredRegexp,
+      value: "^(QBC_.*|qbx_.*|func_.*|sub_.*)$",
+    }
   - {
       key: readability-identifier-naming.GlobalConstexprVariableCase,
       value: CamelCase,
@@ -57,9 +65,13 @@ CheckOptions:
       value: g_,
     }
   - { key: readability-identifier-naming.GlobalFunctionCase, value: CamelCase }
+  - {
+      key: readability-identifier-naming.GlobalFunctionIgnoredRegexp,
+      value: "^(main|QBC_.*|qbx_.*|func_.*|sub_.*)$",
+    }
   - { key: readability-identifier-naming.GlobalPointerCase, value: camelBack }
   - { key: readability-identifier-naming.GlobalPointerPrefix, value: g_ }
-  - { key: readability-identifier-naming.GlobalVariableCase, value: CamelBack }
+  - { key: readability-identifier-naming.GlobalVariableCase, value: camelBack }
   - { key: readability-identifier-naming.GlobalVariablePrefix, value: g_ }
   - { key: readability-identifier-naming.InlineNamespaceCase, value: CamelCase }
   - {
@@ -87,7 +99,9 @@ CheckOptions:
       value: camelBack,
     }
   - { key: readability-identifier-naming.PrivateMemberCase, value: camelBack }
+  - { key: readability-identifier-naming.PrivateMemberSuffix, value: _ }
   - { key: readability-identifier-naming.PrivateMethodCase, value: CamelCase }
+  - { key: readability-identifier-naming.PrivateMethodSuffix, value: _ }
   - { key: readability-identifier-naming.ProtectedMemberCase, value: camelBack }
   - { key: readability-identifier-naming.ProtectedMethodCase, value: CamelCase }
   - { key: readability-identifier-naming.PublicMemberCase, value: camelBack }

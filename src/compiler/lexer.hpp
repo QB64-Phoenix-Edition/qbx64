@@ -88,7 +88,7 @@ namespace QBC {
 
         // Attempts to map an identifier text (already upper-cased) to a keyword
         // TokenKind. Returns TokenKind::Identifier if not a keyword.
-        static TokenKind LookupKeyword_(std::string_view upper);
+        static TokenKind LookupKeyword(std::string_view upper);
     };
 
 } // namespace QBC
@@ -144,7 +144,7 @@ namespace QBC {
             for (char &ch : upper)
                 ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
 
-            TokenKind kind = LookupKeyword_(upper);
+            TokenKind kind = LookupKeyword(upper);
             if (kind == TokenKind::Identifier) {
                 return Token(TokenKind::Identifier, std::move(meta), start);
             }
@@ -199,7 +199,7 @@ namespace QBC {
         }
 
         std::string upper = Util::ToUpper(trimmed);
-        TokenKind kind = LookupKeyword_(upper);
+        TokenKind kind = LookupKeyword(upper);
         if (kind >= TokenKind::KwAlias && kind <= TokenKind::KwXor) {
             return KeywordClass::Core;
         }
@@ -442,7 +442,7 @@ namespace QBC {
         for (char &ch : upper)
             ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
 
-        TokenKind kind = LookupKeyword_(upper);
+        TokenKind kind = LookupKeyword(upper);
         if (kind == TokenKind::KwRem) {
             SkipWhitespaceAndContinuation_();
             SkipLineComment_();
@@ -580,7 +580,7 @@ namespace QBC {
         return SourceLocation(filename_, line_, col_);
     }
 
-    inline TokenKind Lexer::LookupKeyword_(std::string_view upper) {
+    inline TokenKind Lexer::LookupKeyword(std::string_view upper) {
         static const std::unordered_map<std::string, TokenKind> table = {
             {"ALIAS", TokenKind::KwAlias},
             {"AND", TokenKind::KwAnd},

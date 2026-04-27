@@ -358,8 +358,8 @@ namespace QBC {
     template <typename T>
     requires std::is_floating_point_v<T>
     static inline constexpr T func_ceil(T value) noexcept {
-        T floor_val = std::floor(value);
-        return (floor_val == value) ? value : (floor_val + static_cast<T>(1.0));
+        T floorVal = std::floor(value);
+        return (floorVal == value) ? value : (floorVal + static_cast<T>(1.0));
     }
 
     // Type conversion functions - compile-time safe

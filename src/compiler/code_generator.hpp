@@ -165,7 +165,7 @@ namespace QBC {
         std::string MangleType_(std::string_view name) const;
         std::string MangleLabel_(std::string_view name) const;
         std::string ResolveConstInlineValue_(std::string_view name) const;
-        static std::string CanonicalConstName_(std::string_view name);
+        static std::string CanonicalConstName(std::string_view name);
     };
 
 } // namespace QBC
@@ -1447,7 +1447,7 @@ namespace QBC {
             }
         }
 
-        constInlineScopes_.back()[CanonicalConstName_(cst.name)] = value;
+        constInlineScopes_.back()[CanonicalConstName(cst.name)] = value;
     }
 
     inline void CodeGenerator::GenIf_(const IfStmt &ifStmt) {
@@ -3601,7 +3601,7 @@ namespace QBC {
         return false;
     }
 
-    inline std::string CodeGenerator::CanonicalConstName_(std::string_view name) {
+    inline std::string CodeGenerator::CanonicalConstName(std::string_view name) {
         std::string out(name);
         for (char &ch : out) {
             ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
@@ -3611,7 +3611,7 @@ namespace QBC {
 
     inline std::string CodeGenerator::ResolveConstInlineValue_(std::string_view name) const {
         auto lookup = [&](std::string_view key) -> std::string {
-            std::string canonical = CanonicalConstName_(key);
+            std::string canonical = CanonicalConstName(key);
             for (auto it = constInlineScopes_.rbegin(); it != constInlineScopes_.rend(); ++it) {
                 auto found = it->find(canonical);
                 if (found != it->end()) {
