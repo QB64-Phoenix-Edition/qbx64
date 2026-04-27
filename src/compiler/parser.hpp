@@ -19,7 +19,6 @@
 #include "ast.hpp"
 #include "diagnostics.hpp"
 #include "lexer.hpp"
-#include "name_utils.hpp"
 #include <memory>
 #include <optional>
 #include <string>

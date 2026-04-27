@@ -19,7 +19,6 @@
 #include "../../lib/src/qbx_math.hpp"
 #include "ast.hpp"
 #include "diagnostics.hpp"
-#include "name_utils.hpp"
 #include "symbol_table.hpp"
 #include "type_system.hpp"
 #include <algorithm>

@@ -13,7 +13,6 @@
 //    all scopes. The SemanticAnalyzer pushes/pops scopes as it descends.
 
 #include "ast.hpp"
-#include "name_utils.hpp"
 #include "source_location.hpp"
 #include "type_system.hpp"
 #include <cctype>

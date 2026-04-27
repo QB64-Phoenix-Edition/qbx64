@@ -17,7 +17,6 @@
 
 #include "ast.hpp"
 #include "diagnostics.hpp"
-#include "name_utils.hpp"
 #include "preprocessor.hpp"
 #include "symbol_table.hpp"
 #include "type_system.hpp"
