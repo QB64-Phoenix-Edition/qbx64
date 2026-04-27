@@ -60,45 +60,45 @@ namespace QBC {
 
     class Preprocessor {
       public:
-        explicit Preprocessor(DiagnosticSink &sink) : sink_(sink) {
-            ResetDefines_();
+        explicit Preprocessor(DiagnosticSink &sink) : sink(sink) {
+            ResetDefines();
         }
 
         PreprocessResult Process(std::string_view source, std::string_view filename) {
-            ResetDefines_();
+            ResetDefines();
             PreprocessResult result;
             std::ostringstream out;
 
             const std::filesystem::path virtualPath = ResolveVirtualPath(filename);
-            const std::filesystem::path constantsPath = ResolveWorkspaceRelativePath_(std::filesystem::path("inc/internal/constants.bi"), virtualPath.string());
+            const std::filesystem::path constantsPath = ResolveWorkspaceRelativePath(std::filesystem::path("inc/internal/constants.bi"), virtualPath.string());
             const std::string normalizedInput = NormalizePath(virtualPath);
             const std::string normalizedConstants = constantsPath.empty() ? std::string() : NormalizePath(constantsPath);
 
             if (constantsPath.empty() || !std::filesystem::exists(constantsPath)) {
-                sink_.Error("auto-include file not found: inc/internal/constants.bi", SourceLocation{virtualPath.string(), 1, 1});
+                sink.Error("auto-include file not found: inc/internal/constants.bi", SourceLocation{virtualPath.string(), 1, 1});
             } else if (normalizedInput != normalizedConstants) {
-                IncludeResolvedFile_(constantsPath, virtualPath.string(), 1, out);
+                IncludeResolvedFile(constantsPath, virtualPath.string(), 1, out);
             }
-            ProcessSourceText_(source, virtualPath, out);
+            ProcessSourceText(source, virtualPath, out);
 
-            if (ifStack_.size() > 1) {
-                const IfFrame &f = ifStack_.back();
-                sink_.Error("unterminated $IF block (missing $ENDIF)", SourceLocation{f.file, f.ifLine, 1});
+            if (ifStack.size() > 1) {
+                const IfFrame &f = ifStack.back();
+                sink.Error("unterminated $IF block (missing $ENDIF)", SourceLocation{f.file, f.ifLine, 1});
             }
 
-            result.ok = !sink_.HasErrors();
-            auto arraysMode = defines_.find("_DEFAULT_ARRAYS_DYNAMIC_");
-            if (arraysMode != defines_.end()) {
-                metadata_.defaultArraysDynamic = arraysMode->second != 0;
+            result.ok = !sink.HasErrors();
+            auto arraysMode = defines.find("_DEFAULT_ARRAYS_DYNAMIC_");
+            if (arraysMode != defines.end()) {
+                metadata.defaultArraysDynamic = arraysMode->second != 0;
             } else {
-                metadata_.defaultArraysDynamic = true;
+                metadata.defaultArraysDynamic = true;
             }
-            auto explicitVars = defines_.find("_EXPLICIT_");
-            metadata_.requireExplicitVariables = (explicitVars != defines_.end()) && (explicitVars->second != 0);
-            auto explicitArrays = defines_.find("_EXPLICITARRAY_");
-            metadata_.requireExplicitArrays = (explicitArrays != defines_.end()) && (explicitArrays->second != 0);
+            auto explicitVars = defines.find("_EXPLICIT_");
+            metadata.requireExplicitVariables = (explicitVars != defines.end()) && (explicitVars->second != 0);
+            auto explicitArrays = defines.find("_EXPLICITARRAY_");
+            metadata.requireExplicitArrays = (explicitArrays != defines.end()) && (explicitArrays->second != 0);
             result.source = out.str();
-            result.metadata = metadata_;
+            result.metadata = metadata;
             return result;
         }
 
@@ -112,67 +112,67 @@ namespace QBC {
             std::string file;
         };
 
-        DiagnosticSink &sink_;
-        std::unordered_map<std::string, int32_t> defines_;
-        std::unordered_set<std::string> includeOnceFiles_;
-        std::vector<std::string> includeStack_;
-        std::vector<IfFrame> ifStack_;
-        PreprocessMetadata metadata_;
+        DiagnosticSink &sink;
+        std::unordered_map<std::string, int32_t> defines;
+        std::unordered_set<std::string> includeOnceFiles;
+        std::vector<std::string> includeStack;
+        std::vector<IfFrame> ifStack;
+        PreprocessMetadata metadata;
 
-        void ResetDefines_() {
-            defines_.clear();
-            ifStack_.clear();
-            includeOnceFiles_.clear();
-            includeStack_.clear();
-            metadata_ = PreprocessMetadata{};
+        void ResetDefines() {
+            defines.clear();
+            ifStack.clear();
+            includeOnceFiles.clear();
+            includeStack.clear();
+            metadata = PreprocessMetadata{};
 
             // Sentinel frame for root scope.
-            ifStack_.push_back(IfFrame{});
+            ifStack.push_back(IfFrame{});
 
 #ifdef _WIN32
-            defines_["WIN"] = 1;
-            defines_["WINDOWS"] = 1;
+            defines["WIN"] = 1;
+            defines["WINDOWS"] = 1;
 #else
-            defines_["WIN"] = 0;
-            defines_["WINDOWS"] = 0;
+            defines["WIN"] = 0;
+            defines["WINDOWS"] = 0;
 #endif
 
 #ifdef __APPLE__
-            defines_["MACOSX"] = 1;
-            defines_["MAC"] = 1;
-            defines_["LINUX"] = 0;
-            defines_["LNX"] = 0;
+            defines["MACOSX"] = 1;
+            defines["MAC"] = 1;
+            defines["LINUX"] = 0;
+            defines["LNX"] = 0;
 #elif defined(__linux__)
-            defines_["MACOSX"] = 0;
-            defines_["MAC"] = 0;
-            defines_["LINUX"] = 1;
-            defines_["LNX"] = 1;
+            defines["MACOSX"] = 0;
+            defines["MAC"] = 0;
+            defines["LINUX"] = 1;
+            defines["LNX"] = 1;
 #else
-            defines_["MACOSX"] = 0;
-            defines_["MAC"] = 0;
-            defines_["LINUX"] = 0;
-            defines_["LNX"] = 0;
+            defines["MACOSX"] = 0;
+            defines["MAC"] = 0;
+            defines["LINUX"] = 0;
+            defines["LNX"] = 0;
 #endif
 
-            defines_["32BIT"] = (sizeof(void *) == 4) ? 1 : 0;
-            defines_["64BIT"] = (sizeof(void *) == 8) ? 1 : 0;
+            defines["32BIT"] = (sizeof(void *) == 4) ? 1 : 0;
+            defines["64BIT"] = (sizeof(void *) == 8) ? 1 : 0;
 #if defined(__aarch64__) || defined(_M_ARM64) || defined(__arm__) || defined(_M_ARM)
-            defines_["_ARM_"] = 1;
+            defines["_ARM_"] = 1;
 #else
-            defines_["_ARM_"] = 0;
+            defines["_ARM_"] = 0;
 #endif
 
-            defines_["_DEBUG_"] = 0;
-            defines_["_DEFAULT_ARRAYS_DYNAMIC_"] = 1;
-            defines_["_ASSERTS_"] = 0;
-            defines_["_CONSOLE_"] = 0;
-            defines_["_SOCKETS_"] = 0;
-            defines_["_EXPLICIT_"] = 0;
-            defines_["_EXPLICITARRAY_"] = 0;
+            defines["_DEBUG_"] = 0;
+            defines["_DEFAULT_ARRAYS_DYNAMIC_"] = 1;
+            defines["_ASSERTS_"] = 0;
+            defines["_CONSOLE_"] = 0;
+            defines["_SOCKETS_"] = 0;
+            defines["_EXPLICIT_"] = 0;
+            defines["_EXPLICITARRAY_"] = 0;
         }
 
-        bool CurrentBranchActive_() const {
-            return ifStack_.back().currentActive;
+        bool CurrentBranchActive() const {
+            return ifStack.back().currentActive;
         }
 
         static std::string Trim(std::string_view text) {
@@ -338,7 +338,7 @@ namespace QBC {
             return FormatPolicy::Enabled;
         }
 
-        std::filesystem::path ResolveIncludePath_(const std::string &includeArg, const std::string &fromFile, bool allowRawPath = false) {
+        std::filesystem::path ResolveIncludePath(const std::string &includeArg, const std::string &fromFile, bool allowRawPath = false) {
             std::string includeName = ParseIncludePathArgument(includeArg);
             if (includeName.empty() && allowRawPath) {
                 std::string raw = StripOptionalColon(includeArg);
@@ -375,7 +375,7 @@ namespace QBC {
                 return cwdCandidate;
             }
 
-            std::filesystem::path workspaceCandidate = ResolveWorkspaceRelativePath_(includePath, fromFile);
+            std::filesystem::path workspaceCandidate = ResolveWorkspaceRelativePath(includePath, fromFile);
             if (!workspaceCandidate.empty()) {
                 return workspaceCandidate;
             }
@@ -383,7 +383,7 @@ namespace QBC {
             return candidate;
         }
 
-        std::filesystem::path ResolveWorkspaceRelativePath_(const std::filesystem::path &relativePath, const std::string &fromFile) const {
+        std::filesystem::path ResolveWorkspaceRelativePath(const std::filesystem::path &relativePath, const std::string &fromFile) const {
             auto searchFrom = [&](std::filesystem::path current) -> std::filesystem::path {
                 if (current.empty()) {
                     return std::filesystem::path();
@@ -416,7 +416,7 @@ namespace QBC {
             return searchFrom(std::filesystem::current_path());
         }
 
-        std::filesystem::path ResolveUseLibraryPath_(const std::string &libraryName, const std::string &fromFile) const {
+        std::filesystem::path ResolveUseLibraryPath(const std::string &libraryName, const std::string &fromFile) const {
             const std::string cleanName = Trim(libraryName);
             if (cleanName.empty()) {
                 return std::filesystem::path();
@@ -432,7 +432,7 @@ namespace QBC {
                 while (rel.find("{name}") != std::string::npos) {
                     rel.replace(rel.find("{name}"), 6, cleanName);
                 }
-                std::filesystem::path resolved = ResolveWorkspaceRelativePath_(rel, fromFile);
+                std::filesystem::path resolved = ResolveWorkspaceRelativePath(rel, fromFile);
                 if (!resolved.empty()) {
                     return resolved;
                 }
@@ -441,18 +441,18 @@ namespace QBC {
             return std::filesystem::path();
         }
 
-        bool RegisterEmbeddedAsset_(const std::string &metaText, const std::string &filename, int32_t lineNo) {
+        bool RegisterEmbeddedAsset(const std::string &metaText, const std::string &filename, int32_t lineNo) {
             std::string payload = StripOptionalColon(metaText.substr(5));
             std::string sourcePath;
             size_t nextPos = 0;
             if (!ParseQuotedString(payload, sourcePath, nextPos)) {
-                sink_.Error("invalid $EMBED syntax; expected $EMBED:'file','handle'", SourceLocation{filename, lineNo, 1});
+                sink.Error("invalid $EMBED syntax; expected $EMBED:'file','handle'", SourceLocation{filename, lineNo, 1});
                 return false;
             }
 
             payload = Trim(payload.substr(nextPos));
             if (payload.empty() || payload.front() != ',') {
-                sink_.Error("invalid $EMBED syntax; expected $EMBED:'file','handle'", SourceLocation{filename, lineNo, 1});
+                sink.Error("invalid $EMBED syntax; expected $EMBED:'file','handle'", SourceLocation{filename, lineNo, 1});
                 return false;
             }
             payload = Trim(payload.substr(1));
@@ -460,57 +460,57 @@ namespace QBC {
             std::string handle;
             nextPos = 0;
             if (!ParseQuotedString(payload, handle, nextPos)) {
-                sink_.Error("invalid $EMBED syntax; expected quoted handle", SourceLocation{filename, lineNo, 1});
+                sink.Error("invalid $EMBED syntax; expected quoted handle", SourceLocation{filename, lineNo, 1});
                 return false;
             }
 
             if (handle.empty() || !std::isalpha(static_cast<unsigned char>(handle.front()))) {
-                sink_.Error("$EMBED handle must start with a letter", SourceLocation{filename, lineNo, 1});
+                sink.Error("$EMBED handle must start with a letter", SourceLocation{filename, lineNo, 1});
                 return false;
             }
             for (char ch : handle) {
                 const unsigned char uch = static_cast<unsigned char>(ch);
                 if (!std::isalnum(uch)) {
-                    sink_.Error("$EMBED handle must contain only letters and digits", SourceLocation{filename, lineNo, 1});
+                    sink.Error("$EMBED handle must contain only letters and digits", SourceLocation{filename, lineNo, 1});
                     return false;
                 }
             }
 
-            for (const EmbeddedAsset &asset : metadata_.embeddedAssets) {
+            for (const EmbeddedAsset &asset : metadata.embeddedAssets) {
                 if (ToUpper(asset.handle) == ToUpper(handle)) {
-                    sink_.Error("duplicate $EMBED handle: " + handle, SourceLocation{filename, lineNo, 1});
+                    sink.Error("duplicate $EMBED handle: " + handle, SourceLocation{filename, lineNo, 1});
                     return false;
                 }
             }
 
-            std::filesystem::path resolvedPath = ResolveIncludePath_(sourcePath, filename, true);
+            std::filesystem::path resolvedPath = ResolveIncludePath(sourcePath, filename, true);
             if (resolvedPath.empty() || !std::filesystem::exists(resolvedPath)) {
-                sink_.Error("embedded file not found: " + sourcePath, SourceLocation{filename, lineNo, 1});
+                sink.Error("embedded file not found: " + sourcePath, SourceLocation{filename, lineNo, 1});
                 return false;
             }
 
-            metadata_.embeddedAssets.push_back(EmbeddedAsset{handle, sourcePath, NormalizePath(resolvedPath)});
+            metadata.embeddedAssets.push_back(EmbeddedAsset{handle, sourcePath, NormalizePath(resolvedPath)});
             return true;
         }
 
-        bool RegisterExeIcon_(const std::string &metaText, const std::string &filename, int32_t lineNo) {
+        bool RegisterExeIcon(const std::string &metaText, const std::string &filename, int32_t lineNo) {
             std::string iconArg = StripOptionalColon(metaText.substr(7));
-            std::filesystem::path resolvedPath = ResolveIncludePath_(iconArg, filename);
+            std::filesystem::path resolvedPath = ResolveIncludePath(iconArg, filename);
             if (resolvedPath.empty() || !std::filesystem::exists(resolvedPath)) {
-                sink_.Error("invalid $EXEICON syntax or file not found", SourceLocation{filename, lineNo, 1});
+                sink.Error("invalid $EXEICON syntax or file not found", SourceLocation{filename, lineNo, 1});
                 return false;
             }
 
-            metadata_.exeIconPath = NormalizePath(resolvedPath);
-            metadata_.hasExeIcon = true;
+            metadata.exeIconPath = NormalizePath(resolvedPath);
+            metadata.hasExeIcon = true;
             return true;
         }
 
-        bool RegisterVersionInfo_(const std::string &metaText, const std::string &filename, int32_t lineNo) {
+        bool RegisterVersionInfo(const std::string &metaText, const std::string &filename, int32_t lineNo) {
             std::string payload = StripOptionalColon(metaText.substr(11));
             const size_t eqPos = payload.find('=');
             if (eqPos == std::string::npos || eqPos == 0 || eqPos + 1 >= payload.size()) {
-                sink_.Error("invalid $VERSIONINFO syntax; expected $VERSIONINFO:key=value", SourceLocation{filename, lineNo, 1});
+                sink.Error("invalid $VERSIONINFO syntax; expected $VERSIONINFO:key=value", SourceLocation{filename, lineNo, 1});
                 return false;
             }
 
@@ -521,7 +521,7 @@ namespace QBC {
             if (!valueText.empty() && (valueText.front() == '\'' || valueText.front() == '"')) {
                 size_t nextPos = 0;
                 if (!ParseQuotedString(valueText, value, nextPos)) {
-                    sink_.Error("invalid $VERSIONINFO value", SourceLocation{filename, lineNo, 1});
+                    sink.Error("invalid $VERSIONINFO value", SourceLocation{filename, lineNo, 1});
                     return false;
                 }
             } else {
@@ -530,7 +530,7 @@ namespace QBC {
             }
 
             bool replaced = false;
-            for (VersionInfoEntry &entry : metadata_.versionInfo) {
+            for (VersionInfoEntry &entry : metadata.versionInfo) {
                 if (entry.key == key) {
                     entry.value = value;
                     entry.numeric = numeric;
@@ -539,45 +539,45 @@ namespace QBC {
                 }
             }
             if (!replaced) {
-                metadata_.versionInfo.push_back(VersionInfoEntry{key, value, numeric});
+                metadata.versionInfo.push_back(VersionInfoEntry{key, value, numeric});
             }
             return true;
         }
 
-        bool IncludeResolvedFile_(const std::filesystem::path &includePath, const std::string &filename, int32_t lineNo, std::ostringstream &out) {
+        bool IncludeResolvedFile(const std::filesystem::path &includePath, const std::string &filename, int32_t lineNo, std::ostringstream &out) {
             if (includePath.empty()) {
-                sink_.Error("invalid $INCLUDE syntax; expected quoted path", SourceLocation{filename, lineNo, 1});
+                sink.Error("invalid $INCLUDE syntax; expected quoted path", SourceLocation{filename, lineNo, 1});
                 return false;
             }
 
             const std::string normalized = NormalizePath(includePath);
-            if (includeOnceFiles_.find(normalized) != includeOnceFiles_.end()) {
+            if (includeOnceFiles.find(normalized) != includeOnceFiles.end()) {
                 return true;
             }
 
-            if (std::find(includeStack_.begin(), includeStack_.end(), normalized) != includeStack_.end()) {
-                sink_.Error("circular include detected: " + normalized, SourceLocation{filename, lineNo, 1});
+            if (std::find(includeStack.begin(), includeStack.end(), normalized) != includeStack.end()) {
+                sink.Error("circular include detected: " + normalized, SourceLocation{filename, lineNo, 1});
                 return false;
             }
 
             if (!std::filesystem::exists(includePath)) {
-                sink_.Error("include file not found: " + includePath.string(), SourceLocation{filename, lineNo, 1});
+                sink.Error("include file not found: " + includePath.string(), SourceLocation{filename, lineNo, 1});
                 return false;
             }
 
             const std::string includeText = ReadTextFile(includePath);
             if (includeText.empty() && std::filesystem::file_size(includePath) > 0) {
-                sink_.Error("failed to read include file: " + includePath.string(), SourceLocation{filename, lineNo, 1});
+                sink.Error("failed to read include file: " + includePath.string(), SourceLocation{filename, lineNo, 1});
                 return false;
             }
 
-            ProcessSourceText_(includeText, includePath, out);
+            ProcessSourceText(includeText, includePath, out);
             return true;
         }
 
-        void ProcessSourceText_(std::string_view source, const std::filesystem::path &filePath, std::ostringstream &out) {
+        void ProcessSourceText(std::string_view source, const std::filesystem::path &filePath, std::ostringstream &out) {
             const std::string normalizedFile = NormalizePath(filePath);
-            includeStack_.push_back(normalizedFile);
+            includeStack.push_back(normalizedFile);
 
             std::istringstream input{std::string(source)};
             std::string line;
@@ -589,28 +589,28 @@ namespace QBC {
                     line.pop_back();
                 }
 
-                const std::string meta = ExtractMetaContent_(line);
+                const std::string meta = ExtractMetaContent(line);
                 if (!meta.empty()) {
-                    HandleMetaCommand_(meta, normalizedFile, lineNo, out);
+                    HandleMetaCommand(meta, normalizedFile, lineNo, out);
                     out << '\n';
                     continue;
                 }
 
-                if (!CurrentBranchActive_()) {
+                if (!CurrentBranchActive()) {
                     out << '\n';
                     continue;
                 }
 
-                if (ApplyLineSideEffects_(line)) {
+                if (ApplyLineSideEffects(line)) {
                     out << line;
                 }
                 out << '\n';
             }
 
-            includeStack_.pop_back();
+            includeStack.pop_back();
         }
 
-        std::string ExtractMetaContent_(std::string_view lineText) const {
+        std::string ExtractMetaContent(std::string_view lineText) const {
             const std::string trimmed = Trim(lineText);
             if (trimmed.empty()) {
                 return "";
@@ -648,7 +648,7 @@ namespace QBC {
             return "";
         }
 
-        int32_t EvalAtom_(std::string_view atom) const {
+        int32_t EvalAtom(std::string_view atom) const {
             std::string token = ToUpper(Trim(atom));
             if (token.empty()) {
                 return 0;
@@ -663,14 +663,14 @@ namespace QBC {
             if (ParseInt(token, parsed)) {
                 return parsed;
             }
-            auto it = defines_.find(token);
-            if (it == defines_.end()) {
+            auto it = defines.find(token);
+            if (it == defines.end()) {
                 return 0;
             }
             return it->second;
         }
 
-        bool EvalCondition_(std::string expr) const {
+        bool EvalCondition(std::string expr) const {
             std::string cond = ToUpper(Trim(expr));
             if (cond.empty()) {
                 return false;
@@ -684,7 +684,7 @@ namespace QBC {
             }
 
             if (cond.rfind("NOT ", 0) == 0) {
-                return EvalAtom_(cond.substr(4)) == 0;
+                return EvalAtom(cond.substr(4)) == 0;
             }
 
             size_t opPos = std::string::npos;
@@ -700,11 +700,11 @@ namespace QBC {
             }
 
             if (opPos == std::string::npos) {
-                return EvalAtom_(cond) != 0;
+                return EvalAtom(cond) != 0;
             }
 
-            const int32_t lhs = EvalAtom_(cond.substr(0, opPos));
-            const int32_t rhs = EvalAtom_(cond.substr(opPos + op.size()));
+            const int32_t lhs = EvalAtom(cond.substr(0, opPos));
+            const int32_t rhs = EvalAtom(cond.substr(opPos + op.size()));
             if (op == "=") {
                 return lhs == rhs;
             }
@@ -726,22 +726,22 @@ namespace QBC {
             return false;
         }
 
-        void SetDefine_(std::string name, int32_t value) {
-            defines_[ToUpper(Trim(name))] = value;
+        void SetDefine(std::string name, int32_t value) {
+            defines[ToUpper(Trim(name))] = value;
         }
 
-        void SetConsoleMode_(int32_t mode) {
+        void SetConsoleMode(int32_t mode) {
             int32_t current = 0;
-            auto it = defines_.find("_CONSOLE_");
-            if (it != defines_.end()) {
+            auto it = defines.find("_CONSOLE_");
+            if (it != defines.end()) {
                 current = it->second;
             }
             if (mode > current) {
-                defines_["_CONSOLE_"] = mode;
+                defines["_CONSOLE_"] = mode;
             }
         }
 
-        bool ApplyLineSideEffects_(const std::string &line) {
+        bool ApplyLineSideEffects(const std::string &line) {
             const std::string trimmed = Trim(line);
             const std::string upper = ToUpper(trimmed);
 
@@ -753,27 +753,27 @@ namespace QBC {
             }
 
             if (StartsWithKeyword(upper, "OPTION _EXPLICIT")) {
-                SetDefine_("_EXPLICIT_", 1);
-                SetDefine_("_EXPLICITARRAY_", 1);
+                SetDefine("_EXPLICIT_", 1);
+                SetDefine("_EXPLICITARRAY_", 1);
                 return false;
             } else if (StartsWithKeyword(upper, "OPTION _EXPLICITARRAY")) {
-                SetDefine_("_EXPLICITARRAY_", 1);
+                SetDefine("_EXPLICITARRAY_", 1);
                 return false;
             }
 
             if (upper.find("_OPENCLIENT(") != std::string::npos || upper.find("_OPENHOST(") != std::string::npos) {
-                SetDefine_("_SOCKETS_", 1);
+                SetDefine("_SOCKETS_", 1);
             }
 
             return true;
         }
 
-        void HandleMetaCommand_(std::string meta, const std::string &filename, int32_t lineNo, std::ostringstream &out) {
+        void HandleMetaCommand(std::string meta, const std::string &filename, int32_t lineNo, std::ostringstream &out) {
             const std::string trimmedMeta = Trim(meta);
             const std::string upperMeta = ToUpper(trimmedMeta);
 
             if (upperMeta.rfind("IF ", 0) == 0) {
-                const bool parentActive = CurrentBranchActive_();
+                const bool parentActive = CurrentBranchActive();
                 auto pushRecoveryFrame = [&]() {
                     IfFrame recovery;
                     recovery.parentActive = parentActive;
@@ -782,11 +782,11 @@ namespace QBC {
                     recovery.seenElse = false;
                     recovery.ifLine = lineNo;
                     recovery.file = filename;
-                    ifStack_.push_back(recovery);
+                    ifStack.push_back(recovery);
                 };
 
                 if (!EndsWithThen(upperMeta)) {
-                    sink_.Error("$IF without THEN", SourceLocation{filename, lineNo, 1});
+                    sink.Error("$IF without THEN", SourceLocation{filename, lineNo, 1});
                     pushRecoveryFrame();
                     return;
                 }
@@ -795,13 +795,13 @@ namespace QBC {
                     condText = Trim(condText.substr(0, condText.size() - 4));
                 }
                 if (condText.empty()) {
-                    sink_.Error("$IF condition is empty", SourceLocation{filename, lineNo, 1});
+                    sink.Error("$IF condition is empty", SourceLocation{filename, lineNo, 1});
                     pushRecoveryFrame();
                     return;
                 }
                 bool cond = false;
                 if (parentActive) {
-                    cond = EvalCondition_(condText);
+                    cond = EvalCondition(condText);
                 }
                 IfFrame frame;
                 frame.parentActive = parentActive;
@@ -810,17 +810,17 @@ namespace QBC {
                 frame.seenElse = false;
                 frame.ifLine = lineNo;
                 frame.file = filename;
-                ifStack_.push_back(frame);
+                ifStack.push_back(frame);
                 return;
             }
 
             if (upperMeta.rfind("ELSEIF ", 0) == 0) {
-                if (ifStack_.size() <= 1) {
-                    sink_.Error("$ELSEIF without matching $IF", SourceLocation{filename, lineNo, 1});
+                if (ifStack.size() <= 1) {
+                    sink.Error("$ELSEIF without matching $IF", SourceLocation{filename, lineNo, 1});
                     return;
                 }
                 if (!EndsWithThen(upperMeta)) {
-                    sink_.Error("$ELSEIF without THEN", SourceLocation{filename, lineNo, 1});
+                    sink.Error("$ELSEIF without THEN", SourceLocation{filename, lineNo, 1});
                     return;
                 }
                 std::string condText = Trim(trimmedMeta.substr(6));
@@ -828,12 +828,12 @@ namespace QBC {
                     condText = Trim(condText.substr(0, condText.size() - 4));
                 }
                 if (condText.empty()) {
-                    sink_.Error("$ELSEIF condition is empty", SourceLocation{filename, lineNo, 1});
+                    sink.Error("$ELSEIF condition is empty", SourceLocation{filename, lineNo, 1});
                     return;
                 }
-                IfFrame &frame = ifStack_.back();
+                IfFrame &frame = ifStack.back();
                 if (frame.seenElse) {
-                    sink_.Error("$ELSEIF after $ELSE is not allowed", SourceLocation{filename, lineNo, 1});
+                    sink.Error("$ELSEIF after $ELSE is not allowed", SourceLocation{filename, lineNo, 1});
                     frame.currentActive = false;
                     return;
                 }
@@ -842,7 +842,7 @@ namespace QBC {
                     return;
                 }
 
-                const bool cond = EvalCondition_(condText);
+                const bool cond = EvalCondition(condText);
                 frame.currentActive = cond;
                 if (cond) {
                     frame.branchTaken = true;
@@ -851,13 +851,13 @@ namespace QBC {
             }
 
             if (upperMeta == "ELSE") {
-                if (ifStack_.size() <= 1) {
-                    sink_.Error("$ELSE without matching $IF", SourceLocation{filename, lineNo, 1});
+                if (ifStack.size() <= 1) {
+                    sink.Error("$ELSE without matching $IF", SourceLocation{filename, lineNo, 1});
                     return;
                 }
-                IfFrame &frame = ifStack_.back();
+                IfFrame &frame = ifStack.back();
                 if (frame.seenElse) {
-                    sink_.Error("duplicate $ELSE in same $IF block", SourceLocation{filename, lineNo, 1});
+                    sink.Error("duplicate $ELSE in same $IF block", SourceLocation{filename, lineNo, 1});
                     frame.currentActive = false;
                     return;
                 }
@@ -868,15 +868,15 @@ namespace QBC {
             }
 
             if (upperMeta == "ENDIF" || upperMeta == "END IF") {
-                if (ifStack_.size() <= 1) {
-                    sink_.Error("$ENDIF without matching $IF", SourceLocation{filename, lineNo, 1});
+                if (ifStack.size() <= 1) {
+                    sink.Error("$ENDIF without matching $IF", SourceLocation{filename, lineNo, 1});
                     return;
                 }
-                ifStack_.pop_back();
+                ifStack.pop_back();
                 return;
             }
 
-            if (!CurrentBranchActive_()) {
+            if (!CurrentBranchActive()) {
                 return;
             }
 
@@ -884,21 +884,21 @@ namespace QBC {
                 const std::string expr = Trim(trimmedMeta.substr(3));
                 const size_t eqPos = expr.find('=');
                 if (eqPos == std::string::npos) {
-                    sink_.Error("invalid $LET syntax; expected $LET name = value", SourceLocation{filename, lineNo, 1});
+                    sink.Error("invalid $LET syntax; expected $LET name = value", SourceLocation{filename, lineNo, 1});
                     return;
                 }
                 const std::string name = ToUpper(Trim(expr.substr(0, eqPos)));
                 const std::string valueText = Trim(expr.substr(eqPos + 1));
                 if (!IsValidDefineName(name)) {
-                    sink_.Error("invalid $LET symbol name", SourceLocation{filename, lineNo, 1});
+                    sink.Error("invalid $LET symbol name", SourceLocation{filename, lineNo, 1});
                     return;
                 }
                 int32_t value = 0;
                 if (!ParseInt(valueText, value)) {
-                    sink_.Error("$LET value must be an integer", SourceLocation{filename, lineNo, 1});
+                    sink.Error("$LET value must be an integer", SourceLocation{filename, lineNo, 1});
                     return;
                 }
-                SetDefine_(name, value);
+                SetDefine(name, value);
                 return;
             }
 
@@ -910,92 +910,92 @@ namespace QBC {
                 if (message.empty()) {
                     message = "$ERROR triggered";
                 }
-                sink_.Error(message, SourceLocation{filename, lineNo, 1});
+                sink.Error(message, SourceLocation{filename, lineNo, 1});
                 return;
             }
 
             if (upperMeta == "STATIC") {
-                SetDefine_("_DEFAULT_ARRAYS_DYNAMIC_", 0);
+                SetDefine("_DEFAULT_ARRAYS_DYNAMIC_", 0);
                 return;
             }
             if (upperMeta == "DYNAMIC") {
-                SetDefine_("_DEFAULT_ARRAYS_DYNAMIC_", 1);
+                SetDefine("_DEFAULT_ARRAYS_DYNAMIC_", 1);
                 return;
             }
             if (upperMeta == "FORMAT" || upperMeta.rfind("FORMAT:", 0) == 0) {
-                metadata_.formatPolicy = ParseFormatPolicy(upperMeta);
+                metadata.formatPolicy = ParseFormatPolicy(upperMeta);
                 return;
             }
             if (upperMeta == "CHECKING" || upperMeta == "CHECKING:ON") {
-                SetDefine_("_CHECKING_", 1);
+                SetDefine("_CHECKING_", 1);
                 return;
             }
             if (upperMeta == "CHECKING:OFF") {
-                SetDefine_("_CHECKING_", 0);
+                SetDefine("_CHECKING_", 0);
                 return;
             }
 
             if (upperMeta == "CONSOLE") {
-                SetConsoleMode_(1);
+                SetConsoleMode(1);
                 return;
             }
             if (upperMeta == "CONSOLE:ONLY") {
-                SetConsoleMode_(2);
+                SetConsoleMode(2);
                 return;
             }
             if (upperMeta == "ASSERTS") {
-                SetDefine_("_ASSERTS_", 1);
+                SetDefine("_ASSERTS_", 1);
                 return;
             }
             if (upperMeta == "ASSERTS:CONSOLE") {
-                SetDefine_("_ASSERTS_", 1);
-                SetConsoleMode_(1);
+                SetDefine("_ASSERTS_", 1);
+                SetConsoleMode(1);
                 return;
             }
             if (upperMeta == "DEBUG") {
-                SetDefine_("_DEBUG_", 1);
-                SetDefine_("_SOCKETS_", 1);
+                SetDefine("_DEBUG_", 1);
+                SetDefine("_SOCKETS_", 1);
                 return;
             }
 
             if (upperMeta == "SCREENHIDE") {
-                SetDefine_("_SCREENHIDE_", 1);
+                SetDefine("_SCREENHIDE_", 1);
                 return;
             }
             if (upperMeta == "SCREENSHOW") {
-                SetDefine_("_SCREENHIDE_", 0);
+                SetDefine("_SCREENHIDE_", 0);
                 return;
             }
             if (upperMeta == "RESIZE:OFF") {
-                SetDefine_("_RESIZE_", 0);
-                SetDefine_("_RESIZE_MODE_", 0);
+                SetDefine("_RESIZE_", 0);
+                SetDefine("_RESIZE_MODE_", 0);
                 return;
             }
             if (upperMeta == "RESIZE" || upperMeta == "RESIZE:ON") {
-                SetDefine_("_RESIZE_", 1);
-                SetDefine_("_RESIZE_MODE_", 1);
+                SetDefine("_RESIZE_", 1);
+                SetDefine("_RESIZE_MODE_", 1);
                 return;
             }
             if (upperMeta == "RESIZE:STRETCH") {
-                SetDefine_("_RESIZE_", 1);
-                SetDefine_("_RESIZE_MODE_", 2);
+                SetDefine("_RESIZE_", 1);
+                SetDefine("_RESIZE_MODE_", 2);
                 return;
             }
             if (upperMeta == "RESIZE:SMOOTH") {
-                SetDefine_("_RESIZE_", 1);
-                SetDefine_("_RESIZE_MODE_", 3);
+                SetDefine("_RESIZE_", 1);
+                SetDefine("_RESIZE_MODE_", 3);
                 return;
             }
 
             if (upperMeta == "INCLUDEONCE") {
-                includeOnceFiles_.insert(filename);
+                includeOnceFiles.insert(filename);
                 return;
             }
 
             if (upperMeta.rfind("INCLUDE", 0) == 0 && upperMeta.rfind("INCLUDEONCE", 0) != 0) {
                 const std::string includeArg = Trim(trimmedMeta.substr(7));
-                const std::filesystem::path includePath = ResolveIncludePath_(includeArg, filename);
-                IncludeResolvedFile_(includePath, filename, lineNo, out);
+                const std::filesystem::path includePath = ResolveIncludePath(includeArg, filename);
+                IncludeResolvedFile(includePath, filename, lineNo, out);
                 return;
             }
 
@@ -1010,29 +1010,29 @@ namespace QBC {
 
                 const std::string upperMode = ToUpper(colorMode);
                 if (upperMode == "0" || upperMode == "32") {
-                    const std::filesystem::path colorFile = ResolveWorkspaceRelativePath_(
+                    const std::filesystem::path colorFile = ResolveWorkspaceRelativePath(
                         upperMode == "0" ? std::filesystem::path("inc/internal/color0.bi") : std::filesystem::path("inc/internal/color32.bi"), filename);
                     if (colorFile.empty()) {
-                        sink_.Error("support include file not found for $COLOR:" + upperMode, SourceLocation{filename, lineNo, 1});
+                        sink.Error("support include file not found for $COLOR:" + upperMode, SourceLocation{filename, lineNo, 1});
                         return;
                     }
-                    IncludeResolvedFile_(colorFile, filename, lineNo, out);
+                    IncludeResolvedFile(colorFile, filename, lineNo, out);
                 }
                 return;
             }
 
             if (upperMeta.rfind("EMBED", 0) == 0) {
-                RegisterEmbeddedAsset_(trimmedMeta, filename, lineNo);
+                RegisterEmbeddedAsset(trimmedMeta, filename, lineNo);
                 return;
             }
 
             if (upperMeta.rfind("EXEICON", 0) == 0) {
-                RegisterExeIcon_(trimmedMeta, filename, lineNo);
+                RegisterExeIcon(trimmedMeta, filename, lineNo);
                 return;
             }
 
             if (upperMeta == "UNSTABLE") {
-                SetDefine_("_UNSTABLE_", 1);
+                SetDefine("_UNSTABLE_", 1);
                 return;
             }
 
@@ -1041,21 +1041,21 @@ namespace QBC {
                 std::string parsedLibrary;
                 size_t nextPos = 0;
                 if (!ParseQuotedString(libraryName, parsedLibrary, nextPos)) {
-                    sink_.Error("invalid $USELIBRARY syntax; expected quoted library name", SourceLocation{filename, lineNo, 1});
+                    sink.Error("invalid $USELIBRARY syntax; expected quoted library name", SourceLocation{filename, lineNo, 1});
                     return;
                 }
-                std::filesystem::path libraryPath = ResolveUseLibraryPath_(parsedLibrary, filename);
+                std::filesystem::path libraryPath = ResolveUseLibraryPath(parsedLibrary, filename);
                 if (libraryPath.empty()) {
-                    sink_.Error("library not found for $USELIBRARY: " + parsedLibrary, SourceLocation{filename, lineNo, 1});
+                    sink.Error("library not found for $USELIBRARY: " + parsedLibrary, SourceLocation{filename, lineNo, 1});
                     return;
                 }
-                metadata_.useLibraries.push_back(parsedLibrary);
-                IncludeResolvedFile_(libraryPath, filename, lineNo, out);
+                metadata.useLibraries.push_back(parsedLibrary);
+                IncludeResolvedFile(libraryPath, filename, lineNo, out);
                 return;
             }
 
             if (upperMeta.rfind("VERSIONINFO", 0) == 0) {
-                RegisterVersionInfo_(trimmedMeta, filename, lineNo);
+                RegisterVersionInfo(trimmedMeta, filename, lineNo);
                 return;
             }
 
@@ -1063,7 +1063,7 @@ namespace QBC {
                 return;
             }
 
-            sink_.Error("unknown metacommand: $" + trimmedMeta, SourceLocation{filename, lineNo, 1});
+            sink.Error("unknown metacommand: $" + trimmedMeta, SourceLocation{filename, lineNo, 1});
         }
     };
 

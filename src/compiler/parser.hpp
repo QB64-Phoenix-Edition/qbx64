@@ -39,284 +39,284 @@ namespace QBC {
         TranslationUnit Parse();
 
       private:
-        Lexer lexer_;
-        DiagnosticSink &sink_;
+        Lexer lexer;
+        DiagnosticSink &sink;
 
-        Token current_; // The current (most-recently-consumed) token
-        Token peeked_;  // Look-ahead (filled on first Peek())
-        bool hasPeek_ = false;
+        Token current; // The current (most-recently-consumed) token
+        Token peeked;  // Look-ahead (filled on first Peek())
+        bool hasPeek = false;
 
         // ── Token management ──────────────────────────────────────────────────────
-        Token Peek_();
-        Token Advance_();
-        bool Check_(TokenKind kind);
-        bool Match_(TokenKind kind);
-        Token Expect_(TokenKind kind, std::string_view errorMsg);
-        void SkipNewlines_();
-        void SyncToNextStatement_(); // Error-recovery: skip to next Newline or Eof
+        Token Peek();
+        Token Advance();
+        bool Check(TokenKind kind);
+        bool Match(TokenKind kind);
+        Token Expect(TokenKind kind, std::string_view errorMsg);
+        void SkipNewlines();
+        void SyncToNextStatement(); // Error-recovery: skip to next Newline or Eof
 
-        SourceLocation Loc_() const {
-            return current_.location;
+        SourceLocation Loc() const {
+            return current.location;
         }
 
         // ── Statement parsers ─────────────────────────────────────────────────────
-        StmtPtr ParseStatement_();
-        StmtPtr ParseBlock_(TokenKind terminator1, TokenKind terminator2 = TokenKind::Eof);
+        StmtPtr ParseStatement();
+        StmtPtr ParseBlock(TokenKind terminator1, TokenKind terminator2 = TokenKind::Eof);
 
-        StmtPtr ParseDim_(bool isRedim);
-        StmtPtr ParseOption_();
-        StmtPtr ParseConst_();
-        StmtPtr ParseIf_();
-        StmtPtr ParseSelect_();
-        StmtPtr ParseFor_();
-        StmtPtr ParseDo_();
-        StmtPtr ParseWhile_();
-        StmtPtr ParseSub_();
-        StmtPtr ParseFunction_();
-        StmtPtr ParseDeclare_();
-        StmtPtr ParseTypeDef_();
-        StmtPtr ParsePrint_();
-        StmtPtr ParseEcho_();
-        StmtPtr ParseInput_();
-        StmtPtr ParseOpen_();
-        StmtPtr ParseClose_();
-        StmtPtr ParseLine_(); // LINE INPUT or LINE (graphics)
-        StmtPtr ParseOn_();   // ON ERROR / ON event GOSUB
-        StmtPtr ParseResume_();
-        StmtPtr ParseError_();
-        StmtPtr ParseCommon_();
-        StmtPtr ParseData_();
-        StmtPtr ParseRead_();
-        StmtPtr ParseRestore_();
-        StmtPtr ParseErase_();
-        StmtPtr ParseSwap_();
-        StmtPtr ParseExit_();
-        StmtPtr ParseGetPut_(bool isGet);
-        StmtPtr ParseCall_();
-        StmtPtr ParseGoto_();           // GOTO label|number
-        StmtPtr ParseLabel_();          // label: statement
-        StmtPtr ParseLineNumberStmt_(); // [lineNumber] [statement]
-        StmtPtr ParseAssignOrCall_();   // Ambiguous: could be assignment or sub call
-        StmtPtr ParseSystemLike_();
-        StmtPtr ParseMetaDefine_();
-        StmtPtr ParseKeywordCallStmt_(std::string name);
+        StmtPtr ParseDim(bool isRedim);
+        StmtPtr ParseOption();
+        StmtPtr ParseConst();
+        StmtPtr ParseIf();
+        StmtPtr ParseSelect();
+        StmtPtr ParseFor();
+        StmtPtr ParseDo();
+        StmtPtr ParseWhile();
+        StmtPtr ParseSub();
+        StmtPtr ParseFunction();
+        StmtPtr ParseDeclare();
+        StmtPtr ParseTypeDef();
+        StmtPtr ParsePrint();
+        StmtPtr ParseEcho();
+        StmtPtr ParseInput();
+        StmtPtr ParseOpen();
+        StmtPtr ParseClose();
+        StmtPtr ParseLine(); // LINE INPUT or LINE (graphics)
+        StmtPtr ParseOn();   // ON ERROR / ON event GOSUB
+        StmtPtr ParseResume();
+        StmtPtr ParseError();
+        StmtPtr ParseCommon();
+        StmtPtr ParseData();
+        StmtPtr ParseRead();
+        StmtPtr ParseRestore();
+        StmtPtr ParseErase();
+        StmtPtr ParseSwap();
+        StmtPtr ParseExit();
+        StmtPtr ParseGetPut(bool isGet);
+        StmtPtr ParseCall();
+        StmtPtr ParseGoto();           // GOTO label|number
+        StmtPtr ParseLabel();          // label: statement
+        StmtPtr ParseLineNumberStmt(); // [lineNumber] [statement]
+        StmtPtr ParseAssignOrCall();   // Ambiguous: could be assignment or sub call
+        StmtPtr ParseSystemLike();
+        StmtPtr ParseMetaDefine();
+        StmtPtr ParseKeywordCallStmt(std::string name);
 
         // ── Expression parsers (precedence climbing) ──────────────────────────────
-        ExprPtr ParseExpr_();
-        ExprPtr ParseExprPrec_(int minPrec);
-        ExprPtr ParseUnary_();
-        ExprPtr ParsePostfix_(ExprPtr base);
-        ExprPtr ParsePrimary_();
-        ExprPtr ParseCallArgs_(std::string name, SourceLocation loc);
+        ExprPtr ParseExpr();
+        ExprPtr ParseExprPrec(int minPrec);
+        ExprPtr ParseUnary();
+        ExprPtr ParsePostfix(ExprPtr base);
+        ExprPtr ParsePrimary();
+        ExprPtr ParseCallArgs(std::string name, SourceLocation loc);
 
         // ── Type spec parsers ─────────────────────────────────────────────────────
-        TypeRef ParseTypeRef_();
-        std::optional<TypeRef> ParseOptionalAs_();
+        TypeRef ParseTypeRef();
+        std::optional<TypeRef> ParseOptionalAs();
 
         // ── Helpers ───────────────────────────────────────────────────────────────
-        DimDecl ParseOneDimDecl_(bool isRedim);
-        ParamDecl ParseOneParam_();
-        std::vector<ParamDecl> ParseParamList_();
+        DimDecl ParseOneDimDecl(bool isRedim);
+        ParamDecl ParseOneParam();
+        std::vector<ParamDecl> ParseParamList();
 
-        int OperatorPrecedence_(TokenKind op) const;
-        bool IsBinaryOp_(TokenKind op) const;
+        int OperatorPrecedence(TokenKind op) const;
+        bool IsBinaryOp(TokenKind op) const;
     };
 
 } // namespace QBC
 
 namespace QBC {
 
-    inline Parser::Parser(std::string_view source, std::string filename, DiagnosticSink &sink) : lexer_(source, std::move(filename), sink), sink_(sink) {}
+    inline Parser::Parser(std::string_view source, std::string filename, DiagnosticSink &sink) : lexer(source, std::move(filename), sink), sink(sink) {}
 
     inline TranslationUnit Parser::Parse() {
         TranslationUnit tu;
-        current_ = Token();
-        hasPeek_ = false;
+        current = Token();
+        hasPeek = false;
 
-        SkipNewlines_();
-        while (!Check_(TokenKind::Eof)) {
-            if (Peek_().IsMeta()) {
-                SyncToNextStatement_();
-                SkipNewlines_();
+        SkipNewlines();
+        while (!Check(TokenKind::Eof)) {
+            if (Peek().IsMeta()) {
+                SyncToNextStatement();
+                SkipNewlines();
                 continue;
             }
-            StmtPtr stmt = ParseStatement_();
+            StmtPtr stmt = ParseStatement();
             if (stmt) {
                 tu.statements.push_back(std::move(stmt));
             } else {
-                SyncToNextStatement_();
+                SyncToNextStatement();
             }
-            SkipNewlines_();
+            SkipNewlines();
         }
         return tu;
     }
 
-    inline Token Parser::Peek_() {
-        if (!hasPeek_) {
-            peeked_ = lexer_.NextToken();
-            hasPeek_ = true;
+    inline Token Parser::Peek() {
+        if (!hasPeek) {
+            peeked = lexer.NextToken();
+            hasPeek = true;
         }
-        return peeked_;
+        return peeked;
     }
 
-    inline Token Parser::Advance_() {
-        if (hasPeek_) {
-            current_ = peeked_;
-            hasPeek_ = false;
+    inline Token Parser::Advance() {
+        if (hasPeek) {
+            current = peeked;
+            hasPeek = false;
         } else {
-            current_ = lexer_.NextToken();
+            current = lexer.NextToken();
         }
-        return current_;
+        return current;
     }
 
-    inline bool Parser::Check_(TokenKind kind) {
-        return Peek_().kind == kind;
+    inline bool Parser::Check(TokenKind kind) {
+        return Peek().kind == kind;
     }
 
-    inline bool Parser::Match_(TokenKind kind) {
-        if (Check_(kind)) {
-            Advance_();
+    inline bool Parser::Match(TokenKind kind) {
+        if (Check(kind)) {
+            Advance();
             return true;
         }
         return false;
     }
 
-    inline Token Parser::Expect_(TokenKind kind, std::string_view errorMsg) {
-        Token t = Peek_();
+    inline Token Parser::Expect(TokenKind kind, std::string_view errorMsg) {
+        Token t = Peek();
         if (t.kind != kind) {
-            sink_.Error(std::string(errorMsg), t.location);
+            sink.Error(std::string(errorMsg), t.location);
             return t;
         }
-        return Advance_();
+        return Advance();
     }
 
-    inline void Parser::SkipNewlines_() {
-        while (Match_(TokenKind::Newline) || Match_(TokenKind::Colon)) {
+    inline void Parser::SkipNewlines() {
+        while (Match(TokenKind::Newline) || Match(TokenKind::Colon)) {
         }
     }
 
-    inline void Parser::SyncToNextStatement_() {
-        while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline)) {
-            Advance_();
+    inline void Parser::SyncToNextStatement() {
+        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline)) {
+            Advance();
         }
-        SkipNewlines_();
+        SkipNewlines();
     }
 
-    inline StmtPtr Parser::ParseStatement_() {
-        Token t = Peek_();
+    inline StmtPtr Parser::ParseStatement() {
+        Token t = Peek();
         if (t.kind == TokenKind::IntegerLiteral) {
-            return ParseLineNumberStmt_();
+            return ParseLineNumberStmt();
         }
 
         switch (t.kind) {
         case TokenKind::KwDim:
-            return ParseDim_(false);
+            return ParseDim(false);
         case TokenKind::KwStatic:
-            return ParseDim_(false);
+            return ParseDim(false);
         case TokenKind::KwRedim:
-            return ParseDim_(true);
+            return ParseDim(true);
         case TokenKind::KwConst:
-            return ParseConst_();
+            return ParseConst();
         case TokenKind::KwOption:
-            return ParseOption_();
+            return ParseOption();
         case TokenKind::KwPrint:
-            return ParsePrint_();
+            return ParsePrint();
         case TokenKind::KwExtEcho:
-            return ParseEcho_();
+            return ParseEcho();
         case TokenKind::KwInput:
-            return ParseInput_();
+            return ParseInput();
         case TokenKind::KwIf:
-            return ParseIf_();
+            return ParseIf();
         case TokenKind::KwSelect:
-            return ParseSelect_();
+            return ParseSelect();
         case TokenKind::KwFor:
-            return ParseFor_();
+            return ParseFor();
         case TokenKind::KwDo:
-            return ParseDo_();
+            return ParseDo();
         case TokenKind::KwWhile:
-            return ParseWhile_();
+            return ParseWhile();
         case TokenKind::KwSub:
-            return ParseSub_();
+            return ParseSub();
         case TokenKind::KwFunction:
-            return ParseFunction_();
+            return ParseFunction();
         case TokenKind::KwDeclare:
-            return ParseDeclare_();
+            return ParseDeclare();
         case TokenKind::KwType:
-            return ParseTypeDef_();
+            return ParseTypeDef();
         case TokenKind::KwOpen:
-            return ParseOpen_();
+            return ParseOpen();
         case TokenKind::KwClose:
-            return ParseClose_();
+            return ParseClose();
         case TokenKind::KwGoto:
-            return ParseGoto_();
+            return ParseGoto();
         case TokenKind::KwOn:
-            return ParseOn_();
+            return ParseOn();
         case TokenKind::KwResume:
-            return ParseResume_();
+            return ParseResume();
         case TokenKind::KwError:
-            return ParseError_();
+            return ParseError();
         case TokenKind::KwRead:
-            return ParseRead_();
+            return ParseRead();
         case TokenKind::KwRestore:
-            return ParseRestore_();
+            return ParseRestore();
         case TokenKind::KwData:
-            return ParseData_();
+            return ParseData();
         case TokenKind::KwErase:
-            return ParseErase_();
+            return ParseErase();
         case TokenKind::KwSwap:
-            return ParseSwap_();
+            return ParseSwap();
         case TokenKind::KwExit:
-            return ParseExit_();
+            return ParseExit();
         case TokenKind::KwGet:
-            return ParseGetPut_(true);
+            return ParseGetPut(true);
         case TokenKind::KwPut:
-            return ParseGetPut_(false);
+            return ParseGetPut(false);
         case TokenKind::KwCall:
-            return ParseCall_();
+            return ParseCall();
         case TokenKind::KwScreen:
-            return ParseKeywordCallStmt_("SCREEN");
+            return ParseKeywordCallStmt("SCREEN");
         case TokenKind::KwColor:
-            return ParseKeywordCallStmt_("COLOR");
+            return ParseKeywordCallStmt("COLOR");
         case TokenKind::KwExtDest:
-            return ParseKeywordCallStmt_("_DEST");
+            return ParseKeywordCallStmt("_DEST");
         case TokenKind::KwExtSource:
-            return ParseKeywordCallStmt_("_SOURCE");
+            return ParseKeywordCallStmt("_SOURCE");
         case TokenKind::KwExtFreeImage:
-            return ParseKeywordCallStmt_("_FREEIMAGE");
+            return ParseKeywordCallStmt("_FREEIMAGE");
         case TokenKind::KwExtDefine:
-            return ParseMetaDefine_();
+            return ParseMetaDefine();
         case TokenKind::KwSystem:
         case TokenKind::KwEnd:
-            return ParseSystemLike_();
+            return ParseSystemLike();
         default:
-            return ParseAssignOrCall_();
+            return ParseAssignOrCall();
         }
     }
 
-    inline StmtPtr Parser::ParseBlock_(TokenKind terminator1, TokenKind terminator2) {
+    inline StmtPtr Parser::ParseBlock(TokenKind terminator1, TokenKind terminator2) {
         auto block = std::make_unique<BlockStmt>();
-        block->location = Peek_().location;
+        block->location = Peek().location;
 
-        SkipNewlines_();
-        while (!Check_(TokenKind::Eof) && !Check_(terminator1) && !Check_(terminator2)) {
-            StmtPtr stmt = ParseStatement_();
+        SkipNewlines();
+        while (!Check(TokenKind::Eof) && !Check(terminator1) && !Check(terminator2)) {
+            StmtPtr stmt = ParseStatement();
             if (stmt)
                 block->body.push_back(std::move(stmt));
             else
-                SyncToNextStatement_();
-            SkipNewlines_();
+                SyncToNextStatement();
+            SkipNewlines();
         }
         return block;
     }
 
-    inline DimDecl Parser::ParseOneDimDecl_(bool isRedim) {
+    inline DimDecl Parser::ParseOneDimDecl(bool isRedim) {
         (void)isRedim;
         DimDecl decl;
-        Token nameTok = Peek_();
+        Token nameTok = Peek();
         if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent) {
-            decl.name = Advance_().text;
+            decl.name = Advance().text;
         } else {
-            sink_.Error("expected variable name in DIM/REDIM", nameTok.location);
+            sink.Error("expected variable name in DIM/REDIM", nameTok.location);
             return decl;
         }
 
@@ -324,15 +324,15 @@ namespace QBC {
         auto parseDimSpecs = [&](std::vector<DimDecl::DimSpec> &specs) {
             do {
                 DimDecl::DimSpec spec;
-                ExprPtr first = ParseExpr_();
-                if (Match_(TokenKind::KwTo)) {
+                ExprPtr first = ParseExpr();
+                if (Match(TokenKind::KwTo)) {
                     spec.lower = std::move(first);
-                    spec.upper = ParseExpr_();
+                    spec.upper = ParseExpr();
                 } else {
                     spec.upper = std::move(first);
                 }
                 specs.push_back(std::move(spec));
-            } while (Match_(TokenKind::Comma));
+            } while (Match(TokenKind::Comma));
         };
 
         // For REDIM, handle multi-level member chain: name(idx1).m1(idx2).m2(newdims)
@@ -342,21 +342,21 @@ namespace QBC {
         if (isRedim) {
             ExprPtr chain;
 
-            if (Check_(TokenKind::Dot)) {
+            if (Check(TokenKind::Dot)) {
                 // Scalar.member case: no subscript for the base.
                 auto v = std::make_unique<VariableExpr>();
                 v->location = nameTok.location;
                 v->name = decl.name;
                 chain = std::move(v);
-            } else if (Match_(TokenKind::LParen)) {
+            } else if (Match(TokenKind::LParen)) {
                 // Parse (args) for the base.
                 std::vector<DimDecl::DimSpec> parsedArgs;
-                if (!Check_(TokenKind::RParen)) {
+                if (!Check(TokenKind::RParen)) {
                     parseDimSpecs(parsedArgs);
                 }
-                Expect_(TokenKind::RParen, "expected ')' after DIM/REDIM bounds");
+                Expect(TokenKind::RParen, "expected ')' after DIM/REDIM bounds");
 
-                if (Check_(TokenKind::Dot)) {
+                if (Check(TokenKind::Dot)) {
                     // args were subscripts; start chain as IndexExpr(name, args)
                     auto idxExpr = std::make_unique<IndexExpr>();
                     idxExpr->location = nameTok.location;
@@ -376,23 +376,23 @@ namespace QBC {
             // If chain is non-null, we're in member chain mode.
             if (chain) {
                 // Loop: consume .memberName(args) until args are final bounds (no '.' after).
-                while (Check_(TokenKind::Dot)) {
-                    Advance_(); // consume '.'
-                    Token memberTok = Peek_();
+                while (Check(TokenKind::Dot)) {
+                    Advance(); // consume '.'
+                    Token memberTok = Peek();
                     if (memberTok.kind != TokenKind::Identifier && memberTok.kind != TokenKind::FunctionIdent) {
-                        sink_.Error("expected member name after '.' in REDIM", memberTok.location);
+                        sink.Error("expected member name after '.' in REDIM", memberTok.location);
                         return decl;
                     }
-                    std::string memberName = Advance_().text;
+                    std::string memberName = Advance().text;
 
-                    Expect_(TokenKind::LParen, "expected '(' after member name in REDIM");
+                    Expect(TokenKind::LParen, "expected '(' after member name in REDIM");
                     std::vector<DimDecl::DimSpec> parsedArgs;
-                    if (!Check_(TokenKind::RParen)) {
+                    if (!Check(TokenKind::RParen)) {
                         parseDimSpecs(parsedArgs);
                     }
-                    Expect_(TokenKind::RParen, "expected ')' after REDIM member bounds/subscript");
+                    Expect(TokenKind::RParen, "expected ')' after REDIM member bounds/subscript");
 
-                    if (Check_(TokenKind::Dot)) {
+                    if (Check(TokenKind::Dot)) {
                         // Chain continues: these were subscripts for memberName.
                         auto memExpr = std::make_unique<MemberExpr>();
                         memExpr->object = std::move(chain);
@@ -413,56 +413,56 @@ namespace QBC {
                     }
                 }
                 // Loop exited without finding final bounds — error.
-                sink_.Error("expected member access in REDIM chain", Peek_().location);
+                sink.Error("expected member access in REDIM chain", Peek().location);
                 return decl;
             }
             // chain == null: plain REDIM (dimensions already set), fall through to type parsing.
         } else {
             // DIM (not REDIM): parse standard array bounds.
-            if (Match_(TokenKind::LParen)) {
-                if (Check_(TokenKind::RParen)) {
+            if (Match(TokenKind::LParen)) {
+                if (Check(TokenKind::RParen)) {
                     DimDecl::DimSpec spec;
                     auto zero = std::make_unique<IntLiteralExpr>();
-                    zero->location = Peek_().location;
+                    zero->location = Peek().location;
                     zero->value = 0;
                     spec.upper = std::move(zero);
                     decl.dimensions.push_back(std::move(spec));
                 } else {
                     do {
                         DimDecl::DimSpec spec;
-                        ExprPtr first = ParseExpr_();
-                        if (Match_(TokenKind::KwTo)) {
+                        ExprPtr first = ParseExpr();
+                        if (Match(TokenKind::KwTo)) {
                             spec.lower = std::move(first);
-                            spec.upper = ParseExpr_();
+                            spec.upper = ParseExpr();
                         } else {
                             spec.upper = std::move(first);
                         }
                         decl.dimensions.push_back(std::move(spec));
-                    } while (Match_(TokenKind::Comma));
+                    } while (Match(TokenKind::Comma));
                 }
-                Expect_(TokenKind::RParen, "expected ')' after DIM bounds");
+                Expect(TokenKind::RParen, "expected ')' after DIM bounds");
             }
         }
 
-        std::optional<TypeRef> asType = ParseOptionalAs_();
+        std::optional<TypeRef> asType = ParseOptionalAs();
         if (asType.has_value()) {
             decl.type = asType.value();
         } else {
             decl.type = TypeRefValueFromSuffix(decl.name);
         }
 
-        if (!decl.dimensions.empty() && Match_(TokenKind::Eq)) {
-            sink_.Error("REDIM/DIM array initializer is not supported in parser yet", Loc_());
-            (void)ParseExpr_();
-        } else if (Match_(TokenKind::Eq)) {
-            decl.initializer = ParseExpr_();
+        if (!decl.dimensions.empty() && Match(TokenKind::Eq)) {
+            sink.Error("REDIM/DIM array initializer is not supported in parser yet", Loc());
+            (void)ParseExpr();
+        } else if (Match(TokenKind::Eq)) {
+            decl.initializer = ParseExpr();
         }
 
         return decl;
     }
 
-    inline StmtPtr Parser::ParseDim_(bool isRedim) {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseDim(bool isRedim) {
+        Token start = Advance();
         auto stmt = std::make_unique<DimStmt>();
         stmt->location = start.location;
         stmt->isRedim = isRedim;
@@ -471,25 +471,25 @@ namespace QBC {
         bool stmtStatic = (start.kind == TokenKind::KwStatic);
         bool parsingModifiers = true;
         auto matchDimModifier = [this](std::string_view expectedUpper) {
-            if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent)) {
+            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent)) {
                 return false;
             }
-            std::string upper = Peek_().text;
+            std::string upper = Peek().text;
             for (char &ch : upper) {
                 ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
             }
             if (upper == expectedUpper) {
-                Advance_();
+                Advance();
                 return true;
             }
             return false;
         };
         while (parsingModifiers) {
-            if (Match_(TokenKind::KwShared) || matchDimModifier("SHARED")) {
+            if (Match(TokenKind::KwShared) || matchDimModifier("SHARED")) {
                 stmtShared = true;
                 continue;
             }
-            if (Match_(TokenKind::KwStatic) || matchDimModifier("STATIC")) {
+            if (Match(TokenKind::KwStatic) || matchDimModifier("STATIC")) {
                 stmtStatic = true;
                 continue;
             }
@@ -497,18 +497,18 @@ namespace QBC {
         }
 
         if (isRedim) {
-            if (Match_(TokenKind::KwExtPreserve)) {
+            if (Match(TokenKind::KwExtPreserve)) {
                 stmt->isPreserve = true;
-            } else if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
-                std::string upper = Peek_().text;
+            } else if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+                std::string upper = Peek().text;
                 for (char &ch : upper) {
                     ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
                 }
                 if (upper == "_PRESERVE") {
-                    Advance_();
+                    Advance();
                     stmt->isPreserve = true;
                 } else if (upper == "_RETAIN") {
-                    Advance_();
+                    Advance();
                     stmt->isPreserve = true;
                     stmt->isRetain = true;
                 }
@@ -516,122 +516,122 @@ namespace QBC {
         }
 
         std::optional<TypeRef> sharedType;
-        if (Match_(TokenKind::KwAs)) {
-            sharedType = ParseTypeRef_();
+        if (Match(TokenKind::KwAs)) {
+            sharedType = ParseTypeRef();
         }
 
         do {
-            DimDecl decl = ParseOneDimDecl_(isRedim);
+            DimDecl decl = ParseOneDimDecl(isRedim);
             if (decl.type.kind == TypeRef::Kind::Unknown && sharedType.has_value()) {
                 decl.type = sharedType.value();
             }
             decl.isShared = stmtShared;
             decl.isStatic = stmtStatic;
             stmt->decls.push_back(std::move(decl));
-        } while (Match_(TokenKind::Comma));
+        } while (Match(TokenKind::Comma));
 
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseMetaDefine_() {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseMetaDefine() {
+        Token start = Advance();
         auto stmt = std::make_unique<MetaStmt>();
         stmt->location = start.location;
 
         // _DEFINE is compile-time metadata; parse acceptance only for now.
-        while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon)) {
-            Advance_();
+        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+            Advance();
         }
 
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseOption_() {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseOption() {
+        Token start = Advance();
 
-        if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent)) {
-            sink_.Error("expected OPTION setting", Peek_().location);
+        if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent)) {
+            sink.Error("expected OPTION setting", Peek().location);
             return nullptr;
         }
 
-        std::string setting = Advance_().text;
+        std::string setting = Advance().text;
         for (char &ch : setting) {
             ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
         }
 
         if (setting != "BASE") {
-            sink_.Error("only OPTION BASE is currently supported", start.location);
+            sink.Error("only OPTION BASE is currently supported", start.location);
             return nullptr;
         }
 
         auto stmt = std::make_unique<OptionBaseStmt>();
         stmt->location = start.location;
 
-        Token valueTok = Peek_();
-        if (!Match_(TokenKind::IntegerLiteral)) {
-            sink_.Error("expected 0 or 1 after OPTION BASE", valueTok.location);
+        Token valueTok = Peek();
+        if (!Match(TokenKind::IntegerLiteral)) {
+            sink.Error("expected 0 or 1 after OPTION BASE", valueTok.location);
             return stmt;
         }
 
-        int64_t baseValue = static_cast<int64_t>(current_.numericValue);
+        int64_t baseValue = static_cast<int64_t>(current.numericValue);
         if (baseValue != 0 && baseValue != 1) {
-            sink_.Error("OPTION BASE value must be 0 or 1", current_.location);
+            sink.Error("OPTION BASE value must be 0 or 1", current.location);
             baseValue = 0;
         }
         stmt->base = static_cast<int32_t>(baseValue);
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseConst_() {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseConst() {
+        Token start = Advance();
         std::optional<TypeRef> sharedConstType;
-        if (Match_(TokenKind::KwAs)) {
-            sharedConstType = ParseTypeRef_();
+        if (Match(TokenKind::KwAs)) {
+            sharedConstType = ParseTypeRef();
         }
 
         auto parseOneConst = [this, &start, &sharedConstType]() -> std::unique_ptr<ConstStmt> {
             auto stmt = std::make_unique<ConstStmt>();
             stmt->location = start.location;
-            Token nameTok = Peek_();
+            Token nameTok = Peek();
             if (nameTok.kind != TokenKind::Identifier && nameTok.kind != TokenKind::FunctionIdent) {
-                sink_.Error("expected constant name", nameTok.location);
+                sink.Error("expected constant name", nameTok.location);
                 nameTok = Token{TokenKind::Identifier, "", nameTok.location};
             } else {
-                Advance_();
+                Advance();
             }
             stmt->name = nameTok.text;
 
-            if (Match_(TokenKind::Percent)) {
+            if (Match(TokenKind::Percent)) {
                 stmt->name += "%";
-            } else if (Match_(TokenKind::Bang)) {
+            } else if (Match(TokenKind::Bang)) {
                 stmt->name += "!";
-            } else if (Match_(TokenKind::Ampersand)) {
+            } else if (Match(TokenKind::Ampersand)) {
                 stmt->name += "&";
-            } else if (Match_(TokenKind::At)) {
+            } else if (Match(TokenKind::At)) {
                 stmt->name += "@";
             }
 
-            if (Match_(TokenKind::KwAs)) {
-                stmt->declaredType = ParseTypeRef_();
+            if (Match(TokenKind::KwAs)) {
+                stmt->declaredType = ParseTypeRef();
             } else if (sharedConstType.has_value()) {
                 stmt->declaredType = sharedConstType.value();
             }
 
-            Expect_(TokenKind::Eq, "expected '=' in CONST");
-            stmt->value = ParseExpr_();
+            Expect(TokenKind::Eq, "expected '=' in CONST");
+            stmt->value = ParseExpr();
 
             // CONST initializers must end at statement boundary or comma-separated CONST list.
-            if (!Check_(TokenKind::Comma) && !Check_(TokenKind::Colon) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Eof)) {
-                sink_.Error("unexpected token after CONST expression", Peek_().location);
-                while (!Check_(TokenKind::Comma) && !Check_(TokenKind::Colon) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Eof)) {
-                    Advance_();
+            if (!Check(TokenKind::Comma) && !Check(TokenKind::Colon) && !Check(TokenKind::Newline) && !Check(TokenKind::Eof)) {
+                sink.Error("unexpected token after CONST expression", Peek().location);
+                while (!Check(TokenKind::Comma) && !Check(TokenKind::Colon) && !Check(TokenKind::Newline) && !Check(TokenKind::Eof)) {
+                    Advance();
                 }
             }
             return stmt;
         };
 
         std::unique_ptr<ConstStmt> first = parseOneConst();
-        if (!Match_(TokenKind::Comma)) {
+        if (!Match(TokenKind::Comma)) {
             return first;
         }
 
@@ -641,78 +641,78 @@ namespace QBC {
 
         do {
             block->body.push_back(parseOneConst());
-        } while (Match_(TokenKind::Comma));
+        } while (Match(TokenKind::Comma));
 
         return block;
     }
 
-    inline StmtPtr Parser::ParseIf_() {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseIf() {
+        Token start = Advance();
         auto stmt = std::make_unique<IfStmt>();
         stmt->location = start.location;
 
         auto parseIfBlockUntilBoundary = [this]() -> StmtPtr {
             auto block = std::make_unique<BlockStmt>();
-            block->location = Peek_().location;
-            SkipNewlines_();
-            while (!Check_(TokenKind::Eof) && !Check_(TokenKind::KwElseIf) && !Check_(TokenKind::KwElse) && !Check_(TokenKind::KwEnd)) {
-                StmtPtr s = ParseStatement_();
+            block->location = Peek().location;
+            SkipNewlines();
+            while (!Check(TokenKind::Eof) && !Check(TokenKind::KwElseIf) && !Check(TokenKind::KwElse) && !Check(TokenKind::KwEnd)) {
+                StmtPtr s = ParseStatement();
                 if (s) {
                     block->body.push_back(std::move(s));
                 } else {
-                    SyncToNextStatement_();
+                    SyncToNextStatement();
                 }
-                SkipNewlines_();
+                SkipNewlines();
             }
             return block;
         };
 
         IfBranch branch;
-        branch.condition = ParseExpr_();
-        if (Check_(TokenKind::KwThen))
-            Advance_();
+        branch.condition = ParseExpr();
+        if (Check(TokenKind::KwThen))
+            Advance();
 
-        if (Check_(TokenKind::Newline) || Check_(TokenKind::Colon)) {
-            SkipNewlines_();
+        if (Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
+            SkipNewlines();
             branch.body = parseIfBlockUntilBoundary();
             stmt->branches.push_back(std::move(branch));
 
-            while (Match_(TokenKind::KwElseIf)) {
+            while (Match(TokenKind::KwElseIf)) {
                 IfBranch elseifBranch;
-                elseifBranch.condition = ParseExpr_();
-                if (Match_(TokenKind::KwThen)) {
+                elseifBranch.condition = ParseExpr();
+                if (Match(TokenKind::KwThen)) {
                     // Accept optional THEN for multiline ELSEIF, matching IF parser behavior.
                 }
-                SkipNewlines_();
+                SkipNewlines();
                 elseifBranch.body = parseIfBlockUntilBoundary();
                 stmt->branches.push_back(std::move(elseifBranch));
             }
 
-            if (Match_(TokenKind::KwElse)) {
+            if (Match(TokenKind::KwElse)) {
                 IfBranch elseBranch;
-                SkipNewlines_();
-                elseBranch.body = ParseBlock_(TokenKind::KwEnd, TokenKind::Eof);
+                SkipNewlines();
+                elseBranch.body = ParseBlock(TokenKind::KwEnd, TokenKind::Eof);
                 stmt->branches.push_back(std::move(elseBranch));
             }
 
-            if (Match_(TokenKind::KwEnd)) {
-                Expect_(TokenKind::KwIf, "expected IF after END");
+            if (Match(TokenKind::KwEnd)) {
+                Expect(TokenKind::KwIf, "expected IF after END");
             }
         } else {
             auto oneLine = std::make_unique<BlockStmt>();
             oneLine->location = start.location;
-            StmtPtr s = ParseStatement_();
+            StmtPtr s = ParseStatement();
             if (s)
                 oneLine->body.push_back(std::move(s));
             branch.body = std::move(oneLine);
             stmt->branches.push_back(std::move(branch));
             stmt->hasSingleLineForm = true;
             // Single-line ELSE clause: IF cond THEN stmt1 ELSE stmt2
-            if (Match_(TokenKind::KwElse)) {
+            if (Match(TokenKind::KwElse)) {
                 IfBranch elseBranch;
                 auto elseBody = std::make_unique<BlockStmt>();
-                elseBody->location = Peek_().location;
-                StmtPtr es = ParseStatement_();
+                elseBody->location = Peek().location;
+                StmtPtr es = ParseStatement();
                 if (es) {
                     elseBody->body.push_back(std::move(es));
                 }
@@ -724,160 +724,160 @@ namespace QBC {
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseSelect_() {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseSelect() {
+        Token start = Advance();
         auto stmt = std::make_unique<SelectStmt>();
         stmt->location = start.location;
 
-        Expect_(TokenKind::KwCase, "expected CASE after SELECT");
-        stmt->testExpr = ParseExpr_();
-        SkipNewlines_();
+        Expect(TokenKind::KwCase, "expected CASE after SELECT");
+        stmt->testExpr = ParseExpr();
+        SkipNewlines();
 
-        while (!Check_(TokenKind::Eof) && !Check_(TokenKind::KwEnd)) {
-            if (!Match_(TokenKind::KwCase)) {
-                sink_.Error("expected CASE or END SELECT in SELECT block", Peek_().location);
-                SyncToNextStatement_();
+        while (!Check(TokenKind::Eof) && !Check(TokenKind::KwEnd)) {
+            if (!Match(TokenKind::KwCase)) {
+                sink.Error("expected CASE or END SELECT in SELECT block", Peek().location);
+                SyncToNextStatement();
                 continue;
             }
 
             CaseClause clause;
-            if (!Match_(TokenKind::KwElse)) {
+            if (!Match(TokenKind::KwElse)) {
                 do {
                     CaseClause::Range range;
 
-                    if (Match_(TokenKind::KwIs)) {
+                    if (Match(TokenKind::KwIs)) {
                         range.isIs = true;
-                        Token op = Peek_();
-                        if (Check_(TokenKind::Eq) || Check_(TokenKind::NotEq) || Check_(TokenKind::Lt) || Check_(TokenKind::LtEq) || Check_(TokenKind::Gt) ||
-                            Check_(TokenKind::GtEq)) {
-                            range.isOp = Advance_().kind;
+                        Token op = Peek();
+                        if (Check(TokenKind::Eq) || Check(TokenKind::NotEq) || Check(TokenKind::Lt) || Check(TokenKind::LtEq) || Check(TokenKind::Gt) ||
+                            Check(TokenKind::GtEq)) {
+                            range.isOp = Advance().kind;
                         } else {
-                            sink_.Error("expected relational operator after CASE IS", op.location);
+                            sink.Error("expected relational operator after CASE IS", op.location);
                         }
-                        range.low = ParseExpr_();
+                        range.low = ParseExpr();
                     } else {
-                        range.low = ParseExpr_();
-                        if (Match_(TokenKind::KwTo)) {
-                            range.high = ParseExpr_();
+                        range.low = ParseExpr();
+                        if (Match(TokenKind::KwTo)) {
+                            range.high = ParseExpr();
                         }
                     }
 
                     clause.ranges.push_back(std::move(range));
-                } while (Match_(TokenKind::Comma));
+                } while (Match(TokenKind::Comma));
             }
 
-            SkipNewlines_();
+            SkipNewlines();
             auto body = std::make_unique<BlockStmt>();
-            body->location = Peek_().location;
+            body->location = Peek().location;
 
-            while (!Check_(TokenKind::Eof) && !Check_(TokenKind::KwCase) && !Check_(TokenKind::KwEnd)) {
-                StmtPtr s = ParseStatement_();
+            while (!Check(TokenKind::Eof) && !Check(TokenKind::KwCase) && !Check(TokenKind::KwEnd)) {
+                StmtPtr s = ParseStatement();
                 if (s) {
                     body->body.push_back(std::move(s));
                 } else {
-                    SyncToNextStatement_();
+                    SyncToNextStatement();
                 }
-                SkipNewlines_();
+                SkipNewlines();
             }
 
             clause.body = std::move(body);
             stmt->cases.push_back(std::move(clause));
         }
 
-        if (!Match_(TokenKind::KwEnd)) {
-            sink_.Error("expected END SELECT", Peek_().location);
+        if (!Match(TokenKind::KwEnd)) {
+            sink.Error("expected END SELECT", Peek().location);
             return stmt;
         }
-        Expect_(TokenKind::KwSelect, "expected SELECT after END");
+        Expect(TokenKind::KwSelect, "expected SELECT after END");
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseFor_() {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseFor() {
+        Token start = Advance();
         auto stmt = std::make_unique<ForStmt>();
         stmt->location = start.location;
-        if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
-            stmt->var = Advance_().text;
+        if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+            stmt->var = Advance().text;
         } else {
-            sink_.Error("expected loop variable", Peek_().location);
+            sink.Error("expected loop variable", Peek().location);
         }
-        Expect_(TokenKind::Eq, "expected '=' in FOR");
-        stmt->start = ParseExpr_();
-        Expect_(TokenKind::KwTo, "expected TO in FOR");
-        stmt->limit = ParseExpr_();
-        if (Match_(TokenKind::KwStep))
-            stmt->step = ParseExpr_();
-        SkipNewlines_();
-        stmt->body = ParseBlock_(TokenKind::KwNext, TokenKind::Eof);
-        if (Match_(TokenKind::KwNext) && (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent))) {
-            stmt->nextVar = Advance_().text;
+        Expect(TokenKind::Eq, "expected '=' in FOR");
+        stmt->start = ParseExpr();
+        Expect(TokenKind::KwTo, "expected TO in FOR");
+        stmt->limit = ParseExpr();
+        if (Match(TokenKind::KwStep))
+            stmt->step = ParseExpr();
+        SkipNewlines();
+        stmt->body = ParseBlock(TokenKind::KwNext, TokenKind::Eof);
+        if (Match(TokenKind::KwNext) && (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent))) {
+            stmt->nextVar = Advance().text;
         }
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseDo_() {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseDo() {
+        Token start = Advance();
         auto stmt = std::make_unique<DoLoopStmt>();
         stmt->location = start.location;
-        if (Match_(TokenKind::KwWhile)) {
-            stmt->preCondition = ParseExpr_();
+        if (Match(TokenKind::KwWhile)) {
+            stmt->preCondition = ParseExpr();
             stmt->preIsWhile = true;
-        } else if (Match_(TokenKind::KwUntil)) {
-            stmt->preCondition = ParseExpr_();
+        } else if (Match(TokenKind::KwUntil)) {
+            stmt->preCondition = ParseExpr();
             stmt->preIsWhile = false;
         }
-        SkipNewlines_();
-        stmt->body = ParseBlock_(TokenKind::KwLoop, TokenKind::Eof);
-        Match_(TokenKind::KwLoop);
-        if (Match_(TokenKind::KwWhile)) {
-            stmt->postCondition = ParseExpr_();
+        SkipNewlines();
+        stmt->body = ParseBlock(TokenKind::KwLoop, TokenKind::Eof);
+        Match(TokenKind::KwLoop);
+        if (Match(TokenKind::KwWhile)) {
+            stmt->postCondition = ParseExpr();
             stmt->postIsWhile = true;
-        } else if (Match_(TokenKind::KwUntil)) {
-            stmt->postCondition = ParseExpr_();
+        } else if (Match(TokenKind::KwUntil)) {
+            stmt->postCondition = ParseExpr();
             stmt->postIsWhile = false;
         }
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseWhile_() {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseWhile() {
+        Token start = Advance();
         auto stmt = std::make_unique<WhileStmt>();
         stmt->location = start.location;
-        stmt->condition = ParseExpr_();
-        SkipNewlines_();
-        stmt->body = ParseBlock_(TokenKind::KwWend, TokenKind::Eof);
-        Match_(TokenKind::KwWend);
+        stmt->condition = ParseExpr();
+        SkipNewlines();
+        stmt->body = ParseBlock(TokenKind::KwWend, TokenKind::Eof);
+        Match(TokenKind::KwWend);
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseSub_() {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseSub() {
+        Token start = Advance();
         auto stmt = std::make_unique<SubDefStmt>();
         stmt->location = start.location;
 
-        Token nameTok = Peek_();
+        Token nameTok = Peek();
         if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent) {
-            stmt->name = Advance_().text;
+            stmt->name = Advance().text;
         } else {
-            sink_.Error("expected SUB name", nameTok.location);
+            sink.Error("expected SUB name", nameTok.location);
         }
 
-        if (Match_(TokenKind::LParen)) {
-            stmt->params = ParseParamList_();
-            Expect_(TokenKind::RParen, "expected ')' after SUB params");
+        if (Match(TokenKind::LParen)) {
+            stmt->params = ParseParamList();
+            Expect(TokenKind::RParen, "expected ')' after SUB params");
         }
 
         auto matchStaticKeyword = [this]() -> bool {
-            if (Match_(TokenKind::KwStatic)) {
+            if (Match(TokenKind::KwStatic)) {
                 return true;
             }
-            if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
-                std::string upper = Peek_().text;
+            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+                std::string upper = Peek().text;
                 for (char &ch : upper) {
                     ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
                 }
                 if (upper == "STATIC") {
-                    Advance_();
+                    Advance();
                     return true;
                 }
             }
@@ -888,43 +888,43 @@ namespace QBC {
             stmt->isStatic = true;
         }
 
-        SkipNewlines_();
-        stmt->body = ParseBlock_(TokenKind::KwEnd, TokenKind::Eof);
-        if (Match_(TokenKind::KwEnd))
-            Expect_(TokenKind::KwSub, "expected SUB after END");
+        SkipNewlines();
+        stmt->body = ParseBlock(TokenKind::KwEnd, TokenKind::Eof);
+        if (Match(TokenKind::KwEnd))
+            Expect(TokenKind::KwSub, "expected SUB after END");
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseFunction_() {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseFunction() {
+        Token start = Advance();
         auto stmt = std::make_unique<FunctionDefStmt>();
         stmt->location = start.location;
 
-        Token nameTok = Peek_();
+        Token nameTok = Peek();
         if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent) {
-            stmt->name = Advance_().text;
+            stmt->name = Advance().text;
         } else {
-            sink_.Error("expected FUNCTION name", nameTok.location);
+            sink.Error("expected FUNCTION name", nameTok.location);
         }
 
-        if (Match_(TokenKind::LParen)) {
-            stmt->params = ParseParamList_();
-            Expect_(TokenKind::RParen, "expected ')' after FUNCTION params");
+        if (Match(TokenKind::LParen)) {
+            stmt->params = ParseParamList();
+            Expect(TokenKind::RParen, "expected ')' after FUNCTION params");
         }
 
         auto maybeConsumeByRefByVal = [this](bool &byRefOut, bool &byValOut) {
-            if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent)) {
+            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent)) {
                 return;
             }
-            std::string upper = Peek_().text;
+            std::string upper = Peek().text;
             for (char &ch : upper) {
                 ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
             }
             if (upper == "BYREF") {
-                Advance_();
+                Advance();
                 byRefOut = true;
             } else if (upper == "BYVAL") {
-                Advance_();
+                Advance();
                 byValOut = true;
             }
         };
@@ -933,7 +933,7 @@ namespace QBC {
         maybeConsumeByRefByVal(stmt->returnByRef, ignoredByValReturn);
         (void)ignoredByValReturn;
 
-        std::optional<TypeRef> rt = ParseOptionalAs_();
+        std::optional<TypeRef> rt = ParseOptionalAs();
         if (rt.has_value()) {
             stmt->returnType = rt.value();
         } else {
@@ -941,16 +941,16 @@ namespace QBC {
         }
 
         auto matchStaticKeyword = [this]() -> bool {
-            if (Match_(TokenKind::KwStatic)) {
+            if (Match(TokenKind::KwStatic)) {
                 return true;
             }
-            if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
-                std::string upper = Peek_().text;
+            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+                std::string upper = Peek().text;
                 for (char &ch : upper) {
                     ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
                 }
                 if (upper == "STATIC") {
-                    Advance_();
+                    Advance();
                     return true;
                 }
             }
@@ -961,19 +961,19 @@ namespace QBC {
             stmt->isStatic = true;
         }
 
-        SkipNewlines_();
-        stmt->body = ParseBlock_(TokenKind::KwEnd, TokenKind::Eof);
-        if (Match_(TokenKind::KwEnd))
-            Expect_(TokenKind::KwFunction, "expected FUNCTION after END");
+        SkipNewlines();
+        stmt->body = ParseBlock(TokenKind::KwEnd, TokenKind::Eof);
+        if (Match(TokenKind::KwEnd))
+            Expect(TokenKind::KwFunction, "expected FUNCTION after END");
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseDeclare_() {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseDeclare() {
+        Token start = Advance();
         auto isIdentText = [&](std::string_view expectedUpper) -> bool {
-            if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent))
+            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent))
                 return false;
-            std::string upper = Peek_().text;
+            std::string upper = Peek().text;
             for (char &ch : upper)
                 ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
             return upper == expectedUpper;
@@ -981,34 +981,34 @@ namespace QBC {
 
         auto parseOneDeclareProc = [&](bool isSub, const std::string &libraryName) -> StmtPtr {
             auto proc = std::make_unique<DeclareStmt>();
-            proc->location = Peek_().location;
+            proc->location = Peek().location;
             proc->isSub = isSub;
             proc->lib = libraryName;
 
-            if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
-                proc->name = Advance_().text;
+            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+                proc->name = Advance().text;
             } else {
-                sink_.Error("expected declared procedure name", Peek_().location);
+                sink.Error("expected declared procedure name", Peek().location);
                 return nullptr;
             }
 
-            if (Match_(TokenKind::KwCdecl)) {
+            if (Match(TokenKind::KwCdecl)) {
                 proc->isCdecl = true;
             }
 
             bool parsingAttrs = true;
             while (parsingAttrs) {
-                if (Match_(TokenKind::KwAlias) || isIdentText("ALIAS")) {
-                    if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent))
-                        Advance_();
-                    Token aliasTok = Expect_(TokenKind::StringLiteral, "expected string literal after ALIAS");
+                if (Match(TokenKind::KwAlias) || isIdentText("ALIAS")) {
+                    if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent))
+                        Advance();
+                    Token aliasTok = Expect(TokenKind::StringLiteral, "expected string literal after ALIAS");
                     proc->alias = aliasTok.text;
                     continue;
                 }
 
                 if (isIdentText("LIBRARY")) {
-                    Advance_();
-                    Token libTok = Expect_(TokenKind::StringLiteral, "expected string literal after LIBRARY");
+                    Advance();
+                    Token libTok = Expect(TokenKind::StringLiteral, "expected string literal after LIBRARY");
                     proc->lib = libTok.text;
                     continue;
                 }
@@ -1016,13 +1016,13 @@ namespace QBC {
                 parsingAttrs = false;
             }
 
-            if (Match_(TokenKind::LParen)) {
-                proc->params = ParseParamList_();
-                Expect_(TokenKind::RParen, "expected ')' after DECLARE params");
+            if (Match(TokenKind::LParen)) {
+                proc->params = ParseParamList();
+                Expect(TokenKind::RParen, "expected ')' after DECLARE params");
             }
 
             if (!proc->isSub) {
-                std::optional<TypeRef> rt = ParseOptionalAs_();
+                std::optional<TypeRef> rt = ParseOptionalAs();
                 if (rt.has_value()) {
                     proc->returnType = rt.value();
                 }
@@ -1032,45 +1032,45 @@ namespace QBC {
         };
 
         // DECLARE LIBRARY ["name"] ... END DECLARE block
-        if (Match_(TokenKind::KwStatic) || isIdentText("DYNAMIC") || isIdentText("CUSTOMTYPE") || isIdentText("LIBRARY")) {
-            if (!Check_(TokenKind::KwStatic) && (isIdentText("DYNAMIC") || isIdentText("CUSTOMTYPE"))) {
-                Advance_();
+        if (Match(TokenKind::KwStatic) || isIdentText("DYNAMIC") || isIdentText("CUSTOMTYPE") || isIdentText("LIBRARY")) {
+            if (!Check(TokenKind::KwStatic) && (isIdentText("DYNAMIC") || isIdentText("CUSTOMTYPE"))) {
+                Advance();
             }
 
             if (!isIdentText("LIBRARY")) {
-                sink_.Error("expected LIBRARY after DECLARE", Peek_().location);
+                sink.Error("expected LIBRARY after DECLARE", Peek().location);
                 return nullptr;
             }
-            Advance_();
+            Advance();
 
             std::string libraryName;
-            if (Check_(TokenKind::StringLiteral)) {
-                libraryName = Advance_().text;
-                while (Match_(TokenKind::Comma)) {
+            if (Check(TokenKind::StringLiteral)) {
+                libraryName = Advance().text;
+                while (Match(TokenKind::Comma)) {
                     // Multi-library headers are allowed; we keep the first for now.
-                    (void)Expect_(TokenKind::StringLiteral, "expected string literal in library list");
+                    (void)Expect(TokenKind::StringLiteral, "expected string literal in library list");
                 }
             }
 
             auto block = std::make_unique<BlockStmt>();
             block->location = start.location;
-            SkipNewlines_();
+            SkipNewlines();
 
-            while (!Check_(TokenKind::Eof)) {
-                if (Match_(TokenKind::KwEnd)) {
-                    Expect_(TokenKind::KwDeclare, "expected DECLARE after END");
+            while (!Check(TokenKind::Eof)) {
+                if (Match(TokenKind::KwEnd)) {
+                    Expect(TokenKind::KwDeclare, "expected DECLARE after END");
                     return block;
                 }
 
                 bool isSub = false;
-                if (Match_(TokenKind::KwSub)) {
+                if (Match(TokenKind::KwSub)) {
                     isSub = true;
-                } else if (Match_(TokenKind::KwFunction)) {
+                } else if (Match(TokenKind::KwFunction)) {
                     isSub = false;
                 } else {
-                    sink_.Error("expected SUB or FUNCTION inside DECLARE LIBRARY", Peek_().location);
-                    SyncToNextStatement_();
-                    SkipNewlines_();
+                    sink.Error("expected SUB or FUNCTION inside DECLARE LIBRARY", Peek().location);
+                    SyncToNextStatement();
+                    SkipNewlines();
                     continue;
                 }
 
@@ -1079,36 +1079,36 @@ namespace QBC {
                     block->body.push_back(std::move(procStmt));
                 }
 
-                while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon)) {
-                    Advance_();
+                while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+                    Advance();
                 }
-                SkipNewlines_();
+                SkipNewlines();
             }
 
-            sink_.Error("expected END DECLARE", Peek_().location);
+            sink.Error("expected END DECLARE", Peek().location);
             return block;
         }
 
         // Single-line DECLARE SUB/FUNCTION ...
         bool isSub = false;
-        if (Match_(TokenKind::KwSub)) {
+        if (Match(TokenKind::KwSub)) {
             isSub = true;
-        } else if (Match_(TokenKind::KwFunction)) {
+        } else if (Match(TokenKind::KwFunction)) {
             isSub = false;
         } else {
-            sink_.Error("expected SUB or FUNCTION after DECLARE", Peek_().location);
+            sink.Error("expected SUB or FUNCTION after DECLARE", Peek().location);
             return nullptr;
         }
 
         return parseOneDeclareProc(isSub, "");
     }
 
-    inline StmtPtr Parser::ParseTypeDef_() {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseTypeDef() {
+        Token start = Advance();
         auto stmt = std::make_unique<TypeDefStmt>();
         stmt->location = start.location;
 
-        Token nameTok = Expect_(TokenKind::Identifier, "expected TYPE name");
+        Token nameTok = Expect(TokenKind::Identifier, "expected TYPE name");
         stmt->name = nameTok.text;
 
         // Helper: parse one array subscript list into a TypeField's dimensions.
@@ -1124,21 +1124,21 @@ namespace QBC {
                     }
                 }
             }
-            sink_.Error(errMsg, expr ? expr->location : Peek_().location);
+            sink.Error(errMsg, expr ? expr->location : Peek().location);
             return 0;
         };
 
         auto parseFieldDims = [this, &extractIntConst](TypeField &fld) {
-            if (Match_(TokenKind::LParen)) {
+            if (Match(TokenKind::LParen)) {
                 do {
                     TypeField::DimensionSpec dim{};
-                    ExprPtr firstExpr = ParseExpr_();
+                    ExprPtr firstExpr = ParseExpr();
                     int64_t firstVal = extractIntConst(firstExpr, "TYPE array bounds must be integer literals");
 
-                    if (Match_(TokenKind::KwTo)) {
+                    if (Match(TokenKind::KwTo)) {
                         dim.lower = firstVal;
                         dim.lowerExplicit = true;
-                        ExprPtr upperExpr = ParseExpr_();
+                        ExprPtr upperExpr = ParseExpr();
                         dim.upper = extractIntConst(upperExpr, "TYPE array upper bound must be integer literal");
                     } else {
                         dim.lower = 0;
@@ -1147,71 +1147,71 @@ namespace QBC {
                     }
 
                     fld.dimensions.push_back(dim);
-                } while (Match_(TokenKind::Comma));
-                Expect_(TokenKind::RParen, "expected ')' in TYPE field array declarator");
+                } while (Match(TokenKind::Comma));
+                Expect(TokenKind::RParen, "expected ')' in TYPE field array declarator");
             }
         };
 
-        SkipNewlines_();
-        while (!Check_(TokenKind::Eof) && !Check_(TokenKind::KwEnd)) {
+        SkipNewlines();
+        while (!Check(TokenKind::Eof) && !Check(TokenKind::KwEnd)) {
             // Support "AS type field1(dims), field2(dims)" AS-list form (QB64-PE 4.5+)
-            if (Match_(TokenKind::KwAs)) {
-                std::optional<TypeRef> sharedType = ParseTypeRef_();
+            if (Match(TokenKind::KwAs)) {
+                std::optional<TypeRef> sharedType = ParseTypeRef();
                 do {
-                    if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent)) {
-                        sink_.Error("expected TYPE field name after AS type", Peek_().location);
+                    if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent)) {
+                        sink.Error("expected TYPE field name after AS type", Peek().location);
                         break;
                     }
                     TypeField field;
-                    field.name = Advance_().text;
+                    field.name = Advance().text;
                     parseFieldDims(field);
                     if (sharedType.has_value()) {
                         field.type = sharedType.value();
                     }
                     stmt->fields.push_back(std::move(field));
-                } while (Match_(TokenKind::Comma));
-                while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon) && !Check_(TokenKind::KwEnd)) {
-                    Advance_();
+                } while (Match(TokenKind::Comma));
+                while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::KwEnd)) {
+                    Advance();
                 }
-                SkipNewlines_();
+                SkipNewlines();
                 continue;
             }
 
-            if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent)) {
-                sink_.Error("expected TYPE field name", Peek_().location);
-                SyncToNextStatement_();
+            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent)) {
+                sink.Error("expected TYPE field name", Peek().location);
+                SyncToNextStatement();
                 continue;
             }
 
             TypeField field;
-            field.name = Advance_().text;
+            field.name = Advance().text;
             parseFieldDims(field);
 
-            std::optional<TypeRef> ft = ParseOptionalAs_();
+            std::optional<TypeRef> ft = ParseOptionalAs();
             if (ft.has_value()) {
                 field.type = ft.value();
             } else {
-                sink_.Error("expected AS type in TYPE field declaration", Peek_().location);
+                sink.Error("expected AS type in TYPE field declaration", Peek().location);
             }
 
             stmt->fields.push_back(std::move(field));
 
-            while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon) && !Check_(TokenKind::KwEnd)) {
-                Advance_();
+            while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::KwEnd)) {
+                Advance();
             }
-            SkipNewlines_();
+            SkipNewlines();
         }
 
-        if (!Match_(TokenKind::KwEnd)) {
-            sink_.Error("expected END TYPE", Peek_().location);
+        if (!Match(TokenKind::KwEnd)) {
+            sink.Error("expected END TYPE", Peek().location);
             return stmt;
         }
-        Expect_(TokenKind::KwType, "expected TYPE after END");
+        Expect(TokenKind::KwType, "expected TYPE after END");
         return stmt;
     }
 
-    inline StmtPtr Parser::ParsePrint_() {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParsePrint() {
+        Token start = Advance();
         auto stmt = std::make_unique<PrintStmt>();
         stmt->location = start.location;
 
@@ -1224,43 +1224,43 @@ namespace QBC {
             return kind >= TokenKind::KwExtAndAlso && kind <= TokenKind::KwExtBase64Dec;
         };
 
-        if (Match_(TokenKind::Hash)) {
-            stmt->fileNum = ParseExpr_();
-            if (!Match_(TokenKind::Comma) && !Match_(TokenKind::Semicolon)) {
-                sink_.Error("expected ',' or ';' after PRINT file number", Peek_().location);
+        if (Match(TokenKind::Hash)) {
+            stmt->fileNum = ParseExpr();
+            if (!Match(TokenKind::Comma) && !Match(TokenKind::Semicolon)) {
+                sink.Error("expected ',' or ';' after PRINT file number", Peek().location);
             }
         }
 
-        if (Match_(TokenKind::KwUsing)) {
+        if (Match(TokenKind::KwUsing)) {
             stmt->isUsing = true;
-            stmt->usingFmt = ParseExpr_();
-            if (!Match_(TokenKind::Semicolon)) {
-                sink_.Error("expected ';' after PRINT USING format", Peek_().location);
+            stmt->usingFmt = ParseExpr();
+            if (!Match(TokenKind::Semicolon)) {
+                sink.Error("expected ';' after PRINT USING format", Peek().location);
             }
         }
 
-        while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon)) {
+        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
             PrintItem item;
 
-            if (Match_(TokenKind::Comma)) {
+            if (Match(TokenKind::Comma)) {
                 item.sep = PrintItem::Separator::Comma;
                 stmt->items.push_back(std::move(item));
                 continue;
             }
 
-            if (Match_(TokenKind::Semicolon)) {
+            if (Match(TokenKind::Semicolon)) {
                 item.sep = PrintItem::Separator::Semicolon;
                 stmt->items.push_back(std::move(item));
                 continue;
             }
 
-            item.expr = ParseExpr_();
+            item.expr = ParseExpr();
 
-            if (Match_(TokenKind::Comma)) {
+            if (Match(TokenKind::Comma)) {
                 item.sep = PrintItem::Separator::Comma;
-            } else if (Match_(TokenKind::Semicolon)) {
+            } else if (Match(TokenKind::Semicolon)) {
                 item.sep = PrintItem::Separator::Semicolon;
-            } else if (isPrintExprStart(Peek_().kind)) {
+            } else if (isPrintExprStart(Peek().kind)) {
                 // QB64 auto-inserts ';' between adjacent printable expressions.
                 item.sep = PrintItem::Separator::Semicolon;
             }
@@ -1272,52 +1272,52 @@ namespace QBC {
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseEcho_() {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseEcho() {
+        Token start = Advance();
         auto stmt = std::make_unique<EchoStmt>();
         stmt->location = start.location;
-        if (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon)) {
-            stmt->value = ParseExpr_();
+        if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+            stmt->value = ParseExpr();
         }
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseInput_() {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseInput() {
+        Token start = Advance();
         auto stmt = std::make_unique<InputStmt>();
         stmt->location = start.location;
         do {
-            stmt->targets.push_back(ParseExpr_());
-        } while (Match_(TokenKind::Comma));
+            stmt->targets.push_back(ParseExpr());
+        } while (Match(TokenKind::Comma));
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseOpen_() {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseOpen() {
+        Token start = Advance();
         auto stmt = std::make_unique<OpenStmt>();
         stmt->location = start.location;
 
         auto matchLenKeyword = [this]() {
-            if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent)) {
+            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent)) {
                 return false;
             }
-            std::string upper = Peek_().text;
+            std::string upper = Peek().text;
             for (char &ch : upper) {
                 ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
             }
             if (upper == "LEN") {
-                Advance_();
+                Advance();
                 return true;
             }
             return false;
         };
 
         auto isAsToken = [this]() {
-            if (Check_(TokenKind::KwAs)) {
+            if (Check(TokenKind::KwAs)) {
                 return true;
             }
-            if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
-                std::string upper = Peek_().text;
+            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+                std::string upper = Peek().text;
                 for (char &ch : upper) {
                     ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
                 }
@@ -1326,88 +1326,88 @@ namespace QBC {
             return false;
         };
 
-        if (Check_(TokenKind::Newline) || Check_(TokenKind::Colon) || Check_(TokenKind::Eof)) {
-            sink_.Error("expected file name expression in OPEN", Peek_().location);
+        if (Check(TokenKind::Newline) || Check(TokenKind::Colon) || Check(TokenKind::Eof)) {
+            sink.Error("expected file name expression in OPEN", Peek().location);
             return stmt;
         }
 
-        stmt->fileName = ParseExpr_();
+        stmt->fileName = ParseExpr();
 
-        if (Match_(TokenKind::KwFor)) {
-            if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
-                stmt->mode = Advance_().text;
+        if (Match(TokenKind::KwFor)) {
+            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+                stmt->mode = Advance().text;
             }
         }
 
-        while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon) && !isAsToken()) {
-            Advance_();
+        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !isAsToken()) {
+            Advance();
         }
 
-        bool hasAs = Match_(TokenKind::KwAs);
-        if (!hasAs && (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent))) {
-            std::string maybeAs = Peek_().text;
+        bool hasAs = Match(TokenKind::KwAs);
+        if (!hasAs && (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent))) {
+            std::string maybeAs = Peek().text;
             for (char &ch : maybeAs) {
                 ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
             }
             if (maybeAs == "AS") {
-                Advance_();
+                Advance();
                 hasAs = true;
             }
         }
 
         if (hasAs) {
-            Match_(TokenKind::Hash);
-            if (!Check_(TokenKind::Newline) && !Check_(TokenKind::Colon) && !Check_(TokenKind::Eof)) {
-                stmt->fileNum = ParseExpr_();
+            Match(TokenKind::Hash);
+            if (!Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+                stmt->fileNum = ParseExpr();
             }
         } else {
-            sink_.Error("expected AS in OPEN", Peek_().location);
+            sink.Error("expected AS in OPEN", Peek().location);
         }
 
         if (matchLenKeyword()) {
-            Match_(TokenKind::Eq);
-            if (!Check_(TokenKind::Newline) && !Check_(TokenKind::Colon) && !Check_(TokenKind::Eof)) {
-                stmt->recLen = ParseExpr_();
+            Match(TokenKind::Eq);
+            if (!Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+                stmt->recLen = ParseExpr();
             }
         }
 
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseClose_() {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseClose() {
+        Token start = Advance();
         auto stmt = std::make_unique<CloseStmt>();
         stmt->location = start.location;
 
-        if (Check_(TokenKind::Newline) || Check_(TokenKind::Colon) || Check_(TokenKind::Eof)) {
+        if (Check(TokenKind::Newline) || Check(TokenKind::Colon) || Check(TokenKind::Eof)) {
             return stmt;
         }
 
         do {
-            Match_(TokenKind::Hash);
-            if (Check_(TokenKind::Newline) || Check_(TokenKind::Colon) || Check_(TokenKind::Eof)) {
+            Match(TokenKind::Hash);
+            if (Check(TokenKind::Newline) || Check(TokenKind::Colon) || Check(TokenKind::Eof)) {
                 break;
             }
-            stmt->fileNums.push_back(ParseExpr_());
-        } while (Match_(TokenKind::Comma));
+            stmt->fileNums.push_back(ParseExpr());
+        } while (Match(TokenKind::Comma));
 
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseLine_() {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseLine() {
+        Token start = Advance();
 
         auto matchInputKeyword = [this]() {
-            if (Match_(TokenKind::KwInput)) {
+            if (Match(TokenKind::KwInput)) {
                 return true;
             }
-            if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
-                std::string upper = Peek_().text;
+            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+                std::string upper = Peek().text;
                 for (char &ch : upper) {
                     ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
                 }
                 if (upper == "INPUT") {
-                    Advance_();
+                    Advance();
                     return true;
                 }
             }
@@ -1419,42 +1419,42 @@ namespace QBC {
             stmt->location = start.location;
             stmt->isLineInput = true;
 
-            if (Match_(TokenKind::Hash)) {
-                stmt->fileNum = ParseExpr_();
-                Expect_(TokenKind::Comma, "expected ',' after LINE INPUT file number");
+            if (Match(TokenKind::Hash)) {
+                stmt->fileNum = ParseExpr();
+                Expect(TokenKind::Comma, "expected ',' after LINE INPUT file number");
             }
 
-            if (Check_(TokenKind::Eof) || Check_(TokenKind::Newline) || Check_(TokenKind::Colon)) {
-                sink_.Error("expected LINE INPUT target", Peek_().location);
+            if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
+                sink.Error("expected LINE INPUT target", Peek().location);
                 return stmt;
             }
-            stmt->targets.push_back(ParseExpr_());
+            stmt->targets.push_back(ParseExpr());
             return stmt;
         }
 
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = start.location;
         stmt->name = "LINE";
-        while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon)) {
-            stmt->args.push_back(ParseExpr_());
-            if (!Match_(TokenKind::Comma)) {
+        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+            stmt->args.push_back(ParseExpr());
+            if (!Match(TokenKind::Comma)) {
                 break;
             }
         }
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseOn_() {
-        Token start = Advance_(); // consume ON
+    inline StmtPtr Parser::ParseOn() {
+        Token start = Advance(); // consume ON
 
         auto matchKeywordToken = [this](std::string_view word) {
-            if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
-                std::string upper = Peek_().text;
+            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+                std::string upper = Peek().text;
                 for (char &ch : upper) {
                     ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
                 }
                 if (upper == word) {
-                    Advance_();
+                    Advance();
                     return true;
                 }
             }
@@ -1462,67 +1462,67 @@ namespace QBC {
         };
 
         // ON ERROR ...
-        if (Match_(TokenKind::KwError) || matchKeywordToken("ERROR")) {
+        if (Match(TokenKind::KwError) || matchKeywordToken("ERROR")) {
             auto stmt = std::make_unique<OnErrorStmt>();
             stmt->location = start.location;
 
-            if (Match_(TokenKind::KwGoto)) {
-                if (Check_(TokenKind::IntegerLiteral) && Peek_().text == "0") {
-                    Advance_();
+            if (Match(TokenKind::KwGoto)) {
+                if (Check(TokenKind::IntegerLiteral) && Peek().text == "0") {
+                    Advance();
                     stmt->mode = OnErrorStmt::Mode::Disable;
                     return stmt;
                 }
 
-                if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent) || Peek_().IsExt()) {
-                    std::string headUpper = Peek_().text;
+                if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent) || Peek().IsExt()) {
+                    std::string headUpper = Peek().text;
                     for (char &ch : headUpper) {
                         ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
                     }
 
                     if (headUpper == "_LASTHANDLER") {
-                        Advance_();
+                        Advance();
                         stmt->mode = OnErrorStmt::Mode::LastHandler;
                         return stmt;
                     }
 
                     if (headUpper == "_NEWHANDLER") {
-                        Advance_();
+                        Advance();
                         stmt->mode = OnErrorStmt::Mode::NewHandler;
-                        if (Check_(TokenKind::IntegerLiteral) || Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent) || Peek_().IsExt()) {
-                            stmt->label = Advance_().text;
+                        if (Check(TokenKind::IntegerLiteral) || Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent) || Peek().IsExt()) {
+                            stmt->label = Advance().text;
                             return stmt;
                         }
-                        sink_.Error("expected label or line number after ON ERROR GOTO _NEWHANDLER", Peek_().location);
+                        sink.Error("expected label or line number after ON ERROR GOTO _NEWHANDLER", Peek().location);
                         return stmt;
                     }
                 }
 
-                if (Check_(TokenKind::IntegerLiteral) || Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
+                if (Check(TokenKind::IntegerLiteral) || Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
                     stmt->mode = OnErrorStmt::Mode::GotoLabel;
-                    stmt->label = Advance_().text;
+                    stmt->label = Advance().text;
                     return stmt;
                 }
-                sink_.Error("expected label or line number after ON ERROR GOTO", Peek_().location);
+                sink.Error("expected label or line number after ON ERROR GOTO", Peek().location);
                 return stmt;
             }
 
-            if (Match_(TokenKind::KwResume) || matchKeywordToken("RESUME")) {
-                if (Match_(TokenKind::KwNext) || matchKeywordToken("NEXT")) {
+            if (Match(TokenKind::KwResume) || matchKeywordToken("RESUME")) {
+                if (Match(TokenKind::KwNext) || matchKeywordToken("NEXT")) {
                     stmt->mode = OnErrorStmt::Mode::ResumeNext;
                     return stmt;
                 }
-                sink_.Error("expected NEXT after ON ERROR RESUME", Peek_().location);
+                sink.Error("expected NEXT after ON ERROR RESUME", Peek().location);
                 return stmt;
             }
 
-            sink_.Error("expected GOTO or RESUME after ON ERROR", Peek_().location);
+            sink.Error("expected GOTO or RESUME after ON ERROR", Peek().location);
             return stmt;
         }
 
         // Parse the selector expression
-        ExprPtr selector = ParseExpr_();
+        ExprPtr selector = ParseExpr();
 
-        if (Match_(TokenKind::KwGoto)) {
+        if (Match(TokenKind::KwGoto)) {
             // ON expression GOTO label1, label2, ...
             auto stmt = std::make_unique<OnGotoStmt>();
             stmt->location = start.location;
@@ -1530,53 +1530,53 @@ namespace QBC {
 
             // Parse list of target labels (numbers or identifiers)
             do {
-                Token targetTok = Peek_();
+                Token targetTok = Peek();
                 std::string target;
 
                 if (targetTok.kind == TokenKind::IntegerLiteral) {
                     // Line number: e.g., 100, 200
-                    target = Advance_().text;
+                    target = Advance().text;
                 } else if (targetTok.kind == TokenKind::Identifier || targetTok.kind == TokenKind::FunctionIdent) {
                     // Label identifier: e.g., start, loop_end
-                    target = Advance_().text;
+                    target = Advance().text;
                 } else {
-                    sink_.Error("expected label or line number in ON...GOTO", targetTok.location);
+                    sink.Error("expected label or line number in ON...GOTO", targetTok.location);
                     return nullptr;
                 }
 
                 stmt->targets.push_back(target);
-            } while (Match_(TokenKind::Comma));
+            } while (Match(TokenKind::Comma));
 
             return stmt;
-        } else if (Match_(TokenKind::KwGosub)) {
+        } else if (Match(TokenKind::KwGosub)) {
             // ON expression GOSUB label1, label2, ...
             // Similar to ON...GOTO but for GOSUB
-            sink_.Error("ON...GOSUB parsing not implemented yet", start.location);
+            sink.Error("ON...GOSUB parsing not implemented yet", start.location);
             return nullptr;
         } else {
             // Keep parser forward progress for unsupported ON variants.
             auto stmt = std::make_unique<OnErrorStmt>();
             stmt->location = start.location;
-            while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon)) {
-                Advance_();
+            while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+                Advance();
             }
             return stmt;
         }
     }
 
-    inline StmtPtr Parser::ParseGoto_() {
-        Token start = Advance_(); // consume GOTO
-        Token targetTok = Peek_();
+    inline StmtPtr Parser::ParseGoto() {
+        Token start = Advance(); // consume GOTO
+        Token targetTok = Peek();
         std::string target;
 
         if (targetTok.kind == TokenKind::IntegerLiteral) {
             // Line number: e.g., 100, 200
-            target = Advance_().text;
+            target = Advance().text;
         } else if (targetTok.kind == TokenKind::Identifier || targetTok.kind == TokenKind::FunctionIdent) {
             // Label identifier: e.g., start, loop_end
-            target = Advance_().text;
+            target = Advance().text;
         } else {
-            sink_.Error("expected label name or line number in GOTO", targetTok.location);
+            sink.Error("expected label name or line number in GOTO", targetTok.location);
             return nullptr;
         }
 
@@ -1587,24 +1587,24 @@ namespace QBC {
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseLabel_() {
+    inline StmtPtr Parser::ParseLabel() {
         // This is called when we encounter identifier: at statement level
         // or from other contexts that know a label is coming
-        Token labelTok = Peek_();
+        Token labelTok = Peek();
 
         if (labelTok.kind == TokenKind::IntegerLiteral) {
             // Line number label: 100
-            Advance_();
-            Expect_(TokenKind::Colon, "expected ':' after line number label");
+            Advance();
+            Expect(TokenKind::Colon, "expected ':' after line number label");
         } else if (labelTok.kind == TokenKind::Identifier || labelTok.kind == TokenKind::FunctionIdent) {
             // Named label: start:
-            Advance_();
-            if (!Match_(TokenKind::Colon)) {
-                sink_.Error("expected ':' after label", labelTok.location);
+            Advance();
+            if (!Match(TokenKind::Colon)) {
+                sink.Error("expected ':' after label", labelTok.location);
                 return nullptr;
             }
         } else {
-            sink_.Error("expected label name or line number", labelTok.location);
+            sink.Error("expected label name or line number", labelTok.location);
             return nullptr;
         }
 
@@ -1615,15 +1615,15 @@ namespace QBC {
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseLineNumberStmt_() {
-        Token lineTok = Expect_(TokenKind::IntegerLiteral, "expected line number");
+    inline StmtPtr Parser::ParseLineNumberStmt() {
+        Token lineTok = Expect(TokenKind::IntegerLiteral, "expected line number");
 
         auto label = std::make_unique<LabelStmt>();
         label->location = lineTok.location;
         label->label = lineTok.text;
 
         // Accept both modern "100:" and classic "100 PRINT ..." forms.
-        if (Match_(TokenKind::Colon) || Check_(TokenKind::Newline) || Check_(TokenKind::Eof)) {
+        if (Match(TokenKind::Colon) || Check(TokenKind::Newline) || Check(TokenKind::Eof)) {
             return label;
         }
 
@@ -1631,91 +1631,91 @@ namespace QBC {
         block->location = lineTok.location;
         block->body.push_back(std::move(label));
 
-        StmtPtr trailing = ParseStatement_();
+        StmtPtr trailing = ParseStatement();
         if (trailing) {
             block->body.push_back(std::move(trailing));
         } else {
-            sink_.Error("expected statement after line number", lineTok.location);
+            sink.Error("expected statement after line number", lineTok.location);
         }
         return block;
     }
 
-    inline StmtPtr Parser::ParseResume_() {
-        Token start = Advance_(); // consume RESUME
+    inline StmtPtr Parser::ParseResume() {
+        Token start = Advance(); // consume RESUME
         auto stmt = std::make_unique<ResumeStmt>();
         stmt->location = start.location;
 
         auto matchKeywordToken = [this](std::string_view word) {
-            if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
-                std::string upper = Peek_().text;
+            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+                std::string upper = Peek().text;
                 for (char &ch : upper) {
                     ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
                 }
                 if (upper == word) {
-                    Advance_();
+                    Advance();
                     return true;
                 }
             }
             return false;
         };
 
-        if (Match_(TokenKind::KwNext) || matchKeywordToken("NEXT")) {
+        if (Match(TokenKind::KwNext) || matchKeywordToken("NEXT")) {
             stmt->resumeNext = true;
             return stmt;
         }
 
-        if (Check_(TokenKind::IntegerLiteral) || Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
-            stmt->label = Advance_().text;
+        if (Check(TokenKind::IntegerLiteral) || Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+            stmt->label = Advance().text;
         }
 
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseError_() {
-        Token start = Advance_(); // consume ERROR
+    inline StmtPtr Parser::ParseError() {
+        Token start = Advance(); // consume ERROR
         auto stmt = std::make_unique<ErrorStmt>();
         stmt->location = start.location;
 
-        if (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon)) {
-            stmt->code = ParseExpr_();
+        if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+            stmt->code = ParseExpr();
         }
 
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseCommon_() {
-        sink_.Error("COMMON parsing not implemented yet", Peek_().location);
+    inline StmtPtr Parser::ParseCommon() {
+        sink.Error("COMMON parsing not implemented yet", Peek().location);
         return nullptr;
     }
 
-    inline StmtPtr Parser::ParseData_() {
-        sink_.Error("DATA parsing not implemented yet", Peek_().location);
+    inline StmtPtr Parser::ParseData() {
+        sink.Error("DATA parsing not implemented yet", Peek().location);
         return nullptr;
     }
 
-    inline StmtPtr Parser::ParseRead_() {
-        sink_.Error("READ parsing not implemented yet", Peek_().location);
+    inline StmtPtr Parser::ParseRead() {
+        sink.Error("READ parsing not implemented yet", Peek().location);
         return nullptr;
     }
 
-    inline StmtPtr Parser::ParseRestore_() {
-        sink_.Error("RESTORE parsing not implemented yet", Peek_().location);
+    inline StmtPtr Parser::ParseRestore() {
+        sink.Error("RESTORE parsing not implemented yet", Peek().location);
         return nullptr;
     }
 
-    inline StmtPtr Parser::ParseErase_() {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseErase() {
+        Token start = Advance();
         auto stmt = std::make_unique<EraseStmt>();
         stmt->location = start.location;
 
         do {
-            Token nameTok = Peek_();
+            Token nameTok = Peek();
             if (nameTok.kind != TokenKind::Identifier && nameTok.kind != TokenKind::FunctionIdent) {
-                sink_.Error("expected array name in ERASE", nameTok.location);
+                sink.Error("expected array name in ERASE", nameTok.location);
                 break;
             }
             EraseStmt::Item item;
-            item.name = Advance_().text;
+            item.name = Advance().text;
 
             // Build an expression chain: name(idx1).member1(idx2).member2 ...
             // Start with a VariableExpr for the base name.
@@ -1728,39 +1728,39 @@ namespace QBC {
             }
 
             // Handle optional subscript for the base: a(idx)
-            if (Match_(TokenKind::LParen)) {
+            if (Match(TokenKind::LParen)) {
                 auto idx = std::make_unique<IndexExpr>();
                 idx->location = nameTok.location;
                 idx->name = item.name;
-                idx->indices.push_back(ParseExpr_());
-                while (Match_(TokenKind::Comma)) {
-                    idx->indices.push_back(ParseExpr_());
+                idx->indices.push_back(ParseExpr());
+                while (Match(TokenKind::Comma)) {
+                    idx->indices.push_back(ParseExpr());
                 }
-                Expect_(TokenKind::RParen, "expected ')' in ERASE subscript");
+                Expect(TokenKind::RParen, "expected ')' in ERASE subscript");
                 chain = std::move(idx);
             }
 
             // Handle chain of .member(idx)... following, building nested expressions.
             // When we reach a .memberLeaf with no further '.' after it, that is the target array.
             bool inChain = false;
-            while (Check_(TokenKind::Dot)) {
-                Advance_(); // consume '.'
-                Token memberTok = Peek_();
+            while (Check(TokenKind::Dot)) {
+                Advance(); // consume '.'
+                Token memberTok = Peek();
                 if (memberTok.kind != TokenKind::Identifier && memberTok.kind != TokenKind::FunctionIdent) {
                     break; // unexpected, stop
                 }
-                std::string memberName = Advance_().text;
+                std::string memberName = Advance().text;
 
                 // Check for subscript after member name.
-                if (Match_(TokenKind::LParen)) {
-                    auto idx2 = ParseExpr_();
+                if (Match(TokenKind::LParen)) {
+                    auto idx2 = ParseExpr();
                     std::vector<ExprPtr> moreIndices;
-                    while (Match_(TokenKind::Comma)) {
-                        moreIndices.push_back(ParseExpr_());
+                    while (Match(TokenKind::Comma)) {
+                        moreIndices.push_back(ParseExpr());
                     }
-                    Expect_(TokenKind::RParen, "expected ')' in ERASE member subscript");
+                    Expect(TokenKind::RParen, "expected ')' in ERASE member subscript");
 
-                    if (Check_(TokenKind::Dot)) {
+                    if (Check(TokenKind::Dot)) {
                         // Chain continues: build IndexExpr(MemberExpr(chain, memberName), [idx2, ...])
                         auto memExpr = std::make_unique<MemberExpr>();
                         memExpr->object = std::move(chain);
@@ -1799,121 +1799,121 @@ namespace QBC {
             }
 
             stmt->arrays.push_back(std::move(item));
-        } while (Match_(TokenKind::Comma));
+        } while (Match(TokenKind::Comma));
 
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseSwap_() {
-        sink_.Error("SWAP parsing not implemented yet", Peek_().location);
+    inline StmtPtr Parser::ParseSwap() {
+        sink.Error("SWAP parsing not implemented yet", Peek().location);
         return nullptr;
     }
 
-    inline StmtPtr Parser::ParseExit_() {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseExit() {
+        Token start = Advance();
         auto stmt = std::make_unique<ExitStmt>();
         stmt->location = start.location;
 
-        if (Match_(TokenKind::KwSub)) {
+        if (Match(TokenKind::KwSub)) {
             stmt->target = ExitStmt::Target::Sub;
-        } else if (Match_(TokenKind::KwFunction)) {
+        } else if (Match(TokenKind::KwFunction)) {
             stmt->target = ExitStmt::Target::Function;
-        } else if (Match_(TokenKind::KwFor)) {
+        } else if (Match(TokenKind::KwFor)) {
             stmt->target = ExitStmt::Target::For;
-        } else if (Match_(TokenKind::KwDo)) {
+        } else if (Match(TokenKind::KwDo)) {
             stmt->target = ExitStmt::Target::Do;
-        } else if (Match_(TokenKind::KwWhile)) {
+        } else if (Match(TokenKind::KwWhile)) {
             stmt->target = ExitStmt::Target::While;
-        } else if (Match_(TokenKind::KwSelect)) {
+        } else if (Match(TokenKind::KwSelect)) {
             stmt->target = ExitStmt::Target::Select;
         } else {
-            sink_.Error("expected EXIT target (SUB/FUNCTION/FOR/DO/WHILE/SELECT)", Peek_().location);
+            sink.Error("expected EXIT target (SUB/FUNCTION/FOR/DO/WHILE/SELECT)", Peek().location);
         }
 
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseGetPut_(bool isGet) {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseGetPut(bool isGet) {
+        Token start = Advance();
         auto stmt = std::make_unique<GetPutStmt>();
         stmt->location = start.location;
         stmt->isGet = isGet;
 
-        Match_(TokenKind::Hash);
-        if (Check_(TokenKind::Newline) || Check_(TokenKind::Colon) || Check_(TokenKind::Eof)) {
-            sink_.Error("expected file number in GET/PUT", Peek_().location);
+        Match(TokenKind::Hash);
+        if (Check(TokenKind::Newline) || Check(TokenKind::Colon) || Check(TokenKind::Eof)) {
+            sink.Error("expected file number in GET/PUT", Peek().location);
             return stmt;
         }
-        stmt->fileNum = ParseExpr_();
+        stmt->fileNum = ParseExpr();
 
-        if (Match_(TokenKind::Comma)) {
-            if (!Check_(TokenKind::Comma) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon) && !Check_(TokenKind::Eof)) {
-                stmt->recNum = ParseExpr_();
+        if (Match(TokenKind::Comma)) {
+            if (!Check(TokenKind::Comma) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+                stmt->recNum = ParseExpr();
             }
-            if (!Match_(TokenKind::Comma)) {
-                sink_.Error("expected ',' before GET/PUT target", Peek_().location);
+            if (!Match(TokenKind::Comma)) {
+                sink.Error("expected ',' before GET/PUT target", Peek().location);
             }
         }
 
-        if (!Check_(TokenKind::Newline) && !Check_(TokenKind::Colon) && !Check_(TokenKind::Eof)) {
-            stmt->variable = ParseExpr_();
+        if (!Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+            stmt->variable = ParseExpr();
         } else {
-            sink_.Error("expected GET/PUT target", Peek_().location);
+            sink.Error("expected GET/PUT target", Peek().location);
         }
 
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseCall_() {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseCall() {
+        Token start = Advance();
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = start.location;
-        stmt->name = Expect_(TokenKind::Identifier, "expected CALL target").text;
-        if (Match_(TokenKind::LParen)) {
-            if (!Check_(TokenKind::RParen)) {
+        stmt->name = Expect(TokenKind::Identifier, "expected CALL target").text;
+        if (Match(TokenKind::LParen)) {
+            if (!Check(TokenKind::RParen)) {
                 do {
-                    stmt->args.push_back(ParseExpr_());
-                } while (Match_(TokenKind::Comma));
+                    stmt->args.push_back(ParseExpr());
+                } while (Match(TokenKind::Comma));
             }
-            Expect_(TokenKind::RParen, "expected ')' after CALL args");
+            Expect(TokenKind::RParen, "expected ')' after CALL args");
         }
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseSystemLike_() {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseSystemLike() {
+        Token start = Advance();
         if (start.kind == TokenKind::KwSystem) {
             auto stmt = std::make_unique<SystemStmt>();
             stmt->location = start.location;
-            if (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon)) {
-                (void)ParseExpr_();
+            if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+                (void)ParseExpr();
             }
             return stmt;
         }
 
         auto stmt = std::make_unique<EndStmt>();
         stmt->location = start.location;
-        if (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon)) {
-            stmt->exitCode = ParseExpr_();
+        if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+            stmt->exitCode = ParseExpr();
         }
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseAssignOrCall_() {
-        if (!Check_(TokenKind::Identifier) && !Check_(TokenKind::FunctionIdent) && !Peek_().IsExt()) {
-            sink_.Error("expected statement", Peek_().location);
+    inline StmtPtr Parser::ParseAssignOrCall() {
+        if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Peek().IsExt()) {
+            sink.Error("expected statement", Peek().location);
             return nullptr;
         }
 
-        Token id = Advance_();
+        Token id = Advance();
         std::string idUpper = id.text;
         for (char &ch : idUpper) {
             ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
         }
 
         // Check for a label declaration (identifier followed by colon)
-        if (Check_(TokenKind::Colon)) {
-            Advance_(); // consume the colon
+        if (Check(TokenKind::Colon)) {
+            Advance(); // consume the colon
             auto stmt = std::make_unique<LabelStmt>();
             stmt->location = id.location;
             stmt->label = id.text;
@@ -1922,16 +1922,16 @@ namespace QBC {
 
         if (idUpper == "LINE") {
             auto matchInputKeyword = [this]() {
-                if (Match_(TokenKind::KwInput)) {
+                if (Match(TokenKind::KwInput)) {
                     return true;
                 }
-                if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
-                    std::string upper = Peek_().text;
+                if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+                    std::string upper = Peek().text;
                     for (char &ch : upper) {
                         ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
                     }
                     if (upper == "INPUT") {
-                        Advance_();
+                        Advance();
                         return true;
                     }
                 }
@@ -1943,16 +1943,16 @@ namespace QBC {
                 stmt->location = id.location;
                 stmt->isLineInput = true;
 
-                if (Match_(TokenKind::Hash)) {
-                    stmt->fileNum = ParseExpr_();
-                    Expect_(TokenKind::Comma, "expected ',' after LINE INPUT file number");
+                if (Match(TokenKind::Hash)) {
+                    stmt->fileNum = ParseExpr();
+                    Expect(TokenKind::Comma, "expected ',' after LINE INPUT file number");
                 }
 
-                if (Check_(TokenKind::Eof) || Check_(TokenKind::Newline) || Check_(TokenKind::Colon)) {
-                    sink_.Error("expected LINE INPUT target", Peek_().location);
+                if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
+                    sink.Error("expected LINE INPUT target", Peek().location);
                     return stmt;
                 }
-                stmt->targets.push_back(ParseExpr_());
+                stmt->targets.push_back(ParseExpr());
                 return stmt;
             }
         }
@@ -1961,17 +1961,17 @@ namespace QBC {
             auto stmt = std::make_unique<CloseStmt>();
             stmt->location = id.location;
 
-            if (Check_(TokenKind::Newline) || Check_(TokenKind::Colon) || Check_(TokenKind::Eof)) {
+            if (Check(TokenKind::Newline) || Check(TokenKind::Colon) || Check(TokenKind::Eof)) {
                 return stmt;
             }
 
             do {
-                Match_(TokenKind::Hash);
-                if (Check_(TokenKind::Newline) || Check_(TokenKind::Colon) || Check_(TokenKind::Eof)) {
+                Match(TokenKind::Hash);
+                if (Check(TokenKind::Newline) || Check(TokenKind::Colon) || Check(TokenKind::Eof)) {
                     break;
                 }
-                stmt->fileNums.push_back(ParseExpr_());
-            } while (Match_(TokenKind::Comma));
+                stmt->fileNums.push_back(ParseExpr());
+            } while (Match(TokenKind::Comma));
 
             return stmt;
         }
@@ -1981,17 +1981,17 @@ namespace QBC {
             auto stmt = std::make_unique<CallStmt>();
             stmt->location = id.location;
             stmt->name = "_MEMCOPY";
-            stmt->args.push_back(ParseExpr_()); // src mem block
-            if (Match_(TokenKind::Comma)) {
-                stmt->args.push_back(ParseExpr_());
+            stmt->args.push_back(ParseExpr()); // src mem block
+            if (Match(TokenKind::Comma)) {
+                stmt->args.push_back(ParseExpr());
             } // srcOffset
-            if (Match_(TokenKind::Comma)) {
-                stmt->args.push_back(ParseExpr_());
+            if (Match(TokenKind::Comma)) {
+                stmt->args.push_back(ParseExpr());
             } // size
-            Match_(TokenKind::KwTo);            // TO
-            stmt->args.push_back(ParseExpr_()); // dst mem block
-            if (Match_(TokenKind::Comma)) {
-                stmt->args.push_back(ParseExpr_());
+            Match(TokenKind::KwTo);            // TO
+            stmt->args.push_back(ParseExpr()); // dst mem block
+            if (Match(TokenKind::Comma)) {
+                stmt->args.push_back(ParseExpr());
             } // dstOffset
             return stmt;
         }
@@ -2001,34 +2001,34 @@ namespace QBC {
             stmt->location = id.location;
             stmt->name = "NAME";
 
-            if (Check_(TokenKind::Eof) || Check_(TokenKind::Newline) || Check_(TokenKind::Colon)) {
-                sink_.Error("expected source path in NAME", Peek_().location);
+            if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
+                sink.Error("expected source path in NAME", Peek().location);
                 return stmt;
             }
-            stmt->args.push_back(ParseExpr_());
+            stmt->args.push_back(ParseExpr());
 
-            bool hasAs = Match_(TokenKind::KwAs);
-            if (!hasAs && (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent))) {
-                std::string maybeAs = Peek_().text;
+            bool hasAs = Match(TokenKind::KwAs);
+            if (!hasAs && (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent))) {
+                std::string maybeAs = Peek().text;
                 for (char &ch : maybeAs) {
                     ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
                 }
                 if (maybeAs == "AS") {
-                    Advance_();
+                    Advance();
                     hasAs = true;
                 }
             }
 
             if (!hasAs) {
-                sink_.Error("expected AS in NAME statement", Peek_().location);
+                sink.Error("expected AS in NAME statement", Peek().location);
                 return stmt;
             }
 
-            if (Check_(TokenKind::Eof) || Check_(TokenKind::Newline) || Check_(TokenKind::Colon)) {
-                sink_.Error("expected destination path in NAME", Peek_().location);
+            if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
+                sink.Error("expected destination path in NAME", Peek().location);
                 return stmt;
             }
-            stmt->args.push_back(ParseExpr_());
+            stmt->args.push_back(ParseExpr());
             return stmt;
         }
 
@@ -2036,13 +2036,13 @@ namespace QBC {
         auto var = std::make_unique<VariableExpr>();
         var->location = id.location;
         var->name = id.text;
-        head = ParsePostfix_(std::move(var));
+        head = ParsePostfix(std::move(var));
 
-        if (Match_(TokenKind::Eq)) {
+        if (Match(TokenKind::Eq)) {
             auto stmt = std::make_unique<AssignStmt>();
             stmt->location = id.location;
             stmt->lvalue = std::move(head);
-            stmt->rvalue = ParseExpr_();
+            stmt->rvalue = ParseExpr();
             return stmt;
         }
 
@@ -2055,19 +2055,19 @@ namespace QBC {
                 kind == TokenKind::KwNot) {
                 return true;
             }
-            return Peek_().IsExt();
+            return Peek().IsExt();
         };
         if (auto *call = dynamic_cast<CallExpr *>(head.get())) {
             stmt->name = call->name;
-            if (!call->args.empty() && IsBinaryOp_(Peek_().kind)) {
+            if (!call->args.empty() && IsBinaryOp(Peek().kind)) {
                 ExprPtr mergedArg = std::move(call->args.back());
-                while (IsBinaryOp_(Peek_().kind)) {
-                    Token opTok = Advance_();
+                while (IsBinaryOp(Peek().kind)) {
+                    Token opTok = Advance();
                     auto bin = std::make_unique<BinaryExpr>();
                     bin->location = opTok.location;
                     bin->op = opTok.kind;
                     bin->left = std::move(mergedArg);
-                    bin->right = ParseExprPrec_(OperatorPrecedence_(opTok.kind) + 1);
+                    bin->right = ParseExprPrec(OperatorPrecedence(opTok.kind) + 1);
                     mergedArg = std::move(bin);
                 }
                 call->args.back() = std::move(mergedArg);
@@ -2075,53 +2075,53 @@ namespace QBC {
             for (ExprPtr &arg : call->args) {
                 stmt->args.push_back(std::move(arg));
             }
-            while (Match_(TokenKind::Comma)) {
-                stmt->args.push_back(ParseExpr_());
+            while (Match(TokenKind::Comma)) {
+                stmt->args.push_back(ParseExpr());
             }
-        } else if (Match_(TokenKind::LParen)) {
-            if (!Check_(TokenKind::RParen)) {
+        } else if (Match(TokenKind::LParen)) {
+            if (!Check(TokenKind::RParen)) {
                 do {
-                    stmt->args.push_back(ParseExpr_());
-                } while (Match_(TokenKind::Comma));
+                    stmt->args.push_back(ParseExpr());
+                } while (Match(TokenKind::Comma));
             }
-            Expect_(TokenKind::RParen, "expected ')' after call args");
-            while (Match_(TokenKind::Comma)) {
-                stmt->args.push_back(ParseExpr_());
+            Expect(TokenKind::RParen, "expected ')' after call args");
+            while (Match(TokenKind::Comma)) {
+                stmt->args.push_back(ParseExpr());
             }
-        } else if (Check_(TokenKind::Comma)) {
-            while (Match_(TokenKind::Comma)) {
+        } else if (Check(TokenKind::Comma)) {
+            while (Match(TokenKind::Comma)) {
                 auto zero = std::make_unique<IntLiteralExpr>();
                 zero->location = id.location;
                 zero->value = 0;
                 stmt->args.push_back(std::move(zero));
-                if (!Check_(TokenKind::Comma) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon) && !Check_(TokenKind::Eof)) {
-                    stmt->args.push_back(ParseExpr_());
+                if (!Check(TokenKind::Comma) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+                    stmt->args.push_back(ParseExpr());
                 }
             }
-        } else if (isExprStart(Peek_().kind)) {
+        } else if (isExprStart(Peek().kind)) {
             do {
-                stmt->args.push_back(ParseExpr_());
-            } while (Match_(TokenKind::Comma));
+                stmt->args.push_back(ParseExpr());
+            } while (Match(TokenKind::Comma));
         }
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseKeywordCallStmt_(std::string name) {
-        Token start = Advance_();
+    inline StmtPtr Parser::ParseKeywordCallStmt(std::string name) {
+        Token start = Advance();
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = start.location;
         stmt->name = std::move(name);
 
-        while (!Check_(TokenKind::Eof) && !Check_(TokenKind::Newline) && !Check_(TokenKind::Colon)) {
-            if (Match_(TokenKind::Comma)) {
+        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+            if (Match(TokenKind::Comma)) {
                 auto zero = std::make_unique<IntLiteralExpr>();
                 zero->location = start.location;
                 zero->value = 0;
                 stmt->args.push_back(std::move(zero));
                 continue;
             }
-            stmt->args.push_back(ParseExpr_());
-            if (!Match_(TokenKind::Comma)) {
+            stmt->args.push_back(ParseExpr());
+            if (!Match(TokenKind::Comma)) {
                 break;
             }
         }
@@ -2129,13 +2129,13 @@ namespace QBC {
         return stmt;
     }
 
-    inline ExprPtr Parser::ParseExpr_() {
-        ExprPtr result = ParseExprPrec_(1);
+    inline ExprPtr Parser::ParseExpr() {
+        ExprPtr result = ParseExprPrec(1);
         // Handle `expr AS type` — a type annotation / cast used in contexts like
         // `_MEMFILL m, offset, size, 0 AS INTEGER` or DATA items.
-        if (result && Check_(TokenKind::KwAs)) {
-            Advance_(); // consume AS
-            TypeRef castType = ParseTypeRef_();
+        if (result && Check(TokenKind::KwAs)) {
+            Advance(); // consume AS
+            TypeRef castType = ParseTypeRef();
             auto cast = std::make_unique<CastExpr>();
             cast->location = result->location;
             cast->targetType = std::move(castType);
@@ -2145,13 +2145,13 @@ namespace QBC {
         return result;
     }
 
-    inline ExprPtr Parser::ParseExprPrec_(int minPrec) {
-        ExprPtr left = ParseUnary_();
+    inline ExprPtr Parser::ParseExprPrec(int minPrec) {
+        ExprPtr left = ParseUnary();
         if (!left)
             return nullptr;
 
         while (true) {
-            Token op = Peek_();
+            Token op = Peek();
             std::string upperOp = op.text;
             for (char &ch : upperOp) {
                 ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
@@ -2161,8 +2161,8 @@ namespace QBC {
                 if (prec < minPrec) {
                     break;
                 }
-                Advance_();
-                ExprPtr right = ParseExprPrec_(prec + 1);
+                Advance();
+                ExprPtr right = ParseExprPrec(prec + 1);
                 auto call = std::make_unique<CallExpr>();
                 call->location = op.location;
                 call->name = "_ROOTOP";
@@ -2171,13 +2171,13 @@ namespace QBC {
                 left = std::move(call);
                 continue;
             }
-            if (!IsBinaryOp_(op.kind))
+            if (!IsBinaryOp(op.kind))
                 break;
-            int prec = OperatorPrecedence_(op.kind);
+            int prec = OperatorPrecedence(op.kind);
             if (prec < minPrec)
                 break;
-            Advance_();
-            ExprPtr right = ParseExprPrec_(prec + 1);
+            Advance();
+            ExprPtr right = ParseExprPrec(prec + 1);
             auto bin = std::make_unique<BinaryExpr>();
             bin->location = op.location;
             bin->op = op.kind;
@@ -2188,39 +2188,39 @@ namespace QBC {
         return left;
     }
 
-    inline ExprPtr Parser::ParseUnary_() {
-        if (Check_(TokenKind::KwNot) || Check_(TokenKind::KwExtNegate)) {
-            Token op = Advance_();
+    inline ExprPtr Parser::ParseUnary() {
+        if (Check(TokenKind::KwNot) || Check(TokenKind::KwExtNegate)) {
+            Token op = Advance();
             auto un = std::make_unique<UnaryExpr>();
             un->location = op.location;
             un->op = op.kind;
             // QB precedence: NOT/_NEGATE bind lower than arithmetic/comparison,
             // but higher than AND/OR family.
-            un->operand = ParseExprPrec_(OperatorPrecedence_(TokenKind::Eq));
+            un->operand = ParseExprPrec(OperatorPrecedence(TokenKind::Eq));
             return un;
         }
-        if (Check_(TokenKind::Plus) || Check_(TokenKind::Minus)) {
-            Token op = Advance_();
+        if (Check(TokenKind::Plus) || Check(TokenKind::Minus)) {
+            Token op = Advance();
             auto un = std::make_unique<UnaryExpr>();
             un->location = op.location;
             un->op = op.kind;
             // QB precedence: exponentiation binds tighter than unary operators.
-            un->operand = ParseExprPrec_(OperatorPrecedence_(TokenKind::Caret));
+            un->operand = ParseExprPrec(OperatorPrecedence(TokenKind::Caret));
             return un;
         }
-        return ParsePrimary_();
+        return ParsePrimary();
     }
 
-    inline ExprPtr Parser::ParsePostfix_(ExprPtr base) {
+    inline ExprPtr Parser::ParsePostfix(ExprPtr base) {
         while (base) {
-            if (Match_(TokenKind::LParen)) {
+            if (Match(TokenKind::LParen)) {
                 std::vector<ExprPtr> args;
-                if (!Check_(TokenKind::RParen)) {
+                if (!Check(TokenKind::RParen)) {
                     do {
-                        args.push_back(ParseExpr_());
-                    } while (Match_(TokenKind::Comma));
+                        args.push_back(ParseExpr());
+                    } while (Match(TokenKind::Comma));
                 }
-                Expect_(TokenKind::RParen, "expected ')' after arguments");
+                Expect(TokenKind::RParen, "expected ')' after arguments");
 
                 if (auto *member = dynamic_cast<MemberExpr *>(base.get())) {
                     auto index = std::make_unique<IndexExpr>();
@@ -2232,13 +2232,13 @@ namespace QBC {
                 }
 
                 if (auto *var = dynamic_cast<VariableExpr *>(base.get())) {
-                    if (!args.empty() && Match_(TokenKind::Dot)) {
+                    if (!args.empty() && Match(TokenKind::Dot)) {
                         auto index = std::make_unique<IndexExpr>();
                         index->location = var->location;
                         index->name = var->name;
                         index->indices = std::move(args);
 
-                        Token memberTok = Expect_(TokenKind::Identifier, "expected member name after '.'");
+                        Token memberTok = Expect(TokenKind::Identifier, "expected member name after '.'");
                         auto member = std::make_unique<MemberExpr>();
                         member->location = memberTok.location;
                         member->object = std::move(index);
@@ -2254,12 +2254,12 @@ namespace QBC {
                     base = std::move(call);
                     continue;
                 }
-                sink_.Error("unexpected postfix arguments", Peek_().location);
+                sink.Error("unexpected postfix arguments", Peek().location);
                 return base;
             }
 
-            if (Match_(TokenKind::Dot)) {
-                Token memberTok = Expect_(TokenKind::Identifier, "expected member name after '.'");
+            if (Match(TokenKind::Dot)) {
+                Token memberTok = Expect(TokenKind::Identifier, "expected member name after '.'");
                 auto member = std::make_unique<MemberExpr>();
                 member->location = memberTok.location;
                 member->object = std::move(base);
@@ -2273,9 +2273,9 @@ namespace QBC {
         return base;
     }
 
-    inline ExprPtr Parser::ParsePrimary_() {
-        Token t = Peek_();
-        if (Match_(TokenKind::IntegerLiteral)) {
+    inline ExprPtr Parser::ParsePrimary() {
+        Token t = Peek();
+        if (Match(TokenKind::IntegerLiteral)) {
             auto e = std::make_unique<IntLiteralExpr>();
             e->location = t.location;
             e->value = static_cast<int64_t>(t.numericValue);
@@ -2283,7 +2283,7 @@ namespace QBC {
             e->rawText = t.text;
             return e;
         }
-        if (Match_(TokenKind::FloatLiteral)) {
+        if (Match(TokenKind::FloatLiteral)) {
             auto e = std::make_unique<FloatLiteralExpr>();
             e->location = t.location;
             e->value = t.numericValue;
@@ -2296,161 +2296,161 @@ namespace QBC {
             }
             return e;
         }
-        if (Match_(TokenKind::StringLiteral)) {
+        if (Match(TokenKind::StringLiteral)) {
             auto e = std::make_unique<StringLiteralExpr>();
             e->location = t.location;
             e->value = t.text;
             return e;
         }
         // Don't consume binary operators (AND, OR, XOR, EQV, IMP, etc.) in primary position.
-        // Let ParseExprPrec_() handle operator precedence.
-        if (!IsBinaryOp_(t.kind) && (Match_(TokenKind::Identifier) || Match_(TokenKind::FunctionIdent) || (t.IsExt() && (Advance_(), true)))) {
+        // Let ParseExprPrec() handle operator precedence.
+        if (!IsBinaryOp(t.kind) && (Match(TokenKind::Identifier) || Match(TokenKind::FunctionIdent) || (t.IsExt() && (Advance(), true)))) {
             auto v = std::make_unique<VariableExpr>();
             v->location = t.location;
             v->name = t.text;
-            return ParsePostfix_(std::move(v));
+            return ParsePostfix(std::move(v));
         }
-        if (Match_(TokenKind::LParen)) {
-            ExprPtr e = ParseExpr_();
-            Expect_(TokenKind::RParen, "expected ')' after expression");
+        if (Match(TokenKind::LParen)) {
+            ExprPtr e = ParseExpr();
+            Expect(TokenKind::RParen, "expected ')' after expression");
             return e;
         }
 
-        sink_.Error("expected expression", t.location);
+        sink.Error("expected expression", t.location);
         return nullptr;
     }
 
-    inline ExprPtr Parser::ParseCallArgs_(std::string name, SourceLocation loc) {
+    inline ExprPtr Parser::ParseCallArgs(std::string name, SourceLocation loc) {
         auto call = std::make_unique<CallExpr>();
         call->location = std::move(loc);
         call->name = std::move(name);
-        if (!Check_(TokenKind::RParen)) {
+        if (!Check(TokenKind::RParen)) {
             do {
-                call->args.push_back(ParseExpr_());
-            } while (Match_(TokenKind::Comma));
+                call->args.push_back(ParseExpr());
+            } while (Match(TokenKind::Comma));
         }
-        Expect_(TokenKind::RParen, "expected ')' after function args");
+        Expect(TokenKind::RParen, "expected ')' after function args");
         return call;
     }
 
-    inline TypeRef Parser::ParseTypeRef_() {
+    inline TypeRef Parser::ParseTypeRef() {
         TypeRef t;
-        Token k = Peek_();
-        bool isUnsigned = Match_(TokenKind::KwExtUnsigned);
+        Token k = Peek();
+        bool isUnsigned = Match(TokenKind::KwExtUnsigned);
 
-        if (Match_(TokenKind::KwInteger)) {
+        if (Match(TokenKind::KwInteger)) {
             t.kind = isUnsigned ? TypeRef::Kind::UnsignedInteger : TypeRef::Kind::Integer;
-        } else if (Match_(TokenKind::KwLong)) {
+        } else if (Match(TokenKind::KwLong)) {
             t.kind = isUnsigned ? TypeRef::Kind::UnsignedLong : TypeRef::Kind::Long;
-        } else if (Match_(TokenKind::KwSingle)) {
+        } else if (Match(TokenKind::KwSingle)) {
             t.kind = TypeRef::Kind::Single;
-        } else if (Match_(TokenKind::KwDouble)) {
+        } else if (Match(TokenKind::KwDouble)) {
             t.kind = TypeRef::Kind::Double;
-        } else if (Match_(TokenKind::KwString)) {
+        } else if (Match(TokenKind::KwString)) {
             t.kind = TypeRef::Kind::String;
-            if (Match_(TokenKind::Star)) {
+            if (Match(TokenKind::Star)) {
                 t.kind = TypeRef::Kind::FixedString;
-                if (Match_(TokenKind::IntegerLiteral)) {
-                    t.fixedLength = static_cast<uint32_t>(current_.numericValue);
-                } else if (Match_(TokenKind::Identifier) || Match_(TokenKind::FunctionIdent)) {
-                    t.fixedLengthName = current_.text;
+                if (Match(TokenKind::IntegerLiteral)) {
+                    t.fixedLength = static_cast<uint32_t>(current.numericValue);
+                } else if (Match(TokenKind::Identifier) || Match(TokenKind::FunctionIdent)) {
+                    t.fixedLengthName = current.text;
                 } else {
-                    sink_.Error("Expected STRING * number/constant", Peek_().location);
+                    sink.Error("Expected STRING * number/constant", Peek().location);
                 }
             }
-        } else if (Match_(TokenKind::KwExtByte)) {
+        } else if (Match(TokenKind::KwExtByte)) {
             t.kind = isUnsigned ? TypeRef::Kind::UnsignedByte : TypeRef::Kind::Byte;
-        } else if (Match_(TokenKind::KwExtInteger64)) {
+        } else if (Match(TokenKind::KwExtInteger64)) {
             t.kind = isUnsigned ? TypeRef::Kind::UnsignedInteger64 : TypeRef::Kind::Integer64;
-        } else if (Match_(TokenKind::KwExtOffset)) {
+        } else if (Match(TokenKind::KwExtOffset)) {
             t.kind = isUnsigned ? TypeRef::Kind::UnsignedOffset : TypeRef::Kind::Offset;
-        } else if (Match_(TokenKind::KwExtFloat)) {
+        } else if (Match(TokenKind::KwExtFloat)) {
             t.kind = TypeRef::Kind::Float;
-        } else if (Match_(TokenKind::KwExtBit)) {
+        } else if (Match(TokenKind::KwExtBit)) {
             t.kind = isUnsigned ? TypeRef::Kind::UnsignedBit : TypeRef::Kind::Bit;
             t.fixedLength = 1;
-            if (Match_(TokenKind::Star)) {
-                if (Match_(TokenKind::IntegerLiteral)) {
-                    t.fixedLength = static_cast<uint32_t>(current_.numericValue);
-                } else if (Match_(TokenKind::Identifier) || Match_(TokenKind::FunctionIdent)) {
-                    t.fixedLengthName = current_.text;
+            if (Match(TokenKind::Star)) {
+                if (Match(TokenKind::IntegerLiteral)) {
+                    t.fixedLength = static_cast<uint32_t>(current.numericValue);
+                } else if (Match(TokenKind::Identifier) || Match(TokenKind::FunctionIdent)) {
+                    t.fixedLengthName = current.text;
                 } else {
-                    sink_.Error("Expected _BIT * number", Peek_().location);
+                    sink.Error("Expected _BIT * number", Peek().location);
                 }
             }
-        } else if (Match_(TokenKind::KwExtMem)) {
+        } else if (Match(TokenKind::KwExtMem)) {
             t.kind = TypeRef::Kind::Mem;
-        } else if (Match_(TokenKind::KwAny)) {
+        } else if (Match(TokenKind::KwAny)) {
             t.kind = TypeRef::Kind::UserType;
             t.userTypeName = "ANY";
         } else {
             t.kind = TypeRef::Kind::UserType;
             t.userTypeName = k.text;
-            Advance_();
+            Advance();
         }
         return t;
     }
 
-    inline std::optional<TypeRef> Parser::ParseOptionalAs_() {
-        if (!Match_(TokenKind::KwAs))
+    inline std::optional<TypeRef> Parser::ParseOptionalAs() {
+        if (!Match(TokenKind::KwAs))
             return std::nullopt;
-        return ParseTypeRef_();
+        return ParseTypeRef();
     }
 
-    inline ParamDecl Parser::ParseOneParam_() {
+    inline ParamDecl Parser::ParseOneParam() {
         ParamDecl p;
-        if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
-            Token modeTok = Peek_();
+        if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+            Token modeTok = Peek();
             std::string upper = modeTok.text;
             for (char &ch : upper)
                 ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
             if (upper == "BYVAL") {
-                Advance_();
+                Advance();
                 p.byRef = false;
                 p.byVal = true;
             } else if (upper == "BYREF") {
-                Advance_();
+                Advance();
                 p.byRef = true;
                 p.byVal = false;
             }
         }
 
-        if (Check_(TokenKind::Identifier) || Check_(TokenKind::FunctionIdent)) {
-            p.name = Advance_().text;
+        if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+            p.name = Advance().text;
         } else {
-            p.name = Expect_(TokenKind::Identifier, "expected parameter name").text;
+            p.name = Expect(TokenKind::Identifier, "expected parameter name").text;
         }
 
-        if (Match_(TokenKind::LParen)) {
+        if (Match(TokenKind::LParen)) {
             p.isArray = true;
-            Expect_(TokenKind::RParen, "expected ')' in parameter array declarator");
+            Expect(TokenKind::RParen, "expected ')' in parameter array declarator");
         }
 
-        std::optional<TypeRef> t = ParseOptionalAs_();
+        std::optional<TypeRef> t = ParseOptionalAs();
         if (t.has_value()) {
             p.type = t.value();
         } else {
             p.type = TypeRefValueFromSuffix(p.name);
         }
 
-        if (Match_(TokenKind::Eq)) {
-            p.defaultValue = ParseExpr_();
+        if (Match(TokenKind::Eq)) {
+            p.defaultValue = ParseExpr();
         }
 
         return p;
     }
 
-    inline std::vector<ParamDecl> Parser::ParseParamList_() {
+    inline std::vector<ParamDecl> Parser::ParseParamList() {
         std::vector<ParamDecl> params;
-        if (Check_(TokenKind::RParen))
+        if (Check(TokenKind::RParen))
             return params;
         do {
-            params.push_back(ParseOneParam_());
-        } while (Match_(TokenKind::Comma));
+            params.push_back(ParseOneParam());
+        } while (Match(TokenKind::Comma));
         return params;
     }
 
-    inline int Parser::OperatorPrecedence_(TokenKind op) const {
+    inline int Parser::OperatorPrecedence(TokenKind op) const {
         switch (op) {
         case TokenKind::Caret:
             return 7;
@@ -2482,8 +2482,8 @@ namespace QBC {
         }
     }
 
-    inline bool Parser::IsBinaryOp_(TokenKind op) const {
-        return OperatorPrecedence_(op) > 0;
+    inline bool Parser::IsBinaryOp(TokenKind op) const {
+        return OperatorPrecedence(op) > 0;
     }
 
 } // namespace QBC

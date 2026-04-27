@@ -25,7 +25,7 @@
 
 namespace QBC {
 
-    inline std::string CanonicalSymbolName_(std::string_view name) {
+    inline std::string CanonicalSymbolName(std::string_view name) {
         std::string out(name);
         for (char &ch : out) {
             ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
@@ -102,7 +102,7 @@ namespace QBC {
 
     class Scope {
       public:
-        explicit Scope(std::string name, Scope *parent = nullptr) : name_(std::move(name)), parent_(parent) {}
+        explicit Scope(std::string name, Scope *parent = nullptr) : name(std::move(name)), parent(parent) {}
 
         // Declare a symbol in this scope. Returns false if already declared.
         bool Declare(Symbol symbol);
@@ -116,23 +116,23 @@ namespace QBC {
         const Symbol *Lookup(std::string_view name) const;
 
         Scope *Parent() {
-            return parent_;
+            return parent;
         }
 
         const Scope *Parent() const {
-            return parent_;
+            return parent;
         }
 
         const std::string &Name() const {
-            return name_;
+            return name;
         }
 
         std::vector<const Symbol *> AllSymbols() const;
 
       private:
-        std::string name_;
-        Scope *parent_ = nullptr;
-        std::unordered_map<std::string, Symbol> symbols_;
+        std::string name;
+        Scope *parent = nullptr;
+        std::unordered_map<std::string, Symbol> symbols;
     };
 
     // ── SymbolTable ───────────────────────────────────────────────────────────────
@@ -170,9 +170,9 @@ namespace QBC {
         bool DeclareShared(Symbol symbol);
 
       private:
-        std::unique_ptr<Scope> root_;
-        std::vector<std::unique_ptr<Scope>> ownedScopes_;
-        std::vector<Scope *> scopeStack_; // stack[0] = root
+        std::unique_ptr<Scope> root;
+        std::vector<std::unique_ptr<Scope>> ownedScopes;
+        std::vector<Scope *> scopeStack; // stack[0] = root
     };
 
 } // namespace QBC
@@ -180,39 +180,39 @@ namespace QBC {
 namespace QBC {
 
     inline bool Scope::Declare(Symbol symbol) {
-        symbol.name = CanonicalSymbolName_(symbol.name);
-        auto [it, inserted] = symbols_.emplace(symbol.name, std::move(symbol));
+        symbol.name = CanonicalSymbolName(symbol.name);
+        auto [it, inserted] = symbols.emplace(symbol.name, std::move(symbol));
         return inserted;
     }
 
     inline Symbol *Scope::LookupLocal(std::string_view name) {
-        auto it = symbols_.find(CanonicalSymbolName_(name));
-        return it == symbols_.end() ? nullptr : &it->second;
+        auto it = symbols.find(CanonicalSymbolName(name));
+        return it == symbols.end() ? nullptr : &it->second;
     }
 
     inline const Symbol *Scope::LookupLocal(std::string_view name) const {
-        auto it = symbols_.find(CanonicalSymbolName_(name));
-        return it == symbols_.end() ? nullptr : &it->second;
+        auto it = symbols.find(CanonicalSymbolName(name));
+        return it == symbols.end() ? nullptr : &it->second;
     }
 
     inline Symbol *Scope::Lookup(std::string_view name) {
         if (Symbol *local = LookupLocal(name)) {
             return local;
         }
-        return parent_ ? parent_->Lookup(name) : nullptr;
+        return parent ? parent->Lookup(name) : nullptr;
     }
 
     inline const Symbol *Scope::Lookup(std::string_view name) const {
         if (const Symbol *local = LookupLocal(name)) {
             return local;
         }
-        return parent_ ? parent_->Lookup(name) : nullptr;
+        return parent ? parent->Lookup(name) : nullptr;
     }
 
     inline std::vector<const Symbol *> Scope::AllSymbols() const {
         std::vector<const Symbol *> out;
-        out.reserve(symbols_.size());
-        for (const auto &[name, symbol] : symbols_) {
+        out.reserve(symbols.size());
+        for (const auto &[name, symbol] : symbols) {
             (void)name;
             out.push_back(&symbol);
         }
@@ -220,39 +220,39 @@ namespace QBC {
     }
 
     inline SymbolTable::SymbolTable() {
-        root_ = std::make_unique<Scope>("module", nullptr);
-        scopeStack_.push_back(root_.get());
+        root = std::make_unique<Scope>("module", nullptr);
+        scopeStack.push_back(root.get());
     }
 
     inline Scope *SymbolTable::PushScope(std::string name) {
         Scope *parent = CurrentScope();
         auto child = std::make_unique<Scope>(std::move(name), parent);
         Scope *raw = child.get();
-        ownedScopes_.push_back(std::move(child));
-        scopeStack_.push_back(raw);
+        ownedScopes.push_back(std::move(child));
+        scopeStack.push_back(raw);
         return raw;
     }
 
     inline void SymbolTable::PopScope() {
-        if (scopeStack_.size() > 1) {
-            scopeStack_.pop_back();
+        if (scopeStack.size() > 1) {
+            scopeStack.pop_back();
         }
     }
 
     inline Scope *SymbolTable::CurrentScope() {
-        return scopeStack_.empty() ? nullptr : scopeStack_.back();
+        return scopeStack.empty() ? nullptr : scopeStack.back();
     }
 
     inline const Scope *SymbolTable::CurrentScope() const {
-        return scopeStack_.empty() ? nullptr : scopeStack_.back();
+        return scopeStack.empty() ? nullptr : scopeStack.back();
     }
 
     inline Scope *SymbolTable::RootScope() {
-        return root_.get();
+        return root.get();
     }
 
     inline const Scope *SymbolTable::RootScope() const {
-        return root_.get();
+        return root.get();
     }
 
     inline bool SymbolTable::Declare(Symbol symbol) {

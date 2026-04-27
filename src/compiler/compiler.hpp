@@ -84,17 +84,17 @@ namespace QBC {
 
     class Compiler {
       public:
-        explicit Compiler(CompilerOptions opts = {}) : opts_(std::move(opts)) {}
+        explicit Compiler(CompilerOptions opts = {}) : opts(std::move(opts)) {}
 
         CompileResult CompileFile(std::string_view inputPath, std::string_view outputPath) {
             CompileResult res;
 
             CollectingDiagnosticSink quietSink;
             StderrDiagnosticSink stderrSink;
-            DiagnosticSink &sink = opts_.quiet ? static_cast<DiagnosticSink &>(quietSink) : static_cast<DiagnosticSink &>(stderrSink);
+            DiagnosticSink &sink = opts.quiet ? static_cast<DiagnosticSink &>(quietSink) : static_cast<DiagnosticSink &>(stderrSink);
 
             auto flushQuietDiagnostics = [&]() {
-                if (!opts_.quiet) {
+                if (!opts.quiet) {
                     return;
                 }
                 for (const Diagnostic &d : quietSink.Diagnostics()) {
@@ -139,7 +139,7 @@ namespace QBC {
             }
 
             pipelineSink.Clear();
-            ParsePhaseResult parseRes = RunParsePhase_(ppRes.source, std::string(inputPath), pipelineSink);
+            ParsePhaseResult parseRes = RunParsePhase(ppRes.source, std::string(inputPath), pipelineSink);
             forwardDiagnostics(pipelineSink);
             if (!parseRes.ok || sink.HasErrors()) {
                 flushQuietDiagnostics();
@@ -151,7 +151,7 @@ namespace QBC {
             SymbolTable symbols;
             TypeSystem types;
             pipelineSink.Clear();
-            if (!RunSemanticPhase_(parseRes.tu, pipelineSink, symbols, types, ppRes.metadata)) {
+            if (!RunSemanticPhase(parseRes.tu, pipelineSink, symbols, types, ppRes.metadata)) {
                 forwardDiagnostics(pipelineSink);
                 flushQuietDiagnostics();
                 res.errorCount = sink.ErrorCount();
@@ -179,7 +179,7 @@ namespace QBC {
 
             CodeGenOptions codeGenOpts;
             codeGenOpts.emitLineDirectives = true;
-            codeGenOpts.keepCppFile = opts_.keepCpp;
+            codeGenOpts.keepCppFile = opts.keepCpp;
             codeGenOpts.debugMode = false;
             codeGenOpts.metadata = &res.metadata;
             CodeGenerator gen(sink, symbols, types, codeGenOpts);
@@ -208,7 +208,7 @@ namespace QBC {
             if (result.metadata.formatPolicy == FormatPolicy::Disabled) {
                 return false;
             }
-            if (opts_.formatPolicy == FormatPolicy::Disabled) {
+            if (opts.formatPolicy == FormatPolicy::Disabled) {
                 return false;
             }
             return true;
@@ -393,15 +393,15 @@ namespace QBC {
 #endif
 
             std::vector<std::string> args;
-            args.push_back(opts_.cxxCompiler.empty() ? "c++" : opts_.cxxCompiler);
-            args.push_back("-std=" + opts_.cxxStd);
+            args.push_back(opts.cxxCompiler.empty() ? "c++" : opts.cxxCompiler);
+            args.push_back("-std=" + opts.cxxStd);
             args.push_back("-I" + (repoRoot / "lib" / "src").string());
             args.push_back("-I" + (repoRoot / "lib" / "raylib" / "include").string());
-            if (opts_.optimise)
+            if (opts.optimise)
                 args.push_back("-O2");
-            if (opts_.debugInfo)
+            if (opts.debugInfo)
                 args.push_back("-g");
-            for (const std::string &f : opts_.extraCxxFlags) {
+            for (const std::string &f : opts.extraCxxFlags) {
                 args.push_back(f);
             }
             args.push_back(std::string(cppPath));
@@ -491,7 +491,7 @@ namespace QBC {
         }
 
       private:
-        CompilerOptions opts_;
+        CompilerOptions opts;
 
         // Shared internal helpers
         struct ParsePhaseResult {
@@ -499,7 +499,7 @@ namespace QBC {
             bool ok = false;
         };
 
-        ParsePhaseResult RunParsePhase_(std::string_view source, std::string_view filename, CollectingDiagnosticSink &sink) const {
+        ParsePhaseResult RunParsePhase(std::string_view source, std::string_view filename, CollectingDiagnosticSink &sink) const {
             ParsePhaseResult res;
             Parser parser(source, std::string(filename), sink);
             res.tu = parser.Parse();
@@ -508,8 +508,8 @@ namespace QBC {
             return res;
         }
 
-        bool RunSemanticPhase_(TranslationUnit &tu, CollectingDiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types,
-                               const PreprocessMetadata &metadata) const {
+        bool RunSemanticPhase(TranslationUnit &tu, CollectingDiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types,
+                              const PreprocessMetadata &metadata) const {
             SemanticAnalyzerOptions semOpts;
             semOpts.defaultArraysDynamic = metadata.defaultArraysDynamic;
             semOpts.requireExplicitVariables = metadata.requireExplicitVariables;
@@ -518,7 +518,7 @@ namespace QBC {
             return analyzer.Analyze(tu);
         }
 
-        CompileResult InvokeNativeCompiler_(std::string_view cppPath, std::string_view outputPath) const {
+        CompileResult InvokeNativeCompiler(std::string_view cppPath, std::string_view outputPath) const {
             (void)cppPath;
             (void)outputPath;
             CompileResult res;

@@ -148,15 +148,15 @@ namespace QBC {
       public:
         void Emit(const Diagnostic &diag) override {
             TrackCounts(diag);
-            diagnostics_.push_back(diag);
+            diagnostics.push_back(diag);
         }
 
         const std::vector<Diagnostic> &Diagnostics() const {
-            return diagnostics_;
+            return diagnostics;
         }
 
         void Clear() {
-            diagnostics_.clear();
+            diagnostics.clear();
             errorCount = 0;
             warningCount = 0;
         }
@@ -198,10 +198,10 @@ namespace QBC {
             };
 
             std::string out = "[";
-            for (std::size_t i = 0; i < diagnostics_.size(); ++i) {
+            for (std::size_t i = 0; i < diagnostics.size(); ++i) {
                 if (i > 0)
                     out += ',';
-                const Diagnostic &d = diagnostics_[i];
+                const Diagnostic &d = diagnostics[i];
                 const char *sev = "note";
                 if (d.severity == DiagnosticSeverity::Warning)
                     sev = "warning";
@@ -216,7 +216,7 @@ namespace QBC {
         }
 
       private:
-        std::vector<Diagnostic> diagnostics_;
+        std::vector<Diagnostic> diagnostics;
     };
 
 } // namespace QBC

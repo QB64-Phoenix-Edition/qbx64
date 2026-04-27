@@ -39,59 +39,59 @@ namespace QBC {
         std::string FormatSource(std::string_view source, std::string_view filename);
 
       private:
-        DiagnosticSink &sink_;
-        FormatterOptions opts_;
-        std::ostream *out_ = nullptr;
-        int32_t level_ = 0;
+        DiagnosticSink &sink;
+        FormatterOptions opts;
+        std::ostream *out = nullptr;
+        int32_t level = 0;
 
         // ── Output helpers ────────────────────────────────────────────────────────
-        void Emit_(std::string_view text);
-        void EmitLine_(std::string_view text = "");
-        void EmitIndent_();
-        std::string Kw_(std::string_view kw) const; // Apply uppercase if needed
+        void Emit(std::string_view text);
+        void EmitLine(std::string_view text = "");
+        void EmitIndent();
+        std::string Kw(std::string_view kw) const; // Apply uppercase if needed
 
         struct IndentGuard {
             Formatter &f;
 
             IndentGuard(Formatter &fmt) : f(fmt) {
-                ++f.level_;
+                ++f.level;
             }
 
             ~IndentGuard() {
-                --f.level_;
+                --f.level;
             }
         };
 
         // ── Statement formatters ──────────────────────────────────────────────────
-        void FmtStmt_(const Stmt &stmt);
-        void FmtBlock_(const BlockStmt &block);
-        void FmtDim_(const DimStmt &dim);
-        void FmtConst_(const ConstStmt &cst);
-        void FmtIf_(const IfStmt &ifStmt);
-        void FmtSelect_(const SelectStmt &sel);
-        void FmtFor_(const ForStmt &forStmt);
-        void FmtDoLoop_(const DoLoopStmt &doLoop);
-        void FmtWhile_(const WhileStmt &whl);
-        void FmtSubDef_(const SubDefStmt &sub);
-        void FmtFunctionDef_(const FunctionDefStmt &fn);
-        void FmtDeclare_(const DeclareStmt &decl);
-        void FmtTypeDef_(const TypeDefStmt &td);
-        void FmtPrint_(const PrintStmt &print);
-        void FmtInput_(const InputStmt &input);
-        void FmtAssign_(const AssignStmt &assign);
-        void FmtCallStmt_(const CallStmt &call);
-        void FmtLabel_(const LabelStmt &label);
-        void FmtGeneric_(std::string_view keyword, const Stmt &stmt);
+        void FmtStmt(const Stmt &stmt);
+        void FmtBlock(const BlockStmt &block);
+        void FmtDim(const DimStmt &dim);
+        void FmtConst(const ConstStmt &cst);
+        void FmtIf(const IfStmt &ifStmt);
+        void FmtSelect(const SelectStmt &sel);
+        void FmtFor(const ForStmt &forStmt);
+        void FmtDoLoop(const DoLoopStmt &doLoop);
+        void FmtWhile(const WhileStmt &whl);
+        void FmtSubDef(const SubDefStmt &sub);
+        void FmtFunctionDef(const FunctionDefStmt &fn);
+        void FmtDeclare(const DeclareStmt &decl);
+        void FmtTypeDef(const TypeDefStmt &td);
+        void FmtPrint(const PrintStmt &print);
+        void FmtInput(const InputStmt &input);
+        void FmtAssign(const AssignStmt &assign);
+        void FmtCallStmt(const CallStmt &call);
+        void FmtLabel(const LabelStmt &label);
+        void FmtGeneric(std::string_view keyword, const Stmt &stmt);
 
         // ── Expression formatters ─────────────────────────────────────────────────
-        std::string FmtExpr_(const Expr &expr);
-        std::string FmtBinary_(const BinaryExpr &bin);
-        std::string FmtUnary_(const UnaryExpr &unary);
-        std::string FmtCall_(const CallExpr &call);
-        std::string FmtIndex_(const IndexExpr &idx);
+        std::string FmtExpr(const Expr &expr);
+        std::string FmtBinary(const BinaryExpr &bin);
+        std::string FmtUnary(const UnaryExpr &unary);
+        std::string FmtCall(const CallExpr &call);
+        std::string FmtIndex(const IndexExpr &idx);
 
         // ── Type formatters ───────────────────────────────────────────────────────
-        std::string FmtTypeRef_(const TypeRef &type) const;
+        std::string FmtTypeRef(const TypeRef &type) const;
     };
 
 } // namespace QBC

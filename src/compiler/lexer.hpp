@@ -59,32 +59,32 @@ namespace QBC {
         SourceLocation CurrentLocation() const;
 
       private:
-        std::string_view source_;
-        std::string filename_;
-        DiagnosticSink &sink_;
+        std::string_view source;
+        std::string filename;
+        DiagnosticSink &sink;
 
-        std::size_t pos_ = 0; // Current read position in source_
-        int32_t line_ = 1;
-        int32_t col_ = 1;
+        std::size_t pos = 0; // Current read position in source
+        int32_t line = 1;
+        int32_t col = 1;
 
-        Token peeked_;
-        bool hasPeeked_ = false;
+        Token peeked;
+        bool hasPeeked = false;
 
         // ── Internal helpers ──────────────────────────────────────────────────────
 
-        char Peek_() const;  // Peek without advancing
-        char Peek2_() const; // Peek two characters ahead
-        char Advance_();     // Return current char and advance pos_
-        bool IsAtEnd_() const;
+        char PeekChar() const;     // Peek without advancing
+        char PeekNextChar() const; // Peek two characters ahead
+        char AdvanceChar();        // Return current char and advance pos
+        bool IsAtEnd() const;
 
-        void SkipWhitespaceAndContinuation_(); // spaces, tabs, line-continuation '_'
-        void SkipLineComment_();               // ' ... or REM ...
-        Token ReadStringLiteral_();
-        Token ReadNumberLiteral_();
-        Token ReadIdentifierOrKeyword_();
-        Token ReadOperator_();
+        void SkipWhitespaceAndContinuation(); // spaces, tabs, line-continuation '_'
+        void SkipLineComment();               // ' ... or REM ...
+        Token ReadStringLiteral();
+        Token ReadNumberLiteral();
+        Token ReadIdentifierOrKeyword();
+        Token ReadOperator();
 
-        SourceLocation MakeLoc_() const;
+        SourceLocation MakeLoc() const;
 
         // Attempts to map an identifier text (already upper-cased) to a keyword
         // TokenKind. Returns TokenKind::Identifier if not a keyword.
@@ -95,46 +95,46 @@ namespace QBC {
 
 namespace QBC {
 
-    inline Lexer::Lexer(std::string_view source, std::string filename, DiagnosticSink &sink) : source_(source), filename_(std::move(filename)), sink_(sink) {}
+    inline Lexer::Lexer(std::string_view source, std::string filename, DiagnosticSink &sink) : source(source), filename(std::move(filename)), sink(sink) {}
 
     inline Token Lexer::NextToken() {
-        if (hasPeeked_) {
-            hasPeeked_ = false;
-            return peeked_;
+        if (hasPeeked) {
+            hasPeeked = false;
+            return peeked;
         }
 
-        SkipWhitespaceAndContinuation_();
+        SkipWhitespaceAndContinuation();
 
-        if (IsAtEnd_()) {
-            return Token(TokenKind::Eof, "", MakeLoc_());
+        if (IsAtEnd()) {
+            return Token(TokenKind::Eof, "", MakeLoc());
         }
 
-        SourceLocation start = MakeLoc_();
-        char c = Peek_();
+        SourceLocation start = MakeLoc();
+        char c = PeekChar();
 
         if (c == '\r' || c == '\n') {
             if (c == '\r') {
-                Advance_();
-                if (!IsAtEnd_() && Peek_() == '\n')
-                    Advance_();
+                AdvanceChar();
+                if (!IsAtEnd() && PeekChar() == '\n')
+                    AdvanceChar();
             } else {
-                Advance_();
+                AdvanceChar();
             }
             return Token(TokenKind::Newline, "\n", start);
         }
 
         if (c == '\'') {
-            SkipLineComment_();
+            SkipLineComment();
             return Token(TokenKind::Newline, "\n", start);
         }
 
         if (c == '$') {
             std::string meta;
-            meta.push_back(Advance_());
-            while (!IsAtEnd_()) {
-                char mc = Peek_();
+            meta.push_back(AdvanceChar());
+            while (!IsAtEnd()) {
+                char mc = PeekChar();
                 if (std::isalnum(static_cast<unsigned char>(mc)) || mc == '_') {
-                    meta.push_back(Advance_());
+                    meta.push_back(AdvanceChar());
                 } else {
                     break;
                 }
@@ -152,33 +152,34 @@ namespace QBC {
         }
 
         if (c == '"')
-            return ReadStringLiteral_();
+            return ReadStringLiteral();
 
         if (std::isalpha(static_cast<unsigned char>(c)) || c == '_') {
-            return ReadIdentifierOrKeyword_();
+            return ReadIdentifierOrKeyword();
         }
 
         if (std::isdigit(static_cast<unsigned char>(c))) {
-            return ReadNumberLiteral_();
+            return ReadNumberLiteral();
         }
 
-        if (c == '.' && std::isdigit(static_cast<unsigned char>(Peek2_()))) {
-            return ReadNumberLiteral_();
+        if (c == '.' && std::isdigit(static_cast<unsigned char>(PeekNextChar()))) {
+            return ReadNumberLiteral();
         }
 
-        if (c == '&' && (Peek2_() == 'H' || Peek2_() == 'h' || Peek2_() == 'B' || Peek2_() == 'b' || Peek2_() == 'O' || Peek2_() == 'o')) {
-            return ReadNumberLiteral_();
+        if (c == '&' && (PeekNextChar() == 'H' || PeekNextChar() == 'h' || PeekNextChar() == 'B' || PeekNextChar() == 'b' || PeekNextChar() == 'O' ||
+                         PeekNextChar() == 'o')) {
+            return ReadNumberLiteral();
         }
 
-        return ReadOperator_();
+        return ReadOperator();
     }
 
     inline const Token &Lexer::Peek() {
-        if (!hasPeeked_) {
-            peeked_ = NextToken();
-            hasPeeked_ = true;
+        if (!hasPeeked) {
+            peeked = NextToken();
+            hasPeeked = true;
         }
-        return peeked_;
+        return peeked;
     }
 
     inline std::vector<Token> Lexer::TokenizeAll() {
@@ -213,55 +214,55 @@ namespace QBC {
     }
 
     inline SourceLocation Lexer::CurrentLocation() const {
-        return MakeLoc_();
+        return MakeLoc();
     }
 
-    inline char Lexer::Peek_() const {
-        if (pos_ >= source_.size())
+    inline char Lexer::PeekChar() const {
+        if (pos >= source.size())
             return '\0';
-        return source_[pos_];
+        return source[pos];
     }
 
-    inline char Lexer::Peek2_() const {
-        if (pos_ + 1 >= source_.size())
+    inline char Lexer::PeekNextChar() const {
+        if (pos + 1 >= source.size())
             return '\0';
-        return source_[pos_ + 1];
+        return source[pos + 1];
     }
 
-    inline char Lexer::Advance_() {
-        if (pos_ >= source_.size())
+    inline char Lexer::AdvanceChar() {
+        if (pos >= source.size())
             return '\0';
-        char c = source_[pos_++];
+        char c = source[pos++];
         if (c == '\n') {
-            ++line_;
-            col_ = 1;
+            ++line;
+            col = 1;
         } else {
-            ++col_;
+            ++col;
         }
         return c;
     }
 
-    inline bool Lexer::IsAtEnd_() const {
-        return pos_ >= source_.size();
+    inline bool Lexer::IsAtEnd() const {
+        return pos >= source.size();
     }
 
-    inline void Lexer::SkipWhitespaceAndContinuation_() {
+    inline void Lexer::SkipWhitespaceAndContinuation() {
         for (;;) {
-            if (IsAtEnd_())
+            if (IsAtEnd())
                 return;
 
-            char c = Peek_();
+            char c = PeekChar();
             if (c == ' ' || c == '\t' || c == '\f' || c == '\v') {
-                Advance_();
+                AdvanceChar();
                 continue;
             }
 
-            if (c == '_' && !IsAtEnd_()) {
+            if (c == '_' && !IsAtEnd()) {
                 bool hasCodeBeforeUnderscore = false;
-                if (pos_ > 0) {
-                    std::size_t b = pos_;
+                if (pos > 0) {
+                    std::size_t b = pos;
                     while (b > 0) {
-                        char prev = source_[b - 1];
+                        char prev = source[b - 1];
                         if (prev == '\n' || prev == '\r') {
                             break;
                         }
@@ -273,19 +274,19 @@ namespace QBC {
                     }
                 }
 
-                std::size_t p = pos_ + 1;
-                while (p < source_.size() && (source_[p] == ' ' || source_[p] == '\t'))
+                std::size_t p = pos + 1;
+                while (p < source.size() && (source[p] == ' ' || source[p] == '\t'))
                     ++p;
-                if (hasCodeBeforeUnderscore && p < source_.size() && (source_[p] == '\r' || source_[p] == '\n')) {
-                    Advance_();
-                    while (!IsAtEnd_() && (Peek_() == ' ' || Peek_() == '\t'))
-                        Advance_();
-                    if (!IsAtEnd_() && Peek_() == '\r') {
-                        Advance_();
-                        if (!IsAtEnd_() && Peek_() == '\n')
-                            Advance_();
-                    } else if (!IsAtEnd_() && Peek_() == '\n') {
-                        Advance_();
+                if (hasCodeBeforeUnderscore && p < source.size() && (source[p] == '\r' || source[p] == '\n')) {
+                    AdvanceChar();
+                    while (!IsAtEnd() && (PeekChar() == ' ' || PeekChar() == '\t'))
+                        AdvanceChar();
+                    if (!IsAtEnd() && PeekChar() == '\r') {
+                        AdvanceChar();
+                        if (!IsAtEnd() && PeekChar() == '\n')
+                            AdvanceChar();
+                    } else if (!IsAtEnd() && PeekChar() == '\n') {
+                        AdvanceChar();
                     }
                     continue;
                 }
@@ -295,106 +296,106 @@ namespace QBC {
         }
     }
 
-    inline void Lexer::SkipLineComment_() {
-        while (!IsAtEnd_() && Peek_() != '\r' && Peek_() != '\n') {
-            Advance_();
+    inline void Lexer::SkipLineComment() {
+        while (!IsAtEnd() && PeekChar() != '\r' && PeekChar() != '\n') {
+            AdvanceChar();
         }
-        if (!IsAtEnd_()) {
-            if (Peek_() == '\r') {
-                Advance_();
-                if (!IsAtEnd_() && Peek_() == '\n')
-                    Advance_();
-            } else if (Peek_() == '\n') {
-                Advance_();
+        if (!IsAtEnd()) {
+            if (PeekChar() == '\r') {
+                AdvanceChar();
+                if (!IsAtEnd() && PeekChar() == '\n')
+                    AdvanceChar();
+            } else if (PeekChar() == '\n') {
+                AdvanceChar();
             }
         }
     }
 
-    inline Token Lexer::ReadStringLiteral_() {
-        SourceLocation start = MakeLoc_();
+    inline Token Lexer::ReadStringLiteral() {
+        SourceLocation start = MakeLoc();
         std::string text;
 
-        Advance_();
-        while (!IsAtEnd_()) {
-            char c = Advance_();
+        AdvanceChar();
+        while (!IsAtEnd()) {
+            char c = AdvanceChar();
             if (c == '"') {
                 Token t(TokenKind::StringLiteral, text, start);
                 return t;
             }
             if (c == '\r' || c == '\n') {
-                sink_.Error("unterminated string literal", start);
+                sink.Error("unterminated string literal", start);
                 return Token(TokenKind::StringLiteral, text, start);
             }
             text.push_back(c);
         }
 
-        sink_.Error("unterminated string literal", start);
+        sink.Error("unterminated string literal", start);
         return Token(TokenKind::StringLiteral, text, start);
     }
 
-    inline Token Lexer::ReadNumberLiteral_() {
-        SourceLocation start = MakeLoc_();
+    inline Token Lexer::ReadNumberLiteral() {
+        SourceLocation start = MakeLoc();
         std::string text;
         TokenKind kind = TokenKind::IntegerLiteral;
 
-        if (Peek_() == '&') {
-            text.push_back(Advance_());
-            char base = static_cast<char>(std::toupper(static_cast<unsigned char>(Peek_())));
+        if (PeekChar() == '&') {
+            text.push_back(AdvanceChar());
+            char base = static_cast<char>(std::toupper(static_cast<unsigned char>(PeekChar())));
             if (base == 'H' || base == 'B' || base == 'O') {
-                text.push_back(Advance_());
-                while (!IsAtEnd_()) {
-                    char c = Peek_();
+                text.push_back(AdvanceChar());
+                while (!IsAtEnd()) {
+                    char c = PeekChar();
                     if (std::isalnum(static_cast<unsigned char>(c))) {
-                        text.push_back(Advance_());
+                        text.push_back(AdvanceChar());
                     } else {
                         break;
                     }
                 }
             }
         } else {
-            while (!IsAtEnd_() && std::isdigit(static_cast<unsigned char>(Peek_()))) {
-                text.push_back(Advance_());
+            while (!IsAtEnd() && std::isdigit(static_cast<unsigned char>(PeekChar()))) {
+                text.push_back(AdvanceChar());
             }
 
-            if (!IsAtEnd_() && Peek_() == '.') {
+            if (!IsAtEnd() && PeekChar() == '.') {
                 kind = TokenKind::FloatLiteral;
-                text.push_back(Advance_());
-                while (!IsAtEnd_() && std::isdigit(static_cast<unsigned char>(Peek_()))) {
-                    text.push_back(Advance_());
+                text.push_back(AdvanceChar());
+                while (!IsAtEnd() && std::isdigit(static_cast<unsigned char>(PeekChar()))) {
+                    text.push_back(AdvanceChar());
                 }
             }
 
-            if (!IsAtEnd_() && (Peek_() == 'E' || Peek_() == 'e' || Peek_() == 'D' || Peek_() == 'd' || Peek_() == 'F' || Peek_() == 'f')) {
+            if (!IsAtEnd() && (PeekChar() == 'E' || PeekChar() == 'e' || PeekChar() == 'D' || PeekChar() == 'd' || PeekChar() == 'F' || PeekChar() == 'f')) {
                 kind = TokenKind::FloatLiteral;
-                text.push_back(Advance_());
-                if (!IsAtEnd_() && (Peek_() == '+' || Peek_() == '-')) {
-                    text.push_back(Advance_());
+                text.push_back(AdvanceChar());
+                if (!IsAtEnd() && (PeekChar() == '+' || PeekChar() == '-')) {
+                    text.push_back(AdvanceChar());
                 }
-                while (!IsAtEnd_() && std::isdigit(static_cast<unsigned char>(Peek_()))) {
-                    text.push_back(Advance_());
+                while (!IsAtEnd() && std::isdigit(static_cast<unsigned char>(PeekChar()))) {
+                    text.push_back(AdvanceChar());
                 }
             }
         }
 
         Token t(kind, text, start);
         auto tryConsumeSuffix = [&](std::string_view suffix) -> bool {
-            if (pos_ + suffix.size() > source_.size()) {
+            if (pos + suffix.size() > source.size()) {
                 return false;
             }
-            if (source_.compare(pos_, suffix.size(), suffix) != 0) {
+            if (source.compare(pos, suffix.size(), suffix) != 0) {
                 return false;
             }
             for (char ch : suffix) {
                 t.numericSuffix.push_back(ch);
             }
-            pos_ += suffix.size();
-            col_ += static_cast<int32_t>(suffix.size());
+            pos += suffix.size();
+            col += static_cast<int32_t>(suffix.size());
             return true;
         };
 
         auto consumeSuffixDigits = [&]() {
-            while (!IsAtEnd_() && std::isdigit(static_cast<unsigned char>(Peek_()))) {
-                t.numericSuffix.push_back(Advance_());
+            while (!IsAtEnd() && std::isdigit(static_cast<unsigned char>(PeekChar()))) {
+                t.numericSuffix.push_back(AdvanceChar());
             }
         };
 
@@ -442,13 +443,13 @@ namespace QBC {
         return t;
     }
 
-    inline Token Lexer::ReadIdentifierOrKeyword_() {
-        SourceLocation start = MakeLoc_();
+    inline Token Lexer::ReadIdentifierOrKeyword() {
+        SourceLocation start = MakeLoc();
         std::string text;
-        while (!IsAtEnd_()) {
-            char c = Peek_();
+        while (!IsAtEnd()) {
+            char c = PeekChar();
             if (std::isalnum(static_cast<unsigned char>(c)) || c == '_') {
-                text.push_back(Advance_());
+                text.push_back(AdvanceChar());
             } else {
                 break;
             }
@@ -460,38 +461,38 @@ namespace QBC {
 
         TokenKind kind = LookupKeyword(upper);
         if (kind == TokenKind::KwRem) {
-            SkipWhitespaceAndContinuation_();
-            SkipLineComment_();
+            SkipWhitespaceAndContinuation();
+            SkipLineComment();
             return Token(TokenKind::Newline, "\n", start);
         }
 
-        if (!IsAtEnd_()) {
+        if (!IsAtEnd()) {
             std::string withSuffix = text;
             bool hasSuffix = false;
 
             auto tryConsumeNameSuffix = [&](std::string_view suffix) -> bool {
-                if (pos_ + suffix.size() > source_.size()) {
+                if (pos + suffix.size() > source.size()) {
                     return false;
                 }
-                if (source_.compare(pos_, suffix.size(), suffix) != 0) {
+                if (source.compare(pos, suffix.size(), suffix) != 0) {
                     return false;
                 }
                 withSuffix.append(suffix.begin(), suffix.end());
-                pos_ += suffix.size();
-                col_ += static_cast<int32_t>(suffix.size());
+                pos += suffix.size();
+                col += static_cast<int32_t>(suffix.size());
                 hasSuffix = true;
                 return true;
             };
 
             auto consumeNameSuffixDigits = [&]() {
-                while (!IsAtEnd_() && std::isdigit(static_cast<unsigned char>(Peek_()))) {
-                    withSuffix.push_back(Advance_());
+                while (!IsAtEnd() && std::isdigit(static_cast<unsigned char>(PeekChar()))) {
+                    withSuffix.push_back(AdvanceChar());
                     hasSuffix = true;
                 }
             };
 
-            if (Peek_() == '$') {
-                withSuffix.push_back(Advance_());
+            if (PeekChar() == '$') {
+                withSuffix.push_back(AdvanceChar());
                 hasSuffix = true;
                 consumeNameSuffixDigits();
             } else {
@@ -516,9 +517,9 @@ namespace QBC {
         return Token(kind, std::move(text), start);
     }
 
-    inline Token Lexer::ReadOperator_() {
-        SourceLocation start = MakeLoc_();
-        char c = Advance_();
+    inline Token Lexer::ReadOperator() {
+        SourceLocation start = MakeLoc();
+        char c = AdvanceChar();
 
         switch (c) {
         case ':':
@@ -547,13 +548,13 @@ namespace QBC {
         case ';':
             return Token(TokenKind::Semicolon, ";", start);
         case '=':
-            if (!IsAtEnd_() && Peek_() == '<') {
-                Advance_();
+            if (!IsAtEnd() && PeekChar() == '<') {
+                AdvanceChar();
                 // Legacy '=<' (same as '<=')
                 return Token(TokenKind::LtEq, "=<", start);
             }
-            if (!IsAtEnd_() && Peek_() == '>') {
-                Advance_();
+            if (!IsAtEnd() && PeekChar() == '>') {
+                AdvanceChar();
                 // Legacy '=>' (same as '>=')
                 return Token(TokenKind::GtEq, "=>", start);
             }
@@ -573,42 +574,42 @@ namespace QBC {
         case '%':
             return Token(TokenKind::Percent, "%", start);
         case '<':
-            if (!IsAtEnd_() && Peek_() == '=') {
-                Advance_();
+            if (!IsAtEnd() && PeekChar() == '=') {
+                AdvanceChar();
                 return Token(TokenKind::LtEq, "<=", start);
             }
-            if (!IsAtEnd_() && Peek_() == '>') {
-                Advance_();
+            if (!IsAtEnd() && PeekChar() == '>') {
+                AdvanceChar();
                 return Token(TokenKind::NotEq, "<>", start);
             }
-            if (!IsAtEnd_() && Peek_() == '<') {
-                Advance_();
+            if (!IsAtEnd() && PeekChar() == '<') {
+                AdvanceChar();
                 return Token(TokenKind::Shl, "<<", start);
             }
             return Token(TokenKind::Lt, "<", start);
         case '>':
-            if (!IsAtEnd_() && Peek_() == '=') {
-                Advance_();
+            if (!IsAtEnd() && PeekChar() == '=') {
+                AdvanceChar();
                 return Token(TokenKind::GtEq, ">=", start);
             }
-            if (!IsAtEnd_() && Peek_() == '<') {
-                Advance_();
+            if (!IsAtEnd() && PeekChar() == '<') {
+                AdvanceChar();
                 // Legacy '>< ' (same as '<>')
                 return Token(TokenKind::NotEq, "><", start);
             }
-            if (!IsAtEnd_() && Peek_() == '>') {
-                Advance_();
+            if (!IsAtEnd() && PeekChar() == '>') {
+                AdvanceChar();
                 return Token(TokenKind::Shr, ">>", start);
             }
             return Token(TokenKind::Gt, ">", start);
         default:
-            sink_.Error("unexpected character", start);
+            sink.Error("unexpected character", start);
             return Token(TokenKind::Identifier, std::string(1, c), start);
         }
     }
 
-    inline SourceLocation Lexer::MakeLoc_() const {
-        return SourceLocation(filename_, line_, col_);
+    inline SourceLocation Lexer::MakeLoc() const {
+        return SourceLocation(filename, line, col);
     }
 
     inline TokenKind Lexer::LookupKeyword(std::string_view upper) {

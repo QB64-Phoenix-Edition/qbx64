@@ -116,10 +116,10 @@ namespace QBC {
         int NumericRank(const TypeRef &type) const;
 
       private:
-        std::unordered_map<std::string, UserTypeInfo> userTypes_;
-        std::vector<std::shared_ptr<TypeRef>> interned_;
+        std::unordered_map<std::string, UserTypeInfo> userTypes;
+        std::vector<std::shared_ptr<TypeRef>> interned;
 
-        std::string TypeKey_(const TypeRef &ref) const;
+        std::string TypeKey(const TypeRef &ref) const;
     };
 
 } // namespace QBC
@@ -387,12 +387,12 @@ namespace QBC {
 
     inline TypeSystem::TypeSystem() = default;
 
-    inline std::string TypeSystem::TypeKey_(const TypeRef &ref) const {
+    inline std::string TypeSystem::TypeKey(const TypeRef &ref) const {
         std::string key = std::to_string(static_cast<int32_t>(ref.kind));
         key += ":" + ref.userTypeName;
         key += ":" + std::to_string(ref.fixedLength);
         if (ref.elementType) {
-            key += ":elem=" + TypeKey_(*ref.elementType);
+            key += ":elem=" + TypeKey(*ref.elementType);
         }
         for (const TypeRef::Dimension &dim : ref.dimensions) {
             key += ":" + std::to_string(dim.lower) + ":" + std::to_string(dim.upper);
@@ -401,24 +401,24 @@ namespace QBC {
     }
 
     inline std::shared_ptr<TypeRef> TypeSystem::Intern(const TypeRef &ref) {
-        std::string key = TypeKey_(ref);
-        for (const std::shared_ptr<TypeRef> &candidate : interned_) {
-            if (TypeKey_(*candidate) == key) {
+        std::string key = TypeKey(ref);
+        for (const std::shared_ptr<TypeRef> &candidate : interned) {
+            if (TypeKey(*candidate) == key) {
                 return candidate;
             }
         }
         auto stored = std::make_shared<TypeRef>(ref);
-        interned_.push_back(stored);
+        interned.push_back(stored);
         return stored;
     }
 
     inline void TypeSystem::RegisterUserType(UserTypeInfo info) {
-        userTypes_[info.name] = std::move(info);
+        userTypes[info.name] = std::move(info);
     }
 
     inline const UserTypeInfo *TypeSystem::FindUserType(std::string_view name) const {
-        auto it = userTypes_.find(std::string(name));
-        return it == userTypes_.end() ? nullptr : &it->second;
+        auto it = userTypes.find(std::string(name));
+        return it == userTypes.end() ? nullptr : &it->second;
     }
 
     inline std::shared_ptr<TypeRef> TypeSystem::MakeArray(std::shared_ptr<TypeRef> elemType, std::vector<TypeRef::Dimension> dims) {
@@ -536,7 +536,7 @@ namespace QBC {
     inline constexpr std::array<std::string_view, 16> kQbLookupSuffixes = {"`",  "~`",  "%%", "~%%", "%", "~%", "%&", "~%&",
                                                                            "&&", "~&&", "&",  "~&",  "!", "##", "#",  "$"};
 
-    [[nodiscard]] inline bool ParseSuffixLength_(std::string_view text, uint32_t &value) noexcept {
+    [[nodiscard]] inline bool ParseSuffixLength(std::string_view text, uint32_t &value) noexcept {
         if (text.empty()) {
             return false;
         }
@@ -554,12 +554,12 @@ namespace QBC {
         return true;
     }
 
-    [[nodiscard]] inline bool ParseBitLengthSuffix_(std::string_view name, std::size_t &suffixStart, bool &isUnsigned, uint32_t &bitLength) noexcept {
+    [[nodiscard]] inline bool ParseBitLengthSuffix(std::string_view name, std::size_t &suffixStart, bool &isUnsigned, uint32_t &bitLength) noexcept {
         std::size_t tickPos = name.rfind('`');
         if (tickPos == std::string_view::npos || tickPos + 1 >= name.size()) {
             return false;
         }
-        if (!ParseSuffixLength_(name.substr(tickPos + 1), bitLength)) {
+        if (!ParseSuffixLength(name.substr(tickPos + 1), bitLength)) {
             return false;
         }
         isUnsigned = tickPos > 0 && name[tickPos - 1] == '~';
@@ -567,12 +567,12 @@ namespace QBC {
         return true;
     }
 
-    [[nodiscard]] inline bool ParseFixedStringLengthSuffix_(std::string_view name, std::size_t &suffixStart, uint32_t &strLength) noexcept {
+    [[nodiscard]] inline bool ParseFixedStringLengthSuffix(std::string_view name, std::size_t &suffixStart, uint32_t &strLength) noexcept {
         std::size_t dollarPos = name.rfind('$');
         if (dollarPos == std::string_view::npos || dollarPos + 1 >= name.size()) {
             return false;
         }
-        if (!ParseSuffixLength_(name.substr(dollarPos + 1), strLength)) {
+        if (!ParseSuffixLength(name.substr(dollarPos + 1), strLength)) {
             return false;
         }
         suffixStart = dollarPos;
@@ -584,7 +584,7 @@ namespace QBC {
         std::size_t suffixStart = 0;
         bool isUnsigned = false;
         uint32_t suffixLen = 0;
-        if (ParseBitLengthSuffix_(name, suffixStart, isUnsigned, suffixLen) || ParseFixedStringLengthSuffix_(name, suffixStart, suffixLen)) {
+        if (ParseBitLengthSuffix(name, suffixStart, isUnsigned, suffixLen) || ParseFixedStringLengthSuffix(name, suffixStart, suffixLen)) {
             return true;
         }
         for (std::string_view suf : kQbTypeSuffixes) {
@@ -601,7 +601,7 @@ namespace QBC {
         std::size_t suffixStart = 0;
         bool isUnsigned = false;
         uint32_t suffixLen = 0;
-        if (ParseBitLengthSuffix_(name, suffixStart, isUnsigned, suffixLen) || ParseFixedStringLengthSuffix_(name, suffixStart, suffixLen)) {
+        if (ParseBitLengthSuffix(name, suffixStart, isUnsigned, suffixLen) || ParseFixedStringLengthSuffix(name, suffixStart, suffixLen)) {
             return name.substr(0, suffixStart);
         }
         for (std::string_view suf : kQbTypeSuffixes) {
@@ -618,10 +618,10 @@ namespace QBC {
         std::size_t suffixStart = 0;
         bool isUnsigned = false;
         uint32_t suffixLen = 0;
-        if (ParseBitLengthSuffix_(name, suffixStart, isUnsigned, suffixLen)) {
+        if (ParseBitLengthSuffix(name, suffixStart, isUnsigned, suffixLen)) {
             return isUnsigned ? TypeRef::Kind::UnsignedBit : TypeRef::Kind::Bit;
         }
-        if (ParseFixedStringLengthSuffix_(name, suffixStart, suffixLen)) {
+        if (ParseFixedStringLengthSuffix(name, suffixStart, suffixLen)) {
             return TypeRef::Kind::FixedString;
         }
         auto endsWith = [&](std::string_view suf) noexcept -> bool { return name.size() >= suf.size() && name.substr(name.size() - suf.size()) == suf; };
@@ -683,13 +683,13 @@ namespace QBC {
         std::size_t suffixStart = 0;
         bool isUnsigned = false;
         uint32_t suffixLen = 0;
-        if (ParseBitLengthSuffix_(name, suffixStart, isUnsigned, suffixLen)) {
+        if (ParseBitLengthSuffix(name, suffixStart, isUnsigned, suffixLen)) {
             auto t = std::make_shared<TypeRef>();
             t->kind = isUnsigned ? TypeRef::Kind::UnsignedBit : TypeRef::Kind::Bit;
             t->fixedLength = suffixLen;
             return t;
         }
-        if (ParseFixedStringLengthSuffix_(name, suffixStart, suffixLen)) {
+        if (ParseFixedStringLengthSuffix(name, suffixStart, suffixLen)) {
             auto t = std::make_shared<TypeRef>();
             t->kind = TypeRef::Kind::FixedString;
             t->fixedLength = suffixLen;
@@ -741,12 +741,12 @@ namespace QBC {
         std::size_t suffixStart = 0;
         bool isUnsigned = false;
         uint32_t suffixLen = 0;
-        if (ParseBitLengthSuffix_(name, suffixStart, isUnsigned, suffixLen)) {
+        if (ParseBitLengthSuffix(name, suffixStart, isUnsigned, suffixLen)) {
             t.kind = isUnsigned ? TypeRef::Kind::UnsignedBit : TypeRef::Kind::Bit;
             t.fixedLength = suffixLen;
             return t;
         }
-        if (ParseFixedStringLengthSuffix_(name, suffixStart, suffixLen)) {
+        if (ParseFixedStringLengthSuffix(name, suffixStart, suffixLen)) {
             t.kind = TypeRef::Kind::FixedString;
             t.fixedLength = suffixLen;
             return t;
