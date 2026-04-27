@@ -29,51 +29,51 @@ namespace Util {
     static inline constexpr auto Empty = "";
     static inline constexpr auto NullTerminator = '\0';
 
-    [[nodiscard]] static inline constexpr bool IsAlphanumeric(char c) {
+    [[nodiscard]] static constexpr bool IsAlphanumeric(char c) {
         return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
     }
 
-    [[nodiscard]] static inline constexpr bool IsAlphabetic(char c) {
+    [[nodiscard]] static constexpr bool IsAlphabetic(char c) {
         return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
     }
 
-    [[nodiscard]] static inline constexpr bool IsLowercase(char c) {
+    [[nodiscard]] static constexpr bool IsLowercase(char c) {
         return c >= 'a' && c <= 'z';
     }
 
-    [[nodiscard]] static inline constexpr bool IsUppercase(char c) {
+    [[nodiscard]] static constexpr bool IsUppercase(char c) {
         return c >= 'A' && c <= 'Z';
     }
 
-    [[nodiscard]] static inline constexpr bool IsDecimalDigit(char c) {
+    [[nodiscard]] static constexpr bool IsDecimalDigit(char c) {
         return c >= '0' && c <= '9';
     }
 
-    [[nodiscard]] static inline constexpr bool IsBinaryDigit(char c) {
+    [[nodiscard]] static constexpr bool IsBinaryDigit(char c) {
         return c == '0' || c == '1';
     }
 
-    [[nodiscard]] static inline constexpr bool IsOctalDigit(char c) {
+    [[nodiscard]] static constexpr bool IsOctalDigit(char c) {
         return c >= '0' && c <= '7';
     }
 
-    [[nodiscard]] static inline constexpr bool IsHexadecimalDigit(char c) {
+    [[nodiscard]] static constexpr bool IsHexadecimalDigit(char c) {
         return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
     }
 
-    [[nodiscard]] static inline constexpr bool IsNewline(char c) {
+    [[nodiscard]] static constexpr bool IsNewline(char c) {
         return c == '\r' || c == '\n';
     }
 
-    [[nodiscard]] static inline constexpr bool IsWhitespace(char c) {
+    [[nodiscard]] static constexpr bool IsWhitespace(char c) {
         return c == ' ' || c == '\t';
     }
 
-    [[nodiscard]] static inline constexpr char ToLower(char c) {
+    [[nodiscard]] static constexpr char ToLower(char c) {
         return IsLowercase(c) ? c : (IsUppercase(c) ? static_cast<char>(c + 32) : c);
     }
 
-    [[nodiscard]] static inline constexpr char ToUpper(char c) {
+    [[nodiscard]] static constexpr char ToUpper(char c) {
         return IsUppercase(c) ? c : (IsLowercase(c) ? static_cast<char>(c - 32) : c);
     }
 
@@ -250,19 +250,19 @@ namespace Util {
         return true;
     }
 
-    [[nodiscard]] static inline constexpr std::string_view TrimSuffix(std::string_view s, std::string_view suffix) noexcept {
+    [[nodiscard]] static constexpr std::string_view TrimSuffix(std::string_view s, std::string_view suffix) noexcept {
         return s.ends_with(suffix) ? s.substr(0, s.size() - suffix.size()) : s;
     }
 
-    [[nodiscard]] static inline constexpr std::string_view TrimSuffix(const std::string &s, std::string_view suffix) noexcept {
+    [[nodiscard]] static constexpr std::string_view TrimSuffix(const std::string &s, std::string_view suffix) noexcept {
         return s.ends_with(suffix) ? std::string_view(s.data(), s.size() - suffix.size()) : std::string_view(s);
     }
 
-    [[nodiscard]] static inline constexpr std::string_view TrimSuffix(std::string_view s, char suffix) noexcept {
+    [[nodiscard]] static constexpr std::string_view TrimSuffix(std::string_view s, char suffix) noexcept {
         return (!s.empty() && s.back() == suffix) ? s.substr(0, s.size() - 1) : s;
     }
 
-    [[nodiscard]] static inline constexpr std::string_view TrimSuffix(const std::string &s, char suffix) noexcept {
+    [[nodiscard]] static constexpr std::string_view TrimSuffix(const std::string &s, char suffix) noexcept {
         return (!s.empty() && s.back() == suffix) ? std::string_view(s.data(), s.size() - 1) : std::string_view(s);
     }
 
@@ -281,19 +281,19 @@ namespace Util {
         return sv;
     }
 
-    [[nodiscard]] static inline constexpr std::string_view TrimPrefix(std::string_view s, std::string_view prefix) noexcept {
+    [[nodiscard]] static constexpr std::string_view TrimPrefix(std::string_view s, std::string_view prefix) noexcept {
         return s.starts_with(prefix) ? s.substr(prefix.size()) : s;
     }
 
-    [[nodiscard]] static inline constexpr std::string_view TrimPrefix(const std::string &s, std::string_view prefix) noexcept {
+    [[nodiscard]] static constexpr std::string_view TrimPrefix(const std::string &s, std::string_view prefix) noexcept {
         return s.starts_with(prefix) ? std::string_view(s.data() + prefix.size(), s.size() - prefix.size()) : std::string_view(s);
     }
 
-    [[nodiscard]] static inline constexpr std::string_view TrimPrefix(std::string_view s, char prefix) noexcept {
+    [[nodiscard]] static constexpr std::string_view TrimPrefix(std::string_view s, char prefix) noexcept {
         return (!s.empty() && s.front() == prefix) ? s.substr(1) : s;
     }
 
-    [[nodiscard]] static inline constexpr std::string_view TrimPrefix(const std::string &s, char prefix) noexcept {
+    [[nodiscard]] static constexpr std::string_view TrimPrefix(const std::string &s, char prefix) noexcept {
         return (!s.empty() && s.front() == prefix) ? std::string_view(s.data() + 1, s.size() - 1) : std::string_view(s);
     }
 
@@ -312,57 +312,57 @@ namespace Util {
         return sv;
     }
 
-    [[nodiscard]] static inline constexpr std::string_view RemoveEnclosing(std::string_view s, std::string_view prefix, std::string_view suffix) noexcept {
+    [[nodiscard]] static constexpr std::string_view RemoveEnclosing(std::string_view s, std::string_view prefix, std::string_view suffix) noexcept {
         return (s.size() >= prefix.size() + suffix.size() && s.starts_with(prefix) && s.ends_with(suffix))
                    ? s.substr(prefix.size(), s.size() - prefix.size() - suffix.size())
                    : s;
     }
 
-    [[nodiscard]] static inline constexpr std::string_view RemoveEnclosing(const std::string &s, std::string_view prefix, std::string_view suffix) noexcept {
+    [[nodiscard]] static constexpr std::string_view RemoveEnclosing(const std::string &s, std::string_view prefix, std::string_view suffix) noexcept {
         std::string_view sv(s);
         return (sv.size() >= prefix.size() + suffix.size() && sv.starts_with(prefix) && sv.ends_with(suffix))
                    ? sv.substr(prefix.size(), sv.size() - prefix.size() - suffix.size())
                    : sv;
     }
 
-    [[nodiscard]] static inline constexpr std::string_view RemoveEnclosing(std::string_view s, char open, char close) noexcept {
+    [[nodiscard]] static constexpr std::string_view RemoveEnclosing(std::string_view s, char open, char close) noexcept {
         return (s.size() >= 2 && s.front() == open && s.back() == close) ? s.substr(1, s.size() - 2) : s;
     }
 
-    [[nodiscard]] static inline constexpr std::string_view RemoveEnclosing(const std::string &s, char open, char close) noexcept {
+    [[nodiscard]] static constexpr std::string_view RemoveEnclosing(const std::string &s, char open, char close) noexcept {
         std::string_view sv(s);
         return (sv.size() >= 2 && sv.front() == open && sv.back() == close) ? sv.substr(1, sv.size() - 2) : sv;
     }
 
-    [[nodiscard]] static inline constexpr bool BeginsWith(std::string_view s, std::string_view prefix) noexcept {
+    [[nodiscard]] static constexpr bool BeginsWith(std::string_view s, std::string_view prefix) noexcept {
         return s.starts_with(prefix);
     }
 
-    [[nodiscard]] static inline constexpr bool BeginsWith(const std::string &s, std::string_view prefix) noexcept {
+    [[nodiscard]] static constexpr bool BeginsWith(const std::string &s, std::string_view prefix) noexcept {
         return std::string_view(s).starts_with(prefix);
     }
 
-    [[nodiscard]] static inline constexpr bool BeginsWith(std::string_view s, char prefix) noexcept {
+    [[nodiscard]] static constexpr bool BeginsWith(std::string_view s, char prefix) noexcept {
         return !s.empty() && s.front() == prefix;
     }
 
-    [[nodiscard]] static inline constexpr bool BeginsWith(const std::string &s, char prefix) noexcept {
+    [[nodiscard]] static constexpr bool BeginsWith(const std::string &s, char prefix) noexcept {
         return !s.empty() && s.front() == prefix;
     }
 
-    [[nodiscard]] static inline constexpr bool EndsWith(std::string_view s, std::string_view suffix) noexcept {
+    [[nodiscard]] static constexpr bool EndsWith(std::string_view s, std::string_view suffix) noexcept {
         return s.ends_with(suffix);
     }
 
-    [[nodiscard]] static inline constexpr bool EndsWith(const std::string &s, std::string_view suffix) noexcept {
+    [[nodiscard]] static constexpr bool EndsWith(const std::string &s, std::string_view suffix) noexcept {
         return std::string_view(s).ends_with(suffix);
     }
 
-    [[nodiscard]] static inline constexpr bool EndsWith(std::string_view s, char suffix) noexcept {
+    [[nodiscard]] static constexpr bool EndsWith(std::string_view s, char suffix) noexcept {
         return !s.empty() && s.back() == suffix;
     }
 
-    [[nodiscard]] static inline constexpr bool EndsWith(const std::string &s, char suffix) noexcept {
+    [[nodiscard]] static constexpr bool EndsWith(const std::string &s, char suffix) noexcept {
         return !s.empty() && s.back() == suffix;
     }
 
