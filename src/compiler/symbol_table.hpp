@@ -13,6 +13,7 @@
 //    all scopes. The SemanticAnalyzer pushes/pops scopes as it descends.
 
 #include "ast.hpp"
+#include "name_utils.hpp"
 #include "source_location.hpp"
 #include "type_system.hpp"
 #include <cctype>
@@ -275,26 +276,15 @@ namespace QBC {
             return symbol;
         }
 
-        std::string baseName(name);
-        auto endsWith = [&](std::string_view suffix) {
-            return baseName.size() >= suffix.size() && baseName.compare(baseName.size() - suffix.size(), suffix.size(), suffix) == 0;
-        };
-        static const char *kTypedSuffixes[] = {"~&&", "~%%", "~&", "~%", "&&", "%%", "##", "$", "!", "#", "&", "%"};
-        for (const char *suffix : kTypedSuffixes) {
-            if (endsWith(suffix)) {
-                baseName.resize(baseName.size() - std::char_traits<char>::length(suffix));
-                break;
-            }
-        }
+        std::string baseName(StripTypeSuffix(name));
 
         symbol = RootScope() ? RootScope()->LookupLocal(baseName) : nullptr;
         if (isProc(symbol)) {
             return symbol;
         }
 
-        static const char *kLookupSuffixes[] = {"%%", "~%%", "%", "~%", "&&", "~&&", "&", "~&", "!", "##", "#", "$"};
-        for (const char *suffix : kLookupSuffixes) {
-            std::string candidate = baseName + suffix;
+        for (std::string_view suffix : kQbLookupSuffixes) {
+            std::string candidate = baseName + std::string(suffix);
             symbol = RootScope() ? RootScope()->LookupLocal(candidate) : nullptr;
             if (isProc(symbol)) {
                 return symbol;

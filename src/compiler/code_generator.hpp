@@ -17,6 +17,7 @@
 
 #include "ast.hpp"
 #include "diagnostics.hpp"
+#include "name_utils.hpp"
 #include "preprocessor.hpp"
 #include "symbol_table.hpp"
 #include "type_system.hpp"
@@ -251,34 +252,6 @@ namespace QBC {
     }
 
     inline void CodeGenerator::EmitPreamble(const TranslationUnit &tu) {
-        auto inferTypeFromSuffix = [](std::string_view name) -> TypeRef {
-            TypeRef t;
-            auto endsWith = [&](std::string_view suffix) { return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix; };
-            if (endsWith("~&&"))
-                t.kind = TypeRef::Kind::UnsignedInteger64;
-            else if (endsWith("&&"))
-                t.kind = TypeRef::Kind::Integer64;
-            else if (endsWith("~%%") || endsWith("~%"))
-                t.kind = TypeRef::Kind::UnsignedInteger;
-            else if (endsWith("%%") || endsWith("%"))
-                t.kind = TypeRef::Kind::Integer;
-            else if (endsWith("~&"))
-                t.kind = TypeRef::Kind::UnsignedLong;
-            else if (endsWith("&"))
-                t.kind = TypeRef::Kind::Long;
-            else if (endsWith("##"))
-                t.kind = TypeRef::Kind::Float;
-            else if (endsWith("#"))
-                t.kind = TypeRef::Kind::Double;
-            else if (endsWith("!"))
-                t.kind = TypeRef::Kind::Single;
-            else if (endsWith("$"))
-                t.kind = TypeRef::Kind::String;
-            else
-                t.kind = TypeRef::Kind::Single;
-            return t;
-        };
-
         EmitLine("#include \"qbx64.hpp\"");
         EmitLine("#include <array>");
         EmitLine("#include <cstddef>");
@@ -490,7 +463,7 @@ namespace QBC {
             } else if (symbol->kind == SymbolKind::Function) {
                 TypeRef retType = symbol->type ? *symbol->type : TypeRef{};
                 if (retType.kind == TypeRef::Kind::Unknown) {
-                    retType = inferTypeFromSuffix(symbol->name);
+                    retType = TypeRefValueFromSuffix(symbol->name);
                 }
                 std::string returnType = retType.CppTypeName();
                 std::ostringstream sig;
@@ -570,17 +543,7 @@ namespace QBC {
                 continue;
             }
 
-            auto stripTypeSuffix = [](std::string name) {
-                static const char *suffixes[] = {"~&&", "~%%", "~&", "~%", "~`", "&&", "%%", "##", "$", "!", "#", "&", "%", "`"};
-                for (const char *suffix : suffixes) {
-                    std::size_t len = std::char_traits<char>::length(suffix);
-                    if (name.size() >= len && name.compare(name.size() - len, len, suffix) == 0) {
-                        name.resize(name.size() - len);
-                        break;
-                    }
-                }
-                return name;
-            };
+            auto stripTypeSuffix = [](std::string_view name) -> std::string { return std::string(StripTypeSuffix(name)); };
 
             std::string cSymbolName = symbol->aliasName.empty() ? symbol->name : symbol->aliasName;
             cSymbolName = stripTypeSuffix(cSymbolName);
@@ -667,7 +630,7 @@ namespace QBC {
                 }
                 TypeRef retType = symbol->type ? *symbol->type : TypeRef{};
                 if (retType.kind == TypeRef::Kind::Unknown) {
-                    retType = inferTypeFromSuffix(symbol->name);
+                    retType = TypeRefValueFromSuffix(symbol->name);
                 }
                 std::string returnType = retType.CppTypeName();
                 std::ostringstream sig;
@@ -1561,31 +1524,6 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenFor(const ForStmt &forStmt) {
-        auto inferTypeFromSuffix = [](std::string_view name) -> std::shared_ptr<TypeRef> {
-            auto endsWith = [&](std::string_view suffix) { return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix; };
-            if (endsWith("~&&"))
-                return BuiltinType::UnsignedInt64();
-            if (endsWith("&&"))
-                return BuiltinType::Integer64();
-            if (endsWith("~%%") || endsWith("~%"))
-                return BuiltinType::UnsignedInt();
-            if (endsWith("%%") || endsWith("%"))
-                return BuiltinType::Integer();
-            if (endsWith("~&"))
-                return BuiltinType::UnsignedLong();
-            if (endsWith("&"))
-                return BuiltinType::Long();
-            if (endsWith("##"))
-                return BuiltinType::Float();
-            if (endsWith("#"))
-                return BuiltinType::Double();
-            if (endsWith("!"))
-                return BuiltinType::Single();
-            if (endsWith("$"))
-                return BuiltinType::String();
-            return BuiltinType::Single();
-        };
-
         VariableExpr loopVarExpr;
         loopVarExpr.location = forStmt.location;
         loopVarExpr.name = forStmt.var;
@@ -1597,7 +1535,10 @@ namespace QBC {
         if (loopVarSymbol && loopVarSymbol->type) {
             loopVarExpr.type = loopVarSymbol->type;
         } else {
-            loopVarExpr.type = inferTypeFromSuffix(forStmt.var);
+            loopVarExpr.type = TypeRefFromSuffix(forStmt.var);
+            if (!loopVarExpr.type) {
+                loopVarExpr.type = BuiltinType::Single();
+            }
         }
 
         const std::string loopVar = GenVariable(loopVarExpr);
@@ -1686,38 +1627,11 @@ namespace QBC {
 
     inline void CodeGenerator::GenSubDef(const SubDefStmt &sub) {
         std::string subName = MangleSub(sub.name);
-        auto inferTypeFromName = [](std::string_view name) -> TypeRef {
-            TypeRef t;
-            auto endsWith = [&](std::string_view suffix) { return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix; };
-            if (endsWith("~&&"))
-                t.kind = TypeRef::Kind::UnsignedInteger64;
-            else if (endsWith("&&"))
-                t.kind = TypeRef::Kind::Integer64;
-            else if (endsWith("~%%") || endsWith("~%"))
-                t.kind = TypeRef::Kind::UnsignedInteger;
-            else if (endsWith("%%") || endsWith("%"))
-                t.kind = TypeRef::Kind::Integer;
-            else if (endsWith("~&"))
-                t.kind = TypeRef::Kind::UnsignedLong;
-            else if (endsWith("&"))
-                t.kind = TypeRef::Kind::Long;
-            else if (endsWith("##"))
-                t.kind = TypeRef::Kind::Float;
-            else if (endsWith("#"))
-                t.kind = TypeRef::Kind::Double;
-            else if (endsWith("!"))
-                t.kind = TypeRef::Kind::Single;
-            else if (endsWith("$"))
-                t.kind = TypeRef::Kind::String;
-            else
-                t.kind = TypeRef::Kind::Single;
-            return t;
-        };
 
         std::ostringstream signature;
         for (size_t i = 0; i < sub.params.size(); ++i) {
             const ParamDecl &param = sub.params[i];
-            TypeRef paramType = param.type.kind == TypeRef::Kind::Unknown ? inferTypeFromName(param.name) : param.type;
+            TypeRef paramType = param.type.kind == TypeRef::Kind::Unknown ? TypeRefValueFromSuffix(param.name) : param.type;
             if (i) {
                 signature << ", ";
             }
@@ -1754,38 +1668,11 @@ namespace QBC {
     inline void CodeGenerator::GenFunctionDef(const FunctionDefStmt &func) {
         std::string funcName = MangleFunction(func.name);
         std::string returnType = func.returnType.CppTypeName();
-        auto inferTypeFromName = [](std::string_view name) -> TypeRef {
-            TypeRef t;
-            auto endsWith = [&](std::string_view suffix) { return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix; };
-            if (endsWith("~&&"))
-                t.kind = TypeRef::Kind::UnsignedInteger64;
-            else if (endsWith("&&"))
-                t.kind = TypeRef::Kind::Integer64;
-            else if (endsWith("~%%") || endsWith("~%"))
-                t.kind = TypeRef::Kind::UnsignedInteger;
-            else if (endsWith("%%") || endsWith("%"))
-                t.kind = TypeRef::Kind::Integer;
-            else if (endsWith("~&"))
-                t.kind = TypeRef::Kind::UnsignedLong;
-            else if (endsWith("&"))
-                t.kind = TypeRef::Kind::Long;
-            else if (endsWith("##"))
-                t.kind = TypeRef::Kind::Float;
-            else if (endsWith("#"))
-                t.kind = TypeRef::Kind::Double;
-            else if (endsWith("!"))
-                t.kind = TypeRef::Kind::Single;
-            else if (endsWith("$"))
-                t.kind = TypeRef::Kind::String;
-            else
-                t.kind = TypeRef::Kind::Single;
-            return t;
-        };
 
         std::ostringstream signature;
         for (size_t i = 0; i < func.params.size(); ++i) {
             const ParamDecl &param = func.params[i];
-            TypeRef paramType = param.type.kind == TypeRef::Kind::Unknown ? inferTypeFromName(param.name) : param.type;
+            TypeRef paramType = param.type.kind == TypeRef::Kind::Unknown ? TypeRefValueFromSuffix(param.name) : param.type;
             if (i) {
                 signature << ", ";
             }
@@ -1798,17 +1685,7 @@ namespace QBC {
         }
 
         std::string resultVar = MangleVar(func.name, func.returnType);
-        std::string baseName = func.name;
-        auto endsWith = [&](std::string_view suffix) {
-            return baseName.size() >= suffix.size() && baseName.compare(baseName.size() - suffix.size(), suffix.size(), suffix) == 0;
-        };
-        static const char *kSuffixes[] = {"~&&", "~%%", "~&", "~%", "&&", "%%", "##", "$", "!", "#", "&", "%"};
-        for (const char *suffix : kSuffixes) {
-            if (endsWith(suffix)) {
-                baseName.resize(baseName.size() - std::char_traits<char>::length(suffix));
-                break;
-            }
-        }
+        std::string baseName(StripTypeSuffix(func.name));
         std::string baseResultVar;
         if (!baseName.empty()) {
             baseResultVar = MangleVar(baseName, func.returnType);
@@ -2777,30 +2654,14 @@ namespace QBC {
             symbol = symbols.RootScope()->LookupLocal(var.name);
         }
         if (!symbol) {
-            auto stripTypedSuffix = [](std::string_view name) -> std::string {
-                std::string s(name);
-                auto endsWith = [&](std::string_view suffix) {
-                    return s.size() >= suffix.size() && s.compare(s.size() - suffix.size(), suffix.size(), suffix) == 0;
-                };
-                static const char *kSuffixes[] = {"~&&", "~%%", "~&", "~%", "~`", "&&", "%%", "##", "$", "!", "#", "&", "%", "`"};
-                for (const char *suffix : kSuffixes) {
-                    if (endsWith(suffix)) {
-                        s.resize(s.size() - std::char_traits<char>::length(suffix));
-                        break;
-                    }
-                }
-                return s;
-            };
-
-            std::string baseName = stripTypedSuffix(var.name);
+            std::string baseName(StripTypeSuffix(var.name));
             symbol = symbols.Lookup(baseName);
             if (!symbol && symbols.RootScope()) {
                 symbol = symbols.RootScope()->LookupLocal(baseName);
             }
             if (!symbol) {
-                static const char *kSuffixes[] = {"`", "~`", "%%", "~%%", "%", "~%", "&&", "~&&", "&", "~&", "!", "##", "#", "$"};
-                for (const char *suffix : kSuffixes) {
-                    std::string candidate = baseName + suffix;
+                for (std::string_view suffix : kQbLookupSuffixes) {
+                    std::string candidate = baseName + std::string(suffix);
                     symbol = symbols.Lookup(candidate);
                     if (!symbol && symbols.RootScope()) {
                         symbol = symbols.RootScope()->LookupLocal(candidate);
@@ -2886,32 +2747,11 @@ namespace QBC {
             return MangleVar(var.name, *var.type);
         }
 
-        auto inferTypeFromSuffix = [](std::string_view name) -> std::shared_ptr<TypeRef> {
-            auto endsWith = [&](std::string_view suffix) { return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix; };
-            if (endsWith("~&&"))
-                return BuiltinType::UnsignedInt64();
-            if (endsWith("&&"))
-                return BuiltinType::Integer64();
-            if (endsWith("~%%") || endsWith("~%"))
-                return BuiltinType::UnsignedInt();
-            if (endsWith("%%") || endsWith("%"))
-                return BuiltinType::Integer();
-            if (endsWith("~&"))
-                return BuiltinType::UnsignedLong();
-            if (endsWith("&"))
-                return BuiltinType::Long();
-            if (endsWith("##"))
-                return BuiltinType::Float();
-            if (endsWith("#"))
-                return BuiltinType::Double();
-            if (endsWith("!"))
-                return BuiltinType::Single();
-            if (endsWith("$"))
-                return BuiltinType::String();
-            return BuiltinType::Single();
-        };
-
-        return MangleVar(var.name, *inferTypeFromSuffix(var.name));
+        std::shared_ptr<TypeRef> inferredType = TypeRefFromSuffix(var.name);
+        if (!inferredType) {
+            inferredType = BuiltinType::Single();
+        }
+        return MangleVar(var.name, *inferredType);
     }
 
     inline std::string CodeGenerator::GenUnary(const UnaryExpr &unary) {
@@ -3639,25 +3479,14 @@ namespace QBC {
             return direct;
         }
 
-        std::string base(name);
-        auto endsWith = [&](std::string_view suffix) {
-            return base.size() >= suffix.size() && base.compare(base.size() - suffix.size(), suffix.size(), suffix) == 0;
-        };
-        static const char *kTrimSuffixes[] = {"~&&", "~%%", "~&", "~%", "~`", "&&", "%%", "##", "$", "!", "#", "&", "%", "`"};
-        for (const char *suffix : kTrimSuffixes) {
-            if (endsWith(suffix)) {
-                base.resize(base.size() - std::char_traits<char>::length(suffix));
-                break;
-            }
-        }
+        std::string base(StripTypeSuffix(name));
 
         if (std::string found = lookup(base); !found.empty()) {
             return found;
         }
 
-        static const char *kSuffixes[] = {"`", "~`", "%%", "~%%", "%", "~%", "&&", "~&&", "&", "~&", "!", "##", "#", "$"};
-        for (const char *suffix : kSuffixes) {
-            std::string candidate = base + suffix;
+        for (std::string_view suffix : kQbLookupSuffixes) {
+            std::string candidate = base + std::string(suffix);
             if (std::string found = lookup(candidate); !found.empty()) {
                 return found;
             }

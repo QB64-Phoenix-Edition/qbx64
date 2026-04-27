@@ -7,6 +7,7 @@
 #include "code_generator.hpp"
 #include "formatter.hpp"
 #include "lexer.hpp"
+#include "name_utils.hpp"
 #include "parser.hpp"
 #include "preprocessor.hpp"
 #include "semantic_analyzer.hpp"

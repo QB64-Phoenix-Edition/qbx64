@@ -19,6 +19,7 @@
 #include "ast.hpp"
 #include "diagnostics.hpp"
 #include "lexer.hpp"
+#include "name_utils.hpp"
 #include <memory>
 #include <optional>
 #include <string>
@@ -444,50 +445,13 @@ namespace QBC {
             }
         }
 
-        auto inferTypeFromName = [](std::string_view name) -> TypeRef {
-            TypeRef t;
-            auto endsWith = [&](std::string_view suffix) { return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix; };
-
-            if (endsWith("~&&")) {
-                t.kind = TypeRef::Kind::UnsignedInteger64;
-            } else if (endsWith("&&")) {
-                t.kind = TypeRef::Kind::Integer64;
-            } else if (endsWith("~%%")) {
-                t.kind = TypeRef::Kind::UnsignedByte;
-            } else if (endsWith("%%")) {
-                t.kind = TypeRef::Kind::Byte;
-            } else if (endsWith("~%")) {
-                t.kind = TypeRef::Kind::UnsignedInteger;
-            } else if (endsWith("%")) {
-                t.kind = TypeRef::Kind::Integer;
-            } else if (endsWith("~&")) {
-                t.kind = TypeRef::Kind::UnsignedLong;
-            } else if (endsWith("&")) {
-                t.kind = TypeRef::Kind::Long;
-            } else if (endsWith("##")) {
-                t.kind = TypeRef::Kind::Float;
-            } else if (endsWith("#")) {
-                t.kind = TypeRef::Kind::Double;
-            } else if (endsWith("!")) {
-                t.kind = TypeRef::Kind::Single;
-            } else if (endsWith("$")) {
-                t.kind = TypeRef::Kind::String;
-            } else if (endsWith("~`")) {
-                t.kind = TypeRef::Kind::UnsignedBit;
-            } else if (endsWith("`")) {
-                t.kind = TypeRef::Kind::Bit;
-            } else {
-                t.kind = TypeRef::Kind::Unknown;
-            }
-
-            return t;
-        };
-
         std::optional<TypeRef> asType = ParseOptionalAs_();
         if (asType.has_value()) {
             decl.type = asType.value();
         } else {
-            decl.type = inferTypeFromName(decl.name);
+            TypeRef t;
+            t.kind = TypeKindFromSuffix(decl.name);
+            decl.type = t;
         }
 
         if (!decl.dimensions.empty() && Match_(TokenKind::Eq)) {
@@ -972,41 +936,11 @@ namespace QBC {
         maybeConsumeByRefByVal(stmt->returnByRef, ignoredByValReturn);
         (void)ignoredByValReturn;
 
-        auto inferTypeFromName = [](std::string_view name) -> TypeRef {
-            TypeRef t;
-            auto endsWith = [&](std::string_view suffix) { return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix; };
-
-            if (endsWith("~&&")) {
-                t.kind = TypeRef::Kind::UnsignedInteger64;
-            } else if (endsWith("&&")) {
-                t.kind = TypeRef::Kind::Integer64;
-            } else if (endsWith("~%%") || endsWith("~%")) {
-                t.kind = TypeRef::Kind::UnsignedInteger;
-            } else if (endsWith("%%") || endsWith("%")) {
-                t.kind = TypeRef::Kind::Integer;
-            } else if (endsWith("~&")) {
-                t.kind = TypeRef::Kind::UnsignedLong;
-            } else if (endsWith("&")) {
-                t.kind = TypeRef::Kind::Long;
-            } else if (endsWith("##")) {
-                t.kind = TypeRef::Kind::Float;
-            } else if (endsWith("#")) {
-                t.kind = TypeRef::Kind::Double;
-            } else if (endsWith("!")) {
-                t.kind = TypeRef::Kind::Single;
-            } else if (endsWith("$")) {
-                t.kind = TypeRef::Kind::String;
-            } else {
-                t.kind = TypeRef::Kind::Single;
-            }
-            return t;
-        };
-
         std::optional<TypeRef> rt = ParseOptionalAs_();
         if (rt.has_value()) {
             stmt->returnType = rt.value();
         } else {
-            stmt->returnType = inferTypeFromName(stmt->name);
+            stmt->returnType = TypeRefValueFromSuffix(stmt->name);
         }
 
         auto matchStaticKeyword = [this]() -> bool {
@@ -2056,7 +1990,7 @@ namespace QBC {
             } // srcOffset
             if (Match_(TokenKind::Comma)) {
                 stmt->args.push_back(ParseExpr_());
-            }                                   // size
+            } // size
             Match_(TokenKind::KwTo);            // TO
             stmt->args.push_back(ParseExpr_()); // dst mem block
             if (Match_(TokenKind::Comma)) {
@@ -2494,41 +2428,11 @@ namespace QBC {
             Expect_(TokenKind::RParen, "expected ')' in parameter array declarator");
         }
 
-        auto inferTypeFromName = [](std::string_view name) -> TypeRef {
-            TypeRef t;
-            auto endsWith = [&](std::string_view suffix) { return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix; };
-
-            if (endsWith("~&&")) {
-                t.kind = TypeRef::Kind::UnsignedInteger64;
-            } else if (endsWith("&&")) {
-                t.kind = TypeRef::Kind::Integer64;
-            } else if (endsWith("~%%") || endsWith("~%")) {
-                t.kind = TypeRef::Kind::UnsignedInteger;
-            } else if (endsWith("%%") || endsWith("%")) {
-                t.kind = TypeRef::Kind::Integer;
-            } else if (endsWith("~&")) {
-                t.kind = TypeRef::Kind::UnsignedLong;
-            } else if (endsWith("&")) {
-                t.kind = TypeRef::Kind::Long;
-            } else if (endsWith("##")) {
-                t.kind = TypeRef::Kind::Float;
-            } else if (endsWith("#")) {
-                t.kind = TypeRef::Kind::Double;
-            } else if (endsWith("!")) {
-                t.kind = TypeRef::Kind::Single;
-            } else if (endsWith("$")) {
-                t.kind = TypeRef::Kind::String;
-            } else {
-                t.kind = TypeRef::Kind::Single;
-            }
-            return t;
-        };
-
         std::optional<TypeRef> t = ParseOptionalAs_();
         if (t.has_value()) {
             p.type = t.value();
         } else {
-            p.type = inferTypeFromName(p.name);
+            p.type = TypeRefValueFromSuffix(p.name);
         }
 
         if (Match_(TokenKind::Eq)) {

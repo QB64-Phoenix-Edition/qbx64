@@ -19,6 +19,7 @@
 #include "../../lib/src/qbx_math.hpp"
 #include "ast.hpp"
 #include "diagnostics.hpp"
+#include "name_utils.hpp"
 #include "symbol_table.hpp"
 #include "type_system.hpp"
 #include <algorithm>
@@ -331,43 +332,8 @@ namespace QBC {
             return BuiltinType::Single();
         }
 
-        auto endsWith = [&](std::string_view suffix) { return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix; };
-
-        if (endsWith("~&&")) {
-            return BuiltinType::UnsignedInt64();
-        }
-        if (endsWith("&&")) {
-            return BuiltinType::Integer64();
-        }
-        if (endsWith("~%%")) {
-            return BuiltinType::UnsignedByte();
-        }
-        if (endsWith("%%")) {
-            return BuiltinType::Byte();
-        }
-        if (endsWith("##")) {
-            return BuiltinType::Float();
-        }
-        if (endsWith("~&")) {
-            return BuiltinType::UnsignedLong();
-        }
-        if (endsWith("&")) {
-            return BuiltinType::Long();
-        }
-        if (endsWith("~%")) {
-            return BuiltinType::UnsignedInt();
-        }
-        if (endsWith("%")) {
-            return BuiltinType::Integer();
-        }
-        if (endsWith("!")) {
-            return BuiltinType::Single();
-        }
-        if (endsWith("#")) {
-            return BuiltinType::Double();
-        }
-        if (endsWith("$")) {
-            return BuiltinType::String();
+        if (std::shared_ptr<TypeRef> t = TypeRefFromSuffix(name)) {
+            return t;
         }
 
         return defaults.For(static_cast<char>(name.front()));
@@ -589,11 +555,7 @@ namespace QBC {
 
         std::shared_ptr<TypeRef> type = cst.value->type ? cst.value->type : BuiltinType::Single();
 
-        auto hasExplicitTypeSuffix = [](std::string_view name) {
-            auto endsWith = [&](std::string_view suffix) { return name.size() >= suffix.size() && name.substr(name.size() - suffix.size()) == suffix; };
-            return endsWith("%%") || endsWith("&&") || endsWith("~&&") || endsWith("~&") || endsWith("~%") || endsWith("%") || endsWith("&") || endsWith("!") ||
-                   endsWith("#") || endsWith("$");
-        };
+        auto hasExplicitTypeSuffix = [](std::string_view name) { return HasTypeSuffix(name); };
 
         if (cst.declaredType.has_value()) {
             if (!IsPrimitiveConstType(cst.declaredType.value())) {
@@ -849,17 +811,7 @@ namespace QBC {
         Symbol fnResult(SymbolKind::Variable, fn.name, returnType, fn.location);
         symbols.Declare(std::move(fnResult));
 
-        std::string baseName = fn.name;
-        auto endsWith = [&](std::string_view suffix) {
-            return baseName.size() >= suffix.size() && baseName.compare(baseName.size() - suffix.size(), suffix.size(), suffix) == 0;
-        };
-        static const char *kSuffixes[] = {"~&&", "~%%", "~&", "~%", "&&", "%%", "##", "$", "!", "#", "&", "%"};
-        for (const char *suffix : kSuffixes) {
-            if (endsWith(suffix)) {
-                baseName.resize(baseName.size() - std::char_traits<char>::length(suffix));
-                break;
-            }
-        }
+        std::string baseName(StripTypeSuffix(fn.name));
         if (!baseName.empty() && baseName != fn.name) {
             Symbol fnBaseResult(SymbolKind::Variable, baseName, returnType, fn.location);
             symbols.Declare(std::move(fnBaseResult));
@@ -1107,27 +1059,11 @@ namespace QBC {
     inline void SemanticAnalyzer::AnalyzeVariable(VariableExpr &var) {
         Symbol *symbol = symbols.Lookup(var.name);
         if (!symbol) {
-            auto stripTypedSuffix = [](std::string_view name) -> std::string {
-                std::string s(name);
-                auto endsWith = [&](std::string_view suffix) {
-                    return s.size() >= suffix.size() && s.compare(s.size() - suffix.size(), suffix.size(), suffix) == 0;
-                };
-                static const char *kSuffixes[] = {"~&&", "~%%", "~&", "~%", "&&", "%%", "##", "$", "!", "#", "&", "%"};
-                for (const char *suffix : kSuffixes) {
-                    if (endsWith(suffix)) {
-                        s.resize(s.size() - std::char_traits<char>::length(suffix));
-                        break;
-                    }
-                }
-                return s;
-            };
-
-            std::string baseName = stripTypedSuffix(var.name);
+            std::string baseName(StripTypeSuffix(var.name));
             symbol = symbols.Lookup(baseName);
             if (!symbol) {
-                static const char *kSuffixes[] = {"%%", "~%%", "%", "~%", "&&", "~&&", "&", "~&", "!", "##", "#", "$"};
-                for (const char *suffix : kSuffixes) {
-                    std::string candidate = baseName + suffix;
+                for (std::string_view suffix : kQbLookupSuffixes) {
+                    std::string candidate = baseName + std::string(suffix);
                     symbol = symbols.Lookup(candidate);
                     if (symbol) {
                         break;
@@ -1551,32 +1487,14 @@ namespace QBC {
 
             Symbol *symbol = symbols.Lookup(var->name);
             if (!symbol || symbol->kind != SymbolKind::Constant) {
-                auto stripTypedSuffix = [](std::string_view name) -> std::string {
-                    std::string s(name);
-                    auto endsWith = [&](std::string_view suffix) {
-                        return s.size() >= suffix.size() && s.compare(s.size() - suffix.size(), suffix.size(), suffix) == 0;
-                    };
-
-                    static const char *kSuffixes[] = {"~&&", "~%%", "~&", "~%", "&&", "%%", "##", "$", "!", "#", "&", "%"};
-                    for (const char *suffix : kSuffixes) {
-                        if (endsWith(suffix)) {
-                            s.resize(s.size() - std::char_traits<char>::length(suffix));
-                            break;
-                        }
-                    }
-                    return s;
-                };
-
-                std::string baseName = stripTypedSuffix(var->name);
+                std::string baseName(StripTypeSuffix(var->name));
                 Symbol *resolved = symbols.Lookup(baseName);
                 if (resolved && resolved->kind == SymbolKind::Constant) {
                     symbol = resolved;
                 } else {
                     symbol = nullptr;
-                    static const char *kSuffixes[] = {"%%", "~%%", "%", "~%", "&&", "~&&", "&", "~&", "!", "##", "#", "$"};
-                    for (const char *suffix : kSuffixes) {
-                        std::string candidate = baseName;
-                        candidate += suffix;
+                    for (std::string_view suffix : kQbLookupSuffixes) {
+                        std::string candidate = baseName + std::string(suffix);
                         Symbol *candidateSymbol = symbols.Lookup(candidate);
                         if (candidateSymbol && candidateSymbol->kind == SymbolKind::Constant) {
                             symbol = candidateSymbol;
