@@ -202,7 +202,7 @@ namespace QBC {
     template <typename T>
     requires std::is_floating_point_v<T>
     inline T func_coth(T value) noexcept {
-        return static_cast<T>(2.0) * std::exp(value) - static_cast<T>(1.0);
+        return (static_cast<T>(2.0) * std::exp(value)) - static_cast<T>(1.0);
     }
 
     template <typename T>
