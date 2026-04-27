@@ -406,17 +406,19 @@ namespace QBC {
         }
 
         bool RegisterEmbeddedAsset(const std::string &metaText, const std::string &filename, int32_t lineNo) {
+            auto errAt = [&](const std::string &msg) { sink.Error(msg, SourceLocation{filename, lineNo, 1}); };
+
             std::string payload = StripOptionalColon(metaText.substr(5));
             std::string sourcePath;
             size_t nextPos = 0;
             if (!ParseQuotedString(payload, sourcePath, nextPos)) {
-                sink.Error("invalid $EMBED syntax; expected $EMBED:'file','handle'", SourceLocation{filename, lineNo, 1});
+                errAt("invalid $EMBED syntax; expected $EMBED:'file','handle'");
                 return false;
             }
 
             payload = Util::TrimCopy(payload.substr(nextPos));
             if (payload.empty() || payload.front() != ',') {
-                sink.Error("invalid $EMBED syntax; expected $EMBED:'file','handle'", SourceLocation{filename, lineNo, 1});
+                errAt("invalid $EMBED syntax; expected $EMBED:'file','handle'");
                 return false;
             }
             payload = Util::TrimCopy(payload.substr(1));
@@ -424,32 +426,32 @@ namespace QBC {
             std::string handle;
             nextPos = 0;
             if (!ParseQuotedString(payload, handle, nextPos)) {
-                sink.Error("invalid $EMBED syntax; expected quoted handle", SourceLocation{filename, lineNo, 1});
+                errAt("invalid $EMBED syntax; expected quoted handle");
                 return false;
             }
 
             if (handle.empty() || !std::isalpha(static_cast<unsigned char>(handle.front()))) {
-                sink.Error("$EMBED handle must start with a letter", SourceLocation{filename, lineNo, 1});
+                errAt("$EMBED handle must start with a letter");
                 return false;
             }
             for (char ch : handle) {
                 const unsigned char uch = static_cast<unsigned char>(ch);
                 if (!std::isalnum(uch)) {
-                    sink.Error("$EMBED handle must contain only letters and digits", SourceLocation{filename, lineNo, 1});
+                    errAt("$EMBED handle must contain only letters and digits");
                     return false;
                 }
             }
 
             for (const EmbeddedAsset &asset : metadata.embeddedAssets) {
                 if (Util::ToUpper(asset.handle) == Util::ToUpper(handle)) {
-                    sink.Error("duplicate $EMBED handle: " + handle, SourceLocation{filename, lineNo, 1});
+                    errAt("duplicate $EMBED handle: " + handle);
                     return false;
                 }
             }
 
             std::filesystem::path resolvedPath = ResolveIncludePath(sourcePath, filename, true);
             if (resolvedPath.empty() || !std::filesystem::exists(resolvedPath)) {
-                sink.Error("embedded file not found: " + sourcePath, SourceLocation{filename, lineNo, 1});
+                errAt("embedded file not found: " + sourcePath);
                 return false;
             }
 
@@ -458,10 +460,12 @@ namespace QBC {
         }
 
         bool RegisterExeIcon(const std::string &metaText, const std::string &filename, int32_t lineNo) {
+            auto errAt = [&](const std::string &msg) { sink.Error(msg, SourceLocation{filename, lineNo, 1}); };
+
             std::string iconArg = StripOptionalColon(metaText.substr(7));
             std::filesystem::path resolvedPath = ResolveIncludePath(iconArg, filename);
             if (resolvedPath.empty() || !std::filesystem::exists(resolvedPath)) {
-                sink.Error("invalid $EXEICON syntax or file not found", SourceLocation{filename, lineNo, 1});
+                errAt("invalid $EXEICON syntax or file not found");
                 return false;
             }
 
@@ -471,10 +475,12 @@ namespace QBC {
         }
 
         bool RegisterVersionInfo(const std::string &metaText, const std::string &filename, int32_t lineNo) {
+            auto errAt = [&](const std::string &msg) { sink.Error(msg, SourceLocation{filename, lineNo, 1}); };
+
             std::string payload = StripOptionalColon(metaText.substr(11));
             const size_t eqPos = payload.find('=');
             if (eqPos == std::string::npos || eqPos == 0 || eqPos + 1 >= payload.size()) {
-                sink.Error("invalid $VERSIONINFO syntax; expected $VERSIONINFO:key=value", SourceLocation{filename, lineNo, 1});
+                errAt("invalid $VERSIONINFO syntax; expected $VERSIONINFO:key=value");
                 return false;
             }
 
@@ -485,7 +491,7 @@ namespace QBC {
             if (!valueText.empty() && (valueText.front() == '\'' || valueText.front() == '"')) {
                 size_t nextPos = 0;
                 if (!ParseQuotedString(valueText, value, nextPos)) {
-                    sink.Error("invalid $VERSIONINFO value", SourceLocation{filename, lineNo, 1});
+                    errAt("invalid $VERSIONINFO value");
                     return false;
                 }
             } else {
@@ -509,8 +515,10 @@ namespace QBC {
         }
 
         bool IncludeResolvedFile(const std::filesystem::path &includePath, const std::string &filename, int32_t lineNo, std::ostringstream &out) {
+            auto errAt = [&](const std::string &msg) { sink.Error(msg, SourceLocation{filename, lineNo, 1}); };
+
             if (includePath.empty()) {
-                sink.Error("invalid $INCLUDE syntax; expected quoted path", SourceLocation{filename, lineNo, 1});
+                errAt("invalid $INCLUDE syntax; expected quoted path");
                 return false;
             }
 
@@ -520,18 +528,18 @@ namespace QBC {
             }
 
             if (std::find(includeStack.begin(), includeStack.end(), normalized) != includeStack.end()) {
-                sink.Error("circular include detected: " + normalized, SourceLocation{filename, lineNo, 1});
+                errAt("circular include detected: " + normalized);
                 return false;
             }
 
             if (!std::filesystem::exists(includePath)) {
-                sink.Error("include file not found: " + includePath.string(), SourceLocation{filename, lineNo, 1});
+                errAt("include file not found: " + includePath.string());
                 return false;
             }
 
             const std::string includeText = ReadTextFile(includePath);
             if (includeText.empty() && std::filesystem::file_size(includePath) > 0) {
-                sink.Error("failed to read include file: " + includePath.string(), SourceLocation{filename, lineNo, 1});
+                errAt("failed to read include file: " + includePath.string());
                 return false;
             }
 
@@ -730,6 +738,8 @@ namespace QBC {
         }
 
         void HandleMetaCommand(std::string meta, const std::string &filename, int32_t lineNo, std::ostringstream &out) {
+            auto errAt = [&](const std::string &msg) { sink.Error(msg, SourceLocation{filename, lineNo, 1}); };
+
             const std::string trimmedMeta = Util::TrimCopy(meta);
             const std::string upperMeta = Util::ToUpper(trimmedMeta);
 
@@ -747,13 +757,13 @@ namespace QBC {
                 };
 
                 if (!EndsWithThen(upperMeta)) {
-                    sink.Error("$IF without THEN", SourceLocation{filename, lineNo, 1});
+                    errAt("$IF without THEN");
                     pushRecoveryFrame();
                     return;
                 }
                 std::string condText = ExtractConditionBeforeThen(trimmedMeta, 2);
                 if (condText.empty()) {
-                    sink.Error("$IF condition is empty", SourceLocation{filename, lineNo, 1});
+                    errAt("$IF condition is empty");
                     pushRecoveryFrame();
                     return;
                 }
@@ -774,21 +784,21 @@ namespace QBC {
 
             if (upperMeta.rfind("ELSEIF ", 0) == 0) {
                 if (ifStack.size() <= 1) {
-                    sink.Error("$ELSEIF without matching $IF", SourceLocation{filename, lineNo, 1});
+                    errAt("$ELSEIF without matching $IF");
                     return;
                 }
                 if (!EndsWithThen(upperMeta)) {
-                    sink.Error("$ELSEIF without THEN", SourceLocation{filename, lineNo, 1});
+                    errAt("$ELSEIF without THEN");
                     return;
                 }
                 std::string condText = ExtractConditionBeforeThen(trimmedMeta, 6);
                 if (condText.empty()) {
-                    sink.Error("$ELSEIF condition is empty", SourceLocation{filename, lineNo, 1});
+                    errAt("$ELSEIF condition is empty");
                     return;
                 }
                 IfFrame &frame = ifStack.back();
                 if (frame.seenElse) {
-                    sink.Error("$ELSEIF after $ELSE is not allowed", SourceLocation{filename, lineNo, 1});
+                    errAt("$ELSEIF after $ELSE is not allowed");
                     frame.currentActive = false;
                     return;
                 }
@@ -807,12 +817,12 @@ namespace QBC {
 
             if (upperMeta == "ELSE") {
                 if (ifStack.size() <= 1) {
-                    sink.Error("$ELSE without matching $IF", SourceLocation{filename, lineNo, 1});
+                    errAt("$ELSE without matching $IF");
                     return;
                 }
                 IfFrame &frame = ifStack.back();
                 if (frame.seenElse) {
-                    sink.Error("duplicate $ELSE in same $IF block", SourceLocation{filename, lineNo, 1});
+                    errAt("duplicate $ELSE in same $IF block");
                     frame.currentActive = false;
                     return;
                 }
@@ -824,7 +834,7 @@ namespace QBC {
 
             if (upperMeta == "ENDIF" || upperMeta == "END IF") {
                 if (ifStack.size() <= 1) {
-                    sink.Error("$ENDIF without matching $IF", SourceLocation{filename, lineNo, 1});
+                    errAt("$ENDIF without matching $IF");
                     return;
                 }
                 ifStack.pop_back();
@@ -839,18 +849,18 @@ namespace QBC {
                 const std::string expr = Util::TrimCopy(trimmedMeta.substr(3));
                 const size_t eqPos = expr.find('=');
                 if (eqPos == std::string::npos) {
-                    sink.Error("invalid $LET syntax; expected $LET name = value", SourceLocation{filename, lineNo, 1});
+                    errAt("invalid $LET syntax; expected $LET name = value");
                     return;
                 }
                 const std::string name = Util::ToUpper(Util::TrimCopy(expr.substr(0, eqPos)));
                 const std::string valueText = Util::TrimCopy(expr.substr(eqPos + 1));
                 if (!IsValidDefineName(name)) {
-                    sink.Error("invalid $LET symbol name", SourceLocation{filename, lineNo, 1});
+                    errAt("invalid $LET symbol name");
                     return;
                 }
                 int32_t value = 0;
                 if (!Util::ParseInt32(valueText, value)) {
-                    sink.Error("$LET value must be an integer", SourceLocation{filename, lineNo, 1});
+                    errAt("$LET value must be an integer");
                     return;
                 }
                 SetDefine(name, value);
@@ -865,7 +875,7 @@ namespace QBC {
                 if (message.empty()) {
                     message = "$ERROR triggered";
                 }
-                sink.Error(message, SourceLocation{filename, lineNo, 1});
+                errAt(message);
                 return;
             }
 
@@ -968,7 +978,7 @@ namespace QBC {
                     const std::filesystem::path colorFile = ResolveWorkspaceRelativePath(
                         upperMode == "0" ? std::filesystem::path("inc/internal/color0.bi") : std::filesystem::path("inc/internal/color32.bi"), filename);
                     if (colorFile.empty()) {
-                        sink.Error("support include file not found for $COLOR:" + upperMode, SourceLocation{filename, lineNo, 1});
+                        errAt("support include file not found for $COLOR:" + upperMode);
                         return;
                     }
                     IncludeResolvedFile(colorFile, filename, lineNo, out);
@@ -996,12 +1006,12 @@ namespace QBC {
                 std::string parsedLibrary;
                 size_t nextPos = 0;
                 if (!ParseQuotedString(libraryName, parsedLibrary, nextPos)) {
-                    sink.Error("invalid $USELIBRARY syntax; expected quoted library name", SourceLocation{filename, lineNo, 1});
+                    errAt("invalid $USELIBRARY syntax; expected quoted library name");
                     return;
                 }
                 std::filesystem::path libraryPath = ResolveUseLibraryPath(parsedLibrary, filename);
                 if (libraryPath.empty()) {
-                    sink.Error("library not found for $USELIBRARY: " + parsedLibrary, SourceLocation{filename, lineNo, 1});
+                    errAt("library not found for $USELIBRARY: " + parsedLibrary);
                     return;
                 }
                 metadata.useLibraries.push_back(parsedLibrary);
@@ -1018,7 +1028,7 @@ namespace QBC {
                 return;
             }
 
-            sink.Error("unknown metacommand: $" + trimmedMeta, SourceLocation{filename, lineNo, 1});
+            errAt("unknown metacommand: $" + trimmedMeta);
         }
     };
 
