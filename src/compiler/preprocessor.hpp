@@ -211,6 +211,20 @@ namespace QBC {
             return textUpperTrimmed.compare(textUpperTrimmed.size() - 4, 4, "THEN") == 0;
         }
 
+        static std::string ExtractConditionBeforeThen(std::string_view metaText, size_t conditionStart) {
+            std::string condition = Util::TrimCopy(metaText.substr(conditionStart));
+            if (condition.empty()) {
+                return condition;
+            }
+
+            const std::string conditionUpper = Util::ToUpper(condition);
+            if (EndsWithThen(conditionUpper)) {
+                condition = Util::TrimCopy(condition.substr(0, condition.size() - 4));
+            }
+
+            return condition;
+        }
+
         static std::string ReadTextFile(const std::filesystem::path &path) {
             std::ifstream in(path, std::ios::binary);
             if (!in) {
@@ -626,11 +640,8 @@ namespace QBC {
                 return false;
             }
 
-            if (cond.size() >= 4) {
-                const size_t thenPos = cond.rfind("THEN");
-                if (thenPos != std::string::npos && thenPos + 4 == cond.size()) {
-                    cond = Util::TrimCopy(cond.substr(0, thenPos));
-                }
+            if (EndsWithThen(cond)) {
+                cond = Util::TrimCopy(cond.substr(0, cond.size() - 4));
             }
 
             if (cond.rfind("NOT ", 0) == 0) {
@@ -740,10 +751,7 @@ namespace QBC {
                     pushRecoveryFrame();
                     return;
                 }
-                std::string condText = Util::TrimCopy(trimmedMeta.substr(2));
-                if (condText.size() >= 4 && Util::ToUpper(condText).rfind("THEN") == condText.size() - 4) {
-                    condText = Util::TrimCopy(condText.substr(0, condText.size() - 4));
-                }
+                std::string condText = ExtractConditionBeforeThen(trimmedMeta, 2);
                 if (condText.empty()) {
                     sink.Error("$IF condition is empty", SourceLocation{filename, lineNo, 1});
                     pushRecoveryFrame();
@@ -773,10 +781,7 @@ namespace QBC {
                     sink.Error("$ELSEIF without THEN", SourceLocation{filename, lineNo, 1});
                     return;
                 }
-                std::string condText = Util::TrimCopy(trimmedMeta.substr(6));
-                if (condText.size() >= 4 && Util::ToUpper(condText).rfind("THEN") == condText.size() - 4) {
-                    condText = Util::TrimCopy(condText.substr(0, condText.size() - 4));
-                }
+                std::string condText = ExtractConditionBeforeThen(trimmedMeta, 6);
                 if (condText.empty()) {
                     sink.Error("$ELSEIF condition is empty", SourceLocation{filename, lineNo, 1});
                     return;
