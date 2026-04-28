@@ -75,31 +75,6 @@ namespace QBC {
 
     void makefit(const String &s);
     void qbs_cleanup(uint32_t base, int32_t limit);
-    void __qb64pe_init_fixed(String *s, intptr_t len);
-    void __qb64pe_assign_fixed(String *target, intptr_t length, const String &source);
-    void __qb64pe_ensure_string_target(String *s);
-    void __qb64pe_ensure_fixed_string_target(String *s, intptr_t len);
-    void __qb64pe_free_string_range(String *s, intptr_t start, intptr_t count);
-    void __qb64pe_assign_string(String *target, const String &source);
-    void __qb64pe_init_string_array(String *s, intptr_t start, intptr_t count);
-
-    // Bit-width normalization for _BIT * N types.
-    // Masks val to `bits` bits then sign-extends for signed, or just masks for unsigned.
-    inline int64_t __qb64pe_norm_sbit(int64_t val, int32_t bits) {
-        if (bits <= 0 || bits >= 64)
-            return val;
-        int64_t mask = (int64_t(1) << bits) - 1;
-        val &= mask;
-        if (val & (int64_t(1) << (bits - 1)))
-            val |= ~mask;
-        return val;
-    }
-
-    inline uint64_t __qb64pe_norm_ubit(uint64_t val, int32_t bits) {
-        if (bits <= 0 || bits >= 64)
-            return val;
-        return val & ((uint64_t(1) << bits) - 1);
-    }
 
     // Array bounds checking helper
     inline int64_t array_check(int64_t index, int64_t size) {

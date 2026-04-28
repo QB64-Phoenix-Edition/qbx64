@@ -20,6 +20,73 @@ namespace QBC {
         int64_t elementsize;
     } type_mem_block;
 
+    // Signed bit-width integer: holds exactly N bits, sign-extended on assignment.
+    // Operator= accepts any arithmetic type and normalises to N bits.
+    // Implicit operator int64_t() allows transparent use in all numeric expressions.
+    template <uint32_t N>
+    struct SBit {
+        static_assert(N >= 1 && N <= 64, "SBit width must be 1-64");
+        int64_t value{};
+
+        SBit() noexcept = default;
+
+        template <typename T>
+        SBit(T v) noexcept : value(Normalize(static_cast<int64_t>(v))) {}
+
+        template <typename T>
+        SBit &operator=(T v) noexcept {
+            value = Normalize(static_cast<int64_t>(v));
+            return *this;
+        }
+
+        operator int64_t() const noexcept {
+            return value;
+        }
+
+      private:
+        [[nodiscard]] static int64_t Normalize(int64_t v) noexcept {
+            if constexpr (N >= 64) {
+                return v;
+            }
+            const int64_t mask = (int64_t(1) << N) - 1;
+            v &= mask;
+            if (v & (int64_t(1) << (N - 1))) {
+                v |= ~mask;
+            }
+            return v;
+        }
+    };
+
+    // Unsigned bit-width integer: holds exactly N bits, zero-extended on assignment.
+    template <uint32_t N>
+    struct UBit {
+        static_assert(N >= 1 && N <= 64, "UBit width must be 1-64");
+        uint64_t value{};
+
+        UBit() noexcept = default;
+
+        template <typename T>
+        UBit(T v) noexcept : value(Normalize(static_cast<uint64_t>(v))) {}
+
+        template <typename T>
+        UBit &operator=(T v) noexcept {
+            value = Normalize(static_cast<uint64_t>(v));
+            return *this;
+        }
+
+        operator uint64_t() const noexcept {
+            return value;
+        }
+
+      private:
+        [[nodiscard]] static uint64_t Normalize(uint64_t v) noexcept {
+            if constexpr (N >= 64) {
+                return v;
+            }
+            return v & ((uint64_t(1) << N) - 1);
+        }
+    };
+
     // Forward declarations
     class String;
 

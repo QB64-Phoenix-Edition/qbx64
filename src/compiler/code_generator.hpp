@@ -155,6 +155,8 @@ namespace QBC {
         [[nodiscard]] bool IsAssignableExpr(const Expr &expr) const;
         bool TryResolveLenTypeToken(std::string_view token, TypeRef &out) const;
         [[nodiscard]] std::string LenTypeSizeExpr(const TypeRef &type) const;
+        [[nodiscard]] std::string BasicTypeSizeExpr(const TypeRef &type) const;
+        [[nodiscard]] std::string ZeroFillExpr(const TypeRef &type) const;
 
         // ── Identifier mangling ────────────────────────────────────────────────────
         // Converts a BASIC identifier to a safe C++ identifier following the
@@ -297,41 +299,20 @@ namespace QBC {
                         EmitLine(field.type.CppTypeName() + " " + field.name + "{};");
                     }
                 }
-                // Generate a default constructor to properly initialize fixed-length string fields.
-                // This ensures ERASE and value-initialization produce NUL-padded strings.
-                bool hasFixedStrings = false;
-                for (const TypeField &field : typeDef->fields) {
-                    if (field.type.kind == TypeRef::Kind::FixedString && field.type.fixedLength > 0) {
-                        hasFixedStrings = true;
-                        break;
-                    }
-                }
-                if (hasFixedStrings) {
-                    EmitLine(MangleType(typeDef->name) + "() noexcept {");
-                    {
-                        IndentGuard ctorGuard(*this);
-                        for (const TypeField &field : typeDef->fields) {
-                            if (field.type.kind != TypeRef::Kind::FixedString || field.type.fixedLength == 0) {
-                                continue;
-                            }
-                            if (!field.dimensions.empty()) {
-                                int64_t totalCount = 1;
-                                for (const TypeField::DimensionSpec &dim : field.dimensions) {
-                                    int64_t extent = (dim.upper - dim.lower) + 1;
-                                    if (extent < 0) {
-                                        extent = 0;
-                                    }
-                                    totalCount *= extent;
-                                }
-                                EmitLine("for (std::size_t __fs_i = 0; __fs_i < " + std::to_string(totalCount) + "; ++__fs_i) { QBC::__qb64pe_init_fixed(&" +
-                                         field.name + "[__fs_i], " + std::to_string(field.type.fixedLength) + "); }");
-                            } else {
-                                EmitLine("QBC::__qb64pe_init_fixed(&" + field.name + ", " + std::to_string(field.type.fixedLength) + ");");
-                            }
+                EmitLine("static " + MangleType(typeDef->name) + " Zero() {");
+                {
+                    IndentGuard zeroGuard(*this);
+                    EmitLine(MangleType(typeDef->name) + " result{};");
+                    for (const TypeField &field : typeDef->fields) {
+                        if (!field.dimensions.empty()) {
+                            EmitLine("result." + field.name + ".fill(" + ZeroFillExpr(field.type) + ");");
+                        } else if (field.type.kind == TypeRef::Kind::FixedString || field.type.kind == TypeRef::Kind::UserType) {
+                            EmitLine("result." + field.name + " = " + ZeroFillExpr(field.type) + ";");
                         }
                     }
-                    EmitLine("}");
+                    EmitLine("return result;");
                 }
+                EmitLine("}");
             }
             EmitLine("};");
             EmitLine("");
@@ -405,10 +386,6 @@ namespace QBC {
                     EmitLine("int64_t " + varName + "__lb_" + std::to_string(d) + " = 0LL;");
                     EmitLine("int64_t " + varName + "__sz_" + std::to_string(d) + " = 0LL;");
                 }
-            } else if (symbol->type && symbol->type->kind == TypeRef::Kind::FixedString) {
-                EmitLine(typeName + " " + varName + ";");
-                EmitLine("static bool __init_" + varName + " = (QBC::__qb64pe_init_fixed(&" + varName + ", " + std::to_string(symbol->type->fixedLength) +
-                         "), true);");
             } else {
                 EmitLine(typeName + " " + varName + "{};");
             }
@@ -1096,22 +1073,6 @@ namespace QBC {
 
         std::string lvalue = GenExpr(*assign.lvalue);
         std::string rvalue = GenExpr(*assign.rvalue);
-        if (assign.lvalue && assign.lvalue->type &&
-            (assign.lvalue->type->kind == TypeRef::Kind::Bit || assign.lvalue->type->kind == TypeRef::Kind::UnsignedBit) &&
-            assign.lvalue->type->fixedLength > 0) {
-            uint32_t bits = assign.lvalue->type->fixedLength;
-            if (assign.lvalue->type->IsUnsigned()) {
-                EmitLine(lvalue + " = static_cast<int64_t>(QBC::__qb64pe_norm_ubit(static_cast<uint64_t>(" + rvalue + "), " + std::to_string(bits) + "));");
-            } else {
-                EmitLine(lvalue + " = QBC::__qb64pe_norm_sbit(static_cast<int64_t>(" + rvalue + "), " + std::to_string(bits) + ");");
-            }
-            return;
-        }
-        // Fixed-length string assignment: truncate/pad to declared length
-        if (assign.lvalue && assign.lvalue->type && assign.lvalue->type->kind == TypeRef::Kind::FixedString && assign.lvalue->type->fixedLength > 0) {
-            EmitLine("QBC::__qb64pe_assign_fixed(&(" + lvalue + "), " + std::to_string(assign.lvalue->type->fixedLength) + ", " + rvalue + ");");
-            return;
-        }
         EmitLine(lvalue + " = " + rvalue + ";");
     }
 
@@ -1123,7 +1084,25 @@ namespace QBC {
             if (decl.memberObject) {
                 if (!dim.isPreserve) {
                     std::string objExpr = GenExpr(*decl.memberObject);
-                    EmitLine(objExpr + "." + decl.name + ".fill({});");
+                    const TypeRef *fillType = &decl.type;
+                    if (decl.memberObject->type) {
+                        const TypeRef *parentType = decl.memberObject->type.get();
+                        if (parentType->IsArray() && parentType->elementType) {
+                            parentType = parentType->elementType.get();
+                        }
+                        if (parentType->IsUserType()) {
+                            const UserTypeInfo *udti = types.FindUserType(parentType->userTypeName);
+                            if (udti) {
+                                if (const UserTypeField *fld = udti->FindField(decl.name)) {
+                                    fillType = fld->type.get();
+                                    if (fillType && fillType->IsArray() && fillType->elementType) {
+                                        fillType = fillType->elementType.get();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    EmitLine(objExpr + "." + decl.name + ".fill(" + ZeroFillExpr(*fillType) + ");");
                 }
                 // With _PRESERVE: fixed member array data is already preserved.
                 continue;
@@ -1273,18 +1252,10 @@ namespace QBC {
                         EmitLine("int64_t " + tempName + "__sz_" + std::to_string(d) + " = 0LL;");
                     }
                 }
-                if (decl.type.kind == TypeRef::Kind::FixedString && decl.type.fixedLength > 0) {
-                    EmitLine("QBC::__qb64pe_init_fixed(&" + tempName + ", " + std::to_string(decl.type.fixedLength) + ");");
-                }
             }
 
             if (decl.initializer.has_value() && decl.initializer.value()) {
-                if (decl.type.kind == TypeRef::Kind::FixedString && decl.type.fixedLength > 0) {
-                    EmitLine("QBC::__qb64pe_assign_fixed(&" + tempName + ", " + std::to_string(decl.type.fixedLength) + ", " +
-                             GenExpr(*decl.initializer.value()) + ");");
-                } else {
-                    EmitLine(tempName + " = " + GenExpr(*decl.initializer.value()) + ";");
-                }
+                EmitLine(tempName + " = " + GenExpr(*decl.initializer.value()) + ";");
             } else if (!decl.dimensions.empty()) {
                 std::string sizeStr = sizeStrExpr(decl.dimensions);
                 const std::size_t ndim = decl.dimensions.size();
@@ -1303,7 +1274,7 @@ namespace QBC {
                             EmitLine("int64_t __ret_os" + dd + " = " + tempName + "__sz_" + dd + ";");
                         }
                         // Create new array and update companion lb/sz vars.
-                        EmitLine(tempName + ".assign(static_cast<std::size_t>(" + sizeStr + "), {});");
+                        EmitLine(tempName + ".assign(static_cast<std::size_t>(" + sizeStr + "), " + ZeroFillExpr(declaredType) + ");");
                         emitLbSzUpdates(tempName, ndim);
                         // Compute absolute-index overlap bounds per dimension.
                         for (std::size_t d = 0; d < ndim; ++d) {
@@ -1345,11 +1316,11 @@ namespace QBC {
                         EmitLine("}");
                     } else {
                         // PRESERVE or 1D RETAIN: simple resize (elements at same flat position preserved).
-                        EmitLine(tempName + ".resize(static_cast<std::size_t>(" + sizeStr + "));");
+                        EmitLine(tempName + ".resize(static_cast<std::size_t>(" + sizeStr + "), " + ZeroFillExpr(declaredType) + ");");
                         emitLbSzUpdates(tempName, ndim);
                     }
                 } else {
-                    EmitLine(tempName + ".assign(static_cast<std::size_t>(" + sizeStr + "), {});");
+                    EmitLine(tempName + ".assign(static_cast<std::size_t>(" + sizeStr + "), " + ZeroFillExpr(declaredType) + ");");
                     emitLbSzUpdates(tempName, ndim);
                 }
             }
@@ -2346,8 +2317,8 @@ namespace QBC {
                                 if (fldType && fldType->IsArray() && fldType->elementType) {
                                     fldType = fldType->elementType.get();
                                 }
-                                if (fldType && fldType->kind == TypeRef::Kind::FixedString && fldType->fixedLength > 0) {
-                                    fillValue = "QBC::String(std::string(" + std::to_string(fldType->fixedLength) + ", '\\0'))";
+                                if (fldType) {
+                                    fillValue = ZeroFillExpr(*fldType);
                                 }
                             }
                         }
@@ -2396,8 +2367,8 @@ namespace QBC {
                             if (fldType && fldType->IsArray() && fldType->elementType) {
                                 fldType = fldType->elementType.get();
                             }
-                            if (fldType && fldType->kind == TypeRef::Kind::FixedString && fldType->fixedLength > 0) {
-                                fillValue = "QBC::String(std::string(" + std::to_string(fldType->fixedLength) + ", '\\0'))";
+                            if (fldType) {
+                                fillValue = ZeroFillExpr(*fldType);
                             }
                         }
                     }
@@ -2440,12 +2411,7 @@ namespace QBC {
             } else {
                 // Static (DIM) array: ERASE reinitializes to zero/default.
                 const TypeRef *elemType = arrayType.IsArray() && arrayType.elementType ? arrayType.elementType.get() : &arrayType;
-                std::string fillValue;
-                if (elemType->kind == TypeRef::Kind::FixedString && elemType->fixedLength > 0) {
-                    fillValue = "QBC::String(std::string(" + std::to_string(elemType->fixedLength) + ", '\\0'))";
-                } else {
-                    fillValue = elemType->CppTypeName() + "{}";
-                }
+                std::string fillValue = ZeroFillExpr(*elemType);
                 EmitLine("std::fill(" + varName + ".begin(), " + varName + ".end(), " + fillValue + ");");
             }
         }
@@ -2953,7 +2919,7 @@ namespace QBC {
                 if (!symbols.Lookup(varArg->name)) {
                     TypeRef resolved;
                     if (TryResolveLenTypeToken(varArg->name, resolved)) {
-                        return LenTypeSizeExpr(resolved);
+                        return BasicTypeSizeExpr(resolved);
                     }
                 }
             }
@@ -2963,12 +2929,12 @@ namespace QBC {
                     Symbol *sym = symbols.Lookup(argCall->name);
                     if (sym && sym->kind == SymbolKind::Array && sym->type && sym->type->IsArray() && sym->type->elementType) {
                         std::string arrayVarName = MangleVar(sym->name, *sym->type);
-                        std::string elemSizeStr = LenTypeSizeExpr(*sym->type->elementType);
+                        std::string elemSizeStr = BasicTypeSizeExpr(*sym->type->elementType);
                         return "static_cast<int32_t>(" + arrayVarName + ".size() * static_cast<std::size_t>(" + elemSizeStr + "))";
                     }
                 }
             }
-            // Non-string expression: return sizeof the element type
+            // Non-string expression: return the BASIC storage size of the expression type.
             if (call.args[0]->type) {
                 const TypeRef &argType = *call.args[0]->type;
                 // Fixed-length string: return the declared length, not runtime length
@@ -2976,7 +2942,7 @@ namespace QBC {
                     return std::to_string(argType.fixedLength);
                 }
                 if (!argType.IsString()) {
-                    return LenTypeSizeExpr(argType);
+                    return BasicTypeSizeExpr(argType);
                 }
             }
             // Variable string: return runtime length
@@ -3619,6 +3585,11 @@ namespace QBC {
             ch = Util::ToUpper(ch);
         }
 
+        if (StripTypeSuffix(token) != token) {
+            out = TypeRefValueFromSuffix(token);
+            return out.kind != TypeRef::Kind::Unknown;
+        }
+
         TypeRef t;
         if (upper == "INTEGER") {
             t.kind = TypeRef::Kind::Integer;
@@ -3667,6 +3638,68 @@ namespace QBC {
             return "static_cast<int32_t>(sizeof(QBC::type_mem_block))";
         }
         return "static_cast<int32_t>(sizeof(" + type.CppTypeName() + "))";
+    }
+
+    inline std::string CodeGenerator::BasicTypeSizeExpr(const TypeRef &type) const {
+        switch (type.kind) {
+        case TypeRef::Kind::Byte:
+        case TypeRef::Kind::UnsignedByte:
+            return "static_cast<int32_t>(1)";
+        case TypeRef::Kind::Integer:
+        case TypeRef::Kind::UnsignedInteger:
+            return "static_cast<int32_t>(2)";
+        case TypeRef::Kind::Long:
+        case TypeRef::Kind::UnsignedLong:
+        case TypeRef::Kind::Single:
+            return "static_cast<int32_t>(4)";
+        case TypeRef::Kind::Integer64:
+        case TypeRef::Kind::UnsignedInteger64:
+        case TypeRef::Kind::Offset:
+        case TypeRef::Kind::UnsignedOffset:
+        case TypeRef::Kind::Double:
+        case TypeRef::Kind::Bit:
+        case TypeRef::Kind::UnsignedBit:
+            return "static_cast<int32_t>(8)";
+        case TypeRef::Kind::Float:
+            return "static_cast<int32_t>(sizeof(long double))";
+        case TypeRef::Kind::FixedString:
+            return "static_cast<int32_t>(" + std::to_string(type.fixedLength) + ")";
+        case TypeRef::Kind::Mem:
+            return "static_cast<int32_t>(sizeof(QBC::type_mem_block))";
+        case TypeRef::Kind::UserType: {
+            const UserTypeInfo *info = types.FindUserType(type.userTypeName);
+            if (!info) {
+                return LenTypeSizeExpr(type);
+            }
+            std::string expr = "static_cast<int32_t>(0)";
+            for (const UserTypeField &field : info->fields) {
+                expr = "(" + expr + " + " + BasicTypeSizeExpr(*field.type) + ")";
+            }
+            return expr;
+        }
+        case TypeRef::Kind::Array: {
+            if (!type.elementType) {
+                return "static_cast<int32_t>(0)";
+            }
+            std::string countExpr = "static_cast<int32_t>(1)";
+            for (const TypeRef::Dimension &dim : type.dimensions) {
+                countExpr = "(" + countExpr + " * static_cast<int32_t>(" + std::to_string((dim.upper - dim.lower) + 1) + "))";
+            }
+            return "(" + countExpr + " * " + BasicTypeSizeExpr(*type.elementType) + ")";
+        }
+        default:
+            return LenTypeSizeExpr(type);
+        }
+    }
+
+    inline std::string CodeGenerator::ZeroFillExpr(const TypeRef &type) const {
+        if (type.kind == TypeRef::Kind::FixedString) {
+            return type.CppTypeName() + "::Zero()";
+        }
+        if (type.kind == TypeRef::Kind::UserType) {
+            return MangleType(type.userTypeName) + "::Zero()";
+        }
+        return type.CppTypeName() + "{}";
     }
 
 } // namespace QBC

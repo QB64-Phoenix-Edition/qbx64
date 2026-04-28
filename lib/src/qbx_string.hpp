@@ -1,7 +1,10 @@
 #pragma once
 
+#include <algorithm>
+#include <array>
 #include <cstdint>
 #include <string>
+#include <string_view>
 
 namespace QBC {
 
@@ -54,5 +57,146 @@ namespace QBC {
     };
 
     String func_space(int32_t n);
+
+    // Fixed-length string. N is the declared length in characters.
+    // Default-initializes to NUL bytes on creation.
+    // Assignment truncates longer sources and right-pads shorter ones with spaces.
+    // Implicitly converts to String so all existing String operations work transparently.
+    template <std::size_t N> struct FixedString {
+        std::array<char, N> data{};
+
+        FixedString() noexcept {
+            data.fill('\0');
+        }
+
+        FixedString(std::string_view s) noexcept {
+            Assign(s);
+        }
+
+        FixedString(const String &s) noexcept {
+            Assign(std::string_view(s.Data(), static_cast<std::size_t>(s.Length())));
+        }
+
+        template <std::size_t M> FixedString(const FixedString<M> &other) noexcept {
+            Assign(other.View());
+        }
+
+        FixedString &operator=(std::string_view s) noexcept {
+            Assign(s);
+            return *this;
+        }
+
+        FixedString &operator=(const String &s) noexcept {
+            Assign(std::string_view(s.Data(), static_cast<std::size_t>(s.Length())));
+            return *this;
+        }
+
+        template <std::size_t M> FixedString &operator=(const FixedString<M> &other) noexcept {
+            Assign(other.View());
+            return *this;
+        }
+
+        [[nodiscard]] std::string_view View() const noexcept {
+            return std::string_view(data.data(), N);
+        }
+
+        static FixedString Zero() noexcept {
+            return FixedString();
+        }
+
+        // Implicit conversion to String: exposes all N characters (including trailing spaces).
+        operator String() const {
+            return String(data.data(), static_cast<intptr_t>(N));
+        }
+
+        char &operator[](std::size_t index) {
+            return data.at(index);
+        }
+
+        const char &operator[](std::size_t index) const {
+            return data.at(index);
+        }
+
+        bool operator==(const String &other) const {
+            return String(*this) == other;
+        }
+
+        bool operator!=(const String &other) const {
+            return !(*this == other);
+        }
+
+        bool operator<(const String &other) const {
+            return String(*this) < other;
+        }
+
+        bool operator>(const String &other) const {
+            return String(*this) > other;
+        }
+
+        bool operator<=(const String &other) const {
+            return !(*this > other);
+        }
+
+        bool operator>=(const String &other) const {
+            return !(*this < other);
+        }
+
+      private:
+        void Assign(std::string_view s) noexcept {
+            const std::size_t len = std::min(N, s.size());
+            std::copy_n(s.begin(), len, data.begin());
+            if (len < N) {
+                std::fill(data.begin() + static_cast<std::ptrdiff_t>(len), data.end(), ' ');
+            }
+        }
+    };
+
+    template <std::size_t N, std::size_t M> bool operator==(const FixedString<N> &lhs, const FixedString<M> &rhs) {
+        return lhs.View() == rhs.View();
+    }
+
+    template <std::size_t N, std::size_t M> bool operator!=(const FixedString<N> &lhs, const FixedString<M> &rhs) {
+        return !(lhs == rhs);
+    }
+
+    template <std::size_t N, std::size_t M> bool operator<(const FixedString<N> &lhs, const FixedString<M> &rhs) {
+        return lhs.View() < rhs.View();
+    }
+
+    template <std::size_t N, std::size_t M> bool operator>(const FixedString<N> &lhs, const FixedString<M> &rhs) {
+        return rhs < lhs;
+    }
+
+    template <std::size_t N, std::size_t M> bool operator<=(const FixedString<N> &lhs, const FixedString<M> &rhs) {
+        return !(rhs < lhs);
+    }
+
+    template <std::size_t N, std::size_t M> bool operator>=(const FixedString<N> &lhs, const FixedString<M> &rhs) {
+        return !(lhs < rhs);
+    }
+
+    template <std::size_t N> bool operator==(const String &lhs, const FixedString<N> &rhs) {
+        return rhs == lhs;
+    }
+
+    template <std::size_t N> bool operator!=(const String &lhs, const FixedString<N> &rhs) {
+        return !(lhs == rhs);
+    }
+
+    template <std::size_t N> bool operator<(const String &lhs, const FixedString<N> &rhs) {
+        return lhs < String(rhs);
+    }
+
+    template <std::size_t N> bool operator>(const String &lhs, const FixedString<N> &rhs) {
+        return lhs > String(rhs);
+    }
+
+    template <std::size_t N> bool operator<=(const String &lhs, const FixedString<N> &rhs) {
+        return lhs <= String(rhs);
+    }
+
+    template <std::size_t N> bool operator>=(const String &lhs, const FixedString<N> &rhs) {
+        return lhs >= String(rhs);
+    }
 
 } // namespace QBC

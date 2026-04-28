@@ -591,7 +591,7 @@ namespace QBC {
         if (isRedim) {
             if (Match(TokenKind::KwExtPreserve)) {
                 stmt->isPreserve = true;
-            } else if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+            } else if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent) || Check(TokenKind::KwExtReserved)) {
                 std::string upper = Peek().text;
                 for (char &ch : upper) {
                     ch = Util::ToUpper(ch);

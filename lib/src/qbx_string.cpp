@@ -238,51 +238,6 @@ namespace QBC {
         (void)limit;
     }
 
-    void __qb64pe_init_fixed(String *s, intptr_t len) {
-        if (s)
-            *s = String(std::string((size_t)len, '\0'));
-    }
-
-    void __qb64pe_assign_fixed(String *target, intptr_t length, const String &source) {
-        if (!target)
-            return;
-        std::string s = source.Data();
-        if ((intptr_t)s.length() > length) {
-            s = s.substr(0, (size_t)length);
-        } else {
-            s.append((size_t)(length - s.length()), ' ');
-        }
-        *target = String(s);
-    }
-
-    void __qb64pe_ensure_string_target(String *s) {
-        (void)s;
-    }
-
-    void __qb64pe_ensure_fixed_string_target(String *s, intptr_t len) {
-        (void)s;
-        (void)len;
-    }
-
-    void __qb64pe_free_string_range(String *s, intptr_t start, intptr_t count) {
-        (void)s;
-        (void)start;
-        (void)count;
-    }
-
-    void __qb64pe_assign_string(String *target, const String &source) {
-        if (target)
-            *target = source;
-    }
-
-    void __qb64pe_init_string_array(String *s, intptr_t start, intptr_t count) {
-        if (!s)
-            return;
-        for (intptr_t i = start; i < count; ++i) {
-            s[i] = String();
-        }
-    }
-
     String func_space(int32_t n) {
         return String(std::string((size_t)n, ' '));
     }

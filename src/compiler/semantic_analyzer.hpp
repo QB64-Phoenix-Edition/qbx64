@@ -1239,6 +1239,11 @@ namespace QBC {
             ch = Util::ToUpper(ch);
         }
 
+        if (StripTypeSuffix(token) != token) {
+            out = TypeRefValueFromSuffix(token);
+            return out.kind != TypeRef::Kind::Unknown;
+        }
+
         TypeRef t;
         if (upper == "INTEGER") {
             t.kind = TypeRef::Kind::Integer;
