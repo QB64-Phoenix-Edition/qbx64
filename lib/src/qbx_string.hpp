@@ -100,10 +100,6 @@ namespace QBC {
             return std::string_view(data.data(), N);
         }
 
-        static FixedString Zero() noexcept {
-            return FixedString();
-        }
-
         // Implicit conversion to String: exposes all N characters (including trailing spaces).
         operator String() const {
             return String(data.data(), static_cast<intptr_t>(N));

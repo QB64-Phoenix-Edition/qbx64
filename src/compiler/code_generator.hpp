@@ -156,7 +156,6 @@ namespace QBC {
         bool TryResolveLenTypeToken(std::string_view token, TypeRef &out) const;
         [[nodiscard]] std::string LenTypeSizeExpr(const TypeRef &type) const;
         [[nodiscard]] std::string BasicTypeSizeExpr(const TypeRef &type) const;
-        [[nodiscard]] std::string ZeroFillExpr(const TypeRef &type) const;
 
         // ── Identifier mangling ────────────────────────────────────────────────────
         // Converts a BASIC identifier to a safe C++ identifier following the
@@ -299,20 +298,7 @@ namespace QBC {
                         EmitLine(field.type.CppTypeName() + " " + field.name + "{};");
                     }
                 }
-                EmitLine("static " + MangleType(typeDef->name) + " Zero() {");
-                {
-                    IndentGuard zeroGuard(*this);
-                    EmitLine(MangleType(typeDef->name) + " result{};");
-                    for (const TypeField &field : typeDef->fields) {
-                        if (!field.dimensions.empty()) {
-                            EmitLine("result." + field.name + ".fill(" + ZeroFillExpr(field.type) + ");");
-                        } else if (field.type.kind == TypeRef::Kind::FixedString || field.type.kind == TypeRef::Kind::UserType) {
-                            EmitLine("result." + field.name + " = " + ZeroFillExpr(field.type) + ";");
-                        }
-                    }
-                    EmitLine("return result;");
-                }
-                EmitLine("}");
+
             }
             EmitLine("};");
             EmitLine("");
@@ -1102,7 +1088,7 @@ namespace QBC {
                             }
                         }
                     }
-                    EmitLine(objExpr + "." + decl.name + ".fill(" + ZeroFillExpr(*fillType) + ");");
+                    EmitLine(objExpr + "." + decl.name + ".fill(" + fillType->CppTypeName() + "{});");
                 }
                 // With _PRESERVE: fixed member array data is already preserved.
                 continue;
@@ -1274,7 +1260,7 @@ namespace QBC {
                             EmitLine("int64_t __ret_os" + dd + " = " + tempName + "__sz_" + dd + ";");
                         }
                         // Create new array and update companion lb/sz vars.
-                        EmitLine(tempName + ".assign(static_cast<std::size_t>(" + sizeStr + "), " + ZeroFillExpr(declaredType) + ");");
+                        EmitLine(tempName + ".assign(static_cast<std::size_t>(" + sizeStr + "), " + declaredType.CppTypeName() + "{});");
                         emitLbSzUpdates(tempName, ndim);
                         // Compute absolute-index overlap bounds per dimension.
                         for (std::size_t d = 0; d < ndim; ++d) {
@@ -1316,11 +1302,11 @@ namespace QBC {
                         EmitLine("}");
                     } else {
                         // PRESERVE or 1D RETAIN: simple resize (elements at same flat position preserved).
-                        EmitLine(tempName + ".resize(static_cast<std::size_t>(" + sizeStr + "), " + ZeroFillExpr(declaredType) + ");");
+                        EmitLine(tempName + ".resize(static_cast<std::size_t>(" + sizeStr + "), " + declaredType.CppTypeName() + "{});");
                         emitLbSzUpdates(tempName, ndim);
                     }
                 } else {
-                    EmitLine(tempName + ".assign(static_cast<std::size_t>(" + sizeStr + "), " + ZeroFillExpr(declaredType) + ");");
+                    EmitLine(tempName + ".assign(static_cast<std::size_t>(" + sizeStr + "), " + declaredType.CppTypeName() + "{});");
                     emitLbSzUpdates(tempName, ndim);
                 }
             }
@@ -2318,7 +2304,7 @@ namespace QBC {
                                     fldType = fldType->elementType.get();
                                 }
                                 if (fldType) {
-                                    fillValue = ZeroFillExpr(*fldType);
+                                    fillValue = fldType->CppTypeName() + "{}";
                                 }
                             }
                         }
@@ -2368,7 +2354,7 @@ namespace QBC {
                                 fldType = fldType->elementType.get();
                             }
                             if (fldType) {
-                                fillValue = ZeroFillExpr(*fldType);
+                                fillValue = fldType->CppTypeName() + "{}";
                             }
                         }
                     }
@@ -2411,7 +2397,7 @@ namespace QBC {
             } else {
                 // Static (DIM) array: ERASE reinitializes to zero/default.
                 const TypeRef *elemType = arrayType.IsArray() && arrayType.elementType ? arrayType.elementType.get() : &arrayType;
-                std::string fillValue = ZeroFillExpr(*elemType);
+                std::string fillValue = elemType->CppTypeName() + "{}";
                 EmitLine("std::fill(" + varName + ".begin(), " + varName + ".end(), " + fillValue + ");");
             }
         }
@@ -3692,14 +3678,6 @@ namespace QBC {
         }
     }
 
-    inline std::string CodeGenerator::ZeroFillExpr(const TypeRef &type) const {
-        if (type.kind == TypeRef::Kind::FixedString) {
-            return type.CppTypeName() + "::Zero()";
-        }
-        if (type.kind == TypeRef::Kind::UserType) {
-            return MangleType(type.userTypeName) + "::Zero()";
-        }
-        return type.CppTypeName() + "{}";
-    }
+
 
 } // namespace QBC

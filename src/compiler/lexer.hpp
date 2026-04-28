@@ -128,6 +128,38 @@ namespace QBC {
             return Token(TokenKind::Newline, "\n", start);
         }
 
+        if (c == '\x01') {
+            // Location marker emitted by the preprocessor: \x01{lineNum} "filename"
+            // Resets the lexer's file/line tracking without producing a visible token.
+            AdvanceChar(); // consume '\x01'
+            while (!IsAtEnd() && (PeekChar() == ' ' || PeekChar() == '\t'))
+                AdvanceChar();
+            int32_t newLine = 0;
+            while (!IsAtEnd() && Util::IsDecimalDigit(PeekChar()))
+                newLine = newLine * 10 + static_cast<int32_t>(AdvanceChar() - '0');
+            while (!IsAtEnd() && (PeekChar() == ' ' || PeekChar() == '\t'))
+                AdvanceChar();
+            std::string newFile;
+            if (!IsAtEnd() && PeekChar() == '"') {
+                AdvanceChar(); // opening quote
+                while (!IsAtEnd() && PeekChar() != '"' && PeekChar() != '\n')
+                    newFile.push_back(AdvanceChar());
+                if (!IsAtEnd() && PeekChar() == '"')
+                    AdvanceChar(); // closing quote
+            }
+            while (!IsAtEnd() && PeekChar() != '\n')
+                AdvanceChar(); // skip any trailing content
+            // Set line = newLine - 1 so that consuming the trailing '\n' lands on newLine.
+            if (newLine > 0)
+                line = newLine - 1;
+            if (!newFile.empty())
+                filename = newFile;
+            if (!IsAtEnd() && PeekChar() == '\n')
+                AdvanceChar(); // consume marker's '\n', increments line to newLine
+            col = 1;
+            return NextToken();
+        }
+
         if (c == '$') {
             std::string meta;
             meta.push_back(AdvanceChar());

@@ -71,6 +71,8 @@ namespace QBC {
             std::ostringstream out;
 
             const std::filesystem::path virtualPath = Util::ResolveVirtualPath(filename);
+            const std::string displayInput =
+                (filename.empty() || filename == "<stdin>") ? virtualPath.lexically_normal().string() : std::string(filename);
             const std::filesystem::path constantsPath = ResolveWorkspaceRelativePath(std::filesystem::path("inc/internal/constants.bi"), virtualPath.string());
             const std::string normalizedInput = Util::NormalizePath(virtualPath);
             const std::string normalizedConstants = constantsPath.empty() ? std::string() : Util::NormalizePath(constantsPath);
@@ -78,9 +80,9 @@ namespace QBC {
             if (constantsPath.empty() || !std::filesystem::exists(constantsPath)) {
                 sink.Error("auto-include file not found: inc/internal/constants.bi", SourceLocation{virtualPath.string(), 1, 1});
             } else if (normalizedInput != normalizedConstants) {
-                IncludeResolvedFile(constantsPath, virtualPath.string(), 1, out);
+                IncludeResolvedFile(constantsPath, displayInput, 1, out);
             }
-            ProcessSourceText(source, virtualPath, out);
+            ProcessSourceText(source, virtualPath, out, displayInput);
 
             if (ifStack.size() > 1) {
                 const IfFrame &f = ifStack.back();
@@ -545,9 +547,15 @@ namespace QBC {
             return true;
         }
 
-        void ProcessSourceText(std::string_view source, const std::filesystem::path &filePath, std::ostringstream &out) {
+        void ProcessSourceText(std::string_view source, const std::filesystem::path &filePath, std::ostringstream &out, std::string_view displayFile = {}) {
             const std::string normalizedFile = Util::NormalizePath(filePath);
+            const std::string logicalFile =
+                displayFile.empty() ? filePath.lexically_normal().string() : std::string(std::filesystem::path(displayFile).lexically_normal().string());
             includeStack.push_back(normalizedFile);
+
+            // Emit a file-start location marker so the lexer can reset its filename/line.
+            // Keep the user-facing path stable (as provided by the caller) for diagnostics.
+            out << '\x01' << 1 << ' ' << '"' << logicalFile << '"' << '\n';
 
             std::istringstream input{std::string(source)};
             std::string line;
@@ -561,7 +569,7 @@ namespace QBC {
 
                 const std::string meta = ExtractMetaContent(line);
                 if (!meta.empty()) {
-                    HandleMetaCommand(meta, normalizedFile, lineNo, out);
+                    HandleMetaCommand(meta, logicalFile, lineNo, out);
                     out << '\n';
                     continue;
                 }
@@ -959,6 +967,7 @@ namespace QBC {
                 const std::string includeArg = Util::TrimCopy(trimmedMeta.substr(7));
                 const std::filesystem::path includePath = ResolveIncludePath(includeArg, filename);
                 IncludeResolvedFile(includePath, filename, lineNo, out);
+                out << '\x01' << lineNo << ' ' << '"' << filename << '"' << '\n';
                 return;
             }
 
@@ -980,6 +989,7 @@ namespace QBC {
                         return;
                     }
                     IncludeResolvedFile(colorFile, filename, lineNo, out);
+                    out << '\x01' << lineNo << ' ' << '"' << filename << '"' << '\n';
                 }
                 return;
             }
@@ -1014,6 +1024,7 @@ namespace QBC {
                 }
                 metadata.useLibraries.push_back(parsedLibrary);
                 IncludeResolvedFile(libraryPath, filename, lineNo, out);
+                out << '\x01' << lineNo << ' ' << '"' << filename << '"' << '\n';
                 return;
             }
 

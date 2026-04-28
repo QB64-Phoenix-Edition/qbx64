@@ -1,4 +1,1 @@
-
-Incorrect number of arguments
-Caused by (or after):ERASE F ( 10 ) . A ( 20 , 10 )
-LINE 7:ERASE f(10).a(20, 10)
+44_err_solved_bug_Incorrect_nr_of_args.bas:7:13: error: ERASE member array does not accept element subscripts

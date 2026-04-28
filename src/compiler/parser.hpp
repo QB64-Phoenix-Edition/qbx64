@@ -641,17 +641,19 @@ namespace QBC {
     inline StmtPtr Parser::ParseOption() {
         Token start = Advance();
 
-        if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent)) {
+        bool isBase = false;
+        if (Check(TokenKind::KwExtReserved) || Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+            std::string setting = Advance().text;
+            for (char &ch : setting) {
+                ch = Util::ToUpper(ch);
+            }
+            isBase = (setting == "BASE");
+        } else {
             sink.Error("expected OPTION setting", Peek().location);
             return nullptr;
         }
 
-        std::string setting = Advance().text;
-        for (char &ch : setting) {
-            ch = Util::ToUpper(ch);
-        }
-
-        if (setting != "BASE") {
+        if (!isBase) {
             sink.Error("only OPTION BASE is currently supported", start.location);
             return nullptr;
         }
@@ -1866,9 +1868,8 @@ namespace QBC {
                         chain = std::move(idxExpr);
                         inChain = true;
                     } else {
-                        // This memberName(idx) is the leaf: ERASE arr(0).member(idx) is unusual
-                        // but treat memberName as the field to erase, and its subscript is part
-                        // of the chain (erase that single element's sub-member). For now ignore idx.
+                        // ERASE member array does not accept element subscripts.
+                        sink.Error("ERASE member array does not accept element subscripts", memberTok.location);
                         item.memberObject = std::move(chain);
                         item.member = memberName;
                         inChain = true;
