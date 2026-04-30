@@ -419,6 +419,15 @@ The compiler pipeline in `src/compiler/*.hpp` is designed as a header-only libra
   - `DIM` declares variables with optional initializers (`DIM x = 42`, `DIM arr(10) = {1, 2, 3}`).
   - `REDIM` redimensions existing dynamic arrays only. No initializers — `REDIM x = value` is a syntax error ("REDIM does not support initializers").
 - **Arrays**: Declare bounds explicitly in both DIM and REDIM (`DIM arr(1 TO 10)`, `REDIM arr(1 TO 20)`).
+- **Array bounds validation**:
+  - **Fixed-size arrays** (compile-time bounds): Compiler enforces `lower <= upper` at compile time. Invalid bounds like `DIM arr(5 TO 2)` produce a compile error.
+  - **Dynamic arrays** (runtime bounds): If bounds are computed at runtime and `lower > upper`, the runtime calls `QBC::SetError(5, ...)` and returns 0 for array size. Array operations then fail gracefully with error handling.
+  - **OPTION BASE behavior** (IN PROGRESS):
+    - When `OPTION BASE 1` is set and user writes `DIM arr(0)`:
+      - This is interpreted as `DIM arr(1 TO 0)` (implicit lower bound = 1, upper = 0)
+      - Should be an error: invalid bounds error at compile time
+      - Current status: Explicit bounds (e.g., `DIM arr(1 TO 0)`) correctly error; implicit bounds case needs fix
+    - `TYPE` definitions respect OPTION BASE and error correctly when array bounds are invalid
 - Use the **QB64-PE MCP** tools for definitive semantics when in doubt.
 
 ## Allowed Modifications

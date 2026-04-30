@@ -256,6 +256,8 @@ namespace QBC {
                 types.RegisterUserType(std::move(info));
             }
         }
+        // Apply hoisted OPTION BASE to the analyzer's member variable
+        optionBase = hoistOptionBase;
     }
 
     inline void SemanticAnalyzer::AnalyzeStmt(Stmt &stmt) {
@@ -425,6 +427,8 @@ namespace QBC {
                             }
                         }
                     } else {
+                        // Implicit lower bound: use optionBase
+                        lower = optionBase;
                         lowerKnown = true; // defaults to optionBase which is known
                     }
                     if (spec.upper) {
@@ -439,11 +443,24 @@ namespace QBC {
                     }
 
                     if (lowerKnown && upperKnown && upper < lower) {
-                        // If lower was implicit (OPTION BASE) and result is invalid, silently fall back to 0.
+                        // For fixed arrays (when both bounds are known), this is always an error
+                        // For dynamic arrays with implicit lower, fall back to 0 only if OPTION BASE is 0
                         if (!spec.lower.has_value() || !spec.lower.value()) {
-                            lower = 0;
+                            // Implicit lower bound: check if OPTION BASE > 0
+                            if (optionBase > 0) {
+                                // OPTION BASE is 1 or higher, so invalid bounds must error
+                                sink.Error("Invalid array bounds: lower bound (" + std::to_string(lower) + 
+                                         ") exceeds upper bound (" + std::to_string(upper) + ")", 
+                                         spec.upper ? spec.upper->location : dim.location);
+                            } else {
+                                // OPTION BASE is 0 (default): silently set lower=0 for compatibility
+                                lower = 0;
+                            }
                         } else {
-                            sink.Error("Invalid array bounds", spec.upper ? spec.upper->location : dim.location);
+                            // Explicit lower bound specified: error in all cases
+                            sink.Error("Invalid array bounds: lower bound (" + std::to_string(lower) + 
+                                     ") exceeds upper bound (" + std::to_string(upper) + ")", 
+                                     spec.upper ? spec.upper->location : dim.location);
                         }
                     }
 
