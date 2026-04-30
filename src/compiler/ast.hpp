@@ -82,6 +82,21 @@ namespace QBC {
             return kind == Kind::Array;
         }
 
+        [[nodiscard]] bool IsFixedArray() const {
+            // Fixed array: all dimensions have known bounds (not dynamic)
+            if (!IsArray() || dimensions.empty()) {
+                return false;
+            }
+            // If we have valid dimensions with both lower and upper bounds, it's fixed
+            for (const auto &dim : dimensions) {
+                if (dim.lower > dim.upper && dim.upper < 0) {
+                    // Invalid/uninitialized bounds
+                    return false;
+                }
+            }
+            return true;
+        }
+
         [[nodiscard]] bool IsUserType() const {
             return kind == Kind::UserType;
         }

@@ -235,8 +235,40 @@ namespace QBC {
             }
             return "TYPE_" + cleanName;
         }
-        case Kind::Array:
-            return elementType ? ("std::vector<" + elementType->CppTypeName() + ">") : "std::vector<int32_t>";
+        case Kind::Array: {
+            if (!elementType) {
+                return "std::vector<int32_t>";
+            }
+            
+            // Check if this is a fixed-size array (all dimensions have known bounds)
+            bool isFixed = !dimensions.empty();
+            for (const auto &dim : dimensions) {
+                // Both lower and upper must be valid (no sentinel values)
+                if (dim.lower > dim.upper && dim.upper < 0) {
+                    // Invalid bounds indicate uninitialized or invalid array
+                    isFixed = false;
+                    break;
+                }
+            }
+            
+            if (!isFixed || dimensions.empty()) {
+                // Dynamic array: use std::vector
+                return "std::vector<" + elementType->CppTypeName() + ">";
+            }
+            
+            // Fixed-size array: build nested std::array
+            // Start with element type and wrap with std::array for each dimension
+            // Build from last dimension inward for correct nesting order
+            std::string result = elementType->CppTypeName();
+            for (int i = static_cast<int>(dimensions.size()) - 1; i >= 0; --i) {
+                int64_t size = dimensions[i].upper - dimensions[i].lower + 1;
+                if (size <= 0) {
+                    size = 0;  // Safety: handle invalid bounds
+                }
+                result = "std::array<" + result + ", " + std::to_string(size) + ">";
+            }
+            return result;
+        }
         default:
             return "int32_t";
         }

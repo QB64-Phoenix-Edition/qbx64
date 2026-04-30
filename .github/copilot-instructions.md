@@ -123,6 +123,7 @@ Supported `-f` settings:
 - **C++ Style Source of Truth:**
   - When editing C++ files, follow the root `.clang-tidy` style and checks.
   - Keep naming, formatting, and modern C++ usage aligned with `.clang-tidy` guidance before and after each change.
+  - The `.clang-tidy` configuration enforces these exceptions for generated code: functions matching `^(QBC_.*|qbx_.*|func_.*|sub_.*)$` and constexpr functions matching `^(func_.*|sub_.*)$` are exempt from CamelCase rules to match their specialized naming (e.g., `func_instr`, `sub_setup`).
 - **Naming Conventions:** Strictly follow the project conventions defined below.
 
 ## Build and Test Commands
@@ -163,14 +164,76 @@ The root `Makefile` orchestrates everything.
   make test
   ```
 
-- Focused smoke checks while iterating:
+- Run specific test suites:
 
   ```sh
-  ./tests/assert.sh ./tests/compile_tests.sh ./qbc <category>
+  # Compile tests only
+  ./tests/compile_tests.sh ./qbc
+
+  # QBasic smoke tests only
+  ./tests/qbasic_tests.sh ./qbc
+
+  # Formatter tests only
+  ./tests/formatter_tests.sh ./qbc
+  ```
+
+- Filter by test category or pattern:
+
+  ```sh
+  ./tests/assert.sh ./tests/compile_tests.sh ./qbc arrays
+  ./tests/assert.sh ./tests/compile_tests.sh ./qbc strings
   ```
 
 - Do not assume `internal/temp/compilelog.txt` is emitted. Test scripts must handle its absence.
 - Test naming hygiene: if a test file name or test directory name is unclear or misleading, rename it to a behavior-driven name when touching that test area.
+- When adding new tests, place them in `tests/compile_tests/` and follow behavior-driven naming (e.g., `tests/compile_tests/arrays_redim_preserve.bas`).
+
+## Quick Reference: Common Development Tasks
+
+### Compile a single BASIC file
+```sh
+./qbc src/test.bas
+```
+
+### Compile and keep generated C++ source for inspection
+```sh
+./qbc -z1 src/test.bas
+```
+
+### Format a BASIC source file in-place
+```sh
+./qbc -y src/myfile.bas -o src/myfile.bas
+```
+
+### Syntax-check only without compilation
+```sh
+./qbc -k src/test.bas
+```
+
+### Build with optimizations enabled
+```sh
+make RELEASE=1 all
+```
+
+### Format C++ code (uses clang-format)
+```sh
+make format-cpp
+```
+
+### Format BASIC code (uses QB64-PE formatter)
+```sh
+make format-basic
+```
+
+### Clean build artifacts
+```sh
+make clean
+```
+
+### Test a specific feature (e.g., arrays)
+```sh
+./tests/assert.sh ./tests/compile_tests.sh ./qbc arrays
+```
 
 ## Runtime Architecture (C++20 & Raylib)
 
@@ -180,6 +243,60 @@ The root `Makefile` orchestrates everything.
 - Generated C++ from the compiler links directly against `libqbx64.a` and `libraylib.a`.
 - **Optional Arguments**: use overloaded functions or `std::optional`. No legacy bit-mask padding.
 - **Runtime language snippets**: Port the per-statement/function C++ snippets from `og/qbc/language/*.hh` to our Raylib-based runtime. Each `og/qbc/language/foo.hh` contains inline C++ that implements a BASIC statement or function — replace SDL1 calls with Raylib equivalents and integrate into `lib/src/`.
+
+### Array Lowering Strategy (Fixed vs Dynamic)
+
+The compiler distinguishes between **fixed-size** and **dynamic** arrays at code generation time for cleaner, more efficient C++:
+
+#### Fixed-Size Arrays
+- **Detection**: All dimensions have compile-time known bounds (numeric literals or CONST values)
+- **Lowering**: `std::array` with nested dimensions (e.g., `std::array<std::array<int32_t, 4>, 3>` for 2D array)
+- **Indexing**: Nested bracket syntax (`arr[i][j]` for 2D) instead of flat row-major
+- **Bounds**: Compile-time checks for literal indices; runtime `array_check()` for variable indices
+- **No REDIM**: Fixed arrays cannot be resized; `REDIM` on fixed arrays is a semantic error
+- **Scope**: Works for local, global, and UDT member arrays
+
+#### Dynamic Arrays
+- **Detection**: Arrays with unspecified dimensions (`DIM arr()`) or bounds that are not compile-time constants
+- **Lowering**: `std::vector<T>` with companion runtime variables `__lb_*` (lower bounds) and `__sz_*` (sizes)
+- **Indexing**: Flat row-major calculation using companion variables for stride/offset
+- **Bounds**: Runtime validation via companion variables on every REDIM
+- **REDIM Support**: Supports `REDIM` and `REDIM PRESERVE` with optional `_RETAIN` for multi-dimensional arrays
+- **Scope**: Works for local, global, and UDT member arrays
+
+#### Example Generated Code
+
+```basic
+' BASIC source
+DIM fixed(0 TO 2, 0 TO 3) AS LONG
+DIM dynamic() AS LONG
+REDIM dynamic(0 TO 5, 0 TO 3)
+fixed(1, 2) = 100
+dynamic(3, 1) = 200
+```
+
+```cpp
+// C++ for fixed array
+std::array<std::array<int32_t, 4>, 3> VAR_ARR_fixed;
+VAR_ARR_fixed[1][2] = 100LL;  // Direct nested indexing
+
+// C++ for dynamic array
+std::vector<int32_t> VAR_ARR_dynamic;
+int64_t VAR_ARR_dynamic__lb_0 = 0LL, VAR_ARR_dynamic__sz_0 = 0LL;
+int64_t VAR_ARR_dynamic__lb_1 = 0LL, VAR_ARR_dynamic__sz_1 = 0LL;
+// ... initialization code ...
+VAR_ARR_dynamic[static_cast<size_t>(
+    (3LL - VAR_ARR_dynamic__lb_0) * VAR_ARR_dynamic__sz_1 + 
+    (1LL - VAR_ARR_dynamic__lb_1)
+)] = 200LL;  // Flat row-major indexing
+```
+
+Benefits:
+- Fixed arrays have **zero runtime overhead** for index calculation
+- Nested indexing is **natural and efficient** in C++
+- Bounds checking can be **compile-time validated** for literals
+- **Memory layout** is standard C++ `std::array`, enabling direct C++ interop
+- **OPTION BASE** is resolved by the semantic analyzer before code generation
 
 ## Compiler Architecture
 
@@ -251,6 +368,15 @@ Thin wrapper around `Compiler` (from `compiler.hpp`) that handles flags, invokes
 ### Language Coverage Source
 
 Use `og/qbc/language/*.hh` as the authoritative catalog of which BASIC statements and functions need to be supported and what their C++ implementation looks like. Each file represents one statement/function. Port the logic to our Raylib-based runtime in `lib/src/`, replacing all SDL1 calls.
+
+### Header-Only Design & Incremental Testing
+
+The compiler pipeline in `src/compiler/*.hpp` is designed as a header-only library for embedding into the BASIC IDE:
+
+- **Changes to compiler headers** (`src/compiler/*.hpp`) can be tested immediately by running `make compiler` (builds the CLI driver `qbc`) without recompiling the IDE.
+- **Header-only invariant:** Compiler `.hpp` files must not require `.cpp` linkage. If you find yourself needing a `.cpp` file for compiler code, move that logic to a `.hpp` template or reconsider the design.
+- **After editing compiler headers**, run `make compiler && make test` to verify the changes don't break the compiler CLI or any language feature.
+- **IDE integration:** When the IDE is rebuilt with `make ide`, it picks up the latest compiler headers via `#include` automatically.
 
 ## IDE and TUI Architecture
 

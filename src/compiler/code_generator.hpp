@@ -363,14 +363,19 @@ namespace QBC {
             std::string typeName = symbol->type ? symbol->type->CppTypeName() : std::string("int32_t");
             std::string varName = MangleVar(symbol->name, symbol->type ? *symbol->type : *BuiltinType::Long());
             if (symbol->type && symbol->type->IsArray()) {
-                EmitLine(typeName + " " + varName + ";");
-                // Companion runtime lower-bound and size variables per dimension.
-                // These allow correct index calculation when REDIM changes bounds at runtime.
+                const bool isFixed = symbol->type->IsFixedArray();
                 const std::size_t ndims = symbol->type->dimensions.size();
-                const std::size_t declaredDims = ndims > 0 ? ndims : 1;
-                for (std::size_t d = 0; d < declaredDims; ++d) {
-                    EmitLine("int64_t " + varName + "__lb_" + std::to_string(d) + " = 0LL;");
-                    EmitLine("int64_t " + varName + "__sz_" + std::to_string(d) + " = 0LL;");
+                EmitLine("// [" + symbol->name + ": IsFixed=" + (isFixed ? std::string("YES") : "NO") + " ndims=" + std::to_string(ndims) + "]");
+                EmitLine(typeName + " " + varName + ";");
+                // Only emit companion variables for dynamic arrays, not fixed arrays
+                if (!isFixed) {
+                    // Companion runtime lower-bound and size variables per dimension.
+                    // These allow correct index calculation when REDIM changes bounds at runtime.
+                    const std::size_t declaredDims = ndims > 0 ? ndims : 1;
+                    for (std::size_t d = 0; d < declaredDims; ++d) {
+                        EmitLine("int64_t " + varName + "__lb_" + std::to_string(d) + " = 0LL;");
+                        EmitLine("int64_t " + varName + "__sz_" + std::to_string(d) + " = 0LL;");
+                    }
                 }
             } else {
                 EmitLine(typeName + " " + varName + "{};");
@@ -1229,13 +1234,24 @@ namespace QBC {
                 if (decl.dimensions.empty()) {
                     EmitLine(declaredType.CppTypeName() + " " + tempName + "{};");
                 } else {
-                    std::string sizeStr = sizeStrExpr(decl.dimensions);
-                    EmitLine("std::vector<" + declaredType.CppTypeName() + "> " + tempName + "(" + sizeStr + ");");
-                    // Declare companion lb/sz vars for local arrays (not in root scope).
-                    const std::size_t ndim = decl.dimensions.size();
-                    for (std::size_t d = 0; d < ndim; ++d) {
-                        EmitLine("int64_t " + tempName + "__lb_" + std::to_string(d) + " = 0LL;");
-                        EmitLine("int64_t " + tempName + "__sz_" + std::to_string(d) + " = 0LL;");
+                    // Check if this is a fixed-size array
+                    bool isFixed = storageType.IsFixedArray();
+                    
+                    if (isFixed) {
+                        // Fixed-size array: emit std::array with compile-time size
+                        // CppTypeName() now generates nested std::array syntax
+                        EmitLine(storageType.CppTypeName() + " " + tempName + "{};");
+                        // No companion variables for fixed arrays
+                    } else {
+                        // Dynamic array: emit std::vector with runtime size
+                        std::string sizeStr = sizeStrExpr(decl.dimensions);
+                        EmitLine("std::vector<" + declaredType.CppTypeName() + "> " + tempName + "(" + sizeStr + ");");
+                        // Declare companion lb/sz vars for local arrays (for REDIM support)
+                        const std::size_t ndim = decl.dimensions.size();
+                        for (std::size_t d = 0; d < ndim; ++d) {
+                            EmitLine("int64_t " + tempName + "__lb_" + std::to_string(d) + " = 0LL;");
+                            EmitLine("int64_t " + tempName + "__sz_" + std::to_string(d) + " = 0LL;");
+                        }
                     }
                 }
             }
@@ -1243,71 +1259,76 @@ namespace QBC {
             if (decl.initializer.has_value() && decl.initializer.value()) {
                 EmitLine(tempName + " = " + GenExpr(*decl.initializer.value()) + ";");
             } else if (!decl.dimensions.empty()) {
-                std::string sizeStr = sizeStrExpr(decl.dimensions);
-                const std::size_t ndim = decl.dimensions.size();
-                if (dim.isRedim && dim.isPreserve) {
-                    if (dim.isRetain && ndim > 1) {
-                        // RETAIN with multi-dim: preserve elements at the same absolute index.
-                        // Elements at index (i0,i1,...) in old array appear at (i0,i1,...) in new
-                        // array (if within new bounds).  Only overlap region is copied.
-                        EmitLine("{");
-                        ++indentLevel;
-                        EmitLine("auto __ret_old = std::move(" + tempName + ");");
-                        // Snapshot old lower bounds and sizes before updating.
-                        for (std::size_t d = 0; d < ndim; ++d) {
-                            std::string dd = std::to_string(d);
-                            EmitLine("int64_t __ret_ol" + dd + " = " + tempName + "__lb_" + dd + ";");
-                            EmitLine("int64_t __ret_os" + dd + " = " + tempName + "__sz_" + dd + ";");
-                        }
-                        // Create new array and update companion lb/sz vars.
-                        EmitLine(tempName + ".assign(static_cast<std::size_t>(" + sizeStr + "), " + declaredType.CppTypeName() + "{});");
-                        emitLbSzUpdates(tempName, ndim);
-                        // Compute absolute-index overlap bounds per dimension.
-                        for (std::size_t d = 0; d < ndim; ++d) {
-                            std::string dd = std::to_string(d);
-                            EmitLine("int64_t __ret_lo" + dd + " = std::max(__ret_ol" + dd + ", " + tempName + "__lb_" + dd + ");");
-                            EmitLine("int64_t __ret_hi" + dd + " = std::min(__ret_ol" + dd + " + __ret_os" + dd + " - 1LL, " + tempName + "__lb_" + dd + " + " +
-                                     tempName + "__sz_" + dd + " - 1LL);");
-                        }
-                        // Nested loops over absolute indices in the overlap region.
-                        for (std::size_t d = 0; d < ndim; ++d) {
-                            std::string dd = std::to_string(d);
-                            EmitLine("for (int64_t __r" + dd + " = __ret_lo" + dd + "; __r" + dd + " <= __ret_hi" + dd + "; ++__r" + dd + ") {");
+                // These code paths only apply to dynamic arrays (fixed arrays are already initialized)
+                bool isFixed = storageType.IsFixedArray();
+                if (!isFixed) {
+                    // Dynamic array initialization and REDIM handling
+                    std::string sizeStr = sizeStrExpr(decl.dimensions);
+                    const std::size_t ndim = decl.dimensions.size();
+                    if (dim.isRedim && dim.isPreserve) {
+                        if (dim.isRetain && ndim > 1) {
+                            // RETAIN with multi-dim: preserve elements at the same absolute index.
+                            // Elements at index (i0,i1,...) in old array appear at (i0,i1,...) in new
+                            // array (if within new bounds).  Only overlap region is copied.
+                            EmitLine("{");
                             ++indentLevel;
-                        }
-                        // Compute old and new flat indices from absolute indices.
-                        std::string oldFlat, newFlat;
-                        for (std::size_t d = 0; d < ndim; ++d) {
-                            std::string dd = std::to_string(d);
-                            // Strides for old and new: product of sizes of subsequent dimensions.
-                            std::string oStride, nStride;
-                            for (std::size_t j = d + 1; j < ndim; ++j) {
-                                std::string jj = std::to_string(j);
-                                oStride = oStride.empty() ? ("__ret_os" + jj) : ("(" + oStride + " * __ret_os" + jj + ")");
-                                nStride = nStride.empty() ? (tempName + "__sz_" + jj) : ("(" + nStride + " * " + tempName + "__sz_" + jj + ")");
+                            EmitLine("auto __ret_old = std::move(" + tempName + ");");
+                            // Snapshot old lower bounds and sizes before updating.
+                            for (std::size_t d = 0; d < ndim; ++d) {
+                                std::string dd = std::to_string(d);
+                                EmitLine("int64_t __ret_ol" + dd + " = " + tempName + "__lb_" + dd + ";");
+                                EmitLine("int64_t __ret_os" + dd + " = " + tempName + "__sz_" + dd + ";");
                             }
-                            std::string oDim = "(__r" + dd + " - __ret_ol" + dd + ")";
-                            std::string nDim = "(__r" + dd + " - " + tempName + "__lb_" + dd + ")";
-                            std::string oTerm = oStride.empty() ? oDim : (oDim + " * " + oStride);
-                            std::string nTerm = nStride.empty() ? nDim : (nDim + " * " + nStride);
-                            oldFlat = oldFlat.empty() ? oTerm : ("(" + oldFlat + " + " + oTerm + ")");
-                            newFlat = newFlat.empty() ? nTerm : ("(" + newFlat + " + " + nTerm + ")");
-                        }
-                        EmitLine(tempName + "[static_cast<std::size_t>(" + newFlat + ")] = __ret_old[static_cast<std::size_t>(" + oldFlat + ")];");
-                        for (std::size_t d = 0; d < ndim; ++d) {
+                            // Create new array and update companion lb/sz vars.
+                            EmitLine(tempName + ".assign(static_cast<std::size_t>(" + sizeStr + "), " + declaredType.CppTypeName() + "{});");
+                            emitLbSzUpdates(tempName, ndim);
+                            // Compute absolute-index overlap bounds per dimension.
+                            for (std::size_t d = 0; d < ndim; ++d) {
+                                std::string dd = std::to_string(d);
+                                EmitLine("int64_t __ret_lo" + dd + " = std::max(__ret_ol" + dd + ", " + tempName + "__lb_" + dd + ");");
+                                EmitLine("int64_t __ret_hi" + dd + " = std::min(__ret_ol" + dd + " + __ret_os" + dd + " - 1LL, " + tempName + "__lb_" + dd + " + " +
+                                         tempName + "__sz_" + dd + " - 1LL);");
+                            }
+                            // Nested loops over absolute indices in the overlap region.
+                            for (std::size_t d = 0; d < ndim; ++d) {
+                                std::string dd = std::to_string(d);
+                                EmitLine("for (int64_t __r" + dd + " = __ret_lo" + dd + "; __r" + dd + " <= __ret_hi" + dd + "; ++__r" + dd + ") {");
+                                ++indentLevel;
+                            }
+                            // Compute old and new flat indices from absolute indices.
+                            std::string oldFlat, newFlat;
+                            for (std::size_t d = 0; d < ndim; ++d) {
+                                std::string dd = std::to_string(d);
+                                // Strides for old and new: product of sizes of subsequent dimensions.
+                                std::string oStride, nStride;
+                                for (std::size_t j = d + 1; j < ndim; ++j) {
+                                    std::string jj = std::to_string(j);
+                                    oStride = oStride.empty() ? ("__ret_os" + jj) : ("(" + oStride + " * __ret_os" + jj + ")");
+                                    nStride = nStride.empty() ? (tempName + "__sz_" + jj) : ("(" + nStride + " * " + tempName + "__sz_" + jj + ")");
+                                }
+                                std::string oDim = "(__r" + dd + " - __ret_ol" + dd + ")";
+                                std::string nDim = "(__r" + dd + " - " + tempName + "__lb_" + dd + ")";
+                                std::string oTerm = oStride.empty() ? oDim : (oDim + " * " + oStride);
+                                std::string nTerm = nStride.empty() ? nDim : (nDim + " * " + nStride);
+                                oldFlat = oldFlat.empty() ? oTerm : ("(" + oldFlat + " + " + oTerm + ")");
+                                newFlat = newFlat.empty() ? nTerm : ("(" + newFlat + " + " + nTerm + ")");
+                            }
+                            EmitLine(tempName + "[static_cast<std::size_t>(" + newFlat + ")] = __ret_old[static_cast<std::size_t>(" + oldFlat + ")];");
+                            for (std::size_t d = 0; d < ndim; ++d) {
+                                --indentLevel;
+                                EmitLine("}");
+                            }
                             --indentLevel;
                             EmitLine("}");
+                        } else {
+                            // PRESERVE or 1D RETAIN: simple resize (elements at same flat position preserved).
+                            EmitLine(tempName + ".resize(static_cast<std::size_t>(" + sizeStr + "), " + declaredType.CppTypeName() + "{});");
+                            emitLbSzUpdates(tempName, ndim);
                         }
-                        --indentLevel;
-                        EmitLine("}");
                     } else {
-                        // PRESERVE or 1D RETAIN: simple resize (elements at same flat position preserved).
-                        EmitLine(tempName + ".resize(static_cast<std::size_t>(" + sizeStr + "), " + declaredType.CppTypeName() + "{});");
+                        EmitLine(tempName + ".assign(static_cast<std::size_t>(" + sizeStr + "), " + declaredType.CppTypeName() + "{});");
                         emitLbSzUpdates(tempName, ndim);
                     }
-                } else {
-                    EmitLine(tempName + ".assign(static_cast<std::size_t>(" + sizeStr + "), " + declaredType.CppTypeName() + "{});");
-                    emitLbSzUpdates(tempName, ndim);
                 }
             }
         }
@@ -2814,7 +2835,44 @@ namespace QBC {
                     // x() with empty parens accesses the element at LBOUND (flat index 0).
                     return base + "[0]";
                 }
-                // Use runtime lb/sz companion variables for dynamic arrays to handle REDIM bound changes.
+                
+                // Check if this is a fixed array
+                if (arrayType.IsFixedArray()) {
+                    // Fixed array: use nested bracket syntax
+                    std::string result = base;
+                    for (std::size_t k = 0; k < call.args.size() && k < arrayType.dimensions.size(); ++k) {
+                        int64_t lower = arrayType.dimensions[k].lower;
+                        
+                        // Check if index is a literal (can do compile-time bounds check)
+                        if (auto *lit = dynamic_cast<const IntLiteralExpr *>(call.args[k].get())) {
+                            int64_t idxVal = lit->value;
+                            int64_t upper = arrayType.dimensions[k].upper;
+                            if (idxVal < lower || idxVal > upper) {
+                                // Emit a compile-time error via diagnostic
+                                sink.Error("Array index " + std::to_string(idxVal) + " out of bounds for dimension " + 
+                                           std::to_string(k) + " (expected " + std::to_string(lower) + " to " + 
+                                           std::to_string(upper) + ")", call.args[k]->location);
+                            }
+                            // Still emit the adjusted index
+                            std::string idxStr = std::to_string(idxVal - lower) + "LL";
+                            result += "[static_cast<std::size_t>(" + idxStr + ")]";
+                        } else {
+                            // Variable index: emit runtime bounds check
+                            std::string idxStr = GenExpr(*call.args[k]);
+                            int64_t upper = arrayType.dimensions[k].upper;
+                            if (lower != 0) {
+                                idxStr = "(" + idxStr + " - " + std::to_string(lower) + "LL)";
+                            }
+                            // Add assertion for runtime bounds check
+                            result += "[static_cast<std::size_t>(QBC::array_check(" + idxStr + ", " + 
+                                      std::to_string(upper - lower + 1) + "LL))]";
+                        }
+                    }
+                    return result;
+                }
+                
+                // Dynamic array: use runtime lb/sz companion variables.
+                // These are updated on every REDIM so index calculations stay correct across bound changes.
                 const std::size_t ndim = call.args.size();
                 if (ndim == 1) {
                     std::string idxStr = "static_cast<int64_t>(" + GenExpr(*call.args[0]) + ") - " + base + "__lb_0";
@@ -3297,10 +3355,46 @@ namespace QBC {
     }
 
     inline std::string CodeGenerator::GenIndex(const IndexExpr &idx) {
-        // Compute a row-major flat index expression for multi-dimensional arrays.
-        // dims[k] = {lower, upper} for each dimension; stride of each dim is the product of
-        // the sizes of all subsequent dimensions.  Single-dim case is a passthrough.
+        // For fixed arrays: use nested bracket syntax like arr[i][j][k].
+        // For dynamic arrays: use flat row-major indexing with runtime companion variables.
+
+        auto genNestedIndex = [&](const std::string &arrVar, const TypeRef &arrayType,
+                                   const std::vector<ExprPtr> &indices) -> std::string {
+            // Generate nested bracket syntax for fixed array: arr[i-lb0][j-lb1][k-lb2]
+            // Also add compile-time bounds checks for literal indices.
+            std::string result = arrVar;
+            for (std::size_t k = 0; k < indices.size() && k < arrayType.dimensions.size(); ++k) {
+                int64_t lower = arrayType.dimensions[k].lower;
+                int64_t upper = arrayType.dimensions[k].upper;
+                
+                // Check if index is a literal (can do compile-time bounds check)
+                if (auto *lit = dynamic_cast<const IntLiteralExpr *>(indices[k].get())) {
+                    int64_t idxVal = lit->value;
+                    if (idxVal < lower || idxVal > upper) {
+                        // Emit a compile-time error via diagnostic
+                        sink.Error("Array index " + std::to_string(idxVal) + " out of bounds for dimension " + 
+                                   std::to_string(k) + " (expected " + std::to_string(lower) + " to " + 
+                                   std::to_string(upper) + ")", lit->location);
+                    }
+                    // Still emit the adjusted index
+                    std::string idxStr = std::to_string(idxVal - lower) + "LL";
+                    result += "[static_cast<std::size_t>(" + idxStr + ")]";
+                } else {
+                    // Variable index: emit runtime bounds check
+                    std::string idxStr = GenExpr(*indices[k]);
+                    if (lower != 0) {
+                        idxStr = "(" + idxStr + " - " + std::to_string(lower) + "LL)";
+                    }
+                    // Add assertion for runtime bounds check
+                    result += "[static_cast<std::size_t>(QBC::array_check(" + idxStr + ", " + 
+                              std::to_string(upper - lower + 1) + "LL))]";
+                }
+            }
+            return result;
+        };
+
         auto genFlatIndex = [&](const std::vector<TypeRef::Dimension> &dims) -> std::string {
+            // Generate flat row-major index for dynamic arrays.
             // flat = (...((i0-lower0)*size1 + (i1-lower1))*size2 + ...)*sizeN + (iN-lowerN)
             std::string result;
             for (std::size_t k = 0; k < idx.indices.size(); ++k) {
@@ -3324,9 +3418,15 @@ namespace QBC {
             if (idx.indices.empty()) {
                 return GenExpr(*idx.object);
             }
-            // Use type dimension info for row-major indexing when available.
-            if (idx.object->type && idx.object->type->IsArray() && idx.indices.size() > 1) {
-                return GenExpr(*idx.object) + "[static_cast<size_t>(" + genFlatIndex(idx.object->type->dimensions) + ")]";
+            // Check if this is a fixed-size array (nested std::array)
+            if (idx.object->type && idx.object->type->IsArray()) {
+                if (idx.object->type->IsFixedArray()) {
+                    // Fixed array: use nested bracket syntax
+                    return genNestedIndex(GenExpr(*idx.object), *idx.object->type, idx.indices);
+                } else if (idx.indices.size() > 1) {
+                    // Dynamic array with multiple dimensions: use flat indexing
+                    return GenExpr(*idx.object) + "[static_cast<size_t>(" + genFlatIndex(idx.object->type->dimensions) + ")]";
+                }
             }
             // Single dimension or no type info: subtract lower bound if known.
             int64_t lower =
@@ -3347,8 +3447,17 @@ namespace QBC {
         const std::string arrVar = MangleVar(idx.name, arrayType);
         const std::size_t ndim = idx.indices.size();
 
-        // Use runtime lb/sz companion variables for named dynamic (std::vector) arrays.
+        // Check if this is a fixed array
+        const bool isFixed = arrayType.IsFixedArray();
+        
+        if (isFixed) {
+            // Fixed array: use nested bracket syntax
+            return genNestedIndex(arrVar, arrayType, idx.indices);
+        }
+
+        // Dynamic array: use runtime lb/sz companion variables.
         // These are updated on every REDIM so index calculations stay correct across bound changes.
+        
         if (ndim > 1) {
             // Multi-dim: flat index using runtime sz vars for stride and lb vars for offset.
             std::string flat;
