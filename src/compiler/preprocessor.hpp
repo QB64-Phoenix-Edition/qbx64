@@ -43,7 +43,7 @@ namespace QBC {
 
     struct PreprocessMetadata {
         FormatPolicy formatPolicy = FormatPolicy::Default;
-        bool defaultArraysDynamic = true;
+        bool defaultArraysDynamic = false;
         bool requireExplicitVariables = false;
         bool requireExplicitArrays = false;
         std::vector<EmbeddedAsset> embeddedAssets;
@@ -94,7 +94,7 @@ namespace QBC {
             if (arraysMode != defines.end()) {
                 metadata.defaultArraysDynamic = arraysMode->second != 0;
             } else {
-                metadata.defaultArraysDynamic = true;
+                metadata.defaultArraysDynamic = false;
             }
             auto explicitVars = defines.find("_EXPLICIT_");
             metadata.requireExplicitVariables = (explicitVars != defines.end()) && (explicitVars->second != 0);
@@ -166,7 +166,7 @@ namespace QBC {
 #endif
 
             defines["_DEBUG_"] = 0;
-            defines["_DEFAULT_ARRAYS_DYNAMIC_"] = 1;
+            defines["_DEFAULT_ARRAYS_DYNAMIC_"] = 0;
             defines["_ASSERTS_"] = 0;
             defines["_CONSOLE_"] = 0;
             defines["_SOCKETS_"] = 0;

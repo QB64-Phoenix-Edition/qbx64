@@ -11,8 +11,8 @@ Type TAsList
 End Type
 
 ReDim a(0 To 3) As Long
-ReDim x1(0) As TClassic
-ReDim x2(0) As TAsList
+ReDim x1(0 To 0) As TClassic
+ReDim x2(0 To 0) As TAsList
 
 If LBound(a) <> 0 Or UBound(a) <> 3 Then
     Print "FAIL 05_explicit_bounds_ignore_option_base1.bas: normal explicit bounds wrong"

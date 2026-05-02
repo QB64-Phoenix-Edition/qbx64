@@ -1,3 +1,4 @@
+$DYNAMIC
 DIM m(1 TO 2, 1 TO 3) AS INTEGER
 m(1, 1) = 11
 m(2, 3) = 23

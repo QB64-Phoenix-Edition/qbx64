@@ -405,7 +405,7 @@ namespace QBC {
         (void)isRedim;
         DimDecl decl;
         Token nameTok = Peek();
-        if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent) {
+        if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent || nameTok.kind == TokenKind::KwExtReserved) {
             decl.name = Advance().text;
         } else {
             sink.Error("expected variable name in DIM/REDIM", nameTok.location);
@@ -471,7 +471,7 @@ namespace QBC {
                 while (Check(TokenKind::Dot)) {
                     Advance(); // consume '.'
                     Token memberTok = Peek();
-                    if (memberTok.kind != TokenKind::Identifier && memberTok.kind != TokenKind::FunctionIdent) {
+                    if (memberTok.kind != TokenKind::Identifier && memberTok.kind != TokenKind::FunctionIdent && memberTok.kind != TokenKind::KwExtReserved) {
                         sink.Error("expected member name after '.' in REDIM", memberTok.location);
                         return decl;
                     }
@@ -514,10 +514,7 @@ namespace QBC {
             if (Match(TokenKind::LParen)) {
                 if (Check(TokenKind::RParen)) {
                     DimDecl::DimSpec spec;
-                    auto zero = std::make_unique<IntLiteralExpr>();
-                    zero->location = Peek().location;
-                    zero->value = 0;
-                    spec.upper = std::move(zero);
+                    spec.unspecified = true;
                     decl.dimensions.push_back(std::move(spec));
                 } else {
                     do {
@@ -596,10 +593,10 @@ namespace QBC {
                 for (char &ch : upper) {
                     ch = Util::ToUpper(ch);
                 }
-                if (upper == "_PRESERVE") {
+                if (upper == "_PRESERVE" || upper == "PRESERVE") {
                     Advance();
                     stmt->isPreserve = true;
-                } else if (upper == "_RETAIN") {
+                } else if (upper == "_RETAIN" || upper == "RETAIN") {
                     Advance();
                     stmt->isPreserve = true;
                     stmt->isRetain = true;
@@ -1202,8 +1199,12 @@ namespace QBC {
         auto stmt = std::make_unique<TypeDefStmt>();
         stmt->location = start.location;
 
-        Token nameTok = Expect(TokenKind::Identifier, "expected TYPE name");
-        stmt->name = nameTok.text;
+        Token nameTok = Peek();
+        if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent || nameTok.kind == TokenKind::KwExtReserved) {
+            stmt->name = Advance().text;
+        } else {
+            sink.Error("expected TYPE name", nameTok.location);
+        }
 
         // Helper: parse one array subscript list into a TypeField's dimensions.
         // Helper: extract integer constant from an expression (handles negative literals).
@@ -1252,7 +1253,7 @@ namespace QBC {
             if (Match(TokenKind::KwAs)) {
                 std::optional<TypeRef> sharedType = ParseTypeRef();
                 do {
-                    if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent)) {
+                    if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtReserved)) {
                         sink.Error("expected TYPE field name after AS type", Peek().location);
                         break;
                     }
@@ -1271,7 +1272,7 @@ namespace QBC {
                 continue;
             }
 
-            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent)) {
+            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtReserved)) {
                 sink.Error("expected TYPE field name", Peek().location);
                 SyncToNextStatement();
                 continue;
@@ -1804,7 +1805,7 @@ namespace QBC {
 
         do {
             Token nameTok = Peek();
-            if (nameTok.kind != TokenKind::Identifier && nameTok.kind != TokenKind::FunctionIdent) {
+            if (nameTok.kind != TokenKind::Identifier && nameTok.kind != TokenKind::FunctionIdent && nameTok.kind != TokenKind::KwExtReserved) {
                 sink.Error("expected array name in ERASE", nameTok.location);
                 break;
             }
@@ -2374,7 +2375,13 @@ namespace QBC {
                         index->name = var->name;
                         index->indices = std::move(args);
 
-                        Token memberTok = Expect(TokenKind::Identifier, "expected member name after '.'");
+                        Token memberTok = Peek();
+                        if (memberTok.kind == TokenKind::Identifier || memberTok.kind == TokenKind::FunctionIdent ||
+                            memberTok.kind == TokenKind::KwExtReserved) {
+                            Advance();
+                        } else {
+                            sink.Error("expected member name after '.'", memberTok.location);
+                        }
                         auto member = std::make_unique<MemberExpr>();
                         member->location = memberTok.location;
                         member->object = std::move(index);
@@ -2395,7 +2402,12 @@ namespace QBC {
             }
 
             if (Match(TokenKind::Dot)) {
-                Token memberTok = Expect(TokenKind::Identifier, "expected member name after '.'");
+                Token memberTok = Peek();
+                if (memberTok.kind == TokenKind::Identifier || memberTok.kind == TokenKind::FunctionIdent || memberTok.kind == TokenKind::KwExtReserved) {
+                    Advance();
+                } else {
+                    sink.Error("expected member name after '.'", memberTok.location);
+                }
                 auto member = std::make_unique<MemberExpr>();
                 member->location = memberTok.location;
                 member->object = std::move(base);

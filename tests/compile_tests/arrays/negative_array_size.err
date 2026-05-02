@@ -1,4 +1,1 @@
-
-Invalid array bounds
-Caused by (or after):REDIM A ( - 5 ) AS LONG
-LINE 2:REDIM a(-5) AS LONG
+negative_array_size.bas:2:9: error: Invalid array bounds: lower bound (0) exceeds upper bound (-5)

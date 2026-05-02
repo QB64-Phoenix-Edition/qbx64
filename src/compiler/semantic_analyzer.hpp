@@ -32,7 +32,7 @@
 namespace QBC {
 
     struct SemanticAnalyzerOptions {
-        bool defaultArraysDynamic = true;
+        bool defaultArraysDynamic = false;
         bool requireExplicitVariables = false;
         bool requireExplicitArrays = false;
     };
@@ -52,7 +52,7 @@ namespace QBC {
         TypeSystem &types;
         DefaultTypeTable defaults;
         int32_t optionBase = 0;
-        bool defaultArraysDynamic = true;
+        bool defaultArraysDynamic = false;
         bool requireExplicitVariables = false;
         bool requireExplicitArrays = false;
 
@@ -107,6 +107,7 @@ namespace QBC {
         void AnalyzeIndex(IndexExpr &idx);
         void AnalyzeMember(MemberExpr &mem);
         bool TryResolveLenTypeToken(std::string_view token, TypeRef &out) const;
+        [[nodiscard]] std::shared_ptr<TypeRef> ResolveIntrinsicCallType(std::string_view upper) const;
 
         struct ConstValue {
             bool isString = false;
@@ -256,8 +257,10 @@ namespace QBC {
                 types.RegisterUserType(std::move(info));
             }
         }
-        // Apply hoisted OPTION BASE to the analyzer's member variable
-        optionBase = hoistOptionBase;
+        // Hoisting uses OPTION BASE only to register TYPE layouts in source order.
+        // The main analysis pass must still start at QB's default and apply
+        // OPTION BASE only to later statements.
+        optionBase = 0;
     }
 
     inline void SemanticAnalyzer::AnalyzeStmt(Stmt &stmt) {
@@ -391,41 +394,38 @@ namespace QBC {
             if (!decl.dimensions.empty()) {
                 std::vector<TypeRef::Dimension> dims;
                 dims.reserve(decl.dimensions.size());
+                bool allBoundsKnown = true;
+                bool hasUnspecifiedBounds = false;
                 for (DimDecl::DimSpec &spec : decl.dimensions) {
                     int64_t lower = optionBase;
                     int64_t upper = 0;
                     bool lowerKnown = false;
                     bool upperKnown = false;
 
-                    // Helper: evaluate a simple constant expression (literal or unary minus of literal).
-                    auto tryEvalConstInt = [](const Expr *e, int64_t &out) -> bool {
+                    auto tryEvalConstInt = [this](const Expr *e, int64_t &out) -> bool {
                         if (!e) {
                             return false;
                         }
-                        if (auto *lit = dynamic_cast<const IntLiteralExpr *>(e)) {
-                            out = lit->value;
-                            return true;
+                        ConstValue value;
+                        if (!EvalConstExpr(*e, value) || value.isString || value.isFloat) {
+                            return false;
                         }
-                        if (auto *un = dynamic_cast<const UnaryExpr *>(e)) {
-                            if (un->op == TokenKind::Minus) {
-                                if (auto *lit = dynamic_cast<const IntLiteralExpr *>(un->operand.get())) {
-                                    out = -lit->value;
-                                    return true;
-                                }
-                            }
-                        }
-                        return false;
+                        out = value.isUnsigned ? static_cast<int64_t>(value.uintValue) : value.intValue;
+                        return true;
                     };
+
+                    if (spec.unspecified) {
+                        hasUnspecifiedBounds = true;
+                        allBoundsKnown = false;
+                        lower = optionBase;
+                        upper = static_cast<int64_t>(optionBase) - 1LL;
+                        dims.push_back(TypeRef::Dimension{lower, upper});
+                        continue;
+                    }
 
                     if (spec.lower.has_value() && spec.lower.value()) {
                         AnalyzeExpr(*spec.lower.value());
                         lowerKnown = tryEvalConstInt(spec.lower.value().get(), lower);
-                        if (!lowerKnown) {
-                            if (auto *lit = dynamic_cast<IntLiteralExpr *>(spec.lower.value().get())) {
-                                lower = lit->value;
-                                lowerKnown = true;
-                            }
-                        }
                     } else {
                         // Implicit lower bound: use optionBase
                         lower = optionBase;
@@ -434,40 +434,22 @@ namespace QBC {
                     if (spec.upper) {
                         AnalyzeExpr(*spec.upper);
                         upperKnown = tryEvalConstInt(spec.upper.get(), upper);
-                        if (!upperKnown) {
-                            if (auto *lit = dynamic_cast<IntLiteralExpr *>(spec.upper.get())) {
-                                upper = lit->value;
-                                upperKnown = true;
-                            }
-                        }
+                    } else {
+                        hasUnspecifiedBounds = true;
                     }
 
                     if (lowerKnown && upperKnown && upper < lower) {
-                        // For fixed arrays (when both bounds are known), this is always an error
-                        // For dynamic arrays with implicit lower, fall back to 0 only if OPTION BASE is 0
-                        if (!spec.lower.has_value() || !spec.lower.value()) {
-                            // Implicit lower bound: check if OPTION BASE > 0
-                            if (optionBase > 0) {
-                                // OPTION BASE is 1 or higher, so invalid bounds must error
-                                sink.Error("Invalid array bounds: lower bound (" + std::to_string(lower) + 
-                                         ") exceeds upper bound (" + std::to_string(upper) + ")", 
-                                         spec.upper ? spec.upper->location : dim.location);
-                            } else {
-                                // OPTION BASE is 0 (default): silently set lower=0 for compatibility
-                                lower = 0;
-                            }
-                        } else {
-                            // Explicit lower bound specified: error in all cases
-                            sink.Error("Invalid array bounds: lower bound (" + std::to_string(lower) + 
-                                     ") exceeds upper bound (" + std::to_string(upper) + ")", 
-                                     spec.upper ? spec.upper->location : dim.location);
-                        }
+                        sink.Error("Invalid array bounds: lower bound (" + std::to_string(lower) + ") exceeds upper bound (" + std::to_string(upper) + ")",
+                                   spec.upper ? spec.upper->location : dim.location);
                     }
 
+                    allBoundsKnown = allBoundsKnown && lowerKnown && upperKnown;
                     dims.push_back(TypeRef::Dimension{lower, upper});
                 }
-                type = types.MakeArray(type, std::move(dims));
+                const bool arrayDynamic = dim.isRedim || hasUnspecifiedBounds || !allBoundsKnown || (!decl.isStatic && defaultArraysDynamic);
+                type = types.MakeArray(type, std::move(dims), arrayDynamic);
             }
+            decl.resolvedType = type;
 
             if (dim.isRedim) {
                 Symbol *existing = symbols.Lookup(decl.name);
@@ -534,8 +516,10 @@ namespace QBC {
             } else {
                 Symbol symbol(decl.dimensions.empty() ? SymbolKind::Variable : SymbolKind::Array, decl.name, type, dim.location);
                 symbol.isStatic = decl.isStatic;
-                if (symbol.kind == SymbolKind::Array && !decl.isStatic && !defaultArraysDynamic) {
-                    symbol.isStatic = true;
+                if (symbol.kind == SymbolKind::Array) {
+                    const bool dynamicArray = type && type->IsArray() && type->dynamicArray;
+                    symbol.isDynamic = dynamicArray;
+                    symbol.isStatic = !dynamicArray;
                 }
                 symbol.isShared = decl.isShared;
                 if (!symbols.Declare(symbol)) {
@@ -722,6 +706,21 @@ namespace QBC {
             if (item.memberObject) {
                 // Deep member ERASE: analyze the chain expression to populate types.
                 AnalyzeExpr(*item.memberObject);
+                if (item.memberObject->type) {
+                    std::shared_ptr<TypeRef> objectType = item.memberObject->type;
+                    if (objectType->IsArray() && objectType->elementType) {
+                        objectType = objectType->elementType;
+                    }
+                    if (objectType->IsUserType()) {
+                        const UserTypeInfo *userType = types.FindUserType(objectType->userTypeName);
+                        const UserTypeField *field = userType ? userType->FindField(item.member) : nullptr;
+                        if (!field || !field->type || !field->type->IsArray()) {
+                            sink.Error("Undefined array passed to ERASE", eraseStmt.location);
+                        }
+                    } else {
+                        sink.Error("Undefined array passed to ERASE", eraseStmt.location);
+                    }
+                }
                 continue;
             }
             if (item.index) {
@@ -872,6 +871,9 @@ namespace QBC {
         for (TypeField &field : td.fields) {
             if (field.type.kind == TypeRef::Kind::Unknown) {
                 sink.Error("TYPE field missing type", td.location);
+            }
+            if (field.type.kind == TypeRef::Kind::UserType && field.type.userTypeName != "ANY" && !types.FindUserType(field.type.userTypeName)) {
+                sink.Error("Undefined type", td.location);
             }
             // Apply OPTION BASE to TYPE field array dimensions with implicit lower bound.
             for (TypeField::DimensionSpec &dim : field.dimensions) {
@@ -1158,6 +1160,16 @@ namespace QBC {
             return;
         }
 
+        if (upper == "LBOUND" || upper == "UBOUND") {
+            for (ExprPtr &arg : call.args) {
+                if (arg) {
+                    AnalyzeExpr(*arg);
+                }
+            }
+            call.type = BuiltinType::Long();
+            return;
+        }
+
         if (upper == "_OFFSET" && call.args.size() == 1) {
             AnalyzeExpr(*call.args[0]);
             call.type = BuiltinType::MakeBuiltin(TypeRef::Kind::UnsignedInteger64);
@@ -1216,6 +1228,11 @@ namespace QBC {
             return;
         }
 
+        if (std::shared_ptr<TypeRef> intrinsicType = ResolveIntrinsicCallType(upper)) {
+            call.type = intrinsicType;
+            return;
+        }
+
         if (Symbol *directSymbol = symbols.Lookup(call.name)) {
             if (directSymbol->kind == SymbolKind::Array) {
                 if (directSymbol->type && directSymbol->type->IsArray() && directSymbol->type->elementType) {
@@ -1247,7 +1264,64 @@ namespace QBC {
             call.type = symbol->type ? symbol->type : BuiltinType::Single();
             return;
         }
+        if (!call.args.empty()) {
+            if (requireExplicitArrays) {
+                sink.Error("Array must be declared (OPTION _EXPLICITARRAY)", call.location);
+                call.type = BuiltinType::Single();
+                return;
+            }
+
+            TypeRef implicitElem = *ResolveDefaultType(call.name);
+            auto elemType = types.Intern(implicitElem);
+            std::vector<TypeRef::Dimension> dims;
+            dims.push_back(TypeRef::Dimension{optionBase, 10});
+            auto arrayType = types.MakeArray(elemType, std::move(dims), defaultArraysDynamic);
+            Symbol implicit(SymbolKind::Array, call.name, arrayType, call.location);
+            implicit.isDynamic = defaultArraysDynamic;
+            implicit.isStatic = !defaultArraysDynamic;
+            implicit.isImplicit = true;
+            symbols.Declare(std::move(implicit));
+            call.type = elemType;
+            return;
+        }
         call.type = ResolveDefaultType(call.name);
+    }
+
+    inline std::shared_ptr<TypeRef> SemanticAnalyzer::ResolveIntrinsicCallType(std::string_view upper) const {
+        if (upper == "CHR$" || upper == "CHR" || upper == "LEFT$" || upper == "LEFT" || upper == "RIGHT$" || upper == "RIGHT" || upper == "SPACE$" ||
+            upper == "SPACE" || upper == "STR$" || upper == "STR" || upper == "UCASE$" || upper == "UCASE" || upper == "_TRIM$" || upper == "_TRIM" ||
+            upper == "STRING$" || upper == "STRING" || upper == "HEX$" || upper == "HEX" || upper == "MID$" || upper == "MID" || upper == "LTRIM$" ||
+            upper == "RTRIM$" || upper == "COMMAND$" || upper == "COMMAND" || upper == "_EMBEDDED$" || upper == "_READFILE" || upper == "_FILES" ||
+            upper == "_FILES$") {
+            return BuiltinType::String();
+        }
+
+        if (upper == "CINT") {
+            return BuiltinType::Integer();
+        }
+        if (upper == "EOF" || upper == "_FILEEXISTS" || upper == "_DIREXISTS") {
+            return BuiltinType::Integer();
+        }
+        if (upper == "ASC" || upper == "INSTR" || upper == "INSTR$" || upper == "_RGB32" || upper == "_NEWIMAGE" || upper == "_DEST" || upper == "_SOURCE" ||
+            upper == "_FREEIMAGE" || upper == "SCREEN" || upper == "_OPENHOST" || upper == "_OPENCLIENT" || upper == "_KEYDOWN" || upper == "_MOUSEBUTTON" ||
+            upper == "CLNG") {
+            return BuiltinType::Long();
+        }
+        if (upper == "LOF") {
+            return BuiltinType::MakeBuiltin(TypeRef::Kind::Integer64);
+        }
+        if (upper == "RND" || upper == "CSNG") {
+            return BuiltinType::Single();
+        }
+        if (upper == "VAL" || upper == "_PI" || upper == "_ACOS" || upper == "_ASIN" || upper == "_ARCSEC" || upper == "_ARCCOT" || upper == "_ARCCSC" ||
+            upper == "_SECH" || upper == "_CSCH" || upper == "_COTH" || upper == "COS" || upper == "SIN" || upper == "TAN" || upper == "LOG" ||
+            upper == "EXP" || upper == "ATN" || upper == "_D2R" || upper == "_D2G" || upper == "_R2D" || upper == "_R2G" || upper == "_G2D" ||
+            upper == "_G2R" || upper == "_SEC" || upper == "_CSC" || upper == "_COT" || upper == "SQR" || upper == "_ROOTOP" || upper == "ABS" ||
+            upper == "SGN" || upper == "CDBL" || upper == "INT" || upper == "FIX" || upper == "_ROUND" || upper == "_CEIL") {
+            return BuiltinType::Double();
+        }
+
+        return nullptr;
     }
 
     inline bool SemanticAnalyzer::TryResolveLenTypeToken(std::string_view token, TypeRef &out) const {
@@ -1311,6 +1385,9 @@ namespace QBC {
                 return;
             }
             if (idx.object->type->IsArray() && idx.object->type->elementType) {
+                if (!idx.indices.empty() && idx.indices.size() != idx.object->type->dimensions.size()) {
+                    sink.Error("Incorrect number of arguments", idx.location);
+                }
                 idx.type = idx.object->type->elementType;
             } else {
                 idx.type = idx.object->type;
@@ -1325,6 +1402,9 @@ namespace QBC {
         }
         if (Symbol *symbol = symbols.Lookup(idx.name)) {
             if (symbol->type && symbol->type->IsArray() && symbol->type->elementType) {
+                if (!idx.indices.empty() && idx.indices.size() != symbol->type->dimensions.size()) {
+                    sink.Error("Incorrect number of arguments", idx.location);
+                }
                 idx.type = symbol->type->elementType;
             } else {
                 idx.type = symbol->type;
@@ -1341,9 +1421,12 @@ namespace QBC {
         TypeRef implicitElem = *ResolveDefaultType(idx.name);
         auto elemType = types.Intern(implicitElem);
         std::vector<TypeRef::Dimension> dims;
-        dims.push_back(TypeRef::Dimension{0, 10});
-        auto arrayType = types.MakeArray(elemType, std::move(dims));
+        dims.push_back(TypeRef::Dimension{optionBase, 10});
+        auto arrayType = types.MakeArray(elemType, std::move(dims), defaultArraysDynamic);
         Symbol implicit(SymbolKind::Array, idx.name, arrayType, idx.location);
+        implicit.isDynamic = defaultArraysDynamic;
+        implicit.isStatic = !defaultArraysDynamic;
+        implicit.isImplicit = true;
         symbols.Declare(std::move(implicit));
         idx.type = elemType;
     }

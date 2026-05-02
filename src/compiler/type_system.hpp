@@ -98,7 +98,7 @@ namespace QBC {
         [[nodiscard]] const UserTypeInfo *FindUserType(std::string_view name) const;
 
         // Convenience: build an array TypeRef wrapping an element TypeRef.
-        std::shared_ptr<TypeRef> MakeArray(std::shared_ptr<TypeRef> elemType, std::vector<TypeRef::Dimension> dims);
+        std::shared_ptr<TypeRef> MakeArray(std::shared_ptr<TypeRef> elemType, std::vector<TypeRef::Dimension> dims, bool dynamicArray = false);
 
         // Infer the type of a literal token value.
         [[nodiscard]] std::shared_ptr<TypeRef> TypeOfLiteral(const Token &tok) const;
@@ -239,23 +239,12 @@ namespace QBC {
             if (!elementType) {
                 return "std::vector<int32_t>";
             }
-            
-            // Check if this is a fixed-size array (all dimensions have known bounds)
-            bool isFixed = !dimensions.empty();
-            for (const auto &dim : dimensions) {
-                // Both lower and upper must be valid (no sentinel values)
-                if (dim.lower > dim.upper && dim.upper < 0) {
-                    // Invalid bounds indicate uninitialized or invalid array
-                    isFixed = false;
-                    break;
-                }
-            }
-            
-            if (!isFixed || dimensions.empty()) {
+
+            if (!IsFixedArray()) {
                 // Dynamic array: use std::vector
                 return "std::vector<" + elementType->CppTypeName() + ">";
             }
-            
+
             // Fixed-size array: build nested std::array
             // Start with element type and wrap with std::array for each dimension
             // Build from last dimension inward for correct nesting order
@@ -427,6 +416,7 @@ namespace QBC {
         if (ref.elementType) {
             key += ":elem=" + TypeKey(*ref.elementType);
         }
+        key += ref.dynamicArray ? ":dynamic=1" : ":dynamic=0";
         for (const TypeRef::Dimension &dim : ref.dimensions) {
             key += ":" + std::to_string(dim.lower) + ":" + std::to_string(dim.upper);
         }
@@ -454,11 +444,12 @@ namespace QBC {
         return it == userTypes.end() ? nullptr : &it->second;
     }
 
-    inline std::shared_ptr<TypeRef> TypeSystem::MakeArray(std::shared_ptr<TypeRef> elemType, std::vector<TypeRef::Dimension> dims) {
+    inline std::shared_ptr<TypeRef> TypeSystem::MakeArray(std::shared_ptr<TypeRef> elemType, std::vector<TypeRef::Dimension> dims, bool dynamicArray) {
         TypeRef ref;
         ref.kind = TypeRef::Kind::Array;
         ref.elementType = std::move(elemType);
         ref.dimensions = std::move(dims);
+        ref.dynamicArray = dynamicArray;
         return Intern(ref);
     }
 

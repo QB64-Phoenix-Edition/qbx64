@@ -1,0 +1,1 @@
+array_option_base_implicit_zero_invalid.bas:2:7: error: Invalid array bounds: lower bound (1) exceeds upper bound (0)

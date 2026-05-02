@@ -6,7 +6,7 @@ Type T
     As Long a(3), b(1 To 4)
 End Type
 
-ReDim x(0) As T
+ReDim x(0 To 0) As T
 
 If LBound(x(0).a) <> 1 Or UBound(x(0).a) <> 3 Then
     Print "FAIL 04_option_base_explicit_bounds.bas: bounds of a are wrong"

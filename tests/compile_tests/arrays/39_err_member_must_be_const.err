@@ -1,4 +1,1 @@
-
-TYPE member array bounds must be constant
-Caused by (or after):
-LINE 5:ARRAY ( A ) AS LONG
+39_err_member_must_be_const.bas:5:8: error: TYPE array bounds must be integer literals

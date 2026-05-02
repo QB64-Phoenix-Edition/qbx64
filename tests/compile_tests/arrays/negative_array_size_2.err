@@ -1,4 +1,1 @@
-
-Invalid array bounds
-Caused by (or after):REDIM A ( 3 TO 1 ) AS LONG
-LINE 2:REDIM a(3 to 1) AS LONG
+negative_array_size_2.bas:2:14: error: Invalid array bounds: lower bound (3) exceeds upper bound (1)

@@ -1,3 +1,4 @@
+$DYNAMIC
 DIM a(2) AS INTEGER
 
 a(0) = 1

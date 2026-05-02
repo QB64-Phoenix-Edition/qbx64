@@ -67,6 +67,7 @@ namespace QBC {
         std::string fixedLengthName;          // For STRING * CONST / _BIT * CONST
         std::string userTypeName;             // For UserType
         std::shared_ptr<TypeRef> elementType; // For Array
+        bool dynamicArray = false;            // For Array: std::vector storage even when bounds are currently known
 
         struct Dimension {
             int64_t lower = 0;
@@ -84,7 +85,7 @@ namespace QBC {
 
         [[nodiscard]] bool IsFixedArray() const {
             // Fixed array: all dimensions have known bounds (not dynamic)
-            if (!IsArray() || dimensions.empty()) {
+            if (!IsArray() || dynamicArray || dimensions.empty()) {
                 return false;
             }
             // If we have valid dimensions with both lower and upper bounds, it's fixed
@@ -266,9 +267,11 @@ namespace QBC {
         struct DimSpec {
             std::optional<ExprPtr> lower;
             ExprPtr upper;
+            bool unspecified = false; // true for DIM a()
         };
 
         std::vector<DimSpec> dimensions;
+        std::shared_ptr<TypeRef> resolvedType; // Semantic-resolved scalar or array type for code generation.
         std::optional<ExprPtr> initializer; // DIM x = expr (non-array only)
         bool isShared = false;
         bool isStatic = false;

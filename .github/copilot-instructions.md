@@ -306,9 +306,14 @@ The compiler (`src/compiler/`) is a **header-only C++20 pipeline** plus a thin C
 
 | File | Responsibility |
 |---|---|
-| `token.hpp` | Token type enum and `Token` struct with source location |
+| `util.hpp` | Shared string/file utilities (`Util` namespace); no dependency on other compiler headers |
+| `version.hpp` | Compiler version constants (`VersionMajor`, `VersionMinor`, `VersionRevision`, `VersionString`) |
 | `source_location.hpp` | `SourceLocation` (file, line, col) |
+| `source_reader.hpp` | Reads and normalizes source files; handles file includes and tokenized/binary QB source formats |
+| `token.hpp` | Token type enum and `Token` struct with source location |
 | `lexer.hpp` | Hand-rolled lexer. No re2c, no generated tables. |
+| `preprocessor.hpp` | Handles `$IF`/`$IFDEF`/`$INCLUDE`/`$LET` metacommands; resolves conditional compilation before parsing |
+| `diagnostics.hpp` | `Diagnostic` struct, `DiagnosticSink` — structured error/warning output |
 | `ast.hpp` | AST node hierarchy: `Expr` and `Stmt` subtypes, `AstNode` base |
 | `parser.hpp` | Recursive-descent parser. No boost, no yacc/bison. |
 | `symbol_table.hpp` | `SymbolTable`, `Symbol`, `Scope` — type-safe, no raw maps of strings |
@@ -316,48 +321,51 @@ The compiler (`src/compiler/`) is a **header-only C++20 pipeline** plus a thin C
 | `semantic_analyzer.hpp` | Walks the AST, resolves symbols, type-checks, emits diagnostics |
 | `code_generator.hpp` | Traverses the type-annotated AST, emits valid C++20 source |
 | `formatter.hpp` | Pretty-prints BASIC source from AST (for IDE format-on-save) |
-| `diagnostics.hpp` | `Diagnostic` struct, `DiagnosticSink` — structured error/warning output |
 | `compiler.hpp` | Top-level `Compiler` class that owns all stages; primary include |
 
-### Public C API (`src/compiler/qbx64_api.hpp`)
+### Public C API (`src/compiler/qbc_api.hpp` + `src/compiler/qbc_api.bi`)
 
-This header defines the compiler service ABI consumed by the IDE side. The compiler implementation is header-only; no standalone compiler `.cpp` unit is required by IDE integration for compiler services. All strings are null-terminated C strings. All functions return 0 on success, non-zero on error.
+`qbc_api.hpp` defines the compiler service ABI consumed by the IDE side. The compiler implementation is header-only; no standalone compiler `.cpp` unit is required by IDE integration for compiler services. All strings are null-terminated C strings. Most functions return 0 on success, non-zero on error. `qbc_api.bi` provides the matching `DECLARE LIBRARY` bindings for the BASIC IDE.
 
 ```c
 // Initialize/teardown (call once)
-int  qbx64_init(void);
-void qbx64_shutdown(void);
+int  QBC_Initialize(void);
+void QBC_Shutdown(void);
 
 // Syntax check: source in memory → JSON diagnostics out
-int qbx64_check_syntax(const char* source, int sourceLen,
-                       char* diagOut, int diagOutMax);
+int QBC_CheckSyntax(const char* source, int sourceLen,
+                    char* diagOut, int diagOutMax);
 
 // Format source in memory → formatted source out
-int qbx64_format(const char* source, int sourceLen,
-                 char* out, int outMax);
+int QBC_Format(const char* source, int sourceLen,
+               char* outText, int outMax);
 
 // Compile a .bas file to a native executable
-int qbx64_compile_file(const char* inputPath, const char* outputPath,
-                       char* errOut, int errOutMax);
+int QBC_CompileFile(const char* inputPath, const char* outputPath,
+                    char* errOut, int errOutMax);
 
 // Get insert-mode completions at (line, col) in source
-int qbx64_complete(const char* source, int sourceLen,
-                   int line, int col,
-                   char* out, int outMax);
+int QBC_Complete(const char* source, int sourceLen,
+                 int lineNo, int colNo,
+                 char* outText, int outMax);
 
 // Get hover info / signature help at (line, col)
-int qbx64_hover(const char* source, int sourceLen,
-                int line, int col,
-                char* out, int outMax);
+int QBC_Hover(const char* source, int sourceLen,
+              int lineNo, int colNo,
+              char* outText, int outMax);
 ```
 
-The BASIC IDE consumes these services via `DECLARE LIBRARY` declarations:
+The BASIC IDE consumes these services via `DECLARE LIBRARY` — see `src/compiler/qbc_api.bi`:
 
 ```basic
-DECLARE LIBRARY "qbx64_compiler"
-    FUNCTION qbx64_init%()
-    SUB qbx64_check_syntax(source AS STRING, sourceLen AS LONG, diagOut AS STRING, diagOutMax AS LONG)
-    ...
+DECLARE LIBRARY "qbc_api"
+    FUNCTION QBC_Initialize& ()
+    SUB QBC_Shutdown ()
+    FUNCTION QBC_CheckSyntax& (source AS STRING, BYVAL sourceLen AS LONG, diagOut AS STRING, BYVAL diagOutMax AS LONG)
+    FUNCTION QBC_Format& (source AS STRING, BYVAL sourceLen AS LONG, outText AS STRING, BYVAL outMax AS LONG)
+    FUNCTION QBC_CompileFile& (inputPath AS STRING, outputPath AS STRING, errOut AS STRING, BYVAL errOutMax AS LONG)
+    FUNCTION QBC_Complete& (source AS STRING, BYVAL sourceLen AS LONG, BYVAL lineNo AS LONG, BYVAL colNo AS LONG, outText AS STRING, BYVAL outMax AS LONG)
+    FUNCTION QBC_Hover& (source AS STRING, BYVAL sourceLen AS LONG, BYVAL lineNo AS LONG, BYVAL colNo AS LONG, outText AS STRING, BYVAL outMax AS LONG)
 END DECLARE
 ```
 
@@ -382,7 +390,7 @@ The compiler pipeline in `src/compiler/*.hpp` is designed as a header-only libra
 
 - The IDE is BASIC, lives in `src/qbx64.bas` and `src/ide/`. It is now a **consumer** of the C++ compiler library via `DECLARE LIBRARY`.
 - The TUI in `src/ide/tui/` has been rewritten: no legacy PDS Toolbox code, adapts to window resizes, no B&W mode constraints.
-- IDE services (syntax highlighting, format-on-save, live diagnostics, build) all route through the `qbx64_api.hpp` C API.
+- IDE services (syntax highlighting, format-on-save, live diagnostics, build) all route through the `qbc_api.hpp` C API.
 
 ## Key Conventions
 
@@ -396,7 +404,7 @@ The compiler pipeline in `src/compiler/*.hpp` is designed as a header-only libra
   - **Types**: `CamelCase` (e.g., `CodeGenerator`, `AstNode`).
   - **Functions**: `CamelCase` (e.g., `ProcessFile()`, `Match()`).
   - **Variables**: `camelCase` (e.g., `current`, `tok`).
-  - **Constants**: `CamelCase` for static/global constants (e.g., `MaxDepth`), `UPPER_SNAKE_CASE` for macros.
+  - **Constants**: `CamelCase` for `constexpr` variables (e.g., `MaxDepth`); `camelBack` for non-constexpr `const` (e.g., `maxRetries`); global non-static constants use `camelBack` with `g_` prefix (e.g., `g_maxDepth`); `UPPER_SNAKE_CASE` for macros.
   - **Filenames**: `snake_case` matching the primary class (e.g., `semantic_analyzer.hpp`, `token.hpp`).
 - **C++ Standard Types (MANDATORY):**
   - **Always use `<cstdint>` types:** `int8_t`, `uint8_t`, `int16_t`, `uint16_t`, `int32_t`, `uint32_t`, `int64_t`, `uint64_t`, `uintptr_t`, `std::size_t`.
@@ -442,18 +450,16 @@ Track these in priority order. Remove entries when resolved.
 
 ### Phase 1 — C++ Compiler Foundation — HIGH PRIORITY
 
-1. **Move BASIC compiler to `src/compiler_basic/`**: Move all `.bi` files currently in `src/compiler/` into `src/compiler_basic/`. Update `src/qbx64.bas` `$INCLUDE` paths accordingly.
-2. **Scaffold `src/compiler/` C++20 structure**: Create empty, correctly-namespaced `.hpp` files for every pipeline stage (`token.hpp`, `source_location.hpp`, `lexer.hpp`, `ast.hpp`, `parser.hpp`, `symbol_table.hpp`, `type_system.hpp`, `semantic_analyzer.hpp`, `code_generator.hpp`, `formatter.hpp`, `diagnostics.hpp`, `compiler.hpp`) and the C API header (`qbx64_api.hpp`).
-3. **Implement `token.hpp` + `lexer.hpp`**: Hand-rolled lexer with no re2c dependency. Model the token set on `og/qbc/src/tokens.hh` but clean it up to our naming conventions.
-4. **Implement `ast.hpp`**: Clean expression and statement AST hierarchy. Study `og/qbc/src/expr.hh`, `og/qbc/src/stmt.hh` for coverage but rewrite to modern C++20 (`std::variant` or virtual dispatch).
-5. **Implement `parser.hpp`**: Recursive-descent parser. Study `og/qbc/src/parser_*.hh` for precedence and grammar reference — but write it clean, no boost-spirit idioms.
-6. **Implement `symbol_table.hpp` + `type_system.hpp`**: Clean rewrite from `og/qbc/src/symtables.hh` and `og/qbc/src/types.hh`.
-7. **Implement `semantic_analyzer.hpp`**: AST walk, symbol resolution, type checking, diagnostic emission.
-8. **Implement `code_generator.hpp`**: Emit C++20 targeting `libqbx64.a`. Model on `og/qbc/src/compile.cc` but adapt to our runtime API.
-9. **Implement `formatter.hpp`**: BASIC source pretty-printer for IDE format-on-save.
-10. **Implement `qbx64_api.hpp` integration surface**: Keep compiler service integration header-first and compatible with header-only pipeline consumption by the IDE.
-11. **CLI driver `qbc.cpp`**: Thin wrapper that calls `Compiler`, handles flags, invokes `$CXX` on emitted `.cpp`.
-12. **Update `Makefile`**: Add rules for C++ compiler build, shared lib, and update `make compiler` / `make all`.
+1. **Implement `token.hpp` + `lexer.hpp`**: Hand-rolled lexer with no re2c dependency. Model the token set on `og/qbc/src/tokens.hh` but clean it up to our naming conventions.
+2. **Implement `ast.hpp`**: Clean expression and statement AST hierarchy. Study `og/qbc/src/expr.hh`, `og/qbc/src/stmt.hh` for coverage but rewrite to modern C++20 (`std::variant` or virtual dispatch).
+3. **Implement `parser.hpp`**: Recursive-descent parser. Study `og/qbc/src/parser_*.hh` for precedence and grammar reference — but write it clean, no boost-spirit idioms.
+4. **Implement `symbol_table.hpp` + `type_system.hpp`**: Clean rewrite from `og/qbc/src/symtables.hh` and `og/qbc/src/types.hh`.
+5. **Implement `semantic_analyzer.hpp`**: AST walk, symbol resolution, type checking, diagnostic emission.
+6. **Implement `code_generator.hpp`**: Emit C++20 targeting `libqbx64.a`. Model on `og/qbc/src/compile.cc` but adapt to our runtime API.
+7. **Implement `formatter.hpp`**: BASIC source pretty-printer for IDE format-on-save.
+8. **Implement `qbc_api.hpp` + `qbc_api.bi` integration surface**: Keep compiler service integration header-first and compatible with header-only pipeline consumption by the IDE.
+9. **CLI driver `qbc.cpp`**: Thin wrapper that calls `Compiler`, handles flags, invokes `$CXX` on emitted `.cpp`.
+10. **Update `Makefile`**: Add rules for C++ compiler build, shared lib, and update `make compiler` / `make all`.
 
 ### Phase 2 — Runtime Language Coverage — MEDIUM PRIORITY
 
@@ -463,9 +469,9 @@ Track these in priority order. Remove entries when resolved.
 
 ### Phase 3 — IDE Integration — MEDIUM PRIORITY
 
-1. **Update BASIC IDE to use C API**: Replace in-process BASIC compiler calls in `src/ide/` with `DECLARE LIBRARY` calls to `qbx64_api.hpp` functions.
-2. **Live diagnostics via `qbx64_check_syntax`**: Wire `IDEBack_LiveSyntaxCheck` to the C API call.
-3. **Format-on-save via `qbx64_format`**: Wire IDE formatter action to the C API call.
+1. **Update BASIC IDE to use C API**: Replace in-process BASIC compiler calls in `src/ide/` with `DECLARE LIBRARY` bindings from `qbc_api.bi`.
+2. **Live diagnostics via `QBC_CheckSyntax`**: Wire `IDEBack_LiveSyntaxCheck` to the C API call.
+3. **Format-on-save via `QBC_Format`**: Wire IDE formatter action to the C API call.
 
 ### Phase 4 — Ultimate Test — HIGH PRIORITY (milestone gate)
 
@@ -473,7 +479,8 @@ Track these in priority order. Remove entries when resolved.
 
 ## Recently Completed (Latest Session)
 
- ✅ **Architecture Shift to C++ Compiler**: Defined qbc-based C++20 compiler as primary; BASIC compiler moved to `src/compiler_basic/` (temporary); header-only pipeline design with `extern "C"` API adopted.
+ ✅ **Architecture Shift to C++ Compiler**: Defined qbc-based C++20 compiler as primary; BASIC compiler `.bi` files removed from `src/compiler/`; header-only pipeline design with C API (`qbc_api.hpp`/`qbc_api.bi`) adopted.
+ ✅ **C++20 Compiler Scaffolded**: All pipeline headers in place in `src/compiler/`; C API surface defined in `qbc_api.hpp` with matching `qbc_api.bi` BASIC bindings.
  ✅ **Runtime Helper Functions (Batch 1)**: Implemented `array_check()` and `print_using*()` family.
  ✅ **Error Handling Alias**: Added `#define new_error var_int32_new_error`.
  ✅ **String Functions (Batch 2)**: Implemented `String::InStr()` and `func_spc()`.
