@@ -31,6 +31,7 @@
 #include <sstream>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace QBC {
@@ -69,6 +70,12 @@ namespace QBC {
         int32_t nextErrorHandlerId = 1;
         std::unordered_map<int32_t, std::vector<const Stmt *>> errorHandlerBlocks;
         bool inErrorHandlerThunk = false;
+        // Tracks which handler IDs came from ON _LOCAL ERROR (vs plain ON ERROR).
+        std::unordered_set<int32_t> localHandlerIds;
+        // Per-procedure flag: true once we have emitted a LocalErrorScope guard in the current
+        // SUB/FUNCTION body. Reset at the start of each GenSubDef / GenFunctionDef call.
+        bool localErrGuardEmittedInProc = false;
+        int32_t localErrGuardCounter = 0; // unique suffix for guard variable names
         std::string sourcePath;
 
         // ── Output helpers ────────────────────────────────────────────────────────
@@ -102,6 +109,7 @@ namespace QBC {
         void CollectErrorHandlerIdsFromStmt(const Stmt &stmt);
         void BuildErrorHandlerBlocks(const TranslationUnit &tu);
         void EmitErrorHandlerThunks();
+        bool ProcBodyHasLocalError(const Stmt *body) const;
 
         // ── Statement code gen ────────────────────────────────────────────────────
         void GenStmt(const Stmt &stmt);
@@ -889,14 +897,55 @@ namespace QBC {
     inline void CodeGenerator::BuildErrorHandlerBlocks(const TranslationUnit &tu) {
         errorHandlerBlocks.clear();
 
-        std::unordered_map<std::string, std::size_t> labelIndex;
-        for (std::size_t i = 0; i < tu.statements.size(); ++i) {
-            const StmtPtr &stmt = tu.statements[i];
-            if (!stmt) {
+        // ── Label index: maps each label name to its statement list and index within it ──
+        // We use a struct so we can handle both module-level and in-procedure labels.
+        struct LabelLoc {
+            const std::vector<StmtPtr> *stmts;
+            std::size_t index;
+        };
+        std::unordered_map<std::string, LabelLoc> labelIndex;
+
+        // Helper: scan a statement list for LabelStmt entries.
+        std::function<void(const std::vector<StmtPtr> &)> scanForLabels;
+        scanForLabels = [&](const std::vector<StmtPtr> &stmts) {
+            for (std::size_t i = 0; i < stmts.size(); ++i) {
+                const StmtPtr &stmt = stmts[i];
+                if (!stmt) {
+                    continue;
+                }
+                if (auto *label = dynamic_cast<const LabelStmt *>(stmt.get())) {
+                    // Module-level labels take priority; don't overwrite with a procedure-local label.
+                    if (labelIndex.find(label->label) == labelIndex.end()) {
+                        labelIndex[label->label] = {&stmts, i};
+                    }
+                }
+            }
+        };
+
+        // Scan module-level first (highest priority for non-local handlers).
+        scanForLabels(tu.statements);
+
+        // Then scan inside every SUB/FUNCTION body for _LOCAL handler labels.
+        for (const StmtPtr &topStmt : tu.statements) {
+            if (!topStmt) {
                 continue;
             }
-            if (auto *label = dynamic_cast<const LabelStmt *>(stmt.get())) {
-                labelIndex[label->label] = i;
+            const std::vector<StmtPtr> *body = nullptr;
+            if (auto *sub = dynamic_cast<const SubDefStmt *>(topStmt.get())) {
+                if (sub->body) {
+                    if (auto *blk = dynamic_cast<const BlockStmt *>(sub->body.get())) {
+                        body = &blk->body;
+                    }
+                }
+            } else if (auto *fn = dynamic_cast<const FunctionDefStmt *>(topStmt.get())) {
+                if (fn->body) {
+                    if (auto *blk = dynamic_cast<const BlockStmt *>(fn->body.get())) {
+                        body = &blk->body;
+                    }
+                }
+            }
+            if (body) {
+                scanForLabels(*body);
             }
         }
 
@@ -908,10 +957,11 @@ namespace QBC {
                 continue;
             }
 
-            std::size_t start = it->second + 1;
+            const std::vector<StmtPtr> &stmts = *it->second.stmts;
+            std::size_t start = it->second.index + 1;
             std::vector<const Stmt *> block;
-            for (std::size_t i = start; i < tu.statements.size(); ++i) {
-                const StmtPtr &stmt = tu.statements[i];
+            for (std::size_t i = start; i < stmts.size(); ++i) {
+                const StmtPtr &stmt = stmts[i];
                 if (!stmt) {
                     continue;
                 }
@@ -929,6 +979,43 @@ namespace QBC {
                 errorHandlerBlocks[handlerId] = std::move(block);
             }
         }
+    }
+
+    // Recursively checks whether a procedure body (Stmt tree) contains any OnErrorStmt with isLocal=true.
+    inline bool CodeGenerator::ProcBodyHasLocalError(const Stmt *body) const {
+        if (!body) {
+            return false;
+        }
+        if (auto *oe = dynamic_cast<const OnErrorStmt *>(body)) {
+            return oe->isLocal;
+        }
+        if (auto *blk = dynamic_cast<const BlockStmt *>(body)) {
+            for (const StmtPtr &s : blk->body) {
+                if (s && ProcBodyHasLocalError(s.get())) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        // Check any child statements (IF/WHILE/FOR/etc. bodies).
+        if (auto *ifst = dynamic_cast<const IfStmt *>(body)) {
+            for (const IfBranch &branch : ifst->branches) {
+                if (ProcBodyHasLocalError(branch.body.get())) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        if (auto *wh = dynamic_cast<const WhileStmt *>(body)) {
+            return ProcBodyHasLocalError(wh->body.get());
+        }
+        if (auto *fl = dynamic_cast<const ForStmt *>(body)) {
+            return ProcBodyHasLocalError(fl->body.get());
+        }
+        if (auto *dl = dynamic_cast<const DoLoopStmt *>(body)) {
+            return ProcBodyHasLocalError(dl->body.get());
+        }
+        return false;
     }
 
     inline void CodeGenerator::EmitErrorHandlerThunks() {
@@ -1033,6 +1120,8 @@ namespace QBC {
             GenFunctionDef(*func);
         } else if (dynamic_cast<const SystemStmt *>(&stmt) || dynamic_cast<const EndStmt *>(&stmt)) {
             EmitLine("QBC::sub_end();");
+        } else if (auto *ex = dynamic_cast<const ExitStmt *>(&stmt)) {
+            GenExit(*ex);
         }
 
         if (!inErrorHandlerThunk && stmtId != 0 && !dynamic_cast<const OnErrorStmt *>(&stmt) && !dynamic_cast<const ResumeStmt *>(&stmt)) {
@@ -1679,8 +1768,14 @@ namespace QBC {
         EmitLine("void " + subName + "(" + signature.str() + ") {");
         ++indentLevel;
         stmtIdCounter = 0;
+        localErrGuardEmittedInProc = false;
         EmitLine("void* __qbc_error_retry_target = nullptr;");
         EmitLine("void* __qbc_error_next_target = nullptr;");
+        if (ProcBodyHasLocalError(sub.body.get())) {
+            EmitLine("QBC::LocalErrorScope __qbc_local_err_guard_" + std::to_string(++localErrGuardCounter) +
+                     "{QBC::var_int32_error_goto_line};");
+            localErrGuardEmittedInProc = true;
+        }
         subStack.push_back(&sub);
         constInlineScopes.push_back(constInlineScopes.back());
         if (sub.body) {
@@ -1727,8 +1822,14 @@ namespace QBC {
         EmitLine(returnType + (func.returnByRef ? " &" : " ") + funcName + "(" + signature.str() + ") {");
         ++indentLevel;
         stmtIdCounter = 0;
+        localErrGuardEmittedInProc = false;
         EmitLine("void* __qbc_error_retry_target = nullptr;");
         EmitLine("void* __qbc_error_next_target = nullptr;");
+        if (ProcBodyHasLocalError(func.body.get())) {
+            EmitLine("QBC::LocalErrorScope __qbc_local_err_guard_" + std::to_string(++localErrGuardCounter) +
+                     "{QBC::var_int32_error_goto_line};");
+            localErrGuardEmittedInProc = true;
+        }
         functionStack.push_back(&func);
         constInlineScopes.push_back(constInlineScopes.back());
         if (func.returnByRef) {
@@ -2498,17 +2599,41 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenOnError(const OnErrorStmt &oe) {
+        // ON _LOCAL ERROR semantics (PDS 7.1): the guard is only meaningful inside a procedure.
+        // At module level it behaves like plain ON ERROR (no RAII auto-restore).
+        // The guard itself is emitted proactively at the procedure entry by GenSubDef/GenFunctionDef
+        // (via ProcBodyHasLocalError pre-scan), so the lambda below is a no-op in the common path.
+        const bool inProc = !subStack.empty() || !functionStack.empty();
+        auto emitLocalGuard = [&]() {
+            if (oe.isLocal && inProc && !localErrGuardEmittedInProc) {
+                // This branch is a safety net; normally the guard is pre-emitted by GenSubDef/GenFunctionDef.
+                EmitLine("QBC::LocalErrorScope __qbc_local_err_guard_" + std::to_string(++localErrGuardCounter) +
+                         "{QBC::var_int32_error_goto_line};");
+                localErrGuardEmittedInProc = true;
+            }
+        };
+
         switch (oe.mode) {
         case OnErrorStmt::Mode::Disable:
+            emitLocalGuard();
             EmitLine("QBC::var_int32_error_goto_line = 0;");
-            EmitLine("while (!QBC::var_stack_error_handler_history.empty()) { QBC::var_stack_error_handler_history.pop(); }");
+            // For plain ON ERROR GOTO 0 also clear the handler history stack.
+            // For ON _LOCAL ERROR GOTO 0 inside a procedure we do NOT clear the stack.
+            if (!oe.isLocal || !inProc) {
+                EmitLine("while (!QBC::var_stack_error_handler_history.empty()) { QBC::var_stack_error_handler_history.pop(); }");
+            }
             break;
         case OnErrorStmt::Mode::ResumeNext:
+            emitLocalGuard();
             EmitLine("QBC::var_int32_error_goto_line = -1;");
             break;
         case OnErrorStmt::Mode::GotoLabel:
             if (oe.label.has_value()) {
                 int32_t handlerId = EnsureErrorHandlerId(oe.label.value());
+                if (oe.isLocal) {
+                    localHandlerIds.insert(handlerId);
+                    emitLocalGuard();
+                }
                 EmitLine("QBC::var_int32_error_goto_line = " + std::to_string(handlerId) + ";");
             }
             break;

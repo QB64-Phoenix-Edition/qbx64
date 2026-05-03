@@ -42,12 +42,15 @@ namespace QBC {
         Lexer lexer;
         DiagnosticSink &sink;
 
-        Token current; // The current (most-recently-consumed) token
-        Token peeked;  // Look-ahead (filled on first Peek())
+        Token current;  // The current (most-recently-consumed) token
+        Token peeked;   // Look-ahead (filled on first Peek())
         bool hasPeek = false;
+        Token peeked2;  // Second look-ahead (filled on first Peek2())
+        bool hasPeek2 = false;
 
         // ── Token management ──────────────────────────────────────────────────────
         Token Peek();
+        Token Peek2(); // Second look-ahead: the token after Peek()
         Token Advance();
         bool Check(TokenKind kind);
         bool Match(TokenKind kind);
@@ -165,10 +168,30 @@ namespace QBC {
         return peeked;
     }
 
+    inline Token Parser::Peek2() {
+        // Ensure the first lookahead is filled.
+        if (!hasPeek) {
+            peeked = lexer.NextToken();
+            hasPeek = true;
+        }
+        // Fill the second lookahead from the lexer.
+        if (!hasPeek2) {
+            peeked2 = lexer.NextToken();
+            hasPeek2 = true;
+        }
+        return peeked2;
+    }
+
     inline Token Parser::Advance() {
         if (hasPeek) {
             current = peeked;
-            hasPeek = false;
+            // Shift second lookahead down if present.
+            if (hasPeek2) {
+                peeked = peeked2;
+                hasPeek2 = false;
+            } else {
+                hasPeek = false;
+            }
         } else {
             current = lexer.NextToken();
         }
@@ -1556,10 +1579,38 @@ namespace QBC {
             return false;
         };
 
-        // ON ERROR ...
+        // ON _LOCAL ERROR ... — QBX64 extension (PDS 7.1 compatibility).
+        // _LOCAL scopes the handler to the current procedure and allows the label to be
+        // inside the same SUB/FUNCTION. The handler is automatically restored on procedure exit.
+        // Use 2-token lookahead so that a variable named _LOCAL in ON expr GOTO is not misidentified.
+        bool consumedLocal = false;
+        if ((Check(TokenKind::KwExtReserved) || Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent))) {
+            std::string maybeLocal = Peek().text;
+            for (char &ch : maybeLocal) {
+                ch = Util::ToUpper(ch);
+            }
+            if (maybeLocal == "_LOCAL") {
+                Token ahead = Peek2();
+                bool nextIsError = (ahead.kind == TokenKind::KwError) ||
+                                   ((ahead.kind == TokenKind::Identifier || ahead.kind == TokenKind::FunctionIdent) && [&] {
+                                       std::string up = ahead.text;
+                                       for (char &ch : up) {
+                                           ch = Util::ToUpper(ch);
+                                       }
+                                       return up == "ERROR";
+                                   }());
+                if (nextIsError) {
+                    Advance(); // consume _LOCAL
+                    consumedLocal = true;
+                }
+            }
+        }
+
+        // ON ERROR ... (and ON LOCAL ERROR ...)
         if (Match(TokenKind::KwError) || matchKeywordToken("ERROR")) {
             auto stmt = std::make_unique<OnErrorStmt>();
             stmt->location = start.location;
+            stmt->isLocal = consumedLocal;
 
             if (Match(TokenKind::KwGoto)) {
                 if (Check(TokenKind::IntegerLiteral) && Peek().text == "0") {

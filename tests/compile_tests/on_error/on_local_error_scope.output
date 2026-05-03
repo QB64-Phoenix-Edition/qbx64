@@ -1,0 +1,7 @@
+before TestSub call
+inside TestSub before error
+localHandler caught err= 7 
+inside TestSub after error, err= 7 
+after TestSub call
+moduleHandler caught err= 5 
+after module error, err= 5 

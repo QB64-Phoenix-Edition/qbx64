@@ -497,4 +497,24 @@ namespace QBC {
         return func__errormessage(code);
     }
 
+    // RAII guard used by ON _LOCAL ERROR codegen.
+    // Saves the active error handler ID on construction; restores it on destruction (procedure exit).
+    // This implements the PDS 7.1 "local error handler" scoping rule: the handler is automatically
+    // disabled when the procedure that installed it returns.
+    struct LocalErrorScope final {
+        int32_t savedHandler;
+
+        explicit LocalErrorScope(int32_t h) noexcept : savedHandler(h) {}
+
+        ~LocalErrorScope() noexcept {
+            var_int32_error_goto_line = savedHandler;
+        }
+
+        // Non-copyable, non-movable — tied to the stack frame.
+        LocalErrorScope(const LocalErrorScope &) = delete;
+        LocalErrorScope &operator=(const LocalErrorScope &) = delete;
+        LocalErrorScope(LocalErrorScope &&) = delete;
+        LocalErrorScope &operator=(LocalErrorScope &&) = delete;
+    };
+
 } // namespace QBC

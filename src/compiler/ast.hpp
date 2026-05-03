@@ -700,8 +700,12 @@ namespace QBC {
 
         // ON ERROR GOTO label / ON ERROR RESUME NEXT / ON ERROR GOTO _NEWHANDLER label
         // / ON ERROR GOTO _LASTHANDLER / ON ERROR GOTO 0
+        // ON _LOCAL ERROR ... variants set isLocal = true (QBX64 extension, PDS 7.1 compatibility):
+        //   - handler label may be inside the same SUB/FUNCTION
+        //   - handler is automatically restored when the procedure exits (RAII)
         Mode mode = Mode::GotoLabel;
         std::optional<std::string> label;
+        bool isLocal = false;
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "OnError";

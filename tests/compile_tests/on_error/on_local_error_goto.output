@@ -1,0 +1,4 @@
+before error
+localHandler called, err= 9 
+after error, err= 9 
+handler cleared

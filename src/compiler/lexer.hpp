@@ -1068,6 +1068,7 @@ namespace QBC {
             {"_LOGMINLEVEL", TokenKind::KwExtReserved},
             {"_LOGTRACE", TokenKind::KwExtReserved},
             {"_LOGWARN", TokenKind::KwExtReserved},
+            {"_LOCAL", TokenKind::KwExtReserved},
             {"_MAPTRIANGLE", TokenKind::KwExtReserved},
             {"_MAPUNICODE", TokenKind::KwExtReserved},
             {"_MAX", TokenKind::KwExtReserved},
