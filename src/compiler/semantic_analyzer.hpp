@@ -86,6 +86,7 @@ namespace QBC {
         void AnalyzeLabel(LabelStmt &label);
         void AnalyzeGoto(GotoStmt &gt);
         void AnalyzeOnGoto(OnGotoStmt &onGoto);
+        void AnalyzeOnError(OnErrorStmt &onError);
         void AnalyzeOpen(OpenStmt &open);
         void AnalyzeClose(CloseStmt &close);
         void AnalyzeAssign(AssignStmt &assign);
@@ -290,6 +291,8 @@ namespace QBC {
             AnalyzeGoto(*gt);
         } else if (auto *onGoto = dynamic_cast<OnGotoStmt *>(&stmt)) {
             AnalyzeOnGoto(*onGoto);
+        } else if (auto *onError = dynamic_cast<OnErrorStmt *>(&stmt)) {
+            AnalyzeOnError(*onError);
         } else if (auto *ifStmt = dynamic_cast<IfStmt *>(&stmt)) {
             AnalyzeIf(*ifStmt);
         } else if (auto *selectStmt = dynamic_cast<SelectStmt *>(&stmt)) {
@@ -754,6 +757,32 @@ namespace QBC {
         }
         for (const std::string &target : onGoto.targets) {
             RegisterJumpTarget(target, onGoto.location);
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeOnError(OnErrorStmt &onError) {
+        if (onError.isLocal && !inSub && !inFunction) {
+            sink.Error("ON _LOCAL ERROR is only valid inside a SUB or FUNCTION", onError.location);
+        }
+
+        if ((onError.mode == OnErrorStmt::Mode::GotoLabel || onError.mode == OnErrorStmt::Mode::NewHandler) && onError.label.has_value()) {
+            if (onError.isLocal || (!inSub && !inFunction)) {
+                RegisterJumpTarget(onError.label.value(), onError.location);
+                return;
+            }
+
+            if (labelContexts.empty()) {
+                return;
+            }
+
+            std::string canonical = CanonicalLabel(onError.label.value());
+            if (canonical.empty()) {
+                sink.Error("invalid label target", onError.location);
+                return;
+            }
+
+            // Plain ON ERROR inside a SUB/FUNCTION still targets the module-level handler model.
+            labelContexts.front().referenced.emplace_back(canonical, onError.location);
         }
     }
 
