@@ -79,7 +79,7 @@ namespace QBC {
     // Array bounds checking helper
     inline int64_t array_check(int64_t index, int64_t size) {
         if (index < 0 || index >= size) {
-            Error::Instance().NewError() = 9; // Subscript out of range
+            Error::Instance().NewError() = Error::Code::SubscriptOutOfRange;
         }
         return index;
     }

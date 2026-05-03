@@ -7,7 +7,7 @@
 namespace QBC {
     class Error {
       public:
-        enum class Code : int16_t {
+        enum Code : int16_t {
             NoError = 0,
             NextWithoutFor = 1,
             SyntaxError = 2,
@@ -504,24 +504,78 @@ namespace QBC {
         std::stack<int32_t> handlerHistory;
     };
 
-    // Backward-compatibility variable declarations for generated code.
-    // These are defined in qbx_error.cpp as references to singleton members.
-    // Generated code uses them as: QBC::var_int32_error_goto_line = 1;
-    extern int32_t &var_int32_error_goto_line;
-    extern int32_t &var_int32_error_handling;
-    extern int32_t &var_int32_error_err;
-    extern int32_t &var_int32_error_retry;
-    extern std::stack<int32_t> &var_stack_error_handler_history;
+    inline int32_t GetErrorGotoLine() noexcept {
+        return Error::Instance().GetGotoLine();
+    }
 
-    inline bool is_error_pending() noexcept {
+    inline void SetErrorGotoLine(int32_t line) noexcept {
+        Error::Instance().GotoLine() = line;
+    }
+
+    inline bool IsErrorHandling() noexcept {
+        return Error::Instance().HandlingFlag() != 0;
+    }
+
+    inline void SetErrorHandling(bool handling) noexcept {
+        Error::Instance().HandlingFlag() = handling ? 1 : 0;
+    }
+
+    inline int32_t GetErrorErr() noexcept {
+        return static_cast<int32_t>(Error::Instance().ErrorErr());
+    }
+
+    inline void SetErrorErr(int32_t code) noexcept {
+        Error::Instance().ErrorErr() = static_cast<Error::Code>(code);
+    }
+
+    inline int32_t ConsumePendingError() noexcept {
+        Error &error = Error::Instance();
+        auto code = static_cast<int32_t>(error.NewError());
+        error.NewError() = Error::Code::NoError;
+        return code;
+    }
+
+    inline void PushErrorHandlerHistory(int32_t handlerId) {
+        Error::Instance().HandlerHistory().push(handlerId);
+    }
+
+    inline bool HasErrorHandlerHistory() noexcept {
+        return !Error::Instance().HandlerHistory().empty();
+    }
+
+    inline int32_t PeekErrorHandlerHistory() noexcept {
+        if (Error::Instance().HandlerHistory().empty()) {
+            return 0;
+        }
+
+        return Error::Instance().HandlerHistory().top();
+    }
+
+    inline bool PopErrorHandlerHistory(int32_t &handlerId) noexcept {
+        if (Error::Instance().HandlerHistory().empty()) {
+            return false;
+        }
+
+        handlerId = Error::Instance().HandlerHistory().top();
+        Error::Instance().HandlerHistory().pop();
+        return true;
+    }
+
+    inline void ClearErrorHandlerHistory() noexcept {
+        while (!Error::Instance().HandlerHistory().empty()) {
+            Error::Instance().HandlerHistory().pop();
+        }
+    }
+
+    inline bool IsErrorPending() noexcept {
         return Error::Instance().IsPending();
     }
 
-    inline void set_error_context(int32_t sourceLine, const char *includedSourceFile, const char *mainSourceFile) {
+    inline void SetErrorContext(int32_t sourceLine, const char *includedSourceFile, const char *mainSourceFile) {
         Error::Instance().SetLineInfo(sourceLine, includedSourceFile, mainSourceFile);
     }
 
-    [[noreturn]] void abort_unhandled_error();
+    [[noreturn]] void AbortUnhandledError();
 
     inline void sub_error(int32_t code) {
         Error::Instance().SetCode(static_cast<Error::Code>(code));
@@ -573,6 +627,8 @@ namespace QBC {
     /// disabled when the procedure that installed it returns.
     struct LocalErrorScope final {
         int32_t savedHandler;
+
+        LocalErrorScope() noexcept : savedHandler(Error::Instance().GetGotoLine()) {}
 
         explicit LocalErrorScope(int32_t h) noexcept : savedHandler(h) {}
 
