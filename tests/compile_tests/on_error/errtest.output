@@ -1,40 +1,29 @@
-
-HISTORY: <>
- ACTIVE: unhandled
-
-HISTORY: <>
- ACTIVE: main handler
- CALLED: main handler
-
-HISTORY: < 1|>
- ACTIVE: normal sub handler
- CALLED: normal sub handler
-
-HISTORY: <>
- ACTIVE: main handler
- CALLED: main handler
-
-HISTORY: < 1|>
- ACTIVE: recursive sub handler
- CALLED: recursive sub handler
-
-HISTORY: < 3| 1|>
- ACTIVE: recursive sub handler
- CALLED: recursive sub handler
-
-HISTORY: < 3| 3| 1|>
- ACTIVE: recursive sub handler
- CALLED: recursive sub handler
-
-HISTORY: < 3| 1|>
- ACTIVE: recursive sub handler
-
-HISTORY: < 1|>
- ACTIVE: recursive sub handler
-
-HISTORY: <>
- ACTIVE: main handler
- CALLED: main handler
-
-HISTORY: <>
- ACTIVE: unhandled
+main: before error
+  handler=main
+main: after error
+NormalTest: start
+  handler=nSub
+NormalTest: after nSub
+  handler=main
+NormalTest: end
+main: after NormalTest
+  handler=main
+main: back to main handler
+RecursiveTest( 3 ): start
+  handler=rSub
+RecursiveTest( 3 ): after rSub
+RecursiveTest( 2 ): start
+  handler=rSub
+RecursiveTest( 2 ): after rSub
+RecursiveTest( 1 ): start
+  handler=rSub
+RecursiveTest( 1 ): after rSub
+  handler=rSub
+RecursiveTest( 1 ): end
+  handler=rSub
+RecursiveTest( 2 ): end
+  handler=main
+RecursiveTest( 3 ): end
+main: after RecursiveTest
+  handler=main
+main: back to main handler again

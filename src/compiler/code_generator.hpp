@@ -633,7 +633,7 @@ namespace QBC {
                     if (cSymbolLookupName == "geterrorgotoline") {
                         EmitLine("return static_cast<" + returnType + ">(QBC::var_int32_error_goto_line);");
                     } else if (cSymbolLookupName == "geterrorhistory") {
-                        EmitLine("return QBC::var_string_error_handler_history;");
+                        EmitLine("return static_cast<" + returnType + ">(!QBC::var_stack_error_handler_history.empty() ? QBC::var_stack_error_handler_history.top() : 0);");
                     } else {
                         EmitLine("return {};");
                     }
@@ -2501,7 +2501,7 @@ namespace QBC {
         switch (oe.mode) {
         case OnErrorStmt::Mode::Disable:
             EmitLine("QBC::var_int32_error_goto_line = 0;");
-            EmitLine("QBC::var_string_error_handler_history = QBC::String(\"\");");
+            EmitLine("while (!QBC::var_stack_error_handler_history.empty()) { QBC::var_stack_error_handler_history.pop(); }");
             break;
         case OnErrorStmt::Mode::ResumeNext:
             EmitLine("QBC::var_int32_error_goto_line = -1;");
@@ -2515,31 +2515,21 @@ namespace QBC {
         case OnErrorStmt::Mode::NewHandler:
             if (oe.label.has_value()) {
                 int32_t handlerId = EnsureErrorHandlerId(oe.label.value());
-                EmitLine("QBC::var_string_error_handler_history = QBC::String::Str(static_cast<double>(QBC::var_int32_error_goto_line)) + QBC::String(\"|\") + "
-                         "QBC::var_string_error_handler_history;");
+                EmitLine("QBC::var_stack_error_handler_history.push(QBC::var_int32_error_goto_line);");
                 EmitLine("QBC::var_int32_error_goto_line = " + std::to_string(handlerId) + ";");
             }
             break;
         case OnErrorStmt::Mode::LastHandler:
-            EmitLine("{");
+            EmitLine("if (!QBC::var_stack_error_handler_history.empty()) {");
             {
                 IndentGuard guard(*this);
-                EmitLine("std::string __qbc_hist = QBC::var_string_error_handler_history.Data();");
-                EmitLine("std::size_t __qbc_sep = __qbc_hist.find('|');");
-                EmitLine("if (__qbc_sep == std::string::npos) {");
-                {
-                    IndentGuard guard2(*this);
-                    EmitLine("QBC::var_int32_error_goto_line = 0;");
-                    EmitLine("QBC::var_string_error_handler_history = QBC::String(\"\");");
-                }
-                EmitLine("} else {");
-                {
-                    IndentGuard guard2(*this);
-                    EmitLine("QBC::String __qbc_head(__qbc_hist.substr(0, __qbc_sep));");
-                    EmitLine("QBC::var_int32_error_goto_line = static_cast<int32_t>(QBC::String::Val(__qbc_head));");
-                    EmitLine("QBC::var_string_error_handler_history = QBC::String(__qbc_hist.substr(__qbc_sep + 1));");
-                }
-                EmitLine("}");
+                EmitLine("QBC::var_int32_error_goto_line = QBC::var_stack_error_handler_history.top();");
+                EmitLine("QBC::var_stack_error_handler_history.pop();");
+            }
+            EmitLine("} else {");
+            {
+                IndentGuard guard(*this);
+                EmitLine("QBC::var_int32_error_goto_line = 0;");
             }
             EmitLine("}");
             break;

@@ -14,7 +14,7 @@ namespace QBC {
     int32_t var_int32_error_incl_line = 0;
     String var_string_error_file = String();
     String var_string_error_incl_file = String();
-    String var_string_error_handler_history = String();
+    std::stack<int32_t> var_stack_error_handler_history;
 
     [[noreturn]] void abort_unhandled_error() {
         int32_t code = CurrentErrorCode();

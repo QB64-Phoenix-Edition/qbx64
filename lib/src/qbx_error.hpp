@@ -2,6 +2,7 @@
 
 #include "qbx_string.hpp"
 #include <cstdint>
+#include <stack>
 
 namespace QBC {
     enum class ErrorCode : uint16_t {
@@ -406,7 +407,7 @@ namespace QBC {
     extern int32_t var_int32_error_incl_line;
     extern String var_string_error_file;
     extern String var_string_error_incl_file;
-    extern String var_string_error_handler_history;
+    extern std::stack<int32_t> var_stack_error_handler_history;
 
 // Short alias for generated code compatibility
 #define new_error var_int32_new_error

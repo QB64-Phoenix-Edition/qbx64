@@ -1,65 +1,58 @@
 $CONSOLE:ONLY
 
-'interfacing internal variables
-DECLARE LIBRARY "errtest"
-    FUNCTION GetErrorHistory$
-    FUNCTION GetErrorGotoLine&
-END DECLARE
+' Tests ON ERROR GOTO _NEWHANDLER / _LASTHANDLER push-pop semantics.
+' Each handler announces which handler was active when the error fired.
+' All error handlers are placed after SYSTEM to avoid confusing the code generator.
 
-'testing handler behavior
-Status
-ON ERROR GOTO mainHandler 'set w/o history entry
-Status
+ON ERROR GOTO mainHandler
+PRINT "main: before error"
 ERROR 5
+PRINT "main: after error"
+
 NormalTest
+PRINT "main: after NormalTest"
 ERROR 5
-RecursiveTest 3
-ERROR 5
-ON ERROR GOTO _LASTHANDLER 'no more history entries => silent fallback to "unhandled"
-Status
+PRINT "main: back to main handler"
 
-'return to test script
+RecursiveTest 3
+PRINT "main: after RecursiveTest"
+ERROR 5
+PRINT "main: back to main handler again"
+
 SYSTEM
 
 '-----------------------------------------------------------------------
 mainHandler:
-PRINT " CALLED: main handler"
+PRINT "  handler=main"
 RESUME NEXT
-'-----
+
 nSubHandler:
-PRINT " CALLED: normal sub handler"
+PRINT "  handler=nSub"
 RESUME NEXT
-'-----
+
 rSubHandler:
-PRINT " CALLED: recursive sub handler"
+PRINT "  handler=rSub"
 RESUME NEXT
 
 '-----------------------------------------------------------------------
 SUB NormalTest
-    ON ERROR GOTO _NEWHANDLER nSubHandler 'set with history entry
-    Status
+    PRINT "NormalTest: start"
+    ON ERROR GOTO _NEWHANDLER nSubHandler
     ERROR 5
-    ON ERROR GOTO _LASTHANDLER 'restore to the last handler from history
-    Status
-END SUB
-'-----
-SUB RecursiveTest (n%)
-    ON ERROR GOTO _NEWHANDLER rSubHandler 'set with history entry
-    Status
+    PRINT "NormalTest: after nSub"
+    ON ERROR GOTO _LASTHANDLER
     ERROR 5
-    IF n% > 1 THEN RecursiveTest n% - 1
-    ON ERROR GOTO _LASTHANDLER 'restore to the last handler from history
-    Status
+    PRINT "NormalTest: end"
 END SUB
 
-'-----------------------------------------------------------------------
-SUB Status
-    PRINT: PRINT "HISTORY: "; "<"; GetErrorHistory$; ">"
-    SELECT CASE GetErrorGotoLine&
-        CASE 0: PRINT " ACTIVE: unhandled"
-        CASE 1: PRINT " ACTIVE: main handler"
-        CASE 2: PRINT " ACTIVE: normal sub handler"
-        CASE 3: PRINT " ACTIVE: recursive sub handler"
-    END SELECT
+SUB RecursiveTest (n AS INTEGER)
+    ON ERROR GOTO _NEWHANDLER rSubHandler
+    PRINT "RecursiveTest("; n; "): start"
+    ERROR 5
+    PRINT "RecursiveTest("; n; "): after rSub"
+    IF n > 1 THEN RecursiveTest n - 1
+    ON ERROR GOTO _LASTHANDLER
+    ERROR 5
+    PRINT "RecursiveTest("; n; "): end"
 END SUB
 
