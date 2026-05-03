@@ -641,7 +641,8 @@ namespace QBC {
                     if (cSymbolLookupName == "geterrorgotoline") {
                         EmitLine("return static_cast<" + returnType + ">(QBC::var_int32_error_goto_line);");
                     } else if (cSymbolLookupName == "geterrorhistory") {
-                        EmitLine("return static_cast<" + returnType + ">(!QBC::var_stack_error_handler_history.empty() ? QBC::var_stack_error_handler_history.top() : 0);");
+                        EmitLine("return static_cast<" + returnType +
+                                 ">(!QBC::var_stack_error_handler_history.empty() ? QBC::var_stack_error_handler_history.top() : 0);");
                     } else {
                         EmitLine("return {};");
                     }
@@ -760,8 +761,8 @@ namespace QBC {
                      EscapeCppStringLiteral(mainFile) + "\");");
             EmitLine("if (QBC::var_int32_error_goto_line == 0) { QBC::abort_unhandled_error(); }");
             EmitLine("QBC::var_int32_error_handling = 1;");
-            EmitLine("QBC::var_int32_error_err = QBC::new_error;");
-            EmitLine("QBC::new_error = 0;");
+            EmitLine("QBC::var_int32_error_err = QBC::Error::Instance().NewError();");
+            EmitLine("QBC::Error::Instance().NewError() = 0;");
             EmitLine("__qbc_error_retry_target = &&__qbc_stmt_" + std::to_string(stmtId) + ";");
             EmitLine("__qbc_error_next_target = &&__qbc_stmt_" + std::to_string(stmtId + 1) + ";");
             EmitLine("if (QBC::var_int32_error_goto_line == -1) {");
@@ -903,6 +904,7 @@ namespace QBC {
             const std::vector<StmtPtr> *stmts;
             std::size_t index;
         };
+
         std::unordered_map<std::string, LabelLoc> labelIndex;
 
         // Helper: scan a statement list for LabelStmt entries.
@@ -1772,8 +1774,7 @@ namespace QBC {
         EmitLine("void* __qbc_error_retry_target = nullptr;");
         EmitLine("void* __qbc_error_next_target = nullptr;");
         if (ProcBodyHasLocalError(sub.body.get())) {
-            EmitLine("QBC::LocalErrorScope __qbc_local_err_guard_" + std::to_string(++localErrGuardCounter) +
-                     "{QBC::var_int32_error_goto_line};");
+            EmitLine("QBC::LocalErrorScope __qbc_local_err_guard_" + std::to_string(++localErrGuardCounter) + "{QBC::var_int32_error_goto_line};");
             localErrGuardEmittedInProc = true;
         }
         subStack.push_back(&sub);
@@ -1826,8 +1827,7 @@ namespace QBC {
         EmitLine("void* __qbc_error_retry_target = nullptr;");
         EmitLine("void* __qbc_error_next_target = nullptr;");
         if (ProcBodyHasLocalError(func.body.get())) {
-            EmitLine("QBC::LocalErrorScope __qbc_local_err_guard_" + std::to_string(++localErrGuardCounter) +
-                     "{QBC::var_int32_error_goto_line};");
+            EmitLine("QBC::LocalErrorScope __qbc_local_err_guard_" + std::to_string(++localErrGuardCounter) + "{QBC::var_int32_error_goto_line};");
             localErrGuardEmittedInProc = true;
         }
         functionStack.push_back(&func);
@@ -2607,8 +2607,7 @@ namespace QBC {
         auto emitLocalGuard = [&]() {
             if (oe.isLocal && inProc && !localErrGuardEmittedInProc) {
                 // This branch is a safety net; normally the guard is pre-emitted by GenSubDef/GenFunctionDef.
-                EmitLine("QBC::LocalErrorScope __qbc_local_err_guard_" + std::to_string(++localErrGuardCounter) +
-                         "{QBC::var_int32_error_goto_line};");
+                EmitLine("QBC::LocalErrorScope __qbc_local_err_guard_" + std::to_string(++localErrGuardCounter) + "{QBC::var_int32_error_goto_line};");
                 localErrGuardEmittedInProc = true;
             }
         };

@@ -2,8 +2,9 @@ Checks: >
   modernize-*, -modernize-use-std-print, -modernize-use-trailing-return-type,
   performance-*, readability-*, -readability-function-cognitive-complexity,
   -readability-magic-numbers, -readability-identifier-length, bugprone-*,
-  -bugprone-easily-swappable-parameters, portability-*,
-  -portability-avoid-pragma-once, clang-diagnostic-*, clang-analyzer-*
+  -bugprone-easily-swappable-parameters, -bugprone-reserved-identifier,
+  portability-*, -portability-avoid-pragma-once, clang-diagnostic-*,
+  clang-analyzer-*
 
 WarningsAsErrors: ""
 HeaderFilterRegex: ".*"

@@ -4,22 +4,18 @@
 
 namespace QBC {
 
-    int32_t var_int32_new_error = 0;
-    int32_t var_int32_error_occurred = 0;
-    int32_t var_int32_error_goto_line = 0;
-    int32_t var_int32_error_handling = 0;
-    int32_t var_int32_error_err = 0;
-    int32_t var_int32_error_retry = 0;
-    int32_t var_int32_error_line = 0;
-    int32_t var_int32_error_incl_line = 0;
-    String var_string_error_file = String();
-    String var_string_error_incl_file = String();
-    std::stack<int32_t> var_stack_error_handler_history;
+    // Global reference variables for backward compatibility with generated code.
+    // Generated code accesses error state via QBC::var_int32_error_* as variables.
+    int32_t &var_int32_error_goto_line = Error::Instance().GotoLine();       // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
+    int32_t &var_int32_error_handling = Error::Instance().HandlingFlag();    // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
+    int32_t &var_int32_error_err = Error::Instance().ErrorErr();             // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
+    int32_t &var_int32_error_retry = Error::Instance().RetryFlag();          // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
+    std::stack<int32_t> &var_stack_error_handler_history = Error::Instance().HandlerHistory(); // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
 
     [[noreturn]] void abort_unhandled_error() {
-        int32_t code = CurrentErrorCode();
-        TraceLog(LOG_ERROR, "Runtime: unhandled BASIC error %d (%s) at line %d", code, GetErrorMessage(static_cast<ErrorCode>(static_cast<uint16_t>(code))),
-                 var_int32_error_line);
+        int32_t code = Error::Instance().GetCode();
+        const char *message = Error::GetMessage(static_cast<Error::Code>(code));
+        TraceLog(LOG_ERROR, "Runtime: unhandled BASIC error %d (%s) at line %d", code, message, Error::Instance().GetErrorLine());
         std::exit(99);
     }
 
