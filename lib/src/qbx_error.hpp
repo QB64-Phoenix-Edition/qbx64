@@ -4,7 +4,7 @@
 
 namespace QBC {
     enum class ErrorCode : uint16_t {
-        None = 0,
+        NoError = 0,
         NextWithoutFor = 1,
         SyntaxError = 2,
         ReturnWithoutGoSub = 3,
@@ -25,35 +25,19 @@ namespace QBC {
         FunctionNotDefined = 18,
         NoResume = 19,
         ResumeWithoutError = 20,
-        UnprintableError = 21,
         MissingOperand = 22,
         LineBufferOverflow = 23,
         DeviceTimeout = 24,
         DeviceFault = 25,
         ForWithoutNext = 26,
         OutOfPaper = 27,
-        UnprintableError28 = 28,
         WhileWithoutWend = 29,
         WendWithoutWhile = 30,
-        UnprintableError31 = 31,
-        UnprintableError32 = 32,
         DuplicateLabel = 33,
-        UnprintableError34 = 34,
         SubprogramNotDefined = 35,
-        UnprintableError36 = 36,
         ArgumentCountMismatch = 37,
         ArrayNotDefined = 38,
-        UnprintableError39 = 39,
         VariableRequired = 40,
-        UnprintableError41 = 41,
-        UnprintableError42 = 42,
-        UnprintableError43 = 43,
-        UnprintableError44 = 44,
-        UnprintableError45 = 45,
-        UnprintableError46 = 46,
-        UnprintableError47 = 47,
-        UnprintableError48 = 48,
-        UnprintableError49 = 49,
         FieldOverflow = 50,
         InternalError = 51,
         BadFileNameOrNumber = 52,
@@ -68,6 +52,7 @@ namespace QBC {
         InputPastEndOfFile = 62,
         BadRecordNumber = 63,
         BadFileName = 64,
+        DirectStatementInFile = 66,
         TooManyFiles = 67,
         DeviceUnavailable = 68,
         CommunicationBufferOverflow = 69,
@@ -78,46 +63,331 @@ namespace QBC {
         RenameAcrossDisks = 74,
         PathFileAccessError = 75,
         PathNotFound = 76,
+        FeatureRemoved = 80,
+        InvalidName = 81,
+        TableNotFound = 82,
+        IndexNotFound = 83,
+        InvalidColumn = 84,
+        NoCurrentRecord = 85,
+        DuplicateValueForUniqueIndex = 86,
+        InvalidOperationOnNullIndex = 87,
+        DatabaseNeedsRepair = 88,
+        InsufficientISAMBuffers = 89,
         OutOfStackSpace = 256,
-        OutOfMemoryFatal = 257,
         InvalidHandle = 258,
         CannotFindDynamicLibraryFile = 259,
-        FunctionNotFoundInDynamicLibrary = 260,
-        FunctionNotFoundInDynamicLibrary261 = 261,
-        GlCommandOutsideSubGlScope = 270,
-        EndSystemInSubGlScope = 271,
+        NoTimerAvailable = 260,
+        FunctionNotFoundInDynamicLibrary = 261,
+        GLCommandCalledOutsideOfSubGLsScope = 270,
+        EndSystemCalledWithinSubGLsScope = 271,
+        InvalidWhenFormsAreShowing = 272,
         MemoryRegionOutOfRange = 300,
         InvalidSize = 301,
         SourceMemoryRegionOutOfRange = 302,
         DestinationMemoryRegionOutOfRange = 303,
-        BothMemoryRegionsOutOfRange = 304,
-        SourceMemoryFreed = 305,
-        DestinationMemoryFreed = 306,
+        SourceAndDestinationMemoryRegionsOutOfRange = 304,
+        SourceMemoryHasBeenFreed = 305,
+        DestinationMemoryHasBeenFreed = 306,
         MemoryAlreadyFreed = 307,
         MemoryHasBeenFreed = 308,
         MemoryNotInitialized = 309,
         SourceMemoryNotInitialized = 310,
         DestinationMemoryNotInitialized = 311,
-        BothMemoryNotInitialized = 312,
-        BothMemoryFreed = 313,
+        SourceAndDestinationMemoryNotInitialized = 312,
+        SourceAndDestinationMemoryHaveBeenFreed = 313,
         AssertFailed = 314,
-        AssertFailedWithDescription = 315,
-        OutOfMemoryFatal502 = 502,
-        OutOfMemoryFatal503 = 503,
-        OutOfMemoryFatal504 = 504,
-        OutOfMemoryFatal505 = 505,
-        OutOfMemoryFatal506 = 506,
-        OutOfMemoryFatal507 = 507,
-        OutOfMemoryFatal508 = 508,
-        OutOfMemoryFatal509 = 509,
-        OutOfMemoryFatal510 = 510,
-        OutOfMemoryFatal511 = 511,
-        OutOfMemoryFatal512 = 512,
-        OutOfMemoryFatal513 = 513,
-        OutOfMemoryFatal514 = 514,
-        OutOfMemoryFatal515 = 515,
-        OutOfMemoryFatal516 = 516,
-        OutOfMemoryFatal517 = 517,
-        OutOfMemoryFatal518 = 518
+        AssertFailedCheckConsoleForDescription = 315,
+        ControlArrayElementDoesNotExist = 340,
+        InvalidObjectArrayIndex = 341,
+        NotEnoughRoomToAllocateControlArray = 342,
+        ObjectNotAnArray = 343,
+        MustSpecifyIndexForObjectArray = 344,
+        ReachedLimitCannotCreateAnyMoreControlsForThisForm = 345,
+        ObjectAlreadyLoaded = 360,
+        CantLoadOrUnloadThisObject = 361,
+        CantUnloadControlsCreatedAtDesignTime = 362,
+        ObjectWasUnloaded = 364,
+        UnableToUnloadWithinThisContext = 365,
+        InvalidPropertyValue = 380,
+        InvalidPropertyArrayIndex = 381,
+        PropertyCantBeSetAtRunTime = 382,
+        PropertyIsReadonly = 383,
+        PropertyCantBeModifiedWhenFormIsMinimizedOrMaximized = 384,
+        MustSpecifyIndexWhenUsingPropertyArray = 385,
+        PropertyNotAvailableAtRunTime = 386,
+        PropertyCantBeSetOnThisControl = 387,
+        FormAlreadyDisplayedCantShowFormModally = 400,
+        CantShowNonModalFormWhenModalFormIsDisplayed = 401,
+        MustCloseOrHideTopmostModalFormFirst = 402,
+        MDIFormCannotBeShownModally = 403,
+        PropertyCantBeModifiedOnMDIForm = 410,
+        InvalidObjectReference = 420,
+        MethodNotApplicableForThisObject = 421,
+        PropertyNotFound = 422,
+        PropertyOrControlNotFound = 423,
+        ObjectRequired = 424,
+        InvalidObjectUse = 425,
+        NoCurrentlyActiveControl = 430,
+        NoCurrentlyActiveForm = 431,
+        CantCreateAutoredrawImage = 480
     };
-}
+
+    constexpr const char *GetErrorMessage(ErrorCode code) noexcept {
+        switch (code) {
+        case ErrorCode::NoError:
+            return "No error";
+        case ErrorCode::NextWithoutFor:
+            return "NEXT without FOR";
+        case ErrorCode::SyntaxError:
+            return "Syntax error";
+        case ErrorCode::ReturnWithoutGoSub:
+            return "RETURN without GOSUB";
+        case ErrorCode::OutOfData:
+            return "Out of DATA";
+        case ErrorCode::IllegalFunctionCall:
+            return "Illegal function call";
+        case ErrorCode::Overflow:
+            return "Overflow";
+        case ErrorCode::OutOfMemory:
+            return "Out of memory";
+        case ErrorCode::LabelNotDefined:
+            return "Label not defined";
+        case ErrorCode::SubscriptOutOfRange:
+            return "Subscript out of range";
+        case ErrorCode::DuplicateDefinition:
+            return "Duplicate definition";
+        case ErrorCode::DivisionByZero:
+            return "Division by zero";
+        case ErrorCode::IllegalInDirectMode:
+            return "Illegal in direct mode";
+        case ErrorCode::TypeMismatch:
+            return "Type mismatch";
+        case ErrorCode::OutOfStringSpace:
+            return "Out of string space";
+        case ErrorCode::StringTooLong:
+            return "String too long";
+        case ErrorCode::StringFormulaTooComplex:
+            return "String formula too complex";
+        case ErrorCode::CannotContinue:
+            return "Cannot continue";
+        case ErrorCode::FunctionNotDefined:
+            return "Function not defined";
+        case ErrorCode::NoResume:
+            return "No RESUME";
+        case ErrorCode::ResumeWithoutError:
+            return "RESUME without error";
+        case ErrorCode::MissingOperand:
+            return "Missing operand";
+        case ErrorCode::LineBufferOverflow:
+            return "Line buffer overflow";
+        case ErrorCode::DeviceTimeout:
+            return "Device timeout";
+        case ErrorCode::DeviceFault:
+            return "Device fault";
+        case ErrorCode::ForWithoutNext:
+            return "FOR without NEXT";
+        case ErrorCode::OutOfPaper:
+            return "Out of paper";
+        case ErrorCode::WhileWithoutWend:
+            return "WHILE without WEND";
+        case ErrorCode::WendWithoutWhile:
+            return "WEND without WHILE";
+        case ErrorCode::DuplicateLabel:
+            return "Duplicate label";
+        case ErrorCode::SubprogramNotDefined:
+            return "Subprogram not defined";
+        case ErrorCode::ArgumentCountMismatch:
+            return "Argument-count mismatch";
+        case ErrorCode::ArrayNotDefined:
+            return "Array not defined";
+        case ErrorCode::VariableRequired:
+            return "Variable required";
+        case ErrorCode::FieldOverflow:
+            return "FIELD overflow";
+        case ErrorCode::InternalError:
+            return "Internal error";
+        case ErrorCode::BadFileNameOrNumber:
+            return "Bad file name or number";
+        case ErrorCode::FileNotFound:
+            return "File not found";
+        case ErrorCode::BadFileMode:
+            return "Bad file mode";
+        case ErrorCode::FileAlreadyOpen:
+            return "File already open";
+        case ErrorCode::FieldStatementActive:
+            return "FIELD statement active";
+        case ErrorCode::DeviceIoError:
+            return "Device I/O error";
+        case ErrorCode::FileAlreadyExists:
+            return "File already exists";
+        case ErrorCode::BadRecordLength:
+            return "Bad record length";
+        case ErrorCode::DiskFull:
+            return "Disk full";
+        case ErrorCode::InputPastEndOfFile:
+            return "Input past end of file";
+        case ErrorCode::BadRecordNumber:
+            return "Bad record number";
+        case ErrorCode::BadFileName:
+            return "Bad file name";
+        case ErrorCode::DirectStatementInFile:
+            return "Direct statement in file";
+        case ErrorCode::TooManyFiles:
+            return "Too many files";
+        case ErrorCode::DeviceUnavailable:
+            return "Device unavailable";
+        case ErrorCode::CommunicationBufferOverflow:
+            return "Communication-buffer overflow";
+        case ErrorCode::PermissionDenied:
+            return "Permission denied";
+        case ErrorCode::DiskNotReady:
+            return "Disk not ready";
+        case ErrorCode::DiskMediaError:
+            return "Disk-media error";
+        case ErrorCode::FeatureUnavailable:
+            return "Feature unavailable";
+        case ErrorCode::RenameAcrossDisks:
+            return "Rename across disks";
+        case ErrorCode::PathFileAccessError:
+            return "Path/File access error";
+        case ErrorCode::PathNotFound:
+            return "Path not found";
+        case ErrorCode::FeatureRemoved:
+            return "Feature removed";
+        case ErrorCode::InvalidName:
+            return "Invalid name";
+        case ErrorCode::TableNotFound:
+            return "Table not found";
+        case ErrorCode::IndexNotFound:
+            return "Index not found";
+        case ErrorCode::InvalidColumn:
+            return "Invalid column";
+        case ErrorCode::NoCurrentRecord:
+            return "No current record";
+        case ErrorCode::DuplicateValueForUniqueIndex:
+            return "Duplicate value for unique index";
+        case ErrorCode::InvalidOperationOnNullIndex:
+            return "Invalid operation on NULL index";
+        case ErrorCode::DatabaseNeedsRepair:
+            return "Database needs repair";
+        case ErrorCode::InsufficientISAMBuffers:
+            return "Insufficient ISAM buffers";
+        case ErrorCode::OutOfStackSpace:
+            return "Out of stack space";
+        case ErrorCode::InvalidHandle:
+            return "Invalid handle";
+        case ErrorCode::CannotFindDynamicLibraryFile:
+            return "Cannot find dynamic library file";
+        case ErrorCode::NoTimerAvailable:
+            return "No timer available";
+        case ErrorCode::FunctionNotFoundInDynamicLibrary:
+            return "Function not found in dynamic library";
+        case ErrorCode::GLCommandCalledOutsideOfSubGLsScope:
+            return "_GL command called outside of SUB _GL's scope";
+        case ErrorCode::EndSystemCalledWithinSubGLsScope:
+            return "END/SYSTEM called within SUB _GL's scope";
+        case ErrorCode::InvalidWhenFormsAreShowing:
+            return "Invalid when forms are showing";
+        case ErrorCode::MemoryRegionOutOfRange:
+            return "Memory region out of range";
+        case ErrorCode::InvalidSize:
+            return "Invalid size";
+        case ErrorCode::SourceMemoryRegionOutOfRange:
+            return "Source memory region out of range";
+        case ErrorCode::DestinationMemoryRegionOutOfRange:
+            return "Destination memory region out of range";
+        case ErrorCode::SourceAndDestinationMemoryRegionsOutOfRange:
+            return "Source and destination memory regions out of range";
+        case ErrorCode::SourceMemoryHasBeenFreed:
+            return "Source memory has been freed";
+        case ErrorCode::DestinationMemoryHasBeenFreed:
+            return "Destination memory has been freed";
+        case ErrorCode::MemoryAlreadyFreed:
+            return "Memory already freed";
+        case ErrorCode::MemoryHasBeenFreed:
+            return "Memory has been freed";
+        case ErrorCode::MemoryNotInitialized:
+            return "Memory not initialized";
+        case ErrorCode::SourceMemoryNotInitialized:
+            return "Source memory not initialized";
+        case ErrorCode::DestinationMemoryNotInitialized:
+            return "Destination memory not initialized";
+        case ErrorCode::SourceAndDestinationMemoryNotInitialized:
+            return "Source and destination memory not initialized";
+        case ErrorCode::SourceAndDestinationMemoryHaveBeenFreed:
+            return "Source and destination memory have been freed";
+        case ErrorCode::AssertFailed:
+            return "_ASSERT failed";
+        case ErrorCode::AssertFailedCheckConsoleForDescription:
+            return "_ASSERT failed (check console for description)";
+        case ErrorCode::ControlArrayElementDoesNotExist:
+            return "Control array element does not exist";
+        case ErrorCode::InvalidObjectArrayIndex:
+            return "Invalid object array index";
+        case ErrorCode::NotEnoughRoomToAllocateControlArray:
+            return "Not enough room to allocate control array";
+        case ErrorCode::ObjectNotAnArray:
+            return "Object not an array";
+        case ErrorCode::MustSpecifyIndexForObjectArray:
+            return "Must specify index for object array";
+        case ErrorCode::ReachedLimitCannotCreateAnyMoreControlsForThisForm:
+            return "Reached limit: cannot create any more controls for this form";
+        case ErrorCode::ObjectAlreadyLoaded:
+            return "Object already loaded";
+        case ErrorCode::CantLoadOrUnloadThisObject:
+            return "Can't load or unload this object";
+        case ErrorCode::CantUnloadControlsCreatedAtDesignTime:
+            return "Can't unload controls created at design time";
+        case ErrorCode::ObjectWasUnloaded:
+            return "Object was unloaded";
+        case ErrorCode::UnableToUnloadWithinThisContext:
+            return "Unable to unload within this context";
+        case ErrorCode::InvalidPropertyValue:
+            return "Invalid property value";
+        case ErrorCode::InvalidPropertyArrayIndex:
+            return "Invalid property array index";
+        case ErrorCode::PropertyCantBeSetAtRunTime:
+            return "Property can't be set at run time";
+        case ErrorCode::PropertyIsReadonly:
+            return "Property is read-only";
+        case ErrorCode::PropertyCantBeModifiedWhenFormIsMinimizedOrMaximized:
+            return "Property can't be modified when form is minimized or maximized";
+        case ErrorCode::MustSpecifyIndexWhenUsingPropertyArray:
+            return "Must specify index when using property array";
+        case ErrorCode::PropertyNotAvailableAtRunTime:
+            return "Property not available at run time";
+        case ErrorCode::PropertyCantBeSetOnThisControl:
+            return "Property can't be set on this control";
+        case ErrorCode::FormAlreadyDisplayedCantShowFormModally:
+            return "Form already displayed; can't show form modally";
+        case ErrorCode::CantShowNonModalFormWhenModalFormIsDisplayed:
+            return "Can't show non-modal form when modal form is displayed";
+        case ErrorCode::MustCloseOrHideTopmostModalFormFirst:
+            return "Must close or hide topmost modal form first";
+        case ErrorCode::MDIFormCannotBeShownModally:
+            return "MDI form cannot be shown modally";
+        case ErrorCode::PropertyCantBeModifiedOnMDIForm:
+            return "Property can't be modified on MDI form";
+        case ErrorCode::InvalidObjectReference:
+            return "Invalid object reference";
+        case ErrorCode::MethodNotApplicableForThisObject:
+            return "Method not applicable for this object";
+        case ErrorCode::PropertyNotFound:
+            return "Property not found";
+        case ErrorCode::PropertyOrControlNotFound:
+            return "Property or control not found";
+        case ErrorCode::ObjectRequired:
+            return "Object required";
+        case ErrorCode::InvalidObjectUse:
+            return "Invalid object use";
+        case ErrorCode::NoCurrentlyActiveControl:
+            return "No currently active control";
+        case ErrorCode::NoCurrentlyActiveForm:
+            return "No currently active form";
+        case ErrorCode::CantCreateAutoredrawImage:
+            return "Can't create AutoRedraw image";
+        default:
+            return "Unprintable error";
+        }
+    }
+} // namespace QBC
