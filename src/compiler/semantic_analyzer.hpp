@@ -1095,6 +1095,14 @@ namespace QBC {
             return;
         }
 
+        // QB64 rule: identifiers with a single leading underscore are always reserved
+        // for internal functions, subs, and constants — never user-declarable.
+        // A double underscore prefix (__) is a C++ internal convention and handled separately.
+        if (!var.name.empty() && var.name[0] == '_' && (var.name.size() < 2 || var.name[1] != '_')) {
+            var.type = ResolveDefaultType(var.name); // type from suffix; resolved in codegen
+            return;
+        }
+
         if (requireExplicitVariables) {
             sink.Error("Variable must be declared (OPTION _EXPLICIT)", var.location);
             var.type = BuiltinType::Single();
@@ -1265,6 +1273,11 @@ namespace QBC {
             return;
         }
         if (!call.args.empty()) {
+            // QB64 rule: single-underscore prefix is reserved; never implicitly declare an array for it.
+            if (!call.name.empty() && call.name[0] == '_' && (call.name.size() < 2 || call.name[1] != '_')) {
+                call.type = ResolveDefaultType(call.name); // type from suffix; resolved in codegen
+                return;
+            }
             if (requireExplicitArrays) {
                 sink.Error("Array must be declared (OPTION _EXPLICITARRAY)", call.location);
                 call.type = BuiltinType::Single();
@@ -1292,7 +1305,7 @@ namespace QBC {
             upper == "SPACE" || upper == "STR$" || upper == "STR" || upper == "UCASE$" || upper == "UCASE" || upper == "_TRIM$" || upper == "_TRIM" ||
             upper == "STRING$" || upper == "STRING" || upper == "HEX$" || upper == "HEX" || upper == "MID$" || upper == "MID" || upper == "LTRIM$" ||
             upper == "RTRIM$" || upper == "COMMAND$" || upper == "COMMAND" || upper == "_EMBEDDED$" || upper == "_READFILE" || upper == "_FILES" ||
-            upper == "_FILES$") {
+            upper == "_FILES$" || upper == "_INCLERRORFILE$" || upper == "_ERRORFILE$" || upper == "_ERRORMESSAGE$" || upper == "_ERROR$") {
             return BuiltinType::String();
         }
 
@@ -1304,7 +1317,7 @@ namespace QBC {
         }
         if (upper == "ASC" || upper == "INSTR" || upper == "INSTR$" || upper == "_RGB32" || upper == "_NEWIMAGE" || upper == "_DEST" || upper == "_SOURCE" ||
             upper == "_FREEIMAGE" || upper == "SCREEN" || upper == "_OPENHOST" || upper == "_OPENCLIENT" || upper == "_KEYDOWN" || upper == "_MOUSEBUTTON" ||
-            upper == "CLNG") {
+            upper == "CLNG" || upper == "ERR" || upper == "ERL" || upper == "_ERRORLINE" || upper == "_INCLERRORLINE") {
             return BuiltinType::Long();
         }
         if (upper == "LOF") {

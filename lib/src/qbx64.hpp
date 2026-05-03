@@ -23,18 +23,15 @@ namespace QBC {
     // Signed bit-width integer: holds exactly N bits, sign-extended on assignment.
     // Operator= accepts any arithmetic type and normalises to N bits.
     // Implicit operator int64_t() allows transparent use in all numeric expressions.
-    template <uint32_t N>
-    struct SBit {
+    template <uint32_t N> struct SBit {
         static_assert(N >= 1 && N <= 64, "SBit width must be 1-64");
         int64_t value{};
 
         SBit() noexcept = default;
 
-        template <typename T>
-        SBit(T v) noexcept : value(Normalize(static_cast<int64_t>(v))) {}
+        template <typename T> SBit(T v) noexcept : value(Normalize(static_cast<int64_t>(v))) {}
 
-        template <typename T>
-        SBit &operator=(T v) noexcept {
+        template <typename T> SBit &operator=(T v) noexcept {
             value = Normalize(static_cast<int64_t>(v));
             return *this;
         }
@@ -58,18 +55,15 @@ namespace QBC {
     };
 
     // Unsigned bit-width integer: holds exactly N bits, zero-extended on assignment.
-    template <uint32_t N>
-    struct UBit {
+    template <uint32_t N> struct UBit {
         static_assert(N >= 1 && N <= 64, "UBit width must be 1-64");
         uint64_t value{};
 
         UBit() noexcept = default;
 
-        template <typename T>
-        UBit(T v) noexcept : value(Normalize(static_cast<uint64_t>(v))) {}
+        template <typename T> UBit(T v) noexcept : value(Normalize(static_cast<uint64_t>(v))) {}
 
-        template <typename T>
-        UBit &operator=(T v) noexcept {
+        template <typename T> UBit &operator=(T v) noexcept {
             value = Normalize(static_cast<uint64_t>(v));
             return *this;
         }
@@ -143,19 +137,10 @@ namespace QBC {
     extern uint32_t var_uint32_r;
     extern int64_t var_int64_exit_code;
     extern int32_t var_int32_stop_program;
-    extern int32_t var_int32_new_error;
-    extern int32_t var_int32_error_occurred;
-    extern int32_t var_int32_error_goto_line;
-    extern int32_t var_int32_error_handling;
-    extern int32_t var_int32_error_err;
-    extern int32_t var_int32_error_retry;
-
-// Short alias for generated code compatibility
-#define new_error var_int32_new_error
-
 } // namespace QBC
 
 #include "qbx_console.hpp"
+#include "qbx_error.hpp"
 #include "qbx_filesystem.hpp"
 #include "qbx_graphics.hpp"
 #include "qbx_legacy.hpp"
@@ -163,7 +148,3 @@ namespace QBC {
 #include "qbx_memory.hpp"
 #include "qbx_string.hpp"
 #include "qbx_system.hpp"
-
-namespace QBC {
-    extern String var_string_error_handler_history;
-}

@@ -1,6 +1,6 @@
 #include "qbx_system.hpp"
-#include "qbx_graphics.hpp"
 #include "../raylib/include/raylib.h"
+#include "qbx_graphics.hpp"
 #include <cstdlib>
 
 namespace QBC {
@@ -15,18 +15,6 @@ namespace QBC {
             Graphics::Cleanup();
         }
         std::exit(0);
-    }
-
-    void error(int32_t code) {
-        if (code == 0) {
-            code = 5;
-        }
-        var_int32_new_error = code;
-        var_int32_error_occurred = code;
-    }
-
-    bool is_error_pending() {
-        return var_int32_new_error != 0;
     }
 
     void evnt(int32_t id, int32_t event, const char *file) {

@@ -69,6 +69,7 @@ namespace QBC {
         int32_t nextErrorHandlerId = 1;
         std::unordered_map<int32_t, std::vector<const Stmt *>> errorHandlerBlocks;
         bool inErrorHandlerThunk = false;
+        std::string sourcePath;
 
         // ── Output helpers ────────────────────────────────────────────────────────
         std::ostream *out = nullptr;
@@ -95,7 +96,7 @@ namespace QBC {
         void IndexProcedures(const TranslationUnit &tu);
         void EmitMainWrapper();
         void EmitEpilogue();
-        void EmitRuntimeErrorDispatch(int32_t stmtId);
+        void EmitRuntimeErrorDispatch(int32_t stmtId, const SourceLocation &loc);
         int32_t EnsureErrorHandlerId(std::string_view label);
         void CollectErrorHandlerIds(const TranslationUnit &tu);
         void CollectErrorHandlerIdsFromStmt(const Stmt &stmt);
@@ -167,6 +168,7 @@ namespace QBC {
         [[nodiscard]] std::string MangleType(std::string_view name) const;
         [[nodiscard]] std::string MangleLabel(std::string_view name) const;
         [[nodiscard]] std::string ResolveConstInlineValue(std::string_view name) const;
+        [[nodiscard]] static std::string EscapeCppStringLiteral(std::string_view text);
         static std::string CanonicalConstName(std::string_view name);
     };
 
@@ -179,6 +181,7 @@ namespace QBC {
 
     inline bool CodeGenerator::Generate(const TranslationUnit &tu, std::ostream &outStream) {
         out = &outStream;
+        sourcePath = tu.fileName;
         constInlineScopes.clear();
         constInlineScopes.emplace_back();
         stmtIdCounter = 0;
@@ -738,11 +741,16 @@ namespace QBC {
         EmitLine("}");
     }
 
-    inline void CodeGenerator::EmitRuntimeErrorDispatch(int32_t stmtId) {
+    inline void CodeGenerator::EmitRuntimeErrorDispatch(int32_t stmtId, const SourceLocation &loc) {
+        std::string includedFile = loc.file.empty() ? sourcePath : loc.file;
+        std::string mainFile = sourcePath;
+        int32_t sourceLine = loc.line > 0 ? loc.line : 0;
         EmitLine("if (QBC::is_error_pending()) {");
         {
             IndentGuard guard(*this);
-            EmitLine("if (QBC::var_int32_error_goto_line == 0) { std::exit(99); }");
+            EmitLine("QBC::set_error_context(" + std::to_string(sourceLine) + ", \"" + EscapeCppStringLiteral(includedFile) + "\", \"" +
+                     EscapeCppStringLiteral(mainFile) + "\");");
+            EmitLine("if (QBC::var_int32_error_goto_line == 0) { QBC::abort_unhandled_error(); }");
             EmitLine("QBC::var_int32_error_handling = 1;");
             EmitLine("QBC::var_int32_error_err = QBC::new_error;");
             EmitLine("QBC::new_error = 0;");
@@ -754,7 +762,7 @@ namespace QBC {
                 EmitLine("QBC::var_int32_error_handling = 0;");
                 EmitLine("QBC::var_int32_error_err = 0;");
                 EmitLine("if (__qbc_error_next_target) goto *__qbc_error_next_target;");
-                EmitLine("std::exit(99);");
+                EmitLine("QBC::abort_unhandled_error();");
             }
             EmitLine("}");
 
@@ -775,7 +783,7 @@ namespace QBC {
                                  "(__qbc_error_next_target) goto *__qbc_error_next_target; }");
                         EmitLine("if (__qbc_resume_action == 2) { QBC::var_int32_error_handling = 0; QBC::var_int32_error_err = 0; if "
                                  "(__qbc_error_retry_target) goto *__qbc_error_retry_target; }");
-                        EmitLine("std::exit(99);");
+                        EmitLine("QBC::abort_unhandled_error();");
                     } else {
                         EmitLine("goto " + MangleLabel(entry.second) + ";");
                     }
@@ -783,7 +791,7 @@ namespace QBC {
                 EmitLine("}");
             }
 
-            EmitLine("std::exit(99);");
+            EmitLine("QBC::abort_unhandled_error();");
         }
         EmitLine("}");
     }
@@ -1024,11 +1032,11 @@ namespace QBC {
         } else if (auto *func = dynamic_cast<const FunctionDefStmt *>(&stmt)) {
             GenFunctionDef(*func);
         } else if (dynamic_cast<const SystemStmt *>(&stmt) || dynamic_cast<const EndStmt *>(&stmt)) {
-            EmitLine("return 0;");
+            EmitLine("QBC::sub_end();");
         }
 
         if (!inErrorHandlerThunk && stmtId != 0 && !dynamic_cast<const OnErrorStmt *>(&stmt) && !dynamic_cast<const ResumeStmt *>(&stmt)) {
-            EmitRuntimeErrorDispatch(stmtId);
+            EmitRuntimeErrorDispatch(stmtId, stmt.location);
         }
     }
 
@@ -2359,7 +2367,9 @@ namespace QBC {
         }
     }
 
-    inline void CodeGenerator::GenEnd(const EndStmt &) {}
+    inline void CodeGenerator::GenEnd(const EndStmt &) {
+        EmitLine("QBC::sub_end();");
+    }
 
     inline void CodeGenerator::GenSwap(const SwapStmt &) {}
 
@@ -2491,6 +2501,7 @@ namespace QBC {
         switch (oe.mode) {
         case OnErrorStmt::Mode::Disable:
             EmitLine("QBC::var_int32_error_goto_line = 0;");
+            EmitLine("QBC::var_string_error_handler_history = QBC::String(\"\");");
             break;
         case OnErrorStmt::Mode::ResumeNext:
             EmitLine("QBC::var_int32_error_goto_line = -1;");
@@ -2677,6 +2688,27 @@ namespace QBC {
         }
         if (upper == "FREEFILE") {
             return "QBC::func_freefile()";
+        }
+        if (upper == "ERR") {
+            return "QBC::func_err()";
+        }
+        if (upper == "ERL") {
+            return "QBC::func_erl()";
+        }
+        if (upper == "_ERRORLINE") {
+            return "QBC::func__errorline()";
+        }
+        if (upper == "_INCLERRORLINE") {
+            return "QBC::func__inclerrorline()";
+        }
+        if (upper == "_INCLERRORFILE$") {
+            return "QBC::func__inclerrorfile()";
+        }
+        if (upper == "_ERRORFILE$") {
+            return "QBC::func__errorfile()";
+        }
+        if (upper == "_ERRORMESSAGE$" || upper == "_ERROR$") {
+            return "QBC::func__errormessage()";
         }
 
         if (std::string inlined = ResolveConstInlineValue(var.name); !inlined.empty()) {
@@ -3373,6 +3405,30 @@ namespace QBC {
         if (upper == "_DIREXISTS" || upper == "_FILEEXISTS") {
             return "static_cast<int16_t>(0)";
         }
+        if (upper == "_ERRORMESSAGE$" || upper == "_ERROR$") {
+            if (call.args.empty()) {
+                return "QBC::func__errormessage()";
+            }
+            return "QBC::func__errormessage(static_cast<int32_t>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "ERR") {
+            return "QBC::func_err()";
+        }
+        if (upper == "ERL") {
+            return "QBC::func_erl()";
+        }
+        if (upper == "_ERRORLINE") {
+            return "QBC::func__errorline()";
+        }
+        if (upper == "_INCLERRORLINE") {
+            return "QBC::func__inclerrorline()";
+        }
+        if (upper == "_INCLERRORFILE$") {
+            return "QBC::func__inclerrorfile()";
+        }
+        if (upper == "_ERRORFILE$") {
+            return "QBC::func__errorfile()";
+        }
 
         Symbol *procSymbol = symbols.LookupSubOrFunction(call.name);
         if (!procSymbol) {
@@ -3758,6 +3814,18 @@ namespace QBC {
             }
         }
         return "FUNC_" + cleanName;
+    }
+
+    inline std::string CodeGenerator::EscapeCppStringLiteral(std::string_view text) {
+        std::string escaped;
+        escaped.reserve(text.size());
+        for (char ch : text) {
+            if (ch == '\\' || ch == '"') {
+                escaped.push_back('\\');
+            }
+            escaped.push_back(ch);
+        }
+        return escaped;
     }
 
     inline std::string CodeGenerator::MangleLabel(std::string_view name) const {

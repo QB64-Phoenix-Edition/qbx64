@@ -1,5 +1,6 @@
 #pragma once
 
+#include "qbx_string.hpp"
 #include <cstdint>
 
 namespace QBC {
@@ -390,4 +391,109 @@ namespace QBC {
             return "Unprintable error";
         }
     }
+
+    // ---------------------------------------------------------------------------
+    // Error state globals (defined in qbx_error.cpp)
+    // ---------------------------------------------------------------------------
+
+    extern int32_t var_int32_new_error;
+    extern int32_t var_int32_error_occurred;
+    extern int32_t var_int32_error_goto_line;
+    extern int32_t var_int32_error_handling;
+    extern int32_t var_int32_error_err;
+    extern int32_t var_int32_error_retry;
+    extern int32_t var_int32_error_line;
+    extern int32_t var_int32_error_incl_line;
+    extern String var_string_error_file;
+    extern String var_string_error_incl_file;
+    extern String var_string_error_handler_history;
+
+// Short alias for generated code compatibility
+#define new_error var_int32_new_error
+
+    // ---------------------------------------------------------------------------
+    // Error runtime — inline implementations
+    // ---------------------------------------------------------------------------
+
+    inline int32_t CurrentErrorCode() noexcept {
+        if (var_int32_error_handling != 0 && var_int32_error_err != 0) {
+            return var_int32_error_err;
+        }
+        if (var_int32_new_error != 0) {
+            return var_int32_new_error;
+        }
+        return var_int32_error_occurred;
+    }
+
+    inline String ErrorMessageFromCode(int32_t code) {
+        if (code < 0) {
+            code = -code;
+        }
+        return String(GetErrorMessage(static_cast<ErrorCode>(static_cast<uint16_t>(code))));
+    }
+
+    inline void error(int32_t code) {
+        if (code == 0) {
+            code = 5;
+        }
+        var_int32_new_error = code;
+        var_int32_error_occurred = code;
+    }
+
+    inline bool is_error_pending() noexcept {
+        return var_int32_new_error != 0;
+    }
+
+    inline void set_error_context(int32_t sourceLine, const char *includedSourceFile, const char *mainSourceFile) {
+        var_int32_error_line = sourceLine;
+        var_int32_error_incl_line = sourceLine;
+        var_string_error_incl_file = includedSourceFile ? String(includedSourceFile) : String("");
+        var_string_error_file = mainSourceFile ? String(mainSourceFile) : String("");
+    }
+
+    [[noreturn]] void abort_unhandled_error();
+
+    inline int32_t func_err() noexcept {
+        return CurrentErrorCode();
+    }
+
+    inline int32_t func_erl() noexcept {
+        return var_int32_error_line;
+    }
+
+    inline int32_t func__errorline() noexcept {
+        return var_int32_error_line;
+    }
+
+    inline int32_t func__inclerrorline() noexcept {
+        return var_int32_error_incl_line;
+    }
+
+    inline String func__inclerrorfile() {
+        return var_string_error_incl_file;
+    }
+
+    inline String func__errorfile() {
+        return var_string_error_file;
+    }
+
+    inline String func__errormessage() {
+        return ErrorMessageFromCode(CurrentErrorCode());
+    }
+
+    inline String func__errormessage(int32_t code) {
+        if (code == 0) {
+            return ErrorMessageFromCode(CurrentErrorCode());
+        }
+        return ErrorMessageFromCode(code);
+    }
+
+    inline String func__error() {
+        return func__errormessage();
+    }
+
+    inline String func__error(int32_t code) {
+        return func__errormessage(code);
+    }
+
 } // namespace QBC
