@@ -1054,11 +1054,20 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenStmt(const Stmt &stmt) {
-        if (!inErrorHandlerThunk) {
+        // Only runtime-producing statements get a sequencing label and error-dispatch epilogue.
+        // Compile-time-only statements (CONST, TYPE, metacommands, OPTION BASE) emit no C++ code
+        // and must be excluded to avoid generating thousands of empty error-check blocks from
+        // included header files.
+        // BlockStmt is also excluded from line directives: it is a purely structural container
+        // and each child handles its own #line through recursive GenStmt calls.
+        const bool isCompileTimeOnly = dynamic_cast<const ConstStmt *>(&stmt) || dynamic_cast<const MetaStmt *>(&stmt) ||
+                                       dynamic_cast<const OptionBaseStmt *>(&stmt) || dynamic_cast<const TypeDefStmt *>(&stmt);
+        const bool suppressLineDirective = isCompileTimeOnly || dynamic_cast<const BlockStmt *>(&stmt) != nullptr;
+        if (!inErrorHandlerThunk && !suppressLineDirective) {
             EmitLineDirective(stmt.location);
         }
         int32_t stmtId = 0;
-        if (!inErrorHandlerThunk && !dynamic_cast<const BlockStmt *>(&stmt) && !dynamic_cast<const SubDefStmt *>(&stmt) &&
+        if (!inErrorHandlerThunk && !isCompileTimeOnly && !dynamic_cast<const BlockStmt *>(&stmt) && !dynamic_cast<const SubDefStmt *>(&stmt) &&
             !dynamic_cast<const FunctionDefStmt *>(&stmt) && !dynamic_cast<const LabelStmt *>(&stmt)) {
             stmtId = ++stmtIdCounter;
             EmitLine("__qbc_stmt_" + std::to_string(stmtId) + ": ;");
@@ -1357,7 +1366,8 @@ namespace QBC {
                 }
                 std::string lb = dimLbExpr(d);
                 std::string ub = spec.upper ? ("static_cast<int64_t>(" + GenExpr(*spec.upper) + ")") : "0LL";
-                return "([&]() -> int64_t { int64_t __s = " + ub + " - " + lb + " + 1; if (__s < 0) { QBC::sub_error(QBC::Error::IllegalFunctionCall); return 0LL; } return __s; }())";
+                return "([&]() -> int64_t { int64_t __s = " + ub + " - " + lb +
+                       " + 1; if (__s < 0) { QBC::sub_error(QBC::Error::IllegalFunctionCall); return 0LL; } return __s; }())";
             };
             auto emitLbSzUpdates = [&](const std::string &arrVar, std::size_t ndim) {
                 for (std::size_t d = 0; d < ndim; ++d) {
