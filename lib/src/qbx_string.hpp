@@ -12,7 +12,7 @@ namespace QBC {
       public:
         DString();
         DString(const char *s);
-        DString(const char *s, intptr_t len);
+        DString(const char *s, int64_t len);
         DString(const std::string &s);
         DString(const DString &other);
         DString(DString &&other) noexcept;
@@ -21,7 +21,7 @@ namespace QBC {
         DString &operator=(const DString &other);
         DString &operator=(DString &&other) noexcept;
 
-        intptr_t Length() const;
+        int64_t Length() const;
         const char *Data() const;
         operator std::string_view() const;
 
@@ -34,13 +34,13 @@ namespace QBC {
         static DString RTrim(std::string_view s);
         static DString Trim(std::string_view s);
         static DString Chr(int32_t code);
-        static int32_t Asc(std::string_view s, intptr_t pos = 1);
+        static int32_t Asc(std::string_view s, int64_t pos = 1);
         static DString Hex(int64_t value);
         static double Val(std::string_view s);
         static DString Str(double value);
         static DString Str(double value, int32_t digits);
         static DString Str(double value, int32_t digits, int32_t flags);
-        static intptr_t Length(std::string_view s);
+        static int64_t Length(std::string_view s);
         static int64_t InStr(int64_t start, std::string_view haystack, std::string_view needle);
         static int64_t InStr(std::string_view haystack, std::string_view needle);
 
@@ -54,7 +54,7 @@ namespace QBC {
         DString operator+(std::string_view other) const;
 
       private:
-        std::string m_data;
+        std::string data;
     };
 
     DString func_space(int32_t n);
@@ -66,7 +66,7 @@ namespace QBC {
     template <std::size_t N> class FString {
       public:
         FString() noexcept {
-            m_data.fill('\0');
+            data.fill('\0');
         }
 
         FString(std::string_view s) noexcept {
@@ -97,7 +97,7 @@ namespace QBC {
         }
 
         [[nodiscard]] std::string_view View() const noexcept {
-            return std::string_view(m_data.data(), N);
+            return std::string_view(data.data(), N);
         }
 
         operator std::string_view() const noexcept {
@@ -106,15 +106,15 @@ namespace QBC {
 
         // Implicit conversion to DString: exposes all N characters (including trailing spaces).
         operator DString() const {
-            return DString(m_data.data(), static_cast<intptr_t>(N));
+            return DString(data.data(), static_cast<int64_t>(N));
         }
 
         char &operator[](std::size_t index) {
-            return m_data.at(index);
+            return data.at(index);
         }
 
         const char &operator[](std::size_t index) const {
-            return m_data.at(index);
+            return data.at(index);
         }
 
         bool operator==(const DString &other) const {
@@ -142,13 +142,13 @@ namespace QBC {
         }
 
       private:
-        std::array<char, N> m_data{};
+        std::array<char, N> data{};
 
         void Assign(std::string_view s) noexcept {
             const std::size_t len = std::min(N, s.size());
-            std::copy_n(s.begin(), len, m_data.begin());
+            std::copy_n(s.begin(), len, data.begin());
             if (len < N) {
-                std::fill(m_data.begin() + static_cast<std::ptrdiff_t>(len), m_data.end(), ' ');
+                std::fill(data.begin() + static_cast<std::ptrdiff_t>(len), data.end(), ' ');
             }
         }
     };

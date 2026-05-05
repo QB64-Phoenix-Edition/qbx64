@@ -48,44 +48,44 @@ namespace QBC {
         return text;
     }
 
-    DString::DString() : m_data("") {}
+    DString::DString() : data("") {}
 
-    DString::DString(const char *s) : m_data(s ? s : "") {}
+    DString::DString(const char *s) : data(s ? s : "") {}
 
-    DString::DString(const char *s, intptr_t len) : m_data(s && len > 0 ? std::string(s, (size_t)len) : "") {}
+    DString::DString(const char *s, int64_t len) : data(s && len > 0 ? std::string(s, static_cast<std::size_t>(len)) : "") {}
 
-    DString::DString(const std::string &s) : m_data(s) {}
+    DString::DString(const std::string &s) : data(s) {}
 
-    DString::DString(const DString &other) : m_data(other.m_data) {}
+    DString::DString(const DString &other) : data(other.data) {}
 
-    DString::DString(DString &&other) noexcept : m_data(std::move(other.m_data)) {}
+    DString::DString(DString &&other) noexcept : data(std::move(other.data)) {}
 
     DString::~DString() = default;
 
     DString &DString::operator=(const DString &other) {
         if (this != &other) {
-            m_data = other.m_data;
+            data = other.data;
         }
         return *this;
     }
 
     DString &DString::operator=(DString &&other) noexcept {
         if (this != &other) {
-            m_data = std::move(other.m_data);
+            data = std::move(other.data);
         }
         return *this;
     }
 
-    intptr_t DString::Length() const {
-        return static_cast<intptr_t>(m_data.length());
+    int64_t DString::Length() const {
+        return static_cast<int64_t>(data.length());
     }
 
     const char *DString::Data() const {
-        return m_data.c_str();
+        return data.c_str();
     }
 
     DString::operator std::string_view() const {
-        return std::string_view(m_data.data(), m_data.size());
+        return std::string_view(data.data(), data.size());
     }
 
     DString DString::Left(std::string_view s, int64_t count) {
@@ -148,8 +148,8 @@ namespace QBC {
         return DString(&c, 1);
     }
 
-    int32_t DString::Asc(std::string_view s, intptr_t pos) {
-        if (pos < 1 || pos > static_cast<intptr_t>(s.size()))
+    int32_t DString::Asc(std::string_view s, int64_t pos) {
+        if (pos < 1 || pos > static_cast<int64_t>(s.size()))
             return 0;
         return static_cast<uint8_t>(s[static_cast<std::size_t>(pos - 1)]);
     }
@@ -183,38 +183,38 @@ namespace QBC {
         return DString(FormatBasicFloat(value, false));
     }
 
-    intptr_t DString::Length(std::string_view s) {
-        return static_cast<intptr_t>(s.size());
+    int64_t DString::Length(std::string_view s) {
+        return static_cast<int64_t>(s.size());
     }
 
     bool DString::operator==(const DString &other) const {
-        return m_data == other.m_data;
+        return data == other.data;
     }
 
     bool DString::operator!=(const DString &other) const {
-        return m_data != other.m_data;
+        return data != other.data;
     }
 
     bool DString::operator<(const DString &other) const {
-        return m_data < other.m_data;
+        return data < other.data;
     }
 
     bool DString::operator>(const DString &other) const {
-        return m_data > other.m_data;
+        return data > other.data;
     }
 
     bool DString::operator<=(const DString &other) const {
-        return m_data <= other.m_data;
+        return data <= other.data;
     }
 
     bool DString::operator>=(const DString &other) const {
-        return m_data >= other.m_data;
+        return data >= other.data;
     }
 
     DString DString::operator+(std::string_view other) const {
         std::string result;
-        result.reserve(m_data.size() + other.size());
-        result.append(m_data);
+        result.reserve(data.size() + other.size());
+        result.append(data);
         result.append(other.data(), other.size());
         return DString(result);
     }
@@ -247,7 +247,7 @@ namespace QBC {
     }
 
     DString func_space(int32_t n) {
-        return DString(std::string((size_t)n, ' '));
+        return DString(std::string(static_cast<std::size_t>(n), ' '));
     }
 
     int64_t funcscompare(std::string_view a, std::string_view b) {
