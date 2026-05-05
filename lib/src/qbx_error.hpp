@@ -504,46 +504,46 @@ namespace QBC {
         std::stack<int32_t> handlerHistory;
     };
 
-    inline int32_t GetErrorGotoLine() noexcept {
+    inline int32_t Error_GetGotoLine() noexcept {
         return Error::Instance().GetGotoLine();
     }
 
-    inline void SetErrorGotoLine(int32_t line) noexcept {
+    inline void Error_SetGotoLine(int32_t line) noexcept {
         Error::Instance().GotoLine() = line;
     }
 
-    inline bool IsErrorHandling() noexcept {
+    inline bool Error_IsHandling() noexcept {
         return Error::Instance().IsHandling() != 0;
     }
 
-    inline void SetErrorHandling(bool handling) noexcept {
+    inline void Error_SetHandling(bool handling) noexcept {
         Error::Instance().IsHandling() = handling ? 1 : 0;
     }
 
-    inline int32_t GetErrorErr() noexcept {
+    inline int32_t Error_GetErr() noexcept {
         return static_cast<int32_t>(Error::Instance().Err());
     }
 
-    inline void SetErrorErr(int32_t code) noexcept {
+    inline void Error_SetErr(int32_t code) noexcept {
         Error::Instance().Err() = static_cast<Error::Code>(code);
     }
 
-    inline int32_t ConsumePendingError() noexcept {
+    inline int32_t Error_ConsumePending() noexcept {
         Error &error = Error::Instance();
         auto code = static_cast<int32_t>(error.NewError());
         error.NewError() = Error::Code::NoError;
         return code;
     }
 
-    inline void PushErrorHandlerHistory(int32_t handlerId) {
+    inline void Error_PushHandlerHistory(int32_t handlerId) {
         Error::Instance().HandlerHistory().push(handlerId);
     }
 
-    inline bool HasErrorHandlerHistory() noexcept {
+    inline bool Error_HasHandlerHistory() noexcept {
         return !Error::Instance().HandlerHistory().empty();
     }
 
-    inline int32_t PeekErrorHandlerHistory() noexcept {
+    inline int32_t Error_PeekHandlerHistory() noexcept {
         if (Error::Instance().HandlerHistory().empty()) {
             return 0;
         }
@@ -551,7 +551,7 @@ namespace QBC {
         return Error::Instance().HandlerHistory().top();
     }
 
-    inline bool PopErrorHandlerHistory(int32_t &handlerId) noexcept {
+    inline bool Error_PopHandlerHistory(int32_t &handlerId) noexcept {
         if (Error::Instance().HandlerHistory().empty()) {
             return false;
         }
@@ -561,21 +561,21 @@ namespace QBC {
         return true;
     }
 
-    inline void ClearErrorHandlerHistory() noexcept {
+    inline void Error_ClearHandlerHistory() noexcept {
         while (!Error::Instance().HandlerHistory().empty()) {
             Error::Instance().HandlerHistory().pop();
         }
     }
 
-    inline bool IsErrorPending() noexcept {
+    inline bool Error_IsPending() noexcept {
         return Error::Instance().IsPending();
     }
 
-    inline void SetErrorContext(int32_t sourceLine, const char *includedSourceFile, const char *mainSourceFile) {
+    inline void Error_SetLineInfo(int32_t sourceLine, const char *includedSourceFile, const char *mainSourceFile) {
         Error::Instance().SetLineInfo(sourceLine, includedSourceFile, mainSourceFile);
     }
 
-    [[noreturn]] void AbortUnhandledError();
+    [[noreturn]] void Error_AbortUnhandled();
 
     inline void sub_error(int32_t code) {
         Error::Instance().SetCode(static_cast<Error::Code>(code));
