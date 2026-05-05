@@ -139,8 +139,9 @@ namespace QBC {
     extern int32_t var_int32_stop_program;
 } // namespace QBC
 
-#include "qbx_console.hpp"
 #include "qbx_codec.hpp"
+#include "qbx_console.hpp"
+#include "qbx_core.hpp"
 #include "qbx_error.hpp"
 #include "qbx_filesystem.hpp"
 #include "qbx_graphics.hpp"

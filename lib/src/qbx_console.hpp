@@ -1,5 +1,6 @@
 #pragma once
 
+#include "qbx_core.hpp"
 #include "qbx_string.hpp"
 #include <iomanip>
 #include <iostream>
@@ -144,7 +145,7 @@ namespace QBC {
         static void PrintNewline();
         static void PrintTab(int32_t column = -1);
         static void PrintSpc(int32_t count);
-        static void Locate(int32_t row, int32_t col, bool visible = true);
+        static void Locate(int32_t row, int32_t col, QBBool visible = QBTrue);
         static void Cls();
         static int32_t Width();
         static int32_t Height();

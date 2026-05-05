@@ -2795,10 +2795,10 @@ namespace QBC {
         }
 
         if (upper == "_TRUE" || upper == "ON") {
-            return "static_cast<int16_t>(-1)";
+            return "QBC::QBTrue";
         }
         if (upper == "_FALSE" || upper == "OFF") {
-            return "static_cast<int16_t>(0)";
+            return "QBC::QBFalse";
         }
         if (upper == "_MOUSEINPUT" || upper == "_MOUSEX" || upper == "_MOUSEY" || upper == "_KEYHIT") {
             return "static_cast<int32_t>(0)";
@@ -2956,10 +2956,10 @@ namespace QBC {
             return "(-" + operand + ")";
         }
         if (unary.op == TokenKind::KwNot) {
-            return "(~" + operand + ")";
+            return "QBC::OpNot(" + operand + ")";
         }
         if (unary.op == TokenKind::KwExtNegate) {
-            return "((" + operand + ") == 0 ? static_cast<int64_t>(-1) : static_cast<int64_t>(0))";
+            return "QBC::OpNegate(" + operand + ")";
         }
         return "(" + operand + ")";
     }
@@ -3005,9 +3005,9 @@ namespace QBC {
         case TokenKind::KwImp:
             return "([&]() { auto __qbc_lhs = (" + lhs + "); auto __qbc_rhs = (" + rhs + "); return QBC::OpImp(__qbc_lhs, __qbc_rhs); }())";
         case TokenKind::KwExtAndAlso:
-            return "QBC::ToQBBool((" + lhs + ") && (" + rhs + "))";
+            return "QBC::OpAndAlso(" + lhs + ", " + rhs + ")";
         case TokenKind::KwExtOrElse:
-            return "QBC::ToQBBool((" + lhs + ") || (" + rhs + "))";
+            return "QBC::OpOrElse(" + lhs + ", " + rhs + ")";
         default:
             return "(" + lhs + " + " + rhs + ")";
         }
@@ -3021,13 +3021,11 @@ namespace QBC {
 
         if (upper == "_FILEEXISTS" && !call.args.empty()) {
             return "([&]() -> int16_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
-                   ".Data()); return (std::filesystem::exists(__qbc_p, __qbc_ec) && std::filesystem::is_regular_file(__qbc_p, __qbc_ec)) ? "
-                   "static_cast<int16_t>(-1) : static_cast<int16_t>(0); }())";
+                   ".Data()); return QBC::OpAndAlso(std::filesystem::exists(__qbc_p, __qbc_ec), std::filesystem::is_regular_file(__qbc_p, __qbc_ec)); }())";
         }
         if (upper == "_DIREXISTS" && !call.args.empty()) {
             return "([&]() -> int16_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
-                   ".Data()); return (std::filesystem::exists(__qbc_p, __qbc_ec) && std::filesystem::is_directory(__qbc_p, __qbc_ec)) ? "
-                   "static_cast<int16_t>(-1) : static_cast<int16_t>(0); }())";
+                   ".Data()); return QBC::OpAndAlso(std::filesystem::exists(__qbc_p, __qbc_ec), std::filesystem::is_directory(__qbc_p, __qbc_ec)); }())";
         }
         if (upper == "_FILES" || upper == "_FILES$") {
             if (call.args.empty()) {
@@ -3361,13 +3359,11 @@ namespace QBC {
         }
         if (upper == "_FILEEXISTS" && !call.args.empty()) {
             return "([&]() -> int16_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
-                   ".Data()); return (std::filesystem::exists(__qbc_p, __qbc_ec) && std::filesystem::is_regular_file(__qbc_p, __qbc_ec)) ? "
-                   "static_cast<int16_t>(-1) : static_cast<int16_t>(0); }())";
+                   ".Data()); return QBC::OpAndAlso(std::filesystem::exists(__qbc_p, __qbc_ec), std::filesystem::is_regular_file(__qbc_p, __qbc_ec)); }())";
         }
         if (upper == "_DIREXISTS" && !call.args.empty()) {
             return "([&]() -> int16_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
-                   ".Data()); return (std::filesystem::exists(__qbc_p, __qbc_ec) && std::filesystem::is_directory(__qbc_p, __qbc_ec)) ? "
-                   "static_cast<int16_t>(-1) : static_cast<int16_t>(0); }())";
+                   ".Data()); return QBC::OpAndAlso(std::filesystem::exists(__qbc_p, __qbc_ec), std::filesystem::is_directory(__qbc_p, __qbc_ec)); }())";
         }
         if (upper == "_READFILE" && !call.args.empty()) {
             return "QBC::DString(\"\")";

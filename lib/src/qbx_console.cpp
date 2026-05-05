@@ -34,10 +34,6 @@ namespace QBC {
             out.push_back(' ');
             return out;
         }
-
-        std::string FormatPrintBool(bool b) {
-            return b ? "-1 " : " 0 ";
-        }
     } // namespace
 
     // --- Console ---
@@ -95,10 +91,6 @@ namespace QBC {
         Print(DString(FormatPrintFloat(f)), newline);
     }
 
-    void Console::Print(bool b, bool newline) {
-        Print(DString(FormatPrintBool(b)), newline);
-    }
-
     void Console::Echo(std::string_view s, bool newline) {
         std::fwrite(s.data(), 1, s.size(), stderr);
         if (newline) {
@@ -119,10 +111,6 @@ namespace QBC {
 
     void Console::Echo(long double f, bool newline) {
         Echo(DString(FormatPrintFloat(f)), newline);
-    }
-
-    void Console::Echo(bool b, bool newline) {
-        Echo(DString(FormatPrintBool(b)), newline);
     }
 
     void Console::PrintNewline() {
@@ -205,7 +193,7 @@ namespace QBC {
         }
     }
 
-    void Console::Locate(int32_t row, int32_t col, bool visible) {
+    void Console::Locate(int32_t row, int32_t col, QBBool visible) {
         (void)row;
         (void)col;
         (void)visible;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "qbx_core.hpp"
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -11,13 +12,6 @@
 // TODO: Implement error handling!
 
 namespace QBC {
-    using QBBool = int32_t;
-
-    template <typename T>
-    requires std::is_arithmetic_v<T>
-    static constexpr QBBool ToQBBool(T value) noexcept {
-        return -bool(value);
-    }
 
     template <typename L, typename R>
     requires(std::is_arithmetic_v<L> && std::is_arithmetic_v<R>)
@@ -118,10 +112,6 @@ namespace QBC {
     requires std::is_arithmetic_v<T>
     static inline int64_t QbInt(T value) noexcept {
         return static_cast<int64_t>(std::floor(static_cast<long double>(value)));
-    }
-
-    static inline int64_t QbInt(bool value) noexcept {
-        return value ? static_cast<int64_t>(-1) : static_cast<int64_t>(0);
     }
 
     template <typename T>
