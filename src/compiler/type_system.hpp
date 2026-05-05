@@ -505,7 +505,12 @@ namespace QBC {
         if (!left.IsNumeric() || !right.IsNumeric()) {
             return nullptr;
         }
-        return NumericRank(left) >= NumericRank(right) ? std::make_shared<TypeRef>(left) : std::make_shared<TypeRef>(right);
+        auto resultType = NumericRank(left) >= NumericRank(right) ? std::make_shared<TypeRef>(left) : std::make_shared<TypeRef>(right);
+        // QB64 float-division always produces at least SINGLE even when both operands are integers.
+        if (op == TokenKind::Slash && NumericRank(*resultType) < NumericRank(*BuiltinType::Single())) {
+            return BuiltinType::Single();
+        }
+        return resultType;
     }
 
     inline std::shared_ptr<TypeRef> TypeSystem::UnaryResultType(TokenKind op, const TypeRef &operand) const {

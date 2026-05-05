@@ -1355,6 +1355,9 @@ namespace QBC {
         if (upper == "EOF" || upper == "_FILEEXISTS" || upper == "_DIREXISTS") {
             return BuiltinType::Integer();
         }
+        if (upper == "_RGBA32") {
+            return BuiltinType::UnsignedLong();
+        }
         if (upper == "ASC" || upper == "INSTR" || upper == "INSTR$" || upper == "_RGB32" || upper == "_NEWIMAGE" || upper == "_DEST" || upper == "_SOURCE" ||
             upper == "_FREEIMAGE" || upper == "SCREEN" || upper == "_OPENHOST" || upper == "_OPENCLIENT" || upper == "_KEYDOWN" || upper == "_MOUSEBUTTON" ||
             upper == "CLNG" || upper == "ERR" || upper == "ERL" || upper == "_ERRORLINE" || upper == "_INCLERRORLINE") {
