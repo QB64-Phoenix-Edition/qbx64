@@ -411,8 +411,8 @@ namespace QBC {
         }
 
         [[nodiscard]] Code GetCode() const noexcept {
-            if (isHandling != 0 && errorErr != Code::NoError) {
-                return errorErr;
+            if (isHandling != 0 && err != Code::NoError) {
+                return err;
             }
             if (newError != Code::NoError) {
                 return newError;
@@ -463,16 +463,16 @@ namespace QBC {
             return occurred;
         }
 
-        int32_t &HandlingFlag() noexcept {
+        int32_t &IsHandling() noexcept {
             return isHandling;
         }
 
-        [[nodiscard]] Code &ErrorErr() noexcept {
-            return errorErr;
+        [[nodiscard]] Code &Err() noexcept {
+            return err;
         }
 
-        [[nodiscard]] int32_t &RetryFlag() noexcept {
-            return retryFlag;
+        [[nodiscard]] int32_t &Retry() noexcept {
+            return retry;
         }
 
         [[nodiscard]] int32_t &GotoLine() noexcept {
@@ -495,8 +495,8 @@ namespace QBC {
         Code occurred{Code::NoError};
         int32_t gotoLine{0};
         int32_t isHandling{0};
-        Code errorErr{Code::NoError};
-        int32_t retryFlag{0};
+        Code err{Code::NoError};
+        int32_t retry{0};
         int32_t errorLine{0};
         int32_t includeErrorLine{0};
         String errorFile;
@@ -513,19 +513,19 @@ namespace QBC {
     }
 
     inline bool IsErrorHandling() noexcept {
-        return Error::Instance().HandlingFlag() != 0;
+        return Error::Instance().IsHandling() != 0;
     }
 
     inline void SetErrorHandling(bool handling) noexcept {
-        Error::Instance().HandlingFlag() = handling ? 1 : 0;
+        Error::Instance().IsHandling() = handling ? 1 : 0;
     }
 
     inline int32_t GetErrorErr() noexcept {
-        return static_cast<int32_t>(Error::Instance().ErrorErr());
+        return static_cast<int32_t>(Error::Instance().Err());
     }
 
     inline void SetErrorErr(int32_t code) noexcept {
-        Error::Instance().ErrorErr() = static_cast<Error::Code>(code);
+        Error::Instance().Err() = static_cast<Error::Code>(code);
     }
 
     inline int32_t ConsumePendingError() noexcept {
