@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "builtin_constants.hpp"
 #include "diagnostics.hpp"
 #include "util.hpp"
 #include <algorithm>
@@ -71,17 +72,8 @@ namespace QBC {
             std::ostringstream out;
 
             const std::filesystem::path virtualPath = Util::ResolveVirtualPath(filename);
-            const std::string displayInput =
-                (filename.empty() || filename == "<stdin>") ? virtualPath.lexically_normal().string() : std::string(filename);
-            const std::filesystem::path constantsPath = ResolveWorkspaceRelativePath(std::filesystem::path("inc/internal/constants.bi"), virtualPath.string());
-            const std::string normalizedInput = Util::NormalizePath(virtualPath);
-            const std::string normalizedConstants = constantsPath.empty() ? std::string() : Util::NormalizePath(constantsPath);
-
-            if (constantsPath.empty() || !std::filesystem::exists(constantsPath)) {
-                sink.Error("auto-include file not found: inc/internal/constants.bi", SourceLocation{virtualPath.string(), 1, 1});
-            } else if (normalizedInput != normalizedConstants) {
-                IncludeResolvedFile(constantsPath, displayInput, 1, out);
-            }
+            const std::string displayInput = (filename.empty() || filename == "<stdin>") ? virtualPath.lexically_normal().string() : std::string(filename);
+            ProcessSourceText(kBuiltinConstantsSource, std::filesystem::path("__builtin__/constants.bi"), out);
             ProcessSourceText(source, virtualPath, out, displayInput);
 
             if (ifStack.size() > 1) {

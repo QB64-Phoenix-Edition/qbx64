@@ -1,9 +1,5 @@
-Prove availability of beforfirstline.bi constants:
---------------------------------------------------
-Base of natural logarithm: 2.718281828459045 
+Prove availability of language builtin constants:
+-----------------------------------------------
+Base of natural logarithm: 2.71828182845905 
 Seconds in day...........: 86400 
 One Gigabyte.............: 1073741824 
-
-Prove availability of afterlastline.bm functions:
--------------------------------------------------
-Encoding a URL...........: http://w%25w.example%26.com/

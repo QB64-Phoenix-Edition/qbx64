@@ -1,3 +1,13 @@
+// QBX64 Compiler
+// Copyright (c) 2026 Samuel Gomes
+
+#pragma once
+
+#include <string_view>
+
+namespace QBC {
+
+    inline constexpr std::string_view kBuiltinConstantsSource = R"QBX64_CONSTS(
 '==========================================================================
 ' This file is automatically included in each compiled program right before
 ' the first program line, so to say it becomes line zero of each program.
@@ -268,3 +278,6 @@ CONST _ERR_PATH_FILE_ACCESS_ERROR = 75
 CONST _ERR_PATH_NOT_FOUND = 76
 CONST _ERR_INVALID_HANDLE = 258
 
+)QBX64_CONSTS";
+
+} // namespace QBC
