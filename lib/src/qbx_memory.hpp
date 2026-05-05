@@ -1,6 +1,7 @@
 #pragma once
 
 #include "qbx64.hpp"
+#include <string_view>
 
 namespace QBC {
 
@@ -11,6 +12,6 @@ namespace QBC {
     void *func__memget(type_mem_block *blk, intptr_t off, intptr_t bytes);
     void __qb64pe_memput(type_mem_block *blk, intptr_t off, void *src, intptr_t bytes);
     void __qb64pe_memget_string(type_mem_block *blk, intptr_t off, DString &dst);
-    void __qb64pe_memput_string(type_mem_block *blk, intptr_t off, const DString &src);
+    void __qb64pe_memput_string(type_mem_block *blk, intptr_t off, std::string_view src);
 
 } // namespace QBC

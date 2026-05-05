@@ -23,25 +23,26 @@ namespace QBC {
 
         intptr_t Length() const;
         const char *Data() const;
+        operator std::string_view() const;
 
-        static DString Left(const DString &s, int64_t count);
-        static DString Right(const DString &s, int64_t count);
-        static DString Mid(const DString &s, int64_t start, int64_t count = -1);
-        static DString UCase(const DString &s);
-        static DString LCase(const DString &s);
-        static DString LTrim(const DString &s);
-        static DString RTrim(const DString &s);
-        static DString Trim(const DString &s);
+        static DString Left(std::string_view s, int64_t count);
+        static DString Right(std::string_view s, int64_t count);
+        static DString Mid(std::string_view s, int64_t start, int64_t count = -1);
+        static DString UCase(std::string_view s);
+        static DString LCase(std::string_view s);
+        static DString LTrim(std::string_view s);
+        static DString RTrim(std::string_view s);
+        static DString Trim(std::string_view s);
         static DString Chr(int32_t code);
-        static int32_t Asc(const DString &s, intptr_t pos = 1);
+        static int32_t Asc(std::string_view s, intptr_t pos = 1);
         static DString Hex(int64_t value);
-        static double Val(const DString &s);
+        static double Val(std::string_view s);
         static DString Str(double value);
         static DString Str(double value, int32_t digits);
         static DString Str(double value, int32_t digits, int32_t flags);
-        static intptr_t Length(const DString &s);
-        static int64_t InStr(int64_t start, const DString &haystack, const DString &needle);
-        static int64_t InStr(const DString &haystack, const DString &needle);
+        static intptr_t Length(std::string_view s);
+        static int64_t InStr(int64_t start, std::string_view haystack, std::string_view needle);
+        static int64_t InStr(std::string_view haystack, std::string_view needle);
 
         bool operator==(const DString &other) const;
         bool operator!=(const DString &other) const;
@@ -50,7 +51,7 @@ namespace QBC {
         bool operator<=(const DString &other) const;
         bool operator>=(const DString &other) const;
 
-        DString operator+(const DString &other) const;
+        DString operator+(std::string_view other) const;
 
       private:
         std::string m_data;
@@ -97,6 +98,10 @@ namespace QBC {
 
         [[nodiscard]] std::string_view View() const noexcept {
             return std::string_view(m_data.data(), N);
+        }
+
+        operator std::string_view() const noexcept {
+            return View();
         }
 
         // Implicit conversion to DString: exposes all N characters (including trailing spaces).

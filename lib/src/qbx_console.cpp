@@ -58,8 +58,8 @@ namespace QBC {
         }
     }
 
-    void Console::Print(const DString &s, bool newline) {
-        const std::string text = s.Data();
+    void Console::Print(std::string_view s, bool newline) {
+        const std::string text(s);
         if (Graphics::IsActive()) {
             Graphics::PrintText(text.c_str(), textCursorX, textCursorY);
             textCursorX += static_cast<int32_t>(text.size()) * ConsoleCellWidth;
@@ -99,8 +99,8 @@ namespace QBC {
         Print(DString(FormatPrintBool(b)), newline);
     }
 
-    void Console::Echo(const DString &s, bool newline) {
-        std::fputs(s.Data(), stderr);
+    void Console::Echo(std::string_view s, bool newline) {
+        std::fwrite(s.data(), 1, s.size(), stderr);
         if (newline) {
             std::fputc('\n', stderr);
         }
@@ -235,12 +235,12 @@ namespace QBC {
     // --- PRINT USING Helpers ---
 
     // Helper to format a value into a PRINT USING formatted string
-    static DString FormatPrintUsing(const DString &format, int32_t &pos, const DString &valueStr) {
+    static DString FormatPrintUsing(std::string_view format, int32_t &pos, std::string_view valueStr) {
         DString result;
-        const char *fmt = format.Data();
-        const char *val = valueStr.Data();
+        const char *fmt = format.data();
+        const char *val = valueStr.data();
         size_t valIdx = 0;
-        size_t valLen = valueStr.Length();
+        size_t valLen = valueStr.size();
 
         while (fmt[pos] != '\0') {
             if (fmt[pos] == '#') {
@@ -314,33 +314,33 @@ namespace QBC {
         return result;
     }
 
-    int32_t print_using(const DString &format, int32_t pos, DString &text, const DString &value) {
+    int32_t print_using(std::string_view format, int32_t pos, DString &text, std::string_view value) {
         DString formatted = FormatPrintUsing(format, pos, value);
         text = text + formatted;
         return pos;
     }
 
-    int32_t print_using_single(const DString &format, float value, int32_t pos, DString &text) {
+    int32_t print_using_single(std::string_view format, float value, int32_t pos, DString &text) {
         DString valueStr = DString::Str(static_cast<double>(value));
         return print_using(format, pos, text, valueStr);
     }
 
-    int32_t print_using_double(const DString &format, double value, int32_t pos, DString &text) {
+    int32_t print_using_double(std::string_view format, double value, int32_t pos, DString &text) {
         DString valueStr = DString::Str(value);
         return print_using(format, pos, text, valueStr);
     }
 
-    int32_t print_using_float(const DString &format, long double value, int32_t pos, DString &text) {
+    int32_t print_using_float(std::string_view format, long double value, int32_t pos, DString &text) {
         DString valueStr = DString::Str(static_cast<double>(value));
         return print_using(format, pos, text, valueStr);
     }
 
-    int32_t print_using_integer64(const DString &format, int64_t value, int32_t pos, DString &text) {
+    int32_t print_using_integer64(std::string_view format, int64_t value, int32_t pos, DString &text) {
         DString valueStr = DString::Str(static_cast<double>(value));
         return print_using(format, pos, text, valueStr);
     }
 
-    int32_t print_using_uinteger64(const DString &format, uint64_t value, int32_t pos, DString &text) {
+    int32_t print_using_uinteger64(std::string_view format, uint64_t value, int32_t pos, DString &text) {
         DString valueStr = DString::Str(static_cast<double>(value));
         return print_using(format, pos, text, valueStr);
     }

@@ -4,18 +4,19 @@
 #include <iomanip>
 #include <iostream>
 #include <sstream>
+#include <string_view>
 
 namespace QBC {
 
     class Console {
       public:
-        static void Print(const DString &s, bool newline = true);
+        static void Print(std::string_view s, bool newline = true);
         static void Print(int64_t i, bool newline = true);
         static void Print(uint64_t i, bool newline = true);
         static void Print(long double f, bool newline = true);
         static void Print(bool b, bool newline = true);
 
-        static void Echo(const DString &s, bool newline = true);
+        static void Echo(std::string_view s, bool newline = true);
         static void Echo(int64_t i, bool newline = true);
         static void Echo(uint64_t i, bool newline = true);
         static void Echo(long double f, bool newline = true);

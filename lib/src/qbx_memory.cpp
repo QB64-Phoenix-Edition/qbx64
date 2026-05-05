@@ -62,10 +62,10 @@ namespace QBC {
         (void)dst;
     }
 
-    void __qb64pe_memput_string(type_mem_block *blk, intptr_t off, const DString &src) {
+    void __qb64pe_memput_string(type_mem_block *blk, intptr_t off, std::string_view src) {
         (void)blk;
         if (off) {
-            std::memcpy((void *)off, src.Data(), (size_t)src.Length());
+            std::memcpy((void *)off, src.data(), src.size());
         }
     }
 

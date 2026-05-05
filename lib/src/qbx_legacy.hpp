@@ -7,6 +7,7 @@
 #include "qbx_math.hpp"
 #include "qbx_memory.hpp"
 #include "qbx_system.hpp"
+#include <string_view>
 
 namespace QBC {
 
@@ -73,7 +74,7 @@ namespace QBC {
         Graphics::Present();
     }
 
-    void makefit(const DString &s);
+    void makefit(std::string_view s);
     void qbs_cleanup(uint32_t base, int32_t limit);
 
     // Array bounds checking helper
@@ -85,21 +86,21 @@ namespace QBC {
     }
 
     // PRINT USING formatting helpers for different numeric types
-    int32_t print_using(const DString &format, int32_t pos, DString &text, const DString &value);
-    int32_t print_using_single(const DString &format, float value, int32_t pos, DString &text);
-    int32_t print_using_double(const DString &format, double value, int32_t pos, DString &text);
-    int32_t print_using_float(const DString &format, long double value, int32_t pos, DString &text);
-    int32_t print_using_integer64(const DString &format, int64_t value, int32_t pos, DString &text);
-    int32_t print_using_uinteger64(const DString &format, uint64_t value, int32_t pos, DString &text);
+    int32_t print_using(std::string_view format, int32_t pos, DString &text, std::string_view value);
+    int32_t print_using_single(std::string_view format, float value, int32_t pos, DString &text);
+    int32_t print_using_double(std::string_view format, double value, int32_t pos, DString &text);
+    int32_t print_using_float(std::string_view format, long double value, int32_t pos, DString &text);
+    int32_t print_using_integer64(std::string_view format, int64_t value, int32_t pos, DString &text);
+    int32_t print_using_uinteger64(std::string_view format, uint64_t value, int32_t pos, DString &text);
 
     // DString output helper
     DString func_spc(int32_t count);
 
     // DString/Compression helpers used by generated code
-    int64_t funcscompare(const DString &a, const DString &b);
-    DString func__base64encode(const DString &input);
-    DString func__base64decode(const DString &input);
-    DString func__deflate(const DString &input, int32_t level, int32_t hasLevelArg);
-    DString func__inflate(const DString &input, int32_t originalSize, int32_t hasOriginalSizeArg);
+    int64_t funcscompare(std::string_view a, std::string_view b);
+    DString func__base64encode(std::string_view input);
+    DString func__base64decode(std::string_view input);
+    DString func__deflate(std::string_view input, int32_t level, int32_t hasLevelArg);
+    DString func__inflate(std::string_view input, int32_t originalSize, int32_t hasOriginalSizeArg);
 
 } // namespace QBC

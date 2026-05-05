@@ -84,58 +84,62 @@ namespace QBC {
         return m_data.c_str();
     }
 
-    DString DString::Left(const DString &s, int64_t count) {
-        if (count <= 0)
-            return {};
-        if (count >= s.Length())
-            return s;
-        return DString(s.m_data.substr(0, (size_t)count));
+    DString::operator std::string_view() const {
+        return std::string_view(m_data.data(), m_data.size());
     }
 
-    DString DString::Right(const DString &s, int64_t count) {
+    DString DString::Left(std::string_view s, int64_t count) {
         if (count <= 0)
             return {};
-        if (count >= s.Length())
-            return s;
-        return DString(s.m_data.substr(s.Length() - (size_t)count));
+        if (count >= static_cast<int64_t>(s.size()))
+            return DString(std::string(s));
+        return DString(std::string(s.substr(0, static_cast<std::size_t>(count))));
     }
 
-    DString DString::Mid(const DString &s, int64_t start, int64_t count) {
+    DString DString::Right(std::string_view s, int64_t count) {
+        if (count <= 0)
+            return {};
+        if (count >= static_cast<int64_t>(s.size()))
+            return DString(std::string(s));
+        return DString(std::string(s.substr(s.size() - static_cast<std::size_t>(count))));
+    }
+
+    DString DString::Mid(std::string_view s, int64_t start, int64_t count) {
         if (start <= 0)
             start = 1;
-        if (start > s.Length())
+        if (start > static_cast<int64_t>(s.size()))
             return DString();
-        size_t sub_start = (size_t)start - 1;
+        std::size_t sub_start = static_cast<std::size_t>(start - 1);
         if (count < 0)
-            return DString(s.m_data.substr(sub_start));
-        return DString(s.m_data.substr(sub_start, (size_t)count));
+            return DString(std::string(s.substr(sub_start)));
+        return DString(std::string(s.substr(sub_start, static_cast<std::size_t>(count))));
     }
 
-    DString DString::UCase(const DString &s) {
-        std::string data = s.m_data;
+    DString DString::UCase(std::string_view s) {
+        std::string data(s);
         std::transform(data.begin(), data.end(), data.begin(), [](unsigned char c) { return (unsigned char)std::toupper(c); });
         return DString(data);
     }
 
-    DString DString::LCase(const DString &s) {
-        std::string data = s.m_data;
+    DString DString::LCase(std::string_view s) {
+        std::string data(s);
         std::transform(data.begin(), data.end(), data.begin(), [](unsigned char c) { return (unsigned char)std::tolower(c); });
         return DString(data);
     }
 
-    DString DString::LTrim(const DString &s) {
-        std::string data = s.m_data;
+    DString DString::LTrim(std::string_view s) {
+        std::string data(s);
         data.erase(data.begin(), std::find_if(data.begin(), data.end(), [](unsigned char ch) { return !std::isspace(ch); }));
         return DString(data);
     }
 
-    DString DString::RTrim(const DString &s) {
-        std::string data = s.m_data;
+    DString DString::RTrim(std::string_view s) {
+        std::string data(s);
         data.erase(std::find_if(data.rbegin(), data.rend(), [](unsigned char ch) { return !std::isspace(ch); }).base(), data.end());
         return DString(data);
     }
 
-    DString DString::Trim(const DString &s) {
+    DString DString::Trim(std::string_view s) {
         return RTrim(LTrim(s));
     }
 
@@ -144,10 +148,10 @@ namespace QBC {
         return DString(&c, 1);
     }
 
-    int32_t DString::Asc(const DString &s, intptr_t pos) {
-        if (pos < 1 || pos > s.Length())
+    int32_t DString::Asc(std::string_view s, intptr_t pos) {
+        if (pos < 1 || pos > static_cast<intptr_t>(s.size()))
             return 0;
-        return static_cast<uint8_t>(s.m_data[(size_t)pos - 1]);
+        return static_cast<uint8_t>(s[static_cast<std::size_t>(pos - 1)]);
     }
 
     DString DString::Hex(int64_t value) {
@@ -156,9 +160,9 @@ namespace QBC {
         return DString(ss.str());
     }
 
-    double DString::Val(const DString &s) {
+    double DString::Val(std::string_view s) {
         try {
-            return std::stod(s.m_data);
+            return std::stod(std::string(s));
         } catch (...) {
             return 0.0;
         }
@@ -179,8 +183,8 @@ namespace QBC {
         return DString(FormatBasicFloat(value, false));
     }
 
-    intptr_t DString::Length(const DString &s) {
-        return s.Length();
+    intptr_t DString::Length(std::string_view s) {
+        return static_cast<intptr_t>(s.size());
     }
 
     bool DString::operator==(const DString &other) const {
@@ -207,21 +211,25 @@ namespace QBC {
         return m_data >= other.m_data;
     }
 
-    DString DString::operator+(const DString &other) const {
-        return DString(m_data + other.m_data);
+    DString DString::operator+(std::string_view other) const {
+        std::string result;
+        result.reserve(m_data.size() + other.size());
+        result.append(m_data);
+        result.append(other.data(), other.size());
+        return DString(result);
     }
 
-    int64_t DString::InStr(int64_t start, const DString &haystack, const DString &needle) {
+    int64_t DString::InStr(int64_t start, std::string_view haystack, std::string_view needle) {
         if (start <= 0)
             start = 1;
-        if (start > haystack.Length())
+        if (start > static_cast<int64_t>(haystack.size()))
             return 0;
 
-        size_t pos = haystack.m_data.find(needle.m_data, (size_t)start - 1);
+        std::size_t pos = haystack.find(needle, static_cast<std::size_t>(start - 1));
         return pos != std::string::npos ? static_cast<int64_t>(pos) + 1 : 0;
     }
 
-    int64_t DString::InStr(const DString &haystack, const DString &needle) {
+    int64_t DString::InStr(std::string_view haystack, std::string_view needle) {
         return InStr(1, haystack, needle);
     }
 
@@ -229,7 +237,7 @@ namespace QBC {
     uint32_t var_uint32_qbs_tmp_list_nexti = 0;
     int32_t var_int32_qbevent = 1;
 
-    void makefit(const DString &s) {
+    void makefit(std::string_view s) {
         (void)s;
     }
 
@@ -242,15 +250,15 @@ namespace QBC {
         return DString(std::string((size_t)n, ' '));
     }
 
-    int64_t funcscompare(const DString &a, const DString &b) {
+    int64_t funcscompare(std::string_view a, std::string_view b) {
         if (a == b)
             return 0;
         return (a < b) ? -1 : 1;
     }
 
-    DString func__base64encode(const DString &input) {
+    DString func__base64encode(std::string_view input) {
         int32_t outputSize = 0;
-        char *encoded = EncodeDataBase64(reinterpret_cast<const unsigned char *>(input.Data()), static_cast<int>(input.Length()), &outputSize);
+        char *encoded = EncodeDataBase64(reinterpret_cast<const unsigned char *>(input.data()), static_cast<int>(input.size()), &outputSize);
         if (!encoded || outputSize <= 0) {
             if (encoded)
                 MemFree(encoded);
@@ -266,9 +274,10 @@ namespace QBC {
         return result;
     }
 
-    DString func__base64decode(const DString &input) {
+    DString func__base64decode(std::string_view input) {
         int32_t outputSize = 0;
-        unsigned char *decoded = DecodeDataBase64(input.Data(), &outputSize);
+        const std::string inputText(input);
+        unsigned char *decoded = DecodeDataBase64(inputText.c_str(), &outputSize);
         if (!decoded || outputSize <= 0) {
             if (decoded)
                 MemFree(decoded);
@@ -280,13 +289,13 @@ namespace QBC {
         return result;
     }
 
-    DString func__deflate(const DString &input, int32_t level, int32_t hasLevelArg) {
+    DString func__deflate(std::string_view input, int32_t level, int32_t hasLevelArg) {
         (void)level;
         (void)hasLevelArg;
 
         SetTraceLogLevel(LOG_ERROR);
         int32_t raylibSize = 0;
-        unsigned char *raylibCompressed = CompressData(reinterpret_cast<const unsigned char *>(input.Data()), static_cast<int>(input.Length()), &raylibSize);
+        unsigned char *raylibCompressed = CompressData(reinterpret_cast<const unsigned char *>(input.data()), static_cast<int>(input.size()), &raylibSize);
         SetTraceLogLevel(LOG_INFO);
 
         if (!raylibCompressed || raylibSize <= 0) {
@@ -300,14 +309,13 @@ namespace QBC {
         return result;
     }
 
-    DString func__inflate(const DString &input, int32_t originalSize, int32_t hasOriginalSizeArg) {
+    DString func__inflate(std::string_view input, int32_t originalSize, int32_t hasOriginalSizeArg) {
         (void)originalSize;
         (void)hasOriginalSizeArg;
 
         SetTraceLogLevel(LOG_ERROR);
         int32_t raylibSize = 0;
-        unsigned char *raylibDecompressed =
-            DecompressData(reinterpret_cast<const unsigned char *>(input.Data()), static_cast<int>(input.Length()), &raylibSize);
+        unsigned char *raylibDecompressed = DecompressData(reinterpret_cast<const unsigned char *>(input.data()), static_cast<int>(input.size()), &raylibSize);
         SetTraceLogLevel(LOG_INFO);
 
         if (!raylibDecompressed || raylibSize <= 0) {
