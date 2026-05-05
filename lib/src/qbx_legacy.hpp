@@ -1,9 +1,9 @@
 #pragma once
 
 #include "qbx64.hpp"
+#include "qbx_codec.hpp"
 #include "qbx_console.hpp"
 #include "qbx_filesystem.hpp"
-#include "qbx_codec.hpp"
 #include "qbx_graphics.hpp"
 #include "qbx_math.hpp"
 #include "qbx_memory.hpp"
@@ -11,11 +11,6 @@
 #include <string_view>
 
 namespace QBC {
-
-    // Legacy functions/variables in qbx64 namespace
-    extern uint32_t var_uint32_qbs_tmp_base;
-    extern uint32_t var_uint32_qbs_tmp_list_nexti;
-    extern int32_t var_int32_qbevent;
 
     // Graphics stubs (mapped to Graphics class)
     inline uint32_t func__rgb32(int32_t r, int32_t g, int32_t b, int32_t a = 255) {

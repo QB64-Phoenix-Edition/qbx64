@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cctype>
-#include <ctime>
 #include <iomanip>
 #include <sstream>
 
@@ -226,19 +225,6 @@ namespace QBC {
 
     int64_t DString::InStr(std::string_view haystack, std::string_view needle) {
         return InStr(1, haystack, needle);
-    }
-
-    uint32_t var_uint32_qbs_tmp_base = 0;
-    uint32_t var_uint32_qbs_tmp_list_nexti = 0;
-    int32_t var_int32_qbevent = 1;
-
-    void makefit(std::string_view s) {
-        (void)s;
-    }
-
-    void qbs_cleanup(uint32_t base, int32_t limit) {
-        (void)base;
-        (void)limit;
     }
 
     DString func_space(int32_t n) {
