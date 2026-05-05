@@ -3,6 +3,7 @@
 #include "qbx64.hpp"
 #include "qbx_console.hpp"
 #include "qbx_filesystem.hpp"
+#include "qbx_codec.hpp"
 #include "qbx_graphics.hpp"
 #include "qbx_math.hpp"
 #include "qbx_memory.hpp"
@@ -96,11 +97,7 @@ namespace QBC {
     // DString output helper
     DString func_spc(int32_t count);
 
-    // DString/Compression helpers used by generated code
+    // DString helper used by generated code
     int64_t funcscompare(std::string_view a, std::string_view b);
-    DString func__base64encode(std::string_view input);
-    DString func__base64decode(std::string_view input);
-    DString func__deflate(std::string_view input, int32_t level, int32_t hasLevelArg);
-    DString func__inflate(std::string_view input, int32_t originalSize, int32_t hasOriginalSizeArg);
 
 } // namespace QBC
