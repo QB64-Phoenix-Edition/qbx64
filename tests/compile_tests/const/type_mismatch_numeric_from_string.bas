@@ -1,0 +1,6 @@
+$CONSOLE:ONLY
+
+CONST u! = "Hello"
+PRINT u!
+
+SYSTEM

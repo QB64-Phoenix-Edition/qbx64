@@ -1,0 +1,6 @@
+$CONSOLE:ONLY
+
+CONST t$ = 24
+PRINT t$
+
+SYSTEM

@@ -126,6 +126,7 @@ namespace QBC {
         DimDecl ParseOneDimDecl(bool isRedim);
         ParamDecl ParseOneParam();
         std::vector<ParamDecl> ParseParamList();
+        [[nodiscard]] bool IsNameToken(const Token &token) const;
 
         [[nodiscard]] int OperatorPrecedence(TokenKind op) const;
         [[nodiscard]] bool IsBinaryOp(TokenKind op) const;
@@ -707,7 +708,7 @@ namespace QBC {
             auto stmt = std::make_unique<ConstStmt>();
             stmt->location = start.location;
             Token nameTok = Peek();
-            if (nameTok.kind != TokenKind::Identifier && nameTok.kind != TokenKind::FunctionIdent) {
+            if (!IsNameToken(nameTok)) {
                 sink.Error("expected constant name", nameTok.location);
                 nameTok = Token{TokenKind::Identifier, "", nameTok.location};
             } else {
@@ -2503,7 +2504,8 @@ namespace QBC {
         }
         // Don't consume binary operators (AND, OR, XOR, EQV, IMP, etc.) in primary position.
         // Let ParseExprPrec() handle operator precedence.
-        if (!IsBinaryOp(t.kind) && (Match(TokenKind::Identifier) || Match(TokenKind::FunctionIdent) || (t.IsExt() && (Advance(), true)))) {
+        if (!IsBinaryOp(t.kind) && (IsNameToken(t) || t.IsExt())) {
+            Advance();
             auto v = std::make_unique<VariableExpr>();
             v->location = t.location;
             v->name = t.text;
@@ -2551,8 +2553,8 @@ namespace QBC {
                 t.kind = TypeRef::Kind::FixedString;
                 if (Match(TokenKind::IntegerLiteral)) {
                     t.fixedLength = static_cast<uint32_t>(current.numericValue);
-                } else if (Match(TokenKind::Identifier) || Match(TokenKind::FunctionIdent)) {
-                    t.fixedLengthName = current.text;
+                } else if (IsNameToken(Peek())) {
+                    t.fixedLengthName = Advance().text;
                 } else {
                     sink.Error("Expected STRING * number/constant", Peek().location);
                 }
@@ -2569,10 +2571,11 @@ namespace QBC {
             t.kind = isUnsigned ? TypeRef::Kind::UnsignedBit : TypeRef::Kind::Bit;
             t.fixedLength = 1;
             if (Match(TokenKind::Star)) {
+                t.fixedLength = 0;
                 if (Match(TokenKind::IntegerLiteral)) {
                     t.fixedLength = static_cast<uint32_t>(current.numericValue);
-                } else if (Match(TokenKind::Identifier) || Match(TokenKind::FunctionIdent)) {
-                    t.fixedLengthName = current.text;
+                } else if (IsNameToken(Peek())) {
+                    t.fixedLengthName = Advance().text;
                 } else {
                     sink.Error("Expected _BIT * number", Peek().location);
                 }
@@ -2594,6 +2597,34 @@ namespace QBC {
         if (!Match(TokenKind::KwAs))
             return std::nullopt;
         return ParseTypeRef();
+    }
+
+    inline bool Parser::IsNameToken(const Token &token) const {
+        if (token.kind == TokenKind::Identifier || token.kind == TokenKind::FunctionIdent || token.kind == TokenKind::KwExtReserved) {
+            return true;
+        }
+        if (!token.IsKeyword()) {
+            return false;
+        }
+
+        switch (token.kind) {
+        case TokenKind::KwAnd:
+        case TokenKind::KwAs:
+        case TokenKind::KwEqv:
+        case TokenKind::KwImp:
+        case TokenKind::KwIs:
+        case TokenKind::KwMod:
+        case TokenKind::KwNot:
+        case TokenKind::KwOr:
+        case TokenKind::KwStep:
+        case TokenKind::KwThen:
+        case TokenKind::KwTo:
+        case TokenKind::KwUsing:
+        case TokenKind::KwXor:
+            return false;
+        default:
+            return true;
+        }
     }
 
     inline ParamDecl Parser::ParseOneParam() {

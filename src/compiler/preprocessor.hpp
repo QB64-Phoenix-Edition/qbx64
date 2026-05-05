@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "builtin_constants.hpp"
 #include "diagnostics.hpp"
 #include "util.hpp"
 #include <algorithm>
@@ -73,7 +72,6 @@ namespace QBC {
 
             const std::filesystem::path virtualPath = Util::ResolveVirtualPath(filename);
             const std::string displayInput = (filename.empty() || filename == "<stdin>") ? virtualPath.lexically_normal().string() : std::string(filename);
-            ProcessSourceText(kBuiltinConstantsSource, std::filesystem::path("__builtin__/constants.bi"), out);
             ProcessSourceText(source, virtualPath, out, displayInput);
 
             if (ifStack.size() > 1) {

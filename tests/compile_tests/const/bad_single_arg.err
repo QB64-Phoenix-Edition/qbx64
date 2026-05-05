@@ -1,2 +1,2 @@
-bad_single_arg.bas:273:16: error: expected expression
-bad_single_arg.bas:273:16: error: unexpected token after CONST expression
+bad_single_arg.bas:3:16: error: expected expression
+bad_single_arg.bas:3:16: error: unexpected token after CONST expression

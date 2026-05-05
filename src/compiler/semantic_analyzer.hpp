@@ -18,6 +18,7 @@
 
 #include "../../lib/src/qbx_math.hpp"
 #include "ast.hpp"
+#include "builtin_constants.hpp"
 #include "diagnostics.hpp"
 #include "symbol_table.hpp"
 #include "type_system.hpp"
@@ -163,6 +164,7 @@ namespace QBC {
           requireExplicitVariables(opts.requireExplicitVariables), requireExplicitArrays(opts.requireExplicitArrays), returnType(nullptr) {}
 
     inline bool SemanticAnalyzer::Analyze(TranslationUnit &tu) {
+        DeclareBuiltinConstants(symbols);
         HoistDeclarations(tu);
         BeginLabelContext("MAIN");
         for (StmtPtr &stmt : tu.statements) {
@@ -560,31 +562,35 @@ namespace QBC {
 
         auto hasExplicitTypeSuffix = [](std::string_view name) { return HasTypeSuffix(name); };
 
+        auto isStringMismatch = [](const ConstValue &value, const TypeRef &targetType) { return targetType.IsString() != value.isString; };
+
         if (cst.declaredType.has_value()) {
             if (!IsPrimitiveConstType(cst.declaredType.value())) {
                 sink.Error("CONST AS type must be a primitive type", cst.location);
                 return;
             }
             type = types.Intern(cst.declaredType.value());
-            if (evaluated.isString && !type->IsString()) {
+            if (isStringMismatch(evaluated, *type)) {
                 sink.Error("Type mismatch in CONST initializer", cst.location);
                 return;
             }
             evaluated = CastConstValue(evaluated, *type);
         } else if (hasExplicitTypeSuffix(cst.name)) {
             type = ResolveDefaultType(cst.name);
-            evaluated = CastConstValue(evaluated, *type);
-        } else {
-            if (evaluated.isString) {
-                type = BuiltinType::String();
-            } else if (evaluated.isFloat) {
-                type = BuiltinType::Double();
-            } else if (evaluated.isUnsigned) {
-                type = BuiltinType::UnsignedInt64();
-            } else {
-                type = BuiltinType::Long();
+            if (isStringMismatch(evaluated, *type)) {
+                sink.Error("Type mismatch in CONST initializer", cst.location);
+                return;
             }
             evaluated = CastConstValue(evaluated, *type);
+        } else {
+            // QB64 behavior: when LHS has no explicit type, CONST inherits both value and type from RHS.
+            type = cst.value->type ? cst.value->type : type;
+            evaluated = CastConstValue(evaluated, *type);
+        }
+
+        if (type->kind == TypeRef::Kind::Offset || type->kind == TypeRef::Kind::UnsignedOffset) {
+            sink.Error("CONST does not support _OFFSET values", cst.location);
+            return;
         }
 
         Symbol symbol(SymbolKind::Constant, cst.name, type, cst.location);
@@ -1084,6 +1090,13 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeIntLiteral(IntLiteralExpr &lit) {
+        if (!lit.numericSuffix.empty()) {
+            const std::string decorated = std::string("_") + lit.numericSuffix;
+            if (std::shared_ptr<TypeRef> suffixType = TypeRefFromSuffix(decorated)) {
+                lit.type = suffixType;
+                return;
+            }
+        }
         lit.type = BuiltinType::Long();
     }
 
@@ -1176,7 +1189,6 @@ namespace QBC {
         if (upper == "LEN") {
             if (call.args.size() == 1) {
                 if (auto *var = dynamic_cast<VariableExpr *>(call.args[0].get())) {
-                    // LEN(typeName) extension: treat unresolved type-like token as a type query.
                     if (!symbols.Lookup(var->name)) {
                         TypeRef resolved;
                         if (TryResolveLenTypeToken(var->name, resolved)) {
@@ -1187,7 +1199,6 @@ namespace QBC {
                     }
                 }
             }
-
             for (ExprPtr &arg : call.args) {
                 if (arg) {
                     AnalyzeExpr(*arg);
