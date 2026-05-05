@@ -639,9 +639,9 @@ namespace QBC {
                     EmitLine(returnType + " " + MangleFunction(symbol->name) + "(" + sig.str() + ") {");
                     ++indentLevel;
                     if (cSymbolLookupName == "geterrorgotoline") {
-                        EmitLine("return static_cast<" + returnType + ">(QBC::GetErrorGotoLine());");
+                        EmitLine("return static_cast<" + returnType + ">(QBC::Error_GetGotoLine());");
                     } else if (cSymbolLookupName == "geterrorhistory") {
-                        EmitLine("return static_cast<" + returnType + ">(QBC::HasErrorHandlerHistory() ? QBC::PeekErrorHandlerHistory() : 0);");
+                        EmitLine("return static_cast<" + returnType + ">(QBC::Error_HasHandlerHistory() ? QBC::Error_PeekHandlerHistory() : 0);");
                     } else {
                         EmitLine("return {};");
                     }
@@ -753,23 +753,23 @@ namespace QBC {
         std::string includedFile = loc.file.empty() ? sourcePath : loc.file;
         std::string mainFile = sourcePath;
         int32_t sourceLine = loc.line > 0 ? loc.line : 0;
-        EmitLine("if (QBC::IsErrorPending()) {");
+        EmitLine("if (QBC::Error_IsPending()) {");
         {
             IndentGuard guard(*this);
-            EmitLine("QBC::SetErrorContext(" + std::to_string(sourceLine) + ", \"" + EscapeCppStringLiteral(includedFile) + "\", \"" +
+            EmitLine("QBC::Error_SetLineInfo(" + std::to_string(sourceLine) + ", \"" + EscapeCppStringLiteral(includedFile) + "\", \"" +
                      EscapeCppStringLiteral(mainFile) + "\");");
-            EmitLine("if (QBC::GetErrorGotoLine() == 0) { QBC::AbortUnhandledError(); }");
-            EmitLine("QBC::SetErrorHandling(true);");
-            EmitLine("QBC::SetErrorErr(QBC::ConsumePendingError());");
+            EmitLine("if (QBC::Error_GetGotoLine() == 0) { QBC::Error_AbortUnhandled(); }");
+            EmitLine("QBC::Error_SetHandling(true);");
+            EmitLine("QBC::Error_SetErr(QBC::Error_ConsumePending());");
             EmitLine("__qbc_error_retry_target = &&__qbc_stmt_" + std::to_string(stmtId) + ";");
             EmitLine("__qbc_error_next_target = &&__qbc_stmt_" + std::to_string(stmtId + 1) + ";");
-            EmitLine("if (QBC::GetErrorGotoLine() == -1) {");
+            EmitLine("if (QBC::Error_GetGotoLine() == -1) {");
             {
                 IndentGuard guard2(*this);
-                EmitLine("QBC::SetErrorHandling(false);");
-                EmitLine("QBC::SetErrorErr(0);");
+                EmitLine("QBC::Error_SetHandling(false);");
+                EmitLine("QBC::Error_SetErr(0);");
                 EmitLine("if (__qbc_error_next_target) goto *__qbc_error_next_target;");
-                EmitLine("QBC::AbortUnhandledError();");
+                EmitLine("QBC::Error_AbortUnhandled();");
             }
             EmitLine("}");
 
@@ -781,16 +781,16 @@ namespace QBC {
             std::sort(handlers.begin(), handlers.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
 
             for (const auto &entry : handlers) {
-                EmitLine("if (QBC::GetErrorGotoLine() == " + std::to_string(entry.first) + ") {");
+                EmitLine("if (QBC::Error_GetGotoLine() == " + std::to_string(entry.first) + ") {");
                 {
                     IndentGuard guard2(*this);
                     if (errorHandlerBlocks.find(entry.first) != errorHandlerBlocks.end()) {
                         EmitLine("int32_t __qbc_resume_action = __qbc_error_handler_" + std::to_string(entry.first) + "();");
-                        EmitLine("if (__qbc_resume_action == 1) { QBC::SetErrorHandling(false); QBC::SetErrorErr(0); if "
+                        EmitLine("if (__qbc_resume_action == 1) { QBC::Error_SetHandling(false); QBC::Error_SetErr(0); if "
                                  "(__qbc_error_next_target) goto *__qbc_error_next_target; }");
-                        EmitLine("if (__qbc_resume_action == 2) { QBC::SetErrorHandling(false); QBC::SetErrorErr(0); if "
+                        EmitLine("if (__qbc_resume_action == 2) { QBC::Error_SetHandling(false); QBC::Error_SetErr(0); if "
                                  "(__qbc_error_retry_target) goto *__qbc_error_retry_target; }");
-                        EmitLine("QBC::AbortUnhandledError();");
+                        EmitLine("QBC::Error_AbortUnhandled();");
                     } else {
                         EmitLine("goto " + MangleLabel(entry.second) + ";");
                     }
@@ -798,7 +798,7 @@ namespace QBC {
                 EmitLine("}");
             }
 
-            EmitLine("QBC::AbortUnhandledError();");
+            EmitLine("QBC::Error_AbortUnhandled();");
         }
         EmitLine("}");
     }
@@ -2623,16 +2623,16 @@ namespace QBC {
         switch (oe.mode) {
         case OnErrorStmt::Mode::Disable:
             emitLocalGuard();
-            EmitLine("QBC::SetErrorGotoLine(0);");
+            EmitLine("QBC::Error_SetGotoLine(0);");
             // For plain ON ERROR GOTO 0 also clear the handler history stack.
             // For ON _LOCAL ERROR GOTO 0 inside a procedure we do NOT clear the stack.
             if (!oe.isLocal || !inProc) {
-                EmitLine("QBC::ClearErrorHandlerHistory();");
+                EmitLine("QBC::Error_ClearHandlerHistory();");
             }
             break;
         case OnErrorStmt::Mode::ResumeNext:
             emitLocalGuard();
-            EmitLine("QBC::SetErrorGotoLine(-1);");
+            EmitLine("QBC::Error_SetGotoLine(-1);");
             break;
         case OnErrorStmt::Mode::GotoLabel:
             if (oe.label.has_value()) {
@@ -2641,32 +2641,32 @@ namespace QBC {
                     localHandlerIds.insert(handlerId);
                     emitLocalGuard();
                 }
-                EmitLine("QBC::SetErrorGotoLine(" + std::to_string(handlerId) + ");");
+                EmitLine("QBC::Error_SetGotoLine(" + std::to_string(handlerId) + ");");
             }
             break;
         case OnErrorStmt::Mode::NewHandler:
             if (oe.label.has_value()) {
                 int32_t handlerId = EnsureErrorHandlerId(oe.label.value());
-                EmitLine("QBC::PushErrorHandlerHistory(QBC::GetErrorGotoLine());");
-                EmitLine("QBC::SetErrorGotoLine(" + std::to_string(handlerId) + ");");
+                EmitLine("QBC::Error_PushHandlerHistory(QBC::Error_GetGotoLine());");
+                EmitLine("QBC::Error_SetGotoLine(" + std::to_string(handlerId) + ");");
             }
             break;
         case OnErrorStmt::Mode::LastHandler:
-            EmitLine("if (QBC::HasErrorHandlerHistory()) {");
+            EmitLine("if (QBC::Error_HasHandlerHistory()) {");
             {
                 IndentGuard guard(*this);
                 EmitLine("int32_t __qbc_last_handler = 0;");
-                EmitLine("if (QBC::PopErrorHandlerHistory(__qbc_last_handler)) {");
+                EmitLine("if (QBC::Error_PopHandlerHistory(__qbc_last_handler)) {");
                 {
                     IndentGuard guard2(*this);
-                    EmitLine("QBC::SetErrorGotoLine(__qbc_last_handler);");
+                    EmitLine("QBC::Error_SetGotoLine(__qbc_last_handler);");
                 }
                 EmitLine("}");
             }
             EmitLine("} else {");
             {
                 IndentGuard guard(*this);
-                EmitLine("QBC::SetErrorGotoLine(0);");
+                EmitLine("QBC::Error_SetGotoLine(0);");
             }
             EmitLine("}");
             break;
@@ -2687,9 +2687,9 @@ namespace QBC {
             return;
         }
 
-        EmitLine("if (!QBC::IsErrorHandling()) { QBC::sub_error(QBC::Error::ResumeWithoutError); }");
-        EmitLine("QBC::SetErrorHandling(false);");
-        EmitLine("QBC::SetErrorErr(0);");
+        EmitLine("if (!QBC::Error_IsHandling()) { QBC::sub_error(QBC::Error::ResumeWithoutError); }");
+        EmitLine("QBC::Error_SetHandling(false);");
+        EmitLine("QBC::Error_SetErr(0);");
 
         if (res.resumeNext) {
             EmitLine("if (__qbc_error_next_target) goto *__qbc_error_next_target;");

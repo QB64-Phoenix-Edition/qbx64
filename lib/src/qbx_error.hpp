@@ -508,6 +508,14 @@ namespace QBC {
         return Error::Instance().GetGotoLine();
     }
 
+    inline int32_t Error_GetCode() noexcept {
+        return static_cast<int32_t>(Error::Instance().GetCode());
+    }
+
+    inline void Error_SetCode(int32_t code) noexcept {
+        Error::Instance().SetCode(static_cast<Error::Code>(code));
+    }
+
     inline void Error_SetGotoLine(int32_t line) noexcept {
         Error::Instance().GotoLine() = line;
     }
@@ -533,6 +541,10 @@ namespace QBC {
         auto code = static_cast<int32_t>(error.NewError());
         error.NewError() = Error::Code::NoError;
         return code;
+    }
+
+    inline void Error_SetPending(int32_t code) noexcept {
+        Error::Instance().NewError() = static_cast<Error::Code>(code);
     }
 
     inline void Error_PushHandlerHistory(int32_t handlerId) {
@@ -575,51 +587,31 @@ namespace QBC {
         Error::Instance().SetLineInfo(sourceLine, includedSourceFile, mainSourceFile);
     }
 
-    [[noreturn]] void Error_AbortUnhandled();
-
-    inline void sub_error(int32_t code) {
-        Error::Instance().SetCode(static_cast<Error::Code>(code));
-    }
-
-    inline int32_t func_err() noexcept {
-        return static_cast<int32_t>(Error::Instance().GetCode());
-    }
-
-    inline int32_t func_erl() noexcept {
+    inline int32_t Error_GetErrorLine() noexcept {
         return Error::Instance().GetErrorLine();
     }
 
-    inline int32_t func__errorline() noexcept {
-        return Error::Instance().GetErrorLine();
-    }
-
-    inline String func__errorfile() {
+    inline String Error_GetErrorFile() {
         return Error::Instance().GetErrorFile();
     }
 
-    inline int32_t func__inclerrorline() noexcept {
+    inline int32_t Error_GetIncludedErrorLine() noexcept {
         return Error::Instance().GetIncludedErrorLine();
     }
 
-    inline String func__inclerrorfile() {
+    inline String Error_GetIncludedErrorFile() {
         return Error::Instance().GetIncludedErrorFile();
     }
 
-    inline String func__errormessage() {
+    inline String Error_GetMessage() {
         return Error::Instance().GetMessage();
     }
 
-    inline String func__errormessage(int32_t code) {
+    inline String Error_GetMessage(int32_t code) {
         return {Error::GetMessage(static_cast<Error::Code>(code))};
     }
 
-    inline String func__error() {
-        return Error::Instance().GetMessage();
-    }
-
-    inline String func__error(int32_t code) {
-        return {Error::GetMessage(static_cast<Error::Code>(code))};
-    }
+    [[noreturn]] void Error_AbortUnhandled();
 
     /// @brief RAII guard used by ON _LOCAL ERROR codegen.
     /// Saves the active error handler ID on construction; restores it on destruction (procedure exit).
@@ -628,12 +620,12 @@ namespace QBC {
     struct LocalErrorScope final {
         int32_t savedHandler;
 
-        LocalErrorScope() noexcept : savedHandler(Error::Instance().GetGotoLine()) {}
+        LocalErrorScope() noexcept : savedHandler(Error_GetGotoLine()) {}
 
         explicit LocalErrorScope(int32_t h) noexcept : savedHandler(h) {}
 
         ~LocalErrorScope() noexcept {
-            Error::Instance().GotoLine() = savedHandler;
+            Error_SetGotoLine(savedHandler);
         }
 
         // Non-copyable, non-movable — tied to the stack frame.
@@ -643,4 +635,47 @@ namespace QBC {
         LocalErrorScope &operator=(LocalErrorScope &&) = delete;
     };
 
+    inline void sub_error(int32_t code) {
+        Error_SetCode(code);
+    }
+
+    inline int32_t func_err() noexcept {
+        return Error_GetCode();
+    }
+
+    inline int32_t func_erl() noexcept {
+        return Error_GetErrorLine();
+    }
+
+    inline int32_t func__errorline() noexcept {
+        return Error_GetErrorLine();
+    }
+
+    inline String func__errorfile() {
+        return Error_GetErrorFile();
+    }
+
+    inline int32_t func__inclerrorline() noexcept {
+        return Error_GetIncludedErrorLine();
+    }
+
+    inline String func__inclerrorfile() {
+        return Error_GetIncludedErrorFile();
+    }
+
+    inline String func__errormessage() {
+        return Error_GetMessage();
+    }
+
+    inline String func__errormessage(int32_t code) {
+        return Error_GetMessage(code);
+    }
+
+    inline String func__error() {
+        return Error_GetMessage();
+    }
+
+    inline String func__error(int32_t code) {
+        return Error_GetMessage(code);
+    }
 } // namespace QBC

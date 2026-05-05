@@ -5,9 +5,9 @@
 namespace QBC {
 
     [[noreturn]] void Error_AbortUnhandled() {
-        auto code = static_cast<int32_t>(Error::Instance().GetCode());
-        const auto *message = Error::GetMessage(static_cast<Error::Code>(code));
-        TraceLog(LOG_ERROR, "Runtime: unhandled BASIC error %d (%s) at line %d", code, message, Error::Instance().GetErrorLine());
+        const auto code = Error_GetCode();
+        const auto message = Error_GetMessage(code);
+        TraceLog(LOG_ERROR, "Runtime: unhandled BASIC error %d (%s) at line %d", code, message.Data(), Error_GetErrorLine());
         std::exit(99);
     }
 
