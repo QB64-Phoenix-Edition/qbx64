@@ -202,9 +202,9 @@ namespace QBC {
         case Kind::Float:
             return "long double";
         case Kind::String:
-            return "QBC::String";
+            return "QBC::DString";
         case Kind::FixedString:
-            return "QBC::FixedString<" + std::to_string(fixedLength > 0 ? fixedLength : 1) + ">";
+            return "QBC::FString<" + std::to_string(fixedLength > 0 ? fixedLength : 1) + ">";
         case Kind::Byte:
             return "int8_t";
         case Kind::UnsignedByte:
@@ -252,7 +252,7 @@ namespace QBC {
             for (int i = static_cast<int>(dimensions.size()) - 1; i >= 0; --i) {
                 int64_t size = dimensions[i].upper - dimensions[i].lower + 1;
                 if (size <= 0) {
-                    size = 0;  // Safety: handle invalid bounds
+                    size = 0; // Safety: handle invalid bounds
                 }
                 result = "std::array<" + result + ", " + std::to_string(size) + ">";
             }

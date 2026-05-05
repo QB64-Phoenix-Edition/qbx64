@@ -25,7 +25,7 @@ namespace QBC {
         }
 
         std::string FormatPrintFloat(long double f) {
-            std::string out = String::Str(static_cast<double>(f)).Data();
+            std::string out = DString::Str(static_cast<double>(f)).Data();
             for (char &ch : out) {
                 if (ch == 'E' || ch == 'e') {
                     ch = 'D';
@@ -58,7 +58,7 @@ namespace QBC {
         }
     }
 
-    void Console::Print(const String &s, bool newline) {
+    void Console::Print(const DString &s, bool newline) {
         const std::string text = s.Data();
         if (Graphics::IsActive()) {
             Graphics::PrintText(text.c_str(), textCursorX, textCursorY);
@@ -84,22 +84,22 @@ namespace QBC {
     }
 
     void Console::Print(int64_t i, bool newline) {
-        Print(String(FormatPrintInt(i)), newline);
+        Print(DString(FormatPrintInt(i)), newline);
     }
 
     void Console::Print(uint64_t i, bool newline) {
-        Print(String(FormatPrintUInt(i)), newline);
+        Print(DString(FormatPrintUInt(i)), newline);
     }
 
     void Console::Print(long double f, bool newline) {
-        Print(String(FormatPrintFloat(f)), newline);
+        Print(DString(FormatPrintFloat(f)), newline);
     }
 
     void Console::Print(bool b, bool newline) {
-        Print(String(FormatPrintBool(b)), newline);
+        Print(DString(FormatPrintBool(b)), newline);
     }
 
-    void Console::Echo(const String &s, bool newline) {
+    void Console::Echo(const DString &s, bool newline) {
         std::fputs(s.Data(), stderr);
         if (newline) {
             std::fputc('\n', stderr);
@@ -110,19 +110,19 @@ namespace QBC {
     }
 
     void Console::Echo(int64_t i, bool newline) {
-        Echo(String(FormatPrintInt(i)), newline);
+        Echo(DString(FormatPrintInt(i)), newline);
     }
 
     void Console::Echo(uint64_t i, bool newline) {
-        Echo(String(FormatPrintUInt(i)), newline);
+        Echo(DString(FormatPrintUInt(i)), newline);
     }
 
     void Console::Echo(long double f, bool newline) {
-        Echo(String(FormatPrintFloat(f)), newline);
+        Echo(DString(FormatPrintFloat(f)), newline);
     }
 
     void Console::Echo(bool b, bool newline) {
-        Echo(String(FormatPrintBool(b)), newline);
+        Echo(DString(FormatPrintBool(b)), newline);
     }
 
     void Console::PrintNewline() {
@@ -201,7 +201,7 @@ namespace QBC {
         }
         if (count > 0) {
             std::string pad(static_cast<size_t>(count), ' ');
-            Print(String(pad), false);
+            Print(DString(pad), false);
         }
     }
 
@@ -235,8 +235,8 @@ namespace QBC {
     // --- PRINT USING Helpers ---
 
     // Helper to format a value into a PRINT USING formatted string
-    static String FormatPrintUsing(const String &format, int32_t &pos, const String &valueStr) {
-        String result;
+    static DString FormatPrintUsing(const DString &format, int32_t &pos, const DString &valueStr) {
+        DString result;
         const char *fmt = format.Data();
         const char *val = valueStr.Data();
         size_t valIdx = 0;
@@ -265,24 +265,24 @@ namespace QBC {
 
                 int32_t pad = width - (int32_t)numeric.size();
                 for (int32_t i = 0; i < pad; ++i) {
-                    result = result + String(" ", 1);
+                    result = result + DString(" ", 1);
                 }
                 if (!numeric.empty()) {
-                    result = result + String(numeric);
+                    result = result + DString(numeric);
                 }
                 pos += width;
             } else if (fmt[pos] == '&') {
-                // String field - insert entire string
-                result = result + String(val + valIdx, valLen - valIdx);
+                // DString field - insert entire string
+                result = result + DString(val + valIdx, valLen - valIdx);
                 valIdx = valLen;
                 pos++;
             } else if (fmt[pos] == '!') {
                 // Single character field
                 if (valIdx < valLen) {
-                    result = result + String(&val[valIdx], 1);
+                    result = result + DString(&val[valIdx], 1);
                     valIdx++;
                 } else {
-                    result = result + String(" ", 1);
+                    result = result + DString(" ", 1);
                 }
                 pos++;
             } else if (fmt[pos] == ',') {
@@ -296,17 +296,17 @@ namespace QBC {
                 // Escape sequence - next character is literal
                 pos++;
                 if (fmt[pos] != '\0') {
-                    result = result + String(&fmt[pos], 1);
+                    result = result + DString(&fmt[pos], 1);
                     pos++;
                 }
             } else if (fmt[pos] == '\n' || fmt[pos] == '\r') {
                 // Newline in format
-                result = result + String(&fmt[pos], 1);
+                result = result + DString(&fmt[pos], 1);
                 pos++;
                 break;
             } else {
                 // Literal character
-                result = result + String(&fmt[pos], 1);
+                result = result + DString(&fmt[pos], 1);
                 pos++;
             }
         }
@@ -314,42 +314,42 @@ namespace QBC {
         return result;
     }
 
-    int32_t print_using(const String &format, int32_t pos, String &text, const String &value) {
-        String formatted = FormatPrintUsing(format, pos, value);
+    int32_t print_using(const DString &format, int32_t pos, DString &text, const DString &value) {
+        DString formatted = FormatPrintUsing(format, pos, value);
         text = text + formatted;
         return pos;
     }
 
-    int32_t print_using_single(const String &format, float value, int32_t pos, String &text) {
-        String valueStr = String::Str(static_cast<double>(value));
+    int32_t print_using_single(const DString &format, float value, int32_t pos, DString &text) {
+        DString valueStr = DString::Str(static_cast<double>(value));
         return print_using(format, pos, text, valueStr);
     }
 
-    int32_t print_using_double(const String &format, double value, int32_t pos, String &text) {
-        String valueStr = String::Str(value);
+    int32_t print_using_double(const DString &format, double value, int32_t pos, DString &text) {
+        DString valueStr = DString::Str(value);
         return print_using(format, pos, text, valueStr);
     }
 
-    int32_t print_using_float(const String &format, long double value, int32_t pos, String &text) {
-        String valueStr = String::Str(static_cast<double>(value));
+    int32_t print_using_float(const DString &format, long double value, int32_t pos, DString &text) {
+        DString valueStr = DString::Str(static_cast<double>(value));
         return print_using(format, pos, text, valueStr);
     }
 
-    int32_t print_using_integer64(const String &format, int64_t value, int32_t pos, String &text) {
-        String valueStr = String::Str(static_cast<double>(value));
+    int32_t print_using_integer64(const DString &format, int64_t value, int32_t pos, DString &text) {
+        DString valueStr = DString::Str(static_cast<double>(value));
         return print_using(format, pos, text, valueStr);
     }
 
-    int32_t print_using_uinteger64(const String &format, uint64_t value, int32_t pos, String &text) {
-        String valueStr = String::Str(static_cast<double>(value));
+    int32_t print_using_uinteger64(const DString &format, uint64_t value, int32_t pos, DString &text) {
+        DString valueStr = DString::Str(static_cast<double>(value));
         return print_using(format, pos, text, valueStr);
     }
 
     // SPC function wrapper - returns a string of spaces
-    String func_spc(int32_t count) {
+    DString func_spc(int32_t count) {
         if (count <= 0)
-            return String();
-        return String(std::string((size_t)count, ' '));
+            return DString();
+        return DString(std::string((size_t)count, ' '));
     }
 
 } // namespace QBC

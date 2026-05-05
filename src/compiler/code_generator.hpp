@@ -279,7 +279,7 @@ namespace QBC {
         EmitLine("");
 
         EmitLine("static std::unordered_map<int32_t, std::unique_ptr<std::fstream>> __qbc_open_files;");
-        EmitLine("static std::vector<QBC::String> __qbc_files_enum;");
+        EmitLine("static std::vector<QBC::DString> __qbc_files_enum;");
         EmitLine("static std::size_t __qbc_files_enum_index = 0;");
         EmitLine("");
 
@@ -354,14 +354,14 @@ namespace QBC {
                 EmitLine("static constexpr std::size_t " + symbolName + "_SIZE = " + std::to_string(bytes.size()) + ";");
             }
 
-            EmitLine("static QBC::String FUNC__EMBEDDED(const QBC::String &handle) {");
+            EmitLine("static QBC::DString FUNC__EMBEDDED(const QBC::DString &handle) {");
             ++indentLevel;
             for (const EmbeddedAsset &asset : opts.metadata->embeddedAssets) {
                 const std::string symbolName = "EMBED_ASSET_" + sanitizeName(asset.handle);
-                EmitLine("if (handle == QBC::String(\"" + asset.handle + "\")) return QBC::String(reinterpret_cast<const char *>(" + symbolName +
+                EmitLine("if (handle == QBC::DString(\"" + asset.handle + "\")) return QBC::DString(reinterpret_cast<const char *>(" + symbolName +
                          "), static_cast<intptr_t>(" + symbolName + "_SIZE));");
             }
-            EmitLine("return QBC::String();");
+            EmitLine("return QBC::DString();");
             --indentLevel;
             EmitLine("}");
             EmitLine("");
@@ -655,7 +655,7 @@ namespace QBC {
                     EmitLine(returnType + " " + MangleFunction(symbol->name) + "(" + sig.str() + ") {");
                     ++indentLevel;
                     if (retType.IsString()) {
-                        EmitLine("return QBC::String(reinterpret_cast<const char*>(" + cSymbolName + "(" + args.str() + ")));");
+                        EmitLine("return QBC::DString(reinterpret_cast<const char*>(" + cSymbolName + "(" + args.str() + ")));");
                     } else {
                         EmitLine("return static_cast<" + returnType + ">(" + cSymbolName + "(" + args.str() + "));");
                     }
@@ -692,7 +692,7 @@ namespace QBC {
                 EmitLine("#endif");
                 std::string defaultExpr = "{}";
                 if (retType.IsString()) {
-                    defaultExpr = "QBC::String(\"\")";
+                    defaultExpr = "QBC::DString(\"\")";
                 } else {
                     switch (retType.kind) {
                     case TypeRef::Kind::Integer:
@@ -1093,7 +1093,7 @@ namespace QBC {
             if (echo->value.has_value() && echo->value.value()) {
                 EmitLine("QBC::Console::Echo(" + GenExpr(*echo->value.value()) + ", true);");
             } else {
-                EmitLine("QBC::Console::Echo(QBC::String(\"\"), true);");
+                EmitLine("QBC::Console::Echo(QBC::DString(\"\"), true);");
             }
         } else if (auto *assign = dynamic_cast<const AssignStmt *>(&stmt)) {
             GenAssign(*assign);
@@ -1172,15 +1172,15 @@ namespace QBC {
                 EmitLine("{");
                 {
                     IndentGuard guard(*this);
-                    EmitLine("QBC::String " + srcName + " = " + target + ";");
-                    EmitLine("QBC::String " + valName + " = " + valueExpr + ";");
+                    EmitLine("QBC::DString " + srcName + " = " + target + ";");
+                    EmitLine("QBC::DString " + valName + " = " + valueExpr + ";");
                     EmitLine("int64_t " + startName + " = " + startExpr + ";");
                     EmitLine("if (" + startName + " < 1) " + startName + " = 1;");
                     EmitLine("int64_t " + lenName + " = " + lenExpr + ";");
                     EmitLine("if (" + lenName + " < 0) " + lenName + " = 0;");
-                    EmitLine(target + " = QBC::String::Left(" + srcName + ", " + startName + " - 1) + QBC::String::Left(" + valName + ", " + lenName +
+                    EmitLine(target + " = QBC::DString::Left(" + srcName + ", " + startName + " - 1) + QBC::DString::Left(" + valName + ", " + lenName +
                              ") + "
-                             "QBC::String::Mid(" +
+                             "QBC::DString::Mid(" +
                              srcName + ", " + startName + " + " + lenName + ");");
                 }
                 EmitLine("}");
@@ -1510,7 +1510,7 @@ namespace QBC {
                     }
                     escaped.push_back(ch);
                 }
-                value = "QBC::String(\"" + escaped + "\")";
+                value = "QBC::DString(\"" + escaped + "\")";
             } else if (symbol->constIsFloat || type.kind == TypeRef::Kind::Single || type.kind == TypeRef::Kind::Double || type.kind == TypeRef::Kind::Float) {
                 std::ostringstream ss;
                 ss.precision(std::numeric_limits<long double>::max_digits10);
@@ -1874,7 +1874,7 @@ namespace QBC {
             EmitLine("{");
             {
                 IndentGuard guard(*this);
-                EmitLine("QBC::String __qbc_file_print_text;");
+                EmitLine("QBC::DString __qbc_file_print_text;");
                 for (const PrintItem &item : print.items) {
                     if (!item.expr) {
                         continue;
@@ -1883,10 +1883,10 @@ namespace QBC {
                     if (item.expr->type && item.expr->type->IsString()) {
                         EmitLine("__qbc_file_print_text = (__qbc_file_print_text + " + itemExpr + ");");
                     } else {
-                        EmitLine("__qbc_file_print_text = (__qbc_file_print_text + QBC::String::Str(static_cast<double>(" + itemExpr + "), 0, 0));");
+                        EmitLine("__qbc_file_print_text = (__qbc_file_print_text + QBC::DString::Str(static_cast<double>(" + itemExpr + "), 0, 0));");
                     }
                     if (item.sep == PrintItem::Separator::Comma) {
-                        EmitLine("__qbc_file_print_text = (__qbc_file_print_text + QBC::String(\" \"));");
+                        EmitLine("__qbc_file_print_text = (__qbc_file_print_text + QBC::DString(\" \"));");
                     }
                 }
                 EmitLine("auto __qbc_file_it = __qbc_open_files.find(" + fileExpr + ");");
@@ -1936,14 +1936,14 @@ namespace QBC {
             EmitLine("{");
             {
                 IndentGuard guard(*this);
-                EmitLine("QBC::String __printUsingText;");
+                EmitLine("QBC::DString __printUsingText;");
                 EmitLine("int32_t __printUsingPos = 0;");
 
                 for (const PrintItem &item : print.items) {
                     if (item.expr) {
                         if (emitPrintDirective(*item.expr)) {
                             EmitLine("if (__printUsingText.Length() > 0) QBC::Console::Print(__printUsingText, false);");
-                            EmitLine("__printUsingText = QBC::String(\"\");");
+                            EmitLine("__printUsingText = QBC::DString(\"\");");
                             continue;
                         }
 
@@ -1990,7 +1990,7 @@ namespace QBC {
                     if (item.sep == PrintItem::Separator::Comma) {
                         EmitLine("if (__printUsingText.Length() > 0) QBC::Console::Print(__printUsingText, false);");
                         EmitLine("QBC::Console::PrintTab();");
-                        EmitLine("__printUsingText = QBC::String(\"\");");
+                        EmitLine("__printUsingText = QBC::DString(\"\");");
                     }
                 }
 
@@ -2785,7 +2785,7 @@ namespace QBC {
             }
             escaped.push_back(ch);
         }
-        return "QBC::String(\"" + escaped + "\")";
+        return "QBC::DString(\"" + escaped + "\")";
     }
 
     inline std::string CodeGenerator::GenVariable(const VariableExpr &var) {
@@ -2810,8 +2810,8 @@ namespace QBC {
             return "QBC::func_rnd<float>()";
         }
         if (upper == "_FILES" || upper == "_FILES$") {
-            return "([&]() -> QBC::String { if (__qbc_files_enum_index < __qbc_files_enum.size()) return __qbc_files_enum[__qbc_files_enum_index++]; return "
-                   "QBC::String(\"\"); }())";
+            return "([&]() -> QBC::DString { if (__qbc_files_enum_index < __qbc_files_enum.size()) return __qbc_files_enum[__qbc_files_enum_index++]; return "
+                   "QBC::DString(\"\"); }())";
         }
         if (upper == "FREEFILE") {
             return "QBC::func_freefile()";
@@ -2876,7 +2876,7 @@ namespace QBC {
                     }
                     escaped.push_back(ch);
                 }
-                return "QBC::String(\"" + escaped + "\")";
+                return "QBC::DString(\"" + escaped + "\")";
             }
             if (symbol->constIsFloat || type.kind == TypeRef::Kind::Single || type.kind == TypeRef::Kind::Double || type.kind == TypeRef::Kind::Float) {
                 std::ostringstream ss;
@@ -2931,7 +2931,7 @@ namespace QBC {
                 return "QBC::func__startdir()";
             }
             if (var.type && var.type->IsString()) {
-                return "QBC::String(\"\")";
+                return "QBC::DString(\"\")";
             }
             return "static_cast<int64_t>(0)";
         }
@@ -3031,22 +3031,23 @@ namespace QBC {
         }
         if (upper == "_FILES" || upper == "_FILES$") {
             if (call.args.empty()) {
-                return "([&]() -> QBC::String { if (__qbc_files_enum_index < __qbc_files_enum.size()) return __qbc_files_enum[__qbc_files_enum_index++]; "
-                       "return QBC::String(\"\"); }())";
+                return "([&]() -> QBC::DString { if (__qbc_files_enum_index < __qbc_files_enum.size()) return __qbc_files_enum[__qbc_files_enum_index++]; "
+                       "return QBC::DString(\"\"); }())";
             }
 
             std::string patternExpr = GenExpr(*call.args[0]);
-            return "([&]() -> QBC::String { __qbc_files_enum.clear(); __qbc_files_enum_index = 0; std::error_code __qbc_ec; std::string __qbc_pat = " +
+            return "([&]() -> QBC::DString { __qbc_files_enum.clear(); __qbc_files_enum_index = 0; std::error_code __qbc_ec; std::string __qbc_pat = " +
                    patternExpr +
-                   ".Data(); if (__qbc_pat.empty()) { __qbc_files_enum.emplace_back(QBC::String(\".\")); __qbc_files_enum.emplace_back(QBC::String(\"..\")); "
+                   ".Data(); if (__qbc_pat.empty()) { __qbc_files_enum.emplace_back(QBC::DString(\".\")); __qbc_files_enum.emplace_back(QBC::DString(\"..\")); "
                    "for (const auto &__qbc_ent : std::filesystem::directory_iterator(std::filesystem::current_path(), __qbc_ec)) { if (__qbc_ec) break; "
-                   "__qbc_files_enum.emplace_back(QBC::String(__qbc_ent.path().filename().string())); } } else { if (__qbc_pat == \"*.*\") { "
-                   "__qbc_files_enum.emplace_back(QBC::String(\".\")); __qbc_files_enum.emplace_back(QBC::String(\"..\")); } for (const auto &__qbc_ent : "
+                   "__qbc_files_enum.emplace_back(QBC::DString(__qbc_ent.path().filename().string())); } } else { if (__qbc_pat == \"*.*\") { "
+                   "__qbc_files_enum.emplace_back(QBC::DString(\".\")); __qbc_files_enum.emplace_back(QBC::DString(\"..\")); } for (const auto &__qbc_ent : "
                    "std::filesystem::directory_iterator(std::filesystem::current_path(), __qbc_ec)) { if (__qbc_ec) break; std::string __qbc_name = "
-                   "__qbc_ent.path().filename().string(); if (__qbc_pat == \"*\") __qbc_files_enum.emplace_back(QBC::String(__qbc_name)); else if (__qbc_pat "
-                   "== \"*.*\") { if (__qbc_name.find('.') != std::string::npos) __qbc_files_enum.emplace_back(QBC::String(__qbc_name)); } else if (__qbc_name "
-                   "== __qbc_pat) __qbc_files_enum.emplace_back(QBC::String(__qbc_name)); } } if (__qbc_files_enum_index < __qbc_files_enum.size()) return "
-                   "__qbc_files_enum[__qbc_files_enum_index++]; return QBC::String(\"\"); }())";
+                   "__qbc_ent.path().filename().string(); if (__qbc_pat == \"*\") __qbc_files_enum.emplace_back(QBC::DString(__qbc_name)); else if (__qbc_pat "
+                   "== \"*.*\") { if (__qbc_name.find('.') != std::string::npos) __qbc_files_enum.emplace_back(QBC::DString(__qbc_name)); } else if "
+                   "(__qbc_name "
+                   "== __qbc_pat) __qbc_files_enum.emplace_back(QBC::DString(__qbc_name)); } } if (__qbc_files_enum_index < __qbc_files_enum.size()) return "
+                   "__qbc_files_enum[__qbc_files_enum_index++]; return QBC::DString(\"\"); }())";
         }
 
         if (Symbol *directSymbol = symbols.Lookup(call.name)) {
@@ -3320,16 +3321,16 @@ namespace QBC {
             }
         }
         if ((upper == "LEFT$" || upper == "LEFT") && call.args.size() >= 2) {
-            return "QBC::String::Left(" + GenExpr(*call.args[0]) + ", static_cast<int64_t>(" + GenExpr(*call.args[1]) + "))";
+            return "QBC::DString::Left(" + GenExpr(*call.args[0]) + ", static_cast<int64_t>(" + GenExpr(*call.args[1]) + "))";
         }
         if ((upper == "RIGHT$" || upper == "RIGHT") && call.args.size() >= 2) {
-            return "QBC::String::Right(" + GenExpr(*call.args[0]) + ", static_cast<int64_t>(" + GenExpr(*call.args[1]) + "))";
+            return "QBC::DString::Right(" + GenExpr(*call.args[0]) + ", static_cast<int64_t>(" + GenExpr(*call.args[1]) + "))";
         }
         if ((upper == "SPACE$" || upper == "SPACE") && !call.args.empty()) {
             return "QBC::func_space(static_cast<int32_t>(" + GenExpr(*call.args[0]) + "))";
         }
         if ((upper == "CHR$" || upper == "CHR") && !call.args.empty()) {
-            return "QBC::String::Chr(static_cast<int32_t>(" + GenExpr(*call.args[0]) + "))";
+            return "QBC::DString::Chr(static_cast<int32_t>(" + GenExpr(*call.args[0]) + "))";
         }
         if (upper == "RND") {
             if (call.args.empty()) {
@@ -3338,24 +3339,25 @@ namespace QBC {
             return "QBC::func_rnd<float>(static_cast<float>(" + GenExpr(*call.args[0]) + "))";
         }
         if ((upper == "STR$" || upper == "STR") && !call.args.empty()) {
-            return "QBC::String::Str(static_cast<double>(" + GenExpr(*call.args[0]) + "), 0, 0)";
+            return "QBC::DString::Str(static_cast<double>(" + GenExpr(*call.args[0]) + "), 0, 0)";
         }
         if ((upper == "UCASE$" || upper == "UCASE") && !call.args.empty()) {
-            return "QBC::String::UCase(" + GenExpr(*call.args[0]) + ")";
+            return "QBC::DString::UCase(" + GenExpr(*call.args[0]) + ")";
         }
         if ((upper == "_TRIM$" || upper == "_TRIM") && !call.args.empty()) {
-            return "QBC::String::Trim(" + GenExpr(*call.args[0]) + ")";
+            return "QBC::DString::Trim(" + GenExpr(*call.args[0]) + ")";
         }
         if ((upper == "STRING$" || upper == "STRING") && call.args.size() >= 2) {
             std::string countExpr = "static_cast<int64_t>(" + GenExpr(*call.args[0]) + ")";
             std::string chExpr;
             if (call.args[1] && call.args[1]->type && call.args[1]->type->IsString()) {
-                chExpr = "([&]() -> char { QBC::String __qbc_s = " + GenExpr(*call.args[1]) + "; return (__qbc_s.Length() > 0) ? __qbc_s.Data()[0] : ' '; }())";
+                chExpr =
+                    "([&]() -> char { QBC::DString __qbc_s = " + GenExpr(*call.args[1]) + "; return (__qbc_s.Length() > 0) ? __qbc_s.Data()[0] : ' '; }())";
             } else {
                 chExpr = "static_cast<char>(static_cast<int32_t>(" + GenExpr(*call.args[1]) + "))";
             }
-            return "([&]() -> QBC::String { int64_t __qbc_n = " + countExpr +
-                   "; if (__qbc_n < 0) __qbc_n = 0; return QBC::String(std::string(static_cast<size_t>(__qbc_n), " + chExpr + ")); }())";
+            return "([&]() -> QBC::DString { int64_t __qbc_n = " + countExpr +
+                   "; if (__qbc_n < 0) __qbc_n = 0; return QBC::DString(std::string(static_cast<size_t>(__qbc_n), " + chExpr + ")); }())";
         }
         if (upper == "_FILEEXISTS" && !call.args.empty()) {
             return "([&]() -> int16_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
@@ -3368,26 +3370,27 @@ namespace QBC {
                    "static_cast<int16_t>(-1) : static_cast<int16_t>(0); }())";
         }
         if (upper == "_READFILE" && !call.args.empty()) {
-            return "QBC::String(\"\")";
+            return "QBC::DString(\"\")";
         }
         if (upper == "_FILES" || upper == "_FILES$") {
             if (call.args.empty()) {
-                return "([&]() -> QBC::String { if (__qbc_files_enum_index < __qbc_files_enum.size()) return __qbc_files_enum[__qbc_files_enum_index++]; "
-                       "return QBC::String(\"\"); }())";
+                return "([&]() -> QBC::DString { if (__qbc_files_enum_index < __qbc_files_enum.size()) return __qbc_files_enum[__qbc_files_enum_index++]; "
+                       "return QBC::DString(\"\"); }())";
             }
 
             std::string patternExpr = GenExpr(*call.args[0]);
-            return "([&]() -> QBC::String { __qbc_files_enum.clear(); __qbc_files_enum_index = 0; std::error_code __qbc_ec; std::string __qbc_pat = " +
+            return "([&]() -> QBC::DString { __qbc_files_enum.clear(); __qbc_files_enum_index = 0; std::error_code __qbc_ec; std::string __qbc_pat = " +
                    patternExpr +
-                   ".Data(); if (__qbc_pat.empty()) { __qbc_files_enum.emplace_back(QBC::String(\".\")); __qbc_files_enum.emplace_back(QBC::String(\"..\")); "
+                   ".Data(); if (__qbc_pat.empty()) { __qbc_files_enum.emplace_back(QBC::DString(\".\")); __qbc_files_enum.emplace_back(QBC::DString(\"..\")); "
                    "for (const auto &__qbc_ent : std::filesystem::directory_iterator(std::filesystem::current_path(), __qbc_ec)) { if (__qbc_ec) break; "
-                   "__qbc_files_enum.emplace_back(QBC::String(__qbc_ent.path().filename().string())); } } else { if (__qbc_pat == \"*.*\") { "
-                   "__qbc_files_enum.emplace_back(QBC::String(\".\")); __qbc_files_enum.emplace_back(QBC::String(\"..\")); } for (const auto &__qbc_ent : "
+                   "__qbc_files_enum.emplace_back(QBC::DString(__qbc_ent.path().filename().string())); } } else { if (__qbc_pat == \"*.*\") { "
+                   "__qbc_files_enum.emplace_back(QBC::DString(\".\")); __qbc_files_enum.emplace_back(QBC::DString(\"..\")); } for (const auto &__qbc_ent : "
                    "std::filesystem::directory_iterator(std::filesystem::current_path(), __qbc_ec)) { if (__qbc_ec) break; std::string __qbc_name = "
-                   "__qbc_ent.path().filename().string(); if (__qbc_pat == \"*\") __qbc_files_enum.emplace_back(QBC::String(__qbc_name)); else if (__qbc_pat "
-                   "== \"*.*\") { if (__qbc_name.find('.') != std::string::npos) __qbc_files_enum.emplace_back(QBC::String(__qbc_name)); } else if (__qbc_name "
-                   "== __qbc_pat) __qbc_files_enum.emplace_back(QBC::String(__qbc_name)); } } if (__qbc_files_enum_index < __qbc_files_enum.size()) return "
-                   "__qbc_files_enum[__qbc_files_enum_index++]; return QBC::String(\"\"); }())";
+                   "__qbc_ent.path().filename().string(); if (__qbc_pat == \"*\") __qbc_files_enum.emplace_back(QBC::DString(__qbc_name)); else if (__qbc_pat "
+                   "== \"*.*\") { if (__qbc_name.find('.') != std::string::npos) __qbc_files_enum.emplace_back(QBC::DString(__qbc_name)); } else if "
+                   "(__qbc_name "
+                   "== __qbc_pat) __qbc_files_enum.emplace_back(QBC::DString(__qbc_name)); } } if (__qbc_files_enum_index < __qbc_files_enum.size()) return "
+                   "__qbc_files_enum[__qbc_files_enum_index++]; return QBC::DString(\"\"); }())";
         }
         if (upper == "SHELL" && !call.args.empty()) {
             return "static_cast<int32_t>(0)";
@@ -3428,45 +3431,45 @@ namespace QBC {
             switch (kind) {
             case TypeRef::Kind::Byte:
             case TypeRef::Kind::UnsignedByte:
-                return "QBC::String::Hex(static_cast<int64_t>(static_cast<uint8_t>(" + argExpr + ")))";
+                return "QBC::DString::Hex(static_cast<int64_t>(static_cast<uint8_t>(" + argExpr + ")))";
             case TypeRef::Kind::Integer:
             case TypeRef::Kind::UnsignedInteger:
-                return "QBC::String::Hex(static_cast<int64_t>(static_cast<uint16_t>(" + argExpr + ")))";
+                return "QBC::DString::Hex(static_cast<int64_t>(static_cast<uint16_t>(" + argExpr + ")))";
             case TypeRef::Kind::Long:
             case TypeRef::Kind::UnsignedLong:
-                return "QBC::String::Hex(static_cast<int64_t>(static_cast<uint32_t>(" + argExpr + ")))";
+                return "QBC::DString::Hex(static_cast<int64_t>(static_cast<uint32_t>(" + argExpr + ")))";
             case TypeRef::Kind::Integer64:
             case TypeRef::Kind::UnsignedInteger64:
             case TypeRef::Kind::Offset:
             case TypeRef::Kind::UnsignedOffset:
-                return "QBC::String::Hex(static_cast<int64_t>((((static_cast<uint64_t>(" + argExpr +
+                return "QBC::DString::Hex(static_cast<int64_t>((((static_cast<uint64_t>(" + argExpr +
                        ")) >> 16) == 0xFFFFFFFFFFFFULL) ? "
                        "((static_cast<uint64_t>(" +
                        argExpr + ")) & 0xFFFFULL) : (static_cast<uint64_t>(" + argExpr + "))))";
             default:
-                return "QBC::String::Hex(static_cast<int64_t>(" + argExpr + "))";
+                return "QBC::DString::Hex(static_cast<int64_t>(" + argExpr + "))";
             }
         }
         if ((upper == "MID$" || upper == "MID") && call.args.size() >= 2) {
             std::string source = GenExpr(*call.args[0]);
             std::string start = GenExpr(*call.args[1]);
             if (call.args.size() >= 3) {
-                return "QBC::String::Mid(" + source + ", static_cast<int64_t>(" + start + "), static_cast<int64_t>(" + GenExpr(*call.args[2]) + "))";
+                return "QBC::DString::Mid(" + source + ", static_cast<int64_t>(" + start + "), static_cast<int64_t>(" + GenExpr(*call.args[2]) + "))";
             }
-            return "QBC::String::Mid(" + source + ", static_cast<int64_t>(" + start + "))";
+            return "QBC::DString::Mid(" + source + ", static_cast<int64_t>(" + start + "))";
         }
         if (upper == "INT" && !call.args.empty()) {
             return "QBC::QbInt(" + GenExpr(*call.args[0]) + ")";
         }
         if (upper == "_TOSTR$" && !call.args.empty()) {
-            return "QBC::String::Str(static_cast<double>(" + GenExpr(*call.args[0]) + "), 0, 0)";
+            return "QBC::DString::Str(static_cast<double>(" + GenExpr(*call.args[0]) + "), 0, 0)";
         }
         if (upper == "ASC" && !call.args.empty()) {
             std::string source = GenExpr(*call.args[0]);
             if (call.args.size() >= 2) {
-                return "QBC::String::Asc(" + source + ", static_cast<intptr_t>(" + GenExpr(*call.args[1]) + "))";
+                return "QBC::DString::Asc(" + source + ", static_cast<intptr_t>(" + GenExpr(*call.args[1]) + "))";
             }
-            return "QBC::String::Asc(" + source + ")";
+            return "QBC::DString::Asc(" + source + ")";
         }
         if (upper == "_ROOTOP" && call.args.size() == 2) {
             return "std::pow(" + GenExpr(*call.args[0]) + ", 1.0 / " + GenExpr(*call.args[1]) + ")";
@@ -3506,28 +3509,28 @@ namespace QBC {
         }
         if ((upper == "INSTR" || upper == "INSTR$") && call.args.size() >= 2) {
             if (call.args.size() >= 3) {
-                return "QBC::String::InStr(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "), " + GenExpr(*call.args[1]) + ", " + GenExpr(*call.args[2]) +
+                return "QBC::DString::InStr(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "), " + GenExpr(*call.args[1]) + ", " + GenExpr(*call.args[2]) +
                        ")";
             }
-            return "QBC::String::InStr(" + GenExpr(*call.args[0]) + ", " + GenExpr(*call.args[1]) + ")";
+            return "QBC::DString::InStr(" + GenExpr(*call.args[0]) + ", " + GenExpr(*call.args[1]) + ")";
         }
         if (upper == "VAL" && !call.args.empty()) {
-            return "QBC::String::Val(" + GenExpr(*call.args[0]) + ")";
+            return "QBC::DString::Val(" + GenExpr(*call.args[0]) + ")";
         }
         if (upper == "EOF" && !call.args.empty()) {
             return "static_cast<int16_t>(0)";
         }
         if (upper == "LTRIM$" && !call.args.empty()) {
-            return "QBC::String::LTrim(" + GenExpr(*call.args[0]) + ")";
+            return "QBC::DString::LTrim(" + GenExpr(*call.args[0]) + ")";
         }
         if (upper == "RTRIM$" && !call.args.empty()) {
-            return "QBC::String::RTrim(" + GenExpr(*call.args[0]) + ")";
+            return "QBC::DString::RTrim(" + GenExpr(*call.args[0]) + ")";
         }
         if (upper == "CINT" && !call.args.empty()) {
             return "QBC::func_cint(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
         }
         if (upper == "COMMAND$" || upper == "COMMAND") {
-            return "QBC::String(\"\")";
+            return "QBC::DString(\"\")";
         }
         if (upper == "_DIREXISTS" || upper == "_FILEEXISTS") {
             return "static_cast<int16_t>(0)";
@@ -3560,7 +3563,7 @@ namespace QBC {
         Symbol *procSymbol = symbols.LookupSubOrFunction(call.name);
         if (!procSymbol) {
             if (call.type && call.type->IsString()) {
-                return "QBC::String(\"\")";
+                return "QBC::DString(\"\")";
             }
             return "static_cast<int64_t>(0)";
         }

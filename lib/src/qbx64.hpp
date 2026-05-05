@@ -82,7 +82,7 @@ namespace QBC {
     };
 
     // Forward declarations
-    class String;
+    class DString;
 
     // Modern Data Store for DATA/READ/RESTORE
     class DataStore {

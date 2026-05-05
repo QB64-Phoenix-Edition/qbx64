@@ -431,8 +431,8 @@ namespace QBC {
         void SetLineInfo(int32_t sourceLine, const char *includedFile, const char *mainFile) {
             errorLine = sourceLine;
             includeErrorLine = sourceLine;
-            includeErrorFile = (includedFile != nullptr) ? String(includedFile) : String("");
-            errorFile = (mainFile != nullptr) ? String(mainFile) : String("");
+            includeErrorFile = (includedFile != nullptr) ? DString(includedFile) : DString("");
+            errorFile = (mainFile != nullptr) ? DString(mainFile) : DString("");
         }
 
         [[nodiscard]] int32_t GetErrorLine() const noexcept {
@@ -443,15 +443,15 @@ namespace QBC {
             return includeErrorLine;
         }
 
-        [[nodiscard]] String GetErrorFile() const {
+        [[nodiscard]] DString GetErrorFile() const {
             return errorFile;
         }
 
-        [[nodiscard]] String GetIncludedErrorFile() const {
+        [[nodiscard]] DString GetIncludedErrorFile() const {
             return includeErrorFile;
         }
 
-        [[nodiscard]] String GetMessage() const {
+        [[nodiscard]] DString GetMessage() const {
             return {Error::GetMessage(static_cast<Error::Code>(GetCode()))};
         }
 
@@ -499,8 +499,8 @@ namespace QBC {
         int32_t retry{0};
         int32_t errorLine{0};
         int32_t includeErrorLine{0};
-        String errorFile;
-        String includeErrorFile;
+        DString errorFile;
+        DString includeErrorFile;
         std::stack<int32_t> handlerHistory;
     };
 
@@ -591,7 +591,7 @@ namespace QBC {
         return Error::Instance().GetErrorLine();
     }
 
-    inline String Error_GetErrorFile() {
+    inline DString Error_GetErrorFile() {
         return Error::Instance().GetErrorFile();
     }
 
@@ -599,15 +599,15 @@ namespace QBC {
         return Error::Instance().GetIncludedErrorLine();
     }
 
-    inline String Error_GetIncludedErrorFile() {
+    inline DString Error_GetIncludedErrorFile() {
         return Error::Instance().GetIncludedErrorFile();
     }
 
-    inline String Error_GetMessage() {
+    inline DString Error_GetMessage() {
         return Error::Instance().GetMessage();
     }
 
-    inline String Error_GetMessage(int32_t code) {
+    inline DString Error_GetMessage(int32_t code) {
         return {Error::GetMessage(static_cast<Error::Code>(code))};
     }
 
@@ -651,7 +651,7 @@ namespace QBC {
         return Error_GetErrorLine();
     }
 
-    inline String func__errorfile() {
+    inline DString func__errorfile() {
         return Error_GetErrorFile();
     }
 
@@ -659,23 +659,23 @@ namespace QBC {
         return Error_GetIncludedErrorLine();
     }
 
-    inline String func__inclerrorfile() {
+    inline DString func__inclerrorfile() {
         return Error_GetIncludedErrorFile();
     }
 
-    inline String func__errormessage() {
+    inline DString func__errormessage() {
         return Error_GetMessage();
     }
 
-    inline String func__errormessage(int32_t code) {
+    inline DString func__errormessage(int32_t code) {
         return Error_GetMessage(code);
     }
 
-    inline String func__error() {
+    inline DString func__error() {
         return Error_GetMessage();
     }
 
-    inline String func__error(int32_t code) {
+    inline DString func__error(int32_t code) {
         return Error_GetMessage(code);
     }
 } // namespace QBC

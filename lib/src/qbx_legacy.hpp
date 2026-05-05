@@ -73,7 +73,7 @@ namespace QBC {
         Graphics::Present();
     }
 
-    void makefit(const String &s);
+    void makefit(const DString &s);
     void qbs_cleanup(uint32_t base, int32_t limit);
 
     // Array bounds checking helper
@@ -85,21 +85,21 @@ namespace QBC {
     }
 
     // PRINT USING formatting helpers for different numeric types
-    int32_t print_using(const String &format, int32_t pos, String &text, const String &value);
-    int32_t print_using_single(const String &format, float value, int32_t pos, String &text);
-    int32_t print_using_double(const String &format, double value, int32_t pos, String &text);
-    int32_t print_using_float(const String &format, long double value, int32_t pos, String &text);
-    int32_t print_using_integer64(const String &format, int64_t value, int32_t pos, String &text);
-    int32_t print_using_uinteger64(const String &format, uint64_t value, int32_t pos, String &text);
+    int32_t print_using(const DString &format, int32_t pos, DString &text, const DString &value);
+    int32_t print_using_single(const DString &format, float value, int32_t pos, DString &text);
+    int32_t print_using_double(const DString &format, double value, int32_t pos, DString &text);
+    int32_t print_using_float(const DString &format, long double value, int32_t pos, DString &text);
+    int32_t print_using_integer64(const DString &format, int64_t value, int32_t pos, DString &text);
+    int32_t print_using_uinteger64(const DString &format, uint64_t value, int32_t pos, DString &text);
 
-    // String output helper
-    String func_spc(int32_t count);
+    // DString output helper
+    DString func_spc(int32_t count);
 
-    // String/Compression helpers used by generated code
-    int64_t funcscompare(const String &a, const String &b);
-    String func__base64encode(const String &input);
-    String func__base64decode(const String &input);
-    String func__deflate(const String &input, int32_t level, int32_t hasLevelArg);
-    String func__inflate(const String &input, int32_t originalSize, int32_t hasOriginalSizeArg);
+    // DString/Compression helpers used by generated code
+    int64_t funcscompare(const DString &a, const DString &b);
+    DString func__base64encode(const DString &input);
+    DString func__base64decode(const DString &input);
+    DString func__deflate(const DString &input, int32_t level, int32_t hasLevelArg);
+    DString func__inflate(const DString &input, int32_t originalSize, int32_t hasOriginalSizeArg);
 
 } // namespace QBC

@@ -9,13 +9,13 @@ namespace QBC {
 
     class Console {
       public:
-        static void Print(const String &s, bool newline = true);
+        static void Print(const DString &s, bool newline = true);
         static void Print(int64_t i, bool newline = true);
         static void Print(uint64_t i, bool newline = true);
         static void Print(long double f, bool newline = true);
         static void Print(bool b, bool newline = true);
 
-        static void Echo(const String &s, bool newline = true);
+        static void Echo(const DString &s, bool newline = true);
         static void Echo(int64_t i, bool newline = true);
         static void Echo(uint64_t i, bool newline = true);
         static void Echo(long double f, bool newline = true);
@@ -67,18 +67,18 @@ namespace QBC {
                 text.insert(text.begin(), ' ');
             }
             text.push_back(' ');
-            Print(String(text), newline);
+            Print(DString(text), newline);
         }
 
         inline static void Print(double v, bool newline = true) {
-            std::string text = String::Str(v).Data();
+            std::string text = DString::Str(v).Data();
             for (char &ch : text) {
                 if (ch == 'E' || ch == 'e') {
                     ch = 'D';
                 }
             }
             text.push_back(' ');
-            Print(String(text), newline);
+            Print(DString(text), newline);
         }
 
         inline static void Echo(int8_t v, bool newline = true) {
@@ -126,18 +126,18 @@ namespace QBC {
                 text.insert(text.begin(), ' ');
             }
             text.push_back(' ');
-            Echo(String(text), newline);
+            Echo(DString(text), newline);
         }
 
         inline static void Echo(double v, bool newline = true) {
-            std::string text = String::Str(v).Data();
+            std::string text = DString::Str(v).Data();
             for (char &ch : text) {
                 if (ch == 'E' || ch == 'e') {
                     ch = 'D';
                 }
             }
             text.push_back(' ');
-            Echo(String(text), newline);
+            Echo(DString(text), newline);
         }
 
         static void PrintNewline();

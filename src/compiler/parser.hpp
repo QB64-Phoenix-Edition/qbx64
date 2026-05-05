@@ -42,10 +42,10 @@ namespace QBC {
         Lexer lexer;
         DiagnosticSink &sink;
 
-        Token current;  // The current (most-recently-consumed) token
-        Token peeked;   // Look-ahead (filled on first Peek())
+        Token current; // The current (most-recently-consumed) token
+        Token peeked;  // Look-ahead (filled on first Peek())
         bool hasPeek = false;
-        Token peeked2;  // Second look-ahead (filled on first Peek2())
+        Token peeked2; // Second look-ahead (filled on first Peek2())
         bool hasPeek2 = false;
 
         // ── Token management ──────────────────────────────────────────────────────
@@ -1591,14 +1591,14 @@ namespace QBC {
             }
             if (maybeLocal == "_LOCAL") {
                 Token ahead = Peek2();
-                bool nextIsError = (ahead.kind == TokenKind::KwError) ||
-                                   ((ahead.kind == TokenKind::Identifier || ahead.kind == TokenKind::FunctionIdent) && [&] {
-                                       std::string up = ahead.text;
-                                       for (char &ch : up) {
-                                           ch = Util::ToUpper(ch);
-                                       }
-                                       return up == "ERROR";
-                                   }());
+                bool nextIsError =
+                    (ahead.kind == TokenKind::KwError) || ((ahead.kind == TokenKind::Identifier || ahead.kind == TokenKind::FunctionIdent) && [&] {
+                        std::string up = ahead.text;
+                        for (char &ch : up) {
+                            ch = Util::ToUpper(ch);
+                        }
+                        return up == "ERROR";
+                    }());
                 if (nextIsError) {
                     Advance(); // consume _LOCAL
                     consumedLocal = true;
@@ -2598,7 +2598,7 @@ namespace QBC {
 
     inline ParamDecl Parser::ParseOneParam() {
         ParamDecl p;
-        if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+        if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent) || Check(TokenKind::KwExtReserved)) {
             Token modeTok = Peek();
             std::string upper = modeTok.text;
             for (char &ch : upper)
