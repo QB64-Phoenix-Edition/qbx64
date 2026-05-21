@@ -19,7 +19,6 @@
 #include "diagnostics.hpp"
 #include "token.hpp"
 #include "util.hpp"
-#include <cctype>
 #include <cstdint>
 #include <string>
 #include <string_view>

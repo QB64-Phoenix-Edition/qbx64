@@ -5,8 +5,6 @@
 
 #include "ast.hpp"
 #include "code_generator.hpp"
-#include "formatter.hpp"
-#include "lexer.hpp"
 #include "parser.hpp"
 #include "preprocessor.hpp"
 #include "semantic_analyzer.hpp"
@@ -16,9 +14,6 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
-#include <iterator>
-#include <memory>
-#include <sstream>
 #include <string>
 #include <string_view>
 #include <sys/types.h>

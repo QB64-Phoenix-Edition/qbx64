@@ -6,14 +6,12 @@
 #include "util.hpp"
 #include <algorithm>
 #include <array>
-#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
 #include <iomanip>
-#include <optional>
 #include <sstream>
 #include <string>
 #include <unordered_map>
@@ -67,7 +65,8 @@ namespace QBC {
                 line.erase(std::remove(line.begin(), line.end(), '\n'), line.end());
 
                 std::string trimmed = line;
-                trimmed.erase(trimmed.begin(), std::find_if(trimmed.begin(), trimmed.end(), [](char c) { return !Util::IsWhitespace(c) && !Util::IsNewline(c); }));
+                trimmed.erase(trimmed.begin(),
+                              std::find_if(trimmed.begin(), trimmed.end(), [](char c) { return !Util::IsWhitespace(c) && !Util::IsNewline(c); }));
 
                 if (needBlankAfterDoUntil) {
                     if (line.empty()) {
@@ -1705,7 +1704,8 @@ namespace QBC {
             }
             if (ready) {
                 lineOut = out;
-                const bool allSpace = !lineOut.empty() && std::all_of(lineOut.begin(), lineOut.end(), [](char c) { return Util::IsWhitespace(c) || Util::IsNewline(c); });
+                const bool allSpace =
+                    !lineOut.empty() && std::all_of(lineOut.begin(), lineOut.end(), [](char c) { return Util::IsWhitespace(c) || Util::IsNewline(c); });
                 if (!allSpace) {
                     while (!lineOut.empty() && Util::IsWhitespace(lineOut.back())) {
                         lineOut.pop_back();
@@ -1718,7 +1718,8 @@ namespace QBC {
         bool ReadLine(std::string &lineOut) {
             if (PostProcessLine(lineOut)) {
                 std::string lineTrim = lineOut;
-                lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](char c) { return !Util::IsWhitespace(c) && !Util::IsNewline(c); }));
+                lineTrim.erase(lineTrim.begin(),
+                               std::find_if(lineTrim.begin(), lineTrim.end(), [](char c) { return !Util::IsWhitespace(c) && !Util::IsNewline(c); }));
                 if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
                     return ReadLine(lineOut);
                 }
@@ -1739,7 +1740,8 @@ namespace QBC {
                     bool hasLine = false;
                     if (PostProcessLine(lineOut)) {
                         std::string lineTrim = lineOut;
-                        lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](char c) { return !Util::IsWhitespace(c) && !Util::IsNewline(c); }));
+                        lineTrim.erase(lineTrim.begin(),
+                                       std::find_if(lineTrim.begin(), lineTrim.end(), [](char c) { return !Util::IsWhitespace(c) && !Util::IsNewline(c); }));
                         MaybePrefixStaticProcedureLine(lineOut, lineTrim);
                         if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
                             hasLine = false;
@@ -1776,7 +1778,8 @@ namespace QBC {
                 DefaultParseRule();
                 if (PostProcessLine(lineOut)) {
                     std::string lineTrim = lineOut;
-                    lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](char c) { return !Util::IsWhitespace(c) && !Util::IsNewline(c); }));
+                    lineTrim.erase(lineTrim.begin(),
+                                   std::find_if(lineTrim.begin(), lineTrim.end(), [](char c) { return !Util::IsWhitespace(c) && !Util::IsNewline(c); }));
                     MaybePrefixStaticProcedureLine(lineOut, lineTrim);
                     if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
                         continue;
@@ -1790,7 +1793,8 @@ namespace QBC {
 
             if (PostProcessLine(lineOut)) {
                 std::string lineTrim = lineOut;
-                lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](char c) { return !Util::IsWhitespace(c) && !Util::IsNewline(c); }));
+                lineTrim.erase(lineTrim.begin(),
+                               std::find_if(lineTrim.begin(), lineTrim.end(), [](char c) { return !Util::IsWhitespace(c) && !Util::IsNewline(c); }));
                 MaybePrefixStaticProcedureLine(lineOut, lineTrim);
                 if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
                     return ReadLine(lineOut);
@@ -1806,7 +1810,8 @@ namespace QBC {
                 stack[0].second += "\r\x01";
                 if (PostProcessLine(lineOut)) {
                     std::string lineTrim = lineOut;
-                    lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(), [](char c) { return !Util::IsWhitespace(c) && !Util::IsNewline(c); }));
+                    lineTrim.erase(lineTrim.begin(),
+                                   std::find_if(lineTrim.begin(), lineTrim.end(), [](char c) { return !Util::IsWhitespace(c) && !Util::IsNewline(c); }));
                     MaybePrefixStaticProcedureLine(lineOut, lineTrim);
                     if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
                         return ReadLine(lineOut);

@@ -272,7 +272,7 @@ namespace QBC {
 
         std::vector<DimSpec> dimensions;
         std::shared_ptr<TypeRef> resolvedType; // Semantic-resolved scalar or array type for code generation.
-        std::optional<ExprPtr> initializer; // DIM x = expr (non-array only)
+        std::optional<ExprPtr> initializer;    // DIM x = expr (non-array only)
         bool isShared = false;
         bool isStatic = false;
 

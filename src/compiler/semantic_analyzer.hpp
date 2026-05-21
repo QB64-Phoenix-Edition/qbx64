@@ -23,8 +23,6 @@
 #include "symbol_table.hpp"
 #include "type_system.hpp"
 #include <algorithm>
-#include <cctype>
-#include <cmath>
 #include <memory>
 #include <string>
 #include <unordered_set>

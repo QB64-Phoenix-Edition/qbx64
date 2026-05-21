@@ -15,10 +15,8 @@
 #include "ast.hpp"
 #include "source_location.hpp"
 #include "type_system.hpp"
-#include <cctype>
 #include <cstdint>
 #include <memory>
-#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -90,7 +88,7 @@ namespace QBC {
         // For variables
         bool isShared = false;
         bool isStatic = false;
-        bool isDynamic = false; // true for REDIM-declared arrays (ERASE deallocates)
+        bool isDynamic = false;  // true for REDIM-declared arrays (ERASE deallocates)
         bool isImplicit = false; // true for arrays/variables created by first use
 
         Symbol() = default;
