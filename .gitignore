@@ -11,6 +11,7 @@ desktop.ini
 .vs
 .vscode
 .fake
+.idea
 *.dSYM
 *.d
 qbx64_start.command
