@@ -191,46 +191,55 @@ The root `Makefile` orchestrates everything.
 ## Quick Reference: Common Development Tasks
 
 ### Compile a single BASIC file
+
 ```sh
 ./qbc src/test.bas
 ```
 
 ### Compile and keep generated C++ source for inspection
+
 ```sh
 ./qbc -z1 src/test.bas
 ```
 
 ### Format a BASIC source file in-place
+
 ```sh
 ./qbc -y src/myfile.bas -o src/myfile.bas
 ```
 
 ### Syntax-check only without compilation
+
 ```sh
 ./qbc -k src/test.bas
 ```
 
 ### Build with optimizations enabled
+
 ```sh
 make RELEASE=1 all
 ```
 
 ### Format C++ code (uses clang-format)
+
 ```sh
 make format-cpp
 ```
 
 ### Format BASIC code (uses QB64-PE formatter)
+
 ```sh
 make format-basic
 ```
 
 ### Clean build artifacts
+
 ```sh
 make clean
 ```
 
 ### Test a specific feature (e.g., arrays)
+
 ```sh
 ./tests/assert.sh ./tests/compile_tests.sh ./qbc arrays
 ```
@@ -249,6 +258,7 @@ make clean
 The compiler distinguishes between **fixed-size** and **dynamic** arrays at code generation time for cleaner, more efficient C++:
 
 #### Fixed-Size Arrays
+
 - **Detection**: All dimensions have compile-time known bounds (numeric literals or CONST values)
 - **Lowering**: `std::array` with nested dimensions (e.g., `std::array<std::array<int32_t, 4>, 3>` for 2D array)
 - **Indexing**: Nested bracket syntax (`arr[i][j]` for 2D) instead of flat row-major
@@ -257,6 +267,7 @@ The compiler distinguishes between **fixed-size** and **dynamic** arrays at code
 - **Scope**: Works for local, global, and UDT member arrays
 
 #### Dynamic Arrays
+
 - **Detection**: Arrays with unspecified dimensions (`DIM arr()`) or bounds that are not compile-time constants
 - **Lowering**: `std::vector<T>` with companion runtime variables `__lb_*` (lower bounds) and `__sz_*` (sizes)
 - **Indexing**: Flat row-major calculation using companion variables for stride/offset
@@ -292,6 +303,7 @@ VAR_ARR_dynamic[static_cast<size_t>(
 ```
 
 Benefits:
+
 - Fixed arrays have **zero runtime overhead** for index calculation
 - Nested indexing is **natural and efficient** in C++
 - Bounds checking can be **compile-time validated** for literals
