@@ -1,10 +1,19 @@
 # QBX64 Documentation
 
-This directory contains implementation-facing documentation for the QBX64 language surface.
+This directory contains implementation-facing documentation for the QBX64 language surface and build workflow.
 
-The goal is to keep these pages aligned with the current compiler pipeline, while using QB64-PE internal help topics as the conceptual baseline. Pages should describe actual QBX64 behavior first, then note QBX64-specific extensions, limitations, or deviations.
+The goal is to keep these pages aligned with the current compiler pipeline while using QB64-PE help topics as the conceptual baseline. Pages should describe current QBX64 behavior first, then note QBX64-specific extensions, limitations, or deviations.
 
-## Documented Language Features
+## Project status
+
+QBX64 is currently transitioning from the legacy bootstrap flow to a compiler-first workflow centered on the qbc driver. The repository layout reflects that shift:
+
+- The active compiler lives under [src/compiler](../src/compiler).
+- The runtime is implemented in [lib/src](../lib/src).
+- The IDE sources remain under [src/ide](../src/ide) and are expected to build through qbc over time.
+- The test suite under [tests](../tests) is used to keep language and compiler behavior grounded.
+
+## Documented language features
 
 - [DIM and Inline Initialization](extensions/inline-dim-initialization.md)
 - [REDIM](extensions/redim.md)
@@ -18,6 +27,6 @@ The goal is to keep these pages aligned with the current compiler pipeline, whil
 - [_NEGATE](extensions/negate.md)
 - [_ANDALSO and _ORELSE](extensions/short-circuit-logic.md)
 
-## Maintenance Rule
+## Maintenance rule
 
 When parser, semantic analyzer, code generator, runtime behavior, or tests materially change a documented feature, update the corresponding page in this directory in the same change set.
