@@ -7,6 +7,8 @@ CLANG_FORMAT    ?= clang-format
 BASIC_FORMATTER ?= $(COMPILER_BIN)
 RELEASE         ?= 0
 
+.DEFAULT_GOAL := all
+
 ifneq ($(RELEASE),0)
 $(info Mode: Release)
 else
