@@ -7,63 +7,74 @@ CLANG_FORMAT    ?= clang-format
 BASIC_FORMATTER ?= $(COMPILER_BIN)
 RELEASE         ?= 0
 
-ifeq ($(OS),Windows_NT)
-	HOST_OS_RAW   := Windows_NT
-	HOST_ARCH_RAW := $(if $(PROCESSOR_ARCHITEW6432),$(PROCESSOR_ARCHITEW6432),$(PROCESSOR_ARCHITECTURE))
+ifneq ($(RELEASE),0)
+$(info Release mode)
 else
-	HOST_OS_RAW   := $(shell uname -s)
-	HOST_ARCH_RAW := $(shell uname -m)
+$(info Debug mode)
+endif
+
+ifeq ($(OS),Windows_NT)
+HOST_OS_RAW := Windows_NT
+HOST_ARCH_RAW := $(if $(PROCESSOR_ARCHITEW6432),$(PROCESSOR_ARCHITEW6432),$(PROCESSOR_ARCHITECTURE))
+else
+HOST_OS_RAW := $(shell uname -s)
+HOST_ARCH_RAW := $(shell uname -m)
 endif
 
 ifneq ($(filter Windows_NT MINGW% MSYS% CYGWIN%,$(HOST_OS_RAW)),)
-	OS_NAME  := Windows
-	OS_DIR   := windows
-	EXE      := .exe
-	RM       := del /q
-	FIXPATH  = $(subst /,\,$1)
-	MKDIR_P  = if not exist "$(call FIXPATH,$1)" mkdir "$(call FIXPATH,$1)"
-	CXXLIBS  := -static-libgcc -static-libstdc++ -mconsole
+$(info OS: Windows)
+OS_NAME := Windows
+OS_DIR := windows
+EXE := .exe
+RM := del /q
+FIXPATH = $(subst /,\,$1)
+MKDIR_P = if not exist "$(call FIXPATH,$1)" mkdir "$(call FIXPATH,$1)"
+CXXLIBS := -static-libgcc -static-libstdc++ -mconsole
 else ifneq ($(filter Darwin,$(HOST_OS_RAW)),)
-	OS_NAME  := Darwin
-	OS_DIR   := macos
-	EXE      :=
-	RM       := rm -f
-	FIXPATH  = $1
-	MKDIR_P  = mkdir -p $1
-	CXXLIBS  :=
+$(info OS: macOS)
+OS_NAME := Darwin
+OS_DIR := macos
+EXE :=
+RM := rm -f
+FIXPATH = $1
+MKDIR_P = mkdir -p $1
+CXXLIBS :=
 else ifneq ($(filter Linux,$(HOST_OS_RAW)),)
-	OS_NAME  := Linux
-	OS_DIR   := linux
-	EXE      :=
-	RM       := rm -f
-	FIXPATH  = $1
-	MKDIR_P  = mkdir -p $1
-	CXXLIBS  :=
+$(info OS: Linux)
+OS_NAME := Linux
+OS_DIR := linux
+EXE :=
+RM := rm -f
+FIXPATH = $1
+MKDIR_P = mkdir -p $1
+CXXLIBS :=
 else
-	$(error Unsupported OS: $(HOST_OS_RAW))
+$(error Unsupported OS: $(HOST_OS_RAW))
 endif
 
 ifneq ($(filter x86_64 X86_64 amd64 AMD64 x64 X64,$(HOST_ARCH_RAW)),)
-	ARCH_DIR := x86-64
+$(info Architecture: x86-64)
+ARCH_DIR := x86-64
 else ifneq ($(filter aarch64 AARCH64 arm64 ARM64 arm64e ARM64E,$(HOST_ARCH_RAW)),)
-	ARCH_DIR := aarch64
+$(info Architecture: aarch64)
+ARCH_DIR := aarch64
 else
-	$(error Unsupported architecture: $(HOST_ARCH_RAW))
+$(error Unsupported architecture: $(HOST_ARCH_RAW))
 endif
 
 CXXFLAGS := -std=gnu++20 -Wall -Wextra -MMD
 
-ifeq ($(RELEASE),1)
-	CXXFLAGS += -O3 -DNDEBUG
-	CXXLIBS  += -s
+ifneq ($(RELEASE),0)
+CXXFLAGS += -O3 -DNDEBUG
+CXXLIBS  += -s
 endif
 
 CXXLIBS += $(CXXLIBS_EXTRA)
 
-RTL_DIR    := lib/rtl/$(ARCH_DIR)/$(OS_DIR)
+RTL_DIR := lib/rtl/$(ARCH_DIR)/$(OS_DIR)
 RTL_TARGET := $(RTL_DIR)/libqbx64.a
-RTL_SRCS   := $(wildcard lib/src/*.cpp)
-RTL_OBJS   := $(RTL_SRCS:.cpp=.o)
+RTL_SRCS := $(wildcard lib/src/*.cpp)
+RTL_OBJS := $(RTL_SRCS:.cpp=.o)
 
 runtime: $(RTL_TARGET)
 
@@ -74,8 +85,8 @@ $(RTL_TARGET): $(RTL_OBJS)
 lib/src/%.o: lib/src/%.cpp
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
-COMPILER_BIN  := qbc$(EXE)
-COMPILER_DEP  := $(basename $(COMPILER_BIN)).d
+COMPILER_BIN := qbc$(EXE)
+COMPILER_DEP := $(basename $(COMPILER_BIN)).d
 COMPILER_SRCS := src/qbc.cpp
 COMPILER_HDRS := $(wildcard src/compiler/*.hpp)
 
@@ -84,10 +95,10 @@ compiler: $(COMPILER_BIN)
 $(COMPILER_BIN): $(COMPILER_SRCS) $(COMPILER_HDRS)
 	$(CXX) $(CXXFLAGS) -o $@ $(COMPILER_SRCS) $(CXXLIBS)
 
-IDE_BIN   := qbx64$(EXE)
+IDE_BIN := qbx64$(EXE)
 IDE_FLAGS := -x -e -w -q
 
-ifeq ($(RELEASE),1)
+ifneq ($(RELEASE),0)
 IDE_FLAGS += -f:OptimizeCppProgram=true
 endif
 
