@@ -1,5 +1,0 @@
-if(oldstr4037){
-if(oldstr4037->fixed)qbs_set(oldstr4037,_FUNC_ELEMENTISNUMBER_STRING_OELE);
-qbs_free(_FUNC_ELEMENTISNUMBER_STRING_OELE);
-}
-qbs_free(_FUNC_ELEMENTISNUMBER_STRING_ELE);

@@ -1,0 +1,103 @@
+{{QBDLDATE:07-14-2026}}
+{{QBDLTIME:19:25:48}}
+{{DISPLAYTITLE:_DYNAMIC (type field)}}
+The '''_DYNAMIC''' field qualifier is used to designate an array member inside a user [[TYPE]] definition as explicitly changeable in a program by using [[REDIM]] on that specific array member.
+
+
+{{PageSyntax}}
+: [[TYPE]] MyType
+: .
+: . myArray({{Parameter|lb}} [[TO]] {{Parameter|ub}}) [[_DYNAMIC (type field)|_DYNAMIC]] [[AS]] {{Parameter|Variable Type}}
+: .
+: [[END TYPE]]
+
+
+{{PageParameters}}
+* {{Parameter|lb}} and {{Parameter|ub}} are the respective [[LBOUND|lower bound]] and [[UBOUND|upper bound]] indexes of the array.
+* {{Parameter|_DYNAMIC}} qualifies the array as explicitly changeable.
+* {{Parameter|Variable Type}} defines the [[Variable Types|datatype]] of the array elements. Note that some types may not be allowed for arrays.
+** May also be the name of another user defined [[TYPE]] which may also contain array members, hence nested array constructs are possible.
+
+
+{{PageDescription}}
+* This keyword can only be used for array members inside [[TYPE]] definitions.
+* There's no connection or interaction with a globally used [[$STATIC]] or [[$DYNAMIC]] metacommand.
+* The use of this keyword currently requires the [[$UNSTABLE]]:TYPEFIELDS metacommand until all issues around ''arrays in types'' have been fixed and stabilized.
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''none'''
+File:Qbpe.png|'''v4.6.0'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+
+
+{{PageExamples}}
+; Example 1
+{{CodeStart}}
+{{Cm|$UNSTABLE}}:TYPEFIELDS
+
+{{Cl|TYPE}} TText
+    text({{Text|0|#F580B1}} {{Cl|TO}} {{Text|1|#F580B1}}) {{Cl|_DYNAMIC (type field)|_DYNAMIC}} {{Cl|AS}} {{Cl|STRING}}
+{{Cl|END TYPE}}
+
+{{Cl|REDIM}} groups({{Text|0|#F580B1}} {{Cl|TO}} {{Text|1|#F580B1}}) {{Cl|AS}} TText
+
+{{Cl|REDIM}} groups({{Text|0|#F580B1}}).text({{Text|0|#F580B1}} {{Cl|TO}} {{Text|2|#F580B1}})
+{{Cl|REDIM}} groups({{Text|1|#F580B1}}).text({{Text|1|#F580B1}} {{Cl|TO}} {{Text|5|#F580B1}})
+
+groups({{Text|0|#F580B1}}).text({{Text|2|#F580B1}}) = {{Text|<nowiki>"Test"</nowiki>|#FFB100}}
+groups({{Text|1|#F580B1}}).text({{Text|5|#F580B1}}) = {{Text|<nowiki>"QB64PE"</nowiki>|#FFB100}}
+
+{{Cl|PRINT}} groups({{Text|0|#F580B1}}).text({{Text|2|#F580B1}})
+{{Cl|PRINT}} groups({{Text|1|#F580B1}}).text({{Text|5|#F580B1}})
+
+{{Cl|REDIM}} {{Cl|_RETAIN}} groups({{Text|0|#F580B1}}).text({{Text|0|#F580B1}} {{Cl|TO}} {{Text|6|#F580B1}})
+{{Cl|REDIM}} {{Cl|_RETAIN}} groups({{Text|2|#F580B1}}) {{Cl|AS}} TText
+{{Cl|REDIM}} {{Cl|_RETAIN}} groups({{Text|2|#F580B1}}).text({{Text|1|#F580B1}} {{Cl|TO}} {{Text|7|#F580B1}})
+
+groups({{Text|0|#F580B1}}).text({{Text|6|#F580B1}}) = {{Text|<nowiki>"Test 2"</nowiki>|#FFB100}}
+groups({{Text|2|#F580B1}}).text({{Text|7|#F580B1}}) = {{Text|<nowiki>"QB64PE 2"</nowiki>|#FFB100}}
+
+{{Cl|PRINT}} groups({{Text|0|#F580B1}}).text({{Text|6|#F580B1}})
+{{Cl|PRINT}} groups({{Text|2|#F580B1}}).text({{Text|7|#F580B1}})
+{{CodeEnd}}
+
+----
+
+; Example 2
+{{CodeStart}}
+{{Cm|$UNSTABLE}}:TYPEFIELDS
+
+{{Cl|TYPE}} TBuffer
+    sample({{Text|0|#F580B1}} {{Cl|TO}} {{Text|1|#F580B1}}) {{Cl|_DYNAMIC (type field)|_DYNAMIC}} {{Cl|AS}} {{Cl|SINGLE}}
+{{Cl|END TYPE}}
+
+{{Cl|REDIM}} buffers({{Text|0|#F580B1}} {{Cl|TO}} {{Text|1|#F580B1}}) {{Cl|AS}} TBuffer
+
+{{Cl|REDIM}} buffers({{Text|0|#F580B1}}).sample({{Text|0|#F580B1}} {{Cl|TO}} {{Text|9|#F580B1}})
+{{Cl|REDIM}} buffers({{Text|1|#F580B1}}).sample({{Text|1|#F580B1}} {{Cl|TO}} {{Text|20|#F580B1}})
+
+buffers({{Text|0|#F580B1}}).sample({{Text|5|#F580B1}}) = {{Text|1.5|#F580B1}}
+buffers({{Text|1|#F580B1}}).sample({{Text|20|#F580B1}}) = {{Text|2.5|#F580B1}}
+
+{{Cl|PRINT}} buffers({{Text|0|#F580B1}}).sample({{Text|5|#F580B1}}), {{Cl|LBOUND}}(buffers({{Text|0|#F580B1}}).sample), {{Cl|UBOUND}}(buffers({{Text|0|#F580B1}}).sample)
+{{Cl|PRINT}} buffers({{Text|1|#F580B1}}).sample({{Text|20|#F580B1}}), {{Cl|LBOUND}}(buffers({{Text|1|#F580B1}}).sample), {{Cl|UBOUND}}(buffers({{Text|1|#F580B1}}).sample)
+{{CodeEnd}}
+{{Small|Examples by Petr}}
+
+
+{{PageSeeAlso}}
+* [[TYPE]], [[_STATIC (type field)]]
+* [[$STATIC]] (metacommand), [[$DYNAMIC]] (metacommand)
+* [[Arrays]], [[REDIM]], [[ERASE]]
+* [[$UNSTABLE]] (metacommand)
+
+
+{{PageNavigation}}

@@ -1,4 +1,0 @@
-
-Unexpected element 'ASDF'
-Caused by (or after):
-LINE 3:CONST FOOBAR = 1 ASDF 2

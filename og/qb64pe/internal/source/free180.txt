@@ -1,5 +1,0 @@
-if(oldstr4281){
-if(oldstr4281->fixed)qbs_set(oldstr4281,_SUB_FINDINNERPARENS_STRING_EXP);
-qbs_free(_SUB_FINDINNERPARENS_STRING_EXP);
-}
-qbs_free(_SUB_FINDINNERPARENS_STRING_ELE);

@@ -1,3 +1,0 @@
-
-result = _OPENHOST("foobar")
-

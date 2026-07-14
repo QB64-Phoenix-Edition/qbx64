@@ -1,6 +1,0 @@
-OPTION _EXPLICIT inactive.
-OPTION _EXPLICITARRAY inactive.
-$ASSERTS active.
-$CONSOLE active (w/o ONLY option).
-$DEBUG inactive.
-DEPENDENCY_SOCKETS inactive.

@@ -1,6 +1,0 @@
-if(oldstr6516){
-if(oldstr6516->fixed)qbs_set(oldstr6516,_FUNC_IDEZTAKEPATH_STRING_F);
-qbs_free(_FUNC_IDEZTAKEPATH_STRING_F);
-}
-qbs_free(_FUNC_IDEZTAKEPATH_STRING_P);
-qbs_free(_FUNC_IDEZTAKEPATH_STRING_A);

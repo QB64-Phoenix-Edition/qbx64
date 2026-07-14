@@ -1,5 +1,0 @@
-if(oldstr6929){
-if(oldstr6929->fixed)qbs_set(oldstr6929,_FUNC_ASKCLEARHISTORY_STRING_WHICH);
-qbs_free(_FUNC_ASKCLEARHISTORY_STRING_WHICH);
-}
-qbs_free(_FUNC_ASKCLEARHISTORY_STRING_T);

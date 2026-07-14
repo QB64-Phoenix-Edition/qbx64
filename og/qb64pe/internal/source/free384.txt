@@ -1,4 +1,0 @@
-if(oldstr7086){
-if(oldstr7086->fixed)qbs_set(oldstr7086,_FUNC_BACK2BACKNAME_STRING_A);
-qbs_free(_FUNC_BACK2BACKNAME_STRING_A);
-}

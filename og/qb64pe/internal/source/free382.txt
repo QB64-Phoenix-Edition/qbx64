@@ -1,6 +1,0 @@
-if(oldstr7080){
-if(oldstr7080->fixed)qbs_set(oldstr7080,_FUNC_SAVEFILE_STRING_IDEOPENFILE);
-qbs_free(_FUNC_SAVEFILE_STRING_IDEOPENFILE);
-}
-qbs_free(_FUNC_SAVEFILE_STRING_F);
-qbs_free(_FUNC_SAVEFILE_STRING_PATH);

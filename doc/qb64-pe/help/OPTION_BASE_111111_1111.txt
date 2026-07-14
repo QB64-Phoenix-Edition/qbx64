@@ -1,0 +1,69 @@
+{{QBDLDATE:07-14-2026}}
+{{QBDLTIME:19:24:24}}
+The '''OPTION BASE''' statement is used to set the default lower bound of arrays.
+
+
+{{PageSyntax}}
+: [[OPTION BASE]] {0|1}
+
+
+{{PageDescription}}
+* This statement affects array declarations where the lower bound of a dimension is not specified.
+* When used, '''OPTION BASE''' must be placed '''before''' any array declarations ([[DIM]] or [[REDIM]]) and/or [[TYPE]]s which are defining arrys in it, best place is the first line of your program.
+* By default, the lower bound for arrays is zero(0), and may be changed to one(1) using this statement.
+* Otherwise, arrays will be dimensioned from element 0 if you [[DIM]] just the upper bounds.
+* You can also set other array boundaries by using [[TO]] in the [[DIM]] declaration such as {{InlineCode}}{{Cl|DIM}} array({{Text|5|#F580B1}} {{Cl|TO}} {{Text|10|#F580B1}}){{InlineCodeEnd}}
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''all'''
+File:Qbpe.png|'''all'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+
+
+{{PageExamples}}
+;Example 1: Set the default lower bound for array declarations to one.
+{{CodeStart}}
+{{Cl|OPTION BASE}} {{Text|1|#F580B1}}
+
+{{Text|<nowiki>' Declare a 5-element one-dimensional array with element indexes of one through five.</nowiki>|#919191}}
+{{Cl|DIM}} array({{Text|5|#F580B1}}) {{Cl|AS}} {{Cl|INTEGER}}
+
+{{Cl|PRINT}} {{Cl|LBOUND}}(array)
+{{CodeEnd}}
+{{OutputStart}}
+ 1
+{{OutputEnd}}
+
+----
+
+;Example 2: Set the default lower bound for array declarations to zero.
+{{CodeStart}}
+{{Cl|OPTION BASE}} {{Text|0|#F580B1}}
+
+{{Text|<nowiki>' Declare an 18-element two-dimensional array with element indexes of zero through two</nowiki>|#919191}}
+{{Text|<nowiki>' for the first dimension, and 10 through 15 for the second dimension.</nowiki>|#919191}}
+{{Cl|DIM}} array({{Text|2|#F580B1}}, {{Text|10|#F580B1}} {{Cl|TO}} {{Text|15|#F580B1}}) {{Cl|AS}} {{Cl|INTEGER}}
+
+{{Cl|PRINT}} {{Cl|LBOUND}}(array, {{Text|1|#F580B1}})
+{{Cl|PRINT}} {{Cl|LBOUND}}(array, {{Text|2|#F580B1}})
+{{CodeEnd}}
+{{OutputStart}}
+ 0
+ 10
+{{OutputEnd}}
+
+
+{{PageSeeAlso}}
+* [[Arrays]], [[LBOUND]], [[UBOUND]]
+* [[DIM]], [[REDIM]], [[STATIC]], [[COMMON]]
+
+
+{{PageNavigation}}

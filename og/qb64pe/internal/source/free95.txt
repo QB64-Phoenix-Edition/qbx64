@@ -1,4 +1,0 @@
-if(oldstr3959){
-if(oldstr3959->fixed)qbs_set(oldstr3959,_FUNC_GETFILEEXTENSION_STRING_F);
-qbs_free(_FUNC_GETFILEEXTENSION_STRING_F);
-}

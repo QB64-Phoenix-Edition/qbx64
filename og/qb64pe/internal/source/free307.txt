@@ -1,4 +1,0 @@
-if(oldstr6165){
-if(oldstr6165->fixed)qbs_set(oldstr6165,_FUNC_IDENEWTXT_STRING_A);
-qbs_free(_FUNC_IDENEWTXT_STRING_A);
-}

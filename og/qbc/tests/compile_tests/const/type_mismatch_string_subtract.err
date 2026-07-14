@@ -1,4 +1,0 @@
-
-Unexpected element '-'
-Caused by (or after):
-LINE 3:CONST FOOBAR = "asdf",4 - "asdf2",5
