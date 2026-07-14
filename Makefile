@@ -1,11 +1,11 @@
 # QBX64 Compiler & IDE
 # Copyright (c) 2026 Samuel Gomes
 
-CXX             ?= c++
-AR              ?= ar
-CLANG_FORMAT    ?= clang-format
+CXX ?= c++
+AR ?= ar
+CLANG_FORMAT ?= clang-format
 BASIC_FORMATTER ?= $(COMPILER_BIN)
-RELEASE         ?= 0
+RELEASE ?= 0
 
 .DEFAULT_GOAL := all
 
@@ -68,7 +68,7 @@ CXXFLAGS := -std=gnu++20 -Wall -Wextra -MMD
 
 ifneq ($(RELEASE),0)
 CXXFLAGS += -O3 -DNDEBUG
-CXXLIBS  += -s
+CXXLIBS += -s
 endif
 
 CXXLIBS += $(CXXLIBS_EXTRA)
