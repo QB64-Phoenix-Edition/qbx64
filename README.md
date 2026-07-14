@@ -1,10 +1,16 @@
 # QBX64
 
-QBX64 is a rewrite of the QB64-PE compiler and IDE stack centered on a modern C++20 compiler pipeline and a Raylib-based runtime.
+QBX64 is an implementation of the Microsoft BASIC PDS 7.1 compiler and IDE stack centered on a modern C++20 compiler pipeline and a Raylib-based runtime.
+
+## Compatibility goals
+
+- Primary compatibility target: Microsoft BASIC 7.1 PDS semantics.
+- Secondary compatibility target: QB64-PE behavior, preserved where practical.
+- The project remains designed to support a broad BASIC surface rather than being limited to QB64-PE compatibility alone.
 
 ## What this project is
 
-- A modern compiler/IDE rewrite for QB64-style BASIC.
+- A modern compiler/IDE rewrite for BASIC dialects including QBX and QB64-style sources.
 - A C++20-based compiler pipeline with a standalone qbc driver.
 - A runtime built on Raylib and standard C++20 libraries.
 - A growing test suite for compile-time and runtime behavior.

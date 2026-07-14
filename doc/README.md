@@ -2,11 +2,11 @@
 
 This directory contains implementation-facing documentation for the QBX64 language surface and build workflow.
 
-The goal is to keep these pages aligned with the current compiler pipeline while using QB64-PE help topics as the conceptual baseline. Pages should describe current QBX64 behavior first, then note QBX64-specific extensions, limitations, or deviations.
+The goal is to keep these pages aligned with the current compiler pipeline while using both Microsoft BASIC 7.1 PDS / QBX behavior and QB64-PE help topics as reference points. Pages should describe current QBX64 behavior first, then note QBX64-specific extensions, limitations, or deviations.
 
 ## Project status
 
-QBX64 is currently transitioning from the legacy bootstrap flow to a compiler-first workflow centered on the qbc driver. The repository layout reflects that shift:
+QBX64 is currently transitioning from the legacy bootstrap flow to a compiler-first workflow centered on the qbc driver, with a broader compatibility goal spanning Microsoft BASIC 7.1 PDS / QBX and QB64-PE. The repository layout reflects that shift:
 
 - The active compiler lives under [src/compiler](../src/compiler).
 - The runtime is implemented in [lib/src](../lib/src).

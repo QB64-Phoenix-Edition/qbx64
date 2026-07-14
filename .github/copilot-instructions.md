@@ -26,13 +26,14 @@ The code must be professional, modular, and maintainable at all times.
 - **OS API usage policy**: Native OS APIs are allowed when needed for runtime capabilities (for example high-performance console I/O), but must be used sparingly and implemented for all relevant platforms/architectures.
 - **OS version policy**: No hard floor is imposed if a newer OS API materially improves implementation quality. Example: Windows 7 compatibility is desirable, but using a better API available on newer Windows versions is acceptable.
 - **Language compatibility policy**:
-  - QB64-PE 4.4 behavior remains the gold semantic reference.
+  - Microsoft BASIC 7.1 PDS / QBX behavior is the primary compatibility target for new language work.
+  - QB64-PE behavior remains an important semantic reference and compatibility target where it does not conflict with BASIC 7.1 PDS / QBX goals.
   - We may intentionally drop legacy features that are no longer meaningful (examples: `TRON`, `TROFF`, `SIGNAL`, `CLEAR`) when justified.
-  - Future support for selected QuickBASIC PDS 7.1 and possibly Visual Basic 1.0 DOS features is allowed, but never at the expense of QB64-PE compatibility.
+  - Future support for selected Visual Basic 1.0 DOS features is allowed, but never at the expense of BASIC 7.1 PDS / QBX compatibility.
 
 ## CLI Standardization (Recorded)
 
-Both `qbc` and `qbx64` must expose a standardized, case-insensitive CLI surface modeled for QB64-PE drop-in compatibility.
+Both `qbc` and `qbx64` must expose a standardized, case-insensitive CLI surface modeled for broad BASIC compatibility, with QB64-PE and Microsoft BASIC 7.1 PDS / QBX behavior in mind.
 
 - **Usage**: `qbc|qbx64 [options] <source file>`
 - **Case-insensitive switches**: All CLI switches are case-insensitive.

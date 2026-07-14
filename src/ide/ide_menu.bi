@@ -8,6 +8,7 @@ $INCLUDEONCE
 '$INCLUDE:'ide_help.bi'
 '$INCLUDE:'ide_dialog.bi'
 '$INCLUDE:'ide_menubar.bi'
+'$INCLUDE:'ide_util.bi'
 
 CONST IDEMENU_COUNT = 9
 CONST IDEMENU_MAX_ITEMS = 22
@@ -733,7 +734,7 @@ SUB IDEMenu_DispatchAction (actionId AS LONG)
             IDEHelp_ShowCurrent
 
         CASE IDEACTION_HLP_ABOUT
-            _MESSAGEBOX "About QB64-PE", "QB64-PE Compiler IDE (Rewrite)", "info"
+            _MESSAGEBOX "About QBX64", "QBX64 Version " + QBX64_GetVersionInfo(0) + " " + _OS$, "info"
 
         CASE ELSE
             IDEState_SetStatus "Unknown action " + _TOSTR$(actionId)

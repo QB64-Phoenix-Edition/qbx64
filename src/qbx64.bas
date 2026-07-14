@@ -1,9 +1,10 @@
-' QBX64 - A limit-removing rewrite of QB64-PE
+' QBX64 IDE
+' Copyright (c) 2026 Samuel Gomes
 
 $CONSOLE
 $RESIZE:ON
 $SCREENHIDE
-_DEFINE A-Z AS LONG 
+_DEFINE A-Z AS LONG
 OPTION _EXPLICIT
 '$STATIC
 OPTION BASE 1
@@ -26,7 +27,7 @@ OPTION BASE 1
 '$INCLUDE:'ide/ide_main.bi'
 '$INCLUDE:'ide/ide_util.bi'
 
-' Entry point for the QB64-PE compiler & IDE
+' Entry point for the QBX64 IDE
 CLI_Parse
 CLI_NormalizePaths
 
@@ -35,18 +36,7 @@ IF CLI_Quiet THEN
 END IF
 
 IF CLI_Version THEN
-    DIM versionMajor AS _UNSIGNED LONG
-    DIM versionMinor AS _UNSIGNED LONG
-    DIM versionRevision AS _UNSIGNED LONG
-    DIM versionNeeded AS LONG
-    DIM versionText AS STRING
-
-    versionNeeded = QBC_GetVersion("", 0, versionMajor, versionMinor, versionRevision)
-    IF versionNeeded > 0 THEN
-        versionText = SPACE$(versionNeeded + 1)
-        versionNeeded = QBC_GetVersion(versionText, LEN(versionText), versionMajor, versionMinor, versionRevision)
-        _ECHO "QBX64 version " + __QBX64_CStrTrim(versionText) + " " + _OS$
-    END IF
+    _ECHO "QBX64 version " + QBX64_GetVersionInfo(0) + " " + _OS$
     SYSTEM
 END IF
 
@@ -136,7 +126,7 @@ IF CLI_SyntaxMode THEN
     SYSTEM Compiler_GetExitCode
 END IF
 
-Logger_Info "QB64-PE Limit-Removing Compiler & IDE Rewrite"
+Logger_Info "QBX64 version " + QBX64_GetVersionInfo(0) + " " + _OS$
 
 IF LEN(CLI_SourceFile) = 0 THEN
     IF CLI_NoIDE THEN
