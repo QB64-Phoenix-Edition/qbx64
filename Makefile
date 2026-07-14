@@ -4,7 +4,7 @@
 CXX             ?= c++
 AR              ?= ar
 CLANG_FORMAT    ?= clang-format
-BASIC_FORMATTER ?= og/qb64pe/qb64pe
+BASIC_FORMATTER ?= $(COMPILER_BIN)
 RELEASE         ?= 0
 
 ifeq ($(OS),Windows_NT)
@@ -92,7 +92,7 @@ IDE_FLAGS += -f:OptimizeCppProgram=true
 endif
 
 ide: $(COMPILER_BIN)
-	og/qb64pe/qb64pe $(IDE_FLAGS) src/qbx64.bas -o $(IDE_BIN)
+	$(COMPILER_BIN) $(IDE_FLAGS) src/qbx64.bas -o $(IDE_BIN)
 
 ifeq ($(OS_NAME),Windows)
 TEST_CMD := pwsh -NoProfile -ExecutionPolicy Bypass -File ./tests/run_tests.ps1
@@ -109,7 +109,7 @@ format-cpp:
 	@command -v $(CLANG_FORMAT) >/dev/null 2>&1 || { echo "clang-format not found"; exit 1; }
 	@find src lib/src -type f \( -name '*.cpp' -o -name '*.hpp' \) -print0 | xargs -0 -r $(CLANG_FORMAT) -i --style=file
 
-format-basic:
+format-basic: $(COMPILER_BIN)
 	@test -x "$(BASIC_FORMATTER)" || { echo "BASIC formatter not found"; exit 1; }
 	@find src inc -type f \( -name '*.bas' -o -name '*.bi' -o -name '*.bm' \) -exec $(BASIC_FORMATTER) -y {} -o {} \;
 
