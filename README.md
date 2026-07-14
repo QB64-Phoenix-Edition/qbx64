@@ -35,20 +35,20 @@ QBX64 is an implementation of the Microsoft BASIC PDS 7.1 compiler and IDE stack
 ### Build
 
 ```bash
-mingw32-make compiler
-mingw32-make ide
+make compiler
+make ide
 ```
 
 ### Test
 
 ```bash
-mingw32-make test
+make test
 ```
 
 ### Format
 
 ```bash
-mingw32-make format
+make format
 ```
 
 ## Documentation
