@@ -8,9 +8,9 @@ BASIC_FORMATTER ?= $(COMPILER_BIN)
 RELEASE         ?= 0
 
 ifneq ($(RELEASE),0)
-$(info Release mode)
+$(info Mode: Release)
 else
-$(info Debug mode)
+$(info Mode: Debug)
 endif
 
 ifeq ($(OS),Windows_NT)
