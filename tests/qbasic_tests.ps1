@@ -3,13 +3,13 @@
 # Arg 1: qbc location
 
 param(
-    [Parameter(Mandatory=$true)]
+    [Parameter(Mandatory = $true)]
     [string]$QB64
 )
 
-. (Join-Path $PSScriptRoot "colors.ps1")
+. (Join-Path $PSScriptRoot 'colors.ps1')
 
-$PREFIX = "qbasic"
+$PREFIX = 'qbasic'
 $ROOT_DIR = Split-Path $PSScriptRoot -Parent
 $RESULTS_DIR = Join-Path $ROOT_DIR "tests/results/$PREFIX"
 
@@ -17,7 +17,8 @@ New-Item -ItemType Directory -Path $RESULTS_DIR -Force | Out-Null
 
 if ([System.IO.Path]::IsPathRooted($QB64)) {
     $QB64_PATH = $QB64
-} else {
+}
+else {
     $QB64_PATH = Join-Path $ROOT_DIR $QB64
 }
 
@@ -26,7 +27,7 @@ if (-not (Test-Path $QB64_PATH)) {
     exit 1
 }
 
-$EXE_SUFFIX = if ($IsWindows) { ".exe" } else { "" }
+$EXE_SUFFIX = if ($IsWindows) { '.exe' } else { '' }
 
 function cp_if_exists {
     param([string]$Source, [string]$Dest)
@@ -45,8 +46,9 @@ function show_failure {
     $logFile = Join-Path $RESULTS_DIR "$test-compilelog.txt"
     if (Test-Path $logFile) {
         Get-Content $logFile
-    } else {
-        Write-Host "(no compilelog produced by compiler)"
+    }
+    else {
+        Write-Host '(no compilelog produced by compiler)'
     }
 }
 
@@ -54,12 +56,12 @@ $script:TEST_COUNT = 0
 $script:TOTAL_RESULT = 0
 
 $sources = @()
-$sources += Get-ChildItem (Join-Path $ROOT_DIR "tests/qbasic_testcases/n54") -Filter *.bas -Recurse -ErrorAction SilentlyContinue
-$sources += Get-ChildItem (Join-Path $ROOT_DIR "tests/qbasic_testcases/open_gl") -Filter *.bas -ErrorAction SilentlyContinue
-$sources += Get-ChildItem (Join-Path $ROOT_DIR "tests/qbasic_testcases/pete") -Filter *.bas -Recurse -ErrorAction SilentlyContinue
-$sources += Get-ChildItem (Join-Path $ROOT_DIR "tests/qbasic_testcases/qb45com") -Filter *.bas -Recurse -ErrorAction SilentlyContinue
-$sources += Get-ChildItem (Join-Path $ROOT_DIR "tests/qbasic_testcases/thebob") -Filter *.bas -Recurse -ErrorAction SilentlyContinue
-$sources += Get-ChildItem (Join-Path $ROOT_DIR "tests/qbasic_testcases/misc") -Filter *.bas -ErrorAction SilentlyContinue
+$sources += Get-ChildItem (Join-Path $ROOT_DIR 'tests/qbasic_testcases/n54') -Filter *.bas -Recurse -ErrorAction SilentlyContinue
+$sources += Get-ChildItem (Join-Path $ROOT_DIR 'tests/qbasic_testcases/open_gl') -Filter *.bas -ErrorAction SilentlyContinue
+$sources += Get-ChildItem (Join-Path $ROOT_DIR 'tests/qbasic_testcases/pete') -Filter *.bas -Recurse -ErrorAction SilentlyContinue
+$sources += Get-ChildItem (Join-Path $ROOT_DIR 'tests/qbasic_testcases/qb45com') -Filter *.bas -Recurse -ErrorAction SilentlyContinue
+$sources += Get-ChildItem (Join-Path $ROOT_DIR 'tests/qbasic_testcases/thebob') -Filter *.bas -Recurse -ErrorAction SilentlyContinue
+$sources += Get-ChildItem (Join-Path $ROOT_DIR 'tests/qbasic_testcases/misc') -Filter *.bas -ErrorAction SilentlyContinue
 
 foreach ($sourceFile in $sources) {
     $test = [System.IO.Path]::GetFileNameWithoutExtension($sourceFile.Name)
@@ -73,7 +75,8 @@ foreach ($sourceFile in $sources) {
     $script:TEST_COUNT++
     if ($ERR -eq 0) {
         Write-Host "$PREFIX`: $($script:TEST_COUNT)`: $test`: $GREEN PASS (Compile)!$RESET"
-    } else {
+    }
+    else {
         Write-Host "$PREFIX`: $($script:TEST_COUNT)`: $test`: $RED FAILURE!$RESET - Compilation Error:"
         show_failure $test
         $script:TOTAL_RESULT++

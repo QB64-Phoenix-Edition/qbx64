@@ -2,28 +2,28 @@
 # Cross-platform test assertion framework for PowerShell
 
 param(
-    [Parameter(Mandatory=$true)]
+    [Parameter(Mandatory = $true)]
     [string]$TestScript,
     
-    [Parameter(ValueFromRemainingArguments=$true)]
+    [Parameter(ValueFromRemainingArguments = $true)]
     [string[]]$Args
 )
 
 # Source colors definitions
-. (Join-Path (Split-Path $TestScript -Parent) "colors.ps1")
+. (Join-Path (Split-Path $TestScript -Parent) 'colors.ps1')
 
 # Export test framework state
 $TEST_COUNT = 0
 $TOTAL_RESULT = 0
-$PREFIX = ""
-$TESTCASE = ""
+$PREFIX = ''
+$TESTCASE = ''
 
 function assert_success_named {
     param(
-        [string]$NAME = "",
-        [string]$ERRORMSG = "",
+        [string]$NAME = '',
+        [string]$ERRORMSG = '',
         [scriptblock]$ErrorCommand = $null,
-        [parameter(ValueFromRemainingArguments=$true)][string[]]$ErrorArgs
+        [parameter(ValueFromRemainingArguments = $true)][string[]]$ErrorArgs
     )
     
     $RESULT = if ($?) { 0 } else { 1 }
@@ -35,12 +35,14 @@ function assert_success_named {
     
     if ($RESULT -eq 0) {
         Write-Host "$output`: $GREEN PASS!$RESET"
-    } else {
+    }
+    else {
         Write-Host "$output`: $RED FAILURE!$RESET" -NoNewline
         if ($ERRORMSG) {
             Write-Host " - $ERRORMSG"
-        } else {
-            Write-Host ""
+        }
+        else {
+            Write-Host ''
         }
         
         $script:TOTAL_RESULT++
@@ -58,12 +60,12 @@ function assert_success_named {
 
 function assert_success {
     param(
-        [string]$ERRORMSG = "",
+        [string]$ERRORMSG = '',
         [scriptblock]$ErrorCommand = $null,
-        [parameter(ValueFromRemainingArguments=$true)][string[]]$ErrorArgs
+        [parameter(ValueFromRemainingArguments = $true)][string[]]$ErrorArgs
     )
     
-    assert_success_named "" $ERRORMSG $ErrorCommand $ErrorArgs
+    assert_success_named '' $ERRORMSG $ErrorCommand $ErrorArgs
 }
 
 function assert_ignored {

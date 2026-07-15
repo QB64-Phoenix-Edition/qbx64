@@ -1,7 +1,7 @@
 # PowerShell color definitions for cross-platform use
 
 # Enable ANSI escape sequences on Windows 10+ PowerShell
-if ([System.Environment]::OSVersion.Platform -eq "Win32NT" -and $PSVersionTable.PSVersion.Major -ge 7) {
+if ([System.Environment]::OSVersion.Platform -eq 'Win32NT' -and $PSVersionTable.PSVersion.Major -ge 7) {
     $null = [System.Console]::OutputEncoding = [System.Text.UTF8Encoding]::new()
 }
 
@@ -13,8 +13,8 @@ $RESET = "`e[0m"
 
 # For systems that don't support ANSI, use empty strings
 if (-not $env:TERM) {
-    $GREEN = ""
-    $RED = ""
-    $YELLOW = ""
-    $RESET = ""
+    $GREEN = ''
+    $RED = ''
+    $YELLOW = ''
+    $RESET = ''
 }

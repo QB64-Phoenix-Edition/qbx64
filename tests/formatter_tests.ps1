@@ -4,11 +4,11 @@
 # Covers QB45, PDS71, GW-BASIC, VBDOS1, and any other binary format.
 
 param(
-    [string]$Compiler = "./qbc"
+    [string]$Compiler = './qbc'
 )
 
 $ROOT_DIR = Split-Path $PSScriptRoot -Parent
-$RESULTS_DIR = Join-Path $ROOT_DIR "tests/results/formatter"
+$RESULTS_DIR = Join-Path $ROOT_DIR 'tests/results/formatter'
 
 # Create results directory
 if (-not (Test-Path $RESULTS_DIR)) {
@@ -19,7 +19,8 @@ if (-not (Test-Path $RESULTS_DIR)) {
 if (-not (Test-Path $Compiler)) {
     if (Test-Path "$Compiler.exe") {
         $Compiler = "$Compiler.exe"
-    } else {
+    }
+    else {
         Write-Error "Compiler not found: $Compiler"
         exit 1
     }
@@ -30,11 +31,11 @@ $passCount = 0
 $failCount = 0
 
 # Discover all formats under encoded/
-$encodedBase = Join-Path $ROOT_DIR "tests/qbasic_testcases/special/encoded"
+$encodedBase = Join-Path $ROOT_DIR 'tests/qbasic_testcases/special/encoded'
 Get-ChildItem -Path $encodedBase -Directory | ForEach-Object {
     $format = $_.Name
     $formatDir = $_.FullName
-    $asciiBaseDir = Join-Path $ROOT_DIR "tests/qbasic_testcases/special/ascii" $format
+    $asciiBaseDir = Join-Path $ROOT_DIR 'tests/qbasic_testcases/special/ascii' $format
     
     if (-not (Test-Path $asciiBaseDir)) {
         Write-Warning "No ASCII reference directory for format: $format"
@@ -42,7 +43,7 @@ Get-ChildItem -Path $encodedBase -Directory | ForEach-Object {
     }
     
     # Process each encoded file in this format
-    Get-ChildItem -Path $formatDir -Filter "*.BAS" | ForEach-Object {
+    Get-ChildItem -Path $formatDir -Filter '*.BAS' | ForEach-Object {
         $encodedFile = $_.FullName
         $testName = $_.BaseName
         $asciiFile = Join-Path $asciiBaseDir "$testName.BAS"
@@ -72,13 +73,14 @@ Get-ChildItem -Path $encodedBase -Directory | ForEach-Object {
         if ($match) {
             Write-Host "PASS: $format/$testName"
             $passCount++
-        } else {
+        }
+        else {
             Write-Host "FAIL: $format/$testName (output mismatch)"
             $failCount++
             
             # Generate diff output
             $diffOutput = @()
-            $diffOutput += "=== Expected vs Actual ==="
+            $diffOutput += '=== Expected vs Actual ==='
             
             # Simple binary comparison message
             $outSize = (Get-Item $outputFile).Length
@@ -92,7 +94,7 @@ Get-ChildItem -Path $encodedBase -Directory | ForEach-Object {
     }
 }
 
-Write-Host ""
+Write-Host ''
 Write-Host "Summary: $passCount/$testCount passed"
 
 if ($failCount -gt 0) {
