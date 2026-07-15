@@ -120,23 +120,6 @@ namespace QBC {
         static std::vector<std::any> m_data;
         static intptr_t m_index;
     };
-
-    // Program state
-    extern int32_t var_int32_console;
-    extern int32_t var_int32_screen_hide_startup;
-    extern int32_t var_int32_asserts;
-    extern int32_t var_int32_vwatch;
-
-    // Legacy compatibility globals
-    extern uint8_t *var_uint8_ptr_mem_static_pointer;
-    extern uint8_t *var_uint8_ptr_mem_static;
-    extern uint8_t *var_uint8_ptr_mem_static_limit;
-    extern uint32_t var_uint32_cmem_sp;
-    extern int32_t var_int32_sub_gl_called;
-    extern int32_t var_int32_close_program;
-    extern uint32_t var_uint32_r;
-    extern int64_t var_int64_exit_code;
-    extern int32_t var_int32_stop_program;
 } // namespace QBC
 
 #include "qbx_codec.hpp"
