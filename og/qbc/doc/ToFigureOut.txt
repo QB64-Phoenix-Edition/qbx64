@@ -1,0 +1,82 @@
+This is a mostly-Finnish language memo consisting of things
+to be figured out and things figured out for the purpose of
+creating the compiler.
+------
+
+Miten BC toimii, jos k‰ytet‰‰n symbolittomia tunnuksia.
+  Se olettanee DEF-lauseen mukaisen tyypin t‰llˆin.
+  Mutta sen voi m‰‰ritt‰‰ DIM:ll‰kin. Ent‰ jos DIM tulee
+  sourcessa sen varsinaisen k‰ytˆn j‰lkeen?
+  
+  SELVITETTY:
+    REDIM-lausetta voi k‰ytt‰‰ vain arrayiden kanssa.
+  
+  DEF-lause m‰‰r‰‰, mik‰ typesuffiksi muuttujalle oletetaan
+  silloin kun suffiksia ei ole annettu.
+     a=3  'tekee singlen
+     DEFINT a
+     a=5  'tekee integerin
+     PRINT a 'printtaa integerin
+     PRINT a% 't‰m‰ myˆs
+     PRINT a! 'printtaa singlen
+  
+  Jos DIMi‰ on k‰ytetty, kaikki suffiksilliset versiot
+  jotka esiintyv‰t koodissa DIMin j‰lkeen, antavat
+  "Duplicate definitionin" mik‰li suffiksi on eri.
+  
+  Jos DIMi‰ k‰ytet‰‰n, ja muuttujaa on aiemmin k‰ytetty
+  ilman DIMi‰ (suffiksilla tai ilman!),
+  Qbasic antaa virheen joko "Duplicate definition"
+  tai "AS clause required on first declaration"  riippuen
+  m‰ts‰sikˆ tyyppi.
+  DEF-lause ei vaikuta muuttujiin, jotka on DIMill‰ m‰‰ritetty.
+  DIM ilman AS-lausetta ei tee muuttujalle yht‰‰n mit‰‰n.
+  
+  
+Toimiiko label shortstatementtina
+  SELVITETTY:
+    Ei toimi, se j‰sentyy sub-kutsuna.
+
+Selvit‰, toimiiko PRINT-kutsussa kaksi puolipistett‰ per‰kk‰in
+  SELVITETTY:
+    Kyll‰
+
+
+  Ei toimi: IF ehto THEN ELSE:       (kaksoispiste else-sarjan lopussa)
+  Ei toimi: IF ehto THEN ELSE:PRINT  (kaksoispiste else-sarjan alussa)
+  Ei toimi: PRINT "moi";;"kka"       (kaksi puolipistett‰ per‰kk‰in)
+  Ei toimi: LOCATE x,y,flag,         (pilkku lopussa)
+  Ei toimi: VIEW                     (ilman parametrej‰)
+
+  Toimii turhaankin: PRINT ##5, ...  (##)
+  Toimii turhaankin: CASE ELSE,5
+
+
+DIM toimii n‰in:
+
+  - Alustamattomat taulut ovat $STATIC.
+  - Numerovakioin alustetut taulut $STATIC tai $DYNAMIC, riippuen asetuksesta.
+  - Ei-vakioin alustetut taulut ovat $DYNAMIC.
+
+
+Uusia komentoja:
+	EMULATE TERMINAL      (cp437-koodaus (block&line drawing characters))
+	EMULATE ADLIB         (OUT &h388 etc)
+	EMULATE VIDRAM        (DEF SEG &hB800, DEF SEG &hA000, OUT &h3c9)
+	EMULATE KEYBOARD      (INKEY$ -yhteensopivuus, POKE 1047)
+	EMULATE FPFORMAT      (To make gfx DATA in float const format work)
+
+Nimiavaruudet:
+	1. COMMON BLK
+	2. LABEL
+	3. DEF FN*    (a type char included)
+	   SUB
+	   FUNCTION
+	   Scaler*
+	   Typed Scaler
+	   Array*
+	   Typed Array
+	   Const
+	        HOWEVER, Arrays don't mix up with Scalers or Consts.
+	4. TYPE
+	5. ELEMENT

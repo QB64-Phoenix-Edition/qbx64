@@ -24,3 +24,5 @@ qbc.exe
 /qbx64.exe
 /source/qbx64
 /source/qbx64.exe
+!og/
+!og/**

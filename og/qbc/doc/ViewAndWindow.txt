@@ -1,0 +1,20 @@
+VIEW SCREEN ()-()
+
+	Restricts the drawing area within these bounds, relative to the entire screen.
+	If a WINDOW statement is active, the coordinates will be translated according
+	to the WINDOW statement into the entire screen.
+	Coordinate translation of successive graphics statements is NOT affected.
+
+VIEW ()-()
+	
+	Restricts the drawing area within these bounds, relative to the entire screen.
+	If a WINDOW statement is active, the coordinates will be translated according
+	to the WINDOW statement into this VIEW region.
+	Additionally, coordinates within successive graphics statements will be
+	translated to the top left corner of this window.
+
+WINDOW ()-()
+	
+
+WINDOW SCREEN ()-()
+	Exactly the same as WINDOW, but with y1 and y2 swapped.

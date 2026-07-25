@@ -1,0 +1,34 @@
+
+GOSUB is an interesting concept. It doesn't exist in C++ by itself,
+but it can be relatively easily emulated with the following C++ statements.
+
+However, it depends on three GCC extensions: __label__, &&label and goto*.
+
+This code is from qblib/gosub.hh:
+
+    #include <list>
+    extern std::list<void*> GosubStack;
+
+    #define B_GOSUB(label) \
+        { __label__ gosub_return; GosubStack.push_back(&&gosub_return); \
+          goto label; gosub_return:; }
+    #define B_RETURN() \
+        { if(GosubStack.empty()) B_ERROR(2);/* RETURN WITHOUT GOSUB*/ \
+          else { void* ret = GosubStack.back(); GosubStack.pop_back(); \
+                 goto *ret; } }
+    #define B_RETURN_TO(label) \
+        { if(GosubStack.empty()) B_ERROR(2);/* RETURN WITHOUT GOSUB*/ \
+          else { GosubStack.pop_back(); goto label; } }
+
+
+B_GOSUB() corresponds to the GOSUB <label> statement in QuickBASIC.
+
+B_RETURN() corresponds to the RETURN statement in QuickBASIC.
+
+B_RETURN_TO() corresponds to the RETURN <label> statement in QuickBASIC.
+Note that this version of RETURN is not found in (many) other BASIC
+interpreters.
+
+
+BASIC's GOSUB statement does not support cross-procedure calls, so it
+fits well within C++ mindscape. GOSUB is just a GOTO with a return address.
