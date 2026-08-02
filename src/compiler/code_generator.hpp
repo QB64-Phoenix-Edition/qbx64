@@ -76,6 +76,8 @@ namespace QBC {
         bool localErrGuardEmittedInProc = false;
         int32_t localErrGuardCounter = 0; // unique suffix for guard variable names
         std::string sourcePath;
+        // FOR-loop generation index (reset per procedure for two-pass temp matching)
+        int32_t forLoopGenIndex = 0;
 
         // ── Output helpers ────────────────────────────────────────────────────────
         std::ostream *out = nullptr;
@@ -177,6 +179,17 @@ namespace QBC {
         [[nodiscard]] std::string ResolveConstInlineValue(std::string_view name) const;
         [[nodiscard]] static std::string EscapeCppStringLiteral(std::string_view text);
         static std::string CanonicalConstName(std::string_view name);
+
+        // ── FOR-loop temp collection (two-pass for indirect-goto compatibility) ──
+        struct ForLoopTempInfo {
+            std::string stepVar;
+            std::string limitVar;
+            int32_t loopVarStmtId = 0; // Statement ID of the FOR statement
+        };
+        std::vector<ForLoopTempInfo> functionForLoopTemporaries;
+        int32_t currentProcForTempCount = 0;
+        void CollectForLoopTemperies(const Stmt &stmt);
+        void EmitForLoopTempPrologue();
     };
 
 } // namespace QBC
@@ -210,6 +223,18 @@ namespace QBC {
         }
 
         EmitMainWrapper();
+
+        // Two-pass for main() body: collect all FOR-loop temporaries first, emit at function scope
+        // before any labels, then generate normal code.
+        functionForLoopTemporaries.clear();
+        currentProcForTempCount = 0;
+        forLoopGenIndex = 0;
+        for (const auto &stmt : tu.statements) {
+            if (stmt && !dynamic_cast<const SubDefStmt *>(stmt.get()) && !dynamic_cast<const FunctionDefStmt *>(stmt.get())) {
+                CollectForLoopTemperies(*stmt);
+            }
+        }
+        EmitForLoopTempPrologue();
 
         // Second pass: emit all other statements within main()
         for (const StmtPtr &stmt : tu.statements) {
@@ -1062,11 +1087,12 @@ namespace QBC {
         // BlockStmt is also excluded from line directives: it is a purely structural container
         // and each child handles its own #line through recursive GenStmt calls.
         const bool isCompileTimeOnly = dynamic_cast<const ConstStmt *>(&stmt) || dynamic_cast<const MetaStmt *>(&stmt) ||
-                                       dynamic_cast<const OptionBaseStmt *>(&stmt) || dynamic_cast<const TypeDefStmt *>(&stmt);
+                                        dynamic_cast<const OptionBaseStmt *>(&stmt) || dynamic_cast<const TypeDefStmt *>(&stmt);
         const bool suppressLineDirective = isCompileTimeOnly || dynamic_cast<const BlockStmt *>(&stmt) != nullptr;
         if (!inErrorHandlerThunk && !suppressLineDirective) {
             EmitLineDirective(stmt.location);
         }
+
         int32_t stmtId = 0;
         if (!inErrorHandlerThunk && !isCompileTimeOnly && !dynamic_cast<const BlockStmt *>(&stmt) && !dynamic_cast<const SubDefStmt *>(&stmt) &&
             !dynamic_cast<const FunctionDefStmt *>(&stmt) && !dynamic_cast<const LabelStmt *>(&stmt)) {
@@ -1074,67 +1100,125 @@ namespace QBC {
             EmitLine("__qbc_stmt_" + std::to_string(stmtId) + ": ;");
         }
 
-        if (auto *block = dynamic_cast<const BlockStmt *>(&stmt)) {
-            GenBlock(*block);
-        } else if (auto *dim = dynamic_cast<const DimStmt *>(&stmt)) {
-            GenDim(*dim);
-        } else if (dynamic_cast<const MetaStmt *>(&stmt)) {
-            // Parsed metadata-style statements (for example _DEFINE) are no-ops.
-        } else if (dynamic_cast<const OptionBaseStmt *>(&stmt)) {
-            // OPTION BASE is compile-time only; semantic analysis consumes it.
-        } else if (auto *cst = dynamic_cast<const ConstStmt *>(&stmt)) {
-            GenConst(*cst);
-        } else if (auto *print = dynamic_cast<const PrintStmt *>(&stmt)) {
-            GenPrint(*print);
-        } else if (auto *open = dynamic_cast<const OpenStmt *>(&stmt)) {
-            GenOpen(*open);
-        } else if (auto *close = dynamic_cast<const CloseStmt *>(&stmt)) {
-            GenClose(*close);
-        } else if (auto *echo = dynamic_cast<const EchoStmt *>(&stmt)) {
-            if (echo->value.has_value() && echo->value.value()) {
-                EmitLine("QBC::Console::Echo(" + GenExpr(*echo->value.value()) + ", true);");
-            } else {
-                EmitLine("QBC::Console::Echo(QBC::DString(\"\"), true);");
+        // FOR loop: temporaries already emitted at function scope (two-pass).
+        // Use pre-emitted step/limit vars and keep scope wrapper for label re-entry.
+        if (auto *forStmt = dynamic_cast<const ForStmt *>(&stmt)) {
+            VariableExpr loopVarExpr;
+            loopVarExpr.location = forStmt->location;
+            loopVarExpr.name = forStmt->var;
+
+            Symbol *loopVarSymbol = symbols.Lookup(forStmt->var);
+            if (!loopVarSymbol && symbols.RootScope()) {
+                loopVarSymbol = symbols.RootScope()->LookupLocal(forStmt->var);
             }
-        } else if (auto *assign = dynamic_cast<const AssignStmt *>(&stmt)) {
-            GenAssign(*assign);
-        } else if (auto *ifStmt = dynamic_cast<const IfStmt *>(&stmt)) {
-            GenIf(*ifStmt);
-        } else if (auto *selectStmt = dynamic_cast<const SelectStmt *>(&stmt)) {
-            GenSelect(*selectStmt);
-        } else if (auto *forStmt = dynamic_cast<const ForStmt *>(&stmt)) {
-            GenFor(*forStmt);
-        } else if (auto *doLoopStmt = dynamic_cast<const DoLoopStmt *>(&stmt)) {
-            GenDoLoop(*doLoopStmt);
-        } else if (auto *whileStmt = dynamic_cast<const WhileStmt *>(&stmt)) {
-            GenWhile(*whileStmt);
-        } else if (auto *call = dynamic_cast<const CallStmt *>(&stmt)) {
-            GenCallStmt(*call);
-        } else if (auto *eraseStmt = dynamic_cast<const EraseStmt *>(&stmt)) {
-            GenErase(*eraseStmt);
-        } else if (auto *label = dynamic_cast<const LabelStmt *>(&stmt)) {
-            GenLabel(*label);
-        } else if (auto *gt = dynamic_cast<const GotoStmt *>(&stmt)) {
-            GenGoto(*gt);
-        } else if (auto *ogt = dynamic_cast<const OnGotoStmt *>(&stmt)) {
-            GenOnGoto(*ogt);
-        } else if (auto *oe = dynamic_cast<const OnErrorStmt *>(&stmt)) {
-            GenOnError(*oe);
-        } else if (auto *res = dynamic_cast<const ResumeStmt *>(&stmt)) {
-            GenResume(*res);
-        } else if (auto *err = dynamic_cast<const ErrorStmt *>(&stmt)) {
-            GenError(*err);
-        } else if (auto *sub = dynamic_cast<const SubDefStmt *>(&stmt)) {
-            GenSubDef(*sub);
-        } else if (auto *func = dynamic_cast<const FunctionDefStmt *>(&stmt)) {
-            GenFunctionDef(*func);
-        } else if (dynamic_cast<const SystemStmt *>(&stmt) || dynamic_cast<const EndStmt *>(&stmt)) {
-            EmitLine("QBC::sub_end();");
-        } else if (auto *ex = dynamic_cast<const ExitStmt *>(&stmt)) {
-            GenExit(*ex);
+            if (loopVarSymbol && loopVarSymbol->type) {
+                loopVarExpr.type = loopVarSymbol->type;
+            } else {
+                loopVarExpr.type = TypeRefFromSuffix(forStmt->var);
+                if (!loopVarExpr.type) {
+                    loopVarExpr.type = BuiltinType::Single();
+                }
+            }
+
+            const std::string loopVar = GenVariable(loopVarExpr);
+            const std::string startExpr = forStmt->start ? GenExpr(*forStmt->start) : std::string("0");
+            const std::string stepExpr = (forStmt->step.has_value() && forStmt->step.value()) ? GenExpr(*forStmt->step.value()) : std::string("1");
+
+            // Find the pre-emitted temps by index (FOR loops visited in same order during collect + gen)
+            int32_t localForIdx = forLoopGenIndex++;
+            std::string stepVar, limitVar;
+            if (localForIdx < static_cast<int32_t>(functionForLoopTemporaries.size())) {
+                stepVar = functionForLoopTemporaries[localForIdx].stepVar;
+                limitVar = functionForLoopTemporaries[localForIdx].limitVar;
+            } else {
+                // Fallback: emit temps inline (shouldn't happen with correct two-pass)
+                const std::string suffix = std::to_string(++tempCounter);
+                stepVar = "__for_step_" + suffix;
+                limitVar = "__for_limit_" + suffix;
+            }
+
+            // Scope opened after label keeps temporaries re-enterable via indirect goto
+            EmitLine("{");
+            if (!loopVarSymbol) {
+                EmitLine(loopVarExpr.type->CppTypeName() + " " + loopVar + "{};");
+            }
+            // Re-init temporaries each loop iteration (for error retry semantics)
+            EmitLine(stepVar + " = " + stepExpr + ";");
+            EmitLine(limitVar + " = " + GenExpr(*forStmt->limit) + ";");
+            EmitLine("for (" + loopVar + " = " + startExpr + "; ((" + stepVar + " >= 0) ? (" + loopVar + " <= " + limitVar + ") : (" + loopVar + " >= " + limitVar + ")); " + loopVar + " = static_cast<decltype(" + loopVar + ")>(" + loopVar + " + " + stepVar + ")) {");
+            {
+                IndentGuard loopGuard(*this);
+                if (forStmt->body) {
+                    if (auto *block = dynamic_cast<const BlockStmt *>(forStmt->body.get())) {
+                        GenBlock(*block);
+                    } else {
+                        GenStmt(*forStmt->body);
+                    }
+                }
+            }
+            EmitLine("}");  // for body close
+            EmitLine("}");  // scope close
+        } else {
+            if (auto *block = dynamic_cast<const BlockStmt *>(&stmt)) {
+                GenBlock(*block);
+            } else if (auto *dim = dynamic_cast<const DimStmt *>(&stmt)) {
+                GenDim(*dim);
+            } else if (dynamic_cast<const MetaStmt *>(&stmt)) {
+                // Parsed metadata-style statements (for example _DEFINE) are no-ops.
+            } else if (dynamic_cast<const OptionBaseStmt *>(&stmt)) {
+                // OPTION BASE is compile-time only; semantic analysis consumes it.
+            } else if (auto *cst = dynamic_cast<const ConstStmt *>(&stmt)) {
+                GenConst(*cst);
+            } else if (auto *print = dynamic_cast<const PrintStmt *>(&stmt)) {
+                GenPrint(*print);
+            } else if (auto *open = dynamic_cast<const OpenStmt *>(&stmt)) {
+                GenOpen(*open);
+            } else if (auto *close = dynamic_cast<const CloseStmt *>(&stmt)) {
+                GenClose(*close);
+            } else if (auto *echo = dynamic_cast<const EchoStmt *>(&stmt)) {
+                if (echo->value.has_value() && echo->value.value()) {
+                    EmitLine("QBC::Console::Echo(" + GenExpr(*echo->value.value()) + ", true);");
+                } else {
+                    EmitLine("QBC::Console::Echo(QBC::DString(\"\"), true);");
+                }
+            } else if (auto *assign = dynamic_cast<const AssignStmt *>(&stmt)) {
+                GenAssign(*assign);
+            } else if (auto *ifStmt = dynamic_cast<const IfStmt *>(&stmt)) {
+                GenIf(*ifStmt);
+            } else if (auto *selectStmt = dynamic_cast<const SelectStmt *>(&stmt)) {
+                GenSelect(*selectStmt);
+            } else if (auto *doLoopStmt = dynamic_cast<const DoLoopStmt *>(&stmt)) {
+                GenDoLoop(*doLoopStmt);
+            } else if (auto *whileStmt = dynamic_cast<const WhileStmt *>(&stmt)) {
+                GenWhile(*whileStmt);
+            } else if (auto *call = dynamic_cast<const CallStmt *>(&stmt)) {
+                GenCallStmt(*call);
+            } else if (auto *eraseStmt = dynamic_cast<const EraseStmt *>(&stmt)) {
+                GenErase(*eraseStmt);
+            } else if (auto *label = dynamic_cast<const LabelStmt *>(&stmt)) {
+                GenLabel(*label);
+            } else if (auto *gt = dynamic_cast<const GotoStmt *>(&stmt)) {
+                GenGoto(*gt);
+            } else if (auto *ogt = dynamic_cast<const OnGotoStmt *>(&stmt)) {
+                GenOnGoto(*ogt);
+            } else if (auto *oe = dynamic_cast<const OnErrorStmt *>(&stmt)) {
+                GenOnError(*oe);
+            } else if (auto *res = dynamic_cast<const ResumeStmt *>(&stmt)) {
+                GenResume(*res);
+            } else if (auto *err = dynamic_cast<const ErrorStmt *>(&stmt)) {
+                GenError(*err);
+            } else if (auto *sub = dynamic_cast<const SubDefStmt *>(&stmt)) {
+                GenSubDef(*sub);
+            } else if (auto *func = dynamic_cast<const FunctionDefStmt *>(&stmt)) {
+                GenFunctionDef(*func);
+            } else if (dynamic_cast<const SystemStmt *>(&stmt) || dynamic_cast<const EndStmt *>(&stmt)) {
+                EmitLine("QBC::sub_end();");
+            } else if (auto *ex = dynamic_cast<const ExitStmt *>(&stmt)) {
+                GenExit(*ex);
+            }
         }
 
-        if (!inErrorHandlerThunk && stmtId != 0 && !dynamic_cast<const OnErrorStmt *>(&stmt) && !dynamic_cast<const ResumeStmt *>(&stmt)) {
+        if (!inErrorHandlerThunk && stmtId != 0 && !dynamic_cast<const OnErrorStmt *>(&stmt) && !dynamic_cast<const ResumeStmt *>(&stmt) && !dynamic_cast<const ForStmt *>(&stmt)) {
             EmitRuntimeErrorDispatch(stmtId, stmt.location);
         }
     }
@@ -1782,6 +1866,17 @@ namespace QBC {
             EmitLine("QBC::LocalErrorScope __qbc_local_err_guard_" + std::to_string(++localErrGuardCounter) + "{};");
             localErrGuardEmittedInProc = true;
         }
+
+        // Two-pass: collect all FOR-loop temporaries first, emit at function scope before any labels
+        // This avoids clang's indirect-goto static analysis complaining about jumps past init.
+        functionForLoopTemporaries.clear();
+        currentProcForTempCount = 0;
+        forLoopGenIndex = 0;
+        if (sub.body) {
+            CollectForLoopTemperies(*sub.body);
+        }
+        EmitForLoopTempPrologue();
+
         subStack.push_back(&sub);
         constInlineScopes.push_back(constInlineScopes.back());
         if (sub.body) {
@@ -1835,6 +1930,16 @@ namespace QBC {
             EmitLine("QBC::LocalErrorScope __qbc_local_err_guard_" + std::to_string(++localErrGuardCounter) + "{};");
             localErrGuardEmittedInProc = true;
         }
+
+        // Two-pass: collect all FOR-loop temporaries first, emit at function scope before any labels
+        functionForLoopTemporaries.clear();
+        currentProcForTempCount = 0;
+        forLoopGenIndex = 0;
+        if (func.body) {
+            CollectForLoopTemperies(*func.body);
+        }
+        EmitForLoopTempPrologue();
+
         functionStack.push_back(&func);
         constInlineScopes.push_back(constInlineScopes.back());
         if (func.returnByRef) {
@@ -1859,6 +1964,99 @@ namespace QBC {
         functionStack.pop_back();
         --indentLevel;
         EmitLine("}");
+    }
+
+    inline void CodeGenerator::CollectForLoopTemperies(const Stmt &stmt) {
+        // Walk the AST to find all FOR loops and collect their temp info.
+        // Each FOR loop gets a unique suffix for its temp variables.
+        if (auto *forStmt = dynamic_cast<const ForStmt *>(&stmt)) {
+            const std::string suffix = std::to_string(++currentProcForTempCount);
+            ForLoopTempInfo info;
+            info.stepVar = "__for_step_" + suffix;
+            info.limitVar = "__for_limit_" + suffix;
+            info.loopVarStmtId = stmtIdCounter; // Will be set to current stmtId after increment
+            functionForLoopTemporaries.push_back(info);
+        }
+        // Recurse into child statements
+        if (auto *block = dynamic_cast<const BlockStmt *>(&stmt)) {
+            for (const auto &child : block->body) {
+                if (child) {
+                    CollectForLoopTemperies(*child);
+                }
+            }
+        } else if (auto *ifStmt = dynamic_cast<const IfStmt *>(&stmt)) {
+            // IfStmt uses branches vector (branches[0] = IF, rest = ELSEIF, last optional ELSE)
+            for (const auto &branch : ifStmt->branches) {
+                if (branch.body) {
+                    if (auto *block = dynamic_cast<const BlockStmt *>(branch.body.get())) {
+                        for (const auto &child : block->body) {
+                            if (child) CollectForLoopTemperies(*child);
+                        }
+                    } else {
+                        CollectForLoopTemperies(*branch.body);
+                    }
+                }
+            }
+        } else if (auto *sel = dynamic_cast<const SelectStmt *>(&stmt)) {
+            for (const auto &caseClause : sel->cases) {
+                if (caseClause.body) {
+                    if (auto *block = dynamic_cast<const BlockStmt *>(caseClause.body.get())) {
+                        for (const auto &child : block->body) {
+                            if (child) CollectForLoopTemperies(*child);
+                        }
+                    } else {
+                        CollectForLoopTemperies(*caseClause.body);
+                    }
+                }
+            }
+        } else if (auto *forStmt = dynamic_cast<const ForStmt *>(&stmt)) {
+            if (forStmt->body) {
+                if (auto *block = dynamic_cast<const BlockStmt *>(forStmt->body.get())) {
+                    for (const auto &child : block->body) {
+                        if (child) CollectForLoopTemperies(*child);
+                    }
+                } else if (forStmt->body) {
+                    CollectForLoopTemperies(*forStmt->body);
+                }
+            }
+        } else if (auto *doLoop = dynamic_cast<const DoLoopStmt *>(&stmt)) {
+            if (doLoop->body) {
+                if (auto *block = dynamic_cast<const BlockStmt *>(doLoop->body.get())) {
+                    for (const auto &child : block->body) {
+                        if (child) CollectForLoopTemperies(*child);
+                    }
+                } else if (doLoop->body) {
+                    CollectForLoopTemperies(*doLoop->body);
+                }
+            }
+        } else if (auto *whileStmt = dynamic_cast<const WhileStmt *>(&stmt)) {
+            if (whileStmt->body) {
+                if (auto *block = dynamic_cast<const BlockStmt *>(whileStmt->body.get())) {
+                    for (const auto &child : block->body) {
+                        if (child) CollectForLoopTemperies(*child);
+                    }
+                } else if (whileStmt->body) {
+                    CollectForLoopTemperies(*whileStmt->body);
+                }
+            }
+        } else if (auto *call = dynamic_cast<const CallStmt *>(&stmt)) {
+            // CallStmt doesn't contain nested statements
+        } else if (auto *sub = dynamic_cast<const SubDefStmt *>(&stmt)) {
+            // Don't recurse into nested sub definitions
+        } else if (auto *func = dynamic_cast<const FunctionDefStmt *>(&stmt)) {
+            // Don't recurse into nested function definitions
+        }
+        // Other statement types (Dim, Assign, Print, etc.) don't contain nested statements
+    }
+
+    inline void CodeGenerator::EmitForLoopTempPrologue() {
+        // Emit all FOR-loop temporaries at function scope before any labels.
+        // This avoids clang's indirect-goto static analysis complaining about
+        // jumps past variable initialization.
+        for (const auto &info : functionForLoopTemporaries) {
+            EmitLine("auto " + info.stepVar + " = 0;");
+            EmitLine("auto " + info.limitVar + " = 0;");
+        }
     }
 
     inline void CodeGenerator::GenDeclare(const DeclareStmt &) {}
