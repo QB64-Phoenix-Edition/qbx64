@@ -1831,23 +1831,81 @@ namespace QBC {
     }
 
     inline StmtPtr Parser::ParseCommon() {
-        sink.Error("COMMON parsing not implemented yet", Peek().location);
-        return nullptr;
+        Token start = Advance();
+        auto stmt = std::make_unique<CommonStmt>();
+        stmt->location = start.location;
+
+        // COMMON [SHARED] var1, var2 ...
+        // QB64 allows COMMON SHARED for cross-module variable sharing.
+        // We parse the optional SHARED keyword and then comma-separated variables.
+        bool isShared = Match(TokenKind::KwShared) || Match(TokenKind::Identifier) || Match(TokenKind::FunctionIdent);
+        if (isShared) {
+            std::string upper = stmt->blockName; // blockName is unused here, but we consume the token if it was a keyword
+            // Actually, COMMON SHARED doesn't take a block name in standard QB64, it's just COMMON SHARED var1, var2
+            // We'll just mark it as shared and continue parsing variables.
+        }
+
+        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+            DimDecl decl;
+            Token nameTok = Peek();
+            if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent) {
+                decl.name = Advance().text;
+            } else {
+                sink.Error("expected variable name in COMMON", nameTok.location);
+                break;
+            }
+            stmt->vars.push_back(std::move(decl));
+            if (!Match(TokenKind::Comma)) {
+                break;
+            }
+        }
+        return stmt;
     }
 
     inline StmtPtr Parser::ParseData() {
-        sink.Error("DATA parsing not implemented yet", Peek().location);
-        return nullptr;
+        Token start = Advance();
+        auto stmt = std::make_unique<DataStmt>();
+        stmt->location = start.location;
+
+        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+            stmt->items.push_back(ParseExpr());
+            if (!Match(TokenKind::Comma)) {
+                break;
+            }
+        }
+        return stmt;
     }
 
     inline StmtPtr Parser::ParseRead() {
-        sink.Error("READ parsing not implemented yet", Peek().location);
-        return nullptr;
+        Token start = Advance();
+        auto stmt = std::make_unique<ReadStmt>();
+        stmt->location = start.location;
+
+        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+            stmt->targets.push_back(ParseExpr());
+            if (!Match(TokenKind::Comma)) {
+                break;
+            }
+        }
+        return stmt;
     }
 
     inline StmtPtr Parser::ParseRestore() {
-        sink.Error("RESTORE parsing not implemented yet", Peek().location);
-        return nullptr;
+        Token start = Advance();
+        auto stmt = std::make_unique<RestoreStmt>();
+        stmt->location = start.location;
+
+        if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+            // RESTORE can take a label or line number
+            Token t = Peek();
+            if (t.kind == TokenKind::IntegerLiteral || t.kind == TokenKind::Identifier || t.kind == TokenKind::FunctionIdent) {
+                stmt->label = Advance().text;
+            } else {
+                // Skip invalid token to recover
+                Advance();
+            }
+        }
+        return stmt;
     }
 
     inline StmtPtr Parser::ParseErase() {
@@ -1951,8 +2009,17 @@ namespace QBC {
     }
 
     inline StmtPtr Parser::ParseSwap() {
-        sink.Error("SWAP parsing not implemented yet", Peek().location);
-        return nullptr;
+        Token start = Advance();
+        auto stmt = std::make_unique<SwapStmt>();
+        stmt->location = start.location;
+
+        stmt->a = ParseExpr();
+        if (!Match(TokenKind::Comma)) {
+            sink.Error("expected ',' in SWAP statement", Peek().location);
+            return stmt;
+        }
+        stmt->b = ParseExpr();
+        return stmt;
     }
 
     inline StmtPtr Parser::ParseExit() {
