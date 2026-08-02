@@ -1086,7 +1086,7 @@ namespace QBC {
     inline StmtPtr Parser::ParseDeclare() {
         Token start = Advance();
         auto isIdentText = [&](std::string_view expectedUpper) -> bool {
-            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent))
+            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtReserved))
                 return false;
             std::string upper = Peek().text;
             for (char &ch : upper)
