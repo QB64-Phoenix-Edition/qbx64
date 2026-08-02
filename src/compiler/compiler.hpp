@@ -449,11 +449,41 @@ namespace QBC {
 
         // Syntax check without code generation. Fast path for live diagnostics.
         SyntaxCheckResult CheckSyntax(std::string_view source, std::string_view filename = "<stdin>") {
-            (void)source;
-            (void)filename;
             SyntaxCheckResult res;
-            res.ok = true;
-            res.json = "[]";
+            CollectingDiagnosticSink pipelineSink;
+
+            Preprocessor preprocessor(pipelineSink);
+            auto ppResult = preprocessor.Process(source, filename);
+            if (!ppResult.ok) {
+                res.diagnostics = pipelineSink.Diagnostics();
+                res.json = pipelineSink.ToJson();
+                res.ok = !pipelineSink.HasErrors();
+                return res;
+            }
+
+            CollectingDiagnosticSink parseSink;
+            Parser parser(ppResult.source, std::string(filename), parseSink);
+            auto tu = parser.Parse();
+            tu.fileName = std::string(filename);
+            if (parseSink.HasErrors()) {
+                res.diagnostics = parseSink.Diagnostics();
+                res.json = parseSink.ToJson();
+                res.ok = false;
+                return res;
+            }
+
+            SymbolTable symbols;
+            TypeSystem types;
+            CollectingDiagnosticSink semSink;
+            if (!RunSemanticPhase(tu, semSink, symbols, types, ppResult.metadata, opts.requireExplicitVariables)) {
+                res.diagnostics = semSink.Diagnostics();
+                res.json = semSink.ToJson();
+                res.ok = false;
+                return res;
+            }
+            res.diagnostics = semSink.Diagnostics();
+            res.json = semSink.ToJson();
+            res.ok = !semSink.HasErrors();
             return res;
         }
 
