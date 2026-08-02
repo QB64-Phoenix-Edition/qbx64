@@ -2,42 +2,29 @@
 
 Short-term context and actionable items for the QBX64 project. This file is updated whenever a major analysis or planning pass is done.
 
-Last updated: 2026-07-15
+Last updated: 2026-08-02
 
 ## Current State
 
-- The C++ compiler (`qbc`) and the runtime library (`libqbx64.a`) both build cleanly on Linux x86-64 with `make compiler` and `make runtime`.
+- The C++ compiler (`qbc`) and the runtime library (`libqbx64.a`) both build cleanly on Windows (mingw-make, LLVM-MinGW) and Linux x86-64.
 - `src/compiler/` is a header-only C++20 pipeline: source reader, preprocessor, lexer, parser, semantic analyzer, code generator, and C API.
 - The runtime in `lib/src/` is Raylib-based and already covers console output, basic graphics, math, strings, error codes, and a `DataStore` for `DATA`/`READ`/`RESTORE`.
 - The BASIC IDE in `src/ide/` consumes the C API (`qbc_api.hpp` / `qbc_api.bi`) and supports compile-only (`-x`), formatter (`-y`), and syntax-check (`-k`) modes through `ide_cli.bi` and `ide_back.bi`.
 - `make ide` is not yet working; compiling `src/qbx64.bas` with `qbc` fails with parser errors, primarily `DECLARE LIBRARY` and several BASIC constructs the compiler does not yet accept.
 - The test suite is in `tests/`. `run_tests.sh` orchestrates `compile_tests`, `qbasic_tests`, and `formatter_tests`.
-- `DESIGN.md` and `CONVENTIONS.md` now describe the current architecture and coding standards.
+- `DESIGN.md` and `CONVENTIONS.md` describe the current architecture and coding standards.
 
-## Verified Working Commands
+## Recent Fixes
 
-```bash
-make runtime
-make compiler
-./qbc tests/compile_tests/basic/test.bas -o /tmp/test_out
-./tests/assert.sh ./tests/compile_tests.sh ./qbc basic
-```
-
-## Low-Hanging Fruit (Short Term)
-
-These are small, well-scoped items that can be addressed quickly and will have a high payoff in correctness, test signal, or IDE readiness.
-
-### Compiler / IDE API
-
-1. **`Compiler::CheckSyntax` is a stub.** It returns `ok = true` with an empty JSON array. Wire it to the real preprocessor + parser + semantic analyzer so the IDE gets actual diagnostics.
-2. **`Compiler::Hover` and `Compiler::Complete` are stubs.** `Hover` and `Complete` return empty results. Implementing `Complete` is mostly scanning the token stream and symbol table for keywords and visible identifiers; `Hover` can return a symbol's type string.
-3. **`Compiler::FormatSource` is a passthrough.** It currently returns the source unchanged. Implement the formatter over the AST in `formatter.hpp` or re-emit the source from the lexer.
-4. **CLI `-k` does not syntax-check only.** `src/qbc.cpp` accepts `-k` but continues to compile. Skip code generation and native compilation when `-k` is present.
-5. **CLI `-e` does not enforce `OPTION _EXPLICIT`.** `CompilerOptions` has `requireExplicitVariables` but it is not set from the `-e` switch.
-
-### Parser / Language
-
-1. **Parser rejects several easy statements.** Add parser support for:
+- **CLI flags wired**: `-e` (OPTION _EXPLICIT), `-k` (syntax-check-only), `-y` (format), `-x` (compile-only), `-z0`/`-z1` (warning level).
+- **`Compiler::CheckSyntax` wired** to full preprocessor + parser + semantic analyzer pipeline, returning real JSON diagnostics.
+- **`Compiler::FormatSource` stub** implemented (currently passthrough).
+- **`#line` directive escaping** fixed: backslashes converted to forward slashes.
+- **`escapePathForShell` helper** added to quote paths with spaces for shell commands.
+- **`TypeRef::TypeName()`** added for BASIC type names (INTEGER, LONG, STRING, etc.).
+- **FOR loop code generation** fixed: native C++ `for(;;)` loop replaces manual labels + while, fixing jump-bypasses-initialization errors in most cases.
+- **Two-pass FOR-loop temps** (2026-08-02): Clang's indirect-goto static analysis considers all possible targets of any indirect-goto pointer in a function. Since `__qbc_error_next_target` is assigned to labels both before and after FOR-loop temporaries, clang flagged every indirect-goto as jumping past init. Fix: two-pass code gen collects all FOR-loop temps first, emits them at function scope before any labels, then generates normal code that re-uses pre-emitted temps.
+- **Compiler rejects several easy statements.** Add parser support for:
    - `SWAP` (two variables / array elements)
    - `COMMON` (list of shared variables)
    - `DATA` / `READ` / `RESTORE` (DataStore is already implemented)

@@ -2,7 +2,7 @@
 
 ## How to investigate
 
-Read `.github/copilot-instructions.md` first — it contains the full architecture, CLI surface, coding conventions, and build/test commands. `CONVENTIONS.md`, `DESIGN.md`, and `MEMORY.md` hold supplementary guidance. `AGENTS.md` itself is the entry point for future sessions.
+**Always check `MEMORY.md` first** — it contains the current session state, recent fixes, and active blockers. Read `.github/copilot-instructions.md` next for the full architecture, CLI surface, coding conventions, and build/test commands. `CONVENTIONS.md` and `DESIGN.md` hold supplementary guidance. `AGENTS.md` itself is the entry point for future sessions.
 
 If something is unclear after the instruction files, inspect representative sources: `src/compiler/` for the C++ pipeline, `lib/src/` for runtime, `src/ide/` for BASIC IDE modules.
 
