@@ -949,6 +949,19 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeFor(ForStmt &forStmt) {
+        Symbol *loopVarSym = symbols.Lookup(forStmt.var);
+        if (!loopVarSym && symbols.RootScope()) {
+            loopVarSym = symbols.RootScope()->LookupLocal(forStmt.var);
+        }
+        if (!loopVarSym) {
+            std::shared_ptr<TypeRef> loopVarType = TypeRefFromSuffix(forStmt.var);
+            if (!loopVarType) {
+                loopVarType = BuiltinType::Single();
+            }
+            Symbol loopVarSymbol(SymbolKind::Variable, forStmt.var, loopVarType, forStmt.location);
+            symbols.Declare(std::move(loopVarSymbol));
+        }
+
         if (forStmt.start) {
             AnalyzeExpr(*forStmt.start);
         }
@@ -1135,7 +1148,13 @@ namespace QBC {
             return;
         }
 
-        static const std::unordered_set<std::string> kQbBuiltins = {"TIMER", "WIDTH", "HEIGHT", "SCREENX", "SCREENY", "SCREENWIDTH", "SCREENHEIGHT", "FONTWIDTH", "FONTHEIGHT", "COMMAND", "COMMAND$", "ENVIRON$", "INKEY$", "DATE$", "TIME$", "EOF", "LOF", "LOC", "ERR", "ERL", "ERL", "LBOUND", "UBOUND", "ASC", "CHR$", "STR$", "VAL", "LEN", "LEFT$", "RIGHT$", "MID$", "LCASE$", "UCASE$", "LTRIM$", "RTRIM$", "TRIM$", "SIN", "COS", "TAN", "ATN", "SQR", "ABS", "EXP", "LOG", "FIX", "INT", "SGN", "RND", "FRE", "MKI$", "MKL$", "MKS$", "MKD$", "CVI", "CVS", "CVL", "CVD", "HEX$", "OCT$", "FREEFILE", "UBYTE"};
+        static const std::unordered_set<std::string> kQbBuiltins = {
+            "TIMER",    "WIDTH",  "HEIGHT", "SCREENX", "SCREENY",  "SCREENWIDTH", "SCREENHEIGHT", "FONTWIDTH", "FONTHEIGHT", "COMMAND", "COMMAND$",
+            "ENVIRON$", "INKEY$", "DATE$",  "TIME$",   "EOF",      "LOF",         "LOC",          "ERR",       "ERL",        "ERL",     "LBOUND",
+            "UBOUND",   "ASC",    "CHR$",   "STR$",    "VAL",      "LEN",         "LEFT$",        "RIGHT$",    "MID$",       "LCASE$",  "UCASE$",
+            "LTRIM$",   "RTRIM$", "TRIM$",  "SIN",     "COS",      "TAN",         "ATN",          "SQR",       "ABS",        "EXP",     "LOG",
+            "FIX",      "INT",    "SGN",    "RND",     "FRE",      "MKI$",        "MKL$",         "MKS$",      "MKD$",       "CVI",     "CVS",
+            "CVL",      "CVD",    "HEX$",   "OCT$",    "FREEFILE", "UBYTE"};
         if (kQbBuiltins.find(var.name) != kQbBuiltins.end()) {
             var.type = ResolveDefaultType(var.name);
             return;

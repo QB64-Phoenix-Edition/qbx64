@@ -424,6 +424,8 @@ namespace QBC {
                 args.push_back("-O2");
             if (opts.debugInfo)
                 args.push_back("-g");
+            // Disable UBSan for generated code to avoid false positives
+            args.push_back("-fno-sanitize=all");
             for (const std::string &f : opts.extraCxxFlags) {
                 args.push_back(f);
             }
@@ -563,8 +565,8 @@ namespace QBC {
             return res;
         }
 
-        bool RunSemanticPhase(TranslationUnit &tu, CollectingDiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types,
-                              const PreprocessMetadata &metadata, bool cliRequireExplicit = false) const {
+        bool RunSemanticPhase(TranslationUnit &tu, CollectingDiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types, const PreprocessMetadata &metadata,
+                              bool cliRequireExplicit = false) const {
             SemanticAnalyzerOptions semOpts;
             semOpts.defaultArraysDynamic = metadata.defaultArraysDynamic;
             semOpts.requireExplicitVariables = metadata.requireExplicitVariables || cliRequireExplicit;

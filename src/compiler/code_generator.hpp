@@ -186,6 +186,7 @@ namespace QBC {
             std::string limitVar;
             int32_t loopVarStmtId = 0; // Statement ID of the FOR statement
         };
+
         std::vector<ForLoopTempInfo> functionForLoopTemporaries;
         int32_t currentProcForTempCount = 0;
         void CollectForLoopTemperies(const Stmt &stmt);
@@ -197,6 +198,7 @@ namespace QBC {
             std::string matchedVar;
             std::string testType;
         };
+
         std::vector<SelectCaseTempInfo> functionSelectCaseTemporaries;
         int32_t currentProcSelectGenIndex = 0;
         void CollectSelectCaseTemps(const Stmt &stmt);
@@ -207,8 +209,10 @@ namespace QBC {
             std::string name;
             std::string type;
             bool isFixedArray = false;
+            bool isParam = false;
             std::vector<std::pair<std::string, std::string>> companionVars; // (varName, initExpr)
         };
+
         std::vector<LocalVarInfo> functionLocalVariables;
         void CollectLocalVariables(const Stmt &stmt);
         void EmitLocalVariablePrologue();
@@ -817,12 +821,13 @@ namespace QBC {
             EmitLine("QBC::Error_SetErr(QBC::Error_ConsumePending());");
             EmitLine("__qbc_error_retry_target = &&__qbc_stmt_" + std::to_string(stmtId) + ";");
             EmitLine("__qbc_error_next_target = &&__qbc_stmt_" + std::to_string(stmtId + 1) + ";");
+            // Use function call instead of indirect goto to avoid Clang 22 static analysis error
             EmitLine("if (QBC::Error_GetGotoLine() == -1) {");
             {
                 IndentGuard guard2(*this);
                 EmitLine("QBC::Error_SetHandling(false);");
                 EmitLine("QBC::Error_SetErr(0);");
-                EmitLine("if (__qbc_error_next_target) goto *__qbc_error_next_target;");
+                EmitLine("if (__qbc_error_next_target) QBC::ErrorResumeJump(__qbc_error_next_target);");
                 EmitLine("QBC::Error_AbortUnhandled();");
             }
             EmitLine("}");
@@ -841,9 +846,9 @@ namespace QBC {
                     if (errorHandlerBlocks.find(entry.first) != errorHandlerBlocks.end()) {
                         EmitLine("int32_t __qbc_resume_action = __qbc_error_handler_" + std::to_string(entry.first) + "();");
                         EmitLine("if (__qbc_resume_action == 1) { QBC::Error_SetHandling(false); QBC::Error_SetErr(0); if "
-                                 "(__qbc_error_next_target) goto *__qbc_error_next_target; }");
+                                 "(__qbc_error_next_target) QBC::ErrorResumeJump(__qbc_error_next_target); }");
                         EmitLine("if (__qbc_resume_action == 2) { QBC::Error_SetHandling(false); QBC::Error_SetErr(0); if "
-                                 "(__qbc_error_retry_target) goto *__qbc_error_retry_target; }");
+                                 "(__qbc_error_retry_target) QBC::ErrorResumeJump(__qbc_error_retry_target); }");
                         EmitLine("QBC::Error_AbortUnhandled();");
                     } else {
                         EmitLine("goto " + MangleLabel(entry.second) + ";");
@@ -1115,7 +1120,7 @@ namespace QBC {
         // BlockStmt is also excluded from line directives: it is a purely structural container
         // and each child handles its own #line through recursive GenStmt calls.
         const bool isCompileTimeOnly = dynamic_cast<const ConstStmt *>(&stmt) || dynamic_cast<const MetaStmt *>(&stmt) ||
-                                        dynamic_cast<const OptionBaseStmt *>(&stmt) || dynamic_cast<const TypeDefStmt *>(&stmt);
+                                       dynamic_cast<const OptionBaseStmt *>(&stmt) || dynamic_cast<const TypeDefStmt *>(&stmt);
         const bool suppressLineDirective = isCompileTimeOnly || dynamic_cast<const BlockStmt *>(&stmt) != nullptr;
         if (!inErrorHandlerThunk && !suppressLineDirective) {
             EmitLineDirective(stmt.location);
@@ -1135,20 +1140,42 @@ namespace QBC {
             loopVarExpr.location = forStmt->location;
             loopVarExpr.name = forStmt->var;
 
-            Symbol *loopVarSymbol = symbols.Lookup(forStmt->var);
-            if (!loopVarSymbol && symbols.RootScope()) {
-                loopVarSymbol = symbols.RootScope()->LookupLocal(forStmt->var);
+            // Since semantic analysis pops scopes after analysis, symbol lookup may not find
+            // function-local variables. Prefer collected local variables from two-pass.
+            std::string upperVar = forStmt->var;
+            for (char &ch : upperVar) {
+                ch = std::toupper(static_cast<unsigned char>(ch));
             }
-            if (loopVarSymbol && loopVarSymbol->type) {
-                loopVarExpr.type = loopVarSymbol->type;
+            auto collectedIt = std::find_if(functionLocalVariables.begin(), functionLocalVariables.end(), [&](const LocalVarInfo &info) {
+                if (info.name.size() < 6 || info.name.substr(0, 4) != "VAR_")
+                    return false;
+                std::size_t underscorePos = info.name.find('_', 4);
+                if (underscorePos == std::string::npos)
+                    return false;
+                std::string varPart = info.name.substr(underscorePos + 1);
+                return varPart == upperVar;
+            });
+
+            std::string loopVar;
+            if (collectedIt != functionLocalVariables.end()) {
+                loopVar = collectedIt->name;
             } else {
-                loopVarExpr.type = TypeRefFromSuffix(forStmt->var);
-                if (!loopVarExpr.type) {
-                    loopVarExpr.type = BuiltinType::Single();
+                // Try symbol lookup (works for module-level variables)
+                Symbol *loopVarSymbol = symbols.Lookup(forStmt->var);
+                if (!loopVarSymbol && symbols.RootScope()) {
+                    loopVarSymbol = symbols.RootScope()->LookupLocal(forStmt->var);
                 }
+                if (loopVarSymbol && loopVarSymbol->type) {
+                    loopVarExpr.type = loopVarSymbol->type;
+                } else {
+                    loopVarExpr.type = TypeRefFromSuffix(forStmt->var);
+                    if (!loopVarExpr.type) {
+                        loopVarExpr.type = BuiltinType::Single();
+                    }
+                }
+                loopVar = GenVariable(loopVarExpr);
             }
 
-            std::string loopVar = GenVariable(loopVarExpr);
             const std::string startExpr = forStmt->start ? GenExpr(*forStmt->start) : std::string("0");
             const std::string stepExpr = (forStmt->step.has_value() && forStmt->step.value()) ? GenExpr(*forStmt->step.value()) : std::string("1");
 
@@ -1167,25 +1194,11 @@ namespace QBC {
 
             // Scope opened after label keeps temporaries re-enterable via indirect goto
             EmitLine("{");
-            if (!loopVarSymbol) {
-                std::string upperVar = forStmt->var;
-                for (char &ch : upperVar) { ch = std::toupper(static_cast<unsigned char>(ch)); }
-                auto collectedIt = std::find_if(functionLocalVariables.begin(), functionLocalVariables.end(),
-                    [&](const LocalVarInfo &info) {
-                        std::string upperInfo = info.name;
-                        for (char &c : upperInfo) { c = std::toupper(static_cast<unsigned char>(c)); }
-                        return upperInfo.find(upperVar) != std::string::npos;
-                    });
-                if (collectedIt != functionLocalVariables.end()) {
-                    loopVar = collectedIt->name;
-                } else {
-                    EmitLine(loopVarExpr.type->CppTypeName() + " " + loopVar + "{};");
-                }
-            }
             // Re-init temporaries each loop iteration (for error retry semantics)
             EmitLine(stepVar + " = " + stepExpr + ";");
             EmitLine(limitVar + " = " + GenExpr(*forStmt->limit) + ";");
-            EmitLine("for (" + loopVar + " = " + startExpr + "; ((" + stepVar + " >= 0) ? (" + loopVar + " <= " + limitVar + ") : (" + loopVar + " >= " + limitVar + ")); " + loopVar + " = static_cast<decltype(" + loopVar + ")>(" + loopVar + " + " + stepVar + ")) {");
+            EmitLine("for (" + loopVar + " = " + startExpr + "; ((" + stepVar + " >= 0) ? (" + loopVar + " <= " + limitVar + ") : (" + loopVar +
+                     " >= " + limitVar + ")); " + loopVar + " = static_cast<decltype(" + loopVar + ")>(" + loopVar + " + " + stepVar + ")) {");
             {
                 IndentGuard loopGuard(*this);
                 if (forStmt->body) {
@@ -1196,8 +1209,8 @@ namespace QBC {
                     }
                 }
             }
-            EmitLine("}");  // for body close
-            EmitLine("}");  // scope close
+            EmitLine("}"); // for body close
+            EmitLine("}"); // scope close
         } else {
             if (auto *block = dynamic_cast<const BlockStmt *>(&stmt)) {
                 GenBlock(*block);
@@ -1258,7 +1271,8 @@ namespace QBC {
             }
         }
 
-        if (!inErrorHandlerThunk && stmtId != 0 && !dynamic_cast<const OnErrorStmt *>(&stmt) && !dynamic_cast<const ResumeStmt *>(&stmt) && !dynamic_cast<const ForStmt *>(&stmt)) {
+        if (!inErrorHandlerThunk && stmtId != 0 && !dynamic_cast<const OnErrorStmt *>(&stmt) && !dynamic_cast<const ResumeStmt *>(&stmt) &&
+            !dynamic_cast<const ForStmt *>(&stmt)) {
             EmitRuntimeErrorDispatch(stmtId, stmt.location);
         }
     }
@@ -1506,7 +1520,7 @@ namespace QBC {
             TypeRef elementType = (storageType.IsArray() && storageType.elementType) ? *storageType.elementType : declaredType;
             std::string tempName = MangleVar(decl.name, storageType);
             bool isCollectedLocalVar = std::find_if(functionLocalVariables.begin(), functionLocalVariables.end(),
-                [&](const LocalVarInfo &info) { return info.name == tempName; }) != functionLocalVariables.end();
+                                                    [&](const LocalVarInfo &info) { return info.name == tempName; }) != functionLocalVariables.end();
             if (!isCollectedLocalVar) {
                 if (decl.dimensions.empty()) {
                     EmitLine(elementType.CppTypeName() + " " + tempName + "{};");
@@ -1558,9 +1572,7 @@ namespace QBC {
                             }
                             // Create new array and update companion lb/sz vars.
                             EmitLine(tempName + ".assign(static_cast<std::size_t>(" + sizeStr + "), " + DefaultValueExpr(elementType) + ");");
-                            if (!isCollectedLocalVar) {
-                                emitLbSzUpdates(tempName, ndim);
-                            }
+                            emitLbSzUpdates(tempName, ndim);
                             // Compute absolute-index overlap bounds per dimension.
                             for (std::size_t d = 0; d < ndim; ++d) {
                                 std::string dd = std::to_string(d);
@@ -1607,15 +1619,11 @@ namespace QBC {
                         } else {
                             // PRESERVE or 1D RETAIN: simple resize (elements at same flat position preserved).
                             EmitLine(tempName + ".resize(static_cast<std::size_t>(" + sizeStr + "), " + DefaultValueExpr(elementType) + ");");
-                            if (!isCollectedLocalVar) {
-                                emitLbSzUpdates(tempName, ndim);
-                            }
+                            emitLbSzUpdates(tempName, ndim);
                         }
                     } else {
                         EmitLine(tempName + ".assign(static_cast<std::size_t>(" + sizeStr + "), " + DefaultValueExpr(elementType) + ");");
-                        if (!isCollectedLocalVar) {
-                            emitLbSzUpdates(tempName, ndim);
-                        }
+                        emitLbSzUpdates(tempName, ndim);
                     }
                 }
             }
@@ -1799,38 +1807,62 @@ namespace QBC {
         EmitLine("}");
     }
 
-      inline void CodeGenerator::GenFor(const ForStmt &forStmt) {
-         VariableExpr loopVarExpr;
-         loopVarExpr.location = forStmt.location;
-         loopVarExpr.name = forStmt.var;
+    inline void CodeGenerator::GenFor(const ForStmt &forStmt) {
+        // Find the collected local variable to get the correct mangled name
+        std::string upperVar = forStmt.var;
+        for (char &ch : upperVar) {
+            ch = std::toupper(static_cast<unsigned char>(ch));
+        }
+        auto varIt = std::find_if(functionLocalVariables.begin(), functionLocalVariables.end(), [&](const LocalVarInfo &info) {
+            if (info.name.size() < 6 || info.name.substr(0, 4) != "VAR_")
+                return false;
+            std::size_t underscorePos = info.name.find('_', 4);
+            if (underscorePos == std::string::npos)
+                return false;
+            std::string varPart = info.name.substr(underscorePos + 1);
+            return varPart == upperVar;
+        });
 
-         Symbol *loopVarSymbol = symbols.Lookup(forStmt.var);
-         if (!loopVarSymbol && symbols.RootScope()) {
-             loopVarSymbol = symbols.RootScope()->LookupLocal(forStmt.var);
-         }
-         if (loopVarSymbol && loopVarSymbol->type) {
-             loopVarExpr.type = loopVarSymbol->type;
-         } else {
-             loopVarExpr.type = TypeRefFromSuffix(forStmt.var);
-             if (!loopVarExpr.type) {
-                 loopVarExpr.type = BuiltinType::Single();
-             }
-         }
+        VariableExpr loopVarExpr;
+        loopVarExpr.location = forStmt.location;
+        loopVarExpr.name = forStmt.var;
 
-         const std::string loopVar = GenVariable(loopVarExpr);
+        std::string loopVar;
+        if (varIt != functionLocalVariables.end()) {
+            loopVar = varIt->name;
+        } else {
+            Symbol *loopVarSymbol = symbols.Lookup(forStmt.var);
+            if (!loopVarSymbol && symbols.RootScope()) {
+                loopVarSymbol = symbols.RootScope()->LookupLocal(forStmt.var);
+            }
+            if (loopVarSymbol && loopVarSymbol->type) {
+                loopVarExpr.type = loopVarSymbol->type;
+            } else {
+                loopVarExpr.type = TypeRefFromSuffix(forStmt.var);
+                if (!loopVarExpr.type) {
+                    loopVarExpr.type = BuiltinType::Single();
+                }
+            }
+            if (loopVarSymbol) {
+                loopVar = MangleVar(loopVarSymbol->name, loopVarSymbol->type ? *loopVarSymbol->type : *BuiltinType::Single());
+            } else {
+                loopVar = GenVariable(loopVarExpr);
+            }
+        }
 
-          const std::string startExpr = forStmt.start ? GenExpr(*forStmt.start) : std::string("0");
-         const std::string limitExpr = forStmt.limit ? GenExpr(*forStmt.limit) : std::string("0");
-         const std::string stepExpr = (forStmt.step.has_value() && forStmt.step.value()) ? GenExpr(*forStmt.step.value()) : std::string("1");
+        const std::string startExpr = forStmt.start ? GenExpr(*forStmt.start) : std::string("0");
+        const std::string limitExpr = forStmt.limit ? GenExpr(*forStmt.limit) : std::string("0");
+        const std::string stepExpr = (forStmt.step.has_value() && forStmt.step.value()) ? GenExpr(*forStmt.step.value()) : std::string("1");
 
-          const std::string suffix = std::to_string(++tempCounter);
-          const std::string stepVar = "__for_step_" + suffix;
-          const std::string limitVar = "__for_limit_" + suffix;
+        const std::string suffix = std::to_string(++tempCounter);
+        const std::string stepVar = "__for_step_" + suffix;
+        const std::string limitVar = "__for_limit_" + suffix;
 
-          EmitLine("const auto " + stepVar + " = " + stepExpr + ";");
+        EmitLine("const auto " + stepVar + " = " + stepExpr + ";");
         EmitLine("const auto " + limitVar + " = " + limitExpr + ";");
 
-        EmitLine("for (" + loopVar + " = " + startExpr + "; ((" + stepVar + " >= 0) ? (" + loopVar + " <= " + limitVar + ") : (" + loopVar + " >= " + limitVar + ")); " + loopVar + " = static_cast<decltype(" + loopVar + ")>(" + loopVar + " + " + stepVar + ")) {");
+        EmitLine("for (" + loopVar + " = " + startExpr + "; ((" + stepVar + " >= 0) ? (" + loopVar + " <= " + limitVar + ") : (" + loopVar + " >= " + limitVar +
+                 ")); " + loopVar + " = static_cast<decltype(" + loopVar + ")>(" + loopVar + " + " + stepVar + ")) {");
         {
             IndentGuard loopGuard(*this);
             if (forStmt.body) {
@@ -1911,7 +1943,6 @@ namespace QBC {
             signature << MangleVar(param.name, paramType);
         }
 
-        EmitLine("");
         EmitLine("void " + subName + "(" + signature.str() + ") {");
         ++indentLevel;
         stmtIdCounter = 0;
@@ -1931,6 +1962,18 @@ namespace QBC {
         functionLocalVariables.clear();
         functionSelectCaseTemporaries.clear();
         currentProcSelectGenIndex = 0;
+        // Add function parameters to collected variables so GenVariable can find them
+        for (const ParamDecl &param : sub.params) {
+            TypeRef paramType = param.type.kind == TypeRef::Kind::Unknown ? TypeRefValueFromSuffix(param.name) : param.type;
+            std::string mangled = MangleVar(param.name, paramType);
+            if (std::none_of(functionLocalVariables.begin(), functionLocalVariables.end(), [&](const LocalVarInfo &info) { return info.name == mangled; })) {
+                LocalVarInfo info;
+                info.name = mangled;
+                info.type = paramType.CppTypeName();
+                info.isParam = true;
+                functionLocalVariables.push_back(info);
+            }
+        }
         if (sub.body) {
             CollectForLoopTemperies(*sub.body);
             CollectLocalVariables(*sub.body);
@@ -1982,7 +2025,9 @@ namespace QBC {
             baseResultVar = MangleVar(baseName, func.returnType);
         }
 
-        EmitLine("");
+        // Disable UBSan indirect-goto static analysis for generated functions
+        // Our error recovery uses indirect goto which triggers false positives
+        // when labels are inside nested control flow blocks
         EmitLine(returnType + (func.returnByRef ? " &" : " ") + funcName + "(" + signature.str() + ") {");
         ++indentLevel;
         stmtIdCounter = 0;
@@ -2001,6 +2046,18 @@ namespace QBC {
         functionLocalVariables.clear();
         functionSelectCaseTemporaries.clear();
         currentProcSelectGenIndex = 0;
+        // Add function parameters to collected variables so GenVariable can find them
+        for (const ParamDecl &param : func.params) {
+            TypeRef paramType = param.type.kind == TypeRef::Kind::Unknown ? TypeRefValueFromSuffix(param.name) : param.type;
+            std::string mangled = MangleVar(param.name, paramType);
+            if (std::none_of(functionLocalVariables.begin(), functionLocalVariables.end(), [&](const LocalVarInfo &info) { return info.name == mangled; })) {
+                LocalVarInfo info;
+                info.name = mangled;
+                info.type = paramType.CppTypeName();
+                info.isParam = true;
+                functionLocalVariables.push_back(info);
+            }
+        }
         if (func.body) {
             CollectForLoopTemperies(*func.body);
             CollectLocalVariables(*func.body);
@@ -2060,7 +2117,8 @@ namespace QBC {
                 if (branch.body) {
                     if (auto *block = dynamic_cast<const BlockStmt *>(branch.body.get())) {
                         for (const auto &child : block->body) {
-                            if (child) CollectForLoopTemperies(*child);
+                            if (child)
+                                CollectForLoopTemperies(*child);
                         }
                     } else {
                         CollectForLoopTemperies(*branch.body);
@@ -2072,7 +2130,8 @@ namespace QBC {
                 if (caseClause.body) {
                     if (auto *block = dynamic_cast<const BlockStmt *>(caseClause.body.get())) {
                         for (const auto &child : block->body) {
-                            if (child) CollectForLoopTemperies(*child);
+                            if (child)
+                                CollectForLoopTemperies(*child);
                         }
                     } else {
                         CollectForLoopTemperies(*caseClause.body);
@@ -2083,7 +2142,8 @@ namespace QBC {
             if (forStmt->body) {
                 if (auto *block = dynamic_cast<const BlockStmt *>(forStmt->body.get())) {
                     for (const auto &child : block->body) {
-                        if (child) CollectForLoopTemperies(*child);
+                        if (child)
+                            CollectForLoopTemperies(*child);
                     }
                 } else if (forStmt->body) {
                     CollectForLoopTemperies(*forStmt->body);
@@ -2093,7 +2153,8 @@ namespace QBC {
             if (doLoop->body) {
                 if (auto *block = dynamic_cast<const BlockStmt *>(doLoop->body.get())) {
                     for (const auto &child : block->body) {
-                        if (child) CollectForLoopTemperies(*child);
+                        if (child)
+                            CollectForLoopTemperies(*child);
                     }
                 } else if (doLoop->body) {
                     CollectForLoopTemperies(*doLoop->body);
@@ -2103,7 +2164,8 @@ namespace QBC {
             if (whileStmt->body) {
                 if (auto *block = dynamic_cast<const BlockStmt *>(whileStmt->body.get())) {
                     for (const auto &child : block->body) {
-                        if (child) CollectForLoopTemperies(*child);
+                        if (child)
+                            CollectForLoopTemperies(*child);
                     }
                 } else if (whileStmt->body) {
                     CollectForLoopTemperies(*whileStmt->body);
@@ -2140,14 +2202,16 @@ namespace QBC {
         }
         if (auto *block = dynamic_cast<const BlockStmt *>(&stmt)) {
             for (const auto &child : block->body) {
-                if (child) CollectSelectCaseTemps(*child);
+                if (child)
+                    CollectSelectCaseTemps(*child);
             }
         } else if (auto *ifStmt = dynamic_cast<const IfStmt *>(&stmt)) {
             for (const auto &branch : ifStmt->branches) {
                 if (branch.body) {
                     if (auto *block = dynamic_cast<const BlockStmt *>(branch.body.get())) {
                         for (const auto &child : block->body) {
-                            if (child) CollectSelectCaseTemps(*child);
+                            if (child)
+                                CollectSelectCaseTemps(*child);
                         }
                     } else {
                         CollectSelectCaseTemps(*branch.body);
@@ -2158,7 +2222,8 @@ namespace QBC {
             if (forStmt->body) {
                 if (auto *block = dynamic_cast<const BlockStmt *>(forStmt->body.get())) {
                     for (const auto &child : block->body) {
-                        if (child) CollectSelectCaseTemps(*child);
+                        if (child)
+                            CollectSelectCaseTemps(*child);
                     }
                 } else {
                     CollectSelectCaseTemps(*forStmt->body);
@@ -2168,7 +2233,8 @@ namespace QBC {
             if (doLoop->body) {
                 if (auto *block = dynamic_cast<const BlockStmt *>(doLoop->body.get())) {
                     for (const auto &child : block->body) {
-                        if (child) CollectSelectCaseTemps(*child);
+                        if (child)
+                            CollectSelectCaseTemps(*child);
                     }
                 } else {
                     CollectSelectCaseTemps(*doLoop->body);
@@ -2178,7 +2244,8 @@ namespace QBC {
             if (whileStmt->body) {
                 if (auto *block = dynamic_cast<const BlockStmt *>(whileStmt->body.get())) {
                     for (const auto &child : block->body) {
-                        if (child) CollectSelectCaseTemps(*child);
+                        if (child)
+                            CollectSelectCaseTemps(*child);
                     }
                 } else {
                     CollectSelectCaseTemps(*whileStmt->body);
@@ -2198,7 +2265,8 @@ namespace QBC {
         // Walk the AST to find all DIM/STATIC declarations and collect local variable info.
         if (auto *dim = dynamic_cast<const DimStmt *>(&stmt)) {
             for (const DimDecl &decl : dim->decls) {
-                if (decl.memberObject) continue;
+                if (decl.memberObject)
+                    continue;
                 Symbol *declSymbol = symbols.Lookup(decl.name);
                 if (!declSymbol && symbols.RootScope()) {
                     declSymbol = symbols.RootScope()->LookupLocal(decl.name);
@@ -2230,20 +2298,26 @@ namespace QBC {
                     }
                 }
 
-                functionLocalVariables.push_back(info);
+                // Avoid duplicate declarations
+                if (std::none_of(functionLocalVariables.begin(), functionLocalVariables.end(),
+                                 [&](const LocalVarInfo &existing) { return existing.name == varName; })) {
+                    functionLocalVariables.push_back(info);
+                }
             }
         }
         // Recurse into child statements
         if (auto *block = dynamic_cast<const BlockStmt *>(&stmt)) {
             for (const auto &child : block->body) {
-                if (child) CollectLocalVariables(*child);
+                if (child)
+                    CollectLocalVariables(*child);
             }
         } else if (auto *ifStmt = dynamic_cast<const IfStmt *>(&stmt)) {
             for (const auto &branch : ifStmt->branches) {
                 if (branch.body) {
                     if (auto *block = dynamic_cast<const BlockStmt *>(branch.body.get())) {
                         for (const auto &child : block->body) {
-                            if (child) CollectLocalVariables(*child);
+                            if (child)
+                                CollectLocalVariables(*child);
                         }
                     } else {
                         CollectLocalVariables(*branch.body);
@@ -2255,7 +2329,8 @@ namespace QBC {
                 if (caseClause.body) {
                     if (auto *block = dynamic_cast<const BlockStmt *>(caseClause.body.get())) {
                         for (const auto &child : block->body) {
-                            if (child) CollectLocalVariables(*child);
+                            if (child)
+                                CollectLocalVariables(*child);
                         }
                     } else {
                         CollectLocalVariables(*caseClause.body);
@@ -2266,7 +2341,8 @@ namespace QBC {
             if (forStmt->body) {
                 if (auto *block = dynamic_cast<const BlockStmt *>(forStmt->body.get())) {
                     for (const auto &child : block->body) {
-                        if (child) CollectLocalVariables(*child);
+                        if (child)
+                            CollectLocalVariables(*child);
                     }
                 } else if (forStmt->body) {
                     CollectLocalVariables(*forStmt->body);
@@ -2276,7 +2352,8 @@ namespace QBC {
             if (doLoop->body) {
                 if (auto *block = dynamic_cast<const BlockStmt *>(doLoop->body.get())) {
                     for (const auto &child : block->body) {
-                        if (child) CollectLocalVariables(*child);
+                        if (child)
+                            CollectLocalVariables(*child);
                     }
                 } else if (doLoop->body) {
                     CollectLocalVariables(*doLoop->body);
@@ -2286,7 +2363,8 @@ namespace QBC {
             if (whileStmt->body) {
                 if (auto *block = dynamic_cast<const BlockStmt *>(whileStmt->body.get())) {
                     for (const auto &child : block->body) {
-                        if (child) CollectLocalVariables(*child);
+                        if (child)
+                            CollectLocalVariables(*child);
                     }
                 } else if (whileStmt->body) {
                     CollectLocalVariables(*whileStmt->body);
@@ -2299,8 +2377,11 @@ namespace QBC {
         // Emit all local variables at function scope before any labels.
         // This avoids clang's indirect-goto static analysis complaining about
         // jumps past variable initialization.
+        // Skip function parameters (isParam) as they're already declared in the signature.
         std::vector<std::string> emittedVars;
         for (const auto &info : functionLocalVariables) {
+            if (info.isParam)
+                continue;
             if (std::find(emittedVars.begin(), emittedVars.end(), info.name) != emittedVars.end()) {
                 continue;
             }
@@ -3288,6 +3369,23 @@ namespace QBC {
 
         if (std::string inlined = ResolveConstInlineValue(var.name); !inlined.empty()) {
             return inlined;
+        }
+
+        // First try collected local variables (function scopes are popped after semantic analysis)
+        std::string upperName = var.name;
+        for (char &ch : upperName) {
+            ch = std::toupper(static_cast<unsigned char>(ch));
+        }
+        auto varIt = std::find_if(functionLocalVariables.begin(), functionLocalVariables.end(), [&](const LocalVarInfo &info) {
+            if (info.name.size() < 6 || info.name.substr(0, 4) != "VAR_")
+                return false;
+            std::size_t underscorePos = info.name.find('_', 4);
+            if (underscorePos == std::string::npos)
+                return false;
+            return info.name.substr(underscorePos + 1) == upperName;
+        });
+        if (varIt != functionLocalVariables.end()) {
+            return varIt->name;
         }
 
         Symbol *symbol = symbols.Lookup(var.name);

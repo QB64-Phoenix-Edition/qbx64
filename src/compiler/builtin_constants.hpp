@@ -82,6 +82,7 @@ namespace QBC {
         addString("_STR_EMPTY", "");
         addString("_STR_CRLF", "\r\n");
         addString("_STR_LF", "\n");
+        addString("_CHR_NUL", "\0");
 #ifdef _WIN32
         addString("_STR_NAT_EOL", "\r\n");
 #else
