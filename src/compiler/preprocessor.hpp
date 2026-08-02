@@ -511,7 +511,8 @@ namespace QBC {
             }
 
             const std::string normalized = Util::NormalizePath(includePath);
-            if (includeOnceFiles.find(normalized) != includeOnceFiles.end()) {
+            const std::string logicalPath = includePath.lexically_normal().string();
+            if (includeOnceFiles.find(logicalPath) != includeOnceFiles.end()) {
                 return true;
             }
 

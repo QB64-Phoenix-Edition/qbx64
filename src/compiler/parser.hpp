@@ -1277,7 +1277,7 @@ namespace QBC {
             if (Match(TokenKind::KwAs)) {
                 std::optional<TypeRef> sharedType = ParseTypeRef();
                 do {
-                    if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtReserved)) {
+                    if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtReserved) && !Check(TokenKind::KwWidth)) {
                         sink.Error("expected TYPE field name after AS type", Peek().location);
                         break;
                     }
@@ -1296,7 +1296,7 @@ namespace QBC {
                 continue;
             }
 
-            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtReserved)) {
+            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtReserved) && !Check(TokenKind::KwWidth)) {
                 sink.Error("expected TYPE field name", Peek().location);
                 SyncToNextStatement();
                 continue;
@@ -2189,6 +2189,10 @@ namespace QBC {
             return stmt;
         }
 
+        if (idUpper == "_CONSOLE" || idUpper == "_BLINK" || idUpper == "_CONTROLCHR") {
+            return ParseOpaqueStmt(idUpper);
+        }
+
         // _MEMCOPY src, srcOffset, size TO dst, dstOffset
         if (idUpper == "_MEMCOPY") {
             auto stmt = std::make_unique<CallStmt>();
@@ -2522,7 +2526,10 @@ namespace QBC {
 
             if (Match(TokenKind::Dot)) {
                 Token memberTok = Peek();
-                if (memberTok.kind == TokenKind::Identifier || memberTok.kind == TokenKind::FunctionIdent || memberTok.kind == TokenKind::KwExtReserved) {
+                bool isNonMemberToken = Check(TokenKind::LParen) || Check(TokenKind::RParen) || Check(TokenKind::Comma) || Check(TokenKind::KwAs) ||
+                                        Check(TokenKind::Eq) || Check(TokenKind::KwTo) || Check(TokenKind::Eof) || Check(TokenKind::Newline) ||
+                                        Check(TokenKind::Colon) || Check(TokenKind::Semicolon) || Check(TokenKind::Hash);
+                if (!isNonMemberToken) {
                     Advance();
                 } else {
                     sink.Error("expected member name after '.'", memberTok.location);
@@ -2696,7 +2703,7 @@ namespace QBC {
 
     inline ParamDecl Parser::ParseOneParam() {
         ParamDecl p;
-        if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent) || Check(TokenKind::KwExtReserved)) {
+        {
             Token modeTok = Peek();
             std::string upper = modeTok.text;
             for (char &ch : upper)
@@ -2712,7 +2719,11 @@ namespace QBC {
             }
         }
 
-        if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+        bool isNonParamToken = Check(TokenKind::LParen) || Check(TokenKind::RParen) || Check(TokenKind::Comma) ||
+                               Check(TokenKind::KwAs) || Check(TokenKind::Eq) || Check(TokenKind::KwTo) ||
+                               Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon) ||
+                               Check(TokenKind::Semicolon) || Check(TokenKind::Hash);
+        if (!isNonParamToken) {
             p.name = Advance().text;
         } else {
             p.name = Expect(TokenKind::Identifier, "expected parameter name").text;

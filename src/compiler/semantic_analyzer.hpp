@@ -1135,6 +1135,12 @@ namespace QBC {
             return;
         }
 
+        static const std::unordered_set<std::string> kQbBuiltins = {"TIMER", "WIDTH", "HEIGHT", "SCREENX", "SCREENY", "SCREENWIDTH", "SCREENHEIGHT", "FONTWIDTH", "FONTHEIGHT", "COMMAND", "COMMAND$", "ENVIRON$", "INKEY$", "DATE$", "TIME$", "EOF", "LOF", "LOC", "ERR", "ERL", "ERL", "LBOUND", "UBOUND", "ASC", "CHR$", "STR$", "VAL", "LEN", "LEFT$", "RIGHT$", "MID$", "LCASE$", "UCASE$", "LTRIM$", "RTRIM$", "TRIM$", "SIN", "COS", "TAN", "ATN", "SQR", "ABS", "EXP", "LOG", "FIX", "INT", "SGN", "RND", "FRE", "MKI$", "MKL$", "MKS$", "MKD$", "CVI", "CVS", "CVL", "CVD", "HEX$", "OCT$"};
+        if (kQbBuiltins.find(var.name) != kQbBuiltins.end()) {
+            var.type = ResolveDefaultType(var.name);
+            return;
+        }
+
         // QB64 rule: identifiers with a single leading underscore are always reserved
         // for internal functions, subs, and constants — never user-declarable.
         // A double underscore prefix (__) is a C++ internal convention and handled separately.
@@ -1349,6 +1355,9 @@ namespace QBC {
 
         if (upper == "CINT") {
             return BuiltinType::Integer();
+        }
+        if (upper == "SHELL") {
+            return BuiltinType::Long();
         }
         if (upper == "EOF" || upper == "_FILEEXISTS" || upper == "_DIREXISTS") {
             return BuiltinType::Integer();
