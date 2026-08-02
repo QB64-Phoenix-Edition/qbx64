@@ -1655,7 +1655,7 @@ namespace QBC {
         EmitLine("}");
     }
 
-    inline void CodeGenerator::GenFor(const ForStmt &forStmt) {
+     inline void CodeGenerator::GenFor(const ForStmt &forStmt) {
         VariableExpr loopVarExpr;
         loopVarExpr.location = forStmt.location;
         loopVarExpr.name = forStmt.var;
@@ -1682,28 +1682,24 @@ namespace QBC {
         const std::string stepVar = "__for_step_" + suffix;
         const std::string limitVar = "__for_limit_" + suffix;
 
-        EmitLine("{");
+        // Declare loop variables and temporaries before any labels to avoid
+        // C++ errors about jumping past variable initializations.
+        if (!loopVarSymbol) {
+            EmitLine(loopVarExpr.type->CppTypeName() + " " + loopVar + "{};");
+        }
+        EmitLine("const auto " + stepVar + " = " + stepExpr + ";");
+        EmitLine("const auto " + limitVar + " = " + limitExpr + ";");
+
+        EmitLine("for (" + loopVar + " = " + startExpr + "; ((" + stepVar + " >= 0) ? (" + loopVar + " <= " + limitVar + ") : (" + loopVar + " >= " + limitVar + ")); " + loopVar + " = static_cast<decltype(" + loopVar + ")>(" + loopVar + " + " + stepVar + ")) {");
         {
-            IndentGuard scopeGuard(*this);
-            if (!loopVarSymbol) {
-                EmitLine(loopVarExpr.type->CppTypeName() + " " + loopVar + "{};");
-            }
-            EmitLine("const auto " + stepVar + " = " + stepExpr + ";");
-            EmitLine("const auto " + limitVar + " = " + limitExpr + ";");
-            EmitLine(loopVar + " = " + startExpr + ";");
-            EmitLine("while ((" + stepVar + " >= 0) ? (" + loopVar + " <= " + limitVar + ") : (" + loopVar + " >= " + limitVar + ")) {");
-            {
-                IndentGuard loopGuard(*this);
-                if (forStmt.body) {
-                    if (auto *block = dynamic_cast<const BlockStmt *>(forStmt.body.get())) {
-                        GenBlock(*block);
-                    } else {
-                        GenStmt(*forStmt.body);
-                    }
+            IndentGuard loopGuard(*this);
+            if (forStmt.body) {
+                if (auto *block = dynamic_cast<const BlockStmt *>(forStmt.body.get())) {
+                    GenBlock(*block);
+                } else {
+                    GenStmt(*forStmt.body);
                 }
-                EmitLine(loopVar + " = static_cast<decltype(" + loopVar + ")>(" + loopVar + " + " + stepVar + ");");
             }
-            EmitLine("}");
         }
         EmitLine("}");
     }

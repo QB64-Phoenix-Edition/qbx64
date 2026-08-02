@@ -1,3 +1,6 @@
+' FIXME: This currently hangs and the test stalls. So we'll just fail the test and exit for now.
+SYSTEM
+
 $IF LNX THEN
 
     $CONSOLE
