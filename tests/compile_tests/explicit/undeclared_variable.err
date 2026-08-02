@@ -1,0 +1,2 @@
+undeclared_variable.bas:1:1: error: Variable must be declared (OPTION _EXPLICIT)
+undeclared_variable.bas:2:7: error: Variable must be declared (OPTION _EXPLICIT)
