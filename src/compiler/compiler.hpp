@@ -224,6 +224,21 @@ namespace QBC {
 
         int CompileGeneratedCpp(std::string_view cppPath, std::string_view outputPath, const PreprocessMetadata &metadata,
                                 std::string *errText = nullptr) const {
+            auto escapePathForShell = [](std::string_view path) -> std::string {
+                std::string escaped(path);
+                bool needsQuote = false;
+                for (char c : path) {
+                    if (c == ' ' || c == '\t' || c == '"' || c == '\\') {
+                        needsQuote = true;
+                        break;
+                    }
+                }
+                if (needsQuote) {
+                    escaped = "\"" + escaped + "\"";
+                }
+                return escaped;
+            };
+
             auto findRepoRoot = []() -> std::filesystem::path {
                 std::filesystem::path cur = std::filesystem::current_path();
                 for (int i = 0; i < 12; ++i) {
@@ -412,7 +427,7 @@ namespace QBC {
             for (const std::string &f : opts.extraCxxFlags) {
                 args.push_back(f);
             }
-            args.push_back(std::string(cppPath));
+            args.push_back(escapePathForShell(cppPath));
             if (!resourceObject.empty()) {
                 args.push_back(resourceObject.string());
             }
@@ -443,7 +458,7 @@ namespace QBC {
             args.push_back("-lwinmm");
 #endif
             args.push_back("-o");
-            args.push_back(std::string(outputPath));
+            args.push_back(escapePathForShell(outputPath));
             return runProcess(args, "native compile failed");
         }
 

@@ -244,7 +244,9 @@ namespace QBC {
         if (!opts.emitLineDirectives || !loc.IsValid()) {
             return;
         }
-        EmitLine("#line " + std::to_string(loc.line) + " \"" + loc.file + "\"");
+        std::string escapedFile = loc.file;
+        std::replace(escapedFile.begin(), escapedFile.end(), '\\', '/');
+        EmitLine("#line " + std::to_string(loc.line) + " \"" + escapedFile + "\"");
     }
 
     inline void CodeGenerator::IndexProcedures(const TranslationUnit &tu) {
