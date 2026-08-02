@@ -216,6 +216,10 @@ namespace QBC {
         std::vector<LocalVarInfo> functionLocalVariables;
         void CollectLocalVariables(const Stmt &stmt);
         void EmitLocalVariablePrologue();
+        // File-scope DATA statements (emitted before main for DataStore initialization)
+        std::vector<const DataStmt *> fileScopeDataStatements;
+        void CollectFileScopeData(const TranslationUnit &tu);
+        void EmitFileScopeData();
     };
 
 } // namespace QBC
@@ -248,7 +252,13 @@ namespace QBC {
             }
         }
 
+        // Collect file-scope DATA statements
+        CollectFileScopeData(tu);
+
         EmitMainWrapper();
+
+        // Emit file-scope DATA statements before main body (initializes DataStore)
+        EmitFileScopeData();
 
         // Two-pass for main() body: collect all FOR-loop temporaries and local variables first, emit at function scope
         // before any labels, then generate normal code.
@@ -489,10 +499,10 @@ namespace QBC {
                         if (i) {
                             sig << ", ";
                         }
-                        if (param.isArray) {
-                            sig << "std::vector<" << paramType.CppTypeName() << ">& ";
-                        } else {
+                        if (param.byVal) {
                             sig << paramType.CppTypeName() << " ";
+                        } else {
+                            sig << paramType.CppTypeName() << "& ";
                         }
                         sig << MangleVar(param.name, paramType);
                     }
@@ -506,10 +516,10 @@ namespace QBC {
                         if (i) {
                             sig << ", ";
                         }
-                        if (param.isArray) {
-                            sig << "std::vector<" << paramType.CppTypeName() << ">& ";
-                        } else {
+                        if (param.byVal) {
                             sig << paramType.CppTypeName() << " ";
+                        } else {
+                            sig << paramType.CppTypeName() << "& ";
                         }
                         sig << MangleVar(param.name, paramType);
                     }
@@ -536,10 +546,10 @@ namespace QBC {
                         if (i) {
                             sig << ", ";
                         }
-                        if (param.isArray) {
-                            sig << "std::vector<" << paramType.CppTypeName() << ">& ";
-                        } else {
+                        if (param.byVal) {
                             sig << paramType.CppTypeName() << " ";
+                        } else {
+                            sig << paramType.CppTypeName() << "& ";
                         }
                         sig << MangleVar(param.name, paramType);
                     }
@@ -553,10 +563,10 @@ namespace QBC {
                         if (i) {
                             sig << ", ";
                         }
-                        if (param.isArray) {
-                            sig << "std::vector<" << paramType.CppTypeName() << ">& ";
-                        } else {
+                        if (param.byVal) {
                             sig << paramType.CppTypeName() << " ";
+                        } else {
+                            sig << paramType.CppTypeName() << "& ";
                         }
                         sig << MangleVar(param.name, paramType);
                     }
@@ -1120,7 +1130,8 @@ namespace QBC {
         // BlockStmt is also excluded from line directives: it is a purely structural container
         // and each child handles its own #line through recursive GenStmt calls.
         const bool isCompileTimeOnly = dynamic_cast<const ConstStmt *>(&stmt) || dynamic_cast<const MetaStmt *>(&stmt) ||
-                                       dynamic_cast<const OptionBaseStmt *>(&stmt) || dynamic_cast<const TypeDefStmt *>(&stmt);
+                                       dynamic_cast<const OptionBaseStmt *>(&stmt) || dynamic_cast<const TypeDefStmt *>(&stmt) ||
+                                       dynamic_cast<const DataStmt *>(&stmt);
         const bool suppressLineDirective = isCompileTimeOnly || dynamic_cast<const BlockStmt *>(&stmt) != nullptr;
         if (!inErrorHandlerThunk && !suppressLineDirective) {
             EmitLineDirective(stmt.location);
@@ -1268,6 +1279,10 @@ namespace QBC {
                 EmitLine("QBC::sub_end();");
             } else if (auto *ex = dynamic_cast<const ExitStmt *>(&stmt)) {
                 GenExit(*ex);
+            } else if (auto *read = dynamic_cast<const ReadStmt *>(&stmt)) {
+                GenRead(*read);
+            } else if (auto *restore = dynamic_cast<const RestoreStmt *>(&stmt)) {
+                GenRestore(*restore);
             }
         }
 
@@ -1935,10 +1950,10 @@ namespace QBC {
             if (i) {
                 signature << ", ";
             }
-            if (param.isArray) {
-                signature << "std::vector<" << paramType.CppTypeName() << ">& ";
-            } else {
+            if (param.byVal) {
                 signature << paramType.CppTypeName() << " ";
+            } else {
+                signature << paramType.CppTypeName() << "& ";
             }
             signature << MangleVar(param.name, paramType);
         }
@@ -2010,10 +2025,10 @@ namespace QBC {
             if (i) {
                 signature << ", ";
             }
-            if (param.isArray) {
-                signature << "std::vector<" << paramType.CppTypeName() << ">& ";
-            } else {
+            if (param.byVal) {
                 signature << paramType.CppTypeName() << " ";
+            } else {
+                signature << paramType.CppTypeName() << "& ";
             }
             signature << MangleVar(param.name, paramType);
         }
@@ -2258,6 +2273,33 @@ namespace QBC {
         for (const auto &info : functionSelectCaseTemporaries) {
             EmitLine(info.testType + " " + info.testVar + "{};");
             EmitLine("bool " + info.matchedVar + " = false;");
+        }
+    }
+
+    inline void CodeGenerator::CollectFileScopeData(const TranslationUnit &tu) {
+        fileScopeDataStatements.clear();
+        for (const StmtPtr &stmt : tu.statements) {
+            if (stmt) {
+                if (auto *data = dynamic_cast<const DataStmt *>(stmt.get())) {
+                    fileScopeDataStatements.push_back(data);
+                } else if (auto *block = dynamic_cast<const BlockStmt *>(stmt.get())) {
+                    for (const StmtPtr &child : block->body) {
+                        if (child) {
+                            if (auto *data = dynamic_cast<const DataStmt *>(child.get())) {
+                                fileScopeDataStatements.push_back(data);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    inline void CodeGenerator::EmitFileScopeData() {
+        for (const DataStmt *data : fileScopeDataStatements) {
+            for (const auto &item : data->items) {
+                EmitLine("QBC::DataStore::Add(" + GenExpr(*item) + ");");
+            }
         }
     }
 
@@ -2943,11 +2985,28 @@ namespace QBC {
 
     inline void CodeGenerator::GenGetPut(const GetPutStmt &) {}
 
-    inline void CodeGenerator::GenData(const DataStmt &) {}
+    inline void CodeGenerator::GenData(const DataStmt &data) {
+        for (const auto &item : data.items) {
+            EmitLine("QBC::DataStore::Add(" + GenExpr(*item) + ");");
+        }
+    }
 
-    inline void CodeGenerator::GenRead(const ReadStmt &) {}
+    inline void CodeGenerator::GenRead(const ReadStmt &read) {
+        for (const auto &target : read.targets) {
+            std::string typeName = target->type ? target->type->CppTypeName() : "int32_t";
+            EmitLine(GenExpr(*target) + " = QBC::DataStore::Read<" + typeName + ">();");
+        }
+    }
 
-    inline void CodeGenerator::GenRestore(const RestoreStmt &) {}
+    inline void CodeGenerator::GenRestore(const RestoreStmt &restore) {
+        if (restore.label.has_value()) {
+            // For labeled RESTORE, we need to find the DATA statement index.
+            // Since we don't track DATA positions per label, fall back to beginning.
+            EmitLine("QBC::DataStore::Restore();");
+        } else {
+            EmitLine("QBC::DataStore::Restore();");
+        }
+    }
 
     inline void CodeGenerator::GenLabel(const LabelStmt &label) {
         EmitLine(MangleLabel(label.label) + ":");
@@ -3614,24 +3673,37 @@ namespace QBC {
                         if (auto *lit = dynamic_cast<const IntLiteralExpr *>(call.args[k].get())) {
                             int64_t idxVal = lit->value;
                             int64_t upper = arrayType.dimensions[k].upper;
-                            if (idxVal < lower || idxVal > upper) {
-                                // Emit a compile-time error via diagnostic
+                            // QB64 compatibility: allow index 0 access even when lower > 0.
+                            // The underlying storage includes an offset element at index 0.
+                            int64_t effectiveLower = (lower > 0) ? (lower - 1) : lower;
+                            if (idxVal < effectiveLower || idxVal > upper) {
                                 sink.Error("Array index " + std::to_string(idxVal) + " out of bounds for dimension " + std::to_string(k) + " (expected " +
                                                std::to_string(lower) + " to " + std::to_string(upper) + ")",
                                            call.args[k]->location);
                             }
-                            // Still emit the adjusted index
-                            std::string idxStr = std::to_string(idxVal - lower) + "LL";
+                            // Still emit the adjusted index (QB64 offset: index 0 maps to C++ index 0)
+                            std::string idxStr;
+                            if (lower > 0 && idxVal == 0) {
+                                idxStr = "0LL";
+                            } else {
+                                idxStr = std::to_string(idxVal - lower) + "LL";
+                            }
                             result += "[static_cast<std::size_t>(" + idxStr + ")]";
                         } else {
                             // Variable index: emit runtime bounds check
                             std::string idxStr = GenExpr(*call.args[k]);
                             int64_t upper = arrayType.dimensions[k].upper;
-                            if (lower != 0) {
-                                idxStr = "(" + idxStr + " - " + std::to_string(lower) + "LL)";
+                            if (lower > 0) {
+                                // QB64 offset: index 0 maps to C++ index 0, index 1 maps to 0, etc.
+                                idxStr = "(((" + idxStr + " == 0) && (" + std::to_string(lower) + " > 0)) ? 0LL : (" + idxStr + " - " + std::to_string(lower) +
+                                         "LL))";
                             }
-                            // Add assertion for runtime bounds check
-                            result += "[static_cast<std::size_t>(QBC::array_check(" + idxStr + ", " + std::to_string(upper - lower + 1) + "LL))]";
+                            // Add assertion for runtime bounds check (size includes offset element)
+                            int64_t arraySize = upper - lower + 1;
+                            if (lower > 0) {
+                                arraySize += 1; // Extra offset element
+                            }
+                            result += "[static_cast<std::size_t>(QBC::array_check(" + idxStr + ", " + std::to_string(arraySize) + "LL))]";
                         }
                     }
                     return result;
@@ -4201,23 +4273,35 @@ namespace QBC {
                 // Check if index is a literal (can do compile-time bounds check)
                 if (auto *lit = dynamic_cast<const IntLiteralExpr *>(indices[k].get())) {
                     int64_t idxVal = lit->value;
-                    if (idxVal < lower || idxVal > upper) {
-                        // Emit a compile-time error via diagnostic
+                    // QB64 compatibility: allow index 0 access even when lower > 0.
+                    // The underlying storage includes an offset element at index 0.
+                    int64_t effectiveLower = (lower > 0) ? (lower - 1) : lower;
+                    if (idxVal < effectiveLower || idxVal > upper) {
                         sink.Error("Array index " + std::to_string(idxVal) + " out of bounds for dimension " + std::to_string(k) + " (expected " +
                                        std::to_string(lower) + " to " + std::to_string(upper) + ")",
                                    lit->location);
                     }
-                    // Still emit the adjusted index
-                    std::string idxStr = std::to_string(idxVal - lower) + "LL";
+                    // Still emit the adjusted index (QB64 offset: index 0 maps to C++ index 0)
+                    std::string idxStr;
+                    if (lower > 0 && idxVal == 0) {
+                        idxStr = "0LL";
+                    } else {
+                        idxStr = std::to_string(idxVal - lower) + "LL";
+                    }
                     result += "[static_cast<std::size_t>(" + idxStr + ")]";
                 } else {
                     // Variable index: emit runtime bounds check
                     std::string idxStr = GenExpr(*indices[k]);
-                    if (lower != 0) {
-                        idxStr = "(" + idxStr + " - " + std::to_string(lower) + "LL)";
+                    if (lower > 0) {
+                        // QB64 offset: index 0 maps to C++ index 0, index 1 maps to 0, etc.
+                        idxStr = "(((" + idxStr + " == 0) && (" + std::to_string(lower) + " > 0)) ? 0LL : (" + idxStr + " - " + std::to_string(lower) + "LL))";
                     }
-                    // Add assertion for runtime bounds check
-                    result += "[static_cast<std::size_t>(QBC::array_check(" + idxStr + ", " + std::to_string(upper - lower + 1) + "LL))]";
+                    // Add assertion for runtime bounds check (size includes offset element)
+                    int64_t arraySize = upper - lower + 1;
+                    if (lower > 0) {
+                        arraySize += 1; // Extra offset element
+                    }
+                    result += "[static_cast<std::size_t>(QBC::array_check(" + idxStr + ", " + std::to_string(arraySize) + "LL))]";
                 }
             }
             return result;

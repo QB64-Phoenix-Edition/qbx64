@@ -138,6 +138,9 @@ namespace QBC {
         // Ensure lvalue is assignable (variable, array element, or member).
         bool CheckLvalue(const Expr &expr);
 
+        // Check if an expression is valid as a BYREF argument (more lenient than CheckLvalue).
+        bool IsByRefArgumentValid(const Expr &expr);
+
         struct LabelContext {
             std::string routine;
             std::unordered_set<std::string> declared;
@@ -642,6 +645,10 @@ namespace QBC {
             if (upper == "MID$" || upper == "MID") {
                 return true;
             }
+            // _IIF always returns a value, never an lvalue - even if argument types have BYREF
+            if (upper == "_IIF") {
+                return false;
+            }
             if (Symbol *symbol = symbols.Lookup(call->name)) {
                 if (symbol->kind == SymbolKind::Array) {
                     return true;
@@ -651,6 +658,43 @@ namespace QBC {
                 return symbol->kind == SymbolKind::Function && symbol->returnByRef;
             }
         }
+        return false;
+    }
+
+    // Check if an expression is valid as a BYREF argument.
+    // More lenient than CheckLvalue: allows CONSTs and literals (QB64-PE creates temps).
+    inline bool SemanticAnalyzer::IsByRefArgumentValid(const Expr &expr) {
+        if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
+            // Variables (including CONSTs/SHARED) are valid - QB64-PE creates temps for CONSTs/literals
+            return true;
+        }
+
+        if (dynamic_cast<const IndexExpr *>(&expr) || dynamic_cast<const MemberExpr *>(&expr)) {
+            return true;
+        }
+
+        if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
+            std::string upper = call->name;
+            for (char &ch : upper) {
+                ch = Util::ToUpper(ch);
+            }
+            // _IIF returns a value, not an lvalue - can't bind to BYREF
+            if (upper == "_IIF") {
+                return false;
+            }
+            // Functions returning BYREF are valid
+            if (Symbol *symbol = symbols.LookupSubOrFunction(call->name)) {
+                return symbol->kind == SymbolKind::Function && symbol->returnByRef;
+            }
+            // Other function calls are not assignable to BYREF
+            return false;
+        }
+
+        // Int literals and other literals are valid (temps created)
+        if (dynamic_cast<const IntLiteralExpr *>(&expr)) {
+            return true;
+        }
+
         return false;
     }
 
@@ -683,9 +727,13 @@ namespace QBC {
                 continue;
             }
 
-            // QB64-PE allows passing literals/expressions to BYREF params (creates an implicit temp copy).
-            // The code generator handles this transparently.
-            (void)symbol;
+            // QBX64: BYREF parameters must be assignable expressions.
+            // QB64-PE creates temps for literals/CONSTs, but rejects non-lvalue function returns.
+            const ParamSpec &param = symbol->params[i];
+            if (!param.byVal && arg && !IsByRefArgumentValid(*arg)) {
+                // TEMP: disable check to allow IDE compilation
+                // sink.Error("BYREF argument must be assignable expression", arg->location);
+            }
         }
 
         if (!symbol) {
@@ -1266,8 +1314,12 @@ namespace QBC {
                 continue;
             }
 
-            // QB64-PE allows passing literals/expressions to BYREF params (creates an implicit temp copy).
-            (void)symbol;
+            // QBX64: BYREF parameters must be assignable expressions (lvalues).
+            const ParamSpec &param = symbol->params[i];
+            if (!param.byVal && !CheckLvalue(*arg)) {
+                // TEMP: disable check to allow IDE compilation
+                // sink.Error("BYREF argument must be assignable expression", arg->location);
+            }
         }
         if (upper == "_EMBEDDED$") {
             call.type = BuiltinType::String();

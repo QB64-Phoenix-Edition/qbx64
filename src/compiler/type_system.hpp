@@ -246,9 +246,13 @@ namespace QBC {
             // Fixed-size array: build nested std::array
             // Start with element type and wrap with std::array for each dimension
             // Build from last dimension inward for correct nesting order
+            // QB64 compatibility: if lower > 0, add one extra element for the offset slot
             std::string result = elementType->CppTypeName();
             for (int i = static_cast<int>(dimensions.size()) - 1; i >= 0; --i) {
                 int64_t size = dimensions[i].upper - dimensions[i].lower + 1;
+                if (dimensions[i].lower > 0) {
+                    size += 1; // Extra element for QB64 compatibility offset slot
+                }
                 if (size <= 0) {
                     size = 0; // Safety: handle invalid bounds
                 }
