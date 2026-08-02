@@ -1,8 +1,10 @@
 # Auto detect text files and perform LF normalization
 * text=auto
 
-# Force LF for test files
-*.sh *.err *.flags text eol=lf
+# Force LF for shell scripts and test files
+*.sh text eol=lf
+*.err text eol=lf
+*.flags text eol=lf
 
 # Override GitHub language detection
 *.bas linguist-language=qb64
