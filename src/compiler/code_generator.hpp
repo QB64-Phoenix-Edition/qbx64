@@ -192,13 +192,22 @@ namespace QBC {
         void EmitForLoopTempPrologue();
 
         // ── Select-case temp collection (two-pass for indirect-goto compatibility) ──
-        // NOTE: SELECT-CASE temporaries are kept inline. Indirect-goto notes are acceptable.
+        struct SelectCaseTempInfo {
+            std::string testVar;
+            std::string matchedVar;
+            std::string testType;
+        };
+        std::vector<SelectCaseTempInfo> functionSelectCaseTemporaries;
+        int32_t currentProcSelectGenIndex = 0;
+        void CollectSelectCaseTemps(const Stmt &stmt);
+        void EmitSelectCaseTempPrologue();
 
         // ── Local variable collection (two-pass for indirect-goto compatibility) ──
         struct LocalVarInfo {
             std::string name;
             std::string type;
             bool isFixedArray = false;
+            std::vector<std::pair<std::string, std::string>> companionVars; // (varName, initExpr)
         };
         std::vector<LocalVarInfo> functionLocalVariables;
         void CollectLocalVariables(const Stmt &stmt);
@@ -243,14 +252,17 @@ namespace QBC {
         currentProcForTempCount = 0;
         forLoopGenIndex = 0;
         functionLocalVariables.clear();
+        functionSelectCaseTemporaries.clear();
         for (const auto &stmt : tu.statements) {
             if (stmt && !dynamic_cast<const SubDefStmt *>(stmt.get()) && !dynamic_cast<const FunctionDefStmt *>(stmt.get())) {
                 CollectForLoopTemperies(*stmt);
                 CollectLocalVariables(*stmt);
+                CollectSelectCaseTemps(*stmt);
             }
         }
         EmitForLoopTempPrologue();
         EmitLocalVariablePrologue();
+        EmitSelectCaseTempPrologue();
 
         // Second pass: emit all other statements within main()
         for (const StmtPtr &stmt : tu.statements) {
@@ -1495,7 +1507,7 @@ namespace QBC {
             std::string tempName = MangleVar(decl.name, storageType);
             bool isCollectedLocalVar = std::find_if(functionLocalVariables.begin(), functionLocalVariables.end(),
                 [&](const LocalVarInfo &info) { return info.name == tempName; }) != functionLocalVariables.end();
-            if (!declSymbol && !isCollectedLocalVar) {
+            if (!isCollectedLocalVar) {
                 if (decl.dimensions.empty()) {
                     EmitLine(elementType.CppTypeName() + " " + tempName + "{};");
                 } else {
@@ -1546,7 +1558,9 @@ namespace QBC {
                             }
                             // Create new array and update companion lb/sz vars.
                             EmitLine(tempName + ".assign(static_cast<std::size_t>(" + sizeStr + "), " + DefaultValueExpr(elementType) + ");");
-                            emitLbSzUpdates(tempName, ndim);
+                            if (!isCollectedLocalVar) {
+                                emitLbSzUpdates(tempName, ndim);
+                            }
                             // Compute absolute-index overlap bounds per dimension.
                             for (std::size_t d = 0; d < ndim; ++d) {
                                 std::string dd = std::to_string(d);
@@ -1593,11 +1607,15 @@ namespace QBC {
                         } else {
                             // PRESERVE or 1D RETAIN: simple resize (elements at same flat position preserved).
                             EmitLine(tempName + ".resize(static_cast<std::size_t>(" + sizeStr + "), " + DefaultValueExpr(elementType) + ");");
-                            emitLbSzUpdates(tempName, ndim);
+                            if (!isCollectedLocalVar) {
+                                emitLbSzUpdates(tempName, ndim);
+                            }
                         }
                     } else {
                         EmitLine(tempName + ".assign(static_cast<std::size_t>(" + sizeStr + "), " + DefaultValueExpr(elementType) + ");");
-                        emitLbSzUpdates(tempName, ndim);
+                        if (!isCollectedLocalVar) {
+                            emitLbSzUpdates(tempName, ndim);
+                        }
                     }
                 }
             }
@@ -1697,15 +1715,27 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenSelect(const SelectStmt &sel) {
-        const std::string suffix = std::to_string(++tempCounter);
-        const std::string testVar = "__select_value_" + suffix;
-        const std::string matchedVar = "__select_matched_" + suffix;
+        int32_t currentSelectIdx = currentProcSelectGenIndex++;
+        std::string testVar, matchedVar;
+        if (currentSelectIdx < static_cast<int32_t>(functionSelectCaseTemporaries.size())) {
+            testVar = functionSelectCaseTemporaries[currentSelectIdx].testVar;
+            matchedVar = functionSelectCaseTemporaries[currentSelectIdx].matchedVar;
+        } else {
+            const std::string suffix = std::to_string(++tempCounter);
+            testVar = "__select_value_" + suffix;
+            matchedVar = "__select_matched_" + suffix;
+        }
 
         EmitLine("{");
         {
             IndentGuard guard(*this);
-            EmitLine("const auto " + testVar + " = " + GenExpr(*sel.testExpr) + ";");
-            EmitLine("bool " + matchedVar + " = false;");
+            if (currentSelectIdx >= static_cast<int32_t>(functionSelectCaseTemporaries.size())) {
+                EmitLine("const auto " + testVar + " = " + GenExpr(*sel.testExpr) + ";");
+                EmitLine("bool " + matchedVar + " = false;");
+            } else {
+                EmitLine(testVar + " = " + GenExpr(*sel.testExpr) + ";");
+                EmitLine(matchedVar + " = false;");
+            }
 
             auto opText = [](TokenKind op) -> const char * {
                 switch (op) {
@@ -1893,18 +1923,22 @@ namespace QBC {
             localErrGuardEmittedInProc = true;
         }
 
-        // Two-pass: collect all FOR-loop temporaries and local variables first, emit at function scope before any labels
+        // Two-pass: collect all FOR-loop temporaries, local variables, and select-case temps first, emit at function scope before any labels
         // This avoids clang's indirect-goto static analysis complaining about jumps past init.
         functionForLoopTemporaries.clear();
         currentProcForTempCount = 0;
         forLoopGenIndex = 0;
         functionLocalVariables.clear();
+        functionSelectCaseTemporaries.clear();
+        currentProcSelectGenIndex = 0;
         if (sub.body) {
             CollectForLoopTemperies(*sub.body);
             CollectLocalVariables(*sub.body);
+            CollectSelectCaseTemps(*sub.body);
         }
         EmitForLoopTempPrologue();
         EmitLocalVariablePrologue();
+        EmitSelectCaseTempPrologue();
 
         subStack.push_back(&sub);
         constInlineScopes.push_back(constInlineScopes.back());
@@ -1960,17 +1994,21 @@ namespace QBC {
             localErrGuardEmittedInProc = true;
         }
 
-        // Two-pass: collect all FOR-loop temporaries and local variables first, emit at function scope before any labels
+        // Two-pass: collect all FOR-loop temporaries, local variables, and select-case temps first, emit at function scope before any labels
         functionForLoopTemporaries.clear();
         currentProcForTempCount = 0;
         forLoopGenIndex = 0;
         functionLocalVariables.clear();
+        functionSelectCaseTemporaries.clear();
+        currentProcSelectGenIndex = 0;
         if (func.body) {
             CollectForLoopTemperies(*func.body);
             CollectLocalVariables(*func.body);
+            CollectSelectCaseTemps(*func.body);
         }
         EmitForLoopTempPrologue();
         EmitLocalVariablePrologue();
+        EmitSelectCaseTempPrologue();
 
         functionStack.push_back(&func);
         constInlineScopes.push_back(constInlineScopes.back());
@@ -2091,6 +2129,71 @@ namespace QBC {
         }
     }
 
+    inline void CodeGenerator::CollectSelectCaseTemps(const Stmt &stmt) {
+        if (auto *sel = dynamic_cast<const SelectStmt *>(&stmt)) {
+            int32_t idx = static_cast<int32_t>(functionSelectCaseTemporaries.size());
+            std::string testType = "QBC::DString";
+            if (sel->testExpr && sel->testExpr->type) {
+                testType = sel->testExpr->type->CppTypeName();
+            }
+            functionSelectCaseTemporaries.push_back({"__select_value_" + std::to_string(idx), "__select_matched_" + std::to_string(idx), testType});
+        }
+        if (auto *block = dynamic_cast<const BlockStmt *>(&stmt)) {
+            for (const auto &child : block->body) {
+                if (child) CollectSelectCaseTemps(*child);
+            }
+        } else if (auto *ifStmt = dynamic_cast<const IfStmt *>(&stmt)) {
+            for (const auto &branch : ifStmt->branches) {
+                if (branch.body) {
+                    if (auto *block = dynamic_cast<const BlockStmt *>(branch.body.get())) {
+                        for (const auto &child : block->body) {
+                            if (child) CollectSelectCaseTemps(*child);
+                        }
+                    } else {
+                        CollectSelectCaseTemps(*branch.body);
+                    }
+                }
+            }
+        } else if (auto *forStmt = dynamic_cast<const ForStmt *>(&stmt)) {
+            if (forStmt->body) {
+                if (auto *block = dynamic_cast<const BlockStmt *>(forStmt->body.get())) {
+                    for (const auto &child : block->body) {
+                        if (child) CollectSelectCaseTemps(*child);
+                    }
+                } else {
+                    CollectSelectCaseTemps(*forStmt->body);
+                }
+            }
+        } else if (auto *doLoop = dynamic_cast<const DoLoopStmt *>(&stmt)) {
+            if (doLoop->body) {
+                if (auto *block = dynamic_cast<const BlockStmt *>(doLoop->body.get())) {
+                    for (const auto &child : block->body) {
+                        if (child) CollectSelectCaseTemps(*child);
+                    }
+                } else {
+                    CollectSelectCaseTemps(*doLoop->body);
+                }
+            }
+        } else if (auto *whileStmt = dynamic_cast<const WhileStmt *>(&stmt)) {
+            if (whileStmt->body) {
+                if (auto *block = dynamic_cast<const BlockStmt *>(whileStmt->body.get())) {
+                    for (const auto &child : block->body) {
+                        if (child) CollectSelectCaseTemps(*child);
+                    }
+                } else {
+                    CollectSelectCaseTemps(*whileStmt->body);
+                }
+            }
+        }
+    }
+
+    inline void CodeGenerator::EmitSelectCaseTempPrologue() {
+        for (const auto &info : functionSelectCaseTemporaries) {
+            EmitLine(info.testType + " " + info.testVar + "{};");
+            EmitLine("bool " + info.matchedVar + " = false;");
+        }
+    }
+
     inline void CodeGenerator::CollectLocalVariables(const Stmt &stmt) {
         // Walk the AST to find all DIM/STATIC declarations and collect local variable info.
         if (auto *dim = dynamic_cast<const DimStmt *>(&stmt)) {
@@ -2110,10 +2213,24 @@ namespace QBC {
                     storageType = decl.type.kind != TypeRef::Kind::Unknown ? decl.type : *BuiltinType::Single();
                 }
 
-                std::string typeName = storageType.IsFixedArray() ? storageType.CppTypeName() : (decl.type.kind != TypeRef::Kind::Unknown ? decl.type.CppTypeName() : "auto");
+                std::string typeName = storageType.CppTypeName();
                 std::string varName = MangleVar(decl.name, storageType);
 
-                functionLocalVariables.push_back({varName, typeName, storageType.IsFixedArray()});
+                LocalVarInfo info;
+                info.name = varName;
+                info.type = typeName;
+                info.isFixedArray = storageType.IsFixedArray();
+
+                // Add companion variables for dynamic arrays
+                if (!storageType.IsFixedArray() && !decl.dimensions.empty()) {
+                    const std::size_t ndim = decl.dimensions.size();
+                    for (std::size_t d = 0; d < ndim; ++d) {
+                        info.companionVars.push_back({varName + "__lb_" + std::to_string(d), "0LL"});
+                        info.companionVars.push_back({varName + "__sz_" + std::to_string(d), "0LL"});
+                    }
+                }
+
+                functionLocalVariables.push_back(info);
             }
         }
         // Recurse into child statements
@@ -2182,8 +2299,16 @@ namespace QBC {
         // Emit all local variables at function scope before any labels.
         // This avoids clang's indirect-goto static analysis complaining about
         // jumps past variable initialization.
+        std::vector<std::string> emittedVars;
         for (const auto &info : functionLocalVariables) {
+            if (std::find(emittedVars.begin(), emittedVars.end(), info.name) != emittedVars.end()) {
+                continue;
+            }
+            emittedVars.push_back(info.name);
             EmitLine(info.type + " " + info.name + "{};");
+            for (const auto &comp : info.companionVars) {
+                EmitLine("int64_t " + comp.first + " = " + comp.second + ";");
+            }
         }
     }
 
