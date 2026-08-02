@@ -85,8 +85,12 @@ int main(int argc, char *argv[]) {
             opts.quiet = true;
         } else if (argUpper == "-Y") {
             formatOnly = true;
-        } else if (argUpper == "-M" || argUpper == "-E" || argUpper == "-K") {
-            // Accepted for CLI compatibility; phased behavior will be implemented.
+        } else if (argUpper == "-M") {
+            opts.quiet = true; // Monochrome (no-color) - accepted but not yet implemented
+        } else if (argUpper == "-E") {
+            opts.requireExplicitVariables = true;
+        } else if (argUpper == "-K") {
+            opts.syntaxCheckOnly = true;
         } else if (argUpper == "-O" && i + 1 < argc) {
             outputPath = argv[++i];
         } else if (argUpper.rfind("-F:", 0) == 0) {
@@ -154,12 +158,14 @@ int main(int argc, char *argv[]) {
             std::fprintf(stderr, "%s\n", sourceResult.error.empty() ? "error: unable to read input file" : sourceResult.error.c_str());
             return 1;
         }
+        QBC::Compiler compiler(opts);
+        QBC::FormatResult formatResult = compiler.FormatSource(sourceResult.text, inputPath);
         std::ofstream outFile(outputPath, std::ios::binary | std::ios::trunc);
         if (!outFile) {
             std::fprintf(stderr, "error: cannot write output file '%s'\n", outputPath.c_str());
             return 1;
         }
-        outFile << sourceResult.text;
+        outFile << formatResult.formatted;
         if (!opts.quiet) {
             std::printf("formatted: %s\n", outputPath.c_str());
         }
@@ -174,7 +180,7 @@ int main(int argc, char *argv[]) {
 
     QBC::CompileResult result = compiler.CompileFile(inputPath, outputPath);
 
-    if (result.ok && !generateCppOnly) {
+    if (result.ok && !generateCppOnly && !opts.syntaxCheckOnly) {
         std::string compileErr;
         int compileRc = compiler.CompileGeneratedCpp(result.cppPath, outputPath, result.metadata, &compileErr);
         if (compileRc != 0) {

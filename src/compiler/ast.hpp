@@ -107,6 +107,9 @@ namespace QBC {
 
         // C++ type name emitted by the code generator for this type.
         [[nodiscard]] std::string CppTypeName() const;
+
+        // BASIC type name (e.g. "INTEGER", "LONG", "STRING") for formatting.
+        [[nodiscard]] std::string TypeName() const;
     };
 
     // ── Expression nodes ──────────────────────────────────────────────────────────

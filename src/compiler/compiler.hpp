@@ -5,6 +5,7 @@
 
 #include "ast.hpp"
 #include "code_generator.hpp"
+#include "formatter.hpp"
 #include "parser.hpp"
 #include "preprocessor.hpp"
 #include "semantic_analyzer.hpp"
@@ -73,6 +74,9 @@ namespace QBC {
         bool optimise = false;  // Pass -O2
         bool debugInfo = false; // Pass -g
         bool quiet = false;     // Suppress informational messages
+        bool requireExplicitVariables = false;
+        bool syntaxCheckOnly = false;
+        int32_t indentSize = 4;
         std::vector<std::string> extraCxxFlags;
         FormatPolicy formatPolicy = FormatPolicy::Default;
     };
@@ -146,7 +150,7 @@ namespace QBC {
             SymbolTable symbols;
             TypeSystem types;
             pipelineSink.Clear();
-            if (!RunSemanticPhase(parseRes.tu, pipelineSink, symbols, types, ppRes.metadata)) {
+            if (!RunSemanticPhase(parseRes.tu, pipelineSink, symbols, types, ppRes.metadata, opts.requireExplicitVariables)) {
                 forwardDiagnostics(pipelineSink);
                 flushQuietDiagnostics();
                 res.errorCount = sink.ErrorCount();
@@ -161,6 +165,15 @@ namespace QBC {
                 return res;
             }
             res.metadata = ppRes.metadata;
+            res.warningCount = sink.WarningCount();
+
+            if (opts.syntaxCheckOnly) {
+                res.ok = !sink.HasErrors();
+                res.errorCount = sink.ErrorCount();
+                res.outputPath = std::string(outputPath);
+                flushQuietDiagnostics();
+                return res;
+            }
 
             std::string cppPath = std::string(outputPath) + ".cpp";
             std::ofstream out(cppPath, std::ios::binary | std::ios::trunc);
@@ -452,8 +465,10 @@ namespace QBC {
                 res.formatted = std::string(source);
                 return res;
             }
-            res.ok = true;
-            res.formatted = std::string(source);
+            CollectingDiagnosticSink fmtSink;
+            Formatter fmt(fmtSink, FormatterOptions{opts.indentSize, opts.formatPolicy != FormatPolicy::Disabled});
+            res.formatted = fmt.FormatSource(source, filename);
+            res.ok = !fmtSink.HasErrors();
             return res;
         }
 
@@ -504,10 +519,10 @@ namespace QBC {
         }
 
         bool RunSemanticPhase(TranslationUnit &tu, CollectingDiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types,
-                              const PreprocessMetadata &metadata) const {
+                              const PreprocessMetadata &metadata, bool cliRequireExplicit = false) const {
             SemanticAnalyzerOptions semOpts;
             semOpts.defaultArraysDynamic = metadata.defaultArraysDynamic;
-            semOpts.requireExplicitVariables = metadata.requireExplicitVariables;
+            semOpts.requireExplicitVariables = metadata.requireExplicitVariables || cliRequireExplicit;
             semOpts.requireExplicitArrays = metadata.requireExplicitArrays;
             SemanticAnalyzer analyzer(sink, symbols, types, semOpts);
             return analyzer.Analyze(tu);

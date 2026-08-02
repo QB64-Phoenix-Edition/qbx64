@@ -261,6 +261,54 @@ namespace QBC {
         }
     }
 
+    inline std::string TypeRef::TypeName() const {
+        switch (kind) {
+        case Kind::Unknown:
+            return "INTEGER";
+        case Kind::Integer:
+            return "INTEGER";
+        case Kind::Long:
+            return "LONG";
+        case Kind::Integer64:
+            return "_INTEGER64";
+        case Kind::Single:
+            return "SINGLE";
+        case Kind::Double:
+            return "DOUBLE";
+        case Kind::Float:
+            return "_FLOAT";
+        case Kind::String:
+            return "STRING";
+        case Kind::FixedString:
+            return "STRING";
+        case Kind::Byte:
+            return "_BYTE";
+        case Kind::UnsignedByte:
+            return "_UNSIGNED _BYTE";
+        case Kind::UnsignedInteger:
+            return "_UNSIGNED INTEGER";
+        case Kind::UnsignedLong:
+            return "_UNSIGNED LONG";
+        case Kind::UnsignedInteger64:
+            return "_UNSIGNED _INTEGER64";
+        case Kind::Offset:
+            return "_OFFSET";
+        case Kind::UnsignedOffset:
+            return "_UNSIGNED _OFFSET";
+        case Kind::Bit:
+            return "_BIT";
+        case Kind::UnsignedBit:
+            return "_UNSIGNED _BIT";
+        case Kind::Mem:
+            return "_MEM";
+        case Kind::UserType:
+            return userTypeName;
+        case Kind::Array:
+            return "ARRAY";
+        }
+        return "INTEGER";
+    }
+
     namespace BuiltinType {
         inline std::shared_ptr<TypeRef> MakeBuiltin(TypeRef::Kind kind) {
             auto type = std::make_shared<TypeRef>();
