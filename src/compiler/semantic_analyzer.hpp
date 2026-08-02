@@ -1135,7 +1135,7 @@ namespace QBC {
             return;
         }
 
-        static const std::unordered_set<std::string> kQbBuiltins = {"TIMER", "WIDTH", "HEIGHT", "SCREENX", "SCREENY", "SCREENWIDTH", "SCREENHEIGHT", "FONTWIDTH", "FONTHEIGHT", "COMMAND", "COMMAND$", "ENVIRON$", "INKEY$", "DATE$", "TIME$", "EOF", "LOF", "LOC", "ERR", "ERL", "ERL", "LBOUND", "UBOUND", "ASC", "CHR$", "STR$", "VAL", "LEN", "LEFT$", "RIGHT$", "MID$", "LCASE$", "UCASE$", "LTRIM$", "RTRIM$", "TRIM$", "SIN", "COS", "TAN", "ATN", "SQR", "ABS", "EXP", "LOG", "FIX", "INT", "SGN", "RND", "FRE", "MKI$", "MKL$", "MKS$", "MKD$", "CVI", "CVS", "CVL", "CVD", "HEX$", "OCT$"};
+        static const std::unordered_set<std::string> kQbBuiltins = {"TIMER", "WIDTH", "HEIGHT", "SCREENX", "SCREENY", "SCREENWIDTH", "SCREENHEIGHT", "FONTWIDTH", "FONTHEIGHT", "COMMAND", "COMMAND$", "ENVIRON$", "INKEY$", "DATE$", "TIME$", "EOF", "LOF", "LOC", "ERR", "ERL", "ERL", "LBOUND", "UBOUND", "ASC", "CHR$", "STR$", "VAL", "LEN", "LEFT$", "RIGHT$", "MID$", "LCASE$", "UCASE$", "LTRIM$", "RTRIM$", "TRIM$", "SIN", "COS", "TAN", "ATN", "SQR", "ABS", "EXP", "LOG", "FIX", "INT", "SGN", "RND", "FRE", "MKI$", "MKL$", "MKS$", "MKD$", "CVI", "CVS", "CVL", "CVD", "HEX$", "OCT$", "FREEFILE", "UBYTE"};
         if (kQbBuiltins.find(var.name) != kQbBuiltins.end()) {
             var.type = ResolveDefaultType(var.name);
             return;
@@ -1254,6 +1254,15 @@ namespace QBC {
             call.type = BuiltinType::String();
             return;
         }
+        if (upper == "EOF" || upper == "LOF" || upper == "LOC" || upper == "LINE") {
+            for (ExprPtr &arg : call.args) {
+                if (arg) {
+                    AnalyzeExpr(*arg);
+                }
+            }
+            call.type = BuiltinType::Long();
+            return;
+        }
         if (upper == "_NEWIMAGE" || upper == "_DEST" || upper == "_SOURCE" || upper == "_FREEIMAGE" || upper == "SCREEN" || upper == "_OPENHOST" ||
             upper == "_OPENCLIENT") {
             call.type = BuiltinType::Long();
@@ -1356,10 +1365,10 @@ namespace QBC {
         if (upper == "CINT") {
             return BuiltinType::Integer();
         }
-        if (upper == "SHELL") {
+        if (upper == "SHELL" || upper == "FREEFILE") {
             return BuiltinType::Long();
         }
-        if (upper == "EOF" || upper == "_FILEEXISTS" || upper == "_DIREXISTS") {
+        if (upper == "EOF" || upper == "LOF" || upper == "LOC" || upper == "_FILEEXISTS" || upper == "_DIREXISTS") {
             return BuiltinType::Integer();
         }
         if (upper == "_RGBA32") {
@@ -1367,7 +1376,7 @@ namespace QBC {
         }
         if (upper == "ASC" || upper == "INSTR" || upper == "INSTR$" || upper == "_RGB32" || upper == "_NEWIMAGE" || upper == "_DEST" || upper == "_SOURCE" ||
             upper == "_FREEIMAGE" || upper == "SCREEN" || upper == "_OPENHOST" || upper == "_OPENCLIENT" || upper == "_KEYDOWN" || upper == "_MOUSEBUTTON" ||
-            upper == "CLNG" || upper == "ERR" || upper == "ERL" || upper == "_ERRORLINE" || upper == "_INCLERRORLINE") {
+            upper == "CLNG" || upper == "ERR" || upper == "ERL" || upper == "_ERRORLINE" || upper == "_INCLERRORLINE" || upper == "FREEFILE") {
             return BuiltinType::Long();
         }
         if (upper == "LOF") {
