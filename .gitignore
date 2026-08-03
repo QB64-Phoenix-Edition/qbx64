@@ -8,9 +8,9 @@ a.out
 .DS_Store
 Thumbs.db
 desktop.ini
-.vs
-.vscode
-.fake
+/.vs
+/.vscode
+/.fake
 .idea
 *.dSYM
 *.d
@@ -20,10 +20,11 @@ qbc
 qbc.exe
 /source/qbc
 /source/qbc.exe
-/qbx64
-/qbx64.exe
+qbx64
+qbx64.exe
 /source/qbx64
 /source/qbx64.exe
 !og/
 !og/**
 .aider*
+/*.cpp
