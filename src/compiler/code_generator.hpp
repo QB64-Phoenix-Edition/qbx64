@@ -2921,9 +2921,32 @@ namespace QBC {
         if (subDef) {
             for (size_t i = 0; i < argCount && i < subDef->params.size(); ++i) {
                 const ParamDecl &param = subDef->params[i];
-                if (!param.byVal && call.args[i] && !IsAssignableExpr(*call.args[i])) {
-                    needsByRefTemps = true;
-                    break;
+                if (!param.byVal && call.args[i]) {
+                    // Check if BYREF temp is needed:
+                    // 1. Expression is not assignable (literal, const, etc.)
+                    // 2. Expression type doesn't exactly match parameter type (e.g., FString<N> vs DString)
+                    const Expr *arg = call.args[i].get();
+                    bool isAssignable = IsAssignableExpr(*arg);
+                    bool typeMismatch = false;
+
+                    if (arg->type && param.type.kind != TypeRef::Kind::Unknown) {
+                        // Check for FString<N> -> DString type mismatch
+                        if (param.type.IsString() && param.type.kind != TypeRef::Kind::FixedString && arg->type->kind == TypeRef::Kind::FixedString) {
+                            typeMismatch = true;
+                        }
+                        // Check for float/double type mismatch
+                        if (param.type.kind == TypeRef::Kind::Double && arg->type->kind == TypeRef::Kind::Single) {
+                            typeMismatch = true;
+                        }
+                        if (param.type.kind == TypeRef::Kind::Double && arg->type->kind == TypeRef::Kind::Float) {
+                            typeMismatch = true;
+                        }
+                    }
+
+                    if (!isAssignable || typeMismatch) {
+                        needsByRefTemps = true;
+                        break;
+                    }
                 }
             }
         }
@@ -2940,14 +2963,36 @@ namespace QBC {
                 }
 
                 if (i < argCount) {
-                    if (subDef && i < subDef->params.size() && !subDef->params[i].byVal && call.args[i] && !IsAssignableExpr(*call.args[i])) {
-                        TypeRef tempType = subDef->params[i].type;
-                        if (tempType.kind == TypeRef::Kind::Unknown) {
-                            tempType.kind = TypeRef::Kind::Single;
+                    if (subDef && i < subDef->params.size() && !subDef->params[i].byVal && call.args[i]) {
+                        const Expr *arg = call.args[i].get();
+                        bool isAssignable = IsAssignableExpr(*arg);
+                        bool needsTemp = !isAssignable;
+
+                        // Check for type mismatch that requires temp conversion
+                        if (arg->type && subDef->params[i].type.kind != TypeRef::Kind::Unknown) {
+                            // FString<N> -> DString conversion needed
+                            if (subDef->params[i].type.IsString() && subDef->params[i].type.kind != TypeRef::Kind::FixedString &&
+                                arg->type->kind == TypeRef::Kind::FixedString) {
+                                needsTemp = true;
+                            }
+                            // float/long double -> double conversion needed
+                            if (subDef->params[i].type.kind == TypeRef::Kind::Double &&
+                                (arg->type->kind == TypeRef::Kind::Single || arg->type->kind == TypeRef::Kind::Float)) {
+                                needsTemp = true;
+                            }
                         }
-                        std::string tempName = "__qbc_byref_tmp_" + std::to_string(++tempCounter);
-                        EmitLine(tempType.CppTypeName() + " " + tempName + " = " + GenExpr(*call.args[i]) + ";");
-                        callExpr << tempName;
+
+                        if (needsTemp) {
+                            TypeRef tempType = subDef->params[i].type;
+                            if (tempType.kind == TypeRef::Kind::Unknown) {
+                                tempType.kind = TypeRef::Kind::Single;
+                            }
+                            std::string tempName = "__qbc_byref_tmp_" + std::to_string(++tempCounter);
+                            EmitLine(tempType.CppTypeName() + " " + tempName + " = " + GenExpr(*arg) + ";");
+                            callExpr << tempName;
+                        } else {
+                            callExpr << GenExpr(*arg);
+                        }
                     } else {
                         callExpr << GenExpr(*call.args[i]);
                     }
@@ -3681,10 +3726,14 @@ namespace QBC {
                                                std::to_string(lower) + " to " + std::to_string(upper) + ")",
                                            call.args[k]->location);
                             }
-                            // Still emit the adjusted index (QB64 offset: index 0 maps to C++ index 0)
+                            // Still emit the adjusted index
+                            // QB64 compatibility: when lower > 0, array has an extra element at index 0 for offset
+                            // So valid indices start at cpp_index 1, not 0
                             std::string idxStr;
                             if (lower > 0 && idxVal == 0) {
                                 idxStr = "0LL";
+                            } else if (lower > 0) {
+                                idxStr = std::to_string(idxVal - lower + 1) + "LL";
                             } else {
                                 idxStr = std::to_string(idxVal - lower) + "LL";
                             }
@@ -3693,15 +3742,16 @@ namespace QBC {
                             // Variable index: emit runtime bounds check
                             std::string idxStr = GenExpr(*call.args[k]);
                             int64_t upper = arrayType.dimensions[k].upper;
-                            if (lower > 0) {
-                                // QB64 offset: index 0 maps to C++ index 0, index 1 maps to 0, etc.
-                                idxStr = "(((" + idxStr + " == 0) && (" + std::to_string(lower) + " > 0)) ? 0LL : (" + idxStr + " - " + std::to_string(lower) +
-                                         "LL))";
+                            // Subtract lower bound to get C++ index
+                            // QB64 compatibility: when lower > 0, array has an extra element at index 0 for offset
+                            // So valid indices start at cpp_index 1, not 0
+                            if (lower != 0) {
+                                idxStr = "(" + idxStr + " - " + std::to_string(lower) + (lower > 0 ? "LL + 1LL" : "LL") + ")";
                             }
                             // Add assertion for runtime bounds check (size includes offset element)
                             int64_t arraySize = upper - lower + 1;
                             if (lower > 0) {
-                                arraySize += 1; // Extra offset element
+                                arraySize += 1; // Extra offset element for QB64 compatibility (allows index 0 access)
                             }
                             result += "[static_cast<std::size_t>(QBC::array_check(" + idxStr + ", " + std::to_string(arraySize) + "LL))]";
                         }
@@ -4193,9 +4243,27 @@ namespace QBC {
         if (fnDef) {
             for (size_t i = 0; i < argCount && i < fnDef->params.size(); ++i) {
                 const ParamDecl &param = fnDef->params[i];
-                if (!param.byVal && call.args[i] && !IsAssignableExpr(*call.args[i])) {
-                    needsByRefTemps = true;
-                    break;
+                if (!param.byVal && call.args[i]) {
+                    const Expr *arg = call.args[i].get();
+                    bool isAssignable = IsAssignableExpr(*arg);
+                    bool needsTemp = !isAssignable;
+
+                    // Check for type mismatch that requires temp conversion
+                    if (arg->type && param.type.kind != TypeRef::Kind::Unknown) {
+                        // FString<N> -> DString conversion needed
+                        if (param.type.IsString() && param.type.kind != TypeRef::Kind::FixedString && arg->type->kind == TypeRef::Kind::FixedString) {
+                            needsTemp = true;
+                        }
+                        // float/long double -> double conversion needed
+                        if (param.type.kind == TypeRef::Kind::Double && (arg->type->kind == TypeRef::Kind::Single || arg->type->kind == TypeRef::Kind::Float)) {
+                            needsTemp = true;
+                        }
+                    }
+
+                    if (needsTemp) {
+                        needsByRefTemps = true;
+                        break;
+                    }
                 }
             }
         }
@@ -4206,14 +4274,32 @@ namespace QBC {
             lambda << "([&]() { ";
             for (size_t i = 0; i < argCount && fnDef && i < fnDef->params.size(); ++i) {
                 const ParamDecl &param = fnDef->params[i];
-                if (!param.byVal && call.args[i] && !IsAssignableExpr(*call.args[i])) {
-                    TypeRef tempType = param.type;
-                    if (tempType.kind == TypeRef::Kind::Unknown) {
-                        tempType.kind = TypeRef::Kind::Single;
+                if (!param.byVal && call.args[i]) {
+                    const Expr *arg = call.args[i].get();
+                    bool isAssignable = IsAssignableExpr(*arg);
+                    bool needsTemp = !isAssignable;
+
+                    // Check for type mismatch that requires temp conversion
+                    if (arg->type && param.type.kind != TypeRef::Kind::Unknown) {
+                        // FString<N> -> DString conversion needed
+                        if (param.type.IsString() && param.type.kind != TypeRef::Kind::FixedString && arg->type->kind == TypeRef::Kind::FixedString) {
+                            needsTemp = true;
+                        }
+                        // float/long double -> double conversion needed
+                        if (param.type.kind == TypeRef::Kind::Double && (arg->type->kind == TypeRef::Kind::Single || arg->type->kind == TypeRef::Kind::Float)) {
+                            needsTemp = true;
+                        }
                     }
-                    std::string tempName = "__qbc_byref_tmp_" + std::to_string(++tempCounter);
-                    byRefTemps.emplace(i, tempName);
-                    lambda << tempType.CppTypeName() << " " << tempName << " = " << GenExpr(*call.args[i]) << "; ";
+
+                    if (needsTemp) {
+                        TypeRef tempType = param.type;
+                        if (tempType.kind == TypeRef::Kind::Unknown) {
+                            tempType.kind = TypeRef::Kind::Single;
+                        }
+                        std::string tempName = "__qbc_byref_tmp_" + std::to_string(++tempCounter);
+                        byRefTemps.emplace(i, tempName);
+                        lambda << tempType.CppTypeName() << " " << tempName << " = " << GenExpr(*arg) << "; ";
+                    }
                 }
             }
 
@@ -4281,10 +4367,14 @@ namespace QBC {
                                        std::to_string(lower) + " to " + std::to_string(upper) + ")",
                                    lit->location);
                     }
-                    // Still emit the adjusted index (QB64 offset: index 0 maps to C++ index 0)
+                    // Still emit the adjusted index
+                    // QB64 compatibility: when lower > 0, array has an extra element at index 0 for offset
+                    // So valid indices start at cpp_index 1, not 0
                     std::string idxStr;
                     if (lower > 0 && idxVal == 0) {
                         idxStr = "0LL";
+                    } else if (lower > 0) {
+                        idxStr = std::to_string(idxVal - lower + 1) + "LL";
                     } else {
                         idxStr = std::to_string(idxVal - lower) + "LL";
                     }
@@ -4292,14 +4382,16 @@ namespace QBC {
                 } else {
                     // Variable index: emit runtime bounds check
                     std::string idxStr = GenExpr(*indices[k]);
-                    if (lower > 0) {
-                        // QB64 offset: index 0 maps to C++ index 0, index 1 maps to 0, etc.
-                        idxStr = "(((" + idxStr + " == 0) && (" + std::to_string(lower) + " > 0)) ? 0LL : (" + idxStr + " - " + std::to_string(lower) + "LL))";
+                    // Subtract lower bound to get C++ index
+                    // QB64 compatibility: when lower > 0, array has an extra element at index 0 for offset
+                    // So valid indices start at cpp_index 1, not 0
+                    if (lower != 0) {
+                        idxStr = "(" + idxStr + " - " + std::to_string(lower) + (lower > 0 ? "LL + 1LL" : "LL") + ")";
                     }
                     // Add assertion for runtime bounds check (size includes offset element)
                     int64_t arraySize = upper - lower + 1;
                     if (lower > 0) {
-                        arraySize += 1; // Extra offset element
+                        arraySize += 1; // Extra offset element for QB64 compatibility (allows index 0 access)
                     }
                     result += "[static_cast<std::size_t>(QBC::array_check(" + idxStr + ", " + std::to_string(arraySize) + "LL))]";
                 }
@@ -4317,7 +4409,7 @@ namespace QBC {
                 if (lower != 0) {
                     idxStr = "(" + idxStr + " - " + std::to_string(lower) + "LL)";
                 }
-                int64_t currentSize = (k < dims.size()) ? (dims[k].upper - dims[k].lower + 1LL) : 1LL;
+                int64_t currentSize = (k < dims.size()) ? (dims[k].upper - dims[k].lower + 1LL + (dims[k].lower > 0 ? 1LL : 0LL)) : 1LL;
                 idxStr = "QBC::array_check(" + idxStr + ", " + std::to_string(currentSize) + "LL)";
                 if (result.empty()) {
                     result = idxStr;
@@ -4348,11 +4440,13 @@ namespace QBC {
             int64_t lower =
                 (idx.object->type && idx.object->type->IsArray() && !idx.object->type->dimensions.empty()) ? idx.object->type->dimensions[0].lower : 0LL;
             std::string idxStr = GenExpr(*idx.indices[0]);
+            // Subtract lower bound to get C++ index
+            // QB64 compatibility: when lower > 0, array has an extra element at index 0 for offset
             if (lower != 0) {
-                idxStr = "(" + idxStr + " - " + std::to_string(lower) + "LL)";
+                idxStr = "(" + idxStr + " - " + std::to_string(lower) + (lower > 0 ? "LL + 1LL" : "LL") + ")";
             }
             int64_t size = (idx.object->type && idx.object->type->IsArray() && !idx.object->type->dimensions.empty())
-                               ? (idx.object->type->dimensions[0].upper - idx.object->type->dimensions[0].lower + 1LL)
+                               ? (idx.object->type->dimensions[0].upper - idx.object->type->dimensions[0].lower + 1LL + (lower > 0 ? 1LL : 0LL))
                                : 1LL;
             return GenExpr(*idx.object) + "[static_cast<std::size_t>(QBC::array_check(" + idxStr + ", " + std::to_string(size) + "LL))]";
         }
