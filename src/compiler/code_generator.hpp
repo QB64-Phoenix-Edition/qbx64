@@ -2183,15 +2183,29 @@ namespace QBC {
             info.limitVar = "__for_limit_" + suffix;
             info.loopVarStmtId = stmtIdCounter; // Will be set to current stmtId after increment
             functionForLoopTemporaries.push_back(info);
+            if (forStmt->body) {
+                if (auto *block = dynamic_cast<const BlockStmt *>(forStmt->body.get())) {
+                    for (const auto &child : block->body) {
+                        if (child)
+                            CollectForLoopTemperies(*child);
+                    }
+                } else {
+                    CollectForLoopTemperies(*forStmt->body);
+                }
+            }
+            return;
         }
+
         // Recurse into child statements
         if (auto *block = dynamic_cast<const BlockStmt *>(&stmt)) {
             for (const auto &child : block->body) {
-                if (child) {
+                if (child)
                     CollectForLoopTemperies(*child);
-                }
             }
-        } else if (auto *ifStmt = dynamic_cast<const IfStmt *>(&stmt)) {
+            return;
+        }
+
+        if (auto *ifStmt = dynamic_cast<const IfStmt *>(&stmt)) {
             // IfStmt uses branches vector (branches[0] = IF, rest = ELSEIF, last optional ELSE)
             for (const auto &branch : ifStmt->branches) {
                 if (branch.body) {
@@ -2205,7 +2219,10 @@ namespace QBC {
                     }
                 }
             }
-        } else if (auto *sel = dynamic_cast<const SelectStmt *>(&stmt)) {
+            return;
+        }
+
+        if (auto *sel = dynamic_cast<const SelectStmt *>(&stmt)) {
             for (const auto &caseClause : sel->cases) {
                 if (caseClause.body) {
                     if (auto *block = dynamic_cast<const BlockStmt *>(caseClause.body.get())) {
@@ -2218,47 +2235,39 @@ namespace QBC {
                     }
                 }
             }
-        } else if (auto *forStmt = dynamic_cast<const ForStmt *>(&stmt)) {
-            if (forStmt->body) {
-                if (auto *block = dynamic_cast<const BlockStmt *>(forStmt->body.get())) {
-                    for (const auto &child : block->body) {
-                        if (child)
-                            CollectForLoopTemperies(*child);
-                    }
-                } else if (forStmt->body) {
-                    CollectForLoopTemperies(*forStmt->body);
-                }
-            }
-        } else if (auto *doLoop = dynamic_cast<const DoLoopStmt *>(&stmt)) {
+            return;
+        }
+
+        if (auto *doLoop = dynamic_cast<const DoLoopStmt *>(&stmt)) {
             if (doLoop->body) {
                 if (auto *block = dynamic_cast<const BlockStmt *>(doLoop->body.get())) {
                     for (const auto &child : block->body) {
                         if (child)
                             CollectForLoopTemperies(*child);
                     }
-                } else if (doLoop->body) {
+                } else {
                     CollectForLoopTemperies(*doLoop->body);
                 }
             }
-        } else if (auto *whileStmt = dynamic_cast<const WhileStmt *>(&stmt)) {
+            return;
+        }
+
+        if (auto *whileStmt = dynamic_cast<const WhileStmt *>(&stmt)) {
             if (whileStmt->body) {
                 if (auto *block = dynamic_cast<const BlockStmt *>(whileStmt->body.get())) {
                     for (const auto &child : block->body) {
                         if (child)
                             CollectForLoopTemperies(*child);
                     }
-                } else if (whileStmt->body) {
+                } else {
                     CollectForLoopTemperies(*whileStmt->body);
                 }
             }
-        } else if (auto *call = dynamic_cast<const CallStmt *>(&stmt)) {
-            // CallStmt doesn't contain nested statements
-        } else if (auto *sub = dynamic_cast<const SubDefStmt *>(&stmt)) {
-            // Don't recurse into nested sub definitions
-        } else if (auto *func = dynamic_cast<const FunctionDefStmt *>(&stmt)) {
-            // Don't recurse into nested function definitions
+            return;
         }
-        // Other statement types (Dim, Assign, Print, etc.) don't contain nested statements
+
+        // CallStmt, SubDefStmt, FunctionDefStmt and other leaf statements
+        // (Dim, Assign, Print, etc.) don't contain nested statements.
     }
 
     inline void CodeGenerator::EmitForLoopTempPrologue() {
