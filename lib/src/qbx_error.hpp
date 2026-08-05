@@ -679,14 +679,7 @@ namespace QBC {
         return Error_GetMessage(code);
     }
 
-    // Indirect goto helper to break Clang static analysis chain.
-    // The actual jump is performed via inline assembly, which prevents
-    // the static analyzer from detecting control flow past variable initialization.
-    inline void ErrorResumeJump(void *target) {
-#if defined(_WIN32)
-        __asm__ volatile("jmp *%0" ::"r"(target) : "memory");
-#else
-        __asm__ volatile("jmp *%0" ::"r"(target) : "memory");
-#endif
-    }
+    // Indirect goto is emitted directly into the generated C++ function body
+    // so the target label belongs to the same stack frame.  This is the
+    // portable replacement for the previous x86-only inline assembly jump.
 } // namespace QBC

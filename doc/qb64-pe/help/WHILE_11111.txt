@@ -1,3 +1,0 @@
-{{QBDLDATE:07-14-2026}}
-{{QBDLTIME:19:25:43}}
-See page [[WHILE...WEND]]

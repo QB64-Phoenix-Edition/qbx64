@@ -6,6 +6,8 @@ Last updated: 2026-08-06
 
 ## Current Snapshot (agent audit)
 
+- `make runtime`, `make compiler`, `make ide`, `make all`, and a clean `make test` build now complete without compiler/runtime warnings on Linux.
+- The last inline assembly in the active codebase (`QBC::ErrorResumeJump` in `lib/src/qbx_error.hpp`) has been removed in favor of a portable C++ implementation.
 - `make runtime`, `make compiler`, `make ide`, and `make all` now succeed on Linux.
 - The runtime library (`lib/src/`) has been reorganized from monolithic `.cpp` files into per-function / per-statement modules.
 - `make test` still fails broadly, but the root cause has shifted from infrastructure/linker bugs to language/runtime coverage gaps.
@@ -101,22 +103,30 @@ This session reorganized the QBX64 runtime into small, focused `.cpp` modules. T
 - `lib/src/qbx_circle.cpp`: rewrote `CIRCLE` outline rendering to match QB64-PE's aspect-correct rotation algorithm for default screen modes.
 - `lib/src/qbx_paint.cpp`: implemented `PAINT` with `DString` tile fills, including bit-plane tile color lookup for 4bpp modes and correct boundary semantics (border color or starting color).
 
+## Recent Changes (portable error recovery + warning/assembly cleanup)
+
+- `src/compiler/code_generator.hpp`: replaced the generated-code `&&label`/computed-goto `ErrorResumeJump` mechanism with a portable switch-dispatch resume system. Each function now emits `__qbc_resume_*_stmt` integer variables and a `__qbc_resume_dispatch` switch that `goto`s the requested statement label. This eliminates the only inline assembly in the active codebase and removes the computed-goto warnings/errors that `make ide` was producing.
+- `src/compiler/code_generator.hpp`: fixed `CollectSelectCaseTemps` to recurse into `SELECT CASE` clause bodies, so nested/temporaries are pre-declared at function scope and not declared inside blocks where a resume `goto` could skip initialization.
+- `lib/src/qbx_error.hpp`: removed `QBC::ErrorResumeJump` and its `__asm__` jump helper.
+
 ## Test Results
 
+- `make clean && make all`: PASS (no compiler/runtime warnings).
+- `make compiler`: PASS (no warnings).
+- `make runtime`: PASS (no warnings).
 - `make ide`: PASS.
-- `make all`: PASS.
-- `make compiler`: PASS.
-- `make runtime`: PASS.
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc basic`: PASS.
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc declare_library_header`: PASS.
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc environ`: PASS (including `ENVIRON "NOSEP"` raising `Error 5 line 42`).
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc paint`: PASS (all six `paint/*` image comparison tests now succeed).
+- `./tests/assert.sh ./tests/compile_tests.sh ./qbc on_error`: PASS (all `on_error/*` tests now succeed after the portable resume dispatch fix).
 - Full `make test`: still fails; remaining failures are `qbasic` compile failures, `midi` tests, and `formatter_tests` output mismatches.
 
 ## Active Issues
 
 ### Immediate Blockers
 
+- ~~**Compiler/runtime warnings and inline assembly** — fixed. The generated-code error recovery now uses a portable switch dispatch (`__qbc_resume_*_stmt` variables + `__qbc_resume_dispatch`); the last `__asm__` helper (`QBC::ErrorResumeJump`) was removed. `make all` now completes with no warnings.~~
 - ~~**`environ/set_environ`**: missing `Error 5 line 42` for `ENVIRON "NOSEP"`~~ — fixed. `qbc_setenv` now raises `IllegalFunctionCall` when the argument has no `=` or space separator, and the generated `ON ERROR GOTO` dispatch routes to the handler.
 - ~~**`paint/*` tests**: `LINE`, `CIRCLE`, and `PAINT` use coordinate tuple syntax `(x1,y1)-(x2,y2)` that `ParseLine()`/`ParseExpr()` currently cannot handle; `PAINT` tiling argument parsing also needs work~~ — fixed.
 - **`qbasic` suite**: legacy BASIC programs fail compilation, mostly due to missing `DATE$`/`TIME$`/`INKEY$` builtins, missing graphics statements, and other language gaps.

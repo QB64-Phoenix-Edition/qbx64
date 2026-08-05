@@ -105,6 +105,7 @@ namespace QBC {
         void EmitMainWrapper();
         void EmitEpilogue();
         void EmitRuntimeErrorDispatch(int32_t stmtId, const SourceLocation &loc);
+        void EmitResumeDispatch(int32_t maxStmtId);
         int32_t EnsureErrorHandlerId(std::string_view label);
         void CollectErrorHandlerIds(const TranslationUnit &tu);
         void CollectErrorHandlerIdsFromStmt(const Stmt &stmt);
@@ -863,14 +864,29 @@ namespace QBC {
         EmitLine("int main() {");
         ++indentLevel;
         stmtIdCounter = 0;
-        EmitLine("void* __qbc_error_retry_target = nullptr;");
-        EmitLine("void* __qbc_error_next_target = nullptr;");
+        EmitLine("int32_t __qbc_resume_stmt = 0;");
+        EmitLine("int32_t __qbc_resume_retry_stmt = 0;");
+        EmitLine("int32_t __qbc_resume_next_stmt = 0;");
     }
 
     inline void CodeGenerator::EmitEpilogue() {
         EmitLine("__qbc_stmt_" + std::to_string(stmtIdCounter + 1) + ": ;");
         EmitLine("return 0;");
+        EmitResumeDispatch(stmtIdCounter + 1);
         --indentLevel;
+        EmitLine("}");
+    }
+
+    inline void CodeGenerator::EmitResumeDispatch(int32_t maxStmtId) {
+        EmitLine("__qbc_resume_dispatch: ;");
+        EmitLine("switch (__qbc_resume_stmt) {");
+        {
+            IndentGuard guard(*this);
+            for (int32_t i = 1; i <= maxStmtId; ++i) {
+                EmitLine("case " + std::to_string(i) + ": goto __qbc_stmt_" + std::to_string(i) + ";");
+            }
+            EmitLine("default: QBC::Error_AbortUnhandled();");
+        }
         EmitLine("}");
     }
 
@@ -886,15 +902,14 @@ namespace QBC {
             EmitLine("if (QBC::Error_GetGotoLine() == 0) { QBC::Error_AbortUnhandled(); }");
             EmitLine("QBC::Error_SetHandling(true);");
             EmitLine("QBC::Error_SetErr(QBC::Error_ConsumePending());");
-            EmitLine("__qbc_error_retry_target = &&__qbc_stmt_" + std::to_string(stmtId) + ";");
-            EmitLine("__qbc_error_next_target = &&__qbc_stmt_" + std::to_string(stmtId + 1) + ";");
-            // Use function call instead of indirect goto to avoid Clang 22 static analysis error
+            EmitLine("__qbc_resume_retry_stmt = " + std::to_string(stmtId) + ";");
+            EmitLine("__qbc_resume_next_stmt = " + std::to_string(stmtId + 1) + ";");
             EmitLine("if (QBC::Error_GetGotoLine() == -1) {");
             {
                 IndentGuard guard2(*this);
                 EmitLine("QBC::Error_SetHandling(false);");
                 EmitLine("QBC::Error_SetErr(0);");
-                EmitLine("if (__qbc_error_next_target) QBC::ErrorResumeJump(__qbc_error_next_target);");
+                EmitLine("if (__qbc_resume_next_stmt != 0) { __qbc_resume_stmt = __qbc_resume_next_stmt; goto __qbc_resume_dispatch; }");
                 EmitLine("QBC::Error_AbortUnhandled();");
             }
             EmitLine("}");
@@ -913,9 +928,9 @@ namespace QBC {
                     if (errorHandlerBlocks.find(entry.first) != errorHandlerBlocks.end()) {
                         EmitLine("int32_t __qbc_resume_action = __qbc_error_handler_" + std::to_string(entry.first) + "();");
                         EmitLine("if (__qbc_resume_action == 1) { QBC::Error_SetHandling(false); QBC::Error_SetErr(0); if "
-                                 "(__qbc_error_next_target) QBC::ErrorResumeJump(__qbc_error_next_target); }");
+                                 "(__qbc_resume_next_stmt != 0) { __qbc_resume_stmt = __qbc_resume_next_stmt; goto __qbc_resume_dispatch; } }");
                         EmitLine("if (__qbc_resume_action == 2) { QBC::Error_SetHandling(false); QBC::Error_SetErr(0); if "
-                                 "(__qbc_error_retry_target) QBC::ErrorResumeJump(__qbc_error_retry_target); }");
+                                 "(__qbc_resume_retry_stmt != 0) { __qbc_resume_stmt = __qbc_resume_retry_stmt; goto __qbc_resume_dispatch; } }");
                         EmitLine("QBC::Error_AbortUnhandled();");
                     } else {
                         EmitLine("goto " + MangleLabel(entry.second) + ";");
@@ -2027,8 +2042,9 @@ namespace QBC {
         ++indentLevel;
         stmtIdCounter = 0;
         localErrGuardEmittedInProc = false;
-        EmitLine("void* __qbc_error_retry_target = nullptr;");
-        EmitLine("void* __qbc_error_next_target = nullptr;");
+        EmitLine("int32_t __qbc_resume_stmt = 0;");
+        EmitLine("int32_t __qbc_resume_retry_stmt = 0;");
+        EmitLine("int32_t __qbc_resume_next_stmt = 0;");
         if (ProcBodyHasLocalError(sub.body.get())) {
             EmitLine("QBC::LocalErrorScope __qbc_local_err_guard_" + std::to_string(++localErrGuardCounter) + "{};");
             localErrGuardEmittedInProc = true;
@@ -2073,6 +2089,8 @@ namespace QBC {
             }
         }
         EmitLine("__qbc_stmt_" + std::to_string(stmtIdCounter + 1) + ": ;");
+        EmitLine("return;");
+        EmitResumeDispatch(stmtIdCounter + 1);
         constInlineScopes.pop_back();
         subStack.pop_back();
         --indentLevel;
@@ -2112,8 +2130,9 @@ namespace QBC {
         ++indentLevel;
         stmtIdCounter = 0;
         localErrGuardEmittedInProc = false;
-        EmitLine("void* __qbc_error_retry_target = nullptr;");
-        EmitLine("void* __qbc_error_next_target = nullptr;");
+        EmitLine("int32_t __qbc_resume_stmt = 0;");
+        EmitLine("int32_t __qbc_resume_retry_stmt = 0;");
+        EmitLine("int32_t __qbc_resume_next_stmt = 0;");
         if (ProcBodyHasLocalError(func.body.get())) {
             EmitLine("QBC::LocalErrorScope __qbc_local_err_guard_" + std::to_string(++localErrGuardCounter) + "{};");
             localErrGuardEmittedInProc = true;
@@ -2168,6 +2187,7 @@ namespace QBC {
         EmitLine("__qbc_stmt_" + std::to_string(stmtIdCounter + 1) + ": ;");
         constInlineScopes.pop_back();
         EmitLine("return " + resultVar + ";");
+        EmitResumeDispatch(stmtIdCounter + 1);
         functionStack.pop_back();
         --indentLevel;
         EmitLine("}");
@@ -2288,6 +2308,19 @@ namespace QBC {
                 testType = sel->testExpr->type->CppTypeName();
             }
             functionSelectCaseTemporaries.push_back({"__select_value_" + std::to_string(idx), "__select_matched_" + std::to_string(idx), testType});
+            for (const auto &caseClause : sel->cases) {
+                if (caseClause.body) {
+                    if (auto *block = dynamic_cast<const BlockStmt *>(caseClause.body.get())) {
+                        for (const auto &child : block->body) {
+                            if (child)
+                                CollectSelectCaseTemps(*child);
+                        }
+                    } else {
+                        CollectSelectCaseTemps(*caseClause.body);
+                    }
+                }
+            }
+            return;
         }
         if (auto *block = dynamic_cast<const BlockStmt *>(&stmt)) {
             for (const auto &child : block->body) {
@@ -3500,7 +3533,7 @@ namespace QBC {
         EmitLine("QBC::Error_SetErr(0);");
 
         if (res.resumeNext) {
-            EmitLine("if (__qbc_error_next_target) goto *__qbc_error_next_target;");
+            EmitLine("if (__qbc_resume_next_stmt != 0) { __qbc_resume_stmt = __qbc_resume_next_stmt; goto __qbc_resume_dispatch; }");
             EmitLine("QBC::sub_error(QBC::Error::NoResume);");
             return;
         }
@@ -3510,7 +3543,7 @@ namespace QBC {
             return;
         }
 
-        EmitLine("if (__qbc_error_retry_target) goto *__qbc_error_retry_target;");
+        EmitLine("if (__qbc_resume_retry_stmt != 0) { __qbc_resume_stmt = __qbc_resume_retry_stmt; goto __qbc_resume_dispatch; }");
         EmitLine("QBC::sub_error(QBC::Error::NoResume);");
     }
 
