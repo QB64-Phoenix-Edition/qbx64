@@ -58,6 +58,9 @@ namespace QBC {
     };
 
     DString func_space(int32_t n);
+    DString func_inkey();
+    DString func_date();
+    DString func_time();
 
     // Fixed-length string. N is the declared length in characters.
     // Default-initializes to NUL bytes on creation.

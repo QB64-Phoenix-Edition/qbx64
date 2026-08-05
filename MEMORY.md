@@ -108,6 +108,9 @@ This session reorganized the QBX64 runtime into small, focused `.cpp` modules. T
 - `src/compiler/code_generator.hpp`: replaced the generated-code `&&label`/computed-goto `ErrorResumeJump` mechanism with a portable switch-dispatch resume system. Each function now emits `__qbc_resume_*_stmt` integer variables and a `__qbc_resume_dispatch` switch that `goto`s the requested statement label. This eliminates the only inline assembly in the active codebase and removes the computed-goto warnings/errors that `make ide` was producing.
 - `src/compiler/code_generator.hpp`: fixed `CollectSelectCaseTemps` to recurse into `SELECT CASE` clause bodies, so nested/temporaries are pre-declared at function scope and not declared inside blocks where a resume `goto` could skip initialization.
 - `lib/src/qbx_error.hpp`: removed `QBC::ErrorResumeJump` and its `__asm__` jump helper.
+- `lib/src/qbx_string.hpp`, `lib/src/qbx_inkey.cpp`, `lib/src/qbx_date.cpp`, `lib/src/qbx_time.cpp`: implemented `INKEY$`, `DATE$`, and `TIME$` runtime builtins (return `QBC::DString`). `code_generator.hpp` maps these to `QBC::func_inkey()`, `QBC::func_date()`, and `QBC::func_time()`.
+- `src/compiler/semantic_analyzer.hpp`: fixed `AnalyzeRead()` to analyze `READ` targets and added `ReadStmt`/`DataStmt`/`RestoreStmt` dispatch in `AnalyzeStmt()`. Also fixed variable lookup so an explicit type suffix (e.g. `M$`) does not resolve to the same symbol as the suffix-less base name (`M`) unless the base already has the same type.
+- `src/compiler/code_generator.hpp`: applied the same suffix-aware variable lookup guard in `GenVariable()`.
 
 ## Test Results
 
@@ -120,6 +123,10 @@ This session reorganized the QBX64 runtime into small, focused `.cpp` modules. T
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc environ`: PASS (including `ENVIRON "NOSEP"` raising `Error 5 line 42`).
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc paint`: PASS (all six `paint/*` image comparison tests now succeed).
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc on_error`: PASS (all `on_error/*` tests now succeed after the portable resume dispatch fix).
+- `./tests/assert.sh ./tests/compile_tests.sh ./qbc paint`: PASS.
+- `./tests/assert.sh ./tests/qbasic_tests.sh ./qbc`: 23/144 pass. After adding `INKEY$`/`DATE$`/`TIME$`, the `M`/`M$` variable collision fix, and `READ` target analysis, `time`, `frac1`, `frac2`, `frac3`, and `zodiac4` now compile. Remaining failures are mostly missing `GET`/`PUT` file syntax and other graphics/statement coverage.
+- `./tests/assert.sh ./tests/compile_tests.sh ./qbc midi`: `midisoundbank_file_test` and `midisoundbank_embed_test` compile and run but return `0` because `_SNDOPEN` is not implemented; `midisoundbank_memory_test` fails to compile due to `_EMBEDDED$` not being implemented.
+- `./tests/assert.sh ./tests/formatter_tests.sh ./qbc`: 1/19 pass (formatter is still a passthrough).
 - Full `make test`: still fails; remaining failures are `qbasic` compile failures, `midi` tests, and `formatter_tests` output mismatches.
 
 ## Active Issues
@@ -129,7 +136,8 @@ This session reorganized the QBX64 runtime into small, focused `.cpp` modules. T
 - ~~**Compiler/runtime warnings and inline assembly** — fixed. The generated-code error recovery now uses a portable switch dispatch (`__qbc_resume_*_stmt` variables + `__qbc_resume_dispatch`); the last `__asm__` helper (`QBC::ErrorResumeJump`) was removed. `make all` now completes with no warnings.~~
 - ~~**`environ/set_environ`**: missing `Error 5 line 42` for `ENVIRON "NOSEP"`~~ — fixed. `qbc_setenv` now raises `IllegalFunctionCall` when the argument has no `=` or space separator, and the generated `ON ERROR GOTO` dispatch routes to the handler.
 - ~~**`paint/*` tests**: `LINE`, `CIRCLE`, and `PAINT` use coordinate tuple syntax `(x1,y1)-(x2,y2)` that `ParseLine()`/`ParseExpr()` currently cannot handle; `PAINT` tiling argument parsing also needs work~~ — fixed.
-- **`qbasic` suite**: legacy BASIC programs fail compilation, mostly due to missing `DATE$`/`TIME$`/`INKEY$` builtins, missing graphics statements, and other language gaps.
+- **`qbasic` suite**: legacy BASIC programs still fail compilation. `INKEY$`/`DATE$`/`TIME$` are now wired, the `M`/`M$` suffix collision is fixed, and `READ` target analysis is wired; this fixed `time`, `frac1`/`frac2`/`frac3`, and `zodiac4`. The remaining failures are mostly missing `GET`/`PUT` file syntax and other graphics/statement coverage.
+- **`midi` tests**: `_SNDOPEN` is not implemented (returns `0`), and `_EMBEDDED$` is not implemented, so the `midi` compile tests fail.
 - **`formatter_tests`**: the formatter is a passthrough; 1/19 formatter tests currently pass.
 
 ### Medium-Term Targets

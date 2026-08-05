@@ -1,4 +1,0 @@
-if(__LONG_IMG==NULL){
-__LONG_IMG=(int32*)mem_static_malloc(4);
-*__LONG_IMG=0;
-}

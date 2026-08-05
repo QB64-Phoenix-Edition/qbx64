@@ -331,6 +331,12 @@ namespace QBC {
             AnalyzePaint(*paintStmt);
         } else if (auto *psetStmt = dynamic_cast<PsetStmt *>(&stmt)) {
             AnalyzePset(*psetStmt);
+        } else if (auto *readStmt = dynamic_cast<ReadStmt *>(&stmt)) {
+            AnalyzeRead(*readStmt);
+        } else if (auto *dataStmt = dynamic_cast<DataStmt *>(&stmt)) {
+            AnalyzeData(*dataStmt);
+        } else if (auto *restoreStmt = dynamic_cast<RestoreStmt *>(&stmt)) {
+            (void)restoreStmt;
         }
     }
 
@@ -1218,7 +1224,13 @@ namespace QBC {
 
     inline void SemanticAnalyzer::AnalyzeData(DataStmt &) {}
 
-    inline void SemanticAnalyzer::AnalyzeRead(ReadStmt &) {}
+    inline void SemanticAnalyzer::AnalyzeRead(ReadStmt &read) {
+        for (ExprPtr &target : read.targets) {
+            if (target) {
+                AnalyzeExpr(*target);
+            }
+        }
+    }
 
     inline void SemanticAnalyzer::AnalyzeCommon(CommonStmt &) {}
 
@@ -1283,7 +1295,17 @@ namespace QBC {
         Symbol *symbol = symbols.Lookup(var.name);
         if (!symbol) {
             std::string baseName(StripTypeSuffix(var.name));
-            symbol = symbols.Lookup(baseName);
+            if (baseName != var.name) {
+                // The variable has an explicit type suffix. Only reuse the base
+                // name if it already exists with the same type as the suffix.
+                Symbol *baseSymbol = symbols.Lookup(baseName);
+                if (baseSymbol && baseSymbol->type) {
+                    TypeRef suffixType = TypeRefValueFromSuffix(var.name);
+                    if (baseSymbol->type->kind == suffixType.kind) {
+                        symbol = baseSymbol;
+                    }
+                }
+            }
             if (!symbol) {
                 for (std::string_view suffix : kQbLookupSuffixes) {
                     std::string candidate = baseName + std::string(suffix);

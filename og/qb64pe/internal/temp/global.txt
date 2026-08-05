@@ -1,9 +1,0 @@
-template <typename QBL, typename QBR> static inline auto qb_safe_idiv(QBL qb_l,QBR qb_r)->decltype(qb_l/qb_r){if (!qb_r){error(11);return (decltype(qb_l/qb_r))0;}return qb_l/qb_r;}
-template <typename QBL, typename QBR> static inline auto qb_safe_mod(QBL qb_l,QBR qb_r)->decltype(qb_l%qb_r){if (!qb_r){error(11);return (decltype(qb_l%qb_r))0;}return qb_l%qb_r;}
-int32 *__LONG_IMG=NULL;
-int32 console=1;
-int32 screen_hide_startup=0;
-int32 asserts=0;
-int32 vwatch=0;
-ptrszint data_size=0;
-uint8 *data=(uint8*)calloc(1,1);

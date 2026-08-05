@@ -3685,6 +3685,15 @@ namespace QBC {
         if (upper == "_ERRORMESSAGE$" || upper == "_ERROR$") {
             return "QBC::func__errormessage()";
         }
+        if (upper == "INKEY$") {
+            return "QBC::func_inkey()";
+        }
+        if (upper == "DATE$") {
+            return "QBC::func_date()";
+        }
+        if (upper == "TIME$") {
+            return "QBC::func_time()";
+        }
 
         if (std::string inlined = ResolveConstInlineValue(var.name); !inlined.empty()) {
             return inlined;
@@ -3713,9 +3722,19 @@ namespace QBC {
         }
         if (!symbol) {
             std::string baseName(StripTypeSuffix(var.name));
-            symbol = symbols.Lookup(baseName);
-            if (!symbol && symbols.RootScope()) {
-                symbol = symbols.RootScope()->LookupLocal(baseName);
+            if (baseName != var.name) {
+                // The variable has an explicit type suffix. Only reuse the base
+                // name if it already exists with the same type as the suffix.
+                Symbol *baseSymbol = symbols.Lookup(baseName);
+                if (!baseSymbol && symbols.RootScope()) {
+                    baseSymbol = symbols.RootScope()->LookupLocal(baseName);
+                }
+                if (baseSymbol && baseSymbol->type) {
+                    TypeRef suffixType = TypeRefValueFromSuffix(var.name);
+                    if (baseSymbol->type->kind == suffixType.kind) {
+                        symbol = baseSymbol;
+                    }
+                }
             }
             if (!symbol) {
                 for (std::string_view suffix : kQbLookupSuffixes) {

@@ -1,5 +1,0 @@
-if(oldstr4){
-if(oldstr4->fixed)qbs_set(oldstr4,_FUNC__ENCODEURL_STRING__URL);
-qbs_free(_FUNC__ENCODEURL_STRING__URL);
-}
-qbs_free(_FUNC__ENCODEURL_STRING__TMP);

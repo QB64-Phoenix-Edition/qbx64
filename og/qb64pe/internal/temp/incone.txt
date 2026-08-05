@@ -1,4 +1,0 @@
-/home/samuel_gomes/source/repos/a740g/qbx64/og/qb64pe/internal/support/include/beforefirstline.bi
-/home/samuel_gomes/source/repos/a740g/qbx64/og/qb64pe/internal/support/include/aftermain.bas
-/home/samuel_gomes/source/repos/a740g/qbx64/og/qb64pe/internal/support/vwatch/vwatch_stub.bm
-/home/samuel_gomes/source/repos/a740g/qbx64/og/qb64pe/internal/support/include/afterlastline.bm
