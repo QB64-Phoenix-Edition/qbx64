@@ -4610,12 +4610,10 @@ namespace QBC {
             for (char &ch : upper) {
                 ch = Util::ToUpper(ch);
             }
-            if (upper == "_MOUSEINPUT" || upper == "_MOUSEX" || upper == "_MOUSEY" || upper == "_KEYHIT" ||
-                upper == "_FONTHEIGHT" || upper == "RND" || upper == "_FILES" || upper == "_FILES$" ||
-                upper == "FREEFILE" || upper == "ERR" || upper == "ERL" || upper == "_ERRORLINE" ||
-                upper == "_INCLERRORLINE" || upper == "_INCLERRORFILE$" || upper == "_ERRORFILE$" ||
-                upper == "_ERRORMESSAGE$" || upper == "_ERROR$" || upper == "TIMER" || upper == "WIDTH" ||
-                upper == "HEIGHT" || upper == "_STARTDIR" || upper == "_SCREENX" || upper == "_SCREENY") {
+            if (upper == "_MOUSEINPUT" || upper == "_MOUSEX" || upper == "_MOUSEY" || upper == "_KEYHIT" || upper == "_FONTHEIGHT" || upper == "RND" ||
+                upper == "_FILES" || upper == "_FILES$" || upper == "FREEFILE" || upper == "ERR" || upper == "ERL" || upper == "_ERRORLINE" ||
+                upper == "_INCLERRORLINE" || upper == "_INCLERRORFILE$" || upper == "_ERRORFILE$" || upper == "_ERRORMESSAGE$" || upper == "_ERROR$" ||
+                upper == "TIMER" || upper == "WIDTH" || upper == "HEIGHT" || upper == "_STARTDIR" || upper == "_SCREENX" || upper == "_SCREENY") {
                 return false;
             }
             return true;

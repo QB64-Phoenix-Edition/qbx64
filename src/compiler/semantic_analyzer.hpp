@@ -1451,8 +1451,9 @@ namespace QBC {
         if (upper == "CHR$" || upper == "CHR" || upper == "LEFT$" || upper == "LEFT" || upper == "RIGHT$" || upper == "RIGHT" || upper == "SPACE$" ||
             upper == "SPACE" || upper == "STR$" || upper == "STR" || upper == "UCASE$" || upper == "UCASE" || upper == "_TRIM$" || upper == "_TRIM" ||
             upper == "STRING$" || upper == "STRING" || upper == "HEX$" || upper == "HEX" || upper == "MID$" || upper == "MID" || upper == "LTRIM$" ||
-            upper == "RTRIM$" || upper == "COMMAND$" || upper == "COMMAND" || upper == "ENVIRON$" || upper == "_EMBEDDED$" || upper == "_READFILE" || upper == "_FILES" ||
-            upper == "_FILES$" || upper == "_INCLERRORFILE$" || upper == "_ERRORFILE$" || upper == "_ERRORMESSAGE$" || upper == "_ERROR$") {
+            upper == "RTRIM$" || upper == "COMMAND$" || upper == "COMMAND" || upper == "ENVIRON$" || upper == "_EMBEDDED$" || upper == "_READFILE" ||
+            upper == "_FILES" || upper == "_FILES$" || upper == "_INCLERRORFILE$" || upper == "_ERRORFILE$" || upper == "_ERRORMESSAGE$" ||
+            upper == "_ERROR$") {
             return BuiltinType::String();
         }
 

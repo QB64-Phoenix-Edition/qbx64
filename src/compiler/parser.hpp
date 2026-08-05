@@ -2719,10 +2719,9 @@ namespace QBC {
             }
         }
 
-        bool isNonParamToken = Check(TokenKind::LParen) || Check(TokenKind::RParen) || Check(TokenKind::Comma) ||
-                               Check(TokenKind::KwAs) || Check(TokenKind::Eq) || Check(TokenKind::KwTo) ||
-                               Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon) ||
-                               Check(TokenKind::Semicolon) || Check(TokenKind::Hash);
+        bool isNonParamToken = Check(TokenKind::LParen) || Check(TokenKind::RParen) || Check(TokenKind::Comma) || Check(TokenKind::KwAs) ||
+                               Check(TokenKind::Eq) || Check(TokenKind::KwTo) || Check(TokenKind::Eof) || Check(TokenKind::Newline) ||
+                               Check(TokenKind::Colon) || Check(TokenKind::Semicolon) || Check(TokenKind::Hash);
         if (!isNonParamToken) {
             p.name = Advance().text;
         } else {

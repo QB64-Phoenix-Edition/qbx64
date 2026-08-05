@@ -1,46 +1,9 @@
 #include "qbx_string.hpp"
 
-#include <algorithm>
-#include <cctype>
-#include <iomanip>
-#include <sstream>
+#include <cstring>
+#include <string>
 
 namespace QBC {
-
-    static std::string FormatBasicFloat(double value, bool leadingSpace, int32_t digits = -1) {
-        std::ostringstream ss;
-        ss << std::uppercase; // Use uppercase for scientific notation
-        if (digits >= 0) {
-            ss << std::fixed << std::setprecision(digits);
-        } else {
-            ss << std::setprecision(15);
-        }
-        ss << value;
-
-        std::string text = ss.str();
-        if (digits < 0) {
-            if (text.find('.') != std::string::npos && text.find('E') == std::string::npos) {
-                while (!text.empty() && text.back() == '0')
-                    text.pop_back();
-                if (!text.empty() && text.back() == '.')
-                    text.pop_back();
-            }
-        }
-
-        if (text == "-0")
-            text = "0";
-        if (text.rfind("0.", 0) == 0) {
-            text.erase(0, 1);
-        } else if (text.rfind("-0.", 0) == 0) {
-            text.erase(1, 1);
-        }
-
-        if (leadingSpace && value >= 0) {
-            text.insert(text.begin(), ' ');
-        }
-
-        return text;
-    }
 
     DString::DString() : data("") {}
 
@@ -82,101 +45,6 @@ namespace QBC {
         return std::string_view(data.data(), data.size());
     }
 
-    DString DString::Left(std::string_view s, int64_t count) {
-        if (count <= 0)
-            return {};
-        if (count >= static_cast<int64_t>(s.size()))
-            return DString(std::string(s));
-        return DString(std::string(s.substr(0, static_cast<std::size_t>(count))));
-    }
-
-    DString DString::Right(std::string_view s, int64_t count) {
-        if (count <= 0)
-            return {};
-        if (count >= static_cast<int64_t>(s.size()))
-            return DString(std::string(s));
-        return DString(std::string(s.substr(s.size() - static_cast<std::size_t>(count))));
-    }
-
-    DString DString::Mid(std::string_view s, int64_t start, int64_t count) {
-        if (start <= 0)
-            start = 1;
-        if (start > static_cast<int64_t>(s.size()))
-            return DString();
-        std::size_t sub_start = static_cast<std::size_t>(start - 1);
-        if (count < 0)
-            return DString(std::string(s.substr(sub_start)));
-        return DString(std::string(s.substr(sub_start, static_cast<std::size_t>(count))));
-    }
-
-    DString DString::UCase(std::string_view s) {
-        std::string data(s);
-        std::transform(data.begin(), data.end(), data.begin(), [](unsigned char c) { return (unsigned char)std::toupper(c); });
-        return DString(data);
-    }
-
-    DString DString::LCase(std::string_view s) {
-        std::string data(s);
-        std::transform(data.begin(), data.end(), data.begin(), [](unsigned char c) { return (unsigned char)std::tolower(c); });
-        return DString(data);
-    }
-
-    DString DString::LTrim(std::string_view s) {
-        std::string data(s);
-        data.erase(data.begin(), std::find_if(data.begin(), data.end(), [](unsigned char ch) { return !std::isspace(ch); }));
-        return DString(data);
-    }
-
-    DString DString::RTrim(std::string_view s) {
-        std::string data(s);
-        data.erase(std::find_if(data.rbegin(), data.rend(), [](unsigned char ch) { return !std::isspace(ch); }).base(), data.end());
-        return DString(data);
-    }
-
-    DString DString::Trim(std::string_view s) {
-        return RTrim(LTrim(s));
-    }
-
-    DString DString::Chr(int32_t code) {
-        char c = static_cast<char>(code);
-        return DString(&c, 1);
-    }
-
-    int32_t DString::Asc(std::string_view s, int64_t pos) {
-        if (pos < 1 || pos > static_cast<int64_t>(s.size()))
-            return 0;
-        return static_cast<uint8_t>(s[static_cast<std::size_t>(pos - 1)]);
-    }
-
-    DString DString::Hex(int64_t value) {
-        std::stringstream ss;
-        ss << std::hex << std::uppercase << value;
-        return DString(ss.str());
-    }
-
-    double DString::Val(std::string_view s) {
-        try {
-            return std::stod(std::string(s));
-        } catch (...) {
-            return 0.0;
-        }
-    }
-
-    DString DString::Str(double value) {
-        return DString(FormatBasicFloat(value, true));
-    }
-
-    DString DString::Str(double value, int32_t digits) {
-        return DString(FormatBasicFloat(value, false, digits));
-    }
-
-    DString DString::Str(double value, int32_t digits, int32_t flags) {
-        if (flags != 0 && digits >= 0) {
-            return DString(FormatBasicFloat(value, false, digits));
-        }
-        return DString(FormatBasicFloat(value, false));
-    }
-
     int64_t DString::Length(std::string_view s) {
         return static_cast<int64_t>(s.size());
     }
@@ -211,30 +79,6 @@ namespace QBC {
         result.append(data);
         result.append(other.data(), other.size());
         return DString(result);
-    }
-
-    int64_t DString::InStr(int64_t start, std::string_view haystack, std::string_view needle) {
-        if (start <= 0)
-            start = 1;
-        if (start > static_cast<int64_t>(haystack.size()))
-            return 0;
-
-        std::size_t pos = haystack.find(needle, static_cast<std::size_t>(start - 1));
-        return pos != std::string::npos ? static_cast<int64_t>(pos) + 1 : 0;
-    }
-
-    int64_t DString::InStr(std::string_view haystack, std::string_view needle) {
-        return InStr(1, haystack, needle);
-    }
-
-    DString func_space(int32_t n) {
-        return DString(std::string(static_cast<std::size_t>(n), ' '));
-    }
-
-    int64_t funcscompare(std::string_view a, std::string_view b) {
-        if (a == b)
-            return 0;
-        return (a < b) ? -1 : 1;
     }
 
 } // namespace QBC

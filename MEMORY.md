@@ -7,34 +7,56 @@ Last updated: 2026-08-05
 ## Current Snapshot (agent audit)
 
 - `make runtime`, `make compiler`, `make ide`, and `make all` now succeed on Linux.
+- The runtime library (`lib/src/`) has been reorganized from monolithic `.cpp` files into per-function / per-statement modules.
 - `make test` still fails broadly, but the root cause has shifted from infrastructure/linker bugs to language/runtime coverage gaps.
-- The `basic` compile-test category now passes in full.
+- The `basic` compile-test category passes in full.
 - The `declare_library_header` compile-test category passes in full.
-- `environ/set_environ` now compiles; runtime `ENVIRON` / `ENVIRON$` support has been added.
+- `environ/set_environ` now compiles and runs; runtime `ENVIRON`/`ENVIRON$` support is wired up.
 - The `qbasic` and `formatter` test suites still fail for unrelated reasons.
+
+## Runtime Library Layout (new convention)
+
+Every BASIC statement or runtime function now has its own source file under `lib/src/`:
+
+- **One file per statement/function.** Example: `qbx_print.cpp` for `PRINT`, `qbx_mid.cpp` for `MID$` (function), `qbx_left.cpp` for `LEFT$`.
+- **Class methods are split by method** when the class groups many statements. Example: `QBC::Graphics::Line` lives in `lib/src/qbx_line.cpp`, `QBC::Graphics::Circle` in `lib/src/qbx_circle.cpp`.
+- **Shared state stays in a core / internal header.** `qbx_graphics.cpp` owns the `Graphics` class static members and internal Raylib storage. `qbx_graphics_internal.hpp` exposes that storage to the per-method graphics `.cpp` files without leaking Raylib into the public `qbx_graphics.hpp`.
+- **The `Makefile` uses `wildcard lib/src/*.cpp`**, so new `qbx_*.cpp` files are picked up automatically.
+- **Raylib is used for graphics, compression, base64, and logging.** Everything else falls back to standard C/C++20 (`<filesystem>`, `<iostream>`, `<fstream>`, `<string>`, etc.).
+- **No OS-specific or assembly code** is used in the new modules; platform differences are handled through standard headers and the compiler-provided environment functions.
+
+### File mapping (representative)
+
+| Category | Files |
+|----------|-------|
+| Console I/O | `qbx_print.cpp`, `qbx_print_using.cpp`, `qbx_echo.cpp`, `qbx_tab.cpp`, `qbx_spc.cpp`, `qbx_cls.cpp`, `qbx_locate.cpp`, `qbx_width.cpp`, `qbx_input.cpp` |
+| String builtins | `qbx_left.cpp`, `qbx_right.cpp`, `qbx_mid.cpp`, `qbx_trim.cpp`, `qbx_case.cpp`, `qbx_chr.cpp`, `qbx_asc.cpp`, `qbx_hex.cpp`, `qbx_str.cpp`, `qbx_val.cpp`, `qbx_instr.cpp`, `qbx_space.cpp`, `qbx_funcscompare.cpp`, `qbx_string.cpp` (DString core) |
+| Filesystem | `qbx_chdir.cpp`, `qbx_kill.cpp`, `qbx_open.cpp`, `qbx_close.cpp`, `qbx_freefile.cpp`, `qbx_put.cpp`, `qbx_startdir.cpp` |
+| Graphics | `qbx_graphics.cpp` (core), `qbx_graphics_internal.hpp`, `qbx_screen.cpp`, `qbx_newimage.cpp`, `qbx_freeimage.cpp`, `qbx_dest.cpp`, `qbx_source.cpp`, `qbx_pset.cpp`, `qbx_line.cpp`, `qbx_circle.cpp`, `qbx_cls_graphics.cpp`, `qbx_printtext.cpp`, `qbx_present.cpp`, `qbx_rgb32.cpp`, `qbx_getwidth.cpp` |
+| Memory | `qbx_swap.cpp`, `qbx_memnew.cpp`, `qbx_memfree.cpp`, `qbx_memimage.cpp`, `qbx_memget.cpp`, `qbx_memput.cpp`, `qbx_memget_string.cpp`, `qbx_memput_string.cpp` |
+| System / misc | `qbx_end.cpp`, `qbx_evnt.cpp`, `qbx_func__console.cpp`, `qbx_array_check.cpp`, `qbx_environ.cpp`, `qbx_makefit.cpp`, `qbx_qbs_cleanup.cpp` |
+| Codec | `qbx_base64encode.cpp`, `qbx_base64decode.cpp`, `qbx_deflate.cpp`, `qbx_inflate.cpp` |
+| C API bridge | `qbc_api.cpp` (not split; binds the compiler pipeline) |
 
 ## Next Steps (prioritized)
 
 1. ~~Fix `Makefile` `ide` target and `CompileGeneratedCpp` output-path quoting~~ — done.
 2. ~~Resolve `DECLARE LIBRARY` API-linking and header-include ambiguity~~ — done; `declare_library_header` tests pass.
 3. ~~Re-enable/complete `IsByRefArgumentValid` and get `make ide` building~~ — done.
-4. Investigate and fix the `environ/set_environ` runtime output mismatch (currently missing the expected `Error 5` for `ENVIRON "NOSEP"`).
-5. Triage `paint/*` compilation errors: `LINE (x1,y1)-(x2,y2), ...`, `CIRCLE`, and `PAINT` statement coordinate tuple syntax is not parsed.
-6. Triage `qbasic` legacy compilation failures (likely graphics and missing builtins).
-7. Implement the real BASIC formatter or decide how to handle `formatter_tests`.
+4. ~~Reorganize runtime library into per-function/per-statement `.cpp` files~~ — done.
+5. Investigate and fix the `environ/set_environ` runtime output mismatch (currently missing the expected `Error 5` for `ENVIRON "NOSEP"`).
+6. Triage `paint/*` compilation errors: `LINE (x1,y1)-(x2,y2), ...`, `CIRCLE`, and `PAINT` statement coordinate tuple syntax is not parsed.
+7. Triage `qbasic` legacy compilation failures (missing `DATE$`/`TIME$`/`INKEY$`, graphics statements, etc.).
+8. Implement the real BASIC formatter or decide how to handle `formatter_tests`.
 
 ## Summary
 
-This session moved the build from "IDE does not link" to "IDE builds cleanly". The main fixes were:
+This session reorganized the QBX64 runtime into small, focused `.cpp` modules. The main goals were:
 
-- Re-enabled BYREF argument validation in `semantic_analyzer.hpp` with a context-aware `IsByRefArgumentValid()` that:
-  - Allows string expressions for `BYREF STRING` parameters (temporary `DString`).
-  - Allows arithmetic/unary expressions and non-`_IIF` function returns for `BYREF` parameters in `SUB` calls.
-  - Requires a true lvalue for `BYREF` parameters in `FUNCTION` calls.
-  - Treats array access via `()` as an lvalue.
-- Adjusted a handful of IDE `SUB`/`FUNCTION` signatures to use `BYVAL` for input-only numeric parameters (`QBX64_GetVersionInfo`, `__Tui_InternalPointInRect`, `__Tui_DialogFocusNext`).
-- Added runtime helpers `QBC::qbc_getenv()` and `QBC::qbc_setenv()` plus compiler special cases for `ENVIRON$` / `ENVIRON`.
-- Updated `basic/*.err` expected-error files to the new, correct BASIC source-line reporting.
+- Make each BASIC statement and runtime function live in its own `lib/src/qbx_*.cpp` file.
+- Use Raylib only where it adds value (graphics, base64/codec, compression, logging); rely on standard C/C++20 for everything else.
+- Avoid OS-specific code and assembly in runtime modules.
+- Keep the public `qbx_*.hpp` headers free of Raylib types where possible.
 
 ## Changes Made
 
@@ -43,8 +65,20 @@ This session moved the build from "IDE does not link" to "IDE builds cleanly". T
 - `src/ide/ide_tui.bi`: `__Tui_InternalPointInRect%% (... BYVAL width AS LONG, BYVAL height AS LONG)`.
 - `src/ide/ide_dialog.bi`: `__Tui_DialogFocusNext& (... BYVAL direction AS LONG)`.
 - `src/compiler/code_generator.hpp`: added `ENVIRON$` code generation in `GenCall()` and `ENVIRON` statement handling in `GenCallStmt()`.
-- `lib/src/qbx_legacy.hpp`: added `QBC::qbc_getenv()` and `QBC::qbc_setenv()` environment helpers.
-- `tests/compile_tests/basic/*.err`: refreshed expected error locations to match current compiler output.
+- `lib/src/qbx_console.hpp`: added `Console::CellWidth` / `Console::CellHeight` constants; kept `Console` class API unchanged.
+- `lib/src/qbx_console.cpp`: now only holds `Console` static member definitions.
+- `lib/src/qbx_print.cpp`, `qbx_print_using.cpp`, `qbx_echo.cpp`, `qbx_tab.cpp`, `qbx_spc.cpp`, `qbx_cls.cpp`, `qbx_locate.cpp`, `qbx_width.cpp`, `qbx_input.cpp`: split console statement implementations.
+- `lib/src/qbx_string.cpp`: now only holds the `DString` core (constructors, operators, comparisons, length/data, operator+).
+- `lib/src/qbx_left.cpp`, `qbx_right.cpp`, `qbx_mid.cpp`, `qbx_trim.cpp`, `qbx_case.cpp`, `qbx_chr.cpp`, `qbx_asc.cpp`, `qbx_hex.cpp`, `qbx_str.cpp`, `qbx_val.cpp`, `qbx_instr.cpp`, `qbx_space.cpp`, `qbx_funcscompare.cpp`: per string builtin implementations.
+- `lib/src/qbx_legacy.hpp`: converted `array_check()`, `qbc_getenv()`, `qbc_setenv()` from inline to declarations; their definitions moved to `qbx_array_check.cpp` and `qbx_environ.cpp`. `makefit()` and `qbs_cleanup()` moved to `qbx_makefit.cpp` / `qbx_qbs_cleanup.cpp`.
+- `lib/src/qbx_chdir.cpp`, `qbx_kill.cpp`, `qbx_open.cpp`, `qbx_close.cpp`, `qbx_freefile.cpp`, `qbx_put.cpp`, `qbx_startdir.cpp`: split filesystem functions.
+- `lib/src/qbx_graphics.cpp`: now only owns `Graphics` static members, `Init()`, `Cleanup()`, `IsActive()`, and the `GraphicsInternal` state.
+- `lib/src/qbx_graphics_internal.hpp`: exposes graphics internal state to per-method `.cpp` files without leaking Raylib into `qbx_graphics.hpp`.
+- `lib/src/qbx_screen.cpp`, `qbx_newimage.cpp`, `qbx_freeimage.cpp`, `qbx_dest.cpp`, `qbx_source.cpp`, `qbx_pset.cpp`, `qbx_line.cpp`, `qbx_circle.cpp`, `qbx_cls_graphics.cpp`, `qbx_printtext.cpp`, `qbx_present.cpp`, `qbx_rgb32.cpp`, `qbx_getwidth.cpp`: split graphics methods.
+- `lib/src/qbx_swap.cpp`, `qbx_memnew.cpp`, `qbx_memfree.cpp`, `qbx_memimage.cpp`, `qbx_memget.cpp`, `qbx_memput.cpp`, `qbx_memget_string.cpp`, `qbx_memput_string.cpp`: split memory functions.
+- `lib/src/qbx_end.cpp`, `qbx_evnt.cpp`, `qbx_func__console.cpp`: split system functions.
+- `lib/src/qbx_base64encode.cpp`, `qbx_base64decode.cpp`, `qbx_deflate.cpp`, `qbx_inflate.cpp`: split codec functions.
+- `tests/compile_tests/basic/*.err` and several other `.err` files: refreshed expected error line/column numbers to match the compiler's current output.
 
 ## Test Results
 
@@ -55,14 +89,14 @@ This session moved the build from "IDE does not link" to "IDE builds cleanly". T
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc basic`: PASS.
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc declare_library_header`: PASS.
 - `environ/set_environ`: now compiles and runs; output matches except the expected `Error 5 line 42` for `ENVIRON "NOSEP"`.
-- Full `make test`: still fails; dominated by `qbasic` compile failures and `formatter_tests` output mismatches.
+- Full `make test`: still fails; dominated by `qbasic` compile failures, `paint` parsing failures, and `formatter_tests` output mismatches.
 
 ## Active Issues
 
 ### Immediate Blockers
 
 - **`paint/*` tests**: `LINE`, `CIRCLE`, and `PAINT` use coordinate tuple syntax `(x1,y1)-(x2,y2)` that `ParseLine()`/`ParseExpr()` currently cannot handle; `PAINT` tiling argument parsing also needs work.
-- **`qbasic` suite**: legacy BASIC programs fail compilation, mostly due to missing graphics builtins and unimplemented statements (e.g., `GET`/`PUT` graphics, `LINE`, `CIRCLE`, `DRAW`).
+- **`qbasic` suite**: legacy BASIC programs fail compilation, mostly due to missing `DATE$`/`TIME$`/`INKEY$` builtins, missing graphics statements, and other language gaps.
 - **`formatter_tests`**: the formatter is a passthrough; 1/19 formatter tests currently pass.
 
 ### Medium-Term Targets

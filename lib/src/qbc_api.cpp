@@ -2,8 +2,8 @@
 // This file provides extern "C" wrappers around the C++ functions in
 // src/compiler/qbc_api.hpp so that generated BASIC code can link them directly.
 
-#include "qbx_string.hpp"
 #include "../../src/compiler/qbc_api.hpp"
+#include "qbx_string.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -79,9 +79,11 @@ int32_t qbc_compilefile(QBC::DString &inputPath, QBC::DString &outputPath, QBC::
     return rc;
 }
 
-int32_t qbc_compilefileex(QBC::DString &inputPath, int32_t inputPathLen, QBC::DString &outputPath, int32_t outputPathLen, QBC::DString &errOut, int32_t errOutMax) {
+int32_t qbc_compilefileex(QBC::DString &inputPath, int32_t inputPathLen, QBC::DString &outputPath, int32_t outputPathLen, QBC::DString &errOut,
+                          int32_t errOutMax) {
     std::vector<char> errBuf(static_cast<std::size_t>(errOutMax), '\0');
-    int32_t rc = QBC_CompileFileEx(inputPath.Data(), clampedLength(inputPath, inputPathLen), outputPath.Data(), clampedLength(outputPath, outputPathLen), errBuf.data(), errOutMax);
+    int32_t rc = QBC_CompileFileEx(inputPath.Data(), clampedLength(inputPath, inputPathLen), outputPath.Data(), clampedLength(outputPath, outputPathLen),
+                                   errBuf.data(), errOutMax);
     assignFromBuffer(errOut, errBuf);
     return rc;
 }
@@ -95,7 +97,8 @@ int32_t qbc_readsourcefile(QBC::DString &inputPath, QBC::DString &outText, int32
     return rc;
 }
 
-int32_t qbc_readsourcefileex(QBC::DString &inputPath, int32_t inputPathLen, QBC::DString &outText, int32_t outMax, int32_t &formatOut, QBC::DString &errOut, int32_t errOutMax) {
+int32_t qbc_readsourcefileex(QBC::DString &inputPath, int32_t inputPathLen, QBC::DString &outText, int32_t outMax, int32_t &formatOut, QBC::DString &errOut,
+                             int32_t errOutMax) {
     std::vector<char> outBuf(static_cast<std::size_t>(outMax), '\0');
     std::vector<char> errBuf(static_cast<std::size_t>(errOutMax), '\0');
     int32_t rc = QBC_ReadSourceFileEx(inputPath.Data(), clampedLength(inputPath, inputPathLen), outBuf.data(), outMax, &formatOut, errBuf.data(), errOutMax);

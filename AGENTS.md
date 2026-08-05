@@ -55,6 +55,14 @@ Three-layer structure:
 
 The milestone gate: `./qbc src/qbx64.bas -o qbx64` must compile the IDE itself.
 
+### Runtime source layout
+
+- Every BASIC statement and runtime function lives in its own `lib/src/qbx_*.cpp` file.
+- Class methods are split similarly (e.g. `QBC::Graphics::Line` is in `lib/src/qbx_line.cpp`).
+- Shared class state lives in a core file and, where needed, an internal header. Example: `qbx_graphics.cpp` owns `Graphics` static members and `GraphicsInternal` state; `qbx_graphics_internal.hpp` exposes Raylib resources to the per-method `.cpp` files without leaking them into `qbx_graphics.hpp`.
+- The `Makefile` uses `wildcard lib/src/*.cpp`, so new `qbx_*.cpp` modules are compiled automatically.
+- Raylib is used for graphics, base64/codec, compression, and logging. Standard C/C++20 is used for everything else. Avoid OS-specific code and assembly in runtime modules.
+
 ## What to modify / what not to
 
 - **Modify freely**: `src/`, `lib/src/`, `inc/`, `tests/`, `.github/`, root `Makefile`
@@ -91,5 +99,6 @@ make format-basic  # qbc formatter on src/ inc/
 ## Recent state (check MEMORY.md for latest)
 
 - Compiler pipeline and CLI are functional. `make compiler` and `make runtime` work.
-- `make ide` is a milestone goal — compiling `src/qbx64.bas` with `qbc` is not yet stable.
+- `make ide` is now passing — `./qbc src/qbx64.bas -o qbx64` compiles the IDE.
+- Runtime library (`lib/src/`) has been reorganized into per-function / per-statement `.cpp` modules.
 - See `MEMORY.md` for current blockers and low-hanging fruit.

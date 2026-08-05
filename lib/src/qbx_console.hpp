@@ -154,6 +154,9 @@ namespace QBC {
         static void *inputVariableOffsets[256];
 
       private:
+        static constexpr int32_t CellWidth = 8;
+        static constexpr int32_t CellHeight = 16;
+
         static int32_t textCursorX;
         static int32_t textCursorY;
         static int32_t textCursorCol;
