@@ -13,6 +13,7 @@ namespace QBC {
     namespace GraphicsInternal {
 
         std::vector<Image> g_images;
+        std::vector<int32_t> g_imageModes;
         std::vector<Texture2D> g_textures;
         RenderTexture2D g_screenTarget{};
 
@@ -39,6 +40,13 @@ namespace QBC {
         if (!m_active)
             return;
         UnloadRenderTexture(GraphicsInternal::g_screenTarget);
+        for (Image &img : GraphicsInternal::g_images) {
+            if (img.data != nullptr) {
+                UnloadImage(img);
+            }
+        }
+        GraphicsInternal::g_images.clear();
+        GraphicsInternal::g_imageModes.clear();
         CloseWindow();
         m_active = false;
     }

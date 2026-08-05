@@ -2,7 +2,7 @@
 
 Short-term context and actionable items for the QBX64 project. This file is updated whenever a major analysis or planning pass is done.
 
-Last updated: 2026-08-05
+Last updated: 2026-08-06
 
 ## Current Snapshot (agent audit)
 
@@ -12,6 +12,7 @@ Last updated: 2026-08-05
 - The `basic` compile-test category passes in full.
 - The `declare_library_header` compile-test category passes in full.
 - `environ/set_environ` now compiles and runs; runtime `ENVIRON`/`ENVIRON$` support is wired up.
+- The `paint/*` compile-test category passes in full.
 - The `qbasic` and `formatter` test suites still fail for unrelated reasons.
 
 ## Runtime Library Layout (new convention)
@@ -44,8 +45,8 @@ Every BASIC statement or runtime function now has its own source file under `lib
 2. ~~Resolve `DECLARE LIBRARY` API-linking and header-include ambiguity~~ — done; `declare_library_header` tests pass.
 3. ~~Re-enable/complete `IsByRefArgumentValid` and get `make ide` building~~ — done.
 4. ~~Reorganize runtime library into per-function/per-statement `.cpp` files~~ — done.
-5. Investigate and fix the `environ/set_environ` runtime output mismatch (currently missing the expected `Error 5` for `ENVIRON "NOSEP"`).
-6. Triage `paint/*` compilation errors: `LINE (x1,y1)-(x2,y2), ...`, `CIRCLE`, and `PAINT` statement coordinate tuple syntax is not parsed.
+5. ~~Investigate and fix the `environ/set_environ` runtime output mismatch~~ — done.
+6. ~~Triage `paint/*` compilation errors: `LINE (x1,y1)-(x2,y2), ...`, `CIRCLE`, and `PAINT` statement coordinate tuple syntax is not parsed~~ — done; all `paint/*` compile and pass image comparison.
 7. Triage `qbasic` legacy compilation failures (missing `DATE$`/`TIME$`/`INKEY$`, graphics statements, etc.).
 8. Implement the real BASIC formatter or decide how to handle `formatter_tests`.
 
@@ -83,6 +84,7 @@ This session reorganized the QBX64 runtime into small, focused `.cpp` modules. T
 - `lib/src/qbx_string.cpp`: now only holds the `DString` core (constructors, operators, comparisons, length/data, operator+).
 - `lib/src/qbx_left.cpp`, `qbx_right.cpp`, `qbx_mid.cpp`, `qbx_trim.cpp`, `qbx_case.cpp`, `qbx_chr.cpp`, `qbx_asc.cpp`, `qbx_hex.cpp`, `qbx_str.cpp`, `qbx_val.cpp`, `qbx_instr.cpp`, `qbx_space.cpp`, `qbx_funcscompare.cpp`: per string builtin implementations.
 - `lib/src/qbx_legacy.hpp`: converted `array_check()`, `qbc_getenv()`, `qbc_setenv()` from inline to declarations; their definitions moved to `qbx_array_check.cpp` and `qbx_environ.cpp`. `makefit()` and `qbs_cleanup()` moved to `qbx_makefit.cpp` / `qbx_qbs_cleanup.cpp`.
+- `lib/src/qbx_environ.cpp`: `qbc_setenv()` now validates the `ENVIRON` argument: it raises `QBC::Error::IllegalFunctionCall` when there is no `=` or space separator, and unsets the variable when the value is empty.
 - `lib/src/qbx_chdir.cpp`, `qbx_kill.cpp`, `qbx_open.cpp`, `qbx_close.cpp`, `qbx_freefile.cpp`, `qbx_put.cpp`, `qbx_startdir.cpp`: split filesystem functions.
 - `lib/src/qbx_graphics.cpp`: now only owns `Graphics` static members, `Init()`, `Cleanup()`, `IsActive()`, and the `GraphicsInternal` state.
 - `lib/src/qbx_graphics_internal.hpp`: exposes graphics internal state to per-method `.cpp` files without leaking Raylib into `qbx_graphics.hpp`.
@@ -91,6 +93,13 @@ This session reorganized the QBX64 runtime into small, focused `.cpp` modules. T
 - `lib/src/qbx_end.cpp`, `qbx_evnt.cpp`, `qbx_func__console.cpp`: split system functions.
 - `lib/src/qbx_base64encode.cpp`, `qbx_base64decode.cpp`, `qbx_deflate.cpp`, `qbx_inflate.cpp`: split codec functions.
 - `tests/compile_tests/basic/*.err` and several other `.err` files: refreshed expected error line/column numbers to match the compiler's current output.
+- `lib/src/qbx_graphics_internal.hpp`: added `g_imageModes` vector and `GetMode()` helper to track `_NEWIMAGE` screen/mode per image.
+- `lib/src/qbx_newimage.cpp`: stores the requested mode (bpp) in `g_imageModes` and suppresses Raylib INFO logging.
+- `lib/src/qbx_freeimage.cpp`: resets the freed image's mode entry.
+- `lib/src/qbx_loadimage.cpp`: suppresses Raylib INFO logging while loading images.
+- `lib/src/qbx_line.cpp`: fixed `BF` (filled box) flag handling so `LINE (x1,y1)-(x2,y2), color, BF` fills the rectangle.
+- `lib/src/qbx_circle.cpp`: rewrote `CIRCLE` outline rendering to match QB64-PE's aspect-correct rotation algorithm for default screen modes.
+- `lib/src/qbx_paint.cpp`: implemented `PAINT` with `DString` tile fills, including bit-plane tile color lookup for 4bpp modes and correct boundary semantics (border color or starting color).
 
 ## Test Results
 
@@ -100,14 +109,16 @@ This session reorganized the QBX64 runtime into small, focused `.cpp` modules. T
 - `make runtime`: PASS.
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc basic`: PASS.
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc declare_library_header`: PASS.
-- `environ/set_environ`: now compiles and runs; output matches except the expected `Error 5 line 42` for `ENVIRON "NOSEP"`.
-- Full `make test`: still fails; dominated by `qbasic` compile failures, `paint` parsing failures, and `formatter_tests` output mismatches.
+- `./tests/assert.sh ./tests/compile_tests.sh ./qbc environ`: PASS (including `ENVIRON "NOSEP"` raising `Error 5 line 42`).
+- `./tests/assert.sh ./tests/compile_tests.sh ./qbc paint`: PASS (all six `paint/*` image comparison tests now succeed).
+- Full `make test`: still fails; remaining failures are `qbasic` compile failures, `midi` tests, and `formatter_tests` output mismatches.
 
 ## Active Issues
 
 ### Immediate Blockers
 
-- **`paint/*` tests**: `LINE`, `CIRCLE`, and `PAINT` use coordinate tuple syntax `(x1,y1)-(x2,y2)` that `ParseLine()`/`ParseExpr()` currently cannot handle; `PAINT` tiling argument parsing also needs work.
+- ~~**`environ/set_environ`**: missing `Error 5 line 42` for `ENVIRON "NOSEP"`~~ — fixed. `qbc_setenv` now raises `IllegalFunctionCall` when the argument has no `=` or space separator, and the generated `ON ERROR GOTO` dispatch routes to the handler.
+- ~~**`paint/*` tests**: `LINE`, `CIRCLE`, and `PAINT` use coordinate tuple syntax `(x1,y1)-(x2,y2)` that `ParseLine()`/`ParseExpr()` currently cannot handle; `PAINT` tiling argument parsing also needs work~~ — fixed.
 - **`qbasic` suite**: legacy BASIC programs fail compilation, mostly due to missing `DATE$`/`TIME$`/`INKEY$` builtins, missing graphics statements, and other language gaps.
 - **`formatter_tests`**: the formatter is a passthrough; 1/19 formatter tests currently pass.
 

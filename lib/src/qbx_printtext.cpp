@@ -9,7 +9,7 @@ namespace QBC {
         if (!m_active || !text)
             return;
         BeginTextureMode(GraphicsInternal::g_screenTarget);
-        DrawText(text, x, y, 16, GetColor(color));
+        DrawText(text, x, y, 16, GetQbcColor(color));
         EndTextureMode();
     }
 

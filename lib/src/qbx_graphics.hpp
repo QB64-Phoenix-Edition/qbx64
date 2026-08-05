@@ -22,8 +22,14 @@ namespace QBC {
         static void Line(float x1, float y1, float x2, float y2, uint32_t color, int32_t style = 0, uint32_t pattern = 0, int32_t flags = 0);
         static void Circle(double x, double y, double r, uint32_t color, double start = 0, double end = 6.283185307179586, double aspect = 1.0,
                            int32_t flags = 0);
+        static void Paint(float x, float y, uint32_t fillColor, uint32_t borderColor);
+        static void Paint(float x, float y, const DString &tile, uint32_t borderColor);
         static void PrintText(const char *text, int32_t x, int32_t y, uint32_t color = 0xFFFFFFFF);
         static void Present();
+
+        static int32_t LoadImage(const char *filename, int32_t mode = 32);
+        static void PutImage(int32_t sourceHandle, int32_t destHandle);
+        static int32_t Point(int32_t x, int32_t y);
 
         // Color
         static uint32_t RGB32(int32_t r, int32_t g, int32_t b, int32_t a = 255);

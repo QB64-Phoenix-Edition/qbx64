@@ -11,18 +11,35 @@ namespace QBC {
     }
 
     void qbc_setenv(const std::string &expr) {
+        if (expr.empty()) {
+            return;
+        }
+
         std::size_t sep = expr.find('=');
         if (sep == std::string::npos) {
             sep = expr.find(' ');
         }
-        std::string name = expr.substr(0, sep);
-        std::string value;
-        if (sep != std::string::npos) {
-            value = expr.substr(sep + 1);
-        }
-        if (name.empty()) {
+        if (sep == std::string::npos) {
+            sub_error(static_cast<int32_t>(Error::IllegalFunctionCall));
             return;
         }
+
+        std::string name = expr.substr(0, sep);
+        std::string value = expr.substr(sep + 1);
+        if (name.empty()) {
+            sub_error(static_cast<int32_t>(Error::IllegalFunctionCall));
+            return;
+        }
+
+        if (value.empty()) {
+#if defined(_WIN32)
+            _putenv_s(name.c_str(), "");
+#else
+            unsetenv(name.c_str());
+#endif
+            return;
+        }
+
 #if defined(_WIN32)
         _putenv_s(name.c_str(), value.c_str());
 #else

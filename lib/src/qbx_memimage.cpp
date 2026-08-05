@@ -1,3 +1,5 @@
+#include "qbx_graphics.hpp"
+#include "qbx_graphics_internal.hpp"
 #include "qbx_memory.hpp"
 
 #include "../raylib/include/raylib.h"
@@ -9,12 +11,17 @@
 namespace QBC {
 
     type_mem_block func__memimage(int32_t handle, int32_t flags) {
-        TraceLog(LOG_INFO, "Runtime: func__memimage(%d, %d)", handle, flags);
-        std::size_t size = 1280 * 720 * 4;
+        (void)flags;
+        Image &img = GraphicsInternal::GetImage(handle);
+        if (img.data == nullptr || img.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 || img.width <= 0 || img.height <= 0) {
+            return {0, 0, 0, 0};
+        }
+        std::size_t size = static_cast<std::size_t>(img.width) * img.height * 4;
         void *ptr = std::malloc(size);
-        if (ptr)
-            std::memset(ptr, 0, size);
-        return {reinterpret_cast<intptr_t>(ptr), static_cast<int64_t>(size), 0, 1};
+        if (ptr) {
+            std::memcpy(ptr, img.data, size);
+        }
+        return {reinterpret_cast<intptr_t>(ptr), static_cast<int64_t>(size), 0, 4};
     }
 
 } // namespace QBC

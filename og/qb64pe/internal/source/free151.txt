@@ -1,0 +1,6 @@
+if(oldstr4473){
+if(oldstr4473->fixed)qbs_set(oldstr4473,_FUNC_ESCAPESTRING_STRING_S);
+qbs_free(_FUNC_ESCAPESTRING_STRING_S);
+}
+qbs_free(_FUNC_ESCAPESTRING_STRING_ELE);
+qbs_free(_FUNC_ESCAPESTRING_STRING_O);

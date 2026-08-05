@@ -91,6 +91,10 @@ namespace QBC {
         void AnalyzeAssign(AssignStmt &assign);
         void AnalyzeCallStmt(CallStmt &call);
         void AnalyzeGetPut(GetPutStmt &gp);
+        void AnalyzeGraphicsLine(LineStmt &line);
+        void AnalyzeCircle(CircleStmt &circle);
+        void AnalyzePaint(PaintStmt &paint);
+        void AnalyzePset(PsetStmt &pset);
         void AnalyzeData(DataStmt &data);
         void AnalyzeRead(ReadStmt &read);
         void AnalyzeCommon(CommonStmt &common);
@@ -319,6 +323,14 @@ namespace QBC {
             AnalyzeInput(*input);
         } else if (auto *eraseStmt = dynamic_cast<EraseStmt *>(&stmt)) {
             AnalyzeErase(*eraseStmt);
+        } else if (auto *lineStmt = dynamic_cast<LineStmt *>(&stmt)) {
+            AnalyzeGraphicsLine(*lineStmt);
+        } else if (auto *circleStmt = dynamic_cast<CircleStmt *>(&stmt)) {
+            AnalyzeCircle(*circleStmt);
+        } else if (auto *paintStmt = dynamic_cast<PaintStmt *>(&stmt)) {
+            AnalyzePaint(*paintStmt);
+        } else if (auto *psetStmt = dynamic_cast<PsetStmt *>(&stmt)) {
+            AnalyzePset(*psetStmt);
         }
     }
 
@@ -1137,6 +1149,73 @@ namespace QBC {
 
     inline void SemanticAnalyzer::AnalyzeGetPut(GetPutStmt &) {}
 
+    inline void SemanticAnalyzer::AnalyzeGraphicsLine(LineStmt &line) {
+        auto analyzeCoord = [this](Coordinate &coord) {
+            if (coord.x) {
+                AnalyzeExpr(*coord.x);
+            }
+            if (coord.y) {
+                AnalyzeExpr(*coord.y);
+            }
+        };
+        analyzeCoord(line.start);
+        analyzeCoord(line.end);
+        if (line.color) {
+            AnalyzeExpr(*line.color);
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeCircle(CircleStmt &circle) {
+        if (circle.center.x) {
+            AnalyzeExpr(*circle.center.x);
+        }
+        if (circle.center.y) {
+            AnalyzeExpr(*circle.center.y);
+        }
+        if (circle.radius) {
+            AnalyzeExpr(*circle.radius);
+        }
+        if (circle.color) {
+            AnalyzeExpr(*circle.color);
+        }
+        if (circle.startAngle) {
+            AnalyzeExpr(*circle.startAngle);
+        }
+        if (circle.endAngle) {
+            AnalyzeExpr(*circle.endAngle);
+        }
+        if (circle.aspect) {
+            AnalyzeExpr(*circle.aspect);
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzePaint(PaintStmt &paint) {
+        if (paint.center.x) {
+            AnalyzeExpr(*paint.center.x);
+        }
+        if (paint.center.y) {
+            AnalyzeExpr(*paint.center.y);
+        }
+        if (paint.fill) {
+            AnalyzeExpr(*paint.fill);
+        }
+        if (paint.border) {
+            AnalyzeExpr(*paint.border);
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzePset(PsetStmt &pset) {
+        if (pset.point.x) {
+            AnalyzeExpr(*pset.point.x);
+        }
+        if (pset.point.y) {
+            AnalyzeExpr(*pset.point.y);
+        }
+        if (pset.color) {
+            AnalyzeExpr(*pset.color);
+        }
+    }
+
     inline void SemanticAnalyzer::AnalyzeData(DataStmt &) {}
 
     inline void SemanticAnalyzer::AnalyzeRead(ReadStmt &) {}
@@ -1168,6 +1247,8 @@ namespace QBC {
                 AnalyzeExpr(*cast->inner);
             }
             cast->type = types.Intern(cast->targetType);
+        } else if (auto *typeLit = dynamic_cast<TypeLiteralExpr *>(&expr)) {
+            typeLit->type = types.Intern(typeLit->typeValue);
         }
     }
 
@@ -1325,6 +1406,29 @@ namespace QBC {
             return;
         }
 
+        if (upper == "_MEMIMAGE") {
+            for (ExprPtr &arg : call.args) {
+                if (arg) {
+                    AnalyzeExpr(*arg);
+                }
+            }
+            call.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Mem);
+            return;
+        }
+
+        if (upper == "_MEMGET" && call.args.size() == 3) {
+            if (auto *typeLit = dynamic_cast<TypeLiteralExpr *>(call.args[2].get())) {
+                if (call.args[0]) {
+                    AnalyzeExpr(*call.args[0]);
+                }
+                if (call.args[1]) {
+                    AnalyzeExpr(*call.args[1]);
+                }
+                call.type = types.Intern(typeLit->typeValue);
+                return;
+            }
+        }
+
         Symbol *symbol = symbols.LookupSubOrFunction(call.name);
 
         for (size_t i = 0; i < call.args.size(); ++i) {
@@ -1453,7 +1557,7 @@ namespace QBC {
             upper == "STRING$" || upper == "STRING" || upper == "HEX$" || upper == "HEX" || upper == "MID$" || upper == "MID" || upper == "LTRIM$" ||
             upper == "RTRIM$" || upper == "COMMAND$" || upper == "COMMAND" || upper == "ENVIRON$" || upper == "_EMBEDDED$" || upper == "_READFILE" ||
             upper == "_FILES" || upper == "_FILES$" || upper == "_INCLERRORFILE$" || upper == "_ERRORFILE$" || upper == "_ERRORMESSAGE$" ||
-            upper == "_ERROR$") {
+            upper == "_ERROR$" || upper == "MKI$" || upper == "MKL$" || upper == "MKS$" || upper == "MKD$" || upper == "MKSMBF$" || upper == "MKDMBF$") {
             return BuiltinType::String();
         }
 
@@ -1469,9 +1573,11 @@ namespace QBC {
         if (upper == "_RGBA32") {
             return BuiltinType::UnsignedLong();
         }
-        if (upper == "ASC" || upper == "INSTR" || upper == "INSTR$" || upper == "_RGB32" || upper == "_NEWIMAGE" || upper == "_DEST" || upper == "_SOURCE" ||
-            upper == "_FREEIMAGE" || upper == "SCREEN" || upper == "_OPENHOST" || upper == "_OPENCLIENT" || upper == "_KEYDOWN" || upper == "_MOUSEBUTTON" ||
-            upper == "CLNG" || upper == "ERR" || upper == "ERL" || upper == "_ERRORLINE" || upper == "_INCLERRORLINE" || upper == "FREEFILE") {
+        if (upper == "ASC" || upper == "INSTR" || upper == "INSTR$" || upper == "_RGB32" || upper == "_RGBA32" || upper == "_NEWIMAGE" || upper == "_DEST" ||
+            upper == "_SOURCE" || upper == "_FREEIMAGE" || upper == "SCREEN" || upper == "_OPENHOST" || upper == "_OPENCLIENT" || upper == "_KEYDOWN" ||
+            upper == "_MOUSEBUTTON" || upper == "CLNG" || upper == "ERR" || upper == "ERL" || upper == "_ERRORLINE" || upper == "_INCLERRORLINE" ||
+            upper == "FREEFILE" || upper == "_WIDTH" || upper == "_HEIGHT" || upper == "_PIXELSIZE" || upper == "POINT" || upper == "_RED32" ||
+            upper == "_GREEN32" || upper == "_BLUE32" || upper == "_ALPHA32" || upper == "_PALETTECOLOR" || upper == "_LOADIMAGE") {
             return BuiltinType::Long();
         }
         if (upper == "LOF") {

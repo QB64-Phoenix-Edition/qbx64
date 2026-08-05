@@ -1,0 +1,4 @@
+if(oldstr4692){
+if(oldstr4692->fixed)qbs_set(oldstr4692,_SUB_CLEARBUFFERS_STRING_SBNAME);
+qbs_free(_SUB_CLEARBUFFERS_STRING_SBNAME);
+}

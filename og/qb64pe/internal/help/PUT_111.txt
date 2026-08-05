@@ -1,0 +1,140 @@
+{{QBDLDATE:07-28-2026}}
+{{QBDLTIME:22:52:14}}
+The '''PUT #''' file or port statement writes data to a specific byte or record position.
+
+
+{{PageSyntax}}
+: [[PUT #]]{{Parameter|fileNumber&}}, [{{Parameter|position}}][, {{{Parameter|holdingVariable}}|{{Parameter|holdingArray()}}}]
+
+
+{{PageDescription}}
+* {{Parameter|fileNumber&}} is the number used in the [[OPEN]] statement.
+* The [[INTEGER]] or [[LONG]] file byte {{Parameter|position}} in a [[BINARY]] file or the record {{Parameter|position}} in a [[RANDOM]] file '''must be greater than zero'''.
+* The file byte or record {{Parameter|position}} can be omitted if the [[PUT]] or [[GET]] is consecutive or when creating new file data sequentially.
+* The {{Parameter|holdingVariable}} [[TYPE]] determines byte size and the next byte position in the file when the {{Parameter|position}} is ommitted.
+** '''PUT #''' can handle fixed size [[TYPE]]s only, if a given [[TYPE]] contains variable length [[STRING]] elements, then you get a syntax error.
+* The first byte or record position is 1. This may require adding one to an offset value when documentation uses that position as 0.
+* Both the file {{Parameter|position}} and {{Parameter|holdingVariable}}(and comma) can be omitted when using a [[FIELD]] definition.
+* If a [[LEN]] = record length statement is omitted in an [[OPEN]] FOR [[RANDOM]] statement the record size defaults to 128 bytes!
+* '''Warning: Not designating a PUT position can overwrite previous file data based on the current file {{Parameter|position}}!'''
+* When using a numeric {{Parameter|holdingVariable}}, values do NOT require conversion using [[MKI$]], [[MKL$]], [[MKS$]] or [[MKD$]].
+* '''QB64''' can load [[Arrays|array]] data directly(brackets required) to a [[BINARY]] file using one PUT to a [[BINARY]] file: {{InlineCode}}{{Cl|PUT}} #1, , array(){{InlineCodeEnd}}
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''all'''
+File:Qbpe.png|'''all'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+* Since arrays in [[TYPE]]s were implemented in '''QB64-PE v4.5.0''', this statement was adapted to properly handle it (see Example 3).
+
+
+{{PageExamples}}
+;Example 1: Using a [[TYPE]] record variable(Contact) to enter a new [[RANDOM]] record to a file.
+{{CodeStart}}
+{{Cl|TYPE}} ContactType
+    first {{Cl|AS}} {{Cl|STRING}} * {{Text|10|#F580B1}}
+    last {{Cl|AS}} {{Cl|STRING}} * {{Text|20|#F580B1}}
+    age {{Cl|AS}} {{Cl|INTEGER}}
+{{Cl|END TYPE}}
+{{Cl|DIM}} Contact {{Cl|AS}} ContactType
+
+{{Cl|INPUT}} {{Text|<nowiki>"Enter a first name: "</nowiki>|#FFB100}}, Contact.first
+{{Cl|INPUT}} {{Text|<nowiki>"Enter a last name: "</nowiki>|#FFB100}}, Contact.last
+{{Cl|INPUT}} {{Text|<nowiki>"Enter an age: "</nowiki>|#FFB100}}, Contact.age
+
+{{Cl|OPEN}} {{Text|<nowiki>"Record.lst"</nowiki>|#FFB100}} {{Cl|OPEN#File_Access_Modes|FOR}} {{Cl|OPEN#File_Access_Modes|RANDOM}} {{Cl|OPEN|AS}} #1 {{Cl|OPEN|LEN}} = {{Cl|LEN}}(Contact)
+NumRecords% = {{Cl|LOF}}({{Text|1|#F580B1}}) \ {{Cl|LEN}}(Contact)
+{{Cl|PRINT}} NumRecords%; {{Text|<nowiki>"previous records"</nowiki>|#FFB100}}
+
+{{Cl|PUT}} #1, NumRecords% + {{Text|1|#F580B1}}, Contact {{Text|<nowiki>' add a new record TYPE record value</nowiki>|#919191}}
+{{Cl|CLOSE}} #1
+{{CodeEnd}}
+
+----
+
+;Example 2: Placing the contents of a numerical array into a [[BINARY]] file. You may want to put the array size at the beginning too.
+{{CodeStart}}
+{{Cl|DIM}} {{Cl|SHARED}} array({{Text|100|#F580B1}}) {{Cl|AS}} {{Cl|INTEGER}}
+
+{{Cl|FOR}} i = {{Text|1|#F580B1}} {{Cl|TO}} {{Text|100|#F580B1}}
+    array(i) = i
+{{Cl|NEXT}}
+{{Text|PrintArray|#55FF55}} {{Text|<nowiki>'display array contents</nowiki>|#919191}}
+
+{{Cl|OPEN}} {{Text|<nowiki>"BINFILE.BIN"</nowiki>|#FFB100}} {{Cl|OPEN#File_Access_Modes|FOR}} {{Cl|OPEN#File_Access_Modes|BINARY}} {{Cl|OPEN|AS}} #1
+
+{{Cl|PUT}} #1, , array()
+
+{{Cl|ERASE}} array {{Text|<nowiki>'clear element values from array and display empty</nowiki>|#919191}}
+{{Text|PrintArray|#55FF55}}
+{{Cl|CLOSE}} #1
+
+{{Cl|OPEN}} {{Text|<nowiki>"BINFILE.BIN"</nowiki>|#FFB100}} {{Cl|OPEN#File_Access_Modes|FOR}} {{Cl|OPEN#File_Access_Modes|BINARY}} {{Cl|OPEN|AS}} #2
+{{Cl|GET}} #2, , array()
+{{Cl|CLOSE}} #2
+{{Text|PrintArray|#55FF55}} {{Text|<nowiki>'display array after transfer from file</nowiki>|#919191}}
+
+{{Cl|END}}
+
+{{Cl|SUB}} {{Text|PrintArray|#55FF55}}
+    {{Cl|FOR}} i = {{Text|1|#F580B1}} {{Cl|TO}} {{Text|100|#F580B1}}
+        {{Cl|PRINT}} array(i);
+    {{Cl|NEXT}}
+    {{Cl|PRINT}} {{Text|<nowiki>"done"</nowiki>|#FFB100}}
+    {{Cl|PRINT}}
+{{Cl|END SUB}}
+{{CodeEnd}}
+
+----
+
+;Example 3: Placing the contents of a nested numerical array into a [[BINARY]] file. You may want to put the array size at the beginning too.
+{{CodeStart}}
+{{Cl|TYPE}} test
+    aaa({{Text|2|#F580B1}}) {{Cl|AS}} {{Cl|DOUBLE}}
+{{Cl|END TYPE}}
+
+{{Cl|DIM}} a({{Text|1|#F580B1}}) {{Cl|AS}} test
+{{Cl|PRINT}} {{Text|<nowiki>"Generating values..."</nowiki>|#FFB100}}
+{{Cl|FOR}} y = {{Text|0|#F580B1}} {{Cl|TO}} {{Text|1|#F580B1}}
+    {{Cl|FOR}} x = {{Text|0|#F580B1}} {{Cl|TO}} {{Text|2|#F580B1}}
+        a(y).aaa(x) = (x + {{Text|1|#F580B1}}) * (y + {{Text|1|#F580B1}})
+        {{Cl|PRINT}} (x + {{Text|1|#F580B1}}) * (y + {{Text|1|#F580B1}});
+{{Cl|NEXT}} x, y
+{{Cl|PRINT}}
+{{Cl|OPEN}} {{Text|<nowiki>"s_test.dat"</nowiki>|#FFB100}} {{Cl|OPEN#File_Access_Modes|FOR}} {{Cl|OPEN#File_Access_Modes|BINARY}} {{Cl|OPEN|AS}} #1
+{{Cl|PRINT}}
+{{Cl|PRINT}} {{Text|<nowiki>"Saving nested array content to file s_test.dat"</nowiki>|#FFB100}}
+{{Cl|PUT}} #1, , a()
+{{Cl|CLOSE}} #1
+
+{{Cl|ERASE}} a {{Text|<nowiki>'delete content for a() and all nested arrays in a (see ERASE for more info)</nowiki>|#919191}}
+
+{{Cl|PRINT}}
+{{Cl|PRINT}} {{Text|<nowiki>"Reading saved content..."</nowiki>|#FFB100}}
+{{Cl|OPEN}} {{Text|<nowiki>"s_test.dat"</nowiki>|#FFB100}} {{Cl|OPEN#File_Access_Modes|FOR}} {{Cl|OPEN#File_Access_Modes|BINARY}} {{Cl|OPEN|AS}} #1
+{{Cl|GET}} #1, , a()
+{{Cl|CLOSE}} #1
+
+{{Cl|FOR}} y = {{Text|0|#F580B1}} {{Cl|TO}} {{Text|1|#F580B1}}
+    {{Cl|FOR}} x = {{Text|0|#F580B1}} {{Cl|TO}} {{Text|2|#F580B1}}
+        {{Cl|PRINT}} a(y).aaa(x);
+    {{Cl|NEXT}} x
+{{Cl|NEXT}} y
+{{CodeEnd}}
+
+
+{{PageSeeAlso}}
+* [[GET|GET #]], [[SEEK]], [[SEEK (function)]]
+* [[INPUT (file statement)|INPUT #]], [[GET (TCP/IP statement)]]
+* [[FIELD]], [[RANDOM]], [[BINARY]]
+* [[LEN]], [[LOF]], [[EOF]]
+
+
+{{PageNavigation}}

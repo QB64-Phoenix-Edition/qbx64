@@ -1,0 +1,4 @@
+INCL: /home/samuel_gomes/source/repos/a740g/qbx64/og/qb64pe/internal/support/include/beforefirstline.bi
+INCL: /home/samuel_gomes/source/repos/a740g/qbx64/og/qb64pe/internal/support/include/aftermain.bas
+INCL: /home/samuel_gomes/source/repos/a740g/qbx64/og/qb64pe/internal/support/vwatch/vwatch_stub.bm
+INCL: /home/samuel_gomes/source/repos/a740g/qbx64/og/qb64pe/internal/support/include/afterlastline.bm

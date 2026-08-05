@@ -7,11 +7,11 @@ namespace QBC {
 
     void Graphics::PSet(float x, float y, uint32_t color, int32_t flags) {
         (void)flags;
-        if (!m_active)
+        Image &img = GraphicsInternal::GetImage(m_destHandle);
+        if (img.data == nullptr) {
             return;
-        BeginTextureMode(GraphicsInternal::g_screenTarget);
-        DrawPixel(static_cast<int32_t>(x), static_cast<int32_t>(y), GetColor(color));
-        EndTextureMode();
+        }
+        ImageDrawPixel(&img, static_cast<int32_t>(x), static_cast<int32_t>(y), GetQbcColor(color));
     }
 
 } // namespace QBC

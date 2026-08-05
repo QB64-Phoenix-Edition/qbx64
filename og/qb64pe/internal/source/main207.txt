@@ -1,0 +1,113 @@
+void SUB_FINDINNERPARENS(qbs*_SUB_FINDINNERPARENS_STRING_EXP,int32*_SUB_FINDINNERPARENS_LONG_STARTPAREN,int32*_SUB_FINDINNERPARENS_LONG_ENDPAREN){
+qbs *tqbs;
+ptrszint tmp_long;
+int32 tmp_fileno;
+uint32 qbs_tmp_base=qbs_tmp_list_nexti;
+uint8 *tmp_mem_static_pointer=mem_static_pointer;
+uint32 tmp_cmem_sp=cmem_sp;
+#include "data207.txt"
+mem_lock *sf_mem_lock;
+new_mem_lock();
+sf_mem_lock=mem_lock_tmp;
+sf_mem_lock->type=3;
+libqb_check_stack();
+if (is_error_pending()) goto exit_subfunc;
+do{
+*_SUB_FINDINNERPARENS_LONG_STARTPAREN= 0 ;
+if(!qbevent)break;evnt(28169,76,"const_eval.bas");}while(r);
+do{
+*_SUB_FINDINNERPARENS_LONG_ENDPAREN= 0 ;
+if(!qbevent)break;evnt(28169,77,"const_eval.bas");}while(r);
+do{
+*_SUB_FINDINNERPARENS_LONG_STRINDEX= 0 ;
+if(!qbevent)break;evnt(28169,79,"const_eval.bas");}while(r);
+do{
+*_SUB_FINDINNERPARENS_LONG_PAREN= 0 ;
+if(!qbevent)break;evnt(28169,80,"const_eval.bas");}while(r);
+S_39134:;
+do{
+if(qbevent){evnt(28169,81,"const_eval.bas");if(r)goto S_39134;}
+do{
+qbs_set(_SUB_FINDINNERPARENS_STRING_ELE,FUNC_GETNEXTELEMENT(_SUB_FINDINNERPARENS_STRING_EXP,_SUB_FINDINNERPARENS_LONG_PAREN,_SUB_FINDINNERPARENS_LONG_STRINDEX));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(28169,82,"const_eval.bas");}while(r);
+S_39136:;
+if ((-(*_SUB_FINDINNERPARENS_LONG_PAREN== -1 ))||is_error_pending()){
+if(qbevent){evnt(28169,84,"const_eval.bas");if(r)goto S_39136;}
+do{
+goto exit_subfunc;
+if(!qbevent)break;evnt(28169,84,"const_eval.bas");}while(r);
+}
+S_39139:;
+if ((qbs_cleanup(qbs_tmp_base,qbs_equal(_SUB_FINDINNERPARENS_STRING_ELE,qbs_new_txt_len(")",1))))||is_error_pending()){
+if(qbevent){evnt(28169,85,"const_eval.bas");if(r)goto S_39139;}
+do{
+*_SUB_FINDINNERPARENS_LONG_ENDPAREN=*_SUB_FINDINNERPARENS_LONG_PAREN;
+if(!qbevent)break;evnt(28169,85,"const_eval.bas");}while(r);
+do{
+goto dl_exit_4712;
+if(!qbevent)break;evnt(28169,85,"const_eval.bas");}while(r);
+}
+S_39143:;
+if ((-(*_SUB_FINDINNERPARENS_LONG_PAREN> 1000 ))||is_error_pending()){
+if(qbevent){evnt(28169,86,"const_eval.bas");if(r)goto S_39143;}
+do{
+goto exit_subfunc;
+if(!qbevent)break;evnt(28169,86,"const_eval.bas");}while(r);
+}
+dl_continue_4712:;
+}while(1);
+dl_exit_4712:;
+do{
+*_SUB_FINDINNERPARENS_LONG_STRINDEX= 0 ;
+if(!qbevent)break;evnt(28169,89,"const_eval.bas");}while(r);
+do{
+*_SUB_FINDINNERPARENS_LONG_PAREN= 0 ;
+if(!qbevent)break;evnt(28169,90,"const_eval.bas");}while(r);
+S_39149:;
+do{
+if(qbevent){evnt(28169,91,"const_eval.bas");if(r)goto S_39149;}
+do{
+qbs_set(_SUB_FINDINNERPARENS_STRING_ELE,FUNC_GETPREVELEMENT(_SUB_FINDINNERPARENS_STRING_EXP,_SUB_FINDINNERPARENS_LONG_PAREN,_SUB_FINDINNERPARENS_LONG_STRINDEX));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(28169,92,"const_eval.bas");}while(r);
+S_39151:;
+if ((-(*_SUB_FINDINNERPARENS_LONG_PAREN>*_SUB_FINDINNERPARENS_LONG_ENDPAREN))||is_error_pending()){
+if(qbevent){evnt(28169,95,"const_eval.bas");if(r)goto S_39151;}
+do{
+goto dl_continue_4713;
+if(!qbevent)break;evnt(28169,95,"const_eval.bas");}while(r);
+}
+S_39154:;
+if ((-(*_SUB_FINDINNERPARENS_LONG_PAREN== -1 ))||is_error_pending()){
+if(qbevent){evnt(28169,97,"const_eval.bas");if(r)goto S_39154;}
+do{
+goto exit_subfunc;
+if(!qbevent)break;evnt(28169,97,"const_eval.bas");}while(r);
+}
+S_39157:;
+if ((qbs_cleanup(qbs_tmp_base,qbs_equal(_SUB_FINDINNERPARENS_STRING_ELE,qbs_new_txt_len("(",1))))||is_error_pending()){
+if(qbevent){evnt(28169,98,"const_eval.bas");if(r)goto S_39157;}
+do{
+*_SUB_FINDINNERPARENS_LONG_STARTPAREN=*_SUB_FINDINNERPARENS_LONG_PAREN;
+if(!qbevent)break;evnt(28169,98,"const_eval.bas");}while(r);
+do{
+goto dl_exit_4713;
+if(!qbevent)break;evnt(28169,98,"const_eval.bas");}while(r);
+}
+S_39161:;
+if ((-(*_SUB_FINDINNERPARENS_LONG_PAREN> 1000 ))||is_error_pending()){
+if(qbevent){evnt(28169,99,"const_eval.bas");if(r)goto S_39161;}
+do{
+goto exit_subfunc;
+if(!qbevent)break;evnt(28169,99,"const_eval.bas");}while(r);
+}
+dl_continue_4713:;
+}while(1);
+dl_exit_4713:;
+exit_subfunc:;
+free_mem_lock(sf_mem_lock);
+#include "free207.txt"
+if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
+cmem_sp=tmp_cmem_sp;
+}

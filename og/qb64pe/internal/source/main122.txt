@@ -1,0 +1,69 @@
+qbs* FUNC_GETFILEEXTENSION(qbs*_FUNC_GETFILEEXTENSION_STRING_F){
+qbs *tqbs;
+ptrszint tmp_long;
+int32 tmp_fileno;
+uint32 qbs_tmp_base=qbs_tmp_list_nexti;
+uint8 *tmp_mem_static_pointer=mem_static_pointer;
+uint32 tmp_cmem_sp=cmem_sp;
+#include "data122.txt"
+mem_lock *sf_mem_lock;
+new_mem_lock();
+sf_mem_lock=mem_lock_tmp;
+sf_mem_lock->type=3;
+libqb_check_stack();
+if (is_error_pending()) goto exit_subfunc;
+S_36756:;
+fornext_value4391=_FUNC_GETFILEEXTENSION_STRING_F->len;
+fornext_finalvalue4391= 1 ;
+fornext_step4391= -1 ;
+if (fornext_step4391<0) fornext_step_negative4391=1; else fornext_step_negative4391=0;
+if (is_error_pending()) goto fornext_error4391;
+goto fornext_entrylabel4391;
+while(1){
+fornext_value4391=fornext_step4391+(*_FUNC_GETFILEEXTENSION_LONG_I);
+fornext_entrylabel4391:
+*_FUNC_GETFILEEXTENSION_LONG_I=fornext_value4391;
+qbs_cleanup(qbs_tmp_base,0);
+if (fornext_step_negative4391){
+if (fornext_value4391<fornext_finalvalue4391) break;
+}else{
+if (fornext_value4391>fornext_finalvalue4391) break;
+}
+fornext_error4391:;
+if(qbevent){evnt(28163,62,"file.bas");if(r)goto S_36756;}
+do{
+*_FUNC_GETFILEEXTENSION_LONG_A=qbs_asc(_FUNC_GETFILEEXTENSION_STRING_F,*_FUNC_GETFILEEXTENSION_LONG_I);
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(28163,63,"file.bas");}while(r);
+S_36758:;
+if (((-(*_FUNC_GETFILEEXTENSION_LONG_A== 47 ))|(-(*_FUNC_GETFILEEXTENSION_LONG_A== 92 )))||is_error_pending()){
+if(qbevent){evnt(28163,64,"file.bas");if(r)goto S_36758;}
+do{
+goto fornext_exit_4390;
+if(!qbevent)break;evnt(28163,64,"file.bas");}while(r);
+}
+S_36761:;
+if ((-(*_FUNC_GETFILEEXTENSION_LONG_A== 46 ))||is_error_pending()){
+if(qbevent){evnt(28163,65,"file.bas");if(r)goto S_36761;}
+do{
+qbs_set(_FUNC_GETFILEEXTENSION_STRING_GETFILEEXTENSION,func_mid(_FUNC_GETFILEEXTENSION_STRING_F,*_FUNC_GETFILEEXTENSION_LONG_I+ 1 ,NULL,0));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(28163,65,"file.bas");}while(r);
+do{
+goto exit_subfunc;
+if(!qbevent)break;evnt(28163,65,"file.bas");}while(r);
+}
+fornext_continue_4390:;
+}
+fornext_exit_4390:;
+do{
+qbs_set(_FUNC_GETFILEEXTENSION_STRING_GETFILEEXTENSION,qbs_new_txt_len("",0));
+qbs_cleanup(qbs_tmp_base,0);
+if(!qbevent)break;evnt(28163,67,"file.bas");}while(r);
+exit_subfunc:;
+free_mem_lock(sf_mem_lock);
+#include "free122.txt"
+if ((tmp_mem_static_pointer>=mem_static)&&(tmp_mem_static_pointer<=mem_static_limit)) mem_static_pointer=tmp_mem_static_pointer; else mem_static_pointer=mem_static;
+cmem_sp=tmp_cmem_sp;
+qbs_maketmp(_FUNC_GETFILEEXTENSION_STRING_GETFILEEXTENSION);return _FUNC_GETFILEEXTENSION_STRING_GETFILEEXTENSION;
+}

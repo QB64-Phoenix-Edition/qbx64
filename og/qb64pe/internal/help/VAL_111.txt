@@ -1,0 +1,112 @@
+{{QBDLDATE:07-28-2026}}
+{{QBDLTIME:22:52:46}}
+The '''VAL''' function returns the decimal numerical equivalent value of a [[STRING]] numerical value.
+
+
+{{PageSyntax}}
+: {{Parameter|numericValue}} = [[VAL]]({{Parameter|stringValue$}}[, {{Parameter|numericalType}}])
+
+
+{{PageParameters}}
+* {{Parameter|stringValue$}} is a [[STRING]] containing a sequence of digit characters which shall be converted into a numeric value.
+** May also contain the letters '''E''', '''D''' and '''F''' for an exponent value in the [[scientific notation]].
+** The number as well as a given exponent value may be prepended with a ''plus(+)'' or ''minus(-)'' sign and any spaces in between the characters are ignored.
+** The string may also start with [[&B]], [[&H]] or [[&O]] to denote a binary, hexadecimal or octal number string respectively. However, only leading spaces (before the '''&''' character) are ignored here.
+* {{Parameter|numericalType}} is optional and specifies the target type for the conversion. Accepted types are:
+** Floating point types [[SINGLE]], [[DOUBLE]], [[_FLOAT]]
+** Integer types [[_BYTE]], [[INTEGER]], [[LONG]], [[_INTEGER64]], [[_OFFSET]]
+** The [[_UNSIGNED]] modifier is also allowed and can be combined with the integer types.
+
+
+{{PageDescription}}
+* The regular (decimal) conversion stops at non-numeric characters except for spaces and the letters '''E''', '''D''' and '''F''' for specifying an exponent. But note, the string cannot be an exponent only, i.e. if the first non-space and non-sign string character is not a digit, then '''VAL''' returns ''zero(0)''. Same happens if it is a sign or spaces only.
+* For binary, hexadecimal or octal strings conversion stops at digits or letters which are invalid in the respective number base system.
+* Note that this function cannot be used to return the [[ASCII]] value of a string character, use the [[ASC (function)]] for that purpose.
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''all'''
+File:Qbpe.png|'''all'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+* In '''QB64-PE v4.2.0''' support for {{Parameter|numericalType}} was added.
+
+
+{{PageExamples}}
+;Example 1: Differences in values returned with QBasic and QB64(PE).
+{{CodeStart}}
+{{Cl|PRINT}} {{Cl|VAL}}({{Text|<nowiki>"&H"</nowiki>|#FFB100}}) {{Text|<nowiki>'203 in QB, 0 in QB64</nowiki>|#919191}}
+{{Cl|PRINT}} {{Cl|VAL}}({{Text|<nowiki>"&HFFFF"</nowiki>|#FFB100}}) {{Text|<nowiki>' -1 QB, 65535 in QB64</nowiki>|#919191}}
+{{Cl|PRINT}} {{Cl|VAL}}({{Text|<nowiki>"&HFFFF&"</nowiki>|#FFB100}}) {{Text|<nowiki>'65535 in both</nowiki>|#919191}}
+{{CodeEnd}}
+{{PreStart}}
+'''Explanation'''
+ A quirk in QBasic returned '''VAL''' values of 203 for '''&''' and [[&H]] that was
+ never fixed until PDS(7.1).
+{{PreEnd}}
+
+----
+
+;Example 2: Converting a string with some number characters in it.
+{{CodeStart}}
+text$ = {{Text|<nowiki>"1.23Hello"</nowiki>|#FFB100}}
+number! = {{Cl|VAL}}(text$)
+{{Cl|PRINT}} number!
+{{CodeEnd}}
+{{OutputStart}}
+1.23
+{{OutputEnd}}
+
+----
+
+;Example 3: Converting a literal and a variable string to numerical values and add them.
+{{CodeStart}}
+a$ = {{Text|<nowiki>"33"</nowiki>|#FFB100}}
+{{Cl|PRINT}} {{Cl|VAL}}({{Text|<nowiki>"10"</nowiki>|#FFB100}}) + {{Cl|VAL}}(a$) + {{Text|1|#F580B1}}
+{{CodeEnd}}
+{{OutputStart}}
+44
+{{OutputEnd}}
+{{PreStart}}
+'''Explanation'''
+ You have to convert the string to values in order to use them in a
+ mathematical expression. If '''VAL''' wasn't used here, then the program
+ would break with an error, as you can't add strings and numbers.
+{{PreEnd}}
+
+----
+
+;Example 4: Converting a hexadecimal value to decimal value using [[HEX$]] with '''VAL'''.
+{{CodeStart}}
+decnumber% = {{Text|96|#F580B1}}
+hexnumber$ = {{Text|<nowiki>"&H"</nowiki>|#FFB100}} + {{Cl|HEX$}}(decnumber%) {{Text|<nowiki>'convert decimal value to hex and add hex prefix</nowiki>|#919191}}
+{{Cl|PRINT}} hexnumber$
+decimal% = {{Cl|VAL}}(hexnumber$)
+{{Cl|PRINT}} decimal%
+{{CodeEnd}}
+{{OutputStart}}
+&H60
+ 96
+{{OutputEnd}}
+{{PreStart}}
+'''Explanation'''
+ [[HEX$]] converts a decimal number to hexadecimal, but [[VAL]] will only
+ recognize it as a valid value with the [[&H]] prefix.
+{{PreEnd}}
+
+
+{{PageSeeAlso}}
+* [[ASC (function)]], [[STR$]]
+* [[_BIN$]], [[HEX$]], [[OCT$]]
+* [[CVI]], [[CVL]], [[CVS]], [[CVD]]
+* [[MKI$]], [[MKL$]], [[MKS$]], [[MKD$]]
+* [[_CV]], [[_MK$]]
+
+
+{{PageNavigation}}

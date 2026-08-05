@@ -1,0 +1,4 @@
+if(oldstr4850){
+if(oldstr4850->fixed)qbs_set(oldstr4850,_SUB_FIXUPERRORMESSAGE_STRING_OP);
+qbs_free(_SUB_FIXUPERRORMESSAGE_STRING_OP);
+}

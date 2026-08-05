@@ -1,0 +1,4 @@
+if(oldstr5130){
+if(oldstr5130->fixed)qbs_set(oldstr5130,_SUB_INITIALISE_UDT_VARSTRINGS_STRING_N);
+qbs_free(_SUB_INITIALISE_UDT_VARSTRINGS_STRING_N);
+}

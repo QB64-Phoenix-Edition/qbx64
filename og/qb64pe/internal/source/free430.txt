@@ -1,0 +1,4 @@
+if(oldstr7701){
+if(oldstr7701->fixed)qbs_set(oldstr7701,_SUB_UPDATEMENUHELPLINE_STRING_A);
+qbs_free(_SUB_UPDATEMENUHELPLINE_STRING_A);
+}

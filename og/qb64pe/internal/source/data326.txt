@@ -1,0 +1,10 @@
+qbs*oldstr5236=NULL;
+if(_SUB_GIVE_ERROR_STRING_A->tmp||_SUB_GIVE_ERROR_STRING_A->fixed||_SUB_GIVE_ERROR_STRING_A->readonly){
+oldstr5236=_SUB_GIVE_ERROR_STRING_A;
+if (oldstr5236->cmem_descriptor){
+_SUB_GIVE_ERROR_STRING_A=qbs_new_cmem(oldstr5236->len,0);
+}else{
+_SUB_GIVE_ERROR_STRING_A=qbs_new(oldstr5236->len,0);
+}
+memcpy(_SUB_GIVE_ERROR_STRING_A->chr,oldstr5236->chr,oldstr5236->len);
+}

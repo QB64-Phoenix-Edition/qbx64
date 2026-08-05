@@ -1,0 +1,17 @@
+{{QBDLDATE:07-28-2026}}
+{{QBDLTIME:22:49:32}}
+{{DISPLAYTITLE:_MOUSEHIDE}}
+The [[_MOUSEHIDE]] statement hides the mouse cursor.
+
+
+{{PageSyntax}}
+: [[_MOUSEHIDE]]
+
+
+{{PageSeeAlso}}
+* [[_MOUSESHOW]]
+* [[_MOUSEINPUT]]
+* [[_MOUSEMOVE]]
+
+
+{{PageNavigation}}

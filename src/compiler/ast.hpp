@@ -231,6 +231,16 @@ namespace QBC {
         }
     };
 
+    // ── Type literal (used by _MEMGET return-value syntax) ────────────────────────
+
+    struct TypeLiteralExpr final : Expr {
+        TypeRef typeValue;
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "TypeLiteral";
+        }
+    };
+
     // ── Statement nodes ───────────────────────────────────────────────────────────
 
     struct Stmt {
@@ -528,6 +538,58 @@ namespace QBC {
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "GetPut";
+        }
+    };
+
+    // ── Graphics statements (LINE / CIRCLE / PAINT / PSET / PRESET) ───────────────
+
+    struct Coordinate {
+        ExprPtr x;
+        ExprPtr y;
+        bool step = false;
+    };
+
+    struct LineStmt final : Stmt {
+        Coordinate start;
+        Coordinate end;
+        ExprPtr color;
+        enum class Style { None, Box, BoxFilled } style = Style::None;
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "Line";
+        }
+    };
+
+    struct CircleStmt final : Stmt {
+        Coordinate center;
+        ExprPtr radius;
+        ExprPtr color;
+        ExprPtr startAngle;
+        ExprPtr endAngle;
+        ExprPtr aspect;
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "Circle";
+        }
+    };
+
+    struct PaintStmt final : Stmt {
+        Coordinate center;
+        ExprPtr fill;
+        ExprPtr border;
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "Paint";
+        }
+    };
+
+    struct PsetStmt final : Stmt {
+        Coordinate point;
+        ExprPtr color;
+        bool isPreset = false;
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "Pset";
         }
     };
 

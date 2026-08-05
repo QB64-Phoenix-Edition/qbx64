@@ -84,7 +84,12 @@ namespace QBC {
         StmtPtr ParseOpen();
         StmtPtr ParseClose();
         StmtPtr ParseLine(); // LINE INPUT or LINE (graphics)
-        StmtPtr ParseOn();   // ON ERROR / ON event GOSUB
+        StmtPtr ParseGraphicsLine(const Token &start);
+        StmtPtr ParseCircle();
+        StmtPtr ParsePaint();
+        StmtPtr ParsePset(bool isPreset);
+        Coordinate ParseCoordinate(const char *what);
+        StmtPtr ParseOn(); // ON ERROR / ON event GOSUB
         StmtPtr ParseResume();
         StmtPtr ParseError();
         StmtPtr ParseCommon();
@@ -117,6 +122,8 @@ namespace QBC {
         ExprPtr ParsePostfix(ExprPtr base);
         ExprPtr ParsePrimary();
         ExprPtr ParseCallArgs(std::string name, SourceLocation loc);
+        ExprPtr ParseMemGetArgs(std::string name, SourceLocation loc);
+        [[nodiscard]] static bool IsMemGetName(const std::string &name);
 
         // ── Type spec parsers ─────────────────────────────────────────────────────
         TypeRef ParseTypeRef();
@@ -127,6 +134,7 @@ namespace QBC {
         ParamDecl ParseOneParam();
         std::vector<ParamDecl> ParseParamList();
         [[nodiscard]] bool IsNameToken(const Token &token) const;
+        [[nodiscard]] bool IsTypeStart(const Token &token);
 
         [[nodiscard]] int OperatorPrecedence(TokenKind op) const;
         [[nodiscard]] bool IsBinaryOp(TokenKind op) const;
@@ -375,17 +383,17 @@ namespace QBC {
             return ParseGosub();
         case TokenKind::KwReturn:
             return ParseReturn();
-        // ── Complex / coordinate-syntax keywords (opaque token slurp for now) ───
+        // ── Graphics statements with coordinate-tuple syntax ─────────────────
         case TokenKind::KwCircle:
-            return ParseOpaqueStmt("CIRCLE");
+            return ParseCircle();
+        case TokenKind::KwPaint:
+            return ParsePaint();
+        case TokenKind::KwPset:
+            return ParsePset(false);
+        case TokenKind::KwPreset:
+            return ParsePset(true);
         case TokenKind::KwDraw:
             return ParseOpaqueStmt("DRAW");
-        case TokenKind::KwPaint:
-            return ParseOpaqueStmt("PAINT");
-        case TokenKind::KwPset:
-            return ParseOpaqueStmt("PSET");
-        case TokenKind::KwPreset:
-            return ParseOpaqueStmt("PRESET");
         case TokenKind::KwView:
             return ParseOpaqueStmt("VIEW");
         case TokenKind::KwWindow:
@@ -403,7 +411,7 @@ namespace QBC {
         case TokenKind::KwMid:
             return ParseOpaqueStmt("MID$");
         case TokenKind::KwExtPutImage:
-            return ParseOpaqueStmt("_PUTIMAGE");
+            return ParseKeywordCallStmt("_PUTIMAGE");
         default:
             return ParseAssignOrCall();
         }
@@ -561,7 +569,10 @@ namespace QBC {
         if (asType.has_value()) {
             decl.type = asType.value();
         } else {
-            decl.type = TypeRefValueFromSuffix(decl.name);
+            TypeRef::Kind suffixKind = TypeKindFromSuffix(decl.name);
+            if (suffixKind != TypeRef::Kind::Unknown) {
+                decl.type = TypeRefValueFromSuffix(decl.name);
+            }
         }
 
         if (!decl.dimensions.empty() && Match(TokenKind::Eq)) {
@@ -816,9 +827,14 @@ namespace QBC {
         } else {
             auto oneLine = std::make_unique<BlockStmt>();
             oneLine->location = start.location;
-            StmtPtr s = ParseStatement();
-            if (s)
-                oneLine->body.push_back(std::move(s));
+            while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::KwElse)) {
+                StmtPtr s = ParseStatement();
+                if (s)
+                    oneLine->body.push_back(std::move(s));
+                if (!Match(TokenKind::Colon)) {
+                    break;
+                }
+            }
             branch.body = std::move(oneLine);
             stmt->branches.push_back(std::move(branch));
             stmt->hasSingleLineForm = true;
@@ -827,9 +843,14 @@ namespace QBC {
                 IfBranch elseBranch;
                 auto elseBody = std::make_unique<BlockStmt>();
                 elseBody->location = Peek().location;
-                StmtPtr es = ParseStatement();
-                if (es) {
-                    elseBody->body.push_back(std::move(es));
+                while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline)) {
+                    StmtPtr es = ParseStatement();
+                    if (es) {
+                        elseBody->body.push_back(std::move(es));
+                    }
+                    if (!Match(TokenKind::Colon)) {
+                        break;
+                    }
                 }
                 elseBranch.body = std::move(elseBody);
                 stmt->branches.push_back(std::move(elseBranch));
@@ -1004,9 +1025,23 @@ namespace QBC {
         }
 
         SkipNewlines();
-        stmt->body = ParseBlock(TokenKind::KwEnd, TokenKind::Eof);
-        if (Match(TokenKind::KwEnd))
-            Expect(TokenKind::KwSub, "expected SUB after END");
+        auto body = std::make_unique<BlockStmt>();
+        body->location = Peek().location;
+        while (!Check(TokenKind::Eof)) {
+            if (Check(TokenKind::KwEnd) && Peek2().kind == TokenKind::KwSub) {
+                Advance(); // consume END
+                break;
+            }
+            StmtPtr s = ParseStatement();
+            if (s) {
+                body->body.push_back(std::move(s));
+            } else {
+                SyncToNextStatement();
+            }
+            SkipNewlines();
+        }
+        Expect(TokenKind::KwSub, "expected SUB after END");
+        stmt->body = std::move(body);
         return stmt;
     }
 
@@ -1077,9 +1112,23 @@ namespace QBC {
         }
 
         SkipNewlines();
-        stmt->body = ParseBlock(TokenKind::KwEnd, TokenKind::Eof);
-        if (Match(TokenKind::KwEnd))
-            Expect(TokenKind::KwFunction, "expected FUNCTION after END");
+        auto body = std::make_unique<BlockStmt>();
+        body->location = Peek().location;
+        while (!Check(TokenKind::Eof)) {
+            if (Check(TokenKind::KwEnd) && Peek2().kind == TokenKind::KwFunction) {
+                Advance(); // consume END
+                break;
+            }
+            StmtPtr s = ParseStatement();
+            if (s) {
+                body->body.push_back(std::move(s));
+            } else {
+                SyncToNextStatement();
+            }
+            SkipNewlines();
+        }
+        Expect(TokenKind::KwFunction, "expected FUNCTION after END");
+        stmt->body = std::move(body);
         return stmt;
     }
 
@@ -1551,6 +1600,10 @@ namespace QBC {
             return stmt;
         }
 
+        if (Check(TokenKind::KwStep) || Check(TokenKind::LParen)) {
+            return ParseGraphicsLine(start);
+        }
+
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = start.location;
         stmt->name = "LINE";
@@ -1559,6 +1612,96 @@ namespace QBC {
             if (!Match(TokenKind::Comma)) {
                 break;
             }
+        }
+        return stmt;
+    }
+
+    inline Coordinate Parser::ParseCoordinate(const char *what) {
+        Coordinate coord;
+        coord.step = Match(TokenKind::KwStep);
+        Expect(TokenKind::LParen, std::string("expected '(' in ") + what);
+        coord.x = ParseExpr();
+        Expect(TokenKind::Comma, std::string("expected ',' between coordinates in ") + what);
+        coord.y = ParseExpr();
+        Expect(TokenKind::RParen, std::string("expected ')' in ") + what);
+        return coord;
+    }
+
+    inline StmtPtr Parser::ParseGraphicsLine(const Token &start) {
+        auto stmt = std::make_unique<LineStmt>();
+        stmt->location = start.location;
+        stmt->start = ParseCoordinate("LINE start coordinate");
+        Expect(TokenKind::Minus, "expected '-' between LINE coordinates");
+        stmt->end = ParseCoordinate("LINE end coordinate");
+        if (Match(TokenKind::Comma)) {
+            stmt->color = ParseExpr();
+        }
+        if (Match(TokenKind::Comma)) {
+            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+                std::string upper = Peek().text;
+                for (char &ch : upper) {
+                    ch = Util::ToUpper(ch);
+                }
+                if (upper == "B") {
+                    stmt->style = LineStmt::Style::Box;
+                    Advance();
+                } else if (upper == "BF") {
+                    stmt->style = LineStmt::Style::BoxFilled;
+                    Advance();
+                } else {
+                    stmt->style = LineStmt::Style::None;
+                }
+            } else {
+                stmt->style = LineStmt::Style::None;
+            }
+        }
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseCircle() {
+        Token start = Advance(); // consume CIRCLE
+        auto stmt = std::make_unique<CircleStmt>();
+        stmt->location = start.location;
+        stmt->center = ParseCoordinate("CIRCLE center");
+        Expect(TokenKind::Comma, "expected ',' after CIRCLE center");
+        stmt->radius = ParseExpr();
+        if (Match(TokenKind::Comma)) {
+            stmt->color = ParseExpr();
+        }
+        if (Match(TokenKind::Comma)) {
+            stmt->startAngle = ParseExpr();
+        }
+        if (Match(TokenKind::Comma)) {
+            stmt->endAngle = ParseExpr();
+        }
+        if (Match(TokenKind::Comma)) {
+            stmt->aspect = ParseExpr();
+        }
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParsePaint() {
+        Token start = Advance(); // consume PAINT
+        auto stmt = std::make_unique<PaintStmt>();
+        stmt->location = start.location;
+        stmt->center = ParseCoordinate("PAINT coordinate");
+        if (Match(TokenKind::Comma)) {
+            stmt->fill = ParseExpr();
+        }
+        if (Match(TokenKind::Comma)) {
+            stmt->border = ParseExpr();
+        }
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParsePset(bool isPreset) {
+        Token start = Advance(); // consume PSET / PRESET
+        auto stmt = std::make_unique<PsetStmt>();
+        stmt->location = start.location;
+        stmt->isPreset = isPreset;
+        stmt->point = ParseCoordinate(isPreset ? "PRESET coordinate" : "PSET coordinate");
+        if (Match(TokenKind::Comma)) {
+            stmt->color = ParseExpr();
         }
         return stmt;
     }
@@ -2474,6 +2617,12 @@ namespace QBC {
     inline ExprPtr Parser::ParsePostfix(ExprPtr base) {
         while (base) {
             if (Match(TokenKind::LParen)) {
+                if (auto *var = dynamic_cast<VariableExpr *>(base.get())) {
+                    if (IsMemGetName(var->name)) {
+                        base = ParseMemGetArgs(var->name, var->location);
+                        continue;
+                    }
+                }
                 std::vector<ExprPtr> args;
                 if (!Check(TokenKind::RParen)) {
                     do {
@@ -2608,6 +2757,47 @@ namespace QBC {
         return call;
     }
 
+    inline bool Parser::IsMemGetName(const std::string &name) {
+        std::string upper;
+        upper.reserve(name.size());
+        for (char ch : name) {
+            upper.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(ch))));
+        }
+        return upper == "_MEMGET";
+    }
+
+    inline ExprPtr Parser::ParseMemGetArgs(std::string name, SourceLocation loc) {
+        auto call = std::make_unique<CallExpr>();
+        call->location = std::move(loc);
+        call->name = std::move(name);
+        if (!Check(TokenKind::RParen)) {
+            // First argument: memory block expression
+            call->args.push_back(ParseExpr());
+            if (Match(TokenKind::Comma)) {
+                // Second argument: offset expression
+                call->args.push_back(ParseExpr());
+                if (Match(TokenKind::Comma)) {
+                    // Third argument: either a destination variable (statement form)
+                    // or a type literal (return-value function form).
+                    if (IsTypeStart(Peek())) {
+                        auto typeLit = std::make_unique<TypeLiteralExpr>();
+                        typeLit->location = Peek().location;
+                        typeLit->typeValue = ParseTypeRef();
+                        call->args.push_back(std::move(typeLit));
+                    } else {
+                        call->args.push_back(ParseExpr());
+                    }
+                }
+            }
+            while (Match(TokenKind::Comma)) {
+                // _MEMGET does not take more than three arguments; consume extras to recover.
+                (void)ParseExpr();
+            }
+        }
+        Expect(TokenKind::RParen, "expected ')' after _MEMGET arguments");
+        return call;
+    }
+
     inline TypeRef Parser::ParseTypeRef() {
         TypeRef t;
         Token k = Peek();
@@ -2699,6 +2889,19 @@ namespace QBC {
         default:
             return true;
         }
+    }
+
+    inline bool Parser::IsTypeStart(const Token &token) {
+        if (token.kind == TokenKind::KwExtUnsigned) {
+            Token t2 = Peek2();
+            return t2.kind == TokenKind::KwInteger || t2.kind == TokenKind::KwLong || t2.kind == TokenKind::KwSingle || t2.kind == TokenKind::KwDouble ||
+                   t2.kind == TokenKind::KwString || t2.kind == TokenKind::KwExtByte || t2.kind == TokenKind::KwExtInteger64 ||
+                   t2.kind == TokenKind::KwExtOffset || t2.kind == TokenKind::KwExtFloat || t2.kind == TokenKind::KwExtBit || t2.kind == TokenKind::KwExtMem;
+        }
+        return token.kind == TokenKind::KwInteger || token.kind == TokenKind::KwLong || token.kind == TokenKind::KwSingle ||
+               token.kind == TokenKind::KwDouble || token.kind == TokenKind::KwString || token.kind == TokenKind::KwExtByte ||
+               token.kind == TokenKind::KwExtInteger64 || token.kind == TokenKind::KwExtOffset || token.kind == TokenKind::KwExtFloat ||
+               token.kind == TokenKind::KwExtBit || token.kind == TokenKind::KwExtMem;
     }
 
     inline ParamDecl Parser::ParseOneParam() {

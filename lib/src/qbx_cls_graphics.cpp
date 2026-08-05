@@ -7,11 +7,11 @@ namespace QBC {
 
     void Graphics::Cls(uint32_t color, int32_t method) {
         (void)method;
-        if (!m_active)
+        Image &img = GraphicsInternal::GetImage(m_destHandle);
+        if (img.data == nullptr) {
             return;
-        BeginTextureMode(GraphicsInternal::g_screenTarget);
-        ClearBackground(GetColor(color));
-        EndTextureMode();
+        }
+        ImageClearBackground(&img, GetQbcColor(color));
     }
 
 } // namespace QBC

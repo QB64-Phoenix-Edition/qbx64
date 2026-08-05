@@ -8,21 +8,26 @@ namespace QBC {
     void Graphics::Line(float x1, float y1, float x2, float y2, uint32_t color, int32_t style, uint32_t pattern, int32_t flags) {
         (void)style;
         (void)pattern;
-        if (!m_active)
+        Image &img = GraphicsInternal::GetImage(m_destHandle);
+        if (img.data == nullptr) {
             return;
-        BeginTextureMode(GraphicsInternal::g_screenTarget);
-        if (flags & 1) {     // B
-            if (flags & 2) { // BF
-                DrawRectangle(static_cast<int32_t>(x1), static_cast<int32_t>(y1), static_cast<int32_t>(x2 - x1), static_cast<int32_t>(y2 - y1),
-                              GetColor(color));
-            } else {
-                DrawRectangleLines(static_cast<int32_t>(x1), static_cast<int32_t>(y1), static_cast<int32_t>(x2 - x1), static_cast<int32_t>(y2 - y1),
-                                   GetColor(color));
-            }
-        } else {
-            DrawLine(static_cast<int32_t>(x1), static_cast<int32_t>(y1), static_cast<int32_t>(x2), static_cast<int32_t>(y2), GetColor(color));
         }
-        EndTextureMode();
+        Color c = GetQbcColor(color);
+        int32_t ix1 = static_cast<int32_t>(x1);
+        int32_t iy1 = static_cast<int32_t>(y1);
+        int32_t ix2 = static_cast<int32_t>(x2);
+        int32_t iy2 = static_cast<int32_t>(y2);
+        if (flags & 2) { // BF
+            int32_t w = ix2 - ix1 + 1;
+            int32_t h = iy2 - iy1 + 1;
+            ImageDrawRectangle(&img, ix1, iy1, w, h, c);
+        } else if (flags & 1) { // B
+            int32_t w = ix2 - ix1 + 1;
+            int32_t h = iy2 - iy1 + 1;
+            ImageDrawRectangleLines(&img, {static_cast<float>(ix1), static_cast<float>(iy1), static_cast<float>(w), static_cast<float>(h)}, 1, c);
+        } else {
+            ImageDrawLine(&img, ix1, iy1, ix2, iy2, c);
+        }
     }
 
 } // namespace QBC

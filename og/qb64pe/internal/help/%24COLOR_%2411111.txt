@@ -1,0 +1,54 @@
+{{QBDLDATE:07-28-2026}}
+{{QBDLTIME:22:48:16}}
+'''$COLOR''' is a metacommand that adds named color constants into a program, which then can be used instead of hardcoded literal color values.
+
+
+{{PageSyntax}}
+: [[$COLOR]]''':'''{0|32}
+
+
+{{PageParameters}}
+* The one and only parameter is a literal number designating either to include [[SCREEN|SCREEN 0]] based color indexes, or full [[_RGB32]] color values with full (opaque) alpha.
+
+
+{{PageDescription}}
+* '''$COLOR:0''' adds constants for the colors 0-15 available in '''SCREEN 0''', these do also match for the first 16 colors on 8-Bit (256 colors) graphic screens as long as they are not changed using [[PALETTE]] or [[_PALETTECOLOR]]. For the actual constant names see [https://qb64phoenix.com/qb64wiki/resources/Color0.html $COLOR:0 Name Table].
+* '''$COLOR:32''' adds constants for full 32-Bit color values as used on 32-Bit screens created via [[_NEWIMAGE]], similar to HTML color names. For the actual constant names see [https://qb64phoenix.com/qb64wiki/resources/Color32.html $COLOR:32 Name Table].
+
+
+{{PageExamples}}
+;Example 1:Adding named color constants for SCREEN 0.
+{{CodeStart}}
+{{Cm|$COLOR}}:{{Text|0|#F580B1}}
+
+{{Cl|COLOR}} BrightWhite, Red
+{{Cl|PRINT}} {{Text|<nowiki>"Bright white on red."</nowiki>|#FFB100}}
+{{CodeEnd}}
+{{OutputStartBG0}}
+{{Ot|Bright white on red.|#ffffff|#aa0000}}
+{{OutputEnd}}
+
+----
+
+;Example 2:Adding named color constants for 32-bit modes.
+{{CodeStart}}
+{{Cl|SCREEN}} {{Cl|_NEWIMAGE}}({{Text|640|#F580B1}}, {{Text|400|#F580B1}}, {{Text|32|#F580B1}})
+{{Cm|$COLOR}}:{{Text|32|#F580B1}}
+
+{{Cl|COLOR}} CrayolaGold, DarkCyan
+{{Cl|PRINT}} {{Text|<nowiki>"CrayolaGold on DarkCyan."</nowiki>|#FFB100}}
+{{CodeEnd}}
+{{OutputStartBG0}}
+{{Ot|CrayolaGold on DarkCyan.|#E7C697|#008B8B}}
+{{OutputEnd}}
+
+
+{{PageSeeAlso}}
+* [[COLOR]]
+* [[SCREEN]], [[_NEWIMAGE]]
+* [[Metacommand]]
+* [https://qb64phoenix.com/qb64wiki/resources/Color0.html $COLOR:0 Name Table]
+* [https://qb64phoenix.com/qb64wiki/resources/Color32.html $COLOR:32 Name Table]
+
+
+{{PageNavigation}}

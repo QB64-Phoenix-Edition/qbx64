@@ -1,0 +1,4 @@
+if(oldstr4425){
+if(oldstr4425->fixed)qbs_set(oldstr4425,_FUNC_GETELEMENTSBEFORE_STRING_A);
+qbs_free(_FUNC_GETELEMENTSBEFORE_STRING_A);
+}
