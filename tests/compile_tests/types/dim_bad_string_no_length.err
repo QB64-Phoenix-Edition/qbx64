@@ -1,1 +1,1 @@
-dim_bad_string_no_length.bas:273:19: error: Expected STRING * number/constant
+dim_bad_string_no_length.bas:3:19: error: Expected STRING * number/constant

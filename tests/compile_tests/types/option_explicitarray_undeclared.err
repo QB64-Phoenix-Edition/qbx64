@@ -1,1 +1,2 @@
-option_explicitarray_undeclared.bas:273:1: error: Expected assignable expression
+option_explicitarray_undeclared.bas:3:1: error: Array must be declared (OPTION _EXPLICITARRAY)
+option_explicitarray_undeclared.bas:3:1: error: Expected assignable expression

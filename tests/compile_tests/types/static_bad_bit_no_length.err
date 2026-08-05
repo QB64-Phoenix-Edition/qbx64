@@ -1,1 +1,1 @@
-static_bad_bit_no_length.bas:274:23: error: Expected _BIT * number
+static_bad_bit_no_length.bas:4:23: error: Expected _BIT * number

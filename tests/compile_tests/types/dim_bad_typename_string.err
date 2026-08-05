@@ -1,1 +1,1 @@
-dim_bad_typename_string.bas:273:23: error: expected statement
+dim_bad_typename_string.bas:3:23: error: expected statement

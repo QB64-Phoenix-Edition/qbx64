@@ -1,1 +1,1 @@
-array_dim_static_redim_rejected.bas:2:1: error: REDIM is not allowed for static arrays
+array_dim_static_redim_rejected.bas:5:1: error: REDIM is not allowed for static arrays

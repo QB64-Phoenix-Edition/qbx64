@@ -1,1 +1,1 @@
-/home/samuelgomes/source/repos/a740g/qbx64/tests/compile_tests/preprocessor/syntax_error_metacommand.bas:2:1: error: preprocessor failure
+syntax_error_metacommand.bas:2:1: error: preprocessor failure

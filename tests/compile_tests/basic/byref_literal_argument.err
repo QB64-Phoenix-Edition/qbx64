@@ -1,1 +1,1 @@
-byref_literal_argument.bas:276:12: error: BYREF argument must be assignable expression
+byref_literal_argument.bas:6:12: error: BYREF argument must be assignable expression

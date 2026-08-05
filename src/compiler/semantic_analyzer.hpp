@@ -139,7 +139,7 @@ namespace QBC {
         bool CheckLvalue(const Expr &expr);
 
         // Check if an expression is valid as a BYREF argument (more lenient than CheckLvalue).
-        bool IsByRefArgumentValid(const Expr &expr);
+        bool IsByRefArgumentValid(const Expr &expr, const TypeRef &paramType, bool isSubCall = false);
 
         struct LabelContext {
             std::string routine;
@@ -213,6 +213,7 @@ namespace QBC {
                 if (!symbols.RootScope()->LookupLocal(decl->name)) {
                     Symbol symbol(decl->isSub ? SymbolKind::Sub : SymbolKind::Function, decl->name, decl->isSub ? nullptr : types.Intern(decl->returnType),
                                   decl->location);
+                    symbol.originalName = decl->name;
                     symbol.isExternal = true;
                     symbol.libName = decl->lib;
                     symbol.aliasName = decl->alias;
@@ -662,10 +663,17 @@ namespace QBC {
     }
 
     // Check if an expression is valid as a BYREF argument.
-    // More lenient than CheckLvalue: allows CONSTs and literals (QB64-PE creates temps).
-    inline bool SemanticAnalyzer::IsByRefArgumentValid(const Expr &expr) {
-        if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
-            // Variables (including CONSTs/SHARED) are valid - QB64-PE creates temps for CONSTs/literals
+    // Non-string BYREF parameters require an lvalue (variable, index, member, or BYREF-returning call).
+    // STRING BYREF parameters accept any string expression because the compiler emits a temporary DString.
+    // SUB calls (isSubCall=true) are more permissive for non-string parameters and accept arithmetic
+    // expressions, literals, and value-returning function calls (except _IIF, which may return an
+    // lvalue branch); function-call contexts are stricter and require an lvalue.
+    inline bool SemanticAnalyzer::IsByRefArgumentValid(const Expr &expr, const TypeRef &paramType, bool isSubCall) {
+        if (paramType.IsString()) {
+            return expr.type && expr.type->IsString();
+        }
+
+        if (dynamic_cast<const VariableExpr *>(&expr)) {
             return true;
         }
 
@@ -682,16 +690,29 @@ namespace QBC {
             if (upper == "_IIF") {
                 return false;
             }
+            // Array element access via () is a valid lvalue
+            if (Symbol *anySymbol = symbols.Lookup(call->name)) {
+                if (anySymbol->kind == SymbolKind::Array) {
+                    return true;
+                }
+            }
             // Functions returning BYREF are valid
             if (Symbol *symbol = symbols.LookupSubOrFunction(call->name)) {
-                return symbol->kind == SymbolKind::Function && symbol->returnByRef;
+                if (symbol->kind == SymbolKind::Function && symbol->returnByRef) {
+                    return true;
+                }
             }
-            // Other function calls are not assignable to BYREF
-            return false;
+            // SUB calls may pass value-returning functions as temporaries
+            return isSubCall;
         }
 
-        // Int literals and other literals are valid (temps created)
-        if (dynamic_cast<const IntLiteralExpr *>(&expr)) {
+        // Arithmetic and unary expressions are allowed as temporaries in any call context.
+        if (dynamic_cast<const BinaryExpr *>(&expr) || dynamic_cast<const UnaryExpr *>(&expr)) {
+            return true;
+        }
+
+        // Bare numeric literals are only allowed in SUB calls (function calls must use a variable).
+        if (isSubCall && (dynamic_cast<const IntLiteralExpr *>(&expr) || dynamic_cast<const FloatLiteralExpr *>(&expr))) {
             return true;
         }
 
@@ -730,9 +751,9 @@ namespace QBC {
             // QBX64: BYREF parameters must be assignable expressions.
             // QB64-PE creates temps for literals/CONSTs, but rejects non-lvalue function returns.
             const ParamSpec &param = symbol->params[i];
-            if (!param.byVal && arg && !IsByRefArgumentValid(*arg)) {
-                // TEMP: disable check to allow IDE compilation
-                // sink.Error("BYREF argument must be assignable expression", arg->location);
+            const TypeRef paramType = param.type ? *param.type : TypeRef{};
+            if (!param.byVal && arg && !IsByRefArgumentValid(*arg, paramType, true)) {
+                sink.Error("BYREF argument must be assignable expression", arg->location);
             }
         }
 
@@ -926,6 +947,7 @@ namespace QBC {
         Symbol *existing = symbols.RootScope()->LookupLocal(decl.name);
         if (!existing) {
             Symbol symbol(decl.isSub ? SymbolKind::Sub : SymbolKind::Function, decl.name, decl.isSub ? nullptr : types.Intern(decl.returnType), decl.location);
+            symbol.originalName = decl.name;
             symbol.isExternal = true;
             symbol.libName = decl.lib;
             symbol.aliasName = decl.alias;
@@ -938,6 +960,7 @@ namespace QBC {
         }
 
         existing->isExternal = true;
+        existing->originalName = decl.name;
         existing->libName = decl.lib;
         existing->aliasName = decl.alias;
         existing->type = decl.isSub ? nullptr : types.Intern(decl.returnType);
@@ -1314,11 +1337,11 @@ namespace QBC {
                 continue;
             }
 
-            // QBX64: BYREF parameters must be assignable expressions (lvalues).
+            // QBX64: BYREF parameters must be valid assignable expressions.
             const ParamSpec &param = symbol->params[i];
-            if (!param.byVal && !CheckLvalue(*arg)) {
-                // TEMP: disable check to allow IDE compilation
-                // sink.Error("BYREF argument must be assignable expression", arg->location);
+            const TypeRef paramType = param.type ? *param.type : TypeRef{};
+            if (!param.byVal && !IsByRefArgumentValid(*arg, paramType, false)) {
+                sink.Error("BYREF argument must be assignable expression", arg->location);
             }
         }
         if (upper == "_EMBEDDED$") {
@@ -1428,7 +1451,7 @@ namespace QBC {
         if (upper == "CHR$" || upper == "CHR" || upper == "LEFT$" || upper == "LEFT" || upper == "RIGHT$" || upper == "RIGHT" || upper == "SPACE$" ||
             upper == "SPACE" || upper == "STR$" || upper == "STR" || upper == "UCASE$" || upper == "UCASE" || upper == "_TRIM$" || upper == "_TRIM" ||
             upper == "STRING$" || upper == "STRING" || upper == "HEX$" || upper == "HEX" || upper == "MID$" || upper == "MID" || upper == "LTRIM$" ||
-            upper == "RTRIM$" || upper == "COMMAND$" || upper == "COMMAND" || upper == "_EMBEDDED$" || upper == "_READFILE" || upper == "_FILES" ||
+            upper == "RTRIM$" || upper == "COMMAND$" || upper == "COMMAND" || upper == "ENVIRON$" || upper == "_EMBEDDED$" || upper == "_READFILE" || upper == "_FILES" ||
             upper == "_FILES$" || upper == "_INCLERRORFILE$" || upper == "_ERRORFILE$" || upper == "_ERRORMESSAGE$" || upper == "_ERROR$") {
             return BuiltinType::String();
         }

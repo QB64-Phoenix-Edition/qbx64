@@ -1,1 +1,1 @@
-static_bad_typename_string.bas:274:28: error: expected statement
+static_bad_typename_string.bas:4:28: error: expected statement

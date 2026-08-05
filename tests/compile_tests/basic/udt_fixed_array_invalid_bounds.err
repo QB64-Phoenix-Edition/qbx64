@@ -1,1 +1,1 @@
-udt_fixed_array_invalid_bounds.bas:271:1: error: TYPE array upper bound must be >= lower bound
+udt_fixed_array_invalid_bounds.bas:1:1: error: TYPE array upper bound must be >= lower bound

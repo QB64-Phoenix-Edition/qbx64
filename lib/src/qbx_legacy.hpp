@@ -8,6 +8,8 @@
 #include "qbx_math.hpp"
 #include "qbx_memory.hpp"
 #include "qbx_system.hpp"
+#include <cstdlib>
+#include <string>
 #include <string_view>
 
 namespace QBC {
@@ -94,5 +96,31 @@ namespace QBC {
 
     // DString helper used by generated code
     int64_t funcscompare(std::string_view a, std::string_view b);
+
+    // Environment variable helpers
+    inline std::string qbc_getenv(const std::string &name) {
+        const char *value = std::getenv(name.c_str());
+        return value ? value : "";
+    }
+
+    inline void qbc_setenv(const std::string &expr) {
+        std::size_t sep = expr.find('=');
+        if (sep == std::string::npos) {
+            sep = expr.find(' ');
+        }
+        std::string name = expr.substr(0, sep);
+        std::string value;
+        if (sep != std::string::npos) {
+            value = expr.substr(sep + 1);
+        }
+        if (name.empty()) {
+            return;
+        }
+#if defined(_WIN32)
+        _putenv_s(name.c_str(), value.c_str());
+#else
+        setenv(name.c_str(), value.c_str(), 1);
+#endif
+    }
 
 } // namespace QBC

@@ -1,1 +1,1 @@
-option_explicit_undeclared.bas:273:1: error: Variable must be declared (OPTION _EXPLICIT)
+option_explicit_undeclared.bas:3:1: error: Variable must be declared (OPTION _EXPLICIT)

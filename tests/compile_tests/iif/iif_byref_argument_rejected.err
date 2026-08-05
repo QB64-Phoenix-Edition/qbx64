@@ -1,1 +1,1 @@
-iif_byref_argument_rejected.bas:278:12: error: BYREF argument must be assignable expression
+iif_byref_argument_rejected.bas:8:12: error: BYREF argument must be assignable expression

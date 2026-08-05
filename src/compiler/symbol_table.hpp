@@ -63,6 +63,7 @@ namespace QBC {
     struct Symbol {
         SymbolKind kind;
         std::string name;              // canonical upper-cased name
+        std::string originalName;      // original-case identifier as written in source (for external C symbol lookup)
         std::shared_ptr<TypeRef> type; // nullptr for Subs
         SourceLocation declaredAt;
 

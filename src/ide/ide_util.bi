@@ -4,9 +4,9 @@ $INCLUDEONCE
 
 DIM SHARED __QBX64_CApiInitTried AS _BYTE
 DIM SHARED __QBX64_CApiReady AS _BYTE
-DIM SHARED __QBX64_CApiVersionMajor AS LONG
-DIM SHARED __QBX64_CApiVersionMinor AS LONG
-DIM SHARED __QBX64_CApiVersionRevision AS LONG
+DIM SHARED __QBX64_CApiVersionMajor AS _UNSIGNED LONG
+DIM SHARED __QBX64_CApiVersionMinor AS _UNSIGNED LONG
+DIM SHARED __QBX64_CApiVersionRevision AS _UNSIGNED LONG
 DIM SHARED __QBX64_CApiVersionString AS STRING
 
 FUNCTION __QBX64_CStrTrim$ (rawText AS STRING)
@@ -32,7 +32,7 @@ SUB __QBX64_EnsureCompilerApi
     IF rc = 0 THEN __QBX64_CApiReady = _TRUE
 END SUB
 
-FUNCTION QBX64_GetVersionInfo$ (part AS LONG)
+FUNCTION QBX64_GetVersionInfo$ (BYVAL part AS LONG)
     IF LEN(__QBX64_CApiVersionString) = 0 THEN
         DIM versionNeeded AS LONG: versionNeeded = QBC_GetVersion("", 0, __QBX64_CApiVersionMajor, __QBX64_CApiVersionMinor, __QBX64_CApiVersionRevision)
         IF versionNeeded > 0 THEN

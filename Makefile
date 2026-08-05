@@ -105,7 +105,7 @@ IDE_FLAGS += -f:OptimizeCppProgram=true
 endif
 
 ide: $(COMPILER_BIN)
-	$(COMPILER_BIN) $(IDE_FLAGS) src/qbx64.bas -o $(IDE_BIN)
+	./$(COMPILER_BIN) $(IDE_FLAGS) src/qbx64.bas -o $(IDE_BIN)
 
 ifeq ($(OS_NAME),Windows)
 TEST_CMD := pwsh -NoProfile -ExecutionPolicy Bypass -File ./tests/run_tests.ps1

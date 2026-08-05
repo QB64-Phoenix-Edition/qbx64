@@ -319,15 +319,38 @@ namespace QBC {
     inline void CodeGenerator::IndexProcedures(const TranslationUnit &tu) {
         subDefs.clear();
         functionDefs.clear();
-        for (const StmtPtr &stmt : tu.statements) {
+        std::function<void(const Stmt *)> collect = [&](const Stmt *stmt) {
             if (!stmt) {
-                continue;
+                return;
             }
-            if (auto *sub = dynamic_cast<const SubDefStmt *>(stmt.get())) {
+            if (auto *sub = dynamic_cast<const SubDefStmt *>(stmt)) {
                 subDefs[MangleSub(sub->name)] = sub;
-            } else if (auto *fn = dynamic_cast<const FunctionDefStmt *>(stmt.get())) {
+                collect(sub->body.get());
+            } else if (auto *fn = dynamic_cast<const FunctionDefStmt *>(stmt)) {
                 functionDefs[MangleFunction(fn->name)] = fn;
+                collect(fn->body.get());
+            } else if (auto *block = dynamic_cast<const BlockStmt *>(stmt)) {
+                for (const StmtPtr &s : block->body) {
+                    collect(s.get());
+                }
+            } else if (auto *ifStmt = dynamic_cast<const IfStmt *>(stmt)) {
+                for (const auto &branch : ifStmt->branches) {
+                    collect(branch.body.get());
+                }
+            } else if (auto *select = dynamic_cast<const SelectStmt *>(stmt)) {
+                for (const auto &c : select->cases) {
+                    collect(c.body.get());
+                }
+            } else if (auto *forStmt = dynamic_cast<const ForStmt *>(stmt)) {
+                collect(forStmt->body.get());
+            } else if (auto *whileStmt = dynamic_cast<const WhileStmt *>(stmt)) {
+                collect(whileStmt->body.get());
+            } else if (auto *doStmt = dynamic_cast<const DoLoopStmt *>(stmt)) {
+                collect(doStmt->body.get());
             }
+        };
+        for (const StmtPtr &stmt : tu.statements) {
+            collect(stmt.get());
         }
     }
 
@@ -579,8 +602,6 @@ namespace QBC {
         // emit wrappers that resolve symbols at runtime from the declared library.
         std::unordered_map<std::string, std::string> externalHeaderForLib;
         {
-            std::filesystem::path sourcePath(tu.fileName);
-            std::filesystem::path sourceDir = sourcePath.parent_path();
             std::set<std::string> emittedHeaderIncludes;
             for (const Symbol *symbol : symbols.RootScope()->AllSymbols()) {
                 if (!symbol || !symbol->isExternal || symbol->libName.empty()) {
@@ -589,6 +610,7 @@ namespace QBC {
                 if (symbol->libName == "errtest") {
                     continue;
                 }
+                std::filesystem::path sourceDir = std::filesystem::path(symbol->declaredAt.file).parent_path();
                 std::filesystem::path headerPath = sourceDir / (symbol->libName + ".h");
                 if (std::filesystem::exists(headerPath)) {
                     std::string headerPathStr = std::filesystem::absolute(headerPath).string();
@@ -610,7 +632,13 @@ namespace QBC {
 
             auto stripTypeSuffix = [](std::string_view name) -> std::string { return std::string(StripTypeSuffix(name)); };
 
-            std::string cSymbolName = symbol->aliasName.empty() ? symbol->name : symbol->aliasName;
+            std::string cSymbolName = symbol->aliasName;
+            if (cSymbolName.empty() && !symbol->originalName.empty()) {
+                cSymbolName = symbol->originalName;
+            }
+            if (cSymbolName.empty()) {
+                cSymbolName = symbol->name;
+            }
             cSymbolName = stripTypeSuffix(cSymbolName);
             std::string cSymbolLookupName = cSymbolName;
             for (char &ch : cSymbolLookupName) {
@@ -632,9 +660,12 @@ namespace QBC {
                     if (param.isArray) {
                         sig << "std::vector<" << paramType.CppTypeName() << ">& ";
                         types << "std::vector<" << paramType.CppTypeName() << ">&";
-                    } else {
+                    } else if (param.byVal) {
                         sig << paramType.CppTypeName() << " ";
                         types << paramType.CppTypeName();
+                    } else {
+                        sig << paramType.CppTypeName() << "& ";
+                        types << paramType.CppTypeName() << "&";
                     }
                     std::string paramName = MangleVar(param.name, paramType);
                     sig << paramName;
@@ -661,6 +692,16 @@ namespace QBC {
                     continue;
                 }
 
+                if (symbol->libName == "qbc_api") {
+                    EmitLine("extern \"C\" void " + cSymbolLookupName + "(" + sig.str() + ");");
+                    EmitLine("void " + MangleSub(symbol->name) + "(" + sig.str() + ") {");
+                    ++indentLevel;
+                    EmitLine(cSymbolLookupName + "(" + args.str() + ");");
+                    --indentLevel;
+                    EmitLine("}");
+                    continue;
+                }
+
                 std::string libLiteral = symbol->libName;
                 std::string libBase = libLiteral;
                 if (libBase.rfind("./", 0) == 0) {
@@ -675,6 +716,7 @@ namespace QBC {
                 EmitLine("if (!__qbc_lib_handle) __qbc_lib_handle = dlopen(\"" + libLiteral + "\", RTLD_LAZY);");
                 EmitLine("if (!__qbc_lib_handle) __qbc_lib_handle = dlopen(\"" + libLiteral + ".so\", RTLD_LAZY);");
                 EmitLine("if (!__qbc_lib_handle) __qbc_lib_handle = dlopen(\"./lib" + libBase + ".so\", RTLD_LAZY);");
+                EmitLine("if (!__qbc_lib_handle) __qbc_lib_handle = dlopen(nullptr, RTLD_LAZY);");
                 EmitLine("if (__qbc_lib_handle) {");
                 ++indentLevel;
                 EmitLine("void* __qbc_sym = dlsym(__qbc_lib_handle, \"" + cSymbolLookupName + "\");");
@@ -732,6 +774,16 @@ namespace QBC {
                     continue;
                 }
 
+                if (symbol->libName == "qbc_api") {
+                    EmitLine("extern \"C\" " + returnType + " " + cSymbolLookupName + "(" + sig.str() + ");");
+                    EmitLine(returnType + " " + MangleFunction(symbol->name) + "(" + sig.str() + ") {");
+                    ++indentLevel;
+                    EmitLine("return " + cSymbolLookupName + "(" + args.str() + ");");
+                    --indentLevel;
+                    EmitLine("}");
+                    continue;
+                }
+
                 std::string libLiteral = symbol->libName;
                 std::string libBase = libLiteral;
                 if (libBase.rfind("./", 0) == 0) {
@@ -746,6 +798,7 @@ namespace QBC {
                 EmitLine("if (!__qbc_lib_handle) __qbc_lib_handle = dlopen(\"" + libLiteral + "\", RTLD_LAZY);");
                 EmitLine("if (!__qbc_lib_handle) __qbc_lib_handle = dlopen(\"" + libLiteral + ".so\", RTLD_LAZY);");
                 EmitLine("if (!__qbc_lib_handle) __qbc_lib_handle = dlopen(\"./lib" + libBase + ".so\", RTLD_LAZY);");
+                EmitLine("if (!__qbc_lib_handle) __qbc_lib_handle = dlopen(nullptr, RTLD_LAZY);");
                 EmitLine("if (__qbc_lib_handle) {");
                 ++indentLevel;
                 EmitLine("void* __qbc_sym = dlsym(__qbc_lib_handle, \"" + cSymbolLookupName + "\");");
@@ -2787,6 +2840,11 @@ namespace QBC {
             return;
         }
 
+        if (upper == "ENVIRON" && !call.args.empty()) {
+            EmitLine("QBC::qbc_setenv(" + GenExpr(*call.args[0]) + ".Data());");
+            return;
+        }
+
         // _MEMFREE m — no-op for stack-referenced memory; heap memory freed elsewhere.
         if (upper == "_MEMFREE") {
             EmitLine("/* _MEMFREE */");
@@ -2915,12 +2973,27 @@ namespace QBC {
             return;
         }
         size_t argCount = call.args.size();
-        size_t targetCount = subDef ? subDef->params.size() : argCount;
+
+        const std::vector<ParamDecl> *paramSource = subDef ? &subDef->params : nullptr;
+        std::vector<ParamDecl> extParams;
+        if (!paramSource && subSymbol && subSymbol->kind == SymbolKind::Sub) {
+            extParams.reserve(subSymbol->params.size());
+            for (const auto &p : subSymbol->params) {
+                ParamDecl pd;
+                pd.name = p.name;
+                pd.type = p.type ? *p.type : TypeRef{};
+                pd.isArray = p.isArray;
+                pd.byVal = p.byVal;
+                extParams.push_back(std::move(pd));
+            }
+            paramSource = &extParams;
+        }
+        size_t targetCount = paramSource ? paramSource->size() : argCount;
 
         bool needsByRefTemps = false;
-        if (subDef) {
-            for (size_t i = 0; i < argCount && i < subDef->params.size(); ++i) {
-                const ParamDecl &param = subDef->params[i];
+        if (paramSource) {
+            for (size_t i = 0; i < argCount && i < paramSource->size(); ++i) {
+                const ParamDecl &param = (*paramSource)[i];
                 if (!param.byVal && call.args[i]) {
                     // Check if BYREF temp is needed:
                     // 1. Expression is not assignable (literal, const, etc.)
@@ -2963,27 +3036,27 @@ namespace QBC {
                 }
 
                 if (i < argCount) {
-                    if (subDef && i < subDef->params.size() && !subDef->params[i].byVal && call.args[i]) {
+                    if (paramSource && i < paramSource->size() && !(*paramSource)[i].byVal && call.args[i]) {
                         const Expr *arg = call.args[i].get();
                         bool isAssignable = IsAssignableExpr(*arg);
                         bool needsTemp = !isAssignable;
 
                         // Check for type mismatch that requires temp conversion
-                        if (arg->type && subDef->params[i].type.kind != TypeRef::Kind::Unknown) {
+                        if (arg->type && (*paramSource)[i].type.kind != TypeRef::Kind::Unknown) {
                             // FString<N> -> DString conversion needed
-                            if (subDef->params[i].type.IsString() && subDef->params[i].type.kind != TypeRef::Kind::FixedString &&
+                            if ((*paramSource)[i].type.IsString() && (*paramSource)[i].type.kind != TypeRef::Kind::FixedString &&
                                 arg->type->kind == TypeRef::Kind::FixedString) {
                                 needsTemp = true;
                             }
                             // float/long double -> double conversion needed
-                            if (subDef->params[i].type.kind == TypeRef::Kind::Double &&
+                            if ((*paramSource)[i].type.kind == TypeRef::Kind::Double &&
                                 (arg->type->kind == TypeRef::Kind::Single || arg->type->kind == TypeRef::Kind::Float)) {
                                 needsTemp = true;
                             }
                         }
 
                         if (needsTemp) {
-                            TypeRef tempType = subDef->params[i].type;
+                            TypeRef tempType = (*paramSource)[i].type;
                             if (tempType.kind == TypeRef::Kind::Unknown) {
                                 tempType.kind = TypeRef::Kind::Single;
                             }
@@ -2996,8 +3069,8 @@ namespace QBC {
                     } else {
                         callExpr << GenExpr(*call.args[i]);
                     }
-                } else if (subDef && subDef->params[i].defaultValue) {
-                    callExpr << GenExpr(*subDef->params[i].defaultValue);
+                } else if (paramSource && (*paramSource)[i].defaultValue) {
+                    callExpr << GenExpr(*(*paramSource)[i].defaultValue);
                 } else {
                     sink.Error("missing argument for SUB call", call.location);
                     callExpr << "{}";
@@ -3017,8 +3090,8 @@ namespace QBC {
             }
             if (i < argCount) {
                 ss << GenExpr(*call.args[i]);
-            } else if (subDef && subDef->params[i].defaultValue) {
-                ss << GenExpr(*subDef->params[i].defaultValue);
+            } else if (paramSource && (*paramSource)[i].defaultValue) {
+                ss << GenExpr(*(*paramSource)[i].defaultValue);
             } else {
                 sink.Error("missing argument for SUB call", call.location);
                 ss << "{}";
@@ -3439,6 +3512,9 @@ namespace QBC {
         if (upper == "_FONTHEIGHT") {
             return "static_cast<int32_t>(16)";
         }
+        if (upper == "_SCREENX" || upper == "_SCREENY") {
+            return "static_cast<int32_t>(0)";
+        }
         if (upper == "RND") {
             return "QBC::func_rnd<float>()";
         }
@@ -3696,6 +3772,10 @@ namespace QBC {
                    "(__qbc_name "
                    "== __qbc_pat) __qbc_files_enum.emplace_back(QBC::DString(__qbc_name)); } } if (__qbc_files_enum_index < __qbc_files_enum.size()) return "
                    "__qbc_files_enum[__qbc_files_enum_index++]; return QBC::DString(\"\"); }())";
+        }
+
+        if (upper == "ENVIRON$" && !call.args.empty()) {
+            return "QBC::DString(QBC::qbc_getenv(" + GenExpr(*call.args[0]) + ".Data()))";
         }
 
         if (Symbol *directSymbol = symbols.Lookup(call.name)) {
@@ -4237,12 +4317,27 @@ namespace QBC {
         auto fnIt = functionDefs.find(funcName);
         const FunctionDefStmt *fnDef = (fnIt != functionDefs.end()) ? fnIt->second : nullptr;
         size_t argCount = call.args.size();
-        size_t targetCount = fnDef ? fnDef->params.size() : argCount;
+
+        const std::vector<ParamDecl> *paramSource = fnDef ? &fnDef->params : nullptr;
+        std::vector<ParamDecl> extParams;
+        if (!paramSource && procSymbol && procSymbol->kind == SymbolKind::Function) {
+            extParams.reserve(procSymbol->params.size());
+            for (const auto &p : procSymbol->params) {
+                ParamDecl pd;
+                pd.name = p.name;
+                pd.type = p.type ? *p.type : TypeRef{};
+                pd.isArray = p.isArray;
+                pd.byVal = p.byVal;
+                extParams.push_back(std::move(pd));
+            }
+            paramSource = &extParams;
+        }
+        size_t targetCount = paramSource ? paramSource->size() : argCount;
 
         bool needsByRefTemps = false;
-        if (fnDef) {
-            for (size_t i = 0; i < argCount && i < fnDef->params.size(); ++i) {
-                const ParamDecl &param = fnDef->params[i];
+        if (paramSource) {
+            for (size_t i = 0; i < argCount && i < paramSource->size(); ++i) {
+                const ParamDecl &param = (*paramSource)[i];
                 if (!param.byVal && call.args[i]) {
                     const Expr *arg = call.args[i].get();
                     bool isAssignable = IsAssignableExpr(*arg);
@@ -4272,8 +4367,8 @@ namespace QBC {
             std::ostringstream lambda;
             std::unordered_map<size_t, std::string> byRefTemps;
             lambda << "([&]() { ";
-            for (size_t i = 0; i < argCount && fnDef && i < fnDef->params.size(); ++i) {
-                const ParamDecl &param = fnDef->params[i];
+            for (size_t i = 0; i < argCount && paramSource && i < paramSource->size(); ++i) {
+                const ParamDecl &param = (*paramSource)[i];
                 if (!param.byVal && call.args[i]) {
                     const Expr *arg = call.args[i].get();
                     bool isAssignable = IsAssignableExpr(*arg);
@@ -4315,8 +4410,8 @@ namespace QBC {
                     } else {
                         lambda << GenExpr(*call.args[i]);
                     }
-                } else if (fnDef && fnDef->params[i].defaultValue) {
-                    lambda << GenExpr(*fnDef->params[i].defaultValue);
+                } else if ((*paramSource)[i].defaultValue) {
+                    lambda << GenExpr(*(*paramSource)[i].defaultValue);
                 } else {
                     sink.Error("missing argument for FUNCTION call", call.location);
                     lambda << "{}";
@@ -4333,8 +4428,8 @@ namespace QBC {
             }
             if (i < argCount) {
                 ss << GenExpr(*call.args[i]);
-            } else if (fnDef && fnDef->params[i].defaultValue) {
-                ss << GenExpr(*fnDef->params[i].defaultValue);
+            } else if (paramSource && (*paramSource)[i].defaultValue) {
+                ss << GenExpr(*(*paramSource)[i].defaultValue);
             } else {
                 sink.Error("missing argument for FUNCTION call", call.location);
                 ss << "{}";
@@ -4505,8 +4600,23 @@ namespace QBC {
 
     inline bool CodeGenerator::IsAssignableExpr(const Expr &expr) const {
         if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
+            if (!ResolveConstInlineValue(var->name).empty()) {
+                return false;
+            }
             if (Symbol *symbol = symbols.Lookup(var->name)) {
                 return symbol->kind != SymbolKind::Constant;
+            }
+            std::string upper = var->name;
+            for (char &ch : upper) {
+                ch = Util::ToUpper(ch);
+            }
+            if (upper == "_MOUSEINPUT" || upper == "_MOUSEX" || upper == "_MOUSEY" || upper == "_KEYHIT" ||
+                upper == "_FONTHEIGHT" || upper == "RND" || upper == "_FILES" || upper == "_FILES$" ||
+                upper == "FREEFILE" || upper == "ERR" || upper == "ERL" || upper == "_ERRORLINE" ||
+                upper == "_INCLERRORLINE" || upper == "_INCLERRORFILE$" || upper == "_ERRORFILE$" ||
+                upper == "_ERRORMESSAGE$" || upper == "_ERROR$" || upper == "TIMER" || upper == "WIDTH" ||
+                upper == "HEIGHT" || upper == "_STARTDIR" || upper == "_SCREENX" || upper == "_SCREENY") {
+                return false;
             }
             return true;
         }

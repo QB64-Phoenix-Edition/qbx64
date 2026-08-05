@@ -1,1 +1,1 @@
-static_bad_string_no_length.bas:274:24: error: Expected STRING * number/constant
+static_bad_string_no_length.bas:4:24: error: Expected STRING * number/constant

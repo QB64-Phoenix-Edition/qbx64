@@ -1,1 +1,1 @@
-dim_bad_bit_no_length.bas:273:18: error: Expected _BIT * number
+dim_bad_bit_no_length.bas:3:18: error: Expected _BIT * number
