@@ -1,44 +1,162 @@
 # QBX64 — Agent Instructions
 
-## How to investigate
+This file is the single entry point for working on the QBX64 compiler, runtime, IDE, and test suite. It replaces the older `DESIGN.md` and `CONVENTIONS.md`.
 
-**Always check `MEMORY.md` first** — it contains the current session state, recent fixes, and active blockers. Read `DESIGN.md`, and `CONVENTIONS.md` next for the full architecture, CLI surface, coding conventions, and build/test commands. `AGENTS.md` itself is the entry point for future sessions.
+## Start here
 
-If something is unclear after the instruction files, inspect representative sources: `src/compiler/` for the C++ pipeline, `lib/src/` for runtime, `src/ide/` for BASIC IDE modules.
+1. **`MEMORY.md`** — current session state, recent fixes, and active blockers.
+2. **`AGENTS.md`** — this file: architecture, conventions, build/test commands, and reference workflow.
+3. **`doc/extensions/*.md`** — detailed notes on supported QBX64 language extensions and their current limitations.
+4. **Source orientation:**
+   - `src/compiler/*.hpp` — header-only C++20 compiler pipeline.
+   - `lib/src/*.cpp` — runtime library built into `libqbx64.a`.
+   - `src/ide/*.bi` — BASIC IDE modules.
 
-## Build commands (root Makefile)
+## Strategic Goals
+
+- **Primary compatibility target:** Microsoft BASIC 7.1 PDS / QBX semantics.
+- **Secondary target:** QB64-PE behavior where it does not conflict with PDS/QBX.
+- **Toolchains:** GCC and Clang; `gnu++20` minimum.
+- **Platforms:** Windows, macOS, Linux; x86-64 and ARM64.
+- **Runtime foundation:** Raylib 6.0, standard C/C++20 libraries.
+- **Milestone gate:** `./qbc src/qbx64.bas -o qbx64` must produce a working IDE binary.
+
+## Repository Layout
+
+| Path | Contents |
+|------|----------|
+| `src/qbc.cpp` | Standalone CLI compiler driver. |
+| `src/qbx64.bas` | BASIC IDE entry point. |
+| `src/compiler/*.hpp` | Header-only C++20 compiler pipeline. |
+| `src/ide/*.bi` | BASIC IDE modules. |
+| `lib/raylib/` | Raylib 6.0 headers and prebuilt static libraries. |
+| `lib/src/*.cpp` | Runtime source compiled into `lib/rtl/<arch>/<os>/libqbx64.a`. |
+| `inc/` | BASIC headers (`.bi`), including `inc/internal/`. |
+| `tests/compile_tests/` | Feature/regression tests. |
+| `tests/qbasic_testcases/` | Legacy BASIC smoke tests. |
+| `tests/formatter_tests.sh` | Binary BASIC format decoder tests. |
+| `og/` | Read-only legacy reference compilers and help docs. |
+| `doc/extensions/` | Per-feature language extension notes. |
+| `Makefile` | Root build orchestration. |
+
+## Compiler Architecture
+
+The compiler in `src/compiler/*.hpp` is a **header-only C++20 pipeline** so it can be embedded into the BASIC IDE through the public C API. Only `src/qbc.cpp` is the standalone CLI driver.
+
+| Stage | File | Responsibility |
+|-------|------|----------------|
+| Version | `version.hpp` | Version constants (currently `0.2.0`). |
+| Utilities | `util.hpp` | String/file helpers with no compiler dependencies. |
+| Source | `source_location.hpp` / `source_reader.hpp` | Locations and source reading, including tokenized/binary QB format decoding. |
+| Lexer | `token.hpp` / `lexer.hpp` | Token types and hand-rolled lexer. |
+| Preprocessor | `preprocessor.hpp` | `$IF`, `$INCLUDE`, `$LET`, metacommands, source format detection. |
+| Diagnostics | `diagnostics.hpp` | `Diagnostic` and `DiagnosticSink`. |
+| AST | `ast.hpp` | `Expr`/`Stmt` hierarchy with `TypeRef` annotations. |
+| Parser | `parser.hpp` | Recursive-descent parser. |
+| Symbols | `symbol_table.hpp` | `SymbolTable`, `Symbol`, `Scope`. |
+| Types | `type_system.hpp` | `TypeSystem`, `TypeInfo`, user types, default-type table. |
+| Analysis | `semantic_analyzer.hpp` | Symbol resolution, type checking, constant folding, diagnostics. |
+| Codegen | `code_generator.hpp` | C++20 source emission targeting `libqbx64.a`. |
+| Format | `formatter.hpp` | BASIC pretty-printer (currently a passthrough). |
+| Top-level | `compiler.hpp` | `Compiler` pipeline orchestration. |
+| C API | `qbc_api.hpp` / `qbc_api.bi` | C API and matching `DECLARE LIBRARY` bindings. |
+
+### Public C API
+
+`src/compiler/qbc_api.hpp` exposes `QBC_Initialize`, `QBC_Shutdown`, `QBC_GetVersion`, `QBC_GetHelpText`, `QBC_IsKeyword`, `QBC_CheckSyntax`, `QBC_Format`, `QBC_ShouldFormat`, `QBC_CompileFile` / `QBC_CompileFileEx`, `QBC_ReadSourceFile` / `QBC_ReadSourceFileEx`, `QBC_Complete`, and `QBC_Hover`.
+
+### CLI Driver
+
+`src/qbc.cpp` builds `QBC::CompilerOptions` and calls `Compiler::CompileFile`, then `Compiler::CompileGeneratedCpp` to link `libqbx64.a` and `libraylib.a` into a native executable.
+
+Supported switches include `-x`/`-c`, `-e`, `-w`, `-q`, `-m`, `-y`, `-k`, `-z`/`-z0`/`-z1`, `-o`, `-f:<name>=<value>`, `-h`, `-v`, and `--help`.
+
+### Type Mapping
+
+| BASIC | C++ | Notes |
+|-------|-----|-------|
+| `INTEGER` / `%` | `int16_t` | |
+| `LONG` / `&` | `int32_t` | |
+| `_INTEGER64` / `&&` | `int64_t` | |
+| `SINGLE` / `!` | `float` | Default numeric type. |
+| `DOUBLE` / `#` | `double` | |
+| `_FLOAT` | `long double` | |
+| `STRING` / `$` | `QBC::DString` | Variable-length string. |
+| `_BYTE` / `%%` | `int8_t` | |
+| `_UNSIGNED ...` | `uintN_t` | Applies to byte/integer/long/integer64/offset. |
+| `_OFFSET` | `intptr_t` | |
+| `_BIT` | `QBC::SBit<N>` / `QBC::UBit<N>` | |
+| `TYPE ... END TYPE` | `struct` | |
+| Arrays | `std::array` / `std::vector` | Fixed arrays use nested `std::array`; dynamic arrays use `std::vector` with `__lb_*` / `__sz_*` companions. |
+
+## Runtime Architecture
+
+`lib/src/` builds into `lib/rtl/<arch>/<os>/libqbx64.a`, layered on Raylib 6.0 and standard C++20.
+
+- Every BASIC statement/function lives in its own `lib/src/qbx_*.cpp` file.
+- Class methods are split the same way; shared state lives in a core file and, where needed, an internal header (e.g. `qbx_graphics.cpp` owns `Graphics` statics; `qbx_graphics_internal.hpp` exposes Raylib resources to per-method `.cpp` files without leaking them into the public `qbx_graphics.hpp`).
+- The `Makefile` uses `wildcard lib/src/*.cpp`, so new `qbx_*.cpp` modules are compiled automatically.
+- Use Raylib for graphics, base64/codec, compression, and logging; standard C/C++20 for everything else.
+- Avoid OS-specific code and assembly in runtime modules.
+
+Core subsystems:
+
+| File(s) | Responsibility |
+|---------|----------------|
+| `qbx64.hpp` / `qbx64.cpp` | Core globals, `_MEM` block type, `DataStore` for `DATA`/`READ`/`RESTORE`. |
+| `qbx_console.*` | `PRINT`, `SPC`, `TAB`, `LOCATE`, `CLS`, `INPUT` scaffolding. |
+| `qbx_graphics.*` / per-method files | Raylib graphics: `SCREEN`, `CLS`, `PSET`, `LINE`, `CIRCLE`, `_DISPLAY`, `_NEWIMAGE`, etc. |
+| `qbx_math.hpp` | Math and type-conversion builtins (`SIN`, `COS`, `SQR`, `ABS`, `SGN`, `INT`, `CINT`, `CLNG`, etc.). |
+| `qbx_string.*` | `DString`, `STRING$`, `SPACE$`, `INSTR`, `SPC`, `print_using*`. |
+| `qbx_error.hpp` | Error number definitions and `SetError` helpers. |
+| `qbx_memory.hpp` | `_MEM` helpers and memory scratch helpers. |
+| `qbx_filesystem.*` | `CHDIR`, `MKDIR`, `RMDIR`, `NAME`, `_FILEEXISTS`, `_DIREXISTS`. |
+| `qbx_codec.*` | Tokenized and binary BASIC source decoding. |
+| `qbx_legacy.*` / `qbx_system.*` | Legacy `func__*` stubs and OS-level helpers. |
+
+## IDE Architecture
+
+The IDE is written in BASIC (`src/qbx64.bas` + `src/ide/*.bi`) and consumes the compiler through the `qbc_api` C API.
+
+| Module | Responsibility |
+|--------|----------------|
+| `ide_cli.bi` | CLI parsing and project root resolution. |
+| `ide_back.bi` | Compiler API integration (`QBC_CheckSyntax`, `QBC_Format`, `QBC_CompileFileEx`, `QBC_ReadSourceFile`). |
+| `ide_buffer.bi` | Editor buffer and text operations. |
+| `ide_tui.bi` | Text UI, screen/font handling, and input. |
+| `ide_dialog.bi` / `ide_menu.bi` / `ide_menubar.bi` / `ide_wm.bi` | Dialogs, menus, window manager. |
+| `ide_state.bi` | IDE state, diagnostics pane, settings. |
+| `ide_render.bi` / `ide_input.bi` / `ide_main.bi` | Rendering, input, main loop. |
+
+The IDE can run in compile-only mode (`-x`) and formatter mode (`-y`).
+
+## Build & Test Commands
 
 ```bash
 make runtime      # Build libqbx64.a from lib/src/
 make compiler     # Build qbc (or qbc.exe)
-make ide          # Build qbx64 by compiling src/qbx64.bas with qbc
+make ide          # Compile src/qbx64.bas with qbc into qbx64
 make all          # runtime + compiler + ide
-make test         # runs tests/run_tests.{sh,ps1}
+make test         # Run full test suite
 make format       # format-cpp + format-basic
+make format-cpp   # clang-format on src/ lib/src/
+make format-basic # qbc formatter on src/ inc/
 make release      # make clean && make RELEASE=1 all
 make clean
 ```
 
-**Order matters**: `make ide` depends on `qbc` being built first (Makefile enforces this). `make test` also depends on `compiler`.
+`make ide` depends on `qbc` being built; `make test` depends on `compiler`. Order matters but is enforced by the Makefile.
 
 Release mode: `make RELEASE=1 all` or `make release`.
 
-## Test commands
+### Test commands
 
-The test runner auto-detects platform:
+The runner auto-detects platform:
 
-- Windows: `tests/run_tests.ps1` (PowerShell)
-- Unix: `tests/run_tests.sh` (bash)
+- Windows: `tests/run_tests.ps1`
+- Unix: `tests/run_tests.sh`
 
-Full test suite:
-
-```bash
-make test
-# or manually:
-./tests/run_tests.{sh,ps1}
-```
-
-Individual test suites (filter by category):
+Filter by category:
 
 ```bash
 ./tests/assert.sh ./tests/compile_tests.sh ./qbc arrays
@@ -47,63 +165,112 @@ Individual test suites (filter by category):
 ./tests/formatter_tests.sh ./qbc
 ```
 
-Test files live in `tests/compile_tests/<category>/`. Error-test files use `.err` extension. Compiler flags per test use `.flags` files.
+Test files live in `tests/compile_tests/<category>/`. Error-test files use `.err` extension; per-test compiler flags use `.flags` files.
 
-## Architecture
+## Coding Conventions
 
-Three-layer structure:
+### General
 
-1. **Compiler** — `src/compiler/*.hpp` is a **header-only C++20 pipeline** (lexer → preprocessor → parser → semantic analyzer → code generator). No `.cpp` for pipeline code. CLI driver is `src/qbc.cpp`.
-2. **Runtime** — `lib/src/*.cpp` builds into `lib/rtl/<arch>/<os>/libqbx64.a`. Layered on Raylib 6.0.
-3. **IDE** — `src/qbx64.bas` + `src/ide/*.bi` is BASIC, consuming compiler via `src/compiler/qbc_api.hpp` / `qbc_api.bi` C API.
+- **No shell commands in compiler or runtime.** Do not use `system()`, `popen()`, `uname`, or subprocess invocation. Use Raylib or standard C/C++ libraries instead.
+- **No `ON ERROR` in compiler/IDE code.** `ON ERROR GOTO` and `ON ERROR RESUME NEXT` are user-language features only; internal code uses structured checks (`_FILEEXISTS`, `_DIREXISTS`, etc.).
+- **C++ standard floor:** `gnu++20`.
+- **No `using` keyword.** Do not write `using namespace std;`. Always fully qualify (`std::string`, `QBC::String`).
+- **Fixed-width types.** Use `<cstdint>` types directly (`int32_t`, `uint8_t`, `int64_t`). Avoid `int`, `long`, `short`, `unsigned int`.
+- **Logging in C++** uses `TraceLog` from Raylib.
+- **OS detection:**
+  - C++: `__APPLE__` → `__linux__` → `_WIN32`.
+  - BASIC: `MACOSX` → `LINUX` → `WINDOWS` (note `MACOSX` also defines `LINUX`).
 
-The milestone gate: `./qbc src/qbx64.bas -o qbx64` must compile the IDE itself.
+### C++ Naming
 
-### Runtime source layout
+| Kind | Convention | Example |
+|------|------------|---------|
+| Types | `CamelCase` | `CodeGenerator`, `AstNode` |
+| Functions | `CamelCase` | `ProcessFile()`, `Match()` |
+| Variables | `camelCase` | `current`, `tok` |
+| `constexpr` constants | `CamelCase` | `MaxDepth` |
+| Non-`constexpr` `const` locals | `camelBack` | `maxRetries` |
+| Global non-static constants | `camelBack` with `g_` | `g_maxDepth` |
+| Preprocessor macros | `UPPER_SNAKE_CASE` | |
+| Filenames | `snake_case` matching primary class | `semantic_analyzer.hpp` |
 
-- Every BASIC statement and runtime function lives in its own `lib/src/qbx_*.cpp` file.
-- Class methods are split similarly (e.g. `QBC::Graphics::Line` is in `lib/src/qbx_line.cpp`).
-- Shared class state lives in a core file and, where needed, an internal header. Example: `qbx_graphics.cpp` owns `Graphics` static members and `GraphicsInternal` state; `qbx_graphics_internal.hpp` exposes Raylib resources to the per-method `.cpp` files without leaking them into `qbx_graphics.hpp`.
-- The `Makefile` uses `wildcard lib/src/*.cpp`, so new `qbx_*.cpp` modules are compiled automatically.
-- Raylib is used for graphics, base64/codec, compression, and logging. Standard C/C++20 is used for everything else. Avoid OS-specific code and assembly in runtime modules.
+### Generated Code Naming
 
-## What to modify / what not to
+Emitted C++ must preserve BASIC identifier uniqueness:
 
-- **Modify freely**: `src/`, `lib/src/`, `inc/`, `tests/`, `.github/`, root `Makefile`
-- **DO NOT modify**: `og/` — read-only legacy reference (old compilers, QB64-PE, reference implementation). Study for behavior, never copy code verbatim.
-- **Update `AGENTS.md`, `DESIGN.md`, and `CONVENTIONS.md`** when architecture or workflow changes.
+- Functions — `FUNC_MyFunction`
+- Subroutines — `SUB_MySub`
+- Types/structs — `TYPE_MyStruct`
+- Variables — `VAR_<CPPTYPE>_name` (e.g. `VAR_INT32_i`, `VAR_STRING_s`, `VAR_FLOAT64_result`)
 
-## Gold reference
+This disambiguates variables like `i%`, `i&`, `i$` in the same scope.
 
-Before implementing any language/compiler/runtime feature:
+### Tooling
 
-1. Check `og/qb64pe/internal/help` for QB64-PE docs
-2. Run `og/qb64pe/qb64pe -x -w` on test programs for observed behavior
-3. Consult `og/qbc/` for implementation patterns (rewrite cleanly, don't copy)
+- Follow `.clang-tidy` and `.clang-format` at the repository root.
+- `.clang-tidy` exempts generated-style functions matching `^(QBC_.*|qbx_.*|func_.*|sub_.*)$` and `constexpr` functions matching `^(func_.*|sub_.*)$` from CamelCase rules.
+- Run `make format-cpp` after C++ changes and `make format-basic` after BASIC changes.
 
-## Key constraints agents miss
+### BASIC Conventions
 
-- **C++**: No `using namespace std;` or `using` keyword. Always fully qualified (`std::string`, `QBC::String`).
-- **C++ types**: Always use `<cstdint>` fixed-width types (`int32_t`, `uint64_t`). Never `int`, `long`, `short`.
-- **OS detection**: C++ uses `__APPLE__` → `__linux__` → `_WIN32` in order. BASIC uses `$IF` with `MACOSX` → `LINUX` → `WINDOWS`.
-- **No subprocesses**: No `system()`, `popen()`, or `uname` in compiler/runtime. Use Raylib or standard libraries.
-- **No `ON ERROR`** in compiler/IDE code. Use `_FILEEXISTS`, `_DIREXISTS`, etc.
-- **Logging**: Use Raylib `TraceLog` in C++.
-- **Generated code naming**: `VAR_<CPPTYPE>_name` (e.g. `VAR_INT32_i`, `VAR_STRING_s`) to disambiguate BASIC type-suffix variables.
-- **BASIC**: Use `_ANDALSO` and `_ORELSE` for short-circuit logic. Resolve paths against `_STARTDIR$`.
+- One namespace per `.bi` file. Exported members use `Namespace_VerbNoun` or `Namespace_TypeName`.
+- Private globals use `__Namespace_Internal`.
+- Local variables use `lowerCamelCase`.
+- Filenames use `snake_case.bi` and start with `$INCLUDEONCE`.
+- Type suffixes (`%`, `%%`, `&`, `!`, `#`) are not used in IDE code except where `AS TYPE` is unsupported.
+- Prefer `_ANDALSO` and `_ORELSE` for short-circuit boolean logic.
+- Resolve project-relative paths against `_STARTDIR$`; walk parent directories to locate the repo root before composing `lib/`, `inc/`, and `tests/` paths.
 
-## Formatting
+### Language Semantics
 
-```bash
-make format-cpp    # clang-format on src/ lib/src/
-make format-basic  # qbc formatter on src/ inc/
-```
+- `DIM` declares variables and may include scalar initializers.
+- `REDIM` redimensions dynamic arrays only and does not accept initializers.
+- Array bounds must be declared explicitly in both `DIM` and `REDIM`.
+- Fixed-size arrays (`DIM arr(1 TO 10)`) are compile-time bounds checked where possible.
+- Dynamic arrays (`DIM arr()`) use `REDIM` at runtime.
+- `OPTION BASE 0` and `OPTION BASE 1` are supported and resolved before code generation.
 
-`make format` runs both.
+## Language Extensions
 
-## Recent state (check MEMORY.md for latest)
+These QBX64 extensions and partial QB64-PE features are documented in `doc/extensions/*.md`. Summaries:
+
+| Feature | Status | Notes |
+|---------|--------|-------|
+| `_CAST` | Implemented | Explicit numeric cast; AST `CastExpr`, codegen lowers to `static_cast`. |
+| `_IIF` | Implemented | Inline conditional `condition ? true : false` with branch-selective evaluation. |
+| `_NEGATE` | Implemented | Logical negation (`0` → `-1`, non-zero → `0`), distinct from `NOT`. |
+| `_ANDALSO` / `_ORELSE` | Implemented | Short-circuit boolean operators. |
+| `ON ERROR` extensions | Implemented | `ON ERROR RESUME NEXT`, `ON _LOCAL ERROR GOTO`, `ON _LOCAL ERROR RESUME NEXT`; portable switch-dispatch resume. |
+| `DIM` inline init | Implemented | `DIM i AS INTEGER = 20`, `DIM AS SINGLE x = 1, y = 2`, fixed-string init. Array initializer syntax not yet supported. |
+| `REDIM` | Partial | Array bounds parsing works; scalar/array initializer syntax rejected. |
+| `CONST` | Implemented | Compile-time, multi-name per line, suffix or `AS TYPE`; values inlined OG-style. |
+| `DECLARE SUB/FUNCTION` | Partial | Procedural declarations recorded as external symbols; codegen is a no-op. `DECLARE LIBRARY` not yet in this pipeline. |
+| Extended types/suffixes | Partial | `_UNSIGNED`, `_OFFSET`, `_BIT`, `~%`, `~&`, etc. tokenized and carried through analysis; variable resolution now suffix-aware. |
+| Metacommands | Mostly implemented | Legacy and modern `$DYNAMIC`, `$INCLUDE`, `$IF`/`$ELSEIF`/`$ELSE`/`$END IF`, `$LET`, `$CHECKING`, `$CONSOLE`, `$RESIZE`, `$SCREENHIDE`/`$SCREENSHOW`, `$USELIBRARY`, `$VERSIONINFO`, `$EXEICON`, `$EMBED`, `$ERROR`, `$ASSERTS`, `$COLOR` accepted and processed. `$MIDISOUNDFONT` and `$NOPREFIX` are deprecated but accepted. |
+| `OPTION _EXPLICIT` / `_EXPLICITARRAY` | Implemented | Sets `_EXPLICIT_` / `_EXPLICITARRAY_` flags; `_EXPLICIT` implies `_EXPLICITARRAY`. |
+
+See the individual `doc/extensions/*.md` files for examples, current boundaries, and related tests.
+
+## What to Modify / What Not To
+
+- **Modify freely:** `src/`, `lib/src/`, `inc/`, `tests/`, `.github/`, root `Makefile`, `AGENTS.md`, `MEMORY.md`.
+- **Do not modify:** `og/` — read-only legacy reference (QB64-PE, old compilers). Study for behavior; never copy code verbatim.
+- Update `AGENTS.md` and `MEMORY.md` when architecture, workflows, or conventions change.
+
+## Gold Reference Workflow
+
+Before implementing or changing language/compiler/runtime behavior:
+
+1. Check `og/qb64pe/internal/help` for QB64-PE docs.
+2. Run `og/qb64pe/qb64pe -x -w` on test programs for observed behavior.
+3. Consult `og/qbc/` for implementation patterns, then rewrite cleanly.
+4. Review the relevant `doc/extensions/*.md` page for QBX64 status and boundaries.
+
+## Current State
 
 - Compiler pipeline and CLI are functional. `make compiler` and `make runtime` work.
-- `make ide` is now passing — `./qbc src/qbx64.bas -o qbx64` compiles the IDE.
-- Runtime library (`lib/src/`) has been reorganized into per-function / per-statement `.cpp` modules.
+- `make ide` is passing — `./qbc src/qbx64.bas -o qbx64` compiles the IDE.
+- Runtime library is organized into per-function / per-statement `.cpp` modules.
+- The formatter is a passthrough and `formatter_tests` mostly fail.
+- The `qbasic` legacy suite has many remaining failures, primarily missing graphics/file statement coverage and missing `GET`/`PUT` file syntax.
 - See `MEMORY.md` for current blockers and low-hanging fruit.

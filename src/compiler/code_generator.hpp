@@ -9,7 +9,7 @@
 // Design notes:
 //  - Output is a single std::string (or streamed to a std::ostream).
 //  - Generated identifiers follow the VAR_/FUNC_/SUB_/TYPE_ prefixing scheme
-//    required for BASIC's colliding namespace rules (see CONVENTIONS.md).
+//    required for BASIC's colliding namespace rules (see AGENTS.md).
 //  - Per-statement runtime "library pieces" are modelled on og/qbc/language/*.hh
 //    but adapted to use our Raylib runtime in lib/src/.
 //  - A #line directive is emitted before each statement so that C++ compiler

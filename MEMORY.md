@@ -153,4 +153,4 @@ This session reorganized the QBX64 runtime into small, focused `.cpp` modules. T
 - Gold behavior is authoritative; gold implementation quality is not.
 - Use `og/qb64pe/internal/help`, the QB64-PE MCP, and `og/qb64pe/qb64pe -x -w` for semantics.
 - Use `og/qbc/` as a design reference but rewrite cleanly.
-- Keep `DESIGN.md` and `CONVENTIONS.md` updated when the architecture or conventions change.
+- Keep `AGENTS.md` updated when the architecture or conventions change (it now contains the merged design and conventions guidance).
