@@ -77,7 +77,7 @@ This disambiguates BASIC variables like `i%`, `i&`, `i$` in the same scope.
 ## Allowed Modifications
 
 - Modify `src/`, `lib/src/`, `inc/`, `tests/`, `.github/`, and the root `Makefile`.
-- Update `.github/copilot-instructions.md` when architecture or workflows change.
+- Update `AGENTS.md`, `DESIGN.md`, and `CONVENTIONS.md` when architecture or workflows change.
 - Do not modify `og/` unless explicitly requested.
 
 ## Reference Sources

@@ -2,7 +2,7 @@
 
 ## How to investigate
 
-**Always check `MEMORY.md` first** — it contains the current session state, recent fixes, and active blockers. Read `.github/copilot-instructions.md` next for the full architecture, CLI surface, coding conventions, and build/test commands. `CONVENTIONS.md` and `DESIGN.md` hold supplementary guidance. `AGENTS.md` itself is the entry point for future sessions.
+**Always check `MEMORY.md` first** — it contains the current session state, recent fixes, and active blockers. Read `DESIGN.md`, and `CONVENTIONS.md` next for the full architecture, CLI surface, coding conventions, and build/test commands. `AGENTS.md` itself is the entry point for future sessions.
 
 If something is unclear after the instruction files, inspect representative sources: `src/compiler/` for the C++ pipeline, `lib/src/` for runtime, `src/ide/` for BASIC IDE modules.
 
@@ -26,10 +26,12 @@ Release mode: `make RELEASE=1 all` or `make release`.
 ## Test commands
 
 The test runner auto-detects platform:
+
 - Windows: `tests/run_tests.ps1` (PowerShell)
 - Unix: `tests/run_tests.sh` (bash)
 
 Full test suite:
+
 ```bash
 make test
 # or manually:
@@ -37,6 +39,7 @@ make test
 ```
 
 Individual test suites (filter by category):
+
 ```bash
 ./tests/assert.sh ./tests/compile_tests.sh ./qbc arrays
 ./tests/assert.sh ./tests/compile_tests.sh ./qbc strings
@@ -49,6 +52,7 @@ Test files live in `tests/compile_tests/<category>/`. Error-test files use `.err
 ## Architecture
 
 Three-layer structure:
+
 1. **Compiler** — `src/compiler/*.hpp` is a **header-only C++20 pipeline** (lexer → preprocessor → parser → semantic analyzer → code generator). No `.cpp` for pipeline code. CLI driver is `src/qbc.cpp`.
 2. **Runtime** — `lib/src/*.cpp` builds into `lib/rtl/<arch>/<os>/libqbx64.a`. Layered on Raylib 6.0.
 3. **IDE** — `src/qbx64.bas` + `src/ide/*.bi` is BASIC, consuming compiler via `src/compiler/qbc_api.hpp` / `qbc_api.bi` C API.
@@ -67,11 +71,12 @@ The milestone gate: `./qbc src/qbx64.bas -o qbx64` must compile the IDE itself.
 
 - **Modify freely**: `src/`, `lib/src/`, `inc/`, `tests/`, `.github/`, root `Makefile`
 - **DO NOT modify**: `og/` — read-only legacy reference (old compilers, QB64-PE, reference implementation). Study for behavior, never copy code verbatim.
-- **Update `.github/copilot-instructions.md`** when architecture or workflow changes.
+- **Update `AGENTS.md`, `DESIGN.md`, and `CONVENTIONS.md`** when architecture or workflow changes.
 
 ## Gold reference
 
 Before implementing any language/compiler/runtime feature:
+
 1. Check `og/qb64pe/internal/help` for QB64-PE docs
 2. Run `og/qb64pe/qb64pe -x -w` on test programs for observed behavior
 3. Consult `og/qbc/` for implementation patterns (rewrite cleanly, don't copy)
