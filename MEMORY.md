@@ -2,7 +2,7 @@
 
 Short-term context and actionable items for the QBX64 project. This file is updated whenever a major analysis or planning pass is done.
 
-Last updated: 2026-08-07
+Last updated: 2026-08-08
 
 ## Current Snapshot (agent audit)
 
@@ -20,7 +20,12 @@ Last updated: 2026-08-07
 - Bitwise (`AND`, `OR`, `XOR`, `EQV`, `IMP`) and relational operators now produce the correct integer/QB-boolean result type and cast operands, so `make ide` compiles.
 - `SELECT CASE` temporaries are now reset per function/procedure, avoiding mismatched `__select_value_*` indices.
 - `DEFINT`/`DEFSNG`/etc. now correctly affect `SUB`/`FUNCTION` parameter types when no suffix/AS is given.
-- The `qbasic` and `formatter` test suites still fail for unrelated reasons.
+- The `qbasic` suite improved from 23/144 to 108/144 passes. `cr`, `kong`, `rattler`, `pongg`, and `sudoku` now compile; the `sudoku` fix also removed the `-Wc++23-extensions` "label at end of compound statement" warning by keeping generated labels valid for `-std=gnu++20`.
+- The `formatter` test suite still fails because the formatter is a passthrough.
+- `REDIM` now correctly counts as an array declaration under `OPTION _EXPLICIT` / the `-e` CLI switch; `-e` now enforces `OPTION _EXPLICITARRAY` in addition to `OPTION _EXPLICIT`.
+- Scalar/array same-base-name and suffix-only distinctness verified against `og/qb64pe/qb64pe`: `DIM B` / `DIM B(63)` are distinct at all times, and `B = 0` after only `DIM B(63)` is an error under `OPTION _EXPLICIT` / `-e`. `DIM B%` / `DIM B&(63)` are always distinct. QBX64 behavior matches these results.
+- Generated C++ filenames now preserve the source `.bas` extension (`myapp.bas` -> `myapp.bas.cpp`); final executables still drop the extension (`myapp` / `myapp.exe`).
+- The project targets `-std=gnu++20`; generated code and compiler/runtime must not depend on C++23 features.
 
 ## Runtime Library Layout (new convention)
 
@@ -36,7 +41,7 @@ Every BASIC statement or runtime function now has its own source file under `lib
 ### File mapping (representative)
 
 | Category | Files |
-|----------|-------|
+| ---------- | ------- |
 | Console I/O | `qbx_print.cpp`, `qbx_print_using.cpp`, `qbx_echo.cpp`, `qbx_tab.cpp`, `qbx_spc.cpp`, `qbx_cls.cpp`, `qbx_locate.cpp`, `qbx_width.cpp`, `qbx_input.cpp` |
 | String builtins | `qbx_left.cpp`, `qbx_right.cpp`, `qbx_mid.cpp`, `qbx_trim.cpp`, `qbx_case.cpp`, `qbx_chr.cpp`, `qbx_asc.cpp`, `qbx_hex.cpp`, `qbx_str.cpp`, `qbx_val.cpp`, `qbx_instr.cpp`, `qbx_space.cpp`, `qbx_strcmp.cpp`, `qbx_funcscompare.cpp`, `qbx_string.cpp` (DString core) |
 | Filesystem | `qbx_chdir.cpp`, `qbx_kill.cpp`, `qbx_open.cpp`, `qbx_close.cpp`, `qbx_freefile.cpp`, `qbx_put.cpp`, `qbx_startdir.cpp` |
@@ -141,6 +146,26 @@ This session reorganized the QBX64 runtime into small, focused `.cpp` modules. T
 - `src/compiler/code_generator.hpp`: `GenArrayIndex()` now falls back to the collected `functionLocalVariables` type when the symbol-table scope for a function-local array is no longer active. This fixes member accesses like `PointerCoord(I).X` inside `SUB`/`FUNCTION` bodies that previously resolved to a scalar `float` mangling.
 - `src/compiler/code_generator.hpp`: `GenOpen()` and `GenClose()` no longer hardcode `LONG` mangling for file-number variables; they generate `static_cast<int32_t>(GenExpr(...))` so `INTEGER` file numbers (e.g. `FileNo%` under `DEFINT A-Z`) are referenced correctly.
 
+## Recent Changes (function/sub scope and variable-builtin shadowing)
+
+- `src/compiler/code_generator.hpp`: `GenSubDef()` and `GenFunctionDef()` now push a dedicated codegen scope and declare each parameter as a `Symbol` (with `isDynamic`/`isStatic` flags set from its `TypeRef`). This lets `GenVariable()` and `GenArrayIndex()` resolve parameter arrays and scalar parameters correctly within the procedure body, fixing cases where a `SUB`/`FUNCTION` parameter array and a global fixed array share a base name.
+- `src/compiler/code_generator.hpp`: `GenCall()` for array-typed `CallExpr` lvalues now emits nested `std::array`/`std::vector` indexing with the correct element type, so UDT array element member access (e.g. `PointerCoord(I).X`) compiles.
+- `src/compiler/semantic_analyzer.hpp`: removed `WIDTH` and `HEIGHT` from the `kQbBuiltins` set so that local variables named `Width` or `Height` are not incorrectly treated as screen-dimension builtins.
+- `src/compiler/code_generator.hpp`: removed `WIDTH` and `HEIGHT` from `IsBuiltinVariableName()` and from the `GenVariable()` fallback builtin-variable branch, so `Height`/`Width` are emitted as ordinary local/global variables when declared or used under `DEFINT`/`DEFSNG` defaults.
+
+## Recent Changes (C++20 label generation and inline label parsing)
+
+- `src/compiler/code_generator.hpp`: `GenLabel()` now emits `LABEL_name: ;` (with a trailing null statement) so BASIC labels are never the last thing in a generated C++ compound statement. This removes the `-Wc++23-extensions` warning "label at end of compound statement" when targeting `-std=gnu++20`.
+- `src/compiler/parser.hpp`: `ParseAssignOrCall()` now only treats `Identifier:` as a `LabelStmt` when the identifier starts a logical line (previous token is `Newline` or `Eof`). This correctly parses `sudoku.bas` line labels like `cc: LOCATE ...` while keeping zero-argument `SUB`/`FUNCTION` calls followed by `:` as statements (e.g. `IF ... THEN TextBlink: Center ...`).
+- `src/compiler/parser.hpp`: added a `previous` token tracker to support the line-start label heuristic.
+- `src/compiler/compiler.hpp`: the `-e` command-line switch now sets `requireExplicitArrays` as well as `requireExplicitVariables`, matching `OPTION _EXPLICIT` implying `OPTION _EXPLICITARRAY`.
+- `src/compiler/semantic_analyzer.hpp`: `AnalyzeDim()` already created a new array `Symbol` when `REDIM` targets a non-existent array, so `REDIM` works as an array declaration under `OPTION _EXPLICIT` / `-e`. The `-e` change makes this behavior reachable from the CLI.
+- `AGENTS.md` language semantics updated: `REDIM` may declare a new dynamic array and counts as an array declaration under `OPTION _EXPLICIT` / `-e`.
+- `AGENTS.md` language semantics updated: scalar/array same-base-name distinctness and suffix-only (`DIM B%` / `DIM B&(63)`) distinctness are now documented and verified against `og/qb64pe/qb64pe`.
+- `MEMORY.md` updated with verification results: QBX64 already matches QB64-PE behavior — `DIM B` and `DIM B(63)` are distinct at all times, but `B = 0` after only `DIM B(63)` is an error under `OPTION _EXPLICIT` / `-e`.
+- `src/compiler/compiler.hpp`: generated C++ filenames now preserve the source `.bas` extension (`myapp.bas` -> `myapp.bas.cpp`). The generated `.cpp` is placed next to the requested output executable. Final executable naming still drops `.bas` (`myapp` on Linux/macOS, `myapp.exe` on Windows).
+- The project targets `-std=gnu++20`; generated code and the compiler/runtime must not depend on C++23 features.
+
 ## Test Results
 
 - `make clean && make all`: PASS (no compiler/runtime warnings).
@@ -153,7 +178,7 @@ This session reorganized the QBX64 runtime into small, focused `.cpp` modules. T
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc paint`: PASS (all six `paint/*` image comparison tests now succeed).
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc on_error`: PASS (all `on_error/*` tests now succeed after the portable resume dispatch fix).
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc paint`: PASS.
-- `./tests/assert.sh ./tests/qbasic_tests.sh ./qbc`: 23/144 pass. After adding `INKEY$`/`DATE$`/`TIME$`, the `M`/`M$` variable collision fix, and `READ` target analysis, `time`, `frac1`, `frac2`, `frac3`, and `zodiac4` now compile. The `SHARED` statement and parameter-array type fixes resolved the `arqanoid.bas` "expected statement" errors and the `Item$(I)` lvalue errors.
+- `./tests/assert.sh ./tests/qbasic_tests.sh ./qbc`: 108/144 pass. The function/sub scope and parameter-symbol declaration fixes resolved compilation for `cr`, `kong`, `rattler`, and `pongg`. The `HEIGHT`/`WIDTH` builtin shadowing fix resolved the `Height` variable assignment errors in `kong`. The C++20 label fix and line-start label parsing fix resolved `sudoku.bas` compilation and the "label at end of compound statement" warning. `REDIM` now counts as an array declaration under `OPTION _EXPLICIT` / `-e`.
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc midi`: PASS (all three `midi/*` tests now compile and run after `_SNDOPEN`/`_MIDISOUNDBANK` stubs and `_EMBEDDED$` support were added).
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc filesystem`: PASS.
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc libz`: compiles and runs; only the pre-compressed external deflate round-trip fails.
@@ -169,7 +194,10 @@ This session reorganized the QBX64 runtime into small, focused `.cpp` modules. T
 - ~~**Compiler/runtime warnings and inline assembly** — fixed. The generated-code error recovery now uses a portable switch dispatch (`__qbc_resume_*_stmt` variables + `__qbc_resume_dispatch`); the last `__asm__` helper (`QBC::ErrorResumeJump`) was removed. `make all` now completes with no warnings.~~
 - ~~**`environ/set_environ`**: missing `Error 5 line 42` for `ENVIRON "NOSEP"`~~ — fixed. `qbc_setenv` now raises `IllegalFunctionCall` when the argument has no `=` or space separator, and the generated `ON ERROR GOTO` dispatch routes to the handler.
 - ~~**`paint/*` tests**: `LINE`, `CIRCLE`, and `PAINT` use coordinate tuple syntax `(x1,y1)-(x2,y2)` that `ParseLine()`/`ParseExpr()` currently cannot handle; `PAINT` tiling argument parsing also needs work~~ — fixed.
-- **`qbasic` suite**: legacy BASIC programs still fail compilation. `INKEY$`/`DATE$`/`TIME$` are now wired, the `M`/`M$` suffix collision is fixed, `READ` target analysis is wired, bitwise/relational operator typing is fixed, and `DEF*` parameter resolution is fixed; this fixed many programs. The remaining failures are mostly missing `GET`/`PUT` file syntax and other graphics/statement coverage.
+- **`qbasic` suite**: legacy BASIC programs still fail compilation. The count improved from 23/144 to 108/144 passes. The remaining failures cluster into:
+  - `3dsviewer.bas` and similar OpenGL/math programs: dynamic array parameters declared `()` are treated as zero-dimensional `std::vector` instead of preserving their redimensioned bounds, causing missing `__sz_1`/`__lb_1` companions and type mismatches with fixed-size `std::array` temporaries.
+  - `jpegmake.bas`, `tictac.bas`, `tcv2.bas`, `ssimpire.bas`: dotted `SUB`/`FUNCTION` calls in expressions (`JPEG.Y(...)`, `MyMod.SubName`) are parsed as UDT member access/`IndexExpr` instead of as call targets, producing "Member access on non-UDT value" / "expected CALL target" errors.
+  - Graphics/file statement coverage and `GET`/`PUT` file syntax still missing for many programs.
 - **`formatter_tests`**: the formatter is a passthrough; 1/19 formatter tests currently pass.
 
 ### Medium-Term Targets
@@ -184,5 +212,6 @@ This session reorganized the QBX64 runtime into small, focused `.cpp` modules. T
 
 - Gold behavior is authoritative; gold implementation quality is not.
 - Use `og/qb64pe/internal/help`, the QB64-PE MCP, and `og/qb64pe/qb64pe -x -w` for semantics.
+- **Always verify language/runtime behavior against `og/qb64pe/qb64pe -x -w` before changing compiler semantics or accepting a user claim about QB behavior.**
 - Use `og/qbc/` as a design reference but rewrite cleanly.
 - Keep `AGENTS.md` updated when the architecture or conventions change (it now contains the merged design and conventions guidance).

@@ -24,7 +24,7 @@ This file is the single entry point for working on the QBX64 compiler, runtime, 
 ## Repository Layout
 
 | Path | Contents |
-|------|----------|
+| ------ | ---------- |
 | `src/qbc.cpp` | Standalone CLI compiler driver. |
 | `src/qbx64.bas` | BASIC IDE entry point. |
 | `src/compiler/*.hpp` | Header-only C++20 compiler pipeline. |
@@ -44,7 +44,7 @@ This file is the single entry point for working on the QBX64 compiler, runtime, 
 The compiler in `src/compiler/*.hpp` is a **header-only C++20 pipeline** so it can be embedded into the BASIC IDE through the public C API. Only `src/qbc.cpp` is the standalone CLI driver.
 
 | Stage | File | Responsibility |
-|-------|------|----------------|
+| ------- | ------ | ---------------- |
 | Version | `version.hpp` | Version constants (currently `0.2.0`). |
 | Utilities | `util.hpp` | String/file helpers with no compiler dependencies. |
 | Source | `source_location.hpp` / `source_reader.hpp` | Locations and source reading, including tokenized/binary QB format decoding. |
@@ -74,7 +74,7 @@ Supported switches include `-x`/`-c`, `-e`, `-w`, `-q`, `-m`, `-y`, `-k`, `-z`/`
 ### Type Mapping
 
 | BASIC | C++ | Notes |
-|-------|-----|-------|
+| ------- | ----- | ------- |
 | `INTEGER` / `%` | `int16_t` | |
 | `LONG` / `&` | `int32_t` | |
 | `_INTEGER64` / `&&` | `int64_t` | |
@@ -102,7 +102,7 @@ Supported switches include `-x`/`-c`, `-e`, `-w`, `-q`, `-m`, `-y`, `-k`, `-z`/`
 Core subsystems:
 
 | File(s) | Responsibility |
-|---------|----------------|
+| --------- | ---------------- |
 | `qbx64.hpp` / `qbx64.cpp` | Core globals, `_MEM` block type, `DataStore` for `DATA`/`READ`/`RESTORE`. |
 | `qbx_console.*` | `PRINT`, `SPC`, `TAB`, `LOCATE`, `CLS`, `INPUT` scaffolding. |
 | `qbx_graphics.*` / per-method files | Raylib graphics: `SCREEN`, `CLS`, `PSET`, `LINE`, `CIRCLE`, `_DISPLAY`, `_NEWIMAGE`, etc. |
@@ -119,7 +119,7 @@ Core subsystems:
 The IDE is written in BASIC (`src/qbx64.bas` + `src/ide/*.bi`) and consumes the compiler through the `qbc_api` C API.
 
 | Module | Responsibility |
-|--------|----------------|
+| -------- | ---------------- |
 | `ide_cli.bi` | CLI parsing and project root resolution. |
 | `ide_back.bi` | Compiler API integration (`QBC_CheckSyntax`, `QBC_Format`, `QBC_CompileFileEx`, `QBC_ReadSourceFile`). |
 | `ide_buffer.bi` | Editor buffer and text operations. |
@@ -184,7 +184,7 @@ Test files live in `tests/compile_tests/<category>/`. Error-test files use `.err
 ### C++ Naming
 
 | Kind | Convention | Example |
-|------|------------|---------|
+| ------ | ------------ | --------- |
 | Types | `CamelCase` | `CodeGenerator`, `AstNode` |
 | Functions | `CamelCase` | `ProcessFile()`, `Match()` |
 | Variables | `camelCase` | `current`, `tok` |
@@ -224,7 +224,10 @@ This disambiguates variables like `i%`, `i&`, `i$` in the same scope.
 ### Language Semantics
 
 - `DIM` declares variables and may include scalar initializers.
-- `REDIM` redimensions dynamic arrays only and does not accept initializers.
+- `REDIM` redimensions an existing dynamic array **and** can declare a new dynamic array if one does not already exist. It does not accept initializers.
+- Under `OPTION _EXPLICIT` or the `-e` compiler flag, `REDIM` counts as an array declaration.
+- A scalar and an array may share a base name (e.g. `DIM B` and `DIM B(63)` are distinct symbols, and `B = 0` refers to the scalar, not the array). This holds regardless of explicit-declaration mode, but under `OPTION _EXPLICIT` / `-e` the scalar must also be declared or `B = 0` is an error.
+- `DIM B%` and `DIM B&(63)` are always distinct variables (the suffix is part of the identity), even under `OPTION _EXPLICIT` / `-e`.
 - Array bounds must be declared explicitly in both `DIM` and `REDIM`.
 - Fixed-size arrays (`DIM arr(1 TO 10)`) are compile-time bounds checked where possible.
 - Dynamic arrays (`DIM arr()`) use `REDIM` at runtime.
@@ -235,7 +238,7 @@ This disambiguates variables like `i%`, `i&`, `i$` in the same scope.
 These QBX64 extensions and partial QB64-PE features are documented in `doc/extensions/*.md`. Summaries:
 
 | Feature | Status | Notes |
-|---------|--------|-------|
+| --------- | -------- | ------- |
 | `_CAST` | Implemented | Explicit numeric cast; AST `CastExpr`, codegen lowers to `static_cast`. |
 | `_IIF` | Implemented | Inline conditional `condition ? true : false` with branch-selective evaluation. |
 | `_NEGATE` | Implemented | Logical negation (`0` → `-1`, non-zero → `0`), distinct from `NOT`. |
@@ -247,7 +250,7 @@ These QBX64 extensions and partial QB64-PE features are documented in `doc/exten
 | `DECLARE SUB/FUNCTION` | Partial | Procedural declarations recorded as external symbols; codegen is a no-op. `DECLARE LIBRARY` not yet in this pipeline. |
 | Extended types/suffixes | Partial | `_UNSIGNED`, `_OFFSET`, `_BIT`, `~%`, `~&`, etc. tokenized and carried through analysis; variable resolution now suffix-aware. |
 | Metacommands | Mostly implemented | Legacy and modern `$DYNAMIC`, `$INCLUDE`, `$IF`/`$ELSEIF`/`$ELSE`/`$END IF`, `$LET`, `$CHECKING`, `$CONSOLE`, `$RESIZE`, `$SCREENHIDE`/`$SCREENSHOW`, `$USELIBRARY`, `$VERSIONINFO`, `$EXEICON`, `$EMBED`, `$ERROR`, `$ASSERTS`, `$COLOR` accepted and processed. `$MIDISOUNDFONT` and `$NOPREFIX` are deprecated but accepted. |
-| `OPTION _EXPLICIT` / `_EXPLICITARRAY` | Implemented | Sets `_EXPLICIT_` / `_EXPLICITARRAY_` flags; `_EXPLICIT` implies `_EXPLICITARRAY`. |
+| `OPTION _EXPLICIT` / `_EXPLICITARRAY` | Implemented | Sets `_EXPLICIT_` / `_EXPLICITARRAY_` flags; `_EXPLICIT` implies `_EXPLICITARRAY`. The `-e` CLI switch is equivalent to `OPTION _EXPLICIT` and therefore also enforces `OPTION _EXPLICITARRAY`. |
 
 See the individual `doc/extensions/*.md` files for examples, current boundaries, and related tests.
 
@@ -272,5 +275,6 @@ Before implementing or changing language/compiler/runtime behavior:
 - `make ide` is passing — `./qbc src/qbx64.bas -o qbx64` compiles the IDE.
 - Runtime library is organized into per-function / per-statement `.cpp` modules.
 - The formatter is a passthrough and `formatter_tests` mostly fail.
-- The `qbasic` legacy suite has many remaining failures, primarily missing graphics/file statement coverage and missing `GET`/`PUT` file syntax.
+- `qbasic` legacy suite is now at 108/144 passes. Recent fixes resolved function/sub scope, scalar/array base-name sharing, `HEIGHT`/`WIDTH` builtin shadowing, and the C++20 "label at end of compound statement" warning that affected `sudoku.bas`. Remaining failures center on dynamic array parameter bounds in math programs, dotted `SUB`/`FUNCTION` call parsing, and missing graphics/file statement coverage.
+- The project targets `-std=gnu++20`; generated code and the compiler/runtime must not depend on C++23 features.
 - See `MEMORY.md` for current blockers and low-hanging fruit.

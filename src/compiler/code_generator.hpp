@@ -177,6 +177,7 @@ namespace QBC {
         // ── Identifier mangling ────────────────────────────────────────────────────
         // Converts a BASIC identifier to a safe C++ identifier following the
         // VAR_<CPPTYPE>_name scheme.
+        [[nodiscard]] std::string VarTypePrefix(const TypeRef &type) const;
         [[nodiscard]] std::string MangleVar(std::string_view name, const TypeRef &type) const;
         [[nodiscard]] std::string MangleSub(std::string_view name) const;
         [[nodiscard]] std::string MangleFunction(std::string_view name) const;
@@ -381,6 +382,7 @@ namespace QBC {
         EmitLine("#include <sstream>");
         EmitLine("#include <type_traits>");
         EmitLine("#include <unordered_map>");
+        EmitLine("#include <utility>");
         EmitLine("#include <vector>");
         EmitLine("#if defined(__linux__) || defined(__APPLE__)");
         EmitLine("#include <dlfcn.h>");
@@ -393,35 +395,79 @@ namespace QBC {
         EmitLine("");
 
         // Emit UDT declarations before globals/prototypes so TYPE_ names resolve.
-        for (const StmtPtr &stmt : tu.statements) {
+        // TYPE definitions may be wrapped in BlockStmt by leading line numbers,
+        // so recurse into blocks while preserving source order.
+        std::function<void(const Stmt *)> emitTypes = [&](const Stmt *stmt) {
             if (!stmt) {
-                continue;
+                return;
             }
-            auto *typeDef = dynamic_cast<const TypeDefStmt *>(stmt.get());
-            if (!typeDef) {
-                continue;
-            }
-
-            EmitLine("struct " + MangleType(typeDef->name) + " {");
-            {
-                IndentGuard guard(*this);
-                const UserTypeInfo *registeredType = types.FindUserType(typeDef->name);
-                for (const TypeField &field : typeDef->fields) {
-                    const TypeRef *fieldType = nullptr;
-                    if (registeredType) {
-                        if (const UserTypeField *registeredField = registeredType->FindField(field.name)) {
-                            fieldType = registeredField->type.get();
+            if (auto *typeDef = dynamic_cast<const TypeDefStmt *>(stmt)) {
+                EmitLine("struct " + MangleType(typeDef->name) + " {");
+                {
+                    IndentGuard guard(*this);
+                    const UserTypeInfo *registeredType = types.FindUserType(typeDef->name);
+                    for (const TypeField &field : typeDef->fields) {
+                        const TypeRef *fieldType = nullptr;
+                        if (registeredType) {
+                            if (const UserTypeField *registeredField = registeredType->FindField(field.name)) {
+                                fieldType = registeredField->type.get();
+                            }
+                        }
+                        if (fieldType) {
+                            EmitLine(fieldType->CppTypeName() + " " + field.name + "{};");
+                        } else {
+                            EmitLine(field.type.CppTypeName() + " " + field.name + "{};");
                         }
                     }
-                    if (fieldType) {
-                        EmitLine(fieldType->CppTypeName() + " " + field.name + "{};");
-                    } else {
-                        EmitLine(field.type.CppTypeName() + " " + field.name + "{};");
-                    }
                 }
+                EmitLine("};");
+                EmitLine("");
+                return;
             }
-            EmitLine("};");
-            EmitLine("");
+            if (auto *block = dynamic_cast<const BlockStmt *>(stmt)) {
+                for (const StmtPtr &s : block->body) {
+                    emitTypes(s.get());
+                }
+                return;
+            }
+            // A TYPE cannot be nested inside control structures, but scanning
+            // the remaining containers keeps the traversal complete.
+            if (auto *sub = dynamic_cast<const SubDefStmt *>(stmt)) {
+                emitTypes(sub->body.get());
+                return;
+            }
+            if (auto *fn = dynamic_cast<const FunctionDefStmt *>(stmt)) {
+                emitTypes(fn->body.get());
+                return;
+            }
+            if (auto *ifStmt = dynamic_cast<const IfStmt *>(stmt)) {
+                for (const auto &branch : ifStmt->branches) {
+                    emitTypes(branch.body.get());
+                }
+                return;
+            }
+            if (auto *select = dynamic_cast<const SelectStmt *>(stmt)) {
+                for (const auto &c : select->cases) {
+                    emitTypes(c.body.get());
+                }
+                return;
+            }
+            if (auto *forStmt = dynamic_cast<const ForStmt *>(stmt)) {
+                emitTypes(forStmt->body.get());
+                return;
+            }
+            if (auto *whileStmt = dynamic_cast<const WhileStmt *>(stmt)) {
+                emitTypes(whileStmt->body.get());
+                return;
+            }
+            if (auto *doStmt = dynamic_cast<const DoLoopStmt *>(stmt)) {
+                emitTypes(doStmt->body.get());
+                return;
+            }
+        };
+
+        for (const StmtPtr &stmt : tu.statements) {
+            emitTypes(stmt.get());
         }
 
         if (opts.metadata) {
@@ -1249,9 +1295,9 @@ namespace QBC {
                 loopVar = collectedIt->name;
             } else {
                 // Try symbol lookup (works for module-level variables)
-                Symbol *loopVarSymbol = symbols.Lookup(forStmt->var);
+                Symbol *loopVarSymbol = symbols.Lookup(forStmt->var, SymbolKind::Variable);
                 if (!loopVarSymbol && symbols.RootScope()) {
-                    loopVarSymbol = symbols.RootScope()->LookupLocal(forStmt->var);
+                    loopVarSymbol = symbols.RootScope()->LookupLocal(forStmt->var, SymbolKind::Variable);
                 }
                 if (loopVarSymbol && loopVarSymbol->type) {
                     loopVarExpr.type = loopVarSymbol->type;
@@ -1376,6 +1422,8 @@ namespace QBC {
                 GenRestore(*restore);
             } else if (auto *sharedStmt = dynamic_cast<const SharedStmt *>(&stmt)) {
                 (void)sharedStmt; // compile-time declaration only
+            } else if (auto *swapStmt = dynamic_cast<const SwapStmt *>(&stmt)) {
+                GenSwap(*swapStmt);
             }
         }
 
@@ -1469,9 +1517,10 @@ namespace QBC {
                 continue;
             }
 
-            Symbol *declSymbol = symbols.Lookup(decl.name);
+            SymbolKind declKind = decl.dimensions.empty() ? SymbolKind::Variable : SymbolKind::Array;
+            Symbol *declSymbol = symbols.Lookup(decl.name, declKind);
             if (!declSymbol && symbols.RootScope()) {
-                declSymbol = symbols.RootScope()->LookupLocal(decl.name);
+                declSymbol = symbols.RootScope()->LookupLocal(decl.name, declKind);
             }
 
             // Compute array size as a C++ string expression.
@@ -1745,12 +1794,12 @@ namespace QBC {
         }
 
         std::string value;
-        Symbol *symbol = symbols.Lookup(cst.name);
+        Symbol *symbol = symbols.Lookup(cst.name, SymbolKind::Constant);
         if (!symbol && symbols.RootScope()) {
-            symbol = symbols.RootScope()->LookupLocal(cst.name);
+            symbol = symbols.RootScope()->LookupLocal(cst.name, SymbolKind::Constant);
         }
 
-        if (symbol && symbol->kind == SymbolKind::Constant) {
+        if (symbol) {
             const TypeRef &type = symbol->type ? *symbol->type : *BuiltinType::Single();
             if (symbol->constIsStr || type.IsString()) {
                 std::string escaped;
@@ -1931,9 +1980,9 @@ namespace QBC {
         if (varIt != functionLocalVariables.end()) {
             loopVar = varIt->name;
         } else {
-            Symbol *loopVarSymbol = symbols.Lookup(forStmt.var);
+            Symbol *loopVarSymbol = symbols.Lookup(forStmt.var, SymbolKind::Variable);
             if (!loopVarSymbol && symbols.RootScope()) {
-                loopVarSymbol = symbols.RootScope()->LookupLocal(forStmt.var);
+                loopVarSymbol = symbols.RootScope()->LookupLocal(forStmt.var, SymbolKind::Variable);
             }
             if (loopVarSymbol && loopVarSymbol->type) {
                 loopVarExpr.type = loopVarSymbol->type;
@@ -2096,6 +2145,15 @@ namespace QBC {
         EmitLocalVariablePrologue();
         EmitSelectCaseTempPrologue();
 
+        symbols.PushScope(sub.name);
+        for (const ParamDecl &param : sub.params) {
+            TypeRef paramType = param.type.kind == TypeRef::Kind::Unknown ? TypeRefValueFromSuffix(param.name) : param.type;
+            std::shared_ptr<TypeRef> pType = types.Intern(paramType);
+            Symbol paramSym(pType->IsArray() ? SymbolKind::Array : SymbolKind::Variable, param.name, pType, sub.location);
+            paramSym.isDynamic = pType->dynamicArray;
+            paramSym.isStatic = !pType->dynamicArray;
+            symbols.Declare(std::move(paramSym));
+        }
         subStack.push_back(&sub);
         constInlineScopes.push_back(constInlineScopes.back());
         if (sub.body) {
@@ -2110,6 +2168,7 @@ namespace QBC {
         EmitResumeDispatch(stmtIdCounter + 1);
         constInlineScopes.pop_back();
         subStack.pop_back();
+        symbols.PopScope();
         --indentLevel;
         EmitLine("}");
     }
@@ -2195,6 +2254,15 @@ namespace QBC {
         EmitLocalVariablePrologue();
         EmitSelectCaseTempPrologue();
 
+        symbols.PushScope(func.name);
+        for (const ParamDecl &param : func.params) {
+            TypeRef paramType = param.type.kind == TypeRef::Kind::Unknown ? TypeRefValueFromSuffix(param.name) : param.type;
+            std::shared_ptr<TypeRef> pType = types.Intern(paramType);
+            Symbol paramSym(pType->IsArray() ? SymbolKind::Array : SymbolKind::Variable, param.name, pType, func.location);
+            paramSym.isDynamic = pType->dynamicArray;
+            paramSym.isStatic = !pType->dynamicArray;
+            symbols.Declare(std::move(paramSym));
+        }
         functionStack.push_back(&func);
         constInlineScopes.push_back(constInlineScopes.back());
         if (func.returnByRef) {
@@ -2218,6 +2286,7 @@ namespace QBC {
         EmitLine("return " + resultVar + ";");
         EmitResumeDispatch(stmtIdCounter + 1);
         functionStack.pop_back();
+        symbols.PopScope();
         --indentLevel;
         EmitLine("}");
     }
@@ -2446,9 +2515,10 @@ namespace QBC {
             for (const DimDecl &decl : dim->decls) {
                 if (decl.memberObject)
                     continue;
-                Symbol *declSymbol = symbols.Lookup(decl.name);
+                SymbolKind declKind = decl.dimensions.empty() ? SymbolKind::Variable : SymbolKind::Array;
+                Symbol *declSymbol = symbols.Lookup(decl.name, declKind);
                 if (!declSymbol && symbols.RootScope()) {
-                    declSymbol = symbols.RootScope()->LookupLocal(decl.name);
+                    declSymbol = symbols.RootScope()->LookupLocal(decl.name, declKind);
                 }
                 // Module-level DIM / DIM SHARED variables are declared in EmitPreamble as
                 // globals; do not collect them as main() locals.  SUB/FUNCTION locals are
@@ -2861,12 +2931,6 @@ namespace QBC {
             return;
         }
 
-        if (IsParameterName(name)) {
-            return;
-        }
-        if (IsGlobalOrKnownName(name)) {
-            return;
-        }
         if (symbols.LookupSubOrFunction(name)) {
             return;
         }
@@ -2892,8 +2956,20 @@ namespace QBC {
         }
 
         std::string mangled = MangleVar(name, *varType);
+
+        // Avoid duplicates in the current function's locals (including parameters).
         if (std::any_of(functionLocalVariables.begin(), functionLocalVariables.end(), [&](const LocalVarInfo &existing) { return existing.name == mangled; })) {
             return;
+        }
+
+        // A known global/root symbol only blocks collection if it maps to the same
+        // emitted C++ variable.  A scalar and an array with the same base name are
+        // distinct variables in QB (e.g. DIM B(63) and B = 0 are separate).
+        if (symbols.RootScope()) {
+            Symbol *rootSymbol = symbols.RootScope()->LookupLocal(CanonicalSymbolName(name));
+            if (rootSymbol && rootSymbol->type && MangleVar(name, *rootSymbol->type) == mangled) {
+                return;
+            }
         }
 
         LocalVarInfo info;
@@ -2927,8 +3003,6 @@ namespace QBC {
 
     inline bool CodeGenerator::IsBuiltinVariableName(std::string_view name) const {
         static const std::unordered_set<std::string> kBuiltinVariableNames = {"TIMER",
-                                                                              "WIDTH",
-                                                                              "HEIGHT",
                                                                               "SCREENX",
                                                                               "SCREENY",
                                                                               "SCREENWIDTH",
@@ -2937,6 +3011,8 @@ namespace QBC {
                                                                               "FONTHEIGHT",
                                                                               "COMMAND",
                                                                               "COMMAND$",
+                                                                              "CURDIR",
+                                                                              "CURDIR$",
                                                                               "ENVIRON$",
                                                                               "INKEY$",
                                                                               "DATE$",
@@ -2949,7 +3025,12 @@ namespace QBC {
                                                                               "LBOUND",
                                                                               "UBOUND",
                                                                               "ASC",
+                                                                              "CHR",
                                                                               "CHR$",
+                                                                              "SPACE",
+                                                                              "SPACE$",
+                                                                              "STRING",
+                                                                              "STRING$",
                                                                               "STR$",
                                                                               "VAL",
                                                                               "LEN",
@@ -3812,7 +3893,10 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenLabel(const LabelStmt &label) {
-        EmitLine(MangleLabel(label.label) + ":");
+        // Emit a null statement after the label so it is never the last thing
+        // in a compound statement (C++20 labels cannot precede a '}' without an
+        // intervening statement; this is allowed in C++23 but we target gnu++20).
+        EmitLine(MangleLabel(label.label) + ": ;");
     }
 
     inline void CodeGenerator::GenGoto(const GotoStmt &gt) {
@@ -3832,7 +3916,7 @@ namespace QBC {
         std::string selector = GenExpr(*ogt.selector);
 
         // Generate a switch statement; case values are 1-based
-        EmitLine("switch (" + selector + ") {");
+        EmitLine("switch (static_cast<int32_t>(" + selector + ")) {");
         {
             IndentGuard guard(*this);
 
@@ -3878,7 +3962,12 @@ namespace QBC {
         EmitLine("QBC::sub_end();");
     }
 
-    inline void CodeGenerator::GenSwap(const SwapStmt &) {}
+    inline void CodeGenerator::GenSwap(const SwapStmt &sw) {
+        if (!sw.a || !sw.b) {
+            return;
+        }
+        EmitLine("std::swap(" + GenExpr(*sw.a) + ", " + GenExpr(*sw.b) + ");");
+    }
 
     inline void CodeGenerator::GenErase(const EraseStmt &er) {
         for (const EraseStmt::Item &item : er.arrays) {
@@ -3983,14 +4072,14 @@ namespace QBC {
             }
 
             // Plain array erase: ERASE arrayName
-            Symbol *symbol = symbols.Lookup(item.name);
-            if (!symbol || symbol->kind != SymbolKind::Array) {
+            Symbol *symbol = symbols.Lookup(item.name, SymbolKind::Array);
+            if (!symbol) {
                 continue;
             }
 
             const TypeRef &arrayType = symbol->type ? *symbol->type : *BuiltinType::Single();
             std::string varName = MangleVar(symbol->name, arrayType);
-            if (symbol->isDynamic) {
+            if (symbol->isDynamic || (arrayType.IsArray() && arrayType.dynamicArray)) {
                 // Dynamic (REDIM) array: ERASE deallocates it.
                 EmitLine(varName + ".clear();");
                 const std::size_t declaredDims = arrayType.dimensions.empty() ? 1 : arrayType.dimensions.size();
@@ -4302,6 +4391,12 @@ namespace QBC {
         if (upper == "TIME$") {
             return "QBC::func_time()";
         }
+        if (upper == "COMMAND" || upper == "COMMAND$") {
+            return "QBC::func_command()";
+        }
+        if (upper == "CURDIR" || upper == "CURDIR$") {
+            return "QBC::func_curdir()";
+        }
 
         if (std::string inlined = ResolveConstInlineValue(var.name); !inlined.empty()) {
             return inlined;
@@ -4408,15 +4503,9 @@ namespace QBC {
             return MangleVar(symbol->name, symbol->type ? *symbol->type : *BuiltinType::Single());
         }
 
-        if (!var.name.empty() && (var.name[0] == '_' || upper == "TIMER" || upper == "WIDTH" || upper == "HEIGHT" || upper == "COMMANDCOUNT")) {
+        if (!var.name.empty() && (var.name[0] == '_' || upper == "TIMER" || upper == "COMMANDCOUNT")) {
             if (upper == "TIMER") {
                 return "static_cast<double>(QBC::func_timer())";
-            }
-            if (upper == "WIDTH") {
-                return "static_cast<int32_t>(QBC::Console::Width())";
-            }
-            if (upper == "HEIGHT") {
-                return "static_cast<int32_t>(QBC::Console::Height())";
             }
             if (upper == "_STARTDIR" || upper == "_STARTDIR$") {
                 return "QBC::func__startdir()";
@@ -4464,6 +4553,11 @@ namespace QBC {
         std::string rhs = GenExpr(*bin.right);
         switch (bin.op) {
         case TokenKind::Plus:
+            if (bin.type && bin.type->IsString()) {
+                // Ensure fixed-length strings and mixed string operands are converted
+                // to DString before concatenation, since FString has no operator+.
+                return "(QBC::DString(" + lhs + ") + QBC::DString(" + rhs + "))";
+            }
             return "(" + lhs + " + " + rhs + ")";
         case TokenKind::Minus:
             return "(" + lhs + " - " + rhs + ")";
@@ -4651,9 +4745,9 @@ namespace QBC {
             }
         }
 
-        if (Symbol *directSymbol = symbols.Lookup(call.name)) {
-            if (directSymbol->kind == SymbolKind::Array) {
-                const TypeRef &arrayType = directSymbol->type ? *directSymbol->type : *BuiltinType::Single();
+        if (Symbol *directSymbol = symbols.Lookup(call.name, SymbolKind::Array)) {
+            if (directSymbol->type && directSymbol->type->IsArray()) {
+                const TypeRef &arrayType = *directSymbol->type;
                 std::string base = MangleVar(directSymbol->name, arrayType);
                 if (call.args.empty()) {
                     // x() with empty parens refers to the whole array (e.g. when
@@ -4770,8 +4864,8 @@ namespace QBC {
                 arrayName = arrayCall->name;
             }
             if (!arrayName.empty()) {
-                Symbol *symbol = symbols.Lookup(arrayName);
-                if (symbol && symbol->kind == SymbolKind::Array && symbol->type) {
+                Symbol *symbol = symbols.Lookup(arrayName, SymbolKind::Array);
+                if (symbol && symbol->type) {
                     if (static_cast<std::size_t>(dimIndex) <= symbol->type->dimensions.size()) {
                         if (symbol->type->IsFixedArray()) {
                             const TypeRef::Dimension &dim = symbol->type->dimensions[static_cast<std::size_t>(dimIndex - 1)];
@@ -4801,10 +4895,18 @@ namespace QBC {
 
         if (upper == "LEN" && !call.args.empty()) {
             // LEN(TypeName) — query the byte size of a type by name
-            // LEN(arr.member()) — empty-index access on a TYPE array field: use sizeof(expr)
+            // LEN(arr.member()) — empty-index access on an array field.
+            // Use the semantic byte size, not C++ sizeof, so fixed arrays with
+            // non-zero lower bounds (which contain an extra offset slot) report
+            // the correct number of data bytes.
             if (auto *argIdx = dynamic_cast<const IndexExpr *>(call.args[0].get())) {
                 if (argIdx->indices.empty() && argIdx->object && argIdx->object->type && argIdx->object->type->IsArray()) {
-                    return "static_cast<int32_t>(sizeof(" + GenExpr(*argIdx->object) + "))";
+                    const TypeRef &arrType = *argIdx->object->type;
+                    if (arrType.dynamicArray && arrType.elementType) {
+                        const std::string exprCode = GenExpr(*argIdx->object);
+                        return "static_cast<int32_t>(" + exprCode + ".size() * sizeof(" + arrType.elementType->CppTypeName() + "))";
+                    }
+                    return "static_cast<int32_t>(" + BasicTypeSizeExpr(arrType) + ")";
                 }
             }
             if (auto *varArg = dynamic_cast<const VariableExpr *>(call.args[0].get())) {
@@ -4823,13 +4925,15 @@ namespace QBC {
             // LEN(array()) — empty parens: return total byte size of all array elements
             if (auto *argCall = dynamic_cast<const CallExpr *>(call.args[0].get())) {
                 if (argCall->args.empty()) {
-                    Symbol *sym = symbols.Lookup(argCall->name);
-                    if (sym && sym->kind == SymbolKind::Array && sym->type && sym->type->IsArray() && sym->type->elementType) {
+                    Symbol *sym = symbols.Lookup(argCall->name, SymbolKind::Array);
+                    if (sym && sym->type && sym->type->IsArray() && sym->type->elementType) {
                         std::string arrayVarName = MangleVar(sym->name, *sym->type);
                         if (sym->type->dynamicArray) {
                             return "static_cast<int32_t>(" + arrayVarName + ".size() * sizeof(" + sym->type->elementType->CppTypeName() + "))";
                         }
-                        return "static_cast<int32_t>(sizeof(" + arrayVarName + "))";
+                        // Fixed arrays with non-zero lower bounds contain an extra offset slot
+                        // in C++, so use the semantic dimension count rather than sizeof.
+                        return "static_cast<int32_t>(" + BasicTypeSizeExpr(*sym->type) + ")";
                     }
                 }
             }
@@ -4876,8 +4980,8 @@ namespace QBC {
             // Case 1: array() — whole dynamic array (std::vector)
             if (auto *callArg = dynamic_cast<const CallExpr *>(arg)) {
                 if (callArg->args.empty()) {
-                    Symbol *sym = symbols.Lookup(callArg->name);
-                    if (sym && sym->kind == SymbolKind::Array && sym->type && sym->type->IsArray() && sym->type->elementType) {
+                    Symbol *sym = symbols.Lookup(callArg->name, SymbolKind::Array);
+                    if (sym && sym->type && sym->type->IsArray() && sym->type->elementType) {
                         const std::string arrName = MangleVar(sym->name, *sym->type);
                         const std::string elemType = sym->type->elementType->CppTypeName();
                         if (sym->type->dynamicArray) {
@@ -5246,11 +5350,8 @@ namespace QBC {
             return GenArrayIndex(call.name, call.args, localArrayType.get());
         }
 
-        if (Symbol *varSymbol = symbols.Lookup(call.name)) {
-            bool isArray = (varSymbol->kind == SymbolKind::Array) || (varSymbol->type && varSymbol->type->IsArray());
-            if (isArray) {
-                return GenArrayIndex(call.name, call.args);
-            }
+        if (symbols.Lookup(call.name, SymbolKind::Array)) {
+            return GenArrayIndex(call.name, call.args);
         }
 
         Symbol *procSymbol = symbols.LookupSubOrFunction(call.name);
@@ -5506,7 +5607,7 @@ namespace QBC {
                 knownType = localArrayType.get();
             }
         }
-        const Symbol *symbol = knownType ? nullptr : symbols.Lookup(name);
+        const Symbol *symbol = knownType ? nullptr : symbols.Lookup(name, SymbolKind::Array);
         const TypeRef &arrayType = knownType ? *knownType : ((symbol && symbol->type) ? *symbol->type : *BuiltinType::Single());
         if (indices.empty()) {
             return MangleVar(name, arrayType);
@@ -5593,6 +5694,12 @@ namespace QBC {
             if (!ResolveConstInlineValue(var->name).empty()) {
                 return false;
             }
+            if (symbols.Lookup(var->name, SymbolKind::Constant)) {
+                return false;
+            }
+            if (symbols.Lookup(var->name, SymbolKind::Variable)) {
+                return true;
+            }
             if (Symbol *symbol = symbols.Lookup(var->name)) {
                 return symbol->kind != SymbolKind::Constant;
             }
@@ -5614,11 +5721,8 @@ namespace QBC {
         }
 
         if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
-            if (Symbol *symbol = symbols.Lookup(call->name)) {
-                bool isArray = (symbol->kind == SymbolKind::Array) || (symbol->type && symbol->type->IsArray());
-                if (isArray) {
-                    return true;
-                }
+            if (symbols.Lookup(call->name, SymbolKind::Array)) {
+                return true;
             }
             if (Symbol *symbol = symbols.LookupSubOrFunction(call->name)) {
                 return symbol->kind == SymbolKind::Function && symbol->returnByRef;
@@ -5667,71 +5771,59 @@ namespace QBC {
         return {};
     }
 
-    inline std::string CodeGenerator::MangleVar(std::string_view name, const TypeRef &type) const {
-        std::string prefix;
+    inline std::string CodeGenerator::VarTypePrefix(const TypeRef &type) const {
+        if (type.kind == TypeRef::Kind::Array) {
+            if (type.elementType) {
+                return VarTypePrefix(*type.elementType) + "_ARRAY";
+            }
+            return "ARRAY";
+        }
+
         switch (type.kind) {
         case TypeRef::Kind::Integer:
-            prefix = "INT16";
-            break;
+            return "INT16";
         case TypeRef::Kind::Long:
-            prefix = "INT32";
-            break;
+            return "INT32";
         case TypeRef::Kind::Integer64:
-            prefix = "INT64";
-            break;
+            return "INT64";
         case TypeRef::Kind::Single:
-            prefix = "FLOAT32";
-            break;
+            return "FLOAT32";
         case TypeRef::Kind::Double:
-            prefix = "FLOAT64";
-            break;
+            return "FLOAT64";
         case TypeRef::Kind::Float:
-            prefix = "FLOAT80";
-            break;
+            return "FLOAT80";
         case TypeRef::Kind::String:
         case TypeRef::Kind::FixedString:
-            prefix = "STRING";
-            break;
+            return "STRING";
         case TypeRef::Kind::Byte:
-            prefix = "INT8";
-            break;
+            return "INT8";
         case TypeRef::Kind::UnsignedByte:
-            prefix = "UINT8";
-            break;
+            return "UINT8";
         case TypeRef::Kind::UnsignedInteger:
-            prefix = "UINT16";
-            break;
+            return "UINT16";
         case TypeRef::Kind::UnsignedLong:
-            prefix = "UINT32";
-            break;
+            return "UINT32";
         case TypeRef::Kind::UnsignedInteger64:
-            prefix = "UINT64";
-            break;
+            return "UINT64";
         case TypeRef::Kind::Offset:
-            prefix = "OFFSET";
-            break;
+            return "OFFSET";
         case TypeRef::Kind::UnsignedOffset:
-            prefix = "UOFFSET";
-            break;
+            return "UOFFSET";
         case TypeRef::Kind::Bit:
-            prefix = type.IsUnsigned() ? "UBIT" : "SBIT";
-            break;
+            return type.IsUnsigned() ? "UBIT" : "SBIT";
         case TypeRef::Kind::UnsignedBit:
-            prefix = "UBIT";
-            break;
+            return "UBIT";
         case TypeRef::Kind::Mem:
-            prefix = "MEM";
-            break;
-        case TypeRef::Kind::Array:
-            prefix = "ARRAY";
-            break;
+            return "MEM";
         case TypeRef::Kind::UserType:
-            prefix = "TYPE";
-            break;
+            return "TYPE";
         default:
-            prefix = "UNKNOWN";
-            break;
+            return "UNKNOWN";
         }
+    }
+
+    inline std::string CodeGenerator::MangleVar(std::string_view name, const TypeRef &type) const {
+        std::string prefix = VarTypePrefix(type);
 
         std::string cleanName;
         cleanName.reserve(name.size());

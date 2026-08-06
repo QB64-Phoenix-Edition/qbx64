@@ -175,7 +175,11 @@ namespace QBC {
                 return res;
             }
 
-            std::string cppPath = std::string(outputPath) + ".cpp";
+            // Keep the source extension in the generated C++ filename, e.g. myapp.bas -> myapp.bas.cpp.
+            // The C++ file is placed next to the requested output executable.
+            std::filesystem::path outputDir = std::filesystem::path(std::string(outputPath)).parent_path();
+            std::filesystem::path sourceName = std::filesystem::path(std::string(inputPath)).filename();
+            std::string cppPath = (outputDir / sourceName).string() + ".cpp";
             std::ofstream out(cppPath, std::ios::binary | std::ios::trunc);
             if (!out) {
                 sink.Error("unable to create generated C++ file", SourceLocation{std::string(inputPath), 1, 1});
@@ -555,7 +559,9 @@ namespace QBC {
             SemanticAnalyzerOptions semOpts;
             semOpts.defaultArraysDynamic = metadata.defaultArraysDynamic;
             semOpts.requireExplicitVariables = metadata.requireExplicitVariables || cliRequireExplicit;
-            semOpts.requireExplicitArrays = metadata.requireExplicitArrays;
+            // The -e command-line switch is equivalent to OPTION _EXPLICIT, which implies
+            // OPTION _EXPLICITARRAY, so arrays must also be explicitly declared (by DIM or REDIM).
+            semOpts.requireExplicitArrays = metadata.requireExplicitArrays || cliRequireExplicit;
             semOpts.arrayModeChanges = metadata.arrayModeChanges;
             SemanticAnalyzer analyzer(sink, symbols, types, semOpts);
             return analyzer.Analyze(tu);

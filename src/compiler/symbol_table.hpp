@@ -109,11 +109,15 @@ namespace QBC {
 
         // Look up a symbol in this scope only (no parent walk).
         Symbol *LookupLocal(std::string_view name);
+        Symbol *LookupLocal(std::string_view name, SymbolKind kind);
         [[nodiscard]] const Symbol *LookupLocal(std::string_view name) const;
+        [[nodiscard]] const Symbol *LookupLocal(std::string_view name, SymbolKind kind) const;
 
         // Look up a symbol walking up the scope chain.
         Symbol *Lookup(std::string_view name);
+        Symbol *Lookup(std::string_view name, SymbolKind kind);
         [[nodiscard]] const Symbol *Lookup(std::string_view name) const;
+        [[nodiscard]] const Symbol *Lookup(std::string_view name, SymbolKind kind) const;
 
         Scope *Parent() {
             return parent;
@@ -132,7 +136,10 @@ namespace QBC {
       private:
         std::string name;
         Scope *parent = nullptr;
-        std::unordered_map<std::string, Symbol> symbols;
+        std::unordered_map<std::string, std::vector<Symbol>> symbols;
+
+        static Symbol *PickBest(std::vector<Symbol> &vec);
+        [[nodiscard]] static const Symbol *PickBest(const std::vector<Symbol> &vec);
     };
 
     // ── SymbolTable ───────────────────────────────────────────────────────────────
@@ -161,7 +168,9 @@ namespace QBC {
 
         // Look up a symbol in the current scope chain.
         Symbol *Lookup(std::string_view name);
+        Symbol *Lookup(std::string_view name, SymbolKind kind);
         [[nodiscard]] const Symbol *Lookup(std::string_view name) const;
+        [[nodiscard]] const Symbol *Lookup(std::string_view name, SymbolKind kind) const;
 
         // Look up a sub/function by name (searches root scope only for global decls).
         Symbol *LookupSubOrFunction(std::string_view name);
@@ -179,20 +188,78 @@ namespace QBC {
 
 namespace QBC {
 
+    inline Symbol *Scope::PickBest(std::vector<Symbol> &vec) {
+        static constexpr SymbolKind kPriority[] = {SymbolKind::Variable, SymbolKind::Constant, SymbolKind::Array, SymbolKind::Sub,
+                                                   SymbolKind::Function, SymbolKind::TypeName, SymbolKind::Label};
+        for (SymbolKind kind : kPriority) {
+            for (auto &s : vec) {
+                if (s.kind == kind) {
+                    return &s;
+                }
+            }
+        }
+        return vec.empty() ? nullptr : &vec.front();
+    }
+
+    inline const Symbol *Scope::PickBest(const std::vector<Symbol> &vec) {
+        static constexpr SymbolKind kPriority[] = {SymbolKind::Variable, SymbolKind::Constant, SymbolKind::Array, SymbolKind::Sub,
+                                                   SymbolKind::Function, SymbolKind::TypeName, SymbolKind::Label};
+        for (SymbolKind kind : kPriority) {
+            for (const auto &s : vec) {
+                if (s.kind == kind) {
+                    return &s;
+                }
+            }
+        }
+        return vec.empty() ? nullptr : &vec.front();
+    }
+
     inline bool Scope::Declare(Symbol symbol) {
         symbol.name = CanonicalSymbolName(symbol.name);
-        auto [it, inserted] = symbols.emplace(symbol.name, std::move(symbol));
-        return inserted;
+        auto &vec = symbols[symbol.name];
+        for (auto &s : vec) {
+            if (s.kind == symbol.kind) {
+                return false;
+            }
+        }
+        vec.push_back(std::move(symbol));
+        return true;
     }
 
     inline Symbol *Scope::LookupLocal(std::string_view name) {
         auto it = symbols.find(CanonicalSymbolName(name));
-        return it == symbols.end() ? nullptr : &it->second;
+        return it == symbols.end() ? nullptr : PickBest(it->second);
+    }
+
+    inline Symbol *Scope::LookupLocal(std::string_view name, SymbolKind kind) {
+        auto it = symbols.find(CanonicalSymbolName(name));
+        if (it == symbols.end()) {
+            return nullptr;
+        }
+        for (auto &s : it->second) {
+            if (s.kind == kind) {
+                return &s;
+            }
+        }
+        return nullptr;
     }
 
     inline const Symbol *Scope::LookupLocal(std::string_view name) const {
         auto it = symbols.find(CanonicalSymbolName(name));
-        return it == symbols.end() ? nullptr : &it->second;
+        return it == symbols.end() ? nullptr : PickBest(it->second);
+    }
+
+    inline const Symbol *Scope::LookupLocal(std::string_view name, SymbolKind kind) const {
+        auto it = symbols.find(CanonicalSymbolName(name));
+        if (it == symbols.end()) {
+            return nullptr;
+        }
+        for (const auto &s : it->second) {
+            if (s.kind == kind) {
+                return &s;
+            }
+        }
+        return nullptr;
     }
 
     inline Symbol *Scope::Lookup(std::string_view name) {
@@ -202,6 +269,13 @@ namespace QBC {
         return parent ? parent->Lookup(name) : nullptr;
     }
 
+    inline Symbol *Scope::Lookup(std::string_view name, SymbolKind kind) {
+        if (Symbol *local = LookupLocal(name, kind)) {
+            return local;
+        }
+        return parent ? parent->Lookup(name, kind) : nullptr;
+    }
+
     inline const Symbol *Scope::Lookup(std::string_view name) const {
         if (const Symbol *local = LookupLocal(name)) {
             return local;
@@ -209,12 +283,20 @@ namespace QBC {
         return parent ? parent->Lookup(name) : nullptr;
     }
 
+    inline const Symbol *Scope::Lookup(std::string_view name, SymbolKind kind) const {
+        if (const Symbol *local = LookupLocal(name, kind)) {
+            return local;
+        }
+        return parent ? parent->Lookup(name, kind) : nullptr;
+    }
+
     inline std::vector<const Symbol *> Scope::AllSymbols() const {
         std::vector<const Symbol *> out;
-        out.reserve(symbols.size());
-        for (const auto &[name, symbol] : symbols) {
+        for (const auto &[name, vec] : symbols) {
             (void)name;
-            out.push_back(&symbol);
+            for (const auto &s : vec) {
+                out.push_back(&s);
+            }
         }
         return out;
     }
@@ -263,29 +345,41 @@ namespace QBC {
         return CurrentScope() ? CurrentScope()->Lookup(name) : nullptr;
     }
 
+    inline Symbol *SymbolTable::Lookup(std::string_view name, SymbolKind kind) {
+        return CurrentScope() ? CurrentScope()->Lookup(name, kind) : nullptr;
+    }
+
     inline const Symbol *SymbolTable::Lookup(std::string_view name) const {
         return CurrentScope() ? CurrentScope()->Lookup(name) : nullptr;
     }
 
-    inline Symbol *SymbolTable::LookupSubOrFunction(std::string_view name) {
-        Symbol *symbol = RootScope() ? RootScope()->LookupLocal(name) : nullptr;
-        auto isProc = [](Symbol *s) { return s && (s->kind == SymbolKind::Sub || s->kind == SymbolKind::Function); };
+    inline const Symbol *SymbolTable::Lookup(std::string_view name, SymbolKind kind) const {
+        return CurrentScope() ? CurrentScope()->Lookup(name, kind) : nullptr;
+    }
 
-        if (isProc(symbol)) {
+    inline Symbol *SymbolTable::LookupSubOrFunction(std::string_view name) {
+        auto tryLookup = [&](std::string_view candidate) -> Symbol * {
+            if (Symbol *symbol = RootScope() ? RootScope()->LookupLocal(candidate, SymbolKind::Sub) : nullptr) {
+                return symbol;
+            }
+            if (Symbol *symbol = RootScope() ? RootScope()->LookupLocal(candidate, SymbolKind::Function) : nullptr) {
+                return symbol;
+            }
+            return nullptr;
+        };
+
+        if (Symbol *symbol = tryLookup(name)) {
             return symbol;
         }
 
         std::string baseName(StripTypeSuffix(name));
-
-        symbol = RootScope() ? RootScope()->LookupLocal(baseName) : nullptr;
-        if (isProc(symbol)) {
+        if (Symbol *symbol = tryLookup(baseName)) {
             return symbol;
         }
 
         for (std::string_view suffix : kQbLookupSuffixes) {
             std::string candidate = baseName + std::string(suffix);
-            symbol = RootScope() ? RootScope()->LookupLocal(candidate) : nullptr;
-            if (isProc(symbol)) {
+            if (Symbol *symbol = tryLookup(candidate)) {
                 return symbol;
             }
         }

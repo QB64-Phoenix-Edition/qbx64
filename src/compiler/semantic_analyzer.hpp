@@ -23,6 +23,7 @@
 #include "symbol_table.hpp"
 #include "type_system.hpp"
 #include <algorithm>
+#include <functional>
 #include <memory>
 #include <string>
 #include <unordered_set>
@@ -104,6 +105,7 @@ namespace QBC {
         void AnalyzeData(DataStmt &data);
         void AnalyzeRead(ReadStmt &read);
         void AnalyzeCommon(CommonStmt &common);
+        void AnalyzeSwap(SwapStmt &sw);
         void AnalyzeShared(SharedStmt &shared);
 
         // ── Expression visitors ───────────────────────────────────────────────────
@@ -208,11 +210,18 @@ namespace QBC {
 
     inline void SemanticAnalyzer::HoistDeclarations(TranslationUnit &tu) {
         int32_t hoistOptionBase = 0; // Track OPTION BASE as seen during hoisting pass
-        for (StmtPtr &stmt : tu.statements) {
-            if (!stmt) {
-                continue;
+
+        std::function<void(Stmt &)> hoist = [&](Stmt &stmt) {
+            if (auto *block = dynamic_cast<BlockStmt *>(&stmt)) {
+                for (StmtPtr &s : block->body) {
+                    if (s) {
+                        hoist(*s);
+                    }
+                }
+                return;
             }
-            if (auto *subDef = dynamic_cast<SubDefStmt *>(stmt.get())) {
+
+            if (auto *subDef = dynamic_cast<SubDefStmt *>(&stmt)) {
                 if (!symbols.RootScope()->LookupLocal(subDef->name)) {
                     Symbol subSymbol(SymbolKind::Sub, subDef->name, nullptr, subDef->location);
                     for (const ParamDecl &param : subDef->params) {
@@ -221,10 +230,13 @@ namespace QBC {
                     }
                     symbols.RootScope()->Declare(std::move(subSymbol));
                 }
-                continue;
+                if (subDef->body) {
+                    hoist(*subDef->body);
+                }
+                return;
             }
 
-            if (auto *fnDef = dynamic_cast<FunctionDefStmt *>(stmt.get())) {
+            if (auto *fnDef = dynamic_cast<FunctionDefStmt *>(&stmt)) {
                 if (!symbols.RootScope()->LookupLocal(fnDef->name)) {
                     std::shared_ptr<TypeRef> fnType = types.Intern(fnDef->returnType);
                     Symbol fnSymbol(SymbolKind::Function, fnDef->name, fnType, fnDef->location);
@@ -235,10 +247,13 @@ namespace QBC {
                     }
                     symbols.RootScope()->Declare(std::move(fnSymbol));
                 }
-                continue;
+                if (fnDef->body) {
+                    hoist(*fnDef->body);
+                }
+                return;
             }
 
-            if (auto *decl = dynamic_cast<DeclareStmt *>(stmt.get())) {
+            if (auto *decl = dynamic_cast<DeclareStmt *>(&stmt)) {
                 if (!symbols.RootScope()->LookupLocal(decl->name)) {
                     Symbol symbol(decl->isSub ? SymbolKind::Sub : SymbolKind::Function, decl->name, decl->isSub ? nullptr : types.Intern(decl->returnType),
                                   decl->location);
@@ -252,15 +267,15 @@ namespace QBC {
                     }
                     symbols.RootScope()->Declare(std::move(symbol));
                 }
-                continue;
+                return;
             }
 
-            if (auto *optBase = dynamic_cast<OptionBaseStmt *>(stmt.get())) {
+            if (auto *optBase = dynamic_cast<OptionBaseStmt *>(&stmt)) {
                 hoistOptionBase = optBase->base;
-                continue;
+                return;
             }
 
-            if (auto *typeDef = dynamic_cast<TypeDefStmt *>(stmt.get())) {
+            if (auto *typeDef = dynamic_cast<TypeDefStmt *>(&stmt)) {
                 UserTypeInfo info;
                 info.name = typeDef->name;
                 uint32_t offset = 0;
@@ -289,6 +304,12 @@ namespace QBC {
                 }
                 info.size = offset;
                 types.RegisterUserType(std::move(info));
+            }
+        };
+
+        for (StmtPtr &stmt : tu.statements) {
+            if (stmt) {
+                hoist(*stmt);
             }
         }
         // Hoisting uses OPTION BASE only to register TYPE layouts in source order.
@@ -372,6 +393,8 @@ namespace QBC {
             (void)restoreStmt;
         } else if (auto *sharedStmt = dynamic_cast<SharedStmt *>(&stmt)) {
             AnalyzeShared(*sharedStmt);
+        } else if (auto *swapStmt = dynamic_cast<SwapStmt *>(&stmt)) {
+            AnalyzeSwap(*swapStmt);
         }
     }
 
@@ -554,7 +577,7 @@ namespace QBC {
             decl.resolvedType = type;
 
             if (dim.isRedim) {
-                Symbol *existing = symbols.Lookup(decl.name);
+                Symbol *existing = symbols.Lookup(decl.name, SymbolKind::Array);
                 if (!existing) {
                     if (!type || !type->IsArray()) {
                         sink.Error("REDIM target must be an array", dim.location);
@@ -756,6 +779,12 @@ namespace QBC {
 
     inline bool SemanticAnalyzer::CheckLvalue(const Expr &expr) {
         if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
+            if (symbols.Lookup(var->name, SymbolKind::Constant)) {
+                return false;
+            }
+            if (symbols.Lookup(var->name, SymbolKind::Variable)) {
+                return true;
+            }
             if (Symbol *symbol = symbols.Lookup(var->name)) {
                 return symbol->kind != SymbolKind::Constant;
             }
@@ -778,11 +807,8 @@ namespace QBC {
             if (upper == "_IIF") {
                 return false;
             }
-            if (Symbol *symbol = symbols.Lookup(call->name)) {
-                bool isArray = (symbol->kind == SymbolKind::Array) || (symbol->type && symbol->type->IsArray());
-                if (isArray) {
-                    return true;
-                }
+            if (symbols.Lookup(call->name, SymbolKind::Array)) {
+                return true;
             }
             if (Symbol *symbol = symbols.LookupSubOrFunction(call->name)) {
                 return symbol->kind == SymbolKind::Function && symbol->returnByRef;
@@ -792,12 +818,12 @@ namespace QBC {
     }
 
     // Check if an expression is valid as a BYREF argument.
-    // Non-string BYREF parameters require an lvalue (variable, index, member, or BYREF-returning call).
+    // Non-string BYREF parameters accept lvalues, arithmetic expressions, literals,
+    // and value-returning function calls; the C++ backend emits a temporary variable
+    // when the expression is not a direct lvalue.
     // STRING BYREF parameters accept any string expression because the compiler emits a temporary DString.
-    // SUB calls (isSubCall=true) are more permissive for non-string parameters and accept arithmetic
-    // expressions, literals, and value-returning function calls (except _IIF, which may return an
-    // lvalue branch); function-call contexts are stricter and require an lvalue.
     inline bool SemanticAnalyzer::IsByRefArgumentValid(const Expr &expr, const TypeRef &paramType, bool isSubCall) {
+        (void)isSubCall;
         if (paramType.IsString()) {
             return expr.type && expr.type->IsString();
         }
@@ -820,11 +846,8 @@ namespace QBC {
                 return false;
             }
             // Array element access via () is a valid lvalue
-            if (Symbol *anySymbol = symbols.Lookup(call->name)) {
-                bool isArray = (anySymbol->kind == SymbolKind::Array) || (anySymbol->type && anySymbol->type->IsArray());
-                if (isArray) {
-                    return true;
-                }
+            if (symbols.Lookup(call->name, SymbolKind::Array)) {
+                return true;
             }
             // Functions returning BYREF are valid
             if (Symbol *symbol = symbols.LookupSubOrFunction(call->name)) {
@@ -832,8 +855,9 @@ namespace QBC {
                     return true;
                 }
             }
-            // SUB calls may pass value-returning functions as temporaries
-            return isSubCall;
+            // Value-returning function calls and SUB-call arguments may be passed as
+            // temporaries; the C++ backend emits a by-reference temporary when needed.
+            return true;
         }
 
         // Arithmetic and unary expressions are allowed as temporaries in any call context.
@@ -863,6 +887,27 @@ namespace QBC {
         if (assign.lvalue && assign.rvalue && assign.lvalue->type && assign.rvalue->type && !types.IsConvertible(*assign.rvalue->type, *assign.lvalue->type)) {
             // Bootstrap mode: keep analyzing/codegen even when assignment conversion is unclear.
             // This avoids cascading diagnostics while parser/runtime parity work is still in flight.
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeSwap(SwapStmt &sw) {
+        if (sw.a) {
+            AnalyzeExpr(*sw.a);
+        }
+        if (sw.b) {
+            AnalyzeExpr(*sw.b);
+        }
+        if (!sw.a || !sw.b) {
+            return;
+        }
+        if (!CheckLvalue(*sw.a) || !CheckLvalue(*sw.b)) {
+            sink.Error("SWAP requires assignable expressions", sw.location);
+            return;
+        }
+        if (sw.a->type && sw.b->type && sw.a->type->kind != sw.b->type->kind) {
+            if (!types.IsConvertible(*sw.a->type, *sw.b->type) || !types.IsConvertible(*sw.b->type, *sw.a->type)) {
+                sink.Error("Type mismatch in SWAP", sw.location);
+            }
         }
     }
 
@@ -940,9 +985,8 @@ namespace QBC {
                 }
                 continue;
             }
-            Symbol *symbol = symbols.Lookup(item.name);
-            bool isArray = symbol && (symbol->kind == SymbolKind::Array || (symbol->type && symbol->type->IsArray()));
-            if (!isArray) {
+            Symbol *symbol = symbols.Lookup(item.name, SymbolKind::Array);
+            if (!symbol) {
                 sink.Error("ERASE requires an existing array", eraseStmt.location);
             }
         }
@@ -1030,6 +1074,8 @@ namespace QBC {
                 AnalyzeExpr(*param.defaultValue);
             }
             Symbol paramSymbol(pType->IsArray() ? SymbolKind::Array : SymbolKind::Variable, param.name, pType, sub.location);
+            paramSymbol.isDynamic = pType->dynamicArray;
+            paramSymbol.isStatic = !pType->dynamicArray;
             symbols.Declare(std::move(paramSymbol));
         }
 
@@ -1098,6 +1144,8 @@ namespace QBC {
                 AnalyzeExpr(*param.defaultValue);
             }
             Symbol paramSymbol(pType->IsArray() ? SymbolKind::Array : SymbolKind::Variable, param.name, pType, fn.location);
+            paramSymbol.isDynamic = pType->dynamicArray;
+            paramSymbol.isStatic = !pType->dynamicArray;
             symbols.Declare(std::move(paramSymbol));
         }
 
@@ -1208,9 +1256,9 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeFor(ForStmt &forStmt) {
-        Symbol *loopVarSym = symbols.Lookup(forStmt.var);
+        Symbol *loopVarSym = symbols.Lookup(forStmt.var, SymbolKind::Variable);
         if (!loopVarSym && symbols.RootScope()) {
-            loopVarSym = symbols.RootScope()->LookupLocal(forStmt.var);
+            loopVarSym = symbols.RootScope()->LookupLocal(forStmt.var, SymbolKind::Variable);
         }
         if (!loopVarSym) {
             std::shared_ptr<TypeRef> loopVarType = TypeRefFromSuffix(forStmt.var);
@@ -1626,17 +1674,24 @@ namespace QBC {
         }
 
         if (symbol) {
-            var.type = symbol->type ? symbol->type : BuiltinType::Single();
-            return;
+            // A plain variable reference (not an indexing expression) must not bind to
+            // an array symbol with the same base name; QB allows a scalar and an array
+            // to share a base name (e.g. DIM B(63) and B = 0 are distinct).
+            if (symbol->type && symbol->type->IsArray()) {
+                symbol = nullptr;
+            } else {
+                var.type = symbol->type ? symbol->type : BuiltinType::Single();
+                return;
+            }
         }
 
         static const std::unordered_set<std::string> kQbBuiltins = {
-            "TIMER",    "WIDTH",  "HEIGHT", "SCREENX", "SCREENY",  "SCREENWIDTH", "SCREENHEIGHT", "FONTWIDTH", "FONTHEIGHT", "COMMAND", "COMMAND$",
-            "ENVIRON$", "INKEY$", "DATE$",  "TIME$",   "EOF",      "LOF",         "LOC",          "ERR",       "ERL",        "ERL",     "LBOUND",
-            "UBOUND",   "ASC",    "CHR$",   "STR$",    "VAL",      "LEN",         "LEFT$",        "RIGHT$",    "MID$",       "LCASE$",  "UCASE$",
-            "LTRIM$",   "RTRIM$", "TRIM$",  "SIN",     "COS",      "TAN",         "ATN",          "SQR",       "ABS",        "EXP",     "LOG",
-            "FIX",      "INT",    "SGN",    "RND",     "FRE",      "MKI$",        "MKL$",         "MKS$",      "MKD$",       "CVI",     "CVS",
-            "CVL",      "CVD",    "HEX$",   "OCT$",    "FREEFILE", "UBYTE"};
+            "TIMER",    "SCREENX", "SCREENY", "SCREENWIDTH", "SCREENHEIGHT", "FONTWIDTH", "FONTHEIGHT", "COMMAND", "COMMAND$", "CURDIR", "CURDIR$",
+            "ENVIRON$", "INKEY$",  "DATE$",   "TIME$",       "EOF",          "LOF",       "LOC",        "ERR",     "ERL",      "ERL",    "LBOUND",
+            "UBOUND",   "ASC",     "CHR$",    "STR$",        "VAL",          "LEN",       "LEFT$",      "RIGHT$",  "MID$",     "LCASE$", "UCASE$",
+            "LTRIM$",   "RTRIM$",  "TRIM$",   "SIN",         "COS",          "TAN",       "ATN",        "SQR",     "ABS",      "EXP",    "LOG",
+            "FIX",      "INT",     "SGN",     "RND",         "FRE",          "MKI$",      "MKL$",       "MKS$",    "MKD$",     "CVI",    "CVS",
+            "CVL",      "CVD",     "HEX$",    "OCT$",        "FREEFILE",     "UBYTE"};
         if (kQbBuiltins.find(var.name) != kQbBuiltins.end()) {
             var.type = ResolveDefaultType(var.name);
             return;
@@ -1692,9 +1747,19 @@ namespace QBC {
         }
 
         if (upper == "LEN") {
-            if (call.args.size() == 1) {
+            if (call.args.size() == 1 && call.args[0]) {
                 if (auto *var = dynamic_cast<VariableExpr *>(call.args[0].get())) {
-                    if (!symbols.Lookup(var->name)) {
+                    Symbol *sym = symbols.Lookup(var->name);
+                    if (!sym && symbols.RootScope()) {
+                        sym = symbols.RootScope()->LookupLocal(var->name);
+                    }
+                    if (sym && sym->type && sym->type->IsArray()) {
+                        // LEN(array) returns the number of elements; resolve to the array symbol.
+                        var->type = sym->type;
+                        call.type = BuiltinType::Long();
+                        return;
+                    }
+                    if (!sym) {
                         TypeRef resolved;
                         if (TryResolveLenTypeToken(var->name, resolved)) {
                             var->type = types.Intern(resolved);
@@ -1724,9 +1789,26 @@ namespace QBC {
         }
 
         if (upper == "LBOUND" || upper == "UBOUND") {
-            for (ExprPtr &arg : call.args) {
-                if (arg) {
-                    AnalyzeExpr(*arg);
+            if (!call.args.empty() && call.args[0]) {
+                // LBOUND/UBOUND take an array name; if the identifier is also used as a
+                // scalar variable, the array symbol still wins here.
+                if (auto *var = dynamic_cast<VariableExpr *>(call.args[0].get())) {
+                    Symbol *sym = symbols.Lookup(var->name);
+                    if (!sym && symbols.RootScope()) {
+                        sym = symbols.RootScope()->LookupLocal(var->name);
+                    }
+                    if (sym && sym->type && sym->type->IsArray()) {
+                        var->type = sym->type;
+                    } else {
+                        AnalyzeExpr(*call.args[0]);
+                    }
+                } else {
+                    AnalyzeExpr(*call.args[0]);
+                }
+                for (std::size_t i = 1; i < call.args.size(); ++i) {
+                    if (call.args[i]) {
+                        AnalyzeExpr(*call.args[i]);
+                    }
                 }
             }
             call.type = BuiltinType::Long();
@@ -1842,16 +1924,13 @@ namespace QBC {
             return;
         }
 
-        if (Symbol *directSymbol = symbols.Lookup(call.name)) {
-            bool isArray = (directSymbol->kind == SymbolKind::Array) || (directSymbol->type && directSymbol->type->IsArray());
-            if (isArray) {
-                if (directSymbol->type && directSymbol->type->IsArray() && directSymbol->type->elementType) {
-                    call.type = directSymbol->type->elementType;
-                } else {
-                    call.type = BuiltinType::Single();
-                }
-                return;
+        if (Symbol *directSymbol = symbols.Lookup(call.name, SymbolKind::Array)) {
+            if (directSymbol->type && directSymbol->type->IsArray() && directSymbol->type->elementType) {
+                call.type = directSymbol->type->elementType;
+            } else {
+                call.type = BuiltinType::Single();
             }
+            return;
         }
 
         if (Symbol *symbol = symbols.LookupSubOrFunction(call.name)) {
@@ -2027,7 +2106,7 @@ namespace QBC {
                 AnalyzeExpr(*expr);
             }
         }
-        if (Symbol *symbol = symbols.Lookup(idx.name)) {
+        if (Symbol *symbol = symbols.Lookup(idx.name, SymbolKind::Array)) {
             if (symbol->type && symbol->type->IsArray() && symbol->type->elementType) {
                 if (!idx.indices.empty() && idx.indices.size() != symbol->type->dimensions.size()) {
                     sink.Error("Incorrect number of arguments", idx.location);
@@ -2228,19 +2307,15 @@ namespace QBC {
                 return true;
             }
 
-            Symbol *symbol = symbols.Lookup(var->name);
-            if (!symbol || symbol->kind != SymbolKind::Constant) {
+            Symbol *symbol = symbols.Lookup(var->name, SymbolKind::Constant);
+            if (!symbol) {
                 std::string baseName(StripTypeSuffix(var->name));
-                Symbol *resolved = symbols.Lookup(baseName);
-                if (resolved && resolved->kind == SymbolKind::Constant) {
-                    symbol = resolved;
-                } else {
-                    symbol = nullptr;
+                symbol = symbols.Lookup(baseName, SymbolKind::Constant);
+                if (!symbol) {
                     for (std::string_view suffix : kQbLookupSuffixes) {
                         std::string candidate = baseName + std::string(suffix);
-                        Symbol *candidateSymbol = symbols.Lookup(candidate);
-                        if (candidateSymbol && candidateSymbol->kind == SymbolKind::Constant) {
-                            symbol = candidateSymbol;
+                        symbol = symbols.Lookup(candidate, SymbolKind::Constant);
+                        if (symbol) {
                             break;
                         }
                     }
@@ -2783,8 +2858,8 @@ namespace QBC {
 
     inline bool SemanticAnalyzer::ResolveFixedLength(const TypeRef &typeRef, const SourceLocation &loc, int64_t &outLength) {
         if (!typeRef.fixedLengthName.empty()) {
-            Symbol *symbol = symbols.Lookup(typeRef.fixedLengthName);
-            if (!symbol || symbol->kind != SymbolKind::Constant) {
+            Symbol *symbol = symbols.Lookup(typeRef.fixedLengthName, SymbolKind::Constant);
+            if (!symbol) {
                 sink.Error("Unknown constant " + typeRef.fixedLengthName, loc);
                 return false;
             }

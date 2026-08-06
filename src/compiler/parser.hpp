@@ -42,11 +42,15 @@ namespace QBC {
         Lexer lexer;
         DiagnosticSink &sink;
 
-        Token current; // The current (most-recently-consumed) token
-        Token peeked;  // Look-ahead (filled on first Peek())
+        Token current;  // The current (most-recently-consumed) token
+        Token previous; // The token consumed immediately before 'current'
+        Token peeked;   // Look-ahead (filled on first Peek())
         bool hasPeek = false;
         Token peeked2; // Second look-ahead (filled on first Peek2())
         bool hasPeek2 = false;
+
+        // Stack of loop variables closed by a shared NEXT (e.g. NEXT d, c, b pushes c then b).
+        std::vector<std::string> pendingNextVars;
 
         // ── Token management ──────────────────────────────────────────────────────
         Token Peek();
@@ -65,6 +69,7 @@ namespace QBC {
         // ── Statement parsers ─────────────────────────────────────────────────────
         StmtPtr ParseStatement();
         StmtPtr ParseBlock(TokenKind terminator1, TokenKind terminator2 = TokenKind::Eof);
+        StmtPtr ParseForBody(const std::string &loopVar);
 
         StmtPtr ParseDim(bool isRedim);
         StmtPtr ParseOption();
@@ -140,6 +145,11 @@ namespace QBC {
         [[nodiscard]] bool IsNameToken(const Token &token) const;
         [[nodiscard]] bool IsTypeStart(const Token &token);
 
+        // Parse a dotted identifier such as "summer.day" after the first token
+        // has already been consumed. Returns the concatenated name and consumes
+        // any trailing ".ident" segments.
+        [[nodiscard]] std::string ParseDottedName(const Token &first);
+
         [[nodiscard]] int OperatorPrecedence(TokenKind op) const;
         [[nodiscard]] bool IsBinaryOp(TokenKind op) const;
     };
@@ -153,7 +163,9 @@ namespace QBC {
     inline TranslationUnit Parser::Parse() {
         TranslationUnit tu;
         current = Token();
+        previous = Token{TokenKind::Eof, {}, SourceLocation{}};
         hasPeek = false;
+        pendingNextVars.clear();
 
         SkipNewlines();
         while (!Check(TokenKind::Eof)) {
@@ -196,6 +208,7 @@ namespace QBC {
     }
 
     inline Token Parser::Advance() {
+        previous = current;
         if (hasPeek) {
             current = peeked;
             // Shift second lookahead down if present.
@@ -1049,11 +1062,47 @@ namespace QBC {
         if (Match(TokenKind::KwStep))
             stmt->step = ParseExpr();
         SkipNewlines();
-        stmt->body = ParseBlock(TokenKind::KwNext, TokenKind::Eof);
-        if (Match(TokenKind::KwNext) && (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent))) {
-            stmt->nextVar = Advance().text;
-        }
+        stmt->body = ParseForBody(stmt->var);
         return stmt;
+    }
+
+    inline StmtPtr Parser::ParseForBody(const std::string &loopVar) {
+        auto block = std::make_unique<BlockStmt>();
+        block->location = Peek().location;
+
+        SkipNewlines();
+        while (!Check(TokenKind::Eof) && !Check(TokenKind::KwNext)) {
+            StmtPtr stmt = ParseStatement();
+            if (stmt) {
+                block->body.push_back(std::move(stmt));
+                if (!pendingNextVars.empty() && pendingNextVars.back() == loopVar) {
+                    pendingNextVars.pop_back();
+                    break;
+                }
+            } else {
+                SyncToNextStatement();
+            }
+            SkipNewlines();
+        }
+
+        if (Match(TokenKind::KwNext)) {
+            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+                std::vector<std::string> nextVars;
+                do {
+                    nextVars.push_back(Advance().text);
+                } while (Match(TokenKind::Comma));
+
+                if (!nextVars.empty()) {
+                    // The first variable closes the current loop; any remaining close outer loops.
+                    // Push the outer variables in reverse order so the immediate outer is on top.
+                    for (std::size_t i = nextVars.size() - 1; i > 0; --i) {
+                        pendingNextVars.push_back(nextVars[i]);
+                    }
+                }
+            }
+        }
+
+        return block;
     }
 
     inline StmtPtr Parser::ParseDo() {
@@ -1098,7 +1147,7 @@ namespace QBC {
 
         Token nameTok = Peek();
         if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent) {
-            stmt->name = Advance().text;
+            stmt->name = ParseDottedName(Advance());
             stmt->name = std::string(StripTypeSuffix(stmt->name));
         } else {
             sink.Error("expected SUB name", nameTok.location);
@@ -1158,7 +1207,7 @@ namespace QBC {
 
         Token nameTok = Peek();
         if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent) {
-            stmt->name = Advance().text;
+            stmt->name = ParseDottedName(Advance());
         } else {
             sink.Error("expected FUNCTION name", nameTok.location);
         }
@@ -1257,7 +1306,7 @@ namespace QBC {
             proc->lib = libraryName;
 
             if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
-                proc->name = Advance().text;
+                proc->name = ParseDottedName(Advance());
             } else {
                 sink.Error("expected declared procedure name", Peek().location);
                 return nullptr;
@@ -1995,7 +2044,8 @@ namespace QBC {
                         Advance();
                         stmt->mode = OnErrorStmt::Mode::NewHandler;
                         if (Check(TokenKind::IntegerLiteral) || Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent) || Peek().IsExt()) {
-                            stmt->label = Advance().text;
+                            Token labelTok = Advance();
+                            stmt->label = (labelTok.kind == TokenKind::IntegerLiteral) ? labelTok.text : ParseDottedName(labelTok);
                             return stmt;
                         }
                         sink.Error("expected label or line number after ON ERROR GOTO _NEWHANDLER", Peek().location);
@@ -2005,7 +2055,8 @@ namespace QBC {
 
                 if (Check(TokenKind::IntegerLiteral) || Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
                     stmt->mode = OnErrorStmt::Mode::GotoLabel;
-                    stmt->label = Advance().text;
+                    Token labelTok = Advance();
+                    stmt->label = (labelTok.kind == TokenKind::IntegerLiteral) ? labelTok.text : ParseDottedName(labelTok);
                     return stmt;
                 }
                 sink.Error("expected label or line number after ON ERROR GOTO", Peek().location);
@@ -2043,8 +2094,8 @@ namespace QBC {
                     // Line number: e.g., 100, 200
                     target = Advance().text;
                 } else if (targetTok.kind == TokenKind::Identifier || targetTok.kind == TokenKind::FunctionIdent) {
-                    // Label identifier: e.g., start, loop_end
-                    target = Advance().text;
+                    // Label identifier: e.g., start, loop_end (dotted labels are allowed)
+                    target = ParseDottedName(Advance());
                 } else {
                     sink.Error("expected label or line number in ON...GOTO", targetTok.location);
                     return nullptr;
@@ -2070,7 +2121,7 @@ namespace QBC {
                 if (targetTok.kind == TokenKind::IntegerLiteral) {
                     target = Advance().text;
                 } else if (targetTok.kind == TokenKind::Identifier || targetTok.kind == TokenKind::FunctionIdent) {
-                    target = Advance().text;
+                    target = ParseDottedName(Advance());
                 } else {
                     sink.Error("expected label or line number in ON...GOSUB", targetTok.location);
                     return stmt;
@@ -2100,8 +2151,8 @@ namespace QBC {
             // Line number: e.g., 100, 200
             target = Advance().text;
         } else if (targetTok.kind == TokenKind::Identifier || targetTok.kind == TokenKind::FunctionIdent) {
-            // Label identifier: e.g., start, loop_end
-            target = Advance().text;
+            // Label identifier: e.g., start, loop_end (dotted labels are allowed)
+            target = ParseDottedName(Advance());
         } else {
             sink.Error("expected label name or line number in GOTO", targetTok.location);
             return nullptr;
@@ -2124,12 +2175,13 @@ namespace QBC {
             Advance();
             Expect(TokenKind::Colon, "expected ':' after line number label");
         } else if (labelTok.kind == TokenKind::Identifier || labelTok.kind == TokenKind::FunctionIdent) {
-            // Named label: start:
-            Advance();
+            // Named label: start: (dotted labels are allowed)
+            std::string fullLabel = ParseDottedName(Advance());
             if (!Match(TokenKind::Colon)) {
                 sink.Error("expected ':' after label", labelTok.location);
                 return nullptr;
             }
+            labelTok.text = fullLabel;
         } else {
             sink.Error("expected label name or line number", labelTok.location);
             return nullptr;
@@ -2155,6 +2207,15 @@ namespace QBC {
             Check(TokenKind::Eof)) {
             (void)Match(TokenKind::Colon);
             return label;
+        }
+
+        // Line numbers may also precede block terminators that start with END (e.g., "80 END SELECT").
+        if (Check(TokenKind::KwEnd)) {
+            TokenKind afterEnd = Peek2().kind;
+            if (afterEnd == TokenKind::KwSelect || afterEnd == TokenKind::KwSub || afterEnd == TokenKind::KwFunction || afterEnd == TokenKind::KwType ||
+                afterEnd == TokenKind::KwDeclare || afterEnd == TokenKind::KwIf) {
+                return label;
+            }
         }
 
         auto block = std::make_unique<BlockStmt>();
@@ -2569,9 +2630,11 @@ namespace QBC {
             ch = Util::ToUpper(ch);
         }
 
-        // Check for a label declaration (identifier followed by colon)
-        if (Check(TokenKind::Colon)) {
-            Advance(); // consume the colon
+        // Check for a label declaration (identifier followed by colon).
+        // A label must start a logical line; an identifier followed by ':' that is
+        // not at line start is a 0-argument CALL with the colon as a statement separator
+        // (e.g. "IF a THEN Foo: Bar").
+        if (Check(TokenKind::Colon) && (previous.kind == TokenKind::Newline || previous.kind == TokenKind::Eof)) {
             auto stmt = std::make_unique<LabelStmt>();
             stmt->location = id.location;
             stmt->label = id.text;
@@ -2719,6 +2782,35 @@ namespace QBC {
             }
             return Peek().IsExt();
         };
+
+        // Dotted identifier at statement level (e.g. IF ... THEN summer.day).
+        // summer.day(27) is parsed as an IndexExpr whose object is a MemberExpr.
+        if (auto *idx = dynamic_cast<IndexExpr *>(head.get())) {
+            if (auto *member = dynamic_cast<MemberExpr *>(idx->object.get())) {
+                if (auto *objVar = dynamic_cast<VariableExpr *>(member->object.get())) {
+                    stmt->name = objVar->name + "." + member->member;
+                    for (ExprPtr &arg : idx->indices) {
+                        stmt->args.push_back(std::move(arg));
+                    }
+                    while (Match(TokenKind::Comma)) {
+                        stmt->args.push_back(ParseExpr());
+                    }
+                    return stmt;
+                }
+            }
+        }
+        if (auto *member = dynamic_cast<MemberExpr *>(head.get())) {
+            if (auto *objVar = dynamic_cast<VariableExpr *>(member->object.get())) {
+                stmt->name = objVar->name + "." + member->member;
+                if (isExprStart(Peek().kind)) {
+                    do {
+                        stmt->args.push_back(ParseExpr());
+                    } while (Match(TokenKind::Comma));
+                }
+                return stmt;
+            }
+        }
+
         if (auto *call = dynamic_cast<CallExpr *>(head.get())) {
             stmt->name = call->name;
             if (!call->args.empty() && IsBinaryOp(Peek().kind)) {
@@ -2787,8 +2879,10 @@ namespace QBC {
         auto stmt = std::make_unique<GosubStmt>();
         stmt->location = start.location;
         Token targetTok = Peek();
-        if (targetTok.kind == TokenKind::IntegerLiteral || targetTok.kind == TokenKind::Identifier || targetTok.kind == TokenKind::FunctionIdent) {
+        if (targetTok.kind == TokenKind::IntegerLiteral) {
             stmt->label = Advance().text;
+        } else if (targetTok.kind == TokenKind::Identifier || targetTok.kind == TokenKind::FunctionIdent) {
+            stmt->label = ParseDottedName(Advance());
         } else {
             sink.Error("expected label or line number after GOSUB", targetTok.location);
         }
@@ -2800,8 +2894,10 @@ namespace QBC {
         auto stmt = std::make_unique<ReturnStmt>();
         stmt->location = start.location;
         Token next = Peek();
-        if (next.kind == TokenKind::IntegerLiteral || next.kind == TokenKind::Identifier || next.kind == TokenKind::FunctionIdent) {
+        if (next.kind == TokenKind::IntegerLiteral) {
             stmt->label = Advance().text;
+        } else if (next.kind == TokenKind::Identifier || next.kind == TokenKind::FunctionIdent) {
+            stmt->label = ParseDottedName(Advance());
         }
         return stmt;
     }
@@ -3247,7 +3343,6 @@ namespace QBC {
         } else {
             p.type = TypeRef{}; // Unknown: resolve from DEF* table during semantic analysis
         }
-        p.name = std::string(StripTypeSuffix(p.name));
 
         if (Match(TokenKind::Eq)) {
             p.defaultValue = ParseExpr();
@@ -3264,6 +3359,19 @@ namespace QBC {
             params.push_back(ParseOneParam());
         } while (Match(TokenKind::Comma));
         return params;
+    }
+
+    inline std::string Parser::ParseDottedName(const Token &first) {
+        std::string name = first.text;
+        while (Match(TokenKind::Dot)) {
+            Token next = Peek();
+            if (!IsNameToken(next)) {
+                sink.Error("expected identifier after '.' in name", next.location);
+                break;
+            }
+            name += "." + Advance().text;
+        }
+        return name;
     }
 
     inline int Parser::OperatorPrecedence(TokenKind op) const {

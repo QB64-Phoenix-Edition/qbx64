@@ -24,8 +24,8 @@ extern "C" void qbx_init_globals();
 extern "C" void qbx_main();
 
 int main(int argc, char *argv[]) {
-    (void)argc;
-    (void)argv;
+    QBC::__qbc_argc = argc;
+    QBC::__qbc_argv = argv;
     SetTraceLogLevel(LOG_WARNING);
     qbx_init_globals();
     qbx_main();
