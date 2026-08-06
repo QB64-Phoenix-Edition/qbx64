@@ -1,0 +1,536 @@
+I am using raylib 6.0 in a crossplatform project (windows, linux and macos). The project is multithreaded. Is it safe to call raylin window functions for a non-main thread or do I have to follow the same precautions that I need when using GLFW?
+
+Synthesized OpenGL threading constraints and prepared raylib-specific investigation
+Synthesized OpenGL threading constraints and prepared raylib-specific investigation
+
+Based on my research, no, it is not safe to call raylib window and drawing functions from non-main threads, and you need to follow essentially the same precautions as with GLFW. Here's why:
+
+The Core Issue: OpenGL Context Thread Affinity
+
+Raylib is built on OpenGL, and any thread trying to load textures or perform graphics operations needs its own OpenGL context, otherwise operations fail with errors like "Texture could not be created". OpenGL contexts are thread-specific—a context can only be current (active) in one thread at a time, and you need to use wglMakeCurrent (Windows) or platform-equivalent calls to switch contexts between threads. 
+GitHub
+
+Practical Implications for raylib 6.0
+Window functions must stay on the initialization thread: InitWindow(), CloseWindow(), BeginDrawing(), EndDrawing(), and all drawing commands need to run on the thread where you called InitWindow().
+Resource loading in separate threads fails: Attempting to load textures in a separate thread without proper setup results in the texture failing to load. 
+GitHub
+The Rust bindings enforce this: The raylib-rs bindings for 6.0 make this thread requirement explicit—the RaylibThread token is !Send and !Sync, meaning it may only be used on the thread raylib was initialized from.
+Solutions for Your Multithreaded Project
+
+Given your QB64-PE runtime context, you have a few options:
+
+Single-threaded rendering loop: Keep all raylib calls on the main thread, use worker threads only for CPU-bound work (physics, game logic, etc.), and synchronize results back to the rendering thread.
+Multiple OpenGL contexts (if you need parallel rendering): Create multiple GL contexts from the main thread and use context sharing (wglShareLists on Windows) to allow resource sharing between threads while keeping each thread's context current only in that thread. This is complex but necessary if you need true parallel rendering.
+Async resource loading with proper synchronization: Load raw image data in worker threads (CPU-only), then transfer the pixel data to the main thread for LoadTexture() or texture creation.
+
+Bottom line: Raylib has the same threading constraints as GLFW because both sit on top of OpenGL's threading model. The safest approach for a typical game/graphics application is to keep rendering on the main thread and use worker threads only for non-graphics operations.
+
+In the another project, I am doing the following. Open and see the link below to understand. Will this work with raylib 6?
+
+https://urldefense.com/v3/__https://github.com/a740g/QB64pe/blob/GLFW/internal/c/libqb/src/glut-emu.cpp__;!!LpKI!ihUF57oiCAPMLUkTdD45P4aapQ59sp0l6a_pMT1gFNUWHmQPU70Z0SxOu3kxE2p4zaF3Uqt6vbJ0BvArtgkh5izY$ [github[.]com]
+
+Analyzed thread-safe message queue pattern for main thread execution
+Analyzed thread-safe message queue pattern for main thread execution
+
+Excellent! Yes, this will work with raylib 6.0, and in fact, it's the exact pattern you need to follow. Let me break down why your approach is solid:
+
+What You're Doing Right
+
+Your message queue pattern is the correct solution for multithreaded graphics work with raylib. Here's why it maps perfectly:
+
+1. Main Thread Confinement
+
+Your code checks if (std::this_thread::get_id() == mainThreadId) to ensure window operations only happen on the main thread, which is exactly what raylib requires since it's built on OpenGL. 
+github
+
+2. Asynchronous Message Passing
+
+You're not calling raylib functions directly from worker threads. Instead:
+
+Worker threads create Message objects
+Messages are queued safely
+The main thread dequeues and executes them via Execute()
+Synchronization happens via your completion object (looks like a condition variable wrapper)
+
+This is perfect for raylib because:
+
+All InitWindow(), drawing, texture loading, etc. happen on the main thread
+Worker threads can safely prepare data and queue operations
+No direct cross-thread OpenGL calls
+3. Completion Semantics
+
+Your dual-mode approach is smart:
+
+Fire-and-forget messages for operations where you don't need immediate feedback
+WaitForResponse() messages for operations where you need synchronization (like cursor setting)
+
+This maps directly to raylib's threading constraints.
+
+How to Adapt This for raylib 6.0
+
+Your pattern needs minimal changes for raylib:
+
+Initialize raylib on main thread (like you do with GLFW):
+cpp
+   if (std::this_thread::get_id() == mainThreadId) {
+       InitWindow(width, height, "title");
+       SetTargetFPS(60);
+   }
+Main loop stays on main thread:
+cpp
+   while (!WindowShouldClose()) {
+       ProcessMessageQueue();  // Drain queued messages
+       BeginDrawing();
+       // render...
+       EndDrawing();
+   }
+Worker threads queue drawing operations, exactly like you're doing with window operations.
+Key Differences from GLFW
+
+The only real difference is that raylib doesn't have as fine-grained API control as GLFW:
+
+GLFW lets you make the context current in different threads (with caveats)
+Raylib assumes single-threaded rendering, so your message queue approach is even more necessary
+
+Your texture loading caveat applies here too: loading resources like textures in separate threads without an OpenGL context will fail, so queue the LoadTexture() call to the main thread. 
+GitHub
+
+Recommendation
+
+Stick with your message queue pattern. It's battle-tested for GLFW and will work flawlessly with raylib 6.0 because:
+
+You're already deferring all graphics work to the main thread
+You have proper synchronization via completion objects
+No direct cross-thread GL calls
+
+The only thing to watch: make sure BeginDrawing() / EndDrawing() calls stay protected on the main thread, and queue any texture/resource loading from workers through your message system.
+
+Reconciled QB64's pixel buffers with raylib's GPU-side texture architecture
+Reconciled QB64's pixel buffers with raylib's GPU-side texture architecture
+
+Ah, now you're getting at the real architecture! Yes, QB64 images need to map to both shadow buffers AND raylib textures, but they're different things:
+
+Shadow buffer = CPU pixel data (for SCREEN(), GET, POINT to read from)
+Raylib texture = GPU data (for fast drawing)
+
+You need a wrapper that manages both.
+
+QB64 Image Abstraction
+cpp
+class QB64Image {
+private:
+    int handle;
+    int width, height;
+    
+    // CPU-side: shadow buffer for pixel operations
+    std::vector<uint32_t> shadowPixels;
+    
+    // GPU-side: raylib texture (created on-demand)
+    Texture2D raylib_texture = {};
+    bool texture_dirty = true;  // Needs update from shadow
+    std::mutex mutex;
+    
+public:
+    QB64Image(int w, int h) 
+        : width(w), height(h) {
+        shadowPixels.resize(w * h);
+        std::fill(shadowPixels.begin(), shadowPixels.end(), 0);
+    }
+    
+    // CPU operations: work on shadow buffer (no stall)
+    void SetPixel(int x, int y, uint32_t color) {
+        std::lock_guard lock(mutex);
+        if (x >= 0 && x < width && y >= 0 && y < height) {
+            shadowPixels[y * width + x] = color;
+            texture_dirty = true;  // Mark GPU copy as stale
+        }
+    }
+    
+    uint32_t GetPixel(int x, int y) {
+        std::lock_guard lock(mutex);
+        if (x >= 0 && x < width && y >= 0 && y < height) {
+            return shadowPixels[y * width + x];
+        }
+        return 0;
+    }
+    
+    void GetRect(int x, int y, int w, int h, uint32_t* output) {
+        std::lock_guard lock(mutex);
+        for (int row = 0; row < h; row++) {
+            if (y + row >= 0 && y + row < height) {
+                std::memcpy(
+                    output + row * w,
+                    shadowPixels.data() + (y + row) * width + x,
+                    w * sizeof(uint32_t)
+                );
+            }
+        }
+    }
+    
+    // GPU operations: lazy-update texture from shadow buffer
+    Texture2D& GetTexture() {
+        std::lock_guard lock(mutex);
+        
+        if (texture_dirty) {
+            // First time: create texture
+            if (raylib_texture.id == 0) {
+                Image img = {
+                    .data = shadowPixels.data(),
+                    .width = width,
+                    .height = height,
+                    .mipmaps = 1,
+                    .format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8
+                };
+                raylib_texture = LoadTextureFromImage(img);
+            } else {
+                // Update existing texture from shadow buffer
+                UpdateTexture(raylib_texture, shadowPixels.data());
+            }
+            texture_dirty = false;
+        }
+        
+        return raylib_texture;
+    }
+    
+    void Unload() {
+        if (raylib_texture.id != 0) {
+            UnloadTexture(raylib_texture);
+            raylib_texture.id = 0;
+        }
+    }
+    
+    ~QB64Image() {
+        Unload();
+    }
+};
+
+// Image handle manager
+class ImageManager {
+private:
+    std::unordered_map<int, QB64Image> images;
+    int nextHandle = 1;
+    std::mutex mutex;
+    
+public:
+    int CreateImage(int width, int height) {
+        std::lock_guard lock(mutex);
+        int handle = nextHandle++;
+        images.emplace(handle, QB64Image(width, height));
+        return handle;
+    }
+    
+    QB64Image* GetImage(int handle) {
+        std::lock_guard lock(mutex);
+        auto it = images.find(handle);
+        return (it != images.end()) ? &it->second : nullptr;
+    }
+    
+    void DeleteImage(int handle) {
+        std::lock_guard lock(mutex);
+        images.erase(handle);
+    }
+};
+
+// Global image manager
+ImageManager g_imageManager;
+Drawing Command Updates
+
+Now drawing commands work with images:
+
+cpp
+struct DrawPixelCommand : DrawCommand {
+    int imageHandle;  // 0 = screen, else image handle
+    int x, y;
+    uint32_t color;
+    
+    void Execute() override {
+        if (imageHandle == 0) {
+            // Draw to screen
+            g_shadowFramebuffer.SetPixel(x, y, color);
+            DrawPixel(x, y, Color{...});  // Also hardware-accelerated
+        } else {
+            // Draw to image
+            auto img = g_imageManager.GetImage(imageHandle);
+            if (img) {
+                img->SetPixel(x, y, color);
+                // Note: texture gets updated lazily when GetTexture() called
+            }
+        }
+    }
+};
+
+struct DrawImageCommand : DrawCommand {
+    int sourceImageHandle;
+    int destX, destY;
+    int destImageHandle;  // 0 = screen
+    
+    void Execute() override {
+        auto srcImg = g_imageManager.GetImage(sourceImageHandle);
+        if (!srcImg) return;
+        
+        // Get raylib texture (uploads from shadow if dirty)
+        Texture2D& tex = srcImg->GetTexture();
+        
+        DrawTexture(tex, destX, destY, WHITE);
+    }
+};
+QB64 Runtime Functions
+cpp
+// QB64 child thread: drawing (queues commands)
+void graphics_pset(int handle, int x, int y, uint32_t color) {
+    auto cmd = std::make_unique<DrawPixelCommand>();
+    cmd->imageHandle = handle;
+    cmd->x = x;
+    cmd->y = y;
+    cmd->color = color;
+    g_commandBuffer.Enqueue(std::move(cmd));
+}
+
+// QB64 child thread: reading (direct from shadow, no stall)
+uint32_t graphics_point(int handle, int x, int y) {
+    if (handle == 0) {
+        return g_shadowFramebuffer.GetPixel(x, y);
+    } else {
+        auto img = g_imageManager.GetImage(handle);
+        return img ? img->GetPixel(x, y) : 0;
+    }
+}
+
+// QB64 child thread: GET (direct from shadow)
+void graphics_get(int handle, int x1, int y1, int x2, int y2, int* array) {
+    int w = x2 - x1, h = y2 - y1;
+    if (handle == 0) {
+        g_shadowFramebuffer.GetRect(x1, y1, w, h, (uint32_t*)array);
+    } else {
+        auto img = g_imageManager.GetImage(handle);
+        if (img) img->GetRect(x1, y1, w, h, (uint32_t*)array);
+    }
+}
+
+// QB64 child thread: SCREEN (set active draw target)
+int g_currentDrawTarget = 0;  // 0 = screen, else image handle
+
+void graphics_screen(int handle) {
+    g_currentDrawTarget = handle;
+}
+
+// QB64 child thread: _NEWIMAGE
+int graphics_newimage(int width, int height) {
+    return g_imageManager.CreateImage(width, height);
+}
+
+// QB64 child thread: _FREEIMAGE
+void graphics_freeimage(int handle) {
+    g_imageManager.DeleteImage(handle);
+}
+Data Flow Example
+qb64
+img = _NEWIMAGE(640, 480)      ' Create shadow buffer
+SCREEN img                      ' Set draw target
+PSET(100, 100), RED            ' Queue draw→shadow (texture marked dirty)
+x = POINT(100, 100)            ' Read from shadow (immediate, no stall)
+_PUTIMAGE(0, 0), img, 0        ' Upload shadow→texture, draw to screen
+
+In C++:
+
+_NEWIMAGE → g_imageManager.CreateImage(640, 480) (creates shadow buffer)
+SCREEN → g_currentDrawTarget = handle
+PSET → DrawPixelCommand{imageHandle, 100, 100, RED} queued
+POINT → img->GetPixel(100, 100) (direct read, no GPU stall)
+_PUTIMAGE → DrawImageCommand{imageHandle, 0, 0} queued
+Main thread calls img->GetTexture() which uploads dirty shadow→GPU texture
+Raylib draws texture to screen
+Key Benefits
+No GPU readback: SCREEN/POINT/GET read from CPU shadow
+Lazy texture updates: Only upload when needed (_PUTIMAGE)
+Transparent caching: Same QB64 image can be drawn many times, texture reused
+Thread-safe: Shadow buffers locked during updates
+Performance: Drawing still GPU-accelerated via raylib
+
+This is the pattern used by many 2D engines that need pixel access (like processing shaders that need to read pixels, or software rendering fallbacks).
+
+Ok. I was also thinking this: What if, I run a single thread (with the main QB64 program code) and wrap all raylib functions (that the QB64 code would call) in a way where the wrapper can decide if the raylib function needs to be sent for display or be queued depending on if _AUTODISPLAY or _DISPLAY is used.
+
+Evaluated single-threaded architecture with conditional raylib wrapper execution
+Evaluated single-threaded architecture with conditional raylib wrapper execution
+
+Yes, this is actually a much better architecture. You'd eliminate the entire child thread complexity and have QB64 code run naturally on the main thread (where raylib wants it). This is elegant.
+
+Let me map out how this works:
+
+Architecture: Single-Threaded with Smart Wrappers
+cpp
+// Global state
+bool g_autoDisplay = true;  // _AUTODISPLAY by default
+std::deque<std::unique_ptr<DrawCommand>> g_commandBuffer;
+double g_displayTimer = 0;
+const double DISPLAY_INTERVAL = 1.0 / 60.0;  // 60 FPS
+
+int main() {
+    InitWindow(800, 600, "QB64-PE");
+    SetTargetFPS(60);
+    
+    // Run QB64 program directly on this thread
+    qb64_program_main();
+    
+    CloseWindow();
+    return 0;
+}
+
+// QB64 code runs here - single threaded, simple
+void qb64_program_main() {
+    SCREEN(640, 480);
+    
+    while (!WindowShouldClose()) {
+        // Handle input (non-blocking)
+        ProcessInput();
+        
+        // User's QB64 code
+        LINE(10, 10, 100, 100, BLUE);
+        CIRCLE(200, 200, 50, RED);
+        
+        // In _AUTODISPLAY mode, display happens automatically
+        // In _DISPLAY mode, user calls DISPLAY() explicitly
+        
+        // Check if we should auto-flip
+        if (g_autoDisplay) {
+            g_displayTimer += GetFrameTime();
+            if (g_displayTimer >= DISPLAY_INTERVAL) {
+                DISPLAY();
+                g_displayTimer = 0;
+            }
+        }
+    }
+}
+Wrapper Functions (The Key Innovation)
+
+The wrappers decide: execute immediately or queue?
+
+cpp
+// Drawing wrapper - decides based on display mode
+void LINE(int x1, int y1, int x2, int y2, Color color) {
+    if (g_autoDisplay) {
+        // Queue for batching
+        auto cmd = std::make_unique<DrawLineCommand>();
+        cmd->x1 = x1; cmd->y1 = y1;
+        cmd->x2 = x2; cmd->y2 = y2;
+        cmd->color = color;
+        g_commandBuffer.push_back(std::move(cmd));
+    } else {
+        // Execute immediately (and will be displayed when user calls DISPLAY)
+        DrawLine(x1, y1, x2, y2, color);
+    }
+}
+
+void CIRCLE(int x, int y, int radius, Color color) {
+    if (g_autoDisplay) {
+        auto cmd = std::make_unique<DrawCircleCommand>();
+        cmd->x = x; cmd->y = y; cmd->radius = radius; cmd->color = color;
+        g_commandBuffer.push_back(std::move(cmd));
+    } else {
+        DrawCircle(x, y, radius, color);
+    }
+}
+
+void PSET(int x, int y, uint32_t color) {
+    auto img = g_imageManager.GetImage(g_currentDrawTarget);
+    if (!img) return;
+    
+    img->SetPixel(x, y, color);  // Always update shadow buffer
+    
+    if (!g_autoDisplay) {
+        // Also draw immediately if in explicit display mode
+        DrawPixel(x, y, ConvertColor(color));
+    }
+}
+
+// Display function - flips buffer
+void DISPLAY() {
+    BeginDrawing();
+    ClearBackground(BLACK);
+    
+    // Execute all queued commands
+    for (auto& cmd : g_commandBuffer) {
+        cmd->Execute();
+    }
+    g_commandBuffer.clear();
+    
+    EndDrawing();
+}
+
+// Mode control
+void SCREEN(int width, int height) {
+    InitWindow(width, height, "QB64-PE");
+    BeginDrawing();
+    ClearBackground(BLACK);
+    EndDrawing();
+}
+
+void _AUTODISPLAY() {
+    g_autoDisplay = true;
+}
+
+void _DISPLAY() {
+    g_autoDisplay = false;
+}
+Comparison: Your Approach vs. Child Thread
+Aspect	Your Wrapper Approach	Child Thread + Messages
+Thread count	1 (simple)	2 (complex sync)
+QB64 blocking	Main thread blocked during execution	Main thread free for input
+Input handling	Must be non-blocking inside QB64 loop	Async input while QB64 runs
+Message overhead	None (direct calls)	Per-operation marshaling
+_DISPLAY/_AUTODISPLAY	Wrapper decision logic	Message queue batching
+Code complexity	Simpler (single-threaded)	More complex (threading)
+When Your Approach Works Best
+
+✅ Good for:
+
+Traditional QB64 programs (input → process → display loop)
+Moderate frame rates (60 FPS typical)
+Simple, synchronous QB64 code
+You don't need background tasks running while QB64 computes
+
+❌ Potential issues if:
+
+QB64 code has long compute sections → main thread blocks, input stutters
+You need heavy async work
+1000s of draw calls per frame → overhead of queuing
+Hybrid Option: Keep Input Non-Blocking
+
+If you're worried about input lag during long QB64 computations, handle input outside the QB64 loop:
+
+cpp
+int main() {
+    InitWindow(800, 600, "QB64-PE");
+    SetTargetFPS(60);
+    
+    // Input is pumped continuously on main thread
+    auto last_input_time = GetTime();
+    
+    while (!WindowShouldClose()) {
+        // Check input (non-blocking, fast)
+        ProcessInput();
+        
+        // Run QB64 code slice or full program
+        qb64_execute();
+        
+        // Auto-display if needed
+        if (g_autoDisplay && (GetTime() - last_input_time) > DISPLAY_INTERVAL) {
+            DISPLAY();
+            last_input_time = GetTime();
+        }
+    }
+}
+My Recommendation
+
+Use your wrapper approach because:
+
+Much simpler than child thread + message queue
+No cross-thread bugs to debug
+QB64 compatibility - programs work as-is
+Smart wrappers elegantly handle _DISPLAY/_AUTODISPLAY
+Natural flow - QB64 code runs sequentially on main thread
+
+The only wrinkle is: make sure QB64 programs don't have long compute sections that block input. But that's a QB64 program design issue, not your architecture.
+
+What's your typical QB64 program structure? Do they have long compute sections, or is it mostly small draw calls + input checks? That'll determine if you need the async input complexity or if the simple wrapper approach is sufficient.
