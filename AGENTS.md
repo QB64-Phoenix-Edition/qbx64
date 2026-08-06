@@ -263,7 +263,7 @@ See the individual `doc/extensions/*.md` files for examples, current boundaries,
 ## What to Modify / What Not To
 
 - **Modify freely:** `src/`, `lib/src/`, `inc/`, `tests/`, `.github/`, root `Makefile`, `AGENTS.md`, `MEMORY.md`.
-- **Do not modify:** `og/` — read-only legacy reference (QB64-PE, old compilers). Study for behavior; never copy code verbatim.
+- **Do not modify or depend on at build time:** `og/` — read-only legacy reference (QB64-PE, old compilers). Study for behavior; never copy code verbatim. If a file under `og/` is needed by the build (headers, font data, etc.), copy it into `src/`, `lib/src/`, `inc/`, or `tests/` and reference the copy, because `og/` will be removed once the project stabilizes.
 - Update `AGENTS.md` and `MEMORY.md` when architecture, workflows, or conventions change.
 
 ## Gold Reference Workflow

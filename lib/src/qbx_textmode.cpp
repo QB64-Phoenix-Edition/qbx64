@@ -8,8 +8,8 @@
 #include <algorithm>
 #include <cstring>
 
-#include "../../og/qbc/macro/font8x16.hh"
-#include "../../og/qbc/macro/font8x8.hh"
+#include "fonts/vga8x16.hh"
+#include "fonts/vga8x8.hh"
 
 namespace QBC {
 
