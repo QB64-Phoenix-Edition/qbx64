@@ -4355,8 +4355,17 @@ namespace QBC {
         if (upper == "_FALSE" || upper == "OFF") {
             return "QBC::QBFalse";
         }
-        if (upper == "_MOUSEINPUT" || upper == "_MOUSEX" || upper == "_MOUSEY" || upper == "_KEYHIT") {
+        if (upper == "_MOUSEINPUT") {
             return "static_cast<int32_t>(0)";
+        }
+        if (upper == "_MOUSEX") {
+            return "QBC::func__mousex()";
+        }
+        if (upper == "_MOUSEY") {
+            return "QBC::func__mousey()";
+        }
+        if (upper == "_KEYHIT") {
+            return "QBC::func__keyhit()";
         }
         if (upper == "_FONTHEIGHT") {
             return "static_cast<int32_t>(16)";
@@ -5212,13 +5221,13 @@ namespace QBC {
             return "static_cast<int32_t>(0)";
         }
         if (upper == "_KEYDOWN" && !call.args.empty()) {
-            return "static_cast<int16_t>(0)";
+            return "QBC::ToQBBool(QBC::func__keydown(static_cast<int32_t>(" + GenExpr(*call.args[0]) + ")))";
         }
         if (upper == "LOF" && !call.args.empty()) {
             return "static_cast<int64_t>(0)";
         }
         if (upper == "_MOUSEBUTTON" && !call.args.empty()) {
-            return "static_cast<int32_t>(0)";
+            return "QBC::ToQBBool(QBC::func__mousebutton(static_cast<int32_t>(" + GenExpr(*call.args[0]) + ")))";
         }
         if (upper == "_RGB32") {
             std::string r = call.args.size() > 0 ? GenExpr(*call.args[0]) : "0";

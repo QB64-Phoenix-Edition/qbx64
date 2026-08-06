@@ -1,6 +1,7 @@
 #include "qbx_mainloop.hpp"
 
 #include "qbx_graphics.hpp"
+#include "qbx_input_state.hpp"
 
 #include "../raylib/include/raylib.h"
 
@@ -60,6 +61,7 @@ namespace QBC {
             if (Graphics::IsActive()) {
                 // Pump window events so close/resize/input are observed.
                 PollInputEvents();
+                InputState::Poll();
                 if (WindowShouldClose()) {
                     break;
                 }

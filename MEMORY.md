@@ -10,6 +10,7 @@ Last updated: 2026-08-07
 - The runtime now uses a main-thread event loop (`QBC::MainLoop`). The generated `qbx_main` runs on a child thread; `main()` stays on the entry thread and processes a command queue so all Raylib window/graphics calls happen on the main thread.
 - `Graphics::Init`, `Graphics::Cleanup`, `Graphics::Present`, and `Graphics::PrintText` are marshaled to the main thread via `RunOnMainThread()`.
 - `Graphics::Present()` now uploads the active destination CPU `Image` to a GPU `Texture2D` and draws it, so `PSET`/`LINE`/`CIRCLE`/`PrintText` output should be visible in the window.
+- Input is now polled on the main thread by `QBC::InputState`. `INKEY$`, `_KEYHIT`, `_KEYDOWN(code)`, `_MOUSEX`, `_MOUSEY`, `_MOUSEBUTTON(button)`, and `_MOUSEWHEEL` are wired from the polled state and read safely from the child thread.
 - The `qbasic` legacy suite remains at 130/144 passes; the architecture change did not regress compile-only tests.
 - `paint/*` compile/run tests still pass; a simple `SCREEN 13` test program runs and exits cleanly.
 - `compile_tests` still has many pre-existing parser/graphics/network failures unrelated to the threading change.
@@ -36,6 +37,16 @@ Last updated: 2026-08-07
 - Scalar/array same-base-name and suffix-only distinctness verified against `og/qb64pe/qb64pe`: `DIM B` / `DIM B(63)` are distinct at all times, and `B = 0` after only `DIM B(63)` is an error under `OPTION _EXPLICIT` / `-e`. `DIM B%` / `DIM B&(63)` are always distinct. QBX64 behavior matches these results.
 - Generated C++ filenames now preserve the source `.bas` extension (`myapp.bas` -> `myapp.bas.cpp`); final executables still drop the extension (`myapp` / `myapp.exe`).
 - The project targets `-std=gnu++20`; generated code and compiler/runtime must not depend on C++23 features.
+
+## Recent Changes (main-thread input polling)
+
+- `lib/src/qbx_input_state.hpp` / `qbx_input_state.cpp`: new `QBC::InputState` class. `Poll()` is called from the main thread after `PollInputEvents()` and copies mouse position, wheel, button states, key-down states, and `GetKeyPressed()`/`GetCharPressed()` queues into mutex-protected storage.
+- `lib/src/qbx_mainloop.cpp`: the main event loop now calls `InputState::Poll()` whenever the graphics window is active.
+- `lib/src/qbx_inkey.cpp`: `func_inkey()` now reads from `InputState::CharPressed()` instead of calling `GetCharPressed()` directly, so `INKEY$` is safe from the child thread.
+- `lib/src/qbx_input_state.cpp`: added runtime wrappers `func__mousex()`, `func__mousey()`, `func__mousewheel()`, `func__keyhit()`, `func__keydown(key)`, and `func__mousebutton(button)`.
+- `src/compiler/code_generator.hpp`: `_MOUSEX`, `_MOUSEY`, and `_KEYHIT` in `GenVariable()` now generate calls to the runtime wrappers. `_KEYDOWN(...)` and `_MOUSEBUTTON(...)` in `GenCall()` now generate `QBC::ToQBBool(QBC::func__keydown(...))` / `QBC::func__mousebutton(...)`.
+- `lib/src/qbx64.hpp`: includes `qbx_input_state.hpp` so generated code can see the new function declarations.
+- `qbasic` legacy suite remains at 130/144 passes; `make all` passes with no warnings.
 
 ## Recent Changes (CPU shadow buffer -> GPU present path)
 
@@ -102,7 +113,10 @@ Every BASIC statement or runtime function now has its own source file under `lib
 8. Implement legacy SCREEN modes 0-13 support (text and CGA/EGA/VGA/MCGA graphics modes).
 9. Implement the real BASIC formatter or decide how to handle `formatter_tests`.
 10. ~~Complete the graphics present path: upload the active destination CPU `Image` to a GPU `Texture2D` in `Graphics::Present()` so `PSET`/`LINE`/`CIRCLE` output is actually displayed.~~ — done.
-11. Poll input on the main thread and expose `INKEY$`, `_KEYHIT`, `_KEYDOWN`, `_MOUSEX`/`_MOUSEY`/`_MOUSEBUTTON` via shared state read by the child thread (`qbx_inkey.cpp`, `qbx_input.cpp`, `qbx_func__console.cpp`).
+11. ~~Poll input on the main thread and expose `INKEY$`, `_KEYHIT`, `_KEYDOWN`, `_MOUSEX`/`_MOUSEY`/`_MOUSEBUTTON` via shared state read by the child thread.~~ — done.
+12. Triage remaining `qbasic` legacy compilation failures (dynamic array parameters vs fixed array callers, GET/PUT graphics, dotted variable names in `DIM`, source files with malformed string literals).
+13. Implement legacy SCREEN modes 0-13 support (text and CGA/EGA/VGA/MCGA graphics modes).
+14. Implement the real BASIC formatter or decide how to handle `formatter_tests`.
 
 ## Summary
 

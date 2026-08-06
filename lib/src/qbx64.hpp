@@ -184,6 +184,7 @@ namespace QBC {
 #include "qbx_error.hpp"
 #include "qbx_filesystem.hpp"
 #include "qbx_graphics.hpp"
+#include "qbx_input_state.hpp"
 #include "qbx_legacy.hpp"
 #include "qbx_math.hpp"
 #include "qbx_memory.hpp"
