@@ -64,7 +64,8 @@ Every BASIC statement or runtime function now has its own source file under `lib
 5. ~~Investigate and fix the `environ/set_environ` runtime output mismatch~~ — done.
 6. ~~Triage `paint/*` compilation errors: `LINE (x1,y1)-(x2,y2), ...`, `CIRCLE`, and `PAINT` statement coordinate tuple syntax is not parsed~~ — done; all `paint/*` compile and pass image comparison.
 7. Triage remaining `qbasic` legacy compilation failures (dynamic array parameters vs fixed array callers, GET/PUT graphics, dotted variable names in `DIM`, source files with malformed string literals).
-8. Implement the real BASIC formatter or decide how to handle `formatter_tests`.
+8. Implement legacy SCREEN modes 0-13 support (text and CGA/EGA/VGA/MCGA graphics modes).
+9. Implement the real BASIC formatter or decide how to handle `formatter_tests`.
 
 ## Summary
 

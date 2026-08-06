@@ -275,6 +275,6 @@ Before implementing or changing language/compiler/runtime behavior:
 - `make ide` is passing — `./qbc src/qbx64.bas -o qbx64` compiles the IDE.
 - Runtime library is organized into per-function / per-statement `.cpp` modules.
 - The formatter is a passthrough and `formatter_tests` mostly fail.
-- `qbasic` legacy suite is now at 119/144 passes. Recent fixes resolved dotted `SUB`/`FUNCTION`/`DECLARE` names and call parsing, builtin-function name shadowing by user variables, dotted `FUNCTION` result variable assignments, and runtime graphics-cursor handling for `LINE`/`CIRCLE`/`PAINT`/`PSET`. Remaining failures center on dynamic array parameter bounds in math programs, GET/PUT graphics coverage, dotted variable names in `DIM`, and a few malformed legacy source files.
+- `qbasic` legacy suite is now at 119/144 passes. Recent fixes resolved dotted `SUB`/`FUNCTION`/`DECLARE` names and call parsing, builtin-function name shadowing by user variables, dotted `FUNCTION` result variable assignments, and runtime graphics-cursor handling for `LINE`/`CIRCLE`/`PAINT`/`PSET`. Remaining failures center on dynamic array parameter bounds in math programs, GET/PUT graphics coverage, dotted variable names in `DIM`, missing legacy SCREEN modes 0-13, and a few malformed legacy source files.
 - The project targets `-std=gnu++20`; generated code and the compiler/runtime must not depend on C++23 features.
 - See `MEMORY.md` for current blockers and low-hanging fruit.
