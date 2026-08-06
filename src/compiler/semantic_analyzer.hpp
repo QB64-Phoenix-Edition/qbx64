@@ -2080,6 +2080,31 @@ namespace QBC {
 
     inline void SemanticAnalyzer::AnalyzeIndex(IndexExpr &idx) {
         if (idx.object) {
+            // A dotted identifier followed by parentheses in an expression may be a call to
+            // a SUB/FUNCTION whose name contains dots (e.g. JPEG.Y(R, G, B)).
+            // Disambiguate before analyzing the object as a UDT member access.
+            if (auto *member = dynamic_cast<MemberExpr *>(idx.object.get())) {
+                if (auto *baseVar = dynamic_cast<VariableExpr *>(member->object.get())) {
+                    std::string dotted = baseVar->name + "." + member->member;
+                    std::string upper = dotted;
+                    for (char &ch : upper) {
+                        ch = Util::ToUpper(ch);
+                    }
+                    if (symbols.LookupSubOrFunction(upper)) {
+                        CallExpr call;
+                        call.location = idx.location;
+                        call.name = upper;
+                        call.args = std::move(idx.indices);
+                        AnalyzeCall(call);
+                        idx.isDottedCall = true;
+                        idx.dottedCallName = std::move(dotted);
+                        idx.type = call.type;
+                        idx.indices = std::move(call.args);
+                        return;
+                    }
+                }
+            }
+
             AnalyzeExpr(*idx.object);
             for (ExprPtr &expr : idx.indices) {
                 if (expr) {
@@ -2145,6 +2170,21 @@ namespace QBC {
         if (!mem.object || !mem.object->type) {
             return;
         }
+
+        // A dotted identifier that matches a variable (e.g. the return variable of a
+        // dotted FUNCTION) is not a UDT member access.
+        if (auto *baseVar = dynamic_cast<VariableExpr *>(mem.object.get())) {
+            std::string fullName = baseVar->name + "." + mem.member;
+            std::string upper = fullName;
+            for (char &ch : upper) {
+                ch = Util::ToUpper(ch);
+            }
+            if (Symbol *sym = symbols.Lookup(upper, SymbolKind::Variable)) {
+                mem.type = sym->type;
+                return;
+            }
+        }
+
         std::shared_ptr<TypeRef> objectType = mem.object->type;
         if (objectType->IsArray() && objectType->elementType) {
             objectType = objectType->elementType;

@@ -8,6 +8,7 @@ namespace QBC {
     void Graphics::Line(float x1, float y1, float x2, float y2, uint32_t color, int32_t style, uint32_t pattern, int32_t flags) {
         (void)style;
         (void)pattern;
+        SetCursor(x2, y2);
         Image &img = GraphicsInternal::GetImage(m_destHandle);
         if (img.data == nullptr) {
             return;

@@ -39,6 +39,11 @@ namespace QBC {
         static int32_t GetHeight(int32_t handle = -1);
         static int32_t GetPixelSize(int32_t handle = -1);
 
+        // Graphics cursor (last PSET / LINE end point)
+        static float GetCursorX();
+        static float GetCursorY();
+        static void SetCursor(float x, float y);
+
         // Internal initialization
         static void Init();
         static void Cleanup();
@@ -48,6 +53,8 @@ namespace QBC {
         static bool m_active;
         static int32_t m_destHandle;
         static int32_t m_sourceHandle;
+        static float m_cursorX;
+        static float m_cursorY;
         // Image/texture/render-target storage lives in qbx_graphics.cpp to avoid
         // leaking raylib types into this header.
     };

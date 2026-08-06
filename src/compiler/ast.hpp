@@ -203,6 +203,8 @@ namespace QBC {
         ExprPtr object;   // optional: base expression for member-array access
         std::string name; // array name, upper-cased
         std::vector<ExprPtr> indices;
+        bool isDottedCall = false;  // MemberExpr(...) resolved as a dotted function/sub call
+        std::string dottedCallName; // fully dotted procedure name when isDottedCall is true
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "Index";
@@ -565,8 +567,10 @@ namespace QBC {
     struct LineStmt final : Stmt {
         Coordinate start;
         Coordinate end;
+        bool startOmitted = false;
         ExprPtr color;
         enum class Style { None, Box, BoxFilled } style = Style::None;
+        ExprPtr styleExpr; // Numeric line style pattern, used when style == None.
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "Line";

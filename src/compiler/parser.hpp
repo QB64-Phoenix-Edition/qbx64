@@ -1146,7 +1146,7 @@ namespace QBC {
         stmt->location = start.location;
 
         Token nameTok = Peek();
-        if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent) {
+        if (IsNameToken(nameTok)) {
             stmt->name = ParseDottedName(Advance());
             stmt->name = std::string(StripTypeSuffix(stmt->name));
         } else {
@@ -1206,7 +1206,7 @@ namespace QBC {
         stmt->location = start.location;
 
         Token nameTok = Peek();
-        if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent) {
+        if (IsNameToken(nameTok)) {
             stmt->name = ParseDottedName(Advance());
         } else {
             sink.Error("expected FUNCTION name", nameTok.location);
@@ -1305,7 +1305,7 @@ namespace QBC {
             proc->isSub = isSub;
             proc->lib = libraryName;
 
-            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+            if (IsNameToken(Peek())) {
                 proc->name = ParseDottedName(Advance());
             } else {
                 sink.Error("expected declared procedure name", Peek().location);
@@ -1852,9 +1852,22 @@ namespace QBC {
             stmt->location = start.location;
             stmt->isLineInput = true;
 
+            // LINE INPUT [;] ["prompt" {;|,}] variable$
+            if (Match(TokenKind::Semicolon)) {
+                stmt->suppressNewline = true;
+            }
+
             if (Match(TokenKind::Hash)) {
                 stmt->fileNum = ParseExpr();
                 Expect(TokenKind::Comma, "expected ',' after LINE INPUT file number");
+            }
+
+            if (!stmt->fileNum && Check(TokenKind::StringLiteral)) {
+                stmt->prompt = ParseExpr();
+                // Semicolon after prompt keeps the "? " prompt; comma suppresses it.
+                if (!Match(TokenKind::Semicolon) && !Match(TokenKind::Comma)) {
+                    // Prompt may be directly followed by target only in unusual syntax; continue.
+                }
             }
 
             if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
@@ -1865,7 +1878,7 @@ namespace QBC {
             return stmt;
         }
 
-        if (Check(TokenKind::KwStep) || Check(TokenKind::LParen)) {
+        if (Check(TokenKind::KwStep) || Check(TokenKind::LParen) || Check(TokenKind::Minus)) {
             return ParseGraphicsLine(start);
         }
 
@@ -1895,29 +1908,45 @@ namespace QBC {
     inline StmtPtr Parser::ParseGraphicsLine(const Token &start) {
         auto stmt = std::make_unique<LineStmt>();
         stmt->location = start.location;
-        stmt->start = ParseCoordinate("LINE start coordinate");
-        Expect(TokenKind::Minus, "expected '-' between LINE coordinates");
-        stmt->end = ParseCoordinate("LINE end coordinate");
-        if (Match(TokenKind::Comma)) {
-            stmt->color = ParseExpr();
+
+        // LINE [STEP] (x1,y1)-[STEP](x2,y2) [, [color] [, [B|BF|style]]]
+        // A leading '-' means the start point is the current graphics cursor;
+        // the coordinate that follows is the end point.
+        if (Match(TokenKind::Minus)) {
+            stmt->startOmitted = true;
+        } else {
+            stmt->start = ParseCoordinate("LINE start coordinate");
+            Expect(TokenKind::Minus, "expected '-' between LINE coordinates");
         }
+        stmt->end = ParseCoordinate("LINE end coordinate");
+
+        // Optional color argument; consecutive commas mean the color is omitted.
         if (Match(TokenKind::Comma)) {
-            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
-                std::string upper = Peek().text;
-                for (char &ch : upper) {
-                    ch = Util::ToUpper(ch);
-                }
-                if (upper == "B") {
-                    stmt->style = LineStmt::Style::Box;
-                    Advance();
-                } else if (upper == "BF") {
-                    stmt->style = LineStmt::Style::BoxFilled;
-                    Advance();
+            if (!Check(TokenKind::Comma) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+                stmt->color = ParseExpr();
+            }
+        }
+
+        // Optional B/BF box flag or numeric line-style pattern.
+        if (Match(TokenKind::Comma)) {
+            if (!Check(TokenKind::Comma) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+                if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+                    std::string upper = Peek().text;
+                    for (char &ch : upper) {
+                        ch = Util::ToUpper(ch);
+                    }
+                    if (upper == "B") {
+                        stmt->style = LineStmt::Style::Box;
+                        Advance();
+                    } else if (upper == "BF") {
+                        stmt->style = LineStmt::Style::BoxFilled;
+                        Advance();
+                    } else {
+                        stmt->styleExpr = ParseExpr();
+                    }
                 } else {
-                    stmt->style = LineStmt::Style::None;
+                    stmt->styleExpr = ParseExpr();
                 }
-            } else {
-                stmt->style = LineStmt::Style::None;
             }
         }
         return stmt;
@@ -1930,18 +1959,20 @@ namespace QBC {
         stmt->center = ParseCoordinate("CIRCLE center");
         Expect(TokenKind::Comma, "expected ',' after CIRCLE center");
         stmt->radius = ParseExpr();
-        if (Match(TokenKind::Comma)) {
-            stmt->color = ParseExpr();
-        }
-        if (Match(TokenKind::Comma)) {
-            stmt->startAngle = ParseExpr();
-        }
-        if (Match(TokenKind::Comma)) {
-            stmt->endAngle = ParseExpr();
-        }
-        if (Match(TokenKind::Comma)) {
-            stmt->aspect = ParseExpr();
-        }
+
+        // CIRCLE (x,y), r [, [color] [, [start] [, [end] [, aspect]]]]
+        // Empty slots are indicated by consecutive commas.
+        auto parseOptionalField = [this](ExprPtr &field) {
+            if (Match(TokenKind::Comma)) {
+                if (!Check(TokenKind::Comma) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+                    field = ParseExpr();
+                }
+            }
+        };
+        parseOptionalField(stmt->color);
+        parseOptionalField(stmt->startAngle);
+        parseOptionalField(stmt->endAngle);
+        parseOptionalField(stmt->aspect);
         return stmt;
     }
 
@@ -2587,7 +2618,11 @@ namespace QBC {
         Token start = Advance();
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = start.location;
-        stmt->name = Expect(TokenKind::Identifier, "expected CALL target").text;
+        if (IsNameToken(Peek())) {
+            stmt->name = ParseDottedName(Advance());
+        } else {
+            sink.Error("expected CALL target", Peek().location);
+        }
         if (Match(TokenKind::LParen)) {
             if (!Check(TokenKind::RParen)) {
                 do {
@@ -2881,7 +2916,7 @@ namespace QBC {
         Token targetTok = Peek();
         if (targetTok.kind == TokenKind::IntegerLiteral) {
             stmt->label = Advance().text;
-        } else if (targetTok.kind == TokenKind::Identifier || targetTok.kind == TokenKind::FunctionIdent) {
+        } else if (IsNameToken(targetTok)) {
             stmt->label = ParseDottedName(Advance());
         } else {
             sink.Error("expected label or line number after GOSUB", targetTok.location);

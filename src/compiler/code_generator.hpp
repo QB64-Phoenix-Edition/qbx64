@@ -168,6 +168,7 @@ namespace QBC {
         std::string GenArrayIndex(const std::string &name, const std::vector<ExprPtr> &indices, const TypeRef *knownType = nullptr);
         std::string GenMember(const MemberExpr &mem);
         std::string GenCast(const CastExpr &cast);
+        std::string GenCoordinate(const Coordinate &coord, bool isX);
         [[nodiscard]] bool IsAssignableExpr(const Expr &expr) const;
         bool TryResolveLenTypeToken(std::string_view token, TypeRef &out) const;
         [[nodiscard]] std::string LenTypeSizeExpr(const TypeRef &type) const;
@@ -4094,10 +4095,10 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenLine(const LineStmt &line) {
-        std::string x1 = line.start.x ? ("static_cast<float>(" + GenExpr(*line.start.x) + ")") : "0.0f";
-        std::string y1 = line.start.y ? ("static_cast<float>(" + GenExpr(*line.start.y) + ")") : "0.0f";
-        std::string x2 = line.end.x ? ("static_cast<float>(" + GenExpr(*line.end.x) + ")") : "0.0f";
-        std::string y2 = line.end.y ? ("static_cast<float>(" + GenExpr(*line.end.y) + ")") : "0.0f";
+        std::string x1 = line.startOmitted ? "QBC::Graphics::GetCursorX()" : GenCoordinate(line.start, true);
+        std::string y1 = line.startOmitted ? "QBC::Graphics::GetCursorY()" : GenCoordinate(line.start, false);
+        std::string x2 = GenCoordinate(line.end, true);
+        std::string y2 = GenCoordinate(line.end, false);
         std::string color = line.color ? ("static_cast<uint32_t>(" + GenExpr(*line.color) + ")") : "0xFFFFFFFF";
         int32_t flags = 0;
         if (line.style == LineStmt::Style::Box) {
@@ -4105,12 +4106,15 @@ namespace QBC {
         } else if (line.style == LineStmt::Style::BoxFilled) {
             flags = 2;
         }
-        EmitLine("QBC::Graphics::Line(" + x1 + ", " + y1 + ", " + x2 + ", " + y2 + ", " + color + ", 0, 0, " + std::to_string(flags) + ");");
+        std::string style = line.styleExpr ? ("static_cast<int32_t>(" + GenExpr(*line.styleExpr) + ")") : "0";
+        std::string pattern = "0";
+        EmitLine("QBC::Graphics::Line(" + x1 + ", " + y1 + ", " + x2 + ", " + y2 + ", " + color + ", " + style + ", " + pattern + ", " + std::to_string(flags) +
+                 ");");
     }
 
     inline void CodeGenerator::GenCircle(const CircleStmt &circle) {
-        std::string x = circle.center.x ? ("static_cast<float>(" + GenExpr(*circle.center.x) + ")") : "0.0f";
-        std::string y = circle.center.y ? ("static_cast<float>(" + GenExpr(*circle.center.y) + ")") : "0.0f";
+        std::string x = GenCoordinate(circle.center, true);
+        std::string y = GenCoordinate(circle.center, false);
         std::string r = circle.radius ? ("static_cast<double>(" + GenExpr(*circle.radius) + ")") : "0.0";
         std::string color = circle.color ? ("static_cast<uint32_t>(" + GenExpr(*circle.color) + ")") : "0xFFFFFFFF";
         std::string start = circle.startAngle ? GenExpr(*circle.startAngle) : "0.0";
@@ -4120,8 +4124,8 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenPaint(const PaintStmt &paint) {
-        std::string x = paint.center.x ? ("static_cast<float>(" + GenExpr(*paint.center.x) + ")") : "0.0f";
-        std::string y = paint.center.y ? ("static_cast<float>(" + GenExpr(*paint.center.y) + ")") : "0.0f";
+        std::string x = GenCoordinate(paint.center, true);
+        std::string y = GenCoordinate(paint.center, false);
         std::string border = paint.border ? ("static_cast<uint32_t>(" + GenExpr(*paint.border) + ")") : "0xFFFFFFFF";
         if (paint.fill && paint.fill->type && paint.fill->type->IsString()) {
             std::string fill = "(" + GenExpr(*paint.fill) + ")";
@@ -4133,8 +4137,8 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenPset(const PsetStmt &pset) {
-        std::string x = pset.point.x ? ("static_cast<float>(" + GenExpr(*pset.point.x) + ")") : "0.0f";
-        std::string y = pset.point.y ? ("static_cast<float>(" + GenExpr(*pset.point.y) + ")") : "0.0f";
+        std::string x = GenCoordinate(pset.point, true);
+        std::string y = GenCoordinate(pset.point, false);
         std::string color = "0xFFFFFFFF";
         if (pset.color) {
             color = "static_cast<uint32_t>(" + GenExpr(*pset.color) + ")";
@@ -4391,13 +4395,6 @@ namespace QBC {
         if (upper == "TIME$") {
             return "QBC::func_time()";
         }
-        if (upper == "COMMAND" || upper == "COMMAND$") {
-            return "QBC::func_command()";
-        }
-        if (upper == "CURDIR" || upper == "CURDIR$") {
-            return "QBC::func_curdir()";
-        }
-
         if (std::string inlined = ResolveConstInlineValue(var.name); !inlined.empty()) {
             return inlined;
         }
@@ -4501,6 +4498,13 @@ namespace QBC {
 
         if (symbol) {
             return MangleVar(symbol->name, symbol->type ? *symbol->type : *BuiltinType::Single());
+        }
+
+        if (upper == "COMMAND" || upper == "COMMAND$") {
+            return "QBC::func_command()";
+        }
+        if (upper == "CURDIR" || upper == "CURDIR$") {
+            return "QBC::func_curdir()";
         }
 
         if (!var.name.empty() && (var.name[0] == '_' || upper == "TIMER" || upper == "COMMANDCOUNT")) {
@@ -5490,6 +5494,17 @@ namespace QBC {
     }
 
     inline std::string CodeGenerator::GenIndex(const IndexExpr &idx) {
+        if (idx.isDottedCall) {
+            // An expression like JPEG.Y(R, G, B) was parsed as an IndexExpr around a
+            // MemberExpr because of the surrounding parentheses. Generate it as a function call.
+            CallExpr call;
+            call.location = idx.location;
+            call.name = idx.dottedCallName;
+            call.type = idx.type;
+            call.args = std::move(const_cast<std::vector<ExprPtr> &>(idx.indices));
+            return GenCall(call);
+        }
+
         // For fixed arrays: use nested bracket syntax like arr[i][j][k].
         // For dynamic arrays: use flat row-major indexing with runtime companion variables.
 
@@ -5682,11 +5697,45 @@ namespace QBC {
     }
 
     inline std::string CodeGenerator::GenMember(const MemberExpr &mem) {
+        if (auto *baseVar = dynamic_cast<const VariableExpr *>(mem.object.get())) {
+            std::string fullName = baseVar->name + "." + mem.member;
+            std::string upper = fullName;
+            for (char &ch : upper) {
+                ch = Util::ToUpper(ch);
+            }
+            if (!functionStack.empty()) {
+                const FunctionDefStmt &currentFn = *functionStack.back();
+                std::string currentUpper = currentFn.name;
+                for (char &ch : currentUpper) {
+                    ch = Util::ToUpper(ch);
+                }
+                if (currentUpper == upper) {
+                    return MangleVar(currentFn.name, currentFn.returnType);
+                }
+            }
+            if (Symbol *sym = symbols.Lookup(upper, SymbolKind::Variable)) {
+                const TypeRef &type = sym->type ? *sym->type : *BuiltinType::Single();
+                return MangleVar(fullName, type);
+            }
+        }
         return GenExpr(*mem.object) + "." + mem.member;
     }
 
     inline std::string CodeGenerator::GenCast(const CastExpr &cast) {
         return "static_cast<" + cast.targetType.CppTypeName() + ">(" + GenExpr(*cast.inner) + ")";
+    }
+
+    inline std::string CodeGenerator::GenCoordinate(const Coordinate &coord, bool isX) {
+        const Expr *field = isX ? coord.x.get() : coord.y.get();
+        if (field == nullptr) {
+            return isX ? "QBC::Graphics::GetCursorX()" : "QBC::Graphics::GetCursorY()";
+        }
+        std::string expr = "static_cast<float>(" + GenExpr(*field) + ")";
+        if (coord.step) {
+            std::string cursor = isX ? "QBC::Graphics::GetCursorX()" : "QBC::Graphics::GetCursorY()";
+            return "(" + cursor + " + " + expr + ")";
+        }
+        return expr;
     }
 
     inline bool CodeGenerator::IsAssignableExpr(const Expr &expr) const {

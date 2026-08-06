@@ -2,7 +2,7 @@
 
 Short-term context and actionable items for the QBX64 project. This file is updated whenever a major analysis or planning pass is done.
 
-Last updated: 2026-08-08
+Last updated: 2026-08-06
 
 ## Current Snapshot (agent audit)
 
@@ -20,7 +20,11 @@ Last updated: 2026-08-08
 - Bitwise (`AND`, `OR`, `XOR`, `EQV`, `IMP`) and relational operators now produce the correct integer/QB-boolean result type and cast operands, so `make ide` compiles.
 - `SELECT CASE` temporaries are now reset per function/procedure, avoiding mismatched `__select_value_*` indices.
 - `DEFINT`/`DEFSNG`/etc. now correctly affect `SUB`/`FUNCTION` parameter types when no suffix/AS is given.
-- The `qbasic` suite improved from 23/144 to 108/144 passes. `cr`, `kong`, `rattler`, `pongg`, and `sudoku` now compile; the `sudoku` fix also removed the `-Wc++23-extensions` "label at end of compound statement" warning by keeping generated labels valid for `-std=gnu++20`.
+- The `qbasic` suite improved from 23/144 to 119/144 passes. `tcv2`, `tictac`, `astrowars`, and several graphics programs now compile.
+- Dotted `SUB`/`FUNCTION`/`DECLARE` names and dotted procedure calls in expressions now parse and generate code (`Palette.Get`, `JPEG.Y(R,G,B)`, `CALL Absolute`, `GOSUB DRAW.ESPRITE`, etc.).
+- User-declared variables that share names with built-in functions (`Command`, etc.) now shadow the builtin in generated code.
+- Dotted `FUNCTION` result assignments (`JPEG.Y = ...`) generate the correct return-variable reference instead of being treated as UDT member access.
+- Graphics statements `LINE`, `CIRCLE`, `PAINT`, `PSET` use a runtime graphics cursor and handle omitted/STEP-relative coordinates.
 - The `formatter` test suite still fails because the formatter is a passthrough.
 - `REDIM` now correctly counts as an array declaration under `OPTION _EXPLICIT` / the `-e` CLI switch; `-e` now enforces `OPTION _EXPLICITARRAY` in addition to `OPTION _EXPLICIT`.
 - Scalar/array same-base-name and suffix-only distinctness verified against `og/qb64pe/qb64pe`: `DIM B` / `DIM B(63)` are distinct at all times, and `B = 0` after only `DIM B(63)` is an error under `OPTION _EXPLICIT` / `-e`. `DIM B%` / `DIM B&(63)` are always distinct. QBX64 behavior matches these results.
@@ -59,7 +63,7 @@ Every BASIC statement or runtime function now has its own source file under `lib
 4. ~~Reorganize runtime library into per-function/per-statement `.cpp` files~~ — done.
 5. ~~Investigate and fix the `environ/set_environ` runtime output mismatch~~ — done.
 6. ~~Triage `paint/*` compilation errors: `LINE (x1,y1)-(x2,y2), ...`, `CIRCLE`, and `PAINT` statement coordinate tuple syntax is not parsed~~ — done; all `paint/*` compile and pass image comparison.
-7. Triage `qbasic` legacy compilation failures (missing `DATE$`/`TIME$`/`INKEY$`, graphics statements, etc.).
+7. Triage remaining `qbasic` legacy compilation failures (dynamic array parameters vs fixed array callers, GET/PUT graphics, dotted variable names in `DIM`, source files with malformed string literals).
 8. Implement the real BASIC formatter or decide how to handle `formatter_tests`.
 
 ## Summary
@@ -166,6 +170,32 @@ This session reorganized the QBX64 runtime into small, focused `.cpp` modules. T
 - `src/compiler/compiler.hpp`: generated C++ filenames now preserve the source `.bas` extension (`myapp.bas` -> `myapp.bas.cpp`). The generated `.cpp` is placed next to the requested output executable. Final executable naming still drops `.bas` (`myapp` on Linux/macOS, `myapp.exe` on Windows).
 - The project targets `-std=gnu++20`; generated code and the compiler/runtime must not depend on C++23 features.
 
+## Console / Graphics Window Redirection (new requirement)
+
+QB64-PE's `$CONSOLE`, `$CONSOLE:ONLY`, `_DEST _CONSOLE`, `_CONSOLE ON/OFF`, and `_SCREENHIDE`/`_SCREENSHOW` semantics must be supported by the runtime. Affected statements/functions include `PRINT`, `INPUT`, `LINE INPUT`, `INKEY$`, `_PRINTSTRING`, `LOCATE`, `CLS`, `WIDTH`, `HEIGHT`, and any graphics statement that requires a graphics surface (`PSET`, `LINE`, `CIRCLE`, `PAINT`, `POINT`, `_PUTIMAGE`, etc.).
+
+Observed behavior (from `og/qb64pe/internal/help`):
+
+- `$CONSOLE` creates a console window that can be shown/hidden with `_CONSOLE ON`/`OFF`.
+- `$CONSOLE:ONLY` bypasses the graphics window entirely; the program runs text-only. Any statement/function that absolutely requires the graphics window should raise `Error 5` (`Illegal function call`).
+- `SCREEN` in a `$CONSOLE` program may still create a graphics surface; `_DEST _CONSOLE` routes `PRINT`/`INPUT` and related text output to the console window.
+- `_DEST 0` refers to the current program screen (or the default render target).
+
+Current QBX64 runtime gaps:
+
+- `QBC::Console` has no console-vs-graphics mode state; `Console::Print` simply checks `Graphics::IsActive()` and either renders text into the Raylib window or writes to `std::cout`.
+- `QBC::Graphics::Dest()` only stores an integer handle and has no concept of the `_CONSOLE` pseudo-handle.
+- `INKEY$` and `_PRINTSTRING` are not yet implemented in the runtime (though `INKEY$` is wired in codegen to `QBC::func_inkey()`).
+- The preprocessor recognizes `$CONSOLE`/`$CONSOLE:ONLY` and sets `_CONSOLE_` (1 / 2), but this value is not passed to the generated program or runtime.
+
+Design notes:
+
+- Add an explicit `ConsoleMode` enum/state to the runtime: `NoConsole` (no console window), `Console` (console window plus graphics window), `ConsoleOnly` (console window only, no graphics).
+- Extend `Graphics::Dest()` / `Graphics::GetDest()` to accept and report a `_CONSOLE` pseudo-handle.
+- Route `PRINT`, `INPUT`, `LINE INPUT`, `INKEY$`, `CLS`, `LOCATE`, `WIDTH`, `HEIGHT` through a `PrintTarget`/input target abstraction, similar to `og/qbc/macro/consolestream.hh`, so the same code can write to either the console `std::cout`/`std::cin` or the Raylib text surface depending on the active `_DEST` and `$CONSOLE` mode.
+- Use `og/qbc/doc/Consoles.txt` and `og/qbc/macro/*.hh` as design references but rewrite cleanly; do not copy verbatim.
+- Verify all new behavior against `og/qb64pe/qb64pe -x -w` before changing compiler/runtime semantics.
+
 ## Test Results
 
 - `make clean && make all`: PASS (no compiler/runtime warnings).
@@ -199,14 +229,16 @@ This session reorganized the QBX64 runtime into small, focused `.cpp` modules. T
   - `jpegmake.bas`, `tictac.bas`, `tcv2.bas`, `ssimpire.bas`: dotted `SUB`/`FUNCTION` calls in expressions (`JPEG.Y(...)`, `MyMod.SubName`) are parsed as UDT member access/`IndexExpr` instead of as call targets, producing "Member access on non-UDT value" / "expected CALL target" errors.
   - Graphics/file statement coverage and `GET`/`PUT` file syntax still missing for many programs.
 - **`formatter_tests`**: the formatter is a passthrough; 1/19 formatter tests currently pass.
+- **`$CONSOLE` / `$CONSOLE:ONLY` / `_DEST _CONSOLE` redirection**: runtime has no console/graphics target abstraction. `PRINT`/`INPUT`/`INKEY$`/`LOCATE`/`CLS`/`WIDTH`/`HEIGHT`/`_PRINTSTRING` do not honor `$CONSOLE` or `_DEST _CONSOLE`, and graphics statements do not raise `Error 5` under `$CONSOLE:ONLY`. See the "Console / Graphics Window Redirection" section above.
 
 ### Medium-Term Targets
 
-1. Implement graphics-statement parsing and code generation (`LINE`, `CIRCLE`, `PAINT`, `DRAW`, `GET`, `PUT`).
-2. Port remaining `og/qbc/language/*.hh` snippets to `lib/src/` as needed.
-3. Salvage `og/qbc/lib/zopfli/` for `_DEFLATE` / `_INFLATE` support.
-4. Implement remaining runtime builtins (`func__base64encode`, `func__base64decode`, etc.).
-5. Implement the real BASIC formatter and the `Hover`/`Complete` C API stubs.
+1. Implement console/graphics window redirection: `$CONSOLE`, `$CONSOLE:ONLY`, `_CONSOLE ON/OFF`, `_DEST _CONSOLE`, `_SCREENHIDE`/`_SCREENSHOW`, and route `PRINT`/`INPUT`/`INKEY$`/`LOCATE`/`CLS`/`WIDTH`/`HEIGHT`/`_PRINTSTRING` through a target abstraction.
+2. Implement graphics-statement parsing and code generation (`LINE`, `CIRCLE`, `PAINT`, `DRAW`, `GET`, `PUT`).
+3. Port remaining `og/qbc/language/*.hh` snippets to `lib/src/` as needed.
+4. Salvage `og/qbc/lib/zopfli/` for `_DEFLATE` / `_INFLATE` support.
+5. Implement remaining runtime builtins (`func__base64encode`, `func__base64decode`, etc.).
+6. Implement the real BASIC formatter and the `Hover`/`Complete` C API stubs.
 
 ## Reference Notes
 

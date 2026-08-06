@@ -9,6 +9,8 @@ namespace QBC {
     bool Graphics::m_active = false;
     int32_t Graphics::m_destHandle = 0;
     int32_t Graphics::m_sourceHandle = 0;
+    float Graphics::m_cursorX = 0.0f;
+    float Graphics::m_cursorY = 0.0f;
 
     namespace GraphicsInternal {
 
@@ -53,6 +55,19 @@ namespace QBC {
 
     bool Graphics::IsActive() {
         return m_active;
+    }
+
+    float Graphics::GetCursorX() {
+        return m_cursorX;
+    }
+
+    float Graphics::GetCursorY() {
+        return m_cursorY;
+    }
+
+    void Graphics::SetCursor(float x, float y) {
+        m_cursorX = x;
+        m_cursorY = y;
     }
 
 } // namespace QBC

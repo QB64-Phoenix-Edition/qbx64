@@ -7,6 +7,7 @@ namespace QBC {
 
     void Graphics::PSet(float x, float y, uint32_t color, int32_t flags) {
         (void)flags;
+        SetCursor(x, y);
         Image &img = GraphicsInternal::GetImage(m_destHandle);
         if (img.data == nullptr) {
             return;
