@@ -73,6 +73,38 @@ namespace QBC {
             return;
         }
 
+        if (IsTerminal()) {
+            int32_t currentCol = textCursorCol;
+            int32_t xsize = Width();
+            int32_t targetCol = 0;
+            if (column < 0) {
+                targetCol = ((currentCol / ColumnWidth) + 1) * ColumnWidth;
+            } else {
+                targetCol = column - 1;
+                if (targetCol < 0) {
+                    targetCol = 0;
+                }
+                if (xsize > 0) {
+                    targetCol %= xsize;
+                }
+                if (targetCol < currentCol) {
+                    TerminalWrite("\n");
+                    textCursorCol = 0;
+                    currentCol = 0;
+                    targetCol = 0;
+                }
+            }
+
+            if (targetCol > currentCol) {
+                const int32_t spaces = targetCol - currentCol;
+                std::string pad(static_cast<std::size_t>(spaces), ' ');
+                TerminalWrite(pad);
+                textCursorCol += spaces;
+            }
+            TerminalFlush();
+            return;
+        }
+
         int32_t currentCol = textCursorCol;
         int32_t xsize = Width();
         int32_t targetCol = 0;

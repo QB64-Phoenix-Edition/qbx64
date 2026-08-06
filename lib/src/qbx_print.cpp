@@ -50,6 +50,16 @@ namespace QBC {
 
     void Console::Print(std::string_view s, bool newline) {
         const std::string text(s);
+        if (IsConsoleOnly() || (IsTerminal() && !Graphics::IsActive())) {
+            TerminalWrite(text);
+            AdvanceTextCursor(text, textCursorCol);
+            if (newline) {
+                TerminalWrite("\n");
+                textCursorCol = 0;
+            }
+            TerminalFlush();
+            return;
+        }
         if (Graphics::IsActive()) {
             if (Graphics::IsTextMode()) {
                 Graphics::PrintString(text.c_str(), newline);
@@ -62,13 +72,13 @@ namespace QBC {
                 textCursorY += CellHeight;
             }
             Graphics::Present();
-        } else {
-            std::cout << text;
-            AdvanceTextCursor(text, textCursorCol);
-            if (newline) {
-                std::cout << std::endl;
-                textCursorCol = 0;
-            }
+            return;
+        }
+        std::cout << text;
+        AdvanceTextCursor(text, textCursorCol);
+        if (newline) {
+            std::cout << std::endl;
+            textCursorCol = 0;
         }
     }
 
@@ -89,6 +99,12 @@ namespace QBC {
     }
 
     void Console::PrintNewline() {
+        if (IsConsoleOnly() || (IsTerminal() && !Graphics::IsActive())) {
+            TerminalWrite("\n");
+            textCursorCol = 0;
+            TerminalFlush();
+            return;
+        }
         if (Graphics::IsActive()) {
             if (Graphics::IsTextMode()) {
                 Graphics::PrintString("", true);

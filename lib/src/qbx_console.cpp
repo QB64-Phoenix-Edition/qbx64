@@ -10,6 +10,14 @@ namespace QBC {
     int32_t Console::textCursorY = 0;
     int32_t Console::textCursorCol = 0;
 
+    Console::Mode Console::s_mode = Console::Mode::None;
+    ConsoleTerminalData *Console::s_terminal = nullptr;
+
+    std::mutex Console::s_inputMutex;
+    std::condition_variable Console::s_inputCv;
+    std::string Console::s_inputBuffer;
+    bool Console::s_inputClosed = false;
+
     void Console::PrintSpc(int32_t count) {
         if (count < 0) {
             count = 0;

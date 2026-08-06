@@ -914,6 +914,7 @@ namespace QBC {
         EmitLine("int32_t __qbc_resume_stmt = 0;");
         EmitLine("int32_t __qbc_resume_retry_stmt = 0;");
         EmitLine("int32_t __qbc_resume_next_stmt = 0;");
+        EmitLine("QBC::Console::Initialize(static_cast<int32_t>(" + std::to_string(opts.metadata ? opts.metadata->consoleMode : 0) + "));");
     }
 
     inline void CodeGenerator::EmitEpilogue() {
@@ -3534,13 +3535,13 @@ namespace QBC {
             std::string fg = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "-1";
             std::string bg = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "-1";
             std::string border = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "-1";
-            EmitLine("QBC::Graphics::SetColor(static_cast<int32_t>(" + fg + "), static_cast<int32_t>(" + bg + "), static_cast<int32_t>(" + border + "));");
+            EmitLine("QBC::Console::SetColor(static_cast<int32_t>(" + fg + "), static_cast<int32_t>(" + bg + "), static_cast<int32_t>(" + border + "));");
             return;
         }
         if (upper == "WIDTH") {
             std::string cols = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "0";
             std::string rows = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "0";
-            EmitLine("QBC::Graphics::Width(static_cast<int32_t>(" + cols + "), static_cast<int32_t>(" + rows + "));");
+            EmitLine("QBC::Console::Width(static_cast<int32_t>(" + cols + "), static_cast<int32_t>(" + rows + "));");
             return;
         }
         if (upper == "_DISPLAY") {
@@ -3651,11 +3652,6 @@ namespace QBC {
             }
             return;
         }
-        if (upper == "COLOR") {
-            // TODO: map full QB64 COLOR semantics in compiler pipeline.
-            return;
-        }
-
         if (upper == "ENVIRON" && !call.args.empty()) {
             EmitLine("QBC::System::SetEnv(" + GenExpr(*call.args[0]) + ".Data());");
             return;
@@ -4444,10 +4440,10 @@ namespace QBC {
             return "static_cast<int64_t>(QBC::Graphics::GetSource())";
         }
         if (upper == "_WIDTH") {
-            return "QBC::Graphics::GetWidth()";
+            return "QBC::Console::ScreenWidth()";
         }
         if (upper == "_HEIGHT") {
-            return "QBC::Graphics::GetHeight()";
+            return "QBC::Console::ScreenHeight()";
         }
         if (upper == "_FONTWIDTH") {
             return "QBC::Graphics::FontWidth()";
@@ -4827,13 +4823,13 @@ namespace QBC {
         }
         if (upper == "_WIDTH") {
             if (call.args.empty()) {
-                return "QBC::Graphics::GetWidth()";
+                return "QBC::Console::ScreenWidth()";
             }
             return "QBC::Graphics::GetWidth(static_cast<int32_t>(" + GenExpr(*call.args[0]) + "))";
         }
         if (upper == "_HEIGHT") {
             if (call.args.empty()) {
-                return "QBC::Graphics::GetHeight()";
+                return "QBC::Console::ScreenHeight()";
             }
             return "QBC::Graphics::GetHeight(static_cast<int32_t>(" + GenExpr(*call.args[0]) + "))";
         }

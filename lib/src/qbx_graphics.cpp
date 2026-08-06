@@ -1,4 +1,6 @@
 #include "qbx_graphics.hpp"
+#include "qbx_console.hpp"
+#include "qbx_error.hpp"
 #include "qbx_graphics_internal.hpp"
 #include "qbx_mainloop.hpp"
 
@@ -52,6 +54,11 @@ namespace QBC {
     void Graphics::Init() {
         if (m_active.load())
             return;
+
+        if (Console::IsConsoleOnly()) {
+            Error::Raise();
+            return;
+        }
 
         if (MainLoop::IsMainThread()) {
             unsigned int flags = FLAG_WINDOW_RESIZABLE;

@@ -11,6 +11,11 @@ namespace QBC {
     }
 
     DString Console::InputLine() {
+        if (IsTerminalInput()) {
+            DString line = ReadLine();
+            textCursorCol = 0;
+            return line;
+        }
         std::string line;
         std::getline(std::cin, line);
         return DString(line);

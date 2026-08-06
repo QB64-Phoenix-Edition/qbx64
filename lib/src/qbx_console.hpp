@@ -1,16 +1,30 @@
 #pragma once
 
-#include "qbx_core.hpp"
 #include "qbx_string.hpp"
+#include <condition_variable>
 #include <iomanip>
 #include <iostream>
+#include <mutex>
 #include <sstream>
+#include <string>
 #include <string_view>
 
 namespace QBC {
 
+    // Platform-specific terminal state, kept opaque in the header.
+    struct ConsoleTerminalData;
+
     class Console {
       public:
+        enum class Mode : int32_t { None = 0, Console = 1, ConsoleOnly = 2 };
+
+        static void Initialize(int32_t mode);
+        static void Shutdown();
+        static Mode GetMode();
+        static bool IsActive();
+        static bool IsConsoleOnly();
+        static bool IsTerminalActive();
+
         static void Print(std::string_view s, bool newline = true);
         static void Print(int64_t i, bool newline = true);
         static void Print(uint64_t i, bool newline = true);
@@ -147,13 +161,23 @@ namespace QBC {
         static void PrintSpc(int32_t count);
         static void Locate(int32_t row, int32_t col, int32_t visible = -1);
         static void Cls();
+        static void SetColor(int32_t fg, int32_t bg, int32_t border);
         static int32_t Width();
         static int32_t Height();
+        static void Width(int32_t cols, int32_t rows);
+        static int32_t ScreenWidth();
+        static int32_t ScreenHeight();
         static void Input(int32_t count, int32_t newline);
         static DString InputLine();
         static DString InputString(int32_t count, int32_t fileNum);
         static int32_t inputVariableTypes[256];
         static void *inputVariableOffsets[256];
+
+        // Console input/output helpers used by the runtime and generated code.
+        static void Poll();
+        static int32_t ReadChar();
+        static DString ReadLine();
+        static bool InputWaiting();
 
       private:
         static constexpr int32_t CellWidth = 8;
@@ -162,6 +186,30 @@ namespace QBC {
         static int32_t textCursorX;
         static int32_t textCursorY;
         static int32_t textCursorCol;
+
+        static Mode s_mode;
+        static ConsoleTerminalData *s_terminal;
+
+        static bool IsTerminal();
+        static bool IsTerminalInput();
+        static bool IsTerminalOutput();
+        static void UpdateTerminalSize();
+        static void TerminalResize(int32_t cols, int32_t rows);
+        static void TerminalWrite(std::string_view s);
+        static void TerminalWriteChar(char c);
+        static void TerminalWriteLine(std::string_view s);
+        static void TerminalSetCursor(int32_t col, int32_t row);
+        static void TerminalSetCursorVisible(bool visible);
+        static void TerminalClear();
+        static void TerminalSetColor(uint8_t fg, uint8_t bg);
+        static void TerminalFlush();
+
+        static std::mutex s_inputMutex;
+        static std::condition_variable s_inputCv;
+        static std::string s_inputBuffer;
+        static bool s_inputClosed;
+
+        static void FeedInput(char c);
     };
 
 } // namespace QBC

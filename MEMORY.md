@@ -2,11 +2,17 @@
 
 Short-term context and actionable items for the QBX64 project. This file is updated whenever a major analysis or planning pass is done.
 
-Last updated: 2026-08-07
+Last updated: 2026-08-08
 
 ## Current Snapshot (agent audit)
 
-- `make runtime`, `make compiler`, `make ide`, and `make all` succeed on Linux.
+- `$CONSOLE` and `$CONSOLE:ONLY` metacommands now set `PreprocessMetadata.consoleMode` and the compiler emits `QBC::Console::Initialize(<mode>)` at the start of `qbx_main`.
+- A new runtime terminal backend in `lib/src/qbx_console_terminal.cpp` implements `$CONSOLE:ONLY` output/input without a Raylib window. It uses POSIX termios/SIGWINCH/poll on Linux and ANSI escape sequences for cursor, color, and clearing.
+- `QBC::Console` is now the routing layer for `PRINT`, `INPUT`/`LINE INPUT`, `LOCATE`, `CLS`, `COLOR`, `WIDTH`/`_WIDTH`/`_HEIGHT`, `INKEY$`, `TAB`/`SPC`, and console size queries. It dispatches to the terminal when active and to the Raylib `Graphics` layer otherwise.
+- `QBC::MainLoop` calls `QBC::Console::Poll()` on every iteration when the console is active, feeding typed characters into a locked input buffer that `Console::InputLine()` and `Console::ReadChar()` consume.
+- `Graphics::Init` and `Graphics::Screen` guard against `$CONSOLE:ONLY` programs: `Init` raises an illegal-function-call error, `Screen(0)` is a no-op, and `Screen(mode > 0)` raises.
+- A sample `$CONSOLE:ONLY` program (`/tmp/console_test2.bas`) compiles and runs end-to-end: `COLOR`, `CLS`, `LOCATE`, `WIDTH`, `_WIDTH`/`_HEIGHT`, `PRINT`, `INPUT`, and `INKEY$` all work in a pseudo-terminal.
+- `make runtime`, `make compiler`, `make ide`, and `make all` continue to pass with no warnings.
 - `SCREEN 0` text-mode support is implemented: built-in 8x8 and 8x16 VGA fonts are loaded as Raylib `Font` atlases, and `SCREEN 0`, `WIDTH`, `LOCATE`, `COLOR`, `CLS`, `PRINT`, `TAB`, `SPC`, and `_PRINTSTRING` all render through a cell buffer presented by `Graphics::Present`.
 - Text-mode input helpers are wired: `_MOUSEINPUT`, `_MOUSEX`, `_MOUSEY`, `_MOUSEWHEEL`, `_RESIZE`, `_RESIZEWIDTH`, `_RESIZEHEIGHT`, `_FONTWIDTH`, and `_FONTHEIGHT` generate runtime calls.
 - `Graphics::PrintString`/`PrintStringAt` maintain the cursor and scroll the text buffer; `Graphics::Cls` clears the text buffer; `Graphics::Width`/`Height` adjust the cell grid and resize the Raylib window.
@@ -95,6 +101,14 @@ Last updated: 2026-08-07
 - `src/compiler/source_reader.hpp`: `PlainTextPlugin::NormalizeText()` now stops at the first `0x1A` (Ctrl-Z) byte, treating it as the canonical GW-BASIC plain-text EOF marker. This fixes legacy files like `arcdemo.bas` that carry a trailing `Ctrl-Z`.
 - `make compiler`, `make ide`, and `make all` continue to pass with no warnings.
 - Full `qbasic` suite: 130/144 passes (up from 126/144).
+
+## Recent Changes (console-only terminal backend)
+
+- `src/compiler/preprocessor.hpp`: `PreprocessMetadata` now stores `consoleMode` (0 = none, 1 = `$CONSOLE`, 2 = `$CONSOLE:ONLY`) captured from the `_CONSOLE_` define.
+- `src/compiler/code_generator.hpp`: `EmitMainWrapper()` emits `QBC::Console::Initialize(<consoleMode>)`; `COLOR`, `WIDTH`, `_WIDTH`, and `_HEIGHT` codegen now route through `QBC::Console`.
+- `lib/src/qbx_console.hpp`: expanded `Console` class with `Mode`, terminal state, `Initialize`/`Shutdown`, `Poll`, `ReadChar`/`ReadLine`, `SetColor`, `ScreenWidth`/`ScreenHeight`, and `IsTerminal*` helpers.
+- `lib/src/qbx_console_terminal.cpp`: new module with POSIX terminal setup, ANSI output/input, SIGWINCH size updates, and a condition-variable-backed line editor for `INPUT`/`LINE INPUT`.
+- `lib/src/qbx_print.cpp`, `qbx_tab.cpp`, `qbx_cls.cpp`, `qbx_locate.cpp`, `qbx_input.cpp`, `qbx_inkey.cpp`, `qbx_width.cpp`, `qbx_end.cpp`, `qbx_mainloop.cpp`, `qbx_graphics.cpp`, `qbx_textmode.cpp`: updated to dispatch through the console terminal backend when active and to guard graphics creation under `$CONSOLE:ONLY`.
 
 ## Runtime Library Layout (new convention)
 

@@ -1,0 +1,292 @@
+#ifdef _WIN32
+
+#    include "qbx_console.hpp"
+#    include "qbx_graphics.hpp"
+
+#    define NOMINMAX
+#    include <windows.h>
+
+#    include <cstdio>
+#    include <cstdlib>
+#    include <iostream>
+#    include <string>
+
+namespace QBC {
+
+    struct ConsoleTerminalData {
+        int32_t cols = 80;
+        int32_t rows = 25;
+        bool isTtyIn = false;
+        bool isTtyOut = false;
+        uint8_t fg = 7;
+        uint8_t bg = 0;
+    };
+
+    void Console::Initialize(int32_t mode) {
+        if (s_terminal != nullptr) {
+            Shutdown();
+        }
+
+        s_mode = static_cast<Mode>(mode);
+        if (s_mode == Mode::None) {
+            return;
+        }
+
+        static bool atexitRegistered = false;
+        if (!atexitRegistered) {
+            atexitRegistered = true;
+            std::atexit(&Console::Shutdown);
+        }
+
+        s_terminal = new ConsoleTerminalData;
+        s_terminal->isTtyIn = _isatty(_fileno(stdin)) != 0;
+        s_terminal->isTtyOut = _isatty(_fileno(stdout)) != 0;
+
+        if (s_terminal->isTtyOut) {
+            HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+            DWORD mode = 0;
+            if (GetConsoleMode(hOut, &mode)) {
+                SetConsoleMode(hOut, mode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
+            }
+        }
+    }
+
+    void Console::Shutdown() {
+        if (s_terminal == nullptr) {
+            return;
+        }
+
+        if (s_terminal->isTtyOut) {
+            std::fputs("\033[0m\033[?25h", stdout);
+            std::fflush(stdout);
+        }
+
+        delete s_terminal;
+        s_terminal = nullptr;
+        s_mode = Mode::None;
+    }
+
+    Console::Mode Console::GetMode() {
+        return s_mode;
+    }
+
+    bool Console::IsActive() {
+        return s_mode != Mode::None;
+    }
+
+    bool Console::IsConsoleOnly() {
+        return s_mode == Mode::ConsoleOnly;
+    }
+
+    bool Console::IsTerminalActive() {
+        return s_terminal != nullptr;
+    }
+
+    bool Console::IsTerminal() {
+        return s_terminal != nullptr;
+    }
+
+    bool Console::IsTerminalInput() {
+        return s_terminal != nullptr && s_terminal->isTtyIn;
+    }
+
+    bool Console::IsTerminalOutput() {
+        return s_terminal != nullptr && s_terminal->isTtyOut;
+    }
+
+    void Console::UpdateTerminalSize() {
+        if (s_terminal == nullptr) {
+            return;
+        }
+
+        HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+        CONSOLE_SCREEN_BUFFER_INFO csbi{};
+        if (GetConsoleScreenBufferInfo(hOut, &csbi)) {
+            s_terminal->cols = static_cast<int32_t>(csbi.srWindow.Right - csbi.srWindow.Left + 1);
+            s_terminal->rows = static_cast<int32_t>(csbi.srWindow.Bottom - csbi.srWindow.Top + 1);
+        }
+
+        if (s_terminal->cols <= 0) {
+            s_terminal->cols = 80;
+        }
+        if (s_terminal->rows <= 0) {
+            s_terminal->rows = 25;
+        }
+    }
+
+    void Console::TerminalResize(int32_t cols, int32_t rows) {
+        if (s_terminal == nullptr || cols <= 0 || rows <= 0) {
+            return;
+        }
+        s_terminal->cols = cols;
+        s_terminal->rows = rows;
+    }
+
+    void Console::TerminalWrite(std::string_view s) {
+        if (s.empty()) {
+            return;
+        }
+        std::fwrite(s.data(), sizeof(char), s.size(), stdout);
+    }
+
+    void Console::TerminalWriteChar(char c) {
+        std::fputc(c, stdout);
+    }
+
+    void Console::TerminalWriteLine(std::string_view s) {
+        TerminalWrite(s);
+        std::fputc('\n', stdout);
+    }
+
+    void Console::TerminalSetCursor(int32_t col, int32_t row) {
+        (void)col;
+        (void)row;
+    }
+
+    void Console::TerminalSetCursorVisible(bool visible) {
+        (void)visible;
+    }
+
+    void Console::TerminalClear() {
+        if (s_terminal != nullptr && s_terminal->isTtyOut) {
+            std::fputs("\033[2J\033[H", stdout);
+        }
+    }
+
+    void Console::TerminalSetColor(uint8_t fg, uint8_t bg) {
+        if (s_terminal != nullptr && s_terminal->isTtyOut) {
+            const int fgCode = (fg < 8) ? (30 + fg) : (90 + (fg - 8));
+            const int bgCode = (bg < 8) ? (40 + bg) : (100 + (bg - 8));
+            std::fprintf(stdout, "\033[%d;%dm", fgCode, bgCode);
+        }
+    }
+
+    void Console::TerminalFlush() {
+        std::fflush(stdout);
+    }
+
+    int32_t Console::Width() {
+        if (IsTerminal()) {
+            UpdateTerminalSize();
+            return s_terminal->cols;
+        }
+        if (Graphics::IsActive()) {
+            if (Graphics::IsTextMode()) {
+                return Graphics::GetWidth();
+            }
+            return Graphics::GetWidth() / CellWidth;
+        }
+        return 80;
+    }
+
+    int32_t Console::Height() {
+        if (IsTerminal()) {
+            UpdateTerminalSize();
+            return s_terminal->rows;
+        }
+        if (Graphics::IsActive()) {
+            if (Graphics::IsTextMode()) {
+                return Graphics::GetHeight();
+            }
+            return Graphics::GetHeight() / CellHeight;
+        }
+        return 25;
+    }
+
+    void Console::Width(int32_t cols, int32_t rows) {
+        if (cols <= 0 || rows <= 0) {
+            return;
+        }
+        if (IsTerminal()) {
+            TerminalResize(cols, rows);
+            return;
+        }
+        if (Graphics::IsActive()) {
+            Graphics::Width(cols, rows);
+        }
+    }
+
+    int32_t Console::ScreenWidth() {
+        if (IsTerminal()) {
+            UpdateTerminalSize();
+            return s_terminal->cols;
+        }
+        if (Graphics::IsActive()) {
+            return Graphics::GetWidth();
+        }
+        return 640;
+    }
+
+    int32_t Console::ScreenHeight() {
+        if (IsTerminal()) {
+            UpdateTerminalSize();
+            return s_terminal->rows;
+        }
+        if (Graphics::IsActive()) {
+            return Graphics::GetHeight();
+        }
+        return 480;
+    }
+
+    void Console::SetColor(int32_t fg, int32_t bg, int32_t border) {
+        (void)border;
+        if (!IsTerminal()) {
+            if (Graphics::IsActive()) {
+                Graphics::SetColor(fg, bg, border);
+            }
+            return;
+        }
+        if (fg >= 0 && fg <= 255) {
+            s_terminal->fg = static_cast<uint8_t>(fg & 0x0F);
+        }
+        if (bg >= 0 && bg <= 255) {
+            s_terminal->bg = static_cast<uint8_t>(bg & 0x0F);
+        }
+        TerminalSetColor(s_terminal->fg, s_terminal->bg);
+        TerminalFlush();
+    }
+
+    void Console::FeedInput(char c) {
+        (void)c;
+    }
+
+    void Console::Poll() {
+        if (s_terminal == nullptr || !s_terminal->isTtyIn) {
+            return;
+        }
+
+        HANDLE hIn = GetStdHandle(STD_INPUT_HANDLE);
+        DWORD count = 0;
+        while (GetNumberOfConsoleInputEvents(hIn, &count) && count > 0) {
+            INPUT_RECORD record{};
+            DWORD read = 0;
+            if (!ReadConsoleInputA(hIn, &record, 1, &read) || read == 0) {
+                break;
+            }
+
+            if (record.EventType == KEY_EVENT && record.Event.KeyEvent.bKeyDown) {
+                char ch = record.Event.KeyEvent.uChar.AsciiChar;
+                if (ch != 0) {
+                    FeedInput(ch);
+                }
+            } else if (record.EventType == WINDOW_BUFFER_SIZE_EVENT) {
+                UpdateTerminalSize();
+            }
+        }
+    }
+
+    int32_t Console::ReadChar() {
+        return -1;
+    }
+
+    DString Console::ReadLine() {
+        return DString("");
+    }
+
+    bool Console::InputWaiting() {
+        return false;
+    }
+
+} // namespace QBC
+
+#endif // _WIN32

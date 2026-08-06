@@ -1,3 +1,5 @@
+#include "qbx_console.hpp"
+#include "qbx_error.hpp"
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_internal.hpp"
 #include "qbx_mainloop.hpp"
@@ -143,6 +145,14 @@ namespace QBC {
     } // namespace GraphicsInternal
 
     void Graphics::Screen(int32_t mode) {
+        if (Console::IsConsoleOnly()) {
+            if (mode == 0) {
+                return;
+            }
+            Error::Raise();
+            return;
+        }
+
         if (!m_active.load()) {
             Init();
         }

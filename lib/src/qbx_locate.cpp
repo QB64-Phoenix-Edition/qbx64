@@ -4,6 +4,17 @@
 namespace QBC {
 
     void Console::Locate(int32_t row, int32_t col, int32_t visible) {
+        if (IsTerminal()) {
+            if (row > 0 && col > 0) {
+                TerminalSetCursor(col, row);
+                textCursorCol = col;
+            }
+            if (visible >= 0) {
+                TerminalSetCursorVisible(visible != 0);
+            }
+            TerminalFlush();
+            return;
+        }
         if (Graphics::IsActive()) {
             Graphics::Locate(row, col, visible);
         }

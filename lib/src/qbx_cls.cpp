@@ -7,6 +7,12 @@
 namespace QBC {
 
     void Console::Cls() {
+        if (IsTerminal()) {
+            TerminalClear();
+            textCursorCol = 0;
+            TerminalFlush();
+            return;
+        }
         if (Graphics::IsActive()) {
             Graphics::Cls();
             textCursorX = 0;

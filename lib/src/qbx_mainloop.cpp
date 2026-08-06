@@ -1,5 +1,6 @@
 #include "qbx_mainloop.hpp"
 
+#include "qbx_console.hpp"
 #include "qbx_graphics.hpp"
 #include "qbx_input_state.hpp"
 
@@ -65,6 +66,10 @@ namespace QBC {
                 if (WindowShouldClose()) {
                     break;
                 }
+            }
+
+            if (Console::IsActive()) {
+                Console::Poll();
             }
 
             if (s_programFinished.load() && s_queue.empty()) {
