@@ -16,4 +16,12 @@ namespace QBC {
         return DString(line);
     }
 
+    DString func_input_string(int32_t count, int32_t fileNum) {
+        (void)fileNum;
+        if (count <= 0) {
+            return DString("");
+        }
+        return DString(std::string(static_cast<std::size_t>(count), ' '));
+    }
+
 } // namespace QBC

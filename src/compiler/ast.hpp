@@ -556,6 +556,8 @@ namespace QBC {
         Coordinate end;     // Second corner for GET rectangle
         ExprPtr array;      // Target/source array expression
         std::string action; // PUT action: PSET, PRESET, XOR, OR, AND
+        bool clip = false;  // _CLIP modifier (QB64)
+        ExprPtr border;     // Optional border color expression for PUT
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "GetPut";

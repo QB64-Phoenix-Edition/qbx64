@@ -1986,15 +1986,27 @@ namespace QBC {
         if (upper == "CHR$" || upper == "CHR" || upper == "LEFT$" || upper == "LEFT" || upper == "RIGHT$" || upper == "RIGHT" || upper == "SPACE$" ||
             upper == "SPACE" || upper == "STR$" || upper == "STR" || upper == "UCASE$" || upper == "UCASE" || upper == "LCASE$" || upper == "LCASE" ||
             upper == "_TRIM$" || upper == "_TRIM" || upper == "TRIM$" || upper == "TRIM" || upper == "STRING$" || upper == "STRING" || upper == "HEX$" ||
-            upper == "HEX" || upper == "MID$" || upper == "MID" || upper == "LTRIM$" || upper == "RTRIM$" || upper == "COMMAND$" || upper == "COMMAND" ||
-            upper == "ENVIRON$" || upper == "_EMBEDDED$" || upper == "_READFILE" || upper == "_FILES" || upper == "_FILES$" || upper == "_INCLERRORFILE$" ||
-            upper == "_ERRORFILE$" || upper == "_ERRORMESSAGE$" || upper == "_ERROR$" || upper == "MKI$" || upper == "MKL$" || upper == "MKS$" ||
-            upper == "MKD$" || upper == "MKSMBF$" || upper == "MKDMBF$") {
+            upper == "HEX" || upper == "INPUT$" || upper == "INPUT" || upper == "MID$" || upper == "MID" || upper == "LTRIM$" || upper == "RTRIM$" ||
+            upper == "COMMAND$" || upper == "COMMAND" || upper == "ENVIRON$" || upper == "_EMBEDDED$" || upper == "_READFILE" || upper == "_FILES" ||
+            upper == "_FILES$" || upper == "_INCLERRORFILE$" || upper == "_ERRORFILE$" || upper == "_ERRORMESSAGE$" || upper == "_ERROR$" || upper == "MKI$" ||
+            upper == "MKL$" || upper == "MKS$" || upper == "MKD$" || upper == "MKSMBF$" || upper == "MKDMBF$") {
             return BuiltinType::String();
         }
 
         if (upper == "CINT") {
             return BuiltinType::Integer();
+        }
+        if (upper == "CVI" || upper == "CVSMBF") {
+            return BuiltinType::Integer();
+        }
+        if (upper == "CVL") {
+            return BuiltinType::Long();
+        }
+        if (upper == "CVS") {
+            return BuiltinType::Single();
+        }
+        if (upper == "CVD" || upper == "CVDMBF") {
+            return BuiltinType::Double();
         }
         if (upper == "SHELL" || upper == "FREEFILE") {
             return BuiltinType::Long();
@@ -2116,7 +2128,7 @@ namespace QBC {
                 return;
             }
             if (idx.object->type->IsArray() && idx.object->type->elementType) {
-                if (!idx.indices.empty() && idx.indices.size() != idx.object->type->dimensions.size()) {
+                if (!idx.indices.empty() && !idx.object->type->dimensions.empty() && idx.indices.size() != idx.object->type->dimensions.size()) {
                     sink.Error("Incorrect number of arguments", idx.location);
                 }
                 idx.type = idx.object->type->elementType;
@@ -2133,7 +2145,7 @@ namespace QBC {
         }
         if (Symbol *symbol = symbols.Lookup(idx.name, SymbolKind::Array)) {
             if (symbol->type && symbol->type->IsArray() && symbol->type->elementType) {
-                if (!idx.indices.empty() && idx.indices.size() != symbol->type->dimensions.size()) {
+                if (!idx.indices.empty() && !symbol->type->dimensions.empty() && idx.indices.size() != symbol->type->dimensions.size()) {
                     sink.Error("Incorrect number of arguments", idx.location);
                 }
                 idx.type = symbol->type->elementType;

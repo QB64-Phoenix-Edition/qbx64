@@ -2,7 +2,7 @@
 
 Short-term context and actionable items for the QBX64 project. This file is updated whenever a major analysis or planning pass is done.
 
-Last updated: 2026-08-06
+Last updated: 2026-08-07
 
 ## Current Snapshot (agent audit)
 
@@ -20,7 +20,7 @@ Last updated: 2026-08-06
 - Bitwise (`AND`, `OR`, `XOR`, `EQV`, `IMP`) and relational operators now produce the correct integer/QB-boolean result type and cast operands, so `make ide` compiles.
 - `SELECT CASE` temporaries are now reset per function/procedure, avoiding mismatched `__select_value_*` indices.
 - `DEFINT`/`DEFSNG`/etc. now correctly affect `SUB`/`FUNCTION` parameter types when no suffix/AS is given.
-- The `qbasic` suite improved from 23/144 to 119/144 passes. `tcv2`, `tictac`, `astrowars`, and several graphics programs now compile.
+- The `qbasic` suite improved from 108/144 to 130/144 passes (full run). `gor64`, `nib64`, `ripples`, `shoot`, `arqanoid`, `3dsviewer`, `jpegmake`, `arcdemo`, and several other array-parameter-heavy or legacy plain-text programs now compile after dynamic array parameter and source-reader fixes.
 - Dotted `SUB`/`FUNCTION`/`DECLARE` names and dotted procedure calls in expressions now parse and generate code (`Palette.Get`, `JPEG.Y(R,G,B)`, `CALL Absolute`, `GOSUB DRAW.ESPRITE`, etc.).
 - User-declared variables that share names with built-in functions (`Command`, etc.) now shadow the builtin in generated code.
 - Dotted `FUNCTION` result assignments (`JPEG.Y = ...`) generate the correct return-variable reference instead of being treated as UDT member access.
@@ -30,6 +30,15 @@ Last updated: 2026-08-06
 - Scalar/array same-base-name and suffix-only distinctness verified against `og/qb64pe/qb64pe`: `DIM B` / `DIM B(63)` are distinct at all times, and `B = 0` after only `DIM B(63)` is an error under `OPTION _EXPLICIT` / `-e`. `DIM B%` / `DIM B&(63)` are always distinct. QBX64 behavior matches these results.
 - Generated C++ filenames now preserve the source `.bas` extension (`myapp.bas` -> `myapp.bas.cpp`); final executables still drop the extension (`myapp` / `myapp.exe`).
 - The project targets `-std=gnu++20`; generated code and compiler/runtime must not depend on C++23 features.
+
+## Recent Changes (multi-dimensional fixed-array callers to `std::span` and dynamic array parameter bounds)
+
+- `src/compiler/code_generator.hpp`: added `GenFlatSpanExpr()` to flatten multi-dimensional fixed arrays (`std::array<std::array<T, N>, M>`, etc.) into a 1D `std::span<T>` when passed to a `std::span<T>` parameter. This lets programs like `3dsviewer.bas` and `jpegmake.bas` compile.
+- `src/compiler/code_generator.hpp`: `GenCallStmt()` and `GenCall()` now use `GenFlatSpanExpr()` for array-parameter arguments.
+- `src/compiler/code_generator.hpp`: dynamic array parameter companion bounds are now reserved for up to 4 dimensions (was 3), and `UBOUND`/`LBOUND` `kMaxDynamicDims` was raised to 4 to support 4D dynamic array parameters like `Huff()` in `jpegmake.bas`.
+- `src/compiler/source_reader.hpp`: `PlainTextPlugin::NormalizeText()` now stops at the first `0x1A` (Ctrl-Z) byte, treating it as the canonical GW-BASIC plain-text EOF marker. This fixes legacy files like `arcdemo.bas` that carry a trailing `Ctrl-Z`.
+- `make compiler`, `make ide`, and `make all` continue to pass with no warnings.
+- Full `qbasic` suite: 130/144 passes (up from 126/144).
 
 ## Runtime Library Layout (new convention)
 
@@ -171,6 +180,18 @@ This session reorganized the QBX64 runtime into small, focused `.cpp` modules. T
 - `src/compiler/compiler.hpp`: generated C++ filenames now preserve the source `.bas` extension (`myapp.bas` -> `myapp.bas.cpp`). The generated `.cpp` is placed next to the requested output executable. Final executable naming still drops `.bas` (`myapp` on Linux/macOS, `myapp.exe` on Windows).
 - The project targets `-std=gnu++20`; generated code and the compiler/runtime must not depend on C++23 features.
 
+## Recent Changes (dynamic array parameters, BYREF temp conversions, UBOUND/LBOUND, and _MEMPUT)
+
+- `src/compiler/code_generator.hpp`:
+  - `GenSubDef()`/`GenFunctionDef()` parameter signatures now use `std::span<T>` for dynamic/open array parameters and `std::array`/`std::vector` for fixed/dynamic local arrays.
+  - Dynamic array parameters emit up to three `__lb_*` / `__sz_*` companion variables (initialized with `.size()`) so multi-dimensional indexing inside a `SUB`/`FUNCTION` compiles.
+  - `GenCallStmt()` and `GenCall()` create BYREF temporaries with `ByRefTempType()`; array temporaries use `std::span<T>` and non-array temporaries use the parameter's value type, so fixed `std::array` callers can be passed to `std::span<T>` parameters.
+  - `GenCallStmt()`/`GenCall()` now detect any scalar/numeric type mismatch (e.g., `LONG` argument to `INTEGER` BYREF parameter) and emit a converting temporary.
+  - `FindLocalArrayType()` now matches by mangled C++ name, so a `DEFINT` default array like `r(i!)` resolves to the same `VAR_INT16_ARRAY_R` as an explicit `r%(0 TO 200)` declaration.
+  - `GenCall()` `UBOUND`/`LBOUND` now fall back to companion variables for dynamic array parameters when fixed dimensions are unavailable.
+  - `_MEMPUT` and `_MEMFILL` array/scalar sources use `const auto&` so rvalue expressions (`i + 1`) compile.
+- `lib/src/qbx64.hpp`: added `<span>` include for generated `std::span` usage.
+
 ## Console / Graphics Window Redirection (new requirement)
 
 QB64-PE's `$CONSOLE`, `$CONSOLE:ONLY`, `_DEST _CONSOLE`, `_CONSOLE ON/OFF`, and `_SCREENHIDE`/`_SCREENSHOW` semantics must be supported by the runtime. Affected statements/functions include `PRINT`, `INPUT`, `LINE INPUT`, `INKEY$`, `_PRINTSTRING`, `LOCATE`, `CLS`, `WIDTH`, `HEIGHT`, and any graphics statement that requires a graphics surface (`PSET`, `LINE`, `CIRCLE`, `PAINT`, `POINT`, `_PUTIMAGE`, etc.).
@@ -209,7 +230,7 @@ Design notes:
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc paint`: PASS (all six `paint/*` image comparison tests now succeed).
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc on_error`: PASS (all `on_error/*` tests now succeed after the portable resume dispatch fix).
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc paint`: PASS.
-- `./tests/assert.sh ./tests/qbasic_tests.sh ./qbc`: 108/144 pass. The function/sub scope and parameter-symbol declaration fixes resolved compilation for `cr`, `kong`, `rattler`, and `pongg`. The `HEIGHT`/`WIDTH` builtin shadowing fix resolved the `Height` variable assignment errors in `kong`. The C++20 label fix and line-start label parsing fix resolved `sudoku.bas` compilation and the "label at end of compound statement" warning. `REDIM` now counts as an array declaration under `OPTION _EXPLICIT` / `-e`.
+- `./tests/assert.sh ./tests/qbasic_tests.sh ./qbc`: 130/144 pass (latest full run). Dynamic array parameter fixes (`std::span` signatures, multi-dimensional companion bounds, BYREF temporaries, `FindLocalArrayType` mangled-name matching, and `GenFlatSpanExpr` flat `std::span` generation for multi-dimensional fixed array callers) resolved `gor64`, `nib64`, `ripples`, `shoot`, `arqanoid`, `3dsviewer`, `jpegmake`, `arcdemo`, and several other array-heavy or legacy plain-text programs. Remaining compile failures are 14, mostly parser/graphics-extension issues (`3d_model_viewer`, `simple_example`, `ssimpire`, `su2t`, `usersubs`, `rug`, `darpong`, `mooncr`, `animax`, `axgfx`, `djsok`, `mclock`, `mzupd2`, `temple`).
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc midi`: PASS (all three `midi/*` tests now compile and run after `_SNDOPEN`/`_MIDISOUNDBANK` stubs and `_EMBEDDED$` support were added).
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc filesystem`: PASS.
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc libz`: compiles and runs; only the pre-compressed external deflate round-trip fails.
@@ -225,9 +246,11 @@ Design notes:
 - ~~**Compiler/runtime warnings and inline assembly** — fixed. The generated-code error recovery now uses a portable switch dispatch (`__qbc_resume_*_stmt` variables + `__qbc_resume_dispatch`); the last `__asm__` helper (`QBC::ErrorResumeJump`) was removed. `make all` now completes with no warnings.~~
 - ~~**`environ/set_environ`**: missing `Error 5 line 42` for `ENVIRON "NOSEP"`~~ — fixed. `qbc_setenv` now raises `IllegalFunctionCall` when the argument has no `=` or space separator, and the generated `ON ERROR GOTO` dispatch routes to the handler.
 - ~~**`paint/*` tests**: `LINE`, `CIRCLE`, and `PAINT` use coordinate tuple syntax `(x1,y1)-(x2,y2)` that `ParseLine()`/`ParseExpr()` currently cannot handle; `PAINT` tiling argument parsing also needs work~~ — fixed.
-- **`qbasic` suite**: legacy BASIC programs still fail compilation. The count improved from 23/144 to 108/144 passes. The remaining failures cluster into:
-  - `3dsviewer.bas` and similar OpenGL/math programs: dynamic array parameters declared `()` are treated as zero-dimensional `std::vector` instead of preserving their redimensioned bounds, causing missing `__sz_1`/`__lb_1` companions and type mismatches with fixed-size `std::array` temporaries.
-  - `jpegmake.bas`, `tictac.bas`, `tcv2.bas`, `ssimpire.bas`: dotted `SUB`/`FUNCTION` calls in expressions (`JPEG.Y(...)`, `MyMod.SubName`) are parsed as UDT member access/`IndexExpr` instead of as call targets, producing "Member access on non-UDT value" / "expected CALL target" errors.
+- **`qbasic` suite**: legacy BASIC programs still fail compilation. The count improved from 108/144 to 130/144 passes. The remaining 14 failures cluster into:
+  - `3dsviewer.bas`, `jpegmake.bas`: multi-dimensional dynamic array parameters declared `()` now compile; `GenFlatSpanExpr` flattens multi-dimensional fixed array callers to 1D `std::span<T>`, and companion bounds are reserved for up to 4 dimensions. Per-dimension runtime bounds for `std::span` parameters are still approximate because the original shape is lost at the call site.
+  - `3d_model_viewer.bas`, `simple_example.bas`: `_PUTIMAGE`, `_RGBA`, and other OpenGL/QB64-PE graphics extensions are not yet parsed/codegen'd.
+  - `ssimpire.bas`, `su2t.bas`, `mclock.bas`, `mzupd2.bas`, `temple.bas`, `rug.bas`, `darpong.bas`, `mooncr.bas`, `animax.bas`, `axgfx.bas`, `djsok.bas`: parser errors (unexpected characters, expected statement/label, unterminated string literals, high-ASCII `DATA` items) or missing statement coverage.
+  - `usersubs.bas`: duplicate definition of `RGBval!` due to `DEFSNG`/`COMMON SHARED` and suffix interaction.
   - Graphics/file statement coverage and `GET`/`PUT` file syntax still missing for many programs.
 - **`formatter_tests`**: the formatter is a passthrough; 1/19 formatter tests currently pass.
 - **`$CONSOLE` / `$CONSOLE:ONLY` / `_DEST _CONSOLE` redirection**: runtime has no console/graphics target abstraction. `PRINT`/`INPUT`/`INKEY$`/`LOCATE`/`CLS`/`WIDTH`/`HEIGHT`/`_PRINTSTRING` do not honor `$CONSOLE` or `_DEST _CONSOLE`, and graphics statements do not raise `Error 5` under `$CONSOLE:ONLY`. See the "Console / Graphics Window Redirection" section above.

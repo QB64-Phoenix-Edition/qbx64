@@ -3620,6 +3620,10 @@ namespace QBC {
             out.reserve(bytes.size());
             for (std::size_t i = 0; i < bytes.size(); ++i) {
                 uint8_t b = bytes[i];
+                if (b == 0x1A) {
+                    // Ctrl-Z is the canonical EOF marker for GW-BASIC plain-text saves.
+                    break;
+                }
                 if (b == '\r') {
                     if (i + 1 < bytes.size() && bytes[i + 1] == '\n') {
                         ++i;

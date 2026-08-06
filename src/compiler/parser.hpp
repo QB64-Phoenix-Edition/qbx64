@@ -2559,7 +2559,7 @@ namespace QBC {
         stmt->isGet = isGet;
 
         // Graphics buffer form: GET (x1,y1)-(x2,y2), array
-        //                       PUT (x,y), array [, PSET|PRESET|XOR|OR|AND]
+        //                       PUT (x,y), array [, [_CLIP] [PSET|PRESET|XOR|OR|AND]] [, border]
         if (Check(TokenKind::LParen) || Check(TokenKind::KwStep)) {
             stmt->isGraphics = true;
             stmt->start = ParseCoordinate(isGet ? "GET start" : "PUT coordinate");
@@ -2581,8 +2581,26 @@ namespace QBC {
 
             if (!isGet && Match(TokenKind::Comma)) {
                 if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
-                    Token actionTok = Advance();
-                    stmt->action = actionTok.text;
+                    Token maybeClip = Peek();
+                    std::string clipUpper = maybeClip.text;
+                    for (char &ch : clipUpper) {
+                        ch = Util::ToUpper(ch);
+                    }
+                    if (clipUpper == "_CLIP") {
+                        stmt->clip = true;
+                        Advance();
+                    }
+
+                    if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Comma)) {
+                        Token actionTok = Advance();
+                        stmt->action = actionTok.text;
+                    }
+                }
+
+                if (Match(TokenKind::Comma)) {
+                    if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+                        stmt->border = ParseExpr();
+                    }
                 }
             }
             return stmt;

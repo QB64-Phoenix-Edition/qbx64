@@ -169,6 +169,7 @@ namespace QBC {
         std::string GenMember(const MemberExpr &mem);
         std::string GenCast(const CastExpr &cast);
         std::string GenCoordinate(const Coordinate &coord, bool isX);
+        std::string GenFlatSpanExpr(const Expr &expr);
         [[nodiscard]] bool IsAssignableExpr(const Expr &expr) const;
         bool TryResolveLenTypeToken(std::string_view token, TypeRef &out) const;
         [[nodiscard]] std::string LenTypeSizeExpr(const TypeRef &type) const;
@@ -185,6 +186,8 @@ namespace QBC {
         [[nodiscard]] std::string MangleType(std::string_view name) const;
         [[nodiscard]] std::string MangleLabel(std::string_view name) const;
         [[nodiscard]] std::string ResolveConstInlineValue(std::string_view name) const;
+        [[nodiscard]] std::string EmitParamType(const TypeRef &type, bool isArray, bool byVal) const;
+        [[nodiscard]] std::string ByRefTempType(const TypeRef &type, bool isArray) const;
         [[nodiscard]] static std::string EscapeCppStringLiteral(std::string_view text);
         static std::string CanonicalConstName(std::string_view name);
 
@@ -587,11 +590,7 @@ namespace QBC {
                         if (i) {
                             sig << ", ";
                         }
-                        if (param.byVal) {
-                            sig << paramType.CppTypeName() << " ";
-                        } else {
-                            sig << paramType.CppTypeName() << "& ";
-                        }
+                        sig << EmitParamType(paramType, param.isArray, param.byVal);
                         sig << MangleVar(param.name, paramType);
                     }
                 } else if (!symbol->params.empty()) {
@@ -604,11 +603,7 @@ namespace QBC {
                         if (i) {
                             sig << ", ";
                         }
-                        if (param.byVal) {
-                            sig << paramType.CppTypeName() << " ";
-                        } else {
-                            sig << paramType.CppTypeName() << "& ";
-                        }
+                        sig << EmitParamType(paramType, param.isArray, param.byVal);
                         sig << MangleVar(param.name, paramType);
                     }
                 }
@@ -634,11 +629,7 @@ namespace QBC {
                         if (i) {
                             sig << ", ";
                         }
-                        if (param.byVal) {
-                            sig << paramType.CppTypeName() << " ";
-                        } else {
-                            sig << paramType.CppTypeName() << "& ";
-                        }
+                        sig << EmitParamType(paramType, param.isArray, param.byVal);
                         sig << MangleVar(param.name, paramType);
                     }
                 } else if (!symbol->params.empty()) {
@@ -651,11 +642,7 @@ namespace QBC {
                         if (i) {
                             sig << ", ";
                         }
-                        if (param.byVal) {
-                            sig << paramType.CppTypeName() << " ";
-                        } else {
-                            sig << paramType.CppTypeName() << "& ";
-                        }
+                        sig << EmitParamType(paramType, param.isArray, param.byVal);
                         sig << MangleVar(param.name, paramType);
                     }
                 }
@@ -1677,8 +1664,10 @@ namespace QBC {
             TypeRef storageType = (declSymbol && declSymbol->type) ? *declSymbol->type : (decl.resolvedType ? *decl.resolvedType : declaredType);
             TypeRef elementType = (storageType.IsArray() && storageType.elementType) ? *storageType.elementType : declaredType;
             std::string tempName = MangleVar(decl.name, storageType);
-            bool isCollectedLocalVar = std::find_if(functionLocalVariables.begin(), functionLocalVariables.end(),
-                                                    [&](const LocalVarInfo &info) { return info.name == tempName; }) != functionLocalVariables.end();
+            auto localIt =
+                std::find_if(functionLocalVariables.begin(), functionLocalVariables.end(), [&](const LocalVarInfo &info) { return info.name == tempName; });
+            bool isCollectedLocalVar = localIt != functionLocalVariables.end();
+            bool isParam = isCollectedLocalVar && localIt->isParam;
             bool isGlobalVar = declSymbol && symbols.RootScope() && symbols.RootScope()->LookupLocal(CanonicalSymbolName(decl.name)) == declSymbol;
             if (!isCollectedLocalVar && !isGlobalVar) {
                 if (decl.dimensions.empty()) {
@@ -1715,73 +1704,78 @@ namespace QBC {
                     // Dynamic array initialization and REDIM handling
                     std::string sizeStr = sizeStrExpr(decl.dimensions);
                     const std::size_t ndim = decl.dimensions.size();
-                    if (dim.isRedim && dim.isPreserve) {
-                        if (ndim > 1) {
-                            // Multi-dimensional PRESERVE/RETAIN must remap old and new row-major
-                            // strides explicitly; vector::resize would preserve flat positions.
-                            const std::size_t lastDim = ndim - 1;
-                            EmitLine("{");
-                            ++indentLevel;
-                            EmitLine("auto __ret_old = std::move(" + tempName + ");");
-                            // Snapshot old lower bounds and sizes before updating.
-                            for (std::size_t d = 0; d < ndim; ++d) {
-                                std::string dd = std::to_string(d);
-                                EmitLine("int64_t __ret_ol" + dd + " = " + tempName + "__lb_" + dd + ";");
-                                EmitLine("int64_t __ret_os" + dd + " = " + tempName + "__sz_" + dd + ";");
-                            }
-                            // Create new array and update companion lb/sz vars.
-                            EmitLine(tempName + ".assign(static_cast<std::size_t>(" + sizeStr + "), " + DefaultValueExpr(elementType) + ");");
-                            emitLbSzUpdates(tempName, ndim);
-                            // Compute absolute-index overlap bounds per dimension.
-                            for (std::size_t d = 0; d < ndim; ++d) {
-                                std::string dd = std::to_string(d);
-                                if (!dim.isRetain && d == lastDim) {
-                                    EmitLine("int64_t __ret_lo" + dd + " = 0LL;");
-                                    EmitLine("int64_t __ret_hi" + dd + " = std::min(__ret_os" + dd + ", " + tempName + "__sz_" + dd + ") - 1LL;");
-                                } else {
-                                    EmitLine("int64_t __ret_lo" + dd + " = std::max(__ret_ol" + dd + ", " + tempName + "__lb_" + dd + ");");
-                                    EmitLine("int64_t __ret_hi" + dd + " = std::min(__ret_ol" + dd + " + __ret_os" + dd + " - 1LL, " + tempName + "__lb_" + dd +
-                                             " + " + tempName + "__sz_" + dd + " - 1LL);");
-                                }
-                            }
-                            // Nested loops over absolute indices in the overlap region.
-                            for (std::size_t d = 0; d < ndim; ++d) {
-                                std::string dd = std::to_string(d);
-                                EmitLine("for (int64_t __r" + dd + " = __ret_lo" + dd + "; __r" + dd + " <= __ret_hi" + dd + "; ++__r" + dd + ") {");
+                    if (!isParam) {
+                        if (dim.isRedim && dim.isPreserve) {
+                            if (ndim > 1) {
+                                // Multi-dimensional PRESERVE/RETAIN must remap old and new row-major
+                                // strides explicitly; vector::resize would preserve flat positions.
+                                const std::size_t lastDim = ndim - 1;
+                                EmitLine("{");
                                 ++indentLevel;
-                            }
-                            // Compute old and new flat indices from absolute indices.
-                            std::string oldFlat, newFlat;
-                            for (std::size_t d = 0; d < ndim; ++d) {
-                                std::string dd = std::to_string(d);
-                                // Strides for old and new: product of sizes of subsequent dimensions.
-                                std::string oStride, nStride;
-                                for (std::size_t j = d + 1; j < ndim; ++j) {
-                                    std::string jj = std::to_string(j);
-                                    oStride = oStride.empty() ? ("__ret_os" + jj) : ("(" + oStride + " * __ret_os" + jj + ")");
-                                    nStride = nStride.empty() ? (tempName + "__sz_" + jj) : ("(" + nStride + " * " + tempName + "__sz_" + jj + ")");
+                                EmitLine("auto __ret_old = std::move(" + tempName + ");");
+                                // Snapshot old lower bounds and sizes before updating.
+                                for (std::size_t d = 0; d < ndim; ++d) {
+                                    std::string dd = std::to_string(d);
+                                    EmitLine("int64_t __ret_ol" + dd + " = " + tempName + "__lb_" + dd + ";");
+                                    EmitLine("int64_t __ret_os" + dd + " = " + tempName + "__sz_" + dd + ";");
                                 }
-                                std::string oDim = (!dim.isRetain && d == lastDim) ? ("__r" + dd) : ("(__r" + dd + " - __ret_ol" + dd + ")");
-                                std::string nDim = (!dim.isRetain && d == lastDim) ? ("__r" + dd) : ("(__r" + dd + " - " + tempName + "__lb_" + dd + ")");
-                                std::string oTerm = oStride.empty() ? oDim : (oDim + " * " + oStride);
-                                std::string nTerm = nStride.empty() ? nDim : (nDim + " * " + nStride);
-                                oldFlat = oldFlat.empty() ? oTerm : ("(" + oldFlat + " + " + oTerm + ")");
-                                newFlat = newFlat.empty() ? nTerm : ("(" + newFlat + " + " + nTerm + ")");
-                            }
-                            EmitLine(tempName + "[static_cast<std::size_t>(" + newFlat + ")] = __ret_old[static_cast<std::size_t>(" + oldFlat + ")];");
-                            for (std::size_t d = 0; d < ndim; ++d) {
+                                // Create new array and update companion lb/sz vars.
+                                EmitLine(tempName + ".assign(static_cast<std::size_t>(" + sizeStr + "), " + DefaultValueExpr(elementType) + ");");
+                                emitLbSzUpdates(tempName, ndim);
+                                // Compute absolute-index overlap bounds per dimension.
+                                for (std::size_t d = 0; d < ndim; ++d) {
+                                    std::string dd = std::to_string(d);
+                                    if (!dim.isRetain && d == lastDim) {
+                                        EmitLine("int64_t __ret_lo" + dd + " = 0LL;");
+                                        EmitLine("int64_t __ret_hi" + dd + " = std::min(__ret_os" + dd + ", " + tempName + "__sz_" + dd + ") - 1LL;");
+                                    } else {
+                                        EmitLine("int64_t __ret_lo" + dd + " = std::max(__ret_ol" + dd + ", " + tempName + "__lb_" + dd + ");");
+                                        EmitLine("int64_t __ret_hi" + dd + " = std::min(__ret_ol" + dd + " + __ret_os" + dd + " - 1LL, " + tempName + "__lb_" +
+                                                 dd + " + " + tempName + "__sz_" + dd + " - 1LL);");
+                                    }
+                                }
+                                // Nested loops over absolute indices in the overlap region.
+                                for (std::size_t d = 0; d < ndim; ++d) {
+                                    std::string dd = std::to_string(d);
+                                    EmitLine("for (int64_t __r" + dd + " = __ret_lo" + dd + "; __r" + dd + " <= __ret_hi" + dd + "; ++__r" + dd + ") {");
+                                    ++indentLevel;
+                                }
+                                // Compute old and new flat indices from absolute indices.
+                                std::string oldFlat, newFlat;
+                                for (std::size_t d = 0; d < ndim; ++d) {
+                                    std::string dd = std::to_string(d);
+                                    // Strides for old and new: product of sizes of subsequent dimensions.
+                                    std::string oStride, nStride;
+                                    for (std::size_t j = d + 1; j < ndim; ++j) {
+                                        std::string jj = std::to_string(j);
+                                        oStride = oStride.empty() ? ("__ret_os" + jj) : ("(" + oStride + " * __ret_os" + jj + ")");
+                                        nStride = nStride.empty() ? (tempName + "__sz_" + jj) : ("(" + nStride + " * " + tempName + "__sz_" + jj + ")");
+                                    }
+                                    std::string oDim = (!dim.isRetain && d == lastDim) ? ("__r" + dd) : ("(__r" + dd + " - __ret_ol" + dd + ")");
+                                    std::string nDim = (!dim.isRetain && d == lastDim) ? ("__r" + dd) : ("(__r" + dd + " - " + tempName + "__lb_" + dd + ")");
+                                    std::string oTerm = oStride.empty() ? oDim : (oDim + " * " + oStride);
+                                    std::string nTerm = nStride.empty() ? nDim : (nDim + " * " + nStride);
+                                    oldFlat = oldFlat.empty() ? oTerm : ("(" + oldFlat + " + " + oTerm + ")");
+                                    newFlat = newFlat.empty() ? nTerm : ("(" + newFlat + " + " + nTerm + ")");
+                                }
+                                EmitLine(tempName + "[static_cast<std::size_t>(" + newFlat + ")] = __ret_old[static_cast<std::size_t>(" + oldFlat + ")];");
+                                for (std::size_t d = 0; d < ndim; ++d) {
+                                    --indentLevel;
+                                    EmitLine("}");
+                                }
                                 --indentLevel;
                                 EmitLine("}");
+                            } else {
+                                // PRESERVE or 1D RETAIN: simple resize (elements at same flat position preserved).
+                                EmitLine(tempName + ".resize(static_cast<std::size_t>(" + sizeStr + "), " + DefaultValueExpr(elementType) + ");");
+                                emitLbSzUpdates(tempName, ndim);
                             }
-                            --indentLevel;
-                            EmitLine("}");
                         } else {
-                            // PRESERVE or 1D RETAIN: simple resize (elements at same flat position preserved).
-                            EmitLine(tempName + ".resize(static_cast<std::size_t>(" + sizeStr + "), " + DefaultValueExpr(elementType) + ");");
+                            EmitLine(tempName + ".assign(static_cast<std::size_t>(" + sizeStr + "), " + DefaultValueExpr(elementType) + ");");
                             emitLbSzUpdates(tempName, ndim);
                         }
                     } else {
-                        EmitLine(tempName + ".assign(static_cast<std::size_t>(" + sizeStr + "), " + DefaultValueExpr(elementType) + ");");
+                        // Open array parameter: cannot resize the underlying span, but update bound companions.
                         emitLbSzUpdates(tempName, ndim);
                     }
                 }
@@ -2085,11 +2079,7 @@ namespace QBC {
             if (i) {
                 signature << ", ";
             }
-            if (param.byVal) {
-                signature << paramType.CppTypeName() << " ";
-            } else {
-                signature << paramType.CppTypeName() << "& ";
-            }
+            signature << EmitParamType(paramType, param.isArray, param.byVal);
             signature << MangleVar(param.name, paramType);
         }
 
@@ -2128,10 +2118,12 @@ namespace QBC {
                 info.isParam = true;
                 info.isFixedArray = paramType.IsFixedArray();
                 if (paramType.IsArray() && !info.isFixedArray) {
-                    std::size_t ndims = paramType.dimensions.empty() ? 1 : paramType.dimensions.size();
+                    // Dynamic array parameters may be indexed with any number of dimensions
+                    // inside the procedure; reserve companion bounds for up to 4 dimensions.
+                    std::size_t ndims = paramType.dimensions.empty() ? 4 : paramType.dimensions.size();
                     for (std::size_t d = 0; d < ndims; ++d) {
                         info.companionVars.push_back({mangled + "__lb_" + std::to_string(d), "0LL"});
-                        info.companionVars.push_back({mangled + "__sz_" + std::to_string(d), "0LL"});
+                        info.companionVars.push_back({mangled + "__sz_" + std::to_string(d), mangled + ".size()"});
                     }
                 }
                 functionLocalVariables.push_back(info);
@@ -2185,11 +2177,7 @@ namespace QBC {
             if (i) {
                 signature << ", ";
             }
-            if (param.byVal) {
-                signature << paramType.CppTypeName() << " ";
-            } else {
-                signature << paramType.CppTypeName() << "& ";
-            }
+            signature << EmitParamType(paramType, param.isArray, param.byVal);
             signature << MangleVar(param.name, paramType);
         }
 
@@ -2237,10 +2225,12 @@ namespace QBC {
                 info.isParam = true;
                 info.isFixedArray = paramType.IsFixedArray();
                 if (paramType.IsArray() && !info.isFixedArray) {
-                    std::size_t ndims = paramType.dimensions.empty() ? 1 : paramType.dimensions.size();
+                    // Dynamic array parameters may be indexed with any number of dimensions
+                    // inside the procedure; reserve companion bounds for up to 4 dimensions.
+                    std::size_t ndims = paramType.dimensions.empty() ? 4 : paramType.dimensions.size();
                     for (std::size_t d = 0; d < ndims; ++d) {
                         info.companionVars.push_back({mangled + "__lb_" + std::to_string(d), "0LL"});
-                        info.companionVars.push_back({mangled + "__sz_" + std::to_string(d), "0LL"});
+                        info.companionVars.push_back({mangled + "__sz_" + std::to_string(d), mangled + ".size()"});
                     }
                 }
                 functionLocalVariables.push_back(info);
@@ -3136,9 +3126,8 @@ namespace QBC {
     }
 
     inline std::shared_ptr<TypeRef> CodeGenerator::FindLocalArrayType(std::string_view name) const {
-        std::string canonical = CanonicalSymbolName(name);
         for (const auto &info : functionLocalVariables) {
-            if (info.typeRef && info.typeRef->IsArray() && info.baseName == canonical) {
+            if (info.typeRef && info.typeRef->IsArray() && info.name == MangleVar(name, *info.typeRef)) {
                 return info.typeRef;
             }
         }
@@ -3660,7 +3649,7 @@ namespace QBC {
             EmitLine("{");
             {
                 IndentGuard guard(*this);
-                EmitLine("auto& __mp_src = " + srcExpr + ";");
+                EmitLine("const auto& __mp_src = " + srcExpr + ";");
                 EmitLine("void* __mp_dst = reinterpret_cast<void*>(static_cast<uintptr_t>(static_cast<intptr_t>(" + offsetExpr + ")));");
                 if (src->type && src->type->IsArray() && src->type->elementType) {
                     if (src->type->dynamicArray) {
@@ -3700,7 +3689,7 @@ namespace QBC {
                     EmitLine("std::memset(__mf_base, 0, static_cast<std::size_t>(__mf_total));");
                 } else if (val->type && val->type->IsArray() && val->type->elementType) {
                     // Array pattern: repeat the array data
-                    EmitLine("{ auto& __mf_val = " + valExpr + ";");
+                    EmitLine("{ const auto& __mf_val = " + valExpr + ";");
                     if (val->type->dynamicArray) {
                         const std::string elemType = val->type->elementType->CppTypeName();
                         EmitLine("  const void* __mf_pattern = __mf_val.data();");
@@ -3781,6 +3770,12 @@ namespace QBC {
                         if (param.type.kind == TypeRef::Kind::Double && arg->type->kind == TypeRef::Kind::Float) {
                             typeMismatch = true;
                         }
+                        // Check for other numeric/scalar type mismatches (e.g., Long passed to Integer BYREF)
+                        if (!typeMismatch && !param.type.IsArray() && !arg->type->IsArray() && !param.type.IsString() && !arg->type->IsString()) {
+                            if (Util::TrimCopy(param.type.CppTypeName()) != Util::TrimCopy(arg->type->CppTypeName())) {
+                                typeMismatch = true;
+                            }
+                        }
                     }
 
                     if (!isAssignable || typeMismatch) {
@@ -3820,18 +3815,28 @@ namespace QBC {
                                 (arg->type->kind == TypeRef::Kind::Single || arg->type->kind == TypeRef::Kind::Float)) {
                                 needsTemp = true;
                             }
+                            // Other numeric/scalar type mismatches
+                            if (!needsTemp && !(*paramSource)[i].type.IsArray() && !arg->type->IsArray() && !(*paramSource)[i].type.IsString() &&
+                                !arg->type->IsString()) {
+                                if (Util::TrimCopy((*paramSource)[i].type.CppTypeName()) != Util::TrimCopy(arg->type->CppTypeName())) {
+                                    needsTemp = true;
+                                }
+                            }
                         }
 
                         if (needsTemp) {
                             TypeRef tempType = (*paramSource)[i].type;
+                            bool tempIsArray = (*paramSource)[i].isArray;
                             if (tempType.kind == TypeRef::Kind::Unknown) {
                                 tempType.kind = TypeRef::Kind::Single;
                             }
                             std::string tempName = "__qbc_byref_tmp_" + std::to_string(++tempCounter);
-                            EmitLine(tempType.CppTypeName() + " " + tempName + " = " + GenExpr(*arg) + ";");
+                            std::string tempDeclType = ByRefTempType(tempType, tempIsArray);
+                            std::string tempInit = tempIsArray ? GenFlatSpanExpr(*arg) : GenExpr(*arg);
+                            EmitLine(tempDeclType + " " + tempName + " = " + tempInit + ";");
                             callExpr << tempName;
                         } else {
-                            callExpr << GenExpr(*arg);
+                            callExpr << ((*paramSource)[i].isArray ? GenFlatSpanExpr(*arg) : GenExpr(*arg));
                         }
                     } else {
                         callExpr << GenExpr(*call.args[i]);
@@ -3856,7 +3861,7 @@ namespace QBC {
                 ss << ", ";
             }
             if (i < argCount) {
-                ss << GenExpr(*call.args[i]);
+                ss << (paramSource && i < paramSource->size() && (*paramSource)[i].isArray ? GenFlatSpanExpr(*call.args[i]) : GenExpr(*call.args[i]));
             } else if (paramSource && (*paramSource)[i].defaultValue) {
                 ss << GenExpr(*(*paramSource)[i].defaultValue);
             } else {
@@ -4082,7 +4087,11 @@ namespace QBC {
             std::string varName = MangleVar(symbol->name, arrayType);
             if (symbol->isDynamic || (arrayType.IsArray() && arrayType.dynamicArray)) {
                 // Dynamic (REDIM) array: ERASE deallocates it.
-                EmitLine(varName + ".clear();");
+                bool isParamVar = std::find_if(functionLocalVariables.begin(), functionLocalVariables.end(),
+                                               [&](const LocalVarInfo &info) { return info.name == varName && info.isParam; }) != functionLocalVariables.end();
+                if (!isParamVar) {
+                    EmitLine(varName + ".clear();");
+                }
                 const std::size_t declaredDims = arrayType.dimensions.empty() ? 1 : arrayType.dimensions.size();
                 for (std::size_t d = 0; d < declaredDims; ++d) {
                     EmitLine(varName + "__sz_" + std::to_string(d) + " = 0LL;");
@@ -4684,6 +4693,30 @@ namespace QBC {
                    "return QBC::DString(std::string(reinterpret_cast<const char*>(&__v), sizeof(__v))); }())";
         }
 
+        if ((upper == "CVI" || upper == "CVL" || upper == "CVS" || upper == "CVD" || upper == "CVSMBF" || upper == "CVDMBF") && !call.args.empty()) {
+            std::string argExpr = "QBC::DString __qbc_s = " + GenExpr(*call.args[0]) + "; ";
+            if (upper == "CVI") {
+                return "([&]() -> int16_t { " + argExpr +
+                       "if (__qbc_s.Length() < static_cast<int64_t>(sizeof(int16_t))) return 0; int16_t __qbc_v; "
+                       "std::memcpy(&__qbc_v, __qbc_s.Data(), sizeof(__qbc_v)); return __qbc_v; }())";
+            }
+            if (upper == "CVL") {
+                return "([&]() -> int32_t { " + argExpr +
+                       "if (__qbc_s.Length() < static_cast<int64_t>(sizeof(int32_t))) return 0; int32_t __qbc_v; "
+                       "std::memcpy(&__qbc_v, __qbc_s.Data(), sizeof(__qbc_v)); return __qbc_v; }())";
+            }
+            if (upper == "CVS" || upper == "CVSMBF") {
+                return "([&]() -> float { " + argExpr +
+                       "if (__qbc_s.Length() < static_cast<int64_t>(sizeof(float))) return 0.0f; float __qbc_v; "
+                       "std::memcpy(&__qbc_v, __qbc_s.Data(), sizeof(__qbc_v)); return __qbc_v; }())";
+            }
+            if (upper == "CVD" || upper == "CVDMBF") {
+                return "([&]() -> double { " + argExpr +
+                       "if (__qbc_s.Length() < static_cast<int64_t>(sizeof(double))) return 0.0; double __qbc_v; "
+                       "std::memcpy(&__qbc_v, __qbc_s.Data(), sizeof(__qbc_v)); return __qbc_v; }())";
+            }
+        }
+
         if (upper == "_MEMIMAGE" && !call.args.empty()) {
             std::string handleExpr = GenExpr(*call.args[0]);
             std::string flagsExpr = call.args.size() > 1 ? GenExpr(*call.args[1]) : "0";
@@ -4869,12 +4902,15 @@ namespace QBC {
             }
             if (!arrayName.empty()) {
                 Symbol *symbol = symbols.Lookup(arrayName, SymbolKind::Array);
-                if (symbol && symbol->type) {
-                    if (static_cast<std::size_t>(dimIndex) <= symbol->type->dimensions.size()) {
-                        if (symbol->type->IsFixedArray()) {
-                            const TypeRef::Dimension &dim = symbol->type->dimensions[static_cast<std::size_t>(dimIndex - 1)];
-                            return "static_cast<int32_t>(" + std::string(upper == "LBOUND" ? std::to_string(dim.lower) : std::to_string(dim.upper)) + ")";
-                        }
+                if (symbol && symbol->type && symbol->type->IsArray()) {
+                    if (symbol->type->IsFixedArray() && static_cast<std::size_t>(dimIndex) <= symbol->type->dimensions.size()) {
+                        const TypeRef::Dimension &dim = symbol->type->dimensions[static_cast<std::size_t>(dimIndex - 1)];
+                        return "static_cast<int32_t>(" + std::string(upper == "LBOUND" ? std::to_string(dim.lower) : std::to_string(dim.upper)) + ")";
+                    }
+                    // Dynamic arrays (and arrays with unknown dimensions) use companion bounds.
+                    // Reserve up to 4 dimensions for parameter/dynamic arrays.
+                    constexpr std::size_t kMaxDynamicDims = 4;
+                    if (static_cast<std::size_t>(dimIndex) <= kMaxDynamicDims) {
                         const std::string base = MangleVar(symbol->name, *symbol->type);
                         if (upper == "LBOUND") {
                             return base + "__lb_" + dimSuffix;
@@ -5287,6 +5323,11 @@ namespace QBC {
             // Return the legacy failure sentinel used by current tests.
             return "0";
         }
+        if ((upper == "INPUT$" || upper == "INPUT") && !call.args.empty()) {
+            std::string count = "static_cast<int32_t>(" + GenExpr(*call.args[0]) + ")";
+            std::string fileNum = call.args.size() > 1 ? "static_cast<int32_t>(" + GenExpr(*call.args[1]) + ")" : "0";
+            return "QBC::func_input_string(" + count + ", " + fileNum + ")";
+        }
         if ((upper == "INSTR" || upper == "INSTR$") && call.args.size() >= 2) {
             if (call.args.size() >= 3) {
                 return "QBC::DString::InStr(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "), " + GenExpr(*call.args[1]) + ", " + GenExpr(*call.args[2]) +
@@ -5407,6 +5448,12 @@ namespace QBC {
                         if (param.type.kind == TypeRef::Kind::Double && (arg->type->kind == TypeRef::Kind::Single || arg->type->kind == TypeRef::Kind::Float)) {
                             needsTemp = true;
                         }
+                        // Other numeric/scalar type mismatches
+                        if (!needsTemp && !param.type.IsArray() && !arg->type->IsArray() && !param.type.IsString() && !arg->type->IsString()) {
+                            if (Util::TrimCopy(param.type.CppTypeName()) != Util::TrimCopy(arg->type->CppTypeName())) {
+                                needsTemp = true;
+                            }
+                        }
                     }
 
                     if (needsTemp) {
@@ -5438,6 +5485,12 @@ namespace QBC {
                         if (param.type.kind == TypeRef::Kind::Double && (arg->type->kind == TypeRef::Kind::Single || arg->type->kind == TypeRef::Kind::Float)) {
                             needsTemp = true;
                         }
+                        // Other numeric/scalar type mismatches
+                        if (!needsTemp && !param.type.IsArray() && !arg->type->IsArray() && !param.type.IsString() && !arg->type->IsString()) {
+                            if (Util::TrimCopy(param.type.CppTypeName()) != Util::TrimCopy(arg->type->CppTypeName())) {
+                                needsTemp = true;
+                            }
+                        }
                     }
 
                     if (needsTemp) {
@@ -5447,7 +5500,9 @@ namespace QBC {
                         }
                         std::string tempName = "__qbc_byref_tmp_" + std::to_string(++tempCounter);
                         byRefTemps.emplace(i, tempName);
-                        lambda << tempType.CppTypeName() << " " << tempName << " = " << GenExpr(*arg) << "; ";
+                        std::string tempDeclType = ByRefTempType(tempType, param.isArray);
+                        std::string tempInit = param.isArray ? GenFlatSpanExpr(*arg) : GenExpr(*arg);
+                        lambda << tempDeclType << " " << tempName << " = " << tempInit << "; ";
                     }
                 }
             }
@@ -5462,7 +5517,7 @@ namespace QBC {
                     if (tempIt != byRefTemps.end()) {
                         lambda << tempIt->second;
                     } else {
-                        lambda << GenExpr(*call.args[i]);
+                        lambda << ((*paramSource)[i].isArray ? GenFlatSpanExpr(*call.args[i]) : GenExpr(*call.args[i]));
                     }
                 } else if ((*paramSource)[i].defaultValue) {
                     lambda << GenExpr(*(*paramSource)[i].defaultValue);
@@ -5481,7 +5536,7 @@ namespace QBC {
                 ss << ", ";
             }
             if (i < argCount) {
-                ss << GenExpr(*call.args[i]);
+                ss << (paramSource && (*paramSource)[i].isArray ? GenFlatSpanExpr(*call.args[i]) : GenExpr(*call.args[i]));
             } else if (paramSource && (*paramSource)[i].defaultValue) {
                 ss << GenExpr(*(*paramSource)[i].defaultValue);
             } else {
@@ -5938,6 +5993,62 @@ namespace QBC {
             }
         }
         return "TYPE_" + cleanName;
+    }
+
+    inline std::string CodeGenerator::EmitParamType(const TypeRef &type, bool isArray, bool byVal) const {
+        if (isArray) {
+            const TypeRef &elemType = (type.IsArray() && type.elementType) ? *type.elementType : type;
+            return "std::span<" + elemType.CppTypeName() + ">";
+        }
+        if (byVal) {
+            return type.CppTypeName() + " ";
+        }
+        return type.CppTypeName() + "& ";
+    }
+
+    inline std::string CodeGenerator::ByRefTempType(const TypeRef &type, bool isArray) const {
+        if (isArray) {
+            const TypeRef &elemType = (type.IsArray() && type.elementType) ? *type.elementType : type;
+            return "std::span<" + elemType.CppTypeName() + ">";
+        }
+        return type.CppTypeName();
+    }
+
+    inline std::string CodeGenerator::GenFlatSpanExpr(const Expr &expr) {
+        std::string base = GenExpr(expr);
+        const TypeRef *arrayType = expr.type.get();
+        if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
+            if (Symbol *sym = symbols.Lookup(var->name, SymbolKind::Array)) {
+                if (sym->type && sym->type->IsArray()) {
+                    arrayType = sym->type.get();
+                }
+            }
+        } else if (auto *callExpr = dynamic_cast<const CallExpr *>(&expr)) {
+            if (Symbol *sym = symbols.Lookup(callExpr->name, SymbolKind::Array)) {
+                if (sym->type && sym->type->IsArray()) {
+                    arrayType = sym->type.get();
+                }
+            }
+        }
+        // Only multi-dimensional fixed arrays need flattening; std::span<T> can bind
+        // directly to 1D std::array/vector and dynamic arrays are already 1D vectors.
+        if (!arrayType || !arrayType->IsFixedArray() || arrayType->dimensions.size() <= 1 || !arrayType->elementType) {
+            return base;
+        }
+        // Multi-dimensional fixed arrays cannot be directly passed to std::span<T> parameters.
+        // Flatten them to a 1D std::span over the contiguous underlying storage.
+        int64_t total = 1;
+        for (const auto &dim : arrayType->dimensions) {
+            int64_t size = dim.upper - dim.lower + 1;
+            if (size > 0) {
+                total *= size;
+            }
+        }
+        std::string ptr = base + ".data()";
+        for (std::size_t d = 1; d < arrayType->dimensions.size(); ++d) {
+            ptr += "->data()";
+        }
+        return "std::span<" + arrayType->elementType->CppTypeName() + ">(" + ptr + ", " + std::to_string(total) + ")";
     }
 
     inline bool CodeGenerator::TryResolveLenTypeToken(std::string_view token, TypeRef &out) const {
