@@ -556,6 +556,7 @@ namespace QBC {
             semOpts.defaultArraysDynamic = metadata.defaultArraysDynamic;
             semOpts.requireExplicitVariables = metadata.requireExplicitVariables || cliRequireExplicit;
             semOpts.requireExplicitArrays = metadata.requireExplicitArrays;
+            semOpts.arrayModeChanges = metadata.arrayModeChanges;
             SemanticAnalyzer analyzer(sink, symbols, types, semOpts);
             return analyzer.Analyze(tu);
         }

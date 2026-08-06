@@ -69,6 +69,7 @@ namespace QBC {
         StmtPtr ParseDim(bool isRedim);
         StmtPtr ParseOption();
         StmtPtr ParseConst();
+        StmtPtr ParseDefType();
         StmtPtr ParseIf();
         StmtPtr ParseSelect();
         StmtPtr ParseFor();
@@ -79,6 +80,8 @@ namespace QBC {
         StmtPtr ParseDeclare();
         StmtPtr ParseTypeDef();
         StmtPtr ParsePrint();
+        StmtPtr ParseWrite();
+        StmtPtr ParseSeek();
         StmtPtr ParseEcho();
         StmtPtr ParseInput();
         StmtPtr ParseOpen();
@@ -93,6 +96,7 @@ namespace QBC {
         StmtPtr ParseResume();
         StmtPtr ParseError();
         StmtPtr ParseCommon();
+        StmtPtr ParseShared();
         StmtPtr ParseData();
         StmtPtr ParseRead();
         StmtPtr ParseRestore();
@@ -255,6 +259,12 @@ namespace QBC {
             return ParseDim(true);
         case TokenKind::KwConst:
             return ParseConst();
+        case TokenKind::KwDefInt:
+        case TokenKind::KwDefSng:
+        case TokenKind::KwDefDbl:
+        case TokenKind::KwDefLng:
+        case TokenKind::KwDefStr:
+            return ParseDefType();
         case TokenKind::KwOption:
             return ParseOption();
         case TokenKind::KwPrint:
@@ -305,6 +315,10 @@ namespace QBC {
             return ParseRestore();
         case TokenKind::KwData:
             return ParseData();
+        case TokenKind::KwCommon:
+            return ParseCommon();
+        case TokenKind::KwShared:
+            return ParseShared();
         case TokenKind::KwErase:
             return ParseErase();
         case TokenKind::KwSwap:
@@ -362,11 +376,11 @@ namespace QBC {
         case TokenKind::KwPlay:
             return ParseKeywordCallStmt("PLAY");
         case TokenKind::KwWrite:
-            return ParseKeywordCallStmt("WRITE");
+            return ParseWrite();
         case TokenKind::KwStop:
             return ParseKeywordCallStmt("STOP");
         case TokenKind::KwSeek:
-            return ParseKeywordCallStmt("SEEK");
+            return ParseSeek();
         case TokenKind::KwLock:
             return ParseKeywordCallStmt("LOCK");
         case TokenKind::KwUnlock:
@@ -772,16 +786,80 @@ namespace QBC {
         return block;
     }
 
+    inline StmtPtr Parser::ParseDefType() {
+        Token start = Advance();
+        auto stmt = std::make_unique<DefTypeStmt>();
+        stmt->location = start.location;
+
+        switch (start.kind) {
+        case TokenKind::KwDefInt:
+            stmt->typeKind = TypeRef::Kind::Integer;
+            break;
+        case TokenKind::KwDefSng:
+            stmt->typeKind = TypeRef::Kind::Single;
+            break;
+        case TokenKind::KwDefDbl:
+            stmt->typeKind = TypeRef::Kind::Double;
+            break;
+        case TokenKind::KwDefLng:
+            stmt->typeKind = TypeRef::Kind::Long;
+            break;
+        case TokenKind::KwDefStr:
+            stmt->typeKind = TypeRef::Kind::String;
+            break;
+        default:
+            stmt->typeKind = TypeRef::Kind::Single;
+            break;
+        }
+
+        auto parseLetter = [this]() -> std::optional<char> {
+            if (!Check(TokenKind::Identifier)) {
+                sink.Error("expected letter in DEF type range", Peek().location);
+                return std::nullopt;
+            }
+            Token tok = Advance();
+            if (tok.text.empty()) {
+                sink.Error("expected letter in DEF type range", tok.location);
+                return std::nullopt;
+            }
+            char letter = static_cast<char>(std::toupper(static_cast<unsigned char>(tok.text[0])));
+            if (letter < 'A' || letter > 'Z') {
+                sink.Error("expected A-Z letter in DEF type range", tok.location);
+                return std::nullopt;
+            }
+            return letter;
+        };
+
+        do {
+            std::optional<char> first = parseLetter();
+            if (!first) {
+                return stmt;
+            }
+            char last = *first;
+            if (Match(TokenKind::Minus)) {
+                std::optional<char> second = parseLetter();
+                if (second) {
+                    last = *second;
+                }
+            }
+            stmt->ranges.push_back({*first, last});
+        } while (Match(TokenKind::Comma));
+
+        return stmt;
+    }
+
     inline StmtPtr Parser::ParseIf() {
         Token start = Advance();
         auto stmt = std::make_unique<IfStmt>();
         stmt->location = start.location;
 
-        auto parseIfBlockUntilBoundary = [this]() -> StmtPtr {
+        auto isEndIf = [this]() -> bool { return Check(TokenKind::KwEnd) && Peek2().kind == TokenKind::KwIf; };
+
+        auto parseIfBlockUntilBoundary = [this, &isEndIf]() -> StmtPtr {
             auto block = std::make_unique<BlockStmt>();
             block->location = Peek().location;
             SkipNewlines();
-            while (!Check(TokenKind::Eof) && !Check(TokenKind::KwElseIf) && !Check(TokenKind::KwElse) && !Check(TokenKind::KwEnd)) {
+            while (!Check(TokenKind::Eof) && !Check(TokenKind::KwElseIf) && !Check(TokenKind::KwElse) && !isEndIf()) {
                 StmtPtr s = ParseStatement();
                 if (s) {
                     block->body.push_back(std::move(s));
@@ -817,7 +895,18 @@ namespace QBC {
             if (Match(TokenKind::KwElse)) {
                 IfBranch elseBranch;
                 SkipNewlines();
-                elseBranch.body = ParseBlock(TokenKind::KwEnd, TokenKind::Eof);
+                auto elseBody = std::make_unique<BlockStmt>();
+                elseBody->location = Peek().location;
+                while (!Check(TokenKind::Eof) && !isEndIf()) {
+                    StmtPtr s = ParseStatement();
+                    if (s) {
+                        elseBody->body.push_back(std::move(s));
+                    } else {
+                        SyncToNextStatement();
+                    }
+                    SkipNewlines();
+                }
+                elseBranch.body = std::move(elseBody);
                 stmt->branches.push_back(std::move(elseBranch));
             }
 
@@ -828,9 +917,17 @@ namespace QBC {
             auto oneLine = std::make_unique<BlockStmt>();
             oneLine->location = start.location;
             while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::KwElse)) {
-                StmtPtr s = ParseStatement();
-                if (s)
-                    oneLine->body.push_back(std::move(s));
+                if (Check(TokenKind::IntegerLiteral)) {
+                    Token lineTok = Advance();
+                    auto g = std::make_unique<GotoStmt>();
+                    g->location = lineTok.location;
+                    g->label = lineTok.text;
+                    oneLine->body.push_back(std::move(g));
+                } else {
+                    StmtPtr s = ParseStatement();
+                    if (s)
+                        oneLine->body.push_back(std::move(s));
+                }
                 if (!Match(TokenKind::Colon)) {
                     break;
                 }
@@ -844,9 +941,17 @@ namespace QBC {
                 auto elseBody = std::make_unique<BlockStmt>();
                 elseBody->location = Peek().location;
                 while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline)) {
-                    StmtPtr es = ParseStatement();
-                    if (es) {
-                        elseBody->body.push_back(std::move(es));
+                    if (Check(TokenKind::IntegerLiteral)) {
+                        Token lineTok = Advance();
+                        auto g = std::make_unique<GotoStmt>();
+                        g->location = lineTok.location;
+                        g->label = lineTok.text;
+                        elseBody->body.push_back(std::move(g));
+                    } else {
+                        StmtPtr es = ParseStatement();
+                        if (es) {
+                            elseBody->body.push_back(std::move(es));
+                        }
                     }
                     if (!Match(TokenKind::Colon)) {
                         break;
@@ -869,7 +974,7 @@ namespace QBC {
         stmt->testExpr = ParseExpr();
         SkipNewlines();
 
-        while (!Check(TokenKind::Eof) && !Check(TokenKind::KwEnd)) {
+        while (!Check(TokenKind::Eof) && !(Check(TokenKind::KwEnd) && Peek2().kind == TokenKind::KwSelect)) {
             if (!Match(TokenKind::KwCase)) {
                 sink.Error("expected CASE or END SELECT in SELECT block", Peek().location);
                 SyncToNextStatement();
@@ -906,7 +1011,7 @@ namespace QBC {
             auto body = std::make_unique<BlockStmt>();
             body->location = Peek().location;
 
-            while (!Check(TokenKind::Eof) && !Check(TokenKind::KwCase) && !Check(TokenKind::KwEnd)) {
+            while (!Check(TokenKind::Eof) && !Check(TokenKind::KwCase) && !(Check(TokenKind::KwEnd) && Peek2().kind == TokenKind::KwSelect)) {
                 StmtPtr s = ParseStatement();
                 if (s) {
                     body->body.push_back(std::move(s));
@@ -994,6 +1099,7 @@ namespace QBC {
         Token nameTok = Peek();
         if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent) {
             stmt->name = Advance().text;
+            stmt->name = std::string(StripTypeSuffix(stmt->name));
         } else {
             sink.Error("expected SUB name", nameTok.location);
         }
@@ -1089,6 +1195,7 @@ namespace QBC {
         } else {
             stmt->returnType = TypeRefValueFromSuffix(stmt->name);
         }
+        stmt->name = std::string(StripTypeSuffix(stmt->name));
 
         auto matchStaticKeyword = [this]() -> bool {
             if (Match(TokenKind::KwStatic)) {
@@ -1189,7 +1296,10 @@ namespace QBC {
                 std::optional<TypeRef> rt = ParseOptionalAs();
                 if (rt.has_value()) {
                     proc->returnType = rt.value();
+                } else {
+                    proc->returnType = TypeRefValueFromSuffix(proc->name);
                 }
+                proc->name = std::string(StripTypeSuffix(proc->name));
             }
 
             return proc;
@@ -1440,6 +1550,82 @@ namespace QBC {
         return stmt;
     }
 
+    inline StmtPtr Parser::ParseWrite() {
+        Token start = Advance();
+        auto stmt = std::make_unique<PrintStmt>();
+        stmt->location = start.location;
+        stmt->isWrite = true;
+
+        auto isWriteExprStart = [&](TokenKind kind) {
+            if (kind == TokenKind::IntegerLiteral || kind == TokenKind::FloatLiteral || kind == TokenKind::StringLiteral || kind == TokenKind::Identifier ||
+                kind == TokenKind::FunctionIdent || kind == TokenKind::LParen || kind == TokenKind::Plus || kind == TokenKind::Minus ||
+                kind == TokenKind::KwNot) {
+                return true;
+            }
+            return kind >= TokenKind::KwExtAndAlso && kind <= TokenKind::KwExtReserved;
+        };
+
+        if (Match(TokenKind::Hash)) {
+            stmt->fileNum = ParseExpr();
+            if (!Match(TokenKind::Comma)) {
+                sink.Error("expected ',' after WRITE file number", Peek().location);
+            }
+        }
+
+        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+            PrintItem item;
+
+            if (Match(TokenKind::Comma)) {
+                item.sep = PrintItem::Separator::Comma;
+                stmt->items.push_back(std::move(item));
+                continue;
+            }
+
+            if (Match(TokenKind::Semicolon)) {
+                item.sep = PrintItem::Separator::Semicolon;
+                stmt->items.push_back(std::move(item));
+                continue;
+            }
+
+            item.expr = ParseExpr();
+
+            if (Match(TokenKind::Comma)) {
+                item.sep = PrintItem::Separator::Comma;
+            } else if (Match(TokenKind::Semicolon)) {
+                item.sep = PrintItem::Separator::Semicolon;
+            } else if (isWriteExprStart(Peek().kind)) {
+                item.sep = PrintItem::Separator::Semicolon;
+            }
+
+            stmt->items.push_back(std::move(item));
+            if (stmt->items.back().sep == PrintItem::Separator::None)
+                break;
+        }
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseSeek() {
+        Token start = Advance();
+        auto stmt = std::make_unique<CallStmt>();
+        stmt->location = start.location;
+        stmt->name = "SEEK";
+
+        if (Match(TokenKind::Hash)) {
+            stmt->args.push_back(ParseExpr());
+            if (!Match(TokenKind::Comma)) {
+                sink.Error("expected ',' after SEEK file number", Peek().location);
+            }
+            if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+                stmt->args.push_back(ParseExpr());
+            }
+        } else if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+            // SEEK can also be a function call; accept a single expression argument.
+            stmt->args.push_back(ParseExpr());
+        }
+
+        return stmt;
+    }
+
     inline StmtPtr Parser::ParseEcho() {
         Token start = Advance();
         auto stmt = std::make_unique<EchoStmt>();
@@ -1454,9 +1640,39 @@ namespace QBC {
         Token start = Advance();
         auto stmt = std::make_unique<InputStmt>();
         stmt->location = start.location;
+
+        // INPUT [;] ["prompt" {;|,}] target [, target ...]
+        // A leading semicolon suppresses the trailing newline after input.
+        if (Match(TokenKind::Semicolon)) {
+            stmt->suppressNewline = true;
+        }
+
+        // File input: INPUT #filenum, target
+        if (Match(TokenKind::Hash)) {
+            stmt->fileNum = ParseExpr();
+            Expect(TokenKind::Comma, "expected ',' after INPUT file number");
+        }
+
+        // Optional prompt string for console input.
+        if (!stmt->fileNum && Check(TokenKind::StringLiteral)) {
+            stmt->prompt = ParseExpr();
+            // Consume the prompt separator; semicolon adds a "? " prompt, comma does not.
+            if (!Match(TokenKind::Semicolon) && !Match(TokenKind::Comma)) {
+                // Prompt may be directly followed by target only in unusual syntax; continue.
+            }
+        }
+
         do {
+            if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
+                break;
+            }
             stmt->targets.push_back(ParseExpr());
         } while (Match(TokenKind::Comma));
+
+        if (stmt->targets.empty()) {
+            sink.Error("expected INPUT target", Peek().location);
+        }
+
         return stmt;
     }
 
@@ -1466,7 +1682,7 @@ namespace QBC {
         stmt->location = start.location;
 
         auto matchLenKeyword = [this]() {
-            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent)) {
+            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtReserved)) {
                 return false;
             }
             std::string upper = Peek().text;
@@ -1502,7 +1718,7 @@ namespace QBC {
         stmt->fileName = ParseExpr();
 
         if (Match(TokenKind::KwFor)) {
-            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent) || Check(TokenKind::KwExtReserved) || Check(TokenKind::KwInput)) {
                 stmt->mode = Advance().text;
             }
         }
@@ -1840,9 +2056,30 @@ namespace QBC {
             return stmt;
         } else if (Match(TokenKind::KwGosub)) {
             // ON expression GOSUB label1, label2, ...
-            // Similar to ON...GOTO but for GOSUB
-            sink.Error("ON...GOSUB parsing not implemented yet", start.location);
-            return nullptr;
+            // Parsed like ON...GOTO; runtime gosub/return is not yet implemented, so we
+            // generate a no-op for now to allow legacy programs to compile.
+            auto stmt = std::make_unique<OnGotoStmt>();
+            stmt->location = start.location;
+            stmt->selector = std::move(selector);
+            stmt->isGosub = true;
+
+            do {
+                Token targetTok = Peek();
+                std::string target;
+
+                if (targetTok.kind == TokenKind::IntegerLiteral) {
+                    target = Advance().text;
+                } else if (targetTok.kind == TokenKind::Identifier || targetTok.kind == TokenKind::FunctionIdent) {
+                    target = Advance().text;
+                } else {
+                    sink.Error("expected label or line number in ON...GOSUB", targetTok.location);
+                    return stmt;
+                }
+
+                stmt->targets.push_back(target);
+            } while (Match(TokenKind::Comma));
+
+            return stmt;
         } else {
             // Keep parser forward progress for unsupported ON variants.
             auto stmt = std::make_unique<OnErrorStmt>();
@@ -1912,8 +2149,11 @@ namespace QBC {
         label->location = lineTok.location;
         label->label = lineTok.text;
 
-        // Accept both modern "100:" and classic "100 PRINT ..." forms.
-        if (Match(TokenKind::Colon) || Check(TokenKind::Newline) || Check(TokenKind::Eof)) {
+        // A line number may be immediately followed by a block terminator (NEXT/LOOP/WEND).
+        // In that case the label stands alone and the terminator is left for the enclosing block.
+        if (Check(TokenKind::KwNext) || Check(TokenKind::KwLoop) || Check(TokenKind::KwWend) || Check(TokenKind::Colon) || Check(TokenKind::Newline) ||
+            Check(TokenKind::Eof)) {
+            (void)Match(TokenKind::Colon);
             return label;
         }
 
@@ -1980,13 +2220,8 @@ namespace QBC {
 
         // COMMON [SHARED] var1, var2 ...
         // QB64 allows COMMON SHARED for cross-module variable sharing.
-        // We parse the optional SHARED keyword and then comma-separated variables.
-        bool isShared = Match(TokenKind::KwShared) || Match(TokenKind::Identifier) || Match(TokenKind::FunctionIdent);
-        if (isShared) {
-            std::string upper = stmt->blockName; // blockName is unused here, but we consume the token if it was a keyword
-            // Actually, COMMON SHARED doesn't take a block name in standard QB64, it's just COMMON SHARED var1, var2
-            // We'll just mark it as shared and continue parsing variables.
-        }
+        // We consume the optional SHARED keyword and then parse comma-separated variables.
+        (void)Match(TokenKind::KwShared);
 
         while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
             DimDecl decl;
@@ -2005,13 +2240,49 @@ namespace QBC {
         return stmt;
     }
 
+    inline StmtPtr Parser::ParseShared() {
+        Token start = Advance(); // consume SHARED
+        auto stmt = std::make_unique<SharedStmt>();
+        stmt->location = start.location;
+
+        // SHARED var1 [()][AS type], var2 ...
+        // Inside SUB/FUNCTION this makes module-level variables visible.
+        do {
+            DimDecl decl = ParseOneDimDecl(false);
+            if (decl.name.empty()) {
+                sink.Error("expected variable name in SHARED", Peek().location);
+                break;
+            }
+            // SHARED does not allow initializer syntax; discard one if the parser picked it up.
+            if (decl.initializer.has_value()) {
+                decl.initializer.reset();
+            }
+            decl.isShared = true;
+            stmt->vars.push_back(std::move(decl));
+        } while (Match(TokenKind::Comma));
+
+        return stmt;
+    }
+
     inline StmtPtr Parser::ParseData() {
         Token start = Advance();
         auto stmt = std::make_unique<DataStmt>();
         stmt->location = start.location;
 
+        // DATA items are raw literals: numbers, unquoted strings, or quoted strings.
+        // Concatenate raw token text for each comma-separated field so that unquoted
+        // PLAY/macro strings such as "o3e-o2b-ge-" are preserved exactly.
         while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
-            stmt->items.push_back(ParseExpr());
+            std::string itemText;
+            while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Comma)) {
+                Token t = Advance();
+                // String-literal token text is already the unquoted content.
+                itemText += t.text;
+            }
+            auto lit = std::make_unique<StringLiteralExpr>();
+            lit->location = start.location;
+            lit->value = std::move(itemText);
+            stmt->items.push_back(std::move(lit));
             if (!Match(TokenKind::Comma)) {
                 break;
             }
@@ -2195,6 +2466,37 @@ namespace QBC {
         stmt->location = start.location;
         stmt->isGet = isGet;
 
+        // Graphics buffer form: GET (x1,y1)-(x2,y2), array
+        //                       PUT (x,y), array [, PSET|PRESET|XOR|OR|AND]
+        if (Check(TokenKind::LParen) || Check(TokenKind::KwStep)) {
+            stmt->isGraphics = true;
+            stmt->start = ParseCoordinate(isGet ? "GET start" : "PUT coordinate");
+
+            if (isGet) {
+                if (!Match(TokenKind::Minus)) {
+                    sink.Error("expected '-' between GET coordinates", Peek().location);
+                    return stmt;
+                }
+                stmt->end = ParseCoordinate("GET end");
+            }
+
+            if (!Match(TokenKind::Comma)) {
+                sink.Error("expected ',' after GET/PUT coordinates", Peek().location);
+                return stmt;
+            }
+
+            stmt->array = ParseExpr();
+
+            if (!isGet && Match(TokenKind::Comma)) {
+                if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+                    Token actionTok = Advance();
+                    stmt->action = actionTok.text;
+                }
+            }
+            return stmt;
+        }
+
+        // File I/O form: GET/PUT [#]filenum [, recnum], variable
         Match(TokenKind::Hash);
         if (Check(TokenKind::Newline) || Check(TokenKind::Colon) || Check(TokenKind::Eof)) {
             sink.Error("expected file number in GET/PUT", Peek().location);
@@ -2535,8 +2837,9 @@ namespace QBC {
     inline ExprPtr Parser::ParseExpr() {
         ExprPtr result = ParseExprPrec(1);
         // Handle `expr AS type` — a type annotation / cast used in contexts like
-        // `_MEMFILL m, offset, size, 0 AS INTEGER` or DATA items.
-        if (result && Check(TokenKind::KwAs)) {
+        // `_MEMFILL m, offset, size, 0 AS INTEGER`. Only consume AS when the next token
+        // is a type keyword; otherwise statements like `NAME ... AS ...` would be consumed.
+        if (result && Check(TokenKind::KwAs) && IsTypeStart(Peek2())) {
             Advance(); // consume AS
             TypeRef castType = ParseTypeRef();
             auto cast = std::make_unique<CastExpr>();
@@ -2939,9 +3242,12 @@ namespace QBC {
         std::optional<TypeRef> t = ParseOptionalAs();
         if (t.has_value()) {
             p.type = t.value();
+        } else if (std::shared_ptr<TypeRef> suffixType = TypeRefFromSuffix(p.name)) {
+            p.type = *suffixType;
         } else {
-            p.type = TypeRefValueFromSuffix(p.name);
+            p.type = TypeRef{}; // Unknown: resolve from DEF* table during semantic analysis
         }
+        p.name = std::string(StripTypeSuffix(p.name));
 
         if (Match(TokenKind::Eq)) {
             p.defaultValue = ParseExpr();

@@ -44,6 +44,9 @@ namespace QBC {
         bool defaultArraysDynamic = false;
         bool requireExplicitVariables = false;
         bool requireExplicitArrays = false;
+        // Per-location array mode changes produced by $DYNAMIC/$STATIC (and REM $DYNAMIC/REM $STATIC).
+        // Each pair is a source location and the new default array mode from that point onward.
+        std::vector<std::pair<SourceLocation, bool>> arrayModeChanges;
         std::vector<EmbeddedAsset> embeddedAssets;
         std::vector<VersionInfoEntry> versionInfo;
         std::vector<std::string> useLibraries;
@@ -65,6 +68,7 @@ namespace QBC {
 
         PreprocessResult Process(std::string_view source, std::string_view filename) {
             ResetDefines();
+            metadata = PreprocessMetadata{};
             PreprocessResult result;
             std::ostringstream out;
 
@@ -876,10 +880,12 @@ namespace QBC {
 
             if (upperMeta == "STATIC") {
                 SetDefine("_DEFAULT_ARRAYS_DYNAMIC_", 0);
+                metadata.arrayModeChanges.emplace_back(SourceLocation{filename, lineNo, 1}, false);
                 return;
             }
             if (upperMeta == "DYNAMIC") {
                 SetDefine("_DEFAULT_ARRAYS_DYNAMIC_", 1);
+                metadata.arrayModeChanges.emplace_back(SourceLocation{filename, lineNo, 1}, true);
                 return;
             }
             if (upperMeta == "FORMAT" || upperMeta.rfind("FORMAT:", 0) == 0) {

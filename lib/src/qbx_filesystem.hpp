@@ -12,5 +12,6 @@ namespace QBC {
     int32_t func_freefile();
     void sub_put(int32_t fileNum, int64_t pos, std::string_view data, int32_t hasPos);
     DString func__startdir();
+    DString func__os();
 
 } // namespace QBC

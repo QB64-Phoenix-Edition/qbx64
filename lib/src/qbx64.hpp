@@ -101,12 +101,67 @@ namespace QBC {
                 return std::any_cast<T>(val);
             }
 
-            // Handle numeric conversions
+            // Helper to format a number into a DString-compatible textual form.
+            auto numberToString = [](auto v) -> std::string {
+                std::string s = std::to_string(v);
+                if (s.find('.') != std::string::npos) {
+                    while (!s.empty() && s.back() == '0') {
+                        s.pop_back();
+                    }
+                    if (!s.empty() && s.back() == '.') {
+                        s.pop_back();
+                    }
+                }
+                return s;
+            };
+
+            // If the requested type is a string, convert any stored value to text.
+            if constexpr (std::is_same_v<T, QBC::DString>) {
+                if (val.type() == typeid(double)) {
+                    return QBC::DString(numberToString(std::any_cast<double>(val)));
+                }
+                if (val.type() == typeid(int64_t)) {
+                    return QBC::DString(numberToString(std::any_cast<int64_t>(val)));
+                }
+                if (val.type() == typeid(QBC::DString)) {
+                    return std::any_cast<QBC::DString>(val);
+                }
+                return QBC::DString();
+            }
+
+            // Handle numeric conversions, including parsing string-form DATA items.
             if constexpr (std::is_arithmetic_v<T>) {
                 if (val.type() == typeid(double))
                     return static_cast<T>(std::any_cast<double>(val));
                 if (val.type() == typeid(int64_t))
                     return static_cast<T>(std::any_cast<int64_t>(val));
+                if (val.type() == typeid(QBC::DString)) {
+                    std::string s = std::string(std::any_cast<QBC::DString>(val));
+                    if (s.empty()) {
+                        return T{};
+                    }
+                    try {
+                        if constexpr (std::is_floating_point_v<T>) {
+                            size_t pos = 0;
+                            double d = std::stod(s, &pos);
+                            if (pos == 0) {
+                                return T{};
+                            }
+                            return static_cast<T>(d);
+                        } else if constexpr (std::is_integral_v<T>) {
+                            size_t pos = 0;
+                            long long ll = std::stoll(s, &pos, 10);
+                            if (pos == 0) {
+                                return T{};
+                            }
+                            return static_cast<T>(ll);
+                        } else {
+                            return static_cast<T>(std::stod(s));
+                        }
+                    } catch (...) {
+                        return T{};
+                    }
+                }
             }
 
             return T{};
@@ -131,5 +186,6 @@ namespace QBC {
 #include "qbx_legacy.hpp"
 #include "qbx_math.hpp"
 #include "qbx_memory.hpp"
+#include "qbx_midi.hpp"
 #include "qbx_string.hpp"
 #include "qbx_system.hpp"

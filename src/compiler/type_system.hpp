@@ -545,7 +545,17 @@ namespace QBC {
     }
 
     inline std::shared_ptr<TypeRef> TypeSystem::BinaryResultType(const TypeRef &left, TokenKind op, const TypeRef &right) const {
-        (void)op;
+        // Relational operators produce a QB boolean (LONG, stored as int32_t by ToQBBool).
+        if (op == TokenKind::Eq || op == TokenKind::NotEq || op == TokenKind::Lt || op == TokenKind::LtEq || op == TokenKind::Gt || op == TokenKind::GtEq) {
+            if (left.IsString() && right.IsString()) {
+                return BuiltinType::Long();
+            }
+            if (!left.IsNumeric() || !right.IsNumeric()) {
+                return nullptr;
+            }
+            return BuiltinType::Long();
+        }
+
         if (left.IsString() || right.IsString()) {
             if (left.IsString() && right.IsString()) {
                 return BuiltinType::String();
@@ -555,6 +565,17 @@ namespace QBC {
         if (!left.IsNumeric() || !right.IsNumeric()) {
             return nullptr;
         }
+
+        // Bitwise operators always produce an integer result, treating floats as LONG.
+        if (op == TokenKind::KwAnd || op == TokenKind::KwOr || op == TokenKind::KwXor || op == TokenKind::KwEqv || op == TokenKind::KwImp) {
+            bool hasInteger64 = left.kind == TypeRef::Kind::Integer64 || left.kind == TypeRef::Kind::UnsignedInteger64 ||
+                                right.kind == TypeRef::Kind::Integer64 || right.kind == TypeRef::Kind::UnsignedInteger64;
+            if (hasInteger64) {
+                return BuiltinType::Integer64();
+            }
+            return BuiltinType::Long();
+        }
+
         auto resultType = NumericRank(left) >= NumericRank(right) ? std::make_shared<TypeRef>(left) : std::make_shared<TypeRef>(right);
         // QB64 float-division always produces at least SINGLE even when both operands are integers.
         if (op == TokenKind::Slash && NumericRank(*resultType) < NumericRank(*BuiltinType::Single())) {
@@ -564,11 +585,17 @@ namespace QBC {
     }
 
     inline std::shared_ptr<TypeRef> TypeSystem::UnaryResultType(TokenKind op, const TypeRef &operand) const {
-        (void)op;
-        if (operand.IsNumeric()) {
-            return std::make_shared<TypeRef>(operand);
+        if (!operand.IsNumeric()) {
+            return nullptr;
         }
-        return nullptr;
+        // Bitwise NOT always produces an integer result, treating floats as LONG.
+        if (op == TokenKind::KwNot) {
+            if (operand.kind == TypeRef::Kind::Integer64 || operand.kind == TypeRef::Kind::UnsignedInteger64) {
+                return BuiltinType::Integer64();
+            }
+            return BuiltinType::Long();
+        }
+        return std::make_shared<TypeRef>(operand);
     }
 
     inline bool TypeSystem::IsConvertible(const TypeRef &from, const TypeRef &to) const {

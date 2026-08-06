@@ -61,6 +61,7 @@ namespace QBC {
     DString func_inkey();
     DString func_date();
     DString func_time();
+    int32_t func__strcmp(std::string_view a, std::string_view b);
 
     // Fixed-length string. N is the declared length in characters.
     // Default-initializes to NUL bytes on creation.

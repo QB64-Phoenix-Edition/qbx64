@@ -389,6 +389,7 @@ namespace QBC {
 
     struct ForStmt final : Stmt {
         std::string var;
+        std::shared_ptr<TypeRef> varType; // Resolved loop variable type (set by analysis)
         ExprPtr start;
         ExprPtr limit;
         std::optional<ExprPtr> step;
@@ -431,8 +432,10 @@ namespace QBC {
 
     struct OnGotoStmt final : Stmt {
         // ON numericalExpression GOTO label1 [, label2] [, ...]
+        // Also used for ON ... GOSUB, which is distinguished by isGosub.
         ExprPtr selector;                 // The numerical expression
         std::vector<std::string> targets; // List of target labels
+        bool isGosub = false;             // true for ON ... GOSUB
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "OnGoto";
@@ -477,6 +480,7 @@ namespace QBC {
     struct PrintStmt final : Stmt {
         std::optional<ExprPtr> fileNum; // PRINT #n, ...
         bool isUsing = false;
+        bool isWrite = false;            // true for WRITE #n, ... / WRITE expr, ...
         std::optional<ExprPtr> usingFmt; // PRINT USING fmt$; ...
         std::vector<PrintItem> items;
 
@@ -528,13 +532,28 @@ namespace QBC {
         }
     };
 
-    // ── GET / PUT (file I/O) ─────────────────────────────────────────────────────
+    // ── Graphics coordinate helper ───────────────────────────────────────────────
+
+    struct Coordinate {
+        ExprPtr x;
+        ExprPtr y;
+        bool step = false;
+    };
+
+    // ── GET / PUT (file I/O or graphics buffer) ──────────────────────────────────
 
     struct GetPutStmt final : Stmt {
         bool isGet = true;
+        // File I/O fields
         ExprPtr fileNum;
         std::optional<ExprPtr> recNum;
         ExprPtr variable;
+        // Graphics buffer fields
+        bool isGraphics = false;
+        Coordinate start;   // For PUT; also first corner for GET
+        Coordinate end;     // Second corner for GET rectangle
+        ExprPtr array;      // Target/source array expression
+        std::string action; // PUT action: PSET, PRESET, XOR, OR, AND
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "GetPut";
@@ -542,12 +561,6 @@ namespace QBC {
     };
 
     // ── Graphics statements (LINE / CIRCLE / PAINT / PSET / PRESET) ───────────────
-
-    struct Coordinate {
-        ExprPtr x;
-        ExprPtr y;
-        bool step = false;
-    };
 
     struct LineStmt final : Stmt {
         Coordinate start;
@@ -692,6 +705,14 @@ namespace QBC {
         }
     };
 
+    struct SharedStmt final : Stmt {
+        std::vector<DimDecl> vars;
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "Shared";
+        }
+    };
+
     // ── DATA / READ / RESTORE ─────────────────────────────────────────────────────
 
     struct DataStmt final : Stmt {
@@ -715,6 +736,17 @@ namespace QBC {
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "Restore";
+        }
+    };
+
+    // ── DEF type statement (DEFINT, DEFSNG, DEFDBL, DEFLNG, DEFSTR) ─────────────
+
+    struct DefTypeStmt final : Stmt {
+        TypeRef::Kind typeKind = TypeRef::Kind::Unknown;
+        std::vector<std::pair<char, char>> ranges; // inclusive letter ranges, e.g. A-Z
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "DefType";
         }
     };
 

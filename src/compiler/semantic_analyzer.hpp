@@ -34,6 +34,8 @@ namespace QBC {
         bool defaultArraysDynamic = false;
         bool requireExplicitVariables = false;
         bool requireExplicitArrays = false;
+        // Per-location array mode changes produced by the preprocessor from $DYNAMIC/$STATIC.
+        std::vector<std::pair<SourceLocation, bool>> arrayModeChanges;
     };
 
     class SemanticAnalyzer {
@@ -54,6 +56,7 @@ namespace QBC {
         bool defaultArraysDynamic = false;
         bool requireExplicitVariables = false;
         bool requireExplicitArrays = false;
+        std::vector<std::pair<SourceLocation, bool>> arrayModeChanges;
 
         // Current SUB/FUNCTION return type (nullptr at module level)
         std::shared_ptr<TypeRef> returnType;
@@ -64,12 +67,15 @@ namespace QBC {
         // can be called before their definition is encountered.
         void HoistDeclarations(TranslationUnit &tu);
 
+        bool ArraysDynamicAt(const SourceLocation &loc) const;
+
         // ── Statement visitors ────────────────────────────────────────────────────
         void AnalyzeStmt(Stmt &stmt);
         void AnalyzeBlock(BlockStmt &block);
         void AnalyzeDim(DimStmt &dim);
         void AnalyzeOptionBase(OptionBaseStmt &opt);
         void AnalyzeConst(ConstStmt &cst);
+        void AnalyzeDefType(DefTypeStmt &def);
         void AnalyzeIf(IfStmt &ifStmt);
         void AnalyzeSelect(SelectStmt &sel);
         void AnalyzeFor(ForStmt &forStmt);
@@ -98,6 +104,7 @@ namespace QBC {
         void AnalyzeData(DataStmt &data);
         void AnalyzeRead(ReadStmt &read);
         void AnalyzeCommon(CommonStmt &common);
+        void AnalyzeShared(SharedStmt &shared);
 
         // ── Expression visitors ───────────────────────────────────────────────────
         void AnalyzeExpr(Expr &expr);
@@ -153,6 +160,12 @@ namespace QBC {
 
         std::vector<LabelContext> labelContexts;
 
+        // Names of arrays that are redimensioned later in the program. These are
+        // forced to dynamic storage so REDIM can resize them at runtime.
+        std::unordered_set<std::string> redimTargets;
+        void CollectRedimTargets(const TranslationUnit &tu);
+        void CollectRedimTargetsFromStmt(const Stmt &stmt);
+
         static std::string CanonicalLabel(std::string_view raw);
         void BeginLabelContext(std::string_view routineName);
         void EndLabelContext();
@@ -166,10 +179,22 @@ namespace QBC {
 
     inline SemanticAnalyzer::SemanticAnalyzer(DiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types, const SemanticAnalyzerOptions &opts)
         : sink(sink), symbols(symbols), types(types), defaults(), optionBase(0), defaultArraysDynamic(opts.defaultArraysDynamic),
-          requireExplicitVariables(opts.requireExplicitVariables), requireExplicitArrays(opts.requireExplicitArrays), returnType(nullptr) {}
+          requireExplicitVariables(opts.requireExplicitVariables), requireExplicitArrays(opts.requireExplicitArrays), arrayModeChanges(opts.arrayModeChanges),
+          returnType(nullptr) {}
+
+    inline bool SemanticAnalyzer::ArraysDynamicAt(const SourceLocation &loc) const {
+        bool dynamic = defaultArraysDynamic;
+        for (const auto &change : arrayModeChanges) {
+            if (loc.file == change.first.file && loc.line >= change.first.line) {
+                dynamic = change.second;
+            }
+        }
+        return dynamic;
+    }
 
     inline bool SemanticAnalyzer::Analyze(TranslationUnit &tu) {
         DeclareBuiltinConstants(symbols);
+        CollectRedimTargets(tu);
         HoistDeclarations(tu);
         BeginLabelContext("MAIN");
         for (StmtPtr &stmt : tu.statements) {
@@ -283,6 +308,8 @@ namespace QBC {
             AnalyzeOptionBase(*opt);
         } else if (auto *cst = dynamic_cast<ConstStmt *>(&stmt)) {
             AnalyzeConst(*cst);
+        } else if (auto *def = dynamic_cast<DefTypeStmt *>(&stmt)) {
+            AnalyzeDefType(*def);
         } else if (auto *print = dynamic_cast<PrintStmt *>(&stmt)) {
             AnalyzePrint(*print);
         } else if (auto *echo = dynamic_cast<EchoStmt *>(&stmt)) {
@@ -321,6 +348,12 @@ namespace QBC {
             AnalyzeTypeDef(*typeDef);
         } else if (auto *input = dynamic_cast<InputStmt *>(&stmt)) {
             AnalyzeInput(*input);
+        } else if (auto *open = dynamic_cast<OpenStmt *>(&stmt)) {
+            AnalyzeOpen(*open);
+        } else if (auto *close = dynamic_cast<CloseStmt *>(&stmt)) {
+            AnalyzeClose(*close);
+        } else if (auto *getPut = dynamic_cast<GetPutStmt *>(&stmt)) {
+            AnalyzeGetPut(*getPut);
         } else if (auto *eraseStmt = dynamic_cast<EraseStmt *>(&stmt)) {
             AnalyzeErase(*eraseStmt);
         } else if (auto *lineStmt = dynamic_cast<LineStmt *>(&stmt)) {
@@ -337,6 +370,49 @@ namespace QBC {
             AnalyzeData(*dataStmt);
         } else if (auto *restoreStmt = dynamic_cast<RestoreStmt *>(&stmt)) {
             (void)restoreStmt;
+        } else if (auto *sharedStmt = dynamic_cast<SharedStmt *>(&stmt)) {
+            AnalyzeShared(*sharedStmt);
+        }
+    }
+
+    inline void SemanticAnalyzer::CollectRedimTargets(const TranslationUnit &tu) {
+        for (const StmtPtr &stmt : tu.statements) {
+            if (stmt) {
+                CollectRedimTargetsFromStmt(*stmt);
+            }
+        }
+    }
+
+    inline void SemanticAnalyzer::CollectRedimTargetsFromStmt(const Stmt &stmt) {
+        if (auto *dim = dynamic_cast<const DimStmt *>(&stmt)) {
+            if (dim->isRedim) {
+                for (const DimDecl &decl : dim->decls) {
+                    if (!decl.memberObject && !decl.name.empty()) {
+                        redimTargets.insert(Util::ToUpper(decl.name));
+                    }
+                }
+            }
+            return;
+        }
+        if (auto *block = dynamic_cast<const BlockStmt *>(&stmt)) {
+            for (const StmtPtr &s : block->body) {
+                if (s) {
+                    CollectRedimTargetsFromStmt(*s);
+                }
+            }
+            return;
+        }
+        if (auto *sub = dynamic_cast<const SubDefStmt *>(&stmt)) {
+            if (sub->body) {
+                CollectRedimTargetsFromStmt(*sub->body);
+            }
+            return;
+        }
+        if (auto *fn = dynamic_cast<const FunctionDefStmt *>(&stmt)) {
+            if (fn->body) {
+                CollectRedimTargetsFromStmt(*fn->body);
+            }
+            return;
         }
     }
 
@@ -364,7 +440,6 @@ namespace QBC {
         if (std::shared_ptr<TypeRef> t = TypeRefFromSuffix(name)) {
             return t;
         }
-
         return defaults.For(static_cast<char>(name.front()));
     }
 
@@ -471,7 +546,9 @@ namespace QBC {
                     allBoundsKnown = allBoundsKnown && lowerKnown && upperKnown;
                     dims.push_back(TypeRef::Dimension{lower, upper});
                 }
-                const bool arrayDynamic = dim.isRedim || hasUnspecifiedBounds || !allBoundsKnown || (!decl.isStatic && defaultArraysDynamic);
+                const bool forceDynamic = redimTargets.find(Util::ToUpper(decl.name)) != redimTargets.end();
+                const bool arrayDynamic =
+                    forceDynamic || dim.isRedim || hasUnspecifiedBounds || !allBoundsKnown || (!decl.isStatic && ArraysDynamicAt(dim.location));
                 type = types.MakeArray(type, std::move(dims), arrayDynamic);
             }
             decl.resolvedType = type;
@@ -620,6 +697,33 @@ namespace QBC {
         }
     }
 
+    inline void SemanticAnalyzer::AnalyzeDefType(DefTypeStmt &def) {
+        std::shared_ptr<TypeRef> type = BuiltinType::Single();
+        switch (def.typeKind) {
+        case TypeRef::Kind::Integer:
+            type = BuiltinType::Integer();
+            break;
+        case TypeRef::Kind::Long:
+            type = BuiltinType::Long();
+            break;
+        case TypeRef::Kind::Single:
+            type = BuiltinType::Single();
+            break;
+        case TypeRef::Kind::Double:
+            type = BuiltinType::Double();
+            break;
+        case TypeRef::Kind::String:
+            type = BuiltinType::String();
+            break;
+        default:
+            type = BuiltinType::Single();
+            break;
+        }
+        for (auto [first, last] : def.ranges) {
+            defaults.SetRange(first, last, type);
+        }
+    }
+
     inline void SemanticAnalyzer::AnalyzePrint(PrintStmt &print) {
         if (print.fileNum.has_value() && print.fileNum.value()) {
             AnalyzeExpr(*print.fileNum.value());
@@ -637,6 +741,12 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeInput(InputStmt &input) {
+        if (input.fileNum.has_value() && input.fileNum.value()) {
+            AnalyzeExpr(*input.fileNum.value());
+        }
+        if (input.prompt.has_value() && input.prompt.value()) {
+            AnalyzeExpr(*input.prompt.value());
+        }
         for (ExprPtr &target : input.targets) {
             if (target) {
                 AnalyzeExpr(*target);
@@ -669,7 +779,8 @@ namespace QBC {
                 return false;
             }
             if (Symbol *symbol = symbols.Lookup(call->name)) {
-                if (symbol->kind == SymbolKind::Array) {
+                bool isArray = (symbol->kind == SymbolKind::Array) || (symbol->type && symbol->type->IsArray());
+                if (isArray) {
                     return true;
                 }
             }
@@ -710,7 +821,8 @@ namespace QBC {
             }
             // Array element access via () is a valid lvalue
             if (Symbol *anySymbol = symbols.Lookup(call->name)) {
-                if (anySymbol->kind == SymbolKind::Array) {
+                bool isArray = (anySymbol->kind == SymbolKind::Array) || (anySymbol->type && anySymbol->type->IsArray());
+                if (isArray) {
                     return true;
                 }
             }
@@ -729,8 +841,9 @@ namespace QBC {
             return true;
         }
 
-        // Bare numeric literals are only allowed in SUB calls (function calls must use a variable).
-        if (isSubCall && (dynamic_cast<const IntLiteralExpr *>(&expr) || dynamic_cast<const FloatLiteralExpr *>(&expr))) {
+        // Numeric literals and simple arithmetic expressions can be passed to BYREF
+        // parameters; the C++ backend emits a temporary variable for non-lvalues.
+        if (dynamic_cast<const IntLiteralExpr *>(&expr) || dynamic_cast<const FloatLiteralExpr *>(&expr)) {
             return true;
         }
 
@@ -828,7 +941,8 @@ namespace QBC {
                 continue;
             }
             Symbol *symbol = symbols.Lookup(item.name);
-            if (!symbol || symbol->kind != SymbolKind::Array) {
+            bool isArray = symbol && (symbol->kind == SymbolKind::Array || (symbol->type && symbol->type->IsArray()));
+            if (!isArray) {
                 sink.Error("ERASE requires an existing array", eraseStmt.location);
             }
         }
@@ -881,8 +995,15 @@ namespace QBC {
         if (!symbols.RootScope()->LookupLocal(sub.name)) {
             std::shared_ptr<TypeRef> subType = nullptr;
             Symbol subSymbol(SymbolKind::Sub, sub.name, subType, sub.location);
-            for (const ParamDecl &param : sub.params) {
+            for (ParamDecl &param : sub.params) {
                 std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
+                if (param.type.kind == TypeRef::Kind::Unknown) {
+                    param.type = *pType;
+                }
+                if (param.isArray && !pType->IsArray()) {
+                    pType = types.MakeArray(pType, {}, true);
+                    param.type = *pType;
+                }
                 subSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue));
             }
             symbols.RootScope()->Declare(std::move(subSymbol));
@@ -895,13 +1016,20 @@ namespace QBC {
 
         for (ParamDecl &param : sub.params) {
             std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
+            if (param.type.kind == TypeRef::Kind::Unknown) {
+                param.type = *pType;
+            }
+            if (param.isArray && !pType->IsArray()) {
+                pType = types.MakeArray(pType, {}, true);
+                param.type = *pType;
+            }
             if (!param.byVal && param.defaultValue) {
                 sink.Error("BYREF parameter cannot have a default value", sub.location);
             }
             if (param.defaultValue) {
                 AnalyzeExpr(*param.defaultValue);
             }
-            Symbol paramSymbol(SymbolKind::Variable, param.name, pType, sub.location);
+            Symbol paramSymbol(pType->IsArray() ? SymbolKind::Array : SymbolKind::Variable, param.name, pType, sub.location);
             symbols.Declare(std::move(paramSymbol));
         }
 
@@ -914,15 +1042,38 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeFunctionDef(FunctionDefStmt &fn) {
-        if (!symbols.RootScope()->LookupLocal(fn.name)) {
+        Symbol *existing = symbols.RootScope()->LookupLocal(fn.name);
+        if (!existing) {
             std::shared_ptr<TypeRef> fnType = types.Intern(fn.returnType);
             Symbol fnSymbol(SymbolKind::Function, fn.name, fnType, fn.location);
             fnSymbol.returnByRef = fn.returnByRef;
-            for (const ParamDecl &param : fn.params) {
+            for (ParamDecl &param : fn.params) {
                 std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
+                if (param.type.kind == TypeRef::Kind::Unknown) {
+                    param.type = *pType;
+                }
+                if (param.isArray && !pType->IsArray()) {
+                    pType = types.MakeArray(pType, {}, true);
+                    param.type = *pType;
+                }
                 fnSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue));
             }
             symbols.RootScope()->Declare(std::move(fnSymbol));
+            existing = symbols.RootScope()->LookupLocal(fn.name);
+        } else {
+            // A DECLARE or earlier prototype may carry a more specific return/parameter
+            // type than the FUNCTION definition's default SINGLE. Merge them.
+            if (existing->type && existing->type->kind != TypeRef::Kind::Unknown && fn.returnType.kind == TypeRef::Kind::Single) {
+                fn.returnType = *existing->type;
+            }
+            for (std::size_t i = 0; i < fn.params.size() && i < existing->params.size(); ++i) {
+                ParamDecl &param = fn.params[i];
+                if (param.type.kind == TypeRef::Kind::Single && existing->params[i].type && existing->params[i].type->kind != TypeRef::Kind::Unknown) {
+                    param.type = *existing->params[i].type;
+                }
+            }
+            existing->isExternal = false;
+            existing->libName.clear();
         }
 
         // Create a new scope for the FUNCTION body
@@ -933,14 +1084,33 @@ namespace QBC {
 
         for (ParamDecl &param : fn.params) {
             std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
+            if (param.type.kind == TypeRef::Kind::Unknown) {
+                param.type = *pType;
+            }
+            if (param.isArray && !pType->IsArray()) {
+                pType = types.MakeArray(pType, {}, true);
+                param.type = *pType;
+            }
             if (!param.byVal && param.defaultValue) {
                 sink.Error("BYREF parameter cannot have a default value", fn.location);
             }
             if (param.defaultValue) {
                 AnalyzeExpr(*param.defaultValue);
             }
-            Symbol paramSymbol(SymbolKind::Variable, param.name, pType, fn.location);
+            Symbol paramSymbol(pType->IsArray() ? SymbolKind::Array : SymbolKind::Variable, param.name, pType, fn.location);
             symbols.Declare(std::move(paramSymbol));
+        }
+
+        if (existing) {
+            existing->type = returnType;
+            existing->params.clear();
+            for (ParamDecl &param : fn.params) {
+                std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
+                if (param.isArray && !pType->IsArray()) {
+                    pType = types.MakeArray(pType, {}, true);
+                }
+                existing->params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue));
+            }
         }
 
         Symbol fnResult(SymbolKind::Variable, fn.name, returnType, fn.location);
@@ -1045,10 +1215,13 @@ namespace QBC {
         if (!loopVarSym) {
             std::shared_ptr<TypeRef> loopVarType = TypeRefFromSuffix(forStmt.var);
             if (!loopVarType) {
-                loopVarType = BuiltinType::Single();
+                loopVarType = ResolveDefaultType(forStmt.var);
             }
+            forStmt.varType = loopVarType;
             Symbol loopVarSymbol(SymbolKind::Variable, forStmt.var, loopVarType, forStmt.location);
             symbols.Declare(std::move(loopVarSymbol));
+        } else if (loopVarSym->type) {
+            forStmt.varType = loopVarSym->type;
         }
 
         if (forStmt.start) {
@@ -1149,11 +1322,57 @@ namespace QBC {
         labelContexts.back().referenced.emplace_back(canonical, loc);
     }
 
-    inline void SemanticAnalyzer::AnalyzeOpen(OpenStmt &) {}
+    inline void SemanticAnalyzer::AnalyzeOpen(OpenStmt &open) {
+        if (open.fileName) {
+            AnalyzeExpr(*open.fileName);
+        }
+        if (open.fileNum.has_value() && open.fileNum.value()) {
+            AnalyzeExpr(*open.fileNum.value());
+        }
+        if (open.recLen.has_value() && open.recLen.value()) {
+            AnalyzeExpr(*open.recLen.value());
+        }
+    }
 
-    inline void SemanticAnalyzer::AnalyzeClose(CloseStmt &) {}
+    inline void SemanticAnalyzer::AnalyzeClose(CloseStmt &close) {
+        for (ExprPtr &fileNum : close.fileNums) {
+            if (fileNum) {
+                AnalyzeExpr(*fileNum);
+            }
+        }
+    }
 
-    inline void SemanticAnalyzer::AnalyzeGetPut(GetPutStmt &) {}
+    inline void SemanticAnalyzer::AnalyzeGetPut(GetPutStmt &gp) {
+        auto analyzeCoord = [this](Coordinate &coord) {
+            if (coord.x) {
+                AnalyzeExpr(*coord.x);
+            }
+            if (coord.y) {
+                AnalyzeExpr(*coord.y);
+            }
+        };
+
+        if (gp.isGraphics) {
+            analyzeCoord(gp.start);
+            if (gp.isGet) {
+                analyzeCoord(gp.end);
+            }
+            if (gp.array) {
+                AnalyzeExpr(*gp.array);
+            }
+            return;
+        }
+
+        if (gp.fileNum) {
+            AnalyzeExpr(*gp.fileNum);
+        }
+        if (gp.recNum.has_value() && gp.recNum.value()) {
+            AnalyzeExpr(*gp.recNum.value());
+        }
+        if (gp.variable) {
+            AnalyzeExpr(*gp.variable);
+        }
+    }
 
     inline void SemanticAnalyzer::AnalyzeGraphicsLine(LineStmt &line) {
         auto analyzeCoord = [this](Coordinate &coord) {
@@ -1234,6 +1453,77 @@ namespace QBC {
 
     inline void SemanticAnalyzer::AnalyzeCommon(CommonStmt &) {}
 
+    inline void SemanticAnalyzer::AnalyzeShared(SharedStmt &shared) {
+        for (DimDecl &decl : shared.vars) {
+            if (decl.memberObject) {
+                // Member-array syntax is not meaningful in SHARED.
+                AnalyzeExpr(*decl.memberObject);
+                continue;
+            }
+
+            // Resolve the SHARED variable's type from suffix, AS, or DEF* table.
+            std::shared_ptr<TypeRef> type;
+            if (decl.type.kind != TypeRef::Kind::Unknown) {
+                type = types.Intern(decl.type);
+            } else if (std::shared_ptr<TypeRef> suffixType = TypeRefFromSuffix(decl.name)) {
+                type = suffixType;
+            } else {
+                type = ResolveDefaultType(decl.name);
+            }
+
+            if (!decl.dimensions.empty()) {
+                std::vector<TypeRef::Dimension> dims;
+                dims.reserve(decl.dimensions.size());
+                bool hasUnspecified = false;
+                for (DimDecl::DimSpec &spec : decl.dimensions) {
+                    if (spec.unspecified) {
+                        hasUnspecified = true;
+                        dims.push_back(TypeRef::Dimension{optionBase, static_cast<int64_t>(optionBase) - 1LL});
+                        continue;
+                    }
+                    int64_t lower = optionBase;
+                    int64_t upper = static_cast<int64_t>(optionBase) - 1LL;
+                    bool lowerKnown = false;
+                    bool upperKnown = false;
+                    if (spec.lower.has_value() && spec.lower.value()) {
+                        AnalyzeExpr(*spec.lower.value());
+                        ConstValue lowerValue;
+                        if (EvalConstExpr(*spec.lower.value(), lowerValue) && !lowerValue.isString && !lowerValue.isFloat) {
+                            lower = lowerValue.isUnsigned ? static_cast<int64_t>(lowerValue.uintValue) : lowerValue.intValue;
+                            lowerKnown = true;
+                        }
+                    } else {
+                        lowerKnown = true; // optionBase
+                    }
+                    if (spec.upper) {
+                        AnalyzeExpr(*spec.upper);
+                        ConstValue upperValue;
+                        if (EvalConstExpr(*spec.upper, upperValue) && !upperValue.isString && !upperValue.isFloat) {
+                            upper = upperValue.isUnsigned ? static_cast<int64_t>(upperValue.uintValue) : upperValue.intValue;
+                            upperKnown = true;
+                        }
+                    }
+                    if (lowerKnown && upperKnown && upper < lower) {
+                        sink.Error("Invalid array bounds in SHARED", decl.name.empty() ? shared.location : spec.upper->location);
+                    }
+                    dims.push_back(TypeRef::Dimension{lower, upper});
+                }
+                const bool arrayDynamic = hasUnspecified || ArraysDynamicAt(shared.location);
+                type = types.MakeArray(type, std::move(dims), arrayDynamic);
+            }
+
+            // SHARED references a module-level variable. If it is already declared
+            // at the root scope, the current scope will find it through normal lookup.
+            // Otherwise, declare it at root so later references resolve consistently.
+            Symbol *existing = symbols.RootScope() ? symbols.RootScope()->LookupLocal(decl.name) : nullptr;
+            if (!existing) {
+                Symbol symbol(decl.dimensions.empty() ? SymbolKind::Variable : SymbolKind::Array, decl.name, type, shared.location);
+                symbol.isShared = true;
+                symbols.RootScope()->Declare(std::move(symbol));
+            }
+        }
+    }
+
     inline void SemanticAnalyzer::AnalyzeExpr(Expr &expr) {
         if (auto *lit = dynamic_cast<IntLiteralExpr *>(&expr)) {
             AnalyzeIntLiteral(*lit);
@@ -1296,21 +1586,39 @@ namespace QBC {
         if (!symbol) {
             std::string baseName(StripTypeSuffix(var.name));
             if (baseName != var.name) {
-                // The variable has an explicit type suffix. Only reuse the base
-                // name if it already exists with the same type as the suffix.
+                // The variable has an explicit type suffix. Reuse the base name
+                // if it already exists with the same type, or if it is an array
+                // whose element type matches the suffix.
                 Symbol *baseSymbol = symbols.Lookup(baseName);
                 if (baseSymbol && baseSymbol->type) {
                     TypeRef suffixType = TypeRefValueFromSuffix(var.name);
                     if (baseSymbol->type->kind == suffixType.kind) {
                         symbol = baseSymbol;
+                    } else if (baseSymbol->type->IsArray() && baseSymbol->type->elementType && baseSymbol->type->elementType->kind == suffixType.kind) {
+                        symbol = baseSymbol;
                     }
                 }
             }
             if (!symbol) {
+                std::shared_ptr<TypeRef> defaultType = ResolveDefaultType(var.name);
                 for (std::string_view suffix : kQbLookupSuffixes) {
                     std::string candidate = baseName + std::string(suffix);
-                    symbol = symbols.Lookup(candidate);
-                    if (symbol) {
+                    Symbol *candidateSymbol = symbols.Lookup(candidate);
+                    if (!candidateSymbol) {
+                        continue;
+                    }
+                    // Functions, subs, and constants are matched regardless of suffix type, so a
+                    // declared FUNCTION name& can be called as Name without a suffix.
+                    if (candidateSymbol->kind == SymbolKind::Function || candidateSymbol->kind == SymbolKind::Sub ||
+                        candidateSymbol->kind == SymbolKind::Constant) {
+                        symbol = candidateSymbol;
+                        break;
+                    }
+                    // Only reuse a non-procedure suffixed symbol if its type matches the default type
+                    // for this name (e.g. DEFINT i can alias i%, but dat must not alias dat$).
+                    TypeRef suffixType = TypeRefValueFromSuffix(candidate);
+                    if (suffixType.kind == TypeRef::Kind::Unknown || suffixType.kind == defaultType->kind) {
+                        symbol = candidateSymbol;
                         break;
                     }
                 }
@@ -1405,6 +1713,16 @@ namespace QBC {
             return;
         }
 
+        if (upper == "SADD" || upper == "VARPTR" || upper == "VARSEG") {
+            for (ExprPtr &arg : call.args) {
+                if (arg) {
+                    AnalyzeExpr(*arg);
+                }
+            }
+            call.type = BuiltinType::Long();
+            return;
+        }
+
         if (upper == "LBOUND" || upper == "UBOUND") {
             for (ExprPtr &arg : call.args) {
                 if (arg) {
@@ -1412,6 +1730,16 @@ namespace QBC {
                 }
             }
             call.type = BuiltinType::Long();
+            return;
+        }
+
+        if (upper == "INP" || upper == "INP$") {
+            for (ExprPtr &arg : call.args) {
+                if (arg) {
+                    AnalyzeExpr(*arg);
+                }
+            }
+            call.type = BuiltinType::Integer();
             return;
         }
 
@@ -1515,7 +1843,8 @@ namespace QBC {
         }
 
         if (Symbol *directSymbol = symbols.Lookup(call.name)) {
-            if (directSymbol->kind == SymbolKind::Array) {
+            bool isArray = (directSymbol->kind == SymbolKind::Array) || (directSymbol->type && directSymbol->type->IsArray());
+            if (isArray) {
                 if (directSymbol->type && directSymbol->type->IsArray() && directSymbol->type->elementType) {
                     call.type = directSymbol->type->elementType;
                 } else {
@@ -1561,10 +1890,11 @@ namespace QBC {
             auto elemType = types.Intern(implicitElem);
             std::vector<TypeRef::Dimension> dims;
             dims.push_back(TypeRef::Dimension{optionBase, 10});
-            auto arrayType = types.MakeArray(elemType, std::move(dims), defaultArraysDynamic);
+            bool implicitDynamic = ArraysDynamicAt(call.location);
+            auto arrayType = types.MakeArray(elemType, std::move(dims), implicitDynamic);
             Symbol implicit(SymbolKind::Array, call.name, arrayType, call.location);
-            implicit.isDynamic = defaultArraysDynamic;
-            implicit.isStatic = !defaultArraysDynamic;
+            implicit.isDynamic = implicitDynamic;
+            implicit.isStatic = !implicitDynamic;
             implicit.isImplicit = true;
             symbols.Declare(std::move(implicit));
             call.type = elemType;
@@ -1575,11 +1905,12 @@ namespace QBC {
 
     inline std::shared_ptr<TypeRef> SemanticAnalyzer::ResolveIntrinsicCallType(std::string_view upper) const {
         if (upper == "CHR$" || upper == "CHR" || upper == "LEFT$" || upper == "LEFT" || upper == "RIGHT$" || upper == "RIGHT" || upper == "SPACE$" ||
-            upper == "SPACE" || upper == "STR$" || upper == "STR" || upper == "UCASE$" || upper == "UCASE" || upper == "_TRIM$" || upper == "_TRIM" ||
-            upper == "STRING$" || upper == "STRING" || upper == "HEX$" || upper == "HEX" || upper == "MID$" || upper == "MID" || upper == "LTRIM$" ||
-            upper == "RTRIM$" || upper == "COMMAND$" || upper == "COMMAND" || upper == "ENVIRON$" || upper == "_EMBEDDED$" || upper == "_READFILE" ||
-            upper == "_FILES" || upper == "_FILES$" || upper == "_INCLERRORFILE$" || upper == "_ERRORFILE$" || upper == "_ERRORMESSAGE$" ||
-            upper == "_ERROR$" || upper == "MKI$" || upper == "MKL$" || upper == "MKS$" || upper == "MKD$" || upper == "MKSMBF$" || upper == "MKDMBF$") {
+            upper == "SPACE" || upper == "STR$" || upper == "STR" || upper == "UCASE$" || upper == "UCASE" || upper == "LCASE$" || upper == "LCASE" ||
+            upper == "_TRIM$" || upper == "_TRIM" || upper == "TRIM$" || upper == "TRIM" || upper == "STRING$" || upper == "STRING" || upper == "HEX$" ||
+            upper == "HEX" || upper == "MID$" || upper == "MID" || upper == "LTRIM$" || upper == "RTRIM$" || upper == "COMMAND$" || upper == "COMMAND" ||
+            upper == "ENVIRON$" || upper == "_EMBEDDED$" || upper == "_READFILE" || upper == "_FILES" || upper == "_FILES$" || upper == "_INCLERRORFILE$" ||
+            upper == "_ERRORFILE$" || upper == "_ERRORMESSAGE$" || upper == "_ERROR$" || upper == "MKI$" || upper == "MKL$" || upper == "MKS$" ||
+            upper == "MKD$" || upper == "MKSMBF$" || upper == "MKDMBF$") {
             return BuiltinType::String();
         }
 
@@ -1599,7 +1930,8 @@ namespace QBC {
             upper == "_SOURCE" || upper == "_FREEIMAGE" || upper == "SCREEN" || upper == "_OPENHOST" || upper == "_OPENCLIENT" || upper == "_KEYDOWN" ||
             upper == "_MOUSEBUTTON" || upper == "CLNG" || upper == "ERR" || upper == "ERL" || upper == "_ERRORLINE" || upper == "_INCLERRORLINE" ||
             upper == "FREEFILE" || upper == "_WIDTH" || upper == "_HEIGHT" || upper == "_PIXELSIZE" || upper == "POINT" || upper == "_RED32" ||
-            upper == "_GREEN32" || upper == "_BLUE32" || upper == "_ALPHA32" || upper == "_PALETTECOLOR" || upper == "_LOADIMAGE") {
+            upper == "_GREEN32" || upper == "_BLUE32" || upper == "_ALPHA32" || upper == "_PALETTECOLOR" || upper == "_LOADIMAGE" || upper == "_SNDOPEN" ||
+            upper == "PEEK") {
             return BuiltinType::Long();
         }
         if (upper == "LOF") {
@@ -1717,10 +2049,11 @@ namespace QBC {
         auto elemType = types.Intern(implicitElem);
         std::vector<TypeRef::Dimension> dims;
         dims.push_back(TypeRef::Dimension{optionBase, 10});
-        auto arrayType = types.MakeArray(elemType, std::move(dims), defaultArraysDynamic);
+        bool implicitDynamic = ArraysDynamicAt(idx.location);
+        auto arrayType = types.MakeArray(elemType, std::move(dims), implicitDynamic);
         Symbol implicit(SymbolKind::Array, idx.name, arrayType, idx.location);
-        implicit.isDynamic = defaultArraysDynamic;
-        implicit.isStatic = !defaultArraysDynamic;
+        implicit.isDynamic = implicitDynamic;
+        implicit.isStatic = !implicitDynamic;
         implicit.isImplicit = true;
         symbols.Declare(std::move(implicit));
         idx.type = elemType;

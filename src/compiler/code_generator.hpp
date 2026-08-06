@@ -165,6 +165,7 @@ namespace QBC {
         std::string GenBinary(const BinaryExpr &bin);
         std::string GenCall(const CallExpr &call);
         std::string GenIndex(const IndexExpr &idx);
+        std::string GenArrayIndex(const std::string &name, const std::vector<ExprPtr> &indices, const TypeRef *knownType = nullptr);
         std::string GenMember(const MemberExpr &mem);
         std::string GenCast(const CastExpr &cast);
         [[nodiscard]] bool IsAssignableExpr(const Expr &expr) const;
@@ -211,15 +212,25 @@ namespace QBC {
 
         // ── Local variable collection (two-pass for indirect-goto compatibility) ──
         struct LocalVarInfo {
-            std::string name;
-            std::string type;
+            std::string name;                 // mangled C++ variable name
+            std::string baseName;             // canonical (uppercase) BASIC identifier
+            std::string type;                 // C++ type name
+            std::shared_ptr<TypeRef> typeRef; // resolved type for expression lookup
             bool isFixedArray = false;
             bool isParam = false;
             std::vector<std::pair<std::string, std::string>> companionVars; // (varName, initExpr)
         };
 
         std::vector<LocalVarInfo> functionLocalVariables;
+        std::unordered_set<std::string> currentProcParamNames;
         void CollectLocalVariables(const Stmt &stmt);
+        void CollectStmtExpressions(const Stmt &stmt);
+        void CollectExprVariables(const Expr &expr);
+        void CollectLocalVariable(std::string_view name, std::shared_ptr<TypeRef> typeRef = nullptr, bool isArray = false, std::size_t arrayDims = 0);
+        bool IsParameterName(std::string_view name) const;
+        bool IsGlobalOrKnownName(std::string_view name) const;
+        bool IsBuiltinVariableName(std::string_view name) const;
+        std::shared_ptr<TypeRef> FindLocalArrayType(std::string_view name) const;
         void EmitLocalVariablePrologue();
         // File-scope DATA statements (emitted before main for DataStore initialization)
         std::vector<const DataStmt *> fileScopeDataStatements;
@@ -272,6 +283,7 @@ namespace QBC {
         forLoopGenIndex = 0;
         functionLocalVariables.clear();
         functionSelectCaseTemporaries.clear();
+        currentProcSelectGenIndex = 0;
         for (const auto &stmt : tu.statements) {
             if (stmt && !dynamic_cast<const SubDefStmt *>(stmt.get()) && !dynamic_cast<const FunctionDefStmt *>(stmt.get())) {
                 CollectForLoopTemperies(*stmt);
@@ -366,6 +378,7 @@ namespace QBC {
         EmitLine("#include <filesystem>");
         EmitLine("#include <fstream>");
         EmitLine("#include <memory>");
+        EmitLine("#include <sstream>");
         EmitLine("#include <type_traits>");
         EmitLine("#include <unordered_map>");
         EmitLine("#include <vector>");
@@ -1203,7 +1216,8 @@ namespace QBC {
         // and each child handles its own #line through recursive GenStmt calls.
         const bool isCompileTimeOnly = dynamic_cast<const ConstStmt *>(&stmt) || dynamic_cast<const MetaStmt *>(&stmt) ||
                                        dynamic_cast<const OptionBaseStmt *>(&stmt) || dynamic_cast<const TypeDefStmt *>(&stmt) ||
-                                       dynamic_cast<const DataStmt *>(&stmt);
+                                       dynamic_cast<const DataStmt *>(&stmt) || dynamic_cast<const DefTypeStmt *>(&stmt) ||
+                                       dynamic_cast<const SharedStmt *>(&stmt);
         const bool suppressLineDirective = isCompileTimeOnly || dynamic_cast<const BlockStmt *>(&stmt) != nullptr;
         if (!inErrorHandlerThunk && !suppressLineDirective) {
             EmitLineDirective(stmt.location);
@@ -1225,19 +1239,10 @@ namespace QBC {
 
             // Since semantic analysis pops scopes after analysis, symbol lookup may not find
             // function-local variables. Prefer collected local variables from two-pass.
-            std::string upperVar = forStmt->var;
-            for (char &ch : upperVar) {
-                ch = std::toupper(static_cast<unsigned char>(ch));
-            }
-            auto collectedIt = std::find_if(functionLocalVariables.begin(), functionLocalVariables.end(), [&](const LocalVarInfo &info) {
-                if (info.name.size() < 6 || info.name.substr(0, 4) != "VAR_")
-                    return false;
-                std::size_t underscorePos = info.name.find('_', 4);
-                if (underscorePos == std::string::npos)
-                    return false;
-                std::string varPart = info.name.substr(underscorePos + 1);
-                return varPart == upperVar;
-            });
+            TypeRef loopVarType = forStmt->varType ? *forStmt->varType : TypeRefValueFromSuffix(forStmt->var);
+            std::string expectedLoopVar = MangleVar(forStmt->var, loopVarType);
+            auto collectedIt = std::find_if(functionLocalVariables.begin(), functionLocalVariables.end(),
+                                            [&](const LocalVarInfo &info) { return info.name == expectedLoopVar; });
 
             std::string loopVar;
             if (collectedIt != functionLocalVariables.end()) {
@@ -1250,6 +1255,8 @@ namespace QBC {
                 }
                 if (loopVarSymbol && loopVarSymbol->type) {
                     loopVarExpr.type = loopVarSymbol->type;
+                } else if (forStmt->varType) {
+                    loopVarExpr.type = forStmt->varType;
                 } else {
                     loopVarExpr.type = TypeRefFromSuffix(forStmt->var);
                     if (!loopVarExpr.type) {
@@ -1303,6 +1310,8 @@ namespace QBC {
                 // Parsed metadata-style statements (for example _DEFINE) are no-ops.
             } else if (dynamic_cast<const OptionBaseStmt *>(&stmt)) {
                 // OPTION BASE is compile-time only; semantic analysis consumes it.
+            } else if (auto *defType = dynamic_cast<const DefTypeStmt *>(&stmt)) {
+                (void)defType; // compile-time only
             } else if (auto *cst = dynamic_cast<const ConstStmt *>(&stmt)) {
                 GenConst(*cst);
             } else if (auto *print = dynamic_cast<const PrintStmt *>(&stmt)) {
@@ -1311,6 +1320,8 @@ namespace QBC {
                 GenOpen(*open);
             } else if (auto *close = dynamic_cast<const CloseStmt *>(&stmt)) {
                 GenClose(*close);
+            } else if (auto *input = dynamic_cast<const InputStmt *>(&stmt)) {
+                GenInput(*input);
             } else if (auto *echo = dynamic_cast<const EchoStmt *>(&stmt)) {
                 if (echo->value.has_value() && echo->value.value()) {
                     EmitLine("QBC::Console::Echo(" + GenExpr(*echo->value.value()) + ", true);");
@@ -1363,6 +1374,8 @@ namespace QBC {
                 GenRead(*read);
             } else if (auto *restore = dynamic_cast<const RestoreStmt *>(&stmt)) {
                 GenRestore(*restore);
+            } else if (auto *sharedStmt = dynamic_cast<const SharedStmt *>(&stmt)) {
+                (void)sharedStmt; // compile-time declaration only
             }
         }
 
@@ -1616,7 +1629,8 @@ namespace QBC {
             std::string tempName = MangleVar(decl.name, storageType);
             bool isCollectedLocalVar = std::find_if(functionLocalVariables.begin(), functionLocalVariables.end(),
                                                     [&](const LocalVarInfo &info) { return info.name == tempName; }) != functionLocalVariables.end();
-            if (!isCollectedLocalVar) {
+            bool isGlobalVar = declSymbol && symbols.RootScope() && symbols.RootScope()->LookupLocal(CanonicalSymbolName(decl.name)) == declSymbol;
+            if (!isCollectedLocalVar && !isGlobalVar) {
                 if (decl.dimensions.empty()) {
                     EmitLine(elementType.CppTypeName() + " " + tempName + "{};");
                 } else {
@@ -1904,19 +1918,10 @@ namespace QBC {
 
     inline void CodeGenerator::GenFor(const ForStmt &forStmt) {
         // Find the collected local variable to get the correct mangled name
-        std::string upperVar = forStmt.var;
-        for (char &ch : upperVar) {
-            ch = std::toupper(static_cast<unsigned char>(ch));
-        }
-        auto varIt = std::find_if(functionLocalVariables.begin(), functionLocalVariables.end(), [&](const LocalVarInfo &info) {
-            if (info.name.size() < 6 || info.name.substr(0, 4) != "VAR_")
-                return false;
-            std::size_t underscorePos = info.name.find('_', 4);
-            if (underscorePos == std::string::npos)
-                return false;
-            std::string varPart = info.name.substr(underscorePos + 1);
-            return varPart == upperVar;
-        });
+        TypeRef loopVarType = forStmt.varType ? *forStmt.varType : TypeRefValueFromSuffix(forStmt.var);
+        std::string expectedLoopVar = MangleVar(forStmt.var, loopVarType);
+        auto varIt =
+            std::find_if(functionLocalVariables.begin(), functionLocalVariables.end(), [&](const LocalVarInfo &info) { return info.name == expectedLoopVar; });
 
         VariableExpr loopVarExpr;
         loopVarExpr.location = forStmt.location;
@@ -2058,15 +2063,27 @@ namespace QBC {
         functionLocalVariables.clear();
         functionSelectCaseTemporaries.clear();
         currentProcSelectGenIndex = 0;
+        currentProcParamNames.clear();
         // Add function parameters to collected variables so GenVariable can find them
         for (const ParamDecl &param : sub.params) {
             TypeRef paramType = param.type.kind == TypeRef::Kind::Unknown ? TypeRefValueFromSuffix(param.name) : param.type;
             std::string mangled = MangleVar(param.name, paramType);
+            currentProcParamNames.insert(CanonicalSymbolName(param.name));
             if (std::none_of(functionLocalVariables.begin(), functionLocalVariables.end(), [&](const LocalVarInfo &info) { return info.name == mangled; })) {
                 LocalVarInfo info;
                 info.name = mangled;
+                info.baseName = CanonicalSymbolName(param.name);
                 info.type = paramType.CppTypeName();
+                info.typeRef = types.Intern(paramType);
                 info.isParam = true;
+                info.isFixedArray = paramType.IsFixedArray();
+                if (paramType.IsArray() && !info.isFixedArray) {
+                    std::size_t ndims = paramType.dimensions.empty() ? 1 : paramType.dimensions.size();
+                    for (std::size_t d = 0; d < ndims; ++d) {
+                        info.companionVars.push_back({mangled + "__lb_" + std::to_string(d), "0LL"});
+                        info.companionVars.push_back({mangled + "__sz_" + std::to_string(d), "0LL"});
+                    }
+                }
                 functionLocalVariables.push_back(info);
             }
         }
@@ -2145,15 +2162,27 @@ namespace QBC {
         functionLocalVariables.clear();
         functionSelectCaseTemporaries.clear();
         currentProcSelectGenIndex = 0;
+        currentProcParamNames.clear();
         // Add function parameters to collected variables so GenVariable can find them
         for (const ParamDecl &param : func.params) {
             TypeRef paramType = param.type.kind == TypeRef::Kind::Unknown ? TypeRefValueFromSuffix(param.name) : param.type;
             std::string mangled = MangleVar(param.name, paramType);
+            currentProcParamNames.insert(CanonicalSymbolName(param.name));
             if (std::none_of(functionLocalVariables.begin(), functionLocalVariables.end(), [&](const LocalVarInfo &info) { return info.name == mangled; })) {
                 LocalVarInfo info;
                 info.name = mangled;
+                info.baseName = CanonicalSymbolName(param.name);
                 info.type = paramType.CppTypeName();
+                info.typeRef = types.Intern(paramType);
                 info.isParam = true;
+                info.isFixedArray = paramType.IsFixedArray();
+                if (paramType.IsArray() && !info.isFixedArray) {
+                    std::size_t ndims = paramType.dimensions.empty() ? 1 : paramType.dimensions.size();
+                    for (std::size_t d = 0; d < ndims; ++d) {
+                        info.companionVars.push_back({mangled + "__lb_" + std::to_string(d), "0LL"});
+                        info.companionVars.push_back({mangled + "__sz_" + std::to_string(d), "0LL"});
+                    }
+                }
                 functionLocalVariables.push_back(info);
             }
         }
@@ -2411,7 +2440,8 @@ namespace QBC {
     }
 
     inline void CodeGenerator::CollectLocalVariables(const Stmt &stmt) {
-        // Walk the AST to find all DIM/STATIC declarations and collect local variable info.
+        // First collect explicit DIM/STATIC declarations so their resolved
+        // types are available when collecting expression usages.
         if (auto *dim = dynamic_cast<const DimStmt *>(&stmt)) {
             for (const DimDecl &decl : dim->decls) {
                 if (decl.memberObject)
@@ -2419,6 +2449,15 @@ namespace QBC {
                 Symbol *declSymbol = symbols.Lookup(decl.name);
                 if (!declSymbol && symbols.RootScope()) {
                     declSymbol = symbols.RootScope()->LookupLocal(decl.name);
+                }
+                // Module-level DIM / DIM SHARED variables are declared in EmitPreamble as
+                // globals; do not collect them as main() locals.  SUB/FUNCTION locals are
+                // declared in child scopes and should still be collected.
+                if (declSymbol && symbols.RootScope()) {
+                    Symbol *rootSymbol = symbols.RootScope()->LookupLocal(CanonicalSymbolName(decl.name));
+                    if (rootSymbol == declSymbol) {
+                        continue;
+                    }
                 }
 
                 TypeRef storageType;
@@ -2435,7 +2474,9 @@ namespace QBC {
 
                 LocalVarInfo info;
                 info.name = varName;
+                info.baseName = CanonicalSymbolName(decl.name);
                 info.type = typeName;
+                info.typeRef = types.Intern(storageType);
                 info.isFixedArray = storageType.IsFixedArray();
 
                 // Add companion variables for dynamic arrays
@@ -2450,91 +2491,596 @@ namespace QBC {
                 // Avoid duplicate declarations
                 if (std::none_of(functionLocalVariables.begin(), functionLocalVariables.end(),
                                  [&](const LocalVarInfo &existing) { return existing.name == varName; })) {
-                    functionLocalVariables.push_back(info);
+                    functionLocalVariables.push_back(std::move(info));
                 }
             }
         }
-        // Recurse into child statements
+        // Then walk expressions and child statements.
+        CollectStmtExpressions(stmt);
+    }
+
+    inline void CodeGenerator::CollectStmtExpressions(const Stmt &stmt) {
+        auto collectExpr = [this](const ExprPtr &expr) {
+            if (expr) {
+                CollectExprVariables(*expr);
+            }
+        };
+        auto collectStmt = [this](const StmtPtr &s) {
+            if (s) {
+                CollectLocalVariables(*s);
+            }
+        };
+        auto collectDimDecl = [&](const DimDecl &decl) {
+            for (const auto &spec : decl.dimensions) {
+                if (spec.lower.has_value()) {
+                    collectExpr(spec.lower.value());
+                }
+                collectExpr(spec.upper);
+            }
+            if (decl.initializer.has_value()) {
+                collectExpr(decl.initializer.value());
+            }
+        };
+
         if (auto *block = dynamic_cast<const BlockStmt *>(&stmt)) {
             for (const auto &child : block->body) {
-                if (child)
-                    CollectLocalVariables(*child);
+                collectStmt(child);
             }
-        } else if (auto *ifStmt = dynamic_cast<const IfStmt *>(&stmt)) {
+            return;
+        }
+
+        if (auto *ifStmt = dynamic_cast<const IfStmt *>(&stmt)) {
             for (const auto &branch : ifStmt->branches) {
-                if (branch.body) {
-                    if (auto *block = dynamic_cast<const BlockStmt *>(branch.body.get())) {
-                        for (const auto &child : block->body) {
-                            if (child)
-                                CollectLocalVariables(*child);
-                        }
-                    } else {
-                        CollectLocalVariables(*branch.body);
-                    }
-                }
+                collectExpr(branch.condition);
+                collectStmt(branch.body);
             }
-        } else if (auto *sel = dynamic_cast<const SelectStmt *>(&stmt)) {
+            return;
+        }
+
+        if (auto *sel = dynamic_cast<const SelectStmt *>(&stmt)) {
+            collectExpr(sel->testExpr);
             for (const auto &caseClause : sel->cases) {
-                if (caseClause.body) {
-                    if (auto *block = dynamic_cast<const BlockStmt *>(caseClause.body.get())) {
-                        for (const auto &child : block->body) {
-                            if (child)
-                                CollectLocalVariables(*child);
-                        }
-                    } else {
-                        CollectLocalVariables(*caseClause.body);
+                for (const auto &range : caseClause.ranges) {
+                    collectExpr(range.low);
+                    if (range.high.has_value()) {
+                        collectExpr(range.high.value());
                     }
+                }
+                collectStmt(caseClause.body);
+            }
+            return;
+        }
+
+        if (auto *forStmt = dynamic_cast<const ForStmt *>(&stmt)) {
+            std::shared_ptr<TypeRef> loopType = forStmt->varType ? forStmt->varType : TypeRefFromSuffix(forStmt->var);
+            CollectLocalVariable(forStmt->var, loopType, false, 0);
+            collectExpr(forStmt->start);
+            collectExpr(forStmt->limit);
+            if (forStmt->step.has_value()) {
+                collectExpr(forStmt->step.value());
+            }
+            collectStmt(forStmt->body);
+            return;
+        }
+
+        if (auto *doLoop = dynamic_cast<const DoLoopStmt *>(&stmt)) {
+            if (doLoop->preCondition.has_value()) {
+                collectExpr(doLoop->preCondition.value());
+            }
+            if (doLoop->postCondition.has_value()) {
+                collectExpr(doLoop->postCondition.value());
+            }
+            collectStmt(doLoop->body);
+            return;
+        }
+
+        if (auto *whileStmt = dynamic_cast<const WhileStmt *>(&stmt)) {
+            collectExpr(whileStmt->condition);
+            collectStmt(whileStmt->body);
+            return;
+        }
+
+        if (auto *assign = dynamic_cast<const AssignStmt *>(&stmt)) {
+            collectExpr(assign->lvalue);
+            collectExpr(assign->rvalue);
+            return;
+        }
+
+        if (auto *call = dynamic_cast<const CallStmt *>(&stmt)) {
+            for (const auto &arg : call->args) {
+                collectExpr(arg);
+            }
+            return;
+        }
+
+        if (auto *echo = dynamic_cast<const EchoStmt *>(&stmt)) {
+            if (echo->value.has_value()) {
+                collectExpr(echo->value.value());
+            }
+            return;
+        }
+
+        if (auto *print = dynamic_cast<const PrintStmt *>(&stmt)) {
+            if (print->fileNum.has_value()) {
+                collectExpr(print->fileNum.value());
+            }
+            if (print->isUsing && print->usingFmt.has_value()) {
+                collectExpr(print->usingFmt.value());
+            }
+            for (const auto &item : print->items) {
+                collectExpr(item.expr);
+            }
+            return;
+        }
+
+        if (auto *input = dynamic_cast<const InputStmt *>(&stmt)) {
+            if (input->fileNum.has_value()) {
+                collectExpr(input->fileNum.value());
+            }
+            if (input->prompt.has_value()) {
+                collectExpr(input->prompt.value());
+            }
+            for (const auto &target : input->targets) {
+                collectExpr(target);
+            }
+            return;
+        }
+
+        if (auto *open = dynamic_cast<const OpenStmt *>(&stmt)) {
+            collectExpr(open->fileName);
+            if (open->fileNum.has_value()) {
+                collectExpr(open->fileNum.value());
+            }
+            if (open->recLen.has_value()) {
+                collectExpr(open->recLen.value());
+            }
+            return;
+        }
+
+        if (auto *close = dynamic_cast<const CloseStmt *>(&stmt)) {
+            for (const auto &fileNum : close->fileNums) {
+                collectExpr(fileNum);
+            }
+            return;
+        }
+
+        if (auto *lineStmt = dynamic_cast<const LineStmt *>(&stmt)) {
+            collectExpr(lineStmt->start.x);
+            collectExpr(lineStmt->start.y);
+            collectExpr(lineStmt->end.x);
+            collectExpr(lineStmt->end.y);
+            collectExpr(lineStmt->color);
+            return;
+        }
+
+        if (auto *circle = dynamic_cast<const CircleStmt *>(&stmt)) {
+            collectExpr(circle->center.x);
+            collectExpr(circle->center.y);
+            collectExpr(circle->radius);
+            collectExpr(circle->color);
+            collectExpr(circle->startAngle);
+            collectExpr(circle->endAngle);
+            collectExpr(circle->aspect);
+            return;
+        }
+
+        if (auto *paint = dynamic_cast<const PaintStmt *>(&stmt)) {
+            collectExpr(paint->center.x);
+            collectExpr(paint->center.y);
+            collectExpr(paint->fill);
+            collectExpr(paint->border);
+            return;
+        }
+
+        if (auto *pset = dynamic_cast<const PsetStmt *>(&stmt)) {
+            collectExpr(pset->point.x);
+            collectExpr(pset->point.y);
+            collectExpr(pset->color);
+            return;
+        }
+
+        if (auto *getPut = dynamic_cast<const GetPutStmt *>(&stmt)) {
+            if (getPut->isGraphics) {
+                collectExpr(getPut->start.x);
+                collectExpr(getPut->start.y);
+                if (getPut->isGet) {
+                    collectExpr(getPut->end.x);
+                    collectExpr(getPut->end.y);
+                }
+                collectExpr(getPut->array);
+            } else {
+                collectExpr(getPut->fileNum);
+                if (getPut->recNum.has_value()) {
+                    collectExpr(getPut->recNum.value());
+                }
+                collectExpr(getPut->variable);
+            }
+            return;
+        }
+
+        if (auto *readStmt = dynamic_cast<const ReadStmt *>(&stmt)) {
+            for (const auto &target : readStmt->targets) {
+                collectExpr(target);
+            }
+            return;
+        }
+
+        if (auto *dataStmt = dynamic_cast<const DataStmt *>(&stmt)) {
+            for (const auto &item : dataStmt->items) {
+                collectExpr(item);
+            }
+            return;
+        }
+
+        if (auto *eraseStmt = dynamic_cast<const EraseStmt *>(&stmt)) {
+            for (const auto &item : eraseStmt->arrays) {
+                collectExpr(item.index);
+                collectExpr(item.memberObject);
+            }
+            return;
+        }
+
+        if (auto *onGoto = dynamic_cast<const OnGotoStmt *>(&stmt)) {
+            collectExpr(onGoto->selector);
+            return;
+        }
+
+        if (auto *swapStmt = dynamic_cast<const SwapStmt *>(&stmt)) {
+            collectExpr(swapStmt->a);
+            collectExpr(swapStmt->b);
+            return;
+        }
+
+        if (auto *endStmt = dynamic_cast<const EndStmt *>(&stmt)) {
+            if (endStmt->exitCode.has_value()) {
+                collectExpr(endStmt->exitCode.value());
+            }
+            return;
+        }
+
+        if (auto *errStmt = dynamic_cast<const ErrorStmt *>(&stmt)) {
+            collectExpr(errStmt->code);
+            return;
+        }
+
+        if (auto *randStmt = dynamic_cast<const RandomizeStmt *>(&stmt)) {
+            if (randStmt->seed.has_value()) {
+                collectExpr(randStmt->seed.value());
+            }
+            return;
+        }
+
+        if (auto *dim = dynamic_cast<const DimStmt *>(&stmt)) {
+            for (const auto &decl : dim->decls) {
+                collectDimDecl(decl);
+            }
+            return;
+        }
+
+        if (auto *common = dynamic_cast<const CommonStmt *>(&stmt)) {
+            for (const auto &decl : common->vars) {
+                collectDimDecl(decl);
+            }
+            return;
+        }
+
+        if (auto *sharedStmt = dynamic_cast<const SharedStmt *>(&stmt)) {
+            for (const auto &decl : sharedStmt->vars) {
+                collectDimDecl(decl);
+            }
+            return;
+        }
+
+        if (auto *cst = dynamic_cast<const ConstStmt *>(&stmt)) {
+            collectExpr(cst->value);
+            return;
+        }
+    }
+
+    inline void CodeGenerator::CollectExprVariables(const Expr &expr) {
+        if (auto *lit = dynamic_cast<const IntLiteralExpr *>(&expr)) {
+            (void)lit;
+            return;
+        }
+        if (auto *lit = dynamic_cast<const FloatLiteralExpr *>(&expr)) {
+            (void)lit;
+            return;
+        }
+        if (auto *lit = dynamic_cast<const StringLiteralExpr *>(&expr)) {
+            (void)lit;
+            return;
+        }
+        if (auto *lit = dynamic_cast<const TypeLiteralExpr *>(&expr)) {
+            (void)lit;
+            return;
+        }
+
+        if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
+            CollectLocalVariable(var->name, var->type, false, 0);
+            return;
+        }
+
+        if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
+            std::shared_ptr<TypeRef> elemType = call->type ? call->type : BuiltinType::Single();
+            std::size_t dims = call->args.empty() ? 1 : call->args.size();
+            CollectLocalVariable(call->name, elemType, true, dims);
+            for (const auto &arg : call->args) {
+                if (arg) {
+                    CollectExprVariables(*arg);
                 }
             }
-        } else if (auto *forStmt = dynamic_cast<const ForStmt *>(&stmt)) {
-            if (forStmt->body) {
-                if (auto *block = dynamic_cast<const BlockStmt *>(forStmt->body.get())) {
-                    for (const auto &child : block->body) {
-                        if (child)
-                            CollectLocalVariables(*child);
-                    }
-                } else if (forStmt->body) {
-                    CollectLocalVariables(*forStmt->body);
+            return;
+        }
+
+        if (auto *idx = dynamic_cast<const IndexExpr *>(&expr)) {
+            if (idx->object) {
+                CollectExprVariables(*idx->object);
+            }
+            for (const auto &i : idx->indices) {
+                if (i) {
+                    CollectExprVariables(*i);
                 }
             }
-        } else if (auto *doLoop = dynamic_cast<const DoLoopStmt *>(&stmt)) {
-            if (doLoop->body) {
-                if (auto *block = dynamic_cast<const BlockStmt *>(doLoop->body.get())) {
-                    for (const auto &child : block->body) {
-                        if (child)
-                            CollectLocalVariables(*child);
-                    }
-                } else if (doLoop->body) {
-                    CollectLocalVariables(*doLoop->body);
-                }
+            return;
+        }
+
+        if (auto *mem = dynamic_cast<const MemberExpr *>(&expr)) {
+            if (mem->object) {
+                CollectExprVariables(*mem->object);
             }
-        } else if (auto *whileStmt = dynamic_cast<const WhileStmt *>(&stmt)) {
-            if (whileStmt->body) {
-                if (auto *block = dynamic_cast<const BlockStmt *>(whileStmt->body.get())) {
-                    for (const auto &child : block->body) {
-                        if (child)
-                            CollectLocalVariables(*child);
-                    }
-                } else if (whileStmt->body) {
-                    CollectLocalVariables(*whileStmt->body);
-                }
+            return;
+        }
+
+        if (auto *unary = dynamic_cast<const UnaryExpr *>(&expr)) {
+            if (unary->operand) {
+                CollectExprVariables(*unary->operand);
+            }
+            return;
+        }
+
+        if (auto *bin = dynamic_cast<const BinaryExpr *>(&expr)) {
+            if (bin->left) {
+                CollectExprVariables(*bin->left);
+            }
+            if (bin->right) {
+                CollectExprVariables(*bin->right);
+            }
+            return;
+        }
+
+        if (auto *cast = dynamic_cast<const CastExpr *>(&expr)) {
+            if (cast->inner) {
+                CollectExprVariables(*cast->inner);
+            }
+            return;
+        }
+    }
+
+    inline void CodeGenerator::CollectLocalVariable(std::string_view name, std::shared_ptr<TypeRef> typeRef, bool isArray, std::size_t arrayDims) {
+        if (name.empty()) {
+            return;
+        }
+
+        if (IsParameterName(name)) {
+            return;
+        }
+        if (IsGlobalOrKnownName(name)) {
+            return;
+        }
+        if (symbols.LookupSubOrFunction(name)) {
+            return;
+        }
+        if (IsBuiltinVariableName(name)) {
+            return;
+        }
+
+        std::shared_ptr<TypeRef> varType = typeRef;
+        if (!varType || varType->kind == TypeRef::Kind::Unknown) {
+            varType = TypeRefFromSuffix(name);
+            if (!varType) {
+                varType = BuiltinType::Single();
             }
         }
+
+        if (isArray && arrayDims > 0) {
+            std::vector<TypeRef::Dimension> dims;
+            dims.reserve(arrayDims);
+            for (std::size_t i = 0; i < arrayDims; ++i) {
+                dims.push_back(TypeRef::Dimension{0, 10});
+            }
+            varType = types.MakeArray(varType, std::move(dims), false);
+        }
+
+        std::string mangled = MangleVar(name, *varType);
+        if (std::any_of(functionLocalVariables.begin(), functionLocalVariables.end(), [&](const LocalVarInfo &existing) { return existing.name == mangled; })) {
+            return;
+        }
+
+        LocalVarInfo info;
+        info.name = mangled;
+        info.baseName = CanonicalSymbolName(name);
+        info.type = varType->CppTypeName();
+        info.typeRef = varType;
+        info.isFixedArray = varType->IsFixedArray();
+
+        if (varType->IsArray() && !info.isFixedArray) {
+            for (std::size_t d = 0; d < varType->dimensions.size(); ++d) {
+                info.companionVars.push_back({mangled + "__lb_" + std::to_string(d), "0LL"});
+                info.companionVars.push_back({mangled + "__sz_" + std::to_string(d), "0LL"});
+            }
+        }
+
+        functionLocalVariables.push_back(std::move(info));
+    }
+
+    inline bool CodeGenerator::IsParameterName(std::string_view name) const {
+        return currentProcParamNames.count(CanonicalSymbolName(name)) > 0;
+    }
+
+    inline bool CodeGenerator::IsGlobalOrKnownName(std::string_view name) const {
+        if (name.empty() || !symbols.RootScope()) {
+            return false;
+        }
+        std::string canonical = CanonicalSymbolName(name);
+        return symbols.RootScope()->LookupLocal(canonical) != nullptr;
+    }
+
+    inline bool CodeGenerator::IsBuiltinVariableName(std::string_view name) const {
+        static const std::unordered_set<std::string> kBuiltinVariableNames = {"TIMER",
+                                                                              "WIDTH",
+                                                                              "HEIGHT",
+                                                                              "SCREENX",
+                                                                              "SCREENY",
+                                                                              "SCREENWIDTH",
+                                                                              "SCREENHEIGHT",
+                                                                              "FONTWIDTH",
+                                                                              "FONTHEIGHT",
+                                                                              "COMMAND",
+                                                                              "COMMAND$",
+                                                                              "ENVIRON$",
+                                                                              "INKEY$",
+                                                                              "DATE$",
+                                                                              "TIME$",
+                                                                              "EOF",
+                                                                              "LOF",
+                                                                              "LOC",
+                                                                              "ERR",
+                                                                              "ERL",
+                                                                              "LBOUND",
+                                                                              "UBOUND",
+                                                                              "ASC",
+                                                                              "CHR$",
+                                                                              "STR$",
+                                                                              "VAL",
+                                                                              "LEN",
+                                                                              "LEFT$",
+                                                                              "RIGHT$",
+                                                                              "MID$",
+                                                                              "LCASE$",
+                                                                              "UCASE$",
+                                                                              "LTRIM$",
+                                                                              "RTRIM$",
+                                                                              "TRIM$",
+                                                                              "SIN",
+                                                                              "COS",
+                                                                              "TAN",
+                                                                              "ATN",
+                                                                              "SQR",
+                                                                              "ABS",
+                                                                              "EXP",
+                                                                              "LOG",
+                                                                              "FIX",
+                                                                              "INT",
+                                                                              "SGN",
+                                                                              "RND",
+                                                                              "FRE",
+                                                                              "MKI$",
+                                                                              "MKL$",
+                                                                              "MKS$",
+                                                                              "MKD$",
+                                                                              "CVI",
+                                                                              "CVS",
+                                                                              "CVL",
+                                                                              "CVD",
+                                                                              "HEX$",
+                                                                              "OCT$",
+                                                                              "FREEFILE",
+                                                                              "UBYTE",
+                                                                              "_STARTDIR",
+                                                                              "_STARTDIR$",
+                                                                              "_OS$",
+                                                                              "_FILEEXISTS",
+                                                                              "_DIREXISTS",
+                                                                              "_FILES",
+                                                                              "_FILES$",
+                                                                              "_ERRORLINE",
+                                                                              "_INCLERRORLINE",
+                                                                              "_ERRORMESSAGE$",
+                                                                              "_ERROR$",
+                                                                              "_ERRORFILE$",
+                                                                              "_INCLERRORFILE$",
+                                                                              "_SCREENX",
+                                                                              "_SCREENY",
+                                                                              "COMMANDCOUNT",
+                                                                              "_WIDTH",
+                                                                              "_HEIGHT",
+                                                                              "_PIXELSIZE",
+                                                                              "_NEWIMAGE",
+                                                                              "_LOADIMAGE",
+                                                                              "_SNDOPEN",
+                                                                              "_MEMIMAGE",
+                                                                              "_DEST",
+                                                                              "_SOURCE",
+                                                                              "_FREEIMAGE",
+                                                                              "_RGBA32",
+                                                                              "_RED32",
+                                                                              "_GREEN32",
+                                                                              "_BLUE32",
+                                                                              "_ALPHA32",
+                                                                              "_MEM",
+                                                                              "_OFFSET",
+                                                                              "_IIF",
+                                                                              "_EMBEDDED$",
+                                                                              "_OPENHOST",
+                                                                              "_OPENCLIENT",
+                                                                              "_ROOTOP",
+                                                                              "POINT",
+                                                                              "CINT",
+                                                                              "INP",
+                                                                              "INP$",
+                                                                              "INSTR",
+                                                                              "INSTR$",
+                                                                              "_TOSTR$",
+                                                                              "_READFILE",
+                                                                              "_READFILE$",
+                                                                              "_INPUTBOX$",
+                                                                              "_MESSAGEBOX",
+                                                                              "_MESSAGEBOX$",
+                                                                              "_OPENFILEDIALOG$",
+                                                                              "_SAVEFILEDIALOG$",
+                                                                              "_BASE64DECODE$",
+                                                                              "_BASE64ENCODE$",
+                                                                              "_INFLATE$",
+                                                                              "_DEFLATE$",
+                                                                              "_STRCMP",
+                                                                              "SEEK",
+                                                                              "_MOUSEINPUT",
+                                                                              "_MOUSEX",
+                                                                              "_MOUSEY",
+                                                                              "_KEYHIT",
+                                                                              "_FONTHEIGHT",
+                                                                              "_FONTWIDTH"};
+        return kBuiltinVariableNames.count(CanonicalSymbolName(name)) > 0;
+    }
+
+    inline std::shared_ptr<TypeRef> CodeGenerator::FindLocalArrayType(std::string_view name) const {
+        std::string canonical = CanonicalSymbolName(name);
+        for (const auto &info : functionLocalVariables) {
+            if (info.typeRef && info.typeRef->IsArray() && info.baseName == canonical) {
+                return info.typeRef;
+            }
+        }
+        return nullptr;
     }
 
     inline void CodeGenerator::EmitLocalVariablePrologue() {
         // Emit all local variables at function scope before any labels.
         // This avoids clang's indirect-goto static analysis complaining about
         // jumps past variable initialization.
-        // Skip function parameters (isParam) as they're already declared in the signature.
         std::vector<std::string> emittedVars;
         for (const auto &info : functionLocalVariables) {
-            if (info.isParam)
-                continue;
             if (std::find(emittedVars.begin(), emittedVars.end(), info.name) != emittedVars.end()) {
                 continue;
             }
             emittedVars.push_back(info.name);
+            if (info.isParam) {
+                // The parameter variable itself is declared in the signature, but dynamic
+                // array parameters still need their lb/sz companion variables.
+                for (const auto &comp : info.companionVars) {
+                    EmitLine("int64_t " + comp.first + " = " + comp.second + ";");
+                }
+                continue;
+            }
             EmitLine(info.type + " " + info.name + "{};");
             for (const auto &comp : info.companionVars) {
                 EmitLine("int64_t " + comp.first + " = " + comp.second + ";");
@@ -2705,19 +3251,106 @@ namespace QBC {
         }
     }
 
-    inline void CodeGenerator::GenInput(const InputStmt &) {}
+    inline void CodeGenerator::GenInput(const InputStmt &input) {
+        if (input.targets.empty()) {
+            return;
+        }
+
+        EmitLine("{");
+        {
+            IndentGuard guard(*this);
+
+            if (input.fileNum.has_value() && input.fileNum.value()) {
+                std::string fileExpr = "static_cast<int32_t>(" + GenExpr(*input.fileNum.value()) + ")";
+                EmitLine("{");
+                {
+                    IndentGuard fileGuard(*this);
+                    EmitLine("auto __qbc_input_file_it = __qbc_open_files.find(" + fileExpr + ");");
+                    EmitLine("std::string __qbc_input_raw;");
+                    EmitLine("bool __qbc_input_have_line = (__qbc_input_file_it != __qbc_open_files.end() && __qbc_input_file_it->second && "
+                             "std::getline(*__qbc_input_file_it->second, __qbc_input_raw));");
+                    EmitLine("if (__qbc_input_have_line) {");
+                    {
+                        IndentGuard lineGuard(*this);
+                        if (input.isLineInput) {
+                            if (input.targets[0]) {
+                                std::string targetExpr = GenExpr(*input.targets[0]);
+                                EmitLine(targetExpr + " = QBC::DString(__qbc_input_raw);");
+                            }
+                        } else {
+                            EmitLine("std::istringstream __qbc_input_stream(__qbc_input_raw);");
+                            EmitLine("std::string __qbc_input_token;");
+                            for (const auto &target : input.targets) {
+                                if (!target) {
+                                    continue;
+                                }
+                                EmitLine("{");
+                                {
+                                    IndentGuard inner(*this);
+                                    EmitLine("QBC::DString __qbc_input_value = QBC::DString(\"\");");
+                                    EmitLine("if (std::getline(__qbc_input_stream, __qbc_input_token, ',')) { __qbc_input_value = "
+                                             "QBC::DString(__qbc_input_token); }");
+                                    std::string targetExpr = GenExpr(*target);
+                                    if (target->type && target->type->IsString()) {
+                                        EmitLine(targetExpr + " = __qbc_input_value;");
+                                    } else {
+                                        std::string typeName = target->type ? target->type->CppTypeName() : "int32_t";
+                                        EmitLine(targetExpr + " = static_cast<" + typeName + ">(QBC::DString::Val(__qbc_input_value));");
+                                    }
+                                }
+                                EmitLine("}");
+                            }
+                        }
+                    }
+                    EmitLine("}");
+                }
+                EmitLine("}");
+            } else {
+                if (input.prompt.has_value() && input.prompt.value()) {
+                    std::string promptExpr = GenExpr(*input.prompt.value());
+                    EmitLine("QBC::Console::Print(std::string_view((" + promptExpr + ").Data()), false);");
+                }
+                EmitLine("QBC::Console::Print(std::string_view(\"? \"), false);");
+                EmitLine("QBC::DString __qbc_input_line = QBC::Console::InputLine();");
+
+                if (input.isLineInput) {
+                    if (input.targets[0]) {
+                        std::string targetExpr = GenExpr(*input.targets[0]);
+                        EmitLine(targetExpr + " = __qbc_input_line;");
+                    }
+                } else {
+                    EmitLine("std::string __qbc_input_text(__qbc_input_line.Data());");
+                    EmitLine("std::istringstream __qbc_input_stream(__qbc_input_text);");
+                    EmitLine("std::string __qbc_input_token;");
+                    for (const auto &target : input.targets) {
+                        if (!target) {
+                            continue;
+                        }
+                        EmitLine("{");
+                        {
+                            IndentGuard inner(*this);
+                            EmitLine("QBC::DString __qbc_input_value = QBC::DString(\"\");");
+                            EmitLine("if (std::getline(__qbc_input_stream, __qbc_input_token, ',')) { __qbc_input_value = QBC::DString(__qbc_input_token); }");
+                            std::string targetExpr = GenExpr(*target);
+                            if (target->type && target->type->IsString()) {
+                                EmitLine(targetExpr + " = __qbc_input_value;");
+                            } else {
+                                std::string typeName = target->type ? target->type->CppTypeName() : "int32_t";
+                                EmitLine(targetExpr + " = static_cast<" + typeName + ">(QBC::DString::Val(__qbc_input_value));");
+                            }
+                        }
+                        EmitLine("}");
+                    }
+                }
+            }
+        }
+        EmitLine("}");
+    }
 
     inline void CodeGenerator::GenOpen(const OpenStmt &open) {
         if (!open.fileName || !open.fileNum) {
             return;
         }
-
-        auto genFileNumExpr = [this](const Expr &expr) {
-            if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
-                return MangleVar(var->name, *BuiltinType::Long());
-            }
-            return GenExpr(expr);
-        };
 
         std::string modeUpper = open.mode;
         for (char &ch : modeUpper) {
@@ -2737,7 +3370,7 @@ namespace QBC {
         {
             IndentGuard guard(*this);
             EmitLine("std::string __qbc_open_path = " + GenExpr(*open.fileName) + ".Data();");
-            EmitLine("int32_t __qbc_open_num = static_cast<int32_t>(" + genFileNumExpr(*open.fileNum.value()) + ");");
+            EmitLine("int32_t __qbc_open_num = static_cast<int32_t>(" + GenExpr(*open.fileNum.value()) + ");");
             EmitLine("auto __qbc_stream = std::make_unique<std::fstream>(__qbc_open_path, " + modeExpr + ");");
             EmitLine("__qbc_open_files[__qbc_open_num] = std::move(__qbc_stream);");
         }
@@ -2745,13 +3378,6 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenClose(const CloseStmt &close) {
-        auto genFileNumExpr = [this](const Expr &expr) {
-            if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
-                return MangleVar(var->name, *BuiltinType::Long());
-            }
-            return GenExpr(expr);
-        };
-
         if (close.fileNums.empty()) {
             EmitLine("for (auto &__qbc_pair : __qbc_open_files) {");
             {
@@ -2767,7 +3393,7 @@ namespace QBC {
             if (!fileNum) {
                 continue;
             }
-            std::string n = "static_cast<int32_t>(" + genFileNumExpr(*fileNum) + ")";
+            std::string n = "static_cast<int32_t>(" + GenExpr(*fileNum) + ")";
             EmitLine("{");
             {
                 IndentGuard guard(*this);
@@ -2859,39 +3485,7 @@ namespace QBC {
         }
         if (upper == "KILL" && !call.args.empty()) {
             std::string pathExpr = GenExpr(*call.args[0]);
-            EmitLine("{");
-            {
-                IndentGuard guard(*this);
-                EmitLine("std::string __qbc_kill_path = " + pathExpr + ".Data();");
-                EmitLine("std::error_code __qbc_ec;");
-                EmitLine("if (__qbc_kill_path.find('*') != std::string::npos || __qbc_kill_path.find('?') != std::string::npos) {");
-                {
-                    IndentGuard guard2(*this);
-                    EmitLine("std::filesystem::path __qbc_pat(__qbc_kill_path);");
-                    EmitLine("std::filesystem::path __qbc_dir = __qbc_pat.parent_path();");
-                    EmitLine("if (__qbc_dir.empty()) __qbc_dir = std::filesystem::current_path();");
-                    EmitLine("std::string __qbc_name_pat = __qbc_pat.filename().string();");
-                    EmitLine("for (const auto &__qbc_ent : std::filesystem::directory_iterator(__qbc_dir, __qbc_ec)) {");
-                    {
-                        IndentGuard guard3(*this);
-                        EmitLine("if (__qbc_ec) break;");
-                        EmitLine("std::string __qbc_name = __qbc_ent.path().filename().string();");
-                        EmitLine("bool __qbc_match = false;");
-                        EmitLine("if (__qbc_name_pat == \"*.*\") { __qbc_match = (__qbc_name.find('.') != std::string::npos); }");
-                        EmitLine("else if (__qbc_name_pat == \"*\") { __qbc_match = true; }");
-                        EmitLine("else { __qbc_match = (__qbc_name == __qbc_name_pat); }");
-                        EmitLine("if (__qbc_match) std::filesystem::remove(__qbc_ent.path(), __qbc_ec);");
-                    }
-                    EmitLine("}");
-                }
-                EmitLine("} else {");
-                {
-                    IndentGuard guard2(*this);
-                    EmitLine("std::filesystem::remove(std::filesystem::path(__qbc_kill_path), __qbc_ec);");
-                }
-                EmitLine("}");
-            }
-            EmitLine("}");
+            EmitLine("QBC::sub_kill(" + pathExpr + ".Data());");
             return;
         }
 
@@ -3045,6 +3639,13 @@ namespace QBC {
                 }
             }
             EmitLine("}");
+            return;
+        }
+
+        if (upper == "_MIDISOUNDBANK" && !call.args.empty()) {
+            std::string bank = GenExpr(*call.args[0]);
+            std::string options = call.args.size() > 1 ? GenExpr(*call.args[1]) : "QBC::DString()";
+            EmitLine("QBC::sub__midisoundbank(" + bank + ", " + options + ");");
             return;
         }
 
@@ -3219,6 +3820,13 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenOnGoto(const OnGotoStmt &ogt) {
+        if (ogt.isGosub) {
+            // ON ... GOSUB runtime support is not yet implemented; emit a no-op so
+            // legacy programs still compile.
+            (void)GenExpr(*ogt.selector);
+            return;
+        }
+
         // ON expression GOTO label1, label2, ...
         // Evaluate the expression and switch based on its value
         std::string selector = GenExpr(*ogt.selector);
@@ -3699,19 +4307,16 @@ namespace QBC {
             return inlined;
         }
 
-        // First try collected local variables (function scopes are popped after semantic analysis)
-        std::string upperName = var.name;
-        for (char &ch : upperName) {
-            ch = std::toupper(static_cast<unsigned char>(ch));
+        // First try collected local variables (function scopes are popped after semantic analysis).
+        // Use the mangled name derived from the resolved type so a$ only matches a$ and not a%.
+        std::string expectedVarName;
+        if (var.type) {
+            expectedVarName = MangleVar(var.name, *var.type);
+        } else {
+            expectedVarName = MangleVar(var.name, TypeRefValueFromSuffix(var.name));
         }
-        auto varIt = std::find_if(functionLocalVariables.begin(), functionLocalVariables.end(), [&](const LocalVarInfo &info) {
-            if (info.name.size() < 6 || info.name.substr(0, 4) != "VAR_")
-                return false;
-            std::size_t underscorePos = info.name.find('_', 4);
-            if (underscorePos == std::string::npos)
-                return false;
-            return info.name.substr(underscorePos + 1) == upperName;
-        });
+        auto varIt =
+            std::find_if(functionLocalVariables.begin(), functionLocalVariables.end(), [&](const LocalVarInfo &info) { return info.name == expectedVarName; });
         if (varIt != functionLocalVariables.end()) {
             return varIt->name;
         }
@@ -3732,6 +4337,8 @@ namespace QBC {
                 if (baseSymbol && baseSymbol->type) {
                     TypeRef suffixType = TypeRefValueFromSuffix(var.name);
                     if (baseSymbol->type->kind == suffixType.kind) {
+                        symbol = baseSymbol;
+                    } else if (baseSymbol->type->IsArray() && baseSymbol->type->elementType && baseSymbol->type->elementType->kind == suffixType.kind) {
                         symbol = baseSymbol;
                     }
                 }
@@ -3811,8 +4418,11 @@ namespace QBC {
             if (upper == "HEIGHT") {
                 return "static_cast<int32_t>(QBC::Console::Height())";
             }
-            if (upper == "_STARTDIR") {
+            if (upper == "_STARTDIR" || upper == "_STARTDIR$") {
                 return "QBC::func__startdir()";
+            }
+            if (upper == "_OS$" || upper == "_OS") {
+                return "QBC::func__os()";
             }
             if (var.type && var.type->IsString()) {
                 return "QBC::DString(\"\")";
@@ -3840,7 +4450,8 @@ namespace QBC {
             return "(-" + operand + ")";
         }
         if (unary.op == TokenKind::KwNot) {
-            return "QBC::OpNot(" + operand + ")";
+            std::string bitType = unary.type ? unary.type->CppTypeName() : "int32_t";
+            return "QBC::OpNot(static_cast<" + bitType + ">(" + operand + "))";
         }
         if (unary.op == TokenKind::KwExtNegate) {
             return "QBC::OpNegate(" + operand + ")";
@@ -3865,7 +4476,7 @@ namespace QBC {
         case TokenKind::KwMod:
             return "QBC::OpMod(static_cast<int64_t>(" + lhs + "), static_cast<int64_t>(" + rhs + "))";
         case TokenKind::Caret:
-            return "QBC::OpPow(" + lhs + ", " + rhs + ")";
+            return "QBC::OpPow(static_cast<double>(" + lhs + "), static_cast<double>(" + rhs + "))";
         case TokenKind::Eq:
             return "QBC::ToQBBool(" + lhs + " == " + rhs + ")";
         case TokenKind::NotEq:
@@ -3879,15 +4490,33 @@ namespace QBC {
         case TokenKind::GtEq:
             return "QBC::ToQBBool(" + lhs + " >= " + rhs + ")";
         case TokenKind::KwAnd:
-            return "([&]() { auto __qbc_lhs = (" + lhs + "); auto __qbc_rhs = (" + rhs + "); return QBC::OpAnd(__qbc_lhs, __qbc_rhs); }())";
         case TokenKind::KwOr:
-            return "([&]() { auto __qbc_lhs = (" + lhs + "); auto __qbc_rhs = (" + rhs + "); return QBC::OpOr(__qbc_lhs, __qbc_rhs); }())";
         case TokenKind::KwXor:
-            return "([&]() { auto __qbc_lhs = (" + lhs + "); auto __qbc_rhs = (" + rhs + "); return QBC::OpXor(__qbc_lhs, __qbc_rhs); }())";
         case TokenKind::KwEqv:
-            return "([&]() { auto __qbc_lhs = (" + lhs + "); auto __qbc_rhs = (" + rhs + "); return QBC::OpEqv(__qbc_lhs, __qbc_rhs); }())";
-        case TokenKind::KwImp:
-            return "([&]() { auto __qbc_lhs = (" + lhs + "); auto __qbc_rhs = (" + rhs + "); return QBC::OpImp(__qbc_lhs, __qbc_rhs); }())";
+        case TokenKind::KwImp: {
+            std::string bitType = bin.type ? bin.type->CppTypeName() : "int32_t";
+            std::string opName;
+            switch (bin.op) {
+            case TokenKind::KwAnd:
+                opName = "OpAnd";
+                break;
+            case TokenKind::KwOr:
+                opName = "OpOr";
+                break;
+            case TokenKind::KwXor:
+                opName = "OpXor";
+                break;
+            case TokenKind::KwEqv:
+                opName = "OpEqv";
+                break;
+            case TokenKind::KwImp:
+                opName = "OpImp";
+                break;
+            default:
+                break;
+            }
+            return "QBC::" + opName + "(static_cast<" + bitType + ">(" + lhs + "), static_cast<" + bitType + ">(" + rhs + "))";
+        }
         case TokenKind::KwExtAndAlso:
             return "QBC::OpAndAlso(" + lhs + ", " + rhs + ")";
         case TokenKind::KwExtOrElse:
@@ -3904,12 +4533,12 @@ namespace QBC {
         }
 
         if (upper == "_FILEEXISTS" && !call.args.empty()) {
-            return "([&]() -> int16_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
-                   ".Data()); return QBC::OpAndAlso(std::filesystem::exists(__qbc_p, __qbc_ec), std::filesystem::is_regular_file(__qbc_p, __qbc_ec)); }())";
+            return "([&]() -> int32_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
+                   ".Data()); return QBC::ToQBBool(std::filesystem::exists(__qbc_p, __qbc_ec) && std::filesystem::is_regular_file(__qbc_p, __qbc_ec)); }())";
         }
         if (upper == "_DIREXISTS" && !call.args.empty()) {
-            return "([&]() -> int16_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
-                   ".Data()); return QBC::OpAndAlso(std::filesystem::exists(__qbc_p, __qbc_ec), std::filesystem::is_directory(__qbc_p, __qbc_ec)); }())";
+            return "([&]() -> int32_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
+                   ".Data()); return QBC::ToQBBool(std::filesystem::exists(__qbc_p, __qbc_ec) && std::filesystem::is_directory(__qbc_p, __qbc_ec)); }())";
         }
         if (upper == "_FILES" || upper == "_FILES$") {
             if (call.args.empty()) {
@@ -3982,6 +4611,9 @@ namespace QBC {
             std::string mode = call.args.size() > 1 ? GenExpr(*call.args[1]) : "32";
             return "QBC::Graphics::LoadImage(" + filename + ".Data(), static_cast<int32_t>(" + mode + "))";
         }
+        if (upper == "_SNDOPEN" && !call.args.empty()) {
+            return "QBC::func__sndopen(" + GenExpr(*call.args[0]) + ")";
+        }
         if (upper == "POINT" && call.args.size() >= 2) {
             std::string x = GenExpr(*call.args[0]);
             std::string y = GenExpr(*call.args[1]);
@@ -4024,8 +4656,9 @@ namespace QBC {
                 const TypeRef &arrayType = directSymbol->type ? *directSymbol->type : *BuiltinType::Single();
                 std::string base = MangleVar(directSymbol->name, arrayType);
                 if (call.args.empty()) {
-                    // x() with empty parens accesses the element at LBOUND (flat index 0).
-                    return base + "[0]";
+                    // x() with empty parens refers to the whole array (e.g. when
+                    // passed to a BYREF array parameter or to UBOUND/LBOUND).
+                    return base;
                 }
 
                 // Check if this is a fixed array
@@ -4225,6 +4858,17 @@ namespace QBC {
             // _OFFSET(expr) returns the memory address of expr as uint64_t
             return "static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&(" + GenExpr(*call.args[0]) + ")))";
         }
+        if (upper == "SADD" && !call.args.empty()) {
+            // SADD(stringExpr) returns the address of the string's data as a LONG.
+            return "static_cast<int64_t>(reinterpret_cast<intptr_t>(" + GenExpr(*call.args[0]) + ".Data()))";
+        }
+        if ((upper == "VARPTR" || upper == "VARSEG") && !call.args.empty()) {
+            // VARPTR returns the address of a variable; VARSEG is meaningless in a flat address space.
+            if (upper == "VARPTR") {
+                return "static_cast<int64_t>(reinterpret_cast<intptr_t>(&(" + GenExpr(*call.args[0]) + ")))";
+            }
+            return "static_cast<int64_t>(0)";
+        }
         if (upper == "_MEM" && !call.args.empty()) {
             // _MEM(expr) — create a type_mem_block descriptor for a variable or array.
             const Expr *arg = call.args[0].get();
@@ -4331,7 +4975,10 @@ namespace QBC {
         if ((upper == "UCASE$" || upper == "UCASE") && !call.args.empty()) {
             return "QBC::DString::UCase(" + GenExpr(*call.args[0]) + ")";
         }
-        if ((upper == "_TRIM$" || upper == "_TRIM") && !call.args.empty()) {
+        if ((upper == "LCASE$" || upper == "LCASE") && !call.args.empty()) {
+            return "QBC::DString::LCase(" + GenExpr(*call.args[0]) + ")";
+        }
+        if ((upper == "_TRIM$" || upper == "_TRIM" || upper == "TRIM$" || upper == "TRIM") && !call.args.empty()) {
             return "QBC::DString::Trim(" + GenExpr(*call.args[0]) + ")";
         }
         if ((upper == "STRING$" || upper == "STRING") && call.args.size() >= 2) {
@@ -4347,15 +4994,55 @@ namespace QBC {
                    "; if (__qbc_n < 0) __qbc_n = 0; return QBC::DString(std::string(static_cast<size_t>(__qbc_n), " + chExpr + ")); }())";
         }
         if (upper == "_FILEEXISTS" && !call.args.empty()) {
-            return "([&]() -> int16_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
-                   ".Data()); return QBC::OpAndAlso(std::filesystem::exists(__qbc_p, __qbc_ec), std::filesystem::is_regular_file(__qbc_p, __qbc_ec)); }())";
+            return "([&]() -> int32_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
+                   ".Data()); return QBC::ToQBBool(std::filesystem::exists(__qbc_p, __qbc_ec) && std::filesystem::is_regular_file(__qbc_p, __qbc_ec)); }())";
         }
         if (upper == "_DIREXISTS" && !call.args.empty()) {
-            return "([&]() -> int16_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
-                   ".Data()); return QBC::OpAndAlso(std::filesystem::exists(__qbc_p, __qbc_ec), std::filesystem::is_directory(__qbc_p, __qbc_ec)); }())";
+            return "([&]() -> int32_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
+                   ".Data()); return QBC::ToQBBool(std::filesystem::exists(__qbc_p, __qbc_ec) && std::filesystem::is_directory(__qbc_p, __qbc_ec)); }())";
         }
-        if (upper == "_READFILE" && !call.args.empty()) {
+        if (upper == "_READFILE" || upper == "_READFILE$") {
+            if (!call.args.empty()) {
+                return "QBC::DString(\"\")";
+            }
+        }
+        if (upper == "_INPUTBOX$" && !call.args.empty()) {
             return "QBC::DString(\"\")";
+        }
+        if (upper == "_MESSAGEBOX" || upper == "_MESSAGEBOX$") {
+            if (!call.args.empty()) {
+                return "static_cast<int64_t>(0)";
+            }
+        }
+        if (upper == "_OPENFILEDIALOG$" || upper == "_SAVEFILEDIALOG$") {
+            if (!call.args.empty()) {
+                return "QBC::DString(\"\")";
+            }
+        }
+        if (upper == "_BASE64DECODE$" && !call.args.empty()) {
+            return "QBC::func__base64decode(" + GenExpr(*call.args[0]) + ".Data())";
+        }
+        if (upper == "_BASE64ENCODE$" && !call.args.empty()) {
+            return "QBC::func__base64encode(" + GenExpr(*call.args[0]) + ".Data())";
+        }
+        if (upper == "_INFLATE$") {
+            if (call.args.size() >= 2) {
+                return "QBC::func__inflate(" + GenExpr(*call.args[0]) + ".Data(), static_cast<int32_t>(" + GenExpr(*call.args[1]) + "), 1)";
+            }
+            if (!call.args.empty()) {
+                return "QBC::func__inflate(" + GenExpr(*call.args[0]) + ".Data(), 0LL, 0)";
+            }
+        }
+        if (upper == "_DEFLATE$") {
+            if (call.args.size() >= 2) {
+                return "QBC::func__deflate(" + GenExpr(*call.args[0]) + ".Data(), static_cast<int32_t>(" + GenExpr(*call.args[1]) + "), 1)";
+            }
+            if (!call.args.empty()) {
+                return "QBC::func__deflate(" + GenExpr(*call.args[0]) + ".Data(), 0LL, 0)";
+            }
+        }
+        if (upper == "_STRCMP" && call.args.size() >= 2) {
+            return "static_cast<int64_t>(QBC::func__strcmp(" + GenExpr(*call.args[0]) + ".Data(), " + GenExpr(*call.args[1]) + ".Data()))";
         }
         if (upper == "_FILES" || upper == "_FILES$") {
             if (call.args.empty()) {
@@ -4505,6 +5192,9 @@ namespace QBC {
         if (upper == "EOF" && !call.args.empty()) {
             return "static_cast<int16_t>(0)";
         }
+        if (upper == "SEEK" && !call.args.empty()) {
+            return "static_cast<int64_t>(0)";
+        }
         if (upper == "LTRIM$" && !call.args.empty()) {
             return "QBC::DString::LTrim(" + GenExpr(*call.args[0]) + ")";
         }
@@ -4543,6 +5233,24 @@ namespace QBC {
         }
         if (upper == "_ERRORFILE$") {
             return "QBC::func__errorfile()";
+        }
+
+        if (upper == "INP" || upper == "INP$") {
+            return "static_cast<int16_t>(0)";
+        }
+        if (upper == "PEEK") {
+            return "static_cast<int64_t>(0)";
+        }
+
+        if (auto localArrayType = FindLocalArrayType(call.name)) {
+            return GenArrayIndex(call.name, call.args, localArrayType.get());
+        }
+
+        if (Symbol *varSymbol = symbols.Lookup(call.name)) {
+            bool isArray = (varSymbol->kind == SymbolKind::Array) || (varSymbol->type && varSymbol->type->IsArray());
+            if (isArray) {
+                return GenArrayIndex(call.name, call.args);
+            }
         }
 
         Symbol *procSymbol = symbols.LookupSubOrFunction(call.name);
@@ -4787,34 +5495,76 @@ namespace QBC {
             return GenExpr(*idx.object) + "[static_cast<std::size_t>(QBC::array_check(" + idxStr + ", " + std::to_string(size) + "LL))]";
         }
 
-        const Symbol *symbol = symbols.Lookup(idx.name);
-        const TypeRef &arrayType = (symbol && symbol->type) ? *symbol->type : *BuiltinType::Single();
-        if (idx.indices.empty()) {
-            return MangleVar(idx.name, arrayType);
+        return GenArrayIndex(idx.name, idx.indices);
+    }
+
+    inline std::string CodeGenerator::GenArrayIndex(const std::string &name, const std::vector<ExprPtr> &indices, const TypeRef *knownType) {
+        std::shared_ptr<TypeRef> localArrayType;
+        if (!knownType) {
+            localArrayType = FindLocalArrayType(name);
+            if (localArrayType) {
+                knownType = localArrayType.get();
+            }
+        }
+        const Symbol *symbol = knownType ? nullptr : symbols.Lookup(name);
+        const TypeRef &arrayType = knownType ? *knownType : ((symbol && symbol->type) ? *symbol->type : *BuiltinType::Single());
+        if (indices.empty()) {
+            return MangleVar(name, arrayType);
         }
 
-        const std::string arrVar = MangleVar(idx.name, arrayType);
-        const std::size_t ndim = idx.indices.size();
+        const std::string arrVar = MangleVar(name, arrayType);
+        const std::size_t ndim = indices.size();
 
-        // Check if this is a fixed array
+        auto genNestedIndex = [&](const std::string &arrVar, const TypeRef &arrayType, const std::vector<ExprPtr> &indices) -> std::string {
+            std::string result = arrVar;
+            for (std::size_t k = 0; k < indices.size() && k < arrayType.dimensions.size(); ++k) {
+                int64_t lower = arrayType.dimensions[k].lower;
+                int64_t upper = arrayType.dimensions[k].upper;
+
+                if (auto *lit = dynamic_cast<const IntLiteralExpr *>(indices[k].get())) {
+                    int64_t idxVal = lit->value;
+                    int64_t effectiveLower = (lower > 0) ? (lower - 1) : lower;
+                    if (idxVal < effectiveLower || idxVal > upper) {
+                        sink.Error("Array index " + std::to_string(idxVal) + " out of bounds for dimension " + std::to_string(k) + " (expected " +
+                                       std::to_string(lower) + " to " + std::to_string(upper) + ")",
+                                   lit->location);
+                    }
+                    std::string idxStr;
+                    if (lower > 0 && idxVal == 0) {
+                        idxStr = "0LL";
+                    } else if (lower > 0) {
+                        idxStr = std::to_string(idxVal - lower + 1) + "LL";
+                    } else {
+                        idxStr = std::to_string(idxVal - lower) + "LL";
+                    }
+                    result += "[static_cast<std::size_t>(" + idxStr + ")]";
+                } else {
+                    std::string idxStr = GenExpr(*indices[k]);
+                    if (lower != 0) {
+                        idxStr = "(" + idxStr + " - " + std::to_string(lower) + (lower > 0 ? "LL + 1LL" : "LL") + ")";
+                    }
+                    int64_t arraySize = upper - lower + 1;
+                    if (lower > 0) {
+                        arraySize += 1;
+                    }
+                    result += "[static_cast<std::size_t>(QBC::array_check(" + idxStr + ", " + std::to_string(arraySize) + "LL))]";
+                }
+            }
+            return result;
+        };
+
         const bool isFixed = arrayType.IsFixedArray();
 
         if (isFixed) {
-            // Fixed array: use nested bracket syntax
-            return genNestedIndex(arrVar, arrayType, idx.indices);
+            return genNestedIndex(arrVar, arrayType, indices);
         }
 
-        // Dynamic array: use runtime lb/sz companion variables.
-        // These are updated on every REDIM so index calculations stay correct across bound changes.
-
         if (ndim > 1) {
-            // Multi-dim: flat index using runtime sz vars for stride and lb vars for offset.
             std::string flat;
             for (std::size_t k = 0; k < ndim; ++k) {
                 std::string kk = std::to_string(k);
                 std::string idxK =
-                    "QBC::array_check(static_cast<int64_t>(" + GenExpr(*idx.indices[k]) + ") - " + arrVar + "__lb_" + kk + ", " + arrVar + "__sz_" + kk + ")";
-                // Stride = product of all subsequent sz vars
+                    "QBC::array_check(static_cast<int64_t>(" + GenExpr(*indices[k]) + ") - " + arrVar + "__lb_" + kk + ", " + arrVar + "__sz_" + kk + ")";
                 std::string stride;
                 for (std::size_t j = k + 1; j < ndim; ++j) {
                     std::string jj = std::to_string(j);
@@ -4826,8 +5576,7 @@ namespace QBC {
             return arrVar + "[static_cast<std::size_t>(" + flat + ")]";
         }
 
-        // Single dimension: subtract runtime lower bound.
-        std::string idxStr = "static_cast<int64_t>(" + GenExpr(*idx.indices[0]) + ") - " + arrVar + "__lb_0";
+        std::string idxStr = "static_cast<int64_t>(" + GenExpr(*indices[0]) + ") - " + arrVar + "__lb_0";
         return arrVar + "[static_cast<std::size_t>(QBC::array_check(" + idxStr + ", " + arrVar + "__sz_0))]";
     }
 
@@ -4866,7 +5615,8 @@ namespace QBC {
 
         if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
             if (Symbol *symbol = symbols.Lookup(call->name)) {
-                if (symbol->kind == SymbolKind::Array) {
+                bool isArray = (symbol->kind == SymbolKind::Array) || (symbol->type && symbol->type->IsArray());
+                if (isArray) {
                     return true;
                 }
             }
