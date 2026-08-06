@@ -13,9 +13,7 @@ namespace QBC {
             return;
 
         if (MainLoop::IsMainThread()) {
-            BeginTextureMode(GraphicsInternal::g_screenTarget);
-            DrawText(text, x, y, 16, GetQbcColor(color));
-            EndTextureMode();
+            ImageDrawText(&GraphicsInternal::GetImage(m_destHandle), text, x, y, 16, GetQbcColor(color));
         } else {
             std::string textCopy(text);
             MainLoop::RunOnMainThread([textCopy, x, y, color]() { Graphics::PrintText(textCopy.c_str(), x, y, color); });

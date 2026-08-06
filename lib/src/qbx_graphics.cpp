@@ -18,7 +18,20 @@ namespace QBC {
         std::vector<Image> g_images;
         std::vector<int32_t> g_imageModes;
         std::vector<Texture2D> g_textures;
-        RenderTexture2D g_screenTarget{};
+
+        Texture2D &GetTexture(int32_t handle) {
+            if (g_textures.size() < g_images.size()) {
+                g_textures.resize(g_images.size());
+            }
+            if (handle < 0 || handle >= static_cast<int32_t>(g_textures.size())) {
+                handle = 0;
+            }
+            Texture2D &tex = g_textures[handle];
+            if (tex.id == 0 && GetImage(handle).data != nullptr) {
+                tex = LoadTextureFromImage(GetImage(handle));
+            }
+            return tex;
+        }
 
     } // namespace GraphicsInternal
 
@@ -30,11 +43,10 @@ namespace QBC {
             SetConfigFlags(FLAG_WINDOW_RESIZABLE);
             InitWindow(640, 480, "QBX64");
             SetTargetFPS(60);
-            GraphicsInternal::g_screenTarget = LoadRenderTexture(640, 480);
 
-            BeginTextureMode(GraphicsInternal::g_screenTarget);
-            ClearBackground(BLACK);
-            EndTextureMode();
+            // Ensure a default screen image and its GPU texture exist.
+            GraphicsInternal::GetImage(0);
+            GraphicsInternal::GetTexture(0);
 
             m_active.store(true);
             m_destHandle = 0;
@@ -49,7 +61,12 @@ namespace QBC {
             return;
 
         if (MainLoop::IsMainThread()) {
-            UnloadRenderTexture(GraphicsInternal::g_screenTarget);
+            for (Texture2D &tex : GraphicsInternal::g_textures) {
+                if (tex.id != 0) {
+                    UnloadTexture(tex);
+                }
+            }
+            GraphicsInternal::g_textures.clear();
             for (Image &img : GraphicsInternal::g_images) {
                 if (img.data != nullptr) {
                     UnloadImage(img);

@@ -32,18 +32,24 @@ namespace QBC {
         extern std::vector<Image> g_images;
         extern std::vector<int32_t> g_imageModes;
         extern std::vector<Texture2D> g_textures;
-        extern RenderTexture2D g_screenTarget;
 
+        // Returns the CPU image for a handle, creating a default 640x480 black
+        // image at index 0 if the image store is empty.
         inline Image &GetImage(int32_t handle) {
             if (g_images.empty()) {
                 g_images.push_back(GenImageColor(640, 480, BLACK));
                 g_imageModes.push_back(32);
+                g_textures.emplace_back();
             }
             if (handle < 0 || handle >= static_cast<int32_t>(g_images.size())) {
                 return g_images[0];
             }
             return g_images[handle];
         }
+
+        // Returns the GPU texture for a handle, creating it from the CPU image
+        // on demand. Must be called on the main thread.
+        Texture2D &GetTexture(int32_t handle);
 
         inline int32_t GetMode(int32_t handle) {
             if (g_imageModes.empty()) {

@@ -9,7 +9,9 @@ Last updated: 2026-08-07
 - `make runtime`, `make compiler`, `make ide`, and `make all` succeed on Linux.
 - The runtime now uses a main-thread event loop (`QBC::MainLoop`). The generated `qbx_main` runs on a child thread; `main()` stays on the entry thread and processes a command queue so all Raylib window/graphics calls happen on the main thread.
 - `Graphics::Init`, `Graphics::Cleanup`, `Graphics::Present`, and `Graphics::PrintText` are marshaled to the main thread via `RunOnMainThread()`.
+- `Graphics::Present()` now uploads the active destination CPU `Image` to a GPU `Texture2D` and draws it, so `PSET`/`LINE`/`CIRCLE`/`PrintText` output should be visible in the window.
 - The `qbasic` legacy suite remains at 130/144 passes; the architecture change did not regress compile-only tests.
+- `paint/*` compile/run tests still pass; a simple `SCREEN 13` test program runs and exits cleanly.
 - `compile_tests` still has many pre-existing parser/graphics/network failures unrelated to the threading change.
 - `tests/qbasic_testcases/qb45com/action/arqanoid/arqanoid.bas` now compiles and produces a runnable executable.
 - `make test` still fails broadly; root cause is now language/runtime coverage gaps in the `qbasic` and `formatter` suites, plus a few unrelated `compile_tests` result mismatches.
@@ -34,6 +36,16 @@ Last updated: 2026-08-07
 - Scalar/array same-base-name and suffix-only distinctness verified against `og/qb64pe/qb64pe`: `DIM B` / `DIM B(63)` are distinct at all times, and `B = 0` after only `DIM B(63)` is an error under `OPTION _EXPLICIT` / `-e`. `DIM B%` / `DIM B&(63)` are always distinct. QBX64 behavior matches these results.
 - Generated C++ filenames now preserve the source `.bas` extension (`myapp.bas` -> `myapp.bas.cpp`); final executables still drop the extension (`myapp` / `myapp.exe`).
 - The project targets `-std=gnu++20`; generated code and compiler/runtime must not depend on C++23 features.
+
+## Recent Changes (CPU shadow buffer -> GPU present path)
+
+- `lib/src/qbx_graphics_internal.hpp`: removed the unused `g_screenTarget` `RenderTexture2D`; `g_textures` now tracks a parallel `std::vector<Texture2D>` for each `Image` handle.
+- `lib/src/qbx_graphics_internal.hpp` / `qbx_graphics.cpp`: added `GraphicsInternal::GetTexture(handle)` which resizes the texture store to match the image store and lazily `LoadTextureFromImage()` for a handle. `GetImage()` also initializes the placeholder texture for the default 640x480 screen image.
+- `lib/src/qbx_graphics.cpp`: `Graphics::Init()` now creates the default screen `Image` and its GPU texture on the main thread after opening the window. `Graphics::Cleanup()` unloads all GPU textures before closing.
+- `lib/src/qbx_present.cpp`: `Graphics::Present()` now uploads the active destination `Image` to its `Texture2D` via `UpdateTexture()` and draws it to the window with `DrawTextureRec()`.
+- `lib/src/qbx_printtext.cpp`: `Graphics::PrintText()` now renders text into the CPU `Image` with `ImageDrawText()` (CPU) instead of GPU `BeginTextureMode`/`DrawText`, so the text becomes part of the shadow buffer and is picked up by `Present()`.
+- `lib/src/qbx_newimage.cpp` / `qbx_freeimage.cpp`: keep `g_textures` in sync with `g_images` when images are created or freed; `FreeImage()` unloads the GPU texture on the main thread.
+- `paint/*` compile/run tests still pass; a simple `SCREEN 13` + `PSET` + `LINE` + `_DISPLAY` program runs and exits cleanly in the X11 environment.
 
 ## Recent Changes (main-thread runtime model)
 
@@ -89,7 +101,8 @@ Every BASIC statement or runtime function now has its own source file under `lib
 7. Triage remaining `qbasic` legacy compilation failures (dynamic array parameters vs fixed array callers, GET/PUT graphics, dotted variable names in `DIM`, source files with malformed string literals).
 8. Implement legacy SCREEN modes 0-13 support (text and CGA/EGA/VGA/MCGA graphics modes).
 9. Implement the real BASIC formatter or decide how to handle `formatter_tests`.
-10. Complete the graphics present path: upload the active destination CPU `Image` to a GPU `Texture2D` in `Graphics::Present()` so `PSET`/`LINE`/`CIRCLE` output is actually displayed, then handle input polling on the main thread for `_KEYHIT`/`_MOUSEX`/`INKEY$`.
+10. ~~Complete the graphics present path: upload the active destination CPU `Image` to a GPU `Texture2D` in `Graphics::Present()` so `PSET`/`LINE`/`CIRCLE` output is actually displayed.~~ — done.
+11. Poll input on the main thread and expose `INKEY$`, `_KEYHIT`, `_KEYDOWN`, `_MOUSEX`/`_MOUSEY`/`_MOUSEBUTTON` via shared state read by the child thread (`qbx_inkey.cpp`, `qbx_input.cpp`, `qbx_func__console.cpp`).
 
 ## Summary
 

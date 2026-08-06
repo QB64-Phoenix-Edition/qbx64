@@ -11,12 +11,17 @@ namespace QBC {
             return;
 
         if (MainLoop::IsMainThread()) {
+            Image &img = GraphicsInternal::GetImage(m_destHandle);
+            Texture2D &tex = GraphicsInternal::GetTexture(m_destHandle);
+            if (tex.id != 0 && img.data != nullptr) {
+                UpdateTexture(tex, img.data);
+            }
+
             BeginDrawing();
             ClearBackground(BLACK);
-            DrawTextureRec(GraphicsInternal::g_screenTarget.texture,
-                           {0, 0, static_cast<float>(GraphicsInternal::g_screenTarget.texture.width),
-                            static_cast<float>(-GraphicsInternal::g_screenTarget.texture.height)},
-                           {0, 0}, WHITE);
+            if (tex.id != 0) {
+                DrawTextureRec(tex, {0, 0, static_cast<float>(tex.width), static_cast<float>(-tex.height)}, {0, 0}, WHITE);
+            }
             EndDrawing();
         } else {
             MainLoop::RunOnMainThread([]() { Graphics::Present(); });

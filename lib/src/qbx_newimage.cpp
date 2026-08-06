@@ -14,6 +14,7 @@ namespace QBC {
         if (GraphicsInternal::g_images.empty()) {
             GraphicsInternal::g_images.push_back(GenImageColor(640, 480, BLACK));
             GraphicsInternal::g_imageModes.push_back(32);
+            GraphicsInternal::g_textures.emplace_back();
         }
 
         Image img = GenImageColor(w, h, BLACK);
@@ -23,6 +24,7 @@ namespace QBC {
         GraphicsInternal::g_images.push_back(img);
         int32_t mode = (bpp == 0) ? 32 : bpp;
         GraphicsInternal::g_imageModes.push_back(mode);
+        GraphicsInternal::g_textures.emplace_back();
         return static_cast<int32_t>(GraphicsInternal::g_images.size() - 1);
     }
 
