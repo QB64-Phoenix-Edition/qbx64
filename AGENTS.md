@@ -98,12 +98,14 @@ Supported switches include `-x`/`-c`, `-e`, `-w`, `-q`, `-m`, `-y`, `-k`, `-z`/`
 - The `Makefile` uses `wildcard lib/src/*.cpp`, so new `qbx_*.cpp` modules are compiled automatically.
 - Use Raylib for graphics, base64/codec, compression, and logging; standard C/C++20 for everything else.
 - Avoid OS-specific code and assembly in runtime modules.
+- **Threading model:** the generated BASIC program (`qbx_main`) runs on a child thread. The process entry thread owns the Raylib window/context and runs a `MainLoop` that processes a command queue. Any Raylib window/graphics call (`InitWindow`, `CloseWindow`, `BeginDrawing`, `EndDrawing`, etc.) is marshaled to the main thread via `QBC::MainLoop::RunOnMainThread()`. This matches GLFW/Raylib's single-thread requirement and lets `SCREEN`/`SYSTEM`/`_DISPLAY` work correctly on all platforms.
 
 Core subsystems:
 
 | File(s) | Responsibility |
 | --------- | ---------------- |
-| `qbx64.hpp` / `qbx64.cpp` | Core globals, `_MEM` block type, `DataStore` for `DATA`/`READ`/`RESTORE`. |
+| `qbx64.hpp` / `qbx64.cpp` | Core globals, `_MEM` block type, `DataStore` for `DATA`/`READ`/`RESTORE`, and the process `main()` that spawns `qbx_main` on a child thread. |
+| `qbx_mainloop.*` | Main-thread command queue and `RunOnMainThread()` dispatcher; Raylib window/graphics calls are routed through this. |
 | `qbx_console.*` | `PRINT`, `SPC`, `TAB`, `LOCATE`, `CLS`, `INPUT` scaffolding. |
 | `qbx_graphics.*` / per-method files | Raylib graphics: `SCREEN`, `CLS`, `PSET`, `LINE`, `CIRCLE`, `_DISPLAY`, `_NEWIMAGE`, etc. |
 | `qbx_math.hpp` | Math and type-conversion builtins (`SIN`, `COS`, `SQR`, `ABS`, `SGN`, `INT`, `CINT`, `CLNG`, etc.). |
@@ -274,6 +276,7 @@ Before implementing or changing language/compiler/runtime behavior:
 - Compiler pipeline and CLI are functional. `make compiler` and `make runtime` work.
 - `make ide` is passing — `./qbc src/qbx64.bas -o qbx64` compiles the IDE.
 - Runtime library is organized into per-function / per-statement `.cpp` modules.
+- **Main-thread graphics model is in place:** `qbx64.cpp` defines `main()`, which runs `qbx_main` on a child thread and keeps the Raylib window/context on the original main thread. `QBC::MainLoop::RunOnMainThread()` marshals `InitWindow`, `CloseWindow`, `BeginDrawing`/`EndDrawing`, and other window calls to the main thread, satisfying Raylib/GLFW's single-thread requirement.
 - The formatter is a passthrough and `formatter_tests` mostly fail.
 - `qbasic` legacy suite is now at 130/144 passes. Recent fixes resolved dynamic array parameter bounds (`std::span` signatures, multi-dimensional companion variables, BYREF temporaries, mangled-name array matching, and flat `std::span` generation for multi-dimensional fixed array callers) and a plain-text Ctrl-Z EOF fix for `gor64`, `nib64`, `ripples`, `shoot`, `arqanoid`, `3dsviewer`, `jpegmake`, `arcdemo`, and many other array-heavy or legacy programs. Remaining failures are 14, mostly parser/graphics-extension issues (`3d_model_viewer`, `simple_example`, `ssimpire`, `su2t`, `usersubs`, `rug`, `darpong`, `mooncr`, `animax`, `axgfx`, `djsok`, `mclock`, `mzupd2`, `temple`).
 - The project targets `-std=gnu++20`; generated code and the compiler/runtime must not depend on C++23 features.

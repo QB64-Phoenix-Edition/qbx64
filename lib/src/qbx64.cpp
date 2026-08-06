@@ -1,5 +1,9 @@
 #include "qbx64.hpp"
+#include "qbx_mainloop.hpp"
+
 #include "../raylib/include/raylib.h"
+
+#include <thread>
 
 namespace QBC {
     // DataStore implementation
@@ -19,16 +23,22 @@ namespace QBC {
     }
 } // namespace QBC
 
-#ifdef QBX64_BUILD_STANDALONE_MAIN
-extern "C" void qbx_init_globals();
 extern "C" void qbx_main();
 
 int main(int argc, char *argv[]) {
     QBC::__qbc_argc = argc;
     QBC::__qbc_argv = argv;
+
     SetTraceLogLevel(LOG_WARNING);
-    qbx_init_globals();
-    qbx_main();
+    QBC::MainLoop::Initialize();
+
+    std::thread programThread([]() {
+        qbx_main();
+        QBC::MainLoop::NotifyProgramFinished();
+    });
+
+    QBC::MainLoop::Run();
+    programThread.join();
+
     return 0;
 }
-#endif

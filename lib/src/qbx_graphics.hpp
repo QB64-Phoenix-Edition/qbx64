@@ -1,6 +1,7 @@
 #pragma once
 
 #include "qbx_string.hpp"
+#include <atomic>
 #include <cstdint>
 
 namespace QBC {
@@ -50,7 +51,7 @@ namespace QBC {
         static bool IsActive();
 
       private:
-        static bool m_active;
+        static std::atomic<bool> m_active;
         static int32_t m_destHandle;
         static int32_t m_sourceHandle;
         static float m_cursorX;

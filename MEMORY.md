@@ -7,6 +7,10 @@ Last updated: 2026-08-07
 ## Current Snapshot (agent audit)
 
 - `make runtime`, `make compiler`, `make ide`, and `make all` succeed on Linux.
+- The runtime now uses a main-thread event loop (`QBC::MainLoop`). The generated `qbx_main` runs on a child thread; `main()` stays on the entry thread and processes a command queue so all Raylib window/graphics calls happen on the main thread.
+- `Graphics::Init`, `Graphics::Cleanup`, `Graphics::Present`, and `Graphics::PrintText` are marshaled to the main thread via `RunOnMainThread()`.
+- The `qbasic` legacy suite remains at 130/144 passes; the architecture change did not regress compile-only tests.
+- `compile_tests` still has many pre-existing parser/graphics/network failures unrelated to the threading change.
 - `tests/qbasic_testcases/qb45com/action/arqanoid/arqanoid.bas` now compiles and produces a runnable executable.
 - `make test` still fails broadly; root cause is now language/runtime coverage gaps in the `qbasic` and `formatter` suites, plus a few unrelated `compile_tests` result mismatches.
 - `make test` compile-test categories that now pass in full: `basic`, `declare_library_header`, `environ`, `paint`, `midi`, `filesystem`, `single'quote'test`.
@@ -30,6 +34,16 @@ Last updated: 2026-08-07
 - Scalar/array same-base-name and suffix-only distinctness verified against `og/qb64pe/qb64pe`: `DIM B` / `DIM B(63)` are distinct at all times, and `B = 0` after only `DIM B(63)` is an error under `OPTION _EXPLICIT` / `-e`. `DIM B%` / `DIM B&(63)` are always distinct. QBX64 behavior matches these results.
 - Generated C++ filenames now preserve the source `.bas` extension (`myapp.bas` -> `myapp.bas.cpp`); final executables still drop the extension (`myapp` / `myapp.exe`).
 - The project targets `-std=gnu++20`; generated code and compiler/runtime must not depend on C++23 features.
+
+## Recent Changes (main-thread runtime model)
+
+- `src/compiler/code_generator.hpp`: the compiler now emits `extern "C" void qbx_main()` instead of `int main()`, and `EmitEpilogue()` emits `return;` before the resume-dispatch switch so `qbx_main` returns cleanly.
+- `lib/src/qbx64.cpp`: the runtime now provides the process `main()`. It initializes `QBC::MainLoop`, spawns `qbx_main` on a child thread, and runs the main-thread command/event loop.
+- `lib/src/qbx_mainloop.hpp` / `qbx_mainloop.cpp`: new `QBC::MainLoop` class with a condition-variable-backed command queue and `RunOnMainThread()` helper. Calls from the child thread block until the main thread executes the callback.
+- `lib/src/qbx_graphics.cpp`, `qbx_present.cpp`, `qbx_printtext.cpp`, `qbx_end.cpp`: `Graphics::Init`, `Graphics::Cleanup`, `Graphics::Present`, `Graphics::PrintText`, and `sub_end`'s window-close loop are now marshaled to the main thread, satisfying Raylib/GLFW's requirement that window and GL calls happen on the thread that called `InitWindow`.
+- `lib/src/qbx_graphics.hpp` / `qbx_graphics.cpp`: `Graphics::m_active` is now `std::atomic<bool>` so the child thread can safely query graphics state while the main thread changes it.
+- `make runtime`, `make compiler`, `make ide`, and `make all` continue to pass with no warnings.
+- `qbasic` legacy suite remains at 130/144 passes; `environ/set_environ` and `paint/*` runtime/compile tests still pass.
 
 ## Recent Changes (multi-dimensional fixed-array callers to `std::span` and dynamic array parameter bounds)
 
@@ -75,6 +89,7 @@ Every BASIC statement or runtime function now has its own source file under `lib
 7. Triage remaining `qbasic` legacy compilation failures (dynamic array parameters vs fixed array callers, GET/PUT graphics, dotted variable names in `DIM`, source files with malformed string literals).
 8. Implement legacy SCREEN modes 0-13 support (text and CGA/EGA/VGA/MCGA graphics modes).
 9. Implement the real BASIC formatter or decide how to handle `formatter_tests`.
+10. Complete the graphics present path: upload the active destination CPU `Image` to a GPU `Texture2D` in `Graphics::Present()` so `PSET`/`LINE`/`CIRCLE` output is actually displayed, then handle input polling on the main thread for `_KEYHIT`/`_MOUSEX`/`INKEY$`.
 
 ## Summary
 

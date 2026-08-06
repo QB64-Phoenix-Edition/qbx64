@@ -908,7 +908,7 @@ namespace QBC {
     }
 
     inline void CodeGenerator::EmitMainWrapper() {
-        EmitLine("int main() {");
+        EmitLine("extern \"C\" void qbx_main() {");
         ++indentLevel;
         stmtIdCounter = 0;
         EmitLine("int32_t __qbc_resume_stmt = 0;");
@@ -918,7 +918,7 @@ namespace QBC {
 
     inline void CodeGenerator::EmitEpilogue() {
         EmitLine("__qbc_stmt_" + std::to_string(stmtIdCounter + 1) + ": ;");
-        EmitLine("return 0;");
+        EmitLine("return;");
         EmitResumeDispatch(stmtIdCounter + 1);
         --indentLevel;
         EmitLine("}");
