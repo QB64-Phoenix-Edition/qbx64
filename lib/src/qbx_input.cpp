@@ -16,7 +16,7 @@ namespace QBC {
         return DString(line);
     }
 
-    DString func_input_string(int32_t count, int32_t fileNum) {
+    DString Console::InputString(int32_t count, int32_t fileNum) {
         (void)fileNum;
         if (count <= 0) {
             return DString("");

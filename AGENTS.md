@@ -106,16 +106,19 @@ Core subsystems:
 | --------- | ---------------- |
 | `qbx64.hpp` / `qbx64.cpp` | Core globals, `_MEM` block type, `DataStore` for `DATA`/`READ`/`RESTORE`, and the process `main()` that spawns `qbx_main` on a child thread. |
 | `qbx_mainloop.*` | Main-thread command queue and `RunOnMainThread()` dispatcher; Raylib window/graphics calls are routed through this. |
-| `qbx_input_state.*` | Main-thread input polling (`InputState`) and `INKEY$`/`_KEYHIT`/`_MOUSEX`/`_KEYDOWN` runtime wrappers. |
-| `qbx_console.*` | `PRINT`, `SPC`, `TAB`, `LOCATE`, `CLS`, `INPUT` scaffolding. |
+| `qbx_input_state.*` | `QBC::InputState` polled input and `QBC::Input` wrappers (`MouseX`, `KeyHit`, `Inkey`, etc.). |
 | `qbx_graphics.*` / per-method files | Raylib graphics: `SCREEN`, `CLS`, `PSET`, `LINE`, `CIRCLE`, `_DISPLAY`, `_NEWIMAGE`, etc. |
-| `qbx_math.hpp` | Math and type-conversion builtins (`SIN`, `COS`, `SQR`, `ABS`, `SGN`, `INT`, `CINT`, `CLNG`, etc.). |
-| `qbx_string.*` | `DString`, `STRING$`, `SPACE$`, `INSTR`, `SPC`, `print_using*`. |
-| `qbx_error.hpp` | Error number definitions and `SetError` helpers. |
-| `qbx_memory.hpp` | `_MEM` helpers and memory scratch helpers. |
-| `qbx_filesystem.*` | `CHDIR`, `MKDIR`, `RMDIR`, `NAME`, `_FILEEXISTS`, `_DIREXISTS`. |
-| `qbx_codec.*` | Tokenized and binary BASIC source decoding. |
-| `qbx_legacy.*` / `qbx_system.*` | Legacy `func__*` stubs and OS-level helpers. |
+| `qbx_math.hpp` | `QBC::Math` builtins (`Sin`, `Cos`, `Sqrt`, `Abs`, `Sgn`, `Int`, `CInt`, `CLng`, etc.). |
+| `qbx_string.*` / `qbx_format.hpp` | `QBC::DString`, `QBC::String` (`Space`, `Chr`, `Asc`, `Compare`), `QBC::Format` (`PrintUsing*`). |
+| `qbx_clock.hpp` | `QBC::Clock` (`Date`, `Time`, `Timer`). |
+| `qbx_error.hpp` | `QBC::Error` numbers and singleton error state (`Raise`, `Number`, `Line`, `Message`, etc.). |
+| `qbx_input_state.hpp` | `QBC::InputState` polled input and `QBC::Input` wrappers (`MouseX`, `KeyHit`, `Inkey`, etc.). |
+| `qbx_console.*` | `QBC::Console` text output, `CLS`, `LOCATE`, `INPUT`. |
+| `qbx_memory.hpp` / `qbx_array.hpp` | `QBC::Memory` (`_MEM`) and `QBC::Array` helpers. |
+| `qbx_filesystem.*` | `QBC::FileSystem` (`ChangeDirectory`, `Open`, `Close`, `Put`, `FreeFile`, etc.). |
+| `qbx_system.*` | `QBC::System` (`End`, `Command`, `CurrentDirectory`, `StartDirectory`, `OperatingSystem`, `GetEnv`, `SetEnv`). |
+| `qbx_codec.*` | `QBC::Codec` (base64, deflate/inflate). |
+| `qbx_midi.*` | `QBC::Audio` (`_SNDOPEN`, `_MIDISOUNDBANK`). |
 
 ## IDE Architecture
 
@@ -211,7 +214,7 @@ This disambiguates variables like `i%`, `i&`, `i$` in the same scope.
 ### Tooling
 
 - Follow `.clang-tidy` and `.clang-format` at the repository root.
-- `.clang-tidy` exempts generated-style functions matching `^(QBC_.*|qbx_.*|func_.*|sub_.*)$` and `constexpr` functions matching `^(func_.*|sub_.*)$` from CamelCase rules.
+- `.clang-tidy` exempts C-API functions matching `^(QBC_.*)$` from CamelCase rules; runtime builtins and internal helpers now follow the `QBC::<Namespace>::CamelCase()` / `QBC::<Class>::Method()` convention.
 - Run `make format-cpp` after C++ changes and `make format-basic` after BASIC changes.
 
 ### BASIC Conventions
@@ -280,6 +283,7 @@ Before implementing or changing language/compiler/runtime behavior:
 - **Main-thread graphics model is in place:** `qbx64.cpp` defines `main()`, which runs `qbx_main` on a child thread and keeps the Raylib window/context on the original main thread. `QBC::MainLoop::RunOnMainThread()` marshals `InitWindow`, `CloseWindow`, `BeginDrawing`/`EndDrawing`, and other window calls to the main thread, satisfying Raylib/GLFW's single-thread requirement.
 - **CPU shadow buffer -> GPU present path is in place:** `Graphics::Present()` uploads the active destination `Image` to a `Texture2D` and draws it; `Graphics::PrintText()` now renders into the CPU `Image` with `ImageDrawText()`. `PSET`/`LINE`/`CIRCLE`/`PrintText` output should now be visible.
 - **Main-thread input polling is in place:** `QBC::InputState` is polled by the main loop and `INKEY$`, `_KEYHIT`, `_KEYDOWN`, `_MOUSEX`, `_MOUSEY`, `_MOUSEBUTTON`, and `_MOUSEWHEEL` are wired to the polled state.
+- `rotations/test` and `colors/test` (including `colors/color_with_dest`) now pass after fixes to `_ROL`/`_ROR`, `_BIN$`, `_RGB32`/`_RGBA32`/`_HSB32`/`_HSBA32`/`_HUE32`/`_SATURATION32`/`_BRIGHTNESS32`, unsigned integer literal constant evaluation, `COLOR` omitted-argument parsing, and `_DEST`/`_SOURCE` function codegen.
 - The formatter is a passthrough and `formatter_tests` mostly fail.
 - `qbasic` legacy suite is now at 130/144 passes. Recent fixes resolved dynamic array parameter bounds (`std::span` signatures, multi-dimensional companion variables, BYREF temporaries, mangled-name array matching, and flat `std::span` generation for multi-dimensional fixed array callers) and a plain-text Ctrl-Z EOF fix for `gor64`, `nib64`, `ripples`, `shoot`, `arqanoid`, `3dsviewer`, `jpegmake`, `arcdemo`, and many other array-heavy or legacy programs. Remaining failures are 14, mostly parser/graphics-extension issues (`3d_model_viewer`, `simple_example`, `ssimpire`, `su2t`, `usersubs`, `rug`, `darpong`, `mooncr`, `animax`, `axgfx`, `djsok`, `mclock`, `mzupd2`, `temple`).
 - The project targets `-std=gnu++20`; generated code and the compiler/runtime must not depend on C++23 features.

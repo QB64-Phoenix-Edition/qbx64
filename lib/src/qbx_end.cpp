@@ -7,19 +7,21 @@
 #include <cstdlib>
 
 namespace QBC {
+    namespace System {
 
-    void sub_end() {
-        if (Graphics::IsActive()) {
-            MainLoop::RunOnMainThread([]() {
-                TraceLog(LOG_INFO, "Runtime: sub_end waiting for window close...");
-                while (!WindowShouldClose()) {
-                    Graphics::Present();
-                }
-                Graphics::Cleanup();
-            });
+        void End() {
+            if (Graphics::IsActive()) {
+                MainLoop::RunOnMainThread([]() {
+                    TraceLog(LOG_INFO, "Runtime: System::End waiting for window close...");
+                    while (!WindowShouldClose()) {
+                        Graphics::Present();
+                    }
+                    Graphics::Cleanup();
+                });
+            }
+            MainLoop::NotifyProgramFinished();
+            std::exit(0);
         }
-        MainLoop::NotifyProgramFinished();
-        std::exit(0);
-    }
 
+    } // namespace System
 } // namespace QBC

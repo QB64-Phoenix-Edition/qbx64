@@ -1,6 +1,7 @@
 #pragma once
 
 #include "qbx_string.hpp"
+
 #include <atomic>
 #include <cstdint>
 
@@ -33,7 +34,17 @@ namespace QBC {
         static int32_t Point(int32_t x, int32_t y);
 
         // Color
-        static uint32_t RGB32(int32_t r, int32_t g, int32_t b, int32_t a = 255);
+        static uint32_t RGB(int32_t r, int32_t g, int32_t b, int32_t a = 255);
+        static uint32_t RGBA(int32_t r, int32_t g, int32_t b, int32_t a, int32_t imageHandle = 0);
+        static uint32_t HSB(int32_t hue, int32_t saturation, int32_t brightness, int32_t alpha = 255);
+        static uint32_t HSBA(int32_t hue, int32_t saturation, int32_t brightness, int32_t alpha, int32_t imageHandle = 0);
+        static int32_t Red(uint32_t color, int32_t imageHandle = 0);
+        static int32_t Green(uint32_t color, int32_t imageHandle = 0);
+        static int32_t Blue(uint32_t color, int32_t imageHandle = 0);
+        static int32_t Alpha(uint32_t color, int32_t imageHandle = 0);
+        static int32_t Hue(uint32_t color, int32_t imageHandle = 0);
+        static int32_t Saturation(uint32_t color, int32_t imageHandle = 0);
+        static int32_t Brightness(uint32_t color, int32_t imageHandle = 0);
 
         // State
         static int32_t GetWidth(int32_t handle = -1);

@@ -405,87 +405,158 @@ namespace QBC {
         Error(Error &&) = delete;
         Error &operator=(Error &&) = delete;
 
-        void SetCode(Code code = Code::IllegalFunctionCall) noexcept {
-            newError = code;
-            occurred = code;
+        static void SetCode(Code code = Code::IllegalFunctionCall) noexcept {
+            Error &error = Instance();
+            error.newError = code;
+            error.occurred = code;
         }
 
-        [[nodiscard]] Code GetCode() const noexcept {
-            if (isHandling != 0 && err != Code::NoError) {
-                return err;
+        [[nodiscard]] static Code GetCode() noexcept {
+            Error &error = Instance();
+            if (error.isHandling != 0 && error.err != Code::NoError) {
+                return error.err;
             }
-            if (newError != Code::NoError) {
-                return newError;
+            if (error.newError != Code::NoError) {
+                return error.newError;
             }
-            return occurred;
+            return error.occurred;
         }
 
-        [[nodiscard]] bool IsPending() const noexcept {
-            return newError != Code::NoError;
+        [[nodiscard]] static bool IsPending() noexcept {
+            return Instance().newError != Code::NoError;
         }
 
-        void ClearPending() noexcept {
-            newError = Code::NoError;
+        static void ClearPending() noexcept {
+            Instance().newError = Code::NoError;
         }
 
-        void SetLineInfo(int32_t sourceLine, const char *includedFile, const char *mainFile) {
-            errorLine = sourceLine;
-            includeErrorLine = sourceLine;
-            includeErrorFile = (includedFile != nullptr) ? DString(includedFile) : DString("");
-            errorFile = (mainFile != nullptr) ? DString(mainFile) : DString("");
+        static void SetLineInfo(int32_t sourceLine, const char *includedFile, const char *mainFile) {
+            Error &error = Instance();
+            error.errorLine = sourceLine;
+            error.includeErrorLine = sourceLine;
+            error.includeErrorFile = (includedFile != nullptr) ? DString(includedFile) : DString("");
+            error.errorFile = (mainFile != nullptr) ? DString(mainFile) : DString("");
         }
 
-        [[nodiscard]] int32_t GetErrorLine() const noexcept {
-            return errorLine;
+        [[nodiscard]] static int32_t GetErrorLine() noexcept {
+            return Instance().errorLine;
         }
 
-        [[nodiscard]] int32_t GetIncludedErrorLine() const noexcept {
-            return includeErrorLine;
+        [[nodiscard]] static int32_t GetIncludedErrorLine() noexcept {
+            return Instance().includeErrorLine;
         }
 
-        [[nodiscard]] DString GetErrorFile() const {
-            return errorFile;
+        [[nodiscard]] static DString GetErrorFile() {
+            return Instance().errorFile;
         }
 
-        [[nodiscard]] DString GetIncludedErrorFile() const {
-            return includeErrorFile;
+        [[nodiscard]] static DString GetIncludedErrorFile() {
+            return Instance().includeErrorFile;
         }
 
-        [[nodiscard]] DString GetMessage() const {
-            return {Error::GetMessage(static_cast<Error::Code>(GetCode()))};
+        [[nodiscard]] static DString GetMessage() {
+            return {GetMessage(static_cast<Code>(GetCode()))};
         }
 
-        [[nodiscard]] Code &NewError() noexcept {
-            return newError;
+        [[nodiscard]] static int32_t GetErr() noexcept {
+            return static_cast<int32_t>(Instance().err);
         }
 
-        [[nodiscard]] Code &ErrorOccurred() noexcept {
-            return occurred;
+        static void SetErr(int32_t code) noexcept {
+            Instance().err = static_cast<Code>(code);
         }
 
-        int32_t &IsHandling() noexcept {
-            return isHandling;
+        static void SetHandling(bool handling) noexcept {
+            Instance().isHandling = handling ? 1 : 0;
         }
 
-        [[nodiscard]] Code &Err() noexcept {
-            return err;
+        [[nodiscard]] static bool IsHandling() noexcept {
+            return Instance().isHandling != 0;
         }
 
-        [[nodiscard]] int32_t &Retry() noexcept {
-            return retry;
+        [[nodiscard]] static int32_t GetGotoLine() noexcept {
+            return Instance().gotoLine;
         }
 
-        [[nodiscard]] int32_t &GotoLine() noexcept {
-            return gotoLine;
+        static void SetGotoLine(int32_t line) noexcept {
+            Instance().gotoLine = line;
         }
 
-        [[nodiscard]] int32_t GetGotoLine() const noexcept {
-            return gotoLine;
+        static int32_t ConsumePending() noexcept {
+            Error &error = Instance();
+            auto code = static_cast<int32_t>(error.newError);
+            error.newError = Code::NoError;
+            return code;
         }
 
-        [[nodiscard]] std::stack<int32_t> &HandlerHistory() noexcept {
-            return handlerHistory;
+        static void SetPending(int32_t code) noexcept {
+            Instance().newError = static_cast<Code>(code);
         }
+
+        static void PushHandlerHistory(int32_t handlerId) {
+            Instance().handlerHistory.push(handlerId);
+        }
+
+        [[nodiscard]] static bool HasHandlerHistory() noexcept {
+            return !Instance().handlerHistory.empty();
+        }
+
+        [[nodiscard]] static int32_t PeekHandlerHistory() noexcept {
+            if (Instance().handlerHistory.empty()) {
+                return 0;
+            }
+            return Instance().handlerHistory.top();
+        }
+
+        static bool PopHandlerHistory(int32_t &handlerId) noexcept {
+            if (Instance().handlerHistory.empty()) {
+                return false;
+            }
+            handlerId = Instance().handlerHistory.top();
+            Instance().handlerHistory.pop();
+            return true;
+        }
+
+        static void ClearHandlerHistory() noexcept {
+            while (!Instance().handlerHistory.empty()) {
+                Instance().handlerHistory.pop();
+            }
+        }
+
+        // BASIC-language builtins.
+        static void Raise(int32_t code = static_cast<int32_t>(Code::IllegalFunctionCall)) noexcept {
+            SetCode(static_cast<Code>(code));
+        }
+
+        [[nodiscard]] static int32_t Number() noexcept {
+            return static_cast<int32_t>(GetCode());
+        }
+
+        [[nodiscard]] static int32_t Line() noexcept {
+            return GetErrorLine();
+        }
+
+        [[nodiscard]] static DString File() {
+            return GetErrorFile();
+        }
+
+        [[nodiscard]] static int32_t IncludedLine() noexcept {
+            return GetIncludedErrorLine();
+        }
+
+        [[nodiscard]] static DString IncludedFile() {
+            return GetIncludedErrorFile();
+        }
+
+        [[nodiscard]] static DString Message() noexcept(noexcept(GetMessage())) {
+            return GetMessage();
+        }
+
+        [[nodiscard]] static DString Message(int32_t code) {
+            return {GetMessage(static_cast<Code>(code))};
+        }
+
+        [[noreturn]] static void AbortUnhandled();
 
       private:
         /// @brief Private constructor (use Instance() to access).
@@ -504,115 +575,6 @@ namespace QBC {
         std::stack<int32_t> handlerHistory;
     };
 
-    inline int32_t Error_GetGotoLine() noexcept {
-        return Error::Instance().GetGotoLine();
-    }
-
-    inline int32_t Error_GetCode() noexcept {
-        return static_cast<int32_t>(Error::Instance().GetCode());
-    }
-
-    inline void Error_SetCode(int32_t code) noexcept {
-        Error::Instance().SetCode(static_cast<Error::Code>(code));
-    }
-
-    inline void Error_SetGotoLine(int32_t line) noexcept {
-        Error::Instance().GotoLine() = line;
-    }
-
-    inline bool Error_IsHandling() noexcept {
-        return Error::Instance().IsHandling() != 0;
-    }
-
-    inline void Error_SetHandling(bool handling) noexcept {
-        Error::Instance().IsHandling() = handling ? 1 : 0;
-    }
-
-    inline int32_t Error_GetErr() noexcept {
-        return static_cast<int32_t>(Error::Instance().Err());
-    }
-
-    inline void Error_SetErr(int32_t code) noexcept {
-        Error::Instance().Err() = static_cast<Error::Code>(code);
-    }
-
-    inline int32_t Error_ConsumePending() noexcept {
-        Error &error = Error::Instance();
-        auto code = static_cast<int32_t>(error.NewError());
-        error.NewError() = Error::Code::NoError;
-        return code;
-    }
-
-    inline void Error_SetPending(int32_t code) noexcept {
-        Error::Instance().NewError() = static_cast<Error::Code>(code);
-    }
-
-    inline void Error_PushHandlerHistory(int32_t handlerId) {
-        Error::Instance().HandlerHistory().push(handlerId);
-    }
-
-    inline bool Error_HasHandlerHistory() noexcept {
-        return !Error::Instance().HandlerHistory().empty();
-    }
-
-    inline int32_t Error_PeekHandlerHistory() noexcept {
-        if (Error::Instance().HandlerHistory().empty()) {
-            return 0;
-        }
-
-        return Error::Instance().HandlerHistory().top();
-    }
-
-    inline bool Error_PopHandlerHistory(int32_t &handlerId) noexcept {
-        if (Error::Instance().HandlerHistory().empty()) {
-            return false;
-        }
-
-        handlerId = Error::Instance().HandlerHistory().top();
-        Error::Instance().HandlerHistory().pop();
-        return true;
-    }
-
-    inline void Error_ClearHandlerHistory() noexcept {
-        while (!Error::Instance().HandlerHistory().empty()) {
-            Error::Instance().HandlerHistory().pop();
-        }
-    }
-
-    inline bool Error_IsPending() noexcept {
-        return Error::Instance().IsPending();
-    }
-
-    inline void Error_SetLineInfo(int32_t sourceLine, const char *includedSourceFile, const char *mainSourceFile) {
-        Error::Instance().SetLineInfo(sourceLine, includedSourceFile, mainSourceFile);
-    }
-
-    inline int32_t Error_GetErrorLine() noexcept {
-        return Error::Instance().GetErrorLine();
-    }
-
-    inline DString Error_GetErrorFile() {
-        return Error::Instance().GetErrorFile();
-    }
-
-    inline int32_t Error_GetIncludedErrorLine() noexcept {
-        return Error::Instance().GetIncludedErrorLine();
-    }
-
-    inline DString Error_GetIncludedErrorFile() {
-        return Error::Instance().GetIncludedErrorFile();
-    }
-
-    inline DString Error_GetMessage() {
-        return Error::Instance().GetMessage();
-    }
-
-    inline DString Error_GetMessage(int32_t code) {
-        return {Error::GetMessage(static_cast<Error::Code>(code))};
-    }
-
-    [[noreturn]] void Error_AbortUnhandled();
-
     /// @brief RAII guard used by ON _LOCAL ERROR codegen.
     /// Saves the active error handler ID on construction; restores it on destruction (procedure exit).
     /// This implements the PDS 7.1 "local error handler" scoping rule: the handler is automatically
@@ -620,12 +582,12 @@ namespace QBC {
     struct LocalErrorScope final {
         int32_t savedHandler;
 
-        LocalErrorScope() noexcept : savedHandler(Error_GetGotoLine()) {}
+        LocalErrorScope() noexcept : savedHandler(Error::GetGotoLine()) {}
 
         explicit LocalErrorScope(int32_t h) noexcept : savedHandler(h) {}
 
         ~LocalErrorScope() noexcept {
-            Error_SetGotoLine(savedHandler);
+            Error::SetGotoLine(savedHandler);
         }
 
         // Non-copyable, non-movable — tied to the stack frame.
@@ -634,50 +596,6 @@ namespace QBC {
         LocalErrorScope(LocalErrorScope &&) = delete;
         LocalErrorScope &operator=(LocalErrorScope &&) = delete;
     };
-
-    inline void sub_error(int32_t code) {
-        Error_SetCode(code);
-    }
-
-    inline int32_t func_err() noexcept {
-        return Error_GetCode();
-    }
-
-    inline int32_t func_erl() noexcept {
-        return Error_GetErrorLine();
-    }
-
-    inline int32_t func__errorline() noexcept {
-        return Error_GetErrorLine();
-    }
-
-    inline DString func__errorfile() {
-        return Error_GetErrorFile();
-    }
-
-    inline int32_t func__inclerrorline() noexcept {
-        return Error_GetIncludedErrorLine();
-    }
-
-    inline DString func__inclerrorfile() {
-        return Error_GetIncludedErrorFile();
-    }
-
-    inline DString func__errormessage() {
-        return Error_GetMessage();
-    }
-
-    inline DString func__errormessage(int32_t code) {
-        return Error_GetMessage(code);
-    }
-
-    inline DString func__error() {
-        return Error_GetMessage();
-    }
-
-    inline DString func__error(int32_t code) {
-        return Error_GetMessage(code);
-    }
 
     // Indirect goto is emitted directly into the generated C++ function body
     // so the target label belongs to the same stack frame.  This is the

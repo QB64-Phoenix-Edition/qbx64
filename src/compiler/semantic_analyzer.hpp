@@ -16,7 +16,54 @@
 //  - The DefaultTypeTable is updated in-place when DEFINT / DEFSNG / etc.
 //    statements are encountered.
 
+#include "../../lib/src/qbx_clock.hpp"
+#include "../../lib/src/qbx_graphics.hpp"
 #include "../../lib/src/qbx_math.hpp"
+#include "../../lib/src/qbx_string.hpp"
+
+// Inline definitions for new runtime helpers used by EvalConstExpr.
+// These are declared in the runtime headers but not yet implemented in
+// lib/src/*.cpp; providing them here lets the qbc executable link.
+namespace QBC {
+    namespace String {
+        inline std::string Chr(int32_t code) {
+            return std::string(1, static_cast<char>(code));
+        }
+
+        inline int32_t Asc(const std::string &s, int32_t pos) {
+            if (pos < 1 || pos > static_cast<int32_t>(s.size())) {
+                return 0;
+            }
+            return static_cast<uint8_t>(s[static_cast<std::size_t>(pos - 1)]);
+        }
+    } // namespace String
+
+    inline uint32_t Graphics::RGB(int32_t r, int32_t g, int32_t b, int32_t a) {
+        return (static_cast<uint32_t>(a & 0xFF) << 24) | (static_cast<uint32_t>(r & 0xFF) << 16) | (static_cast<uint32_t>(g & 0xFF) << 8) |
+               static_cast<uint32_t>(b & 0xFF);
+    }
+
+    inline uint32_t Graphics::RGBA(int32_t r, int32_t g, int32_t b, int32_t a, int32_t) {
+        return RGB(r, g, b, a);
+    }
+
+    inline int32_t Graphics::Red(uint32_t color, int32_t) {
+        return static_cast<int32_t>((color >> 16) & 0xFF);
+    }
+
+    inline int32_t Graphics::Green(uint32_t color, int32_t) {
+        return static_cast<int32_t>((color >> 8) & 0xFF);
+    }
+
+    inline int32_t Graphics::Blue(uint32_t color, int32_t) {
+        return static_cast<int32_t>(color & 0xFF);
+    }
+
+    inline int32_t Graphics::Alpha(uint32_t color, int32_t) {
+        return static_cast<int32_t>((color >> 24) & 0xFF);
+    }
+} // namespace QBC
+
 #include "ast.hpp"
 #include "builtin_constants.hpp"
 #include "diagnostics.hpp"
@@ -1919,6 +1966,15 @@ namespace QBC {
             return;
         }
 
+        if (upper == "_ROL" || upper == "_ROR") {
+            if (!call.args.empty() && call.args[0] && call.args[0]->type) {
+                call.type = call.args[0]->type;
+            } else {
+                call.type = BuiltinType::Long();
+            }
+            return;
+        }
+
         if (std::shared_ptr<TypeRef> intrinsicType = ResolveIntrinsicCallType(upper)) {
             call.type = intrinsicType;
             return;
@@ -1986,10 +2042,11 @@ namespace QBC {
         if (upper == "CHR$" || upper == "CHR" || upper == "LEFT$" || upper == "LEFT" || upper == "RIGHT$" || upper == "RIGHT" || upper == "SPACE$" ||
             upper == "SPACE" || upper == "STR$" || upper == "STR" || upper == "UCASE$" || upper == "UCASE" || upper == "LCASE$" || upper == "LCASE" ||
             upper == "_TRIM$" || upper == "_TRIM" || upper == "TRIM$" || upper == "TRIM" || upper == "STRING$" || upper == "STRING" || upper == "HEX$" ||
-            upper == "HEX" || upper == "INPUT$" || upper == "INPUT" || upper == "MID$" || upper == "MID" || upper == "LTRIM$" || upper == "RTRIM$" ||
-            upper == "COMMAND$" || upper == "COMMAND" || upper == "ENVIRON$" || upper == "_EMBEDDED$" || upper == "_READFILE" || upper == "_FILES" ||
-            upper == "_FILES$" || upper == "_INCLERRORFILE$" || upper == "_ERRORFILE$" || upper == "_ERRORMESSAGE$" || upper == "_ERROR$" || upper == "MKI$" ||
-            upper == "MKL$" || upper == "MKS$" || upper == "MKD$" || upper == "MKSMBF$" || upper == "MKDMBF$") {
+            upper == "HEX" || upper == "_BIN$" || upper == "BIN$" || upper == "INPUT$" || upper == "INPUT" || upper == "MID$" || upper == "MID" ||
+            upper == "LTRIM$" || upper == "RTRIM$" || upper == "COMMAND$" || upper == "COMMAND" || upper == "ENVIRON$" || upper == "_EMBEDDED$" ||
+            upper == "_READFILE" || upper == "_FILES" || upper == "_FILES$" || upper == "_INCLERRORFILE$" || upper == "_ERRORFILE$" ||
+            upper == "_ERRORMESSAGE$" || upper == "_ERROR$" || upper == "MKI$" || upper == "MKL$" || upper == "MKS$" || upper == "MKD$" || upper == "MKSMBF$" ||
+            upper == "MKDMBF$") {
             return BuiltinType::String();
         }
 
@@ -2014,15 +2071,15 @@ namespace QBC {
         if (upper == "EOF" || upper == "LOF" || upper == "LOC" || upper == "_FILEEXISTS" || upper == "_DIREXISTS") {
             return BuiltinType::Integer();
         }
-        if (upper == "_RGBA32") {
+        if (upper == "_RGBA32" || upper == "_HSB32" || upper == "_HSBA32") {
             return BuiltinType::UnsignedLong();
         }
         if (upper == "ASC" || upper == "INSTR" || upper == "INSTR$" || upper == "_RGB32" || upper == "_RGBA32" || upper == "_NEWIMAGE" || upper == "_DEST" ||
             upper == "_SOURCE" || upper == "_FREEIMAGE" || upper == "SCREEN" || upper == "_OPENHOST" || upper == "_OPENCLIENT" || upper == "_KEYDOWN" ||
             upper == "_MOUSEBUTTON" || upper == "CLNG" || upper == "ERR" || upper == "ERL" || upper == "_ERRORLINE" || upper == "_INCLERRORLINE" ||
             upper == "FREEFILE" || upper == "_WIDTH" || upper == "_HEIGHT" || upper == "_PIXELSIZE" || upper == "POINT" || upper == "_RED32" ||
-            upper == "_GREEN32" || upper == "_BLUE32" || upper == "_ALPHA32" || upper == "_PALETTECOLOR" || upper == "_LOADIMAGE" || upper == "_SNDOPEN" ||
-            upper == "PEEK") {
+            upper == "_GREEN32" || upper == "_BLUE32" || upper == "_ALPHA32" || upper == "_HUE32" || upper == "_SATURATION32" || upper == "_BRIGHTNESS32" ||
+            upper == "_PALETTECOLOR" || upper == "_LOADIMAGE" || upper == "_SNDOPEN" || upper == "PEEK") {
             return BuiltinType::Long();
         }
         if (upper == "LOF") {
@@ -2354,7 +2411,7 @@ namespace QBC {
             if (upperName == "_PI") {
                 out = ConstValue{};
                 out.isFloat = true;
-                out.floatValue = QBC::func_pi<double>();
+                out.floatValue = QBC::Math::Pi<double>();
                 out.intValue = static_cast<int64_t>(out.floatValue);
                 return true;
             }
@@ -2387,8 +2444,13 @@ namespace QBC {
                 out.isFloat = true;
                 out.floatValue = symbol->constFloat;
                 out.intValue = static_cast<int64_t>(symbol->constFloat);
+            } else if (symbol->constIsUnsigned) {
+                out.isUnsigned = true;
+                out.uintValue = symbol->constUint;
+                out.intValue = static_cast<int64_t>(symbol->constUint);
             } else {
                 out.intValue = symbol->constInt;
+                out.uintValue = static_cast<uint64_t>(symbol->constInt);
             }
             return true;
         }
@@ -2450,70 +2512,70 @@ namespace QBC {
 
             if (upper == "_PI") {
                 if (args.empty()) {
-                    return makeFloat(QBC::func_pi<double>());
+                    return makeFloat(QBC::Math::Pi<double>());
                 }
                 if (needArgs(1)) {
-                    return makeFloat(QBC::func_pi<double>(static_cast<double>(asFloat(args[0]))));
+                    return makeFloat(QBC::Math::Pi<double>(static_cast<double>(asFloat(args[0]))));
                 }
                 return false;
             }
             if (upper == "_ACOS" && needArgs(1))
-                return makeFloat(QBC::func_acos(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::ACos(static_cast<double>(asFloat(args[0]))));
             if (upper == "_ASIN" && needArgs(1))
-                return makeFloat(QBC::func_asin(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::ASin(static_cast<double>(asFloat(args[0]))));
             if (upper == "_ARCSEC" && needArgs(1))
-                return makeFloat(QBC::func_arcsec(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::ArcSec(static_cast<double>(asFloat(args[0]))));
             if (upper == "_ARCCOT" && needArgs(1))
-                return makeFloat(QBC::func_arccot(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::ArcCot(static_cast<double>(asFloat(args[0]))));
             if (upper == "_ARCCSC" && needArgs(1))
-                return makeFloat(QBC::func_arccsc(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::ArcCsc(static_cast<double>(asFloat(args[0]))));
             if (upper == "_SECH" && needArgs(1))
-                return makeFloat(QBC::func_sech(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::Sech(static_cast<double>(asFloat(args[0]))));
             if (upper == "_CSCH" && needArgs(1))
-                return makeFloat(QBC::func_csch(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::Csch(static_cast<double>(asFloat(args[0]))));
             if (upper == "_COTH" && needArgs(1))
-                return makeFloat(QBC::func_coth(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::Coth(static_cast<double>(asFloat(args[0]))));
             if (upper == "COS" && needArgs(1))
-                return makeFloat(QBC::func_cos(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::Cos(static_cast<double>(asFloat(args[0]))));
             if (upper == "SIN" && needArgs(1))
-                return makeFloat(QBC::func_sin(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::Sin(static_cast<double>(asFloat(args[0]))));
             if (upper == "TAN" && needArgs(1))
-                return makeFloat(QBC::func_tan(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::Tan(static_cast<double>(asFloat(args[0]))));
             if (upper == "LOG" && needArgs(1))
-                return makeFloat(QBC::func_log(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::Log(static_cast<double>(asFloat(args[0]))));
             if (upper == "EXP" && needArgs(1))
-                return makeFloat(QBC::func_exp(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::Exp(static_cast<double>(asFloat(args[0]))));
             if (upper == "ATN" && needArgs(1))
-                return makeFloat(QBC::func_atn(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::Atn(static_cast<double>(asFloat(args[0]))));
             if (upper == "_D2R" && needArgs(1))
-                return makeFloat(QBC::func_d2r(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::DegreesToRadians(static_cast<double>(asFloat(args[0]))));
             if (upper == "_D2G" && needArgs(1))
-                return makeFloat(QBC::func_d2g(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::DegreesToGradians(static_cast<double>(asFloat(args[0]))));
             if (upper == "_R2D" && needArgs(1))
-                return makeFloat(QBC::func_r2d(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::RadiansToDegrees(static_cast<double>(asFloat(args[0]))));
             if (upper == "_R2G" && needArgs(1))
-                return makeFloat(QBC::func_r2g(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::RadiansToGradians(static_cast<double>(asFloat(args[0]))));
             if (upper == "_G2D" && needArgs(1))
-                return makeFloat(QBC::func_g2d(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::GradiansToDegrees(static_cast<double>(asFloat(args[0]))));
             if (upper == "_G2R" && needArgs(1))
-                return makeFloat(QBC::func_g2r(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::GradiansToRadians(static_cast<double>(asFloat(args[0]))));
             if (upper == "_SEC" && needArgs(1))
-                return makeFloat(QBC::func_sec(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::Sec(static_cast<double>(asFloat(args[0]))));
             if (upper == "_CSC" && needArgs(1))
-                return makeFloat(QBC::func_csc(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::Csc(static_cast<double>(asFloat(args[0]))));
             if (upper == "_COT" && needArgs(1))
-                return makeFloat(QBC::func_cot(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::Cot(static_cast<double>(asFloat(args[0]))));
             if (upper == "SQR" && needArgs(1))
-                return makeFloat(QBC::func_sqr(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::Sqrt(static_cast<double>(asFloat(args[0]))));
             if (upper == "_ROOTOP" && needArgs(2))
-                return makeFloat(QBC::func_root(static_cast<double>(asFloat(args[0])), static_cast<double>(asFloat(args[1]))));
+                return makeFloat(QBC::Math::Root(static_cast<double>(asFloat(args[0])), static_cast<double>(asFloat(args[1]))));
             if (upper == "ABS" && needArgs(1)) {
                 if (args[0].isFloat)
-                    return makeFloat(QBC::func_abs(static_cast<double>(args[0].floatValue)));
+                    return makeFloat(QBC::Math::Abs(static_cast<double>(args[0].floatValue)));
                 return makeInt(args[0].intValue < 0 ? -args[0].intValue : args[0].intValue);
             }
             if (upper == "SGN" && needArgs(1)) {
-                return makeInt(QBC::func_sgn(static_cast<double>(asFloat(args[0]))));
+                return makeInt(QBC::Math::Sgn(static_cast<double>(asFloat(args[0]))));
             }
             // Type conversion functions for const evaluation
             if (upper == "CINT" && needArgs(1)) {
@@ -2535,19 +2597,19 @@ namespace QBC {
                 return makeFloat(static_cast<double>(asFloat(args[0])));
             }
             if (upper == "INT" && needArgs(1))
-                return makeFloat(QBC::func_int(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::Int(static_cast<double>(asFloat(args[0]))));
             if (upper == "FIX" && needArgs(1))
-                return makeFloat(QBC::func_fix(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::Fix(static_cast<double>(asFloat(args[0]))));
             if (upper == "_ROUND" && needArgs(1))
-                return makeFloat(QBC::func_round(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::Round(static_cast<double>(asFloat(args[0]))));
             if (upper == "_CEIL" && needArgs(1))
-                return makeFloat(QBC::func_ceil(static_cast<double>(asFloat(args[0]))));
+                return makeFloat(QBC::Math::Ceil(static_cast<double>(asFloat(args[0]))));
 
             if (upper == "CHR$" && needArgs(1)) {
-                return makeString(QBC::func_chr(static_cast<int32_t>(asInt(args[0]))));
+                return makeString(QBC::String::Chr(static_cast<int32_t>(asInt(args[0]))));
             }
             if (upper == "ASC" && needArgs(1) && args[0].isString && !args[0].stringValue.empty()) {
-                return makeInt(QBC::func_asc(args[0].stringValue, 1));
+                return makeInt(QBC::String::Asc(args[0].stringValue, 1));
             }
 
             if (upper == "_RGB32") {
@@ -2572,37 +2634,38 @@ namespace QBC {
                 } else {
                     return false;
                 }
-                return makeInt(QBC::func_rgb32(static_cast<int32_t>(r), static_cast<int32_t>(g), static_cast<int32_t>(b), static_cast<int32_t>(a)));
+                return makeInt(QBC::Graphics::RGB(static_cast<int32_t>(r), static_cast<int32_t>(g), static_cast<int32_t>(b), static_cast<int32_t>(a)));
             }
             if (upper == "_RGBA32" && needArgs(4)) {
                 int64_t r = asInt(args[0]) & 0xFF;
                 int64_t g = asInt(args[1]) & 0xFF;
                 int64_t b = asInt(args[2]) & 0xFF;
                 int64_t a = asInt(args[3]) & 0xFF;
-                return makeInt(QBC::func_rgb32(static_cast<int32_t>(r), static_cast<int32_t>(g), static_cast<int32_t>(b), static_cast<int32_t>(a)));
+                return makeInt(QBC::Graphics::RGB(static_cast<int32_t>(r), static_cast<int32_t>(g), static_cast<int32_t>(b), static_cast<int32_t>(a)));
             }
             if (upper == "_RGB" && needArgs(4))
-                return makeInt(QBC::func_rgb(static_cast<int32_t>(asInt(args[0])), static_cast<int32_t>(asInt(args[1])), static_cast<int32_t>(asInt(args[2])),
-                                             static_cast<int32_t>(asInt(args[3]))));
+                return makeInt(QBC::Graphics::RGB(static_cast<int32_t>(asInt(args[0])), static_cast<int32_t>(asInt(args[1])),
+                                                  static_cast<int32_t>(asInt(args[2])), static_cast<int32_t>(asInt(args[3]))));
             if (upper == "_RGBA" && needArgs(5))
-                return makeInt(QBC::func_rgba(static_cast<int32_t>(asInt(args[0])), static_cast<int32_t>(asInt(args[1])), static_cast<int32_t>(asInt(args[2])),
-                                              static_cast<int32_t>(asInt(args[3])), static_cast<int32_t>(asInt(args[4]))));
+                return makeInt(QBC::Graphics::RGBA(static_cast<int32_t>(asInt(args[0])), static_cast<int32_t>(asInt(args[1])),
+                                                   static_cast<int32_t>(asInt(args[2])), static_cast<int32_t>(asInt(args[3])),
+                                                   static_cast<int32_t>(asInt(args[4]))));
             if (upper == "_RED32" && needArgs(1))
-                return makeInt(QBC::func_red32(static_cast<uint32_t>(asInt(args[0]))));
+                return makeInt(QBC::Graphics::Red(static_cast<uint32_t>(asInt(args[0]))));
             if (upper == "_GREEN32" && needArgs(1))
-                return makeInt(QBC::func_green32(static_cast<uint32_t>(asInt(args[0]))));
+                return makeInt(QBC::Graphics::Green(static_cast<uint32_t>(asInt(args[0]))));
             if (upper == "_BLUE32" && needArgs(1))
-                return makeInt(QBC::func_blue32(static_cast<uint32_t>(asInt(args[0]))));
+                return makeInt(QBC::Graphics::Blue(static_cast<uint32_t>(asInt(args[0]))));
             if (upper == "_ALPHA32" && needArgs(1))
-                return makeInt(QBC::func_alpha32(static_cast<uint32_t>(asInt(args[0]))));
+                return makeInt(QBC::Graphics::Alpha(static_cast<uint32_t>(asInt(args[0]))));
             if (upper == "_RED" && needArgs(2))
-                return makeInt(QBC::func_red(static_cast<int32_t>(asInt(args[0])), static_cast<int32_t>(asInt(args[1]))));
+                return makeInt(QBC::Graphics::Red(static_cast<int32_t>(asInt(args[0])), static_cast<int32_t>(asInt(args[1]))));
             if (upper == "_GREEN" && needArgs(2))
-                return makeInt(QBC::func_green(static_cast<int32_t>(asInt(args[0])), static_cast<int32_t>(asInt(args[1]))));
+                return makeInt(QBC::Graphics::Green(static_cast<int32_t>(asInt(args[0])), static_cast<int32_t>(asInt(args[1]))));
             if (upper == "_BLUE" && needArgs(2))
-                return makeInt(QBC::func_blue(static_cast<int32_t>(asInt(args[0])), static_cast<int32_t>(asInt(args[1]))));
+                return makeInt(QBC::Graphics::Blue(static_cast<int32_t>(asInt(args[0])), static_cast<int32_t>(asInt(args[1]))));
             if (upper == "_ALPHA" && needArgs(2))
-                return makeInt(QBC::func_alpha(static_cast<int32_t>(asInt(args[0])), static_cast<int32_t>(asInt(args[1]))));
+                return makeInt(QBC::Graphics::Alpha(static_cast<int32_t>(asInt(args[0])), static_cast<int32_t>(asInt(args[1]))));
 
             return false;
         }

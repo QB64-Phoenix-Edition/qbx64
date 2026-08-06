@@ -1,11 +1,15 @@
 #include "qbx_memory.hpp"
 
+#include <cstdint>
+
 namespace QBC {
+    namespace Memory {
 
-    void __qb64pe_memget_string(type_mem_block *blk, intptr_t off, DString &dst) {
-        (void)blk;
-        (void)off;
-        (void)dst;
-    }
+        void ReadString(type_mem_block *blk, intptr_t off, DString &dst) {
+            (void)blk;
+            (void)off;
+            (void)dst;
+        }
 
+    } // namespace Memory
 } // namespace QBC

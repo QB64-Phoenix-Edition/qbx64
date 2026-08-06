@@ -38,6 +38,20 @@ Last updated: 2026-08-07
 - Scalar/array same-base-name and suffix-only distinctness verified against `og/qb64pe/qb64pe`: `DIM B` / `DIM B(63)` are distinct at all times, and `B = 0` after only `DIM B(63)` is an error under `OPTION _EXPLICIT` / `-e`. `DIM B%` / `DIM B&(63)` are always distinct. QBX64 behavior matches these results.
 - Generated C++ filenames now preserve the source `.bas` extension (`myapp.bas` -> `myapp.bas.cpp`); final executables still drop the extension (`myapp` / `myapp.exe`).
 - The project targets `-std=gnu++20`; generated code and compiler/runtime must not depend on C++23 features.
+- `rotations/test` and `colors/test` (including `colors/color_with_dest`) now pass.
+
+## Recent Changes (color, rotation, and expression fixes)
+
+- `lib/src/qbx_math.hpp`: added `Rol` / `Ror` integer rotation helpers used by `_ROL` and `_ROR`.
+- `lib/src/qbx_string.hpp` / `qbx_bin.cpp`: added `DString::Bin` overloads for unsigned integer widths, fixing `_BIN$` output for values larger than a nibble.
+- `src/compiler/parser.hpp`: `ParsePrimary` now preserves the full bit pattern of unsigned integer literals above `INT64_MAX`.
+- `src/compiler/semantic_analyzer.hpp` / `code_generator.hpp`: expanded builtin handling for `_RGB32`, `_RGBA32`, `_HSB32`, `_HSBA32`, `_HUE32`, `_SATURATION32`, `_BRIGHTNESS32`, `_ALPHA32`, `_RED32`, `_GREEN32`, `_BLUE32`.
+- `lib/src/qbx_rgb32.cpp`: `_HSBA32` alpha argument is now treated as a 0-100 percentage and scaled to 0-255; `CINT`/`CLNG` in `qbx_math.hpp` now round to the nearest integer instead of truncating.
+- `src/compiler/code_generator.hpp`: `/` (floating division) now promotes integer operands to `double` so `CINT(_ALPHA32(...) / 255 * 100)` yields the correct percentage.
+- `src/compiler/parser.hpp`: `ParseAssignOrCall()` now inserts omitted `0` arguments when a comma-separated call contains consecutive commas (e.g. `COLOR 1, 0, , img&`); `ParseKeywordCallStmt()` already handled this for keyword statements.
+- `src/compiler/code_generator.hpp`: `_DEST` and `_SOURCE` used as functions (no arguments) now generate `QBC::Graphics::GetDest()` / `QBC::Graphics::GetSource()` instead of defaulting to `0`.
+- `lib/src/qbx_graphics.cpp`: default `m_destHandle` / `m_sourceHandle` initialized to `-10` (console pseudo-handle) so `_DEST` returns `-10` in `$CONSOLE:ONLY` programs before any `SCREEN` is opened.
+- `AGENTS.md` and `MEMORY.md` updated to reflect the above.
 
 ## Recent Changes (main-thread input polling)
 
@@ -280,7 +294,13 @@ Design notes:
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc libz`: compiles and runs; only the pre-compressed external deflate round-trip fails.
 - `./tests/qbasic_testcases/qb45com/action/arqanoid/arqanoid.bas`: now compiles and links to a working executable with only harmless trigraph warnings (`??)` in string literals).
 - `./tests/assert.sh ./tests/formatter_tests.sh ./qbc`: 1/19 pass (formatter is still a passthrough).
-- Full `make test`: still fails; remaining failures are `qbasic` compile failures, `formatter_tests` output mismatches, and a small set of unrelated `compile_tests` result mismatches.
+- `./tests/assert.sh ./tests/compile_tests.sh ./qbc rotations`: PASS.
+- `./tests/assert.sh ./tests/compile_tests.sh ./qbc colors`: PASS (both `colors/test` and `colors/color_with_dest`).
+- `./tests/assert.sh ./tests/compile_tests.sh ./qbc builtin_constants`: PASS.
+- `./tests/assert.sh ./tests/compile_tests.sh ./qbc basic`: fails on 4 pre-existing BYREF/REDIM semantic error-detection tests.
+- `./tests/assert.sh ./tests/compile_tests.sh ./qbc const`: fails on `const/math_funcs` `_RGB`/`_RGBA` palette-mode values.
+- `./tests/assert.sh ./tests/compile_tests.sh ./qbc arrays`: 5 pre-existing `_MEM` size/output failures.
+- Full `make test`: still fails broadly due to pre-existing coverage gaps; targeted `rotations`/`colors`/`builtin_constants` now pass.
 
 ## Active Issues
 

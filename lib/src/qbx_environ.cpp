@@ -1,50 +1,53 @@
-#include "qbx64.hpp"
+#include "qbx_error.hpp"
+#include "qbx_system.hpp"
 
 #include <cstdlib>
 #include <string>
 
 namespace QBC {
+    namespace System {
 
-    std::string qbc_getenv(const std::string &name) {
-        const char *value = std::getenv(name.c_str());
-        return value ? value : "";
-    }
-
-    void qbc_setenv(const std::string &expr) {
-        if (expr.empty()) {
-            return;
+        std::string GetEnv(const std::string &name) {
+            const char *value = std::getenv(name.c_str());
+            return value ? value : "";
         }
 
-        std::size_t sep = expr.find('=');
-        if (sep == std::string::npos) {
-            sep = expr.find(' ');
-        }
-        if (sep == std::string::npos) {
-            sub_error(static_cast<int32_t>(Error::IllegalFunctionCall));
-            return;
-        }
+        void SetEnv(const std::string &expr) {
+            if (expr.empty()) {
+                return;
+            }
 
-        std::string name = expr.substr(0, sep);
-        std::string value = expr.substr(sep + 1);
-        if (name.empty()) {
-            sub_error(static_cast<int32_t>(Error::IllegalFunctionCall));
-            return;
-        }
+            std::size_t sep = expr.find('=');
+            if (sep == std::string::npos) {
+                sep = expr.find(' ');
+            }
+            if (sep == std::string::npos) {
+                Error::Raise(static_cast<int32_t>(Error::IllegalFunctionCall));
+                return;
+            }
 
-        if (value.empty()) {
+            std::string name = expr.substr(0, sep);
+            std::string value = expr.substr(sep + 1);
+            if (name.empty()) {
+                Error::Raise(static_cast<int32_t>(Error::IllegalFunctionCall));
+                return;
+            }
+
+            if (value.empty()) {
 #if defined(_WIN32)
-            _putenv_s(name.c_str(), "");
+                _putenv_s(name.c_str(), "");
 #else
-            unsetenv(name.c_str());
+                unsetenv(name.c_str());
 #endif
-            return;
-        }
+                return;
+            }
 
 #if defined(_WIN32)
-        _putenv_s(name.c_str(), value.c_str());
+            _putenv_s(name.c_str(), value.c_str());
 #else
-        setenv(name.c_str(), value.c_str(), 1);
+            setenv(name.c_str(), value.c_str(), 1);
 #endif
-    }
+        }
 
+    } // namespace System
 } // namespace QBC

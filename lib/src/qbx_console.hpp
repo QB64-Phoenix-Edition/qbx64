@@ -151,6 +151,7 @@ namespace QBC {
         static int32_t Height();
         static void Input(int32_t count, int32_t newline);
         static DString InputLine();
+        static DString InputString(int32_t count, int32_t fileNum);
         static int32_t inputVariableTypes[256];
         static void *inputVariableOffsets[256];
 

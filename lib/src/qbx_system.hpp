@@ -1,11 +1,23 @@
 #pragma once
 
-#include "qbx64.hpp"
+#include "qbx_string.hpp"
+
+#include <cstdint>
+#include <string>
 
 namespace QBC {
+    namespace System {
 
-    void sub_end();
-    void evnt(int32_t id, int32_t event, const char *file);
-    int32_t func__console();
+        void End();
+        DString Command();
+        DString CurrentDirectory();
+        DString StartDirectory();
+        DString OperatingSystem();
+        std::string GetEnv(const std::string &name);
+        void SetEnv(const std::string &expr);
 
+        extern int g_argc;
+        extern char **g_argv;
+
+    } // namespace System
 } // namespace QBC

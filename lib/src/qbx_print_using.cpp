@@ -1,4 +1,4 @@
-#include "qbx_string.hpp"
+#include "qbx_format.hpp"
 
 #include <cstdint>
 #include <string>
@@ -79,35 +79,39 @@ namespace QBC {
         }
     } // namespace
 
-    int32_t print_using(std::string_view format, int32_t pos, DString &text, std::string_view value) {
-        DString formatted = FormatPrintUsing(format, pos, value);
-        text = text + formatted;
-        return pos;
-    }
+    namespace Format {
 
-    int32_t print_using_single(std::string_view format, float value, int32_t pos, DString &text) {
-        DString valueStr = DString::Str(static_cast<double>(value));
-        return print_using(format, pos, text, valueStr);
-    }
+        int32_t PrintUsing(std::string_view format, int32_t pos, DString &text, std::string_view value) {
+            DString formatted = FormatPrintUsing(format, pos, value);
+            text = text + formatted;
+            return pos;
+        }
 
-    int32_t print_using_double(std::string_view format, double value, int32_t pos, DString &text) {
-        DString valueStr = DString::Str(value);
-        return print_using(format, pos, text, valueStr);
-    }
+        int32_t PrintUsingSingle(std::string_view format, float value, int32_t pos, DString &text) {
+            DString valueStr = DString::Str(static_cast<double>(value));
+            return PrintUsing(format, pos, text, valueStr);
+        }
 
-    int32_t print_using_float(std::string_view format, long double value, int32_t pos, DString &text) {
-        DString valueStr = DString::Str(static_cast<double>(value));
-        return print_using(format, pos, text, valueStr);
-    }
+        int32_t PrintUsingDouble(std::string_view format, double value, int32_t pos, DString &text) {
+            DString valueStr = DString::Str(value);
+            return PrintUsing(format, pos, text, valueStr);
+        }
 
-    int32_t print_using_integer64(std::string_view format, int64_t value, int32_t pos, DString &text) {
-        DString valueStr = DString::Str(static_cast<double>(value));
-        return print_using(format, pos, text, valueStr);
-    }
+        int32_t PrintUsingFloat(std::string_view format, long double value, int32_t pos, DString &text) {
+            DString valueStr = DString::Str(static_cast<double>(value));
+            return PrintUsing(format, pos, text, valueStr);
+        }
 
-    int32_t print_using_uinteger64(std::string_view format, uint64_t value, int32_t pos, DString &text) {
-        DString valueStr = DString::Str(static_cast<double>(value));
-        return print_using(format, pos, text, valueStr);
-    }
+        int32_t PrintUsingInteger64(std::string_view format, int64_t value, int32_t pos, DString &text) {
+            DString valueStr = DString::Str(static_cast<double>(value));
+            return PrintUsing(format, pos, text, valueStr);
+        }
+
+        int32_t PrintUsingUnsigned64(std::string_view format, uint64_t value, int32_t pos, DString &text) {
+            DString valueStr = DString::Str(static_cast<double>(value));
+            return PrintUsing(format, pos, text, valueStr);
+        }
+
+    } // namespace Format
 
 } // namespace QBC

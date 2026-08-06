@@ -9,7 +9,7 @@ namespace QBC {
 
     int32_t Graphics::NewImage(int32_t w, int32_t h, int32_t bpp) {
         SetTraceLogLevel(LOG_WARNING);
-        TraceLog(LOG_INFO, "Runtime: func__newimage(%d, %d, %d)", w, h, bpp);
+        TraceLog(LOG_INFO, "Runtime: Graphics::NewImage(%d, %d, %d)", w, h, bpp);
 
         if (GraphicsInternal::g_images.empty()) {
             GraphicsInternal::g_images.push_back(GenImageColor(640, 480, BLACK));

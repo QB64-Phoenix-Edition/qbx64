@@ -1,9 +1,11 @@
 #include "qbx_filesystem.hpp"
 
 namespace QBC {
+    namespace FileSystem {
 
-    int32_t func_freefile() {
-        return 1;
-    }
+        int32_t FreeFile() {
+            return 1;
+        }
 
+    } // namespace FileSystem
 } // namespace QBC

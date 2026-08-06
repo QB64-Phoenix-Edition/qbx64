@@ -5,26 +5,29 @@
 #include <cstdint>
 
 namespace QBC {
+    namespace Codec {
 
-    DString func__inflate(std::string_view input, int32_t originalSize, int32_t hasOriginalSizeArg) {
-        (void)originalSize;
-        (void)hasOriginalSizeArg;
+        DString Inflate(std::string_view input, int32_t originalSize, int32_t hasOriginalSizeArg) {
+            (void)originalSize;
+            (void)hasOriginalSizeArg;
 
-        SetTraceLogLevel(LOG_ERROR);
-        int32_t raylibSize = 0;
-        unsigned char *raylibDecompressed = DecompressData(reinterpret_cast<const unsigned char *>(input.data()), static_cast<int>(input.size()), &raylibSize);
-        SetTraceLogLevel(LOG_INFO);
+            SetTraceLogLevel(LOG_ERROR);
+            int32_t raylibSize = 0;
+            unsigned char *raylibDecompressed =
+                DecompressData(reinterpret_cast<const unsigned char *>(input.data()), static_cast<int>(input.size()), &raylibSize);
+            SetTraceLogLevel(LOG_INFO);
 
-        if (!raylibDecompressed || raylibSize <= 0) {
-            if (raylibDecompressed) {
-                MemFree(raylibDecompressed);
+            if (!raylibDecompressed || raylibSize <= 0) {
+                if (raylibDecompressed) {
+                    MemFree(raylibDecompressed);
+                }
+                return {};
             }
-            return {};
+
+            DString result(reinterpret_cast<const char *>(raylibDecompressed), raylibSize);
+            MemFree(raylibDecompressed);
+            return result;
         }
 
-        DString result(reinterpret_cast<const char *>(raylibDecompressed), raylibSize);
-        MemFree(raylibDecompressed);
-        return result;
-    }
-
+    } // namespace Codec
 } // namespace QBC

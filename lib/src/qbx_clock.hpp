@@ -1,0 +1,30 @@
+#pragma once
+
+#include "qbx_string.hpp"
+
+#include <chrono>
+#include <cmath>
+#include <cstdint>
+
+namespace QBC {
+    namespace Clock {
+
+        DString Date();
+        DString Time();
+
+        inline double Timer(double accuracy = 0.001) {
+            using SystemClock = std::chrono::system_clock;
+            const auto now = SystemClock::now();
+            const auto epochSeconds = std::chrono::duration_cast<std::chrono::seconds>(now.time_since_epoch());
+            const auto daySeconds = epochSeconds.count() % 86400;
+            const double nowSeconds = std::chrono::duration<double>(now.time_since_epoch()).count();
+            const double fractional = nowSeconds - std::floor(nowSeconds);
+            double result = static_cast<double>(daySeconds) + fractional;
+            if (accuracy > 0.0) {
+                result = std::round(result / accuracy) * accuracy;
+            }
+            return result;
+        }
+
+    } // namespace Clock
+} // namespace QBC

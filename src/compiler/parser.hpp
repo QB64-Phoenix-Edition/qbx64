@@ -2907,6 +2907,14 @@ namespace QBC {
             }
         } else if (isExprStart(Peek().kind)) {
             do {
+                if (Check(TokenKind::Comma)) {
+                    auto zero = std::make_unique<IntLiteralExpr>();
+                    zero->location = id.location;
+                    zero->value = 0;
+                    Advance();
+                    stmt->args.push_back(std::move(zero));
+                    continue;
+                }
                 stmt->args.push_back(ParseExpr());
             } while (Match(TokenKind::Comma));
         }
@@ -3153,7 +3161,8 @@ namespace QBC {
         if (Match(TokenKind::IntegerLiteral)) {
             auto e = std::make_unique<IntLiteralExpr>();
             e->location = t.location;
-            e->value = static_cast<int64_t>(t.numericValue);
+            // Preserve the full bit pattern of unsigned values larger than INT64_MAX.
+            e->value = static_cast<int64_t>(static_cast<uint64_t>(t.numericValue));
             e->numericSuffix = t.numericSuffix;
             e->rawText = t.text;
             return e;

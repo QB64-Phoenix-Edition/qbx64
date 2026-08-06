@@ -26,8 +26,8 @@ namespace QBC {
 extern "C" void qbx_main();
 
 int main(int argc, char *argv[]) {
-    QBC::__qbc_argc = argc;
-    QBC::__qbc_argv = argv;
+    QBC::System::g_argc = argc;
+    QBC::System::g_argv = argv;
 
     SetTraceLogLevel(LOG_WARNING);
     QBC::MainLoop::Initialize();

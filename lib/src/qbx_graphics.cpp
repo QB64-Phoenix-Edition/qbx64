@@ -8,8 +8,8 @@ namespace QBC {
 
     // Static class-member definitions.
     std::atomic<bool> Graphics::m_active(false);
-    int32_t Graphics::m_destHandle = 0;
-    int32_t Graphics::m_sourceHandle = 0;
+    int32_t Graphics::m_destHandle = -10;
+    int32_t Graphics::m_sourceHandle = -10;
     float Graphics::m_cursorX = 0.0f;
     float Graphics::m_cursorY = 0.0f;
 

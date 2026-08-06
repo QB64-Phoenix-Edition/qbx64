@@ -1,5 +1,7 @@
 #pragma once
 
+#include "qbx_string.hpp"
+
 #include <array>
 #include <cstdint>
 #include <mutex>
@@ -44,11 +46,16 @@ namespace QBC {
     };
 
     // Runtime callable wrappers used by generated BASIC code.
-    int32_t func__mousex();
-    int32_t func__mousey();
-    int32_t func__mousewheel();
-    int32_t func__keyhit();
-    int32_t func__keydown(int32_t key);
-    int32_t func__mousebutton(int32_t button);
+    namespace Input {
+
+        DString Inkey();
+        int32_t MouseX();
+        int32_t MouseY();
+        int32_t MouseWheel();
+        int32_t KeyHit();
+        int32_t KeyDown(int32_t key);
+        int32_t MouseButton(int32_t button);
+
+    } // namespace Input
 
 } // namespace QBC

@@ -6,21 +6,23 @@
 #include <string>
 
 namespace QBC {
+    namespace Codec {
 
-    DString func__base64decode(std::string_view input) {
-        int32_t outputSize = 0;
-        const std::string inputText(input);
-        unsigned char *decoded = DecodeDataBase64(inputText.c_str(), &outputSize);
-        if (!decoded || outputSize <= 0) {
-            if (decoded) {
-                MemFree(decoded);
+        DString Base64Decode(std::string_view input) {
+            int32_t outputSize = 0;
+            const std::string inputText(input);
+            unsigned char *decoded = DecodeDataBase64(inputText.c_str(), &outputSize);
+            if (!decoded || outputSize <= 0) {
+                if (decoded) {
+                    MemFree(decoded);
+                }
+                return {};
             }
-            return {};
+
+            DString result(reinterpret_cast<const char *>(decoded), outputSize);
+            MemFree(decoded);
+            return result;
         }
 
-        DString result(reinterpret_cast<const char *>(decoded), outputSize);
-        MemFree(decoded);
-        return result;
-    }
-
+    } // namespace Codec
 } // namespace QBC

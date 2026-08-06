@@ -33,7 +33,7 @@ CheckOptions:
     }
   - {
       key: readability-identifier-naming.ConstexprFunctionIgnoredRegexp,
-      value: "^(func_.*|sub_.*)$",
+      value: "^(QBC_.*)$",
     }
   - { key: readability-identifier-naming.ConstexprMethodCase, value: CamelCase }
   - {
@@ -45,7 +45,7 @@ CheckOptions:
   - { key: readability-identifier-naming.FunctionCase, value: CamelCase }
   - {
       key: readability-identifier-naming.FunctionIgnoredRegexp,
-      value: "^(QBC_.*|qbx_.*|func_.*|sub_.*)$",
+      value: "^(QBC_.*)$",
     }
   - {
       key: readability-identifier-naming.GlobalConstexprVariableCase,
@@ -64,7 +64,7 @@ CheckOptions:
   - { key: readability-identifier-naming.GlobalFunctionCase, value: CamelCase }
   - {
       key: readability-identifier-naming.GlobalFunctionIgnoredRegexp,
-      value: "^(main|QBC_.*|qbx_.*|func_.*|sub_.*)$",
+      value: "^(main|QBC_.*)$",
     }
   - { key: readability-identifier-naming.GlobalPointerCase, value: camelBack }
   - { key: readability-identifier-naming.GlobalPointerPrefix, value: g_ }

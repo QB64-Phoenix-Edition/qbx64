@@ -97,28 +97,32 @@ namespace QBC {
         return ch;
     }
 
-    int32_t func__mousex() {
-        return InputState::MouseX();
-    }
+    namespace Input {
 
-    int32_t func__mousey() {
-        return InputState::MouseY();
-    }
+        int32_t MouseX() {
+            return InputState::MouseX();
+        }
 
-    int32_t func__mousewheel() {
-        return InputState::MouseWheel();
-    }
+        int32_t MouseY() {
+            return InputState::MouseY();
+        }
 
-    int32_t func__keyhit() {
-        return InputState::KeyHit();
-    }
+        int32_t MouseWheel() {
+            return InputState::MouseWheel();
+        }
 
-    int32_t func__keydown(int32_t key) {
-        return InputState::KeyDown(key);
-    }
+        int32_t KeyHit() {
+            return InputState::KeyHit();
+        }
 
-    int32_t func__mousebutton(int32_t button) {
-        return InputState::MouseButton(button);
-    }
+        int32_t KeyDown(int32_t key) {
+            return InputState::KeyDown(key);
+        }
+
+        int32_t MouseButton(int32_t button) {
+            return InputState::MouseButton(button);
+        }
+
+    } // namespace Input
 
 } // namespace QBC

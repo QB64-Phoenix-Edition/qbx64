@@ -89,7 +89,8 @@ namespace QBC {
         addString("_STR_NAT_EOL", "\n");
 #endif
 
-        addFloat("_E##", 2.71828182845904523536L, BuiltinType::Float());
+        addFloat("_E", 2.71828182845904523536L, BuiltinType::Double());
+        addFloat("_E##", 2.71828182845904523536L, BuiltinType::Double());
 
         addSigned("_LOG_TRACE", 1);
         addSigned("_LOG_INFO", 2);

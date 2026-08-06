@@ -4,12 +4,14 @@
 #include <string_view>
 
 namespace QBC {
+    namespace FileSystem {
 
-    void sub_put(int32_t fileNum, int64_t pos, std::string_view data, int32_t hasPos) {
-        (void)fileNum;
-        (void)pos;
-        (void)data;
-        (void)hasPos;
-    }
+        void Put(int32_t fileNum, int64_t pos, std::string_view data, int32_t hasPos) {
+            (void)fileNum;
+            (void)pos;
+            (void)data;
+            (void)hasPos;
+        }
 
+    } // namespace FileSystem
 } // namespace QBC

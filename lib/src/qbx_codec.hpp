@@ -6,10 +6,12 @@
 #include <string_view>
 
 namespace QBC {
+    namespace Codec {
 
-    DString func__base64encode(std::string_view input);
-    DString func__base64decode(std::string_view input);
-    DString func__deflate(std::string_view input, int32_t level, int32_t hasLevelArg);
-    DString func__inflate(std::string_view input, int32_t originalSize, int32_t hasOriginalSizeArg);
+        DString Base64Encode(std::string_view input);
+        DString Base64Decode(std::string_view input);
+        DString Deflate(std::string_view input, int32_t level, int32_t hasLevelArg);
+        DString Inflate(std::string_view input, int32_t originalSize, int32_t hasOriginalSizeArg);
 
+    } // namespace Codec
 } // namespace QBC

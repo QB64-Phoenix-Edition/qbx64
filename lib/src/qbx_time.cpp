@@ -1,4 +1,4 @@
-#include "qbx_string.hpp"
+#include "qbx_clock.hpp"
 
 #include <chrono>
 #include <cstdint>
@@ -7,28 +7,30 @@
 #include <string>
 
 namespace QBC {
+    namespace Clock {
 
-    DString func_time() {
-        const auto now = std::chrono::system_clock::now();
-        const std::time_t t = std::chrono::system_clock::to_time_t(now);
+        DString Time() {
+            const auto now = std::chrono::system_clock::now();
+            const std::time_t t = std::chrono::system_clock::to_time_t(now);
 
-        std::tm tm{};
+            std::tm tm{};
 #if defined(_WIN32)
-        localtime_s(&tm, &t);
+            localtime_s(&tm, &t);
 #else
-        localtime_r(&t, &tm);
+            localtime_r(&t, &tm);
 #endif
 
-        std::ostringstream ss;
-        ss.fill('0');
-        ss.width(2);
-        ss << tm.tm_hour << ':';
-        ss.width(2);
-        ss << tm.tm_min << ':';
-        ss.width(2);
-        ss << tm.tm_sec;
+            std::ostringstream ss;
+            ss.fill('0');
+            ss.width(2);
+            ss << tm.tm_hour << ':';
+            ss.width(2);
+            ss << tm.tm_min << ':';
+            ss.width(2);
+            ss << tm.tm_sec;
 
-        return DString(ss.str());
-    }
+            return DString(ss.str());
+        }
 
+    } // namespace Clock
 } // namespace QBC

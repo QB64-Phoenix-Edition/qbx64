@@ -36,6 +36,10 @@ namespace QBC {
         static DString Chr(int32_t code);
         static int32_t Asc(std::string_view s, int64_t pos = 1);
         static DString Hex(int64_t value);
+        static DString Bin(uint8_t value);
+        static DString Bin(uint16_t value);
+        static DString Bin(uint32_t value);
+        static DString Bin(uint64_t value);
         static double Val(std::string_view s);
         static DString Str(double value);
         static DString Str(double value, int32_t digits);
@@ -57,12 +61,14 @@ namespace QBC {
         std::string data;
     };
 
-    DString func_space(int32_t n);
-    DString func_inkey();
-    DString func_date();
-    DString func_time();
-    DString func_input_string(int32_t count, int32_t fileNum);
-    int32_t func__strcmp(std::string_view a, std::string_view b);
+    namespace String {
+
+        DString Space(int32_t n);
+        int32_t Compare(std::string_view a, std::string_view b);
+        std::string Chr(int32_t code);
+        int32_t Asc(const std::string &s, int32_t pos = 1);
+
+    } // namespace String
 
     // Fixed-length string. N is the declared length in characters.
     // Default-initializes to NUL bytes on creation.

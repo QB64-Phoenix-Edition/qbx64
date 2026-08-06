@@ -3,10 +3,12 @@
 #include <cstdint>
 
 namespace QBC {
+    namespace FileSystem {
 
-    void sub_close(int32_t fileNum, int32_t all) {
-        (void)fileNum;
-        (void)all;
-    }
+        void Close(int32_t fileNum, int32_t all) {
+            (void)fileNum;
+            (void)all;
+        }
 
+    } // namespace FileSystem
 } // namespace QBC

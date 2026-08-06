@@ -178,14 +178,16 @@ namespace QBC {
     };
 } // namespace QBC
 
+#include "qbx_array.hpp"
+#include "qbx_clock.hpp"
 #include "qbx_codec.hpp"
 #include "qbx_console.hpp"
 #include "qbx_core.hpp"
 #include "qbx_error.hpp"
 #include "qbx_filesystem.hpp"
+#include "qbx_format.hpp"
 #include "qbx_graphics.hpp"
 #include "qbx_input_state.hpp"
-#include "qbx_legacy.hpp"
 #include "qbx_math.hpp"
 #include "qbx_memory.hpp"
 #include "qbx_midi.hpp"

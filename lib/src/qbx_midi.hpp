@@ -4,8 +4,10 @@
 #include <cstdint>
 
 namespace QBC {
+    namespace Audio {
 
-    int32_t func__sndopen(const DString &filename);
-    void sub__midisoundbank(const DString &bank, const DString &options = DString());
+        int32_t Open(const DString &filename);
+        void LoadMidiSoundBank(const DString &bank, const DString &options = DString());
 
+    } // namespace Audio
 } // namespace QBC
