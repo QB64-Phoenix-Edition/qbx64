@@ -6,6 +6,8 @@
 
 namespace QBC {
 
+    Color GetTextColor(uint32_t attr);
+
     inline Color GetQbcColor(uint32_t color) {
         // QB64 32-bit colors are 0xAARRGGBB.  Store them as BGRA in memory so a
         // little-endian uint32 read gives 0xAARRGGBB, matching _RED32/_GREEN32/
@@ -60,6 +62,15 @@ namespace QBC {
             }
             return g_imageModes[handle];
         }
+
+        inline void SetMode(int32_t handle, int32_t mode) {
+            GetImage(handle); // ensure parallel storage exists
+            g_imageModes[static_cast<std::size_t>(handle)] = mode;
+        }
+
+        void LoadBuiltinFonts();
+        void UnloadBuiltinFonts();
+        const Font &GetFont(int32_t fontHeight);
 
     } // namespace GraphicsInternal
 

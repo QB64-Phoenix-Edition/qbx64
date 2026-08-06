@@ -3133,9 +3133,13 @@ namespace QBC {
                                                                               "_MOUSEINPUT",
                                                                               "_MOUSEX",
                                                                               "_MOUSEY",
+                                                                              "_MOUSEWHEEL",
                                                                               "_KEYHIT",
                                                                               "_FONTHEIGHT",
                                                                               "_FONTWIDTH",
+                                                                              "_RESIZE",
+                                                                              "_RESIZEWIDTH",
+                                                                              "_RESIZEHEIGHT",
                                                                               "_RGB32",
                                                                               "_RGBA32",
                                                                               "_HSB32",
@@ -3520,10 +3524,23 @@ namespace QBC {
             return;
         }
         if (upper == "LOCATE") {
-            std::string row = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "1";
-            std::string col = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "1";
+            std::string row = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "0";
+            std::string col = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "0";
             std::string cursor = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "-1";
-            EmitLine("QBC::Console::Locate(static_cast<int32_t>(" + row + "), static_cast<int32_t>(" + col + "), QBC::ToQBBool(" + cursor + "));");
+            EmitLine("QBC::Console::Locate(static_cast<int32_t>(" + row + "), static_cast<int32_t>(" + col + "), static_cast<int32_t>(" + cursor + "));");
+            return;
+        }
+        if (upper == "COLOR") {
+            std::string fg = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "-1";
+            std::string bg = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "-1";
+            std::string border = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "-1";
+            EmitLine("QBC::Graphics::SetColor(static_cast<int32_t>(" + fg + "), static_cast<int32_t>(" + bg + "), static_cast<int32_t>(" + border + "));");
+            return;
+        }
+        if (upper == "WIDTH") {
+            std::string cols = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "0";
+            std::string rows = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "0";
+            EmitLine("QBC::Graphics::Width(static_cast<int32_t>(" + cols + "), static_cast<int32_t>(" + rows + "));");
             return;
         }
         if (upper == "_DISPLAY") {
@@ -3560,8 +3577,30 @@ namespace QBC {
             }
             return;
         }
-        if (upper == "WIDTH" || upper == "_FONT" || upper == "_LIMIT" || upper == "_CONSOLE" || upper == "_SCREENSHOW" || upper == "_CONTROLCHR" ||
-            upper == "_BLINK" || upper == "_PALETTECOLOR" || upper == "_PRINTSTRING") {
+        if (upper == "_FONT" && !call.args.empty()) {
+            if (call.args[0]->type && call.args[0]->type->IsString()) {
+                return;
+            }
+            std::string arg = GenExpr(*call.args[0]);
+            EmitLine("QBC::Graphics::Font(static_cast<int32_t>(" + arg + "));");
+            return;
+        }
+        if (upper == "_PRINTSTRING" && call.args.size() >= 3) {
+            std::string x = GenExpr(*call.args[0]);
+            std::string y = GenExpr(*call.args[1]);
+            std::string text = GenExpr(*call.args[2]);
+            EmitLine("QBC::Graphics::PrintStringAt(static_cast<int32_t>(" + x + "), static_cast<int32_t>(" + y + "), " + text + ".Data());");
+            return;
+        }
+        if (upper == "_SCREENSHOW") {
+            EmitLine("QBC::Graphics::ShowWindow();");
+            return;
+        }
+        if (upper == "_SCREENHIDE") {
+            EmitLine("QBC::Graphics::HideWindow();");
+            return;
+        }
+        if (upper == "_LIMIT" || upper == "_CONSOLE" || upper == "_CONTROLCHR" || upper == "_BLINK" || upper == "_PALETTECOLOR") {
             return;
         }
         if (upper == "CHDIR" && !call.args.empty()) {
@@ -4384,13 +4423,16 @@ namespace QBC {
             return "QBC::QBFalse";
         }
         if (upper == "_MOUSEINPUT") {
-            return "static_cast<int32_t>(0)";
+            return "QBC::Input::MouseInput()";
         }
         if (upper == "_MOUSEX") {
             return "QBC::Input::MouseX()";
         }
         if (upper == "_MOUSEY") {
             return "QBC::Input::MouseY()";
+        }
+        if (upper == "_MOUSEWHEEL") {
+            return "QBC::Input::MouseWheel()";
         }
         if (upper == "_KEYHIT") {
             return "QBC::Input::KeyHit()";
@@ -4401,8 +4443,26 @@ namespace QBC {
         if (upper == "_SOURCE") {
             return "static_cast<int64_t>(QBC::Graphics::GetSource())";
         }
+        if (upper == "_WIDTH") {
+            return "QBC::Graphics::GetWidth()";
+        }
+        if (upper == "_HEIGHT") {
+            return "QBC::Graphics::GetHeight()";
+        }
+        if (upper == "_FONTWIDTH") {
+            return "QBC::Graphics::FontWidth()";
+        }
         if (upper == "_FONTHEIGHT") {
-            return "static_cast<int32_t>(16)";
+            return "QBC::Graphics::FontHeight()";
+        }
+        if (upper == "_RESIZE") {
+            return "QBC::Input::Resize()";
+        }
+        if (upper == "_RESIZEWIDTH") {
+            return "QBC::Input::ResizeWidth()";
+        }
+        if (upper == "_RESIZEHEIGHT") {
+            return "QBC::Input::ResizeHeight()";
         }
         if (upper == "_SCREENX" || upper == "_SCREENY") {
             return "static_cast<int32_t>(0)";
@@ -4765,10 +4825,16 @@ namespace QBC {
             std::string flagsExpr = call.args.size() > 1 ? GenExpr(*call.args[1]) : "0";
             return "QBC::Memory::ImageBlock(static_cast<int32_t>(" + handleExpr + "), static_cast<int32_t>(" + flagsExpr + "))";
         }
-        if (upper == "_WIDTH" && !call.args.empty()) {
+        if (upper == "_WIDTH") {
+            if (call.args.empty()) {
+                return "QBC::Graphics::GetWidth()";
+            }
             return "QBC::Graphics::GetWidth(static_cast<int32_t>(" + GenExpr(*call.args[0]) + "))";
         }
-        if (upper == "_HEIGHT" && !call.args.empty()) {
+        if (upper == "_HEIGHT") {
+            if (call.args.empty()) {
+                return "QBC::Graphics::GetHeight()";
+            }
             return "QBC::Graphics::GetHeight(static_cast<int32_t>(" + GenExpr(*call.args[0]) + "))";
         }
         if (upper == "_PIXELSIZE" && !call.args.empty()) {
@@ -5919,10 +5985,11 @@ namespace QBC {
             for (char &ch : upper) {
                 ch = Util::ToUpper(ch);
             }
-            if (upper == "_MOUSEINPUT" || upper == "_MOUSEX" || upper == "_MOUSEY" || upper == "_KEYHIT" || upper == "_FONTHEIGHT" || upper == "RND" ||
-                upper == "_FILES" || upper == "_FILES$" || upper == "FREEFILE" || upper == "ERR" || upper == "ERL" || upper == "_ERRORLINE" ||
-                upper == "_INCLERRORLINE" || upper == "_INCLERRORFILE$" || upper == "_ERRORFILE$" || upper == "_ERRORMESSAGE$" || upper == "_ERROR$" ||
-                upper == "TIMER" || upper == "WIDTH" || upper == "HEIGHT" || upper == "_STARTDIR" || upper == "_SCREENX" || upper == "_SCREENY") {
+            if (upper == "_MOUSEINPUT" || upper == "_MOUSEX" || upper == "_MOUSEY" || upper == "_MOUSEWHEEL" || upper == "_KEYHIT" || upper == "_FONTHEIGHT" ||
+                upper == "_FONTWIDTH" || upper == "_RESIZE" || upper == "_RESIZEWIDTH" || upper == "_RESIZEHEIGHT" || upper == "RND" || upper == "_FILES" ||
+                upper == "_FILES$" || upper == "FREEFILE" || upper == "ERR" || upper == "ERL" || upper == "_ERRORLINE" || upper == "_INCLERRORLINE" ||
+                upper == "_INCLERRORFILE$" || upper == "_ERRORFILE$" || upper == "_ERRORMESSAGE$" || upper == "_ERROR$" || upper == "TIMER" ||
+                upper == "WIDTH" || upper == "HEIGHT" || upper == "_STARTDIR" || upper == "_SCREENX" || upper == "_SCREENY") {
                 return false;
             }
             return true;

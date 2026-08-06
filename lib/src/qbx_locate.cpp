@@ -3,10 +3,10 @@
 
 namespace QBC {
 
-    void Console::Locate(int32_t row, int32_t col, QBBool visible) {
-        (void)row;
-        (void)col;
-        (void)visible;
+    void Console::Locate(int32_t row, int32_t col, int32_t visible) {
+        if (Graphics::IsActive()) {
+            Graphics::Locate(row, col, visible);
+        }
     }
 
 } // namespace QBC

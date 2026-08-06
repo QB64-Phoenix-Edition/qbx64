@@ -2076,7 +2076,8 @@ namespace QBC {
         }
         if (upper == "ASC" || upper == "INSTR" || upper == "INSTR$" || upper == "_RGB32" || upper == "_RGBA32" || upper == "_NEWIMAGE" || upper == "_DEST" ||
             upper == "_SOURCE" || upper == "_FREEIMAGE" || upper == "SCREEN" || upper == "_OPENHOST" || upper == "_OPENCLIENT" || upper == "_KEYDOWN" ||
-            upper == "_MOUSEBUTTON" || upper == "CLNG" || upper == "ERR" || upper == "ERL" || upper == "_ERRORLINE" || upper == "_INCLERRORLINE" ||
+            upper == "_MOUSEBUTTON" || upper == "_MOUSEINPUT" || upper == "_MOUSEWHEEL" || upper == "_RESIZE" || upper == "_RESIZEWIDTH" ||
+            upper == "_RESIZEHEIGHT" || upper == "CLNG" || upper == "ERR" || upper == "ERL" || upper == "_ERRORLINE" || upper == "_INCLERRORLINE" ||
             upper == "FREEFILE" || upper == "_WIDTH" || upper == "_HEIGHT" || upper == "_PIXELSIZE" || upper == "POINT" || upper == "_RED32" ||
             upper == "_GREEN32" || upper == "_BLUE32" || upper == "_ALPHA32" || upper == "_HUE32" || upper == "_SATURATION32" || upper == "_BRIGHTNESS32" ||
             upper == "_PALETTECOLOR" || upper == "_LOADIMAGE" || upper == "_SNDOPEN" || upper == "PEEK") {

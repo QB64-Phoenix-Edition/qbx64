@@ -7,6 +7,10 @@ Last updated: 2026-08-07
 ## Current Snapshot (agent audit)
 
 - `make runtime`, `make compiler`, `make ide`, and `make all` succeed on Linux.
+- `SCREEN 0` text-mode support is implemented: built-in 8x8 and 8x16 VGA fonts are loaded as Raylib `Font` atlases, and `SCREEN 0`, `WIDTH`, `LOCATE`, `COLOR`, `CLS`, `PRINT`, `TAB`, `SPC`, and `_PRINTSTRING` all render through a cell buffer presented by `Graphics::Present`.
+- Text-mode input helpers are wired: `_MOUSEINPUT`, `_MOUSEX`, `_MOUSEY`, `_MOUSEWHEEL`, `_RESIZE`, `_RESIZEWIDTH`, `_RESIZEHEIGHT`, `_FONTWIDTH`, and `_FONTHEIGHT` generate runtime calls.
+- `Graphics::PrintString`/`PrintStringAt` maintain the cursor and scroll the text buffer; `Graphics::Cls` clears the text buffer; `Graphics::Width`/`Height` adjust the cell grid and resize the Raylib window.
+- A small `SCREEN 0` test program compiles and runs, and the IDE (`src/qbx64.bas`) still compiles and links successfully.
 - The runtime now uses a main-thread event loop (`QBC::MainLoop`). The generated `qbx_main` runs on a child thread; `main()` stays on the entry thread and processes a command queue so all Raylib window/graphics calls happen on the main thread.
 - `Graphics::Init`, `Graphics::Cleanup`, `Graphics::Present`, and `Graphics::PrintText` are marshaled to the main thread via `RunOnMainThread()`.
 - `Graphics::Present()` now uploads the active destination CPU `Image` to a GPU `Texture2D` and draws it, so `PSET`/`LINE`/`CIRCLE`/`PrintText` output should be visible in the window.

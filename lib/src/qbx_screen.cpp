@@ -2,14 +2,6 @@
 
 namespace QBC {
 
-    void Graphics::Screen(int32_t mode) {
-        if (mode == 0) {
-            Cleanup();
-            return;
-        }
-        if (!IsActive()) {
-            Init();
-        }
-    }
+    // Graphics::Screen is implemented in qbx_textmode.cpp alongside text-mode helpers.
 
 } // namespace QBC

@@ -4,6 +4,8 @@
 
 #include <atomic>
 #include <cstdint>
+#include <mutex>
+#include <vector>
 
 namespace QBC {
 
@@ -28,6 +30,23 @@ namespace QBC {
         static void Paint(float x, float y, const DString &tile, uint32_t borderColor);
         static void PrintText(const char *text, int32_t x, int32_t y, uint32_t color = 0xFFFFFFFF);
         static void Present();
+
+        // Text mode
+        static void Width(int32_t cols, int32_t rows);
+        static void Locate(int32_t row, int32_t col, int32_t visible = -1);
+        static void SetColor(int32_t fg = -1, int32_t bg = -1, int32_t border = -1);
+        static void Font(int32_t fontHeight);
+        static void PrintString(const char *text, bool newline = false);
+        static void PrintStringAt(int32_t col, int32_t row, const char *text);
+        static int32_t CursorCol();
+        static int32_t CursorRow();
+        static int32_t FontWidth();
+        static int32_t FontHeight();
+        static bool IsTextMode(int32_t handle = -1);
+
+        static void ShowWindow();
+        static void HideWindow();
+        static void SetResizable(bool enabled);
 
         static int32_t LoadImage(const char *filename, int32_t mode = 32);
         static void PutImage(int32_t sourceHandle, int32_t destHandle);
@@ -61,12 +80,34 @@ namespace QBC {
         static void Cleanup();
         static bool IsActive();
 
+        struct TextCell {
+            uint8_t ch;
+            uint8_t fg;
+            uint8_t bg;
+        };
+
       private:
         static std::atomic<bool> m_active;
         static int32_t m_destHandle;
         static int32_t m_sourceHandle;
         static float m_cursorX;
         static float m_cursorY;
+
+        static int32_t m_textCols;
+        static int32_t m_textRows;
+        static int32_t m_fontWidth;
+        static int32_t m_fontHeight;
+        static int32_t m_cursorCol;
+        static int32_t m_cursorRow;
+        static bool m_cursorVisible;
+        static uint8_t m_textFg;
+        static uint8_t m_textBg;
+        static std::vector<TextCell> m_textBuffer;
+        static bool m_textDirty;
+        static bool m_resizable;
+        static bool m_initiallyHidden;
+        static std::mutex m_textMutex;
+
         // Image/texture/render-target storage lives in qbx_graphics.cpp to avoid
         // leaking raylib types into this header.
     };

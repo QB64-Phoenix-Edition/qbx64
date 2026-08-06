@@ -10,6 +10,7 @@
 namespace QBC {
 
     namespace {
+
         std::string FormatPrintInt(int64_t i) {
             std::string out;
             if (i >= 0) {
@@ -44,18 +45,23 @@ namespace QBC {
                 }
             }
         }
+
     } // namespace
 
     void Console::Print(std::string_view s, bool newline) {
         const std::string text(s);
         if (Graphics::IsActive()) {
-            Graphics::PrintText(text.c_str(), textCursorX, textCursorY);
-            textCursorX += static_cast<int32_t>(text.size()) * CellWidth;
-            if (newline) {
+            if (Graphics::IsTextMode()) {
+                Graphics::PrintString(text.c_str(), newline);
+            } else {
+                Graphics::PrintText(text.c_str(), textCursorX, textCursorY);
+                textCursorX += static_cast<int32_t>(text.size()) * CellWidth;
+            }
+            if (newline && !Graphics::IsTextMode()) {
                 textCursorX = 0;
                 textCursorY += CellHeight;
-                Graphics::Present();
             }
+            Graphics::Present();
         } else {
             std::cout << text;
             AdvanceTextCursor(text, textCursorCol);
@@ -84,8 +90,12 @@ namespace QBC {
 
     void Console::PrintNewline() {
         if (Graphics::IsActive()) {
-            textCursorX = 0;
-            textCursorY += CellHeight;
+            if (Graphics::IsTextMode()) {
+                Graphics::PrintString("", true);
+            } else {
+                textCursorX = 0;
+                textCursorY += CellHeight;
+            }
             Graphics::Present();
             return;
         }

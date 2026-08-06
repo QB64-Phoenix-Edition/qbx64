@@ -116,6 +116,7 @@ namespace QBC {
         StmtPtr ParseAssignOrCall();   // Ambiguous: could be assignment or sub call
         StmtPtr ParseSystemLike();
         StmtPtr ParseMetaDefine();
+        StmtPtr ParseColor();
         StmtPtr ParseKeywordCallStmt(std::string name);
         // Slurp all tokens until EOL — for complex-syntax statements whose full AST
         // is not yet implemented (CIRCLE, PSET, _PUTIMAGE, etc.).
@@ -349,7 +350,7 @@ namespace QBC {
         case TokenKind::KwSound:
             return ParseKeywordCallStmt("SOUND");
         case TokenKind::KwColor:
-            return ParseKeywordCallStmt("COLOR");
+            return ParseColor();
         case TokenKind::KwExtDest:
             return ParseKeywordCallStmt("_DEST");
         case TokenKind::KwExtSource:
@@ -430,7 +431,7 @@ namespace QBC {
         case TokenKind::KwPen:
             return ParseOpaqueStmt("PEN");
         case TokenKind::KwLocate:
-            return ParseOpaqueStmt("LOCATE");
+            return ParseKeywordCallStmt("LOCATE");
         case TokenKind::KwLset:
             return ParseOpaqueStmt("LSET");
         case TokenKind::KwRset:
@@ -2980,6 +2981,27 @@ namespace QBC {
                 zero->location = start.location;
                 zero->value = 0;
                 stmt->args.push_back(std::move(zero));
+                continue;
+            }
+            stmt->args.push_back(ParseExpr());
+            if (!Match(TokenKind::Comma)) {
+                break;
+            }
+        }
+
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseColor() {
+        Token start = Advance();
+        auto stmt = std::make_unique<CallStmt>();
+        stmt->location = start.location;
+        stmt->name = "COLOR";
+
+        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+            if (Check(TokenKind::Comma)) {
+                Advance();
+                stmt->args.push_back(nullptr);
                 continue;
             }
             stmt->args.push_back(ParseExpr());

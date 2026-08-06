@@ -1,10 +1,22 @@
 #include "qbx_input_state.hpp"
+#include "qbx_graphics.hpp"
 
 #include "../raylib/include/raylib.h"
 
 #include <algorithm>
 
 namespace QBC {
+
+    namespace {
+
+        struct MouseEvent {
+            int32_t x = 0;
+            int32_t y = 0;
+            int32_t wheel = 0;
+            std::array<int32_t, 3> buttons{};
+        };
+
+    } // namespace
 
     std::mutex InputState::s_mutex;
     int32_t InputState::s_mouseX = 0;
@@ -15,17 +27,42 @@ namespace QBC {
     std::queue<int32_t> InputState::s_charQueue;
     std::array<bool, 512> InputState::s_keys{};
 
+    std::queue<MouseEvent> s_mouseEvents;
+    MouseEvent s_lastMouseState{};
+    bool s_resizePending = false;
+    int32_t s_resizeWidth = 0;
+    int32_t s_resizeHeight = 0;
+
     void InputState::Poll() {
         std::lock_guard<std::mutex> lock(s_mutex);
 
         Vector2 mouse = GetMousePosition();
-        s_mouseX = static_cast<int32_t>(mouse.x);
-        s_mouseY = static_cast<int32_t>(mouse.y);
-        s_mouseWheel = static_cast<int32_t>(GetMouseWheelMove());
+        const int32_t mouseX = static_cast<int32_t>(mouse.x);
+        const int32_t mouseY = static_cast<int32_t>(mouse.y);
+        const int32_t wheel = static_cast<int32_t>(GetMouseWheelMove());
+        std::array<int32_t, 3> buttons = {
+            IsMouseButtonDown(MOUSE_BUTTON_LEFT) ? -1 : 0,
+            IsMouseButtonDown(MOUSE_BUTTON_RIGHT) ? -1 : 0,
+            IsMouseButtonDown(MOUSE_BUTTON_MIDDLE) ? -1 : 0,
+        };
 
-        s_mouseButtons[0] = IsMouseButtonDown(MOUSE_BUTTON_LEFT) ? -1 : 0;
-        s_mouseButtons[1] = IsMouseButtonDown(MOUSE_BUTTON_RIGHT) ? -1 : 0;
-        s_mouseButtons[2] = IsMouseButtonDown(MOUSE_BUTTON_MIDDLE) ? -1 : 0;
+        if (mouseX != s_lastMouseState.x || mouseY != s_lastMouseState.y || wheel != 0 || buttons != s_lastMouseState.buttons) {
+            MouseEvent ev;
+            ev.x = mouseX;
+            ev.y = mouseY;
+            ev.wheel = wheel;
+            ev.buttons = buttons;
+            if (s_mouseEvents.size() < 256) {
+                s_mouseEvents.push(ev);
+            }
+            s_lastMouseState = ev;
+        }
+
+        if (IsWindowResized()) {
+            s_resizePending = true;
+            s_resizeWidth = static_cast<int32_t>(GetScreenWidth());
+            s_resizeHeight = static_cast<int32_t>(GetScreenHeight());
+        }
 
         int32_t key;
         while ((key = GetKeyPressed()) != 0) {
@@ -66,7 +103,40 @@ namespace QBC {
         if (button < 1 || button > 3) {
             return 0;
         }
-        return s_mouseButtons[button - 1];
+        return s_mouseButtons[static_cast<std::size_t>(button - 1)];
+    }
+
+    int32_t InputState::MouseInput() {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        if (s_mouseEvents.empty()) {
+            return 0;
+        }
+        MouseEvent ev = s_mouseEvents.front();
+        s_mouseEvents.pop();
+        s_mouseX = ev.x;
+        s_mouseY = ev.y;
+        s_mouseWheel = ev.wheel;
+        s_mouseButtons = ev.buttons;
+        return -1;
+    }
+
+    int32_t InputState::Resize() {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        if (!s_resizePending) {
+            return 0;
+        }
+        s_resizePending = false;
+        return -1;
+    }
+
+    int32_t InputState::ResizeWidth() {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        return s_resizeWidth;
+    }
+
+    int32_t InputState::ResizeHeight() {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        return s_resizeHeight;
     }
 
     int32_t InputState::KeyHit() {
@@ -100,11 +170,25 @@ namespace QBC {
     namespace Input {
 
         int32_t MouseX() {
-            return InputState::MouseX();
+            int32_t x = InputState::MouseX();
+            if (Graphics::IsActive() && Graphics::IsTextMode()) {
+                int32_t fw = Graphics::FontWidth();
+                if (fw > 0) {
+                    x = 1 + (x / fw);
+                }
+            }
+            return x;
         }
 
         int32_t MouseY() {
-            return InputState::MouseY();
+            int32_t y = InputState::MouseY();
+            if (Graphics::IsActive() && Graphics::IsTextMode()) {
+                int32_t fh = Graphics::FontHeight();
+                if (fh > 0) {
+                    y = 1 + (y / fh);
+                }
+            }
+            return y;
         }
 
         int32_t MouseWheel() {
@@ -121,6 +205,22 @@ namespace QBC {
 
         int32_t MouseButton(int32_t button) {
             return InputState::MouseButton(button);
+        }
+
+        int32_t MouseInput() {
+            return InputState::MouseInput();
+        }
+
+        int32_t Resize() {
+            return InputState::Resize();
+        }
+
+        int32_t ResizeWidth() {
+            return InputState::ResizeWidth();
+        }
+
+        int32_t ResizeHeight() {
+            return InputState::ResizeHeight();
         }
 
     } // namespace Input

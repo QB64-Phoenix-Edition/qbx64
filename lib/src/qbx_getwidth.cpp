@@ -8,10 +8,22 @@
 namespace QBC {
 
     int32_t Graphics::GetWidth(int32_t handle) {
+        if (handle < 0) {
+            handle = m_destHandle;
+        }
+        if (IsTextMode(handle)) {
+            return m_textCols;
+        }
         return GraphicsInternal::GetImage(handle).width;
     }
 
     int32_t Graphics::GetHeight(int32_t handle) {
+        if (handle < 0) {
+            handle = m_destHandle;
+        }
+        if (IsTextMode(handle)) {
+            return m_textRows;
+        }
         return GraphicsInternal::GetImage(handle).height;
     }
 

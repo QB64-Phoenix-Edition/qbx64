@@ -4,11 +4,23 @@
 namespace QBC {
 
     int32_t Console::Width() {
-        return Graphics::IsActive() ? Graphics::GetWidth() / CellWidth : 80;
+        if (!Graphics::IsActive()) {
+            return 80;
+        }
+        if (Graphics::IsTextMode()) {
+            return Graphics::GetWidth();
+        }
+        return Graphics::GetWidth() / CellWidth;
     }
 
     int32_t Console::Height() {
-        return Graphics::IsActive() ? Graphics::GetHeight() / CellHeight : 25;
+        if (!Graphics::IsActive()) {
+            return 25;
+        }
+        if (Graphics::IsTextMode()) {
+            return Graphics::GetHeight();
+        }
+        return Graphics::GetHeight() / CellHeight;
     }
 
 } // namespace QBC
