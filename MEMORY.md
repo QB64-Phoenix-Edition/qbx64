@@ -13,6 +13,7 @@ Last updated: 2026-08-07
 - Input is now polled on the main thread by `QBC::InputState`. `INKEY$`, `_KEYHIT`, `_KEYDOWN(code)`, `_MOUSEX`, `_MOUSEY`, `_MOUSEBUTTON(button)`, and `_MOUSEWHEEL` are wired from the polled state and read safely from the child thread.
 - The `qbasic` legacy suite remains at 130/144 passes; the architecture change did not regress compile-only tests.
 - `paint/*` compile/run tests still pass; a simple `SCREEN 13` test program runs and exits cleanly.
+- With `xvfb-run` installed, `compile_tests` can be run headlessly by setting `OS=lnx` (e.g. `OS=lnx ./tests/assert.sh ./tests/compile_tests.sh ./qbc glut`). The `glut` windowed category now passes 11/17 tests under a virtual framebuffer; the 6 remaining failures are missing `func__*` implementations (`_SCREENEXISTS`, `_DESKTOPWIDTH`, `_DESKTOPHEIGHT`, `_WINDOWHANDLE`, `_TITLE$`, etc.).
 - `compile_tests` still has many pre-existing parser/graphics/network failures unrelated to the threading change.
 - `tests/qbasic_testcases/qb45com/action/arqanoid/arqanoid.bas` now compiles and produces a runnable executable.
 - `make test` still fails broadly; root cause is now language/runtime coverage gaps in the `qbasic` and `formatter` suites, plus a few unrelated `compile_tests` result mismatches.
@@ -114,9 +115,10 @@ Every BASIC statement or runtime function now has its own source file under `lib
 9. Implement the real BASIC formatter or decide how to handle `formatter_tests`.
 10. ~~Complete the graphics present path: upload the active destination CPU `Image` to a GPU `Texture2D` in `Graphics::Present()` so `PSET`/`LINE`/`CIRCLE` output is actually displayed.~~ — done.
 11. ~~Poll input on the main thread and expose `INKEY$`, `_KEYHIT`, `_KEYDOWN`, `_MOUSEX`/`_MOUSEY`/`_MOUSEBUTTON` via shared state read by the child thread.~~ — done.
-12. Triage remaining `qbasic` legacy compilation failures (dynamic array parameters vs fixed array callers, GET/PUT graphics, dotted variable names in `DIM`, source files with malformed string literals).
-13. Implement legacy SCREEN modes 0-13 support (text and CGA/EGA/VGA/MCGA graphics modes).
-14. Implement the real BASIC formatter or decide how to handle `formatter_tests`.
+12. Implement missing `func__*` graphics/window helpers exposed by the `glut` tests (`_SCREENEXISTS`, `_DESKTOPWIDTH`, `_DESKTOPHEIGHT`, `_WINDOWHANDLE`, `_TITLE$`, `_SCREENICON`, `_SCREENHIDE`/`_SCREENSHOW`, etc.).
+13. Triage remaining `qbasic` legacy compilation failures (dynamic array parameters vs fixed array callers, GET/PUT graphics, dotted variable names in `DIM`, source files with malformed string literals).
+14. Implement legacy SCREEN modes 0-13 support (text and CGA/EGA/VGA/MCGA graphics modes).
+15. Implement the real BASIC formatter or decide how to handle `formatter_tests`.
 
 ## Summary
 
