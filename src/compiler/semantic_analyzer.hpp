@@ -43,23 +43,23 @@ namespace QBC {
                static_cast<uint32_t>(b & 0xFF);
     }
 
-    inline uint32_t Graphics::RGBA(int32_t r, int32_t g, int32_t b, int32_t a, int32_t) {
+    inline uint32_t Graphics::RGBA(int32_t r, int32_t g, int32_t b, int32_t a, int64_t) {
         return RGB(r, g, b, a);
     }
 
-    inline int32_t Graphics::Red(uint32_t color, int32_t) {
+    inline int32_t Graphics::Red(uint32_t color, int64_t) {
         return static_cast<int32_t>((color >> 16) & 0xFF);
     }
 
-    inline int32_t Graphics::Green(uint32_t color, int32_t) {
+    inline int32_t Graphics::Green(uint32_t color, int64_t) {
         return static_cast<int32_t>((color >> 8) & 0xFF);
     }
 
-    inline int32_t Graphics::Blue(uint32_t color, int32_t) {
+    inline int32_t Graphics::Blue(uint32_t color, int64_t) {
         return static_cast<int32_t>(color & 0xFF);
     }
 
-    inline int32_t Graphics::Alpha(uint32_t color, int32_t) {
+    inline int32_t Graphics::Alpha(uint32_t color, int64_t) {
         return static_cast<int32_t>((color >> 24) & 0xFF);
     }
 } // namespace QBC

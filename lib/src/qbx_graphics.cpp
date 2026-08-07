@@ -10,16 +10,18 @@ namespace QBC {
 
     // Static class-member definitions.
     std::atomic<bool> Graphics::m_active(false);
-    int32_t Graphics::m_destHandle = -10;
-    int32_t Graphics::m_sourceHandle = -10;
+    int64_t Graphics::m_destHandle = -10;
+    bool Graphics::m_destHandleSet = false;
+    int64_t Graphics::m_sourceHandle = -10;
+    bool Graphics::m_sourceHandleSet = false;
     float Graphics::m_cursorX = 0.0f;
     float Graphics::m_cursorY = 0.0f;
-    int32_t Graphics::m_textCols = 80;
-    int32_t Graphics::m_textRows = 25;
-    int32_t Graphics::m_fontWidth = 8;
-    int32_t Graphics::m_fontHeight = 16;
-    int32_t Graphics::m_cursorCol = 1;
-    int32_t Graphics::m_cursorRow = 1;
+    int64_t Graphics::m_textCols = 80;
+    int64_t Graphics::m_textRows = 25;
+    int64_t Graphics::m_fontWidth = 8;
+    int64_t Graphics::m_fontHeight = 16;
+    int64_t Graphics::m_cursorCol = 1;
+    int64_t Graphics::m_cursorRow = 1;
     bool Graphics::m_cursorVisible = false;
     uint8_t Graphics::m_textFg = 7;
     uint8_t Graphics::m_textBg = 0;
@@ -27,22 +29,26 @@ namespace QBC {
     bool Graphics::m_textDirty = true;
     bool Graphics::m_resizable = true;
     bool Graphics::m_initiallyHidden = false;
+    std::atomic<bool> Graphics::m_suppressAutoCreate(false);
+    std::string Graphics::m_title;
+    int64_t Graphics::m_icon = 0;
     std::mutex Graphics::m_textMutex;
 
     namespace GraphicsInternal {
 
         std::vector<Image> g_images;
-        std::vector<int32_t> g_imageModes;
+        std::vector<int64_t> g_imageModes;
         std::vector<Texture2D> g_textures;
+        std::vector<std::size_t> g_freeImageIndices;
 
-        Texture2D &GetTexture(int32_t handle) {
+        Texture2D &GetTexture(int64_t handle) {
             if (g_textures.size() < g_images.size()) {
                 g_textures.resize(g_images.size());
             }
-            if (handle < 0 || handle >= static_cast<int32_t>(g_textures.size())) {
+            if (handle < 0 || handle >= static_cast<int64_t>(g_textures.size())) {
                 handle = 0;
             }
-            Texture2D &tex = g_textures[handle];
+            Texture2D &tex = g_textures[static_cast<std::size_t>(handle)];
             if (tex.id == 0 && GetImage(handle).data != nullptr) {
                 tex = LoadTextureFromImage(GetImage(handle));
             }
@@ -66,7 +72,7 @@ namespace QBC {
                 flags |= FLAG_WINDOW_HIDDEN;
             }
             SetConfigFlags(flags);
-            InitWindow(640, 480, "QBX64");
+            InitWindow(640, 480, m_title.empty() ? "QBX64" : m_title.c_str());
             SetTargetFPS(60);
 
             // Ensure a default screen image and its GPU texture exist.
@@ -75,9 +81,14 @@ namespace QBC {
 
             GraphicsInternal::LoadBuiltinFonts();
 
+            m_suppressAutoCreate.store(false);
             m_active.store(true);
-            m_destHandle = 0;
-            m_sourceHandle = 0;
+            if (!m_destHandleSet) {
+                m_destHandle = 0;
+            }
+            if (!m_sourceHandleSet) {
+                m_sourceHandle = 0;
+            }
         } else {
             MainLoop::RunOnMainThread([]() { Graphics::Init(); });
         }
@@ -125,6 +136,21 @@ namespace QBC {
     void Graphics::SetCursor(float x, float y) {
         m_cursorX = x;
         m_cursorY = y;
+    }
+
+    void Graphics::SetInitiallyHidden(bool hidden) {
+        m_initiallyHidden = hidden;
+    }
+
+    void Graphics::SetSuppressAutoCreate(bool suppress) {
+        m_suppressAutoCreate.store(suppress);
+    }
+
+    void Graphics::EnsureInit() {
+        if (m_active.load() || m_suppressAutoCreate.load()) {
+            return;
+        }
+        Init();
     }
 
 } // namespace QBC

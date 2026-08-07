@@ -2,7 +2,20 @@
 
 Short-term context and actionable items for the QBX64 project. This file is updated whenever a major analysis or planning pass is done.
 
-Last updated: 2026-08-08
+Last updated: 2026-08-09
+
+## 2026-08-09 session — int64_t / test-triage pass
+
+- Confirmed the `int32_t` -> `int64_t` audit is complete for string/console/graphics/file builtins:
+  - File numbers (`OPEN`/`CLOSE`/`FREEFILE`), graphics handles (`_NEWIMAGE`/`_LOADIMAGE`/`_FREEIMAGE`/`_DEST`/`_SOURCE`/`_WIDTH`/`_HEIGHT`), and console dimensions (`LOCATE`/`WIDTH`) all generate `int64_t` casts.
+  - Color component builtins (`_RGB32`, `_RGBA32`, `_HSB32`, `_HSBA32`, `_HUE32`, `_SATURATION32`, `_BRIGHTNESS32`, `_RED32`, `_GREEN32`, `_BLUE32`, `_ALPHA32`) correctly stay `int32_t` because their values are 0-255/0-100.
+  - `_MOUSEX`, `_MOUSEY`, `_MOUSEWHEEL`, `_KEYHIT`, `_FONTHEIGHT`, `_FONTWIDTH`, `_RESIZE`, `_RESIZEWIDTH`, `_RESIZEHEIGHT`, `_SCREENX`, `_SCREENY`, `_SCREENEXISTS`, `_SCREENICON`, `_DESKTOPWIDTH`, `_DESKTOPHEIGHT`, `_WINDOWHANDLE`, `_WINDOWHASFOCUS`, `_TITLE$`, `_BIN$` codegen matches the runtime `int32_t`/`int64_t` definitions.
+- `image/test` now passes after the graphics-handle audit.
+- `image/pcx_test`, `image/webp_test`, `image/svg_test`, and `image/curico_test` still fail at runtime with "IMAGE: Data format not supported" / "Failed to load image data". Root cause is Raylib's `LoadImage` does not support PCX/WebP/SVG/CUR/ICO; this is a missing-format-loader issue, not an `int64_t` mismatch.
+- `arrays/nonzero_bounds_positive` and `arrays/whole_member_array_ops_nonzero_bounds` still fail on `m.SIZE` because the compiler allocates an extra offset element per fixed-array dimension when `lower > 0`, so `_MEM` reports the physical `std::array` size instead of the logical element count. `_MEMGET`/`_MEMPUT`/`_MEMFILL` cannot be fixed with a simple byte offset because the logical data is non-contiguous in the padded `std::array` layout.
+- Full `make test` still has many pre-existing failures: formatter (passthrough), `func_tostr/*` numeric-format mismatches, `libz/test` raw-deflate round-trip, `font/test` and `hash/test` compile errors, `view/window_view_screen_line` `OPTION _EXPLICITARRAY` issue, and `qbasic` legacy parser/graphics gaps.
+- `make format-cpp` and `make format-basic BASIC_FORMATTER=./qbc` were run on the changed files. `og/qb64pe/settings/config.ini` (accidentally modified by the reference compiler) was reverted.
+- `make compiler`, `make runtime`, and `make ide` continue to pass with no warnings.
 
 ## Current Snapshot (agent audit)
 
@@ -12,6 +25,10 @@ Last updated: 2026-08-08
 - `QBC::MainLoop` calls `QBC::Console::Poll()` on every iteration when the console is active, feeding typed characters into a locked input buffer that `Console::InputLine()` and `Console::ReadChar()` consume.
 - `Graphics::Init` and `Graphics::Screen` guard against `$CONSOLE:ONLY` programs: `Init` raises an illegal-function-call error, `Screen(0)` is a no-op, and `Screen(mode > 0)` raises.
 - A sample `$CONSOLE:ONLY` program (`/tmp/console_test2.bas`) compiles and runs end-to-end: `COLOR`, `CLS`, `LOCATE`, `WIDTH`, `_WIDTH`/`_HEIGHT`, `PRINT`, `INPUT`, and `INKEY$` all work in a pseudo-terminal.
+- `$CONSOLE` (non-`$CONSOLE:ONLY`) programs now auto-create a hidden program window and route `PRINT`/`_DEST _CONSOLE` output to the terminal. Missing `func__*` graphics/window helpers (`_SCREENEXISTS`, `_DESKTOPWIDTH`, `_DESKTOPHEIGHT`, `_WINDOWHANDLE`, `_SCREENX`, `_SCREENY`, `_WINDOWHASFOCUS`, `_SCREENICON`, `_TITLE$`) are implemented, and `_SCREENHIDE`/`_SCREENSHOW`/`_MOUSEHIDE`/`_MOUSESHOW`/`_ICON`/`_TITLE` statements work.
+- `tests/compile_tests/glut` now passes 17/17 tests under `xvfb-run` on Linux.
+- `qbasic` legacy compile-only suite remains at 130/144 passes; the 14 failures are largely unimplemented QB64-PE graphics extensions (`_RGBA`, `_gl*`, `_MAPTRIANGLE` etc.), legacy dotted-identifier parsing, source-encoding/character issues, and duplicate-definition edge cases.
+- `_MEM` over fixed arrays with positive non-zero lower bounds still reports `m.SIZE` as the storage size (`sizeof`) rather than the logical data size, because the current fixed-array storage inserts an extra offset element per dimension with `lower > 0`. Fixing this requires either making `_MEM`/_MEMGET`/`_MEMPUT`/`_MEMFILL` aware of the offset layout or changing the fixed-array lower-bound storage to a contiguous data block with a single base-pointer offset.
 - `make runtime`, `make compiler`, `make ide`, and `make all` continue to pass with no warnings.
 - `SCREEN 0` text-mode support is implemented: built-in 8x8 and 8x16 VGA fonts are loaded as Raylib `Font` atlases, and `SCREEN 0`, `WIDTH`, `LOCATE`, `COLOR`, `CLS`, `PRINT`, `TAB`, `SPC`, and `_PRINTSTRING` all render through a cell buffer presented by `Graphics::Present`.
 - Text-mode input helpers are wired: `_MOUSEINPUT`, `_MOUSEX`, `_MOUSEY`, `_MOUSEWHEEL`, `_RESIZE`, `_RESIZEWIDTH`, `_RESIZEHEIGHT`, `_FONTWIDTH`, and `_FONTHEIGHT` generate runtime calls.
@@ -23,7 +40,7 @@ Last updated: 2026-08-08
 - Input is now polled on the main thread by `QBC::InputState`. `INKEY$`, `_KEYHIT`, `_KEYDOWN(code)`, `_MOUSEX`, `_MOUSEY`, `_MOUSEBUTTON(button)`, and `_MOUSEWHEEL` are wired from the polled state and read safely from the child thread.
 - The `qbasic` legacy suite remains at 130/144 passes; the architecture change did not regress compile-only tests.
 - `paint/*` compile/run tests still pass; a simple `SCREEN 13` test program runs and exits cleanly.
-- With `xvfb-run` installed, `compile_tests` can be run headlessly by setting `OS=lnx` (e.g. `OS=lnx ./tests/assert.sh ./tests/compile_tests.sh ./qbc glut`). The `glut` windowed category now passes 11/17 tests under a virtual framebuffer; the 6 remaining failures are missing `func__*` implementations (`_SCREENEXISTS`, `_DESKTOPWIDTH`, `_DESKTOPHEIGHT`, `_WINDOWHANDLE`, `_TITLE$`, etc.).
+- With `xvfb-run` installed, `compile_tests` can be run headlessly by setting `OS=lnx` (e.g. `OS=lnx ./tests/assert.sh ./tests/compile_tests.sh ./qbc glut`). The `glut` windowed category now passes 17/17 tests under a virtual framebuffer.
 - `compile_tests` still has many pre-existing parser/graphics/network failures unrelated to the threading change.
 - `tests/qbasic_testcases/qb45com/action/arqanoid/arqanoid.bas` now compiles and produces a runnable executable.
 - `make test` still fails broadly; root cause is now language/runtime coverage gaps in the `qbasic` and `formatter` suites, plus a few unrelated `compile_tests` result mismatches.
@@ -109,6 +126,18 @@ Last updated: 2026-08-08
 - `lib/src/qbx_console.hpp`: expanded `Console` class with `Mode`, terminal state, `Initialize`/`Shutdown`, `Poll`, `ReadChar`/`ReadLine`, `SetColor`, `ScreenWidth`/`ScreenHeight`, and `IsTerminal*` helpers.
 - `lib/src/qbx_console_terminal.cpp`: new module with POSIX terminal setup, ANSI output/input, SIGWINCH size updates, and a condition-variable-backed line editor for `INPUT`/`LINE INPUT`.
 - `lib/src/qbx_print.cpp`, `qbx_tab.cpp`, `qbx_cls.cpp`, `qbx_locate.cpp`, `qbx_input.cpp`, `qbx_inkey.cpp`, `qbx_width.cpp`, `qbx_end.cpp`, `qbx_mainloop.cpp`, `qbx_graphics.cpp`, `qbx_textmode.cpp`: updated to dispatch through the console terminal backend when active and to guard graphics creation under `$CONSOLE:ONLY`.
+
+## Recent Changes (graphics window state and `$CONSOLE` routing)
+
+- `lib/src/qbx_graphics.hpp` / `qbx_graphics.cpp`: added `m_suppressAutoCreate`, `m_initiallyHidden`, and `m_destHandleSet`/`m_sourceHandleSet` state. `$SCREENHIDE` suppresses auto-creation; `$CONSOLE` auto-creates a hidden program window; `_DEST _CONSOLE` is preserved across `Graphics::Init`.
+- `lib/src/qbx_screeninfo.cpp`: new module implementing `_SCREENEXISTS`, `_DESKTOPWIDTH`, `_DESKTOPHEIGHT`, `_WINDOWHANDLE`, `_SCREENX`, `_SCREENY`, `_WINDOWHASFOCUS`, `_SCREENICON`, `_TITLE$`, `_TITLE`, `_MOUSEHIDE`/`_MOUSESHOW`, `_ICON`, and `Graphics::EnsureInit`/`SetInitiallyHidden`/`SetSuppressAutoCreate`.
+- `lib/src/qbx_textmode.cpp`: `Graphics::ShowWindow`/`HideWindow` now create the window when it does not exist (unless suppressed).
+- `lib/src/qbx_dest.cpp` / `qbx_source.cpp`: `Dest`/`Source` mark the handle as explicitly set so `Graphics::Init` does not overwrite user `_DEST`/`_SOURCE` choices.
+- `lib/src/qbx_end.cpp`: `System::End` now immediately cleans up the graphics window and exits, preventing hidden-window hangs.
+- `lib/src/qbx_print.cpp` / `qbx_console.cpp` / `qbx_tab.cpp`: `Console::Print`/`PrintNewline`/`PrintTab`/`PrintSpc` skip output when a runtime error is pending; `Console::Print` routes to the terminal when `_DEST _CONSOLE` is active.
+- `src/compiler/code_generator.hpp`: `GenVariable` now recognizes `_SCREENEXISTS`, `_DESKTOPWIDTH`, `_DESKTOPHEIGHT`, `_WINDOWHANDLE`, `_SCREENX`, `_SCREENY`, `_WINDOWHASFOCUS`, `_SCREENICON`, `_TITLE$`, and `_CONSOLE`. `GenCallStmt` handles `_MOUSEHIDE`, `_MOUSESHOW`, `_ICON`, and `_TITLE`. `EmitMainWrapper` sets up `$SCREENHIDE` and `$CONSOLE` window creation state.
+- `src/compiler/preprocessor.hpp`: `PreprocessMetadata` now records `screenHidden` from the `_SCREENHIDE_` define.
+- `tests/compile_tests/glut` now passes 17/17 tests under `xvfb-run`.
 
 ## Runtime Library Layout (new convention)
 

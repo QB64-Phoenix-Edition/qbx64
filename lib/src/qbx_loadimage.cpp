@@ -9,12 +9,9 @@
 
 namespace QBC {
 
-    int32_t Graphics::LoadImage(const char *filename, int32_t mode) {
+    int64_t Graphics::LoadImage(const char *filename, int32_t mode) {
         (void)mode;
         SetTraceLogLevel(LOG_WARNING);
-        if (GraphicsInternal::g_images.empty()) {
-            GraphicsInternal::g_images.push_back(GenImageColor(640, 480, BLACK));
-        }
 
         Image img = ::LoadImage(filename);
         if (img.data == nullptr) {
@@ -35,8 +32,11 @@ namespace QBC {
             }
         }
 
-        GraphicsInternal::g_images.push_back(img);
-        return static_cast<int32_t>(GraphicsInternal::g_images.size() - 1);
+        const std::size_t index = GraphicsInternal::AcquireImageSlot();
+        GraphicsInternal::g_images[index] = img;
+        GraphicsInternal::g_imageModes[index] = static_cast<int64_t>(mode == 0 ? 32 : mode);
+        GraphicsInternal::g_textures[index] = Texture2D{};
+        return GraphicsInternal::ImageHandleFromIndex(index);
     }
 
 } // namespace QBC

@@ -13,15 +13,8 @@ namespace QBC {
         void End() {
             Console::Shutdown();
             if (Graphics::IsActive()) {
-                MainLoop::RunOnMainThread([]() {
-                    TraceLog(LOG_INFO, "Runtime: System::End waiting for window close...");
-                    while (!WindowShouldClose()) {
-                        Graphics::Present();
-                    }
-                    Graphics::Cleanup();
-                });
+                MainLoop::RunOnMainThread([]() { Graphics::Cleanup(); });
             }
-            MainLoop::NotifyProgramFinished();
             std::exit(0);
         }
 

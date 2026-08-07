@@ -8,7 +8,7 @@
 
 namespace QBC {
 
-    void Graphics::PutImage(int32_t sourceHandle, int32_t destHandle) {
+    void Graphics::PutImage(int64_t sourceHandle, int64_t destHandle) {
         Image &dst = GraphicsInternal::GetImage(destHandle);
         Image &src = GraphicsInternal::GetImage(sourceHandle);
         if (dst.data == nullptr || src.data == nullptr) {

@@ -6,7 +6,7 @@
 namespace QBC {
     namespace Audio {
 
-        int32_t Open(const DString &filename);
+        int64_t Open(const DString &filename);
         void LoadMidiSoundBank(const DString &bank, const DString &options = DString());
 
     } // namespace Audio

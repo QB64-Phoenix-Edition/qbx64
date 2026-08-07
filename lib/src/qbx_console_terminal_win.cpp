@@ -14,8 +14,8 @@
 namespace QBC {
 
     struct ConsoleTerminalData {
-        int32_t cols = 80;
-        int32_t rows = 25;
+        int64_t cols = 80;
+        int64_t rows = 25;
         bool isTtyIn = false;
         bool isTtyOut = false;
         uint8_t fg = 7;
@@ -102,8 +102,8 @@ namespace QBC {
         HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
         CONSOLE_SCREEN_BUFFER_INFO csbi{};
         if (GetConsoleScreenBufferInfo(hOut, &csbi)) {
-            s_terminal->cols = static_cast<int32_t>(csbi.srWindow.Right - csbi.srWindow.Left + 1);
-            s_terminal->rows = static_cast<int32_t>(csbi.srWindow.Bottom - csbi.srWindow.Top + 1);
+            s_terminal->cols = static_cast<int64_t>(csbi.srWindow.Right - csbi.srWindow.Left + 1);
+            s_terminal->rows = static_cast<int64_t>(csbi.srWindow.Bottom - csbi.srWindow.Top + 1);
         }
 
         if (s_terminal->cols <= 0) {
@@ -114,7 +114,7 @@ namespace QBC {
         }
     }
 
-    void Console::TerminalResize(int32_t cols, int32_t rows) {
+    void Console::TerminalResize(int64_t cols, int64_t rows) {
         if (s_terminal == nullptr || cols <= 0 || rows <= 0) {
             return;
         }
@@ -138,7 +138,7 @@ namespace QBC {
         std::fputc('\n', stdout);
     }
 
-    void Console::TerminalSetCursor(int32_t col, int32_t row) {
+    void Console::TerminalSetCursor(int64_t col, int64_t row) {
         (void)col;
         (void)row;
     }
@@ -165,35 +165,35 @@ namespace QBC {
         std::fflush(stdout);
     }
 
-    int32_t Console::Width() {
+    int64_t Console::Width() {
         if (IsTerminal()) {
             UpdateTerminalSize();
             return s_terminal->cols;
         }
         if (Graphics::IsActive()) {
             if (Graphics::IsTextMode()) {
-                return Graphics::GetWidth();
+                return Graphics::GetWidth(Graphics::GetDest());
             }
-            return Graphics::GetWidth() / CellWidth;
+            return Graphics::GetWidth(Graphics::GetDest()) / CellWidth;
         }
         return 80;
     }
 
-    int32_t Console::Height() {
+    int64_t Console::Height() {
         if (IsTerminal()) {
             UpdateTerminalSize();
             return s_terminal->rows;
         }
         if (Graphics::IsActive()) {
             if (Graphics::IsTextMode()) {
-                return Graphics::GetHeight();
+                return Graphics::GetHeight(Graphics::GetDest());
             }
-            return Graphics::GetHeight() / CellHeight;
+            return Graphics::GetHeight(Graphics::GetDest()) / CellHeight;
         }
         return 25;
     }
 
-    void Console::Width(int32_t cols, int32_t rows) {
+    void Console::Width(int64_t cols, int64_t rows) {
         if (cols <= 0 || rows <= 0) {
             return;
         }
@@ -206,24 +206,24 @@ namespace QBC {
         }
     }
 
-    int32_t Console::ScreenWidth() {
+    int64_t Console::ScreenWidth() {
         if (IsTerminal()) {
             UpdateTerminalSize();
             return s_terminal->cols;
         }
         if (Graphics::IsActive()) {
-            return Graphics::GetWidth();
+            return Graphics::GetWidth(Graphics::GetDest());
         }
         return 640;
     }
 
-    int32_t Console::ScreenHeight() {
+    int64_t Console::ScreenHeight() {
         if (IsTerminal()) {
             UpdateTerminalSize();
             return s_terminal->rows;
         }
         if (Graphics::IsActive()) {
-            return Graphics::GetHeight();
+            return Graphics::GetHeight(Graphics::GetDest());
         }
         return 480;
     }

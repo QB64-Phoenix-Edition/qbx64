@@ -5,7 +5,7 @@
 namespace QBC {
     namespace FileSystem {
 
-        void Close(int32_t fileNum, int32_t all) {
+        void Close(int64_t fileNum, int32_t all) {
             (void)fileNum;
             (void)all;
         }

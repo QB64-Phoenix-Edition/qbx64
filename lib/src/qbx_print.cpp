@@ -1,4 +1,5 @@
 #include "qbx_console.hpp"
+#include "qbx_error.hpp"
 #include "qbx_graphics.hpp"
 
 #include <cstdio>
@@ -36,7 +37,7 @@ namespace QBC {
             return out;
         }
 
-        void AdvanceTextCursor(const std::string &text, int32_t &cursorCol) {
+        void AdvanceTextCursor(const std::string &text, int64_t &cursorCol) {
             for (char ch : text) {
                 if (ch == '\n') {
                     cursorCol = 0;
@@ -49,8 +50,11 @@ namespace QBC {
     } // namespace
 
     void Console::Print(std::string_view s, bool newline) {
+        if (Error::IsPending()) {
+            return;
+        }
         const std::string text(s);
-        if (IsConsoleOnly() || (IsTerminal() && !Graphics::IsActive())) {
+        if (IsConsoleOnly() || (IsTerminal() && (!Graphics::IsActive() || Graphics::GetDest() < 0))) {
             TerminalWrite(text);
             AdvanceTextCursor(text, textCursorCol);
             if (newline) {
@@ -60,12 +64,12 @@ namespace QBC {
             TerminalFlush();
             return;
         }
-        if (Graphics::IsActive()) {
+        if (Graphics::IsActive() && Graphics::GetDest() >= 0) {
             if (Graphics::IsTextMode()) {
                 Graphics::PrintString(text.c_str(), newline);
             } else {
                 Graphics::PrintText(text.c_str(), textCursorX, textCursorY);
-                textCursorX += static_cast<int32_t>(text.size()) * CellWidth;
+                textCursorX += static_cast<int64_t>(text.size()) * CellWidth;
             }
             if (newline && !Graphics::IsTextMode()) {
                 textCursorX = 0;
@@ -99,13 +103,16 @@ namespace QBC {
     }
 
     void Console::PrintNewline() {
-        if (IsConsoleOnly() || (IsTerminal() && !Graphics::IsActive())) {
+        if (Error::IsPending()) {
+            return;
+        }
+        if (IsConsoleOnly() || (IsTerminal() && (!Graphics::IsActive() || Graphics::GetDest() < 0))) {
             TerminalWrite("\n");
             textCursorCol = 0;
             TerminalFlush();
             return;
         }
-        if (Graphics::IsActive()) {
+        if (Graphics::IsActive() && Graphics::GetDest() >= 0) {
             if (Graphics::IsTextMode()) {
                 Graphics::PrintString("", true);
             } else {

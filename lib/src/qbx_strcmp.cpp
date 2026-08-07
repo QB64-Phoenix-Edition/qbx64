@@ -6,7 +6,7 @@
 namespace QBC {
     namespace String {
 
-        int32_t Compare(std::string_view a, std::string_view b) {
+        int64_t Compare(std::string_view a, std::string_view b) {
             if (a < b) {
                 return -1;
             }

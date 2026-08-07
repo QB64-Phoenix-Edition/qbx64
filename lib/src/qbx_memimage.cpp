@@ -11,7 +11,7 @@
 namespace QBC {
     namespace Memory {
 
-        type_mem_block ImageBlock(int32_t handle, int32_t flags) {
+        type_mem_block ImageBlock(int64_t handle, int32_t flags) {
             (void)flags;
             Image &img = GraphicsInternal::GetImage(handle);
             if (img.data == nullptr || img.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 || img.width <= 0 || img.height <= 0) {

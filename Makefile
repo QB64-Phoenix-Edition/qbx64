@@ -4,7 +4,6 @@
 CXX ?= c++
 AR ?= ar
 CLANG_FORMAT ?= clang-format
-BASIC_FORMATTER ?= $(COMPILER_BIN)
 RELEASE ?= 0
 
 .DEFAULT_GOAL := all
@@ -88,6 +87,7 @@ lib/src/%.o: lib/src/%.cpp
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
 
 COMPILER_BIN := qbc$(EXE)
+BASIC_FORMATTER ?= ./$(COMPILER_BIN)
 COMPILER_DEP := $(basename $(COMPILER_BIN)).d
 COMPILER_SRCS := src/qbc.cpp
 COMPILER_HDRS := $(wildcard src/compiler/*.hpp)

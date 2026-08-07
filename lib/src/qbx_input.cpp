@@ -5,7 +5,7 @@
 
 namespace QBC {
 
-    void Console::Input(int32_t count, int32_t newline) {
+    void Console::Input(int64_t count, int64_t newline) {
         (void)count;
         (void)newline;
     }
@@ -21,7 +21,7 @@ namespace QBC {
         return DString(line);
     }
 
-    DString Console::InputString(int32_t count, int32_t fileNum) {
+    DString Console::InputString(int64_t count, int64_t fileNum) {
         (void)fileNum;
         if (count <= 0) {
             return DString("");

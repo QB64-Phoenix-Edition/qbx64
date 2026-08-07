@@ -1,4 +1,5 @@
 #include "qbx_console.hpp"
+#include "qbx_error.hpp"
 
 #include <string>
 
@@ -6,9 +7,9 @@ namespace QBC {
 
     int32_t Console::inputVariableTypes[256] = {};
     void *Console::inputVariableOffsets[256] = {};
-    int32_t Console::textCursorX = 0;
-    int32_t Console::textCursorY = 0;
-    int32_t Console::textCursorCol = 0;
+    int64_t Console::textCursorX = 0;
+    int64_t Console::textCursorY = 0;
+    int64_t Console::textCursorCol = 0;
 
     Console::Mode Console::s_mode = Console::Mode::None;
     ConsoleTerminalData *Console::s_terminal = nullptr;
@@ -18,11 +19,14 @@ namespace QBC {
     std::string Console::s_inputBuffer;
     bool Console::s_inputClosed = false;
 
-    void Console::PrintSpc(int32_t count) {
+    void Console::PrintSpc(int64_t count) {
+        if (Error::IsPending()) {
+            return;
+        }
         if (count < 0) {
             count = 0;
         }
-        const int32_t xsize = Width();
+        const int64_t xsize = Width();
         if (xsize > 0) {
             count %= xsize;
         }

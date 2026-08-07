@@ -4,14 +4,14 @@
 
 namespace QBC {
 
-    DString DString::Chr(int32_t code) {
+    DString DString::Chr(int64_t code) {
         char c = static_cast<char>(code);
         return DString(&c, 1);
     }
 
     namespace String {
 
-        std::string Chr(int32_t code) {
+        std::string Chr(int64_t code) {
             char c = static_cast<char>(code);
             return std::string(1, c);
         }

@@ -46,6 +46,8 @@ namespace QBC {
         bool requireExplicitArrays = false;
         // 0 = none, 1 = $CONSOLE, 2 = $CONSOLE:ONLY
         int32_t consoleMode = 0;
+        // Set by the $SCREENHIDE metacommand (suppresses auto-creation of the program window).
+        bool screenHidden = false;
         // Per-location array mode changes produced by $DYNAMIC/$STATIC (and REM $DYNAMIC/REM $STATIC).
         // Each pair is a source location and the new default array mode from that point onward.
         std::vector<std::pair<SourceLocation, bool>> arrayModeChanges;
@@ -96,6 +98,8 @@ namespace QBC {
             metadata.requireExplicitArrays = (explicitArrays != defines.end()) && (explicitArrays->second != 0);
             auto consoleIt = defines.find("_CONSOLE_");
             metadata.consoleMode = (consoleIt != defines.end()) ? consoleIt->second : 0;
+            auto screenHideIt = defines.find("_SCREENHIDE_");
+            metadata.screenHidden = (screenHideIt != defines.end()) && (screenHideIt->second != 0);
             result.source = out.str();
             result.metadata = metadata;
             return result;

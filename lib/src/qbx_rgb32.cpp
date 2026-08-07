@@ -11,27 +11,27 @@ namespace QBC {
                static_cast<uint32_t>(b & 0xFF);
     }
 
-    uint32_t Graphics::RGBA(int32_t r, int32_t g, int32_t b, int32_t a, int32_t imageHandle) {
+    uint32_t Graphics::RGBA(int32_t r, int32_t g, int32_t b, int32_t a, int64_t imageHandle) {
         (void)imageHandle;
         return RGB(r, g, b, a);
     }
 
-    int32_t Graphics::Red(uint32_t color, int32_t imageHandle) {
+    int32_t Graphics::Red(uint32_t color, int64_t imageHandle) {
         (void)imageHandle;
         return static_cast<int32_t>((color >> 16) & 0xFF);
     }
 
-    int32_t Graphics::Green(uint32_t color, int32_t imageHandle) {
+    int32_t Graphics::Green(uint32_t color, int64_t imageHandle) {
         (void)imageHandle;
         return static_cast<int32_t>((color >> 8) & 0xFF);
     }
 
-    int32_t Graphics::Blue(uint32_t color, int32_t imageHandle) {
+    int32_t Graphics::Blue(uint32_t color, int64_t imageHandle) {
         (void)imageHandle;
         return static_cast<int32_t>(color & 0xFF);
     }
 
-    int32_t Graphics::Alpha(uint32_t color, int32_t imageHandle) {
+    int32_t Graphics::Alpha(uint32_t color, int64_t imageHandle) {
         (void)imageHandle;
         return static_cast<int32_t>((color >> 24) & 0xFF);
     }
@@ -40,7 +40,7 @@ namespace QBC {
         return HSBA(hue, saturation, brightness, alpha, 0);
     }
 
-    uint32_t Graphics::HSBA(int32_t hue, int32_t saturation, int32_t brightness, int32_t alpha, int32_t imageHandle) {
+    uint32_t Graphics::HSBA(int32_t hue, int32_t saturation, int32_t brightness, int32_t alpha, int64_t imageHandle) {
         (void)imageHandle;
         // The alpha argument is a percentage (0-100), not a raw 0-255 value.
         alpha = std::clamp(static_cast<int32_t>(std::lround(static_cast<double>(alpha) * 255.0 / 100.0)), 0, 255);
@@ -104,7 +104,7 @@ namespace QBC {
         return (static_cast<uint32_t>(alpha) << 24) | (channel(r + m) << 16) | (channel(g + m) << 8) | channel(b + m);
     }
 
-    int32_t Graphics::Hue(uint32_t color, int32_t imageHandle) {
+    int32_t Graphics::Hue(uint32_t color, int64_t imageHandle) {
         (void)imageHandle;
         const int32_t r = static_cast<int32_t>((color >> 16) & 0xFF);
         const int32_t g = static_cast<int32_t>((color >> 8) & 0xFF);
@@ -131,7 +131,7 @@ namespace QBC {
         return static_cast<int32_t>(std::lround(h));
     }
 
-    int32_t Graphics::Saturation(uint32_t color, int32_t imageHandle) {
+    int32_t Graphics::Saturation(uint32_t color, int64_t imageHandle) {
         (void)imageHandle;
         const int32_t r = static_cast<int32_t>((color >> 16) & 0xFF);
         const int32_t g = static_cast<int32_t>((color >> 8) & 0xFF);
@@ -145,7 +145,7 @@ namespace QBC {
         return static_cast<int32_t>(std::lround(s));
     }
 
-    int32_t Graphics::Brightness(uint32_t color, int32_t imageHandle) {
+    int32_t Graphics::Brightness(uint32_t color, int64_t imageHandle) {
         (void)imageHandle;
         const int32_t r = static_cast<int32_t>((color >> 16) & 0xFF);
         const int32_t g = static_cast<int32_t>((color >> 8) & 0xFF);

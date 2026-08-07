@@ -3,7 +3,7 @@
 namespace QBC {
     namespace FileSystem {
 
-        int32_t FreeFile() {
+        int64_t FreeFile() {
             return 1;
         }
 

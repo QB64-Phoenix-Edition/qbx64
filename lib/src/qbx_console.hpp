@@ -157,19 +157,19 @@ namespace QBC {
         }
 
         static void PrintNewline();
-        static void PrintTab(int32_t column = -1);
-        static void PrintSpc(int32_t count);
-        static void Locate(int32_t row, int32_t col, int32_t visible = -1);
+        static void PrintTab(int64_t column = -1);
+        static void PrintSpc(int64_t count);
+        static void Locate(int64_t row, int64_t col, int32_t visible = -1);
         static void Cls();
         static void SetColor(int32_t fg, int32_t bg, int32_t border);
-        static int32_t Width();
-        static int32_t Height();
-        static void Width(int32_t cols, int32_t rows);
-        static int32_t ScreenWidth();
-        static int32_t ScreenHeight();
-        static void Input(int32_t count, int32_t newline);
+        static int64_t Width();
+        static int64_t Height();
+        static void Width(int64_t cols, int64_t rows);
+        static int64_t ScreenWidth();
+        static int64_t ScreenHeight();
+        static void Input(int64_t count, int64_t newline);
         static DString InputLine();
-        static DString InputString(int32_t count, int32_t fileNum);
+        static DString InputString(int64_t count, int64_t fileNum);
         static int32_t inputVariableTypes[256];
         static void *inputVariableOffsets[256];
 
@@ -183,9 +183,9 @@ namespace QBC {
         static constexpr int32_t CellWidth = 8;
         static constexpr int32_t CellHeight = 16;
 
-        static int32_t textCursorX;
-        static int32_t textCursorY;
-        static int32_t textCursorCol;
+        static int64_t textCursorX;
+        static int64_t textCursorY;
+        static int64_t textCursorCol;
 
         static Mode s_mode;
         static ConsoleTerminalData *s_terminal;
@@ -194,11 +194,11 @@ namespace QBC {
         static bool IsTerminalInput();
         static bool IsTerminalOutput();
         static void UpdateTerminalSize();
-        static void TerminalResize(int32_t cols, int32_t rows);
+        static void TerminalResize(int64_t cols, int64_t rows);
         static void TerminalWrite(std::string_view s);
         static void TerminalWriteChar(char c);
         static void TerminalWriteLine(std::string_view s);
-        static void TerminalSetCursor(int32_t col, int32_t row);
+        static void TerminalSetCursor(int64_t col, int64_t row);
         static void TerminalSetCursorVisible(bool visible);
         static void TerminalClear();
         static void TerminalSetColor(uint8_t fg, uint8_t bg);

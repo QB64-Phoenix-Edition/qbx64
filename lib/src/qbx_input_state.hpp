@@ -16,9 +16,9 @@ namespace QBC {
         static void Poll();
 
         // Mouse position and wheel.
-        static int32_t MouseX();
-        static int32_t MouseY();
-        static int32_t MouseWheel();
+        static int64_t MouseX();
+        static int64_t MouseY();
+        static int64_t MouseWheel();
 
         // button is 1 (left), 2 (right), or 3 (middle). Returns -1 if down, 0 otherwise.
         static int32_t MouseButton(int32_t button);
@@ -29,8 +29,8 @@ namespace QBC {
 
         // Returns -1 if a window-resize event is pending, 0 otherwise. Pops the event.
         static int32_t Resize();
-        static int32_t ResizeWidth();
-        static int32_t ResizeHeight();
+        static int64_t ResizeWidth();
+        static int64_t ResizeHeight();
 
         // Returns the next key code from the key-hit queue, or 0 if empty.
         static int32_t KeyHit();
@@ -44,9 +44,9 @@ namespace QBC {
       private:
         static std::mutex s_mutex;
 
-        static int32_t s_mouseX;
-        static int32_t s_mouseY;
-        static int32_t s_mouseWheel;
+        static int64_t s_mouseX;
+        static int64_t s_mouseY;
+        static int64_t s_mouseWheel;
         static std::array<int32_t, 3> s_mouseButtons;
 
         static std::queue<int32_t> s_keyHits;
@@ -58,17 +58,17 @@ namespace QBC {
     namespace Input {
 
         DString Inkey();
-        int32_t MouseX();
-        int32_t MouseY();
-        int32_t MouseWheel();
+        int64_t MouseX();
+        int64_t MouseY();
+        int64_t MouseWheel();
         int32_t KeyHit();
         int32_t KeyDown(int32_t key);
         int32_t MouseButton(int32_t button);
 
         int32_t MouseInput();
         int32_t Resize();
-        int32_t ResizeWidth();
-        int32_t ResizeHeight();
+        int64_t ResizeWidth();
+        int64_t ResizeHeight();
 
     } // namespace Input
 

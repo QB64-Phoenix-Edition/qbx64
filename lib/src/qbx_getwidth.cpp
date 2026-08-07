@@ -7,32 +7,39 @@
 
 namespace QBC {
 
-    int32_t Graphics::GetWidth(int32_t handle) {
-        if (handle < 0) {
-            handle = m_destHandle;
+    int64_t Graphics::GetWidth(int64_t handle) {
+        const std::size_t index = GraphicsInternal::ImageHandleToIndex(handle);
+        if (index >= GraphicsInternal::g_images.size() || GraphicsInternal::g_images[index].data == nullptr) {
+            return 0;
         }
-        if (IsTextMode(handle)) {
+        if (GraphicsInternal::g_imageModes[index] == 0) {
             return m_textCols;
         }
-        return GraphicsInternal::GetImage(handle).width;
+        return static_cast<int64_t>(GraphicsInternal::g_images[index].width);
     }
 
-    int32_t Graphics::GetHeight(int32_t handle) {
-        if (handle < 0) {
-            handle = m_destHandle;
+    int64_t Graphics::GetHeight(int64_t handle) {
+        const std::size_t index = GraphicsInternal::ImageHandleToIndex(handle);
+        if (index >= GraphicsInternal::g_images.size() || GraphicsInternal::g_images[index].data == nullptr) {
+            return 0;
         }
-        if (IsTextMode(handle)) {
+        if (GraphicsInternal::g_imageModes[index] == 0) {
             return m_textRows;
         }
-        return GraphicsInternal::GetImage(handle).height;
+        return static_cast<int64_t>(GraphicsInternal::g_images[index].height);
     }
 
-    int32_t Graphics::GetPixelSize(int32_t handle) {
-        Image &img = GraphicsInternal::GetImage(handle);
+    int64_t Graphics::GetPixelSize(int64_t handle) {
+        const std::size_t index = GraphicsInternal::ImageHandleToIndex(handle);
+        if (index >= GraphicsInternal::g_images.size() || GraphicsInternal::g_images[index].data == nullptr) {
+            return 0;
+        }
+        const Image &img = GraphicsInternal::g_images[index];
         if (img.width <= 0 || img.height <= 0) {
             return 0;
         }
-        int32_t bytes = GetPixelDataSize(img.width, img.height, img.format) / (img.width * img.height);
+        const int64_t bytes =
+            static_cast<int64_t>(GetPixelDataSize(img.width, img.height, img.format)) / (static_cast<int64_t>(img.width) * static_cast<int64_t>(img.height));
         return bytes > 0 ? bytes : 0;
     }
 

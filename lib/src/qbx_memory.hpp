@@ -9,7 +9,7 @@ namespace QBC {
         void Swap(void *a, void *b, std::size_t size);
         type_mem_block NewBlock(intptr_t size);
         void Free(type_mem_block *block);
-        type_mem_block ImageBlock(int32_t handle, int32_t flags = 0);
+        type_mem_block ImageBlock(int64_t handle, int32_t flags = 0);
         void *Get(type_mem_block *blk, intptr_t off, intptr_t bytes);
         void Put(type_mem_block *blk, intptr_t off, void *src, intptr_t bytes);
         void ReadString(type_mem_block *blk, intptr_t off, DString &dst);

@@ -135,7 +135,7 @@ namespace QBC {
             UnloadBuiltinFont(g_font16);
         }
 
-        const Font &GetFont(int32_t fontHeight) {
+        const Font &GetFont(int64_t fontHeight) {
             if (fontHeight <= 8) {
                 return g_font8.font;
             }
@@ -176,7 +176,7 @@ namespace QBC {
             m_cursorVisible = false;
 
             GraphicsInternal::SetMode(0, 0);
-            SetWindowSize(m_textCols * m_fontWidth, m_textRows * m_fontHeight);
+            SetWindowSize(static_cast<int>(m_textCols * m_fontWidth), static_cast<int>(m_textRows * m_fontHeight));
 
             {
                 std::lock_guard<std::mutex> lock(m_textMutex);
@@ -188,7 +188,7 @@ namespace QBC {
         }
     }
 
-    void Graphics::Width(int32_t cols, int32_t rows) {
+    void Graphics::Width(int64_t cols, int64_t rows) {
         if (!m_active.load() || cols < 1 || rows < 1) {
             return;
         }
@@ -200,7 +200,7 @@ namespace QBC {
 
         m_textCols = cols;
         m_textRows = rows;
-        SetWindowSize(m_textCols * m_fontWidth, m_textRows * m_fontHeight);
+        SetWindowSize(static_cast<int>(m_textCols * m_fontWidth), static_cast<int>(m_textRows * m_fontHeight));
 
         if (m_cursorCol > m_textCols) {
             m_cursorCol = m_textCols;
@@ -222,7 +222,7 @@ namespace QBC {
         }
     }
 
-    void Graphics::Locate(int32_t row, int32_t col, int32_t visible) {
+    void Graphics::Locate(int64_t row, int64_t col, int32_t visible) {
         if (row > 0) {
             m_cursorRow = row;
             if (m_cursorRow > m_textRows) {
@@ -259,7 +259,7 @@ namespace QBC {
         }
     }
 
-    void Graphics::Font(int32_t fontHeight) {
+    void Graphics::Font(int64_t fontHeight) {
         if (!m_active.load()) {
             return;
         }
@@ -275,12 +275,12 @@ namespace QBC {
         }
         m_fontHeight = newHeight;
         m_fontWidth = 8;
-        SetWindowSize(m_textCols * m_fontWidth, m_textRows * m_fontHeight);
+        SetWindowSize(static_cast<int>(m_textCols * m_fontWidth), static_cast<int>(m_textRows * m_fontHeight));
     }
 
     namespace {
 
-        void ScrollTextBuffer(std::vector<Graphics::TextCell> &buffer, int32_t cols, int32_t rows, uint8_t fg, uint8_t bg) {
+        void ScrollTextBuffer(std::vector<Graphics::TextCell> &buffer, int64_t cols, int64_t rows, uint8_t fg, uint8_t bg) {
             for (int32_t row = 1; row < rows; ++row) {
                 std::copy(buffer.begin() + row * cols, buffer.begin() + (row + 1) * cols, buffer.begin() + (row - 1) * cols);
             }
@@ -320,7 +320,7 @@ namespace QBC {
                     }
                 }
 
-                const int32_t index = (m_cursorRow - 1) * m_textCols + (m_cursorCol - 1);
+                const int64_t index = (m_cursorRow - 1) * m_textCols + (m_cursorCol - 1);
                 m_textBuffer[static_cast<std::size_t>(index)] = TextCell{ch, m_textFg, m_textBg};
                 m_cursorCol++;
             }
@@ -338,14 +338,14 @@ namespace QBC {
         m_textDirty = true;
     }
 
-    void Graphics::PrintStringAt(int32_t col, int32_t row, const char *text) {
+    void Graphics::PrintStringAt(int64_t col, int64_t row, const char *text) {
         if (!text) {
             return;
         }
 
         std::lock_guard<std::mutex> lock(m_textMutex);
-        int32_t currentRow = row;
-        int32_t currentCol = col;
+        int64_t currentRow = row;
+        int64_t currentCol = col;
 
         for (const char *p = text; *p != '\0'; ++p) {
             const unsigned char ch = static_cast<unsigned char>(*p);
@@ -362,7 +362,7 @@ namespace QBC {
                 continue;
             }
 
-            const int32_t index = (currentRow - 1) * m_textCols + (currentCol - 1);
+            const int64_t index = (currentRow - 1) * m_textCols + (currentCol - 1);
             m_textBuffer[static_cast<std::size_t>(index)] = TextCell{ch, m_textFg, m_textBg};
             currentCol++;
         }
@@ -370,24 +370,24 @@ namespace QBC {
         m_textDirty = true;
     }
 
-    int32_t Graphics::CursorCol() {
+    int64_t Graphics::CursorCol() {
         return m_cursorCol;
     }
 
-    int32_t Graphics::CursorRow() {
+    int64_t Graphics::CursorRow() {
         return m_cursorRow;
     }
 
-    int32_t Graphics::FontWidth() {
+    int64_t Graphics::FontWidth() {
         return m_fontWidth;
     }
 
-    int32_t Graphics::FontHeight() {
+    int64_t Graphics::FontHeight() {
         return m_fontHeight;
     }
 
-    bool Graphics::IsTextMode(int32_t handle) {
-        if (handle < 0) {
+    bool Graphics::IsTextMode(int64_t handle) {
+        if (handle == -1) {
             handle = m_destHandle;
         }
         return GraphicsInternal::GetMode(handle) == 0;
@@ -396,6 +396,8 @@ namespace QBC {
     void Graphics::ShowWindow() {
         if (!m_active.load()) {
             m_initiallyHidden = false;
+            m_suppressAutoCreate.store(false);
+            Init();
             return;
         }
         if (MainLoop::IsMainThread()) {
@@ -408,6 +410,10 @@ namespace QBC {
     void Graphics::HideWindow() {
         if (!m_active.load()) {
             m_initiallyHidden = true;
+            if (m_suppressAutoCreate.load()) {
+                return;
+            }
+            Init();
             return;
         }
         if (MainLoop::IsMainThread()) {

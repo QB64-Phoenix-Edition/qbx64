@@ -33,8 +33,8 @@ namespace QBC {
         static DString LTrim(std::string_view s);
         static DString RTrim(std::string_view s);
         static DString Trim(std::string_view s);
-        static DString Chr(int32_t code);
-        static int32_t Asc(std::string_view s, int64_t pos = 1);
+        static DString Chr(int64_t code);
+        static int64_t Asc(std::string_view s, int64_t pos = 1);
         static DString Hex(int64_t value);
         static DString Bin(uint8_t value);
         static DString Bin(uint16_t value);
@@ -63,10 +63,10 @@ namespace QBC {
 
     namespace String {
 
-        DString Space(int32_t n);
-        int32_t Compare(std::string_view a, std::string_view b);
-        std::string Chr(int32_t code);
-        int32_t Asc(const std::string &s, int32_t pos = 1);
+        DString Space(int64_t n);
+        int64_t Compare(std::string_view a, std::string_view b);
+        std::string Chr(int64_t code);
+        int64_t Asc(const std::string &s, int64_t pos = 1);
 
     } // namespace String
 

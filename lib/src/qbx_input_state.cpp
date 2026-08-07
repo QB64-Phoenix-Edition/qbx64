@@ -10,18 +10,18 @@ namespace QBC {
     namespace {
 
         struct MouseEvent {
-            int32_t x = 0;
-            int32_t y = 0;
-            int32_t wheel = 0;
+            int64_t x = 0;
+            int64_t y = 0;
+            int64_t wheel = 0;
             std::array<int32_t, 3> buttons{};
         };
 
     } // namespace
 
     std::mutex InputState::s_mutex;
-    int32_t InputState::s_mouseX = 0;
-    int32_t InputState::s_mouseY = 0;
-    int32_t InputState::s_mouseWheel = 0;
+    int64_t InputState::s_mouseX = 0;
+    int64_t InputState::s_mouseY = 0;
+    int64_t InputState::s_mouseWheel = 0;
     std::array<int32_t, 3> InputState::s_mouseButtons{};
     std::queue<int32_t> InputState::s_keyHits;
     std::queue<int32_t> InputState::s_charQueue;
@@ -30,16 +30,16 @@ namespace QBC {
     std::queue<MouseEvent> s_mouseEvents;
     MouseEvent s_lastMouseState{};
     bool s_resizePending = false;
-    int32_t s_resizeWidth = 0;
-    int32_t s_resizeHeight = 0;
+    int64_t s_resizeWidth = 0;
+    int64_t s_resizeHeight = 0;
 
     void InputState::Poll() {
         std::lock_guard<std::mutex> lock(s_mutex);
 
         Vector2 mouse = GetMousePosition();
-        const int32_t mouseX = static_cast<int32_t>(mouse.x);
-        const int32_t mouseY = static_cast<int32_t>(mouse.y);
-        const int32_t wheel = static_cast<int32_t>(GetMouseWheelMove());
+        const int64_t mouseX = static_cast<int64_t>(mouse.x);
+        const int64_t mouseY = static_cast<int64_t>(mouse.y);
+        const int64_t wheel = static_cast<int64_t>(GetMouseWheelMove());
         std::array<int32_t, 3> buttons = {
             IsMouseButtonDown(MOUSE_BUTTON_LEFT) ? -1 : 0,
             IsMouseButtonDown(MOUSE_BUTTON_RIGHT) ? -1 : 0,
@@ -60,8 +60,8 @@ namespace QBC {
 
         if (IsWindowResized()) {
             s_resizePending = true;
-            s_resizeWidth = static_cast<int32_t>(GetScreenWidth());
-            s_resizeHeight = static_cast<int32_t>(GetScreenHeight());
+            s_resizeWidth = static_cast<int64_t>(GetScreenWidth());
+            s_resizeHeight = static_cast<int64_t>(GetScreenHeight());
         }
 
         int32_t key;
@@ -83,17 +83,17 @@ namespace QBC {
         }
     }
 
-    int32_t InputState::MouseX() {
+    int64_t InputState::MouseX() {
         std::lock_guard<std::mutex> lock(s_mutex);
         return s_mouseX;
     }
 
-    int32_t InputState::MouseY() {
+    int64_t InputState::MouseY() {
         std::lock_guard<std::mutex> lock(s_mutex);
         return s_mouseY;
     }
 
-    int32_t InputState::MouseWheel() {
+    int64_t InputState::MouseWheel() {
         std::lock_guard<std::mutex> lock(s_mutex);
         return s_mouseWheel;
     }
@@ -129,12 +129,12 @@ namespace QBC {
         return -1;
     }
 
-    int32_t InputState::ResizeWidth() {
+    int64_t InputState::ResizeWidth() {
         std::lock_guard<std::mutex> lock(s_mutex);
         return s_resizeWidth;
     }
 
-    int32_t InputState::ResizeHeight() {
+    int64_t InputState::ResizeHeight() {
         std::lock_guard<std::mutex> lock(s_mutex);
         return s_resizeHeight;
     }
@@ -169,10 +169,10 @@ namespace QBC {
 
     namespace Input {
 
-        int32_t MouseX() {
-            int32_t x = InputState::MouseX();
+        int64_t MouseX() {
+            int64_t x = InputState::MouseX();
             if (Graphics::IsActive() && Graphics::IsTextMode()) {
-                int32_t fw = Graphics::FontWidth();
+                const int64_t fw = Graphics::FontWidth();
                 if (fw > 0) {
                     x = 1 + (x / fw);
                 }
@@ -180,10 +180,10 @@ namespace QBC {
             return x;
         }
 
-        int32_t MouseY() {
-            int32_t y = InputState::MouseY();
+        int64_t MouseY() {
+            int64_t y = InputState::MouseY();
             if (Graphics::IsActive() && Graphics::IsTextMode()) {
-                int32_t fh = Graphics::FontHeight();
+                const int64_t fh = Graphics::FontHeight();
                 if (fh > 0) {
                     y = 1 + (y / fh);
                 }
@@ -191,7 +191,7 @@ namespace QBC {
             return y;
         }
 
-        int32_t MouseWheel() {
+        int64_t MouseWheel() {
             return InputState::MouseWheel();
         }
 
@@ -215,11 +215,11 @@ namespace QBC {
             return InputState::Resize();
         }
 
-        int32_t ResizeWidth() {
+        int64_t ResizeWidth() {
             return InputState::ResizeWidth();
         }
 
-        int32_t ResizeHeight() {
+        int64_t ResizeHeight() {
             return InputState::ResizeHeight();
         }
 

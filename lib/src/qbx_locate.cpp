@@ -3,7 +3,7 @@
 
 namespace QBC {
 
-    void Console::Locate(int32_t row, int32_t col, int32_t visible) {
+    void Console::Locate(int64_t row, int64_t col, int32_t visible) {
         if (IsTerminal()) {
             if (row > 0 && col > 0) {
                 TerminalSetCursor(col, row);

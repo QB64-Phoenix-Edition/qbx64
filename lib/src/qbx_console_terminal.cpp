@@ -20,8 +20,8 @@
 namespace QBC {
 
     struct ConsoleTerminalData {
-        int32_t cols = 80;
-        int32_t rows = 25;
+        int64_t cols = 80;
+        int64_t rows = 25;
         bool isTtyIn = false;
         bool isTtyOut = false;
         volatile sig_atomic_t sigwinch = 0;
@@ -168,7 +168,7 @@ namespace QBC {
         }
     }
 
-    void Console::TerminalResize(int32_t cols, int32_t rows) {
+    void Console::TerminalResize(int64_t cols, int64_t rows) {
         if (s_terminal == nullptr || cols <= 0 || rows <= 0) {
             return;
         }
@@ -176,7 +176,7 @@ namespace QBC {
         s_terminal->rows = rows;
         if (s_terminal->isTtyOut) {
             // Try to inform the terminal of the requested size (XTWINOPS).
-            std::fprintf(stdout, "\033[8;%d;%dt", rows, cols);
+            std::fprintf(stdout, "\033[8;%d;%dt", static_cast<int>(rows), static_cast<int>(cols));
             std::fflush(stdout);
         }
     }
@@ -197,7 +197,7 @@ namespace QBC {
         std::fputc('\n', stdout);
     }
 
-    void Console::TerminalSetCursor(int32_t col, int32_t row) {
+    void Console::TerminalSetCursor(int64_t col, int64_t row) {
         if (s_terminal == nullptr || !s_terminal->isTtyOut) {
             return;
         }
@@ -207,7 +207,7 @@ namespace QBC {
         if (row < 1) {
             row = 1;
         }
-        std::fprintf(stdout, "\033[%d;%dH", row, col);
+        std::fprintf(stdout, "\033[%d;%dH", static_cast<int>(row), static_cast<int>(col));
     }
 
     void Console::TerminalClear() {
@@ -237,57 +237,57 @@ namespace QBC {
         std::fflush(stdout);
     }
 
-    int32_t Console::Width() {
+    int64_t Console::Width() {
         if (IsTerminal()) {
             UpdateTerminalSize();
             return s_terminal->cols;
         }
         if (Graphics::IsActive()) {
             if (Graphics::IsTextMode()) {
-                return Graphics::GetWidth();
+                return Graphics::GetWidth(Graphics::GetDest());
             }
-            return Graphics::GetWidth() / CellWidth;
+            return Graphics::GetWidth(Graphics::GetDest()) / CellWidth;
         }
         return 80;
     }
 
-    int32_t Console::Height() {
+    int64_t Console::Height() {
         if (IsTerminal()) {
             UpdateTerminalSize();
             return s_terminal->rows;
         }
         if (Graphics::IsActive()) {
             if (Graphics::IsTextMode()) {
-                return Graphics::GetHeight();
+                return Graphics::GetHeight(Graphics::GetDest());
             }
-            return Graphics::GetHeight() / CellHeight;
+            return Graphics::GetHeight(Graphics::GetDest()) / CellHeight;
         }
         return 25;
     }
 
-    int32_t Console::ScreenWidth() {
+    int64_t Console::ScreenWidth() {
         if (IsTerminal()) {
             UpdateTerminalSize();
             return s_terminal->cols;
         }
         if (Graphics::IsActive()) {
-            return Graphics::GetWidth();
+            return Graphics::GetWidth(Graphics::GetDest());
         }
         return 640;
     }
 
-    int32_t Console::ScreenHeight() {
+    int64_t Console::ScreenHeight() {
         if (IsTerminal()) {
             UpdateTerminalSize();
             return s_terminal->rows;
         }
         if (Graphics::IsActive()) {
-            return Graphics::GetHeight();
+            return Graphics::GetHeight(Graphics::GetDest());
         }
         return 480;
     }
 
-    void Console::Width(int32_t cols, int32_t rows) {
+    void Console::Width(int64_t cols, int64_t rows) {
         if (cols <= 0 || rows <= 0) {
             return;
         }

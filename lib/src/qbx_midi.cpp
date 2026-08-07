@@ -3,7 +3,7 @@
 namespace QBC {
     namespace Audio {
 
-        int32_t Open(const DString &filename) {
+        int64_t Open(const DString &filename) {
             (void)filename;
             return 1;
         }
