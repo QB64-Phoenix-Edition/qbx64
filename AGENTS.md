@@ -6,7 +6,7 @@ This file is the single entry point for working on the QBX64 compiler, runtime, 
 
 1. **`MEMORY.md`** — current session state, recent fixes, and active blockers.
 2. **`AGENTS.md`** — this file: architecture, conventions, build/test commands, and reference workflow.
-3. **`doc/extensions/*.md`** — detailed notes on QBX64-specific language extensions (features that are not in QB64-PE v4.6.0 or that have QBX64-specific behavior) and their current limitations.
+3. **`doc/extensions/*.md`** — detailed notes on QBX64-specific language extensions (features that are not in the latest QB64-PE release or that have QBX64-specific behavior) and their current limitations.
 4. **Source orientation:**
    - `src/compiler/*.hpp` — header-only C++20 compiler pipeline.
    - `lib/src/*.cpp` — runtime library built into `libqbx64.a`.
@@ -14,7 +14,7 @@ This file is the single entry point for working on the QBX64 compiler, runtime, 
 
 ## Strategic Goals
 
-- **Primary compatibility target:** QB64-PE v4.6.0 behavior.
+- **Primary compatibility target:** the latest QB64-PE release (v4.6.0 as of this writing).
 - **Secondary target:** PDS 7.1 / VBDOS 1.0 features are added as QBX64 language extensions using the QB64-PE `_`-prefixed naming convention (for example, `ON _LOCAL ERROR` from PDS 7.1 `ON LOCAL ERROR`).
 - **Legacy baseline:** QBasic 1.1 / QuickBASIC 4.5 semantics are preserved where they do not conflict with the primary target.
 - **Toolchains:** GCC and Clang; `gnu++20` minimum.
@@ -242,7 +242,7 @@ This disambiguates variables like `i%`, `i&`, `i$` in the same scope.
 
 ## Language Extensions
 
-`doc/extensions/*.md` documents QBX64-specific language features: extensions that do not exist in QB64-PE v4.6.0, or features with QBX64-specific behavior/deviations. Standard QB64-PE features (`_CAST`, `_IIF`, `_NEGATE`, `_ANDALSO`/`_ORELSE`, `REDIM`, `OPTION _EXPLICIT`/`_EXPLICITARRAY`, extended suffixes, etc.) are supported but are not duplicated in `doc/extensions/` because they are already documented in `og/qb64pe/internal/help`.
+`doc/extensions/*.md` documents QBX64-specific language features: extensions that do not exist in the latest QB64-PE release, or features with QBX64-specific behavior/deviations. Standard QB64-PE features (`_CAST`, `_IIF`, `_NEGATE`, `_ANDALSO`/`_ORELSE`, `REDIM`, `OPTION _EXPLICIT`/`_EXPLICITARRAY`, extended suffixes, etc.) are supported but are not duplicated in `doc/extensions/` because they are already documented in `og/qb64pe/internal/help`.
 
 QBX64 brings in selected PDS 7.1 / VBDOS 1.0 features as extensions using the QB64-PE `_`-prefixed naming convention. For example, PDS 7.1 `ON LOCAL ERROR` becomes `ON _LOCAL ERROR`.
 

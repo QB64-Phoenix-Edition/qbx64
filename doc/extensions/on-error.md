@@ -1,6 +1,6 @@
 # ON ERROR Extensions
 
-This page documents QBX64 extensions to the `ON ERROR` statement beyond the QB64-PE v4.6.0 baseline.
+This page documents QBX64 extensions to the `ON ERROR` statement beyond the latest QB64-PE release.
 
 ## QB64-PE Topic Basis
 

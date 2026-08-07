@@ -2,7 +2,7 @@
 
 QBX64 handles metacommands during preprocessing, before lexing and parsing the active source file.
 
-Most of the metacommands listed below are standard QB64-PE v4.6.0 directives. This page primarily documents QBX64-specific behavior and deviations from the QB64-PE baseline, particularly the `$USELIBRARY` resolution and the `$FORMAT` compiler-service hook used by the IDE. Standard metacommands are included for completeness so that the QBX64-specific interactions are visible in context.
+Most of the metacommands listed below are standard QB64-PE directives. This page primarily documents QBX64-specific behavior and deviations from the QB64-PE baseline, particularly the `$USELIBRARY` resolution and the `$FORMAT` compiler-service hook used by the IDE. Standard metacommands are included for completeness so that the QBX64-specific interactions are visible in context.
 
 ## Legacy Metacommands
 
