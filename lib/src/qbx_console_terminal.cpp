@@ -323,10 +323,14 @@ namespace QBC {
             return;
         }
 
+        const bool outputToTerminal = s_terminal != nullptr && s_terminal->isTtyOut;
+
         if (c == '\r' || c == '\n') {
             std::lock_guard<std::mutex> lock(s_inputMutex);
             s_inputBuffer.push_back('\r');
-            TerminalWrite("\n");
+            if (outputToTerminal) {
+                TerminalWrite("\n");
+            }
             s_inputCv.notify_all();
             return;
         }
@@ -335,7 +339,9 @@ namespace QBC {
             std::lock_guard<std::mutex> lock(s_inputMutex);
             if (!s_inputBuffer.empty() && s_inputBuffer.back() != '\r') {
                 s_inputBuffer.pop_back();
-                TerminalWrite("\b \b");
+                if (outputToTerminal) {
+                    TerminalWrite("\b \b");
+                }
             }
             s_inputCv.notify_all();
             return;
@@ -344,7 +350,9 @@ namespace QBC {
         if (c >= 0x20 && c <= 0x7E) {
             std::lock_guard<std::mutex> lock(s_inputMutex);
             s_inputBuffer.push_back(c);
-            TerminalWriteChar(c);
+            if (outputToTerminal) {
+                TerminalWriteChar(c);
+            }
             s_inputCv.notify_all();
             return;
         }

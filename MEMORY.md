@@ -15,6 +15,7 @@ Last updated: 2026-08-09
 - `arrays/nonzero_bounds_positive` and `arrays/whole_member_array_ops_nonzero_bounds` still fail on `m.SIZE` because the compiler allocates an extra offset element per fixed-array dimension when `lower > 0`, so `_MEM` reports the physical `std::array` size instead of the logical element count. `_MEMGET`/`_MEMPUT`/`_MEMFILL` cannot be fixed with a simple byte offset because the logical data is non-contiguous in the padded `std::array` layout.
 - Full `make test` still has many pre-existing failures: formatter (passthrough), `func_tostr/*` numeric-format mismatches, `libz/test` raw-deflate round-trip, `font/test` and `hash/test` compile errors, `view/window_view_screen_line` `OPTION _EXPLICITARRAY` issue, and `qbasic` legacy parser/graphics gaps.
 - `make format-cpp` and `make format-basic BASIC_FORMATTER=./qbc` were run on the changed files. `og/qb64pe/settings/config.ini` (accidentally modified by the reference compiler) was reverted.
+- `FeedInput` in `lib/src/qbx_console_terminal.cpp` now only echoes typed characters when `stdout` is a real terminal (`isTtyOut`). This prevents keystrokes from leaking into a redirected stdout when `stdin` is still a TTY.
 - `make compiler`, `make runtime`, and `make ide` continue to pass with no warnings.
 
 ## Current Snapshot (agent audit)
