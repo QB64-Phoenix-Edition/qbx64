@@ -2,7 +2,13 @@
 
 Short-term context and actionable items for the QBX64 project. This file is updated whenever a major analysis or planning pass is done.
 
-Last updated: 2026-08-09 (extension documentation pass)
+Last updated: 2026-08-11 (runtime naming and MEMORY cleanup)
+
+## 2026-08-11 session — MEMORY / runtime naming cleanup
+
+- The QBX64 runtime no longer uses `func_*` / `sub_*` prefixed C++ function names. Built-ins live under `QBC::<Namespace>` using `CamelCase` (e.g. `QBC::Input::Inkey()`, `QBC::Clock::Date()`, `QBC::System::End()`, `QBC::FileSystem::Delete()`, `QBC::Codec::Base64Encode()`).
+- Pruned stale references in this file: `func_inkey()`, `func__mousex()`/`func__mousey()`/`func__mousewheel()`/`func__keyhit()`/`func__keydown()`/`func__mousebutton()`, `func_date()`/`func_time()`, `sub_kill()`, `sub_end`, and deleted/renamed `lib/src/` files (`qbx_funcscompare.cpp`, `qbx_legacy.hpp`, `qbx_makefit.cpp`, `qbx_qbs_cleanup.cpp`, `qbx_evnt.cpp`, `qbx_func__console.cpp`, `qbx_swap.cpp`, `qbx_memnew.cpp`, `qbx_memfree.cpp`, `qbx_memget.cpp`, `qbx_memput.cpp`, `qbx_memget_string.cpp`, `qbx_memput_string.cpp`, `qbx_chdir.cpp`, `qbx_open.cpp`, `qbx_close.cpp`, `qbx_put.cpp`).
+- Verified with `make compiler`, `make runtime`, and `make ide` still passing.
 
 ## 2026-08-09 session — int64_t / test-triage pass
 
@@ -41,7 +47,7 @@ Last updated: 2026-08-09 (extension documentation pass)
 - `QBC::MainLoop` calls `QBC::Console::Poll()` on every iteration when the console is active, feeding typed characters into a locked input buffer that `Console::InputLine()` and `Console::ReadChar()` consume.
 - `Graphics::Init` and `Graphics::Screen` guard against `$CONSOLE:ONLY` programs: `Init` raises an illegal-function-call error, `Screen(0)` is a no-op, and `Screen(mode > 0)` raises.
 - A sample `$CONSOLE:ONLY` program (`/tmp/console_test2.bas`) compiles and runs end-to-end: `COLOR`, `CLS`, `LOCATE`, `WIDTH`, `_WIDTH`/`_HEIGHT`, `PRINT`, `INPUT`, and `INKEY$` all work in a pseudo-terminal.
-- `$CONSOLE` (non-`$CONSOLE:ONLY`) programs now auto-create a hidden program window and route `PRINT`/`_DEST _CONSOLE` output to the terminal. Missing `func__*` graphics/window helpers (`_SCREENEXISTS`, `_DESKTOPWIDTH`, `_DESKTOPHEIGHT`, `_WINDOWHANDLE`, `_SCREENX`, `_SCREENY`, `_WINDOWHASFOCUS`, `_SCREENICON`, `_TITLE$`) are implemented, and `_SCREENHIDE`/`_SCREENSHOW`/`_MOUSEHIDE`/`_MOUSESHOW`/`_ICON`/`_TITLE` statements work.
+- `$CONSOLE` (non-`$CONSOLE:ONLY`) programs now auto-create a hidden program window and route `PRINT`/`_DEST _CONSOLE` output to the terminal. Missing graphics/window builtins (`_SCREENEXISTS`, `_DESKTOPWIDTH`, `_DESKTOPHEIGHT`, `_WINDOWHANDLE`, `_SCREENX`, `_SCREENY`, `_WINDOWHASFOCUS`, `_SCREENICON`, `_TITLE$`) are implemented in `QBC::Graphics`, and `_SCREENHIDE`/`_SCREENSHOW`/`_MOUSEHIDE`/`_MOUSESHOW`/`_ICON`/`_TITLE` statements work.
 - `tests/compile_tests/glut` now passes 17/17 tests under `xvfb-run` on Linux.
 - `qbasic` legacy compile-only suite remains at 130/144 passes; the 14 failures are largely unimplemented QB64-PE graphics extensions (`_RGBA`, `_gl*`, `_MAPTRIANGLE` etc.), legacy dotted-identifier parsing, source-encoding/character issues, and duplicate-definition edge cases.
 - `_MEM` over fixed arrays with positive non-zero lower bounds still reports `m.SIZE` as the storage size (`sizeof`) rather than the logical data size, because the current fixed-array storage inserts an extra offset element per dimension with `lower > 0`. Fixing this requires either making `_MEM`/_MEMGET`/`_MEMPUT`/`_MEMFILL` aware of the offset layout or changing the fixed-array lower-bound storage to a contiguous data block with a single base-pointer offset.
@@ -64,7 +70,7 @@ Last updated: 2026-08-09 (extension documentation pass)
 - `libz/test` compiles and runs; only the pre-compressed external deflate round-trip fails (Raylib `DecompressData` cannot read raw deflate without its header).
 - `INPUT`/`LINE INPUT` (console and `#file`) now generate working C++ code.
 - `OPEN ... FOR OUTPUT/INPUT/APPEND/BINARY/RANDOM` and `NAME ... AS ...` parsing/codegen are fixed.
-- `KILL` now supports `*` / `?` wildcards via `QBC::sub_kill`.
+- `KILL` now supports `*` / `?` wildcards via `QBC::FileSystem::Delete`.
 - `_FILEEXISTS`/`_DIREXISTS` now return QB-style `-1` for true instead of `1`.
 - `_STRCMP`, `_BASE64DECODE$`, `_BASE64ENCODE$`, `_INFLATE$`, `_DEFLATE$` are wired to runtime implementations.
 - Constant declarations with explicit suffixes (e.g. `CONST SIZE_TEST_DATA~& = 1882~&`) are now resolved when referenced without the suffix.
@@ -100,9 +106,9 @@ Last updated: 2026-08-09 (extension documentation pass)
 
 - `lib/src/qbx_input_state.hpp` / `qbx_input_state.cpp`: new `QBC::InputState` class. `Poll()` is called from the main thread after `PollInputEvents()` and copies mouse position, wheel, button states, key-down states, and `GetKeyPressed()`/`GetCharPressed()` queues into mutex-protected storage.
 - `lib/src/qbx_mainloop.cpp`: the main event loop now calls `InputState::Poll()` whenever the graphics window is active.
-- `lib/src/qbx_inkey.cpp`: `func_inkey()` now reads from `InputState::CharPressed()` instead of calling `GetCharPressed()` directly, so `INKEY$` is safe from the child thread.
-- `lib/src/qbx_input_state.cpp`: added runtime wrappers `func__mousex()`, `func__mousey()`, `func__mousewheel()`, `func__keyhit()`, `func__keydown(key)`, and `func__mousebutton(button)`.
-- `src/compiler/code_generator.hpp`: `_MOUSEX`, `_MOUSEY`, and `_KEYHIT` in `GenVariable()` now generate calls to the runtime wrappers. `_KEYDOWN(...)` and `_MOUSEBUTTON(...)` in `GenCall()` now generate `QBC::ToQBBool(QBC::func__keydown(...))` / `QBC::func__mousebutton(...)`.
+- `lib/src/qbx_inkey.cpp`: `QBC::Input::Inkey()` now reads from `InputState::CharPressed()` instead of calling `GetCharPressed()` directly, so `INKEY$` is safe from the child thread.
+- `lib/src/qbx_input_state.cpp`: added `QBC::Input` wrappers `MouseX()`, `MouseY()`, `MouseWheel()`, `KeyHit()`, `KeyDown(key)`, and `MouseButton(button)` (backed by `QBC::InputState`).
+- `src/compiler/code_generator.hpp`: `_MOUSEX`, `_MOUSEY`, and `_KEYHIT` in `GenVariable()` now generate calls to `QBC::Input::MouseX()`, `QBC::Input::MouseY()`, and `QBC::Input::KeyHit()`. `_KEYDOWN(...)` and `_MOUSEBUTTON(...)` in `GenCall()` now generate `QBC::ToQBBool(QBC::Input::KeyDown(...))` / `QBC::Input::MouseButton(...)`.
 - `lib/src/qbx64.hpp`: includes `qbx_input_state.hpp` so generated code can see the new function declarations.
 - `qbasic` legacy suite remains at 130/144 passes; `make all` passes with no warnings.
 
@@ -121,7 +127,7 @@ Last updated: 2026-08-09 (extension documentation pass)
 - `src/compiler/code_generator.hpp`: the compiler now emits `extern "C" void qbx_main()` instead of `int main()`, and `EmitEpilogue()` emits `return;` before the resume-dispatch switch so `qbx_main` returns cleanly.
 - `lib/src/qbx64.cpp`: the runtime now provides the process `main()`. It initializes `QBC::MainLoop`, spawns `qbx_main` on a child thread, and runs the main-thread command/event loop.
 - `lib/src/qbx_mainloop.hpp` / `qbx_mainloop.cpp`: new `QBC::MainLoop` class with a condition-variable-backed command queue and `RunOnMainThread()` helper. Calls from the child thread block until the main thread executes the callback.
-- `lib/src/qbx_graphics.cpp`, `qbx_present.cpp`, `qbx_printtext.cpp`, `qbx_end.cpp`: `Graphics::Init`, `Graphics::Cleanup`, `Graphics::Present`, `Graphics::PrintText`, and `sub_end`'s window-close loop are now marshaled to the main thread, satisfying Raylib/GLFW's requirement that window and GL calls happen on the thread that called `InitWindow`.
+- `lib/src/qbx_graphics.cpp`, `qbx_present.cpp`, `qbx_printtext.cpp`, `qbx_end.cpp`: `Graphics::Init`, `Graphics::Cleanup`, `Graphics::Present`, `Graphics::PrintText`, and `QBC::System::End`'s window-close loop are now marshaled to the main thread, satisfying Raylib/GLFW's requirement that window and GL calls happen on the thread that called `InitWindow`.
 - `lib/src/qbx_graphics.hpp` / `qbx_graphics.cpp`: `Graphics::m_active` is now `std::atomic<bool>` so the child thread can safely query graphics state while the main thread changes it.
 - `make runtime`, `make compiler`, `make ide`, and `make all` continue to pass with no warnings.
 - `qbasic` legacy suite remains at 130/144 passes; `environ/set_environ` and `paint/*` runtime/compile tests still pass.
@@ -183,7 +189,7 @@ See `AGENTS.md` (`Runtime Architecture`) for the current file mapping. The split
 9. Implement the real BASIC formatter or decide how to handle `formatter_tests`.
 10. ~~Complete the graphics present path: upload the active destination CPU `Image` to a GPU `Texture2D` in `Graphics::Present()` so `PSET`/`LINE`/`CIRCLE` output is actually displayed.~~ — done.
 11. ~~Poll input on the main thread and expose `INKEY$`, `_KEYHIT`, `_KEYDOWN`, `_MOUSEX`/`_MOUSEY`/`_MOUSEBUTTON` via shared state read by the child thread.~~ — done.
-12. Implement missing `func__*` graphics/window helpers exposed by the `glut` tests (`_SCREENEXISTS`, `_DESKTOPWIDTH`, `_DESKTOPHEIGHT`, `_WINDOWHANDLE`, `_TITLE$`, `_SCREENICON`, `_SCREENHIDE`/`_SCREENSHOW`, etc.).
+12. Implement missing graphics/window builtins exposed by the `glut` tests (`_SCREENEXISTS`, `_DESKTOPWIDTH`, `_DESKTOPHEIGHT`, `_WINDOWHANDLE`, `_TITLE$`, `_SCREENICON`, `_SCREENHIDE`/`_SCREENSHOW`, etc.).
 13. Triage remaining `qbasic` legacy compilation failures (dynamic array parameters vs fixed array callers, GET/PUT graphics, dotted variable names in `DIM`, source files with malformed string literals).
 14. Implement legacy SCREEN modes 0-13 support (text and CGA/EGA/VGA/MCGA graphics modes).
 15. Implement the real BASIC formatter or decide how to handle `formatter_tests`.
@@ -208,15 +214,15 @@ This session reorganized the QBX64 runtime into small, focused `.cpp` modules. T
 - `lib/src/qbx_console.cpp`: now only holds `Console` static member definitions.
 - `lib/src/qbx_print.cpp`, `qbx_print_using.cpp`, `qbx_echo.cpp`, `qbx_tab.cpp`, `qbx_spc.cpp`, `qbx_cls.cpp`, `qbx_locate.cpp`, `qbx_width.cpp`, `qbx_input.cpp`: split console statement implementations.
 - `lib/src/qbx_string.cpp`: now only holds the `DString` core (constructors, operators, comparisons, length/data, operator+).
-- `lib/src/qbx_left.cpp`, `qbx_right.cpp`, `qbx_mid.cpp`, `qbx_trim.cpp`, `qbx_case.cpp`, `qbx_chr.cpp`, `qbx_asc.cpp`, `qbx_hex.cpp`, `qbx_str.cpp`, `qbx_val.cpp`, `qbx_instr.cpp`, `qbx_space.cpp`, `qbx_strcmp.cpp`, `qbx_funcscompare.cpp`: per string builtin implementations.
-- `lib/src/qbx_legacy.hpp`: converted `array_check()`, `qbc_getenv()`, `qbc_setenv()` from inline to declarations; their definitions moved to `qbx_array_check.cpp` and `qbx_environ.cpp`. `makefit()` and `qbs_cleanup()` moved to `qbx_makefit.cpp` / `qbx_qbs_cleanup.cpp`.
-- `lib/src/qbx_environ.cpp`: `qbc_setenv()` now validates the `ENVIRON` argument: it raises `QBC::Error::IllegalFunctionCall` when there is no `=` or space separator, and unsets the variable when the value is empty.
-- `lib/src/qbx_chdir.cpp`, `qbx_kill.cpp`, `qbx_open.cpp`, `qbx_close.cpp`, `qbx_freefile.cpp`, `qbx_put.cpp`, `qbx_startdir.cpp`: split filesystem functions.
+- `lib/src/qbx_left.cpp`, `qbx_right.cpp`, `qbx_mid.cpp`, `qbx_trim.cpp`, `qbx_case.cpp`, `qbx_chr.cpp`, `qbx_asc.cpp`, `qbx_hex.cpp`, `qbx_str.cpp`, `qbx_val.cpp`, `qbx_instr.cpp`, `qbx_space.cpp`, `qbx_strcmp.cpp`: per string builtin implementations.
+- `lib/src/qbx_array.hpp` / `qbx_system.hpp`: moved legacy helper declarations out of inline code. `QBC::Array::BoundsCheck` is defined in `qbx_array_check.cpp`; `QBC::System::GetEnv`/`SetEnv` are defined in `qbx_environ.cpp`. Legacy `makefit()` and `qbs_cleanup()` helpers were removed.
+- `lib/src/qbx_environ.cpp`: `QBC::System::SetEnv` now validates the `ENVIRON` argument: it raises `QBC::Error::IllegalFunctionCall` when there is no `=` or space separator, and unsets the variable when the value is empty.
+- `lib/src/qbx_kill.cpp`, `qbx_freefile.cpp`: `QBC::FileSystem` helpers (`Delete` with wildcards, `FreeFile`). `QBC::System` helpers live in `qbx_startdir.cpp` and `qbx_environ.cpp`.
 - `lib/src/qbx_graphics.cpp`: now only owns `Graphics` static members, `Init()`, `Cleanup()`, `IsActive()`, and the `GraphicsInternal` state.
 - `lib/src/qbx_graphics_internal.hpp`: exposes graphics internal state to per-method `.cpp` files without leaking Raylib into `qbx_graphics.hpp`.
 - `lib/src/qbx_screen.cpp`, `qbx_newimage.cpp`, `qbx_freeimage.cpp`, `qbx_dest.cpp`, `qbx_source.cpp`, `qbx_pset.cpp`, `qbx_line.cpp`, `qbx_circle.cpp`, `qbx_cls_graphics.cpp`, `qbx_printtext.cpp`, `qbx_present.cpp`, `qbx_rgb32.cpp`, `qbx_getwidth.cpp`: split graphics methods.
-- `lib/src/qbx_swap.cpp`, `qbx_memnew.cpp`, `qbx_memfree.cpp`, `qbx_memimage.cpp`, `qbx_memget.cpp`, `qbx_memput.cpp`, `qbx_memget_string.cpp`, `qbx_memput_string.cpp`: split memory functions.
-- `lib/src/qbx_end.cpp`, `qbx_evnt.cpp`, `qbx_func__console.cpp`: split system functions.
+- `lib/src/qbx_memimage.cpp`: `_MEM` image association helper. Dead `_MEM` read/write stubs (`qbx_swap.cpp`, `qbx_memnew.cpp`, `qbx_memfree.cpp`, `qbx_memget.cpp`, `qbx_memput.cpp`, `qbx_memget_string.cpp`, `qbx_memput_string.cpp`) were removed.
+- `lib/src/qbx_end.cpp`, `qbx_startdir.cpp`, `qbx_environ.cpp`: `QBC::System` helpers (`End`, `StartDirectory`, `GetEnv`/`SetEnv`).
 - `lib/src/qbx_base64encode.cpp`, `qbx_base64decode.cpp`, `qbx_deflate.cpp`, `qbx_inflate.cpp`: split codec functions.
 - `tests/compile_tests/basic/*.err` and several other `.err` files: refreshed expected error line/column numbers to match the compiler's current output.
 - `lib/src/qbx_graphics_internal.hpp`: added `g_imageModes` vector and `GetMode()` helper to track `_NEWIMAGE` screen/mode per image.
@@ -243,13 +249,13 @@ This session reorganized the QBX64 runtime into small, focused `.cpp` modules. T
 - `src/compiler/code_generator.hpp`: replaced the generated-code `&&label`/computed-goto `ErrorResumeJump` mechanism with a portable switch-dispatch resume system. Each function now emits `__qbc_resume_*_stmt` integer variables and a `__qbc_resume_dispatch` switch that `goto`s the requested statement label. This eliminates the only inline assembly in the active codebase and removes the computed-goto warnings/errors that `make ide` was producing.
 - `src/compiler/code_generator.hpp`: fixed `CollectSelectCaseTemps` to recurse into `SELECT CASE` clause bodies, so nested/temporaries are pre-declared at function scope and not declared inside blocks where a resume `goto` could skip initialization.
 - `lib/src/qbx_error.hpp`: removed `QBC::ErrorResumeJump` and its `__asm__` jump helper.
-- `lib/src/qbx_string.hpp`, `lib/src/qbx_inkey.cpp`, `lib/src/qbx_date.cpp`, `lib/src/qbx_time.cpp`: implemented `INKEY$`, `DATE$`, and `TIME$` runtime builtins (return `QBC::DString`). `code_generator.hpp` maps these to `QBC::func_inkey()`, `QBC::func_date()`, and `QBC::func_time()`.
+- `lib/src/qbx_string.hpp`, `lib/src/qbx_inkey.cpp`, `lib/src/qbx_date.cpp`, `lib/src/qbx_time.cpp`: implemented `INKEY$`, `DATE$`, and `TIME$` runtime builtins (return `QBC::DString`). `code_generator.hpp` maps these to `QBC::Input::Inkey()`, `QBC::Clock::Date()`, and `QBC::Clock::Time()`.
 - `src/compiler/semantic_analyzer.hpp`: fixed `AnalyzeRead()` to analyze `READ` targets and added `ReadStmt`/`DataStmt`/`RestoreStmt` dispatch in `AnalyzeStmt()`. Also fixed variable lookup so an explicit type suffix (e.g. `M$`) does not resolve to the same symbol as the suffix-less base name (`M`) unless the base already has the same type.
 - `src/compiler/code_generator.hpp`: applied the same suffix-aware variable lookup guard in `GenVariable()`.
 - `src/compiler/parser.hpp`: leave `SUB`/`FUNCTION` parameter type as `Unknown` when no suffix/AS is present, so `DEFINT`/`DEFSNG` etc. are applied during semantic analysis.
 - `src/compiler/semantic_analyzer.hpp`: in `AnalyzeSubDef`/`AnalyzeFunctionDef`, resolve `Unknown` parameter types through `ResolveDefaultType()` (DEF* table) and write the resolved type back into the `ParamDecl`.
 - `src/compiler/type_system.hpp`: `BinaryResultType()` now returns `Long` for relational operators (`=`, `<>`, `<`, `<=`, `>`, `>=`) and integer types for bitwise operators (`AND`, `OR`, `XOR`, `EQV`, `IMP`); `UnaryResultType()` returns `Long` for `NOT`.
-- `src/compiler/code_generator.hpp`: `GenBinary()` now casts bitwise operator operands to the integer result type and `GenUnary()` casts `NOT` to its integer result type; `GenTranslationUnit()` resets `currentProcSelectGenIndex` per `main()`; `GenCallStmt()` calls `QBC::sub_kill()` for `KILL`.
+- `src/compiler/code_generator.hpp`: `GenBinary()` now casts bitwise operator operands to the integer result type and `GenUnary()` casts `NOT` to its integer result type; `GenTranslationUnit()` resets `currentProcSelectGenIndex` per `main()`; `GenCallStmt()` calls `QBC::FileSystem::Delete(...)` for `KILL`.
 - `lib/src/qbx_kill.cpp`: implemented wildcard `*`/`?` matching for `KILL` and removed inline filesystem loop from generated code.
 - `src/compiler/code_generator.hpp`: `_FILEEXISTS`/`_DIREXISTS` now generate `QBC::ToQBBool(...)` so they return `-1` for true.
 - `src/compiler/parser.hpp`: `ParseExpr()` only consumes `AS <type>` when the following token is a type keyword, so `NAME ... AS ...` and `OPEN ... AS` are no longer swallowed as casts.
@@ -307,7 +313,7 @@ Current QBX64 runtime gaps:
 
 - `QBC::Console` has no console-vs-graphics mode state; `Console::Print` simply checks `Graphics::IsActive()` and either renders text into the Raylib window or writes to `std::cout`.
 - `QBC::Graphics::Dest()` only stores an integer handle and has no concept of the `_CONSOLE` pseudo-handle.
-- `INKEY$` and `_PRINTSTRING` are not yet implemented in the runtime (though `INKEY$` is wired in codegen to `QBC::func_inkey()`).
+- `INKEY$` and `_PRINTSTRING` are not yet implemented in the runtime (though `INKEY$` is wired in codegen to `QBC::Input::Inkey()`).
 - The preprocessor recognizes `$CONSOLE`/`$CONSOLE:ONLY` and sets `_CONSOLE_` (1 / 2), but this value is not passed to the generated program or runtime.
 
 Design notes:
@@ -350,7 +356,7 @@ Design notes:
 
 - ~~**`arqanoid.bas` array parameter / companion-variable C++ compile errors** — fixed.~~
 - ~~**Compiler/runtime warnings and inline assembly** — fixed. The generated-code error recovery now uses a portable switch dispatch (`__qbc_resume_*_stmt` variables + `__qbc_resume_dispatch`); the last `__asm__` helper (`QBC::ErrorResumeJump`) was removed. `make all` now completes with no warnings.~~
-- ~~**`environ/set_environ`**: missing `Error 5 line 42` for `ENVIRON "NOSEP"`~~ — fixed. `qbc_setenv` now raises `IllegalFunctionCall` when the argument has no `=` or space separator, and the generated `ON ERROR GOTO` dispatch routes to the handler.
+- ~~**`environ/set_environ`**: missing `Error 5 line 42` for `ENVIRON "NOSEP"`~~ — fixed. `QBC::System::SetEnv` now raises `IllegalFunctionCall` when the argument has no `=` or space separator, and the generated `ON ERROR GOTO` dispatch routes to the handler.
 - ~~**`paint/*` tests**: `LINE`, `CIRCLE`, and `PAINT` use coordinate tuple syntax `(x1,y1)-(x2,y2)` that `ParseLine()`/`ParseExpr()` currently cannot handle; `PAINT` tiling argument parsing also needs work~~ — fixed.
 - **`qbasic` suite**: legacy BASIC programs still fail compilation. The count improved from 108/144 to 130/144 passes. The remaining 14 failures cluster into:
   - `3dsviewer.bas`, `jpegmake.bas`: multi-dimensional dynamic array parameters declared `()` now compile; `GenFlatSpanExpr` flattens multi-dimensional fixed array callers to 1D `std::span<T>`, and companion bounds are reserved for up to 4 dimensions. Per-dimension runtime bounds for `std::span` parameters are still approximate because the original shape is lost at the call site.
@@ -367,7 +373,7 @@ Design notes:
 2. Implement graphics-statement parsing and code generation (`LINE`, `CIRCLE`, `PAINT`, `DRAW`, `GET`, `PUT`).
 3. Port remaining `og/qbc/language/*.hh` snippets to `lib/src/` as needed.
 4. Salvage `og/qbc/lib/zopfli/` for `_DEFLATE` / `_INFLATE` support.
-5. Implement remaining runtime builtins (`func__base64encode`, `func__base64decode`, etc.).
+5. Implement remaining runtime builtins in `QBC::Codec` (`Base64Encode`, `Base64Decode`, `Deflate`, `Inflate`) and any other missing `QBC::<Namespace>` helpers.
 6. Implement the real BASIC formatter and the `Hover`/`Complete` C API stubs.
 
 ## Reference Notes
