@@ -53,7 +53,9 @@ make format
 
 ## Documentation
 
-Detailed implementation notes, language extensions, and design references live in [doc/README.md](doc/README.md) and the [doc/extensions](doc/extensions) folder.
+- [AGENTS.md](AGENTS.md) — architecture, conventions, build/test commands, and the agent workflow.
+- [MEMORY.md](MEMORY.md) — current session state, recent fixes, and active blockers.
+- [doc/extensions/](doc/extensions) — QBX64-specific language extensions and deviations from the QB64-PE baseline.
 
 ## License
 
