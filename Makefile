@@ -104,7 +104,7 @@ ifneq ($(RELEASE),0)
 IDE_FLAGS += -f:OptimizeCppProgram=true
 endif
 
-ide: $(COMPILER_BIN)
+ide: $(COMPILER_BIN) $(RTL_TARGET)
 	./$(COMPILER_BIN) $(IDE_FLAGS) src/qbx64.bas -o $(IDE_BIN)
 
 ifeq ($(OS_NAME),Windows)
@@ -113,7 +113,7 @@ else
 TEST_CMD := ./tests/run_tests.sh
 endif
 
-test: compiler
+test: compiler runtime
 	$(TEST_CMD)
 
 format: format-cpp format-basic
@@ -138,5 +138,8 @@ clean:
 	-$(RM) $(call FIXPATH,$(RTL_TARGET))
 	-$(RM) $(call FIXPATH,$(RTL_OBJS))
 	-$(RM) $(call FIXPATH,$(RTL_OBJS:.o=.d))
+
+-include $(COMPILER_DEP)
+-include $(RTL_OBJS:.o=.d)
 
 .PHONY: all runtime compiler ide test format format-cpp format-basic release clean
