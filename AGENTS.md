@@ -113,10 +113,10 @@ Core subsystems:
 | `qbx_string.*` / `qbx_format.hpp` | `QBC::DString`, `QBC::String` (`Space`, `Chr`, `Asc`, `Compare`), `QBC::Format` (`PrintUsing*`). |
 | `qbx_clock.hpp` | `QBC::Clock` (`Date`, `Time`, `Timer`). |
 | `qbx_error.hpp` | `QBC::Error` numbers and singleton error state (`Raise`, `Number`, `Line`, `Message`, etc.). |
-| `qbx_input_state.hpp` | `QBC::InputState` polled input and `QBC::Input` wrappers (`MouseX`, `KeyHit`, `Inkey`, etc.). |
 | `qbx_console.*` / `qbx_console_terminal.cpp` | Console/terminal routing: `QBC::Console` text output, `CLS`, `LOCATE`, `COLOR`, `WIDTH`, `INPUT`/`LINE INPUT`, `INKEY$`, size queries. The terminal backend uses POSIX termios/SIGWINCH/poll with ANSI escape codes; `$CONSOLE:ONLY` programs run without a Raylib window. |
-| `qbx_memory.hpp` / `qbx_array.hpp` | `QBC::Memory` (`_MEM`) and `QBC::Array` helpers. |
-| `qbx_filesystem.*` | `QBC::FileSystem` (`ChangeDirectory`, `Open`, `Close`, `Put`, `FreeFile`, etc.). |
+| `qbx_array.hpp` / `qbx_array_check.cpp` | `QBC::Array` bounds-check helper. |
+| `qbx_memory.hpp` / `qbx_memimage.cpp` | `_MEMIMAGE` runtime helper (`QBC::Memory::ImageBlock`). Other `_MEM`/`_MEMGET`/`_MEMPUT`/`_MEMCOPY`/`_MEMFILL` operations are currently inlined by the code generator. |
+| `qbx_filesystem.*` | `QBC::FileSystem` (`Delete` for `KILL`, `FreeFile`). `CHDIR`, `OPEN`, `CLOSE`, and `PUT` are currently inlined or no-ops in the code generator. |
 | `qbx_system.*` | `QBC::System` (`End`, `Command`, `CurrentDirectory`, `StartDirectory`, `OperatingSystem`, `GetEnv`, `SetEnv`). |
 | `qbx_codec.*` | `QBC::Codec` (base64, deflate/inflate). |
 | `qbx_midi.*` | `QBC::Audio` (`_SNDOPEN`, `_MIDISOUNDBANK`). |
