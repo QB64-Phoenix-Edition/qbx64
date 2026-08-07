@@ -67,6 +67,7 @@ namespace QBC {
 #include "ast.hpp"
 #include "builtin_constants.hpp"
 #include "diagnostics.hpp"
+#include "lexer.hpp"
 #include "symbol_table.hpp"
 #include "type_system.hpp"
 #include <algorithm>
@@ -196,6 +197,17 @@ namespace QBC {
 
         // Resolve the type of an identifier, applying DEF* defaults if needed.
         [[nodiscard]] std::shared_ptr<TypeRef> ResolveDefaultType(std::string_view name) const;
+
+        // Returns true if `name` starts with a single leading underscore (but not two or more).
+        [[nodiscard]] static bool IsSingleLeadingUnderscore(std::string_view name);
+
+        // Returns true if `name` is a reserved QBX64/QB64-PE internal identifier
+        // (keyword, built-in function, or constant). Used when allowing single-underscore
+        // references and rejecting user declarations that use them.
+        [[nodiscard]] bool IsReservedInternalName(std::string_view name) const;
+
+        // Validate that a user-defined identifier does not start with a single leading underscore.
+        void ValidateUserIdentifier(std::string_view name, const SourceLocation &location);
 
         // Ensure lvalue is assignable (variable, array element, or member).
         bool CheckLvalue(const Expr &expr);
@@ -520,6 +532,50 @@ namespace QBC {
         return defaults.For(static_cast<char>(name.front()));
     }
 
+    inline bool SemanticAnalyzer::IsSingleLeadingUnderscore(std::string_view name) {
+        if (name.empty() || name[0] != '_') {
+            return false;
+        }
+        return name.size() == 1 || name[1] != '_';
+    }
+
+    inline bool SemanticAnalyzer::IsReservedInternalName(std::string_view name) const {
+        if (!IsSingleLeadingUnderscore(name)) {
+            return false;
+        }
+
+        if (symbols.Lookup(name)) {
+            return true;
+        }
+
+        std::string upper(name);
+        for (char &ch : upper) {
+            ch = Util::ToUpper(ch);
+        }
+
+        if (ResolveIntrinsicCallType(upper)) {
+            return true;
+        }
+
+        if (Lexer::ClassifyWord(name) != KeywordClass::None) {
+            return true;
+        }
+
+        std::string base(StripTypeSuffix(name));
+        if (base != name && Lexer::ClassifyWord(base) != KeywordClass::None) {
+            return true;
+        }
+
+        return false;
+    }
+
+    inline void SemanticAnalyzer::ValidateUserIdentifier(std::string_view name, const SourceLocation &location) {
+        if (IsSingleLeadingUnderscore(name)) {
+            sink.Error("Identifier '" + std::string(name) + "' is reserved for internal use; user identifiers may not begin with a single underscore",
+                       location);
+        }
+    }
+
     inline void SemanticAnalyzer::AnalyzeDim(DimStmt &dim) {
         bool dimIsStatic = std::all_of(dim.decls.begin(), dim.decls.end(), [](const DimDecl &d) { return d.isStatic; });
         if (inDefFn && (dim.isRedim || !dimIsStatic)) {
@@ -528,6 +584,8 @@ namespace QBC {
         }
 
         for (DimDecl &decl : dim.decls) {
+            ValidateUserIdentifier(decl.name, dim.location);
+
             // Member-array REDIM (e.g. `REDIM item(0).Values(0 To 3)`): analyze the object
             // expression and validate bounds, but do not create a new symbol.
             if (decl.memberObject) {
@@ -725,6 +783,8 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeConst(ConstStmt &cst) {
+        ValidateUserIdentifier(cst.name, cst.location);
+
         if (!cst.value) {
             sink.Error("CONST requires a value", cst.location);
             return;
@@ -1053,6 +1113,7 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeLabel(LabelStmt &label) {
+        ValidateUserIdentifier(label.label, label.location);
         RegisterLabel(label.label, label.location);
     }
 
@@ -1096,6 +1157,8 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeSubDef(SubDefStmt &sub) {
+        ValidateUserIdentifier(sub.name, sub.location);
+
         if (!symbols.RootScope()->LookupLocal(sub.name)) {
             std::shared_ptr<TypeRef> subType = nullptr;
             Symbol subSymbol(SymbolKind::Sub, sub.name, subType, sub.location);
@@ -1148,6 +1211,8 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeFunctionDef(FunctionDefStmt &fn) {
+        ValidateUserIdentifier(fn.name, fn.location);
+
         std::string fnNameUpper = fn.name;
         for (char &ch : fnNameUpper) {
             ch = Util::ToUpper(ch);
@@ -1270,6 +1335,8 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeDeclare(DeclareStmt &decl) {
+        ValidateUserIdentifier(decl.name, decl.location);
+
         Symbol *existing = symbols.RootScope()->LookupLocal(decl.name);
         if (!existing) {
             Symbol symbol(decl.isSub ? SymbolKind::Sub : SymbolKind::Function, decl.name, decl.isSub ? nullptr : types.Intern(decl.returnType), decl.location);
@@ -1298,6 +1365,8 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeTypeDef(TypeDefStmt &td) {
+        ValidateUserIdentifier(td.name, td.location);
+
         for (TypeField &field : td.fields) {
             if (field.type.kind == TypeRef::Kind::Unknown) {
                 sink.Error("TYPE field missing type", td.location);
@@ -1791,12 +1860,24 @@ namespace QBC {
             return;
         }
 
-        // QB64-PE reserves a single leading underscore for its own keywords/procedures.
-        // QBX64 allows user identifiers to start with any number of underscores, including
-        // a single one, so resolve the type from its suffix and continue. Built-in names
-        // (e.g. _STARTDIR$) are handled by the code generator's built-in dispatch.
-        if (!var.name.empty() && var.name[0] == '_' && (var.name.size() < 2 || var.name[1] != '_')) {
-            var.type = ResolveDefaultType(var.name); // type from suffix; resolved in codegen
+        // Single leading underscores are reserved for QBX64/QB64-PE internal keywords,
+        // procedures, and constants. If the name is a known internal identifier, resolve
+        // its type and allow the reference; otherwise report an error.
+        if (IsSingleLeadingUnderscore(var.name)) {
+            if (IsReservedInternalName(var.name)) {
+                std::string upper(var.name);
+                for (char &ch : upper) {
+                    ch = Util::ToUpper(ch);
+                }
+                if (std::shared_ptr<TypeRef> intrinsicType = ResolveIntrinsicCallType(upper)) {
+                    var.type = intrinsicType;
+                } else {
+                    var.type = ResolveDefaultType(var.name);
+                }
+            } else {
+                sink.Error("Identifier '" + var.name + "' is reserved for internal use", var.location);
+                var.type = BuiltinType::Single();
+            }
             return;
         }
 
@@ -2085,9 +2166,18 @@ namespace QBC {
             return;
         }
         if (!call.args.empty()) {
-            // QB64 rule: single-underscore prefix is reserved; never implicitly declare an array for it.
-            if (!call.name.empty() && call.name[0] == '_' && (call.name.size() < 2 || call.name[1] != '_')) {
-                call.type = ResolveDefaultType(call.name); // type from suffix; resolved in codegen
+            // Single leading underscores are reserved for QBX64/QB64-PE internals.
+            if (IsSingleLeadingUnderscore(call.name)) {
+                if (IsReservedInternalName(call.name)) {
+                    if (std::shared_ptr<TypeRef> intrinsicType = ResolveIntrinsicCallType(upper)) {
+                        call.type = intrinsicType;
+                    } else {
+                        call.type = ResolveDefaultType(call.name);
+                    }
+                } else {
+                    sink.Error("Identifier '" + call.name + "' is reserved for internal use", call.location);
+                    call.type = BuiltinType::Single();
+                }
                 return;
             }
             if (requireExplicitArrays) {
@@ -2108,6 +2198,11 @@ namespace QBC {
             implicit.isImplicit = true;
             symbols.Declare(std::move(implicit));
             call.type = elemType;
+            return;
+        }
+        if (IsSingleLeadingUnderscore(call.name) && !IsReservedInternalName(call.name)) {
+            sink.Error("Identifier '" + call.name + "' is reserved for internal use", call.location);
+            call.type = BuiltinType::Single();
             return;
         }
         call.type = ResolveDefaultType(call.name);

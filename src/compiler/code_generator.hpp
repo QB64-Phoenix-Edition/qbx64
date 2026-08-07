@@ -1808,14 +1808,7 @@ namespace QBC {
         if (symbol) {
             const TypeRef &type = symbol->type ? *symbol->type : *BuiltinType::Single();
             if (symbol->constIsStr || type.IsString()) {
-                std::string escaped;
-                for (char ch : symbol->constStr) {
-                    if (ch == '\\' || ch == '"') {
-                        escaped.push_back('\\');
-                    }
-                    escaped.push_back(ch);
-                }
-                value = "QBC::DString(\"" + escaped + "\")";
+                value = "QBC::DString(\"" + EscapeCppStringLiteral(symbol->constStr) + "\")";
             } else if (symbol->constIsFloat || type.kind == TypeRef::Kind::Single || type.kind == TypeRef::Kind::Double || type.kind == TypeRef::Kind::Float) {
                 std::ostringstream ss;
                 ss.precision(std::numeric_limits<long double>::max_digits10);
@@ -4432,14 +4425,7 @@ namespace QBC {
     }
 
     inline std::string CodeGenerator::GenStringLiteral(const StringLiteralExpr &lit) {
-        std::string escaped;
-        for (char ch : lit.value) {
-            if (ch == '\\' || ch == '"') {
-                escaped.push_back('\\');
-            }
-            escaped.push_back(ch);
-        }
-        return "QBC::DString(\"" + escaped + "\")";
+        return "QBC::DString(\"" + EscapeCppStringLiteral(lit.value) + "\")";
     }
 
     inline std::string CodeGenerator::GenVariable(const VariableExpr &var) {
@@ -4623,14 +4609,7 @@ namespace QBC {
         if (symbol && symbol->kind == SymbolKind::Constant) {
             const TypeRef &type = symbol->type ? *symbol->type : *BuiltinType::Single();
             if (symbol->constIsStr || type.IsString()) {
-                std::string escaped;
-                for (char ch : symbol->constStr) {
-                    if (ch == '\\' || ch == '"') {
-                        escaped.push_back('\\');
-                    }
-                    escaped.push_back(ch);
-                }
-                return "QBC::DString(\"" + escaped + "\")";
+                return "QBC::DString(\"" + EscapeCppStringLiteral(symbol->constStr) + "\")";
             }
             if (symbol->constIsFloat || type.kind == TypeRef::Kind::Single || type.kind == TypeRef::Kind::Double || type.kind == TypeRef::Kind::Float) {
                 std::ostringstream ss;
@@ -6205,12 +6184,20 @@ namespace QBC {
 
     inline std::string CodeGenerator::EscapeCppStringLiteral(std::string_view text) {
         std::string escaped;
-        escaped.reserve(text.size());
+        escaped.reserve(text.size() * 2);
         for (char ch : text) {
-            if (ch == '\\' || ch == '"') {
+            unsigned char uch = static_cast<unsigned char>(ch);
+            if (uch == '\\' || uch == '"') {
                 escaped.push_back('\\');
+                escaped.push_back(static_cast<char>(uch));
+            } else if (uch >= 32 && uch < 127) {
+                escaped.push_back(static_cast<char>(uch));
+            } else {
+                escaped.append("\\x");
+                constexpr const char *hex = "0123456789abcdef";
+                escaped.push_back(hex[uch >> 4]);
+                escaped.push_back(hex[uch & 0x0f]);
             }
-            escaped.push_back(ch);
         }
         return escaped;
     }
