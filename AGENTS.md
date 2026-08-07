@@ -6,7 +6,7 @@ This file is the single entry point for working on the QBX64 compiler, runtime, 
 
 1. **`MEMORY.md`** — current session state, recent fixes, and active blockers.
 2. **`AGENTS.md`** — this file: architecture, conventions, build/test commands, and reference workflow.
-3. **`doc/extensions/*.md`** — detailed notes on supported QBX64 language extensions and their current limitations.
+3. **`doc/extensions/*.md`** — detailed notes on QBX64-specific language extensions (features that are not in QB64-PE v4.6.0 or that have QBX64-specific behavior) and their current limitations.
 4. **Source orientation:**
    - `src/compiler/*.hpp` — header-only C++20 compiler pipeline.
    - `lib/src/*.cpp` — runtime library built into `libqbx64.a`.
@@ -14,8 +14,9 @@ This file is the single entry point for working on the QBX64 compiler, runtime, 
 
 ## Strategic Goals
 
-- **Primary compatibility target:** Microsoft BASIC 7.1 PDS / QBX semantics.
-- **Secondary target:** QB64-PE behavior where it does not conflict with PDS/QBX.
+- **Primary compatibility target:** QB64-PE v4.6.0 behavior.
+- **Secondary target:** PDS 7.1 / VBDOS 1.0 features are added as QBX64 language extensions using the QB64-PE `_`-prefixed naming convention (for example, `ON _LOCAL ERROR` from PDS 7.1 `ON LOCAL ERROR`).
+- **Legacy baseline:** QBasic 1.1 / QuickBASIC 4.5 semantics are preserved where they do not conflict with the primary target.
 - **Toolchains:** GCC and Clang; `gnu++20` minimum.
 - **Platforms:** Windows, macOS, Linux; x86-64 and ARM64.
 - **Runtime foundation:** Raylib 6.0, standard C/C++20 libraries.
@@ -36,7 +37,7 @@ This file is the single entry point for working on the QBX64 compiler, runtime, 
 | `tests/qbasic_testcases/` | Legacy BASIC smoke tests. |
 | `tests/formatter_tests.sh` | Binary BASIC format decoder tests. |
 | `og/` | Read-only legacy reference compilers and help docs. |
-| `doc/extensions/` | Per-feature language extension notes. |
+| `doc/extensions/` | QBX64-specific language extension and deviation notes. |
 | `Makefile` | Root build orchestration. |
 
 ## Compiler Architecture
@@ -241,22 +242,16 @@ This disambiguates variables like `i%`, `i&`, `i$` in the same scope.
 
 ## Language Extensions
 
-These QBX64 extensions and partial QB64-PE features are documented in `doc/extensions/*.md`. Summaries:
+`doc/extensions/*.md` documents QBX64-specific language features: extensions that do not exist in QB64-PE v4.6.0, or features with QBX64-specific behavior/deviations. Standard QB64-PE features (`_CAST`, `_IIF`, `_NEGATE`, `_ANDALSO`/`_ORELSE`, `REDIM`, `OPTION _EXPLICIT`/`_EXPLICITARRAY`, extended suffixes, etc.) are supported but are not duplicated in `doc/extensions/` because they are already documented in `og/qb64pe/internal/help`.
+
+QBX64 brings in selected PDS 7.1 / VBDOS 1.0 features as extensions using the QB64-PE `_`-prefixed naming convention. For example, PDS 7.1 `ON LOCAL ERROR` becomes `ON _LOCAL ERROR`.
 
 | Feature | Status | Notes |
 | --------- | -------- | ------- |
-| `_CAST` | Implemented | Explicit numeric cast; AST `CastExpr`, codegen lowers to `static_cast`. |
-| `_IIF` | Implemented | Inline conditional `condition ? true : false` with branch-selective evaluation. |
-| `_NEGATE` | Implemented | Logical negation (`0` → `-1`, non-zero → `0`), distinct from `NOT`. |
-| `_ANDALSO` / `_ORELSE` | Implemented | Short-circuit boolean operators. |
-| `ON ERROR` extensions | Implemented | `ON ERROR RESUME NEXT`, `ON _LOCAL ERROR GOTO`, `ON _LOCAL ERROR RESUME NEXT`; portable switch-dispatch resume. |
+| `ON ERROR` extensions | Implemented | `ON ERROR RESUME NEXT`, `ON _LOCAL ERROR GOTO`, `ON _LOCAL ERROR RESUME NEXT`; portable switch-dispatch resume. `ON _LOCAL ERROR` is the `_`-prefixed form of PDS 7.1 / VBDOS `ON LOCAL ERROR`. |
 | `DIM` inline init | Implemented | `DIM i AS INTEGER = 20`, `DIM AS SINGLE x = 1, y = 2`, fixed-string init. Array initializer syntax not yet supported. |
-| `REDIM` | Partial | Array bounds parsing works; scalar/array initializer syntax rejected. |
-| `CONST` | Implemented | Compile-time, multi-name per line, suffix or `AS TYPE`; values inlined OG-style. |
-| `DECLARE SUB/FUNCTION` | Partial | Procedural declarations recorded as external symbols; codegen is a no-op. `DECLARE LIBRARY` not yet in this pipeline. |
-| Extended types/suffixes | Partial | `_UNSIGNED`, `_OFFSET`, `_BIT`, `~%`, `~&`, etc. tokenized and carried through analysis; variable resolution now suffix-aware. |
-| Metacommands | Mostly implemented | Legacy and modern `$DYNAMIC`, `$INCLUDE`, `$IF`/`$ELSEIF`/`$ELSE`/`$END IF`, `$LET`, `$CHECKING`, `$CONSOLE`, `$RESIZE`, `$SCREENHIDE`/`$SCREENSHOW`, `$USELIBRARY`, `$VERSIONINFO`, `$EXEICON`, `$EMBED`, `$ERROR`, `$ASSERTS`, `$COLOR` accepted and processed. `$MIDISOUNDFONT` and `$NOPREFIX` are deprecated but accepted. |
-| `OPTION _EXPLICIT` / `_EXPLICITARRAY` | Implemented | Sets `_EXPLICIT_` / `_EXPLICITARRAY_` flags; `_EXPLICIT` implies `_EXPLICITARRAY`. The `-e` CLI switch is equivalent to `OPTION _EXPLICIT` and therefore also enforces `OPTION _EXPLICITARRAY`. |
+| `DECLARE SUB/FUNCTION` | Partial | Procedural declarations recorded as external symbols; `ALIAS` in a procedural `DECLARE` is a QBX64 extension (it is only standard inside QB64-PE `DECLARE LIBRARY`). `DECLARE LIBRARY` is not yet in this pipeline. |
+| Metacommands | Mostly implemented | Standard QB64-PE metacommands are accepted; this extension page focuses on QBX64-specific `$USELIBRARY` resolution and the `$FORMAT` compiler-service hook. |
 
 See the individual `doc/extensions/*.md` files for examples, current boundaries, and related tests.
 

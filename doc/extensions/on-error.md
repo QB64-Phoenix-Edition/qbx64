@@ -1,6 +1,6 @@
 # ON ERROR Extensions
 
-This page documents QBX64 extensions to the `ON ERROR` statement beyond the QB64-PE baseline.
+This page documents QBX64 extensions to the `ON ERROR` statement beyond the QB64-PE v4.6.0 baseline.
 
 ## QB64-PE Topic Basis
 
@@ -51,7 +51,7 @@ ON _LOCAL ERROR GOTO label
 ON _LOCAL ERROR GOTO 0
 ```
 
-This is a QBX64 extension modeled on QuickBASIC PDS 7.1 `ON LOCAL ERROR`, but spelled with a leading underscore to follow QBX64's extension naming convention.
+This is a QBX64 extension inspired by PDS 7.1 / VBDOS 1.0 `ON LOCAL ERROR`, but spelled with a leading underscore (`_LOCAL`) to follow the QB64-PE extension naming convention.
 
 `ON _LOCAL ERROR` is only valid inside a `SUB` or `FUNCTION`.
 

@@ -1,14 +1,15 @@
 # DIM and Inline Initialization
 
-This page tracks current QBX64 support for `DIM`, with emphasis on inline scalar initialization.
+This page documents QBX64's scalar inline initializer extension for `DIM`.
 
-## QB64-PE Topic Basis
+## QB64-PE Baseline
 
-- `DIM`
+- `DIM` declares variables and arrays with optional `SHARED`, `AS <type>`, and suffixes.
+- QB64-PE v4.6.0 does **not** allow an `= <value>` initializer in a `DIM` statement.
 
-## Summary
+## QBX64 Extension
 
-QBX64 supports normal `DIM` declarations and also supports initializing scalar variables directly in the declaration.
+QBX64 supports normal `DIM` declarations and also allows scalar variables to be initialized directly in the `DIM` statement.
 
 ## Supported Forms
 

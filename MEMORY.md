@@ -17,6 +17,7 @@ Last updated: 2026-08-09
 - `make format-cpp` and `make format-basic BASIC_FORMATTER=./qbc` were run on the changed files. `og/qb64pe/settings/config.ini` (accidentally modified by the reference compiler) was reverted.
 - `FeedInput` in `lib/src/qbx_console_terminal.cpp` now only echoes typed characters when `stdout` is a real terminal (`isTtyOut`). This prevents keystrokes from leaking into a redirected stdout when `stdin` is still a TTY.
 - The Windows console backend (`lib/src/qbx_console_terminal_win.cpp`) now implements `FeedInput`, `ReadChar`, `ReadLine`, and `InputWaiting`, using the shared `s_inputBuffer`/`s_inputMutex`/`s_inputCv` state. `Poll` reads `INPUT_RECORD` key events with `ReadConsoleInputA`, feeds them to `FeedInput`, and flushes output only when `isTtyOut` is true. This enables `INPUT`/`LINE INPUT`/`INKEY$` in an interactive Windows console.
+- Scrubbed `doc/extensions/` of redundant docs for QB64-PE v4.6.0 features (`_CAST`, `_IIF`, `_NEGATE`, `_ANDALSO`/`_ORELSE`, `REDIM`, `OPTION _EXPLICIT`/`_EXPLICITARRAY`, extended type suffixes). Updated `AGENTS.md` strategic goals to target QB64-PE v4.6.0 and to add PDS 7.1 / VBDOS 1.0 features as `_`-prefixed QBX64 extensions. Remaining `doc/extensions/` docs now cover QBX64-specific features: `DIM` inline init, `DECLARE ... ALIAS`, `ON ERROR` extensions, and metacommand deviations.
 - `make compiler`, `make runtime`, and `make ide` continue to pass with no warnings.
 
 ## Current Snapshot (agent audit)
