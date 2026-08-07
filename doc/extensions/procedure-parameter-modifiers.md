@@ -1,6 +1,6 @@
 # Procedure Parameter Modifiers and Default Arguments
 
-QBX64 supports `BYVAL` and `BYREF` parameter-mode keywords and default argument values in `SUB` and `FUNCTION` parameter lists. QB64-PE restricts `BYVAL`/`BYREF` to `DECLARE LIBRARY` blocks and does not support default parameter values.
+> **QBX64 extension.** `BYVAL`/`BYREF` parameter-mode keywords and default argument values are supported in user-defined `SUB` and `FUNCTION` parameter lists. QB64-PE does **not** support `BYVAL` or `BYREF` inside user `SUB`/`FUNCTION` definitions and does not support default parameter values; in QB64-PE these modifiers are only allowed inside `DECLARE LIBRARY` blocks.
 
 ## QB64-PE Baseline
 

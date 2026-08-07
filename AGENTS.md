@@ -254,7 +254,7 @@ QBX64 brings in selected PDS 7.1 / VBDOS 1.0 features as extensions using the QB
 | `CONST AS <type>` | Implemented | `CONST x AS LONG = 5` and `CONST AS LONG x = 1, y = 2`. QB64-PE `CONST` only supports suffix typing and inferred types. |
 | Long identifiers | Implemented | QBX64 has no 40-character identifier limit. QB64-PE rejects names longer than 40 characters. |
 | `FUNCTION ... AS <type>` | Implemented | `FUNCTION name [(params)] [BYREF|BYVAL] AS <type>` return-type declarations, including UDT returns. QB64-PE requires a type suffix on the function name. |
-| Procedure parameter modifiers / default arguments | Implemented | `BYVAL`/`BYREF` modes and default values in `SUB`/`FUNCTION` parameter lists. QB64-PE does not support `BYVAL`/`BYREF` in user procedures or default arguments. |
+| Procedure parameter modifiers / default arguments | Implemented | `BYVAL`/`BYREF` modes and default values in `SUB`/`FUNCTION` parameter lists. QB64-PE does not support `BYVAL`/`BYREF` in user procedures or default arguments. See [procedure-parameter-modifiers.md](doc/extensions/procedure-parameter-modifiers.md). |
 | `value AS <type>` cast | Implemented | Expression-level numeric cast: `x = 5 AS LONG`, `_MEMFILL ..., 0 AS INTEGER`. QB64-PE requires `_CAST`. |
 | `DECLARE SUB/FUNCTION` | Partial | Procedural declarations recorded as external symbols; `AS <type>` return, `ALIAS`, `LIBRARY`, and `CDECL` clauses are QBX64 extensions. `DECLARE LIBRARY` is not yet in this pipeline. |
 | Metacommands | Mostly implemented | Standard QB64-PE metacommands are accepted; this extension page focuses on QBX64-specific `$USELIBRARY` resolution and the `$FORMAT` compiler-service hook. |

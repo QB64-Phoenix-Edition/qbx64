@@ -32,6 +32,7 @@ END FUNCTION
 - `BYVAL` is the default return mode and may be omitted.
 - `BYREF` may be used before `AS <type>`. It causes the function result to be returned by reference to an internal static result slot. The value can be read normally; passing the function call as a `BYREF` argument or assigning to it behaves like a reference to that static slot.
 - `STATIC` may still appear after the return type, just as it can after a suffixed function name.
+- Parameters may use `BYVAL`/`BYREF` and default values; see [procedure-parameter-modifiers.md](procedure-parameter-modifiers.md).
 
 ## Examples
 
