@@ -1744,9 +1744,10 @@ namespace QBC {
             return;
         }
 
-        // QB64 rule: identifiers with a single leading underscore are always reserved
-        // for internal functions, subs, and constants — never user-declarable.
-        // A double underscore prefix (__) is a C++ internal convention and handled separately.
+        // QB64-PE reserves a single leading underscore for its own keywords/procedures.
+        // QBX64 allows user identifiers to start with any number of underscores, including
+        // a single one, so resolve the type from its suffix and continue. Built-in names
+        // (e.g. _STARTDIR$) are handled by the code generator's built-in dispatch.
         if (!var.name.empty() && var.name[0] == '_' && (var.name.size() < 2 || var.name[1] != '_')) {
             var.type = ResolveDefaultType(var.name); // type from suffix; resolved in codegen
             return;
