@@ -1262,7 +1262,7 @@ namespace QBC {
         const bool isCompileTimeOnly = dynamic_cast<const ConstStmt *>(&stmt) || dynamic_cast<const MetaStmt *>(&stmt) ||
                                        dynamic_cast<const OptionBaseStmt *>(&stmt) || dynamic_cast<const TypeDefStmt *>(&stmt) ||
                                        dynamic_cast<const DataStmt *>(&stmt) || dynamic_cast<const DefTypeStmt *>(&stmt) ||
-                                       dynamic_cast<const SharedStmt *>(&stmt);
+                                       dynamic_cast<const DefSegStmt *>(&stmt) || dynamic_cast<const SharedStmt *>(&stmt);
         const bool suppressLineDirective = isCompileTimeOnly || dynamic_cast<const BlockStmt *>(&stmt) != nullptr;
         if (!inErrorHandlerThunk && !suppressLineDirective) {
             EmitLineDirective(stmt.location);
@@ -1357,6 +1357,8 @@ namespace QBC {
                 // OPTION BASE is compile-time only; semantic analysis consumes it.
             } else if (auto *defType = dynamic_cast<const DefTypeStmt *>(&stmt)) {
                 (void)defType; // compile-time only
+            } else if (dynamic_cast<const DefSegStmt *>(&stmt)) {
+                // DEF SEG is a no-op in flat-memory environments.
             } else if (auto *cst = dynamic_cast<const ConstStmt *>(&stmt)) {
                 GenConst(*cst);
             } else if (auto *print = dynamic_cast<const PrintStmt *>(&stmt)) {

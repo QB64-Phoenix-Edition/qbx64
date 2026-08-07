@@ -82,6 +82,8 @@ namespace QBC {
         StmtPtr ParseWhile();
         StmtPtr ParseSub();
         StmtPtr ParseFunction();
+        StmtPtr ParseDef();
+        StmtPtr ParseDefSeg();
         StmtPtr ParseDefFn();
         StmtPtr ParseDeclare();
         StmtPtr ParseTypeDef();
@@ -305,7 +307,7 @@ namespace QBC {
         case TokenKind::KwFunction:
             return ParseFunction();
         case TokenKind::KwDef:
-            return ParseDefFn();
+            return ParseDef();
         case TokenKind::KwDeclare:
             return ParseDeclare();
         case TokenKind::KwType:
@@ -1292,10 +1294,38 @@ namespace QBC {
         return stmt;
     }
 
+    inline StmtPtr Parser::ParseDef() {
+        Advance(); // consume DEF
+
+        Token next = Peek();
+        if (next.kind == TokenKind::KwExtReserved) {
+            std::string upper = next.text;
+            for (char &ch : upper) {
+                ch = Util::ToUpper(ch);
+            }
+            if (upper == "SEG") {
+                return ParseDefSeg();
+            }
+        }
+
+        return ParseDefFn();
+    }
+
+    inline StmtPtr Parser::ParseDefSeg() {
+        Advance(); // consume SEG
+        if (Match(TokenKind::Eq)) {
+            // Optional segment address; ignored in flat-memory environments.
+            ExprPtr addr = ParseExpr();
+            (void)addr;
+        }
+        auto stmt = std::make_unique<DefSegStmt>();
+        stmt->location = previous.location;
+        return stmt;
+    }
+
     inline StmtPtr Parser::ParseDefFn() {
-        Token start = Advance(); // consume DEF
         auto stmt = std::make_unique<FunctionDefStmt>();
-        stmt->location = start.location;
+        stmt->location = current.location;
         stmt->isDefFn = true;
 
         Token nameTok = Peek();

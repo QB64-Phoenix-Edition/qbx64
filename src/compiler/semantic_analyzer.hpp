@@ -397,6 +397,8 @@ namespace QBC {
             AnalyzeConst(*cst);
         } else if (auto *def = dynamic_cast<DefTypeStmt *>(&stmt)) {
             AnalyzeDefType(*def);
+        } else if (dynamic_cast<DefSegStmt *>(&stmt)) {
+            // DEF SEG is a no-op in flat-memory environments.
         } else if (auto *print = dynamic_cast<PrintStmt *>(&stmt)) {
             AnalyzePrint(*print);
         } else if (auto *echo = dynamic_cast<EchoStmt *>(&stmt)) {

@@ -757,6 +757,14 @@ namespace QBC {
         }
     };
 
+    // ── DEF SEG statement (no-op in flat-memory environments) ────────────────────
+
+    struct DefSegStmt final : Stmt {
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "DefSeg";
+        }
+    };
+
     // ── Miscellaneous single-statement nodes ─────────────────────────────────────
 
     struct EndStmt final : Stmt {
