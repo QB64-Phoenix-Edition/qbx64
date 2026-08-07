@@ -81,7 +81,11 @@ function cp_if_exists {
 
 function Normalize-LineEndings {
     param([string]$Text)
-    return ($Text -replace "`r`n", "`n")
+    if ($null -eq $Text) { return '' }
+    # Bash command substitution strips all trailing newlines, so mirror that
+    # behavior here to avoid false mismatches on the final newline.
+    $Text = $Text -replace "`r`n", "`n"
+    return ($Text -replace "`n+$")
 }
 
 # Environment detection
@@ -129,12 +133,6 @@ foreach ($testFile in $testFiles) {
         $testType = 'error'
     }
 
-    # Clear temp folder
-    $tempDir = Join-Path $ROOT_DIR 'internal/temp'
-    if (Test-Path $tempDir) {
-        Remove-Item -Path (Join-Path $tempDir '*') -Force -ErrorAction SilentlyContinue
-    }
-
     # Remove existing executable
     if (Test-Path "$EXE*") {
         Remove-Item -Path "$EXE*" -Force -ErrorAction SilentlyContinue
@@ -166,6 +164,9 @@ foreach ($testFile in $testFiles) {
     $ERR = $LASTEXITCODE
 
     if ($testType -eq 'success') {
+        $skipRun = $false
+        $testResult = ''
+
         # Check compilation success
         if ($ERR -eq 0) {
             $TEST_COUNT++
@@ -176,15 +177,19 @@ foreach ($testFile in $testFiles) {
             Write-Host "$PREFIX`: $TEST_COUNT`: $TESTCASE`: $RED FAILURE!$RESET - Compilation Error:"
             show_failure $testCategory $testName
             $TOTAL_RESULT++
-            continue
+            $skipRun = $true
         }
 
         # Check executable exists
-        if (-not (Test-Path $EXE)) {
+        if (Test-Path $EXE) {
+            $TEST_COUNT++
+            Write-Host "$PREFIX`: $TEST_COUNT`: $TESTCASE`: $GREEN PASS (exe exists)!$RESET"
+        }
+        else {
             $TEST_COUNT++
             Write-Host "$PREFIX`: $TEST_COUNT`: $TESTCASE`: $RED FAILURE!$RESET - Executable does not exist!"
             $TOTAL_RESULT++
-            continue
+            $skipRun = $true
         }
 
         # Check for output file
@@ -196,25 +201,30 @@ foreach ($testFile in $testFiles) {
 
         $expectedResult = Normalize-LineEndings (Get-Content $outputFile -Raw)
 
-        # Run the executable
-        Push-Location (Split-Path $testFile -Parent)
-        $env:QB64PE_LOG_HANDLERS = 'file'
-        $env:QB64PE_LOG_SCOPES = 'qb64,libqb,libqb-image,libqb-audio'
-        $env:QB64PE_LOG_FILE_PATH = Join-Path $RESULTS_DIR "$testCategory-$testName-log.txt"
+        # Run the executable only if we have a chance of success
+        if (-not $skipRun) {
+            Push-Location (Split-Path $testFile -Parent)
+            $env:QB64PE_LOG_HANDLERS = 'file'
+            $env:QB64PE_LOG_SCOPES = 'qb64,libqb,libqb-image,libqb-audio'
+            $env:QB64PE_LOG_FILE_PATH = Join-Path $RESULTS_DIR "$testCategory-$testName-log.txt"
 
-        if ($LNX_PREFIX) {
-            $testResult = & $LNX_PREFIX $EXE $RESULTS_DIR "$testCategory-$testName" 2>&1 | Out-String
+            if ($LNX_PREFIX) {
+                $testResult = & $LNX_PREFIX $EXE $RESULTS_DIR "$testCategory-$testName" 2>&1 | Out-String
+            }
+            else {
+                $testResult = & $EXE $RESULTS_DIR "$testCategory-$testName" 2>&1 | Out-String
+            }
+            $ERR = $LASTEXITCODE
+
+            Pop-Location
+
+            $testResult = Normalize-LineEndings $testResult
         }
         else {
-            $testResult = & $EXE $RESULTS_DIR "$testCategory-$testName" 2>&1 | Out-String
+            $ERR = 1
         }
-        $ERR = $LASTEXITCODE
 
-        Pop-Location
-
-        $testResult = Normalize-LineEndings $testResult
-
-        # Save output
+        # Save output (empty if we skipped the run)
         $testResult | Out-File (Join-Path $RESULTS_DIR "$testCategory-$testName-run-output.txt")
 
         # Check execution success
@@ -224,9 +234,8 @@ foreach ($testFile in $testFiles) {
         }
         else {
             Write-Host "$PREFIX`: $TEST_COUNT`: $TESTCASE`: $RED FAILURE!$RESET - Execution Error:"
-            Write-Host $testResult
+            if (-not $skipRun) { Write-Host $testResult }
             $TOTAL_RESULT++
-            continue
         }
 
         # Check output match
@@ -251,14 +260,16 @@ foreach ($testFile in $testFiles) {
             Write-Host "$PREFIX`: $TEST_COUNT`: $TESTCASE`: $RED FAILURE!$RESET - Compilation Success, was expecting error:"
             show_failure $testCategory $testName
             $TOTAL_RESULT++
-            continue
         }
 
         if (Test-Path $EXE) {
             $TEST_COUNT++
             Write-Host "$PREFIX`: $TEST_COUNT`: $TESTCASE`: $RED FAILURE!$RESET - Executable exists, it should not!"
             $TOTAL_RESULT++
-            continue
+        }
+        else {
+            $TEST_COUNT++
+            Write-Host "$PREFIX`: $TEST_COUNT`: $TESTCASE`: $GREEN PASS (exe not exists)!$RESET"
         }
 
         # Compare error output
