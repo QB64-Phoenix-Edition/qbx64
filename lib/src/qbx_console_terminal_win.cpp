@@ -247,7 +247,45 @@ namespace QBC {
     }
 
     void Console::FeedInput(char c) {
-        (void)c;
+        if (s_inputClosed) {
+            return;
+        }
+
+        const bool outputToTerminal = s_terminal != nullptr && s_terminal->isTtyOut;
+
+        if (c == '\r' || c == '\n') {
+            std::lock_guard<std::mutex> lock(s_inputMutex);
+            s_inputBuffer.push_back('\r');
+            if (outputToTerminal) {
+                TerminalWrite("\n");
+            }
+            s_inputCv.notify_all();
+            return;
+        }
+
+        if (c == '\b' || c == 0x7F) {
+            std::lock_guard<std::mutex> lock(s_inputMutex);
+            if (!s_inputBuffer.empty() && s_inputBuffer.back() != '\r') {
+                s_inputBuffer.pop_back();
+                if (outputToTerminal) {
+                    TerminalWrite("\b \b");
+                }
+            }
+            s_inputCv.notify_all();
+            return;
+        }
+
+        if (c >= 0x20 && c <= 0x7E) {
+            std::lock_guard<std::mutex> lock(s_inputMutex);
+            s_inputBuffer.push_back(c);
+            if (outputToTerminal) {
+                TerminalWriteChar(c);
+            }
+            s_inputCv.notify_all();
+            return;
+        }
+
+        // Drop other control characters for now.
     }
 
     void Console::Poll() {
@@ -257,6 +295,7 @@ namespace QBC {
 
         HANDLE hIn = GetStdHandle(STD_INPUT_HANDLE);
         DWORD count = 0;
+        bool wrote = false;
         while (GetNumberOfConsoleInputEvents(hIn, &count) && count > 0) {
             INPUT_RECORD record{};
             DWORD read = 0;
@@ -268,23 +307,51 @@ namespace QBC {
                 char ch = record.Event.KeyEvent.uChar.AsciiChar;
                 if (ch != 0) {
                     FeedInput(ch);
+                    wrote = true;
                 }
             } else if (record.EventType == WINDOW_BUFFER_SIZE_EVENT) {
                 UpdateTerminalSize();
             }
         }
+
+        if (wrote && s_terminal != nullptr && s_terminal->isTtyOut) {
+            TerminalFlush();
+        }
     }
 
     int32_t Console::ReadChar() {
-        return -1;
+        std::lock_guard<std::mutex> lock(s_inputMutex);
+        if (s_inputBuffer.empty()) {
+            return -1;
+        }
+        const char c = s_inputBuffer.front();
+        s_inputBuffer.erase(s_inputBuffer.begin());
+        return static_cast<int32_t>(static_cast<unsigned char>(c));
     }
 
     DString Console::ReadLine() {
-        return DString("");
+        std::unique_lock<std::mutex> lock(s_inputMutex);
+        s_inputCv.wait(lock, []() { return s_inputClosed || s_inputBuffer.find('\r') != std::string::npos; });
+
+        if (s_inputBuffer.empty() && s_inputClosed) {
+            return DString("");
+        }
+
+        const std::size_t pos = s_inputBuffer.find('\r');
+        if (pos == std::string::npos) {
+            std::string line = s_inputBuffer;
+            s_inputBuffer.clear();
+            return DString(line);
+        }
+
+        std::string line = s_inputBuffer.substr(0, pos);
+        s_inputBuffer.erase(0, pos + 1);
+        return DString(line);
     }
 
     bool Console::InputWaiting() {
-        return false;
+        std::lock_guard<std::mutex> lock(s_inputMutex);
+        return !s_inputBuffer.empty();
     }
 
 } // namespace QBC
