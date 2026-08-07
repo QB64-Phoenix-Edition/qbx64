@@ -28,7 +28,7 @@ END FUNCTION
 
 ## Notes
 
-- The generated C++ code uses the same identifier names (with `VAR_`/`FUNC_`/`SUB_`/`TYPE_` prefixes and type tags), so very long identifiers simply produce longer generated symbol names.
+- The generated C++ code uses the same identifier names (with `VAR_`/`FUNC_`/`SUB_`/`TYPE_`/`LABEL_` prefixes and type tags), so very long identifiers simply produce longer generated symbol names. `LABEL_` is produced by `CodeGenerator::MangleLabel` in `src/compiler/code_generator.hpp`.
 - Names must still follow normal BASIC rules: start with a letter, contain only letters, digits, underscores, and type suffixes, and be distinct from keywords and other symbols in scope.
 - `__` (double underscore) is still reserved for internal compiler/runtime use.
 

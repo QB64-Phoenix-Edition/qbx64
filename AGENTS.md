@@ -208,6 +208,7 @@ Emitted C++ must preserve BASIC identifier uniqueness:
 - Functions — `FUNC_MyFunction`
 - Subroutines — `SUB_MySub`
 - Types/structs — `TYPE_MyStruct`
+- Labels — `LABEL_MyLabel` (emitted by `CodeGenerator::MangleLabel`)
 - Variables — `VAR_<CPPTYPE>_name` (e.g. `VAR_INT32_i`, `VAR_STRING_s`, `VAR_FLOAT64_result`)
 
 This disambiguates variables like `i%`, `i&`, `i$` in the same scope.
