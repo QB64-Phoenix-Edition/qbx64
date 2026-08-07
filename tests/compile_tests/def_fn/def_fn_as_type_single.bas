@@ -1,0 +1,9 @@
+$CONSOLE:ONLY
+
+DEF FNSum& (x&, y&) AS _INTEGER64 = x& + y&
+
+DIM a AS _INTEGER64
+a = FNSum&(100000, 200000)
+PRINT a
+
+SYSTEM

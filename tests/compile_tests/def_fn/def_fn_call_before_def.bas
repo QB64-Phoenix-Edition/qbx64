@@ -1,0 +1,3 @@
+PRINT FNFoo%
+
+DEF FNFoo% = 42

@@ -1,0 +1,7 @@
+DEF FNFoo%
+    DIM x%
+    x% = 5
+    FNFoo% = x%
+END DEF
+
+PRINT FNFoo%

@@ -1,0 +1,11 @@
+$CONSOLE:ONLY
+
+DEF FNAdd% (BYVAL x% = 1, BYVAL y% = 2)
+    FNAdd% = x% + y%
+END DEF
+
+PRINT FNAdd%()
+PRINT FNAdd%(10)
+PRINT FNAdd%(10, 20)
+
+SYSTEM

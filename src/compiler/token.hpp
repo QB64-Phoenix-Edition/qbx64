@@ -77,6 +77,7 @@ namespace QBC {
         KwConst,
         KwData,
         KwDeclare,
+        KwDef,
         KwDefDbl,
         KwDefInt,
         KwDefLng,
@@ -343,6 +344,8 @@ namespace QBC {
             return "KwData";
         case TokenKind::KwDeclare:
             return "KwDeclare";
+        case TokenKind::KwDef:
+            return "KwDef";
         case TokenKind::KwDefDbl:
             return "KwDefDbl";
         case TokenKind::KwDefInt:

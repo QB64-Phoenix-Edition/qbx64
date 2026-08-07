@@ -256,6 +256,7 @@ QBX64 brings in selected PDS 7.1 / VBDOS 1.0 features as extensions using the QB
 | `FUNCTION ... AS <type>` | Implemented | `FUNCTION name [(params)] [BYREF|BYVAL] AS <type>` return-type declarations, including UDT returns. QB64-PE requires a type suffix on the function name. |
 | Procedure parameter modifiers / default arguments | Implemented | `BYVAL`/`BYREF` modes and default values in `SUB`/`FUNCTION` parameter lists. QB64-PE does not support `BYVAL`/`BYREF` in user procedures or default arguments. See [procedure-parameter-modifiers.md](doc/extensions/procedure-parameter-modifiers.md). |
 | `value AS <type>` cast | Implemented | Expression-level numeric cast: `x = 5 AS LONG`, `_MEMFILL ..., 0 AS INTEGER`. QB64-PE requires `_CAST`. |
+|| `DEF FN` | Implemented | Legacy QuickBASIC/PDS single-line and multi-line function definitions. Parameters are BYVAL, no recursion, name must start with `FN`. See [def-fn.md](doc/extensions/def-fn.md). |
 | `DECLARE SUB/FUNCTION` | Partial | Procedural declarations recorded as external symbols; `AS <type>` return, `ALIAS`, `LIBRARY`, and `CDECL` clauses are QBX64 extensions. `DECLARE LIBRARY` is not yet in this pipeline. |
 | Metacommands | Mostly implemented | Standard QB64-PE metacommands are accepted; this extension page focuses on QBX64-specific `$USELIBRARY` resolution and the `$FORMAT` compiler-service hook. |
 
@@ -278,7 +279,7 @@ Before implementing or changing language/compiler/runtime behavior:
 
 ## Current State
 
-- Compiler pipeline and CLI are functional. `make compiler` and `make runtime` work.
+- Compiler pipeline and CLI are functional. `make compiler`, `make runtime`, and `make ide` work.
 - `make ide` is passing — `./qbc src/qbx64.bas -o qbx64` compiles the IDE.
 - Runtime library is organized into per-function / per-statement `.cpp` modules.
 - **Main-thread graphics model is in place:** `qbx64.cpp` defines `main()`, which runs `qbx_main` on a child thread and keeps the Raylib window/context on the original main thread. `QBC::MainLoop::RunOnMainThread()` marshals `InitWindow`, `CloseWindow`, `BeginDrawing`/`EndDrawing`, and other window calls to the main thread, satisfying Raylib/GLFW's single-thread requirement.

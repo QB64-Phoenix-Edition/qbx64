@@ -110,6 +110,8 @@ namespace QBC {
         std::shared_ptr<TypeRef> returnType;
         bool inSub = false;
         bool inFunction = false;
+        bool inDefFn = false;
+        std::string currentFunctionName;
 
         // First pass: hoist all top-level SUB/FUNCTION/TYPE declarations so they
         // can be called before their definition is encountered.
@@ -284,6 +286,11 @@ namespace QBC {
             }
 
             if (auto *fnDef = dynamic_cast<FunctionDefStmt *>(&stmt)) {
+                // DEF FN functions must be defined before use and cannot be forward-referenced,
+                // so do not hoist them; their symbol is added when the definition is analyzed.
+                if (fnDef->isDefFn) {
+                    return;
+                }
                 if (!symbols.RootScope()->LookupLocal(fnDef->name)) {
                     std::shared_ptr<TypeRef> fnType = types.Intern(fnDef->returnType);
                     Symbol fnSymbol(SymbolKind::Function, fnDef->name, fnType, fnDef->location);
@@ -514,6 +521,12 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeDim(DimStmt &dim) {
+        bool dimIsStatic = std::all_of(dim.decls.begin(), dim.decls.end(), [](const DimDecl &d) { return d.isStatic; });
+        if (inDefFn && (dim.isRedim || !dimIsStatic)) {
+            sink.Error("DIM/REDIM inside DEF FN must be STATIC", dim.location);
+            return;
+        }
+
         for (DimDecl &decl : dim.decls) {
             // Member-array REDIM (e.g. `REDIM item(0).Values(0 To 3)`): analyze the object
             // expression and validate bounds, but do not create a new symbol.
@@ -1135,6 +1148,28 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeFunctionDef(FunctionDefStmt &fn) {
+        std::string fnNameUpper = fn.name;
+        for (char &ch : fnNameUpper) {
+            ch = Util::ToUpper(ch);
+        }
+
+        if (fn.isDefFn) {
+            if (symbols.CurrentScope() != symbols.RootScope()) {
+                sink.Error("DEF FN must be defined at module level", fn.location);
+            }
+            if (fnNameUpper.size() < 2 || fnNameUpper.substr(0, 2) != "FN") {
+                sink.Error("DEF FN function name must begin with 'FN'", fn.location);
+            }
+            if (fn.returnType.kind == TypeRef::Kind::Unknown) {
+                fn.returnType = *BuiltinType::Single();
+            }
+            for (ParamDecl &param : fn.params) {
+                if (param.type.kind == TypeRef::Kind::Unknown) {
+                    param.type = *ResolveDefaultType(param.name);
+                }
+            }
+        }
+
         Symbol *existing = symbols.RootScope()->LookupLocal(fn.name);
         if (!existing) {
             std::shared_ptr<TypeRef> fnType = types.Intern(fn.returnType);
@@ -1172,6 +1207,10 @@ namespace QBC {
         // Create a new scope for the FUNCTION body
         symbols.PushScope(fn.name);
         inFunction = true;
+        currentFunctionName = fn.name;
+        if (fn.isDefFn) {
+            inDefFn = true;
+        }
         returnType = types.Intern(fn.returnType);
         BeginLabelContext(fn.name);
 
@@ -1211,10 +1250,12 @@ namespace QBC {
         Symbol fnResult(SymbolKind::Variable, fn.name, returnType, fn.location);
         symbols.Declare(std::move(fnResult));
 
-        std::string baseName(StripTypeSuffix(fn.name));
-        if (!baseName.empty() && baseName != fn.name) {
-            Symbol fnBaseResult(SymbolKind::Variable, baseName, returnType, fn.location);
-            symbols.Declare(std::move(fnBaseResult));
+        if (!fn.isDefFn) {
+            std::string baseName(StripTypeSuffix(fn.name));
+            if (!baseName.empty() && baseName != fn.name) {
+                Symbol fnBaseResult(SymbolKind::Variable, baseName, returnType, fn.location);
+                symbols.Declare(std::move(fnBaseResult));
+            }
         }
 
         if (fn.body) {
@@ -1223,6 +1264,8 @@ namespace QBC {
         EndLabelContext();
         returnType.reset();
         inFunction = false;
+        inDefFn = false;
+        currentFunctionName.clear();
         symbols.PopScope();
     }
 
@@ -1314,7 +1357,11 @@ namespace QBC {
             }
             forStmt.varType = loopVarType;
             Symbol loopVarSymbol(SymbolKind::Variable, forStmt.var, loopVarType, forStmt.location);
-            symbols.Declare(std::move(loopVarSymbol));
+            if (inDefFn) {
+                symbols.RootScope()->Declare(std::move(loopVarSymbol));
+            } else {
+                symbols.Declare(std::move(loopVarSymbol));
+            }
         } else if (loopVarSym->type) {
             forStmt.varType = loopVarSym->type;
         }
@@ -1759,9 +1806,25 @@ namespace QBC {
             return;
         }
 
+        std::string varUpper = var.name;
+        for (char &ch : varUpper) {
+            ch = Util::ToUpper(ch);
+        }
+        if (varUpper.size() >= 2 && varUpper.substr(0, 2) == "FN") {
+            sink.Error("Function not defined: " + var.name, var.location);
+            var.type = ResolveDefaultType(var.name);
+            return;
+        }
+
         var.type = ResolveDefaultType(var.name);
         Symbol implicit(SymbolKind::Variable, var.name, var.type, var.location);
-        symbols.Declare(std::move(implicit));
+        if (inDefFn) {
+            // DEF FN bodies share module-level variables unless they are parameters or
+            // declared with STATIC, so implicitly referenced variables go to root scope.
+            symbols.RootScope()->Declare(std::move(implicit));
+        } else {
+            symbols.Declare(std::move(implicit));
+        }
     }
 
     inline void SemanticAnalyzer::AnalyzeUnary(UnaryExpr &unary) {
@@ -1991,6 +2054,11 @@ namespace QBC {
         }
 
         if (Symbol *symbol = symbols.LookupSubOrFunction(call.name)) {
+            if (inDefFn && symbol->kind == SymbolKind::Function && Util::ToUpper(symbol->name) == Util::ToUpper(currentFunctionName)) {
+                sink.Error("DEF FN function cannot be recursive", call.location);
+                call.type = symbol->type ? symbol->type : BuiltinType::Single();
+                return;
+            }
             if (call.args.size() > symbol->params.size()) {
                 call.type = symbol->type ? symbol->type : BuiltinType::Single();
                 return;
@@ -2008,6 +2076,12 @@ namespace QBC {
             }
 
             call.type = symbol->type ? symbol->type : BuiltinType::Single();
+            return;
+        }
+
+        if (upper.size() >= 2 && upper.substr(0, 2) == "FN") {
+            sink.Error("Function not defined: " + call.name, call.location);
+            call.type = ResolveDefaultType(call.name);
             return;
         }
         if (!call.args.empty()) {

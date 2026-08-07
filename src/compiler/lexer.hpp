@@ -802,7 +802,7 @@ namespace QBC {
             {"CVS", TokenKind::KwExtReserved},
             {"CVSMBF", TokenKind::KwExtReserved},
             {"DATE$", TokenKind::KwExtReserved},
-            {"DEF", TokenKind::KwExtReserved},
+            {"DEF", TokenKind::KwDef},
             {"DEFDBL", TokenKind::KwDefDbl},
             {"DEFINT", TokenKind::KwDefInt},
             {"DEFLNG", TokenKind::KwDefLng},

@@ -182,7 +182,7 @@ namespace QBC {
         [[nodiscard]] std::string VarTypePrefix(const TypeRef &type) const;
         [[nodiscard]] std::string MangleVar(std::string_view name, const TypeRef &type) const;
         [[nodiscard]] std::string MangleSub(std::string_view name) const;
-        [[nodiscard]] std::string MangleFunction(std::string_view name) const;
+        [[nodiscard]] std::string MangleFunction(std::string_view name, const TypeRef &returnType) const;
         [[nodiscard]] std::string MangleType(std::string_view name) const;
         [[nodiscard]] std::string MangleLabel(std::string_view name) const;
         [[nodiscard]] std::string ResolveConstInlineValue(std::string_view name) const;
@@ -223,6 +223,7 @@ namespace QBC {
             std::shared_ptr<TypeRef> typeRef; // resolved type for expression lookup
             bool isFixedArray = false;
             bool isParam = false;
+            bool isStatic = false;
             std::vector<std::pair<std::string, std::string>> companionVars; // (varName, initExpr)
         };
 
@@ -349,7 +350,7 @@ namespace QBC {
                 subDefs[MangleSub(sub->name)] = sub;
                 collect(sub->body.get());
             } else if (auto *fn = dynamic_cast<const FunctionDefStmt *>(stmt)) {
-                functionDefs[MangleFunction(fn->name)] = fn;
+                functionDefs[MangleFunction(fn->name, fn->returnType)] = fn;
                 collect(fn->body.get());
             } else if (auto *block = dynamic_cast<const BlockStmt *>(stmt)) {
                 for (const StmtPtr &s : block->body) {
@@ -615,7 +616,7 @@ namespace QBC {
                 }
                 std::string returnType = retType.CppTypeName();
                 std::ostringstream sig;
-                auto fnIt = functionDefs.find(MangleFunction(symbol->name));
+                auto fnIt = functionDefs.find(MangleFunction(symbol->name, retType));
                 bool returnsByRef = symbol->returnByRef;
                 if (fnIt != functionDefs.end() && fnIt->second) {
                     const FunctionDefStmt &fn = *fnIt->second;
@@ -646,7 +647,7 @@ namespace QBC {
                         sig << MangleVar(param.name, paramType);
                     }
                 }
-                EmitLine(returnType + (returnsByRef ? " &" : " ") + MangleFunction(symbol->name) + "(" + sig.str() + ");");
+                EmitLine(returnType + (returnsByRef ? " &" : " ") + MangleFunction(symbol->name, retType) + "(" + sig.str() + ");");
             }
         }
 
@@ -784,12 +785,12 @@ namespace QBC {
                 --indentLevel;
                 EmitLine("}");
             } else if (symbol->kind == SymbolKind::Function) {
-                if (functionDefs.find(MangleFunction(symbol->name)) != functionDefs.end()) {
-                    continue;
-                }
                 TypeRef retType = symbol->type ? *symbol->type : TypeRef{};
                 if (retType.kind == TypeRef::Kind::Unknown) {
                     retType = TypeRefValueFromSuffix(symbol->name);
+                }
+                if (functionDefs.find(MangleFunction(symbol->name, retType)) != functionDefs.end()) {
+                    continue;
                 }
                 std::string returnType = retType.CppTypeName();
                 std::ostringstream sig;
@@ -798,7 +799,7 @@ namespace QBC {
                 emitParamSigAndArgs(sig, args, types);
 
                 if (symbol->libName == "errtest") {
-                    EmitLine(returnType + " " + MangleFunction(symbol->name) + "(" + sig.str() + ") {");
+                    EmitLine(returnType + " " + MangleFunction(symbol->name, retType) + "(" + sig.str() + ") {");
                     ++indentLevel;
                     if (cSymbolLookupName == "geterrorgotoline") {
                         EmitLine("return static_cast<" + returnType + ">(QBC::Error::GetGotoLine());");
@@ -814,7 +815,7 @@ namespace QBC {
 
                 auto headerIt = externalHeaderForLib.find(symbol->libName);
                 if (headerIt != externalHeaderForLib.end()) {
-                    EmitLine(returnType + " " + MangleFunction(symbol->name) + "(" + sig.str() + ") {");
+                    EmitLine(returnType + " " + MangleFunction(symbol->name, retType) + "(" + sig.str() + ") {");
                     ++indentLevel;
                     if (retType.IsString()) {
                         EmitLine("return QBC::DString(reinterpret_cast<const char*>(" + cSymbolName + "(" + args.str() + ")));");
@@ -828,7 +829,7 @@ namespace QBC {
 
                 if (symbol->libName == "qbc_api") {
                     EmitLine("extern \"C\" " + returnType + " " + cSymbolLookupName + "(" + sig.str() + ");");
-                    EmitLine(returnType + " " + MangleFunction(symbol->name) + "(" + sig.str() + ") {");
+                    EmitLine(returnType + " " + MangleFunction(symbol->name, retType) + "(" + sig.str() + ") {");
                     ++indentLevel;
                     EmitLine("return " + cSymbolLookupName + "(" + args.str() + ");");
                     --indentLevel;
@@ -842,7 +843,7 @@ namespace QBC {
                     libBase = libBase.substr(2);
                 }
 
-                EmitLine(returnType + " " + MangleFunction(symbol->name) + "(" + sig.str() + ") {");
+                EmitLine(returnType + " " + MangleFunction(symbol->name, retType) + "(" + sig.str() + ") {");
                 ++indentLevel;
                 EmitLine("#if defined(__linux__) || defined(__APPLE__)");
                 EmitLine("using __qbc_fn_t = " + returnType + " (*)(" + types.str() + ");");
@@ -2177,7 +2178,7 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenFunctionDef(const FunctionDefStmt &func) {
-        std::string funcName = MangleFunction(func.name);
+        std::string funcName = MangleFunction(func.name, func.returnType);
         std::string returnType = func.returnType.CppTypeName();
 
         std::ostringstream signature;
@@ -2549,6 +2550,7 @@ namespace QBC {
                 info.type = typeName;
                 info.typeRef = types.Intern(storageType);
                 info.isFixedArray = storageType.IsFixedArray();
+                info.isStatic = decl.isStatic;
 
                 // Add companion variables for dynamic arrays
                 if (!storageType.IsFixedArray() && !decl.dimensions.empty()) {
@@ -3194,7 +3196,11 @@ namespace QBC {
                 }
                 continue;
             }
-            EmitLine(info.type + " " + info.name + "{};");
+            if (info.isStatic) {
+                EmitLine("static " + info.type + " " + info.name + "{};");
+            } else {
+                EmitLine(info.type + " " + info.name + "{};");
+            }
             for (const auto &comp : info.companionVars) {
                 EmitLine("int64_t " + comp.first + " = " + comp.second + ";");
             }
@@ -4040,6 +4046,7 @@ namespace QBC {
             EmitLine("return;");
             break;
         case ExitStmt::Target::Function:
+        case ExitStmt::Target::DefFn:
             if (!functionStack.empty()) {
                 const FunctionDefStmt &func = *functionStack.back();
                 EmitLine("return " + MangleVar(func.name, func.returnType) + ";");
@@ -4657,7 +4664,8 @@ namespace QBC {
                     return MangleVar(currentFn.name, currentFn.returnType);
                 }
             }
-            return MangleFunction(symbol->name) + "()";
+            TypeRef fnType = symbol->type ? *symbol->type : *BuiltinType::Single();
+            return MangleFunction(symbol->name, fnType) + "()";
         }
 
         if (symbol) {
@@ -5634,7 +5642,8 @@ namespace QBC {
         }
 
         std::ostringstream ss;
-        std::string funcName = MangleFunction(call.name);
+        TypeRef fnReturnType = procSymbol->type ? *procSymbol->type : *BuiltinType::Single();
+        std::string funcName = MangleFunction(call.name, fnReturnType);
         auto fnIt = functionDefs.find(funcName);
         const FunctionDefStmt *fnDef = (fnIt != functionDefs.end()) ? fnIt->second : nullptr;
         size_t argCount = call.args.size();
@@ -6179,7 +6188,7 @@ namespace QBC {
         return "SUB_" + cleanName;
     }
 
-    inline std::string CodeGenerator::MangleFunction(std::string_view name) const {
+    inline std::string CodeGenerator::MangleFunction(std::string_view name, const TypeRef &returnType) const {
         std::string cleanName;
         cleanName.reserve(name.size());
         for (char ch : std::string(name)) {
@@ -6187,7 +6196,11 @@ namespace QBC {
                 cleanName.push_back(Util::ToUpper(ch));
             }
         }
-        return "FUNC_" + cleanName;
+        std::string prefix = "FUNC";
+        if (returnType.kind != TypeRef::Kind::Unknown) {
+            prefix += "_" + VarTypePrefix(returnType);
+        }
+        return prefix + "_" + cleanName;
     }
 
     inline std::string CodeGenerator::EscapeCppStringLiteral(std::string_view text) {

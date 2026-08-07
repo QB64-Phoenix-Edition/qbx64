@@ -1,0 +1,9 @@
+$CONSOLE:ONLY
+
+DEF FNGetNum% = 42
+
+DIM x%
+x% = FNGetNum%
+PRINT x%
+
+SYSTEM

@@ -2,7 +2,17 @@
 
 Short-term context and actionable items for the QBX64 project. This file is updated whenever a major analysis or planning pass is done.
 
-Last updated: 2026-08-11 (runtime naming and MEMORY cleanup)
+Last updated: 2026-08-07 (DEF FN support)
+
+## 2026-08-07 session — DEF FN support
+
+- Implemented legacy QuickBASIC `DEF FN` single-line and multi-line functions in the compiler pipeline.
+- Added `KwDef` token/lexer mapping, `FunctionDefStmt::isDefFn` AST flag, and `ExitStmt::Target::DefFn`.
+- Parser handles `DEF FNname[(params)] [AS <type>] = expression` and `DEF FNname[(params)] [AS <type>] ... END DEF` forms, plus the `STATIC` modifier before `DEF` or after the return type.
+- Semantic analyzer enforces: `FN` name prefix, no recursion, module-level definition, `STATIC` locals only, and module-level variables for undeclared identifiers. Parameter rules (`BYVAL`/`BYREF`, default arguments, arrays, UDTs, fixed strings) now match `FUNCTION`/`SUB`.
+- Code generator emits `FUNC_<type>_<name>` functions with BYVAL parameters, a result variable (`VAR_<type>_<name>`), and correct `static` local variable emission.
+- Added `doc/extensions/def-fn.md` and a full `tests/compile_tests/def_fn/` suite covering single-line, multi-line, string, no-args, `EXIT DEF`, globals, regular-function calls, `BYVAL`/`BYREF`/default/array parameters, explicit `AS <type>` returns, `STATIC` modifier, and error cases (recursion, `BYREF` default, missing `FN` prefix, call before definition, non-STATIC `DIM` inside `DEF FN`).
+- Verified with `make compiler`, `make runtime`, `make ide`, and `./tests/assert.sh ./tests/compile_tests.sh ./qbc def_fn`.
 
 ## 2026-08-11 session — MEMORY / runtime naming cleanup
 

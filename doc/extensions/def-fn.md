@@ -1,0 +1,186 @@
+# `DEF FN` Legacy Function Definition
+
+QBX64 supports the legacy QuickBASIC `DEF FN` syntax for defining short inline and block-level functions. This is provided for compatibility with Microsoft BASIC 7.1 PDS / QBX programs and is distinct from the modern `FUNCTION ... END FUNCTION` syntax.
+
+## QB64-PE Baseline
+
+QB64-PE does not support `DEF FN`. The equivalent functionality is provided by `FUNCTION` definitions:
+
+```vb
+FUNCTION Add% (a%, b%)
+    Add% = a% + b%
+END FUNCTION
+```
+
+## QBX64-Extended Syntax
+
+```vb
+' Single-line form
+[STATIC] DEF FNname[(parameters)] [AS <type>] = expression
+
+' Multi-line form
+[STATIC] DEF FNname[(parameters)] [AS <type>]
+    [statements]
+    FNname = expression
+END DEF
+```
+
+- The function name must begin with the prefix `FN` (e.g., `FNAdd%`, `FNHello$`).
+- Parameters follow the same rules as `FUNCTION`/`SUB` parameters: `BYREF` by default, `BYVAL` for a copy, and `BYVAL` parameters may have default values.
+- The return type is determined by the name suffix (`%`, `&`, `!`, `#`, `$`, etc.) or by an explicit `AS <type>` clause. If both are present, `AS <type>` takes precedence.
+- `STATIC` may appear before `DEF` or after the return type; this is accepted for compatibility with `STATIC FUNCTION`/`SUB` syntax and does not change `DEF FN` local-variable rules (local variables must still be `STATIC`).
+- `DEF FN` functions are not recursive; a call to the same `DEF FN` from within its body is a compile-time error.
+- Inside a `DEF FN` body, local variables must be declared with `STATIC`. Ordinary `DIM`/`REDIM` inside a `DEF FN` are rejected.
+- Variables that are not locally declared are treated as module-level (global) variables.
+
+## Examples
+
+### Single-line numeric function
+
+```vb
+DEF FNAdd% (a%, b%) = a% + b%
+
+DIM x%, y%
+x% = 10
+y% = 20
+PRINT FNAdd%(x%, y%)   ' 30
+```
+
+### Multi-line function with `STATIC`
+
+```vb
+DEF FNSum# (n%, m%)
+    STATIC Counter#
+    Counter# = Counter# + 1
+    FNSum# = n% + m% + Counter#
+END DEF
+
+PRINT FNSum#(10, 20)   ' 31
+PRINT FNSum#(1, 2)     ' 5 (Counter# persists)
+```
+
+### String function
+
+```vb
+DEF FNGreet$ (name$)
+    FNGreet$ = "Hello, " + name$
+END DEF
+
+PRINT FNGreet$("World")   ' Hello, World
+```
+
+### No-argument function
+
+```vb
+DEF FNGetNum% = 42
+
+DIM x%
+x% = FNGetNum%
+PRINT x%   ' 42
+```
+
+### `EXIT DEF`
+
+```vb
+DEF FNEarly% (x%)
+    IF x% < 0 THEN
+        FNEarly% = -1
+        EXIT DEF
+    END IF
+    FNEarly% = x% * 2
+END DEF
+
+PRINT FNEarly%(-5)   ' -1
+PRINT FNEarly%(3)    ' 6
+```
+
+### `BYVAL` / `BYREF` parameters and default arguments
+
+```vb
+DEF FNGreet$ (BYVAL name$ = "World")
+    FNGreet$ = "Hello, " + name$
+END DEF
+
+PRINT FNGreet$()            ' Hello, World
+PRINT FNGreet$("QBX64")     ' Hello, QBX64
+```
+
+```vb
+DEF FNScale% (BYREF x%, BYVAL factor% = 2)
+    x% = x% * factor%
+    FNScale% = x%
+END DEF
+
+DIM v%
+v% = 5
+PRINT FNScale%(v%, 3)   ' 15
+PRINT v%                 ' 15 (BYREF modified)
+PRINT FNScale%(v%)       ' 30 (default factor = 2)
+```
+
+### Array parameter
+
+```vb
+DEF FNSumArr% (a%())
+    FNSumArr% = a%(1) + a%(2) + a%(3)
+END DEF
+
+DIM arr%(1 TO 3)
+arr%(1) = 10
+arr%(2) = 20
+arr%(3) = 30
+PRINT FNSumArr%(arr%())   ' 60
+```
+
+### Explicit `AS <type>` return
+
+```vb
+DEF FNAddLong& (x&, y&) AS _INTEGER64
+    FNAddLong& = x& + y&
+END DEF
+
+DIM a AS _INTEGER64
+a = FNAddLong&(100000, 200000)
+PRINT a   ' 300000
+```
+
+```vb
+DEF FNAddLong (x AS LONG, y AS LONG) AS _INTEGER64 = x + y
+
+DIM a AS _INTEGER64
+a = FNAddLong(100000, 200000)
+PRINT a   ' 300000
+```
+
+### `STATIC DEF FN`
+
+```vb
+STATIC DEF FNCount%
+    STATIC c%
+    c% = c% + 1
+    FNCount% = c%
+END DEF
+
+PRINT FNCount%   ' 1
+PRINT FNCount%   ' 2
+PRINT FNCount%   ' 3
+```
+
+## Current Boundaries
+
+- `DEF FN` must be defined at module level; nested definitions inside `SUB`/`FUNCTION` or control structures are rejected.
+- `DEF FN` definitions must appear before their first use; there are no forward declarations.
+- `EXIT DEF` is supported and returns the current function result.
+
+## Related Files / Tests
+
+- `src/compiler/ast.hpp` (`FunctionDefStmt::isDefFn`, `ExitStmt::Target::DefFn`)
+- `src/compiler/token.hpp` / `lexer.hpp` (`KwDef`)
+- `src/compiler/parser.hpp` (`ParseDefFn`, `ParseExit`)
+- `src/compiler/semantic_analyzer.hpp` (`AnalyzeFunctionDef`, `inDefFn`)
+- `src/compiler/code_generator.hpp` (`MangleFunction`, `LocalVarInfo::isStatic`, `GenFunctionDef`, `GenCall`, `GenVariable`, `GenExit`)
+- `tests/compile_tests/def_fn/`
+  - `def_fn_as_type_multi.bas`
+  - `def_fn_as_type_single.bas`
+  - `def_fn_as_type_no_suffix.bas`
+  - `def_fn_static.bas`

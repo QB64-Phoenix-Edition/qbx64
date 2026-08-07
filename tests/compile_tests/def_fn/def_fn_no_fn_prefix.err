@@ -1,0 +1,1 @@
+def_fn_no_fn_prefix.bas:1:5: error: DEF FN function name must begin with 'FN'

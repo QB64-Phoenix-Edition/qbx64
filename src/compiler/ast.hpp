@@ -669,6 +669,7 @@ namespace QBC {
         StmtPtr body;
         bool returnByRef = false;
         bool isStatic = false;
+        bool isDefFn = false;
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "FunctionDef";
@@ -676,7 +677,7 @@ namespace QBC {
     };
 
     struct ExitStmt final : Stmt {
-        enum class Target { Sub, Function, For, Do, While, Select };
+        enum class Target { Sub, Function, DefFn, For, Do, While, Select };
         Target target = Target::Sub;
 
         [[nodiscard]] std::string_view NodeKind() const override {

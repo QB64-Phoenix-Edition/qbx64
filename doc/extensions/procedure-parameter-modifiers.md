@@ -1,6 +1,6 @@
 # Procedure Parameter Modifiers and Default Arguments
 
-> **QBX64 extension.** `BYVAL`/`BYREF` parameter-mode keywords and default argument values are supported in user-defined `SUB` and `FUNCTION` parameter lists. QB64-PE does **not** support `BYVAL` or `BYREF` inside user `SUB`/`FUNCTION` definitions and does not support default parameter values; in QB64-PE these modifiers are only allowed inside `DECLARE LIBRARY` blocks.
+> **QBX64 extension.** `BYVAL`/`BYREF` parameter-mode keywords and default argument values are supported in user-defined `SUB`, `FUNCTION`, and `DEF FN` parameter lists. QB64-PE does **not** support `BYVAL` or `BYREF` inside user `SUB`/`FUNCTION` definitions, does not support `DEF FN` at all, and does not support default parameter values; in QB64-PE these modifiers are only allowed inside `DECLARE LIBRARY` blocks.
 
 ## QB64-PE Baseline
 
@@ -25,7 +25,7 @@ FUNCTION AddNumbers (a AS INTEGER, b = 10)    ' Expected )
 ## QBX64-Extended Syntax
 
 ```vb
-SUB | FUNCTION name ([BYVAL | BYREF] param [AS type] [= defaultExpr], ...)
+SUB | FUNCTION | DEF FN name ([BYVAL | BYREF] param [AS type] [= defaultExpr], ...)
 ```
 
 - Parameters are `BYREF` by default (the caller's variable can be modified by the procedure).
@@ -109,3 +109,7 @@ END FUNCTION
 - `tests/compile_tests/basic/byref_default_not_allowed.bas`
 - `tests/compile_tests/basic/byref_literal_argument.bas`
 - `tests/compile_tests/basic/byref_implicit_literal_argument.bas`
+- `tests/compile_tests/def_fn/def_fn_byref_param.bas`
+- `tests/compile_tests/def_fn/def_fn_default_param.bas`
+- `tests/compile_tests/def_fn/def_fn_byref_default_param.bas`
+- `tests/compile_tests/def_fn/def_fn_array_param.bas`

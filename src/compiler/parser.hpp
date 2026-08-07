@@ -82,6 +82,7 @@ namespace QBC {
         StmtPtr ParseWhile();
         StmtPtr ParseSub();
         StmtPtr ParseFunction();
+        StmtPtr ParseDefFn(bool isStatic = false);
         StmtPtr ParseDeclare();
         StmtPtr ParseTypeDef();
         StmtPtr ParsePrint();
@@ -268,6 +269,10 @@ namespace QBC {
         case TokenKind::KwDim:
             return ParseDim(false);
         case TokenKind::KwStatic:
+            if (Peek2().kind == TokenKind::KwDef) {
+                Advance(); // consume STATIC
+                return ParseDefFn(true);
+            }
             return ParseDim(false);
         case TokenKind::KwRedim:
             return ParseDim(true);
@@ -303,6 +308,8 @@ namespace QBC {
             return ParseSub();
         case TokenKind::KwFunction:
             return ParseFunction();
+        case TokenKind::KwDef:
+            return ParseDefFn();
         case TokenKind::KwDeclare:
             return ParseDeclare();
         case TokenKind::KwType:
@@ -1285,6 +1292,92 @@ namespace QBC {
             SkipNewlines();
         }
         Expect(TokenKind::KwFunction, "expected FUNCTION after END");
+        stmt->body = std::move(body);
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseDefFn(bool isStatic) {
+        Token start = Advance(); // consume DEF
+        auto stmt = std::make_unique<FunctionDefStmt>();
+        stmt->location = start.location;
+        stmt->isDefFn = true;
+        stmt->isStatic = isStatic;
+
+        Token nameTok = Peek();
+        if (IsNameToken(nameTok)) {
+            stmt->name = ParseDottedName(Advance());
+        } else {
+            sink.Error("expected DEF FN name", nameTok.location);
+        }
+
+        std::string nameUpper = stmt->name;
+        for (char &ch : nameUpper) {
+            ch = Util::ToUpper(ch);
+        }
+        if (nameUpper.size() < 2 || nameUpper.substr(0, 2) != "FN") {
+            sink.Error("DEF FN function name must begin with 'FN'", nameTok.location);
+        }
+
+        if (Match(TokenKind::LParen)) {
+            stmt->params = ParseParamList();
+            Expect(TokenKind::RParen, "expected ')' after DEF FN params");
+        }
+
+        // Optional return type: either the name suffix or an explicit AS <type> clause.
+        TypeRef suffixType = TypeRefValueFromSuffix(stmt->name);
+        std::optional<TypeRef> rt = ParseOptionalAs();
+        if (rt.has_value()) {
+            stmt->returnType = rt.value();
+        } else if (suffixType.kind != TypeRef::Kind::Unknown) {
+            stmt->returnType = suffixType;
+        }
+
+        // Optional STATIC modifier (also supported as "STATIC DEF FN ...").
+        auto matchStaticKeyword = [this]() -> bool {
+            if (Match(TokenKind::KwStatic)) {
+                return true;
+            }
+            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+                std::string upper = Peek().text;
+                for (char &ch : upper) {
+                    ch = Util::ToUpper(ch);
+                }
+                if (upper == "STATIC") {
+                    Advance();
+                    return true;
+                }
+            }
+            return false;
+        };
+        if (!stmt->isStatic && matchStaticKeyword()) {
+            stmt->isStatic = true;
+        }
+
+        auto body = std::make_unique<BlockStmt>();
+        body->location = Peek().location;
+
+        if (Match(TokenKind::Eq)) {
+            // Single-line form: DEF FNname[(params)] [AS type] = expression
+            auto assign = std::make_unique<AssignStmt>();
+            assign->location = nameTok.location;
+            auto lvalue = std::make_unique<VariableExpr>();
+            lvalue->location = nameTok.location;
+            lvalue->name = stmt->name;
+            assign->lvalue = std::move(lvalue);
+            assign->rvalue = ParseExpr();
+            body->body.push_back(std::move(assign));
+        } else {
+            // Multi-line form: body ... END DEF
+            SkipNewlines();
+            body.reset(dynamic_cast<BlockStmt *>(ParseBlock(TokenKind::KwEnd).release()));
+            if (Check(TokenKind::KwEnd) && Peek2().kind == TokenKind::KwDef) {
+                Advance(); // consume END
+                Expect(TokenKind::KwDef, "expected DEF after END");
+            } else {
+                sink.Error("expected END DEF", Peek().location);
+            }
+        }
+
         stmt->body = std::move(body);
         return stmt;
     }
@@ -2538,6 +2631,8 @@ namespace QBC {
             stmt->target = ExitStmt::Target::Sub;
         } else if (Match(TokenKind::KwFunction)) {
             stmt->target = ExitStmt::Target::Function;
+        } else if (Match(TokenKind::KwDef)) {
+            stmt->target = ExitStmt::Target::DefFn;
         } else if (Match(TokenKind::KwFor)) {
             stmt->target = ExitStmt::Target::For;
         } else if (Match(TokenKind::KwDo)) {

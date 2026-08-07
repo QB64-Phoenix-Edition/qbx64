@@ -1,0 +1,11 @@
+$CONSOLE:ONLY
+
+DEF FNAddLong& (x&, y&) AS _INTEGER64
+    FNAddLong& = x& + y&
+END DEF
+
+DIM a AS _INTEGER64
+a = FNAddLong&(100000, 200000)
+PRINT a
+
+SYSTEM
