@@ -1,1 +1,0 @@
-def_fn_dim_inside.bas:2:5: error: DIM/REDIM inside DEF FN must be STATIC

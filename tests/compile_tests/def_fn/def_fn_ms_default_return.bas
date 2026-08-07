@@ -1,0 +1,12 @@
+$CONSOLE:ONLY
+
+DEF FNNoNum%
+END DEF
+
+DEF FNNoStr$
+END DEF
+
+PRINT FNNoNum%
+PRINT "|"; FNNoStr$; "|"
+
+SYSTEM

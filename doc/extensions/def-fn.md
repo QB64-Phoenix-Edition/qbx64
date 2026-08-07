@@ -203,3 +203,7 @@ PRINT FNFact#(5)   ' 120
   - `def_fn_dim_inside.bas`
   - `def_fn_recursion.bas`
   - `def_fn_recursion_iif.bas`
+  - `def_fn_ms_factorial.bas`
+  - `def_fn_ms_isthereaz.bas`
+  - `def_fn_ms_short.bas`
+  - `def_fn_ms_default_return.bas`
