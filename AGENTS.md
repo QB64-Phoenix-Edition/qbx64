@@ -251,6 +251,7 @@ QBX64 brings in selected PDS 7.1 / VBDOS 1.0 features as extensions using the QB
 | `ON ERROR` extensions | Implemented | `ON ERROR RESUME NEXT`, `ON _LOCAL ERROR GOTO`, `ON _LOCAL ERROR RESUME NEXT`; portable switch-dispatch resume. `ON _LOCAL ERROR` is the `_`-prefixed form of PDS 7.1 / VBDOS `ON LOCAL ERROR`. |
 | `DIM` inline init | Implemented | `DIM i AS INTEGER = 20`, `DIM AS SINGLE x = 1, y = 2`, fixed-string init. Array initializer syntax not yet supported. |
 | `CONST AS <type>` | Implemented | `CONST x AS LONG = 5` and `CONST AS LONG x = 1, y = 2`. QB64-PE `CONST` only supports suffix typing and inferred types. |
+| Long identifiers | Implemented | QBX64 has no 40-character identifier limit. QB64-PE rejects names longer than 40 characters. |
 | `DECLARE SUB/FUNCTION` | Partial | Procedural declarations recorded as external symbols; `ALIAS` in a procedural `DECLARE` is a QBX64 extension (it is only standard inside QB64-PE `DECLARE LIBRARY`). `DECLARE LIBRARY` is not yet in this pipeline. |
 | Metacommands | Mostly implemented | Standard QB64-PE metacommands are accepted; this extension page focuses on QBX64-specific `$USELIBRARY` resolution and the `$FORMAT` compiler-service hook. |
 
