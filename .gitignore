@@ -28,4 +28,4 @@ qbx64.exe
 !og/
 !og/**
 .aider*
-/*.cpp
+*.bas.cpp
