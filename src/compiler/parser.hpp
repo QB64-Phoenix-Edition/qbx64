@@ -82,7 +82,7 @@ namespace QBC {
         StmtPtr ParseWhile();
         StmtPtr ParseSub();
         StmtPtr ParseFunction();
-        StmtPtr ParseDefFn(bool isStatic = false);
+        StmtPtr ParseDefFn();
         StmtPtr ParseDeclare();
         StmtPtr ParseTypeDef();
         StmtPtr ParsePrint();
@@ -269,10 +269,6 @@ namespace QBC {
         case TokenKind::KwDim:
             return ParseDim(false);
         case TokenKind::KwStatic:
-            if (Peek2().kind == TokenKind::KwDef) {
-                Advance(); // consume STATIC
-                return ParseDefFn(true);
-            }
             return ParseDim(false);
         case TokenKind::KwRedim:
             return ParseDim(true);
@@ -1296,12 +1292,11 @@ namespace QBC {
         return stmt;
     }
 
-    inline StmtPtr Parser::ParseDefFn(bool isStatic) {
+    inline StmtPtr Parser::ParseDefFn() {
         Token start = Advance(); // consume DEF
         auto stmt = std::make_unique<FunctionDefStmt>();
         stmt->location = start.location;
         stmt->isDefFn = true;
-        stmt->isStatic = isStatic;
 
         Token nameTok = Peek();
         if (IsNameToken(nameTok)) {
@@ -1332,25 +1327,14 @@ namespace QBC {
             stmt->returnType = suffixType;
         }
 
-        // Optional STATIC modifier (also supported as "STATIC DEF FN ...").
-        auto matchStaticKeyword = [this]() -> bool {
-            if (Match(TokenKind::KwStatic)) {
-                return true;
+        // DEF FN arguments are passed by value by default (MS PDS/QBX behavior).
+        for (ParamDecl &param : stmt->params) {
+            if (param.isArray) {
+                // Arrays are still passed by reference, just like for SUB/FUNCTION.
+                param.byVal = false;
+            } else if (!param.byRef) {
+                param.byVal = true;
             }
-            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
-                std::string upper = Peek().text;
-                for (char &ch : upper) {
-                    ch = Util::ToUpper(ch);
-                }
-                if (upper == "STATIC") {
-                    Advance();
-                    return true;
-                }
-            }
-            return false;
-        };
-        if (!stmt->isStatic && matchStaticKeyword()) {
-            stmt->isStatic = true;
         }
 
         auto body = std::make_unique<BlockStmt>();

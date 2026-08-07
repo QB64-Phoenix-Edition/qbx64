@@ -1,3 +1,5 @@
+$CONSOLE:ONLY
+
 DEF FNFoo%
     DIM x%
     x% = 5
@@ -5,3 +7,4 @@ DEF FNFoo%
 END DEF
 
 PRINT FNFoo%
+SYSTEM

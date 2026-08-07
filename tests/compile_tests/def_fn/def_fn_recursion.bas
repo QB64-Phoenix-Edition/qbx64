@@ -1,5 +1,12 @@
+$CONSOLE:ONLY
+
 DEF FNFact# (n%)
-    FNFact# = n% * FNFact#(n% - 1)
+    IF n% <= 1 THEN
+        FNFact# = 1
+    ELSE
+        FNFact# = n% * FNFact#(n% - 1)
+    END IF
 END DEF
 
 PRINT FNFact#(5)
+SYSTEM

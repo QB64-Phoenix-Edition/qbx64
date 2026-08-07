@@ -16,22 +16,20 @@ END FUNCTION
 
 ```vb
 ' Single-line form
-[STATIC] DEF FNname[(parameters)] [AS <type>] = expression
+DEF FNname[(parameters)] [AS <type>] = expression
 
 ' Multi-line form
-[STATIC] DEF FNname[(parameters)] [AS <type>]
+DEF FNname[(parameters)] [AS <type>]
     [statements]
     FNname = expression
 END DEF
 ```
 
 - The function name must begin with the prefix `FN` (e.g., `FNAdd%`, `FNHello$`).
-- Parameters follow the same rules as `FUNCTION`/`SUB` parameters: `BYREF` by default, `BYVAL` for a copy, and `BYVAL` parameters may have default values.
-- The return type is determined by the name suffix (`%`, `&`, `!`, `#`, `$`, etc.) or by an explicit `AS <type>` clause. If both are present, `AS <type>` takes precedence.
-- `STATIC` may appear before `DEF` or after the return type; this is accepted for compatibility with `STATIC FUNCTION`/`SUB` syntax and does not change `DEF FN` local-variable rules (local variables must still be `STATIC`).
-- `DEF FN` functions are not recursive; a call to the same `DEF FN` from within its body is a compile-time error.
-- Inside a `DEF FN` body, local variables must be declared with `STATIC`. Ordinary `DIM`/`REDIM` inside a `DEF FN` are rejected.
-- Variables that are not locally declared are treated as module-level (global) variables.
+- Parameters follow `FUNCTION`/`SUB` parameter syntax. Unlike `FUNCTION`/`SUB`, `DEF FN` parameters are passed `BYVAL` by default; `BYREF` may be used to pass a parameter by reference. Arrays are still passed by reference. `BYVAL` parameters may have default values.
+- The return type is determined by the name suffix (`%`, `&`, `!`, `#`, `$`, etc.) or by an explicit `AS <type>` clause. If both are present, `AS <type>` takes precedence. If neither is present, the return type follows the active `DEF*` / `_DEFINE` default (defaulting to `SINGLE`).
+- `DEF FN` functions may be recursive, including single-line definitions that use `_IIF` for the base case.
+- Inside a `DEF FN` body, local variables may be declared with `DIM` or `STATIC`. `STATIC` variables persist across calls, while `DIM` variables are reinitialized each call. Variables that are not locally declared are treated as module-level (global) variables.
 
 ## Examples
 
@@ -152,10 +150,10 @@ a = FNAddLong(100000, 200000)
 PRINT a   ' 300000
 ```
 
-### `STATIC DEF FN`
+### Local `DIM` and `STATIC` variables
 
 ```vb
-STATIC DEF FNCount%
+DEF FNCount%
     STATIC c%
     c% = c% + 1
     FNCount% = c%
@@ -164,6 +162,24 @@ END DEF
 PRINT FNCount%   ' 1
 PRINT FNCount%   ' 2
 PRINT FNCount%   ' 3
+```
+
+```vb
+DEF FNFoo%
+    DIM x%
+    x% = 5
+    FNFoo% = x%
+END DEF
+
+PRINT FNFoo%   ' 5
+```
+
+### Single-line recursion with `_IIF`
+
+```vb
+DEF FNFact# (n%) = _IIF(n% <= 1, 1, n% * FNFact#(n% - 1))
+
+PRINT FNFact#(5)   ' 120
 ```
 
 ## Current Boundaries
@@ -184,3 +200,6 @@ PRINT FNCount%   ' 3
   - `def_fn_as_type_single.bas`
   - `def_fn_as_type_no_suffix.bas`
   - `def_fn_static.bas`
+  - `def_fn_dim_inside.bas`
+  - `def_fn_recursion.bas`
+  - `def_fn_recursion_iif.bas`

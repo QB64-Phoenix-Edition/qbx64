@@ -1,6 +1,6 @@
 $CONSOLE:ONLY
 
-STATIC DEF FNCount%
+DEF FNCount%
     STATIC c%
     c% = c% + 1
     FNCount% = c%

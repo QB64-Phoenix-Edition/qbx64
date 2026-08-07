@@ -577,12 +577,6 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeDim(DimStmt &dim) {
-        bool dimIsStatic = std::all_of(dim.decls.begin(), dim.decls.end(), [](const DimDecl &d) { return d.isStatic; });
-        if (inDefFn && (dim.isRedim || !dimIsStatic)) {
-            sink.Error("DIM/REDIM inside DEF FN must be STATIC", dim.location);
-            return;
-        }
-
         for (DimDecl &decl : dim.decls) {
             ValidateUserIdentifier(decl.name, dim.location);
 
@@ -1226,7 +1220,7 @@ namespace QBC {
                 sink.Error("DEF FN function name must begin with 'FN'", fn.location);
             }
             if (fn.returnType.kind == TypeRef::Kind::Unknown) {
-                fn.returnType = *BuiltinType::Single();
+                fn.returnType = *ResolveDefaultType(fn.name);
             }
             for (ParamDecl &param : fn.params) {
                 if (param.type.kind == TypeRef::Kind::Unknown) {
@@ -2135,11 +2129,6 @@ namespace QBC {
         }
 
         if (Symbol *symbol = symbols.LookupSubOrFunction(call.name)) {
-            if (inDefFn && symbol->kind == SymbolKind::Function && Util::ToUpper(symbol->name) == Util::ToUpper(currentFunctionName)) {
-                sink.Error("DEF FN function cannot be recursive", call.location);
-                call.type = symbol->type ? symbol->type : BuiltinType::Single();
-                return;
-            }
             if (call.args.size() > symbol->params.size()) {
                 call.type = symbol->type ? symbol->type : BuiltinType::Single();
                 return;
