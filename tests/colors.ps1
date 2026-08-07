@@ -5,11 +5,11 @@ if ([System.Environment]::OSVersion.Platform -eq 'Win32NT' -and $PSVersionTable.
     $null = [System.Console]::OutputEncoding = [System.Text.UTF8Encoding]::new()
 }
 
-# ANSI color codes
-$GREEN = "`e[32m"
-$RED = "`e[31m"
-$YELLOW = "`e[33m"
-$RESET = "`e[0m"
+# ANSI color codes (match tests/colors.sh)
+$GREEN = "`e[1;32m"
+$RED = "`e[1;31m"
+$YELLOW = "`e[1;33m"
+$RESET = "`e[m"
 
 # For systems that don't support ANSI, use empty strings
 if (-not $env:TERM) {

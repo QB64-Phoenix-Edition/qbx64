@@ -26,6 +26,11 @@ if (-not (Test-Path $Compiler)) {
     }
 }
 
+function Normalize-LineEndings {
+    param([string]$Text)
+    return ($Text -replace "`r`n", "`n")
+}
+
 $testCount = 0
 $passCount = 0
 $failCount = 0
@@ -36,12 +41,12 @@ Get-ChildItem -Path $encodedBase -Directory | ForEach-Object {
     $format = $_.Name
     $formatDir = $_.FullName
     $asciiBaseDir = Join-Path $ROOT_DIR 'tests/qbasic_testcases/special/ascii' $format
-    
+
     if (-not (Test-Path $asciiBaseDir)) {
         Write-Warning "No ASCII reference directory for format: $format"
         return
     }
-    
+
     # Process each encoded file in this format
     Get-ChildItem -Path $formatDir -Filter '*.BAS' | ForEach-Object {
         $encodedFile = $_.FullName
@@ -49,45 +54,54 @@ Get-ChildItem -Path $encodedBase -Directory | ForEach-Object {
         $asciiFile = Join-Path $asciiBaseDir "$testName.BAS"
         $outputFile = Join-Path $RESULTS_DIR "${format}_${testName}-format.bas"
         $resultFile = Join-Path $RESULTS_DIR "${format}_${testName}_result.txt"
-        
+
         # Skip if no reference ASCII file exists
         if (-not (Test-Path $asciiFile)) {
             Write-Host "SKIP: $format/$testName (no reference ASCII file)"
             return
         }
-        
+
         $testCount++
-        
+
         # Run the formatter
         $output = & $Compiler -q -y $encodedFile -o $outputFile 2>&1
         if ($LASTEXITCODE -ne 0) {
             Write-Host "FAIL: $format/$testName (compiler error)"
             $output | Out-File -Encoding UTF8 -FilePath $resultFile
-            Write-Host ($output | Select-Object -First 10 | ConvertTo-String)
+            Write-Host ($output | Select-Object -First 10 | Out-String)
             $failCount++
             return
         }
-        
-        # Compare to reference
-        $match = (Get-FileHash $outputFile).Hash -eq (Get-FileHash $asciiFile).Hash
-        if ($match) {
+
+        # Compare to reference (normalized line endings so CRLF/LF differences are ignored).
+        $expected = Normalize-LineEndings (Get-Content $asciiFile -Raw)
+        $actual = Normalize-LineEndings (Get-Content $outputFile -Raw)
+
+        if ($expected -eq $actual) {
             Write-Host "PASS: $format/$testName"
             $passCount++
         }
         else {
             Write-Host "FAIL: $format/$testName (output mismatch)"
             $failCount++
-            
+
             # Generate diff output
             $diffOutput = @()
             $diffOutput += '=== Expected vs Actual ==='
-            
-            # Simple binary comparison message
-            $outSize = (Get-Item $outputFile).Length
-            $refSize = (Get-Item $asciiFile).Length
-            $diffOutput += "Output size: $outSize bytes"
-            $diffOutput += "Reference size: $refSize bytes"
-            
+
+            $expectedLines = $expected -split "`n"
+            $actualLines = $actual -split "`n"
+            $diff = Compare-Object -ReferenceObject $expectedLines -DifferenceObject $actualLines | Select-Object -First 40
+
+            if ($diff) {
+                $diffOutput += $diff | Out-String
+            }
+            else {
+                # Same lines but different line ending normalization not caught above
+                $diffOutput += 'Output size: ' + (Get-Item $outputFile).Length
+                $diffOutput += 'Reference size: ' + (Get-Item $asciiFile).Length
+            }
+
             $diffOutput | Out-File -Encoding UTF8 -FilePath $resultFile
             Get-Content $resultFile | Write-Host
         }
