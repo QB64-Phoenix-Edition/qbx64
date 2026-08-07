@@ -2,7 +2,7 @@
 
 Short-term context and actionable items for the QBX64 project. This file is updated whenever a major analysis or planning pass is done.
 
-Last updated: 2026-08-09
+Last updated: 2026-08-09 (extension documentation pass)
 
 ## 2026-08-09 session — int64_t / test-triage pass
 
@@ -23,6 +23,15 @@ Last updated: 2026-08-09
 - Added `doc/extensions/identifier-length.md` documenting that QBX64 has no 40-character identifier limit. Verified that QB64-PE v4.6.0 rejects the same long-identifier program with "Identifier longer than 40 character limit" while QBX64 compiles and runs it. Updated `AGENTS.md` Language Extensions table accordingly.
 - Removed dead runtime stubs and cleaned ignored build artifacts: deleted `lib/src/qbx_evnt.cpp`, `qbx_swap.cpp`, `_MEM` helper files (`qbx_memnew.cpp`, `qbx_memfree.cpp`, `qbx_memget.cpp`, `qbx_memput.cpp`, `qbx_memget_string.cpp`, `qbx_memput_string.cpp`), and filesystem stubs (`qbx_chdir.cpp`, `qbx_open.cpp`, `qbx_close.cpp`, `qbx_put.cpp`); pruned `QBC::Memory` and `QBC::FileSystem` declarations to only the functions the code generator actually calls; removed stale objects for already-deleted sources (`qbx_func__console`, `qbx_funcscompare`, `qbx_makefit`, `qbx_qbs_cleanup`, `qbx_spc`); ran `make clean`; removed empty `settings/` and the ignored `tests/results/` cache.
 - `make compiler`, `make runtime`, and `make ide` continue to pass with no warnings.
+
+## 2026-08-09 session — AS-type / parameter extension documentation
+
+- Verified with `og/qb64pe/qb64pe -x -w` that QB64-PE v4.6.0 rejects `FUNCTION ... AS <type>` return declarations, `BYVAL`/`BYREF` in `SUB`/`FUNCTION` parameter lists, default parameter values, and expression-level `value AS <type>` casts. QBX64 accepts and compiles all of them.
+- Added `doc/extensions/function-as-type.md` documenting `FUNCTION name [(params)] [BYREF|BYVAL] [AS <type>]` return-type declarations, including UDT returns and `BYREF`/`BYVAL` return modifiers.
+- Added `doc/extensions/procedure-parameter-modifiers.md` documenting `BYVAL`/`BYREF` parameter modes, default arguments for `BYVAL` parameters, the rule that `BYREF` parameters cannot have defaults, and the requirement that `BYREF` arguments be assignable expressions.
+- Added `doc/extensions/as-type-cast.md` documenting expression-level numeric casts such as `x = 5 AS LONG` and `_MEMFILL ..., 0 AS INTEGER`.
+- Updated `doc/extensions/declare-procedure-handling.md` to explicitly cover `DECLARE FUNCTION ... AS <type>`, parameter modifiers/defaults, `LIBRARY`, and `CDECL` in procedural declarations.
+- Updated `AGENTS.md` Language Extensions table with the three new extension rows and expanded the `DECLARE SUB/FUNCTION` row.
 
 ## Current Snapshot (agent audit)
 
