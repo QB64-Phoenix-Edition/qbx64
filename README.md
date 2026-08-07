@@ -1,12 +1,13 @@
 # QBX64
 
-QBX64 is an implementation of the Microsoft BASIC PDS 7.1 compiler and IDE stack centered on a modern C++20 compiler pipeline and a Raylib-based runtime.
+QBX64 is an implementation of the QB64-PE compiler and IDE stack with selected PDS 7.1 / VBDOS 1.0 language extensions, centered on a modern C++20 compiler pipeline and a Raylib-based runtime.
 
 ## Compatibility goals
 
-- Primary compatibility target: Microsoft BASIC 7.1 PDS semantics.
-- Secondary compatibility target: QB64-PE behavior, preserved where practical.
-- The project remains designed to support a broad BASIC surface rather than being limited to QB64-PE compatibility alone.
+- **Primary compatibility target:** the latest QB64-PE release (v4.6.0 as of this writing).
+- **Secondary target:** selected PDS 7.1 / VBDOS 1.0 features are added as QBX64 language extensions, using the QB64-PE `_`-prefixed naming convention where applicable (for example, `ON _LOCAL ERROR` from PDS 7.1 `ON LOCAL ERROR`).
+- **Legacy baseline:** QBasic 1.1 / QuickBASIC 4.5 semantics are preserved where they do not conflict with the primary target.
+- See `doc/extensions/` for the documented QBX64-specific extensions and deviations.
 
 ## What this project is
 
