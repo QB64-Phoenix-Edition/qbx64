@@ -48,6 +48,26 @@ Last updated: 2026-08-19 (BYREF parameter temporary/warning behavior aligned wit
     - `OPTION _EXPLICIT` with `PRINT Foo` (declared `FUNCTION Foo%`) works.
     - Calling a function with required parameters and no arguments reports `missing argument for FUNCTION call`.
 
+## 2026-08-19 session — suppress BYREF temporary warnings for explicit `()` (completed)
+
+- Design decision: when a user explicitly wraps an argument (or a default value) in parentheses, it is the QB64-PE idiom for "pass this by value". QBX64 should not emit a temporary-copy warning in those cases.
+- `src/compiler/symbol_table.hpp`: added `defaultParenthesized` to `ParamSpec` so the call sites know whether the parameter's default expression was parenthesised.
+- `src/compiler/semantic_analyzer.hpp`:
+  - All `ParamSpec` construction sites now record `param.defaultValue && param.defaultValue->parenthesized`.
+  - `WarnByRefTemporary` now returns early for any parenthesised argument (removed the `parenthesized argument ... will be passed by value` warning).
+  - `AnalyzeSubDef`/`AnalyzeFunctionDef` no longer emit the "BYREF parameter has a default value" warning when the default expression is parenthesised.
+  - `AnalyzeCallStmt`, `AnalyzeCall`, and `AnalyzeVariable` (unparenthesised function calls) skip the "using default value" warning when the parameter's default was parenthesised.
+- `src/compiler/code_generator.hpp`: unchanged — `BuildCallArg`/`RequiresByRefTemp` still create temporaries as needed, and BYVAL parameters already bypass the temporary logic.
+- Verification:
+  - `make compiler` and `make ide` pass.
+  - `make format-cpp` applied (no changes).
+  - Targeted `basic` and `def_fn` compile-test categories still pass.
+  - Manual tests confirmed:
+    - `SUB Foo(BYREF x AS INTEGER) : ... Foo((a))` and `CALL Foo((a))` produce no warning and do not mutate `a`.
+    - `FUNCTION Foo%(BYREF x AS INTEGER = (5)) : ... PRINT Foo%` produces no warning and uses a temporary default.
+    - `BYVAL` parameters never create temporaries, regardless of parentheses.
+    - Non-parenthesised defaults (`BYREF x = 5`) still warn, as expected.
+
 ## 2026-08-18 session — cross-platform process spawning and SHELL integration (completed)
 
 - Added `lib/src/qbx_process.hpp` and `lib/src/qbx_process.cpp` under `QBX::Process`:

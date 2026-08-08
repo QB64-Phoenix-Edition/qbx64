@@ -51,11 +51,15 @@ namespace QBC {
         bool isArray = false;
         bool byVal = false;
         bool hasDefault = false;
+        // True when the default expression was explicitly wrapped in parentheses.
+        // A parenthesised default is treated as an intentional value copy, so no
+        // BYREF temporary warning is emitted when the parameter is omitted.
+        bool defaultParenthesized = false;
 
         ParamSpec() = default;
 
-        ParamSpec(std::string n, std::shared_ptr<TypeRef> t, bool arr = false, bool byv = false, bool hasDef = false)
-            : name(std::move(n)), type(std::move(t)), isArray(arr), byVal(byv), hasDefault(hasDef) {}
+        ParamSpec(std::string n, std::shared_ptr<TypeRef> t, bool arr = false, bool byv = false, bool hasDef = false, bool defaultParen = false)
+            : name(std::move(n)), type(std::move(t)), isArray(arr), byVal(byv), hasDefault(hasDef), defaultParenthesized(defaultParen) {}
     };
 
     // ── Symbol record ─────────────────────────────────────────────────────────────

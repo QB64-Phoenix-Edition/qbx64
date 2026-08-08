@@ -260,7 +260,8 @@ namespace QBC {
                     Symbol subSymbol(SymbolKind::Sub, subDef->name, nullptr, subDef->location);
                     for (const ParamDecl &param : subDef->params) {
                         std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? BuiltinType::Single() : types.Intern(param.type);
-                        subSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue));
+                        subSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue),
+                                                      param.defaultValue && param.defaultValue->parenthesized);
                     }
                     symbols.RootScope()->Declare(std::move(subSymbol));
                 }
@@ -282,7 +283,8 @@ namespace QBC {
                     fnSymbol.returnByRef = fnDef->returnByRef;
                     for (const ParamDecl &param : fnDef->params) {
                         std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? BuiltinType::Single() : types.Intern(param.type);
-                        fnSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue));
+                        fnSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue),
+                                                     param.defaultValue && param.defaultValue->parenthesized);
                     }
                     symbols.RootScope()->Declare(std::move(fnSymbol));
                 }
@@ -307,7 +309,8 @@ namespace QBC {
                     symbol.isLibraryBlock = decl->isLibraryBlock;
                     for (const ParamDecl &param : decl->params) {
                         std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
-                        symbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue));
+                        symbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue),
+                                                   param.defaultValue && param.defaultValue->parenthesized);
                     }
                     symbols.RootScope()->Declare(std::move(symbol));
                 }
@@ -1026,23 +1029,21 @@ namespace QBC {
             return;
         }
 
+        // A parenthesised argument is the QB64-PE idiom for "pass this by value";
+        // the user deliberately grouped it, so no warning is needed.
+        if (arg->parenthesized) {
+            return;
+        }
+
         bool lvalue = IsByRefLvalue(*arg);
         bool typeMatches = lvalue && arg->type && TypesMatchForByRef(*param.type, *arg->type);
 
-        // A parenthesized, type-matching lvalue is the QB64-PE idiom for passing
-        // a variable by value to a BYREF parameter; do not warn for this case.
-        if (arg->parenthesized && lvalue && typeMatches) {
+        // A type-matching lvalue is bound directly with no warning.
+        if (lvalue && typeMatches) {
             return;
         }
 
-        // A plain, type-matching lvalue is bound directly with no warning.
-        if (!arg->parenthesized && lvalue && typeMatches) {
-            return;
-        }
-
-        if (arg->parenthesized) {
-            sink.Warning("parenthesized argument to BYREF parameter '" + param.name + "' will be passed by value", loc);
-        } else if (dynamic_cast<const IntLiteralExpr *>(arg) || dynamic_cast<const FloatLiteralExpr *>(arg) || dynamic_cast<const StringLiteralExpr *>(arg)) {
+        if (dynamic_cast<const IntLiteralExpr *>(arg) || dynamic_cast<const FloatLiteralExpr *>(arg) || dynamic_cast<const StringLiteralExpr *>(arg)) {
             sink.Warning("literal passed to BYREF parameter '" + param.name + "' will not affect the caller", loc);
         } else if (dynamic_cast<const BinaryExpr *>(arg) || dynamic_cast<const UnaryExpr *>(arg) || dynamic_cast<const CastExpr *>(arg)) {
             sink.Warning("expression passed to BYREF parameter '" + param.name + "' will not affect the caller", loc);
@@ -1130,7 +1131,9 @@ namespace QBC {
             const ParamSpec &param = symbol->params[i];
             if (!param.byVal) {
                 if (param.hasDefault) {
-                    sink.Warning("using default value for BYREF parameter '" + param.name + "'; the default is passed by value", call.location);
+                    if (!param.defaultParenthesized) {
+                        sink.Warning("using default value for BYREF parameter '" + param.name + "'; the default is passed by value", call.location);
+                    }
                 } else {
                     sink.Error("Missing argument for call", call.location);
                 }
@@ -1240,7 +1243,8 @@ namespace QBC {
                     pType = types.MakeArray(pType, {}, true);
                     param.type = *pType;
                 }
-                subSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue));
+                subSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue),
+                                              param.defaultValue && param.defaultValue->parenthesized);
             }
             symbols.RootScope()->Declare(std::move(subSymbol));
         }
@@ -1259,7 +1263,7 @@ namespace QBC {
                 pType = types.MakeArray(pType, {}, true);
                 param.type = *pType;
             }
-            if (!param.byVal && param.defaultValue) {
+            if (!param.byVal && param.defaultValue && !param.defaultValue->parenthesized) {
                 sink.Warning("BYREF parameter '" + param.name + "' has a default value; omitted arguments will use a temporary copy", sub.location);
             }
             if (param.defaultValue) {
@@ -1318,7 +1322,8 @@ namespace QBC {
                     pType = types.MakeArray(pType, {}, true);
                     param.type = *pType;
                 }
-                fnSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue));
+                fnSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue),
+                                             param.defaultValue && param.defaultValue->parenthesized);
             }
             symbols.RootScope()->Declare(std::move(fnSymbol));
             existing = symbols.RootScope()->LookupLocal(fn.name);
@@ -1363,7 +1368,7 @@ namespace QBC {
                 pType = types.MakeArray(pType, {}, true);
                 param.type = *pType;
             }
-            if (!param.byVal && param.defaultValue) {
+            if (!param.byVal && param.defaultValue && !param.defaultValue->parenthesized) {
                 sink.Warning("BYREF parameter '" + param.name + "' has a default value; omitted arguments will use a temporary copy", fn.location);
             }
             if (param.defaultValue) {
@@ -1383,7 +1388,8 @@ namespace QBC {
                 if (param.isArray && !pType->IsArray()) {
                     pType = types.MakeArray(pType, {}, true);
                 }
-                existing->params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue));
+                existing->params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue),
+                                              param.defaultValue && param.defaultValue->parenthesized);
             }
         }
 
@@ -1427,7 +1433,8 @@ namespace QBC {
             symbol.isLibraryBlock = decl.isLibraryBlock;
             for (const ParamDecl &param : decl.params) {
                 std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
-                symbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue));
+                symbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue),
+                                           param.defaultValue && param.defaultValue->parenthesized);
             }
             symbols.RootScope()->Declare(std::move(symbol));
             return;
@@ -1445,7 +1452,8 @@ namespace QBC {
         existing->params.clear();
         for (const ParamDecl &param : decl.params) {
             std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
-            existing->params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue));
+            existing->params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue),
+                                          param.defaultValue && param.defaultValue->parenthesized);
         }
     }
 
@@ -1949,7 +1957,10 @@ namespace QBC {
                             const ParamSpec &param = symbol->params[i];
                             if (!param.byVal) {
                                 if (param.hasDefault) {
-                                    sink.Warning("using default value for BYREF parameter '" + param.name + "'; the default is passed by value", var.location);
+                                    if (!param.defaultParenthesized) {
+                                        sink.Warning("using default value for BYREF parameter '" + param.name + "'; the default is passed by value",
+                                                     var.location);
+                                    }
                                 } else {
                                     sink.Error("Missing argument for call", var.location);
                                 }
@@ -2267,7 +2278,9 @@ namespace QBC {
                 const ParamSpec &param = symbol->params[i];
                 if (!param.byVal) {
                     if (param.hasDefault) {
-                        sink.Warning("using default value for BYREF parameter '" + param.name + "'; the default is passed by value", call.location);
+                        if (!param.defaultParenthesized) {
+                            sink.Warning("using default value for BYREF parameter '" + param.name + "'; the default is passed by value", call.location);
+                        }
                     } else {
                         sink.Error("Missing argument for call", call.location);
                     }
