@@ -98,7 +98,7 @@ $(COMPILER_BIN): $(COMPILER_SRCS) $(COMPILER_HDRS)
 	$(CXX) $(CXXFLAGS) -o $@ $(COMPILER_SRCS) $(CXXLIBS)
 
 IDE_BIN := qbx64$(EXE)
-IDE_FLAGS := -x -e -w -q
+IDE_FLAGS := -x -e -w
 
 ifneq ($(RELEASE),0)
 IDE_FLAGS += -f:OptimizeCppProgram=true
