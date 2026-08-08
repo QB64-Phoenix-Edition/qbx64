@@ -1,0 +1,1 @@
+call_arguments_require_parens.bas:7:12: error: CALL requires arguments to be enclosed in parentheses

@@ -40,12 +40,31 @@ CALL FNTock(5)     ' counter becomes 2, return value discarded
 PRINT counter      ' 2
 ```
 
-The usual `CALL` syntax rules apply:
+The `CALL` syntax follows QB64-PE rules: arguments must be enclosed in parentheses, but no-argument procedures can be called without parentheses:
 
 ```vb
 CALL AddOne(5)
-CALL AddOne 5      ' parentheses are optional after CALL
+CALL AddOne 5      ' error: arguments must be enclosed in parentheses
+CALL MySub         ' ok: no arguments, no parentheses
+CALL MySub()       ' error: empty parentheses are not allowed
 ```
+
+### Parentheses around arguments are not a "pass by value" operator
+
+The outer `(` `)` after `CALL` are the argument-list delimiters, not an expression grouping. A single `BYREF` argument passed with `CALL Sub(x)` is still passed by reference, while an inner set of parentheses forces pass by value:
+
+```vb
+SUB Touch (BYREF n AS INTEGER)
+    n = n + 1
+END SUB
+
+DIM x%
+x% = 10
+CALL Touch(x%)     ' x% becomes 11 (passed by reference)
+CALL Touch((x%))   ' x% stays 11 (inner parentheses make a value copy)
+```
+
+The same rule applies when `CALL` is used with a `FUNCTION`/`DEF FN` to discard the return value.
 
 ### Bare function calls are rejected
 
@@ -70,4 +89,6 @@ Use `CALL` when the return value is intentionally ignored, or assign/use the res
 - `src/compiler/semantic_analyzer.hpp` (`AnalyzeCallStmt`)
 - `src/compiler/code_generator.hpp` (`GenCallStmt`, `BuildUserCallExpr`)
 - `tests/compile_tests/basic/call_function_discard_return.bas`
+- `tests/compile_tests/basic/call_parens_not_byval.bas`
+- `tests/compile_tests/basic/call_arguments_require_parens.bas`
 - `tests/compile_tests/basic/bare_function_call_rejected.bas`

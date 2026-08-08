@@ -2774,13 +2774,18 @@ namespace QBC {
         } else {
             sink.Error("expected CALL target", Peek().location);
         }
-        if (Match(TokenKind::LParen)) {
+        if (Check(TokenKind::LParen)) {
+            Advance(); // consume '('
             if (!Check(TokenKind::RParen)) {
                 do {
                     stmt->args.push_back(ParseExpr());
                 } while (Match(TokenKind::Comma));
+            } else {
+                sink.Error("CALL with parentheses requires at least one argument; use CALL name for no-argument procedures", Peek().location);
             }
             Expect(TokenKind::RParen, "expected ')' after CALL args");
+        } else if (!Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+            sink.Error("CALL requires arguments to be enclosed in parentheses", Peek().location);
         }
         return stmt;
     }
