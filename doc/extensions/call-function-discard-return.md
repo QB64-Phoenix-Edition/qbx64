@@ -66,6 +66,24 @@ CALL Touch((x%))   ' x% stays 11 (inner parentheses make a value copy)
 
 The same rule applies when `CALL` is used with a `FUNCTION`/`DEF FN` to discard the return value.
 
+### Function/DEF FN calls in expressions also require parentheses
+
+This applies to expression-level calls as well: a `FUNCTION`/`DEF FN` used in an expression must have its arguments enclosed in parentheses. Bare `foo bar` is rejected.
+
+```vb
+FUNCTION AddOne (BYREF n AS INTEGER) AS INTEGER
+    n = n + 1
+    AddOne = n
+END FUNCTION
+
+DIM x%
+x% = 10
+PRINT AddOne(x%)     ' x% becomes 11 (passed by reference)
+PRINT x%
+PRINT AddOne((x%))   ' x% stays 11 (inner parentheses make a value copy)
+PRINT x%
+```
+
 ### Bare function calls are rejected
 
 To stay aligned with QB64-PE and avoid accidental loss of return values, a function used at statement level without `CALL` is an error:
@@ -91,4 +109,6 @@ Use `CALL` when the return value is intentionally ignored, or assign/use the res
 - `tests/compile_tests/basic/call_function_discard_return.bas`
 - `tests/compile_tests/basic/call_parens_not_byval.bas`
 - `tests/compile_tests/basic/call_arguments_require_parens.bas`
+- `tests/compile_tests/basic/expression_parens_not_byval.bas`
+- `tests/compile_tests/basic/expression_function_requires_parens.bas`
 - `tests/compile_tests/basic/bare_function_call_rejected.bas`

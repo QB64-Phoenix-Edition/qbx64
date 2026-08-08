@@ -1,0 +1,14 @@
+$CONSOLE:ONLY
+
+FUNCTION Touch (BYREF n AS INTEGER) AS INTEGER
+    n = n + 1
+    Touch = n
+END FUNCTION
+
+DIM x AS INTEGER
+x = 10
+PRINT Touch(x)
+PRINT x
+PRINT Touch((x))
+PRINT x
+SYSTEM

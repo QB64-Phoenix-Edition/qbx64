@@ -131,7 +131,7 @@ namespace QBC {
         StmtPtr ParseLet();
 
         // ── Expression parsers (precedence climbing) ──────────────────────────────
-        ExprPtr ParseExpr();
+        ExprPtr ParseExpr(bool allowImplicitNext = false);
         ExprPtr ParseExprPrec(int minPrec);
         ExprPtr ParseUnary();
         ExprPtr ParsePostfix(ExprPtr base);
@@ -1711,7 +1711,7 @@ namespace QBC {
                 continue;
             }
 
-            item.expr = ParseExpr();
+            item.expr = ParseExpr(true);
 
             if (Match(TokenKind::Comma)) {
                 item.sep = PrintItem::Separator::Comma;
@@ -1766,7 +1766,7 @@ namespace QBC {
                 continue;
             }
 
-            item.expr = ParseExpr();
+            item.expr = ParseExpr(true);
 
             if (Match(TokenKind::Comma)) {
                 item.sep = PrintItem::Separator::Comma;
@@ -3215,7 +3215,7 @@ namespace QBC {
         return stmt;
     }
 
-    inline ExprPtr Parser::ParseExpr() {
+    inline ExprPtr Parser::ParseExpr(bool allowImplicitNext) {
         ExprPtr result = ParseExprPrec(1);
         // Handle `expr AS type` — a type annotation / cast used in contexts like
         // `_MEMFILL m, offset, size, 0 AS INTEGER`. Only consume AS when the next token
@@ -3228,6 +3228,24 @@ namespace QBC {
             cast->targetType = std::move(castType);
             cast->inner = std::move(result);
             return cast;
+        }
+
+        // Reject adjacent primary expressions with no operator between them.
+        // PRINT and WRITE are the main contexts that intentionally allow
+        // whitespace-separated expressions; they pass allowImplicitNext=true.
+        if (!allowImplicitNext && result) {
+            auto isExprStart = [](TokenKind kind) {
+                if (kind == TokenKind::IntegerLiteral || kind == TokenKind::FloatLiteral || kind == TokenKind::StringLiteral || kind == TokenKind::Identifier ||
+                    kind == TokenKind::FunctionIdent || kind == TokenKind::LParen || kind == TokenKind::Plus || kind == TokenKind::Minus ||
+                    kind == TokenKind::KwNot) {
+                    return true;
+                }
+                return kind >= TokenKind::KwExtAndAlso && kind <= TokenKind::KwExtReserved;
+            };
+            Token next = Peek();
+            if (isExprStart(next.kind)) {
+                sink.Error("expected operator or separator before expression", next.location);
+            }
         }
         return result;
     }
