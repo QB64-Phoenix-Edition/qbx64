@@ -121,6 +121,7 @@ namespace QBC {
         StmtPtr ParseMetaDefine();
         StmtPtr ParseColor();
         StmtPtr ParseKeywordCallStmt(std::string name);
+        StmtPtr ParseShell();
         StmtPtr ParseScreen();
         // Slurp all tokens until EOL — for complex-syntax statements whose full AST
         // is not yet implemented (CIRCLE, PSET, _PUTIMAGE, etc.).
@@ -374,7 +375,7 @@ namespace QBC {
         case TokenKind::KwRandomize:
             return ParseKeywordCallStmt("RANDOMIZE");
         case TokenKind::KwShell:
-            return ParseKeywordCallStmt("SHELL");
+            return ParseShell();
         case TokenKind::KwWidth:
             return ParseKeywordCallStmt("WIDTH");
         case TokenKind::KwPcopy:
@@ -3117,6 +3118,36 @@ namespace QBC {
             if (!Match(TokenKind::Comma)) {
                 break;
             }
+        }
+
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseShell() {
+        Token start = Advance(); // consume SHELL
+        auto stmt = std::make_unique<CallStmt>();
+        stmt->location = start.location;
+        stmt->name = "SHELL";
+
+        // Optional modifiers: _DONTWAIT and _HIDE may appear in either order.
+        while (Check(TokenKind::KwExtReserved) || Check(TokenKind::Identifier)) {
+            std::string upper = Peek().text;
+            for (char &ch : upper) {
+                ch = Util::ToUpper(ch);
+            }
+            if (upper == "_DONTWAIT") {
+                stmt->flags |= 0x01;
+                Advance();
+            } else if (upper == "_HIDE") {
+                stmt->flags |= 0x02;
+                Advance();
+            } else {
+                break;
+            }
+        }
+
+        if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+            stmt->args.push_back(ParseExpr());
         }
 
         return stmt;

@@ -11,8 +11,9 @@ namespace QBX {
         /// hideWindow requests a hidden console on Windows (no-op on POSIX).
         int32_t Run(const char *command, bool hideWindow, bool wait);
 
-        /// Open an interactive shell and wait for it to be closed.
-        int32_t Open();
+        /// Open an interactive shell. If wait is true the call blocks until the
+        /// shell is closed. hideWindow requests a hidden console on Windows.
+        int32_t Open(bool hideWindow = false, bool wait = true);
 
     } // namespace Shell
 } // namespace QBX

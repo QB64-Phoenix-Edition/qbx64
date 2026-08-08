@@ -159,9 +159,11 @@ namespace QBX {
 
         } // namespace detail
 
-        /// Direct argv execution. Inherits stdin/stdout/stderr, waits for completion,
-        /// and returns the child's exit code, or -1 if the process could not be started.
-        inline int32_t Run(const std::vector<std::string> &args, std::string *errText = nullptr, [[maybe_unused]] bool hideWindow = false) {
+        /// Direct argv execution. Inherits stdin/stdout/stderr. If wait is true, the
+        /// call blocks and returns the child's exit code; otherwise it launches the
+        /// process asynchronously and returns 0 on success. Returns -1 if the process
+        /// could not be started.
+        inline int32_t Run(const std::vector<std::string> &args, std::string *errText = nullptr, [[maybe_unused]] bool hideWindow = false, bool wait = true) {
             if (args.empty()) {
                 if (errText) {
                     *errText = "empty command";
@@ -196,6 +198,12 @@ namespace QBX {
                 return -1;
             }
 
+            if (!wait) {
+                CloseHandle(processInfo.hProcess);
+                CloseHandle(processInfo.hThread);
+                return 0;
+            }
+
             WaitForSingleObject(processInfo.hProcess, INFINITE);
 
             DWORD exitCode = 0;
@@ -214,6 +222,42 @@ namespace QBX {
                 argv.push_back(const_cast<char *>(arg.c_str()));
             }
             argv.push_back(nullptr);
+
+            if (!wait) {
+                // Double-fork so the grandchild is reparented and does not
+                // become a zombie, without touching the global SIGCHLD disposition.
+                pid_t pid = fork();
+                if (pid < 0) {
+                    if (errText) {
+                        *errText = std::strerror(errno);
+                    }
+                    return -1;
+                }
+                if (pid == 0) {
+                    setsid();
+                    pid_t pid2 = fork();
+                    if (pid2 < 0) {
+                        _exit(127);
+                    }
+                    if (pid2 == 0) {
+                        if (hideWindow) {
+                            int devNull = open("/dev/null", O_WRONLY);
+                            if (devNull >= 0) {
+                                dup2(devNull, STDOUT_FILENO);
+                                dup2(devNull, STDERR_FILENO);
+                                close(devNull);
+                            }
+                        }
+                        execvp(args[0].c_str(), argv.data());
+                        _exit(127);
+                    }
+                    _exit(0);
+                }
+
+                int stat = 0;
+                waitpid(pid, &stat, 0);
+                return 0;
+            }
 
             pid_t pid = 0;
             int status = posix_spawnp(&pid, args[0].c_str(), nullptr, nullptr, argv.data(), environ);
@@ -488,8 +532,9 @@ namespace QBX {
 #endif
         }
 
-        /// Open an interactive shell and wait for it to close.
-        inline int32_t OpenShell(std::string *errText = nullptr) {
+        /// Open an interactive shell. If wait is true, blocks until the shell is
+        /// closed; otherwise the shell is launched asynchronously.
+        inline int32_t OpenShell(bool hideWindow = false, bool wait = true, std::string *errText = nullptr) {
 #if defined(_WIN32)
             std::string shell = detail::GetDefaultShell();
             if (shell.empty()) {
@@ -498,13 +543,13 @@ namespace QBX {
                 }
                 return -1;
             }
-            return Run({shell}, errText, false);
+            return Run({shell}, errText, hideWindow, wait);
 #else
             const char *shell = std::getenv("SHELL");
             if (!shell || !*shell) {
                 shell = "/bin/sh";
             }
-            return Run({shell}, errText, false);
+            return Run({std::string(shell)}, errText, hideWindow, wait);
 #endif
         }
 

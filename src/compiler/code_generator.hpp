@@ -3825,11 +3825,14 @@ namespace QBC {
             return;
         }
         if (upper == "SHELL") {
+            bool wait = (call.flags & 0x01) == 0; // _DONTWAIT clears the wait flag.
+            bool hide = (call.flags & 0x02) != 0; // _HIDE sets the hide flag.
             if (call.args.empty()) {
-                EmitLine("QBX::Shell::Open();");
+                EmitLine("QBX::Shell::Open(" + std::string(hide ? "true" : "false") + ", " + std::string(wait ? "true" : "false") + ");");
             } else {
                 std::string commandExpr = GenExpr(*call.args[0]);
-                EmitLine("QBX::Shell::Run(" + commandExpr + ".Data(), false, true);");
+                EmitLine("QBX::Shell::Run(" + commandExpr + ".Data(), " + std::string(hide ? "true" : "false") + ", " + std::string(wait ? "true" : "false") +
+                         ");");
             }
             return;
         }

@@ -16,8 +16,8 @@ namespace QBX {
             return exitCode;
         }
 
-        int32_t Open() {
-            return QBX::Process::OpenShell(nullptr);
+        int32_t Open(bool hideWindow, bool wait) {
+            return QBX::Process::OpenShell(hideWindow, wait, nullptr);
         }
 
     } // namespace Shell

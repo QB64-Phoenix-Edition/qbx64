@@ -16,9 +16,10 @@ Last updated: 2026-08-18 (cross-platform process spawning wrapper and SHELL runt
 - Added `lib/src/qbx_shell.hpp` and `lib/src/qbx_shell.cpp` under `QBX::Shell` for runtime `SHELL` support.
 - `src/compiler/code_generator.hpp` wired:
   - `SHELL` statement and `SHELL` function.
+  - `SHELL _DONTWAIT` and `SHELL _HIDE` statement modifiers (in either order, with or without a command).
   - `_SHELLHIDE` function.
 - `lib/src/qbx64.hpp` includes `qbx_shell.hpp`.
-- Verified with `make compiler runtime ide`, manual `SHELL` tests (statement, function, `_SHELLHIDE`, pipes/redirects), `make format-cpp`, and targeted `console` compile test. Full `make test` still has pre-existing failures unrelated to these changes.
+- Verified with `make compiler runtime ide`, manual `SHELL` tests (statement, function, `_SHELLHIDE`, `_DONTWAIT`, `_HIDE`, combined modifiers, pipes/redirects), `make format-cpp`, and targeted `console` compile test. Full `make test` still has pre-existing failures unrelated to these changes.
 
 ## 2026-08-17 session — dependency/API hierarchy remediation (completed)
 
