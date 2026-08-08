@@ -2,7 +2,21 @@
 
 Short-term context and actionable items for the QBX64 project. This file is updated whenever a major analysis or planning pass is done.
 
-Last updated: 2026-08-17 (dependency/API hierarchy audit and remediation plan)
+Last updated: 2026-08-17 (dependency/API hierarchy remediation completed)
+
+## 2026-08-17 session — dependency/API hierarchy remediation (completed)
+
+- Moved `lib/raylib` → `lib/external/raylib` and updated all include paths in `lib/src/*.cpp`/`.hpp` and `src/compiler/compiler.hpp`.
+- Generated `DECLARE LIBRARY` code is now cross-platform in `src/compiler/code_generator.hpp`:
+  - Windows uses `LoadLibraryA`/`GetModuleHandleA` + `GetProcAddress`.
+  - POSIX uses `dlopen`/`dlsym`.
+  - Library paths escaped with `EscapeCppStringLiteral`.
+- Added `src/compiler/process.hpp` with `QBC::Process::Run`:
+  - POSIX: `fork`/`execvp`/`waitpid`.
+  - Windows: `CreateProcessA` with proper command-line quoting.
+  - `src/compiler/compiler.hpp` now uses it for `windres` and final native compile.
+- Implemented `Console::TerminalSetCursor` and `Console::TerminalSetCursorVisible` in `lib/src/qbx_console_terminal_win.cpp` using Win32 console APIs.
+- `make all` passes; targeted `declare_library*` and `console`/`screen`/`colors` tests pass. Full `make test` still has pre-existing failures in `arrays`, `font`, `source_ordering`, `keyboard`, and `qbasic` smoke tests unrelated to these changes.
 
 ## 2026-08-17 session — dependency/API hierarchy audit
 

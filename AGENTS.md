@@ -286,39 +286,33 @@ The hierarchy in **Runtime Architecture** was checked against the current source
 - **Environment-variable helpers** (`qbx_environ.cpp`) provide POSIX (`setenv`/`unsetenv`) and Windows (`_putenv_s`) equivalents.
 - **Date/time helpers** (`qbx_date.cpp`, `qbx_time.cpp`) provide `localtime_r` (POSIX) and `localtime_s` (Windows/C11) equivalents.
 
-### Violations / gaps to fix
+### Completed remediation
 
-1. **`src/compiler/code_generator.hpp` — generated `DECLARE LIBRARY` code is POSIX-only.**
-   - It emits `#include <dlfcn.h>` and `dlopen`/`dlsym` only under `#if defined(__linux__) || defined(__APPLE__)`.
-   - There is no Windows (`LoadLibrary`/`GetProcAddress`) or macOS-specific fallback; generated programs using `DECLARE LIBRARY` will fail to compile or run on Windows.
-   - **Fix plan:** extend `emitLoader`/`GenDeclareLibraryWrappers` to generate a cross-platform loader:
-     ```cpp
-     #if defined(_WIN32)
-     #include <windows.h>
-     static HMODULE __qbc_lib_handle = nullptr;
-     // LoadLibraryW or LoadLibraryA, GetProcAddress
-     #else
-     #include <dlfcn.h>
-     static void* __qbc_lib_handle = nullptr;
-     #endif
-     ```
-     Symbol lookup must preserve the user-supplied alias/original casing (already done for `dlsym`/`GetProcAddress`).
+1. **`lib/raylib` moved to `lib/external/raylib`.**
+   - Runtime includes, `src/compiler/compiler.hpp` repo-root detection, linker/include paths, and `AGENTS.md` repository layout now point to `lib/external/raylib`.
 
-2. **`lib/external/` contains both `mongoose` and `cpp-httplib` simultaneously.**
-   - The hierarchy says choose **one** networking library and remove the other.
-   - Neither is currently used by `lib/src` or `src/`, so both are dead weight.
-   - **Fix plan:** remove both until networking work starts; when it starts, evaluate `cpp-httplib` (header-only, simpler HTTP) vs. `mongoose` (smaller C, more embedded) and keep only the selected one.
+2. **`src/compiler/code_generator.hpp` — generated `DECLARE LIBRARY` code is now cross-platform.**
+   - Generated preamble conditionally includes `<windows.h>` (with `NOMINMAX` / `WIN32_LEAN_AND_MEAN`) or `<dlfcn.h>`.
+   - `emitLoader` generates `#if defined(_WIN32)` / `#else` code: Windows uses `LoadLibraryA` / `GetModuleHandleA`; POSIX keeps `dlopen`.
+   - Symbol lookup uses `GetProcAddress` on Windows and `dlsym` on POSIX, both preserving the user-supplied alias/original casing.
+   - Library paths are escaped with `EscapeCppStringLiteral`.
 
-3. **`src/compiler/compiler.hpp` invokes the host C++ compiler via `fork`/`execvp` (POSIX) and `_spawnvp` (Windows).**
-   - This is OS-specific process spawning. It does have a Windows equivalent (`_spawnvp`), but `_spawnvp` is a Microsoft CRT extension and may not be available or behave identically under LLVM-MinGW.
-   - **Fix plan:** wrap host compiler invocation in a small `QBC::Process` helper that uses `fork`/`execvp` on POSIX and `CreateProcess`/`WaitForSingleObject` on Windows, with consistent argv/exit-code handling. This keeps the OS-specific code isolated and makes the Windows path independent of `_spawnvp`.
+3. **`src/compiler/process.hpp` added for host compiler invocation.**
+   - `QBC::Process::Run` abstracts process spawning: `fork`/`execvp`/`waitpid` on POSIX and `CreateProcessA` with proper command-line quoting on Windows.
+   - `src/compiler/compiler.hpp` now routes `windres` and final native-compile invocations through `QBC::Process::Run`.
 
-4. **`qbx_console_terminal_win.cpp` terminal cursor control is incomplete.**
-   - `Console::TerminalSetCursor` and `Console::TerminalSetCursorVisible` are no-ops on Windows, while the POSIX implementation uses ANSI escape sequences.
-   - **Fix plan:** implement Windows versions using `GetStdHandle(STD_OUTPUT_HANDLE)`, `SetConsoleCursorPosition`, and `CONSOLE_CURSOR_INFO`/`SetConsoleCursorInfo`.
+4. **`lib/src/qbx_console_terminal_win.cpp` cursor control implemented.**
+   - `Console::TerminalSetCursor` uses `GetStdHandle` + `SetConsoleCursorPosition` (clamped to console buffer size).
+   - `Console::TerminalSetCursorVisible` uses `GetConsoleCursorInfo` / `SetConsoleCursorInfo`.
 
-5. **`og/` reference tree contains assembly and OS-specific code.**
-   - This is acceptable under the "read-only legacy reference" rule, but it should never be copied or compiled directly into QBX64. Any patterns ported from `og/` must be rewritten using the hierarchy above.
+### Remaining items
+
+- **`lib/external/` contains both `mongoose` and `cpp-httplib` simultaneously.**
+  - The hierarchy says choose **one** networking library and remove the other.
+  - Neither is currently used by `lib/src` or `src/`. Per project direction both are kept for now in `lib/external/` pending a networking design decision.
+
+- **`og/` reference tree contains assembly and OS-specific code.**
+  - This is acceptable under the "read-only legacy reference" rule, but it should never be copied or compiled directly into QBX64. Any patterns ported from `og/` must be rewritten using the hierarchy above.
 
 ### Ongoing policy
 
