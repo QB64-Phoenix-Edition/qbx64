@@ -174,6 +174,16 @@ namespace QBC {
         std::string GenCoordinate(const Coordinate &coord, bool isX);
         std::string GenFlatSpanExpr(const Expr &expr);
         [[nodiscard]] bool IsAssignableExpr(const Expr &expr) const;
+
+        // Returns true if a BYREF parameter must be bound to a temporary copy of `arg`.
+        // Used to decide whether to wrap a call in an IIFE for temporary lifetime.
+        [[nodiscard]] bool RequiresByRefTemp(const ParamDecl &param, const Expr *arg) const;
+
+        // Returns the C++ argument expression for `arg` (or a parameter default).
+        // If a temporary is required, `tempDecl` is set to its declaration and the
+        // temporary's name is returned; otherwise `tempDecl` is left empty.
+        std::string BuildCallArg(const ParamDecl &param, const Expr *arg, std::string &tempDecl);
+
         bool TryResolveLenTypeToken(std::string_view token, TypeRef &out) const;
         [[nodiscard]] std::string LenTypeSizeExpr(const TypeRef &type) const;
         [[nodiscard]] std::string BasicTypeSizeExpr(const TypeRef &type) const;
@@ -4027,44 +4037,37 @@ namespace QBC {
         }
         size_t targetCount = paramSource ? paramSource->size() : argCount;
 
+        // Build each argument expression, creating temporaries when a BYREF parameter
+        // is bound to a non-lvalue, a parenthesized expression, or a type-mismatched value.
         bool needsByRefTemps = false;
-        if (paramSource) {
-            for (size_t i = 0; i < argCount && i < paramSource->size(); ++i) {
-                const ParamDecl &param = (*paramSource)[i];
-                if (!param.byVal && call.args[i]) {
-                    // Check if BYREF temp is needed:
-                    // 1. Expression is not assignable (literal, const, etc.)
-                    // 2. Expression type doesn't exactly match parameter type (e.g., FString<N> vs DString)
-                    const Expr *arg = call.args[i].get();
-                    bool isAssignable = IsAssignableExpr(*arg);
-                    bool typeMismatch = false;
+        std::vector<std::pair<std::string, std::string>> args; // (argExpr, tempDecl)
+        args.reserve(targetCount);
+        for (size_t i = 0; i < targetCount; ++i) {
+            const ParamDecl *param = (paramSource && i < paramSource->size()) ? &(*paramSource)[i] : nullptr;
+            const Expr *arg = (i < argCount && call.args[i]) ? call.args[i].get() : nullptr;
 
-                    if (arg->type && param.type.kind != TypeRef::Kind::Unknown) {
-                        // Check for FString<N> -> DString type mismatch
-                        if (param.type.IsString() && param.type.kind != TypeRef::Kind::FixedString && arg->type->kind == TypeRef::Kind::FixedString) {
-                            typeMismatch = true;
-                        }
-                        // Check for float/double type mismatch
-                        if (param.type.kind == TypeRef::Kind::Double && arg->type->kind == TypeRef::Kind::Single) {
-                            typeMismatch = true;
-                        }
-                        if (param.type.kind == TypeRef::Kind::Double && arg->type->kind == TypeRef::Kind::Float) {
-                            typeMismatch = true;
-                        }
-                        // Check for other numeric/scalar type mismatches (e.g., Long passed to Integer BYREF)
-                        if (!typeMismatch && !param.type.IsArray() && !arg->type->IsArray() && !param.type.IsString() && !arg->type->IsString()) {
-                            if (Util::TrimCopy(param.type.CppTypeName()) != Util::TrimCopy(arg->type->CppTypeName())) {
-                                typeMismatch = true;
-                            }
-                        }
-                    }
-
-                    if (!isAssignable || typeMismatch) {
-                        needsByRefTemps = true;
-                        break;
-                    }
+            std::string tempDecl;
+            std::string argExpr;
+            if (param) {
+                if (!arg && !param->defaultValue) {
+                    sink.Error("missing argument for SUB call", call.location);
+                    argExpr = "{}";
+                } else {
+                    argExpr = BuildCallArg(*param, arg, tempDecl);
+                }
+            } else {
+                if (arg) {
+                    argExpr = GenExpr(*arg);
+                } else {
+                    sink.Error("missing argument for SUB call", call.location);
+                    argExpr = "{}";
                 }
             }
+
+            if (!tempDecl.empty()) {
+                needsByRefTemps = true;
+            }
+            args.emplace_back(std::move(argExpr), std::move(tempDecl));
         }
 
         if (needsByRefTemps) {
@@ -4077,57 +4080,10 @@ namespace QBC {
                 if (i) {
                     callExpr << ", ";
                 }
-
-                if (i < argCount) {
-                    if (paramSource && i < paramSource->size() && !(*paramSource)[i].byVal && call.args[i]) {
-                        const Expr *arg = call.args[i].get();
-                        bool isAssignable = IsAssignableExpr(*arg);
-                        bool needsTemp = !isAssignable;
-
-                        // Check for type mismatch that requires temp conversion
-                        if (arg->type && (*paramSource)[i].type.kind != TypeRef::Kind::Unknown) {
-                            // FString<N> -> DString conversion needed
-                            if ((*paramSource)[i].type.IsString() && (*paramSource)[i].type.kind != TypeRef::Kind::FixedString &&
-                                arg->type->kind == TypeRef::Kind::FixedString) {
-                                needsTemp = true;
-                            }
-                            // float/long double -> double conversion needed
-                            if ((*paramSource)[i].type.kind == TypeRef::Kind::Double &&
-                                (arg->type->kind == TypeRef::Kind::Single || arg->type->kind == TypeRef::Kind::Float)) {
-                                needsTemp = true;
-                            }
-                            // Other numeric/scalar type mismatches
-                            if (!needsTemp && !(*paramSource)[i].type.IsArray() && !arg->type->IsArray() && !(*paramSource)[i].type.IsString() &&
-                                !arg->type->IsString()) {
-                                if (Util::TrimCopy((*paramSource)[i].type.CppTypeName()) != Util::TrimCopy(arg->type->CppTypeName())) {
-                                    needsTemp = true;
-                                }
-                            }
-                        }
-
-                        if (needsTemp) {
-                            TypeRef tempType = (*paramSource)[i].type;
-                            bool tempIsArray = (*paramSource)[i].isArray;
-                            if (tempType.kind == TypeRef::Kind::Unknown) {
-                                tempType.kind = TypeRef::Kind::Single;
-                            }
-                            std::string tempName = "__qbc_byref_tmp_" + std::to_string(++tempCounter);
-                            std::string tempDeclType = ByRefTempType(tempType, tempIsArray);
-                            std::string tempInit = tempIsArray ? GenFlatSpanExpr(*arg) : GenExpr(*arg);
-                            EmitLine(tempDeclType + " " + tempName + " = " + tempInit + ";");
-                            callExpr << tempName;
-                        } else {
-                            callExpr << ((*paramSource)[i].isArray ? GenFlatSpanExpr(*arg) : GenExpr(*arg));
-                        }
-                    } else {
-                        callExpr << GenExpr(*call.args[i]);
-                    }
-                } else if (paramSource && (*paramSource)[i].defaultValue) {
-                    callExpr << GenExpr(*(*paramSource)[i].defaultValue);
-                } else {
-                    sink.Error("missing argument for SUB call", call.location);
-                    callExpr << "{}";
+                if (!args[i].second.empty()) {
+                    EmitLine(args[i].second);
                 }
+                callExpr << args[i].first;
             }
             callExpr << ");";
             EmitLine(callExpr.str());
@@ -4141,14 +4097,7 @@ namespace QBC {
             if (i) {
                 ss << ", ";
             }
-            if (i < argCount) {
-                ss << (paramSource && i < paramSource->size() && (*paramSource)[i].isArray ? GenFlatSpanExpr(*call.args[i]) : GenExpr(*call.args[i]));
-            } else if (paramSource && (*paramSource)[i].defaultValue) {
-                ss << GenExpr(*(*paramSource)[i].defaultValue);
-            } else {
-                sink.Error("missing argument for SUB call", call.location);
-                ss << "{}";
-            }
+            ss << args[i].first;
         }
         ss << ");";
         EmitLine(ss.str());
@@ -5959,102 +5908,53 @@ namespace QBC {
         }
         size_t targetCount = paramSource ? paramSource->size() : argCount;
 
+        // Build each argument expression, creating temporaries when a BYREF parameter
+        // is bound to a non-lvalue, a parenthesized expression, or a type-mismatched value.
         bool needsByRefTemps = false;
-        if (paramSource) {
-            for (size_t i = 0; i < argCount && i < paramSource->size(); ++i) {
-                const ParamDecl &param = (*paramSource)[i];
-                if (!param.byVal && call.args[i]) {
-                    const Expr *arg = call.args[i].get();
-                    bool isAssignable = IsAssignableExpr(*arg);
-                    bool needsTemp = !isAssignable;
+        std::vector<std::pair<std::string, std::string>> args; // (argExpr, tempDecl)
+        args.reserve(targetCount);
+        for (size_t i = 0; i < targetCount; ++i) {
+            const ParamDecl *param = (paramSource && i < paramSource->size()) ? &(*paramSource)[i] : nullptr;
+            const Expr *arg = (i < argCount && call.args[i]) ? call.args[i].get() : nullptr;
 
-                    // Check for type mismatch that requires temp conversion
-                    if (arg->type && param.type.kind != TypeRef::Kind::Unknown) {
-                        // FString<N> -> DString conversion needed
-                        if (param.type.IsString() && param.type.kind != TypeRef::Kind::FixedString && arg->type->kind == TypeRef::Kind::FixedString) {
-                            needsTemp = true;
-                        }
-                        // float/long double -> double conversion needed
-                        if (param.type.kind == TypeRef::Kind::Double && (arg->type->kind == TypeRef::Kind::Single || arg->type->kind == TypeRef::Kind::Float)) {
-                            needsTemp = true;
-                        }
-                        // Other numeric/scalar type mismatches
-                        if (!needsTemp && !param.type.IsArray() && !arg->type->IsArray() && !param.type.IsString() && !arg->type->IsString()) {
-                            if (Util::TrimCopy(param.type.CppTypeName()) != Util::TrimCopy(arg->type->CppTypeName())) {
-                                needsTemp = true;
-                            }
-                        }
-                    }
-
-                    if (needsTemp) {
-                        needsByRefTemps = true;
-                        break;
-                    }
+            std::string tempDecl;
+            std::string argExpr;
+            if (param) {
+                if (!arg && !param->defaultValue) {
+                    sink.Error("missing argument for FUNCTION call", call.location);
+                    argExpr = "{}";
+                } else {
+                    argExpr = BuildCallArg(*param, arg, tempDecl);
+                }
+            } else {
+                if (arg) {
+                    argExpr = GenExpr(*arg);
+                } else {
+                    sink.Error("missing argument for FUNCTION call", call.location);
+                    argExpr = "{}";
                 }
             }
+
+            if (!tempDecl.empty()) {
+                needsByRefTemps = true;
+            }
+            args.emplace_back(std::move(argExpr), std::move(tempDecl));
         }
 
         if (needsByRefTemps) {
             std::ostringstream lambda;
-            std::unordered_map<size_t, std::string> byRefTemps;
             lambda << "([&]() { ";
-            for (size_t i = 0; i < argCount && paramSource && i < paramSource->size(); ++i) {
-                const ParamDecl &param = (*paramSource)[i];
-                if (!param.byVal && call.args[i]) {
-                    const Expr *arg = call.args[i].get();
-                    bool isAssignable = IsAssignableExpr(*arg);
-                    bool needsTemp = !isAssignable;
-
-                    // Check for type mismatch that requires temp conversion
-                    if (arg->type && param.type.kind != TypeRef::Kind::Unknown) {
-                        // FString<N> -> DString conversion needed
-                        if (param.type.IsString() && param.type.kind != TypeRef::Kind::FixedString && arg->type->kind == TypeRef::Kind::FixedString) {
-                            needsTemp = true;
-                        }
-                        // float/long double -> double conversion needed
-                        if (param.type.kind == TypeRef::Kind::Double && (arg->type->kind == TypeRef::Kind::Single || arg->type->kind == TypeRef::Kind::Float)) {
-                            needsTemp = true;
-                        }
-                        // Other numeric/scalar type mismatches
-                        if (!needsTemp && !param.type.IsArray() && !arg->type->IsArray() && !param.type.IsString() && !arg->type->IsString()) {
-                            if (Util::TrimCopy(param.type.CppTypeName()) != Util::TrimCopy(arg->type->CppTypeName())) {
-                                needsTemp = true;
-                            }
-                        }
-                    }
-
-                    if (needsTemp) {
-                        TypeRef tempType = param.type;
-                        if (tempType.kind == TypeRef::Kind::Unknown) {
-                            tempType.kind = TypeRef::Kind::Single;
-                        }
-                        std::string tempName = "__qbc_byref_tmp_" + std::to_string(++tempCounter);
-                        byRefTemps.emplace(i, tempName);
-                        std::string tempDeclType = ByRefTempType(tempType, param.isArray);
-                        std::string tempInit = param.isArray ? GenFlatSpanExpr(*arg) : GenExpr(*arg);
-                        lambda << tempDeclType << " " << tempName << " = " << tempInit << "; ";
-                    }
+            for (size_t i = 0; i < targetCount; ++i) {
+                if (!args[i].second.empty()) {
+                    lambda << args[i].second << " ";
                 }
             }
-
             lambda << "return " << funcName << "(";
             for (size_t i = 0; i < targetCount; ++i) {
                 if (i) {
                     lambda << ", ";
                 }
-                if (i < argCount) {
-                    auto tempIt = byRefTemps.find(i);
-                    if (tempIt != byRefTemps.end()) {
-                        lambda << tempIt->second;
-                    } else {
-                        lambda << ((*paramSource)[i].isArray ? GenFlatSpanExpr(*call.args[i]) : GenExpr(*call.args[i]));
-                    }
-                } else if ((*paramSource)[i].defaultValue) {
-                    lambda << GenExpr(*(*paramSource)[i].defaultValue);
-                } else {
-                    sink.Error("missing argument for FUNCTION call", call.location);
-                    lambda << "{}";
-                }
+                lambda << args[i].first;
             }
             lambda << "); }())";
             return lambda.str();
@@ -6065,14 +5965,7 @@ namespace QBC {
             if (i) {
                 ss << ", ";
             }
-            if (i < argCount) {
-                ss << (paramSource && (*paramSource)[i].isArray ? GenFlatSpanExpr(*call.args[i]) : GenExpr(*call.args[i]));
-            } else if (paramSource && (*paramSource)[i].defaultValue) {
-                ss << GenExpr(*(*paramSource)[i].defaultValue);
-            } else {
-                sink.Error("missing argument for FUNCTION call", call.location);
-                ss << "{}";
-            }
+            ss << args[i].first;
         }
         ss << ")";
         return ss.str();
@@ -6324,6 +6217,11 @@ namespace QBC {
     }
 
     inline bool CodeGenerator::IsAssignableExpr(const Expr &expr) const {
+        // A parenthesized expression is a value, not a modifiable lvalue.
+        if (expr.parenthesized) {
+            return false;
+        }
+
         if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
             if (!ResolveConstInlineValue(var->name).empty()) {
                 return false;
@@ -6557,6 +6455,63 @@ namespace QBC {
             return "std::span<" + elemType.CppTypeName() + ">";
         }
         return type.CppTypeName();
+    }
+
+    inline bool CodeGenerator::RequiresByRefTemp(const ParamDecl &param, const Expr *arg) const {
+        if (param.byVal || !arg) {
+            return false;
+        }
+
+        bool isAssignable = IsAssignableExpr(*arg);
+        if (!isAssignable) {
+            return true;
+        }
+
+        if (!arg->type || param.type.kind == TypeRef::Kind::Unknown) {
+            return false;
+        }
+
+        // FString<N> -> DString conversion needs a temporary DString.
+        if (param.type.IsString() && param.type.kind != TypeRef::Kind::FixedString && arg->type->kind == TypeRef::Kind::FixedString) {
+            return true;
+        }
+        // float/long double -> double conversion needs a temporary.
+        if (param.type.kind == TypeRef::Kind::Double && (arg->type->kind == TypeRef::Kind::Single || arg->type->kind == TypeRef::Kind::Float)) {
+            return true;
+        }
+        // Other numeric/scalar type mismatches (e.g., Long passed to Integer BYREF).
+        if (!param.type.IsArray() && !arg->type->IsArray() && !param.type.IsString() && !arg->type->IsString()) {
+            if (Util::TrimCopy(param.type.CppTypeName()) != Util::TrimCopy(arg->type->CppTypeName())) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    inline std::string CodeGenerator::BuildCallArg(const ParamDecl &param, const Expr *arg, std::string &tempDecl) {
+        tempDecl.clear();
+
+        if (!arg && param.defaultValue) {
+            arg = param.defaultValue.get();
+        }
+        if (!arg) {
+            return "";
+        }
+
+        if (RequiresByRefTemp(param, arg)) {
+            TypeRef tempType = param.type;
+            if (tempType.kind == TypeRef::Kind::Unknown) {
+                tempType.kind = TypeRef::Kind::Single;
+            }
+            std::string tempName = "__qbc_byref_tmp_" + std::to_string(++tempCounter);
+            std::string tempDeclType = ByRefTempType(tempType, param.isArray);
+            std::string tempInit = param.isArray ? GenFlatSpanExpr(*arg) : GenExpr(*arg);
+            tempDecl = tempDeclType + " " + tempName + " = " + tempInit + ";";
+            return tempName;
+        }
+
+        return param.isArray ? GenFlatSpanExpr(*arg) : GenExpr(*arg);
     }
 
     inline std::string CodeGenerator::GenFlatSpanExpr(const Expr &expr) {

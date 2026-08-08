@@ -3415,6 +3415,9 @@ namespace QBC {
         }
         if (Match(TokenKind::LParen)) {
             ExprPtr e = ParseExpr();
+            if (e) {
+                e->parenthesized = true;
+            }
             Expect(TokenKind::RParen, "expected ')' after expression");
             return e;
         }

@@ -118,6 +118,11 @@ namespace QBC {
         SourceLocation location;
         std::shared_ptr<TypeRef> type; // Filled by SemanticAnalyzer
 
+        // Set by the parser when the expression is wrapped in parentheses.
+        // Parenthesized expressions are never modifiable lvalues, so BYREF
+        // parameters bound to them receive a temporary copy.
+        bool parenthesized = false;
+
         virtual ~Expr() = default;
 
         // Visitor-style dispatch helper: returns a string tag for each node kind.

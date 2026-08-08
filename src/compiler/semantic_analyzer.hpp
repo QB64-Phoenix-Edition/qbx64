@@ -174,6 +174,20 @@ namespace QBC {
         // Check if an expression is valid as a BYREF argument (more lenient than CheckLvalue).
         bool IsByRefArgumentValid(const Expr &expr, const TypeRef &paramType, bool isSubCall = false);
 
+        // Returns true if the expression is an lvalue that can be bound to a BYREF
+        // parameter: a variable, array element, member, whole-array reference, or
+        // BYREF-returning function call. Parentheses are ignored here; callers that
+        // need to treat parenthesized expressions as non-modifiable must check
+        // expr.parenthesized separately.
+        [[nodiscard]] bool IsByRefLvalue(const Expr &expr) const;
+
+        // Returns true if the argument type exactly matches the BYREF parameter type.
+        // A mismatch means a temporary copy is required.
+        [[nodiscard]] bool TypesMatchForByRef(const TypeRef &paramType, const TypeRef &argType) const;
+
+        // Warn when a BYREF argument is not a direct, type-matching lvalue.
+        void WarnByRefTemporary(const Expr *arg, const ParamSpec &param, const SourceLocation &loc);
+
         struct LabelContext {
             std::string routine;
             std::unordered_set<std::string> declared;
@@ -862,6 +876,11 @@ namespace QBC {
     }
 
     inline bool SemanticAnalyzer::CheckLvalue(const Expr &expr) {
+        // A parenthesized expression is a value, not a modifiable lvalue.
+        if (expr.parenthesized) {
+            return false;
+        }
+
         if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
             if (symbols.Lookup(var->name, SymbolKind::Constant)) {
                 return false;
@@ -958,6 +977,84 @@ namespace QBC {
         return false;
     }
 
+    inline bool SemanticAnalyzer::IsByRefLvalue(const Expr &expr) const {
+        if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
+            if (symbols.Lookup(var->name, SymbolKind::Constant)) {
+                return false;
+            }
+            return true;
+        }
+
+        if (dynamic_cast<const IndexExpr *>(&expr) || dynamic_cast<const MemberExpr *>(&expr)) {
+            return true;
+        }
+
+        if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
+            std::string upper = Util::ToUpper(call->name);
+            if (upper == "_IIF") {
+                return false;
+            }
+            if (symbols.Lookup(call->name, SymbolKind::Array)) {
+                return true;
+            }
+            if (Symbol *symbol = symbols.LookupSubOrFunction(call->name)) {
+                return symbol->kind == SymbolKind::Function && symbol->returnByRef;
+            }
+        }
+
+        return false;
+    }
+
+    inline bool SemanticAnalyzer::TypesMatchForByRef(const TypeRef &paramType, const TypeRef &argType) const {
+        if (paramType.IsArray() && argType.IsArray()) {
+            return Util::TrimCopy(paramType.CppTypeName()) == Util::TrimCopy(argType.CppTypeName());
+        }
+        if (paramType.IsString() && argType.IsString()) {
+            if (paramType.kind == TypeRef::Kind::FixedString || argType.kind == TypeRef::Kind::FixedString) {
+                return Util::TrimCopy(paramType.CppTypeName()) == Util::TrimCopy(argType.CppTypeName());
+            }
+            return paramType.kind == argType.kind;
+        }
+        if (paramType.IsString() || argType.IsString()) {
+            return false;
+        }
+        return Util::TrimCopy(paramType.CppTypeName()) == Util::TrimCopy(argType.CppTypeName());
+    }
+
+    inline void SemanticAnalyzer::WarnByRefTemporary(const Expr *arg, const ParamSpec &param, const SourceLocation &loc) {
+        if (!arg || param.byVal || !param.type) {
+            return;
+        }
+
+        bool lvalue = IsByRefLvalue(*arg);
+        bool typeMatches = lvalue && arg->type && TypesMatchForByRef(*param.type, *arg->type);
+
+        // A parenthesized, type-matching lvalue is the QB64-PE idiom for passing
+        // a variable by value to a BYREF parameter; do not warn for this case.
+        if (arg->parenthesized && lvalue && typeMatches) {
+            return;
+        }
+
+        // A plain, type-matching lvalue is bound directly with no warning.
+        if (!arg->parenthesized && lvalue && typeMatches) {
+            return;
+        }
+
+        if (arg->parenthesized) {
+            sink.Warning("parenthesized argument to BYREF parameter '" + param.name + "' will be passed by value", loc);
+        } else if (dynamic_cast<const IntLiteralExpr *>(arg) || dynamic_cast<const FloatLiteralExpr *>(arg) || dynamic_cast<const StringLiteralExpr *>(arg)) {
+            sink.Warning("literal passed to BYREF parameter '" + param.name + "' will not affect the caller", loc);
+        } else if (dynamic_cast<const BinaryExpr *>(arg) || dynamic_cast<const UnaryExpr *>(arg) || dynamic_cast<const CastExpr *>(arg)) {
+            sink.Warning("expression passed to BYREF parameter '" + param.name + "' will not affect the caller", loc);
+        } else if (dynamic_cast<const CallExpr *>(arg)) {
+            sink.Warning("function result passed to BYREF parameter '" + param.name + "' will not affect the caller", loc);
+        } else if (lvalue && arg->type && !TypesMatchForByRef(*param.type, *arg->type)) {
+            sink.Warning("type mismatch for BYREF parameter '" + param.name + "'; a temporary copy will be used", loc);
+        } else {
+            sink.Warning("argument to BYREF parameter '" + param.name + "' will be passed by value", loc);
+        }
+    }
+
     inline void SemanticAnalyzer::AnalyzeAssign(AssignStmt &assign) {
         if (assign.lvalue) {
             AnalyzeExpr(*assign.lvalue);
@@ -1008,12 +1105,16 @@ namespace QBC {
                 continue;
             }
 
-            // QBX64: BYREF parameters must be assignable expressions.
-            // QB64-PE creates temps for literals/CONSTs, but rejects non-lvalue function returns.
+            // QBX64: BYREF parameters accept literals/expressions by creating temporaries,
+            // matching QB64-PE. Reject only values that cannot be turned into a temp.
             const ParamSpec &param = symbol->params[i];
             const TypeRef paramType = param.type ? *param.type : TypeRef{};
-            if (!param.byVal && arg && !IsByRefArgumentValid(*arg, paramType, true)) {
-                sink.Error("BYREF argument must be assignable expression", arg->location);
+            if (!param.byVal && arg) {
+                if (!IsByRefArgumentValid(*arg, paramType, true)) {
+                    sink.Error("BYREF argument must be assignable expression", arg->location);
+                } else {
+                    WarnByRefTemporary(arg.get(), param, arg->location);
+                }
             }
         }
 
@@ -1028,7 +1129,11 @@ namespace QBC {
         for (size_t i = call.args.size(); i < symbol->params.size(); ++i) {
             const ParamSpec &param = symbol->params[i];
             if (!param.byVal) {
-                sink.Error("BYREF parameter requires explicit argument", call.location);
+                if (param.hasDefault) {
+                    sink.Warning("using default value for BYREF parameter '" + param.name + "'; the default is passed by value", call.location);
+                } else {
+                    sink.Error("Missing argument for call", call.location);
+                }
                 continue;
             }
             if (!param.hasDefault) {
@@ -1155,7 +1260,7 @@ namespace QBC {
                 param.type = *pType;
             }
             if (!param.byVal && param.defaultValue) {
-                sink.Error("BYREF parameter cannot have a default value", sub.location);
+                sink.Warning("BYREF parameter '" + param.name + "' has a default value; omitted arguments will use a temporary copy", sub.location);
             }
             if (param.defaultValue) {
                 AnalyzeExpr(*param.defaultValue);
@@ -1259,7 +1364,7 @@ namespace QBC {
                 param.type = *pType;
             }
             if (!param.byVal && param.defaultValue) {
-                sink.Error("BYREF parameter cannot have a default value", fn.location);
+                sink.Warning("BYREF parameter '" + param.name + "' has a default value; omitted arguments will use a temporary copy", fn.location);
             }
             if (param.defaultValue) {
                 AnalyzeExpr(*param.defaultValue);
@@ -2045,11 +2150,16 @@ namespace QBC {
                 continue;
             }
 
-            // QBX64: BYREF parameters must be valid assignable expressions.
+            // QBX64: BYREF parameters accept literals/expressions by creating temporaries,
+            // matching QB64-PE. Reject only values that cannot be turned into a temp.
             const ParamSpec &param = symbol->params[i];
             const TypeRef paramType = param.type ? *param.type : TypeRef{};
-            if (!param.byVal && !IsByRefArgumentValid(*arg, paramType, false)) {
-                sink.Error("BYREF argument must be assignable expression", arg->location);
+            if (!param.byVal && arg) {
+                if (!IsByRefArgumentValid(*arg, paramType, false)) {
+                    sink.Error("BYREF argument must be assignable expression", arg->location);
+                } else {
+                    WarnByRefTemporary(arg.get(), param, arg->location);
+                }
             }
         }
         if (upper == "_EMBEDDED$") {
@@ -2123,7 +2233,11 @@ namespace QBC {
             for (size_t i = call.args.size(); i < symbol->params.size(); ++i) {
                 const ParamSpec &param = symbol->params[i];
                 if (!param.byVal) {
-                    sink.Error("BYREF parameter requires explicit argument", call.location);
+                    if (param.hasDefault) {
+                        sink.Warning("using default value for BYREF parameter '" + param.name + "'; the default is passed by value", call.location);
+                    } else {
+                        sink.Error("Missing argument for call", call.location);
+                    }
                     continue;
                 }
                 if (!param.hasDefault) {
