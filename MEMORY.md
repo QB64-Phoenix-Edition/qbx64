@@ -2,7 +2,32 @@
 
 Short-term context and actionable items for the QBX64 project. This file is updated whenever a major analysis or planning pass is done.
 
-Last updated: 2026-08-18 (cross-platform process spawning wrapper and SHELL runtime integration completed)
+Last updated: 2026-08-19 (BYREF parameter temporary/warning behavior aligned with QB64-PE)
+
+## 2026-08-19 session — BYREF parameter behavior alignment with QB64-PE (completed)
+
+- `src/compiler/ast.hpp`: added `parenthesized` flag to `Expr` to track parser-level parentheses.
+- `src/compiler/parser.hpp` (`ParsePrimary`): sets `expr->parenthesized = true` for parenthesized primary expressions.
+- `src/compiler/semantic_analyzer.hpp`:
+  - New helpers `IsByRefLvalue`, `TypesMatchForByRef`, and `WarnByRefTemporary`.
+  - `AnalyzeCallStmt`, `AnalyzeCall`, `AnalyzeSubDef`, and `AnalyzeFunctionDef` now warn for non-lvalue / type-mismatched BYREF arguments and for BYREF parameters with default values.
+  - `AnalyzeSubDef`/`AnalyzeFunctionDef` no longer reject BYREF default values; they emit a warning.
+- `src/compiler/code_generator.hpp`:
+  - `IsAssignableExpr` now returns `false` for parenthesized expressions.
+  - New helpers `RequiresByRefTemp` and `BuildCallArg` centralize when a BYREF argument needs a temporary copy (literal, expression, parenthesized variable, type mismatch, default value).
+  - `GenCallStmt` and `GenCall` emit IIFE-wrapped temporaries to keep them scoped to the call site.
+- `CheckLvalue` in `semantic_analyzer.hpp` treats parenthesized expressions as non-assignable (correct for `SWAP`, `INPUT`, assignment targets).
+- Updated documentation in `doc/extensions/procedure-parameter-modifiers.md` to reflect that BYREF parameters may have defaults and that non-lvalue arguments create temporary copies with warnings.
+- Test adjustments:
+  - Renamed `byref_default_not_allowed.bas/.err` to `byref_default_allowed.bas/.output`.
+  - Replaced `byref_literal_argument.err` and `byref_implicit_literal_argument.err` with `.output` files.
+  - Updated `def_fn/def_fn_byref_default_param.bas` to call with explicit `()` and added `.output`; removed `.err`.
+- Verification:
+  - `make compiler` and `make ide` pass.
+  - `make format-cpp` applied (no changes).
+  - Targeted `basic` and `def_fn` compile-test categories pass.
+  - Manual spot tests confirm literals, expressions, type mismatches, and parenthesized variables passed to BYREF parameters behave like QB64-PE (original values are protected; warnings emitted).
+  - Full `make test` still shows pre-existing failures unrelated to BYREF (array `REDIM` static tests, `console_only/image/devices/libz`, `view/`, `types/dim_initializer_forms`, `qbasic` parser/formatter cases).
 
 ## 2026-08-18 session — cross-platform process spawning and SHELL integration (completed)
 
