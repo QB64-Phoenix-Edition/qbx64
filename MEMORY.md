@@ -2,7 +2,23 @@
 
 Short-term context and actionable items for the QBX64 project. This file is updated whenever a major analysis or planning pass is done.
 
-Last updated: 2026-08-17 (dependency/API hierarchy remediation completed)
+Last updated: 2026-08-18 (cross-platform process spawning wrapper and SHELL runtime integration completed)
+
+## 2026-08-18 session — cross-platform process spawning and SHELL integration (completed)
+
+- Added `lib/src/qbx_process.hpp` and `lib/src/qbx_process.cpp` under `QBX::Process`:
+  - `Run` — direct argv execution (POSIX `posix_spawnp`/`waitpid`, Windows `CreateProcessA`).
+  - `RunShellCommand` — runs a command string through the system shell, with `wait` and `hideWindow` flags.
+  - `OpenShell` — launches an interactive shell and waits.
+  - Windows quoting uses `EscapeWinArg`, `COMSPEC` is honored, and fallback searches `cmd.exe` → `pwsh.exe` → `powershell.exe`.
+  - PowerShell fallback detected and uses `-Command` instead of `/c`.
+- `src/compiler/process.hpp` now wraps `QBX::Process::Run` for host compiler invocation.
+- Added `lib/src/qbx_shell.hpp` and `lib/src/qbx_shell.cpp` under `QBX::Shell` for runtime `SHELL` support.
+- `src/compiler/code_generator.hpp` wired:
+  - `SHELL` statement and `SHELL` function.
+  - `_SHELLHIDE` function.
+- `lib/src/qbx64.hpp` includes `qbx_shell.hpp`.
+- Verified with `make compiler runtime ide`, manual `SHELL` tests (statement, function, `_SHELLHIDE`, pipes/redirects), `make format-cpp`, and targeted `console` compile test. Full `make test` still has pre-existing failures unrelated to these changes.
 
 ## 2026-08-17 session — dependency/API hierarchy remediation (completed)
 

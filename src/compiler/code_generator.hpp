@@ -3824,6 +3824,15 @@ namespace QBC {
             EmitLine("QBX::FileSystem::Delete(" + pathExpr + ".Data());");
             return;
         }
+        if (upper == "SHELL") {
+            if (call.args.empty()) {
+                EmitLine("QBX::Shell::Open();");
+            } else {
+                std::string commandExpr = GenExpr(*call.args[0]);
+                EmitLine("QBX::Shell::Run(" + commandExpr + ".Data(), false, true);");
+            }
+            return;
+        }
 
         if (upper == "_DEST") {
             if (!call.args.empty()) {
@@ -5561,7 +5570,12 @@ namespace QBC {
                    "__qbc_files_enum[__qbc_files_enum_index++]; return QBX::DString(\"\"); }())";
         }
         if (upper == "SHELL" && !call.args.empty()) {
-            return "static_cast<int32_t>(0)";
+            std::string commandExpr = GenExpr(*call.args[0]);
+            return "QBX::Shell::Run(" + commandExpr + ".Data(), false, true)";
+        }
+        if (upper == "_SHELLHIDE" && !call.args.empty()) {
+            std::string commandExpr = GenExpr(*call.args[0]);
+            return "QBX::Shell::Run(" + commandExpr + ".Data(), true, true)";
         }
         if (upper == "_KEYDOWN" && !call.args.empty()) {
             return "QBX::ToQBBool(QBX::Input::KeyDown(static_cast<int32_t>(" + GenExpr(*call.args[0]) + ")))";

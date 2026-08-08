@@ -187,7 +187,7 @@ Test files live in `tests/compile_tests/<category>/`. Error-test files use `.err
 
 ### General
 
-- **No shell commands in compiler or runtime.** Do not use `system()`, `popen()`, `uname`, or subprocess invocation. Use Raylib or standard C/C++ libraries instead.
+- **Subprocess spawning is restricted to `QBX::Process` (runtime) and `QBC::Process` (compiler).** Do not call `system()`, `popen()`, `fork()`/`exec*()`/`CreateProcessA`/`ShellExecuteExA` directly, and do not use `uname`. The compiler invokes the host C/C++ toolchain through `QBC::Process::Run`; the runtime executes user `SHELL` commands through `QBX::Process::RunShellCommand` and `OpenShell`. Process-spawning code is inherently OS-specific and should live in `lib/src/qbx_process.*`.
 - **No `ON ERROR` in compiler/IDE code.** `ON ERROR GOTO` and `ON ERROR RESUME NEXT` are user-language features only; internal code uses structured checks (`_FILEEXISTS`, `_DIREXISTS`, etc.).
 - **C++ standard floor:** `gnu++20`.
 - **No `using` keyword.** Do not write `using namespace std;`. Always fully qualify (`std::string`, `QBX::String`).

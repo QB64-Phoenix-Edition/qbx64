@@ -191,5 +191,6 @@ namespace QBX {
 #include "qbx_math.hpp"
 #include "qbx_memory.hpp"
 #include "qbx_midi.hpp"
+#include "qbx_shell.hpp"
 #include "qbx_string.hpp"
 #include "qbx_system.hpp"
