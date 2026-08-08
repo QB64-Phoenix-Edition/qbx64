@@ -122,10 +122,10 @@ Core subsystems:
 | `qbx_string.*` / `qbx_format.hpp` | `QBX::DString`, `QBX::String` (`Space`, `Chr`, `Asc`, `Compare`), `QBX::Format` (`PrintUsing*`). |
 | `qbx_clock.hpp` | `QBX::Clock` (`Date`, `Time`, `Timer`). |
 | `qbx_error.hpp` | `QBX::Error` numbers and singleton error state (`Raise`, `Number`, `Line`, `Message`, etc.). |
-| `qbx_console.*` / `qbx_console_terminal.cpp` | Console/terminal routing: `QBX::Console` text output, `CLS`, `LOCATE`, `COLOR`, `WIDTH`, `INPUT`/`LINE INPUT`, `INKEY$`, size queries. The terminal backend uses POSIX termios/SIGWINCH/poll with ANSI escape codes; `$CONSOLE:ONLY` programs run without a Raylib window. |
+| `qbx_console.*` / `qbx_console_terminal.cpp` / `qbx_console_terminal_win.cpp` | Console/terminal routing: `QBX::Console` text output, `CLS`, `LOCATE`, `COLOR`, `WIDTH`, `INPUT`/`LINE INPUT`, `INKEY$`, size queries. The POSIX terminal backend uses termios/SIGWINCH/poll with ANSI escape codes; the Windows terminal backend implements input, cursor positioning, and visibility. `$CONSOLE:ONLY` programs run without a Raylib window. |
 | `qbx_array.hpp` / `qbx_array_check.cpp` | `QBX::Array` bounds-check helper. |
 | `qbx_memory.hpp` / `qbx_memimage.cpp` | `_MEMIMAGE` runtime helper (`QBX::Memory::ImageBlock`). Other `_MEM`/`_MEMGET`/`_MEMPUT`/`_MEMCOPY`/`_MEMFILL` operations are currently inlined by the code generator. |
-| `qbx_filesystem.*` | `QBX::FileSystem` (`Delete` for `KILL`, `FreeFile`). `CHDIR`, `OPEN`, `CLOSE`, and `PUT` are currently inlined or no-ops in the code generator. |
+| `qbx_filesystem.*` | `QBX::FileSystem` (`Delete` for `KILL`, `FreeFile`). `OPEN`/`CLOSE`/`CHDIR` are emitted inline in the generated C++ (`std::fstream` and `std::filesystem::current_path`). `PUT` (file I/O) and `GET` are currently no-ops; `_FILEEXISTS`/`_DIREXISTS` and directory iteration (`_FILES$`) are wired to `QBX::FileSystem` helpers. |
 | `qbx_system.*` | `QBX::System` (`End`, `Command`, `CurrentDirectory`, `StartDirectory`, `OperatingSystem`, `GetEnv`, `SetEnv`). |
 | `qbx_codec.*` | `QBX::Codec` (base64, deflate/inflate). |
 | `qbx_midi.*` | `QBX::Audio` (`_SNDOPEN`, `_MIDISOUNDBANK`). |
@@ -267,7 +267,7 @@ QBX64 brings in selected PDS 7.1 / VBDOS 1.0 features as extensions using the QB
 | Procedure parameter modifiers / default arguments | Implemented | `BYVAL`/`BYREF` modes and default values in `SUB`/`FUNCTION` parameter lists. QB64-PE does not support `BYVAL`/`BYREF` in user procedures or default arguments. See [procedure-parameter-modifiers.md](doc/extensions/procedure-parameter-modifiers.md). |
 | `value AS <type>` cast | Implemented | Expression-level numeric cast: `x = 5 AS LONG`, `_MEMFILL ..., 0 AS INTEGER`. QB64-PE requires `_CAST`. |
 || `DEF FN` | Implemented | Legacy QuickBASIC/PDS single-line and multi-line function definitions. Parameters are BYVAL, no recursion, name must start with `FN`. See [def-fn.md](doc/extensions/def-fn.md). |
-| `DECLARE SUB/FUNCTION` | Partial | Procedural declarations recorded as external symbols; `AS <type>` return, `ALIAS`, `LIBRARY`, and `CDECL` clauses are QBX64 extensions. `DECLARE LIBRARY` is not yet in this pipeline. |
+| `DECLARE SUB/FUNCTION` | Implemented | Procedural declarations recorded as external symbols with `AS <type>` return, `ALIAS`, `LIBRARY`, `STATIC`/`DYNAMIC`/`CUSTOMTYPE`, and `CDECL` clauses. `DECLARE LIBRARY` generates cross-platform runtime loading (`LoadLibraryA`/`GetProcAddress` on Windows, `dlopen`/`dlsym` on POSIX) and passes static archives to the linker. |
 | Metacommands | Mostly implemented | Standard QB64-PE metacommands are accepted; this extension page focuses on QBX64-specific `$USELIBRARY` resolution and the `$FORMAT` compiler-service hook. |
 
 See the individual `doc/extensions/*.md` files for examples, current boundaries, and related tests.
@@ -297,9 +297,10 @@ The hierarchy in **Runtime Architecture** was checked against the current source
    - Symbol lookup uses `GetProcAddress` on Windows and `dlsym` on POSIX, both preserving the user-supplied alias/original casing.
    - Library paths are escaped with `EscapeCppStringLiteral`.
 
-3. **`src/compiler/process.hpp` added for host compiler invocation.**
-   - `QBC::Process::Run` abstracts process spawning: `fork`/`execvp`/`waitpid` on POSIX and `CreateProcessA` with proper command-line quoting on Windows.
-   - `src/compiler/compiler.hpp` now routes `windres` and final native-compile invocations through `QBC::Process::Run`.
+3. **`lib/src/qbx_process.hpp` / `src/compiler/process.hpp` added for cross-platform process spawning.**
+   - `QBX::Process::Run` lives in `lib/src/qbx_process.hpp` and is used by both the runtime and the compiler. POSIX uses `posix_spawnp`/`waitpid`; Windows uses `CreateProcessA` with `EscapeWinArg` quoting.
+   - `QBC::Process::Run` in `src/compiler/process.hpp` is a thin wrapper around `QBX::Process::Run`; `src/compiler/compiler.hpp` routes `windres` and final native-compile invocations through it.
+   - Runtime `SHELL` / `_SHELLHIDE` / `SHELL _DONTWAIT` / `SHELL _HIDE` are wired through `QBX::Process::RunShellCommand` and `OpenShell`.
 
 4. **`lib/src/qbx_console_terminal_win.cpp` cursor control implemented.**
    - `Console::TerminalSetCursor` uses `GetStdHandle` + `SetConsoleCursorPosition` (clamped to console buffer size).
@@ -346,6 +347,6 @@ Before implementing or changing language/compiler/runtime behavior:
 - `rotations/test` and `colors/test` (including `colors/color_with_dest`) now pass after fixes to `_ROL`/`_ROR`, `_BIN$`, `_RGB32`/`_RGBA32`/`_HSB32`/`_HSBA32`/`_HUE32`/`_SATURATION32`/`_BRIGHTNESS32`, unsigned integer literal constant evaluation, `COLOR` omitted-argument parsing, and `_DEST`/`_SOURCE` function codegen.
 - The formatter is a passthrough and `formatter_tests` mostly fail.
 - `qbasic` legacy suite is now at 130/144 passes. Recent fixes resolved dynamic array parameter bounds (`std::span` signatures, multi-dimensional companion variables, BYREF temporaries, mangled-name array matching, and flat `std::span` generation for multi-dimensional fixed array callers) and a plain-text Ctrl-Z EOF fix for `gor64`, `nib64`, `ripples`, `shoot`, `arqanoid`, `3dsviewer`, `jpegmake`, `arcdemo`, and many other array-heavy or legacy programs. Remaining failures are 14, mostly parser/graphics-extension issues (`3d_model_viewer`, `simple_example`, `ssimpire`, `su2t`, `usersubs`, `rug`, `darpong`, `mooncr`, `animax`, `axgfx`, `djsok`, `mclock`, `mzupd2`, `temple`).
-- `$CONSOLE`/`$CONSOLE:ONLY` support is in place with a POSIX terminal backend (and a Windows compile stub), and the `glut` compile/run tests now pass 17/17 under `xvfb-run`.
+- `$CONSOLE`/`$CONSOLE:ONLY` support is in place with a POSIX terminal backend and a Windows input/cursor backend; the `glut` compile/run tests pass 17/17 under `xvfb-run`.
 - The project targets `-std=gnu++20`; generated code and the compiler/runtime must not depend on C++23 features.
 - See `MEMORY.md` for current blockers and low-hanging fruit.
