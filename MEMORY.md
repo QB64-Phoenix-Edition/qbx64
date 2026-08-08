@@ -29,6 +29,25 @@ Last updated: 2026-08-19 (BYREF parameter temporary/warning behavior aligned wit
   - Manual spot tests confirm literals, expressions, type mismatches, and parenthesized variables passed to BYREF parameters behave like QB64-PE (original values are protected; warnings emitted).
   - Full `make test` still shows pre-existing failures unrelated to BYREF (array `REDIM` static tests, `console_only/image/devices/libz`, `view/`, `types/dim_initializer_forms`, `qbasic` parser/formatter cases).
 
+## 2026-08-19 session — unparenthesised FUNCTION and DEF FN calls (completed)
+
+- `src/compiler/code_generator.hpp` (`GenVariable`): when an expression identifier resolves to a user `FUNCTION` or `DEF FN` symbol, it now generates a `CallExpr` and routes through `GenCall` instead of blindly appending `()`.
+- `src/compiler/semantic_analyzer.hpp` (`AnalyzeVariable`): an unparenthesised function reference now emits the same default-argument warnings/errors as an explicit `Foo%()` call, unless it is the current function's result variable.
+- Result: `PRINT Foo%`, `PRINT Foo`, `PRINT FNFoo%`, and `PRINT FNFoo%()` all work.
+- Default parameter values are now filled correctly for no-paren calls.
+- Suffix-less calls still resolve via the existing suffix-fallback logic in `AnalyzeVariable` / `GenVariable` and work under both `OPTION _EXPLICIT` and non-explicit mode.
+- Test update: `tests/compile_tests/def_fn/def_fn_byref_default_param.bas` now exercises both the no-paren and explicit `()` forms.
+- Verification:
+  - `make compiler` and `make ide` pass.
+  - `make format-cpp` applied (no changes).
+  - Targeted `basic` and `def_fn` compile-test categories still pass.
+  - Manual tests confirmed:
+    - `FUNCTION Foo% () ... PRINT Foo` and `PRINT Foo%` work.
+    - `FUNCTION Foo% (BYVAL x = 10) ... PRINT Foo` and `PRINT Foo%` use the default.
+    - `DEF FNFoo% (BYREF x% = 5) ... PRINT FNFoo%` and `PRINT FNFoo%()` both use the default.
+    - `OPTION _EXPLICIT` with `PRINT Foo` (declared `FUNCTION Foo%`) works.
+    - Calling a function with required parameters and no arguments reports `missing argument for FUNCTION call`.
+
 ## 2026-08-18 session — cross-platform process spawning and SHELL integration (completed)
 
 - Added `lib/src/qbx_process.hpp` and `lib/src/qbx_process.cpp` under `QBX::Process`:

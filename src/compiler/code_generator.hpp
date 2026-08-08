@@ -4785,8 +4785,14 @@ namespace QBC {
                     return MangleVar(currentFn.name, currentFn.returnType);
                 }
             }
-            TypeRef fnType = symbol->type ? *symbol->type : *BuiltinType::Single();
-            return MangleFunction(symbol->name, fnType) + "()";
+            // An unparenthesised function name in an expression is a call with no
+            // explicit arguments. Route through GenCall so default values and BYREF
+            // temporaries are handled the same as an explicit Foo%() call.
+            CallExpr call;
+            call.location = var.location;
+            call.name = symbol->name;
+            call.type = symbol->type ? symbol->type : BuiltinType::Single();
+            return GenCall(call);
         }
 
         if (symbol) {

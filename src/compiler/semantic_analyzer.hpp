@@ -1928,6 +1928,39 @@ namespace QBC {
             if (symbol->type && symbol->type->IsArray()) {
                 symbol = nullptr;
             } else {
+                if (symbol->kind == SymbolKind::Function) {
+                    // An unparenthesised function name is a zero-argument call. Emit the
+                    // same default-argument warnings/errors as an explicit Foo() call,
+                    // unless the name refers to the current function's result variable.
+                    bool isCurrent = false;
+                    if (inFunction && !currentFunctionName.empty()) {
+                        std::string currentUpper = currentFunctionName;
+                        std::string symbolUpper = symbol->name;
+                        for (char &ch : currentUpper) {
+                            ch = Util::ToUpper(ch);
+                        }
+                        for (char &ch : symbolUpper) {
+                            ch = Util::ToUpper(ch);
+                        }
+                        isCurrent = currentUpper == symbolUpper;
+                    }
+                    if (!isCurrent) {
+                        for (size_t i = 0; i < symbol->params.size(); ++i) {
+                            const ParamSpec &param = symbol->params[i];
+                            if (!param.byVal) {
+                                if (param.hasDefault) {
+                                    sink.Warning("using default value for BYREF parameter '" + param.name + "'; the default is passed by value", var.location);
+                                } else {
+                                    sink.Error("Missing argument for call", var.location);
+                                }
+                                continue;
+                            }
+                            if (!param.hasDefault) {
+                                sink.Error("Missing argument for call", var.location);
+                            }
+                        }
+                    }
+                }
                 var.type = symbol->type ? symbol->type : BuiltinType::Single();
                 return;
             }
