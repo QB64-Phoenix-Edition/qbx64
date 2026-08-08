@@ -98,7 +98,16 @@ Supported switches include `-x`/`-c`, `-e`, `-w`, `-q`, `-m`, `-y`, `-k`, `-z`/`
 - Class methods are split the same way; shared state lives in a core file and, where needed, an internal header (e.g. `qbx_graphics.cpp` owns `Graphics` statics; `qbx_graphics_internal.hpp` exposes Raylib resources to per-method `.cpp` files without leaking them into the public `qbx_graphics.hpp`).
 - The `Makefile` uses `wildcard lib/src/*.cpp`, so new `qbx_*.cpp` modules are compiled automatically.
 - Use Raylib for graphics, base64/codec, compression, and logging; standard C/C++20 for everything else.
-- Avoid OS-specific code and assembly in runtime modules.
+- **No assembly language** anywhere in the project (runtime, compiler, or IDE). Third-party vendored dependencies must be header-only or prebuilt libraries; inline assembly in vendored code is only acceptable if it is not compiled by QBX64.
+- **Dependency/API layer preference** (use the earliest applicable option; do not skip layers without justification):
+  1. **C++20 standard library** (`<algorithm>`, `<filesystem>`, `<chrono>`, `<thread>`, `<mutex>`, `<charconv>`, etc.).
+  2. **C standard library** (`<cstdio>`, `<cstdlib>`, `<cstring>`, `<cmath>`, `<ctime>`, etc.).
+  3. **Common POSIX APIs** that are available on Linux, macOS, and Windows via the LLVM-MinGW Clang toolchain (e.g. `stat`-style functions, directory iteration helpers, `localtime_r`, `setenv`/`unsetenv`, `dlopen`/`dlsym` if the chosen toolchain provides `dlfcn.h`).
+  4. **Raylib 6.0** and its bundled modules (`raymath.h`, `rlgl.h`) for graphics, windowing, input, audio, image codec, compression, base64, and logging.
+  5. **Compiler-provided intrinsics** that are common to both GCC and Clang (e.g. `__builtin_clz`, `__builtin_ctz`, `__builtin_popcount`, `__builtin_bswap`). Microsoft-specific intrinsics or inline assembly are not allowed.
+  6. **`mongoose` or `cpp-httplib`** — choose one networking library and remove the other; it should only be introduced when networking support is actively being built. Do not keep both vendored simultaneously.
+  7. **OS-specific APIs** only as a last resort (e.g. Windows `SetConsoleMode`/`ReadConsoleInput`, POSIX `termios`/`ioctl`). If an OS-specific API is used, provide equivalent implementations for **Linux, macOS, and Windows**. Isolate OS-specific code in separate files or `#ifdef` blocks with a clear fallback.
+- Avoid OS-specific code and assembly in runtime modules unless isolated with cross-platform equivalents.
 - **Threading model:** the generated BASIC program (`qbx_main`) runs on a child thread. The process entry thread owns the Raylib window/context and runs a `MainLoop` that processes a command queue. Any Raylib window/graphics call (`InitWindow`, `CloseWindow`, `BeginDrawing`, `EndDrawing`, etc.) is marshaled to the main thread via `QBX::MainLoop::RunOnMainThread()`. This matches GLFW/Raylib's single-thread requirement and lets `SCREEN`/`SYSTEM`/`_DISPLAY` work correctly on all platforms.
 
 Core subsystems:
@@ -262,6 +271,60 @@ QBX64 brings in selected PDS 7.1 / VBDOS 1.0 features as extensions using the QB
 | Metacommands | Mostly implemented | Standard QB64-PE metacommands are accepted; this extension page focuses on QBX64-specific `$USELIBRARY` resolution and the `$FORMAT` compiler-service hook. |
 
 See the individual `doc/extensions/*.md` files for examples, current boundaries, and related tests.
+
+## Dependency Audit & Remediation Plan
+
+The hierarchy in **Runtime Architecture** was checked against the current source tree. Findings and planned fixes:
+
+### Compliant areas
+
+- **No assembly in `lib/src/` or `src/`**. `og/` contains third-party legacy assembly that is **not compiled** by QBX64 and is governed by the "Do not modify or depend on at build time" rule.
+- **C++20 standard library is the default** for compiler and runtime: `std::filesystem` for file/path operations, `std::chrono` for time, `std::thread`/`std::mutex`/`std::condition_variable` for threading, `std::vector`/`std::array` for containers, etc.
+- **C standard library** for basic I/O (`<cstdio>`, `<iostream>`), string conversion, and math (`<cmath>`).
+- **Raylib 6.0** is used only for graphics, windowing, input, image codec, base64, deflate/inflate, and logging, matching the allowed layer.
+- **OS-specific terminal code** is isolated in `qbx_console_terminal.cpp` (POSIX) and `qbx_console_terminal_win.cpp` (Windows) and provides equivalent functionality on the two platforms.
+- **Environment-variable helpers** (`qbx_environ.cpp`) provide POSIX (`setenv`/`unsetenv`) and Windows (`_putenv_s`) equivalents.
+- **Date/time helpers** (`qbx_date.cpp`, `qbx_time.cpp`) provide `localtime_r` (POSIX) and `localtime_s` (Windows/C11) equivalents.
+
+### Violations / gaps to fix
+
+1. **`src/compiler/code_generator.hpp` — generated `DECLARE LIBRARY` code is POSIX-only.**
+   - It emits `#include <dlfcn.h>` and `dlopen`/`dlsym` only under `#if defined(__linux__) || defined(__APPLE__)`.
+   - There is no Windows (`LoadLibrary`/`GetProcAddress`) or macOS-specific fallback; generated programs using `DECLARE LIBRARY` will fail to compile or run on Windows.
+   - **Fix plan:** extend `emitLoader`/`GenDeclareLibraryWrappers` to generate a cross-platform loader:
+     ```cpp
+     #if defined(_WIN32)
+     #include <windows.h>
+     static HMODULE __qbc_lib_handle = nullptr;
+     // LoadLibraryW or LoadLibraryA, GetProcAddress
+     #else
+     #include <dlfcn.h>
+     static void* __qbc_lib_handle = nullptr;
+     #endif
+     ```
+     Symbol lookup must preserve the user-supplied alias/original casing (already done for `dlsym`/`GetProcAddress`).
+
+2. **`lib/external/` contains both `mongoose` and `cpp-httplib` simultaneously.**
+   - The hierarchy says choose **one** networking library and remove the other.
+   - Neither is currently used by `lib/src` or `src/`, so both are dead weight.
+   - **Fix plan:** remove both until networking work starts; when it starts, evaluate `cpp-httplib` (header-only, simpler HTTP) vs. `mongoose` (smaller C, more embedded) and keep only the selected one.
+
+3. **`src/compiler/compiler.hpp` invokes the host C++ compiler via `fork`/`execvp` (POSIX) and `_spawnvp` (Windows).**
+   - This is OS-specific process spawning. It does have a Windows equivalent (`_spawnvp`), but `_spawnvp` is a Microsoft CRT extension and may not be available or behave identically under LLVM-MinGW.
+   - **Fix plan:** wrap host compiler invocation in a small `QBC::Process` helper that uses `fork`/`execvp` on POSIX and `CreateProcess`/`WaitForSingleObject` on Windows, with consistent argv/exit-code handling. This keeps the OS-specific code isolated and makes the Windows path independent of `_spawnvp`.
+
+4. **`qbx_console_terminal_win.cpp` terminal cursor control is incomplete.**
+   - `Console::TerminalSetCursor` and `Console::TerminalSetCursorVisible` are no-ops on Windows, while the POSIX implementation uses ANSI escape sequences.
+   - **Fix plan:** implement Windows versions using `GetStdHandle(STD_OUTPUT_HANDLE)`, `SetConsoleCursorPosition`, and `CONSOLE_CURSOR_INFO`/`SetConsoleCursorInfo`.
+
+5. **`og/` reference tree contains assembly and OS-specific code.**
+   - This is acceptable under the "read-only legacy reference" rule, but it should never be copied or compiled directly into QBX64. Any patterns ported from `og/` must be rewritten using the hierarchy above.
+
+### Ongoing policy
+
+- New runtime modules must start with the top layers (C++20, C stdlib) and only drop to Raylib, intrinsics, or OS-specific APIs when no standard alternative exists.
+- Any new OS-specific code must ship with equivalent Linux, macOS, and Windows implementations in the same PR.
+- `make all` and `make test` must pass on the primary development host after each remediation step; Windows/LLVM-MinGW cross-compilation should be spot-checked before declaring the issue closed.
 
 ## What to Modify / What Not To
 

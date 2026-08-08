@@ -2,7 +2,26 @@
 
 Short-term context and actionable items for the QBX64 project. This file is updated whenever a major analysis or planning pass is done.
 
-Last updated: 2026-08-17 (graphics subsystem migration: `Graphics` statics → `GraphicsContext`, `SCREEN`/`validatepage` semantics, `PCOPY`, `Present`)
+Last updated: 2026-08-17 (dependency/API hierarchy audit and remediation plan)
+
+## 2026-08-17 session — dependency/API hierarchy audit
+
+- Recorded the explicit dependency/API layer preference in `AGENTS.md`:
+  1. C++20 standard library,
+  2. C standard library,
+  3. common POSIX APIs (Linux/macOS/Windows-MinGW),
+  4. Raylib 6.0 + raymath/rlgl,
+  5. GCC/Clang common intrinsics,
+  6. one of `mongoose`/`cpp-httplib` (not both),
+  7. OS-specific APIs as a last resort with equivalent Linux/macOS/Windows implementations.
+  - **No assembly language** anywhere in active code.
+- Audited `lib/src/`, `src/`, and `lib/external/` against the hierarchy. No assembly found in active code.
+- Recorded a remediation plan in `AGENTS.md` under **Dependency Audit & Remediation Plan**:
+  - `DECLARE LIBRARY` generated code is POSIX-only (`dlopen`/`dlsym`); needs Windows `LoadLibrary`/`GetProcAddress` branch.
+  - Both `mongoose` and `cpp-httplib` are vendored in `lib/external/`; choose one when networking is built, remove the other for now.
+  - Host C++ compiler invocation in `src/compiler/compiler.hpp` uses `fork`/`execvp` + `_spawnvp`; should be wrapped in a cross-platform `QBC::Process` helper using `CreateProcess` on Windows.
+  - Windows console cursor/visibility functions in `qbx_console_terminal_win.cpp` are no-ops; need Win32 implementation.
+- `og/` reference tree contains legacy assembly/OS-specific code but is read-only and not compiled; it is not a remediation target.
 
 ## 2026-08-17 session — graphics/page subsystem migration
 
