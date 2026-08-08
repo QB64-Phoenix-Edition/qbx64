@@ -54,7 +54,7 @@ namespace QBC {
             return;
         }
         const std::string text(s);
-        if (IsConsoleOnly() || (IsTerminal() && (!Graphics::IsActive() || Graphics::GetDest() < 0))) {
+        if (ShouldUseTerminal()) {
             TerminalWrite(text);
             AdvanceTextCursor(text, textCursorCol);
             if (newline) {
@@ -64,18 +64,20 @@ namespace QBC {
             TerminalFlush();
             return;
         }
-        if (Graphics::IsActive() && Graphics::GetDest() >= 0) {
+        if (Graphics::GetDest() != 0) {
             if (Graphics::IsTextMode()) {
                 Graphics::PrintString(text.c_str(), newline);
-            } else {
+            } else if (Graphics::IsActive()) {
                 Graphics::PrintText(text.c_str(), textCursorX, textCursorY);
                 textCursorX += static_cast<int64_t>(text.size()) * CellWidth;
+                if (newline) {
+                    textCursorX = 0;
+                    textCursorY += CellHeight;
+                }
             }
-            if (newline && !Graphics::IsTextMode()) {
-                textCursorX = 0;
-                textCursorY += CellHeight;
+            if (Graphics::IsActive()) {
+                Graphics::Present();
             }
-            Graphics::Present();
             return;
         }
         std::cout << text;
@@ -106,20 +108,22 @@ namespace QBC {
         if (Error::IsPending()) {
             return;
         }
-        if (IsConsoleOnly() || (IsTerminal() && (!Graphics::IsActive() || Graphics::GetDest() < 0))) {
+        if (ShouldUseTerminal()) {
             TerminalWrite("\n");
             textCursorCol = 0;
             TerminalFlush();
             return;
         }
-        if (Graphics::IsActive() && Graphics::GetDest() >= 0) {
+        if (Graphics::GetDest() != 0) {
             if (Graphics::IsTextMode()) {
                 Graphics::PrintString("", true);
-            } else {
+            } else if (Graphics::IsActive()) {
                 textCursorX = 0;
                 textCursorY += CellHeight;
             }
-            Graphics::Present();
+            if (Graphics::IsActive()) {
+                Graphics::Present();
+            }
             return;
         }
         std::cout << std::endl;

@@ -96,6 +96,17 @@ namespace QBC {
         }
 
         UpdateTerminalSize();
+
+        // Create the dummy console image surface that _CONSOLE and _DEST _CONSOLE
+        // will refer to.
+        const int64_t consoleHandle = Graphics::InitializeConsoleImage();
+        if (IsConsoleOnly()) {
+            Graphics::Dest(consoleHandle);
+            Graphics::Source(consoleHandle);
+        } else {
+            Graphics::Dest(0);
+            Graphics::Source(0);
+        }
     }
 
     void Console::Shutdown() {
@@ -238,11 +249,11 @@ namespace QBC {
     }
 
     int64_t Console::Width() {
-        if (IsTerminal()) {
+        if (ShouldUseTerminal()) {
             UpdateTerminalSize();
             return s_terminal->cols;
         }
-        if (Graphics::IsActive()) {
+        if (Graphics::GetDest() != 0) {
             if (Graphics::IsTextMode()) {
                 return Graphics::GetWidth(Graphics::GetDest());
             }
@@ -252,11 +263,11 @@ namespace QBC {
     }
 
     int64_t Console::Height() {
-        if (IsTerminal()) {
+        if (ShouldUseTerminal()) {
             UpdateTerminalSize();
             return s_terminal->rows;
         }
-        if (Graphics::IsActive()) {
+        if (Graphics::GetDest() != 0) {
             if (Graphics::IsTextMode()) {
                 return Graphics::GetHeight(Graphics::GetDest());
             }
@@ -266,22 +277,22 @@ namespace QBC {
     }
 
     int64_t Console::ScreenWidth() {
-        if (IsTerminal()) {
+        if (ShouldUseTerminal()) {
             UpdateTerminalSize();
             return s_terminal->cols;
         }
-        if (Graphics::IsActive()) {
+        if (Graphics::GetDest() != 0) {
             return Graphics::GetWidth(Graphics::GetDest());
         }
         return 640;
     }
 
     int64_t Console::ScreenHeight() {
-        if (IsTerminal()) {
+        if (ShouldUseTerminal()) {
             UpdateTerminalSize();
             return s_terminal->rows;
         }
-        if (Graphics::IsActive()) {
+        if (Graphics::GetDest() != 0) {
             return Graphics::GetHeight(Graphics::GetDest());
         }
         return 480;
@@ -291,31 +302,27 @@ namespace QBC {
         if (cols <= 0 || rows <= 0) {
             return;
         }
-        if (IsTerminal()) {
+        if (ShouldUseTerminal()) {
             TerminalResize(cols, rows);
             return;
         }
-        if (Graphics::IsActive()) {
-            Graphics::Width(cols, rows);
-        }
+        Graphics::Width(cols, rows);
     }
 
     void Console::SetColor(int32_t fg, int32_t bg, int32_t border) {
         (void)border;
-        if (!IsTerminal()) {
-            if (Graphics::IsActive()) {
-                Graphics::SetColor(fg, bg, border);
+        if (ShouldUseTerminal()) {
+            if (fg >= 0 && fg <= 255) {
+                s_terminal->fg = static_cast<uint8_t>(fg & 0x0F);
             }
+            if (bg >= 0 && bg <= 255) {
+                s_terminal->bg = static_cast<uint8_t>(bg & 0x0F);
+            }
+            TerminalSetColor(s_terminal->fg, s_terminal->bg);
+            TerminalFlush();
             return;
         }
-        if (fg >= 0 && fg <= 255) {
-            s_terminal->fg = static_cast<uint8_t>(fg & 0x0F);
-        }
-        if (bg >= 0 && bg <= 255) {
-            s_terminal->bg = static_cast<uint8_t>(bg & 0x0F);
-        }
-        TerminalSetColor(s_terminal->fg, s_terminal->bg);
-        TerminalFlush();
+        Graphics::SetColor(fg, bg, border);
     }
 
     void Console::FeedInput(char c) {

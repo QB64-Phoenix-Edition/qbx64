@@ -121,6 +121,7 @@ namespace QBC {
         StmtPtr ParseMetaDefine();
         StmtPtr ParseColor();
         StmtPtr ParseKeywordCallStmt(std::string name);
+        StmtPtr ParseScreen();
         // Slurp all tokens until EOL — for complex-syntax statements whose full AST
         // is not yet implemented (CIRCLE, PSET, _PUTIMAGE, etc.).
         StmtPtr ParseOpaqueStmt(std::string name);
@@ -351,7 +352,7 @@ namespace QBC {
         case TokenKind::KwCall:
             return ParseCall();
         case TokenKind::KwScreen:
-            return ParseKeywordCallStmt("SCREEN");
+            return ParseScreen();
         case TokenKind::KwSound:
             return ParseKeywordCallStmt("SOUND");
         case TokenKind::KwColor:
@@ -3117,6 +3118,41 @@ namespace QBC {
             if (!Match(TokenKind::Comma)) {
                 break;
             }
+        }
+
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseScreen() {
+        Token start = Advance();
+        auto stmt = std::make_unique<CallStmt>();
+        stmt->location = start.location;
+        stmt->name = "SCREEN";
+
+        uint32_t position = 0;
+        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && position < 4) {
+            if (Check(TokenKind::Comma)) {
+                Advance();
+                stmt->args.push_back(nullptr);
+                ++position;
+                continue;
+            }
+            stmt->args.push_back(ParseExpr());
+            if (position == 0) {
+                stmt->passedMask |= 1u; // mode
+            } else if (position == 2) {
+                stmt->passedMask |= 4u; // active page
+            } else if (position == 3) {
+                stmt->passedMask |= 8u; // visual page
+            }
+            ++position;
+            if (!Match(TokenKind::Comma)) {
+                break;
+            }
+        }
+
+        while (stmt->args.size() < 4) {
+            stmt->args.push_back(nullptr);
         }
 
         return stmt;

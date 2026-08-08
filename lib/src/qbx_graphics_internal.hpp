@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../raylib/include/raylib.h"
+#include "qbx_graphics_context.hpp"
 
 #include <vector>
 
@@ -31,111 +31,69 @@ namespace QBC {
 
     namespace GraphicsInternal {
 
-        extern std::vector<Image> g_images;
-        extern std::vector<int64_t> g_imageModes;
-        extern std::vector<Texture2D> g_textures;
-        extern std::vector<std::size_t> g_freeImageIndices;
+        // Reference aliases into the GraphicsContext singleton storage.  These are
+        // kept so existing per-method graphics .cpp files that access the vectors
+        // directly continue to compile while the real state lives in the
+        // GraphicsContext singleton.
+        extern std::vector<Image> &g_images;
+        extern std::vector<int64_t> &g_imageModes;
+        extern std::vector<Texture2D> &g_textures;
+        extern std::vector<std::size_t> &g_freeImageIndices;
+        extern std::vector<uint8_t> &g_imageConsole;
 
-        // QB64-PE image handles are negative values starting at -11 for the first
-        // image and decrementing by one for each new image.  Handle 0 is the screen
-        // and -10 is the console pseudo-handle; both resolve to index 0.  Positive
-        // values are accepted as raw indices for backward compatibility.
+        // QB64-PE image handles: 0 is screen page 0, positive values are screen
+        // page numbers, and negative values are user image indices (-index).
         inline std::size_t ImageHandleToIndex(int64_t handle) {
-            if (handle == 0) {
-                return 0;
-            }
-            if (handle <= -10) {
-                const int64_t idx = -handle - 10;
-                if (idx >= 0 && idx < static_cast<int64_t>(g_images.size())) {
-                    return static_cast<std::size_t>(idx);
-                }
-                return 0;
-            }
-            if (handle > 0 && handle < static_cast<int64_t>(g_images.size())) {
-                return static_cast<std::size_t>(handle);
-            }
-            return 0;
+            return GraphicsContext::Instance().ImageHandleToIndex(handle);
         }
 
         inline int64_t ImageHandleFromIndex(std::size_t index) {
-            if (index == 0) {
-                return 0;
-            }
-            return -(static_cast<int64_t>(index) + 10);
+            return GraphicsContext::Instance().ImageHandleFromIndex(index);
         }
 
         inline bool IsImageHandleValid(int64_t handle) {
-            const std::size_t index = ImageHandleToIndex(handle);
-            return index < g_images.size() && g_images[index].data != nullptr;
+            return GraphicsContext::Instance().IsImageHandleValid(handle);
+        }
+
+        inline bool IsConsoleImage(int64_t handle) {
+            return GraphicsContext::Instance().IsConsoleImage(handle);
         }
 
         // Reuse a freed image slot or append a new one, returning its vector index.
         inline std::size_t AcquireImageSlot() {
-            if (g_images.empty()) {
-                g_images.push_back(GenImageColor(640, 480, BLACK));
-                g_imageModes.push_back(32);
-                g_textures.emplace_back();
-            }
-            if (!g_freeImageIndices.empty()) {
-                const std::size_t index = g_freeImageIndices.back();
-                g_freeImageIndices.pop_back();
-                return index;
-            }
-            g_images.emplace_back();
-            g_imageModes.emplace_back();
-            g_textures.emplace_back();
-            return g_images.size() - 1;
+            return GraphicsContext::Instance().AcquireImageSlot();
         }
 
         // Mark an image slot as unused so it can be reused.
         inline void ReleaseImageSlot(std::size_t index) {
-            if (index < g_images.size()) {
-                g_images[index] = Image{};
-                g_imageModes[index] = -1; // freed/invalid sentinel
-                g_textures[index] = Texture2D{};
-                g_freeImageIndices.push_back(index);
-            }
+            GraphicsContext::Instance().ReleaseImageSlot(index);
         }
 
         // Returns the CPU image for a handle, creating a default 640x480 black
         // image at index 0 if the image store is empty.
         inline Image &GetImage(int64_t handle) {
-            if (g_images.empty()) {
-                g_images.push_back(GenImageColor(640, 480, BLACK));
-                g_imageModes.push_back(32);
-                g_textures.emplace_back();
-            }
-            const std::size_t index = ImageHandleToIndex(handle);
-            if (index < g_images.size() && g_images[index].data != nullptr) {
-                return g_images[index];
-            }
-            return g_images[0];
+            return GraphicsContext::Instance().GetImage(handle);
         }
 
         // Returns the GPU texture for a handle, creating it from the CPU image
         // on demand. Must be called on the main thread.
-        Texture2D &GetTexture(int64_t handle);
+        inline Texture2D &GetTexture(int64_t handle) {
+            return GraphicsContext::Instance().GetTexture(handle);
+        }
 
         inline int64_t GetMode(int64_t handle) {
-            if (g_imageModes.empty()) {
-                return 32;
-            }
-            const std::size_t index = ImageHandleToIndex(handle);
-            if (index < g_imageModes.size()) {
-                return g_imageModes[index];
-            }
-            return g_imageModes[0];
+            return GraphicsContext::Instance().GetMode(handle);
         }
 
         inline void SetMode(int64_t handle, int64_t mode) {
-            GetImage(handle); // ensure parallel storage exists
-            const std::size_t index = ImageHandleToIndex(handle);
-            g_imageModes[index] = static_cast<int64_t>(mode);
+            GraphicsContext::Instance().SetMode(handle, mode);
         }
 
+        // Font helpers are defined in qbx_textmode.cpp for the legacy
+        // per-method rendering path.
         void LoadBuiltinFonts();
         void UnloadBuiltinFonts();
-        const Font &GetFont(int64_t fontHeight);
+        const ::Font &GetFont(int64_t fontHeight);
 
     } // namespace GraphicsInternal
 

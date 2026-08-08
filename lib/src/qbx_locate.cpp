@@ -4,7 +4,7 @@
 namespace QBC {
 
     void Console::Locate(int64_t row, int64_t col, int32_t visible) {
-        if (IsTerminal()) {
+        if (ShouldUseTerminal()) {
             if (row > 0 && col > 0) {
                 TerminalSetCursor(col, row);
                 textCursorCol = col;
@@ -15,8 +15,11 @@ namespace QBC {
             TerminalFlush();
             return;
         }
-        if (Graphics::IsActive()) {
+        if (Graphics::IsTextMode()) {
             Graphics::Locate(row, col, visible);
+        } else if (row > 0 && col > 0) {
+            textCursorX = (col - 1) * CellWidth;
+            textCursorY = (row - 1) * CellHeight;
         }
     }
 

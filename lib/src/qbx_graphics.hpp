@@ -5,20 +5,30 @@
 #include <atomic>
 #include <cstdint>
 #include <mutex>
+#include <string>
 #include <vector>
 
 namespace QBC {
+
+    // Forward declaration; the definition lives in qbx_graphics_context.hpp.
+    struct TextCell;
 
     class Graphics {
       public:
         // Core Graphics
         static void Screen(int32_t mode);
+        static void Screen(int32_t mode, int32_t activePage, int32_t visualPage, int32_t passed);
         static int64_t NewImage(int64_t w, int64_t h, int32_t bpp = 32);
         static void FreeImage(int64_t handle);
         static void Dest(int64_t handle);
         static void Source(int64_t handle);
         static int64_t GetDest();
         static int64_t GetSource();
+
+        // Console image handle: created at startup when a console is active.
+        static int64_t ConsoleImageHandle();
+        static bool IsConsoleImage(int64_t handle);
+        static int64_t InitializeConsoleImage();
 
         // Drawing
         static void Cls(uint32_t color = 0, int32_t method = 0);
@@ -30,6 +40,7 @@ namespace QBC {
         static void Paint(float x, float y, const DString &tile, uint32_t borderColor);
         static void PrintText(const char *text, int64_t x, int64_t y, uint32_t color = 0xFFFFFFFF);
         static void Present();
+        static void PCopy(int64_t src, int64_t dst);
 
         // Text mode
         static void Width(int64_t cols, int64_t rows);
@@ -98,41 +109,20 @@ namespace QBC {
         static void Cleanup();
         static bool IsActive();
 
-        struct TextCell {
-            uint8_t ch;
-            uint8_t fg;
-            uint8_t bg;
-        };
+        using TextCell = ::QBC::TextCell;
 
       private:
         static std::atomic<bool> m_active;
         static int64_t m_destHandle;
-        static bool m_destHandleSet;
         static int64_t m_sourceHandle;
-        static bool m_sourceHandleSet;
         static float m_cursorX;
         static float m_cursorY;
 
-        static int64_t m_textCols;
-        static int64_t m_textRows;
-        static int64_t m_fontWidth;
-        static int64_t m_fontHeight;
-        static int64_t m_cursorCol;
-        static int64_t m_cursorRow;
-        static bool m_cursorVisible;
-        static uint8_t m_textFg;
-        static uint8_t m_textBg;
-        static std::vector<TextCell> m_textBuffer;
-        static bool m_textDirty;
         static bool m_resizable;
         static bool m_initiallyHidden;
         static std::atomic<bool> m_suppressAutoCreate;
-        static std::string m_title;
-        static int64_t m_icon;
-        static std::mutex m_textMutex;
 
-        // Image/texture/render-target storage lives in qbx_graphics.cpp to avoid
-        // leaking raylib types into this header.
+        // Image/texture/render-target storage lives in qbx_graphics_context.cpp.
     };
 
 } // namespace QBC

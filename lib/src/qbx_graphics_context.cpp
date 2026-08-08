@@ -1,0 +1,1365 @@
+#include "qbx_graphics_context.hpp"
+#include "qbx_console.hpp"
+#include "qbx_error.hpp"
+#include "qbx_graphics_internal.hpp"
+#include "qbx_mainloop.hpp"
+
+#include "fonts/vga8x16.hh"
+#include "fonts/vga8x8.hh"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <cstring>
+
+namespace QBC {
+
+    namespace {
+
+        bool GetModeDimensions(int32_t mode, int64_t &w, int64_t &h) {
+            switch (mode) {
+            case 0:
+                w = 640;
+                h = 400;
+                return true;
+            case 1:
+            case 7:
+            case 13:
+                w = 320;
+                h = 200;
+                return true;
+            case 2:
+            case 8:
+                w = 640;
+                h = 200;
+                return true;
+            case 9:
+            case 10:
+                w = 640;
+                h = 350;
+                return true;
+            case 11:
+            case 12:
+            case 32:
+            case 256:
+                w = 640;
+                h = 480;
+                return true;
+            default:
+                w = 640;
+                h = 480;
+                return false;
+            }
+        }
+
+        int32_t GetModePageCount(int32_t mode) {
+            (void)mode;
+            return 1;
+        }
+
+        void ScrollTextBuffer(std::vector<TextCell> &buffer, int64_t cols, int64_t rows, uint8_t fg, uint8_t bg) {
+            for (int64_t row = 1; row < rows; ++row) {
+                std::copy(buffer.begin() + row * cols, buffer.begin() + (row + 1) * cols, buffer.begin() + (row - 1) * cols);
+            }
+            std::fill(buffer.begin() + (rows - 1) * cols, buffer.end(), TextCell{' ', fg, bg});
+        }
+
+    } // namespace
+
+    GraphicsContext &GraphicsContext::Instance() {
+        static GraphicsContext s_instance;
+        return s_instance;
+    }
+
+    ::Font GraphicsContext::CreateFontFromData(int32_t charHeight, const unsigned char *data) {
+        ::Font font{};
+        constexpr int32_t gridCols = 16;
+        constexpr int32_t gridRows = 16;
+        constexpr int32_t charWidth = 8;
+        const int32_t atlasW = gridCols * charWidth;
+        const int32_t atlasH = gridRows * charHeight;
+
+        Image atlas = GenImageColor(atlasW, atlasH, BLANK);
+        for (int32_t ch = 0; ch < 256; ++ch) {
+            const int32_t gridCol = ch % gridCols;
+            const int32_t gridRow = ch / gridCols;
+            for (int32_t row = 0; row < charHeight; ++row) {
+                const uint8_t bits = static_cast<uint8_t>(data[ch * charHeight + row]);
+                for (int32_t bit = 0; bit < charWidth; ++bit) {
+                    if ((bits & (0x80 >> bit)) != 0) {
+                        const int32_t x = gridCol * charWidth + bit;
+                        const int32_t y = gridRow * charHeight + row;
+                        ImageDrawPixel(&atlas, x, y, WHITE);
+                    }
+                }
+            }
+        }
+
+        font.baseSize = charHeight;
+        font.glyphCount = 256;
+        font.glyphPadding = 0;
+        font.texture = LoadTextureFromImage(atlas);
+        UnloadImage(atlas);
+
+        font.glyphs = static_cast<GlyphInfo *>(std::malloc(sizeof(GlyphInfo) * 256));
+        font.recs = static_cast<Rectangle *>(std::malloc(sizeof(Rectangle) * 256));
+        std::memset(font.glyphs, 0, sizeof(GlyphInfo) * 256);
+
+        for (int32_t ch = 0; ch < 256; ++ch) {
+            const int32_t gridCol = ch % gridCols;
+            const int32_t gridRow = ch / gridCols;
+            font.glyphs[ch].value = ch;
+            font.glyphs[ch].offsetX = 0;
+            font.glyphs[ch].offsetY = 0;
+            font.glyphs[ch].advanceX = charWidth;
+            font.recs[ch].x = static_cast<float>(gridCol * charWidth);
+            font.recs[ch].y = static_cast<float>(gridRow * charHeight);
+            font.recs[ch].width = static_cast<float>(charWidth);
+            font.recs[ch].height = static_cast<float>(charHeight);
+        }
+
+        return font;
+    }
+
+    void GraphicsContext::LoadBuiltinFonts() {
+        if (!m_font8.loaded) {
+            m_font8.font = CreateFontFromData(8, vga8x8);
+            m_font8.charHeight = 8;
+            m_font8.loaded = true;
+        }
+        if (!m_font16.loaded) {
+            m_font16.font = CreateFontFromData(16, vga8x16);
+            m_font16.charHeight = 16;
+            m_font16.loaded = true;
+        }
+    }
+
+    void GraphicsContext::UnloadBuiltinFonts() {
+        if (m_font8.loaded) {
+            if (m_font8.font.texture.id != 0) {
+                UnloadTexture(m_font8.font.texture);
+            }
+            std::free(m_font8.font.glyphs);
+            std::free(m_font8.font.recs);
+            m_font8.font.glyphs = nullptr;
+            m_font8.font.recs = nullptr;
+            m_font8.font.glyphCount = 0;
+            m_font8.loaded = false;
+        }
+        if (m_font16.loaded) {
+            if (m_font16.font.texture.id != 0) {
+                UnloadTexture(m_font16.font.texture);
+            }
+            std::free(m_font16.font.glyphs);
+            std::free(m_font16.font.recs);
+            m_font16.font.glyphs = nullptr;
+            m_font16.font.recs = nullptr;
+            m_font16.font.glyphCount = 0;
+            m_font16.loaded = false;
+        }
+    }
+
+    const ::Font &GraphicsContext::GetFont(int64_t fontHeight) const {
+        if (fontHeight <= 8) {
+            return m_font8.font;
+        }
+        return m_font16.font;
+    }
+
+    Color GraphicsContext::GetTextColor(uint32_t attr) const {
+        uint32_t argb = attr;
+        if (attr < 16) {
+            static constexpr uint32_t palette[16] = {
+                0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xAA5500, 0xAAAAAA,
+                0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF,
+            };
+            argb = palette[attr & 0xF];
+        }
+        return Color{
+            static_cast<unsigned char>((argb >> 16) & 0xFF),
+            static_cast<unsigned char>((argb >> 8) & 0xFF),
+            static_cast<unsigned char>(argb & 0xFF),
+            255,
+        };
+    }
+
+    void GraphicsContext::Init() {
+        if (m_active.load()) {
+            return;
+        }
+
+        if (Console::IsConsoleOnly()) {
+            Error::Raise();
+            return;
+        }
+
+        if (MainLoop::IsMainThread()) {
+            EnsureDefaultScreenPage();
+
+            unsigned int flags = FLAG_WINDOW_RESIZABLE;
+            if (m_initiallyHidden) {
+                flags |= FLAG_WINDOW_HIDDEN;
+            }
+            SetConfigFlags(flags);
+            InitWindow(640, 480, m_title.empty() ? "QBX64" : m_title.c_str());
+            SetTargetFPS(60);
+
+            LoadBuiltinFonts();
+
+            m_suppressAutoCreate.store(false);
+            m_active.store(true);
+
+            const int64_t page0Handle = ImageHandleFromIndex(static_cast<std::size_t>(m_pages[0]));
+            if (m_writeHandle == 0) {
+                m_writeHandle = page0Handle;
+            }
+            if (m_readHandle == 0) {
+                m_readHandle = page0Handle;
+            }
+            if (m_displayHandle == 0) {
+                m_displayHandle = page0Handle;
+            }
+        } else {
+            MainLoop::RunOnMainThread([]() { GraphicsContext::Instance().Init(); });
+        }
+    }
+
+    void GraphicsContext::Cleanup() {
+        if (!m_active.load()) {
+            return;
+        }
+
+        if (MainLoop::IsMainThread()) {
+            UnloadBuiltinFonts();
+
+            for (Texture2D &tex : m_textures) {
+                if (tex.id != 0) {
+                    UnloadTexture(tex);
+                }
+            }
+            m_textures.clear();
+            for (Image &img : m_images) {
+                if (img.data != nullptr) {
+                    UnloadImage(img);
+                }
+            }
+            m_images.clear();
+            m_imageModes.clear();
+            m_imageConsole.clear();
+            m_imageStates.clear();
+            m_pages.clear();
+            m_freeImageIndices.clear();
+            m_consoleImageHandle = 0;
+            m_screenMode = -1;
+            m_writeHandle = 0;
+            m_readHandle = 0;
+            m_displayHandle = 0;
+            CloseWindow();
+            m_active.store(false);
+        } else {
+            MainLoop::RunOnMainThread([]() { GraphicsContext::Instance().Cleanup(); });
+        }
+    }
+
+    bool GraphicsContext::IsActive() const {
+        return m_active.load();
+    }
+
+    void GraphicsContext::SetActive(bool active) {
+        m_active.store(active);
+    }
+
+    bool GraphicsContext::IsInitiallyHidden() const {
+        return m_initiallyHidden;
+    }
+
+    void GraphicsContext::SetInitiallyHidden(bool value) {
+        m_initiallyHidden = value;
+    }
+
+    bool GraphicsContext::IsSuppressAutoCreate() const {
+        return m_suppressAutoCreate.load();
+    }
+
+    void GraphicsContext::SetSuppressAutoCreate(bool value) {
+        m_suppressAutoCreate.store(value);
+    }
+
+    bool GraphicsContext::IsResizable() const {
+        return m_resizable;
+    }
+
+    void GraphicsContext::SetResizable(bool value) {
+        m_resizable = value;
+    }
+
+    const std::string &GraphicsContext::GetTitle() const {
+        return m_title;
+    }
+
+    void GraphicsContext::SetTitle(std::string title) {
+        m_title = std::move(title);
+    }
+
+    int64_t GraphicsContext::GetIcon() const {
+        return m_icon;
+    }
+
+    void GraphicsContext::SetIcon(int64_t icon) {
+        m_icon = icon;
+    }
+
+    std::mutex &GraphicsContext::TextMutex() {
+        return m_textMutex;
+    }
+
+    std::vector<Image> &GraphicsContext::Images() {
+        return m_images;
+    }
+
+    std::vector<int64_t> &GraphicsContext::ImageModes() {
+        return m_imageModes;
+    }
+
+    std::vector<Texture2D> &GraphicsContext::Textures() {
+        return m_textures;
+    }
+
+    std::vector<std::size_t> &GraphicsContext::FreeImageIndices() {
+        return m_freeImageIndices;
+    }
+
+    std::vector<uint8_t> &GraphicsContext::ImageConsole() {
+        return m_imageConsole;
+    }
+
+    std::vector<GraphicsContext::ImageState> &GraphicsContext::ImageStates() {
+        return m_imageStates;
+    }
+
+    void GraphicsContext::EnsureDefaultScreenPage() {
+        if (!m_pages.empty()) {
+            return;
+        }
+
+        if (Console::IsConsoleOnly()) {
+            // In console-only mode there is no program screen page; the
+            // console image is created separately by InitializeConsoleImage.
+            if (m_consoleImageHandle == 0) {
+                InitializeConsoleImage();
+            }
+            return;
+        }
+
+        // Create a single default SCREEN 0 text page when no screen exists yet.
+        if (m_screenMode < 0) {
+            m_screenMode = 0;
+        }
+        GetPageIndex(0);
+
+        const int64_t page0Handle = ImageHandleFromIndex(static_cast<std::size_t>(m_pages[0]));
+        if (m_writeHandle == 0) {
+            m_writeHandle = page0Handle;
+        }
+        if (m_readHandle == 0) {
+            m_readHandle = page0Handle;
+        }
+        if (m_displayHandle == 0) {
+            m_displayHandle = page0Handle;
+        }
+    }
+
+    void GraphicsContext::EnsureImageSlot(std::size_t index) {
+        if (index < m_images.size()) {
+            return;
+        }
+        while (m_images.size() <= index) {
+            m_images.emplace_back();
+            m_imageModes.emplace_back(32);
+            m_textures.emplace_back();
+            m_imageConsole.push_back(0);
+            m_imageStates.emplace_back();
+        }
+    }
+
+    std::size_t GraphicsContext::AcquireImageSlot() {
+        if (!m_freeImageIndices.empty()) {
+            const std::size_t index = m_freeImageIndices.back();
+            m_freeImageIndices.pop_back();
+            m_imageModes[index] = 32;
+            m_imageConsole[index] = 0;
+            m_imageStates[index] = ImageState{};
+            return index;
+        }
+        m_images.emplace_back();
+        m_imageModes.emplace_back(32);
+        m_textures.emplace_back();
+        m_imageConsole.push_back(0);
+        m_imageStates.emplace_back();
+        return m_images.size() - 1;
+    }
+
+    void GraphicsContext::ReleaseImageSlot(std::size_t index) {
+        if (index >= m_images.size()) {
+            return;
+        }
+        // ReleaseImageSlot only resets the slot and recycles the index.  The
+        // caller (e.g. FreeImage, FreeScreenPages, or the per-method
+        // qbx_freeimage.cpp) is responsible for unloading the Raylib image and
+        // texture first.
+        m_images[index] = Image{};
+        m_imageModes[index] = -1;
+        if (index < m_textures.size()) {
+            m_textures[index] = Texture2D{};
+        }
+        m_imageConsole[index] = 0;
+        m_imageStates[index] = ImageState{};
+        m_freeImageIndices.push_back(index);
+    }
+
+    Image &GraphicsContext::GetImage(int64_t handle) {
+        if (m_images.empty()) {
+            EnsureDefaultScreenPage();
+        }
+        const std::size_t index = ImageHandleToIndex(handle);
+        if (index < m_images.size() && m_imageModes[index] == 0) {
+            // Text-mode pages are rendered from the text buffer, not pixel data.
+            static Image s_nullImage{};
+            return s_nullImage;
+        }
+        if (index < m_images.size() && m_images[index].data != nullptr) {
+            return m_images[index];
+        }
+        return m_images[0];
+    }
+
+    Texture2D &GraphicsContext::GetTexture(int64_t handle) {
+        if (m_textures.size() < m_images.size()) {
+            m_textures.resize(m_images.size());
+        }
+        const std::size_t index = ImageHandleToIndex(handle);
+        if (index >= m_textures.size() || (index < m_imageModes.size() && m_imageModes[index] == 0)) {
+            static Texture2D s_nullTexture{};
+            return s_nullTexture;
+        }
+        Texture2D &tex = m_textures[index];
+        if (tex.id == 0 && index < m_images.size() && m_images[index].data != nullptr) {
+            tex = LoadTextureFromImage(m_images[index]);
+        }
+        return tex;
+    }
+
+    GraphicsContext::ImageState &GraphicsContext::GetImageState(int64_t handle) {
+        if (m_imageStates.empty()) {
+            EnsureDefaultScreenPage();
+        }
+        const std::size_t index = ImageHandleToIndex(handle);
+        if (index < m_imageStates.size()) {
+            return m_imageStates[index];
+        }
+        return m_imageStates[0];
+    }
+
+    const GraphicsContext::ImageState &GraphicsContext::GetImageState(int64_t handle) const {
+        const std::size_t index = ImageHandleToIndex(handle);
+        if (index < m_imageStates.size()) {
+            return m_imageStates[index];
+        }
+        static const ImageState s_defaultState{};
+        return s_defaultState;
+    }
+
+    int64_t GraphicsContext::GetMode(int64_t handle) const {
+        if (m_imageModes.empty()) {
+            return 32;
+        }
+        const std::size_t index = ImageHandleToIndex(handle);
+        if (index < m_imageModes.size()) {
+            return m_imageModes[index];
+        }
+        return m_imageModes[0];
+    }
+
+    void GraphicsContext::SetMode(int64_t handle, int64_t mode) {
+        GetImageState(handle); // ensure storage exists
+        const std::size_t index = ImageHandleToIndex(handle);
+        if (index < m_imageModes.size()) {
+            m_imageModes[index] = mode;
+            m_imageStates[index].mode = mode;
+        }
+    }
+
+    int64_t GraphicsContext::ImageHandleFromIndex(std::size_t index) const {
+        // Public image handles are valid only when less than -1.  Map internal
+        // index 0 to -2, 1 to -3, etc., so every valid handle is < -1.
+        return -(static_cast<int64_t>(index) + 2);
+    }
+
+    std::size_t GraphicsContext::ImageHandleToIndex(int64_t handle) const {
+        if (handle == 0) {
+            if (!m_pages.empty() && m_pages[0] >= 0) {
+                return static_cast<std::size_t>(m_pages[0]);
+            }
+            if (m_consoleImageHandle != 0) {
+                return m_consoleImageIndex;
+            }
+            return 0;
+        }
+        if (handle > 0) {
+            // Positive values are page numbers.
+            if (static_cast<std::size_t>(handle) < m_pages.size()) {
+                const int64_t pageIndex = m_pages[static_cast<std::size_t>(handle)];
+                if (pageIndex >= 0) {
+                    return static_cast<std::size_t>(pageIndex);
+                }
+            }
+            return 0;
+        }
+        // Negative handles (valid when < -1) map to internal indices.
+        const int64_t idx = -handle - 2;
+        if (idx >= 0 && static_cast<std::size_t>(idx) < m_images.size()) {
+            return static_cast<std::size_t>(idx);
+        }
+        return 0;
+    }
+
+    bool GraphicsContext::IsImageHandleValid(int64_t handle) const {
+        if (handle == -1 || handle >= 0) {
+            return false;
+        }
+        const std::size_t index = ImageHandleToIndex(handle);
+        if (index >= m_images.size()) {
+            return false;
+        }
+        return m_images[index].data != nullptr || m_imageModes[index] == 0;
+    }
+
+    std::size_t GraphicsContext::GetPageIndex(int64_t pageNumber) {
+        if (pageNumber < 0) {
+            Error::Raise(Error::Code::InvalidHandle);
+            return 0;
+        }
+
+        if (pageNumber == 0 && m_pages.empty() && m_consoleImageHandle != 0 && Console::IsConsoleOnly()) {
+            return m_consoleImageIndex;
+        }
+
+        if (static_cast<std::size_t>(pageNumber) >= m_pages.size()) {
+            m_pages.resize(static_cast<std::size_t>(pageNumber) + 1, -1);
+        }
+        int64_t &idx = m_pages[static_cast<std::size_t>(pageNumber)];
+        if (idx == -1) {
+            int64_t w = 80;
+            int64_t h = 25;
+            int32_t bpp = 0;
+            if (!m_pages.empty() && m_pages[0] != -1) {
+                const std::size_t ref = static_cast<std::size_t>(m_pages[0]);
+                w = m_imageStates[ref].width;
+                h = m_imageStates[ref].height;
+                bpp = static_cast<int32_t>(m_imageModes[ref]);
+            } else if (m_screenMode > 0) {
+                if (!GetModeDimensions(m_screenMode, w, h)) {
+                    w = 640;
+                    h = 480;
+                }
+                bpp = (m_screenMode == 256) ? 256 : 32;
+            }
+            if (m_screenMode < 0) {
+                m_screenMode = 0;
+            }
+            if (bpp == 0) {
+                idx = static_cast<int64_t>(CreateTextSurface(w, h));
+            } else {
+                const int64_t handle = NewImage(w, h, bpp);
+                idx = static_cast<int64_t>(ImageHandleToIndex(handle));
+            }
+            m_imageStates[static_cast<std::size_t>(idx)].isScreenPage = true;
+        }
+        if (idx < 0) {
+            Error::Raise(Error::Code::InvalidHandle);
+            return 0;
+        }
+        return static_cast<std::size_t>(idx);
+    }
+
+    int64_t GraphicsContext::ResolveHandle(int64_t handle) {
+        if (handle == 0 || handle > 0) {
+            return ImageHandleFromIndex(GetPageIndex(handle));
+        }
+        // Negative handles are direct internal index references.
+        if (IsImageHandleValid(handle)) {
+            return handle;
+        }
+        Error::Raise(Error::Code::InvalidHandle);
+        return 0;
+    }
+
+    int64_t GraphicsContext::InitializeConsoleImage() {
+        if (m_consoleImageHandle != 0) {
+            return m_consoleImageHandle;
+        }
+        m_consoleImageIndex = m_images.empty() ? 0 : AcquireImageSlot();
+        CreateTextSurfaceAt(m_consoleImageIndex, 80, 25);
+        m_imageConsole[m_consoleImageIndex] = 1;
+        m_imageStates[m_consoleImageIndex].isConsole = true;
+        m_consoleImageHandle = ImageHandleFromIndex(m_consoleImageIndex);
+        return m_consoleImageHandle;
+    }
+
+    int64_t GraphicsContext::ConsoleImageHandle() const {
+        return m_consoleImageHandle;
+    }
+
+    bool GraphicsContext::IsConsoleImage(int64_t handle) const {
+        const std::size_t index = ImageHandleToIndex(handle);
+        return index < m_imageConsole.size() && m_imageConsole[index] != 0;
+    }
+
+    int64_t GraphicsContext::GetScreenMode() const {
+        return m_screenMode;
+    }
+
+    void GraphicsContext::FreeScreenPages() {
+        for (int64_t idx : m_pages) {
+            if (idx < 0) {
+                continue;
+            }
+            const std::size_t index = static_cast<std::size_t>(idx);
+            if (m_keepPage0 && index == static_cast<std::size_t>(m_pages[0])) {
+                continue;
+            }
+            if (index < m_images.size() && (m_images[index].data != nullptr || m_imageModes[index] == 0)) {
+                if (m_imageConsole[index] == 0 && !m_imageStates[index].isConsole) {
+                    if (m_images[index].data != nullptr) {
+                        UnloadImage(m_images[index]);
+                    }
+                    if (index < m_textures.size() && m_textures[index].id != 0) {
+                        MainLoop::RunOnMainThread([tex = m_textures[index]]() { UnloadTexture(tex); });
+                    }
+                    ReleaseImageSlot(index);
+                }
+            }
+        }
+        m_pages.clear();
+        m_keepPage0 = false;
+    }
+
+    void GraphicsContext::CreateTextSurfaceAt(std::size_t index, int64_t cols, int64_t rows) {
+        EnsureImageSlot(index);
+
+        // Allocate a tiny placeholder image so legacy GetWidth/GetHeight helpers
+        // (which check img.data) see the slot as valid.  The mode is 0, so
+        // GetImage and Present use the text buffer rather than the pixel data.
+        Image img = GenImageColor(1, 1, BLANK);
+        if (img.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
+            ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+        }
+        m_images[index] = img;
+        m_textures[index] = Texture2D{};
+        m_imageModes[index] = 0;
+
+        ImageState &state = m_imageStates[index];
+        state = ImageState{};
+        state.mode = 0;
+        state.textCols = cols;
+        state.textRows = rows;
+        state.fontWidth = m_fontWidth;
+        state.fontHeight = m_fontHeight;
+        state.textFg = 7;
+        state.textBg = 0;
+        state.textBuffer.assign(static_cast<std::size_t>(cols * rows), TextCell{' ', 7, 0});
+        state.width = cols;
+        state.height = rows;
+    }
+
+    std::size_t GraphicsContext::CreateTextSurface(int64_t cols, int64_t rows) {
+        const std::size_t index = AcquireImageSlot();
+        CreateTextSurfaceAt(index, cols, rows);
+        return index;
+    }
+
+    void GraphicsContext::CreateScreenPagesForMode(int32_t mode) {
+        int64_t w = 0;
+        int64_t h = 0;
+        int32_t bpp = 32;
+        if (mode == 0) {
+            w = 80;
+            h = 25;
+            bpp = 0;
+        } else {
+            if (!GetModeDimensions(mode, w, h)) {
+                w = 640;
+                h = 480;
+            }
+            bpp = (mode == 256) ? 256 : 32;
+        }
+
+        const int32_t pageCount = GetModePageCount(mode);
+        m_pages.assign(pageCount, -1);
+
+        for (int32_t i = 0; i < pageCount; ++i) {
+            const std::size_t index = (mode == 0) ? CreateTextSurface(w, h) : NewImage(w, h, bpp);
+            m_pages[static_cast<std::size_t>(i)] = static_cast<int64_t>(index);
+            m_imageStates[index].isScreenPage = true;
+        }
+    }
+
+    void GraphicsContext::Screen(int32_t mode, int32_t activePage, int32_t visualPage, int32_t passed) {
+        if (Error::IsPending()) {
+            return;
+        }
+
+        if (!MainLoop::IsMainThread()) {
+            MainLoop::RunOnMainThread([=, this]() { Screen(mode, activePage, visualPage, passed); });
+            return;
+        }
+
+        if (Console::IsConsoleOnly()) {
+            // SCREEN 0 is the default text console; any other mode is illegal
+            // when only the terminal is available.
+            if (mode == 0) {
+                return;
+            }
+            Error::Raise();
+            return;
+        }
+
+        const bool modePassed = (passed & 1) != 0;
+        const bool activePassed = (passed & 4) != 0;
+        const bool visualPassed = (passed & 8) != 0;
+
+        if (modePassed && !m_active.load()) {
+            Init();
+        }
+
+        if (!m_active.load() && (activePassed || visualPassed)) {
+            Error::Raise();
+            return;
+        }
+
+        if (modePassed) {
+            if (mode == 0) {
+                FreeScreenPages();
+                m_screenMode = 0;
+                m_keepPage0 = false;
+                CreateScreenPagesForMode(0);
+                const std::size_t index0 = static_cast<std::size_t>(m_pages[0]);
+                const ImageState &state = m_imageStates[index0];
+                SetWindowSize(static_cast<int>(state.textCols * state.fontWidth), static_cast<int>(state.textRows * state.fontHeight));
+                m_writeHandle = ImageHandleFromIndex(index0);
+                m_readHandle = m_writeHandle;
+                m_displayHandle = m_writeHandle;
+            } else if (mode > 0) {
+                FreeScreenPages();
+                m_screenMode = mode;
+                m_keepPage0 = false;
+                CreateScreenPagesForMode(mode);
+                const std::size_t index0 = static_cast<std::size_t>(m_pages[0]);
+                const int64_t w = m_imageStates[index0].width;
+                const int64_t h = m_imageStates[index0].height;
+                SetWindowSize(static_cast<int>(w), static_cast<int>(h));
+                m_writeHandle = ImageHandleFromIndex(index0);
+                m_readHandle = m_writeHandle;
+                m_displayHandle = m_writeHandle;
+            } else {
+                const int64_t handle = static_cast<int64_t>(mode);
+                if (!IsImageHandleValid(handle)) {
+                    Error::Raise(Error::Code::InvalidHandle);
+                    return;
+                }
+                FreeScreenPages();
+                m_keepPage0 = false;
+                const std::size_t index = ImageHandleToIndex(handle);
+                m_screenMode = m_imageModes[index];
+                m_pages.push_back(static_cast<int64_t>(index));
+                m_imageStates[index].isScreenPage = true;
+                int64_t w = m_images[index].width;
+                int64_t h = m_images[index].height;
+                if (m_imageModes[index] == 0) {
+                    w = m_imageStates[index].textCols * m_imageStates[index].fontWidth;
+                    h = m_imageStates[index].textRows * m_imageStates[index].fontHeight;
+                }
+                SetWindowSize(static_cast<int>(w), static_cast<int>(h));
+                const int64_t internalHandle = ImageHandleFromIndex(index);
+                m_writeHandle = internalHandle;
+                m_readHandle = internalHandle;
+                m_displayHandle = internalHandle;
+            }
+        }
+
+        if (activePassed) {
+            m_writeHandle = ResolveHandle(activePage);
+        }
+        if (visualPassed) {
+            m_displayHandle = ResolveHandle(visualPage);
+        }
+
+        if (!modePassed && (activePassed || visualPassed)) {
+            int64_t maxPage = 0;
+            if (activePassed && activePage > maxPage) {
+                maxPage = activePage;
+            }
+            if (visualPassed && visualPage > maxPage) {
+                maxPage = visualPage;
+            }
+            if (maxPage >= 0 && static_cast<std::size_t>(maxPage) >= m_pages.size()) {
+                m_pages.resize(static_cast<std::size_t>(maxPage) + 1, -1);
+            }
+            for (int64_t i = 0; i <= maxPage; ++i) {
+                if (m_pages[static_cast<std::size_t>(i)] == -1) {
+                    int64_t w = 640;
+                    int64_t h = 480;
+                    int32_t bpp = 32;
+                    if (!m_pages.empty() && m_pages[0] != -1) {
+                        const std::size_t ref = static_cast<std::size_t>(m_pages[0]);
+                        w = m_imageStates[ref].width;
+                        h = m_imageStates[ref].height;
+                        bpp = static_cast<int32_t>(m_imageModes[ref]);
+                        if (bpp == 0) {
+                            bpp = 32;
+                        }
+                    }
+                    const int64_t handle = NewImage(w, h, bpp);
+                    const std::size_t index = ImageHandleToIndex(handle);
+                    m_imageStates[index].isScreenPage = true;
+                    m_pages[static_cast<std::size_t>(i)] = static_cast<int64_t>(index);
+                }
+            }
+        }
+    }
+
+    void GraphicsContext::PCopy(int64_t src, int64_t dst) {
+        if (Error::IsPending()) {
+            return;
+        }
+
+        const std::size_t srcIndex = ImageHandleToIndex(ResolveHandle(src));
+        const std::size_t dstIndex = ImageHandleToIndex(ResolveHandle(dst));
+
+        if (srcIndex >= m_images.size() || dstIndex >= m_images.size()) {
+            Error::Raise(Error::Code::InvalidHandle);
+            return;
+        }
+
+        if (m_imageModes[srcIndex] != m_imageModes[dstIndex]) {
+            Error::Raise();
+            return;
+        }
+
+        if (m_imageModes[srcIndex] == 0) {
+            CopyTextCells(srcIndex, dstIndex);
+        } else {
+            if (m_images[srcIndex].width != m_images[dstIndex].width || m_images[srcIndex].height != m_images[dstIndex].height) {
+                Error::Raise();
+                return;
+            }
+            CopyImagePixels(srcIndex, dstIndex);
+        }
+    }
+
+    void GraphicsContext::Dest(int64_t handle) {
+        if (Error::IsPending()) {
+            return;
+        }
+        m_writeHandle = ResolveHandle(handle);
+    }
+
+    void GraphicsContext::Source(int64_t handle) {
+        if (Error::IsPending()) {
+            return;
+        }
+        m_readHandle = ResolveHandle(handle);
+    }
+
+    int64_t GraphicsContext::GetDest() const {
+        return m_writeHandle;
+    }
+
+    int64_t GraphicsContext::GetSource() const {
+        return m_readHandle;
+    }
+
+    int64_t GraphicsContext::GetDisplayHandle() const {
+        return m_displayHandle;
+    }
+
+    void GraphicsContext::SetDisplayHandle(int64_t handle) {
+        if (Error::IsPending()) {
+            return;
+        }
+        if (handle == 0 || IsImageHandleValid(handle)) {
+            m_displayHandle = handle;
+        } else {
+            Error::Raise(Error::Code::InvalidHandle);
+        }
+    }
+
+    void GraphicsContext::Present() {
+        if (!m_active.load()) {
+            return;
+        }
+
+        if (IsConsoleImage(m_displayHandle)) {
+            return;
+        }
+
+        if (!MainLoop::IsMainThread()) {
+            MainLoop::RunOnMainThread([]() { GraphicsContext::Instance().Present(); });
+            return;
+        }
+
+        if (IsTextMode(m_displayHandle)) {
+            std::lock_guard<std::mutex> lock(m_textMutex);
+            const std::size_t index = ImageHandleToIndex(m_displayHandle);
+            if (index >= m_imageStates.size()) {
+                return;
+            }
+            const ImageState &state = m_imageStates[index];
+            const Color bg = GetTextColor(state.textBg);
+            const ::Font &font = GetFont(state.fontHeight);
+            const int32_t cellW = static_cast<int32_t>(state.fontWidth);
+            const int32_t cellH = static_cast<int32_t>(state.fontHeight);
+
+            BeginDrawing();
+            ClearBackground(bg);
+
+            for (int64_t row = 0; row < state.textRows; ++row) {
+                for (int64_t col = 0; col < state.textCols; ++col) {
+                    const TextCell &cell = state.textBuffer[static_cast<std::size_t>(row * state.textCols + col)];
+                    const int32_t x = static_cast<int32_t>(col * cellW);
+                    const int32_t y = static_cast<int32_t>(row * cellH);
+
+                    if (cell.bg != state.textBg) {
+                        DrawRectangle(x, y, cellW, cellH, GetTextColor(cell.bg));
+                    }
+
+                    if (cell.ch != ' ' && cell.ch != 0) {
+                        DrawTextCodepoint(font, static_cast<int32_t>(cell.ch), Vector2{static_cast<float>(x), static_cast<float>(y)},
+                                          static_cast<float>(state.fontHeight), GetTextColor(cell.fg));
+                    }
+                }
+            }
+
+            EndDrawing();
+            m_imageStates[index].textDirty = false;
+        } else {
+            Image &img = GetImage(m_displayHandle);
+            Texture2D &tex = GetTexture(m_displayHandle);
+            if (tex.id != 0 && img.data != nullptr) {
+                UpdateTexture(tex, img.data);
+            }
+
+            BeginDrawing();
+            ClearBackground(BLACK);
+            if (tex.id != 0) {
+                DrawTextureRec(tex, {0.0f, 0.0f, static_cast<float>(tex.width), static_cast<float>(-tex.height)}, {0.0f, 0.0f}, WHITE);
+            }
+            EndDrawing();
+        }
+    }
+
+    int64_t GraphicsContext::GetWidth(int64_t handle) {
+        const std::size_t index = ImageHandleToIndex(handle);
+        if (index >= m_images.size() || (m_images[index].data == nullptr && m_imageModes[index] != 0)) {
+            return 0;
+        }
+        if (m_imageModes[index] == 0) {
+            return m_imageStates[index].textCols;
+        }
+        return static_cast<int64_t>(m_images[index].width);
+    }
+
+    int64_t GraphicsContext::GetHeight(int64_t handle) {
+        const std::size_t index = ImageHandleToIndex(handle);
+        if (index >= m_images.size() || (m_images[index].data == nullptr && m_imageModes[index] != 0)) {
+            return 0;
+        }
+        if (m_imageModes[index] == 0) {
+            return m_imageStates[index].textRows;
+        }
+        return static_cast<int64_t>(m_images[index].height);
+    }
+
+    int64_t GraphicsContext::GetPixelSize(int64_t handle) {
+        const std::size_t index = ImageHandleToIndex(handle);
+        if (index >= m_images.size() || (m_images[index].data == nullptr && m_imageModes[index] != 0)) {
+            return 0;
+        }
+        if (m_imageModes[index] == 0) {
+            return 0;
+        }
+        const Image &img = m_images[index];
+        if (img.width <= 0 || img.height <= 0) {
+            return 0;
+        }
+        const int64_t bytes =
+            static_cast<int64_t>(GetPixelDataSize(img.width, img.height, img.format)) / (static_cast<int64_t>(img.width) * static_cast<int64_t>(img.height));
+        return bytes > 0 ? bytes : 0;
+    }
+
+    bool GraphicsContext::IsTextMode(int64_t handle) const {
+        return GetMode(handle) == 0;
+    }
+
+    void GraphicsContext::Width(int64_t cols, int64_t rows) {
+        if (Error::IsPending()) {
+            return;
+        }
+        if (cols < 1 || rows < 1) {
+            Error::Raise();
+            return;
+        }
+
+        if (!MainLoop::IsMainThread()) {
+            MainLoop::RunOnMainThread([=, this]() { Width(cols, rows); });
+            return;
+        }
+
+        ImageState &state = GetImageState(m_writeHandle);
+        if (state.mode != 0) {
+            return;
+        }
+
+        {
+            std::lock_guard<std::mutex> lock(m_textMutex);
+            state.textCols = cols;
+            state.textRows = rows;
+            state.textBuffer.assign(static_cast<std::size_t>(cols * rows), TextCell{' ', state.textFg, state.textBg});
+            if (state.cursorCol > cols) {
+                state.cursorCol = cols;
+            }
+            if (state.cursorRow > rows) {
+                state.cursorRow = rows;
+            }
+            if (state.cursorCol < 1) {
+                state.cursorCol = 1;
+            }
+            if (state.cursorRow < 1) {
+                state.cursorRow = 1;
+            }
+            state.textDirty = true;
+        }
+
+        SetWindowSize(static_cast<int>(cols * state.fontWidth), static_cast<int>(rows * state.fontHeight));
+    }
+
+    void GraphicsContext::Locate(int64_t row, int64_t col, int32_t visible) {
+        if (Error::IsPending()) {
+            return;
+        }
+        ImageState &state = GetImageState(m_writeHandle);
+        if (state.mode != 0) {
+            return;
+        }
+
+        std::lock_guard<std::mutex> lock(m_textMutex);
+        if (row > 0) {
+            state.cursorRow = row;
+            if (state.cursorRow > state.textRows) {
+                state.cursorRow = state.textRows;
+            }
+            if (state.cursorRow < 1) {
+                state.cursorRow = 1;
+            }
+        }
+        if (col > 0) {
+            state.cursorCol = col;
+            if (state.cursorCol > state.textCols) {
+                state.cursorCol = state.textCols;
+            }
+            if (state.cursorCol < 1) {
+                state.cursorCol = 1;
+            }
+        }
+        if (visible == 0) {
+            state.cursorVisible = false;
+        } else if (visible > 0) {
+            state.cursorVisible = true;
+        }
+    }
+
+    void GraphicsContext::SetColor(int32_t fg, int32_t bg, int32_t border) {
+        (void)border;
+        if (Error::IsPending()) {
+            return;
+        }
+        ImageState &state = GetImageState(m_writeHandle);
+        std::lock_guard<std::mutex> lock(m_textMutex);
+        if (fg >= 0 && fg <= 255) {
+            state.textFg = static_cast<uint8_t>(fg & 0xF);
+        }
+        if (bg >= 0 && bg <= 255) {
+            state.textBg = static_cast<uint8_t>(bg & 0xF);
+        }
+    }
+
+    void GraphicsContext::Font(int64_t fontHeight) {
+        if (Error::IsPending()) {
+            return;
+        }
+
+        if (!MainLoop::IsMainThread()) {
+            MainLoop::RunOnMainThread([=, this]() { Font(fontHeight); });
+            return;
+        }
+
+        const int64_t newHeight = (fontHeight <= 8) ? 8 : 16;
+        if (newHeight == m_fontHeight) {
+            return;
+        }
+        m_fontHeight = newHeight;
+        m_fontWidth = 8;
+
+        {
+            std::lock_guard<std::mutex> lock(m_textMutex);
+            for (ImageState &state : m_imageStates) {
+                if (state.mode == 0) {
+                    state.fontWidth = m_fontWidth;
+                    state.fontHeight = m_fontHeight;
+                    state.textDirty = true;
+                }
+            }
+        }
+
+        const ImageState &state = GetImageState(m_writeHandle);
+        if (state.mode == 0) {
+            SetWindowSize(static_cast<int>(state.textCols * m_fontWidth), static_cast<int>(state.textRows * m_fontHeight));
+        }
+    }
+
+    void GraphicsContext::PrintString(const char *text, bool newline) {
+        if (!text || Error::IsPending()) {
+            return;
+        }
+
+        ImageState &state = GetImageState(m_writeHandle);
+        if (state.mode != 0) {
+            return;
+        }
+
+        std::lock_guard<std::mutex> lock(m_textMutex);
+        for (const char *p = text; *p != '\0'; ++p) {
+            const unsigned char ch = static_cast<unsigned char>(*p);
+            if (ch == '\n') {
+                state.cursorCol = 1;
+                state.cursorRow++;
+                if (state.cursorRow > state.textRows) {
+                    ScrollTextBuffer(state.textBuffer, state.textCols, state.textRows, state.textFg, state.textBg);
+                    state.cursorRow = state.textRows;
+                }
+            } else if (ch == '\r') {
+                continue;
+            } else {
+                if (state.cursorRow > state.textRows) {
+                    ScrollTextBuffer(state.textBuffer, state.textCols, state.textRows, state.textFg, state.textBg);
+                    state.cursorRow = state.textRows;
+                }
+                if (state.cursorCol > state.textCols) {
+                    state.cursorCol = 1;
+                    state.cursorRow++;
+                    if (state.cursorRow > state.textRows) {
+                        ScrollTextBuffer(state.textBuffer, state.textCols, state.textRows, state.textFg, state.textBg);
+                        state.cursorRow = state.textRows;
+                    }
+                }
+
+                const int64_t index = (state.cursorRow - 1) * state.textCols + (state.cursorCol - 1);
+                state.textBuffer[static_cast<std::size_t>(index)] = TextCell{ch, state.textFg, state.textBg};
+                state.cursorCol++;
+            }
+        }
+
+        if (newline) {
+            state.cursorCol = 1;
+            state.cursorRow++;
+            if (state.cursorRow > state.textRows) {
+                ScrollTextBuffer(state.textBuffer, state.textCols, state.textRows, state.textFg, state.textBg);
+                state.cursorRow = state.textRows;
+            }
+        }
+
+        state.textDirty = true;
+    }
+
+    void GraphicsContext::PrintStringAt(int64_t col, int64_t row, const char *text) {
+        if (!text || Error::IsPending()) {
+            return;
+        }
+
+        ImageState &state = GetImageState(m_writeHandle);
+        if (state.mode != 0) {
+            return;
+        }
+
+        std::lock_guard<std::mutex> lock(m_textMutex);
+        int64_t currentRow = row;
+        int64_t currentCol = col;
+
+        for (const char *p = text; *p != '\0'; ++p) {
+            const unsigned char ch = static_cast<unsigned char>(*p);
+            if (ch == '\n') {
+                currentRow++;
+                currentCol = col;
+                continue;
+            }
+            if (ch == '\r') {
+                continue;
+            }
+            if (currentRow < 1 || currentRow > state.textRows || currentCol < 1 || currentCol > state.textCols) {
+                currentCol++;
+                continue;
+            }
+
+            const int64_t index = (currentRow - 1) * state.textCols + (currentCol - 1);
+            state.textBuffer[static_cast<std::size_t>(index)] = TextCell{ch, state.textFg, state.textBg};
+            currentCol++;
+        }
+
+        state.textDirty = true;
+    }
+
+    void GraphicsContext::Cls(uint32_t color, int32_t method) {
+        (void)method;
+        if (Error::IsPending()) {
+            return;
+        }
+
+        ImageState &state = GetImageState(m_writeHandle);
+        if (state.mode == 0) {
+            std::lock_guard<std::mutex> lock(m_textMutex);
+            state.textBuffer.assign(static_cast<std::size_t>(state.textCols * state.textRows), TextCell{' ', state.textFg, state.textBg});
+            state.cursorCol = 1;
+            state.cursorRow = 1;
+            state.textDirty = true;
+        } else {
+            Image &img = GetImage(m_writeHandle);
+            if (img.data != nullptr) {
+                ImageClearBackground(&img, GetQbcColor(color));
+            }
+        }
+    }
+
+    int64_t GraphicsContext::CursorCol() const {
+        const ImageState &state = GetImageState(m_writeHandle);
+        return state.cursorCol;
+    }
+
+    int64_t GraphicsContext::CursorRow() const {
+        const ImageState &state = GetImageState(m_writeHandle);
+        return state.cursorRow;
+    }
+
+    int64_t GraphicsContext::FontWidth() const {
+        const ImageState &state = GetImageState(m_writeHandle);
+        return state.fontWidth;
+    }
+
+    int64_t GraphicsContext::FontHeight() const {
+        const ImageState &state = GetImageState(m_writeHandle);
+        return state.fontHeight;
+    }
+
+    void GraphicsContext::FreeImage(int64_t handle) {
+        const std::size_t index = ImageHandleToIndex(handle);
+        if (index <= 1 || index >= m_images.size() || (m_images[index].data == nullptr && m_imageModes[index] != 0)) {
+            return;
+        }
+        if (m_imageConsole[index] != 0 || m_imageStates[index].isScreenPage) {
+            return;
+        }
+        if (m_images[index].data != nullptr) {
+            UnloadImage(m_images[index]);
+        }
+        if (index < m_textures.size() && m_textures[index].id != 0) {
+            MainLoop::RunOnMainThread([tex = m_textures[index]]() { UnloadTexture(tex); });
+        }
+        ReleaseImageSlot(index);
+    }
+
+    int64_t GraphicsContext::NewImage(int64_t w, int64_t h, int32_t bpp) {
+        if (w <= 0 || h <= 0) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
+            return 0;
+        }
+
+        // _NEWIMAGE with a bpp of 0 creates a text-mode surface.
+        if (bpp == 0) {
+            const std::size_t index = CreateTextSurface(w, h);
+            return ImageHandleFromIndex(index);
+        }
+
+        const std::size_t index = AcquireImageSlot();
+        const int32_t mode = bpp;
+
+        Image img = GenImageColor(static_cast<int>(w), static_cast<int>(h), BLACK);
+        if (img.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
+            ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+        }
+        m_images[index] = img;
+        m_textures[index] = Texture2D{};
+        m_imageModes[index] = static_cast<int64_t>(mode);
+
+        ImageState &state = m_imageStates[index];
+        state = ImageState{};
+        state.mode = mode;
+        state.width = w;
+        state.height = h;
+        return ImageHandleFromIndex(index);
+    }
+
+    int64_t GraphicsContext::NewImageFromRaylib(Image img, int64_t mode) {
+        const std::size_t index = AcquireImageSlot();
+        m_images[index] = img;
+        m_textures[index] = Texture2D{};
+        m_imageModes[index] = mode;
+
+        ImageState &state = m_imageStates[index];
+        state = ImageState{};
+        state.mode = mode;
+        state.width = img.width;
+        state.height = img.height;
+        return ImageHandleFromIndex(index);
+    }
+
+    void GraphicsContext::CopyImagePixels(std::size_t srcIndex, std::size_t dstIndex) {
+        if (srcIndex >= m_images.size() || dstIndex >= m_images.size()) {
+            return;
+        }
+        if (m_images[srcIndex].data == nullptr || m_images[dstIndex].data == nullptr) {
+            return;
+        }
+        const Image &src = m_images[srcIndex];
+        Image &dst = m_images[dstIndex];
+        const std::size_t size = static_cast<std::size_t>(GetPixelDataSize(src.width, src.height, src.format));
+        if (size > 0) {
+            std::memcpy(dst.data, src.data, size);
+        }
+        m_imageStates[dstIndex].textDirty = true;
+        if (dstIndex < m_textures.size() && m_textures[dstIndex].id != 0) {
+            MainLoop::RunOnMainThread([this, dstIndex]() {
+                if (dstIndex < m_textures.size() && m_textures[dstIndex].id != 0 && m_images[dstIndex].data != nullptr) {
+                    UpdateTexture(m_textures[dstIndex], m_images[dstIndex].data);
+                }
+            });
+        }
+    }
+
+    void GraphicsContext::CopyTextCells(std::size_t srcIndex, std::size_t dstIndex) {
+        if (srcIndex >= m_imageStates.size() || dstIndex >= m_imageStates.size()) {
+            return;
+        }
+        const ImageState &src = m_imageStates[srcIndex];
+        ImageState &dst = m_imageStates[dstIndex];
+        dst.textBuffer = src.textBuffer;
+        dst.textCols = src.textCols;
+        dst.textRows = src.textRows;
+        dst.fontWidth = src.fontWidth;
+        dst.fontHeight = src.fontHeight;
+        dst.cursorCol = src.cursorCol;
+        dst.cursorRow = src.cursorRow;
+        dst.textFg = src.textFg;
+        dst.textBg = src.textBg;
+        dst.textDirty = true;
+    }
+
+} // namespace QBC

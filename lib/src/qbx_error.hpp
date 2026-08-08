@@ -7,7 +7,7 @@
 namespace QBC {
     class Error {
       public:
-        enum Code : int16_t {
+        enum class Code : int16_t {
             NoError = 0,
             NextWithoutFor = 1,
             SyntaxError = 2,
@@ -455,15 +455,15 @@ namespace QBC {
         }
 
         [[nodiscard]] static DString GetMessage() {
-            return {GetMessage(static_cast<Code>(GetCode()))};
+            return {GetMessage(GetCode())};
         }
 
         [[nodiscard]] static int32_t GetErr() noexcept {
             return static_cast<int32_t>(Instance().err);
         }
 
-        static void SetErr(int32_t code) noexcept {
-            Instance().err = static_cast<Code>(code);
+        static void SetErr(Code code) noexcept {
+            Instance().err = code;
         }
 
         static void SetHandling(bool handling) noexcept {
@@ -489,8 +489,8 @@ namespace QBC {
             return code;
         }
 
-        static void SetPending(int32_t code) noexcept {
-            Instance().newError = static_cast<Code>(code);
+        static void SetPending(Code code) noexcept {
+            Instance().newError = code;
         }
 
         static void PushHandlerHistory(int32_t handlerId) {
@@ -524,8 +524,8 @@ namespace QBC {
         }
 
         // BASIC-language builtins.
-        static void Raise(int32_t code = static_cast<int32_t>(Code::IllegalFunctionCall)) noexcept {
-            SetCode(static_cast<Code>(code));
+        static void Raise(Code code = Code::IllegalFunctionCall) noexcept {
+            SetCode(code);
         }
 
         [[nodiscard]] static int32_t Number() noexcept {
@@ -552,8 +552,8 @@ namespace QBC {
             return GetMessage();
         }
 
-        [[nodiscard]] static DString Message(int32_t code) {
-            return {GetMessage(static_cast<Code>(code))};
+        [[nodiscard]] static DString Message(Code code) {
+            return {GetMessage(code)};
         }
 
         [[noreturn]] static void AbortUnhandled();

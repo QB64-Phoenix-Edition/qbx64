@@ -17,6 +17,10 @@ namespace QBC {
 
     namespace {
 
+        // Legacy font atlas helpers retained for compatibility.  The runtime
+        // rendering path now uses the fonts loaded by GraphicsContext, but these
+        // remain available to any code still linking against
+        // GraphicsInternal::{Load,Unload}BuiltinFonts/GetFont.
         struct BuiltinFont {
             Font font{};
             int32_t charHeight = 0;
@@ -83,37 +87,15 @@ namespace QBC {
             if (bf.font.texture.id != 0) {
                 UnloadTexture(bf.font.texture);
             }
-            if (bf.font.glyphs != nullptr) {
-                std::free(bf.font.glyphs);
-                bf.font.glyphs = nullptr;
-            }
-            if (bf.font.recs != nullptr) {
-                std::free(bf.font.recs);
-                bf.font.recs = nullptr;
-            }
+            std::free(bf.font.glyphs);
+            std::free(bf.font.recs);
+            bf.font.glyphs = nullptr;
+            bf.font.recs = nullptr;
             bf.font.glyphCount = 0;
             bf.loaded = false;
         }
 
-        Color MakeTextColor(uint32_t attr) {
-            static constexpr uint32_t palette[16] = {
-                0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xAA5500, 0xAAAAAA,
-                0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF,
-            };
-            const uint32_t argb = (attr < 16) ? palette[attr & 0xF] : attr;
-            return Color{
-                static_cast<unsigned char>((argb >> 16) & 0xFF),
-                static_cast<unsigned char>((argb >> 8) & 0xFF),
-                static_cast<unsigned char>(argb & 0xFF),
-                255,
-            };
-        }
-
     } // namespace
-
-    Color GetTextColor(uint32_t attr) {
-        return MakeTextColor(attr);
-    }
 
     namespace GraphicsInternal {
 
@@ -153,250 +135,73 @@ namespace QBC {
             return;
         }
 
-        if (!m_active.load()) {
-            Init();
-        }
-
-        if (!MainLoop::IsMainThread()) {
-            MainLoop::RunOnMainThread([mode]() { Graphics::Screen(mode); });
-            return;
-        }
-
-        if (mode == 0) {
-            m_destHandle = 0;
-            m_sourceHandle = 0;
-            m_fontWidth = 8;
-            m_fontHeight = 16;
-            m_textCols = 80;
-            m_textRows = 25;
-            m_textFg = 7;
-            m_textBg = 0;
-            m_cursorCol = 1;
-            m_cursorRow = 1;
-            m_cursorVisible = false;
-
-            GraphicsInternal::SetMode(0, 0);
-            SetWindowSize(static_cast<int>(m_textCols * m_fontWidth), static_cast<int>(m_textRows * m_fontHeight));
-
-            {
-                std::lock_guard<std::mutex> lock(m_textMutex);
-                m_textBuffer.assign(static_cast<std::size_t>(m_textCols * m_textRows), TextCell{' ', m_textFg, m_textBg});
-                m_textDirty = true;
-            }
-        } else {
-            GraphicsInternal::SetMode(0, mode);
-        }
+        Screen(mode, 0, 0, 1);
     }
 
     void Graphics::Width(int64_t cols, int64_t rows) {
-        if (!m_active.load() || cols < 1 || rows < 1) {
+        if (cols < 1 || rows < 1) {
             return;
         }
-
-        if (!MainLoop::IsMainThread()) {
-            MainLoop::RunOnMainThread([cols, rows]() { Graphics::Width(cols, rows); });
-            return;
-        }
-
-        m_textCols = cols;
-        m_textRows = rows;
-        SetWindowSize(static_cast<int>(m_textCols * m_fontWidth), static_cast<int>(m_textRows * m_fontHeight));
-
-        if (m_cursorCol > m_textCols) {
-            m_cursorCol = m_textCols;
-        }
-        if (m_cursorRow > m_textRows) {
-            m_cursorRow = m_textRows;
-        }
-        if (m_cursorCol < 1) {
-            m_cursorCol = 1;
-        }
-        if (m_cursorRow < 1) {
-            m_cursorRow = 1;
-        }
-
-        {
-            std::lock_guard<std::mutex> lock(m_textMutex);
-            m_textBuffer.assign(static_cast<std::size_t>(m_textCols * m_textRows), TextCell{' ', m_textFg, m_textBg});
-            m_textDirty = true;
-        }
+        GraphicsContext::Instance().Width(cols, rows);
     }
 
     void Graphics::Locate(int64_t row, int64_t col, int32_t visible) {
-        if (row > 0) {
-            m_cursorRow = row;
-            if (m_cursorRow > m_textRows) {
-                m_cursorRow = m_textRows;
-            }
-            if (m_cursorRow < 1) {
-                m_cursorRow = 1;
-            }
-        }
-        if (col > 0) {
-            m_cursorCol = col;
-            if (m_cursorCol > m_textCols) {
-                m_cursorCol = m_textCols;
-            }
-            if (m_cursorCol < 1) {
-                m_cursorCol = 1;
-            }
-        }
-        if (visible == 0) {
-            m_cursorVisible = false;
-        } else if (visible > 0) {
-            m_cursorVisible = true;
-        }
+        GraphicsContext::Instance().Locate(row, col, visible);
     }
 
     void Graphics::SetColor(int32_t fg, int32_t bg, int32_t border) {
         (void)border;
-        std::lock_guard<std::mutex> lock(m_textMutex);
-        if (fg >= 0 && fg <= 255) {
-            m_textFg = static_cast<uint8_t>(fg & 0xF);
-        }
-        if (bg >= 0 && bg <= 255) {
-            m_textBg = static_cast<uint8_t>(bg & 0xF);
-        }
+        GraphicsContext::Instance().SetColor(fg, bg, border);
     }
 
     void Graphics::Font(int64_t fontHeight) {
-        if (!m_active.load()) {
+        if (!GraphicsContext::Instance().IsActive()) {
             return;
         }
-
-        if (!MainLoop::IsMainThread()) {
-            MainLoop::RunOnMainThread([fontHeight]() { Graphics::Font(fontHeight); });
-            return;
-        }
-
-        const int32_t newHeight = (fontHeight <= 8) ? 8 : 16;
-        if (newHeight == m_fontHeight) {
-            return;
-        }
-        m_fontHeight = newHeight;
-        m_fontWidth = 8;
-        SetWindowSize(static_cast<int>(m_textCols * m_fontWidth), static_cast<int>(m_textRows * m_fontHeight));
+        GraphicsContext::Instance().Font(fontHeight);
     }
-
-    namespace {
-
-        void ScrollTextBuffer(std::vector<Graphics::TextCell> &buffer, int64_t cols, int64_t rows, uint8_t fg, uint8_t bg) {
-            for (int32_t row = 1; row < rows; ++row) {
-                std::copy(buffer.begin() + row * cols, buffer.begin() + (row + 1) * cols, buffer.begin() + (row - 1) * cols);
-            }
-            std::fill(buffer.begin() + (rows - 1) * cols, buffer.end(), Graphics::TextCell{' ', fg, bg});
-        }
-
-    } // namespace
 
     void Graphics::PrintString(const char *text, bool newline) {
         if (!text) {
             return;
         }
-
-        std::lock_guard<std::mutex> lock(m_textMutex);
-        for (const char *p = text; *p != '\0'; ++p) {
-            const unsigned char ch = static_cast<unsigned char>(*p);
-            if (ch == '\n') {
-                m_cursorCol = 1;
-                m_cursorRow++;
-                if (m_cursorRow > m_textRows) {
-                    ScrollTextBuffer(m_textBuffer, m_textCols, m_textRows, m_textFg, m_textBg);
-                    m_cursorRow = m_textRows;
-                }
-            } else if (ch == '\r') {
-                continue;
-            } else {
-                if (m_cursorRow > m_textRows) {
-                    ScrollTextBuffer(m_textBuffer, m_textCols, m_textRows, m_textFg, m_textBg);
-                    m_cursorRow = m_textRows;
-                }
-                if (m_cursorCol > m_textCols) {
-                    m_cursorCol = 1;
-                    m_cursorRow++;
-                    if (m_cursorRow > m_textRows) {
-                        ScrollTextBuffer(m_textBuffer, m_textCols, m_textRows, m_textFg, m_textBg);
-                        m_cursorRow = m_textRows;
-                    }
-                }
-
-                const int64_t index = (m_cursorRow - 1) * m_textCols + (m_cursorCol - 1);
-                m_textBuffer[static_cast<std::size_t>(index)] = TextCell{ch, m_textFg, m_textBg};
-                m_cursorCol++;
-            }
-        }
-
-        if (newline) {
-            m_cursorCol = 1;
-            m_cursorRow++;
-            if (m_cursorRow > m_textRows) {
-                ScrollTextBuffer(m_textBuffer, m_textCols, m_textRows, m_textFg, m_textBg);
-                m_cursorRow = m_textRows;
-            }
-        }
-
-        m_textDirty = true;
+        GraphicsContext::Instance().PrintString(text, newline);
     }
 
     void Graphics::PrintStringAt(int64_t col, int64_t row, const char *text) {
         if (!text) {
             return;
         }
-
-        std::lock_guard<std::mutex> lock(m_textMutex);
-        int64_t currentRow = row;
-        int64_t currentCol = col;
-
-        for (const char *p = text; *p != '\0'; ++p) {
-            const unsigned char ch = static_cast<unsigned char>(*p);
-            if (ch == '\n') {
-                currentRow++;
-                currentCol = col;
-                continue;
-            }
-            if (ch == '\r') {
-                continue;
-            }
-            if (currentRow < 1 || currentRow > m_textRows || currentCol < 1 || currentCol > m_textCols) {
-                currentCol++;
-                continue;
-            }
-
-            const int64_t index = (currentRow - 1) * m_textCols + (currentCol - 1);
-            m_textBuffer[static_cast<std::size_t>(index)] = TextCell{ch, m_textFg, m_textBg};
-            currentCol++;
-        }
-
-        m_textDirty = true;
+        GraphicsContext::Instance().PrintStringAt(col, row, text);
     }
 
     int64_t Graphics::CursorCol() {
-        return m_cursorCol;
+        return GraphicsContext::Instance().CursorCol();
     }
 
     int64_t Graphics::CursorRow() {
-        return m_cursorRow;
+        return GraphicsContext::Instance().CursorRow();
     }
 
     int64_t Graphics::FontWidth() {
-        return m_fontWidth;
+        return GraphicsContext::Instance().FontWidth();
     }
 
     int64_t Graphics::FontHeight() {
-        return m_fontHeight;
+        return GraphicsContext::Instance().FontHeight();
     }
 
     bool Graphics::IsTextMode(int64_t handle) {
         if (handle == -1) {
             handle = m_destHandle;
         }
-        return GraphicsInternal::GetMode(handle) == 0;
+        return GraphicsContext::Instance().IsTextMode(handle);
     }
 
     void Graphics::ShowWindow() {
-        if (!m_active.load()) {
-            m_initiallyHidden = false;
-            m_suppressAutoCreate.store(false);
+        if (!GraphicsContext::Instance().IsActive()) {
+            SetInitiallyHidden(false);
+            SetSuppressAutoCreate(false);
             Init();
             return;
         }
@@ -408,12 +213,8 @@ namespace QBC {
     }
 
     void Graphics::HideWindow() {
-        if (!m_active.load()) {
-            m_initiallyHidden = true;
-            if (m_suppressAutoCreate.load()) {
-                return;
-            }
-            Init();
+        if (!GraphicsContext::Instance().IsActive()) {
+            SetInitiallyHidden(true);
             return;
         }
         if (MainLoop::IsMainThread()) {
@@ -424,12 +225,9 @@ namespace QBC {
     }
 
     void Graphics::SetResizable(bool enabled) {
-        if (enabled) {
-            m_resizable = true;
-        } else {
-            m_resizable = false;
-        }
-        if (!m_active.load()) {
+        m_resizable = enabled;
+        GraphicsContext::Instance().SetResizable(enabled);
+        if (!GraphicsContext::Instance().IsActive()) {
             return;
         }
         if (MainLoop::IsMainThread()) {

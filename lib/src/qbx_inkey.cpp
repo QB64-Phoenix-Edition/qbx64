@@ -8,14 +8,11 @@ namespace QBC {
     namespace Input {
 
         DString Inkey() {
-            if (Console::IsActive()) {
-                const int32_t codepoint = Console::ReadChar();
-                if (codepoint > 0 && codepoint <= 127) {
-                    return DString(std::string(1, static_cast<char>(codepoint)));
-                }
-                return DString("");
+            int32_t codepoint = Console::ReadChar();
+            if (codepoint > 0 && codepoint <= 127) {
+                return DString(std::string(1, static_cast<char>(codepoint)));
             }
-            const int32_t codepoint = InputState::CharPressed();
+            codepoint = InputState::CharPressed();
             if (codepoint > 0 && codepoint <= 127) {
                 return DString(std::string(1, static_cast<char>(codepoint)));
             }

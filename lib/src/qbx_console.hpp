@@ -209,6 +209,8 @@ namespace QBC {
         static std::string s_inputBuffer;
         static bool s_inputClosed;
 
+        static bool ShouldUseTerminal();
+
         static void FeedInput(char c);
     };
 

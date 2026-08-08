@@ -1,11 +1,10 @@
 #include "qbx_graphics.hpp"
-#include "qbx_graphics_internal.hpp"
+#include "qbx_graphics_context.hpp"
 
 #include "../raylib/include/raylib.h"
 
 #include <cstdint>
 #include <cstring>
-#include <utility>
 
 namespace QBC {
 
@@ -32,11 +31,16 @@ namespace QBC {
             }
         }
 
-        const std::size_t index = GraphicsInternal::AcquireImageSlot();
-        GraphicsInternal::g_images[index] = img;
-        GraphicsInternal::g_imageModes[index] = static_cast<int64_t>(mode == 0 ? 32 : mode);
-        GraphicsInternal::g_textures[index] = Texture2D{};
-        return GraphicsInternal::ImageHandleFromIndex(index);
+        const int64_t imageMode = (mode == 0) ? 32 : static_cast<int64_t>(mode);
+        GraphicsContext &gc = GraphicsContext::Instance();
+        const int64_t handle = gc.NewImageFromRaylib(img, imageMode);
+        if (m_destHandle == 0) {
+            m_destHandle = gc.GetDest();
+        }
+        if (m_sourceHandle == 0) {
+            m_sourceHandle = gc.GetSource();
+        }
+        return handle;
     }
 
 } // namespace QBC

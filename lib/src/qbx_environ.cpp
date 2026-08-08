@@ -22,14 +22,14 @@ namespace QBC {
                 sep = expr.find(' ');
             }
             if (sep == std::string::npos) {
-                Error::Raise(static_cast<int32_t>(Error::IllegalFunctionCall));
+                Error::Raise(Error::Code::IllegalFunctionCall);
                 return;
             }
 
             std::string name = expr.substr(0, sep);
             std::string value = expr.substr(sep + 1);
             if (name.empty()) {
-                Error::Raise(static_cast<int32_t>(Error::IllegalFunctionCall));
+                Error::Raise(Error::Code::IllegalFunctionCall);
                 return;
             }
 

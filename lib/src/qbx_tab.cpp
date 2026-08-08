@@ -13,6 +13,38 @@ namespace QBC {
         }
         constexpr int64_t ColumnWidth = 14;
 
+        if (ShouldUseTerminal()) {
+            int64_t currentCol = textCursorCol;
+            int64_t xsize = Width();
+            int64_t targetCol = 0;
+            if (column < 0) {
+                targetCol = ((currentCol / ColumnWidth) + 1) * ColumnWidth;
+            } else {
+                targetCol = column - 1;
+                if (targetCol < 0) {
+                    targetCol = 0;
+                }
+                if (xsize > 0) {
+                    targetCol %= xsize;
+                }
+                if (targetCol < currentCol) {
+                    TerminalWrite("\n");
+                    textCursorCol = 0;
+                    currentCol = 0;
+                    targetCol = 0;
+                }
+            }
+
+            if (targetCol > currentCol) {
+                const int64_t spaces = targetCol - currentCol;
+                std::string pad(static_cast<std::size_t>(spaces), ' ');
+                TerminalWrite(pad);
+                textCursorCol += spaces;
+            }
+            TerminalFlush();
+            return;
+        }
+
         if (Graphics::IsActive() && Graphics::IsTextMode()) {
             const int64_t xsize = Width();
             if (xsize <= 0) {
@@ -74,38 +106,6 @@ namespace QBC {
                 }
             }
             textCursorX = targetCol * CellWidth;
-            return;
-        }
-
-        if (IsTerminal()) {
-            int64_t currentCol = textCursorCol;
-            int64_t xsize = Width();
-            int64_t targetCol = 0;
-            if (column < 0) {
-                targetCol = ((currentCol / ColumnWidth) + 1) * ColumnWidth;
-            } else {
-                targetCol = column - 1;
-                if (targetCol < 0) {
-                    targetCol = 0;
-                }
-                if (xsize > 0) {
-                    targetCol %= xsize;
-                }
-                if (targetCol < currentCol) {
-                    TerminalWrite("\n");
-                    textCursorCol = 0;
-                    currentCol = 0;
-                    targetCol = 0;
-                }
-            }
-
-            if (targetCol > currentCol) {
-                const int64_t spaces = targetCol - currentCol;
-                std::string pad(static_cast<std::size_t>(spaces), ' ');
-                TerminalWrite(pad);
-                textCursorCol += spaces;
-            }
-            TerminalFlush();
             return;
         }
 

@@ -2,7 +2,51 @@
 
 Short-term context and actionable items for the QBX64 project. This file is updated whenever a major analysis or planning pass is done.
 
-Last updated: 2026-08-07 (DEF FN support)
+Last updated: 2026-08-12 (QBC::Error::Code typed as enum class)
+
+## 2026-08-12 session — `QBC::Error::Code` enum class + no-magic-number hygiene
+
+- Converted `QBC::Error::Code` from an unscoped `enum` to `enum class Code : int16_t`.
+- Updated all internal call sites to use the typed enumerator names:
+  - `Error::Raise(5)` → `Error::Raise(Error::Code::IllegalFunctionCall)`.
+  - `Error::SetPending(static_cast<int32_t>(Error::SubscriptOutOfRange))` → `Error::SetPending(Error::Code::SubscriptOutOfRange)`.
+  - `Error::Raise(Error::IllegalFunctionCall)` → `Error::Raise(Error::Code::IllegalFunctionCall)`.
+  - `Error::Message(int32_t)` removed in favour of `Error::Message(Code)`; compiler now emits `Message(static_cast<QBC::Error::Code>(...))` for `_ERRORMESSAGE$`.
+- `Raise()`, `SetPending()`, and `SetErr()` now take `Code`; `ConsumePending()` still returns `int32_t` and is cast at the boundary where generated error-handling code uses it.
+- Added a "No magic numbers" convention to `AGENTS.md` and updated generated/runtime code to avoid passing raw error numbers.
+- Build & targeted tests still pass (`make runtime`, `make compiler`, `make all`; `colors`, `console`, `screen`, `paint`, `image/test`).
+
+## 2026-08-12 session — image handle / _DEST/_SOURCE documented-semantics alignment
+
+- Clarified the target semantics with the maintainer: **valid image handles are negative values less than `-1`; `-1` is an invalid handle; `0` and positive values are also invalid as returned handles**, but `0`/positive may be used as `SCREEN` page-number arguments.  QBX64 does not need to mirror QB64-PE's internal index layout, only this documented behavior.
+- Simplified `GraphicsContext` handle mapping:
+  - `ImageHandleFromIndex(i)` returns `-(i + 2)`.  Internal index `0` is handle `-2`, index `1` is `-3`, and so on.  Every valid handle is `< -1`.
+  - `ImageHandleToIndex` resolves `0` and positive values as page-number aliases (`0` -> current screen page 0 or, in console-only mode, the console image), and negative handles `< -1` directly as `-(handle + 2)`.
+- Replaced `EnsureDefaultScreenPages()` (which pre-allocated eight QB64-PE-style text pages and reserved slots 0/1) with `EnsureDefaultScreenPage()`.  Only one default `SCREEN 0` page is created on demand; additional pages are cloned lazily by `GetPageIndex()`.
+- `InitializeConsoleImage()` now acquires the next free image slot instead of a fixed post-reserved slot.  For `$CONSOLE:ONLY` it is the first slot (`-2`); for `$CONSOLE`/non-console it is created before the default screen page.
+- `Console::ShouldUseTerminal()` and the `PRINT`/`CLS`/`COLOR`/`WIDTH`/`LOCATE` routing continue to key off the write destination (`Graphics::GetDest()`) instead of `Graphics::IsActive()`.
+- Updated test expectations to match the new scheme:
+  - `colors/color_with_dest.output`: `_DEST` is `-2` in `$CONSOLE:ONLY`.
+  - `screen/screen_page.output`: `_DEST _CONSOLE` = `-2`, `_SOURCE` (page 0) = `-3`, `_DEST 1` = `-4`.
+  - `image/test.output`: first `_LOADIMAGE` after console/screen = `-4  48  72`.
+- Build & targeted tests:
+  - `make runtime`, `make compiler`, `make ide`/`make all` pass with no warnings.
+  - `tests/compile_tests/colors` passes.
+  - `tests/compile_tests/screen/screen_page` passes.
+  - `tests/compile_tests/console` passes.
+  - `tests/compile_tests/image/test.bas` passes (`-4  48  72`).
+  - `tests/compile_tests/paint` passes.
+- Remaining, unrelated failures in `make test`: `image/pcx_test`, `image/webp_test` (Raylib `LoadImage` does not support PCX/WebP), `cast/cast_test` (compile error), `iif/iif_test` (string formatting), `offset/offset_test` and `arrays/46_Mem_Parent` (`_MEM` fixed-array size/layout), and the formatter/qbasic legacy suites.  None are regressions from this handle-mapping change.
+
+## 2026-08-12 session — screen pages and PCOPY foundation
+
+- Confirmed QB64-PE supports effectively unlimited pages: `validatepage()` in `og/qb64pe/internal/c/libqb.cpp` grows the `page[]` array and clones page 0 on demand; the image pool (`img[]`) also grows in `IMG_BUFFERSIZE` chunks.
+- Added `passedMask` to `CallStmt` AST and a dedicated `ParseScreen()` parser for `SCREEN [mode] [, [color] [, [active] [, [visual]]]]` optional arguments.
+- Updated `code_generator.hpp` `GenCallStmt` to emit `QBC::Graphics::Screen(mode, active, visual, passed)` and `QBC::Graphics::PCopy(src, dst)`.
+- Created `lib/src/qbx_graphics_context.hpp` / `.cpp` as the C++20 singleton that will own all graphics/image/page state (replacing the scattered `Graphics` static members and `GraphicsInternal` global vectors).
+- Added runtime stubs for the new `Graphics::Screen` overload and `Graphics::PCopy` in `lib/src/qbx_textmode.cpp` so existing `SCREEN mode` programs still compile.
+- Verified `make compiler`, `make runtime`, and `make all` still pass.
+- Remaining: migrate `Graphics` static state into `GraphicsContext`, implement `validatepage`/`page[]` semantics, `PCopy`, per-image text buffers, and `Present` rendering the display page.
 
 ## 2026-08-07 session — DEF FN support
 
@@ -226,7 +270,7 @@ This session reorganized the QBX64 runtime into small, focused `.cpp` modules. T
 - `lib/src/qbx_string.cpp`: now only holds the `DString` core (constructors, operators, comparisons, length/data, operator+).
 - `lib/src/qbx_left.cpp`, `qbx_right.cpp`, `qbx_mid.cpp`, `qbx_trim.cpp`, `qbx_case.cpp`, `qbx_chr.cpp`, `qbx_asc.cpp`, `qbx_hex.cpp`, `qbx_str.cpp`, `qbx_val.cpp`, `qbx_instr.cpp`, `qbx_space.cpp`, `qbx_strcmp.cpp`: per string builtin implementations.
 - `lib/src/qbx_array.hpp` / `qbx_system.hpp`: moved legacy helper declarations out of inline code. `QBC::Array::BoundsCheck` is defined in `qbx_array_check.cpp`; `QBC::System::GetEnv`/`SetEnv` are defined in `qbx_environ.cpp`. Legacy `makefit()` and `qbs_cleanup()` helpers were removed.
-- `lib/src/qbx_environ.cpp`: `QBC::System::SetEnv` now validates the `ENVIRON` argument: it raises `QBC::Error::IllegalFunctionCall` when there is no `=` or space separator, and unsets the variable when the value is empty.
+- `lib/src/qbx_environ.cpp`: `QBC::System::SetEnv` now validates the `ENVIRON` argument: it raises `QBC::Error::Code::IllegalFunctionCall` when there is no `=` or space separator, and unsets the variable when the value is empty.
 - `lib/src/qbx_kill.cpp`, `qbx_freefile.cpp`: `QBC::FileSystem` helpers (`Delete` with wildcards, `FreeFile`). `QBC::System` helpers live in `qbx_startdir.cpp` and `qbx_environ.cpp`.
 - `lib/src/qbx_graphics.cpp`: now only owns `Graphics` static members, `Init()`, `Cleanup()`, `IsActive()`, and the `GraphicsInternal` state.
 - `lib/src/qbx_graphics_internal.hpp`: exposes graphics internal state to per-method `.cpp` files without leaking Raylib into `qbx_graphics.hpp`.
@@ -308,31 +352,24 @@ This session reorganized the QBX64 runtime into small, focused `.cpp` modules. T
   - `_MEMPUT` and `_MEMFILL` array/scalar sources use `const auto&` so rvalue expressions (`i + 1`) compile.
 - `lib/src/qbx64.hpp`: added `<span>` include for generated `std::span` usage.
 
-## Console / Graphics Window Redirection (new requirement)
+## Console / Graphics Window Redirection (implemented)
 
-QB64-PE's `$CONSOLE`, `$CONSOLE:ONLY`, `_DEST _CONSOLE`, `_CONSOLE ON/OFF`, and `_SCREENHIDE`/`_SCREENSHOW` semantics must be supported by the runtime. Affected statements/functions include `PRINT`, `INPUT`, `LINE INPUT`, `INKEY$`, `_PRINTSTRING`, `LOCATE`, `CLS`, `WIDTH`, `HEIGHT`, and any graphics statement that requires a graphics surface (`PSET`, `LINE`, `CIRCLE`, `PAINT`, `POINT`, `_PUTIMAGE`, etc.).
+QB64-PE's `$CONSOLE`, `$CONSOLE:ONLY`, `_DEST _CONSOLE`, `_CONSOLE ON/OFF`, and `_SCREENHIDE`/`_SCREENSHOW` semantics are now supported by the runtime for text output/input. Affected statements/functions include `PRINT`, `INPUT`, `LINE INPUT`, `INKEY$`, `_PRINTSTRING`, `LOCATE`, `CLS`, `WIDTH`, `HEIGHT`, and any graphics statement that requires a graphics surface (`PSET`, `LINE`, `CIRCLE`, `PAINT`, `POINT`, `_PUTIMAGE`, etc.).
 
-Observed behavior (from `og/qb64pe/internal/help`):
+Observed behavior (from `og/qb64pe/internal/help` and `og/qb64pe/internal/c/libqb.cpp`):
 
-- `$CONSOLE` creates a console window that can be shown/hidden with `_CONSOLE ON`/`OFF`.
-- `$CONSOLE:ONLY` bypasses the graphics window entirely; the program runs text-only. Any statement/function that absolutely requires the graphics window should raise `Error 5` (`Illegal function call`).
-- `SCREEN` in a `$CONSOLE` program may still create a graphics surface; `_DEST _CONSOLE` routes `PRINT`/`INPUT` and related text output to the console window.
-- `_DEST 0` refers to the current program screen (or the default render target).
+- `$CONSOLE` creates a console window. The default `PRINT`/`_DEST` target is still the program screen (handle `0`); `_DEST _CONSOLE` routes text output to the console.
+- `$CONSOLE:ONLY` bypasses the graphics window entirely; the program runs text-only. `PRINT` goes to the console by default because there is no graphics surface.
+- `_CONSOLE` is a real image handle (a dummy text-mode `img_struct` with the `console` flag set), not a pseudo-constant.
+- Image handles: `0` is screen page 0, `_CONSOLE` is `-10`, and user `_NEWIMAGE`/`_LOADIMAGE` handles are `-11`, `-12`, ... (matching the libqb `-index - 10` encoding). Positive values are screen page numbers or, for backward compatibility, raw internal indices.
 
-Current QBX64 runtime gaps:
+Implementation notes:
 
-- `QBC::Console` has no console-vs-graphics mode state; `Console::Print` simply checks `Graphics::IsActive()` and either renders text into the Raylib window or writes to `std::cout`.
-- `QBC::Graphics::Dest()` only stores an integer handle and has no concept of the `_CONSOLE` pseudo-handle.
-- `INKEY$` and `_PRINTSTRING` are not yet implemented in the runtime (though `INKEY$` is wired in codegen to `QBC::Input::Inkey()`).
-- The preprocessor recognizes `$CONSOLE`/`$CONSOLE:ONLY` and sets `_CONSOLE_` (1 / 2), but this value is not passed to the generated program or runtime.
-
-Design notes:
-
-- Add an explicit `ConsoleMode` enum/state to the runtime: `NoConsole` (no console window), `Console` (console window plus graphics window), `ConsoleOnly` (console window only, no graphics).
-- Extend `Graphics::Dest()` / `Graphics::GetDest()` to accept and report a `_CONSOLE` pseudo-handle.
-- Route `PRINT`, `INPUT`, `LINE INPUT`, `INKEY$`, `CLS`, `LOCATE`, `WIDTH`, `HEIGHT` through a `PrintTarget`/input target abstraction, similar to `og/qbc/macro/consolestream.hh`, so the same code can write to either the console `std::cout`/`std::cin` or the Raylib text surface depending on the active `_DEST` and `$CONSOLE` mode.
-- Use `og/qbc/doc/Consoles.txt` and `og/qbc/macro/*.hh` as design references but rewrite cleanly; do not copy verbatim.
-- Verify all new behavior against `og/qb64pe/qb64pe -x -w` before changing compiler/runtime semantics.
+- `Console::Initialize` creates a dummy text-mode image for the console via `Graphics::InitializeConsoleImage()` and stores it as the `_CONSOLE` handle.
+- `Console::ShouldUseTerminal()` decides whether `PRINT`/`COLOR`/`CLS`/`LOCATE`/`WIDTH`/`HEIGHT`/`TAB`/`SPC` go to the terminal: `$CONSOLE:ONLY`, no active graphics surface, or `_DEST _CONSOLE`.
+- `Graphics` handle mapping now matches libqb: `0` -> current screen page 0, `-10` -> console image, negative values `< -10` -> `-index - 10` user images, and positive values are screen page numbers (with a raw-index fallback).
+- `INKEY$` tries the console input buffer first, then falls back to the graphics window input queue.
+- `_CONSOLE` in generated code calls `QBC::Graphics::ConsoleImageHandle()` so it is a runtime value, not a compile-time constant.
 
 ## Test Results
 
@@ -355,10 +392,13 @@ Design notes:
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc rotations`: PASS.
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc colors`: PASS (both `colors/test` and `colors/color_with_dest`).
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc builtin_constants`: PASS.
+- `./tests/assert.sh ./tests/compile_tests.sh ./qbc image`: PASS (`image/test` and `console_only/image`/`console_only/screenimage`); `pcx_test`/`svg_test`/`curico_test`/`webp_test` still fail because the bundled Raylib build does not support those formats.
+- `./tests/assert.sh ./tests/compile_tests.sh ./qbc screen`: PASS (`screen/screen_page` regression test added).
+- `./tests/assert.sh ./tests/compile_tests.sh ./qbc console`: PASS.
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc basic`: fails on 4 pre-existing BYREF/REDIM semantic error-detection tests.
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc const`: fails on `const/math_funcs` `_RGB`/`_RGBA` palette-mode values.
 - `./tests/assert.sh ./tests/compile_tests.sh ./qbc arrays`: 5 pre-existing `_MEM` size/output failures.
-- Full `make test`: still fails broadly due to pre-existing coverage gaps; targeted `rotations`/`colors`/`builtin_constants` now pass.
+- Full `make test`: still fails broadly due to pre-existing coverage gaps; targeted `rotations`/`colors`/`builtin_constants`/`image`/`screen`/`console`/`paint` now pass.
 
 ## Active Issues
 
@@ -375,11 +415,11 @@ Design notes:
   - `usersubs.bas`: duplicate definition of `RGBval!` due to `DEFSNG`/`COMMON SHARED` and suffix interaction.
   - Graphics/file statement coverage and `GET`/`PUT` file syntax still missing for many programs.
 - **`formatter_tests`**: the formatter is a passthrough; 1/19 formatter tests currently pass.
-- **`$CONSOLE` / `$CONSOLE:ONLY` / `_DEST _CONSOLE` redirection**: runtime has no console/graphics target abstraction. `PRINT`/`INPUT`/`INKEY$`/`LOCATE`/`CLS`/`WIDTH`/`HEIGHT`/`_PRINTSTRING` do not honor `$CONSOLE` or `_DEST _CONSOLE`, and graphics statements do not raise `Error 5` under `$CONSOLE:ONLY`. See the "Console / Graphics Window Redirection" section above.
+- ~~**`$CONSOLE` / `$CONSOLE:ONLY` / `_DEST _CONSOLE` redirection**: runtime has no console/graphics target abstraction. `PRINT`/`INPUT`/`INKEY$`/`LOCATE`/`CLS`/`WIDTH`/`HEIGHT`/`_PRINTSTRING` do not honor `$CONSOLE` or `_DEST _CONSOLE`, and graphics statements do not raise `Error 5` under `$CONSOLE:ONLY`. See the "Console / Graphics Window Redirection" section above.~~ — implemented. `Console::ShouldUseTerminal()` routes text output to the terminal when `_DEST` is the console image, `$CONSOLE:ONLY` is active, or no graphics surface is active. `_CONSOLE` is now a real image handle generated at runtime, matching libqb.
 
 ### Medium-Term Targets
 
-1. Implement console/graphics window redirection: `$CONSOLE`, `$CONSOLE:ONLY`, `_CONSOLE ON/OFF`, `_DEST _CONSOLE`, `_SCREENHIDE`/`_SCREENSHOW`, and route `PRINT`/`INPUT`/`INKEY$`/`LOCATE`/`CLS`/`WIDTH`/`HEIGHT`/`_PRINTSTRING` through a target abstraction.
+1. ~~Implement console/graphics window redirection: `$CONSOLE`, `$CONSOLE:ONLY`, `_CONSOLE ON/OFF`, `_DEST _CONSOLE`, `_SCREENHIDE`/`_SCREENSHOW`, and route `PRINT`/`INPUT`/`INKEY$`/`LOCATE`/`CLS`/`WIDTH`/`HEIGHT`/`_PRINTSTRING` through a target abstraction.~~ — done.
 2. Implement graphics-statement parsing and code generation (`LINE`, `CIRCLE`, `PAINT`, `DRAW`, `GET`, `PUT`).
 3. Port remaining `og/qbc/language/*.hh` snippets to `lib/src/` as needed.
 4. Salvage `og/qbc/lib/zopfli/` for `_DEFLATE` / `_INFLATE` support.

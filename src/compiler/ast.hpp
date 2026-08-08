@@ -465,6 +465,7 @@ namespace QBC {
     struct CallStmt final : Stmt {
         std::string name;
         std::vector<ExprPtr> args;
+        uint32_t passedMask = 0; // bitmask for statements with optional arguments (e.g. SCREEN)
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "CallStmt";

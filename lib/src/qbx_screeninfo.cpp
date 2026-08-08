@@ -1,5 +1,6 @@
 #include "qbx_error.hpp"
 #include "qbx_graphics.hpp"
+#include "qbx_graphics_context.hpp"
 #include "qbx_mainloop.hpp"
 
 #include "../raylib/include/raylib.h"
@@ -10,13 +11,13 @@ namespace QBC {
 
     int64_t Graphics::ScreenExists() {
         EnsureInit();
-        return m_active.load() ? -1 : 0;
+        return Graphics::IsActive() ? -1 : 0;
     }
 
     int64_t Graphics::ScreenX() {
         EnsureInit();
-        if (!m_active.load()) {
-            Error::Raise(Error::IllegalFunctionCall);
+        if (!Graphics::IsActive()) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
             return 0;
         }
         return static_cast<int64_t>(GetWindowPosition().x);
@@ -24,8 +25,8 @@ namespace QBC {
 
     int64_t Graphics::ScreenY() {
         EnsureInit();
-        if (!m_active.load()) {
-            Error::Raise(Error::IllegalFunctionCall);
+        if (!Graphics::IsActive()) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
             return 0;
         }
         return static_cast<int64_t>(GetWindowPosition().y);
@@ -33,7 +34,7 @@ namespace QBC {
 
     int64_t Graphics::WindowHandle() {
         EnsureInit();
-        if (!m_active.load()) {
+        if (!Graphics::IsActive()) {
             return 0;
         }
         void *handle = GetWindowHandle();
@@ -45,7 +46,7 @@ namespace QBC {
 
     int64_t Graphics::DesktopWidth() {
         EnsureInit();
-        if (m_active.load()) {
+        if (Graphics::IsActive()) {
             int64_t width = static_cast<int64_t>(GetMonitorWidth(0));
             if (width > 0) {
                 return width;
@@ -56,7 +57,7 @@ namespace QBC {
 
     int64_t Graphics::DesktopHeight() {
         EnsureInit();
-        if (m_active.load()) {
+        if (Graphics::IsActive()) {
             int64_t height = static_cast<int64_t>(GetMonitorHeight(0));
             if (height > 0) {
                 return height;
@@ -66,7 +67,7 @@ namespace QBC {
     }
 
     int64_t Graphics::WindowHasFocus() {
-        if (!m_active.load()) {
+        if (!Graphics::IsActive()) {
             return 0;
         }
         return IsWindowFocused() ? -1 : 0;
@@ -74,27 +75,27 @@ namespace QBC {
 
     int64_t Graphics::ScreenIcon() {
         EnsureInit();
-        return m_icon;
+        return GraphicsContext::Instance().GetIcon();
     }
 
     DString Graphics::Title() {
-        return DString(m_title);
+        return DString(GraphicsContext::Instance().GetTitle());
     }
 
     void Graphics::SetTitle(const DString &title) {
-        m_title = title.Data();
-        if (!m_active.load()) {
+        GraphicsContext::Instance().SetTitle(title.Data());
+        if (!Graphics::IsActive()) {
             return;
         }
         if (MainLoop::IsMainThread()) {
-            SetWindowTitle(m_title.c_str());
+            SetWindowTitle(GraphicsContext::Instance().GetTitle().c_str());
         } else {
-            MainLoop::RunOnMainThread([title = m_title]() { SetWindowTitle(title.c_str()); });
+            MainLoop::RunOnMainThread([title = GraphicsContext::Instance().GetTitle()]() { SetWindowTitle(title.c_str()); });
         }
     }
 
     void Graphics::MouseHide() {
-        if (!m_active.load()) {
+        if (!Graphics::IsActive()) {
             return;
         }
         if (MainLoop::IsMainThread()) {
@@ -105,7 +106,7 @@ namespace QBC {
     }
 
     void Graphics::MouseShow() {
-        if (!m_active.load()) {
+        if (!Graphics::IsActive()) {
             return;
         }
         if (MainLoop::IsMainThread()) {

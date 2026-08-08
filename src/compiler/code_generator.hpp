@@ -959,14 +959,14 @@ namespace QBC {
                      EscapeCppStringLiteral(mainFile) + "\");");
             EmitLine("if (QBC::Error::GetGotoLine() == 0) { QBC::Error::AbortUnhandled(); }");
             EmitLine("QBC::Error::SetHandling(true);");
-            EmitLine("QBC::Error::SetErr(QBC::Error::ConsumePending());");
+            EmitLine("QBC::Error::SetErr(static_cast<QBC::Error::Code>(QBC::Error::ConsumePending()));");
             EmitLine("__qbc_resume_retry_stmt = " + std::to_string(stmtId) + ";");
             EmitLine("__qbc_resume_next_stmt = " + std::to_string(stmtId + 1) + ";");
             EmitLine("if (QBC::Error::GetGotoLine() == -1) {");
             {
                 IndentGuard guard2(*this);
                 EmitLine("QBC::Error::SetHandling(false);");
-                EmitLine("QBC::Error::SetErr(0);");
+                EmitLine("QBC::Error::SetErr(QBC::Error::Code::NoError);");
                 EmitLine("if (__qbc_resume_next_stmt != 0) { __qbc_resume_stmt = __qbc_resume_next_stmt; goto __qbc_resume_dispatch; }");
                 EmitLine("QBC::Error::AbortUnhandled();");
             }
@@ -985,9 +985,9 @@ namespace QBC {
                     IndentGuard guard2(*this);
                     if (errorHandlerBlocks.find(entry.first) != errorHandlerBlocks.end()) {
                         EmitLine("int32_t __qbc_resume_action = __qbc_error_handler_" + std::to_string(entry.first) + "();");
-                        EmitLine("if (__qbc_resume_action == 1) { QBC::Error::SetHandling(false); QBC::Error::SetErr(0); if "
+                        EmitLine("if (__qbc_resume_action == 1) { QBC::Error::SetHandling(false); QBC::Error::SetErr(QBC::Error::Code::NoError); if "
                                  "(__qbc_resume_next_stmt != 0) { __qbc_resume_stmt = __qbc_resume_next_stmt; goto __qbc_resume_dispatch; } }");
-                        EmitLine("if (__qbc_resume_action == 2) { QBC::Error::SetHandling(false); QBC::Error::SetErr(0); if "
+                        EmitLine("if (__qbc_resume_action == 2) { QBC::Error::SetHandling(false); QBC::Error::SetErr(QBC::Error::Code::NoError); if "
                                  "(__qbc_resume_retry_stmt != 0) { __qbc_resume_stmt = __qbc_resume_retry_stmt; goto __qbc_resume_dispatch; } }");
                         EmitLine("QBC::Error::AbortUnhandled();");
                     } else {
@@ -1606,7 +1606,7 @@ namespace QBC {
                             upperStr = std::to_string(upperVal);
                         }
                         std::string dimSize = "([&]() -> int64_t { int64_t __d = " + upperStr + " - " + lowerStr +
-                                              " + 1; if (__d < 0) { QBC::Error::Raise(QBC::Error::IllegalFunctionCall); return 0LL; } return __d; }())";
+                                              " + 1; if (__d < 0) { QBC::Error::Raise(QBC::Error::Code::IllegalFunctionCall); return 0LL; } return __d; }())";
                         if (runtimeExpr.empty()) {
                             runtimeExpr = dimSize;
                         } else {
@@ -1664,7 +1664,7 @@ namespace QBC {
                 std::string lb = dimLbExpr(d);
                 std::string ub = spec.upper ? ("static_cast<int64_t>(" + GenExpr(*spec.upper) + ")") : "0LL";
                 return "([&]() -> int64_t { int64_t __s = " + ub + " - " + lb +
-                       " + 1; if (__s < 0) { QBC::Error::Raise(QBC::Error::IllegalFunctionCall); return 0LL; } return __s; }())";
+                       " + 1; if (__s < 0) { QBC::Error::Raise(QBC::Error::Code::IllegalFunctionCall); return 0LL; } return __s; }())";
             };
             auto emitLbSzUpdates = [&](const std::string &arrVar, std::size_t ndim) {
                 for (std::size_t d = 0; d < ndim; ++d) {
@@ -3677,9 +3677,18 @@ namespace QBC {
             return;
         }
         if (upper == "SCREEN") {
-            if (!call.args.empty()) {
-                EmitLine("QBC::Graphics::Screen(static_cast<int32_t>(" + GenExpr(*call.args[0]) + "));");
-            }
+            std::string mode = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "0";
+            std::string active = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "0";
+            std::string visual = (call.args.size() > 3 && call.args[3]) ? GenExpr(*call.args[3]) : "0";
+            std::string passed = std::to_string(call.passedMask);
+            EmitLine("QBC::Graphics::Screen(static_cast<int32_t>(" + mode + "), static_cast<int32_t>(" + active + "), static_cast<int32_t>(" + visual +
+                     "), static_cast<int32_t>(" + passed + "));");
+            return;
+        }
+        if (upper == "PCOPY" && call.args.size() >= 2) {
+            std::string src = GenExpr(*call.args[0]);
+            std::string dst = GenExpr(*call.args[1]);
+            EmitLine("QBC::Graphics::PCopy(static_cast<int64_t>(" + src + "), static_cast<int64_t>(" + dst + "));");
             return;
         }
         if (upper == "ENVIRON" && !call.args.empty()) {
@@ -4332,13 +4341,13 @@ namespace QBC {
             return;
         }
 
-        EmitLine("if (!QBC::Error::IsHandling()) { QBC::Error::Raise(QBC::Error::ResumeWithoutError); }");
+        EmitLine("if (!QBC::Error::IsHandling()) { QBC::Error::Raise(QBC::Error::Code::ResumeWithoutError); }");
         EmitLine("QBC::Error::SetHandling(false);");
-        EmitLine("QBC::Error::SetErr(0);");
+        EmitLine("QBC::Error::SetErr(QBC::Error::Code::NoError);");
 
         if (res.resumeNext) {
             EmitLine("if (__qbc_resume_next_stmt != 0) { __qbc_resume_stmt = __qbc_resume_next_stmt; goto __qbc_resume_dispatch; }");
-            EmitLine("QBC::Error::Raise(QBC::Error::NoResume);");
+            EmitLine("QBC::Error::Raise(QBC::Error::Code::NoResume);");
             return;
         }
 
@@ -4348,14 +4357,14 @@ namespace QBC {
         }
 
         EmitLine("if (__qbc_resume_retry_stmt != 0) { __qbc_resume_stmt = __qbc_resume_retry_stmt; goto __qbc_resume_dispatch; }");
-        EmitLine("QBC::Error::Raise(QBC::Error::NoResume);");
+        EmitLine("QBC::Error::Raise(QBC::Error::Code::NoResume);");
     }
 
     inline void CodeGenerator::GenError(const ErrorStmt &err) {
         if (err.code) {
-            EmitLine("QBC::Error::Raise(static_cast<int32_t>(" + GenExpr(*err.code) + "));");
+            EmitLine("QBC::Error::Raise(static_cast<QBC::Error::Code>(" + GenExpr(*err.code) + "));");
         } else {
-            EmitLine("QBC::Error::Raise(QBC::Error::IllegalFunctionCall);");
+            EmitLine("QBC::Error::Raise(QBC::Error::Code::IllegalFunctionCall);");
         }
     }
 
@@ -4443,7 +4452,7 @@ namespace QBC {
             return "QBC::QBFalse";
         }
         if (upper == "_CONSOLE") {
-            return "static_cast<int32_t>(-10)";
+            return "QBC::Graphics::ConsoleImageHandle()";
         }
         if (upper == "_MOUSEINPUT") {
             return "QBC::Input::MouseInput()";
@@ -5578,7 +5587,7 @@ namespace QBC {
             if (call.args.empty()) {
                 return "QBC::Error::Message()";
             }
-            return "QBC::Error::Message(static_cast<int32_t>(" + GenExpr(*call.args[0]) + "))";
+            return "QBC::Error::Message(static_cast<QBC::Error::Code>(" + GenExpr(*call.args[0]) + "))";
         }
         if (upper == "ERR") {
             return "QBC::Error::Number()";

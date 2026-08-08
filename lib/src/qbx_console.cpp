@@ -1,5 +1,6 @@
 #include "qbx_console.hpp"
 #include "qbx_error.hpp"
+#include "qbx_graphics.hpp"
 
 #include <string>
 
@@ -34,6 +35,16 @@ namespace QBC {
             std::string pad(static_cast<std::size_t>(count), ' ');
             Print(DString(pad), false);
         }
+    }
+
+    bool Console::ShouldUseTerminal() {
+        if (IsConsoleOnly()) {
+            return true;
+        }
+        if (!IsTerminal()) {
+            return false;
+        }
+        return Graphics::IsConsoleImage(Graphics::GetDest());
     }
 
 } // namespace QBC

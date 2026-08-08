@@ -9,7 +9,7 @@
 namespace QBC {
 
     void Graphics::PrintText(const char *text, int64_t x, int64_t y, uint32_t color) {
-        if (!m_active.load() || !text)
+        if (!Graphics::IsActive() || !text)
             return;
 
         if (MainLoop::IsMainThread()) {
