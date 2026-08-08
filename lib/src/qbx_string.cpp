@@ -5,8 +5,6 @@
 
 namespace QBC {
 
-    DString::DString() : data("") {}
-
     DString::DString(const char *s) : data(s ? s : "") {}
 
     DString::DString(const char *s, int64_t len) : data(s && len > 0 ? std::string(s, static_cast<std::size_t>(len)) : "") {}
@@ -16,8 +14,6 @@ namespace QBC {
     DString::DString(const DString &other) : data(other.data) {}
 
     DString::DString(DString &&other) noexcept : data(std::move(other.data)) {}
-
-    DString::~DString() = default;
 
     DString &DString::operator=(const DString &other) {
         if (this != &other) {

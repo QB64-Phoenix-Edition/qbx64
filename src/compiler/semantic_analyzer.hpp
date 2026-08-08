@@ -2681,16 +2681,36 @@ namespace QBC {
                 }
                 return false;
             }
-            if (upper == "_ACOS" && needArgs(1))
-                return makeFloat(QBC::Math::ACos(static_cast<double>(asFloat(args[0]))));
-            if (upper == "_ASIN" && needArgs(1))
-                return makeFloat(QBC::Math::ASin(static_cast<double>(asFloat(args[0]))));
-            if (upper == "_ARCSEC" && needArgs(1))
-                return makeFloat(QBC::Math::ArcSec(static_cast<double>(asFloat(args[0]))));
+            if (upper == "_ACOS" && needArgs(1)) {
+                const double v = static_cast<double>(asFloat(args[0]));
+                if (std::fabs(v) > 1.0) {
+                    return false;
+                }
+                return makeFloat(QBC::Math::ACos(v));
+            }
+            if (upper == "_ASIN" && needArgs(1)) {
+                const double v = static_cast<double>(asFloat(args[0]));
+                if (std::fabs(v) > 1.0) {
+                    return false;
+                }
+                return makeFloat(QBC::Math::ASin(v));
+            }
+            if (upper == "_ARCSEC" && needArgs(1)) {
+                const double v = static_cast<double>(asFloat(args[0]));
+                if (std::fabs(v) < 1.0) {
+                    return false;
+                }
+                return makeFloat(QBC::Math::ArcSec(v));
+            }
             if (upper == "_ARCCOT" && needArgs(1))
                 return makeFloat(QBC::Math::ArcCot(static_cast<double>(asFloat(args[0]))));
-            if (upper == "_ARCCSC" && needArgs(1))
-                return makeFloat(QBC::Math::ArcCsc(static_cast<double>(asFloat(args[0]))));
+            if (upper == "_ARCCSC" && needArgs(1)) {
+                const double v = static_cast<double>(asFloat(args[0]));
+                if (std::fabs(v) < 1.0) {
+                    return false;
+                }
+                return makeFloat(QBC::Math::ArcCsc(v));
+            }
             if (upper == "_SECH" && needArgs(1))
                 return makeFloat(QBC::Math::Sech(static_cast<double>(asFloat(args[0]))));
             if (upper == "_CSCH" && needArgs(1))
@@ -2703,10 +2723,20 @@ namespace QBC {
                 return makeFloat(QBC::Math::Sin(static_cast<double>(asFloat(args[0]))));
             if (upper == "TAN" && needArgs(1))
                 return makeFloat(QBC::Math::Tan(static_cast<double>(asFloat(args[0]))));
-            if (upper == "LOG" && needArgs(1))
-                return makeFloat(QBC::Math::Log(static_cast<double>(asFloat(args[0]))));
-            if (upper == "EXP" && needArgs(1))
-                return makeFloat(QBC::Math::Exp(static_cast<double>(asFloat(args[0]))));
+            if (upper == "LOG" && needArgs(1)) {
+                const double v = static_cast<double>(asFloat(args[0]));
+                if (v <= 0.0) {
+                    return false;
+                }
+                return makeFloat(QBC::Math::Log(v));
+            }
+            if (upper == "EXP" && needArgs(1)) {
+                const double v = static_cast<double>(asFloat(args[0]));
+                if (v > 700.0) {
+                    return false;
+                }
+                return makeFloat(QBC::Math::Exp(v));
+            }
             if (upper == "ATN" && needArgs(1))
                 return makeFloat(QBC::Math::Atn(static_cast<double>(asFloat(args[0]))));
             if (upper == "_D2R" && needArgs(1))
@@ -2727,10 +2757,30 @@ namespace QBC {
                 return makeFloat(QBC::Math::Csc(static_cast<double>(asFloat(args[0]))));
             if (upper == "_COT" && needArgs(1))
                 return makeFloat(QBC::Math::Cot(static_cast<double>(asFloat(args[0]))));
-            if (upper == "SQR" && needArgs(1))
-                return makeFloat(QBC::Math::Sqrt(static_cast<double>(asFloat(args[0]))));
-            if (upper == "_ROOTOP" && needArgs(2))
-                return makeFloat(QBC::Math::Root(static_cast<double>(asFloat(args[0])), static_cast<double>(asFloat(args[1]))));
+            if (upper == "SQR" && needArgs(1)) {
+                const double v = static_cast<double>(asFloat(args[0]));
+                if (v < 0.0) {
+                    return false;
+                }
+                return makeFloat(QBC::Math::Sqrt(v));
+            }
+            if (upper == "_ROOTOP" && needArgs(2)) {
+                const double value = static_cast<double>(asFloat(args[0]));
+                const double degree = static_cast<double>(asFloat(args[1]));
+                if (degree == 0.0) {
+                    return false;
+                }
+                if (value == 0.0 && degree < 0.0) {
+                    return false;
+                }
+                if (value < 0.0) {
+                    long double intPart = 0.0L;
+                    if (std::modf(static_cast<long double>(degree), &intPart) != 0.0L || std::fmod(intPart, 2.0L) == 0.0L) {
+                        return false;
+                    }
+                }
+                return makeFloat(QBC::Math::Root(value, degree));
+            }
             if (upper == "ABS" && needArgs(1)) {
                 if (args[0].isFloat)
                     return makeFloat(QBC::Math::Abs(static_cast<double>(args[0].floatValue)));
@@ -2965,6 +3015,9 @@ namespace QBC {
                 if (lhs.isString || rhs.isString) {
                     return false;
                 }
+                if (asFloat(rhs) == 0.0) {
+                    return false;
+                }
                 out.isFloat = true;
                 out.floatValue = asFloat(lhs) / asFloat(rhs);
                 out.intValue = static_cast<int64_t>(out.floatValue);
@@ -2974,10 +3027,16 @@ namespace QBC {
                     return false;
                 }
                 if (lhs.isUnsigned || rhs.isUnsigned) {
+                    if (asUint(rhs) == 0) {
+                        return false;
+                    }
                     out.isUnsigned = true;
                     out.uintValue = static_cast<uint64_t>(QBC::OpIDiv(asUint(lhs), asUint(rhs)));
                     out.intValue = static_cast<int64_t>(out.uintValue);
                 } else {
+                    if (asInt(rhs) == 0) {
+                        return false;
+                    }
                     out.intValue = QBC::OpIDiv(asInt(lhs), asInt(rhs));
                 }
                 return true;
@@ -2986,10 +3045,16 @@ namespace QBC {
                     return false;
                 }
                 if (lhs.isUnsigned || rhs.isUnsigned) {
+                    if (asUint(rhs) == 0) {
+                        return false;
+                    }
                     out.isUnsigned = true;
                     out.uintValue = static_cast<uint64_t>(QBC::OpMod(asUint(lhs), asUint(rhs)));
                     out.intValue = static_cast<int64_t>(out.uintValue);
                 } else {
+                    if (asInt(rhs) == 0) {
+                        return false;
+                    }
                     out.intValue = QBC::OpMod(asInt(lhs), asInt(rhs));
                 }
                 return true;
@@ -2998,10 +3063,18 @@ namespace QBC {
                 if (lhs.isString || rhs.isString) {
                     return false;
                 }
-                long double result = QBC::OpPow(static_cast<long double>(asFloat(lhs)), static_cast<long double>(asFloat(rhs)));
+                const long double lhsF = static_cast<long double>(asFloat(lhs));
+                const long double rhsF = static_cast<long double>(asFloat(rhs));
+                if (lhsF == 0.0L && rhsF < 0.0L) {
+                    return false;
+                }
+                long double result = std::pow(lhsF, rhsF);
+                if (std::isnan(result) || std::isinf(result) || std::isinf(static_cast<double>(result))) {
+                    return false;
+                }
                 if (useFloat) {
                     out.isFloat = true;
-                    out.floatValue = result;
+                    out.floatValue = static_cast<double>(result);
                     out.intValue = static_cast<int64_t>(result);
                 } else {
                     // Integer power result

@@ -10,13 +10,14 @@ namespace QBC {
 
     class DString {
       public:
-        DString();
+        DString() : data("") {}
+
         DString(const char *s);
         DString(const char *s, int64_t len);
         DString(const std::string &s);
         DString(const DString &other);
         DString(DString &&other) noexcept;
-        ~DString();
+        ~DString() = default;
 
         DString &operator=(const DString &other);
         DString &operator=(DString &&other) noexcept;

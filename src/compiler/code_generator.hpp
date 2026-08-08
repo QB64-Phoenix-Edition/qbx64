@@ -4526,6 +4526,9 @@ namespace QBC {
         if (upper == "RND") {
             return "QBC::Math::Rnd<float>()";
         }
+        if (upper == "_PI") {
+            return "QBC::Math::Pi<double>()";
+        }
         if (upper == "_FILES" || upper == "_FILES$") {
             return "([&]() -> QBC::DString { if (__qbc_files_enum_index < __qbc_files_enum.size()) return __qbc_files_enum[__qbc_files_enum_index++]; return "
                    "QBC::DString(\"\"); }())";
@@ -4730,7 +4733,7 @@ namespace QBC {
         case TokenKind::Star:
             return "(" + lhs + " * " + rhs + ")";
         case TokenKind::Slash:
-            return "(static_cast<double>(" + lhs + ") / static_cast<double>(" + rhs + "))";
+            return "QBC::OpDiv(static_cast<double>(" + lhs + "), static_cast<double>(" + rhs + "))";
         case TokenKind::Backslash:
             return "QBC::OpIDiv(static_cast<int64_t>(" + lhs + "), static_cast<int64_t>(" + rhs + "))";
         case TokenKind::KwMod:
@@ -5574,9 +5577,127 @@ namespace QBC {
         if (upper == "RTRIM$" && !call.args.empty()) {
             return "QBC::DString::RTrim(" + GenExpr(*call.args[0]) + ")";
         }
+        // Numeric type conversion builtins
         if (upper == "CINT" && !call.args.empty()) {
             return "QBC::Math::CInt(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
         }
+        if (upper == "CLNG" && !call.args.empty()) {
+            return "QBC::Math::CLng(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "CSNG" && !call.args.empty()) {
+            return "QBC::Math::CSng(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "CDBL" && !call.args.empty()) {
+            return "QBC::Math::CDbl(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+
+        // Mathematical builtins backed by QBC::Math
+        if (upper == "ABS" && !call.args.empty()) {
+            return "QBC::Math::Abs(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "SGN" && !call.args.empty()) {
+            return "QBC::Math::Sgn(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "INT" && !call.args.empty()) {
+            return "QBC::Math::Int(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "FIX" && !call.args.empty()) {
+            return "QBC::Math::Fix(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "_ROUND" && !call.args.empty()) {
+            return "QBC::Math::Round(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "_CEIL" && !call.args.empty()) {
+            return "QBC::Math::Ceil(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+
+        if (upper == "SIN" && !call.args.empty()) {
+            return "QBC::Math::Sin(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "COS" && !call.args.empty()) {
+            return "QBC::Math::Cos(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "TAN" && !call.args.empty()) {
+            return "QBC::Math::Tan(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "ATN" && !call.args.empty()) {
+            return "QBC::Math::Atn(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "LOG" && !call.args.empty()) {
+            return "QBC::Math::Log(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "EXP" && !call.args.empty()) {
+            return "QBC::Math::Exp(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "SQR" && !call.args.empty()) {
+            return "QBC::Math::Sqrt(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "_PI") {
+            if (call.args.empty()) {
+                return "QBC::Math::Pi<double>()";
+            }
+            return "QBC::Math::Pi<double>(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+
+        if (upper == "_ACOS" && !call.args.empty()) {
+            return "QBC::Math::ACos(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "_ASIN" && !call.args.empty()) {
+            return "QBC::Math::ASin(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "_ARCSEC" && !call.args.empty()) {
+            return "QBC::Math::ArcSec(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "_ARCCOT" && !call.args.empty()) {
+            return "QBC::Math::ArcCot(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "_ARCCSC" && !call.args.empty()) {
+            return "QBC::Math::ArcCsc(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+
+        if (upper == "_SEC" && !call.args.empty()) {
+            return "QBC::Math::Sec(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "_CSC" && !call.args.empty()) {
+            return "QBC::Math::Csc(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "_COT" && !call.args.empty()) {
+            return "QBC::Math::Cot(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+
+        if (upper == "_SECH" && !call.args.empty()) {
+            return "QBC::Math::Sech(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "_CSCH" && !call.args.empty()) {
+            return "QBC::Math::Csch(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "_COTH" && !call.args.empty()) {
+            return "QBC::Math::Coth(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+
+        if (upper == "_D2R" && !call.args.empty()) {
+            return "QBC::Math::DegreesToRadians(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "_D2G" && !call.args.empty()) {
+            return "QBC::Math::DegreesToGradians(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "_R2D" && !call.args.empty()) {
+            return "QBC::Math::RadiansToDegrees(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "_R2G" && !call.args.empty()) {
+            return "QBC::Math::RadiansToGradians(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "_G2D" && !call.args.empty()) {
+            return "QBC::Math::GradiansToDegrees(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "_G2R" && !call.args.empty()) {
+            return "QBC::Math::GradiansToRadians(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+
+        if (upper == "_ROOTOP" && call.args.size() >= 2) {
+            return "QBC::Math::Root(static_cast<double>(" + GenExpr(*call.args[0]) + "), static_cast<double>(" + GenExpr(*call.args[1]) + "))";
+        }
+
         if (upper == "COMMAND$" || upper == "COMMAND") {
             return "QBC::DString(\"\")";
         }

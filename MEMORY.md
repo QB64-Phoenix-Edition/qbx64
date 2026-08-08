@@ -243,10 +243,7 @@ See `AGENTS.md` (`Runtime Architecture`) for the current file mapping. The split
 9. Implement the real BASIC formatter or decide how to handle `formatter_tests`.
 10. ~~Complete the graphics present path: upload the active destination CPU `Image` to a GPU `Texture2D` in `Graphics::Present()` so `PSET`/`LINE`/`CIRCLE` output is actually displayed.~~ — done.
 11. ~~Poll input on the main thread and expose `INKEY$`, `_KEYHIT`, `_KEYDOWN`, `_MOUSEX`/`_MOUSEY`/`_MOUSEBUTTON` via shared state read by the child thread.~~ — done.
-12. Implement missing graphics/window builtins exposed by the `glut` tests (`_SCREENEXISTS`, `_DESKTOPWIDTH`, `_DESKTOPHEIGHT`, `_WINDOWHANDLE`, `_TITLE$`, `_SCREENICON`, `_SCREENHIDE`/`_SCREENSHOW`, etc.).
-13. Triage remaining `qbasic` legacy compilation failures (dynamic array parameters vs fixed array callers, GET/PUT graphics, dotted variable names in `DIM`, source files with malformed string literals).
-14. Implement legacy SCREEN modes 0-13 support (text and CGA/EGA/VGA/MCGA graphics modes).
-15. Implement the real BASIC formatter or decide how to handle `formatter_tests`.
+12. ~~Implement missing graphics/window builtins exposed by the `glut` tests (`_SCREENEXISTS`, `_DESKTOPWIDTH`, `_DESKTOPHEIGHT`, `_WINDOWHANDLE`, `_TITLE$`, `_SCREENICON`, `_SCREENHIDE`/`_SCREENSHOW`, etc.).~~ — done; `glut` passes 17/17 under `xvfb-run`.
 
 ## Summary
 
