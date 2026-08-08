@@ -249,7 +249,7 @@ FUNCTION __Tui_DialogFindControlById& (dlg AS Tui_DialogModel, controlId AS LONG
     NEXT
 END FUNCTION
 
-FUNCTION __Tui_DialogFocusNext& (dlg AS Tui_DialogModel, startIdx AS LONG, BYVAL direction AS LONG)
+FUNCTION __Tui_DialogFocusNext& (dlg AS Tui_DialogModel, startIdx AS LONG, direction AS LONG)
     DIM i AS LONG
     DIM tries AS LONG
 

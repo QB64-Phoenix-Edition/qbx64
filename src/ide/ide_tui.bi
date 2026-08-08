@@ -58,7 +58,7 @@ DIM SHARED Tui_MouseCol AS LONG
 CONST __TUI_MIN_W = 80
 CONST __TUI_MIN_H = 25
 
-FUNCTION __Tui_InternalPointInRect%% (x AS LONG, y AS LONG, left AS LONG, top AS LONG, BYVAL width AS LONG, BYVAL height AS LONG)
+FUNCTION __Tui_InternalPointInRect%% (x AS LONG, y AS LONG, left AS LONG, top AS LONG, width AS LONG, height AS LONG)
     IF x < left _ORELSE y < top THEN EXIT FUNCTION
     IF x > left + width - 1 _ORELSE y > top + height - 1 THEN EXIT FUNCTION
     __Tui_InternalPointInRect = _TRUE

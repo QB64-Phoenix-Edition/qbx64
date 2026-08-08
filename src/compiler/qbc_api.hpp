@@ -413,4 +413,57 @@ namespace QBC {
         AssignFromBuffer(outText, buf);
         return rc;
     }
+
+    // QB64-PE compatible overloads that work with its generated char*/int call
+    // convention for STRING parameters. These are used when qbx64.bas is
+    // compiled with QB64-PE instead of qbc; qbc continues to use the DString
+    // overloads above.
+    inline int32_t GetVersion(char *outBuffer, uint32_t outBufferMax, uint32_t *majorOut, uint32_t *minorOut, uint32_t *revisionOut) {
+        return ApiGetVersion(outBuffer, outBufferMax, majorOut, minorOut, revisionOut);
+    }
+
+    inline int32_t GetHelpText(char *driverName, char *extraOptions, char *outBuffer, int32_t outBufferMax) {
+        return static_cast<int32_t>(ApiGetHelpText(driverName, extraOptions, outBuffer, outBufferMax));
+    }
+
+    inline int32_t IsKeyword(char *word, int32_t wordLen) {
+        return static_cast<int32_t>(ApiIsKeyword(word, wordLen));
+    }
+
+    inline int32_t CheckSyntax(char *source, int32_t sourceLen, char *diagOut, int32_t diagOutMax) {
+        return static_cast<int32_t>(ApiCheckSyntax(source, sourceLen, diagOut, diagOutMax));
+    }
+
+    inline int32_t Format(char *source, int32_t sourceLen, char *outText, int32_t outMax) {
+        return static_cast<int32_t>(ApiFormat(source, sourceLen, outText, outMax));
+    }
+
+    inline int32_t ShouldFormat(char *source, int32_t sourceLen) {
+        return static_cast<int32_t>(ApiShouldFormat(source, sourceLen));
+    }
+
+    inline int32_t CompileFile(char *inputPath, char *outputPath, char *errOut, int32_t errOutMax) {
+        return static_cast<int32_t>(ApiCompileFile(inputPath, outputPath, errOut, errOutMax));
+    }
+
+    inline int32_t CompileFileEx(char *inputPath, int32_t inputPathLen, char *outputPath, int32_t outputPathLen, char *errOut, int32_t errOutMax) {
+        return static_cast<int32_t>(ApiCompileFileEx(inputPath, inputPathLen, outputPath, outputPathLen, errOut, errOutMax));
+    }
+
+    inline int32_t ReadSourceFile(char *inputPath, char *outText, int32_t outMax, int32_t *formatOut, char *errOut, int32_t errOutMax) {
+        return static_cast<int32_t>(ApiReadSourceFile(inputPath, outText, outMax, formatOut, errOut, errOutMax));
+    }
+
+    inline int32_t ReadSourceFileEx(char *inputPath, int32_t inputPathLen, char *outText, int32_t outMax, int32_t *formatOut, char *errOut, int32_t errOutMax) {
+        return static_cast<int32_t>(ApiReadSourceFileEx(inputPath, inputPathLen, outText, outMax, formatOut, errOut, errOutMax));
+    }
+
+    inline int32_t Complete(char *source, int32_t sourceLen, int32_t lineNo, int32_t colNo, char *outText, int32_t outMax) {
+        return static_cast<int32_t>(ApiComplete(source, sourceLen, lineNo, colNo, outText, outMax));
+    }
+
+    inline int32_t Hover(char *source, int32_t sourceLen, int32_t lineNo, int32_t colNo, char *outText, int32_t outMax) {
+        return static_cast<int32_t>(ApiHover(source, sourceLen, lineNo, colNo, outText, outMax));
+    }
+
 } // namespace QBC

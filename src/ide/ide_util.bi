@@ -32,7 +32,7 @@ SUB __QBX64_EnsureCompilerApi
     IF rc = 0 THEN __QBX64_CApiReady = _TRUE
 END SUB
 
-FUNCTION QBX64_GetVersionInfo$ (BYVAL part AS LONG)
+FUNCTION QBX64_GetVersionInfo$ (part AS LONG)
     IF LEN(__QBX64_CApiVersionString) = 0 THEN
         DIM versionNeeded AS LONG: versionNeeded = QBC_GetVersion("", 0, __QBX64_CApiVersionMajor, __QBX64_CApiVersionMinor, __QBX64_CApiVersionRevision)
         IF versionNeeded > 0 THEN
