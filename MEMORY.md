@@ -2,7 +2,26 @@
 
 Short-term context and actionable items for the QBX64 project. This file is updated whenever a major analysis or planning pass is done.
 
-Last updated: 2026-08-16 (`DECLARE` codegen, `ALIAS`/library-mode parity, `_BLUE`/`_ALPHA` const folding)
+Last updated: 2026-08-17 (graphics subsystem migration: `Graphics` statics → `GraphicsContext`, `SCREEN`/`validatepage` semantics, `PCOPY`, `Present`)
+
+## 2026-08-17 session — graphics/page subsystem migration
+
+- `lib/src/qbx_graphics.hpp` / `qbx_graphics.cpp`: `Graphics` is now a thin facade over `GraphicsContext`. Removed `m_active`, `m_destHandle`, `m_sourceHandle`, `m_cursorX/Y`, `m_resizable`, `m_initiallyHidden`, `m_suppressAutoCreate` statics. All state lives in `GraphicsContext`.
+- `lib/src/qbx_graphics_context.hpp` / `.cpp`: Added `GetDrawCursorX/Y` / `SetDrawCursor` and per-image text-buffer support. `CreateScreenPagesForMode` now correctly converts `NewImage` handles back to internal indices before indexing `m_imageStates` (fixes `SCREEN 13`/graphics mode crashes).
+- `lib/src/qbx_graphics_context.cpp` `Screen()`:
+  - `SCREEN mode, active, visual` now sets both `write` and `read` pages to the active page and the display page to the visual page, matching QB64-PE `qbg_screen`.
+  - Active/visual page creation goes through `ResolveHandle`/`GetPageIndex`, cloning page 0's dimensions, mode, and font (text vs. 32-bit graphics).
+  - `SCREEN <handle>` (custom screen) sets `m_keepPage0` so the user image is not freed on the next `SCREEN` change; `FreeScreenPages` now clears `isScreenPage` for the kept page.
+- `lib/src/qbx_graphics_context.cpp` `PCopy()` and `GetPageIndex()` implement `validatepage`/page cloning semantics; `PCOPY` between cloned text and graphics pages works.
+- `lib/src/qbx_mainloop.cpp`: `Present()` was briefly wired into the main loop for auto-display but removed because the child-thread drawing loop and main-thread `Present` currently race on `m_imageStates`/`m_textBuffer` vectors. `Present()` still renders the display page correctly when invoked explicitly (e.g. `_DISPLAY` or `PRINT` to a graphics surface).
+- Updated all per-method graphics files (`qbx_pset.cpp`, `qbx_line.cpp`, `qbx_circle.cpp`, `qbx_paint.cpp`, `qbx_printtext.cpp`, `qbx_point.cpp`, `qbx_getwidth.cpp`, `qbx_newimage.cpp`, `qbx_loadimage.cpp`, `qbx_textmode.cpp`) to use `Graphics::GetDest()` / `GetSource()` instead of the removed static handles.
+- Verification:
+  - `make compiler`, `make runtime`, `make ide` pass with no warnings.
+  - `make format-cpp` applied.
+  - Targeted compile-test categories pass: `colors`, `console`, `paint`, `image`, `screen`, `screenimage`, `graphics`.
+  - Spot-tested `SCREEN 0, 1, 1, 0` and `SCREEN 13, 1, 1, 1` with `_DEST 1`, `_SOURCE`, and `PCOPY`; pages are created/cloned correctly and handles match expectations.
+  - Full `make test` run shows the usual pre-existing failures (`func_tostr` formatting, `qbasic` parser edge cases, formatter output) and no new regressions in the graphics categories.
+- Remaining: Main-thread auto-display needs either stable image-state containers (`std::deque`/`std::list`) or a synchronization layer so `Present` can safely render while the generated program thread updates pages.
 
 ## 2026-08-16 session — `DECLARE` codegen and constant-folding fixes
 

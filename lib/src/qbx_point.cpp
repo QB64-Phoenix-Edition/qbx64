@@ -9,7 +9,7 @@
 namespace QBX {
 
     int64_t Graphics::Point(int64_t x, int64_t y) {
-        Image &img = GraphicsInternal::GetImage(m_sourceHandle);
+        Image &img = GraphicsInternal::GetImage(GetSource());
         if (img.data == nullptr || img.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 || x < 0 || y < 0 || x >= img.width || y >= img.height) {
             return 0;
         }

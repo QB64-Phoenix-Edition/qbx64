@@ -114,6 +114,11 @@ namespace QBX {
         int64_t GetPixelSize(int64_t handle);
         bool IsTextMode(int64_t handle) const;
 
+        // Graphics cursor (last PSET / LINE end point)
+        float GetDrawCursorX() const;
+        float GetDrawCursorY() const;
+        void SetDrawCursor(float x, float y);
+
         // Text mode operations
         void Width(int64_t cols, int64_t rows);
         void Locate(int64_t row, int64_t col, int32_t visible = -1);
@@ -177,6 +182,8 @@ namespace QBX {
         std::atomic<bool> m_active{false};
         int64_t m_fontWidth = 8;
         int64_t m_fontHeight = 16;
+        float m_drawCursorX = 0.0f;
+        float m_drawCursorY = 0.0f;
         std::mutex m_textMutex;
 
         struct BuiltinFont {

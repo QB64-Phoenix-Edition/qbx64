@@ -7,16 +7,6 @@
 
 namespace QBX {
 
-    // Static class-member definitions.
-    std::atomic<bool> Graphics::m_active(false);
-    int64_t Graphics::m_destHandle = 0;
-    int64_t Graphics::m_sourceHandle = 0;
-    float Graphics::m_cursorX = 0.0f;
-    float Graphics::m_cursorY = 0.0f;
-    bool Graphics::m_resizable = true;
-    bool Graphics::m_initiallyHidden = false;
-    std::atomic<bool> Graphics::m_suppressAutoCreate(false);
-
     namespace GraphicsInternal {
 
         // Reference aliases into the GraphicsContext singleton storage.  These are
@@ -54,16 +44,7 @@ namespace QBX {
             return;
         }
 
-        // Copy pre-Init configuration into the singleton.
-        gc.SetInitiallyHidden(m_initiallyHidden);
-        gc.SetResizable(m_resizable);
-        gc.SetSuppressAutoCreate(m_suppressAutoCreate.load());
-
         gc.Init();
-
-        m_active.store(true);
-        m_destHandle = gc.GetDest();
-        m_sourceHandle = gc.GetSource();
     }
 
     void Graphics::Cleanup() {
@@ -77,10 +58,6 @@ namespace QBX {
         } else {
             MainLoop::RunOnMainThread([]() { GraphicsContext::Instance().Cleanup(); });
         }
-
-        m_active.store(false);
-        m_destHandle = 0;
-        m_sourceHandle = 0;
     }
 
     bool Graphics::IsActive() {
@@ -88,25 +65,22 @@ namespace QBX {
     }
 
     float Graphics::GetCursorX() {
-        return m_cursorX;
+        return GraphicsContext::Instance().GetDrawCursorX();
     }
 
     float Graphics::GetCursorY() {
-        return m_cursorY;
+        return GraphicsContext::Instance().GetDrawCursorY();
     }
 
     void Graphics::SetCursor(float x, float y) {
-        m_cursorX = x;
-        m_cursorY = y;
+        GraphicsContext::Instance().SetDrawCursor(x, y);
     }
 
     void Graphics::SetInitiallyHidden(bool hidden) {
-        m_initiallyHidden = hidden;
         GraphicsContext::Instance().SetInitiallyHidden(hidden);
     }
 
     void Graphics::SetSuppressAutoCreate(bool suppress) {
-        m_suppressAutoCreate.store(suppress);
         GraphicsContext::Instance().SetSuppressAutoCreate(suppress);
     }
 
@@ -119,12 +93,7 @@ namespace QBX {
     }
 
     void Graphics::Screen(int32_t mode, int32_t activePage, int32_t visualPage, int32_t passed) {
-        GraphicsContext &gc = GraphicsContext::Instance();
-        gc.Screen(mode, activePage, visualPage, passed);
-
-        m_active.store(gc.IsActive());
-        m_destHandle = gc.GetDest();
-        m_sourceHandle = gc.GetSource();
+        GraphicsContext::Instance().Screen(mode, activePage, visualPage, passed);
     }
 
     void Graphics::PCopy(int64_t src, int64_t dst) {
@@ -132,23 +101,19 @@ namespace QBX {
     }
 
     void Graphics::Dest(int64_t handle) {
-        GraphicsContext &gc = GraphicsContext::Instance();
-        gc.Dest(handle);
-        m_destHandle = gc.GetDest();
+        GraphicsContext::Instance().Dest(handle);
     }
 
     void Graphics::Source(int64_t handle) {
-        GraphicsContext &gc = GraphicsContext::Instance();
-        gc.Source(handle);
-        m_sourceHandle = gc.GetSource();
+        GraphicsContext::Instance().Source(handle);
     }
 
     int64_t Graphics::GetDest() {
-        return m_destHandle;
+        return GraphicsContext::Instance().GetDest();
     }
 
     int64_t Graphics::GetSource() {
-        return m_sourceHandle;
+        return GraphicsContext::Instance().GetSource();
     }
 
 } // namespace QBX

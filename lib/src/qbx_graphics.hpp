@@ -112,17 +112,8 @@ namespace QBX {
         using TextCell = ::QBX::TextCell;
 
       private:
-        static std::atomic<bool> m_active;
-        static int64_t m_destHandle;
-        static int64_t m_sourceHandle;
-        static float m_cursorX;
-        static float m_cursorY;
-
-        static bool m_resizable;
-        static bool m_initiallyHidden;
-        static std::atomic<bool> m_suppressAutoCreate;
-
-        // Image/texture/render-target storage lives in qbx_graphics_context.cpp.
+        // All state (active flag, dest/source handles, cursor, window config)
+        // lives in GraphicsContext; Graphics is a pure facade.
     };
 
 } // namespace QBX

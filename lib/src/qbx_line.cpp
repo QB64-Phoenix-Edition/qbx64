@@ -9,7 +9,7 @@ namespace QBX {
         (void)style;
         (void)pattern;
         SetCursor(x2, y2);
-        Image &img = GraphicsInternal::GetImage(m_destHandle);
+        Image &img = GraphicsInternal::GetImage(GetDest());
         if (img.data == nullptr) {
             return;
         }

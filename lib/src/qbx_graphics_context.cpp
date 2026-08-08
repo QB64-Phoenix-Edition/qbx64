@@ -626,6 +626,9 @@ namespace QBX {
             }
             const std::size_t index = static_cast<std::size_t>(idx);
             if (m_keepPage0 && index == static_cast<std::size_t>(m_pages[0])) {
+                // A user image promoted to the screen by SCREEN <handle> is no longer
+                // owned as a screen page once the screen changes.
+                m_imageStates[index].isScreenPage = false;
                 continue;
             }
             if (index < m_images.size() && (m_images[index].data != nullptr || m_imageModes[index] == 0)) {
@@ -698,7 +701,17 @@ namespace QBX {
         m_pages.assign(pageCount, -1);
 
         for (int32_t i = 0; i < pageCount; ++i) {
-            const std::size_t index = (mode == 0) ? CreateTextSurface(w, h) : NewImage(w, h, bpp);
+            std::size_t index = 0;
+            if (mode == 0) {
+                index = CreateTextSurface(w, h);
+            } else {
+                const int64_t handle = NewImage(w, h, bpp);
+                if (handle == 0) {
+                    Error::Raise();
+                    return;
+                }
+                index = ImageHandleToIndex(handle);
+            }
             m_pages[static_cast<std::size_t>(i)] = static_cast<int64_t>(index);
             m_imageStates[index].isScreenPage = true;
         }
@@ -768,11 +781,11 @@ namespace QBX {
                     return;
                 }
                 FreeScreenPages();
-                m_keepPage0 = false;
                 const std::size_t index = ImageHandleToIndex(handle);
                 m_screenMode = m_imageModes[index];
                 m_pages.push_back(static_cast<int64_t>(index));
                 m_imageStates[index].isScreenPage = true;
+                m_keepPage0 = true; // do not free the user-owned image when the next SCREEN statement runs
                 int64_t w = m_images[index].width;
                 int64_t h = m_images[index].height;
                 if (m_imageModes[index] == 0) {
@@ -787,14 +800,7 @@ namespace QBX {
             }
         }
 
-        if (activePassed) {
-            m_writeHandle = ResolveHandle(activePage);
-        }
-        if (visualPassed) {
-            m_displayHandle = ResolveHandle(visualPage);
-        }
-
-        if (!modePassed && (activePassed || visualPassed)) {
+        if (activePassed || visualPassed) {
             int64_t maxPage = 0;
             if (activePassed && activePage > maxPage) {
                 maxPage = activePage;
@@ -802,28 +808,15 @@ namespace QBX {
             if (visualPassed && visualPage > maxPage) {
                 maxPage = visualPage;
             }
-            if (maxPage >= 0 && static_cast<std::size_t>(maxPage) >= m_pages.size()) {
-                m_pages.resize(static_cast<std::size_t>(maxPage) + 1, -1);
+            // validatepage() semantics: ensure all pages from 0 to maxPage exist by
+            // cloning page 0's dimensions, mode and font.
+            ResolveHandle(maxPage);
+            if (activePassed && !Error::IsPending()) {
+                m_writeHandle = ResolveHandle(activePage);
+                m_readHandle = m_writeHandle;
             }
-            for (int64_t i = 0; i <= maxPage; ++i) {
-                if (m_pages[static_cast<std::size_t>(i)] == -1) {
-                    int64_t w = 640;
-                    int64_t h = 480;
-                    int32_t bpp = 32;
-                    if (!m_pages.empty() && m_pages[0] != -1) {
-                        const std::size_t ref = static_cast<std::size_t>(m_pages[0]);
-                        w = m_imageStates[ref].width;
-                        h = m_imageStates[ref].height;
-                        bpp = static_cast<int32_t>(m_imageModes[ref]);
-                        if (bpp == 0) {
-                            bpp = 32;
-                        }
-                    }
-                    const int64_t handle = NewImage(w, h, bpp);
-                    const std::size_t index = ImageHandleToIndex(handle);
-                    m_imageStates[index].isScreenPage = true;
-                    m_pages[static_cast<std::size_t>(i)] = static_cast<int64_t>(index);
-                }
+            if (visualPassed && !Error::IsPending()) {
+                m_displayHandle = ResolveHandle(visualPage);
             }
         }
     }
@@ -999,6 +992,19 @@ namespace QBX {
 
     bool GraphicsContext::IsTextMode(int64_t handle) const {
         return GetMode(handle) == 0;
+    }
+
+    float GraphicsContext::GetDrawCursorX() const {
+        return m_drawCursorX;
+    }
+
+    float GraphicsContext::GetDrawCursorY() const {
+        return m_drawCursorY;
+    }
+
+    void GraphicsContext::SetDrawCursor(float x, float y) {
+        m_drawCursorX = x;
+        m_drawCursorY = y;
     }
 
     void GraphicsContext::Width(int64_t cols, int64_t rows) {

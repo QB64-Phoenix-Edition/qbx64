@@ -32,15 +32,7 @@ namespace QBX {
         }
 
         const int64_t imageMode = (mode == 0) ? 32 : static_cast<int64_t>(mode);
-        GraphicsContext &gc = GraphicsContext::Instance();
-        const int64_t handle = gc.NewImageFromRaylib(img, imageMode);
-        if (m_destHandle == 0) {
-            m_destHandle = gc.GetDest();
-        }
-        if (m_sourceHandle == 0) {
-            m_sourceHandle = gc.GetSource();
-        }
-        return handle;
+        return GraphicsContext::Instance().NewImageFromRaylib(img, imageMode);
     }
 
 } // namespace QBX

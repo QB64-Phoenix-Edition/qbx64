@@ -52,7 +52,8 @@ namespace QBX {
         (void)start;
         (void)end;
 
-        Image &img = GraphicsInternal::GetImage(m_destHandle);
+        const int64_t destHandle = GetDest();
+        Image &img = GraphicsInternal::GetImage(destHandle);
         if (img.data == nullptr) {
             return;
         }
@@ -66,7 +67,7 @@ namespace QBX {
             return;
         }
 
-        int32_t mode = GraphicsInternal::GetMode(m_destHandle);
+        int32_t mode = GraphicsInternal::GetMode(destHandle);
         if (aspect == 1.0) {
             aspect = DefaultAspect(mode);
         }

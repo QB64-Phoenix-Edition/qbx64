@@ -11,15 +11,7 @@ namespace QBX {
     int64_t Graphics::NewImage(int64_t w, int64_t h, int32_t bpp) {
         SetTraceLogLevel(LOG_WARNING);
         TraceLog(LOG_INFO, "Runtime: Graphics::NewImage(%d, %d, %d)", static_cast<int>(w), static_cast<int>(h), bpp);
-        GraphicsContext &gc = GraphicsContext::Instance();
-        const int64_t handle = gc.NewImage(w, h, bpp);
-        if (m_destHandle == 0) {
-            m_destHandle = gc.GetDest();
-        }
-        if (m_sourceHandle == 0) {
-            m_sourceHandle = gc.GetSource();
-        }
-        return handle;
+        return GraphicsContext::Instance().NewImage(w, h, bpp);
     }
 
 } // namespace QBX

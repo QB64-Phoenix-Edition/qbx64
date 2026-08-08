@@ -8,7 +8,7 @@ namespace QBX {
     void Graphics::PSet(float x, float y, uint32_t color, int32_t flags) {
         (void)flags;
         SetCursor(x, y);
-        Image &img = GraphicsInternal::GetImage(m_destHandle);
+        Image &img = GraphicsInternal::GetImage(GetDest());
         if (img.data == nullptr) {
             return;
         }

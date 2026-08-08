@@ -193,7 +193,7 @@ namespace QBX {
 
     bool Graphics::IsTextMode(int64_t handle) {
         if (handle == -1) {
-            handle = m_destHandle;
+            handle = GraphicsContext::Instance().GetDest();
         }
         return GraphicsContext::Instance().IsTextMode(handle);
     }
@@ -225,7 +225,6 @@ namespace QBX {
     }
 
     void Graphics::SetResizable(bool enabled) {
-        m_resizable = enabled;
         GraphicsContext::Instance().SetResizable(enabled);
         if (!GraphicsContext::Instance().IsActive()) {
             return;

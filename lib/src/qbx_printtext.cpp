@@ -13,7 +13,7 @@ namespace QBX {
             return;
 
         if (MainLoop::IsMainThread()) {
-            ImageDrawText(&GraphicsInternal::GetImage(m_destHandle), text, static_cast<int>(x), static_cast<int>(y), 16, GetQbcColor(color));
+            ImageDrawText(&GraphicsInternal::GetImage(GetDest()), text, static_cast<int>(x), static_cast<int>(y), 16, GetQbcColor(color));
         } else {
             std::string textCopy(text);
             MainLoop::RunOnMainThread([textCopy, x, y, color]() { Graphics::PrintText(textCopy.c_str(), x, y, color); });

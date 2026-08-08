@@ -105,7 +105,7 @@ namespace QBX {
     } // namespace
 
     void Graphics::Paint(float x, float y, uint32_t fillColor, uint32_t borderColor) {
-        Image &img = GraphicsInternal::GetImage(m_destHandle);
+        Image &img = GraphicsInternal::GetImage(GetDest());
         if (img.data == nullptr) {
             return;
         }
@@ -160,7 +160,8 @@ namespace QBX {
     }
 
     void Graphics::Paint(float x, float y, const DString &tile, uint32_t borderColor) {
-        Image &img = GraphicsInternal::GetImage(m_destHandle);
+        const int64_t destHandle = GetDest();
+        Image &img = GraphicsInternal::GetImage(destHandle);
         if (img.data == nullptr) {
             return;
         }
@@ -173,7 +174,7 @@ namespace QBX {
             return;
         }
 
-        const int32_t mode = GraphicsInternal::GetMode(m_destHandle);
+        const int32_t mode = GraphicsInternal::GetMode(destHandle);
         const uint32_t start = PixelAt(img, ix, iy);
         const bool hasBorder = (borderColor != 0xFFFFFFFF);
         const uint32_t border = hasBorder ? ColorToU32(GetQbcColor(borderColor)) : 0;
