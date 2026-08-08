@@ -1,0 +1,1 @@
+bare_function_call_rejected.bas:9:1: error: FUNCTION 'AddOne' cannot be called as a statement without using its return value; use CALL to discard it

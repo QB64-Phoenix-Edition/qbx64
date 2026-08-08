@@ -2768,6 +2768,7 @@ namespace QBC {
         Token start = Advance();
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = start.location;
+        stmt->isExplicitCall = true;
         if (IsNameToken(Peek())) {
             stmt->name = ParseDottedName(Advance());
         } else {

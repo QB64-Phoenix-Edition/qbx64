@@ -470,8 +470,9 @@ namespace QBC {
     struct CallStmt final : Stmt {
         std::string name;
         std::vector<ExprPtr> args;
-        uint32_t passedMask = 0; // bitmask for statements with optional arguments (e.g. SCREEN)
-        uint32_t flags = 0;      // statement-specific flags (e.g. SHELL _DONTWAIT / _HIDE)
+        uint32_t passedMask = 0;     // bitmask for statements with optional arguments (e.g. SCREEN)
+        uint32_t flags = 0;          // statement-specific flags (e.g. SHELL _DONTWAIT / _HIDE)
+        bool isExplicitCall = false; // true when the CALL keyword was used; false for bare statement-level invocations
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "CallStmt";

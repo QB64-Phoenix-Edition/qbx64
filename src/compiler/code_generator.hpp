@@ -184,6 +184,10 @@ namespace QBC {
         // temporary's name is returned; otherwise `tempDecl` is left empty.
         std::string BuildCallArg(const ParamDecl &param, const Expr *arg, std::string &tempDecl);
 
+        // Generates a C++ expression for a call to a user-defined SUB or FUNCTION,
+        // including BYREF temporary handling. Used for both statement and expression contexts.
+        std::string BuildUserCallExpr(const std::string &name, const std::vector<ExprPtr> &args, Symbol *procSymbol, const SourceLocation &loc);
+
         bool TryResolveLenTypeToken(std::string_view token, TypeRef &out) const;
         [[nodiscard]] std::string LenTypeSizeExpr(const TypeRef &type) const;
         [[nodiscard]] std::string BasicTypeSizeExpr(const TypeRef &type) const;
@@ -4011,96 +4015,21 @@ namespace QBC {
             return;
         }
 
-        std::ostringstream ss;
-        std::string subName = MangleSub(call.name);
-        auto subIt = subDefs.find(subName);
-        const SubDefStmt *subDef = (subIt != subDefs.end()) ? subIt->second : nullptr;
-        Symbol *subSymbol = symbols.LookupSubOrFunction(call.name);
-        if (!subDef && (!subSymbol || subSymbol->kind != SymbolKind::Sub)) {
-            return;
-        }
-        size_t argCount = call.args.size();
-
-        const std::vector<ParamDecl> *paramSource = subDef ? &subDef->params : nullptr;
-        std::vector<ParamDecl> extParams;
-        if (!paramSource && subSymbol && subSymbol->kind == SymbolKind::Sub) {
-            extParams.reserve(subSymbol->params.size());
-            for (const auto &p : subSymbol->params) {
-                ParamDecl pd;
-                pd.name = p.name;
-                pd.type = p.type ? *p.type : TypeRef{};
-                pd.isArray = p.isArray;
-                pd.byVal = p.byVal;
-                extParams.push_back(std::move(pd));
-            }
-            paramSource = &extParams;
-        }
-        size_t targetCount = paramSource ? paramSource->size() : argCount;
-
-        // Build each argument expression, creating temporaries when a BYREF parameter
-        // is bound to a non-lvalue, a parenthesized expression, or a type-mismatched value.
-        bool needsByRefTemps = false;
-        std::vector<std::pair<std::string, std::string>> args; // (argExpr, tempDecl)
-        args.reserve(targetCount);
-        for (size_t i = 0; i < targetCount; ++i) {
-            const ParamDecl *param = (paramSource && i < paramSource->size()) ? &(*paramSource)[i] : nullptr;
-            const Expr *arg = (i < argCount && call.args[i]) ? call.args[i].get() : nullptr;
-
-            std::string tempDecl;
-            std::string argExpr;
-            if (param) {
-                if (!arg && !param->defaultValue) {
-                    sink.Error("missing argument for SUB call", call.location);
-                    argExpr = "{}";
-                } else {
-                    argExpr = BuildCallArg(*param, arg, tempDecl);
-                }
-            } else {
-                if (arg) {
-                    argExpr = GenExpr(*arg);
-                } else {
-                    sink.Error("missing argument for SUB call", call.location);
-                    argExpr = "{}";
-                }
-            }
-
-            if (!tempDecl.empty()) {
-                needsByRefTemps = true;
-            }
-            args.emplace_back(std::move(argExpr), std::move(tempDecl));
-        }
-
-        if (needsByRefTemps) {
-            EmitLine("([&]() {");
-            ++indentLevel;
-
-            std::ostringstream callExpr;
-            callExpr << subName << "(";
-            for (size_t i = 0; i < targetCount; ++i) {
-                if (i) {
-                    callExpr << ", ";
-                }
-                if (!args[i].second.empty()) {
-                    EmitLine(args[i].second);
-                }
-                callExpr << args[i].first;
-            }
-            callExpr << ");";
-            EmitLine(callExpr.str());
-            --indentLevel;
-            EmitLine("}());");
+        Symbol *procSymbol = symbols.LookupSubOrFunction(call.name);
+        if (!procSymbol) {
             return;
         }
 
-        ss << subName << "(";
-        for (size_t i = 0; i < targetCount; ++i) {
-            if (i) {
-                ss << ", ";
-            }
-            ss << args[i].first;
+        // Bare function calls (without the CALL keyword) are rejected by the analyzer.
+        // Defensive guard: do not emit a function call statement unless CALL was used.
+        if (procSymbol->kind == SymbolKind::Function && !call.isExplicitCall) {
+            return;
         }
-        ss << ");";
-        EmitLine(ss.str());
+
+        std::string callExpr = BuildUserCallExpr(call.name, call.args, procSymbol, call.location);
+        if (!callExpr.empty()) {
+            EmitLine(callExpr + ";");
+        }
     }
 
     inline void CodeGenerator::GenGetPut(const GetPutStmt &) {}
@@ -4921,6 +4850,112 @@ namespace QBC {
         default:
             return "(" + lhs + " + " + rhs + ")";
         }
+    }
+
+    inline std::string CodeGenerator::BuildUserCallExpr(const std::string &name, const std::vector<ExprPtr> &args, Symbol *procSymbol,
+                                                        const SourceLocation &loc) {
+        if (!procSymbol || (procSymbol->kind != SymbolKind::Sub && procSymbol->kind != SymbolKind::Function)) {
+            return "";
+        }
+
+        std::string procName;
+        const std::vector<ParamDecl> *paramSource = nullptr;
+        std::vector<ParamDecl> extParams;
+
+        if (procSymbol->kind == SymbolKind::Sub) {
+            procName = MangleSub(name);
+            auto subIt = subDefs.find(procName);
+            if (subIt != subDefs.end() && subIt->second) {
+                paramSource = &subIt->second->params;
+            }
+        } else {
+            TypeRef returnType = procSymbol->type ? *procSymbol->type : TypeRef{};
+            if (returnType.kind == TypeRef::Kind::Unknown) {
+                returnType = TypeRefValueFromSuffix(name);
+            }
+            procName = MangleFunction(name, returnType);
+            auto fnIt = functionDefs.find(procName);
+            if (fnIt != functionDefs.end() && fnIt->second) {
+                paramSource = &fnIt->second->params;
+            }
+        }
+
+        if (!paramSource && !procSymbol->params.empty()) {
+            extParams.reserve(procSymbol->params.size());
+            for (const auto &p : procSymbol->params) {
+                ParamDecl pd;
+                pd.name = p.name;
+                pd.type = p.type ? *p.type : TypeRef{};
+                pd.isArray = p.isArray;
+                pd.byVal = p.byVal;
+                extParams.push_back(std::move(pd));
+            }
+            paramSource = &extParams;
+        }
+
+        size_t argCount = args.size();
+        size_t targetCount = paramSource ? paramSource->size() : argCount;
+
+        bool needsByRefTemps = false;
+        std::vector<std::pair<std::string, std::string>> builtArgs; // (expr, tempDecl)
+        builtArgs.reserve(targetCount);
+        for (size_t i = 0; i < targetCount; ++i) {
+            const ParamDecl *param = (paramSource && i < paramSource->size()) ? &(*paramSource)[i] : nullptr;
+            const Expr *arg = (i < argCount && args[i]) ? args[i].get() : nullptr;
+
+            std::string tempDecl;
+            std::string argExpr;
+            if (param) {
+                if (!arg && !param->defaultValue) {
+                    sink.Error("missing argument for call", loc);
+                    argExpr = "{}";
+                } else {
+                    argExpr = BuildCallArg(*param, arg, tempDecl);
+                }
+            } else {
+                if (arg) {
+                    argExpr = GenExpr(*arg);
+                } else {
+                    sink.Error("missing argument for call", loc);
+                    argExpr = "{}";
+                }
+            }
+
+            if (!tempDecl.empty()) {
+                needsByRefTemps = true;
+            }
+            builtArgs.emplace_back(std::move(argExpr), std::move(tempDecl));
+        }
+
+        auto formatCall = [&builtArgs, &procName](bool inLambda) {
+            std::ostringstream ss;
+            if (inLambda) {
+                ss << "return ";
+            }
+            ss << procName << "(";
+            for (size_t i = 0; i < builtArgs.size(); ++i) {
+                if (i) {
+                    ss << ", ";
+                }
+                ss << builtArgs[i].first;
+            }
+            ss << ")";
+            return ss.str();
+        };
+
+        if (needsByRefTemps) {
+            std::ostringstream lambda;
+            lambda << "([&]() {";
+            for (const auto &arg : builtArgs) {
+                if (!arg.second.empty()) {
+                    lambda << " " << arg.second;
+                }
+            }
+            lambda << " " << formatCall(true) << "; }())";
+            return lambda.str();
+        }
+
+        return formatCall(false);
     }
 
     inline std::string CodeGenerator::GenCall(const CallExpr &call) {
@@ -5891,90 +5926,14 @@ namespace QBC {
             return "static_cast<int64_t>(0)";
         }
 
-        std::ostringstream ss;
-        TypeRef fnReturnType = procSymbol->type ? *procSymbol->type : *BuiltinType::Single();
-        std::string funcName = MangleFunction(call.name, fnReturnType);
-        auto fnIt = functionDefs.find(funcName);
-        const FunctionDefStmt *fnDef = (fnIt != functionDefs.end()) ? fnIt->second : nullptr;
-        size_t argCount = call.args.size();
-
-        const std::vector<ParamDecl> *paramSource = fnDef ? &fnDef->params : nullptr;
-        std::vector<ParamDecl> extParams;
-        if (!paramSource && procSymbol && procSymbol->kind == SymbolKind::Function) {
-            extParams.reserve(procSymbol->params.size());
-            for (const auto &p : procSymbol->params) {
-                ParamDecl pd;
-                pd.name = p.name;
-                pd.type = p.type ? *p.type : TypeRef{};
-                pd.isArray = p.isArray;
-                pd.byVal = p.byVal;
-                extParams.push_back(std::move(pd));
-            }
-            paramSource = &extParams;
-        }
-        size_t targetCount = paramSource ? paramSource->size() : argCount;
-
-        // Build each argument expression, creating temporaries when a BYREF parameter
-        // is bound to a non-lvalue, a parenthesized expression, or a type-mismatched value.
-        bool needsByRefTemps = false;
-        std::vector<std::pair<std::string, std::string>> args; // (argExpr, tempDecl)
-        args.reserve(targetCount);
-        for (size_t i = 0; i < targetCount; ++i) {
-            const ParamDecl *param = (paramSource && i < paramSource->size()) ? &(*paramSource)[i] : nullptr;
-            const Expr *arg = (i < argCount && call.args[i]) ? call.args[i].get() : nullptr;
-
-            std::string tempDecl;
-            std::string argExpr;
-            if (param) {
-                if (!arg && !param->defaultValue) {
-                    sink.Error("missing argument for FUNCTION call", call.location);
-                    argExpr = "{}";
-                } else {
-                    argExpr = BuildCallArg(*param, arg, tempDecl);
-                }
-            } else {
-                if (arg) {
-                    argExpr = GenExpr(*arg);
-                } else {
-                    sink.Error("missing argument for FUNCTION call", call.location);
-                    argExpr = "{}";
-                }
-            }
-
-            if (!tempDecl.empty()) {
-                needsByRefTemps = true;
-            }
-            args.emplace_back(std::move(argExpr), std::move(tempDecl));
+        if (procSymbol->kind == SymbolKind::Function) {
+            return BuildUserCallExpr(call.name, call.args, procSymbol, call.location);
         }
 
-        if (needsByRefTemps) {
-            std::ostringstream lambda;
-            lambda << "([&]() { ";
-            for (size_t i = 0; i < targetCount; ++i) {
-                if (!args[i].second.empty()) {
-                    lambda << args[i].second << " ";
-                }
-            }
-            lambda << "return " << funcName << "(";
-            for (size_t i = 0; i < targetCount; ++i) {
-                if (i) {
-                    lambda << ", ";
-                }
-                lambda << args[i].first;
-            }
-            lambda << "); }())";
-            return lambda.str();
+        if (call.type && call.type->IsString()) {
+            return "QBX::DString(\"\")";
         }
-
-        ss << funcName << "(";
-        for (size_t i = 0; i < targetCount; ++i) {
-            if (i) {
-                ss << ", ";
-            }
-            ss << args[i].first;
-        }
-        ss << ")";
-        return ss.str();
+        return "static_cast<int64_t>(0)";
     }
 
     inline std::string CodeGenerator::GenIndex(const IndexExpr &idx) {

@@ -1096,6 +1096,11 @@ namespace QBC {
     inline void SemanticAnalyzer::AnalyzeCallStmt(CallStmt &call) {
         Symbol *symbol = symbols.LookupSubOrFunction(call.name);
 
+        if (symbol && symbol->kind == SymbolKind::Function && !call.isExplicitCall) {
+            sink.Error("FUNCTION '" + call.name + "' cannot be called as a statement without using its return value; use CALL to discard it", call.location);
+            return;
+        }
+
         for (size_t i = 0; i < call.args.size(); ++i) {
             ExprPtr &arg = call.args[i];
             if (arg) {
