@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../raylib/include/raylib.h"
+#include "../external/raylib/include/raylib.h"
 
 #include <atomic>
 #include <cstdint>

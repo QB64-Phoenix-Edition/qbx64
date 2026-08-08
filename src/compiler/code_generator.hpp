@@ -392,8 +392,16 @@ namespace QBC {
         EmitLine("#include <unordered_map>");
         EmitLine("#include <utility>");
         EmitLine("#include <vector>");
-        EmitLine("#if defined(__linux__) || defined(__APPLE__)");
-        EmitLine("#include <dlfcn.h>");
+        EmitLine("#if defined(_WIN32)");
+        EmitLine("#    ifndef NOMINMAX");
+        EmitLine("#        define NOMINMAX");
+        EmitLine("#    endif");
+        EmitLine("#    ifndef WIN32_LEAN_AND_MEAN");
+        EmitLine("#        define WIN32_LEAN_AND_MEAN");
+        EmitLine("#    endif");
+        EmitLine("#    include <windows.h>");
+        EmitLine("#else");
+        EmitLine("#    include <dlfcn.h>");
         EmitLine("#endif");
         EmitLine("");
 
@@ -849,36 +857,66 @@ namespace QBC {
 
             auto emitLoader = [&]() {
                 const bool absolute = isAbsoluteLibPath(libLiteral);
-                auto tryOpen = [&](const std::string &path) {
+
+                EmitLine("#if defined(_WIN32)");
+                auto tryOpenWin = [&](const std::string &path) {
                     if (path.empty()) {
-                        EmitLine("if (!__qbc_lib_handle) __qbc_lib_handle = dlopen(nullptr, RTLD_LAZY);");
+                        EmitLine("if (!__qbc_lib_handle) __qbc_lib_handle = reinterpret_cast<void*>(GetModuleHandleA(nullptr));");
                     } else {
-                        EmitLine("if (!__qbc_lib_handle) __qbc_lib_handle = dlopen(\"" + path + "\", RTLD_LAZY);");
+                        EmitLine("if (!__qbc_lib_handle) __qbc_lib_handle = reinterpret_cast<void*>(LoadLibraryA(\"" + EscapeCppStringLiteral(path) + "\"));");
                     }
                 };
                 if (symbol->isStaticLib || symbol->isCustomTypeLib) {
                     // STATIC/CUSTOMTYPE: the symbol is linked directly into the executable.
-                    tryOpen({});
+                    tryOpenWin({});
                 } else if (symbol->isDynamicLib) {
                     // DYNAMIC: only attempt to load the named shared library.
-                    tryOpen(libLiteral);
-                    tryOpen(libLiteral + ".so");
-                    tryOpen(libLiteral + ".dylib");
-                    tryOpen(libLiteral + ".dll");
+                    tryOpenWin(libLiteral);
+                    tryOpenWin(libLiteral + ".dll");
                     if (!absolute) {
-                        tryOpen("./lib" + libBase + ".so");
+                        tryOpenWin("./lib" + libBase + ".dll");
                     }
                 } else {
                     // Default DECLARE LIBRARY: try dynamic names, then fall back to the executable.
-                    tryOpen(libLiteral);
-                    tryOpen(libLiteral + ".so");
-                    tryOpen(libLiteral + ".dylib");
-                    tryOpen(libLiteral + ".dll");
+                    tryOpenWin(libLiteral);
+                    tryOpenWin(libLiteral + ".dll");
                     if (!absolute) {
-                        tryOpen("./lib" + libBase + ".so");
+                        tryOpenWin("./lib" + libBase + ".dll");
                     }
-                    tryOpen({});
+                    tryOpenWin({});
                 }
+                EmitLine("#else");
+                auto tryOpenPosix = [&](const std::string &path) {
+                    if (path.empty()) {
+                        EmitLine("if (!__qbc_lib_handle) __qbc_lib_handle = dlopen(nullptr, RTLD_LAZY);");
+                    } else {
+                        EmitLine("if (!__qbc_lib_handle) __qbc_lib_handle = dlopen(\"" + EscapeCppStringLiteral(path) + "\", RTLD_LAZY);");
+                    }
+                };
+                if (symbol->isStaticLib || symbol->isCustomTypeLib) {
+                    // STATIC/CUSTOMTYPE: the symbol is linked directly into the executable.
+                    tryOpenPosix({});
+                } else if (symbol->isDynamicLib) {
+                    // DYNAMIC: only attempt to load the named shared library.
+                    tryOpenPosix(libLiteral);
+                    tryOpenPosix(libLiteral + ".so");
+                    tryOpenPosix(libLiteral + ".dylib");
+                    tryOpenPosix(libLiteral + ".dll");
+                    if (!absolute) {
+                        tryOpenPosix("./lib" + libBase + ".so");
+                    }
+                } else {
+                    // Default DECLARE LIBRARY: try dynamic names, then fall back to the executable.
+                    tryOpenPosix(libLiteral);
+                    tryOpenPosix(libLiteral + ".so");
+                    tryOpenPosix(libLiteral + ".dylib");
+                    tryOpenPosix(libLiteral + ".dll");
+                    if (!absolute) {
+                        tryOpenPosix("./lib" + libBase + ".so");
+                    }
+                    tryOpenPosix({});
+                }
+                EmitLine("#endif");
             };
 
             if (symbol->kind == SymbolKind::Sub) {
@@ -902,13 +940,16 @@ namespace QBC {
 
                 EmitLine("void " + MangleSub(symbol->name) + "(" + sig.str() + ") {");
                 ++indentLevel;
-                EmitLine("#if defined(__linux__) || defined(__APPLE__)");
                 EmitLine("using __qbc_fn_t = void (*)(" + types.str() + ");");
                 EmitLine("static void* __qbc_lib_handle = nullptr;");
                 emitLoader();
                 EmitLine("if (__qbc_lib_handle) {");
                 ++indentLevel;
+                EmitLine("#if defined(_WIN32)");
+                EmitLine("auto __qbc_sym = GetProcAddress(reinterpret_cast<HMODULE>(__qbc_lib_handle), \"" + cSymbolLookupName + "\");");
+                EmitLine("#else");
                 EmitLine("void* __qbc_sym = dlsym(__qbc_lib_handle, \"" + cSymbolLookupName + "\");");
+                EmitLine("#endif");
                 EmitLine("if (__qbc_sym) {");
                 ++indentLevel;
                 EmitLine("auto __qbc_fn = reinterpret_cast<__qbc_fn_t>(__qbc_sym);");
@@ -917,7 +958,6 @@ namespace QBC {
                 EmitLine("}");
                 --indentLevel;
                 EmitLine("}");
-                EmitLine("#endif");
                 --indentLevel;
                 EmitLine("}");
             } else if (symbol->kind == SymbolKind::Function) {
@@ -967,13 +1007,16 @@ namespace QBC {
 
                 EmitLine(returnType + " " + MangleFunction(symbol->name, retType) + "(" + sig.str() + ") {");
                 ++indentLevel;
-                EmitLine("#if defined(__linux__) || defined(__APPLE__)");
                 EmitLine("using __qbc_fn_t = " + cReturnType + " (*)(" + types.str() + ");");
                 EmitLine("static void* __qbc_lib_handle = nullptr;");
                 emitLoader();
                 EmitLine("if (__qbc_lib_handle) {");
                 ++indentLevel;
+                EmitLine("#if defined(_WIN32)");
+                EmitLine("auto __qbc_sym = GetProcAddress(reinterpret_cast<HMODULE>(__qbc_lib_handle), \"" + cSymbolLookupName + "\");");
+                EmitLine("#else");
                 EmitLine("void* __qbc_sym = dlsym(__qbc_lib_handle, \"" + cSymbolLookupName + "\");");
+                EmitLine("#endif");
                 EmitLine("if (__qbc_sym) {");
                 ++indentLevel;
                 EmitLine("auto __qbc_fn = reinterpret_cast<__qbc_fn_t>(__qbc_sym);");
@@ -988,7 +1031,6 @@ namespace QBC {
                 EmitLine("}");
                 --indentLevel;
                 EmitLine("}");
-                EmitLine("#endif");
                 std::string defaultExpr = "{}";
                 if (retType.IsString()) {
                     defaultExpr = "QBX::DString(\"\")";

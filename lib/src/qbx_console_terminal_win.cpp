@@ -6,6 +6,7 @@
 #    define NOMINMAX
 #    include <windows.h>
 
+#    include <algorithm>
 #    include <cstdio>
 #    include <cstdlib>
 #    include <iostream>
@@ -150,12 +151,43 @@ namespace QBX {
     }
 
     void Console::TerminalSetCursor(int64_t col, int64_t row) {
-        (void)col;
-        (void)row;
+        if (s_terminal == nullptr || !s_terminal->isTtyOut) {
+            return;
+        }
+        if (col < 1) {
+            col = 1;
+        }
+        if (row < 1) {
+            row = 1;
+        }
+
+        HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+        CONSOLE_SCREEN_BUFFER_INFO csbi{};
+        SHORT maxX = 0;
+        SHORT maxY = 0;
+        if (GetConsoleScreenBufferInfo(hOut, &csbi)) {
+            maxX = csbi.dwSize.X > 0 ? static_cast<SHORT>(csbi.dwSize.X - 1) : 0;
+            maxY = csbi.dwSize.Y > 0 ? static_cast<SHORT>(csbi.dwSize.Y - 1) : 0;
+        }
+
+        COORD coord{};
+        coord.X = static_cast<SHORT>(std::min<int64_t>(col - 1, maxX));
+        coord.Y = static_cast<SHORT>(std::min<int64_t>(row - 1, maxY));
+        SetConsoleCursorPosition(hOut, coord);
     }
 
     void Console::TerminalSetCursorVisible(bool visible) {
-        (void)visible;
+        if (s_terminal == nullptr || !s_terminal->isTtyOut) {
+            return;
+        }
+
+        HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+        CONSOLE_CURSOR_INFO info{};
+        if (!GetConsoleCursorInfo(hOut, &info)) {
+            return;
+        }
+        info.bVisible = visible ? TRUE : FALSE;
+        SetConsoleCursorInfo(hOut, &info);
     }
 
     void Console::TerminalClear() {

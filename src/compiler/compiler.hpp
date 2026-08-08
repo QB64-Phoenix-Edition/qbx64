@@ -8,6 +8,7 @@
 #include "formatter.hpp"
 #include "parser.hpp"
 #include "preprocessor.hpp"
+#include "process.hpp"
 #include "semantic_analyzer.hpp"
 #include "source_reader.hpp"
 #include "symbol_table.hpp"
@@ -17,14 +18,7 @@
 #include <fstream>
 #include <string>
 #include <string_view>
-#include <sys/types.h>
-#include <unistd.h>
 #include <vector>
-#ifdef _WIN32
-#    include <process.h>
-#else
-#    include <sys/wait.h>
-#endif
 
 namespace QBC {
 
@@ -234,7 +228,7 @@ namespace QBC {
             auto findRepoRoot = []() -> std::filesystem::path {
                 std::filesystem::path cur = std::filesystem::current_path();
                 for (int i = 0; i < 12; ++i) {
-                    if (std::filesystem::exists(cur / "lib" / "rtl") && std::filesystem::exists(cur / "lib" / "raylib")) {
+                    if (std::filesystem::exists(cur / "lib" / "rtl") && std::filesystem::exists(cur / "lib" / "external" / "raylib")) {
                         return cur;
                     }
                     if (!cur.has_parent_path())
@@ -266,7 +260,7 @@ namespace QBC {
 #endif
 
             std::filesystem::path runtimeLib = repoRoot / "lib" / "rtl" / archDir / osDir / "libqbx64.a";
-            std::filesystem::path raylibLib = repoRoot / "lib" / "raylib" / "lib" / archDir / osDir / "libraylib.a";
+            std::filesystem::path raylibLib = repoRoot / "lib" / "external" / "raylib" / "lib" / archDir / osDir / "libraylib.a";
 
             if (!std::filesystem::exists(runtimeLib) || !std::filesystem::exists(raylibLib)) {
                 if (errText) {
@@ -274,56 +268,6 @@ namespace QBC {
                 }
                 return 1;
             }
-
-            auto runProcess = [&](const std::vector<std::string> &command, const char *failureMessage) -> int {
-#ifdef _WIN32
-                std::vector<const char *> argv;
-                argv.reserve(command.size() + 1);
-                for (const std::string &a : command)
-                    argv.push_back(a.c_str());
-                argv.push_back(nullptr);
-                int rc = _spawnvp(_P_WAIT, argv[0], argv.data());
-                if (rc != 0 && errText) {
-                    *errText = failureMessage;
-                }
-                return rc < 0 ? 1 : rc;
-#else
-                std::vector<std::string> mutableCommand = command;
-                std::vector<char *> argv;
-                argv.reserve(mutableCommand.size() + 1);
-                for (std::string &a : mutableCommand)
-                    argv.push_back(a.data());
-                argv.push_back(nullptr);
-
-                pid_t pid = fork();
-                if (pid < 0) {
-                    if (errText)
-                        *errText = failureMessage;
-                    return 1;
-                }
-                if (pid == 0) {
-                    execvp(argv[0], argv.data());
-                    _exit(127);
-                }
-
-                int status = 0;
-                if (waitpid(pid, &status, 0) < 0) {
-                    if (errText)
-                        *errText = failureMessage;
-                    return 1;
-                }
-                if (WIFEXITED(status)) {
-                    const int rc = WEXITSTATUS(status);
-                    if (rc != 0 && errText) {
-                        *errText = failureMessage;
-                    }
-                    return rc;
-                }
-                if (errText)
-                    *errText = failureMessage;
-                return 1;
-#endif
-            };
 
             std::filesystem::path resourceObject;
 #ifdef _WIN32
@@ -398,8 +342,11 @@ namespace QBC {
                 rcOut.close();
 
                 std::vector<std::string> rcCommand = {"windres", rcPath.string(), "-O", "coff", "-o", resourceObject.string()};
-                int rc = runProcess(rcCommand, "failed to compile Windows resource file");
+                int rc = QBC::Process::Run(rcCommand, errText);
                 if (rc != 0) {
+                    if (errText && errText->empty()) {
+                        *errText = "failed to compile Windows resource file";
+                    }
                     return rc;
                 }
             }
@@ -411,7 +358,7 @@ namespace QBC {
             args.push_back(opts.cxxCompiler.empty() ? "c++" : opts.cxxCompiler);
             args.push_back("-std=" + opts.cxxStd);
             args.push_back("-I" + (repoRoot / "lib" / "src").string());
-            args.push_back("-I" + (repoRoot / "lib" / "raylib" / "include").string());
+            args.push_back("-I" + (repoRoot / "lib" / "external" / "raylib" / "include").string());
             if (opts.optimise)
                 args.push_back("-O2");
             if (opts.debugInfo)
@@ -469,7 +416,11 @@ namespace QBC {
 #endif
             args.push_back("-o");
             args.push_back(std::string(outputPath));
-            return runProcess(args, "native compile failed");
+            int rc = QBC::Process::Run(args, errText);
+            if (rc != 0 && errText && errText->empty()) {
+                *errText = "native compile failed";
+            }
+            return rc;
         }
 
         // Syntax check without code generation. Fast path for live diagnostics.

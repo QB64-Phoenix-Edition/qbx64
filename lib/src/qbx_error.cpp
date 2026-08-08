@@ -1,5 +1,5 @@
 #include "qbx_error.hpp"
-#include "../raylib/include/raylib.h"
+#include "../external/raylib/include/raylib.h"
 #include <cstdlib>
 
 namespace QBX {

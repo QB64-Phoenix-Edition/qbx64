@@ -1,7 +1,7 @@
 #include "qbx_input_state.hpp"
 #include "qbx_graphics.hpp"
 
-#include "../raylib/include/raylib.h"
+#include "../external/raylib/include/raylib.h"
 
 #include <algorithm>
 

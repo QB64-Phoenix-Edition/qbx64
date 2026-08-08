@@ -4,7 +4,7 @@
 #include "qbx_graphics.hpp"
 #include "qbx_input_state.hpp"
 
-#include "../raylib/include/raylib.h"
+#include "../external/raylib/include/raylib.h"
 
 #include <chrono>
 #include <thread>

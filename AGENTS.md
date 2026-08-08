@@ -30,7 +30,7 @@ This file is the single entry point for working on the QBX64 compiler, runtime, 
 | `src/qbx64.bas` | BASIC IDE entry point. |
 | `src/compiler/*.hpp` | Header-only C++20 compiler pipeline. |
 | `src/ide/*.bi` | BASIC IDE modules. |
-| `lib/raylib/` | Raylib 6.0 headers and prebuilt static libraries. |
+| `lib/external/raylib/` | Raylib 6.0 headers and prebuilt static libraries. |
 | `lib/src/*.cpp` | Runtime source compiled into `lib/rtl/<arch>/<os>/libqbx64.a`. |
 | `inc/` | BASIC headers (`.bi`), including `inc/internal/`. |
 | `tests/compile_tests/` | Feature/regression tests. |

@@ -1,6 +1,6 @@
 #include "qbx_codec.hpp"
 
-#include "../raylib/include/raylib.h"
+#include "../external/raylib/include/raylib.h"
 
 #include <cstdint>
 

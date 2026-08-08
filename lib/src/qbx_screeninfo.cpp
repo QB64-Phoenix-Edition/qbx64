@@ -3,7 +3,7 @@
 #include "qbx_graphics_context.hpp"
 #include "qbx_mainloop.hpp"
 
-#include "../raylib/include/raylib.h"
+#include "../external/raylib/include/raylib.h"
 
 #include <cstdint>
 
