@@ -1,6 +1,6 @@
 #include "qbx_filesystem.hpp"
 
-namespace QBC {
+namespace QBX {
     namespace FileSystem {
 
         int64_t FreeFile() {
@@ -8,4 +8,4 @@ namespace QBC {
         }
 
     } // namespace FileSystem
-} // namespace QBC
+} // namespace QBX

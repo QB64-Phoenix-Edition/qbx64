@@ -12,7 +12,7 @@
 #include <variant>
 #include <vector>
 
-namespace QBC {
+namespace QBX {
 
     typedef struct type_mem_block {
         intptr_t offset;
@@ -117,17 +117,17 @@ namespace QBC {
             };
 
             // If the requested type is a string, convert any stored value to text.
-            if constexpr (std::is_same_v<T, QBC::DString>) {
+            if constexpr (std::is_same_v<T, QBX::DString>) {
                 if (val.type() == typeid(double)) {
-                    return QBC::DString(numberToString(std::any_cast<double>(val)));
+                    return QBX::DString(numberToString(std::any_cast<double>(val)));
                 }
                 if (val.type() == typeid(int64_t)) {
-                    return QBC::DString(numberToString(std::any_cast<int64_t>(val)));
+                    return QBX::DString(numberToString(std::any_cast<int64_t>(val)));
                 }
-                if (val.type() == typeid(QBC::DString)) {
-                    return std::any_cast<QBC::DString>(val);
+                if (val.type() == typeid(QBX::DString)) {
+                    return std::any_cast<QBX::DString>(val);
                 }
-                return QBC::DString();
+                return QBX::DString();
             }
 
             // Handle numeric conversions, including parsing string-form DATA items.
@@ -136,8 +136,8 @@ namespace QBC {
                     return static_cast<T>(std::any_cast<double>(val));
                 if (val.type() == typeid(int64_t))
                     return static_cast<T>(std::any_cast<int64_t>(val));
-                if (val.type() == typeid(QBC::DString)) {
-                    std::string s = std::string(std::any_cast<QBC::DString>(val));
+                if (val.type() == typeid(QBX::DString)) {
+                    std::string s = std::string(std::any_cast<QBX::DString>(val));
                     if (s.empty()) {
                         return T{};
                     }
@@ -176,7 +176,7 @@ namespace QBC {
         static std::vector<std::any> m_data;
         static intptr_t m_index;
     };
-} // namespace QBC
+} // namespace QBX
 
 #include "qbx_array.hpp"
 #include "qbx_clock.hpp"

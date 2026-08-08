@@ -6,7 +6,7 @@
 #include <sstream>
 #include <string>
 
-namespace QBC {
+namespace QBX {
     namespace Clock {
 
         DString Time() {
@@ -33,4 +33,4 @@ namespace QBC {
         }
 
     } // namespace Clock
-} // namespace QBC
+} // namespace QBX

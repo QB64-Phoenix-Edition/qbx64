@@ -1,7 +1,7 @@
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_context.hpp"
 
-namespace QBC {
+namespace QBX {
 
     int64_t Graphics::GetWidth(int64_t handle) {
         if (handle == -1) {
@@ -24,4 +24,4 @@ namespace QBC {
         return GraphicsContext::Instance().GetPixelSize(handle);
     }
 
-} // namespace QBC
+} // namespace QBX

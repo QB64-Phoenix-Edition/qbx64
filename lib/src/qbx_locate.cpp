@@ -1,7 +1,7 @@
 #include "qbx_console.hpp"
 #include "qbx_graphics.hpp"
 
-namespace QBC {
+namespace QBX {
 
     void Console::Locate(int64_t row, int64_t col, int32_t visible) {
         if (ShouldUseTerminal()) {
@@ -23,4 +23,4 @@ namespace QBC {
         }
     }
 
-} // namespace QBC
+} // namespace QBX

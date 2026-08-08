@@ -17,7 +17,7 @@
 #    include <mutex>
 #    include <string>
 
-namespace QBC {
+namespace QBX {
 
     struct ConsoleTerminalData {
         int64_t cols = 80;
@@ -435,6 +435,6 @@ namespace QBC {
         return !s_inputBuffer.empty();
     }
 
-} // namespace QBC
+} // namespace QBX
 
 #endif // _WIN32

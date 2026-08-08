@@ -2,7 +2,7 @@
 
 #include <string>
 
-namespace QBC {
+namespace QBX {
 
     DString DString::Chr(int64_t code) {
         char c = static_cast<char>(code);
@@ -18,4 +18,4 @@ namespace QBC {
 
     } // namespace String
 
-} // namespace QBC
+} // namespace QBX

@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <cstring>
 
-namespace QBC {
+namespace QBX {
 
     int64_t Graphics::LoadImage(const char *filename, int32_t mode) {
         (void)mode;
@@ -43,4 +43,4 @@ namespace QBC {
         return handle;
     }
 
-} // namespace QBC
+} // namespace QBX

@@ -2,7 +2,7 @@
 #include "../raylib/include/raylib.h"
 #include <cstdlib>
 
-namespace QBC {
+namespace QBX {
 
     [[noreturn]] void Error::AbortUnhandled() {
         const auto code = Error::GetCode();
@@ -11,4 +11,4 @@ namespace QBC {
         std::exit(99);
     }
 
-} // namespace QBC
+} // namespace QBX

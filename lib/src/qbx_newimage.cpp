@@ -6,7 +6,7 @@
 
 #include <cstdint>
 
-namespace QBC {
+namespace QBX {
 
     int64_t Graphics::NewImage(int64_t w, int64_t h, int32_t bpp) {
         SetTraceLogLevel(LOG_WARNING);
@@ -22,4 +22,4 @@ namespace QBC {
         return handle;
     }
 
-} // namespace QBC
+} // namespace QBX

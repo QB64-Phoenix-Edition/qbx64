@@ -3,7 +3,7 @@
 #include <string>
 #include <string_view>
 
-namespace QBC {
+namespace QBX {
 
     DString DString::Mid(std::string_view s, int64_t start, int64_t count) {
         if (start <= 0)
@@ -16,4 +16,4 @@ namespace QBC {
         return DString(std::string(s.substr(sub_start, static_cast<std::size_t>(count))));
     }
 
-} // namespace QBC
+} // namespace QBX

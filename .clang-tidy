@@ -31,10 +31,6 @@ CheckOptions:
       key: readability-identifier-naming.ConstexprFunctionCase,
       value: CamelCase,
     }
-  - {
-      key: readability-identifier-naming.ConstexprFunctionIgnoredRegexp,
-      value: "^(QBC_.*)$",
-    }
   - { key: readability-identifier-naming.ConstexprMethodCase, value: CamelCase }
   - {
       key: readability-identifier-naming.ConstexprVariableCase,
@@ -43,10 +39,6 @@ CheckOptions:
   - { key: readability-identifier-naming.EnumCase, value: CamelCase }
   - { key: readability-identifier-naming.EnumConstantCase, value: CamelCase }
   - { key: readability-identifier-naming.FunctionCase, value: CamelCase }
-  - {
-      key: readability-identifier-naming.FunctionIgnoredRegexp,
-      value: "^(QBC_.*)$",
-    }
   - {
       key: readability-identifier-naming.GlobalConstexprVariableCase,
       value: CamelCase,
@@ -64,7 +56,7 @@ CheckOptions:
   - { key: readability-identifier-naming.GlobalFunctionCase, value: CamelCase }
   - {
       key: readability-identifier-naming.GlobalFunctionIgnoredRegexp,
-      value: "^(main|QBC_.*)$",
+      value: "^(main)$",
     }
   - { key: readability-identifier-naming.GlobalPointerCase, value: camelBack }
   - { key: readability-identifier-naming.GlobalPointerPrefix, value: g_ }

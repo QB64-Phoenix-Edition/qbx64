@@ -8,7 +8,7 @@
 #include <sstream>
 #include <string>
 
-namespace QBC {
+namespace QBX {
 
     namespace {
 
@@ -130,4 +130,4 @@ namespace QBC {
         textCursorCol = 0;
     }
 
-} // namespace QBC
+} // namespace QBX

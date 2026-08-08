@@ -2,7 +2,7 @@
 
 #include <string>
 
-namespace QBC {
+namespace QBX {
     namespace String {
 
         DString Space(int64_t n) {
@@ -10,4 +10,4 @@ namespace QBC {
         }
 
     } // namespace String
-} // namespace QBC
+} // namespace QBX

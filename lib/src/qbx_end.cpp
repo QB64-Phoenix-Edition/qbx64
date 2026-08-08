@@ -7,7 +7,7 @@
 
 #include <cstdlib>
 
-namespace QBC {
+namespace QBX {
     namespace System {
 
         void End() {
@@ -19,4 +19,4 @@ namespace QBC {
         }
 
     } // namespace System
-} // namespace QBC
+} // namespace QBX

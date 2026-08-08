@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <string>
 
-namespace QBC {
+namespace QBX {
     namespace System {
 
         int g_argc = 0;
@@ -43,4 +43,4 @@ namespace QBC {
         }
 
     } // namespace System
-} // namespace QBC
+} // namespace QBX

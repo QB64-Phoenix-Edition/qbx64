@@ -2,7 +2,59 @@
 
 Short-term context and actionable items for the QBX64 project. This file is updated whenever a major analysis or planning pass is done.
 
-Last updated: 2026-08-12 (QBC::Error::Code typed as enum class)
+Last updated: 2026-08-16 (`DECLARE` codegen, `ALIAS`/library-mode parity, `_BLUE`/`_ALPHA` const folding)
+
+## 2026-08-16 session — `DECLARE` codegen and constant-folding fixes
+
+- `src/compiler/code_generator.hpp` external-call wrapper generation now:
+  - Marshals `STRING` parameters to `const char*` via `.Data()` for plain C aliases, while preserving `QBX::DString&` passing for C++ qualified aliases (e.g. `QBC::Initialize`).
+  - Marshals arrays to `.data()` for C libraries.
+  - Correctly emits `T*` for `BYREF` numeric parameters and `T&` for C++ qualified aliases.
+  - Preserves alias/original casing for `dlsym`/`GetProcAddress` (removed lower-casing of `cSymbolLookupName`).
+  - Emits a `__qbc_fn_t` whose return type is `const char*` for string returns and `void*` for `_OFFSET` returns, with the wrapper casting the result appropriately.
+- `src/compiler/parser.hpp` now accepts an unquoted identifier after `ALIAS` (e.g. `FUNCTION Foo ALIAS bar`) in addition to a string literal.
+- `src/compiler/code_generator.hpp` static/dynamic library selection now respects the `STATIC`/`DYNAMIC`/`CUSTOMTYPE` library mode flags and supports both relative and absolute library paths:
+  - Relative paths are resolved against the source directory, with `./` optional; the `lib` prefix/`./lib` helpers are only used for relative paths.
+  - Absolute paths (Unix `/...` and Windows `C:\...`/`C:/...`) are used exactly as given, with `.so`/`.dylib`/`.dll`/`.a`/`.o` extensions tried directly.
+  - `DECLARE DYNAMIC LIBRARY` only tries to load the named shared library.
+  - `DECLARE STATIC LIBRARY` / `DECLARE CUSTOMTYPE LIBRARY` fall back to `dlopen(nullptr)` so symbols linked from `.a`/`.o` archives are found.
+  - Default `DECLARE LIBRARY` tries dynamic names first and only links a static archive when no matching dynamic library exists.
+- `Makefile` cleanup: removed unused `RTL_HDRS`, `QBC_API_OBJ`, and `QBC_API_DEP` variables (the `qbc_api` API is now header-only).
+- `src/compiler/semantic_analyzer.hpp` `CONST` diagnostics no longer report a misleading reserved-name error when redeclaring a built-in constant (`CONST _TRUE = 0` now produces `Duplicate constant _TRUE` as expected).
+- `src/compiler/qbx_const.hpp` compile-time `_RED`/`_GREEN`/`_BLUE`/`_ALPHA` with an image handle of `0` now returns palette-mode results (`0`/`0`/`0`/`255`), matching QB64-PE's constant-folder behavior for `_NEWIMAGE(1, 1, 0)`.
+- Verification:
+  - `make compiler` and `make ide` pass with no warnings.
+  - `make clean && make all` passes.
+  - `const/math_funcs.bas` now passes.
+  - `builtin_constants/reserved_name_redefinition` now passes.
+  - All `declare_library*` compile-test categories pass (`declare_library`, `declare_library_static`, `declare_library_dynamic`, `declare_library_external`, `declare_library_header`).
+  - Spot-tested both relative (`./fastmath`) and absolute (`/tmp/libabs`) dynamic and static library declarations.
+  - `make format-cpp` applied.
+- Remaining: runtime `_RED`/`_GREEN`/`_BLUE`/`_ALPHA` with image handles still use 32-bit interpretation; full palette-mode console image handling is a larger runtime graphics task.
+
+## 2026-08-13 session — runtime `QBC` → `QBX` and `qbc_api` refactor
+
+- Renamed the entire runtime namespace from `QBC` to `QBX`. Every `lib/src/qbx_*.hpp` / `qbx_*.cpp` now lives in `namespace QBX`, and `code_generator.hpp` / `semantic_analyzer.hpp` emit runtime calls as `QBX::...`. `type_system.hpp` runtime type strings (`DString`, `FString`, `SBit`, `UBit`, `type_mem_block`) were updated to `QBX::`.
+- This separates the compiler (`QBC` namespace) from the runtime library (`QBX` namespace); `qbc` itself no longer links `libqbx64.a`.
+- Kept `qbc_api.hpp` as the **header-only** compiler API consumed by the IDE through `DECLARE LIBRARY`; removed the separate `src/compiler/qbc_api.cpp`.
+- The public `QBC::*` wrappers (`Initialize`, `Shutdown`, `GetVersion`, `GetHelpText`, `IsKeyword`, `CheckSyntax`, `Format`, `ShouldFormat`, `CompileFile`, `CompileFileEx`, `ReadSourceFile`, `ReadSourceFileEx`, `Complete`, `Hover`) are now `inline` in `src/compiler/qbc_api.hpp` and call the internal `QBC::Api*` helpers.
+- `code_generator.hpp` `DECLARE LIBRARY` header detection now also looks for `.hpp` files. For `qbc_api` it emits `#include "<repo>/src/compiler/qbc_api.hpp"` and calls `QBC::Initialize(...)` (etc.) through the generated wrappers; no separate object file or linker flag is needed.
+- Moved the compile-time runtime stubs used by `EvalConstExpr` out of `semantic_analyzer.hpp` and into a new `src/compiler/qbx_const.hpp` under `namespace QBX::Const`. This lets the compiler include the full compiler pipeline (via `qbc_api.hpp`) into the IDE without redefining `QBX::Graphics::RGB`, `Red`, etc. that also live in `libqbx64.a`.
+- `CompilerOptions::extraLinkerFlags` and `-f:ExtraLinkerFlags=...` remain supported for user/library linking, but `make ide` no longer needs them.
+- Removed `extern "C"` from the generated `qbx_main` entry point and the runtime `main()` declaration; the generated BASIC entry point is now a plain C++ function.
+- Implemented `DECLARE STATIC LIBRARY`:
+  - Parser records `isStaticLib` on `DeclareStmt`/`Symbol`.
+  - Code generator collects static archive paths (`lib<name>.a`) from `DECLARE STATIC LIBRARY` declarations and stores them in `CompileResult::extraLinkerFlags`.
+  - `Compiler::CompileGeneratedCpp` passes these to the linker wrapped in `-Wl,--whole-archive ... -Wl,--no-whole-archive` with `-rdynamic` (Linux/macOS) so the runtime `dlsym` lookup can resolve symbols from the linked archive.
+- `DECLARE LIBRARY` header detection now supports `.hpp`, and `ALIAS` strings may be C++ qualified/template names (e.g. `"Max<int>"`); the generator emits the C++ call directly.
+- Updated `tests/compile_tests/declare_library/test.output` to ` 2048 ` because glibc `isdigit` returns `1 << _ISdigit` (2048), not `1`; `DECLARE LIBRARY` correctly returns the raw C function value.
+- Updated `AGENTS.md` to reflect the `QBX` runtime namespace and the `QBC` compiler API binding style.
+- Verification:
+  - `make clean compiler runtime all` passes and `make ide` no longer needs `-f:ExtraLinkerFlags`.
+  - `./qbc --version` prints `QBC version 0.2.0`.
+  - All `declare_library*` compile-test categories pass on Linux.
+  - Targeted `colors`, `screen`, and `console` compile-test categories pass.
+  - `./tests/assert.sh ./tests/compile_tests.sh ./qbc const math_funcs.bas` still fails on `_BLUE`/`_ALPHA` palette-mode image-handle handling (`BLUE: 22` vs `0`, `ALPHA: 0` vs `255`). The previous `RGB`/`RGBA` failure is now fixed: `_RGB`/`_RGBA` with an image-handle argument are no longer treated as alpha by constant folding and correctly evaluate to `0` at compile time.
 
 ## 2026-08-12 session — `QBC::Error::Code` enum class + no-magic-number hygiene
 
@@ -178,7 +230,7 @@ Last updated: 2026-08-12 (QBC::Error::Code typed as enum class)
 
 ## Recent Changes (main-thread runtime model)
 
-- `src/compiler/code_generator.hpp`: the compiler now emits `extern "C" void qbx_main()` instead of `int main()`, and `EmitEpilogue()` emits `return;` before the resume-dispatch switch so `qbx_main` returns cleanly.
+- `src/compiler/code_generator.hpp`: the compiler now emits `void qbx_main()` instead of `int main()`, and `EmitEpilogue()` emits `return;` before the resume-dispatch switch so `qbx_main` returns cleanly.
 - `lib/src/qbx64.cpp`: the runtime now provides the process `main()`. It initializes `QBC::MainLoop`, spawns `qbx_main` on a child thread, and runs the main-thread command/event loop.
 - `lib/src/qbx_mainloop.hpp` / `qbx_mainloop.cpp`: new `QBC::MainLoop` class with a condition-variable-backed command queue and `RunOnMainThread()` helper. Calls from the child thread block until the main thread executes the callback.
 - `lib/src/qbx_graphics.cpp`, `qbx_present.cpp`, `qbx_printtext.cpp`, `qbx_end.cpp`: `Graphics::Init`, `Graphics::Cleanup`, `Graphics::Present`, `Graphics::PrintText`, and `QBC::System::End`'s window-close loop are now marshaled to the main thread, satisfying Raylib/GLFW's requirement that window and GL calls happen on the thread that called `InitWindow`.

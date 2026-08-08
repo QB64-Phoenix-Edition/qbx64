@@ -7,7 +7,7 @@
 
 #include <cstdint>
 
-namespace QBC {
+namespace QBX {
 
     int64_t Graphics::ScreenExists() {
         EnsureInit();
@@ -121,4 +121,4 @@ namespace QBC {
         // Icon images are not supported in this slice; _SCREENICON remains 0.
     }
 
-} // namespace QBC
+} // namespace QBX

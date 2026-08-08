@@ -3,7 +3,7 @@
 
 #include "../raylib/include/raylib.h"
 
-namespace QBC {
+namespace QBX {
 
     void Graphics::PSet(float x, float y, uint32_t color, int32_t flags) {
         (void)flags;
@@ -15,4 +15,4 @@ namespace QBC {
         ImageDrawPixel(&img, static_cast<int32_t>(x), static_cast<int32_t>(y), GetQbcColor(color));
     }
 
-} // namespace QBC
+} // namespace QBX

@@ -2,10 +2,10 @@
 #include "qbx_graphics_context.hpp"
 #include "qbx_mainloop.hpp"
 
-namespace QBC {
+namespace QBX {
 
     void Graphics::Present() {
         GraphicsContext::Instance().Present();
     }
 
-} // namespace QBC
+} // namespace QBX

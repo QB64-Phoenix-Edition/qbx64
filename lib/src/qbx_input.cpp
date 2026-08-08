@@ -3,7 +3,7 @@
 #include <iostream>
 #include <string>
 
-namespace QBC {
+namespace QBX {
 
     void Console::Input(int64_t count, int64_t newline) {
         (void)count;
@@ -29,4 +29,4 @@ namespace QBC {
         return DString(std::string(static_cast<std::size_t>(count), ' '));
     }
 
-} // namespace QBC
+} // namespace QBX

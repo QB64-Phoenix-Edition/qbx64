@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace QBC {
+namespace QBX {
     namespace Codec {
 
         DString Base64Encode(std::string_view input) {
@@ -27,4 +27,4 @@ namespace QBC {
         }
 
     } // namespace Codec
-} // namespace QBC
+} // namespace QBX

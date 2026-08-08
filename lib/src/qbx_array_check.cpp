@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace QBC {
+namespace QBX {
     namespace Array {
 
         int64_t BoundsCheck(int64_t index, int64_t size) {
@@ -13,4 +13,4 @@ namespace QBC {
         }
 
     } // namespace Array
-} // namespace QBC
+} // namespace QBX

@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace QBC {
+namespace QBX {
     namespace String {
 
         int64_t Compare(std::string_view a, std::string_view b) {
@@ -17,4 +17,4 @@ namespace QBC {
         }
 
     } // namespace String
-} // namespace QBC
+} // namespace QBX

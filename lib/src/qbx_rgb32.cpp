@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace QBC {
+namespace QBX {
 
     uint32_t Graphics::RGB(int32_t r, int32_t g, int32_t b, int32_t a) {
         return (static_cast<uint32_t>(a & 0xFF) << 24) | (static_cast<uint32_t>(r & 0xFF) << 16) | (static_cast<uint32_t>(g & 0xFF) << 8) |
@@ -154,4 +154,4 @@ namespace QBC {
         return static_cast<int32_t>(std::lround((static_cast<double>(maxC) * 100.0) / 255.0));
     }
 
-} // namespace QBC
+} // namespace QBX

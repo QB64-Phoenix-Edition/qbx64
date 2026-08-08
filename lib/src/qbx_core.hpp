@@ -3,7 +3,7 @@
 #include <concepts>
 #include <cstdint>
 
-namespace QBC {
+namespace QBX {
 
     using QBBool = int32_t;
 
@@ -16,4 +16,4 @@ namespace QBC {
         return -(bool(expression));
     }
 
-} // namespace QBC
+} // namespace QBX

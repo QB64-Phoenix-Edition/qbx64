@@ -13,7 +13,7 @@
 #include "fonts/vga8x16.hh"
 #include "fonts/vga8x8.hh"
 
-namespace QBC {
+namespace QBX {
 
     namespace {
 
@@ -241,4 +241,4 @@ namespace QBC {
         }
     }
 
-} // namespace QBC
+} // namespace QBX

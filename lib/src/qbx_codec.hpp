@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace QBC {
+namespace QBX {
     namespace Codec {
 
         DString Base64Encode(std::string_view input);
@@ -14,4 +14,4 @@ namespace QBC {
         DString Inflate(std::string_view input, int32_t originalSize, int32_t hasOriginalSizeArg);
 
     } // namespace Codec
-} // namespace QBC
+} // namespace QBX

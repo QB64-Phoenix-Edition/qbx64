@@ -3,7 +3,7 @@
 #include <cstring>
 #include <string>
 
-namespace QBC {
+namespace QBX {
 
     DString::DString(const char *s) : data(s ? s : "") {}
 
@@ -77,4 +77,4 @@ namespace QBC {
         return DString(result);
     }
 
-} // namespace QBC
+} // namespace QBX

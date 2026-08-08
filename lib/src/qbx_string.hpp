@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace QBC {
+namespace QBX {
 
     class DString {
       public:
@@ -213,4 +213,4 @@ namespace QBC {
         return lhs >= DString(rhs);
     }
 
-} // namespace QBC
+} // namespace QBX

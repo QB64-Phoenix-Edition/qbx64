@@ -5,7 +5,7 @@
 #include "qbx_graphics_internal.hpp"
 #include "qbx_mainloop.hpp"
 
-namespace QBC {
+namespace QBX {
 
     // Static class-member definitions.
     std::atomic<bool> Graphics::m_active(false);
@@ -151,4 +151,4 @@ namespace QBC {
         return m_sourceHandle;
     }
 
-} // namespace QBC
+} // namespace QBX

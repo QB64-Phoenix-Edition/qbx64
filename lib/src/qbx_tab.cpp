@@ -5,7 +5,7 @@
 #include <iostream>
 #include <string>
 
-namespace QBC {
+namespace QBX {
 
     void Console::PrintTab(int64_t column) {
         if (Error::IsPending()) {
@@ -138,4 +138,4 @@ namespace QBC {
         }
     }
 
-} // namespace QBC
+} // namespace QBX

@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace QBC {
+namespace QBX {
     namespace Format {
 
         int32_t PrintUsing(std::string_view format, int32_t pos, DString &text, std::string_view value);
@@ -16,4 +16,4 @@ namespace QBC {
         int32_t PrintUsingUnsigned64(std::string_view format, uint64_t value, int32_t pos, DString &text);
 
     } // namespace Format
-} // namespace QBC
+} // namespace QBX

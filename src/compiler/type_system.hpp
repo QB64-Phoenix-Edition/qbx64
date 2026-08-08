@@ -200,9 +200,9 @@ namespace QBC {
         case Kind::Float:
             return "long double";
         case Kind::String:
-            return "QBC::DString";
+            return "QBX::DString";
         case Kind::FixedString:
-            return "QBC::FString<" + std::to_string(fixedLength > 0 ? fixedLength : 1) + ">";
+            return "QBX::FString<" + std::to_string(fixedLength > 0 ? fixedLength : 1) + ">";
         case Kind::Byte:
             return "int8_t";
         case Kind::UnsignedByte:
@@ -218,11 +218,11 @@ namespace QBC {
         case Kind::UnsignedOffset:
             return "uintptr_t";
         case Kind::Bit:
-            return "QBC::SBit<" + std::to_string(fixedLength > 0 ? fixedLength : 1) + ">";
+            return "QBX::SBit<" + std::to_string(fixedLength > 0 ? fixedLength : 1) + ">";
         case Kind::UnsignedBit:
-            return "QBC::UBit<" + std::to_string(fixedLength > 0 ? fixedLength : 1) + ">";
+            return "QBX::UBit<" + std::to_string(fixedLength > 0 ? fixedLength : 1) + ">";
         case Kind::Mem:
-            return "QBC::type_mem_block";
+            return "QBX::type_mem_block";
         case Kind::UserType: {
             std::string cleanName;
             cleanName.reserve(userTypeName.size());

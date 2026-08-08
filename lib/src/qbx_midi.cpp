@@ -1,6 +1,6 @@
 #include "qbx_midi.hpp"
 
-namespace QBC {
+namespace QBX {
     namespace Audio {
 
         int64_t Open(const DString &filename) {
@@ -14,4 +14,4 @@ namespace QBC {
         }
 
     } // namespace Audio
-} // namespace QBC
+} // namespace QBX

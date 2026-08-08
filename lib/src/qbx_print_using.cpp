@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-namespace QBC {
+namespace QBX {
 
     namespace {
         DString FormatPrintUsing(std::string_view format, int32_t &pos, std::string_view valueStr) {
@@ -114,4 +114,4 @@ namespace QBC {
 
     } // namespace Format
 
-} // namespace QBC
+} // namespace QBX

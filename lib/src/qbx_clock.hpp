@@ -6,7 +6,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace QBC {
+namespace QBX {
     namespace Clock {
 
         DString Date();
@@ -27,4 +27,4 @@ namespace QBC {
         }
 
     } // namespace Clock
-} // namespace QBC
+} // namespace QBX

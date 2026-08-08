@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <stack>
 
-namespace QBC {
+namespace QBX {
     class Error {
       public:
         enum class Code : int16_t {
@@ -600,4 +600,4 @@ namespace QBC {
     // Indirect goto is emitted directly into the generated C++ function body
     // so the target label belongs to the same stack frame.  This is the
     // portable replacement for the previous x86-only inline assembly jump.
-} // namespace QBC
+} // namespace QBX

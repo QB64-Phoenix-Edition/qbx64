@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace QBC {
+namespace QBX {
 
     struct TextCell {
         uint8_t ch = ' ';
@@ -189,4 +189,4 @@ namespace QBC {
         BuiltinFont m_font16;
     };
 
-} // namespace QBC
+} // namespace QBX

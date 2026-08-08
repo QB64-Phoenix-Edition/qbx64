@@ -7,7 +7,7 @@
 #include <mutex>
 #include <queue>
 
-namespace QBC {
+namespace QBX {
 
     class InputState {
       public:
@@ -72,4 +72,4 @@ namespace QBC {
 
     } // namespace Input
 
-} // namespace QBC
+} // namespace QBX

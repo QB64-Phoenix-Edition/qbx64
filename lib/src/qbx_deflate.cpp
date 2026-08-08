@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace QBC {
+namespace QBX {
     namespace Codec {
 
         DString Deflate(std::string_view input, int32_t level, int32_t hasLevelArg) {
@@ -29,4 +29,4 @@ namespace QBC {
         }
 
     } // namespace Codec
-} // namespace QBC
+} // namespace QBX

@@ -6,7 +6,7 @@
 #include <sstream>
 #include <string>
 
-namespace QBC {
+namespace QBX {
 
     namespace {
         std::string FormatPrintInt(int64_t i) {
@@ -61,4 +61,4 @@ namespace QBC {
         Echo(b ? static_cast<int64_t>(-1) : static_cast<int64_t>(0), newline);
     }
 
-} // namespace QBC
+} // namespace QBX

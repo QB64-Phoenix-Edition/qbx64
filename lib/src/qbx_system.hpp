@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <string>
 
-namespace QBC {
+namespace QBX {
     namespace System {
 
         void End();
@@ -20,4 +20,4 @@ namespace QBC {
         extern char **g_argv;
 
     } // namespace System
-} // namespace QBC
+} // namespace QBX

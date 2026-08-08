@@ -5,7 +5,7 @@
 
 #include <algorithm>
 
-namespace QBC {
+namespace QBX {
 
     namespace {
 
@@ -225,4 +225,4 @@ namespace QBC {
 
     } // namespace Input
 
-} // namespace QBC
+} // namespace QBX

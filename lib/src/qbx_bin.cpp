@@ -2,7 +2,7 @@
 
 #include <string>
 
-namespace QBC {
+namespace QBX {
 
     namespace {
 
@@ -42,4 +42,4 @@ namespace QBC {
         return BinImpl(value, 64);
     }
 
-} // namespace QBC
+} // namespace QBX

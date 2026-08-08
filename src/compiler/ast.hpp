@@ -694,6 +694,10 @@ namespace QBC {
         std::string lib; // DECLARE LIBRARY "lib"
         std::string alias;
         bool isCdecl = false;
+        bool isStaticLib = false;     // DECLARE STATIC LIBRARY
+        bool isDynamicLib = false;    // DECLARE DYNAMIC LIBRARY
+        bool isCustomTypeLib = false; // DECLARE CUSTOMTYPE LIBRARY
+        bool isLibraryBlock = false;  // true for declarations inside a DECLARE LIBRARY block
         std::vector<ParamDecl> params;
         TypeRef returnType; // For FUNCTION declarations
 

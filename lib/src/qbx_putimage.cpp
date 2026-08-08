@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <cstring>
 
-namespace QBC {
+namespace QBX {
 
     void Graphics::PutImage(int64_t sourceHandle, int64_t destHandle) {
         Image &dst = GraphicsInternal::GetImage(destHandle);
@@ -27,4 +27,4 @@ namespace QBC {
         ImageDraw(&dst, src, srcRec, dstRec, WHITE);
     }
 
-} // namespace QBC
+} // namespace QBX

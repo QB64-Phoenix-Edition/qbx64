@@ -4,7 +4,7 @@
 #include <sstream>
 #include <string>
 
-namespace QBC {
+namespace QBX {
 
     namespace {
         std::string FormatBasicFloat(double value, bool leadingSpace, int32_t digits = -1) {
@@ -58,4 +58,4 @@ namespace QBC {
         return DString(FormatBasicFloat(value, false));
     }
 
-} // namespace QBC
+} // namespace QBX

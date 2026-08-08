@@ -3,7 +3,7 @@
 #include <sstream>
 #include <string>
 
-namespace QBC {
+namespace QBX {
 
     DString DString::Hex(int64_t value) {
         std::stringstream ss;
@@ -11,4 +11,4 @@ namespace QBC {
         return DString(ss.str());
     }
 
-} // namespace QBC
+} // namespace QBX

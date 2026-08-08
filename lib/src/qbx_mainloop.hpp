@@ -10,7 +10,7 @@
 #include <thread>
 #include <type_traits>
 
-namespace QBC {
+namespace QBX {
 
     class MainLoop {
       public:
@@ -66,4 +66,4 @@ namespace QBC {
         static std::atomic<bool> s_programFinished;
     };
 
-} // namespace QBC
+} // namespace QBX

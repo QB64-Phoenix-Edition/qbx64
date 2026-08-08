@@ -423,6 +423,12 @@ namespace QBC {
         return constants;
     }
 
+    inline bool IsBuiltinConstantName(std::string_view name) {
+        const auto &constants = GetBuiltinConstants();
+        std::string canonical = CanonicalSymbolName(name);
+        return constants.find(canonical) != constants.end();
+    }
+
     inline void DeclareBuiltinConstants(SymbolTable &symbols) {
         Scope *root = symbols.RootScope();
         if (!root) {

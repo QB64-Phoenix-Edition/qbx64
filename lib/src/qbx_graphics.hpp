@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace QBC {
+namespace QBX {
 
     // Forward declaration; the definition lives in qbx_graphics_context.hpp.
     struct TextCell;
@@ -109,7 +109,7 @@ namespace QBC {
         static void Cleanup();
         static bool IsActive();
 
-        using TextCell = ::QBC::TextCell;
+        using TextCell = ::QBX::TextCell;
 
       private:
         static std::atomic<bool> m_active;
@@ -125,4 +125,4 @@ namespace QBC {
         // Image/texture/render-target storage lives in qbx_graphics_context.cpp.
     };
 
-} // namespace QBC
+} // namespace QBX

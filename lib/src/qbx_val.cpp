@@ -3,7 +3,7 @@
 #include <string>
 #include <string_view>
 
-namespace QBC {
+namespace QBX {
 
     double DString::Val(std::string_view s) {
         try {
@@ -13,4 +13,4 @@ namespace QBC {
         }
     }
 
-} // namespace QBC
+} // namespace QBX

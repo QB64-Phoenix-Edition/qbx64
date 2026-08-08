@@ -12,7 +12,7 @@
 #include <cstdlib>
 #include <cstring>
 
-namespace QBC {
+namespace QBX {
 
     namespace {
 
@@ -1362,4 +1362,4 @@ namespace QBC {
         dst.textDirty = true;
     }
 
-} // namespace QBC
+} // namespace QBX

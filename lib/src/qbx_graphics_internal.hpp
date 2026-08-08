@@ -4,7 +4,7 @@
 
 #include <vector>
 
-namespace QBC {
+namespace QBX {
 
     Color GetTextColor(uint32_t attr);
 
@@ -97,4 +97,4 @@ namespace QBC {
 
     } // namespace GraphicsInternal
 
-} // namespace QBC
+} // namespace QBX

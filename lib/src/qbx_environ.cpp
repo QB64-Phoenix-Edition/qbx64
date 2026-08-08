@@ -4,7 +4,7 @@
 #include <cstdlib>
 #include <string>
 
-namespace QBC {
+namespace QBX {
     namespace System {
 
         std::string GetEnv(const std::string &name) {
@@ -50,4 +50,4 @@ namespace QBC {
         }
 
     } // namespace System
-} // namespace QBC
+} // namespace QBX

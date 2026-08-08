@@ -2,7 +2,7 @@
 
 #include <string_view>
 
-namespace QBC {
+namespace QBX {
 
     int64_t DString::InStr(int64_t start, std::string_view haystack, std::string_view needle) {
         if (start <= 0)
@@ -18,4 +18,4 @@ namespace QBC {
         return InStr(1, haystack, needle);
     }
 
-} // namespace QBC
+} // namespace QBX

@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-namespace QBC {
+namespace QBX {
 
     int64_t DString::Asc(std::string_view s, int64_t pos) {
         if (pos < 1 || pos > static_cast<int64_t>(s.size()))
@@ -23,4 +23,4 @@ namespace QBC {
 
     } // namespace String
 
-} // namespace QBC
+} // namespace QBX

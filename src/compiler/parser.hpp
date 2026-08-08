@@ -1408,11 +1408,16 @@ namespace QBC {
             return upper == expectedUpper;
         };
 
-        auto parseOneDeclareProc = [&](bool isSub, const std::string &libraryName) -> StmtPtr {
+        auto parseOneDeclareProc = [&](bool isSub, const std::string &libraryName, bool isStaticLib = false, bool isDynamicLib = false,
+                                       bool isCustomTypeLib = false, bool isLibraryBlock = false) -> StmtPtr {
             auto proc = std::make_unique<DeclareStmt>();
             proc->location = Peek().location;
             proc->isSub = isSub;
             proc->lib = libraryName;
+            proc->isStaticLib = isStaticLib;
+            proc->isDynamicLib = isDynamicLib;
+            proc->isCustomTypeLib = isCustomTypeLib;
+            proc->isLibraryBlock = isLibraryBlock;
 
             if (IsNameToken(Peek())) {
                 proc->name = ParseDottedName(Advance());
@@ -1428,10 +1433,14 @@ namespace QBC {
             bool parsingAttrs = true;
             while (parsingAttrs) {
                 if (Match(TokenKind::KwAlias) || isIdentText("ALIAS")) {
-                    if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent))
-                        Advance();
-                    Token aliasTok = Expect(TokenKind::StringLiteral, "expected string literal after ALIAS");
-                    proc->alias = aliasTok.text;
+                    if (Check(TokenKind::StringLiteral)) {
+                        proc->alias = Advance().text;
+                    } else if (IsNameToken(Peek())) {
+                        proc->alias = Advance().text;
+                    } else {
+                        sink.Error("expected string literal or identifier after ALIAS", Peek().location);
+                        return nullptr;
+                    }
                     continue;
                 }
 
@@ -1463,9 +1472,20 @@ namespace QBC {
             return proc;
         };
 
-        // DECLARE LIBRARY ["name"] ... END DECLARE block
-        if (Match(TokenKind::KwStatic) || isIdentText("DYNAMIC") || isIdentText("CUSTOMTYPE") || isIdentText("LIBRARY")) {
-            if (!Check(TokenKind::KwStatic) && (isIdentText("DYNAMIC") || isIdentText("CUSTOMTYPE"))) {
+        // DECLARE [STATIC|DYNAMIC|CUSTOMTYPE] LIBRARY ["name"] ... END DECLARE block
+        bool staticLib = false;
+        bool dynamicLib = false;
+        bool customTypeLib = false;
+        if (Check(TokenKind::KwStatic) || isIdentText("DYNAMIC") || isIdentText("CUSTOMTYPE") || isIdentText("LIBRARY")) {
+            if (Check(TokenKind::KwStatic)) {
+                staticLib = true;
+                Advance();
+            } else if (isIdentText("DYNAMIC")) {
+                dynamicLib = true;
+                Advance();
+            } else if (isIdentText("CUSTOMTYPE")) {
+                dynamicLib = true;
+                customTypeLib = true;
                 Advance();
             }
 
@@ -1506,7 +1526,7 @@ namespace QBC {
                     continue;
                 }
 
-                StmtPtr procStmt = parseOneDeclareProc(isSub, libraryName);
+                StmtPtr procStmt = parseOneDeclareProc(isSub, libraryName, staticLib, dynamicLib, customTypeLib, true);
                 if (procStmt) {
                     block->body.push_back(std::move(procStmt));
                 }
@@ -1532,7 +1552,7 @@ namespace QBC {
             return nullptr;
         }
 
-        return parseOneDeclareProc(isSub, "");
+        return parseOneDeclareProc(isSub, "", false, false, false, false);
     }
 
     inline StmtPtr Parser::ParseTypeDef() {

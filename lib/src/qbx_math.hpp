@@ -9,7 +9,7 @@
 #include <ctime>
 #include <type_traits>
 
-namespace QBC {
+namespace QBX {
 
     template <typename L, typename R>
     requires(std::is_arithmetic_v<L> && std::is_arithmetic_v<R>)
@@ -91,31 +91,31 @@ namespace QBC {
     template <typename T>
     requires std::is_arithmetic_v<T>
     static constexpr T OpNegate(T value) noexcept {
-        return QBC::ToQBBool(!value);
+        return QBX::ToQBBool(!value);
     }
 
     template <typename L, typename R>
     requires std::is_arithmetic_v<L> && std::is_arithmetic_v<R>
     static constexpr QBBool OpAndAlso(L lhs, R rhs) noexcept {
-        return QBC::ToQBBool(lhs && rhs);
+        return QBX::ToQBBool(lhs && rhs);
     }
 
     template <typename L, typename R>
     requires std::is_arithmetic_v<L> && std::is_arithmetic_v<R>
     static constexpr QBBool OpOrElse(L lhs, R rhs) noexcept {
-        return QBC::ToQBBool(lhs || rhs);
+        return QBX::ToQBBool(lhs || rhs);
     }
 
     template <typename T>
     requires std::is_arithmetic_v<T>
     static constexpr T OpAndAlso(T lhs, T rhs) noexcept {
-        return QBC::ToQBBool(lhs && rhs);
+        return QBX::ToQBBool(lhs && rhs);
     }
 
     template <typename T>
     requires std::is_arithmetic_v<T>
     static constexpr T OpOrElse(T lhs, T rhs) noexcept {
-        return QBC::ToQBBool(lhs || rhs);
+        return QBX::ToQBBool(lhs || rhs);
     }
 
     template <typename T>
@@ -733,4 +733,4 @@ namespace QBC {
 
     } // namespace Math
 
-} // namespace QBC
+} // namespace QBX

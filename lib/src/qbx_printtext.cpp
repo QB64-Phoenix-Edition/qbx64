@@ -6,7 +6,7 @@
 
 #include <string>
 
-namespace QBC {
+namespace QBX {
 
     void Graphics::PrintText(const char *text, int64_t x, int64_t y, uint32_t color) {
         if (!Graphics::IsActive() || !text)
@@ -20,4 +20,4 @@ namespace QBC {
         }
     }
 
-} // namespace QBC
+} // namespace QBX

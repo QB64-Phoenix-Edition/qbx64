@@ -5,7 +5,7 @@
 
 #include <thread>
 
-namespace QBC {
+namespace QBX {
     // DataStore implementation
     std::vector<std::any> DataStore::m_data;
     intptr_t DataStore::m_index = 0;
@@ -21,23 +21,23 @@ namespace QBC {
         if (m_index > (intptr_t)m_data.size())
             m_index = static_cast<intptr_t>(m_data.size());
     }
-} // namespace QBC
+} // namespace QBX
 
-extern "C" void qbx_main();
+void qbx_main();
 
 int main(int argc, char *argv[]) {
-    QBC::System::g_argc = argc;
-    QBC::System::g_argv = argv;
+    QBX::System::g_argc = argc;
+    QBX::System::g_argv = argv;
 
     SetTraceLogLevel(LOG_WARNING);
-    QBC::MainLoop::Initialize();
+    QBX::MainLoop::Initialize();
 
     std::thread programThread([]() {
         qbx_main();
-        QBC::MainLoop::NotifyProgramFinished();
+        QBX::MainLoop::NotifyProgramFinished();
     });
 
-    QBC::MainLoop::Run();
+    QBX::MainLoop::Run();
     programThread.join();
 
     return 0;

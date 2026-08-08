@@ -3,7 +3,7 @@
 
 #include "../raylib/include/raylib.h"
 
-namespace QBC {
+namespace QBX {
 
     void Graphics::Line(float x1, float y1, float x2, float y2, uint32_t color, int32_t style, uint32_t pattern, int32_t flags) {
         (void)style;
@@ -31,4 +31,4 @@ namespace QBC {
         }
     }
 
-} // namespace QBC
+} // namespace QBX

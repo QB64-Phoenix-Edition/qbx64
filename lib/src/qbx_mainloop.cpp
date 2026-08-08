@@ -9,7 +9,7 @@
 #include <chrono>
 #include <thread>
 
-namespace QBC {
+namespace QBX {
 
     std::thread::id MainLoop::s_mainThreadId;
     std::mutex MainLoop::s_mutex;
@@ -82,4 +82,4 @@ namespace QBC {
         }
     }
 
-} // namespace QBC
+} // namespace QBX

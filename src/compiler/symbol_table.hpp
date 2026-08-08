@@ -74,6 +74,10 @@ namespace QBC {
         std::string libName;     // DECLARE LIBRARY "..."
         std::string aliasName;   // DECLARE ... ALIAS "..."
         bool isCdecl = false;
+        bool isStaticLib = false;     // DECLARE STATIC LIBRARY
+        bool isDynamicLib = false;    // DECLARE DYNAMIC LIBRARY
+        bool isCustomTypeLib = false; // DECLARE CUSTOMTYPE LIBRARY
+        bool isLibraryBlock = false;  // declaration came from inside a DECLARE LIBRARY block
         bool returnByRef = false;
 
         // For constants

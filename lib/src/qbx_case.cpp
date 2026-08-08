@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace QBC {
+namespace QBX {
 
     DString DString::UCase(std::string_view s) {
         std::string data(s);
@@ -19,4 +19,4 @@ namespace QBC {
         return DString(data);
     }
 
-} // namespace QBC
+} // namespace QBX

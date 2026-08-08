@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace QBC {
+namespace QBX {
     namespace Codec {
 
         DString Inflate(std::string_view input, int32_t originalSize, int32_t hasOriginalSizeArg) {
@@ -30,4 +30,4 @@ namespace QBC {
         }
 
     } // namespace Codec
-} // namespace QBC
+} // namespace QBX

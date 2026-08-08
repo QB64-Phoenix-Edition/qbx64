@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <cstring>
 
-namespace QBC {
+namespace QBX {
 
     int64_t Graphics::Point(int64_t x, int64_t y) {
         Image &img = GraphicsInternal::GetImage(m_sourceHandle);
@@ -19,4 +19,4 @@ namespace QBC {
         return static_cast<int64_t>(value);
     }
 
-} // namespace QBC
+} // namespace QBX

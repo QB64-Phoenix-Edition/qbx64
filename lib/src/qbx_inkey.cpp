@@ -4,7 +4,7 @@
 
 #include <string>
 
-namespace QBC {
+namespace QBX {
     namespace Input {
 
         DString Inkey() {
@@ -20,4 +20,4 @@ namespace QBC {
         }
 
     } // namespace Input
-} // namespace QBC
+} // namespace QBX

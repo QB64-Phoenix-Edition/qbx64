@@ -4,7 +4,7 @@
 #include <iostream>
 #include <string>
 
-namespace QBC {
+namespace QBX {
 
     void Console::Cls() {
         if (ShouldUseTerminal()) {
@@ -24,4 +24,4 @@ namespace QBC {
         textCursorCol = 0;
     }
 
-} // namespace QBC
+} // namespace QBX

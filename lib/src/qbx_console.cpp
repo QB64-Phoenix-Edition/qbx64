@@ -4,7 +4,7 @@
 
 #include <string>
 
-namespace QBC {
+namespace QBX {
 
     int32_t Console::inputVariableTypes[256] = {};
     void *Console::inputVariableOffsets[256] = {};
@@ -47,4 +47,4 @@ namespace QBC {
         return Graphics::IsConsoleImage(Graphics::GetDest());
     }
 
-} // namespace QBC
+} // namespace QBX

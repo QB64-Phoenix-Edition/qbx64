@@ -8,7 +8,7 @@
 #include <queue>
 #include <vector>
 
-namespace QBC {
+namespace QBX {
 
     namespace {
         uint32_t ColorToU32(Color c) {
@@ -214,4 +214,4 @@ namespace QBC {
         }
     }
 
-} // namespace QBC
+} // namespace QBX

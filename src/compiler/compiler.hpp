@@ -35,6 +35,7 @@ namespace QBC {
         std::string outputPath; // Path to the produced native binary (if ok)
         std::string cppPath;    // Path to the generated .cpp (if kept)
         PreprocessMetadata metadata;
+        std::vector<std::string> extraLinkerFlags; // Collected from DECLARE STATIC LIBRARY
     };
 
     struct SyntaxCheckResult {
@@ -78,6 +79,7 @@ namespace QBC {
         bool syntaxCheckOnly = false;
         int32_t indentSize = 4;
         std::vector<std::string> extraCxxFlags;
+        std::vector<std::string> extraLinkerFlags;
         FormatPolicy formatPolicy = FormatPolicy::Default;
     };
 
@@ -207,6 +209,7 @@ namespace QBC {
             res.ok = true;
             res.outputPath = std::string(outputPath);
             res.cppPath = std::move(cppPath);
+            res.extraLinkerFlags = std::move(gen.extraLinkerFlags);
             return res;
         }
 
@@ -226,8 +229,8 @@ namespace QBC {
             return true;
         }
 
-        int CompileGeneratedCpp(std::string_view cppPath, std::string_view outputPath, const PreprocessMetadata &metadata,
-                                std::string *errText = nullptr) const {
+        int CompileGeneratedCpp(std::string_view cppPath, std::string_view outputPath, const PreprocessMetadata &metadata, std::string *errText = nullptr,
+                                const std::vector<std::string> &extraLinkLibs = {}) const {
             auto findRepoRoot = []() -> std::filesystem::path {
                 std::filesystem::path cur = std::filesystem::current_path();
                 for (int i = 0; i < 12; ++i) {
@@ -421,6 +424,22 @@ namespace QBC {
             args.push_back(std::string(cppPath));
             if (!resourceObject.empty()) {
                 args.push_back(resourceObject.string());
+            }
+            for (const std::string &f : opts.extraLinkerFlags) {
+                args.push_back(f);
+            }
+            if (!extraLinkLibs.empty()) {
+#if defined(__linux__) || defined(__APPLE__)
+                // Static libraries linked for DECLARE STATIC LIBRARY need to export their
+                // symbols so the runtime dlsym() lookup can resolve them. --whole-archive
+                // forces the linker to include every object from the archive.
+                args.push_back("-rdynamic");
+                args.push_back("-Wl,--whole-archive");
+                for (const std::string &lib : extraLinkLibs) {
+                    args.push_back(lib);
+                }
+                args.push_back("-Wl,--no-whole-archive");
+#endif
             }
             args.push_back(runtimeLib.string());
             args.push_back(raylibLib.string());

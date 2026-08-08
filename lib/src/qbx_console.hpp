@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 
-namespace QBC {
+namespace QBX {
 
     // Platform-specific terminal state, kept opaque in the header.
     struct ConsoleTerminalData;
@@ -214,4 +214,4 @@ namespace QBC {
         static void FeedInput(char c);
     };
 
-} // namespace QBC
+} // namespace QBX

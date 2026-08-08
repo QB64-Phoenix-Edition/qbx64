@@ -9,17 +9,18 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 #include <string>
 
 namespace {
 
     void PrintUsage(const char *argv0) {
         (void)argv0; // Unused parameter
-        int needed = QBC_GetHelpText("qbc", nullptr, nullptr, 0);
+        int needed = QBC::ApiGetHelpText("qbc", nullptr, nullptr, 0);
         if (needed <= 0)
             return;
         std::string helpBuffer(static_cast<std::size_t>(needed) + 1, '\0');
-        QBC_GetHelpText("qbc", nullptr, helpBuffer.data(), needed + 1);
+        QBC::ApiGetHelpText("qbc", nullptr, helpBuffer.data(), needed + 1);
         std::printf("%s\n", helpBuffer.c_str());
     }
 
@@ -63,10 +64,10 @@ int main(int argc, char *argv[]) {
             uint32_t versionMajor = 0;
             uint32_t versionMinor = 0;
             uint32_t versionRevision = 0;
-            auto needed = QBC_GetVersion(nullptr, 0, &versionMajor, &versionMinor, &versionRevision);
+            auto needed = QBC::ApiGetVersion(nullptr, 0, &versionMajor, &versionMinor, &versionRevision);
             if (needed > 0) {
                 std::string versionText(static_cast<std::size_t>(needed) + 1, '\0');
-                QBC_GetVersion(versionText.data(), needed + 1, &versionMajor, &versionMinor, &versionRevision);
+                QBC::ApiGetVersion(versionText.data(), needed + 1, &versionMajor, &versionMinor, &versionRevision);
                 std::printf("QBC version %s\n", versionText.c_str());
             }
             return 0;
@@ -124,7 +125,11 @@ int main(int argc, char *argv[]) {
             } else if (setting == "EXTRACPPFLAGS") {
                 opts.extraCxxFlags.push_back(value);
             } else if (setting == "EXTRALINKERFLAGS") {
-                // Phased: accepted but not yet implemented
+                std::istringstream iss(value);
+                std::string flag;
+                while (iss >> flag) {
+                    opts.extraLinkerFlags.push_back(flag);
+                }
             } else if (setting == "OVERRIDECPPCOMPILER") {
                 opts.cxxCompiler = value;
             } else if (setting == "AUTOINDENTSIZE" || setting == "AUTOLAYOUT" || setting == "KEYWORDCAPITALS" || setting == "KEYWORDLOWERCASE") {
@@ -182,7 +187,7 @@ int main(int argc, char *argv[]) {
 
     if (result.ok && !generateCppOnly && !opts.syntaxCheckOnly) {
         std::string compileErr;
-        int compileRc = compiler.CompileGeneratedCpp(result.cppPath, outputPath, result.metadata, &compileErr);
+        int compileRc = compiler.CompileGeneratedCpp(result.cppPath, outputPath, result.metadata, &compileErr, result.extraLinkerFlags);
         if (compileRc != 0) {
             std::fprintf(stderr, "error: native compile failed (%d)%s%s\n", compileRc, compileErr.empty() ? "" : ": ", compileErr.c_str());
             result.ok = false;

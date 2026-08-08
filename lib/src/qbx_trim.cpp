@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace QBC {
+namespace QBX {
 
     DString DString::LTrim(std::string_view s) {
         std::string data(s);
@@ -23,4 +23,4 @@ namespace QBC {
         return RTrim(LTrim(s));
     }
 
-} // namespace QBC
+} // namespace QBX

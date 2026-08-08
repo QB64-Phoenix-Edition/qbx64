@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <cstdlib>
 
-namespace QBC {
+namespace QBX {
 
     namespace {
         constexpr double kPi = 3.14159265358979323846;
@@ -147,4 +147,4 @@ namespace QBC {
         }
     }
 
-} // namespace QBC
+} // namespace QBX

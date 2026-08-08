@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-namespace QBC {
+namespace QBX {
     namespace FileSystem {
 
         namespace {
@@ -72,4 +72,4 @@ namespace QBC {
         }
 
     } // namespace FileSystem
-} // namespace QBC
+} // namespace QBX

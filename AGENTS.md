@@ -64,7 +64,7 @@ The compiler in `src/compiler/*.hpp` is a **header-only C++20 pipeline** so it c
 
 ### Public C API
 
-`src/compiler/qbc_api.hpp` exposes `QBC_Initialize`, `QBC_Shutdown`, `QBC_GetVersion`, `QBC_GetHelpText`, `QBC_IsKeyword`, `QBC_CheckSyntax`, `QBC_Format`, `QBC_ShouldFormat`, `QBC_CompileFile` / `QBC_CompileFileEx`, `QBC_ReadSourceFile` / `QBC_ReadSourceFileEx`, `QBC_Complete`, and `QBC_Hover`.
+`src/compiler/qbc_api.hpp` is a header-only C++ API: it exposes the internal `QBC::Api*` helpers used by the `qbc` CLI and the public `QBC::*` wrappers consumed by the IDE. When the IDE is compiled, `DECLARE LIBRARY` for `qbc_api` causes `src/compiler/qbc_api.hpp` to be `#include`d, embedding the whole compiler pipeline into the IDE. The public `DECLARE LIBRARY` bindings live in `src/compiler/qbc_api.bi` and use `ALIAS "QBC::..."`.
 
 ### CLI Driver
 
@@ -82,11 +82,11 @@ Supported switches include `-x`/`-c`, `-e`, `-w`, `-q`, `-m`, `-y`, `-k`, `-z`/`
 | `SINGLE` / `!` | `float` | Default numeric type. |
 | `DOUBLE` / `#` | `double` | |
 | `_FLOAT` | `long double` | |
-| `STRING` / `$` | `QBC::DString` | Variable-length string. |
+| `STRING` / `$` | `QBX::DString` | Variable-length string. |
 | `_BYTE` / `%%` | `int8_t` | |
 | `_UNSIGNED ...` | `uintN_t` | Applies to byte/integer/long/integer64/offset. |
 | `_OFFSET` | `intptr_t` | |
-| `_BIT` | `QBC::SBit<N>` / `QBC::UBit<N>` | |
+| `_BIT` | `QBX::SBit<N>` / `QBX::UBit<N>` | |
 | `TYPE ... END TYPE` | `struct` | |
 | Arrays | `std::array` / `std::vector` | Fixed arrays use nested `std::array`; dynamic arrays use `std::vector` with `__lb_*` / `__sz_*` companions. |
 
@@ -99,7 +99,7 @@ Supported switches include `-x`/`-c`, `-e`, `-w`, `-q`, `-m`, `-y`, `-k`, `-z`/`
 - The `Makefile` uses `wildcard lib/src/*.cpp`, so new `qbx_*.cpp` modules are compiled automatically.
 - Use Raylib for graphics, base64/codec, compression, and logging; standard C/C++20 for everything else.
 - Avoid OS-specific code and assembly in runtime modules.
-- **Threading model:** the generated BASIC program (`qbx_main`) runs on a child thread. The process entry thread owns the Raylib window/context and runs a `MainLoop` that processes a command queue. Any Raylib window/graphics call (`InitWindow`, `CloseWindow`, `BeginDrawing`, `EndDrawing`, etc.) is marshaled to the main thread via `QBC::MainLoop::RunOnMainThread()`. This matches GLFW/Raylib's single-thread requirement and lets `SCREEN`/`SYSTEM`/`_DISPLAY` work correctly on all platforms.
+- **Threading model:** the generated BASIC program (`qbx_main`) runs on a child thread. The process entry thread owns the Raylib window/context and runs a `MainLoop` that processes a command queue. Any Raylib window/graphics call (`InitWindow`, `CloseWindow`, `BeginDrawing`, `EndDrawing`, etc.) is marshaled to the main thread via `QBX::MainLoop::RunOnMainThread()`. This matches GLFW/Raylib's single-thread requirement and lets `SCREEN`/`SYSTEM`/`_DISPLAY` work correctly on all platforms.
 
 Core subsystems:
 
@@ -107,19 +107,19 @@ Core subsystems:
 | --------- | ---------------- |
 | `qbx64.hpp` / `qbx64.cpp` | Core globals, `_MEM` block type, `DataStore` for `DATA`/`READ`/`RESTORE`, and the process `main()` that spawns `qbx_main` on a child thread. |
 | `qbx_mainloop.*` | Main-thread command queue and `RunOnMainThread()` dispatcher; Raylib window/graphics calls are routed through this. |
-| `qbx_input_state.*` | `QBC::InputState` polled input and `QBC::Input` wrappers (`MouseX`, `KeyHit`, `Inkey`, etc.). |
+| `qbx_input_state.*` | `QBX::InputState` polled input and `QBX::Input` wrappers (`MouseX`, `KeyHit`, `Inkey`, etc.). |
 | `qbx_graphics.*` / per-method files | Raylib graphics: `SCREEN`, `CLS`, `PSET`, `LINE`, `CIRCLE`, `_DISPLAY`, `_NEWIMAGE`, etc. |
-| `qbx_math.hpp` | `QBC::Math` builtins (`Sin`, `Cos`, `Sqrt`, `Abs`, `Sgn`, `Int`, `CInt`, `CLng`, etc.). |
-| `qbx_string.*` / `qbx_format.hpp` | `QBC::DString`, `QBC::String` (`Space`, `Chr`, `Asc`, `Compare`), `QBC::Format` (`PrintUsing*`). |
-| `qbx_clock.hpp` | `QBC::Clock` (`Date`, `Time`, `Timer`). |
-| `qbx_error.hpp` | `QBC::Error` numbers and singleton error state (`Raise`, `Number`, `Line`, `Message`, etc.). |
-| `qbx_console.*` / `qbx_console_terminal.cpp` | Console/terminal routing: `QBC::Console` text output, `CLS`, `LOCATE`, `COLOR`, `WIDTH`, `INPUT`/`LINE INPUT`, `INKEY$`, size queries. The terminal backend uses POSIX termios/SIGWINCH/poll with ANSI escape codes; `$CONSOLE:ONLY` programs run without a Raylib window. |
-| `qbx_array.hpp` / `qbx_array_check.cpp` | `QBC::Array` bounds-check helper. |
-| `qbx_memory.hpp` / `qbx_memimage.cpp` | `_MEMIMAGE` runtime helper (`QBC::Memory::ImageBlock`). Other `_MEM`/`_MEMGET`/`_MEMPUT`/`_MEMCOPY`/`_MEMFILL` operations are currently inlined by the code generator. |
-| `qbx_filesystem.*` | `QBC::FileSystem` (`Delete` for `KILL`, `FreeFile`). `CHDIR`, `OPEN`, `CLOSE`, and `PUT` are currently inlined or no-ops in the code generator. |
-| `qbx_system.*` | `QBC::System` (`End`, `Command`, `CurrentDirectory`, `StartDirectory`, `OperatingSystem`, `GetEnv`, `SetEnv`). |
-| `qbx_codec.*` | `QBC::Codec` (base64, deflate/inflate). |
-| `qbx_midi.*` | `QBC::Audio` (`_SNDOPEN`, `_MIDISOUNDBANK`). |
+| `qbx_math.hpp` | `QBX::Math` builtins (`Sin`, `Cos`, `Sqrt`, `Abs`, `Sgn`, `Int`, `CInt`, `CLng`, etc.). |
+| `qbx_string.*` / `qbx_format.hpp` | `QBX::DString`, `QBX::String` (`Space`, `Chr`, `Asc`, `Compare`), `QBX::Format` (`PrintUsing*`). |
+| `qbx_clock.hpp` | `QBX::Clock` (`Date`, `Time`, `Timer`). |
+| `qbx_error.hpp` | `QBX::Error` numbers and singleton error state (`Raise`, `Number`, `Line`, `Message`, etc.). |
+| `qbx_console.*` / `qbx_console_terminal.cpp` | Console/terminal routing: `QBX::Console` text output, `CLS`, `LOCATE`, `COLOR`, `WIDTH`, `INPUT`/`LINE INPUT`, `INKEY$`, size queries. The terminal backend uses POSIX termios/SIGWINCH/poll with ANSI escape codes; `$CONSOLE:ONLY` programs run without a Raylib window. |
+| `qbx_array.hpp` / `qbx_array_check.cpp` | `QBX::Array` bounds-check helper. |
+| `qbx_memory.hpp` / `qbx_memimage.cpp` | `_MEMIMAGE` runtime helper (`QBX::Memory::ImageBlock`). Other `_MEM`/`_MEMGET`/`_MEMPUT`/`_MEMCOPY`/`_MEMFILL` operations are currently inlined by the code generator. |
+| `qbx_filesystem.*` | `QBX::FileSystem` (`Delete` for `KILL`, `FreeFile`). `CHDIR`, `OPEN`, `CLOSE`, and `PUT` are currently inlined or no-ops in the code generator. |
+| `qbx_system.*` | `QBX::System` (`End`, `Command`, `CurrentDirectory`, `StartDirectory`, `OperatingSystem`, `GetEnv`, `SetEnv`). |
+| `qbx_codec.*` | `QBX::Codec` (base64, deflate/inflate). |
+| `qbx_midi.*` | `QBX::Audio` (`_SNDOPEN`, `_MIDISOUNDBANK`). |
 
 ## IDE Architecture
 
@@ -181,7 +181,7 @@ Test files live in `tests/compile_tests/<category>/`. Error-test files use `.err
 - **No shell commands in compiler or runtime.** Do not use `system()`, `popen()`, `uname`, or subprocess invocation. Use Raylib or standard C/C++ libraries instead.
 - **No `ON ERROR` in compiler/IDE code.** `ON ERROR GOTO` and `ON ERROR RESUME NEXT` are user-language features only; internal code uses structured checks (`_FILEEXISTS`, `_DIREXISTS`, etc.).
 - **C++ standard floor:** `gnu++20`.
-- **No `using` keyword.** Do not write `using namespace std;`. Always fully qualify (`std::string`, `QBC::String`).
+- **No `using` keyword.** Do not write `using namespace std;`. Always fully qualify (`std::string`, `QBX::String`).
 - **Fixed-width types.** Use `<cstdint>` types directly (`int32_t`, `uint8_t`, `int64_t`). Avoid `int`, `long`, `short`, `unsigned int`.
 - **No magic numbers.** Use named constants and typed `enum class` enumerators.  Casts to/from integer should only happen at API/generator boundaries; internal call sites must pass the typed value (e.g., `Error::Raise(Error::Code::IllegalFunctionCall)`, not `Error::Raise(5)`).
 - **Logging in C++** uses `TraceLog` from Raylib.
@@ -217,7 +217,7 @@ This disambiguates variables like `i%`, `i&`, `i$` in the same scope.
 ### Tooling
 
 - Follow `.clang-tidy` and `.clang-format` at the repository root.
-- `.clang-tidy` exempts C-API functions matching `^(QBC_.*)$` from CamelCase rules; runtime builtins and internal helpers now follow the `QBC::<Namespace>::CamelCase()` / `QBC::<Class>::Method()` convention.
+- `.clang-tidy` exempts `main` from CamelCase rules. The compiler API uses the real `QBC` namespace (e.g. `QBC::Initialize` bound through `ALIAS "QBC::..."`), while runtime builtins and internal helpers live under `QBX` and follow the `QBX::<Namespace>::CamelCase()` / `QBX::<Class>::Method()` convention.
 - Run `make format-cpp` after C++ changes and `make format-basic` after BASIC changes.
 
 ### BASIC Conventions
@@ -283,9 +283,9 @@ Before implementing or changing language/compiler/runtime behavior:
 - Compiler pipeline and CLI are functional. `make compiler`, `make runtime`, and `make ide` work.
 - `make ide` is passing — `./qbc src/qbx64.bas -o qbx64` compiles the IDE.
 - Runtime library is organized into per-function / per-statement `.cpp` modules.
-- **Main-thread graphics model is in place:** `qbx64.cpp` defines `main()`, which runs `qbx_main` on a child thread and keeps the Raylib window/context on the original main thread. `QBC::MainLoop::RunOnMainThread()` marshals `InitWindow`, `CloseWindow`, `BeginDrawing`/`EndDrawing`, and other window calls to the main thread, satisfying Raylib/GLFW's single-thread requirement.
+- **Main-thread graphics model is in place:** `qbx64.cpp` defines `main()`, which runs `qbx_main` on a child thread and keeps the Raylib window/context on the original main thread. `QBX::MainLoop::RunOnMainThread()` marshals `InitWindow`, `CloseWindow`, `BeginDrawing`/`EndDrawing`, and other window calls to the main thread, satisfying Raylib/GLFW's single-thread requirement.
 - **CPU shadow buffer -> GPU present path is in place:** `Graphics::Present()` uploads the active destination `Image` to a `Texture2D` and draws it; `Graphics::PrintText()` now renders into the CPU `Image` with `ImageDrawText()`. `PSET`/`LINE`/`CIRCLE`/`PrintText` output should now be visible.
-- **Main-thread input polling is in place:** `QBC::InputState` is polled by the main loop and `INKEY$`, `_KEYHIT`, `_KEYDOWN`, `_MOUSEX`, `_MOUSEY`, `_MOUSEBUTTON`, and `_MOUSEWHEEL` are wired to the polled state.
+- **Main-thread input polling is in place:** `QBX::InputState` is polled by the main loop and `INKEY$`, `_KEYHIT`, `_KEYDOWN`, `_MOUSEX`, `_MOUSEY`, `_MOUSEBUTTON`, and `_MOUSEWHEEL` are wired to the polled state.
 - `rotations/test` and `colors/test` (including `colors/color_with_dest`) now pass after fixes to `_ROL`/`_ROR`, `_BIN$`, `_RGB32`/`_RGBA32`/`_HSB32`/`_HSBA32`/`_HUE32`/`_SATURATION32`/`_BRIGHTNESS32`, unsigned integer literal constant evaluation, `COLOR` omitted-argument parsing, and `_DEST`/`_SOURCE` function codegen.
 - The formatter is a passthrough and `formatter_tests` mostly fail.
 - `qbasic` legacy suite is now at 130/144 passes. Recent fixes resolved dynamic array parameter bounds (`std::span` signatures, multi-dimensional companion variables, BYREF temporaries, mangled-name array matching, and flat `std::span` generation for multi-dimensional fixed array callers) and a plain-text Ctrl-Z EOF fix for `gor64`, `nib64`, `ripples`, `shoot`, `arqanoid`, `3dsviewer`, `jpegmake`, `arcdemo`, and many other array-heavy or legacy programs. Remaining failures are 14, mostly parser/graphics-extension issues (`3d_model_viewer`, `simple_example`, `ssimpire`, `su2t`, `usersubs`, `rug`, `darpong`, `mooncr`, `animax`, `axgfx`, `djsok`, `mclock`, `mzupd2`, `temple`).
