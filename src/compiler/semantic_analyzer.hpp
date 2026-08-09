@@ -25,6 +25,7 @@
 
 #include "ast.hpp"
 #include "builtin_constants.hpp"
+#include "builtins.hpp"
 #include "diagnostics.hpp"
 #include "keywords.hpp"
 #include "symbol_table.hpp"
@@ -130,7 +131,6 @@ namespace QBC {
         void AnalyzeIndex(IndexExpr &idx);
         void AnalyzeMember(MemberExpr &mem);
         bool TryResolveLenTypeToken(std::string_view token, TypeRef &out) const;
-        [[nodiscard]] std::shared_ptr<TypeRef> ResolveIntrinsicCallType(std::string_view upper) const;
 
         struct ConstValue {
             bool isString = false;
@@ -540,7 +540,7 @@ namespace QBC {
 
         std::string upper = QBX::String::ToUpper(name);
 
-        if (ResolveIntrinsicCallType(upper)) {
+        if (Builtins::Get().Lookup(upper)) {
             return true;
         }
 
@@ -942,15 +942,15 @@ namespace QBC {
         }
 
         if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
-            std::string upper = QBX::String::ToUpper(call->name);
-            if (upper == "MID$" || upper == "MID") {
+            BuiltinId builtin = Builtins::Get().Classify(QBX::String::ToUpper(call->name));
+            if (builtin == BuiltinId::Mid) {
                 if (!call->args.empty() && call->args[0] && IsConstExpression(*call->args[0])) {
                     return false;
                 }
                 return true;
             }
             // _IIF always returns a value, never an lvalue - even if argument types have BYREF
-            if (upper == "_IIF") {
+            if (builtin == BuiltinId::Iif) {
                 return false;
             }
             if (symbols.Lookup(call->name, SymbolKind::Array)) {
@@ -995,9 +995,8 @@ namespace QBC {
         }
 
         if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
-            std::string upper = QBX::String::ToUpper(call->name);
             // _IIF returns a value, not an lvalue - can't bind to BYREF
-            if (upper == "_IIF") {
+            if (Builtins::Get().Classify(QBX::String::ToUpper(call->name)) == BuiltinId::Iif) {
                 return false;
             }
             // Array element access via () is a valid lvalue
@@ -1042,8 +1041,7 @@ namespace QBC {
         }
 
         if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
-            std::string upper = QBX::String::ToUpper(call->name);
-            if (upper == "_IIF") {
+            if (Builtins::Get().Classify(QBX::String::ToUpper(call->name)) == BuiltinId::Iif) {
                 return false;
             }
             if (symbols.Lookup(call->name, SymbolKind::Array)) {
@@ -2062,15 +2060,8 @@ namespace QBC {
             }
         }
 
-        static const std::unordered_set<std::string> kQbBuiltins = {
-            "TIMER",    "SCREENX", "SCREENY", "SCREENWIDTH", "SCREENHEIGHT", "FONTWIDTH", "FONTHEIGHT", "COMMAND", "COMMAND$", "CURDIR", "CURDIR$",
-            "ENVIRON$", "INKEY$",  "DATE$",   "TIME$",       "EOF",          "LOF",       "LOC",        "ERR",     "ERL",      "ERL",    "LBOUND",
-            "UBOUND",   "ASC",     "CHR$",    "STR$",        "VAL",          "LEN",       "LEFT$",      "RIGHT$",  "MID$",     "LCASE$", "UCASE$",
-            "LTRIM$",   "RTRIM$",  "TRIM$",   "SIN",         "COS",          "TAN",       "ATN",        "SQR",     "ABS",      "EXP",    "LOG",
-            "FIX",      "INT",     "SGN",     "RND",         "FRE",          "MKI$",      "MKL$",       "MKS$",    "MKD$",     "CVI",    "CVS",
-            "CVL",      "CVD",     "HEX$",    "OCT$",        "FREEFILE",     "UBYTE"};
-        if (kQbBuiltins.find(var.name) != kQbBuiltins.end()) {
-            var.type = ResolveDefaultType(var.name);
+        if (std::shared_ptr<TypeRef> builtinType = Builtins::Get().ReturnType(QBX::String::ToUpper(var.name))) {
+            var.type = builtinType;
             return;
         }
 
@@ -2080,8 +2071,8 @@ namespace QBC {
         if (IsSingleLeadingUnderscore(var.name)) {
             if (IsReservedInternalName(var.name)) {
                 std::string upper = QBX::String::ToUpper(var.name);
-                if (std::shared_ptr<TypeRef> intrinsicType = ResolveIntrinsicCallType(upper)) {
-                    var.type = intrinsicType;
+                if (std::shared_ptr<TypeRef> builtinType = Builtins::Get().ReturnType(upper)) {
+                    var.type = builtinType;
                 } else {
                     var.type = ResolveDefaultType(var.name);
                 }
@@ -2142,119 +2133,142 @@ namespace QBC {
 
     inline void SemanticAnalyzer::AnalyzeCall(CallExpr &call) {
         std::string upper = QBX::String::ToUpper(call.name);
+        const BuiltinInfo *builtin = Builtins::Get().Lookup(upper);
 
-        if (upper == "LEN") {
-            if (call.args.size() == 1 && call.args[0]) {
-                if (auto *var = dynamic_cast<VariableExpr *>(call.args[0].get())) {
-                    Symbol *sym = symbols.Lookup(var->name);
-                    if (!sym && symbols.RootScope()) {
-                        sym = symbols.RootScope()->LookupLocal(var->name);
-                    }
-                    if (sym && sym->type && sym->type->IsArray()) {
-                        // LEN(array) returns the number of elements; resolve to the array symbol.
-                        var->type = sym->type;
-                        call.type = BuiltinType::Long();
-                        return;
-                    }
-                    if (!sym) {
-                        TypeRef resolved;
-                        if (TryResolveLenTypeToken(var->name, resolved)) {
-                            var->type = types.Intern(resolved);
+        auto analyzeArgs = [&](Expr *skip = nullptr) {
+            for (ExprPtr &arg : call.args) {
+                if (arg && arg.get() != skip) {
+                    AnalyzeExpr(*arg);
+                }
+            }
+        };
+
+        if (builtin && builtin->id != BuiltinId::None) {
+            switch (builtin->id) {
+            case BuiltinId::Len: {
+                if (call.args.size() == 1 && call.args[0]) {
+                    if (auto *var = dynamic_cast<VariableExpr *>(call.args[0].get())) {
+                        Symbol *sym = symbols.Lookup(var->name);
+                        if (!sym && symbols.RootScope()) {
+                            sym = symbols.RootScope()->LookupLocal(var->name);
+                        }
+                        if (sym && sym->type && sym->type->IsArray()) {
+                            var->type = sym->type;
                             call.type = BuiltinType::Long();
                             return;
                         }
+                        if (!sym) {
+                            TypeRef resolved;
+                            if (TryResolveLenTypeToken(var->name, resolved)) {
+                                var->type = types.Intern(resolved);
+                                call.type = BuiltinType::Long();
+                                return;
+                            }
+                        }
                     }
                 }
+                analyzeArgs();
+                call.type = BuiltinType::Long();
+                return;
             }
-            for (ExprPtr &arg : call.args) {
-                if (arg) {
-                    AnalyzeExpr(*arg);
-                }
-            }
-            call.type = BuiltinType::Long();
-            return;
-        }
-
-        if (upper == "SADD" || upper == "VARPTR" || upper == "VARSEG") {
-            for (ExprPtr &arg : call.args) {
-                if (arg) {
-                    AnalyzeExpr(*arg);
-                }
-            }
-            call.type = BuiltinType::Long();
-            return;
-        }
-
-        if (upper == "LBOUND" || upper == "UBOUND") {
-            if (!call.args.empty() && call.args[0]) {
-                // LBOUND/UBOUND take an array name; if the identifier is also used as a
-                // scalar variable, the array symbol still wins here.
-                if (auto *var = dynamic_cast<VariableExpr *>(call.args[0].get())) {
-                    Symbol *sym = symbols.Lookup(var->name);
-                    if (!sym && symbols.RootScope()) {
-                        sym = symbols.RootScope()->LookupLocal(var->name);
-                    }
-                    if (sym && sym->type && sym->type->IsArray()) {
-                        var->type = sym->type;
+            case BuiltinId::Lbound:
+            case BuiltinId::Ubound: {
+                if (!call.args.empty() && call.args[0]) {
+                    if (auto *var = dynamic_cast<VariableExpr *>(call.args[0].get())) {
+                        Symbol *sym = symbols.Lookup(var->name);
+                        if (!sym && symbols.RootScope()) {
+                            sym = symbols.RootScope()->LookupLocal(var->name);
+                        }
+                        if (sym && sym->type && sym->type->IsArray()) {
+                            var->type = sym->type;
+                        } else {
+                            AnalyzeExpr(*call.args[0]);
+                        }
                     } else {
                         AnalyzeExpr(*call.args[0]);
                     }
-                } else {
-                    AnalyzeExpr(*call.args[0]);
-                }
-                for (std::size_t i = 1; i < call.args.size(); ++i) {
-                    if (call.args[i]) {
-                        AnalyzeExpr(*call.args[i]);
+                    for (std::size_t i = 1; i < call.args.size(); ++i) {
+                        if (call.args[i]) {
+                            AnalyzeExpr(*call.args[i]);
+                        }
                     }
                 }
-            }
-            call.type = BuiltinType::Long();
-            return;
-        }
-
-        if (upper == "INP" || upper == "INP$") {
-            for (ExprPtr &arg : call.args) {
-                if (arg) {
-                    AnalyzeExpr(*arg);
-                }
-            }
-            call.type = BuiltinType::Integer();
-            return;
-        }
-
-        if (upper == KeywordName(TokenKind::KwExtOffset) && call.args.size() == 1) {
-            AnalyzeExpr(*call.args[0]);
-            call.type = BuiltinType::MakeBuiltin(TypeRef::Kind::UnsignedInteger64);
-            return;
-        }
-
-        // _MEM(expr) — create a mem block descriptor for a variable/array
-        if (upper == KeywordName(TokenKind::KwExtMem) && call.args.size() == 1) {
-            AnalyzeExpr(*call.args[0]);
-            call.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Mem);
-            return;
-        }
-
-        if (upper == "_MEMIMAGE") {
-            for (ExprPtr &arg : call.args) {
-                if (arg) {
-                    AnalyzeExpr(*arg);
-                }
-            }
-            call.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Mem);
-            return;
-        }
-
-        if (upper == "_MEMGET" && call.args.size() == 3) {
-            if (auto *typeLit = dynamic_cast<TypeLiteralExpr *>(call.args[2].get())) {
-                if (call.args[0]) {
-                    AnalyzeExpr(*call.args[0]);
-                }
-                if (call.args[1]) {
-                    AnalyzeExpr(*call.args[1]);
-                }
-                call.type = types.Intern(typeLit->typeValue);
+                call.type = BuiltinType::Long();
                 return;
+            }
+            case BuiltinId::MemGet: {
+                if (call.args.size() == 3) {
+                    if (auto *typeLit = dynamic_cast<TypeLiteralExpr *>(call.args[2].get())) {
+                        if (call.args[0]) {
+                            AnalyzeExpr(*call.args[0]);
+                        }
+                        if (call.args[1]) {
+                            AnalyzeExpr(*call.args[1]);
+                        }
+                        call.type = types.Intern(typeLit->typeValue);
+                        return;
+                    }
+                }
+                analyzeArgs();
+                call.type = BuiltinType::Single();
+                return;
+            }
+            case BuiltinId::Iif: {
+                analyzeArgs();
+                if (call.args.size() != 3) {
+                    sink.Error("_IIF requires exactly 3 arguments", call.location);
+                    call.type = BuiltinType::Single();
+                    return;
+                }
+                if (call.args[1] && call.args[2] && call.args[1]->type && call.args[2]->type) {
+                    if (call.args[1]->type->kind == call.args[2]->type->kind) {
+                        call.type = call.args[1]->type;
+                    } else {
+                        call.type = types.BinaryResultType(*call.args[1]->type, TokenKind::Eq, *call.args[2]->type);
+                    }
+                }
+                if (!call.type) {
+                    sink.Error("Type mismatch in _IIF branches", call.location);
+                    call.type = BuiltinType::Single();
+                }
+                return;
+            }
+            case BuiltinId::Rol:
+            case BuiltinId::Ror: {
+                analyzeArgs();
+                if (!call.args.empty() && call.args[0] && call.args[0]->type) {
+                    call.type = call.args[0]->type;
+                } else {
+                    call.type = BuiltinType::Long();
+                }
+                return;
+            }
+            case BuiltinId::Offset: {
+                if (call.args.size() == 1 && call.args[0]) {
+                    AnalyzeExpr(*call.args[0]);
+                    call.type = BuiltinType::UnsignedInt64();
+                    return;
+                }
+                break;
+            }
+            case BuiltinId::Mem: {
+                if (call.args.size() == 1 && call.args[0]) {
+                    AnalyzeExpr(*call.args[0]);
+                    call.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Mem);
+                    return;
+                }
+                break;
+            }
+            default: {
+                // Simple builtins: analyze arguments and use the registry's return type.
+                analyzeArgs();
+                if (builtin->returnType) {
+                    call.type = builtin->returnType;
+                } else {
+                    call.type = BuiltinType::Single();
+                }
+                return;
+            }
             }
         }
 
@@ -2281,56 +2295,9 @@ namespace QBC {
                 }
             }
         }
-        if (upper == "_EMBEDDED$") {
-            call.type = BuiltinType::String();
-            return;
-        }
-        if (upper == "EOF" || upper == "LOF" || upper == "LOC" || upper == KeywordName(TokenKind::KwLine)) {
-            for (ExprPtr &arg : call.args) {
-                if (arg) {
-                    AnalyzeExpr(*arg);
-                }
-            }
-            call.type = BuiltinType::Long();
-            return;
-        }
-        if (upper == KeywordName(TokenKind::KwExtNewImage) || upper == KeywordName(TokenKind::KwExtDest) || upper == KeywordName(TokenKind::KwExtSource) ||
-            upper == KeywordName(TokenKind::KwExtFreeImage) || upper == KeywordName(TokenKind::KwScreen) || upper == "_OPENHOST" || upper == "_OPENCLIENT") {
-            call.type = BuiltinType::Long();
-            return;
-        }
-        if (upper == "_IIF") {
-            if (call.args.size() != 3) {
-                sink.Error("_IIF requires exactly 3 arguments", call.location);
-                call.type = BuiltinType::Single();
-                return;
-            }
 
-            if (call.args[1] && call.args[2] && call.args[1]->type && call.args[2]->type) {
-                if (call.args[1]->type->kind == call.args[2]->type->kind) {
-                    call.type = call.args[1]->type;
-                } else {
-                    call.type = types.BinaryResultType(*call.args[1]->type, TokenKind::Eq, *call.args[2]->type);
-                }
-            }
-            if (!call.type) {
-                sink.Error("Type mismatch in _IIF branches", call.location);
-                call.type = BuiltinType::Single();
-            }
-            return;
-        }
-
-        if (upper == "_ROL" || upper == "_ROR") {
-            if (!call.args.empty() && call.args[0] && call.args[0]->type) {
-                call.type = call.args[0]->type;
-            } else {
-                call.type = BuiltinType::Long();
-            }
-            return;
-        }
-
-        if (std::shared_ptr<TypeRef> intrinsicType = ResolveIntrinsicCallType(upper)) {
-            call.type = intrinsicType;
+        if (builtin && builtin->returnType) {
+            call.type = builtin->returnType;
             return;
         }
 
@@ -2343,7 +2310,7 @@ namespace QBC {
             return;
         }
 
-        if (Symbol *symbol = symbols.LookupSubOrFunction(call.name)) {
+        if (symbol) {
             if (call.args.size() > symbol->params.size()) {
                 call.type = symbol->type ? symbol->type : BuiltinType::Single();
                 return;
@@ -2379,8 +2346,8 @@ namespace QBC {
             // Single leading underscores are reserved for QBX64/QB64-PE internals.
             if (IsSingleLeadingUnderscore(call.name)) {
                 if (IsReservedInternalName(call.name)) {
-                    if (std::shared_ptr<TypeRef> intrinsicType = ResolveIntrinsicCallType(upper)) {
-                        call.type = intrinsicType;
+                    if (std::shared_ptr<TypeRef> builtinType = Builtins::Get().ReturnType(upper)) {
+                        call.type = builtinType;
                     } else {
                         call.type = ResolveDefaultType(call.name);
                     }
@@ -2418,74 +2385,6 @@ namespace QBC {
         call.type = ResolveDefaultType(call.name);
     }
 
-    inline std::shared_ptr<TypeRef> SemanticAnalyzer::ResolveIntrinsicCallType(std::string_view upper) const {
-        if (upper == "CHR$" || upper == "CHR" || upper == "LEFT$" || upper == "LEFT" || upper == "RIGHT$" || upper == "RIGHT" || upper == "SPACE$" ||
-            upper == "SPACE" || upper == "STR$" || upper == "STR" || upper == "UCASE$" || upper == "UCASE" || upper == "LCASE$" || upper == "LCASE" ||
-            upper == "_TRIM$" || upper == "_TRIM" || upper == "TRIM$" || upper == "TRIM" || upper == "STRING$" || upper == KeywordName(TokenKind::KwString) ||
-            upper == "HEX$" || upper == "HEX" || upper == "_BIN$" || upper == "BIN$" || upper == "INPUT$" || upper == KeywordName(TokenKind::KwInput) ||
-            upper == "MID$" || upper == "MID" || upper == "LTRIM$" || upper == "RTRIM$" || upper == "COMMAND$" || upper == "COMMAND" || upper == "ENVIRON$" ||
-            upper == "_EMBEDDED$" || upper == "_READFILE" || upper == "_FILES" || upper == "_FILES$" || upper == "_INCLERRORFILE$" || upper == "_ERRORFILE$" ||
-            upper == "_ERRORMESSAGE$" || upper == "_ERROR$" || upper == "MKI$" || upper == "MKL$" || upper == "MKS$" || upper == "MKD$" || upper == "MKSMBF$" ||
-            upper == "MKDMBF$") {
-            return BuiltinType::String();
-        }
-
-        if (upper == "CINT") {
-            return BuiltinType::Integer();
-        }
-        if (upper == "CVI" || upper == "CVSMBF") {
-            return BuiltinType::Integer();
-        }
-        if (upper == "CVL") {
-            return BuiltinType::Long();
-        }
-        if (upper == "CVS") {
-            return BuiltinType::Single();
-        }
-        if (upper == "CVD" || upper == "CVDMBF") {
-            return BuiltinType::Double();
-        }
-        if (upper == KeywordName(TokenKind::KwShell) || upper == "FREEFILE") {
-            return BuiltinType::Long();
-        }
-        if (upper == "EOF" || upper == "LOF" || upper == "LOC" || upper == KeywordName(TokenKind::KwExtFileExists) ||
-            upper == KeywordName(TokenKind::KwExtDirExists)) {
-            return BuiltinType::Integer();
-        }
-        if (upper == "_RGBA32" || upper == "_HSB32" || upper == "_HSBA32") {
-            return BuiltinType::UnsignedLong();
-        }
-        if (upper == "ASC" || upper == "INSTR" || upper == "INSTR$" || upper == "_RGB" || upper == "_RGBA" || upper == "_RGB32" || upper == "_RGBA32" ||
-            upper == KeywordName(TokenKind::KwExtNewImage) || upper == KeywordName(TokenKind::KwExtDest) || upper == KeywordName(TokenKind::KwExtSource) ||
-            upper == KeywordName(TokenKind::KwExtFreeImage) || upper == KeywordName(TokenKind::KwScreen) || upper == "_OPENHOST" || upper == "_OPENCLIENT" ||
-            upper == KeywordName(TokenKind::KwExtKeyDown) || upper == "_MOUSEBUTTON" || upper == "_MOUSEINPUT" || upper == "_MOUSEWHEEL" ||
-            upper == "_RESIZE" || upper == "_RESIZEWIDTH" || upper == "_RESIZEHEIGHT" || upper == "CLNG" || upper == "ERR" || upper == "ERL" ||
-            upper == "_ERRORLINE" || upper == "_INCLERRORLINE" || upper == "FREEFILE" || upper == "_WIDTH" || upper == "_HEIGHT" || upper == "_PIXELSIZE" ||
-            upper == "POINT" || upper == "_RED32" || upper == "_GREEN32" || upper == "_BLUE32" || upper == "_ALPHA32" || upper == "_HUE32" ||
-            upper == "_SATURATION32" || upper == "_BRIGHTNESS32" || upper == "_PALETTECOLOR" || upper == "_LOADIMAGE" || upper == "_SNDOPEN" ||
-            upper == "PEEK") {
-            return BuiltinType::Long();
-        }
-        if (upper == "LOF") {
-            return BuiltinType::MakeBuiltin(TypeRef::Kind::Integer64);
-        }
-        if (upper == "RND" || upper == "CSNG") {
-            return BuiltinType::Single();
-        }
-        if (upper == "TIMER") {
-            return BuiltinType::Double();
-        }
-        if (upper == "VAL" || upper == "_PI" || upper == "_ACOS" || upper == "_ASIN" || upper == "_ARCSEC" || upper == "_ARCCOT" || upper == "_ARCCSC" ||
-            upper == "_SECH" || upper == "_CSCH" || upper == "_COTH" || upper == "COS" || upper == "SIN" || upper == "TAN" || upper == "LOG" ||
-            upper == "EXP" || upper == "ATN" || upper == "_D2R" || upper == "_D2G" || upper == "_R2D" || upper == "_R2G" || upper == "_G2D" ||
-            upper == "_G2R" || upper == "_SEC" || upper == "_CSC" || upper == "_COT" || upper == "SQR" || upper == "_ROOTOP" || upper == "ABS" ||
-            upper == "SGN" || upper == "CDBL" || upper == "INT" || upper == "FIX" || upper == "_ROUND" || upper == "_CEIL") {
-            return BuiltinType::Double();
-        }
-
-        return nullptr;
-    }
-
     inline bool SemanticAnalyzer::TryResolveLenTypeToken(std::string_view token, TypeRef &out) const {
         std::string upper = QBX::String::ToUpper(token);
 
@@ -2495,27 +2394,38 @@ namespace QBC {
         }
 
         TypeRef t;
-        if (upper == KeywordName(TokenKind::KwInteger)) {
+        switch (KeywordFromName(upper)) {
+        case TokenKind::KwInteger:
             t.kind = TypeRef::Kind::Integer;
-        } else if (upper == KeywordName(TokenKind::KwLong)) {
+            break;
+        case TokenKind::KwLong:
             t.kind = TypeRef::Kind::Long;
-        } else if (upper == KeywordName(TokenKind::KwExtInteger64)) {
+            break;
+        case TokenKind::KwExtInteger64:
             t.kind = TypeRef::Kind::Integer64;
-        } else if (upper == KeywordName(TokenKind::KwSingle)) {
+            break;
+        case TokenKind::KwSingle:
             t.kind = TypeRef::Kind::Single;
-        } else if (upper == KeywordName(TokenKind::KwDouble)) {
+            break;
+        case TokenKind::KwDouble:
             t.kind = TypeRef::Kind::Double;
-        } else if (upper == KeywordName(TokenKind::KwExtFloat)) {
+            break;
+        case TokenKind::KwExtFloat:
             t.kind = TypeRef::Kind::Float;
-        } else if (upper == KeywordName(TokenKind::KwString)) {
+            break;
+        case TokenKind::KwString:
             t.kind = TypeRef::Kind::String;
-        } else if (upper == KeywordName(TokenKind::KwExtByte)) {
+            break;
+        case TokenKind::KwExtByte:
             t.kind = TypeRef::Kind::Byte;
-        } else if (upper == KeywordName(TokenKind::KwExtOffset)) {
+            break;
+        case TokenKind::KwExtOffset:
             t.kind = TypeRef::Kind::Offset;
-        } else if (upper == KeywordName(TokenKind::KwExtMem)) {
+            break;
+        case TokenKind::KwExtMem:
             t.kind = TypeRef::Kind::Mem;
-        } else {
+            break;
+        default:
             if (types.FindUserType(token)) {
                 t.kind = TypeRef::Kind::UserType;
                 t.userTypeName = std::string(token);
@@ -2525,6 +2435,7 @@ namespace QBC {
             } else {
                 return false;
             }
+            break;
         }
 
         out = std::move(t);
