@@ -2,7 +2,22 @@
 
 Short-term context and actionable items for the QBX64 project. This file is updated whenever a major analysis or planning pass is done.
 
-Last updated: 2026-08-09 (keyword table centralization)
+Last updated: 2026-08-09 (keyword table split into keywords.hpp)
+
+## 2026-08-09 session — split keyword table into keywords.hpp and rename KwExtReserved (completed)
+
+- Created `src/compiler/keywords.hpp` and moved `KeywordClass`, `KeywordEntries`, `KeywordName`, `KeywordNameNoDollar`, `KeywordFromName`, `ClassifyWord`, and `LookupKeyword` out of `lexer.hpp`.
+- `lexer.hpp` now contains only the `Lexer` class and includes `keywords.hpp`.
+- `token.hpp`: renamed `TokenKind::KwExtReserved` to `TokenKind::KwExtBuiltin` (catch-all for ~409 known QBX64 builtins); kept `TokenKind::KwExtReserved` as a placeholder for future truly-reserved words.
+- `parser.hpp`: explicit checks now use `KwExtBuiltin`; range checks still end at `KwExtReserved`.
+- `preprocessor.hpp`, `semantic_analyzer.hpp`, `source_reader.hpp`, and `type_system.hpp` now include `keywords.hpp` directly where they only need keyword helpers.
+- `make compiler`, `make all`, and `make format-cpp` pass.
+- Targeted `arrays` compile tests compile cleanly; remaining failures are pre-existing runtime mismatches. Full `make test` still reports the same pre-existing failures (`const/offset`, image tests, `opengl/test`, `qbasic` formatter mismatches, etc.).
+
+## Path resolution note for include/embed/library directives
+
+- Files referenced by preprocessor directives (`$INCLUDE`, `$EXEICON`, `$EMBED`) and language constructs (`DECLARE`, `DECLARE LIBRARY`) are resolved relative to the source file containing the directive or construct. Absolute paths override this.
+- `$USELIBRARY` internally always resolves relative to `compiler_directory/inc/` based on the library name. For example, `$USELIBRARY: 'foo/bar'` uses `compiler_directory/inc/foo/bar.bi`. Absolute paths, `..`, and `.` are not allowed in `$USELIBRARY`.
 
 ## 2026-08-09 session — centralize keyword strings and add KeywordName / KeywordFromName (completed)
 
