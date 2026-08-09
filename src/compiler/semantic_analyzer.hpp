@@ -534,10 +534,7 @@ namespace QBC {
             return true;
         }
 
-        std::string upper(name);
-        for (char &ch : upper) {
-            ch = Util::ToUpper(ch);
-        }
+        std::string upper = Util::ToUpper(name);
 
         if (ResolveIntrinsicCallType(upper)) {
             return true;
@@ -900,10 +897,7 @@ namespace QBC {
         }
 
         if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
-            std::string upper = call->name;
-            for (char &ch : upper) {
-                ch = Util::ToUpper(ch);
-            }
+            std::string upper = Util::ToUpper(call->name);
             if (upper == "MID$" || upper == "MID") {
                 return true;
             }
@@ -941,10 +935,7 @@ namespace QBC {
         }
 
         if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
-            std::string upper = call->name;
-            for (char &ch : upper) {
-                ch = Util::ToUpper(ch);
-            }
+            std::string upper = Util::ToUpper(call->name);
             // _IIF returns a value, not an lvalue - can't bind to BYREF
             if (upper == "_IIF") {
                 return false;
@@ -1293,10 +1284,7 @@ namespace QBC {
     inline void SemanticAnalyzer::AnalyzeFunctionDef(FunctionDefStmt &fn) {
         ValidateUserIdentifier(fn.name, fn.location);
 
-        std::string fnNameUpper = fn.name;
-        for (char &ch : fnNameUpper) {
-            ch = Util::ToUpper(ch);
-        }
+        std::string fnNameUpper = Util::ToUpper(fn.name);
 
         if (fn.isDefFn) {
             if (symbols.CurrentScope() != symbols.RootScope()) {
@@ -1571,14 +1559,7 @@ namespace QBC {
     }
 
     inline std::string SemanticAnalyzer::CanonicalLabel(std::string_view raw) {
-        std::string clean;
-        clean.reserve(raw.size());
-        for (char ch : raw) {
-            if (Util::IsAlphanumeric(ch) || ch == '_') {
-                clean.push_back(Util::ToUpper(ch));
-            }
-        }
-        return clean;
+        return Util::ToUpperIdentifier(raw);
     }
 
     inline void SemanticAnalyzer::BeginLabelContext(std::string_view routineName) {
@@ -2001,10 +1982,7 @@ namespace QBC {
         // its type and allow the reference; otherwise report an error.
         if (IsSingleLeadingUnderscore(var.name)) {
             if (IsReservedInternalName(var.name)) {
-                std::string upper(var.name);
-                for (char &ch : upper) {
-                    ch = Util::ToUpper(ch);
-                }
+                std::string upper = Util::ToUpper(var.name);
                 if (std::shared_ptr<TypeRef> intrinsicType = ResolveIntrinsicCallType(upper)) {
                     var.type = intrinsicType;
                 } else {
@@ -2023,10 +2001,7 @@ namespace QBC {
             return;
         }
 
-        std::string varUpper = var.name;
-        for (char &ch : varUpper) {
-            ch = Util::ToUpper(ch);
-        }
+        std::string varUpper = Util::ToUpper(var.name);
         if (varUpper.size() >= 2 && varUpper.substr(0, 2) == "FN") {
             sink.Error("Function not defined: " + var.name, var.location);
             var.type = ResolveDefaultType(var.name);
@@ -2069,10 +2044,7 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeCall(CallExpr &call) {
-        std::string upper = call.name;
-        for (char &ch : upper) {
-            ch = Util::ToUpper(ch);
-        }
+        std::string upper = Util::ToUpper(call.name);
 
         if (upper == "LEN") {
             if (call.args.size() == 1 && call.args[0]) {
@@ -2417,10 +2389,7 @@ namespace QBC {
     }
 
     inline bool SemanticAnalyzer::TryResolveLenTypeToken(std::string_view token, TypeRef &out) const {
-        std::string upper(token);
-        for (char &ch : upper) {
-            ch = Util::ToUpper(ch);
-        }
+        std::string upper = Util::ToUpper(token);
 
         if (StripTypeSuffix(token) != token) {
             out = TypeRefValueFromSuffix(token);
@@ -2472,10 +2441,7 @@ namespace QBC {
             if (auto *member = dynamic_cast<MemberExpr *>(idx.object.get())) {
                 if (auto *baseVar = dynamic_cast<VariableExpr *>(member->object.get())) {
                     std::string dotted = baseVar->name + "." + member->member;
-                    std::string upper = dotted;
-                    for (char &ch : upper) {
-                        ch = Util::ToUpper(ch);
-                    }
+                    std::string upper = Util::ToUpper(dotted);
                     if (symbols.LookupSubOrFunction(upper)) {
                         CallExpr call;
                         call.location = idx.location;
@@ -2561,10 +2527,7 @@ namespace QBC {
         // dotted FUNCTION) is not a UDT member access.
         if (auto *baseVar = dynamic_cast<VariableExpr *>(mem.object.get())) {
             std::string fullName = baseVar->name + "." + mem.member;
-            std::string upper = fullName;
-            for (char &ch : upper) {
-                ch = Util::ToUpper(ch);
-            }
+            std::string upper = Util::ToUpper(fullName);
             if (Symbol *sym = symbols.Lookup(upper, SymbolKind::Variable)) {
                 mem.type = sym->type;
                 return;
@@ -2578,10 +2541,7 @@ namespace QBC {
 
         // Handle _MEM type member access: .SIZE, .ELEMENTSIZE, .OFFSET, .TYPE
         if (objectType->kind == TypeRef::Kind::Mem) {
-            std::string upper = mem.member;
-            for (char &ch : upper) {
-                ch = Util::ToUpper(ch);
-            }
+            std::string upper = Util::ToUpper(mem.member);
             if (upper == "SIZE" || upper == "ELEMENTSIZE") {
                 mem.member = (upper == "SIZE") ? "size" : "elementsize";
                 mem.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Integer64);
@@ -2721,10 +2681,7 @@ namespace QBC {
             return true;
         }
         if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
-            std::string upperName = var->name;
-            for (char &ch : upperName) {
-                ch = Util::ToUpper(ch);
-            }
+            std::string upperName = Util::ToUpper(var->name);
             if (upperName == "_PI") {
                 out = ConstValue{};
                 out.isFloat = true;
@@ -2772,10 +2729,7 @@ namespace QBC {
             return true;
         }
         if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
-            std::string upper = call->name;
-            for (char &ch : upper) {
-                ch = Util::ToUpper(ch);
-            }
+            std::string upper = Util::ToUpper(call->name);
 
             std::vector<ConstValue> args;
             args.reserve(call->args.size());

@@ -449,10 +449,7 @@ namespace QBC {
         case TokenKind::KwExtPutImage:
             return ParseKeywordCallStmt("_PUTIMAGE");
         case TokenKind::KwExtReserved: {
-            std::string upper = Peek().text;
-            for (char &ch : upper) {
-                ch = Util::ToUpper(ch);
-            }
+            std::string upper = Util::ToUpper(Peek().text);
             if (upper == "TIMER") {
                 return ParseTimer();
             }
@@ -644,10 +641,7 @@ namespace QBC {
             if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent)) {
                 return false;
             }
-            std::string upper = Peek().text;
-            for (char &ch : upper) {
-                ch = Util::ToUpper(ch);
-            }
+            std::string upper = Util::ToUpper(Peek().text);
             if (upper == expectedUpper) {
                 Advance();
                 return true;
@@ -670,10 +664,7 @@ namespace QBC {
             if (Match(TokenKind::KwExtPreserve)) {
                 stmt->isPreserve = true;
             } else if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent) || Check(TokenKind::KwExtReserved)) {
-                std::string upper = Peek().text;
-                for (char &ch : upper) {
-                    ch = Util::ToUpper(ch);
-                }
+                std::string upper = Util::ToUpper(Peek().text);
                 if (upper == "_PRESERVE" || upper == "PRESERVE") {
                     Advance();
                     stmt->isPreserve = true;
@@ -721,10 +712,7 @@ namespace QBC {
 
         bool isBase = false;
         if (Check(TokenKind::KwExtReserved) || Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
-            std::string setting = Advance().text;
-            for (char &ch : setting) {
-                ch = Util::ToUpper(ch);
-            }
+            std::string setting = Util::ToUpper(Advance().text);
             isBase = (setting == "BASE");
         } else {
             sink.Error("expected OPTION setting", Peek().location);
@@ -1188,10 +1176,7 @@ namespace QBC {
                 return true;
             }
             if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
-                std::string upper = Peek().text;
-                for (char &ch : upper) {
-                    ch = Util::ToUpper(ch);
-                }
+                std::string upper = Util::ToUpper(Peek().text);
                 if (upper == "STATIC") {
                     Advance();
                     return true;
@@ -1246,10 +1231,7 @@ namespace QBC {
             if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent)) {
                 return;
             }
-            std::string upper = Peek().text;
-            for (char &ch : upper) {
-                ch = Util::ToUpper(ch);
-            }
+            std::string upper = Util::ToUpper(Peek().text);
             if (upper == "BYREF") {
                 Advance();
                 byRefOut = true;
@@ -1276,10 +1258,7 @@ namespace QBC {
                 return true;
             }
             if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
-                std::string upper = Peek().text;
-                for (char &ch : upper) {
-                    ch = Util::ToUpper(ch);
-                }
+                std::string upper = Util::ToUpper(Peek().text);
                 if (upper == "STATIC") {
                     Advance();
                     return true;
@@ -1318,10 +1297,7 @@ namespace QBC {
 
         Token next = Peek();
         if (next.kind == TokenKind::KwExtReserved) {
-            std::string upper = next.text;
-            for (char &ch : upper) {
-                ch = Util::ToUpper(ch);
-            }
+            std::string upper = Util::ToUpper(next.text);
             if (upper == "SEG") {
                 return ParseDefSeg();
             }
@@ -1354,10 +1330,7 @@ namespace QBC {
             sink.Error("expected DEF FN name", nameTok.location);
         }
 
-        std::string nameUpper = stmt->name;
-        for (char &ch : nameUpper) {
-            ch = Util::ToUpper(ch);
-        }
+        std::string nameUpper = Util::ToUpper(stmt->name);
         if (nameUpper.size() < 2 || nameUpper.substr(0, 2) != "FN") {
             sink.Error("DEF FN function name must begin with 'FN'", nameTok.location);
         }
@@ -1420,9 +1393,7 @@ namespace QBC {
         auto isIdentText = [&](std::string_view expectedUpper) -> bool {
             if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtReserved))
                 return false;
-            std::string upper = Peek().text;
-            for (char &ch : upper)
-                ch = Util::ToUpper(ch);
+            std::string upper = Util::ToUpper(Peek().text);
             return upper == expectedUpper;
         };
 
@@ -1881,10 +1852,7 @@ namespace QBC {
             if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtReserved)) {
                 return false;
             }
-            std::string upper = Peek().text;
-            for (char &ch : upper) {
-                ch = Util::ToUpper(ch);
-            }
+            std::string upper = Util::ToUpper(Peek().text);
             if (upper == "LEN") {
                 Advance();
                 return true;
@@ -1897,10 +1865,7 @@ namespace QBC {
                 return true;
             }
             if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
-                std::string upper = Peek().text;
-                for (char &ch : upper) {
-                    ch = Util::ToUpper(ch);
-                }
+                std::string upper = Util::ToUpper(Peek().text);
                 return upper == "AS";
             }
             return false;
@@ -1925,10 +1890,7 @@ namespace QBC {
 
         bool hasAs = Match(TokenKind::KwAs);
         if (!hasAs && (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent))) {
-            std::string maybeAs = Peek().text;
-            for (char &ch : maybeAs) {
-                ch = Util::ToUpper(ch);
-            }
+            std::string maybeAs = Util::ToUpper(Peek().text);
             if (maybeAs == "AS") {
                 Advance();
                 hasAs = true;
@@ -1982,10 +1944,7 @@ namespace QBC {
                 return true;
             }
             if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
-                std::string upper = Peek().text;
-                for (char &ch : upper) {
-                    ch = Util::ToUpper(ch);
-                }
+                std::string upper = Util::ToUpper(Peek().text);
                 if (upper == "INPUT") {
                     Advance();
                     return true;
@@ -2078,10 +2037,7 @@ namespace QBC {
         if (Match(TokenKind::Comma)) {
             if (!Check(TokenKind::Comma) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
                 if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
-                    std::string upper = Peek().text;
-                    for (char &ch : upper) {
-                        ch = Util::ToUpper(ch);
-                    }
+                    std::string upper = Util::ToUpper(Peek().text);
                     if (upper == "B") {
                         stmt->style = LineStmt::Style::Box;
                         Advance();
@@ -2161,10 +2117,7 @@ namespace QBC {
 
         auto matchKeywordToken = [this](std::string_view word) {
             if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
-                std::string upper = Peek().text;
-                for (char &ch : upper) {
-                    ch = Util::ToUpper(ch);
-                }
+                std::string upper = Util::ToUpper(Peek().text);
                 if (upper == word) {
                     Advance();
                     return true;
@@ -2179,18 +2132,12 @@ namespace QBC {
         // Use 2-token lookahead so that a variable named _LOCAL in ON expr GOTO is not misidentified.
         bool consumedLocal = false;
         if ((Check(TokenKind::KwExtReserved) || Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent))) {
-            std::string maybeLocal = Peek().text;
-            for (char &ch : maybeLocal) {
-                ch = Util::ToUpper(ch);
-            }
+            std::string maybeLocal = Util::ToUpper(Peek().text);
             if (maybeLocal == "_LOCAL") {
                 Token ahead = Peek2();
                 bool nextIsError =
                     (ahead.kind == TokenKind::KwError) || ((ahead.kind == TokenKind::Identifier || ahead.kind == TokenKind::FunctionIdent) && [&] {
-                        std::string up = ahead.text;
-                        for (char &ch : up) {
-                            ch = Util::ToUpper(ch);
-                        }
+                        std::string up = Util::ToUpper(ahead.text);
                         return up == "ERROR";
                     }());
                 if (nextIsError) {
@@ -2214,10 +2161,7 @@ namespace QBC {
                 }
 
                 if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent) || Peek().IsExt()) {
-                    std::string headUpper = Peek().text;
-                    for (char &ch : headUpper) {
-                        ch = Util::ToUpper(ch);
-                    }
+                    std::string headUpper = Util::ToUpper(Peek().text);
 
                     if (headUpper == "_LASTHANDLER") {
                         Advance();
@@ -2423,10 +2367,7 @@ namespace QBC {
 
         auto matchKeywordToken = [this](std::string_view word) {
             if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
-                std::string upper = Peek().text;
-                for (char &ch : upper) {
-                    ch = Util::ToUpper(ch);
-                }
+                std::string upper = Util::ToUpper(Peek().text);
                 if (upper == word) {
                     Advance();
                     return true;
@@ -2738,10 +2679,7 @@ namespace QBC {
             if (!isGet && Match(TokenKind::Comma)) {
                 if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
                     Token maybeClip = Peek();
-                    std::string clipUpper = maybeClip.text;
-                    for (char &ch : clipUpper) {
-                        ch = Util::ToUpper(ch);
-                    }
+                    std::string clipUpper = Util::ToUpper(maybeClip.text);
                     if (clipUpper == "_CLIP") {
                         stmt->clip = true;
                         Advance();
@@ -2824,10 +2762,7 @@ namespace QBC {
         } else if (Match(TokenKind::KwStop)) {
             stmt->mode = TimerStmt::Mode::Stop;
         } else if (Check(TokenKind::KwExtReserved)) {
-            std::string upper = Peek().text;
-            for (char &ch : upper) {
-                ch = Util::ToUpper(ch);
-            }
+            std::string upper = Util::ToUpper(Peek().text);
             if (upper == "OFF") {
                 Advance();
                 stmt->mode = TimerStmt::Mode::Off;
@@ -2866,10 +2801,7 @@ namespace QBC {
         }
 
         Token id = Advance();
-        std::string idUpper = id.text;
-        for (char &ch : idUpper) {
-            ch = Util::ToUpper(ch);
-        }
+        std::string idUpper = Util::ToUpper(id.text);
 
         auto isExprStart = [](TokenKind kind) {
             if (kind == TokenKind::IntegerLiteral || kind == TokenKind::FloatLiteral || kind == TokenKind::StringLiteral || kind == TokenKind::Identifier ||
@@ -2902,10 +2834,7 @@ namespace QBC {
                     return true;
                 }
                 if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
-                    std::string upper = Peek().text;
-                    for (char &ch : upper) {
-                        ch = Util::ToUpper(ch);
-                    }
+                    std::string upper = Util::ToUpper(Peek().text);
                     if (upper == "INPUT") {
                         Advance();
                         return true;
@@ -2989,10 +2918,7 @@ namespace QBC {
 
             bool hasAs = Match(TokenKind::KwAs);
             if (!hasAs && (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent))) {
-                std::string maybeAs = Peek().text;
-                for (char &ch : maybeAs) {
-                    ch = Util::ToUpper(ch);
-                }
+                std::string maybeAs = Util::ToUpper(Peek().text);
                 if (maybeAs == "AS") {
                     Advance();
                     hasAs = true;
@@ -3200,10 +3126,7 @@ namespace QBC {
 
         // Optional modifiers: _DONTWAIT and _HIDE may appear in either order.
         while (Check(TokenKind::KwExtReserved) || Check(TokenKind::Identifier)) {
-            std::string upper = Peek().text;
-            for (char &ch : upper) {
-                ch = Util::ToUpper(ch);
-            }
+            std::string upper = Util::ToUpper(Peek().text);
             if (upper == "_DONTWAIT") {
                 stmt->flags |= 0x01;
                 Advance();
@@ -3303,10 +3226,7 @@ namespace QBC {
 
         while (true) {
             Token op = Peek();
-            std::string upperOp = op.text;
-            for (char &ch : upperOp) {
-                ch = Util::ToUpper(ch);
-            }
+            std::string upperOp = Util::ToUpper(op.text);
             if ((op.kind == TokenKind::Identifier || op.kind == TokenKind::FunctionIdent) && upperOp == "ROOT") {
                 int prec = 6;
                 if (prec < minPrec) {
@@ -3476,10 +3396,7 @@ namespace QBC {
         }
         // _CAST(type, expression) — explicit type cast.
         if (t.kind == TokenKind::KwExtReserved) {
-            std::string upper = t.text;
-            for (char &ch : upper) {
-                ch = Util::ToUpper(ch);
-            }
+            std::string upper = Util::ToUpper(t.text);
             if (upper == "_CAST") {
                 Advance(); // consume _CAST
                 SourceLocation loc = previous.location;
@@ -3684,9 +3601,7 @@ namespace QBC {
         ParamDecl p;
         {
             Token modeTok = Peek();
-            std::string upper = modeTok.text;
-            for (char &ch : upper)
-                ch = Util::ToUpper(ch);
+            std::string upper = Util::ToUpper(modeTok.text);
             if (upper == "BYVAL") {
                 Advance();
                 p.byRef = false;

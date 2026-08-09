@@ -171,9 +171,7 @@ namespace QBC {
                 }
             }
 
-            std::string upper = meta;
-            for (char &ch : upper)
-                ch = Util::ToUpper(ch);
+            std::string upper = Util::ToUpper(meta);
 
             TokenKind kind = LookupKeyword(upper);
             if (kind == TokenKind::Identifier) {
@@ -486,9 +484,7 @@ namespace QBC {
             }
         }
 
-        std::string upper = text;
-        for (char &ch : upper)
-            ch = Util::ToUpper(ch);
+        std::string upper = Util::ToUpper(text);
 
         TokenKind kind = LookupKeyword(upper);
         if (kind == TokenKind::KwRem) {

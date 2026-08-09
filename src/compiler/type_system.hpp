@@ -224,14 +224,7 @@ namespace QBC {
         case Kind::Mem:
             return "QBX::type_mem_block";
         case Kind::UserType: {
-            std::string cleanName;
-            cleanName.reserve(userTypeName.size());
-            for (char ch : userTypeName) {
-                if (Util::IsAlphanumeric(ch) || ch == '_') {
-                    cleanName.push_back(Util::ToUpper(ch));
-                }
-            }
-            return "TYPE_" + cleanName;
+            return "TYPE_" + Util::ToUpperIdentifier(userTypeName);
         }
         case Kind::Array: {
             if (!elementType) {

@@ -3,7 +3,6 @@
 
 #include "compiler/compiler.hpp"
 #include "compiler/qbc_api.hpp"
-#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -22,11 +21,6 @@ namespace {
         std::string helpBuffer(static_cast<std::size_t>(needed) + 1, '\0');
         QBC::ApiGetHelpText("qbc", nullptr, helpBuffer.data(), needed + 1);
         std::printf("%s\n", helpBuffer.c_str());
-    }
-
-    static std::string ToUpper(std::string s) {
-        std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
-        return s;
     }
 
     static std::string DefaultOutputPath(const std::string &inputPath) {
@@ -54,7 +48,7 @@ int main(int argc, char *argv[]) {
 
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
-        std::string argUpper = ToUpper(arg);
+        std::string argUpper = Util::ToUpper(arg);
 
         if (argUpper == "--HELP" || argUpper == "-H" || argUpper == "-?") {
             PrintUsage(argv[0]);
@@ -100,9 +94,9 @@ int main(int argc, char *argv[]) {
             if (eqPos == std::string::npos || eqPos + 1 >= arg.size()) {
                 continue; // Malformed; skip.
             }
-            std::string setting = ToUpper(arg.substr(3, eqPos - 3)); // Extract name
-            std::string value = arg.substr(eqPos + 1);               // Extract value (preserve case)
-            std::string valueUpper = ToUpper(value);
+            std::string setting = Util::ToUpper(arg.substr(3, eqPos - 3)); // Extract name
+            std::string value = arg.substr(eqPos + 1);                     // Extract value (preserve case)
+            std::string valueUpper = Util::ToUpper(value);
 
             if (setting == "DEBUGINFO") {
                 opts.debugInfo = (valueUpper == "TRUE" || valueUpper == "1");

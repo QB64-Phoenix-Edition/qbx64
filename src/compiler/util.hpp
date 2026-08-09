@@ -166,6 +166,17 @@ namespace Util {
         return result;
     }
 
+    [[nodiscard]] static inline std::string ToUpperIdentifier(std::string_view sv) {
+        std::string result;
+        result.reserve(sv.size());
+        for (char ch : sv) {
+            if (Util::IsAlphanumeric(ch) || ch == '_') {
+                result.push_back(Util::ToUpper(ch));
+            }
+        }
+        return result;
+    }
+
     static inline void ToLowerInPlace(std::string &s) {
         std::transform(s.begin(), s.end(), s.begin(), static_cast<char (*)(char)>(ToLower));
     }
