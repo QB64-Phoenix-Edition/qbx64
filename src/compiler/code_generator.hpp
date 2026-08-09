@@ -142,6 +142,7 @@ namespace QBC {
         void GenLabel(const LabelStmt &label);
         void GenGoto(const GotoStmt &gt);
         void GenOnGoto(const OnGotoStmt &ogt);
+        void GenTimer(const TimerStmt &timer);
         void GenGosub(const GosubStmt &gs);
         void GenReturn(const ReturnStmt &ret);
         void GenExit(const ExitStmt &ex);
@@ -1584,6 +1585,8 @@ namespace QBC {
                 GenGoto(*gt);
             } else if (auto *ogt = dynamic_cast<const OnGotoStmt *>(&stmt)) {
                 GenOnGoto(*ogt);
+            } else if (auto *timer = dynamic_cast<const TimerStmt *>(&stmt)) {
+                GenTimer(*timer);
             } else if (auto *oe = dynamic_cast<const OnErrorStmt *>(&stmt)) {
                 GenOnError(*oe);
             } else if (auto *res = dynamic_cast<const ResumeStmt *>(&stmt)) {
@@ -4097,6 +4100,11 @@ namespace QBC {
         EmitLine("}");
     }
 
+    inline void CodeGenerator::GenTimer(const TimerStmt &) {
+        // TIMER ON/OFF/STOP event scheduling is not yet implemented.
+        (void)0;
+    }
+
     inline void CodeGenerator::GenGosub(const GosubStmt &) {}
 
     inline void CodeGenerator::GenReturn(const ReturnStmt &) {}
@@ -5466,6 +5474,12 @@ namespace QBC {
                 return "QBX::Math::Rnd<float>()";
             }
             return "QBX::Math::Rnd<float>(static_cast<float>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "TIMER") {
+            if (call.args.empty()) {
+                return "static_cast<double>(QBX::Clock::Timer())";
+            }
+            return "static_cast<double>(QBX::Clock::Timer(static_cast<double>(" + GenExpr(*call.args[0]) + ")))";
         }
         if ((upper == "STR$" || upper == "STR") && !call.args.empty()) {
             return "QBX::DString::Str(static_cast<double>(" + GenExpr(*call.args[0]) + "), 0, 0)";

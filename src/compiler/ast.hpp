@@ -465,6 +465,17 @@ namespace QBC {
         }
     };
 
+    // ── TIMER statement (TIMER ON/OFF/STOP) ─────────────────────────────────────
+
+    struct TimerStmt final : Stmt {
+        enum class Mode { On, Off, Stop };
+        Mode mode = Mode::On;
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "Timer";
+        }
+    };
+
     // ── CALL / SUB invocation ─────────────────────────────────────────────────────
 
     struct CallStmt final : Stmt {

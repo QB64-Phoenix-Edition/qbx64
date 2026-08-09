@@ -102,6 +102,7 @@ namespace QBC {
         void AnalyzeGoto(GotoStmt &gt);
         void AnalyzeOnGoto(OnGotoStmt &onGoto);
         void AnalyzeOnError(OnErrorStmt &onError);
+        void AnalyzeTimer(TimerStmt &timer);
         void AnalyzeOpen(OpenStmt &open);
         void AnalyzeClose(CloseStmt &close);
         void AnalyzeAssign(AssignStmt &assign);
@@ -398,6 +399,8 @@ namespace QBC {
             AnalyzeOnGoto(*onGoto);
         } else if (auto *onError = dynamic_cast<OnErrorStmt *>(&stmt)) {
             AnalyzeOnError(*onError);
+        } else if (auto *timer = dynamic_cast<TimerStmt *>(&stmt)) {
+            AnalyzeTimer(*timer);
         } else if (auto *ifStmt = dynamic_cast<IfStmt *>(&stmt)) {
             AnalyzeIf(*ifStmt);
         } else if (auto *selectStmt = dynamic_cast<SelectStmt *>(&stmt)) {
@@ -809,11 +812,6 @@ namespace QBC {
             evaluated = CastConstValue(evaluated, *type);
         }
 
-        if (type->kind == TypeRef::Kind::Offset || type->kind == TypeRef::Kind::UnsignedOffset) {
-            sink.Error("CONST does not support _OFFSET values", cst.location);
-            return;
-        }
-
         Symbol symbol(SymbolKind::Constant, cst.name, type, cst.location);
         StoreConstSymbolValue(symbol, evaluated);
         if (!symbols.Declare(std::move(symbol))) {
@@ -1205,6 +1203,10 @@ namespace QBC {
         for (const std::string &target : onGoto.targets) {
             RegisterJumpTarget(target, onGoto.location);
         }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeTimer(TimerStmt &) {
+        // TIMER ON/OFF/STOP is a no-op until timer-event scheduling is implemented.
     }
 
     inline void SemanticAnalyzer::AnalyzeOnError(OnErrorStmt &onError) {
@@ -2399,6 +2401,9 @@ namespace QBC {
         }
         if (upper == "RND" || upper == "CSNG") {
             return BuiltinType::Single();
+        }
+        if (upper == "TIMER") {
+            return BuiltinType::Double();
         }
         if (upper == "VAL" || upper == "_PI" || upper == "_ACOS" || upper == "_ASIN" || upper == "_ARCSEC" || upper == "_ARCCOT" || upper == "_ARCCSC" ||
             upper == "_SECH" || upper == "_CSCH" || upper == "_COTH" || upper == "COS" || upper == "SIN" || upper == "TAN" || upper == "LOG" ||

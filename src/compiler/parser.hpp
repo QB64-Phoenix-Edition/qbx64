@@ -117,6 +117,7 @@ namespace QBC {
         StmtPtr ParseLabel();          // label: statement
         StmtPtr ParseLineNumberStmt(); // [lineNumber] [statement]
         StmtPtr ParseAssignOrCall();   // Ambiguous: could be assignment or sub call
+        StmtPtr ParseTimer();          // TIMER ON / OFF / STOP
         StmtPtr ParseSystemLike();
         StmtPtr ParseMetaDefine();
         StmtPtr ParseColor();
@@ -131,7 +132,7 @@ namespace QBC {
         StmtPtr ParseLet();
 
         // ── Expression parsers (precedence climbing) ──────────────────────────────
-        ExprPtr ParseExpr(bool allowImplicitNext = false);
+        ExprPtr ParseExpr();
         ExprPtr ParseExprPrec(int minPrec);
         ExprPtr ParseUnary();
         ExprPtr ParsePostfix(ExprPtr base);
@@ -447,6 +448,16 @@ namespace QBC {
             return ParseOpaqueStmt("MID$");
         case TokenKind::KwExtPutImage:
             return ParseKeywordCallStmt("_PUTIMAGE");
+        case TokenKind::KwExtReserved: {
+            std::string upper = Peek().text;
+            for (char &ch : upper) {
+                ch = Util::ToUpper(ch);
+            }
+            if (upper == "TIMER") {
+                return ParseTimer();
+            }
+            return ParseAssignOrCall();
+        }
         default:
             return ParseAssignOrCall();
         }
@@ -897,7 +908,7 @@ namespace QBC {
         if (Check(TokenKind::KwThen))
             Advance();
 
-        if (Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
+        if (Check(TokenKind::Newline) || Check(TokenKind::Eof)) {
             SkipNewlines();
             branch.body = parseIfBlockUntilBoundary();
             stmt->branches.push_back(std::move(branch));
@@ -937,6 +948,9 @@ namespace QBC {
         } else {
             auto oneLine = std::make_unique<BlockStmt>();
             oneLine->location = start.location;
+            while (Match(TokenKind::Colon)) {
+                // Allow a leading colon after THEN (IF cond THEN : stmt).
+            }
             while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::KwElse)) {
                 if (Check(TokenKind::IntegerLiteral)) {
                     Token lineTok = Advance();
@@ -961,6 +975,9 @@ namespace QBC {
                 IfBranch elseBranch;
                 auto elseBody = std::make_unique<BlockStmt>();
                 elseBody->location = Peek().location;
+                while (Match(TokenKind::Colon)) {
+                    // Allow a leading colon after ELSE.
+                }
                 while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline)) {
                     if (Check(TokenKind::IntegerLiteral)) {
                         Token lineTok = Advance();
@@ -1711,7 +1728,7 @@ namespace QBC {
                 continue;
             }
 
-            item.expr = ParseExpr(true);
+            item.expr = ParseExpr();
 
             if (Match(TokenKind::Comma)) {
                 item.sep = PrintItem::Separator::Comma;
@@ -1766,7 +1783,7 @@ namespace QBC {
                 continue;
             }
 
-            item.expr = ParseExpr(true);
+            item.expr = ParseExpr();
 
             if (Match(TokenKind::Comma)) {
                 item.sep = PrintItem::Separator::Comma;
@@ -2077,6 +2094,13 @@ namespace QBC {
                 } else {
                     stmt->styleExpr = ParseExpr();
                 }
+            }
+        }
+
+        // LINE ... , [color], [B|BF], [style] — optional style pattern after B/BF.
+        if (stmt->style != LineStmt::Style::None && Match(TokenKind::Comma)) {
+            if (!Check(TokenKind::Comma) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+                stmt->styleExpr = ParseExpr();
             }
         }
         return stmt;
@@ -2790,6 +2814,32 @@ namespace QBC {
         return stmt;
     }
 
+    inline StmtPtr Parser::ParseTimer() {
+        Token start = Advance(); // consume TIMER
+        auto stmt = std::make_unique<TimerStmt>();
+        stmt->location = start.location;
+
+        if (Match(TokenKind::KwOn)) {
+            stmt->mode = TimerStmt::Mode::On;
+        } else if (Match(TokenKind::KwStop)) {
+            stmt->mode = TimerStmt::Mode::Stop;
+        } else if (Check(TokenKind::KwExtReserved)) {
+            std::string upper = Peek().text;
+            for (char &ch : upper) {
+                ch = Util::ToUpper(ch);
+            }
+            if (upper == "OFF") {
+                Advance();
+                stmt->mode = TimerStmt::Mode::Off;
+            } else {
+                sink.Error("expected ON, OFF, or STOP after TIMER", Peek().location);
+            }
+        } else {
+            sink.Error("expected ON, OFF, or STOP after TIMER", Peek().location);
+        }
+        return stmt;
+    }
+
     inline StmtPtr Parser::ParseSystemLike() {
         Token start = Advance();
         if (start.kind == TokenKind::KwSystem) {
@@ -2820,6 +2870,20 @@ namespace QBC {
         for (char &ch : idUpper) {
             ch = Util::ToUpper(ch);
         }
+
+        auto isExprStart = [](TokenKind kind) {
+            if (kind == TokenKind::IntegerLiteral || kind == TokenKind::FloatLiteral || kind == TokenKind::StringLiteral || kind == TokenKind::Identifier ||
+                kind == TokenKind::FunctionIdent || kind == TokenKind::LParen || kind == TokenKind::Plus || kind == TokenKind::Minus ||
+                kind == TokenKind::KwNot) {
+                return true;
+            }
+            return kind >= TokenKind::KwExtAndAlso && kind <= TokenKind::KwExtReserved;
+        };
+
+        auto isStatementSeparator = [](TokenKind kind) {
+            return kind == TokenKind::Newline || kind == TokenKind::Colon || kind == TokenKind::Eof || kind == TokenKind::Semicolon ||
+                   kind == TokenKind::KwThen || kind == TokenKind::KwElse || kind == TokenKind::KwTo || kind == TokenKind::KwStep;
+        };
 
         // Check for a label declaration (identifier followed by colon).
         // A label must start a logical line; an identifier followed by ':' that is
@@ -2959,19 +3023,20 @@ namespace QBC {
             stmt->location = id.location;
             stmt->lvalue = std::move(head);
             stmt->rvalue = ParseExpr();
+            if (isExprStart(Peek().kind) && !isStatementSeparator(Peek().kind)) {
+                sink.Error("expected operator or separator before expression", Peek().location);
+            }
             return stmt;
         }
 
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = id.location;
         stmt->name = id.text;
-        auto isExprStart = [this](TokenKind kind) {
-            if (kind == TokenKind::IntegerLiteral || kind == TokenKind::FloatLiteral || kind == TokenKind::StringLiteral || kind == TokenKind::Identifier ||
-                kind == TokenKind::FunctionIdent || kind == TokenKind::LParen || kind == TokenKind::Plus || kind == TokenKind::Minus ||
-                kind == TokenKind::KwNot) {
-                return true;
+
+        auto checkTrailing = [&]() {
+            if (isExprStart(Peek().kind) && !isStatementSeparator(Peek().kind)) {
+                sink.Error("expected operator or separator before expression", Peek().location);
             }
-            return Peek().IsExt();
         };
 
         // Dotted identifier at statement level (e.g. IF ... THEN summer.day).
@@ -2986,6 +3051,7 @@ namespace QBC {
                     while (Match(TokenKind::Comma)) {
                         stmt->args.push_back(ParseExpr());
                     }
+                    checkTrailing();
                     return stmt;
                 }
             }
@@ -2998,6 +3064,7 @@ namespace QBC {
                         stmt->args.push_back(ParseExpr());
                     } while (Match(TokenKind::Comma));
                 }
+                checkTrailing();
                 return stmt;
             }
         }
@@ -3033,29 +3100,25 @@ namespace QBC {
             while (Match(TokenKind::Comma)) {
                 stmt->args.push_back(ParseExpr());
             }
-        } else if (Check(TokenKind::Comma)) {
-            while (Match(TokenKind::Comma)) {
-                auto zero = std::make_unique<IntLiteralExpr>();
-                zero->location = id.location;
-                zero->value = 0;
-                stmt->args.push_back(std::move(zero));
-                if (!Check(TokenKind::Comma) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
-                    stmt->args.push_back(ParseExpr());
+        } else if (isExprStart(Peek().kind) || Check(TokenKind::Comma)) {
+            while (true) {
+                if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
+                    break;
                 }
-            }
-        } else if (isExprStart(Peek().kind)) {
-            do {
-                if (Check(TokenKind::Comma)) {
+                if (Match(TokenKind::Comma)) {
                     auto zero = std::make_unique<IntLiteralExpr>();
                     zero->location = id.location;
                     zero->value = 0;
-                    Advance();
                     stmt->args.push_back(std::move(zero));
                     continue;
                 }
                 stmt->args.push_back(ParseExpr());
-            } while (Match(TokenKind::Comma));
+                if (!Match(TokenKind::Comma)) {
+                    break;
+                }
+            }
         }
+        checkTrailing();
         return stmt;
     }
 
@@ -3215,7 +3278,7 @@ namespace QBC {
         return stmt;
     }
 
-    inline ExprPtr Parser::ParseExpr(bool allowImplicitNext) {
+    inline ExprPtr Parser::ParseExpr() {
         ExprPtr result = ParseExprPrec(1);
         // Handle `expr AS type` — a type annotation / cast used in contexts like
         // `_MEMFILL m, offset, size, 0 AS INTEGER`. Only consume AS when the next token
@@ -3230,23 +3293,6 @@ namespace QBC {
             return cast;
         }
 
-        // Reject adjacent primary expressions with no operator between them.
-        // PRINT and WRITE are the main contexts that intentionally allow
-        // whitespace-separated expressions; they pass allowImplicitNext=true.
-        if (!allowImplicitNext && result) {
-            auto isExprStart = [](TokenKind kind) {
-                if (kind == TokenKind::IntegerLiteral || kind == TokenKind::FloatLiteral || kind == TokenKind::StringLiteral || kind == TokenKind::Identifier ||
-                    kind == TokenKind::FunctionIdent || kind == TokenKind::LParen || kind == TokenKind::Plus || kind == TokenKind::Minus ||
-                    kind == TokenKind::KwNot) {
-                    return true;
-                }
-                return kind >= TokenKind::KwExtAndAlso && kind <= TokenKind::KwExtReserved;
-            };
-            Token next = Peek();
-            if (isExprStart(next.kind)) {
-                sink.Error("expected operator or separator before expression", next.location);
-            }
-        }
         return result;
     }
 
@@ -3427,6 +3473,30 @@ namespace QBC {
             e->location = t.location;
             e->value = t.text;
             return e;
+        }
+        // _CAST(type, expression) — explicit type cast.
+        if (t.kind == TokenKind::KwExtReserved) {
+            std::string upper = t.text;
+            for (char &ch : upper) {
+                ch = Util::ToUpper(ch);
+            }
+            if (upper == "_CAST") {
+                Advance(); // consume _CAST
+                SourceLocation loc = previous.location;
+                Expect(TokenKind::LParen, "expected '(' after _CAST");
+                TypeRef targetType = ParseTypeRef();
+                if (targetType.kind == TypeRef::Kind::Unknown) {
+                    sink.Error("expected type in _CAST", Peek().location);
+                }
+                Expect(TokenKind::Comma, "expected ',' after _CAST type");
+                ExprPtr inner = ParseExpr();
+                Expect(TokenKind::RParen, "expected ')' after _CAST expression");
+                auto cast = std::make_unique<CastExpr>();
+                cast->location = loc;
+                cast->targetType = std::move(targetType);
+                cast->inner = std::move(inner);
+                return cast;
+            }
         }
         // Don't consume binary operators (AND, OR, XOR, EQV, IMP, etc.) in primary position.
         // Let ParseExprPrec() handle operator precedence.
