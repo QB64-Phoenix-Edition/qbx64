@@ -91,7 +91,7 @@ namespace QBC {
                 quickText += line;
 
                 previousTrimmed = trimmed;
-                needBlankAfterDoUntil = (trimmed.rfind("DO UNTIL ", 0) == 0);
+                needBlankAfterDoUntil = (Util::BeginsWith(trimmed, "DO UNTIL "));
             }
 
             if (!emitted) {
@@ -341,7 +341,7 @@ namespace QBC {
             if (!pendingStaticProcedurePrefix) {
                 return;
             }
-            if (lineTrim.rfind("SUB ", 0) != 0 && lineTrim.rfind("FUNCTION ", 0) != 0 && lineTrim.rfind("DEF ", 0) != 0) {
+            if (!Util::BeginsWith(lineTrim, "SUB ") && !Util::BeginsWith(lineTrim, "FUNCTION ") && !Util::BeginsWith(lineTrim, "DEF ")) {
                 return;
             }
 
@@ -418,7 +418,7 @@ namespace QBC {
                 if (item == ".") {
                     break;
                 }
-                if (item.rfind(".default", 0) == 0) {
+                if (Util::BeginsWith(item, ".default")) {
                     defaultRuleId = item.substr(8);
                     const std::size_t dfFirst = defaultRuleId.find_first_not_of(" \t");
                     defaultRuleId = (dfFirst == std::string::npos) ? "" : defaultRuleId.substr(dfFirst);
@@ -682,9 +682,9 @@ namespace QBC {
             std::ostringstream os;
             os << value;
             std::string out = os.str();
-            if (out.rfind("0.", 0) == 0) {
+            if (Util::BeginsWith(out, "0.")) {
                 out.erase(0, 1);
-            } else if (out.rfind("-0.", 0) == 0) {
+            } else if (Util::BeginsWith(out, "-0.")) {
                 out.erase(1, 1);
             }
             return out;
@@ -700,9 +700,9 @@ namespace QBC {
             std::ostringstream os;
             os << value;
             std::string out = os.str();
-            if (out.rfind("0.", 0) == 0) {
+            if (Util::BeginsWith(out, "0.")) {
                 out.erase(0, 1);
-            } else if (out.rfind("-0.", 0) == 0) {
+            } else if (Util::BeginsWith(out, "-0.")) {
                 out.erase(1, 1);
             }
             if (static_cast<double>(static_cast<float>(value)) == value) {
@@ -934,7 +934,7 @@ namespace QBC {
         }
 
         std::string GetTaggedItem(const std::string &tag, int32_t dp) {
-            const std::string lower = Lower(tag);
+            const std::string lower = Util::ToLower(tag);
             if (lower == "id") {
                 return GetId(FetchInt(dp));
             }
@@ -1070,12 +1070,6 @@ namespace QBC {
                 return "";
             }
             return "";
-        }
-
-        static std::string Lower(const std::string &s) {
-            std::string out = s;
-            std::transform(out.begin(), out.end(), out.begin(), [](char c) { return Util::ToLower(c); });
-            return out;
         }
 
         std::string FetchIdList(int32_t dp) {
@@ -1384,10 +1378,10 @@ namespace QBC {
                 tag = tag.substr(first, last - first + 1);
             }
 
-            if (tag.rfind("##", 0) == 0) {
+            if (Util::BeginsWith(tag, "##")) {
                 tagType = 1;
                 tag = tag.substr(2);
-            } else if (tag.rfind('#', 0) == 0) {
+            } else if (Util::BeginsWith(tag, '#')) {
                 tagType = 2;
                 tag = tag.substr(1);
             }
@@ -1723,7 +1717,8 @@ namespace QBC {
                 if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
                     return ReadLine(lineOut);
                 }
-                if (suppressLeadingDefType && (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
+                if (suppressLeadingDefType &&
+                    (Util::BeginsWith(lineTrim, "SUB ") || Util::BeginsWith(lineTrim, "FUNCTION ") || Util::BeginsWith(lineTrim, "DEF "))) {
                     suppressLeadingDefType = false;
                 }
                 return true;
@@ -1747,7 +1742,7 @@ namespace QBC {
                             hasLine = false;
                         } else {
                             if (suppressLeadingDefType &&
-                                (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
+                                (Util::BeginsWith(lineTrim, "SUB ") || Util::BeginsWith(lineTrim, "FUNCTION ") || Util::BeginsWith(lineTrim, "DEF "))) {
                                 suppressLeadingDefType = false;
                             }
                             hasLine = true;
@@ -1784,7 +1779,8 @@ namespace QBC {
                     if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
                         continue;
                     }
-                    if (suppressLeadingDefType && (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
+                    if (suppressLeadingDefType &&
+                        (Util::BeginsWith(lineTrim, "SUB ") || Util::BeginsWith(lineTrim, "FUNCTION ") || Util::BeginsWith(lineTrim, "DEF "))) {
                         suppressLeadingDefType = false;
                     }
                     return true;
@@ -1799,7 +1795,8 @@ namespace QBC {
                 if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
                     return ReadLine(lineOut);
                 }
-                if (suppressLeadingDefType && (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
+                if (suppressLeadingDefType &&
+                    (Util::BeginsWith(lineTrim, "SUB ") || Util::BeginsWith(lineTrim, "FUNCTION ") || Util::BeginsWith(lineTrim, "DEF "))) {
                     suppressLeadingDefType = false;
                 }
                 return true;
@@ -1816,7 +1813,8 @@ namespace QBC {
                     if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
                         return ReadLine(lineOut);
                     }
-                    if (suppressLeadingDefType && (lineTrim.rfind("SUB ", 0) == 0 || lineTrim.rfind("FUNCTION ", 0) == 0 || lineTrim.rfind("DEF ", 0) == 0)) {
+                    if (suppressLeadingDefType &&
+                        (Util::BeginsWith(lineTrim, "SUB ") || Util::BeginsWith(lineTrim, "FUNCTION ") || Util::BeginsWith(lineTrim, "DEF "))) {
                         suppressLeadingDefType = false;
                     }
                     return true;
@@ -2841,16 +2839,8 @@ namespace QBC {
             std::vector<VbdosProcHeader> vbProcs;
 
             auto isIdentChar = [](uint8_t ch, bool first) -> bool {
-                if (ch >= 'A' && ch <= 'Z') {
-                    return true;
-                }
-                if (ch >= 'a' && ch <= 'z') {
-                    return true;
-                }
-                if (!first && ch >= '0' && ch <= '9') {
-                    return true;
-                }
-                return false;
+                char c = static_cast<char>(ch);
+                return first ? Util::IsAlphabetic(c) : Util::IsAlphanumeric(c);
             };
 
             std::size_t vbScan = vbSymEnd;

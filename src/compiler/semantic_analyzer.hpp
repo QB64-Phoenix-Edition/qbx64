@@ -1930,14 +1930,8 @@ namespace QBC {
                     // unless the name refers to the current function's result variable.
                     bool isCurrent = false;
                     if (inFunction && !currentFunctionName.empty()) {
-                        std::string currentUpper = currentFunctionName;
-                        std::string symbolUpper = symbol->name;
-                        for (char &ch : currentUpper) {
-                            ch = Util::ToUpper(ch);
-                        }
-                        for (char &ch : symbolUpper) {
-                            ch = Util::ToUpper(ch);
-                        }
+                        std::string currentUpper = Util::ToUpper(currentFunctionName);
+                        std::string symbolUpper = Util::ToUpper(symbol->name);
                         isCurrent = currentUpper == symbolUpper;
                     }
                     if (!isCurrent) {

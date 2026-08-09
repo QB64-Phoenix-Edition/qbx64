@@ -2,38 +2,9 @@
 #include "qbx_graphics.hpp"
 
 #include <cstdio>
-#include <iomanip>
-#include <sstream>
 #include <string>
 
 namespace QBX {
-
-    namespace {
-        std::string FormatPrintInt(int64_t i) {
-            std::string out;
-            if (i >= 0) {
-                out.push_back(' ');
-            }
-            out += std::to_string(i);
-            out.push_back(' ');
-            return out;
-        }
-
-        std::string FormatPrintUInt(uint64_t i) {
-            return " " + std::to_string(i) + " ";
-        }
-
-        std::string FormatPrintFloat(long double f) {
-            std::string out = DString::Str(static_cast<double>(f)).Data();
-            for (char &ch : out) {
-                if (ch == 'E' || ch == 'e') {
-                    ch = 'D';
-                }
-            }
-            out.push_back(' ');
-            return out;
-        }
-    } // namespace
 
     void Console::Echo(std::string_view s, bool newline) {
         std::fwrite(s.data(), 1, s.size(), stderr);
@@ -46,15 +17,15 @@ namespace QBX {
     }
 
     void Console::Echo(int64_t i, bool newline) {
-        Echo(DString(FormatPrintInt(i)), newline);
+        Echo(DString(String::FormatPrintInt(i)), newline);
     }
 
     void Console::Echo(uint64_t i, bool newline) {
-        Echo(DString(FormatPrintUInt(i)), newline);
+        Echo(DString(String::FormatPrintUInt(i)), newline);
     }
 
     void Console::Echo(long double f, bool newline) {
-        Echo(DString(FormatPrintFloat(f)), newline);
+        Echo(DString(String::FormatPrintFloat(static_cast<double>(f))), newline);
     }
 
     void Console::Echo(bool b, bool newline) {

@@ -74,9 +74,9 @@ namespace QBX {
                     text.pop_back();
                 }
             }
-            if (text.rfind("0.", 0) == 0) {
+            if (text.starts_with("0.")) {
                 text.erase(0, 1);
-            } else if (text.rfind("-0.", 0) == 0) {
+            } else if (text.starts_with("-0.")) {
                 text.erase(1, 1);
             }
             if (v >= 0.0f) {
@@ -87,14 +87,7 @@ namespace QBX {
         }
 
         inline static void Print(double v, bool newline = true) {
-            std::string text = DString::Str(v).Data();
-            for (char &ch : text) {
-                if (ch == 'E' || ch == 'e') {
-                    ch = 'D';
-                }
-            }
-            text.push_back(' ');
-            Print(DString(text), newline);
+            Print(DString(String::FormatPrintFloat(v)), newline);
         }
 
         inline static void Echo(int8_t v, bool newline = true) {
@@ -133,9 +126,9 @@ namespace QBX {
                     text.pop_back();
                 }
             }
-            if (text.rfind("0.", 0) == 0) {
+            if (text.starts_with("0.")) {
                 text.erase(0, 1);
-            } else if (text.rfind("-0.", 0) == 0) {
+            } else if (text.starts_with("-0.")) {
                 text.erase(1, 1);
             }
             if (v >= 0.0f) {
@@ -146,14 +139,7 @@ namespace QBX {
         }
 
         inline static void Echo(double v, bool newline = true) {
-            std::string text = DString::Str(v).Data();
-            for (char &ch : text) {
-                if (ch == 'E' || ch == 'e') {
-                    ch = 'D';
-                }
-            }
-            text.push_back(' ');
-            Echo(DString(text), newline);
+            Echo(DString(String::FormatPrintFloat(v)), newline);
         }
 
         static void PrintNewline();

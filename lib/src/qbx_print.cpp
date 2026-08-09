@@ -3,39 +3,12 @@
 #include "qbx_graphics.hpp"
 
 #include <cstdio>
-#include <iomanip>
 #include <iostream>
-#include <sstream>
 #include <string>
 
 namespace QBX {
 
     namespace {
-
-        std::string FormatPrintInt(int64_t i) {
-            std::string out;
-            if (i >= 0) {
-                out.push_back(' ');
-            }
-            out += std::to_string(i);
-            out.push_back(' ');
-            return out;
-        }
-
-        std::string FormatPrintUInt(uint64_t i) {
-            return " " + std::to_string(i) + " ";
-        }
-
-        std::string FormatPrintFloat(long double f) {
-            std::string out = DString::Str(static_cast<double>(f)).Data();
-            for (char &ch : out) {
-                if (ch == 'E' || ch == 'e') {
-                    ch = 'D';
-                }
-            }
-            out.push_back(' ');
-            return out;
-        }
 
         void AdvanceTextCursor(const std::string &text, int64_t &cursorCol) {
             for (char ch : text) {
@@ -89,15 +62,15 @@ namespace QBX {
     }
 
     void Console::Print(int64_t i, bool newline) {
-        Print(DString(FormatPrintInt(i)), newline);
+        Print(DString(String::FormatPrintInt(i)), newline);
     }
 
     void Console::Print(uint64_t i, bool newline) {
-        Print(DString(FormatPrintUInt(i)), newline);
+        Print(DString(String::FormatPrintUInt(i)), newline);
     }
 
     void Console::Print(long double f, bool newline) {
-        Print(DString(FormatPrintFloat(f)), newline);
+        Print(DString(String::FormatPrintFloat(static_cast<double>(f))), newline);
     }
 
     void Console::Print(bool b, bool newline) {

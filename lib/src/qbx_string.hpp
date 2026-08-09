@@ -69,6 +69,11 @@ namespace QBX {
         std::string Chr(int64_t code);
         int64_t Asc(const std::string &s, int64_t pos = 1);
 
+        // Helpers for PRINT/ECHO numeric formatting (leading/trailing spaces, 'E' -> 'D').
+        std::string FormatPrintInt(int64_t value);
+        std::string FormatPrintUInt(uint64_t value);
+        std::string FormatPrintFloat(double value);
+
     } // namespace String
 
     // Fixed-length string. N is the declared length in characters.

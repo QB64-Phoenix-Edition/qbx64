@@ -179,10 +179,10 @@ namespace QBC {
         }
 
         static bool StartsWithKeyword(const std::string &lineUpper, const char *kw) {
-            const size_t n = std::strlen(kw);
-            if (lineUpper.size() < n || lineUpper.compare(0, n, kw) != 0) {
+            if (!Util::BeginsWith(lineUpper, kw)) {
                 return false;
             }
+            const size_t n = std::strlen(kw);
             if (lineUpper.size() == n) {
                 return true;
             }
@@ -206,10 +206,7 @@ namespace QBC {
         }
 
         static bool EndsWithThen(const std::string &textUpperTrimmed) {
-            if (textUpperTrimmed.size() < 4) {
-                return false;
-            }
-            return textUpperTrimmed.compare(textUpperTrimmed.size() - 4, 4, "THEN") == 0;
+            return Util::EndsWith(textUpperTrimmed, "THEN");
         }
 
         static std::string ExtractConditionBeforeThen(std::string_view metaText, size_t conditionStart) {
@@ -609,16 +606,16 @@ namespace QBC {
                 }
                 std::string meta = Util::TrimCopy(rest.substr(1));
                 std::string metaUpper = Util::ToUpper(meta);
-                if (metaUpper.rfind("INCLUDE", 0) == 0 || metaUpper == "STATIC" || metaUpper == "DYNAMIC" || metaUpper == "FORMAT" ||
-                    metaUpper.rfind("FORMAT:", 0) == 0 || metaUpper.rfind("EMBED", 0) == 0 || metaUpper.rfind("EXEICON", 0) == 0 ||
-                    metaUpper.rfind("USELIBRARY", 0) == 0 || metaUpper.rfind("VERSIONINFO", 0) == 0) {
+                if (Util::BeginsWith(metaUpper, "INCLUDE") || metaUpper == "STATIC" || metaUpper == "DYNAMIC" || metaUpper == "FORMAT" ||
+                    Util::BeginsWith(metaUpper, "FORMAT:") || Util::BeginsWith(metaUpper, "EMBED") || Util::BeginsWith(metaUpper, "EXEICON") ||
+                    Util::BeginsWith(metaUpper, "USELIBRARY") || Util::BeginsWith(metaUpper, "VERSIONINFO")) {
                     return meta;
                 }
                 return "";
             };
 
             std::string upper = Util::ToUpper(trimmed);
-            if (upper.rfind("REM", 0) == 0) {
+            if (Util::BeginsWith(upper, "REM")) {
                 return maybeLegacyMeta(trimmed.substr(3));
             }
             if (trimmed.front() == '\'') {
@@ -659,7 +656,7 @@ namespace QBC {
                 cond = Util::TrimCopy(cond.substr(0, cond.size() - 4));
             }
 
-            if (cond.rfind("NOT ", 0) == 0) {
+            if (Util::BeginsWith(cond, "NOT ")) {
                 return EvalAtom(cond.substr(4)) == 0;
             }
 
@@ -724,7 +721,7 @@ namespace QBC {
             if (trimmed.empty()) {
                 return false;
             }
-            if (trimmed.front() == '\'' || upper.rfind("REM", 0) == 0) {
+            if (trimmed.front() == '\'' || Util::BeginsWith(upper, "REM")) {
                 return true;
             }
 
@@ -750,7 +747,7 @@ namespace QBC {
             const std::string trimmedMeta = Util::TrimCopy(meta);
             const std::string upperMeta = Util::ToUpper(trimmedMeta);
 
-            if (upperMeta.rfind("IF ", 0) == 0) {
+            if (Util::BeginsWith(upperMeta, "IF ")) {
                 const bool parentActive = CurrentBranchActive();
                 auto pushRecoveryFrame = [&]() {
                     IfFrame recovery;
@@ -789,7 +786,7 @@ namespace QBC {
                 return;
             }
 
-            if (upperMeta.rfind("ELSEIF ", 0) == 0) {
+            if (Util::BeginsWith(upperMeta, "ELSEIF ")) {
                 if (ifStack.size() <= 1) {
                     errAt("$ELSEIF without matching $IF");
                     return;
@@ -852,7 +849,7 @@ namespace QBC {
                 return;
             }
 
-            if (upperMeta.rfind("LET ", 0) == 0) {
+            if (Util::BeginsWith(upperMeta, "LET ")) {
                 const std::string expr = Util::TrimCopy(trimmedMeta.substr(3));
                 const size_t eqPos = expr.find('=');
                 if (eqPos == std::string::npos) {
@@ -874,7 +871,7 @@ namespace QBC {
                 return;
             }
 
-            if (upperMeta == "ERROR" || upperMeta.rfind("ERROR:", 0) == 0 || upperMeta.rfind("ERROR ", 0) == 0) {
+            if (upperMeta == "ERROR" || Util::BeginsWith(upperMeta, "ERROR:") || Util::BeginsWith(upperMeta, "ERROR ")) {
                 std::string message = Util::TrimCopy(trimmedMeta.substr(5));
                 if (!message.empty() && message.front() == ':') {
                     message = Util::TrimCopy(message.substr(1));
@@ -896,7 +893,7 @@ namespace QBC {
                 metadata.arrayModeChanges.emplace_back(SourceLocation{filename, lineNo, 1}, true);
                 return;
             }
-            if (upperMeta == "FORMAT" || upperMeta.rfind("FORMAT:", 0) == 0) {
+            if (upperMeta == "FORMAT" || Util::BeginsWith(upperMeta, "FORMAT:")) {
                 metadata.formatPolicy = ParseFormatPolicy(upperMeta);
                 return;
             }
@@ -966,7 +963,7 @@ namespace QBC {
                 return;
             }
 
-            if (upperMeta.rfind("INCLUDE", 0) == 0 && upperMeta.rfind("INCLUDEONCE", 0) != 0) {
+            if (Util::BeginsWith(upperMeta, "INCLUDE") && !Util::BeginsWith(upperMeta, "INCLUDEONCE")) {
                 const std::string includeArg = Util::TrimCopy(trimmedMeta.substr(7));
                 const std::filesystem::path includePath = ResolveIncludePath(includeArg, filename);
                 IncludeResolvedFile(includePath, filename, lineNo, out);
@@ -974,7 +971,7 @@ namespace QBC {
                 return;
             }
 
-            if (upperMeta == "COLOR" || upperMeta.rfind("COLOR:", 0) == 0) {
+            if (upperMeta == "COLOR" || Util::BeginsWith(upperMeta, "COLOR:")) {
                 std::string colorMode = Util::TrimCopy(trimmedMeta.substr(5));
                 if (!colorMode.empty() && colorMode.front() == ':') {
                     colorMode = Util::TrimCopy(colorMode.substr(1));
@@ -997,12 +994,12 @@ namespace QBC {
                 return;
             }
 
-            if (upperMeta.rfind("EMBED", 0) == 0) {
+            if (Util::BeginsWith(upperMeta, "EMBED")) {
                 RegisterEmbeddedAsset(trimmedMeta, filename, lineNo);
                 return;
             }
 
-            if (upperMeta.rfind("EXEICON", 0) == 0) {
+            if (Util::BeginsWith(upperMeta, "EXEICON")) {
                 RegisterExeIcon(trimmedMeta, filename, lineNo);
                 return;
             }
@@ -1012,7 +1009,7 @@ namespace QBC {
                 return;
             }
 
-            if (upperMeta.rfind("USELIBRARY", 0) == 0) {
+            if (Util::BeginsWith(upperMeta, "USELIBRARY")) {
                 std::string libraryName = StripOptionalColon(trimmedMeta.substr(10));
                 std::string parsedLibrary;
                 size_t nextPos = 0;
@@ -1031,12 +1028,12 @@ namespace QBC {
                 return;
             }
 
-            if (upperMeta.rfind("VERSIONINFO", 0) == 0) {
+            if (Util::BeginsWith(upperMeta, "VERSIONINFO")) {
                 RegisterVersionInfo(trimmedMeta, filename, lineNo);
                 return;
             }
 
-            if (upperMeta == "INCLUDEONCE" || upperMeta.rfind("INCLUDE", 0) == 0) {
+            if (upperMeta == "INCLUDEONCE" || Util::BeginsWith(upperMeta, "INCLUDE")) {
                 return;
             }
 

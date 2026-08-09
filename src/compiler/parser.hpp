@@ -842,7 +842,7 @@ namespace QBC {
                 sink.Error("expected letter in DEF type range", tok.location);
                 return std::nullopt;
             }
-            char letter = static_cast<char>(std::toupper(static_cast<unsigned char>(tok.text[0])));
+            char letter = Util::ToUpper(tok.text[0]);
             if (letter < 'A' || letter > 'Z') {
                 sink.Error("expected A-Z letter in DEF type range", tok.location);
                 return std::nullopt;
@@ -3451,12 +3451,7 @@ namespace QBC {
     }
 
     inline bool Parser::IsMemGetName(const std::string &name) {
-        std::string upper;
-        upper.reserve(name.size());
-        for (char ch : name) {
-            upper.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(ch))));
-        }
-        return upper == "_MEMGET";
+        return Util::ToUpper(name) == "_MEMGET";
     }
 
     inline ExprPtr Parser::ParseMemGetArgs(std::string name, SourceLocation loc) {

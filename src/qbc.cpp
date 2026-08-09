@@ -88,7 +88,7 @@ int main(int argc, char *argv[]) {
             opts.syntaxCheckOnly = true;
         } else if (argUpper == "-O" && i + 1 < argc) {
             outputPath = argv[++i];
-        } else if (argUpper.rfind("-F:", 0) == 0) {
+        } else if (Util::BeginsWith(argUpper, "-F:")) {
             // Parse -f:<name>=<value> compiler/formatter settings.
             std::size_t eqPos = arg.find('=');
             if (eqPos == std::string::npos || eqPos + 1 >= arg.size()) {

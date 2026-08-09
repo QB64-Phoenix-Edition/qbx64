@@ -641,7 +641,7 @@ namespace QBC {
         }
         uint64_t accum = 0;
         for (char ch : text) {
-            if (ch < '0' || ch > '9') {
+            if (!Util::IsDecimalDigit(ch)) {
                 return false;
             }
             accum = accum * 10 + static_cast<uint64_t>(ch - '0');

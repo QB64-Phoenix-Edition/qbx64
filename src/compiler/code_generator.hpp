@@ -502,16 +502,7 @@ namespace QBC {
         }
 
         if (opts.metadata) {
-            auto sanitizeName = [](std::string_view name) {
-                std::string out;
-                out.reserve(name.size());
-                for (char ch : std::string(name)) {
-                    if (Util::IsAlphanumeric(ch) || ch == '_') {
-                        out.push_back(Util::ToUpper(ch));
-                    }
-                }
-                return out;
-            };
+            auto sanitizeName = [](std::string_view name) { return Util::ToUpperIdentifier(name); };
 
             for (const EmbeddedAsset &asset : opts.metadata->embeddedAssets) {
                 std::ifstream input(asset.resolvedPath, std::ios::binary);
@@ -721,7 +712,7 @@ namespace QBC {
 
                 auto findStaticLib = [&]() -> std::string {
                     std::string libBase = symbol->libName;
-                    if (libBase.rfind("./", 0) == 0) {
+                    if (Util::BeginsWith(libBase, "./")) {
                         libBase = libBase.substr(2);
                     }
                     const bool absolute = isAbsoluteLibPath(symbol->libName);
@@ -741,7 +732,7 @@ namespace QBC {
                         return false;
                     }
                     std::string libBase = symbol->libName;
-                    if (libBase.rfind("./", 0) == 0) {
+                    if (Util::BeginsWith(libBase, "./")) {
                         libBase = libBase.substr(2);
                     }
                     const bool absolute = isAbsoluteLibPath(symbol->libName);
@@ -798,7 +789,7 @@ namespace QBC {
 
             std::string libLiteral = symbol->libName;
             std::string libBase = libLiteral;
-            if (libBase.rfind("./", 0) == 0) {
+            if (Util::BeginsWith(libBase, "./")) {
                 libBase = libBase.substr(2);
             }
 
@@ -4695,14 +4686,8 @@ namespace QBC {
         if (symbol && symbol->kind == SymbolKind::Function) {
             if (!functionStack.empty()) {
                 const FunctionDefStmt &currentFn = *functionStack.back();
-                std::string currentUpper = currentFn.name;
-                std::string symbolUpper = symbol->name;
-                for (char &ch : currentUpper) {
-                    ch = Util::ToUpper(ch);
-                }
-                for (char &ch : symbolUpper) {
-                    ch = Util::ToUpper(ch);
-                }
+                std::string currentUpper = Util::ToUpper(currentFn.name);
+                std::string symbolUpper = Util::ToUpper(symbol->name);
                 if (currentUpper == symbolUpper) {
                     return MangleVar(currentFn.name, currentFn.returnType);
                 }

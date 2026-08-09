@@ -58,4 +58,33 @@ namespace QBX {
         return DString(FormatBasicFloat(value, false));
     }
 
+    namespace String {
+
+        std::string FormatPrintInt(int64_t value) {
+            std::string out;
+            if (value >= 0) {
+                out.push_back(' ');
+            }
+            out += std::to_string(value);
+            out.push_back(' ');
+            return out;
+        }
+
+        std::string FormatPrintUInt(uint64_t value) {
+            return " " + std::to_string(value) + " ";
+        }
+
+        std::string FormatPrintFloat(double value) {
+            std::string out = DString::Str(value).Data();
+            for (char &ch : out) {
+                if (ch == 'E' || ch == 'e') {
+                    ch = 'D';
+                }
+            }
+            out.push_back(' ');
+            return out;
+        }
+
+    } // namespace String
+
 } // namespace QBX

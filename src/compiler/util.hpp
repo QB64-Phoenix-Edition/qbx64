@@ -215,13 +215,13 @@ namespace Util {
 
         int base = 10;
         std::size_t pos = 0;
-        if (s.rfind("&H", 0) == 0 || s.rfind("0X", 0) == 0) {
+        if (s.starts_with("&H") || s.starts_with("0X")) {
             base = 16;
             pos = 2;
-        } else if (s.rfind("&O", 0) == 0) {
+        } else if (s.starts_with("&O")) {
             base = 8;
             pos = 2;
-        } else if (s.rfind("&B", 0) == 0) {
+        } else if (s.starts_with("&B")) {
             base = 2;
             pos = 2;
         }
@@ -234,9 +234,9 @@ namespace Util {
         for (; pos < s.size(); ++pos) {
             char ch = s[pos];
             int digit = -1;
-            if (ch >= '0' && ch <= '9') {
+            if (Util::IsDecimalDigit(ch)) {
                 digit = ch - '0';
-            } else if (ch >= 'A' && ch <= 'F') {
+            } else if (Util::IsHexadecimalDigit(ch)) {
                 digit = 10 + (ch - 'A');
             }
             if (digit < 0 || digit >= base) {
