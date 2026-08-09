@@ -1,0 +1,1 @@
+const_array_to_nonconst_byref_rejected.bas:6:15: error: BYREF argument must be assignable expression

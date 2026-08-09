@@ -1,0 +1,11 @@
+$CONSOLE:ONLY
+
+SUB PrintArr (CONST arr() AS INTEGER)
+    PRINT arr(1)
+END SUB
+
+DIM a(0 TO 2) AS INTEGER
+a(1) = 123
+PrintArr a()
+
+SYSTEM

@@ -64,6 +64,8 @@ namespace QBC {
         KwAny,
         KwAs,
         KwBeep,
+        KwByRef,
+        KwByVal,
         KwCall,
         KwCase,
         KwCdecl,
@@ -319,6 +321,10 @@ namespace QBC {
             return "KwAs";
         case TokenKind::KwBeep:
             return "KwBeep";
+        case TokenKind::KwByRef:
+            return "KwByRef";
+        case TokenKind::KwByVal:
+            return "KwByVal";
         case TokenKind::KwCall:
             return "KwCall";
         case TokenKind::KwCase:

@@ -25,12 +25,14 @@ namespace QBC {
     };
 
     // Centralized keyword table. All keyword strings live here and here only.
-    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 570> KeywordEntries = {
+    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 571> KeywordEntries = {
         std::pair<std::string_view, TokenKind>{"ALIAS", TokenKind::KwAlias},
         std::pair<std::string_view, TokenKind>{"AND", TokenKind::KwAnd},
         std::pair<std::string_view, TokenKind>{"ANY", TokenKind::KwAny},
         std::pair<std::string_view, TokenKind>{"AS", TokenKind::KwAs},
         std::pair<std::string_view, TokenKind>{"BEEP", TokenKind::KwBeep},
+        std::pair<std::string_view, TokenKind>{"BYREF", TokenKind::KwByRef},
+        std::pair<std::string_view, TokenKind>{"BYVAL", TokenKind::KwByVal},
         std::pair<std::string_view, TokenKind>{"CALL", TokenKind::KwCall},
         std::pair<std::string_view, TokenKind>{"CASE", TokenKind::KwCase},
         std::pair<std::string_view, TokenKind>{"CDECL", TokenKind::KwCdecl},
@@ -156,7 +158,6 @@ namespace QBC {
         std::pair<std::string_view, TokenKind>{"BINARY", TokenKind::KwExtBuiltin},
         std::pair<std::string_view, TokenKind>{"BLOAD", TokenKind::KwExtBuiltin},
         std::pair<std::string_view, TokenKind>{"BSAVE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"BYVAL", TokenKind::KwExtBuiltin},
         std::pair<std::string_view, TokenKind>{"CALLS", TokenKind::KwExtBuiltin},
         std::pair<std::string_view, TokenKind>{"CDBL", TokenKind::KwExtBuiltin},
         std::pair<std::string_view, TokenKind>{"CHAIN", TokenKind::KwExtBuiltin},
@@ -609,6 +610,10 @@ namespace QBC {
             return "AS";
         case TokenKind::KwBeep:
             return "BEEP";
+        case TokenKind::KwByRef:
+            return "BYREF";
+        case TokenKind::KwByVal:
+            return "BYVAL";
         case TokenKind::KwCall:
             return "CALL";
         case TokenKind::KwCase:

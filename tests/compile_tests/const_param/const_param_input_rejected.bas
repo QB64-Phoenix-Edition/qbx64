@@ -1,0 +1,5 @@
+SUB Bad (CONST BYREF x%)
+    INPUT x%
+END SUB
+
+Bad 1

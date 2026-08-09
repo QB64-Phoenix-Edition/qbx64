@@ -1,0 +1,6 @@
+SUB Bad (CONST arr() AS INTEGER)
+    REDIM arr(10)
+END SUB
+
+DIM a(0 TO 2) AS INTEGER
+Bad a()

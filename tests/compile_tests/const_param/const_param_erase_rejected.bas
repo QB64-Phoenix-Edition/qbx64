@@ -1,0 +1,6 @@
+SUB Bad (CONST arr() AS INTEGER)
+    ERASE arr
+END SUB
+
+DIM a(0 TO 2) AS INTEGER
+Bad a()

@@ -1,0 +1,1 @@
+const_param_redim_rejected.bas:2:5: error: REDIM is not allowed for const arrays

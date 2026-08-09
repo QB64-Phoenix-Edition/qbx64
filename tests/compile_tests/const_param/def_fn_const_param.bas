@@ -1,0 +1,7 @@
+$CONSOLE:ONLY
+
+DEF FNInc (CONST x%) = x% + 1
+
+PRINT FNInc(5)
+
+SYSTEM

@@ -1228,14 +1228,10 @@ namespace QBC {
         }
 
         auto maybeConsumeByRefByVal = [this](bool &byRefOut, bool &byValOut) {
-            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent)) {
-                return;
-            }
-            std::string upper = QBX::String::ToUpper(Peek().text);
-            if (upper == "BYREF") {
+            if (Check(TokenKind::KwByRef)) {
                 Advance();
                 byRefOut = true;
-            } else if (upper == "BYVAL") {
+            } else if (Check(TokenKind::KwByVal)) {
                 Advance();
                 byValOut = true;
             }
@@ -3562,6 +3558,9 @@ namespace QBC {
         switch (token.kind) {
         case TokenKind::KwAnd:
         case TokenKind::KwAs:
+        case TokenKind::KwByRef:
+        case TokenKind::KwByVal:
+        case TokenKind::KwConst:
         case TokenKind::KwEqv:
         case TokenKind::KwImp:
         case TokenKind::KwIs:
@@ -3597,15 +3596,14 @@ namespace QBC {
         {
             while (true) {
                 Token modeTok = Peek();
-                std::string upper = QBX::String::ToUpper(modeTok.text);
-                if (upper == "BYVAL") {
+                if (modeTok.kind == TokenKind::KwByVal) {
                     if (p.byVal || p.byRef) {
                         sink.Error("duplicate parameter passing mode", modeTok.location);
                     } else {
                         p.byVal = true;
                     }
                     Advance();
-                } else if (upper == "BYREF") {
+                } else if (modeTok.kind == TokenKind::KwByRef) {
                     if (p.byVal || p.byRef) {
                         sink.Error("duplicate parameter passing mode", modeTok.location);
                     } else {
@@ -3626,8 +3624,9 @@ namespace QBC {
         }
 
         bool isNonParamToken = Check(TokenKind::LParen) || Check(TokenKind::RParen) || Check(TokenKind::Comma) || Check(TokenKind::KwAs) ||
-                               Check(TokenKind::Eq) || Check(TokenKind::KwTo) || Check(TokenKind::Eof) || Check(TokenKind::Newline) ||
-                               Check(TokenKind::Colon) || Check(TokenKind::Semicolon) || Check(TokenKind::Hash);
+                               Check(TokenKind::KwByRef) || Check(TokenKind::KwByVal) || Check(TokenKind::KwConst) || Check(TokenKind::Eq) ||
+                               Check(TokenKind::KwTo) || Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon) ||
+                               Check(TokenKind::Semicolon) || Check(TokenKind::Hash);
         if (!isNonParamToken) {
             p.name = Advance().text;
         } else {
