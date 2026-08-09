@@ -1,0 +1,15 @@
+$CONSOLE:ONLY
+
+Foo
+x = Foo
+PRINT x
+
+SYSTEM
+
+SUB Foo
+    PRINT "sub"
+END SUB
+
+FUNCTION Foo
+    Foo = 42
+END FUNCTION

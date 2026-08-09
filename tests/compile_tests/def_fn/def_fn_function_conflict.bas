@@ -1,0 +1,13 @@
+$CONSOLE:ONLY
+
+PRINT FNBar(5)
+
+SYSTEM
+
+FUNCTION FNBar (x)
+    FNBar = x + 1
+END FUNCTION
+
+DEF FNBar (x)
+    FNBar = x * 2
+END DEF

@@ -1,0 +1,1 @@
+def_fn_function_conflict.bas:11:1: error: FUNCTION/DEF FN name conflict: FNBar

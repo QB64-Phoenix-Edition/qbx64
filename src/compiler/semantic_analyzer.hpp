@@ -261,7 +261,7 @@ namespace QBC {
             }
 
             if (auto *subDef = dynamic_cast<SubDefStmt *>(&stmt)) {
-                if (!symbols.RootScope()->LookupLocal(subDef->name)) {
+                if (!symbols.RootScope()->LookupLocal(subDef->name, SymbolKind::Sub)) {
                     Symbol subSymbol(SymbolKind::Sub, subDef->name, nullptr, subDef->location);
                     for (const ParamDecl &param : subDef->params) {
                         std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? BuiltinType::Single() : types.Intern(param.type);
@@ -282,10 +282,11 @@ namespace QBC {
                 if (fnDef->isDefFn) {
                     return;
                 }
-                if (!symbols.RootScope()->LookupLocal(fnDef->name)) {
+                if (!symbols.RootScope()->LookupLocal(fnDef->name, SymbolKind::Function)) {
                     std::shared_ptr<TypeRef> fnType = types.Intern(fnDef->returnType);
                     Symbol fnSymbol(SymbolKind::Function, fnDef->name, fnType, fnDef->location);
                     fnSymbol.returnByRef = fnDef->returnByRef;
+                    fnSymbol.isDefFn = false;
                     for (const ParamDecl &param : fnDef->params) {
                         std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? BuiltinType::Single() : types.Intern(param.type);
                         fnSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
@@ -301,9 +302,9 @@ namespace QBC {
 
             if (auto *decl = dynamic_cast<DeclareStmt *>(&stmt)) {
                 const bool isExternal = decl->isLibraryBlock || !decl->lib.empty() || !decl->alias.empty() || decl->isCdecl;
-                if (!symbols.RootScope()->LookupLocal(decl->name)) {
-                    Symbol symbol(decl->isSub ? SymbolKind::Sub : SymbolKind::Function, decl->name, decl->isSub ? nullptr : types.Intern(decl->returnType),
-                                  decl->location);
+                const SymbolKind declKind = decl->isSub ? SymbolKind::Sub : SymbolKind::Function;
+                if (!symbols.RootScope()->LookupLocal(decl->name, declKind)) {
+                    Symbol symbol(declKind, decl->name, decl->isSub ? nullptr : types.Intern(decl->returnType), decl->location);
                     symbol.originalName = decl->name;
                     symbol.isExternal = isExternal;
                     symbol.libName = decl->lib;
@@ -1141,7 +1142,7 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeCallStmt(CallStmt &call) {
-        Symbol *symbol = symbols.LookupSubOrFunction(call.name);
+        Symbol *symbol = symbols.LookupSubOrFunction(call.name, true);
 
         if (symbol && symbol->kind == SymbolKind::Function && !call.isExplicitCall) {
             sink.Error("FUNCTION '" + call.name + "' cannot be called as a statement without using its return value; use CALL to discard it", call.location);
@@ -1308,13 +1309,18 @@ namespace QBC {
                                      param.defaultValue && param.defaultValue->parenthesized);
         }
 
-        Symbol *existing = symbols.RootScope()->LookupLocal(sub.name);
+        Symbol *existing = symbols.RootScope()->LookupLocal(sub.name, SymbolKind::Sub);
         if (!existing) {
             std::shared_ptr<TypeRef> subType = nullptr;
             Symbol subSymbol(SymbolKind::Sub, sub.name, subType, sub.location);
             subSymbol.params = std::move(builtParams);
             symbols.RootScope()->Declare(std::move(subSymbol));
+            existing = symbols.RootScope()->LookupLocal(sub.name, SymbolKind::Sub);
         } else {
+            if (existing->hasBody) {
+                sink.Error("Duplicate definition of SUB " + sub.name, sub.location);
+                return;
+            }
             existing->params = std::move(builtParams);
         }
 
@@ -1347,6 +1353,9 @@ namespace QBC {
 
         if (sub.body) {
             AnalyzeStmt(*sub.body);
+        }
+        if (existing) {
+            existing->hasBody = true;
         }
         EndLabelContext();
         inSub = false;
@@ -1382,11 +1391,12 @@ namespace QBC {
             }
         }
 
-        Symbol *existing = symbols.RootScope()->LookupLocal(fn.name);
+        Symbol *existing = symbols.RootScope()->LookupLocal(fn.name, SymbolKind::Function);
         if (!existing) {
             std::shared_ptr<TypeRef> fnType = types.Intern(fn.returnType);
             Symbol fnSymbol(SymbolKind::Function, fn.name, fnType, fn.location);
             fnSymbol.returnByRef = fn.returnByRef;
+            fnSymbol.isDefFn = fn.isDefFn;
             for (ParamDecl &param : fn.params) {
                 std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
                 if (param.type.kind == TypeRef::Kind::Unknown) {
@@ -1400,8 +1410,18 @@ namespace QBC {
                                              param.defaultValue && param.defaultValue->parenthesized);
             }
             symbols.RootScope()->Declare(std::move(fnSymbol));
-            existing = symbols.RootScope()->LookupLocal(fn.name);
+            existing = symbols.RootScope()->LookupLocal(fn.name, SymbolKind::Function);
         } else {
+            // FUNCTION and DEF FN share the same namespace: a function name may not
+            // be both a FUNCTION and a DEF FN.
+            if (existing->isDefFn != fn.isDefFn) {
+                sink.Error("FUNCTION/DEF FN name conflict: " + fn.name, fn.location);
+                return;
+            }
+            if (existing->hasBody) {
+                sink.Error("Duplicate definition of FUNCTION " + fn.name, fn.location);
+                return;
+            }
             // A DECLARE or earlier prototype may carry a more specific return/parameter
             // type than the FUNCTION definition's default SINGLE. Merge them.
             if (existing->type && existing->type->kind != TypeRef::Kind::Unknown && fn.returnType.kind == TypeRef::Kind::Single) {
@@ -1482,6 +1502,9 @@ namespace QBC {
         if (fn.body) {
             AnalyzeStmt(*fn.body);
         }
+        if (existing) {
+            existing->hasBody = true;
+        }
         EndLabelContext();
         returnType.reset();
         inFunction = false;
@@ -1494,10 +1517,11 @@ namespace QBC {
         ValidateUserIdentifier(decl.name, decl.location);
 
         const bool isExternal = decl.isLibraryBlock || !decl.lib.empty() || !decl.alias.empty() || decl.isCdecl;
+        const SymbolKind declKind = decl.isSub ? SymbolKind::Sub : SymbolKind::Function;
 
-        Symbol *existing = symbols.RootScope()->LookupLocal(decl.name);
+        Symbol *existing = symbols.RootScope()->LookupLocal(decl.name, declKind);
         if (!existing) {
-            Symbol symbol(decl.isSub ? SymbolKind::Sub : SymbolKind::Function, decl.name, decl.isSub ? nullptr : types.Intern(decl.returnType), decl.location);
+            Symbol symbol(declKind, decl.name, decl.isSub ? nullptr : types.Intern(decl.returnType), decl.location);
             symbol.originalName = decl.name;
             symbol.isExternal = isExternal;
             symbol.libName = decl.lib;

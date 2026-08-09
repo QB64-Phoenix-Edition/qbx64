@@ -4002,7 +4002,7 @@ namespace QBC {
             return;
         }
 
-        Symbol *procSymbol = symbols.LookupSubOrFunction(call.name);
+        Symbol *procSymbol = symbols.LookupSubOrFunction(call.name, true);
         if (!procSymbol) {
             return;
         }

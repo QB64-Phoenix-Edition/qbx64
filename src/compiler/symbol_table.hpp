@@ -73,6 +73,7 @@ namespace QBC {
         // For Sub/Function
         std::vector<ParamSpec> params;
         bool hasBody = false;    // true once the body is parsed
+        bool isDefFn = false;    // true if this Function symbol came from a DEF FN definition
         bool isExternal = false; // DECLARE LIBRARY
         std::string libName;     // DECLARE LIBRARY "..."
         std::string aliasName;   // DECLARE ... ALIAS "..."
@@ -181,7 +182,9 @@ namespace QBC {
         [[nodiscard]] const Symbol *Lookup(std::string_view name, SymbolKind kind) const;
 
         // Look up a sub/function by name (searches root scope only for global decls).
-        Symbol *LookupSubOrFunction(std::string_view name);
+        // In expression contexts the Function symbol is preferred; in statement
+        // contexts the Sub symbol is preferred, unless no Sub exists.
+        Symbol *LookupSubOrFunction(std::string_view name, bool preferSub = false);
 
         // Declare a SHARED variable: visible in the current scope, backed by root.
         bool DeclareShared(Symbol symbol);
@@ -197,8 +200,8 @@ namespace QBC {
 namespace QBC {
 
     inline Symbol *Scope::PickBest(std::vector<Symbol> &vec) {
-        static constexpr SymbolKind kPriority[] = {SymbolKind::Variable, SymbolKind::Constant, SymbolKind::Array, SymbolKind::Sub,
-                                                   SymbolKind::Function, SymbolKind::TypeName, SymbolKind::Label};
+        static constexpr SymbolKind kPriority[] = {SymbolKind::Variable, SymbolKind::Constant, SymbolKind::Array, SymbolKind::Function,
+                                                   SymbolKind::Sub,      SymbolKind::TypeName, SymbolKind::Label};
         for (SymbolKind kind : kPriority) {
             for (auto &s : vec) {
                 if (s.kind == kind) {
@@ -210,8 +213,8 @@ namespace QBC {
     }
 
     inline const Symbol *Scope::PickBest(const std::vector<Symbol> &vec) {
-        static constexpr SymbolKind kPriority[] = {SymbolKind::Variable, SymbolKind::Constant, SymbolKind::Array, SymbolKind::Sub,
-                                                   SymbolKind::Function, SymbolKind::TypeName, SymbolKind::Label};
+        static constexpr SymbolKind kPriority[] = {SymbolKind::Variable, SymbolKind::Constant, SymbolKind::Array, SymbolKind::Function,
+                                                   SymbolKind::Sub,      SymbolKind::TypeName, SymbolKind::Label};
         for (SymbolKind kind : kPriority) {
             for (const auto &s : vec) {
                 if (s.kind == kind) {
@@ -365,15 +368,20 @@ namespace QBC {
         return CurrentScope() ? CurrentScope()->Lookup(name, kind) : nullptr;
     }
 
-    inline Symbol *SymbolTable::LookupSubOrFunction(std::string_view name) {
+    inline Symbol *SymbolTable::LookupSubOrFunction(std::string_view name, bool preferSub) {
         auto tryLookup = [&](std::string_view candidate) -> Symbol * {
-            if (Symbol *symbol = RootScope() ? RootScope()->LookupLocal(candidate, SymbolKind::Sub) : nullptr) {
-                return symbol;
+            Symbol *subSymbol = RootScope() ? RootScope()->LookupLocal(candidate, SymbolKind::Sub) : nullptr;
+            Symbol *fnSymbol = RootScope() ? RootScope()->LookupLocal(candidate, SymbolKind::Function) : nullptr;
+            if (preferSub) {
+                if (subSymbol) {
+                    return subSymbol;
+                }
+                return fnSymbol;
             }
-            if (Symbol *symbol = RootScope() ? RootScope()->LookupLocal(candidate, SymbolKind::Function) : nullptr) {
-                return symbol;
+            if (fnSymbol) {
+                return fnSymbol;
             }
-            return nullptr;
+            return subSymbol;
         };
 
         if (Symbol *symbol = tryLookup(name)) {

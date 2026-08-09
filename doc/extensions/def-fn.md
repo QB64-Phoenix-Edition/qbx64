@@ -187,6 +187,9 @@ PRINT FNFact#(5)   ' 120
 - `DEF FN` must be defined at module level; nested definitions inside `SUB`/`FUNCTION` or control structures are rejected.
 - `DEF FN` definitions must appear before their first use; there are no forward declarations.
 - `EXIT DEF` is supported and returns the current function result.
+- A `SUB` and a `FUNCTION` may share the same name; calls are disambiguated by context (a statement call invokes the `SUB`, an expression call invokes the `FUNCTION`).
+- A `SUB` and a `DEF FN` may share the same name; the same statement-vs-expression rule applies.
+- A `FUNCTION` and a `DEF FN` may **not** share the same name; they occupy the same function namespace and produce a `FUNCTION/DEF FN name conflict` error.
 
 ## Related Files / Tests
 
@@ -207,3 +210,5 @@ PRINT FNFact#(5)   ' 120
   - `def_fn_ms_isthereaz.bas`
   - `def_fn_ms_short.bas`
   - `def_fn_ms_default_return.bas`
+  - `def_fn_sub_same_name.bas`
+  - `def_fn_function_conflict.bas`
