@@ -334,7 +334,6 @@ namespace QBC {
             AddDouble("_CSC");
             AddDouble("_COT");
             AddDouble("SQR");
-            AddDouble("_ROOTOP");
             AddDouble("ABS");
             AddDouble("SGN");
             AddDouble("CDBL");

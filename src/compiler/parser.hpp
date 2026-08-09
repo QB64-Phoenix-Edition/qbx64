@@ -3222,22 +3222,6 @@ namespace QBC {
 
         while (true) {
             Token op = Peek();
-            std::string upperOp = QBX::String::ToUpper(op.text);
-            if ((op.kind == TokenKind::Identifier || op.kind == TokenKind::FunctionIdent) && upperOp == "ROOT") {
-                int prec = 6;
-                if (prec < minPrec) {
-                    break;
-                }
-                Advance();
-                ExprPtr right = ParseExprPrec(prec + 1);
-                auto call = std::make_unique<CallExpr>();
-                call->location = op.location;
-                call->name = "_ROOTOP";
-                call->args.push_back(std::move(left));
-                call->args.push_back(std::move(right));
-                left = std::move(call);
-                continue;
-            }
             if (!IsBinaryOp(op.kind))
                 break;
             int prec = OperatorPrecedence(op.kind);

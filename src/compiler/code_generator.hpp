@@ -3294,7 +3294,6 @@ namespace QBC {
                                                                               "_EMBEDDED$",
                                                                               "_OPENHOST",
                                                                               "_OPENCLIENT",
-                                                                              "_ROOTOP",
                                                                               "POINT",
                                                                               "CINT",
                                                                               "INP",
@@ -5667,9 +5666,6 @@ namespace QBC {
             }
             return "QBX::DString::Asc(" + source + ")";
         }
-        if (upper == "_ROOTOP" && call.args.size() == 2) {
-            return "std::pow(" + GenExpr(*call.args[0]) + ", 1.0 / " + GenExpr(*call.args[1]) + ")";
-        }
         if ((upper == "_ROL" || upper == "_ROR") && call.args.size() >= 2) {
             std::string typeName = call.type ? call.type->CppTypeName() : "int32_t";
             std::string value = GenExpr(*call.args[0]);
@@ -5854,10 +5850,6 @@ namespace QBC {
         }
         if (upper == "_G2R" && !call.args.empty()) {
             return "QBX::Math::GradiansToRadians(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
-        }
-
-        if (upper == "_ROOTOP" && call.args.size() >= 2) {
-            return "QBX::Math::Root(static_cast<double>(" + GenExpr(*call.args[0]) + "), static_cast<double>(" + GenExpr(*call.args[1]) + "))";
         }
 
         if (upper == "COMMAND$" || upper == "COMMAND") {

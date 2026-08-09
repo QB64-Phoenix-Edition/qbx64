@@ -2882,23 +2882,6 @@ namespace QBC {
                 }
                 return makeFloat(QBX::Math::Sqrt(v));
             }
-            if (upper == "_ROOTOP" && needArgs(2)) {
-                const double value = static_cast<double>(asFloat(args[0]));
-                const double degree = static_cast<double>(asFloat(args[1]));
-                if (degree == 0.0) {
-                    return false;
-                }
-                if (value == 0.0 && degree < 0.0) {
-                    return false;
-                }
-                if (value < 0.0) {
-                    long double intPart = 0.0L;
-                    if (std::modf(static_cast<long double>(degree), &intPart) != 0.0L || std::fmod(intPart, 2.0L) == 0.0L) {
-                        return false;
-                    }
-                }
-                return makeFloat(QBX::Math::Root(value, degree));
-            }
             if (upper == "ABS" && needArgs(1)) {
                 if (args[0].isFloat)
                     return makeFloat(QBX::Math::Abs(static_cast<double>(args[0].floatValue)));

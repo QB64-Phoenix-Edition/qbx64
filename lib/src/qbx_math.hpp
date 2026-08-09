@@ -532,49 +532,6 @@ namespace QBX {
 
         template <typename T>
         requires std::is_floating_point_v<T>
-        inline T Root(T value, T degree) noexcept {
-            if (std::isnan(value) || std::isnan(degree)) {
-                Error::Raise(Error::Code::IllegalFunctionCall);
-                return 0;
-            }
-            if (degree == static_cast<T>(0.0)) {
-                Error::Raise(Error::Code::IllegalFunctionCall);
-                return 0;
-            }
-            if (value == static_cast<T>(0.0) && degree < static_cast<T>(0.0)) {
-                Error::Raise(Error::Code::DivisionByZero);
-                return 0;
-            }
-
-            // For a negative value, an odd integer degree yields a real root.
-            if (value < static_cast<T>(0.0)) {
-                long double intPart = 0.0L;
-                if (std::modf(static_cast<long double>(degree), &intPart) != 0.0L || std::fmod(intPart, 2.0L) == 0.0L) {
-                    Error::Raise(Error::Code::IllegalFunctionCall);
-                    return 0;
-                }
-                const T result = -std::pow(-value, static_cast<T>(1.0) / degree);
-                if (std::isnan(result) || std::isinf(result)) {
-                    Error::Raise(Error::Code::Overflow);
-                    return 0;
-                }
-                return result;
-            }
-
-            const T result = std::pow(value, static_cast<T>(1.0) / degree);
-            if (std::isnan(result)) {
-                Error::Raise(Error::Code::IllegalFunctionCall);
-                return 0;
-            }
-            if (std::isinf(result)) {
-                Error::Raise(Error::Code::Overflow);
-                return 0;
-            }
-            return result;
-        }
-
-        template <typename T>
-        requires std::is_floating_point_v<T>
         inline T Sqrt(T value) noexcept {
             if (std::isnan(value) || value < static_cast<T>(0.0)) {
                 Error::Raise(Error::Code::IllegalFunctionCall);
