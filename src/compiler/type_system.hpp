@@ -521,12 +521,13 @@ namespace QBC {
             return 2;
         case TypeRef::Kind::Long:
         case TypeRef::Kind::UnsignedLong:
-        case TypeRef::Kind::Offset:
-        case TypeRef::Kind::UnsignedOffset:
             return 3;
         case TypeRef::Kind::Integer64:
         case TypeRef::Kind::UnsignedInteger64:
+        case TypeRef::Kind::Offset:
+        case TypeRef::Kind::UnsignedOffset:
             return 4;
+
         case TypeRef::Kind::Single:
             return 5;
         case TypeRef::Kind::Double:
@@ -564,9 +565,14 @@ namespace QBC {
 
         // Bitwise operators always produce an integer result, treating floats as LONG.
         if (op == TokenKind::KwAnd || op == TokenKind::KwOr || op == TokenKind::KwXor || op == TokenKind::KwEqv || op == TokenKind::KwImp) {
-            bool hasInteger64 = left.kind == TypeRef::Kind::Integer64 || left.kind == TypeRef::Kind::UnsignedInteger64 ||
-                                right.kind == TypeRef::Kind::Integer64 || right.kind == TypeRef::Kind::UnsignedInteger64;
-            if (hasInteger64) {
+            bool hasUnsigned64 = left.kind == TypeRef::Kind::UnsignedInteger64 || left.kind == TypeRef::Kind::UnsignedOffset ||
+                                 right.kind == TypeRef::Kind::UnsignedInteger64 || right.kind == TypeRef::Kind::UnsignedOffset;
+            bool hasSigned64 = left.kind == TypeRef::Kind::Integer64 || left.kind == TypeRef::Kind::Offset || right.kind == TypeRef::Kind::Integer64 ||
+                               right.kind == TypeRef::Kind::Offset;
+            if (hasUnsigned64) {
+                return BuiltinType::UnsignedInt64();
+            }
+            if (hasSigned64) {
                 return BuiltinType::Integer64();
             }
             return BuiltinType::Long();
@@ -586,7 +592,10 @@ namespace QBC {
         }
         // Bitwise NOT always produces an integer result, treating floats as LONG.
         if (op == TokenKind::KwNot) {
-            if (operand.kind == TypeRef::Kind::Integer64 || operand.kind == TypeRef::Kind::UnsignedInteger64) {
+            if (operand.kind == TypeRef::Kind::UnsignedInteger64 || operand.kind == TypeRef::Kind::UnsignedOffset) {
+                return BuiltinType::UnsignedInt64();
+            }
+            if (operand.kind == TypeRef::Kind::Integer64 || operand.kind == TypeRef::Kind::Offset) {
                 return BuiltinType::Integer64();
             }
             return BuiltinType::Long();

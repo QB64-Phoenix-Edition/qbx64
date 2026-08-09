@@ -1,6 +1,6 @@
-# `_OFFSET` and `_UNSIGNED _OFFSET` Constants
+# `_OFFSET` and `_UNSIGNED _OFFSET` Constants and Expressions
 
-This page documents QBX64's extension that allows `_OFFSET` and `_UNSIGNED _OFFSET` values in `CONST` declarations.
+This page documents QBX64's extension that allows `_OFFSET` and `_UNSIGNED _OFFSET` values in `CONST` declarations and in runtime expressions.
 
 ## QB64-PE Baseline
 
@@ -28,8 +28,9 @@ PRINT signedOffset + 1
 ## Notes
 
 - The value is stored as a pointer-sized signed or unsigned integer and emitted as `static_cast<intptr_t>(...)` or `static_cast<uintptr_t>(...)` in the generated C++.
-- Arithmetic and comparison operators work on these constants the same way they do on `_INTEGER64` / `_UNSIGNED _INTEGER64` values.
-- This is a QBX64-specific deviation from QB64-PE; code that must remain portable to QB64-PE should avoid `_OFFSET` constants.
+- Arithmetic, comparison, and bitwise operators work on `_OFFSET` / `_UNSIGNED _OFFSET` literals and variables the same way they do on `_INTEGER64` / `_UNSIGNED _INTEGER64` values.
+- Pointer-sized values participate in expression type promotion at the same rank as `_INTEGER64` / `_UNSIGNED _INTEGER64`.
+- This is a QBX64-specific deviation from QB64-PE; code that must remain portable to QB64-PE should avoid `_OFFSET` constants and `_OFFSET` expressions beyond simple pointer values.
 
 ## Current Limitation
 
@@ -38,3 +39,4 @@ The constant expression must be compile-time foldable (literals, other constants
 ## Related Tests
 
 - `tests/compile_tests/const/offset.bas`
+- `tests/compile_tests/types/offset_expressions.bas`
