@@ -2,7 +2,27 @@
 
 Short-term context and actionable items for the QBX64 project. This file is updated whenever a major analysis or planning pass is done.
 
-Last updated: 2026-08-21 (LEN sizeof extension)
+Last updated: current session (macroize error dispatch + TODO.txt)
+
+## Current session — macroize per-statement error dispatch in generated C++ (completed)
+
+- Created `lib/src/qbx_codegen_macros.hpp` with `QBC_STMT_LABEL`, `QBC_RESUME_VARS`, `QBC_MAIN_INIT`, and the `static inline` `QBC_HandleError` helper plus the `QBC_ERROR_CHECK` macro.
+- Refactored `src/compiler/code_generator.hpp` to emit per-function `static void __qbc_dispatch_<proc>(...)` functions and to generate `QBC_ERROR_CHECK(...)` instead of inlining the full handler dispatch at every statement.
+- `EmitResumeDispatch` now includes negative handler-ID `case` labels so label handlers without generated thunks can resume through the dispatch function.
+- Verification:
+  - `make compiler` and `make runtime` pass.
+  - `make format-cpp` applied.
+  - `./qbc src/qbx64.bas -o qbx64` (IDE bootstrap) compiles successfully.
+  - `on_error`, `strings`, and `def_fn` compile-test categories pass completely.
+  - `basic` passes except pre-existing `array_static_redim_rejected` / `array_dim_static_redim_rejected` failures.
+  - `types` and `arrays` show the same pre-existing `_MEM`/size and formatting failures as before.
+  - A 4-line `simple.bas` now generates ~71 lines of C++ (down from ~123).
+
+## TODO.txt — project-completion backlog
+
+- A `TODO.txt` file was added at the repository root. It contains a long list of unimplemented metacommands, statements, and functions (each marked with a leading `*`).
+- Per its header instructions, future work should tackle the next remaining `*` item unless a different item is explicitly specified.
+- The first remaining `*` item is currently `[[$ASSERTS]]` (metacommand) and `[[_ASSERT]]` (statement), which enables debug tests with the `_ASSERT` macro.
 
 ## 2026-08-21 session — extend LEN to act as a flexible sizeof (completed)
 
