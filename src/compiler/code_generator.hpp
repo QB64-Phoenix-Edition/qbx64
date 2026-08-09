@@ -176,6 +176,10 @@ namespace QBC {
         std::string GenFlatSpanExpr(const Expr &expr);
         [[nodiscard]] bool IsAssignableExpr(const Expr &expr) const;
 
+        // Returns true if the expression denotes a const variable/parameter or a member/index
+        // of a const object. Used to avoid binding const actuals to non-const BYREF formals.
+        [[nodiscard]] bool IsConstExpression(const Expr &expr) const;
+
         // Returns true if a BYREF parameter must be bound to a temporary copy of `arg`.
         // Used to decide whether to wrap a call in an IIFE for temporary lifetime.
         [[nodiscard]] bool RequiresByRefTemp(const ParamDecl &param, const Expr *arg) const;
@@ -204,8 +208,8 @@ namespace QBC {
         [[nodiscard]] std::string MangleType(std::string_view name) const;
         [[nodiscard]] std::string MangleLabel(std::string_view name) const;
         [[nodiscard]] std::string ResolveConstInlineValue(std::string_view name) const;
-        [[nodiscard]] std::string EmitParamType(const TypeRef &type, bool isArray, bool byVal) const;
-        [[nodiscard]] std::string ByRefTempType(const TypeRef &type, bool isArray) const;
+        [[nodiscard]] std::string EmitParamType(const TypeRef &type, bool isArray, bool byVal, bool isConst = false) const;
+        [[nodiscard]] std::string ByRefTempType(const TypeRef &type, bool isArray, bool isConst = false) const;
         [[nodiscard]] static std::string EscapeCppStringLiteral(std::string_view text);
         static std::string CanonicalConstName(std::string_view name);
 
@@ -608,7 +612,7 @@ namespace QBC {
                         if (i) {
                             sig << ", ";
                         }
-                        sig << EmitParamType(paramType, param.isArray, param.byVal);
+                        sig << EmitParamType(paramType, param.isArray, param.byVal, param.isConst);
                         sig << MangleVar(param.name, paramType);
                     }
                 } else if (!symbol->params.empty()) {
@@ -621,7 +625,7 @@ namespace QBC {
                         if (i) {
                             sig << ", ";
                         }
-                        sig << EmitParamType(paramType, param.isArray, param.byVal);
+                        sig << EmitParamType(paramType, param.isArray, param.byVal, param.isConst);
                         sig << MangleVar(param.name, paramType);
                     }
                 }
@@ -647,7 +651,7 @@ namespace QBC {
                         if (i) {
                             sig << ", ";
                         }
-                        sig << EmitParamType(paramType, param.isArray, param.byVal);
+                        sig << EmitParamType(paramType, param.isArray, param.byVal, param.isConst);
                         sig << MangleVar(param.name, paramType);
                     }
                 } else if (!symbol->params.empty()) {
@@ -660,7 +664,7 @@ namespace QBC {
                         if (i) {
                             sig << ", ";
                         }
-                        sig << EmitParamType(paramType, param.isArray, param.byVal);
+                        sig << EmitParamType(paramType, param.isArray, param.byVal, param.isConst);
                         sig << MangleVar(param.name, paramType);
                     }
                 }
@@ -826,7 +830,7 @@ namespace QBC {
 
                     if (param.isArray) {
                         const TypeRef &elemType = (paramType.IsArray() && paramType.elementType) ? *paramType.elementType : paramType;
-                        sig << EmitParamType(paramType, true, false) << paramName;
+                        sig << EmitParamType(paramType, true, false, param.isConst) << paramName;
                         if (cppQualifiedAlias) {
                             cArgs << paramName;
                             types << "std::span<" << elemType.CppTypeName() << ">";
@@ -835,7 +839,7 @@ namespace QBC {
                             types << elemType.CppTypeName() << "*";
                         }
                     } else if (paramType.IsString()) {
-                        sig << EmitParamType(paramType, false, param.byVal) << paramName;
+                        sig << EmitParamType(paramType, false, param.byVal, param.isConst) << paramName;
                         if (cppQualifiedAlias) {
                             cArgs << paramName;
                             types << "QBX::DString" << (param.byVal ? "" : "&");
@@ -844,7 +848,7 @@ namespace QBC {
                             types << "const char*";
                         }
                     } else {
-                        sig << EmitParamType(paramType, false, param.byVal) << paramName;
+                        sig << EmitParamType(paramType, false, param.byVal, param.isConst) << paramName;
                         if (param.byVal) {
                             cArgs << paramName;
                             types << paramType.CppTypeName();
@@ -2257,7 +2261,7 @@ namespace QBC {
             if (i) {
                 signature << ", ";
             }
-            signature << EmitParamType(paramType, param.isArray, param.byVal);
+            signature << EmitParamType(paramType, param.isArray, param.byVal, param.isConst);
             signature << MangleVar(param.name, paramType);
         }
 
@@ -2323,6 +2327,7 @@ namespace QBC {
             Symbol paramSym(pType->IsArray() ? SymbolKind::Array : SymbolKind::Variable, param.name, pType, sub.location);
             paramSym.isDynamic = pType->dynamicArray;
             paramSym.isStatic = !pType->dynamicArray;
+            paramSym.isConst = param.isConst;
             symbols.Declare(std::move(paramSym));
         }
         subStack.push_back(&sub);
@@ -2355,7 +2360,7 @@ namespace QBC {
             if (i) {
                 signature << ", ";
             }
-            signature << EmitParamType(paramType, param.isArray, param.byVal);
+            signature << EmitParamType(paramType, param.isArray, param.byVal, param.isConst);
             signature << MangleVar(param.name, paramType);
         }
 
@@ -2430,6 +2435,7 @@ namespace QBC {
             Symbol paramSym(pType->IsArray() ? SymbolKind::Array : SymbolKind::Variable, param.name, pType, func.location);
             paramSym.isDynamic = pType->dynamicArray;
             paramSym.isStatic = !pType->dynamicArray;
+            paramSym.isConst = param.isConst;
             symbols.Declare(std::move(paramSym));
         }
         functionStack.push_back(&func);
@@ -4866,6 +4872,7 @@ namespace QBC {
                 pd.type = p.type ? *p.type : TypeRef{};
                 pd.isArray = p.isArray;
                 pd.byVal = p.byVal;
+                pd.isConst = p.isConst;
                 extParams.push_back(std::move(pd));
             }
             paramSource = &extParams;
@@ -6203,6 +6210,41 @@ namespace QBC {
         return false;
     }
 
+    inline bool CodeGenerator::IsConstExpression(const Expr &expr) const {
+        if (expr.parenthesized) {
+            return false;
+        }
+
+        if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
+            Symbol *symbol = symbols.Lookup(var->name);
+            return symbol && symbol->isConst;
+        }
+
+        if (auto *idx = dynamic_cast<const IndexExpr *>(&expr)) {
+            if (idx->object) {
+                return IsConstExpression(*idx->object);
+            }
+            Symbol *symbol = symbols.Lookup(idx->name, SymbolKind::Array);
+            return symbol && symbol->isConst;
+        }
+
+        if (auto *mem = dynamic_cast<const MemberExpr *>(&expr)) {
+            if (mem->object) {
+                return IsConstExpression(*mem->object);
+            }
+            return false;
+        }
+
+        if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
+            Symbol *symbol = symbols.Lookup(call->name, SymbolKind::Array);
+            if (symbol) {
+                return symbol->isConst;
+            }
+        }
+
+        return false;
+    }
+
     inline std::string CodeGenerator::CanonicalConstName(std::string_view name) {
         std::string out = QBX::String::ToUpper(name);
         return out;
@@ -6337,28 +6379,31 @@ namespace QBC {
         return "TYPE_" + QBX::String::ToUpperIdentifier(name);
     }
 
-    inline std::string CodeGenerator::EmitParamType(const TypeRef &type, bool isArray, bool byVal) const {
+    inline std::string CodeGenerator::EmitParamType(const TypeRef &type, bool isArray, bool byVal, bool isConst) const {
         if (isArray) {
             const TypeRef &elemType = (type.IsArray() && type.elementType) ? *type.elementType : type;
-            return "std::span<" + elemType.CppTypeName() + ">";
+            return "std::span<" + (isConst ? std::string("const ") : std::string{}) + elemType.CppTypeName() + ">";
         }
-        if (byVal) {
-            return type.CppTypeName() + " ";
-        }
-        return type.CppTypeName() + "& ";
+        return (isConst ? std::string("const ") : std::string{}) + type.CppTypeName() + (byVal ? " " : "& ");
     }
 
-    inline std::string CodeGenerator::ByRefTempType(const TypeRef &type, bool isArray) const {
+    inline std::string CodeGenerator::ByRefTempType(const TypeRef &type, bool isArray, bool isConst) const {
         if (isArray) {
             const TypeRef &elemType = (type.IsArray() && type.elementType) ? *type.elementType : type;
-            return "std::span<" + elemType.CppTypeName() + ">";
+            return "std::span<" + (isConst ? std::string("const ") : std::string{}) + elemType.CppTypeName() + ">";
         }
-        return type.CppTypeName();
+        return (isConst ? std::string("const ") : std::string{}) + type.CppTypeName();
     }
 
     inline bool CodeGenerator::RequiresByRefTemp(const ParamDecl &param, const Expr *arg) const {
         if (param.byVal || !arg) {
             return false;
+        }
+
+        // A non-const BYREF parameter must receive a mutable lvalue. If the actual
+        // argument is const, force a temporary copy that the callee can modify safely.
+        if (!param.isConst && IsConstExpression(*arg)) {
+            return true;
         }
 
         bool isAssignable = IsAssignableExpr(*arg);
@@ -6372,6 +6417,11 @@ namespace QBC {
 
         // FString<N> -> DString conversion needs a temporary DString.
         if (param.type.IsString() && param.type.kind != TypeRef::Kind::FixedString && arg->type->kind == TypeRef::Kind::FixedString) {
+            return true;
+        }
+        // An array passed to a const BYREF array parameter needs a std::span<const T>
+        // temporary because the source span element type is not const-qualified.
+        if (param.type.IsArray() && arg->type->IsArray() && param.isConst && !IsConstExpression(*arg)) {
             return true;
         }
         // float/long double -> double conversion needs a temporary.
@@ -6404,7 +6454,7 @@ namespace QBC {
                 tempType.kind = TypeRef::Kind::Single;
             }
             std::string tempName = "__qbc_byref_tmp_" + std::to_string(++tempCounter);
-            std::string tempDeclType = ByRefTempType(tempType, param.isArray);
+            std::string tempDeclType = ByRefTempType(tempType, param.isArray, param.isConst);
             std::string tempInit = param.isArray ? GenFlatSpanExpr(*arg) : GenExpr(*arg);
             tempDecl = tempDeclType + " " + tempName + " = " + tempInit + ";";
             return tempName;

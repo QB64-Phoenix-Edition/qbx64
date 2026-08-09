@@ -172,8 +172,12 @@ namespace QBC {
         // Ensure lvalue is assignable (variable, array element, or member).
         bool CheckLvalue(const Expr &expr);
 
+        // Returns true if the expression denotes a const variable/parameter or a member/index
+        // of a const object. Used to reject assignment and non-const BYREF binding.
+        [[nodiscard]] bool IsConstExpression(const Expr &expr) const;
+
         // Check if an expression is valid as a BYREF argument (more lenient than CheckLvalue).
-        bool IsByRefArgumentValid(const Expr &expr, const TypeRef &paramType, bool isSubCall = false);
+        bool IsByRefArgumentValid(const Expr &expr, const ParamSpec &param, bool isSubCall = false);
 
         // Returns true if the expression is an lvalue that can be bound to a BYREF
         // parameter: a variable, array element, member, whole-array reference, or
@@ -261,7 +265,7 @@ namespace QBC {
                     Symbol subSymbol(SymbolKind::Sub, subDef->name, nullptr, subDef->location);
                     for (const ParamDecl &param : subDef->params) {
                         std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? BuiltinType::Single() : types.Intern(param.type);
-                        subSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue),
+                        subSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
                                                       param.defaultValue && param.defaultValue->parenthesized);
                     }
                     symbols.RootScope()->Declare(std::move(subSymbol));
@@ -284,7 +288,7 @@ namespace QBC {
                     fnSymbol.returnByRef = fnDef->returnByRef;
                     for (const ParamDecl &param : fnDef->params) {
                         std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? BuiltinType::Single() : types.Intern(param.type);
-                        fnSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue),
+                        fnSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
                                                      param.defaultValue && param.defaultValue->parenthesized);
                     }
                     symbols.RootScope()->Declare(std::move(fnSymbol));
@@ -310,7 +314,7 @@ namespace QBC {
                     symbol.isLibraryBlock = decl->isLibraryBlock;
                     for (const ParamDecl &param : decl->params) {
                         std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
-                        symbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue),
+                        symbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
                                                    param.defaultValue && param.defaultValue->parenthesized);
                     }
                     symbols.RootScope()->Declare(std::move(symbol));
@@ -692,6 +696,8 @@ namespace QBC {
                     sink.Error("REDIM target must be an array", dim.location);
                 } else if (!type || !type->IsArray()) {
                     sink.Error("REDIM target must be an array", dim.location);
+                } else if (existing->isConst) {
+                    sink.Error("REDIM is not allowed for const arrays", dim.location);
                 } else {
                     if (existing->isStatic) {
                         sink.Error("REDIM is not allowed for static arrays", dim.location);
@@ -869,8 +875,46 @@ namespace QBC {
         for (ExprPtr &target : input.targets) {
             if (target) {
                 AnalyzeExpr(*target);
+                if (!CheckLvalue(*target)) {
+                    sink.Error("INPUT target must be an assignable variable", target->location);
+                }
             }
         }
+    }
+
+    inline bool SemanticAnalyzer::IsConstExpression(const Expr &expr) const {
+        if (expr.parenthesized) {
+            return false;
+        }
+
+        if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
+            Symbol *symbol = symbols.Lookup(var->name);
+            return symbol && symbol->isConst;
+        }
+
+        if (auto *idx = dynamic_cast<const IndexExpr *>(&expr)) {
+            if (idx->object) {
+                return IsConstExpression(*idx->object);
+            }
+            Symbol *symbol = symbols.Lookup(idx->name, SymbolKind::Array);
+            return symbol && symbol->isConst;
+        }
+
+        if (auto *mem = dynamic_cast<const MemberExpr *>(&expr)) {
+            if (mem->object) {
+                return IsConstExpression(*mem->object);
+            }
+            return false;
+        }
+
+        if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
+            Symbol *symbol = symbols.Lookup(call->name, SymbolKind::Array);
+            if (symbol) {
+                return symbol->isConst;
+            }
+        }
+
+        return false;
     }
 
     inline bool SemanticAnalyzer::CheckLvalue(const Expr &expr) {
@@ -879,10 +923,11 @@ namespace QBC {
             return false;
         }
 
+        if (IsConstExpression(expr)) {
+            return false;
+        }
+
         if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
-            if (symbols.Lookup(var->name, SymbolKind::Constant)) {
-                return false;
-            }
             if (symbols.Lookup(var->name, SymbolKind::Variable)) {
                 return true;
             }
@@ -899,6 +944,9 @@ namespace QBC {
         if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
             std::string upper = QBX::String::ToUpper(call->name);
             if (upper == "MID$" || upper == "MID") {
+                if (!call->args.empty() && call->args[0] && IsConstExpression(*call->args[0])) {
+                    return false;
+                }
                 return true;
             }
             // _IIF always returns a value, never an lvalue - even if argument types have BYREF
@@ -920,8 +968,20 @@ namespace QBC {
     // and value-returning function calls; the C++ backend emits a temporary variable
     // when the expression is not a direct lvalue.
     // STRING BYREF parameters accept any string expression because the compiler emits a temporary DString.
-    inline bool SemanticAnalyzer::IsByRefArgumentValid(const Expr &expr, const TypeRef &paramType, bool isSubCall) {
+    // CONST variables/expressions are allowed for non-const BYREF scalars: the backend creates a
+    // temporary copy. CONST arrays cannot bind to non-const BYREF array parameters because a
+    // deep copy would be required.
+    inline bool SemanticAnalyzer::IsByRefArgumentValid(const Expr &expr, const ParamSpec &param, bool isSubCall) {
         (void)isSubCall;
+        const TypeRef paramType = param.type ? *param.type : TypeRef{};
+
+        // A const array may not bind to a non-const BYREF array parameter (it would require
+        // a deep copy). For scalars, CONST actuals are allowed: the backend emits a temporary
+        // copy so the original cannot be modified.
+        if (!param.byVal && !param.isConst && IsConstExpression(expr) && paramType.IsArray()) {
+            return false;
+        }
+
         if (paramType.IsString()) {
             return expr.type && expr.type->IsString();
         }
@@ -1103,11 +1163,10 @@ namespace QBC {
             // QBX64: BYREF parameters accept literals/expressions by creating temporaries,
             // matching QB64-PE. Reject only values that cannot be turned into a temp.
             const ParamSpec &param = symbol->params[i];
-            const TypeRef paramType = param.type ? *param.type : TypeRef{};
             if (!param.byVal && arg) {
-                if (!IsByRefArgumentValid(*arg, paramType, true)) {
+                if (!IsByRefArgumentValid(*arg, param, true)) {
                     sink.Error("BYREF argument must be assignable expression", arg->location);
-                } else {
+                } else if (!param.isConst) {
                     WarnByRefTemporary(arg.get(), param, arg->location);
                 }
             }
@@ -1125,7 +1184,7 @@ namespace QBC {
             const ParamSpec &param = symbol->params[i];
             if (!param.byVal) {
                 if (param.hasDefault) {
-                    if (!param.defaultParenthesized) {
+                    if (!param.defaultParenthesized && !param.isConst) {
                         sink.Warning("using default value for BYREF parameter '" + param.name + "'; the default is passed by value", call.location);
                     }
                 } else {
@@ -1144,6 +1203,9 @@ namespace QBC {
             if (item.memberObject) {
                 // Deep member ERASE: analyze the chain expression to populate types.
                 AnalyzeExpr(*item.memberObject);
+                if (IsConstExpression(*item.memberObject)) {
+                    sink.Error("Cannot ERASE a const array", eraseStmt.location);
+                }
                 if (item.memberObject->type) {
                     std::shared_ptr<TypeRef> objectType = item.memberObject->type;
                     if (objectType->IsArray() && objectType->elementType) {
@@ -1168,12 +1230,16 @@ namespace QBC {
                 Symbol *symbol = symbols.Lookup(item.name);
                 if (!symbol) {
                     sink.Error("ERASE requires an existing array", eraseStmt.location);
+                } else if (symbol->isConst) {
+                    sink.Error("Cannot ERASE a const array", eraseStmt.location);
                 }
                 continue;
             }
             Symbol *symbol = symbols.Lookup(item.name, SymbolKind::Array);
             if (!symbol) {
                 sink.Error("ERASE requires an existing array", eraseStmt.location);
+            } else if (symbol->isConst) {
+                sink.Error("Cannot ERASE a const array", eraseStmt.location);
             }
         }
     }
@@ -1229,22 +1295,29 @@ namespace QBC {
     inline void SemanticAnalyzer::AnalyzeSubDef(SubDefStmt &sub) {
         ValidateUserIdentifier(sub.name, sub.location);
 
-        if (!symbols.RootScope()->LookupLocal(sub.name)) {
+        std::vector<ParamSpec> builtParams;
+        builtParams.reserve(sub.params.size());
+        for (ParamDecl &param : sub.params) {
+            std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
+            if (param.type.kind == TypeRef::Kind::Unknown) {
+                param.type = *pType;
+            }
+            if (param.isArray && !pType->IsArray()) {
+                pType = types.MakeArray(pType, {}, true);
+                param.type = *pType;
+            }
+            builtParams.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
+                                     param.defaultValue && param.defaultValue->parenthesized);
+        }
+
+        Symbol *existing = symbols.RootScope()->LookupLocal(sub.name);
+        if (!existing) {
             std::shared_ptr<TypeRef> subType = nullptr;
             Symbol subSymbol(SymbolKind::Sub, sub.name, subType, sub.location);
-            for (ParamDecl &param : sub.params) {
-                std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
-                if (param.type.kind == TypeRef::Kind::Unknown) {
-                    param.type = *pType;
-                }
-                if (param.isArray && !pType->IsArray()) {
-                    pType = types.MakeArray(pType, {}, true);
-                    param.type = *pType;
-                }
-                subSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue),
-                                              param.defaultValue && param.defaultValue->parenthesized);
-            }
+            subSymbol.params = std::move(builtParams);
             symbols.RootScope()->Declare(std::move(subSymbol));
+        } else {
+            existing->params = std::move(builtParams);
         }
 
         // Create a new scope for the SUB body
@@ -1261,7 +1334,7 @@ namespace QBC {
                 pType = types.MakeArray(pType, {}, true);
                 param.type = *pType;
             }
-            if (!param.byVal && param.defaultValue && !param.defaultValue->parenthesized) {
+            if (!param.byVal && !param.isConst && param.defaultValue && !param.defaultValue->parenthesized) {
                 sink.Warning("BYREF parameter '" + param.name + "' has a default value; omitted arguments will use a temporary copy", sub.location);
             }
             if (param.defaultValue) {
@@ -1270,6 +1343,7 @@ namespace QBC {
             Symbol paramSymbol(pType->IsArray() ? SymbolKind::Array : SymbolKind::Variable, param.name, pType, sub.location);
             paramSymbol.isDynamic = pType->dynamicArray;
             paramSymbol.isStatic = !pType->dynamicArray;
+            paramSymbol.isConst = param.isConst;
             symbols.Declare(std::move(paramSymbol));
         }
 
@@ -1303,6 +1377,13 @@ namespace QBC {
             }
         }
 
+        // DEF FN parameters are passed BYVAL unless an explicit mode is given.
+        for (ParamDecl &param : fn.params) {
+            if (fn.isDefFn && !param.byRef && !param.byVal) {
+                param.byVal = true;
+            }
+        }
+
         Symbol *existing = symbols.RootScope()->LookupLocal(fn.name);
         if (!existing) {
             std::shared_ptr<TypeRef> fnType = types.Intern(fn.returnType);
@@ -1317,7 +1398,7 @@ namespace QBC {
                     pType = types.MakeArray(pType, {}, true);
                     param.type = *pType;
                 }
-                fnSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue),
+                fnSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
                                              param.defaultValue && param.defaultValue->parenthesized);
             }
             symbols.RootScope()->Declare(std::move(fnSymbol));
@@ -1363,7 +1444,7 @@ namespace QBC {
                 pType = types.MakeArray(pType, {}, true);
                 param.type = *pType;
             }
-            if (!param.byVal && param.defaultValue && !param.defaultValue->parenthesized) {
+            if (!param.byVal && !param.isConst && param.defaultValue && !param.defaultValue->parenthesized) {
                 sink.Warning("BYREF parameter '" + param.name + "' has a default value; omitted arguments will use a temporary copy", fn.location);
             }
             if (param.defaultValue) {
@@ -1372,6 +1453,7 @@ namespace QBC {
             Symbol paramSymbol(pType->IsArray() ? SymbolKind::Array : SymbolKind::Variable, param.name, pType, fn.location);
             paramSymbol.isDynamic = pType->dynamicArray;
             paramSymbol.isStatic = !pType->dynamicArray;
+            paramSymbol.isConst = param.isConst;
             symbols.Declare(std::move(paramSymbol));
         }
 
@@ -1383,7 +1465,7 @@ namespace QBC {
                 if (param.isArray && !pType->IsArray()) {
                     pType = types.MakeArray(pType, {}, true);
                 }
-                existing->params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue),
+                existing->params.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
                                               param.defaultValue && param.defaultValue->parenthesized);
             }
         }
@@ -1428,7 +1510,10 @@ namespace QBC {
             symbol.isLibraryBlock = decl.isLibraryBlock;
             for (const ParamDecl &param : decl.params) {
                 std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
-                symbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue),
+                // CONST is meaningful for user-defined procedures, but C linkage in DECLARE LIBRARY
+                // does not carry the same contract, so ignore it for external declarations.
+                const bool paramIsConst = isExternal ? false : param.isConst;
+                symbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, paramIsConst, static_cast<bool>(param.defaultValue),
                                            param.defaultValue && param.defaultValue->parenthesized);
             }
             symbols.RootScope()->Declare(std::move(symbol));
@@ -1447,7 +1532,10 @@ namespace QBC {
         existing->params.clear();
         for (const ParamDecl &param : decl.params) {
             std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
-            existing->params.emplace_back(param.name, pType, param.isArray, param.byVal, static_cast<bool>(param.defaultValue),
+            // CONST is meaningful for user-defined procedures, but C linkage in DECLARE LIBRARY
+            // does not carry the same contract, so ignore it for external declarations.
+            const bool paramIsConst = isExternal ? false : param.isConst;
+            existing->params.emplace_back(param.name, pType, param.isArray, param.byVal, paramIsConst, static_cast<bool>(param.defaultValue),
                                           param.defaultValue && param.defaultValue->parenthesized);
         }
     }
@@ -1520,8 +1608,13 @@ namespace QBC {
             } else {
                 symbols.Declare(std::move(loopVarSymbol));
             }
-        } else if (loopVarSym->type) {
-            forStmt.varType = loopVarSym->type;
+        } else {
+            if (loopVarSym->isConst) {
+                sink.Error("FOR loop control variable cannot be a CONST parameter", forStmt.location);
+            }
+            if (loopVarSym->type) {
+                forStmt.varType = loopVarSym->type;
+            }
         }
 
         if (forStmt.start) {
@@ -1652,6 +1745,9 @@ namespace QBC {
             }
             if (gp.array) {
                 AnalyzeExpr(*gp.array);
+                if (gp.isGet && !CheckLvalue(*gp.array)) {
+                    sink.Error("GET target array must be assignable", gp.array->location);
+                }
             }
             return;
         }
@@ -1664,6 +1760,9 @@ namespace QBC {
         }
         if (gp.variable) {
             AnalyzeExpr(*gp.variable);
+            if (gp.isGet && !CheckLvalue(*gp.variable)) {
+                sink.Error("GET target variable must be assignable", gp.variable->location);
+            }
         }
     }
 
@@ -1740,6 +1839,9 @@ namespace QBC {
         for (ExprPtr &target : read.targets) {
             if (target) {
                 AnalyzeExpr(*target);
+                if (!CheckLvalue(*target)) {
+                    sink.Error("READ target must be an assignable variable", target->location);
+                }
             }
         }
     }
@@ -1940,7 +2042,7 @@ namespace QBC {
                             const ParamSpec &param = symbol->params[i];
                             if (!param.byVal) {
                                 if (param.hasDefault) {
-                                    if (!param.defaultParenthesized) {
+                                    if (!param.defaultParenthesized && !param.isConst) {
                                         sink.Warning("using default value for BYREF parameter '" + param.name + "'; the default is passed by value",
                                                      var.location);
                                     }
@@ -2171,11 +2273,10 @@ namespace QBC {
             // QBX64: BYREF parameters accept literals/expressions by creating temporaries,
             // matching QB64-PE. Reject only values that cannot be turned into a temp.
             const ParamSpec &param = symbol->params[i];
-            const TypeRef paramType = param.type ? *param.type : TypeRef{};
             if (!param.byVal && arg) {
-                if (!IsByRefArgumentValid(*arg, paramType, false)) {
+                if (!IsByRefArgumentValid(*arg, param, false)) {
                     sink.Error("BYREF argument must be assignable expression", arg->location);
-                } else {
+                } else if (!param.isConst) {
                     WarnByRefTemporary(arg.get(), param, arg->location);
                 }
             }
@@ -2252,7 +2353,7 @@ namespace QBC {
                 const ParamSpec &param = symbol->params[i];
                 if (!param.byVal) {
                     if (param.hasDefault) {
-                        if (!param.defaultParenthesized) {
+                        if (!param.defaultParenthesized && !param.isConst) {
                             sink.Warning("using default value for BYREF parameter '" + param.name + "'; the default is passed by value", call.location);
                         }
                     } else {

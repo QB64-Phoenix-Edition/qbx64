@@ -3595,16 +3595,33 @@ namespace QBC {
     inline ParamDecl Parser::ParseOneParam() {
         ParamDecl p;
         {
-            Token modeTok = Peek();
-            std::string upper = QBX::String::ToUpper(modeTok.text);
-            if (upper == "BYVAL") {
-                Advance();
-                p.byRef = false;
-                p.byVal = true;
-            } else if (upper == "BYREF") {
-                Advance();
-                p.byRef = true;
-                p.byVal = false;
+            while (true) {
+                Token modeTok = Peek();
+                std::string upper = QBX::String::ToUpper(modeTok.text);
+                if (upper == "BYVAL") {
+                    if (p.byVal || p.byRef) {
+                        sink.Error("duplicate parameter passing mode", modeTok.location);
+                    } else {
+                        p.byVal = true;
+                    }
+                    Advance();
+                } else if (upper == "BYREF") {
+                    if (p.byVal || p.byRef) {
+                        sink.Error("duplicate parameter passing mode", modeTok.location);
+                    } else {
+                        p.byRef = true;
+                    }
+                    Advance();
+                } else if (modeTok.kind == TokenKind::KwConst) {
+                    if (p.isConst) {
+                        sink.Error("duplicate CONST modifier", modeTok.location);
+                    } else {
+                        p.isConst = true;
+                    }
+                    Advance();
+                } else {
+                    break;
+                }
             }
         }
 

@@ -47,6 +47,7 @@ namespace QBC {
         std::shared_ptr<TypeRef> type;
         bool isArray = false;
         bool byVal = false;
+        bool isConst = false;
         bool hasDefault = false;
         // True when the default expression was explicitly wrapped in parentheses.
         // A parenthesised default is treated as an intentional value copy, so no
@@ -55,8 +56,9 @@ namespace QBC {
 
         ParamSpec() = default;
 
-        ParamSpec(std::string n, std::shared_ptr<TypeRef> t, bool arr = false, bool byv = false, bool hasDef = false, bool defaultParen = false)
-            : name(std::move(n)), type(std::move(t)), isArray(arr), byVal(byv), hasDefault(hasDef), defaultParenthesized(defaultParen) {}
+        ParamSpec(std::string n, std::shared_ptr<TypeRef> t, bool arr = false, bool byv = false, bool isConstParam = false, bool hasDef = false,
+                  bool defaultParen = false)
+            : name(std::move(n)), type(std::move(t)), isArray(arr), byVal(byv), isConst(isConstParam), hasDefault(hasDef), defaultParenthesized(defaultParen) {}
     };
 
     // ── Symbol record ─────────────────────────────────────────────────────────────
@@ -96,6 +98,7 @@ namespace QBC {
         bool isStatic = false;
         bool isDynamic = false;  // true for REDIM-declared arrays (ERASE deallocates)
         bool isImplicit = false; // true for arrays/variables created by first use
+        bool isConst = false;    // true for CONST parameters (cannot be assigned)
 
         Symbol() = default;
 

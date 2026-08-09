@@ -667,6 +667,7 @@ namespace QBC {
         bool isArray = false;
         bool byRef = false;
         bool byVal = false;
+        bool isConst = false;
         ExprPtr defaultValue;
     };
 
