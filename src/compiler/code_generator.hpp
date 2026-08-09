@@ -502,7 +502,7 @@ namespace QBC {
         }
 
         if (opts.metadata) {
-            auto sanitizeName = [](std::string_view name) { return Util::ToUpperIdentifier(name); };
+            auto sanitizeName = [](std::string_view name) { return QBX::String::ToUpperIdentifier(name); };
 
             for (const EmbeddedAsset &asset : opts.metadata->embeddedAssets) {
                 std::ifstream input(asset.resolvedPath, std::ios::binary);
@@ -712,7 +712,7 @@ namespace QBC {
 
                 auto findStaticLib = [&]() -> std::string {
                     std::string libBase = symbol->libName;
-                    if (Util::BeginsWith(libBase, "./")) {
+                    if (QBX::String::BeginsWith(libBase, "./")) {
                         libBase = libBase.substr(2);
                     }
                     const bool absolute = isAbsoluteLibPath(symbol->libName);
@@ -732,7 +732,7 @@ namespace QBC {
                         return false;
                     }
                     std::string libBase = symbol->libName;
-                    if (Util::BeginsWith(libBase, "./")) {
+                    if (QBX::String::BeginsWith(libBase, "./")) {
                         libBase = libBase.substr(2);
                     }
                     const bool absolute = isAbsoluteLibPath(symbol->libName);
@@ -789,7 +789,7 @@ namespace QBC {
 
             std::string libLiteral = symbol->libName;
             std::string libBase = libLiteral;
-            if (Util::BeginsWith(libBase, "./")) {
+            if (QBX::String::BeginsWith(libBase, "./")) {
                 libBase = libBase.substr(2);
             }
 
@@ -1619,7 +1619,7 @@ namespace QBC {
 
     inline void CodeGenerator::GenAssign(const AssignStmt &assign) {
         if (auto *call = dynamic_cast<const CallExpr *>(assign.lvalue.get())) {
-            std::string upper = Util::ToUpper(call->name);
+            std::string upper = QBX::String::ToUpper(call->name);
 
             if ((upper == "MID$" || upper == "MID") && call->args.size() >= 2 && call->args[0] && call->args[1] && assign.rvalue) {
                 std::string target = GenExpr(*call->args[0]);
@@ -3420,7 +3420,7 @@ namespace QBC {
                 return false;
             }
 
-            std::string upper = Util::ToUpper(callExpr->name);
+            std::string upper = QBX::String::ToUpper(callExpr->name);
 
             if (upper == "SPC" && callExpr->args.size() == 1) {
                 EmitLine("QBX::Console::PrintSpc(static_cast<int64_t>(" + GenExpr(*callExpr->args[0]) + "));");
@@ -3635,7 +3635,7 @@ namespace QBC {
             return;
         }
 
-        std::string modeUpper = Util::ToUpper(open.mode);
+        std::string modeUpper = QBX::String::ToUpper(open.mode);
 
         std::string modeExpr = "std::ios::in";
         if (modeUpper == "OUTPUT") {
@@ -3691,7 +3691,7 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenCallStmt(const CallStmt &call) {
-        std::string upper = Util::ToUpper(call.name);
+        std::string upper = QBX::String::ToUpper(call.name);
 
         if (upper == "CLS") {
             EmitLine("QBX::Console::Cls();");
@@ -4484,7 +4484,7 @@ namespace QBC {
     }
 
     inline std::string CodeGenerator::GenVariable(const VariableExpr &var) {
-        std::string upper = Util::ToUpper(var.name);
+        std::string upper = QBX::String::ToUpper(var.name);
 
         if (upper == "_TRUE" || upper == "ON") {
             return "QBX::QBTrue";
@@ -4686,8 +4686,8 @@ namespace QBC {
         if (symbol && symbol->kind == SymbolKind::Function) {
             if (!functionStack.empty()) {
                 const FunctionDefStmt &currentFn = *functionStack.back();
-                std::string currentUpper = Util::ToUpper(currentFn.name);
-                std::string symbolUpper = Util::ToUpper(symbol->name);
+                std::string currentUpper = QBX::String::ToUpper(currentFn.name);
+                std::string symbolUpper = QBX::String::ToUpper(symbol->name);
                 if (currentUpper == symbolUpper) {
                     return MangleVar(currentFn.name, currentFn.returnType);
                 }
@@ -4937,7 +4937,7 @@ namespace QBC {
     }
 
     inline std::string CodeGenerator::GenCall(const CallExpr &call) {
-        std::string upper = Util::ToUpper(call.name);
+        std::string upper = QBX::String::ToUpper(call.name);
 
         if (upper == "_FILEEXISTS" && !call.args.empty()) {
             return "([&]() -> int32_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
@@ -6123,10 +6123,10 @@ namespace QBC {
     inline std::string CodeGenerator::GenMember(const MemberExpr &mem) {
         if (auto *baseVar = dynamic_cast<const VariableExpr *>(mem.object.get())) {
             std::string fullName = baseVar->name + "." + mem.member;
-            std::string upper = Util::ToUpper(fullName);
+            std::string upper = QBX::String::ToUpper(fullName);
             if (!functionStack.empty()) {
                 const FunctionDefStmt &currentFn = *functionStack.back();
-                std::string currentUpper = Util::ToUpper(currentFn.name);
+                std::string currentUpper = QBX::String::ToUpper(currentFn.name);
                 if (currentUpper == upper) {
                     return MangleVar(currentFn.name, currentFn.returnType);
                 }
@@ -6175,7 +6175,7 @@ namespace QBC {
             if (Symbol *symbol = symbols.Lookup(var->name)) {
                 return symbol->kind != SymbolKind::Constant;
             }
-            std::string upper = Util::ToUpper(var->name);
+            std::string upper = QBX::String::ToUpper(var->name);
             if (upper == "_MOUSEINPUT" || upper == "_MOUSEX" || upper == "_MOUSEY" || upper == "_MOUSEWHEEL" || upper == "_KEYHIT" || upper == "_FONTHEIGHT" ||
                 upper == "_FONTWIDTH" || upper == "_RESIZE" || upper == "_RESIZEWIDTH" || upper == "_RESIZEHEIGHT" || upper == "RND" || upper == "_FILES" ||
                 upper == "_FILES$" || upper == "FREEFILE" || upper == "ERR" || upper == "ERL" || upper == "_ERRORLINE" || upper == "_INCLERRORLINE" ||
@@ -6204,7 +6204,7 @@ namespace QBC {
     }
 
     inline std::string CodeGenerator::CanonicalConstName(std::string_view name) {
-        std::string out = Util::ToUpper(name);
+        std::string out = QBX::String::ToUpper(name);
         return out;
     }
 
@@ -6293,15 +6293,15 @@ namespace QBC {
 
     inline std::string CodeGenerator::MangleVar(std::string_view name, const TypeRef &type) const {
         std::string prefix = VarTypePrefix(type);
-        return "VAR_" + prefix + "_" + Util::ToUpperIdentifier(name);
+        return "VAR_" + prefix + "_" + QBX::String::ToUpperIdentifier(name);
     }
 
     inline std::string CodeGenerator::MangleSub(std::string_view name) const {
-        return "SUB_" + Util::ToUpperIdentifier(name);
+        return "SUB_" + QBX::String::ToUpperIdentifier(name);
     }
 
     inline std::string CodeGenerator::MangleFunction(std::string_view name, const TypeRef &returnType) const {
-        std::string cleanName = Util::ToUpperIdentifier(name);
+        std::string cleanName = QBX::String::ToUpperIdentifier(name);
         std::string prefix = "FUNC";
         if (returnType.kind != TypeRef::Kind::Unknown) {
             prefix += "_" + VarTypePrefix(returnType);
@@ -6330,11 +6330,11 @@ namespace QBC {
     }
 
     inline std::string CodeGenerator::MangleLabel(std::string_view name) const {
-        return "LABEL_" + Util::ToUpperIdentifier(name);
+        return "LABEL_" + QBX::String::ToUpperIdentifier(name);
     }
 
     inline std::string CodeGenerator::MangleType(std::string_view name) const {
-        return "TYPE_" + Util::ToUpperIdentifier(name);
+        return "TYPE_" + QBX::String::ToUpperIdentifier(name);
     }
 
     inline std::string CodeGenerator::EmitParamType(const TypeRef &type, bool isArray, bool byVal) const {
@@ -6380,7 +6380,7 @@ namespace QBC {
         }
         // Other numeric/scalar type mismatches (e.g., Long passed to Integer BYREF).
         if (!param.type.IsArray() && !arg->type->IsArray() && !param.type.IsString() && !arg->type->IsString()) {
-            if (Util::TrimCopy(param.type.CppTypeName()) != Util::TrimCopy(arg->type->CppTypeName())) {
+            if (QBX::String::TrimCopy(param.type.CppTypeName()) != QBX::String::TrimCopy(arg->type->CppTypeName())) {
                 return true;
             }
         }
@@ -6451,7 +6451,7 @@ namespace QBC {
     }
 
     inline bool CodeGenerator::TryResolveLenTypeToken(std::string_view token, TypeRef &out) const {
-        std::string upper = Util::ToUpper(token);
+        std::string upper = QBX::String::ToUpper(token);
 
         if (StripTypeSuffix(token) != token) {
             out = TypeRefValueFromSuffix(token);

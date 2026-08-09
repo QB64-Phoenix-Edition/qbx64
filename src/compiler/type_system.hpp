@@ -224,7 +224,7 @@ namespace QBC {
         case Kind::Mem:
             return "QBX::type_mem_block";
         case Kind::UserType: {
-            return "TYPE_" + Util::ToUpperIdentifier(userTypeName);
+            return "TYPE_" + QBX::String::ToUpperIdentifier(userTypeName);
         }
         case Kind::Array: {
             if (!elementType) {
@@ -437,7 +437,7 @@ namespace QBC {
             if (field.name.size() == fname.size()) {
                 bool match = true;
                 for (std::size_t i = 0; i < field.name.size(); ++i) {
-                    if (Util::ToUpper(field.name[i]) != Util::ToUpper(fname[i])) {
+                    if (QBX::String::ToUpper(field.name[i]) != QBX::String::ToUpper(fname[i])) {
                         match = false;
                         break;
                     }
@@ -641,7 +641,7 @@ namespace QBC {
         }
         uint64_t accum = 0;
         for (char ch : text) {
-            if (!Util::IsDecimalDigit(ch)) {
+            if (!QBX::String::IsDecimalDigit(ch)) {
                 return false;
             }
             accum = accum * 10 + static_cast<uint64_t>(ch - '0');

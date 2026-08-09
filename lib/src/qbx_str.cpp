@@ -29,9 +29,9 @@ namespace QBX {
 
             if (text == "-0")
                 text = "0";
-            if (text.rfind("0.", 0) == 0) {
+            if (QBX::String::BeginsWith(text, "0.")) {
                 text.erase(0, 1);
-            } else if (text.rfind("-0.", 0) == 0) {
+            } else if (QBX::String::BeginsWith(text, "-0.")) {
                 text.erase(1, 1);
             }
 

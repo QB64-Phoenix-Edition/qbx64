@@ -66,7 +66,7 @@ namespace QBC {
 
                 std::string trimmed = line;
                 trimmed.erase(trimmed.begin(),
-                              std::find_if(trimmed.begin(), trimmed.end(), [](char c) { return !Util::IsWhitespace(c) && !Util::IsNewline(c); }));
+                              std::find_if(trimmed.begin(), trimmed.end(), [](char c) { return !QBX::String::IsWhitespace(c) && !QBX::String::IsNewline(c); }));
 
                 if (needBlankAfterDoUntil) {
                     if (line.empty()) {
@@ -91,7 +91,7 @@ namespace QBC {
                 quickText += line;
 
                 previousTrimmed = trimmed;
-                needBlankAfterDoUntil = (Util::BeginsWith(trimmed, "DO UNTIL "));
+                needBlankAfterDoUntil = (QBX::String::BeginsWith(trimmed, "DO UNTIL "));
             }
 
             if (!emitted) {
@@ -254,7 +254,7 @@ namespace QBC {
                 std::string procName;
                 procName.reserve(procNameLen);
                 for (std::size_t i = 0; i < procNameLen; ++i) {
-                    procName.push_back(Util::ToUpper(static_cast<char>(bytes[modulePos + i])));
+                    procName.push_back(QBX::String::ToUpper(static_cast<char>(bytes[modulePos + i])));
                 }
                 modulePos += procNameLen;
                 modulePos += 3; // junk bytes
@@ -341,7 +341,7 @@ namespace QBC {
             if (!pendingStaticProcedurePrefix) {
                 return;
             }
-            if (!Util::BeginsWith(lineTrim, "SUB ") && !Util::BeginsWith(lineTrim, "FUNCTION ") && !Util::BeginsWith(lineTrim, "DEF ")) {
+            if (!QBX::String::BeginsWith(lineTrim, "SUB ") && !QBX::String::BeginsWith(lineTrim, "FUNCTION ") && !QBX::String::BeginsWith(lineTrim, "DEF ")) {
                 return;
             }
 
@@ -353,7 +353,7 @@ namespace QBC {
 
         int32_t GetSymbolId(const std::string &name) {
             int32_t n = 0;
-            if (Util::ParseInt32(name, n)) {
+            if (QBX::String::ParseInt32(name, n)) {
                 return n;
             }
 
@@ -418,7 +418,7 @@ namespace QBC {
                 if (item == ".") {
                     break;
                 }
-                if (Util::BeginsWith(item, ".default")) {
+                if (QBX::String::BeginsWith(item, ".default")) {
                     defaultRuleId = item.substr(8);
                     const std::size_t dfFirst = defaultRuleId.find_first_not_of(" \t");
                     defaultRuleId = (dfFirst == std::string::npos) ? "" : defaultRuleId.substr(dfFirst);
@@ -426,7 +426,7 @@ namespace QBC {
                 }
 
                 int32_t maybeToken = 0;
-                bool hasNewToken = Util::ParseInt32(item, maybeToken);
+                bool hasNewToken = QBX::String::ParseInt32(item, maybeToken);
                 if (hasNewToken) {
                     tokenId = maybeToken;
                     std::string lenOrRule;
@@ -434,7 +434,7 @@ namespace QBC {
                         break;
                     }
                     int32_t maybeLen = 0;
-                    if (Util::ParseInt32(lenOrRule, maybeLen)) {
+                    if (QBX::String::ParseInt32(lenOrRule, maybeLen)) {
                         tokenLen = maybeLen;
                         if (!readItem(item)) {
                             break;
@@ -682,9 +682,9 @@ namespace QBC {
             std::ostringstream os;
             os << value;
             std::string out = os.str();
-            if (Util::BeginsWith(out, "0.")) {
+            if (QBX::String::BeginsWith(out, "0.")) {
                 out.erase(0, 1);
-            } else if (Util::BeginsWith(out, "-0.")) {
+            } else if (QBX::String::BeginsWith(out, "-0.")) {
                 out.erase(1, 1);
             }
             return out;
@@ -700,9 +700,9 @@ namespace QBC {
             std::ostringstream os;
             os << value;
             std::string out = os.str();
-            if (Util::BeginsWith(out, "0.")) {
+            if (QBX::String::BeginsWith(out, "0.")) {
                 out.erase(0, 1);
-            } else if (Util::BeginsWith(out, "-0.")) {
+            } else if (QBX::String::BeginsWith(out, "-0.")) {
                 out.erase(1, 1);
             }
             if (static_cast<double>(static_cast<float>(value)) == value) {
@@ -934,7 +934,7 @@ namespace QBC {
         }
 
         std::string GetTaggedItem(const std::string &tag, int32_t dp) {
-            const std::string lower = Util::ToLower(tag);
+            const std::string lower = QBX::String::ToLower(tag);
             if (lower == "id") {
                 return GetId(FetchInt(dp));
             }
@@ -1007,7 +1007,7 @@ namespace QBC {
             }
             if (lower == "label") {
                 std::string id = GetId(FetchInt(dp));
-                if (!id.empty() && Util::IsDecimalDigit(id[0])) {
+                if (!id.empty() && QBX::String::IsDecimalDigit(id[0])) {
                     return id + " ";
                 }
                 return id + ":";
@@ -1347,12 +1347,13 @@ namespace QBC {
             std::size_t prefixLen = 0;
             const std::size_t colon = tag.find(':');
             std::string param = (colon == std::string::npos) ? tag : tag.substr(colon + 1);
-            param.erase(param.begin(), std::find_if(param.begin(), param.end(), [](char c) { return !Util::IsWhitespace(c) && !Util::IsNewline(c); }));
+            param.erase(param.begin(),
+                        std::find_if(param.begin(), param.end(), [](char c) { return !QBX::String::IsWhitespace(c) && !QBX::String::IsNewline(c); }));
 
             if (!param.empty() && param[0] == '$') {
                 tagType = 3; // rel stack
                 int32_t v = 0;
-                if (Util::ParseInt32(param.substr(1), v)) {
+                if (QBX::String::ParseInt32(param.substr(1), v)) {
                     tagParam = v;
                     prefixLen = (colon == std::string::npos) ? 0 : colon;
                 } else {
@@ -1361,7 +1362,7 @@ namespace QBC {
             } else {
                 tagType = 4; // abs stack
                 int32_t v = 0;
-                if (Util::ParseInt32(param, v)) {
+                if (QBX::String::ParseInt32(param, v)) {
                     tagParam = v;
                     prefixLen = (colon == std::string::npos) ? 0 : colon;
                 } else {
@@ -1378,10 +1379,10 @@ namespace QBC {
                 tag = tag.substr(first, last - first + 1);
             }
 
-            if (Util::BeginsWith(tag, "##")) {
+            if (QBX::String::BeginsWith(tag, "##")) {
                 tagType = 1;
                 tag = tag.substr(2);
-            } else if (Util::BeginsWith(tag, '#')) {
+            } else if (QBX::String::BeginsWith(tag, '#')) {
                 tagType = 2;
                 tag = tag.substr(1);
             }
@@ -1403,7 +1404,7 @@ namespace QBC {
             int32_t actual = StackPeekId(offset);
             for (const std::string &optRaw : opts) {
                 std::string opt = optRaw;
-                opt.erase(std::remove_if(opt.begin(), opt.end(), [](char c) { return Util::IsWhitespace(c) || Util::IsNewline(c); }), opt.end());
+                opt.erase(std::remove_if(opt.begin(), opt.end(), [](char c) { return QBX::String::IsWhitespace(c) || QBX::String::IsNewline(c); }), opt.end());
                 if (opt == "*") {
                     return true;
                 }
@@ -1414,7 +1415,7 @@ namespace QBC {
                     continue;
                 }
                 int32_t id = 0;
-                if (!Util::ParseInt32(opt, id)) {
+                if (!QBX::String::ParseInt32(opt, id)) {
                     id = GetSymbolId(opt);
                 }
                 if (actual == id) {
@@ -1698,10 +1699,10 @@ namespace QBC {
             }
             if (ready) {
                 lineOut = out;
-                const bool allSpace =
-                    !lineOut.empty() && std::all_of(lineOut.begin(), lineOut.end(), [](char c) { return Util::IsWhitespace(c) || Util::IsNewline(c); });
+                const bool allSpace = !lineOut.empty() && std::all_of(lineOut.begin(), lineOut.end(),
+                                                                      [](char c) { return QBX::String::IsWhitespace(c) || QBX::String::IsNewline(c); });
                 if (!allSpace) {
-                    while (!lineOut.empty() && Util::IsWhitespace(lineOut.back())) {
+                    while (!lineOut.empty() && QBX::String::IsWhitespace(lineOut.back())) {
                         lineOut.pop_back();
                     }
                 }
@@ -1712,13 +1713,13 @@ namespace QBC {
         bool ReadLine(std::string &lineOut) {
             if (PostProcessLine(lineOut)) {
                 std::string lineTrim = lineOut;
-                lineTrim.erase(lineTrim.begin(),
-                               std::find_if(lineTrim.begin(), lineTrim.end(), [](char c) { return !Util::IsWhitespace(c) && !Util::IsNewline(c); }));
+                lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(),
+                                                              [](char c) { return !QBX::String::IsWhitespace(c) && !QBX::String::IsNewline(c); }));
                 if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
                     return ReadLine(lineOut);
                 }
-                if (suppressLeadingDefType &&
-                    (Util::BeginsWith(lineTrim, "SUB ") || Util::BeginsWith(lineTrim, "FUNCTION ") || Util::BeginsWith(lineTrim, "DEF "))) {
+                if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, "SUB ") || QBX::String::BeginsWith(lineTrim, "FUNCTION ") ||
+                                               QBX::String::BeginsWith(lineTrim, "DEF "))) {
                     suppressLeadingDefType = false;
                 }
                 return true;
@@ -1735,14 +1736,14 @@ namespace QBC {
                     bool hasLine = false;
                     if (PostProcessLine(lineOut)) {
                         std::string lineTrim = lineOut;
-                        lineTrim.erase(lineTrim.begin(),
-                                       std::find_if(lineTrim.begin(), lineTrim.end(), [](char c) { return !Util::IsWhitespace(c) && !Util::IsNewline(c); }));
+                        lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(),
+                                                                      [](char c) { return !QBX::String::IsWhitespace(c) && !QBX::String::IsNewline(c); }));
                         MaybePrefixStaticProcedureLine(lineOut, lineTrim);
                         if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
                             hasLine = false;
                         } else {
-                            if (suppressLeadingDefType &&
-                                (Util::BeginsWith(lineTrim, "SUB ") || Util::BeginsWith(lineTrim, "FUNCTION ") || Util::BeginsWith(lineTrim, "DEF "))) {
+                            if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, "SUB ") || QBX::String::BeginsWith(lineTrim, "FUNCTION ") ||
+                                                           QBX::String::BeginsWith(lineTrim, "DEF "))) {
                                 suppressLeadingDefType = false;
                             }
                             hasLine = true;
@@ -1773,14 +1774,14 @@ namespace QBC {
                 DefaultParseRule();
                 if (PostProcessLine(lineOut)) {
                     std::string lineTrim = lineOut;
-                    lineTrim.erase(lineTrim.begin(),
-                                   std::find_if(lineTrim.begin(), lineTrim.end(), [](char c) { return !Util::IsWhitespace(c) && !Util::IsNewline(c); }));
+                    lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(),
+                                                                  [](char c) { return !QBX::String::IsWhitespace(c) && !QBX::String::IsNewline(c); }));
                     MaybePrefixStaticProcedureLine(lineOut, lineTrim);
                     if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
                         continue;
                     }
-                    if (suppressLeadingDefType &&
-                        (Util::BeginsWith(lineTrim, "SUB ") || Util::BeginsWith(lineTrim, "FUNCTION ") || Util::BeginsWith(lineTrim, "DEF "))) {
+                    if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, "SUB ") || QBX::String::BeginsWith(lineTrim, "FUNCTION ") ||
+                                                   QBX::String::BeginsWith(lineTrim, "DEF "))) {
                         suppressLeadingDefType = false;
                     }
                     return true;
@@ -1789,14 +1790,14 @@ namespace QBC {
 
             if (PostProcessLine(lineOut)) {
                 std::string lineTrim = lineOut;
-                lineTrim.erase(lineTrim.begin(),
-                               std::find_if(lineTrim.begin(), lineTrim.end(), [](char c) { return !Util::IsWhitespace(c) && !Util::IsNewline(c); }));
+                lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(),
+                                                              [](char c) { return !QBX::String::IsWhitespace(c) && !QBX::String::IsNewline(c); }));
                 MaybePrefixStaticProcedureLine(lineOut, lineTrim);
                 if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
                     return ReadLine(lineOut);
                 }
-                if (suppressLeadingDefType &&
-                    (Util::BeginsWith(lineTrim, "SUB ") || Util::BeginsWith(lineTrim, "FUNCTION ") || Util::BeginsWith(lineTrim, "DEF "))) {
+                if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, "SUB ") || QBX::String::BeginsWith(lineTrim, "FUNCTION ") ||
+                                               QBX::String::BeginsWith(lineTrim, "DEF "))) {
                     suppressLeadingDefType = false;
                 }
                 return true;
@@ -1807,14 +1808,14 @@ namespace QBC {
                 stack[0].second += "\r\x01";
                 if (PostProcessLine(lineOut)) {
                     std::string lineTrim = lineOut;
-                    lineTrim.erase(lineTrim.begin(),
-                                   std::find_if(lineTrim.begin(), lineTrim.end(), [](char c) { return !Util::IsWhitespace(c) && !Util::IsNewline(c); }));
+                    lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(),
+                                                                  [](char c) { return !QBX::String::IsWhitespace(c) && !QBX::String::IsNewline(c); }));
                     MaybePrefixStaticProcedureLine(lineOut, lineTrim);
                     if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
                         return ReadLine(lineOut);
                     }
-                    if (suppressLeadingDefType &&
-                        (Util::BeginsWith(lineTrim, "SUB ") || Util::BeginsWith(lineTrim, "FUNCTION ") || Util::BeginsWith(lineTrim, "DEF "))) {
+                    if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, "SUB ") || QBX::String::BeginsWith(lineTrim, "FUNCTION ") ||
+                                                   QBX::String::BeginsWith(lineTrim, "DEF "))) {
                         suppressLeadingDefType = false;
                     }
                     return true;
@@ -2840,7 +2841,7 @@ namespace QBC {
 
             auto isIdentChar = [](uint8_t ch, bool first) -> bool {
                 char c = static_cast<char>(ch);
-                return first ? Util::IsAlphabetic(c) : Util::IsAlphanumeric(c);
+                return first ? QBX::String::IsAlphabetic(c) : QBX::String::IsAlphanumeric(c);
             };
 
             std::size_t vbScan = vbSymEnd;
@@ -2890,7 +2891,7 @@ namespace QBC {
                 if (codeStart <= codeEnd) {
                     std::string upperName = vbProcs[pi].name;
                     for (char &c : upperName) {
-                        c = Util::ToUpper(c);
+                        c = QBX::String::ToUpper(c);
                     }
                     const bool isStatic = (headerStart + 2 < bytes.size()) && ((bytes[headerStart + 2] & 0x80) != 0);
                     vbProcModules.push_back({std::move(upperName), vbLoadCode(codeStart, codeEnd), isStatic});

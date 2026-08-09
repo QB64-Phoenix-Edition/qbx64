@@ -134,7 +134,7 @@ namespace QBC {
             while (!IsAtEnd() && (PeekChar() == ' ' || PeekChar() == '\t'))
                 AdvanceChar();
             int32_t newLine = 0;
-            while (!IsAtEnd() && Util::IsDecimalDigit(PeekChar()))
+            while (!IsAtEnd() && QBX::String::IsDecimalDigit(PeekChar()))
                 newLine = newLine * 10 + static_cast<int32_t>(AdvanceChar() - '0');
             while (!IsAtEnd() && (PeekChar() == ' ' || PeekChar() == '\t'))
                 AdvanceChar();
@@ -164,14 +164,14 @@ namespace QBC {
             meta.push_back(AdvanceChar());
             while (!IsAtEnd()) {
                 char mc = PeekChar();
-                if (Util::IsAlphanumeric(mc) || mc == '_') {
+                if (QBX::String::IsAlphanumeric(mc) || mc == '_') {
                     meta.push_back(AdvanceChar());
                 } else {
                     break;
                 }
             }
 
-            std::string upper = Util::ToUpper(meta);
+            std::string upper = QBX::String::ToUpper(meta);
 
             TokenKind kind = LookupKeyword(upper);
             if (kind == TokenKind::Identifier) {
@@ -183,15 +183,15 @@ namespace QBC {
         if (c == '"')
             return ReadStringLiteral();
 
-        if (Util::IsAlphabetic(c) || c == '_') {
+        if (QBX::String::IsAlphabetic(c) || c == '_') {
             return ReadIdentifierOrKeyword();
         }
 
-        if (Util::IsDecimalDigit(c)) {
+        if (QBX::String::IsDecimalDigit(c)) {
             return ReadNumberLiteral();
         }
 
-        if (c == '.' && Util::IsDecimalDigit(PeekNextChar())) {
+        if (c == '.' && QBX::String::IsDecimalDigit(PeekNextChar())) {
             return ReadNumberLiteral();
         }
 
@@ -223,12 +223,12 @@ namespace QBC {
     }
 
     inline KeywordClass Lexer::ClassifyWord(std::string_view word) {
-        std::string_view trimmed = Util::Trim(word);
+        std::string_view trimmed = QBX::String::Trim(word);
         if (trimmed.empty()) {
             return KeywordClass::None;
         }
 
-        std::string upper = Util::ToUpper(trimmed);
+        std::string upper = QBX::String::ToUpper(trimmed);
         TokenKind kind = LookupKeyword(upper);
         if (kind >= TokenKind::KwAlias && kind <= TokenKind::KwXor) {
             return KeywordClass::Core;
@@ -369,12 +369,12 @@ namespace QBC {
 
         if (PeekChar() == '&') {
             text.push_back(AdvanceChar());
-            char base = Util::ToUpper(PeekChar());
+            char base = QBX::String::ToUpper(PeekChar());
             if (base == 'H' || base == 'B' || base == 'O') {
                 text.push_back(AdvanceChar());
                 while (!IsAtEnd()) {
                     char c = PeekChar();
-                    if (Util::IsAlphanumeric(c)) {
+                    if (QBX::String::IsAlphanumeric(c)) {
                         text.push_back(AdvanceChar());
                     } else {
                         break;
@@ -382,14 +382,14 @@ namespace QBC {
                 }
             }
         } else {
-            while (!IsAtEnd() && Util::IsDecimalDigit(PeekChar())) {
+            while (!IsAtEnd() && QBX::String::IsDecimalDigit(PeekChar())) {
                 text.push_back(AdvanceChar());
             }
 
             if (!IsAtEnd() && PeekChar() == '.') {
                 kind = TokenKind::FloatLiteral;
                 text.push_back(AdvanceChar());
-                while (!IsAtEnd() && Util::IsDecimalDigit(PeekChar())) {
+                while (!IsAtEnd() && QBX::String::IsDecimalDigit(PeekChar())) {
                     text.push_back(AdvanceChar());
                 }
             }
@@ -400,7 +400,7 @@ namespace QBC {
                 if (!IsAtEnd() && (PeekChar() == '+' || PeekChar() == '-')) {
                     text.push_back(AdvanceChar());
                 }
-                while (!IsAtEnd() && Util::IsDecimalDigit(PeekChar())) {
+                while (!IsAtEnd() && QBX::String::IsDecimalDigit(PeekChar())) {
                     text.push_back(AdvanceChar());
                 }
             }
@@ -423,7 +423,7 @@ namespace QBC {
         };
 
         auto consumeSuffixDigits = [&]() {
-            while (!IsAtEnd() && Util::IsDecimalDigit(PeekChar())) {
+            while (!IsAtEnd() && QBX::String::IsDecimalDigit(PeekChar())) {
                 t.numericSuffix.push_back(AdvanceChar());
             }
         };
@@ -447,7 +447,7 @@ namespace QBC {
             }
             if (kind == TokenKind::IntegerLiteral && normalized.size() > 2 && normalized[0] == '&') {
                 int base = 10;
-                char prefix = Util::ToUpper(normalized[1]);
+                char prefix = QBX::String::ToUpper(normalized[1]);
                 if (prefix == 'H') {
                     base = 16;
                 } else if (prefix == 'O') {
@@ -477,14 +477,14 @@ namespace QBC {
         std::string text;
         while (!IsAtEnd()) {
             char c = PeekChar();
-            if (Util::IsAlphanumeric(c) || c == '_') {
+            if (QBX::String::IsAlphanumeric(c) || c == '_') {
                 text.push_back(AdvanceChar());
             } else {
                 break;
             }
         }
 
-        std::string upper = Util::ToUpper(text);
+        std::string upper = QBX::String::ToUpper(text);
 
         TokenKind kind = LookupKeyword(upper);
         if (kind == TokenKind::KwRem) {
@@ -512,7 +512,7 @@ namespace QBC {
             };
 
             auto consumeNameSuffixDigits = [&]() {
-                while (!IsAtEnd() && Util::IsDecimalDigit(PeekChar())) {
+                while (!IsAtEnd() && QBX::String::IsDecimalDigit(PeekChar())) {
                     withSuffix.push_back(AdvanceChar());
                     hasSuffix = true;
                 }

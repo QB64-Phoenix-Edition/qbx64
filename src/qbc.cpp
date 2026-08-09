@@ -48,7 +48,7 @@ int main(int argc, char *argv[]) {
 
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
-        std::string argUpper = Util::ToUpper(arg);
+        std::string argUpper = QBX::String::ToUpper(arg);
 
         if (argUpper == "--HELP" || argUpper == "-H" || argUpper == "-?") {
             PrintUsage(argv[0]);
@@ -88,15 +88,15 @@ int main(int argc, char *argv[]) {
             opts.syntaxCheckOnly = true;
         } else if (argUpper == "-O" && i + 1 < argc) {
             outputPath = argv[++i];
-        } else if (Util::BeginsWith(argUpper, "-F:")) {
+        } else if (QBX::String::BeginsWith(argUpper, "-F:")) {
             // Parse -f:<name>=<value> compiler/formatter settings.
             std::size_t eqPos = arg.find('=');
             if (eqPos == std::string::npos || eqPos + 1 >= arg.size()) {
                 continue; // Malformed; skip.
             }
-            std::string setting = Util::ToUpper(arg.substr(3, eqPos - 3)); // Extract name
-            std::string value = arg.substr(eqPos + 1);                     // Extract value (preserve case)
-            std::string valueUpper = Util::ToUpper(value);
+            std::string setting = QBX::String::ToUpper(arg.substr(3, eqPos - 3)); // Extract name
+            std::string value = arg.substr(eqPos + 1);                            // Extract value (preserve case)
+            std::string valueUpper = QBX::String::ToUpper(value);
 
             if (setting == "DEBUGINFO") {
                 opts.debugInfo = (valueUpper == "TRUE" || valueUpper == "1");

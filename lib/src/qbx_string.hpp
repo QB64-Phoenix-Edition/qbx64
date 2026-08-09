@@ -6,6 +6,8 @@
 #include <string>
 #include <string_view>
 
+#include "qbx_string_util.hpp"
+
 namespace QBX {
 
     class DString {
@@ -218,4 +220,58 @@ namespace QBX {
         return lhs >= DString(rhs);
     }
 
+    namespace String {
+
+        [[nodiscard]] static inline DString ToUpper(const DString &s) {
+            return DString(ToUpper(std::string_view(s)));
+        }
+
+        [[nodiscard]] static inline DString ToLower(const DString &s) {
+            return DString(ToLower(std::string_view(s)));
+        }
+
+        template <std::size_t N> [[nodiscard]] static inline FString<N> ToUpper(const FString<N> &s) {
+            return FString<N>(ToUpper(s.View()));
+        }
+
+        template <std::size_t N> [[nodiscard]] static inline FString<N> ToLower(const FString<N> &s) {
+            return FString<N>(ToLower(s.View()));
+        }
+
+        [[nodiscard]] static inline DString LeftTrim(const DString &s) {
+            auto v = LeftTrim(std::string_view(s));
+            return DString(v.data(), static_cast<int64_t>(v.size()));
+        }
+
+        [[nodiscard]] static inline DString RightTrim(const DString &s) {
+            auto v = RightTrim(std::string_view(s));
+            return DString(v.data(), static_cast<int64_t>(v.size()));
+        }
+
+        [[nodiscard]] static inline DString Trim(const DString &s) {
+            auto v = Trim(std::string_view(s));
+            return DString(v.data(), static_cast<int64_t>(v.size()));
+        }
+
+        [[nodiscard]] static inline std::string TrimCopy(const DString &s) {
+            return TrimCopy(std::string_view(s));
+        }
+
+        template <std::size_t N> [[nodiscard]] static inline FString<N> LeftTrim(const FString<N> &s) {
+            return FString<N>(LeftTrim(s.View()));
+        }
+
+        template <std::size_t N> [[nodiscard]] static inline FString<N> RightTrim(const FString<N> &s) {
+            return FString<N>(RightTrim(s.View()));
+        }
+
+        template <std::size_t N> [[nodiscard]] static inline FString<N> Trim(const FString<N> &s) {
+            return FString<N>(Trim(s.View()));
+        }
+
+        template <std::size_t N> [[nodiscard]] static inline std::string TrimCopy(const FString<N> &s) {
+            return TrimCopy(s.View());
+        }
+
+    } // namespace String
 } // namespace QBX

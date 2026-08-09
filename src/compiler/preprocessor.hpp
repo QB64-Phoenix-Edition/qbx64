@@ -179,7 +179,7 @@ namespace QBC {
         }
 
         static bool StartsWithKeyword(const std::string &lineUpper, const char *kw) {
-            if (!Util::BeginsWith(lineUpper, kw)) {
+            if (!QBX::String::BeginsWith(lineUpper, kw)) {
                 return false;
             }
             const size_t n = std::strlen(kw);
@@ -187,18 +187,18 @@ namespace QBC {
                 return true;
             }
             const char c = lineUpper[n];
-            return Util::IsWhitespace(c) || c == ':' || c == '(' || c == '#';
+            return QBX::String::IsWhitespace(c) || c == ':' || c == '(' || c == '#';
         }
 
         static bool IsValidDefineName(const std::string &name) {
             if (name.empty()) {
                 return false;
             }
-            if (!(Util::IsAlphabetic(name[0]) || name[0] == '_')) {
+            if (!(QBX::String::IsAlphabetic(name[0]) || name[0] == '_')) {
                 return false;
             }
             for (size_t i = 1; i < name.size(); ++i) {
-                if (!(Util::IsAlphanumeric(name[i]) || name[i] == '_')) {
+                if (!(QBX::String::IsAlphanumeric(name[i]) || name[i] == '_')) {
                     return false;
                 }
             }
@@ -206,18 +206,18 @@ namespace QBC {
         }
 
         static bool EndsWithThen(const std::string &textUpperTrimmed) {
-            return Util::EndsWith(textUpperTrimmed, "THEN");
+            return QBX::String::EndsWith(textUpperTrimmed, "THEN");
         }
 
         static std::string ExtractConditionBeforeThen(std::string_view metaText, size_t conditionStart) {
-            std::string condition = Util::TrimCopy(metaText.substr(conditionStart));
+            std::string condition = QBX::String::TrimCopy(metaText.substr(conditionStart));
             if (condition.empty()) {
                 return condition;
             }
 
-            const std::string conditionUpper = Util::ToUpper(condition);
+            const std::string conditionUpper = QBX::String::ToUpper(condition);
             if (EndsWithThen(conditionUpper)) {
-                condition = Util::TrimCopy(condition.substr(0, condition.size() - 4));
+                condition = QBX::String::TrimCopy(condition.substr(0, condition.size() - 4));
             }
 
             return condition;
@@ -232,14 +232,14 @@ namespace QBC {
         }
 
         static std::string ParseIncludePathArgument(const std::string &arg) {
-            std::string text = Util::TrimCopy(arg);
+            std::string text = QBX::String::TrimCopy(arg);
             if (text.empty()) {
                 return "";
             }
 
             // Accept optional ':' after INCLUDE.
             if (!text.empty() && text[0] == ':') {
-                text = Util::TrimCopy(text.substr(1));
+                text = QBX::String::TrimCopy(text.substr(1));
             }
             if (text.size() < 2) {
                 return "";
@@ -256,7 +256,7 @@ namespace QBC {
         }
 
         static bool ParseQuotedString(std::string_view text, std::string &valueOut, size_t &nextPos) {
-            std::string trimmed = Util::TrimCopy(text);
+            std::string trimmed = QBX::String::TrimCopy(text);
             if (trimmed.size() < 2) {
                 return false;
             }
@@ -280,9 +280,9 @@ namespace QBC {
         }
 
         static std::string StripOptionalColon(std::string text) {
-            text = Util::TrimCopy(text);
+            text = QBX::String::TrimCopy(text);
             if (!text.empty() && text.front() == ':') {
-                text = Util::TrimCopy(text.substr(1));
+                text = QBX::String::TrimCopy(text.substr(1));
             }
             return text;
         }
@@ -293,7 +293,7 @@ namespace QBC {
                 return FormatPolicy::Enabled;
             }
 
-            payload = Util::ToUpper(payload);
+            payload = QBX::String::ToUpper(payload);
             if (payload == "OFF" || payload == "NONE" || payload == "DISABLE" || payload == "DISABLED") {
                 return FormatPolicy::Disabled;
             }
@@ -311,7 +311,7 @@ namespace QBC {
                         raw = raw.substr(1, raw.size() - 2);
                     }
                 }
-                includeName = Util::TrimCopy(raw);
+                includeName = QBX::String::TrimCopy(raw);
             }
             if (includeName.empty()) {
                 return std::filesystem::path();
@@ -379,7 +379,7 @@ namespace QBC {
         }
 
         std::filesystem::path ResolveUseLibraryPath(const std::string &libraryName, const std::string &fromFile) const {
-            const std::string cleanName = Util::TrimCopy(libraryName);
+            const std::string cleanName = QBX::String::TrimCopy(libraryName);
             if (cleanName.empty()) {
                 return std::filesystem::path();
             }
@@ -414,12 +414,12 @@ namespace QBC {
                 return false;
             }
 
-            payload = Util::TrimCopy(payload.substr(nextPos));
+            payload = QBX::String::TrimCopy(payload.substr(nextPos));
             if (payload.empty() || payload.front() != ',') {
                 errAt("invalid $EMBED syntax; expected $EMBED:'file','handle'");
                 return false;
             }
-            payload = Util::TrimCopy(payload.substr(1));
+            payload = QBX::String::TrimCopy(payload.substr(1));
 
             std::string handle;
             nextPos = 0;
@@ -428,19 +428,19 @@ namespace QBC {
                 return false;
             }
 
-            if (handle.empty() || !Util::IsAlphabetic(handle.front())) {
+            if (handle.empty() || !QBX::String::IsAlphabetic(handle.front())) {
                 errAt("$EMBED handle must start with a letter");
                 return false;
             }
             for (char ch : handle) {
-                if (!Util::IsAlphanumeric(ch)) {
+                if (!QBX::String::IsAlphanumeric(ch)) {
                     errAt("$EMBED handle must contain only letters and digits");
                     return false;
                 }
             }
 
             for (const EmbeddedAsset &asset : metadata.embeddedAssets) {
-                if (Util::ToUpper(asset.handle) == Util::ToUpper(handle)) {
+                if (QBX::String::ToUpper(asset.handle) == QBX::String::ToUpper(handle)) {
                     errAt("duplicate $EMBED handle: " + handle);
                     return false;
                 }
@@ -481,8 +481,8 @@ namespace QBC {
                 return false;
             }
 
-            std::string key = Util::ToUpper(Util::TrimCopy(payload.substr(0, eqPos)));
-            std::string valueText = Util::TrimCopy(payload.substr(eqPos + 1));
+            std::string key = QBX::String::ToUpper(QBX::String::TrimCopy(payload.substr(0, eqPos)));
+            std::string valueText = QBX::String::TrimCopy(payload.substr(eqPos + 1));
             bool numeric = false;
             std::string value;
             if (!valueText.empty() && (valueText.front() == '\'' || valueText.front() == '"')) {
@@ -587,12 +587,12 @@ namespace QBC {
         }
 
         std::string ExtractMetaContent(std::string_view lineText) const {
-            const std::string trimmed = Util::TrimCopy(lineText);
+            const std::string trimmed = QBX::String::TrimCopy(lineText);
             if (trimmed.empty()) {
                 return "";
             }
             if (trimmed.front() == '$') {
-                return Util::TrimCopy(trimmed.substr(1));
+                return QBX::String::TrimCopy(trimmed.substr(1));
             }
 
             // Legacy metacommands are traditionally commented. QBX64 extends
@@ -600,22 +600,23 @@ namespace QBC {
             // form for the legacy subset: INCLUDE, INCLUDEONCE, STATIC,
             // DYNAMIC, and FORMAT.
             auto maybeLegacyMeta = [&](std::string_view s) -> std::string {
-                std::string rest = Util::TrimCopy(s);
+                std::string rest = QBX::String::TrimCopy(s);
                 if (rest.empty() || rest.front() != '$') {
                     return "";
                 }
-                std::string meta = Util::TrimCopy(rest.substr(1));
-                std::string metaUpper = Util::ToUpper(meta);
-                if (Util::BeginsWith(metaUpper, "INCLUDE") || metaUpper == "STATIC" || metaUpper == "DYNAMIC" || metaUpper == "FORMAT" ||
-                    Util::BeginsWith(metaUpper, "FORMAT:") || Util::BeginsWith(metaUpper, "EMBED") || Util::BeginsWith(metaUpper, "EXEICON") ||
-                    Util::BeginsWith(metaUpper, "USELIBRARY") || Util::BeginsWith(metaUpper, "VERSIONINFO")) {
+                std::string meta = QBX::String::TrimCopy(rest.substr(1));
+                std::string metaUpper = QBX::String::ToUpper(meta);
+                if (QBX::String::BeginsWith(metaUpper, "INCLUDE") || metaUpper == "STATIC" || metaUpper == "DYNAMIC" || metaUpper == "FORMAT" ||
+                    QBX::String::BeginsWith(metaUpper, "FORMAT:") || QBX::String::BeginsWith(metaUpper, "EMBED") ||
+                    QBX::String::BeginsWith(metaUpper, "EXEICON") || QBX::String::BeginsWith(metaUpper, "USELIBRARY") ||
+                    QBX::String::BeginsWith(metaUpper, "VERSIONINFO")) {
                     return meta;
                 }
                 return "";
             };
 
-            std::string upper = Util::ToUpper(trimmed);
-            if (Util::BeginsWith(upper, "REM")) {
+            std::string upper = QBX::String::ToUpper(trimmed);
+            if (QBX::String::BeginsWith(upper, "REM")) {
                 return maybeLegacyMeta(trimmed.substr(3));
             }
             if (trimmed.front() == '\'') {
@@ -625,7 +626,7 @@ namespace QBC {
         }
 
         int32_t EvalAtom(std::string_view atom) const {
-            std::string token = Util::ToUpper(Util::TrimCopy(atom));
+            std::string token = QBX::String::ToUpper(QBX::String::TrimCopy(atom));
             if (token.empty()) {
                 return 0;
             }
@@ -636,7 +637,7 @@ namespace QBC {
                 return 0;
             }
             int32_t parsed = 0;
-            if (Util::ParseInt32(token, parsed)) {
+            if (QBX::String::ParseInt32(token, parsed)) {
                 return parsed;
             }
             auto it = defines.find(token);
@@ -647,16 +648,16 @@ namespace QBC {
         }
 
         bool EvalCondition(std::string expr) const {
-            std::string cond = Util::ToUpper(Util::TrimCopy(expr));
+            std::string cond = QBX::String::ToUpper(QBX::String::TrimCopy(expr));
             if (cond.empty()) {
                 return false;
             }
 
             if (EndsWithThen(cond)) {
-                cond = Util::TrimCopy(cond.substr(0, cond.size() - 4));
+                cond = QBX::String::TrimCopy(cond.substr(0, cond.size() - 4));
             }
 
-            if (Util::BeginsWith(cond, "NOT ")) {
+            if (QBX::String::BeginsWith(cond, "NOT ")) {
                 return EvalAtom(cond.substr(4)) == 0;
             }
 
@@ -700,7 +701,7 @@ namespace QBC {
         }
 
         void SetDefine(std::string name, int32_t value) {
-            defines[Util::ToUpper(Util::TrimCopy(name))] = value;
+            defines[QBX::String::ToUpper(QBX::String::TrimCopy(name))] = value;
         }
 
         void SetConsoleMode(int32_t mode) {
@@ -715,13 +716,13 @@ namespace QBC {
         }
 
         bool ApplyLineSideEffects(const std::string &line) {
-            const std::string trimmed = Util::TrimCopy(line);
-            const std::string upper = Util::ToUpper(trimmed);
+            const std::string trimmed = QBX::String::TrimCopy(line);
+            const std::string upper = QBX::String::ToUpper(trimmed);
 
             if (trimmed.empty()) {
                 return false;
             }
-            if (trimmed.front() == '\'' || Util::BeginsWith(upper, "REM")) {
+            if (trimmed.front() == '\'' || QBX::String::BeginsWith(upper, "REM")) {
                 return true;
             }
 
@@ -744,10 +745,10 @@ namespace QBC {
         void HandleMetaCommand(std::string meta, const std::string &filename, int32_t lineNo, std::ostringstream &out) {
             auto errAt = [&](const std::string &msg) { sink.Error(msg, SourceLocation{filename, lineNo, 1}); };
 
-            const std::string trimmedMeta = Util::TrimCopy(meta);
-            const std::string upperMeta = Util::ToUpper(trimmedMeta);
+            const std::string trimmedMeta = QBX::String::TrimCopy(meta);
+            const std::string upperMeta = QBX::String::ToUpper(trimmedMeta);
 
-            if (Util::BeginsWith(upperMeta, "IF ")) {
+            if (QBX::String::BeginsWith(upperMeta, "IF ")) {
                 const bool parentActive = CurrentBranchActive();
                 auto pushRecoveryFrame = [&]() {
                     IfFrame recovery;
@@ -786,7 +787,7 @@ namespace QBC {
                 return;
             }
 
-            if (Util::BeginsWith(upperMeta, "ELSEIF ")) {
+            if (QBX::String::BeginsWith(upperMeta, "ELSEIF ")) {
                 if (ifStack.size() <= 1) {
                     errAt("$ELSEIF without matching $IF");
                     return;
@@ -849,21 +850,21 @@ namespace QBC {
                 return;
             }
 
-            if (Util::BeginsWith(upperMeta, "LET ")) {
-                const std::string expr = Util::TrimCopy(trimmedMeta.substr(3));
+            if (QBX::String::BeginsWith(upperMeta, "LET ")) {
+                const std::string expr = QBX::String::TrimCopy(trimmedMeta.substr(3));
                 const size_t eqPos = expr.find('=');
                 if (eqPos == std::string::npos) {
                     errAt("invalid $LET syntax; expected $LET name = value");
                     return;
                 }
-                const std::string name = Util::ToUpper(Util::TrimCopy(expr.substr(0, eqPos)));
-                const std::string valueText = Util::TrimCopy(expr.substr(eqPos + 1));
+                const std::string name = QBX::String::ToUpper(QBX::String::TrimCopy(expr.substr(0, eqPos)));
+                const std::string valueText = QBX::String::TrimCopy(expr.substr(eqPos + 1));
                 if (!IsValidDefineName(name)) {
                     errAt("invalid $LET symbol name");
                     return;
                 }
                 int32_t value = 0;
-                if (!Util::ParseInt32(valueText, value)) {
+                if (!QBX::String::ParseInt32(valueText, value)) {
                     errAt("$LET value must be an integer");
                     return;
                 }
@@ -871,10 +872,10 @@ namespace QBC {
                 return;
             }
 
-            if (upperMeta == "ERROR" || Util::BeginsWith(upperMeta, "ERROR:") || Util::BeginsWith(upperMeta, "ERROR ")) {
-                std::string message = Util::TrimCopy(trimmedMeta.substr(5));
+            if (upperMeta == "ERROR" || QBX::String::BeginsWith(upperMeta, "ERROR:") || QBX::String::BeginsWith(upperMeta, "ERROR ")) {
+                std::string message = QBX::String::TrimCopy(trimmedMeta.substr(5));
                 if (!message.empty() && message.front() == ':') {
-                    message = Util::TrimCopy(message.substr(1));
+                    message = QBX::String::TrimCopy(message.substr(1));
                 }
                 if (message.empty()) {
                     message = "$ERROR triggered";
@@ -893,7 +894,7 @@ namespace QBC {
                 metadata.arrayModeChanges.emplace_back(SourceLocation{filename, lineNo, 1}, true);
                 return;
             }
-            if (upperMeta == "FORMAT" || Util::BeginsWith(upperMeta, "FORMAT:")) {
+            if (upperMeta == "FORMAT" || QBX::String::BeginsWith(upperMeta, "FORMAT:")) {
                 metadata.formatPolicy = ParseFormatPolicy(upperMeta);
                 return;
             }
@@ -963,24 +964,24 @@ namespace QBC {
                 return;
             }
 
-            if (Util::BeginsWith(upperMeta, "INCLUDE") && !Util::BeginsWith(upperMeta, "INCLUDEONCE")) {
-                const std::string includeArg = Util::TrimCopy(trimmedMeta.substr(7));
+            if (QBX::String::BeginsWith(upperMeta, "INCLUDE") && !QBX::String::BeginsWith(upperMeta, "INCLUDEONCE")) {
+                const std::string includeArg = QBX::String::TrimCopy(trimmedMeta.substr(7));
                 const std::filesystem::path includePath = ResolveIncludePath(includeArg, filename);
                 IncludeResolvedFile(includePath, filename, lineNo, out);
                 out << '\x01' << lineNo << ' ' << '"' << filename << '"' << '\n';
                 return;
             }
 
-            if (upperMeta == "COLOR" || Util::BeginsWith(upperMeta, "COLOR:")) {
-                std::string colorMode = Util::TrimCopy(trimmedMeta.substr(5));
+            if (upperMeta == "COLOR" || QBX::String::BeginsWith(upperMeta, "COLOR:")) {
+                std::string colorMode = QBX::String::TrimCopy(trimmedMeta.substr(5));
                 if (!colorMode.empty() && colorMode.front() == ':') {
-                    colorMode = Util::TrimCopy(colorMode.substr(1));
+                    colorMode = QBX::String::TrimCopy(colorMode.substr(1));
                 }
                 if (colorMode.empty()) {
                     return;
                 }
 
-                const std::string upperMode = Util::ToUpper(colorMode);
+                const std::string upperMode = QBX::String::ToUpper(colorMode);
                 if (upperMode == "0" || upperMode == "32") {
                     const std::filesystem::path colorFile = ResolveWorkspaceRelativePath(
                         upperMode == "0" ? std::filesystem::path("inc/internal/color0.bi") : std::filesystem::path("inc/internal/color32.bi"), filename);
@@ -994,12 +995,12 @@ namespace QBC {
                 return;
             }
 
-            if (Util::BeginsWith(upperMeta, "EMBED")) {
+            if (QBX::String::BeginsWith(upperMeta, "EMBED")) {
                 RegisterEmbeddedAsset(trimmedMeta, filename, lineNo);
                 return;
             }
 
-            if (Util::BeginsWith(upperMeta, "EXEICON")) {
+            if (QBX::String::BeginsWith(upperMeta, "EXEICON")) {
                 RegisterExeIcon(trimmedMeta, filename, lineNo);
                 return;
             }
@@ -1009,7 +1010,7 @@ namespace QBC {
                 return;
             }
 
-            if (Util::BeginsWith(upperMeta, "USELIBRARY")) {
+            if (QBX::String::BeginsWith(upperMeta, "USELIBRARY")) {
                 std::string libraryName = StripOptionalColon(trimmedMeta.substr(10));
                 std::string parsedLibrary;
                 size_t nextPos = 0;
@@ -1028,12 +1029,12 @@ namespace QBC {
                 return;
             }
 
-            if (Util::BeginsWith(upperMeta, "VERSIONINFO")) {
+            if (QBX::String::BeginsWith(upperMeta, "VERSIONINFO")) {
                 RegisterVersionInfo(trimmedMeta, filename, lineNo);
                 return;
             }
 
-            if (upperMeta == "INCLUDEONCE" || Util::BeginsWith(upperMeta, "INCLUDE")) {
+            if (upperMeta == "INCLUDEONCE" || QBX::String::BeginsWith(upperMeta, "INCLUDE")) {
                 return;
             }
 

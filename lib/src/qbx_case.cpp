@@ -1,22 +1,16 @@
 #include "qbx_string.hpp"
 
-#include <algorithm>
-#include <cctype>
 #include <string>
 #include <string_view>
 
 namespace QBX {
 
     DString DString::UCase(std::string_view s) {
-        std::string data(s);
-        std::transform(data.begin(), data.end(), data.begin(), [](unsigned char c) { return (unsigned char)std::toupper(c); });
-        return DString(data);
+        return DString(QBX::String::ToUpper(s));
     }
 
     DString DString::LCase(std::string_view s) {
-        std::string data(s);
-        std::transform(data.begin(), data.end(), data.begin(), [](unsigned char c) { return (unsigned char)std::tolower(c); });
-        return DString(data);
+        return DString(QBX::String::ToLower(s));
     }
 
 } // namespace QBX
