@@ -4,7 +4,7 @@
 #pragma once
 
 #include "diagnostics.hpp"
-#include "lexer.hpp"
+#include "keywords.hpp"
 #include "util.hpp"
 #include <algorithm>
 #include <array>

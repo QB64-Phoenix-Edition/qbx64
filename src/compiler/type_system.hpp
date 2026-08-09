@@ -14,7 +14,7 @@
 //    full backing record; callers rarely need the full record.
 
 #include "ast.hpp"
-#include "lexer.hpp"
+#include "keywords.hpp"
 #include <array>
 #include <cstdint>
 #include <memory>

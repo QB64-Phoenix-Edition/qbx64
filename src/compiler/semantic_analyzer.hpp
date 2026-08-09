@@ -26,7 +26,7 @@
 #include "ast.hpp"
 #include "builtin_constants.hpp"
 #include "diagnostics.hpp"
-#include "lexer.hpp"
+#include "keywords.hpp"
 #include "symbol_table.hpp"
 #include "type_system.hpp"
 #include <algorithm>

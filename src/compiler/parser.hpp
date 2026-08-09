@@ -448,7 +448,7 @@ namespace QBC {
             return ParseOpaqueStmt("MID$");
         case TokenKind::KwExtPutImage:
             return ParseKeywordCallStmt(KeywordName(TokenKind::KwExtPutImage));
-        case TokenKind::KwExtReserved: {
+        case TokenKind::KwExtBuiltin: {
             std::string upper = QBX::String::ToUpper(Peek().text);
             if (upper == "TIMER") {
                 return ParseTimer();
@@ -480,7 +480,7 @@ namespace QBC {
         (void)isRedim;
         DimDecl decl;
         Token nameTok = Peek();
-        if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent || nameTok.kind == TokenKind::KwExtReserved) {
+        if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent || nameTok.kind == TokenKind::KwExtBuiltin) {
             decl.name = Advance().text;
         } else {
             sink.Error("expected variable name in DIM/REDIM", nameTok.location);
@@ -546,7 +546,7 @@ namespace QBC {
                 while (Check(TokenKind::Dot)) {
                     Advance(); // consume '.'
                     Token memberTok = Peek();
-                    if (memberTok.kind != TokenKind::Identifier && memberTok.kind != TokenKind::FunctionIdent && memberTok.kind != TokenKind::KwExtReserved) {
+                    if (memberTok.kind != TokenKind::Identifier && memberTok.kind != TokenKind::FunctionIdent && memberTok.kind != TokenKind::KwExtBuiltin) {
                         sink.Error("expected member name after '.' in REDIM", memberTok.location);
                         return decl;
                     }
@@ -663,7 +663,7 @@ namespace QBC {
         if (isRedim) {
             if (Match(TokenKind::KwExtPreserve)) {
                 stmt->isPreserve = true;
-            } else if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent) || Check(TokenKind::KwExtReserved)) {
+            } else if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent) || Check(TokenKind::KwExtBuiltin)) {
                 std::string upper = QBX::String::ToUpper(Peek().text);
                 if (upper == KeywordName(TokenKind::KwExtPreserve) || upper == "PRESERVE") {
                     Advance();
@@ -711,7 +711,7 @@ namespace QBC {
         Token start = Advance();
 
         bool isBase = false;
-        if (Check(TokenKind::KwExtReserved) || Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+        if (Check(TokenKind::KwExtBuiltin) || Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
             std::string setting = QBX::String::ToUpper(Advance().text);
             isBase = (setting == "BASE");
         } else {
@@ -1296,7 +1296,7 @@ namespace QBC {
         Advance(); // consume DEF
 
         Token next = Peek();
-        if (next.kind == TokenKind::KwExtReserved) {
+        if (next.kind == TokenKind::KwExtBuiltin) {
             std::string upper = QBX::String::ToUpper(next.text);
             if (upper == "SEG") {
                 return ParseDefSeg();
@@ -1391,7 +1391,7 @@ namespace QBC {
     inline StmtPtr Parser::ParseDeclare() {
         Token start = Advance();
         auto isIdentText = [&](std::string_view expectedUpper) -> bool {
-            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtReserved))
+            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtBuiltin))
                 return false;
             std::string upper = QBX::String::ToUpper(Peek().text);
             return upper == expectedUpper;
@@ -1550,7 +1550,7 @@ namespace QBC {
         stmt->location = start.location;
 
         Token nameTok = Peek();
-        if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent || nameTok.kind == TokenKind::KwExtReserved) {
+        if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent || nameTok.kind == TokenKind::KwExtBuiltin) {
             stmt->name = Advance().text;
         } else {
             sink.Error("expected TYPE name", nameTok.location);
@@ -1603,7 +1603,7 @@ namespace QBC {
             if (Match(TokenKind::KwAs)) {
                 std::optional<TypeRef> sharedType = ParseTypeRef();
                 do {
-                    if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtReserved) && !Check(TokenKind::KwWidth)) {
+                    if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtBuiltin) && !Check(TokenKind::KwWidth)) {
                         sink.Error("expected TYPE field name after AS type", Peek().location);
                         break;
                     }
@@ -1622,7 +1622,7 @@ namespace QBC {
                 continue;
             }
 
-            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtReserved) && !Check(TokenKind::KwWidth)) {
+            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtBuiltin) && !Check(TokenKind::KwWidth)) {
                 sink.Error("expected TYPE field name", Peek().location);
                 SyncToNextStatement();
                 continue;
@@ -1849,7 +1849,7 @@ namespace QBC {
         stmt->location = start.location;
 
         auto matchLenKeyword = [this]() {
-            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtReserved)) {
+            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtBuiltin)) {
                 return false;
             }
             std::string upper = QBX::String::ToUpper(Peek().text);
@@ -1879,7 +1879,7 @@ namespace QBC {
         stmt->fileName = ParseExpr();
 
         if (Match(TokenKind::KwFor)) {
-            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent) || Check(TokenKind::KwExtReserved) || Check(TokenKind::KwInput)) {
+            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent) || Check(TokenKind::KwExtBuiltin) || Check(TokenKind::KwInput)) {
                 stmt->mode = Advance().text;
             }
         }
@@ -2131,7 +2131,7 @@ namespace QBC {
         // inside the same SUB/FUNCTION. The handler is automatically restored on procedure exit.
         // Use 2-token lookahead so that a variable named _LOCAL in ON expr GOTO is not misidentified.
         bool consumedLocal = false;
-        if ((Check(TokenKind::KwExtReserved) || Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent))) {
+        if ((Check(TokenKind::KwExtBuiltin) || Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent))) {
             std::string maybeLocal = QBX::String::ToUpper(Peek().text);
             if (maybeLocal == "_LOCAL") {
                 Token ahead = Peek2();
@@ -2516,7 +2516,7 @@ namespace QBC {
 
         do {
             Token nameTok = Peek();
-            if (nameTok.kind != TokenKind::Identifier && nameTok.kind != TokenKind::FunctionIdent && nameTok.kind != TokenKind::KwExtReserved) {
+            if (nameTok.kind != TokenKind::Identifier && nameTok.kind != TokenKind::FunctionIdent && nameTok.kind != TokenKind::KwExtBuiltin) {
                 sink.Error("expected array name in ERASE", nameTok.location);
                 break;
             }
@@ -2761,7 +2761,7 @@ namespace QBC {
             stmt->mode = TimerStmt::Mode::On;
         } else if (Match(TokenKind::KwStop)) {
             stmt->mode = TimerStmt::Mode::Stop;
-        } else if (Check(TokenKind::KwExtReserved)) {
+        } else if (Check(TokenKind::KwExtBuiltin)) {
             std::string upper = QBX::String::ToUpper(Peek().text);
             if (upper == "OFF") {
                 Advance();
@@ -3125,7 +3125,7 @@ namespace QBC {
         stmt->name = KeywordName(TokenKind::KwShell);
 
         // Optional modifiers: _DONTWAIT and _HIDE may appear in either order.
-        while (Check(TokenKind::KwExtReserved) || Check(TokenKind::Identifier)) {
+        while (Check(TokenKind::KwExtBuiltin) || Check(TokenKind::Identifier)) {
             std::string upper = QBX::String::ToUpper(Peek().text);
             if (upper == "_DONTWAIT") {
                 stmt->flags |= 0x01;
@@ -3317,7 +3317,7 @@ namespace QBC {
 
                         Token memberTok = Peek();
                         if (memberTok.kind == TokenKind::Identifier || memberTok.kind == TokenKind::FunctionIdent ||
-                            memberTok.kind == TokenKind::KwExtReserved) {
+                            memberTok.kind == TokenKind::KwExtBuiltin) {
                             Advance();
                         } else {
                             sink.Error("expected member name after '.'", memberTok.location);
@@ -3395,7 +3395,7 @@ namespace QBC {
             return e;
         }
         // _CAST(type, expression) — explicit type cast.
-        if (t.kind == TokenKind::KwExtReserved) {
+        if (t.kind == TokenKind::KwExtBuiltin) {
             std::string upper = QBX::String::ToUpper(t.text);
             if (upper == "_CAST") {
                 Advance(); // consume _CAST
@@ -3552,7 +3552,7 @@ namespace QBC {
     }
 
     inline bool Parser::IsNameToken(const Token &token) const {
-        if (token.kind == TokenKind::Identifier || token.kind == TokenKind::FunctionIdent || token.kind == TokenKind::KwExtReserved) {
+        if (token.kind == TokenKind::Identifier || token.kind == TokenKind::FunctionIdent || token.kind == TokenKind::KwExtBuiltin) {
             return true;
         }
         if (!token.IsKeyword()) {

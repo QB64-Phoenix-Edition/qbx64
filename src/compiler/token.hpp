@@ -208,7 +208,8 @@ namespace QBC {
         KwExtInflate,     // _INFLATE$
         KwExtBase64Enc,   // _BASE64ENCODE$
         KwExtBase64Dec,   // _BASE64DECODE$
-        KwExtReserved,    // catch-all for reserved/highlighter keywords not yet semantically specialized
+        KwExtBuiltin,     // catch-all for known QBX64 builtin function/variable names
+        KwExtReserved,    // placeholder for reserved words that are not user identifiers
 
         // ── Metacommand tokens (preprocessor directives) ──────────────────────
         MetaIf,            // $IF
@@ -602,6 +603,8 @@ namespace QBC {
             return "KwExtBase64Enc";
         case TokenKind::KwExtBase64Dec:
             return "KwExtBase64Dec";
+        case TokenKind::KwExtBuiltin:
+            return "KwExtBuiltin";
         case TokenKind::KwExtReserved:
             return "KwExtReserved";
         case TokenKind::MetaIf:
