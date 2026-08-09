@@ -30,7 +30,7 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[$SCREENSHOW]] (metacommand) {{Text|displays the program window after it was hidden.}}
 * [[$STATIC]] (metacommand) {{Text|used at the start of a program to set all program arrays as unchangeable in size using [[DIM]].}}
 * [[$UNSTABLE]] (metacommand) {{Text|will enable the use of features that have not yet been made a permanent part of the language.}}
-* [[$USELIBRARY]] (metacommand) {{Text|is used to easily include a library from our ''[https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack?tab%3Dreadme-ov-file#readme QB64-PE Libraries Pack]'' add-on.}}
+* [[$USELIBRARY]] (metacommand) {{Text|is used to easily include a library add-on.}}
 * [[$VERSIONINFO]] (metacommand) {{Text|adds metadata to Windows only binaries for identification purposes across the OS.}}
 * [[_ACCEPTFILEDROP]] (statement) {{Text|turns a program window into a valid drop destination for dragging files from Windows Explorer.}}
 * [[_ACOS]] (function) {{Text|arccosine function returns the angle in radians based on an input [[COS]]ine value range from -1 to 1.}}
