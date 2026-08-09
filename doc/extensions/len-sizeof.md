@@ -13,14 +13,13 @@ In QB64-PE, `LEN` behaves as follows:
 - `LEN(array(index))` returns the byte size of one array element.
 - `LEN(UDT_Name)` and `LEN(UDT_Name.field)` return the byte size of the UDT type or field.
 
-The following forms are rejected by QB64-PE and are also rejected by QBX64:
+The following form is rejected by QB64-PE and is also rejected by QBX64:
 
 - `LEN(STRING)` — a variable-length string has no fixed size.
-- `LEN(STRING * n)` — a fixed string type specifier is not a value to measure.
 
 ## QBX64-extended syntax
 
-QBX64 allows `LEN` to take a type name directly:
+QBX64 allows `LEN` to take a type name directly, including fixed-length string type specifiers:
 
 ```vb
 PRINT LEN(LONG)                 ' 4
@@ -33,6 +32,7 @@ PRINT LEN(_OFFSET)              ' 8
 PRINT LEN(_MEM)                 ' size of _MEM block descriptor
 PRINT LEN(_BIT * 7)             ' 1 (7 bits rounded up to bytes)
 PRINT LEN(_UNSIGNED _BIT * 9)   ' 2
+PRINT LEN(STRING * 10)          ' 10 (fixed-length string type specifier)
 
 TYPE MyType
     a AS INTEGER
@@ -65,7 +65,8 @@ PRINT LEN(u.b)      ' 4
 
 ## Notes
 
-- `LEN(STRING)` and `LEN(STRING * n)` produce a compile-time error because a string type specifier has no single fixed size. Use a string variable or field to obtain a length.
+- `LEN(STRING)` (with no length) produces a compile-time error because a variable-length string has no fixed size. Use a string variable or field to obtain a length.
+- `LEN(STRING * n)` is allowed and returns `n` bytes, since the fixed length is known at compile time.
 - `_UNSIGNED` without a following type is rejected inside `LEN`.
 - UDT member queries support single and nested static members (`LEN(Type.Level1.Level2.Field)`), but array element size queries (`LEN(Type.Arr(1).Field)`) are not supported as static type queries.
 
@@ -75,6 +76,6 @@ PRINT LEN(u.b)      ' 4
 - `src/compiler/semantic_analyzer.hpp` (`AnalyzeCall` `BuiltinId::Len`, `TryResolveLenMemberType`)
 - `src/compiler/code_generator.hpp` (`BasicTypeSizeExpr`)
 - `tests/compile_tests/basic/len_extension.bas`
+- `tests/compile_tests/basic/len_fixed_string_type.bas`
 - `tests/compile_tests/basic/len_string_type_rejected.bas`
-- `tests/compile_tests/basic/len_fixed_string_type_rejected.bas`
 - `tests/compile_tests/basic/len_type_size_bytes.bas`

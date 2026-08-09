@@ -2175,10 +2175,16 @@ namespace QBC {
                     // LEN(TypeName) — sizeof-style type size (including compound types
                     // such as _UNSIGNED LONG, _BIT * 7, and UDT names).
                     if (auto *typeLit = dynamic_cast<TypeLiteralExpr *>(call.args[0].get())) {
-                        if (typeLit->typeValue.kind == TypeRef::Kind::String || typeLit->typeValue.kind == TypeRef::Kind::FixedString) {
+                        if (typeLit->typeValue.kind == TypeRef::Kind::String) {
                             sink.Error("LEN cannot be used with a STRING type specifier", typeLit->location);
                         } else if (typeLit->typeValue.kind == TypeRef::Kind::Unknown) {
                             sink.Error("Unknown type in LEN", typeLit->location);
+                        } else if (typeLit->typeValue.kind == TypeRef::Kind::FixedString) {
+                            int64_t resolvedLength = 0;
+                            if (ResolveFixedLength(typeLit->typeValue, typeLit->location, resolvedLength)) {
+                                typeLit->typeValue.fixedLength = static_cast<uint32_t>(resolvedLength);
+                                typeLit->typeValue.fixedLengthName.clear();
+                            }
                         } else if (!typeLit->typeValue.fixedLengthName.empty() &&
                                    (typeLit->typeValue.kind == TypeRef::Kind::Bit || typeLit->typeValue.kind == TypeRef::Kind::UnsignedBit)) {
                             int64_t resolvedLength = 0;
