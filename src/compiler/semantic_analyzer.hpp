@@ -787,6 +787,11 @@ namespace QBC {
 
         std::shared_ptr<TypeRef> type = cst.value->type ? cst.value->type : BuiltinType::Single();
 
+        if (type->kind == TypeRef::Kind::Offset || type->kind == TypeRef::Kind::UnsignedOffset) {
+            sink.Error("CONST does not support _OFFSET values", cst.location);
+            return;
+        }
+
         auto hasExplicitTypeSuffix = [](std::string_view name) { return HasTypeSuffix(name); };
 
         auto isStringMismatch = [](const ConstValue &value, const TypeRef &targetType) { return targetType.IsString() != value.isString; };
