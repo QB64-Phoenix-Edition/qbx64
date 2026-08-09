@@ -79,6 +79,7 @@ namespace QBC {
         bool localErrGuardEmittedInProc = false;
         int32_t localErrGuardCounter = 0; // unique suffix for guard variable names
         std::string sourcePath;
+        std::string currentDispatchFn; // per-function error dispatch function name
         // FOR-loop generation index (reset per procedure for two-pass temp matching)
         int32_t forLoopGenIndex = 0;
 
@@ -107,8 +108,9 @@ namespace QBC {
         void IndexProcedures(const TranslationUnit &tu);
         void EmitMainWrapper();
         void EmitEpilogue();
-        void EmitRuntimeErrorDispatch(int32_t stmtId, const SourceLocation &loc);
         void EmitResumeDispatch(int32_t maxStmtId);
+        [[nodiscard]] std::string DispatchFunctionName(std::string_view mangledProcName) const;
+        void EmitErrorDispatchFunction(std::string_view mangledProcName);
         int32_t EnsureErrorHandlerId(std::string_view label);
         void CollectErrorHandlerIds(const TranslationUnit &tu);
         void CollectErrorHandlerIdsFromStmt(const Stmt &stmt);
@@ -401,6 +403,7 @@ namespace QBC {
 
     inline void CodeGenerator::EmitPreamble(const TranslationUnit &tu) {
         EmitLine("#include \"qbx.hpp\"");
+        EmitLine("#include \"qbx_codegen_macros.hpp\"");
         EmitLine("#include <array>");
         EmitLine("#include <cstddef>");
         EmitLine("#include <filesystem>");
@@ -1086,26 +1089,18 @@ namespace QBC {
     }
 
     inline void CodeGenerator::EmitMainWrapper() {
+        EmitErrorDispatchFunction("main");
+        currentDispatchFn = DispatchFunctionName("main");
         EmitLine("void qbx_main() {");
         ++indentLevel;
         stmtIdCounter = 0;
-        EmitLine("int32_t __qbc_resume_stmt = 0;");
-        EmitLine("int32_t __qbc_resume_retry_stmt = 0;");
-        EmitLine("int32_t __qbc_resume_next_stmt = 0;");
-        EmitLine("QBX::Console::Initialize(static_cast<int32_t>(" + std::to_string(opts.metadata ? opts.metadata->consoleMode : 0) + "));");
-        if (opts.metadata && opts.metadata->consoleMode == 1) {
-            if (opts.metadata->screenHidden) {
-                EmitLine("QBX::Graphics::SetInitiallyHidden(true);");
-                EmitLine("QBX::Graphics::SetSuppressAutoCreate(true);");
-            } else {
-                EmitLine("QBX::Graphics::SetInitiallyHidden(true);");
-                EmitLine("QBX::Graphics::EnsureInit();");
-            }
-        }
+        EmitLine("QBC_RESUME_VARS();");
+        EmitLine("QBC_MAIN_INIT(" + std::to_string(opts.metadata ? opts.metadata->consoleMode : 0) + ", " +
+                 (opts.metadata && opts.metadata->screenHidden ? "true" : "false") + ");");
     }
 
     inline void CodeGenerator::EmitEpilogue() {
-        EmitLine("__qbc_stmt_" + std::to_string(stmtIdCounter + 1) + ": ;");
+        EmitLine("QBC_STMT_LABEL(" + std::to_string(stmtIdCounter + 1) + ");");
         EmitLine("return;");
         EmitResumeDispatch(stmtIdCounter + 1);
         --indentLevel;
@@ -1120,61 +1115,65 @@ namespace QBC {
             for (int32_t i = 1; i <= maxStmtId; ++i) {
                 EmitLine("case " + std::to_string(i) + ": goto __qbc_stmt_" + std::to_string(i) + ";");
             }
-            EmitLine("default: QBX::Error::AbortUnhandled();");
-        }
-        EmitLine("}");
-    }
-
-    inline void CodeGenerator::EmitRuntimeErrorDispatch(int32_t stmtId, const SourceLocation &loc) {
-        std::string includedFile = loc.file.empty() ? sourcePath : loc.file;
-        std::string mainFile = sourcePath;
-        int32_t sourceLine = loc.line > 0 ? loc.line : 0;
-        EmitLine("if (QBX::Error::IsPending()) {");
-        {
-            IndentGuard guard(*this);
-            EmitLine("QBX::Error::SetLineInfo(" + std::to_string(sourceLine) + ", \"" + EscapeCppStringLiteral(includedFile) + "\", \"" +
-                     EscapeCppStringLiteral(mainFile) + "\");");
-            EmitLine("if (QBX::Error::GetGotoLine() == 0) { QBX::Error::AbortUnhandled(); }");
-            EmitLine("QBX::Error::SetHandling(true);");
-            EmitLine("QBX::Error::SetErr(static_cast<QBX::Error::Code>(QBX::Error::ConsumePending()));");
-            EmitLine("__qbc_resume_retry_stmt = " + std::to_string(stmtId) + ";");
-            EmitLine("__qbc_resume_next_stmt = " + std::to_string(stmtId + 1) + ";");
-            EmitLine("if (QBX::Error::GetGotoLine() == -1) {");
-            {
-                IndentGuard guard2(*this);
-                EmitLine("QBX::Error::SetHandling(false);");
-                EmitLine("QBX::Error::SetErr(QBX::Error::Code::NoError);");
-                EmitLine("if (__qbc_resume_next_stmt != 0) { __qbc_resume_stmt = __qbc_resume_next_stmt; goto __qbc_resume_dispatch; }");
-                EmitLine("QBX::Error::AbortUnhandled();");
-            }
-            EmitLine("}");
-
+            // Label-based handlers without a generated thunk resume via a negative
+            // handler-ID sentinel produced by the per-function dispatch function.
             std::vector<std::pair<int32_t, std::string>> handlers;
             handlers.reserve(errorHandlerIds.size());
             for (const auto &entry : errorHandlerIds) {
                 handlers.push_back(std::make_pair(entry.second, entry.first));
             }
             std::sort(handlers.begin(), handlers.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
-
             for (const auto &entry : handlers) {
-                EmitLine("if (QBX::Error::GetGotoLine() == " + std::to_string(entry.first) + ") {");
-                {
-                    IndentGuard guard2(*this);
-                    if (errorHandlerBlocks.find(entry.first) != errorHandlerBlocks.end()) {
-                        EmitLine("int32_t __qbc_resume_action = __qbc_error_handler_" + std::to_string(entry.first) + "();");
-                        EmitLine("if (__qbc_resume_action == 1) { QBX::Error::SetHandling(false); QBX::Error::SetErr(QBX::Error::Code::NoError); if "
-                                 "(__qbc_resume_next_stmt != 0) { __qbc_resume_stmt = __qbc_resume_next_stmt; goto __qbc_resume_dispatch; } }");
-                        EmitLine("if (__qbc_resume_action == 2) { QBX::Error::SetHandling(false); QBX::Error::SetErr(QBX::Error::Code::NoError); if "
-                                 "(__qbc_resume_retry_stmt != 0) { __qbc_resume_stmt = __qbc_resume_retry_stmt; goto __qbc_resume_dispatch; } }");
-                        EmitLine("QBX::Error::AbortUnhandled();");
-                    } else {
-                        EmitLine("goto " + MangleLabel(entry.second) + ";");
-                    }
+                if (errorHandlerBlocks.find(entry.first) != errorHandlerBlocks.end()) {
+                    continue;
                 }
-                EmitLine("}");
+                EmitLine("case -" + std::to_string(entry.first) + ": goto " + MangleLabel(entry.second) + ";");
             }
+            EmitLine("default: QBX::Error::AbortUnhandled();");
+        }
+        EmitLine("}");
+    }
 
-            EmitLine("QBX::Error::AbortUnhandled();");
+    inline std::string CodeGenerator::DispatchFunctionName(std::string_view mangledProcName) const {
+        return "__qbc_dispatch_" + std::string(mangledProcName);
+    }
+
+    inline void CodeGenerator::EmitErrorDispatchFunction(std::string_view mangledProcName) {
+        EmitLine("static void " + DispatchFunctionName(mangledProcName) + "(int32_t &resumeStmt, int32_t &retryStmt, int32_t &nextStmt) {");
+        {
+            IndentGuard guard(*this);
+            if (errorHandlerIds.empty()) {
+                EmitLine("(void)resumeStmt;");
+                EmitLine("(void)retryStmt;");
+                EmitLine("(void)nextStmt;");
+            } else {
+                std::vector<std::pair<int32_t, std::string>> handlers;
+                handlers.reserve(errorHandlerIds.size());
+                for (const auto &entry : errorHandlerIds) {
+                    handlers.push_back(std::make_pair(entry.second, entry.first));
+                }
+                std::sort(handlers.begin(), handlers.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+
+                for (const auto &entry : handlers) {
+                    EmitLine("if (QBX::Error::GetGotoLine() == " + std::to_string(entry.first) + ") {");
+                    {
+                        IndentGuard guard2(*this);
+                        if (errorHandlerBlocks.find(entry.first) != errorHandlerBlocks.end()) {
+                            EmitLine("int32_t __qbc_resume_action = __qbc_error_handler_" + std::to_string(entry.first) + "();");
+                            EmitLine("if (__qbc_resume_action == 1) { QBX::Error::SetHandling(false); QBX::Error::SetErr(QBX::Error::Code::NoError); if "
+                                     "(nextStmt != 0) { resumeStmt = nextStmt; return; } }");
+                            EmitLine("if (__qbc_resume_action == 2) { QBX::Error::SetHandling(false); QBX::Error::SetErr(QBX::Error::Code::NoError); if "
+                                     "(retryStmt != 0) { resumeStmt = retryStmt; return; } }");
+                            EmitLine("QBX::Error::AbortUnhandled();");
+                        } else {
+                            EmitLine("resumeStmt = -" + std::to_string(entry.first) + "; return;");
+                        }
+                    }
+                    EmitLine("}");
+                }
+
+                EmitLine("QBX::Error::AbortUnhandled();");
+            }
         }
         EmitLine("}");
     }
@@ -1449,7 +1448,7 @@ namespace QBC {
         if (!inErrorHandlerThunk && !isCompileTimeOnly && !dynamic_cast<const BlockStmt *>(&stmt) && !dynamic_cast<const SubDefStmt *>(&stmt) &&
             !dynamic_cast<const FunctionDefStmt *>(&stmt) && !dynamic_cast<const LabelStmt *>(&stmt)) {
             stmtId = ++stmtIdCounter;
-            EmitLine("__qbc_stmt_" + std::to_string(stmtId) + ": ;");
+            EmitLine("QBC_STMT_LABEL(" + std::to_string(stmtId) + ");");
         }
 
         // FOR loop: temporaries already emitted at function scope (two-pass).
@@ -1609,7 +1608,10 @@ namespace QBC {
 
         if (!inErrorHandlerThunk && stmtId != 0 && !dynamic_cast<const OnErrorStmt *>(&stmt) && !dynamic_cast<const ResumeStmt *>(&stmt) &&
             !dynamic_cast<const ForStmt *>(&stmt)) {
-            EmitRuntimeErrorDispatch(stmtId, stmt.location);
+            std::string includedFile = stmt.location.file.empty() ? sourcePath : stmt.location.file;
+            int32_t sourceLine = stmt.location.line > 0 ? stmt.location.line : 0;
+            EmitLine("QBC_ERROR_CHECK(" + std::to_string(stmtId) + ", " + std::to_string(sourceLine) + ", \"" + EscapeCppStringLiteral(includedFile) +
+                     "\", \"" + EscapeCppStringLiteral(sourcePath) + "\", " + currentDispatchFn + ");");
         }
     }
 
@@ -2265,13 +2267,13 @@ namespace QBC {
             signature << MangleVar(param.name, paramType);
         }
 
+        EmitErrorDispatchFunction(subName);
+        currentDispatchFn = DispatchFunctionName(subName);
         EmitLine("void " + subName + "(" + signature.str() + ") {");
         ++indentLevel;
         stmtIdCounter = 0;
         localErrGuardEmittedInProc = false;
-        EmitLine("int32_t __qbc_resume_stmt = 0;");
-        EmitLine("int32_t __qbc_resume_retry_stmt = 0;");
-        EmitLine("int32_t __qbc_resume_next_stmt = 0;");
+        EmitLine("QBC_RESUME_VARS();");
         if (ProcBodyHasLocalError(sub.body.get())) {
             EmitLine("QBX::LocalErrorScope __qbc_local_err_guard_" + std::to_string(++localErrGuardCounter) + "{};");
             localErrGuardEmittedInProc = true;
@@ -2339,7 +2341,7 @@ namespace QBC {
                 GenStmt(*sub.body);
             }
         }
-        EmitLine("__qbc_stmt_" + std::to_string(stmtIdCounter + 1) + ": ;");
+        EmitLine("QBC_STMT_LABEL(" + std::to_string(stmtIdCounter + 1) + ");");
         EmitLine("return;");
         EmitResumeDispatch(stmtIdCounter + 1);
         constInlineScopes.pop_back();
@@ -2374,13 +2376,13 @@ namespace QBC {
         // Disable UBSan indirect-goto static analysis for generated functions
         // Our error recovery uses indirect goto which triggers false positives
         // when labels are inside nested control flow blocks
+        EmitErrorDispatchFunction(funcName);
+        currentDispatchFn = DispatchFunctionName(funcName);
         EmitLine(returnType + (func.returnByRef ? " &" : " ") + funcName + "(" + signature.str() + ") {");
         ++indentLevel;
         stmtIdCounter = 0;
         localErrGuardEmittedInProc = false;
-        EmitLine("int32_t __qbc_resume_stmt = 0;");
-        EmitLine("int32_t __qbc_resume_retry_stmt = 0;");
-        EmitLine("int32_t __qbc_resume_next_stmt = 0;");
+        EmitLine("QBC_RESUME_VARS();");
         if (ProcBodyHasLocalError(func.body.get())) {
             EmitLine("QBX::LocalErrorScope __qbc_local_err_guard_" + std::to_string(++localErrGuardCounter) + "{};");
             localErrGuardEmittedInProc = true;
@@ -2456,7 +2458,7 @@ namespace QBC {
                 GenStmt(*func.body);
             }
         }
-        EmitLine("__qbc_stmt_" + std::to_string(stmtIdCounter + 1) + ": ;");
+        EmitLine("QBC_STMT_LABEL(" + std::to_string(stmtIdCounter + 1) + ");");
         constInlineScopes.pop_back();
         EmitLine("return " + resultVar + ";");
         EmitResumeDispatch(stmtIdCounter + 1);
