@@ -36,7 +36,7 @@ A `CONST` parameter cannot be used in any context that would modify it:
 - A `CONST` array parameter cannot be `REDIM`ed or `ERASE`d.
 - A `CONST` array parameter cannot be passed to a non-`CONST` `BYREF` array parameter.
 
-A `CONST` scalar parameter (or any other `CONST` scalar expression) may be passed to a non-`CONST` `BYREF` scalar parameter. The compiler emits a temporary copy, so the original `CONST` value is protected. This matches the existing QB64-PE behavior for passing literals and expressions to non-`CONST` `BYREF` scalars.
+A `CONST` scalar argument (a `CONST` parameter, a `CONST` variable, a literal, or any scalar expression) may be passed to a non-`CONST` `BYREF` scalar parameter. The compiler emits a temporary copy, so the original `CONST` value is protected. This matches the existing QB64-PE behavior for passing literals and expressions to non-`CONST` `BYREF` scalars.
 
 ## Examples
 
@@ -65,6 +65,20 @@ SUB Proxy (CONST BYREF p AS INTEGER)
 END SUB
 
 Proxy 10            ' prints inside: 11, then after: 10
+```
+
+### Passing a `CONST` variable to a non-`CONST` `BYREF` scalar
+
+```vb
+CONST x% = 5
+
+SUB Mutate (BYREF y%)
+    y% = y% + 1
+    PRINT "inside:"; y%
+END SUB
+
+Mutate x%
+PRINT "after:"; x%   ' still 5; a temporary copy was passed
 ```
 
 ### Read-only array parameter

@@ -42,8 +42,8 @@ SUB | FUNCTION | DEF FN name ([CONST] [BYVAL | BYREF] param [AS type] [= default
 A `CONST` parameter (or any element/member of a `CONST` array/UDT parameter) cannot be used in a way that would modify it:
 
 - It cannot appear on the left-hand side of an assignment.
+- It can be passed to a non-`CONST` `BYREF` *scalar* parameter; the compiler emits a temporary copy, so the original `CONST` value cannot be modified. This applies to any `CONST` scalar argument, including a `CONST` parameter, a `CONST` variable, or a literal/expression, and matches the existing QB64-PE behavior for passing literals and expressions to non-`CONST` `BYREF` scalars.
 - It cannot be passed to a non-`CONST` `BYREF` array parameter (a deep copy would be required).
-- It can be passed to a non-`CONST` `BYREF` *scalar* parameter; the compiler emits a temporary copy, so the original `CONST` value cannot be modified. This matches the QB64-PE behavior for passing literal/expression values to non-`CONST` `BYREF` scalars.
 - It cannot be used as the target of `INPUT`/`READ`.
 - It cannot be used in `SWAP`.
 - It cannot be used as the control variable of a `FOR` loop.
@@ -142,6 +142,20 @@ END SUB
 Proxy 10            ' prints inside: 11, then after: 10
 ```
 
+### A `CONST` variable passed to a non-`CONST` `BYREF` scalar
+
+```vb
+CONST x% = 5
+
+SUB Mutate (BYREF y%)
+    y% = y% + 1
+    PRINT "inside:"; y%
+END SUB
+
+Mutate x%
+PRINT "after:"; x%   ' still 5; a temporary copy was passed
+```
+
 ### `CONST` array parameter
 
 ```vb
@@ -181,7 +195,7 @@ END FUNCTION
 - `BYREF` arguments that are not plain, type-matching lvalues are passed through a temporary copy. The compiler warns for literals, expressions, default values, and type mismatches, but not for an intentionally parenthesized lvalue.
 - Array parameters use empty parentheses `()` and cannot have default values.
 - `CONST` parameters may not be assigned, `INPUT`/`READ`, `SWAP`ed, `REDIM`ed, `ERASE`d, or used as a `FOR` loop control variable.
-- A `CONST` array parameter may not be passed to a non-`CONST` `BYREF` array parameter. A `CONST` scalar parameter (or other `CONST` scalar expression) may be passed to a non-`CONST` `BYREF` scalar parameter; the compiler emits a temporary copy.
+- A `CONST` array parameter may not be passed to a non-`CONST` `BYREF` array parameter. A `CONST` scalar argument (a `CONST` parameter, a `CONST` variable, a literal, or any scalar expression) may be passed to a non-`CONST` `BYREF` scalar parameter; the compiler emits a temporary copy.
 
 ## Related Files / Tests
 
