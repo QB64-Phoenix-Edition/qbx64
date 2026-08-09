@@ -3068,6 +3068,19 @@ namespace QBC {
                 return v.isUnsigned ? static_cast<int64_t>(v.uintValue) : v.intValue;
             };
 
+            auto toBool = [](const ConstValue &v) -> bool {
+                if (v.isString) {
+                    return !v.stringValue.empty();
+                }
+                if (v.isFloat) {
+                    return v.floatValue != 0.0L;
+                }
+                if (v.isUnsigned) {
+                    return v.uintValue != 0ULL;
+                }
+                return v.intValue != 0;
+            };
+
             auto asUint = [](const ConstValue &v) -> uint64_t {
                 if (v.isFloat) {
                     return static_cast<uint64_t>(v.floatValue);
@@ -3291,7 +3304,7 @@ namespace QBC {
                 }
                 return true;
             case TokenKind::KwExtAndAlso:
-                out.intValue = QBX::OpAndAlso(asInt(lhs), asInt(rhs));
+                out.intValue = QBX::ToQBBool(toBool(lhs) && toBool(rhs));
                 return true;
             case TokenKind::KwOr:
                 if (lhs.isUnsigned || rhs.isUnsigned) {
@@ -3303,7 +3316,7 @@ namespace QBC {
                 }
                 return true;
             case TokenKind::KwExtOrElse:
-                out.intValue = QBX::OpOrElse(asInt(lhs), asInt(rhs));
+                out.intValue = QBX::ToQBBool(toBool(lhs) || toBool(rhs));
                 return true;
             case TokenKind::KwXor:
                 if (lhs.isUnsigned || rhs.isUnsigned) {

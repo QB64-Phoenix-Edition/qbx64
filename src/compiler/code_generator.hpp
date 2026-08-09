@@ -4824,12 +4824,16 @@ namespace QBC {
             default:
                 break;
             }
-            return "QBX::" + opName + "(static_cast<" + bitType + ">(" + lhs + "), static_cast<" + bitType + ">(" + rhs + "))";
+            // Wrap in a lambda to force left-to-right evaluation of lhs and rhs.
+            return "[&]() { auto __lhs = static_cast<" + bitType + ">(" + lhs + "); auto __rhs = static_cast<" + bitType + ">(" + rhs +
+                   "); return QBX::" + opName + "(__lhs, __rhs); }()";
         }
         case TokenKind::KwExtAndAlso:
-            return "QBX::OpAndAlso(" + lhs + ", " + rhs + ")";
+            // Short-circuit: only evaluate rhs if lhs is true.
+            return "QBX::ToQBBool(QBX::ToQBBool(" + lhs + ") && QBX::ToQBBool(" + rhs + "))";
         case TokenKind::KwExtOrElse:
-            return "QBX::OpOrElse(" + lhs + ", " + rhs + ")";
+            // Short-circuit: only evaluate rhs if lhs is false.
+            return "QBX::ToQBBool(QBX::ToQBBool(" + lhs + ") || QBX::ToQBBool(" + rhs + "))";
         default:
             return "(" + lhs + " + " + rhs + ")";
         }

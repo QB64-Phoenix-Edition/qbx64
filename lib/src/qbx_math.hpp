@@ -94,30 +94,6 @@ namespace QBX {
         return QBX::ToQBBool(!value);
     }
 
-    template <typename L, typename R>
-    requires std::is_arithmetic_v<L> && std::is_arithmetic_v<R>
-    static constexpr QBBool OpAndAlso(L lhs, R rhs) noexcept {
-        return QBX::ToQBBool(lhs && rhs);
-    }
-
-    template <typename L, typename R>
-    requires std::is_arithmetic_v<L> && std::is_arithmetic_v<R>
-    static constexpr QBBool OpOrElse(L lhs, R rhs) noexcept {
-        return QBX::ToQBBool(lhs || rhs);
-    }
-
-    template <typename T>
-    requires std::is_arithmetic_v<T>
-    static constexpr T OpAndAlso(T lhs, T rhs) noexcept {
-        return QBX::ToQBBool(lhs && rhs);
-    }
-
-    template <typename T>
-    requires std::is_arithmetic_v<T>
-    static constexpr T OpOrElse(T lhs, T rhs) noexcept {
-        return QBX::ToQBBool(lhs || rhs);
-    }
-
     template <typename T>
     requires std::is_arithmetic_v<T>
     static inline int64_t QbInt(T value) noexcept {

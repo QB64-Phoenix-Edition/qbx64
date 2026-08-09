@@ -539,8 +539,10 @@ namespace QBC {
     }
 
     inline std::shared_ptr<TypeRef> TypeSystem::BinaryResultType(const TypeRef &left, TokenKind op, const TypeRef &right) const {
-        // Relational operators produce a QB boolean (LONG, stored as int32_t by ToQBBool).
-        if (op == TokenKind::Eq || op == TokenKind::NotEq || op == TokenKind::Lt || op == TokenKind::LtEq || op == TokenKind::Gt || op == TokenKind::GtEq) {
+        // Relational operators and short-circuit logical operators produce a QB boolean
+        // (LONG, stored as int32_t by ToQBBool).
+        if (op == TokenKind::Eq || op == TokenKind::NotEq || op == TokenKind::Lt || op == TokenKind::LtEq || op == TokenKind::Gt || op == TokenKind::GtEq ||
+            op == TokenKind::KwExtAndAlso || op == TokenKind::KwExtOrElse) {
             if (left.IsString() && right.IsString()) {
                 return BuiltinType::Long();
             }

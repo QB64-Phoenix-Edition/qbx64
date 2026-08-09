@@ -8,9 +8,9 @@
 // Design notes:
 //  - Driven by the Lexer pull interface; the parser owns one Lexer instance.
 //  - No boost::spirit, no yacc/bison. All grammar rules are plain C++ methods.
-//  - Precedence climbing is used for expression parsing, modelled on the QB64
-//    operator table (same as BASIC: exponent > unary > mul > add > relational
-//    > NOT > AND/OR/XOR/EQV/IMP).
+//  - Precedence climbing is used for expression parsing, modelled on the QB64-PE
+//    isoperator() table in og/qb64pe/source/qb64pe.bas (from tightest to loosest:
+//    ^, * /, \, MOD, + -, comparisons, AND, OR, XOR, EQV, IMP, _ANDALSO, _ORELSE).
 //  - Error recovery: the parser skips to the next Newline on a syntax error
 //    so that diagnostics are collected for the whole file in one pass.
 //  - The parser produces a TranslationUnit (AST root) which is then handed to
@@ -27,6 +27,24 @@
 #include <vector>
 
 namespace QBC {
+
+    // Operator precedence levels mirror og/qb64pe/source/qb64pe.bas isoperator().
+    // Higher numeric values bind tighter.
+    enum class Precedence : int {
+        OrElse = 1,  // _ORELSE
+        AndAlso = 2, // _ANDALSO
+        Imp = 3,
+        Eqv = 4,
+        Xor = 5,
+        Or = 6,
+        And = 7,
+        Relational = 10, // =, <>, <, >, <=, >=
+        Additive = 11,   // +, -
+        Mod = 12,
+        IntegerDivide = 13,
+        Multiplicative = 14, // *, /
+        Power = 16,          // ^ (right-associative)
+    };
 
     class Parser {
       public:
@@ -3228,7 +3246,11 @@ namespace QBC {
             if (prec < minPrec)
                 break;
             Advance();
-            ExprPtr right = ParseExprPrec(prec + 1);
+            int nextMinPrec = prec + 1;
+            if (op.kind == TokenKind::Caret) {
+                nextMinPrec = prec; // ^ is right-associative in QB64-PE.
+            }
+            ExprPtr right = ParseExprPrec(nextMinPrec);
             auto bin = std::make_unique<BinaryExpr>();
             bin->location = op.location;
             bin->op = op.kind;
@@ -3664,30 +3686,38 @@ namespace QBC {
     inline int Parser::OperatorPrecedence(TokenKind op) const {
         switch (op) {
         case TokenKind::Caret:
-            return 7;
+            return static_cast<int>(Precedence::Power);
         case TokenKind::Star:
         case TokenKind::Slash:
+            return static_cast<int>(Precedence::Multiplicative);
         case TokenKind::Backslash:
+            return static_cast<int>(Precedence::IntegerDivide);
         case TokenKind::KwMod:
-            return 6;
+            return static_cast<int>(Precedence::Mod);
         case TokenKind::Plus:
         case TokenKind::Minus:
-            return 5;
+            return static_cast<int>(Precedence::Additive);
         case TokenKind::Eq:
         case TokenKind::NotEq:
         case TokenKind::Lt:
         case TokenKind::LtEq:
         case TokenKind::Gt:
         case TokenKind::GtEq:
-            return 4;
+            return static_cast<int>(Precedence::Relational);
         case TokenKind::KwAnd:
+            return static_cast<int>(Precedence::And);
         case TokenKind::KwOr:
+            return static_cast<int>(Precedence::Or);
         case TokenKind::KwXor:
+            return static_cast<int>(Precedence::Xor);
         case TokenKind::KwEqv:
+            return static_cast<int>(Precedence::Eqv);
         case TokenKind::KwImp:
+            return static_cast<int>(Precedence::Imp);
         case TokenKind::KwExtAndAlso:
+            return static_cast<int>(Precedence::AndAlso);
         case TokenKind::KwExtOrElse:
-            return 3;
+            return static_cast<int>(Precedence::OrElse);
         default:
             return 0;
         }
