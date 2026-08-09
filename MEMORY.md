@@ -10,8 +10,9 @@ Last updated: 2026-08-21 (LEN sizeof extension)
 - Extended QBX64 to support `LEN` with type names directly:
   - Numeric type specifiers: `LEN(LONG)`, `LEN(_UNSIGNED LONG)`, `LEN(_INTEGER64)`, etc.
   - `_BIT` bit-width specifiers: `LEN(_BIT * 7)`, `LEN(_UNSIGNED _BIT * 9)`.
+  - Fixed-length string type specifiers: `LEN(STRING * n)`.
   - UDT type and member size queries: `LEN(MyType)`, `LEN(MyType.Field)`.
-- `LEN(STRING)` and `LEN(STRING * n)` are rejected at compile time, matching the QBX64/QB64-PE rule that string type specifiers have no fixed length.
+- `LEN(STRING)` (with no length) is rejected at compile time; `LEN(STRING * n)` returns `n`.
 - Added parser `ParseLenArgs`, semantic helper `TryResolveLenMemberType`, and codegen `BasicTypeSizeExpr` updates for `_BIT` sizes.
 - Added `tests/compile_tests/basic/len_extension.bas` plus two error tests.
 - Documented the extension in `doc/extensions/len-sizeof.md`.
