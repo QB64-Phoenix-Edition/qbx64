@@ -596,7 +596,7 @@ namespace QBC {
             if (decl.type.kind == TypeRef::Kind::Unknown) {
                 type = ResolveDefaultType(decl.name);
             } else if (decl.type.kind == TypeRef::Kind::UserType) {
-                if (decl.type.userTypeName == "ANY") {
+                if (decl.type.userTypeName == KeywordName(TokenKind::KwAny)) {
                     type = types.Intern(decl.type);
                 } else if (const UserTypeInfo *userType = types.FindUserType(decl.type.userTypeName)) {
                     (void)userType;
@@ -1459,7 +1459,8 @@ namespace QBC {
             if (field.type.kind == TypeRef::Kind::Unknown) {
                 sink.Error("TYPE field missing type", td.location);
             }
-            if (field.type.kind == TypeRef::Kind::UserType && field.type.userTypeName != "ANY" && !types.FindUserType(field.type.userTypeName)) {
+            if (field.type.kind == TypeRef::Kind::UserType && field.type.userTypeName != KeywordName(TokenKind::KwAny) &&
+                !types.FindUserType(field.type.userTypeName)) {
                 sink.Error("Undefined type", td.location);
             }
             // Apply OPTION BASE to TYPE field array dimensions with implicit lower bound.
@@ -2119,14 +2120,14 @@ namespace QBC {
             return;
         }
 
-        if (upper == "_OFFSET" && call.args.size() == 1) {
+        if (upper == KeywordName(TokenKind::KwExtOffset) && call.args.size() == 1) {
             AnalyzeExpr(*call.args[0]);
             call.type = BuiltinType::MakeBuiltin(TypeRef::Kind::UnsignedInteger64);
             return;
         }
 
         // _MEM(expr) — create a mem block descriptor for a variable/array
-        if (upper == "_MEM" && call.args.size() == 1) {
+        if (upper == KeywordName(TokenKind::KwExtMem) && call.args.size() == 1) {
             AnalyzeExpr(*call.args[0]);
             call.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Mem);
             return;
@@ -2183,7 +2184,7 @@ namespace QBC {
             call.type = BuiltinType::String();
             return;
         }
-        if (upper == "EOF" || upper == "LOF" || upper == "LOC" || upper == "LINE") {
+        if (upper == "EOF" || upper == "LOF" || upper == "LOC" || upper == KeywordName(TokenKind::KwLine)) {
             for (ExprPtr &arg : call.args) {
                 if (arg) {
                     AnalyzeExpr(*arg);
@@ -2192,8 +2193,8 @@ namespace QBC {
             call.type = BuiltinType::Long();
             return;
         }
-        if (upper == "_NEWIMAGE" || upper == "_DEST" || upper == "_SOURCE" || upper == "_FREEIMAGE" || upper == "SCREEN" || upper == "_OPENHOST" ||
-            upper == "_OPENCLIENT") {
+        if (upper == KeywordName(TokenKind::KwExtNewImage) || upper == KeywordName(TokenKind::KwExtDest) || upper == KeywordName(TokenKind::KwExtSource) ||
+            upper == KeywordName(TokenKind::KwExtFreeImage) || upper == KeywordName(TokenKind::KwScreen) || upper == "_OPENHOST" || upper == "_OPENCLIENT") {
             call.type = BuiltinType::Long();
             return;
         }
@@ -2319,10 +2320,10 @@ namespace QBC {
     inline std::shared_ptr<TypeRef> SemanticAnalyzer::ResolveIntrinsicCallType(std::string_view upper) const {
         if (upper == "CHR$" || upper == "CHR" || upper == "LEFT$" || upper == "LEFT" || upper == "RIGHT$" || upper == "RIGHT" || upper == "SPACE$" ||
             upper == "SPACE" || upper == "STR$" || upper == "STR" || upper == "UCASE$" || upper == "UCASE" || upper == "LCASE$" || upper == "LCASE" ||
-            upper == "_TRIM$" || upper == "_TRIM" || upper == "TRIM$" || upper == "TRIM" || upper == "STRING$" || upper == "STRING" || upper == "HEX$" ||
-            upper == "HEX" || upper == "_BIN$" || upper == "BIN$" || upper == "INPUT$" || upper == "INPUT" || upper == "MID$" || upper == "MID" ||
-            upper == "LTRIM$" || upper == "RTRIM$" || upper == "COMMAND$" || upper == "COMMAND" || upper == "ENVIRON$" || upper == "_EMBEDDED$" ||
-            upper == "_READFILE" || upper == "_FILES" || upper == "_FILES$" || upper == "_INCLERRORFILE$" || upper == "_ERRORFILE$" ||
+            upper == "_TRIM$" || upper == "_TRIM" || upper == "TRIM$" || upper == "TRIM" || upper == "STRING$" || upper == KeywordName(TokenKind::KwString) ||
+            upper == "HEX$" || upper == "HEX" || upper == "_BIN$" || upper == "BIN$" || upper == "INPUT$" || upper == KeywordName(TokenKind::KwInput) ||
+            upper == "MID$" || upper == "MID" || upper == "LTRIM$" || upper == "RTRIM$" || upper == "COMMAND$" || upper == "COMMAND" || upper == "ENVIRON$" ||
+            upper == "_EMBEDDED$" || upper == "_READFILE" || upper == "_FILES" || upper == "_FILES$" || upper == "_INCLERRORFILE$" || upper == "_ERRORFILE$" ||
             upper == "_ERRORMESSAGE$" || upper == "_ERROR$" || upper == "MKI$" || upper == "MKL$" || upper == "MKS$" || upper == "MKD$" || upper == "MKSMBF$" ||
             upper == "MKDMBF$") {
             return BuiltinType::String();
@@ -2343,18 +2344,20 @@ namespace QBC {
         if (upper == "CVD" || upper == "CVDMBF") {
             return BuiltinType::Double();
         }
-        if (upper == "SHELL" || upper == "FREEFILE") {
+        if (upper == KeywordName(TokenKind::KwShell) || upper == "FREEFILE") {
             return BuiltinType::Long();
         }
-        if (upper == "EOF" || upper == "LOF" || upper == "LOC" || upper == "_FILEEXISTS" || upper == "_DIREXISTS") {
+        if (upper == "EOF" || upper == "LOF" || upper == "LOC" || upper == KeywordName(TokenKind::KwExtFileExists) ||
+            upper == KeywordName(TokenKind::KwExtDirExists)) {
             return BuiltinType::Integer();
         }
         if (upper == "_RGBA32" || upper == "_HSB32" || upper == "_HSBA32") {
             return BuiltinType::UnsignedLong();
         }
         if (upper == "ASC" || upper == "INSTR" || upper == "INSTR$" || upper == "_RGB" || upper == "_RGBA" || upper == "_RGB32" || upper == "_RGBA32" ||
-            upper == "_NEWIMAGE" || upper == "_DEST" || upper == "_SOURCE" || upper == "_FREEIMAGE" || upper == "SCREEN" || upper == "_OPENHOST" ||
-            upper == "_OPENCLIENT" || upper == "_KEYDOWN" || upper == "_MOUSEBUTTON" || upper == "_MOUSEINPUT" || upper == "_MOUSEWHEEL" ||
+            upper == KeywordName(TokenKind::KwExtNewImage) || upper == KeywordName(TokenKind::KwExtDest) || upper == KeywordName(TokenKind::KwExtSource) ||
+            upper == KeywordName(TokenKind::KwExtFreeImage) || upper == KeywordName(TokenKind::KwScreen) || upper == "_OPENHOST" || upper == "_OPENCLIENT" ||
+            upper == KeywordName(TokenKind::KwExtKeyDown) || upper == "_MOUSEBUTTON" || upper == "_MOUSEINPUT" || upper == "_MOUSEWHEEL" ||
             upper == "_RESIZE" || upper == "_RESIZEWIDTH" || upper == "_RESIZEHEIGHT" || upper == "CLNG" || upper == "ERR" || upper == "ERL" ||
             upper == "_ERRORLINE" || upper == "_INCLERRORLINE" || upper == "FREEFILE" || upper == "_WIDTH" || upper == "_HEIGHT" || upper == "_PIXELSIZE" ||
             upper == "POINT" || upper == "_RED32" || upper == "_GREEN32" || upper == "_BLUE32" || upper == "_ALPHA32" || upper == "_HUE32" ||
@@ -2391,25 +2394,25 @@ namespace QBC {
         }
 
         TypeRef t;
-        if (upper == "INTEGER") {
+        if (upper == KeywordName(TokenKind::KwInteger)) {
             t.kind = TypeRef::Kind::Integer;
-        } else if (upper == "LONG") {
+        } else if (upper == KeywordName(TokenKind::KwLong)) {
             t.kind = TypeRef::Kind::Long;
-        } else if (upper == "_INTEGER64") {
+        } else if (upper == KeywordName(TokenKind::KwExtInteger64)) {
             t.kind = TypeRef::Kind::Integer64;
-        } else if (upper == "SINGLE") {
+        } else if (upper == KeywordName(TokenKind::KwSingle)) {
             t.kind = TypeRef::Kind::Single;
-        } else if (upper == "DOUBLE") {
+        } else if (upper == KeywordName(TokenKind::KwDouble)) {
             t.kind = TypeRef::Kind::Double;
-        } else if (upper == "_FLOAT") {
+        } else if (upper == KeywordName(TokenKind::KwExtFloat)) {
             t.kind = TypeRef::Kind::Float;
-        } else if (upper == "STRING") {
+        } else if (upper == KeywordName(TokenKind::KwString)) {
             t.kind = TypeRef::Kind::String;
-        } else if (upper == "_BYTE") {
+        } else if (upper == KeywordName(TokenKind::KwExtByte)) {
             t.kind = TypeRef::Kind::Byte;
-        } else if (upper == "_OFFSET") {
+        } else if (upper == KeywordName(TokenKind::KwExtOffset)) {
             t.kind = TypeRef::Kind::Offset;
-        } else if (upper == "_MEM") {
+        } else if (upper == KeywordName(TokenKind::KwExtMem)) {
             t.kind = TypeRef::Kind::Mem;
         } else {
             if (types.FindUserType(token)) {
@@ -2542,7 +2545,7 @@ namespace QBC {
             } else if (upper == "OFFSET") {
                 mem.member = "offset";
                 mem.type = BuiltinType::MakeBuiltin(TypeRef::Kind::UnsignedInteger64);
-            } else if (upper == "TYPE") {
+            } else if (upper == KeywordName(TokenKind::KwType)) {
                 mem.member = "type";
                 mem.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Long);
             } else {

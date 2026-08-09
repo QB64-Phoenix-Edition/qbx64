@@ -14,6 +14,7 @@
 //    full backing record; callers rarely need the full record.
 
 #include "ast.hpp"
+#include "lexer.hpp"
 #include <array>
 #include <cstdint>
 #include <memory>
@@ -261,25 +262,25 @@ namespace QBC {
     inline std::string TypeRef::TypeName() const {
         switch (kind) {
         case Kind::Unknown:
-            return "INTEGER";
+            return KeywordName(TokenKind::KwInteger);
         case Kind::Integer:
-            return "INTEGER";
+            return KeywordName(TokenKind::KwInteger);
         case Kind::Long:
-            return "LONG";
+            return KeywordName(TokenKind::KwLong);
         case Kind::Integer64:
-            return "_INTEGER64";
+            return KeywordName(TokenKind::KwExtInteger64);
         case Kind::Single:
-            return "SINGLE";
+            return KeywordName(TokenKind::KwSingle);
         case Kind::Double:
-            return "DOUBLE";
+            return KeywordName(TokenKind::KwDouble);
         case Kind::Float:
-            return "_FLOAT";
+            return KeywordName(TokenKind::KwExtFloat);
         case Kind::String:
-            return "STRING";
+            return KeywordName(TokenKind::KwString);
         case Kind::FixedString:
-            return "STRING";
+            return KeywordName(TokenKind::KwString);
         case Kind::Byte:
-            return "_BYTE";
+            return KeywordName(TokenKind::KwExtByte);
         case Kind::UnsignedByte:
             return "_UNSIGNED _BYTE";
         case Kind::UnsignedInteger:
@@ -289,21 +290,21 @@ namespace QBC {
         case Kind::UnsignedInteger64:
             return "_UNSIGNED _INTEGER64";
         case Kind::Offset:
-            return "_OFFSET";
+            return KeywordName(TokenKind::KwExtOffset);
         case Kind::UnsignedOffset:
             return "_UNSIGNED _OFFSET";
         case Kind::Bit:
-            return "_BIT";
+            return KeywordName(TokenKind::KwExtBit);
         case Kind::UnsignedBit:
             return "_UNSIGNED _BIT";
         case Kind::Mem:
-            return "_MEM";
+            return KeywordName(TokenKind::KwExtMem);
         case Kind::UserType:
             return userTypeName;
         case Kind::Array:
             return "ARRAY";
         }
-        return "INTEGER";
+        return KeywordName(TokenKind::KwInteger);
     }
 
     namespace BuiltinType {

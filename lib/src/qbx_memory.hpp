@@ -1,6 +1,6 @@
 #pragma once
 
-#include "qbx64.hpp"
+#include "qbx.hpp"
 
 namespace QBX {
     namespace Memory {

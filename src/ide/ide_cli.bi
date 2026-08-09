@@ -126,7 +126,7 @@ FUNCTION __CLI_GetProjectRoot$ ()
     DIM i AS LONG
 
     FOR i = 1 TO 10
-        IF _FILEEXISTS(candidate + "lib/src/qbx64.hpp") _ANDALSO _DIREXISTS(candidate + "lib/rtl") _ANDALSO _DIREXISTS(candidate + "inc") THEN
+        IF _FILEEXISTS(candidate + "lib/src/qbx.hpp") _ANDALSO _DIREXISTS(candidate + "lib/rtl") _ANDALSO _DIREXISTS(candidate + "inc") THEN
             __CLI_GetProjectRoot = candidate
             EXIT FUNCTION
         END IF

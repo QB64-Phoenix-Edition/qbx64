@@ -290,7 +290,7 @@ namespace QBC {
         case TokenKind::KwPrint:
             return ParsePrint();
         case TokenKind::KwBeep:
-            return ParseKeywordCallStmt("BEEP");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwBeep));
         case TokenKind::KwExtEcho:
             return ParseEcho();
         case TokenKind::KwInput:
@@ -322,7 +322,7 @@ namespace QBC {
         case TokenKind::KwLine:
             return ParseLine();
         case TokenKind::KwCls:
-            return ParseKeywordCallStmt("CLS");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwCls));
         case TokenKind::KwGoto:
             return ParseGoto();
         case TokenKind::KwOn:
@@ -356,15 +356,15 @@ namespace QBC {
         case TokenKind::KwScreen:
             return ParseScreen();
         case TokenKind::KwSound:
-            return ParseKeywordCallStmt("SOUND");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwSound));
         case TokenKind::KwColor:
             return ParseColor();
         case TokenKind::KwExtDest:
-            return ParseKeywordCallStmt("_DEST");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwExtDest));
         case TokenKind::KwExtSource:
-            return ParseKeywordCallStmt("_SOURCE");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwExtSource));
         case TokenKind::KwExtFreeImage:
-            return ParseKeywordCallStmt("_FREEIMAGE");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwExtFreeImage));
         case TokenKind::KwExtDefine:
             return ParseMetaDefine();
         case TokenKind::KwSystem:
@@ -372,45 +372,45 @@ namespace QBC {
             return ParseSystemLike();
         // ── Simple statement keywords (comma-separated expression args) ──────────
         case TokenKind::KwSleep:
-            return ParseKeywordCallStmt("SLEEP");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwSleep));
         case TokenKind::KwRandomize:
-            return ParseKeywordCallStmt("RANDOMIZE");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwRandomize));
         case TokenKind::KwShell:
             return ParseShell();
         case TokenKind::KwWidth:
-            return ParseKeywordCallStmt("WIDTH");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwWidth));
         case TokenKind::KwPcopy:
-            return ParseKeywordCallStmt("PCOPY");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwPcopy));
         case TokenKind::KwKill:
-            return ParseKeywordCallStmt("KILL");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwKill));
         case TokenKind::KwMkdir:
-            return ParseKeywordCallStmt("MKDIR");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwMkdir));
         case TokenKind::KwRmdir:
-            return ParseKeywordCallStmt("RMDIR");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwRmdir));
         case TokenKind::KwChdir:
-            return ParseKeywordCallStmt("CHDIR");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwChdir));
         case TokenKind::KwPoke:
-            return ParseKeywordCallStmt("POKE");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwPoke));
         case TokenKind::KwOut:
-            return ParseKeywordCallStmt("OUT");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwOut));
         case TokenKind::KwRun:
-            return ParseKeywordCallStmt("RUN");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwRun));
         case TokenKind::KwPlay:
-            return ParseKeywordCallStmt("PLAY");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwPlay));
         case TokenKind::KwWrite:
             return ParseWrite();
         case TokenKind::KwStop:
-            return ParseKeywordCallStmt("STOP");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwStop));
         case TokenKind::KwSeek:
             return ParseSeek();
         case TokenKind::KwLock:
-            return ParseKeywordCallStmt("LOCK");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwLock));
         case TokenKind::KwUnlock:
-            return ParseKeywordCallStmt("UNLOCK");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwUnlock));
         case TokenKind::KwEnviron:
-            return ParseKeywordCallStmt("ENVIRON");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwEnviron));
         case TokenKind::KwField:
-            return ParseKeywordCallStmt("FIELD");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwField));
         // LET is just a syntactic prefix before an assignment.
         case TokenKind::KwLet:
             return ParseLet();
@@ -429,25 +429,25 @@ namespace QBC {
         case TokenKind::KwPreset:
             return ParsePset(true);
         case TokenKind::KwDraw:
-            return ParseOpaqueStmt("DRAW");
+            return ParseOpaqueStmt(KeywordName(TokenKind::KwDraw));
         case TokenKind::KwView:
-            return ParseOpaqueStmt("VIEW");
+            return ParseOpaqueStmt(KeywordName(TokenKind::KwView));
         case TokenKind::KwWindow:
-            return ParseOpaqueStmt("WINDOW");
+            return ParseOpaqueStmt(KeywordName(TokenKind::KwWindow));
         case TokenKind::KwPalette:
-            return ParseOpaqueStmt("PALETTE");
+            return ParseOpaqueStmt(KeywordName(TokenKind::KwPalette));
         case TokenKind::KwPen:
-            return ParseOpaqueStmt("PEN");
+            return ParseOpaqueStmt(KeywordName(TokenKind::KwPen));
         case TokenKind::KwLocate:
-            return ParseKeywordCallStmt("LOCATE");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwLocate));
         case TokenKind::KwLset:
-            return ParseOpaqueStmt("LSET");
+            return ParseOpaqueStmt(KeywordName(TokenKind::KwLset));
         case TokenKind::KwRset:
-            return ParseOpaqueStmt("RSET");
+            return ParseOpaqueStmt(KeywordName(TokenKind::KwRset));
         case TokenKind::KwMid:
             return ParseOpaqueStmt("MID$");
         case TokenKind::KwExtPutImage:
-            return ParseKeywordCallStmt("_PUTIMAGE");
+            return ParseKeywordCallStmt(KeywordName(TokenKind::KwExtPutImage));
         case TokenKind::KwExtReserved: {
             std::string upper = QBX::String::ToUpper(Peek().text);
             if (upper == "TIMER") {
@@ -649,11 +649,11 @@ namespace QBC {
             return false;
         };
         while (parsingModifiers) {
-            if (Match(TokenKind::KwShared) || matchDimModifier("SHARED")) {
+            if (Match(TokenKind::KwShared) || matchDimModifier(KeywordName(TokenKind::KwShared))) {
                 stmtShared = true;
                 continue;
             }
-            if (Match(TokenKind::KwStatic) || matchDimModifier("STATIC")) {
+            if (Match(TokenKind::KwStatic) || matchDimModifier(KeywordName(TokenKind::KwStatic))) {
                 stmtStatic = true;
                 continue;
             }
@@ -665,7 +665,7 @@ namespace QBC {
                 stmt->isPreserve = true;
             } else if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent) || Check(TokenKind::KwExtReserved)) {
                 std::string upper = QBX::String::ToUpper(Peek().text);
-                if (upper == "_PRESERVE" || upper == "PRESERVE") {
+                if (upper == KeywordName(TokenKind::KwExtPreserve) || upper == "PRESERVE") {
                     Advance();
                     stmt->isPreserve = true;
                 } else if (upper == "_RETAIN" || upper == "RETAIN") {
@@ -1177,7 +1177,7 @@ namespace QBC {
             }
             if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
                 std::string upper = QBX::String::ToUpper(Peek().text);
-                if (upper == "STATIC") {
+                if (upper == KeywordName(TokenKind::KwStatic)) {
                     Advance();
                     return true;
                 }
@@ -1259,7 +1259,7 @@ namespace QBC {
             }
             if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
                 std::string upper = QBX::String::ToUpper(Peek().text);
-                if (upper == "STATIC") {
+                if (upper == KeywordName(TokenKind::KwStatic)) {
                     Advance();
                     return true;
                 }
@@ -1421,7 +1421,7 @@ namespace QBC {
 
             bool parsingAttrs = true;
             while (parsingAttrs) {
-                if (Match(TokenKind::KwAlias) || isIdentText("ALIAS")) {
+                if (Match(TokenKind::KwAlias) || isIdentText(KeywordName(TokenKind::KwAlias))) {
                     if (Check(TokenKind::StringLiteral)) {
                         proc->alias = Advance().text;
                     } else if (IsNameToken(Peek())) {
@@ -1775,7 +1775,7 @@ namespace QBC {
         Token start = Advance();
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = start.location;
-        stmt->name = "SEEK";
+        stmt->name = KeywordName(TokenKind::KwSeek);
 
         if (Match(TokenKind::Hash)) {
             stmt->args.push_back(ParseExpr());
@@ -1866,7 +1866,7 @@ namespace QBC {
             }
             if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
                 std::string upper = QBX::String::ToUpper(Peek().text);
-                return upper == "AS";
+                return upper == KeywordName(TokenKind::KwAs);
             }
             return false;
         };
@@ -1891,7 +1891,7 @@ namespace QBC {
         bool hasAs = Match(TokenKind::KwAs);
         if (!hasAs && (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent))) {
             std::string maybeAs = QBX::String::ToUpper(Peek().text);
-            if (maybeAs == "AS") {
+            if (maybeAs == KeywordName(TokenKind::KwAs)) {
                 Advance();
                 hasAs = true;
             }
@@ -1945,7 +1945,7 @@ namespace QBC {
             }
             if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
                 std::string upper = QBX::String::ToUpper(Peek().text);
-                if (upper == "INPUT") {
+                if (upper == KeywordName(TokenKind::KwInput)) {
                     Advance();
                     return true;
                 }
@@ -1990,7 +1990,7 @@ namespace QBC {
 
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = start.location;
-        stmt->name = "LINE";
+        stmt->name = KeywordName(TokenKind::KwLine);
         while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
             stmt->args.push_back(ParseExpr());
             if (!Match(TokenKind::Comma)) {
@@ -2138,7 +2138,7 @@ namespace QBC {
                 bool nextIsError =
                     (ahead.kind == TokenKind::KwError) || ((ahead.kind == TokenKind::Identifier || ahead.kind == TokenKind::FunctionIdent) && [&] {
                         std::string up = QBX::String::ToUpper(ahead.text);
-                        return up == "ERROR";
+                        return up == KeywordName(TokenKind::KwError);
                     }());
                 if (nextIsError) {
                     Advance(); // consume _LOCAL
@@ -2148,7 +2148,7 @@ namespace QBC {
         }
 
         // ON ERROR ... (and ON LOCAL ERROR ...)
-        if (Match(TokenKind::KwError) || matchKeywordToken("ERROR")) {
+        if (Match(TokenKind::KwError) || matchKeywordToken(KeywordName(TokenKind::KwError))) {
             auto stmt = std::make_unique<OnErrorStmt>();
             stmt->location = start.location;
             stmt->isLocal = consumedLocal;
@@ -2192,8 +2192,8 @@ namespace QBC {
                 return stmt;
             }
 
-            if (Match(TokenKind::KwResume) || matchKeywordToken("RESUME")) {
-                if (Match(TokenKind::KwNext) || matchKeywordToken("NEXT")) {
+            if (Match(TokenKind::KwResume) || matchKeywordToken(KeywordName(TokenKind::KwResume))) {
+                if (Match(TokenKind::KwNext) || matchKeywordToken(KeywordName(TokenKind::KwNext))) {
                     stmt->mode = OnErrorStmt::Mode::ResumeNext;
                     return stmt;
                 }
@@ -2376,7 +2376,7 @@ namespace QBC {
             return false;
         };
 
-        if (Match(TokenKind::KwNext) || matchKeywordToken("NEXT")) {
+        if (Match(TokenKind::KwNext) || matchKeywordToken(KeywordName(TokenKind::KwNext))) {
             stmt->resumeNext = true;
             return stmt;
         }
@@ -2828,14 +2828,14 @@ namespace QBC {
             return stmt;
         }
 
-        if (idUpper == "LINE") {
+        if (idUpper == KeywordName(TokenKind::KwLine)) {
             auto matchInputKeyword = [this]() {
                 if (Match(TokenKind::KwInput)) {
                     return true;
                 }
                 if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
                     std::string upper = QBX::String::ToUpper(Peek().text);
-                    if (upper == "INPUT") {
+                    if (upper == KeywordName(TokenKind::KwInput)) {
                         Advance();
                         return true;
                     }
@@ -2862,7 +2862,7 @@ namespace QBC {
             }
         }
 
-        if (idUpper == "CLOSE") {
+        if (idUpper == KeywordName(TokenKind::KwClose)) {
             auto stmt = std::make_unique<CloseStmt>();
             stmt->location = id.location;
 
@@ -2919,7 +2919,7 @@ namespace QBC {
             bool hasAs = Match(TokenKind::KwAs);
             if (!hasAs && (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent))) {
                 std::string maybeAs = QBX::String::ToUpper(Peek().text);
-                if (maybeAs == "AS") {
+                if (maybeAs == KeywordName(TokenKind::KwAs)) {
                     Advance();
                     hasAs = true;
                 }
@@ -3122,7 +3122,7 @@ namespace QBC {
         Token start = Advance(); // consume SHELL
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = start.location;
-        stmt->name = "SHELL";
+        stmt->name = KeywordName(TokenKind::KwShell);
 
         // Optional modifiers: _DONTWAIT and _HIDE may appear in either order.
         while (Check(TokenKind::KwExtReserved) || Check(TokenKind::Identifier)) {
@@ -3149,7 +3149,7 @@ namespace QBC {
         Token start = Advance();
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = start.location;
-        stmt->name = "COLOR";
+        stmt->name = KeywordName(TokenKind::KwColor);
 
         while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
             if (Check(TokenKind::Comma)) {
@@ -3170,7 +3170,7 @@ namespace QBC {
         Token start = Advance();
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = start.location;
-        stmt->name = "SCREEN";
+        stmt->name = KeywordName(TokenKind::KwScreen);
 
         uint32_t position = 0;
         while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && position < 4) {
@@ -3536,7 +3536,7 @@ namespace QBC {
             t.kind = TypeRef::Kind::Mem;
         } else if (Match(TokenKind::KwAny)) {
             t.kind = TypeRef::Kind::UserType;
-            t.userTypeName = "ANY";
+            t.userTypeName = KeywordName(TokenKind::KwAny);
         } else {
             t.kind = TypeRef::Kind::UserType;
             t.userTypeName = k.text;

@@ -396,7 +396,7 @@ namespace QBC {
     }
 
     inline void CodeGenerator::EmitPreamble(const TranslationUnit &tu) {
-        EmitLine("#include \"qbx64.hpp\"");
+        EmitLine("#include \"qbx.hpp\"");
         EmitLine("#include <array>");
         EmitLine("#include <cstddef>");
         EmitLine("#include <filesystem>");
@@ -3213,7 +3213,7 @@ namespace QBC {
                                                                               "CHR$",
                                                                               "SPACE",
                                                                               "SPACE$",
-                                                                              "STRING",
+                                                                              KeywordName(TokenKind::KwString),
                                                                               "STRING$",
                                                                               "STR$",
                                                                               "VAL",
@@ -3254,8 +3254,8 @@ namespace QBC {
                                                                               "_STARTDIR",
                                                                               "_STARTDIR$",
                                                                               "_OS$",
-                                                                              "_FILEEXISTS",
-                                                                              "_DIREXISTS",
+                                                                              KeywordName(TokenKind::KwExtFileExists),
+                                                                              KeywordName(TokenKind::KwExtDirExists),
                                                                               "_FILES",
                                                                               "_FILES$",
                                                                               "_ERRORLINE",
@@ -3270,20 +3270,20 @@ namespace QBC {
                                                                               "_WIDTH",
                                                                               "_HEIGHT",
                                                                               "_PIXELSIZE",
-                                                                              "_NEWIMAGE",
+                                                                              KeywordName(TokenKind::KwExtNewImage),
                                                                               "_LOADIMAGE",
                                                                               "_SNDOPEN",
                                                                               "_MEMIMAGE",
-                                                                              "_DEST",
-                                                                              "_SOURCE",
-                                                                              "_FREEIMAGE",
+                                                                              KeywordName(TokenKind::KwExtDest),
+                                                                              KeywordName(TokenKind::KwExtSource),
+                                                                              KeywordName(TokenKind::KwExtFreeImage),
                                                                               "_RGBA32",
                                                                               "_RED32",
                                                                               "_GREEN32",
                                                                               "_BLUE32",
                                                                               "_ALPHA32",
-                                                                              "_MEM",
-                                                                              "_OFFSET",
+                                                                              KeywordName(TokenKind::KwExtMem),
+                                                                              KeywordName(TokenKind::KwExtOffset),
                                                                               "_IIF",
                                                                               "_EMBEDDED$",
                                                                               "_OPENHOST",
@@ -3308,12 +3308,12 @@ namespace QBC {
                                                                               "_INFLATE$",
                                                                               "_DEFLATE$",
                                                                               "_STRCMP",
-                                                                              "SEEK",
+                                                                              KeywordName(TokenKind::KwSeek),
                                                                               "_MOUSEINPUT",
                                                                               "_MOUSEX",
                                                                               "_MOUSEY",
                                                                               "_MOUSEWHEEL",
-                                                                              "_KEYHIT",
+                                                                              KeywordName(TokenKind::KwExtKeyhit),
                                                                               "_FONTHEIGHT",
                                                                               "_FONTWIDTH",
                                                                               "_RESIZE",
@@ -3693,25 +3693,25 @@ namespace QBC {
     inline void CodeGenerator::GenCallStmt(const CallStmt &call) {
         std::string upper = QBX::String::ToUpper(call.name);
 
-        if (upper == "CLS") {
+        if (upper == KeywordName(TokenKind::KwCls)) {
             EmitLine("QBX::Console::Cls();");
             return;
         }
-        if (upper == "LOCATE") {
+        if (upper == KeywordName(TokenKind::KwLocate)) {
             std::string row = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "0";
             std::string col = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "0";
             std::string cursor = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "-1";
             EmitLine("QBX::Console::Locate(static_cast<int64_t>(" + row + "), static_cast<int64_t>(" + col + "), static_cast<int32_t>(" + cursor + "));");
             return;
         }
-        if (upper == "COLOR") {
+        if (upper == KeywordName(TokenKind::KwColor)) {
             std::string fg = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "-1";
             std::string bg = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "-1";
             std::string border = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "-1";
             EmitLine("QBX::Console::SetColor(static_cast<int32_t>(" + fg + "), static_cast<int32_t>(" + bg + "), static_cast<int32_t>(" + border + "));");
             return;
         }
-        if (upper == "WIDTH") {
+        if (upper == KeywordName(TokenKind::KwWidth)) {
             std::string cols = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "0";
             std::string rows = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "0";
             EmitLine("QBX::Console::Width(static_cast<int64_t>(" + cols + "), static_cast<int64_t>(" + rows + "));");
@@ -3721,22 +3721,22 @@ namespace QBC {
             EmitLine("QBX::Graphics::Present();");
             return;
         }
-        if (upper == "_DEST" && !call.args.empty()) {
+        if (upper == KeywordName(TokenKind::KwExtDest) && !call.args.empty()) {
             std::string arg = GenExpr(*call.args[0]);
             EmitLine("QBX::Graphics::Dest(static_cast<int64_t>(" + arg + "));");
             return;
         }
-        if (upper == "_SOURCE" && !call.args.empty()) {
+        if (upper == KeywordName(TokenKind::KwExtSource) && !call.args.empty()) {
             std::string arg = GenExpr(*call.args[0]);
             EmitLine("QBX::Graphics::Source(static_cast<int64_t>(" + arg + "));");
             return;
         }
-        if (upper == "_FREEIMAGE" && !call.args.empty()) {
+        if (upper == KeywordName(TokenKind::KwExtFreeImage) && !call.args.empty()) {
             std::string arg = GenExpr(*call.args[0]);
             EmitLine("QBX::Graphics::FreeImage(static_cast<int64_t>(" + arg + "));");
             return;
         }
-        if (upper == "_PUTIMAGE") {
+        if (upper == KeywordName(TokenKind::KwExtPutImage)) {
             int32_t srcIdx = 0;
             int32_t dstIdx = 1;
             if (call.args.size() >= 3 && call.args[0] && dynamic_cast<const IntLiteralExpr *>(call.args[0].get())) {
@@ -3790,23 +3790,23 @@ namespace QBC {
             }
             return;
         }
-        if (upper == "_TITLE" && !call.args.empty()) {
+        if (upper == KeywordName(TokenKind::KwExtTitle) && !call.args.empty()) {
             EmitLine("QBX::Graphics::SetTitle(" + GenExpr(*call.args[0]) + ");");
             return;
         }
         if (upper == "_LIMIT" || upper == "_CONSOLE" || upper == "_CONTROLCHR" || upper == "_BLINK" || upper == "_PALETTECOLOR") {
             return;
         }
-        if (upper == "CHDIR" && !call.args.empty()) {
+        if (upper == KeywordName(TokenKind::KwChdir) && !call.args.empty()) {
             EmitLine("{ std::error_code __qbc_ec; std::filesystem::current_path(std::filesystem::path(" + GenExpr(*call.args[0]) + ".Data()), __qbc_ec); }");
             return;
         }
-        if (upper == "MKDIR" && !call.args.empty()) {
+        if (upper == KeywordName(TokenKind::KwMkdir) && !call.args.empty()) {
             EmitLine("{ std::error_code __qbc_ec; std::filesystem::create_directory(std::filesystem::path(" + GenExpr(*call.args[0]) +
                      ".Data()), __qbc_ec); }");
             return;
         }
-        if (upper == "RMDIR" && !call.args.empty()) {
+        if (upper == KeywordName(TokenKind::KwRmdir) && !call.args.empty()) {
             EmitLine("{ std::error_code __qbc_ec; std::filesystem::remove(std::filesystem::path(" + GenExpr(*call.args[0]) + ".Data()), __qbc_ec); }");
             return;
         }
@@ -3815,12 +3815,12 @@ namespace QBC {
                      ".Data()), std::filesystem::path(" + GenExpr(*call.args[1]) + ".Data()), __qbc_ec); }");
             return;
         }
-        if (upper == "KILL" && !call.args.empty()) {
+        if (upper == KeywordName(TokenKind::KwKill) && !call.args.empty()) {
             std::string pathExpr = GenExpr(*call.args[0]);
             EmitLine("QBX::FileSystem::Delete(" + pathExpr + ".Data());");
             return;
         }
-        if (upper == "SHELL") {
+        if (upper == KeywordName(TokenKind::KwShell)) {
             bool wait = (call.flags & 0x01) == 0; // _DONTWAIT clears the wait flag.
             bool hide = (call.flags & 0x02) != 0; // _HIDE sets the hide flag.
             if (call.args.empty()) {
@@ -3833,25 +3833,25 @@ namespace QBC {
             return;
         }
 
-        if (upper == "_DEST") {
+        if (upper == KeywordName(TokenKind::KwExtDest)) {
             if (!call.args.empty()) {
                 EmitLine("QBX::Graphics::Dest(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "));");
             }
             return;
         }
-        if (upper == "_SOURCE") {
+        if (upper == KeywordName(TokenKind::KwExtSource)) {
             if (!call.args.empty()) {
                 EmitLine("QBX::Graphics::Source(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "));");
             }
             return;
         }
-        if (upper == "_FREEIMAGE") {
+        if (upper == KeywordName(TokenKind::KwExtFreeImage)) {
             if (!call.args.empty()) {
                 EmitLine("QBX::Graphics::FreeImage(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "));");
             }
             return;
         }
-        if (upper == "SCREEN") {
+        if (upper == KeywordName(TokenKind::KwScreen)) {
             std::string mode = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "0";
             std::string active = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "0";
             std::string visual = (call.args.size() > 3 && call.args[3]) ? GenExpr(*call.args[3]) : "0";
@@ -3860,13 +3860,13 @@ namespace QBC {
                      "), static_cast<int32_t>(" + passed + "));");
             return;
         }
-        if (upper == "PCOPY" && call.args.size() >= 2) {
+        if (upper == KeywordName(TokenKind::KwPcopy) && call.args.size() >= 2) {
             std::string src = GenExpr(*call.args[0]);
             std::string dst = GenExpr(*call.args[1]);
             EmitLine("QBX::Graphics::PCopy(static_cast<int64_t>(" + src + "), static_cast<int64_t>(" + dst + "));");
             return;
         }
-        if (upper == "ENVIRON" && !call.args.empty()) {
+        if (upper == KeywordName(TokenKind::KwEnviron) && !call.args.empty()) {
             EmitLine("QBX::System::SetEnv(" + GenExpr(*call.args[0]) + ".Data());");
             return;
         }
@@ -4486,7 +4486,7 @@ namespace QBC {
     inline std::string CodeGenerator::GenVariable(const VariableExpr &var) {
         std::string upper = QBX::String::ToUpper(var.name);
 
-        if (upper == "_TRUE" || upper == "ON") {
+        if (upper == "_TRUE" || upper == KeywordName(TokenKind::KwOn)) {
             return "QBX::QBTrue";
         }
         if (upper == "_FALSE" || upper == "OFF") {
@@ -4507,13 +4507,13 @@ namespace QBC {
         if (upper == "_MOUSEWHEEL") {
             return "QBX::Input::MouseWheel()";
         }
-        if (upper == "_KEYHIT") {
+        if (upper == KeywordName(TokenKind::KwExtKeyhit)) {
             return "QBX::Input::KeyHit()";
         }
-        if (upper == "_DEST") {
+        if (upper == KeywordName(TokenKind::KwExtDest)) {
             return "static_cast<int64_t>(QBX::Graphics::GetDest())";
         }
-        if (upper == "_SOURCE") {
+        if (upper == KeywordName(TokenKind::KwExtSource)) {
             return "static_cast<int64_t>(QBX::Graphics::GetSource())";
         }
         if (upper == "_WIDTH") {
@@ -4939,11 +4939,11 @@ namespace QBC {
     inline std::string CodeGenerator::GenCall(const CallExpr &call) {
         std::string upper = QBX::String::ToUpper(call.name);
 
-        if (upper == "_FILEEXISTS" && !call.args.empty()) {
+        if (upper == KeywordName(TokenKind::KwExtFileExists) && !call.args.empty()) {
             return "([&]() -> int32_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
                    ".Data()); return QBX::ToQBBool(std::filesystem::exists(__qbc_p, __qbc_ec) && std::filesystem::is_regular_file(__qbc_p, __qbc_ec)); }())";
         }
-        if (upper == "_DIREXISTS" && !call.args.empty()) {
+        if (upper == KeywordName(TokenKind::KwExtDirExists) && !call.args.empty()) {
             return "([&]() -> int32_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
                    ".Data()); return QBX::ToQBBool(std::filesystem::exists(__qbc_p, __qbc_ec) && std::filesystem::is_directory(__qbc_p, __qbc_ec)); }())";
         }
@@ -5037,7 +5037,7 @@ namespace QBC {
         if (upper == "_PIXELSIZE" && !call.args.empty()) {
             return "QBX::Graphics::GetPixelSize(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
         }
-        if (upper == "_NEWIMAGE" && !call.args.empty()) {
+        if (upper == KeywordName(TokenKind::KwExtNewImage) && !call.args.empty()) {
             std::string w = call.args.size() > 0 ? GenExpr(*call.args[0]) : "0";
             std::string h = call.args.size() > 1 ? GenExpr(*call.args[1]) : "0";
             std::string bpp = call.args.size() > 2 ? GenExpr(*call.args[2]) : "32";
@@ -5327,7 +5327,7 @@ namespace QBC {
             // Variable string: return runtime length
             return "static_cast<int64_t>(" + GenExpr(*call.args[0]) + ".Length())";
         }
-        if (upper == "_OFFSET" && !call.args.empty()) {
+        if (upper == KeywordName(TokenKind::KwExtOffset) && !call.args.empty()) {
             // _OFFSET(expr) returns the memory address of expr as uint64_t
             return "static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&(" + GenExpr(*call.args[0]) + ")))";
         }
@@ -5342,7 +5342,7 @@ namespace QBC {
             }
             return "static_cast<int64_t>(0)";
         }
-        if (upper == "_MEM" && !call.args.empty()) {
+        if (upper == KeywordName(TokenKind::KwExtMem) && !call.args.empty()) {
             // _MEM(expr) — create a type_mem_block descriptor for a variable or array.
             const Expr *arg = call.args[0].get();
 
@@ -5460,7 +5460,7 @@ namespace QBC {
         if ((upper == "_TRIM$" || upper == "_TRIM" || upper == "TRIM$" || upper == "TRIM") && !call.args.empty()) {
             return "QBX::DString::Trim(" + GenExpr(*call.args[0]) + ")";
         }
-        if ((upper == "STRING$" || upper == "STRING") && call.args.size() >= 2) {
+        if ((upper == "STRING$" || upper == KeywordName(TokenKind::KwString)) && call.args.size() >= 2) {
             std::string countExpr = "static_cast<int64_t>(" + GenExpr(*call.args[0]) + ")";
             std::string chExpr;
             if (call.args[1] && call.args[1]->type && call.args[1]->type->IsString()) {
@@ -5472,11 +5472,11 @@ namespace QBC {
             return "([&]() -> QBX::DString { int64_t __qbc_n = " + countExpr +
                    "; if (__qbc_n < 0) __qbc_n = 0; return QBX::DString(std::string(static_cast<size_t>(__qbc_n), " + chExpr + ")); }())";
         }
-        if (upper == "_FILEEXISTS" && !call.args.empty()) {
+        if (upper == KeywordName(TokenKind::KwExtFileExists) && !call.args.empty()) {
             return "([&]() -> int32_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
                    ".Data()); return QBX::ToQBBool(std::filesystem::exists(__qbc_p, __qbc_ec) && std::filesystem::is_regular_file(__qbc_p, __qbc_ec)); }())";
         }
-        if (upper == "_DIREXISTS" && !call.args.empty()) {
+        if (upper == KeywordName(TokenKind::KwExtDirExists) && !call.args.empty()) {
             return "([&]() -> int32_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
                    ".Data()); return QBX::ToQBBool(std::filesystem::exists(__qbc_p, __qbc_ec) && std::filesystem::is_directory(__qbc_p, __qbc_ec)); }())";
         }
@@ -5543,7 +5543,7 @@ namespace QBC {
                    "== __qbc_pat) __qbc_files_enum.emplace_back(QBX::DString(__qbc_name)); } } if (__qbc_files_enum_index < __qbc_files_enum.size()) return "
                    "__qbc_files_enum[__qbc_files_enum_index++]; return QBX::DString(\"\"); }())";
         }
-        if (upper == "SHELL" && !call.args.empty()) {
+        if (upper == KeywordName(TokenKind::KwShell) && !call.args.empty()) {
             std::string commandExpr = GenExpr(*call.args[0]);
             return "QBX::Shell::Run(" + commandExpr + ".Data(), false, true)";
         }
@@ -5551,7 +5551,7 @@ namespace QBC {
             std::string commandExpr = GenExpr(*call.args[0]);
             return "QBX::Shell::Run(" + commandExpr + ".Data(), true, true)";
         }
-        if (upper == "_KEYDOWN" && !call.args.empty()) {
+        if (upper == KeywordName(TokenKind::KwExtKeyDown) && !call.args.empty()) {
             return "QBX::ToQBBool(QBX::Input::KeyDown(static_cast<int32_t>(" + GenExpr(*call.args[0]) + ")))";
         }
         if (upper == "LOF" && !call.args.empty()) {
@@ -5584,7 +5584,7 @@ namespace QBC {
             std::string maxVal = GenExpr(*call.args[2]);
             return "((" + value + ") < (" + minVal + ") ? (" + minVal + ") : ((" + value + ") > (" + maxVal + ") ? (" + maxVal + ") : (" + value + ")))";
         }
-        if (upper == "SCREEN") {
+        if (upper == KeywordName(TokenKind::KwScreen)) {
             if (call.args.size() >= 2) {
                 return "static_cast<int32_t>(32)";
             }
@@ -5672,19 +5672,19 @@ namespace QBC {
             }
             return "QBX::Math::Ror<" + typeName + ">(static_cast<" + typeName + ">(" + value + "), static_cast<int64_t>(" + shift + "))";
         }
-        if (upper == "_NEWIMAGE") {
+        if (upper == KeywordName(TokenKind::KwExtNewImage)) {
             std::string w = call.args.size() > 0 ? GenExpr(*call.args[0]) : "640";
             std::string h = call.args.size() > 1 ? GenExpr(*call.args[1]) : "480";
             std::string bpp = call.args.size() > 2 ? GenExpr(*call.args[2]) : "32";
             return "QBX::Graphics::NewImage(static_cast<int64_t>(" + w + "), static_cast<int64_t>(" + h + "), static_cast<int32_t>(" + bpp + "))";
         }
-        if (upper == "_DEST") {
+        if (upper == KeywordName(TokenKind::KwExtDest)) {
             if (call.args.empty()) {
                 return "QBX::Graphics::GetDest()";
             }
             return "(QBX::Graphics::Dest(static_cast<int64_t>(" + GenExpr(*call.args[0]) + ")), QBX::Graphics::GetDest())";
         }
-        if (upper == "_SOURCE") {
+        if (upper == KeywordName(TokenKind::KwExtSource)) {
             if (call.args.empty()) {
                 return "QBX::Graphics::GetSource()";
             }
@@ -5705,7 +5705,7 @@ namespace QBC {
             // Return the legacy failure sentinel used by current tests.
             return "0";
         }
-        if ((upper == "INPUT$" || upper == "INPUT") && !call.args.empty()) {
+        if ((upper == "INPUT$" || upper == KeywordName(TokenKind::KwInput)) && !call.args.empty()) {
             std::string count = "static_cast<int64_t>(" + GenExpr(*call.args[0]) + ")";
             std::string fileNum = call.args.size() > 1 ? "static_cast<int64_t>(" + GenExpr(*call.args[1]) + ")" : "0";
             return "QBX::Console::InputString(" + count + ", " + fileNum + ")";
@@ -5723,7 +5723,7 @@ namespace QBC {
         if (upper == "EOF" && !call.args.empty()) {
             return "static_cast<int16_t>(0)";
         }
-        if (upper == "SEEK" && !call.args.empty()) {
+        if (upper == KeywordName(TokenKind::KwSeek) && !call.args.empty()) {
             return "static_cast<int64_t>(0)";
         }
         if (upper == "LTRIM$" && !call.args.empty()) {
@@ -5856,7 +5856,7 @@ namespace QBC {
         if (upper == "COMMAND$" || upper == "COMMAND") {
             return "QBX::DString(\"\")";
         }
-        if (upper == "_DIREXISTS" || upper == "_FILEEXISTS") {
+        if (upper == KeywordName(TokenKind::KwExtDirExists) || upper == KeywordName(TokenKind::KwExtFileExists)) {
             return "static_cast<int16_t>(0)";
         }
         if (upper == "_ERRORMESSAGE$" || upper == "_ERROR$") {
@@ -6176,13 +6176,13 @@ namespace QBC {
                 return symbol->kind != SymbolKind::Constant;
             }
             std::string upper = QBX::String::ToUpper(var->name);
-            if (upper == "_MOUSEINPUT" || upper == "_MOUSEX" || upper == "_MOUSEY" || upper == "_MOUSEWHEEL" || upper == "_KEYHIT" || upper == "_FONTHEIGHT" ||
-                upper == "_FONTWIDTH" || upper == "_RESIZE" || upper == "_RESIZEWIDTH" || upper == "_RESIZEHEIGHT" || upper == "RND" || upper == "_FILES" ||
-                upper == "_FILES$" || upper == "FREEFILE" || upper == "ERR" || upper == "ERL" || upper == "_ERRORLINE" || upper == "_INCLERRORLINE" ||
-                upper == "_INCLERRORFILE$" || upper == "_ERRORFILE$" || upper == "_ERRORMESSAGE$" || upper == "_ERROR$" || upper == "TIMER" ||
-                upper == "WIDTH" || upper == "HEIGHT" || upper == "_STARTDIR" || upper == "_SCREENX" || upper == "_SCREENY" || upper == "_SCREENEXISTS" ||
-                upper == "_SCREENICON" || upper == "_DESKTOPWIDTH" || upper == "_DESKTOPHEIGHT" || upper == "_WINDOWHANDLE" || upper == "_WINDOWHASFOCUS" ||
-                upper == "_TITLE$" || upper == "_CONSOLE") {
+            if (upper == "_MOUSEINPUT" || upper == "_MOUSEX" || upper == "_MOUSEY" || upper == "_MOUSEWHEEL" || upper == KeywordName(TokenKind::KwExtKeyhit) ||
+                upper == "_FONTHEIGHT" || upper == "_FONTWIDTH" || upper == "_RESIZE" || upper == "_RESIZEWIDTH" || upper == "_RESIZEHEIGHT" ||
+                upper == "RND" || upper == "_FILES" || upper == "_FILES$" || upper == "FREEFILE" || upper == "ERR" || upper == "ERL" || upper == "_ERRORLINE" ||
+                upper == "_INCLERRORLINE" || upper == "_INCLERRORFILE$" || upper == "_ERRORFILE$" || upper == "_ERRORMESSAGE$" || upper == "_ERROR$" ||
+                upper == "TIMER" || upper == KeywordName(TokenKind::KwWidth) || upper == "HEIGHT" || upper == "_STARTDIR" || upper == "_SCREENX" ||
+                upper == "_SCREENY" || upper == "_SCREENEXISTS" || upper == "_SCREENICON" || upper == "_DESKTOPWIDTH" || upper == "_DESKTOPHEIGHT" ||
+                upper == "_WINDOWHANDLE" || upper == "_WINDOWHASFOCUS" || upper == "_TITLE$" || upper == "_CONSOLE") {
                 return false;
             }
             return true;
@@ -6263,7 +6263,7 @@ namespace QBC {
             return "FLOAT80";
         case TypeRef::Kind::String:
         case TypeRef::Kind::FixedString:
-            return "STRING";
+            return KeywordName(TokenKind::KwString);
         case TypeRef::Kind::Byte:
             return "INT8";
         case TypeRef::Kind::UnsignedByte:
@@ -6285,7 +6285,7 @@ namespace QBC {
         case TypeRef::Kind::Mem:
             return "MEM";
         case TypeRef::Kind::UserType:
-            return "TYPE";
+            return KeywordName(TokenKind::KwType);
         default:
             return "UNKNOWN";
         }
@@ -6459,25 +6459,25 @@ namespace QBC {
         }
 
         TypeRef t;
-        if (upper == "INTEGER") {
+        if (upper == KeywordName(TokenKind::KwInteger)) {
             t.kind = TypeRef::Kind::Integer;
-        } else if (upper == "LONG") {
+        } else if (upper == KeywordName(TokenKind::KwLong)) {
             t.kind = TypeRef::Kind::Long;
-        } else if (upper == "_INTEGER64") {
+        } else if (upper == KeywordName(TokenKind::KwExtInteger64)) {
             t.kind = TypeRef::Kind::Integer64;
-        } else if (upper == "SINGLE") {
+        } else if (upper == KeywordName(TokenKind::KwSingle)) {
             t.kind = TypeRef::Kind::Single;
-        } else if (upper == "DOUBLE") {
+        } else if (upper == KeywordName(TokenKind::KwDouble)) {
             t.kind = TypeRef::Kind::Double;
-        } else if (upper == "_FLOAT") {
+        } else if (upper == KeywordName(TokenKind::KwExtFloat)) {
             t.kind = TypeRef::Kind::Float;
-        } else if (upper == "STRING") {
+        } else if (upper == KeywordName(TokenKind::KwString)) {
             t.kind = TypeRef::Kind::String;
-        } else if (upper == "_BYTE") {
+        } else if (upper == KeywordName(TokenKind::KwExtByte)) {
             t.kind = TypeRef::Kind::Byte;
-        } else if (upper == "_OFFSET") {
+        } else if (upper == KeywordName(TokenKind::KwExtOffset)) {
             t.kind = TypeRef::Kind::Offset;
-        } else if (upper == "_MEM") {
+        } else if (upper == KeywordName(TokenKind::KwExtMem)) {
             t.kind = TypeRef::Kind::Mem;
         } else {
             if (types.FindUserType(token)) {

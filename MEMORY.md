@@ -2,7 +2,16 @@
 
 Short-term context and actionable items for the QBX64 project. This file is updated whenever a major analysis or planning pass is done.
 
-Last updated: 2026-08-20 (verified no-paren FUNCTION / DEF FN calls)
+Last updated: 2026-08-09 (keyword table centralization)
+
+## 2026-08-09 session — centralize keyword strings and add KeywordName / KeywordFromName (completed)
+
+- Added `KeywordName(TokenKind)`, `KeywordFromName(std::string_view)`, and a central `KeywordEntries` table to `src/compiler/lexer.hpp`.
+- Replaced many scattered keyword string literals in `preprocessor.hpp`, `source_reader.hpp`, `type_system.hpp`, `code_generator.hpp`, `parser.hpp`, and `semantic_analyzer.hpp` with `KeywordName(...)` / `KeywordFromName(...)` calls.
+- Fixed keyword table entries for `CLOSE`, `COLOR`, `LOCK`, and `UNLOCK` so they map to their dedicated `TokenKind` values (`KwClose`, `KwColor`, `KwLock`, `KwUnlock`) instead of `KwExtReserved`.
+- Added `KeywordNameNoDollar(TokenKind)` helper for metacommands that are parsed after the leading `$` is stripped.
+- `make all` (runtime + compiler + IDE) passes.
+- `make test` still reports pre-existing failures (`const/offset`, `offset/offset_test`, `cast/cast_test`, image loading tests, `opengl/test`, formatter/qbasic_testcases output mismatches) that are unrelated to the keyword refactor.
 
 ## 2026-08-20 session — verify no-paren FUNCTION and DEF FN calls (completed)
 
@@ -96,7 +105,7 @@ Last updated: 2026-08-20 (verified no-paren FUNCTION / DEF FN calls)
   - `SHELL` statement and `SHELL` function.
   - `SHELL _DONTWAIT` and `SHELL _HIDE` statement modifiers (in either order, with or without a command).
   - `_SHELLHIDE` function.
-- `lib/src/qbx64.hpp` includes `qbx_shell.hpp`.
+- `lib/src/qbx.hpp` includes `qbx_shell.hpp`.
 - Verified with `make compiler runtime ide`, manual `SHELL` tests (statement, function, `_SHELLHIDE`, `_DONTWAIT`, `_HIDE`, combined modifiers, pipes/redirects), `make format-cpp`, and targeted `console` compile test. Full `make test` still has pre-existing failures unrelated to these changes.
 
 ## 2026-08-17 session — dependency/API hierarchy remediation (completed)
@@ -361,7 +370,7 @@ Last updated: 2026-08-20 (verified no-paren FUNCTION / DEF FN calls)
 - `lib/src/qbx_inkey.cpp`: `QBX::Input::Inkey()` now reads from `InputState::CharPressed()` instead of calling `GetCharPressed()` directly, so `INKEY$` is safe from the child thread.
 - `lib/src/qbx_input_state.cpp`: added `QBX::Input` wrappers `MouseX()`, `MouseY()`, `MouseWheel()`, `KeyHit()`, `KeyDown(key)`, and `MouseButton(button)` (backed by `QBX::InputState`).
 - `src/compiler/code_generator.hpp`: `_MOUSEX`, `_MOUSEY`, and `_KEYHIT` in `GenVariable()` now generate calls to `QBX::Input::MouseX()`, `QBX::Input::MouseY()`, and `QBX::Input::KeyHit()`. `_KEYDOWN(...)` and `_MOUSEBUTTON(...)` in `GenCall()` now generate `QBX::ToQBBool(QBX::Input::KeyDown(...))` / `QBX::Input::MouseButton(...)`.
-- `lib/src/qbx64.hpp`: includes `qbx_input_state.hpp` so generated code can see the new function declarations.
+- `lib/src/qbx.hpp`: includes `qbx_input_state.hpp` so generated code can see the new function declarations.
 - `qbasic` legacy suite remains at 130/144 passes; `make all` passes with no warnings.
 
 ## Recent Changes (CPU shadow buffer -> GPU present path)
@@ -377,7 +386,7 @@ Last updated: 2026-08-20 (verified no-paren FUNCTION / DEF FN calls)
 ## Recent Changes (main-thread runtime model)
 
 - `src/compiler/code_generator.hpp`: the compiler now emits `void qbx_main()` instead of `int main()`, and `EmitEpilogue()` emits `return;` before the resume-dispatch switch so `qbx_main` returns cleanly.
-- `lib/src/qbx64.cpp`: the runtime now provides the process `main()`. It initializes `QBX::MainLoop`, spawns `qbx_main` on a child thread, and runs the main-thread command/event loop.
+- `lib/src/qbx.cpp`: the runtime now provides the process `main()`. It initializes `QBX::MainLoop`, spawns `qbx_main` on a child thread, and runs the main-thread command/event loop.
 - `lib/src/qbx_mainloop.hpp` / `qbx_mainloop.cpp`: new `QBX::MainLoop` class with a condition-variable-backed command queue and `RunOnMainThread()` helper. Calls from the child thread block until the main thread executes the callback.
 - `lib/src/qbx_graphics.cpp`, `qbx_present.cpp`, `qbx_printtext.cpp`, `qbx_end.cpp`: `Graphics::Init`, `Graphics::Cleanup`, `Graphics::Present`, `Graphics::PrintText`, and `QBX::System::End`'s window-close loop are now marshaled to the main thread, satisfying Raylib/GLFW's requirement that window and GL calls happen on the thread that called `InitWindow`.
 - `lib/src/qbx_graphics.hpp` / `qbx_graphics.cpp`: `Graphics::m_active` is now `std::atomic<bool>` so the child thread can safely query graphics state while the main thread changes it.
@@ -545,7 +554,7 @@ This session reorganized the QBX64 runtime into small, focused `.cpp` modules. T
   - `FindLocalArrayType()` now matches by mangled C++ name, so a `DEFINT` default array like `r(i!)` resolves to the same `VAR_INT16_ARRAY_R` as an explicit `r%(0 TO 200)` declaration.
   - `GenCall()` `UBOUND`/`LBOUND` now fall back to companion variables for dynamic array parameters when fixed dimensions are unavailable.
   - `_MEMPUT` and `_MEMFILL` array/scalar sources use `const auto&` so rvalue expressions (`i + 1`) compile.
-- `lib/src/qbx64.hpp`: added `<span>` include for generated `std::span` usage.
+- `lib/src/qbx.hpp`: added `<span>` include for generated `std::span` usage.
 
 ## Console / Graphics Window Redirection (implemented)
 

@@ -114,7 +114,7 @@ Core subsystems:
 
 | File(s) | Responsibility |
 | --------- | ---------------- |
-| `qbx64.hpp` / `qbx64.cpp` | Core globals, `_MEM` block type, `DataStore` for `DATA`/`READ`/`RESTORE`, and the process `main()` that spawns `qbx_main` on a child thread. |
+| `qbx.hpp` / `qbx.cpp` | Core globals, `_MEM` block type, `DataStore` for `DATA`/`READ`/`RESTORE`, and the process `main()` that spawns `qbx_main` on a child thread. |
 | `qbx_mainloop.*` | Main-thread command queue and `RunOnMainThread()` dispatcher; Raylib window/graphics calls are routed through this. |
 | `qbx_input_state.*` | `QBX::InputState` polled input and `QBX::Input` wrappers (`MouseX`, `KeyHit`, `Inkey`, etc.). |
 | `qbx_graphics.*` / per-method files | Raylib graphics: `SCREEN`, `CLS`, `PSET`, `LINE`, `CIRCLE`, `_DISPLAY`, `_NEWIMAGE`, etc. |
@@ -342,7 +342,7 @@ Before implementing or changing language/compiler/runtime behavior:
 - Compiler pipeline and CLI are functional. `make compiler`, `make runtime`, and `make ide` work.
 - `make ide` is passing — `./qbc src/qbx64.bas -o qbx64` compiles the IDE.
 - Runtime library is organized into per-function / per-statement `.cpp` modules.
-- **Main-thread graphics model is in place:** `qbx64.cpp` defines `main()`, which runs `qbx_main` on a child thread and keeps the Raylib window/context on the original main thread. `QBX::MainLoop::RunOnMainThread()` marshals `InitWindow`, `CloseWindow`, `BeginDrawing`/`EndDrawing`, and other window calls to the main thread, satisfying Raylib/GLFW's single-thread requirement.
+- **Main-thread graphics model is in place:** `qbx.cpp` defines `main()`, which runs `qbx_main` on a child thread and keeps the Raylib window/context on the original main thread. `QBX::MainLoop::RunOnMainThread()` marshals `InitWindow`, `CloseWindow`, `BeginDrawing`/`EndDrawing`, and other window calls to the main thread, satisfying Raylib/GLFW's single-thread requirement.
 - **CPU shadow buffer -> GPU present path is in place:** `Graphics::Present()` uploads the active destination `Image` to a `Texture2D` and draws it; `Graphics::PrintText()` now renders into the CPU `Image` with `ImageDrawText()`. `PSET`/`LINE`/`CIRCLE`/`PrintText` output should now be visible.
 - **Main-thread input polling is in place:** `QBX::InputState` is polled by the main loop and `INKEY$`, `_KEYHIT`, `_KEYDOWN`, `_MOUSEX`, `_MOUSEY`, `_MOUSEBUTTON`, and `_MOUSEWHEEL` are wired to the polled state.
 - `rotations/test` and `colors/test` (including `colors/color_with_dest`) now pass after fixes to `_ROL`/`_ROR`, `_BIN$`, `_RGB32`/`_RGBA32`/`_HSB32`/`_HSBA32`/`_HUE32`/`_SATURATION32`/`_BRIGHTNESS32`, unsigned integer literal constant evaluation, `COLOR` omitted-argument parsing, and `_DEST`/`_SOURCE` function codegen.

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "lexer.hpp"
 #include "util.hpp"
 #include <algorithm>
 #include <array>
@@ -82,7 +83,8 @@ namespace QBC {
                 }
                 if (emitted) {
                     if (ShouldInsertBlankLineBetweenProcedureBlocks() && !previousTrimmed.empty() && !trimmed.empty() &&
-                        (previousTrimmed == "END" || previousTrimmed == "END SUB" || previousTrimmed == "END FUNCTION") && trimmed[0] == '\'') {
+                        (previousTrimmed == KeywordName(TokenKind::KwEnd) || previousTrimmed == "END SUB" || previousTrimmed == "END FUNCTION") &&
+                        trimmed[0] == '\'') {
                         quickText.push_back('\n');
                     }
                     quickText.push_back('\n');
@@ -612,26 +614,26 @@ namespace QBC {
             case 7:
                 return "STR";
             default:
-                return "ANY";
+                return KeywordName(TokenKind::KwAny);
             }
         }
 
         std::string GetTypeName(int32_t typeId) const {
             switch (typeId & 0xFFFF) {
             case 0:
-                return "ANY";
+                return KeywordName(TokenKind::KwAny);
             case 1:
-                return "INTEGER";
+                return KeywordName(TokenKind::KwInteger);
             case 2:
-                return "LONG";
+                return KeywordName(TokenKind::KwLong);
             case 3:
-                return "SINGLE";
+                return KeywordName(TokenKind::KwSingle);
             case 4:
-                return "DOUBLE";
+                return KeywordName(TokenKind::KwDouble);
             case 5:
             case 6:
             case 7:
-                return "STRING";
+                return KeywordName(TokenKind::KwString);
             default:
                 return GetId(typeId);
             }
@@ -722,7 +724,7 @@ namespace QBC {
         std::string SubstDefxxx() {
             int32_t alphaMask = FetchLng(2);
             const int32_t defTypeCode = std::max(0, std::min(5, alphaMask & 7));
-            std::string out = "DEF" + GetTypeAbbr(defTypeCode) + " ";
+            std::string out = KeywordName(TokenKind::KwDef) + GetTypeAbbr(defTypeCode) + " ";
 
             alphaMask /= 2;
             int32_t initialLetter = 0;
@@ -847,7 +849,7 @@ namespace QBC {
 
                 if (anythingOutput) {
                     stack[0].second += "\r\x01";
-                    stack[0].second += "DEF" + GetTypeAbbr(i) + " " + out;
+                    stack[0].second += KeywordName(TokenKind::KwDef) + GetTypeAbbr(i) + " " + out;
                 }
             }
 
@@ -868,13 +870,13 @@ namespace QBC {
             const int32_t procType = (flags & 0x300) / 256;
             if (procType == 1) {
                 id = "SUB " + id + ts;
-                procedureType = "SUB";
+                procedureType = KeywordName(TokenKind::KwSub);
             } else if (procType == 2) {
                 id = "FUNCTION " + id + ts;
-                procedureType = "FUNCTION";
+                procedureType = KeywordName(TokenKind::KwFunction);
             } else if (procType == 3) {
                 id = "DEF " + id + ts;
-                procedureType = "DEF";
+                procedureType = KeywordName(TokenKind::KwDef);
             }
 
             std::string args;
@@ -1219,7 +1221,7 @@ namespace QBC {
         std::string SubstKey() {
             const int32_t v = FetchInt(0);
             if (v == 1) {
-                return "ON";
+                return KeywordName(TokenKind::KwOn);
             }
             if (v == 2) {
                 return "LIST";
@@ -1228,7 +1230,8 @@ namespace QBC {
         }
 
         std::string SubstVerb() {
-            static const char *verbs[] = {"OR", "AND", "PRESET", "PSET", "XOR"};
+            static const char *verbs[] = {KeywordName(TokenKind::KwOr), KeywordName(TokenKind::KwAnd), KeywordName(TokenKind::KwPreset),
+                                          KeywordName(TokenKind::KwPset), KeywordName(TokenKind::KwXor)};
             int32_t v = FetchInt(0);
             if (v < 0) {
                 v = 0;
@@ -1298,7 +1301,7 @@ namespace QBC {
                 lock = "LOCK READ";
                 break;
             case 4:
-                lock = "SHARED";
+                lock = KeywordName(TokenKind::KwShared);
                 break;
             }
             std::string out = forMode;
@@ -1947,9 +1950,9 @@ namespace QBC {
             "0x02c",
             "{0} STOP",
             "0x02d",
-            "PEN",
+            KeywordName(TokenKind::KwPen),
             "0x02e",
-            "PLAY",
+            KeywordName(TokenKind::KwPlay),
             "0x02f",
             "PLAY({0})",
             "0x030",
@@ -1994,7 +1997,7 @@ namespace QBC {
             "0x042",
             "case::={case:1}, IS <> {0}|CASE IS <> {0}",
             "0x043",
-            "ON",
+            KeywordName(TokenKind::KwOn),
             "0x044",
             "*",
             "DECLARE {#procdecl()}",
@@ -2002,7 +2005,7 @@ namespace QBC {
             "*",
             "deffn::={#procdecl:2}",
             "0x046",
-            "DO",
+            KeywordName(TokenKind::KwDo),
             "0x047",
             "DO UNTIL {0}",
             "0x048",
@@ -2020,7 +2023,7 @@ namespace QBC {
             "2",
             "ELSEIF {0} THEN",
             "0x04e",
-            "END",
+            KeywordName(TokenKind::KwEnd),
             "0x04f",
             "*",
             "END DEF",
@@ -2068,7 +2071,7 @@ namespace QBC {
             "IF {0} THEN",
             "0x062",
             "2",
-            "LOOP",
+            KeywordName(TokenKind::KwLoop),
             "0x063",
             "2",
             "LOOP UNTIL {0}",
@@ -2077,7 +2080,7 @@ namespace QBC {
             "LOOP WHILE {0}",
             "0x065",
             "4",
-            "NEXT",
+            KeywordName(TokenKind::KwNext),
             "0x066",
             "4",
             "{self:1}, {0}|NEXT {0}",
@@ -2091,19 +2094,19 @@ namespace QBC {
             "*",
             "ON {0} GOTO {#id-list}",
             "0x06a",
-            "RESTORE",
+            KeywordName(TokenKind::KwRestore),
             "0x06b",
             "2",
             "RESTORE {#id}",
             "0x06c",
-            "RESUME",
+            KeywordName(TokenKind::KwResume),
             "0x06d",
             "2",
             "RESUME {#id}",
             "0x06e",
             "RESUME NEXT",
             "0x06f",
-            "RETURN",
+            KeywordName(TokenKind::KwReturn),
             "0x070",
             "2",
             "RETURN {#id}",
@@ -2113,13 +2116,13 @@ namespace QBC {
             "2",
             "RUN {#id}",
             "0x073",
-            "RUN",
+            KeywordName(TokenKind::KwRun),
             "0x074",
             "2",
             "SELECT CASE {0}",
             "0x075",
             "2",
-            "STOP",
+            KeywordName(TokenKind::KwStop),
             "0x076",
             "*",
             "subdef::={#procdecl}",
@@ -2129,7 +2132,7 @@ namespace QBC {
             "WAIT {2}, {1}, {0}",
             "0x079",
             "2",
-            "WEND",
+            KeywordName(TokenKind::KwWend),
             "0x07a",
             "2",
             "WHILE {0}",
@@ -2187,7 +2190,7 @@ namespace QBC {
             "PRINT {prnuse:1} {prnsrl|prnsmc|prncma:0}",
             "PRINT {prnsrl|prnsmc|prncma:0}",
             "PRINT {prnuse:0}",
-            "PRINT",
+            KeywordName(TokenKind::KwPrint),
             "0x094",
             "prnsrl::={prncma|prnsmc|self:1} {expr:0},|{expr:0},",
             "0x095",
@@ -2206,7 +2209,7 @@ namespace QBC {
             "*",
             "$INCLUDE: '{#raw:0}",
             "0x09a",
-            "BEEP",
+            KeywordName(TokenKind::KwBeep),
             "0x09b",
             "BLOAD {0}",
             "0x09c",
@@ -2342,7 +2345,7 @@ namespace QBC {
             "0x0d1",
             "PAINT {3}, {2}, {1}, {0}",
             "0x0d2",
-            "PALETTE",
+            KeywordName(TokenKind::KwPalette),
             "0x0d3",
             "PALETTE {1}, {0}",
             "0x0d4",
@@ -2370,7 +2373,7 @@ namespace QBC {
             "2",
             "PUT {2}, {1}, {0}",
             "0x0e0",
-            "RANDOMIZE",
+            KeywordName(TokenKind::KwRandomize),
             "0x0e1",
             "RANDOMIZE {0}",
             "0x0e2",
@@ -2390,18 +2393,18 @@ namespace QBC {
             "0x0e8",
             "SEEK {1}, {0}",
             "0x0e9",
-            "SHELL",
+            KeywordName(TokenKind::KwShell),
             "0x0ea",
             "SHELL {0}",
             "0x0eb",
-            "SLEEP",
+            KeywordName(TokenKind::KwSleep),
             "0x0ec",
             "SOUND {1}, {0}",
             "0x0ed",
             "2",
             "SWAP {1}, {0}",
             "0x0ee",
-            "SYSTEM",
+            KeywordName(TokenKind::KwSystem),
             "0x0ef",
             "TIME$ = {0}",
             "0x0f0",
@@ -2417,7 +2420,7 @@ namespace QBC {
             "VIEW ({5}, {4})-({3}, {2}), {1}{nularg:0}",
             "VIEW ({5}, {4})-({3}, {2})",
             "0x0f4",
-            "VIEW",
+            KeywordName(TokenKind::KwView),
             "0x0f5",
             "VIEW PRINT",
             "0x0f6",
@@ -2436,7 +2439,7 @@ namespace QBC {
             "0x0fb",
             "WINDOW ({3}, {2})-({1}, {0})",
             "0x0fc",
-            "WINDOW",
+            KeywordName(TokenKind::KwWindow),
             "0x0fd",
             "WINDOW SCREEN ({3}, {2})-({1}, {0})",
             "0x0fe",
@@ -2566,9 +2569,9 @@ namespace QBC {
             "0x13b",
             "PEEK({0})",
             "0x13c",
-            "PEN",
+            KeywordName(TokenKind::KwPen),
             "0x13d",
-            "PLAY",
+            KeywordName(TokenKind::KwPlay),
             "0x13e",
             "PMAP({1}, {0})",
             "0x13f",
@@ -3039,7 +3042,7 @@ namespace QBC {
             }
 
             if (bytes[pos] == 0x3A && pos + 1 < bytes.size() && bytes[pos + 1] == 0xA1) {
-                outText += "ELSE";
+                outText += KeywordName(TokenKind::KwElse);
                 pos += 2;
                 return true;
             }
@@ -3049,7 +3052,7 @@ namespace QBC {
                 return true;
             }
             if (bytes[pos] == 0xB1 && pos + 1 < bytes.size() && bytes[pos + 1] == 0xE9) {
-                outText += "WHILE";
+                outText += KeywordName(TokenKind::KwWhile);
                 pos += 2;
                 return true;
             }
@@ -3219,39 +3222,39 @@ namespace QBC {
         static const char *LookupGwToken(uint16_t token) {
             switch (token) {
             case 0x81:
-                return "END";
+                return KeywordName(TokenKind::KwEnd);
             case 0x82:
-                return "FOR";
+                return KeywordName(TokenKind::KwFor);
             case 0x83:
-                return "NEXT";
+                return KeywordName(TokenKind::KwNext);
             case 0x84:
-                return "DATA";
+                return KeywordName(TokenKind::KwData);
             case 0x85:
-                return "INPUT";
+                return KeywordName(TokenKind::KwInput);
             case 0x86:
-                return "DIM";
+                return KeywordName(TokenKind::KwDim);
             case 0x87:
-                return "READ";
+                return KeywordName(TokenKind::KwRead);
             case 0x88:
-                return "LET";
+                return KeywordName(TokenKind::KwLet);
             case 0x89:
-                return "GOTO";
+                return KeywordName(TokenKind::KwGoto);
             case 0x8A:
-                return "RUN";
+                return KeywordName(TokenKind::KwRun);
             case 0x8B:
-                return "IF";
+                return KeywordName(TokenKind::KwIf);
             case 0x8C:
-                return "RESTORE";
+                return KeywordName(TokenKind::KwRestore);
             case 0x8D:
-                return "GOSUB";
+                return KeywordName(TokenKind::KwGosub);
             case 0x8E:
-                return "RETURN";
+                return KeywordName(TokenKind::KwReturn);
             case 0x8F:
-                return "REM";
+                return KeywordName(TokenKind::KwRem);
             case 0x90:
-                return "STOP";
+                return KeywordName(TokenKind::KwStop);
             case 0x91:
-                return "PRINT";
+                return KeywordName(TokenKind::KwPrint);
             case 0x92:
                 return "CLEAR";
             case 0x93:
@@ -3259,39 +3262,39 @@ namespace QBC {
             case 0x94:
                 return "NEW";
             case 0x95:
-                return "ON";
+                return KeywordName(TokenKind::KwOn);
             case 0x96:
                 return "WAIT";
             case 0x97:
-                return "DEF";
+                return KeywordName(TokenKind::KwDef);
             case 0x98:
-                return "POKE";
+                return KeywordName(TokenKind::KwPoke);
             case 0x99:
                 return "CONT";
             case 0x9C:
-                return "OUT";
+                return KeywordName(TokenKind::KwOut);
             case 0x9D:
                 return "LPRINT";
             case 0x9E:
                 return "LLIST";
             case 0xA0:
-                return "WIDTH";
+                return KeywordName(TokenKind::KwWidth);
             case 0xA1:
-                return "ELSE";
+                return KeywordName(TokenKind::KwElse);
             case 0xA2:
                 return "TRON";
             case 0xA3:
                 return "TROFF";
             case 0xA4:
-                return "SWAP";
+                return KeywordName(TokenKind::KwSwap);
             case 0xA5:
-                return "ERASE";
+                return KeywordName(TokenKind::KwErase);
             case 0xA6:
                 return "EDIT";
             case 0xA7:
-                return "ERROR";
+                return KeywordName(TokenKind::KwError);
             case 0xA8:
-                return "RESUME";
+                return KeywordName(TokenKind::KwResume);
             case 0xA9:
                 return "DELETE";
             case 0xAA:
@@ -3299,31 +3302,31 @@ namespace QBC {
             case 0xAB:
                 return "RENUM";
             case 0xAC:
-                return "DEFSTR";
+                return KeywordName(TokenKind::KwDefStr);
             case 0xAD:
-                return "DEFINT";
+                return KeywordName(TokenKind::KwDefInt);
             case 0xAE:
-                return "DEFSNG";
+                return KeywordName(TokenKind::KwDefSng);
             case 0xAF:
-                return "DEFDBL";
+                return KeywordName(TokenKind::KwDefDbl);
             case 0xB0:
-                return "LINE";
+                return KeywordName(TokenKind::KwLine);
             case 0xB1:
-                return "WHILE";
+                return KeywordName(TokenKind::KwWhile);
             case 0xB2:
-                return "WEND";
+                return KeywordName(TokenKind::KwWend);
             case 0xB3:
-                return "CALL";
+                return KeywordName(TokenKind::KwCall);
             case 0xB7:
-                return "WRITE";
+                return KeywordName(TokenKind::KwWrite);
             case 0xB8:
-                return "OPTION";
+                return KeywordName(TokenKind::KwOption);
             case 0xB9:
-                return "RANDOMIZE";
+                return KeywordName(TokenKind::KwRandomize);
             case 0xBA:
-                return "OPEN";
+                return KeywordName(TokenKind::KwOpen);
             case 0xBB:
-                return "CLOSE";
+                return KeywordName(TokenKind::KwClose);
             case 0xBC:
                 return "LOAD";
             case 0xBD:
@@ -3331,9 +3334,9 @@ namespace QBC {
             case 0xBE:
                 return "SAVE";
             case 0xBF:
-                return "COLOR";
+                return KeywordName(TokenKind::KwColor);
             case 0xC0:
-                return "CLS";
+                return KeywordName(TokenKind::KwCls);
             case 0xC1:
                 return "MOTOR";
             case 0xC2:
@@ -3341,27 +3344,27 @@ namespace QBC {
             case 0xC3:
                 return "BLOAD";
             case 0xC4:
-                return "SOUND";
+                return KeywordName(TokenKind::KwSound);
             case 0xC5:
-                return "BEEP";
+                return KeywordName(TokenKind::KwBeep);
             case 0xC6:
-                return "PSET";
+                return KeywordName(TokenKind::KwPset);
             case 0xC7:
-                return "PRESET";
+                return KeywordName(TokenKind::KwPreset);
             case 0xC8:
-                return "SCREEN";
+                return KeywordName(TokenKind::KwScreen);
             case 0xC9:
                 return "KEY";
             case 0xCA:
-                return "LOCATE";
+                return KeywordName(TokenKind::KwLocate);
             case 0xCC:
-                return "TO";
+                return KeywordName(TokenKind::KwTo);
             case 0xCD:
-                return "THEN";
+                return KeywordName(TokenKind::KwThen);
             case 0xCE:
                 return "TAB(";
             case 0xCF:
-                return "STEP";
+                return KeywordName(TokenKind::KwStep);
             case 0xD0:
                 return "USR";
             case 0xD1:
@@ -3369,7 +3372,7 @@ namespace QBC {
             case 0xD2:
                 return "SPC(";
             case 0xD3:
-                return "NOT";
+                return KeywordName(TokenKind::KwNot);
             case 0xD4:
                 return "ERL";
             case 0xD5:
@@ -3377,7 +3380,7 @@ namespace QBC {
             case 0xD6:
                 return "STRING$";
             case 0xD7:
-                return "USING";
+                return KeywordName(TokenKind::KwUsing);
             case 0xD8:
                 return "INSTR";
             case 0xD9:
@@ -3409,17 +3412,17 @@ namespace QBC {
             case 0xED:
                 return "^";
             case 0xEE:
-                return "AND";
+                return KeywordName(TokenKind::KwAnd);
             case 0xEF:
-                return "OR";
+                return KeywordName(TokenKind::KwOr);
             case 0xF0:
-                return "XOR";
+                return KeywordName(TokenKind::KwXor);
             case 0xF1:
-                return "EQV";
+                return KeywordName(TokenKind::KwEqv);
             case 0xF2:
-                return "IMP";
+                return KeywordName(TokenKind::KwImp);
             case 0xF3:
-                return "MOD";
+                return KeywordName(TokenKind::KwMod);
             case 0xF4:
                 return "\\";
             case 0xFD81:
@@ -3439,25 +3442,25 @@ namespace QBC {
             case 0xFE81:
                 return "FILES";
             case 0xFE82:
-                return "FIELD";
+                return KeywordName(TokenKind::KwField);
             case 0xFE83:
-                return "SYSTEM";
+                return KeywordName(TokenKind::KwSystem);
             case 0xFE84:
                 return "NAME";
             case 0xFE85:
-                return "LSET";
+                return KeywordName(TokenKind::KwLset);
             case 0xFE86:
-                return "RSET";
+                return KeywordName(TokenKind::KwRset);
             case 0xFE87:
-                return "KILL";
+                return KeywordName(TokenKind::KwKill);
             case 0xFE88:
-                return "PUT";
+                return KeywordName(TokenKind::KwPut);
             case 0xFE89:
-                return "GET";
+                return KeywordName(TokenKind::KwGet);
             case 0xFE8A:
                 return "RESET";
             case 0xFE8B:
-                return "COMMON";
+                return KeywordName(TokenKind::KwCommon);
             case 0xFE8C:
                 return "CHAIN";
             case 0xFE8D:
@@ -3465,15 +3468,15 @@ namespace QBC {
             case 0xFE8E:
                 return "TIME$";
             case 0xFE8F:
-                return "PAINT";
+                return KeywordName(TokenKind::KwPaint);
             case 0xFE90:
                 return "COM";
             case 0xFE91:
-                return "CIRCLE";
+                return KeywordName(TokenKind::KwCircle);
             case 0xFE92:
-                return "DRAW";
+                return KeywordName(TokenKind::KwDraw);
             case 0xFE93:
-                return "PLAY";
+                return KeywordName(TokenKind::KwPlay);
             case 0xFE94:
                 return "TIMER";
             case 0xFE95:
@@ -3481,23 +3484,23 @@ namespace QBC {
             case 0xFE96:
                 return "IOCTL";
             case 0xFE97:
-                return "CHDIR";
+                return KeywordName(TokenKind::KwChdir);
             case 0xFE98:
-                return "MKDIR";
+                return KeywordName(TokenKind::KwMkdir);
             case 0xFE99:
-                return "RMDIR";
+                return KeywordName(TokenKind::KwRmdir);
             case 0xFE9A:
-                return "SHELL";
+                return KeywordName(TokenKind::KwShell);
             case 0xFE9B:
-                return "ENVIRON";
+                return KeywordName(TokenKind::KwEnviron);
             case 0xFE9C:
-                return "VIEW";
+                return KeywordName(TokenKind::KwView);
             case 0xFE9D:
-                return "WINDOW";
+                return KeywordName(TokenKind::KwWindow);
             case 0xFE9E:
                 return "PMAP";
             case 0xFE9F:
-                return "PALETTE";
+                return KeywordName(TokenKind::KwPalette);
             case 0xFEA0:
                 return "LCOPY";
             case 0xFEA1:
@@ -3505,13 +3508,13 @@ namespace QBC {
             case 0xFEA4:
                 return "NOISE";
             case 0xFEA5:
-                return "PCOPY";
+                return KeywordName(TokenKind::KwPcopy);
             case 0xFEA6:
                 return "TERM";
             case 0xFEA7:
-                return "LOCK";
+                return KeywordName(TokenKind::KwLock);
             case 0xFEA8:
-                return "UNLOCK";
+                return KeywordName(TokenKind::KwUnlock);
             case 0xFF81:
                 return "LEFT$";
             case 0xFF82:
@@ -3575,7 +3578,7 @@ namespace QBC {
             case 0xFF9F:
                 return "FIX";
             case 0xFFA0:
-                return "PEN";
+                return KeywordName(TokenKind::KwPen);
             case 0xFFA1:
                 return "STICK";
             case 0xFFA2:

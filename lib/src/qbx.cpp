@@ -1,4 +1,4 @@
-#include "qbx64.hpp"
+#include "qbx.hpp"
 #include "qbx_mainloop.hpp"
 
 #include "../external/raylib/include/raylib.h"
