@@ -131,6 +131,7 @@ namespace QBC {
         void AnalyzeIndex(IndexExpr &idx);
         void AnalyzeMember(MemberExpr &mem);
         bool TryResolveLenTypeToken(std::string_view token, TypeRef &out) const;
+        bool TryResolveLenMemberType(const Expr &expr, TypeRef &out);
 
         struct ConstValue {
             bool isString = false;
@@ -2171,6 +2172,26 @@ namespace QBC {
             switch (builtin->id) {
             case BuiltinId::Len: {
                 if (call.args.size() == 1 && call.args[0]) {
+                    // LEN(TypeName) — sizeof-style type size (including compound types
+                    // such as _UNSIGNED LONG, _BIT * 7, and UDT names).
+                    if (auto *typeLit = dynamic_cast<TypeLiteralExpr *>(call.args[0].get())) {
+                        if (typeLit->typeValue.kind == TypeRef::Kind::String || typeLit->typeValue.kind == TypeRef::Kind::FixedString) {
+                            sink.Error("LEN cannot be used with a STRING type specifier", typeLit->location);
+                        } else if (typeLit->typeValue.kind == TypeRef::Kind::Unknown) {
+                            sink.Error("Unknown type in LEN", typeLit->location);
+                        } else if (!typeLit->typeValue.fixedLengthName.empty() &&
+                                   (typeLit->typeValue.kind == TypeRef::Kind::Bit || typeLit->typeValue.kind == TypeRef::Kind::UnsignedBit)) {
+                            int64_t resolvedLength = 0;
+                            if (ResolveFixedLength(typeLit->typeValue, typeLit->location, resolvedLength)) {
+                                typeLit->typeValue.fixedLength = static_cast<uint32_t>(resolvedLength);
+                                typeLit->typeValue.fixedLengthName.clear();
+                            }
+                        }
+                        call.type = BuiltinType::Long();
+                        return;
+                    }
+
+                    // LEN(UDT_Name) or LEN(NumericType) where the type is a bare identifier.
                     if (auto *var = dynamic_cast<VariableExpr *>(call.args[0].get())) {
                         Symbol *sym = symbols.Lookup(var->name);
                         if (!sym && symbols.RootScope()) {
@@ -2184,10 +2205,38 @@ namespace QBC {
                         if (!sym) {
                             TypeRef resolved;
                             if (TryResolveLenTypeToken(var->name, resolved)) {
-                                var->type = types.Intern(resolved);
+                                if (resolved.kind == TypeRef::Kind::String || resolved.kind == TypeRef::Kind::FixedString) {
+                                    sink.Error("LEN cannot be used with a STRING type specifier", var->location);
+                                } else {
+                                    auto typeLit = std::make_unique<TypeLiteralExpr>();
+                                    typeLit->location = var->location;
+                                    typeLit->typeValue = std::move(resolved);
+                                    call.args[0] = std::move(typeLit);
+                                }
                                 call.type = BuiltinType::Long();
                                 return;
                             }
+                            std::string upper = QBX::String::ToUpper(var->name);
+                            if (KeywordFromName(upper) == TokenKind::KwExtUnsigned) {
+                                sink.Error("Incomplete type specifier in LEN", var->location);
+                                call.type = BuiltinType::Long();
+                                return;
+                            }
+                        }
+                    }
+
+                    // LEN(UDT_Name.Member) — query the size of a UDT field by type name.
+                    if (auto *member = dynamic_cast<MemberExpr *>(call.args[0].get())) {
+                        TypeRef resolved;
+                        if (TryResolveLenMemberType(*member, resolved)) {
+                            if (resolved.kind != TypeRef::Kind::Unknown) {
+                                auto typeLit = std::make_unique<TypeLiteralExpr>();
+                                typeLit->location = member->location;
+                                typeLit->typeValue = std::move(resolved);
+                                call.args[0] = std::move(typeLit);
+                            }
+                            call.type = BuiltinType::Long();
+                            return;
                         }
                     }
                 }
@@ -2464,6 +2513,53 @@ namespace QBC {
 
         out = std::move(t);
         return true;
+    }
+
+    inline bool SemanticAnalyzer::TryResolveLenMemberType(const Expr &expr, TypeRef &out) {
+        if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
+            // If a variable with this name exists, this is a runtime member access.
+            if (symbols.Lookup(var->name) || (symbols.RootScope() && symbols.RootScope()->LookupLocal(var->name))) {
+                return false;
+            }
+            if (TryResolveLenTypeToken(var->name, out)) {
+                if (out.kind != TypeRef::Kind::UserType) {
+                    sink.Error("Member access on builtin type", var->location);
+                    out = TypeRef{};
+                }
+                return true;
+            }
+            return false;
+        }
+
+        if (auto *member = dynamic_cast<const MemberExpr *>(&expr)) {
+            if (!TryResolveLenMemberType(*member->object, out)) {
+                return false;
+            }
+            if (out.kind == TypeRef::Kind::Unknown) {
+                return true;
+            }
+            if (out.kind != TypeRef::Kind::UserType) {
+                sink.Error("Member access on non-UDT type", member->location);
+                out = TypeRef{};
+                return true;
+            }
+            const UserTypeInfo *userType = types.FindUserType(out.userTypeName);
+            if (!userType) {
+                sink.Error("Unknown type", member->location);
+                out = TypeRef{};
+                return true;
+            }
+            const UserTypeField *field = userType->FindField(member->member);
+            if (!field) {
+                sink.Error("Unknown TYPE field " + member->member, member->location);
+                out = TypeRef{};
+                return true;
+            }
+            out = *field->type;
+            return true;
+        }
+
+        return false;
     }
 
     inline void SemanticAnalyzer::AnalyzeIndex(IndexExpr &idx) {

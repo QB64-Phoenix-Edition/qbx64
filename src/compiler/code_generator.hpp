@@ -5278,6 +5278,9 @@ namespace QBC {
             // Use the semantic byte size, not C++ sizeof, so fixed arrays with
             // non-zero lower bounds (which contain an extra offset slot) report
             // the correct number of data bytes.
+            if (auto *typeLit = dynamic_cast<const TypeLiteralExpr *>(call.args[0].get())) {
+                return "static_cast<int64_t>(" + BasicTypeSizeExpr(typeLit->typeValue) + ")";
+            }
             if (auto *argIdx = dynamic_cast<const IndexExpr *>(call.args[0].get())) {
                 if (argIdx->indices.empty() && argIdx->object && argIdx->object->type && argIdx->object->type->IsArray()) {
                     const TypeRef &arrType = *argIdx->object->type;
@@ -6578,9 +6581,12 @@ namespace QBC {
         case TypeRef::Kind::Offset:
         case TypeRef::Kind::UnsignedOffset:
         case TypeRef::Kind::Double:
-        case TypeRef::Kind::Bit:
-        case TypeRef::Kind::UnsignedBit:
             return "static_cast<int64_t>(8)";
+        case TypeRef::Kind::Bit:
+        case TypeRef::Kind::UnsignedBit: {
+            uint32_t bits = type.fixedLength > 0 ? type.fixedLength : 1;
+            return "static_cast<int64_t>(" + std::to_string((bits + 7) / 8) + ")";
+        }
         case TypeRef::Kind::Float:
             return "static_cast<int64_t>(sizeof(long double))";
         case TypeRef::Kind::FixedString:

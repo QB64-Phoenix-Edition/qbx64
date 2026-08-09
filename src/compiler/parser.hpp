@@ -156,7 +156,9 @@ namespace QBC {
         ExprPtr ParsePostfix(ExprPtr base);
         ExprPtr ParsePrimary();
         ExprPtr ParseCallArgs(std::string name, SourceLocation loc);
+        ExprPtr ParseLenArgs(std::string name, SourceLocation loc);
         ExprPtr ParseMemGetArgs(std::string name, SourceLocation loc);
+        [[nodiscard]] static bool IsLenName(const std::string &name);
         [[nodiscard]] static bool IsMemGetName(const std::string &name);
 
         // ── Type spec parsers ─────────────────────────────────────────────────────
@@ -3288,6 +3290,10 @@ namespace QBC {
         while (base) {
             if (Match(TokenKind::LParen)) {
                 if (auto *var = dynamic_cast<VariableExpr *>(base.get())) {
+                    if (IsLenName(var->name)) {
+                        base = ParseLenArgs(var->name, var->location);
+                        continue;
+                    }
                     if (IsMemGetName(var->name)) {
                         base = ParseMemGetArgs(var->name, var->location);
                         continue;
@@ -3450,6 +3456,30 @@ namespace QBC {
         }
         Expect(TokenKind::RParen, "expected ')' after function args");
         return call;
+    }
+
+    inline ExprPtr Parser::ParseLenArgs(std::string name, SourceLocation loc) {
+        auto call = std::make_unique<CallExpr>();
+        call->location = std::move(loc);
+        call->name = std::move(name);
+        if (!Check(TokenKind::RParen)) {
+            // LEN can be used like C++ sizeof with a type name:
+            //   LEN(LONG), LEN(_UNSIGNED LONG), LEN(_BIT * 7)
+            if (IsTypeStart(Peek())) {
+                auto typeLit = std::make_unique<TypeLiteralExpr>();
+                typeLit->location = Peek().location;
+                typeLit->typeValue = ParseTypeRef();
+                call->args.push_back(std::move(typeLit));
+            } else {
+                call->args.push_back(ParseExpr());
+            }
+        }
+        Expect(TokenKind::RParen, "expected ')' after LEN arguments");
+        return call;
+    }
+
+    inline bool Parser::IsLenName(const std::string &name) {
+        return QBX::String::ToUpper(name) == "LEN";
     }
 
     inline bool Parser::IsMemGetName(const std::string &name) {
