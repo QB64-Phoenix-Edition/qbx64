@@ -2,7 +2,21 @@
 
 Short-term context and actionable items for the QBX64 project. This file is updated whenever a major analysis or planning pass is done.
 
-Last updated: 2026-08-19 (BYREF parameter temporary/warning behavior aligned with QB64-PE)
+Last updated: 2026-08-20 (verified no-paren FUNCTION / DEF FN calls)
+
+## 2026-08-20 session — verify no-paren FUNCTION and DEF FN calls (completed)
+
+- Request: confirm that `FUNCTION`s and `DEF FN`s with no parameters or all-default parameters can be called without parentheses in both `CALL` and expression contexts, matching QB64-PE semantics.
+- Verification:
+  - `QB64-PE help/FUNCTION_11111111.txt` states: "If there are no parameters passed or they are SHARED the parameters and parenthesis are not required."
+  - `QB64-PE help/CALL_1111111.txt` requires parentheses around `CALL` arguments, but no-argument `CALL`s need no parentheses; `CALL` cannot be used with `FUNCTION` in QB64-PE, but QBX64 already extends `CALL` to `FUNCTION`/`DEF FN`.
+  - Manual tests confirmed `CALL Foo%`, `x = Foo%`, `PRINT Foo%`, `CALL FNBar%`, `x = FNBar%`, and default-parameter variants all compile and run.
+- Added regression test `tests/compile_tests/basic/function_no_parens.bas` covering:
+  - `FUNCTION` with no parameters (expression and `CALL`).
+  - `FUNCTION` with all `BYVAL` default parameters (expression and `CALL`).
+  - `DEF FN` with no parameters (expression and `CALL`).
+  - `DEF FN` with all `BYVAL` default parameters (expression and `CALL`).
+- No compiler changes were required; the behavior was already implemented in `AnalyzeVariable`/`GenVariable` and `AnalyzeCallStmt`/`BuildUserCallExpr`.
 
 ## 2026-08-19 session — BYREF parameter behavior alignment with QB64-PE (completed)
 
