@@ -348,7 +348,7 @@ Before implementing or changing language/compiler/runtime behavior:
 ## Current State
 
 - `make compiler`, `make runtime`, and `make ide` all pass.
-- `[[$ASSERTS]]`/`[[_ASSERT]]` are implemented and tested; the `assert`, `precomp-flags`, and `on_error` compile-test categories pass.
-- Next TODO.txt item is `[[$CHECKING]]` (metacommand), which turns event and error checking OFF or ON.
+- `[[$ASSERTS]]`/`[[_ASSERT]]` and `[[$CHECKING]]` are implemented and tested; the `assert`, `precomp-flags`, `on_error`, and `checking` compile-test categories pass.
+- Next TODO.txt item is `[[$COLOR]]` (metacommand), which includes named color constants in a program.
 - `make test` still has pre-existing failures in the `qbasic` legacy suite, the `formatter` suite (formatter is a passthrough), and a few `compile_tests` categories; these are unrelated to the current work.
 - See `MEMORY.md` for current blockers and active TODO items.

@@ -117,6 +117,7 @@ namespace QBC {
         void BuildErrorHandlerBlocks(const TranslationUnit &tu);
         void EmitErrorHandlerThunks();
         bool ProcBodyHasLocalError(const Stmt *body) const;
+        [[nodiscard]] SourceLocation EffectiveLocation(const SourceLocation &loc) const;
 
         // ── Statement code gen ────────────────────────────────────────────────────
         void GenStmt(const Stmt &stmt);
@@ -325,6 +326,7 @@ namespace QBC {
         EmitForLoopTempPrologue();
         EmitLocalVariablePrologue();
         EmitSelectCaseTempPrologue();
+        EmitLine("if (false) goto __qbc_resume_dispatch;");
 
         // Second pass: emit all other statements within main()
         for (const StmtPtr &stmt : tu.statements) {
@@ -1394,6 +1396,13 @@ namespace QBC {
         return false;
     }
 
+    inline SourceLocation CodeGenerator::EffectiveLocation(const SourceLocation &loc) const {
+        if (loc.file.empty()) {
+            return SourceLocation{sourcePath, loc.line, loc.col};
+        }
+        return loc;
+    }
+
     inline void CodeGenerator::EmitErrorHandlerThunks() {
         if (errorHandlerBlocks.empty()) {
             return;
@@ -1441,6 +1450,7 @@ namespace QBC {
                                        dynamic_cast<const DataStmt *>(&stmt) || dynamic_cast<const DefTypeStmt *>(&stmt) ||
                                        dynamic_cast<const DefSegStmt *>(&stmt) || dynamic_cast<const SharedStmt *>(&stmt);
         const bool isAssertNoop = dynamic_cast<const AssertStmt *>(&stmt) != nullptr && (!opts.metadata || !opts.metadata->assertsEnabled);
+        const bool checkingEnabled = opts.metadata ? opts.metadata->CheckingAt(EffectiveLocation(stmt.location)) : true;
         const bool suppressLineDirective = isCompileTimeOnly || isAssertNoop || dynamic_cast<const BlockStmt *>(&stmt) != nullptr;
         if (!inErrorHandlerThunk && !suppressLineDirective) {
             EmitLineDirective(stmt.location);
@@ -1610,7 +1620,7 @@ namespace QBC {
             }
         }
 
-        if (!inErrorHandlerThunk && stmtId != 0 && !dynamic_cast<const OnErrorStmt *>(&stmt) && !dynamic_cast<const ResumeStmt *>(&stmt) &&
+        if (!inErrorHandlerThunk && stmtId != 0 && checkingEnabled && !dynamic_cast<const OnErrorStmt *>(&stmt) && !dynamic_cast<const ResumeStmt *>(&stmt) &&
             !dynamic_cast<const ForStmt *>(&stmt)) {
             std::string includedFile = stmt.location.file.empty() ? sourcePath : stmt.location.file;
             int32_t sourceLine = stmt.location.line > 0 ? stmt.location.line : 0;
@@ -2325,6 +2335,7 @@ namespace QBC {
         EmitForLoopTempPrologue();
         EmitLocalVariablePrologue();
         EmitSelectCaseTempPrologue();
+        EmitLine("if (false) goto __qbc_resume_dispatch;");
 
         symbols.PushScope(sub.name);
         for (const ParamDecl &param : sub.params) {
@@ -2455,6 +2466,7 @@ namespace QBC {
         if (!baseResultVar.empty() && baseResultVar != resultVar) {
             EmitLine(returnType + " &" + baseResultVar + " = " + resultVar + ";");
         }
+        EmitLine("if (false) goto __qbc_resume_dispatch;");
         if (func.body) {
             if (auto *block = dynamic_cast<const BlockStmt *>(func.body.get())) {
                 GenBlock(*block);

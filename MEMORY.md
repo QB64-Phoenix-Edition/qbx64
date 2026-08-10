@@ -4,15 +4,30 @@ Short-term context and actionable items for the QBX64 project.
 
 Last updated: current session
 
-## Current session — implement `[[$ASSERTS]]` metacommand and `[[_ASSERT]]` statement (completed)
+## Current session — implement `[[$CHECKING]]` metacommand (completed)
 
-- Added `TokenKind::KwAssert` and wired `_ASSERT` as a first-class statement.
-- Added `AssertStmt` AST node, parser, semantic analyzer, and code generator support.
-- Updated preprocessor for `$ASSERTS` / `$ASSERTS:CONSOLE` and `PreprocessMetadata::assertsEnabled` / `assertsConsole`.
-- Added `QBX::Error::Assert` runtime helper.
-- Added `tests/compile_tests/assert/` regression tests.
-- Verified `make compiler`, `make runtime`, and `make ide`, and the `assert`, `precomp-flags`, and `on_error` compile-test categories pass.
-- Removed the `[[$ASSERTS]]` and `[[_ASSERT]]` lines from `TODO.txt`.
+- Added `$CHECKING`/`$CHECKING:ON`/`$CHECKING:OFF` to `PreprocessMetadata` as
+  per-location `checkingChanges` with a default state of `ON`.
+- Updated `ResetDefines` to set the `_CHECKING_` preprocessor flag to `1`.
+- `CodeGenerator` now queries `PreprocessMetadata::CheckingAt(stmt.location)`
+  and skips the per-statement `QBC_ERROR_CHECK(...)` when `$CHECKING:OFF` is
+  active at that statement's source location.
+- Added `(void)` casts to `QBC_RESUME_VARS()` to keep the resume variables from
+  producing `-Wunused-variable` warnings when `$CHECKING:OFF` removes the error
+  checks that use them.
+- Added a dead `if (false) goto __qbc_resume_dispatch;` anchor after all
+  function-level variable prologues so the `__qbc_resume_dispatch` label is
+  always considered used without crossing any variable initializations.
+- Added `tests/compile_tests/checking/` with four regression tests:
+  - `checking_off.bas` — `$CHECKING:OFF` suppresses the `_ASSERT` abort.
+  - `checking_off_print.bas` — `$CHECKING:OFF` does not break a normal `PRINT`.
+  - `checking_on.bas` — default checking catches `_ASSERT` under `ON ERROR RESUME NEXT`.
+  - `checking_toggle.bas` — `$CHECKING:OFF` then `$CHECKING:ON` toggles checking.
+- Verified `make compiler`, `make runtime`, `make ide`, `make format-cpp`,
+  `assert`, `on_error`, `precomp-flags`, and `checking` compile-test
+  categories pass. `basic` shows only the pre-existing
+  `array_static_redim_rejected` / `array_dim_static_redim_rejected` failures.
+- Removed the `[[$CHECKING]]` line from `TODO.txt`.
 
 ## Active blockers / known pre-existing failures
 
@@ -24,4 +39,4 @@ Last updated: current session
 
 ## Next TODO item
 
-- `[[$CHECKING]]` (metacommand) — turns event and error checking OFF or ON.
+- `[[$COLOR]]` (metacommand) — includes named color constants in a program.

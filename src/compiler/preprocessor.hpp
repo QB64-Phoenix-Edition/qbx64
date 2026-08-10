@@ -56,6 +56,20 @@ namespace QBC {
         // Per-location array mode changes produced by $DYNAMIC/$STATIC (and REM $DYNAMIC/REM $STATIC).
         // Each pair is a source location and the new default array mode from that point onward.
         std::vector<std::pair<SourceLocation, bool>> arrayModeChanges;
+        // Per-location $CHECKING changes produced by $CHECKING:OFF and $CHECKING:ON.
+        // Default is ON (true); each pair records a source location and the new state from that point onward.
+        std::vector<std::pair<SourceLocation, bool>> checkingChanges;
+
+        [[nodiscard]] bool CheckingAt(const SourceLocation &loc) const {
+            bool checking = true;
+            for (const auto &change : checkingChanges) {
+                if (loc.file == change.first.file && loc.line >= change.first.line) {
+                    checking = change.second;
+                }
+            }
+            return checking;
+        }
+
         std::vector<EmbeddedAsset> embeddedAssets;
         std::vector<VersionInfoEntry> versionInfo;
         std::vector<std::string> useLibraries;
@@ -178,6 +192,7 @@ namespace QBC {
             defines["_DEFAULT_ARRAYS_DYNAMIC_"] = 0;
             defines["_ASSERTS_"] = 0;
             defines["_ASSERTS_CONSOLE_"] = 0;
+            defines["_CHECKING_"] = 1;
             defines["_CONSOLE_"] = 0;
             defines["_SOCKETS_"] = 0;
             defines["_EXPLICIT_"] = 0;
@@ -914,10 +929,12 @@ namespace QBC {
             }
             if (upperMeta == KeywordNameNoDollar(TokenKind::MetaChecking) || upperMeta == std::string(KeywordNameNoDollar(TokenKind::MetaChecking)) + ":ON") {
                 SetDefine("_CHECKING_", 1);
+                metadata.checkingChanges.emplace_back(SourceLocation{filename, lineNo, 1}, true);
                 return;
             }
             if (upperMeta == std::string(KeywordNameNoDollar(TokenKind::MetaChecking)) + ":OFF") {
                 SetDefine("_CHECKING_", 0);
+                metadata.checkingChanges.emplace_back(SourceLocation{filename, lineNo, 1}, false);
                 return;
             }
 

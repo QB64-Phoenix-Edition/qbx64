@@ -16,7 +16,10 @@
 #define QBC_RESUME_VARS()                                                                                                                                      \
     int32_t __qbc_resume_stmt = 0;                                                                                                                             \
     int32_t __qbc_resume_retry_stmt = 0;                                                                                                                       \
-    int32_t __qbc_resume_next_stmt = 0
+    int32_t __qbc_resume_next_stmt = 0;                                                                                                                        \
+    (void)__qbc_resume_stmt;                                                                                                                                   \
+    (void)__qbc_resume_retry_stmt;                                                                                                                             \
+    (void)__qbc_resume_next_stmt
 
 // One-shot main() runtime initialisation.
 #define QBC_MAIN_INIT(mode, hidden)                                                                                                                            \
