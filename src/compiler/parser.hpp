@@ -3004,6 +3004,31 @@ namespace QBC {
             return stmt;
         }
 
+        // _ACCEPTFILEDROP [{ON|OFF}]
+        if (idUpper == "_ACCEPTFILEDROP") {
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = id.text;
+            if (Check(TokenKind::KwOn)) {
+                Advance();
+            } else if (Check(TokenKind::KwExtBuiltin) && QBX::String::ToUpper(Peek().text) == "OFF") {
+                Advance();
+                auto lit = std::make_unique<IntLiteralExpr>();
+                lit->location = id.location;
+                lit->value = 0;
+                stmt->args.push_back(std::move(lit));
+                return stmt;
+            } else if (isExprStart(Peek().kind)) {
+                stmt->args.push_back(ParseExpr());
+                return stmt;
+            }
+            auto lit = std::make_unique<IntLiteralExpr>();
+            lit->location = id.location;
+            lit->value = 1;
+            stmt->args.push_back(std::move(lit));
+            return stmt;
+        }
+
         ExprPtr head;
         auto var = std::make_unique<VariableExpr>();
         var->location = id.location;

@@ -209,6 +209,9 @@ namespace QBX {
             m_suppressAutoCreate.store(false);
             m_active.store(true);
 
+            // If _ACCEPTFILEDROP was requested before the window existed, apply it now.
+            AcceptFileDrop(m_acceptFileDrop.load());
+
             const int64_t page0Handle = ImageHandleFromIndex(static_cast<std::size_t>(m_pages[0]));
             if (m_writeHandle == 0) {
                 m_writeHandle = page0Handle;

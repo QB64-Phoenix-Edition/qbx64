@@ -110,6 +110,13 @@ Short-term context and actionable items for the QBX64 project.
   and `.output`, plus `versioninfo_invalid.bas` and `.err` for the missing
   `key=value` syntax error case, and verified the existing `winresource` compile
   test.
+- Implemented the `_ACCEPTFILEDROP` statement. Added special parsing for
+  `_ACCEPTFILEDROP [{ON|OFF}]`, code generator emission of
+  `QBX::Graphics::AcceptFileDrop(...)`, and runtime support in
+  `lib/src/qbx_graphics_filedrop.cpp` plus `GraphicsContext` file-drop state.
+  The main loop polls Raylib's `LoadDroppedFiles` while the flag is enabled.
+  Added `tests/compile_tests/basic/accept_filedrop.bas` and `.output`, and
+  removed `[[_ACCEPTFILEDROP]]` from TODO.txt.
 
 ## Active blockers / known pre-existing failures
 
@@ -122,4 +129,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[_ACCEPTFILEDROP]]` (statement) — turns a program window into a valid drop destination for dragging files from Windows Explorer.
+- `[[_ACOS]]` (function) — arccosine function returns the angle in radians based on an input cosine value range from -1 to 1.

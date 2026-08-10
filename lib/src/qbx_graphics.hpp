@@ -77,6 +77,13 @@ namespace QBX {
         static void MouseShow();
         static void SetIcon(int64_t handle = -1);
 
+        // File drop support (Raylib/Windows).
+        static void AcceptFileDrop(bool enabled);
+        static void PollFileDrops();
+        static int64_t TotalDroppedFiles();
+        static DString DroppedFile(int64_t index);
+        static void FinishDrop();
+
         static int64_t LoadImage(const char *filename, int32_t mode = 32);
         static void PutImage(int64_t sourceHandle, int64_t destHandle);
         static int64_t Point(int64_t x, int64_t y);

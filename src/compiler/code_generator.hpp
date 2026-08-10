@@ -3823,6 +3823,14 @@ namespace QBC {
             }
             return;
         }
+        if (upper == "_ACCEPTFILEDROP") {
+            std::string enabled = "true";
+            if (!call.args.empty() && call.args[0]) {
+                enabled = "static_cast<bool>(" + GenExpr(*call.args[0]) + ")";
+            }
+            EmitLine("QBX::Graphics::AcceptFileDrop(" + enabled + ");");
+            return;
+        }
         if (upper == KeywordName(TokenKind::KwExtTitle) && !call.args.empty()) {
             EmitLine("QBX::Graphics::SetTitle(" + GenExpr(*call.args[0]) + ");");
             return;

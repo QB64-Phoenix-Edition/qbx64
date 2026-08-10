@@ -57,6 +57,13 @@ namespace QBX {
         int64_t GetIcon() const;
         void SetIcon(int64_t icon);
 
+        // File drop state
+        void AcceptFileDrop(bool enabled);
+        void PollFileDrops();
+        int64_t TotalDroppedFiles() const;
+        std::string DroppedFile(int64_t index) const;
+        void FinishDrop();
+
         // Image storage
         std::size_t AcquireImageSlot();
         void ReleaseImageSlot(std::size_t index);
@@ -185,6 +192,10 @@ namespace QBX {
         float m_drawCursorX = 0.0f;
         float m_drawCursorY = 0.0f;
         std::mutex m_textMutex;
+
+        std::atomic<bool> m_acceptFileDrop{false};
+        std::vector<std::string> m_droppedFiles;
+        mutable std::mutex m_dropMutex;
 
         struct BuiltinFont {
             ::Font font{};

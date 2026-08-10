@@ -62,6 +62,7 @@ namespace QBX {
             if (Graphics::IsActive()) {
                 // Pump window events so close/resize/input are observed.
                 PollInputEvents();
+                Graphics::PollFileDrops();
                 InputState::Poll();
                 if (WindowShouldClose()) {
                     break;
