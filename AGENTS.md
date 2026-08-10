@@ -197,7 +197,7 @@ Test files live in `tests/compile_tests/<category>/`. Error-test files use `.err
 - **Logging in C++** uses `TraceLog` from Raylib.
 - **OS detection:**
   - C++: `__APPLE__` → `__linux__` → `_WIN32`.
-  - BASIC: `MACOSX`/`MAC`, `LINUX`/`LNX`, or `WIN`/`WINDOWS` is set only for the host OS.
+  - BASIC: `MACOSX`/`MAC`/`MACOS`, `LINUX`/`LNX`, or `WIN`/`WINDOWS` is set only for the host OS.
 
 ### C++ Naming
 

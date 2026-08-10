@@ -10,8 +10,8 @@ Short-term context and actionable items for the QBX64 project.
 - Added `ParseMetaCommand()` helper and tightened argument validation for
   `$CHECKING`, `$CONSOLE`, `$ASSERTS`, `$RESIZE`, `$COLOR`, `$FORMAT`, etc.
 - Fixed preprocessor OS flags so only the host-OS pair (`WIN`/`WINDOWS`,
-  `MAC`/`MACOSX`, or `LNX`/`LINUX`) is defined; this is a QBX64 deviation from
-  QB64-PE, which also sets non-host flags to `0`.
+  `MAC`/`MACOSX`/`MACOS`, or `LNX`/`LINUX`) is defined; this is a QBX64
+  deviation from QB64-PE, which also sets non-host flags to `0`.
 - Added `tests/compile_tests/preprocessor/meta_command_spacing.bas` and
   `meta_command_spacing_err.bas`.
 

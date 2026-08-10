@@ -164,6 +164,7 @@ namespace QBC {
 #elif defined(__APPLE__)
             defines["MACOSX"] = 1;
             defines["MAC"] = 1;
+            defines["MACOS"] = 1;
 #elif defined(__linux__)
             defines["LINUX"] = 1;
             defines["LNX"] = 1;

@@ -12,10 +12,10 @@ symbols consumed by `$IF ... THEN`.
 The following pairs are defined only for the host OS on which the compiler is
 running:
 
-| Pair | Host condition |
-|------|----------------|
+| Pair / alias | Host condition |
+|--------------|----------------|
 | `WIN` / `WINDOWS` | Windows |
-| `MAC` / `MACOSX`  | macOS |
+| `MAC` / `MACOSX` / `MACOS` | macOS |
 | `LNX` / `LINUX`   | Linux |
 
 On any given platform, exactly one of these pairs is present. The other OS
@@ -59,7 +59,7 @@ metacommand state and are not OS/arch flags:
 ```vb
 $IF WIN THEN
     ' Windows-specific code
-$ELSEIF MAC THEN
+$ELSEIF MACOS THEN
     ' macOS-specific code
 $ELSEIF LINUX THEN
     ' Linux-specific code
