@@ -1,2 +1,2 @@
 $INCLUDEONCE
-PRINT "HELLO"
+PRINT "helper"

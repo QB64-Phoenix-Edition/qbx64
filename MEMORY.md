@@ -77,6 +77,10 @@ Short-term context and actionable items for the QBX64 project.
   TODO entry. Added `tests/compile_tests/preprocessor/include_missing.bas` and
   `.err` for the missing include-file error case, and verified the existing
   `nested_include` and `legacy_include_syntax` compile tests.
+- Verified the existing `$INCLUDEONCE` metacommand support and removed the
+  stale TODO entry. Added `tests/compile_tests/preprocessor/include_once.bas`
+  and `.output`, plus `include_once_helper.bi`, to verify double inclusion is
+  guarded.
 
 ## Active blockers / known pre-existing failures
 
@@ -89,4 +93,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[$INCLUDEONCE]]` (metacommand) — prevents an include file's contents from being injected multiple times.
+- `[[$LET]]` (metacommand) — used to set a variable for the precompiler.
