@@ -66,7 +66,7 @@ These directives are recognized and acted on by the current compiler pipeline:
 Notes:
 
 - `$COLOR:0` and `$COLOR:32` auto-include the matching support files from `inc/internal/`.
-- `$DEBUG` sets the `_DEBUG_` and `_SOCKETS_` preprocessor flags and requests debug-info emission (`-g`) in the compiled binary.
+- `$DEBUG` sets the `_DEBUG_` preprocessor flag and requests debug-info emission (`-g`) in the compiled binary. Unlike QB64-PE, QBX64 does not define `_SOCKETS_` for `$DEBUG`; the debugger will be an external tool such as lldb.
 - `$ERROR` emits a compiler diagnostic during preprocessing.
 - `$IF/$ELSEIF/$ELSE/$END IF` are compile-time branch controls, not runtime statements.
 - `$USELIBRARY:'name'` resolves and includes library sources from the compiler-distributed `inc/` tree.

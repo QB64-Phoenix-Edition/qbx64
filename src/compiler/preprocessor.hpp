@@ -987,7 +987,8 @@ namespace QBC {
                     return;
                 }
                 SetDefine("_DEBUG_", 1);
-                SetDefine("_SOCKETS_", 1);
+                // QBX64 does not tie $DEBUG to _SOCKETS_; the debugger will use
+                // an external debugger (e.g. lldb) rather than a custom TCP one.
                 metadata.debugInfo = true;
                 return;
             }
