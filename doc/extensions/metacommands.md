@@ -24,7 +24,7 @@ $STATIC
 QBX64 extension:
 
 - The preprocessor accepts both apostrophe and `REM` forms for legacy metacommands.
-- Legacy `$FORMAT` is also accepted in both forms.
+- It also accepts the non-commented forms of the legacy directives (`$DYNAMIC`, `$STATIC`, `$INCLUDE`, and `$FORMAT`) as an extension; they are processed exactly like their `'`/`REM` prefixed counterparts.
 
 ## Fully Processed Directives
 

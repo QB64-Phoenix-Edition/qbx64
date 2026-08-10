@@ -30,6 +30,11 @@ Short-term context and actionable items for the QBX64 project.
   the debugger will be an external tool such as lldb. Added
   `tests/compile_tests/preprocessor/debug_invalid.bas` and `.err`. Removed
   `[[$DEBUG]]` from TODO.txt.
+- Verified the existing `$DYNAMIC` metacommand support and removed the stale
+  TODO entry. Added `tests/compile_tests/preprocessor/dynamic_legacy.bas`
+  (non-commented `$DYNAMIC` extension), `.output`, and `dynamic_invalid.bas`
+  with `.err`. Updated `doc/extensions/metacommands.md` to document the
+  non-commented legacy forms.
 
 ## Active blockers / known pre-existing failures
 
@@ -42,4 +47,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[$DYNAMIC]]` (metacommand) — used at the start of a program to set all program arrays as changeable in size using `REDIM`.
+- `[[$ELSE]]` (metacommand) — used in conjunction with `$IF` for the precompiler.
