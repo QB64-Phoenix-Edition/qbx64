@@ -196,6 +196,10 @@ Short-term context and actionable items for the QBX64 project.
   without forcing `double`. Added `TypeRef::IsFloatingPoint()`, templated
   `QBX::Math::Sgn` on any arithmetic type, registered `_ACOSH` in builtins, and
   added `tests/compile_tests/basic/math_overloads.bas`/`.output`.
+|- Added `_SHA1$` and `_SHA256$` string hash builtins backed by Raylib's
+  `ComputeSHA1` and `ComputeSHA256`, refactored `QBX::Codec::Md5` to use a
+  shared `HashHex` helper that formats the digest directly into a stack
+  buffer, and documented all hash builtins in `doc/extensions/hash-functions.md`.
 
 ## Active blockers / known pre-existing failures
 

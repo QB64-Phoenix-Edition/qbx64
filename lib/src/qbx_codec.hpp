@@ -2,6 +2,7 @@
 
 #include "qbx_string.hpp"
 
+#include <array>
 #include <cstdint>
 #include <string_view>
 
@@ -25,9 +26,8 @@ namespace QBX {
         // already big-endian on this platform.
         inline DString HashHex(const unsigned int *words, int wordCount, bool littleEndian) {
             static constexpr char kHexDigits[] = "0123456789ABCDEF";
-            std::string result;
-            result.resize(static_cast<std::size_t>(wordCount) * 8);
-            char *out = result.data();
+            std::array<char, 65> buffer{}; // 8 words * 8 hex digits + NUL terminator
+            char *out = buffer.data();
             for (int i = 0; i < wordCount; ++i) {
                 const unsigned int word = words[i];
                 for (int b = 0; b < 4; ++b) {
@@ -36,7 +36,7 @@ namespace QBX {
                     *out++ = kHexDigits[byte & 0xF];
                 }
             }
-            return DString(result.data(), static_cast<int64_t>(result.size()));
+            return DString(buffer.data(), static_cast<int64_t>(wordCount) * 8);
         }
 
     } // namespace Codec
