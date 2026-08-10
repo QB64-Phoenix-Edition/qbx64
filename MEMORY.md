@@ -97,6 +97,10 @@ Short-term context and actionable items for the QBX64 project.
   TODO entry. Added `tests/compile_tests/preprocessor/static.bas` and
   `.output`, plus `static_invalid.bas` and `.err` for the unexpected-argument
   error case.
+- Verified the existing `$UNSTABLE` metacommand support and removed the stale
+  TODO entry. Added `tests/compile_tests/preprocessor/unstable.bas` and
+  `.output`, plus `unstable_invalid.bas` and `.err` for the unexpected-argument
+  error case.
 
 ## Active blockers / known pre-existing failures
 
@@ -109,4 +113,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[$UNSTABLE]]` (metacommand) — enables use of features not yet a permanent part of the language.
+- `[[$USELIBRARY]]` (metacommand) — used to easily include a library add-on.
