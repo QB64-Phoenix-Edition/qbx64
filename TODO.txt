@@ -7,7 +7,6 @@ A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
 
-* [[$ASSERTS]] (metacommand) {{Text|enables debug tests with the [[_ASSERT]] macro.}}
 * [[$CHECKING]] (metacommand) {{Text|turns event and error checking OFF or ON.}}
 * [[$COLOR]] (metacommand) {{Text|includes named color constants in a program.}}
 * [[$CONSOLE]] (metacommand) {{Text|creates a console window that can be used throughout a program.}}
@@ -45,7 +44,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_ARCSEC]] (function) {{Text|is the inverse function of the secant.}}
 * [[_ASIN]] (function) {{Text|Returns the principal value of the arc sine of x, expressed in radians.}}
 * [[_ASINH]] (function) {{Text|Returns the arc hyperbolic sine of x, expressed in radians.}}
-* [[_ASSERT]] (statement) {{Text|Performs debug tests.}}
 * [[_ATAN2]] (function) {{Text|Returns the principal value of the [[ATN|arc tangent]] of y/x, expressed in radians.}}
 * [[_ATANH]] (function) {{Text|Returns the arc hyperbolic tangent of x, expressed in radians.}}
 * [[_AUTODISPLAY (function)]] {{Text|returns the current display mode as true (-1) if automatic or false (0) if per request using [[_DISPLAY]].}}

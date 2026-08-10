@@ -121,6 +121,7 @@ namespace QBC {
         StmtPtr ParseOn(); // ON ERROR / ON event GOSUB
         StmtPtr ParseResume();
         StmtPtr ParseError();
+        StmtPtr ParseAssert();
         StmtPtr ParseCommon();
         StmtPtr ParseShared();
         StmtPtr ParseData();
@@ -351,6 +352,8 @@ namespace QBC {
             return ParseResume();
         case TokenKind::KwError:
             return ParseError();
+        case TokenKind::KwAssert:
+            return ParseAssert();
         case TokenKind::KwRead:
             return ParseRead();
         case TokenKind::KwRestore:
@@ -2411,6 +2414,29 @@ namespace QBC {
 
         if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
             stmt->code = ParseExpr();
+        }
+
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseAssert() {
+        Token start = Advance(); // consume _ASSERT
+        auto stmt = std::make_unique<AssertStmt>();
+        stmt->location = start.location;
+
+        if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
+            sink.Error("expected condition after _ASSERT", start.location);
+            return stmt;
+        }
+
+        stmt->condition = ParseExpr();
+
+        if (Match(TokenKind::Comma)) {
+            if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
+                sink.Error("expected error message after ',' in _ASSERT", Peek().location);
+                return stmt;
+            }
+            stmt->message = ParseExpr();
         }
 
         return stmt;

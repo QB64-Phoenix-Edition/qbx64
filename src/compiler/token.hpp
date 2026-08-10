@@ -210,6 +210,7 @@ namespace QBC {
         KwExtInflate,     // _INFLATE$
         KwExtBase64Enc,   // _BASE64ENCODE$
         KwExtBase64Dec,   // _BASE64DECODE$
+        KwAssert,         // _ASSERT
         KwExtBuiltin,     // catch-all for known QBX64 builtin function/variable names
         KwExtReserved,    // placeholder for reserved words that are not user identifiers
 
@@ -609,6 +610,8 @@ namespace QBC {
             return "KwExtBase64Enc";
         case TokenKind::KwExtBase64Dec:
             return "KwExtBase64Dec";
+        case TokenKind::KwAssert:
+            return "KwAssert";
         case TokenKind::KwExtBuiltin:
             return "KwExtBuiltin";
         case TokenKind::KwExtReserved:

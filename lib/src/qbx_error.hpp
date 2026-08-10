@@ -528,6 +528,10 @@ namespace QBX {
             SetCode(code);
         }
 
+        // _ASSERT runtime support. If condition is false, sets line info, optionally
+        // prints a message to the console, and raises the appropriate assert error.
+        static void Assert(bool condition, const DString &message, bool console, int32_t sourceLine, const char *includedFile, const char *mainFile);
+
         [[nodiscard]] static int32_t Number() noexcept {
             return static_cast<int32_t>(GetCode());
         }

@@ -2,9 +2,29 @@
 
 Short-term context and actionable items for the QBX64 project. This file is updated whenever a major analysis or planning pass is done.
 
-Last updated: current session (macroize error dispatch + TODO.txt)
+Last updated: current session ($ASSERTS / _ASSERT implementation)
 
-## Current session — macroize per-statement error dispatch in generated C++ (completed)
+## Current session — implement `[[$ASSERTS]]` metacommand and `[[_ASSERT]]` statement (completed)
+
+- Added `TokenKind::KwAssert` and wired `_ASSERT` through the compiler as a first-class statement instead of an unused `KwExtBuiltin`.
+- Added `AssertStmt` AST node with `condition` and optional `message` expressions.
+- Implemented `Parser::ParseAssert`, `SemanticAnalyzer::AnalyzeAssert`, and `CodeGenerator::GenAssert`.
+- Updated `Preprocessor` to set `_ASSERTS_CONSOLE_` and to populate `PreprocessMetadata::assertsEnabled` / `assertsConsole`.
+- `_ASSERT` statements generate no code when `$ASSERTS` is not enabled; when enabled they call a new `QBX::Error::Assert` runtime helper.
+- Added `QBX::Error::Assert` in `lib/src/qbx_error.cpp`:
+  - On a failed condition it sets line info, prints the optional message to the console when `$ASSERTS:CONSOLE` is active, and raises `AssertFailed` or `AssertFailedCheckConsoleForDescription`.
+- Added `tests/compile_tests/assert/` with three regression tests:
+  - `assert_pass.bas` — `$ASSERTS` enabled, passing assertion, output `pass`.
+  - `assert_disabled.bas` — no `$ASSERTS`, failing assertion is ignored, output `ok`.
+  - `assert_message.bas` — `$ASSERTS:CONSOLE` with `ON ERROR` handler confirms the message is printed and `RESUME NEXT` continues.
+- Verification:
+  - `make compiler`, `make runtime`, and `make ide` pass.
+  - `make format-cpp` and `make format-basic` applied.
+  - `assert`, `precomp-flags`, and `on_error` compile-test categories pass completely.
+  - `basic` passes except pre-existing `array_static_redim_rejected` / `array_dim_static_redim_rejected` failures.
+  - Removed the `[[$ASSERTS]]` and `[[_ASSERT]]` lines from `TODO.txt`.
+
+## Previous session — macroize per-statement error dispatch in generated C++ (completed)
 
 - Created `lib/src/qbx_codegen_macros.hpp` with `QBC_STMT_LABEL`, `QBC_RESUME_VARS`, `QBC_MAIN_INIT`, and the `static inline` `QBC_HandleError` helper plus the `QBC_ERROR_CHECK` macro.
 - Refactored `src/compiler/code_generator.hpp` to emit per-function `static void __qbc_dispatch_<proc>(...)` functions and to generate `QBC_ERROR_CHECK(...)` instead of inlining the full handler dispatch at every statement.
@@ -22,7 +42,7 @@ Last updated: current session (macroize error dispatch + TODO.txt)
 
 - A `TODO.txt` file was added at the repository root. It contains a long list of unimplemented metacommands, statements, and functions (each marked with a leading `*`).
 - Per its header instructions, future work should tackle the next remaining `*` item unless a different item is explicitly specified.
-- The first remaining `*` item is currently `[[$ASSERTS]]` (metacommand) and `[[_ASSERT]]` (statement), which enables debug tests with the `_ASSERT` macro.
+- The next remaining `*` item is now `[[$CHECKING]]` (metacommand), which turns event and error checking OFF or ON.
 
 ## 2026-08-21 session — extend LEN to act as a flexible sizeof (completed)
 

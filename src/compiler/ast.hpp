@@ -866,6 +866,15 @@ namespace QBC {
         }
     };
 
+    struct AssertStmt final : Stmt {
+        ExprPtr condition;
+        ExprPtr message;
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "Assert";
+        }
+    };
+
     struct RandomizeStmt final : Stmt {
         std::optional<ExprPtr> seed;
 

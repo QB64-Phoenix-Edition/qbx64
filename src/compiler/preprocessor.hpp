@@ -47,6 +47,10 @@ namespace QBC {
         bool requireExplicitArrays = false;
         // 0 = none, 1 = $CONSOLE, 2 = $CONSOLE:ONLY
         int32_t consoleMode = 0;
+        // Set by $ASSERTS; controls whether _ASSERT statements emit runtime checks.
+        bool assertsEnabled = false;
+        // Set by $ASSERTS:CONSOLE; controls whether failed _ASSERT messages are printed to the console.
+        bool assertsConsole = false;
         // Set by the $SCREENHIDE metacommand (suppresses auto-creation of the program window).
         bool screenHidden = false;
         // Per-location array mode changes produced by $DYNAMIC/$STATIC (and REM $DYNAMIC/REM $STATIC).
@@ -101,6 +105,10 @@ namespace QBC {
             metadata.consoleMode = (consoleIt != defines.end()) ? consoleIt->second : 0;
             auto screenHideIt = defines.find("_SCREENHIDE_");
             metadata.screenHidden = (screenHideIt != defines.end()) && (screenHideIt->second != 0);
+            auto assertsIt = defines.find("_ASSERTS_");
+            metadata.assertsEnabled = (assertsIt != defines.end()) && (assertsIt->second != 0);
+            auto assertsConsoleIt = defines.find("_ASSERTS_CONSOLE_");
+            metadata.assertsConsole = (assertsConsoleIt != defines.end()) && (assertsConsoleIt->second != 0);
             result.source = out.str();
             result.metadata = metadata;
             return result;
@@ -169,6 +177,7 @@ namespace QBC {
             defines["_DEBUG_"] = 0;
             defines["_DEFAULT_ARRAYS_DYNAMIC_"] = 0;
             defines["_ASSERTS_"] = 0;
+            defines["_ASSERTS_CONSOLE_"] = 0;
             defines["_CONSOLE_"] = 0;
             defines["_SOCKETS_"] = 0;
             defines["_EXPLICIT_"] = 0;
@@ -922,10 +931,12 @@ namespace QBC {
             }
             if (upperMeta == KeywordNameNoDollar(TokenKind::MetaAsserts)) {
                 SetDefine("_ASSERTS_", 1);
+                SetDefine("_ASSERTS_CONSOLE_", 0);
                 return;
             }
             if (upperMeta == std::string(KeywordNameNoDollar(TokenKind::MetaAsserts)) + ":CONSOLE") {
                 SetDefine("_ASSERTS_", 1);
+                SetDefine("_ASSERTS_CONSOLE_", 1);
                 SetConsoleMode(1);
                 return;
             }

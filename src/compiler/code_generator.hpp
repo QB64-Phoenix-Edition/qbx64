@@ -158,6 +158,7 @@ namespace QBC {
         void GenOnError(const OnErrorStmt &oe);
         void GenResume(const ResumeStmt &res);
         void GenError(const ErrorStmt &err);
+        void GenAssert(const AssertStmt &assertStmt);
         void GenRandomize(const RandomizeStmt &rand);
 
         // ── Expression code gen ───────────────────────────────────────────────────
@@ -1439,14 +1440,15 @@ namespace QBC {
                                        dynamic_cast<const OptionBaseStmt *>(&stmt) || dynamic_cast<const TypeDefStmt *>(&stmt) ||
                                        dynamic_cast<const DataStmt *>(&stmt) || dynamic_cast<const DefTypeStmt *>(&stmt) ||
                                        dynamic_cast<const DefSegStmt *>(&stmt) || dynamic_cast<const SharedStmt *>(&stmt);
-        const bool suppressLineDirective = isCompileTimeOnly || dynamic_cast<const BlockStmt *>(&stmt) != nullptr;
+        const bool isAssertNoop = dynamic_cast<const AssertStmt *>(&stmt) != nullptr && (!opts.metadata || !opts.metadata->assertsEnabled);
+        const bool suppressLineDirective = isCompileTimeOnly || isAssertNoop || dynamic_cast<const BlockStmt *>(&stmt) != nullptr;
         if (!inErrorHandlerThunk && !suppressLineDirective) {
             EmitLineDirective(stmt.location);
         }
 
         int32_t stmtId = 0;
-        if (!inErrorHandlerThunk && !isCompileTimeOnly && !dynamic_cast<const BlockStmt *>(&stmt) && !dynamic_cast<const SubDefStmt *>(&stmt) &&
-            !dynamic_cast<const FunctionDefStmt *>(&stmt) && !dynamic_cast<const LabelStmt *>(&stmt)) {
+        if (!inErrorHandlerThunk && !isCompileTimeOnly && !isAssertNoop && !dynamic_cast<const BlockStmt *>(&stmt) &&
+            !dynamic_cast<const SubDefStmt *>(&stmt) && !dynamic_cast<const FunctionDefStmt *>(&stmt) && !dynamic_cast<const LabelStmt *>(&stmt)) {
             stmtId = ++stmtIdCounter;
             EmitLine("QBC_STMT_LABEL(" + std::to_string(stmtId) + ");");
         }
@@ -1587,6 +1589,8 @@ namespace QBC {
                 GenResume(*res);
             } else if (auto *err = dynamic_cast<const ErrorStmt *>(&stmt)) {
                 GenError(*err);
+            } else if (auto *assertStmt = dynamic_cast<const AssertStmt *>(&stmt)) {
+                GenAssert(*assertStmt);
             } else if (auto *sub = dynamic_cast<const SubDefStmt *>(&stmt)) {
                 GenSubDef(*sub);
             } else if (auto *func = dynamic_cast<const FunctionDefStmt *>(&stmt)) {
@@ -4417,6 +4421,21 @@ namespace QBC {
         } else {
             EmitLine("QBX::Error::Raise(QBX::Error::Code::IllegalFunctionCall);");
         }
+    }
+
+    inline void CodeGenerator::GenAssert(const AssertStmt &assertStmt) {
+        if (!opts.metadata || !opts.metadata->assertsEnabled) {
+            return;
+        }
+
+        std::string condExpr = "static_cast<bool>(" + GenExpr(*assertStmt.condition) + ")";
+        std::string msgExpr = assertStmt.message ? GenExpr(*assertStmt.message) : "QBX::DString()";
+        const std::string includedFile = assertStmt.location.file.empty() ? sourcePath : assertStmt.location.file;
+        const int32_t sourceLine = assertStmt.location.line > 0 ? assertStmt.location.line : 0;
+        const std::string consoleFlag = opts.metadata->assertsConsole ? "true" : "false";
+
+        EmitLine("QBX::Error::Assert(" + condExpr + ", " + msgExpr + ", " + consoleFlag + ", " + std::to_string(sourceLine) + ", \"" +
+                 EscapeCppStringLiteral(includedFile) + "\", \"" + EscapeCppStringLiteral(sourcePath) + "\");");
     }
 
     inline void CodeGenerator::GenRandomize(const RandomizeStmt &) {}

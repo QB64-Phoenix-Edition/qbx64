@@ -103,6 +103,7 @@ namespace QBC {
         void AnalyzeGoto(GotoStmt &gt);
         void AnalyzeOnGoto(OnGotoStmt &onGoto);
         void AnalyzeOnError(OnErrorStmt &onError);
+        void AnalyzeAssert(AssertStmt &assertStmt);
         void AnalyzeTimer(TimerStmt &timer);
         void AnalyzeOpen(OpenStmt &open);
         void AnalyzeClose(CloseStmt &close);
@@ -405,6 +406,8 @@ namespace QBC {
             AnalyzeOnGoto(*onGoto);
         } else if (auto *onError = dynamic_cast<OnErrorStmt *>(&stmt)) {
             AnalyzeOnError(*onError);
+        } else if (auto *assertStmt = dynamic_cast<AssertStmt *>(&stmt)) {
+            AnalyzeAssert(*assertStmt);
         } else if (auto *timer = dynamic_cast<TimerStmt *>(&stmt)) {
             AnalyzeTimer(*timer);
         } else if (auto *ifStmt = dynamic_cast<IfStmt *>(&stmt)) {
@@ -1289,6 +1292,22 @@ namespace QBC {
 
             // Plain ON ERROR inside a SUB/FUNCTION still targets the module-level handler model.
             labelContexts.front().referenced.emplace_back(canonical, onError.location);
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeAssert(AssertStmt &assertStmt) {
+        if (assertStmt.condition) {
+            AnalyzeExpr(*assertStmt.condition);
+            if (!assertStmt.condition->type || !assertStmt.condition->type->IsNumeric()) {
+                sink.Error("_ASSERT condition must be a numeric expression", assertStmt.condition->location);
+            }
+        }
+
+        if (assertStmt.message) {
+            AnalyzeExpr(*assertStmt.message);
+            if (!assertStmt.message->type || !assertStmt.message->type->IsString()) {
+                sink.Error("_ASSERT message must be a string expression", assertStmt.message->location);
+            }
         }
     }
 

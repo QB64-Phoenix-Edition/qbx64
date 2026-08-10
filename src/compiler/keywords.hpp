@@ -324,7 +324,7 @@ namespace QBC {
         std::pair<std::string_view, TokenKind>{"_ARCSEC", TokenKind::KwExtBuiltin},
         std::pair<std::string_view, TokenKind>{"_ASIN", TokenKind::KwExtBuiltin},
         std::pair<std::string_view, TokenKind>{"_ASINH", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ASSERT", TokenKind::KwExtBuiltin},
+        std::pair<std::string_view, TokenKind>{"_ASSERT", TokenKind::KwAssert},
         std::pair<std::string_view, TokenKind>{"_ATAN2", TokenKind::KwExtBuiltin},
         std::pair<std::string_view, TokenKind>{"_ATANH", TokenKind::KwExtBuiltin},
         std::pair<std::string_view, TokenKind>{"_AUTO", TokenKind::KwExtBuiltin},
@@ -676,6 +676,8 @@ namespace QBC {
             return "EXIT";
         case TokenKind::KwExtAndAlso:
             return "_ANDALSO";
+        case TokenKind::KwAssert:
+            return "_ASSERT";
         case TokenKind::KwExtBit:
             return "_BIT";
         case TokenKind::KwExtByte:

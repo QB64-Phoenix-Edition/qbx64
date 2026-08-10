@@ -1,0 +1,4 @@
+$CONSOLE:ONLY
+_ASSERT 1 = 2, "ignored"
+PRINT "ok"
+SYSTEM
