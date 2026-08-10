@@ -66,6 +66,9 @@ Short-term context and actionable items for the QBX64 project.
   TODO entry. Added `tests/compile_tests/preprocessor/exeicon_invalid.bas`
   and `.err` for the missing-icon-file error case, and verified the existing
   `winresource` compile test.
+- Verified the existing `$FORMAT` metacommand support and removed the stale
+  TODO entry. Added `tests/compile_tests/preprocessor/format.bas` and
+  `.output` to exercise `$FORMAT:NONE`.
 
 ## Active blockers / known pre-existing failures
 
@@ -78,4 +81,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[$FORMAT]]` (metacommand) — controls the code formatting behavior in QB64-PE.
+- `[[$IF]]` (metacommand) — used to set an `IF` condition for the precompiler.
