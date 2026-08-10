@@ -1,0 +1,1 @@
+let_invalid.bas:1:1: error: invalid $LET syntax; expected $LET name = value

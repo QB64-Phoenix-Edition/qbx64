@@ -81,6 +81,9 @@ Short-term context and actionable items for the QBX64 project.
   stale TODO entry. Added `tests/compile_tests/preprocessor/include_once.bas`
   and `.output`, plus `include_once_helper.bi`, to verify double inclusion is
   guarded.
+- Verified the existing `$LET` metacommand support and removed the stale TODO
+  entry. Added `tests/compile_tests/preprocessor/let.bas` and `.output`, plus
+  `let_invalid.bas` and `.err` for the missing `= value` error case.
 
 ## Active blockers / known pre-existing failures
 
@@ -93,4 +96,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[$LET]]` (metacommand) — used to set a variable for the precompiler.
+- `[[$RESIZE]]` (metacommand) — used with ON allows a user to resize the program window; OFF disables it.
