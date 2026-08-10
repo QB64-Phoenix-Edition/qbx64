@@ -128,6 +128,10 @@ Short-term context and actionable items for the QBX64 project.
   code generator, and verified the existing `tests/compile_tests/hash/test.bas`
   now passes. Removed `[[_ADLER32]]`, `[[_CRC32]]`, and `[[_MD5$]]` from
   TODO.txt.
+- Implemented `_ALLOWFULLSCREEN` as a no-op statement. Added parser support for
+  the `_STRETCH|_SQUAREPIXELS|_OFF|OFF|_ALL|ALL [, _SMOOTH|_OFF|OFF|_ALL|ALL]`
+  syntax and added `tests/compile_tests/basic/allowfullscreen.bas` and
+  `.output`. Removed `[[_ALLOWFULLSCREEN]]` from TODO.txt.
 
 ## Active blockers / known pre-existing failures
 
@@ -140,4 +144,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[_ALLOWFULLSCREEN]]` (statement) — allows setting the behavior of the ALT+ENTER combo.
+- `[[_ALPHA]]` (function) — returns the alpha channel transparency level of a color value used on a screen page or image.

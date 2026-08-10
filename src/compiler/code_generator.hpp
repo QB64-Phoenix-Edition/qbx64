@@ -3835,7 +3835,8 @@ namespace QBC {
             EmitLine("QBX::Graphics::SetTitle(" + GenExpr(*call.args[0]) + ");");
             return;
         }
-        if (upper == "_LIMIT" || upper == "_CONSOLE" || upper == "_CONTROLCHR" || upper == "_BLINK" || upper == "_PALETTECOLOR") {
+        if (upper == "_LIMIT" || upper == "_CONSOLE" || upper == "_CONTROLCHR" || upper == "_BLINK" || upper == "_PALETTECOLOR" ||
+            upper == "_ALLOWFULLSCREEN") {
             return;
         }
         if (upper == KeywordName(TokenKind::KwChdir) && !call.args.empty()) {
