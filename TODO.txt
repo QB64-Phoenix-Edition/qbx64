@@ -7,7 +7,6 @@ A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
 
-* [[_ADLER32]] (function) {{Text|Returns the Adler-32 checksum of any arbitrary string.}}
 * [[_ALLOWFULLSCREEN]] (statement) {{Text|allows setting the behavior of the ALT+ENTER combo.}}
 * [[_ALPHA]] (function) {{Text|returns the alpha channel transparency level of a color value used on a screen page or image.}}
 * [[_ALPHA32]] (function) {{Text|returns the alpha channel transparency level of a color value used on a 32 bit screen page or image.}}
@@ -70,7 +69,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_COSH]] (function) {{Text|Returns the hyperbolic cosine of x radians.}}
 * [[_COT]] (function) {{Text|the mathematical function cotangent defined by 1/TAN.}}
 * [[_COTH]] (function) {{Text|Returns the hyperbolic cotangent.}}
-* [[_CRC32]] (function) {{Text|Returns the Crc-32 checksum of any arbitrary string.}}
 * [[_CSC]] (function) {{Text|the mathematical function cosecant defined by 1/SIN.}}
 * [[_CSCH]] (function) {{Text|Returns the hyperbolic cosecant.}}
 * [[_CV]] (function) {{Text|converts any [[_MK$]] [[STRING]] value to the designated numerical type value.}}
@@ -156,7 +154,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_MAPUNICODE (function)]] {{Text|returns the [[Unicode]] (UTF32) code point value of a mapped [[ASCII]] character code.}}
 * [[_MAPUNICODE]] (statement) {{Text|maps a [[Unicode]] value to an [[ASCII]] code number.}}
 * [[_MAX]] (function) {{Text|Returns the greater of two given numeric values.}}
-* [[_MD5$]] (function) {{Text|Returns the MD5 hash value of any arbitrary string.}}
 * [[_MEM (function)]] {{Text|returns [[_MEM]] block referring to the largest continuous memory region beginning at a designated variable's offset.}}
 * [[_MEM]] (variable type) {{Text|contains read only dot elements for the OFFSET, SIZE, TYPE and ELEMENTSIZE of a block of memory.}}
 * [[_MEMCOPY]] (statement) {{Text|copies a value from a designated OFFSET and SIZE [[TO]] a block of memory at a designated OFFSET.}}

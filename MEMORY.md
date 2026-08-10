@@ -123,6 +123,11 @@ Short-term context and actionable items for the QBX64 project.
   `_ACOSH` in the code generator, and added
   `tests/compile_tests/basic/acosh.bas` and `.output`. Removed `[[_ACOSH]]`
   from TODO.txt.
+- Implemented `_ADLER32`, `_CRC32`, and `_MD5$` in `QBX::Codec`. Added
+  `lib/src/qbx_adler32.cpp`, `qbx_crc32.cpp`, and `qbx_md5.cpp`, wired the
+  code generator, and verified the existing `tests/compile_tests/hash/test.bas`
+  now passes. Removed `[[_ADLER32]]`, `[[_CRC32]]`, and `[[_MD5$]]` from
+  TODO.txt.
 
 ## Active blockers / known pre-existing failures
 
@@ -135,4 +140,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[_ADLER32]]` (function) — returns the Adler-32 checksum of any arbitrary string.
+- `[[_ALLOWFULLSCREEN]]` (statement) — allows setting the behavior of the ALT+ENTER combo.

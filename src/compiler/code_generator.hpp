@@ -5861,6 +5861,15 @@ namespace QBC {
         if (upper == "_ACOSH" && !call.args.empty()) {
             return "QBX::Math::ACosh(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
         }
+        if (upper == "_ADLER32" && !call.args.empty()) {
+            return "static_cast<int64_t>(QBX::Codec::Adler32(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "_CRC32" && !call.args.empty()) {
+            return "static_cast<int64_t>(QBX::Codec::Crc32(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "_MD5$" && !call.args.empty()) {
+            return "QBX::Codec::Md5(" + GenExpr(*call.args[0]) + ")";
+        }
         if (upper == "_ASIN" && !call.args.empty()) {
             return "QBX::Math::ASin(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
         }
