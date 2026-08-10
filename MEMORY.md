@@ -88,6 +88,11 @@ Short-term context and actionable items for the QBX64 project.
   TODO entry. Added `tests/compile_tests/preprocessor/resize.bas` and
   `.output`, plus `resize_invalid.bas` and `.err` for the invalid argument
   error case.
+- Verified the existing `$SCREENHIDE` and `$SCREENSHOW` metacommands and
+  removed the stale TODO entries. Added
+  `tests/compile_tests/preprocessor/screenhide_show.bas` and `.output` to
+  exercise both directives and the `_SCREENHIDE_` define, plus
+  `screenhide_invalid.bas` and `.err` for the unexpected-argument error case.
 
 ## Active blockers / known pre-existing failures
 
@@ -100,4 +105,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[$SCREENHIDE]]` (metacommand) — hides the program window from view.
+- `[[$STATIC]]` (metacommand) — used at the start of a program to set all program arrays as unchangeable in size using `DIM`.
