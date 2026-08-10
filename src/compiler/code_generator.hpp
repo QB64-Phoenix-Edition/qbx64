@@ -5162,6 +5162,22 @@ namespace QBC {
             return "static_cast<int32_t>((static_cast<uint32_t>(" + GenExpr(*call.args[0]) + ") >> 24) & 0xFF)";
         }
 
+        // _RED/_GREEN/_BLUE/_ALPHA accept an optional image handle.
+        if ((upper == "_RED" || upper == "_GREEN" || upper == "_BLUE" || upper == "_ALPHA") && !call.args.empty()) {
+            std::string color = GenExpr(*call.args[0]);
+            std::string handle = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "0";
+            if (upper == "_RED") {
+                return "QBX::Graphics::Red(static_cast<uint32_t>(" + color + "), static_cast<int64_t>(" + handle + "))";
+            }
+            if (upper == "_GREEN") {
+                return "QBX::Graphics::Green(static_cast<uint32_t>(" + color + "), static_cast<int64_t>(" + handle + "))";
+            }
+            if (upper == "_BLUE") {
+                return "QBX::Graphics::Blue(static_cast<uint32_t>(" + color + "), static_cast<int64_t>(" + handle + "))";
+            }
+            return "QBX::Graphics::Alpha(static_cast<uint32_t>(" + color + "), static_cast<int64_t>(" + handle + "))";
+        }
+
         if (upper == "_MEMGET" && call.args.size() >= 3) {
             if (auto *typeLit = dynamic_cast<const TypeLiteralExpr *>(call.args[2].get())) {
                 const std::string offsetExpr = call.args[1] ? GenExpr(*call.args[1]) : "0";

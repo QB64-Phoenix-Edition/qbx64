@@ -132,6 +132,10 @@ Short-term context and actionable items for the QBX64 project.
   the `_STRETCH|_SQUAREPIXELS|_OFF|OFF|_ALL|ALL [, _SMOOTH|_OFF|OFF|_ALL|ALL]`
   syntax and added `tests/compile_tests/basic/allowfullscreen.bas` and
   `.output`. Removed `[[_ALLOWFULLSCREEN]]` from TODO.txt.
+- Implemented `_ALPHA` using `QBX::Graphics::Alpha` and wired `_RED`, `_GREEN`,
+  and `_BLUE` to the matching `Graphics` helpers. Added
+  `tests/compile_tests/basic/alpha.bas` and `.output`. Removed `[[_ALPHA]]`
+  from TODO.txt.
 
 ## Active blockers / known pre-existing failures
 
@@ -144,4 +148,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[_ALPHA]]` (function) — returns the alpha channel transparency level of a color value used on a screen page or image.
+- `[[_ALPHA32]]` (function) — returns the alpha channel transparency level of a color value used on a 32 bit screen page or image.

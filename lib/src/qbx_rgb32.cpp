@@ -1,4 +1,5 @@
 #include "qbx_graphics.hpp"
+#include "qbx_graphics_context.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -33,6 +34,10 @@ namespace QBX {
 
     int32_t Graphics::Alpha(uint32_t color, int64_t imageHandle) {
         (void)imageHandle;
+        // In 4/8-bit palette modes the alpha channel is not stored in the color.
+        if (GraphicsContext::Instance().GetMode(imageHandle) != 32) {
+            return 255;
+        }
         return static_cast<int32_t>((color >> 24) & 0xFF);
     }
 
