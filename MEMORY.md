@@ -147,6 +147,9 @@ Short-term context and actionable items for the QBX64 project.
   `QBX::Math::ArcCot`, `ArcCsc`, and `ArcSec`. Added
   `tests/compile_tests/basic/arctrig.bas` and `.output` covering all three.
   Removed `[[_ARCCOT]]`, `[[_ARCCSC]]`, and `[[_ARCSEC]]` from TODO.txt.
+- Verified `_ASIN` was already wired to `QBX::Math::ASin`. Added
+  `tests/compile_tests/basic/asin.bas` and `.output`. Removed `[[_ASIN]]`
+  from TODO.txt.
 
 ## Active blockers / known pre-existing failures
 
@@ -159,4 +162,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[_ASIN]]` (function) — returns the principal value of the arc sine of x, expressed in radians.
+- `[[_ASINH]]` (function) — returns the arc hyperbolic sine of x, expressed in radians.
