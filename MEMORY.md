@@ -84,6 +84,10 @@ Short-term context and actionable items for the QBX64 project.
 - Verified the existing `$LET` metacommand support and removed the stale TODO
   entry. Added `tests/compile_tests/preprocessor/let.bas` and `.output`, plus
   `let_invalid.bas` and `.err` for the missing `= value` error case.
+- Verified the existing `$RESIZE` metacommand support and removed the stale
+  TODO entry. Added `tests/compile_tests/preprocessor/resize.bas` and
+  `.output`, plus `resize_invalid.bas` and `.err` for the invalid argument
+  error case.
 
 ## Active blockers / known pre-existing failures
 
@@ -96,4 +100,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[$RESIZE]]` (metacommand) — used with ON allows a user to resize the program window; OFF disables it.
+- `[[$SCREENHIDE]]` (metacommand) — hides the program window from view.

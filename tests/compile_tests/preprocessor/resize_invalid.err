@@ -1,0 +1,1 @@
+resize_invalid.bas:1:1: error: invalid $RESIZE argument; expected ON, OFF, STRETCH, or SMOOTH
