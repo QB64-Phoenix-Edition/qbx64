@@ -5890,6 +5890,12 @@ namespace QBC {
         if (upper == "_ASIN" && !call.args.empty()) {
             return "QBX::Math::ASin(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
         }
+        if (upper == "_ASINH" && !call.args.empty()) {
+            return "QBX::Math::ASinh(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (upper == "_ATANH" && !call.args.empty()) {
+            return "QBX::Math::ATanh(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
         if (upper == "_ARCSEC" && !call.args.empty()) {
             return "QBX::Math::ArcSec(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
         }

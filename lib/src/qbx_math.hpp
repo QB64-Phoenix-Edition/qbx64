@@ -276,6 +276,26 @@ namespace QBX {
 
         template <typename T>
         requires std::is_floating_point_v<T>
+        inline T ASinh(T value) noexcept {
+            if (std::isnan(value)) {
+                Error::Raise(Error::Code::IllegalFunctionCall);
+                return 0;
+            }
+            return std::asinh(value);
+        }
+
+        template <typename T>
+        requires std::is_floating_point_v<T>
+        inline T ATanh(T value) noexcept {
+            if (std::isnan(value) || value <= static_cast<T>(-1.0) || value >= static_cast<T>(1.0)) {
+                Error::Raise(Error::Code::IllegalFunctionCall);
+                return 0;
+            }
+            return std::atanh(value);
+        }
+
+        template <typename T>
+        requires std::is_floating_point_v<T>
         inline T ArcCot(T value) noexcept {
             if (std::isnan(value)) {
                 Error::Raise(Error::Code::IllegalFunctionCall);
