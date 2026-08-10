@@ -49,6 +49,8 @@ These directives are recognized and acted on by the current compiler pipeline:
 - `$ERROR`
 - `$IF ... THEN`
 - `$INCLUDE`
+- `$PRINT expr`
+- `$WARNING expr`
 - `$INCLUDEONCE`
 - `$LET`
 - `$RESIZE`
@@ -71,6 +73,7 @@ Notes:
 - `$ERROR` emits a compiler diagnostic during preprocessing.
 - `$ERRORLOCATION` enables per-statement source-line tracking; it also defines `_ERRORLOCATION_` for use in `$IF` blocks. The code generator emits `QBX::Error::SetLineInfo` before each runtime statement, so `_ERRORLINE` reflects the current line even when an error is raised in the middle of a statement.
 - `$IF/$ELSEIF/$ELSE/$END IF` are compile-time branch controls, not runtime statements.
+- `$PRINT expr` and `$WARNING expr` are QBX64-specific diagnostic directives. They evaluate `expr` using the same preprocessor expression evaluator as `$LET` and `$IF`, and emit a note or warning diagnostic, respectively. They are skipped inside inactive `$IF` branches. The expression must be present.
 - `$USELIBRARY:'name'` resolves and includes library sources from the compiler-distributed `inc/` tree.
 - `$FORMAT` is surfaced through compiler services so the IDE can decide whether to invoke formatting.
 

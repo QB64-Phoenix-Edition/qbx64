@@ -1,0 +1,1 @@
+print_warning_invalid.bas:1:1: error: $PRINT/$WARNING requires an expression

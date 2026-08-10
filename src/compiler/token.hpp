@@ -243,6 +243,8 @@ namespace QBC {
         MetaUnstable,      // $UNSTABLE
         MetaUseLibrary,    // $USELIBRARY
         MetaVersionInfo,   // $VERSIONINFO
+        MetaPrint,         // $PRINT
+        MetaWarning,       // $WARNING
     };
 
     // Returns a human-readable name for a token kind (for diagnostics / debugging).
@@ -674,6 +676,10 @@ namespace QBC {
             return "MetaUseLibrary";
         case TokenKind::MetaVersionInfo:
             return "MetaVersionInfo";
+        case TokenKind::MetaPrint:
+            return "MetaPrint";
+        case TokenKind::MetaWarning:
+            return "MetaWarning";
         }
         return "<unknown-token>";
     }
@@ -706,7 +712,7 @@ namespace QBC {
         }
 
         [[nodiscard]] bool IsMeta() const {
-            return kind >= TokenKind::MetaIf && kind <= TokenKind::MetaVersionInfo;
+            return kind >= TokenKind::MetaIf && kind <= TokenKind::MetaWarning;
         }
 
         [[nodiscard]] bool IsEof() const {

@@ -11,6 +11,13 @@ Short-term context and actionable items for the QBX64 project.
   `src/compiler/preproc_expression.hpp` and added
   `tests/compile_tests/preprocessor/let_expressions.bas`/`.output` and
   `if_expressions.bas`/`.output`.
+- Added QBX64-specific `$PRINT expr` and `$WARNING expr` metacommands. They
+  evaluate a preprocessor expression and emit a note or warning diagnostic,
+  are skipped inside inactive `$IF` branches, and require an expression. Added
+  `MetaPrint`/`MetaWarning` tokens and keyword entries, plus
+  `tests/compile_tests/preprocessor/print_warning.bas`/`.output` and
+  `print_warning_invalid.bas`/`.err`. Documented in
+  `doc/extensions/metacommands.md`.
 - Refactored metacommand parsing in `src/compiler/preprocessor.hpp` so
   optional whitespace around the `:` separator is accepted uniformly
   (e.g. `$CONSOLE : ON`, `$CHECKING : OFF`).

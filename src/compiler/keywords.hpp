@@ -25,7 +25,7 @@ namespace QBC {
     };
 
     // Centralized keyword table. All keyword strings live here and here only.
-    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 573> KeywordEntries = {
+    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 575> KeywordEntries = {
         std::pair<std::string_view, TokenKind>{"ALIAS", TokenKind::KwAlias},
         std::pair<std::string_view, TokenKind>{"AND", TokenKind::KwAnd},
         std::pair<std::string_view, TokenKind>{"ANY", TokenKind::KwAny},
@@ -148,6 +148,8 @@ namespace QBC {
         std::pair<std::string_view, TokenKind>{"$UNSTABLE", TokenKind::MetaUnstable},
         std::pair<std::string_view, TokenKind>{"$USELIBRARY", TokenKind::MetaUseLibrary},
         std::pair<std::string_view, TokenKind>{"$VERSIONINFO", TokenKind::MetaVersionInfo},
+        std::pair<std::string_view, TokenKind>{"$PRINT", TokenKind::MetaPrint},
+        std::pair<std::string_view, TokenKind>{"$WARNING", TokenKind::MetaWarning},
         std::pair<std::string_view, TokenKind>{"$ASSERTS", TokenKind::MetaAsserts},
         std::pair<std::string_view, TokenKind>{"$END", TokenKind::MetaEndIf},
         std::pair<std::string_view, TokenKind>{"ABS", TokenKind::KwExtBuiltin},
@@ -930,6 +932,10 @@ namespace QBC {
             return "$USELIBRARY";
         case TokenKind::MetaVersionInfo:
             return "$VERSIONINFO";
+        case TokenKind::MetaPrint:
+            return "$PRINT";
+        case TokenKind::MetaWarning:
+            return "$WARNING";
         case TokenKind::MetaEndIf:
             return "$ENDIF";
         default:

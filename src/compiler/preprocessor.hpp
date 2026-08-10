@@ -761,6 +761,7 @@ namespace QBC {
         void HandleMetaCommand(std::string meta, const std::string &filename, int32_t lineNo, std::ostringstream &out) {
             auto errAt = [&](const std::string &msg) { sink.Error(msg, SourceLocation{filename, lineNo, 1}); };
             auto warnAt = [&](const std::string &msg) { sink.Warning(msg, SourceLocation{filename, lineNo, 1}); };
+            auto noteAt = [&](const std::string &msg) { sink.Note(msg, SourceLocation{filename, lineNo, 1}); };
 
             const std::string trimmedMeta = QBX::String::TrimCopy(meta);
             const auto cmd = ParseMetaCommand(trimmedMeta);
@@ -855,6 +856,24 @@ namespace QBC {
             }
 
             if (!CurrentBranchActive()) {
+                return;
+            }
+
+            if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaPrint) || cmd.keyword == KeywordNameNoDollar(TokenKind::MetaWarning)) {
+                if (cmd.value.empty()) {
+                    errAt("$PRINT/$WARNING requires an expression");
+                    return;
+                }
+                PreprocValue value = EvaluateExpression(cmd.value, SourceLocation{filename, lineNo, 1});
+                if (sink.HasErrors()) {
+                    return;
+                }
+                const std::string text = value.IsString() ? value.AsString() : std::to_string(value.AsInt());
+                if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaPrint)) {
+                    noteAt(text);
+                } else {
+                    warnAt(text);
+                }
                 return;
             }
 
