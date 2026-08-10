@@ -45,6 +45,9 @@ Short-term context and actionable items for the QBX64 project.
 - Verified the existing `$EMBED` metacommand support and removed the stale
   TODO entry. Added `tests/compile_tests/preprocessor/embed_invalid.bas` and
   `.err`, and verified existing `embed` and `embed_relative` compile tests.
+- Verified the existing `$END IF` metacommand support and removed the stale
+  TODO entry. Added `tests/compile_tests/preprocessor/end_if_without_if.bas`
+  and `.err` for the missing `$IF` error case.
 
 ## Active blockers / known pre-existing failures
 
@@ -57,4 +60,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[$END IF]]` (metacommand) — used in conjunction with `$IF` for the precompiler.
+- `[[$ERROR]]` (metacommand) — used to trigger compiler errors from within the precompiling pass.
