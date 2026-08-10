@@ -7,7 +7,6 @@ A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
 
-* [[$ERROR]] (metacommand) {{Text|used to trigger compiler errors from within the precompiling pass.}}
 * [[$ERRORLOCATION]] (metacommand) {{Text|is used to enable additional diagnostics for ''Critical Errors''.}}
 * [[$EXEICON]] (metacommand) {{Text|used with a .ICO icon file name to embed the image into the QB64 executable.}}
 * [[$FORMAT]] (metacommand) {{Text|controls the code formatting behavior in QB64-PE.}}

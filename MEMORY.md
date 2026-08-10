@@ -48,6 +48,10 @@ Short-term context and actionable items for the QBX64 project.
 - Verified the existing `$END IF` metacommand support and removed the stale
   TODO entry. Added `tests/compile_tests/preprocessor/end_if_without_if.bas`
   and `.err` for the missing `$IF` error case.
+- Verified the existing `$ERROR` metacommand support and removed the stale
+  TODO entry. Added `tests/compile_tests/preprocessor/error_custom.bas` and
+  `.err` (custom message), plus `error_empty.bas` and `.err` (default
+  message).
 
 ## Active blockers / known pre-existing failures
 
@@ -60,4 +64,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[$ERROR]]` (metacommand) — used to trigger compiler errors from within the precompiling pass.
+- `[[$ERRORLOCATION]]` (metacommand) — used to enable additional diagnostics for Critical Errors.
