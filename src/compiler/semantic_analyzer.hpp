@@ -338,7 +338,7 @@ namespace QBC {
             if (auto *typeDef = dynamic_cast<TypeDefStmt *>(&stmt)) {
                 UserTypeInfo info;
                 info.name = typeDef->name;
-                uint32_t offset = 0;
+                info.packing = typeDef->packing;
                 for (const TypeField &field : typeDef->fields) {
                     UserTypeField userField;
                     userField.name = field.name;
@@ -358,11 +358,8 @@ namespace QBC {
                     } else {
                         userField.type = baseType;
                     }
-                    userField.offset = offset;
-                    offset += 8;
                     info.fields.push_back(std::move(userField));
                 }
-                info.size = offset;
                 types.RegisterUserType(std::move(info));
             }
         };

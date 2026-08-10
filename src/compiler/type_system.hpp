@@ -75,6 +75,7 @@ namespace QBC {
         std::string name;
         std::vector<UserTypeField> fields;
         uint32_t size = 0; // Total size in bytes (computed)
+        TypePacking packing = TypePacking::Default;
 
         [[nodiscard]] const UserTypeField *FindField(std::string_view fname) const;
     };

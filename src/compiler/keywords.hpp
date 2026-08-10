@@ -25,7 +25,7 @@ namespace QBC {
     };
 
     // Centralized keyword table. All keyword strings live here and here only.
-    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 575> KeywordEntries = {
+    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 577> KeywordEntries = {
         std::pair<std::string_view, TokenKind>{"ALIAS", TokenKind::KwAlias},
         std::pair<std::string_view, TokenKind>{"AND", TokenKind::KwAnd},
         std::pair<std::string_view, TokenKind>{"ANY", TokenKind::KwAny},
@@ -600,7 +600,9 @@ namespace QBC {
         std::pair<std::string_view, TokenKind>{"_WIDTH", TokenKind::KwExtBuiltin},
         std::pair<std::string_view, TokenKind>{"_WINDOWHANDLE", TokenKind::KwExtBuiltin},
         std::pair<std::string_view, TokenKind>{"_WINDOWHASFOCUS", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_WRITEFILE", TokenKind::KwExtBuiltin}};
+        std::pair<std::string_view, TokenKind>{"_WRITEFILE", TokenKind::KwExtBuiltin},
+        std::pair<std::string_view, TokenKind>{"_ALIGNED", TokenKind::KwExtAligned},
+        std::pair<std::string_view, TokenKind>{"_PACKED", TokenKind::KwExtPacked}};
 
     [[nodiscard]] constexpr const char *KeywordName(TokenKind kind) {
         switch (kind) {
@@ -686,6 +688,10 @@ namespace QBC {
             return "_BIT";
         case TokenKind::KwExtByte:
             return "_BYTE";
+        case TokenKind::KwExtAligned:
+            return "_ALIGNED";
+        case TokenKind::KwExtPacked:
+            return "_PACKED";
         case TokenKind::KwExtDefine:
             return "_DEFINE";
         case TokenKind::KwExtDest:

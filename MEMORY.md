@@ -4,6 +4,21 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Current focus
 
+- Implemented `TYPE _ALIGNED` and `TYPE _PACKED` modifiers to control UDT memory
+  layout. QB64-PE types are packed by default; `_ALIGNED` emits a plain C++
+  `struct` while `_PACKED` (and the default) emits `#pragma pack(1)`. Added
+  `TypePacking` to the AST, parser, and lexer; registered packing in
+  `semantic_analyzer.hpp`; emitted `#pragma pack(push, 1)` / `pop` around packed
+  `TYPE` definitions in `code_generator.hpp`; and fixed `LEN` and `_MEM` size
+  calculations to report the user-visible logical size, accounting for both
+  packing and the offset slots used by fixed arrays with non-zero lower bounds.
+- Added compile tests `tests/compile_tests/basic/udt_packing.bas` and
+  `udt_nested_packing.bas`, and documented the extension in
+  `doc/extensions/udt-packing.md`.
+- Fixed `_MEM` and `LEN` sizes for fixed-size arrays and UDTs containing them
+  by computing logical data sizes in `BasicTypeSizeExpr` and adjusting `_MEM`
+  offsets/copy sizes to skip the leading offset slot when the array data is
+  contiguous.
 - Extended `$LET` and `$IF`/`$ELSEIF` to support basic arithmetic, string,
   and boolean expressions (including `+`, `-`, `*`, `/`, `\`, `MOD`, `^`,
   comparisons, `AND`, `OR`, `XOR`, `NOT`, parentheses, and string literals).
@@ -213,9 +228,8 @@ Short-term context and actionable items for the QBX64 project.
 ## Active blockers / known pre-existing failures
 
 - `make test` still fails broadly in the `qbasic` legacy suite and the
-  `formatter` suite (formatter is a passthrough).
-- `_MEM` over fixed arrays with positive non-zero lower bounds reports `m.SIZE`
-  as the storage size rather than the logical data size.
+  `formatter` suite (formatter is a passthrough). The `arrays` and `basic`
+  compile-test categories relevant to this change pass.
 
 ## Next TODO item
 

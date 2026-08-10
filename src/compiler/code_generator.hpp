@@ -203,6 +203,18 @@ namespace QBC {
         [[nodiscard]] std::string BasicTypeSizeExpr(const TypeRef &type) const;
         [[nodiscard]] static std::string DefaultValueExpr(const TypeRef &type);
 
+        // For a fixed-size array, returns a C++ expression pointing to the first
+        // data element (skipping any leading offset slot added for non-zero lower bounds).
+        [[nodiscard]] std::string FixedArrayDataPtrExpr(const TypeRef &type, const std::string &arrExpr) const;
+
+        // Returns the innermost element type of an array (e.g. INTEGER for a 2D INTEGER array).
+        [[nodiscard]] const TypeRef *LeafElementType(const TypeRef &type) const;
+
+        // True if a fixed array's data elements form a single contiguous block.
+        // Multi-dimensional arrays with any positive lower bound are not contiguous
+        // because each dimension currently carries its own offset slot.
+        [[nodiscard]] bool IsFixedArrayDataContiguous(const TypeRef &type) const;
+
         // ── Identifier mangling ────────────────────────────────────────────────────
         // Converts a BASIC identifier to a safe C++ identifier following the
         // VAR_<CPPTYPE>_name scheme.
@@ -444,6 +456,10 @@ namespace QBC {
                 return;
             }
             if (auto *typeDef = dynamic_cast<const TypeDefStmt *>(stmt)) {
+                const bool isPacked = (typeDef->packing != TypePacking::Aligned);
+                if (isPacked) {
+                    EmitLine("#pragma pack(push, 1)");
+                }
                 EmitLine("struct " + MangleType(typeDef->name) + " {");
                 {
                     IndentGuard guard(*this);
@@ -463,6 +479,9 @@ namespace QBC {
                     }
                 }
                 EmitLine("};");
+                if (isPacked) {
+                    EmitLine("#pragma pack(pop)");
+                }
                 EmitLine("");
                 return;
             }
@@ -3958,6 +3977,8 @@ namespace QBC {
                     if (dest->type->dynamicArray) {
                         const std::string elemType = dest->type->elementType->CppTypeName();
                         EmitLine("std::memcpy(__mg_dst.data(), __mg_src, __mg_dst.size() * sizeof(" + elemType + "));");
+                    } else if (IsFixedArrayDataContiguous(*dest->type)) {
+                        EmitLine("std::memcpy(" + FixedArrayDataPtrExpr(*dest->type, "__mg_dst") + ", __mg_src, " + BasicTypeSizeExpr(*dest->type) + ");");
                     } else {
                         EmitLine("std::memcpy(&__mg_dst, __mg_src, sizeof(__mg_dst));");
                     }
@@ -3984,6 +4005,8 @@ namespace QBC {
                     if (src->type->dynamicArray) {
                         const std::string elemType = src->type->elementType->CppTypeName();
                         EmitLine("std::memcpy(__mp_dst, __mp_src.data(), __mp_src.size() * sizeof(" + elemType + "));");
+                    } else if (IsFixedArrayDataContiguous(*src->type)) {
+                        EmitLine("std::memcpy(__mp_dst, " + FixedArrayDataPtrExpr(*src->type, "__mp_src") + ", " + BasicTypeSizeExpr(*src->type) + ");");
                     } else {
                         EmitLine("std::memcpy(__mp_dst, &__mp_src, sizeof(__mp_src));");
                     }
@@ -5487,28 +5510,35 @@ namespace QBC {
                     Symbol *sym = symbols.Lookup(callArg->name, SymbolKind::Array);
                     if (sym && sym->type && sym->type->IsArray() && sym->type->elementType) {
                         const std::string arrName = MangleVar(sym->name, *sym->type);
-                        const std::string elemType = sym->type->elementType->CppTypeName();
+                        const TypeRef *leaf = LeafElementType(*sym->type);
+                        const std::string leafSize = leaf ? BasicTypeSizeExpr(*leaf) : "static_cast<int64_t>(0)";
                         if (sym->type->dynamicArray) {
+                            const std::string elemSize = BasicTypeSizeExpr(*sym->type->elementType);
                             return "([&]() -> QBX::type_mem_block { auto& __arr = " + arrName +
                                    "; "
                                    "QBX::type_mem_block __m{}; "
                                    "__m.offset = reinterpret_cast<intptr_t>(__arr.data()); "
-                                   "__m.size = static_cast<int64_t>(__arr.size()) * static_cast<int64_t>(sizeof(" +
-                                   elemType +
-                                   ")); "
-                                   "__m.elementsize = static_cast<int64_t>(sizeof(" +
-                                   elemType +
-                                   ")); "
+                                   "__m.size = static_cast<int64_t>(__arr.size()) * " +
+                                   elemSize +
+                                   "; "
+                                   "__m.elementsize = " +
+                                   leafSize +
+                                   "; "
                                    "__m.type = 0; return __m; }())";
                         }
+                        const std::string offsetExpr = IsFixedArrayDataContiguous(*sym->type) ? FixedArrayDataPtrExpr(*sym->type, "__arr") : "&__arr";
                         return "([&]() -> QBX::type_mem_block { auto& __arr = " + arrName +
                                "; "
                                "QBX::type_mem_block __m{}; "
-                               "__m.offset = reinterpret_cast<intptr_t>(&__arr); "
-                               "__m.size = static_cast<int64_t>(sizeof(__arr)); "
-                               "__m.elementsize = static_cast<int64_t>(sizeof(" +
-                               elemType +
-                               ")); "
+                               "__m.offset = reinterpret_cast<intptr_t>(" +
+                               offsetExpr +
+                               "); "
+                               "__m.size = " +
+                               BasicTypeSizeExpr(*sym->type) +
+                               "; "
+                               "__m.elementsize = " +
+                               leafSize +
+                               "; "
                                "__m.type = 0; return __m; }())";
                     }
                 }
@@ -5517,45 +5547,52 @@ namespace QBC {
             // Case 2: expression with array type (std::array member field)
             if (arg->type && arg->type->IsArray() && arg->type->elementType) {
                 const std::string exprCode = GenExpr(*arg);
-                const std::string elemType = arg->type->elementType->CppTypeName();
+                const TypeRef *leaf = LeafElementType(*arg->type);
+                const std::string leafSize = leaf ? BasicTypeSizeExpr(*leaf) : "static_cast<int64_t>(0)";
                 if (arg->type->dynamicArray) {
+                    const std::string elemSize = BasicTypeSizeExpr(*arg->type->elementType);
                     return "([&]() -> QBX::type_mem_block { auto& __arr = " + exprCode +
                            "; "
                            "QBX::type_mem_block __m{}; "
                            "__m.offset = reinterpret_cast<intptr_t>(__arr.data()); "
-                           "__m.size = static_cast<int64_t>(__arr.size()) * static_cast<int64_t>(sizeof(" +
-                           elemType +
-                           ")); "
-                           "__m.elementsize = static_cast<int64_t>(sizeof(" +
-                           elemType +
-                           ")); "
+                           "__m.size = static_cast<int64_t>(__arr.size()) * " +
+                           elemSize +
+                           "; "
+                           "__m.elementsize = " +
+                           leafSize +
+                           "; "
                            "__m.type = 0; return __m; }())";
                 }
+                const std::string offsetExpr = IsFixedArrayDataContiguous(*arg->type) ? FixedArrayDataPtrExpr(*arg->type, "__arr") : "&__arr";
                 return "([&]() -> QBX::type_mem_block { auto& __arr = " + exprCode +
                        "; "
                        "QBX::type_mem_block __m{}; "
-                       "__m.offset = reinterpret_cast<intptr_t>(&__arr); "
-                       "__m.size = static_cast<int64_t>(sizeof(__arr)); "
-                       "__m.elementsize = static_cast<int64_t>(sizeof(" +
-                       elemType +
-                       ")); "
+                       "__m.offset = reinterpret_cast<intptr_t>(" +
+                       offsetExpr +
+                       "); "
+                       "__m.size = " +
+                       BasicTypeSizeExpr(*arg->type) +
+                       "; "
+                       "__m.elementsize = " +
+                       leafSize +
+                       "; "
                        "__m.type = 0; return __m; }())";
             }
 
             // Case 3: scalar variable — take address
             {
                 const std::string exprCode = GenExpr(*arg);
-                const std::string elemType = arg->type ? arg->type->CppTypeName() : "int32_t";
+                const std::string logicalSize = arg->type ? BasicTypeSizeExpr(*arg->type) : "static_cast<int64_t>(sizeof(int32_t))";
                 return "([&]() -> QBX::type_mem_block { QBX::type_mem_block __m{}; "
                        "__m.offset = reinterpret_cast<intptr_t>(&(" +
                        exprCode +
                        ")); "
-                       "__m.size = static_cast<int64_t>(sizeof(" +
-                       elemType +
-                       ")); "
-                       "__m.elementsize = static_cast<int64_t>(sizeof(" +
-                       elemType +
-                       ")); "
+                       "__m.size = " +
+                       logicalSize +
+                       "; "
+                       "__m.elementsize = " +
+                       logicalSize +
+                       "; "
                        "__m.type = 0; return __m; }())";
             }
         }
@@ -6726,15 +6763,22 @@ namespace QBC {
         case TypeRef::Kind::Mem:
             return "static_cast<int64_t>(sizeof(QBX::type_mem_block))";
         case TypeRef::Kind::UserType: {
+            // Return the *logical* UDT size: C++ sizeof() includes any offset slots
+            // added to fixed arrays with non-zero lower bounds and alignment padding
+            // for _ALIGNED types. Subtract the storage-vs-logical gap for each field
+            // so LEN and _MEM report the user-visible byte count.
             const UserTypeInfo *info = types.FindUserType(type.userTypeName);
-            if (!info) {
-                return LenTypeSizeExpr(type);
+            if (!info || info->fields.empty()) {
+                return "static_cast<int64_t>(sizeof(" + MangleType(type.userTypeName) + "))";
             }
-            std::string expr = "static_cast<int64_t>(0)";
+            std::string adjustment = "static_cast<int64_t>(0)";
             for (const UserTypeField &field : info->fields) {
-                expr = "(" + expr + " + " + BasicTypeSizeExpr(*field.type) + ")";
+                const std::string fieldTypeName = field.type ? field.type->CppTypeName() : "int32_t";
+                const std::string fieldStorage = "sizeof(" + fieldTypeName + ")";
+                const std::string fieldLogical = field.type ? BasicTypeSizeExpr(*field.type) : "static_cast<int64_t>(0)";
+                adjustment = "(" + adjustment + " + (" + fieldStorage + " - " + fieldLogical + "))";
             }
-            return expr;
+            return "static_cast<int64_t>(sizeof(" + MangleType(type.userTypeName) + ") - " + adjustment + ")";
         }
         case TypeRef::Kind::Array: {
             if (!type.elementType) {
@@ -6749,6 +6793,37 @@ namespace QBC {
         default:
             return LenTypeSizeExpr(type);
         }
+    }
+
+    inline std::string CodeGenerator::FixedArrayDataPtrExpr(const TypeRef &type, const std::string &arrExpr) const {
+        std::string expr = "&" + arrExpr;
+        for (const TypeRef::Dimension &dim : type.dimensions) {
+            expr += (dim.lower > 0) ? "[1]" : "[0]";
+        }
+        return expr;
+    }
+
+    inline const TypeRef *CodeGenerator::LeafElementType(const TypeRef &type) const {
+        const TypeRef *current = &type;
+        while (current && current->IsArray() && current->elementType) {
+            current = current->elementType.get();
+        }
+        return current;
+    }
+
+    inline bool CodeGenerator::IsFixedArrayDataContiguous(const TypeRef &type) const {
+        if (!type.IsFixedArray()) {
+            return false;
+        }
+        if (type.dimensions.size() <= 1) {
+            return true;
+        }
+        for (const TypeRef::Dimension &dim : type.dimensions) {
+            if (dim.lower > 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
 } // namespace QBC

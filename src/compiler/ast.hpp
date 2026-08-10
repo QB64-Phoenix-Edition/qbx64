@@ -651,9 +651,16 @@ namespace QBC {
         }
     };
 
+    enum class TypePacking {
+        Default, // Follows the compiler default (currently packed for QB64-PE compatibility)
+        Packed,
+        Aligned,
+    };
+
     struct TypeDefStmt final : Stmt {
         std::string name;
         std::vector<TypeField> fields;
+        TypePacking packing = TypePacking::Default;
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "TypeDef";

@@ -1600,6 +1600,13 @@ namespace QBC {
             sink.Error("expected TYPE name", nameTok.location);
         }
 
+        // Optional packing modifier: TYPE Foo _ALIGNED / TYPE Foo _PACKED
+        if (Match(TokenKind::KwExtAligned)) {
+            stmt->packing = TypePacking::Aligned;
+        } else if (Match(TokenKind::KwExtPacked)) {
+            stmt->packing = TypePacking::Packed;
+        }
+
         // Helper: parse one array subscript list into a TypeField's dimensions.
         // Helper: extract integer constant from an expression (handles negative literals).
         auto extractIntConst = [this](const ExprPtr &expr, const char *errMsg) -> int64_t {
