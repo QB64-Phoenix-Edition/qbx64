@@ -456,14 +456,15 @@ namespace QBC {
                 return;
             }
             if (auto *typeDef = dynamic_cast<const TypeDefStmt *>(stmt)) {
-                const bool isPacked = (typeDef->packing != TypePacking::Aligned);
+                const UserTypeInfo *registeredType = types.FindUserType(typeDef->name);
+                const TypePacking resolvedPacking = registeredType ? registeredType->packing : typeDef->packing;
+                const bool isPacked = (resolvedPacking != TypePacking::Aligned);
                 if (isPacked) {
                     EmitLine("#pragma pack(push, 1)");
                 }
                 EmitLine("struct " + MangleType(typeDef->name) + " {");
                 {
                     IndentGuard guard(*this);
-                    const UserTypeInfo *registeredType = types.FindUserType(typeDef->name);
                     for (const TypeField &field : typeDef->fields) {
                         const TypeRef *fieldType = nullptr;
                         if (registeredType) {

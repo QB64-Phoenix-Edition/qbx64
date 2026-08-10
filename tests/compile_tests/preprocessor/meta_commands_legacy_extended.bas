@@ -1,5 +1,5 @@
 $CONSOLE:ONLY
-' $FORMAT:NONE
+' $FORMAT:OFF
 REM $EMBED:'./meta_commands_asset.bin','assetlegacy'
 ' $EXEICON:'./meta_commands_icon.ico'
 REM $USELIBRARY:'internal/color0'

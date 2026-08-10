@@ -45,6 +45,8 @@ namespace QBC {
         bool requireExplicitArrays = false;
         // Per-location array mode changes produced by the preprocessor from $DYNAMIC/$STATIC.
         std::vector<std::pair<SourceLocation, bool>> arrayModeChanges;
+        // Per-location $ALIGN changes produced by the preprocessor from $ALIGN:ON/OFF.
+        std::vector<std::pair<SourceLocation, bool>> alignChanges;
     };
 
     class SemanticAnalyzer {
@@ -66,6 +68,7 @@ namespace QBC {
         bool requireExplicitVariables = false;
         bool requireExplicitArrays = false;
         std::vector<std::pair<SourceLocation, bool>> arrayModeChanges;
+        std::vector<std::pair<SourceLocation, bool>> alignChanges;
 
         // Current SUB/FUNCTION return type (nullptr at module level)
         std::shared_ptr<TypeRef> returnType;
@@ -79,6 +82,7 @@ namespace QBC {
         void HoistDeclarations(TranslationUnit &tu);
 
         bool ArraysDynamicAt(const SourceLocation &loc) const;
+        bool AlignAt(const SourceLocation &loc) const;
 
         // ── Statement visitors ────────────────────────────────────────────────────
         void AnalyzeStmt(Stmt &stmt);
@@ -228,7 +232,7 @@ namespace QBC {
     inline SemanticAnalyzer::SemanticAnalyzer(DiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types, const SemanticAnalyzerOptions &opts)
         : sink(sink), symbols(symbols), types(types), defaults(), optionBase(0), defaultArraysDynamic(opts.defaultArraysDynamic),
           requireExplicitVariables(opts.requireExplicitVariables), requireExplicitArrays(opts.requireExplicitArrays), arrayModeChanges(opts.arrayModeChanges),
-          returnType(nullptr) {}
+          alignChanges(opts.alignChanges), returnType(nullptr) {}
 
     inline bool SemanticAnalyzer::ArraysDynamicAt(const SourceLocation &loc) const {
         bool dynamic = defaultArraysDynamic;
@@ -238,6 +242,16 @@ namespace QBC {
             }
         }
         return dynamic;
+    }
+
+    inline bool SemanticAnalyzer::AlignAt(const SourceLocation &loc) const {
+        bool align = false;
+        for (const auto &change : alignChanges) {
+            if (loc.file == change.first.file && loc.line >= change.first.line) {
+                align = change.second;
+            }
+        }
+        return align;
     }
 
     inline bool SemanticAnalyzer::Analyze(TranslationUnit &tu) {
@@ -338,7 +352,11 @@ namespace QBC {
             if (auto *typeDef = dynamic_cast<TypeDefStmt *>(&stmt)) {
                 UserTypeInfo info;
                 info.name = typeDef->name;
-                info.packing = typeDef->packing;
+                if (typeDef->packing == TypePacking::Default) {
+                    info.packing = AlignAt(typeDef->location) ? TypePacking::Aligned : TypePacking::Packed;
+                } else {
+                    info.packing = typeDef->packing;
+                }
                 for (const TypeField &field : typeDef->fields) {
                     UserTypeField userField;
                     userField.name = field.name;

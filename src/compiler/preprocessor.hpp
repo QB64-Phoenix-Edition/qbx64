@@ -28,6 +28,7 @@ namespace QBC {
         Default = 0,
         Enabled = 1,
         Disabled = 2,
+        Invalid = 3,
     };
 
     struct EmbeddedAsset {
@@ -65,6 +66,9 @@ namespace QBC {
         // Per-location $CHECKING changes produced by $CHECKING:OFF and $CHECKING:ON.
         // Default is ON (true); each pair records a source location and the new state from that point onward.
         std::vector<std::pair<SourceLocation, bool>> checkingChanges;
+        // Per-location $ALIGN changes produced by $ALIGN:OFF and $ALIGN:ON.
+        // Default is OFF (false / packed); each pair records a source location and the new default UDT alignment from that point onward.
+        std::vector<std::pair<SourceLocation, bool>> alignChanges;
 
         [[nodiscard]] bool CheckingAt(const SourceLocation &loc) const {
             bool checking = true;
@@ -74,6 +78,16 @@ namespace QBC {
                 }
             }
             return checking;
+        }
+
+        [[nodiscard]] bool AlignAt(const SourceLocation &loc) const {
+            bool align = false;
+            for (const auto &change : alignChanges) {
+                if (loc.file == change.first.file && loc.line >= change.first.line) {
+                    align = change.second;
+                }
+            }
+            return align;
         }
 
         std::vector<EmbeddedAsset> embeddedAssets;
@@ -189,6 +203,7 @@ namespace QBC {
             SetDefine("_SOCKETS_", 0);
             SetDefine("_EXPLICIT_", 0);
             SetDefine("_EXPLICITARRAY_", 0);
+            SetDefine("_ALIGN_", 0);
         }
 
         [[nodiscard]] bool CurrentBranchActive() const {
@@ -392,13 +407,13 @@ namespace QBC {
 
         static FormatPolicy ParseFormatPolicy(const std::string &payload) {
             std::string p = QBX::String::ToUpper(QBX::String::TrimCopy(payload));
-            if (p.empty()) {
+            if (p == "ON") {
                 return FormatPolicy::Enabled;
             }
-            if (p == "OFF" || p == "NONE" || p == "DISABLE" || p == "DISABLED") {
+            if (p == "OFF") {
                 return FormatPolicy::Disabled;
             }
-            return FormatPolicy::Enabled;
+            return FormatPolicy::Invalid;
         }
 
         std::filesystem::path ResolveIncludePath(const std::string &includeArg, const std::string &fromFile, bool allowRawPath = false) {
@@ -962,10 +977,14 @@ namespace QBC {
             }
             if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaFormat)) {
                 metadata.formatPolicy = ParseFormatPolicy(cmd.value);
+                if (metadata.formatPolicy == FormatPolicy::Invalid) {
+                    errAt("invalid $FORMAT argument; expected ON or OFF");
+                    metadata.formatPolicy = FormatPolicy::Default;
+                }
                 return;
             }
             if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaChecking)) {
-                if (upperValue.empty() || upperValue == "ON") {
+                if (upperValue == "ON") {
                     SetDefine("_CHECKING_", 1);
                     metadata.checkingChanges.emplace_back(SourceLocation{filename, lineNo, 1}, true);
                     return;
@@ -976,6 +995,21 @@ namespace QBC {
                     return;
                 }
                 errAt("invalid $CHECKING argument; expected ON or OFF");
+                return;
+            }
+
+            if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaAlign)) {
+                if (upperValue == "ON") {
+                    SetDefine("_ALIGN_", 1);
+                    metadata.alignChanges.emplace_back(SourceLocation{filename, lineNo, 1}, true);
+                    return;
+                }
+                if (upperValue == "OFF") {
+                    SetDefine("_ALIGN_", 0);
+                    metadata.alignChanges.emplace_back(SourceLocation{filename, lineNo, 1}, false);
+                    return;
+                }
+                errAt("invalid $ALIGN argument; expected ON or OFF");
                 return;
             }
 
@@ -1035,7 +1069,7 @@ namespace QBC {
                 return;
             }
             if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaResize)) {
-                if (upperValue.empty() || upperValue == "ON") {
+                if (upperValue == "ON") {
                     SetDefine("_RESIZE_", 1);
                     SetDefine("_RESIZE_MODE_", 1);
                     return;
@@ -1080,9 +1114,6 @@ namespace QBC {
             }
 
             if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaColor)) {
-                if (cmd.value.empty()) {
-                    return;
-                }
                 if (upperValue == "0" || upperValue == "32") {
                     const std::filesystem::path colorFile = ResolveWorkspaceRelativePath(
                         upperValue == "0" ? std::filesystem::path("inc/internal/color0.bi") : std::filesystem::path("inc/internal/color32.bi"), filename);
@@ -1094,7 +1125,7 @@ namespace QBC {
                     out << '\x01' << lineNo << ' ' << '"' << filename << '"' << '\n';
                     return;
                 }
-                errAt("invalid $COLOR argument; expected 0, 32, or no argument");
+                errAt("invalid $COLOR argument; expected 0 or 32");
                 return;
             }
 

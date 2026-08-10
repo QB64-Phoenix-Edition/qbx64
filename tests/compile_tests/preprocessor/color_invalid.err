@@ -1,1 +1,1 @@
-color_invalid.bas:1:1: error: invalid $COLOR argument; expected 0, 32, or no argument
+color_invalid.bas:1:1: error: invalid $COLOR argument; expected 0 or 32

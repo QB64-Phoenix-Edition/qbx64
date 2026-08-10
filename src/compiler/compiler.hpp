@@ -533,6 +533,7 @@ namespace QBC {
             // OPTION _EXPLICITARRAY, so arrays must also be explicitly declared (by DIM or REDIM).
             semOpts.requireExplicitArrays = metadata.requireExplicitArrays || cliRequireExplicit;
             semOpts.arrayModeChanges = metadata.arrayModeChanges;
+            semOpts.alignChanges = metadata.alignChanges;
             SemanticAnalyzer analyzer(sink, symbols, types, semOpts);
             return analyzer.Analyze(tu);
         }

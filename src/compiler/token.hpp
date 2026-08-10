@@ -246,6 +246,7 @@ namespace QBC {
         MetaUseLibrary,    // $USELIBRARY
         MetaVersionInfo,   // $VERSIONINFO
         MetaPrint,         // $PRINT
+        MetaAlign,         // $ALIGN
         MetaWarning,       // $WARNING
     };
 
@@ -684,6 +685,8 @@ namespace QBC {
             return "MetaVersionInfo";
         case TokenKind::MetaPrint:
             return "MetaPrint";
+        case TokenKind::MetaAlign:
+            return "MetaAlign";
         case TokenKind::MetaWarning:
             return "MetaWarning";
         }

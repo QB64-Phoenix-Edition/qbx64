@@ -1,6 +1,6 @@
-# `TYPE _ALIGNED` and `TYPE _PACKED`
+# `TYPE _ALIGNED`, `TYPE _PACKED`, and `$ALIGN`
 
-QBX64 lets you control the memory layout of user-defined types with `_ALIGNED` and `_PACKED` modifiers on the `TYPE ... END TYPE` declaration.
+QBX64 lets you control the memory layout of user-defined types with `_ALIGNED` and `_PACKED` modifiers on the `TYPE ... END TYPE` declaration, and with the `$ALIGN` metacommand that sets the default layout for subsequent `TYPE` definitions.
 
 ## QB64-PE Baseline
 
@@ -33,6 +33,40 @@ END TYPE
 
 - No modifier (or `_PACKED`): fields are packed tightly. `LEN` returns the sum of the logical field sizes.
 - `_ALIGNED`: the C++ compiler applies its natural alignment rules to the struct, inserting padding between fields and at the end so that each field is aligned to its type's normal boundary.
+
+## `$ALIGN` Metacommand
+
+`$ALIGN:ON` and `$ALIGN:OFF` set the default UDT layout for `TYPE` declarations that follow in the same source file. Explicit `TYPE _ALIGNED` and `TYPE _PACKED` always override the current `$ALIGN` state.
+
+```vb
+$ALIGN:OFF
+
+TYPE PackedByDefault
+    a AS _BYTE
+    b AS LONG
+    c AS _BYTE
+    d AS _INTEGER64
+END TYPE
+
+$ALIGN:ON
+
+TYPE AlignedByDefault
+    a AS _BYTE
+    b AS LONG
+    c AS _BYTE
+    d AS _INTEGER64
+END TYPE
+
+' Explicit modifiers still win:
+TYPE StillPacked _PACKED
+    a AS _BYTE
+    b AS LONG
+END TYPE
+
+$ALIGN:OFF
+```
+
+`$ALIGN:ON` / `$ALIGN:OFF` also sets the `_ALIGN_` preprocessor flag to `1` / `0`, so it can be tested inside `$IF` blocks (see `doc/extensions/preprocessor-defines.md`).
 
 ## Examples
 
@@ -88,8 +122,10 @@ PRINT LEN(AlignedOuter) ' 6
 
 - `src/compiler/ast.hpp` (`TypePacking` enum)
 - `src/compiler/parser.hpp` (`TYPE ... _ALIGNED` / `_PACKED` parsing)
-- `src/compiler/semantic_analyzer.hpp` (UDT registration and field offset/size calculation)
+- `src/compiler/preprocessor.hpp` (`$ALIGN:ON` / `$ALIGN:OFF` handling, `_ALIGN_` define)
+- `src/compiler/semantic_analyzer.hpp` (UDT registration, `$ALIGN` default application)
 - `src/compiler/code_generator.hpp` (`#pragma pack` emission, `BasicTypeSizeExpr`, `_MEM` size calculation)
 - `src/compiler/type_system.hpp` (`UserTypeInfo`, `UserTypeField`)
 - `tests/compile_tests/basic/udt_packing.bas`
 - `tests/compile_tests/basic/udt_nested_packing.bas`
+- `tests/compile_tests/basic/udt_align_metacommand.bas`

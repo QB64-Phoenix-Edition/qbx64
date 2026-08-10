@@ -46,9 +46,10 @@ $INCLUDE:'common.bi'
 
 These directives are recognized and acted on by the current compiler pipeline:
 
+- `$ALIGN:ON`
+- `$ALIGN:OFF`
 - `$ASSERTS`
 - `$ASSERTS:CONSOLE`
-- `$CHECKING`
 - `$CHECKING:ON`
 - `$CHECKING:OFF`
 - `$COLOR:0`
@@ -63,13 +64,14 @@ These directives are recognized and acted on by the current compiler pipeline:
 - `$END IF`
 - `$ENDIF`
 - `$ERROR`
+- `$FORMAT:ON`
+- `$FORMAT:OFF`
 - `$IF ... THEN`
 - `$INCLUDE`
 - `$PRINT expr`
 - `$WARNING expr`
 - `$INCLUDEONCE`
 - `$LET`
-- `$RESIZE`
 - `$RESIZE:ON`
 - `$RESIZE:OFF`
 - `$RESIZE:STRETCH`
@@ -84,6 +86,8 @@ These directives are recognized and acted on by the current compiler pipeline:
 
 Notes:
 
+- `$ALIGN:ON` / `$ALIGN:OFF` controls the default memory layout for `TYPE` definitions that appear after it in the same source file. `$ALIGN:ON` makes unqualified `TYPE` declarations use natural alignment (`_ALIGNED`); `$ALIGN:OFF` restores the default packed layout (`_PACKED`). Explicit `TYPE _ALIGNED` and `TYPE _PACKED` always override the current `$ALIGN` setting. It also sets the `_ALIGN_` preprocessor flag to `1`/`0` for use in `$IF` blocks. See `doc/extensions/udt-packing.md` for details.
+- `$CHECKING:ON` / `$CHECKING:OFF`, `$RESIZE:ON` / `$RESIZE:OFF` / `$RESIZE:STRETCH` / `$RESIZE:SMOOTH`, `$COLOR:0` / `$COLOR:32`, and `$FORMAT:ON` / `$FORMAT:OFF` require an explicit argument; a bare metacommand is a syntax error.
 - `$COLOR:0` and `$COLOR:32` auto-include the matching support files from `inc/internal/`.
 - `$DEBUG` sets the `_DEBUG_` preprocessor flag and requests debug-info emission (`-g`) in the compiled binary. Unlike QB64-PE, QBX64 does not define `_SOCKETS_` for `$DEBUG`; the debugger will be an external tool such as lldb.
 - `$ERROR` emits a compiler diagnostic during preprocessing.
@@ -91,7 +95,7 @@ Notes:
 - `$IF/$ELSEIF/$ELSE/$END IF` are compile-time branch controls, not runtime statements.
 - `$PRINT expr` and `$WARNING expr` are QBX64-specific diagnostic directives. They evaluate `expr` using the same preprocessor expression evaluator as `$LET` and `$IF`, and emit a note or warning diagnostic, respectively. They are skipped inside inactive `$IF` branches. The expression must be present.
 - `$USELIBRARY:'name'` resolves and includes library sources from the compiler-distributed `inc/` tree.
-- `$FORMAT` is surfaced through compiler services so the IDE can decide whether to invoke formatting.
+- `$FORMAT:ON` / `$FORMAT:OFF` is surfaced through compiler services so the IDE can decide whether to invoke formatting.
 
 ## Compatibility-Accepted Directives
 

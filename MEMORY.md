@@ -12,9 +12,14 @@ Short-term context and actionable items for the QBX64 project.
   `TYPE` definitions in `code_generator.hpp`; and fixed `LEN` and `_MEM` size
   calculations to report the user-visible logical size, accounting for both
   packing and the offset slots used by fixed arrays with non-zero lower bounds.
-- Added compile tests `tests/compile_tests/basic/udt_packing.bas` and
-  `udt_nested_packing.bas`, and documented the extension in
-  `doc/extensions/udt-packing.md`.
+- Added compile tests `tests/compile_tests/basic/udt_packing.bas`,
+  `udt_nested_packing.bas`, and `udt_align_metacommand.bas`, and documented the
+  extension in `doc/extensions/udt-packing.md`.
+- Added the `$ALIGN:ON` / `$ALIGN:OFF` metacommand with the `_ALIGN_`
+  preprocessor flag. It sets the default UDT layout for subsequent `TYPE`
+  declarations in a file, while explicit `TYPE _ALIGNED` / `TYPE _PACKED` override it.
+  Bare `$ALIGN` is rejected; `$CHECKING`, `$RESIZE`, `$COLOR`, and `$FORMAT` now also
+  require explicit arguments.
 - Fixed `_MEM` and `LEN` sizes for fixed-size arrays and UDTs containing them
   by computing logical data sizes in `BasicTypeSizeExpr` and adjusting `_MEM`
   offsets/copy sizes to skip the leading offset slot when the array data is
