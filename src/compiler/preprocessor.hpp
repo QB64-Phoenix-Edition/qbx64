@@ -312,14 +312,43 @@ namespace QBC {
             return text;
         }
 
-        static FormatPolicy ParseFormatPolicy(const std::string &metaText) {
-            std::string payload = StripOptionalColon(metaText.substr(6));
-            if (payload.empty()) {
+        // Splits a metacommand (with the leading '$' already removed) into a
+        // canonical uppercase keyword and the original-cased argument value.
+        // Whitespace around an optional ':' separator is ignored, so all of
+        // $CONSOLE:ONLY, $CONSOLE : ONLY, $CONSOLE ONLY, and $CONSOLE   :   ON
+        // produce keyword "CONSOLE" and value "ONLY".
+        struct MetaCommand {
+            std::string keyword;
+            std::string value;
+        };
+
+        static MetaCommand ParseMetaCommand(const std::string &metaText) {
+            std::string trimmed = QBX::String::TrimCopy(metaText);
+            size_t i = 0;
+            while (i < trimmed.size() && !QBX::String::IsWhitespace(trimmed[i]) && trimmed[i] != ':') {
+                ++i;
+            }
+            MetaCommand result;
+            result.keyword = QBX::String::ToUpper(trimmed.substr(0, i));
+            while (i < trimmed.size() && QBX::String::IsWhitespace(trimmed[i])) {
+                ++i;
+            }
+            if (i < trimmed.size() && trimmed[i] == ':') {
+                ++i;
+                while (i < trimmed.size() && QBX::String::IsWhitespace(trimmed[i])) {
+                    ++i;
+                }
+            }
+            result.value = QBX::String::TrimCopy(trimmed.substr(i));
+            return result;
+        }
+
+        static FormatPolicy ParseFormatPolicy(const std::string &payload) {
+            std::string p = QBX::String::ToUpper(QBX::String::TrimCopy(payload));
+            if (p.empty()) {
                 return FormatPolicy::Enabled;
             }
-
-            payload = QBX::String::ToUpper(payload);
-            if (payload == "OFF" || payload == "NONE" || payload == "DISABLE" || payload == "DISABLED") {
+            if (p == "OFF" || p == "NONE" || p == "DISABLE" || p == "DISABLED") {
                 return FormatPolicy::Disabled;
             }
             return FormatPolicy::Enabled;
@@ -630,12 +659,10 @@ namespace QBC {
                     return "";
                 }
                 std::string meta = QBX::String::TrimCopy(rest.substr(1));
-                std::string metaUpper = QBX::String::ToUpper(meta);
-                if (QBX::String::BeginsWith(metaUpper, "INCLUDE") || metaUpper == KeywordNameNoDollar(TokenKind::MetaStatic) ||
-                    metaUpper == KeywordNameNoDollar(TokenKind::MetaDynamic) || metaUpper == KeywordNameNoDollar(TokenKind::MetaFormat) ||
-                    QBX::String::BeginsWith(metaUpper, std::string(KeywordNameNoDollar(TokenKind::MetaFormat)) + ":") ||
-                    QBX::String::BeginsWith(metaUpper, "EMBED") || QBX::String::BeginsWith(metaUpper, "EXEICON") ||
-                    QBX::String::BeginsWith(metaUpper, "USELIBRARY") || QBX::String::BeginsWith(metaUpper, "VERSIONINFO")) {
+                const auto cmd = ParseMetaCommand(meta);
+                if (cmd.keyword == "INCLUDE" || cmd.keyword == KeywordNameNoDollar(TokenKind::MetaStatic) ||
+                    cmd.keyword == KeywordNameNoDollar(TokenKind::MetaDynamic) || cmd.keyword == KeywordNameNoDollar(TokenKind::MetaFormat) ||
+                    cmd.keyword == "EMBED" || cmd.keyword == "EXEICON" || cmd.keyword == "USELIBRARY" || cmd.keyword == "VERSIONINFO") {
                     return meta;
                 }
                 return "";
@@ -772,27 +799,24 @@ namespace QBC {
             auto errAt = [&](const std::string &msg) { sink.Error(msg, SourceLocation{filename, lineNo, 1}); };
 
             const std::string trimmedMeta = QBX::String::TrimCopy(meta);
-            const std::string upperMeta = QBX::String::ToUpper(trimmedMeta);
+            const auto cmd = ParseMetaCommand(trimmedMeta);
+            const std::string upperValue = QBX::String::ToUpper(cmd.value);
 
-            if (QBX::String::BeginsWith(upperMeta, std::string(KeywordNameNoDollar(TokenKind::MetaIf)) + " ")) {
+            // $IF / $ELSEIF / $ELSE / $ENDIF control the preprocessor branch stack
+            // and are always processed, even when a branch is inactive.
+            if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaIf)) {
                 const bool parentActive = CurrentBranchActive();
                 auto pushRecoveryFrame = [&]() {
-                    IfFrame recovery;
-                    recovery.parentActive = parentActive;
-                    recovery.branchTaken = false;
-                    recovery.currentActive = false;
-                    recovery.seenElse = false;
-                    recovery.ifLine = lineNo;
-                    recovery.file = filename;
+                    IfFrame recovery{parentActive, false, false, false, lineNo, filename};
                     ifStack.push_back(recovery);
                 };
 
-                if (!EndsWithThen(upperMeta)) {
+                if (!EndsWithThen(upperValue)) {
                     errAt("$IF without THEN");
                     pushRecoveryFrame();
                     return;
                 }
-                std::string condText = ExtractConditionBeforeThen(trimmedMeta, 2);
+                std::string condText = ExtractConditionBeforeThen(cmd.value, 0);
                 if (condText.empty()) {
                     errAt("$IF condition is empty");
                     pushRecoveryFrame();
@@ -802,27 +826,21 @@ namespace QBC {
                 if (parentActive) {
                     cond = EvalCondition(condText);
                 }
-                IfFrame frame;
-                frame.parentActive = parentActive;
-                frame.branchTaken = cond;
-                frame.currentActive = parentActive && cond;
-                frame.seenElse = false;
-                frame.ifLine = lineNo;
-                frame.file = filename;
+                IfFrame frame{parentActive, cond, parentActive && cond, false, lineNo, filename};
                 ifStack.push_back(frame);
                 return;
             }
 
-            if (QBX::String::BeginsWith(upperMeta, std::string(KeywordNameNoDollar(TokenKind::MetaElseIf)) + " ")) {
+            if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaElseIf)) {
                 if (ifStack.size() <= 1) {
                     errAt("$ELSEIF without matching $IF");
                     return;
                 }
-                if (!EndsWithThen(upperMeta)) {
+                if (!EndsWithThen(upperValue)) {
                     errAt("$ELSEIF without THEN");
                     return;
                 }
-                std::string condText = ExtractConditionBeforeThen(trimmedMeta, 6);
+                std::string condText = ExtractConditionBeforeThen(cmd.value, 0);
                 if (condText.empty()) {
                     errAt("$ELSEIF condition is empty");
                     return;
@@ -846,7 +864,7 @@ namespace QBC {
                 return;
             }
 
-            if (upperMeta == KeywordNameNoDollar(TokenKind::MetaElse)) {
+            if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaElse)) {
                 if (ifStack.size() <= 1) {
                     errAt("$ELSE without matching $IF");
                     return;
@@ -863,7 +881,7 @@ namespace QBC {
                 return;
             }
 
-            if (upperMeta == KeywordNameNoDollar(TokenKind::MetaEndIf) || upperMeta == "END IF") {
+            if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaEndIf) || (cmd.keyword == "END" && upperValue == "IF")) {
                 if (ifStack.size() <= 1) {
                     errAt("$ENDIF without matching $IF");
                     return;
@@ -876,8 +894,8 @@ namespace QBC {
                 return;
             }
 
-            if (QBX::String::BeginsWith(upperMeta, std::string(KeywordNameNoDollar(TokenKind::MetaLet)) + " ")) {
-                const std::string expr = QBX::String::TrimCopy(trimmedMeta.substr(3));
+            if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaLet)) {
+                const std::string expr = cmd.value;
                 const size_t eqPos = expr.find('=');
                 if (eqPos == std::string::npos) {
                     errAt("invalid $LET syntax; expected $LET name = value");
@@ -898,13 +916,8 @@ namespace QBC {
                 return;
             }
 
-            if (upperMeta == KeywordNameNoDollar(TokenKind::MetaError) ||
-                QBX::String::BeginsWith(upperMeta, std::string(KeywordNameNoDollar(TokenKind::MetaError)) + ":") ||
-                QBX::String::BeginsWith(upperMeta, std::string(KeywordNameNoDollar(TokenKind::MetaError)) + " ")) {
-                std::string message = QBX::String::TrimCopy(trimmedMeta.substr(5));
-                if (!message.empty() && message.front() == ':') {
-                    message = QBX::String::TrimCopy(message.substr(1));
-                }
+            if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaError)) {
+                std::string message = cmd.value;
                 if (message.empty()) {
                     message = "$ERROR triggered";
                 }
@@ -912,143 +925,183 @@ namespace QBC {
                 return;
             }
 
-            if (upperMeta == KeywordNameNoDollar(TokenKind::MetaStatic)) {
+            if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaStatic)) {
+                if (!cmd.value.empty()) {
+                    errAt("invalid $STATIC syntax; expected no arguments");
+                    return;
+                }
                 SetDefine("_DEFAULT_ARRAYS_DYNAMIC_", 0);
                 metadata.arrayModeChanges.emplace_back(SourceLocation{filename, lineNo, 1}, false);
                 return;
             }
-            if (upperMeta == KeywordNameNoDollar(TokenKind::MetaDynamic)) {
+            if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaDynamic)) {
+                if (!cmd.value.empty()) {
+                    errAt("invalid $DYNAMIC syntax; expected no arguments");
+                    return;
+                }
                 SetDefine("_DEFAULT_ARRAYS_DYNAMIC_", 1);
                 metadata.arrayModeChanges.emplace_back(SourceLocation{filename, lineNo, 1}, true);
                 return;
             }
-            if (upperMeta == KeywordNameNoDollar(TokenKind::MetaFormat) ||
-                QBX::String::BeginsWith(upperMeta, std::string(KeywordNameNoDollar(TokenKind::MetaFormat)) + ":")) {
-                metadata.formatPolicy = ParseFormatPolicy(upperMeta);
+            if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaFormat)) {
+                metadata.formatPolicy = ParseFormatPolicy(cmd.value);
                 return;
             }
-            if (upperMeta == KeywordNameNoDollar(TokenKind::MetaChecking) || upperMeta == std::string(KeywordNameNoDollar(TokenKind::MetaChecking)) + ":ON") {
-                SetDefine("_CHECKING_", 1);
-                metadata.checkingChanges.emplace_back(SourceLocation{filename, lineNo, 1}, true);
-                return;
-            }
-            if (upperMeta == std::string(KeywordNameNoDollar(TokenKind::MetaChecking)) + ":OFF") {
-                SetDefine("_CHECKING_", 0);
-                metadata.checkingChanges.emplace_back(SourceLocation{filename, lineNo, 1}, false);
+            if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaChecking)) {
+                if (upperValue.empty() || upperValue == "ON") {
+                    SetDefine("_CHECKING_", 1);
+                    metadata.checkingChanges.emplace_back(SourceLocation{filename, lineNo, 1}, true);
+                    return;
+                }
+                if (upperValue == "OFF") {
+                    SetDefine("_CHECKING_", 0);
+                    metadata.checkingChanges.emplace_back(SourceLocation{filename, lineNo, 1}, false);
+                    return;
+                }
+                errAt("invalid $CHECKING argument; expected ON or OFF");
                 return;
             }
 
-            if (upperMeta == KeywordNameNoDollar(TokenKind::MetaConsole)) {
-                SetConsoleMode(1);
+            if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaConsole)) {
+                if (upperValue.empty()) {
+                    SetConsoleMode(1);
+                    return;
+                }
+                if (upperValue == "ONLY") {
+                    SetConsoleMode(2);
+                    return;
+                }
+                errAt("invalid $CONSOLE argument; expected ONLY or no argument");
                 return;
             }
-            if (upperMeta == std::string(KeywordNameNoDollar(TokenKind::MetaConsole)) + ":ONLY") {
-                SetConsoleMode(2);
+            if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaAsserts)) {
+                if (upperValue.empty()) {
+                    SetDefine("_ASSERTS_", 1);
+                    SetDefine("_ASSERTS_CONSOLE_", 0);
+                    return;
+                }
+                if (upperValue == "CONSOLE") {
+                    SetDefine("_ASSERTS_", 1);
+                    SetDefine("_ASSERTS_CONSOLE_", 1);
+                    SetConsoleMode(1);
+                    return;
+                }
+                errAt("invalid $ASSERTS argument; expected CONSOLE or no argument");
                 return;
             }
-            if (upperMeta == KeywordNameNoDollar(TokenKind::MetaAsserts)) {
-                SetDefine("_ASSERTS_", 1);
-                SetDefine("_ASSERTS_CONSOLE_", 0);
-                return;
-            }
-            if (upperMeta == std::string(KeywordNameNoDollar(TokenKind::MetaAsserts)) + ":CONSOLE") {
-                SetDefine("_ASSERTS_", 1);
-                SetDefine("_ASSERTS_CONSOLE_", 1);
-                SetConsoleMode(1);
-                return;
-            }
-            if (upperMeta == KeywordNameNoDollar(TokenKind::MetaDebug)) {
+            if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaDebug)) {
+                if (!cmd.value.empty()) {
+                    errAt("invalid $DEBUG syntax; expected no arguments");
+                    return;
+                }
                 SetDefine("_DEBUG_", 1);
                 SetDefine("_SOCKETS_", 1);
                 return;
             }
 
-            if (upperMeta == KeywordNameNoDollar(TokenKind::MetaScreenhide)) {
+            if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaScreenhide)) {
+                if (!cmd.value.empty()) {
+                    errAt("invalid $SCREENHIDE syntax; expected no arguments");
+                    return;
+                }
                 SetDefine("_SCREENHIDE_", 1);
                 return;
             }
-            if (upperMeta == KeywordNameNoDollar(TokenKind::MetaScreenshow)) {
+            if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaScreenshow)) {
+                if (!cmd.value.empty()) {
+                    errAt("invalid $SCREENSHOW syntax; expected no arguments");
+                    return;
+                }
                 SetDefine("_SCREENHIDE_", 0);
                 return;
             }
-            if (upperMeta == std::string(KeywordNameNoDollar(TokenKind::MetaResize)) + ":OFF") {
-                SetDefine("_RESIZE_", 0);
-                SetDefine("_RESIZE_MODE_", 0);
-                return;
-            }
-            if (upperMeta == KeywordNameNoDollar(TokenKind::MetaResize) || upperMeta == std::string(KeywordNameNoDollar(TokenKind::MetaResize)) + ":ON") {
-                SetDefine("_RESIZE_", 1);
-                SetDefine("_RESIZE_MODE_", 1);
-                return;
-            }
-            if (upperMeta == std::string(KeywordNameNoDollar(TokenKind::MetaResize)) + ":STRETCH") {
-                SetDefine("_RESIZE_", 1);
-                SetDefine("_RESIZE_MODE_", 2);
-                return;
-            }
-            if (upperMeta == std::string(KeywordNameNoDollar(TokenKind::MetaResize)) + ":SMOOTH") {
-                SetDefine("_RESIZE_", 1);
-                SetDefine("_RESIZE_MODE_", 3);
+            if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaResize)) {
+                if (upperValue.empty() || upperValue == "ON") {
+                    SetDefine("_RESIZE_", 1);
+                    SetDefine("_RESIZE_MODE_", 1);
+                    return;
+                }
+                if (upperValue == "OFF") {
+                    SetDefine("_RESIZE_", 0);
+                    SetDefine("_RESIZE_MODE_", 0);
+                    return;
+                }
+                if (upperValue == "STRETCH") {
+                    SetDefine("_RESIZE_", 1);
+                    SetDefine("_RESIZE_MODE_", 2);
+                    return;
+                }
+                if (upperValue == "SMOOTH") {
+                    SetDefine("_RESIZE_", 1);
+                    SetDefine("_RESIZE_MODE_", 3);
+                    return;
+                }
+                errAt("invalid $RESIZE argument; expected ON, OFF, STRETCH, or SMOOTH");
                 return;
             }
 
-            if (upperMeta == KeywordNameNoDollar(TokenKind::MetaIncludeOnce)) {
+            if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaIncludeOnce)) {
+                if (!cmd.value.empty()) {
+                    errAt("invalid $INCLUDEONCE syntax; expected no arguments");
+                    return;
+                }
                 includeOnceFiles.insert(filename);
                 return;
             }
 
-            if (QBX::String::BeginsWith(upperMeta, "INCLUDE") && !QBX::String::BeginsWith(upperMeta, KeywordNameNoDollar(TokenKind::MetaIncludeOnce))) {
-                const std::string includeArg = QBX::String::TrimCopy(trimmedMeta.substr(7));
-                const std::filesystem::path includePath = ResolveIncludePath(includeArg, filename);
+            if (cmd.keyword == "INCLUDE") {
+                if (cmd.value.empty()) {
+                    errAt("invalid $INCLUDE syntax; expected file path");
+                    return;
+                }
+                const std::filesystem::path includePath = ResolveIncludePath(cmd.value, filename);
                 IncludeResolvedFile(includePath, filename, lineNo, out);
                 out << '\x01' << lineNo << ' ' << '"' << filename << '"' << '\n';
                 return;
             }
 
-            if (upperMeta == KeywordNameNoDollar(TokenKind::MetaColor) ||
-                QBX::String::BeginsWith(upperMeta, std::string(KeywordNameNoDollar(TokenKind::MetaColor)) + ":")) {
-                std::string colorMode = QBX::String::TrimCopy(trimmedMeta.substr(5));
-                if (!colorMode.empty() && colorMode.front() == ':') {
-                    colorMode = QBX::String::TrimCopy(colorMode.substr(1));
-                }
-                if (colorMode.empty()) {
+            if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaColor)) {
+                if (cmd.value.empty()) {
                     return;
                 }
-
-                const std::string upperMode = QBX::String::ToUpper(colorMode);
-                if (upperMode == "0" || upperMode == "32") {
+                if (upperValue == "0" || upperValue == "32") {
                     const std::filesystem::path colorFile = ResolveWorkspaceRelativePath(
-                        upperMode == "0" ? std::filesystem::path("inc/internal/color0.bi") : std::filesystem::path("inc/internal/color32.bi"), filename);
+                        upperValue == "0" ? std::filesystem::path("inc/internal/color0.bi") : std::filesystem::path("inc/internal/color32.bi"), filename);
                     if (colorFile.empty()) {
-                        errAt("support include file not found for $COLOR:" + upperMode);
+                        errAt("support include file not found for $COLOR:" + upperValue);
                         return;
                     }
                     IncludeResolvedFile(colorFile, filename, lineNo, out);
                     out << '\x01' << lineNo << ' ' << '"' << filename << '"' << '\n';
+                    return;
                 }
+                errAt("invalid $COLOR argument; expected 0, 32, or no argument");
                 return;
             }
 
-            if (QBX::String::BeginsWith(upperMeta, "EMBED")) {
+            if (cmd.keyword == "EMBED") {
                 RegisterEmbeddedAsset(trimmedMeta, filename, lineNo);
                 return;
             }
 
-            if (QBX::String::BeginsWith(upperMeta, "EXEICON")) {
+            if (cmd.keyword == "EXEICON") {
                 RegisterExeIcon(trimmedMeta, filename, lineNo);
                 return;
             }
 
-            if (upperMeta == KeywordNameNoDollar(TokenKind::MetaUnstable)) {
+            if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaUnstable)) {
+                if (!cmd.value.empty()) {
+                    errAt("invalid $UNSTABLE syntax; expected no arguments");
+                    return;
+                }
                 SetDefine("_UNSTABLE_", 1);
                 return;
             }
 
-            if (QBX::String::BeginsWith(upperMeta, "USELIBRARY")) {
-                std::string libraryName = StripOptionalColon(trimmedMeta.substr(10));
+            if (cmd.keyword == "USELIBRARY") {
                 std::string parsedLibrary;
                 size_t nextPos = 0;
-                if (!ParseQuotedString(libraryName, parsedLibrary, nextPos)) {
+                if (!ParseQuotedString(cmd.value, parsedLibrary, nextPos)) {
                     errAt("invalid $USELIBRARY syntax; expected quoted library name");
                     return;
                 }
@@ -1063,12 +1116,8 @@ namespace QBC {
                 return;
             }
 
-            if (QBX::String::BeginsWith(upperMeta, "VERSIONINFO")) {
+            if (cmd.keyword == "VERSIONINFO") {
                 RegisterVersionInfo(trimmedMeta, filename, lineNo);
-                return;
-            }
-
-            if (upperMeta == KeywordNameNoDollar(TokenKind::MetaIncludeOnce) || QBX::String::BeginsWith(upperMeta, "INCLUDE")) {
                 return;
             }
 
