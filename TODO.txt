@@ -9,8 +9,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 
 * [[_AXIS]] (function) {{Text|returns a [[SINGLE]] value between -1 and 1 indicating the maximum distance from the device axis center, 0.}}
 * [[_BACKGROUNDCOLOR]] (function) {{Text|returns the current background color for an image handle or page.}}
-* [[_BASE64DECODE$]] (function) {{Text|Decodes a Base64-encoded string.}}
-* [[_BASE64ENCODE$]] (function) {{Text|Encodes a string into Base64 format.}}
 * [[_BIN$]] (function) {{Text|returns the binary (base 2) [[STRING]] representation of the [[INTEGER]] part of any value.}}
 * [[_BIT]] (` numerical type) {{Text|can return only signed values of 0 (bit off) and -1 (bit on). Unsigned 0 or 1.}}
 * [[_BLEND (function)]] {{Text|returns -1 if enabled or 0 if disabled by [[_DONTBLEND]] statement.}}

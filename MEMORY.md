@@ -206,6 +206,9 @@ Short-term context and actionable items for the QBX64 project.
   functions (e.g. `_DELAY` → `WaitTime`, `_CLIPBOARD$` → `Get/SetClipboardText`,
   `_FULLSCREEN` → `Toggle/IsWindowFullscreen`, `_DESKTOPWIDTH/HEIGHT` →
   `GetMonitorWidth/Height`, `_CLAMP` → `Clamp`, `_HYPOT` → `Vector2Length`).
+|- Wired `_BASE64ENCODE$` and `_BASE64DECODE$` through the builtins registry
+  (they were already implemented in `QBX::Codec` and emitted by the code
+  generator) and added `tests/compile_tests/utilities/base64.bas`.
 
 ## Active blockers / known pre-existing failures
 

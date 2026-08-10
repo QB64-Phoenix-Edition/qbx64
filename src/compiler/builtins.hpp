@@ -68,6 +68,8 @@ namespace QBC {
         Md5,
         Sha1,
         Sha256,
+        Base64Encode,
+        Base64Decode,
         ASinh,
         ATanh,
         Atan2,
@@ -236,6 +238,8 @@ namespace QBC {
             Add("_MD5$", BuiltinId::Md5, BuiltinType::String());
             Add("_SHA1$", BuiltinId::Sha1, BuiltinType::String());
             Add("_SHA256$", BuiltinId::Sha256, BuiltinType::String());
+            Add("_BASE64ENCODE$", BuiltinId::Base64Encode, BuiltinType::String());
+            Add("_BASE64DECODE$", BuiltinId::Base64Decode, BuiltinType::String());
             Add("_ASINH", BuiltinId::ASinh, BuiltinType::Double());
             Add("_ATANH", BuiltinId::ATanh, BuiltinType::Double());
             Add("_ATAN2", BuiltinId::Atan2, BuiltinType::Double());

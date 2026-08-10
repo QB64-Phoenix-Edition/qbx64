@@ -5633,10 +5633,10 @@ namespace QBC {
                 return "QBX::DString(\"\")";
             }
         }
-        if (upper == "_BASE64DECODE$" && !call.args.empty()) {
+        if (builtinId == BuiltinId::Base64Decode && !call.args.empty()) {
             return "QBX::Codec::Base64Decode(" + GenExpr(*call.args[0]) + ".Data())";
         }
-        if (upper == "_BASE64ENCODE$" && !call.args.empty()) {
+        if (builtinId == BuiltinId::Base64Encode && !call.args.empty()) {
             return "QBX::Codec::Base64Encode(" + GenExpr(*call.args[0]) + ".Data())";
         }
         if (upper == "_INFLATE$") {

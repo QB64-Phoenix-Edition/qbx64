@@ -1,0 +1,13 @@
+$CONSOLE:ONLY
+
+DIM enc AS STRING
+enc = _BASE64ENCODE$("Hello, World!")
+PRINT enc
+
+DIM dec AS STRING
+dec = _BASE64DECODE$(enc)
+PRINT dec
+
+PRINT _BASE64DECODE$("SGVsbG8=")
+
+SYSTEM
