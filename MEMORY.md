@@ -62,6 +62,10 @@ Short-term context and actionable items for the QBX64 project.
   `.output`, `errorlocation_line.bas` and `.output`, and
   `errorlocation_invalid.bas` and `.err`. Removed `[[$ERRORLOCATION]]` from
   TODO.txt and updated `doc/extensions/metacommands.md`.
+- Verified the existing `$EXEICON` metacommand support and removed the stale
+  TODO entry. Added `tests/compile_tests/preprocessor/exeicon_invalid.bas`
+  and `.err` for the missing-icon-file error case, and verified the existing
+  `winresource` compile test.
 
 ## Active blockers / known pre-existing failures
 
@@ -74,4 +78,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[$EXEICON]]` (metacommand) — used with a .ICO icon file name to embed the image into the QB64 executable.
+- `[[$FORMAT]]` (metacommand) — controls the code formatting behavior in QB64-PE.
