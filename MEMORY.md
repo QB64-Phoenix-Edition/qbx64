@@ -200,6 +200,12 @@ Short-term context and actionable items for the QBX64 project.
   `ComputeSHA1` and `ComputeSHA256`, refactored `QBX::Codec::Md5` to use a
   shared `HashHex` helper that formats the digest directly into a stack
   buffer, and documented all hash builtins in `doc/extensions/hash-functions.md`.
+|- Added `doc/raylib - cheatsheet.txt` and `doc/raylib - raymath cheatsheet.txt`
+  as the canonical Raylib/raymath API quick references for runtime expansion.
+  These should be consulted when implementing builtins that map to Raylib
+  functions (e.g. `_DELAY` → `WaitTime`, `_CLIPBOARD$` → `Get/SetClipboardText`,
+  `_FULLSCREEN` → `Toggle/IsWindowFullscreen`, `_DESKTOPWIDTH/HEIGHT` →
+  `GetMonitorWidth/Height`, `_CLAMP` → `Clamp`, `_HYPOT` → `Vector2Length`).
 
 ## Active blockers / known pre-existing failures
 

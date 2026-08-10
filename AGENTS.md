@@ -345,6 +345,7 @@ Before implementing or changing language/compiler/runtime behavior:
 2. Run `og/qb64pe/qb64pe -x -w` on test programs for observed behavior.
 3. Consult `og/qbc/` for implementation patterns, then rewrite cleanly.
 4. Review the relevant `doc/extensions/*.md` page for QBX64 status and boundaries.
+5. When adding or extending a runtime builtin backed by Raylib or raymath, consult `doc/raylib - cheatsheet.txt` and `doc/raylib - raymath cheatsheet.txt` for the matching public API and preferred function names.
 
 ## Current State
 
