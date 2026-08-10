@@ -7,7 +7,6 @@ A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
 
-* [[$CONSOLE]] (metacommand) {{Text|creates a console window that can be used throughout a program.}}
 * [[$DEBUG]] (metacommand) {{Text|enables debugging features, allowing you to step through your code line by line.}}
 * [[$DYNAMIC]] (metacommand) {{Text|used at the start of a program to set all program arrays as changeable in size using [[REDIM]].}}
 * [[$ELSE]] (metacommand) {{Text|used in conjunction with [[$IF]] for the precompiler.}}

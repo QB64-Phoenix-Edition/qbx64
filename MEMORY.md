@@ -21,6 +21,9 @@ Short-term context and actionable items for the QBX64 project.
 - Verified the existing `$COLOR` metacommand support and removed the stale
   TODO entry. Added `tests/compile_tests/preprocessor/color_invalid.bas` and
   `.err` for invalid `$COLOR` argument handling.
+- Verified the existing `$CONSOLE` metacommand support and removed the stale
+  TODO entry. Added `tests/compile_tests/preprocessor/console_invalid.bas` and
+  `.err` for invalid `$CONSOLE` argument handling.
 
 ## Active blockers / known pre-existing failures
 
@@ -33,4 +36,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[$CONSOLE]]` (metacommand) — creates a console window that can be used throughout a program.
+- `[[$DEBUG]]` (metacommand) — enables debugging features, allowing you to step through your code line by line.
