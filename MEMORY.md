@@ -93,6 +93,10 @@ Short-term context and actionable items for the QBX64 project.
   `tests/compile_tests/preprocessor/screenhide_show.bas` and `.output` to
   exercise both directives and the `_SCREENHIDE_` define, plus
   `screenhide_invalid.bas` and `.err` for the unexpected-argument error case.
+- Verified the existing `$STATIC` metacommand support and removed the stale
+  TODO entry. Added `tests/compile_tests/preprocessor/static.bas` and
+  `.output`, plus `static_invalid.bas` and `.err` for the unexpected-argument
+  error case.
 
 ## Active blockers / known pre-existing failures
 
@@ -105,4 +109,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[$STATIC]]` (metacommand) — used at the start of a program to set all program arrays as unchangeable in size using `DIM`.
+- `[[$UNSTABLE]]` (metacommand) — enables use of features not yet a permanent part of the language.
