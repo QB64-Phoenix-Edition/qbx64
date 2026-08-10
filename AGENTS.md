@@ -194,6 +194,7 @@ Test files live in `tests/compile_tests/<category>/`. Error-test files use `.err
 - **No `using` keyword.** Do not write `using namespace std;`. Always fully qualify (`std::string`, `QBX::String`).
 - **Fixed-width types.** Use `<cstdint>` types directly (`int32_t`, `uint8_t`, `int64_t`). Avoid `int`, `long`, `short`, `unsigned int`.
 - **No magic numbers.** Use named constants and typed `enum class` enumerators.  Casts to/from integer should only happen at API/generator boundaries; internal call sites must pass the typed value (e.g., `Error::Raise(Error::Code::IllegalFunctionCall)`, not `Error::Raise(5)`).
+- **No raw keyword string literals for dispatch.** Use `TokenKind` checks (or `KeywordName()`) and the `Builtins` registry (`Builtins::Get().Classify` / `Lookup`) so keyword text lives only in `keywords.hpp` and `builtins.hpp`.
 - **Logging in C++** uses `TraceLog` from Raylib.
 - **OS detection:**
   - C++: `__APPLE__` → `__linux__` → `_WIN32`.

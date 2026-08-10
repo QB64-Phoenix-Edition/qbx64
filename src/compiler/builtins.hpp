@@ -55,6 +55,20 @@ namespace QBC {
         Rol,
         Ror,
         Mid,
+        AcceptFileDrop,
+        AllowFullscreen,
+        AutoDisplay,
+        Display,
+        Alpha,
+        Red,
+        Green,
+        Blue,
+        Adler32,
+        Crc32,
+        Md5,
+        ASinh,
+        ATanh,
+        Atan2,
     };
 
     struct BuiltinInfo {
@@ -170,6 +184,20 @@ namespace QBC {
             Add("_ROR", BuiltinId::Ror, nullptr);
             Add("MID$", BuiltinId::Mid, BuiltinType::String());
             Add("MID", BuiltinId::Mid, BuiltinType::String());
+            Add("_ACCEPTFILEDROP", BuiltinId::AcceptFileDrop, nullptr);
+            Add("_ALLOWFULLSCREEN", BuiltinId::AllowFullscreen, nullptr);
+            Add("_AUTODISPLAY", BuiltinId::AutoDisplay, BuiltinType::Long());
+            Add("_DISPLAY", BuiltinId::Display, BuiltinType::Long());
+            Add("_ALPHA", BuiltinId::Alpha, BuiltinType::Long());
+            Add("_RED", BuiltinId::Red, BuiltinType::Long());
+            Add("_GREEN", BuiltinId::Green, BuiltinType::Long());
+            Add("_BLUE", BuiltinId::Blue, BuiltinType::Long());
+            Add("_ADLER32", BuiltinId::Adler32, BuiltinType::Long());
+            Add("_CRC32", BuiltinId::Crc32, BuiltinType::Long());
+            Add("_MD5$", BuiltinId::Md5, BuiltinType::String());
+            Add("_ASINH", BuiltinId::ASinh, BuiltinType::Double());
+            Add("_ATANH", BuiltinId::ATanh, BuiltinType::Double());
+            Add("_ATAN2", BuiltinId::Atan2, BuiltinType::Double());
 
             // ── String functions / variables ──
             AddString("CHR$");

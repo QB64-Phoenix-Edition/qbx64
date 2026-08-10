@@ -16,6 +16,7 @@
 //    errors reference the original .bas source line, not the generated file.
 
 #include "ast.hpp"
+#include "builtins.hpp"
 #include "diagnostics.hpp"
 #include "preprocessor.hpp"
 #include "symbol_table.hpp"
@@ -3138,7 +3139,7 @@ namespace QBC {
         if (symbols.LookupSubOrFunction(name)) {
             return;
         }
-        if (IsBuiltinVariableName(name)) {
+        if (Builtins::Get().Lookup(name) || IsBuiltinVariableName(name)) {
             return;
         }
 
@@ -3726,6 +3727,28 @@ namespace QBC {
     inline void CodeGenerator::GenCallStmt(const CallStmt &call) {
         std::string upper = QBX::String::ToUpper(call.name);
 
+        switch (Builtins::Get().Classify(upper)) {
+        case BuiltinId::AcceptFileDrop: {
+            std::string enabled = "true";
+            if (!call.args.empty() && call.args[0]) {
+                enabled = "static_cast<bool>(" + GenExpr(*call.args[0]) + ")";
+            }
+            EmitLine("QBX::Graphics::AcceptFileDrop(" + enabled + ");");
+            return;
+        }
+        case BuiltinId::AllowFullscreen:
+            return;
+        case BuiltinId::AutoDisplay:
+            EmitLine("QBX::Graphics::SetAutoDisplay(true);");
+            return;
+        case BuiltinId::Display:
+            EmitLine("QBX::Graphics::SetAutoDisplay(false);");
+            EmitLine("QBX::Graphics::Present();");
+            return;
+        default:
+            break;
+        }
+
         if (upper == KeywordName(TokenKind::KwCls)) {
             EmitLine("QBX::Console::Cls();");
             return;
@@ -3748,11 +3771,6 @@ namespace QBC {
             std::string cols = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "0";
             std::string rows = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "0";
             EmitLine("QBX::Console::Width(static_cast<int64_t>(" + cols + "), static_cast<int64_t>(" + rows + "));");
-            return;
-        }
-        if (upper == "_DISPLAY") {
-            EmitLine("QBX::Graphics::SetAutoDisplay(false);");
-            EmitLine("QBX::Graphics::Present();");
             return;
         }
         if (upper == KeywordName(TokenKind::KwExtDest) && !call.args.empty()) {
@@ -3824,24 +3842,11 @@ namespace QBC {
             }
             return;
         }
-        if (upper == "_ACCEPTFILEDROP") {
-            std::string enabled = "true";
-            if (!call.args.empty() && call.args[0]) {
-                enabled = "static_cast<bool>(" + GenExpr(*call.args[0]) + ")";
-            }
-            EmitLine("QBX::Graphics::AcceptFileDrop(" + enabled + ");");
-            return;
-        }
         if (upper == KeywordName(TokenKind::KwExtTitle) && !call.args.empty()) {
             EmitLine("QBX::Graphics::SetTitle(" + GenExpr(*call.args[0]) + ");");
             return;
         }
-        if (upper == "_AUTODISPLAY") {
-            EmitLine("QBX::Graphics::SetAutoDisplay(true);");
-            return;
-        }
-        if (upper == "_LIMIT" || upper == "_CONSOLE" || upper == "_CONTROLCHR" || upper == "_BLINK" || upper == "_PALETTECOLOR" ||
-            upper == "_ALLOWFULLSCREEN") {
+        if (upper == "_LIMIT" || upper == "_CONSOLE" || upper == "_CONTROLCHR" || upper == "_BLINK" || upper == "_PALETTECOLOR") {
             return;
         }
         if (upper == KeywordName(TokenKind::KwChdir) && !call.args.empty()) {
@@ -4551,9 +4556,19 @@ namespace QBC {
         if (upper == "_TRUE" || upper == KeywordName(TokenKind::KwOn)) {
             return "QBX::QBTrue";
         }
-        if (upper == "_FALSE" || upper == "OFF") {
+        if (upper == "_FALSE" || upper == KeywordName(TokenKind::KwOff)) {
             return "QBX::QBFalse";
         }
+
+        switch (Builtins::Get().Classify(upper)) {
+        case BuiltinId::AutoDisplay:
+            return "static_cast<int32_t>(QBX::Graphics::AutoDisplay() ? -1 : 0)";
+        case BuiltinId::Display:
+            return "static_cast<int64_t>(QBX::Graphics::GetDisplayHandle())";
+        default:
+            break;
+        }
+
         if (upper == "_CONSOLE") {
             return "QBX::Graphics::ConsoleImageHandle()";
         }
@@ -4607,12 +4622,6 @@ namespace QBC {
         }
         if (upper == "_SCREENEXISTS") {
             return "QBX::Graphics::ScreenExists()";
-        }
-        if (upper == "_AUTODISPLAY") {
-            return "static_cast<int32_t>(QBX::Graphics::AutoDisplay() ? -1 : 0)";
-        }
-        if (upper == "_DISPLAY") {
-            return "static_cast<int64_t>(QBX::Graphics::GetDisplayHandle())";
         }
         if (upper == "_SCREENICON") {
             return "QBX::Graphics::ScreenIcon()";
@@ -5011,6 +5020,52 @@ namespace QBC {
 
     inline std::string CodeGenerator::GenCall(const CallExpr &call) {
         std::string upper = QBX::String::ToUpper(call.name);
+        const BuiltinId builtinId = Builtins::Get().Classify(upper);
+
+        if (builtinId == BuiltinId::Alpha || builtinId == BuiltinId::Red || builtinId == BuiltinId::Green || builtinId == BuiltinId::Blue) {
+            if (!call.args.empty()) {
+                std::string color = GenExpr(*call.args[0]);
+                std::string handle = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "0";
+                const char *method = "";
+                switch (builtinId) {
+                case BuiltinId::Alpha:
+                    method = "Alpha";
+                    break;
+                case BuiltinId::Red:
+                    method = "Red";
+                    break;
+                case BuiltinId::Green:
+                    method = "Green";
+                    break;
+                case BuiltinId::Blue:
+                    method = "Blue";
+                    break;
+                default:
+                    break;
+                }
+                return "QBX::Graphics::" + std::string(method) + "(static_cast<uint32_t>(" + color + "), static_cast<int64_t>(" + handle + "))";
+            }
+        }
+        if (builtinId == BuiltinId::Adler32 && !call.args.empty()) {
+            return "static_cast<int64_t>(QBX::Codec::Adler32(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (builtinId == BuiltinId::Crc32 && !call.args.empty()) {
+            return "static_cast<int64_t>(QBX::Codec::Crc32(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (builtinId == BuiltinId::Md5 && !call.args.empty()) {
+            return "QBX::Codec::Md5(" + GenExpr(*call.args[0]) + ")";
+        }
+        if (builtinId == BuiltinId::ASinh && !call.args.empty()) {
+            return "QBX::Math::ASinh(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (builtinId == BuiltinId::ATanh && !call.args.empty()) {
+            return "QBX::Math::ATanh(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (builtinId == BuiltinId::Atan2 && call.args.size() >= 2) {
+            std::string y = GenExpr(*call.args[0]);
+            std::string x = GenExpr(*call.args[1]);
+            return "QBX::Math::Atan2(static_cast<double>(" + y + "), static_cast<double>(" + x + "))";
+        }
 
         if (upper == KeywordName(TokenKind::KwExtFileExists) && !call.args.empty()) {
             return "([&]() -> int32_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
@@ -5171,22 +5226,6 @@ namespace QBC {
         }
         if (upper == "_ALPHA32" && !call.args.empty()) {
             return "static_cast<int32_t>((static_cast<uint32_t>(" + GenExpr(*call.args[0]) + ") >> 24) & 0xFF)";
-        }
-
-        // _RED/_GREEN/_BLUE/_ALPHA accept an optional image handle.
-        if ((upper == "_RED" || upper == "_GREEN" || upper == "_BLUE" || upper == "_ALPHA") && !call.args.empty()) {
-            std::string color = GenExpr(*call.args[0]);
-            std::string handle = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "0";
-            if (upper == "_RED") {
-                return "QBX::Graphics::Red(static_cast<uint32_t>(" + color + "), static_cast<int64_t>(" + handle + "))";
-            }
-            if (upper == "_GREEN") {
-                return "QBX::Graphics::Green(static_cast<uint32_t>(" + color + "), static_cast<int64_t>(" + handle + "))";
-            }
-            if (upper == "_BLUE") {
-                return "QBX::Graphics::Blue(static_cast<uint32_t>(" + color + "), static_cast<int64_t>(" + handle + "))";
-            }
-            return "QBX::Graphics::Alpha(static_cast<uint32_t>(" + color + "), static_cast<int64_t>(" + handle + "))";
         }
 
         if (upper == "_MEMGET" && call.args.size() >= 3) {
@@ -5889,28 +5928,8 @@ namespace QBC {
         if (upper == "_ACOSH" && !call.args.empty()) {
             return "QBX::Math::ACosh(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
         }
-        if (upper == "_ADLER32" && !call.args.empty()) {
-            return "static_cast<int64_t>(QBX::Codec::Adler32(" + GenExpr(*call.args[0]) + "))";
-        }
-        if (upper == "_CRC32" && !call.args.empty()) {
-            return "static_cast<int64_t>(QBX::Codec::Crc32(" + GenExpr(*call.args[0]) + "))";
-        }
-        if (upper == "_MD5$" && !call.args.empty()) {
-            return "QBX::Codec::Md5(" + GenExpr(*call.args[0]) + ")";
-        }
         if (upper == "_ASIN" && !call.args.empty()) {
             return "QBX::Math::ASin(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
-        }
-        if (upper == "_ASINH" && !call.args.empty()) {
-            return "QBX::Math::ASinh(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
-        }
-        if (upper == "_ATANH" && !call.args.empty()) {
-            return "QBX::Math::ATanh(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
-        }
-        if (upper == "_ATAN2" && call.args.size() >= 2) {
-            std::string y = GenExpr(*call.args[0]);
-            std::string x = GenExpr(*call.args[1]);
-            return "QBX::Math::Atan2(static_cast<double>(" + y + "), static_cast<double>(" + x + "))";
         }
         if (upper == "_ARCSEC" && !call.args.empty()) {
             return "QBX::Math::ArcSec(static_cast<double>(" + GenExpr(*call.args[0]) + "))";

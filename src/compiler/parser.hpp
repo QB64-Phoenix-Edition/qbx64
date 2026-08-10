@@ -17,6 +17,7 @@
 //    the SemanticAnalyzer.
 
 #include "ast.hpp"
+#include "builtins.hpp"
 #include "diagnostics.hpp"
 #include "lexer.hpp"
 #include <memory>
@@ -3004,14 +3005,14 @@ namespace QBC {
             return stmt;
         }
 
-        // _ACCEPTFILEDROP [{ON|OFF}]
-        if (idUpper == "_ACCEPTFILEDROP") {
+        switch (Builtins::Get().Classify(idUpper)) {
+        case BuiltinId::AcceptFileDrop: {
             auto stmt = std::make_unique<CallStmt>();
             stmt->location = id.location;
             stmt->name = id.text;
             if (Check(TokenKind::KwOn)) {
                 Advance();
-            } else if (Check(TokenKind::KwExtBuiltin) && QBX::String::ToUpper(Peek().text) == "OFF") {
+            } else if (Check(TokenKind::KwOff)) {
                 Advance();
                 auto lit = std::make_unique<IntLiteralExpr>();
                 lit->location = id.location;
@@ -3028,43 +3029,10 @@ namespace QBC {
             stmt->args.push_back(std::move(lit));
             return stmt;
         }
-
-        // _ALLOWFULLSCREEN [{_STRETCH|_SQUAREPIXELS|_OFF|OFF|_ALL|ALL}][, {_SMOOTH|_OFF|OFF|_ALL|ALL}]
-        if (idUpper == "_ALLOWFULLSCREEN") {
-            auto isModeToken = [](TokenKind kind) {
-                return kind == TokenKind::Identifier || kind == TokenKind::FunctionIdent || kind == TokenKind::KwExtBuiltin;
-            };
-            auto validStretch = [](const std::string &mode) {
-                return mode == "_STRETCH" || mode == "_SQUAREPIXELS" || mode == "_OFF" || mode == "OFF" || mode == "_ALL" || mode == "ALL";
-            };
-            auto validSmooth = [](const std::string &mode) { return mode == "_SMOOTH" || mode == "_OFF" || mode == "OFF" || mode == "_ALL" || mode == "ALL"; };
-
-            if (!Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof) && !Check(TokenKind::Comma)) {
-                if (!isModeToken(Peek().kind)) {
-                    sink.Error("expected _STRETCH, _SQUAREPIXELS, _OFF, OFF, _ALL or ALL after _ALLOWFULLSCREEN", Peek().location);
-                } else {
-                    std::string mode = QBX::String::ToUpper(Advance().text);
-                    if (!validStretch(mode)) {
-                        sink.Error("invalid _ALLOWFULLSCREEN mode", id.location);
-                    }
-                }
-            }
-
-            if (Match(TokenKind::Comma)) {
-                if (!isModeToken(Peek().kind)) {
-                    sink.Error("expected _SMOOTH, _OFF, OFF, _ALL or ALL after ',' in _ALLOWFULLSCREEN", Peek().location);
-                } else {
-                    std::string mode = QBX::String::ToUpper(Advance().text);
-                    if (!validSmooth(mode)) {
-                        sink.Error("invalid _ALLOWFULLSCREEN antialiasing mode", id.location);
-                    }
-                }
-            }
-
-            auto stmt = std::make_unique<CallStmt>();
-            stmt->location = id.location;
-            stmt->name = id.text;
-            return stmt;
+        case BuiltinId::AllowFullscreen:
+            return ParseOpaqueStmt(id.text);
+        default:
+            break;
         }
 
         ExprPtr head;

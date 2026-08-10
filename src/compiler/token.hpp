@@ -124,6 +124,7 @@ namespace QBC {
         KwNext,
         KwNot,
         KwOn,
+        KwOff,
         KwOpen,
         KwOption,
         KwOr,
@@ -443,6 +444,8 @@ namespace QBC {
             return "KwNot";
         case TokenKind::KwOn:
             return "KwOn";
+        case TokenKind::KwOff:
+            return "KwOff";
         case TokenKind::KwOpen:
             return "KwOpen";
         case TokenKind::KwOption:

@@ -25,7 +25,7 @@ namespace QBC {
     };
 
     // Centralized keyword table. All keyword strings live here and here only.
-    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 572> KeywordEntries = {
+    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 573> KeywordEntries = {
         std::pair<std::string_view, TokenKind>{"ALIAS", TokenKind::KwAlias},
         std::pair<std::string_view, TokenKind>{"AND", TokenKind::KwAnd},
         std::pair<std::string_view, TokenKind>{"ANY", TokenKind::KwAny},
@@ -67,6 +67,7 @@ namespace QBC {
         std::pair<std::string_view, TokenKind>{"NEXT", TokenKind::KwNext},
         std::pair<std::string_view, TokenKind>{"NOT", TokenKind::KwNot},
         std::pair<std::string_view, TokenKind>{"ON", TokenKind::KwOn},
+        std::pair<std::string_view, TokenKind>{"OFF", TokenKind::KwOff},
         std::pair<std::string_view, TokenKind>{"OPEN", TokenKind::KwOpen},
         std::pair<std::string_view, TokenKind>{"OPTION", TokenKind::KwOption},
         std::pair<std::string_view, TokenKind>{"OR", TokenKind::KwOr},
@@ -771,6 +772,8 @@ namespace QBC {
             return "NOT";
         case TokenKind::KwOn:
             return "ON";
+        case TokenKind::KwOff:
+            return "OFF";
         case TokenKind::KwOpen:
             return "OPEN";
         case TokenKind::KwOption:
