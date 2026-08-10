@@ -339,6 +339,7 @@ namespace QBC {
             AddDouble("VAL");
             AddDouble("_PI");
             AddDouble("_ACOS");
+            AddDouble("_ACOSH");
             AddDouble("_ASIN");
             AddDouble("_ARCSEC");
             AddDouble("_ARCCOT");
@@ -363,7 +364,7 @@ namespace QBC {
             AddDouble("_COT");
             AddDouble("SQR");
             AddDouble("ABS");
-            AddDouble("SGN");
+            AddLong("SGN");
             AddDouble("CDBL");
             AddDouble("INT");
             AddDouble("FIX");

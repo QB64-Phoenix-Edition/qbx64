@@ -570,8 +570,10 @@ namespace QBX {
             }
         }
 
-        constexpr int64_t Sgn(double value) {
-            return value > 0.0 ? 1 : (value < 0.0 ? -1 : 0);
+        template <typename T>
+        requires std::is_arithmetic_v<T>
+        constexpr int64_t Sgn(T value) {
+            return value > static_cast<T>(0) ? 1 : (value < static_cast<T>(0) ? -1 : 0);
         }
 
         template <typename T>

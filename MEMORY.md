@@ -187,6 +187,15 @@ Short-term context and actionable items for the QBX64 project.
   and `QBX::Graphics::SetAutoDisplay(true)` from `_AUTODISPLAY`. Added
   `tests/compile_tests/basic/autodisplay.bas` and `.output`. Removed the
   corresponding TODO.txt entries.
+|- Verified and wired overloaded math builtins (`SIN`, `COS`, `TAN`, `ATN`,
+  `LOG`, `EXP`, `SQR`, `ABS`, `SGN`, `INT`, `FIX`, `_ROUND`, `_CEIL`, `_PI`,
+  `_ACOS`/`_ACOSH`/`_ASIN`/`_ASINH`/`_ATANH`, `_ARCSEC`/`_ARCCOT`/`_ARCCSC`,
+  `_SEC`/`_CSC`/`_COT`, `_SECH`/`_CSCH`/`_COTH`, `_D2R`/`_D2G`/`_R2D`/`_R2G`/
+  `_G2D`/`_G2R`, and `_ATAN2`) so the compiler infers the result type from
+  the argument type(s) and the code generator emits `QBX::Math::<Func>(<arg>)`
+  without forcing `double`. Added `TypeRef::IsFloatingPoint()`, templated
+  `QBX::Math::Sgn` on any arithmetic type, registered `_ACOSH` in builtins, and
+  added `tests/compile_tests/basic/math_overloads.bas`/`.output`.
 
 ## Active blockers / known pre-existing failures
 

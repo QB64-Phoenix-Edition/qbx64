@@ -152,6 +152,10 @@ namespace QBC {
         return kind == Kind::String || kind == Kind::FixedString;
     }
 
+    inline bool TypeRef::IsFloatingPoint() const {
+        return kind == Kind::Single || kind == Kind::Double || kind == Kind::Float;
+    }
+
     inline bool TypeRef::IsInteger() const {
         switch (kind) {
         case Kind::Integer:

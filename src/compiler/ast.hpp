@@ -78,6 +78,7 @@ namespace QBC {
 
         [[nodiscard]] bool IsNumeric() const;
         [[nodiscard]] bool IsString() const;
+        [[nodiscard]] bool IsFloatingPoint() const;
 
         [[nodiscard]] bool IsArray() const {
             return kind == Kind::Array;

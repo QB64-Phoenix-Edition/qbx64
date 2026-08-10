@@ -160,6 +160,11 @@ namespace QBC {
         // Resolve the type of an identifier, applying DEF* defaults if needed.
         [[nodiscard]] std::shared_ptr<TypeRef> ResolveDefaultType(std::string_view name) const;
 
+        // Math builtins are overloaded based on their argument type (like std::cos).
+        // Returns the result type for a math builtin call, or nullptr if `name` is not
+        // a math function. The arguments must already have been analyzed.
+        [[nodiscard]] std::shared_ptr<TypeRef> ResolveMathReturnType(const std::string &upper, const std::vector<ExprPtr> &args) const;
+
         // Returns true if `name` starts with a single leading underscore (but not two or more).
         [[nodiscard]] static bool IsSingleLeadingUnderscore(std::string_view name);
 
@@ -525,6 +530,77 @@ namespace QBC {
             return t;
         }
         return defaults.For(static_cast<char>(name.front()));
+    }
+
+    inline std::shared_ptr<TypeRef> SemanticAnalyzer::ResolveMathReturnType(const std::string &upper, const std::vector<ExprPtr> &args) const {
+        static const std::unordered_set<std::string> unaryFloating = {
+            "SIN",     "COS",  "TAN",  "ATN",  "LOG",   "EXP",   "SQR",   "_ACOS", "_ASIN", "_ACOSH", "_ASINH", "_ATANH", "_ARCSEC", "_ARCCOT",
+            "_ARCCSC", "_SEC", "_CSC", "_COT", "_SECH", "_CSCH", "_COTH", "_D2R",  "_D2G",  "_R2D",   "_R2G",   "_G2D",   "_G2R",
+        };
+        static const std::unordered_set<std::string> typePreserving = {"ABS", "INT", "FIX"};
+        static const std::unordered_set<std::string> rounding = {"_ROUND", "_CEIL"};
+
+        if (upper == "SGN") {
+            return BuiltinType::Long();
+        }
+
+        if (upper == "_PI") {
+            if (!args.empty() && args[0] && args[0]->type && args[0]->type->IsFloatingPoint()) {
+                return args[0]->type;
+            }
+            if (!args.empty() && args[0] && args[0]->type && args[0]->type->IsNumeric()) {
+                return BuiltinType::Double();
+            }
+            return BuiltinType::Double();
+        }
+
+        if (upper == "_ATAN2") {
+            if (args.size() >= 2 && args[0] && args[1] && args[0]->type && args[1]->type) {
+                const TypeRef &lhs = *args[0]->type;
+                const TypeRef &rhs = *args[1]->type;
+                if (lhs.IsFloatingPoint() && rhs.IsFloatingPoint()) {
+                    return types.NumericRank(lhs) >= types.NumericRank(rhs) ? args[0]->type : args[1]->type;
+                }
+                if (lhs.IsFloatingPoint()) {
+                    return args[0]->type;
+                }
+                if (rhs.IsFloatingPoint()) {
+                    return args[1]->type;
+                }
+                if (lhs.IsNumeric() && rhs.IsNumeric()) {
+                    return BuiltinType::Double();
+                }
+            }
+            return BuiltinType::Double();
+        }
+
+        if (typePreserving.count(upper)) {
+            if (!args.empty() && args[0] && args[0]->type) {
+                return args[0]->type;
+            }
+            return BuiltinType::Single();
+        }
+
+        if (rounding.count(upper)) {
+            if (!args.empty() && args[0] && args[0]->type && args[0]->type->IsFloatingPoint()) {
+                return args[0]->type;
+            }
+            return BuiltinType::Double();
+        }
+
+        if (unaryFloating.count(upper)) {
+            if (!args.empty() && args[0] && args[0]->type) {
+                if (args[0]->type->IsFloatingPoint()) {
+                    return args[0]->type;
+                }
+                if (args[0]->type->IsNumeric()) {
+                    return BuiltinType::Double();
+                }
+            }
+            return BuiltinType::Double();
+        }
+
+        return nullptr;
     }
 
     inline bool SemanticAnalyzer::IsSingleLeadingUnderscore(std::string_view name) {
@@ -2360,6 +2436,10 @@ namespace QBC {
             default: {
                 // Simple builtins: analyze arguments and use the registry's return type.
                 analyzeArgs();
+                if (auto mathType = ResolveMathReturnType(upper, call.args)) {
+                    call.type = mathType;
+                    return;
+                }
                 if (builtin->returnType) {
                     call.type = builtin->returnType;
                 } else {
@@ -2395,6 +2475,10 @@ namespace QBC {
         }
 
         if (builtin && builtin->returnType) {
+            if (auto mathType = ResolveMathReturnType(upper, call.args)) {
+                call.type = mathType;
+                return;
+            }
             call.type = builtin->returnType;
             return;
         }
