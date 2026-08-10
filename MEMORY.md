@@ -143,6 +143,10 @@ Short-term context and actionable items for the QBX64 project.
 - Verified `_ANDALSO` short-circuiting logical operator was already wired in
   the parser and code generator. Added `tests/compile_tests/basic/andalso.bas`
   and `.output`. Removed `[[_ANDALSO]]` from TODO.txt.
+- Verified `_ARCCOT`, `_ARCCSC`, and `_ARCSEC` were already wired to
+  `QBX::Math::ArcCot`, `ArcCsc`, and `ArcSec`. Added
+  `tests/compile_tests/basic/arctrig.bas` and `.output` covering all three.
+  Removed `[[_ARCCOT]]`, `[[_ARCCSC]]`, and `[[_ARCSEC]]` from TODO.txt.
 
 ## Active blockers / known pre-existing failures
 
@@ -155,4 +159,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[_ARCCOT]]` (function) — is the inverse function of the cotangent.
+- `[[_ASIN]]` (function) — returns the principal value of the arc sine of x, expressed in radians.

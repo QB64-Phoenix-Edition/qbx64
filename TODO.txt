@@ -7,9 +7,6 @@ A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
 
-* [[_ARCCOT]] (function) {{Text|is the inverse function of the cotangent.}}
-* [[_ARCCSC]] (function) {{Text|is the inverse function of the cosecant.}}
-* [[_ARCSEC]] (function) {{Text|is the inverse function of the secant.}}
 * [[_ASIN]] (function) {{Text|Returns the principal value of the arc sine of x, expressed in radians.}}
 * [[_ASINH]] (function) {{Text|Returns the arc hyperbolic sine of x, expressed in radians.}}
 * [[_ATAN2]] (function) {{Text|Returns the principal value of the [[ATN|arc tangent]] of y/x, expressed in radians.}}
