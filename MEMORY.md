@@ -73,6 +73,10 @@ Short-term context and actionable items for the QBX64 project.
   TODO entry. Added `tests/compile_tests/preprocessor/if_branch.bas` and
   `.output`, plus `if_unterminated.bas` and `.err` for the missing `$END IF`
   error case.
+- Verified the existing `$INCLUDE` metacommand support and removed the stale
+  TODO entry. Added `tests/compile_tests/preprocessor/include_missing.bas` and
+  `.err` for the missing include-file error case, and verified the existing
+  `nested_include` and `legacy_include_syntax` compile tests.
 
 ## Active blockers / known pre-existing failures
 
@@ -85,4 +89,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[$INCLUDE]]` (metacommand) — designates a text code library file to include with the program.
+- `[[$INCLUDEONCE]]` (metacommand) — prevents an include file's contents from being injected multiple times.
