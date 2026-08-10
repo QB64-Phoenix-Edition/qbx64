@@ -791,6 +791,7 @@ namespace QBC {
 
         void HandleMetaCommand(std::string meta, const std::string &filename, int32_t lineNo, std::ostringstream &out) {
             auto errAt = [&](const std::string &msg) { sink.Error(msg, SourceLocation{filename, lineNo, 1}); };
+            auto warnAt = [&](const std::string &msg) { sink.Warning(msg, SourceLocation{filename, lineNo, 1}); };
 
             const std::string trimmedMeta = QBX::String::TrimCopy(meta);
             const auto cmd = ParseMetaCommand(trimmedMeta);
@@ -1098,6 +1099,9 @@ namespace QBC {
             if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaUnstable)) {
                 // $UNSTABLE is recognized by the preprocessor, but QBX64 does not
                 // gate any features behind it, so it is a no-op.
+                if (!cmd.value.empty()) {
+                    warnAt("$UNSTABLE arguments are ignored by QBX64");
+                }
                 return;
             }
 
