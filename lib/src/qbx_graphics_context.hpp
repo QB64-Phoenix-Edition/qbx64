@@ -114,6 +114,8 @@ namespace QBX {
 
         // Presentation
         void Present();
+        bool AutoDisplay() const;
+        void SetAutoDisplay(bool enabled);
 
         // Drawing surface queries
         int64_t GetWidth(int64_t handle);
@@ -192,6 +194,8 @@ namespace QBX {
         float m_drawCursorX = 0.0f;
         float m_drawCursorY = 0.0f;
         std::mutex m_textMutex;
+
+        std::atomic<bool> m_autoDisplay{true};
 
         std::atomic<bool> m_acceptFileDrop{false};
         std::vector<std::string> m_droppedFiles;

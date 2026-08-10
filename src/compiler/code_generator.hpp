@@ -3751,6 +3751,7 @@ namespace QBC {
             return;
         }
         if (upper == "_DISPLAY") {
+            EmitLine("QBX::Graphics::SetAutoDisplay(false);");
             EmitLine("QBX::Graphics::Present();");
             return;
         }
@@ -3833,6 +3834,10 @@ namespace QBC {
         }
         if (upper == KeywordName(TokenKind::KwExtTitle) && !call.args.empty()) {
             EmitLine("QBX::Graphics::SetTitle(" + GenExpr(*call.args[0]) + ");");
+            return;
+        }
+        if (upper == "_AUTODISPLAY") {
+            EmitLine("QBX::Graphics::SetAutoDisplay(true);");
             return;
         }
         if (upper == "_LIMIT" || upper == "_CONSOLE" || upper == "_CONTROLCHR" || upper == "_BLINK" || upper == "_PALETTECOLOR" ||
@@ -4602,6 +4607,12 @@ namespace QBC {
         }
         if (upper == "_SCREENEXISTS") {
             return "QBX::Graphics::ScreenExists()";
+        }
+        if (upper == "_AUTODISPLAY") {
+            return "static_cast<int32_t>(QBX::Graphics::AutoDisplay() ? -1 : 0)";
+        }
+        if (upper == "_DISPLAY") {
+            return "static_cast<int64_t>(QBX::Graphics::GetDisplayHandle())";
         }
         if (upper == "_SCREENICON") {
             return "QBX::Graphics::ScreenIcon()";

@@ -158,6 +158,14 @@ Short-term context and actionable items for the QBX64 project.
   wired the code generator for two arguments, and added
   `tests/compile_tests/basic/atan2.bas` and `.output`. Removed `[[_ATAN2]]`
   from TODO.txt.
+- Implemented `_AUTODISPLAY` (function and statement) and `_DISPLAY`
+  (statement and function). Added `AutoDisplay`/`SetAutoDisplay` state to
+  `QBX::GraphicsContext`, updated `qbx_print.cpp` to only `Present()` when
+  auto-display is enabled, and wired the code generator to call
+  `QBX::Graphics::Present()` from `_DISPLAY` (which also disables auto-display)
+  and `QBX::Graphics::SetAutoDisplay(true)` from `_AUTODISPLAY`. Added
+  `tests/compile_tests/basic/autodisplay.bas` and `.output`. Removed the
+  corresponding TODO.txt entries.
 
 ## Active blockers / known pre-existing failures
 
@@ -170,4 +178,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[_AUTODISPLAY (function)]]` (function) — returns the current display mode as true (-1) if automatic or false (0) if per request using `_DISPLAY`.
+- `[[_AXIS]]` (function) — returns a `SINGLE` value between -1 and 1 indicating the maximum distance from the device axis center.

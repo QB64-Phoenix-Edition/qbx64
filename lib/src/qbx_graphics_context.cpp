@@ -954,6 +954,14 @@ namespace QBX {
         }
     }
 
+    bool GraphicsContext::AutoDisplay() const {
+        return m_autoDisplay.load();
+    }
+
+    void GraphicsContext::SetAutoDisplay(bool enabled) {
+        m_autoDisplay.store(enabled);
+    }
+
     int64_t GraphicsContext::GetWidth(int64_t handle) {
         const std::size_t index = ImageHandleToIndex(handle);
         if (index >= m_images.size() || (m_images[index].data == nullptr && m_imageModes[index] != 0)) {

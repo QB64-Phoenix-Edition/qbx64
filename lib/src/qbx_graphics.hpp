@@ -24,6 +24,7 @@ namespace QBX {
         static void Source(int64_t handle);
         static int64_t GetDest();
         static int64_t GetSource();
+        static int64_t GetDisplayHandle();
 
         // Console image handle: created at startup when a console is active.
         static int64_t ConsoleImageHandle();
@@ -40,6 +41,8 @@ namespace QBX {
         static void Paint(float x, float y, const DString &tile, uint32_t borderColor);
         static void PrintText(const char *text, int64_t x, int64_t y, uint32_t color = 0xFFFFFFFF);
         static void Present();
+        static bool AutoDisplay();
+        static void SetAutoDisplay(bool enabled);
         static void PCopy(int64_t src, int64_t dst);
 
         // Text mode

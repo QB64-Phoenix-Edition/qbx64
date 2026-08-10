@@ -48,7 +48,7 @@ namespace QBX {
                     textCursorY += CellHeight;
                 }
             }
-            if (Graphics::IsActive()) {
+            if (Graphics::IsActive() && Graphics::AutoDisplay()) {
                 Graphics::Present();
             }
             return;
@@ -94,7 +94,7 @@ namespace QBX {
                 textCursorX = 0;
                 textCursorY += CellHeight;
             }
-            if (Graphics::IsActive()) {
+            if (Graphics::IsActive() && Graphics::AutoDisplay()) {
                 Graphics::Present();
             }
             return;

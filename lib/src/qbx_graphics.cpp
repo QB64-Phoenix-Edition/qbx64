@@ -116,4 +116,16 @@ namespace QBX {
         return GraphicsContext::Instance().GetSource();
     }
 
+    int64_t Graphics::GetDisplayHandle() {
+        return GraphicsContext::Instance().GetDisplayHandle();
+    }
+
+    bool Graphics::AutoDisplay() {
+        return GraphicsContext::Instance().AutoDisplay();
+    }
+
+    void Graphics::SetAutoDisplay(bool enabled) {
+        GraphicsContext::Instance().SetAutoDisplay(enabled);
+    }
+
 } // namespace QBX
