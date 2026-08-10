@@ -1098,10 +1098,13 @@ namespace QBC {
 
             if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaUnstable)) {
                 // $UNSTABLE is recognized by the preprocessor, but QBX64 does not
-                // gate any features behind it, so it is a no-op.
-                if (!cmd.value.empty()) {
-                    warnAt("$UNSTABLE arguments are ignored by QBX64");
+                // gate any features behind it yet. A tag must be supplied, but
+                // any tag is currently accepted and ignored with a warning.
+                if (cmd.value.empty()) {
+                    errAt("invalid $UNSTABLE syntax; expected a feature tag");
+                    return;
                 }
+                warnAt("$UNSTABLE feature tags are not supported by QBX64 and are ignored");
                 return;
             }
 

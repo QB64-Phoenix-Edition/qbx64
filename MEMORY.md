@@ -97,12 +97,12 @@ Short-term context and actionable items for the QBX64 project.
   TODO entry. Added `tests/compile_tests/preprocessor/static.bas` and
   `.output`, plus `static_invalid.bas` and `.err` for the unexpected-argument
   error case.
-- Updated `$UNSTABLE` to be a preprocessor no-op. It is recognized but does
-  not set any `_UNSTABLE_` define or gate any features. The
-  `tests/compile_tests/preprocessor/unstable.bas` test now checks that both
-  `$UNSTABLE` and `$UNSTABLE:TYPEFIELDS` compile without effect; the
-  `unstable_invalid` test was removed because `$UNSTABLE` no longer rejects
-  arguments.
+- Updated `$UNSTABLE` behavior. A feature tag is required (`$UNSTABLE:<tag>`);
+  bare `$UNSTABLE` is a syntax error. Any supplied tag is accepted but ignored
+  with a warning, because QBX64 does not gate any features behind it yet. The
+  `_UNSTABLE_` preprocessor define has been removed. The
+  `tests/compile_tests/preprocessor/unstable.bas` test uses `$UNSTABLE:TYPEFIELDS`
+  and `$UNSTABLE:HTTP`, and `unstable_invalid.bas` checks the bare-form error.
 - Verified the existing `$USELIBRARY` metacommand support and removed the stale
   TODO entry. Added `tests/compile_tests/preprocessor/use_library.bas` and
   `.output`, plus `use_library_invalid.bas` and `.err` for the missing-library
