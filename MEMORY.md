@@ -18,6 +18,9 @@ Short-term context and actionable items for the QBX64 project.
   cast binds tighter than binary operators and `_UNSIGNED` target types are
   recognized correctly (e.g. `x AS _UNSIGNED INTEGER`). Added
   `tests/compile_tests/basic/as_type_cast_complex.bas`.
+- Verified the existing `$COLOR` metacommand support and removed the stale
+  TODO entry. Added `tests/compile_tests/preprocessor/color_invalid.bas` and
+  `.err` for invalid `$COLOR` argument handling.
 
 ## Active blockers / known pre-existing failures
 
@@ -30,4 +33,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[$COLOR]]` (metacommand) — includes named color constants in a program.
+- `[[$CONSOLE]]` (metacommand) — creates a console window that can be used throughout a program.
