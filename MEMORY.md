@@ -136,6 +136,10 @@ Short-term context and actionable items for the QBX64 project.
   and `_BLUE` to the matching `Graphics` helpers. Added
   `tests/compile_tests/basic/alpha.bas` and `.output`. Removed `[[_ALPHA]]`
   from TODO.txt.
+- Verified `_ALPHA32`, `_RED32`, `_GREEN32`, and `_BLUE32` were already wired
+  in the code generator. Added `tests/compile_tests/basic/alpha32.bas` and
+  `.output` covering all four. Removed `[[_ALPHA32]]`, `[[_RED32]]`,
+  `[[_GREEN32]]`, and `[[_BLUE32]]` from TODO.txt.
 
 ## Active blockers / known pre-existing failures
 
@@ -148,4 +152,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[_ALPHA32]]` (function) — returns the alpha channel transparency level of a color value used on a 32 bit screen page or image.
+- `[[_ANDALSO]]` (logical operator) — performs short-circuiting logical conjunction on two expressions.

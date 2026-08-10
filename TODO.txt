@@ -7,7 +7,6 @@ A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
 
-* [[_ALPHA32]] (function) {{Text|returns the alpha channel transparency level of a color value used on a 32 bit screen page or image.}}
 * [[_ANDALSO]] (logical operator) {{Text|performs short-circuiting logical conjunction on two expressions.}}
 * [[_ARCCOT]] (function) {{Text|is the inverse function of the cotangent.}}
 * [[_ARCCSC]] (function) {{Text|is the inverse function of the cosecant.}}
@@ -29,7 +28,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_BLINK (function)]] {{Text|returns -1 if enabled or 0 if disabled by [[_BLINK]] statement.}}
 * [[_BLINK]] (statement) {{Text|statement turns blinking colors on/off in SCREEN 0}}
 * [[_BLUE]] (function) {{Text|function returns the palette or the blue component intensity of a 32-bit image color.}}
-* [[_BLUE32]] (function) {{Text|returns the blue component intensity of a 32-bit color value.}}
 * [[_BRIGHTNESS32]] (function) {{Text|returns the brightness value (HSB colorspace) of a given 32-bit ''ARGB'' color.}}
 * [[_BUTTON]] (function) {{Text|returns -1 when a controller device button is pressed and 0 when button is released.}}
 * [[_BUTTONCHANGE]] (function) {{Text|returns -1 when a device button has been pressed and 1 when released. Zero indicates no change.}}
@@ -119,7 +117,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_G2D]] (function) {{Text|converts gradient to degree angle values.}}
 * [[_G2R]] (function) {{Text|converts gradient to radian angle values.}}
 * [[_GREEN]] (function) {{Text|function returns the palette or the green component intensity of a 32-bit image color.}}
-* [[_GREEN32]] (function) {{Text|returns the green component intensity of a 32-bit color value.}}
 * [[_HEIGHT]] (function) {{Text|returns the height of a designated image handle.}}
 * [[_HIDE]] ([[SHELL]] action) {{Text| hides the command line display during a shell.}}
 * [[_HSB32]] (function) {{Text|returns the 32-bit ''ARGB'' color value equivalent to the specified HSB colorspace values.}}
@@ -210,7 +207,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_READBIT]] (function) {{Text|returns the state of the specified bit of an integer variable.}}
 * [[_READFILE$]] (function) {{Text|directly read a file into a string, without [[OPEN]]/[[CLOSE]] overhead.}}
 * [[_RED]] (function) {{Text|function returns the palette or the red component intensity of a 32-bit image color.}}
-* [[_RED32]] (function) {{Text|returns the red component intensity of a 32-bit color value.}}
 * [[_RESETBIT]] (function) {{Text|is used to set the specified bit of an integer variable to 0.}}
 * [[_RESIZE (function)]] {{Text|returns -1 when a program user wants to resize the program screen.}}
 * [[_RESIZE]] (statement) {{Text|sets resizing of the window ON or OFF and sets the method as _STRETCH or _SMOOTH.}}
