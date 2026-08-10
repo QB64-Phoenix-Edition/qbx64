@@ -1,0 +1,1 @@
+embed_invalid.bas:1:1: error: invalid $EMBED syntax; expected $EMBED:'file','handle'

@@ -42,6 +42,9 @@ Short-term context and actionable items for the QBX64 project.
 - Verified the existing `$ELSEIF` metacommand support and removed the stale
   TODO entry. Added `tests/compile_tests/preprocessor/elseif_branch.bas` and
   `.output`, plus `elseif_without_if.bas` and `.err`.
+- Verified the existing `$EMBED` metacommand support and removed the stale
+  TODO entry. Added `tests/compile_tests/preprocessor/embed_invalid.bas` and
+  `.err`, and verified existing `embed` and `embed_relative` compile tests.
 
 ## Active blockers / known pre-existing failures
 
@@ -54,4 +57,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[$EMBED]]` (metacommand) — used to embed any file's contents into the compiled executable.
+- `[[$END IF]]` (metacommand) — used in conjunction with `$IF` for the precompiler.
