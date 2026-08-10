@@ -252,11 +252,18 @@ This disambiguates variables like `i%`, `i&`, `i$` in the same scope.
 - Dynamic arrays (`DIM arr()`) use `REDIM` at runtime.
 - `OPTION BASE 0` and `OPTION BASE 1` are supported and resolved before code generation.
 
+### Path resolution
+
+- Files referenced by preprocessor directives (`$INCLUDE`, `$EXEICON`, `$EMBED`) and language constructs (`DECLARE`, `DECLARE LIBRARY`) are resolved relative to the source file containing the directive or construct. Absolute paths override this.
+- `$USELIBRARY` internally always resolves relative to `compiler_directory/inc/` based on the library name. For example, `$USELIBRARY: 'foo/bar'` uses `compiler_directory/inc/foo/bar.bi`. Absolute paths, `..`, and `.` are not allowed in `$USELIBRARY`.
+
 ## Language Extensions
 
 `doc/extensions/*.md` documents QBX64-specific language features: extensions that do not exist in the latest QB64-PE release, or features with QBX64-specific behavior/deviations. Standard QB64-PE features (`_CAST`, `_IIF`, `_NEGATE`, `_ANDALSO`/`_ORELSE`, `REDIM`, `OPTION _EXPLICIT`/`_EXPLICITARRAY`, extended suffixes, etc.) are supported but are not duplicated in `doc/extensions/` because they are already documented in `og/qb64pe/internal/help`.
 
 QBX64 brings in selected PDS 7.1 / VBDOS 1.0 features as extensions using the QB64-PE `_`-prefixed naming convention. For example, PDS 7.1 `ON LOCAL ERROR` becomes `ON _LOCAL ERROR`.
+
+**Documentation policy:** Any new QBX64 language or runtime feature that is not in the latest QB64-PE release must be fully documented in `doc/extensions/` (or a new `doc/` file for runtime-only changes) before the change is considered complete. The doc should explain the QB64-PE baseline, the QBX64 extension/deviation, syntax, behavior, current boundaries, and related tests.
 
 | Feature | Status | Notes |
 | --------- | -------- | ------- |
@@ -270,7 +277,7 @@ QBX64 brings in selected PDS 7.1 / VBDOS 1.0 features as extensions using the QB
 | `value AS <type>` cast | Implemented | Expression-level numeric cast: `x = 5 AS LONG`, `_MEMFILL ..., 0 AS INTEGER`. QB64-PE requires `_CAST`. |
 || `DEF FN` | Implemented | Legacy QuickBASIC/PDS single-line and multi-line function definitions. Parameters are BYVAL, no recursion, name must start with `FN`. See [def-fn.md](doc/extensions/def-fn.md). |
 | `DECLARE SUB/FUNCTION` | Implemented | Procedural declarations recorded as external symbols with `AS <type>` return, `ALIAS`, `LIBRARY`, `STATIC`/`DYNAMIC`/`CUSTOMTYPE`, and `CDECL` clauses. `DECLARE LIBRARY` generates cross-platform runtime loading (`LoadLibraryA`/`GetProcAddress` on Windows, `dlopen`/`dlsym` on POSIX) and passes static archives to the linker. |
-| Metacommands | Mostly implemented | Standard QB64-PE metacommands are accepted; this extension page focuses on QBX64-specific `$USELIBRARY` resolution and the `$FORMAT` compiler-service hook. |
+| Metacommands | Mostly implemented | `$ASSERTS`/`$ASSERTS:CONSOLE` are implemented. Remaining metacommands are tracked in `TODO.txt`. QBX64-specific `$USELIBRARY` resolution and the `$FORMAT` compiler-service hook are documented separately. |
 
 See the individual `doc/extensions/*.md` files for examples, current boundaries, and related tests.
 
@@ -340,15 +347,8 @@ Before implementing or changing language/compiler/runtime behavior:
 
 ## Current State
 
-- Compiler pipeline and CLI are functional. `make compiler`, `make runtime`, and `make ide` work.
-- `make ide` is passing — `./qbc src/qbx64.bas -o qbx64` compiles the IDE.
-- Runtime library is organized into per-function / per-statement `.cpp` modules.
-- **Main-thread graphics model is in place:** `qbx.cpp` defines `main()`, which runs `qbx_main` on a child thread and keeps the Raylib window/context on the original main thread. `QBX::MainLoop::RunOnMainThread()` marshals `InitWindow`, `CloseWindow`, `BeginDrawing`/`EndDrawing`, and other window calls to the main thread, satisfying Raylib/GLFW's single-thread requirement.
-- **CPU shadow buffer -> GPU present path is in place:** `Graphics::Present()` uploads the active destination `Image` to a `Texture2D` and draws it; `Graphics::PrintText()` now renders into the CPU `Image` with `ImageDrawText()`. `PSET`/`LINE`/`CIRCLE`/`PrintText` output should now be visible.
-- **Main-thread input polling is in place:** `QBX::InputState` is polled by the main loop and `INKEY$`, `_KEYHIT`, `_KEYDOWN`, `_MOUSEX`, `_MOUSEY`, `_MOUSEBUTTON`, and `_MOUSEWHEEL` are wired to the polled state.
-- `rotations/test` and `colors/test` (including `colors/color_with_dest`) now pass after fixes to `_ROL`/`_ROR`, `_BIN$`, `_RGB32`/`_RGBA32`/`_HSB32`/`_HSBA32`/`_HUE32`/`_SATURATION32`/`_BRIGHTNESS32`, unsigned integer literal constant evaluation, `COLOR` omitted-argument parsing, and `_DEST`/`_SOURCE` function codegen.
-- The formatter is a passthrough and `formatter_tests` mostly fail.
-- `qbasic` legacy suite is now at 130/144 passes. Recent fixes resolved dynamic array parameter bounds (`std::span` signatures, multi-dimensional companion variables, BYREF temporaries, mangled-name array matching, and flat `std::span` generation for multi-dimensional fixed array callers) and a plain-text Ctrl-Z EOF fix for `gor64`, `nib64`, `ripples`, `shoot`, `arqanoid`, `3dsviewer`, `jpegmake`, `arcdemo`, and many other array-heavy or legacy programs. Remaining failures are 14, mostly parser/graphics-extension issues (`3d_model_viewer`, `simple_example`, `ssimpire`, `su2t`, `usersubs`, `rug`, `darpong`, `mooncr`, `animax`, `axgfx`, `djsok`, `mclock`, `mzupd2`, `temple`).
-- `$CONSOLE`/`$CONSOLE:ONLY` support is in place with a POSIX terminal backend and a Windows input/cursor backend; the `glut` compile/run tests pass 17/17 under `xvfb-run`.
-- The project targets `-std=gnu++20`; generated code and the compiler/runtime must not depend on C++23 features.
-- See `MEMORY.md` for current blockers and low-hanging fruit.
+- `make compiler`, `make runtime`, and `make ide` all pass.
+- `[[$ASSERTS]]`/`[[_ASSERT]]` are implemented and tested; the `assert`, `precomp-flags`, and `on_error` compile-test categories pass.
+- Next TODO.txt item is `[[$CHECKING]]` (metacommand), which turns event and error checking OFF or ON.
+- `make test` still has pre-existing failures in the `qbasic` legacy suite, the `formatter` suite (formatter is a passthrough), and a few `compile_tests` categories; these are unrelated to the current work.
+- See `MEMORY.md` for current blockers and active TODO items.
