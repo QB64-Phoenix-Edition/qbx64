@@ -7,7 +7,6 @@ A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
 
-* [[_ACOSH]] (function) {{Text|Returns the nonnegative arc hyperbolic cosine of x, expressed in radians.}}
 * [[_ADLER32]] (function) {{Text|Returns the Adler-32 checksum of any arbitrary string.}}
 * [[_ALLOWFULLSCREEN]] (statement) {{Text|allows setting the behavior of the ALT+ENTER combo.}}
 * [[_ALPHA]] (function) {{Text|returns the alpha channel transparency level of a color value used on a screen page or image.}}

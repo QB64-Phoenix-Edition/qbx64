@@ -256,6 +256,16 @@ namespace QBX {
 
         template <typename T>
         requires std::is_floating_point_v<T>
+        inline T ACosh(T value) noexcept {
+            if (std::isnan(value) || value < static_cast<T>(1.0)) {
+                Error::Raise(Error::Code::IllegalFunctionCall);
+                return 0;
+            }
+            return std::acosh(value);
+        }
+
+        template <typename T>
+        requires std::is_floating_point_v<T>
         inline T ASin(T value) noexcept {
             if (std::isnan(value) || value < static_cast<T>(-1.0) || value > static_cast<T>(1.0)) {
                 Error::Raise(Error::Code::IllegalFunctionCall);

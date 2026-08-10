@@ -119,6 +119,10 @@ Short-term context and actionable items for the QBX64 project.
   removed `[[_ACCEPTFILEDROP]]` from TODO.txt.
 - Verified the existing `_ACOS` function support and removed the stale TODO
   entry. Added `tests/compile_tests/basic/acos.bas` and `.output`.
+- Implemented `_ACOSH`. Added `QBX::Math::ACosh` to `lib/src/qbx_math.hpp`, wired
+  `_ACOSH` in the code generator, and added
+  `tests/compile_tests/basic/acosh.bas` and `.output`. Removed `[[_ACOSH]]`
+  from TODO.txt.
 
 ## Active blockers / known pre-existing failures
 
@@ -131,4 +135,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[_ACOSH]]` (function) — returns the nonnegative arc hyperbolic cosine of x, expressed in radians.
+- `[[_ADLER32]]` (function) — returns the Adler-32 checksum of any arbitrary string.

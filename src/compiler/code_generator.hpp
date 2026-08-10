@@ -5858,6 +5858,9 @@ namespace QBC {
         if (upper == "_ACOS" && !call.args.empty()) {
             return "QBX::Math::ACos(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
         }
+        if (upper == "_ACOSH" && !call.args.empty()) {
+            return "QBX::Math::ACosh(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
+        }
         if (upper == "_ASIN" && !call.args.empty()) {
             return "QBX::Math::ASin(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
         }
