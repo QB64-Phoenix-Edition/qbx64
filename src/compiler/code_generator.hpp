@@ -5065,6 +5065,12 @@ namespace QBC {
         if (builtinId == BuiltinId::Md5 && !call.args.empty()) {
             return "QBX::Codec::Md5(" + GenExpr(*call.args[0]) + ")";
         }
+        if (builtinId == BuiltinId::Sha1 && !call.args.empty()) {
+            return "QBX::Codec::Sha1(" + GenExpr(*call.args[0]) + ")";
+        }
+        if (builtinId == BuiltinId::Sha256 && !call.args.empty()) {
+            return "QBX::Codec::Sha256(" + GenExpr(*call.args[0]) + ")";
+        }
         if (upper == KeywordName(TokenKind::KwExtFileExists) && !call.args.empty()) {
             return "([&]() -> int32_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
                    ".Data()); return QBX::ToQBBool(std::filesystem::exists(__qbc_p, __qbc_ec) && std::filesystem::is_regular_file(__qbc_p, __qbc_ec)); }())";

@@ -66,6 +66,8 @@ namespace QBC {
         Adler32,
         Crc32,
         Md5,
+        Sha1,
+        Sha256,
         ASinh,
         ATanh,
         Atan2,
@@ -232,6 +234,8 @@ namespace QBC {
             Add("_ADLER32", BuiltinId::Adler32, BuiltinType::Long());
             Add("_CRC32", BuiltinId::Crc32, BuiltinType::Long());
             Add("_MD5$", BuiltinId::Md5, BuiltinType::String());
+            Add("_SHA1$", BuiltinId::Sha1, BuiltinType::String());
+            Add("_SHA256$", BuiltinId::Sha256, BuiltinType::String());
             Add("_ASINH", BuiltinId::ASinh, BuiltinType::Double());
             Add("_ATANH", BuiltinId::ATanh, BuiltinType::Double());
             Add("_ATAN2", BuiltinId::Atan2, BuiltinType::Double());
