@@ -232,6 +232,7 @@ namespace QBC {
         MetaResize,        // $RESIZE
         MetaLet,           // $LET
         MetaError,         // $ERROR
+        MetaErrorLocation, // $ERRORLOCATION
         MetaColor,         // $COLOR
         MetaExeIcon,       // $EXEICON
         MetaMidiSoundfont, // $MIDISOUNDFONT
@@ -650,6 +651,8 @@ namespace QBC {
             return "MetaLet";
         case TokenKind::MetaError:
             return "MetaError";
+        case TokenKind::MetaErrorLocation:
+            return "MetaErrorLocation";
         case TokenKind::MetaColor:
             return "MetaColor";
         case TokenKind::MetaExeIcon:

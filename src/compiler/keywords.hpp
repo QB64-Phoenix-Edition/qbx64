@@ -25,7 +25,7 @@ namespace QBC {
     };
 
     // Centralized keyword table. All keyword strings live here and here only.
-    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 571> KeywordEntries = {
+    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 572> KeywordEntries = {
         std::pair<std::string_view, TokenKind>{"ALIAS", TokenKind::KwAlias},
         std::pair<std::string_view, TokenKind>{"AND", TokenKind::KwAnd},
         std::pair<std::string_view, TokenKind>{"ANY", TokenKind::KwAny},
@@ -137,6 +137,7 @@ namespace QBC {
         std::pair<std::string_view, TokenKind>{"$RESIZE", TokenKind::MetaResize},
         std::pair<std::string_view, TokenKind>{"$LET", TokenKind::MetaLet},
         std::pair<std::string_view, TokenKind>{"$ERROR", TokenKind::MetaError},
+        std::pair<std::string_view, TokenKind>{"$ERRORLOCATION", TokenKind::MetaErrorLocation},
         std::pair<std::string_view, TokenKind>{"$COLOR", TokenKind::MetaColor},
         std::pair<std::string_view, TokenKind>{"$EXEICON", TokenKind::MetaExeIcon},
         std::pair<std::string_view, TokenKind>{"$MIDISOUNDFONT", TokenKind::MetaMidiSoundfont},
@@ -894,6 +895,8 @@ namespace QBC {
             return "$EMBED";
         case TokenKind::MetaError:
             return "$ERROR";
+        case TokenKind::MetaErrorLocation:
+            return "$ERRORLOCATION";
         case TokenKind::MetaExeIcon:
             return "$EXEICON";
         case TokenKind::MetaFormat:

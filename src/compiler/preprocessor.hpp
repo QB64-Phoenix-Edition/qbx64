@@ -55,6 +55,8 @@ namespace QBC {
         bool screenHidden = false;
         // Set by $DEBUG; requests debug-info emission in the compiled binary.
         bool debugInfo = false;
+        // Set by $ERRORLOCATION; requests per-statement source-line tracking.
+        bool errorLocationEnabled = false;
         // Per-location array mode changes produced by $DYNAMIC/$STATIC (and REM $DYNAMIC/REM $STATIC).
         // Each pair is a source location and the new default array mode from that point onward.
         std::vector<std::pair<SourceLocation, bool>> arrayModeChanges;
@@ -914,6 +916,16 @@ namespace QBC {
                     message = "$ERROR triggered";
                 }
                 errAt(message);
+                return;
+            }
+
+            if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaErrorLocation)) {
+                if (!cmd.value.empty()) {
+                    errAt("invalid $ERRORLOCATION syntax; expected no arguments");
+                    return;
+                }
+                SetDefine("_ERRORLOCATION_", 1);
+                metadata.errorLocationEnabled = true;
                 return;
             }
 

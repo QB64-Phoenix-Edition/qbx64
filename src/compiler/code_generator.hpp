@@ -1463,6 +1463,16 @@ namespace QBC {
             EmitLine("QBC_STMT_LABEL(" + std::to_string(stmtId) + ");");
         }
 
+        // When $ERRORLOCATION is enabled, update the current source line before each
+        // runtime statement. This makes _ERRORLINE accurate even for errors that are
+        // raised inside a statement and not caught until later.
+        if (stmtId != 0 && opts.metadata && opts.metadata->errorLocationEnabled) {
+            const std::string includedFile = stmt.location.file.empty() ? sourcePath : stmt.location.file;
+            const int32_t sourceLine = stmt.location.line > 0 ? stmt.location.line : 0;
+            EmitLine("QBX::Error::SetLineInfo(" + std::to_string(sourceLine) + ", \"" + EscapeCppStringLiteral(includedFile) + "\", \"" +
+                     EscapeCppStringLiteral(sourcePath) + "\");");
+        }
+
         // FOR loop: temporaries already emitted at function scope (two-pass).
         // Use pre-emitted step/limit vars and keep scope wrapper for label re-entry.
         if (auto *forStmt = dynamic_cast<const ForStmt *>(&stmt)) {

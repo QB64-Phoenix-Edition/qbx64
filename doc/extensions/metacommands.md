@@ -41,6 +41,7 @@ These directives are recognized and acted on by the current compiler pipeline:
 - `$CONSOLE:ONLY`
 - `$DEBUG`
 - `$DYNAMIC`
+- `$ERRORLOCATION`
 - `$ELSE`
 - `$ELSEIF ... THEN`
 - `$END IF`
@@ -68,6 +69,7 @@ Notes:
 - `$COLOR:0` and `$COLOR:32` auto-include the matching support files from `inc/internal/`.
 - `$DEBUG` sets the `_DEBUG_` preprocessor flag and requests debug-info emission (`-g`) in the compiled binary. Unlike QB64-PE, QBX64 does not define `_SOCKETS_` for `$DEBUG`; the debugger will be an external tool such as lldb.
 - `$ERROR` emits a compiler diagnostic during preprocessing.
+- `$ERRORLOCATION` enables per-statement source-line tracking; it also defines `_ERRORLOCATION_` for use in `$IF` blocks. The code generator emits `QBX::Error::SetLineInfo` before each runtime statement, so `_ERRORLINE` reflects the current line even when an error is raised in the middle of a statement.
 - `$IF/$ELSEIF/$ELSE/$END IF` are compile-time branch controls, not runtime statements.
 - `$USELIBRARY:'name'` resolves and includes library sources from the compiler-distributed `inc/` tree.
 - `$FORMAT` is surfaced through compiler services so the IDE can decide whether to invoke formatting.

@@ -52,6 +52,16 @@ Short-term context and actionable items for the QBX64 project.
   TODO entry. Added `tests/compile_tests/preprocessor/error_custom.bas` and
   `.err` (custom message), plus `error_empty.bas` and `.err` (default
   message).
+- Implemented the `$ERRORLOCATION` metacommand. Added the `MetaErrorLocation`
+  token and keyword, preprocessor handling (`_ERRORLOCATION_` define and
+  `metadata.errorLocationEnabled`), and code generator emission of
+  `QBX::Error::SetLineInfo` before each runtime statement. Updated
+  `QBX::Error::SetLineInfo` so a pending error's recorded line is not
+  overwritten by a later statement's location. Added
+  `tests/compile_tests/preprocessor/errorlocation_enabled.bas` and
+  `.output`, `errorlocation_line.bas` and `.output`, and
+  `errorlocation_invalid.bas` and `.err`. Removed `[[$ERRORLOCATION]]` from
+  TODO.txt and updated `doc/extensions/metacommands.md`.
 
 ## Active blockers / known pre-existing failures
 
@@ -64,4 +74,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[$ERRORLOCATION]]` (metacommand) — used to enable additional diagnostics for Critical Errors.
+- `[[$EXEICON]]` (metacommand) — used with a .ICO icon file name to embed the image into the QB64 executable.

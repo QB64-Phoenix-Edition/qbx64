@@ -432,6 +432,13 @@ namespace QBX {
 
         static void SetLineInfo(int32_t sourceLine, const char *includedFile, const char *mainFile) {
             Error &error = Instance();
+            // If an error is already pending and its source line has already been
+            // recorded (for example by $ERRORLOCATION or a previous error check),
+            // do not overwrite it with the location of a later statement. This
+            // preserves the line where the error actually originated.
+            if (error.newError != Code::NoError && error.errorLine != 0) {
+                return;
+            }
             error.errorLine = sourceLine;
             error.includeErrorLine = sourceLine;
             error.includeErrorFile = (includedFile != nullptr) ? DString(includedFile) : DString("");
