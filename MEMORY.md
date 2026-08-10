@@ -209,8 +209,6 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Active blockers / known pre-existing failures
 
-- `basic` compile-test category has pre-existing failures in
-  `array_static_redim_rejected` / `array_dim_static_redim_rejected`.
 - `make test` still fails broadly in the `qbasic` legacy suite and the
   `formatter` suite (formatter is a passthrough).
 - `_MEM` over fixed arrays with positive non-zero lower bounds reports `m.SIZE`

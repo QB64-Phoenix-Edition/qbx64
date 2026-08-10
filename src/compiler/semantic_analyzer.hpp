@@ -775,7 +775,9 @@ namespace QBC {
                     allBoundsKnown = allBoundsKnown && lowerKnown && upperKnown;
                     dims.push_back(TypeRef::Dimension{lower, upper});
                 }
-                const bool forceDynamic = redimTargets.find(QBX::String::ToUpper(decl.name)) != redimTargets.end();
+                const bool originalWouldBeStatic =
+                    !dim.isRedim && (decl.isStatic || (!hasUnspecifiedBounds && allBoundsKnown && !ArraysDynamicAt(dim.location)));
+                const bool forceDynamic = !originalWouldBeStatic && redimTargets.find(QBX::String::ToUpper(decl.name)) != redimTargets.end();
                 const bool arrayDynamic =
                     forceDynamic || dim.isRedim || hasUnspecifiedBounds || !allBoundsKnown || (!decl.isStatic && ArraysDynamicAt(dim.location));
                 type = types.MakeArray(type, std::move(dims), arrayDynamic);
