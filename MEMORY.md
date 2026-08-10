@@ -105,6 +105,11 @@ Short-term context and actionable items for the QBX64 project.
   TODO entry. Added `tests/compile_tests/preprocessor/use_library.bas` and
   `.output`, plus `use_library_invalid.bas` and `.err` for the missing-library
   error case.
+- Verified the existing `$VERSIONINFO` metacommand support and removed the
+  stale TODO entry. Added `tests/compile_tests/preprocessor/versioninfo.bas`
+  and `.output`, plus `versioninfo_invalid.bas` and `.err` for the missing
+  `key=value` syntax error case, and verified the existing `winresource` compile
+  test.
 
 ## Active blockers / known pre-existing failures
 
@@ -117,4 +122,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[$VERSIONINFO]]` (metacommand) — adds metadata to Windows binaries for identification purposes.
+- `[[_ACCEPTFILEDROP]]` (statement) — turns a program window into a valid drop destination for dragging files from Windows Explorer.
