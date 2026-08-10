@@ -4,6 +4,13 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Current focus
 
+- Extended `$LET` and `$IF`/`$ELSEIF` to support basic arithmetic, string,
+  and boolean expressions (including `+`, `-`, `*`, `/`, `\`, `MOD`, `^`,
+  comparisons, `AND`, `OR`, `XOR`, `NOT`, parentheses, and string literals).
+  Implemented a new `PreprocExpressionEvaluator` in
+  `src/compiler/preproc_expression.hpp` and added
+  `tests/compile_tests/preprocessor/let_expressions.bas`/`.output` and
+  `if_expressions.bas`/`.output`.
 - Refactored metacommand parsing in `src/compiler/preprocessor.hpp` so
   optional whitespace around the `:` separator is accepted uniformly
   (e.g. `$CONSOLE : ON`, `$CHECKING : OFF`).

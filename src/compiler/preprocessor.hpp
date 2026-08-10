@@ -5,6 +5,7 @@
 
 #include "diagnostics.hpp"
 #include "keywords.hpp"
+#include "preproc_expression.hpp"
 #include "util.hpp"
 #include <algorithm>
 #include <array>
@@ -18,6 +19,7 @@
 #include <string_view>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace QBC {
@@ -110,23 +112,19 @@ namespace QBC {
 
             result.ok = !sink.HasErrors();
             auto arraysMode = defines.find("_DEFAULT_ARRAYS_DYNAMIC_");
-            if (arraysMode != defines.end()) {
-                metadata.defaultArraysDynamic = arraysMode->second != 0;
-            } else {
-                metadata.defaultArraysDynamic = false;
-            }
+            metadata.defaultArraysDynamic = (arraysMode != defines.end()) && (arraysMode->second.AsInt() != 0);
             auto explicitVars = defines.find("_EXPLICIT_");
-            metadata.requireExplicitVariables = (explicitVars != defines.end()) && (explicitVars->second != 0);
+            metadata.requireExplicitVariables = (explicitVars != defines.end()) && (explicitVars->second.AsInt() != 0);
             auto explicitArrays = defines.find("_EXPLICITARRAY_");
-            metadata.requireExplicitArrays = (explicitArrays != defines.end()) && (explicitArrays->second != 0);
+            metadata.requireExplicitArrays = (explicitArrays != defines.end()) && (explicitArrays->second.AsInt() != 0);
             auto consoleIt = defines.find("_CONSOLE_");
-            metadata.consoleMode = (consoleIt != defines.end()) ? consoleIt->second : 0;
+            metadata.consoleMode = (consoleIt != defines.end()) ? consoleIt->second.AsInt() : 0;
             auto screenHideIt = defines.find("_SCREENHIDE_");
-            metadata.screenHidden = (screenHideIt != defines.end()) && (screenHideIt->second != 0);
+            metadata.screenHidden = (screenHideIt != defines.end()) && (screenHideIt->second.AsInt() != 0);
             auto assertsIt = defines.find("_ASSERTS_");
-            metadata.assertsEnabled = (assertsIt != defines.end()) && (assertsIt->second != 0);
+            metadata.assertsEnabled = (assertsIt != defines.end()) && (assertsIt->second.AsInt() != 0);
             auto assertsConsoleIt = defines.find("_ASSERTS_CONSOLE_");
-            metadata.assertsConsole = (assertsConsoleIt != defines.end()) && (assertsConsoleIt->second != 0);
+            metadata.assertsConsole = (assertsConsoleIt != defines.end()) && (assertsConsoleIt->second.AsInt() != 0);
             result.source = out.str();
             result.metadata = metadata;
             return result;
@@ -143,7 +141,7 @@ namespace QBC {
         };
 
         DiagnosticSink &sink;
-        std::unordered_map<std::string, int32_t> defines;
+        std::unordered_map<std::string, PreprocValue> defines;
         std::unordered_set<std::string> includeOnceFiles;
         std::vector<std::string> includeStack;
         std::vector<IfFrame> ifStack;
@@ -163,34 +161,34 @@ namespace QBC {
             // the host OS are defined. This differs from QB64-PE, which also
             // sets the non-host OS flags to 0.
 #ifdef _WIN32
-            defines["WIN"] = 1;
-            defines["WINDOWS"] = 1;
+            SetDefine("WIN", 1);
+            SetDefine("WINDOWS", 1);
 #elif defined(__APPLE__)
-            defines["MACOSX"] = 1;
-            defines["MAC"] = 1;
-            defines["MACOS"] = 1;
+            SetDefine("MACOSX", 1);
+            SetDefine("MAC", 1);
+            SetDefine("MACOS", 1);
 #elif defined(__linux__)
-            defines["LINUX"] = 1;
-            defines["LNX"] = 1;
+            SetDefine("LINUX", 1);
+            SetDefine("LNX", 1);
 #endif
 
-            defines["32BIT"] = (sizeof(void *) == 4) ? 1 : 0;
-            defines["64BIT"] = (sizeof(void *) == 8) ? 1 : 0;
+            SetDefine("32BIT", (sizeof(void *) == 4) ? 1 : 0);
+            SetDefine("64BIT", (sizeof(void *) == 8) ? 1 : 0);
 #if defined(__aarch64__) || defined(_M_ARM64) || defined(__arm__) || defined(_M_ARM)
-            defines["_ARM_"] = 1;
+            SetDefine("_ARM_", 1);
 #else
-            defines["_ARM_"] = 0;
+            SetDefine("_ARM_", 0);
 #endif
 
-            defines["_DEBUG_"] = 0;
-            defines["_DEFAULT_ARRAYS_DYNAMIC_"] = 0;
-            defines["_ASSERTS_"] = 0;
-            defines["_ASSERTS_CONSOLE_"] = 0;
-            defines["_CHECKING_"] = 1;
-            defines["_CONSOLE_"] = 0;
-            defines["_SOCKETS_"] = 0;
-            defines["_EXPLICIT_"] = 0;
-            defines["_EXPLICITARRAY_"] = 0;
+            SetDefine("_DEBUG_", 0);
+            SetDefine("_DEFAULT_ARRAYS_DYNAMIC_", 0);
+            SetDefine("_ASSERTS_", 0);
+            SetDefine("_ASSERTS_CONSOLE_", 0);
+            SetDefine("_CHECKING_", 1);
+            SetDefine("_CONSOLE_", 0);
+            SetDefine("_SOCKETS_", 0);
+            SetDefine("_EXPLICIT_", 0);
+            SetDefine("_EXPLICITARRAY_", 0);
         }
 
         [[nodiscard]] bool CurrentBranchActive() const {
@@ -222,6 +220,34 @@ namespace QBC {
                 }
             }
             return true;
+        }
+
+        // Parses a $LET assignment of the form "name = expression". The expression
+        // may itself contain '=' (e.g. boolean comparisons), so the split point is
+        // the first '=' that follows the name.
+        static std::pair<std::string, std::string> ParseLetAssignment(const std::string &text) {
+            std::size_t i = 0;
+            const std::size_t n = text.size();
+            while (i < n && QBX::String::IsWhitespace(text[i])) {
+                ++i;
+            }
+            const std::size_t nameStart = i;
+            while (i < n && (QBX::String::IsAlphanumeric(text[i]) || text[i] == '_')) {
+                ++i;
+            }
+            if (i == nameStart) {
+                return {};
+            }
+            const std::string name = text.substr(nameStart, i - nameStart);
+            while (i < n && QBX::String::IsWhitespace(text[i])) {
+                ++i;
+            }
+            if (i >= n || text[i] != '=') {
+                return {};
+            }
+            ++i;
+            const std::string value = QBX::String::TrimCopy(text.substr(i));
+            return {name, value};
         }
 
         static bool EndsWithThen(const std::string &textUpperTrimmed) {
@@ -672,93 +698,36 @@ namespace QBC {
             return "";
         }
 
-        int32_t EvalAtom(std::string_view atom) const {
-            std::string token = QBX::String::ToUpper(QBX::String::TrimCopy(atom));
-            if (token.empty()) {
-                return 0;
-            }
-            if (token == "TRUE") {
-                return 1;
-            }
-            if (token == "FALSE") {
-                return 0;
-            }
-            int32_t parsed = 0;
-            if (QBX::String::ParseInt32(token, parsed)) {
-                return parsed;
-            }
-            auto it = defines.find(token);
-            if (it == defines.end()) {
-                return 0;
-            }
-            return it->second;
+        [[nodiscard]] PreprocValue EvaluateExpression(const std::string &expr, const SourceLocation &loc) const {
+            PreprocExpressionEvaluator eval(defines, sink, loc);
+            return eval.Evaluate(expr);
         }
 
-        bool EvalCondition(std::string expr) const {
-            std::string cond = QBX::String::ToUpper(QBX::String::TrimCopy(expr));
-            if (cond.empty()) {
-                return false;
-            }
-
-            if (EndsWithThen(cond)) {
-                cond = QBX::String::TrimCopy(cond.substr(0, cond.size() - 4));
-            }
-
-            if (QBX::String::BeginsWith(cond, "NOT ")) {
-                return EvalAtom(cond.substr(4)) == 0;
-            }
-
-            size_t opPos = std::string::npos;
-            std::string op;
-            static constexpr std::array<const char *, 6> kOps = {"<=", ">=", "<>", "=", "<", ">"};
-            for (const char *candidate : kOps) {
-                const size_t p = cond.find(candidate);
-                if (p != std::string::npos) {
-                    opPos = p;
-                    op = candidate;
-                    break;
-                }
-            }
-
-            if (opPos == std::string::npos) {
-                return EvalAtom(cond) != 0;
-            }
-
-            const int32_t lhs = EvalAtom(cond.substr(0, opPos));
-            const int32_t rhs = EvalAtom(cond.substr(opPos + op.size()));
-            if (op == "=") {
-                return lhs == rhs;
-            }
-            if (op == "<>") {
-                return lhs != rhs;
-            }
-            if (op == "<") {
-                return lhs < rhs;
-            }
-            if (op == "<=") {
-                return lhs <= rhs;
-            }
-            if (op == ">") {
-                return lhs > rhs;
-            }
-            if (op == ">=") {
-                return lhs >= rhs;
-            }
-            return false;
+        [[nodiscard]] bool EvalCondition(const std::string &expr, const SourceLocation &loc) const {
+            PreprocExpressionEvaluator eval(defines, sink, loc);
+            return eval.EvaluateToBool(expr);
         }
 
         void SetDefine(std::string name, int32_t value) {
+            defines[QBX::String::ToUpper(QBX::String::TrimCopy(name))] = PreprocValue{value};
+        }
+
+        void SetDefine(std::string name, const PreprocValue &value) {
             defines[QBX::String::ToUpper(QBX::String::TrimCopy(name))] = value;
+        }
+
+        void SetDefine(std::string name, const std::string &value) {
+            defines[QBX::String::ToUpper(QBX::String::TrimCopy(name))] = PreprocValue{value};
         }
 
         void SetConsoleMode(int32_t mode) {
             int32_t current = 0;
             auto it = defines.find("_CONSOLE_");
             if (it != defines.end()) {
-                current = it->second;
+                current = it->second.AsInt();
             }
             if (mode > current) {
-                defines["_CONSOLE_"] = mode;
+                defines["_CONSOLE_"] = PreprocValue{mode};
             }
         }
 
@@ -819,7 +788,7 @@ namespace QBC {
                 }
                 bool cond = false;
                 if (parentActive) {
-                    cond = EvalCondition(condText);
+                    cond = EvalCondition(condText, SourceLocation{filename, lineNo, 1});
                 }
                 IfFrame frame{parentActive, cond, parentActive && cond, false, lineNo, filename};
                 ifStack.push_back(frame);
@@ -851,7 +820,7 @@ namespace QBC {
                     return;
                 }
 
-                const bool cond = EvalCondition(condText);
+                const bool cond = EvalCondition(condText, SourceLocation{filename, lineNo, 1});
                 frame.currentActive = cond;
                 if (cond) {
                     frame.branchTaken = true;
@@ -890,21 +859,18 @@ namespace QBC {
             }
 
             if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaLet)) {
-                const std::string expr = cmd.value;
-                const size_t eqPos = expr.find('=');
-                if (eqPos == std::string::npos) {
+                const auto let = ParseLetAssignment(cmd.value);
+                if (let.first.empty()) {
                     errAt("invalid $LET syntax; expected $LET name = value");
                     return;
                 }
-                const std::string name = QBX::String::ToUpper(QBX::String::TrimCopy(expr.substr(0, eqPos)));
-                const std::string valueText = QBX::String::TrimCopy(expr.substr(eqPos + 1));
+                const std::string name = QBX::String::ToUpper(QBX::String::TrimCopy(let.first));
                 if (!IsValidDefineName(name)) {
                     errAt("invalid $LET symbol name");
                     return;
                 }
-                int32_t value = 0;
-                if (!QBX::String::ParseInt32(valueText, value)) {
-                    errAt("$LET value must be an integer");
+                PreprocValue value = EvaluateExpression(let.second, SourceLocation{filename, lineNo, 1});
+                if (sink.HasErrors()) {
                     return;
                 }
                 SetDefine(name, value);
