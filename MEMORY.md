@@ -35,6 +35,10 @@ Short-term context and actionable items for the QBX64 project.
   (non-commented `$DYNAMIC` extension), `.output`, and `dynamic_invalid.bas`
   with `.err`. Updated `doc/extensions/metacommands.md` to document the
   non-commented legacy forms.
+- Verified the existing `$ELSE` metacommand support and removed the stale
+  TODO entry. Added `tests/compile_tests/preprocessor/else_branch.bas` and
+  `.output` to exercise the `$ELSE` branch, plus `else_without_if.bas` and
+  `.err` for the error case.
 
 ## Active blockers / known pre-existing failures
 
@@ -47,4 +51,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[$ELSE]]` (metacommand) — used in conjunction with `$IF` for the precompiler.
+- `[[$ELSEIF]]` (metacommand) — used in conjunction with `$IF` for the precompiler.

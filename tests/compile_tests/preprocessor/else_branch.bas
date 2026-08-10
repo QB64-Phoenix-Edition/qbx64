@@ -1,0 +1,8 @@
+$CONSOLE:ONLY
+$LET FEATURE = 0
+$IF FEATURE THEN
+PRINT "feature"
+$ELSE
+PRINT "no feature"
+$END IF
+SYSTEM
