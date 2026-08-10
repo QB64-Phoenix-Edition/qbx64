@@ -140,6 +140,9 @@ Short-term context and actionable items for the QBX64 project.
   in the code generator. Added `tests/compile_tests/basic/alpha32.bas` and
   `.output` covering all four. Removed `[[_ALPHA32]]`, `[[_RED32]]`,
   `[[_GREEN32]]`, and `[[_BLUE32]]` from TODO.txt.
+- Verified `_ANDALSO` short-circuiting logical operator was already wired in
+  the parser and code generator. Added `tests/compile_tests/basic/andalso.bas`
+  and `.output`. Removed `[[_ANDALSO]]` from TODO.txt.
 
 ## Active blockers / known pre-existing failures
 
@@ -152,4 +155,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[_ANDALSO]]` (logical operator) — performs short-circuiting logical conjunction on two expressions.
+- `[[_ARCCOT]]` (function) — is the inverse function of the cotangent.
