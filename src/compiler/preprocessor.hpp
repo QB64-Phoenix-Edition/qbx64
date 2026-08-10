@@ -155,29 +155,18 @@ namespace QBC {
             // Sentinel frame for root scope.
             ifStack.push_back(IfFrame{});
 
+            // OS preprocessor flags are mutually exclusive: only the flags for
+            // the host OS are defined. This differs from QB64-PE, which also
+            // sets the non-host OS flags to 0.
 #ifdef _WIN32
             defines["WIN"] = 1;
             defines["WINDOWS"] = 1;
-#else
-            defines["WIN"] = 0;
-            defines["WINDOWS"] = 0;
-#endif
-
-#ifdef __APPLE__
+#elif defined(__APPLE__)
             defines["MACOSX"] = 1;
             defines["MAC"] = 1;
-            defines["LINUX"] = 0;
-            defines["LNX"] = 0;
 #elif defined(__linux__)
-            defines["MACOSX"] = 0;
-            defines["MAC"] = 0;
             defines["LINUX"] = 1;
             defines["LNX"] = 1;
-#else
-            defines["MACOSX"] = 0;
-            defines["MAC"] = 0;
-            defines["LINUX"] = 0;
-            defines["LNX"] = 0;
 #endif
 
             defines["32BIT"] = (sizeof(void *) == 4) ? 1 : 0;

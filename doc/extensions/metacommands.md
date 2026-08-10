@@ -88,4 +88,5 @@ Current behavior:
 - `src/compiler/preprocessor.hpp`
 - `src/compiler/lexer.hpp`
 - `src/compiler/token.hpp`
+- `doc/extensions/preprocessor-defines.md`
 - `tests/compile_tests/preprocessor/`
