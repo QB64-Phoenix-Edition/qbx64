@@ -96,12 +96,6 @@ namespace QBX {
 
     template <typename T>
     requires std::is_arithmetic_v<T>
-    static inline int64_t QbInt(T value) noexcept {
-        return static_cast<int64_t>(std::floor(static_cast<long double>(value)));
-    }
-
-    template <typename T>
-    requires std::is_arithmetic_v<T>
     static inline double OpDiv(T lhs, T rhs) noexcept {
         if (rhs == 0) {
             Error::Raise(Error::Code::DivisionByZero);

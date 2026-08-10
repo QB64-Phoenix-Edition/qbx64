@@ -69,6 +69,43 @@ namespace QBC {
         ASinh,
         ATanh,
         Atan2,
+        Sin,
+        Cos,
+        Tan,
+        Atn,
+        Log,
+        Exp,
+        Sqrt,
+        Abs,
+        Sgn,
+        Int,
+        Fix,
+        Round,
+        Ceil,
+        Pi,
+        ACos,
+        ACosh,
+        ASin,
+        ArcSec,
+        ArcCot,
+        ArcCsc,
+        Sec,
+        Csc,
+        Cot,
+        Sech,
+        Csch,
+        Coth,
+        D2R,
+        D2G,
+        R2D,
+        R2G,
+        G2D,
+        G2R,
+        Rnd,
+        CInt,
+        CLng,
+        CSng,
+        CDbl,
     };
 
     struct BuiltinInfo {
@@ -254,13 +291,13 @@ namespace QBC {
             AddString("_TITLE$");
 
             // ── Integer functions ──
-            AddInteger("CINT");
+            Add("CINT", BuiltinId::CInt, BuiltinType::Integer());
             AddInteger("CVI");
             AddInteger("CVSMBF");
 
             // ── Long functions ──
             AddLong("CVL");
-            AddLong("CLNG");
+            Add("CLNG", BuiltinId::CLng, BuiltinType::Long());
             AddLong("SHELL");
             AddLong("FREEFILE");
             AddLong("ERR");
@@ -327,8 +364,8 @@ namespace QBC {
 
             // ── Single functions ──
             AddSingle("CVS");
-            AddSingle("RND");
-            AddSingle("CSNG");
+            Add("RND", BuiltinId::Rnd, BuiltinType::Single());
+            Add("CSNG", BuiltinId::CSng, BuiltinType::Single());
             AddSingle("FRE");
             AddSingle("UBYTE");
 
@@ -337,39 +374,39 @@ namespace QBC {
             AddDouble("CVDMBF");
             AddDouble("TIMER");
             AddDouble("VAL");
-            AddDouble("_PI");
-            AddDouble("_ACOS");
-            AddDouble("_ACOSH");
-            AddDouble("_ASIN");
-            AddDouble("_ARCSEC");
-            AddDouble("_ARCCOT");
-            AddDouble("_ARCCSC");
-            AddDouble("_SECH");
-            AddDouble("_CSCH");
-            AddDouble("_COTH");
-            AddDouble("COS");
-            AddDouble("SIN");
-            AddDouble("TAN");
-            AddDouble("LOG");
-            AddDouble("EXP");
-            AddDouble("ATN");
-            AddDouble("_D2R");
-            AddDouble("_D2G");
-            AddDouble("_R2D");
-            AddDouble("_R2G");
-            AddDouble("_G2D");
-            AddDouble("_G2R");
-            AddDouble("_SEC");
-            AddDouble("_CSC");
-            AddDouble("_COT");
-            AddDouble("SQR");
-            AddDouble("ABS");
-            AddLong("SGN");
-            AddDouble("CDBL");
-            AddDouble("INT");
-            AddDouble("FIX");
-            AddDouble("_ROUND");
-            AddDouble("_CEIL");
+            Add("_PI", BuiltinId::Pi, BuiltinType::Double());
+            Add("_ACOS", BuiltinId::ACos, BuiltinType::Double());
+            Add("_ACOSH", BuiltinId::ACosh, BuiltinType::Double());
+            Add("_ASIN", BuiltinId::ASin, BuiltinType::Double());
+            Add("_ARCSEC", BuiltinId::ArcSec, BuiltinType::Double());
+            Add("_ARCCOT", BuiltinId::ArcCot, BuiltinType::Double());
+            Add("_ARCCSC", BuiltinId::ArcCsc, BuiltinType::Double());
+            Add("_SECH", BuiltinId::Sech, BuiltinType::Double());
+            Add("_CSCH", BuiltinId::Csch, BuiltinType::Double());
+            Add("_COTH", BuiltinId::Coth, BuiltinType::Double());
+            Add("COS", BuiltinId::Cos, BuiltinType::Double());
+            Add("SIN", BuiltinId::Sin, BuiltinType::Double());
+            Add("TAN", BuiltinId::Tan, BuiltinType::Double());
+            Add("LOG", BuiltinId::Log, BuiltinType::Double());
+            Add("EXP", BuiltinId::Exp, BuiltinType::Double());
+            Add("ATN", BuiltinId::Atn, BuiltinType::Double());
+            Add("_D2R", BuiltinId::D2R, BuiltinType::Double());
+            Add("_D2G", BuiltinId::D2G, BuiltinType::Double());
+            Add("_R2D", BuiltinId::R2D, BuiltinType::Double());
+            Add("_R2G", BuiltinId::R2G, BuiltinType::Double());
+            Add("_G2D", BuiltinId::G2D, BuiltinType::Double());
+            Add("_G2R", BuiltinId::G2R, BuiltinType::Double());
+            Add("_SEC", BuiltinId::Sec, BuiltinType::Double());
+            Add("_CSC", BuiltinId::Csc, BuiltinType::Double());
+            Add("_COT", BuiltinId::Cot, BuiltinType::Double());
+            Add("SQR", BuiltinId::Sqrt, BuiltinType::Double());
+            Add("ABS", BuiltinId::Abs, BuiltinType::Double());
+            Add("SGN", BuiltinId::Sgn, BuiltinType::Long());
+            Add("CDBL", BuiltinId::CDbl, BuiltinType::Double());
+            Add("INT", BuiltinId::Int, BuiltinType::Double());
+            Add("FIX", BuiltinId::Fix, BuiltinType::Double());
+            Add("_ROUND", BuiltinId::Round, BuiltinType::Double());
+            Add("_CEIL", BuiltinId::Ceil, BuiltinType::Double());
         }
     };
 

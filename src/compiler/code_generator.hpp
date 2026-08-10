@@ -4552,6 +4552,7 @@ namespace QBC {
 
     inline std::string CodeGenerator::GenVariable(const VariableExpr &var) {
         std::string upper = QBX::String::ToUpper(var.name);
+        const BuiltinId builtinId = Builtins::Get().Classify(upper);
 
         if (upper == "_TRUE" || upper == KeywordName(TokenKind::KwOn)) {
             return "QBX::QBTrue";
@@ -4641,10 +4642,10 @@ namespace QBC {
         if (upper == "_TITLE$") {
             return "QBX::Graphics::Title()";
         }
-        if (upper == "RND") {
+        if (builtinId == BuiltinId::Rnd) {
             return "QBX::Math::Rnd<float>()";
         }
-        if (upper == "_PI") {
+        if (builtinId == BuiltinId::Pi) {
             return "QBX::Math::Pi<double>()";
         }
         if (upper == "_FILES" || upper == "_FILES$") {
@@ -5025,7 +5026,7 @@ namespace QBC {
         // Helpers for math builtins that are overloaded by argument type.
         auto mathResultType = [&]() -> std::string { return call.type ? call.type->CppTypeName() : std::string("double"); };
         auto mathArg = [&](const Expr &arg) -> std::string {
-            if (upper == "ABS" || upper == "SGN" || upper == "INT" || upper == "FIX") {
+            if (builtinId == BuiltinId::Abs || builtinId == BuiltinId::Sgn || builtinId == BuiltinId::Int || builtinId == BuiltinId::Fix) {
                 return GenExpr(arg);
             }
             return "static_cast<" + mathResultType() + ">(" + GenExpr(arg) + ")";
@@ -5064,16 +5065,6 @@ namespace QBC {
         if (builtinId == BuiltinId::Md5 && !call.args.empty()) {
             return "QBX::Codec::Md5(" + GenExpr(*call.args[0]) + ")";
         }
-        if (builtinId == BuiltinId::ASinh && !call.args.empty()) {
-            return "QBX::Math::ASinh(" + mathArg(*call.args[0]) + ")";
-        }
-        if (builtinId == BuiltinId::ATanh && !call.args.empty()) {
-            return "QBX::Math::ATanh(" + mathArg(*call.args[0]) + ")";
-        }
-        if (builtinId == BuiltinId::Atan2 && call.args.size() >= 2) {
-            return "QBX::Math::Atan2(" + mathArg(*call.args[0]) + ", " + mathArg(*call.args[1]) + ")";
-        }
-
         if (upper == KeywordName(TokenKind::KwExtFileExists) && !call.args.empty()) {
             return "([&]() -> int32_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
                    ".Data()); return QBX::ToQBBool(std::filesystem::exists(__qbc_p, __qbc_ec) && std::filesystem::is_regular_file(__qbc_p, __qbc_ec)); }())";
@@ -5574,7 +5565,7 @@ namespace QBC {
         if ((upper == "CHR$" || upper == "CHR") && !call.args.empty()) {
             return "QBX::DString::Chr(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
         }
-        if (upper == "RND") {
+        if (builtinId == BuiltinId::Rnd) {
             if (call.args.empty()) {
                 return "QBX::Math::Rnd<float>()";
             }
@@ -5785,9 +5776,6 @@ namespace QBC {
             }
             return "QBX::DString::Mid(" + source + ", static_cast<int64_t>(" + start + "))";
         }
-        if (upper == "INT" && !call.args.empty()) {
-            return "QBX::QbInt(" + GenExpr(*call.args[0]) + ")";
-        }
         if (upper == "_TOSTR$" && !call.args.empty()) {
             return "QBX::DString::Str(static_cast<double>(" + GenExpr(*call.args[0]) + "), 0, 0)";
         }
@@ -5868,123 +5856,132 @@ namespace QBC {
             return "QBX::DString::RTrim(" + GenExpr(*call.args[0]) + ")";
         }
         // Numeric type conversion builtins
-        if (upper == "CINT" && !call.args.empty()) {
+        if (builtinId == BuiltinId::CInt && !call.args.empty()) {
             return "QBX::Math::CInt(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
         }
-        if (upper == "CLNG" && !call.args.empty()) {
+        if (builtinId == BuiltinId::CLng && !call.args.empty()) {
             return "QBX::Math::CLng(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
         }
-        if (upper == "CSNG" && !call.args.empty()) {
+        if (builtinId == BuiltinId::CSng && !call.args.empty()) {
             return "QBX::Math::CSng(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
         }
-        if (upper == "CDBL" && !call.args.empty()) {
+        if (builtinId == BuiltinId::CDbl && !call.args.empty()) {
             return "QBX::Math::CDbl(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
         }
 
         // Mathematical builtins backed by QBX::Math
-        if (upper == "ABS" && !call.args.empty()) {
+        if (builtinId == BuiltinId::Abs && !call.args.empty()) {
             return "QBX::Math::Abs(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "SGN" && !call.args.empty()) {
+        if (builtinId == BuiltinId::Sgn && !call.args.empty()) {
             return "static_cast<" + mathResultType() + ">(QBX::Math::Sgn(" + GenExpr(*call.args[0]) + "))";
         }
-        if (upper == "INT" && !call.args.empty()) {
+        if (builtinId == BuiltinId::Int && !call.args.empty()) {
             return "QBX::Math::Int(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "FIX" && !call.args.empty()) {
+        if (builtinId == BuiltinId::Fix && !call.args.empty()) {
             return "QBX::Math::Fix(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "_ROUND" && !call.args.empty()) {
+        if (builtinId == BuiltinId::Round && !call.args.empty()) {
             return "QBX::Math::Round(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "_CEIL" && !call.args.empty()) {
+        if (builtinId == BuiltinId::Ceil && !call.args.empty()) {
             return "QBX::Math::Ceil(" + mathArg(*call.args[0]) + ")";
         }
 
-        if (upper == "SIN" && !call.args.empty()) {
+        if (builtinId == BuiltinId::Sin && !call.args.empty()) {
             return "QBX::Math::Sin(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "COS" && !call.args.empty()) {
+        if (builtinId == BuiltinId::Cos && !call.args.empty()) {
             return "QBX::Math::Cos(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "TAN" && !call.args.empty()) {
+        if (builtinId == BuiltinId::Tan && !call.args.empty()) {
             return "QBX::Math::Tan(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "ATN" && !call.args.empty()) {
+        if (builtinId == BuiltinId::Atn && !call.args.empty()) {
             return "QBX::Math::Atn(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "LOG" && !call.args.empty()) {
+        if (builtinId == BuiltinId::Log && !call.args.empty()) {
             return "QBX::Math::Log(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "EXP" && !call.args.empty()) {
+        if (builtinId == BuiltinId::Exp && !call.args.empty()) {
             return "QBX::Math::Exp(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "SQR" && !call.args.empty()) {
+        if (builtinId == BuiltinId::Sqrt && !call.args.empty()) {
             return "QBX::Math::Sqrt(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "_PI") {
+        if (builtinId == BuiltinId::Pi) {
             if (call.args.empty()) {
                 return "QBX::Math::Pi<" + mathResultType() + ">()";
             }
             return "QBX::Math::Pi(" + mathArg(*call.args[0]) + ")";
         }
 
-        if (upper == "_ACOS" && !call.args.empty()) {
+        if (builtinId == BuiltinId::ACos && !call.args.empty()) {
             return "QBX::Math::ACos(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "_ACOSH" && !call.args.empty()) {
+        if (builtinId == BuiltinId::ACosh && !call.args.empty()) {
             return "QBX::Math::ACosh(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "_ASIN" && !call.args.empty()) {
+        if (builtinId == BuiltinId::ASinh && !call.args.empty()) {
+            return "QBX::Math::ASinh(" + mathArg(*call.args[0]) + ")";
+        }
+        if (builtinId == BuiltinId::ATanh && !call.args.empty()) {
+            return "QBX::Math::ATanh(" + mathArg(*call.args[0]) + ")";
+        }
+        if (builtinId == BuiltinId::ASin && !call.args.empty()) {
             return "QBX::Math::ASin(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "_ARCSEC" && !call.args.empty()) {
+        if (builtinId == BuiltinId::ArcSec && !call.args.empty()) {
             return "QBX::Math::ArcSec(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "_ARCCOT" && !call.args.empty()) {
+        if (builtinId == BuiltinId::ArcCot && !call.args.empty()) {
             return "QBX::Math::ArcCot(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "_ARCCSC" && !call.args.empty()) {
+        if (builtinId == BuiltinId::ArcCsc && !call.args.empty()) {
             return "QBX::Math::ArcCsc(" + mathArg(*call.args[0]) + ")";
         }
 
-        if (upper == "_SEC" && !call.args.empty()) {
+        if (builtinId == BuiltinId::Sec && !call.args.empty()) {
             return "QBX::Math::Sec(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "_CSC" && !call.args.empty()) {
+        if (builtinId == BuiltinId::Csc && !call.args.empty()) {
             return "QBX::Math::Csc(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "_COT" && !call.args.empty()) {
+        if (builtinId == BuiltinId::Cot && !call.args.empty()) {
             return "QBX::Math::Cot(" + mathArg(*call.args[0]) + ")";
         }
 
-        if (upper == "_SECH" && !call.args.empty()) {
+        if (builtinId == BuiltinId::Sech && !call.args.empty()) {
             return "QBX::Math::Sech(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "_CSCH" && !call.args.empty()) {
+        if (builtinId == BuiltinId::Csch && !call.args.empty()) {
             return "QBX::Math::Csch(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "_COTH" && !call.args.empty()) {
+        if (builtinId == BuiltinId::Coth && !call.args.empty()) {
             return "QBX::Math::Coth(" + mathArg(*call.args[0]) + ")";
         }
 
-        if (upper == "_D2R" && !call.args.empty()) {
+        if (builtinId == BuiltinId::D2R && !call.args.empty()) {
             return "QBX::Math::DegreesToRadians(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "_D2G" && !call.args.empty()) {
+        if (builtinId == BuiltinId::D2G && !call.args.empty()) {
             return "QBX::Math::DegreesToGradians(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "_R2D" && !call.args.empty()) {
+        if (builtinId == BuiltinId::R2D && !call.args.empty()) {
             return "QBX::Math::RadiansToDegrees(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "_R2G" && !call.args.empty()) {
+        if (builtinId == BuiltinId::R2G && !call.args.empty()) {
             return "QBX::Math::RadiansToGradians(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "_G2D" && !call.args.empty()) {
+        if (builtinId == BuiltinId::G2D && !call.args.empty()) {
             return "QBX::Math::GradiansToDegrees(" + mathArg(*call.args[0]) + ")";
         }
-        if (upper == "_G2R" && !call.args.empty()) {
+        if (builtinId == BuiltinId::G2R && !call.args.empty()) {
             return "QBX::Math::GradiansToRadians(" + mathArg(*call.args[0]) + ")";
+        }
+        if (builtinId == BuiltinId::Atan2 && call.args.size() >= 2) {
+            return "QBX::Math::Atan2(" + mathArg(*call.args[0]) + ", " + mathArg(*call.args[1]) + ")";
         }
 
         if (upper == "COMMAND$" || upper == "COMMAND") {
@@ -6310,13 +6307,14 @@ namespace QBC {
                 return symbol->kind != SymbolKind::Constant;
             }
             std::string upper = QBX::String::ToUpper(var->name);
+            const BuiltinId builtinId = Builtins::Get().Classify(upper);
             if (upper == "_MOUSEINPUT" || upper == "_MOUSEX" || upper == "_MOUSEY" || upper == "_MOUSEWHEEL" || upper == KeywordName(TokenKind::KwExtKeyhit) ||
                 upper == "_FONTHEIGHT" || upper == "_FONTWIDTH" || upper == "_RESIZE" || upper == "_RESIZEWIDTH" || upper == "_RESIZEHEIGHT" ||
-                upper == "RND" || upper == "_FILES" || upper == "_FILES$" || upper == "FREEFILE" || upper == "ERR" || upper == "ERL" || upper == "_ERRORLINE" ||
-                upper == "_INCLERRORLINE" || upper == "_INCLERRORFILE$" || upper == "_ERRORFILE$" || upper == "_ERRORMESSAGE$" || upper == "_ERROR$" ||
-                upper == "TIMER" || upper == KeywordName(TokenKind::KwWidth) || upper == "HEIGHT" || upper == "_STARTDIR" || upper == "_SCREENX" ||
-                upper == "_SCREENY" || upper == "_SCREENEXISTS" || upper == "_SCREENICON" || upper == "_DESKTOPWIDTH" || upper == "_DESKTOPHEIGHT" ||
-                upper == "_WINDOWHANDLE" || upper == "_WINDOWHASFOCUS" || upper == "_TITLE$" || upper == "_CONSOLE") {
+                builtinId == BuiltinId::Rnd || upper == "_FILES" || upper == "_FILES$" || upper == "FREEFILE" || upper == "ERR" || upper == "ERL" ||
+                upper == "_ERRORLINE" || upper == "_INCLERRORLINE" || upper == "_INCLERRORFILE$" || upper == "_ERRORFILE$" || upper == "_ERRORMESSAGE$" ||
+                upper == "_ERROR$" || upper == "TIMER" || upper == KeywordName(TokenKind::KwWidth) || upper == "HEIGHT" || upper == "_STARTDIR" ||
+                upper == "_SCREENX" || upper == "_SCREENY" || upper == "_SCREENEXISTS" || upper == "_SCREENICON" || upper == "_DESKTOPWIDTH" ||
+                upper == "_DESKTOPHEIGHT" || upper == "_WINDOWHANDLE" || upper == "_WINDOWHASFOCUS" || upper == "_TITLE$" || upper == "_CONSOLE") {
                 return false;
             }
             return true;

@@ -533,18 +533,13 @@ namespace QBC {
     }
 
     inline std::shared_ptr<TypeRef> SemanticAnalyzer::ResolveMathReturnType(const std::string &upper, const std::vector<ExprPtr> &args) const {
-        static const std::unordered_set<std::string> unaryFloating = {
-            "SIN",     "COS",  "TAN",  "ATN",  "LOG",   "EXP",   "SQR",   "_ACOS", "_ASIN", "_ACOSH", "_ASINH", "_ATANH", "_ARCSEC", "_ARCCOT",
-            "_ARCCSC", "_SEC", "_CSC", "_COT", "_SECH", "_CSCH", "_COTH", "_D2R",  "_D2G",  "_R2D",   "_R2G",   "_G2D",   "_G2R",
-        };
-        static const std::unordered_set<std::string> typePreserving = {"ABS", "INT", "FIX"};
-        static const std::unordered_set<std::string> rounding = {"_ROUND", "_CEIL"};
+        const BuiltinId builtinId = Builtins::Get().Classify(upper);
 
-        if (upper == "SGN") {
+        switch (builtinId) {
+        case BuiltinId::Sgn:
             return BuiltinType::Long();
-        }
 
-        if (upper == "_PI") {
+        case BuiltinId::Pi: {
             if (!args.empty() && args[0] && args[0]->type && args[0]->type->IsFloatingPoint()) {
                 return args[0]->type;
             }
@@ -554,7 +549,7 @@ namespace QBC {
             return BuiltinType::Double();
         }
 
-        if (upper == "_ATAN2") {
+        case BuiltinId::Atan2: {
             if (args.size() >= 2 && args[0] && args[1] && args[0]->type && args[1]->type) {
                 const TypeRef &lhs = *args[0]->type;
                 const TypeRef &rhs = *args[1]->type;
@@ -574,21 +569,50 @@ namespace QBC {
             return BuiltinType::Double();
         }
 
-        if (typePreserving.count(upper)) {
+        case BuiltinId::Abs:
+        case BuiltinId::Int:
+        case BuiltinId::Fix: {
             if (!args.empty() && args[0] && args[0]->type) {
                 return args[0]->type;
             }
             return BuiltinType::Single();
         }
 
-        if (rounding.count(upper)) {
+        case BuiltinId::Round:
+        case BuiltinId::Ceil: {
             if (!args.empty() && args[0] && args[0]->type && args[0]->type->IsFloatingPoint()) {
                 return args[0]->type;
             }
             return BuiltinType::Double();
         }
 
-        if (unaryFloating.count(upper)) {
+        case BuiltinId::Sin:
+        case BuiltinId::Cos:
+        case BuiltinId::Tan:
+        case BuiltinId::Atn:
+        case BuiltinId::Log:
+        case BuiltinId::Exp:
+        case BuiltinId::Sqrt:
+        case BuiltinId::ACos:
+        case BuiltinId::ACosh:
+        case BuiltinId::ASin:
+        case BuiltinId::ASinh:
+        case BuiltinId::ATanh:
+        case BuiltinId::ArcSec:
+        case BuiltinId::ArcCot:
+        case BuiltinId::ArcCsc:
+        case BuiltinId::Sec:
+        case BuiltinId::Csc:
+        case BuiltinId::Cot:
+        case BuiltinId::Sech:
+        case BuiltinId::Csch:
+        case BuiltinId::Coth:
+        case BuiltinId::D2R:
+        case BuiltinId::D2G:
+        case BuiltinId::R2D:
+        case BuiltinId::R2G:
+        case BuiltinId::G2D:
+        case BuiltinId::G2R: {
             if (!args.empty() && args[0] && args[0]->type) {
                 if (args[0]->type->IsFloatingPoint()) {
                     return args[0]->type;
@@ -600,7 +624,9 @@ namespace QBC {
             return BuiltinType::Double();
         }
 
-        return nullptr;
+        default:
+            return nullptr;
+        }
     }
 
     inline bool SemanticAnalyzer::IsSingleLeadingUnderscore(std::string_view name) {
@@ -2968,6 +2994,7 @@ namespace QBC {
         }
         if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
             std::string upper = QBX::String::ToUpper(call->name);
+            const BuiltinId builtinId = Builtins::Get().Classify(upper);
 
             std::vector<ConstValue> args;
             args.reserve(call->args.size());
@@ -3019,7 +3046,7 @@ namespace QBC {
                 return true;
             };
 
-            if (upper == "_PI") {
+            if (builtinId == BuiltinId::Pi) {
                 if (args.empty()) {
                     return makeFloat(QBX::Math::Pi<double>());
                 }
@@ -3028,123 +3055,123 @@ namespace QBC {
                 }
                 return false;
             }
-            if (upper == "_ACOS" && needArgs(1)) {
+            if (builtinId == BuiltinId::ACos && needArgs(1)) {
                 const double v = static_cast<double>(asFloat(args[0]));
                 if (std::fabs(v) > 1.0) {
                     return false;
                 }
                 return makeFloat(QBX::Math::ACos(v));
             }
-            if (upper == "_ASIN" && needArgs(1)) {
+            if (builtinId == BuiltinId::ASin && needArgs(1)) {
                 const double v = static_cast<double>(asFloat(args[0]));
                 if (std::fabs(v) > 1.0) {
                     return false;
                 }
                 return makeFloat(QBX::Math::ASin(v));
             }
-            if (upper == "_ARCSEC" && needArgs(1)) {
+            if (builtinId == BuiltinId::ArcSec && needArgs(1)) {
                 const double v = static_cast<double>(asFloat(args[0]));
                 if (std::fabs(v) < 1.0) {
                     return false;
                 }
                 return makeFloat(QBX::Math::ArcSec(v));
             }
-            if (upper == "_ARCCOT" && needArgs(1))
+            if (builtinId == BuiltinId::ArcCot && needArgs(1))
                 return makeFloat(QBX::Math::ArcCot(static_cast<double>(asFloat(args[0]))));
-            if (upper == "_ARCCSC" && needArgs(1)) {
+            if (builtinId == BuiltinId::ArcCsc && needArgs(1)) {
                 const double v = static_cast<double>(asFloat(args[0]));
                 if (std::fabs(v) < 1.0) {
                     return false;
                 }
                 return makeFloat(QBX::Math::ArcCsc(v));
             }
-            if (upper == "_SECH" && needArgs(1))
+            if (builtinId == BuiltinId::Sech && needArgs(1))
                 return makeFloat(QBX::Math::Sech(static_cast<double>(asFloat(args[0]))));
-            if (upper == "_CSCH" && needArgs(1))
+            if (builtinId == BuiltinId::Csch && needArgs(1))
                 return makeFloat(QBX::Math::Csch(static_cast<double>(asFloat(args[0]))));
-            if (upper == "_COTH" && needArgs(1))
+            if (builtinId == BuiltinId::Coth && needArgs(1))
                 return makeFloat(QBX::Math::Coth(static_cast<double>(asFloat(args[0]))));
-            if (upper == "COS" && needArgs(1))
+            if (builtinId == BuiltinId::Cos && needArgs(1))
                 return makeFloat(QBX::Math::Cos(static_cast<double>(asFloat(args[0]))));
-            if (upper == "SIN" && needArgs(1))
+            if (builtinId == BuiltinId::Sin && needArgs(1))
                 return makeFloat(QBX::Math::Sin(static_cast<double>(asFloat(args[0]))));
-            if (upper == "TAN" && needArgs(1))
+            if (builtinId == BuiltinId::Tan && needArgs(1))
                 return makeFloat(QBX::Math::Tan(static_cast<double>(asFloat(args[0]))));
-            if (upper == "LOG" && needArgs(1)) {
+            if (builtinId == BuiltinId::Log && needArgs(1)) {
                 const double v = static_cast<double>(asFloat(args[0]));
                 if (v <= 0.0) {
                     return false;
                 }
                 return makeFloat(QBX::Math::Log(v));
             }
-            if (upper == "EXP" && needArgs(1)) {
+            if (builtinId == BuiltinId::Exp && needArgs(1)) {
                 const double v = static_cast<double>(asFloat(args[0]));
                 if (v > 700.0) {
                     return false;
                 }
                 return makeFloat(QBX::Math::Exp(v));
             }
-            if (upper == "ATN" && needArgs(1))
+            if (builtinId == BuiltinId::Atn && needArgs(1))
                 return makeFloat(QBX::Math::Atn(static_cast<double>(asFloat(args[0]))));
-            if (upper == "_D2R" && needArgs(1))
+            if (builtinId == BuiltinId::D2R && needArgs(1))
                 return makeFloat(QBX::Math::DegreesToRadians(static_cast<double>(asFloat(args[0]))));
-            if (upper == "_D2G" && needArgs(1))
+            if (builtinId == BuiltinId::D2G && needArgs(1))
                 return makeFloat(QBX::Math::DegreesToGradians(static_cast<double>(asFloat(args[0]))));
-            if (upper == "_R2D" && needArgs(1))
+            if (builtinId == BuiltinId::R2D && needArgs(1))
                 return makeFloat(QBX::Math::RadiansToDegrees(static_cast<double>(asFloat(args[0]))));
-            if (upper == "_R2G" && needArgs(1))
+            if (builtinId == BuiltinId::R2G && needArgs(1))
                 return makeFloat(QBX::Math::RadiansToGradians(static_cast<double>(asFloat(args[0]))));
-            if (upper == "_G2D" && needArgs(1))
+            if (builtinId == BuiltinId::G2D && needArgs(1))
                 return makeFloat(QBX::Math::GradiansToDegrees(static_cast<double>(asFloat(args[0]))));
-            if (upper == "_G2R" && needArgs(1))
+            if (builtinId == BuiltinId::G2R && needArgs(1))
                 return makeFloat(QBX::Math::GradiansToRadians(static_cast<double>(asFloat(args[0]))));
-            if (upper == "_SEC" && needArgs(1))
+            if (builtinId == BuiltinId::Sec && needArgs(1))
                 return makeFloat(QBX::Math::Sec(static_cast<double>(asFloat(args[0]))));
-            if (upper == "_CSC" && needArgs(1))
+            if (builtinId == BuiltinId::Csc && needArgs(1))
                 return makeFloat(QBX::Math::Csc(static_cast<double>(asFloat(args[0]))));
-            if (upper == "_COT" && needArgs(1))
+            if (builtinId == BuiltinId::Cot && needArgs(1))
                 return makeFloat(QBX::Math::Cot(static_cast<double>(asFloat(args[0]))));
-            if (upper == "SQR" && needArgs(1)) {
+            if (builtinId == BuiltinId::Sqrt && needArgs(1)) {
                 const double v = static_cast<double>(asFloat(args[0]));
                 if (v < 0.0) {
                     return false;
                 }
                 return makeFloat(QBX::Math::Sqrt(v));
             }
-            if (upper == "ABS" && needArgs(1)) {
+            if (builtinId == BuiltinId::Abs && needArgs(1)) {
                 if (args[0].isFloat)
                     return makeFloat(QBX::Math::Abs(static_cast<double>(args[0].floatValue)));
                 return makeInt(args[0].intValue < 0 ? -args[0].intValue : args[0].intValue);
             }
-            if (upper == "SGN" && needArgs(1)) {
+            if (builtinId == BuiltinId::Sgn && needArgs(1)) {
                 return makeInt(QBX::Math::Sgn(static_cast<double>(asFloat(args[0]))));
             }
             // Type conversion functions for const evaluation
-            if (upper == "CINT" && needArgs(1)) {
+            if (builtinId == BuiltinId::CInt && needArgs(1)) {
                 // Convert to INTEGER (16-bit signed)
                 int16_t val = static_cast<int16_t>(asInt(args[0]));
                 return makeInt(static_cast<int64_t>(val));
             }
-            if (upper == "CLNG" && needArgs(1)) {
+            if (builtinId == BuiltinId::CLng && needArgs(1)) {
                 // Convert to LONG (32-bit signed)
                 int32_t val = static_cast<int32_t>(asInt(args[0]));
                 return makeInt(static_cast<int64_t>(val));
             }
-            if (upper == "CSNG" && needArgs(1)) {
+            if (builtinId == BuiltinId::CSng && needArgs(1)) {
                 // Convert to SINGLE (32-bit float)
                 return makeFloat(static_cast<float>(asFloat(args[0])));
             }
-            if (upper == "CDBL" && needArgs(1)) {
+            if (builtinId == BuiltinId::CDbl && needArgs(1)) {
                 // Convert to DOUBLE (64-bit float)
                 return makeFloat(static_cast<double>(asFloat(args[0])));
             }
-            if (upper == "INT" && needArgs(1))
+            if (builtinId == BuiltinId::Int && needArgs(1))
                 return makeFloat(QBX::Math::Int(static_cast<double>(asFloat(args[0]))));
-            if (upper == "FIX" && needArgs(1))
+            if (builtinId == BuiltinId::Fix && needArgs(1))
                 return makeFloat(QBX::Math::Fix(static_cast<double>(asFloat(args[0]))));
-            if (upper == "_ROUND" && needArgs(1))
+            if (builtinId == BuiltinId::Round && needArgs(1))
                 return makeFloat(QBX::Math::Round(static_cast<double>(asFloat(args[0]))));
-            if (upper == "_CEIL" && needArgs(1))
+            if (builtinId == BuiltinId::Ceil && needArgs(1))
                 return makeFloat(QBX::Math::Ceil(static_cast<double>(asFloat(args[0]))));
 
             if (upper == "CHR$" && needArgs(1)) {
