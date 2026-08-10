@@ -66,6 +66,8 @@ namespace QBC {
         bool hasPeek = false;
         Token peeked2; // Second look-ahead (filled on first Peek2())
         bool hasPeek2 = false;
+        Token peeked3; // Third look-ahead (filled on first Peek3())
+        bool hasPeek3 = false;
 
         // Stack of loop variables closed by a shared NEXT (e.g. NEXT d, c, b pushes c then b).
         std::vector<std::string> pendingNextVars;
@@ -73,6 +75,7 @@ namespace QBC {
         // ── Token management ──────────────────────────────────────────────────────
         Token Peek();
         Token Peek2(); // Second look-ahead: the token after Peek()
+        Token Peek3(); // Third look-ahead: the token after Peek2()
         Token Advance();
         bool Check(TokenKind kind);
         bool Match(TokenKind kind);
@@ -172,6 +175,7 @@ namespace QBC {
         std::vector<ParamDecl> ParseParamList();
         [[nodiscard]] bool IsNameToken(const Token &token) const;
         [[nodiscard]] bool IsTypeStart(const Token &token);
+        [[nodiscard]] bool IsCastTypeFollowing();
 
         // Parse a dotted identifier such as "summer.day" after the first token
         // has already been consumed. Returns the concatenated name and consumes
@@ -235,6 +239,24 @@ namespace QBC {
         return peeked2;
     }
 
+    inline Token Parser::Peek3() {
+        // Ensure the first two lookaheads are filled.
+        if (!hasPeek) {
+            peeked = lexer.NextToken();
+            hasPeek = true;
+        }
+        if (!hasPeek2) {
+            peeked2 = lexer.NextToken();
+            hasPeek2 = true;
+        }
+        // Fill the third lookahead from the lexer.
+        if (!hasPeek3) {
+            peeked3 = lexer.NextToken();
+            hasPeek3 = true;
+        }
+        return peeked3;
+    }
+
     inline Token Parser::Advance() {
         previous = current;
         if (hasPeek) {
@@ -242,7 +264,9 @@ namespace QBC {
             // Shift second lookahead down if present.
             if (hasPeek2) {
                 peeked = peeked2;
-                hasPeek2 = false;
+                peeked2 = peeked3;
+                hasPeek2 = hasPeek3;
+                hasPeek3 = false;
             } else {
                 hasPeek = false;
             }
@@ -3244,21 +3268,7 @@ namespace QBC {
     }
 
     inline ExprPtr Parser::ParseExpr() {
-        ExprPtr result = ParseExprPrec(1);
-        // Handle `expr AS type` — a type annotation / cast used in contexts like
-        // `_MEMFILL m, offset, size, 0 AS INTEGER`. Only consume AS when the next token
-        // is a type keyword; otherwise statements like `NAME ... AS ...` would be consumed.
-        if (result && Check(TokenKind::KwAs) && IsTypeStart(Peek2())) {
-            Advance(); // consume AS
-            TypeRef castType = ParseTypeRef();
-            auto cast = std::make_unique<CastExpr>();
-            cast->location = result->location;
-            cast->targetType = std::move(castType);
-            cast->inner = std::move(result);
-            return cast;
-        }
-
-        return result;
+        return ParseExprPrec(1);
     }
 
     inline ExprPtr Parser::ParseExprPrec(int minPrec) {
@@ -3393,6 +3403,20 @@ namespace QBC {
                 continue;
             }
 
+            // `expr AS type` — expression-level type cast (e.g. `300.5 AS INTEGER`).
+            // Handled here as a postfix operator so it binds tighter than arithmetic.
+            if (IsCastTypeFollowing()) {
+                SourceLocation asLoc = Peek().location;
+                Advance(); // consume AS
+                TypeRef castType = ParseTypeRef();
+                auto cast = std::make_unique<CastExpr>();
+                cast->location = asLoc;
+                cast->targetType = std::move(castType);
+                cast->inner = std::move(base);
+                base = std::move(cast);
+                continue;
+            }
+
             break;
         }
         return base;
@@ -3407,7 +3431,7 @@ namespace QBC {
             e->value = static_cast<int64_t>(static_cast<uint64_t>(t.numericValue));
             e->numericSuffix = t.numericSuffix;
             e->rawText = t.text;
-            return e;
+            return ParsePostfix(std::move(e));
         }
         if (Match(TokenKind::FloatLiteral)) {
             auto e = std::make_unique<FloatLiteralExpr>();
@@ -3420,13 +3444,13 @@ namespace QBC {
                     break;
                 }
             }
-            return e;
+            return ParsePostfix(std::move(e));
         }
         if (Match(TokenKind::StringLiteral)) {
             auto e = std::make_unique<StringLiteralExpr>();
             e->location = t.location;
             e->value = t.text;
-            return e;
+            return ParsePostfix(std::move(e));
         }
         // _CAST(type, expression) — explicit type cast.
         if (t.kind == TokenKind::KwExtBuiltin) {
@@ -3446,7 +3470,7 @@ namespace QBC {
                 cast->location = loc;
                 cast->targetType = std::move(targetType);
                 cast->inner = std::move(inner);
-                return cast;
+                return ParsePostfix(std::move(cast));
             }
         }
         // Don't consume binary operators (AND, OR, XOR, EQV, IMP, etc.) in primary position.
@@ -3464,7 +3488,7 @@ namespace QBC {
                 e->parenthesized = true;
             }
             Expect(TokenKind::RParen, "expected ')' after expression");
-            return e;
+            return ParsePostfix(std::move(e));
         }
 
         sink.Error("expected expression", t.location);
@@ -3651,6 +3675,16 @@ namespace QBC {
                token.kind == TokenKind::KwDouble || token.kind == TokenKind::KwString || token.kind == TokenKind::KwExtByte ||
                token.kind == TokenKind::KwExtInteger64 || token.kind == TokenKind::KwExtOffset || token.kind == TokenKind::KwExtFloat ||
                token.kind == TokenKind::KwExtBit || token.kind == TokenKind::KwExtMem;
+    }
+
+    inline bool Parser::IsCastTypeFollowing() {
+        if (!Check(TokenKind::KwAs))
+            return false;
+        Token typeTok = Peek2();
+        if (typeTok.kind == TokenKind::KwExtUnsigned) {
+            return IsTypeStart(Peek3());
+        }
+        return IsTypeStart(typeTok);
     }
 
     inline ParamDecl Parser::ParseOneParam() {

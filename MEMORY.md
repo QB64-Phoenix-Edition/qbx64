@@ -14,6 +14,10 @@ Short-term context and actionable items for the QBX64 project.
   deviation from QB64-PE, which also sets non-host flags to `0`.
 - Added `tests/compile_tests/preprocessor/meta_command_spacing.bas` and
   `meta_command_spacing_err.bas`.
+- Fixed `AS <type>` cast parsing in `src/compiler/parser.hpp` so the postfix
+  cast binds tighter than binary operators and `_UNSIGNED` target types are
+  recognized correctly (e.g. `x AS _UNSIGNED INTEGER`). Added
+  `tests/compile_tests/basic/as_type_cast_complex.bas`.
 
 ## Active blockers / known pre-existing failures
 
