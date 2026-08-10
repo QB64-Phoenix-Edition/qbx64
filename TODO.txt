@@ -7,7 +7,6 @@ A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
 
-* [[$IF]] (metacommand) {{Text|used to set an [[IF]] condition for the precompiler.}}
 * [[$INCLUDE]] (metacommand) {{Text|designates a text code library file to include with the program.}}
 * [[$INCLUDEONCE]] (metacommand) {{Text|prevents that include file contents is injected multiple times into a program.}}
 * [[$LET]] (metacommand) {{Text|used to set a variable for the precompiler.}}

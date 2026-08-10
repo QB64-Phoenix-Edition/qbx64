@@ -69,6 +69,10 @@ Short-term context and actionable items for the QBX64 project.
 - Verified the existing `$FORMAT` metacommand support and removed the stale
   TODO entry. Added `tests/compile_tests/preprocessor/format.bas` and
   `.output` to exercise `$FORMAT:NONE`.
+- Verified the existing `$IF` metacommand support and removed the stale
+  TODO entry. Added `tests/compile_tests/preprocessor/if_branch.bas` and
+  `.output`, plus `if_unterminated.bas` and `.err` for the missing `$END IF`
+  error case.
 
 ## Active blockers / known pre-existing failures
 
@@ -81,4 +85,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[$IF]]` (metacommand) — used to set an `IF` condition for the precompiler.
+- `[[$INCLUDE]]` (metacommand) — designates a text code library file to include with the program.

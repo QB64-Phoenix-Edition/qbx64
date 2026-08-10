@@ -1,0 +1,11 @@
+$CONSOLE:ONLY
+$LET FEATURE = 1
+$IF FEATURE THEN
+PRINT "feature on"
+$ELSE
+PRINT "feature off"
+$END IF
+$IF 0 THEN
+PRINT "dead"
+$END IF
+SYSTEM
