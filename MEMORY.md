@@ -154,6 +154,10 @@ Short-term context and actionable items for the QBX64 project.
   `lib/src/qbx_math.hpp`, wired the code generator, and added
   `tests/compile_tests/basic/asinh.bas` and `.output`. Removed `[[_ASINH]]`
   and `[[_ATANH]]` from TODO.txt.
+- Implemented `_ATAN2`. Added `QBX::Math::Atan2` to `lib/src/qbx_math.hpp`,
+  wired the code generator for two arguments, and added
+  `tests/compile_tests/basic/atan2.bas` and `.output`. Removed `[[_ATAN2]]`
+  from TODO.txt.
 
 ## Active blockers / known pre-existing failures
 
@@ -166,4 +170,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[_ATAN2]]` (function) — returns the principal value of the arc tangent of y/x, expressed in radians.
+- `[[_AUTODISPLAY (function)]]` (function) — returns the current display mode as true (-1) if automatic or false (0) if per request using `_DISPLAY`.

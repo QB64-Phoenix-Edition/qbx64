@@ -5896,6 +5896,11 @@ namespace QBC {
         if (upper == "_ATANH" && !call.args.empty()) {
             return "QBX::Math::ATanh(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
         }
+        if (upper == "_ATAN2" && call.args.size() >= 2) {
+            std::string y = GenExpr(*call.args[0]);
+            std::string x = GenExpr(*call.args[1]);
+            return "QBX::Math::Atan2(static_cast<double>(" + y + "), static_cast<double>(" + x + "))";
+        }
         if (upper == "_ARCSEC" && !call.args.empty()) {
             return "QBX::Math::ArcSec(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
         }

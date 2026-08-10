@@ -442,6 +442,16 @@ namespace QBX {
 
         template <typename T>
         requires std::is_floating_point_v<T>
+        inline T Atan2(T y, T x) noexcept {
+            if (std::isnan(y) || std::isnan(x)) {
+                Error::Raise(Error::Code::IllegalFunctionCall);
+                return 0;
+            }
+            return std::atan2(y, x);
+        }
+
+        template <typename T>
+        requires std::is_floating_point_v<T>
         inline T DegreesToRadians(T value) noexcept {
             return value * (Pi<T>() / static_cast<T>(180.0));
         }
