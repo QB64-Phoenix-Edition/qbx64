@@ -39,6 +39,9 @@ Short-term context and actionable items for the QBX64 project.
   TODO entry. Added `tests/compile_tests/preprocessor/else_branch.bas` and
   `.output` to exercise the `$ELSE` branch, plus `else_without_if.bas` and
   `.err` for the error case.
+- Verified the existing `$ELSEIF` metacommand support and removed the stale
+  TODO entry. Added `tests/compile_tests/preprocessor/elseif_branch.bas` and
+  `.output`, plus `elseif_without_if.bas` and `.err`.
 
 ## Active blockers / known pre-existing failures
 
@@ -51,4 +54,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[$ELSEIF]]` (metacommand) — used in conjunction with `$IF` for the precompiler.
+- `[[$EMBED]]` (metacommand) — used to embed any file's contents into the compiled executable.

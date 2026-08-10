@@ -7,7 +7,6 @@ A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
 
-* [[$ELSEIF]] (metacommand) {{Text|used in conjunction with [[$IF]] for the precompiler.}}
 * [[$EMBED]] (metacommand) {{Text|is used to embed any file's contents into the compiled executable.}}
 * [[$END IF]] (metacommand) {{Text|used in conjunction with [[$IF]] for the precompiler.}}
 * [[$ERROR]] (metacommand) {{Text|used to trigger compiler errors from within the precompiling pass.}}
