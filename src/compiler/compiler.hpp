@@ -361,7 +361,7 @@ namespace QBC {
             args.push_back("-I" + (repoRoot / "lib" / "external" / "raylib" / "include").string());
             if (opts.optimise)
                 args.push_back("-O2");
-            if (opts.debugInfo)
+            if (opts.debugInfo || metadata.debugInfo)
                 args.push_back("-g");
             // Disable UBSan for generated code to avoid false positives
             args.push_back("-fno-sanitize=all");

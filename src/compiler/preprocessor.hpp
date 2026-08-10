@@ -53,6 +53,8 @@ namespace QBC {
         bool assertsConsole = false;
         // Set by the $SCREENHIDE metacommand (suppresses auto-creation of the program window).
         bool screenHidden = false;
+        // Set by $DEBUG; requests debug-info emission in the compiled binary.
+        bool debugInfo = false;
         // Per-location array mode changes produced by $DYNAMIC/$STATIC (and REM $DYNAMIC/REM $STATIC).
         // Each pair is a source location and the new default array mode from that point onward.
         std::vector<std::pair<SourceLocation, bool>> arrayModeChanges;
@@ -986,6 +988,7 @@ namespace QBC {
                 }
                 SetDefine("_DEBUG_", 1);
                 SetDefine("_SOCKETS_", 1);
+                metadata.debugInfo = true;
                 return;
             }
 

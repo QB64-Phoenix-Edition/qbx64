@@ -24,6 +24,10 @@ Short-term context and actionable items for the QBX64 project.
 - Verified the existing `$CONSOLE` metacommand support and removed the stale
   TODO entry. Added `tests/compile_tests/preprocessor/console_invalid.bas` and
   `.err` for invalid `$CONSOLE` argument handling.
+- Implemented `$DEBUG` metacommand wiring: sets `_DEBUG_` and `_SOCKETS_`
+  preprocessor flags and records `metadata.debugInfo` so the C++ build emits
+  `-g`. Added `tests/compile_tests/preprocessor/debug_invalid.bas` and `.err`.
+  Removed `[[$DEBUG]]` from TODO.txt.
 
 ## Active blockers / known pre-existing failures
 
@@ -36,4 +40,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[$DEBUG]]` (metacommand) — enables debugging features, allowing you to step through your code line by line.
+- `[[$DYNAMIC]]` (metacommand) — used at the start of a program to set all program arrays as changeable in size using `REDIM`.
