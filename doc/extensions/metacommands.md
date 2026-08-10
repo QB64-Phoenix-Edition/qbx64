@@ -26,6 +26,22 @@ QBX64 extension:
 - The preprocessor accepts both apostrophe and `REM` forms for legacy metacommands.
 - It also accepts the non-commented forms of the legacy directives (`$DYNAMIC`, `$STATIC`, `$INCLUDE`, and `$FORMAT`) as an extension; they are processed exactly like their `'`/`REM` prefixed counterparts.
 
+## String Literals in Metacommands
+
+String arguments to metacommands should be written with **single quotes** (`'`).
+Doubled quotes inside a string are escaped in the usual BASIC way (`''` becomes
+one quote character). Double quotes are also accepted for compatibility, but
+single quotes are the canonical style used throughout QBX64 tests and IDE
+sources.
+
+```vb
+$LET PLATFORM_NAME = 'QBX64'
+$PRINT 'Building ' + PLATFORM_NAME
+$WARNING 'deprecated path used'
+$ERROR 'preprocessor check failed'
+$INCLUDE:'common.bi'
+```
+
 ## Fully Processed Directives
 
 These directives are recognized and acted on by the current compiler pipeline:

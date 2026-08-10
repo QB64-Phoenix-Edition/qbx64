@@ -18,6 +18,11 @@ Short-term context and actionable items for the QBX64 project.
   `tests/compile_tests/preprocessor/print_warning.bas`/`.output` and
   `print_warning_invalid.bas`/`.err`. Documented in
   `doc/extensions/metacommands.md`.
+- Updated the preprocessor so metacommand string literals use single quotes (`'`)
+  canonically. The expression evaluator now parses single-quoted strings, and
+  `$ERROR` strips surrounding single/double quotes from its message argument.
+  Scrubbed tests (`let_expressions`, `if_expressions`, `print_warning`,
+  `error_custom`, `nested_include`, `versioninfo/test`) to use single quotes.
 - Refactored metacommand parsing in `src/compiler/preprocessor.hpp` so
   optional whitespace around the `:` separator is accepted uniformly
   (e.g. `$CONSOLE : ON`, `$CHECKING : OFF`).

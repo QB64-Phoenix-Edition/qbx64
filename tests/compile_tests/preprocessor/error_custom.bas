@@ -1,1 +1,1 @@
-$ERROR This is a custom preprocessor error
+$ERROR 'This is a custom preprocessor error'

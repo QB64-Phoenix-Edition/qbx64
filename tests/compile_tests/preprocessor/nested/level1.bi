@@ -1,1 +1,1 @@
-$INCLUDE: "./level2.bi"
+$INCLUDE: './level2.bi'

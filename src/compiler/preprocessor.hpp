@@ -324,6 +324,33 @@ namespace QBC {
             return true;
         }
 
+        // Returns a metacommand string argument. If the text is surrounded by
+        // matching single or double quotes they are stripped, and doubled quote
+        // characters are collapsed into one. Otherwise the trimmed text is
+        // returned as-is.
+        static std::string UnquoteMetacommandString(std::string_view text) {
+            std::string trimmed = QBX::String::TrimCopy(text);
+            if (trimmed.size() >= 2) {
+                const char first = trimmed.front();
+                const char last = trimmed.back();
+                if ((first == '\'' || first == '"') && last == first) {
+                    std::string result;
+                    result.reserve(trimmed.size() - 2);
+                    for (size_t i = 1; i + 1 < trimmed.size(); ++i) {
+                        char c = trimmed[i];
+                        if (c == first && trimmed[i + 1] == first) {
+                            result += first;
+                            ++i;
+                        } else {
+                            result += c;
+                        }
+                    }
+                    return result;
+                }
+            }
+            return trimmed;
+        }
+
         static std::string StripOptionalColon(std::string text) {
             text = QBX::String::TrimCopy(text);
             if (!text.empty() && text.front() == ':') {
@@ -897,7 +924,7 @@ namespace QBC {
             }
 
             if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaError)) {
-                std::string message = cmd.value;
+                std::string message = UnquoteMetacommandString(cmd.value);
                 if (message.empty()) {
                     message = "$ERROR triggered";
                 }

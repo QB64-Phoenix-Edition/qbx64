@@ -150,12 +150,13 @@ namespace QBC {
                     continue;
                 }
 
-                if (c == '"') {
+                if (c == '"' || c == '\'') {
+                    const char quote = c;
                     std::string s;
                     ++i;
-                    while (i < n && expr[i] != '"') {
-                        if (expr[i] == '"' && i + 1 < n && expr[i + 1] == '"') {
-                            s += '"';
+                    while (i < n && expr[i] != quote) {
+                        if (expr[i] == quote && i + 1 < n && expr[i + 1] == quote) {
+                            s += quote;
                             i += 2;
                         } else {
                             s += expr[i];
