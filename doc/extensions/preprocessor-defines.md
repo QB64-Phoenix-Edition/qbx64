@@ -52,7 +52,6 @@ metacommand state and are not OS/arch flags:
 - `_EXPLICIT_` / `_EXPLICITARRAY_` — controlled by `$LET` and `$IF` branches
 - `_RESIZE_` / `_RESIZE_MODE_` — controlled by `$RESIZE`
 - `_SCREENHIDE_` — controlled by `$SCREENHIDE` / `$SCREENSHOW`
-- `_UNSTABLE_` — controlled by `$UNSTABLE`
 
 ## Example
 

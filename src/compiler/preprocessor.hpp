@@ -1096,11 +1096,8 @@ namespace QBC {
             }
 
             if (cmd.keyword == KeywordNameNoDollar(TokenKind::MetaUnstable)) {
-                if (!cmd.value.empty()) {
-                    errAt("invalid $UNSTABLE syntax; expected no arguments");
-                    return;
-                }
-                SetDefine("_UNSTABLE_", 1);
+                // $UNSTABLE is recognized by the preprocessor, but QBX64 does not
+                // gate any features behind it, so it is a no-op.
                 return;
             }
 
