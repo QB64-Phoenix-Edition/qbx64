@@ -117,6 +117,8 @@ Short-term context and actionable items for the QBX64 project.
   The main loop polls Raylib's `LoadDroppedFiles` while the flag is enabled.
   Added `tests/compile_tests/basic/accept_filedrop.bas` and `.output`, and
   removed `[[_ACCEPTFILEDROP]]` from TODO.txt.
+- Verified the existing `_ACOS` function support and removed the stale TODO
+  entry. Added `tests/compile_tests/basic/acos.bas` and `.output`.
 
 ## Active blockers / known pre-existing failures
 
@@ -129,4 +131,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[_ACOS]]` (function) — arccosine function returns the angle in radians based on an input cosine value range from -1 to 1.
+- `[[_ACOSH]]` (function) — returns the nonnegative arc hyperbolic cosine of x, expressed in radians.
