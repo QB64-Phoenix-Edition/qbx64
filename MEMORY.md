@@ -101,6 +101,10 @@ Short-term context and actionable items for the QBX64 project.
   TODO entry. Added `tests/compile_tests/preprocessor/unstable.bas` and
   `.output`, plus `unstable_invalid.bas` and `.err` for the unexpected-argument
   error case.
+- Verified the existing `$USELIBRARY` metacommand support and removed the stale
+  TODO entry. Added `tests/compile_tests/preprocessor/use_library.bas` and
+  `.output`, plus `use_library_invalid.bas` and `.err` for the missing-library
+  error case.
 
 ## Active blockers / known pre-existing failures
 
@@ -113,4 +117,4 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Next TODO item
 
-- `[[$USELIBRARY]]` (metacommand) — used to easily include a library add-on.
+- `[[$VERSIONINFO]]` (metacommand) — adds metadata to Windows binaries for identification purposes.

@@ -1,0 +1,4 @@
+$CONSOLE:ONLY
+$USELIBRARY:'internal/color0'
+PRINT Blue~%%
+SYSTEM
