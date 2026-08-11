@@ -24,11 +24,13 @@ Short-term context and actionable items for the QBX64 project.
     `ParseSub`, `ParseFunction`, `ParseOpen`, `ParseLine`, `ParseOn`, `ParseGetPut`,
     and `ParseDeclare`.
   - Added dedicated `TokenKind` values for parser statement keywords
-    (`KwBase`, `KwClip`, `KwCustomType`, `KwDontWait`, `KwDynamic`, `KwHide`,
+    (`KwBase`, `KwClip`, `KwCustomType`, `KwDontWait`, `KwHide`,
     `KwLastHandler`, `KwLibrary`, `KwLocal`, `KwNewHandler`, `KwPreserve`,
     `KwRetain`, `KwSeg`) and updated `keywords.hpp` to map the corresponding
-    strings; remaining text comparisons in the parser are now limited to the
-    context-specific `LINE` `B`/`BF` style flags.
+    strings; `DYNAMIC` was later demoted back to a contextual identifier so it
+    can still be used as a variable name, and `DECLARE DYNAMIC LIBRARY` now
+    matches on token text in the parser. Remaining text comparisons in the
+    parser are now limited to the context-specific `LINE` `B`/`BF` style flags.
   - Fixed generic `KwExtBuiltin` fallbacks in `GenCall` that were causing math
     builtins (`SIN`, `COS`, `ABS`, `SGN`, `INT`, `FIX`, `_ACOS`, `_ASIN`, etc.)
     to generate `static_cast<int64_t>(0)` instead of their `QBX::Math` calls.
@@ -295,12 +297,14 @@ Short-term context and actionable items for the QBX64 project.
   `basic`, `arrays`, `strings`, `const`, `builtin_constants`, `operators_test`,
   `hash`, `console`, `data`, `preprocessor`.
 - Remaining string-based keyword/builtin dispatch that still needs ID conversion:
-  - `parser.hpp`: only the context-specific `LINE` `B`/`BF` style flags still use
-    uppercased token text comparisons; all other statement keyword dispatch
+  - `parser.hpp`: `DECLARE DYNAMIC LIBRARY` now uses a text comparison for
+    `DYNAMIC` because it is a contextual keyword (it can also be a user
+    identifier); the context-specific `LINE` `B`/`BF` style flags still use
+    uppercased token text. All other statement keyword dispatch
     (`REDIM` `PRESERVE`/`_PRESERVE`/`RETAIN`/`_RETAIN`, `OPTION BASE` `BASE`,
     `DEF SEG` `SEG`, `ON ERROR` `_LOCAL`/`_LASTHANDLER`/`_NEWHANDLER`,
-    `GET/PUT` `_CLIP`, `SHELL` `_DONTWAIT`/`_HIDE`, and `DECLARE` `LIBRARY`/
-    `DYNAMIC`/`CUSTOMTYPE`) now uses dedicated `TokenKind` values.
+    `GET/PUT` `_CLIP`, `SHELL` `_DONTWAIT`/`_HIDE`, `DECLARE` `LIBRARY`/
+    `CUSTOMTYPE`) now uses dedicated `TokenKind` values.
   - `code_generator.hpp`: `GenOpen` file mode dispatch (`OUTPUT`/`APPEND`/`BINARY`/
     `RANDOM`) and `TryResolveLenTypeToken` type-name parsing still compare strings.
 - Targeted failures not caused by this refactor:

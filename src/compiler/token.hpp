@@ -219,7 +219,6 @@ namespace QBC {
         KwClip,        // _CLIP
         KwCustomType,  // CUSTOMTYPE
         KwDontWait,    // _DONTWAIT
-        KwDynamic,     // DYNAMIC
         KwHide,        // _HIDE
         KwLastHandler, // _LASTHANDLER
         KwLibrary,     // LIBRARY
@@ -646,8 +645,6 @@ namespace QBC {
             return "KwCustomType";
         case TokenKind::KwDontWait:
             return "KwDontWait";
-        case TokenKind::KwDynamic:
-            return "KwDynamic";
         case TokenKind::KwHide:
             return "KwHide";
         case TokenKind::KwLastHandler:

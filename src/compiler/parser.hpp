@@ -1442,10 +1442,12 @@ namespace QBC {
         bool staticLib = false;
         bool dynamicLib = false;
         bool customTypeLib = false;
-        if (Check(TokenKind::KwStatic) || Check(TokenKind::KwDynamic) || Check(TokenKind::KwCustomType) || Check(TokenKind::KwLibrary)) {
+        auto isDynamicIdent = [&]() -> bool { return IsNameToken(Peek()) && QBX::String::ToUpper(Peek().text) == "DYNAMIC"; };
+        if (Check(TokenKind::KwStatic) || isDynamicIdent() || Check(TokenKind::KwCustomType) || Check(TokenKind::KwLibrary)) {
             if (Match(TokenKind::KwStatic)) {
                 staticLib = true;
-            } else if (Match(TokenKind::KwDynamic)) {
+            } else if (isDynamicIdent()) {
+                Advance();
                 dynamicLib = true;
             } else if (Match(TokenKind::KwCustomType)) {
                 dynamicLib = true;
