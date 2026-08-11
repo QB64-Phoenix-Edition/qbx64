@@ -4,6 +4,28 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Current focus
 
+- Completed BuiltinId refactor: compiler builtin dispatch now uses integer
+  BuiltinId comparisons instead of string/Keyword comparisons.
+  - Added `src/compiler/builtin_id.hpp` with a dense `BuiltinId` enum.
+  - Extended `Builtins` registry with `Lookup(BuiltinId)`, `ReturnType(BuiltinId)`,
+    `Classify(string)`, and string-base helpers.
+  - Carried `builtinId` and `tokenKind` from lexer tokens through the parser into
+    `VariableExpr` and `CallExpr` AST nodes.
+  - Refactored `CodeGenerator` (`GenCall`, `GenVariable`, `GenCallStmt`,
+    `GenAssign`, `IsAssignableExpr`) and `SemanticAnalyzer`
+    (`AnalyzeCall`, `AnalyzeVariableExpr`, `EvalConstExpr`, `IsLvalue`,
+    `IsModifiableLvalue`, `IsCallable`, `ResolveMathReturnType`) to dispatch on
+    `BuiltinId`.
+  - Replaced the large `IsBuiltinVariableName` keyword set with `Builtins` and
+    `KeywordFromName` checks.
+  - Fixed generic `KwExtBuiltin` fallbacks in `GenCall` that were causing math
+    builtins (`SIN`, `COS`, `ABS`, `SGN`, `INT`, `FIX`, `_ACOS`, `_ASIN`, etc.)
+    to generate `static_cast<int64_t>(0)` instead of their `QBX::Math` calls.
+  - Cleaned preprocessor expression keyword dispatch where feasible.
+  - Ran `make format-cpp`; committed as `7c6dc43`.
+
+## Previous focus
+
 - Scrubbed unsupported keyword/builtin aliases from `src/compiler/keywords.hpp`,
   `src/compiler/builtins.hpp`, and `src/compiler/code_generator.hpp`.
   Removed non-existent variants like `TRIM`, `TRIM$`, `_TRIM`, `BIN$`, `INSTR$`,
@@ -257,8 +279,18 @@ Short-term context and actionable items for the QBX64 project.
 ## Active blockers / known pre-existing failures
 
 - `make test` still fails broadly in the `qbasic` legacy suite and the
-  `formatter` suite (formatter is a passthrough). The `arrays` and `basic`
-  compile-test categories relevant to this change pass.
+  `formatter` suite (formatter is a passthrough).
+- Targeted compile-test categories that pass after the BuiltinId refactor:
+  `basic`, `arrays`, `strings`, `const`, `builtin_constants`, `operators_test`,
+  `hash`, `console`, `data`, `preprocessor`.
+- Targeted failures not caused by this refactor:
+  - `types/primitive_matrix_compile.bas`: `DIM off AS _OFFSET` fails because `OFF`
+    is tokenized as `KwOff` and rejected as a variable name.
+  - `types/dim_initializer_forms.bas`: parser does not support multiple inline
+    initializers in one `DIM` statement (`DIM s AS STRING = "", n AS LONG = ...`).
+  - `types/nested_udt`: `PRINT` formatting for array elements yields `0123`
+    instead of `0 1 2 3` (comma separator handling).
+  - `iif/iif_test`: `WRITE` does not quote string output as QB `WRITE` should.
 
 ## Pending work / notes
 

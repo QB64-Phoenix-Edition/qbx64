@@ -16,6 +16,7 @@
 //  - QB64-style comments (REM and ') are consumed entirely and returned as
 //    Newline tokens so the parser never sees raw comment text.
 
+#include "builtins.hpp"
 #include "diagnostics.hpp"
 #include "keywords.hpp"
 #include <cstdint>
@@ -467,6 +468,8 @@ namespace QBC {
             return Token(TokenKind::Newline, "\n", start);
         }
 
+        const auto classifyBuiltin = [&](const std::string &txt) { return Builtins::Get().Classify(QBX::String::ToUpper(txt)); };
+
         if (!IsAtEnd()) {
             std::string withSuffix = text;
             bool hasSuffix = false;
@@ -508,14 +511,15 @@ namespace QBC {
             }
 
             if (hasSuffix) {
-                return Token(TokenKind::FunctionIdent, std::move(withSuffix), start);
+                Token token(TokenKind::FunctionIdent, std::move(withSuffix), start);
+                token.builtinId = classifyBuiltin(token.text);
+                return token;
             }
         }
 
-        if (kind == TokenKind::Identifier) {
-            return Token(TokenKind::Identifier, std::move(text), start);
-        }
-        return Token(kind, std::move(text), start);
+        Token token(kind == TokenKind::Identifier ? TokenKind::Identifier : kind, std::move(text), start);
+        token.builtinId = classifyBuiltin(token.text);
+        return token;
     }
 
     inline Token Lexer::ReadOperator() {

@@ -161,10 +161,8 @@ namespace QBC {
         ExprPtr ParsePostfix(ExprPtr base);
         ExprPtr ParsePrimary();
         ExprPtr ParseCallArgs(std::string name, SourceLocation loc);
-        ExprPtr ParseLenArgs(std::string name, SourceLocation loc);
-        ExprPtr ParseMemGetArgs(std::string name, SourceLocation loc);
-        [[nodiscard]] static bool IsLenName(const std::string &name);
-        [[nodiscard]] static bool IsMemGetName(const std::string &name);
+        ExprPtr ParseLenArgs(const VariableExpr &var);
+        ExprPtr ParseMemGetArgs(const VariableExpr &var);
 
         // ── Type spec parsers ─────────────────────────────────────────────────────
         TypeRef ParseTypeRef();
@@ -562,6 +560,8 @@ namespace QBC {
                 auto v = std::make_unique<VariableExpr>();
                 v->location = nameTok.location;
                 v->name = decl.name;
+                v->tokenKind = nameTok.kind;
+                v->builtinId = nameTok.builtinId;
                 chain = std::move(v);
             } else if (Match(TokenKind::LParen)) {
                 // Parse (args) for the base.
@@ -1413,6 +1413,8 @@ namespace QBC {
             auto lvalue = std::make_unique<VariableExpr>();
             lvalue->location = nameTok.location;
             lvalue->name = stmt->name;
+            lvalue->tokenKind = nameTok.kind;
+            lvalue->builtinId = nameTok.builtinId;
             assign->lvalue = std::move(lvalue);
             assign->rvalue = ParseExpr();
             body->body.push_back(std::move(assign));
@@ -1827,6 +1829,8 @@ namespace QBC {
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = start.location;
         stmt->name = KeywordName(TokenKind::KwSeek);
+        stmt->kind = start.kind;
+        stmt->builtinId = start.builtinId;
 
         if (Match(TokenKind::Hash)) {
             stmt->args.push_back(ParseExpr());
@@ -2042,6 +2046,8 @@ namespace QBC {
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = start.location;
         stmt->name = KeywordName(TokenKind::KwLine);
+        stmt->kind = start.kind;
+        stmt->builtinId = start.builtinId;
         while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
             stmt->args.push_back(ParseExpr());
             if (!Match(TokenKind::Comma)) {
@@ -2604,6 +2610,8 @@ namespace QBC {
                 auto v = std::make_unique<VariableExpr>();
                 v->location = nameTok.location;
                 v->name = item.name;
+                v->tokenKind = nameTok.kind;
+                v->builtinId = nameTok.builtinId;
                 chain = std::move(v);
             }
 
@@ -2806,7 +2814,10 @@ namespace QBC {
         stmt->location = start.location;
         stmt->isExplicitCall = true;
         if (IsNameToken(Peek())) {
-            stmt->name = ParseDottedName(Advance());
+            Token target = Advance();
+            stmt->name = ParseDottedName(target);
+            stmt->kind = target.kind;
+            stmt->builtinId = target.builtinId;
         } else {
             sink.Error("expected CALL target", Peek().location);
         }
@@ -2956,14 +2967,24 @@ namespace QBC {
         }
 
         if (idUpper == Keyword::K__CONSOLE || idUpper == Keyword::K__BLINK || idUpper == Keyword::K__CONTROLCHR) {
-            return ParseOpaqueStmt(idUpper);
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
+            while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+                Advance();
+            }
+            return stmt;
         }
 
         // _MEMCOPY src, srcOffset, size TO dst, dstOffset
         if (idUpper == Keyword::K__MEMCOPY) {
             auto stmt = std::make_unique<CallStmt>();
             stmt->location = id.location;
-            stmt->name = Keyword::K__MEMCOPY;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
             stmt->args.push_back(ParseExpr()); // src mem block
             if (Match(TokenKind::Comma)) {
                 stmt->args.push_back(ParseExpr());
@@ -2982,7 +3003,9 @@ namespace QBC {
         if (idUpper == Keyword::K_NAME) {
             auto stmt = std::make_unique<CallStmt>();
             stmt->location = id.location;
-            stmt->name = Keyword::K_NAME;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
 
             if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
                 sink.Error("expected source path in NAME", Peek().location);
@@ -3012,11 +3035,13 @@ namespace QBC {
             return stmt;
         }
 
-        switch (Builtins::Get().Classify(idUpper)) {
+        switch (id.builtinId) {
         case BuiltinId::AcceptFileDrop: {
             auto stmt = std::make_unique<CallStmt>();
             stmt->location = id.location;
             stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
             if (Check(TokenKind::KwOn)) {
                 Advance();
             } else if (Check(TokenKind::KwOff)) {
@@ -3036,8 +3061,17 @@ namespace QBC {
             stmt->args.push_back(std::move(lit));
             return stmt;
         }
-        case BuiltinId::AllowFullscreen:
-            return ParseOpaqueStmt(id.text);
+        case BuiltinId::AllowFullscreen: {
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
+            while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+                Advance();
+            }
+            return stmt;
+        }
         default:
             break;
         }
@@ -3046,6 +3080,8 @@ namespace QBC {
         auto var = std::make_unique<VariableExpr>();
         var->location = id.location;
         var->name = id.text;
+        var->tokenKind = id.kind;
+        var->builtinId = id.builtinId;
         head = ParsePostfix(std::move(var));
 
         if (Match(TokenKind::Eq)) {
@@ -3062,6 +3098,8 @@ namespace QBC {
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = id.location;
         stmt->name = id.text;
+        stmt->kind = id.kind;
+        stmt->builtinId = id.builtinId;
 
         auto checkTrailing = [&]() {
             if (isExprStart(Peek().kind) && !isStatementSeparator(Peek().kind)) {
@@ -3101,6 +3139,8 @@ namespace QBC {
 
         if (auto *call = dynamic_cast<CallExpr *>(head.get())) {
             stmt->name = call->name;
+            stmt->kind = call->tokenKind;
+            stmt->builtinId = call->builtinId;
             if (!call->args.empty() && IsBinaryOp(Peek().kind)) {
                 ExprPtr mergedArg = std::move(call->args.back());
                 while (IsBinaryOp(Peek().kind)) {
@@ -3160,6 +3200,8 @@ namespace QBC {
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = start.location;
         stmt->name = name;
+        stmt->kind = start.kind;
+        stmt->builtinId = start.builtinId;
         while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
             Advance();
         }
@@ -3204,6 +3246,8 @@ namespace QBC {
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = start.location;
         stmt->name = name;
+        stmt->kind = start.kind;
+        stmt->builtinId = start.builtinId;
 
         while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
             if (Match(TokenKind::Comma)) {
@@ -3227,6 +3271,8 @@ namespace QBC {
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = start.location;
         stmt->name = KeywordName(TokenKind::KwShell);
+        stmt->kind = start.kind;
+        stmt->builtinId = start.builtinId;
 
         // Optional modifiers: _DONTWAIT and _HIDE may appear in either order.
         while (Check(TokenKind::KwExtBuiltin) || Check(TokenKind::Identifier)) {
@@ -3254,6 +3300,8 @@ namespace QBC {
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = start.location;
         stmt->name = KeywordName(TokenKind::KwColor);
+        stmt->kind = start.kind;
+        stmt->builtinId = start.builtinId;
 
         while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
             if (Check(TokenKind::Comma)) {
@@ -3275,6 +3323,8 @@ namespace QBC {
         auto stmt = std::make_unique<CallStmt>();
         stmt->location = start.location;
         stmt->name = KeywordName(TokenKind::KwScreen);
+        stmt->kind = start.kind;
+        stmt->builtinId = start.builtinId;
 
         uint32_t position = 0;
         while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && position < 4) {
@@ -3364,12 +3414,12 @@ namespace QBC {
         while (base) {
             if (Match(TokenKind::LParen)) {
                 if (auto *var = dynamic_cast<VariableExpr *>(base.get())) {
-                    if (IsLenName(var->name)) {
-                        base = ParseLenArgs(var->name, var->location);
+                    if (var->builtinId == BuiltinId::Len) {
+                        base = ParseLenArgs(*var);
                         continue;
                     }
-                    if (IsMemGetName(var->name)) {
-                        base = ParseMemGetArgs(var->name, var->location);
+                    if (var->builtinId == BuiltinId::MemGet) {
+                        base = ParseMemGetArgs(*var);
                         continue;
                     }
                 }
@@ -3415,6 +3465,8 @@ namespace QBC {
                     auto call = std::make_unique<CallExpr>();
                     call->location = var->location;
                     call->name = var->name;
+                    call->tokenKind = var->tokenKind;
+                    call->builtinId = var->builtinId;
                     call->args = std::move(args);
                     base = std::move(call);
                     continue;
@@ -3491,25 +3543,22 @@ namespace QBC {
             return ParsePostfix(std::move(e));
         }
         // _CAST(type, expression) — explicit type cast.
-        if (t.kind == TokenKind::KwExtBuiltin) {
-            std::string upper = QBX::String::ToUpper(t.text);
-            if (upper == Keyword::K__CAST) {
-                Advance(); // consume _CAST
-                SourceLocation loc = previous.location;
-                Expect(TokenKind::LParen, "expected '(' after _CAST");
-                TypeRef targetType = ParseTypeRef();
-                if (targetType.kind == TypeRef::Kind::Unknown) {
-                    sink.Error("expected type in _CAST", Peek().location);
-                }
-                Expect(TokenKind::Comma, "expected ',' after _CAST type");
-                ExprPtr inner = ParseExpr();
-                Expect(TokenKind::RParen, "expected ')' after _CAST expression");
-                auto cast = std::make_unique<CastExpr>();
-                cast->location = loc;
-                cast->targetType = std::move(targetType);
-                cast->inner = std::move(inner);
-                return ParsePostfix(std::move(cast));
+        if (t.builtinId == BuiltinId::Cast) {
+            Advance(); // consume _CAST
+            SourceLocation loc = previous.location;
+            Expect(TokenKind::LParen, "expected '(' after _CAST");
+            TypeRef targetType = ParseTypeRef();
+            if (targetType.kind == TypeRef::Kind::Unknown) {
+                sink.Error("expected type in _CAST", Peek().location);
             }
+            Expect(TokenKind::Comma, "expected ',' after _CAST type");
+            ExprPtr inner = ParseExpr();
+            Expect(TokenKind::RParen, "expected ')' after _CAST expression");
+            auto cast = std::make_unique<CastExpr>();
+            cast->location = loc;
+            cast->targetType = std::move(targetType);
+            cast->inner = std::move(inner);
+            return ParsePostfix(std::move(cast));
         }
         // Don't consume binary operators (AND, OR, XOR, EQV, IMP, etc.) in primary position.
         // Let ParseExprPrec() handle operator precedence.
@@ -3518,6 +3567,8 @@ namespace QBC {
             auto v = std::make_unique<VariableExpr>();
             v->location = t.location;
             v->name = t.text;
+            v->tokenKind = t.kind;
+            v->builtinId = t.builtinId;
             return ParsePostfix(std::move(v));
         }
         if (Match(TokenKind::LParen)) {
@@ -3546,10 +3597,12 @@ namespace QBC {
         return call;
     }
 
-    inline ExprPtr Parser::ParseLenArgs(std::string name, SourceLocation loc) {
+    inline ExprPtr Parser::ParseLenArgs(const VariableExpr &var) {
         auto call = std::make_unique<CallExpr>();
-        call->location = std::move(loc);
-        call->name = std::move(name);
+        call->location = var.location;
+        call->name = var.name;
+        call->tokenKind = var.tokenKind;
+        call->builtinId = var.builtinId;
         if (!Check(TokenKind::RParen)) {
             // LEN can be used like C++ sizeof with a type name:
             //   LEN(LONG), LEN(_UNSIGNED LONG), LEN(_BIT * 7)
@@ -3566,18 +3619,12 @@ namespace QBC {
         return call;
     }
 
-    inline bool Parser::IsLenName(const std::string &name) {
-        return QBX::String::ToUpper(name) == Keyword::K_LEN;
-    }
-
-    inline bool Parser::IsMemGetName(const std::string &name) {
-        return QBX::String::ToUpper(name) == Keyword::K__MEMGET;
-    }
-
-    inline ExprPtr Parser::ParseMemGetArgs(std::string name, SourceLocation loc) {
+    inline ExprPtr Parser::ParseMemGetArgs(const VariableExpr &var) {
         auto call = std::make_unique<CallExpr>();
-        call->location = std::move(loc);
-        call->name = std::move(name);
+        call->location = var.location;
+        call->name = var.name;
+        call->tokenKind = var.tokenKind;
+        call->builtinId = var.builtinId;
         if (!Check(TokenKind::RParen)) {
             // First argument: memory block expression
             call->args.push_back(ParseExpr());

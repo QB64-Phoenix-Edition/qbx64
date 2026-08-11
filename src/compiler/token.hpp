@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "builtin_id.hpp"
 #include "source_location.hpp"
 #include <cstdint>
 #include <string>
@@ -696,7 +697,8 @@ namespace QBC {
     // A single lexed token, carrying its kind, raw text, and source position.
     struct Token {
         TokenKind kind = TokenKind::Eof;
-        std::string text; // Raw source text of this token
+        BuiltinId builtinId = BuiltinId::None; // Set by the lexer for builtin identifiers
+        std::string text;                      // Raw source text of this token
         SourceLocation location;
 
         // Numeric value (set for IntegerLiteral and FloatLiteral).

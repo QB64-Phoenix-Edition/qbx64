@@ -3,12 +3,14 @@
 
 #pragma once
 
+#include "builtin_id.hpp"
 #include "type_system.hpp"
 
 #include <memory>
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <vector>
 
 namespace QBC {
 
@@ -26,93 +28,7 @@ namespace QBC {
 
     // Canonical identifier for built-in functions/variables that need custom
     // semantic analysis beyond a simple return-type lookup.
-    enum class BuiltinId : uint32_t {
-        None,
-        Len,
-        Lbound,
-        Ubound,
-        Sadd,
-        Varptr,
-        Varseg,
-        Inp,
-        Offset,
-        Mem,
-        MemImage,
-        MemGet,
-        Embedded,
-        Eof,
-        Lof,
-        Loc,
-        Line,
-        NewImage,
-        Dest,
-        Source,
-        FreeImage,
-        Screen,
-        OpenHost,
-        OpenClient,
-        Iif,
-        Rol,
-        Ror,
-        Mid,
-        AcceptFileDrop,
-        AllowFullscreen,
-        AutoDisplay,
-        Display,
-        Alpha,
-        Red,
-        Green,
-        Blue,
-        BackgroundColor,
-        ForegroundColor,
-        Adler32,
-        Crc32,
-        Md5,
-        Sha1,
-        Sha256,
-        Base64Encode,
-        Base64Decode,
-        ASinh,
-        ATanh,
-        Atan2,
-        Sin,
-        Cos,
-        Tan,
-        Atn,
-        Log,
-        Exp,
-        Sqrt,
-        Abs,
-        Sgn,
-        Int,
-        Fix,
-        Round,
-        Ceil,
-        Pi,
-        ACos,
-        ACosh,
-        ASin,
-        ArcSec,
-        ArcCot,
-        ArcCsc,
-        Sec,
-        Csc,
-        Cot,
-        Sech,
-        Csch,
-        Coth,
-        D2R,
-        D2G,
-        R2D,
-        R2G,
-        G2D,
-        G2R,
-        Rnd,
-        CInt,
-        CLng,
-        CSng,
-        CDbl,
-    };
+    // BuiltinId is defined in builtin_id.hpp.
 
     struct BuiltinInfo {
         BuiltinId id = BuiltinId::None;
@@ -145,59 +61,95 @@ namespace QBC {
             return nullptr;
         }
 
-      private:
-        Builtins() {
-            Initialize();
+        [[nodiscard]] const BuiltinInfo *Lookup(BuiltinId id) const {
+            const uint32_t index = static_cast<uint32_t>(id);
+            return index < byId_.size() ? byId_[index] : nullptr;
         }
 
+        [[nodiscard]] std::shared_ptr<TypeRef> ReturnType(BuiltinId id) const {
+            const BuiltinInfo *info = Lookup(id);
+            return info ? info->returnType : nullptr;
+        }
+
+        // Returns true if `base` (without a type suffix) has a string builtin
+        // counterpart (e.g. "CHR" -> "CHR$" or "_TRIM" -> "_TRIM$").
+        [[nodiscard]] bool IsStringBuiltinBase(std::string_view base) const {
+            std::string suffixed(base);
+            suffixed.push_back('$');
+            auto it = builtins_.find(suffixed);
+            return it != builtins_.end() && it->second.returnType && it->second.returnType->IsString();
+        }
+
+      private:
         std::unordered_map<std::string, BuiltinInfo, TransparentStringHash, std::equal_to<>> builtins_;
+        std::vector<const BuiltinInfo *> byId_;
+
+        Builtins() {
+            Initialize();
+            BuildById();
+        }
+
+        void BuildById() {
+            uint32_t maxId = 0;
+            for (const auto &[name, info] : builtins_) {
+                (void)name;
+                const uint32_t id = static_cast<uint32_t>(info.id);
+                if (id > maxId) {
+                    maxId = id;
+                }
+            }
+            byId_.assign(static_cast<std::size_t>(maxId) + 1, nullptr);
+            for (const auto &[name, info] : builtins_) {
+                (void)name;
+                if (info.id != BuiltinId::None) {
+                    byId_[static_cast<std::size_t>(info.id)] = &info;
+                }
+            }
+        }
 
         void Add(std::string_view upper, BuiltinId id, std::shared_ptr<TypeRef> type) {
             builtins_.emplace(upper, BuiltinInfo{id, std::move(type)});
         }
 
-        void Add(std::string_view upper, std::shared_ptr<TypeRef> type) {
-            Add(upper, BuiltinId::None, std::move(type));
+        void AddString(std::string_view upper, BuiltinId id) {
+            Add(upper, id, BuiltinType::String());
         }
 
-        void AddString(std::string_view upper) {
-            Add(upper, BuiltinType::String());
+        void AddInteger(std::string_view upper, BuiltinId id) {
+            Add(upper, id, BuiltinType::Integer());
         }
 
-        void AddInteger(std::string_view upper) {
-            Add(upper, BuiltinType::Integer());
+        void AddLong(std::string_view upper, BuiltinId id) {
+            Add(upper, id, BuiltinType::Long());
         }
 
-        void AddLong(std::string_view upper) {
-            Add(upper, BuiltinType::Long());
+        void AddSingle(std::string_view upper, BuiltinId id) {
+            Add(upper, id, BuiltinType::Single());
         }
 
-        void AddSingle(std::string_view upper) {
-            Add(upper, BuiltinType::Single());
+        void AddDouble(std::string_view upper, BuiltinId id) {
+            Add(upper, id, BuiltinType::Double());
         }
 
-        void AddDouble(std::string_view upper) {
-            Add(upper, BuiltinType::Double());
+        void AddUnsignedLong(std::string_view upper, BuiltinId id) {
+            Add(upper, id, BuiltinType::UnsignedLong());
         }
 
-        void AddUnsignedLong(std::string_view upper) {
-            Add(upper, BuiltinType::UnsignedLong());
+        void AddInteger64(std::string_view upper, BuiltinId id) {
+            Add(upper, id, BuiltinType::Integer64());
         }
 
-        void AddInteger64(std::string_view upper) {
-            Add(upper, BuiltinType::Integer64());
+        void AddUnsignedInteger64(std::string_view upper, BuiltinId id) {
+            Add(upper, id, BuiltinType::UnsignedInt64());
         }
 
-        void AddUnsignedInteger64(std::string_view upper) {
-            Add(upper, BuiltinType::UnsignedInt64());
-        }
-
-        void AddMem(std::string_view upper) {
-            Add(upper, BuiltinType::MakeBuiltin(TypeRef::Kind::Mem));
+        void AddMem(std::string_view upper, BuiltinId id) {
+            Add(upper, id, BuiltinType::MakeBuiltin(TypeRef::Kind::Mem));
         }
 
         void Initialize() {
             // ── Special-cased builtins first (these override the generic type tables) ──
+            // Add builtins
             Add(Keyword::K_LEN, BuiltinId::Len, BuiltinType::Long());
             Add(Keyword::K_LBOUND, BuiltinId::Lbound, BuiltinType::Long());
             Add(Keyword::K_UBOUND, BuiltinId::Ubound, BuiltinType::Long());
@@ -244,140 +196,13 @@ namespace QBC {
             Add(Keyword::K__ASINH, BuiltinId::ASinh, BuiltinType::Double());
             Add(Keyword::K__ATANH, BuiltinId::ATanh, BuiltinType::Double());
             Add(Keyword::K__ATAN2, BuiltinId::Atan2, BuiltinType::Double());
-
-            // ── String functions / variables ──
-            AddString(Keyword::K_CHR_DOLLAR);
-            AddString(Keyword::K_LEFT_DOLLAR);
-            AddString(Keyword::K_RIGHT_DOLLAR);
-            AddString(Keyword::K_SPACE_DOLLAR);
-            AddString(Keyword::K_STR_DOLLAR);
-            AddString(Keyword::K_UCASE_DOLLAR);
-            AddString(Keyword::K_LCASE_DOLLAR);
-            AddString(Keyword::K__TRIM_DOLLAR);
-            AddString(Keyword::K_STRING_DOLLAR);
-            AddString(Keyword::K_HEX_DOLLAR);
-            AddString(Keyword::K__BIN_DOLLAR);
-            AddString(Keyword::K_INPUT_DOLLAR);
-            AddString(Keyword::K_LTRIM_DOLLAR);
-            AddString(Keyword::K_RTRIM_DOLLAR);
-            AddString(Keyword::K_COMMAND_DOLLAR);
-            AddString(Keyword::K_ENVIRON_DOLLAR);
-            AddString(Keyword::K__READFILE_DOLLAR);
-            AddString(Keyword::K__FILES_DOLLAR);
-            AddString(Keyword::K__INCLERRORFILE_DOLLAR);
-            AddString(Keyword::K__ERRORFILE_DOLLAR);
-            AddString(Keyword::K__ERRORMESSAGE_DOLLAR);
-            AddString(Keyword::K__ERROR_DOLLAR);
-            AddString(Keyword::K_MKI_DOLLAR);
-            AddString(Keyword::K_MKL_DOLLAR);
-            AddString(Keyword::K_MKS_DOLLAR);
-            AddString(Keyword::K_MKD_DOLLAR);
-            AddString(Keyword::K_MKSMBF_DOLLAR);
-            AddString(Keyword::K_MKDMBF_DOLLAR);
-            AddString(Keyword::K_OCT_DOLLAR);
-            AddString(Keyword::K_INKEY_DOLLAR);
-            AddString(Keyword::K_DATE_DOLLAR);
-            AddString(Keyword::K_TIME_DOLLAR);
-            AddString(Keyword::K_CURDIR_DOLLAR);
-            AddString(Keyword::K__STARTDIR_DOLLAR);
-            AddString(Keyword::K__OS_DOLLAR);
-            AddString(Keyword::K__TITLE_DOLLAR);
-            AddString(Keyword::K__DEVICE_DOLLAR);
-            AddString(Keyword::K__INFLATE_DOLLAR);
-            AddString(Keyword::K__DEFLATE_DOLLAR);
-            AddString(Keyword::K__INPUTBOX_DOLLAR);
-            AddString(Keyword::K__OPENFILEDIALOG_DOLLAR);
-            AddString(Keyword::K__SAVEFILEDIALOG_DOLLAR);
-            AddString(Keyword::K__TOSTR_DOLLAR);
-
-            // ── Integer functions ──
             Add(Keyword::K_CINT, BuiltinId::CInt, BuiltinType::Integer());
-            AddInteger(Keyword::K_CVI);
-            AddInteger(Keyword::K_CVSMBF);
-
-            // ── Long functions ──
-            AddLong(Keyword::K_CVL);
             Add(Keyword::K_CLNG, BuiltinId::CLng, BuiltinType::Long());
-            AddLong(Keyword::K_SHELL);
-            AddLong(Keyword::K_FREEFILE);
-            AddLong(Keyword::K_ERR);
-            AddLong(Keyword::K_ERL);
-            AddLong(Keyword::K__ERRORLINE);
-            AddLong(Keyword::K__INCLERRORLINE);
-            AddLong(Keyword::K__WIDTH);
-            AddLong(Keyword::K__HEIGHT);
-            AddLong(Keyword::K__PIXELSIZE);
-            AddLong(Keyword::K_POINT);
-            AddLong(Keyword::K_PEEK);
-            AddLong(Keyword::K_ASC);
-            AddLong(Keyword::K_INSTR);
-            AddLong(Keyword::K__RGB);
-            AddLong(Keyword::K__RGBA);
-            AddLong(Keyword::K__RGB32);
-            AddLong(Keyword::K__KEYDOWN);
-            AddLong(Keyword::K__MOUSEBUTTON);
-            AddLong(Keyword::K__MOUSEINPUT);
-            AddLong(Keyword::K__MOUSEWHEEL);
-            AddLong(Keyword::K__RESIZE);
-            AddLong(Keyword::K__RESIZEWIDTH);
-            AddLong(Keyword::K__RESIZEHEIGHT);
-            AddLong(Keyword::K__RED32);
-            AddLong(Keyword::K__GREEN32);
-            AddLong(Keyword::K__BLUE32);
-            AddLong(Keyword::K__ALPHA32);
-            AddLong(Keyword::K__HUE32);
-            AddLong(Keyword::K__SATURATION32);
-            AddLong(Keyword::K__BRIGHTNESS32);
-            AddLong(Keyword::K__PALETTECOLOR);
-            AddLong(Keyword::K__LOADIMAGE);
-            AddLong(Keyword::K__SNDOPEN);
-            AddLong(Keyword::K__FILEEXISTS);
-            AddLong(Keyword::K__DIREXISTS);
-            AddLong(Keyword::K__SCREENX);
-            AddLong(Keyword::K__SCREENY);
-            AddLong(Keyword::K__FONTWIDTH);
-            AddLong(Keyword::K__FONTHEIGHT);
-            AddLong(Keyword::K__SCREENEXISTS);
-            AddLong(Keyword::K__SCREENICON);
-            AddLong(Keyword::K__DESKTOPWIDTH);
-            AddLong(Keyword::K__DESKTOPHEIGHT);
-            AddLong(Keyword::K__WINDOWHANDLE);
-            AddLong(Keyword::K__WINDOWHASFOCUS);
-            AddLong(Keyword::K__CONSOLE);
-            AddLong(Keyword::K__MOUSEX);
-            AddLong(Keyword::K__MOUSEY);
-            AddLong(Keyword::K__COMMANDCOUNT);
-            AddLong(Keyword::K__DEVICES);
-            AddLong(Keyword::K__DEVICEINPUT);
-            AddLong(Keyword::K__LASTAXIS);
-            AddLong(Keyword::K__LASTBUTTON);
-            AddLong(Keyword::K__LASTWHEEL);
-            AddLong(Keyword::K__BUTTON);
-            AddLong(Keyword::K__BUTTONCHANGE);
-            AddLong(Keyword::K__WHEEL);
-
-            // ── Unsigned long functions ──
-            AddUnsignedLong(Keyword::K__RGBA32);
-            AddUnsignedLong(Keyword::K__HSB32);
-            AddUnsignedLong(Keyword::K__HSBA32);
-
-            // ── 64-bit integer ──
-            // (LOF is special-cased above)
-
-            // ── Single functions ──
-            AddSingle(Keyword::K_CVS);
             Add(Keyword::K_RND, BuiltinId::Rnd, BuiltinType::Single());
             Add(Keyword::K_CSNG, BuiltinId::CSng, BuiltinType::Single());
-            AddSingle(Keyword::K_FRE);
-            AddSingle(Keyword::K_UBYTE);
-            AddSingle(Keyword::K__AXIS);
-
-            // ── Double functions ──
-            AddDouble(Keyword::K_CVD);
-            AddDouble(Keyword::K_CVDMBF);
-            AddDouble(Keyword::K_TIMER);
-            AddDouble(Keyword::K_VAL);
             Add(Keyword::K__PI, BuiltinId::Pi, BuiltinType::Double());
+            AddLong(Keyword::K__TRUE, BuiltinId::True);
+            AddLong(Keyword::K__FALSE, BuiltinId::False);
             Add(Keyword::K__ACOS, BuiltinId::ACos, BuiltinType::Double());
             Add(Keyword::K__ACOSH, BuiltinId::ACosh, BuiltinType::Double());
             Add(Keyword::K__ASIN, BuiltinId::ASin, BuiltinType::Double());
@@ -410,6 +235,148 @@ namespace QBC {
             Add(Keyword::K_FIX, BuiltinId::Fix, BuiltinType::Double());
             Add(Keyword::K__ROUND, BuiltinId::Round, BuiltinType::Double());
             Add(Keyword::K__CEIL, BuiltinId::Ceil, BuiltinType::Double());
+            Add(Keyword::K__SCREENSHOW, BuiltinId::ScreenShow, nullptr);
+            Add(Keyword::K__SCREENHIDE, BuiltinId::ScreenHide, nullptr);
+            Add(Keyword::K__MOUSEHIDE, BuiltinId::MouseHide, nullptr);
+            Add(Keyword::K__MOUSESHOW, BuiltinId::MouseShow, nullptr);
+            Add(Keyword::K__ICON, BuiltinId::Icon, nullptr);
+            Add(Keyword::K__LIMIT, BuiltinId::Limit, nullptr);
+            Add(Keyword::K__CONTROLCHR, BuiltinId::ControlChr, nullptr);
+            Add(Keyword::K__BLINK, BuiltinId::Blink, nullptr);
+            Add(Keyword::K__FONT, BuiltinId::Font, nullptr);
+            Add(Keyword::K__PRINTSTRING, BuiltinId::PrintString, nullptr);
+            Add(Keyword::K__MEMFREE, BuiltinId::MemFree, nullptr);
+            Add(Keyword::K__MEMCOPY, BuiltinId::MemCopy, nullptr);
+            Add(Keyword::K__MEMPUT, BuiltinId::MemPut, nullptr);
+            Add(Keyword::K__MEMFILL, BuiltinId::MemFill, nullptr);
+            Add(Keyword::K__MIDISOUNDBANK, BuiltinId::MidiSoundBank, nullptr);
+            Add(Keyword::K_NAME, BuiltinId::Name, nullptr);
+            Add(Keyword::K__TITLE, BuiltinId::Title, nullptr);
+            Add(Keyword::K__PUTIMAGE, BuiltinId::PutImage, nullptr);
+            Add(Keyword::K__CAST, BuiltinId::Cast, nullptr);
+            // AddDouble builtins
+            AddDouble(Keyword::K_CVD, BuiltinId::Cvd);
+            AddDouble(Keyword::K_CVDMBF, BuiltinId::CvdMbf);
+            AddDouble(Keyword::K_TIMER, BuiltinId::Timer);
+            AddDouble(Keyword::K_VAL, BuiltinId::Val);
+            // AddInteger builtins
+            AddInteger(Keyword::K_CVI, BuiltinId::Cvi);
+            AddInteger(Keyword::K_CVSMBF, BuiltinId::CvsMbf);
+            // AddLong builtins
+            AddLong(Keyword::K_CVL, BuiltinId::Cvl);
+            AddLong(Keyword::K_SHELL, BuiltinId::Shell);
+            AddLong(Keyword::K_FREEFILE, BuiltinId::FreeFile);
+            AddLong(Keyword::K_ERR, BuiltinId::Err);
+            AddLong(Keyword::K_ERL, BuiltinId::Erl);
+            AddLong(Keyword::K__ERRORLINE, BuiltinId::ErrorLine);
+            AddLong(Keyword::K__INCLERRORLINE, BuiltinId::InclErrorLine);
+            AddLong(Keyword::K__WIDTH, BuiltinId::Width);
+            AddLong(Keyword::K__HEIGHT, BuiltinId::Height);
+            AddLong(Keyword::K__PIXELSIZE, BuiltinId::PixelSize);
+            AddLong(Keyword::K_POINT, BuiltinId::Point);
+            AddLong(Keyword::K_PEEK, BuiltinId::Peek);
+            AddLong(Keyword::K_ASC, BuiltinId::Asc);
+            AddLong(Keyword::K_INSTR, BuiltinId::Instr);
+            AddLong(Keyword::K__RGB, BuiltinId::Rgb);
+            AddLong(Keyword::K__RGBA, BuiltinId::Rgba);
+            AddLong(Keyword::K__RGB32, BuiltinId::Rgb32);
+            AddLong(Keyword::K__KEYDOWN, BuiltinId::KeyDown);
+            AddLong(Keyword::K__MOUSEBUTTON, BuiltinId::MouseButton);
+            AddLong(Keyword::K__MOUSEINPUT, BuiltinId::MouseInput);
+            AddLong(Keyword::K__MOUSEWHEEL, BuiltinId::MouseWheel);
+            AddLong(Keyword::K__RESIZE, BuiltinId::Resize);
+            AddLong(Keyword::K__RESIZEWIDTH, BuiltinId::ResizeWidth);
+            AddLong(Keyword::K__RESIZEHEIGHT, BuiltinId::ResizeHeight);
+            AddLong(Keyword::K__RED32, BuiltinId::Red32);
+            AddLong(Keyword::K__GREEN32, BuiltinId::Green32);
+            AddLong(Keyword::K__BLUE32, BuiltinId::Blue32);
+            AddLong(Keyword::K__ALPHA32, BuiltinId::Alpha32);
+            AddLong(Keyword::K__HUE32, BuiltinId::Hue32);
+            AddLong(Keyword::K__SATURATION32, BuiltinId::Saturation32);
+            AddLong(Keyword::K__BRIGHTNESS32, BuiltinId::Brightness32);
+            AddLong(Keyword::K__PALETTECOLOR, BuiltinId::PaletteColor);
+            AddLong(Keyword::K__LOADIMAGE, BuiltinId::LoadImage);
+            AddLong(Keyword::K__SNDOPEN, BuiltinId::SndOpen);
+            AddLong(Keyword::K__FILEEXISTS, BuiltinId::FileExists);
+            AddLong(Keyword::K__DIREXISTS, BuiltinId::DirExists);
+            AddLong(Keyword::K__SCREENX, BuiltinId::ScreenX);
+            AddLong(Keyword::K__SCREENY, BuiltinId::ScreenY);
+            AddLong(Keyword::K__FONTWIDTH, BuiltinId::FontWidth);
+            AddLong(Keyword::K__FONTHEIGHT, BuiltinId::FontHeight);
+            AddLong(Keyword::K__SCREENEXISTS, BuiltinId::ScreenExists);
+            AddLong(Keyword::K__SCREENICON, BuiltinId::ScreenIcon);
+            AddLong(Keyword::K__DESKTOPWIDTH, BuiltinId::DesktopWidth);
+            AddLong(Keyword::K__DESKTOPHEIGHT, BuiltinId::DesktopHeight);
+            AddLong(Keyword::K__WINDOWHANDLE, BuiltinId::WindowHandle);
+            AddLong(Keyword::K__WINDOWHASFOCUS, BuiltinId::WindowHasFocus);
+            AddLong(Keyword::K__CONSOLE, BuiltinId::Console);
+            AddLong(Keyword::K__MOUSEX, BuiltinId::MouseX);
+            AddLong(Keyword::K__MOUSEY, BuiltinId::MouseY);
+            AddLong(Keyword::K__COMMANDCOUNT, BuiltinId::CommandCount);
+            AddLong(Keyword::K__DEVICES, BuiltinId::Devices);
+            AddLong(Keyword::K__DEVICEINPUT, BuiltinId::DeviceInput);
+            AddLong(Keyword::K__LASTAXIS, BuiltinId::LastAxis);
+            AddLong(Keyword::K__LASTBUTTON, BuiltinId::LastButton);
+            AddLong(Keyword::K__LASTWHEEL, BuiltinId::LastWheel);
+            AddLong(Keyword::K__BUTTON, BuiltinId::Button);
+            AddLong(Keyword::K__BUTTONCHANGE, BuiltinId::ButtonChange);
+            AddLong(Keyword::K__WHEEL, BuiltinId::Wheel);
+            AddLong(Keyword::K__KEYHIT, BuiltinId::KeyHit);
+            AddLong(Keyword::K_SPC, BuiltinId::Spc);
+            AddLong(Keyword::K_TAB, BuiltinId::Tab);
+            // AddSingle builtins
+            AddSingle(Keyword::K_CVS, BuiltinId::Cvs);
+            AddSingle(Keyword::K_FRE, BuiltinId::Fre);
+            AddSingle(Keyword::K_UBYTE, BuiltinId::Ubyte);
+            AddSingle(Keyword::K__AXIS, BuiltinId::Axis);
+            // AddString builtins
+            AddString(Keyword::K_CHR_DOLLAR, BuiltinId::Chr);
+            AddString(Keyword::K_LEFT_DOLLAR, BuiltinId::Left);
+            AddString(Keyword::K_RIGHT_DOLLAR, BuiltinId::Right);
+            AddString(Keyword::K_SPACE_DOLLAR, BuiltinId::Space);
+            AddString(Keyword::K_STR_DOLLAR, BuiltinId::Str);
+            AddString(Keyword::K_UCASE_DOLLAR, BuiltinId::UCase);
+            AddString(Keyword::K_LCASE_DOLLAR, BuiltinId::LCase);
+            AddString(Keyword::K__TRIM_DOLLAR, BuiltinId::Trim);
+            AddString(Keyword::K_STRING_DOLLAR, BuiltinId::String);
+            AddString(Keyword::K_HEX_DOLLAR, BuiltinId::Hex);
+            AddString(Keyword::K__BIN_DOLLAR, BuiltinId::Bin);
+            AddString(Keyword::K_INPUT_DOLLAR, BuiltinId::InputDollar);
+            AddString(Keyword::K_LTRIM_DOLLAR, BuiltinId::LTrim);
+            AddString(Keyword::K_RTRIM_DOLLAR, BuiltinId::RTrim);
+            AddString(Keyword::K_COMMAND_DOLLAR, BuiltinId::Command);
+            AddString(Keyword::K_ENVIRON_DOLLAR, BuiltinId::Environ);
+            AddString(Keyword::K__READFILE_DOLLAR, BuiltinId::ReadFile);
+            AddString(Keyword::K__FILES_DOLLAR, BuiltinId::Files);
+            AddString(Keyword::K__INCLERRORFILE_DOLLAR, BuiltinId::InclErrorFile);
+            AddString(Keyword::K__ERRORFILE_DOLLAR, BuiltinId::ErrorFile);
+            AddString(Keyword::K__ERRORMESSAGE_DOLLAR, BuiltinId::ErrorMessage);
+            AddString(Keyword::K__ERROR_DOLLAR, BuiltinId::ErrorDollar);
+            AddString(Keyword::K_MKI_DOLLAR, BuiltinId::Mki);
+            AddString(Keyword::K_MKL_DOLLAR, BuiltinId::Mkl);
+            AddString(Keyword::K_MKS_DOLLAR, BuiltinId::Mks);
+            AddString(Keyword::K_MKD_DOLLAR, BuiltinId::Mkd);
+            AddString(Keyword::K_MKSMBF_DOLLAR, BuiltinId::MksMbf);
+            AddString(Keyword::K_MKDMBF_DOLLAR, BuiltinId::MkdMbf);
+            AddString(Keyword::K_OCT_DOLLAR, BuiltinId::Oct);
+            AddString(Keyword::K_INKEY_DOLLAR, BuiltinId::Inkey);
+            AddString(Keyword::K_DATE_DOLLAR, BuiltinId::Date);
+            AddString(Keyword::K_TIME_DOLLAR, BuiltinId::Time);
+            AddString(Keyword::K_CURDIR_DOLLAR, BuiltinId::CurDir);
+            AddString(Keyword::K__STARTDIR_DOLLAR, BuiltinId::StartDir);
+            AddString(Keyword::K__OS_DOLLAR, BuiltinId::OperatingSystem);
+            AddString(Keyword::K__TITLE_DOLLAR, BuiltinId::TitleDollar);
+            AddString(Keyword::K__DEVICE_DOLLAR, BuiltinId::Device);
+            AddString(Keyword::K__INFLATE_DOLLAR, BuiltinId::Inflate);
+            AddString(Keyword::K__DEFLATE_DOLLAR, BuiltinId::Deflate);
+            AddString(Keyword::K__INPUTBOX_DOLLAR, BuiltinId::InputBox);
+            AddString(Keyword::K__OPENFILEDIALOG_DOLLAR, BuiltinId::OpenFileDialog);
+            AddString(Keyword::K__SAVEFILEDIALOG_DOLLAR, BuiltinId::SaveFileDialog);
+            AddString(Keyword::K__TOSTR_DOLLAR, BuiltinId::ToStr);
+            // AddUnsignedLong builtins
+            AddUnsignedLong(Keyword::K__RGBA32, BuiltinId::Rgba32);
+            AddUnsignedLong(Keyword::K__HSB32, BuiltinId::Hsb32);
+            AddUnsignedLong(Keyword::K__HSBA32, BuiltinId::Hsba32);
         }
     };
 
