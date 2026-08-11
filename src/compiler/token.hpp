@@ -61,10 +61,12 @@ namespace QBC {
         // ── QB64 keywords (alphabetical) ──────────────────────────────────────
         KwAlias,
         KwAnd,
+        KwAppend,
         KwAny,
         KwAs,
         KwBase,
         KwBeep,
+        KwBinary,
         KwByRef,
         KwByVal,
         KwCall,
@@ -129,6 +131,7 @@ namespace QBC {
         KwOption,
         KwOr,
         KwOut,
+        KwOutput,
         KwPaint,
         KwPalette,
         KwPcopy,
@@ -139,6 +142,7 @@ namespace QBC {
         KwPrint,
         KwPset,
         KwPut,
+        KwRandom,
         KwRandomize,
         KwRead,
         KwRedim,
@@ -337,6 +341,8 @@ namespace QBC {
             return "KwAlias";
         case TokenKind::KwAnd:
             return "KwAnd";
+        case TokenKind::KwAppend:
+            return "KwAppend";
         case TokenKind::KwAny:
             return "KwAny";
         case TokenKind::KwAs:
@@ -345,6 +351,8 @@ namespace QBC {
             return "KwBase";
         case TokenKind::KwBeep:
             return "KwBeep";
+        case TokenKind::KwBinary:
+            return "KwBinary";
         case TokenKind::KwByRef:
             return "KwByRef";
         case TokenKind::KwByVal:
@@ -473,6 +481,8 @@ namespace QBC {
             return "KwOr";
         case TokenKind::KwOut:
             return "KwOut";
+        case TokenKind::KwOutput:
+            return "KwOutput";
         case TokenKind::KwPaint:
             return "KwPaint";
         case TokenKind::KwPalette:
@@ -493,6 +503,8 @@ namespace QBC {
             return "KwPset";
         case TokenKind::KwPut:
             return "KwPut";
+        case TokenKind::KwRandom:
+            return "KwRandom";
         case TokenKind::KwRandomize:
             return "KwRandomize";
         case TokenKind::KwRead:

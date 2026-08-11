@@ -304,9 +304,11 @@ Short-term context and actionable items for the QBX64 project.
     (`REDIM` `PRESERVE`/`_PRESERVE`/`RETAIN`/`_RETAIN`, `OPTION BASE` `BASE`,
     `DEF SEG` `SEG`, `ON ERROR` `_LOCAL`/`_LASTHANDLER`/`_NEWHANDLER`,
     `GET/PUT` `_CLIP`, `SHELL` `_DONTWAIT`/`_HIDE`, `DECLARE` `LIBRARY`/
-    `CUSTOMTYPE`) now uses dedicated `TokenKind` values.
-  - `code_generator.hpp`: `GenOpen` file mode dispatch (`OUTPUT`/`APPEND`/`BINARY`/
-    `RANDOM`) and `TryResolveLenTypeToken` type-name parsing still compare strings.
+    `CUSTOMTYPE`, `OPEN ... FOR` `INPUT`/`OUTPUT`/`APPEND`/`RANDOM`/`BINARY`)
+    now uses dedicated `TokenKind` values.
+  - `code_generator.hpp`: `GenOpen` now switches on `OpenStmt::mode` (a
+    `TokenKind`) and `TryResolveLenTypeToken` now uses `KeywordFromName` + a
+    `TokenKind` switch instead of string comparisons.
 - Targeted failures not caused by this refactor:
   - `types/dim_initializer_forms.bas`: parser does not support multiple inline
     initializers in one `DIM` statement (`DIM s AS STRING = "", n AS LONG = ...`).

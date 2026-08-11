@@ -1850,8 +1850,11 @@ namespace QBC {
         stmt->fileName = ParseExpr();
 
         if (Match(TokenKind::KwFor)) {
-            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent) || Check(TokenKind::KwExtBuiltin) || Check(TokenKind::KwInput)) {
-                stmt->mode = Advance().text;
+            if (Check(TokenKind::KwInput) || Check(TokenKind::KwOutput) || Check(TokenKind::KwAppend) || Check(TokenKind::KwBinary) ||
+                Check(TokenKind::KwRandom)) {
+                stmt->mode = Advance().kind;
+            } else {
+                sink.Error("expected INPUT, OUTPUT, APPEND, RANDOM, or BINARY after FOR", Peek().location);
             }
         }
 

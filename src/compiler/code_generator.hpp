@@ -3534,15 +3534,21 @@ namespace QBC {
             return;
         }
 
-        std::string modeUpper = QBX::String::ToUpper(open.mode);
-
         std::string modeExpr = "std::ios::in";
-        if (modeUpper == Keyword::K_OUTPUT) {
+        switch (open.mode) {
+        case TokenKind::KwOutput:
             modeExpr = "std::ios::out | std::ios::trunc";
-        } else if (modeUpper == Keyword::K_APPEND) {
+            break;
+        case TokenKind::KwAppend:
             modeExpr = "std::ios::out | std::ios::app";
-        } else if (modeUpper == Keyword::K_BINARY || modeUpper == Keyword::K_RANDOM) {
+            break;
+        case TokenKind::KwBinary:
+        case TokenKind::KwRandom:
             modeExpr = "std::ios::in | std::ios::out | std::ios::binary";
+            break;
+        case TokenKind::KwInput:
+        default:
+            break;
         }
 
         EmitLine("{");
@@ -6581,27 +6587,38 @@ namespace QBC {
         }
 
         TypeRef t;
-        if (upper == KeywordName(TokenKind::KwInteger)) {
+        switch (KeywordFromName(upper)) {
+        case TokenKind::KwInteger:
             t.kind = TypeRef::Kind::Integer;
-        } else if (upper == KeywordName(TokenKind::KwLong)) {
+            break;
+        case TokenKind::KwLong:
             t.kind = TypeRef::Kind::Long;
-        } else if (upper == KeywordName(TokenKind::KwExtInteger64)) {
+            break;
+        case TokenKind::KwExtInteger64:
             t.kind = TypeRef::Kind::Integer64;
-        } else if (upper == KeywordName(TokenKind::KwSingle)) {
+            break;
+        case TokenKind::KwSingle:
             t.kind = TypeRef::Kind::Single;
-        } else if (upper == KeywordName(TokenKind::KwDouble)) {
+            break;
+        case TokenKind::KwDouble:
             t.kind = TypeRef::Kind::Double;
-        } else if (upper == KeywordName(TokenKind::KwExtFloat)) {
+            break;
+        case TokenKind::KwExtFloat:
             t.kind = TypeRef::Kind::Float;
-        } else if (upper == KeywordName(TokenKind::KwString)) {
+            break;
+        case TokenKind::KwString:
             t.kind = TypeRef::Kind::String;
-        } else if (upper == KeywordName(TokenKind::KwExtByte)) {
+            break;
+        case TokenKind::KwExtByte:
             t.kind = TypeRef::Kind::Byte;
-        } else if (upper == KeywordName(TokenKind::KwExtOffset)) {
+            break;
+        case TokenKind::KwExtOffset:
             t.kind = TypeRef::Kind::Offset;
-        } else if (upper == KeywordName(TokenKind::KwExtMem)) {
+            break;
+        case TokenKind::KwExtMem:
             t.kind = TypeRef::Kind::Mem;
-        } else {
+            break;
+        default:
             if (types.FindUserType(token)) {
                 t.kind = TypeRef::Kind::UserType;
                 t.userTypeName = std::string(token);

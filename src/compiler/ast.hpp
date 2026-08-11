@@ -543,7 +543,7 @@ namespace QBC {
 
     struct OpenStmt final : Stmt {
         ExprPtr fileName;
-        std::string mode; // INPUT, OUTPUT, APPEND, RANDOM, BINARY
+        TokenKind mode = TokenKind::KwInput; // INPUT, OUTPUT, APPEND, RANDOM, BINARY
         std::optional<ExprPtr> fileNum;
         std::optional<ExprPtr> recLen;
 
