@@ -177,6 +177,11 @@ namespace QBC {
         // references and rejecting user declarations that use them.
         [[nodiscard]] bool IsReservedInternalName(std::string_view name) const;
 
+        // Returns true if `name` (without a type suffix) is the base name of a
+        // string-returning built-in function or system variable. Used to enforce
+        // that string builtins are referenced with a trailing '$'.
+        [[nodiscard]] bool IsStringBuiltinBase(std::string_view name) const;
+
         // Validate that a user-defined identifier does not start with a single leading underscore.
         void ValidateUserIdentifier(std::string_view name, const SourceLocation &location);
 
@@ -678,10 +683,26 @@ namespace QBC {
         return false;
     }
 
+    inline bool SemanticAnalyzer::IsStringBuiltinBase(std::string_view name) const {
+        std::string upper = QBX::String::ToUpper(name);
+        if (HasTypeSuffix(upper) && upper.back() == '$') {
+            // The name already has a '$' suffix; check its base instead.
+            upper = std::string(StripTypeSuffix(upper));
+        }
+        std::string suffixed = upper + "$";
+        if (std::shared_ptr<TypeRef> type = Builtins::Get().ReturnType(suffixed)) {
+            return type->IsString();
+        }
+        return false;
+    }
+
     inline void SemanticAnalyzer::ValidateUserIdentifier(std::string_view name, const SourceLocation &location) {
         if (IsSingleLeadingUnderscore(name)) {
             sink.Error("Identifier '" + std::string(name) + "' is reserved for internal use; user identifiers may not begin with a single underscore",
                        location);
+        }
+        if (IsStringBuiltinBase(name)) {
+            sink.Error("Identifier '" + std::string(name) + "' is reserved for a string built-in; use the trailing '$' suffix", location);
         }
     }
 
@@ -2228,6 +2249,12 @@ namespace QBC {
             return;
         }
 
+        if (IsStringBuiltinBase(var.name)) {
+            sink.Error("String built-in '" + var.name + "' requires a trailing '$' suffix", var.location);
+            var.type = BuiltinType::Single();
+            return;
+        }
+
         // Single leading underscores are reserved for QBX64/QB64-PE internal keywords,
         // procedures, and constants. If the name is a known internal identifier, resolve
         // its type and allow the reference; otherwise report an error.
@@ -2559,6 +2586,12 @@ namespace QBC {
             }
 
             call.type = symbol->type ? symbol->type : BuiltinType::Single();
+            return;
+        }
+
+        if (IsStringBuiltinBase(upper)) {
+            sink.Error("String built-in '" + call.name + "' requires a trailing '$' suffix", call.location);
+            call.type = BuiltinType::Single();
             return;
         }
 

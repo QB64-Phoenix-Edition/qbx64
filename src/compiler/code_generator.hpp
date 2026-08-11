@@ -1672,7 +1672,7 @@ namespace QBC {
         if (auto *call = dynamic_cast<const CallExpr *>(assign.lvalue.get())) {
             std::string upper = QBX::String::ToUpper(call->name);
 
-            if ((upper == Keyword::K_MID_DOLLAR || upper == Keyword::K_MID) && call->args.size() >= 2 && call->args[0] && call->args[1] && assign.rvalue) {
+            if (upper == Keyword::K_MID_DOLLAR && call->args.size() >= 2 && call->args[0] && call->args[1] && assign.rvalue) {
                 std::string target = GenExpr(*call->args[0]);
                 std::string startExpr = "static_cast<int64_t>(" + GenExpr(*call->args[1]) + ")";
                 std::string valueExpr = GenExpr(*assign.rvalue);
@@ -3159,7 +3159,8 @@ namespace QBC {
         if (symbols.LookupSubOrFunction(name)) {
             return;
         }
-        if (Builtins::Get().Lookup(name) || IsBuiltinVariableName(name)) {
+        std::string canonicalName = CanonicalSymbolName(name);
+        if (Builtins::Get().Lookup(canonicalName) || IsBuiltinVariableName(canonicalName)) {
             return;
         }
 
@@ -4678,7 +4679,7 @@ namespace QBC {
         if (builtinId == BuiltinId::Pi) {
             return "QBX::Math::Pi<double>()";
         }
-        if (upper == Keyword::K__FILES || upper == Keyword::K__FILES_DOLLAR) {
+        if (upper == Keyword::K__FILES_DOLLAR) {
             return "([&]() -> QBX::DString { if (__qbc_files_enum_index < __qbc_files_enum.size()) return __qbc_files_enum[__qbc_files_enum_index++]; return "
                    "QBX::DString(\"\"); }())";
         }
@@ -4814,10 +4815,10 @@ namespace QBC {
             return MangleVar(symbol->name, symbol->type ? *symbol->type : *BuiltinType::Single());
         }
 
-        if (upper == Keyword::K_COMMAND || upper == Keyword::K_COMMAND_DOLLAR) {
+        if (upper == Keyword::K_COMMAND_DOLLAR) {
             return "QBX::System::Command()";
         }
-        if (upper == Keyword::K_CURDIR || upper == Keyword::K_CURDIR_DOLLAR) {
+        if (upper == Keyword::K_CURDIR_DOLLAR) {
             return "QBX::System::CurrentDirectory()";
         }
 
@@ -4825,10 +4826,10 @@ namespace QBC {
             if (upper == Keyword::K_TIMER) {
                 return "static_cast<double>(QBX::Clock::Timer())";
             }
-            if (upper == Keyword::K__STARTDIR || upper == Keyword::K__STARTDIR_DOLLAR) {
+            if (upper == Keyword::K__STARTDIR_DOLLAR) {
                 return "QBX::System::StartDirectory()";
             }
-            if (upper == Keyword::K__OS_DOLLAR || upper == Keyword::K__OS) {
+            if (upper == Keyword::K__OS_DOLLAR) {
                 return "QBX::System::OperatingSystem()";
             }
             if (var.type && var.type->IsString()) {
@@ -5109,7 +5110,7 @@ namespace QBC {
             return "([&]() -> int32_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
                    ".Data()); return QBX::ToQBBool(std::filesystem::exists(__qbc_p, __qbc_ec) && std::filesystem::is_directory(__qbc_p, __qbc_ec)); }())";
         }
-        if (upper == Keyword::K__FILES || upper == Keyword::K__FILES_DOLLAR) {
+        if (upper == Keyword::K__FILES_DOLLAR) {
             if (call.args.empty()) {
                 return "([&]() -> QBX::DString { if (__qbc_files_enum_index < __qbc_files_enum.size()) return __qbc_files_enum[__qbc_files_enum_index++]; "
                        "return QBX::DString(\"\"); }())";
@@ -5609,16 +5610,16 @@ namespace QBC {
                        "__m.type = 0; return __m; }())";
             }
         }
-        if ((upper == Keyword::K_LEFT_DOLLAR || upper == Keyword::K_LEFT) && call.args.size() >= 2) {
+        if (upper == Keyword::K_LEFT_DOLLAR && call.args.size() >= 2) {
             return "QBX::DString::Left(" + GenExpr(*call.args[0]) + ", static_cast<int64_t>(" + GenExpr(*call.args[1]) + "))";
         }
-        if ((upper == Keyword::K_RIGHT_DOLLAR || upper == Keyword::K_RIGHT) && call.args.size() >= 2) {
+        if (upper == Keyword::K_RIGHT_DOLLAR && call.args.size() >= 2) {
             return "QBX::DString::Right(" + GenExpr(*call.args[0]) + ", static_cast<int64_t>(" + GenExpr(*call.args[1]) + "))";
         }
-        if ((upper == Keyword::K_SPACE_DOLLAR || upper == Keyword::K_SPACE) && !call.args.empty()) {
+        if (upper == Keyword::K_SPACE_DOLLAR && !call.args.empty()) {
             return "QBX::String::Space(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
         }
-        if ((upper == Keyword::K_CHR_DOLLAR || upper == Keyword::K_CHR) && !call.args.empty()) {
+        if (upper == Keyword::K_CHR_DOLLAR && !call.args.empty()) {
             return "QBX::DString::Chr(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
         }
         if (builtinId == BuiltinId::Rnd) {
@@ -5633,20 +5634,19 @@ namespace QBC {
             }
             return "static_cast<double>(QBX::Clock::Timer(static_cast<double>(" + GenExpr(*call.args[0]) + ")))";
         }
-        if ((upper == Keyword::K_STR_DOLLAR || upper == Keyword::K_STR) && !call.args.empty()) {
+        if (upper == Keyword::K_STR_DOLLAR && !call.args.empty()) {
             return "QBX::DString::Str(static_cast<double>(" + GenExpr(*call.args[0]) + "), 0, 0)";
         }
-        if ((upper == Keyword::K_UCASE_DOLLAR || upper == Keyword::K_UCASE) && !call.args.empty()) {
+        if (upper == Keyword::K_UCASE_DOLLAR && !call.args.empty()) {
             return "QBX::DString::UCase(" + GenExpr(*call.args[0]) + ")";
         }
-        if ((upper == Keyword::K_LCASE_DOLLAR || upper == Keyword::K_LCASE) && !call.args.empty()) {
+        if (upper == Keyword::K_LCASE_DOLLAR && !call.args.empty()) {
             return "QBX::DString::LCase(" + GenExpr(*call.args[0]) + ")";
         }
-        if ((upper == Keyword::K__TRIM_DOLLAR || upper == Keyword::K__TRIM || upper == Keyword::K_TRIM_DOLLAR || upper == Keyword::K_TRIM) &&
-            !call.args.empty()) {
+        if ((upper == Keyword::K__TRIM_DOLLAR || upper == Keyword::K_TRIM_DOLLAR) && !call.args.empty()) {
             return "QBX::DString::Trim(" + GenExpr(*call.args[0]) + ")";
         }
-        if ((upper == Keyword::K_STRING_DOLLAR || upper == KeywordName(TokenKind::KwString)) && call.args.size() >= 2) {
+        if (upper == Keyword::K_STRING_DOLLAR && call.args.size() >= 2) {
             std::string countExpr = "static_cast<int64_t>(" + GenExpr(*call.args[0]) + ")";
             std::string chExpr;
             if (call.args[1] && call.args[1]->type && call.args[1]->type->IsString()) {
@@ -5666,7 +5666,7 @@ namespace QBC {
             return "([&]() -> int32_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
                    ".Data()); return QBX::ToQBBool(std::filesystem::exists(__qbc_p, __qbc_ec) && std::filesystem::is_directory(__qbc_p, __qbc_ec)); }())";
         }
-        if (upper == Keyword::K__READFILE || upper == Keyword::K__READFILE_DOLLAR) {
+        if (upper == Keyword::K__READFILE_DOLLAR) {
             if (!call.args.empty()) {
                 return "QBX::DString(\"\")";
             }
@@ -5679,10 +5679,8 @@ namespace QBC {
                 return "static_cast<int64_t>(0)";
             }
         }
-        if (upper == Keyword::K__OPENFILEDIALOG_DOLLAR || upper == Keyword::K__SAVEFILEDIALOG_DOLLAR) {
-            if (!call.args.empty()) {
-                return "QBX::DString(\"\")";
-            }
+        if ((upper == Keyword::K__OPENFILEDIALOG_DOLLAR || upper == Keyword::K__SAVEFILEDIALOG_DOLLAR) && !call.args.empty()) {
+            return "QBX::DString(\"\")";
         }
         if (builtinId == BuiltinId::Base64Decode && !call.args.empty()) {
             return "QBX::Codec::Base64Decode(" + GenExpr(*call.args[0]) + ".Data())";
@@ -5709,7 +5707,7 @@ namespace QBC {
         if (upper == Keyword::K__STRCMP && call.args.size() >= 2) {
             return "static_cast<int64_t>(QBX::String::Compare(" + GenExpr(*call.args[0]) + ".Data(), " + GenExpr(*call.args[1]) + ".Data()))";
         }
-        if (upper == Keyword::K__FILES || upper == Keyword::K__FILES_DOLLAR) {
+        if (upper == Keyword::K__FILES_DOLLAR) {
             if (call.args.empty()) {
                 return "([&]() -> QBX::DString { if (__qbc_files_enum_index < __qbc_files_enum.size()) return __qbc_files_enum[__qbc_files_enum_index++]; "
                        "return QBX::DString(\"\"); }())";
@@ -5809,7 +5807,7 @@ namespace QBC {
             }
             return "static_cast<int32_t>(0)";
         }
-        if ((upper == Keyword::K_HEX_DOLLAR || upper == Keyword::K_HEX) && !call.args.empty()) {
+        if (upper == Keyword::K_HEX_DOLLAR && !call.args.empty()) {
             std::string argExpr = GenExpr(*call.args[0]);
             TypeRef::Kind kind = call.args[0]->type ? call.args[0]->type->kind : TypeRef::Kind::Unknown;
 
@@ -5835,6 +5833,32 @@ namespace QBC {
                 return "QBX::DString::Hex(static_cast<int64_t>(" + argExpr + "))";
             }
         }
+        if (upper == Keyword::K_OCT_DOLLAR && !call.args.empty()) {
+            std::string argExpr = GenExpr(*call.args[0]);
+            TypeRef::Kind kind = call.args[0]->type ? call.args[0]->type->kind : TypeRef::Kind::Unknown;
+
+            switch (kind) {
+            case TypeRef::Kind::Byte:
+            case TypeRef::Kind::UnsignedByte:
+                return "QBX::DString::Oct(static_cast<int64_t>(static_cast<uint8_t>(" + argExpr + ")))";
+            case TypeRef::Kind::Integer:
+            case TypeRef::Kind::UnsignedInteger:
+                return "QBX::DString::Oct(static_cast<int64_t>(static_cast<uint16_t>(" + argExpr + ")))";
+            case TypeRef::Kind::Long:
+            case TypeRef::Kind::UnsignedLong:
+                return "QBX::DString::Oct(static_cast<int64_t>(static_cast<uint32_t>(" + argExpr + ")))";
+            case TypeRef::Kind::Integer64:
+            case TypeRef::Kind::UnsignedInteger64:
+            case TypeRef::Kind::Offset:
+            case TypeRef::Kind::UnsignedOffset:
+                return "QBX::DString::Oct(static_cast<int64_t>((((static_cast<uint64_t>(" + argExpr +
+                       ")) >> 16) == 0xFFFFFFFFFFFFULL) ? "
+                       "((static_cast<uint64_t>(" +
+                       argExpr + ")) & 0xFFFFULL) : (static_cast<uint64_t>(" + argExpr + "))))";
+            default:
+                return "QBX::DString::Oct(static_cast<int64_t>(" + argExpr + "))";
+            }
+        }
         if ((upper == Keyword::K__BIN_DOLLAR || upper == Keyword::K_BIN_DOLLAR) && !call.args.empty()) {
             std::string argExpr = GenExpr(*call.args[0]);
             TypeRef::Kind kind = call.args[0]->type ? call.args[0]->type->kind : TypeRef::Kind::Unknown;
@@ -5858,7 +5882,7 @@ namespace QBC {
                 return "QBX::DString::Bin(static_cast<uint32_t>(" + argExpr + "))";
             }
         }
-        if ((upper == Keyword::K_MID_DOLLAR || upper == Keyword::K_MID) && call.args.size() >= 2) {
+        if (upper == Keyword::K_MID_DOLLAR && call.args.size() >= 2) {
             std::string source = GenExpr(*call.args[0]);
             std::string start = GenExpr(*call.args[1]);
             if (call.args.size() >= 3) {
@@ -5918,7 +5942,7 @@ namespace QBC {
             // Return the legacy failure sentinel used by current tests.
             return "0";
         }
-        if ((upper == Keyword::K_INPUT_DOLLAR || upper == KeywordName(TokenKind::KwInput)) && !call.args.empty()) {
+        if (upper == Keyword::K_INPUT_DOLLAR && !call.args.empty()) {
             std::string count = "static_cast<int64_t>(" + GenExpr(*call.args[0]) + ")";
             std::string fileNum = call.args.size() > 1 ? "static_cast<int64_t>(" + GenExpr(*call.args[1]) + ")" : "0";
             return "QBX::Console::InputString(" + count + ", " + fileNum + ")";
@@ -6074,7 +6098,7 @@ namespace QBC {
             return "QBX::Math::Atan2(" + mathArg(*call.args[0]) + ", " + mathArg(*call.args[1]) + ")";
         }
 
-        if (upper == Keyword::K_COMMAND_DOLLAR || upper == Keyword::K_COMMAND) {
+        if (upper == Keyword::K_COMMAND_DOLLAR) {
             return "QBX::DString(\"\")";
         }
         if (upper == KeywordName(TokenKind::KwExtDirExists) || upper == KeywordName(TokenKind::KwExtFileExists)) {
@@ -6401,13 +6425,13 @@ namespace QBC {
             if (upper == Keyword::K__MOUSEINPUT || upper == Keyword::K__MOUSEX || upper == Keyword::K__MOUSEY || upper == Keyword::K__MOUSEWHEEL ||
                 upper == KeywordName(TokenKind::KwExtKeyhit) || upper == Keyword::K__FONTHEIGHT || upper == Keyword::K__FONTWIDTH ||
                 upper == Keyword::K__RESIZE || upper == Keyword::K__RESIZEWIDTH || upper == Keyword::K__RESIZEHEIGHT || builtinId == BuiltinId::Rnd ||
-                upper == Keyword::K__FILES || upper == Keyword::K__FILES_DOLLAR || upper == Keyword::K_FREEFILE || upper == Keyword::K_ERR ||
-                upper == Keyword::K_ERL || upper == Keyword::K__ERRORLINE || upper == Keyword::K__INCLERRORLINE || upper == Keyword::K__INCLERRORFILE_DOLLAR ||
+                upper == Keyword::K__FILES_DOLLAR || upper == Keyword::K_FREEFILE || upper == Keyword::K_ERR || upper == Keyword::K_ERL ||
+                upper == Keyword::K__ERRORLINE || upper == Keyword::K__INCLERRORLINE || upper == Keyword::K__INCLERRORFILE_DOLLAR ||
                 upper == Keyword::K__ERRORFILE_DOLLAR || upper == Keyword::K__ERRORMESSAGE_DOLLAR || upper == Keyword::K__ERROR_DOLLAR ||
-                upper == Keyword::K_TIMER || upper == KeywordName(TokenKind::KwWidth) || upper == Keyword::K_HEIGHT || upper == Keyword::K__STARTDIR ||
-                upper == Keyword::K__SCREENX || upper == Keyword::K__SCREENY || upper == Keyword::K__SCREENEXISTS || upper == Keyword::K__SCREENICON ||
-                upper == Keyword::K__DESKTOPWIDTH || upper == Keyword::K__DESKTOPHEIGHT || upper == Keyword::K__WINDOWHANDLE ||
-                upper == Keyword::K__WINDOWHASFOCUS || upper == Keyword::K__TITLE_DOLLAR || upper == Keyword::K__CONSOLE) {
+                upper == Keyword::K_TIMER || upper == KeywordName(TokenKind::KwWidth) || upper == Keyword::K_HEIGHT || upper == Keyword::K__STARTDIR_DOLLAR ||
+                upper == Keyword::K__OS_DOLLAR || upper == Keyword::K__SCREENX || upper == Keyword::K__SCREENY || upper == Keyword::K__SCREENEXISTS ||
+                upper == Keyword::K__SCREENICON || upper == Keyword::K__DESKTOPWIDTH || upper == Keyword::K__DESKTOPHEIGHT ||
+                upper == Keyword::K__WINDOWHANDLE || upper == Keyword::K__WINDOWHASFOCUS || upper == Keyword::K__TITLE_DOLLAR || upper == Keyword::K__CONSOLE) {
                 return false;
             }
             return true;

@@ -4,6 +4,14 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Current focus
 
+- Reverted the optional `$` suffix experiment and now enforce that string runtime
+  functions and system variables must use a trailing `$` (e.g. `CHR$`, `LEFT$`,
+  `MID$`, `INKEY$`, `DATE$`, `TIME$`, `_OS$`, `_FILES$`). Added
+  `SemanticAnalyzer::IsStringBuiltinBase` and removed the no-`$` builtin
+  registrations and code-generator branches. User-defined `FUNCTION Foo$` and
+  `DEF FN` calls without `$` continue to work. The `OCT$` runtime support and
+  `qbx_oct.cpp` module added during the earlier work are retained.
+
 - Implemented `TYPE _ALIGNED` and `TYPE _PACKED` modifiers to control UDT memory
   layout. QB64-PE types are packed by default; `_ALIGNED` emits a plain C++
   `struct` while `_PACKED` (and the default) emits `#pragma pack(1)`. Added

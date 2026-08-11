@@ -226,7 +226,6 @@ namespace QBC {
             Add(Keyword::K__ROL, BuiltinId::Rol, nullptr);
             Add(Keyword::K__ROR, BuiltinId::Ror, nullptr);
             Add(Keyword::K_MID_DOLLAR, BuiltinId::Mid, BuiltinType::String());
-            Add(Keyword::K_MID, BuiltinId::Mid, BuiltinType::String());
             Add(Keyword::K__ACCEPTFILEDROP, BuiltinId::AcceptFileDrop, nullptr);
             Add(Keyword::K__ALLOWFULLSCREEN, BuiltinId::AllowFullscreen, nullptr);
             Add(Keyword::K__AUTODISPLAY, BuiltinId::AutoDisplay, BuiltinType::Long());
@@ -249,37 +248,24 @@ namespace QBC {
 
             // ── String functions / variables ──
             AddString(Keyword::K_CHR_DOLLAR);
-            AddString(Keyword::K_CHR);
             AddString(Keyword::K_LEFT_DOLLAR);
-            AddString(Keyword::K_LEFT);
             AddString(Keyword::K_RIGHT_DOLLAR);
-            AddString(Keyword::K_RIGHT);
             AddString(Keyword::K_SPACE_DOLLAR);
-            AddString(Keyword::K_SPACE);
             AddString(Keyword::K_STR_DOLLAR);
-            AddString(Keyword::K_STR);
             AddString(Keyword::K_UCASE_DOLLAR);
-            AddString(Keyword::K_UCASE);
             AddString(Keyword::K_LCASE_DOLLAR);
-            AddString(Keyword::K_LCASE);
             AddString(Keyword::K__TRIM_DOLLAR);
-            AddString(Keyword::K__TRIM);
             AddString(Keyword::K_TRIM_DOLLAR);
-            AddString(Keyword::K_TRIM);
             AddString(Keyword::K_STRING_DOLLAR);
             AddString(Keyword::K_HEX_DOLLAR);
-            AddString(Keyword::K_HEX);
             AddString(Keyword::K__BIN_DOLLAR);
             AddString(Keyword::K_BIN_DOLLAR);
-            AddString(Keyword::K_BIN);
             AddString(Keyword::K_INPUT_DOLLAR);
             AddString(Keyword::K_LTRIM_DOLLAR);
             AddString(Keyword::K_RTRIM_DOLLAR);
             AddString(Keyword::K_COMMAND_DOLLAR);
-            AddString(Keyword::K_COMMAND);
             AddString(Keyword::K_ENVIRON_DOLLAR);
-            AddString(Keyword::K__READFILE);
-            AddString(Keyword::K__FILES);
+            AddString(Keyword::K__READFILE_DOLLAR);
             AddString(Keyword::K__FILES_DOLLAR);
             AddString(Keyword::K__INCLERRORFILE_DOLLAR);
             AddString(Keyword::K__ERRORFILE_DOLLAR);
@@ -295,12 +281,17 @@ namespace QBC {
             AddString(Keyword::K_INKEY_DOLLAR);
             AddString(Keyword::K_DATE_DOLLAR);
             AddString(Keyword::K_TIME_DOLLAR);
-            AddString(Keyword::K_CURDIR);
             AddString(Keyword::K_CURDIR_DOLLAR);
-            AddString(Keyword::K__STARTDIR);
             AddString(Keyword::K__STARTDIR_DOLLAR);
+            AddString(Keyword::K__OS_DOLLAR);
             AddString(Keyword::K__TITLE_DOLLAR);
             AddString(Keyword::K__DEVICE_DOLLAR);
+            AddString(Keyword::K__INFLATE_DOLLAR);
+            AddString(Keyword::K__DEFLATE_DOLLAR);
+            AddString(Keyword::K__INPUTBOX_DOLLAR);
+            AddString(Keyword::K__OPENFILEDIALOG_DOLLAR);
+            AddString(Keyword::K__SAVEFILEDIALOG_DOLLAR);
+            AddString(Keyword::K__TOSTR_DOLLAR);
 
             // ── Integer functions ──
             Add(Keyword::K_CINT, BuiltinId::CInt, BuiltinType::Integer());
