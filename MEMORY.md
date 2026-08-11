@@ -6,7 +6,8 @@ Short-term context and actionable items for the QBX64 project.
 
 - Completed BuiltinId refactor: compiler builtin dispatch now uses integer
   BuiltinId comparisons instead of string/Keyword comparisons.
-  - Added `src/compiler/builtin_id.hpp` with a dense `BuiltinId` enum.
+  - Added `BuiltinId` enum inside `src/compiler/token.hpp` (folded the standalone
+    `builtin_id.hpp` file into `token.hpp` to keep the dependency graph clean).
   - Extended `Builtins` registry with `Lookup(BuiltinId)`, `ReturnType(BuiltinId)`,
     `Classify(string)`, and string-base helpers.
   - Carried `builtinId` and `tokenKind` from lexer tokens through the parser into
@@ -18,11 +19,15 @@ Short-term context and actionable items for the QBX64 project.
     `BuiltinId`.
   - Replaced the large `IsBuiltinVariableName` keyword set with `Builtins` and
     `KeywordFromName` checks.
+  - Refactored `parser.hpp` statement/builtin dispatch to use `TokenKind` and
+    `BuiltinId` in `ParseStatement`, `ParseTimer`, `ParseAssignOrCall`, `ParseDim`,
+    `ParseSub`, `ParseFunction`, `ParseOpen`, `ParseLine`, `ParseOn`, `ParseGetPut`,
+    and `ParseDeclare`.
   - Fixed generic `KwExtBuiltin` fallbacks in `GenCall` that were causing math
     builtins (`SIN`, `COS`, `ABS`, `SGN`, `INT`, `FIX`, `_ACOS`, `_ASIN`, etc.)
     to generate `static_cast<int64_t>(0)` instead of their `QBX::Math` calls.
   - Cleaned preprocessor expression keyword dispatch where feasible.
-  - Ran `make format-cpp`; committed as `7c6dc43`.
+  - Ran `make format-cpp`; committed as `7c6dc43` and `b096d76`.
 
 ## Previous focus
 
@@ -283,6 +288,16 @@ Short-term context and actionable items for the QBX64 project.
 - Targeted compile-test categories that pass after the BuiltinId refactor:
   `basic`, `arrays`, `strings`, `const`, `builtin_constants`, `operators_test`,
   `hash`, `console`, `data`, `preprocessor`.
+- Remaining string-based keyword/builtin dispatch that still needs ID conversion:
+  - `parser.hpp`: `REDIM` `_PRESERVE`/`PRESERVE`/`_RETAIN`/`RETAIN` aliases,
+    `OPTION BASE` `BASE`, `DEF SEG` `SEG`, `LINE` `B`/`BF` style flags,
+    `ON ERROR` `_LOCAL`/`_LASTHANDLER`/`_NEWHANDLER`, `GET/PUT` `_CLIP`,
+    `SHELL` `_DONTWAIT`/`_HIDE`, and `DECLARE` `LIBRARY`/`DYNAMIC`/`CUSTOMTYPE`.
+    These lack unique `TokenKind`/`BuiltinId` values (or are context-only flags
+    like `B`/`BF`) so they still compare the uppercased token text to named
+    `Keyword::` constants.
+  - `code_generator.hpp`: `GenOpen` file mode dispatch (`OUTPUT`/`APPEND`/`BINARY`/
+    `RANDOM`) and `TryResolveLenTypeToken` type-name parsing still compare strings.
 - Targeted failures not caused by this refactor:
   - `types/primitive_matrix_compile.bas`: `DIM off AS _OFFSET` fails because `OFF`
     is tokenized as `KwOff` and rejected as a variable name.
