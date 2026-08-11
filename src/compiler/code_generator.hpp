@@ -4591,6 +4591,8 @@ namespace QBC {
             return "static_cast<int32_t>(QBX::Graphics::AutoDisplay() ? -1 : 0)";
         case BuiltinId::Display:
             return "static_cast<int64_t>(QBX::Graphics::GetDisplayHandle())";
+        case BuiltinId::BackgroundColor:
+            return "QBX::Graphics::BackgroundColor()";
         default:
             break;
         }
@@ -5260,6 +5262,10 @@ namespace QBC {
         }
         if (upper == Keyword::K__ALPHA32 && !call.args.empty()) {
             return "static_cast<int32_t>((static_cast<uint32_t>(" + GenExpr(*call.args[0]) + ") >> 24) & 0xFF)";
+        }
+        if (builtinId == BuiltinId::BackgroundColor) {
+            std::string handle = (!call.args.empty() && call.args[0]) ? GenExpr(*call.args[0]) : "-1";
+            return "QBX::Graphics::BackgroundColor(static_cast<int64_t>(" + handle + "))";
         }
 
         if (upper == Keyword::K__MEMGET && call.args.size() >= 3) {

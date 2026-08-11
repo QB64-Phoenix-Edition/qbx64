@@ -320,6 +320,7 @@ namespace QBX {
             }
             TerminalSetColor(s_terminal->fg, s_terminal->bg);
             TerminalFlush();
+            Graphics::SetColor(fg, bg, border);
             return;
         }
         Graphics::SetColor(fg, bg, border);

@@ -229,6 +229,8 @@ Short-term context and actionable items for the QBX64 project.
 |- Wired `_BASE64ENCODE$` and `_BASE64DECODE$` through the builtins registry
   (they were already implemented in `QBX::Codec` and emitted by the code
   generator) and added `tests/compile_tests/utilities/base64.bas`.
+|- Implemented the controller/device input family (`_DEVICES`, `_DEVICE$`, `_DEVICEINPUT`, `_LASTAXIS`, `_LASTBUTTON`, `_LASTWHEEL`, `_AXIS`, `_BUTTON`, `_BUTTONCHANGE`, `_WHEEL`) in `QBX::Input`/`InputState` using Raylib gamepad APIs. Added the corresponding compiler builtins and code generator emissions, plus `tests/compile_tests/deviceinput/devices_list.bas`/`.output`.
+|- Implemented `_BACKGROUNDCOLOR`. Added `backgroundColor`/`foregroundColor` state to `GraphicsContext::ImageState`, updated `SetColor` to keep them in sync for both text and graphics modes, added `Graphics::BackgroundColor`/`ForegroundColor` wrappers, wired `_BACKGROUNDCOLOR` through the builtins registry and code generator, and added `tests/compile_tests/basic/backgroundcolor.bas`/`.output`.
 
 ## Active blockers / known pre-existing failures
 
@@ -236,6 +238,13 @@ Short-term context and actionable items for the QBX64 project.
   `formatter` suite (formatter is a passthrough). The `arrays` and `basic`
   compile-test categories relevant to this change pass.
 
+## Pending work / notes
+
+|- `_WHEEL` is currently implemented against the selected gamepad/joystick wheel
+  axis (Raylib gamepad APIs). When mouse wheel input support is added later, revisit
+  `_WHEEL` so it reports the correct wheel source and disambiguate gamepad wheel
+  from mouse wheel if necessary.
+
 ## Next TODO item
 
-- `[[_AXIS]]` (function) — returns a `SINGLE` value between -1 and 1 indicating the maximum distance from the device axis center.
+- `[[_BIN$]]` (function) — returns the binary (base 2) STRING representation of the INTEGER part of any value.

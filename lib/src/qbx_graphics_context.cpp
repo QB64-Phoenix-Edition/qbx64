@@ -64,6 +64,10 @@ namespace QBX {
             std::fill(buffer.begin() + (rows - 1) * cols, buffer.end(), TextCell{' ', fg, bg});
         }
 
+        inline uint32_t ColorToU32(Color c) {
+            return (static_cast<uint32_t>(c.a) << 24) | (static_cast<uint32_t>(c.b) << 16) | (static_cast<uint32_t>(c.g) << 8) | static_cast<uint32_t>(c.r);
+        }
+
     } // namespace
 
     GraphicsContext &GraphicsContext::Instance() {
@@ -1102,11 +1106,22 @@ namespace QBX {
         }
         ImageState &state = GetImageState(m_writeHandle);
         std::lock_guard<std::mutex> lock(m_textMutex);
-        if (fg >= 0 && fg <= 255) {
-            state.textFg = static_cast<uint8_t>(fg & 0xF);
-        }
-        if (bg >= 0 && bg <= 255) {
-            state.textBg = static_cast<uint8_t>(bg & 0xF);
+        if (state.mode == 0) {
+            if (fg >= 0 && fg <= 255) {
+                state.textFg = static_cast<uint8_t>(fg & 0xF);
+                state.foregroundColor = ColorToU32(GetQbcColor(state.textFg));
+            }
+            if (bg >= 0 && bg <= 255) {
+                state.textBg = static_cast<uint8_t>(bg & 0xF);
+                state.backgroundColor = ColorToU32(GetQbcColor(state.textBg));
+            }
+        } else {
+            if (fg != -1) {
+                state.foregroundColor = static_cast<uint32_t>(fg);
+            }
+            if (bg != -1) {
+                state.backgroundColor = static_cast<uint32_t>(bg);
+            }
         }
     }
 
@@ -1254,6 +1269,24 @@ namespace QBX {
                 ImageClearBackground(&img, GetQbcColor(color));
             }
         }
+    }
+
+    uint32_t GraphicsContext::BackgroundColor(int64_t handle) const {
+        if (Error::IsPending()) {
+            return 0;
+        }
+        const int64_t target = (handle < 0) ? m_writeHandle : handle;
+        const ImageState &state = GetImageState(target);
+        return state.backgroundColor;
+    }
+
+    uint32_t GraphicsContext::ForegroundColor(int64_t handle) const {
+        if (Error::IsPending()) {
+            return 0;
+        }
+        const int64_t target = (handle < 0) ? m_writeHandle : handle;
+        const ImageState &state = GetImageState(target);
+        return state.foregroundColor;
     }
 
     int64_t GraphicsContext::CursorCol() const {

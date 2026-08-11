@@ -63,6 +63,8 @@ namespace QBC {
         Red,
         Green,
         Blue,
+        BackgroundColor,
+        ForegroundColor,
         Adler32,
         Crc32,
         Md5,
@@ -233,6 +235,7 @@ namespace QBC {
             Add(Keyword::K__RED, BuiltinId::Red, BuiltinType::Long());
             Add(Keyword::K__GREEN, BuiltinId::Green, BuiltinType::Long());
             Add(Keyword::K__BLUE, BuiltinId::Blue, BuiltinType::Long());
+            Add(Keyword::K__BACKGROUNDCOLOR, BuiltinId::BackgroundColor, BuiltinType::UnsignedLong());
             Add(Keyword::K__ADLER32, BuiltinId::Adler32, BuiltinType::Long());
             Add(Keyword::K__CRC32, BuiltinId::Crc32, BuiltinType::Long());
             Add(Keyword::K__MD5_DOLLAR, BuiltinId::Md5, BuiltinType::String());

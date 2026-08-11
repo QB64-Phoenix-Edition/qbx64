@@ -32,6 +32,8 @@ namespace QBX {
             int64_t cursorRow = 1;
             uint8_t textFg = 7;
             uint8_t textBg = 0;
+            uint32_t backgroundColor = 0;
+            uint32_t foregroundColor = 0xFFFFFFFF;
             bool cursorVisible = false;
             bool textDirty = true;
             bool isConsole = false;
@@ -136,6 +138,8 @@ namespace QBX {
         void PrintString(const char *text, bool newline = false);
         void PrintStringAt(int64_t col, int64_t row, const char *text);
         void Cls(uint32_t color = 0, int32_t method = 0);
+        uint32_t BackgroundColor(int64_t handle = -1) const;
+        uint32_t ForegroundColor(int64_t handle = -1) const;
 
         int64_t CursorCol() const;
         int64_t CursorRow() const;
