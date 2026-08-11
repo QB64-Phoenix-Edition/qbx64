@@ -37,6 +37,16 @@ Short-term context and actionable items for the QBX64 project.
   - Cleaned preprocessor expression keyword dispatch where feasible.
   - Ran `make format-cpp`; committed as `7c6dc43` and `b096d76`.
 
+- Implemented `_BIN$` runtime and code generation. Replaced the fixed-width
+  unsigned `QBX::DString::Bin(uintN_t)` overloads with `Bin(int64_t, int32_t)`
+  that mirrors QB64-PE's `func__bin` algorithm: positive values emit minimal
+  bits, typed negative values emit the two's-complement pattern of the type
+  width, and out-of-width negatives expand to the next 16/32/64 boundary. Added
+  `Bin(long double)` for `SINGLE`/`DOUBLE`/`_FLOAT` arguments, truncating toward
+  zero (integer part) and using 32 bits as the default width. Added
+  `tests/compile_tests/bin/test.bas` and `.output`, verified `rotations/test`
+  still passes. Removed `[[_BIN$]]` from TODO.txt.
+
 ## Previous focus
 
 - Scrubbed unsupported keyword/builtin aliases from `src/compiler/keywords.hpp`,

@@ -40,10 +40,8 @@ namespace QBX {
         static int64_t Asc(std::string_view s, int64_t pos = 1);
         static DString Hex(int64_t value);
         static DString Oct(int64_t value);
-        static DString Bin(uint8_t value);
-        static DString Bin(uint16_t value);
-        static DString Bin(uint32_t value);
-        static DString Bin(uint64_t value);
+        static DString Bin(int64_t value, int32_t bits);
+        static DString Bin(long double value);
         static double Val(std::string_view s);
         static DString Str(double value);
         static DString Str(double value, int32_t digits);

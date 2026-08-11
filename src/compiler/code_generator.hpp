@@ -5702,20 +5702,20 @@ namespace QBC {
             switch (kind) {
             case TypeRef::Kind::Byte:
             case TypeRef::Kind::UnsignedByte:
-                return "QBX::DString::Bin(static_cast<uint8_t>(" + argExpr + "))";
+                return "QBX::DString::Bin(static_cast<int64_t>(static_cast<uint8_t>(" + argExpr + ")), 8)";
             case TypeRef::Kind::Integer:
             case TypeRef::Kind::UnsignedInteger:
-                return "QBX::DString::Bin(static_cast<uint16_t>(" + argExpr + "))";
+                return "QBX::DString::Bin(static_cast<int64_t>(static_cast<uint16_t>(" + argExpr + ")), 16)";
             case TypeRef::Kind::Long:
             case TypeRef::Kind::UnsignedLong:
-                return "QBX::DString::Bin(static_cast<uint32_t>(" + argExpr + "))";
+                return "QBX::DString::Bin(static_cast<int64_t>(static_cast<uint32_t>(" + argExpr + ")), 32)";
             case TypeRef::Kind::Integer64:
             case TypeRef::Kind::UnsignedInteger64:
             case TypeRef::Kind::Offset:
             case TypeRef::Kind::UnsignedOffset:
-                return "QBX::DString::Bin(static_cast<uint64_t>(" + argExpr + "))";
+                return "QBX::DString::Bin(static_cast<int64_t>(static_cast<uint64_t>(" + argExpr + ")), 64)";
             default:
-                return "QBX::DString::Bin(static_cast<uint32_t>(" + argExpr + "))";
+                return "QBX::DString::Bin(static_cast<long double>(" + argExpr + "))";
             }
         }
         if (call.builtinId == BuiltinId::Mid && call.args.size() >= 2) {
