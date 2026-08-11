@@ -3243,15 +3243,7 @@ namespace QBC {
 
     inline bool CodeGenerator::IsBuiltinVariableName(std::string_view name) const {
         static const std::unordered_set<std::string_view> kBuiltinVariableNames = {Keyword::K_TIMER,
-                                                                                   Keyword::K_SCREENX,
-                                                                                   Keyword::K_SCREENY,
-                                                                                   Keyword::K_SCREENWIDTH,
-                                                                                   Keyword::K_SCREENHEIGHT,
-                                                                                   Keyword::K_FONTWIDTH,
-                                                                                   Keyword::K_FONTHEIGHT,
-                                                                                   Keyword::K_COMMAND,
                                                                                    Keyword::K_COMMAND_DOLLAR,
-                                                                                   Keyword::K_CURDIR,
                                                                                    Keyword::K_CURDIR_DOLLAR,
                                                                                    Keyword::K_ENVIRON_DOLLAR,
                                                                                    Keyword::K_INKEY_DOLLAR,
@@ -3265,9 +3257,7 @@ namespace QBC {
                                                                                    Keyword::K_LBOUND,
                                                                                    Keyword::K_UBOUND,
                                                                                    Keyword::K_ASC,
-                                                                                   Keyword::K_CHR,
                                                                                    Keyword::K_CHR_DOLLAR,
-                                                                                   Keyword::K_SPACE,
                                                                                    Keyword::K_SPACE_DOLLAR,
                                                                                    KeywordName(TokenKind::KwString),
                                                                                    Keyword::K_STRING_DOLLAR,
@@ -3281,7 +3271,7 @@ namespace QBC {
                                                                                    Keyword::K_UCASE_DOLLAR,
                                                                                    Keyword::K_LTRIM_DOLLAR,
                                                                                    Keyword::K_RTRIM_DOLLAR,
-                                                                                   Keyword::K_TRIM_DOLLAR,
+                                                                                   Keyword::K__TRIM_DOLLAR,
                                                                                    Keyword::K_SIN,
                                                                                    Keyword::K_COS,
                                                                                    Keyword::K_TAN,
@@ -3307,12 +3297,10 @@ namespace QBC {
                                                                                    Keyword::K_OCT_DOLLAR,
                                                                                    Keyword::K_FREEFILE,
                                                                                    Keyword::K_UBYTE,
-                                                                                   Keyword::K__STARTDIR,
                                                                                    Keyword::K__STARTDIR_DOLLAR,
                                                                                    Keyword::K__OS_DOLLAR,
                                                                                    KeywordName(TokenKind::KwExtFileExists),
                                                                                    KeywordName(TokenKind::KwExtDirExists),
-                                                                                   Keyword::K__FILES,
                                                                                    Keyword::K__FILES_DOLLAR,
                                                                                    Keyword::K__ERRORLINE,
                                                                                    Keyword::K__INCLERRORLINE,
@@ -3322,7 +3310,7 @@ namespace QBC {
                                                                                    Keyword::K__INCLERRORFILE_DOLLAR,
                                                                                    Keyword::K__SCREENX,
                                                                                    Keyword::K__SCREENY,
-                                                                                   Keyword::K_COMMANDCOUNT,
+                                                                                   Keyword::K__COMMANDCOUNT,
                                                                                    Keyword::K__WIDTH,
                                                                                    Keyword::K__HEIGHT,
                                                                                    Keyword::K__PIXELSIZE,
@@ -3347,15 +3335,11 @@ namespace QBC {
                                                                                    Keyword::K_POINT,
                                                                                    Keyword::K_CINT,
                                                                                    Keyword::K_INP,
-                                                                                   Keyword::K_INP_DOLLAR,
                                                                                    Keyword::K_INSTR,
-                                                                                   Keyword::K_INSTR_DOLLAR,
                                                                                    Keyword::K__TOSTR_DOLLAR,
-                                                                                   Keyword::K__READFILE,
                                                                                    Keyword::K__READFILE_DOLLAR,
                                                                                    Keyword::K__INPUTBOX_DOLLAR,
                                                                                    Keyword::K__MESSAGEBOX,
-                                                                                   Keyword::K__MESSAGEBOX_DOLLAR,
                                                                                    Keyword::K__OPENFILEDIALOG_DOLLAR,
                                                                                    Keyword::K__SAVEFILEDIALOG_DOLLAR,
                                                                                    Keyword::K__BASE64DECODE_DOLLAR,
@@ -4822,7 +4806,7 @@ namespace QBC {
             return "QBX::System::CurrentDirectory()";
         }
 
-        if (!var.name.empty() && (var.name[0] == '_' || upper == Keyword::K_TIMER || upper == Keyword::K_COMMANDCOUNT)) {
+        if (!var.name.empty() && (var.name[0] == '_' || upper == Keyword::K_TIMER || upper == Keyword::K__COMMANDCOUNT)) {
             if (upper == Keyword::K_TIMER) {
                 return "static_cast<double>(QBX::Clock::Timer())";
             }
@@ -5643,7 +5627,7 @@ namespace QBC {
         if (upper == Keyword::K_LCASE_DOLLAR && !call.args.empty()) {
             return "QBX::DString::LCase(" + GenExpr(*call.args[0]) + ")";
         }
-        if ((upper == Keyword::K__TRIM_DOLLAR || upper == Keyword::K_TRIM_DOLLAR) && !call.args.empty()) {
+        if (upper == Keyword::K__TRIM_DOLLAR && !call.args.empty()) {
             return "QBX::DString::Trim(" + GenExpr(*call.args[0]) + ")";
         }
         if (upper == Keyword::K_STRING_DOLLAR && call.args.size() >= 2) {
@@ -5674,7 +5658,7 @@ namespace QBC {
         if (upper == Keyword::K__INPUTBOX_DOLLAR && !call.args.empty()) {
             return "QBX::DString(\"\")";
         }
-        if (upper == Keyword::K__MESSAGEBOX || upper == Keyword::K__MESSAGEBOX_DOLLAR) {
+        if (upper == Keyword::K__MESSAGEBOX) {
             if (!call.args.empty()) {
                 return "static_cast<int64_t>(0)";
             }
@@ -5859,7 +5843,7 @@ namespace QBC {
                 return "QBX::DString::Oct(static_cast<int64_t>(" + argExpr + "))";
             }
         }
-        if ((upper == Keyword::K__BIN_DOLLAR || upper == Keyword::K_BIN_DOLLAR) && !call.args.empty()) {
+        if (upper == Keyword::K__BIN_DOLLAR && !call.args.empty()) {
             std::string argExpr = GenExpr(*call.args[0]);
             TypeRef::Kind kind = call.args[0]->type ? call.args[0]->type->kind : TypeRef::Kind::Unknown;
 
@@ -5947,7 +5931,7 @@ namespace QBC {
             std::string fileNum = call.args.size() > 1 ? "static_cast<int64_t>(" + GenExpr(*call.args[1]) + ")" : "0";
             return "QBX::Console::InputString(" + count + ", " + fileNum + ")";
         }
-        if ((upper == Keyword::K_INSTR || upper == Keyword::K_INSTR_DOLLAR) && call.args.size() >= 2) {
+        if (upper == Keyword::K_INSTR && call.args.size() >= 2) {
             if (call.args.size() >= 3) {
                 return "QBX::DString::InStr(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "), " + GenExpr(*call.args[1]) + ", " + GenExpr(*call.args[2]) +
                        ")";
@@ -6129,7 +6113,7 @@ namespace QBC {
             return "QBX::Error::File()";
         }
 
-        if (upper == Keyword::K_INP || upper == Keyword::K_INP_DOLLAR) {
+        if (upper == Keyword::K_INP) {
             return "static_cast<int16_t>(0)";
         }
         if (upper == Keyword::K_PEEK) {
@@ -6428,7 +6412,7 @@ namespace QBC {
                 upper == Keyword::K__FILES_DOLLAR || upper == Keyword::K_FREEFILE || upper == Keyword::K_ERR || upper == Keyword::K_ERL ||
                 upper == Keyword::K__ERRORLINE || upper == Keyword::K__INCLERRORLINE || upper == Keyword::K__INCLERRORFILE_DOLLAR ||
                 upper == Keyword::K__ERRORFILE_DOLLAR || upper == Keyword::K__ERRORMESSAGE_DOLLAR || upper == Keyword::K__ERROR_DOLLAR ||
-                upper == Keyword::K_TIMER || upper == KeywordName(TokenKind::KwWidth) || upper == Keyword::K_HEIGHT || upper == Keyword::K__STARTDIR_DOLLAR ||
+                upper == Keyword::K_TIMER || upper == Keyword::K__WIDTH || upper == Keyword::K__HEIGHT || upper == Keyword::K__STARTDIR_DOLLAR ||
                 upper == Keyword::K__OS_DOLLAR || upper == Keyword::K__SCREENX || upper == Keyword::K__SCREENY || upper == Keyword::K__SCREENEXISTS ||
                 upper == Keyword::K__SCREENICON || upper == Keyword::K__DESKTOPWIDTH || upper == Keyword::K__DESKTOPHEIGHT ||
                 upper == Keyword::K__WINDOWHANDLE || upper == Keyword::K__WINDOWHASFOCUS || upper == Keyword::K__TITLE_DOLLAR || upper == Keyword::K__CONSOLE) {

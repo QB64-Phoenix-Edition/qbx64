@@ -205,7 +205,6 @@ namespace QBC {
             Add(Keyword::K_VARPTR, BuiltinId::Varptr, BuiltinType::Long());
             Add(Keyword::K_VARSEG, BuiltinId::Varseg, BuiltinType::Long());
             Add(Keyword::K_INP, BuiltinId::Inp, BuiltinType::Integer());
-            Add(Keyword::K_INP_DOLLAR, BuiltinId::Inp, BuiltinType::Integer());
             Add(Keyword::K__OFFSET, BuiltinId::Offset, BuiltinType::UnsignedInt64());
             Add(Keyword::K__MEM, BuiltinId::Mem, BuiltinType::MakeBuiltin(TypeRef::Kind::Mem));
             Add(Keyword::K__MEMIMAGE, BuiltinId::MemImage, BuiltinType::MakeBuiltin(TypeRef::Kind::Mem));
@@ -255,11 +254,9 @@ namespace QBC {
             AddString(Keyword::K_UCASE_DOLLAR);
             AddString(Keyword::K_LCASE_DOLLAR);
             AddString(Keyword::K__TRIM_DOLLAR);
-            AddString(Keyword::K_TRIM_DOLLAR);
             AddString(Keyword::K_STRING_DOLLAR);
             AddString(Keyword::K_HEX_DOLLAR);
             AddString(Keyword::K__BIN_DOLLAR);
-            AddString(Keyword::K_BIN_DOLLAR);
             AddString(Keyword::K_INPUT_DOLLAR);
             AddString(Keyword::K_LTRIM_DOLLAR);
             AddString(Keyword::K_RTRIM_DOLLAR);
@@ -314,7 +311,6 @@ namespace QBC {
             AddLong(Keyword::K_PEEK);
             AddLong(Keyword::K_ASC);
             AddLong(Keyword::K_INSTR);
-            AddLong(Keyword::K_INSTR_DOLLAR);
             AddLong(Keyword::K__RGB);
             AddLong(Keyword::K__RGBA);
             AddLong(Keyword::K__RGB32);
@@ -339,12 +335,8 @@ namespace QBC {
             AddLong(Keyword::K__DIREXISTS);
             AddLong(Keyword::K__SCREENX);
             AddLong(Keyword::K__SCREENY);
-            AddLong(Keyword::K_SCREENX);
-            AddLong(Keyword::K_SCREENY);
-            AddLong(Keyword::K_SCREENWIDTH);
-            AddLong(Keyword::K_SCREENHEIGHT);
-            AddLong(Keyword::K_FONTWIDTH);
-            AddLong(Keyword::K_FONTHEIGHT);
+            AddLong(Keyword::K__FONTWIDTH);
+            AddLong(Keyword::K__FONTHEIGHT);
             AddLong(Keyword::K__SCREENEXISTS);
             AddLong(Keyword::K__SCREENICON);
             AddLong(Keyword::K__DESKTOPWIDTH);
@@ -354,8 +346,7 @@ namespace QBC {
             AddLong(Keyword::K__CONSOLE);
             AddLong(Keyword::K__MOUSEX);
             AddLong(Keyword::K__MOUSEY);
-            AddLong(Keyword::K_COMMANDCOUNT);
-            AddLong(Keyword::K_HEIGHT);
+            AddLong(Keyword::K__COMMANDCOUNT);
             AddLong(Keyword::K__DEVICES);
             AddLong(Keyword::K__DEVICEINPUT);
             AddLong(Keyword::K__LASTAXIS);

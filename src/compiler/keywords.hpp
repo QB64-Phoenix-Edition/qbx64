@@ -401,7 +401,6 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K__DONTBLEND, "_DONTBLEND")                                                                                                     \
     X(TokenKind::KwExtBuiltin, K__DONTWAIT, "_DONTWAIT")                                                                                                       \
     X(TokenKind::KwExtBuiltin, K__DROPPEDFILE, "_DROPPEDFILE")                                                                                                 \
-    X(TokenKind::KwExtBuiltin, K__DROPPEDFILE_DOLLAR, "_DROPPEDFILE$")                                                                                         \
     X(TokenKind::KwExtBuiltin, K__EMBEDDED_DOLLAR, "_EMBEDDED$")                                                                                               \
     X(TokenKind::KwExtBuiltin, K__ENCODEURL_DOLLAR, "_ENCODEURL$")                                                                                             \
     X(TokenKind::KwExtBuiltin, K__ENVIRONCOUNT, "_ENVIRONCOUNT")                                                                                               \
@@ -608,51 +607,20 @@ namespace QBC {
 #define QBC_KEYWORD_EXTRA(X)                                                                                                                                   \
     X(K_B, "B")                                                                                                                                                \
     X(K_BF, "BF")                                                                                                                                              \
-    X(K_BIN, "BIN")                                                                                                                                            \
-    X(K_BIN_DOLLAR, "BIN$")                                                                                                                                    \
-    X(K_CHR, "CHR")                                                                                                                                            \
-    X(K_COMMAND, "COMMAND")                                                                                                                                    \
-    X(K_COMMANDCOUNT, "COMMANDCOUNT")                                                                                                                          \
-    X(K_CURDIR, "CURDIR")                                                                                                                                      \
     X(K_CURDIR_DOLLAR, "CURDIR$")                                                                                                                              \
     X(K_ELEMENTSIZE, "ELEMENTSIZE")                                                                                                                            \
     X(K_FALSE, "FALSE")                                                                                                                                        \
-    X(K_FONTHEIGHT, "FONTHEIGHT")                                                                                                                              \
-    X(K_FONTWIDTH, "FONTWIDTH")                                                                                                                                \
-    X(K_HEIGHT, "HEIGHT")                                                                                                                                      \
-    X(K_HEX, "HEX")                                                                                                                                            \
-    X(K_INP_DOLLAR, "INP$")                                                                                                                                    \
-    X(K_INSTR_DOLLAR, "INSTR$")                                                                                                                                \
-    X(K_LCASE, "LCASE")                                                                                                                                        \
-    X(K_LEFT, "LEFT")                                                                                                                                          \
-    X(K_MID, "MID")                                                                                                                                            \
     X(K_OFFSET, "OFFSET")                                                                                                                                      \
     X(K_PRESERVE, "PRESERVE")                                                                                                                                  \
     X(K_RETAIN, "RETAIN")                                                                                                                                      \
-    X(K_RIGHT, "RIGHT")                                                                                                                                        \
-    X(K_SCREENHEIGHT, "SCREENHEIGHT")                                                                                                                          \
-    X(K_SCREENWIDTH, "SCREENWIDTH")                                                                                                                            \
-    X(K_SCREENX, "SCREENX")                                                                                                                                    \
-    X(K_SCREENY, "SCREENY")                                                                                                                                    \
     X(K_SIZE, "SIZE")                                                                                                                                          \
-    X(K_SPACE, "SPACE")                                                                                                                                        \
-    X(K_STR, "STR")                                                                                                                                            \
-    X(K_TRIM, "TRIM")                                                                                                                                          \
-    X(K_TRIM_DOLLAR, "TRIM$")                                                                                                                                  \
     X(K_TRUE, "TRUE")                                                                                                                                          \
     X(K_UBYTE, "UBYTE")                                                                                                                                        \
-    X(K_UCASE, "UCASE")                                                                                                                                        \
     X(K__ERROR_DOLLAR, "_ERROR$")                                                                                                                              \
     X(K__ERRORFILE_DOLLAR, "_ERRORFILE$")                                                                                                                      \
     X(K__FALSE, "_FALSE")                                                                                                                                      \
-    X(K__FILES, "_FILES")                                                                                                                                      \
-    X(K__MESSAGEBOX_DOLLAR, "_MESSAGEBOX$")                                                                                                                    \
-    X(K__OS, "_OS")                                                                                                                                            \
-    X(K__READFILE, "_READFILE")                                                                                                                                \
     X(K__SHA1_DOLLAR, "_SHA1$")                                                                                                                                \
     X(K__SHA256_DOLLAR, "_SHA256$")                                                                                                                            \
-    X(K__STARTDIR, "_STARTDIR")                                                                                                                                \
-    X(K__TRIM, "_TRIM")                                                                                                                                        \
     X(K__TRUE, "_TRUE")
 
     // Named string constants for keywords, builtins, and extra identifiers.
@@ -668,7 +636,7 @@ namespace QBC {
     } // namespace Keyword
 
     // Lexer keyword table: string -> TokenKind. Generated from QBC_KEYWORD_LIST.
-    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 577> KeywordEntries = {
+    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 576> KeywordEntries = {
     // clang-format off
         #define QBC_KEYWORD_ENTRY(kind, ident, text) std::pair<std::string_view, TokenKind>{ text, kind },
         QBC_KEYWORD_LIST(QBC_KEYWORD_ENTRY)

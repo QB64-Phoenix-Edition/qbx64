@@ -4,6 +4,14 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Current focus
 
+- Scrubbed unsupported keyword/builtin aliases from `src/compiler/keywords.hpp`,
+  `src/compiler/builtins.hpp`, and `src/compiler/code_generator.hpp`.
+  Removed non-existent variants like `TRIM`, `TRIM$`, `_TRIM`, `BIN$`, `INSTR$`,
+  `INP$`, `_MESSAGEBOX$`, `_DROPPEDFILE$`, `_FILES`, `_STARTDIR`, `_READFILE`,
+  `_OS`, `COMMAND`, `CURDIR`, `HEIGHT`, `FONTWIDTH`, etc. The remaining names
+  match QB64-PE (e.g. `_TRIM$`, `_BIN$`, `_FILES$`, `_STARTDIR$`, `_READFILE$`,
+  `_OS$`, `COMMAND$`, `CURDIR$`, `_HEIGHT`, `_FONTWIDTH`).
+
 - Merged `keyword_constants.hpp` into `keywords.hpp`. All keyword/builtin/metacommand
   spellings and `TokenKind` mappings now live in a single X-macro table in
   `keywords.hpp`; `keyword_constants.hpp` and `scripts/generate_keyword_constants.py`
