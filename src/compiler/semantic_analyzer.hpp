@@ -1510,7 +1510,7 @@ namespace QBC {
             if (symbols.CurrentScope() != symbols.RootScope()) {
                 sink.Error("DEF FN must be defined at module level", fn.location);
             }
-            if (fnNameUpper.size() < 2 || fnNameUpper.substr(0, 2) != "FN") {
+            if (fnNameUpper.size() < 2 || fnNameUpper.substr(0, 2) != Keyword::K_FN) {
                 sink.Error("DEF FN function name must begin with 'FN'", fn.location);
             }
             if (fn.returnType.kind == TypeRef::Kind::Unknown) {
@@ -2253,7 +2253,7 @@ namespace QBC {
         }
 
         std::string varUpper = QBX::String::ToUpper(var.name);
-        if (varUpper.size() >= 2 && varUpper.substr(0, 2) == "FN") {
+        if (varUpper.size() >= 2 && varUpper.substr(0, 2) == Keyword::K_FN) {
             sink.Error("Function not defined: " + var.name, var.location);
             var.type = ResolveDefaultType(var.name);
             return;
@@ -2562,7 +2562,7 @@ namespace QBC {
             return;
         }
 
-        if (upper.size() >= 2 && upper.substr(0, 2) == "FN") {
+        if (upper.size() >= 2 && upper.substr(0, 2) == Keyword::K_FN) {
             sink.Error("Function not defined: " + call.name, call.location);
             call.type = ResolveDefaultType(call.name);
             return;
@@ -2823,10 +2823,10 @@ namespace QBC {
         // Handle _MEM type member access: .SIZE, .ELEMENTSIZE, .OFFSET, .TYPE
         if (objectType->kind == TypeRef::Kind::Mem) {
             std::string upper = QBX::String::ToUpper(mem.member);
-            if (upper == "SIZE" || upper == "ELEMENTSIZE") {
-                mem.member = (upper == "SIZE") ? "size" : "elementsize";
+            if (upper == Keyword::K_SIZE || upper == Keyword::K_ELEMENTSIZE) {
+                mem.member = (upper == Keyword::K_SIZE) ? "size" : "elementsize";
                 mem.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Integer64);
-            } else if (upper == "OFFSET") {
+            } else if (upper == Keyword::K_OFFSET) {
                 mem.member = "offset";
                 mem.type = BuiltinType::MakeBuiltin(TypeRef::Kind::UnsignedInteger64);
             } else if (upper == KeywordName(TokenKind::KwType)) {
@@ -2963,7 +2963,7 @@ namespace QBC {
         }
         if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
             std::string upperName = QBX::String::ToUpper(var->name);
-            if (upperName == "_PI") {
+            if (upperName == Keyword::K__PI) {
                 out = ConstValue{};
                 out.isFloat = true;
                 out.floatValue = QBX::Math::Pi<double>();
@@ -3191,14 +3191,14 @@ namespace QBC {
             if (builtinId == BuiltinId::Ceil && needArgs(1))
                 return makeFloat(QBX::Math::Ceil(static_cast<double>(asFloat(args[0]))));
 
-            if (upper == "CHR$" && needArgs(1)) {
+            if (upper == Keyword::K_CHR_DOLLAR && needArgs(1)) {
                 return makeString(QBX::Const::String::Chr(static_cast<int32_t>(asInt(args[0]))));
             }
-            if (upper == "ASC" && needArgs(1) && args[0].isString && !args[0].stringValue.empty()) {
+            if (upper == Keyword::K_ASC && needArgs(1) && args[0].isString && !args[0].stringValue.empty()) {
                 return makeInt(QBX::Const::String::Asc(args[0].stringValue, 1));
             }
 
-            if (upper == "_RGB32") {
+            if (upper == Keyword::K__RGB32) {
                 int64_t r = 0;
                 int64_t g = 0;
                 int64_t b = 0;
@@ -3222,14 +3222,14 @@ namespace QBC {
                 }
                 return makeInt(QBX::Const::Graphics::RGB(static_cast<int32_t>(r), static_cast<int32_t>(g), static_cast<int32_t>(b), static_cast<int32_t>(a)));
             }
-            if (upper == "_RGBA32" && needArgs(4)) {
+            if (upper == Keyword::K__RGBA32 && needArgs(4)) {
                 int64_t r = asInt(args[0]) & 0xFF;
                 int64_t g = asInt(args[1]) & 0xFF;
                 int64_t b = asInt(args[2]) & 0xFF;
                 int64_t a = asInt(args[3]) & 0xFF;
                 return makeInt(QBX::Const::Graphics::RGB(static_cast<int32_t>(r), static_cast<int32_t>(g), static_cast<int32_t>(b), static_cast<int32_t>(a)));
             }
-            if (upper == "_RGB") {
+            if (upper == Keyword::K__RGB) {
                 if (needArgs(3)) {
                     int64_t r = asInt(args[0]) & 0xFF;
                     int64_t g = asInt(args[1]) & 0xFF;
@@ -3242,7 +3242,7 @@ namespace QBC {
                     return makeInt(0);
                 }
             }
-            if (upper == "_RGBA") {
+            if (upper == Keyword::K__RGBA) {
                 if (needArgs(4)) {
                     int64_t r = asInt(args[0]) & 0xFF;
                     int64_t g = asInt(args[1]) & 0xFF;
@@ -3256,21 +3256,21 @@ namespace QBC {
                     return makeInt(0);
                 }
             }
-            if (upper == "_RED32" && needArgs(1))
+            if (upper == Keyword::K__RED32 && needArgs(1))
                 return makeInt(QBX::Const::Graphics::Red(static_cast<uint32_t>(asInt(args[0]))));
-            if (upper == "_GREEN32" && needArgs(1))
+            if (upper == Keyword::K__GREEN32 && needArgs(1))
                 return makeInt(QBX::Const::Graphics::Green(static_cast<uint32_t>(asInt(args[0]))));
-            if (upper == "_BLUE32" && needArgs(1))
+            if (upper == Keyword::K__BLUE32 && needArgs(1))
                 return makeInt(QBX::Const::Graphics::Blue(static_cast<uint32_t>(asInt(args[0]))));
-            if (upper == "_ALPHA32" && needArgs(1))
+            if (upper == Keyword::K__ALPHA32 && needArgs(1))
                 return makeInt(QBX::Const::Graphics::Alpha(static_cast<uint32_t>(asInt(args[0]))));
-            if (upper == "_RED" && needArgs(2))
+            if (upper == Keyword::K__RED && needArgs(2))
                 return makeInt(QBX::Const::Graphics::Red(static_cast<int32_t>(asInt(args[0])), static_cast<int32_t>(asInt(args[1]))));
-            if (upper == "_GREEN" && needArgs(2))
+            if (upper == Keyword::K__GREEN && needArgs(2))
                 return makeInt(QBX::Const::Graphics::Green(static_cast<int32_t>(asInt(args[0])), static_cast<int32_t>(asInt(args[1]))));
-            if (upper == "_BLUE" && needArgs(2))
+            if (upper == Keyword::K__BLUE && needArgs(2))
                 return makeInt(QBX::Const::Graphics::Blue(static_cast<int32_t>(asInt(args[0])), static_cast<int32_t>(asInt(args[1]))));
-            if (upper == "_ALPHA" && needArgs(2))
+            if (upper == Keyword::K__ALPHA && needArgs(2))
                 return makeInt(QBX::Const::Graphics::Alpha(static_cast<int32_t>(asInt(args[0])), static_cast<int32_t>(asInt(args[1]))));
 
             return false;

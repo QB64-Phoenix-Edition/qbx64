@@ -8,6 +8,7 @@
 // comparisons, and parentheses.
 
 #include "diagnostics.hpp"
+#include "keywords.hpp"
 #include "util.hpp"
 #include <cmath>
 #include <cstdint>
@@ -248,19 +249,19 @@ namespace QBC {
                         ++i;
                     }
                     std::string word = QBX::String::ToUpper(expr.substr(start, i - start));
-                    if (word == "AND") {
+                    if (word == Keyword::K_AND) {
                         tokens.push_back(MakeToken(TokenKind::And));
-                    } else if (word == "OR") {
+                    } else if (word == Keyword::K_OR) {
                         tokens.push_back(MakeToken(TokenKind::Or));
-                    } else if (word == "XOR") {
+                    } else if (word == Keyword::K_XOR) {
                         tokens.push_back(MakeToken(TokenKind::Xor));
-                    } else if (word == "NOT") {
+                    } else if (word == Keyword::K_NOT) {
                         tokens.push_back(MakeToken(TokenKind::Not));
-                    } else if (word == "MOD") {
+                    } else if (word == Keyword::K_MOD) {
                         tokens.push_back(MakeToken(TokenKind::Mod));
-                    } else if (word == "TRUE") {
+                    } else if (word == Keyword::K_TRUE) {
                         tokens.push_back(MakeInt(-1));
-                    } else if (word == "FALSE") {
+                    } else if (word == Keyword::K_FALSE) {
                         tokens.push_back(MakeInt(0));
                     } else {
                         int32_t parsed = 0;

@@ -1005,3 +1005,5 @@ namespace QBC {
     }
 
 } // namespace QBC
+
+#include "keyword_constants.hpp"
