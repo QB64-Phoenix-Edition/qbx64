@@ -63,6 +63,7 @@ namespace QBC {
         KwAnd,
         KwAny,
         KwAs,
+        KwBase,
         KwBeep,
         KwByRef,
         KwByVal,
@@ -111,7 +112,6 @@ namespace QBC {
         KwKill,
         KwLet,
         KwLine,
-        KwLocal,
         KwLocate,
         KwLock,
         KwLong,
@@ -214,8 +214,23 @@ namespace QBC {
         KwExtAligned,     // _ALIGNED (TYPE modifier)
         KwExtPacked,      // _PACKED (TYPE modifier)
         KwAssert,         // _ASSERT
-        KwExtBuiltin,     // catch-all for known QBX64 builtin function/variable names
-        KwExtReserved,    // placeholder for reserved words that are not user identifiers
+
+        // Dedicated statement-level keywords (no longer fall through KwExtBuiltin).
+        KwClip,        // _CLIP
+        KwCustomType,  // CUSTOMTYPE
+        KwDontWait,    // _DONTWAIT
+        KwDynamic,     // DYNAMIC
+        KwHide,        // _HIDE
+        KwLastHandler, // _LASTHANDLER
+        KwLibrary,     // LIBRARY
+        KwLocal,       // _LOCAL
+        KwNewHandler,  // _NEWHANDLER
+        KwPreserve,    // PRESERVE
+        KwRetain,      // RETAIN / _RETAIN
+        KwSeg,         // SEG
+
+        KwExtBuiltin,  // catch-all for known QBX64 builtin function/variable names
+        KwExtReserved, // placeholder for reserved words that are not user identifiers
 
         // ── Metacommand tokens (preprocessor directives) ──────────────────────
         MetaIf,            // $IF
@@ -327,6 +342,8 @@ namespace QBC {
             return "KwAny";
         case TokenKind::KwAs:
             return "KwAs";
+        case TokenKind::KwBase:
+            return "KwBase";
         case TokenKind::KwBeep:
             return "KwBeep";
         case TokenKind::KwByRef:
@@ -423,8 +440,6 @@ namespace QBC {
             return "KwLet";
         case TokenKind::KwLine:
             return "KwLine";
-        case TokenKind::KwLocal:
-            return "KwLocal";
         case TokenKind::KwLocate:
             return "KwLocate";
         case TokenKind::KwLock:
@@ -625,6 +640,30 @@ namespace QBC {
             return "KwExtPacked";
         case TokenKind::KwAssert:
             return "KwAssert";
+        case TokenKind::KwClip:
+            return "KwClip";
+        case TokenKind::KwCustomType:
+            return "KwCustomType";
+        case TokenKind::KwDontWait:
+            return "KwDontWait";
+        case TokenKind::KwDynamic:
+            return "KwDynamic";
+        case TokenKind::KwHide:
+            return "KwHide";
+        case TokenKind::KwLastHandler:
+            return "KwLastHandler";
+        case TokenKind::KwLibrary:
+            return "KwLibrary";
+        case TokenKind::KwLocal:
+            return "KwLocal";
+        case TokenKind::KwNewHandler:
+            return "KwNewHandler";
+        case TokenKind::KwPreserve:
+            return "KwPreserve";
+        case TokenKind::KwRetain:
+            return "KwRetain";
+        case TokenKind::KwSeg:
+            return "KwSeg";
         case TokenKind::KwExtBuiltin:
             return "KwExtBuiltin";
         case TokenKind::KwExtReserved:

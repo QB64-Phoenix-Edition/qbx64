@@ -696,18 +696,11 @@ namespace QBC {
         }
 
         if (isRedim) {
-            if (Match(TokenKind::KwExtPreserve)) {
+            if (Match(TokenKind::KwPreserve) || Match(TokenKind::KwExtPreserve)) {
                 stmt->isPreserve = true;
-            } else if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent) || Check(TokenKind::KwExtBuiltin)) {
-                std::string upper = QBX::String::ToUpper(Peek().text);
-                if (upper == KeywordName(TokenKind::KwExtPreserve) || upper == Keyword::K_PRESERVE) {
-                    Advance();
-                    stmt->isPreserve = true;
-                } else if (upper == Keyword::K__RETAIN || upper == Keyword::K_RETAIN) {
-                    Advance();
-                    stmt->isPreserve = true;
-                    stmt->isRetain = true;
-                }
+            } else if (Match(TokenKind::KwRetain)) {
+                stmt->isPreserve = true;
+                stmt->isRetain = true;
             }
         }
 
@@ -745,16 +738,7 @@ namespace QBC {
     inline StmtPtr Parser::ParseOption() {
         Token start = Advance();
 
-        bool isBase = false;
-        if (Check(TokenKind::KwExtBuiltin) || Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
-            std::string setting = QBX::String::ToUpper(Advance().text);
-            isBase = (setting == Keyword::K_BASE);
-        } else {
-            sink.Error("expected OPTION setting", Peek().location);
-            return nullptr;
-        }
-
-        if (!isBase) {
+        if (!Match(TokenKind::KwBase)) {
             sink.Error("only OPTION BASE is currently supported", start.location);
             return nullptr;
         }
@@ -1298,19 +1282,14 @@ namespace QBC {
     inline StmtPtr Parser::ParseDef() {
         Advance(); // consume DEF
 
-        Token next = Peek();
-        if (next.kind == TokenKind::KwExtBuiltin) {
-            std::string upper = QBX::String::ToUpper(next.text);
-            if (upper == Keyword::K_SEG) {
-                return ParseDefSeg();
-            }
+        if (Match(TokenKind::KwSeg)) {
+            return ParseDefSeg();
         }
 
         return ParseDefFn();
     }
 
     inline StmtPtr Parser::ParseDefSeg() {
-        Advance(); // consume SEG
         if (Match(TokenKind::Eq)) {
             // Optional segment address; ignored in flat-memory environments.
             ExprPtr addr = ParseExpr();
@@ -1395,12 +1374,6 @@ namespace QBC {
 
     inline StmtPtr Parser::ParseDeclare() {
         Token start = Advance();
-        auto isIdentText = [&](std::string_view expectedUpper) -> bool {
-            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtBuiltin))
-                return false;
-            std::string upper = QBX::String::ToUpper(Peek().text);
-            return upper == expectedUpper;
-        };
 
         auto parseOneDeclareProc = [&](bool isSub, const std::string &libraryName, bool isStaticLib = false, bool isDynamicLib = false,
                                        bool isCustomTypeLib = false, bool isLibraryBlock = false) -> StmtPtr {
@@ -1438,8 +1411,7 @@ namespace QBC {
                     continue;
                 }
 
-                if (isIdentText(Keyword::K_LIBRARY)) {
-                    Advance();
+                if (Match(TokenKind::KwLibrary)) {
                     Token libTok = Expect(TokenKind::StringLiteral, "expected string literal after LIBRARY");
                     proc->lib = libTok.text;
                     continue;
@@ -1470,24 +1442,20 @@ namespace QBC {
         bool staticLib = false;
         bool dynamicLib = false;
         bool customTypeLib = false;
-        if (Check(TokenKind::KwStatic) || isIdentText(Keyword::K_DYNAMIC) || isIdentText(Keyword::K_CUSTOMTYPE) || isIdentText(Keyword::K_LIBRARY)) {
-            if (Check(TokenKind::KwStatic)) {
+        if (Check(TokenKind::KwStatic) || Check(TokenKind::KwDynamic) || Check(TokenKind::KwCustomType) || Check(TokenKind::KwLibrary)) {
+            if (Match(TokenKind::KwStatic)) {
                 staticLib = true;
-                Advance();
-            } else if (isIdentText(Keyword::K_DYNAMIC)) {
+            } else if (Match(TokenKind::KwDynamic)) {
                 dynamicLib = true;
-                Advance();
-            } else if (isIdentText(Keyword::K_CUSTOMTYPE)) {
+            } else if (Match(TokenKind::KwCustomType)) {
                 dynamicLib = true;
                 customTypeLib = true;
-                Advance();
             }
 
-            if (!isIdentText(Keyword::K_LIBRARY)) {
+            if (!Match(TokenKind::KwLibrary)) {
                 sink.Error("expected LIBRARY after DECLARE", Peek().location);
                 return nullptr;
             }
-            Advance();
 
             std::string libraryName;
             if (Check(TokenKind::StringLiteral)) {
@@ -2097,21 +2065,14 @@ namespace QBC {
     inline StmtPtr Parser::ParseOn() {
         Token start = Advance(); // consume ON
 
-        auto isExtTokenText = [this](std::string_view expectedUpper) -> bool {
-            return Check(TokenKind::KwExtBuiltin) && QBX::String::ToUpper(Peek().text) == expectedUpper;
-        };
-
         // ON _LOCAL ERROR ... — QBX64 extension (PDS 7.1 compatibility).
         // _LOCAL scopes the handler to the current procedure and allows the label to be
         // inside the same SUB/FUNCTION. The handler is automatically restored on procedure exit.
         // Use 2-token lookahead so that a variable named _LOCAL in ON expr GOTO is not misidentified.
         bool consumedLocal = false;
-        if (isExtTokenText(Keyword::K__LOCAL)) {
-            Token ahead = Peek2();
-            if (ahead.kind == TokenKind::KwError) {
-                Advance(); // consume _LOCAL
-                consumedLocal = true;
-            }
+        if (Check(TokenKind::KwLocal) && Peek2().kind == TokenKind::KwError) {
+            Match(TokenKind::KwLocal); // consume _LOCAL
+            consumedLocal = true;
         }
 
         // ON ERROR ... (and ON LOCAL ERROR ...)
@@ -2127,26 +2088,20 @@ namespace QBC {
                     return stmt;
                 }
 
-                if (Check(TokenKind::KwExtBuiltin)) {
-                    std::string headUpper = QBX::String::ToUpper(Peek().text);
+                if (Match(TokenKind::KwLastHandler)) {
+                    stmt->mode = OnErrorStmt::Mode::LastHandler;
+                    return stmt;
+                }
 
-                    if (headUpper == Keyword::K__LASTHANDLER) {
-                        Advance();
-                        stmt->mode = OnErrorStmt::Mode::LastHandler;
+                if (Match(TokenKind::KwNewHandler)) {
+                    stmt->mode = OnErrorStmt::Mode::NewHandler;
+                    if (Check(TokenKind::IntegerLiteral) || Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent) || Peek().IsExt()) {
+                        Token labelTok = Advance();
+                        stmt->label = (labelTok.kind == TokenKind::IntegerLiteral) ? labelTok.text : ParseDottedName(labelTok);
                         return stmt;
                     }
-
-                    if (headUpper == Keyword::K__NEWHANDLER) {
-                        Advance();
-                        stmt->mode = OnErrorStmt::Mode::NewHandler;
-                        if (Check(TokenKind::IntegerLiteral) || Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent) || Peek().IsExt()) {
-                            Token labelTok = Advance();
-                            stmt->label = (labelTok.kind == TokenKind::IntegerLiteral) ? labelTok.text : ParseDottedName(labelTok);
-                            return stmt;
-                        }
-                        sink.Error("expected label or line number after ON ERROR GOTO _NEWHANDLER", Peek().location);
-                        return stmt;
-                    }
+                    sink.Error("expected label or line number after ON ERROR GOTO _NEWHANDLER", Peek().location);
+                    return stmt;
                 }
 
                 if (Check(TokenKind::IntegerLiteral) || Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
@@ -2670,9 +2625,8 @@ namespace QBC {
 
             if (!isGet && Match(TokenKind::Comma)) {
                 if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
-                    if (Check(TokenKind::KwExtBuiltin) && QBX::String::ToUpper(Peek().text) == Keyword::K__CLIP) {
+                    if (Match(TokenKind::KwClip)) {
                         stmt->clip = true;
-                        Advance();
                     }
 
                     if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Comma)) {
@@ -3103,14 +3057,11 @@ namespace QBC {
         stmt->builtinId = start.builtinId;
 
         // Optional modifiers: _DONTWAIT and _HIDE may appear in either order.
-        while (Check(TokenKind::KwExtBuiltin) || Check(TokenKind::Identifier)) {
-            std::string upper = QBX::String::ToUpper(Peek().text);
-            if (upper == Keyword::K__DONTWAIT) {
+        while (true) {
+            if (Match(TokenKind::KwDontWait)) {
                 stmt->flags |= 0x01;
-                Advance();
-            } else if (upper == Keyword::K__HIDE) {
+            } else if (Match(TokenKind::KwHide)) {
                 stmt->flags |= 0x02;
-                Advance();
             } else {
                 break;
             }
