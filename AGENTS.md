@@ -117,7 +117,7 @@ Core subsystems:
 | --------- | ---------------- |
 | `qbx.hpp` / `qbx.cpp` | Core globals, `_MEM` block type, `DataStore` for `DATA`/`READ`/`RESTORE`, and the process `main()` that spawns `qbx_main` on a child thread. |
 | `qbx_mainloop.*` | Main-thread command queue and `RunOnMainThread()` dispatcher; Raylib window/graphics calls are routed through this. |
-| `qbx_input_state.*` | `QBX::InputState` polled input and `QBX::Input` wrappers (`MouseX`, `KeyHit`, `Inkey`, etc.). |
+| `qbx_input_state.*` | `QBX::InputState` polled input and `QBX::Input` wrappers (`MouseX`, `KeyHit`, `Inkey`, `_DEVICES`, `_DEVICEINPUT`, `_AXIS`, `_BUTTON`, etc.). |
 | `qbx_graphics.*` / per-method files | Raylib graphics: `SCREEN`, `CLS`, `PSET`, `LINE`, `CIRCLE`, `_DISPLAY`, `_NEWIMAGE`, etc. |
 | `qbx_math.hpp` | `QBX::Math` builtins (`Sin`, `Cos`, `Sqrt`, `Abs`, `Sgn`, `Int`, `CInt`, `CLng`, etc.). |
 | `qbx_string.*` / `qbx_format.hpp` | `QBX::DString`, `QBX::String` (`Space`, `Chr`, `Asc`, `Compare`), `QBX::Format` (`PrintUsing*`). |

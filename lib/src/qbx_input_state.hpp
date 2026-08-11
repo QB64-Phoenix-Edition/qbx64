@@ -41,6 +41,26 @@ namespace QBX {
         // Returns the next Unicode code point from the character queue, or 0 if empty.
         static int32_t CharPressed();
 
+        // Controller / device input family.
+        static int32_t Devices();
+        static DString DeviceName(int32_t device);
+        static int32_t LastAxis(int32_t device);
+        static int32_t LastButton(int32_t device);
+        static int32_t LastWheel(int32_t device);
+
+        // With no argument: returns the next active device number, or 0 if none.
+        // With a device number: returns -1 if that device is currently active, 0 otherwise.
+        // Both forms set the current device used by the _AXIS / _BUTTON / _WHEEL reads.
+        static int32_t DeviceInput();
+        static int32_t DeviceInput(int32_t device);
+
+        // Read controls from the current device selected by _DEVICEINPUT.
+        // _AXIS returns a SINGLE value from -1 to 1, 0 being centered.
+        static float Axis(int32_t axis);
+        static int32_t Button(int32_t button);
+        static int32_t ButtonChange(int32_t button);
+        static int32_t Wheel(int32_t wheel);
+
       private:
         static std::mutex s_mutex;
 
@@ -69,6 +89,18 @@ namespace QBX {
         int32_t Resize();
         int64_t ResizeWidth();
         int64_t ResizeHeight();
+
+        int32_t Devices();
+        DString DeviceName(int32_t device);
+        int32_t LastAxis(int32_t device);
+        int32_t LastButton(int32_t device);
+        int32_t LastWheel(int32_t device);
+        int32_t DeviceInput();
+        int32_t DeviceInput(int32_t device);
+        float Axis(int32_t axis);
+        int32_t Button(int32_t button);
+        int32_t ButtonChange(int32_t button);
+        int32_t Wheel(int32_t wheel);
 
     } // namespace Input
 

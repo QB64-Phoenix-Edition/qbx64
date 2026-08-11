@@ -4,6 +4,7 @@
 #include "../external/raylib/include/raylib.h"
 
 #include <algorithm>
+#include <string>
 
 namespace QBX {
 
@@ -15,6 +16,14 @@ namespace QBX {
             int64_t wheel = 0;
             std::array<int32_t, 3> buttons{};
         };
+
+        constexpr std::size_t MaxGamepads = 4;
+        constexpr std::size_t MaxGamepadButtons = 32;
+        constexpr std::size_t MaxGamepadAxes = 8;
+        constexpr std::size_t KeyCount = 512;
+        constexpr std::size_t MouseButtonCount = 3;
+        constexpr std::size_t MouseWheelCount = 3;
+        constexpr float AxisDeadzone = 0.01f;
 
     } // namespace
 
@@ -33,35 +42,96 @@ namespace QBX {
     int64_t s_resizeWidth = 0;
     int64_t s_resizeHeight = 0;
 
+    // Extended device state.
+    namespace {
+
+        std::array<bool, KeyCount> s_prevKeys{};
+        std::array<int32_t, KeyCount> s_keyChanges{};
+
+        std::array<int32_t, MouseButtonCount> s_prevMouseButtons{};
+        std::array<int32_t, MouseButtonCount> s_mouseButtonChanges{};
+
+        std::array<std::array<bool, MaxGamepadButtons>, MaxGamepads> s_gamepadButtons{};
+        std::array<std::array<bool, MaxGamepadButtons>, MaxGamepads> s_gamepadPrevButtons{};
+        std::array<std::array<int32_t, MaxGamepadButtons>, MaxGamepads> s_gamepadButtonChanges{};
+        std::array<std::array<float, MaxGamepadAxes>, MaxGamepads> s_gamepadAxes{};
+        std::array<std::array<float, MaxGamepadAxes>, MaxGamepads> s_gamepadPrevAxes{};
+
+        std::array<bool, 2 + MaxGamepads + 1> s_deviceActive{};
+        int32_t s_currentDevice = 0;
+
+        int32_t CountGamepads() {
+            int32_t count = 0;
+            for (std::size_t i = 0; i < MaxGamepads; ++i) {
+                if (IsGamepadAvailable(static_cast<int>(i))) {
+                    ++count;
+                }
+            }
+            return count;
+        }
+
+        int32_t GamepadIndexForDevice(int32_t device) {
+            if (device < 3) {
+                return -1;
+            }
+            const int32_t target = device - 3;
+            int32_t seen = 0;
+            for (std::size_t i = 0; i < MaxGamepads; ++i) {
+                if (IsGamepadAvailable(static_cast<int>(i))) {
+                    if (seen == target) {
+                        return static_cast<int32_t>(i);
+                    }
+                    ++seen;
+                }
+            }
+            return -1;
+        }
+
+        int32_t DeviceNumberForGamepad(int32_t gamepad) {
+            if (gamepad < 0 || static_cast<std::size_t>(gamepad) >= MaxGamepads || !IsGamepadAvailable(gamepad)) {
+                return 0;
+            }
+            int32_t device = 3;
+            for (int32_t i = 0; i < gamepad; ++i) {
+                if (IsGamepadAvailable(i)) {
+                    ++device;
+                }
+            }
+            return device;
+        }
+
+        int32_t TotalDevices() {
+            return 2 + CountGamepads();
+        }
+
+        int32_t GamepadButtonCount(int32_t gamepad) {
+            (void)gamepad;
+            return GAMEPAD_BUTTON_RIGHT_THUMB + 1;
+        }
+
+        float NormalizedMouseAxis(int64_t pixel, int64_t size) {
+            if (size <= 0) {
+                return 0.0f;
+            }
+            const float center = static_cast<float>(size) * 0.5f;
+            return (static_cast<float>(pixel) - center) / center;
+        }
+
+    } // namespace
+
     void InputState::Poll() {
         std::lock_guard<std::mutex> lock(s_mutex);
 
-        Vector2 mouse = GetMousePosition();
-        const int64_t mouseX = static_cast<int64_t>(mouse.x);
-        const int64_t mouseY = static_cast<int64_t>(mouse.y);
-        const int64_t wheel = static_cast<int64_t>(GetMouseWheelMove());
-        std::array<int32_t, 3> buttons = {
-            IsMouseButtonDown(MOUSE_BUTTON_LEFT) ? -1 : 0,
-            IsMouseButtonDown(MOUSE_BUTTON_RIGHT) ? -1 : 0,
-            IsMouseButtonDown(MOUSE_BUTTON_MIDDLE) ? -1 : 0,
-        };
-
-        if (mouseX != s_lastMouseState.x || mouseY != s_lastMouseState.y || wheel != 0 || buttons != s_lastMouseState.buttons) {
-            MouseEvent ev;
-            ev.x = mouseX;
-            ev.y = mouseY;
-            ev.wheel = wheel;
-            ev.buttons = buttons;
-            if (s_mouseEvents.size() < 256) {
-                s_mouseEvents.push(ev);
+        // Keyboard state and change detection.
+        for (std::size_t i = 0; i < s_keys.size(); ++i) {
+            s_prevKeys[i] = s_keys[i];
+            s_keys[i] = IsKeyDown(static_cast<int>(i)) != 0;
+            if (s_keys[i] != s_prevKeys[i]) {
+                s_keyChanges[i] = s_keys[i] ? -1 : 1;
+                s_deviceActive[1] = true;
+            } else if (s_keyChanges[i] == 0) {
+                // leave already-read changes alone so _BUTTONCHANGE can consume them
             }
-            s_lastMouseState = ev;
-        }
-
-        if (IsWindowResized()) {
-            s_resizePending = true;
-            s_resizeWidth = static_cast<int64_t>(GetScreenWidth());
-            s_resizeHeight = static_cast<int64_t>(GetScreenHeight());
         }
 
         int32_t key;
@@ -78,8 +148,84 @@ namespace QBX {
             }
         }
 
-        for (std::size_t i = 0; i < s_keys.size(); ++i) {
-            s_keys[i] = IsKeyDown(static_cast<int>(i)) != 0;
+        // Mouse state and change detection.
+        Vector2 mouse = GetMousePosition();
+        const int64_t mouseX = static_cast<int64_t>(mouse.x);
+        const int64_t mouseY = static_cast<int64_t>(mouse.y);
+        const int64_t wheel = static_cast<int64_t>(GetMouseWheelMove());
+        std::array<int32_t, 3> buttons = {
+            IsMouseButtonDown(MOUSE_BUTTON_LEFT) ? -1 : 0,
+            IsMouseButtonDown(MOUSE_BUTTON_RIGHT) ? -1 : 0,
+            IsMouseButtonDown(MOUSE_BUTTON_MIDDLE) ? -1 : 0,
+        };
+
+        for (std::size_t i = 0; i < buttons.size(); ++i) {
+            if (buttons[i] != s_prevMouseButtons[i]) {
+                s_mouseButtonChanges[i] = buttons[i] ? -1 : 1;
+                s_deviceActive[2] = true;
+            }
+            s_prevMouseButtons[i] = buttons[i];
+        }
+
+        if (mouseX != s_lastMouseState.x || mouseY != s_lastMouseState.y || wheel != 0 || buttons != s_lastMouseState.buttons) {
+            MouseEvent ev;
+            ev.x = mouseX;
+            ev.y = mouseY;
+            ev.wheel = wheel;
+            ev.buttons = buttons;
+            if (s_mouseEvents.size() < 256) {
+                s_mouseEvents.push(ev);
+            }
+            s_lastMouseState = ev;
+            s_deviceActive[2] = true;
+        }
+
+        s_mouseX = mouseX;
+        s_mouseY = mouseY;
+        s_mouseWheel = wheel;
+        s_mouseButtons = buttons;
+
+        if (IsWindowResized()) {
+            s_resizePending = true;
+            s_resizeWidth = static_cast<int64_t>(GetScreenWidth());
+            s_resizeHeight = static_cast<int64_t>(GetScreenHeight());
+        }
+
+        // Gamepad state and change detection.
+        for (std::size_t g = 0; g < MaxGamepads; ++g) {
+            const int gamepad = static_cast<int>(g);
+            if (!IsGamepadAvailable(gamepad)) {
+                continue;
+            }
+
+            const int buttonCount = std::min(GamepadButtonCount(gamepad), static_cast<int>(MaxGamepadButtons));
+            for (int b = 0; b < buttonCount; ++b) {
+                s_gamepadPrevButtons[g][b] = s_gamepadButtons[g][b];
+                s_gamepadButtons[g][b] = IsGamepadButtonDown(gamepad, b) != 0;
+                if (s_gamepadButtons[g][b] != s_gamepadPrevButtons[g][b]) {
+                    s_gamepadButtonChanges[g][b] = s_gamepadButtons[g][b] ? -1 : 1;
+                    const int32_t device = DeviceNumberForGamepad(static_cast<int32_t>(g));
+                    if (device > 0 && static_cast<std::size_t>(device) < s_deviceActive.size()) {
+                        s_deviceActive[static_cast<std::size_t>(device)] = true;
+                    }
+                }
+            }
+
+            const int axisCount = std::min(GetGamepadAxisCount(gamepad), static_cast<int>(MaxGamepadAxes));
+            bool axisChanged = false;
+            for (int a = 0; a < axisCount; ++a) {
+                s_gamepadPrevAxes[g][a] = s_gamepadAxes[g][a];
+                s_gamepadAxes[g][a] = GetGamepadAxisMovement(gamepad, a);
+                if (std::abs(s_gamepadAxes[g][a] - s_gamepadPrevAxes[g][a]) > AxisDeadzone) {
+                    axisChanged = true;
+                }
+            }
+            if (axisChanged) {
+                const int32_t device = DeviceNumberForGamepad(static_cast<int32_t>(g));
+                if (device > 0 && static_cast<std::size_t>(device) < s_deviceActive.size()) {
+                    s_deviceActive[static_cast<std::size_t>(device)] = true;
+                }
+            }
         }
     }
 
@@ -167,6 +313,215 @@ namespace QBX {
         return ch;
     }
 
+    int32_t InputState::Devices() {
+        return TotalDevices();
+    }
+
+    DString InputState::DeviceName(int32_t device) {
+        if (device < 1 || device > TotalDevices()) {
+            return DString("");
+        }
+        if (device == 1) {
+            return DString("[KEYBOARD][BUTTON]");
+        }
+        if (device == 2) {
+            return DString("[MOUSE][BUTTON][AXIS][WHEEL]");
+        }
+        const int32_t gamepad = GamepadIndexForDevice(device);
+        if (gamepad < 0) {
+            return DString("");
+        }
+        const char *name = GetGamepadName(gamepad);
+        std::string result = "[CONTROLLER]";
+        if (name && name[0] != '\0') {
+            result += "[[NAME]";
+            result += name;
+            result += "]";
+        }
+        result += "[BUTTON]";
+        if (GetGamepadAxisCount(gamepad) > 0) {
+            result += "[AXIS]";
+        }
+        return DString(result);
+    }
+
+    int32_t InputState::LastAxis(int32_t device) {
+        if (device < 1 || device > TotalDevices()) {
+            return 0;
+        }
+        if (device == 2) {
+            return 2;
+        }
+        const int32_t gamepad = GamepadIndexForDevice(device);
+        if (gamepad < 0) {
+            return 0;
+        }
+        return GetGamepadAxisCount(gamepad);
+    }
+
+    int32_t InputState::LastButton(int32_t device) {
+        if (device < 1 || device > TotalDevices()) {
+            return 0;
+        }
+        if (device == 1) {
+            return static_cast<int32_t>(KeyCount);
+        }
+        if (device == 2) {
+            return static_cast<int32_t>(MouseButtonCount);
+        }
+        const int32_t gamepad = GamepadIndexForDevice(device);
+        if (gamepad < 0) {
+            return 0;
+        }
+        return GamepadButtonCount(gamepad);
+    }
+
+    int32_t InputState::LastWheel(int32_t device) {
+        if (device < 1 || device > TotalDevices()) {
+            return 0;
+        }
+        if (device == 2) {
+            return static_cast<int32_t>(MouseWheelCount);
+        }
+        return 0;
+    }
+
+    int32_t InputState::DeviceInput() {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        const int32_t total = TotalDevices();
+        for (int32_t device = 1; device <= total; ++device) {
+            if (static_cast<std::size_t>(device) < s_deviceActive.size() && s_deviceActive[static_cast<std::size_t>(device)]) {
+                s_deviceActive[static_cast<std::size_t>(device)] = false;
+                s_currentDevice = device;
+                return device;
+            }
+        }
+        s_currentDevice = 0;
+        return 0;
+    }
+
+    int32_t InputState::DeviceInput(int32_t device) {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        if (device < 1 || device > TotalDevices()) {
+            return 0;
+        }
+        s_currentDevice = device;
+        if (static_cast<std::size_t>(device) < s_deviceActive.size() && s_deviceActive[static_cast<std::size_t>(device)]) {
+            s_deviceActive[static_cast<std::size_t>(device)] = false;
+            return -1;
+        }
+        return 0;
+    }
+
+    float InputState::Axis(int32_t axis) {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        if (axis < 1) {
+            return 0.0f;
+        }
+        if (s_currentDevice == 2) {
+            // Mouse: normalized position relative to the screen center.
+            if (axis == 1) {
+                return NormalizedMouseAxis(s_mouseX, Graphics::GetWidth(-1));
+            }
+            if (axis == 2) {
+                return NormalizedMouseAxis(s_mouseY, Graphics::GetHeight(-1));
+            }
+            return 0.0f;
+        }
+        if (s_currentDevice >= 3) {
+            const int32_t gamepad = GamepadIndexForDevice(s_currentDevice);
+            if (gamepad < 0) {
+                return 0.0f;
+            }
+            const int idx = axis - 1;
+            if (idx < 0 || idx >= GetGamepadAxisCount(gamepad)) {
+                return 0.0f;
+            }
+            return GetGamepadAxisMovement(gamepad, idx);
+        }
+        return 0.0f;
+    }
+
+    int32_t InputState::Button(int32_t button) {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        if (button < 1) {
+            return 0;
+        }
+        if (s_currentDevice == 1) {
+            if (button >= static_cast<int32_t>(s_keys.size())) {
+                return 0;
+            }
+            return s_keys[static_cast<std::size_t>(button)] ? -1 : 0;
+        }
+        if (s_currentDevice == 2) {
+            if (button < 1 || button > 3) {
+                return 0;
+            }
+            return s_mouseButtons[static_cast<std::size_t>(button - 1)];
+        }
+        if (s_currentDevice >= 3) {
+            const int32_t gamepad = GamepadIndexForDevice(s_currentDevice);
+            if (gamepad < 0) {
+                return 0;
+            }
+            const int idx = button - 1;
+            if (idx < 0 || idx >= GamepadButtonCount(gamepad)) {
+                return 0;
+            }
+            return IsGamepadButtonDown(gamepad, idx) ? -1 : 0;
+        }
+        return 0;
+    }
+
+    int32_t InputState::ButtonChange(int32_t button) {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        if (button < 1) {
+            return 0;
+        }
+        if (s_currentDevice == 1) {
+            if (button >= static_cast<int32_t>(s_keyChanges.size())) {
+                return 0;
+            }
+            const std::size_t idx = static_cast<std::size_t>(button);
+            const int32_t value = s_keyChanges[idx];
+            s_keyChanges[idx] = 0;
+            return value;
+        }
+        if (s_currentDevice == 2) {
+            if (button < 1 || button > 3) {
+                return 0;
+            }
+            const std::size_t idx = static_cast<std::size_t>(button - 1);
+            const int32_t value = s_mouseButtonChanges[idx];
+            s_mouseButtonChanges[idx] = 0;
+            return value;
+        }
+        if (s_currentDevice >= 3) {
+            const int32_t gamepad = GamepadIndexForDevice(s_currentDevice);
+            if (gamepad < 0) {
+                return 0;
+            }
+            const int idx = button - 1;
+            if (idx < 0 || idx >= GamepadButtonCount(gamepad)) {
+                return 0;
+            }
+            const std::size_t gi = static_cast<std::size_t>(gamepad);
+            const std::size_t bi = static_cast<std::size_t>(idx);
+            const int32_t value = s_gamepadButtonChanges[gi][bi];
+            s_gamepadButtonChanges[gi][bi] = 0;
+            return value;
+        }
+        return 0;
+    }
+
+    int32_t InputState::Wheel(int32_t wheel) {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        (void)wheel;
+        // _WHEEL depends on _MOUSEMOVEMENTX/Y relative mode, which is not
+        // implemented yet; return 0 for now.
+        return 0;
+    }
+
     namespace Input {
 
         int64_t MouseX() {
@@ -221,6 +576,50 @@ namespace QBX {
 
         int64_t ResizeHeight() {
             return InputState::ResizeHeight();
+        }
+
+        int32_t Devices() {
+            return InputState::Devices();
+        }
+
+        DString DeviceName(int32_t device) {
+            return InputState::DeviceName(device);
+        }
+
+        int32_t LastAxis(int32_t device) {
+            return InputState::LastAxis(device);
+        }
+
+        int32_t LastButton(int32_t device) {
+            return InputState::LastButton(device);
+        }
+
+        int32_t LastWheel(int32_t device) {
+            return InputState::LastWheel(device);
+        }
+
+        int32_t DeviceInput() {
+            return InputState::DeviceInput();
+        }
+
+        int32_t DeviceInput(int32_t device) {
+            return InputState::DeviceInput(device);
+        }
+
+        float Axis(int32_t axis) {
+            return InputState::Axis(axis);
+        }
+
+        int32_t Button(int32_t button) {
+            return InputState::Button(button);
+        }
+
+        int32_t ButtonChange(int32_t button) {
+            return InputState::ButtonChange(button);
+        }
+
+        int32_t Wheel(int32_t wheel) {
+            return InputState::Wheel(wheel);
         }
 
     } // namespace Input
