@@ -308,8 +308,6 @@ Short-term context and actionable items for the QBX64 project.
   - `code_generator.hpp`: `GenOpen` file mode dispatch (`OUTPUT`/`APPEND`/`BINARY`/
     `RANDOM`) and `TryResolveLenTypeToken` type-name parsing still compare strings.
 - Targeted failures not caused by this refactor:
-  - `types/primitive_matrix_compile.bas`: `DIM off AS _OFFSET` fails because `OFF`
-    is tokenized as `KwOff` and rejected as a variable name.
   - `types/dim_initializer_forms.bas`: parser does not support multiple inline
     initializers in one `DIM` statement (`DIM s AS STRING = "", n AS LONG = ...`).
   - `types/nested_udt`: `PRINT` formatting for array elements yields `0123`
