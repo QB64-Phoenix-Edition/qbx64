@@ -42,10 +42,52 @@ Short-term context and actionable items for the QBX64 project.
   that mirrors QB64-PE's `func__bin` algorithm: positive values emit minimal
   bits, typed negative values emit the two's-complement pattern of the type
   width, and out-of-width negatives expand to the next 16/32/64 boundary. Added
-  `Bin(long double)` for `SINGLE`/`DOUBLE`/`_FLOAT` arguments, truncating toward
-  zero (integer part) and using 32 bits as the default width. Added
-  `tests/compile_tests/bin/test.bas` and `.output`, verified `rotations/test`
-  still passes. Removed `[[_BIN$]]` from TODO.txt.
+  `Bin(long double)` for `SINGLE`/`DOUBLE`/`_FLOAT` arguments, rounding to the
+  nearest even integer (`std::nearbyintl`) and using 32 bits as the default
+  width. Added `tests/compile_tests/bin/test.bas` and `.output` covering
+  literals, typed variables, and .5 rounding, verified `rotations/test` still
+  passes. Removed `[[_BIN$]]` from TODO.txt.
+
+## Plan for QB64-PE literal/rounding alignment
+
+Investigation of the QB64-PE generated C++ (`og/qb64pe/internal/temp/main0.txt`)
+and runtime (`og/qb64pe/internal/c/libqb/include/rounding.h`) showed several
+areas where QBX64 deviates from the primary target:
+
+1. **Global rounding.** QB64-PE uses `qbr`/`nearbyint` (round-to-nearest,
+   ties-to-even, a.k.a. banker's rounding) for `CINT`, `CLNG`, `_ROUND`, and all
+   float-to-integer conversions. QBX64 `QBX::Math::Round` currently rounds .5
+   away from zero, and `EvalConstExpr` for `CInt`/`CLng` truncates. This should
+   be unified: replace `QBX::Math::Round` with `std::nearbyint`/`std::nearbyintl`
+   and update `EvalConstExpr` to use the same rounded conversion.
+
+2. **Integer literal typing.** QB64-PE chooses `INTEGER` for values
+   `-32768..32767`, `LONG` for `-2147483648..2147483647` (outside `INTEGER`
+   range), and `_INTEGER64` for anything larger. QBX64 `TypeOfLiteral` returns
+   `LONG` for every `IntegerLiteral`. Changing this will fix `_BIN$` default
+   width for bare literals (e.g. `_BIN$(-1)` should be 16 bits, not 32) and
+   aligns arithmetic promotion. It is a wider change and should be done after
+   rounding because it affects many expression paths.
+
+3. **Float literal typing.** QB64-PE defaults to `SINGLE` for float literals and
+   promotes to `DOUBLE` when the decimal representation has more than ~7
+   significant digits or the `#` suffix is present; it does *not* promote for
+   magnitude, so `1E40` is `SINGLE` and overflows to `INF`. QBX64 currently
+   treats all `FloatLiteral` as `DOUBLE`, which is more precise but incompatible.
+   A conservative first step is to keep `DOUBLE` but track the deviation; a full
+   match may require a literal classifier.
+
+4. **`_INTEGER64` literal `_BIN$` quirk.** QB64-PE's code generator passes
+   `neg_bits=0` for non-reference `_INTEGER64` arguments (literals and function
+   results), which makes `_BIN$(-1&&)` produce 16 bits. QBX64 always passes the
+   type width (64). Since the only imported QB64-PE `_BIN$` test (`rotations`)
+   passes without this, it can be deferred until integer literal typing is in
+   place.
+
+5. **`_BIN$` boundary overflow.** The QB64-PE prebuilt overflowed some `2^63`
+   `DOUBLE` literals while the source threshold is `2^63 + 192`. QBX64 now uses a
+   rounded-value threshold with `nearbyintl`; further boundary testing is needed
+   once literal typing is fixed.
 
 ## Previous focus
 

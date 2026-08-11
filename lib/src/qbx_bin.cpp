@@ -72,13 +72,28 @@ namespace QBX {
     }
 
     DString DString::Bin(long double value) {
-        if (value > static_cast<long double>(INT64_MAX) || value < static_cast<long double>(INT64_MIN)) {
+        long double rounded = std::nearbyintl(value);
+
+        // QB64-PE's func__bin_float guards against values near 2^63 so the
+        // rounded integer can still be expressed as a 64-bit two's-complement
+        // pattern (allowing values above INT64_MAX to expand to 64 bits).
+        constexpr long double MaxRounded = 9223372036854776000.0L; // 2^63 + 192
+
+        if (rounded > MaxRounded || rounded < static_cast<long double>(INT64_MIN)) {
             Error::Raise(Error::Code::Overflow);
             return DString("0");
         }
 
-        const auto ivalue = static_cast<int64_t>(value); // integer part (truncates toward zero)
-        return BinFromInt64(ivalue, FloatBits);
+        // Values above INT64_MAX are converted through uint64_t so the top
+        // bit is preserved, then reinterpreted for BinFromInt64.
+        uint64_t uivalue;
+        if (rounded >= 0.0L) {
+            uivalue = static_cast<uint64_t>(rounded);
+        } else {
+            uivalue = static_cast<uint64_t>(static_cast<int64_t>(rounded));
+        }
+
+        return BinFromInt64(static_cast<int64_t>(uivalue), FloatBits);
     }
 
 } // namespace QBX
