@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include "builtin_id.hpp"
 #include "type_system.hpp"
 
 #include <memory>
