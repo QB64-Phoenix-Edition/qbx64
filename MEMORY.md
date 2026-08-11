@@ -4,6 +4,12 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Current focus
 
+- Merged `keyword_constants.hpp` into `keywords.hpp`. All keyword/builtin/metacommand
+  spellings and `TokenKind` mappings now live in a single X-macro table in
+  `keywords.hpp`; `keyword_constants.hpp` and `scripts/generate_keyword_constants.py`
+  were removed. The `KeywordName` lookup is derived from `KeywordEntries` so a
+  keyword string appears only once in the macro.
+
 - Reverted the optional `$` suffix experiment and now enforce that string runtime
   functions and system variables must use a trailing `$` (e.g. `CHR$`, `LEFT$`,
   `MID$`, `INKEY$`, `DATE$`, `TIME$`, `_OS$`, `_FILES$`). Added

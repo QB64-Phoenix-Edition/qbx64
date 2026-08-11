@@ -24,932 +24,668 @@ namespace QBC {
         Meta = 3,
     };
 
-    // Centralized keyword table. All keyword strings live here and here only.
-    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 578> KeywordEntries = {
-        std::pair<std::string_view, TokenKind>{"ALIAS", TokenKind::KwAlias},
-        std::pair<std::string_view, TokenKind>{"AND", TokenKind::KwAnd},
-        std::pair<std::string_view, TokenKind>{"ANY", TokenKind::KwAny},
-        std::pair<std::string_view, TokenKind>{"AS", TokenKind::KwAs},
-        std::pair<std::string_view, TokenKind>{"BEEP", TokenKind::KwBeep},
-        std::pair<std::string_view, TokenKind>{"BYREF", TokenKind::KwByRef},
-        std::pair<std::string_view, TokenKind>{"BYVAL", TokenKind::KwByVal},
-        std::pair<std::string_view, TokenKind>{"CALL", TokenKind::KwCall},
-        std::pair<std::string_view, TokenKind>{"CASE", TokenKind::KwCase},
-        std::pair<std::string_view, TokenKind>{"CDECL", TokenKind::KwCdecl},
-        std::pair<std::string_view, TokenKind>{"CONST", TokenKind::KwConst},
-        std::pair<std::string_view, TokenKind>{"DATA", TokenKind::KwData},
-        std::pair<std::string_view, TokenKind>{"DECLARE", TokenKind::KwDeclare},
-        std::pair<std::string_view, TokenKind>{"DIM", TokenKind::KwDim},
-        std::pair<std::string_view, TokenKind>{"DO", TokenKind::KwDo},
-        std::pair<std::string_view, TokenKind>{"CLS", TokenKind::KwCls},
-        std::pair<std::string_view, TokenKind>{"ELSE", TokenKind::KwElse},
-        std::pair<std::string_view, TokenKind>{"ELSEIF", TokenKind::KwElseIf},
-        std::pair<std::string_view, TokenKind>{"END", TokenKind::KwEnd},
-        std::pair<std::string_view, TokenKind>{"EQV", TokenKind::KwEqv},
-        std::pair<std::string_view, TokenKind>{"ERASE", TokenKind::KwErase},
-        std::pair<std::string_view, TokenKind>{"ERROR", TokenKind::KwError},
-        std::pair<std::string_view, TokenKind>{"EXIT", TokenKind::KwExit},
-        std::pair<std::string_view, TokenKind>{"FOR", TokenKind::KwFor},
-        std::pair<std::string_view, TokenKind>{"FUNCTION", TokenKind::KwFunction},
-        std::pair<std::string_view, TokenKind>{"GET", TokenKind::KwGet},
-        std::pair<std::string_view, TokenKind>{"GOSUB", TokenKind::KwGosub},
-        std::pair<std::string_view, TokenKind>{"GOTO", TokenKind::KwGoto},
-        std::pair<std::string_view, TokenKind>{"IF", TokenKind::KwIf},
-        std::pair<std::string_view, TokenKind>{"IMP", TokenKind::KwImp},
-        std::pair<std::string_view, TokenKind>{"INPUT", TokenKind::KwInput},
-        std::pair<std::string_view, TokenKind>{"INTEGER", TokenKind::KwInteger},
-        std::pair<std::string_view, TokenKind>{"IS", TokenKind::KwIs},
-        std::pair<std::string_view, TokenKind>{"LET", TokenKind::KwLet},
-        std::pair<std::string_view, TokenKind>{"LINE", TokenKind::KwLine},
-        std::pair<std::string_view, TokenKind>{"LONG", TokenKind::KwLong},
-        std::pair<std::string_view, TokenKind>{"LOOP", TokenKind::KwLoop},
-        std::pair<std::string_view, TokenKind>{"MOD", TokenKind::KwMod},
-        std::pair<std::string_view, TokenKind>{"NEXT", TokenKind::KwNext},
-        std::pair<std::string_view, TokenKind>{"NOT", TokenKind::KwNot},
-        std::pair<std::string_view, TokenKind>{"ON", TokenKind::KwOn},
-        std::pair<std::string_view, TokenKind>{"OFF", TokenKind::KwOff},
-        std::pair<std::string_view, TokenKind>{"OPEN", TokenKind::KwOpen},
-        std::pair<std::string_view, TokenKind>{"OPTION", TokenKind::KwOption},
-        std::pair<std::string_view, TokenKind>{"OR", TokenKind::KwOr},
-        std::pair<std::string_view, TokenKind>{"PRINT", TokenKind::KwPrint},
-        std::pair<std::string_view, TokenKind>{"PUT", TokenKind::KwPut},
-        std::pair<std::string_view, TokenKind>{"RANDOMIZE", TokenKind::KwRandomize},
-        std::pair<std::string_view, TokenKind>{"READ", TokenKind::KwRead},
-        std::pair<std::string_view, TokenKind>{"REDIM", TokenKind::KwRedim},
-        std::pair<std::string_view, TokenKind>{"REM", TokenKind::KwRem},
-        std::pair<std::string_view, TokenKind>{"RESTORE", TokenKind::KwRestore},
-        std::pair<std::string_view, TokenKind>{"RESUME", TokenKind::KwResume},
-        std::pair<std::string_view, TokenKind>{"RETURN", TokenKind::KwReturn},
-        std::pair<std::string_view, TokenKind>{"SELECT", TokenKind::KwSelect},
-        std::pair<std::string_view, TokenKind>{"SHARED", TokenKind::KwShared},
-        std::pair<std::string_view, TokenKind>{"SINGLE", TokenKind::KwSingle},
-        std::pair<std::string_view, TokenKind>{"SOUND", TokenKind::KwSound},
-        std::pair<std::string_view, TokenKind>{"STATIC", TokenKind::KwStatic},
-        std::pair<std::string_view, TokenKind>{"STEP", TokenKind::KwStep},
-        std::pair<std::string_view, TokenKind>{"STRING", TokenKind::KwString},
-        std::pair<std::string_view, TokenKind>{"SUB", TokenKind::KwSub},
-        std::pair<std::string_view, TokenKind>{"SWAP", TokenKind::KwSwap},
-        std::pair<std::string_view, TokenKind>{"SYSTEM", TokenKind::KwSystem},
-        std::pair<std::string_view, TokenKind>{"THEN", TokenKind::KwThen},
-        std::pair<std::string_view, TokenKind>{"TO", TokenKind::KwTo},
-        std::pair<std::string_view, TokenKind>{"TYPE", TokenKind::KwType},
-        std::pair<std::string_view, TokenKind>{"UNTIL", TokenKind::KwUntil},
-        std::pair<std::string_view, TokenKind>{"USING", TokenKind::KwUsing},
-        std::pair<std::string_view, TokenKind>{"WEND", TokenKind::KwWend},
-        std::pair<std::string_view, TokenKind>{"WHILE", TokenKind::KwWhile},
-        std::pair<std::string_view, TokenKind>{"XOR", TokenKind::KwXor},
-        std::pair<std::string_view, TokenKind>{"DOUBLE", TokenKind::KwDouble},
-        std::pair<std::string_view, TokenKind>{"_ANDALSO", TokenKind::KwExtAndAlso},
-        std::pair<std::string_view, TokenKind>{"_ORELSE", TokenKind::KwExtOrElse},
-        std::pair<std::string_view, TokenKind>{"_NEGATE", TokenKind::KwExtNegate},
-        std::pair<std::string_view, TokenKind>{"_BYTE", TokenKind::KwExtByte},
-        std::pair<std::string_view, TokenKind>{"_UNSIGNED", TokenKind::KwExtUnsigned},
-        std::pair<std::string_view, TokenKind>{"_OFFSET", TokenKind::KwExtOffset},
-        std::pair<std::string_view, TokenKind>{"_FLOAT", TokenKind::KwExtFloat},
-        std::pair<std::string_view, TokenKind>{"_DEFINE", TokenKind::KwExtDefine},
-        std::pair<std::string_view, TokenKind>{"_BIT", TokenKind::KwExtBit},
-        std::pair<std::string_view, TokenKind>{"_INTEGER64", TokenKind::KwExtInteger64},
-        std::pair<std::string_view, TokenKind>{"_MEM", TokenKind::KwExtMem},
-        std::pair<std::string_view, TokenKind>{"_NEWIMAGE", TokenKind::KwExtNewImage},
-        std::pair<std::string_view, TokenKind>{"_PUTIMAGE", TokenKind::KwExtPutImage},
-        std::pair<std::string_view, TokenKind>{"_SOURCE", TokenKind::KwExtSource},
-        std::pair<std::string_view, TokenKind>{"_DEST", TokenKind::KwExtDest},
-        std::pair<std::string_view, TokenKind>{"_FREEIMAGE", TokenKind::KwExtFreeImage},
-        std::pair<std::string_view, TokenKind>{"_PRESERVE", TokenKind::KwExtPreserve},
-        std::pair<std::string_view, TokenKind>{"_TITLE", TokenKind::KwExtTitle},
-        std::pair<std::string_view, TokenKind>{"_FILEEXISTS", TokenKind::KwExtFileExists},
-        std::pair<std::string_view, TokenKind>{"_DIREXISTS", TokenKind::KwExtDirExists},
-        std::pair<std::string_view, TokenKind>{"_KEYDOWN", TokenKind::KwExtKeyDown},
-        std::pair<std::string_view, TokenKind>{"_ECHO", TokenKind::KwExtEcho},
-        std::pair<std::string_view, TokenKind>{"_KEYHIT", TokenKind::KwExtKeyhit},
-        std::pair<std::string_view, TokenKind>{"$IF", TokenKind::MetaIf},
-        std::pair<std::string_view, TokenKind>{"$ELSEIF", TokenKind::MetaElseIf},
-        std::pair<std::string_view, TokenKind>{"$ELSE", TokenKind::MetaElse},
-        std::pair<std::string_view, TokenKind>{"$ENDIF", TokenKind::MetaEndIf},
-        std::pair<std::string_view, TokenKind>{"$INCLUDE", TokenKind::MetaInclude},
-        std::pair<std::string_view, TokenKind>{"$INCLUDEONCE", TokenKind::MetaIncludeOnce},
-        std::pair<std::string_view, TokenKind>{"$STATIC", TokenKind::MetaStatic},
-        std::pair<std::string_view, TokenKind>{"$DYNAMIC", TokenKind::MetaDynamic},
-        std::pair<std::string_view, TokenKind>{"$FORMAT", TokenKind::MetaFormat},
-        std::pair<std::string_view, TokenKind>{"$CHECKING", TokenKind::MetaChecking},
-        std::pair<std::string_view, TokenKind>{"$CONSOLE", TokenKind::MetaConsole},
-        std::pair<std::string_view, TokenKind>{"$SCREENHIDE", TokenKind::MetaScreenhide},
-        std::pair<std::string_view, TokenKind>{"$SCREENSHOW", TokenKind::MetaScreenshow},
-        std::pair<std::string_view, TokenKind>{"$RESIZE", TokenKind::MetaResize},
-        std::pair<std::string_view, TokenKind>{"$LET", TokenKind::MetaLet},
-        std::pair<std::string_view, TokenKind>{"$ERROR", TokenKind::MetaError},
-        std::pair<std::string_view, TokenKind>{"$ERRORLOCATION", TokenKind::MetaErrorLocation},
-        std::pair<std::string_view, TokenKind>{"$COLOR", TokenKind::MetaColor},
-        std::pair<std::string_view, TokenKind>{"$EXEICON", TokenKind::MetaExeIcon},
-        std::pair<std::string_view, TokenKind>{"$MIDISOUNDFONT", TokenKind::MetaMidiSoundfont},
-        std::pair<std::string_view, TokenKind>{"$NOPREFIX", TokenKind::MetaNoPrefix},
-        std::pair<std::string_view, TokenKind>{"$DEBUG", TokenKind::MetaDebug},
-        std::pair<std::string_view, TokenKind>{"$EMBED", TokenKind::MetaEmbed},
-        std::pair<std::string_view, TokenKind>{"$UNSTABLE", TokenKind::MetaUnstable},
-        std::pair<std::string_view, TokenKind>{"$USELIBRARY", TokenKind::MetaUseLibrary},
-        std::pair<std::string_view, TokenKind>{"$VERSIONINFO", TokenKind::MetaVersionInfo},
-        std::pair<std::string_view, TokenKind>{"$PRINT", TokenKind::MetaPrint},
-        std::pair<std::string_view, TokenKind>{"$WARNING", TokenKind::MetaWarning},
-        std::pair<std::string_view, TokenKind>{"$ALIGN", TokenKind::MetaAlign},
-        std::pair<std::string_view, TokenKind>{"$ASSERTS", TokenKind::MetaAsserts},
-        std::pair<std::string_view, TokenKind>{"$END", TokenKind::MetaEndIf},
-        std::pair<std::string_view, TokenKind>{"ABS", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"ABSOLUTE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"ACCESS", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"APPEND", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"ASC", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"ATN", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"BASE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"BINARY", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"BLOAD", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"BSAVE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"CALLS", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"CDBL", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"CHAIN", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"CHDIR", TokenKind::KwChdir},
-        std::pair<std::string_view, TokenKind>{"CHR$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"CINT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"CIRCLE", TokenKind::KwCircle},
-        std::pair<std::string_view, TokenKind>{"CLEAR", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"CLNG", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"CLOSE", TokenKind::KwClose},
-        std::pair<std::string_view, TokenKind>{"COLOR", TokenKind::KwColor},
-        std::pair<std::string_view, TokenKind>{"COM", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"COMMAND$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"COMMON", TokenKind::KwCommon},
-        std::pair<std::string_view, TokenKind>{"CONSOLE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"COS", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"CSNG", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"CSRLIN", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"CUSTOMTYPE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"CVD", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"CVDMBF", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"CVI", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"CVL", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"CVS", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"CVSMBF", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"DATE$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"DEF", TokenKind::KwDef},
-        std::pair<std::string_view, TokenKind>{"DEFDBL", TokenKind::KwDefDbl},
-        std::pair<std::string_view, TokenKind>{"DEFINT", TokenKind::KwDefInt},
-        std::pair<std::string_view, TokenKind>{"DEFLNG", TokenKind::KwDefLng},
-        std::pair<std::string_view, TokenKind>{"DEFSNG", TokenKind::KwDefSng},
-        std::pair<std::string_view, TokenKind>{"DEFSTR", TokenKind::KwDefStr},
-        std::pair<std::string_view, TokenKind>{"DRAW", TokenKind::KwDraw},
-        std::pair<std::string_view, TokenKind>{"DYNAMIC", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"ENDIF", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"ENVIRON", TokenKind::KwEnviron},
-        std::pair<std::string_view, TokenKind>{"ENVIRON$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"EOF", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"ERDEV", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"ERDEV$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"ERL", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"ERR", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"EVERYCASE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"EXP", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"FIELD", TokenKind::KwField},
-        std::pair<std::string_view, TokenKind>{"FILEATTR", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"FILES", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"FIX", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"FN", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"FRE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"FREE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"FREEFILE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"HEX$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"INKEY$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"INP", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"INPUT$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"INSTR", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"INT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"INTERRUPT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"INTERRUPTX", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"IOCTL", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"IOCTL$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"KEY", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"KILL", TokenKind::KwKill},
-        std::pair<std::string_view, TokenKind>{"LBOUND", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"LCASE$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"LEFT$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"LEN", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"LIBRARY", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"LIST", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"LOC", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"LOCATE", TokenKind::KwLocate},
-        std::pair<std::string_view, TokenKind>{"LOCK", TokenKind::KwLock},
-        std::pair<std::string_view, TokenKind>{"LOF", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"LOG", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"LPOS", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"LPRINT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"LSET", TokenKind::KwLset},
-        std::pair<std::string_view, TokenKind>{"LTRIM$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"MID$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"MKD$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"MKDIR", TokenKind::KwMkdir},
-        std::pair<std::string_view, TokenKind>{"MKDMBF$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"MKI$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"MKL$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"MKS$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"MKSMBF$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"NAME", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"OCT$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"OFF", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"ONLY", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"OUT", TokenKind::KwOut},
-        std::pair<std::string_view, TokenKind>{"OUTPUT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"PAINT", TokenKind::KwPaint},
-        std::pair<std::string_view, TokenKind>{"PALETTE", TokenKind::KwPalette},
-        std::pair<std::string_view, TokenKind>{"PCOPY", TokenKind::KwPcopy},
-        std::pair<std::string_view, TokenKind>{"PEEK", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"PEN", TokenKind::KwPen},
-        std::pair<std::string_view, TokenKind>{"PLAY", TokenKind::KwPlay},
-        std::pair<std::string_view, TokenKind>{"PMAP", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"POINT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"POKE", TokenKind::KwPoke},
-        std::pair<std::string_view, TokenKind>{"POS", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"PRESET", TokenKind::KwPreset},
-        std::pair<std::string_view, TokenKind>{"PSET", TokenKind::KwPset},
-        std::pair<std::string_view, TokenKind>{"RANDOM", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"RESET", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"RIGHT$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"RMDIR", TokenKind::KwRmdir},
-        std::pair<std::string_view, TokenKind>{"RND", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"RSET", TokenKind::KwRset},
-        std::pair<std::string_view, TokenKind>{"RTRIM$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"RUN", TokenKind::KwRun},
-        std::pair<std::string_view, TokenKind>{"SADD", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"SCREEN", TokenKind::KwScreen},
-        std::pair<std::string_view, TokenKind>{"SEEK", TokenKind::KwSeek},
-        std::pair<std::string_view, TokenKind>{"SEG", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"SETMEM", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"SGN", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"SHELL", TokenKind::KwShell},
-        std::pair<std::string_view, TokenKind>{"SIGNAL", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"SIN", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"SLEEP", TokenKind::KwSleep},
-        std::pair<std::string_view, TokenKind>{"SMOOTH", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"SPACE$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"SPC", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"SQR", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"STICK", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"STOP", TokenKind::KwStop},
-        std::pair<std::string_view, TokenKind>{"STR$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"STRETCH", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"STRIG", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"STRING$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"TAB", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"TAN", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"TIME$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"TIMER", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"TROFF", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"TRON", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"UBOUND", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"UCASE$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"UEVENT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"UNLOCK", TokenKind::KwUnlock},
-        std::pair<std::string_view, TokenKind>{"VAL", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"VARPTR", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"VARPTR$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"VARSEG", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"VIEW", TokenKind::KwView},
-        std::pair<std::string_view, TokenKind>{"WAIT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"WIDTH", TokenKind::KwWidth},
-        std::pair<std::string_view, TokenKind>{"WINDOW", TokenKind::KwWindow},
-        std::pair<std::string_view, TokenKind>{"WRITE", TokenKind::KwWrite},
-        std::pair<std::string_view, TokenKind>{"_ACCEPTFILEDROP", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ACOS", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ACOSH", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ADLER32", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ALL", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ALLOWFULLSCREEN", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ALPHA", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ALPHA32", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ANTICLOCKWISE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ARCCOT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ARCCSC", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ARCSEC", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ASIN", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ASINH", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ASSERT", TokenKind::KwAssert},
-        std::pair<std::string_view, TokenKind>{"_ATAN2", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ATANH", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_AUTO", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_AUTODISPLAY", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_AXIS", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_BACKGROUNDCOLOR", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_BASE64DECODE$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_BASE64ENCODE$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_BEHIND", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_BIN$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_BLEND", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_BLINK", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_BLUE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_BLUE32", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_BRIGHTNESS32", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_BUTTON", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_BUTTONCHANGE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CAPSLOCK", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CAST", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CEIL", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CINP", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CLAMP", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CLEAR", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CLEARCOLOR", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CLIP", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CLIPBOARD$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CLIPBOARDIMAGE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CLOCKWISE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_COLORCHOOSERDIALOG", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_COMMANDCOUNT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_COMPILEDATE$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_COMPILERVERSION$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_COMPILETIME$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CONNECTED", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CONNECTIONADDRESS", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CONNECTIONADDRESS$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CONSOLE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CONSOLECURSOR", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CONSOLEFONT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CONSOLEINPUT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CONSOLETITLE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CONTINUE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CONTROLCHR", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_COPYIMAGE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_COPYPALETTE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_COSH", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_COT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_COTH", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CRC32", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CSC", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CSCH", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CV", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_CWD$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_D2G", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_D2R", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_DECODEURL$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_DEFAULTCOLOR", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_DEFLATE$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_DELAY", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_DEPTHBUFFER", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_DESKTOPHEIGHT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_DESKTOPWIDTH", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_DEVICE$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_DEVICEINPUT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_DEVICES", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_DIR$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_DISPLAY", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_DISPLAYORDER", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_DONTBLEND", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_DONTWAIT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_DROPPEDFILE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_DROPPEDFILE$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_EMBEDDED$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ENCODEURL$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ENVIRONCOUNT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ERRORLINE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ERRORMESSAGE$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_EXIT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_EXPLICIT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_EXPLICITARRAY", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_FILES$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_FILLBACKGROUND", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_FINISHDROP", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_FONT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_FONTHEIGHT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_FONTWIDTH", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_FPS", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_FREEFONT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_FREETIMER", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_FULLPATH$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_FULLSCREEN", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_G2D", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_G2R", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_GREEN", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_GREEN32", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_HARDWARE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_HARDWARE1", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_HEIGHT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_HIDE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_HSB32", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_HSBA32", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_HUE32", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_HYPOT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ICON", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_IIF", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_INCLERRORFILE$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_INCLERRORLINE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_INFLATE$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_INPUTBOX$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_INSTRREV", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_KEEPBACKGROUND", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_KEYCLEAR", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_LASTAXIS", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_LASTBUTTON", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_LASTHANDLER", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_LASTWHEEL", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_LIMIT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_LOADFONT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_LOADIMAGE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_LOGERROR", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_LOGINFO", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_LOGMINLEVEL", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_LOGTRACE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_LOGWARN", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_LOCAL", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MAPTRIANGLE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MAPUNICODE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MAX", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MD5$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MEMCOPY", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MEMELEMENT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MEMEXISTS", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MEMFILL", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MEMFREE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MEMGET", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MEMIMAGE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MEMNEW", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MEMPUT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MEMSOUND", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MESSAGEBOX", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MIDDLE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MIDISOUNDBANK", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MIN", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MK$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MOUSEBUTTON", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MOUSEHIDDEN", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MOUSEHIDE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MOUSEINPUT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MOUSEMOVE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MOUSEMOVEMENTX", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MOUSEMOVEMENTY", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MOUSESHOW", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MOUSEWHEEL", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MOUSEX", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_MOUSEY", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_NEWHANDLER", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_NONE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_NOTIFYPOPUP", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_NUMLOCK", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_OFF", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ONLY", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ONLYBACKGROUND", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ONTOP", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_OPENCLIENT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_OPENCONNECTION", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_OPENFILEDIALOG$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_OPENHOST", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_OS$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_PALETTECOLOR", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_PI", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_PIXELSIZE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_PRINTIMAGE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_PRINTMODE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_PRINTSTRING", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_PRINTWIDTH", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_R2D", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_R2G", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_READBIT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_READFILE$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_RED", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_RED32", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_RESETBIT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_RESIZE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_RESIZEHEIGHT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_RESIZEWIDTH", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_RETAIN", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_RGB", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_RGB32", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_RGBA", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_RGBA32", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ROL", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ROR", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ROUND", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SATURATION32", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SAVEFILEDIALOG$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SAVEIMAGE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SCALEDHEIGHT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SCALEDWIDTH", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SCREENCLICK", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SCREENEXISTS", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SCREENHIDE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SCREENICON", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SCREENIMAGE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SCREENMOVE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SCREENPRINT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SCREENSHOW", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SCREENX", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SCREENY", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SCROLLLOCK", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SEAMLESS", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SEC", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SECH", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SELECTFOLDERDIALOG$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SETALPHA", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SETBIT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SHELLHIDE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SHL", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SHOW", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SHR", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SINH", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SMOOTH", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SMOOTHSHRUNK", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SMOOTHSTRETCHED", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDBAL", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDCLOSE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDCOPY", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDGETPOS", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDLEN", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDLIMIT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDLOOP", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDNEW", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDOPEN", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDOPENRAW", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDPAUSE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDPAUSED", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDPLAY", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDPLAYCOPY", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDPLAYFILE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDPLAYING", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDRATE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDRAW", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDRAWBATCH", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDRAWDONE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDRAWLEN", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDSETPOS", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDSTOP", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SNDVOL", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SOFTWARE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_SQUAREPIXELS", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_STARTDIR$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_STATUSCODE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_STRCMP", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_STRETCH", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_STRICMP", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_TANH", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_TITLE$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_TOGGLE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_TOGGLEBIT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_TOSTR$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_TOTALDROPPEDFILES", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_TRIM$", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_UCHARPOS", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_UFONTHEIGHT", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ULINESPACING", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_UPRINTSTRING", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_UPRINTWIDTH", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_WAVE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_WHEEL", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_WIDTH", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_WINDOWHANDLE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_WINDOWHASFOCUS", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_WRITEFILE", TokenKind::KwExtBuiltin},
-        std::pair<std::string_view, TokenKind>{"_ALIGNED", TokenKind::KwExtAligned},
-        std::pair<std::string_view, TokenKind>{"_PACKED", TokenKind::KwExtPacked}};
+// Single source of truth for keyword/builtin/metacommand spellings.
+// Each entry is (TokenKind, constant-name, text).
+#define QBC_KEYWORD_LIST(X)                                                                                                                                    \
+    X(TokenKind::KwAlias, K_ALIAS, "ALIAS")                                                                                                                    \
+    X(TokenKind::KwAnd, K_AND, "AND")                                                                                                                          \
+    X(TokenKind::KwAny, K_ANY, "ANY")                                                                                                                          \
+    X(TokenKind::KwAs, K_AS, "AS")                                                                                                                             \
+    X(TokenKind::KwBeep, K_BEEP, "BEEP")                                                                                                                       \
+    X(TokenKind::KwByRef, K_BYREF, "BYREF")                                                                                                                    \
+    X(TokenKind::KwByVal, K_BYVAL, "BYVAL")                                                                                                                    \
+    X(TokenKind::KwCall, K_CALL, "CALL")                                                                                                                       \
+    X(TokenKind::KwCase, K_CASE, "CASE")                                                                                                                       \
+    X(TokenKind::KwCdecl, K_CDECL, "CDECL")                                                                                                                    \
+    X(TokenKind::KwConst, K_CONST, "CONST")                                                                                                                    \
+    X(TokenKind::KwData, K_DATA, "DATA")                                                                                                                       \
+    X(TokenKind::KwDeclare, K_DECLARE, "DECLARE")                                                                                                              \
+    X(TokenKind::KwDim, K_DIM, "DIM")                                                                                                                          \
+    X(TokenKind::KwDo, K_DO, "DO")                                                                                                                             \
+    X(TokenKind::KwCls, K_CLS, "CLS")                                                                                                                          \
+    X(TokenKind::KwElse, K_ELSE, "ELSE")                                                                                                                       \
+    X(TokenKind::KwElseIf, K_ELSEIF, "ELSEIF")                                                                                                                 \
+    X(TokenKind::KwEnd, K_END, "END")                                                                                                                          \
+    X(TokenKind::KwEqv, K_EQV, "EQV")                                                                                                                          \
+    X(TokenKind::KwErase, K_ERASE, "ERASE")                                                                                                                    \
+    X(TokenKind::KwError, K_ERROR, "ERROR")                                                                                                                    \
+    X(TokenKind::KwExit, K_EXIT, "EXIT")                                                                                                                       \
+    X(TokenKind::KwFor, K_FOR, "FOR")                                                                                                                          \
+    X(TokenKind::KwFunction, K_FUNCTION, "FUNCTION")                                                                                                           \
+    X(TokenKind::KwGet, K_GET, "GET")                                                                                                                          \
+    X(TokenKind::KwGosub, K_GOSUB, "GOSUB")                                                                                                                    \
+    X(TokenKind::KwGoto, K_GOTO, "GOTO")                                                                                                                       \
+    X(TokenKind::KwIf, K_IF, "IF")                                                                                                                             \
+    X(TokenKind::KwImp, K_IMP, "IMP")                                                                                                                          \
+    X(TokenKind::KwInput, K_INPUT, "INPUT")                                                                                                                    \
+    X(TokenKind::KwInteger, K_INTEGER, "INTEGER")                                                                                                              \
+    X(TokenKind::KwIs, K_IS, "IS")                                                                                                                             \
+    X(TokenKind::KwLet, K_LET, "LET")                                                                                                                          \
+    X(TokenKind::KwLine, K_LINE, "LINE")                                                                                                                       \
+    X(TokenKind::KwLong, K_LONG, "LONG")                                                                                                                       \
+    X(TokenKind::KwLoop, K_LOOP, "LOOP")                                                                                                                       \
+    X(TokenKind::KwMod, K_MOD, "MOD")                                                                                                                          \
+    X(TokenKind::KwNext, K_NEXT, "NEXT")                                                                                                                       \
+    X(TokenKind::KwNot, K_NOT, "NOT")                                                                                                                          \
+    X(TokenKind::KwOn, K_ON, "ON")                                                                                                                             \
+    X(TokenKind::KwOff, K_OFF, "OFF")                                                                                                                          \
+    X(TokenKind::KwOpen, K_OPEN, "OPEN")                                                                                                                       \
+    X(TokenKind::KwOption, K_OPTION, "OPTION")                                                                                                                 \
+    X(TokenKind::KwOr, K_OR, "OR")                                                                                                                             \
+    X(TokenKind::KwPrint, K_PRINT, "PRINT")                                                                                                                    \
+    X(TokenKind::KwPut, K_PUT, "PUT")                                                                                                                          \
+    X(TokenKind::KwRandomize, K_RANDOMIZE, "RANDOMIZE")                                                                                                        \
+    X(TokenKind::KwRead, K_READ, "READ")                                                                                                                       \
+    X(TokenKind::KwRedim, K_REDIM, "REDIM")                                                                                                                    \
+    X(TokenKind::KwRem, K_REM, "REM")                                                                                                                          \
+    X(TokenKind::KwRestore, K_RESTORE, "RESTORE")                                                                                                              \
+    X(TokenKind::KwResume, K_RESUME, "RESUME")                                                                                                                 \
+    X(TokenKind::KwReturn, K_RETURN, "RETURN")                                                                                                                 \
+    X(TokenKind::KwSelect, K_SELECT, "SELECT")                                                                                                                 \
+    X(TokenKind::KwShared, K_SHARED, "SHARED")                                                                                                                 \
+    X(TokenKind::KwSingle, K_SINGLE, "SINGLE")                                                                                                                 \
+    X(TokenKind::KwSound, K_SOUND, "SOUND")                                                                                                                    \
+    X(TokenKind::KwStatic, K_STATIC, "STATIC")                                                                                                                 \
+    X(TokenKind::KwStep, K_STEP, "STEP")                                                                                                                       \
+    X(TokenKind::KwString, K_STRING, "STRING")                                                                                                                 \
+    X(TokenKind::KwSub, K_SUB, "SUB")                                                                                                                          \
+    X(TokenKind::KwSwap, K_SWAP, "SWAP")                                                                                                                       \
+    X(TokenKind::KwSystem, K_SYSTEM, "SYSTEM")                                                                                                                 \
+    X(TokenKind::KwThen, K_THEN, "THEN")                                                                                                                       \
+    X(TokenKind::KwTo, K_TO, "TO")                                                                                                                             \
+    X(TokenKind::KwType, K_TYPE, "TYPE")                                                                                                                       \
+    X(TokenKind::KwUntil, K_UNTIL, "UNTIL")                                                                                                                    \
+    X(TokenKind::KwUsing, K_USING, "USING")                                                                                                                    \
+    X(TokenKind::KwWend, K_WEND, "WEND")                                                                                                                       \
+    X(TokenKind::KwWhile, K_WHILE, "WHILE")                                                                                                                    \
+    X(TokenKind::KwXor, K_XOR, "XOR")                                                                                                                          \
+    X(TokenKind::KwDouble, K_DOUBLE, "DOUBLE")                                                                                                                 \
+    X(TokenKind::KwExtAndAlso, K__ANDALSO, "_ANDALSO")                                                                                                         \
+    X(TokenKind::KwExtOrElse, K__ORELSE, "_ORELSE")                                                                                                            \
+    X(TokenKind::KwExtNegate, K__NEGATE, "_NEGATE")                                                                                                            \
+    X(TokenKind::KwExtByte, K__BYTE, "_BYTE")                                                                                                                  \
+    X(TokenKind::KwExtUnsigned, K__UNSIGNED, "_UNSIGNED")                                                                                                      \
+    X(TokenKind::KwExtOffset, K__OFFSET, "_OFFSET")                                                                                                            \
+    X(TokenKind::KwExtFloat, K__FLOAT, "_FLOAT")                                                                                                               \
+    X(TokenKind::KwExtDefine, K__DEFINE, "_DEFINE")                                                                                                            \
+    X(TokenKind::KwExtBit, K__BIT, "_BIT")                                                                                                                     \
+    X(TokenKind::KwExtInteger64, K__INTEGER64, "_INTEGER64")                                                                                                   \
+    X(TokenKind::KwExtMem, K__MEM, "_MEM")                                                                                                                     \
+    X(TokenKind::KwExtNewImage, K__NEWIMAGE, "_NEWIMAGE")                                                                                                      \
+    X(TokenKind::KwExtPutImage, K__PUTIMAGE, "_PUTIMAGE")                                                                                                      \
+    X(TokenKind::KwExtSource, K__SOURCE, "_SOURCE")                                                                                                            \
+    X(TokenKind::KwExtDest, K__DEST, "_DEST")                                                                                                                  \
+    X(TokenKind::KwExtFreeImage, K__FREEIMAGE, "_FREEIMAGE")                                                                                                   \
+    X(TokenKind::KwExtPreserve, K__PRESERVE, "_PRESERVE")                                                                                                      \
+    X(TokenKind::KwExtTitle, K__TITLE, "_TITLE")                                                                                                               \
+    X(TokenKind::KwExtFileExists, K__FILEEXISTS, "_FILEEXISTS")                                                                                                \
+    X(TokenKind::KwExtDirExists, K__DIREXISTS, "_DIREXISTS")                                                                                                   \
+    X(TokenKind::KwExtKeyDown, K__KEYDOWN, "_KEYDOWN")                                                                                                         \
+    X(TokenKind::KwExtEcho, K__ECHO, "_ECHO")                                                                                                                  \
+    X(TokenKind::KwExtKeyhit, K__KEYHIT, "_KEYHIT")                                                                                                            \
+    X(TokenKind::MetaIf, K__DOLLARIF, "$IF")                                                                                                                   \
+    X(TokenKind::MetaElseIf, K__DOLLARELSEIF, "$ELSEIF")                                                                                                       \
+    X(TokenKind::MetaElse, K__DOLLARELSE, "$ELSE")                                                                                                             \
+    X(TokenKind::MetaEndIf, K__DOLLARENDIF, "$ENDIF")                                                                                                          \
+    X(TokenKind::MetaInclude, K__DOLLARINCLUDE, "$INCLUDE")                                                                                                    \
+    X(TokenKind::MetaIncludeOnce, K__DOLLARINCLUDEONCE, "$INCLUDEONCE")                                                                                        \
+    X(TokenKind::MetaStatic, K__DOLLARSTATIC, "$STATIC")                                                                                                       \
+    X(TokenKind::MetaDynamic, K__DOLLARDYNAMIC, "$DYNAMIC")                                                                                                    \
+    X(TokenKind::MetaFormat, K__DOLLARFORMAT, "$FORMAT")                                                                                                       \
+    X(TokenKind::MetaChecking, K__DOLLARCHECKING, "$CHECKING")                                                                                                 \
+    X(TokenKind::MetaConsole, K__DOLLARCONSOLE, "$CONSOLE")                                                                                                    \
+    X(TokenKind::MetaScreenhide, K__DOLLARSCREENHIDE, "$SCREENHIDE")                                                                                           \
+    X(TokenKind::MetaScreenshow, K__DOLLARSCREENSHOW, "$SCREENSHOW")                                                                                           \
+    X(TokenKind::MetaResize, K__DOLLARRESIZE, "$RESIZE")                                                                                                       \
+    X(TokenKind::MetaLet, K__DOLLARLET, "$LET")                                                                                                                \
+    X(TokenKind::MetaError, K__DOLLARERROR, "$ERROR")                                                                                                          \
+    X(TokenKind::MetaErrorLocation, K__DOLLARERRORLOCATION, "$ERRORLOCATION")                                                                                  \
+    X(TokenKind::MetaColor, K__DOLLARCOLOR, "$COLOR")                                                                                                          \
+    X(TokenKind::MetaExeIcon, K__DOLLAREXEICON, "$EXEICON")                                                                                                    \
+    X(TokenKind::MetaMidiSoundfont, K__DOLLARMIDISOUNDFONT, "$MIDISOUNDFONT")                                                                                  \
+    X(TokenKind::MetaNoPrefix, K__DOLLARNOPREFIX, "$NOPREFIX")                                                                                                 \
+    X(TokenKind::MetaDebug, K__DOLLARDEBUG, "$DEBUG")                                                                                                          \
+    X(TokenKind::MetaEmbed, K__DOLLAREMBED, "$EMBED")                                                                                                          \
+    X(TokenKind::MetaUnstable, K__DOLLARUNSTABLE, "$UNSTABLE")                                                                                                 \
+    X(TokenKind::MetaUseLibrary, K__DOLLARUSELIBRARY, "$USELIBRARY")                                                                                           \
+    X(TokenKind::MetaVersionInfo, K__DOLLARVERSIONINFO, "$VERSIONINFO")                                                                                        \
+    X(TokenKind::MetaPrint, K__DOLLARPRINT, "$PRINT")                                                                                                          \
+    X(TokenKind::MetaWarning, K__DOLLARWARNING, "$WARNING")                                                                                                    \
+    X(TokenKind::MetaAlign, K__DOLLARALIGN, "$ALIGN")                                                                                                          \
+    X(TokenKind::MetaAsserts, K__DOLLARASSERTS, "$ASSERTS")                                                                                                    \
+    X(TokenKind::MetaEndIf, K__DOLLAREND, "$END")                                                                                                              \
+    X(TokenKind::KwExtBuiltin, K_ABS, "ABS")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_ABSOLUTE, "ABSOLUTE")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K_ACCESS, "ACCESS")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K_APPEND, "APPEND")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K_ASC, "ASC")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_ATN, "ATN")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_BASE, "BASE")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K_BINARY, "BINARY")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K_BLOAD, "BLOAD")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K_BSAVE, "BSAVE")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K_CALLS, "CALLS")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K_CDBL, "CDBL")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K_CHAIN, "CHAIN")                                                                                                               \
+    X(TokenKind::KwChdir, K_CHDIR, "CHDIR")                                                                                                                    \
+    X(TokenKind::KwExtBuiltin, K_CHR_DOLLAR, "CHR$")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K_CINT, "CINT")                                                                                                                 \
+    X(TokenKind::KwCircle, K_CIRCLE, "CIRCLE")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K_CLEAR, "CLEAR")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K_CLNG, "CLNG")                                                                                                                 \
+    X(TokenKind::KwClose, K_CLOSE, "CLOSE")                                                                                                                    \
+    X(TokenKind::KwColor, K_COLOR, "COLOR")                                                                                                                    \
+    X(TokenKind::KwExtBuiltin, K_COM, "COM")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_COMMAND_DOLLAR, "COMMAND$")                                                                                                   \
+    X(TokenKind::KwCommon, K_COMMON, "COMMON")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K_CONSOLE, "CONSOLE")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K_COS, "COS")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_CSNG, "CSNG")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K_CSRLIN, "CSRLIN")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K_CUSTOMTYPE, "CUSTOMTYPE")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K_CVD, "CVD")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_CVDMBF, "CVDMBF")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K_CVI, "CVI")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_CVL, "CVL")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_CVS, "CVS")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_CVSMBF, "CVSMBF")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K_DATE_DOLLAR, "DATE$")                                                                                                         \
+    X(TokenKind::KwDef, K_DEF, "DEF")                                                                                                                          \
+    X(TokenKind::KwDefDbl, K_DEFDBL, "DEFDBL")                                                                                                                 \
+    X(TokenKind::KwDefInt, K_DEFINT, "DEFINT")                                                                                                                 \
+    X(TokenKind::KwDefLng, K_DEFLNG, "DEFLNG")                                                                                                                 \
+    X(TokenKind::KwDefSng, K_DEFSNG, "DEFSNG")                                                                                                                 \
+    X(TokenKind::KwDefStr, K_DEFSTR, "DEFSTR")                                                                                                                 \
+    X(TokenKind::KwDraw, K_DRAW, "DRAW")                                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K_DYNAMIC, "DYNAMIC")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K_ENDIF, "ENDIF")                                                                                                               \
+    X(TokenKind::KwEnviron, K_ENVIRON, "ENVIRON")                                                                                                              \
+    X(TokenKind::KwExtBuiltin, K_ENVIRON_DOLLAR, "ENVIRON$")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_EOF, "EOF")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_ERDEV, "ERDEV")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K_ERDEV_DOLLAR, "ERDEV$")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K_ERL, "ERL")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_ERR, "ERR")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_EVERYCASE, "EVERYCASE")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K_EXP, "EXP")                                                                                                                   \
+    X(TokenKind::KwField, K_FIELD, "FIELD")                                                                                                                    \
+    X(TokenKind::KwExtBuiltin, K_FILEATTR, "FILEATTR")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K_FILES, "FILES")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K_FIX, "FIX")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_FN, "FN")                                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K_FRE, "FRE")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_FREE, "FREE")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K_FREEFILE, "FREEFILE")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K_HEX_DOLLAR, "HEX$")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K_INKEY_DOLLAR, "INKEY$")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K_INP, "INP")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_INPUT_DOLLAR, "INPUT$")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K_INSTR, "INSTR")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K_INT, "INT")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_INTERRUPT, "INTERRUPT")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K_INTERRUPTX, "INTERRUPTX")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K_IOCTL, "IOCTL")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K_IOCTL_DOLLAR, "IOCTL$")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K_KEY, "KEY")                                                                                                                   \
+    X(TokenKind::KwKill, K_KILL, "KILL")                                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K_LBOUND, "LBOUND")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K_LCASE_DOLLAR, "LCASE$")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K_LEFT_DOLLAR, "LEFT$")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K_LEN, "LEN")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_LIBRARY, "LIBRARY")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K_LIST, "LIST")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K_LOC, "LOC")                                                                                                                   \
+    X(TokenKind::KwLocate, K_LOCATE, "LOCATE")                                                                                                                 \
+    X(TokenKind::KwLock, K_LOCK, "LOCK")                                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K_LOF, "LOF")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_LOG, "LOG")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_LPOS, "LPOS")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K_LPRINT, "LPRINT")                                                                                                             \
+    X(TokenKind::KwLset, K_LSET, "LSET")                                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K_LTRIM_DOLLAR, "LTRIM$")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K_MID_DOLLAR, "MID$")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K_MKD_DOLLAR, "MKD$")                                                                                                           \
+    X(TokenKind::KwMkdir, K_MKDIR, "MKDIR")                                                                                                                    \
+    X(TokenKind::KwExtBuiltin, K_MKDMBF_DOLLAR, "MKDMBF$")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K_MKI_DOLLAR, "MKI$")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K_MKL_DOLLAR, "MKL$")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K_MKS_DOLLAR, "MKS$")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K_MKSMBF_DOLLAR, "MKSMBF$")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K_NAME, "NAME")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K_OCT_DOLLAR, "OCT$")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K_ONLY, "ONLY")                                                                                                                 \
+    X(TokenKind::KwOut, K_OUT, "OUT")                                                                                                                          \
+    X(TokenKind::KwExtBuiltin, K_OUTPUT, "OUTPUT")                                                                                                             \
+    X(TokenKind::KwPaint, K_PAINT, "PAINT")                                                                                                                    \
+    X(TokenKind::KwPalette, K_PALETTE, "PALETTE")                                                                                                              \
+    X(TokenKind::KwPcopy, K_PCOPY, "PCOPY")                                                                                                                    \
+    X(TokenKind::KwExtBuiltin, K_PEEK, "PEEK")                                                                                                                 \
+    X(TokenKind::KwPen, K_PEN, "PEN")                                                                                                                          \
+    X(TokenKind::KwPlay, K_PLAY, "PLAY")                                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K_PMAP, "PMAP")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K_POINT, "POINT")                                                                                                               \
+    X(TokenKind::KwPoke, K_POKE, "POKE")                                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K_POS, "POS")                                                                                                                   \
+    X(TokenKind::KwPreset, K_PRESET, "PRESET")                                                                                                                 \
+    X(TokenKind::KwPset, K_PSET, "PSET")                                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K_RANDOM, "RANDOM")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K_RESET, "RESET")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K_RIGHT_DOLLAR, "RIGHT$")                                                                                                       \
+    X(TokenKind::KwRmdir, K_RMDIR, "RMDIR")                                                                                                                    \
+    X(TokenKind::KwExtBuiltin, K_RND, "RND")                                                                                                                   \
+    X(TokenKind::KwRset, K_RSET, "RSET")                                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K_RTRIM_DOLLAR, "RTRIM$")                                                                                                       \
+    X(TokenKind::KwRun, K_RUN, "RUN")                                                                                                                          \
+    X(TokenKind::KwExtBuiltin, K_SADD, "SADD")                                                                                                                 \
+    X(TokenKind::KwScreen, K_SCREEN, "SCREEN")                                                                                                                 \
+    X(TokenKind::KwSeek, K_SEEK, "SEEK")                                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K_SEG, "SEG")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_SETMEM, "SETMEM")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K_SGN, "SGN")                                                                                                                   \
+    X(TokenKind::KwShell, K_SHELL, "SHELL")                                                                                                                    \
+    X(TokenKind::KwExtBuiltin, K_SIGNAL, "SIGNAL")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K_SIN, "SIN")                                                                                                                   \
+    X(TokenKind::KwSleep, K_SLEEP, "SLEEP")                                                                                                                    \
+    X(TokenKind::KwExtBuiltin, K_SMOOTH, "SMOOTH")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K_SPACE_DOLLAR, "SPACE$")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K_SPC, "SPC")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_SQR, "SQR")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_STICK, "STICK")                                                                                                               \
+    X(TokenKind::KwStop, K_STOP, "STOP")                                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K_STR_DOLLAR, "STR$")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K_STRETCH, "STRETCH")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K_STRIG, "STRIG")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K_STRING_DOLLAR, "STRING$")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K_TAB, "TAB")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_TAN, "TAN")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_TIME_DOLLAR, "TIME$")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K_TIMER, "TIMER")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K_TROFF, "TROFF")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K_TRON, "TRON")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K_UBOUND, "UBOUND")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K_UCASE_DOLLAR, "UCASE$")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K_UEVENT, "UEVENT")                                                                                                             \
+    X(TokenKind::KwUnlock, K_UNLOCK, "UNLOCK")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K_VAL, "VAL")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K_VARPTR, "VARPTR")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K_VARPTR_DOLLAR, "VARPTR$")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K_VARSEG, "VARSEG")                                                                                                             \
+    X(TokenKind::KwView, K_VIEW, "VIEW")                                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K_WAIT, "WAIT")                                                                                                                 \
+    X(TokenKind::KwWidth, K_WIDTH, "WIDTH")                                                                                                                    \
+    X(TokenKind::KwWindow, K_WINDOW, "WINDOW")                                                                                                                 \
+    X(TokenKind::KwWrite, K_WRITE, "WRITE")                                                                                                                    \
+    X(TokenKind::KwExtBuiltin, K__ACCEPTFILEDROP, "_ACCEPTFILEDROP")                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__ACOS, "_ACOS")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__ACOSH, "_ACOSH")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__ADLER32, "_ADLER32")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__ALL, "_ALL")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__ALLOWFULLSCREEN, "_ALLOWFULLSCREEN")                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__ALPHA, "_ALPHA")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__ALPHA32, "_ALPHA32")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__ANTICLOCKWISE, "_ANTICLOCKWISE")                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__ARCCOT, "_ARCCOT")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__ARCCSC, "_ARCCSC")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__ARCSEC, "_ARCSEC")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__ASIN, "_ASIN")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__ASINH, "_ASINH")                                                                                                             \
+    X(TokenKind::KwAssert, K__ASSERT, "_ASSERT")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__ATAN2, "_ATAN2")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__ATANH, "_ATANH")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__AUTO, "_AUTO")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__AUTODISPLAY, "_AUTODISPLAY")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__AXIS, "_AXIS")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__BACKGROUNDCOLOR, "_BACKGROUNDCOLOR")                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__BASE64DECODE_DOLLAR, "_BASE64DECODE$")                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__BASE64ENCODE_DOLLAR, "_BASE64ENCODE$")                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__BEHIND, "_BEHIND")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__BIN_DOLLAR, "_BIN$")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__BLEND, "_BLEND")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__BLINK, "_BLINK")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__BLUE, "_BLUE")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__BLUE32, "_BLUE32")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__BRIGHTNESS32, "_BRIGHTNESS32")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__BUTTON, "_BUTTON")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__BUTTONCHANGE, "_BUTTONCHANGE")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__CAPSLOCK, "_CAPSLOCK")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__CAST, "_CAST")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__CEIL, "_CEIL")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__CINP, "_CINP")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__CLAMP, "_CLAMP")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__CLEAR, "_CLEAR")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__CLEARCOLOR, "_CLEARCOLOR")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__CLIP, "_CLIP")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__CLIPBOARD_DOLLAR, "_CLIPBOARD$")                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__CLIPBOARDIMAGE, "_CLIPBOARDIMAGE")                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__CLOCKWISE, "_CLOCKWISE")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__COLORCHOOSERDIALOG, "_COLORCHOOSERDIALOG")                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__COMMANDCOUNT, "_COMMANDCOUNT")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__COMPILEDATE_DOLLAR, "_COMPILEDATE$")                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__COMPILERVERSION_DOLLAR, "_COMPILERVERSION$")                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__COMPILETIME_DOLLAR, "_COMPILETIME$")                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__CONNECTED, "_CONNECTED")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__CONNECTIONADDRESS, "_CONNECTIONADDRESS")                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__CONNECTIONADDRESS_DOLLAR, "_CONNECTIONADDRESS$")                                                                             \
+    X(TokenKind::KwExtBuiltin, K__CONSOLE, "_CONSOLE")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__CONSOLECURSOR, "_CONSOLECURSOR")                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__CONSOLEFONT, "_CONSOLEFONT")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__CONSOLEINPUT, "_CONSOLEINPUT")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__CONSOLETITLE, "_CONSOLETITLE")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__CONTINUE, "_CONTINUE")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__CONTROLCHR, "_CONTROLCHR")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__COPYIMAGE, "_COPYIMAGE")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__COPYPALETTE, "_COPYPALETTE")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__COSH, "_COSH")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__COT, "_COT")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__COTH, "_COTH")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__CRC32, "_CRC32")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__CSC, "_CSC")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__CSCH, "_CSCH")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__CV, "_CV")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__CWD_DOLLAR, "_CWD$")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__D2G, "_D2G")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__D2R, "_D2R")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__DECODEURL_DOLLAR, "_DECODEURL$")                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__DEFAULTCOLOR, "_DEFAULTCOLOR")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__DEFLATE_DOLLAR, "_DEFLATE$")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__DELAY, "_DELAY")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__DEPTHBUFFER, "_DEPTHBUFFER")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__DESKTOPHEIGHT, "_DESKTOPHEIGHT")                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__DESKTOPWIDTH, "_DESKTOPWIDTH")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__DEVICE_DOLLAR, "_DEVICE$")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__DEVICEINPUT, "_DEVICEINPUT")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__DEVICES, "_DEVICES")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__DIR_DOLLAR, "_DIR$")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__DISPLAY, "_DISPLAY")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__DISPLAYORDER, "_DISPLAYORDER")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__DONTBLEND, "_DONTBLEND")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__DONTWAIT, "_DONTWAIT")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__DROPPEDFILE, "_DROPPEDFILE")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__DROPPEDFILE_DOLLAR, "_DROPPEDFILE$")                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__EMBEDDED_DOLLAR, "_EMBEDDED$")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__ENCODEURL_DOLLAR, "_ENCODEURL$")                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__ENVIRONCOUNT, "_ENVIRONCOUNT")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__ERRORLINE, "_ERRORLINE")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__ERRORMESSAGE_DOLLAR, "_ERRORMESSAGE$")                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__EXIT, "_EXIT")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__EXPLICIT, "_EXPLICIT")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__EXPLICITARRAY, "_EXPLICITARRAY")                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__FILES_DOLLAR, "_FILES$")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__FILLBACKGROUND, "_FILLBACKGROUND")                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__FINISHDROP, "_FINISHDROP")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__FONT, "_FONT")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__FONTHEIGHT, "_FONTHEIGHT")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__FONTWIDTH, "_FONTWIDTH")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__FPS, "_FPS")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__FREEFONT, "_FREEFONT")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__FREETIMER, "_FREETIMER")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__FULLPATH_DOLLAR, "_FULLPATH$")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__FULLSCREEN, "_FULLSCREEN")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__G2D, "_G2D")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__G2R, "_G2R")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__GREEN, "_GREEN")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__GREEN32, "_GREEN32")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__HARDWARE, "_HARDWARE")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__HARDWARE1, "_HARDWARE1")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__HEIGHT, "_HEIGHT")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__HIDE, "_HIDE")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__HSB32, "_HSB32")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__HSBA32, "_HSBA32")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__HUE32, "_HUE32")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__HYPOT, "_HYPOT")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__ICON, "_ICON")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__IIF, "_IIF")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__INCLERRORFILE_DOLLAR, "_INCLERRORFILE$")                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__INCLERRORLINE, "_INCLERRORLINE")                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__INFLATE_DOLLAR, "_INFLATE$")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__INPUTBOX_DOLLAR, "_INPUTBOX$")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__INSTRREV, "_INSTRREV")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__KEEPBACKGROUND, "_KEEPBACKGROUND")                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__KEYCLEAR, "_KEYCLEAR")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__LASTAXIS, "_LASTAXIS")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__LASTBUTTON, "_LASTBUTTON")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__LASTHANDLER, "_LASTHANDLER")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__LASTWHEEL, "_LASTWHEEL")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__LIMIT, "_LIMIT")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__LOADFONT, "_LOADFONT")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__LOADIMAGE, "_LOADIMAGE")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__LOGERROR, "_LOGERROR")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__LOGINFO, "_LOGINFO")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__LOGMINLEVEL, "_LOGMINLEVEL")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__LOGTRACE, "_LOGTRACE")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__LOGWARN, "_LOGWARN")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__LOCAL, "_LOCAL")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__MAPTRIANGLE, "_MAPTRIANGLE")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__MAPUNICODE, "_MAPUNICODE")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__MAX, "_MAX")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__MD5_DOLLAR, "_MD5$")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__MEMCOPY, "_MEMCOPY")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__MEMELEMENT, "_MEMELEMENT")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__MEMEXISTS, "_MEMEXISTS")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__MEMFILL, "_MEMFILL")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__MEMFREE, "_MEMFREE")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__MEMGET, "_MEMGET")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__MEMIMAGE, "_MEMIMAGE")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__MEMNEW, "_MEMNEW")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__MEMPUT, "_MEMPUT")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__MEMSOUND, "_MEMSOUND")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__MESSAGEBOX, "_MESSAGEBOX")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__MIDDLE, "_MIDDLE")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__MIDISOUNDBANK, "_MIDISOUNDBANK")                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__MIN, "_MIN")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__MK_DOLLAR, "_MK$")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__MOUSEBUTTON, "_MOUSEBUTTON")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__MOUSEHIDDEN, "_MOUSEHIDDEN")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__MOUSEHIDE, "_MOUSEHIDE")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__MOUSEINPUT, "_MOUSEINPUT")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__MOUSEMOVE, "_MOUSEMOVE")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__MOUSEMOVEMENTX, "_MOUSEMOVEMENTX")                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__MOUSEMOVEMENTY, "_MOUSEMOVEMENTY")                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__MOUSESHOW, "_MOUSESHOW")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__MOUSEWHEEL, "_MOUSEWHEEL")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__MOUSEX, "_MOUSEX")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__MOUSEY, "_MOUSEY")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__NEWHANDLER, "_NEWHANDLER")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__NONE, "_NONE")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__NOTIFYPOPUP, "_NOTIFYPOPUP")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__NUMLOCK, "_NUMLOCK")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__OFF, "_OFF")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__ONLY, "_ONLY")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__ONLYBACKGROUND, "_ONLYBACKGROUND")                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__ONTOP, "_ONTOP")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__OPENCLIENT, "_OPENCLIENT")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__OPENCONNECTION, "_OPENCONNECTION")                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__OPENFILEDIALOG_DOLLAR, "_OPENFILEDIALOG$")                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__OPENHOST, "_OPENHOST")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__OS_DOLLAR, "_OS$")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__PALETTECOLOR, "_PALETTECOLOR")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__PI, "_PI")                                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__PIXELSIZE, "_PIXELSIZE")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__PRINTIMAGE, "_PRINTIMAGE")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__PRINTMODE, "_PRINTMODE")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__PRINTSTRING, "_PRINTSTRING")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__PRINTWIDTH, "_PRINTWIDTH")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__R2D, "_R2D")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__R2G, "_R2G")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__READBIT, "_READBIT")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__READFILE_DOLLAR, "_READFILE$")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__RED, "_RED")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__RED32, "_RED32")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__RESETBIT, "_RESETBIT")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__RESIZE, "_RESIZE")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__RESIZEHEIGHT, "_RESIZEHEIGHT")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__RESIZEWIDTH, "_RESIZEWIDTH")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__RETAIN, "_RETAIN")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__RGB, "_RGB")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__RGB32, "_RGB32")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__RGBA, "_RGBA")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__RGBA32, "_RGBA32")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__ROL, "_ROL")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__ROR, "_ROR")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__ROUND, "_ROUND")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__SATURATION32, "_SATURATION32")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__SAVEFILEDIALOG_DOLLAR, "_SAVEFILEDIALOG$")                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__SAVEIMAGE, "_SAVEIMAGE")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__SCALEDHEIGHT, "_SCALEDHEIGHT")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__SCALEDWIDTH, "_SCALEDWIDTH")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__SCREENCLICK, "_SCREENCLICK")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__SCREENEXISTS, "_SCREENEXISTS")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__SCREENHIDE, "_SCREENHIDE")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__SCREENICON, "_SCREENICON")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__SCREENIMAGE, "_SCREENIMAGE")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__SCREENMOVE, "_SCREENMOVE")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__SCREENPRINT, "_SCREENPRINT")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__SCREENSHOW, "_SCREENSHOW")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__SCREENX, "_SCREENX")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__SCREENY, "_SCREENY")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__SCROLLLOCK, "_SCROLLLOCK")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__SEAMLESS, "_SEAMLESS")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__SEC, "_SEC")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__SECH, "_SECH")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__SELECTFOLDERDIALOG_DOLLAR, "_SELECTFOLDERDIALOG$")                                                                           \
+    X(TokenKind::KwExtBuiltin, K__SETALPHA, "_SETALPHA")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__SETBIT, "_SETBIT")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__SHELLHIDE, "_SHELLHIDE")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__SHL, "_SHL")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__SHOW, "_SHOW")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__SHR, "_SHR")                                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__SINH, "_SINH")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__SMOOTH, "_SMOOTH")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__SMOOTHSHRUNK, "_SMOOTHSHRUNK")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__SMOOTHSTRETCHED, "_SMOOTHSTRETCHED")                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__SNDBAL, "_SNDBAL")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__SNDCLOSE, "_SNDCLOSE")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__SNDCOPY, "_SNDCOPY")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__SNDGETPOS, "_SNDGETPOS")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__SNDLEN, "_SNDLEN")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__SNDLIMIT, "_SNDLIMIT")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__SNDLOOP, "_SNDLOOP")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__SNDNEW, "_SNDNEW")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__SNDOPEN, "_SNDOPEN")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__SNDOPENRAW, "_SNDOPENRAW")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__SNDPAUSE, "_SNDPAUSE")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__SNDPAUSED, "_SNDPAUSED")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__SNDPLAY, "_SNDPLAY")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__SNDPLAYCOPY, "_SNDPLAYCOPY")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__SNDPLAYFILE, "_SNDPLAYFILE")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__SNDPLAYING, "_SNDPLAYING")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__SNDRATE, "_SNDRATE")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__SNDRAW, "_SNDRAW")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__SNDRAWBATCH, "_SNDRAWBATCH")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__SNDRAWDONE, "_SNDRAWDONE")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__SNDRAWLEN, "_SNDRAWLEN")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__SNDSETPOS, "_SNDSETPOS")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__SNDSTOP, "_SNDSTOP")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__SNDVOL, "_SNDVOL")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__SOFTWARE, "_SOFTWARE")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__SQUAREPIXELS, "_SQUAREPIXELS")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__STARTDIR_DOLLAR, "_STARTDIR$")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__STATUSCODE, "_STATUSCODE")                                                                                                   \
+    X(TokenKind::KwExtBuiltin, K__STRCMP, "_STRCMP")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__STRETCH, "_STRETCH")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__STRICMP, "_STRICMP")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__TANH, "_TANH")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__TITLE_DOLLAR, "_TITLE$")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__TOGGLE, "_TOGGLE")                                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__TOGGLEBIT, "_TOGGLEBIT")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__TOSTR_DOLLAR, "_TOSTR$")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__TOTALDROPPEDFILES, "_TOTALDROPPEDFILES")                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__TRIM_DOLLAR, "_TRIM$")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__UCHARPOS, "_UCHARPOS")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__UFONTHEIGHT, "_UFONTHEIGHT")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__ULINESPACING, "_ULINESPACING")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__UPRINTSTRING, "_UPRINTSTRING")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__UPRINTWIDTH, "_UPRINTWIDTH")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__WAVE, "_WAVE")                                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__WHEEL, "_WHEEL")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__WIDTH, "_WIDTH")                                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__WINDOWHANDLE, "_WINDOWHANDLE")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__WINDOWHASFOCUS, "_WINDOWHASFOCUS")                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__WRITEFILE, "_WRITEFILE")                                                                                                     \
+    X(TokenKind::KwExtAligned, K__ALIGNED, "_ALIGNED")                                                                                                         \
+    X(TokenKind::KwExtPacked, K__PACKED, "_PACKED")
+
+#define QBC_KEYWORD_EXTRA(X)                                                                                                                                   \
+    X(K_B, "B")                                                                                                                                                \
+    X(K_BF, "BF")                                                                                                                                              \
+    X(K_BIN, "BIN")                                                                                                                                            \
+    X(K_BIN_DOLLAR, "BIN$")                                                                                                                                    \
+    X(K_CHR, "CHR")                                                                                                                                            \
+    X(K_COMMAND, "COMMAND")                                                                                                                                    \
+    X(K_COMMANDCOUNT, "COMMANDCOUNT")                                                                                                                          \
+    X(K_CURDIR, "CURDIR")                                                                                                                                      \
+    X(K_CURDIR_DOLLAR, "CURDIR$")                                                                                                                              \
+    X(K_ELEMENTSIZE, "ELEMENTSIZE")                                                                                                                            \
+    X(K_FALSE, "FALSE")                                                                                                                                        \
+    X(K_FONTHEIGHT, "FONTHEIGHT")                                                                                                                              \
+    X(K_FONTWIDTH, "FONTWIDTH")                                                                                                                                \
+    X(K_HEIGHT, "HEIGHT")                                                                                                                                      \
+    X(K_HEX, "HEX")                                                                                                                                            \
+    X(K_INP_DOLLAR, "INP$")                                                                                                                                    \
+    X(K_INSTR_DOLLAR, "INSTR$")                                                                                                                                \
+    X(K_LCASE, "LCASE")                                                                                                                                        \
+    X(K_LEFT, "LEFT")                                                                                                                                          \
+    X(K_MID, "MID")                                                                                                                                            \
+    X(K_OFFSET, "OFFSET")                                                                                                                                      \
+    X(K_PRESERVE, "PRESERVE")                                                                                                                                  \
+    X(K_RETAIN, "RETAIN")                                                                                                                                      \
+    X(K_RIGHT, "RIGHT")                                                                                                                                        \
+    X(K_SCREENHEIGHT, "SCREENHEIGHT")                                                                                                                          \
+    X(K_SCREENWIDTH, "SCREENWIDTH")                                                                                                                            \
+    X(K_SCREENX, "SCREENX")                                                                                                                                    \
+    X(K_SCREENY, "SCREENY")                                                                                                                                    \
+    X(K_SIZE, "SIZE")                                                                                                                                          \
+    X(K_SPACE, "SPACE")                                                                                                                                        \
+    X(K_STR, "STR")                                                                                                                                            \
+    X(K_TRIM, "TRIM")                                                                                                                                          \
+    X(K_TRIM_DOLLAR, "TRIM$")                                                                                                                                  \
+    X(K_TRUE, "TRUE")                                                                                                                                          \
+    X(K_UBYTE, "UBYTE")                                                                                                                                        \
+    X(K_UCASE, "UCASE")                                                                                                                                        \
+    X(K__ERROR_DOLLAR, "_ERROR$")                                                                                                                              \
+    X(K__ERRORFILE_DOLLAR, "_ERRORFILE$")                                                                                                                      \
+    X(K__FALSE, "_FALSE")                                                                                                                                      \
+    X(K__FILES, "_FILES")                                                                                                                                      \
+    X(K__MESSAGEBOX_DOLLAR, "_MESSAGEBOX$")                                                                                                                    \
+    X(K__OS, "_OS")                                                                                                                                            \
+    X(K__READFILE, "_READFILE")                                                                                                                                \
+    X(K__SHA1_DOLLAR, "_SHA1$")                                                                                                                                \
+    X(K__SHA256_DOLLAR, "_SHA256$")                                                                                                                            \
+    X(K__STARTDIR, "_STARTDIR")                                                                                                                                \
+    X(K__TRIM, "_TRIM")                                                                                                                                        \
+    X(K__TRUE, "_TRUE")
+
+    // Named string constants for keywords, builtins, and extra identifiers.
+    namespace Keyword {
+        // clang-format off
+        #define QBC_KEYWORD_CONST(kind, ident, text) inline constexpr std::string_view ident = text;
+        #define QBC_KEYWORD_EXTRA_CONST(ident, text) inline constexpr std::string_view ident = text;
+        QBC_KEYWORD_LIST(QBC_KEYWORD_CONST)
+        QBC_KEYWORD_EXTRA(QBC_KEYWORD_EXTRA_CONST)
+        #undef QBC_KEYWORD_CONST
+        #undef QBC_KEYWORD_EXTRA_CONST
+        // clang-format on
+    } // namespace Keyword
+
+    // Lexer keyword table: string -> TokenKind. Generated from QBC_KEYWORD_LIST.
+    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 577> KeywordEntries = {
+    // clang-format off
+        #define QBC_KEYWORD_ENTRY(kind, ident, text) std::pair<std::string_view, TokenKind>{ text, kind },
+        QBC_KEYWORD_LIST(QBC_KEYWORD_ENTRY)
+        #undef QBC_KEYWORD_ENTRY
+        // clang-format on
+    };
 
     [[nodiscard]] constexpr const char *KeywordName(TokenKind kind) {
-        switch (kind) {
-        case TokenKind::KwAlias:
-            return "ALIAS";
-        case TokenKind::KwAnd:
-            return "AND";
-        case TokenKind::KwAny:
-            return "ANY";
-        case TokenKind::KwAs:
-            return "AS";
-        case TokenKind::KwBeep:
-            return "BEEP";
-        case TokenKind::KwByRef:
-            return "BYREF";
-        case TokenKind::KwByVal:
-            return "BYVAL";
-        case TokenKind::KwCall:
-            return "CALL";
-        case TokenKind::KwCase:
-            return "CASE";
-        case TokenKind::KwCdecl:
-            return "CDECL";
-        case TokenKind::KwChdir:
-            return "CHDIR";
-        case TokenKind::KwCircle:
-            return "CIRCLE";
-        case TokenKind::KwClose:
-            return "CLOSE";
-        case TokenKind::KwCls:
-            return "CLS";
-        case TokenKind::KwColor:
-            return "COLOR";
-        case TokenKind::KwCommon:
-            return "COMMON";
-        case TokenKind::KwConst:
-            return "CONST";
-        case TokenKind::KwData:
-            return "DATA";
-        case TokenKind::KwDeclare:
-            return "DECLARE";
-        case TokenKind::KwDef:
-            return "DEF";
-        case TokenKind::KwDefDbl:
-            return "DEFDBL";
-        case TokenKind::KwDefInt:
-            return "DEFINT";
-        case TokenKind::KwDefLng:
-            return "DEFLNG";
-        case TokenKind::KwDefSng:
-            return "DEFSNG";
-        case TokenKind::KwDefStr:
-            return "DEFSTR";
-        case TokenKind::KwDim:
-            return "DIM";
-        case TokenKind::KwDo:
-            return "DO";
-        case TokenKind::KwDouble:
-            return "DOUBLE";
-        case TokenKind::KwDraw:
-            return "DRAW";
-        case TokenKind::KwElse:
-            return "ELSE";
-        case TokenKind::KwElseIf:
-            return "ELSEIF";
-        case TokenKind::KwEnd:
-            return "END";
-        case TokenKind::KwEnviron:
-            return "ENVIRON";
-        case TokenKind::KwEqv:
-            return "EQV";
-        case TokenKind::KwErase:
-            return "ERASE";
-        case TokenKind::KwError:
-            return "ERROR";
-        case TokenKind::KwExit:
-            return "EXIT";
-        case TokenKind::KwExtAndAlso:
-            return "_ANDALSO";
-        case TokenKind::KwAssert:
-            return "_ASSERT";
-        case TokenKind::KwExtBit:
-            return "_BIT";
-        case TokenKind::KwExtByte:
-            return "_BYTE";
-        case TokenKind::KwExtAligned:
-            return "_ALIGNED";
-        case TokenKind::KwExtPacked:
-            return "_PACKED";
-        case TokenKind::KwExtDefine:
-            return "_DEFINE";
-        case TokenKind::KwExtDest:
-            return "_DEST";
-        case TokenKind::KwExtDirExists:
-            return "_DIREXISTS";
-        case TokenKind::KwExtEcho:
-            return "_ECHO";
-        case TokenKind::KwExtFileExists:
-            return "_FILEEXISTS";
-        case TokenKind::KwExtFloat:
-            return "_FLOAT";
-        case TokenKind::KwExtFreeImage:
-            return "_FREEIMAGE";
-        case TokenKind::KwExtInteger64:
-            return "_INTEGER64";
-        case TokenKind::KwExtKeyDown:
-            return "_KEYDOWN";
-        case TokenKind::KwExtKeyhit:
-            return "_KEYHIT";
-        case TokenKind::KwExtMem:
-            return "_MEM";
-        case TokenKind::KwExtNegate:
-            return "_NEGATE";
-        case TokenKind::KwExtNewImage:
-            return "_NEWIMAGE";
-        case TokenKind::KwExtOffset:
-            return "_OFFSET";
-        case TokenKind::KwExtOrElse:
-            return "_ORELSE";
-        case TokenKind::KwExtPreserve:
-            return "_PRESERVE";
-        case TokenKind::KwExtPutImage:
-            return "_PUTIMAGE";
-        case TokenKind::KwExtSource:
-            return "_SOURCE";
-        case TokenKind::KwExtTitle:
-            return "_TITLE";
-        case TokenKind::KwExtUnsigned:
-            return "_UNSIGNED";
-        case TokenKind::KwField:
-            return "FIELD";
-        case TokenKind::KwFor:
-            return "FOR";
-        case TokenKind::KwFunction:
-            return "FUNCTION";
-        case TokenKind::KwGet:
-            return "GET";
-        case TokenKind::KwGosub:
-            return "GOSUB";
-        case TokenKind::KwGoto:
-            return "GOTO";
-        case TokenKind::KwIf:
-            return "IF";
-        case TokenKind::KwImp:
-            return "IMP";
-        case TokenKind::KwInput:
-            return "INPUT";
-        case TokenKind::KwInteger:
-            return "INTEGER";
-        case TokenKind::KwIs:
-            return "IS";
-        case TokenKind::KwKill:
-            return "KILL";
-        case TokenKind::KwLet:
-            return "LET";
-        case TokenKind::KwLine:
-            return "LINE";
-        case TokenKind::KwLocate:
-            return "LOCATE";
-        case TokenKind::KwLock:
-            return "LOCK";
-        case TokenKind::KwLong:
-            return "LONG";
-        case TokenKind::KwLoop:
-            return "LOOP";
-        case TokenKind::KwLset:
-            return "LSET";
-        case TokenKind::KwMkdir:
-            return "MKDIR";
-        case TokenKind::KwMod:
-            return "MOD";
-        case TokenKind::KwNext:
-            return "NEXT";
-        case TokenKind::KwNot:
-            return "NOT";
-        case TokenKind::KwOn:
-            return "ON";
-        case TokenKind::KwOff:
-            return "OFF";
-        case TokenKind::KwOpen:
-            return "OPEN";
-        case TokenKind::KwOption:
-            return "OPTION";
-        case TokenKind::KwOr:
-            return "OR";
-        case TokenKind::KwOut:
-            return "OUT";
-        case TokenKind::KwPaint:
-            return "PAINT";
-        case TokenKind::KwPalette:
-            return "PALETTE";
-        case TokenKind::KwPcopy:
-            return "PCOPY";
-        case TokenKind::KwPen:
-            return "PEN";
-        case TokenKind::KwPlay:
-            return "PLAY";
-        case TokenKind::KwPoke:
-            return "POKE";
-        case TokenKind::KwPreset:
-            return "PRESET";
-        case TokenKind::KwPrint:
-            return "PRINT";
-        case TokenKind::KwPset:
-            return "PSET";
-        case TokenKind::KwPut:
-            return "PUT";
-        case TokenKind::KwRandomize:
-            return "RANDOMIZE";
-        case TokenKind::KwRead:
-            return "READ";
-        case TokenKind::KwRedim:
-            return "REDIM";
-        case TokenKind::KwRem:
-            return "REM";
-        case TokenKind::KwRestore:
-            return "RESTORE";
-        case TokenKind::KwResume:
-            return "RESUME";
-        case TokenKind::KwReturn:
-            return "RETURN";
-        case TokenKind::KwRmdir:
-            return "RMDIR";
-        case TokenKind::KwRset:
-            return "RSET";
-        case TokenKind::KwRun:
-            return "RUN";
-        case TokenKind::KwScreen:
-            return "SCREEN";
-        case TokenKind::KwSeek:
-            return "SEEK";
-        case TokenKind::KwSelect:
-            return "SELECT";
-        case TokenKind::KwShared:
-            return "SHARED";
-        case TokenKind::KwShell:
-            return "SHELL";
-        case TokenKind::KwSingle:
-            return "SINGLE";
-        case TokenKind::KwSleep:
-            return "SLEEP";
-        case TokenKind::KwSound:
-            return "SOUND";
-        case TokenKind::KwStatic:
-            return "STATIC";
-        case TokenKind::KwStep:
-            return "STEP";
-        case TokenKind::KwStop:
-            return "STOP";
-        case TokenKind::KwString:
-            return "STRING";
-        case TokenKind::KwSub:
-            return "SUB";
-        case TokenKind::KwSwap:
-            return "SWAP";
-        case TokenKind::KwSystem:
-            return "SYSTEM";
-        case TokenKind::KwThen:
-            return "THEN";
-        case TokenKind::KwTo:
-            return "TO";
-        case TokenKind::KwType:
-            return "TYPE";
-        case TokenKind::KwUnlock:
-            return "UNLOCK";
-        case TokenKind::KwUntil:
-            return "UNTIL";
-        case TokenKind::KwUsing:
-            return "USING";
-        case TokenKind::KwView:
-            return "VIEW";
-        case TokenKind::KwWend:
-            return "WEND";
-        case TokenKind::KwWhile:
-            return "WHILE";
-        case TokenKind::KwWidth:
-            return "WIDTH";
-        case TokenKind::KwWindow:
-            return "WINDOW";
-        case TokenKind::KwWrite:
-            return "WRITE";
-        case TokenKind::KwXor:
-            return "XOR";
-        case TokenKind::MetaAsserts:
-            return "$ASSERTS";
-        case TokenKind::MetaChecking:
-            return "$CHECKING";
-        case TokenKind::MetaColor:
-            return "$COLOR";
-        case TokenKind::MetaConsole:
-            return "$CONSOLE";
-        case TokenKind::MetaDebug:
-            return "$DEBUG";
-        case TokenKind::MetaDynamic:
-            return "$DYNAMIC";
-        case TokenKind::MetaElse:
-            return "$ELSE";
-        case TokenKind::MetaElseIf:
-            return "$ELSEIF";
-        case TokenKind::MetaEmbed:
-            return "$EMBED";
-        case TokenKind::MetaError:
-            return "$ERROR";
-        case TokenKind::MetaErrorLocation:
-            return "$ERRORLOCATION";
-        case TokenKind::MetaExeIcon:
-            return "$EXEICON";
-        case TokenKind::MetaFormat:
-            return "$FORMAT";
-        case TokenKind::MetaIf:
-            return "$IF";
-        case TokenKind::MetaInclude:
-            return "$INCLUDE";
-        case TokenKind::MetaIncludeOnce:
-            return "$INCLUDEONCE";
-        case TokenKind::MetaLet:
-            return "$LET";
-        case TokenKind::MetaMidiSoundfont:
-            return "$MIDISOUNDFONT";
-        case TokenKind::MetaNoPrefix:
-            return "$NOPREFIX";
-        case TokenKind::MetaResize:
-            return "$RESIZE";
-        case TokenKind::MetaScreenhide:
-            return "$SCREENHIDE";
-        case TokenKind::MetaScreenshow:
-            return "$SCREENSHOW";
-        case TokenKind::MetaStatic:
-            return "$STATIC";
-        case TokenKind::MetaUnstable:
-            return "$UNSTABLE";
-        case TokenKind::MetaUseLibrary:
-            return "$USELIBRARY";
-        case TokenKind::MetaVersionInfo:
-            return "$VERSIONINFO";
-        case TokenKind::MetaPrint:
-            return "$PRINT";
-        case TokenKind::MetaAlign:
-            return "$ALIGN";
-        case TokenKind::MetaWarning:
-            return "$WARNING";
-        case TokenKind::MetaEndIf:
-            return "$ENDIF";
-        default:
+        if (kind == TokenKind::KwExtBuiltin) {
             return nullptr;
         }
+        for (const auto &[text, k] : KeywordEntries) {
+            if (k == kind) {
+                return text.data();
+            }
+        }
+        return nullptr;
     }
 
     // Returns the canonical keyword text with a leading '$' stripped (used for
@@ -1005,5 +741,3 @@ namespace QBC {
     }
 
 } // namespace QBC
-
-#include "keyword_constants.hpp"
