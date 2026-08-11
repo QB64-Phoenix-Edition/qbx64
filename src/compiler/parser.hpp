@@ -495,8 +495,7 @@ namespace QBC {
         case TokenKind::KwExtPutImage:
             return ParseKeywordCallStmt(KeywordName(TokenKind::KwExtPutImage));
         case TokenKind::KwExtBuiltin: {
-            std::string upper = QBX::String::ToUpper(Peek().text);
-            if (upper == Keyword::K_TIMER) {
+            if (Peek().builtinId == BuiltinId::Timer) {
                 return ParseTimer();
             }
             return ParseAssignOrCall();
@@ -684,28 +683,16 @@ namespace QBC {
 
         bool stmtShared = false;
         bool stmtStatic = (start.kind == TokenKind::KwStatic);
-        bool parsingModifiers = true;
-        auto matchDimModifier = [this](std::string_view expectedUpper) {
-            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent)) {
-                return false;
-            }
-            std::string upper = QBX::String::ToUpper(Peek().text);
-            if (upper == expectedUpper) {
-                Advance();
-                return true;
-            }
-            return false;
-        };
-        while (parsingModifiers) {
-            if (Match(TokenKind::KwShared) || matchDimModifier(KeywordName(TokenKind::KwShared))) {
+        while (true) {
+            if (Match(TokenKind::KwShared)) {
                 stmtShared = true;
                 continue;
             }
-            if (Match(TokenKind::KwStatic) || matchDimModifier(KeywordName(TokenKind::KwStatic))) {
+            if (Match(TokenKind::KwStatic)) {
                 stmtStatic = true;
                 continue;
             }
-            parsingModifiers = false;
+            break;
         }
 
         if (isRedim) {
@@ -1219,21 +1206,7 @@ namespace QBC {
             Expect(TokenKind::RParen, "expected ')' after SUB params");
         }
 
-        auto matchStaticKeyword = [this]() -> bool {
-            if (Match(TokenKind::KwStatic)) {
-                return true;
-            }
-            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
-                std::string upper = QBX::String::ToUpper(Peek().text);
-                if (upper == KeywordName(TokenKind::KwStatic)) {
-                    Advance();
-                    return true;
-                }
-            }
-            return false;
-        };
-
-        if (matchStaticKeyword()) {
+        if (Match(TokenKind::KwStatic)) {
             stmt->isStatic = true;
         }
 
@@ -1297,21 +1270,7 @@ namespace QBC {
         }
         stmt->name = std::string(StripTypeSuffix(stmt->name));
 
-        auto matchStaticKeyword = [this]() -> bool {
-            if (Match(TokenKind::KwStatic)) {
-                return true;
-            }
-            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
-                std::string upper = QBX::String::ToUpper(Peek().text);
-                if (upper == KeywordName(TokenKind::KwStatic)) {
-                    Advance();
-                    return true;
-                }
-            }
-            return false;
-        };
-
-        if (matchStaticKeyword()) {
+        if (Match(TokenKind::KwStatic)) {
             stmt->isStatic = true;
         }
 
@@ -1467,7 +1426,7 @@ namespace QBC {
 
             bool parsingAttrs = true;
             while (parsingAttrs) {
-                if (Match(TokenKind::KwAlias) || isIdentText(KeywordName(TokenKind::KwAlias))) {
+                if (Match(TokenKind::KwAlias)) {
                     if (Check(TokenKind::StringLiteral)) {
                         proc->alias = Advance().text;
                     } else if (IsNameToken(Peek())) {
@@ -1904,27 +1863,14 @@ namespace QBC {
         stmt->location = start.location;
 
         auto matchLenKeyword = [this]() {
-            if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtBuiltin)) {
-                return false;
-            }
-            std::string upper = QBX::String::ToUpper(Peek().text);
-            if (upper == Keyword::K_LEN) {
+            if (Check(TokenKind::KwExtBuiltin) && Peek().builtinId == BuiltinId::Len) {
                 Advance();
                 return true;
             }
             return false;
         };
 
-        auto isAsToken = [this]() {
-            if (Check(TokenKind::KwAs)) {
-                return true;
-            }
-            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
-                std::string upper = QBX::String::ToUpper(Peek().text);
-                return upper == KeywordName(TokenKind::KwAs);
-            }
-            return false;
-        };
+        auto isAsToken = [this]() { return Check(TokenKind::KwAs); };
 
         if (Check(TokenKind::Newline) || Check(TokenKind::Colon) || Check(TokenKind::Eof)) {
             sink.Error("expected file name expression in OPEN", Peek().location);
@@ -1944,13 +1890,6 @@ namespace QBC {
         }
 
         bool hasAs = Match(TokenKind::KwAs);
-        if (!hasAs && (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent))) {
-            std::string maybeAs = QBX::String::ToUpper(Peek().text);
-            if (maybeAs == KeywordName(TokenKind::KwAs)) {
-                Advance();
-                hasAs = true;
-            }
-        }
 
         if (hasAs) {
             Match(TokenKind::Hash);
@@ -1994,21 +1933,7 @@ namespace QBC {
     inline StmtPtr Parser::ParseLine() {
         Token start = Advance();
 
-        auto matchInputKeyword = [this]() {
-            if (Match(TokenKind::KwInput)) {
-                return true;
-            }
-            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
-                std::string upper = QBX::String::ToUpper(Peek().text);
-                if (upper == KeywordName(TokenKind::KwInput)) {
-                    Advance();
-                    return true;
-                }
-            }
-            return false;
-        };
-
-        if (matchInputKeyword()) {
+        if (Match(TokenKind::KwInput)) {
             auto stmt = std::make_unique<InputStmt>();
             stmt->location = start.location;
             stmt->isLineInput = true;
@@ -2172,15 +2097,8 @@ namespace QBC {
     inline StmtPtr Parser::ParseOn() {
         Token start = Advance(); // consume ON
 
-        auto matchKeywordToken = [this](std::string_view word) {
-            if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
-                std::string upper = QBX::String::ToUpper(Peek().text);
-                if (upper == word) {
-                    Advance();
-                    return true;
-                }
-            }
-            return false;
+        auto isExtTokenText = [this](std::string_view expectedUpper) -> bool {
+            return Check(TokenKind::KwExtBuiltin) && QBX::String::ToUpper(Peek().text) == expectedUpper;
         };
 
         // ON _LOCAL ERROR ... — QBX64 extension (PDS 7.1 compatibility).
@@ -2188,24 +2106,16 @@ namespace QBC {
         // inside the same SUB/FUNCTION. The handler is automatically restored on procedure exit.
         // Use 2-token lookahead so that a variable named _LOCAL in ON expr GOTO is not misidentified.
         bool consumedLocal = false;
-        if ((Check(TokenKind::KwExtBuiltin) || Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent))) {
-            std::string maybeLocal = QBX::String::ToUpper(Peek().text);
-            if (maybeLocal == Keyword::K__LOCAL) {
-                Token ahead = Peek2();
-                bool nextIsError =
-                    (ahead.kind == TokenKind::KwError) || ((ahead.kind == TokenKind::Identifier || ahead.kind == TokenKind::FunctionIdent) && [&] {
-                        std::string up = QBX::String::ToUpper(ahead.text);
-                        return up == KeywordName(TokenKind::KwError);
-                    }());
-                if (nextIsError) {
-                    Advance(); // consume _LOCAL
-                    consumedLocal = true;
-                }
+        if (isExtTokenText(Keyword::K__LOCAL)) {
+            Token ahead = Peek2();
+            if (ahead.kind == TokenKind::KwError) {
+                Advance(); // consume _LOCAL
+                consumedLocal = true;
             }
         }
 
         // ON ERROR ... (and ON LOCAL ERROR ...)
-        if (Match(TokenKind::KwError) || matchKeywordToken(KeywordName(TokenKind::KwError))) {
+        if (Match(TokenKind::KwError)) {
             auto stmt = std::make_unique<OnErrorStmt>();
             stmt->location = start.location;
             stmt->isLocal = consumedLocal;
@@ -2217,7 +2127,7 @@ namespace QBC {
                     return stmt;
                 }
 
-                if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent) || Peek().IsExt()) {
+                if (Check(TokenKind::KwExtBuiltin)) {
                     std::string headUpper = QBX::String::ToUpper(Peek().text);
 
                     if (headUpper == Keyword::K__LASTHANDLER) {
@@ -2249,8 +2159,8 @@ namespace QBC {
                 return stmt;
             }
 
-            if (Match(TokenKind::KwResume) || matchKeywordToken(KeywordName(TokenKind::KwResume))) {
-                if (Match(TokenKind::KwNext) || matchKeywordToken(KeywordName(TokenKind::KwNext))) {
+            if (Match(TokenKind::KwResume)) {
+                if (Match(TokenKind::KwNext)) {
                     stmt->mode = OnErrorStmt::Mode::ResumeNext;
                     return stmt;
                 }
@@ -2760,9 +2670,7 @@ namespace QBC {
 
             if (!isGet && Match(TokenKind::Comma)) {
                 if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
-                    Token maybeClip = Peek();
-                    std::string clipUpper = QBX::String::ToUpper(maybeClip.text);
-                    if (clipUpper == Keyword::K__CLIP) {
+                    if (Check(TokenKind::KwExtBuiltin) && QBX::String::ToUpper(Peek().text) == Keyword::K__CLIP) {
                         stmt->clip = true;
                         Advance();
                     }
@@ -2844,16 +2752,10 @@ namespace QBC {
 
         if (Match(TokenKind::KwOn)) {
             stmt->mode = TimerStmt::Mode::On;
+        } else if (Match(TokenKind::KwOff)) {
+            stmt->mode = TimerStmt::Mode::Off;
         } else if (Match(TokenKind::KwStop)) {
             stmt->mode = TimerStmt::Mode::Stop;
-        } else if (Check(TokenKind::KwExtBuiltin)) {
-            std::string upper = QBX::String::ToUpper(Peek().text);
-            if (upper == Keyword::K_OFF) {
-                Advance();
-                stmt->mode = TimerStmt::Mode::Off;
-            } else {
-                sink.Error("expected ON, OFF, or STOP after TIMER", Peek().location);
-            }
         } else {
             sink.Error("expected ON, OFF, or STOP after TIMER", Peek().location);
         }
@@ -2886,7 +2788,6 @@ namespace QBC {
         }
 
         Token id = Advance();
-        std::string idUpper = QBX::String::ToUpper(id.text);
 
         auto isExprStart = [](TokenKind kind) {
             if (kind == TokenKind::IntegerLiteral || kind == TokenKind::FloatLiteral || kind == TokenKind::StringLiteral || kind == TokenKind::Identifier ||
@@ -2910,128 +2811,6 @@ namespace QBC {
             auto stmt = std::make_unique<LabelStmt>();
             stmt->location = id.location;
             stmt->label = id.text;
-            return stmt;
-        }
-
-        if (idUpper == KeywordName(TokenKind::KwLine)) {
-            auto matchInputKeyword = [this]() {
-                if (Match(TokenKind::KwInput)) {
-                    return true;
-                }
-                if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
-                    std::string upper = QBX::String::ToUpper(Peek().text);
-                    if (upper == KeywordName(TokenKind::KwInput)) {
-                        Advance();
-                        return true;
-                    }
-                }
-                return false;
-            };
-
-            if (matchInputKeyword()) {
-                auto stmt = std::make_unique<InputStmt>();
-                stmt->location = id.location;
-                stmt->isLineInput = true;
-
-                if (Match(TokenKind::Hash)) {
-                    stmt->fileNum = ParseExpr();
-                    Expect(TokenKind::Comma, "expected ',' after LINE INPUT file number");
-                }
-
-                if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
-                    sink.Error("expected LINE INPUT target", Peek().location);
-                    return stmt;
-                }
-                stmt->targets.push_back(ParseExpr());
-                return stmt;
-            }
-        }
-
-        if (idUpper == KeywordName(TokenKind::KwClose)) {
-            auto stmt = std::make_unique<CloseStmt>();
-            stmt->location = id.location;
-
-            if (Check(TokenKind::Newline) || Check(TokenKind::Colon) || Check(TokenKind::Eof)) {
-                return stmt;
-            }
-
-            do {
-                Match(TokenKind::Hash);
-                if (Check(TokenKind::Newline) || Check(TokenKind::Colon) || Check(TokenKind::Eof)) {
-                    break;
-                }
-                stmt->fileNums.push_back(ParseExpr());
-            } while (Match(TokenKind::Comma));
-
-            return stmt;
-        }
-
-        if (idUpper == Keyword::K__CONSOLE || idUpper == Keyword::K__BLINK || idUpper == Keyword::K__CONTROLCHR) {
-            auto stmt = std::make_unique<CallStmt>();
-            stmt->location = id.location;
-            stmt->name = id.text;
-            stmt->kind = id.kind;
-            stmt->builtinId = id.builtinId;
-            while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
-                Advance();
-            }
-            return stmt;
-        }
-
-        // _MEMCOPY src, srcOffset, size TO dst, dstOffset
-        if (idUpper == Keyword::K__MEMCOPY) {
-            auto stmt = std::make_unique<CallStmt>();
-            stmt->location = id.location;
-            stmt->name = id.text;
-            stmt->kind = id.kind;
-            stmt->builtinId = id.builtinId;
-            stmt->args.push_back(ParseExpr()); // src mem block
-            if (Match(TokenKind::Comma)) {
-                stmt->args.push_back(ParseExpr());
-            } // srcOffset
-            if (Match(TokenKind::Comma)) {
-                stmt->args.push_back(ParseExpr());
-            } // size
-            Match(TokenKind::KwTo);            // TO
-            stmt->args.push_back(ParseExpr()); // dst mem block
-            if (Match(TokenKind::Comma)) {
-                stmt->args.push_back(ParseExpr());
-            } // dstOffset
-            return stmt;
-        }
-
-        if (idUpper == Keyword::K_NAME) {
-            auto stmt = std::make_unique<CallStmt>();
-            stmt->location = id.location;
-            stmt->name = id.text;
-            stmt->kind = id.kind;
-            stmt->builtinId = id.builtinId;
-
-            if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
-                sink.Error("expected source path in NAME", Peek().location);
-                return stmt;
-            }
-            stmt->args.push_back(ParseExpr());
-
-            bool hasAs = Match(TokenKind::KwAs);
-            if (!hasAs && (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent))) {
-                std::string maybeAs = QBX::String::ToUpper(Peek().text);
-                if (maybeAs == KeywordName(TokenKind::KwAs)) {
-                    Advance();
-                    hasAs = true;
-                }
-            }
-
-            if (!hasAs) {
-                sink.Error("expected AS in NAME statement", Peek().location);
-                return stmt;
-            }
-
-            if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
-                sink.Error("expected destination path in NAME", Peek().location);
-                return stmt;
-            }
-            stmt->args.push_back(ParseExpr());
             return stmt;
         }
 
@@ -3061,7 +2840,10 @@ namespace QBC {
             stmt->args.push_back(std::move(lit));
             return stmt;
         }
-        case BuiltinId::AllowFullscreen: {
+        case BuiltinId::AllowFullscreen:
+        case BuiltinId::Console:
+        case BuiltinId::Blink:
+        case BuiltinId::ControlChr: {
             auto stmt = std::make_unique<CallStmt>();
             stmt->location = id.location;
             stmt->name = id.text;
@@ -3070,6 +2852,52 @@ namespace QBC {
             while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
                 Advance();
             }
+            return stmt;
+        }
+        case BuiltinId::MemCopy: {
+            // _MEMCOPY src, srcOffset, size TO dst, dstOffset
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
+            stmt->args.push_back(ParseExpr()); // src mem block
+            if (Match(TokenKind::Comma)) {
+                stmt->args.push_back(ParseExpr());
+            } // srcOffset
+            if (Match(TokenKind::Comma)) {
+                stmt->args.push_back(ParseExpr());
+            } // size
+            Match(TokenKind::KwTo);            // TO
+            stmt->args.push_back(ParseExpr()); // dst mem block
+            if (Match(TokenKind::Comma)) {
+                stmt->args.push_back(ParseExpr());
+            } // dstOffset
+            return stmt;
+        }
+        case BuiltinId::Name: {
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
+
+            if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
+                sink.Error("expected source path in NAME", Peek().location);
+                return stmt;
+            }
+            stmt->args.push_back(ParseExpr());
+
+            if (!Match(TokenKind::KwAs)) {
+                sink.Error("expected AS in NAME statement", Peek().location);
+                return stmt;
+            }
+
+            if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
+                sink.Error("expected destination path in NAME", Peek().location);
+                return stmt;
+            }
+            stmt->args.push_back(ParseExpr());
             return stmt;
         }
         default:
