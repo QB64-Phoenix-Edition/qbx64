@@ -26,6 +26,12 @@ Short-term context and actionable items for the QBX64 project.
   Added tests in `tests/compile_tests/preprocessor/let_*_readonly` and
   `let_user_reassign`.
 
+- Promoted `_ERRORFILE$` to the main `QBC_KEYWORD_LIST` and documented the error
+  location functions in `doc/extensions/error-location.md`. The runtime already
+  supported `QBX::Error::File()`; the compiler now recognises `_ERRORFILE$` as a
+  keyword and emits the `File()` call. Added tests for `_ERRORFILE$` and for
+  `_INCLERRORFILE$` / `_INCLERRORLINE` across `$INCLUDE` files.
+
 - Completed BuiltinId refactor: compiler builtin dispatch now uses integer
   BuiltinId comparisons instead of string/Keyword comparisons.
   - Added `BuiltinId` enum inside `src/compiler/token.hpp` (folded the standalone

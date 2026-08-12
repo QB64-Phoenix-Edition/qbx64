@@ -405,6 +405,7 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K__EMBEDDED_DOLLAR, "_EMBEDDED$")                                                                                               \
     X(TokenKind::KwExtBuiltin, K__ENCODEURL_DOLLAR, "_ENCODEURL$")                                                                                             \
     X(TokenKind::KwExtBuiltin, K__ENVIRONCOUNT, "_ENVIRONCOUNT")                                                                                               \
+    X(TokenKind::KwExtBuiltin, K__ERRORFILE_DOLLAR, "_ERRORFILE$")                                                                                             \
     X(TokenKind::KwExtBuiltin, K__ERRORLINE, "_ERRORLINE")                                                                                                     \
     X(TokenKind::KwExtBuiltin, K__ERRORMESSAGE_DOLLAR, "_ERRORMESSAGE$")                                                                                       \
     X(TokenKind::KwExtBuiltin, K__EXIT, "_EXIT")                                                                                                               \
@@ -617,7 +618,6 @@ namespace QBC {
     X(K_TRUE, "TRUE")                                                                                                                                          \
     X(K_UBYTE, "UBYTE")                                                                                                                                        \
     X(K__ERROR_DOLLAR, "_ERROR$")                                                                                                                              \
-    X(K__ERRORFILE_DOLLAR, "_ERRORFILE$")                                                                                                                      \
     X(K__SHA1_DOLLAR, "_SHA1$")                                                                                                                                \
     X(K__SHA256_DOLLAR, "_SHA256$")
 
@@ -634,7 +634,7 @@ namespace QBC {
     } // namespace Keyword
 
     // Lexer keyword table: string -> TokenKind. Generated from QBC_KEYWORD_LIST.
-    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 578> KeywordEntries = {
+    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 579> KeywordEntries = {
     // clang-format off
         #define QBC_KEYWORD_ENTRY(kind, ident, text) std::pair<std::string_view, TokenKind>{ text, kind },
         QBC_KEYWORD_LIST(QBC_KEYWORD_ENTRY)
