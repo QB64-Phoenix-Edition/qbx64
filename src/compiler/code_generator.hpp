@@ -492,13 +492,14 @@ namespace QBC {
                 return;
             }
             if (auto *typeDef = dynamic_cast<const TypeDefStmt *>(stmt)) {
-                const UserTypeInfo *registeredType = types.FindUserType(typeDef->name);
+                std::string typeKey = typeDef->resolvedTypeName.empty() ? QBX::String::ToUpper(typeDef->name) : typeDef->resolvedTypeName;
+                const UserTypeInfo *registeredType = types.FindUserType(typeKey);
                 const TypePacking resolvedPacking = registeredType ? registeredType->packing : typeDef->packing;
                 const bool isPacked = (resolvedPacking != TypePacking::Aligned);
                 if (isPacked) {
                     EmitLine("#pragma pack(push, 1)");
                 }
-                EmitLine("struct " + MangleType(typeDef->name) + " {");
+                EmitLine("struct " + MangleType(typeKey) + " {");
                 {
                     IndentGuard guard(*this);
                     for (const TypeField &field : typeDef->fields) {

@@ -120,6 +120,11 @@ namespace QBC {
         bool inDefFn = false;
         std::string currentFunctionName;
 
+        // Routine / control-block nesting tracking for module-level-only definitions.
+        int32_t routineDepth = 0;      // inside a SUB/FUNCTION/DEF FN body
+        int32_t controlBlockDepth = 0; // inside IF/SELECT/FOR/WHILE/DO (not routine body)
+        std::string currentRoutineKey; // empty at module level; "SUB_s" / "FUNC_LONG_f" inside routines
+
         // First pass: hoist all top-level SUB/FUNCTION/TYPE declarations so they
         // can be called before their definition is encountered.
         void HoistDeclarations(TranslationUnit &tu);
@@ -228,6 +233,25 @@ namespace QBC {
         // string-returning built-in function or system variable. Used to enforce
         // that string builtins are referenced with a trailing '$'.
         [[nodiscard]] bool IsStringBuiltinBase(std::string_view name) const;
+
+        // Helpers for enforcing module-level definitions and routine-local TYPEs.
+        [[nodiscard]] bool IsAtModuleLevel() const {
+            return routineDepth == 0 && controlBlockDepth == 0;
+        }
+
+        [[nodiscard]] bool IsInsideControlBlock() const {
+            return controlBlockDepth > 0;
+        }
+
+        [[nodiscard]] bool IsInsideRoutine() const {
+            return routineDepth > 0;
+        }
+
+        [[nodiscard]] std::string ResolveUserType(std::string_view name) const;
+        void ResolveTypeRef(TypeRef &ref) const;
+        [[nodiscard]] static std::string MangleLocalTypeName(std::string_view routineKey, std::string_view typeName);
+        [[nodiscard]] static std::string SubRoutineKey(std::string_view name);
+        [[nodiscard]] static std::string FunctionRoutineKey(std::string_view name, const TypeRef &returnType);
 
         // Validate that a user-defined identifier does not start with a single leading underscore.
         // When checkStringBuiltin is true, names that are the base of a string built-in
@@ -347,52 +371,59 @@ namespace QBC {
     inline void SemanticAnalyzer::HoistDeclarations(TranslationUnit &tu) {
         int32_t hoistOptionBase = 0; // Track OPTION BASE as seen during hoisting pass
 
-        std::function<void(Stmt &)> hoist = [&](Stmt &stmt) {
+        std::function<void(Stmt &, int, int, const std::string &)> hoist = [&](Stmt &stmt, int inRoutine, int inControl, const std::string &routineKey) {
             if (auto *block = dynamic_cast<BlockStmt *>(&stmt)) {
                 for (StmtPtr &s : block->body) {
                     if (s) {
-                        hoist(*s);
+                        hoist(*s, inRoutine, inControl, routineKey);
                     }
                 }
                 return;
             }
 
             if (auto *subDef = dynamic_cast<SubDefStmt *>(&stmt)) {
-                if (!symbols.RootScope()->LookupLocal(subDef->name, SymbolKind::Sub)) {
-                    Symbol subSymbol(SymbolKind::Sub, subDef->name, nullptr, subDef->location);
-                    for (const ParamDecl &param : subDef->params) {
-                        std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? BuiltinType::Single() : types.Intern(param.type);
-                        subSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
-                                                      param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
+                // Only top-level SUBs are real definitions; nested ones are rejected by analysis.
+                if (inRoutine == 0 && inControl == 0) {
+                    if (!symbols.RootScope()->LookupLocal(subDef->name, SymbolKind::Sub)) {
+                        Symbol subSymbol(SymbolKind::Sub, subDef->name, nullptr, subDef->location);
+                        for (const ParamDecl &param : subDef->params) {
+                            std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? BuiltinType::Single() : types.Intern(param.type);
+                            subSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
+                                                          param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
+                        }
+                        symbols.RootScope()->Declare(std::move(subSymbol));
                     }
-                    symbols.RootScope()->Declare(std::move(subSymbol));
                 }
                 if (subDef->body) {
-                    hoist(*subDef->body);
+                    std::string subKey = SubRoutineKey(subDef->name);
+                    hoist(*subDef->body, inRoutine + 1, inControl, subKey);
                 }
                 return;
             }
 
             if (auto *fnDef = dynamic_cast<FunctionDefStmt *>(&stmt)) {
-                // DEF FN functions must be defined before use and cannot be forward-referenced,
-                // so do not hoist them; their symbol is added when the definition is analyzed.
-                if (fnDef->isDefFn) {
-                    return;
-                }
-                if (!symbols.RootScope()->LookupLocal(fnDef->name, SymbolKind::Function)) {
-                    std::shared_ptr<TypeRef> fnType = types.Intern(fnDef->returnType);
-                    Symbol fnSymbol(SymbolKind::Function, fnDef->name, fnType, fnDef->location);
-                    fnSymbol.returnByRef = fnDef->returnByRef;
-                    fnSymbol.isDefFn = false;
-                    for (const ParamDecl &param : fnDef->params) {
-                        std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? BuiltinType::Single() : types.Intern(param.type);
-                        fnSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
-                                                     param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
+                // Only top-level FUNCTIONs are hoisted; DEF FN is handled during analysis.
+                if (!fnDef->isDefFn && inRoutine == 0 && inControl == 0) {
+                    if (!symbols.RootScope()->LookupLocal(fnDef->name, SymbolKind::Function)) {
+                        std::shared_ptr<TypeRef> fnType = types.Intern(fnDef->returnType);
+                        Symbol fnSymbol(SymbolKind::Function, fnDef->name, fnType, fnDef->location);
+                        fnSymbol.returnByRef = fnDef->returnByRef;
+                        fnSymbol.isDefFn = false;
+                        for (const ParamDecl &param : fnDef->params) {
+                            std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? BuiltinType::Single() : types.Intern(param.type);
+                            fnSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
+                                                         param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
+                        }
+                        symbols.RootScope()->Declare(std::move(fnSymbol));
                     }
-                    symbols.RootScope()->Declare(std::move(fnSymbol));
                 }
                 if (fnDef->body) {
-                    hoist(*fnDef->body);
+                    TypeRef resolvedReturn = fnDef->returnType;
+                    if (resolvedReturn.kind == TypeRef::Kind::Unknown) {
+                        resolvedReturn = *ResolveDefaultType(fnDef->name);
+                    }
+                    std::string fnKey = FunctionRoutineKey(fnDef->name, resolvedReturn);
+                    hoist(*fnDef->body, inRoutine + 1, inControl, fnKey);
                 }
                 return;
             }
@@ -425,9 +456,53 @@ namespace QBC {
                 return;
             }
 
+            if (auto *ifStmt = dynamic_cast<IfStmt *>(&stmt)) {
+                for (IfBranch &branch : ifStmt->branches) {
+                    if (branch.body) {
+                        hoist(*branch.body, inRoutine, inControl + 1, routineKey);
+                    }
+                }
+                return;
+            }
+
+            if (auto *sel = dynamic_cast<SelectStmt *>(&stmt)) {
+                for (CaseClause &c : sel->cases) {
+                    if (c.body) {
+                        hoist(*c.body, inRoutine, inControl + 1, routineKey);
+                    }
+                }
+                return;
+            }
+
+            if (auto *forStmt = dynamic_cast<ForStmt *>(&stmt)) {
+                if (forStmt->body) {
+                    hoist(*forStmt->body, inRoutine, inControl + 1, routineKey);
+                }
+                return;
+            }
+
+            if (auto *doStmt = dynamic_cast<DoLoopStmt *>(&stmt)) {
+                if (doStmt->body) {
+                    hoist(*doStmt->body, inRoutine, inControl + 1, routineKey);
+                }
+                return;
+            }
+
+            if (auto *whl = dynamic_cast<WhileStmt *>(&stmt)) {
+                if (whl->body) {
+                    hoist(*whl->body, inRoutine, inControl + 1, routineKey);
+                }
+                return;
+            }
+
             if (auto *typeDef = dynamic_cast<TypeDefStmt *>(&stmt)) {
                 UserTypeInfo info;
-                info.name = typeDef->name;
+                std::string typeKey = QBX::String::ToUpper(typeDef->name);
+                if (!routineKey.empty()) {
+                    typeKey = MangleLocalTypeName(routineKey, typeDef->name);
+                }
+                typeDef->resolvedTypeName = typeKey;
+                info.name = typeKey;
                 if (typeDef->packing == TypePacking::Default) {
                     info.packing = AlignAt(typeDef->location) ? TypePacking::Aligned : TypePacking::Packed;
                 } else {
@@ -475,7 +550,7 @@ namespace QBC {
 
         for (StmtPtr &stmt : tu.statements) {
             if (stmt) {
-                hoist(*stmt);
+                hoist(*stmt, 0, 0, "");
             }
         }
         // Hoisting uses OPTION BASE only to register TYPE layouts in source order.
@@ -622,11 +697,13 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeBlock(BlockStmt &block) {
+        ++controlBlockDepth;
         for (StmtPtr &stmt : block.body) {
             if (stmt) {
                 AnalyzeStmt(*stmt);
             }
         }
+        --controlBlockDepth;
     }
 
     inline std::shared_ptr<TypeRef> SemanticAnalyzer::ResolveDefaultType(std::string_view name) const {
@@ -786,6 +863,104 @@ namespace QBC {
         return Builtins::Get().IsStringBuiltinBase(StripTypeSuffix(name));
     }
 
+    inline std::string SemanticAnalyzer::SubRoutineKey(std::string_view name) {
+        return "SUB_" + QBX::String::ToUpperIdentifier(name);
+    }
+
+    inline std::string SemanticAnalyzer::FunctionRoutineKey(std::string_view name, const TypeRef &returnType) {
+        std::string typePart;
+        switch (returnType.kind) {
+        case TypeRef::Kind::Integer:
+            typePart = "INT16";
+            break;
+        case TypeRef::Kind::Long:
+            typePart = "INT32";
+            break;
+        case TypeRef::Kind::Integer64:
+            typePart = "INT64";
+            break;
+        case TypeRef::Kind::Single:
+            typePart = "FLOAT32";
+            break;
+        case TypeRef::Kind::Double:
+            typePart = "FLOAT64";
+            break;
+        case TypeRef::Kind::Float:
+            typePart = "FLOAT80";
+            break;
+        case TypeRef::Kind::String:
+            typePart = "STRING";
+            break;
+        case TypeRef::Kind::FixedString:
+            typePart = "STRING";
+            break;
+        case TypeRef::Kind::Byte:
+            typePart = "INT8";
+            break;
+        case TypeRef::Kind::UnsignedByte:
+            typePart = "UINT8";
+            break;
+        case TypeRef::Kind::UnsignedInteger:
+            typePart = "UINT16";
+            break;
+        case TypeRef::Kind::UnsignedLong:
+            typePart = "UINT32";
+            break;
+        case TypeRef::Kind::UnsignedInteger64:
+            typePart = "UINT64";
+            break;
+        case TypeRef::Kind::Offset:
+            typePart = "OFFSET";
+            break;
+        case TypeRef::Kind::UnsignedOffset:
+            typePart = "UOFFSET";
+            break;
+        case TypeRef::Kind::Bit:
+            typePart = "SBIT";
+            break;
+        case TypeRef::Kind::UnsignedBit:
+            typePart = "UBIT";
+            break;
+        case TypeRef::Kind::Mem:
+            typePart = "MEM";
+            break;
+        case TypeRef::Kind::UserType:
+            typePart = "TYPE";
+            break;
+        default:
+            typePart = "UNKNOWN";
+            break;
+        }
+        return "FUNC_" + typePart + "_" + QBX::String::ToUpperIdentifier(name);
+    }
+
+    inline std::string SemanticAnalyzer::MangleLocalTypeName(std::string_view routineKey, std::string_view typeName) {
+        return std::string("_QBX_LOCAL_") + std::string(routineKey) + "_" + QBX::String::ToUpperIdentifier(typeName);
+    }
+
+    inline std::string SemanticAnalyzer::ResolveUserType(std::string_view name) const {
+        std::string upper = QBX::String::ToUpper(name);
+        if (!currentRoutineKey.empty()) {
+            std::string local = MangleLocalTypeName(currentRoutineKey, upper);
+            if (types.FindUserType(local)) {
+                return local;
+            }
+        }
+        if (types.FindUserType(upper)) {
+            return upper;
+        }
+        return {};
+    }
+
+    inline void SemanticAnalyzer::ResolveTypeRef(TypeRef &ref) const {
+        if (ref.kind == TypeRef::Kind::UserType && ref.userTypeName != KeywordName(TokenKind::KwAny)) {
+            std::string resolved = ResolveUserType(ref.userTypeName);
+            if (!resolved.empty()) {
+                ref.userTypeName = std::move(resolved);
+            }
+        }
+    }
+
     inline void SemanticAnalyzer::ValidateUserIdentifier(std::string_view name, const SourceLocation &location, bool checkStringBuiltin) {
         if (IsSingleLeadingUnderscore(name)) {
             sink.Error("Identifier '" + std::string(name) + "' is reserved for internal use; user identifiers may not begin with a single underscore",
@@ -854,14 +1029,13 @@ namespace QBC {
                 sink.Error("Type length must be greater than zero", dim.location);
             }
 
+            ResolveTypeRef(decl.type);
+
             std::shared_ptr<TypeRef> type;
             if (decl.type.kind == TypeRef::Kind::Unknown) {
                 type = ResolveDefaultType(decl.name);
             } else if (decl.type.kind == TypeRef::Kind::UserType) {
-                if (decl.type.userTypeName == KeywordName(TokenKind::KwAny)) {
-                    type = types.Intern(decl.type);
-                } else if (const UserTypeInfo *userType = types.FindUserType(decl.type.userTypeName)) {
-                    (void)userType;
+                if (types.FindUserType(decl.type.userTypeName)) {
                     type = types.Intern(decl.type);
                 } else {
                     sink.Error("Unknown type '" + decl.type.userTypeName + "'", dim.location);
@@ -1618,7 +1792,8 @@ namespace QBC {
                         objectType = objectType->elementType;
                     }
                     if (objectType->IsUserType()) {
-                        const UserTypeInfo *userType = types.FindUserType(objectType->userTypeName);
+                        std::string resolvedType = ResolveUserType(objectType->userTypeName);
+                        const UserTypeInfo *userType = resolvedType.empty() ? nullptr : types.FindUserType(resolvedType);
                         const UserTypeField *field = userType ? userType->FindField(item.member) : nullptr;
                         if (!field || !field->type || !field->type->IsArray()) {
                             sink.Error("Undefined array '" + memberName + "' passed to ERASE", eraseStmt.location);
@@ -1715,7 +1890,16 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeSubDef(SubDefStmt &sub) {
+        if (!IsAtModuleLevel()) {
+            sink.Error("SUB must be defined at module level", sub.location);
+            return;
+        }
+
         ValidateUserIdentifier(sub.name, sub.location);
+
+        std::string prevRoutineKey = currentRoutineKey;
+        ++routineDepth;
+        currentRoutineKey = SubRoutineKey(sub.name);
 
         std::vector<ParamSpec> builtParams;
         builtParams.reserve(sub.params.size());
@@ -1784,22 +1968,34 @@ namespace QBC {
         }
         EndLabelContext();
         inSub = false;
+        --routineDepth;
+        currentRoutineKey = std::move(prevRoutineKey);
         symbols.PopScope();
     }
 
     inline void SemanticAnalyzer::AnalyzeFunctionDef(FunctionDefStmt &fn) {
+        if (!IsAtModuleLevel()) {
+            const char *msg = fn.isDefFn ? "DEF FN must be defined at module level" : "FUNCTION must be defined at module level";
+            sink.Error(msg, fn.location);
+            return;
+        }
+
         ValidateUserIdentifier(fn.name, fn.location);
 
         for (ParamDecl &param : fn.params) {
             ValidateUserIdentifier(param.name, fn.location, false);
         }
 
+        std::string prevRoutineKey = currentRoutineKey;
+        ++routineDepth;
+        if (fn.returnType.kind == TypeRef::Kind::Unknown) {
+            fn.returnType = *ResolveDefaultType(fn.name);
+        }
+        currentRoutineKey = FunctionRoutineKey(fn.name, fn.returnType);
+
         std::string fnNameUpper = QBX::String::ToUpper(fn.name);
 
         if (fn.isDefFn) {
-            if (symbols.CurrentScope() != symbols.RootScope()) {
-                sink.Error("DEF FN must be defined at module level", fn.location);
-            }
             if (fnNameUpper.size() < 2 || fnNameUpper.substr(0, 2) != Keyword::K_FN) {
                 sink.Error("DEF FN function name must begin with 'FN'", fn.location);
             }
@@ -1941,6 +2137,8 @@ namespace QBC {
         inFunction = false;
         inDefFn = false;
         currentFunctionName.clear();
+        --routineDepth;
+        currentRoutineKey = std::move(prevRoutineKey);
         symbols.PopScope();
     }
 
@@ -2005,14 +2203,24 @@ namespace QBC {
     inline void SemanticAnalyzer::AnalyzeTypeDef(TypeDefStmt &td) {
         ValidateUserIdentifier(td.name, td.location);
 
-        for (TypeField &field : td.fields) {
+        std::string typeKey = td.resolvedTypeName.empty() ? QBX::String::ToUpper(td.name) : td.resolvedTypeName;
+        UserTypeInfo *info = const_cast<UserTypeInfo *>(types.FindUserType(typeKey));
+        if (!info) {
+            sink.Error("Internal error: TYPE '" + td.name + "' was not registered", td.location);
+            return;
+        }
+
+        for (size_t i = 0; i < td.fields.size(); ++i) {
+            TypeField &field = td.fields[i];
             ValidateUserIdentifier(field.name, td.location, false);
             if (field.type.kind == TypeRef::Kind::Unknown) {
                 sink.Error("Type field '" + field.name + "' is missing a type", td.location);
             }
-            if (field.type.kind == TypeRef::Kind::UserType && field.type.userTypeName != KeywordName(TokenKind::KwAny) &&
-                !types.FindUserType(field.type.userTypeName)) {
-                sink.Error("Unknown type '" + field.type.userTypeName + "'", td.location);
+            if (field.type.kind == TypeRef::Kind::UserType && field.type.userTypeName != KeywordName(TokenKind::KwAny)) {
+                ResolveTypeRef(field.type);
+                if (!types.FindUserType(field.type.userTypeName)) {
+                    sink.Error("Unknown type '" + field.type.userTypeName + "'", td.location);
+                }
             }
             // Apply OPTION BASE to TYPE field array dimensions with implicit lower bound.
             for (TypeField::DimensionSpec &dim : field.dimensions) {
@@ -2022,6 +2230,13 @@ namespace QBC {
                 if (dim.unspecified) {
                     dim.upper = static_cast<int64_t>(optionBase) - 1LL;
                 }
+            }
+            if (info && i < info->fields.size()) {
+                std::shared_ptr<TypeRef> resolvedType = types.Intern(field.type);
+                if (info->fields[i].type && info->fields[i].type->IsArray()) {
+                    resolvedType = types.MakeArray(resolvedType, info->fields[i].type->dimensions, info->fields[i].type->dynamicArray);
+                }
+                info->fields[i].type = resolvedType;
             }
         }
     }
@@ -2442,8 +2657,10 @@ namespace QBC {
             if (cast->inner) {
                 AnalyzeExpr(*cast->inner);
             }
+            ResolveTypeRef(cast->targetType);
             cast->type = types.Intern(cast->targetType);
         } else if (auto *typeLit = dynamic_cast<TypeLiteralExpr *>(&expr)) {
+            ResolveTypeRef(typeLit->typeValue);
             typeLit->type = types.Intern(typeLit->typeValue);
         }
     }
@@ -3107,12 +3324,9 @@ namespace QBC {
             t.kind = TypeRef::Kind::Mem;
             break;
         default:
-            if (types.FindUserType(token)) {
+            if (std::string resolved = ResolveUserType(token); !resolved.empty()) {
                 t.kind = TypeRef::Kind::UserType;
-                t.userTypeName = std::string(token);
-            } else if (types.FindUserType(upper)) {
-                t.kind = TypeRef::Kind::UserType;
-                t.userTypeName = upper;
+                t.userTypeName = std::move(resolved);
             } else {
                 return false;
             }
@@ -3305,7 +3519,8 @@ namespace QBC {
             sink.Error("Member access on non-UDT value", mem.location);
             return;
         }
-        const UserTypeInfo *userType = types.FindUserType(objectType->userTypeName);
+        std::string resolvedType = ResolveUserType(objectType->userTypeName);
+        const UserTypeInfo *userType = resolvedType.empty() ? nullptr : types.FindUserType(resolvedType);
         if (!userType) {
             sink.Error("Unknown type", mem.location);
             return;

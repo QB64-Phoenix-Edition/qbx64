@@ -675,6 +675,11 @@ namespace QBC {
         std::vector<TypeField> fields;
         TypePacking packing = TypePacking::Default;
 
+        // Set by the hoisting pass: the canonical TypeSystem name. Empty means
+        // the (uppercased) original `name` is used at module level; non-empty is
+        // the mangled name for a routine-local TYPE.
+        std::string resolvedTypeName;
+
         [[nodiscard]] std::string_view NodeKind() const override {
             return "TypeDef";
         }
