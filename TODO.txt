@@ -439,8 +439,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[PUT (TCP/IP statement)|PUT (QB64 TCP/IP statement)]] {{Text|sends raw data to a user's connection handle.}}
 * [[PUT]] (file I/O statement) {{Text|writes data sequencially or to a designated position using a variable value.}}
 * [[RANDOM]] (file mode) {{Text|creates a file or opens an existing file to [[GET|read]] and [[PUT|write]] records of a set byte size.}}
-* [[RANDOMIZE]] (statement) {{Text|sets the random seed value for a specific sequence of random [[RND]] values.}}
-* [[RANDOMIZE|RANDOMIZE USING (QB64 statement)]] {{Text|restarts the designated seed value's random sequence of values from the beginning.}}
 * [[READ]] (statement) {{Text|reads values from a [[DATA]] field. [[ACCESS]] READ is used with the [[OPEN]] statement.}}
 * [[REM]] (statement) {{Text|or an apostrophe tells the program to ignore statements following it on the same line.}}
 * [[RESET]] (statement) {{Text| closes all files and writes the directory information to a diskette before it is removed from a disk drive.}}
@@ -449,7 +447,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[RETURN]] (statement) {{Text|returns the program to the code immediately following a [[GOSUB]] call.}}
 * [[RIGHT$]] (function) {{Text|returns a specific number of text characters from the right end of a [[STRING]].}}
 * [[RMDIR]] (statement) {{Text|removes an empty folder from the current path or the one designated.}}
-* [[RND]] (function) {{Text|returns a random number value from 0 to .9999999.}}
 * [[RSET]] (statement) {{Text|right justifies a string value so that any end spaces are moved to the beginning.}}
 * [[RTRIM$]] (function) {{Text|returns a [[STRING|string]] with all spaces removed from the right end.}}
 * [[RUN]] (statement) {{Text|clears and restarts the program currently in memory or executes another specified program.}}

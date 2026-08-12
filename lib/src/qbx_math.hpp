@@ -5,8 +5,6 @@
 
 #include <cmath>
 #include <cstdint>
-#include <cstdlib>
-#include <ctime>
 #include <type_traits>
 
 namespace QBX {
@@ -212,14 +210,6 @@ namespace QBX {
     }
 
     namespace Math {
-
-        // Random number generator (runtime-only, cannot be constexpr)
-        template <typename T>
-        requires std::is_floating_point_v<T>
-        inline T Rnd(T n = static_cast<T>(1.0)) noexcept {
-            (void)n;
-            return static_cast<T>(std::rand()) / RAND_MAX;
-        }
 
         // Pi constant (runtime evaluation; cannot be constexpr due to acos)
         template <typename T>
@@ -643,15 +633,6 @@ namespace QBX {
         requires std::is_arithmetic_v<T>
         constexpr double CDbl(T value) noexcept {
             return static_cast<double>(value);
-        }
-
-        // Randomize: reseed the PRNG used by Rnd().
-        inline void Randomize() {
-            std::srand(static_cast<unsigned int>(std::time(nullptr)));
-        }
-
-        inline void Randomize(double seed) {
-            std::srand(static_cast<unsigned int>(seed));
         }
 
         // Bitwise rotate left.  Negative shifts are treated as rotate right.

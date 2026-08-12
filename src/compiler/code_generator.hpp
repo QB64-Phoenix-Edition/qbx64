@@ -3678,9 +3678,11 @@ namespace QBC {
 
         if (call.builtinId == BuiltinId::Randomize) {
             if (call.args.empty()) {
-                EmitLine("QBX::Math::Randomize();");
+                EmitLine("QBX::Random::Randomize();");
+            } else if (call.flags & 0x01) {
+                EmitLine("QBX::Random::RandomizeUsing(static_cast<double>(" + GenExpr(*call.args[0]) + "));");
             } else {
-                EmitLine("QBX::Math::Randomize(static_cast<double>(" + GenExpr(*call.args[0]) + "));");
+                EmitLine("QBX::Random::Randomize(static_cast<double>(" + GenExpr(*call.args[0]) + "));");
             }
             return;
         }
@@ -4446,7 +4448,7 @@ namespace QBC {
             return "QBX::Graphics::Title()";
         }
         if (var.builtinId == BuiltinId::Rnd) {
-            return "QBX::Math::Rnd<float>()";
+            return "QBX::Random::Rnd()";
         }
         if (var.builtinId == BuiltinId::Pi) {
             return "QBX::Math::Pi<double>()";
@@ -5327,9 +5329,9 @@ namespace QBC {
         }
         if (call.builtinId == BuiltinId::Rnd) {
             if (call.args.empty()) {
-                return "QBX::Math::Rnd<float>()";
+                return "QBX::Random::Rnd()";
             }
-            return "QBX::Math::Rnd<float>(static_cast<float>(" + GenExpr(*call.args[0]) + "))";
+            return "QBX::Random::Rnd(static_cast<float>(" + GenExpr(*call.args[0]) + "))";
         }
         if (call.builtinId == BuiltinId::Timer) {
             if (call.args.empty()) {

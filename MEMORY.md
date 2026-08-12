@@ -4,6 +4,14 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Current focus
 
+- Implemented `RND` and `RANDOMIZE` using QB64-PE's exact 24-bit linear-congruential PRNG. The QB64-PE LCG was chosen over the CRT `rand`/`srand` (16-bit, non-compatible), C++20 `<random>` (different algorithms and seeding), and Raylib `GetRandomValue` (no seeding API and non-compatible) because it preserves QB/QB64-PE random number sequences, which programs rely on for deterministic behavior.
+  - `RND` with positive argument, no argument, `0`, and negative arguments matches QB64-PE semantics.
+  - `RANDOMIZE seed` continues the sequence using the low 8 bits of the current seed; `RANDOMIZE USING seed` restarts the sequence from the beginning.
+  - `RANDOMIZE` with no argument prompts for a 16-bit integer seed through `QBX::Console`.
+  - Added a dedicated `QBX::Random` runtime namespace in `lib/src/qbx_random.{hpp,cpp}`.
+  - New `tests/compile_tests/math/` category with `rnd.bas`, `rnd_negative.bas`, `rnd_range.bas`, and `randomize_using.bas`.
+  - Removed `RND`, `RANDOMIZE`, and `RANDOMIZE USING` entries from `TODO.txt`.
+
 - Second pass on QBX64 nesting/local-TYPE scoping and DEF FN array parameters:
   - `SUB`/`FUNCTION`/`DEF FN` parameters and return types now resolve user-defined `TYPE` references against the enclosing routine's local types.
   - `DECLARE SUB`/`DECLARE FUNCTION` type references are resolved in the global `TYPE` namespace, even when the `DECLARE` appears inside a routine that defines a local `TYPE` of the same name.

@@ -145,6 +145,7 @@ namespace QBC {
         StmtPtr ParseMetaDefine();
         StmtPtr ParseColor();
         StmtPtr ParseKeywordCallStmt(std::string_view name);
+        StmtPtr ParseRandomize();
         StmtPtr ParseShell();
         StmtPtr ParseScreen();
         // Slurp all tokens until EOL — for complex-syntax statements whose full AST
@@ -420,7 +421,7 @@ namespace QBC {
         case TokenKind::KwSleep:
             return ParseKeywordCallStmt(KeywordName(TokenKind::KwSleep));
         case TokenKind::KwRandomize:
-            return ParseKeywordCallStmt(KeywordName(TokenKind::KwRandomize));
+            return ParseRandomize();
         case TokenKind::KwShell:
             return ParseShell();
         case TokenKind::KwWidth:
@@ -3099,6 +3100,25 @@ namespace QBC {
             } else {
                 break;
             }
+        }
+
+        if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+            stmt->args.push_back(ParseExpr());
+        }
+
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseRandomize() {
+        Token start = Advance(); // consume RANDOMIZE
+        auto stmt = std::make_unique<CallStmt>();
+        stmt->location = start.location;
+        stmt->name = KeywordName(TokenKind::KwRandomize);
+        stmt->kind = start.kind;
+        stmt->builtinId = start.builtinId;
+
+        if (Match(TokenKind::KwUsing)) {
+            stmt->flags |= 0x01;
         }
 
         if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
