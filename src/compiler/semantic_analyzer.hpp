@@ -3079,7 +3079,7 @@ namespace QBC {
             objectType = objectType->elementType;
         }
 
-        // Handle _MEM type member access: .SIZE, .ELEMENTSIZE, .OFFSET, .TYPE
+        // Handle _MEM type member access: .SIZE, .ELEMENTSIZE, .OFFSET, .TYPE, .IMAGE, .SOUND
         if (objectType->kind == TypeRef::Kind::Mem) {
             std::string upper = QBX::String::ToUpper(mem.member);
             if (upper == Keyword::K_SIZE || upper == Keyword::K_ELEMENTSIZE) {
@@ -3090,6 +3090,12 @@ namespace QBC {
                 mem.type = BuiltinType::MakeBuiltin(TypeRef::Kind::UnsignedInteger64);
             } else if (upper == KeywordName(TokenKind::KwType)) {
                 mem.member = "type";
+                mem.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Long);
+            } else if (upper == "IMAGE") {
+                mem.member = "image";
+                mem.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Long);
+            } else if (upper == "SOUND") {
+                mem.member = "sound";
                 mem.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Long);
             } else {
                 sink.Error("Unknown _MEM field: " + mem.member, mem.location);

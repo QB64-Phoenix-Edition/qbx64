@@ -23,6 +23,8 @@ namespace QBX {
         int64_t size;
         int32_t type;
         int64_t elementsize;
+        int32_t image;
+        int32_t sound;
     } type_mem_block;
 
     // Signed bit-width integer: holds exactly N bits, sign-extended on assignment.
@@ -233,7 +235,7 @@ namespace QBX {
 #include "qbx_input_state.hpp"
 #include "qbx_math.hpp"
 #include "qbx_memory.hpp"
-#include "qbx_midi.hpp"
+#include "qbx_audio.hpp"
 #include "qbx_shell.hpp"
 #include "qbx_string.hpp"
 #include "qbx_system.hpp"

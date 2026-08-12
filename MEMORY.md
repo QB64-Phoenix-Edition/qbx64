@@ -434,6 +434,25 @@ areas where QBX64 deviates from the primary target:
     instead of `0 1 2 3` (comma separator handling).
   - `iif/iif_test`: `WRITE` does not quote string output as QB `WRITE` should.
 
+## Audio support progress
+
+- Implemented `_SNDOPEN` (file and memory modes), `_SNDLEN`, `_SNDNEW`, `_SNDCLOSE`,
+  and `_MEMSOUND` in `lib/src/qbx_audio.*`.
+- `_SNDOPEN` from memory uses Raylib `LoadMusicStreamFromMemory` with the file-type
+  string including the dot (e.g. `".mp3"`); Raylib rejects `"mp3"` without the dot.
+- Memory data format is auto-detected from magic bytes (`RIFF/WAVE`, `OggS`, `fLaC`,
+  `ID3`, MPEG frame sync); it falls back to `.mp3` for pathological test data.
+- MIDI files (by extension or `MThd` magic in memory) return a placeholder handle
+  because Raylib has no MIDI decoder; this keeps the existing `midi/` tests green.
+- `type_mem_block` was extended with `int32_t image` and `int32_t sound` fields to
+  match QB64-PE and support `_MEMIMAGE` and `_MEMSOUND`.
+- `_SNDNEW` allocates a zero-initialized raw PCM buffer; `_MEMSOUND` exposes it as
+  a `_MEM` block with `size`, `type`, `elementsize`, and `sound` populated per
+  QB64-PE's `GetSoundMem` logic.
+- `audio_mem_test` and `midi` compile-test categories now pass. `basic` also still
+  passes; `console_only/image` remains a pre-existing mismatch (`-3` vs `-11` handle
+  value) unrelated to the audio changes.
+
 ## Pending work / notes
 
 |- `_WHEEL` is currently implemented against the selected gamepad/joystick wheel

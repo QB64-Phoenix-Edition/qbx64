@@ -129,7 +129,7 @@ Core subsystems:
 | `qbx_filesystem.*` | `QBX::FileSystem` (`Delete` for `KILL`, `FreeFile`). `OPEN`/`CLOSE`/`CHDIR` are emitted inline in the generated C++ (`std::fstream` and `std::filesystem::current_path`). `PUT` (file I/O) and `GET` are currently no-ops; `_FILEEXISTS`/`_DIREXISTS` and directory iteration (`_FILES$`) are wired to `QBX::FileSystem` helpers. |
 | `qbx_system.*` | `QBX::System` (`End`, `Command`, `CurrentDirectory`, `StartDirectory`, `OperatingSystem`, `GetEnv`, `SetEnv`). |
 | `qbx_codec.*` | `QBX::Codec` (base64, deflate/inflate). |
-| `qbx_midi.*` | `QBX::Audio` (`_SNDOPEN`, `_MIDISOUNDBANK`). |
+| `qbx_audio.*` | `QBX::Audio` (`_SNDOPEN`, `_SNDLEN`, `_SNDNEW`, `_SNDCLOSE`, `_MEMSOUND`, `_MIDISOUNDBANK`). |
 
 ## IDE Architecture
 
