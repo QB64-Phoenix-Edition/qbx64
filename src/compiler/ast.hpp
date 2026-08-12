@@ -134,8 +134,9 @@ namespace QBC {
 
     struct IntLiteralExpr final : Expr {
         int64_t value = 0;
-        std::string numericSuffix; // For type suffixes: "%" for INTEGER, "&" for LONG, etc.
-        std::string rawText;       // Original token text (e.g. "&HFF00")
+        long double numericValue = 0.0L; // Full magnitude before any int64 wrap.
+        std::string numericSuffix;       // For type suffixes: "%" for INTEGER, "&" for LONG, etc.
+        std::string rawText;             // Original token text (e.g. "&HFF00")
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "IntLiteral";
@@ -144,7 +145,9 @@ namespace QBC {
 
     struct FloatLiteralExpr final : Expr {
         long double value = 0.0L;
-        char exponentMarker = 0; // 'E', 'D', 'F' when literal used explicit exponent flavor
+        char exponentMarker = 0;   // 'E', 'D', 'F' when literal used explicit exponent flavor
+        std::string numericSuffix; // e.g. "!" for SINGLE, "#" for DOUBLE, "##" for _FLOAT
+        std::string rawText;       // Original token text, for significant-digit inference
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "FloatLiteral";

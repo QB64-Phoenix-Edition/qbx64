@@ -104,6 +104,7 @@ namespace QBC {
     X(TokenKind::KwExtOrElse, K__ORELSE, "_ORELSE")                                                                                                            \
     X(TokenKind::KwExtNegate, K__NEGATE, "_NEGATE")                                                                                                            \
     X(TokenKind::KwExtByte, K__BYTE, "_BYTE")                                                                                                                  \
+    X(TokenKind::KwExtByte, K_BYTE, "BYTE")                                                                                                                    \
     X(TokenKind::KwExtUnsigned, K__UNSIGNED, "_UNSIGNED")                                                                                                      \
     X(TokenKind::KwExtOffset, K__OFFSET, "_OFFSET")                                                                                                            \
     X(TokenKind::KwExtFloat, K__FLOAT, "_FLOAT")                                                                                                               \
@@ -635,7 +636,7 @@ namespace QBC {
     } // namespace Keyword
 
     // Lexer keyword table: string -> TokenKind. Generated from QBC_KEYWORD_LIST.
-    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 577> KeywordEntries = {
+    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 578> KeywordEntries = {
     // clang-format off
         #define QBC_KEYWORD_ENTRY(kind, ident, text) std::pair<std::string_view, TokenKind>{ text, kind },
         QBC_KEYWORD_LIST(QBC_KEYWORD_ENTRY)

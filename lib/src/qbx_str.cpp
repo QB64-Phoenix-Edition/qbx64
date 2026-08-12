@@ -1,5 +1,7 @@
 #include "qbx_string.hpp"
 
+#include <cstdio>
+#include <cstring>
 #include <iomanip>
 #include <sstream>
 #include <string>
@@ -56,6 +58,100 @@ namespace QBX {
             return DString(FormatBasicFloat(value, false, digits));
         }
         return DString(FormatBasicFloat(value, false));
+    }
+
+    DString DString::ToStr(int64_t value) {
+        return DString(std::to_string(value));
+    }
+
+    DString DString::ToStr(int64_t value, int32_t /*digits*/) {
+        return DString(std::to_string(value));
+    }
+
+    DString DString::ToStr(uint64_t value) {
+        return DString(std::to_string(value));
+    }
+
+    DString DString::ToStr(uint64_t value, int32_t /*digits*/) {
+        return DString(std::to_string(value));
+    }
+
+    namespace {
+        std::string FormatToStrFloat(double value, int32_t digits, int32_t maxDigits) {
+            if (digits < 1) {
+                digits = 1;
+            }
+            if (digits > maxDigits) {
+                digits = maxDigits;
+            }
+            char buffer[64];
+            int32_t len = std::snprintf(buffer, sizeof(buffer), "%.*G", digits, value);
+            if (len < 0 || len >= static_cast<int32_t>(sizeof(buffer))) {
+                return "0";
+            }
+            return std::string(buffer, static_cast<std::size_t>(len));
+        }
+
+        std::string FormatToStrFloat(long double value, int32_t digits, int32_t maxDigits, char exponentChar) {
+            if (digits < 1) {
+                digits = 1;
+            }
+            if (digits > maxDigits) {
+                digits = maxDigits;
+            }
+            char buffer[64];
+            int32_t len = std::snprintf(buffer, sizeof(buffer), "%.*LG", digits, value);
+            if (len < 0 || len >= static_cast<int32_t>(sizeof(buffer))) {
+                return "0";
+            }
+            std::string text(buffer, static_cast<std::size_t>(len));
+            if (exponentChar != 'E') {
+                char *ex = std::strrchr(buffer, 'E');
+                if (ex != nullptr) {
+                    *ex = exponentChar;
+                    text = std::string(buffer, static_cast<std::size_t>(len));
+                }
+            }
+            return text;
+        }
+    } // namespace
+
+    DString DString::ToStr(float value) {
+        return DString(FormatToStrFloat(static_cast<double>(value), 7, 7));
+    }
+
+    DString DString::ToStr(float value, int32_t digits) {
+        return DString(FormatToStrFloat(static_cast<double>(value), digits, 7));
+    }
+
+    DString DString::ToStr(double value) {
+        std::string text = FormatToStrFloat(value, 16, 16);
+        for (char &ch : text) {
+            if (ch == 'E') {
+                ch = 'D';
+            }
+        }
+        return DString(text);
+    }
+
+    DString DString::ToStr(double value, int32_t digits) {
+        std::string text = FormatToStrFloat(value, digits, 16);
+        for (char &ch : text) {
+            if (ch == 'E') {
+                ch = 'D';
+            }
+        }
+        return DString(text);
+    }
+
+    DString DString::ToStr(long double value) {
+        std::string text = FormatToStrFloat(value, 19, 19, 'F');
+        return DString(text);
+    }
+
+    DString DString::ToStr(long double value, int32_t digits) {
+        std::string text = FormatToStrFloat(value, digits, 19, 'F');
+        return DString(text);
     }
 
     namespace String {

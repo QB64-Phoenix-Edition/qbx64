@@ -32,12 +32,55 @@
 #include "type_system.hpp"
 #include <algorithm>
 #include <functional>
+#include <limits>
 #include <memory>
 #include <string>
 #include <unordered_set>
 #include <vector>
 
 namespace QBC {
+
+    // Count significant decimal digits in a float literal token, ignoring sign,
+    // decimal point, exponent, and type suffix.
+    inline int32_t CountSignificantDigits(std::string_view raw) {
+        bool started = false;
+        int32_t count = 0;
+        bool inExponent = false;
+        bool inSuffix = false;
+        for (char ch : raw) {
+            if (inSuffix) {
+                break;
+            }
+            const char up = static_cast<char>(QBX::String::ToUpper(ch));
+            if (up == 'E' || up == 'D' || up == 'F') {
+                inExponent = true;
+                continue;
+            }
+            if (inExponent) {
+                if (up == '+' || up == '-') {
+                    continue;
+                }
+                if (QBX::String::IsDecimalDigit(ch)) {
+                    continue;
+                }
+                inExponent = false;
+                inSuffix = true;
+                continue;
+            }
+            if (ch == '.' || ch == '+' || ch == '-') {
+                continue;
+            }
+            if (QBX::String::IsDecimalDigit(ch)) {
+                if (ch != '0' || started) {
+                    started = true;
+                    ++count;
+                }
+            } else {
+                inSuffix = true;
+            }
+        }
+        return count;
+    }
 
     struct SemanticAnalyzerOptions {
         bool defaultArraysDynamic = false;
@@ -604,13 +647,8 @@ namespace QBC {
             return BuiltinType::Double();
         }
 
-        case BuiltinId::Sin:
-        case BuiltinId::Cos:
-        case BuiltinId::Tan:
-        case BuiltinId::Atn:
-        case BuiltinId::Log:
-        case BuiltinId::Exp:
-        case BuiltinId::Sqrt:
+        // Inverse trigonometric / hyperbolic functions always produce at least
+        // DOUBLE precision, even when called with a SINGLE argument.
         case BuiltinId::ACos:
         case BuiltinId::ACosh:
         case BuiltinId::ASin:
@@ -618,7 +656,25 @@ namespace QBC {
         case BuiltinId::ATanh:
         case BuiltinId::ArcSec:
         case BuiltinId::ArcCot:
-        case BuiltinId::ArcCsc:
+        case BuiltinId::ArcCsc: {
+            if (!args.empty() && args[0] && args[0]->type) {
+                if (args[0]->type->IsFloatingPoint() && types.NumericRank(*args[0]->type) >= types.NumericRank(*BuiltinType::Double())) {
+                    return args[0]->type;
+                }
+                if (args[0]->type->IsNumeric()) {
+                    return BuiltinType::Double();
+                }
+            }
+            return BuiltinType::Double();
+        }
+
+        case BuiltinId::Sin:
+        case BuiltinId::Cos:
+        case BuiltinId::Tan:
+        case BuiltinId::Atn:
+        case BuiltinId::Log:
+        case BuiltinId::Exp:
+        case BuiltinId::Sqrt:
         case BuiltinId::Sec:
         case BuiltinId::Csc:
         case BuiltinId::Cot:
@@ -2127,15 +2183,65 @@ namespace QBC {
                 return;
             }
         }
-        lit.type = BuiltinType::Long();
+
+        // QB64-PE literal typing by magnitude: INTEGER, LONG, _INTEGER64, _UNSIGNED _INTEGER64.
+        const long double v = lit.numericValue;
+        constexpr long double int16Min = static_cast<long double>(std::numeric_limits<int16_t>::min());
+        constexpr long double int16Max = static_cast<long double>(std::numeric_limits<int16_t>::max());
+        constexpr long double int32Min = static_cast<long double>(std::numeric_limits<int32_t>::min());
+        constexpr long double int32Max = static_cast<long double>(std::numeric_limits<int32_t>::max());
+        constexpr long double int64Min = static_cast<long double>(std::numeric_limits<int64_t>::min());
+        constexpr long double int64Max = static_cast<long double>(std::numeric_limits<int64_t>::max());
+        constexpr long double uint64Max = static_cast<long double>(std::numeric_limits<uint64_t>::max());
+
+        if (v >= int16Min && v <= int16Max) {
+            lit.type = BuiltinType::Integer();
+        } else if (v >= int32Min && v <= int32Max) {
+            lit.type = BuiltinType::Long();
+        } else if (v >= int64Min && v <= int64Max) {
+            lit.type = BuiltinType::Integer64();
+        } else if (v >= 0.0L && v <= uint64Max) {
+            lit.type = BuiltinType::UnsignedInt64();
+        } else {
+            lit.type = BuiltinType::Integer64();
+        }
     }
 
     inline void SemanticAnalyzer::AnalyzeFloatLiteral(FloatLiteralExpr &lit) {
+        // Explicit type suffix wins.
+        if (!lit.numericSuffix.empty()) {
+            const std::string decorated = std::string("_") + lit.numericSuffix;
+            if (std::shared_ptr<TypeRef> suffixType = TypeRefFromSuffix(decorated)) {
+                // _FLOAT (##) is a float literal suffix in QB64-PE.
+                if (suffixType->kind == TypeRef::Kind::Float) {
+                    lit.type = suffixType;
+                    return;
+                }
+                if (suffixType->IsFloatingPoint()) {
+                    lit.type = suffixType;
+                    return;
+                }
+            }
+        }
+
+        // Explicit exponent flavor: E is SINGLE, D is DOUBLE, F is _FLOAT.
+        if (lit.exponentMarker == 'E') {
+            lit.type = BuiltinType::Single();
+            return;
+        }
         if (lit.exponentMarker == 'D') {
             lit.type = BuiltinType::Double();
-        } else if (lit.exponentMarker == 'F') {
+            return;
+        }
+        if (lit.exponentMarker == 'F') {
             lit.type = BuiltinType::Float();
-        } else if (lit.exponentMarker == 'E') {
+            return;
+        }
+
+        // Decimal literals with no exponent: SINGLE if <= 7 significant digits,
+        // otherwise DOUBLE. This matches QB64-PE's choice of C++ cast.
+        const int32_t sigDigits = CountSignificantDigits(lit.rawText);
+        if (sigDigits <= 7) {
             lit.type = BuiltinType::Single();
         } else {
             lit.type = BuiltinType::Double();
@@ -2634,8 +2740,25 @@ namespace QBC {
         std::string upper = QBX::String::ToUpper(token);
 
         if (StripTypeSuffix(token) != token) {
-            out = TypeRefValueFromSuffix(token);
-            return out.kind != TypeRef::Kind::Unknown;
+            std::string strippedUpper = QBX::String::ToUpper(StripTypeSuffix(token));
+            const TokenKind strippedKind = KeywordFromName(strippedUpper);
+            switch (strippedKind) {
+            case TokenKind::KwInteger:
+            case TokenKind::KwLong:
+            case TokenKind::KwExtInteger64:
+            case TokenKind::KwSingle:
+            case TokenKind::KwDouble:
+            case TokenKind::KwExtFloat:
+            case TokenKind::KwString:
+            case TokenKind::KwExtByte:
+            case TokenKind::KwExtOffset:
+            case TokenKind::KwExtMem:
+            case TokenKind::KwExtBit:
+                out = TypeRefValueFromSuffix(token);
+                return out.kind != TypeRef::Kind::Unknown;
+            default:
+                return false;
+            }
         }
 
         TypeRef t;
@@ -3046,14 +3169,26 @@ namespace QBC {
                 if (v.isString) {
                     return 0.0L;
                 }
-                return v.isFloat ? v.floatValue : static_cast<long double>(v.intValue);
+                if (v.isFloat) {
+                    return v.floatValue;
+                }
+                if (v.isUnsigned) {
+                    return static_cast<long double>(v.uintValue);
+                }
+                return static_cast<long double>(v.intValue);
             };
 
             auto asInt = [](const ConstValue &v) -> int64_t {
                 if (v.isString) {
                     return 0;
                 }
-                return v.isFloat ? static_cast<int64_t>(v.floatValue) : v.intValue;
+                if (v.isFloat) {
+                    return static_cast<int64_t>(v.floatValue);
+                }
+                if (v.isUnsigned) {
+                    return static_cast<int64_t>(v.uintValue);
+                }
+                return v.intValue;
             };
 
             auto needArgs = [&](size_t count) { return args.size() == count; };
@@ -3181,14 +3316,12 @@ namespace QBC {
             }
             // Type conversion functions for const evaluation
             if (call->builtinId == BuiltinId::CInt && needArgs(1)) {
-                // Convert to INTEGER (16-bit signed)
-                int16_t val = static_cast<int16_t>(asInt(args[0]));
-                return makeInt(static_cast<int64_t>(val));
+                // Convert to INTEGER (16-bit signed) using banker's rounding.
+                return makeInt(static_cast<int64_t>(QBX::Math::CInt(asFloat(args[0]))));
             }
             if (call->builtinId == BuiltinId::CLng && needArgs(1)) {
-                // Convert to LONG (32-bit signed)
-                int32_t val = static_cast<int32_t>(asInt(args[0]));
-                return makeInt(static_cast<int64_t>(val));
+                // Convert to LONG (32-bit signed) using banker's rounding.
+                return makeInt(static_cast<int64_t>(QBX::Math::CLng(asFloat(args[0]))));
             }
             if (call->builtinId == BuiltinId::CSng && needArgs(1)) {
                 // Convert to SINGLE (32-bit float)

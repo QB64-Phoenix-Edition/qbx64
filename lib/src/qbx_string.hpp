@@ -46,6 +46,16 @@ namespace QBX {
         static DString Str(double value);
         static DString Str(double value, int32_t digits);
         static DString Str(double value, int32_t digits, int32_t flags);
+        static DString ToStr(int64_t value);
+        static DString ToStr(int64_t value, int32_t digits);
+        static DString ToStr(uint64_t value);
+        static DString ToStr(uint64_t value, int32_t digits);
+        static DString ToStr(float value);
+        static DString ToStr(float value, int32_t digits);
+        static DString ToStr(double value);
+        static DString ToStr(double value, int32_t digits);
+        static DString ToStr(long double value);
+        static DString ToStr(long double value, int32_t digits);
         static int64_t Length(std::string_view s);
         static int64_t InStr(int64_t start, std::string_view haystack, std::string_view needle);
         static int64_t InStr(std::string_view haystack, std::string_view needle);

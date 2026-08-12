@@ -22,6 +22,7 @@
 #include "symbol_table.hpp"
 #include "type_system.hpp"
 #include <algorithm>
+#include <cmath>
 #include <fstream>
 #include <functional>
 #include <iterator>
@@ -35,6 +36,32 @@
 #include <vector>
 
 namespace QBC {
+
+    namespace {
+        inline std::string FormatCppFloatLiteral(long double value, TypeRef::Kind kind) {
+            std::ostringstream ss;
+            ss.precision(std::numeric_limits<long double>::max_digits10);
+            ss << value;
+            std::string text = ss.str();
+            const bool hasDecimal = text.find('.') != std::string::npos || text.find_first_of("eE") != std::string::npos;
+            if (!hasDecimal) {
+                text += ".0";
+            }
+
+            // _FLOAT literals whose value is not exactly representable as a double,
+            // or that exceed the double range, must carry the 'L' suffix so the C++
+            // compiler parses them as long double and preserves their full precision.
+            if (kind == TypeRef::Kind::Float) {
+                const long double absValue = value < 0.0L ? -value : value;
+                const long double dblMax = static_cast<long double>(std::numeric_limits<double>::max());
+                const double asDouble = static_cast<double>(value);
+                if (absValue > dblMax || std::isinf(asDouble) || static_cast<long double>(asDouble) != value) {
+                    text += "L";
+                }
+            }
+            return text;
+        }
+    } // namespace
 
     // Options that control code generation.
     struct CodeGenOptions {
@@ -2032,10 +2059,7 @@ namespace QBC {
             if (symbol->constIsStr || type.IsString()) {
                 value = "QBX::DString(\"" + EscapeCppStringLiteral(symbol->constStr) + "\")";
             } else if (symbol->constIsFloat || type.kind == TypeRef::Kind::Single || type.kind == TypeRef::Kind::Double || type.kind == TypeRef::Kind::Float) {
-                std::ostringstream ss;
-                ss.precision(std::numeric_limits<long double>::max_digits10);
-                ss << symbol->constFloat;
-                value = "static_cast<" + type.CppTypeName() + ">(" + ss.str() + ")";
+                value = "static_cast<" + type.CppTypeName() + ">(" + FormatCppFloatLiteral(symbol->constFloat, type.kind) + ")";
             } else if (type.IsUnsigned()) {
                 std::ostringstream ss;
                 ss << "static_cast<" << type.CppTypeName() << ">(0x" << std::hex << std::uppercase << static_cast<uint64_t>(symbol->constInt) << "ULL)";
@@ -3157,7 +3181,7 @@ namespace QBC {
             return;
         }
         std::string canonicalName = CanonicalSymbolName(name);
-        if (Builtins::Get().Lookup(canonicalName) || KeywordFromName(canonicalName) != TokenKind::Identifier) {
+        if (Builtins::Get().Lookup(canonicalName)) {
             return;
         }
 
@@ -3195,8 +3219,8 @@ namespace QBC {
             }
 
             // Constants are global and cannot be shadowed by a local variable.
-            // Block collection when the exact name or the suffix-stripped base is a constant
-            // that would map to the same emitted variable.
+            // Block collection when the exact name, the suffix-stripped base, or any
+            // suffixed variant is a constant that maps to the same emitted variable.
             if (rootSymbol && rootSymbol->kind == SymbolKind::Constant) {
                 return;
             }
@@ -3204,6 +3228,14 @@ namespace QBC {
             if (baseName != name) {
                 Symbol *baseSymbol = symbols.RootScope()->LookupLocal(CanonicalSymbolName(baseName));
                 if (baseSymbol && baseSymbol->kind == SymbolKind::Constant && baseSymbol->type && MangleVar(baseName, *baseSymbol->type) == mangled) {
+                    return;
+                }
+            }
+            for (std::string_view suffix : kQbLookupSuffixes) {
+                std::string candidate = baseName + std::string(suffix);
+                Symbol *candidateSymbol = symbols.RootScope()->LookupLocal(CanonicalSymbolName(candidate));
+                if (candidateSymbol && candidateSymbol->kind == SymbolKind::Constant && candidateSymbol->type &&
+                    MangleVar(baseName, *candidateSymbol->type) == mangled) {
                     return;
                 }
             }
@@ -4414,10 +4446,7 @@ namespace QBC {
     }
 
     inline std::string CodeGenerator::GenFloatLiteral(const FloatLiteralExpr &lit) {
-        std::ostringstream ss;
-        ss.precision(std::numeric_limits<long double>::max_digits10);
-        ss << lit.value;
-        return ss.str();
+        return FormatCppFloatLiteral(lit.value, lit.type ? lit.type->kind : TypeRef::Kind::Double);
     }
 
     inline std::string CodeGenerator::GenStringLiteral(const StringLiteralExpr &lit) {
@@ -4621,10 +4650,7 @@ namespace QBC {
                 return "QBX::DString(\"" + EscapeCppStringLiteral(symbol->constStr) + "\")";
             }
             if (symbol->constIsFloat || type.kind == TypeRef::Kind::Single || type.kind == TypeRef::Kind::Double || type.kind == TypeRef::Kind::Float) {
-                std::ostringstream ss;
-                ss.precision(std::numeric_limits<long double>::max_digits10);
-                ss << symbol->constFloat;
-                return "static_cast<" + type.CppTypeName() + ">(" + ss.str() + ")";
+                return "static_cast<" + type.CppTypeName() + ">(" + FormatCppFloatLiteral(symbol->constFloat, type.kind) + ")";
             }
             if (type.IsUnsigned()) {
                 std::ostringstream ss;
@@ -5478,7 +5504,7 @@ namespace QBC {
             return "static_cast<double>(QBX::Clock::Timer(static_cast<double>(" + GenExpr(*call.args[0]) + ")))";
         }
         if (call.builtinId == BuiltinId::Str && !call.args.empty()) {
-            return "QBX::DString::Str(static_cast<double>(" + GenExpr(*call.args[0]) + "), 0, 0)";
+            return "QBX::DString::Str(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
         }
         if (call.builtinId == BuiltinId::UCase && !call.args.empty()) {
             return "QBX::DString::UCase(" + GenExpr(*call.args[0]) + ")";
@@ -5698,25 +5724,46 @@ namespace QBC {
         if (call.builtinId == BuiltinId::Bin && !call.args.empty()) {
             std::string argExpr = GenExpr(*call.args[0]);
             TypeRef::Kind kind = call.args[0]->type ? call.args[0]->type->kind : TypeRef::Kind::Unknown;
+            bool isLvalue = IsAssignableExpr(*call.args[0]);
+            bool isLiteral = dynamic_cast<const IntLiteralExpr *>(call.args[0].get()) != nullptr;
 
+            auto is64BitInteger = [](TypeRef::Kind k) {
+                return k == TypeRef::Kind::Integer64 || k == TypeRef::Kind::UnsignedInteger64 || k == TypeRef::Kind::Offset ||
+                       k == TypeRef::Kind::UnsignedOffset;
+            };
+
+            int32_t bits = 0;
             switch (kind) {
             case TypeRef::Kind::Byte:
             case TypeRef::Kind::UnsignedByte:
-                return "QBX::DString::Bin(static_cast<int64_t>(static_cast<uint8_t>(" + argExpr + ")), 8)";
+                bits = (isLvalue || isLiteral) ? 8 : 0;
+                break;
             case TypeRef::Kind::Integer:
             case TypeRef::Kind::UnsignedInteger:
-                return "QBX::DString::Bin(static_cast<int64_t>(static_cast<uint16_t>(" + argExpr + ")), 16)";
+                bits = (isLvalue || isLiteral) ? 16 : 0;
+                break;
             case TypeRef::Kind::Long:
             case TypeRef::Kind::UnsignedLong:
-                return "QBX::DString::Bin(static_cast<int64_t>(static_cast<uint32_t>(" + argExpr + ")), 32)";
+                bits = (isLvalue || isLiteral) ? 32 : 0;
+                break;
             case TypeRef::Kind::Integer64:
             case TypeRef::Kind::UnsignedInteger64:
             case TypeRef::Kind::Offset:
             case TypeRef::Kind::UnsignedOffset:
-                return "QBX::DString::Bin(static_cast<int64_t>(static_cast<uint64_t>(" + argExpr + ")), 64)";
+                bits = isLvalue ? 64 : 0;
+                break;
             default:
                 return "QBX::DString::Bin(static_cast<long double>(" + argExpr + "))";
             }
+
+            // For 64-bit integer literals (and expressions), passing bits=0 lets the runtime expand
+            // to the smallest 16/32/64 boundary, matching QB64-PE's neg_bits=0 behavior for
+            // non-reference _INTEGER64 arguments.  Smaller integer literals keep their type width.
+            if (!isLvalue && isLiteral && is64BitInteger(kind)) {
+                bits = 0;
+            }
+
+            return "QBX::DString::Bin(static_cast<int64_t>(static_cast<uint64_t>(" + argExpr + ")), " + std::to_string(bits) + ")";
         }
         if (call.builtinId == BuiltinId::Mid && call.args.size() >= 2) {
             std::string source = GenExpr(*call.args[0]);
@@ -5727,7 +5774,31 @@ namespace QBC {
             return "QBX::DString::Mid(" + source + ", static_cast<int64_t>(" + start + "))";
         }
         if (call.builtinId == BuiltinId::ToStr && !call.args.empty()) {
-            return "QBX::DString::Str(static_cast<double>(" + GenExpr(*call.args[0]) + "), 0, 0)";
+            std::string argExpr = GenExpr(*call.args[0]);
+            std::string digitsExpr = call.args.size() >= 2 ? ", static_cast<int32_t>(" + GenExpr(*call.args[1]) + ")" : "";
+            TypeRef::Kind kind = call.args[0]->type ? call.args[0]->type->kind : TypeRef::Kind::Unknown;
+            switch (kind) {
+            case TypeRef::Kind::Byte:
+            case TypeRef::Kind::Integer:
+            case TypeRef::Kind::Long:
+            case TypeRef::Kind::Integer64:
+            case TypeRef::Kind::Offset:
+                return "QBX::DString::ToStr(static_cast<int64_t>(" + argExpr + ")" + digitsExpr + ")";
+            case TypeRef::Kind::UnsignedByte:
+            case TypeRef::Kind::UnsignedInteger:
+            case TypeRef::Kind::UnsignedLong:
+            case TypeRef::Kind::UnsignedInteger64:
+            case TypeRef::Kind::UnsignedOffset:
+                return "QBX::DString::ToStr(static_cast<uint64_t>(" + argExpr + ")" + digitsExpr + ")";
+            case TypeRef::Kind::Single:
+                return "QBX::DString::ToStr(static_cast<float>(" + argExpr + ")" + digitsExpr + ")";
+            case TypeRef::Kind::Double:
+                return "QBX::DString::ToStr(static_cast<double>(" + argExpr + ")" + digitsExpr + ")";
+            case TypeRef::Kind::Float:
+                return "QBX::DString::ToStr(static_cast<long double>(" + argExpr + ")" + digitsExpr + ")";
+            default:
+                return "QBX::DString::ToStr(static_cast<double>(" + argExpr + ")" + digitsExpr + ")";
+            }
         }
         if (call.builtinId == BuiltinId::Asc && !call.args.empty()) {
             std::string source = GenExpr(*call.args[0]);

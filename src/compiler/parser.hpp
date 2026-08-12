@@ -3184,11 +3184,40 @@ namespace QBC {
         }
         if (Check(TokenKind::Plus) || Check(TokenKind::Minus)) {
             Token op = Advance();
+            // QB precedence: exponentiation binds tighter than unary operators.
+            ExprPtr operand = ParseExprPrec(OperatorPrecedence(TokenKind::Caret));
+
+            // Fold unary +/- into numeric literals so their typed value reflects
+            // the sign (e.g. -32768 is INTEGER, not -(Long 32768)).
+            if (op.kind == TokenKind::Minus) {
+                if (auto *lit = dynamic_cast<IntLiteralExpr *>(operand.get())) {
+                    lit->location = op.location;
+                    lit->numericValue = -lit->numericValue;
+                    lit->value = static_cast<int64_t>(static_cast<uint64_t>(lit->numericValue));
+                    lit->rawText = "-" + lit->rawText;
+                    return operand;
+                }
+                if (auto *flit = dynamic_cast<FloatLiteralExpr *>(operand.get())) {
+                    flit->location = op.location;
+                    flit->value = -flit->value;
+                    flit->rawText = "-" + flit->rawText;
+                    return operand;
+                }
+            } else if (op.kind == TokenKind::Plus) {
+                if (auto *lit = dynamic_cast<IntLiteralExpr *>(operand.get())) {
+                    lit->location = op.location;
+                    return operand;
+                }
+                if (auto *flit = dynamic_cast<FloatLiteralExpr *>(operand.get())) {
+                    flit->location = op.location;
+                    return operand;
+                }
+            }
+
             auto un = std::make_unique<UnaryExpr>();
             un->location = op.location;
             un->op = op.kind;
-            // QB precedence: exponentiation binds tighter than unary operators.
-            un->operand = ParseExprPrec(OperatorPrecedence(TokenKind::Caret));
+            un->operand = std::move(operand);
             return un;
         }
         return ParsePrimary();
@@ -3301,7 +3330,9 @@ namespace QBC {
         if (Match(TokenKind::IntegerLiteral)) {
             auto e = std::make_unique<IntLiteralExpr>();
             e->location = t.location;
-            // Preserve the full bit pattern of unsigned values larger than INT64_MAX.
+            // Preserve the full magnitude for type inference and the int64 bit
+            // pattern for code generation.
+            e->numericValue = t.numericValue;
             e->value = static_cast<int64_t>(static_cast<uint64_t>(t.numericValue));
             e->numericSuffix = t.numericSuffix;
             e->rawText = t.text;
@@ -3311,6 +3342,8 @@ namespace QBC {
             auto e = std::make_unique<FloatLiteralExpr>();
             e->location = t.location;
             e->value = t.numericValue;
+            e->numericSuffix = t.numericSuffix;
+            e->rawText = t.text;
             for (char ch : t.text) {
                 char up = QBX::String::ToUpper(ch);
                 if (up == 'E' || up == 'D' || up == 'F') {

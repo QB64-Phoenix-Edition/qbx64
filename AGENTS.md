@@ -228,130 +228,90 @@ This disambiguates variables like `i%`, `i&`, `i$` in the same scope.
 ### Tooling
 
 - Follow `.clang-tidy` and `.clang-format` at the repository root.
-- `.clang-tidy` exempts `main` from CamelCase rules. The compiler API uses the real `QBC` namespace (e.g. `QBC::Initialize` bound through `ALIAS "QBC::..."`), while runtime builtins and internal helpers live under `QBX` and follow the `QBX::<Namespace>::CamelCase()` / `QBX::<Class>::Method()` convention.
+- `.clang-tidy` exempts `main` from CamelCase rules. The compiler API uses the real `QBC` namespace (e.g., `QBC::Initialize` bound through `ALIAS "QBC::..."`), while runtime builtins and internal helpers live under `QBX` and follow the `QBX::<Namespace>::CamelCase()` / `QBX::<Class>::Method()` convention.
 - Run `make format-cpp` after C++ changes and `make format-basic` after BASIC changes.
 
 ### BASIC Conventions
 
 - One namespace per `.bi` file. Exported members use `Namespace_VerbNoun` or `Namespace_TypeName`.
-- Private globals use `__Namespace_Internal`.
-- Local variables use `lowerCamelCase`.
-- Filenames use `snake_case.bi` and start with `$INCLUDEONCE`.
-- Type suffixes (`%`, `%%`, `&`, `!`, `#`) are not used in IDE code except where `AS TYPE` is unsupported.
-- Prefer `_ANDALSO` and `_ORELSE` for short-circuit boolean logic.
-- Resolve project-relative paths against `_STARTDIR$`; walk parent directories to locate the repo root before composing `lib/`, `inc/`, and `tests/` paths.
+- Use fully-qualified `Module_Name` for cross-module calls; short names are acceptable inside the same module.
+- Avoid dynamic dispatch in IDE modules; use `SELECT CASE AS CONST` on integer constants for dispatch.
+- `ON ERROR` is not permitted in compiler/IDE code, but is valid in user BASIC and runtime tests.
+- Use `CONST` for module-level constants and `DIM SHARED` for mutable module state.
+- When adding a new metacommand, add it to `preprocessor.hpp` and update `doc/extensions/metacommands.md`.
 
-### Language Semantics
+## Working with the Compiler
 
-- `DIM` declares variables and may include scalar initializers.
-- `REDIM` redimensions an existing dynamic array **and** can declare a new dynamic array if one does not already exist. It does not accept initializers.
-- Under `OPTION _EXPLICIT` or the `-e` compiler flag, `REDIM` counts as an array declaration.
-- A scalar and an array may share a base name (e.g. `DIM B` and `DIM B(63)` are distinct symbols, and `B = 0` refers to the scalar, not the array). This holds regardless of explicit-declaration mode, but under `OPTION _EXPLICIT` / `-e` the scalar must also be declared or `B = 0` is an error.
-- `DIM B%` and `DIM B&(63)` are always distinct variables (the suffix is part of the identity), even under `OPTION _EXPLICIT` / `-e`.
-- Array bounds must be declared explicitly in both `DIM` and `REDIM`.
-- Fixed-size arrays (`DIM arr(1 TO 10)`) are compile-time bounds checked where possible.
-- Dynamic arrays (`DIM arr()`) use `REDIM` at runtime.
-- `OPTION BASE 0` and `OPTION BASE 1` are supported and resolved before code generation.
+### Adding a builtin
 
-### Path resolution
+1. Add the token kind to `src/compiler/token.hpp` and the keyword text to `src/compiler/keywords.hpp`.
+2. Add `BuiltinId` to `src/compiler/builtins.hpp` and map it in the `Builtins` registry.
+3. Add semantic checking / return-type resolution to `semantic_analyzer.hpp`.
+4. Add code generation to `code_generator.hpp`.
+5. Add runtime support in `lib/src/qbx_*.cpp`.
+6. Add a compile test in `tests/compile_tests/<category>/`.
 
-- Files referenced by preprocessor directives (`$INCLUDE`, `$EXEICON`, `$EMBED`) and language constructs (`DECLARE`, `DECLARE LIBRARY`) are resolved relative to the source file containing the directive or construct. Absolute paths override this.
-- `$USELIBRARY` internally always resolves relative to `compiler_directory/inc/` based on the library name. For example, `$USELIBRARY: 'foo/bar'` uses `compiler_directory/inc/foo/bar.bi`. Absolute paths, `..`, and `.` are not allowed in `$USELIBRARY`.
+### Adding a statement
 
-## Language Extensions
+1. Add AST node in `ast.hpp`.
+2. Parse it in `parser.hpp`.
+3. Analyze it in `semantic_analyzer.hpp`.
+4. Generate C++ in `code_generator.hpp`.
+5. Add runtime support and tests.
 
-`doc/extensions/*.md` documents QBX64-specific language features: extensions that do not exist in the latest QB64-PE release, or features with QBX64-specific behavior/deviations. Standard QB64-PE features (`_CAST`, `_IIF`, `_NEGATE`, `_ANDALSO`/`_ORELSE`, `REDIM`, `OPTION _EXPLICIT`/`_EXPLICITARRAY`, extended suffixes, etc.) are supported but are not duplicated in `doc/extensions/` because they are already documented in `og/qb64pe/internal/help`.
+### Constant folding
 
-QBX64 brings in selected PDS 7.1 / VBDOS 1.0 features as extensions using the QB64-PE `_`-prefixed naming convention. For example, PDS 7.1 `ON LOCAL ERROR` becomes `ON _LOCAL ERROR`.
+`SemanticAnalyzer::EvalConstExpr` folds compile-time arithmetic, comparisons, logical operators, and calls to pure math builtins. Keep it in sync with runtime semantics for integer and floating-point types.
 
-**Documentation policy:** Any new QBX64 language or runtime feature that is not in the latest QB64-PE release must be fully documented in `doc/extensions/` (or a new `doc/` file for runtime-only changes) before the change is considered complete. The doc should explain the QB64-PE baseline, the QBX64 extension/deviation, syntax, behavior, current boundaries, and related tests.
+## Working with the Runtime
 
-| Feature | Status | Notes |
-| --------- | -------- | ------- |
-| `ON ERROR` extensions | Implemented | `ON ERROR RESUME NEXT`, `ON _LOCAL ERROR GOTO`, `ON _LOCAL ERROR RESUME NEXT`; portable switch-dispatch resume. `ON _LOCAL ERROR` is the `_`-prefixed form of PDS 7.1 / VBDOS `ON LOCAL ERROR`. |
-| `DIM` inline init | Implemented | `DIM i AS INTEGER = 20`, `DIM AS SINGLE x = 1, y = 2`, fixed-string init. Array initializer syntax not yet supported. |
-| `CONST AS <type>` | Implemented | `CONST x AS LONG = 5` and `CONST AS LONG x = 1, y = 2`. QB64-PE `CONST` only supports suffix typing and inferred types. |
-| Long identifiers | Implemented | QBX64 has no 40-character identifier limit. QB64-PE rejects names longer than 40 characters. |
-| `FUNCTION ... AS <type>` | Implemented | `FUNCTION name [(params)] [BYREF|BYVAL] AS <type>` return-type declarations, including UDT returns. QB64-PE requires a type suffix on the function name. |
-| Procedure parameter modifiers / default arguments | Implemented | `BYVAL`/`BYREF` modes and default values in `SUB`/`FUNCTION` parameter lists. QB64-PE does not support `BYVAL`/`BYREF` in user procedures or default arguments. See [procedure-parameter-modifiers.md](doc/extensions/procedure-parameter-modifiers.md). |
-| `CALL` on `FUNCTION` / `DEF FN` | Implemented | `CALL` can invoke a user-defined `FUNCTION` or `DEF FN` while discarding the return value. Bare function calls at statement level are rejected, matching QB64-PE. See [call-function-discard-return.md](doc/extensions/call-function-discard-return.md). |
-| `value AS <type>` cast | Implemented | Expression-level numeric cast: `x = 5 AS LONG`, `_MEMFILL ..., 0 AS INTEGER`. QB64-PE requires `_CAST`. |
-|| `DEF FN` | Implemented | Legacy QuickBASIC/PDS single-line and multi-line function definitions. Parameters are BYVAL, no recursion, name must start with `FN`. See [def-fn.md](doc/extensions/def-fn.md). |
-| `DECLARE SUB/FUNCTION` | Implemented | Procedural declarations recorded as external symbols with `AS <type>` return, `ALIAS`, `LIBRARY`, `STATIC`/`DYNAMIC`/`CUSTOMTYPE`, and `CDECL` clauses. `DECLARE LIBRARY` generates cross-platform runtime loading (`LoadLibraryA`/`GetProcAddress` on Windows, `dlopen`/`dlsym` on POSIX) and passes static archives to the linker. |
-| Metacommands | Mostly implemented | `$ASSERTS`/`$ASSERTS:CONSOLE` are implemented. Remaining metacommands are tracked in `TODO.txt`. QBX64-specific `$USELIBRARY` resolution and the `$FORMAT` compiler-service hook are documented separately. |
+### Numeric limits
 
-See the individual `doc/extensions/*.md` files for examples, current boundaries, and related tests.
+Use `std::numeric_limits` and `QBX::Math` helpers; prefer `constexpr` where possible. Values outside the representable range of the target type should raise `Error::Overflow` rather than wrap.
 
-## Dependency Audit & Remediation Plan
+### Strings
 
-The hierarchy in **Runtime Architecture** was checked against the current source tree. Findings and planned fixes:
+`QBX::DString` is reference-counted? (verify — currently thin `std::string` wrapper). All string builtins return by value and rely on copy elision. Keep string helpers in `qbx_string.hpp` / `qbx_string.cpp` / `qbx_str.cpp`.
 
-### Compliant areas
+### Graphics
 
-- **No assembly in `lib/src/` or `src/`**. `og/` contains third-party legacy assembly that is **not compiled** by QBX64 and is governed by the "Do not modify or depend on at build time" rule.
-- **C++20 standard library is the default** for compiler and runtime: `std::filesystem` for file/path operations, `std::chrono` for time, `std::thread`/`std::mutex`/`std::condition_variable` for threading, `std::vector`/`std::array` for containers, etc.
-- **C standard library** for basic I/O (`<cstdio>`, `<iostream>`), string conversion, and math (`<cmath>`).
-- **Raylib 6.0** is used only for graphics, windowing, input, image codec, base64, deflate/inflate, and logging, matching the allowed layer.
-- **OS-specific terminal code** is isolated in `qbx_console_terminal.cpp` (POSIX) and `qbx_console_terminal_win.cpp` (Windows) and provides equivalent functionality on the two platforms.
-- **Environment-variable helpers** (`qbx_environ.cpp`) provide POSIX (`setenv`/`unsetenv`) and Windows (`_putenv_s`) equivalents.
-- **Date/time helpers** (`qbx_date.cpp`, `qbx_time.cpp`) provide `localtime_r` (POSIX) and `localtime_s` (Windows/C11) equivalents.
+Raylib 6.0 window calls must be dispatched to the main thread through `QBX::MainLoop::RunOnMainThread()`. Console-only programs (`$CONSOLE:ONLY`) skip Raylib initialization.
 
-### Completed remediation
+### Error handling
 
-1. **`lib/raylib` moved to `lib/external/raylib`.**
-   - Runtime includes, `src/compiler/compiler.hpp` repo-root detection, linker/include paths, and `AGENTS.md` repository layout now point to `lib/external/raylib`.
+Runtime errors use `QBX::Error::Raise(Error::Code, line, file)`. The generated C++ wraps each statement with `QBC_ERROR_CHECK`. Do not use C++ exceptions for control flow.
 
-2. **`src/compiler/code_generator.hpp` — generated `DECLARE LIBRARY` code is now cross-platform.**
-   - Generated preamble conditionally includes `<windows.h>` (with `NOMINMAX` / `WIN32_LEAN_AND_MEAN`) or `<dlfcn.h>`.
-   - `emitLoader` generates `#if defined(_WIN32)` / `#else` code: Windows uses `LoadLibraryA` / `GetModuleHandleA`; POSIX keeps `dlopen`.
-   - Symbol lookup uses `GetProcAddress` on Windows and `dlsym` on POSIX, both preserving the user-supplied alias/original casing.
-   - Library paths are escaped with `EscapeCppStringLiteral`.
+## Common Tasks
 
-3. **`lib/src/qbx_process.hpp` / `src/compiler/process.hpp` added for cross-platform process spawning.**
-   - `QBX::Process::Run` lives in `lib/src/qbx_process.hpp` and is used by both the runtime and the compiler. POSIX uses `posix_spawnp`/`waitpid`; Windows uses `CreateProcessA` with `EscapeWinArg` quoting.
-   - `QBC::Process::Run` in `src/compiler/process.hpp` is a thin wrapper around `QBX::Process::Run`; `src/compiler/compiler.hpp` routes `windres` and final native-compile invocations through it.
-   - Runtime `SHELL` / `_SHELLHIDE` / `SHELL _DONTWAIT` / `SHELL _HIDE` are wired through `QBX::Process::RunShellCommand` and `OpenShell`.
+### Run a single compile test
 
-4. **`lib/src/qbx_console_terminal_win.cpp` cursor control implemented.**
-   - `Console::TerminalSetCursor` uses `GetStdHandle` + `SetConsoleCursorPosition` (clamped to console buffer size).
-   - `Console::TerminalSetCursorVisible` uses `GetConsoleCursorInfo` / `SetConsoleCursorInfo`.
+```bash
+./qbc tests/compile_tests/<category>/<test>.bas -o /tmp/<test>
+./tmp/<test>
+```
 
-### Remaining items
+### Compile a test with generated C++ kept
 
-- **`lib/external/` contains both `mongoose` and `cpp-httplib` simultaneously.**
-  - The hierarchy says choose **one** networking library and remove the other.
-  - Neither is currently used by `lib/src` or `src/`. Per project direction both are kept for now in `lib/external/` pending a networking design decision.
+```bash
+./qbc -z1 tests/compile_tests/<category>/<test>.bas -o /tmp/<test>
+# generated source: /tmp/<test>.bas.cpp
+```
 
-- **`og/` reference tree contains assembly and OS-specific code.**
-  - This is acceptable under the "read-only legacy reference" rule, but it should never be copied or compiled directly into QBX64. Any patterns ported from `og/` must be rewritten using the hierarchy above.
+### Debug a generated program
 
-### Ongoing policy
+```bash
+./qbc -z1 -f:DebugInfo=true -f:OptimizationLevel=0 -o /tmp/<test> tests/compile_tests/<category>/<test>.bas
+g++ -std=gnu++20 -g -I lib/include -I src/compiler /tmp/<test>.bas.cpp lib/rtl/<arch>/<os>/libqbx64.a -lraylib -o /tmp/<test>
+```
 
-- New runtime modules must start with the top layers (C++20, C stdlib) and only drop to Raylib, intrinsics, or OS-specific APIs when no standard alternative exists.
-- Any new OS-specific code must ship with equivalent Linux, macOS, and Windows implementations in the same PR.
-- `make all` and `make test` must pass on the primary development host after each remediation step; Windows/LLVM-MinGW cross-compilation should be spot-checked before declaring the issue closed.
+### IDE bootstrap
 
-## What to Modify / What Not To
+```bash
+make all && ./qbx64 -x tests/compile_tests/<category>/<test>.bas -o /tmp/<test>
+```
 
-- **Modify freely:** `src/`, `lib/src/`, `inc/`, `tests/`, `.github/`, root `Makefile`, `AGENTS.md`, `MEMORY.md`.
-- **Do not modify or depend on at build time:** `og/` — read-only legacy reference (QB64-PE, old compilers). Study for behavior; never copy code verbatim. If a file under `og/` is needed by the build (headers, font data, etc.), copy it into `src/`, `lib/src/`, `inc/`, or `tests/` and reference the copy, because `og/` will be removed once the project stabilizes.
-- Update `AGENTS.md` and `MEMORY.md` when architecture, workflows, or conventions change.
+## Miscellany
 
-## Gold Reference Workflow
-
-Before implementing or changing language/compiler/runtime behavior:
-
-1. Check `og/qb64pe/internal/help` for QB64-PE docs.
-2. Run `og/qb64pe/qb64pe -x -w` on test programs for observed behavior.
-3. Consult `og/qbc/` for implementation patterns, then rewrite cleanly.
-4. Review the relevant `doc/extensions/*.md` page for QBX64 status and boundaries.
-5. When adding or extending a runtime builtin backed by Raylib or raymath, consult `doc/raylib - cheatsheet.txt` and `doc/raylib - raymath cheatsheet.txt` for the matching public API and preferred function names.
-
-## Current State
-
-- `make compiler`, `make runtime`, and `make ide` all pass.
-- `[[$ASSERTS]]`/`[[_ASSERT]]` and `[[$CHECKING]]` are implemented and tested; the `assert`, `precomp-flags`, `on_error`, and `checking` compile-test categories pass.
-- Metacommand parsing now accepts optional whitespace around `:` (e.g. `$CONSOLE : ON`) and validates arguments for `$CHECKING`, `$CONSOLE`, `$ASSERTS`, `$RESIZE`, `$COLOR`, `$FORMAT`, etc.
-- Next TODO.txt item is `[[$COLOR]]` (metacommand), which includes named color constants in a program.
-- `make test` still has pre-existing failures in the `qbasic` legacy suite, the `formatter` suite (formatter is a passthrough), and a few `compile_tests` categories; these are unrelated to the current work.
-- See `MEMORY.md` for current blockers and active TODO items.
+- `og/` contains legacy reference material; do not modify.
+- When in doubt, test against `og/qb64pe/qb64pe` for behavior.
+- Keep `MEMORY.md` updated with blockers and recent decisions.

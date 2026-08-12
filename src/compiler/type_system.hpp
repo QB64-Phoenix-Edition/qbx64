@@ -16,7 +16,9 @@
 #include "ast.hpp"
 #include "keywords.hpp"
 #include <array>
+#include <cctype>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -81,6 +83,9 @@ namespace QBC {
     };
 
     // ── TypeSystem ────────────────────────────────────────────────────────────────
+
+    // Forward declarations for helpers defined later in this header.
+    [[nodiscard]] std::shared_ptr<TypeRef> TypeRefFromSuffix(std::string_view name);
 
     // Central registry for all types encountered/declared in the program.
     // Created once per compilation; passed by reference to all stages.
@@ -504,10 +509,72 @@ namespace QBC {
 
     inline std::shared_ptr<TypeRef> TypeSystem::TypeOfLiteral(const Token &tok) const {
         switch (tok.kind) {
-        case TokenKind::IntegerLiteral:
-            return BuiltinType::Long();
-        case TokenKind::FloatLiteral:
-            return BuiltinType::Double();
+        case TokenKind::IntegerLiteral: {
+            const long double v = tok.numericValue;
+            constexpr long double int16Min = static_cast<long double>(std::numeric_limits<int16_t>::min());
+            constexpr long double int16Max = static_cast<long double>(std::numeric_limits<int16_t>::max());
+            constexpr long double int32Min = static_cast<long double>(std::numeric_limits<int32_t>::min());
+            constexpr long double int32Max = static_cast<long double>(std::numeric_limits<int32_t>::max());
+            constexpr long double int64Min = static_cast<long double>(std::numeric_limits<int64_t>::min());
+            constexpr long double int64Max = static_cast<long double>(std::numeric_limits<int64_t>::max());
+            constexpr long double uint64Max = static_cast<long double>(std::numeric_limits<uint64_t>::max());
+            if (v >= int16Min && v <= int16Max) {
+                return BuiltinType::Integer();
+            }
+            if (v >= int32Min && v <= int32Max) {
+                return BuiltinType::Long();
+            }
+            if (v >= int64Min && v <= int64Max) {
+                return BuiltinType::Integer64();
+            }
+            if (v >= 0.0L && v <= uint64Max) {
+                return BuiltinType::UnsignedInt64();
+            }
+            return BuiltinType::Integer64();
+        }
+        case TokenKind::FloatLiteral: {
+            if (!tok.numericSuffix.empty()) {
+                const std::string decorated = std::string("_") + std::string(tok.numericSuffix);
+                if (std::shared_ptr<TypeRef> suffixType = TypeRefFromSuffix(decorated)) {
+                    if (suffixType->IsFloatingPoint()) {
+                        return suffixType;
+                    }
+                }
+            }
+            bool hasD = false;
+            bool hasEF = false;
+            for (char ch : tok.text) {
+                const char up = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+                if (up == 'D') {
+                    hasD = true;
+                } else if (up == 'E' || up == 'F') {
+                    hasEF = true;
+                }
+            }
+            if (hasD) {
+                return BuiltinType::Double();
+            }
+            if (hasEF) {
+                return BuiltinType::Single();
+            }
+            // No exponent: infer from significant digits.
+            bool started = false;
+            int32_t sigDigits = 0;
+            for (char ch : tok.text) {
+                if (ch == '.' || ch == '+' || ch == '-') {
+                    continue;
+                }
+                if (std::isdigit(static_cast<unsigned char>(ch))) {
+                    if (ch != '0' || started) {
+                        started = true;
+                        ++sigDigits;
+                    }
+                } else {
+                    break; // suffix
+                }
+            }
+            return sigDigits <= 7 ? BuiltinType::Single() : BuiltinType::Double();
+        }
         case TokenKind::StringLiteral:
             return BuiltinType::String();
         default:
@@ -584,8 +651,9 @@ namespace QBC {
         }
 
         auto resultType = NumericRank(left) >= NumericRank(right) ? std::make_shared<TypeRef>(left) : std::make_shared<TypeRef>(right);
-        // QB64 float-division always produces at least SINGLE even when both operands are integers.
-        if (op == TokenKind::Slash && NumericRank(*resultType) < NumericRank(*BuiltinType::Single())) {
+        // QB64 float-division and exponentiation always produce at least SINGLE
+        // even when both operands are integers.
+        if ((op == TokenKind::Slash || op == TokenKind::Caret) && NumericRank(*resultType) < NumericRank(*BuiltinType::Single())) {
             return BuiltinType::Single();
         }
         return resultType;

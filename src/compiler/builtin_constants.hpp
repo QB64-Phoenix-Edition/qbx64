@@ -236,8 +236,8 @@ namespace QBC {
         addFloat("_SINGLE_MIN!", std::numeric_limits<float>::lowest(), BuiltinType::Single());
         addFloat("_SINGLE_MAX!", std::numeric_limits<float>::max(), BuiltinType::Single());
         addFloat("_SINGLE_MIN_FRAC!", std::numeric_limits<float>::min(), BuiltinType::Single());
-        addFloat("_DOUBLE_MIN#", std::numeric_limits<double>::lowest(), BuiltinType::Double());
-        addFloat("_DOUBLE_MAX#", std::numeric_limits<double>::max(), BuiltinType::Double());
+        addFloat("_DOUBLE_MIN#", -1.797693134862315E+308L, BuiltinType::Double());
+        addFloat("_DOUBLE_MAX#", 1.797693134862315E+308L, BuiltinType::Double());
         addFloat("_DOUBLE_MIN_FRAC#", std::numeric_limits<double>::min(), BuiltinType::Double());
         addFloat("_FLOAT_MIN##", std::numeric_limits<long double>::lowest(), BuiltinType::Float());
         addFloat("_FLOAT_MAX##", std::numeric_limits<long double>::max(), BuiltinType::Float());

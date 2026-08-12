@@ -594,10 +594,8 @@ namespace QBX {
         template <typename T>
         requires std::is_floating_point_v<T>
         constexpr T Round(T value) noexcept {
-            // Simple constexpr rounding: truncate to nearest integer
-            T lower = std::floor(value);
-            T upper = lower + static_cast<T>(1.0);
-            return (value - lower) < (upper - value) ? lower : upper;
+            // QB64-PE uses round-to-nearest, ties-to-even (banker's rounding).
+            return std::nearbyint(value);
         }
 
         template <typename T>
@@ -611,8 +609,8 @@ namespace QBX {
         template <typename T>
         requires std::is_arithmetic_v<T>
         constexpr int16_t CInt(T value) noexcept {
-            const double rounded = Round(static_cast<double>(value));
-            if (std::isnan(rounded) || rounded > static_cast<double>(INT16_MAX) || rounded < static_cast<double>(INT16_MIN)) {
+            const long double rounded = Round(static_cast<long double>(value));
+            if (std::isnan(rounded) || rounded > static_cast<long double>(INT16_MAX) || rounded < static_cast<long double>(INT16_MIN)) {
                 Error::Raise(Error::Code::Overflow);
                 return 0;
             }
@@ -622,8 +620,8 @@ namespace QBX {
         template <typename T>
         requires std::is_arithmetic_v<T>
         constexpr int32_t CLng(T value) noexcept {
-            const double rounded = Round(static_cast<double>(value));
-            if (std::isnan(rounded) || rounded > static_cast<double>(INT32_MAX) || rounded < static_cast<double>(INT32_MIN)) {
+            const long double rounded = Round(static_cast<long double>(value));
+            if (std::isnan(rounded) || rounded > static_cast<long double>(INT32_MAX) || rounded < static_cast<long double>(INT32_MIN)) {
                 Error::Raise(Error::Code::Overflow);
                 return 0;
             }
