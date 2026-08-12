@@ -2728,19 +2728,54 @@ namespace QBC {
 
     inline void CodeGenerator::CollectFileScopeData(const TranslationUnit &tu) {
         fileScopeDataStatements.clear();
-        for (const StmtPtr &stmt : tu.statements) {
-            if (stmt) {
-                if (auto *data = dynamic_cast<const DataStmt *>(stmt.get())) {
-                    fileScopeDataStatements.push_back(data);
-                } else if (auto *block = dynamic_cast<const BlockStmt *>(stmt.get())) {
-                    for (const StmtPtr &child : block->body) {
-                        if (child) {
-                            if (auto *data = dynamic_cast<const DataStmt *>(child.get())) {
-                                fileScopeDataStatements.push_back(data);
-                            }
-                        }
+
+        std::function<void(const Stmt &)> collect = [&](const Stmt &s) {
+            if (auto *data = dynamic_cast<const DataStmt *>(&s)) {
+                fileScopeDataStatements.push_back(data);
+            } else if (auto *block = dynamic_cast<const BlockStmt *>(&s)) {
+                for (const StmtPtr &child : block->body) {
+                    if (child) {
+                        collect(*child);
                     }
                 }
+            } else if (auto *ifStmt = dynamic_cast<const IfStmt *>(&s)) {
+                for (const auto &branch : ifStmt->branches) {
+                    if (branch.body) {
+                        collect(*branch.body);
+                    }
+                }
+            } else if (auto *sel = dynamic_cast<const SelectStmt *>(&s)) {
+                for (const auto &caseClause : sel->cases) {
+                    if (caseClause.body) {
+                        collect(*caseClause.body);
+                    }
+                }
+            } else if (auto *forStmt = dynamic_cast<const ForStmt *>(&s)) {
+                if (forStmt->body) {
+                    collect(*forStmt->body);
+                }
+            } else if (auto *doLoop = dynamic_cast<const DoLoopStmt *>(&s)) {
+                if (doLoop->body) {
+                    collect(*doLoop->body);
+                }
+            } else if (auto *whileStmt = dynamic_cast<const WhileStmt *>(&s)) {
+                if (whileStmt->body) {
+                    collect(*whileStmt->body);
+                }
+            } else if (auto *sub = dynamic_cast<const SubDefStmt *>(&s)) {
+                if (sub->body) {
+                    collect(*sub->body);
+                }
+            } else if (auto *func = dynamic_cast<const FunctionDefStmt *>(&s)) {
+                if (func->body) {
+                    collect(*func->body);
+                }
+            }
+        };
+
+        for (const StmtPtr &stmt : tu.statements) {
+            if (stmt) {
+                collect(*stmt);
             }
         }
     }
