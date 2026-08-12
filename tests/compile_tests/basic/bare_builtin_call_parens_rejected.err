@@ -1,0 +1,1 @@
+bare_builtin_call_parens_rejected.bas:2:1: error: FUNCTION 'CHR$' cannot be called as a statement without using its return value; use CALL to discard it

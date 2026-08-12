@@ -51,7 +51,8 @@ Short-term context and actionable items for the QBX64 project.
   (e.g. `CHR$ 65`, `RND`, `DATE$`). These now report
   `FUNCTION '...' cannot be called as a statement without using its return value; use CALL to discard it`.
   `CALL` may still be used to explicitly discard the return value. Added
-  `Builtins::IsStatementBuiltin` and `tests/compile_tests/basic/bare_builtin_call_rejected`.
+  `Builtins::IsStatementBuiltin` and `tests/compile_tests/basic/bare_builtin_call_rejected`
+  (and the parenthesized `CHR$(65)` variant).
 
 - Completed BuiltinId refactor: compiler builtin dispatch now uses integer
   BuiltinId comparisons instead of string/Keyword comparisons.
