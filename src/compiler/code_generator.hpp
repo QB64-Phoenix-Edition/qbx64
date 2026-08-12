@@ -5556,25 +5556,25 @@ namespace QBC {
             return "QBX::DString(\"\")";
         }
         if (call.builtinId == BuiltinId::Base64Decode && !call.args.empty()) {
-            return "QBX::Codec::Base64Decode(" + GenExpr(*call.args[0]) + ".Data())";
+            return "QBX::Codec::Base64Decode(" + GenExpr(*call.args[0]) + ")";
         }
         if (call.builtinId == BuiltinId::Base64Encode && !call.args.empty()) {
-            return "QBX::Codec::Base64Encode(" + GenExpr(*call.args[0]) + ".Data())";
+            return "QBX::Codec::Base64Encode(" + GenExpr(*call.args[0]) + ")";
         }
         if (call.builtinId == BuiltinId::Inflate) {
             if (call.args.size() >= 2) {
-                return "QBX::Codec::Inflate(" + GenExpr(*call.args[0]) + ".Data(), static_cast<int32_t>(" + GenExpr(*call.args[1]) + "), 1)";
+                return "QBX::Codec::Inflate(" + GenExpr(*call.args[0]) + ", static_cast<int32_t>(" + GenExpr(*call.args[1]) + "), 1)";
             }
             if (!call.args.empty()) {
-                return "QBX::Codec::Inflate(" + GenExpr(*call.args[0]) + ".Data(), 0LL, 0)";
+                return "QBX::Codec::Inflate(" + GenExpr(*call.args[0]) + ", 0LL, 0)";
             }
         }
         if (call.builtinId == BuiltinId::Deflate) {
             if (call.args.size() >= 2) {
-                return "QBX::Codec::Deflate(" + GenExpr(*call.args[0]) + ".Data(), static_cast<int32_t>(" + GenExpr(*call.args[1]) + "), 1)";
+                return "QBX::Codec::Deflate(" + GenExpr(*call.args[0]) + ", static_cast<int32_t>(" + GenExpr(*call.args[1]) + "), 1)";
             }
             if (!call.args.empty()) {
-                return "QBX::Codec::Deflate(" + GenExpr(*call.args[0]) + ".Data(), 0LL, 0)";
+                return "QBX::Codec::Deflate(" + GenExpr(*call.args[0]) + ", 0LL, 0)";
             }
         }
         if (call.builtinId == BuiltinId::None && call.tokenKind == TokenKind::KwExtBuiltin && call.args.size() >= 2) {
