@@ -610,14 +610,10 @@ namespace QBC {
 #define QBC_KEYWORD_EXTRA(X)                                                                                                                                   \
     X(K_B, "B")                                                                                                                                                \
     X(K_BF, "BF")                                                                                                                                              \
-    X(K_CURDIR_DOLLAR, "CURDIR$")                                                                                                                              \
     X(K_ELEMENTSIZE, "ELEMENTSIZE")                                                                                                                            \
-    X(K_FALSE, "FALSE")                                                                                                                                        \
     X(K_OFFSET, "OFFSET")                                                                                                                                      \
     X(K_SIZE, "SIZE")                                                                                                                                          \
-    X(K_TRUE, "TRUE")                                                                                                                                          \
     X(K_UBYTE, "UBYTE")                                                                                                                                        \
-    X(K__ERROR_DOLLAR, "_ERROR$")                                                                                                                              \
     X(K__SHA1_DOLLAR, "_SHA1$")                                                                                                                                \
     X(K__SHA256_DOLLAR, "_SHA256$")
 

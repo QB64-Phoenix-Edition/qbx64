@@ -4578,7 +4578,7 @@ namespace QBC {
         if (var.builtinId == BuiltinId::ErrorFile) {
             return "QBX::Error::File()";
         }
-        if (var.builtinId == BuiltinId::ErrorMessage || var.builtinId == BuiltinId::ErrorDollar) {
+        if (var.builtinId == BuiltinId::ErrorMessage) {
             return "QBX::Error::Message()";
         }
         if (var.builtinId == BuiltinId::Inkey) {
@@ -4689,7 +4689,7 @@ namespace QBC {
         if (var.builtinId == BuiltinId::Command) {
             return "QBX::System::Command()";
         }
-        if (var.builtinId == BuiltinId::CurDir) {
+        if (var.builtinId == BuiltinId::Cwd) {
             return "QBX::System::CurrentDirectory()";
         }
 
@@ -6020,7 +6020,7 @@ namespace QBC {
         if (call.builtinId == BuiltinId::DirExists || call.builtinId == BuiltinId::FileExists) {
             return "static_cast<int16_t>(0)";
         }
-        if (call.builtinId == BuiltinId::ErrorMessage || call.builtinId == BuiltinId::ErrorDollar) {
+        if (call.builtinId == BuiltinId::ErrorMessage) {
             if (call.args.empty()) {
                 return "QBX::Error::Message()";
             }
@@ -6342,8 +6342,8 @@ namespace QBC {
                 var->builtinId == BuiltinId::ResizeHeight || var->builtinId == BuiltinId::Rnd || var->builtinId == BuiltinId::Files ||
                 var->builtinId == BuiltinId::FreeFile || var->builtinId == BuiltinId::Err || var->builtinId == BuiltinId::Erl ||
                 var->builtinId == BuiltinId::ErrorLine || var->builtinId == BuiltinId::InclErrorLine || var->builtinId == BuiltinId::InclErrorFile ||
-                var->builtinId == BuiltinId::ErrorFile || var->builtinId == BuiltinId::ErrorMessage || var->builtinId == BuiltinId::ErrorDollar ||
-                var->builtinId == BuiltinId::Timer || var->builtinId == BuiltinId::Width || var->builtinId == BuiltinId::Height ||
+                var->builtinId == BuiltinId::ErrorFile || var->builtinId == BuiltinId::ErrorMessage || var->builtinId == BuiltinId::Timer ||
+                var->builtinId == BuiltinId::Width || var->builtinId == BuiltinId::Height || var->builtinId == BuiltinId::Cwd ||
                 var->builtinId == BuiltinId::StartDir || var->builtinId == BuiltinId::OperatingSystem || var->builtinId == BuiltinId::ScreenX ||
                 var->builtinId == BuiltinId::ScreenY || var->builtinId == BuiltinId::ScreenExists || var->builtinId == BuiltinId::ScreenIcon ||
                 var->builtinId == BuiltinId::DesktopWidth || var->builtinId == BuiltinId::DesktopHeight || var->builtinId == BuiltinId::WindowHandle ||

@@ -372,7 +372,6 @@ namespace QBC {
             AddString(Keyword::K__INCLERRORFILE_DOLLAR, BuiltinId::InclErrorFile);
             AddString(Keyword::K__ERRORFILE_DOLLAR, BuiltinId::ErrorFile);
             AddString(Keyword::K__ERRORMESSAGE_DOLLAR, BuiltinId::ErrorMessage);
-            AddString(Keyword::K__ERROR_DOLLAR, BuiltinId::ErrorDollar);
             AddString(Keyword::K_MKI_DOLLAR, BuiltinId::Mki);
             AddString(Keyword::K_MKL_DOLLAR, BuiltinId::Mkl);
             AddString(Keyword::K_MKS_DOLLAR, BuiltinId::Mks);
@@ -383,7 +382,7 @@ namespace QBC {
             AddString(Keyword::K_INKEY_DOLLAR, BuiltinId::Inkey);
             AddString(Keyword::K_DATE_DOLLAR, BuiltinId::Date);
             AddString(Keyword::K_TIME_DOLLAR, BuiltinId::Time);
-            AddString(Keyword::K_CURDIR_DOLLAR, BuiltinId::CurDir);
+            AddString(Keyword::K__CWD_DOLLAR, BuiltinId::Cwd);
             AddString(Keyword::K__STARTDIR_DOLLAR, BuiltinId::StartDir);
             AddString(Keyword::K__OS_DOLLAR, BuiltinId::OperatingSystem);
             AddString(Keyword::K__TITLE_DOLLAR, BuiltinId::TitleDollar);
@@ -433,7 +432,7 @@ namespace QBC {
             SetArgRange(BuiltinId::Date, 0, 0);
             SetArgRange(BuiltinId::Time, 0, 0);
             SetArgRange(BuiltinId::Inkey, 0, 0);
-            SetArgRange(BuiltinId::CurDir, 0, 0);
+            SetArgRange(BuiltinId::Cwd, 0, 0);
             SetArgRange(BuiltinId::StartDir, 0, 0);
             SetArgRange(BuiltinId::OperatingSystem, 0, 0);
             SetArgRange(BuiltinId::Title, 1, 1);
@@ -607,7 +606,6 @@ namespace QBC {
             SetArgRange(BuiltinId::InclErrorLine, 0, 0);
             SetArgRange(BuiltinId::InclErrorFile, 0, 0);
             SetArgRange(BuiltinId::ErrorMessage, 0, 1);
-            SetArgRange(BuiltinId::ErrorDollar, 0, 0);
             SetArgRange(BuiltinId::Limit, 1, 1);
             SetArgRange(BuiltinId::AcceptFileDrop, 0, 1);
             SetArgRange(BuiltinId::AllowFullscreen, 0, 0);

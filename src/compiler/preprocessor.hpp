@@ -210,8 +210,8 @@ namespace QBC {
             // Reserved preprocessor constants. These are never placed in the
             // defines map as user-visible values, but their names cannot be
             // reassigned via $LET.
-            ReserveDefineName(Keyword::K_TRUE);
-            ReserveDefineName(Keyword::K_FALSE);
+            ReserveDefineName(PreprocTrue);
+            ReserveDefineName(PreprocFalse);
 
             // Reserve all OS flags (including non-host ones) and all internal
             // state names that may be set later by metacommands.

@@ -32,6 +32,13 @@ Short-term context and actionable items for the QBX64 project.
   keyword and emits the `File()` call. Added tests for `_ERRORFILE$` and for
   `_INCLERRORFILE$` / `_INCLERRORLINE` across `$INCLUDE` files.
 
+- Removed non-QB64-PE builtins `_ERROR$` and `CURDIR$` and moved `TRUE`/`FALSE`
+  out of `QBC_KEYWORD_EXTRA` into preprocessor-only constants (`PreprocTrue`/
+  `PreprocFalse` in `preproc_expression.hpp`). `_ERROR$` is replaced by the
+  standard `_ERRORMESSAGE$`; `CURDIR$` is replaced by the existing `_CWD$`
+  keyword, which is now wired to `QBX::System::CurrentDirectory()`. Updated
+  `err_intrinsics_basic.bas` to drop the `_ERROR$` line.
+
 - Completed BuiltinId refactor: compiler builtin dispatch now uses integer
   BuiltinId comparisons instead of string/Keyword comparisons.
   - Added `BuiltinId` enum inside `src/compiler/token.hpp` (folded the standalone
