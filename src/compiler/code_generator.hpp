@@ -4454,10 +4454,10 @@ namespace QBC {
     }
 
     inline std::string CodeGenerator::GenVariable(const VariableExpr &var) {
-        if (var.builtinId == BuiltinId::True || var.tokenKind == TokenKind::KwOn) {
+        if (var.tokenKind == TokenKind::KwOn) {
             return "QBX::QBTrue";
         }
-        if (var.builtinId == BuiltinId::False || var.tokenKind == TokenKind::KwOff) {
+        if (var.tokenKind == TokenKind::KwOff) {
             return "QBX::QBFalse";
         }
 

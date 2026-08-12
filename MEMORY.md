@@ -18,12 +18,6 @@ Short-term context and actionable items for the QBX64 project.
   C++ code. A bare `TIMER`, `RND`, `DATE$`, etc. remains valid because they are
   marked as zero-argument variable-like builtins.
 
-- Wired `TRUE` and `FALSE` through the `Builtins` registry (`BuiltinId::True` and
-  `BuiltinId::False`) so `PRINT TRUE` prints `-1` and `PRINT FALSE` prints `0`.
-  These IDs already existed in the enum and were mapped in `GenVariable`, but
-  the names were never registered as built-ins, so they were treated as implicit
-  variables and evaluated to `0`.
-
 - Completed BuiltinId refactor: compiler builtin dispatch now uses integer
   BuiltinId comparisons instead of string/Keyword comparisons.
   - Added `BuiltinId` enum inside `src/compiler/token.hpp` (folded the standalone

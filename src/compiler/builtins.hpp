@@ -344,8 +344,6 @@ namespace QBC {
             AddLong(Keyword::K__KEYHIT, BuiltinId::KeyHit);
             AddLong(Keyword::K_SPC, BuiltinId::Spc);
             AddLong(Keyword::K_TAB, BuiltinId::Tab);
-            AddLong(Keyword::K_TRUE, BuiltinId::True);
-            AddLong(Keyword::K_FALSE, BuiltinId::False);
             // AddSingle builtins
             AddSingle(Keyword::K_CVS, BuiltinId::Cvs);
             AddSingle(Keyword::K_FRE, BuiltinId::Fre);
@@ -631,9 +629,6 @@ namespace QBC {
             SetArgRange(BuiltinId::Iif, 3, 3);
             SetArgRange(BuiltinId::Rol, 2, 2);
             SetArgRange(BuiltinId::Ror, 2, 2);
-
-            SetArgRange(BuiltinId::False, 0, 0);
-            SetArgRange(BuiltinId::True, 0, 0);
         }
     };
 
