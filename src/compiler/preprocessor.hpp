@@ -797,7 +797,10 @@ namespace QBC {
         }
 
         [[nodiscard]] bool IsReservedDefineName(const std::string &name) const {
-            return reservedDefines.find(name) != reservedDefines.end();
+            if (reservedDefines.find(name) != reservedDefines.end()) {
+                return true;
+            }
+            return KeywordFromName(name) != TokenKind::Identifier;
         }
 
         void SetConsoleMode(int32_t mode) {
