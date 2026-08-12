@@ -200,8 +200,6 @@ namespace QBC {
             Add(Keyword::K_RND, BuiltinId::Rnd, BuiltinType::Single());
             Add(Keyword::K_CSNG, BuiltinId::CSng, BuiltinType::Single());
             Add(Keyword::K__PI, BuiltinId::Pi, BuiltinType::Double());
-            AddLong(Keyword::K__TRUE, BuiltinId::True);
-            AddLong(Keyword::K__FALSE, BuiltinId::False);
             Add(Keyword::K__ACOS, BuiltinId::ACos, BuiltinType::Double());
             Add(Keyword::K__ACOSH, BuiltinId::ACosh, BuiltinType::Double());
             Add(Keyword::K__ASIN, BuiltinId::ASin, BuiltinType::Double());

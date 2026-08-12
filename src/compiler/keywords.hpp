@@ -618,10 +618,8 @@ namespace QBC {
     X(K_UBYTE, "UBYTE")                                                                                                                                        \
     X(K__ERROR_DOLLAR, "_ERROR$")                                                                                                                              \
     X(K__ERRORFILE_DOLLAR, "_ERRORFILE$")                                                                                                                      \
-    X(K__FALSE, "_FALSE")                                                                                                                                      \
     X(K__SHA1_DOLLAR, "_SHA1$")                                                                                                                                \
-    X(K__SHA256_DOLLAR, "_SHA256$")                                                                                                                            \
-    X(K__TRUE, "_TRUE")
+    X(K__SHA256_DOLLAR, "_SHA256$")
 
     // Named string constants for keywords, builtins, and extra identifiers.
     namespace Keyword {
