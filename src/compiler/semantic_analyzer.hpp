@@ -2645,6 +2645,16 @@ namespace QBC {
                 call.type = BuiltinType::String();
                 return;
             }
+            case BuiltinId::ErrorMessage: {
+                if (call.args.size() == 1 && call.args[0]) {
+                    AnalyzeExpr(*call.args[0]);
+                    if (call.args[0]->type && call.args[0]->type->IsString()) {
+                        sink.Error("_ERRORMESSAGE$ argument must be numeric", call.args[0]->location);
+                    }
+                }
+                call.type = BuiltinType::String();
+                return;
+            }
             default: {
                 // Simple builtins: analyze arguments and use the registry's return type.
                 analyzeArgs();

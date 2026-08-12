@@ -39,6 +39,11 @@ Short-term context and actionable items for the QBX64 project.
   keyword, which is now wired to `QBX::System::CurrentDirectory()`. Updated
   `err_intrinsics_basic.bas` to drop the `_ERROR$` line.
 
+- Completed `_ERRORMESSAGE$` implementation per QB64-PE docs. It accepts zero or
+  one numeric argument and returns `QBX::Error::Message()` / `Message(Code)`.
+  Added a compile-time check rejecting string arguments and created
+  `doc/extensions/error-message.md` plus `errormessage_string_arg` test.
+
 - Completed BuiltinId refactor: compiler builtin dispatch now uses integer
   BuiltinId comparisons instead of string/Keyword comparisons.
   - Added `BuiltinId` enum inside `src/compiler/token.hpp` (folded the standalone
