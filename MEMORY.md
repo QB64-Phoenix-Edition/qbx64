@@ -44,6 +44,9 @@ Short-term context and actionable items for the QBX64 project.
   Added a compile-time check rejecting string arguments and the
   `errormessage_string_arg` compile test.
 
+- Promoted `_SHA1$` and `_SHA256$` from `QBC_KEYWORD_EXTRA` to `QBC_KEYWORD_LIST`
+  so they are tokenized as keywords alongside the other hash builtins.
+
 - Completed BuiltinId refactor: compiler builtin dispatch now uses integer
   BuiltinId comparisons instead of string/Keyword comparisons.
   - Added `BuiltinId` enum inside `src/compiler/token.hpp` (folded the standalone

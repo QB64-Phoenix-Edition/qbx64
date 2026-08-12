@@ -548,6 +548,8 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K__SETALPHA, "_SETALPHA")                                                                                                       \
     X(TokenKind::KwExtBuiltin, K__SETBIT, "_SETBIT")                                                                                                           \
     X(TokenKind::KwExtBuiltin, K__SHELLHIDE, "_SHELLHIDE")                                                                                                     \
+    X(TokenKind::KwExtBuiltin, K__SHA1_DOLLAR, "_SHA1$")                                                                                                       \
+    X(TokenKind::KwExtBuiltin, K__SHA256_DOLLAR, "_SHA256$")                                                                                                   \
     X(TokenKind::KwExtBuiltin, K__SHL, "_SHL")                                                                                                                 \
     X(TokenKind::KwExtBuiltin, K__SHOW, "_SHOW")                                                                                                               \
     X(TokenKind::KwExtBuiltin, K__SHR, "_SHR")                                                                                                                 \
@@ -613,9 +615,7 @@ namespace QBC {
     X(K_ELEMENTSIZE, "ELEMENTSIZE")                                                                                                                            \
     X(K_OFFSET, "OFFSET")                                                                                                                                      \
     X(K_SIZE, "SIZE")                                                                                                                                          \
-    X(K_UBYTE, "UBYTE")                                                                                                                                        \
-    X(K__SHA1_DOLLAR, "_SHA1$")                                                                                                                                \
-    X(K__SHA256_DOLLAR, "_SHA256$")
+    X(K_UBYTE, "UBYTE")
 
     // Named string constants for keywords, builtins, and extra identifiers.
     namespace Keyword {
@@ -630,7 +630,7 @@ namespace QBC {
     } // namespace Keyword
 
     // Lexer keyword table: string -> TokenKind. Generated from QBC_KEYWORD_LIST.
-    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 579> KeywordEntries = {
+    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 581> KeywordEntries = {
     // clang-format off
         #define QBC_KEYWORD_ENTRY(kind, ident, text) std::pair<std::string_view, TokenKind>{ text, kind },
         QBC_KEYWORD_LIST(QBC_KEYWORD_ENTRY)
