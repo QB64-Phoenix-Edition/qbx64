@@ -2363,6 +2363,10 @@ namespace QBC {
         }
 
         if (std::shared_ptr<TypeRef> builtinType = Builtins::Get().ReturnType(var.builtinId)) {
+            int32_t minArgs = Builtins::Get().MinArgs(var.builtinId);
+            if (minArgs > 0) {
+                sink.Error("Built-in function '" + var.name + "' requires " + std::to_string(minArgs) + " argument(s)", var.location);
+            }
             var.type = builtinType;
             return;
         }
@@ -2451,6 +2455,19 @@ namespace QBC {
         };
 
         if (builtin && builtin->id != BuiltinId::None) {
+            int32_t minArgs = Builtins::Get().MinArgs(builtin->id);
+            int32_t maxArgs = Builtins::Get().MaxArgs(builtin->id);
+            if (static_cast<int32_t>(call.args.size()) < minArgs) {
+                sink.Error("Built-in function '" + call.name + "' requires at least " + std::to_string(minArgs) + " argument(s)", call.location);
+                call.type = builtin->returnType ? builtin->returnType : BuiltinType::Single();
+                return;
+            }
+            if (maxArgs >= 0 && static_cast<int32_t>(call.args.size()) > maxArgs) {
+                sink.Error("Built-in function '" + call.name + "' accepts at most " + std::to_string(maxArgs) + " argument(s)", call.location);
+                call.type = builtin->returnType ? builtin->returnType : BuiltinType::Single();
+                return;
+            }
+
             switch (builtin->id) {
             case BuiltinId::Len: {
                 if (call.args.size() == 1 && call.args[0]) {

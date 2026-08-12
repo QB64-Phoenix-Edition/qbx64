@@ -11,6 +11,13 @@ Short-term context and actionable items for the QBX64 project.
   `keywords.hpp`, `builtins.hpp`, `semantic_analyzer.hpp`, and
   `code_generator.hpp` accordingly. Removed `[[_DROPPEDFILE]]` from `TODO.txt`.
 
+- Added built-in argument-count validation. `Builtins` now records `minArgs` and
+  `maxArgs` for every built-in; `AnalyzeCall` and `AnalyzeVariable` use this to
+  reject missing/extra arguments. For example, `DIM c AS STRING = CHR$` now reports
+  `Built-in function 'CHR$' requires 1 argument(s)` instead of generating invalid
+  C++ code. A bare `TIMER`, `RND`, `DATE$`, etc. remains valid because they are
+  marked as zero-argument variable-like builtins.
+
 - Completed BuiltinId refactor: compiler builtin dispatch now uses integer
   BuiltinId comparisons instead of string/Keyword comparisons.
   - Added `BuiltinId` enum inside `src/compiler/token.hpp` (folded the standalone

@@ -32,6 +32,8 @@ namespace QBC {
     struct BuiltinInfo {
         BuiltinId id = BuiltinId::None;
         std::shared_ptr<TypeRef> returnType; // nullptr for statements / unresolved
+        int32_t minArgs = 0;                 // minimum arguments required; 0 for variable-like builtins
+        int32_t maxArgs = -1;                // maximum allowed arguments; -1 means unbounded
     };
 
     class Builtins {
@@ -68,6 +70,16 @@ namespace QBC {
         [[nodiscard]] std::shared_ptr<TypeRef> ReturnType(BuiltinId id) const {
             const BuiltinInfo *info = Lookup(id);
             return info ? info->returnType : nullptr;
+        }
+
+        [[nodiscard]] int32_t MinArgs(BuiltinId id) const {
+            const BuiltinInfo *info = Lookup(id);
+            return info ? info->minArgs : 0;
+        }
+
+        [[nodiscard]] int32_t MaxArgs(BuiltinId id) const {
+            const BuiltinInfo *info = Lookup(id);
+            return info ? info->maxArgs : -1;
         }
 
         // Returns true if `base` (without a type suffix) has a string builtin
@@ -108,6 +120,17 @@ namespace QBC {
 
         void Add(std::string_view upper, BuiltinId id, std::shared_ptr<TypeRef> type) {
             builtins_.emplace(upper, BuiltinInfo{id, std::move(type)});
+        }
+
+        void SetArgRange(BuiltinId id, int32_t min, int32_t max = -1) {
+            for (auto &[name, info] : builtins_) {
+                (void)name;
+                if (info.id == id) {
+                    info.minArgs = min;
+                    info.maxArgs = max;
+                    return;
+                }
+            }
         }
 
         void AddString(std::string_view upper, BuiltinId id) {
@@ -375,6 +398,240 @@ namespace QBC {
             AddUnsignedLong(Keyword::K__RGBA32, BuiltinId::Rgba32);
             AddUnsignedLong(Keyword::K__HSB32, BuiltinId::Hsb32);
             AddUnsignedLong(Keyword::K__HSBA32, BuiltinId::Hsba32);
+
+            SetBuiltinArgRanges();
+        }
+
+        void SetBuiltinArgRanges() {
+            // Most builtins are variable-like and accept zero arguments by default.
+            // The list below marks builtins that are functions requiring arguments.
+            // String functions
+            SetArgRange(BuiltinId::Chr, 1, 1);
+            SetArgRange(BuiltinId::Left, 2, 2);
+            SetArgRange(BuiltinId::Right, 2, 2);
+            SetArgRange(BuiltinId::Mid, 2, 3);
+            SetArgRange(BuiltinId::Asc, 1, 2);
+            SetArgRange(BuiltinId::LTrim, 1, 1);
+            SetArgRange(BuiltinId::RTrim, 1, 1);
+            SetArgRange(BuiltinId::Trim, 1, 1);
+            SetArgRange(BuiltinId::UCase, 1, 1);
+            SetArgRange(BuiltinId::LCase, 1, 1);
+            SetArgRange(BuiltinId::Space, 1, 1);
+            SetArgRange(BuiltinId::String, 2, 2);
+            SetArgRange(BuiltinId::Str, 1, 1);
+            SetArgRange(BuiltinId::Hex, 1, 1);
+            SetArgRange(BuiltinId::Oct, 1, 1);
+            SetArgRange(BuiltinId::Bin, 1, 1);
+            SetArgRange(BuiltinId::Val, 1, 2);
+            SetArgRange(BuiltinId::Instr, 2, 3);
+            SetArgRange(BuiltinId::Environ, 1, 1);
+            SetArgRange(BuiltinId::InputDollar, 1, 2);
+            SetArgRange(BuiltinId::ToStr, 1, 2);
+            SetArgRange(BuiltinId::ReadFile, 0, 0);
+            SetArgRange(BuiltinId::Files, 0, 1);
+            SetArgRange(BuiltinId::Command, 0, 1);
+            SetArgRange(BuiltinId::Date, 0, 0);
+            SetArgRange(BuiltinId::Time, 0, 0);
+            SetArgRange(BuiltinId::Inkey, 0, 0);
+            SetArgRange(BuiltinId::CurDir, 0, 0);
+            SetArgRange(BuiltinId::StartDir, 0, 0);
+            SetArgRange(BuiltinId::OperatingSystem, 0, 0);
+            SetArgRange(BuiltinId::Title, 1, 1);
+            SetArgRange(BuiltinId::TitleDollar, 0, 0);
+
+            // Numeric type conversions
+            SetArgRange(BuiltinId::CInt, 1, 1);
+            SetArgRange(BuiltinId::CLng, 1, 1);
+            SetArgRange(BuiltinId::CSng, 1, 1);
+            SetArgRange(BuiltinId::CDbl, 1, 1);
+
+            // CV/MK string conversion
+            SetArgRange(BuiltinId::Cvd, 1, 1);
+            SetArgRange(BuiltinId::CvdMbf, 1, 1);
+            SetArgRange(BuiltinId::Cvi, 1, 1);
+            SetArgRange(BuiltinId::Cvl, 1, 1);
+            SetArgRange(BuiltinId::Cvs, 1, 1);
+            SetArgRange(BuiltinId::CvsMbf, 1, 1);
+            SetArgRange(BuiltinId::Mkd, 1, 1);
+            SetArgRange(BuiltinId::MkdMbf, 1, 1);
+            SetArgRange(BuiltinId::Mki, 1, 1);
+            SetArgRange(BuiltinId::Mkl, 1, 1);
+            SetArgRange(BuiltinId::Mks, 1, 1);
+            SetArgRange(BuiltinId::MksMbf, 1, 1);
+
+            // File/IO functions
+            SetArgRange(BuiltinId::Eof, 1, 1);
+            SetArgRange(BuiltinId::Lof, 1, 1);
+            SetArgRange(BuiltinId::Loc, 1, 1);
+            SetArgRange(BuiltinId::FileExists, 1, 1);
+            SetArgRange(BuiltinId::DirExists, 1, 1);
+            SetArgRange(BuiltinId::FreeFile, 0, 0);
+
+            // Math functions
+            SetArgRange(BuiltinId::Abs, 1, 1);
+            SetArgRange(BuiltinId::Sgn, 1, 1);
+            SetArgRange(BuiltinId::Int, 1, 1);
+            SetArgRange(BuiltinId::Fix, 1, 1);
+            SetArgRange(BuiltinId::Round, 1, 1);
+            SetArgRange(BuiltinId::Ceil, 1, 1);
+            SetArgRange(BuiltinId::Sin, 1, 1);
+            SetArgRange(BuiltinId::Cos, 1, 1);
+            SetArgRange(BuiltinId::Tan, 1, 1);
+            SetArgRange(BuiltinId::Atn, 1, 1);
+            SetArgRange(BuiltinId::Log, 1, 1);
+            SetArgRange(BuiltinId::Exp, 1, 1);
+            SetArgRange(BuiltinId::Sqrt, 1, 1);
+            SetArgRange(BuiltinId::Pi, 0, 1);
+            SetArgRange(BuiltinId::ACos, 1, 1);
+            SetArgRange(BuiltinId::ACosh, 1, 1);
+            SetArgRange(BuiltinId::ASin, 1, 1);
+            SetArgRange(BuiltinId::ASinh, 1, 1);
+            SetArgRange(BuiltinId::ATanh, 1, 1);
+            SetArgRange(BuiltinId::ArcSec, 1, 1);
+            SetArgRange(BuiltinId::ArcCot, 1, 1);
+            SetArgRange(BuiltinId::ArcCsc, 1, 1);
+            SetArgRange(BuiltinId::Sec, 1, 1);
+            SetArgRange(BuiltinId::Csc, 1, 1);
+            SetArgRange(BuiltinId::Cot, 1, 1);
+            SetArgRange(BuiltinId::Sech, 1, 1);
+            SetArgRange(BuiltinId::Csch, 1, 1);
+            SetArgRange(BuiltinId::Coth, 1, 1);
+            SetArgRange(BuiltinId::D2G, 1, 1);
+            SetArgRange(BuiltinId::D2R, 1, 1);
+            SetArgRange(BuiltinId::G2D, 1, 1);
+            SetArgRange(BuiltinId::G2R, 1, 1);
+            SetArgRange(BuiltinId::R2D, 1, 1);
+            SetArgRange(BuiltinId::R2G, 1, 1);
+            SetArgRange(BuiltinId::Atan2, 2, 2);
+
+            // Misc numeric/string functions
+            SetArgRange(BuiltinId::Len, 1, 1);
+            SetArgRange(BuiltinId::Sadd, 1, 1);
+            SetArgRange(BuiltinId::Varptr, 1, 1);
+            SetArgRange(BuiltinId::Varseg, 1, 1);
+            SetArgRange(BuiltinId::Spc, 1, 1);
+            SetArgRange(BuiltinId::Tab, 1, 1);
+            SetArgRange(BuiltinId::Inp, 1, 1);
+            SetArgRange(BuiltinId::Peek, 1, 1);
+            SetArgRange(BuiltinId::Crc32, 1, 1);
+            SetArgRange(BuiltinId::Adler32, 1, 1);
+            SetArgRange(BuiltinId::Md5, 1, 1);
+            SetArgRange(BuiltinId::Sha1, 1, 1);
+            SetArgRange(BuiltinId::Sha256, 1, 1);
+            SetArgRange(BuiltinId::Base64Encode, 1, 1);
+            SetArgRange(BuiltinId::Base64Decode, 1, 1);
+            SetArgRange(BuiltinId::Inflate, 1, 2);
+            SetArgRange(BuiltinId::Deflate, 1, 2);
+
+            // Graphics functions
+            SetArgRange(BuiltinId::Alpha, 1, 2);
+            SetArgRange(BuiltinId::Red, 1, 2);
+            SetArgRange(BuiltinId::Green, 1, 2);
+            SetArgRange(BuiltinId::Blue, 1, 2);
+            SetArgRange(BuiltinId::Alpha32, 1, 1);
+            SetArgRange(BuiltinId::Red32, 1, 1);
+            SetArgRange(BuiltinId::Green32, 1, 1);
+            SetArgRange(BuiltinId::Blue32, 1, 1);
+            SetArgRange(BuiltinId::Hue32, 1, 1);
+            SetArgRange(BuiltinId::Saturation32, 1, 1);
+            SetArgRange(BuiltinId::Brightness32, 1, 1);
+            SetArgRange(BuiltinId::Rgb32, 1, 4);
+            SetArgRange(BuiltinId::Rgba32, 4, 4);
+            SetArgRange(BuiltinId::Hsb32, 3, 3);
+            SetArgRange(BuiltinId::Hsba32, 4, 4);
+            SetArgRange(BuiltinId::Point, 2, 2);
+            SetArgRange(BuiltinId::LoadImage, 1, 2);
+            SetArgRange(BuiltinId::NewImage, 0, 3);
+            SetArgRange(BuiltinId::PixelSize, 1, 1);
+            SetArgRange(BuiltinId::BackgroundColor, 0, 1);
+            SetArgRange(BuiltinId::Width, 0, 1);
+            SetArgRange(BuiltinId::Height, 0, 1);
+            SetArgRange(BuiltinId::FontWidth, 0, 1);
+            SetArgRange(BuiltinId::FontHeight, 0, 1);
+            SetArgRange(BuiltinId::DroppedFile, 0, 1);
+
+            // Input device functions
+            SetArgRange(BuiltinId::KeyDown, 1, 1);
+            SetArgRange(BuiltinId::MouseButton, 1, 1);
+            SetArgRange(BuiltinId::Axis, 1, 1);
+            SetArgRange(BuiltinId::Button, 1, 1);
+            SetArgRange(BuiltinId::ButtonChange, 1, 1);
+            SetArgRange(BuiltinId::Wheel, 1, 1);
+            SetArgRange(BuiltinId::LastAxis, 1, 1);
+            SetArgRange(BuiltinId::LastButton, 1, 1);
+            SetArgRange(BuiltinId::LastWheel, 1, 1);
+            SetArgRange(BuiltinId::Device, 1, 1);
+            SetArgRange(BuiltinId::DeviceInput, 0, 1);
+            SetArgRange(BuiltinId::Devices, 0, 0);
+            SetArgRange(BuiltinId::KeyHit, 0, 0);
+            SetArgRange(BuiltinId::MouseX, 0, 0);
+            SetArgRange(BuiltinId::MouseY, 0, 0);
+            SetArgRange(BuiltinId::MouseWheel, 0, 0);
+            SetArgRange(BuiltinId::MouseInput, 0, 0);
+
+            // Dialog/network functions
+            SetArgRange(BuiltinId::InputBox, 1, 1);
+            SetArgRange(BuiltinId::OpenFileDialog, 1, 1);
+            SetArgRange(BuiltinId::SaveFileDialog, 1, 1);
+            SetArgRange(BuiltinId::OpenHost, 0, 1);
+            SetArgRange(BuiltinId::OpenClient, 0, 1);
+            SetArgRange(BuiltinId::SndOpen, 1, 2);
+
+            // Statements with zero arguments when invoked as functions
+            SetArgRange(BuiltinId::Shell, 0, 1);
+            SetArgRange(BuiltinId::Name, 2, 2);
+            SetArgRange(BuiltinId::Screen, 0, -1);
+            SetArgRange(BuiltinId::Icon, 0, 1);
+            SetArgRange(BuiltinId::Dest, 0, 1);
+            SetArgRange(BuiltinId::Source, 0, 1);
+            SetArgRange(BuiltinId::Console, 0, 0);
+            SetArgRange(BuiltinId::AutoDisplay, 0, 0);
+            SetArgRange(BuiltinId::Display, 0, 0);
+            SetArgRange(BuiltinId::Timer, 0, 1);
+            SetArgRange(BuiltinId::Rnd, 0, 1);
+            SetArgRange(BuiltinId::ScreenExists, 0, 0);
+            SetArgRange(BuiltinId::ScreenIcon, 0, 0);
+            SetArgRange(BuiltinId::ScreenX, 0, 0);
+            SetArgRange(BuiltinId::ScreenY, 0, 0);
+            SetArgRange(BuiltinId::DesktopWidth, 0, 0);
+            SetArgRange(BuiltinId::DesktopHeight, 0, 0);
+            SetArgRange(BuiltinId::WindowHandle, 0, 0);
+            SetArgRange(BuiltinId::WindowHasFocus, 0, 0);
+            SetArgRange(BuiltinId::Resize, 0, 0);
+            SetArgRange(BuiltinId::ResizeWidth, 0, 0);
+            SetArgRange(BuiltinId::ResizeHeight, 0, 0);
+            SetArgRange(BuiltinId::Err, 0, 0);
+            SetArgRange(BuiltinId::Erl, 0, 0);
+            SetArgRange(BuiltinId::ErrorLine, 0, 0);
+            SetArgRange(BuiltinId::ErrorFile, 0, 0);
+            SetArgRange(BuiltinId::InclErrorLine, 0, 0);
+            SetArgRange(BuiltinId::InclErrorFile, 0, 0);
+            SetArgRange(BuiltinId::ErrorMessage, 0, 1);
+            SetArgRange(BuiltinId::ErrorDollar, 0, 0);
+            SetArgRange(BuiltinId::Limit, 1, 1);
+            SetArgRange(BuiltinId::AcceptFileDrop, 0, 1);
+            SetArgRange(BuiltinId::AllowFullscreen, 0, 0);
+            SetArgRange(BuiltinId::ControlChr, 0, 0);
+            SetArgRange(BuiltinId::Blink, 0, 0);
+            SetArgRange(BuiltinId::PaletteColor, 0, -1);
+            SetArgRange(BuiltinId::FreeImage, 0, 1);
+            SetArgRange(BuiltinId::PutImage, 2, -1);
+            SetArgRange(BuiltinId::Font, 0, 1);
+            SetArgRange(BuiltinId::PrintString, 3, -1);
+            SetArgRange(BuiltinId::MemCopy, 0, -1);
+            SetArgRange(BuiltinId::MemPut, 0, -1);
+            SetArgRange(BuiltinId::MemFill, 0, -1);
+            SetArgRange(BuiltinId::MemFree, 0, -1);
+            SetArgRange(BuiltinId::MemGet, 3, 3);
+            SetArgRange(BuiltinId::Mem, 1, 1);
+            SetArgRange(BuiltinId::MemImage, 0, 2);
+            SetArgRange(BuiltinId::Offset, 1, 1);
+            SetArgRange(BuiltinId::Iif, 3, 3);
+            SetArgRange(BuiltinId::Rol, 2, 2);
+            SetArgRange(BuiltinId::Ror, 2, 2);
+
+            SetArgRange(BuiltinId::False, 0, 0);
+            SetArgRange(BuiltinId::True, 0, 0);
         }
     };
 

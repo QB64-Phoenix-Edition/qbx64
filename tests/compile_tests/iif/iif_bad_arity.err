@@ -1,1 +1,1 @@
-iif_bad_arity.bas:1:7: error: _IIF requires exactly 3 arguments
+iif_bad_arity.bas:1:7: error: Built-in function '_IIF' requires at least 3 argument(s)
