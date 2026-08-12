@@ -41,8 +41,8 @@ Short-term context and actionable items for the QBX64 project.
 
 - Completed `_ERRORMESSAGE$` implementation per QB64-PE docs. It accepts zero or
   one numeric argument and returns `QBX::Error::Message()` / `Message(Code)`.
-  Added a compile-time check rejecting string arguments and created
-  `doc/extensions/error-message.md` plus `errormessage_string_arg` test.
+  Added a compile-time check rejecting string arguments and the
+  `errormessage_string_arg` compile test.
 
 - Completed BuiltinId refactor: compiler builtin dispatch now uses integer
   BuiltinId comparisons instead of string/Keyword comparisons.
