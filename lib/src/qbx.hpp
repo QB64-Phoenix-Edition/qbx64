@@ -1,14 +1,18 @@
 #pragma once
 
 #include <any>
+#include <bit>
+#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
+#include <limits>
 #include <memory>
 #include <span>
 #include <string>
+#include <type_traits>
 #include <variant>
 #include <vector>
 
@@ -144,17 +148,56 @@ namespace QBX {
                     try {
                         if constexpr (std::is_floating_point_v<T>) {
                             size_t pos = 0;
-                            double d = std::stod(s, &pos);
+                            long double d = 0.0L;
+                            if (s.size() >= 3 && s[0] == '&') {
+                                char prefix = static_cast<char>(std::toupper(static_cast<unsigned char>(s[1])));
+                                int base = 10;
+                                if (prefix == 'H')
+                                    base = 16;
+                                else if (prefix == 'O')
+                                    base = 8;
+                                else if (prefix == 'B')
+                                    base = 2;
+                                if (base != 10) {
+                                    uint64_t u = std::stoull(s.substr(2), &pos, base);
+                                    if (pos == 0)
+                                        return T{};
+                                    d = static_cast<long double>(u);
+                                }
+                            }
                             if (pos == 0) {
-                                return T{};
+                                d = std::stold(s, &pos);
+                                if (pos == 0)
+                                    return T{};
                             }
                             return static_cast<T>(d);
                         } else if constexpr (std::is_integral_v<T>) {
                             size_t pos = 0;
-                            long long ll = std::stoll(s, &pos, 10);
-                            if (pos == 0) {
-                                return T{};
+                            if (s.size() >= 3 && s[0] == '&') {
+                                char prefix = static_cast<char>(std::toupper(static_cast<unsigned char>(s[1])));
+                                int base = 10;
+                                if (prefix == 'H')
+                                    base = 16;
+                                else if (prefix == 'O')
+                                    base = 8;
+                                else if (prefix == 'B')
+                                    base = 2;
+                                if (base != 10) {
+                                    uint64_t u = std::stoull(s.substr(2), &pos, base);
+                                    if (pos == 0)
+                                        return T{};
+                                    if constexpr (std::is_signed_v<T>) {
+                                        using U = std::make_unsigned_t<T>;
+                                        U truncated = static_cast<U>(u);
+                                        return std::bit_cast<T>(truncated);
+                                    } else {
+                                        return static_cast<T>(u);
+                                    }
+                                }
                             }
+                            long long ll = std::stoll(s, &pos, 10);
+                            if (pos == 0)
+                                return T{};
                             return static_cast<T>(ll);
                         } else {
                             return static_cast<T>(std::stod(s));
