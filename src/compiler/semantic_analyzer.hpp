@@ -426,7 +426,7 @@ namespace QBC {
                             }
                             dims.push_back(TypeRef::Dimension{lower, upper});
                         }
-                        userField.type = types.MakeArray(baseType, std::move(dims));
+                        userField.type = types.MakeArray(baseType, std::move(dims), field.isDynamic);
                     } else {
                         userField.type = baseType;
                     }

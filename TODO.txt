@@ -69,7 +69,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_DISPLAYORDER]] (statement) {{Text|designates the order to render software, hardware and custom-opengl-code.}}
 * [[_DONTBLEND]] (statement) {{Text|statement turns off default [[_BLEND]] 32 bit [[_ALPHA|alpha]] blending for the current image or screen.}}
 * [[_DONTWAIT]] ([[SHELL]] action) {{Text|specifies that the program should not wait until the shelled command/program is finished.}}
-* [[_DYNAMIC (type field)]] {{Text|used to designate an array member inside a user [[TYPE]] definition as explicitly changeable.}}
 * [[_ECHO]] (statement) {{Text|used in conjunction with $IF for the precompiler.}}
 * [[_EMBEDDED$]] (function) {{Text|recalls the contents of a file embedded using [[$EMBED]].}}
 * [[_ENCODEURL$]] (function) {{Text|returns the so called percent encoded representation of the given URL.}}
@@ -169,7 +168,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_PALETTECOLOR]] (statement) {{Text|sets the color value of a palette entry of an image using 256 colors or less palette modes.}}
 * [[_PI]] (function) {{Text|returns the value of '''π''' or parameter multiples for angle or [[CIRCLE|circle]] calculations.}}
 * [[_PIXELSIZE]] (function) {{Text|returns the pixel palette mode of a designated image handle.}}
-* [[_PRESERVE]] ([[REDIM]] action) {{Text|preserves the data presently in an array when [[REDIM]] is used.}}
 * [[_PRINTIMAGE]] (statement) {{Text|sends an image to the printer that is stretched to the current printer paper size.}}
 * [[_PRINTMODE (function)]] {{Text|returns the present [[_PRINTMODE]] value number.}}
 * [[_PRINTMODE]] (statement) {{Text|sets the text or _FONT printing mode on a background when using PRINT or [[_PRINTSTRING]].}}
@@ -186,7 +184,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_RESIZE]] (statement) {{Text|sets resizing of the window ON or OFF and sets the method as _STRETCH or _SMOOTH.}}
 * [[_RESIZEHEIGHT]] (function) {{Text|returns the requested new user screen height when [[$RESIZE]]:ON allows it.}}
 * [[_RESIZEWIDTH]] (function) {{Text|returns the requested new user screen width when [[$RESIZE]]:ON allows it.}}
-* [[_RETAIN]] ([[REDIM]] action) {{Text|retains the data presently in an array when [[REDIM]] is used.}}
 * [[_RGB]] (function) {{Text|returns the closest palette index OR the [[LONG]] 32 bit color value in 32 bit screens.}}
 * [[_RGB32]] (function) {{Text|returns the [[LONG]] 32 bit color value in 32 bit screens only}}
 * [[_RGBA]] (function) {{Text|returns the closest palette index OR the [[LONG]] 32 bit color value in 32 bit screens with the [[ALPHA]]}}
@@ -248,7 +245,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_SOURCE (function)]] {{Text|returns the present source image handle value.}}
 * [[_SOURCE]] (statement) {{Text|sets the source image handle.}}
 * [[_STARTDIR$]] (function) {{Text|returns the user's program calling path as a [[STRING]].}}
-* [[_STATIC (type field)]] {{Text|used to designate an array member inside a user [[TYPE]] definition as non-changeable.}}
 * [[_STATUSCODE]] (function) {{Text|gives the HTTP status code of an HTTP response that was opened using [[_OPENCLIENT]].}}
 * [[_STRCMP]] (function) {{Text|compares the relationship between two strings.}}
 * [[_STRICMP]] (function) {{Text|compares the relationship between two strings, without regard for case-sensitivity.}}

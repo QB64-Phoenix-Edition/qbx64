@@ -239,12 +239,12 @@ namespace QBC {
         }
         case Kind::Array: {
             if (!elementType) {
-                return "std::vector<int32_t>";
+                return "QBX::DArray<int32_t>";
             }
 
             if (!IsFixedArray()) {
-                // Dynamic array: use std::vector
-                return "std::vector<" + elementType->CppTypeName() + ">";
+                // Dynamic array: owned container with per-dimension bounds.
+                return "QBX::DArray<" + elementType->CppTypeName() + ">";
             }
 
             // Fixed-size array: build nested std::array

@@ -4,6 +4,18 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Current focus
 
+- Migrated dynamic arrays from `std::vector` + companion `__lb_*`/`__sz_*`
+  variables to `QBX::DArray<T>`. Updated `TypeRef::CppTypeName()`, global and
+  local dynamic array declarations, `DIM`/`REDIM` generation, `ERASE`,
+  `LBOUND`/`UBOUND`/`LEN`, `_MEM`, `SWAP`, and open-array parameter passing.
+  Refactored array indexing into `GenArrayIndexExpr` with `QBX::DArray` runtime
+  bound queries (`LowerBound`/`Size`) and `std::span` parameter fallbacks.
+  Added `_DYNAMIC` and `_STATIC` TYPE field qualifiers so user-defined types can
+  contain resizable `QBX::DArray` fields; emitted default member initializers for
+  their declared bounds. All `arrays` compile tests pass, and the QB64-PE
+  dynamic-field reference tests (`t203`, `t231`, `t244`, `t245`, `t272`,
+  `type_member_arrays_as_parameters`) now compile and run.
+
 - Lowered `DECLARE LIBRARY` string parameters to C/C++ `char*` for pure
   interop. `QBX::DString` and `QBX::FString` now expose non-const `Data()`
   accessors; `qbc_api.hpp` keeps only `char*` public wrappers;

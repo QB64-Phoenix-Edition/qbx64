@@ -1579,6 +1579,14 @@ namespace QBC {
             }
         };
 
+        auto parseFieldModifier = [&](TypeField &fld) {
+            if (Match(TokenKind::KwExtDynamic)) {
+                fld.isDynamic = true;
+            } else if (Match(TokenKind::KwExtStatic)) {
+                fld.isDynamic = false;
+            }
+        };
+
         SkipNewlines();
         while (!Check(TokenKind::Eof) && !Check(TokenKind::KwEnd)) {
             // Support "AS type field1(dims), field2(dims)" AS-list form (QB64-PE 4.5+)
@@ -1592,6 +1600,7 @@ namespace QBC {
                     TypeField field;
                     field.name = Advance().text;
                     parseFieldDims(field);
+                    parseFieldModifier(field);
                     if (sharedType.has_value()) {
                         field.type = sharedType.value();
                     }
@@ -1613,6 +1622,7 @@ namespace QBC {
             TypeField field;
             field.name = Advance().text;
             parseFieldDims(field);
+            parseFieldModifier(field);
 
             std::optional<TypeRef> ft = ParseOptionalAs();
             if (ft.has_value()) {

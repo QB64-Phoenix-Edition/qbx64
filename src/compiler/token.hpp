@@ -217,6 +217,8 @@ namespace QBC {
         KwExtBase64Dec,   // _BASE64DECODE$
         KwExtAligned,     // _ALIGNED (TYPE modifier)
         KwExtPacked,      // _PACKED (TYPE modifier)
+        KwExtDynamic,     // _DYNAMIC (TYPE array field modifier)
+        KwExtStatic,      // _STATIC (TYPE array field modifier)
         KwAssert,         // _ASSERT
 
         // Dedicated statement-level keywords (no longer fall through KwExtBuiltin).
@@ -649,6 +651,10 @@ namespace QBC {
             return "KwExtAligned";
         case TokenKind::KwExtPacked:
             return "KwExtPacked";
+        case TokenKind::KwExtDynamic:
+            return "KwExtDynamic";
+        case TokenKind::KwExtStatic:
+            return "KwExtStatic";
         case TokenKind::KwAssert:
             return "KwAssert";
         case TokenKind::KwClip:

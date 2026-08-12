@@ -653,6 +653,7 @@ namespace QBC {
         };
 
         std::vector<DimensionSpec> dimensions;
+        bool isDynamic = false; // _DYNAMIC array field (resizable at runtime)
 
         [[nodiscard]] bool IsArray() const {
             return !dimensions.empty();
