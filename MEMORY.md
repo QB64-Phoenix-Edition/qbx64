@@ -4,6 +4,13 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Current focus
 
+- Lowered `DECLARE LIBRARY` string parameters to C/C++ `char*` for pure
+  interop. `QBX::DString` and `QBX::FString` now expose non-const `Data()`
+  accessors; `qbc_api.hpp` keeps only `char*` public wrappers;
+  `code_generator.hpp` emits `char*` signatures and call-site temporaries.
+  Added `tests/compile_tests/declare_library/string` and `qbc_api` regression
+  tests; `data`, `arrays`, `midi`, and `declare_library` tests pass.
+
 - Enforced the `_DROPPEDFILE$` string-suffix requirement: `_DROPPEDFILE` (without
   `$`) is now rejected with a "requires a trailing '$' suffix" diagnostic, while
   `_DROPPEDFILE$` and `_DROPPEDFILE$(index&)` are accepted and generate
@@ -411,6 +418,11 @@ areas where QBX64 deviates from the primary target:
 
 - `make test` still fails broadly in the `qbasic` legacy suite and the
   `formatter` suite (formatter is a passthrough).
+- `make ide` is blocked by unimplemented builtins that the IDE already uses:
+  `_READFILE$` (called with a filename), `_INPUTBOX$` (3 args),
+  `_OPENFILEDIALOG$` (4 args), `_SAVEFILEDIALOG$` (4 args). These are listed
+  in `TODO.txt`; their `SetArgRange` values and code-generator stubs need to be
+  replaced with real implementations before the IDE can compile.
 - Targeted compile-test categories that pass after the BuiltinId refactor:
   `basic`, `arrays`, `strings`, `const`, `builtin_constants`, `operators_test`,
   `hash`, `console`, `data`, `preprocessor`.

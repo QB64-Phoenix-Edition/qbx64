@@ -218,7 +218,7 @@ namespace QBC {
         // Returns the C++ argument expression for `arg` (or a parameter default).
         // If a temporary is required, `tempDecl` is set to its declaration and the
         // temporary's name is returned; otherwise `tempDecl` is left empty.
-        std::string BuildCallArg(const ParamDecl &param, const Expr *arg, std::string &tempDecl);
+        std::string BuildCallArg(const ParamDecl &param, const Expr *arg, std::string &tempDecl, bool isExternal = false);
 
         // Generates a C++ expression for a call to a user-defined SUB or FUNCTION,
         // including BYREF temporary handling. Used for both statement and expression contexts.
@@ -649,8 +649,9 @@ namespace QBC {
         }
 
         // Emit forward declarations for SUBs and FUNCTIONs to allow mutual recursion.
+        // External DECLARE wrappers are defined below, so they do not need prototypes here.
         for (const Symbol *symbol : symbols.RootScope()->AllSymbols()) {
-            if (!symbol)
+            if (!symbol || symbol->isExternal)
                 continue;
             if (symbol->kind == SymbolKind::Sub) {
                 std::ostringstream sig;
@@ -851,10 +852,10 @@ namespace QBC {
                 libBase = libBase.substr(2);
             }
 
-            // C++ qualified aliases (e.g. "QBC::Initialize" or "Max<int>") are assumed to name
-            // C++ wrappers that already accept QBX types (QBX::DString&, references, etc.).
-            // Plain C aliases (default or explicit "foo") need marshalling to char*, pointers, etc.
-            const bool cppQualifiedAlias = cSymbolName.find("::") != std::string::npos;
+            // DECLARE LIBRARY/ALIAS/CDECL bindings are pure C/C++ interop: STRINGs and
+            // fixed strings are passed as char*, BYREF numerics as pointers, arrays as
+            // pointer-to-data. QBX64 internal types (QBX::DString, QBX::FString) are not
+            // exposed across the boundary.
 
             TypeRef retType = symbol->type ? *symbol->type : TypeRef{};
             if (retType.kind == TypeRef::Kind::Unknown && symbol->kind == SymbolKind::Function) {
@@ -885,35 +886,21 @@ namespace QBC {
                     if (param.isArray) {
                         const TypeRef &elemType = (paramType.IsArray() && paramType.elementType) ? *paramType.elementType : paramType;
                         sig << EmitParamType(paramType, true, false, param.isConst) << paramName;
-                        if (cppQualifiedAlias) {
-                            cArgs << paramName;
-                            types << "std::span<" << elemType.CppTypeName() << ">";
-                        } else {
-                            cArgs << paramName << ".data()";
-                            types << elemType.CppTypeName() << "*";
-                        }
+                        cArgs << paramName << ".data()";
+                        types << elemType.CppTypeName() << "*";
                     } else if (paramType.IsString()) {
-                        sig << EmitParamType(paramType, false, param.byVal, param.isConst) << paramName;
-                        if (cppQualifiedAlias) {
-                            cArgs << paramName;
-                            types << "QBX::DString" << (param.byVal ? "" : "&");
-                        } else {
-                            cArgs << paramName << ".Data()";
-                            types << "const char*";
-                        }
+                        std::string cStrType = param.isConst ? "const char*" : "char*";
+                        sig << cStrType << " " << paramName;
+                        cArgs << paramName;
+                        types << cStrType;
                     } else {
                         sig << EmitParamType(paramType, false, param.byVal, param.isConst) << paramName;
                         if (param.byVal) {
                             cArgs << paramName;
                             types << paramType.CppTypeName();
                         } else {
-                            if (cppQualifiedAlias) {
-                                cArgs << paramName;
-                                types << paramType.CppTypeName() << "&";
-                            } else {
-                                cArgs << "&" << paramName;
-                                types << paramType.CppTypeName() << "*";
-                            }
+                            cArgs << "&" << paramName;
+                            types << paramType.CppTypeName() << "*";
                         }
                     }
                 }
@@ -4975,7 +4962,7 @@ namespace QBC {
                     sink.Error("missing argument for call", loc);
                     argExpr = "{}";
                 } else {
-                    argExpr = BuildCallArg(*param, arg, tempDecl);
+                    argExpr = BuildCallArg(*param, arg, tempDecl, procSymbol->isExternal);
                 }
             } else {
                 if (arg) {
@@ -6708,7 +6695,7 @@ namespace QBC {
         return false;
     }
 
-    inline std::string CodeGenerator::BuildCallArg(const ParamDecl &param, const Expr *arg, std::string &tempDecl) {
+    inline std::string CodeGenerator::BuildCallArg(const ParamDecl &param, const Expr *arg, std::string &tempDecl, bool isExternal) {
         tempDecl.clear();
 
         if (!arg && param.defaultValue) {
@@ -6716,6 +6703,40 @@ namespace QBC {
         }
         if (!arg) {
             return "";
+        }
+
+        if (isExternal && param.type.IsString()) {
+            bool argIsLvalue = IsAssignableExpr(*arg);
+            bool argIsFixedString = arg->type && arg->type->kind == TypeRef::Kind::FixedString;
+            bool paramIsFixedString = param.type.kind == TypeRef::Kind::FixedString;
+            std::string argExpr = GenExpr(*arg);
+
+            if (!param.byVal && argIsLvalue && argIsFixedString == paramIsFixedString) {
+                // BYREF and the argument is a matching string lvalue: pass its buffer directly.
+                return argExpr + ".Data()";
+            }
+
+            std::string tempName = "__qbx_ext_str_" + std::to_string(++tempCounter);
+
+            if (paramIsFixedString) {
+                int64_t fixedLen = param.type.fixedLength > 0 ? param.type.fixedLength : 1;
+                tempDecl = "QBX::FString<" + std::to_string(fixedLen) + "> " + tempName + " = " + argExpr + ";";
+                return tempName + ".Data()";
+            }
+
+            if (param.byVal) {
+                // BYVAL STRING: a temporary std::string copy gives us a null-terminated,
+                // writable buffer that the callee can freely modify without affecting
+                // the original QBX64 string.
+                tempDecl = "std::string " + tempName + " = std::string(static_cast<std::string_view>(" + argExpr + "));";
+                return tempName + ".data()";
+            }
+
+            // Non-lvalue or type-mismatched BYREF STRING: make a temporary DString and
+            // pass its data. Any modification by the callee is lost, which is the caller's
+            // responsibility.
+            tempDecl = "QBX::DString " + tempName + " = " + argExpr + ";";
+            return tempName + ".Data()";
         }
 
         if (RequiresByRefTemp(param, arg)) {

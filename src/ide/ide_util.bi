@@ -38,6 +38,7 @@ FUNCTION QBX64_GetVersionInfo$ (part AS LONG)
         IF versionNeeded > 0 THEN
             __QBX64_CApiVersionString = SPACE$(versionNeeded + 1)
             versionNeeded = QBC_GetVersion(__QBX64_CApiVersionString, LEN(__QBX64_CApiVersionString), __QBX64_CApiVersionMajor, __QBX64_CApiVersionMinor, __QBX64_CApiVersionRevision)
+            __QBX64_CApiVersionString = __QBX64_CStrTrim(__QBX64_CApiVersionString)
         END IF
     END IF
 

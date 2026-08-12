@@ -26,6 +26,11 @@ namespace QBX {
 
         int64_t Length() const;
         const char *Data() const;
+
+        [[nodiscard]] char *Data() {
+            return data.data();
+        }
+
         operator std::string_view() const;
 
         static DString Left(std::string_view s, int64_t count);
@@ -126,6 +131,14 @@ namespace QBX {
 
         [[nodiscard]] std::string_view View() const noexcept {
             return std::string_view(data.data(), N);
+        }
+
+        [[nodiscard]] char *Data() noexcept {
+            return data.data();
+        }
+
+        [[nodiscard]] const char *Data() const noexcept {
+            return data.data();
         }
 
         operator std::string_view() const noexcept {

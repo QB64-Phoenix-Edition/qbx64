@@ -301,24 +301,6 @@ namespace QBC {
         return written;
     }
 
-    // Helpers for the DECLARE LIBRARY wrappers below.
-    namespace {
-        inline int ClampedLength(const QBX::DString &s, int32_t requested) {
-            if (requested <= 0) {
-                return 0;
-            }
-            int64_t available = s.Length();
-            if (available < requested) {
-                requested = static_cast<int32_t>(available);
-            }
-            return static_cast<int>(requested);
-        }
-
-        inline void AssignFromBuffer(QBX::DString &out, const std::vector<char> &buf) {
-            out = QBX::DString(buf.data());
-        }
-    } // namespace
-
     // Public DECLARE LIBRARY API. These are inlined here so the entire compiler
     // can be embedded into the IDE simply by including this header.
     inline int32_t Initialize(void) {
@@ -329,95 +311,7 @@ namespace QBC {
         ApiShutdown();
     }
 
-    inline int32_t GetVersion(QBX::DString &outBuffer, uint32_t outBufferMax, uint32_t &majorOut, uint32_t &minorOut, uint32_t &revisionOut) {
-        std::vector<char> buf(static_cast<std::size_t>(outBufferMax), '\0');
-        int32_t rc = ApiGetVersion(buf.data(), outBufferMax, &majorOut, &minorOut, &revisionOut);
-        AssignFromBuffer(outBuffer, buf);
-        return rc;
-    }
-
-    inline int32_t GetHelpText(QBX::DString &driverName, QBX::DString &extraOptions, QBX::DString &outBuffer, int32_t outBufferMax) {
-        std::vector<char> buf(static_cast<std::size_t>(outBufferMax), '\0');
-        int32_t rc = ApiGetHelpText(driverName.Data(), extraOptions.Data(), buf.data(), outBufferMax);
-        AssignFromBuffer(outBuffer, buf);
-        return rc;
-    }
-
-    inline int32_t IsKeyword(QBX::DString &word, int32_t wordLen) {
-        return static_cast<int32_t>(ApiIsKeyword(word.Data(), ClampedLength(word, wordLen)));
-    }
-
-    inline int32_t CheckSyntax(QBX::DString &source, int32_t sourceLen, QBX::DString &diagOut, int32_t diagOutMax) {
-        std::vector<char> buf(static_cast<std::size_t>(diagOutMax), '\0');
-        int32_t rc = ApiCheckSyntax(source.Data(), ClampedLength(source, sourceLen), buf.data(), diagOutMax);
-        AssignFromBuffer(diagOut, buf);
-        return rc;
-    }
-
-    inline int32_t Format(QBX::DString &source, int32_t sourceLen, QBX::DString &outText, int32_t outMax) {
-        std::vector<char> buf(static_cast<std::size_t>(outMax), '\0');
-        int32_t rc = ApiFormat(source.Data(), ClampedLength(source, sourceLen), buf.data(), outMax);
-        AssignFromBuffer(outText, buf);
-        return rc;
-    }
-
-    inline int32_t ShouldFormat(QBX::DString &source, int32_t sourceLen) {
-        return static_cast<int32_t>(ApiShouldFormat(source.Data(), ClampedLength(source, sourceLen)));
-    }
-
-    inline int32_t CompileFile(QBX::DString &inputPath, QBX::DString &outputPath, QBX::DString &errOut, int32_t errOutMax) {
-        std::vector<char> errBuf(static_cast<std::size_t>(errOutMax), '\0');
-        int32_t rc = ApiCompileFile(inputPath.Data(), outputPath.Data(), errBuf.data(), errOutMax);
-        AssignFromBuffer(errOut, errBuf);
-        return rc;
-    }
-
-    inline int32_t CompileFileEx(QBX::DString &inputPath, int32_t inputPathLen, QBX::DString &outputPath, int32_t outputPathLen, QBX::DString &errOut,
-                                 int32_t errOutMax) {
-        std::vector<char> errBuf(static_cast<std::size_t>(errOutMax), '\0');
-        int32_t rc = ApiCompileFileEx(inputPath.Data(), ClampedLength(inputPath, inputPathLen), outputPath.Data(), ClampedLength(outputPath, outputPathLen),
-                                      errBuf.data(), errOutMax);
-        AssignFromBuffer(errOut, errBuf);
-        return rc;
-    }
-
-    inline int32_t ReadSourceFile(QBX::DString &inputPath, QBX::DString &outText, int32_t outMax, int32_t &formatOut, QBX::DString &errOut, int32_t errOutMax) {
-        std::vector<char> outBuf(static_cast<std::size_t>(outMax), '\0');
-        std::vector<char> errBuf(static_cast<std::size_t>(errOutMax), '\0');
-        int32_t rc = ApiReadSourceFile(inputPath.Data(), outBuf.data(), outMax, &formatOut, errBuf.data(), errOutMax);
-        AssignFromBuffer(outText, outBuf);
-        AssignFromBuffer(errOut, errBuf);
-        return rc;
-    }
-
-    inline int32_t ReadSourceFileEx(QBX::DString &inputPath, int32_t inputPathLen, QBX::DString &outText, int32_t outMax, int32_t &formatOut,
-                                    QBX::DString &errOut, int32_t errOutMax) {
-        std::vector<char> outBuf(static_cast<std::size_t>(outMax), '\0');
-        std::vector<char> errBuf(static_cast<std::size_t>(errOutMax), '\0');
-        int32_t rc = ApiReadSourceFileEx(inputPath.Data(), ClampedLength(inputPath, inputPathLen), outBuf.data(), outMax, &formatOut, errBuf.data(), errOutMax);
-        AssignFromBuffer(outText, outBuf);
-        AssignFromBuffer(errOut, errBuf);
-        return rc;
-    }
-
-    inline int32_t Complete(QBX::DString &source, int32_t sourceLen, int32_t lineNo, int32_t colNo, QBX::DString &outText, int32_t outMax) {
-        std::vector<char> buf(static_cast<std::size_t>(outMax), '\0');
-        int32_t rc = ApiComplete(source.Data(), ClampedLength(source, sourceLen), lineNo, colNo, buf.data(), outMax);
-        AssignFromBuffer(outText, buf);
-        return rc;
-    }
-
-    inline int32_t Hover(QBX::DString &source, int32_t sourceLen, int32_t lineNo, int32_t colNo, QBX::DString &outText, int32_t outMax) {
-        std::vector<char> buf(static_cast<std::size_t>(outMax), '\0');
-        int32_t rc = ApiHover(source.Data(), ClampedLength(source, sourceLen), lineNo, colNo, buf.data(), outMax);
-        AssignFromBuffer(outText, buf);
-        return rc;
-    }
-
-    // QB64-PE compatible overloads that work with its generated char*/int call
-    // convention for STRING parameters. These are used when qbx64.bas is
-    // compiled with QB64-PE instead of qbc; qbc continues to use the DString
-    // overloads above.
+    // QB64-PE compatible overloads. STRING parameters are passed as char*.
     inline int32_t GetVersion(char *outBuffer, uint32_t outBufferMax, uint32_t *majorOut, uint32_t *minorOut, uint32_t *revisionOut) {
         return ApiGetVersion(outBuffer, outBufferMax, majorOut, minorOut, revisionOut);
     }
