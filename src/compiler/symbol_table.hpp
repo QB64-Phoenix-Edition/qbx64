@@ -53,12 +53,16 @@ namespace QBC {
         // A parenthesised default is treated as an intentional value copy, so no
         // BYREF temporary warning is emitted when the parameter is omitted.
         bool defaultParenthesized = false;
+        // For array parameters, the number of dimensions declared between the
+        // parentheses (e.g. 1 for a(), 2 for a(,)). 0 for non-array parameters.
+        int32_t arrayDimensions = 0;
 
         ParamSpec() = default;
 
         ParamSpec(std::string n, std::shared_ptr<TypeRef> t, bool arr = false, bool byv = false, bool isConstParam = false, bool hasDef = false,
-                  bool defaultParen = false)
-            : name(std::move(n)), type(std::move(t)), isArray(arr), byVal(byv), isConst(isConstParam), hasDefault(hasDef), defaultParenthesized(defaultParen) {}
+                  bool defaultParen = false, int32_t arrDims = 0)
+            : name(std::move(n)), type(std::move(t)), isArray(arr), byVal(byv), isConst(isConstParam), hasDefault(hasDef), defaultParenthesized(defaultParen),
+              arrayDimensions(arrDims) {}
     };
 
     // ── Symbol record ─────────────────────────────────────────────────────────────

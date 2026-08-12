@@ -3655,6 +3655,11 @@ namespace QBC {
 
         if (Match(TokenKind::LParen)) {
             p.isArray = true;
+            p.arrayDimensions = 1;
+            while (Check(TokenKind::Comma)) {
+                Advance();
+                ++p.arrayDimensions;
+            }
             Expect(TokenKind::RParen, "expected ')' in parameter array declarator");
         }
 

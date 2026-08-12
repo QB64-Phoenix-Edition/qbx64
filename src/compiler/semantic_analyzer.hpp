@@ -234,6 +234,12 @@ namespace QBC {
         // (e.g. "CHR" for "CHR$") are also rejected so string builtins keep their '$' suffix.
         void ValidateUserIdentifier(std::string_view name, const SourceLocation &location, bool checkStringBuiltin = true);
 
+        // Validate a parameter declaration for BYVAL and type restrictions.
+        void ValidateParamType(const ParamDecl &param, const SourceLocation &location, bool isExternal = false);
+
+        // Validate a FUNCTION/DECLARE return type for BYREF and complex-object restrictions.
+        void ValidateFunctionReturnType(const TypeRef &returnType, bool returnByRef, const SourceLocation &location, bool isExternal = false);
+
         // Ensure lvalue is assignable (variable, array element, or member).
         bool CheckLvalue(const Expr &expr);
 
@@ -257,6 +263,22 @@ namespace QBC {
 
         // Warn when a BYREF argument is not a direct, type-matching lvalue.
         void WarnByRefTemporary(const Expr *arg, const ParamSpec &param, const SourceLocation &loc);
+
+        // Validate an array argument against an array parameter (user or external).
+        // Emits specific diagnostics and returns false on mismatch.
+        [[nodiscard]] bool ValidateArrayArgument(const Expr &arg, const ParamSpec &param, bool isExternal, const SourceLocation &loc);
+
+        // Return the innermost element type of an array type.
+        [[nodiscard]] const TypeRef *LeafElementType(const TypeRef &type) const;
+
+        // Return the array TypeRef denoted by an expression, or nullptr.
+        [[nodiscard]] const TypeRef *GetExprArrayType(const Expr &expr) const;
+
+        // Return the element type of the array denoted by an expression, or nullptr.
+        [[nodiscard]] const TypeRef *GetExprArrayElementType(const Expr &expr) const;
+
+        // Return the number of dimensions of the array denoted by an expression, or -1 if unknown.
+        [[nodiscard]] int32_t GetExprArrayDimensionCount(const Expr &expr) const;
 
         struct LabelContext {
             std::string routine;
@@ -341,7 +363,7 @@ namespace QBC {
                     for (const ParamDecl &param : subDef->params) {
                         std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? BuiltinType::Single() : types.Intern(param.type);
                         subSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
-                                                      param.defaultValue && param.defaultValue->parenthesized);
+                                                      param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
                     }
                     symbols.RootScope()->Declare(std::move(subSymbol));
                 }
@@ -365,7 +387,7 @@ namespace QBC {
                     for (const ParamDecl &param : fnDef->params) {
                         std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? BuiltinType::Single() : types.Intern(param.type);
                         fnSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
-                                                     param.defaultValue && param.defaultValue->parenthesized);
+                                                     param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
                     }
                     symbols.RootScope()->Declare(std::move(fnSymbol));
                 }
@@ -391,7 +413,7 @@ namespace QBC {
                     for (const ParamDecl &param : decl->params) {
                         std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
                         symbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
-                                                   param.defaultValue && param.defaultValue->parenthesized);
+                                                   param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
                     }
                     symbols.RootScope()->Declare(std::move(symbol));
                 }
@@ -771,6 +793,31 @@ namespace QBC {
         }
         if (checkStringBuiltin && IsStringBuiltinBase(name)) {
             sink.Error("Identifier '" + std::string(name) + "' is reserved for a string built-in; use the trailing '$' suffix", location);
+        }
+    }
+
+    inline void SemanticAnalyzer::ValidateParamType(const ParamDecl &param, const SourceLocation &location, bool isExternal) {
+        (void)isExternal;
+        if (param.isArray && param.byVal) {
+            sink.Error("Array parameter '" + param.name + "' cannot be passed BYVAL", location);
+        }
+        if (param.byVal && !param.isArray && param.type.kind == TypeRef::Kind::UserType) {
+            if (types.ContainsArrayOrDynamicString(param.type)) {
+                sink.Error("BYVAL parameter '" + param.name + "' type contains an array or dynamic string", location);
+            }
+        }
+    }
+
+    inline void SemanticAnalyzer::ValidateFunctionReturnType(const TypeRef &returnType, bool returnByRef, const SourceLocation &location, bool isExternal) {
+        (void)returnByRef;
+        if (returnType.IsArray()) {
+            sink.Error("FUNCTION return type cannot be an array", location);
+            return;
+        }
+        if (isExternal && returnType.kind == TypeRef::Kind::UserType) {
+            if (types.ContainsArrayOrDynamicString(returnType)) {
+                sink.Error("External FUNCTION return type cannot be a UDT containing arrays or dynamic strings", location);
+            }
         }
     }
 
@@ -1331,6 +1378,105 @@ namespace QBC {
         }
     }
 
+    inline const TypeRef *SemanticAnalyzer::LeafElementType(const TypeRef &type) const {
+        const TypeRef *current = &type;
+        while (current && current->IsArray() && current->elementType) {
+            current = current->elementType.get();
+        }
+        return current;
+    }
+
+    inline const TypeRef *SemanticAnalyzer::GetExprArrayType(const Expr &expr) const {
+        if (expr.type && expr.type->IsArray()) {
+            return expr.type.get();
+        }
+        if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
+            Symbol *sym = symbols.Lookup(var->name, SymbolKind::Array);
+            if (sym && sym->type && sym->type->IsArray()) {
+                return sym->type.get();
+            }
+        } else if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
+            if (call->args.empty()) {
+                Symbol *sym = symbols.Lookup(call->name, SymbolKind::Array);
+                if (sym && sym->type && sym->type->IsArray()) {
+                    return sym->type.get();
+                }
+            }
+        } else if (auto *idx = dynamic_cast<const IndexExpr *>(&expr)) {
+            if (idx->type && idx->type->IsArray()) {
+                return idx->type.get();
+            }
+        } else if (auto *mem = dynamic_cast<const MemberExpr *>(&expr)) {
+            if (mem->type && mem->type->IsArray()) {
+                return mem->type.get();
+            }
+        }
+        return nullptr;
+    }
+
+    inline const TypeRef *SemanticAnalyzer::GetExprArrayElementType(const Expr &expr) const {
+        const TypeRef *arrayType = GetExprArrayType(expr);
+        return arrayType ? LeafElementType(*arrayType) : nullptr;
+    }
+
+    inline int32_t SemanticAnalyzer::GetExprArrayDimensionCount(const Expr &expr) const {
+        const TypeRef *arrayType = GetExprArrayType(expr);
+        if (arrayType && arrayType->IsArray() && !arrayType->dimensions.empty()) {
+            return static_cast<int32_t>(arrayType->dimensions.size());
+        }
+        return -1;
+    }
+
+    inline bool SemanticAnalyzer::ValidateArrayArgument(const Expr &arg, const ParamSpec &param, bool isExternal, const SourceLocation &loc) {
+        if (!param.type) {
+            sink.Error("Array parameter '" + param.name + "' has no type", loc);
+            return false;
+        }
+        const TypeRef *argElem = GetExprArrayElementType(arg);
+        const TypeRef *paramElem = LeafElementType(*param.type);
+        if (!argElem || !paramElem) {
+            sink.Error("Argument for array parameter '" + param.name + "' must be an array", loc);
+            return false;
+        }
+        if (!TypesMatchForByRef(*paramElem, *argElem)) {
+            std::string expected = paramElem->TypeName();
+            std::string got = argElem->TypeName();
+            sink.Error("Type mismatch for array parameter '" + param.name + "': expected " + expected + ", got " + got, loc);
+            return false;
+        }
+        int32_t argDims = GetExprArrayDimensionCount(arg);
+        if (argDims >= 0 && param.arrayDimensions > 0 && argDims != param.arrayDimensions) {
+            sink.Error("Dimension mismatch for array parameter '" + param.name + "': expected " + std::to_string(param.arrayDimensions) + " dimensions, got " +
+                           std::to_string(argDims),
+                       loc);
+            return false;
+        }
+        // Const array -> non-const array parameter is handled by IsByRefArgumentValid,
+        // which emits the standard "BYREF parameter ... requires an assignable argument" message.
+        (void)0;
+        if (isExternal) {
+            bool validExternalElement = paramElem->IsNumeric() || paramElem->kind == TypeRef::Kind::FixedString;
+            if (paramElem->kind == TypeRef::Kind::UserType && !types.ContainsArrayOrDynamicString(*paramElem)) {
+                validExternalElement = true;
+            }
+            if (!validExternalElement) {
+                sink.Error("External array parameter '" + param.name + "' element type must be numeric, fixed STRING, or a UDT without arrays/dynamic strings",
+                           loc);
+                return false;
+            }
+            const TypeRef *argType = GetExprArrayType(arg);
+            if (argType && argType->IsFixedArray()) {
+                for (const TypeRef::Dimension &dim : argType->dimensions) {
+                    if (dim.lower != 0) {
+                        sink.Error("Fixed array passed to external parameter '" + param.name + "' must have lower bound 0 in all dimensions", loc);
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
     inline void SemanticAnalyzer::AnalyzeAssign(AssignStmt &assign) {
         if (assign.lvalue) {
             AnalyzeExpr(*assign.lvalue);
@@ -1413,9 +1559,14 @@ namespace QBC {
                 continue;
             }
 
+            const ParamSpec &param = symbol->params[i];
+            if (param.isArray && arg) {
+                if (!ValidateArrayArgument(*arg, param, symbol->isExternal, arg->location)) {
+                    continue;
+                }
+            }
             // QBX64: BYREF parameters accept literals/expressions by creating temporaries,
             // matching QB64-PE. Reject only values that cannot be turned into a temp.
-            const ParamSpec &param = symbol->params[i];
             if (!param.byVal && arg) {
                 if (!IsByRefArgumentValid(*arg, param, true)) {
                     sink.Error("BYREF parameter '" + param.name + "' requires an assignable argument", arg->location);
@@ -1578,8 +1729,9 @@ namespace QBC {
                 pType = types.MakeArray(pType, {}, true);
                 param.type = *pType;
             }
+            ValidateParamType(param, sub.location, false);
             builtParams.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
-                                     param.defaultValue && param.defaultValue->parenthesized);
+                                     param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
         }
 
         Symbol *existing = symbols.RootScope()->LookupLocal(sub.name, SymbolKind::Sub);
@@ -1684,7 +1836,7 @@ namespace QBC {
                     param.type = *pType;
                 }
                 fnSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
-                                             param.defaultValue && param.defaultValue->parenthesized);
+                                             param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
             }
             symbols.RootScope()->Declare(std::move(fnSymbol));
             existing = symbols.RootScope()->LookupLocal(fn.name, SymbolKind::Function);
@@ -1727,6 +1879,7 @@ namespace QBC {
         if (fn.isDefFn) {
             inDefFn = true;
         }
+        ValidateFunctionReturnType(fn.returnType, fn.returnByRef, fn.location, false);
         returnType = types.Intern(fn.returnType);
         BeginLabelContext(fn.name);
 
@@ -1739,6 +1892,7 @@ namespace QBC {
                 pType = types.MakeArray(pType, {}, true);
                 param.type = *pType;
             }
+            ValidateParamType(param, fn.location, false);
             if (!param.byVal && !param.isConst && param.defaultValue && !param.defaultValue->parenthesized) {
                 sink.Warning("BYREF parameter '" + param.name + "' has a default value; omitted arguments will use a temporary copy", fn.location);
             }
@@ -1761,7 +1915,7 @@ namespace QBC {
                     pType = types.MakeArray(pType, {}, true);
                 }
                 existing->params.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
-                                              param.defaultValue && param.defaultValue->parenthesized);
+                                              param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
             }
         }
 
@@ -1798,6 +1952,9 @@ namespace QBC {
         }
 
         const bool isExternal = decl.isLibraryBlock || !decl.lib.empty() || !decl.alias.empty() || decl.isCdecl;
+        if (!decl.isSub) {
+            ValidateFunctionReturnType(decl.returnType, false, decl.location, isExternal);
+        }
         const SymbolKind declKind = decl.isSub ? SymbolKind::Sub : SymbolKind::Function;
 
         Symbol *existing = symbols.RootScope()->LookupLocal(decl.name, declKind);
@@ -1816,8 +1973,9 @@ namespace QBC {
                 // CONST is meaningful for user-defined procedures, but C linkage in DECLARE LIBRARY
                 // does not carry the same contract, so ignore it for external declarations.
                 const bool paramIsConst = isExternal ? false : param.isConst;
+                ValidateParamType(param, decl.location, isExternal);
                 symbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, paramIsConst, static_cast<bool>(param.defaultValue),
-                                           param.defaultValue && param.defaultValue->parenthesized);
+                                           param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
             }
             symbols.RootScope()->Declare(std::move(symbol));
             return;
@@ -1838,8 +1996,9 @@ namespace QBC {
             // CONST is meaningful for user-defined procedures, but C linkage in DECLARE LIBRARY
             // does not carry the same contract, so ignore it for external declarations.
             const bool paramIsConst = isExternal ? false : param.isConst;
+            ValidateParamType(param, decl.location, isExternal);
             existing->params.emplace_back(param.name, pType, param.isArray, param.byVal, paramIsConst, static_cast<bool>(param.defaultValue),
-                                          param.defaultValue && param.defaultValue->parenthesized);
+                                          param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
         }
     }
 
@@ -2774,9 +2933,14 @@ namespace QBC {
                 continue;
             }
 
+            const ParamSpec &param = symbol->params[i];
+            if (param.isArray && arg) {
+                if (!ValidateArrayArgument(*arg, param, symbol->isExternal, arg->location)) {
+                    continue;
+                }
+            }
             // QBX64: BYREF parameters accept literals/expressions by creating temporaries,
             // matching QB64-PE. Reject only values that cannot be turned into a temp.
-            const ParamSpec &param = symbol->params[i];
             if (!param.byVal && arg) {
                 if (!IsByRefArgumentValid(*arg, param, false)) {
                     sink.Error("BYREF parameter '" + param.name + "' requires an assignable argument", arg->location);

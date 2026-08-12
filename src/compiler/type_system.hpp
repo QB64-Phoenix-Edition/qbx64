@@ -120,6 +120,10 @@ namespace QBC {
         // Numeric rank: used for implicit widening in mixed-mode arithmetic.
         [[nodiscard]] int NumericRank(const TypeRef &type) const;
 
+        // True if the type is or contains an array or a variable-length STRING
+        // (recursively for user-defined types).
+        [[nodiscard]] bool ContainsArrayOrDynamicString(const TypeRef &type) const;
+
       private:
         std::unordered_map<std::string, UserTypeInfo> userTypes;
         std::vector<std::shared_ptr<TypeRef>> interned;
@@ -609,6 +613,25 @@ namespace QBC {
         default:
             return 0;
         }
+    }
+
+    inline bool TypeSystem::ContainsArrayOrDynamicString(const TypeRef &type) const {
+        if (type.IsArray()) {
+            return true;
+        }
+        if (type.kind == TypeRef::Kind::String) {
+            return true;
+        }
+        if (type.kind == TypeRef::Kind::UserType && !type.userTypeName.empty()) {
+            if (const UserTypeInfo *ut = FindUserType(type.userTypeName)) {
+                for (const UserTypeField &field : ut->fields) {
+                    if (field.type && ContainsArrayOrDynamicString(*field.type)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     inline std::shared_ptr<TypeRef> TypeSystem::BinaryResultType(const TypeRef &left, TokenKind op, const TypeRef &right) const {

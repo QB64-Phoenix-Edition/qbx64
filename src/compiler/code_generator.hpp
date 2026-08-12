@@ -201,13 +201,16 @@ namespace QBC {
         std::string GenCall(const CallExpr &call);
         std::string GenIndex(const IndexExpr &idx);
         std::string GenArrayIndex(const std::string &name, const std::vector<ExprPtr> &indices, const TypeRef *knownType = nullptr);
-        std::string GenArrayIndexExpr(const std::string &arrExpr, const TypeRef &arrayType, const std::vector<ExprPtr> &indices, bool isParamSpan);
-        [[nodiscard]] bool IsLocalArrayParam(const std::string &arrName) const;
-        [[nodiscard]] bool IsArrayExprParamSpan(const Expr &expr) const;
+        std::string GenArrayIndexExpr(const std::string &arrExpr, const TypeRef &arrayType, const std::vector<ExprPtr> &indices);
         std::string GenMember(const MemberExpr &mem);
         std::string GenCast(const CastExpr &cast);
         std::string GenCoordinate(const Coordinate &coord, bool isX);
-        std::string GenFlatSpanExpr(const Expr &expr);
+        // Constructs a QBX::ArrayView<T> (or QBX::ArrayView<const T>) for an array argument.
+        std::string GenArrayViewExpr(const Expr &expr, bool isConst, const TypeRef &paramType);
+        // Returns a pointer to the first data element of any array expression.
+        std::string GenArrayDataPtrExpr(const Expr &expr);
+        // Returns a void* (or const void*) expression for an external array argument.
+        std::string GenExternalArrayArg(const Expr &expr, bool isConst);
         [[nodiscard]] bool IsAssignableExpr(const Expr &expr) const;
 
         // Returns true if the expression denotes a const variable/parameter or a member/index
@@ -887,10 +890,12 @@ namespace QBC {
                     std::string paramName = MangleVar(param.name, paramType);
 
                     if (param.isArray) {
-                        const TypeRef &elemType = (paramType.IsArray() && paramType.elementType) ? *paramType.elementType : paramType;
-                        sig << EmitParamType(paramType, true, false, param.isConst) << paramName;
-                        cArgs << paramName << ".data()";
-                        types << elemType.CppTypeName() << "*";
+                        const TypeRef *elemType = paramType.IsArray() ? LeafElementType(paramType) : &paramType;
+                        std::string elemTypeName = elemType ? elemType->CppTypeName() : "int32_t";
+                        std::string ptrType = (param.isConst ? std::string("const ") : std::string{}) + elemTypeName + "*";
+                        sig << (param.isConst ? "const void* " : "void* ") << paramName;
+                        cArgs << "static_cast<" + ptrType + ">(" + paramName + ")";
+                        types << (param.isConst ? "const void*" : "void*");
                     } else if (paramType.IsString()) {
                         std::string cStrType = param.isConst ? "const char*" : "char*";
                         sig << cStrType << " " << paramName;
@@ -1775,12 +1780,6 @@ namespace QBC {
                 return "([&]() -> int64_t { int64_t __s = " + ub + " - " + lb +
                        " + 1; if (__s < 0) { QBX::Error::Raise(QBX::Error::Code::IllegalFunctionCall); return 0LL; } return __s; }())";
             };
-            auto emitLbSzUpdates = [&](const std::string &arrVar, std::size_t ndim) {
-                for (std::size_t d = 0; d < ndim; ++d) {
-                    EmitLine(arrVar + "__lb_" + std::to_string(d) + " = " + dimLbExpr(d) + ";");
-                    EmitLine(arrVar + "__sz_" + std::to_string(d) + " = " + dimSzExpr(d) + ";");
-                }
-            };
             auto buildBoundsArgs = [&](std::size_t ndim) -> std::pair<std::string, std::string> {
                 std::string lbArgs = "{";
                 std::string szArgs = "{";
@@ -1853,7 +1852,6 @@ namespace QBC {
             auto localIt =
                 std::find_if(functionLocalVariables.begin(), functionLocalVariables.end(), [&](const LocalVarInfo &info) { return info.name == tempName; });
             bool isCollectedLocalVar = localIt != functionLocalVariables.end();
-            bool isParam = isCollectedLocalVar && localIt->isParam;
             bool isGlobalVar = declSymbol && symbols.RootScope() && symbols.RootScope()->LookupLocal(CanonicalSymbolName(decl.name)) == declSymbol;
 
             if (!isCollectedLocalVar && !isGlobalVar) {
@@ -1871,18 +1869,13 @@ namespace QBC {
                 EmitLine(tempName + " = " + GenExpr(*decl.initializer.value()) + ";");
             } else if (!decl.dimensions.empty() && !storageType.IsFixedArray()) {
                 const std::size_t ndim = decl.dimensions.size();
-                if (isParam) {
-                    // Open array parameter: cannot resize the underlying span, but update bound companions.
-                    emitLbSzUpdates(tempName, ndim);
+                auto [lbArgs, szArgs] = buildBoundsArgs(ndim);
+                std::string init = DefaultValueExpr(elementType);
+                if (dim.isRedim && dim.isPreserve) {
+                    EmitLine(tempName + ".PreserveResize(" + lbArgs + ", " + szArgs + ", " + init + ", " + (dim.isRetain ? std::string("true") : "false") +
+                             ");");
                 } else {
-                    auto [lbArgs, szArgs] = buildBoundsArgs(ndim);
-                    std::string init = DefaultValueExpr(elementType);
-                    if (dim.isRedim && dim.isPreserve) {
-                        EmitLine(tempName + ".PreserveResize(" + lbArgs + ", " + szArgs + ", " + init + ", " + (dim.isRetain ? std::string("true") : "false") +
-                                 ");");
-                    } else {
-                        EmitLine(tempName + ".Resize(" + lbArgs + ", " + szArgs + ", " + init + ");");
-                    }
+                    EmitLine(tempName + ".Resize(" + lbArgs + ", " + szArgs + ", " + init + ");");
                 }
             }
         }
@@ -2212,15 +2205,6 @@ namespace QBC {
                 info.typeRef = types.Intern(paramType);
                 info.isParam = true;
                 info.isFixedArray = paramType.IsFixedArray();
-                if (paramType.IsArray() && !info.isFixedArray) {
-                    // Dynamic array parameters may be indexed with any number of dimensions
-                    // inside the procedure; reserve companion bounds for up to 4 dimensions.
-                    std::size_t ndims = paramType.dimensions.empty() ? 4 : paramType.dimensions.size();
-                    for (std::size_t d = 0; d < ndims; ++d) {
-                        info.companionVars.push_back({mangled + "__lb_" + std::to_string(d), "0LL"});
-                        info.companionVars.push_back({mangled + "__sz_" + std::to_string(d), mangled + ".size()"});
-                    }
-                }
                 functionLocalVariables.push_back(info);
             }
         }
@@ -2321,15 +2305,6 @@ namespace QBC {
                 info.typeRef = types.Intern(paramType);
                 info.isParam = true;
                 info.isFixedArray = paramType.IsFixedArray();
-                if (paramType.IsArray() && !info.isFixedArray) {
-                    // Dynamic array parameters may be indexed with any number of dimensions
-                    // inside the procedure; reserve companion bounds for up to 4 dimensions.
-                    std::size_t ndims = paramType.dimensions.empty() ? 4 : paramType.dimensions.size();
-                    for (std::size_t d = 0; d < ndims; ++d) {
-                        info.companionVars.push_back({mangled + "__lb_" + std::to_string(d), "0LL"});
-                        info.companionVars.push_back({mangled + "__sz_" + std::to_string(d), mangled + ".size()"});
-                    }
-                }
                 functionLocalVariables.push_back(info);
             }
         }
@@ -3170,13 +3145,6 @@ namespace QBC {
         info.typeRef = varType;
         info.isFixedArray = varType->IsFixedArray();
 
-        if (varType->IsArray() && !info.isFixedArray) {
-            for (std::size_t d = 0; d < varType->dimensions.size(); ++d) {
-                info.companionVars.push_back({mangled + "__lb_" + std::to_string(d), "0LL"});
-                info.companionVars.push_back({mangled + "__sz_" + std::to_string(d), "0LL"});
-            }
-        }
-
         functionLocalVariables.push_back(std::move(info));
     }
 
@@ -3212,20 +3180,13 @@ namespace QBC {
             }
             emittedVars.push_back(info.name);
             if (info.isParam) {
-                // The parameter variable itself is declared in the signature, but dynamic
-                // array parameters still need their lb/sz companion variables.
-                for (const auto &comp : info.companionVars) {
-                    EmitLine("int64_t " + comp.first + " = " + comp.second + ";");
-                }
+                // The parameter variable itself is declared in the signature.
                 continue;
             }
             if (info.isStatic) {
                 EmitLine("static " + info.type + " " + info.name + "{};");
             } else {
                 EmitLine(info.type + " " + info.name + "{};");
-            }
-            for (const auto &comp : info.companionVars) {
-                EmitLine("int64_t " + comp.first + " = " + comp.second + ";");
             }
         }
     }
@@ -4788,6 +4749,7 @@ namespace QBC {
                 pd.name = p.name;
                 pd.type = p.type ? *p.type : TypeRef{};
                 pd.isArray = p.isArray;
+                pd.arrayDimensions = p.arrayDimensions;
                 pd.byVal = p.byVal;
                 pd.isConst = p.isConst;
                 extParams.push_back(std::move(pd));
@@ -5153,31 +5115,13 @@ namespace QBC {
                 }
 
                 std::string exprCode = GenExpr(*arrayArg);
-                bool isParamSpan = IsArrayExprParamSpan(*arrayArg);
-                std::string lowerExpr;
-                std::string sizeExpr;
-                if (isParamSpan) {
-                    std::string base;
-                    if (auto *var = dynamic_cast<const VariableExpr *>(arrayArg)) {
-                        base = MangleVar(var->name, type);
-                    } else if (auto *c = dynamic_cast<const CallExpr *>(arrayArg)) {
-                        base = MangleVar(c->name, type);
-                    }
-                    if (!base.empty()) {
-                        lowerExpr = base + "__lb_" + dimSuffix;
-                        sizeExpr = base + "__sz_" + dimSuffix;
-                    }
-                } else {
-                    lowerExpr = exprCode + ".LowerBound(static_cast<std::size_t>(" + dimSuffix + "LL))";
-                    sizeExpr = exprCode + ".Size(static_cast<std::size_t>(" + dimSuffix + "LL))";
-                }
+                std::string lowerExpr = exprCode + ".LowerBound(static_cast<std::size_t>(" + dimSuffix + "LL))";
+                std::string sizeExpr = exprCode + ".Size(static_cast<std::size_t>(" + dimSuffix + "LL))";
 
-                if (!lowerExpr.empty()) {
-                    if (call.builtinId == BuiltinId::Lbound) {
-                        return "static_cast<int32_t>(" + lowerExpr + ")";
-                    }
-                    return "static_cast<int32_t>(static_cast<int64_t>(" + lowerExpr + ") + static_cast<int64_t>(" + sizeExpr + ") - 1LL)";
+                if (call.builtinId == BuiltinId::Lbound) {
+                    return "static_cast<int32_t>(" + lowerExpr + ")";
                 }
+                return "static_cast<int32_t>(static_cast<int64_t>(" + lowerExpr + ") + static_cast<int64_t>(" + sizeExpr + ") - 1LL)";
             }
 
             return "0";
@@ -6023,40 +5967,14 @@ namespace QBC {
         }
 
         if (arrayType && arrayType->IsArray()) {
-            bool isParamSpan = IsArrayExprParamSpan(*idx.object);
-            return GenArrayIndexExpr(GenExpr(*idx.object), *arrayType, idx.indices, isParamSpan);
+            return GenArrayIndexExpr(GenExpr(*idx.object), *arrayType, idx.indices);
         }
 
         // Fallback for non-array indexed objects.
         return GenExpr(*idx.object) + "[static_cast<std::size_t>(" + GenExpr(*idx.indices[0]) + ")]";
     }
 
-    inline bool CodeGenerator::IsLocalArrayParam(const std::string &arrName) const {
-        for (const auto &info : functionLocalVariables) {
-            if (info.name == arrName && info.isParam && info.typeRef && info.typeRef->IsArray() && !info.typeRef->IsFixedArray()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    inline bool CodeGenerator::IsArrayExprParamSpan(const Expr &expr) const {
-        if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
-            TypeRef type = var->type ? *var->type : TypeRef{};
-            return IsLocalArrayParam(MangleVar(var->name, type));
-        }
-        if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
-            if (!call->args.empty()) {
-                return false;
-            }
-            TypeRef type = call->type ? *call->type : TypeRef{};
-            return IsLocalArrayParam(MangleVar(call->name, type));
-        }
-        return false;
-    }
-
-    inline std::string CodeGenerator::GenArrayIndexExpr(const std::string &arrExpr, const TypeRef &arrayType, const std::vector<ExprPtr> &indices,
-                                                        bool isParamSpan) {
+    inline std::string CodeGenerator::GenArrayIndexExpr(const std::string &arrExpr, const TypeRef &arrayType, const std::vector<ExprPtr> &indices) {
         (void)arrayType;
         const std::size_t ndim = indices.size();
         if (ndim == 0) {
@@ -6065,16 +5983,10 @@ namespace QBC {
 
         auto lowerExpr = [&](std::size_t d) -> std::string {
             const std::string dd = std::to_string(d);
-            if (isParamSpan) {
-                return arrExpr + "__lb_" + dd;
-            }
             return arrExpr + ".LowerBound(static_cast<std::size_t>(" + dd + "LL))";
         };
         auto sizeExpr = [&](std::size_t d) -> std::string {
             const std::string dd = std::to_string(d);
-            if (isParamSpan) {
-                return arrExpr + "__sz_" + dd;
-            }
             return arrExpr + ".Size(static_cast<std::size_t>(" + dd + "LL))";
         };
 
@@ -6154,8 +6066,7 @@ namespace QBC {
             return genNestedIndex(arrVar, arrayType, indices);
         }
 
-        bool isParamSpan = IsLocalArrayParam(arrVar);
-        return GenArrayIndexExpr(arrVar, arrayType, indices, isParamSpan);
+        return GenArrayIndexExpr(arrVar, arrayType, indices);
     }
 
     inline std::string CodeGenerator::GenMember(const MemberExpr &mem) {
@@ -6417,7 +6328,7 @@ namespace QBC {
     inline std::string CodeGenerator::EmitParamType(const TypeRef &type, bool isArray, bool byVal, bool isConst) const {
         if (isArray) {
             const TypeRef &elemType = (type.IsArray() && type.elementType) ? *type.elementType : type;
-            return "std::span<" + (isConst ? std::string("const ") : std::string{}) + elemType.CppTypeName() + ">";
+            return "QBX::ArrayView<" + (isConst ? std::string("const ") : std::string{}) + elemType.CppTypeName() + ">& ";
         }
         return (isConst ? std::string("const ") : std::string{}) + type.CppTypeName() + (byVal ? " " : "& ");
     }
@@ -6425,7 +6336,7 @@ namespace QBC {
     inline std::string CodeGenerator::ByRefTempType(const TypeRef &type, bool isArray, bool isConst) const {
         if (isArray) {
             const TypeRef &elemType = (type.IsArray() && type.elementType) ? *type.elementType : type;
-            return "std::span<" + (isConst ? std::string("const ") : std::string{}) + elemType.CppTypeName() + ">";
+            return "QBX::ArrayView<" + (isConst ? std::string("const ") : std::string{}) + elemType.CppTypeName() + ">";
         }
         return (isConst ? std::string("const ") : std::string{}) + type.CppTypeName();
     }
@@ -6452,11 +6363,6 @@ namespace QBC {
 
         // FString<N> -> DString conversion needs a temporary DString.
         if (param.type.IsString() && param.type.kind != TypeRef::Kind::FixedString && arg->type->kind == TypeRef::Kind::FixedString) {
-            return true;
-        }
-        // An array passed to a const BYREF array parameter needs a std::span<const T>
-        // temporary because the source span element type is not const-qualified.
-        if (param.type.IsArray() && arg->type->IsArray() && param.isConst && !IsConstExpression(*arg)) {
             return true;
         }
         // float/long double -> double conversion needs a temporary.
@@ -6517,35 +6423,96 @@ namespace QBC {
             return tempName + ".Data()";
         }
 
+        if (param.isArray) {
+            if (isExternal) {
+                return GenExternalArrayArg(*arg, param.isConst);
+            }
+            const TypeRef *leafType = LeafElementType(param.type);
+            std::string elemType = leafType ? leafType->CppTypeName() : "int32_t";
+            std::string viewType = "QBX::ArrayView<" + (param.isConst ? std::string("const ") : std::string{}) + elemType + ">";
+            std::string tempName = "__qbc_arr_view_" + std::to_string(++tempCounter);
+            tempDecl = viewType + " " + tempName + " = " + GenArrayViewExpr(*arg, param.isConst, param.type) + ";";
+            return tempName;
+        }
+
         if (RequiresByRefTemp(param, arg)) {
             TypeRef tempType = param.type;
             if (tempType.kind == TypeRef::Kind::Unknown) {
                 tempType.kind = TypeRef::Kind::Single;
             }
             std::string tempName = "__qbc_byref_tmp_" + std::to_string(++tempCounter);
-            std::string tempDeclType = ByRefTempType(tempType, param.isArray, param.isConst);
-            std::string tempInit = param.isArray ? GenFlatSpanExpr(*arg) : GenExpr(*arg);
+            std::string tempDeclType = ByRefTempType(tempType, false, param.isConst);
+            std::string tempInit = GenExpr(*arg);
             tempDecl = tempDeclType + " " + tempName + " = " + tempInit + ";";
             return tempName;
         }
 
-        return param.isArray ? GenFlatSpanExpr(*arg) : GenExpr(*arg);
+        return GenExpr(*arg);
     }
 
-    inline std::string CodeGenerator::GenFlatSpanExpr(const Expr &expr) {
+    inline std::string CodeGenerator::GenArrayViewExpr(const Expr &expr, bool isConst, const TypeRef &paramType) {
+        const TypeRef *leafType = LeafElementType(paramType);
+        std::string elemType = leafType ? leafType->CppTypeName() : "int32_t";
+        std::string viewType = "QBX::ArrayView<" + (isConst ? std::string("const ") : std::string{}) + elemType + ">";
+
+        const TypeRef *arrayType = expr.type ? expr.type.get() : nullptr;
         std::string base = GenExpr(expr);
-        const TypeRef *arrayType = expr.type.get();
+
         if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
-            if (Symbol *sym = symbols.Lookup(var->name, SymbolKind::Array)) {
-                if (sym->type && sym->type->IsArray()) {
-                    arrayType = sym->type.get();
-                }
+            Symbol *sym = symbols.Lookup(var->name, SymbolKind::Array);
+            if (sym && sym->type && sym->type->IsArray()) {
+                arrayType = sym->type.get();
+                base = MangleVar(var->name, *arrayType);
             }
-        } else if (auto *callExpr = dynamic_cast<const CallExpr *>(&expr)) {
-            if (Symbol *sym = symbols.Lookup(callExpr->name, SymbolKind::Array)) {
-                if (sym->type && sym->type->IsArray()) {
-                    arrayType = sym->type.get();
+        } else if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
+            Symbol *sym = symbols.Lookup(call->name, SymbolKind::Array);
+            if (sym && sym->type && sym->type->IsArray()) {
+                arrayType = sym->type.get();
+                base = MangleVar(call->name, *arrayType);
+            }
+        }
+
+        if (!arrayType || !arrayType->IsArray() || !arrayType->elementType) {
+            return viewType + "(" + base + ")";
+        }
+
+        if (arrayType->IsFixedArray()) {
+            std::string ptr = FixedArrayDataPtrExpr(*arrayType, base);
+            std::string lbInit;
+            std::string szInit;
+            for (const auto &dim : arrayType->dimensions) {
+                if (!lbInit.empty()) {
+                    lbInit += ", ";
+                    szInit += ", ";
                 }
+                lbInit += std::to_string(dim.lower) + "LL";
+                int64_t sz = dim.upper - dim.lower + 1;
+                if (sz < 0) {
+                    sz = 0;
+                }
+                szInit += std::to_string(sz) + "LL";
+            }
+            return viewType + "(" + ptr + ", {" + lbInit + "}, {" + szInit + "})";
+        }
+
+        return viewType + "(" + base + ")";
+    }
+
+    inline std::string CodeGenerator::GenArrayDataPtrExpr(const Expr &expr) {
+        const TypeRef *arrayType = expr.type ? expr.type.get() : nullptr;
+        std::string base = GenExpr(expr);
+
+        if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
+            Symbol *sym = symbols.Lookup(var->name, SymbolKind::Array);
+            if (sym && sym->type && sym->type->IsArray()) {
+                arrayType = sym->type.get();
+                base = MangleVar(var->name, *arrayType);
+            }
+        } else if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
+            Symbol *sym = symbols.Lookup(call->name, SymbolKind::Array);
+            if (sym && sym->type && sym->type->IsArray()) {
+                arrayType = sym->type.get();
+                base = MangleVar(call->name, *arrayType);
             }
         }
 
@@ -6553,30 +6520,19 @@ namespace QBC {
             return base;
         }
 
-        // Multi-dimensional fixed arrays cannot be directly passed to std::span<T> parameters.
-        // Flatten them to a 1D std::span over the contiguous underlying storage.
-        if (arrayType->IsFixedArray() && arrayType->dimensions.size() > 1) {
-            int64_t total = 1;
-            for (const auto &dim : arrayType->dimensions) {
-                int64_t size = dim.upper - dim.lower + 1;
-                if (size > 0) {
-                    total *= size;
-                }
-            }
-            std::string ptr = base + ".data()";
-            for (std::size_t d = 1; d < arrayType->dimensions.size(); ++d) {
-                ptr += "->data()";
-            }
-            return "std::span<" + arrayType->elementType->CppTypeName() + ">(" + ptr + ", " + std::to_string(total) + ")";
+        if (arrayType->IsFixedArray()) {
+            return FixedArrayDataPtrExpr(*arrayType, base);
         }
 
-        // Dynamic arrays (QBX::DArray or std::span parameters) expose data()/size().
-        // Build an explicit std::span so the open-array parameter can bind.
-        if (!arrayType->IsFixedArray()) {
-            return "std::span<" + arrayType->elementType->CppTypeName() + ">(" + base + ".data(), " + base + ".size())";
-        }
+        return base + ".data()";
+    }
 
-        return base;
+    inline std::string CodeGenerator::GenExternalArrayArg(const Expr &expr, bool isConst) {
+        std::string ptr = GenArrayDataPtrExpr(expr);
+        if (isConst) {
+            return "reinterpret_cast<const void*>(" + ptr + ")";
+        }
+        return "reinterpret_cast<void*>(" + ptr + ")";
     }
 
     inline bool CodeGenerator::TryResolveLenTypeToken(std::string_view token, TypeRef &out) const {

@@ -4,15 +4,25 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Current focus
 
-- Migrated dynamic arrays from `std::vector` + companion `__lb_*`/`__sz_*`
-  variables to `QBX::DArray<T>`. Updated `TypeRef::CppTypeName()`, global and
-  local dynamic array declarations, `DIM`/`REDIM` generation, `ERASE`,
-  `LBOUND`/`UBOUND`/`LEN`, `_MEM`, `SWAP`, and open-array parameter passing.
-  Refactored array indexing into `GenArrayIndexExpr` with `QBX::DArray` runtime
-  bound queries (`LowerBound`/`Size`) and `std::span` parameter fallbacks.
-  Added `_DYNAMIC` and `_STATIC` TYPE field qualifiers so user-defined types can
-  contain resizable `QBX::DArray` fields; emitted default member initializers for
-  their declared bounds.
+- Replaced `std::span<T>` open-array parameters with the `QBX::ArrayView<T>`
+  runtime class (`lib/src/qbx_array.hpp`). User `SUB`/`FUNCTION`/`DEF FN` array
+  parameters are emitted as `QBX::ArrayView<T>&`; call sites build temporaries with
+  `GenArrayViewExpr` from fixed arrays, `QBX::DArray<T>` variables, or other
+  `QBX::ArrayView<T>` parameters. `DECLARE LIBRARY` array parameters are lowered to
+  `void*` (`const void*` for `CONST`) at the ABI and call sites. Removed the
+  `__lb_*`/`__sz_*` companion variables and `IsLocalArrayParam`/`IsArrayExprParamSpan`
+  helpers; `GenArrayIndexExpr` now uses `QBX::ArrayView`/`QBX::DArray`
+  `LowerBound`/`Size` methods for all non-fixed arrays. Added semantic validation:
+  `BYVAL` array parameters are rejected; `BYVAL` UDTs containing arrays or
+  dynamic strings are rejected; array arguments must match the parameter element
+  type and dimension count; `CONST` arrays cannot bind to non-`CONST` array parameters
+  (reported via the existing `BYREF parameter ... requires an assignable argument`
+  diagnostic); `REDIM` on fixed-array parameters remains a compile-time error;
+  external array parameters require numeric, fixed `STRING`, or
+  UDT-without-arrays/dynamic-strings element types and fixed-array arguments must
+  have lower bound 0. Non-`BYREF` `FUNCTION` returns of UDTs containing arrays or
+  dynamic strings remain allowed to preserve existing `udt_fixed_array_function_sub`
+  behavior.
 - Implemented `$DYNAMIC`/`$STATIC` default array mode and per-declaration
   `_DYNAMIC`/`_STATIC` array modifiers (e.g. `DIM arr(0 TO 9) _DYNAMIC AS LONG`,
   `DIM arr() AS LONG`, `TYPE T: a() _DYNAMIC AS LONG: END TYPE`). Empty parens

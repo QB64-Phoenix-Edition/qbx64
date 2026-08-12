@@ -89,7 +89,7 @@ Supported switches include `-x`/`-c`, `-e`, `-w`, `-q`, `-m`, `-y`, `-k`, `-z`/`
 | `_OFFSET` | `intptr_t` | |
 | `_BIT` | `QBX::SBit<N>` / `QBX::UBit<N>` | |
 | `TYPE ... END TYPE` | `struct` | |
-| Arrays | `std::array` / `QBX::DArray<T>` | Fixed arrays use nested `std::array`; dynamic arrays use `QBX::DArray<T>` (per-dimension lower bounds and sizes). Open array parameters are passed as `std::span<T>` with `__lb_*` / `__sz_*` companions. |
+| Arrays | `std::array` / `QBX::DArray<T>` | Fixed arrays use nested `std::array`; dynamic arrays use `QBX::DArray<T>` (per-dimension lower bounds and sizes). Open `SUB`/`FUNCTION`/`DEF FN` array parameters are passed as `QBX::ArrayView<T>&`; `DECLARE LIBRARY` array parameters are passed as `void*` (`const void*` for `CONST`). |
 
 ## Runtime Architecture
 

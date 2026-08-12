@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
+#include <type_traits>
 #include <vector>
 
 namespace QBX {
@@ -207,6 +208,133 @@ namespace QBX {
     template <typename T> inline void swap(DArray<T> &a, DArray<T> &b) noexcept {
         a.swap(b);
     }
+
+    // Non-owning view over a dynamic QBX::DArray or over a contiguous fixed-size
+    // array block. It carries per-dimension lower bounds and sizes so that
+    // LBOUND/UBOUND, indexing, REDIM and ERASE work correctly for open-array
+    // parameters regardless of the actual storage behind them.
+    template <typename T> class ArrayView {
+      public:
+        using element_type = std::remove_const_t<T>;
+        using darray_type = DArray<element_type>;
+        using owner_pointer = std::conditional_t<std::is_const_v<T>, const darray_type *, darray_type *>;
+        using pointer = T *;
+        using const_pointer = const T *;
+        using reference = T &;
+        using const_reference = const T &;
+        using size_type = std::size_t;
+
+        ArrayView() = default;
+
+        // Construct from an owning DArray. The non-const variant is only available
+        // for non-const views, and the const variant only for const views.
+        template <typename U = T, std::enable_if_t<!std::is_const_v<U>, int> = 0> ArrayView(darray_type &owner) : owner_(&owner) {}
+
+        template <typename U = T, std::enable_if_t<std::is_const_v<U>, int> = 0> ArrayView(const darray_type &owner) : owner_(&owner) {}
+
+        // Construct from a fixed, contiguous array block with explicit bounds.
+        ArrayView(pointer data, std::initializer_list<int64_t> lowerBounds, std::initializer_list<int64_t> sizes)
+            : viewData_(data), lb_(lowerBounds), sz_(sizes) {
+            std::size_t total = 1;
+            for (int64_t s : sizes) {
+                total *= static_cast<std::size_t>(std::max<int64_t>(s, 0));
+            }
+            viewSize_ = total;
+        }
+
+        ArrayView(const ArrayView &) = default;
+        ArrayView &operator=(const ArrayView &) = default;
+
+        // Conversion from a non-const view to a const view.
+        template <typename U, std::enable_if_t<std::is_same_v<T, const U> && std::is_same_v<element_type, U>, int> = 0>
+        ArrayView(const ArrayView<U> &other) : owner_(other.owner_), viewData_(other.viewData_), lb_(other.lb_), sz_(other.sz_), viewSize_(other.viewSize_) {}
+
+        template <typename U> friend class ArrayView;
+
+        [[nodiscard]] std::size_t Dimensions() const noexcept {
+            return owner_ ? owner_->Dimensions() : lb_.size();
+        }
+
+        [[nodiscard]] int64_t LowerBound(std::size_t dim) const {
+            return owner_ ? owner_->LowerBound(dim) : (dim < lb_.size() ? lb_[dim] : 0LL);
+        }
+
+        [[nodiscard]] int64_t Size(std::size_t dim) const {
+            return owner_ ? owner_->Size(dim) : (dim < sz_.size() ? sz_[dim] : 0LL);
+        }
+
+        [[nodiscard]] int64_t UpperBound(std::size_t dim) const {
+            const int64_t s = Size(dim);
+            return s > 0 ? LowerBound(dim) + s - 1 : LowerBound(dim) - 1;
+        }
+
+        [[nodiscard]] std::size_t size() const noexcept {
+            return owner_ ? owner_->size() : viewSize_;
+        }
+
+        [[nodiscard]] bool empty() const noexcept {
+            return size() == 0;
+        }
+
+        [[nodiscard]] pointer data() {
+            return owner_ ? owner_->data() : viewData_;
+        }
+
+        [[nodiscard]] const_pointer data() const {
+            return owner_ ? owner_->data() : viewData_;
+        }
+
+        [[nodiscard]] reference operator[](std::size_t i) {
+            return data()[i];
+        }
+
+        [[nodiscard]] const_reference operator[](std::size_t i) const {
+            return data()[i];
+        }
+
+        void Resize(std::initializer_list<int64_t> lowerBounds, std::initializer_list<int64_t> sizes, const T &init = T{}) {
+            if constexpr (std::is_const_v<T>) {
+                QBX::Error::SetPending(QBX::Error::Code::IllegalFunctionCall);
+                return;
+            }
+            if (owner_) {
+                owner_->Resize(lowerBounds, sizes, init);
+                return;
+            }
+            QBX::Error::SetPending(QBX::Error::Code::IllegalFunctionCall);
+        }
+
+        void PreserveResize(std::initializer_list<int64_t> lowerBounds, std::initializer_list<int64_t> sizes, const T &init = T{}, bool retain = false) {
+            if constexpr (std::is_const_v<T>) {
+                QBX::Error::SetPending(QBX::Error::Code::IllegalFunctionCall);
+                return;
+            }
+            if (owner_) {
+                owner_->PreserveResize(lowerBounds, sizes, init, retain);
+                return;
+            }
+            QBX::Error::SetPending(QBX::Error::Code::IllegalFunctionCall);
+        }
+
+        void Clear() {
+            if constexpr (std::is_const_v<T>) {
+                QBX::Error::SetPending(QBX::Error::Code::IllegalFunctionCall);
+                return;
+            }
+            if (owner_) {
+                owner_->Clear();
+                return;
+            }
+            std::fill_n(viewData_, viewSize_, T{});
+        }
+
+      private:
+        owner_pointer owner_ = nullptr;
+        pointer viewData_ = nullptr;
+        std::vector<int64_t> lb_;
+        std::vector<int64_t> sz_;
+        std::size_t viewSize_ = 0;
+    };
 
     namespace Array {
 
