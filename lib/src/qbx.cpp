@@ -7,19 +7,24 @@
 
 namespace QBX {
     // DataStore implementation
-    std::vector<std::any> DataStore::m_data;
-    intptr_t DataStore::m_index = 0;
+    const char *DataStore::m_data = nullptr;
+    const size_t *DataStore::m_offsets = nullptr;
+    size_t DataStore::m_count = 0;
+    size_t DataStore::m_index = 0;
 
-    void DataStore::Add(std::any value) {
-        m_data.push_back(value);
+    void DataStore::SetData(const char *data, const size_t *offsets, size_t count) {
+        m_data = data;
+        m_offsets = offsets;
+        m_count = count;
+        m_index = 0;
     }
 
     void DataStore::Restore(intptr_t index) {
-        m_index = index;
-        if (m_index < 0)
-            m_index = 0;
-        if (m_index > (intptr_t)m_data.size())
-            m_index = static_cast<intptr_t>(m_data.size());
+        if (index < 0)
+            index = 0;
+        if (static_cast<size_t>(index) > m_count)
+            index = static_cast<intptr_t>(m_count);
+        m_index = static_cast<size_t>(index);
     }
 } // namespace QBX
 

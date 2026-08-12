@@ -1,6 +1,5 @@
 #pragma once
 
-#include <any>
 #include <bit>
 #include <cctype>
 #include <cmath>
@@ -13,6 +12,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <variant>
 #include <vector>
@@ -92,122 +92,91 @@ namespace QBX {
     // Forward declarations
     class DString;
 
-    // Modern Data Store for DATA/READ/RESTORE
+    // DATA/READ/RESTORE backing store.
+    // All DATA items are emitted by the compiler as a single contiguous byte buffer
+    // plus an offset table. READ parses the current item on demand, and RESTORE
+    // resets the item index. This matches QB64-PE's flat data buffer and avoids
+    // the per-item std::any/DString overhead that made large DATA sets slow.
     class DataStore {
       public:
-        static void Add(std::any value);
+        static void SetData(const char *data, const size_t *offsets, size_t count);
         static void Restore(intptr_t index = 0);
 
         template <typename T> static T Read() {
-            if (m_index >= (intptr_t)m_data.size()) {
+            if (m_index >= m_count) {
                 return T{};
             }
-            std::any val = m_data[m_index++];
+            std::string_view item(m_data + m_offsets[m_index], m_offsets[m_index + 1] - m_offsets[m_index]);
+            ++m_index;
 
-            // Try exact match
-            if (val.type() == typeid(T)) {
-                return std::any_cast<T>(val);
-            }
-
-            // Helper to format a number into a DString-compatible textual form.
-            auto numberToString = [](auto v) -> std::string {
-                std::string s = std::to_string(v);
-                if (s.find('.') != std::string::npos) {
-                    while (!s.empty() && s.back() == '0') {
-                        s.pop_back();
-                    }
-                    if (!s.empty() && s.back() == '.') {
-                        s.pop_back();
-                    }
-                }
-                return s;
-            };
-
-            // If the requested type is a string, convert any stored value to text.
             if constexpr (std::is_same_v<T, QBX::DString>) {
-                if (val.type() == typeid(double)) {
-                    return QBX::DString(numberToString(std::any_cast<double>(val)));
-                }
-                if (val.type() == typeid(int64_t)) {
-                    return QBX::DString(numberToString(std::any_cast<int64_t>(val)));
-                }
-                if (val.type() == typeid(QBX::DString)) {
-                    return std::any_cast<QBX::DString>(val);
-                }
-                return QBX::DString();
+                return QBX::DString(item.data(), static_cast<int64_t>(item.size()));
             }
 
-            // Handle numeric conversions, including parsing string-form DATA items.
             if constexpr (std::is_arithmetic_v<T>) {
-                if (val.type() == typeid(double))
-                    return static_cast<T>(std::any_cast<double>(val));
-                if (val.type() == typeid(int64_t))
-                    return static_cast<T>(std::any_cast<int64_t>(val));
-                if (val.type() == typeid(QBX::DString)) {
-                    std::string s = std::string(std::any_cast<QBX::DString>(val));
-                    if (s.empty()) {
-                        return T{};
-                    }
-                    try {
-                        if constexpr (std::is_floating_point_v<T>) {
-                            size_t pos = 0;
-                            long double d = 0.0L;
-                            if (s.size() >= 3 && s[0] == '&') {
-                                char prefix = static_cast<char>(std::toupper(static_cast<unsigned char>(s[1])));
-                                int base = 10;
-                                if (prefix == 'H')
-                                    base = 16;
-                                else if (prefix == 'O')
-                                    base = 8;
-                                else if (prefix == 'B')
-                                    base = 2;
-                                if (base != 10) {
-                                    uint64_t u = std::stoull(s.substr(2), &pos, base);
-                                    if (pos == 0)
-                                        return T{};
-                                    d = static_cast<long double>(u);
-                                }
-                            }
-                            if (pos == 0) {
-                                d = std::stold(s, &pos);
+                if (item.empty()) {
+                    return T{};
+                }
+                std::string s(item);
+                try {
+                    if constexpr (std::is_floating_point_v<T>) {
+                        size_t pos = 0;
+                        long double d = 0.0L;
+                        if (s.size() >= 3 && s[0] == '&') {
+                            char prefix = static_cast<char>(std::toupper(static_cast<unsigned char>(s[1])));
+                            int base = 10;
+                            if (prefix == 'H')
+                                base = 16;
+                            else if (prefix == 'O')
+                                base = 8;
+                            else if (prefix == 'B')
+                                base = 2;
+                            if (base != 10) {
+                                uint64_t u = std::stoull(s.substr(2), &pos, base);
                                 if (pos == 0)
                                     return T{};
+                                d = static_cast<long double>(u);
                             }
-                            return static_cast<T>(d);
-                        } else if constexpr (std::is_integral_v<T>) {
-                            size_t pos = 0;
-                            if (s.size() >= 3 && s[0] == '&') {
-                                char prefix = static_cast<char>(std::toupper(static_cast<unsigned char>(s[1])));
-                                int base = 10;
-                                if (prefix == 'H')
-                                    base = 16;
-                                else if (prefix == 'O')
-                                    base = 8;
-                                else if (prefix == 'B')
-                                    base = 2;
-                                if (base != 10) {
-                                    uint64_t u = std::stoull(s.substr(2), &pos, base);
-                                    if (pos == 0)
-                                        return T{};
-                                    if constexpr (std::is_signed_v<T>) {
-                                        using U = std::make_unsigned_t<T>;
-                                        U truncated = static_cast<U>(u);
-                                        return std::bit_cast<T>(truncated);
-                                    } else {
-                                        return static_cast<T>(u);
-                                    }
-                                }
-                            }
-                            long long ll = std::stoll(s, &pos, 10);
+                        }
+                        if (pos == 0) {
+                            d = std::stold(s, &pos);
                             if (pos == 0)
                                 return T{};
-                            return static_cast<T>(ll);
-                        } else {
-                            return static_cast<T>(std::stod(s));
                         }
-                    } catch (...) {
-                        return T{};
+                        return static_cast<T>(d);
+                    } else if constexpr (std::is_integral_v<T>) {
+                        size_t pos = 0;
+                        if (s.size() >= 3 && s[0] == '&') {
+                            char prefix = static_cast<char>(std::toupper(static_cast<unsigned char>(s[1])));
+                            int base = 10;
+                            if (prefix == 'H')
+                                base = 16;
+                            else if (prefix == 'O')
+                                base = 8;
+                            else if (prefix == 'B')
+                                base = 2;
+                            if (base != 10) {
+                                uint64_t u = std::stoull(s.substr(2), &pos, base);
+                                if (pos == 0)
+                                    return T{};
+                                if constexpr (std::is_signed_v<T>) {
+                                    using U = std::make_unsigned_t<T>;
+                                    U truncated = static_cast<U>(u);
+                                    return std::bit_cast<T>(truncated);
+                                } else {
+                                    return static_cast<T>(u);
+                                }
+                            }
+                        }
+                        long long ll = std::stoll(s, &pos, 10);
+                        if (pos == 0)
+                            return T{};
+                        return static_cast<T>(ll);
+                    } else {
+                        return static_cast<T>(std::stod(s));
                     }
+                } catch (...) {
+                    return T{};
                 }
             }
 
@@ -215,12 +184,14 @@ namespace QBX {
         }
 
         static size_t Size() {
-            return m_data.size();
+            return m_count;
         }
 
       private:
-        static std::vector<std::any> m_data;
-        static intptr_t m_index;
+        static const char *m_data;
+        static const size_t *m_offsets;
+        static size_t m_count;
+        static size_t m_index;
     };
 } // namespace QBX
 

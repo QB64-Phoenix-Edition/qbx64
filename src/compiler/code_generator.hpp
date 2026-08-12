@@ -302,9 +302,12 @@ namespace QBC {
         bool IsGlobalOrKnownName(std::string_view name) const;
         std::shared_ptr<TypeRef> FindLocalArrayType(std::string_view name) const;
         void EmitLocalVariablePrologue();
-        // File-scope DATA statements (emitted before main for DataStore initialization)
-        std::vector<const DataStmt *> fileScopeDataStatements;
+        // DATA/READ flat buffer. Collected across the whole translation unit,
+        // emitted as a static byte buffer + offset table, and initialised once.
+        std::vector<std::string> dataItems;
+        std::unordered_map<std::string, size_t> dataLabelOffsets;
         void CollectFileScopeData(const TranslationUnit &tu);
+        void EmitDataArrays();
         void EmitFileScopeData();
     };
 
@@ -326,7 +329,9 @@ namespace QBC {
         CollectErrorHandlerIds(tu);
         BuildErrorHandlerBlocks(tu);
         IndexProcedures(tu);
+        CollectFileScopeData(tu);
         EmitPreamble(tu);
+        EmitDataArrays();
         EmitErrorHandlerThunks();
 
         // First pass: emit all SUB and FUNCTION definitions before main()
@@ -338,12 +343,9 @@ namespace QBC {
             }
         }
 
-        // Collect file-scope DATA statements
-        CollectFileScopeData(tu);
-
         EmitMainWrapper();
 
-        // Emit file-scope DATA statements before main body (initializes DataStore)
+        // Initialize the DATA/READ backing store before main body.
         EmitFileScopeData();
 
         // Two-pass for main() body: collect all FOR-loop temporaries and local variables first, emit at function scope
@@ -2726,11 +2728,23 @@ namespace QBC {
     }
 
     inline void CodeGenerator::CollectFileScopeData(const TranslationUnit &tu) {
-        fileScopeDataStatements.clear();
+        dataItems.clear();
+        dataLabelOffsets.clear();
 
         std::function<void(const Stmt &)> collect = [&](const Stmt &s) {
-            if (auto *data = dynamic_cast<const DataStmt *>(&s)) {
-                fileScopeDataStatements.push_back(data);
+            if (auto *label = dynamic_cast<const LabelStmt *>(&s)) {
+                // RESTORE label points to the next DATA item following the label.
+                dataLabelOffsets[label->label] = dataItems.size();
+            } else if (auto *data = dynamic_cast<const DataStmt *>(&s)) {
+                for (const auto &item : data->items) {
+                    if (auto *lit = dynamic_cast<const StringLiteralExpr *>(item.get())) {
+                        dataItems.push_back(lit->value);
+                    } else {
+                        // DATA parser emits only string literals, so this should
+                        // not happen. Leave an empty placeholder to keep indices.
+                        dataItems.emplace_back();
+                    }
+                }
             } else if (auto *block = dynamic_cast<const BlockStmt *>(&s)) {
                 for (const StmtPtr &child : block->body) {
                     if (child) {
@@ -2779,12 +2793,65 @@ namespace QBC {
         }
     }
 
-    inline void CodeGenerator::EmitFileScopeData() {
-        for (const DataStmt *data : fileScopeDataStatements) {
-            for (const auto &item : data->items) {
-                EmitLine("QBX::DataStore::Add(" + GenExpr(*item) + ");");
+    inline void CodeGenerator::EmitDataArrays() {
+        if (dataItems.empty()) {
+            return;
+        }
+
+        // Emit all DATA items as a single byte buffer.
+        EmitLine("static const unsigned char __qbx_data_buffer[] = {");
+        ++indentLevel;
+        size_t emitted = 0;
+        for (const auto &item : dataItems) {
+            for (char c : item) {
+                unsigned char byte = static_cast<unsigned char>(c);
+                if (emitted % 12 == 0) {
+                    if (emitted > 0) {
+                        Emit(",\n    ");
+                    } else {
+                        Emit("    ");
+                    }
+                } else {
+                    Emit(", ");
+                }
+                std::ostringstream cell;
+                cell << "0x" << std::hex << std::uppercase << static_cast<int32_t>(byte);
+                Emit(cell.str());
+                ++emitted;
             }
         }
+        if (emitted > 0) {
+            Emit("\n");
+        }
+        --indentLevel;
+        EmitLine("};");
+
+        // Emit the offset table (N+1 entries for N items).
+        Emit("static const size_t __qbx_data_offsets[] = {");
+        size_t offset = 0;
+        for (size_t i = 0; i <= dataItems.size(); ++i) {
+            if (i % 16 == 0) {
+                if (i > 0) {
+                    Emit(",\n    ");
+                } else {
+                    Emit("\n    ");
+                }
+            } else {
+                Emit(", ");
+            }
+            Emit(std::to_string(offset));
+            if (i < dataItems.size()) {
+                offset += dataItems[i].size();
+            }
+        }
+        Emit("\n};\n");
+    }
+
+    inline void CodeGenerator::EmitFileScopeData() {
+        if (dataItems.empty()) {
+            return;
+        }
+        EmitLine("QBX::DataStore::SetData(reinterpret_cast<const char *>(__qbx_data_buffer), __qbx_data_offsets, " + std::to_string(dataItems.size()) + ");");
     }
 
     inline void CodeGenerator::CollectLocalVariables(const Stmt &stmt) {
@@ -4019,10 +4086,8 @@ namespace QBC {
 
     inline void CodeGenerator::GenGetPut(const GetPutStmt &) {}
 
-    inline void CodeGenerator::GenData(const DataStmt &data) {
-        for (const auto &item : data.items) {
-            EmitLine("QBX::DataStore::Add(" + GenExpr(*item) + ");");
-        }
+    inline void CodeGenerator::GenData(const DataStmt &) {
+        // DATA items are collected and emitted as a flat buffer at file scope.
     }
 
     inline void CodeGenerator::GenRead(const ReadStmt &read) {
@@ -4034,9 +4099,12 @@ namespace QBC {
 
     inline void CodeGenerator::GenRestore(const RestoreStmt &restore) {
         if (restore.label.has_value()) {
-            // For labeled RESTORE, we need to find the DATA statement index.
-            // Since we don't track DATA positions per label, fall back to beginning.
-            EmitLine("QBX::DataStore::Restore();");
+            auto it = dataLabelOffsets.find(*restore.label);
+            if (it != dataLabelOffsets.end()) {
+                EmitLine("QBX::DataStore::Restore(" + std::to_string(static_cast<intptr_t>(it->second)) + ");");
+            } else {
+                EmitLine("QBX::DataStore::Restore();");
+            }
         } else {
             EmitLine("QBX::DataStore::Restore();");
         }
