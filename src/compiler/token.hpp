@@ -811,6 +811,7 @@ namespace QBC {
         Devices,
         DirExists,
         Display,
+        DroppedFile,
         Embedded,
         Environ,
         Eof,

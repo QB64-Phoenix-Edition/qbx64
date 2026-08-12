@@ -2620,6 +2620,14 @@ namespace QBC {
                 }
                 break;
             }
+            case BuiltinId::DroppedFile: {
+                if (call.args.size() > 1) {
+                    sink.Error("_DROPPEDFILE$ requires at most one argument", call.location);
+                }
+                analyzeArgs();
+                call.type = BuiltinType::String();
+                return;
+            }
             default: {
                 // Simple builtins: analyze arguments and use the registry's return type.
                 analyzeArgs();

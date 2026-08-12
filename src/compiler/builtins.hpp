@@ -345,6 +345,7 @@ namespace QBC {
             AddString(Keyword::K_ENVIRON_DOLLAR, BuiltinId::Environ);
             AddString(Keyword::K__READFILE_DOLLAR, BuiltinId::ReadFile);
             AddString(Keyword::K__FILES_DOLLAR, BuiltinId::Files);
+            AddString(Keyword::K__DROPPEDFILE_DOLLAR, BuiltinId::DroppedFile);
             AddString(Keyword::K__INCLERRORFILE_DOLLAR, BuiltinId::InclErrorFile);
             AddString(Keyword::K__ERRORFILE_DOLLAR, BuiltinId::ErrorFile);
             AddString(Keyword::K__ERRORMESSAGE_DOLLAR, BuiltinId::ErrorMessage);

@@ -4,6 +4,13 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Current focus
 
+- Enforced the `_DROPPEDFILE$` string-suffix requirement: `_DROPPEDFILE` (without
+  `$`) is now rejected with a "requires a trailing '$' suffix" diagnostic, while
+  `_DROPPEDFILE$` and `_DROPPEDFILE$(index&)` are accepted and generate
+  `QBX::Graphics::DroppedFile(...)`. Added `BuiltinId::DroppedFile` and updated
+  `keywords.hpp`, `builtins.hpp`, `semantic_analyzer.hpp`, and
+  `code_generator.hpp` accordingly. Removed `[[_DROPPEDFILE]]` from `TODO.txt`.
+
 - Completed BuiltinId refactor: compiler builtin dispatch now uses integer
   BuiltinId comparisons instead of string/Keyword comparisons.
   - Added `BuiltinId` enum inside `src/compiler/token.hpp` (folded the standalone

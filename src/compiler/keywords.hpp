@@ -401,7 +401,7 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K__DISPLAYORDER, "_DISPLAYORDER")                                                                                               \
     X(TokenKind::KwExtBuiltin, K__DONTBLEND, "_DONTBLEND")                                                                                                     \
     X(TokenKind::KwDontWait, K__DONTWAIT, "_DONTWAIT")                                                                                                         \
-    X(TokenKind::KwExtBuiltin, K__DROPPEDFILE, "_DROPPEDFILE")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__DROPPEDFILE_DOLLAR, "_DROPPEDFILE$")                                                                                         \
     X(TokenKind::KwExtBuiltin, K__EMBEDDED_DOLLAR, "_EMBEDDED$")                                                                                               \
     X(TokenKind::KwExtBuiltin, K__ENCODEURL_DOLLAR, "_ENCODEURL$")                                                                                             \
     X(TokenKind::KwExtBuiltin, K__ENVIRONCOUNT, "_ENVIRONCOUNT")                                                                                               \

@@ -4703,6 +4703,9 @@ namespace QBC {
             if (var.builtinId == BuiltinId::OperatingSystem) {
                 return "QBX::System::OperatingSystem()";
             }
+            if (var.builtinId == BuiltinId::DroppedFile) {
+                return "QBX::Graphics::DroppedFile(0)";
+            }
             if (var.type && var.type->IsString()) {
                 return "QBX::DString(\"\")";
             }
@@ -5539,6 +5542,12 @@ namespace QBC {
             if (!call.args.empty()) {
                 return "QBX::DString(\"\")";
             }
+        }
+        if (call.builtinId == BuiltinId::DroppedFile) {
+            if (call.args.empty()) {
+                return "QBX::Graphics::DroppedFile(0)";
+            }
+            return "QBX::Graphics::DroppedFile(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
         }
         if (call.builtinId == BuiltinId::InputBox && !call.args.empty()) {
             return "QBX::DString(\"\")";
