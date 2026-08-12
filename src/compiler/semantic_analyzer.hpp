@@ -226,7 +226,9 @@ namespace QBC {
         [[nodiscard]] bool IsStringBuiltinBase(std::string_view name) const;
 
         // Validate that a user-defined identifier does not start with a single leading underscore.
-        void ValidateUserIdentifier(std::string_view name, const SourceLocation &location);
+        // When checkStringBuiltin is true, names that are the base of a string built-in
+        // (e.g. "CHR" for "CHR$") are also rejected so string builtins keep their '$' suffix.
+        void ValidateUserIdentifier(std::string_view name, const SourceLocation &location, bool checkStringBuiltin = true);
 
         // Ensure lvalue is assignable (variable, array element, or member).
         bool CheckLvalue(const Expr &expr);
@@ -520,6 +522,8 @@ namespace QBC {
             AnalyzeData(*dataStmt);
         } else if (auto *restoreStmt = dynamic_cast<RestoreStmt *>(&stmt)) {
             (void)restoreStmt;
+        } else if (auto *commonStmt = dynamic_cast<CommonStmt *>(&stmt)) {
+            AnalyzeCommon(*commonStmt);
         } else if (auto *sharedStmt = dynamic_cast<SharedStmt *>(&stmt)) {
             AnalyzeShared(*sharedStmt);
         } else if (auto *swapStmt = dynamic_cast<SwapStmt *>(&stmt)) {
@@ -741,12 +745,12 @@ namespace QBC {
         return Builtins::Get().IsStringBuiltinBase(StripTypeSuffix(name));
     }
 
-    inline void SemanticAnalyzer::ValidateUserIdentifier(std::string_view name, const SourceLocation &location) {
+    inline void SemanticAnalyzer::ValidateUserIdentifier(std::string_view name, const SourceLocation &location, bool checkStringBuiltin) {
         if (IsSingleLeadingUnderscore(name)) {
             sink.Error("Identifier '" + std::string(name) + "' is reserved for internal use; user identifiers may not begin with a single underscore",
                        location);
         }
-        if (IsStringBuiltinBase(name)) {
+        if (checkStringBuiltin && IsStringBuiltinBase(name)) {
             sink.Error("Identifier '" + std::string(name) + "' is reserved for a string built-in; use the trailing '$' suffix", location);
         }
     }
@@ -1501,6 +1505,7 @@ namespace QBC {
         std::vector<ParamSpec> builtParams;
         builtParams.reserve(sub.params.size());
         for (ParamDecl &param : sub.params) {
+            ValidateUserIdentifier(param.name, sub.location, false);
             std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
             if (param.type.kind == TypeRef::Kind::Unknown) {
                 param.type = *pType;
@@ -1568,6 +1573,10 @@ namespace QBC {
 
     inline void SemanticAnalyzer::AnalyzeFunctionDef(FunctionDefStmt &fn) {
         ValidateUserIdentifier(fn.name, fn.location);
+
+        for (ParamDecl &param : fn.params) {
+            ValidateUserIdentifier(param.name, fn.location, false);
+        }
 
         std::string fnNameUpper = QBX::String::ToUpper(fn.name);
 
@@ -1770,6 +1779,7 @@ namespace QBC {
         ValidateUserIdentifier(td.name, td.location);
 
         for (TypeField &field : td.fields) {
+            ValidateUserIdentifier(field.name, td.location, false);
             if (field.type.kind == TypeRef::Kind::Unknown) {
                 sink.Error("TYPE field missing type", td.location);
             }
@@ -1818,6 +1828,8 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeFor(ForStmt &forStmt) {
+        ValidateUserIdentifier(forStmt.var, forStmt.location, false);
+
         Symbol *loopVarSym = symbols.Lookup(forStmt.var, SymbolKind::Variable);
         if (!loopVarSym && symbols.RootScope()) {
             loopVarSym = symbols.RootScope()->LookupLocal(forStmt.var, SymbolKind::Variable);
@@ -2072,10 +2084,18 @@ namespace QBC {
         }
     }
 
-    inline void SemanticAnalyzer::AnalyzeCommon(CommonStmt &) {}
+    inline void SemanticAnalyzer::AnalyzeCommon(CommonStmt &common) {
+        if (!common.blockName.empty()) {
+            ValidateUserIdentifier(common.blockName, common.location, false);
+        }
+        for (DimDecl &decl : common.vars) {
+            ValidateUserIdentifier(decl.name, common.location, false);
+        }
+    }
 
     inline void SemanticAnalyzer::AnalyzeShared(SharedStmt &shared) {
         for (DimDecl &decl : shared.vars) {
+            ValidateUserIdentifier(decl.name, shared.location, false);
             if (decl.memberObject) {
                 // Member-array syntax is not meaningful in SHARED.
                 AnalyzeExpr(*decl.memberObject);
