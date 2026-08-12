@@ -4,6 +4,14 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Current focus
 
+- Second pass on QBX64 nesting/local-TYPE scoping and DEF FN array parameters:
+  - `SUB`/`FUNCTION`/`DEF FN` parameters and return types now resolve user-defined `TYPE` references against the enclosing routine's local types.
+  - `DECLARE SUB`/`DECLARE FUNCTION` type references are resolved in the global `TYPE` namespace, even when the `DECLARE` appears inside a routine that defines a local `TYPE` of the same name.
+  - `DEF FN` array parameters default to `BYREF` instead of `BYVAL`, matching QB semantics and the `QBX::ArrayView` parameter binding.
+  - Added `doc/extensions/nesting.md` and `doc/extensions/arrays.md`; updated `doc/extensions/declare-procedure-handling.md` and `doc/extensions/def-fn.md`.
+  - `MEMORY.md` updated; `TODO.txt` has no relevant `*` items to remove for this pass.
+  - Targeted compile-test suites `basic`, `arrays`, `types`, `declare_library`, and `def_fn` pass.
+
 - Replaced `std::span<T>` open-array parameters with the `QBX::ArrayView<T>`
   runtime class (`lib/src/qbx_array.hpp`). User `SUB`/`FUNCTION`/`DEF FN` array
   parameters are emitted as `QBX::ArrayView<T>&`; call sites build temporaries with

@@ -184,7 +184,8 @@ PRINT FNFact#(5)   ' 120
 
 ## Current Boundaries
 
-- `DEF FN` must be defined at module level; nested definitions inside `SUB`/`FUNCTION` or control structures are rejected.
+- `DEF FN` must be defined at module level; nested `DEF FN` definitions inside `SUB`/`FUNCTION` or control structures are rejected.
+- `TYPE ... END TYPE` definitions are allowed inside a `DEF FN` body and are local to that `DEF FN`.
 - `DEF FN` definitions must appear before their first use; there are no forward declarations.
 - `EXIT DEF` is supported and returns the current function result.
 - A `SUB` and a `FUNCTION` may share the same name; calls are disambiguated by context (a statement call invokes the `SUB`, an expression call invokes the `FUNCTION`).

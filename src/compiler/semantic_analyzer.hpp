@@ -1905,10 +1905,11 @@ namespace QBC {
         builtParams.reserve(sub.params.size());
         for (ParamDecl &param : sub.params) {
             ValidateUserIdentifier(param.name, sub.location, false);
-            std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
             if (param.type.kind == TypeRef::Kind::Unknown) {
-                param.type = *pType;
+                param.type = *ResolveDefaultType(param.name);
             }
+            ResolveTypeRef(param.type);
+            std::shared_ptr<TypeRef> pType = types.Intern(param.type);
             if (param.isArray && !pType->IsArray()) {
                 pType = types.MakeArray(pType, {}, true);
                 param.type = *pType;
@@ -1939,10 +1940,11 @@ namespace QBC {
         BeginLabelContext(sub.name);
 
         for (ParamDecl &param : sub.params) {
-            std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
             if (param.type.kind == TypeRef::Kind::Unknown) {
-                param.type = *pType;
+                param.type = *ResolveDefaultType(param.name);
             }
+            ResolveTypeRef(param.type);
+            std::shared_ptr<TypeRef> pType = types.Intern(param.type);
             if (param.isArray && !pType->IsArray()) {
                 pType = types.MakeArray(pType, {}, true);
                 param.type = *pType;
@@ -2009,9 +2011,15 @@ namespace QBC {
             }
         }
 
-        // DEF FN parameters are passed BYVAL unless an explicit mode is given.
+        ResolveTypeRef(fn.returnType);
         for (ParamDecl &param : fn.params) {
-            if (fn.isDefFn && !param.byRef && !param.byVal) {
+            ResolveTypeRef(param.type);
+        }
+
+        // DEF FN scalar parameters are passed BYVAL unless an explicit mode is given.
+        // Arrays must remain BYREF to match QB semantics and the generated ArrayView binding.
+        for (ParamDecl &param : fn.params) {
+            if (fn.isDefFn && !param.byRef && !param.byVal && !param.isArray) {
                 param.byVal = true;
             }
         }
@@ -2023,10 +2031,11 @@ namespace QBC {
             fnSymbol.returnByRef = fn.returnByRef;
             fnSymbol.isDefFn = fn.isDefFn;
             for (ParamDecl &param : fn.params) {
-                std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
                 if (param.type.kind == TypeRef::Kind::Unknown) {
-                    param.type = *pType;
+                    param.type = *ResolveDefaultType(param.name);
                 }
+                ResolveTypeRef(param.type);
+                std::shared_ptr<TypeRef> pType = types.Intern(param.type);
                 if (param.isArray && !pType->IsArray()) {
                     pType = types.MakeArray(pType, {}, true);
                     param.type = *pType;
@@ -2051,11 +2060,13 @@ namespace QBC {
             // type than the FUNCTION definition's default SINGLE. Merge them.
             if (existing->type && existing->type->kind != TypeRef::Kind::Unknown && fn.returnType.kind == TypeRef::Kind::Single) {
                 fn.returnType = *existing->type;
+                ResolveTypeRef(fn.returnType);
             }
             for (std::size_t i = 0; i < fn.params.size() && i < existing->params.size(); ++i) {
                 ParamDecl &param = fn.params[i];
                 if (param.type.kind == TypeRef::Kind::Single && existing->params[i].type && existing->params[i].type->kind != TypeRef::Kind::Unknown) {
                     param.type = *existing->params[i].type;
+                    ResolveTypeRef(param.type);
                 }
             }
             existing->isExternal = false;
@@ -2080,10 +2091,11 @@ namespace QBC {
         BeginLabelContext(fn.name);
 
         for (ParamDecl &param : fn.params) {
-            std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
             if (param.type.kind == TypeRef::Kind::Unknown) {
-                param.type = *pType;
+                param.type = *ResolveDefaultType(param.name);
             }
+            ResolveTypeRef(param.type);
+            std::shared_ptr<TypeRef> pType = types.Intern(param.type);
             if (param.isArray && !pType->IsArray()) {
                 pType = types.MakeArray(pType, {}, true);
                 param.type = *pType;
@@ -2106,7 +2118,11 @@ namespace QBC {
             existing->type = returnType;
             existing->params.clear();
             for (ParamDecl &param : fn.params) {
-                std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
+                if (param.type.kind == TypeRef::Kind::Unknown) {
+                    param.type = *ResolveDefaultType(param.name);
+                }
+                ResolveTypeRef(param.type);
+                std::shared_ptr<TypeRef> pType = types.Intern(param.type);
                 if (param.isArray && !pType->IsArray()) {
                     pType = types.MakeArray(pType, {}, true);
                 }
@@ -2143,12 +2159,18 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeDeclare(DeclareStmt &decl) {
+        // Procedural DECLARE statements are collected at module scope; their type
+        // references should not be resolved against any enclosing routine's local TYPEs.
+        std::string prevRoutineKey = currentRoutineKey;
+        currentRoutineKey.clear();
+
         ValidateUserIdentifier(decl.name, decl.location);
 
         for (const ParamDecl &param : decl.params) {
             ValidateUserIdentifier(param.name, decl.location, false);
         }
 
+        ResolveTypeRef(decl.returnType);
         const bool isExternal = decl.isLibraryBlock || !decl.lib.empty() || !decl.alias.empty() || decl.isCdecl;
         if (!decl.isSub) {
             ValidateFunctionReturnType(decl.returnType, false, decl.location, isExternal);
@@ -2166,8 +2188,12 @@ namespace QBC {
             symbol.isDynamicLib = decl.isDynamicLib;
             symbol.isCustomTypeLib = decl.isCustomTypeLib;
             symbol.isLibraryBlock = decl.isLibraryBlock;
-            for (const ParamDecl &param : decl.params) {
-                std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
+            for (ParamDecl &param : decl.params) {
+                if (param.type.kind == TypeRef::Kind::Unknown) {
+                    param.type = *ResolveDefaultType(param.name);
+                }
+                ResolveTypeRef(param.type);
+                std::shared_ptr<TypeRef> pType = types.Intern(param.type);
                 // CONST is meaningful for user-defined procedures, but C linkage in DECLARE LIBRARY
                 // does not carry the same contract, so ignore it for external declarations.
                 const bool paramIsConst = isExternal ? false : param.isConst;
@@ -2176,6 +2202,7 @@ namespace QBC {
                                            param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
             }
             symbols.RootScope()->Declare(std::move(symbol));
+            currentRoutineKey = std::move(prevRoutineKey);
             return;
         }
 
@@ -2189,8 +2216,12 @@ namespace QBC {
         existing->isLibraryBlock = decl.isLibraryBlock;
         existing->type = decl.isSub ? nullptr : types.Intern(decl.returnType);
         existing->params.clear();
-        for (const ParamDecl &param : decl.params) {
-            std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
+        for (ParamDecl &param : decl.params) {
+            if (param.type.kind == TypeRef::Kind::Unknown) {
+                param.type = *ResolveDefaultType(param.name);
+            }
+            ResolveTypeRef(param.type);
+            std::shared_ptr<TypeRef> pType = types.Intern(param.type);
             // CONST is meaningful for user-defined procedures, but C linkage in DECLARE LIBRARY
             // does not carry the same contract, so ignore it for external declarations.
             const bool paramIsConst = isExternal ? false : param.isConst;
@@ -2198,6 +2229,8 @@ namespace QBC {
             existing->params.emplace_back(param.name, pType, param.isArray, param.byVal, paramIsConst, static_cast<bool>(param.defaultValue),
                                           param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
         }
+
+        currentRoutineKey = std::move(prevRoutineKey);
     }
 
     inline void SemanticAnalyzer::AnalyzeTypeDef(TypeDefStmt &td) {

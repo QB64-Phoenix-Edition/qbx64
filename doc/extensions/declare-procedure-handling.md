@@ -25,6 +25,12 @@ DECLARE SUB CCall CDECL ALIAS "c_func" (BYVAL x AS LONG)
 
 The `ALIAS`, `LIBRARY`, and `CDECL` clauses are inspired by PDS 7.1 / VBDOS procedural `DECLARE` statements and are spelled without a leading underscore because `DECLARE` is not a new keyword.
 
+## Placement and Scope
+
+- Procedural `DECLARE SUB` and `DECLARE FUNCTION` statements may appear anywhere in the source, including inside `SUB`/`FUNCTION`/`DEF FN` bodies and inside control blocks. They are collected at module scope.
+- Type references in `DECLARE` parameters and return types are always resolved against the global/module-level `TYPE` namespace, never against a routine-local `TYPE` that may be visible at the point of declaration.
+- `DECLARE LIBRARY ... END DECLARE` blocks are also collected at module scope regardless of where they appear.
+
 ## Current Runtime/Codegen Behavior
 
 - Procedural `DECLARE SUB/FUNCTION` statements are accepted in source.
