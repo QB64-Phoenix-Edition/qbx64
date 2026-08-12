@@ -1729,6 +1729,10 @@ namespace QBC {
     inline void SemanticAnalyzer::AnalyzeDeclare(DeclareStmt &decl) {
         ValidateUserIdentifier(decl.name, decl.location);
 
+        for (const ParamDecl &param : decl.params) {
+            ValidateUserIdentifier(param.name, decl.location, false);
+        }
+
         const bool isExternal = decl.isLibraryBlock || !decl.lib.empty() || !decl.alias.empty() || decl.isCdecl;
         const SymbolKind declKind = decl.isSub ? SymbolKind::Sub : SymbolKind::Function;
 
