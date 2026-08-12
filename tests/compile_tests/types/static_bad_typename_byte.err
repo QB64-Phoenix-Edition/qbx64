@@ -1,1 +1,1 @@
-static_bad_typename_byte.bas:4:3: error: Unknown type
+static_bad_typename_byte.bas:4:3: error: Unknown type '_Bytef'

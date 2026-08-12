@@ -1,1 +1,1 @@
-const_param_erase_rejected.bas:2:5: error: Cannot ERASE a const array
+const_param_erase_rejected.bas:2:5: error: Cannot ERASE const array 'arr'

@@ -315,3 +315,16 @@ make all && ./qbx64 -x tests/compile_tests/<category>/<test>.bas -o /tmp/<test>
 - `og/` contains legacy reference material; do not modify.
 - When in doubt, test against `og/qb64pe/qb64pe` for behavior.
 - Keep `MEMORY.md` updated with blockers and recent decisions.
+
+## Error Message Style
+
+Compiler diagnostic messages (errors and warnings emitted through `DiagnosticSink`) should follow a consistent style:
+
+1. **Mention the offending item.** When the error is about an identifier, type, label, parameter, or array, include its name in single quotes (e.g. `Variable 'x' must be declared (OPTION _EXPLICIT)`, `Unknown type 'foo'`).
+2. **Start with a capital letter** and use sentence fragments; do not end with a period.
+3. **Quote code names.** Use single quotes around variable/procedure/type names and literal values referenced in the message.
+4. **Avoid exclamation marks.** Use plain statements such as `Cannot change the number of elements in array 'foo'`.
+5. **Be specific about type mismatches.** When types are available, include the expected and actual type names (`Type mismatch in DIM initializer for 'c': expected _BYTE, got SINGLE`).
+6. **BYREF/missing-argument messages name the parameter and the call target.** Examples: `BYREF parameter 'x' requires an assignable argument`, `Missing argument 'n' for call to 'AddOne'`.
+
+When changing a diagnostic, update the matching `.err` test files under `tests/compile_tests/`.

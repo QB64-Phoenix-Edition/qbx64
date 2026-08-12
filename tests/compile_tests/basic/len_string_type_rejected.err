@@ -1,1 +1,1 @@
-len_string_type_rejected.bas:2:11: error: LEN cannot be used with a STRING type specifier
+len_string_type_rejected.bas:2:11: error: LEN cannot be used with type 'STRING'

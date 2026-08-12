@@ -1,1 +1,1 @@
-const_param_swap_rejected.bas:2:5: error: SWAP requires assignable expressions
+const_param_swap_rejected.bas:2:5: error: SWAP operands 'a%' and 'b%' must be assignable expressions

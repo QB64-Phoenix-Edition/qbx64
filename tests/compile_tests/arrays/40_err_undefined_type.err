@@ -1,1 +1,1 @@
-40_err_undefined_type.bas:1:1: error: Undefined type
+40_err_undefined_type.bas:1:1: error: Unknown type 'notdefined'

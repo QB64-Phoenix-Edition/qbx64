@@ -204,6 +204,10 @@ namespace QBC {
         // Coerce expr to targetType, wrapping in CastExpr if needed.
         ExprPtr Coerce(ExprPtr expr, std::shared_ptr<TypeRef> targetType, const SourceLocation &loc);
 
+        // Return a short human-readable name for an expression (e.g. variable or
+        // array element name), or an empty string if none can be determined.
+        [[nodiscard]] std::string ExpressionName(const Expr &expr) const;
+
         // Resolve the type of an identifier, applying DEF* defaults if needed.
         [[nodiscard]] std::shared_ptr<TypeRef> ResolveDefaultType(std::string_view name) const;
 
@@ -798,7 +802,7 @@ namespace QBC {
                     (void)userType;
                     type = types.Intern(decl.type);
                 } else {
-                    sink.Error("Unknown type", dim.location);
+                    sink.Error("Unknown type '" + decl.type.userTypeName + "'", dim.location);
                     type = BuiltinType::Single();
                 }
             } else {
@@ -887,14 +891,14 @@ namespace QBC {
                 }
 
                 if (existing->kind != SymbolKind::Array) {
-                    sink.Error("REDIM target must be an array", dim.location);
+                    sink.Error("REDIM target '" + decl.name + "' must be an array", dim.location);
                 } else if (!type || !type->IsArray()) {
-                    sink.Error("REDIM target must be an array", dim.location);
+                    sink.Error("REDIM target '" + decl.name + "' must be an array", dim.location);
                 } else if (existing->isConst) {
-                    sink.Error("REDIM is not allowed for const arrays", dim.location);
+                    sink.Error("REDIM is not allowed for const array '" + decl.name + "'", dim.location);
                 } else {
                     if (existing->isStatic) {
-                        sink.Error("REDIM is not allowed for static arrays", dim.location);
+                        sink.Error("REDIM is not allowed for static array '" + decl.name + "'", dim.location);
                         continue;
                     }
                     bool preserveCompatible = true;
@@ -903,9 +907,9 @@ namespace QBC {
                         const std::vector<TypeRef::Dimension> &newDims = type->dimensions;
                         if (oldDims.size() != newDims.size()) {
                             if (dim.isRetain) {
-                                sink.Error("Cannot change the number of elements an array has!", dim.location);
+                                sink.Error("Cannot change the number of elements in array '" + decl.name + "'", dim.location);
                             } else {
-                                sink.Error("REDIM _PRESERVE cannot change number of dimensions", dim.location);
+                                sink.Error("REDIM _PRESERVE cannot change number of dimensions for '" + decl.name + "'", dim.location);
                             }
                             preserveCompatible = false;
                         } else if (!oldDims.empty() && !dim.isRetain) {
@@ -915,7 +919,7 @@ namespace QBC {
                             for (std::size_t i = 0; i < oldDims.size(); ++i) {
                                 if (i < last) {
                                     if (oldDims[i].lower != newDims[i].lower || oldDims[i].upper != newDims[i].upper) {
-                                        sink.Error("REDIM _PRESERVE can only change upper bound of last dimension", dim.location);
+                                        sink.Error("REDIM _PRESERVE can only change upper bound of last dimension for '" + decl.name + "'", dim.location);
                                         preserveCompatible = false;
                                         break;
                                     }
@@ -953,7 +957,9 @@ namespace QBC {
                     decl.initializer.value()->type = type;
                 }
                 if (!type || !decl.initializer.value()->type || !types.IsConvertible(*decl.initializer.value()->type, *type)) {
-                    sink.Error("Type mismatch in DIM initializer", dim.location);
+                    std::string targetType = type ? type->TypeName() : "unknown";
+                    std::string initType = decl.initializer.value()->type ? decl.initializer.value()->type->TypeName() : "unknown";
+                    sink.Error("Type mismatch in DIM initializer for '" + decl.name + "': expected " + targetType + ", got " + initType, dim.location);
                 }
             }
         }
@@ -975,7 +981,7 @@ namespace QBC {
 
         ConstValue evaluated;
         if (!EvalConstExpr(*cst.value, evaluated)) {
-            sink.Error("CONST value must be a compile-time constant", cst.location);
+            sink.Error("Value for CONST '" + cst.name + "' must be a compile-time constant", cst.location);
             return;
         }
 
@@ -987,19 +993,21 @@ namespace QBC {
 
         if (cst.declaredType.has_value()) {
             if (!IsPrimitiveConstType(cst.declaredType.value())) {
-                sink.Error("CONST AS type must be a primitive type", cst.location);
+                sink.Error("CONST AS type '" + cst.declaredType.value().TypeName() + "' must be a primitive type", cst.location);
                 return;
             }
             type = types.Intern(cst.declaredType.value());
             if (isStringMismatch(evaluated, *type)) {
-                sink.Error("Type mismatch in CONST initializer", cst.location);
+                std::string initType = cst.value->type ? cst.value->type->TypeName() : "unknown";
+                sink.Error("Type mismatch in CONST initializer for '" + cst.name + "': expected " + type->TypeName() + ", got " + initType, cst.location);
                 return;
             }
             evaluated = CastConstValue(evaluated, *type);
         } else if (hasExplicitTypeSuffix(cst.name)) {
             type = ResolveDefaultType(cst.name);
             if (isStringMismatch(evaluated, *type)) {
-                sink.Error("Type mismatch in CONST initializer", cst.location);
+                std::string initType = cst.value->type ? cst.value->type->TypeName() : "unknown";
+                sink.Error("Type mismatch in CONST initializer for '" + cst.name + "': expected " + type->TypeName() + ", got " + initType, cst.location);
                 return;
             }
             evaluated = CastConstValue(evaluated, *type);
@@ -1070,7 +1078,12 @@ namespace QBC {
             if (target) {
                 AnalyzeExpr(*target);
                 if (!CheckLvalue(*target)) {
-                    sink.Error("INPUT target must be an assignable variable", target->location);
+                    std::string targetName = ExpressionName(*target);
+                    if (targetName.empty()) {
+                        sink.Error("INPUT target must be an assignable variable", target->location);
+                    } else {
+                        sink.Error("INPUT target '" + targetName + "' must be an assignable variable", target->location);
+                    }
                 }
             }
         }
@@ -1300,7 +1313,12 @@ namespace QBC {
         if (assign.lvalue) {
             AnalyzeExpr(*assign.lvalue);
             if (!CheckLvalue(*assign.lvalue)) {
-                sink.Error("Expected assignable expression", assign.location);
+                std::string targetName = assign.lvalue ? ExpressionName(*assign.lvalue) : std::string{};
+                if (targetName.empty()) {
+                    sink.Error("Expected assignable expression", assign.location);
+                } else {
+                    sink.Error("'" + targetName + "' is not an assignable expression", assign.location);
+                }
             }
         }
         if (assign.rvalue) {
@@ -1323,12 +1341,26 @@ namespace QBC {
             return;
         }
         if (!CheckLvalue(*sw.a) || !CheckLvalue(*sw.b)) {
-            sink.Error("SWAP requires assignable expressions", sw.location);
+            std::string aName = sw.a ? ExpressionName(*sw.a) : std::string{};
+            std::string bName = sw.b ? ExpressionName(*sw.b) : std::string{};
+            if (aName.empty() || bName.empty()) {
+                sink.Error("SWAP requires assignable expressions", sw.location);
+            } else {
+                sink.Error("SWAP operands '" + aName + "' and '" + bName + "' must be assignable expressions", sw.location);
+            }
             return;
         }
         if (sw.a->type && sw.b->type && sw.a->type->kind != sw.b->type->kind) {
             if (!types.IsConvertible(*sw.a->type, *sw.b->type) || !types.IsConvertible(*sw.b->type, *sw.a->type)) {
-                sink.Error("Type mismatch in SWAP", sw.location);
+                std::string aName = sw.a ? ExpressionName(*sw.a) : std::string{};
+                std::string bName = sw.b ? ExpressionName(*sw.b) : std::string{};
+                std::string aType = sw.a->type ? sw.a->type->TypeName() : std::string{"unknown"};
+                std::string bType = sw.b->type ? sw.b->type->TypeName() : std::string{"unknown"};
+                if (aName.empty() || bName.empty()) {
+                    sink.Error("Type mismatch in SWAP (" + aType + " vs " + bType + ")", sw.location);
+                } else {
+                    sink.Error("Type mismatch in SWAP between '" + aName + "' (" + aType + ") and '" + bName + "' (" + bType + ")", sw.location);
+                }
             }
         }
     }
@@ -1364,7 +1396,7 @@ namespace QBC {
             const ParamSpec &param = symbol->params[i];
             if (!param.byVal && arg) {
                 if (!IsByRefArgumentValid(*arg, param, true)) {
-                    sink.Error("BYREF argument must be assignable expression", arg->location);
+                    sink.Error("BYREF parameter '" + param.name + "' requires an assignable argument", arg->location);
                 } else if (!param.isConst) {
                     WarnByRefTemporary(arg.get(), param, arg->location);
                 }
@@ -1387,12 +1419,12 @@ namespace QBC {
                         sink.Warning("using default value for BYREF parameter '" + param.name + "'; the default is passed by value", call.location);
                     }
                 } else {
-                    sink.Error("Missing argument for call", call.location);
+                    sink.Error("Missing argument '" + param.name + "' for call to '" + call.name + "'", call.location);
                 }
                 continue;
             }
             if (!param.hasDefault) {
-                sink.Error("Missing argument for call", call.location);
+                sink.Error("Missing argument '" + param.name + "' for call to '" + call.name + "'", call.location);
             }
         }
     }
@@ -1402,8 +1434,10 @@ namespace QBC {
             if (item.memberObject) {
                 // Deep member ERASE: analyze the chain expression to populate types.
                 AnalyzeExpr(*item.memberObject);
+                std::string baseName = ExpressionName(*item.memberObject);
+                std::string memberName = baseName.empty() ? item.member : baseName + "." + item.member;
                 if (IsConstExpression(*item.memberObject)) {
-                    sink.Error("Cannot ERASE a const array", eraseStmt.location);
+                    sink.Error("Cannot ERASE const array '" + memberName + "'", eraseStmt.location);
                 }
                 if (item.memberObject->type) {
                     std::shared_ptr<TypeRef> objectType = item.memberObject->type;
@@ -1414,10 +1448,10 @@ namespace QBC {
                         const UserTypeInfo *userType = types.FindUserType(objectType->userTypeName);
                         const UserTypeField *field = userType ? userType->FindField(item.member) : nullptr;
                         if (!field || !field->type || !field->type->IsArray()) {
-                            sink.Error("Undefined array passed to ERASE", eraseStmt.location);
+                            sink.Error("Undefined array '" + memberName + "' passed to ERASE", eraseStmt.location);
                         }
                     } else {
-                        sink.Error("Undefined array passed to ERASE", eraseStmt.location);
+                        sink.Error("Undefined array '" + memberName + "' passed to ERASE", eraseStmt.location);
                     }
                 }
                 continue;
@@ -1428,17 +1462,17 @@ namespace QBC {
             if (!item.member.empty()) {
                 Symbol *symbol = symbols.Lookup(item.name);
                 if (!symbol) {
-                    sink.Error("ERASE requires an existing array", eraseStmt.location);
+                    sink.Error("ERASE requires an existing array '" + item.name + "'", eraseStmt.location);
                 } else if (symbol->isConst) {
-                    sink.Error("Cannot ERASE a const array", eraseStmt.location);
+                    sink.Error("Cannot ERASE const array '" + item.name + "'", eraseStmt.location);
                 }
                 continue;
             }
             Symbol *symbol = symbols.Lookup(item.name, SymbolKind::Array);
             if (!symbol) {
-                sink.Error("ERASE requires an existing array", eraseStmt.location);
+                sink.Error("ERASE requires an existing array '" + item.name + "'", eraseStmt.location);
             } else if (symbol->isConst) {
-                sink.Error("Cannot ERASE a const array", eraseStmt.location);
+                sink.Error("Cannot ERASE const array '" + item.name + "'", eraseStmt.location);
             }
         }
     }
@@ -1793,11 +1827,11 @@ namespace QBC {
         for (TypeField &field : td.fields) {
             ValidateUserIdentifier(field.name, td.location, false);
             if (field.type.kind == TypeRef::Kind::Unknown) {
-                sink.Error("TYPE field missing type", td.location);
+                sink.Error("Type field '" + field.name + "' is missing a type", td.location);
             }
             if (field.type.kind == TypeRef::Kind::UserType && field.type.userTypeName != KeywordName(TokenKind::KwAny) &&
                 !types.FindUserType(field.type.userTypeName)) {
-                sink.Error("Undefined type", td.location);
+                sink.Error("Unknown type '" + field.type.userTypeName + "'", td.location);
             }
             // Apply OPTION BASE to TYPE field array dimensions with implicit lower bound.
             for (TypeField::DimensionSpec &dim : field.dimensions) {
@@ -1996,7 +2030,12 @@ namespace QBC {
             if (gp.array) {
                 AnalyzeExpr(*gp.array);
                 if (gp.isGet && !CheckLvalue(*gp.array)) {
-                    sink.Error("GET target array must be assignable", gp.array->location);
+                    std::string arrName = ExpressionName(*gp.array);
+                    if (arrName.empty()) {
+                        sink.Error("GET target array must be assignable", gp.array->location);
+                    } else {
+                        sink.Error("GET target array '" + arrName + "' must be assignable", gp.array->location);
+                    }
                 }
             }
             return;
@@ -2011,7 +2050,12 @@ namespace QBC {
         if (gp.variable) {
             AnalyzeExpr(*gp.variable);
             if (gp.isGet && !CheckLvalue(*gp.variable)) {
-                sink.Error("GET target variable must be assignable", gp.variable->location);
+                std::string varName = ExpressionName(*gp.variable);
+                if (varName.empty()) {
+                    sink.Error("GET target variable must be assignable", gp.variable->location);
+                } else {
+                    sink.Error("GET target '" + varName + "' must be assignable", gp.variable->location);
+                }
             }
         }
     }
@@ -2090,7 +2134,12 @@ namespace QBC {
             if (target) {
                 AnalyzeExpr(*target);
                 if (!CheckLvalue(*target)) {
-                    sink.Error("READ target must be an assignable variable", target->location);
+                    std::string targetName = ExpressionName(*target);
+                    if (targetName.empty()) {
+                        sink.Error("READ target must be an assignable variable", target->location);
+                    } else {
+                        sink.Error("READ target '" + targetName + "' must be an assignable variable", target->location);
+                    }
                 }
             }
         }
@@ -2355,12 +2404,12 @@ namespace QBC {
                                                      var.location);
                                     }
                                 } else {
-                                    sink.Error("Missing argument for call", var.location);
+                                    sink.Error("Missing argument '" + param.name + "' for call to '" + var.name + "'", var.location);
                                 }
                                 continue;
                             }
                             if (!param.hasDefault) {
-                                sink.Error("Missing argument for call", var.location);
+                                sink.Error("Missing argument '" + param.name + "' for call to '" + var.name + "'", var.location);
                             }
                         }
                     }
@@ -2403,7 +2452,7 @@ namespace QBC {
         }
 
         if (requireExplicitVariables) {
-            sink.Error("Variable must be declared (OPTION _EXPLICIT)", var.location);
+            sink.Error("Variable '" + var.name + "' must be declared (OPTION _EXPLICIT)", var.location);
             var.type = BuiltinType::Single();
             return;
         }
@@ -2483,9 +2532,9 @@ namespace QBC {
                     // such as _UNSIGNED LONG, _BIT * 7, and UDT names).
                     if (auto *typeLit = dynamic_cast<TypeLiteralExpr *>(call.args[0].get())) {
                         if (typeLit->typeValue.kind == TypeRef::Kind::String) {
-                            sink.Error("LEN cannot be used with a STRING type specifier", typeLit->location);
+                            sink.Error("LEN cannot be used with type 'STRING'", typeLit->location);
                         } else if (typeLit->typeValue.kind == TypeRef::Kind::Unknown) {
-                            sink.Error("Unknown type in LEN", typeLit->location);
+                            sink.Error("Unknown type '" + typeLit->typeValue.userTypeName + "' in LEN", typeLit->location);
                         } else if (typeLit->typeValue.kind == TypeRef::Kind::FixedString) {
                             int64_t resolvedLength = 0;
                             if (ResolveFixedLength(typeLit->typeValue, typeLit->location, resolvedLength)) {
@@ -2519,7 +2568,7 @@ namespace QBC {
                             TypeRef resolved;
                             if (TryResolveLenTypeToken(var->name, resolved)) {
                                 if (resolved.kind == TypeRef::Kind::String || resolved.kind == TypeRef::Kind::FixedString) {
-                                    sink.Error("LEN cannot be used with a STRING type specifier", var->location);
+                                    sink.Error("LEN cannot be used with type '" + resolved.TypeName() + "'", var->location);
                                 } else {
                                     auto typeLit = std::make_unique<TypeLiteralExpr>();
                                     typeLit->location = var->location;
@@ -2531,7 +2580,7 @@ namespace QBC {
                             }
                             std::string upper = QBX::String::ToUpper(var->name);
                             if (KeywordFromName(upper) == TokenKind::KwExtUnsigned) {
-                                sink.Error("Incomplete type specifier in LEN", var->location);
+                                sink.Error("Incomplete type specifier '" + var->name + "' in LEN", var->location);
                                 call.type = BuiltinType::Long();
                                 return;
                             }
@@ -2697,7 +2746,7 @@ namespace QBC {
             const ParamSpec &param = symbol->params[i];
             if (!param.byVal && arg) {
                 if (!IsByRefArgumentValid(*arg, param, false)) {
-                    sink.Error("BYREF argument must be assignable expression", arg->location);
+                    sink.Error("BYREF parameter '" + param.name + "' requires an assignable argument", arg->location);
                 } else if (!param.isConst) {
                     WarnByRefTemporary(arg.get(), param, arg->location);
                 }
@@ -2736,12 +2785,12 @@ namespace QBC {
                             sink.Warning("using default value for BYREF parameter '" + param.name + "'; the default is passed by value", call.location);
                         }
                     } else {
-                        sink.Error("Missing argument for call", call.location);
+                        sink.Error("Missing argument '" + param.name + "' for call to '" + call.name + "'", call.location);
                     }
                     continue;
                 }
                 if (!param.hasDefault) {
-                    sink.Error("Missing argument for call", call.location);
+                    sink.Error("Missing argument '" + param.name + "' for call to '" + call.name + "'", call.location);
                 }
             }
 
@@ -2776,7 +2825,7 @@ namespace QBC {
                 return;
             }
             if (requireExplicitArrays) {
-                sink.Error("Array must be declared (OPTION _EXPLICITARRAY)", call.location);
+                sink.Error("Array '" + call.name + "' must be declared (OPTION _EXPLICITARRAY)", call.location);
                 call.type = BuiltinType::Single();
                 return;
             }
@@ -4040,6 +4089,37 @@ namespace QBC {
         cast->targetType = *targetType;
         cast->inner = std::move(expr);
         return cast;
+    }
+
+    inline std::string SemanticAnalyzer::ExpressionName(const Expr &expr) const {
+        if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
+            return var->name;
+        }
+        if (auto *idx = dynamic_cast<const IndexExpr *>(&expr)) {
+            if (idx->object) {
+                std::string base = ExpressionName(*idx->object);
+                if (!base.empty()) {
+                    return base + "(...)";
+                }
+            }
+            if (!idx->name.empty()) {
+                return idx->name + "(...)";
+            }
+            return "array element";
+        }
+        if (auto *member = dynamic_cast<const MemberExpr *>(&expr)) {
+            if (member->object) {
+                std::string base = ExpressionName(*member->object);
+                if (!base.empty()) {
+                    return base + "." + member->member;
+                }
+            }
+            return "." + member->member;
+        }
+        if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
+            return call->name + "(...)";
+        }
+        return {};
     }
 
 } // namespace QBC

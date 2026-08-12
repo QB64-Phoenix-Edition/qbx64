@@ -60,6 +60,16 @@ Short-term context and actionable items for the QBX64 project.
   `Builtins::IsStatementBuiltin` and `tests/compile_tests/basic/bare_builtin_call_rejected`
   (and the parenthesized `CHR$(65)` variant).
 
+- Improved semantic analyzer diagnostics to name the offending item and follow a
+  consistent style (capitalized sentence fragments, single-quoted identifiers,
+  no trailing periods, no exclamation marks). Added `SemanticAnalyzer::ExpressionName`
+  to produce short names for variables/array elements/members in diagnostics.
+  Updated messages for unknown types, missing arguments, BYREF arguments, variable/
+  array declarations, assignment/swap/input/read/GET targets, type mismatches in
+  DIM/CONST initializers, ERASE, REDIM, and LEN. Updated all affected `.err` test
+  files; `const`, `arrays`, `basic`, `explicit`, `const_param`, and `types`
+  compile-test categories pass. Documented the style guide in `AGENTS.md`.
+
 - Completed BuiltinId refactor: compiler builtin dispatch now uses integer
   BuiltinId comparisons instead of string/Keyword comparisons.
   - Added `BuiltinId` enum inside `src/compiler/token.hpp` (folded the standalone

@@ -1,1 +1,1 @@
-41_err_undefined_array.bas:8:1: error: Undefined array passed to ERASE
+41_err_undefined_array.bas:8:1: error: Undefined array 'foo(...).arrayB' passed to ERASE

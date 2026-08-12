@@ -1,1 +1,1 @@
-const_param_input_rejected.bas:2:11: error: INPUT target must be an assignable variable
+const_param_input_rejected.bas:2:11: error: INPUT target 'x%' must be an assignable variable
