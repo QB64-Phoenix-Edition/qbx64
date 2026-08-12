@@ -110,14 +110,21 @@ namespace QBX {
             ++m_index;
 
             if constexpr (std::is_same_v<T, QBX::DString>) {
-                return QBX::DString(item.data(), static_cast<int64_t>(item.size()));
+                // Quoted DATA items have their surrounding double quotes removed.
+                // Spaces inside the quotes are preserved, exactly as QB64-PE does.
+                if (item.size() >= 2 && item.front() == '"' && item.back() == '"') {
+                    return QBX::DString(item.data() + 1, static_cast<int64_t>(item.size() - 2));
+                }
+                // Unquoted items are trimmed of surrounding whitespace.
+                std::string_view trimmed = TrimItem(item);
+                return QBX::DString(trimmed.data(), static_cast<int64_t>(trimmed.size()));
             }
 
             if constexpr (std::is_arithmetic_v<T>) {
                 if (item.empty()) {
                     return T{};
                 }
-                std::string s(item);
+                std::string s(TrimItem(item));
                 try {
                     if constexpr (std::is_floating_point_v<T>) {
                         size_t pos = 0;
@@ -188,6 +195,22 @@ namespace QBX {
         }
 
       private:
+        [[nodiscard]] static bool IsDataSpace(char c) noexcept {
+            return c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '\f' || c == '\v';
+        }
+
+        [[nodiscard]] static std::string_view TrimItem(std::string_view s) noexcept {
+            std::size_t start = 0;
+            while (start < s.size() && IsDataSpace(s[start])) {
+                ++start;
+            }
+            std::size_t end = s.size();
+            while (end > start && IsDataSpace(s[end - 1])) {
+                --end;
+            }
+            return s.substr(start, end - start);
+        }
+
         static const char *m_data;
         static const size_t *m_offsets;
         static size_t m_count;

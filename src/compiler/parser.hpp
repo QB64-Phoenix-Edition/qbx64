@@ -2406,20 +2406,18 @@ namespace QBC {
         auto stmt = std::make_unique<DataStmt>();
         stmt->location = start.location;
 
-        // DATA items are raw literals: numbers, unquoted strings, or quoted strings.
-        // Concatenate raw token text for each comma-separated field so that unquoted
-        // PLAY/macro strings such as "o3e-o2b-ge-" are preserved exactly.
+        // DATA items are raw source slices: numbers, unquoted strings, or quoted strings.
+        // The flat data buffer is emitted later with an offset table, so surrounding
+        // whitespace and comma separators are not stored. Spaces inside quoted strings
+        // and within unquoted strings are preserved exactly as QB64-PE does.
         while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
-            std::string itemText;
+            std::size_t itemStart = Peek().location.offset;
+            std::size_t itemEnd = itemStart;
             while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Comma)) {
                 Token t = Advance();
-                // String-literal token text is already the unquoted content.
-                itemText += t.text;
+                itemEnd = t.location.offset + t.location.length;
             }
-            auto lit = std::make_unique<StringLiteralExpr>();
-            lit->location = start.location;
-            lit->value = std::move(itemText);
-            stmt->items.push_back(std::move(lit));
+            stmt->items.emplace_back(lexer.SourceSlice(itemStart, itemEnd - itemStart));
             if (!Match(TokenKind::Comma)) {
                 break;
             }

@@ -763,7 +763,10 @@ namespace QBC {
     // ── DATA / READ / RESTORE ─────────────────────────────────────────────────────
 
     struct DataStmt final : Stmt {
-        std::vector<ExprPtr> items;
+        // Each DATA item as it appears in the source, including surrounding quotes
+        // for string literals. This keeps spaces inside quoted strings and lets
+        // unquoted strings contain spaces, exactly as QB64-PE's data buffer does.
+        std::vector<std::string> items;
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "Data";

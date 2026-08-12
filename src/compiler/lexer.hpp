@@ -49,6 +49,9 @@ namespace QBC {
         // Current source position (useful for parser error recovery).
         [[nodiscard]] SourceLocation CurrentLocation() const;
 
+        // Returns a view into the original source buffer.
+        [[nodiscard]] std::string_view SourceSlice(std::size_t offset, std::size_t length) const;
+
       private:
         std::string_view source;
         std::string filename;
@@ -323,16 +326,19 @@ namespace QBC {
         while (!IsAtEnd()) {
             char c = AdvanceChar();
             if (c == '"') {
+                start.length = pos - start.offset;
                 Token t(TokenKind::StringLiteral, text, start);
                 return t;
             }
             if (c == '\r' || c == '\n') {
+                start.length = pos - start.offset;
                 sink.Error("unterminated string literal", start);
                 return Token(TokenKind::StringLiteral, text, start);
             }
             text.push_back(c);
         }
 
+        start.length = pos - start.offset;
         sink.Error("unterminated string literal", start);
         return Token(TokenKind::StringLiteral, text, start);
     }
@@ -444,6 +450,7 @@ namespace QBC {
             t.numericValue = 0.0L;
         }
 
+        t.location.length = pos - start.offset;
         return t;
     }
 
@@ -465,6 +472,7 @@ namespace QBC {
         if (kind == TokenKind::KwRem) {
             SkipWhitespaceAndContinuation();
             SkipLineComment();
+            start.length = pos - start.offset;
             return Token(TokenKind::Newline, "\n", start);
         }
 
@@ -511,12 +519,14 @@ namespace QBC {
             }
 
             if (hasSuffix) {
+                start.length = pos - start.offset;
                 Token token(TokenKind::FunctionIdent, std::move(withSuffix), start);
                 token.builtinId = classifyBuiltin(token.text);
                 return token;
             }
         }
 
+        start.length = pos - start.offset;
         Token token(kind == TokenKind::Identifier ? TokenKind::Identifier : kind, std::move(text), start);
         token.builtinId = classifyBuiltin(token.text);
         return token;
@@ -526,95 +536,107 @@ namespace QBC {
         SourceLocation start = MakeLoc();
         char c = AdvanceChar();
 
+        auto makeToken = [&](TokenKind kind, std::string text) {
+            start.length = pos - start.offset;
+            return Token(kind, std::move(text), start);
+        };
+
         switch (c) {
         case ':':
-            return Token(TokenKind::Colon, ":", start);
+            return makeToken(TokenKind::Colon, ":");
         case '#':
-            return Token(TokenKind::Hash, "#", start);
+            return makeToken(TokenKind::Hash, "#");
         case '(':
-            return Token(TokenKind::LParen, "(", start);
+            return makeToken(TokenKind::LParen, "(");
         case ')':
-            return Token(TokenKind::RParen, ")", start);
+            return makeToken(TokenKind::RParen, ")");
         case '*':
-            return Token(TokenKind::Star, "*", start);
+            return makeToken(TokenKind::Star, "*");
         case '+':
-            return Token(TokenKind::Plus, "+", start);
+            return makeToken(TokenKind::Plus, "+");
         case ',':
-            return Token(TokenKind::Comma, ",", start);
+            return makeToken(TokenKind::Comma, ",");
         case '-':
-            return Token(TokenKind::Minus, "-", start);
+            return makeToken(TokenKind::Minus, "-");
         case '.':
-            return Token(TokenKind::Dot, ".", start);
+            return makeToken(TokenKind::Dot, ".");
         case '/':
-            return Token(TokenKind::Slash, "/", start);
+            return makeToken(TokenKind::Slash, "/");
         case '?':
             // GW-BASIC/QB shorthand: ? expr == PRINT expr
-            return Token(TokenKind::KwPrint, "?", start);
+            return makeToken(TokenKind::KwPrint, "?");
         case ';':
-            return Token(TokenKind::Semicolon, ";", start);
+            return makeToken(TokenKind::Semicolon, ";");
         case '=':
             if (!IsAtEnd() && PeekChar() == '<') {
                 AdvanceChar();
                 // Legacy '=<' (same as '<=')
-                return Token(TokenKind::LtEq, "=<", start);
+                return makeToken(TokenKind::LtEq, "=<");
             }
             if (!IsAtEnd() && PeekChar() == '>') {
                 AdvanceChar();
                 // Legacy '=>' (same as '>=')
-                return Token(TokenKind::GtEq, "=>", start);
+                return makeToken(TokenKind::GtEq, "=>");
             }
-            return Token(TokenKind::Eq, "=", start);
+            return makeToken(TokenKind::Eq, "=");
         case '\\':
-            return Token(TokenKind::Backslash, "\\", start);
+            return makeToken(TokenKind::Backslash, "\\");
         case '^':
-            return Token(TokenKind::Caret, "^", start);
+            return makeToken(TokenKind::Caret, "^");
         case '~':
-            return Token(TokenKind::Tilde, "~", start);
+            return makeToken(TokenKind::Tilde, "~");
         case '@':
-            return Token(TokenKind::At, "@", start);
+            return makeToken(TokenKind::At, "@");
         case '&':
-            return Token(TokenKind::Ampersand, "&", start);
+            return makeToken(TokenKind::Ampersand, "&");
         case '!':
-            return Token(TokenKind::Bang, "!", start);
+            return makeToken(TokenKind::Bang, "!");
         case '%':
-            return Token(TokenKind::Percent, "%", start);
+            return makeToken(TokenKind::Percent, "%");
         case '<':
             if (!IsAtEnd() && PeekChar() == '=') {
                 AdvanceChar();
-                return Token(TokenKind::LtEq, "<=", start);
+                return makeToken(TokenKind::LtEq, "<=");
             }
             if (!IsAtEnd() && PeekChar() == '>') {
                 AdvanceChar();
-                return Token(TokenKind::NotEq, "<>", start);
+                return makeToken(TokenKind::NotEq, "<>");
             }
             if (!IsAtEnd() && PeekChar() == '<') {
                 AdvanceChar();
-                return Token(TokenKind::Shl, "<<", start);
+                return makeToken(TokenKind::Shl, "<<");
             }
-            return Token(TokenKind::Lt, "<", start);
+            return makeToken(TokenKind::Lt, "<");
         case '>':
             if (!IsAtEnd() && PeekChar() == '=') {
                 AdvanceChar();
-                return Token(TokenKind::GtEq, ">=", start);
+                return makeToken(TokenKind::GtEq, ">=");
             }
             if (!IsAtEnd() && PeekChar() == '<') {
                 AdvanceChar();
                 // Legacy '>< ' (same as '<>')
-                return Token(TokenKind::NotEq, "><", start);
+                return makeToken(TokenKind::NotEq, "><");
             }
             if (!IsAtEnd() && PeekChar() == '>') {
                 AdvanceChar();
-                return Token(TokenKind::Shr, ">>", start);
+                return makeToken(TokenKind::Shr, ">>");
             }
-            return Token(TokenKind::Gt, ">", start);
+            return makeToken(TokenKind::Gt, ">");
         default:
             sink.Error("unexpected character", start);
-            return Token(TokenKind::Identifier, std::string(1, c), start);
+            return makeToken(TokenKind::Identifier, std::string(1, c));
         }
     }
 
     inline SourceLocation Lexer::MakeLoc() const {
-        return SourceLocation(filename, line, col);
+        return SourceLocation(filename, line, col, pos);
+    }
+
+    inline std::string_view Lexer::SourceSlice(std::size_t offset, std::size_t length) const {
+        if (offset >= source.size()) {
+            return {};
+        }
+        return source.substr(offset, length);
     }
 
     // Keyword table and helpers moved to keywords.hpp.

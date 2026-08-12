@@ -2737,13 +2737,7 @@ namespace QBC {
                 dataLabelOffsets[label->label] = dataItems.size();
             } else if (auto *data = dynamic_cast<const DataStmt *>(&s)) {
                 for (const auto &item : data->items) {
-                    if (auto *lit = dynamic_cast<const StringLiteralExpr *>(item.get())) {
-                        dataItems.push_back(lit->value);
-                    } else {
-                        // DATA parser emits only string literals, so this should
-                        // not happen. Leave an empty placeholder to keep indices.
-                        dataItems.emplace_back();
-                    }
+                    dataItems.push_back(item);
                 }
             } else if (auto *block = dynamic_cast<const BlockStmt *>(&s)) {
                 for (const StmtPtr &child : block->body) {
@@ -3123,9 +3117,8 @@ namespace QBC {
         }
 
         if (auto *dataStmt = dynamic_cast<const DataStmt *>(&stmt)) {
-            for (const auto &item : dataStmt->items) {
-                collectExpr(item);
-            }
+            // DATA items are raw source strings with no expressions to collect.
+            (void)dataStmt;
             return;
         }
 
