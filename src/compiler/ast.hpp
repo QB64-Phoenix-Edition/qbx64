@@ -302,7 +302,9 @@ namespace QBC {
         std::shared_ptr<TypeRef> resolvedType; // Semantic-resolved scalar or array type for code generation.
         std::optional<ExprPtr> initializer;    // DIM x = expr (non-array only)
         bool isShared = false;
-        bool isStatic = false;
+        bool isStatic = false;          // STATIC storage-class keyword (static lifetime)
+        bool forceFixedArray = false;   // _STATIC array modifier (fixed-size array)
+        bool forceDynamicArray = false; // _DYNAMIC array modifier (resizable array)
 
         // For REDIM obj(indices).member(dims): the full member-access object expression.
         // When set, 'name' is the member field name and 'dimensions' are the new bounds.
@@ -650,9 +652,11 @@ namespace QBC {
             int64_t lower = 0;
             int64_t upper = 0;
             bool lowerExplicit = false; // true when "lower TO upper" form was written
+            bool unspecified = false;   // true for TYPE field declared as a() with empty parens
         };
 
         std::vector<DimensionSpec> dimensions;
+        bool isStatic = false;  // _STATIC array field (fixed-size)
         bool isDynamic = false; // _DYNAMIC array field (resizable at runtime)
 
         [[nodiscard]] bool IsArray() const {

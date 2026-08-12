@@ -418,15 +418,30 @@ namespace QBC {
                     if (!field.dimensions.empty()) {
                         std::vector<TypeRef::Dimension> dims;
                         dims.reserve(field.dimensions.size());
+                        bool hasUnspecified = false;
+                        bool allBoundsKnown = true;
                         for (const TypeField::DimensionSpec &dim : field.dimensions) {
                             int64_t lower = dim.lowerExplicit ? dim.lower : static_cast<int64_t>(hoistOptionBase);
                             int64_t upper = dim.upper;
-                            if (upper < lower) {
+                            if (dim.unspecified) {
+                                hasUnspecified = true;
+                                allBoundsKnown = false;
+                                upper = static_cast<int64_t>(hoistOptionBase) - 1LL;
+                            } else if (upper < lower) {
                                 sink.Error("TYPE array upper bound must be >= lower bound", typeDef->location);
                             }
                             dims.push_back(TypeRef::Dimension{lower, upper});
                         }
-                        userField.type = types.MakeArray(baseType, std::move(dims), field.isDynamic);
+                        if (field.isStatic && field.isDynamic) {
+                            sink.Error("TYPE array field cannot be both _STATIC and _DYNAMIC", typeDef->location);
+                        }
+                        if (field.isStatic && hasUnspecified) {
+                            sink.Error("_STATIC TYPE array fields must specify explicit bounds", typeDef->location);
+                        }
+                        const bool defaultDynamic = ArraysDynamicAt(typeDef->location);
+                        const bool wantsStatic = field.isStatic || (!field.isDynamic && !hasUnspecified && allBoundsKnown && !defaultDynamic);
+                        const bool isDynamic = field.isDynamic || hasUnspecified || (!wantsStatic && defaultDynamic);
+                        userField.type = types.MakeArray(baseType, std::move(dims), isDynamic);
                     } else {
                         userField.type = baseType;
                     }
@@ -864,11 +879,18 @@ namespace QBC {
                     allBoundsKnown = allBoundsKnown && lowerKnown && upperKnown;
                     dims.push_back(TypeRef::Dimension{lower, upper});
                 }
-                const bool originalWouldBeStatic =
-                    !dim.isRedim && (decl.isStatic || (!hasUnspecifiedBounds && allBoundsKnown && !ArraysDynamicAt(dim.location)));
-                const bool forceDynamic = !originalWouldBeStatic && redimTargets.find(QBX::String::ToUpper(decl.name)) != redimTargets.end();
+                if (decl.forceFixedArray && decl.forceDynamicArray) {
+                    sink.Error("Array cannot be both _STATIC and _DYNAMIC", dim.location);
+                }
+                if (decl.forceFixedArray && hasUnspecifiedBounds) {
+                    sink.Error("_STATIC arrays must specify explicit bounds", dim.location);
+                }
+                const bool defaultDynamic = ArraysDynamicAt(dim.location);
+                const bool wantsStatic =
+                    decl.isStatic || decl.forceFixedArray || (!decl.forceDynamicArray && !hasUnspecifiedBounds && allBoundsKnown && !defaultDynamic);
+                const bool forceDynamic = !wantsStatic && redimTargets.find(QBX::String::ToUpper(decl.name)) != redimTargets.end();
                 const bool arrayDynamic =
-                    forceDynamic || dim.isRedim || hasUnspecifiedBounds || !allBoundsKnown || (!decl.isStatic && ArraysDynamicAt(dim.location));
+                    decl.forceDynamicArray || forceDynamic || dim.isRedim || hasUnspecifiedBounds || !allBoundsKnown || (!wantsStatic && defaultDynamic);
                 type = types.MakeArray(type, std::move(dims), arrayDynamic);
             }
             decl.resolvedType = type;
@@ -1838,6 +1860,9 @@ namespace QBC {
                 if (!dim.lowerExplicit) {
                     dim.lower = optionBase;
                 }
+                if (dim.unspecified) {
+                    dim.upper = static_cast<int64_t>(optionBase) - 1LL;
+                }
             }
         }
     }
@@ -2210,7 +2235,15 @@ namespace QBC {
                     }
                     dims.push_back(TypeRef::Dimension{lower, upper});
                 }
-                const bool arrayDynamic = hasUnspecified || ArraysDynamicAt(shared.location);
+                if (decl.forceFixedArray && decl.forceDynamicArray) {
+                    sink.Error("Array cannot be both _STATIC and _DYNAMIC", shared.location);
+                }
+                if (decl.forceFixedArray && hasUnspecified) {
+                    sink.Error("_STATIC arrays must specify explicit bounds", shared.location);
+                }
+                const bool defaultDynamic = ArraysDynamicAt(shared.location);
+                const bool wantsStatic = decl.forceFixedArray || (!decl.forceDynamicArray && !hasUnspecified && !defaultDynamic);
+                const bool arrayDynamic = decl.forceDynamicArray || hasUnspecified || (!wantsStatic && defaultDynamic);
                 type = types.MakeArray(type, std::move(dims), arrayDynamic);
             }
 

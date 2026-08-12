@@ -655,6 +655,15 @@ namespace QBC {
             }
         }
 
+        // Optional _STATIC / _DYNAMIC array modifier (QB64-PE array field style).
+        if (!isRedim) {
+            if (Match(TokenKind::KwExtDynamic)) {
+                decl.forceDynamicArray = true;
+            } else if (Match(TokenKind::KwExtStatic)) {
+                decl.forceFixedArray = true;
+            }
+        }
+
         std::optional<TypeRef> asType = ParseOptionalAs();
         if (asType.has_value()) {
             decl.type = asType.value();
@@ -1442,12 +1451,18 @@ namespace QBC {
         bool staticLib = false;
         bool dynamicLib = false;
         bool customTypeLib = false;
-        auto isDynamicIdent = [&]() -> bool { return IsNameToken(Peek()) && QBX::String::ToUpper(Peek().text) == "DYNAMIC"; };
-        if (Check(TokenKind::KwStatic) || isDynamicIdent() || Check(TokenKind::KwCustomType) || Check(TokenKind::KwLibrary)) {
+        auto isDynamicKeyword = [&]() -> bool {
+            return (IsNameToken(Peek()) && QBX::String::ToUpper(Peek().text) == "DYNAMIC") || Check(TokenKind::KwExtDynamic);
+        };
+        if (Check(TokenKind::KwStatic) || isDynamicKeyword() || Check(TokenKind::KwCustomType) || Check(TokenKind::KwLibrary)) {
             if (Match(TokenKind::KwStatic)) {
                 staticLib = true;
-            } else if (isDynamicIdent()) {
-                Advance();
+            } else if (isDynamicKeyword()) {
+                if (Check(TokenKind::KwExtDynamic)) {
+                    Advance();
+                } else {
+                    Advance();
+                }
                 dynamicLib = true;
             } else if (Match(TokenKind::KwCustomType)) {
                 dynamicLib = true;
@@ -1557,24 +1572,30 @@ namespace QBC {
 
         auto parseFieldDims = [this, &extractIntConst](TypeField &fld) {
             if (Match(TokenKind::LParen)) {
-                do {
+                if (Check(TokenKind::RParen)) {
                     TypeField::DimensionSpec dim{};
-                    ExprPtr firstExpr = ParseExpr();
-                    int64_t firstVal = extractIntConst(firstExpr, "TYPE array bounds must be integer literals");
-
-                    if (Match(TokenKind::KwTo)) {
-                        dim.lower = firstVal;
-                        dim.lowerExplicit = true;
-                        ExprPtr upperExpr = ParseExpr();
-                        dim.upper = extractIntConst(upperExpr, "TYPE array upper bound must be integer literal");
-                    } else {
-                        dim.lower = 0;
-                        dim.lowerExplicit = false;
-                        dim.upper = firstVal;
-                    }
-
+                    dim.unspecified = true;
                     fld.dimensions.push_back(dim);
-                } while (Match(TokenKind::Comma));
+                } else {
+                    do {
+                        TypeField::DimensionSpec dim{};
+                        ExprPtr firstExpr = ParseExpr();
+                        int64_t firstVal = extractIntConst(firstExpr, "TYPE array bounds must be integer literals");
+
+                        if (Match(TokenKind::KwTo)) {
+                            dim.lower = firstVal;
+                            dim.lowerExplicit = true;
+                            ExprPtr upperExpr = ParseExpr();
+                            dim.upper = extractIntConst(upperExpr, "TYPE array upper bound must be integer literal");
+                        } else {
+                            dim.lower = 0;
+                            dim.lowerExplicit = false;
+                            dim.upper = firstVal;
+                        }
+
+                        fld.dimensions.push_back(dim);
+                    } while (Match(TokenKind::Comma));
+                }
                 Expect(TokenKind::RParen, "expected ')' in TYPE field array declarator");
             }
         };
@@ -1583,7 +1604,7 @@ namespace QBC {
             if (Match(TokenKind::KwExtDynamic)) {
                 fld.isDynamic = true;
             } else if (Match(TokenKind::KwExtStatic)) {
-                fld.isDynamic = false;
+                fld.isStatic = true;
             }
         };
 

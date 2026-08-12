@@ -12,9 +12,16 @@ Short-term context and actionable items for the QBX64 project.
   bound queries (`LowerBound`/`Size`) and `std::span` parameter fallbacks.
   Added `_DYNAMIC` and `_STATIC` TYPE field qualifiers so user-defined types can
   contain resizable `QBX::DArray` fields; emitted default member initializers for
-  their declared bounds. All `arrays` compile tests pass, and the QB64-PE
-  dynamic-field reference tests (`t203`, `t231`, `t244`, `t245`, `t272`,
-  `type_member_arrays_as_parameters`) now compile and run.
+  their declared bounds.
+- Implemented `$DYNAMIC`/`$STATIC` default array mode and per-declaration
+  `_DYNAMIC`/`_STATIC` array modifiers (e.g. `DIM arr(0 TO 9) _DYNAMIC AS LONG`,
+  `DIM arr() AS LONG`, `TYPE T: a() _DYNAMIC AS LONG: END TYPE`). Empty parens
+  create a resizable array; `_STATIC` with empty parens is rejected. UDT array
+  fields respect `$DYNAMIC`/`$STATIC` and the modifiers. `_DYNAMIC` is also
+  accepted as a keyword alias for `DYNAMIC` in `DECLARE _DYNAMIC LIBRARY`. These
+  features are not gated behind `$UNSTABLE`; `$UNSTABLE:TYPEFIELDS` is accepted
+  silently. Removed completed `_DYNAMIC (type field)`, `_STATIC (type field)`,
+  `_PRESERVE`, `_RETAIN`, `ERASE`, and `REDIM` entries from `TODO.txt`.
 
 - Lowered `DECLARE LIBRARY` string parameters to C/C++ `char*` for pure
   interop. `QBX::DString` and `QBX::FString` now expose non-const `Data()`
