@@ -1,0 +1,1 @@
+let_false_readonly.bas:2:1: error: preprocessor symbol 'FALSE' is read-only

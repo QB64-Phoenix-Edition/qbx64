@@ -156,6 +156,7 @@ namespace QBC {
 
         DiagnosticSink &sink;
         std::unordered_map<std::string, PreprocValue> defines;
+        std::unordered_set<std::string> reservedDefines;
         std::unordered_set<std::string> includeOnceFiles;
         std::vector<std::string> includeStack;
         std::vector<IfFrame> ifStack;
@@ -163,6 +164,7 @@ namespace QBC {
 
         void ResetDefines() {
             defines.clear();
+            reservedDefines.clear();
             ifStack.clear();
             includeOnceFiles.clear();
             includeStack.clear();
@@ -204,6 +206,27 @@ namespace QBC {
             SetDefine("_EXPLICIT_", 0);
             SetDefine("_EXPLICITARRAY_", 0);
             SetDefine("_ALIGN_", 0);
+
+            // Reserved preprocessor constants. These are never placed in the
+            // defines map as user-visible values, but their names cannot be
+            // reassigned via $LET.
+            ReserveDefineName(Keyword::K_TRUE);
+            ReserveDefineName(Keyword::K_FALSE);
+
+            // Reserve all OS flags (including non-host ones) and all internal
+            // state names that may be set later by metacommands.
+            ReserveDefineName("WIN");
+            ReserveDefineName("WINDOWS");
+            ReserveDefineName("MACOSX");
+            ReserveDefineName("MAC");
+            ReserveDefineName("MACOS");
+            ReserveDefineName("LINUX");
+            ReserveDefineName("LNX");
+            ReserveDefineName("_ARM_");
+            ReserveDefineName("_ERRORLOCATION_");
+            ReserveDefineName("_SCREENHIDE_");
+            ReserveDefineName("_RESIZE_");
+            ReserveDefineName("_RESIZE_MODE_");
         }
 
         [[nodiscard]] bool CurrentBranchActive() const {
@@ -752,15 +775,29 @@ namespace QBC {
         }
 
         void SetDefine(std::string name, int32_t value) {
-            defines[QBX::String::ToUpper(QBX::String::TrimCopy(name))] = PreprocValue{value};
+            const std::string upper = QBX::String::ToUpper(QBX::String::TrimCopy(name));
+            defines[upper] = PreprocValue{value};
+            reservedDefines.insert(upper);
         }
 
         void SetDefine(std::string name, const PreprocValue &value) {
-            defines[QBX::String::ToUpper(QBX::String::TrimCopy(name))] = value;
+            const std::string upper = QBX::String::ToUpper(QBX::String::TrimCopy(name));
+            defines[upper] = value;
+            reservedDefines.insert(upper);
         }
 
         void SetDefine(std::string name, const std::string &value) {
-            defines[QBX::String::ToUpper(QBX::String::TrimCopy(name))] = PreprocValue{value};
+            const std::string upper = QBX::String::ToUpper(QBX::String::TrimCopy(name));
+            defines[upper] = PreprocValue{value};
+            reservedDefines.insert(upper);
+        }
+
+        void ReserveDefineName(std::string_view name) {
+            reservedDefines.insert(QBX::String::ToUpper(QBX::String::TrimCopy(name)));
+        }
+
+        [[nodiscard]] bool IsReservedDefineName(const std::string &name) const {
+            return reservedDefines.find(name) != reservedDefines.end();
         }
 
         void SetConsoleMode(int32_t mode) {
@@ -770,7 +807,7 @@ namespace QBC {
                 current = it->second.AsInt();
             }
             if (mode > current) {
-                defines["_CONSOLE_"] = PreprocValue{mode};
+                SetDefine("_CONSOLE_", mode);
             }
         }
 
@@ -935,7 +972,11 @@ namespace QBC {
                 if (sink.HasErrors()) {
                     return;
                 }
-                SetDefine(name, value);
+                if (IsReservedDefineName(name)) {
+                    errAt("preprocessor symbol '" + name + "' is read-only");
+                    return;
+                }
+                defines[name] = value;
                 return;
             }
 

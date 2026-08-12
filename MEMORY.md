@@ -18,6 +18,14 @@ Short-term context and actionable items for the QBX64 project.
   C++ code. A bare `TIMER`, `RND`, `DATE$`, etc. remains valid because they are
   marked as zero-argument variable-like builtins.
 
+- Made predefined preprocessor symbols read-only. `$LET` can only modify
+  user-defined preprocessor variables; attempting to override `TRUE`, `FALSE`,
+  `LINUX`, `WIN`, `_CONSOLE_`, `_RESIZE_`, or any other compiler-managed
+  preprocessor symbol now reports `preprocessor symbol 'X' is read-only`.
+  `TRUE` and `FALSE` remain available as constants in `$IF`/`$LET` expressions.
+  Added tests in `tests/compile_tests/preprocessor/let_*_readonly` and
+  `let_user_reassign`.
+
 - Completed BuiltinId refactor: compiler builtin dispatch now uses integer
   BuiltinId comparisons instead of string/Keyword comparisons.
   - Added `BuiltinId` enum inside `src/compiler/token.hpp` (folded the standalone

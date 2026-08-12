@@ -1,0 +1,1 @@
+let_linux_readonly.bas:2:1: error: preprocessor symbol 'LINUX' is read-only
