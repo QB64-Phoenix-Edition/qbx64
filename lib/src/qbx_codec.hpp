@@ -4,6 +4,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string_view>
 
 namespace QBX {
@@ -11,8 +12,8 @@ namespace QBX {
 
         DString Base64Encode(std::string_view input);
         DString Base64Decode(std::string_view input);
-        DString Deflate(std::string_view input, int32_t level, int32_t hasLevelArg);
-        DString Inflate(std::string_view input, int32_t originalSize, int32_t hasOriginalSizeArg);
+        DString Deflate(std::string_view input, std::optional<int32_t> level = std::nullopt);
+        DString Inflate(std::string_view input);
 
         uint32_t Adler32(std::string_view input);
         uint32_t Crc32(std::string_view input);

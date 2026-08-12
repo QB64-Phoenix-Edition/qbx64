@@ -920,6 +920,7 @@ namespace QBC {
         Rgba,
         Rgba32,
         Right,
+        Randomize,
         Rnd,
         Rol,
         Ror,

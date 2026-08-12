@@ -42,9 +42,7 @@ namespace {
 namespace QBX {
     namespace Codec {
 
-        DString Deflate(std::string_view input, int32_t level, int32_t hasLevelArg) {
-            (void)hasLevelArg; // Raylib's CompressData does not expose level control.
-
+        DString Deflate(std::string_view input, std::optional<int32_t> level) {
             if (input.empty()) {
                 return DString();
             }
@@ -71,12 +69,12 @@ namespace QBX {
             // Wrap the raw DEFLATE stream in a zlib (RFC 1950) envelope.
             // CMF=0x78 (CM=8, CINFO=7).  FLG depends on the requested level hint.
             uint8_t flg = 0x9C; // FLEVEL=2 (default)
-            if (hasLevelArg) {
-                if (level <= 0) {
+            if (level.has_value()) {
+                if (*level <= 0) {
                     flg = 0x01; // FLEVEL=0
-                } else if (level <= 3) {
+                } else if (*level <= 3) {
                     flg = 0x5E; // FLEVEL=1
-                } else if (level <= 6) {
+                } else if (*level <= 6) {
                     flg = 0x9C; // FLEVEL=2
                 } else {
                     flg = 0xDA; // FLEVEL=3

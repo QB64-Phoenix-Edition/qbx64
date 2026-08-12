@@ -10,6 +10,7 @@
 #include <iostream>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <type_traits>
@@ -224,6 +225,7 @@ namespace QBX {
 } // namespace QBX
 
 #include "qbx_array.hpp"
+#include "qbx_audio.hpp"
 #include "qbx_clock.hpp"
 #include "qbx_codec.hpp"
 #include "qbx_console.hpp"
@@ -235,7 +237,6 @@ namespace QBX {
 #include "qbx_input_state.hpp"
 #include "qbx_math.hpp"
 #include "qbx_memory.hpp"
-#include "qbx_audio.hpp"
 #include "qbx_shell.hpp"
 #include "qbx_string.hpp"
 #include "qbx_system.hpp"

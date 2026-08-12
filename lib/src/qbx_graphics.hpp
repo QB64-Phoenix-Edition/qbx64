@@ -5,6 +5,7 @@
 #include <atomic>
 #include <cstdint>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -16,8 +17,8 @@ namespace QBX {
     class Graphics {
       public:
         // Core Graphics
-        static void Screen(int32_t mode);
-        static void Screen(int32_t mode, int32_t activePage, int32_t visualPage, int32_t passed);
+        static void Screen(std::optional<int32_t> mode = std::nullopt, std::optional<int32_t> activePage = std::nullopt,
+                           std::optional<int32_t> visualPage = std::nullopt);
         static int64_t NewImage(int64_t w, int64_t h, int32_t bpp = 32);
         static void FreeImage(int64_t handle);
         static void Dest(int64_t handle);
@@ -35,12 +36,13 @@ namespace QBX {
         static void Cls(uint32_t color = 0, int32_t method = 0);
         static uint32_t BackgroundColor(int64_t handle = -1);
         static uint32_t ForegroundColor(int64_t handle = -1);
-        static void PSet(float x, float y, uint32_t color, int32_t flags = 0);
-        static void Line(float x1, float y1, float x2, float y2, uint32_t color, int32_t style = 0, uint32_t pattern = 0, int32_t flags = 0);
-        static void Circle(double x, double y, double r, uint32_t color, double start = 0, double end = 6.283185307179586, double aspect = 1.0,
-                           int32_t flags = 0);
-        static void Paint(float x, float y, uint32_t fillColor, uint32_t borderColor);
-        static void Paint(float x, float y, const DString &tile, uint32_t borderColor);
+        static void PSet(float x, float y, std::optional<uint32_t> color = std::nullopt, bool isPreset = false);
+        static void Line(float x1, float y1, float x2, float y2, std::optional<uint32_t> color = std::nullopt, int32_t style = 0, uint32_t pattern = 0,
+                         int32_t flags = 0);
+        static void Circle(double x, double y, double r, std::optional<uint32_t> color = std::nullopt, std::optional<double> start = std::nullopt,
+                           std::optional<double> end = std::nullopt, std::optional<double> aspect = std::nullopt, int32_t flags = 0);
+        static void Paint(float x, float y, std::optional<uint32_t> fillColor = std::nullopt, std::optional<uint32_t> borderColor = std::nullopt);
+        static void Paint(float x, float y, const DString &tile, std::optional<uint32_t> borderColor = std::nullopt);
         static void PrintText(const char *text, int64_t x, int64_t y, uint32_t color = 0xFFFFFFFF);
         static void Present();
         static bool AutoDisplay();

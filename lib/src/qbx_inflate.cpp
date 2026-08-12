@@ -40,9 +40,7 @@ namespace {
 namespace QBX {
     namespace Codec {
 
-        DString Inflate(std::string_view input, int32_t originalSize, int32_t hasOriginalSizeArg) {
-            (void)originalSize;
-            (void)hasOriginalSizeArg; // Raylib's DecompressData does not accept an output-size hint.
+        DString Inflate(std::string_view input) {
 
             if (input.empty()) {
                 return DString();

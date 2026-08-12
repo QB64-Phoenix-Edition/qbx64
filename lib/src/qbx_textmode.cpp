@@ -126,18 +126,6 @@ namespace QBX {
 
     } // namespace GraphicsInternal
 
-    void Graphics::Screen(int32_t mode) {
-        if (Console::IsConsoleOnly()) {
-            if (mode == 0) {
-                return;
-            }
-            Error::Raise();
-            return;
-        }
-
-        Screen(mode, 0, 0, 1);
-    }
-
     void Graphics::Width(int64_t cols, int64_t rows) {
         if (cols < 1 || rows < 1) {
             return;

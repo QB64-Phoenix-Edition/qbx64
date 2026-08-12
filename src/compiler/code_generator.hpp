@@ -188,7 +188,6 @@ namespace QBC {
         void GenResume(const ResumeStmt &res);
         void GenError(const ErrorStmt &err);
         void GenAssert(const AssertStmt &assertStmt);
-        void GenRandomize(const RandomizeStmt &rand);
 
         // ── Expression code gen ───────────────────────────────────────────────────
         // Returns the generated C++ expression as a string.
@@ -3094,13 +3093,6 @@ namespace QBC {
             return;
         }
 
-        if (auto *randStmt = dynamic_cast<const RandomizeStmt *>(&stmt)) {
-            if (randStmt->seed.has_value()) {
-                collectExpr(randStmt->seed.value());
-            }
-            return;
-        }
-
         if (auto *dim = dynamic_cast<const DimStmt *>(&stmt)) {
             for (const auto &decl : dim->decls) {
                 collectDimDecl(decl);
@@ -3827,6 +3819,15 @@ namespace QBC {
             return;
         }
 
+        if (call.builtinId == BuiltinId::Randomize) {
+            if (call.args.empty()) {
+                EmitLine("QBX::Math::Randomize();");
+            } else {
+                EmitLine("QBX::Math::Randomize(static_cast<double>(" + GenExpr(*call.args[0]) + "));");
+            }
+            return;
+        }
+
         if (call.builtinId == BuiltinId::Dest) {
             if (!call.args.empty()) {
                 EmitLine("QBX::Graphics::Dest(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "));");
@@ -3846,12 +3847,16 @@ namespace QBC {
             return;
         }
         if (call.builtinId == BuiltinId::Screen) {
-            std::string mode = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "0";
-            std::string active = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "0";
-            std::string visual = (call.args.size() > 3 && call.args[3]) ? GenExpr(*call.args[3]) : "0";
-            std::string passed = std::to_string(call.passedMask);
-            EmitLine("QBX::Graphics::Screen(static_cast<int32_t>(" + mode + "), static_cast<int32_t>(" + active + "), static_cast<int32_t>(" + visual +
-                     "), static_cast<int32_t>(" + passed + "));");
+            auto screenOpt = [&](std::size_t idx) -> std::string {
+                if (call.args.size() > idx && call.args[idx]) {
+                    return "std::optional<int32_t>(static_cast<int32_t>(" + GenExpr(*call.args[idx]) + "))";
+                }
+                return "std::nullopt";
+            };
+            std::string mode = screenOpt(0);
+            std::string active = screenOpt(2);
+            std::string visual = screenOpt(3);
+            EmitLine("QBX::Graphics::Screen(" + mode + ", " + active + ", " + visual + ");");
             return;
         }
         if (call.kind == TokenKind::KwPcopy && call.args.size() >= 2) {
@@ -4253,7 +4258,7 @@ namespace QBC {
         std::string y1 = line.startOmitted ? "QBX::Graphics::GetCursorY()" : GenCoordinate(line.start, false);
         std::string x2 = GenCoordinate(line.end, true);
         std::string y2 = GenCoordinate(line.end, false);
-        std::string color = line.color ? ("static_cast<uint32_t>(" + GenExpr(*line.color) + ")") : "0xFFFFFFFF";
+        std::string color = line.color ? ("std::optional<uint32_t>(static_cast<uint32_t>(" + GenExpr(*line.color) + "))") : "std::nullopt";
         int32_t flags = 0;
         if (line.style == LineStmt::Style::Box) {
             flags = 1;
@@ -4270,22 +4275,22 @@ namespace QBC {
         std::string x = GenCoordinate(circle.center, true);
         std::string y = GenCoordinate(circle.center, false);
         std::string r = circle.radius ? ("static_cast<double>(" + GenExpr(*circle.radius) + ")") : "0.0";
-        std::string color = circle.color ? ("static_cast<uint32_t>(" + GenExpr(*circle.color) + ")") : "0xFFFFFFFF";
-        std::string start = circle.startAngle ? GenExpr(*circle.startAngle) : "0.0";
-        std::string end = circle.endAngle ? GenExpr(*circle.endAngle) : "6.283185307179586";
-        std::string aspect = circle.aspect ? GenExpr(*circle.aspect) : "1.0";
+        std::string color = circle.color ? ("std::optional<uint32_t>(static_cast<uint32_t>(" + GenExpr(*circle.color) + "))") : "std::nullopt";
+        std::string start = circle.startAngle ? ("std::optional<double>(" + GenExpr(*circle.startAngle) + ")") : "std::nullopt";
+        std::string end = circle.endAngle ? ("std::optional<double>(" + GenExpr(*circle.endAngle) + ")") : "std::nullopt";
+        std::string aspect = circle.aspect ? ("std::optional<double>(" + GenExpr(*circle.aspect) + ")") : "std::nullopt";
         EmitLine("QBX::Graphics::Circle(" + x + ", " + y + ", " + r + ", " + color + ", " + start + ", " + end + ", " + aspect + ", 0);");
     }
 
     inline void CodeGenerator::GenPaint(const PaintStmt &paint) {
         std::string x = GenCoordinate(paint.center, true);
         std::string y = GenCoordinate(paint.center, false);
-        std::string border = paint.border ? ("static_cast<uint32_t>(" + GenExpr(*paint.border) + ")") : "0xFFFFFFFF";
+        std::string border = paint.border ? ("std::optional<uint32_t>(static_cast<uint32_t>(" + GenExpr(*paint.border) + "))") : "std::nullopt";
         if (paint.fill && paint.fill->type && paint.fill->type->IsString()) {
             std::string fill = "(" + GenExpr(*paint.fill) + ")";
             EmitLine("QBX::Graphics::Paint(" + x + ", " + y + ", " + fill + ", " + border + ");");
         } else {
-            std::string fill = paint.fill ? ("static_cast<uint32_t>(" + GenExpr(*paint.fill) + ")") : "0xFFFFFFFF";
+            std::string fill = paint.fill ? ("std::optional<uint32_t>(static_cast<uint32_t>(" + GenExpr(*paint.fill) + "))") : "std::nullopt";
             EmitLine("QBX::Graphics::Paint(" + x + ", " + y + ", " + fill + ", " + border + ");");
         }
     }
@@ -4293,13 +4298,8 @@ namespace QBC {
     inline void CodeGenerator::GenPset(const PsetStmt &pset) {
         std::string x = GenCoordinate(pset.point, true);
         std::string y = GenCoordinate(pset.point, false);
-        std::string color = "0xFFFFFFFF";
-        if (pset.color) {
-            color = "static_cast<uint32_t>(" + GenExpr(*pset.color) + ")";
-        } else if (pset.isPreset) {
-            color = "0";
-        }
-        EmitLine("QBX::Graphics::PSet(" + x + ", " + y + ", " + color + ");");
+        std::string color = pset.color ? ("std::optional<uint32_t>(static_cast<uint32_t>(" + GenExpr(*pset.color) + "))") : "std::nullopt";
+        EmitLine("QBX::Graphics::PSet(" + x + ", " + y + ", " + color + ", " + std::string(pset.isPreset ? "true" : "false") + ");");
     }
 
     inline void CodeGenerator::GenOnError(const OnErrorStmt &oe) {
@@ -4424,8 +4424,6 @@ namespace QBC {
         EmitLine("QBX::Error::Assert(" + condExpr + ", " + msgExpr + ", " + consoleFlag + ", " + std::to_string(sourceLine) + ", \"" +
                  EscapeCppStringLiteral(includedFile) + "\", \"" + EscapeCppStringLiteral(sourcePath) + "\");");
     }
-
-    inline void CodeGenerator::GenRandomize(const RandomizeStmt &) {}
 
     inline std::string CodeGenerator::GenExpr(const Expr &expr) {
         if (auto *lit = dynamic_cast<const IntLiteralExpr *>(&expr)) {
@@ -5620,19 +5618,14 @@ namespace QBC {
             return "QBX::Codec::Base64Encode(" + GenExpr(*call.args[0]) + ")";
         }
         if (call.builtinId == BuiltinId::Inflate) {
-            if (call.args.size() >= 2) {
-                return "QBX::Codec::Inflate(" + GenExpr(*call.args[0]) + ", static_cast<int32_t>(" + GenExpr(*call.args[1]) + "), 1)";
-            }
             if (!call.args.empty()) {
-                return "QBX::Codec::Inflate(" + GenExpr(*call.args[0]) + ", 0LL, 0)";
+                return "QBX::Codec::Inflate(" + GenExpr(*call.args[0]) + ")";
             }
         }
         if (call.builtinId == BuiltinId::Deflate) {
-            if (call.args.size() >= 2) {
-                return "QBX::Codec::Deflate(" + GenExpr(*call.args[0]) + ", static_cast<int32_t>(" + GenExpr(*call.args[1]) + "), 1)";
-            }
             if (!call.args.empty()) {
-                return "QBX::Codec::Deflate(" + GenExpr(*call.args[0]) + ", 0LL, 0)";
+                std::string level = call.args.size() >= 2 ? "std::optional<int32_t>(static_cast<int32_t>(" + GenExpr(*call.args[1]) + "))" : "std::nullopt";
+                return "QBX::Codec::Deflate(" + GenExpr(*call.args[0]) + ", " + level + ")";
             }
         }
         if (call.builtinId == BuiltinId::None && call.tokenKind == TokenKind::KwExtBuiltin && call.args.size() >= 2) {

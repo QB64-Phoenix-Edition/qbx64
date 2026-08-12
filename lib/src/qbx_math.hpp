@@ -645,9 +645,13 @@ namespace QBX {
             return static_cast<double>(value);
         }
 
-        // Randomize: runtime only (uses time)
-        inline void Randomize(double seed, int32_t hasSeed) {
-            std::srand(hasSeed ? static_cast<unsigned int>(seed) : static_cast<unsigned int>(std::time(nullptr)));
+        // Randomize: reseed the PRNG used by Rnd().
+        inline void Randomize() {
+            std::srand(static_cast<unsigned int>(std::time(nullptr)));
+        }
+
+        inline void Randomize(double seed) {
+            std::srand(static_cast<unsigned int>(seed));
         }
 
         // Bitwise rotate left.  Negative shifts are treated as rotate right.

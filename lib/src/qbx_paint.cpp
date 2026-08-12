@@ -104,7 +104,7 @@ namespace QBX {
         }
     } // namespace
 
-    void Graphics::Paint(float x, float y, uint32_t fillColor, uint32_t borderColor) {
+    void Graphics::Paint(float x, float y, std::optional<uint32_t> fillColor, std::optional<uint32_t> borderColor) {
         Image &img = GraphicsInternal::GetImage(GetDest());
         if (img.data == nullptr) {
             return;
@@ -119,9 +119,8 @@ namespace QBX {
         }
 
         const uint32_t target = PixelAt(img, ix, iy);
-        const uint32_t fill = ColorToU32(GetQbcColor(fillColor));
-        const bool hasBorder = (borderColor != 0xFFFFFFFF);
-        const uint32_t border = hasBorder ? ColorToU32(GetQbcColor(borderColor)) : 0;
+        const uint32_t fill = fillColor.has_value() ? ColorToU32(GetQbcColor(*fillColor)) : ForegroundColor();
+        const uint32_t border = borderColor.has_value() ? ColorToU32(GetQbcColor(*borderColor)) : target;
 
         if (target == fill) {
             return;
@@ -133,6 +132,7 @@ namespace QBX {
         done[static_cast<std::size_t>(iy) * w + ix] = 1;
         SetPixel(img, ix, iy, fill);
 
+        const bool hasBorder = borderColor.has_value();
         const int32_t dirs[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
         while (!q.empty()) {
             auto [cx, cy] = q.front();
@@ -159,7 +159,7 @@ namespace QBX {
         }
     }
 
-    void Graphics::Paint(float x, float y, const DString &tile, uint32_t borderColor) {
+    void Graphics::Paint(float x, float y, const DString &tile, std::optional<uint32_t> borderColor) {
         const int64_t destHandle = GetDest();
         Image &img = GraphicsInternal::GetImage(destHandle);
         if (img.data == nullptr) {
@@ -176,10 +176,9 @@ namespace QBX {
 
         const int32_t mode = GraphicsInternal::GetMode(destHandle);
         const uint32_t start = PixelAt(img, ix, iy);
-        const bool hasBorder = (borderColor != 0xFFFFFFFF);
-        const uint32_t border = hasBorder ? ColorToU32(GetQbcColor(borderColor)) : 0;
+        const uint32_t border = borderColor.has_value() ? ColorToU32(GetQbcColor(*borderColor)) : start;
 
-        if (hasBorder && start == border) {
+        if (borderColor.has_value() && start == border) {
             return;
         }
 
@@ -189,6 +188,7 @@ namespace QBX {
         done[static_cast<std::size_t>(iy) * w + ix] = 1;
         SetPixel(img, ix, iy, TileColor(tile, mode, ix, iy));
 
+        const bool hasBorder = borderColor.has_value();
         const int32_t dirs[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
         while (!q.empty()) {
             auto [cx, cy] = q.front();

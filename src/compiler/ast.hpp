@@ -491,7 +491,6 @@ namespace QBC {
         std::vector<ExprPtr> args;
         TokenKind kind = TokenKind::Identifier;
         BuiltinId builtinId = BuiltinId::None;
-        uint32_t passedMask = 0;     // bitmask for statements with optional arguments (e.g. SCREEN)
         uint32_t flags = 0;          // statement-specific flags (e.g. SHELL _DONTWAIT / _HIDE)
         bool isExplicitCall = false; // true when the CALL keyword was used; false for bare statement-level invocations
 
@@ -889,14 +888,6 @@ namespace QBC {
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "Assert";
-        }
-    };
-
-    struct RandomizeStmt final : Stmt {
-        std::optional<ExprPtr> seed;
-
-        [[nodiscard]] std::string_view NodeKind() const override {
-            return "Randomize";
         }
     };
 

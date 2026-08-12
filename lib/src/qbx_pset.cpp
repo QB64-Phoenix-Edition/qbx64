@@ -5,14 +5,14 @@
 
 namespace QBX {
 
-    void Graphics::PSet(float x, float y, uint32_t color, int32_t flags) {
-        (void)flags;
+    void Graphics::PSet(float x, float y, std::optional<uint32_t> color, bool isPreset) {
         SetCursor(x, y);
         Image &img = GraphicsInternal::GetImage(GetDest());
         if (img.data == nullptr) {
             return;
         }
-        ImageDrawPixel(&img, static_cast<int32_t>(x), static_cast<int32_t>(y), GetQbcColor(color));
+        const uint32_t c = color.has_value() ? color.value() : (isPreset ? BackgroundColor() : ForegroundColor());
+        ImageDrawPixel(&img, static_cast<int32_t>(x), static_cast<int32_t>(y), GetQbcColor(c));
     }
 
 } // namespace QBX

@@ -48,7 +48,8 @@ namespace QBX {
         }
     } // namespace
 
-    void Graphics::Circle(double x, double y, double r, uint32_t color, double start, double end, double aspect, int32_t flags) {
+    void Graphics::Circle(double x, double y, double r, std::optional<uint32_t> color, std::optional<double> start, std::optional<double> end,
+                          std::optional<double> aspect, int32_t flags) {
         (void)start;
         (void)end;
 
@@ -62,27 +63,27 @@ namespace QBX {
             r = -r;
         }
 
+        const uint32_t drawColor = color.has_value() ? color.value() : ForegroundColor();
+
         if (flags & 4) {
-            ImageDrawCircle(&img, static_cast<int32_t>(x), static_cast<int32_t>(y), static_cast<int32_t>(r), GetQbcColor(color));
+            ImageDrawCircle(&img, static_cast<int32_t>(x), static_cast<int32_t>(y), static_cast<int32_t>(r), GetQbcColor(drawColor));
             return;
         }
 
         int32_t mode = GraphicsInternal::GetMode(destHandle);
-        if (aspect == 1.0) {
-            aspect = DefaultAspect(mode);
-        }
+        double a = aspect.value_or(DefaultAspect(mode));
 
         double xspan = r;
         double yspan = r;
-        if (aspect >= 0.0) {
-            if (aspect < 1.0) {
-                yspan *= aspect;
-            } else if (aspect > 1.0) {
-                xspan /= aspect;
+        if (a >= 0.0) {
+            if (a < 1.0) {
+                yspan *= a;
+            } else if (a > 1.0) {
+                xspan /= a;
             }
         } else {
-            if (aspect > -1.0) {
-                yspan *= (1.0 + aspect);
+            if (a > -1.0) {
+                yspan *= (1.0 + a);
             }
         }
 
@@ -105,7 +106,7 @@ namespace QBX {
         int32_t lastplotted_y = -1;
         int32_t lastchecked_x = 0;
         int32_t lastchecked_y = 0;
-        Color c = GetQbcColor(color);
+        Color c = GetQbcColor(drawColor);
 
         while (true) {
             int32_t x2 = static_cast<int32_t>(px * xspan + 0.5);

@@ -724,41 +724,38 @@ namespace QBX {
         }
     }
 
-    void GraphicsContext::Screen(int32_t mode, int32_t activePage, int32_t visualPage, int32_t passed) {
+    void GraphicsContext::Screen(std::optional<int32_t> mode, std::optional<int32_t> activePage, std::optional<int32_t> visualPage) {
         if (Error::IsPending()) {
             return;
         }
 
         if (!MainLoop::IsMainThread()) {
-            MainLoop::RunOnMainThread([=, this]() { Screen(mode, activePage, visualPage, passed); });
+            MainLoop::RunOnMainThread([=, this]() { Screen(mode, activePage, visualPage); });
             return;
         }
 
         if (Console::IsConsoleOnly()) {
-            // SCREEN 0 is the default text console; any other mode is illegal
-            // when only the terminal is available.
-            if (mode == 0) {
+            // SCREEN 0 (or a no-argument SCREEN call) is a no-op in console-only mode;
+            // any other mode is illegal when only the terminal is available.
+            if (!mode.has_value() || mode.value() == 0) {
                 return;
             }
             Error::Raise();
             return;
         }
 
-        const bool modePassed = (passed & 1) != 0;
-        const bool activePassed = (passed & 4) != 0;
-        const bool visualPassed = (passed & 8) != 0;
-
-        if (modePassed && !m_active.load()) {
+        if (mode.has_value() && !m_active.load()) {
             Init();
         }
 
-        if (!m_active.load() && (activePassed || visualPassed)) {
+        if (!m_active.load() && (activePage.has_value() || visualPage.has_value())) {
             Error::Raise();
             return;
         }
 
-        if (modePassed) {
-            if (mode == 0) {
+        if (mode.has_value()) {
+            const int32_t m = mode.value();
+            if (m == 0) {
                 FreeScreenPages();
                 m_screenMode = 0;
                 m_keepPage0 = false;
@@ -769,11 +766,11 @@ namespace QBX {
                 m_writeHandle = ImageHandleFromIndex(index0);
                 m_readHandle = m_writeHandle;
                 m_displayHandle = m_writeHandle;
-            } else if (mode > 0) {
+            } else if (m > 0) {
                 FreeScreenPages();
-                m_screenMode = mode;
+                m_screenMode = m;
                 m_keepPage0 = false;
-                CreateScreenPagesForMode(mode);
+                CreateScreenPagesForMode(m);
                 const std::size_t index0 = static_cast<std::size_t>(m_pages[0]);
                 const int64_t w = m_imageStates[index0].width;
                 const int64_t h = m_imageStates[index0].height;
@@ -782,7 +779,7 @@ namespace QBX {
                 m_readHandle = m_writeHandle;
                 m_displayHandle = m_writeHandle;
             } else {
-                const int64_t handle = static_cast<int64_t>(mode);
+                const int64_t handle = static_cast<int64_t>(m);
                 if (!IsImageHandleValid(handle)) {
                     Error::Raise(Error::Code::InvalidHandle);
                     return;
@@ -807,23 +804,23 @@ namespace QBX {
             }
         }
 
-        if (activePassed || visualPassed) {
+        if (activePage.has_value() || visualPage.has_value()) {
             int64_t maxPage = 0;
-            if (activePassed && activePage > maxPage) {
-                maxPage = activePage;
+            if (activePage.has_value() && activePage.value() > maxPage) {
+                maxPage = activePage.value();
             }
-            if (visualPassed && visualPage > maxPage) {
-                maxPage = visualPage;
+            if (visualPage.has_value() && visualPage.value() > maxPage) {
+                maxPage = visualPage.value();
             }
             // validatepage() semantics: ensure all pages from 0 to maxPage exist by
             // cloning page 0's dimensions, mode and font.
             ResolveHandle(maxPage);
-            if (activePassed && !Error::IsPending()) {
-                m_writeHandle = ResolveHandle(activePage);
+            if (activePage.has_value() && !Error::IsPending()) {
+                m_writeHandle = ResolveHandle(activePage.value());
                 m_readHandle = m_writeHandle;
             }
-            if (visualPassed && !Error::IsPending()) {
-                m_displayHandle = ResolveHandle(visualPage);
+            if (visualPage.has_value() && !Error::IsPending()) {
+                m_displayHandle = ResolveHandle(visualPage.value());
             }
         }
     }

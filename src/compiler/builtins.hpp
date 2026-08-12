@@ -228,6 +228,7 @@ namespace QBC {
             Add(Keyword::K__ATAN2, BuiltinId::Atan2, BuiltinType::Double());
             Add(Keyword::K_CINT, BuiltinId::CInt, BuiltinType::Integer());
             Add(Keyword::K_CLNG, BuiltinId::CLng, BuiltinType::Long());
+            Add(Keyword::K_RANDOMIZE, BuiltinId::Randomize, nullptr);
             Add(Keyword::K_RND, BuiltinId::Rnd, BuiltinType::Single());
             Add(Keyword::K_CSNG, BuiltinId::CSng, BuiltinType::Single());
             Add(Keyword::K__PI, BuiltinId::Pi, BuiltinType::Double());
@@ -428,10 +429,10 @@ namespace QBC {
                 BuiltinId::MouseHide,      BuiltinId::MouseShow,
                 BuiltinId::SndClose,       BuiltinId::Name,
                 BuiltinId::PaletteColor,   BuiltinId::PrintString,
-                BuiltinId::PutImage,       BuiltinId::Screen,
-                BuiltinId::ScreenHide,     BuiltinId::ScreenShow,
-                BuiltinId::Shell,          BuiltinId::Source,
-                BuiltinId::Title,
+                BuiltinId::Randomize,      BuiltinId::PutImage,
+                BuiltinId::Screen,         BuiltinId::ScreenHide,
+                BuiltinId::ScreenShow,     BuiltinId::Shell,
+                BuiltinId::Source,         BuiltinId::Title,
             });
         }
 
@@ -625,6 +626,7 @@ namespace QBC {
             SetArgRange(BuiltinId::AutoDisplay, 0, 0);
             SetArgRange(BuiltinId::Display, 0, 0);
             SetArgRange(BuiltinId::Timer, 0, 1);
+            SetArgRange(BuiltinId::Randomize, 0, 1);
             SetArgRange(BuiltinId::Rnd, 0, 1);
             SetArgRange(BuiltinId::ScreenExists, 0, 0);
             SetArgRange(BuiltinId::ScreenIcon, 0, 0);

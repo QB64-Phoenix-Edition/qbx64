@@ -92,8 +92,8 @@ namespace QBX {
         Init();
     }
 
-    void Graphics::Screen(int32_t mode, int32_t activePage, int32_t visualPage, int32_t passed) {
-        GraphicsContext::Instance().Screen(mode, activePage, visualPage, passed);
+    void Graphics::Screen(std::optional<int32_t> mode, std::optional<int32_t> activePage, std::optional<int32_t> visualPage) {
+        GraphicsContext::Instance().Screen(mode, activePage, visualPage);
     }
 
     void Graphics::PCopy(int64_t src, int64_t dst) {

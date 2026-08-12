@@ -5,7 +5,7 @@
 
 namespace QBX {
 
-    void Graphics::Line(float x1, float y1, float x2, float y2, uint32_t color, int32_t style, uint32_t pattern, int32_t flags) {
+    void Graphics::Line(float x1, float y1, float x2, float y2, std::optional<uint32_t> color, int32_t style, uint32_t pattern, int32_t flags) {
         (void)style;
         (void)pattern;
         SetCursor(x2, y2);
@@ -13,7 +13,7 @@ namespace QBX {
         if (img.data == nullptr) {
             return;
         }
-        Color c = GetQbcColor(color);
+        Color c = GetQbcColor(color.has_value() ? color.value() : ForegroundColor());
         int32_t ix1 = static_cast<int32_t>(x1);
         int32_t iy1 = static_cast<int32_t>(y1);
         int32_t ix2 = static_cast<int32_t>(x2);

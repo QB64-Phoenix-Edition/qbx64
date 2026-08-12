@@ -5,6 +5,7 @@
 #include <atomic>
 #include <cstdint>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -95,7 +96,8 @@ namespace QBX {
 
         // Screen pages
         int64_t GetScreenMode() const;
-        void Screen(int32_t mode, int32_t activePage, int32_t visualPage, int32_t passed);
+        void Screen(std::optional<int32_t> mode = std::nullopt, std::optional<int32_t> activePage = std::nullopt,
+                    std::optional<int32_t> visualPage = std::nullopt);
         void PCopy(int64_t src, int64_t dst);
 
         void Dest(int64_t handle);

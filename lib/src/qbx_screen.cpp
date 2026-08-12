@@ -2,6 +2,6 @@
 
 namespace QBX {
 
-    // Graphics::Screen is implemented in qbx_textmode.cpp alongside text-mode helpers.
+    // Graphics::Screen is implemented in qbx_graphics.cpp.
 
 } // namespace QBX

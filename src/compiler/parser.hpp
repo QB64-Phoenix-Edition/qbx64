@@ -3119,13 +3119,6 @@ namespace QBC {
                 continue;
             }
             stmt->args.push_back(ParseExpr());
-            if (position == 0) {
-                stmt->passedMask |= 1u; // mode
-            } else if (position == 2) {
-                stmt->passedMask |= 4u; // active page
-            } else if (position == 3) {
-                stmt->passedMask |= 8u; // visual page
-            }
             ++position;
             if (!Match(TokenKind::Comma)) {
                 break;
