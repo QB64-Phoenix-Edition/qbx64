@@ -187,7 +187,7 @@ namespace QBC {
         KwExtAndAlso,     // _ANDALSO
         KwExtOrElse,      // _ORELSE
         KwExtNegate,      // _NEGATE
-        KwExtByte,        // _BYTE / BYTE
+        KwExtByte,        // _BYTE
         KwExtUnsigned,    // _UNSIGNED
         KwExtOffset,      // _OFFSET
         KwExtFloat,       // _FLOAT
@@ -958,7 +958,6 @@ namespace QBC {
         Trim,
         UCase,
         Ubound,
-        Ubyte,
         Val,
         Varptr,
         Varseg,

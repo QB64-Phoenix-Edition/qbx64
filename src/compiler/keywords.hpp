@@ -104,7 +104,6 @@ namespace QBC {
     X(TokenKind::KwExtOrElse, K__ORELSE, "_ORELSE")                                                                                                            \
     X(TokenKind::KwExtNegate, K__NEGATE, "_NEGATE")                                                                                                            \
     X(TokenKind::KwExtByte, K__BYTE, "_BYTE")                                                                                                                  \
-    X(TokenKind::KwExtByte, K_BYTE, "BYTE")                                                                                                                    \
     X(TokenKind::KwExtUnsigned, K__UNSIGNED, "_UNSIGNED")                                                                                                      \
     X(TokenKind::KwExtOffset, K__OFFSET, "_OFFSET")                                                                                                            \
     X(TokenKind::KwExtFloat, K__FLOAT, "_FLOAT")                                                                                                               \
@@ -614,8 +613,7 @@ namespace QBC {
     X(K_BF, "BF")                                                                                                                                              \
     X(K_ELEMENTSIZE, "ELEMENTSIZE")                                                                                                                            \
     X(K_OFFSET, "OFFSET")                                                                                                                                      \
-    X(K_SIZE, "SIZE")                                                                                                                                          \
-    X(K_UBYTE, "UBYTE")
+    X(K_SIZE, "SIZE")
 
     // Named string constants for keywords, builtins, and extra identifiers.
     namespace Keyword {
@@ -630,7 +628,7 @@ namespace QBC {
     } // namespace Keyword
 
     // Lexer keyword table: string -> TokenKind. Generated from QBC_KEYWORD_LIST.
-    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 581> KeywordEntries = {
+    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 580> KeywordEntries = {
     // clang-format off
         #define QBC_KEYWORD_ENTRY(kind, ident, text) std::pair<std::string_view, TokenKind>{ text, kind },
         QBC_KEYWORD_LIST(QBC_KEYWORD_ENTRY)

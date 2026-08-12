@@ -4,7 +4,7 @@ DIM i AS INTEGER = 20
 DIM AS LONG b = 100
 DIM fname AS STRING = "screen.png"
 DIM AS SINGLE x = 34.2, y = 45.5, z = 56.3
-DIM s AS STRING = "Hello", n AS LONG = -45, c AS BYTE = 32
+DIM s AS STRING = "Hello", n AS LONG = -45, c AS _BYTE = 32
 
 ' Additional DIM forms
 DIM dflt = 77

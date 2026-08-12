@@ -355,7 +355,6 @@ namespace QBC {
             // AddSingle builtins
             AddSingle(Keyword::K_CVS, BuiltinId::Cvs);
             AddSingle(Keyword::K_FRE, BuiltinId::Fre);
-            AddSingle(Keyword::K_UBYTE, BuiltinId::Ubyte);
             AddSingle(Keyword::K__AXIS, BuiltinId::Axis);
             // AddString builtins
             AddString(Keyword::K_CHR_DOLLAR, BuiltinId::Chr);

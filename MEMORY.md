@@ -47,6 +47,12 @@ Short-term context and actionable items for the QBX64 project.
 - Promoted `_SHA1$` and `_SHA256$` from `QBC_KEYWORD_EXTRA` to `QBC_KEYWORD_LIST`
   so they are tokenized as keywords alongside the other hash builtins.
 
+- Removed non-QB64-PE `BYTE` and `UBYTE` keywords. QB64-PE only defines `_BYTE`
+  (and `_UNSIGNED _BYTE` via the `_UNSIGNED` prefix). Removed `K_BYTE` from
+  `QBC_KEYWORD_LIST`, `K_UBYTE` from `QBC_KEYWORD_EXTRA`, `BuiltinId::Ubyte`, and
+  the `UBYTE` builtin registration. Updated the `dim_initializer_forms` test to
+  use `AS _BYTE`.
+
 - Rejected bare statement-level calls to built-in functions that return a value
   (e.g. `CHR$ 65`, `RND`, `DATE$`). These now report
   `FUNCTION '...' cannot be called as a statement without using its return value; use CALL to discard it`.
