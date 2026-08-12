@@ -1341,6 +1341,14 @@ namespace QBC {
             return;
         }
 
+        if (call.builtinId != BuiltinId::None && !call.isExplicitCall) {
+            if (Builtins::Get().Lookup(call.builtinId) && !Builtins::Get().IsStatementBuiltin(call.builtinId)) {
+                sink.Error("FUNCTION '" + call.name + "' cannot be called as a statement without using its return value; use CALL to discard it",
+                           call.location);
+                return;
+            }
+        }
+
         for (size_t i = 0; i < call.args.size(); ++i) {
             ExprPtr &arg = call.args[i];
             if (arg) {

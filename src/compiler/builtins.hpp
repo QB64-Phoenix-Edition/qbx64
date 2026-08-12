@@ -6,6 +6,7 @@
 #include "type_system.hpp"
 
 #include <memory>
+#include <set>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -91,9 +92,16 @@ namespace QBC {
             return it != builtins_.end() && it->second.returnType && it->second.returnType->IsString();
         }
 
+        // Returns true if the builtin with `id` is a QBX statement-level builtin
+        // whose return value may be discarded without requiring CALL.
+        [[nodiscard]] bool IsStatementBuiltin(BuiltinId id) const {
+            return statementBuiltins_.count(id) != 0;
+        }
+
       private:
         std::unordered_map<std::string, BuiltinInfo, TransparentStringHash, std::equal_to<>> builtins_;
         std::vector<const BuiltinInfo *> byId_;
+        std::set<BuiltinId> statementBuiltins_;
 
         Builtins() {
             Initialize();
@@ -399,6 +407,21 @@ namespace QBC {
             AddUnsignedLong(Keyword::K__HSBA32, BuiltinId::Hsba32);
 
             SetBuiltinArgRanges();
+            RegisterStatementBuiltins();
+        }
+
+        void RegisterStatementBuiltins() {
+            // Graphics / window state builtins that are valid as statements.
+            statementBuiltins_.insert({
+                BuiltinId::AcceptFileDrop, BuiltinId::AllowFullscreen, BuiltinId::AutoDisplay, BuiltinId::Blink,
+                BuiltinId::Console,        BuiltinId::ControlChr,      BuiltinId::Dest,        BuiltinId::Display,
+                BuiltinId::Font,           BuiltinId::FreeImage,       BuiltinId::Icon,        BuiltinId::Limit,
+                BuiltinId::MemCopy,        BuiltinId::MemFill,         BuiltinId::MemFree,     BuiltinId::MemGet,
+                BuiltinId::MemPut,         BuiltinId::MidiSoundBank,   BuiltinId::MouseHide,   BuiltinId::MouseShow,
+                BuiltinId::Name,           BuiltinId::PaletteColor,    BuiltinId::PrintString, BuiltinId::PutImage,
+                BuiltinId::Screen,         BuiltinId::ScreenHide,      BuiltinId::ScreenShow,  BuiltinId::Shell,
+                BuiltinId::Source,         BuiltinId::Title,
+            });
         }
 
         void SetBuiltinArgRanges() {

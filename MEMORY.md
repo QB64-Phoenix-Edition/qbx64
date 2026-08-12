@@ -47,6 +47,12 @@ Short-term context and actionable items for the QBX64 project.
 - Promoted `_SHA1$` and `_SHA256$` from `QBC_KEYWORD_EXTRA` to `QBC_KEYWORD_LIST`
   so they are tokenized as keywords alongside the other hash builtins.
 
+- Rejected bare statement-level calls to built-in functions that return a value
+  (e.g. `CHR$ 65`, `RND`, `DATE$`). These now report
+  `FUNCTION '...' cannot be called as a statement without using its return value; use CALL to discard it`.
+  `CALL` may still be used to explicitly discard the return value. Added
+  `Builtins::IsStatementBuiltin` and `tests/compile_tests/basic/bare_builtin_call_rejected`.
+
 - Completed BuiltinId refactor: compiler builtin dispatch now uses integer
   BuiltinId comparisons instead of string/Keyword comparisons.
   - Added `BuiltinId` enum inside `src/compiler/token.hpp` (folded the standalone
