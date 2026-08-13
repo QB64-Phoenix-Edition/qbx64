@@ -7,9 +7,6 @@ A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
 
-* [[_BIT]] (` numerical type) {{Text|can return only signed values of 0 (bit off) and -1 (bit on). Unsigned 0 or 1.}}
-* [[_BLEND (function)]] {{Text|returns -1 if enabled or 0 if disabled by [[_DONTBLEND]] statement.}}
-* [[_BLEND]] (statement) {{Text|statement turns on 32 bit alpha blending for the current image or screen mode and is default.}}
 * [[_BLINK (function)]] {{Text|returns -1 if enabled or 0 if disabled by [[_BLINK]] statement.}}
 * [[_BLINK]] (statement) {{Text|statement turns blinking colors on/off in SCREEN 0}}
 * [[_BLUE]] (function) {{Text|function returns the palette or the blue component intensity of a 32-bit image color.}}
@@ -67,7 +64,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_DIR$]] (function) {{Text|returns common paths in Windows only, like My Documents, My Pictures, My Music, Desktop.}}
 * [[_DIREXISTS]] (function) {{Text|returns -1 if the Directory folder name [[STRING|string]] parameter exists. Zero if it does not.}}
 * [[_DISPLAYORDER]] (statement) {{Text|designates the order to render software, hardware and custom-opengl-code.}}
-* [[_DONTBLEND]] (statement) {{Text|statement turns off default [[_BLEND]] 32 bit [[_ALPHA|alpha]] blending for the current image or screen.}}
 * [[_DONTWAIT]] ([[SHELL]] action) {{Text|specifies that the program should not wait until the shelled command/program is finished.}}
 * [[_ECHO]] (statement) {{Text|used in conjunction with $IF for the precompiler.}}
 * [[_EMBEDDED$]] (function) {{Text|recalls the contents of a file embedded using [[$EMBED]].}}

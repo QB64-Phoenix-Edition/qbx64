@@ -271,6 +271,8 @@ namespace QBC {
             Add(Keyword::K__ICON, BuiltinId::Icon, nullptr);
             Add(Keyword::K__LIMIT, BuiltinId::Limit, nullptr);
             Add(Keyword::K__CONTROLCHR, BuiltinId::ControlChr, nullptr);
+            AddLong(Keyword::K__BLEND, BuiltinId::Blend);
+            Add(Keyword::K__DONTBLEND, BuiltinId::DontBlend, nullptr);
             Add(Keyword::K__BLINK, BuiltinId::Blink, nullptr);
             Add(Keyword::K__FONT, BuiltinId::Font, nullptr);
             Add(Keyword::K__PRINTSTRING, BuiltinId::PrintString, nullptr);
@@ -417,22 +419,12 @@ namespace QBC {
         void RegisterStatementBuiltins() {
             // Graphics / window state builtins that are valid as statements.
             statementBuiltins_.insert({
-                BuiltinId::AcceptFileDrop, BuiltinId::AllowFullscreen,
-                BuiltinId::AutoDisplay,    BuiltinId::Blink,
-                BuiltinId::Console,        BuiltinId::ControlChr,
-                BuiltinId::Dest,           BuiltinId::Display,
-                BuiltinId::Font,           BuiltinId::FreeImage,
-                BuiltinId::Icon,           BuiltinId::Limit,
-                BuiltinId::MemCopy,        BuiltinId::MemFill,
-                BuiltinId::MemFree,        BuiltinId::MemGet,
-                BuiltinId::MemPut,         BuiltinId::MidiSoundBank,
-                BuiltinId::MouseHide,      BuiltinId::MouseShow,
-                BuiltinId::SndClose,       BuiltinId::Name,
-                BuiltinId::PaletteColor,   BuiltinId::PrintString,
-                BuiltinId::Randomize,      BuiltinId::PutImage,
-                BuiltinId::Screen,         BuiltinId::ScreenHide,
-                BuiltinId::ScreenShow,     BuiltinId::Shell,
-                BuiltinId::Source,         BuiltinId::Title,
+                BuiltinId::AcceptFileDrop, BuiltinId::AllowFullscreen, BuiltinId::AutoDisplay, BuiltinId::Blend,     BuiltinId::Blink,    BuiltinId::Console,
+                BuiltinId::ControlChr,     BuiltinId::DontBlend,       BuiltinId::Dest,        BuiltinId::Display,   BuiltinId::Font,     BuiltinId::FreeImage,
+                BuiltinId::Icon,           BuiltinId::Limit,           BuiltinId::MemCopy,     BuiltinId::MemFill,   BuiltinId::MemFree,  BuiltinId::MemGet,
+                BuiltinId::MemPut,         BuiltinId::MidiSoundBank,   BuiltinId::MouseHide,   BuiltinId::MouseShow, BuiltinId::SndClose, BuiltinId::Name,
+                BuiltinId::PaletteColor,   BuiltinId::PrintString,     BuiltinId::Randomize,   BuiltinId::PutImage,  BuiltinId::Screen,   BuiltinId::ScreenHide,
+                BuiltinId::ScreenShow,     BuiltinId::Shell,           BuiltinId::Source,      BuiltinId::Title,
             });
         }
 
@@ -650,6 +642,8 @@ namespace QBC {
             SetArgRange(BuiltinId::AcceptFileDrop, 0, 1);
             SetArgRange(BuiltinId::AllowFullscreen, 0, 0);
             SetArgRange(BuiltinId::ControlChr, 0, 0);
+            SetArgRange(BuiltinId::Blend, 0, 1);
+            SetArgRange(BuiltinId::DontBlend, 0, 1);
             SetArgRange(BuiltinId::Blink, 0, 0);
             SetArgRange(BuiltinId::PaletteColor, 0, -1);
             SetArgRange(BuiltinId::FreeImage, 0, 1);

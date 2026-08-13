@@ -4,6 +4,14 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Current focus
 
+- Implemented `_BLEND` (function) and `_BLEND`/`_DONTBLEND` (statements) for 32-bit alpha blending:
+  - Added `BuiltinId::Blend`/`BuiltinId::DontBlend`, `AddLong`/`Add` registration, argument ranges (0-1), and statement-builtin classification in `builtins.hpp`.
+  - Added `Blend`/`DontBlend`/`BlendEnabled` runtime helpers in `QBX::Graphics` and per-image `blendEnabled` state in `GraphicsContext::ImageState` (default enabled for 32-bit surfaces, disabled for text/non-32-bit).
+  - Wired `_BLEND` as a Long-returning function and statement; `_DONTBLEND` as a statement; both accept an optional image/screen handle (`-1` defaults to the current destination).
+  - Implemented blend-aware CPU drawing helpers (`DrawPixel`, `DrawLine`, `DrawRectangle`, `DrawRectangleOutline`, `DrawCircle`, `DrawCircleFilled`) in `lib/src/qbx_graphics_internal.hpp` and updated `PSet`, `Line`, `Circle`, `PutImage`, and `Paint` to honor the per-image blend flag.
+  - Added `tests/compile_tests/blend/test.bas` verifying on/off toggles and direct-vs-blended alpha output with `LINE`/`POINT`/`_RED32`/etc.
+  - Removed `_BLEND` and `_DONTBLEND` from `TODO.txt`; next remaining `*` item is `_BLINK`.
+
 - Implemented `RND` and `RANDOMIZE` using QB64-PE's exact 24-bit linear-congruential PRNG. The QB64-PE LCG was chosen over the CRT `rand`/`srand` (16-bit, non-compatible), C++20 `<random>` (different algorithms and seeding), and Raylib `GetRandomValue` (no seeding API and non-compatible) because it preserves QB/QB64-PE random number sequences, which programs rely on for deterministic behavior.
   - `RND` with positive argument, no argument, `0`, and negative arguments matches QB64-PE semantics.
   - `RANDOMIZE seed` continues the sequence using the low 8 bits of the current seed; `RANDOMIZE USING seed` restarts the sequence from the beginning.
@@ -535,4 +543,4 @@ areas where QBX64 deviates from the primary target:
 
 ## Next TODO item
 
-- `[[_BIN$]]` (function) — returns the binary (base 2) STRING representation of the INTEGER part of any value.
+- `[[_BLEND]]` (statement) and `[[_BLEND (function)]]` — controls and queries 32-bit surface alpha blending. `[[_DONTBLEND]]` disables it.

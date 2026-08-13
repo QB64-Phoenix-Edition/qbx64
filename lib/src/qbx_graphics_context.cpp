@@ -1002,6 +1002,27 @@ namespace QBX {
         return bytes > 0 ? bytes : 0;
     }
 
+    void GraphicsContext::SetBlendEnabled(int64_t handle, bool enabled) {
+        const int64_t target = (handle == -1) ? m_writeHandle : handle;
+        const int64_t pixelSize = GetPixelSize(target);
+        if (pixelSize != 4) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
+            return;
+        }
+        ImageState &state = GetImageState(target);
+        state.blendEnabled = enabled;
+    }
+
+    bool GraphicsContext::GetBlendEnabled(int64_t handle) {
+        const int64_t target = (handle == -1) ? m_writeHandle : handle;
+        const int64_t pixelSize = GetPixelSize(target);
+        if (pixelSize != 4) {
+            return false;
+        }
+        ImageState &state = GetImageState(target);
+        return state.blendEnabled;
+    }
+
     bool GraphicsContext::IsTextMode(int64_t handle) const {
         return GetMode(handle) == 0;
     }

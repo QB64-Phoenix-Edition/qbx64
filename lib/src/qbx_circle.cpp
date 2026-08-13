@@ -40,11 +40,11 @@ namespace QBX {
             return static_cast<int32_t>(v - 0.5);
         }
 
-        void Plot4(Image &img, int32_t ix, int32_t iy, int32_t x2, int32_t y2, Color c) {
-            ImageDrawPixel(&img, ix + x2, iy + y2, c);
-            ImageDrawPixel(&img, ix - x2, iy + y2, c);
-            ImageDrawPixel(&img, ix - x2, iy - y2, c);
-            ImageDrawPixel(&img, ix + x2, iy - y2, c);
+        void Plot4(Image &img, int32_t ix, int32_t iy, int32_t x2, int32_t y2, Color c, bool blend) {
+            DrawPixel(img, ix + x2, iy + y2, c, blend);
+            DrawPixel(img, ix - x2, iy + y2, c, blend);
+            DrawPixel(img, ix - x2, iy - y2, c, blend);
+            DrawPixel(img, ix + x2, iy - y2, c, blend);
         }
     } // namespace
 
@@ -64,9 +64,10 @@ namespace QBX {
         }
 
         const uint32_t drawColor = color.has_value() ? color.value() : ForegroundColor();
+        const bool blend = GraphicsContext::Instance().GetImageState(destHandle).blendEnabled;
 
         if (flags & 4) {
-            ImageDrawCircle(&img, static_cast<int32_t>(x), static_cast<int32_t>(y), static_cast<int32_t>(r), GetQbcColor(drawColor));
+            DrawCircleFilled(img, static_cast<int32_t>(x), static_cast<int32_t>(y), static_cast<int32_t>(r), GetQbcColor(drawColor), blend);
             return;
         }
 
@@ -122,7 +123,7 @@ namespace QBX {
             }
 
             if (shouldPlot) {
-                Plot4(img, ix, iy, lastchecked_x, lastchecked_y, c);
+                Plot4(img, ix, iy, lastchecked_x, lastchecked_y, c, blend);
                 if (i > pixels) {
                     break;
                 }
@@ -139,7 +140,7 @@ namespace QBX {
             ++i;
             if (i > pixels) {
                 // Final point: plot lastchecked and finish.
-                Plot4(img, ix, iy, lastchecked_x, lastchecked_y, c);
+                Plot4(img, ix, iy, lastchecked_x, lastchecked_y, c, blend);
                 break;
             }
 

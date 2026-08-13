@@ -112,6 +112,9 @@ namespace QBX {
         static int64_t GetWidth(int64_t handle = -1);
         static int64_t GetHeight(int64_t handle = -1);
         static int64_t GetPixelSize(int64_t handle = -1);
+        static void Blend(int64_t handle = -1);
+        static void DontBlend(int64_t handle = -1);
+        static int32_t BlendEnabled(int64_t handle = -1);
 
         // Graphics cursor (last PSET / LINE end point)
         static float GetCursorX();

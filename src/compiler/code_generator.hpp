@@ -3521,6 +3521,16 @@ namespace QBC {
             EmitLine("QBX::Graphics::AcceptFileDrop(" + enabled + ");");
             return;
         }
+        case BuiltinId::Blend: {
+            std::string handle = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "-1";
+            EmitLine("QBX::Graphics::Blend(static_cast<int64_t>(" + handle + "));");
+            return;
+        }
+        case BuiltinId::DontBlend: {
+            std::string handle = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "-1";
+            EmitLine("QBX::Graphics::DontBlend(static_cast<int64_t>(" + handle + "));");
+            return;
+        }
         case BuiltinId::AllowFullscreen:
             return;
         case BuiltinId::AutoDisplay:
@@ -4364,6 +4374,8 @@ namespace QBC {
         switch (var.builtinId) {
         case BuiltinId::AutoDisplay:
             return "static_cast<int32_t>(QBX::Graphics::AutoDisplay() ? -1 : 0)";
+        case BuiltinId::Blend:
+            return "QBX::Graphics::BlendEnabled(static_cast<int64_t>(-1))";
         case BuiltinId::Display:
             return "static_cast<int64_t>(QBX::Graphics::GetDisplayHandle())";
         case BuiltinId::BackgroundColor:
@@ -4835,6 +4847,10 @@ namespace QBC {
             return "static_cast<" + mathResultType() + ">(" + GenExpr(arg) + ")";
         };
 
+        if (call.builtinId == BuiltinId::Blend) {
+            std::string handle = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "-1";
+            return "QBX::Graphics::BlendEnabled(static_cast<int64_t>(" + handle + "))";
+        }
         if (call.builtinId == BuiltinId::Alpha || call.builtinId == BuiltinId::Red || call.builtinId == BuiltinId::Green || call.builtinId == BuiltinId::Blue) {
             if (!call.args.empty()) {
                 std::string color = GenExpr(*call.args[0]);

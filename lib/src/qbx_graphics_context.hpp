@@ -39,6 +39,7 @@ namespace QBX {
             bool textDirty = true;
             bool isConsole = false;
             bool isScreenPage = false;
+            bool blendEnabled = true;
             std::vector<TextCell> textBuffer;
         };
 
@@ -107,6 +108,10 @@ namespace QBX {
 
         int64_t GetDisplayHandle() const;
         void SetDisplayHandle(int64_t handle);
+
+        // Blend state (per-image, default enabled for 32-bit surfaces).
+        void SetBlendEnabled(int64_t handle, bool enabled);
+        bool GetBlendEnabled(int64_t handle);
 
         // Internal storage accessors (used by GraphicsInternal compatibility layer).
         std::vector<Image> &Images();

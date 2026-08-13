@@ -9,25 +9,27 @@ namespace QBX {
         (void)style;
         (void)pattern;
         SetCursor(x2, y2);
-        Image &img = GraphicsInternal::GetImage(GetDest());
+        const int64_t destHandle = GetDest();
+        Image &img = GraphicsInternal::GetImage(destHandle);
         if (img.data == nullptr) {
             return;
         }
-        Color c = GetQbcColor(color.has_value() ? color.value() : ForegroundColor());
-        int32_t ix1 = static_cast<int32_t>(x1);
-        int32_t iy1 = static_cast<int32_t>(y1);
-        int32_t ix2 = static_cast<int32_t>(x2);
-        int32_t iy2 = static_cast<int32_t>(y2);
+        const Color c = GetQbcColor(color.has_value() ? color.value() : ForegroundColor());
+        const bool blend = GraphicsContext::Instance().GetImageState(destHandle).blendEnabled;
+        const int32_t ix1 = static_cast<int32_t>(x1);
+        const int32_t iy1 = static_cast<int32_t>(y1);
+        const int32_t ix2 = static_cast<int32_t>(x2);
+        const int32_t iy2 = static_cast<int32_t>(y2);
         if (flags & 2) { // BF
-            int32_t w = ix2 - ix1 + 1;
-            int32_t h = iy2 - iy1 + 1;
-            ImageDrawRectangle(&img, ix1, iy1, w, h, c);
+            const int32_t w = ix2 - ix1 + 1;
+            const int32_t h = iy2 - iy1 + 1;
+            DrawRectangle(img, ix1, iy1, w, h, c, blend);
         } else if (flags & 1) { // B
-            int32_t w = ix2 - ix1 + 1;
-            int32_t h = iy2 - iy1 + 1;
-            ImageDrawRectangleLines(&img, {static_cast<float>(ix1), static_cast<float>(iy1), static_cast<float>(w), static_cast<float>(h)}, 1, c);
+            const int32_t w = ix2 - ix1 + 1;
+            const int32_t h = iy2 - iy1 + 1;
+            DrawRectangleOutline(img, ix1, iy1, w, h, c, blend);
         } else {
-            ImageDrawLine(&img, ix1, iy1, ix2, iy2, c);
+            DrawLine(img, ix1, iy1, ix2, iy2, c, blend);
         }
     }
 

@@ -2,6 +2,8 @@
 
 #include "qbx_graphics_context.hpp"
 
+#include <cmath>
+#include <cstdint>
 #include <vector>
 
 namespace QBX {
@@ -96,5 +98,180 @@ namespace QBX {
         const ::Font &GetFont(int64_t fontHeight);
 
     } // namespace GraphicsInternal
+
+    // Pixel helpers used by the software-rendered graphics primitives.
+    // All read/write operations assume the image has been normalized to
+    // R8G8B8A8 by the callers; non-R8G8B8A8 images fall back to Raylib.
+    inline void DrawPixel(Image &img, int32_t x, int32_t y, Color c, bool blend) {
+        if (x < 0 || y < 0 || x >= img.width || y >= img.height || img.data == nullptr) {
+            return;
+        }
+        if (img.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
+            ImageDrawPixel(&img, x, y, c);
+            return;
+        }
+        if (c.a == 0 && blend) {
+            return;
+        }
+        uint8_t *p = static_cast<uint8_t *>(img.data) + (static_cast<std::size_t>(y) * img.width + static_cast<std::size_t>(x)) * 4;
+        if (!blend || c.a == 255) {
+            p[0] = c.r;
+            p[1] = c.g;
+            p[2] = c.b;
+            p[3] = c.a;
+            return;
+        }
+        const Color dst{p[0], p[1], p[2], p[3]};
+        const Color out = ColorAlphaBlend(dst, c, WHITE);
+        p[0] = out.r;
+        p[1] = out.g;
+        p[2] = out.b;
+        p[3] = out.a;
+    }
+
+    inline void DrawHLine(Image &img, int32_t x1, int32_t x2, int32_t y, Color c, bool blend) {
+        if (y < 0 || y >= img.height) {
+            return;
+        }
+        if (x1 > x2) {
+            std::swap(x1, x2);
+        }
+        if (x1 >= img.width || x2 < 0) {
+            return;
+        }
+        if (x1 < 0) {
+            x1 = 0;
+        }
+        if (x2 >= img.width) {
+            x2 = img.width - 1;
+        }
+        for (int32_t x = x1; x <= x2; ++x) {
+            DrawPixel(img, x, y, c, blend);
+        }
+    }
+
+    inline void DrawVLine(Image &img, int32_t y1, int32_t y2, int32_t x, Color c, bool blend) {
+        if (x < 0 || x >= img.width) {
+            return;
+        }
+        if (y1 > y2) {
+            std::swap(y1, y2);
+        }
+        if (y1 >= img.height || y2 < 0) {
+            return;
+        }
+        if (y1 < 0) {
+            y1 = 0;
+        }
+        if (y2 >= img.height) {
+            y2 = img.height - 1;
+        }
+        for (int32_t y = y1; y <= y2; ++y) {
+            DrawPixel(img, x, y, c, blend);
+        }
+    }
+
+    inline void DrawLine(Image &img, int32_t x1, int32_t y1, int32_t x2, int32_t y2, Color c, bool blend) {
+        int32_t dx = std::abs(x2 - x1);
+        int32_t dy = std::abs(y2 - y1);
+        int32_t sx = (x1 < x2) ? 1 : -1;
+        int32_t sy = (y1 < y2) ? 1 : -1;
+        int32_t err = dx - dy;
+        while (true) {
+            DrawPixel(img, x1, y1, c, blend);
+            if (x1 == x2 && y1 == y2) {
+                break;
+            }
+            const int32_t e2 = 2 * err;
+            if (e2 > -dy) {
+                err -= dy;
+                x1 += sx;
+            }
+            if (e2 < dx) {
+                err += dx;
+                y1 += sy;
+            }
+        }
+    }
+
+    inline void DrawRectangle(Image &img, int32_t x, int32_t y, int32_t w, int32_t h, Color c, bool blend) {
+        const int32_t x1 = x;
+        const int32_t y1 = y;
+        const int32_t x2 = x + w - 1;
+        const int32_t y2 = y + h - 1;
+        for (int32_t row = y1; row <= y2; ++row) {
+            DrawHLine(img, x1, x2, row, c, blend);
+        }
+    }
+
+    inline void DrawRectangleOutline(Image &img, int32_t x, int32_t y, int32_t w, int32_t h, Color c, bool blend) {
+        const int32_t x1 = x;
+        const int32_t y1 = y;
+        const int32_t x2 = x + w - 1;
+        const int32_t y2 = y + h - 1;
+        DrawHLine(img, x1, x2, y1, c, blend);
+        if (h > 1) {
+            DrawHLine(img, x1, x2, y2, c, blend);
+        }
+        if (h > 2) {
+            DrawVLine(img, y1 + 1, y2 - 1, x1, c, blend);
+            if (w > 1) {
+                DrawVLine(img, y1 + 1, y2 - 1, x2, c, blend);
+            }
+        }
+    }
+
+    inline void DrawCircle(Image &img, int32_t cx, int32_t cy, int32_t r, Color c, bool blend) {
+        if (r <= 0) {
+            DrawPixel(img, cx, cy, c, blend);
+            return;
+        }
+        int32_t x = 0;
+        int32_t y = r;
+        int32_t d = 3 - 2 * r;
+        auto plot8 = [&](int32_t px, int32_t py) {
+            DrawPixel(img, cx + px, cy + py, c, blend);
+            DrawPixel(img, cx - px, cy + py, c, blend);
+            DrawPixel(img, cx + px, cy - py, c, blend);
+            DrawPixel(img, cx - px, cy - py, c, blend);
+            DrawPixel(img, cx + py, cy + px, c, blend);
+            DrawPixel(img, cx - py, cy + px, c, blend);
+            DrawPixel(img, cx + py, cy - px, c, blend);
+            DrawPixel(img, cx - py, cy - px, c, blend);
+        };
+        while (y >= x) {
+            plot8(x, y);
+            ++x;
+            if (d > 0) {
+                --y;
+                d += 4 * (x - y) + 10;
+            } else {
+                d += 4 * x + 6;
+            }
+        }
+    }
+
+    inline void DrawCircleFilled(Image &img, int32_t cx, int32_t cy, int32_t r, Color c, bool blend) {
+        if (r <= 0) {
+            DrawPixel(img, cx, cy, c, blend);
+            return;
+        }
+        int32_t x = 0;
+        int32_t y = r;
+        int32_t d = 3 - 2 * r;
+        while (y >= x) {
+            DrawHLine(img, cx - y, cx + y, cy - x, c, blend);
+            DrawHLine(img, cx - y, cx + y, cy + x, c, blend);
+            DrawHLine(img, cx - x, cx + x, cy - y, c, blend);
+            DrawHLine(img, cx - x, cx + x, cy + y, c, blend);
+            ++x;
+            if (d > 0) {
+                --y;
+                d += 4 * (x - y) + 10;
+            } else {
+                d += 4 * x + 6;
+            }
+        }
+    }
 
 } // namespace QBX

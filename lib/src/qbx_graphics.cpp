@@ -120,6 +120,18 @@ namespace QBX {
         return GraphicsContext::Instance().GetDisplayHandle();
     }
 
+    void Graphics::Blend(int64_t handle) {
+        GraphicsContext::Instance().SetBlendEnabled(handle, true);
+    }
+
+    void Graphics::DontBlend(int64_t handle) {
+        GraphicsContext::Instance().SetBlendEnabled(handle, false);
+    }
+
+    int32_t Graphics::BlendEnabled(int64_t handle) {
+        return GraphicsContext::Instance().GetBlendEnabled(handle) ? -1 : 0;
+    }
+
     bool Graphics::AutoDisplay() {
         return GraphicsContext::Instance().AutoDisplay();
     }
