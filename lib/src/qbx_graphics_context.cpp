@@ -1,6 +1,7 @@
 #include "qbx_graphics_context.hpp"
 #include "qbx_console.hpp"
 #include "qbx_error.hpp"
+#include "qbx_gl.hpp"
 #include "qbx_graphics_internal.hpp"
 #include "qbx_mainloop.hpp"
 
@@ -971,6 +972,7 @@ namespace QBX {
 
             BeginDrawing();
             ClearBackground(BLACK);
+            QBX::Gl::Render();
             if (tex.id != 0) {
                 DrawTextureRec(tex, {0.0f, 0.0f, static_cast<float>(tex.width), static_cast<float>(-tex.height)}, {0.0f, 0.0f}, WHITE);
             }

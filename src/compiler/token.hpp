@@ -989,6 +989,11 @@ namespace QBC {
         StatusCode,
         EncodeURL,
         DecodeURL,
+
+    // OpenGL immediate-mode commands (first whitelist).
+#define QBC_GL_BUILTIN(id, ...) id,
+#include "gl_builtins.inc"
+#undef QBC_GL_BUILTIN
     };
 
     // A single lexed token, carrying its kind, raw text, and source position.

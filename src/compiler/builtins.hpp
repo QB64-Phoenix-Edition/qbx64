@@ -424,6 +424,13 @@ namespace QBC {
             AddUnsignedLong(Keyword::K__HSBA32, BuiltinId::Hsba32);
             AddUnsignedLong(Keyword::K__COLORCHOOSERDIALOG, BuiltinId::ColorChooserDialog);
 
+            // OpenGL immediate-mode commands (first whitelist).
+#define QBC_GL_BUILTIN(id, name, cpp, min, max, ...)                                                                                                           \
+    Add(name, BuiltinId::id, nullptr);                                                                                                                         \
+    SetArgRange(BuiltinId::id, min, max);
+#include "gl_builtins.inc"
+#undef QBC_GL_BUILTIN
+
             SetBuiltinArgRanges();
             RegisterStatementBuiltins();
         }
@@ -451,6 +458,11 @@ namespace QBC {
                 BuiltinId::Shell,          BuiltinId::Source,
                 BuiltinId::Title,
             });
+
+            // OpenGL immediate-mode commands are statements.
+#define QBC_GL_BUILTIN(id, ...) statementBuiltins_.insert(BuiltinId::id);
+#include "gl_builtins.inc"
+#undef QBC_GL_BUILTIN
         }
 
         void SetBuiltinArgRanges() {

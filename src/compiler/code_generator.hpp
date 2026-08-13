@@ -110,6 +110,8 @@ namespace QBC {
         std::string currentDispatchFn; // per-function error dispatch function name
         // FOR-loop generation index (reset per procedure for two-pass temp matching)
         int32_t forLoopGenIndex = 0;
+        // True if the translation unit defines SUB _GL.
+        bool hasGlSub = false;
 
         // ── Output helpers ────────────────────────────────────────────────────────
         std::ostream *out = nullptr;
@@ -192,6 +194,8 @@ namespace QBC {
         // ── Expression code gen ───────────────────────────────────────────────────
         // Returns the generated C++ expression as a string.
         std::string GenExpr(const Expr &expr);
+        // Emit a function call with per-argument static_casts (used for _gl* wrappers).
+        [[nodiscard]] std::string GenCastedCall(const CallStmt &call, std::string_view func, const std::vector<std::string> &argTypes);
         std::string GenIntLiteral(const IntLiteralExpr &lit);
         std::string GenFloatLiteral(const FloatLiteralExpr &lit);
         std::string GenStringLiteral(const StringLiteralExpr &lit);
@@ -1136,6 +1140,9 @@ namespace QBC {
         EmitLine("QBC_RESUME_VARS();");
         EmitLine("QBC_MAIN_INIT(" + std::to_string(opts.metadata ? opts.metadata->consoleMode : 0) + ", " +
                  (opts.metadata && opts.metadata->screenHidden ? "true" : "false") + ");");
+        if (hasGlSub) {
+            EmitLine("QBX::Gl::RegisterSubGl(&SUB__GL);");
+        }
     }
 
     inline void CodeGenerator::EmitEpilogue() {
@@ -2154,6 +2161,9 @@ namespace QBC {
 
     inline void CodeGenerator::GenSubDef(const SubDefStmt &sub) {
         std::string subName = MangleSub(sub.name);
+        if (sub.name == "_GL") {
+            hasGlSub = true;
+        }
 
         std::ostringstream signature;
         for (size_t i = 0; i < sub.params.size(); ++i) {
@@ -3527,6 +3537,16 @@ namespace QBC {
             EmitLine("QBX::Audio::Close(static_cast<int32_t>(" + handle + "));");
             return;
         }
+
+        // OpenGL immediate-mode commands (first whitelist).
+#define QBC_GL_BUILTIN(id, name, cpp, min, max, ...)                                                                                                           \
+    case BuiltinId::id: {                                                                                                                                      \
+        EmitLine(GenCastedCall(call, "QBX::Gl::" #cpp, {__VA_ARGS__}));                                                                                        \
+    }                                                                                                                                                          \
+        return;
+#include "gl_builtins.inc"
+#undef QBC_GL_BUILTIN
+
         default:
             break;
         }
@@ -3894,7 +3914,8 @@ namespace QBC {
                     EmitLine("QBX::IO::PutString(" + fileExpr + ", " + varExpr + ", " + recExpr + ");");
                 } else {
                     std::string typeName = gp.variable->type ? gp.variable->type->CppTypeName() : "int32_t";
-                    EmitLine("QBX::IO::PutBytes(" + fileExpr + ", reinterpret_cast<const void*>(&(" + varExpr + ")), sizeof(" + typeName + "), " + recExpr + ");");
+                    EmitLine("QBX::IO::PutBytes(" + fileExpr + ", reinterpret_cast<const void*>(&(" + varExpr + ")), sizeof(" + typeName + "), " + recExpr +
+                             ");");
                 }
             }
         } else {
@@ -4323,6 +4344,23 @@ namespace QBC {
 
         EmitLine("QBX::Error::Assert(" + condExpr + ", " + msgExpr + ", " + consoleFlag + ", " + std::to_string(sourceLine) + ", \"" +
                  EscapeCppStringLiteral(includedFile) + "\", \"" + EscapeCppStringLiteral(sourcePath) + "\");");
+    }
+
+    inline std::string CodeGenerator::GenCastedCall(const CallStmt &call, std::string_view func, const std::vector<std::string> &argTypes) {
+        std::string result(func);
+        result += "(";
+        for (std::size_t i = 0; i < call.args.size(); ++i) {
+            if (i > 0) {
+                result += ", ";
+            }
+            if (i < argTypes.size()) {
+                result += "static_cast<" + argTypes[i] + ">(" + GenExpr(*call.args[i]) + ")";
+            } else {
+                result += GenExpr(*call.args[i]);
+            }
+        }
+        result += ");";
+        return result;
     }
 
     inline std::string CodeGenerator::GenExpr(const Expr &expr) {

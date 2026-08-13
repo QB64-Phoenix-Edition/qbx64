@@ -1895,7 +1895,14 @@ namespace QBC {
             return;
         }
 
-        ValidateUserIdentifier(sub.name, sub.location);
+        if (sub.name == "_GL") {
+            if (!sub.params.empty()) {
+                sink.Error("SUB _GL cannot accept parameters", sub.location);
+                return;
+            }
+        } else {
+            ValidateUserIdentifier(sub.name, sub.location);
+        }
 
         std::string prevRoutineKey = currentRoutineKey;
         ++routineDepth;

@@ -415,6 +415,9 @@ namespace QBC {
         addSigned("_ERR_PATH_FILE_ACCESS_ERROR", 75);
         addSigned("_ERR_PATH_NOT_FOUND", 76);
 
+        // OpenGL constants (first whitelist).
+#include "gl_constants.inc"
+
         return map;
     }
 
