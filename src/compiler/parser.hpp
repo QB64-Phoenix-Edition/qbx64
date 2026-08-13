@@ -149,6 +149,7 @@ namespace QBC {
         StmtPtr ParseShell();
         StmtPtr ParseScreen();
         StmtPtr ParseMapTriangle();
+        StmtPtr ParsePutImage();
         // Slurp all tokens until EOL — for complex-syntax statements whose full AST
         // is not yet implemented (CIRCLE, PSET, _PUTIMAGE, etc.).
         StmtPtr ParseOpaqueStmt(std::string_view name);
@@ -497,7 +498,8 @@ namespace QBC {
         case TokenKind::KwMid:
             return ParseOpaqueStmt(Keyword::K_MID_DOLLAR);
         case TokenKind::KwExtPutImage:
-            return ParseKeywordCallStmt(KeywordName(TokenKind::KwExtPutImage));
+            Advance();
+            return ParsePutImage();
         case TokenKind::KwExtBuiltin: {
             if (Peek().builtinId == BuiltinId::Timer) {
                 return ParseTimer();
@@ -3306,6 +3308,89 @@ namespace QBC {
         }
         Expect(TokenKind::RParen, "expected ')' in _MAPTRIANGLE coordinate");
         return p;
+    }
+
+    inline StmtPtr Parser::ParsePutImage() {
+        Token start = previous; // _PUTIMAGE already consumed.
+        auto stmt = std::make_unique<PutImageStmt>();
+        stmt->location = start.location;
+
+        auto isSmooth = [&]() -> bool {
+            return Peek().kind == TokenKind::KwExtBuiltin && QBX::String::ToUpper(Peek().text) == Keyword::K__SMOOTH;
+        };
+        auto isEnd = [&]() -> bool {
+            return Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon);
+        };
+
+        // Optional destination rectangle: [STEP] (dx1, dy1) [- [STEP] (dx2, dy2)]
+        bool leadingStep = Match(TokenKind::KwStep);
+        if (Check(TokenKind::LParen)) {
+            stmt->destStart = ParseCoordinate("_PUTIMAGE destination start");
+            stmt->destStart.step = leadingStep || stmt->destStart.step;
+            stmt->destCoordGiven = true;
+            if (Match(TokenKind::Minus)) {
+                stmt->destEnd = ParseCoordinate("_PUTIMAGE destination end");
+                stmt->destEnd.step = stmt->destEnd.step || false; // step handled by ParseCoordinate
+                stmt->destRectGiven = true;
+            }
+            // A destination rectangle must be followed by a comma if there are more arguments.
+            if (!Match(TokenKind::Comma)) {
+                return stmt;
+            }
+        } else if (leadingStep) {
+            sink.Error("expected coordinate after STEP in _PUTIMAGE", Peek().location);
+            return stmt;
+        }
+
+        // First comma-delimited field: optional source handle.
+        if (isSmooth()) {
+            stmt->smooth = true;
+            Advance();
+            return stmt;
+        }
+        if (!Check(TokenKind::Comma) && !isEnd()) {
+            stmt->sourceHandle = ParseExpr();
+        }
+        if (!Match(TokenKind::Comma)) {
+            return stmt;
+        }
+
+        // Second comma-delimited field: optional destination handle.
+        if (isSmooth()) {
+            stmt->smooth = true;
+            Advance();
+            return stmt;
+        }
+        if (!Check(TokenKind::Comma) && !isEnd()) {
+            stmt->destHandle = ParseExpr();
+        }
+        if (!Match(TokenKind::Comma)) {
+            return stmt;
+        }
+
+        // Third comma-delimited field: optional source rectangle and/or _SMOOTH.
+        if (isSmooth()) {
+            stmt->smooth = true;
+            Advance();
+            return stmt;
+        }
+        if (Check(TokenKind::KwStep) || Check(TokenKind::LParen)) {
+            stmt->sourceStart = ParseCoordinate("_PUTIMAGE source start");
+            stmt->sourceCoordGiven = true;
+            if (Match(TokenKind::Minus)) {
+                stmt->sourceEnd = ParseCoordinate("_PUTIMAGE source end");
+                stmt->sourceRectGiven = true;
+            }
+        }
+        if (Match(TokenKind::Comma) && isSmooth()) {
+            stmt->smooth = true;
+            Advance();
+        } else if (isSmooth()) {
+            stmt->smooth = true;
+            Advance();
+        }
+
+        return stmt;
     }
 
     inline ExprPtr Parser::ParseExpr() {

@@ -98,7 +98,10 @@ namespace QBX {
         static void FinishDrop();
 
         static int64_t LoadImage(const char *filename, int32_t mode = 32);
-        static void PutImage(int64_t sourceHandle, int64_t destHandle);
+        static void PutImage(int64_t sourceHandle, int64_t destHandle,
+                             float dx1, float dy1, float dx2, float dy2,
+                             float sx1, float sy1, float sx2, float sy2,
+                             uint32_t flags);
         static int64_t Point(int64_t x, int64_t y);
 
         // Color

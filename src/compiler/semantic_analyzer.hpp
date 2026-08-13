@@ -167,6 +167,7 @@ namespace QBC {
         void AnalyzePaint(PaintStmt &paint);
         void AnalyzePset(PsetStmt &pset);
         void AnalyzeMapTriangle(MapTriangleStmt &mt);
+        void AnalyzePutImage(PutImageStmt &pi);
         void AnalyzeData(DataStmt &data);
         void AnalyzeRead(ReadStmt &read);
         void AnalyzeCommon(CommonStmt &common);
@@ -635,6 +636,8 @@ namespace QBC {
             AnalyzePset(*psetStmt);
         } else if (auto *mapTriangleStmt = dynamic_cast<MapTriangleStmt *>(&stmt)) {
             AnalyzeMapTriangle(*mapTriangleStmt);
+        } else if (auto *putImageStmt = dynamic_cast<PutImageStmt *>(&stmt)) {
+            AnalyzePutImage(*putImageStmt);
         } else if (auto *readStmt = dynamic_cast<ReadStmt *>(&stmt)) {
             AnalyzeRead(*readStmt);
         } else if (auto *dataStmt = dynamic_cast<DataStmt *>(&stmt)) {
@@ -2592,6 +2595,35 @@ namespace QBC {
         }
         if (mt.destImage) {
             AnalyzeExpr(*mt.destImage);
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzePutImage(PutImageStmt &pi) {
+        auto analyzeCoord = [this](Coordinate &coord) {
+            if (coord.x) {
+                AnalyzeExpr(*coord.x);
+            }
+            if (coord.y) {
+                AnalyzeExpr(*coord.y);
+            }
+        };
+        if (pi.destCoordGiven) {
+            analyzeCoord(pi.destStart);
+        }
+        if (pi.destRectGiven) {
+            analyzeCoord(pi.destEnd);
+        }
+        if (pi.sourceHandle) {
+            AnalyzeExpr(*pi.sourceHandle);
+        }
+        if (pi.destHandle) {
+            AnalyzeExpr(*pi.destHandle);
+        }
+        if (pi.sourceCoordGiven) {
+            analyzeCoord(pi.sourceStart);
+        }
+        if (pi.sourceRectGiven) {
+            analyzeCoord(pi.sourceEnd);
         }
     }
 

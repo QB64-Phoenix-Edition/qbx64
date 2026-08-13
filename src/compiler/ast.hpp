@@ -669,6 +669,29 @@ namespace QBC {
         }
     };
 
+    // ── _PUTIMAGE ───────────────────────────────────────────────────────────────────
+
+    struct PutImageStmt final : Stmt {
+        Coordinate destStart;       // (dx1, dy1) if destCoordGiven.
+        Coordinate destEnd;         // (dx2, dy2) if destRectGiven.
+        bool destCoordGiven = false;
+        bool destRectGiven = false;
+
+        ExprPtr sourceHandle;       // nullptr means current _SOURCE.
+        ExprPtr destHandle;         // nullptr means current _DEST.
+
+        Coordinate sourceStart;     // (sx1, sy1) if sourceCoordGiven.
+        Coordinate sourceEnd;       // (sx2, sy2) if sourceRectGiven.
+        bool sourceCoordGiven = false;
+        bool sourceRectGiven = false;
+
+        bool smooth = false;        // _SMOOTH
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "PutImage";
+        }
+    };
+
     // ── TYPE ... END TYPE ─────────────────────────────────────────────────────────
 
     struct TypeField {

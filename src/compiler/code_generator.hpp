@@ -187,6 +187,7 @@ namespace QBC {
         void GenPaint(const PaintStmt &paint);
         void GenPset(const PsetStmt &pset);
         void GenMapTriangle(const MapTriangleStmt &mt);
+        void GenPutImage(const PutImageStmt &pi);
         void GenOnError(const OnErrorStmt &oe);
         void GenResume(const ResumeStmt &res);
         void GenError(const ErrorStmt &err);
@@ -1637,6 +1638,8 @@ namespace QBC {
                 GenPset(*psetStmt);
             } else if (auto *mapTriangleStmt = dynamic_cast<const MapTriangleStmt *>(&stmt)) {
                 GenMapTriangle(*mapTriangleStmt);
+            } else if (auto *putImageStmt = dynamic_cast<const PutImageStmt *>(&stmt)) {
+                GenPutImage(*putImageStmt);
             } else if (auto *getPut = dynamic_cast<const GetPutStmt *>(&stmt)) {
                 GenGetPut(*getPut);
             } else if (auto *call = dynamic_cast<const CallStmt *>(&stmt)) {
@@ -3612,18 +3615,6 @@ namespace QBC {
             return;
         }
         if (call.builtinId == BuiltinId::PutImage) {
-            int32_t srcIdx = 0;
-            int32_t dstIdx = 1;
-            if (call.args.size() >= 3 && call.args[0] && dynamic_cast<const IntLiteralExpr *>(call.args[0].get())) {
-                // leading placeholder zero from _PUTIMAGE , src, dst
-                srcIdx = 1;
-                dstIdx = 2;
-            }
-            if (static_cast<std::size_t>(dstIdx) < call.args.size()) {
-                std::string src = GenExpr(*call.args[srcIdx]);
-                std::string dst = GenExpr(*call.args[dstIdx]);
-                EmitLine("QBX::Graphics::PutImage(static_cast<int64_t>(" + src + "), static_cast<int64_t>(" + dst + "));");
-            }
             return;
         }
         if (call.builtinId == BuiltinId::Font && !call.args.empty()) {
@@ -4287,6 +4278,50 @@ namespace QBC {
                  "static_cast<float>(" + dx2 + "), static_cast<float>(" + dy2 + "), static_cast<float>(" + dz2 + "), "
                  "static_cast<float>(" + dx3 + "), static_cast<float>(" + dy3 + "), static_cast<float>(" + dz3 + "), "
                  + std::to_string(flags) + "u);");
+    }
+
+    inline void CodeGenerator::GenPutImage(const PutImageStmt &pi) {
+        auto genCoord = [this](const Coordinate &coord, bool isX, bool given) -> std::string {
+            if (!given) {
+                return "0.0f";
+            }
+            return GenCoordinate(coord, isX);
+        };
+
+        std::string x1 = genCoord(pi.destStart, true, pi.destCoordGiven);
+        std::string y1 = genCoord(pi.destStart, false, pi.destCoordGiven);
+        std::string x2 = genCoord(pi.destEnd, true, pi.destRectGiven);
+        std::string y2 = genCoord(pi.destEnd, false, pi.destRectGiven);
+
+        std::string sx1 = genCoord(pi.sourceStart, true, pi.sourceCoordGiven);
+        std::string sy1 = genCoord(pi.sourceStart, false, pi.sourceCoordGiven);
+        std::string sx2 = genCoord(pi.sourceEnd, true, pi.sourceRectGiven);
+        std::string sy2 = genCoord(pi.sourceEnd, false, pi.sourceRectGiven);
+
+        std::string source = pi.sourceHandle ? ("static_cast<int64_t>(" + GenExpr(*pi.sourceHandle) + ")") : "0LL";
+        std::string dest = pi.destHandle ? ("static_cast<int64_t>(" + GenExpr(*pi.destHandle) + ")") : "0LL";
+
+        uint32_t flags = 0;
+        if (pi.destCoordGiven) {
+            flags |= 1u;
+        }
+        if (pi.destRectGiven) {
+            flags |= 2u;
+        }
+        if (pi.sourceCoordGiven) {
+            flags |= 4u;
+        }
+        if (pi.sourceRectGiven) {
+            flags |= 8u;
+        }
+        if (pi.smooth) {
+            flags |= 16u;
+        }
+
+        EmitLine("QBX::Graphics::PutImage(" + source + ", " + dest + ", " +
+                 x1 + ", " + y1 + ", " + x2 + ", " + y2 + ", " +
+                 sx1 + ", " + sy1 + ", " + sx2 + ", " + sy2 + ", " +
+                 std::to_string(flags) + "u);");
     }
 
     inline void CodeGenerator::GenOnError(const OnErrorStmt &oe) {
@@ -5623,6 +5658,14 @@ namespace QBC {
         }
         if (call.builtinId == BuiltinId::Wheel && !call.args.empty()) {
             return "QBX::Input::Wheel(static_cast<int32_t>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (call.builtinId == BuiltinId::Rgb || call.builtinId == BuiltinId::Rgba) {
+            std::string r = call.args.size() > 0 ? GenExpr(*call.args[0]) : "0";
+            std::string g = call.args.size() > 1 ? GenExpr(*call.args[1]) : "0";
+            std::string b = call.args.size() > 2 ? GenExpr(*call.args[2]) : "0";
+            std::string a = call.args.size() > 3 ? GenExpr(*call.args[3]) : "255";
+            return "static_cast<int64_t>(QBX::Graphics::RGB(static_cast<int32_t>(" + r + "), static_cast<int32_t>(" + g + "), static_cast<int32_t>(" + b +
+                   "), static_cast<int32_t>(" + a + ")))";
         }
         if (call.builtinId == BuiltinId::Rgb32) {
             if (call.args.size() == 1) {
