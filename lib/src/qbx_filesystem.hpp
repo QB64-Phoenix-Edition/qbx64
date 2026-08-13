@@ -9,8 +9,16 @@ namespace QBX {
     namespace FileSystem {
 
         void Delete(std::string_view path);
+        void ChangeDirectory(std::string_view path);
+        void CreateDirectory(std::string_view path);
+        void RemoveDirectory(std::string_view path);
+        void Rename(std::string_view oldPath, std::string_view newPath);
+        int32_t FileExists(std::string_view path);
+        int32_t DirExists(std::string_view path);
         int64_t FreeFile();
         DString ReadFile(std::string_view path);
+        DString Files();
+        DString Files(std::string_view pattern);
 
     } // namespace FileSystem
 } // namespace QBX

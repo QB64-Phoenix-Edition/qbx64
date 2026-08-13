@@ -603,3 +603,22 @@ areas where QBX64 deviates from the primary target:
   - Targeted `basic`, `colors`, `blend`, `blink`, `strings`, `filesystem`, and `gui` compile-test suites pass.
   - `make ide` still fails due to unrelated unimplemented IDE builtins (`_CLAMP`, `_UPRINTWIDTH`, `_UCHARPOS`, `_PMAP`, etc.).
   - `make test` still shows pre-existing failures in `view/` (PMAP/array), `qbasic_testcases`, and `formatter` output; these are unrelated to the GUI/ReadFile changes.
+
+## Moved file I/O and filesystem operations into the runtime
+
+- Per project convention, file I/O and filesystem features are no longer emitted inline in generated C++; they are thin calls to `QBX::FileIO` / `QBX::FileSystem`.
+- New runtime files:
+  - `lib/src/qbx_fileio.hpp` / `lib/src/qbx_fileio.cpp` — `QBX::FileIO::Open`, `Close`, `CloseAll`, `Print`, `ReadLine`, `Eof`, `Lof`, `Loc` with a `Mode` enum for `OPEN` modes.
+  - `lib/src/qbx_filesystem.hpp` / `lib/src/qbx_filesystem.cpp` — `QBX::FileSystem::ChangeDirectory`, `CreateDirectory`, `RemoveDirectory`, `Rename`, `FileExists`, `DirExists`, `Files` (with and without pattern), `Delete`, `FreeFile`, `ReadFile`.
+- Compiler (`src/compiler/code_generator.hpp`):
+  - `GenOpen`/`GenClose` emit `QBX::FileIO::Open`/`Close`/`CloseAll`.
+  - File `PRINT #` emits `QBX::FileIO::Print`.
+  - File `INPUT #` emits `QBX::FileIO::ReadLine` and keeps token parsing inline.
+  - `EOF`/`LOF`/`LOC` emit `QBX::FileIO::*`.
+  - `CHDIR`/`MKDIR`/`RMDIR`/`NAME` emit `QBX::FileSystem::*`.
+  - `_FILEEXISTS`/`_DIREXISTS`/`_FILES$`/`_READFILE$`/`KILL`/`FREEFILE` already runtime; `_FILES$` and `_FILEEXISTS`/`_DIREXISTS` now use the new `FileSystem` helpers.
+  - Removed `__qbc_open_files`, `__qbc_files_enum`, and the generated `#include <filesystem>`, `#include <fstream>`, `#include <unordered_map>` dependencies.
+- `AGENTS.md` updated to document `qbx_fileio.*` and the revised `qbx_filesystem.*` responsibilities.
+- Verification:
+  - `make runtime` and `make compiler` build cleanly.
+  - `filesystem`, `basic`, `strings`, `gui`, `colors`, `blend`, and `blink` compile-test suites pass.

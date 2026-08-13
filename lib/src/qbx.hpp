@@ -225,6 +225,7 @@ namespace QBX {
 #include "qbx_console.hpp"
 #include "qbx_core.hpp"
 #include "qbx_error.hpp"
+#include "qbx_fileio.hpp"
 #include "qbx_filesystem.hpp"
 #include "qbx_format.hpp"
 #include "qbx_graphics.hpp"

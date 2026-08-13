@@ -127,7 +127,8 @@ Core subsystems:
 | `qbx_console.*` / `qbx_console_terminal.cpp` / `qbx_console_terminal_win.cpp` | Console/terminal routing: `QBX::Console` text output, `CLS`, `LOCATE`, `COLOR`, `WIDTH`, `INPUT`/`LINE INPUT`, `INKEY$`, size queries. The POSIX terminal backend uses termios/SIGWINCH/poll with ANSI escape codes; the Windows terminal backend implements input, cursor positioning, and visibility. `$CONSOLE:ONLY` programs run without a Raylib window. |
 | `qbx_array.hpp` / `qbx_array_check.cpp` | `QBX::Array` bounds-check helper. |
 | `qbx_memory.hpp` / `qbx_memimage.cpp` | `_MEMIMAGE` runtime helper (`QBX::Memory::ImageBlock`). Other `_MEM`/`_MEMGET`/`_MEMPUT`/`_MEMCOPY`/`_MEMFILL` operations are currently inlined by the code generator. |
-| `qbx_filesystem.*` | `QBX::FileSystem` (`Delete` for `KILL`, `FreeFile`, `ReadFile` for `_READFILE$`). `OPEN`/`CLOSE`/`CHDIR` are emitted inline in the generated C++ (`std::fstream` and `std::filesystem::current_path`). `PUT` (file I/O) and `GET` are currently no-ops; `_FILEEXISTS`/`_DIREXISTS` and directory iteration (`_FILES$`) are wired to `QBX::FileSystem` helpers. |
+| `qbx_fileio.*` | `QBX::FileIO` (`OPEN`, `CLOSE`, `PRINT #`, `INPUT #`, `EOF`, `LOF`, `LOC`). File-handle state lives in the runtime so the compiler only emits thin calls. |
+| `qbx_filesystem.*` | `QBX::FileSystem` (`KILL`/`Delete`, `CHDIR`/`MKDIR`/`RMDIR`/`NAME`, `FREEFILE`, `_FILEEXISTS`/`_DIREXISTS`, `_FILES$`, `_READFILE$`). All filesystem operations live in the runtime; the compiler does not emit `std::filesystem` code inline. |
 | `qbx_system.*` | `QBX::System` (`End`, `Command`, `CurrentDirectory`, `StartDirectory`, `OperatingSystem`, `GetEnv`, `SetEnv`). |
 | `qbx_codec.*` | `QBX::Codec` (base64, deflate/inflate). |
 | `qbx_gui.*` | `QBX::Gui` (`BEEP`, `_NOTIFYPOPUP`, `_MESSAGEBOX`, `_INPUTBOX$`, `_SELECTFOLDERDIALOG$`, `_COLORCHOOSERDIALOG`, `_OPENFILEDIALOG$`, `_SAVEFILEDIALOG$`) backed by `lib/external/tinyfiledialogs`. |
