@@ -2,6 +2,7 @@
 # Copyright (c) 2026 Samuel Gomes
 
 CXX ?= c++
+CC ?= cc
 AR ?= ar
 CLANG_FORMAT ?= clang-format
 RELEASE ?= 0
@@ -77,14 +78,27 @@ RTL_TARGET := $(RTL_DIR)/libqbx64.a
 RTL_SRCS := $(wildcard lib/src/*.cpp)
 RTL_OBJS := $(RTL_SRCS:.cpp=.o)
 
-runtime: $(RTL_TARGET)
+TINYFD_DIR := lib/external/tinyfiledialogs
+TINYFD_LIB_DIR := $(TINYFD_DIR)/lib/$(ARCH_DIR)/$(OS_DIR)
+TINYFD_TARGET := $(TINYFD_LIB_DIR)/libtinyfiledialogs.a
+TINYFD_SRC := $(TINYFD_DIR)/tinyfiledialogs.c
+TINYFD_OBJ := $(TINYFD_DIR)/tinyfiledialogs.o
+
+runtime: $(RTL_TARGET) $(TINYFD_TARGET)
 
 $(RTL_TARGET): $(RTL_OBJS)
 	@$(call MKDIR_P,$(RTL_DIR))
 	$(AR) rcs $@ $^
 
+$(TINYFD_TARGET): $(TINYFD_OBJ)
+	@$(call MKDIR_P,$(TINYFD_LIB_DIR))
+	$(AR) rcs $@ $^
+
 lib/src/%.o: lib/src/%.cpp
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
+
+$(TINYFD_OBJ): $(TINYFD_SRC)
+	$(CC) -c -o $@ $<
 
 COMPILER_BIN := qbc$(EXE)
 BASIC_FORMATTER ?= ./$(COMPILER_BIN)
@@ -138,6 +152,8 @@ clean:
 	-$(RM) $(call FIXPATH,$(RTL_TARGET))
 	-$(RM) $(call FIXPATH,$(RTL_OBJS))
 	-$(RM) $(call FIXPATH,$(RTL_OBJS:.o=.d))
+	-$(RM) $(call FIXPATH,$(TINYFD_TARGET))
+	-$(RM) $(call FIXPATH,$(TINYFD_OBJ))
 
 -include $(COMPILER_DEP)
 -include $(RTL_OBJS:.o=.d)

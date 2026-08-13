@@ -32,6 +32,7 @@ This file is the single entry point for working on the QBX64 compiler, runtime, 
 | `src/compiler/*.hpp` | Header-only C++20 compiler pipeline. |
 | `src/ide/*.bi` | BASIC IDE modules. |
 | `lib/external/raylib/` | Raylib 6.0 headers and prebuilt static libraries. |
+| `lib/external/tinyfiledialogs/` | tinyfiledialogs source and per-arch static libraries. |
 | `lib/src/*.cpp` | Runtime source compiled into `lib/rtl/<arch>/<os>/libqbx64.a`. |
 | `inc/` | BASIC headers (`.bi`), including `inc/internal/`. |
 | `tests/compile_tests/` | Feature/regression tests. |
@@ -69,7 +70,7 @@ The compiler in `src/compiler/*.hpp` is a **header-only C++20 pipeline** so it c
 
 ### CLI Driver
 
-`src/qbc.cpp` builds `QBC::CompilerOptions` and calls `Compiler::CompileFile`, then `Compiler::CompileGeneratedCpp` to link `libqbx64.a` and `libraylib.a` into a native executable.
+`src/qbc.cpp` builds `QBC::CompilerOptions` and calls `Compiler::CompileFile`, then `Compiler::CompileGeneratedCpp` to link `libqbx64.a`, `libraylib.a`, and `libtinyfiledialogs.a` into a native executable.
 
 Supported switches include `-x`/`-c`, `-e`, `-w`, `-q`, `-m`, `-y`, `-k`, `-z`/`-z0`/`-z1`, `-o`, `-f:<name>=<value>`, `-h`, `-v`, and `--help`.
 
@@ -126,9 +127,10 @@ Core subsystems:
 | `qbx_console.*` / `qbx_console_terminal.cpp` / `qbx_console_terminal_win.cpp` | Console/terminal routing: `QBX::Console` text output, `CLS`, `LOCATE`, `COLOR`, `WIDTH`, `INPUT`/`LINE INPUT`, `INKEY$`, size queries. The POSIX terminal backend uses termios/SIGWINCH/poll with ANSI escape codes; the Windows terminal backend implements input, cursor positioning, and visibility. `$CONSOLE:ONLY` programs run without a Raylib window. |
 | `qbx_array.hpp` / `qbx_array_check.cpp` | `QBX::Array` bounds-check helper. |
 | `qbx_memory.hpp` / `qbx_memimage.cpp` | `_MEMIMAGE` runtime helper (`QBX::Memory::ImageBlock`). Other `_MEM`/`_MEMGET`/`_MEMPUT`/`_MEMCOPY`/`_MEMFILL` operations are currently inlined by the code generator. |
-| `qbx_filesystem.*` | `QBX::FileSystem` (`Delete` for `KILL`, `FreeFile`). `OPEN`/`CLOSE`/`CHDIR` are emitted inline in the generated C++ (`std::fstream` and `std::filesystem::current_path`). `PUT` (file I/O) and `GET` are currently no-ops; `_FILEEXISTS`/`_DIREXISTS` and directory iteration (`_FILES$`) are wired to `QBX::FileSystem` helpers. |
+| `qbx_filesystem.*` | `QBX::FileSystem` (`Delete` for `KILL`, `FreeFile`, `ReadFile` for `_READFILE$`). `OPEN`/`CLOSE`/`CHDIR` are emitted inline in the generated C++ (`std::fstream` and `std::filesystem::current_path`). `PUT` (file I/O) and `GET` are currently no-ops; `_FILEEXISTS`/`_DIREXISTS` and directory iteration (`_FILES$`) are wired to `QBX::FileSystem` helpers. |
 | `qbx_system.*` | `QBX::System` (`End`, `Command`, `CurrentDirectory`, `StartDirectory`, `OperatingSystem`, `GetEnv`, `SetEnv`). |
 | `qbx_codec.*` | `QBX::Codec` (base64, deflate/inflate). |
+| `qbx_gui.*` | `QBX::Gui` (`BEEP`, `_NOTIFYPOPUP`, `_MESSAGEBOX`, `_INPUTBOX$`, `_SELECTFOLDERDIALOG$`, `_COLORCHOOSERDIALOG`, `_OPENFILEDIALOG$`, `_SAVEFILEDIALOG$`) backed by `lib/external/tinyfiledialogs`. |
 | `qbx_audio.*` | `QBX::Audio` (`_SNDOPEN`, `_SNDLEN`, `_SNDNEW`, `_SNDCLOSE`, `_MEMSOUND`, `_MIDISOUNDBANK`). |
 
 ## IDE Architecture

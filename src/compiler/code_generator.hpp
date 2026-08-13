@@ -3539,6 +3539,23 @@ namespace QBC {
             EmitLine("QBX::Graphics::Blink(" + enabled + ");");
             return;
         }
+        case BuiltinId::Beep:
+            EmitLine("QBX::Gui::Beep();");
+            return;
+        case BuiltinId::NotifyPopup: {
+            std::string title = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "QBX::DString()";
+            std::string message = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "QBX::DString()";
+            std::string icon = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "QBX::DString()";
+            EmitLine("(void)QBX::Gui::NotifyPopup(" + title + ", " + message + ", " + icon + ");");
+            return;
+        }
+        case BuiltinId::MessageBox: {
+            std::string title = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "QBX::DString()";
+            std::string message = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "QBX::DString()";
+            std::string icon = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "QBX::DString()";
+            EmitLine("(void)QBX::Gui::MessageBox(" + title + ", " + message + ", QBX::DString(\"ok\"), " + icon + ", 1);");
+            return;
+        }
         case BuiltinId::AllowFullscreen:
             return;
         case BuiltinId::AutoDisplay:
@@ -5400,10 +5417,8 @@ namespace QBC {
             return "([&]() -> int32_t { std::error_code __qbc_ec; auto __qbc_p = std::filesystem::path(" + GenExpr(*call.args[0]) +
                    ".Data()); return QBX::ToQBBool(std::filesystem::exists(__qbc_p, __qbc_ec) && std::filesystem::is_directory(__qbc_p, __qbc_ec)); }())";
         }
-        if (call.builtinId == BuiltinId::ReadFile) {
-            if (!call.args.empty()) {
-                return "QBX::DString(\"\")";
-            }
+        if (call.builtinId == BuiltinId::ReadFile && !call.args.empty()) {
+            return "QBX::FileSystem::ReadFile(" + GenExpr(*call.args[0]) + ".Data())";
         }
         if (call.builtinId == BuiltinId::DroppedFile) {
             if (call.args.empty()) {
@@ -5411,11 +5426,51 @@ namespace QBC {
             }
             return "QBX::Graphics::DroppedFile(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
         }
-        if (call.builtinId == BuiltinId::InputBox && !call.args.empty()) {
-            return "QBX::DString(\"\")";
+        if (call.builtinId == BuiltinId::InputBox) {
+            std::string title = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "QBX::DString()";
+            std::string message = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "QBX::DString()";
+            std::string defaultInput = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "QBX::DString()";
+            std::string hasDefault = (call.args.size() > 2 && call.args[2]) ? "true" : "false";
+            return "QBX::Gui::InputBox(" + title + ", " + message + ", " + defaultInput + ", " + hasDefault + ")";
         }
-        if ((call.builtinId == BuiltinId::OpenFileDialog || call.builtinId == BuiltinId::SaveFileDialog) && !call.args.empty()) {
-            return "QBX::DString(\"\")";
+        if (call.builtinId == BuiltinId::OpenFileDialog) {
+            std::string title = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "QBX::DString()";
+            std::string defaultPath = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "QBX::DString()";
+            std::string filters = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "QBX::DString()";
+            std::string desc = (call.args.size() > 3 && call.args[3]) ? GenExpr(*call.args[3]) : "QBX::DString()";
+            std::string multi = (call.args.size() > 4 && call.args[4]) ? "static_cast<bool>(" + GenExpr(*call.args[4]) + ")" : "false";
+            return "QBX::Gui::OpenFileDialog(" + title + ", " + defaultPath + ", " + filters + ", " + desc + ", " + multi + ")";
+        }
+        if (call.builtinId == BuiltinId::SaveFileDialog) {
+            std::string title = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "QBX::DString()";
+            std::string defaultPath = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "QBX::DString()";
+            std::string filters = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "QBX::DString()";
+            std::string desc = (call.args.size() > 3 && call.args[3]) ? GenExpr(*call.args[3]) : "QBX::DString()";
+            return "QBX::Gui::SaveFileDialog(" + title + ", " + defaultPath + ", " + filters + ", " + desc + ")";
+        }
+        if (call.builtinId == BuiltinId::SelectFolderDialog) {
+            std::string title = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "QBX::DString()";
+            std::string defaultPath = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "QBX::DString()";
+            return "QBX::Gui::SelectFolderDialog(" + title + ", " + defaultPath + ")";
+        }
+        if (call.builtinId == BuiltinId::ColorChooserDialog) {
+            std::string title = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "QBX::DString()";
+            std::string defaultRGB = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "0";
+            return "QBX::Gui::ColorChooserDialog(" + title + ", static_cast<uint32_t>(" + defaultRGB + "))";
+        }
+        if (call.builtinId == BuiltinId::MessageBox) {
+            std::string title = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "QBX::DString()";
+            std::string message = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "QBX::DString()";
+            std::string dialogType = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "QBX::DString()";
+            std::string icon = (call.args.size() > 3 && call.args[3]) ? GenExpr(*call.args[3]) : "QBX::DString()";
+            std::string defaultButton = (call.args.size() > 4 && call.args[4]) ? "static_cast<int32_t>(" + GenExpr(*call.args[4]) + ")" : "1";
+            return "static_cast<int32_t>(QBX::Gui::MessageBox(" + title + ", " + message + ", " + dialogType + ", " + icon + ", " + defaultButton + "))";
+        }
+        if (call.builtinId == BuiltinId::NotifyPopup) {
+            std::string title = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "QBX::DString()";
+            std::string message = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "QBX::DString()";
+            std::string icon = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "QBX::DString()";
+            return "static_cast<int32_t>(QBX::Gui::NotifyPopup(" + title + ", " + message + ", " + icon + "))";
         }
         if (call.builtinId == BuiltinId::Base64Decode && !call.args.empty()) {
             return "QBX::Codec::Base64Decode(" + GenExpr(*call.args[0]) + ")";

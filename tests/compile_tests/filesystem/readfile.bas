@@ -1,0 +1,4 @@
+DIM s AS STRING
+s = _READFILE$("data.txt")
+PRINT s;
+SYSTEM

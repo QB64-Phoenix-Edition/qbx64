@@ -228,6 +228,7 @@ namespace QBX {
 #include "qbx_filesystem.hpp"
 #include "qbx_format.hpp"
 #include "qbx_graphics.hpp"
+#include "qbx_gui.hpp"
 #include "qbx_input_state.hpp"
 #include "qbx_math.hpp"
 #include "qbx_memory.hpp"

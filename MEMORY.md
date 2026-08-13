@@ -568,3 +568,38 @@ areas where QBX64 deviates from the primary target:
   - Added `tests/compile_tests/blink/test.bas` and `test.output` verifying `_BLINK` returns -1/0, `_BLINK OFF`/`ON` toggles, and `COLOR 16,7` background maps to bright white (15) or light gray (7) depending on blink state.
 - Removed `_BLINK` (function) and `_BLINK` (statement) entries from `TODO.txt`.
 - `make runtime` and `make compiler` build successfully; `tests/compile_tests/blink` passes.
+
+## Implemented GUI dialog builtins and `tinyfiledialogs` build integration
+
+- Build system:
+  - Added `CC ?= cc` and `TINYFD_DIR`/`TINYFD_LIB_DIR`/`TINYFD_TARGET` variables to the `Makefile`.
+  - Added `$(TINYFD_TARGET)` build rule that compiles `lib/external/tinyfiledialogs/tinyfiledialogs.c` and archives `libtinyfiledialogs.a` under `lib/external/tinyfiledialogs/lib/<arch>/<os>/`.
+  - Updated `runtime` and `clean` targets to build/clean the tinyfiledialogs static library.
+  - Updated `src/compiler/compiler.hpp` to include the tinyfiledialogs include path and link `libtinyfiledialogs.a` when compiling generated programs; Windows builds also link `-lcomdlg32 -lole32 -lshell32 -luser32`.
+
+- Runtime (`lib/src/qbx_gui.{hpp,cpp}`):
+  - Added `QBX::Gui` namespace with `Beep`, `NotifyPopup`, `MessageBox`, `InputBox`, `SelectFolderDialog`, `ColorChooserDialog`, `OpenFileDialog`, and `SaveFileDialog` wrappers around `tinyfiledialogs`.
+  - Added `#include "qbx_gui.hpp"` to `lib/src/qbx.hpp`.
+
+- Compiler support:
+  - Added `BuiltinId` values: `Beep`, `ColorChooserDialog`, `MessageBox`, `NotifyPopup`, `SelectFolderDialog`.
+  - Registered the new builtins in `src/compiler/builtins.hpp` with correct return types and argument ranges (0-3 for `_MESSAGEBOX` and `_NOTIFYPOPUP`, 0-2 for `_SELECTFOLDERDIALOG$`/`_COLORCHOOSERDIALOG`, 0-5 for `_OPENFILEDIALOG$`, 0-4 for `_SAVEFILEDIALOG$`, 0-3 for `_INPUTBOX$`, 0-0 for `BEEP`).
+  - Added `GenCallStmt` cases for `BEEP`, `_MESSAGEBOX`, and `_NOTIFYPOPUP`.
+  - Added `GenCall` cases for `_INPUTBOX$`, `_OPENFILEDIALOG$`, `_SAVEFILEDIALOG$`, `_SELECTFOLDERDIALOG$`, `_COLORCHOOSERDIALOG`, `_MESSAGEBOX`, and `_NOTIFYPOPUP`.
+
+- Also implemented `_READFILE$` because the IDE uses it in `src/ide/ide_help.bi`:
+  - Added `QBX::FileSystem::ReadFile(std::string_view)` in `lib/src/qbx_filesystem.{hpp,cpp}` and `lib/src/qbx_readfile.cpp`.
+  - Updated `builtins.hpp` `_READFILE$` argument range to 1 and `code_generator.hpp` to emit `QBX::FileSystem::ReadFile(...)`.
+
+- Tests:
+  - Added `tests/compile_tests/gui/dialogs.bas` as a compile-only test for all GUI dialog builtins.
+  - Added `tests/compile_tests/filesystem/readfile.bas` (+ `data.txt` and `readfile.output`) to verify `_READFILE$`.
+  - Removed `[[_COLORCHOOSERDIALOG]]`, `[[_INPUTBOX$]]`, `[[_MESSAGEBOX (function)]]`, `[[_MESSAGEBOX]]`, `[[_NOTIFYPOPUP]]`, `[[_OPENFILEDIALOG$]]`, `[[_SAVEFILEDIALOG$]]`, `[[_SELECTFOLDERDIALOG$]]`, `[[_READFILE$]]`, and `[[BEEP]]` entries from `TODO.txt`.
+
+- Verification:
+  - `make runtime` builds `libqbx64.a` and `libtinyfiledialogs.a` successfully.
+  - `make compiler` builds `qbc` successfully.
+  - A standalone GUI test program compiles and links.
+  - Targeted `basic`, `colors`, `blend`, `blink`, `strings`, `filesystem`, and `gui` compile-test suites pass.
+  - `make ide` still fails due to unrelated unimplemented IDE builtins (`_CLAMP`, `_UPRINTWIDTH`, `_UCHARPOS`, `_PMAP`, etc.).
+  - `make test` still shows pre-existing failures in `view/` (PMAP/array), `qbasic_testcases`, and `formatter` output; these are unrelated to the GUI/ReadFile changes.

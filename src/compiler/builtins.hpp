@@ -274,6 +274,9 @@ namespace QBC {
             AddLong(Keyword::K__BLEND, BuiltinId::Blend);
             Add(Keyword::K__DONTBLEND, BuiltinId::DontBlend, nullptr);
             AddLong(Keyword::K__BLINK, BuiltinId::Blink);
+            Add(Keyword::K_BEEP, BuiltinId::Beep, nullptr);
+            Add(Keyword::K__NOTIFYPOPUP, BuiltinId::NotifyPopup, nullptr);
+            AddLong(Keyword::K__MESSAGEBOX, BuiltinId::MessageBox);
             Add(Keyword::K__FONT, BuiltinId::Font, nullptr);
             Add(Keyword::K__PRINTSTRING, BuiltinId::PrintString, nullptr);
             Add(Keyword::K__MEMFREE, BuiltinId::MemFree, nullptr);
@@ -406,11 +409,13 @@ namespace QBC {
             AddString(Keyword::K__INPUTBOX_DOLLAR, BuiltinId::InputBox);
             AddString(Keyword::K__OPENFILEDIALOG_DOLLAR, BuiltinId::OpenFileDialog);
             AddString(Keyword::K__SAVEFILEDIALOG_DOLLAR, BuiltinId::SaveFileDialog);
+            AddString(Keyword::K__SELECTFOLDERDIALOG_DOLLAR, BuiltinId::SelectFolderDialog);
             AddString(Keyword::K__TOSTR_DOLLAR, BuiltinId::ToStr);
             // AddUnsignedLong builtins
             AddUnsignedLong(Keyword::K__RGBA32, BuiltinId::Rgba32);
             AddUnsignedLong(Keyword::K__HSB32, BuiltinId::Hsb32);
             AddUnsignedLong(Keyword::K__HSBA32, BuiltinId::Hsba32);
+            AddUnsignedLong(Keyword::K__COLORCHOOSERDIALOG, BuiltinId::ColorChooserDialog);
 
             SetBuiltinArgRanges();
             RegisterStatementBuiltins();
@@ -419,12 +424,25 @@ namespace QBC {
         void RegisterStatementBuiltins() {
             // Graphics / window state builtins that are valid as statements.
             statementBuiltins_.insert({
-                BuiltinId::AcceptFileDrop, BuiltinId::AllowFullscreen, BuiltinId::AutoDisplay, BuiltinId::Blend,     BuiltinId::Blink,    BuiltinId::Console,
-                BuiltinId::ControlChr,     BuiltinId::DontBlend,       BuiltinId::Dest,        BuiltinId::Display,   BuiltinId::Font,     BuiltinId::FreeImage,
-                BuiltinId::Icon,           BuiltinId::Limit,           BuiltinId::MemCopy,     BuiltinId::MemFill,   BuiltinId::MemFree,  BuiltinId::MemGet,
-                BuiltinId::MemPut,         BuiltinId::MidiSoundBank,   BuiltinId::MouseHide,   BuiltinId::MouseShow, BuiltinId::SndClose, BuiltinId::Name,
-                BuiltinId::PaletteColor,   BuiltinId::PrintString,     BuiltinId::Randomize,   BuiltinId::PutImage,  BuiltinId::Screen,   BuiltinId::ScreenHide,
-                BuiltinId::ScreenShow,     BuiltinId::Shell,           BuiltinId::Source,      BuiltinId::Title,
+                BuiltinId::AcceptFileDrop, BuiltinId::AllowFullscreen,
+                BuiltinId::AutoDisplay,    BuiltinId::Beep,
+                BuiltinId::Blend,          BuiltinId::Blink,
+                BuiltinId::Console,        BuiltinId::ControlChr,
+                BuiltinId::DontBlend,      BuiltinId::Dest,
+                BuiltinId::Display,        BuiltinId::Font,
+                BuiltinId::FreeImage,      BuiltinId::Icon,
+                BuiltinId::Limit,          BuiltinId::MemCopy,
+                BuiltinId::MemFill,        BuiltinId::MemFree,
+                BuiltinId::MemGet,         BuiltinId::MemPut,
+                BuiltinId::MessageBox,     BuiltinId::MidiSoundBank,
+                BuiltinId::MouseHide,      BuiltinId::MouseShow,
+                BuiltinId::NotifyPopup,    BuiltinId::SndClose,
+                BuiltinId::Name,           BuiltinId::PaletteColor,
+                BuiltinId::PrintString,    BuiltinId::Randomize,
+                BuiltinId::PutImage,       BuiltinId::Screen,
+                BuiltinId::ScreenHide,     BuiltinId::ScreenShow,
+                BuiltinId::Shell,          BuiltinId::Source,
+                BuiltinId::Title,
             });
         }
 
@@ -453,7 +471,7 @@ namespace QBC {
             SetArgRange(BuiltinId::Environ, 1, 1);
             SetArgRange(BuiltinId::InputDollar, 1, 2);
             SetArgRange(BuiltinId::ToStr, 1, 2);
-            SetArgRange(BuiltinId::ReadFile, 0, 0);
+            SetArgRange(BuiltinId::ReadFile, 1, 1);
             SetArgRange(BuiltinId::Files, 0, 1);
             SetArgRange(BuiltinId::Command, 0, 1);
             SetArgRange(BuiltinId::Date, 0, 0);
@@ -596,9 +614,14 @@ namespace QBC {
             SetArgRange(BuiltinId::MouseInput, 0, 0);
 
             // Dialog/network functions
-            SetArgRange(BuiltinId::InputBox, 1, 1);
-            SetArgRange(BuiltinId::OpenFileDialog, 1, 1);
-            SetArgRange(BuiltinId::SaveFileDialog, 1, 1);
+            SetArgRange(BuiltinId::Beep, 0, 0);
+            SetArgRange(BuiltinId::NotifyPopup, 0, 3);
+            SetArgRange(BuiltinId::MessageBox, 0, 5);
+            SetArgRange(BuiltinId::InputBox, 0, 3);
+            SetArgRange(BuiltinId::OpenFileDialog, 0, 5);
+            SetArgRange(BuiltinId::SaveFileDialog, 0, 4);
+            SetArgRange(BuiltinId::SelectFolderDialog, 0, 2);
+            SetArgRange(BuiltinId::ColorChooserDialog, 0, 2);
             SetArgRange(BuiltinId::OpenHost, 0, 1);
             SetArgRange(BuiltinId::OpenClient, 0, 1);
             SetArgRange(BuiltinId::SndClose, 1, 1);

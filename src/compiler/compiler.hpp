@@ -228,7 +228,8 @@ namespace QBC {
             auto findRepoRoot = []() -> std::filesystem::path {
                 std::filesystem::path cur = std::filesystem::current_path();
                 for (int i = 0; i < 12; ++i) {
-                    if (std::filesystem::exists(cur / "lib" / "rtl") && std::filesystem::exists(cur / "lib" / "external" / "raylib")) {
+                    if (std::filesystem::exists(cur / "lib" / "rtl") && std::filesystem::exists(cur / "lib" / "external" / "raylib") &&
+                        std::filesystem::exists(cur / "lib" / "external" / "tinyfiledialogs")) {
                         return cur;
                     }
                     if (!cur.has_parent_path())
@@ -261,8 +262,9 @@ namespace QBC {
 
             std::filesystem::path runtimeLib = repoRoot / "lib" / "rtl" / archDir / osDir / "libqbx64.a";
             std::filesystem::path raylibLib = repoRoot / "lib" / "external" / "raylib" / "lib" / archDir / osDir / "libraylib.a";
+            std::filesystem::path tinyfiledialogsLib = repoRoot / "lib" / "external" / "tinyfiledialogs" / "lib" / archDir / osDir / "libtinyfiledialogs.a";
 
-            if (!std::filesystem::exists(runtimeLib) || !std::filesystem::exists(raylibLib)) {
+            if (!std::filesystem::exists(runtimeLib) || !std::filesystem::exists(raylibLib) || !std::filesystem::exists(tinyfiledialogsLib)) {
                 if (errText) {
                     *errText = "runtime libraries not found; run 'make runtime'";
                 }
@@ -358,6 +360,7 @@ namespace QBC {
             args.push_back(opts.cxxCompiler.empty() ? "c++" : opts.cxxCompiler);
             args.push_back("-std=" + opts.cxxStd);
             args.push_back("-I" + (repoRoot / "lib" / "src").string());
+            args.push_back("-I" + (repoRoot / "lib" / "external" / "tinyfiledialogs").string());
             args.push_back("-I" + (repoRoot / "lib" / "external" / "raylib" / "include").string());
             if (opts.optimise)
                 args.push_back("-O2");
@@ -390,6 +393,7 @@ namespace QBC {
             }
             args.push_back(runtimeLib.string());
             args.push_back(raylibLib.string());
+            args.push_back(tinyfiledialogsLib.string());
 #if defined(__linux__)
             args.push_back("-lGL");
             args.push_back("-lGLU");
@@ -413,6 +417,10 @@ namespace QBC {
             args.push_back("-lopengl32");
             args.push_back("-lgdi32");
             args.push_back("-lwinmm");
+            args.push_back("-lcomdlg32");
+            args.push_back("-lole32");
+            args.push_back("-lshell32");
+            args.push_back("-luser32");
 #endif
             args.push_back("-o");
             args.push_back(std::string(outputPath));

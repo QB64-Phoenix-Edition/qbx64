@@ -10,6 +10,7 @@ namespace QBX {
 
         void Delete(std::string_view path);
         int64_t FreeFile();
+        DString ReadFile(std::string_view path);
 
     } // namespace FileSystem
 } // namespace QBX
