@@ -218,6 +218,8 @@ namespace QBC {
             Add(Keyword::K__ALLOWFULLSCREEN, BuiltinId::AllowFullscreen, nullptr);
             Add(Keyword::K__AUTODISPLAY, BuiltinId::AutoDisplay, BuiltinType::Long());
             Add(Keyword::K__DISPLAY, BuiltinId::Display, BuiltinType::Long());
+            Add(Keyword::K__DISPLAYORDER, BuiltinId::DisplayOrder, nullptr);
+            Add(Keyword::K__GLRENDER, BuiltinId::GlRender, nullptr);
             Add(Keyword::K__ALPHA, BuiltinId::Alpha, BuiltinType::Long());
             Add(Keyword::K__RED, BuiltinId::Red, BuiltinType::Long());
             Add(Keyword::K__GREEN, BuiltinId::Green, BuiltinType::Long());
@@ -443,8 +445,9 @@ namespace QBC {
                 BuiltinId::Blend,          BuiltinId::Blink,
                 BuiltinId::Console,        BuiltinId::ControlChr,
                 BuiltinId::DontBlend,      BuiltinId::Dest,
-                BuiltinId::Display,        BuiltinId::Font,
-                BuiltinId::FreeImage,      BuiltinId::Icon,
+                BuiltinId::Display,        BuiltinId::DisplayOrder,
+                BuiltinId::Font,           BuiltinId::FreeImage,
+                BuiltinId::GlRender,       BuiltinId::Icon,
                 BuiltinId::Limit,          BuiltinId::MemCopy,
                 BuiltinId::MemFill,        BuiltinId::MemFree,
                 BuiltinId::MemGet,         BuiltinId::MemPut,
@@ -665,6 +668,8 @@ namespace QBC {
             SetArgRange(BuiltinId::Console, 0, 0);
             SetArgRange(BuiltinId::AutoDisplay, 0, 0);
             SetArgRange(BuiltinId::Display, 0, 0);
+            SetArgRange(BuiltinId::DisplayOrder, 0, 4);
+            SetArgRange(BuiltinId::GlRender, 1, 1);
             SetArgRange(BuiltinId::Timer, 0, 1);
             SetArgRange(BuiltinId::Randomize, 0, 1);
             SetArgRange(BuiltinId::Rnd, 0, 1);

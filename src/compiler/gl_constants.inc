@@ -52,3 +52,13 @@ addUnsigned("_GL_BACK", 0x0405);
 addUnsigned("_GL_FRONT_AND_BACK", 0x0408);
 addUnsigned("_GL_CCW", 0x0901);
 addUnsigned("_GL_CW", 0x0900);
+
+// Display-order / _GLRENDER layer constants.
+addUnsigned("_SOFTWARE", 0);
+addUnsigned("_HARDWARE", 1);
+addUnsigned("_GLRENDER", 2);
+addUnsigned("_HARDWARE1", 3);
+
+addUnsigned("_BEHIND", 0);
+addUnsigned("_ONTOP", 1);
+addUnsigned("_ONLY", 2);

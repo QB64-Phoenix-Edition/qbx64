@@ -3532,6 +3532,24 @@ namespace QBC {
             EmitLine("QBX::Graphics::SetAutoDisplay(false);");
             EmitLine("QBX::Graphics::Present();");
             return;
+        case BuiltinId::DisplayOrder: {
+            std::string layers;
+            bool first = true;
+            for (size_t i = 0; i < call.args.size(); ++i) {
+                if (call.args[i]) {
+                    if (!first) { layers += ", "; }
+                    first = false;
+                    layers += "static_cast<int32_t>(" + GenExpr(*call.args[i]) + ")";
+                }
+            }
+            EmitLine("QBX::Graphics::DisplayOrder(" + layers + ");");
+            return;
+        }
+        case BuiltinId::GlRender: {
+            std::string mode = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "0";
+            EmitLine("QBX::Graphics::GlRender(static_cast<int32_t>(" + mode + "));");
+            return;
+        }
         case BuiltinId::SndClose: {
             std::string handle = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "0";
             EmitLine("QBX::Audio::Close(static_cast<int32_t>(" + handle + "));");

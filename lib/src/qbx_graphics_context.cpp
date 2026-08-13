@@ -970,14 +970,55 @@ namespace QBX {
                 UpdateTexture(tex, img.data);
             }
 
+            std::vector<int32_t> order;
+            {
+                std::lock_guard<std::mutex> lock(m_displayOrderMutex);
+                order = m_displayOrder;
+            }
+
             BeginDrawing();
             ClearBackground(BLACK);
-            QBX::Gl::Render();
-            if (tex.id != 0) {
-                DrawTextureRec(tex, {0.0f, 0.0f, static_cast<float>(tex.width), static_cast<float>(-tex.height)}, {0.0f, 0.0f}, WHITE);
+            for (int32_t layer : order) {
+                switch (layer) {
+                case static_cast<int32_t>(DisplayLayer::Software): // _SOFTWARE
+                    if (tex.id != 0) {
+                        DrawTextureRec(tex, {0.0f, 0.0f, static_cast<float>(tex.width), static_cast<float>(-tex.height)}, {0.0f, 0.0f}, WHITE);
+                    }
+                    break;
+                case static_cast<int32_t>(DisplayLayer::Hardware):   // _HARDWARE
+                case static_cast<int32_t>(DisplayLayer::Hardware1):  // _HARDWARE1
+                    // Not yet implemented; no-op.
+                    break;
+                case static_cast<int32_t>(DisplayLayer::GlRender): // _GLRENDER
+                    QBX::Gl::Render();
+                    break;
+                }
             }
             EndDrawing();
         }
+    }
+
+    void GraphicsContext::SetDisplayOrder(const std::vector<int32_t> &layers) {
+        std::vector<int32_t> filtered;
+        filtered.reserve(layers.size());
+        for (int32_t layer : layers) {
+            if (layer >= 0 && layer <= 3) {
+                filtered.push_back(layer);
+            }
+        }
+        std::lock_guard<std::mutex> lock(m_displayOrderMutex);
+        m_displayOrder = filtered.empty() ? std::vector<int32_t>{
+                                                static_cast<int32_t>(DisplayLayer::Software),
+                                                static_cast<int32_t>(DisplayLayer::Hardware),
+                                                static_cast<int32_t>(DisplayLayer::GlRender),
+                                                static_cast<int32_t>(DisplayLayer::Hardware1),
+                                            }
+                                            : filtered;
+    }
+
+    std::vector<int32_t> GraphicsContext::GetDisplayOrder() const {
+        std::lock_guard<std::mutex> lock(m_displayOrderMutex);
+        return m_displayOrder;
     }
 
     bool GraphicsContext::AutoDisplay() const {

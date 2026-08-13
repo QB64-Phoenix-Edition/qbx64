@@ -48,6 +48,8 @@ namespace QBX {
         static void Present();
         static QBBool AutoDisplay();
         static void SetAutoDisplay(bool enabled);
+        static void DisplayOrder(int32_t a = -1, int32_t b = -1, int32_t c = -1, int32_t d = -1);
+        static void GlRender(int32_t mode);
         static void PCopy(int64_t src, int64_t dst);
 
         // Text mode

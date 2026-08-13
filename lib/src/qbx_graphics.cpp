@@ -158,4 +158,38 @@ namespace QBX {
         GraphicsContext::Instance().SetAutoDisplay(enabled);
     }
 
+    void Graphics::DisplayOrder(int32_t a, int32_t b, int32_t c, int32_t d) {
+        std::vector<int32_t> layers;
+        if (a >= 0) { layers.push_back(a); }
+        if (b >= 0) { layers.push_back(b); }
+        if (c >= 0) { layers.push_back(c); }
+        if (d >= 0) { layers.push_back(d); }
+        GraphicsContext::Instance().SetDisplayOrder(layers);
+    }
+
+    void Graphics::GlRender(int32_t mode) {
+        switch (static_cast<GlRenderMode>(mode)) {
+        case GlRenderMode::Behind:
+            // OpenGL layer behind software.
+            DisplayOrder(
+                static_cast<int32_t>(DisplayLayer::GlRender),
+                static_cast<int32_t>(DisplayLayer::Software),
+                static_cast<int32_t>(DisplayLayer::Hardware),
+                static_cast<int32_t>(DisplayLayer::Hardware1));
+            break;
+        case GlRenderMode::OnTop:
+            // Default: software, hardware, GL render, hardware1.
+            DisplayOrder(
+                static_cast<int32_t>(DisplayLayer::Software),
+                static_cast<int32_t>(DisplayLayer::Hardware),
+                static_cast<int32_t>(DisplayLayer::GlRender),
+                static_cast<int32_t>(DisplayLayer::Hardware1));
+            break;
+        case GlRenderMode::Only:
+            // Only OpenGL rendering.
+            DisplayOrder(static_cast<int32_t>(DisplayLayer::GlRender));
+            break;
+        }
+    }
+
 } // namespace QBX

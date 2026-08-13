@@ -654,3 +654,12 @@ areas where QBX64 deviates from the primary target:
 - Wired `QBX::Gl::Render()` into `GraphicsContext::Present()` so `SUB _GL` is called on the main thread during the render loop.
 - Added `END`/`SYSTEM` guard inside `SUB _GL` (error 271).
 - `make runtime` and `make compiler` build cleanly; `tests/compile_tests/opengl/test.bas` compiles and links; `tests/qbasic_testcases/open_gl/simple_example.bas` also compiles. `make ide` still fails due to unrelated unimplemented IDE builtins (`_CLAMP`, `_UPRINTWIDTH`, `_UCHARPOS`, `_PMAP`, etc.).
+
+## OpenGL render-order layering (Milestone 2)
+
+- Implemented `_GLRENDER` and `_DISPLAYORDER` with matching layer constants (`_SOFTWARE`, `_HARDWARE`, `_GLRENDER`, `_HARDWARE1`, `_BEHIND`, `_ONTOP`, `_ONLY`).
+- Added `_GLRENDER` to the compiler keyword table and wired both statements through `Builtins` / `CodeGenerator` to `QBX::Graphics::GlRender()` and `QBX::Graphics::DisplayOrder()`.
+- Added `DisplayLayer` and `GlRenderMode` enums to `QBX::GraphicsContext`; `Present()` now renders layers in order (`_SOFTWARE`, `_HARDWARE`, `_GLRENDER`, `_HARDWARE1` by default).
+- `_GLRENDER _BEHIND` places `SUB _GL` before the software layer; `_ONTOP` (default) places it after; `_ONLY` skips the software layer.
+- `GraphicsContext` stores the display order under a mutex so it can be changed from the BASIC child thread while `Present()` runs on the main thread.
+- Verification: `make runtime` and `make compiler` build cleanly; `tests/compile_tests/opengl/test.bas` and `tests/qbasic_testcases/open_gl/simple_example.bas` compile and link; `tests/compile_tests/basic` suite still passes.

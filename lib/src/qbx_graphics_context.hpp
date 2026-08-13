@@ -11,6 +11,19 @@
 
 namespace QBX {
 
+    enum class DisplayLayer : int32_t {
+        Software = 0,
+        Hardware = 1,
+        GlRender = 2,
+        Hardware1 = 3,
+    };
+
+    enum class GlRenderMode : int32_t {
+        Behind = 0,
+        OnTop = 1,
+        Only = 2,
+    };
+
     struct TextCell {
         uint8_t ch = ' ';
         uint8_t fg = 7;
@@ -130,6 +143,8 @@ namespace QBX {
         void Present();
         bool AutoDisplay() const;
         void SetAutoDisplay(bool enabled);
+        void SetDisplayOrder(const std::vector<int32_t> &layers);
+        std::vector<int32_t> GetDisplayOrder() const;
 
         // Drawing surface queries
         int64_t GetWidth(int64_t handle);
@@ -212,6 +227,9 @@ namespace QBX {
         std::mutex m_textMutex;
 
         std::atomic<bool> m_autoDisplay{true};
+
+        std::vector<int32_t> m_displayOrder = {0, 1, 2, 3}; // _SOFTWARE, _HARDWARE, _GLRENDER, _HARDWARE1
+        mutable std::mutex m_displayOrderMutex;
 
         std::atomic<bool> m_acceptFileDrop{false};
         std::vector<std::string> m_droppedFiles;
