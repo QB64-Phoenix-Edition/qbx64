@@ -21,6 +21,7 @@ namespace QBX {
         static void Screen(std::optional<int32_t> mode = std::nullopt, std::optional<int32_t> activePage = std::nullopt,
                            std::optional<int32_t> visualPage = std::nullopt);
         static int64_t NewImage(int64_t w, int64_t h, int32_t bpp = 32);
+        static int64_t CopyImage(int64_t sourceHandle, int32_t mode = 32);
         static void FreeImage(int64_t handle);
         static void Dest(int64_t handle);
         static void Source(int64_t handle);

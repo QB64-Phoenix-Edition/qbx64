@@ -226,6 +226,18 @@ namespace QBX {
 
             LoadBuiltinFonts();
 
+            // Allocate internal hardware layer surfaces for _DISPLAYORDER _HARDWARE/_HARDWARE1.
+            m_hardwareLayerHandle = ImageHandleFromIndex(AcquireImageSlot());
+            m_hardware1LayerHandle = ImageHandleFromIndex(AcquireImageSlot());
+            {
+                const std::size_t hwIndex = ImageHandleToIndex(m_hardwareLayerHandle);
+                const std::size_t hw1Index = ImageHandleToIndex(m_hardware1LayerHandle);
+                m_imageModes[hwIndex] = 33;
+                m_imageStates[hwIndex].mode = 33;
+                m_imageModes[hw1Index] = 33;
+                m_imageStates[hw1Index].mode = 33;
+            }
+
             m_suppressAutoCreate.store(false);
             m_active.store(true);
 
@@ -261,6 +273,12 @@ namespace QBX {
                 }
             }
             m_textures.clear();
+            for (RenderTexture2D &rt : m_renderTextures) {
+                if (rt.id != 0) {
+                    UnloadRenderTexture(rt);
+                }
+            }
+            m_renderTextures.clear();
             for (Image &img : m_images) {
                 if (img.data != nullptr) {
                     UnloadImage(img);
@@ -277,6 +295,8 @@ namespace QBX {
             m_writeHandle = 0;
             m_readHandle = 0;
             m_displayHandle = 0;
+            m_hardwareLayerHandle = 0;
+            m_hardware1LayerHandle = 0;
             CloseWindow();
             m_active.store(false);
         } else {
@@ -400,6 +420,7 @@ namespace QBX {
             m_images.emplace_back();
             m_imageModes.emplace_back(32);
             m_textures.emplace_back();
+            m_renderTextures.emplace_back();
             m_imageConsole.push_back(0);
             m_imageStates.emplace_back();
         }
@@ -412,11 +433,15 @@ namespace QBX {
             m_imageModes[index] = 32;
             m_imageConsole[index] = 0;
             m_imageStates[index] = ImageState{};
+            if (index < m_renderTextures.size()) {
+                m_renderTextures[index] = RenderTexture2D{};
+            }
             return index;
         }
         m_images.emplace_back();
         m_imageModes.emplace_back(32);
         m_textures.emplace_back();
+        m_renderTextures.emplace_back();
         m_imageConsole.push_back(0);
         m_imageStates.emplace_back();
         return m_images.size() - 1;
@@ -434,6 +459,9 @@ namespace QBX {
         m_imageModes[index] = -1;
         if (index < m_textures.size()) {
             m_textures[index] = Texture2D{};
+        }
+        if (index < m_renderTextures.size()) {
+            m_renderTextures[index] = RenderTexture2D{};
         }
         m_imageConsole[index] = 0;
         m_imageStates[index] = ImageState{};
@@ -470,6 +498,18 @@ namespace QBX {
             tex = LoadTextureFromImage(m_images[index]);
         }
         return tex;
+    }
+
+    RenderTexture2D &GraphicsContext::GetRenderTexture(int64_t handle) {
+        if (m_renderTextures.size() < m_images.size()) {
+            m_renderTextures.resize(m_images.size());
+        }
+        const std::size_t index = ImageHandleToIndex(handle);
+        static RenderTexture2D s_nullRenderTexture{};
+        if (index >= m_renderTextures.size()) {
+            return s_nullRenderTexture;
+        }
+        return m_renderTextures[index];
     }
 
     GraphicsContext::ImageState &GraphicsContext::GetImageState(int64_t handle) {
@@ -554,7 +594,21 @@ namespace QBX {
         if (index >= m_images.size()) {
             return false;
         }
-        return m_images[index].data != nullptr || m_imageModes[index] == 0;
+        if (m_imageModes[index] == 0 || m_imageModes[index] == 33) {
+            return true;
+        }
+        return m_images[index].data != nullptr;
+    }
+
+    bool GraphicsContext::IsHardwareImage(int64_t handle) const {
+        if (handle == -1 || handle >= 0) {
+            return false;
+        }
+        const std::size_t index = ImageHandleToIndex(handle);
+        if (index >= m_imageModes.size()) {
+            return false;
+        }
+        return m_imageModes[index] == 33;
     }
 
     std::size_t GraphicsContext::GetPageIndex(int64_t pageNumber) {
@@ -636,6 +690,14 @@ namespace QBX {
     bool GraphicsContext::IsConsoleImage(int64_t handle) const {
         const std::size_t index = ImageHandleToIndex(handle);
         return index < m_imageConsole.size() && m_imageConsole[index] != 0;
+    }
+
+    int64_t GraphicsContext::HardwareLayerHandle() const {
+        return m_hardwareLayerHandle;
+    }
+
+    int64_t GraphicsContext::Hardware1LayerHandle() const {
+        return m_hardware1LayerHandle;
     }
 
     int64_t GraphicsContext::GetScreenMode() const {
@@ -976,6 +1038,13 @@ namespace QBX {
                 order = m_displayOrder;
             }
 
+            // Ensure hardware layer surfaces are sized to the display surface before
+            // the render batch is opened by BeginDrawing().
+            const int64_t displayW = GetWidth(m_displayHandle);
+            const int64_t displayH = GetHeight(m_displayHandle);
+            EnsureHardwareLayerSize(m_hardwareLayerHandle, displayW, displayH);
+            EnsureHardwareLayerSize(m_hardware1LayerHandle, displayW, displayH);
+
             BeginDrawing();
             ClearBackground(BLACK);
             for (int32_t layer : order) {
@@ -985,10 +1054,20 @@ namespace QBX {
                         DrawTextureRec(tex, {0.0f, 0.0f, static_cast<float>(tex.width), static_cast<float>(-tex.height)}, {0.0f, 0.0f}, WHITE);
                     }
                     break;
-                case static_cast<int32_t>(DisplayLayer::Hardware):   // _HARDWARE
-                case static_cast<int32_t>(DisplayLayer::Hardware1):  // _HARDWARE1
-                    // Not yet implemented; no-op.
+                case static_cast<int32_t>(DisplayLayer::Hardware): { // _HARDWARE
+                    RenderTexture2D &rt = GetRenderTexture(m_hardwareLayerHandle);
+                    if (rt.id != 0) {
+                        DrawTextureRec(rt.texture, {0.0f, 0.0f, static_cast<float>(rt.texture.width), -static_cast<float>(rt.texture.height)}, {0.0f, 0.0f}, WHITE);
+                    }
                     break;
+                }
+                case static_cast<int32_t>(DisplayLayer::Hardware1): { // _HARDWARE1
+                    RenderTexture2D &rt = GetRenderTexture(m_hardware1LayerHandle);
+                    if (rt.id != 0) {
+                        DrawTextureRec(rt.texture, {0.0f, 0.0f, static_cast<float>(rt.texture.width), -static_cast<float>(rt.texture.height)}, {0.0f, 0.0f}, WHITE);
+                    }
+                    break;
+                }
                 case static_cast<int32_t>(DisplayLayer::GlRender): // _GLRENDER
                     QBX::Gl::Render();
                     break;
@@ -1413,7 +1492,7 @@ namespace QBX {
 
     void GraphicsContext::FreeImage(int64_t handle) {
         const std::size_t index = ImageHandleToIndex(handle);
-        if (index <= 1 || index >= m_images.size() || (m_images[index].data == nullptr && m_imageModes[index] != 0)) {
+        if (index <= 1 || index >= m_images.size() || (m_images[index].data == nullptr && m_imageModes[index] != 0 && m_imageModes[index] != 33)) {
             return;
         }
         if (m_imageConsole[index] != 0 || m_imageStates[index].isScreenPage) {
@@ -1424,6 +1503,11 @@ namespace QBX {
         }
         if (index < m_textures.size() && m_textures[index].id != 0) {
             MainLoop::RunOnMainThread([tex = m_textures[index]]() { UnloadTexture(tex); });
+        }
+        if (index < m_renderTextures.size() && m_renderTextures[index].id != 0) {
+            const RenderTexture2D rt = m_renderTextures[index];
+            MainLoop::RunOnMainThread([rt]() { UnloadRenderTexture(rt); });
+            m_renderTextures[index] = RenderTexture2D{};
         }
         ReleaseImageSlot(index);
     }
@@ -1456,6 +1540,21 @@ namespace QBX {
         state.mode = mode;
         state.width = w;
         state.height = h;
+
+        // _NEWIMAGE with a bpp of 33 creates a hardware-accelerated surface.
+        if (mode == 33) {
+            if (m_renderTextures.size() <= index) {
+                m_renderTextures.resize(m_images.size());
+            }
+            m_renderTextures[index] = MainLoop::RunOnMainThread([w, h]() -> RenderTexture2D {
+                RenderTexture2D rt = LoadRenderTexture(static_cast<int>(w), static_cast<int>(h));
+                BeginTextureMode(rt);
+                ClearBackground(BLANK);
+                EndTextureMode();
+                return rt;
+            });
+        }
+
         return ImageHandleFromIndex(index);
     }
 
@@ -1471,6 +1570,158 @@ namespace QBX {
         state.width = img.width;
         state.height = img.height;
         return ImageHandleFromIndex(index);
+    }
+
+    void GraphicsContext::EnsureHardwareLayerSize(int64_t handle, int64_t w, int64_t h) {
+        if (w <= 0 || h <= 0) {
+            return;
+        }
+        const std::size_t index = ImageHandleToIndex(handle);
+        if (index >= m_images.size() || m_imageModes[index] != 33) {
+            return;
+        }
+        if (m_images[index].data != nullptr && m_images[index].width == w && m_images[index].height == h) {
+            if (m_renderTextures[index].id != 0 && m_renderTextures[index].texture.width == w && m_renderTextures[index].texture.height == h) {
+                return;
+            }
+        }
+
+        if (m_images[index].data != nullptr) {
+            UnloadImage(m_images[index]);
+        }
+        if (index < m_renderTextures.size() && m_renderTextures[index].id != 0) {
+            const RenderTexture2D oldRt = m_renderTextures[index];
+            MainLoop::RunOnMainThread([oldRt]() { UnloadRenderTexture(oldRt); });
+            m_renderTextures[index] = RenderTexture2D{};
+        }
+
+        Image img = GenImageColor(static_cast<int>(w), static_cast<int>(h), BLACK);
+        if (img.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
+            ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+        }
+        m_images[index] = img;
+
+        if (m_renderTextures.size() <= index) {
+            m_renderTextures.resize(m_images.size());
+        }
+        m_renderTextures[index] = MainLoop::RunOnMainThread([w, h]() -> RenderTexture2D {
+            RenderTexture2D rt = LoadRenderTexture(static_cast<int>(w), static_cast<int>(h));
+            BeginTextureMode(rt);
+            ClearBackground(BLANK);
+            EndTextureMode();
+            return rt;
+        });
+
+        ImageState &state = m_imageStates[index];
+        state.width = w;
+        state.height = h;
+    }
+
+    void GraphicsContext::UploadImageToRenderTexture(int64_t handle) {
+        const std::size_t index = ImageHandleToIndex(handle);
+        if (index >= m_images.size() || m_imageModes[index] != 33) {
+            return;
+        }
+        if (m_renderTextures.size() <= index) {
+            m_renderTextures.resize(m_images.size());
+        }
+        if (m_renderTextures[index].id == 0 || m_images[index].data == nullptr) {
+            return;
+        }
+        MainLoop::RunOnMainThread([this, index]() {
+            if (index < m_renderTextures.size() && m_renderTextures[index].id != 0 && m_images[index].data != nullptr) {
+                UpdateTexture(m_renderTextures[index].texture, m_images[index].data);
+            }
+        });
+    }
+
+    int64_t GraphicsContext::CopyImage(int64_t sourceHandle, int32_t mode) {
+        if (mode != 32 && mode != 33) {
+            mode = 32;
+        }
+
+        // Handle the special "copy from the last hardware surface" handle.
+        if (sourceHandle == 1) {
+            if (m_hardwareLayerHandle != 0) {
+                sourceHandle = m_hardwareLayerHandle;
+            } else {
+                Error::Raise(Error::Code::IllegalFunctionCall);
+                return 0;
+            }
+        }
+
+        if (sourceHandle == 0) {
+            sourceHandle = m_writeHandle;
+        }
+
+        if (sourceHandle == 0) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
+            return 0;
+        }
+
+        const std::size_t srcIndex = ImageHandleToIndex(sourceHandle);
+        if (srcIndex >= m_images.size() || (m_images[srcIndex].data == nullptr && m_imageModes[srcIndex] != 0 && m_imageModes[srcIndex] != 33)) {
+            Error::Raise(Error::Code::InvalidHandle);
+            return 0;
+        }
+
+        int64_t w = GetWidth(sourceHandle);
+        int64_t h = GetHeight(sourceHandle);
+        if (w <= 0 || h <= 0) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
+            return 0;
+        }
+
+        const std::size_t dstIndex = AcquireImageSlot();
+        m_imageModes[dstIndex] = static_cast<int64_t>(mode);
+        m_imageStates[dstIndex] = ImageState{};
+        m_imageStates[dstIndex].mode = mode;
+        m_imageStates[dstIndex].width = w;
+        m_imageStates[dstIndex].height = h;
+
+        Image img = GenImageColor(static_cast<int>(w), static_cast<int>(h), BLACK);
+        if (img.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
+            ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+        }
+
+        if (m_images[srcIndex].data != nullptr) {
+            const std::size_t size = static_cast<std::size_t>(GetPixelDataSize(m_images[srcIndex].width, m_images[srcIndex].height, m_images[srcIndex].format));
+            const std::size_t dstSize = static_cast<std::size_t>(GetPixelDataSize(img.width, img.height, img.format));
+            if (size > 0 && size == dstSize) {
+                std::memcpy(img.data, m_images[srcIndex].data, size);
+            } else if (dstSize > 0) {
+                // Source and destination formats/sizes differ: fall back to a Raylib image copy.
+                Image srcCopy = ImageCopy(m_images[srcIndex]);
+                ImageResize(&srcCopy, static_cast<int>(w), static_cast<int>(h));
+                if (srcCopy.format != img.format) {
+                    ImageFormat(&srcCopy, img.format);
+                }
+                if (srcCopy.data != nullptr && srcCopy.width == img.width && srcCopy.height == img.height) {
+                    std::memcpy(img.data, srcCopy.data, dstSize);
+                }
+                UnloadImage(srcCopy);
+            }
+        }
+
+        m_images[dstIndex] = img;
+        m_textures[dstIndex] = Texture2D{};
+        if (m_renderTextures.size() <= dstIndex) {
+            m_renderTextures.resize(m_images.size());
+        }
+        m_renderTextures[dstIndex] = RenderTexture2D{};
+
+        if (mode == 33) {
+            m_renderTextures[dstIndex] = MainLoop::RunOnMainThread([w, h]() -> RenderTexture2D {
+                RenderTexture2D rt = LoadRenderTexture(static_cast<int>(w), static_cast<int>(h));
+                BeginTextureMode(rt);
+                ClearBackground(BLANK);
+                EndTextureMode();
+                return rt;
+            });
+            UploadImageToRenderTexture(ImageHandleFromIndex(dstIndex));
+        }
+
+        return ImageHandleFromIndex(dstIndex);
     }
 
     void GraphicsContext::CopyImagePixels(std::size_t srcIndex, std::size_t dstIndex) {

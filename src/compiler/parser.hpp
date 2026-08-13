@@ -3298,6 +3298,7 @@ namespace QBC {
 
     inline MapPoint Parser::ParseMapPoint(bool allowZ) {
         MapPoint p;
+        p.step = Match(TokenKind::KwStep);
         Expect(TokenKind::LParen, "expected '(' in _MAPTRIANGLE coordinate");
         p.x = ParseExpr();
         Expect(TokenKind::Comma, "expected ',' in _MAPTRIANGLE coordinate");

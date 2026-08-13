@@ -197,6 +197,7 @@ namespace QBC {
             Add(Keyword::K_LOC, BuiltinId::Loc, BuiltinType::Integer());
             Add(Keyword::K_LINE, BuiltinId::Line, BuiltinType::Integer());
             Add(Keyword::K__NEWIMAGE, BuiltinId::NewImage, BuiltinType::Long());
+            Add(Keyword::K__COPYIMAGE, BuiltinId::CopyImage, BuiltinType::Long());
             Add(Keyword::K__DEST, BuiltinId::Dest, BuiltinType::Long());
             Add(Keyword::K__SOURCE, BuiltinId::Source, BuiltinType::Long());
             Add(Keyword::K__FREEIMAGE, BuiltinId::FreeImage, BuiltinType::Long());
@@ -610,6 +611,7 @@ namespace QBC {
             SetArgRange(BuiltinId::Point, 2, 2);
             SetArgRange(BuiltinId::LoadImage, 1, 2);
             SetArgRange(BuiltinId::NewImage, 0, 3);
+            SetArgRange(BuiltinId::CopyImage, 1, 2);
             SetArgRange(BuiltinId::PixelSize, 1, 1);
             SetArgRange(BuiltinId::BackgroundColor, 0, 1);
             SetArgRange(BuiltinId::Width, 0, 1);

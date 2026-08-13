@@ -27,15 +27,40 @@ namespace QBX {
             return v < 0 ? v + m : v;
         }
 
-        Color SampleBilinear(const Image &img, float s, float t) {
+        inline int32_t WrapOrClampInt(int32_t v, int32_t m, bool seamless) {
+            if (m <= 0) {
+                return 0;
+            }
+            if (seamless) {
+                v %= m;
+                return v < 0 ? v + m : v;
+            }
+            return std::clamp(v, 0, m - 1);
+        }
+
+        Color SampleBilinear(const Image &img, float s, float t, bool seamless) {
             const int32_t w = img.width;
             const int32_t h = img.height;
-            const int32_t ix0 = WrapInt(static_cast<int32_t>(std::floor(s)), w);
-            const int32_t iy0 = WrapInt(static_cast<int32_t>(std::floor(t)), h);
-            const float tx = s - std::floor(s);
-            const float ty = t - std::floor(t);
-            const int32_t ix1 = WrapInt(ix0 + 1, w);
-            const int32_t iy1 = WrapInt(iy0 + 1, h);
+            if (w <= 0 || h <= 0) {
+                return Color{0, 0, 0, 0};
+            }
+
+            float fs = s;
+            float ft = t;
+            if (!seamless) {
+                fs = std::clamp(s, 0.0f, static_cast<float>(w - 1));
+                ft = std::clamp(t, 0.0f, static_cast<float>(h - 1));
+            }
+
+            const float fx = std::floor(fs);
+            const float fy = std::floor(ft);
+            int32_t ix0 = WrapOrClampInt(static_cast<int32_t>(fx), w, seamless);
+            int32_t iy0 = WrapOrClampInt(static_cast<int32_t>(fy), h, seamless);
+            int32_t ix1 = WrapOrClampInt(ix0 + 1, w, seamless);
+            int32_t iy1 = WrapOrClampInt(iy0 + 1, h, seamless);
+
+            const float tx = seamless ? (fs - fx) : ((ix0 < w - 1) ? (fs - fx) : 0.0f);
+            const float ty = seamless ? (ft - fy) : ((iy0 < h - 1) ? (ft - fy) : 0.0f);
 
             const uint8_t *src = static_cast<const uint8_t *>(img.data);
             const auto pixel = [&](int32_t x, int32_t y) -> const uint8_t * {
@@ -64,14 +89,24 @@ namespace QBX {
             return c;
         }
 
-        Color SampleNearest(const Image &img, float s, float t) {
+        Color SampleNearest(const Image &img, float s, float t, bool seamless) {
             const int32_t w = img.width;
             const int32_t h = img.height;
-            const int32_t ix = WrapInt(static_cast<int32_t>(std::floor(s + 0.5f)), w);
-            const int32_t iy = WrapInt(static_cast<int32_t>(std::floor(t + 0.5f)), h);
+            if (w <= 0 || h <= 0) {
+                return Color{0, 0, 0, 0};
+            }
+
+            const int32_t ix = seamless ? WrapInt(static_cast<int32_t>(std::floor(s + 0.5f)), w)
+                                        : std::clamp(static_cast<int32_t>(std::floor(s + 0.5f)), 0, w - 1);
+            const int32_t iy = seamless ? WrapInt(static_cast<int32_t>(std::floor(t + 0.5f)), h)
+                                        : std::clamp(static_cast<int32_t>(std::floor(t + 0.5f)), 0, h - 1);
             const uint8_t *src = static_cast<const uint8_t *>(img.data);
             const uint8_t *p = src + (static_cast<std::size_t>(iy) * static_cast<std::size_t>(w) + static_cast<std::size_t>(ix)) * 4;
             return Color{p[0], p[1], p[2], p[3]};
+        }
+
+        inline float TriangleArea2(float ax, float ay, float bx, float by, float cx, float cy) {
+            return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
         }
 
     } // namespace
@@ -87,6 +122,13 @@ namespace QBX {
             destHandle = GetDest();
         }
 
+        // Hardware sources are rendered into the _HARDWARE layer unless the
+        // destination is already a hardware image.
+        if (GraphicsContext::Instance().IsHardwareImage(sourceHandle) && !GraphicsContext::Instance().IsHardwareImage(destHandle)) {
+            destHandle = GraphicsContext::Instance().HardwareLayerHandle();
+            GraphicsContext::Instance().EnsureHardwareLayerSize(destHandle, GetWidth(GetDest()), GetHeight(GetDest()));
+        }
+
         Image &src = GraphicsInternal::GetImage(sourceHandle);
         Image &dst = GraphicsInternal::GetImage(destHandle);
         if (src.data == nullptr || dst.data == nullptr) {
@@ -97,7 +139,8 @@ namespace QBX {
         }
 
         const bool blend = GraphicsContext::Instance().GetImageState(destHandle).blendEnabled;
-        const bool smooth = ((flags & cSmoothMask) >> cSmoothShift) != 0u;
+        const bool seamless = (flags & cSeamlessFlag) != 0u;
+        const uint32_t smoothMode = (flags & cSmoothMask) >> cSmoothShift;
         const uint32_t cull = (flags & cCullMask) >> cCullShift;
 
         float sx[3] = {sx1, sx2, sx3};
@@ -150,6 +193,19 @@ namespace QBX {
             return;
         }
 
+        bool useBilinear = false;
+        if (smoothMode != 0u) {
+            const float srcArea2 = std::abs(TriangleArea2(sx[0], sy[0], sx[1], sy[1], sx[2], sy[2]));
+            const float dstArea2 = std::abs(TriangleArea2(vx[0], vy[0], vx[1], vy[1], vx[2], vy[2]));
+            if (smoothMode == 1u) {
+                useBilinear = true;
+            } else if (smoothMode == 2u && srcArea2 > dstArea2) {
+                useBilinear = true; // _SMOOTHSHRUNK: source is larger (shrunk on screen).
+            } else if (smoothMode == 3u && srcArea2 < dstArea2) {
+                useBilinear = true; // _SMOOTHSTRETCHED: source is smaller (stretched on screen).
+            }
+        }
+
         int32_t minX = static_cast<int32_t>(std::floor(std::min({vx[0], vx[1], vx[2]})));
         int32_t maxX = static_cast<int32_t>(std::ceil(std::max({vx[0], vx[1], vx[2]})));
         int32_t minY = static_cast<int32_t>(std::floor(std::min({vy[0], vy[1], vy[2]})));
@@ -189,9 +245,13 @@ namespace QBX {
                 const float s = (w1 * vw[0] * sx[0] + w2 * vw[1] * sx[1] + w3 * vw[2] * sx[2]) / W;
                 const float t = (w1 * vw[0] * sy[0] + w2 * vw[1] * sy[1] + w3 * vw[2] * sy[2]) / W;
 
-                Color c = smooth ? SampleBilinear(src, s, t) : SampleNearest(src, s, t);
+                Color c = useBilinear ? SampleBilinear(src, s, t, seamless) : SampleNearest(src, s, t, seamless);
                 DrawPixel(dst, x, y, c, blend);
             }
+        }
+
+        if (GraphicsContext::Instance().IsHardwareImage(destHandle)) {
+            GraphicsContext::Instance().UploadImageToRenderTexture(destHandle);
         }
     }
 

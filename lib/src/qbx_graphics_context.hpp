@@ -95,8 +95,15 @@ namespace QBX {
         // Image creation / destruction
         int64_t NewImage(int64_t w, int64_t h, int32_t bpp = 32);
         int64_t NewImageFromRaylib(Image img, int64_t mode);
+        int64_t CopyImage(int64_t sourceHandle, int32_t mode);
         void FreeImage(int64_t handle);
         bool IsImageHandleValid(int64_t handle) const;
+        bool IsHardwareImage(int64_t handle) const;
+
+        // Hardware/GPU image access
+        RenderTexture2D &GetRenderTexture(int64_t handle);
+        void EnsureHardwareLayerSize(int64_t handle, int64_t w, int64_t h);
+        void UploadImageToRenderTexture(int64_t handle);
 
         // Handle/page mapping
         int64_t ImageHandleFromIndex(std::size_t index) const;
@@ -108,6 +115,8 @@ namespace QBX {
         int64_t InitializeConsoleImage();
         int64_t ConsoleImageHandle() const;
         bool IsConsoleImage(int64_t handle) const;
+        int64_t HardwareLayerHandle() const;
+        int64_t Hardware1LayerHandle() const;
 
         // Screen pages
         int64_t GetScreenMode() const;
@@ -199,6 +208,7 @@ namespace QBX {
         std::vector<Image> m_images;
         std::vector<int64_t> m_imageModes;
         std::vector<Texture2D> m_textures;
+        std::vector<RenderTexture2D> m_renderTextures;
         std::vector<std::size_t> m_freeImageIndices;
         std::vector<uint8_t> m_imageConsole;
         std::vector<ImageState> m_imageStates;
@@ -207,6 +217,8 @@ namespace QBX {
         int64_t m_writeHandle = 0;
         int64_t m_readHandle = 0;
         int64_t m_displayHandle = 0;
+        int64_t m_hardwareLayerHandle = 0;
+        int64_t m_hardware1LayerHandle = 0;
         int64_t m_consoleImageHandle = 0;
         std::size_t m_consoleImageIndex = 0;
 

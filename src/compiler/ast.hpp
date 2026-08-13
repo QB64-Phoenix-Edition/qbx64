@@ -650,6 +650,7 @@ namespace QBC {
         ExprPtr y;
         ExprPtr z;      // Only used for 3D destination coordinates.
         bool hasZ = false;
+        bool step = false; // STEP makes (x,y) relative to the graphics cursor.
     };
 
     struct MapTriangleStmt final : Stmt {

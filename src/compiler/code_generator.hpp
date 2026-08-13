@@ -4236,8 +4236,25 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenMapTriangle(const MapTriangleStmt &mt) {
-        auto genExpr = [this](const ExprPtr &expr) -> std::string {
-            return expr ? GenExpr(*expr) : "0.0f";
+        auto genMapCoord = [this](const ExprPtr &expr, bool step) -> std::string {
+            if (!expr) {
+                return step ? "QBX::Graphics::GetCursorX()" : "0.0f";
+            }
+            std::string base = "(" + GenExpr(*expr) + ")";
+            if (step) {
+                base = "(QBX::Graphics::GetCursorX() + " + base + ")";
+            }
+            return base;
+        };
+        auto genMapCoordY = [this](const ExprPtr &expr, bool step) -> std::string {
+            if (!expr) {
+                return step ? "QBX::Graphics::GetCursorY()" : "0.0f";
+            }
+            std::string base = "(" + GenExpr(*expr) + ")";
+            if (step) {
+                base = "(QBX::Graphics::GetCursorY() + " + base + ")";
+            }
+            return base;
         };
 
         const bool is3D = mt.dest[0].hasZ;
@@ -4252,22 +4269,22 @@ namespace QBC {
         std::string source = mt.sourceImage ? ("static_cast<int64_t>(" + GenExpr(*mt.sourceImage) + ")") : "0LL";
         std::string dest = mt.destImage ? ("static_cast<int64_t>(" + GenExpr(*mt.destImage) + ")") : "-1LL";
 
-        auto sx1 = genExpr(mt.source[0].x);
-        auto sy1 = genExpr(mt.source[0].y);
-        auto sx2 = genExpr(mt.source[1].x);
-        auto sy2 = genExpr(mt.source[1].y);
-        auto sx3 = genExpr(mt.source[2].x);
-        auto sy3 = genExpr(mt.source[2].y);
+        auto sx1 = genMapCoord(mt.source[0].x, mt.source[0].step);
+        auto sy1 = genMapCoordY(mt.source[0].y, mt.source[0].step);
+        auto sx2 = genMapCoord(mt.source[1].x, mt.source[1].step);
+        auto sy2 = genMapCoordY(mt.source[1].y, mt.source[1].step);
+        auto sx3 = genMapCoord(mt.source[2].x, mt.source[2].step);
+        auto sy3 = genMapCoordY(mt.source[2].y, mt.source[2].step);
 
-        auto dx1 = genExpr(mt.dest[0].x);
-        auto dy1 = genExpr(mt.dest[0].y);
-        auto dz1 = is3D ? genExpr(mt.dest[0].z) : "0.0f";
-        auto dx2 = genExpr(mt.dest[1].x);
-        auto dy2 = genExpr(mt.dest[1].y);
-        auto dz2 = is3D ? genExpr(mt.dest[1].z) : "0.0f";
-        auto dx3 = genExpr(mt.dest[2].x);
-        auto dy3 = genExpr(mt.dest[2].y);
-        auto dz3 = is3D ? genExpr(mt.dest[2].z) : "0.0f";
+        auto dx1 = genMapCoord(mt.dest[0].x, mt.dest[0].step);
+        auto dy1 = genMapCoordY(mt.dest[0].y, mt.dest[0].step);
+        auto dz1 = is3D ? ("static_cast<float>(" + (mt.dest[0].z ? GenExpr(*mt.dest[0].z) : std::string("0.0f")) + ")") : "0.0f";
+        auto dx2 = genMapCoord(mt.dest[1].x, mt.dest[1].step);
+        auto dy2 = genMapCoordY(mt.dest[1].y, mt.dest[1].step);
+        auto dz2 = is3D ? ("static_cast<float>(" + (mt.dest[1].z ? GenExpr(*mt.dest[1].z) : std::string("0.0f")) + ")") : "0.0f";
+        auto dx3 = genMapCoord(mt.dest[2].x, mt.dest[2].step);
+        auto dy3 = genMapCoordY(mt.dest[2].y, mt.dest[2].step);
+        auto dz3 = is3D ? ("static_cast<float>(" + (mt.dest[2].z ? GenExpr(*mt.dest[2].z) : std::string("0.0f")) + ")") : "0.0f";
 
         EmitLine("QBX::Graphics::MapTriangle(" + source + ", "
                  "static_cast<float>(" + sx1 + "), static_cast<float>(" + sy1 + "), "
@@ -5151,6 +5168,11 @@ namespace QBC {
             std::string bpp = call.args.size() > 2 ? GenExpr(*call.args[2]) : "32";
             return "QBX::Graphics::NewImage(static_cast<int64_t>(" + w + "), static_cast<int64_t>(" + h + "), static_cast<int32_t>(" + bpp + "))";
         }
+        if (call.builtinId == BuiltinId::CopyImage && !call.args.empty()) {
+            std::string source = call.args.size() > 0 ? GenExpr(*call.args[0]) : "0";
+            std::string mode = call.args.size() > 1 ? GenExpr(*call.args[1]) : "32";
+            return "QBX::Graphics::CopyImage(static_cast<int64_t>(" + source + "), static_cast<int32_t>(" + mode + "))";
+        }
         if (call.builtinId == BuiltinId::LoadImage && !call.args.empty()) {
             std::string filename = GenExpr(*call.args[0]);
             std::string mode = call.args.size() > 1 ? GenExpr(*call.args[1]) : "32";
@@ -5850,6 +5872,11 @@ namespace QBC {
             std::string h = call.args.size() > 1 ? GenExpr(*call.args[1]) : "480";
             std::string bpp = call.args.size() > 2 ? GenExpr(*call.args[2]) : "32";
             return "QBX::Graphics::NewImage(static_cast<int64_t>(" + w + "), static_cast<int64_t>(" + h + "), static_cast<int32_t>(" + bpp + "))";
+        }
+        if (call.builtinId == BuiltinId::CopyImage) {
+            std::string source = call.args.size() > 0 ? GenExpr(*call.args[0]) : "0";
+            std::string mode = call.args.size() > 1 ? GenExpr(*call.args[1]) : "32";
+            return "QBX::Graphics::CopyImage(static_cast<int64_t>(" + source + "), static_cast<int32_t>(" + mode + "))";
         }
         if (call.builtinId == BuiltinId::Dest) {
             if (call.args.empty()) {

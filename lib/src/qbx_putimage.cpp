@@ -93,6 +93,13 @@ namespace QBX {
             destHandle = Graphics::GetDest();
         }
 
+        // Hardware sources are rendered into the _HARDWARE layer unless the
+        // destination is already a hardware image.
+        if (GraphicsContext::Instance().IsHardwareImage(sourceHandle) && !GraphicsContext::Instance().IsHardwareImage(destHandle)) {
+            destHandle = GraphicsContext::Instance().HardwareLayerHandle();
+            GraphicsContext::Instance().EnsureHardwareLayerSize(destHandle, Graphics::GetWidth(Graphics::GetDest()), Graphics::GetHeight(Graphics::GetDest()));
+        }
+
         Image &dst = GraphicsInternal::GetImage(destHandle);
         Image &src = GraphicsInternal::GetImage(sourceHandle);
         if (dst.data == nullptr || src.data == nullptr) {
@@ -219,6 +226,10 @@ namespace QBX {
         }
 
         Graphics::SetCursor(dRight, dBottom);
+
+        if (GraphicsContext::Instance().IsHardwareImage(destHandle)) {
+            GraphicsContext::Instance().UploadImageToRenderTexture(destHandle);
+        }
     }
 
 } // namespace QBX
