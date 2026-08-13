@@ -1,0 +1,1 @@
+sub_decl_def_mode_mismatch.bas:3:1: error: Parameter 1 of SUB 'foo' is passed BYVAL in one declaration and BYREF in the other

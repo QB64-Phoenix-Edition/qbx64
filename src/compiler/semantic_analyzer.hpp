@@ -300,6 +300,26 @@ namespace QBC {
         // Validate a FUNCTION/DECLARE return type for BYREF and complex-object restrictions.
         void ValidateFunctionReturnType(const TypeRef &returnType, bool returnByRef, const SourceLocation &location, bool isExternal = false);
 
+        // Compare two procedure parameter or return types for declaration/definition
+        // compatibility.  AS ANY matches any type; otherwise the concrete types must be
+        // identical.
+        [[nodiscard]] bool ProcedureParamTypesMatch(const TypeRef &a, const TypeRef &b) const;
+        [[nodiscard]] bool ProcedureReturnTypesMatch(const TypeRef &a, const TypeRef &b) const;
+
+        // Merge a set of procedure parameters into an existing parameter list.
+        // `base` is the authoritative definition/real declaration; `other` is the new
+        // declaration or definition being checked.  Defaults are collected from both sides.
+        // Returns false if the parameter signatures are incompatible.
+        [[nodiscard]] bool MergeProcedureParams(const std::string &kind, const std::string &name, std::vector<ParamSpec> &base,
+                                                const std::vector<ParamSpec> &other, const SourceLocation &loc);
+
+        // Return a short human-readable description of a parameter's type for diagnostics.
+        [[nodiscard]] std::string ParamTypeDescription(const ParamSpec &param) const;
+
+        // Compare two default value expressions.  Both must be constant and evaluate to
+        // the same value (after casting to the parameter type) to match.
+        [[nodiscard]] bool DefaultValuesMatch(const std::shared_ptr<Expr> &a, const std::shared_ptr<Expr> &b, const TypeRef &paramType);
+
         // Ensure lvalue is assignable (variable, array element, or member).
         bool CheckLvalue(const Expr &expr);
 
@@ -419,6 +439,79 @@ namespace QBC {
     inline void SemanticAnalyzer::HoistDeclarations(TranslationUnit &tu) {
         int32_t hoistOptionBase = 0; // Track OPTION BASE as seen during hoisting pass
 
+        // Pre-pass: apply module-level DEF* and OPTION BASE statements so that
+        // subsequent SUB/FUNCTION/DECLARE hoisting uses the correct default types
+        // regardless of source order.
+        std::function<void(Stmt &, int)> preProcess = [&](Stmt &stmt, int inRoutine) {
+            if (auto *block = dynamic_cast<BlockStmt *>(&stmt)) {
+                for (StmtPtr &s : block->body) {
+                    if (s) {
+                        preProcess(*s, inRoutine);
+                    }
+                }
+                return;
+            }
+
+            if (auto *defType = dynamic_cast<DefTypeStmt *>(&stmt)) {
+                if (inRoutine == 0) {
+                    AnalyzeDefType(*defType);
+                }
+                return;
+            }
+
+            if (auto *optBase = dynamic_cast<OptionBaseStmt *>(&stmt)) {
+                if (inRoutine == 0) {
+                    hoistOptionBase = optBase->base;
+                }
+                return;
+            }
+
+            if (auto *ifStmt = dynamic_cast<IfStmt *>(&stmt)) {
+                for (IfBranch &branch : ifStmt->branches) {
+                    if (branch.body) {
+                        preProcess(*branch.body, inRoutine);
+                    }
+                }
+                return;
+            }
+
+            if (auto *sel = dynamic_cast<SelectStmt *>(&stmt)) {
+                for (CaseClause &c : sel->cases) {
+                    if (c.body) {
+                        preProcess(*c.body, inRoutine);
+                    }
+                }
+                return;
+            }
+
+            if (auto *forStmt = dynamic_cast<ForStmt *>(&stmt)) {
+                if (forStmt->body) {
+                    preProcess(*forStmt->body, inRoutine);
+                }
+                return;
+            }
+
+            if (auto *doStmt = dynamic_cast<DoLoopStmt *>(&stmt)) {
+                if (doStmt->body) {
+                    preProcess(*doStmt->body, inRoutine);
+                }
+                return;
+            }
+
+            if (auto *whl = dynamic_cast<WhileStmt *>(&stmt)) {
+                if (whl->body) {
+                    preProcess(*whl->body, inRoutine);
+                }
+                return;
+            }
+        };
+
+        for (StmtPtr &stmt : tu.statements) {
+            if (stmt) {
+                preProcess(*stmt, 0);
+            }
+        }
+
         std::function<void(Stmt &, int, int, const std::string &)> hoist = [&](Stmt &stmt, int inRoutine, int inControl, const std::string &routineKey) {
             if (auto *block = dynamic_cast<BlockStmt *>(&stmt)) {
                 for (StmtPtr &s : block->body) {
@@ -429,15 +522,28 @@ namespace QBC {
                 return;
             }
 
+            if (auto *defType = dynamic_cast<DefTypeStmt *>(&stmt)) {
+                if (inRoutine == 0) {
+                    AnalyzeDefType(*defType);
+                }
+                return;
+            }
+
             if (auto *subDef = dynamic_cast<SubDefStmt *>(&stmt)) {
                 // Only top-level SUBs are real definitions; nested ones are rejected by analysis.
+                // The symbol created here is a placeholder so forward calls resolve; it is
+                // replaced with the real signature during AnalyzeSubDef.
                 if (inRoutine == 0 && inControl == 0) {
                     if (!symbols.RootScope()->LookupLocal(subDef->name, SymbolKind::Sub)) {
                         Symbol subSymbol(SymbolKind::Sub, subDef->name, nullptr, subDef->location);
+                        subSymbol.isPrototype = true;
                         for (const ParamDecl &param : subDef->params) {
-                            std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? BuiltinType::Single() : types.Intern(param.type);
+                            std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
+                            if (param.isArray && pType && !pType->IsArray()) {
+                                pType = types.MakeArray(pType, {}, true);
+                            }
                             subSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
-                                                          param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
+                                                          param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions, param.defaultValue);
                         }
                         symbols.RootScope()->Declare(std::move(subSymbol));
                     }
@@ -451,16 +557,22 @@ namespace QBC {
 
             if (auto *fnDef = dynamic_cast<FunctionDefStmt *>(&stmt)) {
                 // Only top-level FUNCTIONs are hoisted; DEF FN is handled during analysis.
+                // The symbol created here is a placeholder so forward calls resolve; it is
+                // replaced with the real signature during AnalyzeFunctionDef.
                 if (!fnDef->isDefFn && inRoutine == 0 && inControl == 0) {
                     if (!symbols.RootScope()->LookupLocal(fnDef->name, SymbolKind::Function)) {
-                        std::shared_ptr<TypeRef> fnType = types.Intern(fnDef->returnType);
+                        std::shared_ptr<TypeRef> fnType = fnDef->returnType.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(fnDef->name) : types.Intern(fnDef->returnType);
                         Symbol fnSymbol(SymbolKind::Function, fnDef->name, fnType, fnDef->location);
                         fnSymbol.returnByRef = fnDef->returnByRef;
                         fnSymbol.isDefFn = false;
+                        fnSymbol.isPrototype = true;
                         for (const ParamDecl &param : fnDef->params) {
-                            std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? BuiltinType::Single() : types.Intern(param.type);
+                            std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
+                            if (param.isArray && pType && !pType->IsArray()) {
+                                pType = types.MakeArray(pType, {}, true);
+                            }
                             fnSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
-                                                         param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
+                                                         param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions, param.defaultValue);
                         }
                         symbols.RootScope()->Declare(std::move(fnSymbol));
                     }
@@ -480,7 +592,15 @@ namespace QBC {
                 const bool isExternal = decl->isLibraryBlock || !decl->lib.empty() || !decl->alias.empty() || decl->isCdecl;
                 const SymbolKind declKind = decl->isSub ? SymbolKind::Sub : SymbolKind::Function;
                 if (!symbols.RootScope()->LookupLocal(decl->name, declKind)) {
-                    Symbol symbol(declKind, decl->name, decl->isSub ? nullptr : types.Intern(decl->returnType), decl->location);
+                    std::shared_ptr<TypeRef> declType;
+                    if (decl->isSub) {
+                        declType = nullptr;
+                    } else if (decl->returnType.kind == TypeRef::Kind::Unknown) {
+                        declType = ResolveDefaultType(decl->name);
+                    } else {
+                        declType = types.Intern(decl->returnType);
+                    }
+                    Symbol symbol(declKind, decl->name, declType, decl->location);
                     symbol.originalName = decl->name;
                     symbol.isExternal = isExternal;
                     symbol.libName = decl->lib;
@@ -491,8 +611,11 @@ namespace QBC {
                     symbol.isLibraryBlock = decl->isLibraryBlock;
                     for (const ParamDecl &param : decl->params) {
                         std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
+                        if (param.isArray && pType && !pType->IsArray()) {
+                            pType = types.MakeArray(pType, {}, true);
+                        }
                         symbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
-                                                   param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
+                                                   param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions, param.defaultValue);
                     }
                     symbols.RootScope()->Declare(std::move(symbol));
                 }
@@ -1557,6 +1680,13 @@ namespace QBC {
     }
 
     inline bool SemanticAnalyzer::TypesMatchForByRef(const TypeRef &paramType, const TypeRef &argType) const {
+        // AS ANY is a wildcard for BYREF parameter/argument compatibility.
+        auto isAnyType = [](const TypeRef &t) {
+            return t.kind == TypeRef::Kind::UserType && t.userTypeName == KeywordName(TokenKind::KwAny);
+        };
+        if (isAnyType(paramType) || isAnyType(argType)) {
+            return true;
+        }
         if (paramType.IsArray() && argType.IsArray()) {
             return QBX::String::TrimCopy(paramType.CppTypeName()) == QBX::String::TrimCopy(argType.CppTypeName());
         }
@@ -1570,6 +1700,156 @@ namespace QBC {
             return false;
         }
         return QBX::String::TrimCopy(paramType.CppTypeName()) == QBX::String::TrimCopy(argType.CppTypeName());
+    }
+
+    inline bool SemanticAnalyzer::ProcedureParamTypesMatch(const TypeRef &a, const TypeRef &b) const {
+        // AS ANY is a wildcard that matches any concrete parameter/return type.
+        if (a.kind == TypeRef::Kind::UserType && a.userTypeName == KeywordName(TokenKind::KwAny)) {
+            return true;
+        }
+        if (b.kind == TypeRef::Kind::UserType && b.userTypeName == KeywordName(TokenKind::KwAny)) {
+            return true;
+        }
+        if (a.kind != b.kind) {
+            return false;
+        }
+        if (a.kind == TypeRef::Kind::Array) {
+            if (!a.elementType || !b.elementType) {
+                return false;
+            }
+            return ProcedureParamTypesMatch(*a.elementType, *b.elementType);
+        }
+        if (a.kind == TypeRef::Kind::UserType) {
+            return a.userTypeName == b.userTypeName;
+        }
+        if (a.kind == TypeRef::Kind::FixedString || a.kind == TypeRef::Kind::Bit || a.kind == TypeRef::Kind::UnsignedBit) {
+            return a.fixedLength == b.fixedLength;
+        }
+        return true;
+    }
+
+    inline bool SemanticAnalyzer::ProcedureReturnTypesMatch(const TypeRef &a, const TypeRef &b) const {
+        return ProcedureParamTypesMatch(a, b);
+    }
+
+    inline std::string SemanticAnalyzer::ParamTypeDescription(const ParamSpec &param) const {
+        if (!param.type) {
+            return "UNKNOWN";
+        }
+        if (param.isArray) {
+            if (param.arrayDimensions > 0) {
+                return "ARRAY" + std::string(param.arrayDimensions, ',') + " of " + ParamTypeDescription({"", param.type->elementType ? param.type->elementType : param.type, false, false, false, false, false, 0});
+            }
+            const TypeRef *elem = LeafElementType(*param.type);
+            if (elem) {
+                return "ARRAY() of " + ParamTypeDescription({"", std::make_shared<TypeRef>(*elem), false, false, false, false, false, 0});
+            }
+        }
+        if (param.type->kind == TypeRef::Kind::UserType && param.type->userTypeName == KeywordName(TokenKind::KwAny)) {
+            return "ANY";
+        }
+        return param.type->TypeName();
+    }
+
+    inline bool SemanticAnalyzer::DefaultValuesMatch(const std::shared_ptr<Expr> &a, const std::shared_ptr<Expr> &b, const TypeRef &paramType) {
+        if (!a || !b) {
+            return a == b;
+        }
+        if (a == b) {
+            return true;
+        }
+        ConstValue aValue;
+        ConstValue bValue;
+        bool aIsConst = EvalConstExpr(*a, aValue);
+        bool bIsConst = EvalConstExpr(*b, bValue);
+        if (aIsConst && bIsConst) {
+            aValue = CastConstValue(aValue, paramType);
+            bValue = CastConstValue(bValue, paramType);
+            if (aValue.isString != bValue.isString) {
+                return false;
+            }
+            if (aValue.isString) {
+                return aValue.stringValue == bValue.stringValue;
+            }
+            if (aValue.isFloat || bValue.isFloat) {
+                long double av = aValue.isFloat ? aValue.floatValue : static_cast<long double>(aValue.isUnsigned ? aValue.uintValue : aValue.intValue);
+                long double bv = bValue.isFloat ? bValue.floatValue : static_cast<long double>(bValue.isUnsigned ? bValue.uintValue : bValue.intValue);
+                return av == bv;
+            }
+            if (aValue.isUnsigned || bValue.isUnsigned) {
+                return aValue.uintValue == bValue.uintValue;
+            }
+            return aValue.intValue == bValue.intValue;
+        }
+        // If both default values are non-constant, we cannot verify equality at compile time.
+        if (!aIsConst && !bIsConst) {
+            return true;
+        }
+        return false;
+    }
+
+    inline bool SemanticAnalyzer::MergeProcedureParams(const std::string &kind, const std::string &name, std::vector<ParamSpec> &base,
+                                                        const std::vector<ParamSpec> &other, const SourceLocation &loc) {
+        if (base.size() != other.size()) {
+            sink.Error(kind + " '" + name + "' has " + std::to_string(base.size()) + " parameter(s) but another declaration/definition has " +
+                           std::to_string(other.size()),
+                       loc);
+            return false;
+        }
+
+        for (std::size_t i = 0; i < base.size(); ++i) {
+            ParamSpec &dst = base[i];
+            const ParamSpec &src = other[i];
+
+            // Parameter mode and array shape must agree exactly.
+            if (dst.isArray != src.isArray) {
+                sink.Error("Parameter " + std::to_string(i + 1) + " of " + kind + " '" + name + "' is " + (dst.isArray ? "an array" : "a scalar") +
+                               " in one declaration and " + (src.isArray ? "an array" : "a scalar") + " in the other",
+                           loc);
+                return false;
+            }
+            if (dst.byVal != src.byVal) {
+                sink.Error("Parameter " + std::to_string(i + 1) + " of " + kind + " '" + name + "' is passed BYVAL in one declaration and BYREF in the other",
+                           loc);
+                return false;
+            }
+            if (dst.isConst != src.isConst) {
+                sink.Error("Parameter " + std::to_string(i + 1) + " of " + kind + " '" + name + "' is CONST in one declaration and non-CONST in the other",
+                           loc);
+                return false;
+            }
+            if (dst.isArray && dst.arrayDimensions != src.arrayDimensions) {
+                sink.Error("Array parameter " + std::to_string(i + 1) + " of " + kind + " '" + name + "' has different number of dimensions in two declarations",
+                           loc);
+                return false;
+            }
+
+            if (!dst.type || !src.type) {
+                sink.Error("Parameter " + std::to_string(i + 1) + " of " + kind + " '" + name + "' has an unresolved type", loc);
+                return false;
+            }
+            if (!ProcedureParamTypesMatch(*dst.type, *src.type)) {
+                sink.Error("Parameter " + std::to_string(i + 1) + " of " + kind + " '" + name + "' has type '" + ParamTypeDescription(dst) +
+                               "' in one place and type '" + ParamTypeDescription(src) + "' in another",
+                           loc);
+                return false;
+            }
+
+            // Collect default values from both sides.  If both provide a default,
+            // they must be the same (or both non-constant, which we cannot verify).
+            if (dst.hasDefault && src.hasDefault) {
+                if (!DefaultValuesMatch(dst.defaultValue, src.defaultValue, *dst.type)) {
+                    sink.Error("Default value for parameter " + std::to_string(i + 1) + " of " + kind + " '" + name + "' does not match", loc);
+                    return false;
+                }
+            } else if (src.hasDefault) {
+                dst.hasDefault = true;
+                dst.defaultParenthesized = src.defaultParenthesized;
+                dst.defaultValue = src.defaultValue;
+            }
+            // If only dst has a default, keep it.
+        }
+        return true;
     }
 
     inline void SemanticAnalyzer::WarnByRefTemporary(const Expr *arg, const ParamSpec &param, const SourceLocation &loc) {
@@ -1589,7 +1869,7 @@ namespace QBC {
             if (param.type->IsArray()) {
                 const TypeRef *paramElem = LeafElementType(*param.type);
                 const TypeRef *argElem = GetExprArrayElementType(*arg);
-                typeMatches = paramElem && argElem && QBX::String::TrimCopy(paramElem->CppTypeName()) == QBX::String::TrimCopy(argElem->CppTypeName());
+                typeMatches = paramElem && argElem && TypesMatchForByRef(*paramElem, *argElem);
             } else {
                 typeMatches = TypesMatchForByRef(*param.type, *arg->type);
             }
@@ -2158,7 +2438,7 @@ namespace QBC {
             }
             ValidateParamType(param, sub.location, false);
             builtParams.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
-                                     param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
+                                     param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions, param.defaultValue);
         }
 
         Symbol *existing = symbols.RootScope()->LookupLocal(sub.name, SymbolKind::Sub);
@@ -2173,13 +2453,23 @@ namespace QBC {
                 sink.Error("Duplicate definition of SUB " + sub.name, sub.location);
                 return;
             }
-            if (existing->params.size() == builtParams.size()) {
-                for (std::size_t i = 0; i < builtParams.size(); ++i) {
-                    existing->params[i] = std::move(builtParams[i]);
-                }
-            } else {
-                existing->params = std::move(builtParams);
+            if (existing->isExternal) {
+                sink.Error("External declaration of SUB '" + sub.name + "' conflicts with its definition", sub.location);
+                return;
             }
+            if (!existing->isPrototype && !MergeProcedureParams("SUB", sub.name, builtParams, existing->params, sub.location)) {
+                return;
+            }
+            existing->params = std::move(builtParams);
+            existing->isPrototype = false;
+            existing->isExternal = false;
+            existing->libName.clear();
+            existing->aliasName.clear();
+            existing->isCdecl = false;
+            existing->isStaticLib = false;
+            existing->isDynamicLib = false;
+            existing->isCustomTypeLib = false;
+            existing->isLibraryBlock = false;
         }
 
         // Create a new scope for the SUB body
@@ -2288,25 +2578,30 @@ namespace QBC {
             }
         }
 
+        std::vector<ParamSpec> builtParams;
+        builtParams.reserve(fn.params.size());
+        for (ParamDecl &param : fn.params) {
+            if (param.type.kind == TypeRef::Kind::Unknown) {
+                param.type = *ResolveDefaultType(param.name);
+            }
+            ResolveTypeRef(param.type);
+            std::shared_ptr<TypeRef> pType = types.Intern(param.type);
+            if (param.isArray && !pType->IsArray()) {
+                pType = types.MakeArray(pType, {}, true);
+                param.type = *pType;
+            }
+            ValidateParamType(param, fn.location, false);
+            builtParams.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
+                                     param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions, param.defaultValue);
+        }
+
         Symbol *existing = symbols.RootScope()->LookupLocal(fn.name, SymbolKind::Function);
         if (!existing) {
             std::shared_ptr<TypeRef> fnType = types.Intern(fn.returnType);
             Symbol fnSymbol(SymbolKind::Function, fn.name, fnType, fn.location);
             fnSymbol.returnByRef = fn.returnByRef;
             fnSymbol.isDefFn = fn.isDefFn;
-            for (ParamDecl &param : fn.params) {
-                if (param.type.kind == TypeRef::Kind::Unknown) {
-                    param.type = *ResolveDefaultType(param.name);
-                }
-                ResolveTypeRef(param.type);
-                std::shared_ptr<TypeRef> pType = types.Intern(param.type);
-                if (param.isArray && !pType->IsArray()) {
-                    pType = types.MakeArray(pType, {}, true);
-                    param.type = *pType;
-                }
-                fnSymbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
-                                             param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
-            }
+            fnSymbol.params = std::move(builtParams);
             symbols.RootScope()->Declare(std::move(fnSymbol));
             existing = symbols.RootScope()->LookupLocal(fn.name, SymbolKind::Function);
         } else {
@@ -2320,19 +2615,23 @@ namespace QBC {
                 sink.Error("Duplicate definition of FUNCTION " + fn.name, fn.location);
                 return;
             }
-            // A DECLARE or earlier prototype may carry a more specific return/parameter
-            // type than the FUNCTION definition's default SINGLE. Merge them.
-            if (existing->type && existing->type->kind != TypeRef::Kind::Unknown && fn.returnType.kind == TypeRef::Kind::Single) {
-                fn.returnType = *existing->type;
-                ResolveTypeRef(fn.returnType);
+            if (existing->isExternal) {
+                sink.Error("External declaration of FUNCTION '" + fn.name + "' conflicts with its definition", fn.location);
+                return;
             }
-            for (std::size_t i = 0; i < fn.params.size() && i < existing->params.size(); ++i) {
-                ParamDecl &param = fn.params[i];
-                if (param.type.kind == TypeRef::Kind::Single && existing->params[i].type && existing->params[i].type->kind != TypeRef::Kind::Unknown) {
-                    param.type = *existing->params[i].type;
-                    ResolveTypeRef(param.type);
+            if (!existing->isPrototype) {
+                if (existing->type && existing->type->kind != TypeRef::Kind::Unknown && !ProcedureReturnTypesMatch(*existing->type, fn.returnType)) {
+                    sink.Error("Return type of FUNCTION '" + fn.name + "' does not match declaration", fn.location);
+                    return;
+                }
+                if (!MergeProcedureParams("FUNCTION", fn.name, builtParams, existing->params, fn.location)) {
+                    return;
                 }
             }
+            existing->params = std::move(builtParams);
+            existing->type = types.Intern(fn.returnType);
+            existing->returnByRef = fn.returnByRef;
+            existing->isPrototype = false;
             existing->isExternal = false;
             existing->libName.clear();
             existing->aliasName.clear();
@@ -2380,35 +2679,6 @@ namespace QBC {
 
         if (existing) {
             existing->type = returnType;
-            if (existing->params.size() == fn.params.size()) {
-                for (std::size_t i = 0; i < fn.params.size(); ++i) {
-                    ParamDecl &param = fn.params[i];
-                    if (param.type.kind == TypeRef::Kind::Unknown) {
-                        param.type = *ResolveDefaultType(param.name);
-                    }
-                    ResolveTypeRef(param.type);
-                    std::shared_ptr<TypeRef> pType = types.Intern(param.type);
-                    if (param.isArray && !pType->IsArray()) {
-                        pType = types.MakeArray(pType, {}, true);
-                    }
-                    existing->params[i] = ParamSpec(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
-                                                    param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
-                }
-            } else {
-                existing->params.clear();
-                for (ParamDecl &param : fn.params) {
-                    if (param.type.kind == TypeRef::Kind::Unknown) {
-                        param.type = *ResolveDefaultType(param.name);
-                    }
-                    ResolveTypeRef(param.type);
-                    std::shared_ptr<TypeRef> pType = types.Intern(param.type);
-                    if (param.isArray && !pType->IsArray()) {
-                        pType = types.MakeArray(pType, {}, true);
-                    }
-                    existing->params.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
-                                                  param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
-                }
-            }
         }
 
         currentRoutineName = QBX::String::ToUpper(fn.name);
@@ -2459,10 +2729,11 @@ namespace QBC {
         // references should not be resolved against any enclosing routine's local TYPEs.
         std::string prevRoutineKey = currentRoutineKey;
         currentRoutineKey.clear();
+        auto restoreRoutineKey = [&]() { currentRoutineKey = std::move(prevRoutineKey); };
 
         ValidateUserIdentifier(decl.name, decl.location);
 
-        for (const ParamDecl &param : decl.params) {
+        for (ParamDecl &param : decl.params) {
             ValidateUserIdentifier(param.name, decl.location, false);
         }
 
@@ -2473,9 +2744,38 @@ namespace QBC {
         }
         const SymbolKind declKind = decl.isSub ? SymbolKind::Sub : SymbolKind::Function;
 
+        std::shared_ptr<TypeRef> resolvedReturnType;
+        if (decl.isSub) {
+            resolvedReturnType = nullptr;
+        } else if (decl.returnType.kind == TypeRef::Kind::Unknown) {
+            resolvedReturnType = ResolveDefaultType(decl.name);
+        } else {
+            resolvedReturnType = types.Intern(decl.returnType);
+        }
+
+        std::vector<ParamSpec> declaredParams;
+        declaredParams.reserve(decl.params.size());
+        for (ParamDecl &param : decl.params) {
+            if (param.type.kind == TypeRef::Kind::Unknown) {
+                param.type = *ResolveDefaultType(param.name);
+            }
+            ResolveTypeRef(param.type);
+            std::shared_ptr<TypeRef> pType = types.Intern(param.type);
+            if (param.isArray && !pType->IsArray()) {
+                pType = types.MakeArray(pType, {}, true);
+                param.type = *pType;
+            }
+            // CONST is meaningful for user-defined procedures, but C linkage in DECLARE LIBRARY
+            // does not carry the same contract, so ignore it for external declarations.
+            const bool paramIsConst = isExternal ? false : param.isConst;
+            ValidateParamType(param, decl.location, isExternal);
+            declaredParams.emplace_back(param.name, pType, param.isArray, param.byVal, paramIsConst, static_cast<bool>(param.defaultValue),
+                                        param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions, param.defaultValue);
+        }
+
         Symbol *existing = symbols.RootScope()->LookupLocal(decl.name, declKind);
         if (!existing) {
-            Symbol symbol(declKind, decl.name, decl.isSub ? nullptr : types.Intern(decl.returnType), decl.location);
+            Symbol symbol(declKind, decl.name, resolvedReturnType, decl.location);
             symbol.originalName = decl.name;
             symbol.isExternal = isExternal;
             symbol.libName = decl.lib;
@@ -2484,49 +2784,99 @@ namespace QBC {
             symbol.isDynamicLib = decl.isDynamicLib;
             symbol.isCustomTypeLib = decl.isCustomTypeLib;
             symbol.isLibraryBlock = decl.isLibraryBlock;
-            for (ParamDecl &param : decl.params) {
-                if (param.type.kind == TypeRef::Kind::Unknown) {
-                    param.type = *ResolveDefaultType(param.name);
-                }
-                ResolveTypeRef(param.type);
-                std::shared_ptr<TypeRef> pType = types.Intern(param.type);
-                // CONST is meaningful for user-defined procedures, but C linkage in DECLARE LIBRARY
-                // does not carry the same contract, so ignore it for external declarations.
-                const bool paramIsConst = isExternal ? false : param.isConst;
-                ValidateParamType(param, decl.location, isExternal);
-                symbol.params.emplace_back(param.name, pType, param.isArray, param.byVal, paramIsConst, static_cast<bool>(param.defaultValue),
-                                           param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
-            }
+            symbol.params = std::move(declaredParams);
             symbols.RootScope()->Declare(std::move(symbol));
-            currentRoutineKey = std::move(prevRoutineKey);
+            restoreRoutineKey();
             return;
         }
 
-        existing->isExternal = isExternal;
-        existing->originalName = decl.name;
-        existing->libName = decl.lib;
-        existing->aliasName = decl.alias;
-        existing->isStaticLib = decl.isStaticLib;
-        existing->isDynamicLib = decl.isDynamicLib;
-        existing->isCustomTypeLib = decl.isCustomTypeLib;
-        existing->isLibraryBlock = decl.isLibraryBlock;
-        existing->type = decl.isSub ? nullptr : types.Intern(decl.returnType);
-        existing->params.clear();
-        for (ParamDecl &param : decl.params) {
-            if (param.type.kind == TypeRef::Kind::Unknown) {
-                param.type = *ResolveDefaultType(param.name);
+        const std::string kind = decl.isSub ? "SUB" : "FUNCTION";
+
+        if (existing->hasBody) {
+            // A definition already exists; this declaration must match it.
+            if (isExternal) {
+                sink.Error("External " + kind + " '" + decl.name + "' conflicts with its definition", decl.location);
+                restoreRoutineKey();
+                return;
             }
-            ResolveTypeRef(param.type);
-            std::shared_ptr<TypeRef> pType = types.Intern(param.type);
-            // CONST is meaningful for user-defined procedures, but C linkage in DECLARE LIBRARY
-            // does not carry the same contract, so ignore it for external declarations.
-            const bool paramIsConst = isExternal ? false : param.isConst;
-            ValidateParamType(param, decl.location, isExternal);
-            existing->params.emplace_back(param.name, pType, param.isArray, param.byVal, paramIsConst, static_cast<bool>(param.defaultValue),
-                                          param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
+            if (!decl.isSub && existing->type && existing->type->kind != TypeRef::Kind::Unknown &&
+                !ProcedureReturnTypesMatch(*existing->type, decl.returnType)) {
+                sink.Error("Return type of " + kind + " '" + decl.name + "' does not match definition", decl.location);
+                restoreRoutineKey();
+                return;
+            }
+            if (!MergeProcedureParams(kind, decl.name, existing->params, declaredParams, decl.location)) {
+                restoreRoutineKey();
+                return;
+            }
+            existing->originalName = decl.name;
+            existing->libName = decl.lib;
+            existing->aliasName = decl.alias;
+            existing->isCdecl = decl.isCdecl;
+            existing->isStaticLib = decl.isStaticLib;
+            existing->isDynamicLib = decl.isDynamicLib;
+            existing->isCustomTypeLib = decl.isCustomTypeLib;
+            existing->isLibraryBlock = decl.isLibraryBlock;
+            if (!decl.isSub) {
+                existing->type = resolvedReturnType;
+            }
+            restoreRoutineKey();
+            return;
         }
 
-        currentRoutineKey = std::move(prevRoutineKey);
+        if (existing->isPrototype) {
+            // The existing symbol was a placeholder from a hoisted definition; replace it
+            // with this real declaration and let the actual definition match it later.
+            existing->params = std::move(declaredParams);
+            existing->isPrototype = false;
+            existing->isExternal = isExternal;
+            existing->originalName = decl.name;
+            existing->libName = decl.lib;
+            existing->aliasName = decl.alias;
+            existing->isCdecl = decl.isCdecl;
+            existing->isStaticLib = decl.isStaticLib;
+            existing->isDynamicLib = decl.isDynamicLib;
+            existing->isCustomTypeLib = decl.isCustomTypeLib;
+            existing->isLibraryBlock = decl.isLibraryBlock;
+            if (!decl.isSub) {
+                existing->type = resolvedReturnType;
+            }
+            restoreRoutineKey();
+            return;
+        }
+
+        // Two declarations for the same routine; they must agree.
+        if (!decl.isSub && existing->type && existing->type->kind != TypeRef::Kind::Unknown &&
+            !ProcedureReturnTypesMatch(*existing->type, decl.returnType)) {
+            sink.Error("Return type of " + kind + " '" + decl.name + "' does not match earlier declaration", decl.location);
+            restoreRoutineKey();
+            return;
+        }
+        if (!MergeProcedureParams(kind, decl.name, existing->params, declaredParams, decl.location)) {
+            restoreRoutineKey();
+            return;
+        }
+
+        // Merge external attributes; if either declaration is external, the routine is.
+        existing->isExternal = existing->isExternal || isExternal;
+        existing->originalName = decl.name;
+        if (!decl.lib.empty()) {
+            existing->libName = decl.lib;
+        }
+        if (!decl.alias.empty()) {
+            existing->aliasName = decl.alias;
+        }
+        if (decl.isCdecl) {
+            existing->isCdecl = true;
+        }
+        existing->isStaticLib = existing->isStaticLib || decl.isStaticLib;
+        existing->isDynamicLib = existing->isDynamicLib || decl.isDynamicLib;
+        existing->isCustomTypeLib = existing->isCustomTypeLib || decl.isCustomTypeLib;
+        existing->isLibraryBlock = existing->isLibraryBlock || decl.isLibraryBlock;
+        if (!decl.isSub) {
+            existing->type = resolvedReturnType;
+        }
+        restoreRoutineKey();
     }
 
     inline void SemanticAnalyzer::AnalyzeTypeDef(TypeDefStmt &td) {

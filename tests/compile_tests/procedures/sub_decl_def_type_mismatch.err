@@ -1,0 +1,1 @@
+sub_decl_def_type_mismatch.bas:3:1: error: Parameter 1 of SUB 'foo' has type 'SINGLE' in one place and type 'LONG' in another

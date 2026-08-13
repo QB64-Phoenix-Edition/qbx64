@@ -1,0 +1,5 @@
+DECLARE SUB foo (BYVAL x AS LONG)
+
+SUB foo (x AS LONG)
+    PRINT x
+END SUB

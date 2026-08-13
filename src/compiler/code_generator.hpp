@@ -4921,28 +4921,21 @@ namespace QBC {
         }
 
         std::string procName;
-        const std::vector<ParamDecl> *paramSource = nullptr;
         std::vector<ParamDecl> extParams;
 
         if (procSymbol->kind == SymbolKind::Sub) {
             procName = MangleSub(name);
-            auto subIt = subDefs.find(procName);
-            if (subIt != subDefs.end() && subIt->second) {
-                paramSource = &subIt->second->params;
-            }
         } else {
             TypeRef returnType = procSymbol->type ? *procSymbol->type : TypeRef{};
             if (returnType.kind == TypeRef::Kind::Unknown) {
                 returnType = TypeRefValueFromSuffix(name);
             }
             procName = MangleFunction(name, returnType);
-            auto fnIt = functionDefs.find(procName);
-            if (fnIt != functionDefs.end() && fnIt->second) {
-                paramSource = &fnIt->second->params;
-            }
         }
 
-        if (!paramSource && !procSymbol->params.empty()) {
+        // Build ParamDecls from the (merged) symbol parameters so that default values
+        // supplied by a declaration are available even if the definition omits them.
+        if (!procSymbol->params.empty()) {
             extParams.reserve(procSymbol->params.size());
             for (const auto &p : procSymbol->params) {
                 ParamDecl pd;
@@ -4952,10 +4945,11 @@ namespace QBC {
                 pd.arrayDimensions = p.arrayDimensions;
                 pd.byVal = p.byVal;
                 pd.isConst = p.isConst;
+                pd.defaultValue = p.defaultValue;
                 extParams.push_back(std::move(pd));
             }
-            paramSource = &extParams;
         }
+        const std::vector<ParamDecl> *paramSource = extParams.empty() ? nullptr : &extParams;
 
         size_t argCount = args.size();
         size_t targetCount = paramSource ? paramSource->size() : argCount;

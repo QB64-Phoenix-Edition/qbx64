@@ -57,13 +57,17 @@ namespace QBC {
         // parentheses (e.g. 2 for a(,)). 0 means the dimension count is open and
         // will be inferred from usage; non-array parameters also use 0.
         int32_t arrayDimensions = 0;
+        // The default value expression, when present. Owned by the AST ParamDecl,
+        // but shared with the symbol so omitted arguments can be evaluated at
+        // call sites even when the declaration supplies the default.
+        std::shared_ptr<Expr> defaultValue;
 
         ParamSpec() = default;
 
         ParamSpec(std::string n, std::shared_ptr<TypeRef> t, bool arr = false, bool byv = false, bool isConstParam = false, bool hasDef = false,
-                  bool defaultParen = false, int32_t arrDims = 0)
+                  bool defaultParen = false, int32_t arrDims = 0, std::shared_ptr<Expr> defValue = nullptr)
             : name(std::move(n)), type(std::move(t)), isArray(arr), byVal(byv), isConst(isConstParam), hasDefault(hasDef), defaultParenthesized(defaultParen),
-              arrayDimensions(arrDims) {}
+              arrayDimensions(arrDims), defaultValue(std::move(defValue)) {}
     };
 
     // ── Symbol record ─────────────────────────────────────────────────────────────
@@ -78,6 +82,7 @@ namespace QBC {
         // For Sub/Function
         std::vector<ParamSpec> params;
         bool hasBody = false;    // true once the body is parsed
+        bool isPrototype = false; // true for hoisted SUB/FUNCTION placeholders before analysis
         bool isDefFn = false;    // true if this Function symbol came from a DEF FN definition
         bool isExternal = false; // DECLARE LIBRARY
         std::string libName;     // DECLARE LIBRARY "..."

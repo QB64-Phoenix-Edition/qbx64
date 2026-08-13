@@ -1,0 +1,1 @@
+function_decl_def_return_type_mismatch.bas:3:1: error: Return type of FUNCTION 'bar' does not match declaration

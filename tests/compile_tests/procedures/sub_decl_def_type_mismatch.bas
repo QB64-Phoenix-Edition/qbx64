@@ -1,0 +1,5 @@
+DECLARE SUB foo (x AS LONG)
+
+SUB foo (x AS SINGLE)
+    PRINT x
+END SUB

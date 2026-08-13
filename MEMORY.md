@@ -2,6 +2,25 @@
 
 Short-term context and actionable items for the QBX64 project.
 
+## Migrated project-state snapshot
+
+> Migrated from an auto-generated memory. Some items below were reviewed and may be partially completed; cross-check with `## Current focus` and `TODO.txt`.
+
+QBX64 is transitioning to a C++20 compiler-first workflow. The compiler (`qbc`) and runtime (`libqbx64.a`) build cleanly on Linux x86-64. The compiler is a header-only C++20 pipeline in `src/compiler/`. The IDE sources are in `src/ide/` and consume the compiler via `src/compiler/qbc_api.hpp`/`.bi`. The IDE does not yet compile with `qbc`.
+
+Known low-hanging fruit and open gaps:
+
+- `Hover` and `Complete` are stubbed; the `Formatter` is a passthrough (`FormatSource` itself is wired). `CheckSyntax` is implemented.
+- Parser support is incomplete for array initializers (`REDIM/DIM array initializer is not supported in parser yet`). `COMMON`, `DATA`/`READ`/`RESTORE`, `SWAP`, `ON...GOSUB`, and `DECLARE LIBRARY` have parser handling but may still need analysis, codegen, or runtime work.
+- Graphics statements may be parsed as opaque and dropped; `COLOR` code generation is not fully wired.
+- Runtime `Graphics` class is incomplete; `Console::Input` is declared but not implemented.
+- Test `.err` files may have stale line numbers; test scripts use the `assert.sh` wrapper.
+- Compiler correctness items under watch: `BYREF` argument validation, fixed UDT array lower bounds.
+
+Medium-term goal: compile `src/qbx64.bas` with `qbc` and produce a working `qbx64` binary.
+
+References: `og/qb64pe/internal/help`, QB64-PE MCP, `og/qb64pe/qb64pe -x -w`, `og/qbc/` for design reference only.
+
 ## Current focus
 
 - Implemented `QBX::Network` (TCP sockets and HTTP client) and `QBX::IO` dispatch for file/network I/O:
@@ -85,8 +104,8 @@ Short-term context and actionable items for the QBX64 project.
 - Enforced the `_DROPPEDFILE$` string-suffix requirement: `_DROPPEDFILE` (without
   `$`) is now rejected with a "requires a trailing '$' suffix" diagnostic, while
   `_DROPPEDFILE$` and `_DROPPEDFILE$(index&)` are accepted and generate
-  `QBX::Graphics::DroppedFile(...)`. Added `BuiltinId::DroppedFile` and updated
-  `keywords.hpp`, `builtins.hpp`, `semantic_analyzer.hpp`, and
+  `QBX::Graphics::DroppedFile(...)`. Added`BuiltinId::DroppedFile` and updated
+  `keywords.hpp`,`builtins.hpp`,`semantic_analyzer.hpp`, and
   `code_generator.hpp` accordingly. Removed `[[_DROPPEDFILE]]` from `TODO.txt`.
 
 - Added built-in argument-count validation. `Builtins` now records `minArgs` and
@@ -191,6 +210,17 @@ Short-term context and actionable items for the QBX64 project.
   width. Added `tests/compile_tests/bin/test.bas` and `.output` covering
   literals, typed variables, and .5 rounding, verified `rotations/test` still
   passes. Removed `[[_BIN$]]` from TODO.txt.
+
+- Implemented procedure declaration/definition signature matching and default-value merging:
+  - Added `ParamSpec::defaultValue` (shared `Expr` pointer) and `Symbol::isPrototype` so hoisted placeholders can carry default expressions.
+  - Updated `SemanticAnalyzer::HoistDeclarations` to apply top-level `DEFINT`/`DEFSNG`/etc. before hoisting `SUB`/`FUNCTION`/`DECLARE` placeholders, and to resolve unknown parameter/return types using the default-type table.
+  - Added `ProcedureParamTypesMatch`, `ProcedureReturnTypesMatch`, `MergeProcedureParams`, `ParamTypeDescription`, and `DefaultValuesMatch` helpers.
+  - Updated `AnalyzeSubDef`, `AnalyzeFunctionDef`, and `AnalyzeDeclare` to enforce matching parameter counts, types, `BYVAL`/`BYREF`, `CONST`, array dimensions, and default values; `AS ANY` is treated as a wildcard for declaration/definition compatibility.
+  - Updated `TypesMatchForByRef` to treat `AS ANY` as a wildcard for BYREF argument/array validation.
+  - Normalized array `ParamSpec` types so the stored `type` is always an array `TypeRef` when `isArray` is true.
+  - Updated `CodeGenerator::BuildUserCallExpr` to build `ParamDecl`s from the merged symbol parameters, so default values supplied by a `DECLARE` are available at call sites even when the definition omits them.
+  - Added `tests/compile_tests/procedures/` regression tests for matching/mismatched SUB/FUNCTION signatures and merged default values.
+  - Verified `mismatch_test.bas` now reports a signature-mismatch error. Targeted compile-test suites `basic`, `arrays`, `types`, `declare_library`, `def_fn`, and `const_param` pass; `qbasic_testcases/special/ascii/qb45/GORILLA.BAS` no longer reports declaration/definition type mismatches (it now reaches an unrelated runtime/codegen issue with fixed-array to `ArrayView` binding).
 
 ## Plan for QB64-PE literal/rounding alignment
 
@@ -691,3 +721,7 @@ areas where QBX64 deviates from the primary target:
 - Updated `QBX::Graphics::PutImage` and `QBX::Graphics::MapTriangle` so destinations that are hardware images write to the CPU shadow and upload the result to the GPU texture. When a hardware source is drawn to the screen (dest `0`), it is routed to the internal `_HARDWARE` layer.
 - Wired `_HARDWARE` and `_HARDWARE1` layer surfaces into `GraphicsContext::Present()`; the layers are sized to match the current display surface and drawn when included in `_DISPLAYORDER`.
 - Verification: `make runtime` and `make compiler` build cleanly. Temporary BASIC tests verify `_COPYIMAGE` mode 33, `_PUTIMAGE` to hardware images, `_MAPTRIANGLE` to hardware images, and `_HARDWARE` layer presentation under `xvfb-run`. `make ide` is still blocked by unrelated unimplemented IDE builtins (`_CLAMP`, `_UPRINTWIDTH`, `_UCHARPOS`, `_PMAP`, etc.).
+
+## Version policy
+
+QBX64 uses semantic versioning. The compiler version lives in `src/compiler/version.hpp` (`VersionMajor`, `VersionMinor`, `VersionRevision`, and `VersionString`). Before creating any git commit, bump the version number to reflect the change set (patch for fixes, minor for new features, major for breaking changes) and keep `VersionString` in sync.

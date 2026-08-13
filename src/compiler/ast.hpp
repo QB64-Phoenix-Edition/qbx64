@@ -750,7 +750,7 @@ namespace QBC {
         bool byRef = false;
         bool byVal = false;
         bool isConst = false;
-        ExprPtr defaultValue;
+        std::shared_ptr<Expr> defaultValue;
     };
 
     struct SubDefStmt final : Stmt {
