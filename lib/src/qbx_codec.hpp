@@ -15,7 +15,17 @@ namespace QBX {
         DString Deflate(std::string_view input, std::optional<int32_t> level = std::nullopt);
         DString Inflate(std::string_view input);
 
-        uint32_t Adler32(std::string_view input);
+        inline constexpr uint32_t Adler32(std::string_view input) {
+            constexpr uint32_t ModAdler = 65521;
+            uint32_t a = 1;
+            uint32_t b = 0;
+            for (char ch : input) {
+                a = (a + static_cast<uint8_t>(ch)) % ModAdler;
+                b = (b + a) % ModAdler;
+            }
+            return (b << 16) | a;
+        }
+
         uint32_t Crc32(std::string_view input);
         DString Md5(std::string_view input);
         DString Sha1(std::string_view input);

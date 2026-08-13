@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <sstream>
 #include <string>
 #include <string_view>
 
@@ -24,14 +25,21 @@ namespace QBX {
         DString &operator=(const DString &other);
         DString &operator=(DString &&other) noexcept;
 
-        int64_t Length() const;
-        const char *Data() const;
+        int64_t Length() const {
+            return static_cast<int64_t>(data.length());
+        }
+
+        const char *Data() const {
+            return data.c_str();
+        }
 
         [[nodiscard]] char *Data() {
             return data.data();
         }
 
-        operator std::string_view() const;
+        operator std::string_view() const {
+            return std::string_view(data.data(), data.size());
+        }
 
         static DString Left(std::string_view s, int64_t count);
         static DString Right(std::string_view s, int64_t count);
@@ -42,7 +50,14 @@ namespace QBX {
         static DString RTrim(std::string_view s);
         static DString Trim(std::string_view s);
         static DString Chr(int64_t code);
-        static int64_t Asc(std::string_view s, int64_t pos = 1);
+
+        static constexpr int64_t Asc(std::string_view s, int64_t pos = 1) {
+            if (pos < 1 || pos > static_cast<int64_t>(s.size())) {
+                return 0;
+            }
+            return static_cast<int64_t>(static_cast<uint8_t>(s[static_cast<std::size_t>(pos - 1)]));
+        }
+
         static DString Hex(int64_t value);
         static DString Oct(int64_t value);
         static DString Bin(int64_t value, int32_t bits);
@@ -61,7 +76,11 @@ namespace QBX {
         static DString ToStr(double value, int32_t digits);
         static DString ToStr(long double value);
         static DString ToStr(long double value, int32_t digits);
-        static int64_t Length(std::string_view s);
+
+        static constexpr int64_t Length(std::string_view s) {
+            return static_cast<int64_t>(s.size());
+        }
+
         static int64_t InStr(int64_t start, std::string_view haystack, std::string_view needle);
         static int64_t InStr(std::string_view haystack, std::string_view needle);
 
@@ -91,6 +110,104 @@ namespace QBX {
         std::string FormatPrintFloat(double value);
 
     } // namespace String
+
+    inline DString DString::Chr(int64_t code) {
+        char c = static_cast<char>(code);
+        return DString(&c, 1);
+    }
+
+    inline DString DString::Left(std::string_view s, int64_t count) {
+        if (count <= 0) {
+            return {};
+        }
+        if (count >= static_cast<int64_t>(s.size())) {
+            return DString(std::string(s));
+        }
+        return DString(std::string(s.substr(0, static_cast<std::size_t>(count))));
+    }
+
+    inline DString DString::Right(std::string_view s, int64_t count) {
+        if (count <= 0) {
+            return {};
+        }
+        if (count >= static_cast<int64_t>(s.size())) {
+            return DString(std::string(s));
+        }
+        return DString(std::string(s.substr(s.size() - static_cast<std::size_t>(count))));
+    }
+
+    inline DString DString::Mid(std::string_view s, int64_t start, int64_t count) {
+        if (start <= 0) {
+            start = 1;
+        }
+        if (start > static_cast<int64_t>(s.size())) {
+            return DString();
+        }
+        std::size_t sub_start = static_cast<std::size_t>(start - 1);
+        if (count < 0) {
+            return DString(std::string(s.substr(sub_start)));
+        }
+        return DString(std::string(s.substr(sub_start, static_cast<std::size_t>(count))));
+    }
+
+    inline DString DString::UCase(std::string_view s) {
+        return DString(QBX::String::ToUpper(s));
+    }
+
+    inline DString DString::LCase(std::string_view s) {
+        return DString(QBX::String::ToLower(s));
+    }
+
+    inline DString DString::LTrim(std::string_view s) {
+        auto v = QBX::String::LeftTrim(s);
+        return DString(v.data(), static_cast<int64_t>(v.size()));
+    }
+
+    inline DString DString::RTrim(std::string_view s) {
+        auto v = QBX::String::RightTrim(s);
+        return DString(v.data(), static_cast<int64_t>(v.size()));
+    }
+
+    inline DString DString::Trim(std::string_view s) {
+        auto v = QBX::String::Trim(s);
+        return DString(v.data(), static_cast<int64_t>(v.size()));
+    }
+
+    inline DString DString::Hex(int64_t value) {
+        std::stringstream ss;
+        ss << std::hex << std::uppercase << value;
+        return DString(ss.str());
+    }
+
+    inline DString DString::Oct(int64_t value) {
+        std::stringstream ss;
+        ss << std::oct << value;
+        return DString(ss.str());
+    }
+
+    inline double DString::Val(std::string_view s) {
+        try {
+            return std::stod(std::string(s));
+        } catch (...) {
+            return 0.0;
+        }
+    }
+
+    inline int64_t DString::InStr(int64_t start, std::string_view haystack, std::string_view needle) {
+        if (start <= 0) {
+            start = 1;
+        }
+        if (start > static_cast<int64_t>(haystack.size())) {
+            return 0;
+        }
+
+        std::size_t pos = haystack.find(needle, static_cast<std::size_t>(start - 1));
+        return pos != std::string::npos ? static_cast<int64_t>(pos) + 1 : 0;
+    }
+
+    inline int64_t DString::InStr(std::string_view haystack, std::string_view needle) {
+        return InStr(1, haystack, needle);
+    }
 
     // Fixed-length string. N is the declared length in characters.
     // Default-initializes to NUL bytes on creation.
@@ -243,6 +360,32 @@ namespace QBX {
     }
 
     namespace String {
+
+        inline DString Space(int64_t n) {
+            return DString(std::string(static_cast<std::size_t>(n), ' '));
+        }
+
+        inline int64_t Compare(std::string_view a, std::string_view b) {
+            if (a < b) {
+                return -1;
+            }
+            if (a > b) {
+                return 1;
+            }
+            return 0;
+        }
+
+        inline std::string Chr(int64_t code) {
+            char c = static_cast<char>(code);
+            return std::string(1, c);
+        }
+
+        inline int64_t Asc(const std::string &s, int64_t pos) {
+            if (pos < 1 || pos > static_cast<int64_t>(s.size())) {
+                return 0;
+            }
+            return static_cast<int64_t>(static_cast<uint8_t>(s[static_cast<std::size_t>(pos - 1)]));
+        }
 
         [[nodiscard]] static inline DString ToUpper(const DString &s) {
             return DString(ToUpper(std::string_view(s)));

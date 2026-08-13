@@ -510,6 +510,22 @@ areas where QBX64 deviates from the primary target:
   passes; `console_only/image` remains a pre-existing mismatch (`-3` vs `-11` handle
   value) unrelated to the audio changes.
 
+## Runtime library consteval/constexpr and inlining pass
+
+- Corrected `lib/src/qbx_math.hpp` constexpr/inline annotations:
+  - `Pi<T>()` now uses `std::numbers::pi_v<T>` and is `inline constexpr`/`noexcept`.
+  - Removed `constexpr` (kept `inline`) from `Int`, `Fix`, `Round`, `Ceil`, `CInt`, `CLng`, and `CSng` because they call non-constexpr `<cmath>` functions or `Error::Raise`.
+  - Kept `constexpr` on `OpEq`/`OpNe`/`OpLt`/etc., `OpEqv`/`OpImp`/`OpAnd`/`OpOr`/`OpXor`, `OpNot`, `OpNegate`, `Abs`, `Sgn`, `Rol`, `Ror`, and `CDbl`.
+  - Promoted the pure angle-unit helpers (`DegreesToRadians`, `DegreesToGradians`, `RadiansToDegrees`, `RadiansToGradians`, `GradiansToDegrees`, `GradiansToRadians`) to `inline constexpr`/`noexcept`.
+  - Added `noexcept` to `Sgn`.
+- Moved simple, pure `QBX::DString` and `QBX::String` helpers into `lib/src/qbx_string.hpp` as `inline` (or `constexpr` for `Asc` and `Length(std::string_view)`):
+  `Left`, `Right`, `Mid`, `UCase`, `LCase`, `LTrim`, `RTrim`, `Trim`, `Chr`, `Asc`, `Hex`, `Oct`, `Val`, `InStr`, `Length`, `Data`, and `operator std::string_view`.
+  Also moved `QBX::String::Space`, `Compare`, `Chr`, and `Asc`.
+- Moved the pure `QBX::Codec::Adler32` helper into `lib/src/qbx_codec.hpp` as `inline constexpr`.
+- Deleted the corresponding trivial `.cpp` files and `qbx_width.cpp`, which was an empty include-only file.
+- Kept stateful/IO/graphics/codec-Raylib methods in `.cpp` (e.g. `Date`, `Time`, `Tab`, console/graphics helpers, `Shell`, `Kill`, compression, hashing, base64, deflate/inflate, `Str`/`ToStr` formatting).
+- `make runtime`, `make compiler`, and targeted `math`, `basic`, `strings`, and `types` compile-test suites pass.
+
 ## Pending work / notes
 
 |- `_WHEEL` is currently implemented against the selected gamepad/joystick wheel

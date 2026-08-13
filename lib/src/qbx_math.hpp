@@ -5,6 +5,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <numbers>
 #include <type_traits>
 
 namespace QBX {
@@ -211,11 +212,11 @@ namespace QBX {
 
     namespace Math {
 
-        // Pi constant (runtime evaluation; cannot be constexpr due to acos)
+        // Pi constant (now constexpr via std::numbers::pi_v<T>)
         template <typename T>
         requires std::is_floating_point_v<T>
-        inline T Pi(T multiplier = static_cast<T>(1.0)) noexcept {
-            return std::acos(static_cast<T>(-1.0)) * multiplier;
+        inline constexpr T Pi(T multiplier = static_cast<T>(1.0)) noexcept {
+            return std::numbers::pi_v<T> * multiplier;
         }
 
         template <typename T>
@@ -436,37 +437,37 @@ namespace QBX {
 
         template <typename T>
         requires std::is_floating_point_v<T>
-        inline T DegreesToRadians(T value) noexcept {
+        inline constexpr T DegreesToRadians(T value) noexcept {
             return value * (Pi<T>() / static_cast<T>(180.0));
         }
 
         template <typename T>
         requires std::is_floating_point_v<T>
-        inline T DegreesToGradians(T value) noexcept {
+        inline constexpr T DegreesToGradians(T value) noexcept {
             return value * (static_cast<T>(10.0) / static_cast<T>(9.0));
         }
 
         template <typename T>
         requires std::is_floating_point_v<T>
-        inline T RadiansToDegrees(T value) noexcept {
+        inline constexpr T RadiansToDegrees(T value) noexcept {
             return value * (static_cast<T>(180.0) / Pi<T>());
         }
 
         template <typename T>
         requires std::is_floating_point_v<T>
-        inline T RadiansToGradians(T value) noexcept {
+        inline constexpr T RadiansToGradians(T value) noexcept {
             return value * (Pi<T>() / static_cast<T>(200.0));
         }
 
         template <typename T>
         requires std::is_floating_point_v<T>
-        inline T GradiansToDegrees(T value) noexcept {
+        inline constexpr T GradiansToDegrees(T value) noexcept {
             return value * (static_cast<T>(9.0) / static_cast<T>(10.0));
         }
 
         template <typename T>
         requires std::is_floating_point_v<T>
-        inline T GradiansToRadians(T value) noexcept {
+        inline constexpr T GradiansToRadians(T value) noexcept {
             return (value * static_cast<T>(200.0)) / Pi<T>();
         }
 
@@ -556,13 +557,13 @@ namespace QBX {
 
         template <typename T>
         requires std::is_arithmetic_v<T>
-        constexpr int64_t Sgn(T value) {
+        constexpr int64_t Sgn(T value) noexcept {
             return value > static_cast<T>(0) ? 1 : (value < static_cast<T>(0) ? -1 : 0);
         }
 
         template <typename T>
         requires std::is_arithmetic_v<T>
-        constexpr T Int(T value) noexcept {
+        inline T Int(T value) noexcept {
             if constexpr (std::is_floating_point_v<T>) {
                 return static_cast<T>(std::floor(value));
             } else {
@@ -572,7 +573,7 @@ namespace QBX {
 
         template <typename T>
         requires std::is_arithmetic_v<T>
-        constexpr T Fix(T value) noexcept {
+        inline T Fix(T value) noexcept {
             if constexpr (std::is_floating_point_v<T>) {
                 return static_cast<T>(value < 0 ? std::ceil(value) : std::floor(value));
             } else {
@@ -583,22 +584,22 @@ namespace QBX {
         // Rounding functions: templatized for floating-point types
         template <typename T>
         requires std::is_floating_point_v<T>
-        constexpr T Round(T value) noexcept {
+        inline T Round(T value) noexcept {
             // QB64-PE uses round-to-nearest, ties-to-even (banker's rounding).
             return std::nearbyint(value);
         }
 
         template <typename T>
         requires std::is_floating_point_v<T>
-        constexpr T Ceil(T value) noexcept {
+        inline T Ceil(T value) noexcept {
             T floorVal = std::floor(value);
             return (floorVal == value) ? value : (floorVal + static_cast<T>(1.0));
         }
 
-        // Type conversion functions - compile-time safe
+        // Type conversion functions
         template <typename T>
         requires std::is_arithmetic_v<T>
-        constexpr int16_t CInt(T value) noexcept {
+        inline int16_t CInt(T value) noexcept {
             const long double rounded = Round(static_cast<long double>(value));
             if (std::isnan(rounded) || rounded > static_cast<long double>(INT16_MAX) || rounded < static_cast<long double>(INT16_MIN)) {
                 Error::Raise(Error::Code::Overflow);
@@ -609,7 +610,7 @@ namespace QBX {
 
         template <typename T>
         requires std::is_arithmetic_v<T>
-        constexpr int32_t CLng(T value) noexcept {
+        inline int32_t CLng(T value) noexcept {
             const long double rounded = Round(static_cast<long double>(value));
             if (std::isnan(rounded) || rounded > static_cast<long double>(INT32_MAX) || rounded < static_cast<long double>(INT32_MIN)) {
                 Error::Raise(Error::Code::Overflow);
@@ -620,7 +621,7 @@ namespace QBX {
 
         template <typename T>
         requires std::is_arithmetic_v<T>
-        constexpr float CSng(T value) noexcept {
+        inline float CSng(T value) noexcept {
             const float result = static_cast<float>(value);
             if (std::isinf(result)) {
                 Error::Raise(Error::Code::Overflow);
@@ -638,7 +639,7 @@ namespace QBX {
         // Bitwise rotate left.  Negative shifts are treated as rotate right.
         template <typename T>
         requires std::is_integral_v<T>
-        static inline T Rol(T value, int64_t shift) noexcept {
+        inline constexpr T Rol(T value, int64_t shift) noexcept {
             using U = std::make_unsigned_t<T>;
             constexpr int bits = sizeof(T) * 8;
             if (bits == 0) {
@@ -662,7 +663,7 @@ namespace QBX {
         // Bitwise rotate right.  Negative shifts are treated as rotate left.
         template <typename T>
         requires std::is_integral_v<T>
-        static inline T Ror(T value, int64_t shift) noexcept {
+        inline constexpr T Ror(T value, int64_t shift) noexcept {
             using U = std::make_unsigned_t<T>;
             constexpr int bits = sizeof(T) * 8;
             if (bits == 0) {

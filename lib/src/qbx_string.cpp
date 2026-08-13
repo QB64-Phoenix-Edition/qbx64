@@ -29,22 +29,6 @@ namespace QBX {
         return *this;
     }
 
-    int64_t DString::Length() const {
-        return static_cast<int64_t>(data.length());
-    }
-
-    const char *DString::Data() const {
-        return data.c_str();
-    }
-
-    DString::operator std::string_view() const {
-        return std::string_view(data.data(), data.size());
-    }
-
-    int64_t DString::Length(std::string_view s) {
-        return static_cast<int64_t>(s.size());
-    }
-
     bool DString::operator==(const DString &other) const {
         return data == other.data;
     }
