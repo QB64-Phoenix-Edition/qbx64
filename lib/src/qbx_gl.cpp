@@ -7,6 +7,9 @@
 
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <unordered_map>
 
 namespace {
 
@@ -44,6 +47,26 @@ namespace {
     constexpr uint32_t cGlDepthBufferBit = 0x00000100;
 
     constexpr int cBlendEquationAdd = 0x8006;
+
+    // OpenGL texture object state.
+    std::unordered_map<uint32_t, Texture2D> g_textures;
+    uint32_t g_nextTextureName = 1;
+    uint32_t g_boundTexture = 0;
+
+    constexpr uint32_t cGlRgba = 0x1908;
+    constexpr uint32_t cGlRgb = 0x1907;
+    constexpr uint32_t cGlBgraExt = 0x80E1;
+    constexpr uint32_t cGlUnsignedByte = 0x1401;
+
+    void SetBoundTexture(uint32_t name) {
+        g_boundTexture = name;
+        auto it = g_textures.find(name);
+        if (it != g_textures.end() && it->second.id != 0) {
+            rlSetTexture(it->second.id);
+        } else {
+            rlSetTexture(0);
+        }
+    }
 
 } // namespace
 
@@ -91,7 +114,7 @@ namespace QBX {
         void BindTexture(uint32_t target, uint32_t texture) {
             if (!CheckInSubGl()) { return; }
             if (target == cGlTexture2d) {
-                rlSetTexture(texture);
+                SetBoundTexture(texture);
             }
         }
 
@@ -140,9 +163,26 @@ namespace QBX {
             }
         }
 
-        void DeleteTextures(int32_t /*n*/, intptr_t /*textures*/) {
+        void DeleteTextures(int32_t n, intptr_t textures) {
             if (!CheckInSubGl()) { return; }
-            // Texture object destruction is deferred to full implementation.
+            if (n <= 0 || textures == 0) {
+                return;
+            }
+            const uint32_t *ids = reinterpret_cast<const uint32_t *>(textures);
+            for (int32_t i = 0; i < n; ++i) {
+                uint32_t name = ids[i];
+                auto it = g_textures.find(name);
+                if (it == g_textures.end()) {
+                    continue;
+                }
+                if (it->second.id != 0) {
+                    UnloadTexture(it->second);
+                    if (g_boundTexture == name) {
+                        SetBoundTexture(0);
+                    }
+                }
+                g_textures.erase(it);
+            }
         }
 
         void DepthMask(uint8_t flag) {
@@ -222,9 +262,20 @@ namespace QBX {
             rlFrustum(left, right, bottom, top, znear, zfar);
         }
 
-        void GenTextures(int32_t /*n*/, intptr_t /*textures*/) {
+        void GenTextures(int32_t n, intptr_t textures) {
             if (!CheckInSubGl()) { return; }
-            // Texture name generation is deferred to full implementation.
+            if (n <= 0 || textures == 0) {
+                return;
+            }
+            uint32_t *out = reinterpret_cast<uint32_t *>(textures);
+            for (int32_t i = 0; i < n; ++i) {
+                uint32_t name = g_nextTextureName++;
+                if (name == 0) {
+                    name = g_nextTextureName++;
+                }
+                g_textures[name] = Texture2D{};
+                out[i] = name;
+            }
         }
 
         void LineWidth(float width) {
@@ -301,20 +352,82 @@ namespace QBX {
             rlTexCoord2f(s, t);
         }
 
-        void TexImage2D(uint32_t /*target*/, int32_t /*level*/, int32_t /*internalFormat*/, int32_t /*width*/, int32_t /*height*/, int32_t /*border*/,
-                        uint32_t /*format*/, uint32_t /*type*/, intptr_t /*pixels*/) {
+        void TexImage2D(uint32_t target, int32_t level, int32_t /*internalFormat*/, int32_t width, int32_t height, int32_t /*border*/,
+                        uint32_t format, uint32_t type, intptr_t pixels) {
             if (!CheckInSubGl()) { return; }
-            // Full texture upload is deferred; present for compile/link coverage.
+            if (target != cGlTexture2d || level != 0 || width <= 0 || height <= 0 || pixels == 0 || type != cGlUnsignedByte) {
+                return;
+            }
+            if (format != cGlRgba && format != cGlBgraExt && format != cGlRgb) {
+                return;
+            }
+            auto it = g_textures.find(g_boundTexture);
+            if (it == g_textures.end()) {
+                return;
+            }
+            const std::size_t pixelCount = static_cast<std::size_t>(width) * static_cast<std::size_t>(height);
+            const std::size_t dstSize = pixelCount * 4;
+            void *data = std::malloc(dstSize);
+            if (data == nullptr) {
+                return;
+            }
+            const uint8_t *src = reinterpret_cast<const uint8_t *>(pixels);
+            uint8_t *dst = static_cast<uint8_t *>(data);
+            if (format == cGlRgb) {
+                for (std::size_t i = 0; i < pixelCount; ++i) {
+                    dst[i * 4 + 0] = src[i * 3 + 0];
+                    dst[i * 4 + 1] = src[i * 3 + 1];
+                    dst[i * 4 + 2] = src[i * 3 + 2];
+                    dst[i * 4 + 3] = 255;
+                }
+            } else if (format == cGlBgraExt) {
+                for (std::size_t i = 0; i < pixelCount; ++i) {
+                    dst[i * 4 + 0] = src[i * 4 + 2];
+                    dst[i * 4 + 1] = src[i * 4 + 1];
+                    dst[i * 4 + 2] = src[i * 4 + 0];
+                    dst[i * 4 + 3] = src[i * 4 + 3];
+                }
+            } else {
+                std::memcpy(data, src, dstSize);
+            }
+            if (it->second.id != 0) {
+                UnloadTexture(it->second);
+            }
+            Image img{};
+            img.data = data;
+            img.width = width;
+            img.height = height;
+            img.mipmaps = 1;
+            img.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+            it->second = LoadTextureFromImage(img);
+            std::free(data);
+            if (it->second.id != 0) {
+                rlSetTexture(it->second.id);
+            }
         }
 
-        void TexParameterf(uint32_t /*target*/, uint32_t /*pname*/, float /*param*/) {
+        void TexParameterf(uint32_t target, uint32_t pname, float param) {
             if (!CheckInSubGl()) { return; }
-            // Deferred to full texture implementation.
+            if (target != cGlTexture2d) {
+                return;
+            }
+            auto it = g_textures.find(g_boundTexture);
+            if (it == g_textures.end() || it->second.id == 0) {
+                return;
+            }
+            rlTextureParameters(it->second.id, static_cast<int>(pname), static_cast<int>(param));
         }
 
-        void TexParameteri(uint32_t /*target*/, uint32_t /*pname*/, int32_t /*param*/) {
+        void TexParameteri(uint32_t target, uint32_t pname, int32_t param) {
             if (!CheckInSubGl()) { return; }
-            // Deferred to full texture implementation.
+            if (target != cGlTexture2d) {
+                return;
+            }
+            auto it = g_textures.find(g_boundTexture);
+            if (it == g_textures.end() || it->second.id == 0) {
+                return;
+            }
+            rlTextureParameters(it->second.id, static_cast<int>(pname), static_cast<int>(param));
         }
 
         void Translatef(float x, float y, float z) {

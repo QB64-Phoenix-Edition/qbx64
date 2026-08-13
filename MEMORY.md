@@ -663,3 +663,13 @@ areas where QBX64 deviates from the primary target:
 - `_GLRENDER _BEHIND` places `SUB _GL` before the software layer; `_ONTOP` (default) places it after; `_ONLY` skips the software layer.
 - `GraphicsContext` stores the display order under a mutex so it can be changed from the BASIC child thread while `Present()` runs on the main thread.
 - Verification: `make runtime` and `make compiler` build cleanly; `tests/compile_tests/opengl/test.bas` and `tests/qbasic_testcases/open_gl/simple_example.bas` compile and link; `tests/compile_tests/basic` suite still passes.
+
+## OpenGL texture object management (Milestone 3)
+
+- Implemented `QBX::Gl` texture object lifetime: `_glGenTextures`, `_glDeleteTextures`, `_glBindTexture`, `_glTexImage2D`, `_glTexParameteri`, and `_glTexParameterf`.
+- `GenTextures` allocates sequential QBX-internal names and writes them into the caller's `GLuint` array (`uint32_t`), matching QB64-PE's `glGenTextures(n, ptr)` signature.
+- `BindTexture` tracks the current bound name and binds the associated Raylib `Texture2D.id` to `rlSetTexture()`.
+- `TexImage2D` converts `_GL_RGB`, `_GL_RGBA`, and `_GL_BGRA_EXT` (`0x80E1`) pixel data to Raylib's `R8G8B8A8` format, creates a GPU texture via `LoadTextureFromImage()`, and stores it under the bound name.
+- `DeleteTextures` unloads GPU textures and removes the names from the internal map.
+- `TexParameter*` routes `GL_TEXTURE_MAG_FILTER` / `MIN_FILTER` / `WRAP_S` / `WRAP_T` pnames directly to `rlTextureParameters()`.
+- Verification: `make runtime` builds; `tests/compile_tests/opengl/test.bas` and `tests/qbasic_testcases/open_gl/simple_example.bas` compile and link; a temporary non-interactive `GL` texture test runs to completion without errors.
