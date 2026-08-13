@@ -54,7 +54,8 @@ namespace QBC {
         // BYREF temporary warning is emitted when the parameter is omitted.
         bool defaultParenthesized = false;
         // For array parameters, the number of dimensions declared between the
-        // parentheses (e.g. 1 for a(), 2 for a(,)). 0 for non-array parameters.
+        // parentheses (e.g. 2 for a(,)). 0 means the dimension count is open and
+        // will be inferred from usage; non-array parameters also use 0.
         int32_t arrayDimensions = 0;
 
         ParamSpec() = default;

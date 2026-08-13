@@ -3888,11 +3888,14 @@ namespace QBC {
 
         if (Match(TokenKind::LParen)) {
             p.isArray = true;
-            p.arrayDimensions = 1;
+            int32_t commaCount = 0;
             while (Check(TokenKind::Comma)) {
                 Advance();
-                ++p.arrayDimensions;
+                ++commaCount;
             }
+            // a() with no commas leaves the dimension count open; a(,) or a(,,)
+            // explicitly declare 2 or 3 dimensions and will be checked strictly.
+            p.arrayDimensions = commaCount > 0 ? commaCount + 1 : 0;
             Expect(TokenKind::RParen, "expected ')' in parameter array declarator");
         }
 

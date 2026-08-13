@@ -125,9 +125,43 @@ namespace QBC {
         int32_t controlBlockDepth = 0; // inside IF/SELECT/FOR/WHILE/DO (not routine body)
         std::string currentRoutineKey; // empty at module level; "SUB_s" / "FUNC_LONG_f" inside routines
 
+        // Open-array parameter tracking.  When an array parameter is declared without
+        // explicit commas (a() as opposed to a(,)) we collect the dimension counts from
+        // actual arguments and from indexing inside the routine, then resolve a single
+        // consistent count after the whole unit has been analysed.
+        struct OpenArrayParamKey {
+            std::string routine; // canonical upper-case routine name
+            std::string param;   // canonical upper-case parameter name
+            bool operator==(const OpenArrayParamKey &other) const noexcept {
+                return routine == other.routine && param == other.param;
+            }
+        };
+        struct OpenArrayParamKeyHash {
+            std::size_t operator()(const OpenArrayParamKey &k) const noexcept {
+                // Combine hashes using boost::hash_combine-like algorithm.
+                std::size_t h1 = std::hash<std::string>{}(k.routine);
+                std::size_t h2 = std::hash<std::string>{}(k.param);
+                return h1 ^ (h2 + 0x9e3779b97f4a7c15ULL + (h1 << 6) + (h1 >> 2));
+            }
+        };
+        struct OpenArrayParamObservation {
+            int32_t concreteCount = -1; // -1 when the observation is a dependency on another parameter
+            OpenArrayParamKey dependency;
+            bool hasDependency = false;
+            SourceLocation loc;
+        };
+        std::unordered_map<OpenArrayParamKey, std::vector<OpenArrayParamObservation>, OpenArrayParamKeyHash> openArrayParamObservations;
+        std::unordered_map<std::string, ParamSpec *> activeRoutineArrayParams;
+        std::unordered_map<OpenArrayParamKey, ParamDecl *, OpenArrayParamKeyHash> openArrayParamDeclMap;
+        std::string currentRoutineName;
+
         // First pass: hoist all top-level SUB/FUNCTION/TYPE declarations so they
         // can be called before their definition is encountered.
         void HoistDeclarations(TranslationUnit &tu);
+
+        // After the main analysis pass, resolve any open array parameter dimension
+        // counts and emit errors for inconsistent usage.
+        void ResolveOpenArrayParameters();
 
         bool ArraysDynamicAt(const SourceLocation &loc) const;
         bool AlignAt(const SourceLocation &loc) const;
@@ -292,7 +326,13 @@ namespace QBC {
 
         // Validate an array argument against an array parameter (user or external).
         // Emits specific diagnostics and returns false on mismatch.
-        [[nodiscard]] bool ValidateArrayArgument(const Expr &arg, const ParamSpec &param, bool isExternal, const SourceLocation &loc);
+        [[nodiscard]] bool ValidateArrayArgument(const Expr &arg, ParamSpec &param, const std::string &routineName, bool isExternal, const SourceLocation &loc);
+
+        // Helpers for collecting/open-array parameter dimension observations.
+        void RecordOpenArrayArgument(const OpenArrayParamKey &target, int32_t concreteCount, const SourceLocation &loc);
+        void RecordOpenArrayArgument(const OpenArrayParamKey &target, const OpenArrayParamKey &dependency, const SourceLocation &loc);
+        void RecordArrayParamUsage(const OpenArrayParamKey &target, int32_t dimensions, const SourceLocation &loc);
+        [[nodiscard]] bool GetCurrentRoutineArrayParamDependency(const Expr &arg, OpenArrayParamKey &out) const;
 
         // Return the innermost element type of an array type.
         [[nodiscard]] const TypeRef *LeafElementType(const TypeRef &type) const;
@@ -357,6 +397,11 @@ namespace QBC {
     }
 
     inline bool SemanticAnalyzer::Analyze(TranslationUnit &tu) {
+        openArrayParamObservations.clear();
+        openArrayParamDeclMap.clear();
+        activeRoutineArrayParams.clear();
+        currentRoutineName.clear();
+
         DeclareBuiltinConstants(symbols);
         CollectRedimTargets(tu);
         HoistDeclarations(tu);
@@ -367,6 +412,7 @@ namespace QBC {
             }
         }
         EndLabelContext();
+        ResolveOpenArrayParameters();
         return !sink.HasErrors();
     }
 
@@ -1538,7 +1584,16 @@ namespace QBC {
         }
 
         bool lvalue = IsByRefLvalue(*arg);
-        bool typeMatches = lvalue && arg->type && TypesMatchForByRef(*param.type, *arg->type);
+        bool typeMatches = false;
+        if (lvalue && arg->type) {
+            if (param.type->IsArray()) {
+                const TypeRef *paramElem = LeafElementType(*param.type);
+                const TypeRef *argElem = GetExprArrayElementType(*arg);
+                typeMatches = paramElem && argElem && QBX::String::TrimCopy(paramElem->CppTypeName()) == QBX::String::TrimCopy(argElem->CppTypeName());
+            } else {
+                typeMatches = TypesMatchForByRef(*param.type, *arg->type);
+            }
+        }
 
         // A type-matching lvalue is bound directly with no warning.
         if (lvalue && typeMatches) {
@@ -1607,7 +1662,48 @@ namespace QBC {
         return -1;
     }
 
-    inline bool SemanticAnalyzer::ValidateArrayArgument(const Expr &arg, const ParamSpec &param, bool isExternal, const SourceLocation &loc) {
+    inline bool SemanticAnalyzer::GetCurrentRoutineArrayParamDependency(const Expr &arg, OpenArrayParamKey &out) const {
+        std::string name;
+        if (auto *callArg = dynamic_cast<const CallExpr *>(&arg)) {
+            if (callArg->args.empty()) {
+                name = callArg->name;
+            }
+        } else if (auto *varArg = dynamic_cast<const VariableExpr *>(&arg)) {
+            name = varArg->name;
+        }
+        if (!name.empty()) {
+            std::string upper = QBX::String::ToUpper(name);
+            if (activeRoutineArrayParams.find(upper) != activeRoutineArrayParams.end()) {
+                out = {currentRoutineName, upper};
+                return true;
+            }
+        }
+        return false;
+    }
+
+    inline void SemanticAnalyzer::RecordOpenArrayArgument(const OpenArrayParamKey &target, int32_t concreteCount, const SourceLocation &loc) {
+        openArrayParamObservations[target].push_back({concreteCount, {}, false, loc});
+    }
+
+    inline void SemanticAnalyzer::RecordOpenArrayArgument(const OpenArrayParamKey &target, const OpenArrayParamKey &dependency, const SourceLocation &loc) {
+        openArrayParamObservations[target].push_back({-1, dependency, true, loc});
+    }
+
+    inline void SemanticAnalyzer::RecordArrayParamUsage(const OpenArrayParamKey &target, int32_t dimensions, const SourceLocation &loc) {
+        // If this is the current routine's parameter and it has explicit dimensions, check immediately.
+        auto it = activeRoutineArrayParams.find(target.param);
+        if (it != activeRoutineArrayParams.end() && it->second->arrayDimensions > 0) {
+            if (dimensions != it->second->arrayDimensions) {
+                sink.Error("Incorrect number of dimensions for array parameter '" + it->second->name + "': expected " + std::to_string(it->second->arrayDimensions) + ", got " +
+                               std::to_string(dimensions),
+                           loc);
+            }
+            return;
+        }
+        openArrayParamObservations[target].push_back({dimensions, {}, false, loc});
+    }
+
+    inline bool SemanticAnalyzer::ValidateArrayArgument(const Expr &arg, ParamSpec &param, const std::string &routineName, bool isExternal, const SourceLocation &loc) {
         if (!param.type) {
             sink.Error("Array parameter '" + param.name + "' has no type", loc);
             return false;
@@ -1624,16 +1720,53 @@ namespace QBC {
             sink.Error("Type mismatch for array parameter '" + param.name + "': expected " + expected + ", got " + got, loc);
             return false;
         }
-        int32_t argDims = GetExprArrayDimensionCount(arg);
-        if (argDims >= 0 && param.arrayDimensions > 0 && argDims != param.arrayDimensions) {
-            sink.Error("Dimension mismatch for array parameter '" + param.name + "': expected " + std::to_string(param.arrayDimensions) + " dimensions, got " +
-                           std::to_string(argDims),
-                       loc);
-            return false;
+
+        OpenArrayParamKey target{routineName, QBX::String::ToUpper(param.name)};
+        OpenArrayParamKey dep;
+        bool hasDep = GetCurrentRoutineArrayParamDependency(arg, dep);
+        ParamSpec *depSpec = nullptr;
+        if (hasDep) {
+            auto it = activeRoutineArrayParams.find(dep.param);
+            if (it != activeRoutineArrayParams.end()) {
+                depSpec = it->second;
+            }
         }
-        // Const array -> non-const array parameter is handled by IsByRefArgumentValid,
-        // which emits the standard "BYREF parameter ... requires an assignable argument" message.
-        (void)0;
+
+        int32_t argDims = -1;
+        if (depSpec && depSpec->arrayDimensions > 0) {
+            argDims = depSpec->arrayDimensions;
+        } else {
+            argDims = GetExprArrayDimensionCount(arg);
+        }
+
+        if (param.arrayDimensions > 0) {
+            if (argDims >= 0 && argDims != param.arrayDimensions) {
+                sink.Error("Dimension mismatch for array parameter '" + param.name + "': expected " + std::to_string(param.arrayDimensions) + " dimensions, got " +
+                               std::to_string(argDims),
+                           loc);
+                return false;
+            }
+            if (hasDep && dep != target && depSpec && depSpec->arrayDimensions == 0) {
+                // An open parameter is being passed where a fixed number of dimensions is
+                // required, so constrain the open parameter to that count.
+                RecordOpenArrayArgument(dep, param.arrayDimensions, loc);
+            }
+        } else if (param.arrayDimensions == 0) {
+            if (hasDep && dep != target && depSpec && depSpec->arrayDimensions == 0) {
+                RecordOpenArrayArgument(target, dep, loc);
+            } else {
+                int32_t concrete = -1;
+                if (depSpec && depSpec->arrayDimensions > 0) {
+                    concrete = depSpec->arrayDimensions;
+                } else if (argDims >= 0) {
+                    concrete = argDims;
+                }
+                if (concrete >= 0) {
+                    RecordOpenArrayArgument(target, concrete, loc);
+                }
+            }
+        }
+
         if (isExternal) {
             bool validExternalElement = paramElem->IsNumeric() || paramElem->kind == TypeRef::Kind::FixedString;
             if (paramElem->kind == TypeRef::Kind::UserType && !types.ContainsArrayOrDynamicString(*paramElem)) {
@@ -1655,6 +1788,102 @@ namespace QBC {
             }
         }
         return true;
+    }
+
+    inline void SemanticAnalyzer::ResolveOpenArrayParameters() {
+        if (openArrayParamObservations.empty()) {
+            return;
+        }
+
+        // Build a map from open-array parameter key to the final ParamSpec/ParamDecl.
+        std::unordered_map<OpenArrayParamKey, ParamSpec *, OpenArrayParamKeyHash> finalSpecMap;
+        for (const Symbol *csym : symbols.RootScope()->AllSymbols()) {
+            if (csym->kind != SymbolKind::Sub && csym->kind != SymbolKind::Function) {
+                continue;
+            }
+            Symbol *sym = const_cast<Symbol *>(csym);
+            for (std::size_t i = 0; i < sym->params.size(); ++i) {
+                ParamSpec &ps = sym->params[i];
+                if (ps.isArray) {
+                    finalSpecMap[{sym->name, QBX::String::ToUpper(ps.name)}] = &ps;
+                }
+            }
+        }
+
+        std::unordered_map<OpenArrayParamKey, int32_t, OpenArrayParamKeyHash> resolved;
+        bool changed = true;
+        while (changed) {
+            changed = false;
+            for (auto &kv : openArrayParamObservations) {
+                const OpenArrayParamKey &param = kv.first;
+                int32_t current = resolved.count(param) ? resolved[param] : -1;
+                if (current == -2) {
+                    continue;
+                }
+
+                int32_t candidate = -1;
+                bool conflict = false;
+                for (const auto &obs : kv.second) {
+                    int32_t count = obs.concreteCount;
+                    if (obs.hasDependency) {
+                        auto it = resolved.find(obs.dependency);
+                        if (it != resolved.end() && it->second >= 0) {
+                            count = it->second;
+                        } else {
+                            count = -1;
+                        }
+                    }
+                    if (count < 0) {
+                        continue;
+                    }
+                    if (candidate < 0) {
+                        candidate = count;
+                    } else if (count != candidate) {
+                        conflict = true;
+                    }
+                }
+
+                if (conflict) {
+                    if (current != -2) {
+                        resolved[param] = -2;
+                        changed = true;
+                        sink.Error("Array parameter '" + param.param + "' used with inconsistent dimensions", kv.second.front().loc);
+                    }
+                } else if (candidate >= 0 && current != candidate) {
+                    resolved[param] = candidate;
+                    changed = true;
+                }
+            }
+        }
+
+        for (auto &kv : resolved) {
+            const OpenArrayParamKey &param = kv.first;
+            int32_t count = kv.second;
+            if (count < 0) {
+                continue;
+            }
+
+            auto specIt = finalSpecMap.find(param);
+            if (specIt == finalSpecMap.end() || !specIt->second || !specIt->second->type) {
+                continue;
+            }
+            ParamSpec *ps = specIt->second;
+
+            ps->arrayDimensions = count;
+
+            TypeRef newType = *ps->type;
+            newType.dimensions.clear();
+            for (int32_t i = 0; i < count; ++i) {
+                newType.dimensions.push_back(TypeRef::Dimension{0, -1});
+            }
+            ps->type = types.Intern(newType);
+
+            auto declIt = openArrayParamDeclMap.find(param);
+            if (declIt != openArrayParamDeclMap.end()) {
+                declIt->second->arrayDimensions = count;
+                declIt->second->type = newType;
+            }
+        }
     }
 
     inline void SemanticAnalyzer::AnalyzeAssign(AssignStmt &assign) {
@@ -1739,9 +1968,9 @@ namespace QBC {
                 continue;
             }
 
-            const ParamSpec &param = symbol->params[i];
+            ParamSpec &param = symbol->params[i];
             if (param.isArray && arg) {
-                if (!ValidateArrayArgument(*arg, param, symbol->isExternal, arg->location)) {
+                if (!ValidateArrayArgument(*arg, param, symbol->name, symbol->isExternal, arg->location)) {
                     continue;
                 }
             }
@@ -1765,7 +1994,7 @@ namespace QBC {
         }
 
         for (size_t i = call.args.size(); i < symbol->params.size(); ++i) {
-            const ParamSpec &param = symbol->params[i];
+            ParamSpec &param = symbol->params[i];
             if (!param.byVal) {
                 if (param.hasDefault) {
                     if (!param.defaultParenthesized && !param.isConst) {
@@ -1944,7 +2173,13 @@ namespace QBC {
                 sink.Error("Duplicate definition of SUB " + sub.name, sub.location);
                 return;
             }
-            existing->params = std::move(builtParams);
+            if (existing->params.size() == builtParams.size()) {
+                for (std::size_t i = 0; i < builtParams.size(); ++i) {
+                    existing->params[i] = std::move(builtParams[i]);
+                }
+            } else {
+                existing->params = std::move(builtParams);
+            }
         }
 
         // Create a new scope for the SUB body
@@ -1975,9 +2210,25 @@ namespace QBC {
             symbols.Declare(std::move(paramSymbol));
         }
 
+        currentRoutineName = QBX::String::ToUpper(sub.name);
+
+        activeRoutineArrayParams.clear();
+        if (existing) {
+            for (std::size_t i = 0; i < existing->params.size() && i < sub.params.size(); ++i) {
+                ParamSpec &ps = existing->params[i];
+                if (ps.isArray) {
+                    activeRoutineArrayParams[QBX::String::ToUpper(ps.name)] = &ps;
+                    openArrayParamDeclMap[{currentRoutineName, QBX::String::ToUpper(ps.name)}] = &sub.params[i];
+                }
+            }
+        }
+
         if (sub.body) {
             AnalyzeStmt(*sub.body);
         }
+        activeRoutineArrayParams.clear();
+        currentRoutineName.clear();
+
         if (existing) {
             existing->hasBody = true;
         }
@@ -2129,18 +2380,47 @@ namespace QBC {
 
         if (existing) {
             existing->type = returnType;
-            existing->params.clear();
-            for (ParamDecl &param : fn.params) {
-                if (param.type.kind == TypeRef::Kind::Unknown) {
-                    param.type = *ResolveDefaultType(param.name);
+            if (existing->params.size() == fn.params.size()) {
+                for (std::size_t i = 0; i < fn.params.size(); ++i) {
+                    ParamDecl &param = fn.params[i];
+                    if (param.type.kind == TypeRef::Kind::Unknown) {
+                        param.type = *ResolveDefaultType(param.name);
+                    }
+                    ResolveTypeRef(param.type);
+                    std::shared_ptr<TypeRef> pType = types.Intern(param.type);
+                    if (param.isArray && !pType->IsArray()) {
+                        pType = types.MakeArray(pType, {}, true);
+                    }
+                    existing->params[i] = ParamSpec(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
+                                                    param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
                 }
-                ResolveTypeRef(param.type);
-                std::shared_ptr<TypeRef> pType = types.Intern(param.type);
-                if (param.isArray && !pType->IsArray()) {
-                    pType = types.MakeArray(pType, {}, true);
+            } else {
+                existing->params.clear();
+                for (ParamDecl &param : fn.params) {
+                    if (param.type.kind == TypeRef::Kind::Unknown) {
+                        param.type = *ResolveDefaultType(param.name);
+                    }
+                    ResolveTypeRef(param.type);
+                    std::shared_ptr<TypeRef> pType = types.Intern(param.type);
+                    if (param.isArray && !pType->IsArray()) {
+                        pType = types.MakeArray(pType, {}, true);
+                    }
+                    existing->params.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
+                                                  param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
                 }
-                existing->params.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
-                                              param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions);
+            }
+        }
+
+        currentRoutineName = QBX::String::ToUpper(fn.name);
+
+        activeRoutineArrayParams.clear();
+        if (existing) {
+            for (std::size_t i = 0; i < existing->params.size() && i < fn.params.size(); ++i) {
+                ParamSpec &ps = existing->params[i];
+                if (ps.isArray) {
+                    activeRoutineArrayParams[QBX::String::ToUpper(ps.name)] = &ps;
+                    openArrayParamDeclMap[{currentRoutineName, QBX::String::ToUpper(ps.name)}] = &fn.params[i];
+                }
             }
         }
 
@@ -2158,6 +2438,9 @@ namespace QBC {
         if (fn.body) {
             AnalyzeStmt(*fn.body);
         }
+        activeRoutineArrayParams.clear();
+        currentRoutineName.clear();
+
         if (existing) {
             existing->hasBody = true;
         }
@@ -2906,7 +3189,7 @@ namespace QBC {
                     }
                     if (!isCurrent) {
                         for (size_t i = 0; i < symbol->params.size(); ++i) {
-                            const ParamSpec &param = symbol->params[i];
+                            ParamSpec &param = symbol->params[i];
                             if (!param.byVal) {
                                 if (param.hasDefault) {
                                     if (!param.defaultParenthesized && !param.isConst) {
@@ -3251,9 +3534,9 @@ namespace QBC {
                 continue;
             }
 
-            const ParamSpec &param = symbol->params[i];
+            ParamSpec &param = symbol->params[i];
             if (param.isArray && arg) {
-                if (!ValidateArrayArgument(*arg, param, symbol->isExternal, arg->location)) {
+                if (!ValidateArrayArgument(*arg, param, symbol->name, symbol->isExternal, arg->location)) {
                     continue;
                 }
             }
@@ -3283,6 +3566,12 @@ namespace QBC {
             } else {
                 call.type = BuiltinType::Single();
             }
+            if (!call.args.empty()) {
+                auto it = activeRoutineArrayParams.find(QBX::String::ToUpper(directSymbol->name));
+                if (it != activeRoutineArrayParams.end()) {
+                    RecordArrayParamUsage({currentRoutineName, it->first}, static_cast<int32_t>(call.args.size()), call.location);
+                }
+            }
             return;
         }
 
@@ -3293,7 +3582,7 @@ namespace QBC {
             }
 
             for (size_t i = call.args.size(); i < symbol->params.size(); ++i) {
-                const ParamSpec &param = symbol->params[i];
+                ParamSpec &param = symbol->params[i];
                 if (!param.byVal) {
                     if (param.hasDefault) {
                         if (!param.defaultParenthesized && !param.isConst) {
@@ -3523,6 +3812,14 @@ namespace QBC {
                 if (!idx.indices.empty() && !idx.object->type->dimensions.empty() && idx.indices.size() != idx.object->type->dimensions.size()) {
                     sink.Error("Incorrect number of arguments", idx.location);
                 }
+                if (!idx.indices.empty()) {
+                    if (auto *varObj = dynamic_cast<const VariableExpr *>(idx.object.get())) {
+                        auto it = activeRoutineArrayParams.find(QBX::String::ToUpper(varObj->name));
+                        if (it != activeRoutineArrayParams.end()) {
+                            RecordArrayParamUsage({currentRoutineName, it->first}, static_cast<int32_t>(idx.indices.size()), idx.location);
+                        }
+                    }
+                }
                 idx.type = idx.object->type->elementType;
             } else {
                 idx.type = idx.object->type;
@@ -3539,6 +3836,12 @@ namespace QBC {
             if (symbol->type && symbol->type->IsArray() && symbol->type->elementType) {
                 if (!idx.indices.empty() && !symbol->type->dimensions.empty() && idx.indices.size() != symbol->type->dimensions.size()) {
                     sink.Error("Incorrect number of arguments", idx.location);
+                }
+                if (!idx.indices.empty()) {
+                    auto it = activeRoutineArrayParams.find(QBX::String::ToUpper(symbol->name));
+                    if (it != activeRoutineArrayParams.end()) {
+                        RecordArrayParamUsage({currentRoutineName, it->first}, static_cast<int32_t>(idx.indices.size()), idx.location);
+                    }
                 }
                 idx.type = symbol->type->elementType;
             } else {

@@ -742,8 +742,10 @@ namespace QBC {
         std::string name;
         TypeRef type;
         bool isArray = false;
-        // Number of dimensions declared between the parentheses for an array parameter
-        // (e.g. 1 for a(), 2 for a(,)). 0 for non-array parameters.
+        // Number of dimensions declared between the parentheses for an array parameter.
+        // 0 means the dimension count is not explicitly specified (a() with no commas);
+        // in that case it is inferred from actual arguments and body usage.
+        // For non-array parameters this is also 0.
         int32_t arrayDimensions = 0;
         bool byRef = false;
         bool byVal = false;
