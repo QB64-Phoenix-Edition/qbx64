@@ -3343,20 +3343,27 @@ namespace QBC {
             return stmt;
         }
 
-        // First comma-delimited field: optional source handle.
+        // Optional source handle. If the destination rectangle was omitted, the
+        // leading comma is optional, so consume it if present.
+        if (isEnd()) {
+            return stmt;
+        }
         if (isSmooth()) {
             stmt->smooth = true;
             Advance();
             return stmt;
         }
-        if (!Check(TokenKind::Comma) && !isEnd()) {
+        if (Check(TokenKind::Comma)) {
+            Advance(); // omitted destination-rectangle delimiter
+        }
+        if (!Check(TokenKind::Comma) && !isEnd() && !isSmooth()) {
             stmt->sourceHandle = ParseExpr();
         }
-        if (!Match(TokenKind::Comma)) {
+        if (!Match(TokenKind::Comma) || isEnd()) {
             return stmt;
         }
 
-        // Second comma-delimited field: optional destination handle.
+        // Optional destination handle.
         if (isSmooth()) {
             stmt->smooth = true;
             Advance();
@@ -3365,11 +3372,11 @@ namespace QBC {
         if (!Check(TokenKind::Comma) && !isEnd()) {
             stmt->destHandle = ParseExpr();
         }
-        if (!Match(TokenKind::Comma)) {
+        if (!Match(TokenKind::Comma) || isEnd()) {
             return stmt;
         }
 
-        // Third comma-delimited field: optional source rectangle and/or _SMOOTH.
+        // Optional source rectangle and/or _SMOOTH.
         if (isSmooth()) {
             stmt->smooth = true;
             Advance();

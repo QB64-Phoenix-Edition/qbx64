@@ -722,6 +722,17 @@ areas where QBX64 deviates from the primary target:
 - Wired `_HARDWARE` and `_HARDWARE1` layer surfaces into `GraphicsContext::Present()`; the layers are sized to match the current display surface and drawn when included in `_DISPLAYORDER`.
 - Verification: `make runtime` and `make compiler` build cleanly. Temporary BASIC tests verify `_COPYIMAGE` mode 33, `_PUTIMAGE` to hardware images, `_MAPTRIANGLE` to hardware images, and `_HARDWARE` layer presentation under `xvfb-run`. `make ide` is still blocked by unrelated unimplemented IDE builtins (`_CLAMP`, `_UPRINTWIDTH`, `_UCHARPOS`, `_PMAP`, etc.).
 
+## PCX/ICO/CUR image loading
+
+|- Added `lib/src/qbx_image_pcx.cpp` and `lib/src/qbx_image_curico.cpp` to load PCX and Windows ICO/CUR files as Raylib `Image` objects using Raylib's `MemAlloc`/`MemFree`.
+|- PCX loader supports 1/2/4/8/24/32-bit PCX files, EGA/CGA/Monochrome default palettes, and 256-color palette at end-of-file.
+|- ICO/CUR loader parses the directory, selects the best image (largest bytes, preferring 32/24-bit), handles PNG payloads via Raylib `LoadImageFromMemory`, and decodes 1/4/8/15/16/24/32-bit DIB images with the AND mask applied as alpha.
+|- Both loaders produce BGRA pixels (`0xAARRGGBB` as a little-endian `uint32_t`) so the QBX64 CPU image shadow matches `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8` without extra channel swapping.
+|- `QBX::Graphics::LoadImage` (`lib/src/qbx_loadimage.cpp`) probes with Raylib first, then falls back to the new loaders based on file magic (PCX `0x0A`, ICO/CUR `00 00 01/02 00`). It also supports `_LOADIMAGE` mode 33 by allocating a `RenderTexture2D` in `GraphicsContext::NewImageFromRaylib`.
+|- Fixed `Parser::ParsePutImage` (`src/compiler/parser.hpp`) so `_PUTIMAGE , sourceHandle, destHandle` (no destination rectangle) is parsed correctly; previously the leading comma caused the source/dest handles to be ignored.
+|- Suppressed Raylib's `::LoadImage` warnings while probing; the runtime emits its own warning if no loader succeeds.
+|- Verification: `tests/compile_tests/image/pcx_test.bas` and `tests/compile_tests/image/curico_test.bas` pass; `make runtime` and `make compiler` build cleanly.
+
 ## Version policy
 
 QBX64 uses semantic versioning. The compiler version lives in `src/compiler/version.hpp` (`VersionMajor`, `VersionMinor`, `VersionRevision`, and `VersionString`). Before creating any git commit, bump the version number to reflect the change set (patch for fixes, minor for new features, major for breaking changes) and keep `VersionString` in sync.

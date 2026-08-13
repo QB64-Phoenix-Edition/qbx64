@@ -1569,6 +1569,23 @@ namespace QBX {
         state.mode = mode;
         state.width = img.width;
         state.height = img.height;
+
+        // _LOADIMAGE with mode 33 creates a hardware-accelerated surface.
+        if (mode == 33) {
+            if (m_renderTextures.size() <= index) {
+                m_renderTextures.resize(m_images.size());
+            }
+            m_renderTextures[index] = RenderTexture2D{};
+            m_renderTextures[index] = MainLoop::RunOnMainThread([w = img.width, h = img.height]() -> RenderTexture2D {
+                RenderTexture2D rt = LoadRenderTexture(w, h);
+                BeginTextureMode(rt);
+                ClearBackground(BLANK);
+                EndTextureMode();
+                return rt;
+            });
+            UploadImageToRenderTexture(ImageHandleFromIndex(index));
+        }
+
         return ImageHandleFromIndex(index);
     }
 
