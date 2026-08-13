@@ -186,6 +186,7 @@ namespace QBC {
         void GenCircle(const CircleStmt &circle);
         void GenPaint(const PaintStmt &paint);
         void GenPset(const PsetStmt &pset);
+        void GenMapTriangle(const MapTriangleStmt &mt);
         void GenOnError(const OnErrorStmt &oe);
         void GenResume(const ResumeStmt &res);
         void GenError(const ErrorStmt &err);
@@ -1634,6 +1635,8 @@ namespace QBC {
                 GenPaint(*paintStmt);
             } else if (auto *psetStmt = dynamic_cast<const PsetStmt *>(&stmt)) {
                 GenPset(*psetStmt);
+            } else if (auto *mapTriangleStmt = dynamic_cast<const MapTriangleStmt *>(&stmt)) {
+                GenMapTriangle(*mapTriangleStmt);
             } else if (auto *getPut = dynamic_cast<const GetPutStmt *>(&stmt)) {
                 GenGetPut(*getPut);
             } else if (auto *call = dynamic_cast<const CallStmt *>(&stmt)) {
@@ -4239,6 +4242,51 @@ namespace QBC {
         std::string y = GenCoordinate(pset.point, false);
         std::string color = pset.color ? ("std::optional<uint32_t>(static_cast<uint32_t>(" + GenExpr(*pset.color) + "))") : "std::nullopt";
         EmitLine("QBX::Graphics::PSet(" + x + ", " + y + ", " + color + ", " + std::string(pset.isPreset ? "true" : "false") + ");");
+    }
+
+    inline void CodeGenerator::GenMapTriangle(const MapTriangleStmt &mt) {
+        auto genExpr = [this](const ExprPtr &expr) -> std::string {
+            return expr ? GenExpr(*expr) : "0.0f";
+        };
+
+        const bool is3D = mt.dest[0].hasZ;
+
+        uint32_t flags = 0;
+        if (mt.seamless) {
+            flags |= 1u;
+        }
+        flags |= (static_cast<uint32_t>(mt.cull) << 1u);
+        flags |= (static_cast<uint32_t>(mt.smooth) << 3u);
+
+        std::string source = mt.sourceImage ? ("static_cast<int64_t>(" + GenExpr(*mt.sourceImage) + ")") : "0LL";
+        std::string dest = mt.destImage ? ("static_cast<int64_t>(" + GenExpr(*mt.destImage) + ")") : "-1LL";
+
+        auto sx1 = genExpr(mt.source[0].x);
+        auto sy1 = genExpr(mt.source[0].y);
+        auto sx2 = genExpr(mt.source[1].x);
+        auto sy2 = genExpr(mt.source[1].y);
+        auto sx3 = genExpr(mt.source[2].x);
+        auto sy3 = genExpr(mt.source[2].y);
+
+        auto dx1 = genExpr(mt.dest[0].x);
+        auto dy1 = genExpr(mt.dest[0].y);
+        auto dz1 = is3D ? genExpr(mt.dest[0].z) : "0.0f";
+        auto dx2 = genExpr(mt.dest[1].x);
+        auto dy2 = genExpr(mt.dest[1].y);
+        auto dz2 = is3D ? genExpr(mt.dest[1].z) : "0.0f";
+        auto dx3 = genExpr(mt.dest[2].x);
+        auto dy3 = genExpr(mt.dest[2].y);
+        auto dz3 = is3D ? genExpr(mt.dest[2].z) : "0.0f";
+
+        EmitLine("QBX::Graphics::MapTriangle(" + source + ", "
+                 "static_cast<float>(" + sx1 + "), static_cast<float>(" + sy1 + "), "
+                 "static_cast<float>(" + sx2 + "), static_cast<float>(" + sy2 + "), "
+                 "static_cast<float>(" + sx3 + "), static_cast<float>(" + sy3 + "), "
+                 + dest + ", " + (is3D ? "true" : "false") + ", "
+                 "static_cast<float>(" + dx1 + "), static_cast<float>(" + dy1 + "), static_cast<float>(" + dz1 + "), "
+                 "static_cast<float>(" + dx2 + "), static_cast<float>(" + dy2 + "), static_cast<float>(" + dz2 + "), "
+                 "static_cast<float>(" + dx3 + "), static_cast<float>(" + dy3 + "), static_cast<float>(" + dz3 + "), "
+                 + std::to_string(flags) + "u);");
     }
 
     inline void CodeGenerator::GenOnError(const OnErrorStmt &oe) {

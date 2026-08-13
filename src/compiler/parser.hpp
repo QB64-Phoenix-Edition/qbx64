@@ -148,6 +148,7 @@ namespace QBC {
         StmtPtr ParseRandomize();
         StmtPtr ParseShell();
         StmtPtr ParseScreen();
+        StmtPtr ParseMapTriangle();
         // Slurp all tokens until EOL — for complex-syntax statements whose full AST
         // is not yet implemented (CIRCLE, PSET, _PUTIMAGE, etc.).
         StmtPtr ParseOpaqueStmt(std::string_view name);
@@ -181,6 +182,8 @@ namespace QBC {
         // has already been consumed. Returns the concatenated name and consumes
         // any trailing ".ident" segments.
         [[nodiscard]] std::string ParseDottedName(const Token &first);
+
+        MapPoint ParseMapPoint(bool allowZ);
 
         [[nodiscard]] int OperatorPrecedence(TokenKind op) const;
         [[nodiscard]] bool IsBinaryOp(TokenKind op) const;
@@ -2913,6 +2916,8 @@ namespace QBC {
             stmt->args.push_back(ParseExpr());
             return stmt;
         }
+        case BuiltinId::MapTriangle:
+            return ParseMapTriangle();
         default:
             break;
         }
@@ -3203,6 +3208,104 @@ namespace QBC {
         }
 
         return stmt;
+    }
+
+    inline StmtPtr Parser::ParseMapTriangle() {
+        Token start = previous; // _MAPTRIANGLE already consumed.
+        auto stmt = std::make_unique<MapTriangleStmt>();
+        stmt->location = start.location;
+
+        auto isFlag = [&](std::string_view name) -> bool {
+            return Peek().kind == TokenKind::KwExtBuiltin && QBX::String::ToUpper(Peek().text) == name;
+        };
+
+        // Leading option flags.
+        while (true) {
+            if (isFlag(Keyword::K__SEAMLESS)) {
+                stmt->seamless = true;
+                Advance();
+            } else if (isFlag(Keyword::K__CLOCKWISE)) {
+                stmt->cull = MapTriangleStmt::Cull::Clockwise;
+                Advance();
+            } else if (isFlag(Keyword::K__ANTICLOCKWISE)) {
+                stmt->cull = MapTriangleStmt::Cull::Anticlockwise;
+                Advance();
+            } else {
+                break;
+            }
+        }
+
+        // Source triangle: (x,y)-(x,y)-(x,y)
+        for (std::size_t i = 0; i < 3; ++i) {
+            if (i > 0) {
+                Expect(TokenKind::Minus, "expected '-' between _MAPTRIANGLE source coordinates");
+            }
+            stmt->source[i] = ParseMapPoint(false);
+        }
+
+        Expect(TokenKind::Comma, "expected ',' before source image handle in _MAPTRIANGLE");
+        stmt->sourceImage = ParseExpr();
+
+        if (!Match(TokenKind::KwTo)) {
+            sink.Error("expected TO in _MAPTRIANGLE", Peek().location);
+            return stmt;
+        }
+
+        // Destination triangle: (x,y[,z])-(x,y[,z])-(x,y[,z])
+        for (std::size_t i = 0; i < 3; ++i) {
+            if (i > 0) {
+                Expect(TokenKind::Minus, "expected '-' between _MAPTRIANGLE destination coordinates");
+            }
+            stmt->dest[i] = ParseMapPoint(true);
+        }
+
+        auto parseSmooth = [&]() -> bool {
+            if (isFlag(Keyword::K__SMOOTH)) {
+                stmt->smooth = MapTriangleStmt::Smooth::Smooth;
+                Advance();
+                return true;
+            }
+            if (isFlag(Keyword::K__SMOOTHSHRUNK)) {
+                stmt->smooth = MapTriangleStmt::Smooth::SmoothShrunk;
+                Advance();
+                return true;
+            }
+            if (isFlag(Keyword::K__SMOOTHSTRETCHED)) {
+                stmt->smooth = MapTriangleStmt::Smooth::SmoothStretched;
+                Advance();
+                return true;
+            }
+            return false;
+        };
+
+        if (Match(TokenKind::Comma)) {
+            if (Check(TokenKind::Comma)) {
+                // Empty destination handle: , , _SMOOTH
+                Advance();
+                parseSmooth();
+            } else if (!parseSmooth()) {
+                stmt->destImage = ParseExpr();
+                if (Match(TokenKind::Comma)) {
+                    parseSmooth();
+                }
+            }
+        }
+
+        return stmt;
+    }
+
+    inline MapPoint Parser::ParseMapPoint(bool allowZ) {
+        MapPoint p;
+        Expect(TokenKind::LParen, "expected '(' in _MAPTRIANGLE coordinate");
+        p.x = ParseExpr();
+        Expect(TokenKind::Comma, "expected ',' in _MAPTRIANGLE coordinate");
+        p.y = ParseExpr();
+        if (allowZ && Match(TokenKind::Comma)) {
+            p.z = ParseExpr();
+            p.hasZ = true;
+        }
+        Expect(TokenKind::RParen, "expected ')' in _MAPTRIANGLE coordinate");
+        return p;
     }
 
     inline ExprPtr Parser::ParseExpr() {

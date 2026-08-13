@@ -673,3 +673,11 @@ areas where QBX64 deviates from the primary target:
 - `DeleteTextures` unloads GPU textures and removes the names from the internal map.
 - `TexParameter*` routes `GL_TEXTURE_MAG_FILTER` / `MIN_FILTER` / `WRAP_S` / `WRAP_T` pnames directly to `rlTextureParameters()`.
 - Verification: `make runtime` builds; `tests/compile_tests/opengl/test.bas` and `tests/qbasic_testcases/open_gl/simple_example.bas` compile and link; a temporary non-interactive `GL` texture test runs to completion without errors.
+
+## `_MAPTRIANGLE` statement (Milestone 4)
+
+|- Added `MapTriangleStmt` and `MapPoint` to the compiler AST (`src/compiler/ast.hpp`) and registered `BuiltinId::MapTriangle` (`src/compiler/token.hpp`, `src/compiler/builtins.hpp`).
+|- Implemented `Parser::ParseMapTriangle` and `Parser::ParseMapPoint` in `src/compiler/parser.hpp`, supporting 2D/3D destination coordinates, optional `_SEAMLESS`/`_CLOCKWISE`/`_ANTICLOCKWISE` leading flags, an optional destination image handle, and optional `_SMOOTH`/`_SMOOTHSHRUNK`/`_SMOOTHSTRETCHED` trailing flags.
+|- Added `SemanticAnalyzer::AnalyzeMapTriangle` (`src/compiler/semantic_analyzer.hpp`) and `CodeGenerator::GenMapTriangle` (`src/compiler/code_generator.hpp`), emitting a call to `QBX::Graphics::MapTriangle`.
+|- Added `QBX::Graphics::MapTriangle` in `lib/src/qbx_maptriangle.cpp`, a CPU-based triangle rasterizer that writes directly to the destination `Image` in BGRA format. It supports affine mapping for 2D destinations and perspective-correct mapping for 3D destinations, bilinear sampling when any `_SMOOTH*` flag is present, culling, and alpha blending honoring the per-image `blendEnabled` state.
+|- Verification: `make runtime` and `make compiler` build cleanly; temporary 2D and 3D `_MAPTRIANGLE` BASIC programs compile, link, and run without errors; `tests/compile_tests/opengl/test.bas` and `tests/qbasic_testcases/open_gl/simple_example.bas` still compile and link; the `opengl` compile-test suite passes.

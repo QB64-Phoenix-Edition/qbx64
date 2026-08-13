@@ -879,6 +879,7 @@ namespace QBC {
         Loc,
         Lof,
         Log,
+        MapTriangle,
         Md5,
         Mem,
         MemCopy,

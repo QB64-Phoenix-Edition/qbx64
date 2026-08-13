@@ -279,6 +279,7 @@ namespace QBC {
             Add(Keyword::K__MOUSESHOW, BuiltinId::MouseShow, nullptr);
             Add(Keyword::K__ICON, BuiltinId::Icon, nullptr);
             Add(Keyword::K__LIMIT, BuiltinId::Limit, nullptr);
+            Add(Keyword::K__MAPTRIANGLE, BuiltinId::MapTriangle, nullptr);
             Add(Keyword::K__CONTROLCHR, BuiltinId::ControlChr, nullptr);
             AddLong(Keyword::K__BLEND, BuiltinId::Blend);
             Add(Keyword::K__DONTBLEND, BuiltinId::DontBlend, nullptr);
@@ -448,7 +449,8 @@ namespace QBC {
                 BuiltinId::Display,        BuiltinId::DisplayOrder,
                 BuiltinId::Font,           BuiltinId::FreeImage,
                 BuiltinId::GlRender,       BuiltinId::Icon,
-                BuiltinId::Limit,          BuiltinId::MemCopy,
+                BuiltinId::Limit,          BuiltinId::MapTriangle,
+                BuiltinId::MemCopy,
                 BuiltinId::MemFill,        BuiltinId::MemFree,
                 BuiltinId::MemGet,         BuiltinId::MemPut,
                 BuiltinId::MessageBox,     BuiltinId::MidiSoundBank,

@@ -44,6 +44,9 @@ namespace QBX {
                            std::optional<double> end = std::nullopt, std::optional<double> aspect = std::nullopt, int32_t flags = 0);
         static void Paint(float x, float y, std::optional<uint32_t> fillColor = std::nullopt, std::optional<uint32_t> borderColor = std::nullopt);
         static void Paint(float x, float y, const DString &tile, std::optional<uint32_t> borderColor = std::nullopt);
+        static void MapTriangle(int64_t sourceHandle, float sx1, float sy1, float sx2, float sy2, float sx3, float sy3,
+                                int64_t destHandle, bool is3D, float dx1, float dy1, float dz1, float dx2, float dy2, float dz2, float dx3, float dy3, float dz3,
+                                uint32_t flags);
         static void PrintText(const char *text, int64_t x, int64_t y, uint32_t color = 0xFFFFFFFF);
         static void Present();
         static QBBool AutoDisplay();

@@ -166,6 +166,7 @@ namespace QBC {
         void AnalyzeCircle(CircleStmt &circle);
         void AnalyzePaint(PaintStmt &paint);
         void AnalyzePset(PsetStmt &pset);
+        void AnalyzeMapTriangle(MapTriangleStmt &mt);
         void AnalyzeData(DataStmt &data);
         void AnalyzeRead(ReadStmt &read);
         void AnalyzeCommon(CommonStmt &common);
@@ -632,6 +633,8 @@ namespace QBC {
             AnalyzePaint(*paintStmt);
         } else if (auto *psetStmt = dynamic_cast<PsetStmt *>(&stmt)) {
             AnalyzePset(*psetStmt);
+        } else if (auto *mapTriangleStmt = dynamic_cast<MapTriangleStmt *>(&stmt)) {
+            AnalyzeMapTriangle(*mapTriangleStmt);
         } else if (auto *readStmt = dynamic_cast<ReadStmt *>(&stmt)) {
             AnalyzeRead(*readStmt);
         } else if (auto *dataStmt = dynamic_cast<DataStmt *>(&stmt)) {
@@ -2563,6 +2566,32 @@ namespace QBC {
         }
         if (pset.color) {
             AnalyzeExpr(*pset.color);
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeMapTriangle(MapTriangleStmt &mt) {
+        auto analyzePoint = [this](MapPoint &p) {
+            if (p.x) {
+                AnalyzeExpr(*p.x);
+            }
+            if (p.y) {
+                AnalyzeExpr(*p.y);
+            }
+            if (p.hasZ && p.z) {
+                AnalyzeExpr(*p.z);
+            }
+        };
+        for (MapPoint &p : mt.source) {
+            analyzePoint(p);
+        }
+        if (mt.sourceImage) {
+            AnalyzeExpr(*mt.sourceImage);
+        }
+        for (MapPoint &p : mt.dest) {
+            analyzePoint(p);
+        }
+        if (mt.destImage) {
+            AnalyzeExpr(*mt.destImage);
         }
     }
 

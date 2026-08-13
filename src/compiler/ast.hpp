@@ -18,6 +18,7 @@
 #include "source_location.hpp"
 #include "token.hpp"
 #include <cstdint>
+#include <array>
 #include <memory>
 #include <optional>
 #include <string>
@@ -639,6 +640,32 @@ namespace QBC {
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "Pset";
+        }
+    };
+
+    // ── _MAPTRIANGLE ───────────────────────────────────────────────────────────────
+
+    struct MapPoint {
+        ExprPtr x;
+        ExprPtr y;
+        ExprPtr z;      // Only used for 3D destination coordinates.
+        bool hasZ = false;
+    };
+
+    struct MapTriangleStmt final : Stmt {
+        enum class Cull { None, Clockwise, Anticlockwise };
+        enum class Smooth { None, Smooth, SmoothShrunk, SmoothStretched };
+
+        bool seamless = false;
+        Cull cull = Cull::None;
+        std::array<MapPoint, 3> source;
+        ExprPtr sourceImage;
+        std::array<MapPoint, 3> dest;
+        ExprPtr destImage;          // nullptr means current _DEST / screen.
+        Smooth smooth = Smooth::None;
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "MapTriangle";
         }
     };
 
