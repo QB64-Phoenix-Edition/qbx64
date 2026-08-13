@@ -13,6 +13,7 @@
 #include "source_reader.hpp"
 #include "symbol_table.hpp"
 #include "type_system.hpp"
+#include <chrono>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -76,6 +77,45 @@ namespace QBC {
         std::vector<std::string> extraLinkerFlags;
         FormatPolicy formatPolicy = FormatPolicy::Default;
     };
+
+    // Query pkg-config for OpenSSL link flags, with per-platform fallbacks.
+    // Used when linking generated programs against libqbx64.a, which now pulls
+    // in cpp-httplib's HTTPS support on every platform.
+    inline std::vector<std::string> GetOpenSslLinkFlags() {
+        std::vector<std::string> result;
+        auto now = std::chrono::steady_clock::now().time_since_epoch().count();
+        std::filesystem::path tmp = std::filesystem::temp_directory_path() / ("qbc_ssl_libs_" + std::to_string(now) + ".txt");
+
+#if defined(_WIN32)
+        std::string command = "pkg-config --libs openssl > \"" + tmp.string() + "\" 2>NUL";
+#else
+        std::string command = "pkg-config --libs openssl > " + tmp.string() + " 2>/dev/null";
+#endif
+
+        int32_t exitCode = 0;
+        int32_t rc = QBX::Process::RunShellCommand(command, true, true, &exitCode, nullptr);
+        if (rc == 0 && exitCode == 0 && std::filesystem::exists(tmp)) {
+            std::ifstream in(tmp);
+            std::string token;
+            while (in >> token) {
+                result.push_back(token);
+            }
+            std::error_code ec;
+            std::filesystem::remove(tmp, ec);
+        }
+
+        if (result.empty()) {
+#if defined(_WIN32)
+            result = {"-lssl", "-lcrypto", "-lcrypt32", "-lws2_32"};
+#elif defined(__APPLE__)
+            result = {"-L/usr/local/opt/openssl/lib", "-L/opt/homebrew/opt/openssl/lib", "-lssl", "-lcrypto", "-framework", "Security", "-framework", "CoreFoundation"};
+#else
+            result = {"-lssl", "-lcrypto"};
+#endif
+        }
+
+        return result;
+    }
 
     class Compiler {
       public:
@@ -394,6 +434,11 @@ namespace QBC {
             args.push_back(runtimeLib.string());
             args.push_back(raylibLib.string());
             args.push_back(tinyfiledialogsLib.string());
+
+            for (const std::string &sslFlag : GetOpenSslLinkFlags()) {
+                args.push_back(sslFlag);
+            }
+
 #if defined(__linux__)
             args.push_back("-lGL");
             args.push_back("-lGLU");
@@ -404,8 +449,6 @@ namespace QBC {
             args.push_back("-lxcb");
             args.push_back("-lpng");
             args.push_back("-lm");
-            args.push_back("-lssl");
-            args.push_back("-lcrypto");
 #elif defined(__APPLE__)
             args.push_back("-framework");
             args.push_back("OpenGL");

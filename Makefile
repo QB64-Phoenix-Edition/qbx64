@@ -73,6 +73,13 @@ endif
 
 CXXLIBS += $(CXXLIBS_EXTRA)
 
+# OpenSSL is required by cpp-httplib's HTTPS support. pkg-config provides the
+# include path for compiling qbx_network.cpp; qbc links the libs at runtime.
+OPENSSL_CFLAGS ?= $(shell pkg-config --cflags openssl 2>/dev/null)
+ifeq ($(OS_NAME),Darwin)
+    OPENSSL_CFLAGS += -I/usr/local/opt/openssl/include -I/opt/homebrew/opt/openssl/include
+endif
+
 RTL_DIR := lib/rtl/$(ARCH_DIR)/$(OS_DIR)
 RTL_TARGET := $(RTL_DIR)/libqbx64.a
 RTL_SRCS := $(wildcard lib/src/*.cpp)
@@ -93,6 +100,8 @@ $(RTL_TARGET): $(RTL_OBJS)
 $(TINYFD_TARGET): $(TINYFD_OBJ)
 	@$(call MKDIR_P,$(TINYFD_LIB_DIR))
 	$(AR) rcs $@ $^
+
+lib/src/qbx_network.o: CXXFLAGS += $(OPENSSL_CFLAGS)
 
 lib/src/%.o: lib/src/%.cpp
 	$(CXX) $(CXXFLAGS) -c -o $@ $<

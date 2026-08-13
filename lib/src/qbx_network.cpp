@@ -30,9 +30,7 @@
     #include <unistd.h>
 #endif
 
-#if defined(__linux__)
-    #define CPPHTTPLIB_OPENSSL_SUPPORT
-#endif
+#define CPPHTTPLIB_OPENSSL_SUPPORT
 #include "../external/httplib.h"
 
 namespace QBX {

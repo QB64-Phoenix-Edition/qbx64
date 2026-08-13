@@ -5,14 +5,15 @@ Short-term context and actionable items for the QBX64 project.
 ## Current focus
 
 - Implemented `QBX::Network` (TCP sockets and HTTP client) and `QBX::IO` dispatch for file/network I/O:
-  - Added `lib/src/qbx_network.{hpp,cpp}` using `cpp-httplib` for HTTP clients and raw sockets for `_OPENHOST`/`_OPENCONNECTION`/`_CONNECTED`/`_CONNECTIONADDRESS$`.
+  - Added `lib/src/qbx_network.{hpp,cpp}` using `cpp-httplib` for HTTP/HTTPS clients and raw sockets for `_OPENHOST`/`_OPENCONNECTION`/`_CONNECTED`/`_CONNECTIONADDRESS$`.
   - Added `lib/src/qbx_io.{hpp,cpp}` to route `CLOSE`/`EOF`/`LOF`/`LOC`/`GET #`/`PUT #` between `FileIO` and `Network` handles.
   - Extended `QBX::FileIO` with `GetString`/`GetBytes`/`PutString`/`PutBytes` to support `GET`/`PUT` file I/O.
   - Registered `_OPENCONNECTION`, `_CONNECTED`, `_CONNECTIONADDRESS$`, `_STATUSCODE`, `_ENCODEURL$`, and `_DECODEURL$` in the compiler (`token.hpp`, `builtins.hpp`, `code_generator.hpp`).
   - Wired `GenGetPut` code generation for file I/O `GET`/`PUT` and updated `GenClose`/`GenCall` for `LOF`/`LOC`/`EOF`/`OPENCLIENT`/`OPENHOST`.
   - Fixed `_ERRORLINE` continuation after `RESUME NEXT` by clearing the recorded error location in `QBX::Error::SetHandling(false)`.
   - Removed the unused `lib/external/mongoose` vendored directory in favor of `cpp-httplib`.
-  - `http`, `sockets`, `keyboard`, `basic`, `filesystem`, `strings`, `parser_bootstrap`, `colors`, `blend`, `blink`, and `gui` compile-test categories pass.
+  - Enabled HTTPS on all platforms via `CPPHTTPLIB_OPENSSL_SUPPORT`: `qbx_network.cpp` uses OpenSSL, the `Makefile` adds `openssl` include flags for `qbx_network.o`, and `compiler.hpp` adds OpenSSL link flags for generated programs (via `pkg-config` with per-platform fallbacks for Linux, macOS/Homebrew, and Windows).
+  - `http` tests now exercise `https://example.com`; `sockets`, `keyboard`, `basic`, `filesystem`, `strings`, `parser_bootstrap`, `preprocessor`, `colors`, `blend`, `blink`, and `gui` compile-test categories pass.
 
 - Implemented `_BLEND` (function) and `_BLEND`/`_DONTBLEND` (statements) for 32-bit alpha blending:
   - Added `BuiltinId::Blend`/`BuiltinId::DontBlend`, `AddLong`/`Add` registration, argument ranges (0-1), and statement-builtin classification in `builtins.hpp`.
