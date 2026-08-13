@@ -404,6 +404,8 @@ namespace QBC {
             args.push_back("-lxcb");
             args.push_back("-lpng");
             args.push_back("-lm");
+            args.push_back("-lssl");
+            args.push_back("-lcrypto");
 #elif defined(__APPLE__)
             args.push_back("-framework");
             args.push_back("OpenGL");
@@ -421,6 +423,7 @@ namespace QBC {
             args.push_back("-lole32");
             args.push_back("-lshell32");
             args.push_back("-luser32");
+            args.push_back("-lws2_32");
 #endif
             args.push_back("-o");
             args.push_back(std::string(outputPath));

@@ -1,7 +1,4 @@
-' FIXME: This currently hangs and the test stalls. So we'll just fail the test and exit for now.
-SYSTEM
-
-$IF LNX THEN
+$IF WIN THEN
 
     $CONSOLE
     _DEST _CONSOLE

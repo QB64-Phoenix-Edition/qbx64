@@ -1,6 +1,7 @@
 #include "qbx_fileio.hpp"
 
 #include <cstdint>
+#include <cstring>
 #include <fstream>
 #include <ios>
 #include <memory>
@@ -114,6 +115,70 @@ namespace QBX {
             }
             std::streampos pos = stream->tellg();
             return pos == std::streampos(-1) ? 0 : static_cast<int64_t>(pos) + 1;
+        }
+
+        namespace {
+            void SeekIfRecord(std::fstream *stream, int64_t record, bool forWrite) {
+                if (record < 0)
+                    return;
+                std::streamoff offset = static_cast<std::streamoff>(record - 1);
+                if (offset < 0)
+                    offset = 0;
+                stream->seekg(offset);
+                if (forWrite) {
+                    stream->seekp(offset);
+                }
+            }
+        }
+
+        DString GetString(int64_t fileNum, int64_t record) {
+            std::fstream *stream = FindStream(fileNum);
+            if (!stream) {
+                return DString("");
+            }
+            SeekIfRecord(stream, record, false);
+
+            std::string data;
+            constexpr std::size_t BufSize = 4096;
+            char buffer[BufSize];
+            while (stream->good()) {
+                stream->read(buffer, static_cast<std::streamsize>(BufSize));
+                std::streamsize count = stream->gcount();
+                if (count > 0) {
+                    data.append(buffer, static_cast<std::size_t>(count));
+                }
+                if (!stream->good())
+                    break;
+            }
+            stream->clear(); // clear EOF flag so later operations can proceed
+            return DString(data.data(), static_cast<int64_t>(data.size()));
+        }
+
+        void GetBytes(int64_t fileNum, void *buffer, std::size_t size, int64_t record) {
+            if (!buffer || size == 0)
+                return;
+            std::memset(buffer, 0, size);
+            std::fstream *stream = FindStream(fileNum);
+            if (!stream) {
+                return;
+            }
+            SeekIfRecord(stream, record, false);
+            stream->read(static_cast<char *>(buffer), static_cast<std::streamsize>(size));
+        }
+
+        void PutString(int64_t fileNum, const DString &text, int64_t record) {
+            PutBytes(fileNum, text.Data(), static_cast<std::size_t>(text.Length()), record);
+        }
+
+        void PutBytes(int64_t fileNum, const void *data, std::size_t size, int64_t record) {
+            if (!data || size == 0)
+                return;
+            std::fstream *stream = FindStream(fileNum);
+            if (!stream) {
+                return;
+            }
+            SeekIfRecord(stream, record, true);
+            stream->write(static_cast<const char *>(data), static_cast<std::streamsize>(size));
         }
 
     } // namespace FileIO

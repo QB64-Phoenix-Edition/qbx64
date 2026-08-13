@@ -35,6 +35,7 @@ int main(int argc, char *argv[]) {
     QBX::System::g_argv = argv;
 
     SetTraceLogLevel(LOG_WARNING);
+    QBX::Network::Initialize();
     QBX::MainLoop::Initialize();
 
     std::thread programThread([]() {
@@ -45,5 +46,6 @@ int main(int argc, char *argv[]) {
     QBX::MainLoop::Run();
     programThread.join();
 
+    QBX::Network::Shutdown();
     return 0;
 }

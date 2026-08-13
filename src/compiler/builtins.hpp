@@ -203,6 +203,13 @@ namespace QBC {
             Add(Keyword::K_SCREEN, BuiltinId::Screen, BuiltinType::Long());
             Add(Keyword::K__OPENHOST, BuiltinId::OpenHost, BuiltinType::Long());
             Add(Keyword::K__OPENCLIENT, BuiltinId::OpenClient, BuiltinType::Long());
+            Add(Keyword::K__OPENCONNECTION, BuiltinId::OpenConnection, BuiltinType::Long());
+            Add(Keyword::K__CONNECTED, BuiltinId::Connected, BuiltinType::Long());
+            Add(Keyword::K__CONNECTIONADDRESS, BuiltinId::ConnectionAddress, BuiltinType::String());
+            Add(Keyword::K__CONNECTIONADDRESS_DOLLAR, BuiltinId::ConnectionAddress, BuiltinType::String());
+            Add(Keyword::K__STATUSCODE, BuiltinId::StatusCode, BuiltinType::Long());
+            Add(Keyword::K__ENCODEURL_DOLLAR, BuiltinId::EncodeURL, BuiltinType::String());
+            Add(Keyword::K__DECODEURL_DOLLAR, BuiltinId::DecodeURL, BuiltinType::String());
             Add(Keyword::K__IIF, BuiltinId::Iif, nullptr);
             Add(Keyword::K__ROL, BuiltinId::Rol, nullptr);
             Add(Keyword::K__ROR, BuiltinId::Ror, nullptr);
@@ -624,6 +631,12 @@ namespace QBC {
             SetArgRange(BuiltinId::ColorChooserDialog, 0, 2);
             SetArgRange(BuiltinId::OpenHost, 0, 1);
             SetArgRange(BuiltinId::OpenClient, 0, 1);
+            SetArgRange(BuiltinId::OpenConnection, 1, 1);
+            SetArgRange(BuiltinId::Connected, 1, 1);
+            SetArgRange(BuiltinId::ConnectionAddress, 1, 1);
+            SetArgRange(BuiltinId::StatusCode, 1, 1);
+            SetArgRange(BuiltinId::EncodeURL, 1, 1);
+            SetArgRange(BuiltinId::DecodeURL, 1, 1);
             SetArgRange(BuiltinId::SndClose, 1, 1);
             SetArgRange(BuiltinId::SndLen, 1, 1);
             SetArgRange(BuiltinId::SndNew, 3, 4);

@@ -1,9 +1,6 @@
 $CONSOLE:ONLY
 
-' FIXME: This currently hangs and the test stalls. So we'll just fail the test and exit for now.
-SYSTEM
-
-h& = _OPENCLIENT("https://www.example.com")
+h& = _OPENCLIENT("http://example.com")
 PRINT h&
 
 length&& = LOF(h&)

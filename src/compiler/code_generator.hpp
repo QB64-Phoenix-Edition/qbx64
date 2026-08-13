@@ -1627,6 +1627,8 @@ namespace QBC {
                 GenPaint(*paintStmt);
             } else if (auto *psetStmt = dynamic_cast<const PsetStmt *>(&stmt)) {
                 GenPset(*psetStmt);
+            } else if (auto *getPut = dynamic_cast<const GetPutStmt *>(&stmt)) {
+                GenGetPut(*getPut);
             } else if (auto *call = dynamic_cast<const CallStmt *>(&stmt)) {
                 GenCallStmt(*call);
             } else if (auto *eraseStmt = dynamic_cast<const EraseStmt *>(&stmt)) {
@@ -3454,7 +3456,7 @@ namespace QBC {
 
     inline void CodeGenerator::GenClose(const CloseStmt &close) {
         if (close.fileNums.empty()) {
-            EmitLine("QBX::FileIO::CloseAll();");
+            EmitLine("QBX::IO::CloseAll();");
             return;
         }
 
@@ -3462,7 +3464,7 @@ namespace QBC {
             if (!fileNum) {
                 continue;
             }
-            EmitLine("QBX::FileIO::Close(static_cast<int64_t>(" + GenExpr(*fileNum) + "));");
+            EmitLine("QBX::IO::Close(static_cast<int64_t>(" + GenExpr(*fileNum) + "));");
         }
     }
 
@@ -3864,7 +3866,55 @@ namespace QBC {
         }
     }
 
-    inline void CodeGenerator::GenGetPut(const GetPutStmt &) {}
+    inline void CodeGenerator::GenGetPut(const GetPutStmt &gp) {
+        if (gp.isGraphics) {
+            // Graphics-buffer GET/PUT is not yet implemented.
+            return;
+        }
+
+        if (!gp.fileNum || !gp.variable) {
+            return;
+        }
+
+        std::string fileExpr = "static_cast<int64_t>(" + GenExpr(*gp.fileNum) + ")";
+        std::string varExpr = GenExpr(*gp.variable);
+        bool isString = gp.variable->type && gp.variable->type->IsString();
+
+        if (gp.recNum.has_value() && gp.recNum.value()) {
+            std::string recExpr = "static_cast<int64_t>(" + GenExpr(*gp.recNum.value()) + ")";
+            if (gp.isGet) {
+                if (isString) {
+                    EmitLine(varExpr + " = QBX::IO::GetString(" + fileExpr + ", " + recExpr + ");");
+                } else {
+                    std::string typeName = gp.variable->type ? gp.variable->type->CppTypeName() : "int32_t";
+                    EmitLine("QBX::IO::GetBytes(" + fileExpr + ", reinterpret_cast<void*>(&(" + varExpr + ")), sizeof(" + typeName + "), " + recExpr + ");");
+                }
+            } else {
+                if (isString) {
+                    EmitLine("QBX::IO::PutString(" + fileExpr + ", " + varExpr + ", " + recExpr + ");");
+                } else {
+                    std::string typeName = gp.variable->type ? gp.variable->type->CppTypeName() : "int32_t";
+                    EmitLine("QBX::IO::PutBytes(" + fileExpr + ", reinterpret_cast<const void*>(&(" + varExpr + ")), sizeof(" + typeName + "), " + recExpr + ");");
+                }
+            }
+        } else {
+            if (gp.isGet) {
+                if (isString) {
+                    EmitLine(varExpr + " = QBX::IO::GetString(" + fileExpr + ");");
+                } else {
+                    std::string typeName = gp.variable->type ? gp.variable->type->CppTypeName() : "int32_t";
+                    EmitLine("QBX::IO::GetBytes(" + fileExpr + ", reinterpret_cast<void*>(&(" + varExpr + ")), sizeof(" + typeName + "));");
+                }
+            } else {
+                if (isString) {
+                    EmitLine("QBX::IO::PutString(" + fileExpr + ", " + varExpr + ");");
+                } else {
+                    std::string typeName = gp.variable->type ? gp.variable->type->CppTypeName() : "int32_t";
+                    EmitLine("QBX::IO::PutBytes(" + fileExpr + ", reinterpret_cast<const void*>(&(" + varExpr + ")), sizeof(" + typeName + "));");
+                }
+            }
+        }
+    }
 
     inline void CodeGenerator::GenData(const DataStmt &) {
         // DATA items are collected and emitted as a flat buffer at file scope.
@@ -5429,10 +5479,10 @@ namespace QBC {
             return "QBX::Input::KeyDown(static_cast<int32_t>(" + GenExpr(*call.args[0]) + "))";
         }
         if (call.builtinId == BuiltinId::Lof && !call.args.empty()) {
-            return "QBX::FileIO::Lof(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
+            return "QBX::IO::Lof(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
         }
         if (call.builtinId == BuiltinId::Loc && !call.args.empty()) {
-            return "static_cast<int32_t>(QBX::FileIO::Loc(static_cast<int64_t>(" + GenExpr(*call.args[0]) + ")))";
+            return "static_cast<int32_t>(QBX::IO::Loc(static_cast<int64_t>(" + GenExpr(*call.args[0]) + ")))";
         }
         if (call.builtinId == BuiltinId::MouseButton && !call.args.empty()) {
             return "QBX::Input::MouseButton(static_cast<int32_t>(" + GenExpr(*call.args[0]) + "))";
@@ -5676,10 +5726,29 @@ namespace QBC {
         if (call.builtinId == BuiltinId::Embedded && call.args.size() == 1) {
             return "FUNC__EMBEDDED(" + GenExpr(*call.args[0]) + ")";
         }
-        if (call.builtinId == BuiltinId::OpenHost || call.builtinId == BuiltinId::OpenClient) {
-            // Socket runtime API is not wired in this C++ pipeline slice yet.
-            // Return the legacy failure sentinel used by current tests.
-            return "0";
+        if (call.builtinId == BuiltinId::OpenHost && !call.args.empty()) {
+            return "QBX::Network::OpenHost(static_cast<std::string_view>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (call.builtinId == BuiltinId::OpenClient && !call.args.empty()) {
+            return "QBX::Network::OpenClient(static_cast<std::string_view>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (call.builtinId == BuiltinId::OpenConnection && !call.args.empty()) {
+            return "QBX::Network::OpenConnection(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (call.builtinId == BuiltinId::Connected && !call.args.empty()) {
+            return "static_cast<int32_t>(QBX::Network::Connected(static_cast<int64_t>(" + GenExpr(*call.args[0]) + ")))";
+        }
+        if (call.builtinId == BuiltinId::ConnectionAddress && !call.args.empty()) {
+            return "QBX::Network::ConnectionAddress(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (call.builtinId == BuiltinId::StatusCode && !call.args.empty()) {
+            return "QBX::Network::StatusCode(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (call.builtinId == BuiltinId::EncodeURL && !call.args.empty()) {
+            return "QBX::Network::EncodeURL(static_cast<std::string_view>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (call.builtinId == BuiltinId::DecodeURL && !call.args.empty()) {
+            return "QBX::Network::DecodeURL(static_cast<std::string_view>(" + GenExpr(*call.args[0]) + "))";
         }
         if (call.builtinId == BuiltinId::InputDollar && !call.args.empty()) {
             std::string count = "static_cast<int64_t>(" + GenExpr(*call.args[0]) + ")";
@@ -5697,7 +5766,7 @@ namespace QBC {
             return "QBX::DString::Val(" + GenExpr(*call.args[0]) + ")";
         }
         if (call.builtinId == BuiltinId::Eof && !call.args.empty()) {
-            return "QBX::FileIO::Eof(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
+            return "static_cast<int32_t>(QBX::IO::Eof(static_cast<int64_t>(" + GenExpr(*call.args[0]) + ")))";
         }
         if (call.tokenKind == TokenKind::KwSeek && !call.args.empty()) {
             return "static_cast<int64_t>(0)";

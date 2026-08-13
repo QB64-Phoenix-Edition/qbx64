@@ -474,7 +474,14 @@ namespace QBX {
         }
 
         static void SetHandling(bool handling) noexcept {
-            Instance().isHandling = handling ? 1 : 0;
+            Error &error = Instance();
+            error.isHandling = handling ? 1 : 0;
+            if (!error.isHandling) {
+                error.errorLine = 0;
+                error.includeErrorLine = 0;
+                error.errorFile = DString("");
+                error.includeErrorFile = DString("");
+            }
         }
 
         [[nodiscard]] static bool IsHandling() noexcept {

@@ -983,6 +983,12 @@ namespace QBC {
         Width,
         WindowHandle,
         WindowHasFocus,
+        OpenConnection,
+        Connected,
+        ConnectionAddress,
+        StatusCode,
+        EncodeURL,
+        DecodeURL,
     };
 
     // A single lexed token, carrying its kind, raw text, and source position.

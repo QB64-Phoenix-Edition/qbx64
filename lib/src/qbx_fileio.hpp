@@ -28,6 +28,11 @@ namespace QBX {
         int64_t Lof(int64_t fileNum);
         int64_t Loc(int64_t fileNum);
 
+        DString GetString(int64_t fileNum, int64_t record = -1);
+        void GetBytes(int64_t fileNum, void *buffer, std::size_t size, int64_t record = -1);
+        void PutString(int64_t fileNum, const DString &text, int64_t record = -1);
+        void PutBytes(int64_t fileNum, const void *data, std::size_t size, int64_t record = -1);
+
     } // namespace FileIO
 
 } // namespace QBX
