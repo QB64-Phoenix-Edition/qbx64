@@ -115,6 +115,8 @@ namespace QBX {
         static void Blend(int64_t handle = -1);
         static void DontBlend(int64_t handle = -1);
         static int32_t BlendEnabled(int64_t handle = -1);
+        static void Blink(bool enabled = true);
+        static int32_t BlinkEnabled();
 
         // Graphics cursor (last PSET / LINE end point)
         static float GetCursorX();

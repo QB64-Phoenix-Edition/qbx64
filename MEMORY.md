@@ -10,7 +10,14 @@ Short-term context and actionable items for the QBX64 project.
   - Wired `_BLEND` as a Long-returning function and statement; `_DONTBLEND` as a statement; both accept an optional image/screen handle (`-1` defaults to the current destination).
   - Implemented blend-aware CPU drawing helpers (`DrawPixel`, `DrawLine`, `DrawRectangle`, `DrawRectangleOutline`, `DrawCircle`, `DrawCircleFilled`) in `lib/src/qbx_graphics_internal.hpp` and updated `PSet`, `Line`, `Circle`, `PutImage`, and `Paint` to honor the per-image blend flag.
   - Added `tests/compile_tests/blend/test.bas` verifying on/off toggles and direct-vs-blended alpha output with `LINE`/`POINT`/`_RED32`/etc.
-  - Removed `_BLEND` and `_DONTBLEND` from `TODO.txt`; next remaining `*` item is `_BLINK`.
+  - Removed `_BLEND` and `_DONTBLEND` from `TODO.txt`.
+
+- Implemented `_BLINK` (statement and function) for SCREEN 0 text-mode blinking/high-intensity background colors:
+  - Added `BuiltinId::Blink` as a Long-returning function/statement with parser/codegen support for `_BLINK` [ON|OFF|numeric-expression].
+  - Added per-image `blinkEnabled` state in `GraphicsContext::ImageState` and `Graphics::Blink`/`BlinkEnabled` wrappers that also propagate to `QBX::Console`.
+  - Updated text-mode color mapping in `GraphicsContext` so `_BLINK OFF` uses bit 4 of the foreground attribute as a high-intensity background bit.
+  - Added `Console::SetBlink`/`GetBlink` and updated POSIX/Windows terminal backends to re-emit ANSI color codes with the effective foreground/background indices.
+  - Added `tests/compile_tests/blink/test.bas` and removed `_BLINK` entries from `TODO.txt`.
 
 - Implemented `RND` and `RANDOMIZE` using QB64-PE's exact 24-bit linear-congruential PRNG. The QB64-PE LCG was chosen over the CRT `rand`/`srand` (16-bit, non-compatible), C++20 `<random>` (different algorithms and seeding), and Raylib `GetRandomValue` (no seeding API and non-compatible) because it preserves QB/QB64-PE random number sequences, which programs rely on for deterministic behavior.
   - `RND` with positive argument, no argument, `0`, and negative arguments matches QB64-PE semantics.
@@ -544,3 +551,20 @@ areas where QBX64 deviates from the primary target:
 ## Next TODO item
 
 - `[[_BLEND]]` (statement) and `[[_BLEND (function)]]` — controls and queries 32-bit surface alpha blending. `[[_DONTBLEND]]` disables it.
+
+## Implemented `_BLINK` (statement and function)
+
+- Compiler support:
+  - Registered `BuiltinId::Blink` as a Long-returning function/statement (`AddLong`), with argument range 0-1.
+  - Added parser handling for `_BLINK` [ON|OFF|numeric-expression] in `parser.hpp`.
+  - Added codegen for `QBX::Graphics::Blink(...)` (statement) and `QBX::Graphics::BlinkEnabled()` (function) in `code_generator.hpp`.
+- Runtime support:
+  - Added `blinkEnabled` to `GraphicsContext::ImageState` (default `true`).
+  - Added `GraphicsContext::SetBlinkEnabled`/`IsBlinkEnabled` and `Graphics::Blink`/`BlinkEnabled` wrappers.
+  - In text mode, `_BLINK OFF` causes bit 4 of the foreground attribute to be treated as high-intensity background, while `_BLINK ON` treats it as a blink attribute. This is QB64-PE/QBasic SCREEN 0 semantics.
+  - Updated `GraphicsContext::SetColor`, `Present`, `GetTextColor`, and `CreateTextSurfaceAt` to honor `blinkEnabled` and recompute effective foreground/background colors.
+  - Added `Console::SetBlink`/`GetBlink` and updated POSIX/Windows terminal `TerminalSetColor`/`SetColor` to support the blink state for `$CONSOLE:ONLY`/`$CONSOLE` terminal output.
+- Tests:
+  - Added `tests/compile_tests/blink/test.bas` and `test.output` verifying `_BLINK` returns -1/0, `_BLINK OFF`/`ON` toggles, and `COLOR 16,7` background maps to bright white (15) or light gray (7) depending on blink state.
+- Removed `_BLINK` (function) and `_BLINK` (statement) entries from `TODO.txt`.
+- `make runtime` and `make compiler` build successfully; `tests/compile_tests/blink` passes.

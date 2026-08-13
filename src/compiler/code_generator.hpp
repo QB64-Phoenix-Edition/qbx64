@@ -3531,6 +3531,14 @@ namespace QBC {
             EmitLine("QBX::Graphics::DontBlend(static_cast<int64_t>(" + handle + "));");
             return;
         }
+        case BuiltinId::Blink: {
+            std::string enabled = "true";
+            if (!call.args.empty() && call.args[0]) {
+                enabled = "static_cast<bool>(" + GenExpr(*call.args[0]) + ")";
+            }
+            EmitLine("QBX::Graphics::Blink(" + enabled + ");");
+            return;
+        }
         case BuiltinId::AllowFullscreen:
             return;
         case BuiltinId::AutoDisplay:
@@ -3647,7 +3655,7 @@ namespace QBC {
             return;
         }
         if (call.builtinId == BuiltinId::Limit || call.builtinId == BuiltinId::Console || call.builtinId == BuiltinId::ControlChr ||
-            call.builtinId == BuiltinId::Blink || call.builtinId == BuiltinId::PaletteColor) {
+            call.builtinId == BuiltinId::PaletteColor) {
             return;
         }
         if (call.kind == TokenKind::KwChdir && !call.args.empty()) {
@@ -4376,6 +4384,8 @@ namespace QBC {
             return "static_cast<int32_t>(QBX::Graphics::AutoDisplay() ? -1 : 0)";
         case BuiltinId::Blend:
             return "QBX::Graphics::BlendEnabled(static_cast<int64_t>(-1))";
+        case BuiltinId::Blink:
+            return "QBX::Graphics::BlinkEnabled()";
         case BuiltinId::Display:
             return "static_cast<int64_t>(QBX::Graphics::GetDisplayHandle())";
         case BuiltinId::BackgroundColor:
@@ -4850,6 +4860,9 @@ namespace QBC {
         if (call.builtinId == BuiltinId::Blend) {
             std::string handle = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "-1";
             return "QBX::Graphics::BlendEnabled(static_cast<int64_t>(" + handle + "))";
+        }
+        if (call.builtinId == BuiltinId::Blink) {
+            return "QBX::Graphics::BlinkEnabled()";
         }
         if (call.builtinId == BuiltinId::Alpha || call.builtinId == BuiltinId::Red || call.builtinId == BuiltinId::Green || call.builtinId == BuiltinId::Blue) {
             if (!call.args.empty()) {

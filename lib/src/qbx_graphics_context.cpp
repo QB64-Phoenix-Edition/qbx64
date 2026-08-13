@@ -68,6 +68,25 @@ namespace QBX {
             return (static_cast<uint32_t>(c.a) << 24) | (static_cast<uint32_t>(c.b) << 16) | (static_cast<uint32_t>(c.g) << 8) | static_cast<uint32_t>(c.r);
         }
 
+        constexpr uint32_t TextColorArgb(uint8_t index) {
+            constexpr uint32_t palette[16] = {
+                0xFF000000, 0xFF0000AA, 0xFF00AA00, 0xFF00AAAA, 0xFFAA0000, 0xFFAA00AA, 0xFFAA5500, 0xFFAAAAAA,
+                0xFF555555, 0xFF5555FF, 0xFF55FF55, 0xFF55FFFF, 0xFFFF5555, 0xFFFF55FF, 0xFFFFFF55, 0xFFFFFFFF,
+            };
+            return palette[index & 0x0F];
+        }
+
+        inline uint32_t GetTextColorU32(uint8_t index) {
+            return ColorToU32(GetQbcColor(TextColorArgb(index)));
+        }
+
+        inline void UpdateTextColors(GraphicsContext::ImageState &state) {
+            const uint8_t fgIndex = static_cast<uint8_t>(state.textFg & 0x0F);
+            const uint8_t bgIndex = static_cast<uint8_t>((state.textBg & 0x07) | (state.blinkEnabled ? 0 : ((state.textFg & 0x10) ? 8 : 0)));
+            state.foregroundColor = GetTextColorU32(fgIndex);
+            state.backgroundColor = GetTextColorU32(bgIndex);
+        }
+
     } // namespace
 
     GraphicsContext &GraphicsContext::Instance() {
@@ -172,18 +191,14 @@ namespace QBX {
 
     Color GraphicsContext::GetTextColor(uint32_t attr) const {
         uint32_t argb = attr;
-        if (attr < 16) {
-            static constexpr uint32_t palette[16] = {
-                0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xAA5500, 0xAAAAAA,
-                0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF,
-            };
-            argb = palette[attr & 0xF];
+        if (attr < 32) {
+            argb = TextColorArgb(static_cast<uint8_t>(attr & 0x0F));
         }
         return Color{
             static_cast<unsigned char>((argb >> 16) & 0xFF),
             static_cast<unsigned char>((argb >> 8) & 0xFF),
             static_cast<unsigned char>(argb & 0xFF),
-            255,
+            static_cast<unsigned char>((argb >> 24) & 0xFF),
         };
     }
 
@@ -677,9 +692,11 @@ namespace QBX {
         state.fontHeight = m_fontHeight;
         state.textFg = 7;
         state.textBg = 0;
+        state.blinkEnabled = true;
         state.textBuffer.assign(static_cast<std::size_t>(cols * rows), TextCell{' ', 7, 0});
         state.width = cols;
         state.height = rows;
+        UpdateTextColors(state);
     }
 
     std::size_t GraphicsContext::CreateTextSurface(int64_t cols, int64_t rows) {
@@ -912,13 +929,18 @@ namespace QBX {
                 return;
             }
             const ImageState &state = m_imageStates[index];
-            const Color bg = GetTextColor(state.textBg);
             const ::Font &font = GetFont(state.fontHeight);
             const int32_t cellW = static_cast<int32_t>(state.fontWidth);
             const int32_t cellH = static_cast<int32_t>(state.fontHeight);
 
+            const auto effectiveFg = [](uint8_t fg) { return static_cast<uint8_t>(fg & 0x0F); };
+            const auto effectiveBg = [&state](uint8_t fg, uint8_t bg) {
+                return static_cast<uint8_t>((bg & 0x07) | (state.blinkEnabled ? 0 : ((fg & 0x10) ? 8 : 0)));
+            };
+            const Color defaultBg = GetTextColor(effectiveBg(state.textFg, state.textBg));
+
             BeginDrawing();
-            ClearBackground(bg);
+            ClearBackground(defaultBg);
 
             for (int64_t row = 0; row < state.textRows; ++row) {
                 for (int64_t col = 0; col < state.textCols; ++col) {
@@ -926,13 +948,14 @@ namespace QBX {
                     const int32_t x = static_cast<int32_t>(col * cellW);
                     const int32_t y = static_cast<int32_t>(row * cellH);
 
-                    if (cell.bg != state.textBg) {
-                        DrawRectangle(x, y, cellW, cellH, GetTextColor(cell.bg));
+                    const Color cellBg = GetTextColor(effectiveBg(cell.fg, cell.bg));
+                    if (cellBg.r != defaultBg.r || cellBg.g != defaultBg.g || cellBg.b != defaultBg.b || cellBg.a != defaultBg.a) {
+                        DrawRectangle(x, y, cellW, cellH, cellBg);
                     }
 
                     if (cell.ch != ' ' && cell.ch != 0) {
                         DrawTextCodepoint(font, static_cast<int32_t>(cell.ch), Vector2{static_cast<float>(x), static_cast<float>(y)},
-                                          static_cast<float>(state.fontHeight), GetTextColor(cell.fg));
+                                          static_cast<float>(state.fontHeight), GetTextColor(effectiveFg(cell.fg)));
                     }
                 }
             }
@@ -1021,6 +1044,25 @@ namespace QBX {
         }
         ImageState &state = GetImageState(target);
         return state.blendEnabled;
+    }
+
+    void GraphicsContext::SetBlinkEnabled(bool enabled) {
+        if (Error::IsPending()) {
+            return;
+        }
+        ImageState &state = GetImageState(m_writeHandle);
+        state.blinkEnabled = enabled;
+        if (state.mode == 0) {
+            UpdateTextColors(state);
+        }
+    }
+
+    bool GraphicsContext::IsBlinkEnabled() const {
+        if (Error::IsPending()) {
+            return true;
+        }
+        const ImageState &state = GetImageState(m_writeHandle);
+        return state.blinkEnabled;
     }
 
     bool GraphicsContext::IsTextMode(int64_t handle) const {
@@ -1126,13 +1168,12 @@ namespace QBX {
         std::lock_guard<std::mutex> lock(m_textMutex);
         if (state.mode == 0) {
             if (fg >= 0 && fg <= 255) {
-                state.textFg = static_cast<uint8_t>(fg & 0xF);
-                state.foregroundColor = ColorToU32(GetQbcColor(state.textFg));
+                state.textFg = static_cast<uint8_t>(fg);
             }
             if (bg >= 0 && bg <= 255) {
-                state.textBg = static_cast<uint8_t>(bg & 0xF);
-                state.backgroundColor = ColorToU32(GetQbcColor(state.textBg));
+                state.textBg = static_cast<uint8_t>(bg);
             }
+            UpdateTextColors(state);
         } else {
             if (fg != -1) {
                 state.foregroundColor = static_cast<uint32_t>(fg);
@@ -1427,6 +1468,8 @@ namespace QBX {
         dst.cursorRow = src.cursorRow;
         dst.textFg = src.textFg;
         dst.textBg = src.textBg;
+        dst.blinkEnabled = src.blinkEnabled;
+        UpdateTextColors(dst);
         dst.textDirty = true;
     }
 

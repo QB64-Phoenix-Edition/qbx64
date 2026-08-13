@@ -273,7 +273,7 @@ namespace QBC {
             Add(Keyword::K__CONTROLCHR, BuiltinId::ControlChr, nullptr);
             AddLong(Keyword::K__BLEND, BuiltinId::Blend);
             Add(Keyword::K__DONTBLEND, BuiltinId::DontBlend, nullptr);
-            Add(Keyword::K__BLINK, BuiltinId::Blink, nullptr);
+            AddLong(Keyword::K__BLINK, BuiltinId::Blink);
             Add(Keyword::K__FONT, BuiltinId::Font, nullptr);
             Add(Keyword::K__PRINTSTRING, BuiltinId::PrintString, nullptr);
             Add(Keyword::K__MEMFREE, BuiltinId::MemFree, nullptr);
@@ -644,7 +644,7 @@ namespace QBC {
             SetArgRange(BuiltinId::ControlChr, 0, 0);
             SetArgRange(BuiltinId::Blend, 0, 1);
             SetArgRange(BuiltinId::DontBlend, 0, 1);
-            SetArgRange(BuiltinId::Blink, 0, 0);
+            SetArgRange(BuiltinId::Blink, 0, 1);
             SetArgRange(BuiltinId::PaletteColor, 0, -1);
             SetArgRange(BuiltinId::FreeImage, 0, 1);
             SetArgRange(BuiltinId::PutImage, 2, -1);

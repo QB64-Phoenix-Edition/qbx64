@@ -132,6 +132,24 @@ namespace QBX {
         return GraphicsContext::Instance().GetBlendEnabled(handle) ? -1 : 0;
     }
 
+    void Graphics::Blink(bool enabled) {
+        Console::SetBlink(enabled);
+        GraphicsContext::Instance().SetBlinkEnabled(enabled);
+    }
+
+    int32_t Graphics::BlinkEnabled() {
+        if (Console::IsConsoleOnly()) {
+            return Console::GetBlink() ? -1 : 0;
+        }
+        if (GraphicsContext::Instance().IsActive()) {
+            return GraphicsContext::Instance().IsBlinkEnabled() ? -1 : 0;
+        }
+        if (Console::IsActive()) {
+            return Console::GetBlink() ? -1 : 0;
+        }
+        return -1;
+    }
+
     bool Graphics::AutoDisplay() {
         return GraphicsContext::Instance().AutoDisplay();
     }

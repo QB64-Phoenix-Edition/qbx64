@@ -29,6 +29,7 @@ namespace QBX {
         struct sigaction oldAction{};
         uint8_t fg = 7;
         uint8_t bg = 0;
+        bool blinkEnabled = true;
     };
 
     namespace {
@@ -41,10 +42,14 @@ namespace QBX {
             }
         }
 
-        void AnsiColorCode(uint8_t fg, uint8_t bg) {
+        void AnsiColorCode(uint8_t fg, uint8_t bg, bool blink) {
             const int fgCode = (fg < 8) ? (30 + fg) : (90 + (fg - 8));
             const int bgCode = (bg < 8) ? (40 + bg) : (100 + (bg - 8));
-            std::fprintf(stdout, "\033[%d;%dm", fgCode, bgCode);
+            if (blink) {
+                std::fprintf(stdout, "\033[%d;%d;5m", fgCode, bgCode);
+            } else {
+                std::fprintf(stdout, "\033[%d;%dm", fgCode, bgCode);
+            }
         }
 
     } // namespace
@@ -239,13 +244,27 @@ namespace QBX {
         if (s_terminal == nullptr || !s_terminal->isTtyOut) {
             return;
         }
-        s_terminal->fg = fg & 0x0F;
-        s_terminal->bg = bg & 0x0F;
-        AnsiColorCode(s_terminal->fg, s_terminal->bg);
+        s_terminal->fg = fg;
+        s_terminal->bg = bg;
+        const uint8_t effFg = static_cast<uint8_t>(fg & 0x0F);
+        const uint8_t effBg = static_cast<uint8_t>((bg & 0x07) | (s_terminal->blinkEnabled ? 0 : ((fg & 0x10) ? 8 : 0)));
+        AnsiColorCode(effFg, effBg, s_terminal->blinkEnabled && ((fg & 0x10) != 0));
     }
 
     void Console::TerminalFlush() {
         std::fflush(stdout);
+    }
+
+    void Console::SetBlink(bool enabled) {
+        if (s_terminal == nullptr) {
+            return;
+        }
+        s_terminal->blinkEnabled = enabled;
+        TerminalSetColor(s_terminal->fg, s_terminal->bg);
+    }
+
+    bool Console::GetBlink() {
+        return s_terminal != nullptr && s_terminal->blinkEnabled;
     }
 
     int64_t Console::Width() {
@@ -313,10 +332,10 @@ namespace QBX {
         (void)border;
         if (ShouldUseTerminal()) {
             if (fg >= 0 && fg <= 255) {
-                s_terminal->fg = static_cast<uint8_t>(fg & 0x0F);
+                s_terminal->fg = static_cast<uint8_t>(fg);
             }
             if (bg >= 0 && bg <= 255) {
-                s_terminal->bg = static_cast<uint8_t>(bg & 0x0F);
+                s_terminal->bg = static_cast<uint8_t>(bg);
             }
             TerminalSetColor(s_terminal->fg, s_terminal->bg);
             TerminalFlush();
