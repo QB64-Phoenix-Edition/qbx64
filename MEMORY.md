@@ -622,3 +622,15 @@ areas where QBX64 deviates from the primary target:
 - Verification:
   - `make runtime` and `make compiler` build cleanly.
   - `filesystem`, `basic`, `strings`, `gui`, `colors`, `blend`, and `blink` compile-test suites pass.
+
+## Cleaned up QB-boolean runtime return values
+
+- Established the convention that runtime functions returning a QB-style boolean use `QBX::QBBool` (an `int32_t` alias) and `QBX::ToQBBool`, `QBX::QBTrue`, `QBX::QBFalse` from `lib/src/qbx_boolean.hpp`.
+- `QBX::Graphics` boolean functions now return `QBBool`:
+  - `AutoDisplay()`, `BlendEnabled()`, `BlinkEnabled()`, `ScreenExists()`, `WindowHasFocus()`, `ScreenIcon()`.
+- `QBX::Input` boolean functions now return `QBBool`:
+  - `KeyDown()`, `MouseButton()`, `Button()`, `MouseInput()`, `Resize()`, `DeviceInput(int32_t)`.
+- `QBX::FileIO::Eof()` now returns `QBBool`.
+- `QBX::FileSystem::FileExists()` and `DirExists()` now return `QBBool`.
+- Removed codegen `QBX::ToQBBool` wrappers around runtime function calls in `src/compiler/code_generator.hpp`; the runtime now normalizes QB booleans.
+- `make runtime` and `make compiler` build cleanly; `basic`, `filesystem`, `strings`, `gui`, `colors`, `blend`, and `blink` compile-test suites pass.

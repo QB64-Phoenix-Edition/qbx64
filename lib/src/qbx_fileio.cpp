@@ -84,12 +84,12 @@ namespace QBX {
             return DString("");
         }
 
-        int32_t Eof(int64_t fileNum) {
+        QBBool Eof(int64_t fileNum) {
             std::fstream *stream = FindStream(fileNum);
             if (!stream) {
-                return -1;
+                return QBTrue;
             }
-            return static_cast<int32_t>(stream->peek() == std::char_traits<char>::eof() ? -1 : 0);
+            return ToQBBool(stream->peek() == std::char_traits<char>::eof());
         }
 
         int64_t Lof(int64_t fileNum) {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "qbx_core.hpp"
+#include "qbx_boolean.hpp"
 #include "qbx_error.hpp"
 
 #include <cmath>

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "qbx_boolean.hpp"
 #include "qbx_string.hpp"
 
 #include <cstdint>
@@ -23,7 +24,7 @@ namespace QBX {
         void CloseAll();
         void Print(int64_t fileNum, const DString &text, bool newline);
         DString ReadLine(int64_t fileNum);
-        int32_t Eof(int64_t fileNum);
+        QBBool Eof(int64_t fileNum);
         int64_t Lof(int64_t fileNum);
         int64_t Loc(int64_t fileNum);
 

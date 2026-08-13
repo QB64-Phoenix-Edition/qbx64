@@ -1,5 +1,6 @@
 #pragma once
 
+#include "qbx_boolean.hpp"
 #include "qbx_string.hpp"
 
 #include <cstdint>
@@ -13,8 +14,8 @@ namespace QBX {
         void CreateDirectory(std::string_view path);
         void RemoveDirectory(std::string_view path);
         void Rename(std::string_view oldPath, std::string_view newPath);
-        int32_t FileExists(std::string_view path);
-        int32_t DirExists(std::string_view path);
+        QBBool FileExists(std::string_view path);
+        QBBool DirExists(std::string_view path);
         int64_t FreeFile();
         DString ReadFile(std::string_view path);
         DString Files();

@@ -9,9 +9,9 @@
 
 namespace QBX {
 
-    int64_t Graphics::ScreenExists() {
+    QBBool Graphics::ScreenExists() {
         EnsureInit();
-        return Graphics::IsActive() ? -1 : 0;
+        return ToQBBool(Graphics::IsActive());
     }
 
     int64_t Graphics::ScreenX() {
@@ -66,16 +66,19 @@ namespace QBX {
         return 1080;
     }
 
-    int64_t Graphics::WindowHasFocus() {
+    QBBool Graphics::WindowHasFocus() {
         if (!Graphics::IsActive()) {
-            return 0;
+            return QBFalse;
         }
-        return IsWindowFocused() ? -1 : 0;
+        return ToQBBool(IsWindowFocused());
     }
 
-    int64_t Graphics::ScreenIcon() {
+    QBBool Graphics::ScreenIcon() {
         EnsureInit();
-        return GraphicsContext::Instance().GetIcon();
+        if (!Graphics::IsActive()) {
+            return QBFalse;
+        }
+        return ToQBBool(IsWindowMinimized());
     }
 
     DString Graphics::Title() {

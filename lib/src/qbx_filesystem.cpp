@@ -1,6 +1,6 @@
 #include "qbx_filesystem.hpp"
 
-#include "qbx_core.hpp"
+#include "qbx_boolean.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -33,13 +33,13 @@ namespace QBX {
             std::filesystem::rename(std::filesystem::path(oldPath), std::filesystem::path(newPath), ec);
         }
 
-        int32_t FileExists(std::string_view path) {
+        QBBool FileExists(std::string_view path) {
             std::error_code ec;
             std::filesystem::path p(path);
             return ToQBBool(std::filesystem::exists(p, ec) && std::filesystem::is_regular_file(p, ec));
         }
 
-        int32_t DirExists(std::string_view path) {
+        QBBool DirExists(std::string_view path) {
             std::error_code ec;
             std::filesystem::path p(path);
             return ToQBBool(std::filesystem::exists(p, ec) && std::filesystem::is_directory(p, ec));

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "qbx_core.hpp"
+#include "qbx_boolean.hpp"
 
 namespace QBX {
 

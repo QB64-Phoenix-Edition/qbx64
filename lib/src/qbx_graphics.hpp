@@ -1,5 +1,6 @@
 #pragma once
 
+#include "qbx_boolean.hpp"
 #include "qbx_string.hpp"
 
 #include <atomic>
@@ -45,7 +46,7 @@ namespace QBX {
         static void Paint(float x, float y, const DString &tile, std::optional<uint32_t> borderColor = std::nullopt);
         static void PrintText(const char *text, int64_t x, int64_t y, uint32_t color = 0xFFFFFFFF);
         static void Present();
-        static bool AutoDisplay();
+        static QBBool AutoDisplay();
         static void SetAutoDisplay(bool enabled);
         static void PCopy(int64_t src, int64_t dst);
 
@@ -70,14 +71,14 @@ namespace QBX {
         static void EnsureInit();
 
         // Window / screen state helpers
-        static int64_t ScreenExists();
+        static QBBool ScreenExists();
         static int64_t ScreenX();
         static int64_t ScreenY();
         static int64_t WindowHandle();
         static int64_t DesktopWidth();
         static int64_t DesktopHeight();
-        static int64_t WindowHasFocus();
-        static int64_t ScreenIcon();
+        static QBBool WindowHasFocus();
+        static QBBool ScreenIcon();
         static DString Title();
         static void SetTitle(const DString &title);
         static void MouseHide();
@@ -114,9 +115,9 @@ namespace QBX {
         static int64_t GetPixelSize(int64_t handle = -1);
         static void Blend(int64_t handle = -1);
         static void DontBlend(int64_t handle = -1);
-        static int32_t BlendEnabled(int64_t handle = -1);
+        static QBBool BlendEnabled(int64_t handle = -1);
         static void Blink(bool enabled = true);
-        static int32_t BlinkEnabled();
+        static QBBool BlinkEnabled();
 
         // Graphics cursor (last PSET / LINE end point)
         static float GetCursorX();

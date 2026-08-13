@@ -128,8 +128,8 @@ namespace QBX {
         GraphicsContext::Instance().SetBlendEnabled(handle, false);
     }
 
-    int32_t Graphics::BlendEnabled(int64_t handle) {
-        return GraphicsContext::Instance().GetBlendEnabled(handle) ? -1 : 0;
+    QBBool Graphics::BlendEnabled(int64_t handle) {
+        return ToQBBool(GraphicsContext::Instance().GetBlendEnabled(handle));
     }
 
     void Graphics::Blink(bool enabled) {
@@ -137,21 +137,21 @@ namespace QBX {
         GraphicsContext::Instance().SetBlinkEnabled(enabled);
     }
 
-    int32_t Graphics::BlinkEnabled() {
+    QBBool Graphics::BlinkEnabled() {
         if (Console::IsConsoleOnly()) {
-            return Console::GetBlink() ? -1 : 0;
+            return ToQBBool(Console::GetBlink());
         }
         if (GraphicsContext::Instance().IsActive()) {
-            return GraphicsContext::Instance().IsBlinkEnabled() ? -1 : 0;
+            return ToQBBool(GraphicsContext::Instance().IsBlinkEnabled());
         }
         if (Console::IsActive()) {
-            return Console::GetBlink() ? -1 : 0;
+            return ToQBBool(Console::GetBlink());
         }
-        return -1;
+        return QBTrue;
     }
 
-    bool Graphics::AutoDisplay() {
-        return GraphicsContext::Instance().AutoDisplay();
+    QBBool Graphics::AutoDisplay() {
+        return ToQBBool(GraphicsContext::Instance().AutoDisplay());
     }
 
     void Graphics::SetAutoDisplay(bool enabled) {

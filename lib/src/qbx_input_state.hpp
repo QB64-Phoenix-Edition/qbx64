@@ -1,5 +1,6 @@
 #pragma once
 
+#include "qbx_boolean.hpp"
 #include "qbx_string.hpp"
 
 #include <array>
@@ -21,14 +22,14 @@ namespace QBX {
         static int64_t MouseWheel();
 
         // button is 1 (left), 2 (right), or 3 (middle). Returns -1 if down, 0 otherwise.
-        static int32_t MouseButton(int32_t button);
+        static QBBool MouseButton(int32_t button);
 
         // Returns -1 if a mouse event is queued, 0 otherwise. Pops the event and updates
         // the cached mouse state (position, buttons, wheel).
-        static int32_t MouseInput();
+        static QBBool MouseInput();
 
         // Returns -1 if a window-resize event is pending, 0 otherwise. Pops the event.
-        static int32_t Resize();
+        static QBBool Resize();
         static int64_t ResizeWidth();
         static int64_t ResizeHeight();
 
@@ -36,7 +37,7 @@ namespace QBX {
         static int32_t KeyHit();
 
         // Returns -1 if the given key is currently held, 0 otherwise.
-        static int32_t KeyDown(int32_t key);
+        static QBBool KeyDown(int32_t key);
 
         // Returns the next Unicode code point from the character queue, or 0 if empty.
         static int32_t CharPressed();
@@ -52,12 +53,12 @@ namespace QBX {
         // With a device number: returns -1 if that device is currently active, 0 otherwise.
         // Both forms set the current device used by the _AXIS / _BUTTON / _WHEEL reads.
         static int32_t DeviceInput();
-        static int32_t DeviceInput(int32_t device);
+        static QBBool DeviceInput(int32_t device);
 
         // Read controls from the current device selected by _DEVICEINPUT.
         // _AXIS returns a SINGLE value from -1 to 1, 0 being centered.
         static float Axis(int32_t axis);
-        static int32_t Button(int32_t button);
+        static QBBool Button(int32_t button);
         static int32_t ButtonChange(int32_t button);
         static int32_t Wheel(int32_t wheel);
 
@@ -82,11 +83,11 @@ namespace QBX {
         int64_t MouseY();
         int64_t MouseWheel();
         int32_t KeyHit();
-        int32_t KeyDown(int32_t key);
-        int32_t MouseButton(int32_t button);
+        QBBool KeyDown(int32_t key);
+        QBBool MouseButton(int32_t button);
 
-        int32_t MouseInput();
-        int32_t Resize();
+        QBBool MouseInput();
+        QBBool Resize();
         int64_t ResizeWidth();
         int64_t ResizeHeight();
 
@@ -96,9 +97,9 @@ namespace QBX {
         int32_t LastButton(int32_t device);
         int32_t LastWheel(int32_t device);
         int32_t DeviceInput();
-        int32_t DeviceInput(int32_t device);
+        QBBool DeviceInput(int32_t device);
         float Axis(int32_t axis);
-        int32_t Button(int32_t button);
+        QBBool Button(int32_t button);
         int32_t ButtonChange(int32_t button);
         int32_t Wheel(int32_t wheel);
 

@@ -223,7 +223,7 @@ namespace QBX {
 #include "qbx_clock.hpp"
 #include "qbx_codec.hpp"
 #include "qbx_console.hpp"
-#include "qbx_core.hpp"
+#include "qbx_boolean.hpp"
 #include "qbx_error.hpp"
 #include "qbx_fileio.hpp"
 #include "qbx_filesystem.hpp"

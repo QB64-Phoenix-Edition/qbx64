@@ -4351,7 +4351,7 @@ namespace QBC {
 
         switch (var.builtinId) {
         case BuiltinId::AutoDisplay:
-            return "static_cast<int32_t>(QBX::Graphics::AutoDisplay() ? -1 : 0)";
+            return "QBX::Graphics::AutoDisplay()";
         case BuiltinId::Blend:
             return "QBX::Graphics::BlendEnabled(static_cast<int64_t>(-1))";
         case BuiltinId::Blink:
@@ -5426,7 +5426,7 @@ namespace QBC {
             return "QBX::Shell::Run(" + commandExpr + ".Data(), false, true)";
         }
         if (call.builtinId == BuiltinId::KeyDown && !call.args.empty()) {
-            return "QBX::ToQBBool(QBX::Input::KeyDown(static_cast<int32_t>(" + GenExpr(*call.args[0]) + ")))";
+            return "QBX::Input::KeyDown(static_cast<int32_t>(" + GenExpr(*call.args[0]) + "))";
         }
         if (call.builtinId == BuiltinId::Lof && !call.args.empty()) {
             return "QBX::FileIO::Lof(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
@@ -5435,7 +5435,7 @@ namespace QBC {
             return "static_cast<int32_t>(QBX::FileIO::Loc(static_cast<int64_t>(" + GenExpr(*call.args[0]) + ")))";
         }
         if (call.builtinId == BuiltinId::MouseButton && !call.args.empty()) {
-            return "QBX::ToQBBool(QBX::Input::MouseButton(static_cast<int32_t>(" + GenExpr(*call.args[0]) + ")))";
+            return "QBX::Input::MouseButton(static_cast<int32_t>(" + GenExpr(*call.args[0]) + "))";
         }
         if (call.builtinId == BuiltinId::Devices) {
             return "QBX::Input::Devices()";
@@ -5462,7 +5462,7 @@ namespace QBC {
             return "QBX::Input::Axis(static_cast<int32_t>(" + GenExpr(*call.args[0]) + "))";
         }
         if (call.builtinId == BuiltinId::Button && !call.args.empty()) {
-            return "QBX::ToQBBool(QBX::Input::Button(static_cast<int32_t>(" + GenExpr(*call.args[0]) + ")))";
+            return "QBX::Input::Button(static_cast<int32_t>(" + GenExpr(*call.args[0]) + "))";
         }
         if (call.builtinId == BuiltinId::ButtonChange && !call.args.empty()) {
             return "QBX::Input::ButtonChange(static_cast<int32_t>(" + GenExpr(*call.args[0]) + "))";

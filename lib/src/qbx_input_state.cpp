@@ -154,9 +154,9 @@ namespace QBX {
         const int64_t mouseY = static_cast<int64_t>(mouse.y);
         const int64_t wheel = static_cast<int64_t>(GetMouseWheelMove());
         std::array<int32_t, 3> buttons = {
-            IsMouseButtonDown(MOUSE_BUTTON_LEFT) ? -1 : 0,
-            IsMouseButtonDown(MOUSE_BUTTON_RIGHT) ? -1 : 0,
-            IsMouseButtonDown(MOUSE_BUTTON_MIDDLE) ? -1 : 0,
+            ToQBBool(IsMouseButtonDown(MOUSE_BUTTON_LEFT)),
+            ToQBBool(IsMouseButtonDown(MOUSE_BUTTON_RIGHT)),
+            ToQBBool(IsMouseButtonDown(MOUSE_BUTTON_MIDDLE)),
         };
 
         for (std::size_t i = 0; i < buttons.size(); ++i) {
@@ -244,18 +244,18 @@ namespace QBX {
         return s_mouseWheel;
     }
 
-    int32_t InputState::MouseButton(int32_t button) {
+    QBBool InputState::MouseButton(int32_t button) {
         std::lock_guard<std::mutex> lock(s_mutex);
         if (button < 1 || button > 3) {
-            return 0;
+            return QBFalse;
         }
-        return s_mouseButtons[static_cast<std::size_t>(button - 1)];
+        return ToQBBool(s_mouseButtons[static_cast<std::size_t>(button - 1)]);
     }
 
-    int32_t InputState::MouseInput() {
+    QBBool InputState::MouseInput() {
         std::lock_guard<std::mutex> lock(s_mutex);
         if (s_mouseEvents.empty()) {
-            return 0;
+            return QBFalse;
         }
         MouseEvent ev = s_mouseEvents.front();
         s_mouseEvents.pop();
@@ -263,16 +263,16 @@ namespace QBX {
         s_mouseY = ev.y;
         s_mouseWheel = ev.wheel;
         s_mouseButtons = ev.buttons;
-        return -1;
+        return QBTrue;
     }
 
-    int32_t InputState::Resize() {
+    QBBool InputState::Resize() {
         std::lock_guard<std::mutex> lock(s_mutex);
         if (!s_resizePending) {
-            return 0;
+            return QBFalse;
         }
         s_resizePending = false;
-        return -1;
+        return QBTrue;
     }
 
     int64_t InputState::ResizeWidth() {
@@ -295,12 +295,12 @@ namespace QBX {
         return key;
     }
 
-    int32_t InputState::KeyDown(int32_t key) {
+    QBBool InputState::KeyDown(int32_t key) {
         std::lock_guard<std::mutex> lock(s_mutex);
         if (key < 0 || key >= static_cast<int32_t>(s_keys.size())) {
-            return 0;
+            return QBFalse;
         }
-        return s_keys[static_cast<std::size_t>(key)] ? -1 : 0;
+        return ToQBBool(s_keys[static_cast<std::size_t>(key)]);
     }
 
     int32_t InputState::CharPressed() {
@@ -400,17 +400,17 @@ namespace QBX {
         return 0;
     }
 
-    int32_t InputState::DeviceInput(int32_t device) {
+    QBBool InputState::DeviceInput(int32_t device) {
         std::lock_guard<std::mutex> lock(s_mutex);
         if (device < 1 || device > TotalDevices()) {
-            return 0;
+            return QBFalse;
         }
         s_currentDevice = device;
         if (static_cast<std::size_t>(device) < s_deviceActive.size() && s_deviceActive[static_cast<std::size_t>(device)]) {
             s_deviceActive[static_cast<std::size_t>(device)] = false;
-            return -1;
+            return QBTrue;
         }
-        return 0;
+        return QBFalse;
     }
 
     float InputState::Axis(int32_t axis) {
@@ -442,35 +442,35 @@ namespace QBX {
         return 0.0f;
     }
 
-    int32_t InputState::Button(int32_t button) {
+    QBBool InputState::Button(int32_t button) {
         std::lock_guard<std::mutex> lock(s_mutex);
         if (button < 1) {
-            return 0;
+            return QBFalse;
         }
         if (s_currentDevice == 1) {
             if (button >= static_cast<int32_t>(s_keys.size())) {
-                return 0;
+                return QBFalse;
             }
-            return s_keys[static_cast<std::size_t>(button)] ? -1 : 0;
+            return ToQBBool(s_keys[static_cast<std::size_t>(button)]);
         }
         if (s_currentDevice == 2) {
             if (button < 1 || button > 3) {
-                return 0;
+                return QBFalse;
             }
-            return s_mouseButtons[static_cast<std::size_t>(button - 1)];
+            return ToQBBool(s_mouseButtons[static_cast<std::size_t>(button - 1)]);
         }
         if (s_currentDevice >= 3) {
             const int32_t gamepad = GamepadIndexForDevice(s_currentDevice);
             if (gamepad < 0) {
-                return 0;
+                return QBFalse;
             }
             const int idx = button - 1;
             if (idx < 0 || idx >= GamepadButtonCount(gamepad)) {
-                return 0;
+                return QBFalse;
             }
-            return IsGamepadButtonDown(gamepad, idx) ? -1 : 0;
+            return ToQBBool(IsGamepadButtonDown(gamepad, idx));
         }
-        return 0;
+        return QBFalse;
     }
 
     int32_t InputState::ButtonChange(int32_t button) {
@@ -554,19 +554,19 @@ namespace QBX {
             return InputState::KeyHit();
         }
 
-        int32_t KeyDown(int32_t key) {
+        QBBool KeyDown(int32_t key) {
             return InputState::KeyDown(key);
         }
 
-        int32_t MouseButton(int32_t button) {
+        QBBool MouseButton(int32_t button) {
             return InputState::MouseButton(button);
         }
 
-        int32_t MouseInput() {
+        QBBool MouseInput() {
             return InputState::MouseInput();
         }
 
-        int32_t Resize() {
+        QBBool Resize() {
             return InputState::Resize();
         }
 
@@ -602,7 +602,7 @@ namespace QBX {
             return InputState::DeviceInput();
         }
 
-        int32_t DeviceInput(int32_t device) {
+        QBBool DeviceInput(int32_t device) {
             return InputState::DeviceInput(device);
         }
 
@@ -610,7 +610,7 @@ namespace QBX {
             return InputState::Axis(axis);
         }
 
-        int32_t Button(int32_t button) {
+        QBBool Button(int32_t button) {
             return InputState::Button(button);
         }
 
