@@ -642,7 +642,7 @@ areas where QBX64 deviates from the primary target:
   - `make compiler` builds `qbc` successfully.
   - A standalone GUI test program compiles and links.
   - Targeted `basic`, `colors`, `blend`, `blink`, `strings`, `filesystem`, and `gui` compile-test suites pass.
-  - `make ide` still fails due to unrelated unimplemented IDE builtins (`_CLAMP`, `_UPRINTWIDTH`, `_UCHARPOS`, `_PMAP`, etc.).
+  - `make ide` still fails due to unrelated unimplemented IDE builtins (`_UPRINTWIDTH`, `_UCHARPOS`, `_PMAP`, etc.).
   - `make test` still shows pre-existing failures in `view/` (PMAP/array), `qbasic_testcases`, and `formatter` output; these are unrelated to the GUI/ReadFile changes.
 
 ## Moved file I/O and filesystem operations into the runtime
@@ -683,7 +683,7 @@ areas where QBX64 deviates from the primary target:
 - Added `QBX::Gl` runtime namespace (`lib/src/qbx_gl.{hpp,cpp}`) with `RegisterSubGl`, `InSubGl`, `Render`, and `CheckInSubGl` (error 270). `_gl*` commands are mapped to `rlgl`/`raymath` equivalents where possible; texture object management is stubbed for this milestone.
 - Wired `QBX::Gl::Render()` into `GraphicsContext::Present()` so `SUB _GL` is called on the main thread during the render loop.
 - Added `END`/`SYSTEM` guard inside `SUB _GL` (error 271).
-- `make runtime` and `make compiler` build cleanly; `tests/compile_tests/opengl/test.bas` compiles and links; `tests/qbasic_testcases/open_gl/simple_example.bas` also compiles. `make ide` still fails due to unrelated unimplemented IDE builtins (`_CLAMP`, `_UPRINTWIDTH`, `_UCHARPOS`, `_PMAP`, etc.).
+- `make runtime` and `make compiler` build cleanly; `tests/compile_tests/opengl/test.bas` compiles and links; `tests/qbasic_testcases/open_gl/simple_example.bas` also compiles. `make ide` still fails due to unrelated unimplemented IDE builtins (`_UPRINTWIDTH`, `_UCHARPOS`, `_PMAP`, etc.).
 
 ## OpenGL render-order layering (Milestone 2)
 
@@ -720,7 +720,7 @@ areas where QBX64 deviates from the primary target:
 - Extended `GraphicsContext` with a `RenderTexture2D` per image slot, `IsHardwareImage()`, `GetRenderTexture()`, and `CopyImage()`. `_COPYIMAGE` mode 33 creates a hardware image whose CPU `Image` shadow is kept in sync with its GPU texture.
 - Updated `QBX::Graphics::PutImage` and `QBX::Graphics::MapTriangle` so destinations that are hardware images write to the CPU shadow and upload the result to the GPU texture. When a hardware source is drawn to the screen (dest `0`), it is routed to the internal `_HARDWARE` layer.
 - Wired `_HARDWARE` and `_HARDWARE1` layer surfaces into `GraphicsContext::Present()`; the layers are sized to match the current display surface and drawn when included in `_DISPLAYORDER`.
-- Verification: `make runtime` and `make compiler` build cleanly. Temporary BASIC tests verify `_COPYIMAGE` mode 33, `_PUTIMAGE` to hardware images, `_MAPTRIANGLE` to hardware images, and `_HARDWARE` layer presentation under `xvfb-run`. `make ide` is still blocked by unrelated unimplemented IDE builtins (`_CLAMP`, `_UPRINTWIDTH`, `_UCHARPOS`, `_PMAP`, etc.).
+- Verification: `make runtime` and `make compiler` build cleanly. Temporary BASIC tests verify `_COPYIMAGE` mode 33, `_PUTIMAGE` to hardware images, `_MAPTRIANGLE` to hardware images, and `_HARDWARE` layer presentation under `xvfb-run`. `make ide` is still blocked by unrelated unimplemented IDE builtins (`_UPRINTWIDTH`, `_UCHARPOS`, `_PMAP`, etc.).
 
 ## PCX/ICO/CUR image loading
 
@@ -732,6 +732,15 @@ areas where QBX64 deviates from the primary target:
 |- Fixed `Parser::ParsePutImage` (`src/compiler/parser.hpp`) so `_PUTIMAGE , sourceHandle, destHandle` (no destination rectangle) is parsed correctly; previously the leading comma caused the source/dest handles to be ignored.
 |- Suppressed Raylib's `::LoadImage` warnings while probing; the runtime emits its own warning if no loader succeeds.
 |- Verification: `tests/compile_tests/image/pcx_test.bas` and `tests/compile_tests/image/curico_test.bas` pass; `make runtime` and `make compiler` build cleanly.
+
+## `_CLAMP`
+
+|- Removed stale `TODO.txt` entries for `_BLUE`, `_BRIGHTNESS32`, `_BYTE`, `_CAST`, `_CEIL`, and `_CLAMP` (all already implemented and covered by existing compile tests).
+|- Added `BuiltinId::Clamp` to the compiler (`src/compiler/token.hpp`, `src/compiler/builtins.hpp`, `src/compiler/code_generator.hpp`).
+|- Registered `_CLAMP` as a three-argument function returning `DOUBLE` and wired `CodeGenerator::GenCall` to emit `QBX::Math::Clamp(value, min, max)`.
+|- Added `QBX::Math::Clamp<T>` in `lib/src/qbx_math.hpp` for all arithmetic types.
+|- Added `tests/compile_tests/math/clamp.bas` and `.output` covering in-range, below-min, and above-max cases for integers and floating-point values.
+|- Verification: `make runtime` and `make compiler` build cleanly; `tests/compile_tests/math/clamp.bas` and the full `math` suite pass.
 
 ## Version policy
 

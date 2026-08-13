@@ -274,6 +274,7 @@ namespace QBC {
             Add(Keyword::K_FIX, BuiltinId::Fix, BuiltinType::Double());
             Add(Keyword::K__ROUND, BuiltinId::Round, BuiltinType::Double());
             Add(Keyword::K__CEIL, BuiltinId::Ceil, BuiltinType::Double());
+            Add(Keyword::K__CLAMP, BuiltinId::Clamp, BuiltinType::Double());
             Add(Keyword::K__SCREENSHOW, BuiltinId::ScreenShow, nullptr);
             Add(Keyword::K__SCREENHIDE, BuiltinId::ScreenHide, nullptr);
             Add(Keyword::K__MOUSEHIDE, BuiltinId::MouseHide, nullptr);
@@ -543,6 +544,7 @@ namespace QBC {
             SetArgRange(BuiltinId::Fix, 1, 1);
             SetArgRange(BuiltinId::Round, 1, 1);
             SetArgRange(BuiltinId::Ceil, 1, 1);
+            SetArgRange(BuiltinId::Clamp, 3, 3);
             SetArgRange(BuiltinId::Sin, 1, 1);
             SetArgRange(BuiltinId::Cos, 1, 1);
             SetArgRange(BuiltinId::Tan, 1, 1);

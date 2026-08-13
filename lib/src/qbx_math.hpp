@@ -596,6 +596,18 @@ namespace QBX {
             return (floorVal == value) ? value : (floorVal + static_cast<T>(1.0));
         }
 
+        template <typename T>
+        requires std::is_arithmetic_v<T>
+        inline T Clamp(T value, T lo, T hi) noexcept {
+            if (value < lo) {
+                return lo;
+            }
+            if (value > hi) {
+                return hi;
+            }
+            return value;
+        }
+
         // Type conversion functions
         template <typename T>
         requires std::is_arithmetic_v<T>

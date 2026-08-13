@@ -7,15 +7,9 @@ A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
 
-* [[_BLUE]] (function) {{Text|function returns the palette or the blue component intensity of a 32-bit image color.}}
-* [[_BRIGHTNESS32]] (function) {{Text|returns the brightness value (HSB colorspace) of a given 32-bit ''ARGB'' color.}}
-* [[_BYTE]] (%% numerical type) {{Text|can hold signed values from -128 to 127 (one byte or _BIT * 8). Unsigned from 0 to 255.}}
 * [[_CAPSLOCK (function)]] {{Text|returns -1 when Caps Lock is on}}
 * [[_CAPSLOCK]] (statement) {{Text|sets Caps Lock key state}}
-* [[_CAST]] (function) {{Text|performs a C-like cast of a numerical value to a specified numerical type.}}
-* [[_CEIL]] (function) {{Text|Rounds x upward, returning the smallest integral value that is not less than x.}}
 * [[_CINP]] (function) {{Text|Returns a key code from $CONSOLE input}}
-* [[_CLAMP]] (function) {{Text|Forces the given numeric value into a specific range.}}
 * [[_CLEARCOLOR (function)]] {{Text|returns the current transparent color of an image.}}
 * [[_CLEARCOLOR]] (statement) {{Text|sets a specific color index of an image to be transparent}}
 * [[_CLIP]] ([[PUT (graphics statement)|PUT]] graphics option) {{Text|allows placement of an image partially off of the screen.}}

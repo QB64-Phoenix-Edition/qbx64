@@ -788,6 +788,7 @@ namespace QBC {
         CLng,
         CSng,
         Cast,
+        Clamp,
         Ceil,
         Chr,
         Command,
