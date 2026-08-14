@@ -15,6 +15,8 @@ namespace QBX {
         DString OperatingSystem();
         DString Clipboard();
         void SetClipboard(const DString &text);
+        int64_t ClipboardImage();
+        void SetClipboardImage(int64_t handle);
         std::string GetEnv(const std::string &name);
         void SetEnv(const std::string &expr);
 

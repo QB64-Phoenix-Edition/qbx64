@@ -366,6 +366,7 @@ namespace QBC {
             AddLong(Keyword::K__CONSOLE, BuiltinId::Console);
             AddLong(Keyword::K__CONSOLEINPUT, BuiltinId::ConsoleInput);
             AddLong(Keyword::K__CINP, BuiltinId::Cinp);
+            AddLong(Keyword::K__CLIPBOARDIMAGE, BuiltinId::ClipboardImage);
             AddLong(Keyword::K__MOUSEX, BuiltinId::MouseX);
             AddLong(Keyword::K__MOUSEY, BuiltinId::MouseY);
             AddLong(Keyword::K__COMMANDCOUNT, BuiltinId::CommandCount);
@@ -686,6 +687,7 @@ namespace QBC {
             SetArgRange(BuiltinId::Console, 0, 0);
             SetArgRange(BuiltinId::ConsoleInput, 0, 0);
             SetArgRange(BuiltinId::Cinp, 0, 0);
+            SetArgRange(BuiltinId::ClipboardImage, 0, 0);
             SetArgRange(BuiltinId::AutoDisplay, 0, 0);
             SetArgRange(BuiltinId::Display, 0, 0);
             SetArgRange(BuiltinId::DisplayOrder, 0, 4);

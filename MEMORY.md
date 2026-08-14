@@ -23,14 +23,18 @@ References: `og/qb64pe/internal/help`, QB64-PE MCP, `og/qb64pe/qb64pe -x -w`, `o
 
 ## Current focus
 
+- Implemented `_CLIPBOARDIMAGE` function and statement:
+  - Integrated the `clip` clipboard library (MIT, David Capello) under `lib/src/clip/` with per-platform source selection in the Makefile and `-DCLIP_ENABLE_IMAGE=1 -DHAVE_PNG_H=1`.
+  - Added `QBX::System::ClipboardImage()`/`SetClipboardImage()` in `lib/src/qbx_clipboard.cpp`, converting between `clip::image` and QBX's BGRA32 `Image` layout and keeping a process-local fallback.
+  - Wired `BuiltinId::ClipboardImage` in `token.hpp`/`builtins.hpp` and added `GenVariable`/`GenCall`/`GenAssign` emission in `code_generator.hpp`.
+  - Added `tests/compile_tests/clipboard/clipboardimage.bas` and `.output` to verify round-trip image copy/paste.
+  - Removed `[[_CLIPBOARDIMAGE (function)]]` and `[[_CLIPBOARDIMAGE]] (statement)` from `TODO.txt`.
+
 - Implemented `_CLIPBOARD$` function and statement:
   - Registered `_CLIPBOARD$` as a string builtin (`BuiltinId::Clipboard`) with zero arguments.
   - Added `GenVariable`/`GenCall` emission for `QBX::System::Clipboard()` and a special `GenAssign` path for `_CLIPBOARD$ = ...` that calls `QBX::System::SetClipboard(...)`.
   - Added `QBX::System::Clipboard()`/`SetClipboard()` in `lib/src/qbx_clipboard.cpp`:
-    - Windows uses the Win32 `CF_TEXT` clipboard APIs.
-    - macOS uses `pbcopy`/`pbpaste` via `QBX::Process::RunShellCommand`.
-    - Linux tries `xclip`, `xsel`, and `wl-copy`/`wl-paste` (when `WAYLAND_DISPLAY` is set).
-    - Falls back to a process-local clipboard buffer if no OS backend is available.
+    - Now uses the `clip` library (Windows Win32, macOS Cocoa, Linux X11) with a process-local fallback when no OS backend is available.
   - Removed `[[_CLIPBOARD$ (function)]]` and `[[_CLIPBOARD$]] (statement)` from `TODO.txt`.
   - `tests/compile_tests/clipboard/clipboard_test.bas` passes.
 
