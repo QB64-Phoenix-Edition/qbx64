@@ -98,20 +98,40 @@ namespace QBX {
     } // namespace GraphicsInternal
 
     // Pixel helpers used by the software-rendered graphics primitives.
-    // All read/write operations assume the image has been normalized to
-    // R8G8B8A8 by the callers; non-R8G8B8A8 images fall back to Raylib.
+    // QBX images use a BGRA in-memory layout (Color.r is the blue channel and
+    // Color.b is the red channel) while the format field is reported as
+    // Raylib's R8G8B8A8. Non-32-bit images are handled with simple fallbacks.
     inline void DrawPixel(Image &img, int32_t x, int32_t y, Color c, bool blend) {
         if (x < 0 || y < 0 || x >= img.width || y >= img.height || img.data == nullptr) {
             return;
         }
-        if (img.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
-            ImageDrawPixel(&img, x, y, c);
+
+        const std::size_t offset =
+            static_cast<std::size_t>(y) * static_cast<std::size_t>(img.width) +
+            static_cast<std::size_t>(x);
+
+        if (img.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE) {
+            static_cast<uint8_t *>(img.data)[offset] = c.r;
             return;
         }
+
+        if (img.format == PIXELFORMAT_UNCOMPRESSED_R8G8B8) {
+            uint8_t *p = static_cast<uint8_t *>(img.data) + offset * 3;
+            p[0] = c.r;
+            p[1] = c.g;
+            p[2] = c.b;
+            return;
+        }
+
+        if (img.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
+            return;
+        }
+
         if (c.a == 0 && blend) {
             return;
         }
-        uint8_t *p = static_cast<uint8_t *>(img.data) + (static_cast<std::size_t>(y) * img.width + static_cast<std::size_t>(x)) * 4;
+
+        uint8_t *p = static_cast<uint8_t *>(img.data) + offset * 4;
         if (!blend || c.a == 255) {
             p[0] = c.r;
             p[1] = c.g;
@@ -119,8 +139,9 @@ namespace QBX {
             p[3] = c.a;
             return;
         }
+
         const Color dst{p[0], p[1], p[2], p[3]};
-        const Color out = ColorAlphaBlend(dst, c, WHITE);
+        const Color out = AlphaBlend(dst, c);
         p[0] = out.r;
         p[1] = out.g;
         p[2] = out.b;

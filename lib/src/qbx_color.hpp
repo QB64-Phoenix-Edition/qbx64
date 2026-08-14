@@ -85,6 +85,40 @@ namespace QBX {
         return PackColor(c.b, c.g, c.r, c.a);
     }
 
+    // Blend two BGRA-memory Raylib Colors using the source alpha channel.
+    // This matches Raylib's COLORALPHABLEND_INTEGERS implementation with a
+    // white tint, so the returned alpha depends on both source and destination.
+    inline constexpr ::Color AlphaBlend(::Color dst, ::Color src) {
+        if (src.a == 0) {
+            return dst;
+        }
+        if (src.a == 255) {
+            return src;
+        }
+
+        // Raylib uses alpha + 1 so that shifting by 8 (dividing by 256) covers
+        // the full 0..255 range. Result alpha is then used to re-normalize the
+        // premultiplied color channels.
+        const uint32_t alpha = static_cast<uint32_t>(src.a) + 1;
+        const uint32_t invAlpha = 256 - alpha;
+
+        const uint32_t resultA = ((alpha * 256) + (static_cast<uint32_t>(dst.a) * invAlpha)) >> 8;
+        if (resultA == 0) {
+            return ::Color{0, 0, 0, 0};
+        }
+
+        const auto blendChannel = [&](uint32_t s, uint32_t d) -> uint8_t {
+            return static_cast<uint8_t>((((s * alpha * 256) + (d * static_cast<uint32_t>(dst.a) * invAlpha)) / resultA) >> 8);
+        };
+
+        return ::Color{
+            blendChannel(src.r, dst.r),
+            blendChannel(src.g, dst.g),
+            blendChannel(src.b, dst.b),
+            static_cast<uint8_t>(resultA),
+        };
+    }
+
     // In-place red/blue channel swap for a 32-bit RGBA/BGRA pixel buffer.
     // This is an involution: calling it twice returns the buffer to its original
     // layout. Each element is treated as 0xAARRGGBB in little-endian byte order,

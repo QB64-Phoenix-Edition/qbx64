@@ -2,8 +2,6 @@
 #include "qbx_graphics_context.hpp"
 #include "qbx_graphics_internal.hpp"
 
-#include "../external/raylib/include/raylib.h"
-
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -42,7 +40,7 @@ namespace QBX {
                 return;
             }
             Color dst = ColorToBgra(*reinterpret_cast<const uint32_t *>(p));
-            *reinterpret_cast<uint32_t *>(p) = BgraColorToValue(ColorAlphaBlend(dst, c, WHITE));
+            *reinterpret_cast<uint32_t *>(p) = BgraColorToValue(AlphaBlend(dst, c));
         }
 
         inline Color SampleBilinear(const Image &img, float u, float v, const std::vector<uint32_t> *palette) {
