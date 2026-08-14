@@ -10,8 +10,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_CAPSLOCK (function)]] {{Text|returns -1 when Caps Lock is on}}
 * [[_CAPSLOCK]] (statement) {{Text|sets Caps Lock key state}}
 * [[_CINP]] (function) {{Text|Returns a key code from $CONSOLE input}}
-* [[_CLEARCOLOR (function)]] {{Text|returns the current transparent color of an image.}}
-* [[_CLEARCOLOR]] (statement) {{Text|sets a specific color index of an image to be transparent}}
 * [[_CLIP]] ([[PUT (graphics statement)|PUT]] graphics option) {{Text|allows placement of an image partially off of the screen.}}
 * [[_CLIPBOARD$ (function)]] {{Text|returns the operating system's clipboard contents as a [[STRING]].}}
 * [[_CLIPBOARD$]] (statement) {{Text|sets and overwrites the [[STRING]] value in the operating system's clipboard.}}
@@ -31,8 +29,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_CONTINUE]] (statement) {{Text|skips the remaining lines in a control block (DO/LOOP, FOR/NEXT or WHILE/WEND)}}
 * [[_CONTROLCHR (function)]]  {{Text| returns the current state of _CONTROLCHR as 1 when OFF and 0 when ON.}}
 * [[_CONTROLCHR]] (statement) {{Text|[[OFF]] allows the control characters to be used as text characters. [[ON]] (default) can use them as commands.}}
-* [[_COPYIMAGE]] (function) {{Text|copies an image handle value to a new designated handle.}}
-* [[_COPYPALETTE]] (statement) {{Text|copies the color palette intensities from one 4 or 8 BPP image to another image.}}
 * [[_COSH]] (function) {{Text|Returns the hyperbolic cosine of x radians.}}
 * [[_COT]] (function) {{Text|the mathematical function cotangent defined by 1/TAN.}}
 * [[_COTH]] (function) {{Text|Returns the hyperbolic cotangent.}}
@@ -43,7 +39,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_D2G]] (function) {{Text|converts degrees to gradient angle values.}}
 * [[_D2R]] (function) {{Text|converts degrees to radian angle values.}}
 * [[_DECODEURL$]] (function) {{Text|returns the decoded plain text URL of the given encoded URL.}}
-* [[_DEFAULTCOLOR]] (function) {{Text|returns the current default (text/drawing) color for an image handle or page.}}
 * [[_DEFINE]] (statement) {{Text|defines a range of variable names according to their first character as a data type.}}
 * [[_DEFLATE$]] (function) {{Text|Compresses a string.}}
 * [[_DELAY]] (statement) {{Text|suspends program execution for a [[SINGLE]] number of seconds.}}
@@ -146,10 +141,7 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_OPENHOST]] (TCP/IP function) {{Text|opens a Host and returns a Host status handle.}}
 * [[_ORELSE]] (logical operator) {{Text|performs short-circuiting inclusive logical disjunction on two expressions.}}
 * [[_OS$]] (function) {{Text|returns the operating system name and QB64(PE) compiler bit version used to compile a program.}}
-* [[_PALETTECOLOR (function)]] {{Text|return the 32 bit attribute color setting of an image or screen page handle's palette.}}
-* [[_PALETTECOLOR]] (statement) {{Text|sets the color value of a palette entry of an image using 256 colors or less palette modes.}}
 * [[_PI]] (function) {{Text|returns the value of '''π''' or parameter multiples for angle or [[CIRCLE|circle]] calculations.}}
-* [[_PIXELSIZE]] (function) {{Text|returns the pixel palette mode of a designated image handle.}}
 * [[_PRINTIMAGE]] (statement) {{Text|sends an image to the printer that is stretched to the current printer paper size.}}
 * [[_PRINTMODE (function)]] {{Text|returns the present [[_PRINTMODE]] value number.}}
 * [[_PRINTMODE]] (statement) {{Text|sets the text or _FONT printing mode on a background when using PRINT or [[_PRINTSTRING]].}}
@@ -397,8 +389,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[OUT]] (statement) {{Text|writes numerical data to a specified register port.}}
 * [[OUTPUT]] (file mode) {{Text|creates a new file or clears all data from an existing file to acess the file sequencially.}}
 * [[PAINT]] (statement) {{Text|fills an enclosed area of a graphics [[SCREEN|screen]] with a color until it encounters a specific colored border.}}
-* [[PALETTE USING]] (statement) {{Text|sets the color intensity settings using a designated [[arrays|array]].}}
-* [[PALETTE]] (statement) {{Text|sets the Red, Green and Blue color attribute intensities using a RGB multiplier calculation.}}
 * [[PCOPY]] (statement) {{Text|swaps two designated memory page images when page swapping is enabled in the [[SCREEN]] statement.}}
 * [[PEEK]] (function) {{Text|returns a numerical value from a specified segment address in memory.}}
 * [[PLAY (function)]] {{Text|returns the number of remaining notes in the background music queue.}}
