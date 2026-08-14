@@ -218,6 +218,8 @@ namespace QBC {
         std::string GenArrayDataPtrExpr(const Expr &expr);
         // Returns a void* (or const void*) expression for an external array argument.
         std::string GenExternalArrayArg(const Expr &expr, bool isConst);
+        // Returns pointer and remaining byte-size expressions for a GET/PUT graphics array argument.
+        void GenGetPutArrayArg(const Expr &expr, bool isGet, std::string &ptrExpr, std::string &sizeExpr);
         [[nodiscard]] bool IsAssignableExpr(const Expr &expr) const;
 
         // Returns true if the expression denotes a const variable/parameter or a member/index
@@ -3933,7 +3935,42 @@ namespace QBC {
 
     inline void CodeGenerator::GenGetPut(const GetPutStmt &gp) {
         if (gp.isGraphics) {
-            // Graphics-buffer GET/PUT is not yet implemented.
+            std::string ptrExpr;
+            std::string sizeExpr;
+            GenGetPutArrayArg(*gp.array, gp.isGet, ptrExpr, sizeExpr);
+
+            if (gp.isGet) {
+                std::string x1 = GenCoordinate(gp.start, true);
+                std::string y1 = GenCoordinate(gp.start, false);
+                std::string x2 = GenCoordinate(gp.end, true);
+                std::string y2 = GenCoordinate(gp.end, false);
+                EmitLine("QBX::Graphics::Get(" + x1 + ", " + y1 + ", " + x2 + ", " + y2 + ", " + ptrExpr + ", " + sizeExpr + ");");
+                return;
+            }
+
+            std::string x = GenCoordinate(gp.start, true);
+            std::string y = GenCoordinate(gp.start, false);
+
+            int32_t action = 0; // default XOR
+            const std::string upper = QBX::String::ToUpper(gp.action);
+            if (upper == "PSET") {
+                action = 1;
+            } else if (upper == "PRESET") {
+                action = 2;
+            } else if (upper == "AND") {
+                action = 3;
+            } else if (upper == "OR") {
+                action = 4;
+            } else if (upper == "XOR" || upper.empty()) {
+                action = 0;
+            }
+
+            std::string clip = gp.clip ? "true" : "false";
+            std::string omitColor =
+                gp.border ? ("std::optional<uint32_t>(static_cast<uint32_t>(" + GenExpr(*gp.border) + "))") : "std::nullopt";
+
+            EmitLine("QBX::Graphics::Put(" + x + ", " + y + ", " + ptrExpr + ", " + sizeExpr + ", " + std::to_string(action) + ", " + clip + ", " +
+                     omitColor + ");");
             return;
         }
 
@@ -6887,6 +6924,52 @@ namespace QBC {
             return "reinterpret_cast<const void*>(" + ptr + ")";
         }
         return "reinterpret_cast<void*>(" + ptr + ")";
+    }
+
+    inline void CodeGenerator::GenGetPutArrayArg(const Expr &expr, bool isGet, std::string &ptrExpr, std::string &sizeExpr) {
+        auto getArrayBase = [&](const std::string &name, const TypeRef *&arrayType, std::string &baseExpr) -> bool {
+            const Symbol *sym = symbols.Lookup(name, SymbolKind::Array);
+            if (sym && sym->type && sym->type->IsArray()) {
+                arrayType = sym->type.get();
+                baseExpr = MangleVar(name, *arrayType);
+                return true;
+            }
+            return false;
+        };
+
+        const TypeRef *arrayType = nullptr;
+        std::string baseExpr;
+
+        if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
+            if (getArrayBase(var->name, arrayType, baseExpr)) {
+                const std::string elemType = arrayType->elementType ? arrayType->elementType->CppTypeName() : "int16_t";
+                ptrExpr = "static_cast<" + std::string(isGet ? "" : "const ") + "void*>(" + baseExpr + ".data())";
+                sizeExpr = "static_cast<int64_t>(sizeof(" + elemType + ") * " + baseExpr + ".size())";
+                return;
+            }
+        } else if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
+            if (getArrayBase(call->name, arrayType, baseExpr)) {
+                const std::string elemType = arrayType->elementType ? arrayType->elementType->CppTypeName() : "int16_t";
+                const std::string elementExpr = GenExpr(expr);
+                ptrExpr = "reinterpret_cast<" + std::string(isGet ? "" : "const ") + "void*>(&(" + elementExpr + "))";
+                sizeExpr = "static_cast<int64_t>(reinterpret_cast<uint8_t*>(" + baseExpr + ".data() + " + baseExpr +
+                          ".size()) - reinterpret_cast<uint8_t*>(&(" + elementExpr + ")))";
+                return;
+            }
+        } else if (auto *idx = dynamic_cast<const IndexExpr *>(&expr)) {
+            if (getArrayBase(idx->name, arrayType, baseExpr)) {
+                const std::string elemType = arrayType->elementType ? arrayType->elementType->CppTypeName() : "int16_t";
+                const std::string elementExpr = GenExpr(expr);
+                ptrExpr = "reinterpret_cast<" + std::string(isGet ? "" : "const ") + "void*>(&(" + elementExpr + "))";
+                sizeExpr = "static_cast<int64_t>(reinterpret_cast<uint8_t*>(" + baseExpr + ".data() + " + baseExpr +
+                          ".size()) - reinterpret_cast<uint8_t*>(&(" + elementExpr + ")))";
+                return;
+            }
+        }
+
+        // Fallback: assume expr already yields an array object or pointer.
+        ptrExpr = "reinterpret_cast<" + std::string(isGet ? "" : "const ") + "void*>(" + GenExpr(expr) + ")";
+        sizeExpr = "static_cast<int64_t>(0)";
     }
 
     inline bool CodeGenerator::TryResolveLenTypeToken(std::string_view token, TypeRef &out) const {

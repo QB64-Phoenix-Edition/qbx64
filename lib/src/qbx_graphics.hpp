@@ -109,6 +109,9 @@ namespace QBX {
                              float dx1, float dy1, float dx2, float dy2,
                              float sx1, float sy1, float sx2, float sy2,
                              uint32_t flags);
+        static void Get(float x1, float y1, float x2, float y2, void *buffer, int64_t bufferBytes);
+        static void Put(float x, float y, const void *buffer, int64_t bufferBytes, int32_t action, bool clip,
+                        std::optional<uint32_t> omitColor = std::nullopt);
         static int64_t Point(int64_t x, int64_t y);
 
         // Color

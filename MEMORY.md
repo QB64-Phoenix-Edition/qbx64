@@ -23,6 +23,15 @@ References: `og/qb64pe/internal/help`, QB64-PE MCP, `og/qb64pe/qb64pe -x -w`, `o
 
 ## Current focus
 
+- Implemented legacy `GET`/`PUT` graphics statements and the `_CLIP` modifier:
+  - Added `QBX::Graphics::Get`/`Put` in `lib/src/qbx_graphics_getput.cpp` using the QBasic packed image-array format (2-byte header + bit/byte plane data), supporting `PSET`, `PRESET`, `XOR`, `AND`, `OR`, and per-pixel `omitColor`.
+  - `_CLIP` is honored in `PUT`: off-screen placement clips to the destination image instead of raising `Illegal function call`.
+  - `GET` reads the current destination surface and supports all supported graphics modes (2/4/16/256 color and 32-bit) through per-mode plane/packing logic.
+  - Wired code generation in `src/compiler/code_generator.hpp` (`GenGetPut`, `GenGetPutArrayArg`) to emit `QBX::Graphics::Get`/`Put` calls and pass array storage as `void*` with byte sizes.
+  - Updated `src/compiler/semantic_analyzer.hpp` to analyze `PUT` `omitColor` and validate `PUT` action keywords.
+  - Added `tests/compile_tests/graphics/getput.bas` and `.output` to exercise `GET`, `PUT`, `_CLIP`, and `POINT`.
+  - Removed `[[GET (graphics statement)]]`, `[[PUT (graphics statement)]]`, and `[[_CLIP]]` entries from `TODO.txt`.
+
 - Implemented `QBX::Network` (TCP sockets and HTTP client) and `QBX::IO` dispatch for file/network I/O:
   - Added `lib/src/qbx_network.{hpp,cpp}` using `cpp-httplib` for HTTP/HTTPS clients and raw sockets for `_OPENHOST`/`_OPENCONNECTION`/`_CONNECTED`/`_CONNECTIONADDRESS$`.
   - Added `lib/src/qbx_io.{hpp,cpp}` to route `CLOSE`/`EOF`/`LOF`/`LOC`/`GET #`/`PUT #` between `FileIO` and `Network` handles.

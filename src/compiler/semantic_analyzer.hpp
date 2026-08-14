@@ -3119,6 +3119,15 @@ namespace QBC {
                     }
                 }
             }
+            if (!gp.isGet && gp.border) {
+                AnalyzeExpr(*gp.border);
+            }
+            if (!gp.isGet && !gp.action.empty()) {
+                const std::string upper = QBX::String::ToUpper(gp.action);
+                if (upper != "PSET" && upper != "PRESET" && upper != "XOR" && upper != "AND" && upper != "OR") {
+                    sink.Error("Invalid PUT action '" + gp.action + "'", gp.array ? gp.array->location : gp.location);
+                }
+            }
             return;
         }
 

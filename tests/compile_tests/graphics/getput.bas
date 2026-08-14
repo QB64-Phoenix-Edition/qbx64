@@ -1,0 +1,9 @@
+$CONSOLE:ONLY
+img& = _NEWIMAGE(320, 200, 13)
+_DEST img&
+_SOURCE img&
+DIM pic%(100)
+LINE (10, 10)-(20, 20), 15, BF
+GET (10, 10)-(20, 20), pic%(0)
+PUT (-5, 10), pic%(0), _CLIP PSET
+PRINT POINT(0, 10); POINT(5, 15); POINT(0, 9); POINT(100, 100);
