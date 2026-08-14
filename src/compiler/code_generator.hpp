@@ -3651,6 +3651,11 @@ namespace QBC {
             EmitLine("QBX::Graphics::MouseShow();");
             return;
         }
+        if (call.builtinId == BuiltinId::CapsLock) {
+            std::string mode = (!call.args.empty() && call.args[0]) ? "static_cast<int32_t>(" + GenExpr(*call.args[0]) + ")" : "0";
+            EmitLine("QBX::Input::SetCapsLock(" + mode + ");");
+            return;
+        }
         if (call.builtinId == BuiltinId::Icon) {
             if (call.args.empty()) {
                 EmitLine("QBX::Graphics::SetIcon();");
@@ -4658,6 +4663,9 @@ namespace QBC {
         }
         if (var.builtinId == BuiltinId::KeyHit) {
             return "QBX::Input::KeyHit()";
+        }
+        if (var.builtinId == BuiltinId::CapsLock) {
+            return "QBX::Input::CapsLock()";
         }
         if (var.builtinId == BuiltinId::Dest) {
             return "static_cast<int64_t>(QBX::Graphics::GetDest())";
@@ -5745,6 +5753,9 @@ namespace QBC {
         }
         if (call.builtinId == BuiltinId::Wheel && !call.args.empty()) {
             return "QBX::Input::Wheel(static_cast<int32_t>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (call.builtinId == BuiltinId::CapsLock) {
+            return "QBX::Input::CapsLock()";
         }
         if (call.builtinId == BuiltinId::Rgb) {
             std::string r = call.args.size() > 0 ? GenExpr(*call.args[0]) : "0";

@@ -103,6 +103,9 @@ namespace QBX {
         int32_t ButtonChange(int32_t button);
         int32_t Wheel(int32_t wheel);
 
+        QBBool CapsLock();
+        void SetCapsLock(int32_t mode);
+
     } // namespace Input
 
 } // namespace QBX

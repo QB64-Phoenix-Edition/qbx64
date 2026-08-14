@@ -3,6 +3,10 @@
 
 #include "../external/raylib/include/raylib.h"
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 #include <algorithm>
 #include <string>
 
@@ -620,6 +624,30 @@ namespace QBX {
 
         int32_t Wheel(int32_t wheel) {
             return InputState::Wheel(wheel);
+        }
+
+        QBBool CapsLock() {
+#ifdef _WIN32
+            return ToQBBool((::GetKeyState(VK_CAPITAL) & 1) != 0);
+#else
+            return QBFalse;
+#endif
+        }
+
+        void SetCapsLock(int32_t mode) {
+#ifdef _WIN32
+            const bool on = (::GetKeyState(VK_CAPITAL) & 1) != 0;
+            if (mode == 1 && on) {
+                return;
+            }
+            if (mode == 2 && !on) {
+                return;
+            }
+            ::keybd_event(VK_CAPITAL, 0x45, 0, 0);
+            ::keybd_event(VK_CAPITAL, 0x45, KEYEVENTF_KEYUP, 0);
+#else
+            (void)mode;
+#endif
         }
 
     } // namespace Input

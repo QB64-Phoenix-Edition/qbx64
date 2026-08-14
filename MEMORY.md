@@ -229,6 +229,12 @@ References: `og/qb64pe/internal/help`, QB64-PE MCP, `og/qb64pe/qb64pe -x -w`, `o
   - Added `tests/compile_tests/palette/palette.bas` and `.output`; bumped compiler version to `0.2.5`.
   - `make compiler`, `make ide`, and targeted `tests/compile_tests.sh ./qbc palette` pass. Full `make test` still has pre-existing failures in `qbasic_testcases`, `formatter_tests`, `font/test`, `overloaded/test`, `image/svg_test`, `image/webp_test`, and several `arrays/option_base*` tests that are unrelated to palette work.
 
+- Implemented `_CAPSLOCK` (function and statement):
+  - Added `QBX::Input::CapsLock()` and `QBX::Input::SetCapsLock(mode)` in `lib/src/qbx_input_state.*`; Windows uses `GetKeyState`/`keybd_event`, other platforms return 0 / no-op as QB64-PE docs indicate.
+  - Registered `BuiltinId::CapsLock` in the compiler, added parser handling for `_CAPSLOCK [ON|OFF|_TOGGLE|expression]`, and wired code generation for both function and statement forms.
+  - Added `tests/compile_tests/keyboard/capslock.bas` and `.output`; `tests/compile_tests.sh ./qbc keyboard` and `make ide` pass.
+  - Removed `_CAPSLOCK` entries from `TODO.txt`.
+
 ## Plan for QB64-PE literal/rounding alignment
 
 Investigation of the QB64-PE generated C++ (`og/qb64pe/internal/temp/main0.txt`)

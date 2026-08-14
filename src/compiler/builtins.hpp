@@ -376,6 +376,7 @@ namespace QBC {
             AddLong(Keyword::K__BUTTONCHANGE, BuiltinId::ButtonChange);
             AddLong(Keyword::K__WHEEL, BuiltinId::Wheel);
             AddLong(Keyword::K__KEYHIT, BuiltinId::KeyHit);
+            AddLong(Keyword::K__CAPSLOCK, BuiltinId::CapsLock);
             AddLong(Keyword::K_SPC, BuiltinId::Spc);
             AddLong(Keyword::K_TAB, BuiltinId::Tab);
             // AddSingle builtins
@@ -462,7 +463,8 @@ namespace QBC {
                 BuiltinId::MessageBox,     BuiltinId::MidiSoundBank,
                 BuiltinId::MouseHide,      BuiltinId::MouseShow,
                 BuiltinId::NotifyPopup,    BuiltinId::SndClose,
-                BuiltinId::Name,           BuiltinId::PaletteColor,
+                BuiltinId::Name,           BuiltinId::CapsLock,
+                BuiltinId::PaletteColor,
                 BuiltinId::ClearColor,     BuiltinId::CopyPalette,
                 BuiltinId::PrintString,    BuiltinId::Randomize,
                 BuiltinId::PutImage,       BuiltinId::Screen,
@@ -641,6 +643,7 @@ namespace QBC {
             SetArgRange(BuiltinId::DeviceInput, 0, 1);
             SetArgRange(BuiltinId::Devices, 0, 0);
             SetArgRange(BuiltinId::KeyHit, 0, 0);
+            SetArgRange(BuiltinId::CapsLock, 0, 0);
             SetArgRange(BuiltinId::MouseX, 0, 0);
             SetArgRange(BuiltinId::MouseY, 0, 0);
             SetArgRange(BuiltinId::MouseWheel, 0, 0);

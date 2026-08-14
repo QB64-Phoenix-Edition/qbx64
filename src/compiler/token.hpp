@@ -799,6 +799,7 @@ namespace QBC {
         ControlChr,
         CopyImage,
         CopyPalette,
+        CapsLock,
         DefaultColor,
         Cos,
         Cot,

@@ -2958,6 +2958,32 @@ namespace QBC {
         }
         case BuiltinId::MapTriangle:
             return ParseMapTriangle();
+        case BuiltinId::CapsLock: {
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
+            int64_t mode = 0; // _TOGGLE / default
+            if (Check(TokenKind::KwOn)) {
+                Advance();
+                mode = 1;
+            } else if (Check(TokenKind::KwOff)) {
+                Advance();
+                mode = 2;
+            } else if (Peek().kind == TokenKind::KwExtBuiltin && QBX::String::ToUpper(Peek().text) == Keyword::K__TOGGLE) {
+                Advance();
+                mode = 0;
+            } else if (isExprStart(Peek().kind)) {
+                stmt->args.push_back(ParseExpr());
+                return stmt;
+            }
+            auto lit = std::make_unique<IntLiteralExpr>();
+            lit->location = id.location;
+            lit->value = mode;
+            stmt->args.push_back(std::move(lit));
+            return stmt;
+        }
         default:
             break;
         }
