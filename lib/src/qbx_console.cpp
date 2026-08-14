@@ -19,6 +19,7 @@ namespace QBX {
     std::condition_variable Console::s_inputCv;
     std::string Console::s_inputBuffer;
     bool Console::s_inputClosed = false;
+    std::deque<int32_t> Console::s_consoleKeyQueue;
 
     void Console::PrintSpc(int64_t count) {
         if (Error::IsPending()) {
@@ -45,6 +46,29 @@ namespace QBX {
             return false;
         }
         return Graphics::IsConsoleImage(Graphics::GetDest());
+    }
+
+    int32_t Console::ConsoleInput() {
+#ifdef _WIN32
+        std::lock_guard<std::mutex> lock(s_inputMutex);
+        return s_consoleKeyQueue.empty() ? 0 : 1;
+#else
+        return 0;
+#endif
+    }
+
+    int32_t Console::Cinp() {
+#ifdef _WIN32
+        std::lock_guard<std::mutex> lock(s_inputMutex);
+        if (s_consoleKeyQueue.empty()) {
+            return 0;
+        }
+        const int32_t code = s_consoleKeyQueue.front();
+        s_consoleKeyQueue.pop_front();
+        return code;
+#else
+        return 0;
+#endif
     }
 
 } // namespace QBX

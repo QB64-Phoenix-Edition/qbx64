@@ -2,6 +2,7 @@
 
 #include "qbx_string.hpp"
 #include <condition_variable>
+#include <deque>
 #include <iomanip>
 #include <iostream>
 #include <mutex>
@@ -161,6 +162,10 @@ namespace QBX {
         static int32_t inputVariableTypes[256];
         static void *inputVariableOffsets[256];
 
+        // Console input functions used by generated code.
+        static int32_t ConsoleInput();
+        static int32_t Cinp();
+
         // Console input/output helpers used by the runtime and generated code.
         static void Poll();
         static int32_t ReadChar();
@@ -196,6 +201,10 @@ namespace QBX {
         static std::condition_variable s_inputCv;
         static std::string s_inputBuffer;
         static bool s_inputClosed;
+
+        // Raw console key-event queue used by _CONSOLEINPUT / _CINP.
+        // Positive values are make codes; negative values are break codes.
+        static std::deque<int32_t> s_consoleKeyQueue;
 
         static bool ShouldUseTerminal();
 

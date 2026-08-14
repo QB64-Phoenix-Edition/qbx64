@@ -365,10 +365,19 @@ namespace QBX {
                 break;
             }
 
-            if (record.EventType == KEY_EVENT && record.Event.KeyEvent.bKeyDown) {
-                char ch = record.Event.KeyEvent.uChar.AsciiChar;
-                if (ch != 0) {
-                    FeedInput(ch);
+            if (record.EventType == KEY_EVENT) {
+                const auto &keyEvent = record.Event.KeyEvent;
+                int32_t scanCode = static_cast<int32_t>(keyEvent.wVirtualScanCode);
+                if (!keyEvent.bKeyDown) {
+                    scanCode = -scanCode;
+                }
+                {
+                    std::lock_guard<std::mutex> lock(s_inputMutex);
+                    s_consoleKeyQueue.push_back(scanCode);
+                }
+
+                if (keyEvent.bKeyDown && keyEvent.uChar.AsciiChar != 0) {
+                    FeedInput(keyEvent.uChar.AsciiChar);
                     wrote = true;
                 }
             } else if (record.EventType == WINDOW_BUFFER_SIZE_EVENT) {

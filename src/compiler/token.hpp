@@ -796,6 +796,8 @@ namespace QBC {
         CommandCount,
         ColorChooserDialog,
         Console,
+        ConsoleInput,
+        Cinp,
         ControlChr,
         CopyImage,
         CopyPalette,

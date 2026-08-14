@@ -4649,6 +4649,12 @@ namespace QBC {
         if (var.builtinId == BuiltinId::Console) {
             return "QBX::Graphics::ConsoleImageHandle()";
         }
+        if (var.builtinId == BuiltinId::ConsoleInput) {
+            return "QBX::Console::ConsoleInput()";
+        }
+        if (var.builtinId == BuiltinId::Cinp) {
+            return "QBX::Console::Cinp()";
+        }
         if (var.builtinId == BuiltinId::MouseInput) {
             return "QBX::Input::MouseInput()";
         }
@@ -5756,6 +5762,12 @@ namespace QBC {
         }
         if (call.builtinId == BuiltinId::CapsLock) {
             return "QBX::Input::CapsLock()";
+        }
+        if (call.builtinId == BuiltinId::ConsoleInput) {
+            return "QBX::Console::ConsoleInput()";
+        }
+        if (call.builtinId == BuiltinId::Cinp) {
+            return "QBX::Console::Cinp()";
         }
         if (call.builtinId == BuiltinId::Rgb) {
             std::string r = call.args.size() > 0 ? GenExpr(*call.args[0]) : "0";

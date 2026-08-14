@@ -235,6 +235,12 @@ References: `og/qb64pe/internal/help`, QB64-PE MCP, `og/qb64pe/qb64pe -x -w`, `o
   - Added `tests/compile_tests/keyboard/capslock.bas` and `.output`; `tests/compile_tests.sh ./qbc keyboard` and `make ide` pass.
   - Removed `_CAPSLOCK` entries from `TODO.txt`.
 
+- Implemented `_CONSOLEINPUT` and `_CINP` console input functions:
+  - Added a raw key-event queue to `QBX::Console` populated from Windows `ReadConsoleInput` (make/break scan codes); Linux/macOS fall back to 0 as the functions are Windows-only per QB64-PE docs.
+  - Registered `BuiltinId::ConsoleInput` and `BuiltinId::Cinp` in the compiler and wired code generation for both function-call and bare-identifier uses.
+  - Added `tests/compile_tests/console/consoleinput.bas` and `.output`; `tests/compile_tests.sh ./qbc console`, `tests/compile_tests.sh ./qbc keyboard`, and `make ide` pass.
+  - Removed `_CINP` and `_CONSOLEINPUT` entries from `TODO.txt`.
+
 ## Plan for QB64-PE literal/rounding alignment
 
 Investigation of the QB64-PE generated C++ (`og/qb64pe/internal/temp/main0.txt`)
