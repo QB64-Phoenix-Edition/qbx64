@@ -222,6 +222,13 @@ References: `og/qb64pe/internal/help`, QB64-PE MCP, `og/qb64pe/qb64pe -x -w`, `o
   - Added `tests/compile_tests/procedures/` regression tests for matching/mismatched SUB/FUNCTION signatures and merged default values.
   - Verified `mismatch_test.bas` now reports a signature-mismatch error. Targeted compile-test suites `basic`, `arrays`, `types`, `declare_library`, `def_fn`, and `const_param` pass; `qbasic_testcases/special/ascii/qb45/GORILLA.BAS` no longer reports declaration/definition type mismatches (it now reaches an unrelated runtime/codegen issue with fixed-array to `ArrayView` binding).
 
+- Implemented paletted legacy `SCREEN`/image modes and palette manipulation builtins/statements:
+  - Added `GraphicsContext` palette storage (`DefaultColor16`/`DefaultColor256`), `ResolveColorIndex`, and palette-aware CPU blit in `PutImage`, `CopyImage`, `PSet`, `Line`, `Circle`, `Paint`, and `Point`.
+  - Wired `_PALETTECOLOR` (function and statement), `_CLEARCOLOR` (function), `_DEFAULTCOLOR` (function), `_COPYPALETTE` (statement), and `_PIXELSIZE` (function) in the compiler.
+  - Added `PALETTE` and `PALETTE USING` statement parsing, semantic analysis, and code generation.
+  - Added `tests/compile_tests/palette/palette.bas` and `.output`; bumped compiler version to `0.2.5`.
+  - `make compiler`, `make ide`, and targeted `tests/compile_tests.sh ./qbc palette` pass. Full `make test` still has pre-existing failures in `qbasic_testcases`, `formatter_tests`, `font/test`, `overloaded/test`, `image/svg_test`, `image/webp_test`, and several `arrays/option_base*` tests that are unrelated to palette work.
+
 ## Plan for QB64-PE literal/rounding alignment
 
 Investigation of the QB64-PE generated C++ (`og/qb64pe/internal/temp/main0.txt`)
