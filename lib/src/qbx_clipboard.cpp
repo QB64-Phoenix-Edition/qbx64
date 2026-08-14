@@ -31,7 +31,7 @@ namespace QBX {
             bool g_hasFallbackImage = false;
             Image g_fallbackImage{};
 
-            // Allocate and copy a 32-bit Raylib-style image. The returned Image
+            // Allocate and copy a 32-bit QBX-style image. The returned Image
             // owns the new buffer (allocated with std::malloc).
             Image CloneImage(const Image &src) {
                 if (src.data == nullptr || src.width <= 0 || src.height <= 0 ||
@@ -53,14 +53,6 @@ namespace QBX {
                 dst.mipmaps = 1;
                 dst.format = src.format;
                 return dst;
-            }
-
-            // Free the pixel buffer owned by an Image and clear the handle.
-            void FreeImageData(Image &img) {
-                if (img.data != nullptr) {
-                    std::free(img.data);
-                    img.data = nullptr;
-                }
             }
 
             void StoreFallbackImage(Image &img) {

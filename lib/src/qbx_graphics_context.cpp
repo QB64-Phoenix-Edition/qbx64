@@ -184,7 +184,7 @@ namespace QBX {
         font.baseSize = charHeight;
         font.glyphCount = 256;
         font.glyphPadding = 0;
-        font.texture = LoadTextureFromImage(atlas);
+        font.texture = LoadTextureFromImage(ToRaylibImage(atlas));
         FreeImageData(atlas);
 
         font.glyphs = static_cast<GlyphInfo *>(std::malloc(sizeof(GlyphInfo) * 256));
@@ -257,7 +257,7 @@ namespace QBX {
         if (attr < static_cast<uint32_t>(state.palette.size())) {
             argb = state.palette[attr];
         }
-        return ColorToRaylib(argb);
+        return ColorToBgra(argb);
     }
 
     void GraphicsContext::Init() {
@@ -568,7 +568,7 @@ namespace QBX {
             if (index < m_imageModes.size() && IsPalettedMode(m_imageModes[index])) {
                 UpdatePalettedTexture(index);
             } else {
-                tex = LoadTextureFromImage(m_images[index]);
+                tex = LoadTextureFromImage(ToRaylibImage(m_images[index]));
             }
         }
         return tex;
@@ -1078,7 +1078,7 @@ namespace QBX {
             const Color defaultBg = GetTextColor(effectiveBg(state.textFg, state.textBg), state);
 
             BeginDrawing();
-            ClearBackground(defaultBg);
+            ClearBackground(BgraColorToRaylib(defaultBg));
 
             for (int64_t row = 0; row < state.textRows; ++row) {
                 for (int64_t col = 0; col < state.textCols; ++col) {
@@ -1088,12 +1088,12 @@ namespace QBX {
 
                     const Color cellBg = GetTextColor(effectiveBg(cell.fg, cell.bg), state);
                     if (cellBg.r != defaultBg.r || cellBg.g != defaultBg.g || cellBg.b != defaultBg.b || cellBg.a != defaultBg.a) {
-                        DrawRectangle(x, y, cellW, cellH, cellBg);
+                        DrawRectangle(x, y, cellW, cellH, BgraColorToRaylib(cellBg));
                     }
 
                     if (cell.ch != ' ' && cell.ch != 0) {
                         DrawTextCodepoint(font, static_cast<int32_t>(cell.ch), Vector2{static_cast<float>(x), static_cast<float>(y)},
-                                          static_cast<float>(state.fontHeight), GetTextColor(effectiveFg(cell.fg), state));
+                                          static_cast<float>(state.fontHeight), BgraColorToRaylib(GetTextColor(effectiveFg(cell.fg), state)));
                     }
                 }
             }
@@ -1126,25 +1126,25 @@ namespace QBX {
             EnsureHardwareLayerSize(m_hardware1LayerHandle, displayW, displayH);
 
             BeginDrawing();
-            ClearBackground(BLACK);
+            ClearBackground(ColorToRaylib(ColorBlack));
             for (int32_t layer : order) {
                 switch (layer) {
                 case static_cast<int32_t>(DisplayLayer::Software): // _SOFTWARE
                     if (tex.id != 0) {
-                        DrawTextureRec(tex, {0.0f, 0.0f, static_cast<float>(tex.width), static_cast<float>(-tex.height)}, {0.0f, 0.0f}, WHITE);
+                        DrawTextureRec(tex, {0.0f, 0.0f, static_cast<float>(tex.width), static_cast<float>(-tex.height)}, {0.0f, 0.0f}, ColorToRaylib(ColorWhite));
                     }
                     break;
                 case static_cast<int32_t>(DisplayLayer::Hardware): { // _HARDWARE
                     RenderTexture2D &rt = GetRenderTexture(m_hardwareLayerHandle);
                     if (rt.id != 0) {
-                        DrawTextureRec(rt.texture, {0.0f, 0.0f, static_cast<float>(rt.texture.width), -static_cast<float>(rt.texture.height)}, {0.0f, 0.0f}, WHITE);
+                        DrawTextureRec(rt.texture, {0.0f, 0.0f, static_cast<float>(rt.texture.width), -static_cast<float>(rt.texture.height)}, {0.0f, 0.0f}, ColorToRaylib(ColorWhite));
                     }
                     break;
                 }
                 case static_cast<int32_t>(DisplayLayer::Hardware1): { // _HARDWARE1
                     RenderTexture2D &rt = GetRenderTexture(m_hardware1LayerHandle);
                     if (rt.id != 0) {
-                        DrawTextureRec(rt.texture, {0.0f, 0.0f, static_cast<float>(rt.texture.width), -static_cast<float>(rt.texture.height)}, {0.0f, 0.0f}, WHITE);
+                        DrawTextureRec(rt.texture, {0.0f, 0.0f, static_cast<float>(rt.texture.width), -static_cast<float>(rt.texture.height)}, {0.0f, 0.0f}, ColorToRaylib(ColorWhite));
                     }
                     break;
                 }
@@ -1468,7 +1468,7 @@ namespace QBX {
 
         Texture2D &tex = m_textures[index];
         if (tex.id == 0) {
-            tex = LoadTextureFromImage(dst);
+            tex = LoadTextureFromImage(ToRaylibImage(dst));
         } else {
             UpdateTexture(tex, dst.data);
         }
@@ -1853,7 +1853,7 @@ namespace QBX {
             m_renderTextures[index] = MainLoop::RunOnMainThread([w, h]() -> RenderTexture2D {
                 RenderTexture2D rt = LoadRenderTexture(static_cast<int>(w), static_cast<int>(h));
                 BeginTextureMode(rt);
-                ClearBackground(BLANK);
+                ClearBackground(ColorToRaylib(ColorTransparent));
                 EndTextureMode();
                 return rt;
             });
@@ -1883,7 +1883,7 @@ namespace QBX {
             m_renderTextures[index] = MainLoop::RunOnMainThread([w = img.width, h = img.height]() -> RenderTexture2D {
                 RenderTexture2D rt = LoadRenderTexture(w, h);
                 BeginTextureMode(rt);
-                ClearBackground(BLANK);
+                ClearBackground(ColorToRaylib(ColorTransparent));
                 EndTextureMode();
                 return rt;
             });
@@ -1925,7 +1925,7 @@ namespace QBX {
         m_renderTextures[index] = MainLoop::RunOnMainThread([w, h]() -> RenderTexture2D {
             RenderTexture2D rt = LoadRenderTexture(static_cast<int>(w), static_cast<int>(h));
             BeginTextureMode(rt);
-            ClearBackground(BLANK);
+            ClearBackground(ColorToRaylib(ColorTransparent));
             EndTextureMode();
             return rt;
         });
@@ -2028,7 +2028,7 @@ namespace QBX {
             m_renderTextures[dstIndex] = MainLoop::RunOnMainThread([w, h]() -> RenderTexture2D {
                 RenderTexture2D rt = LoadRenderTexture(static_cast<int>(w), static_cast<int>(h));
                 BeginTextureMode(rt);
-                ClearBackground(BLANK);
+                ClearBackground(ColorToRaylib(ColorTransparent));
                 EndTextureMode();
                 return rt;
             });

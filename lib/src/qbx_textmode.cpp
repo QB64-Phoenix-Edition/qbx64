@@ -57,7 +57,7 @@ namespace QBX {
             font.baseSize = charHeight;
             font.glyphCount = 256;
             font.glyphPadding = 0;
-            font.texture = LoadTextureFromImage(atlas);
+            font.texture = LoadTextureFromImage(ToRaylibImage(atlas));
             FreeImageData(atlas);
 
             font.glyphs = static_cast<GlyphInfo *>(std::malloc(sizeof(GlyphInfo) * 256));

@@ -4,9 +4,8 @@
 //
 // QBX64 stores 32-bit colors as 0xAARRGGBB in a uint32_t. On little-endian
 // machines this is BGRA byte order in memory, which matches how the CPU shadow
-// images are laid out. Raylib's Color struct and image loaders use logical
-// red/green/blue/alpha, so the runtime needs to swap red and blue whenever it
-// moves pixels between Raylib and QBX64.
+// images are laid out. This header also defines the QBX Image/Color types used
+// by the CPU rasterizers; Raylib types are only used at the GPU boundary.
 
 #include "../external/raylib/include/raylib.h"
 
@@ -16,6 +15,26 @@
 #include <cstdlib>
 
 namespace QBX {
+
+    // Lightweight BGRA color type used by QBX software blitters.
+    // The red byte is stored in b and the blue byte is in r to match the QBX
+    // 0xAARRGGBB little-endian memory layout.
+    struct Color {
+        uint8_t r = 0;
+        uint8_t g = 0;
+        uint8_t b = 0;
+        uint8_t a = 0;
+    };
+
+    // QBX image descriptor. The memory layout is identical to Raylib's Image,
+    // so a QBX::Image can be converted to a ::Image at GPU upload boundaries.
+    struct Image {
+        void *data = nullptr;
+        int32_t width = 0;
+        int32_t height = 0;
+        int32_t mipmaps = 1;
+        int32_t format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+    };
 
     // Common 32-bit color constants in QBX 0xAARRGGBB packing.
     inline constexpr uint32_t ColorTransparent = 0x00000000u;
@@ -63,11 +82,11 @@ namespace QBX {
         };
     }
 
-    // Convert a QBX 32-bit color value to a Raylib Color that uses the BGRA
+    // Convert a QBX 32-bit color value to a QBX Color that uses the BGRA
     // in-memory layout (the red byte is stored in Color.b and the blue byte in
     // Color.r). This is the convention used by QBX's software blitters.
-    inline constexpr ::Color ColorToBgra(uint32_t color) {
-        return ::Color{
+    inline constexpr Color ColorToBgra(uint32_t color) {
+        return Color{
             ColorBlue(color),
             ColorGreen(color),
             ColorRed(color),
@@ -80,15 +99,48 @@ namespace QBX {
         return PackColor(c.r, c.g, c.b, c.a);
     }
 
-    // Convert a BGRA-memory Raylib Color back to a QBX 32-bit color value.
-    inline constexpr uint32_t BgraColorToValue(::Color c) {
+    // Convert a BGRA-memory QBX Color back to a QBX 32-bit color value.
+    inline constexpr uint32_t BgraColorToValue(Color c) {
         return PackColor(c.b, c.g, c.r, c.a);
     }
 
-    // Blend two BGRA-memory Raylib Colors using the source alpha channel.
+    // Convert a BGRA QBX Color to a logical Raylib Color.
+    inline constexpr ::Color BgraColorToRaylib(Color c) {
+        return ColorToRaylib(BgraColorToValue(c));
+    }
+
+    // Convert a BGRA QBX Color to a Raylib Color while preserving the in-memory
+    // byte layout (r=blue, g=green, b=red, a=alpha). This is what Raylib image
+    // drawing functions expect when writing into a QBX BGRA image buffer.
+    inline constexpr ::Color ColorToRaylibBgra(Color c) {
+        return ::Color{c.r, c.g, c.b, c.a};
+    }
+
+    // Linearly interpolate between two BGRA QBX Colors.
+    inline constexpr Color ColorLerp(Color c1, Color c2, float factor) {
+        if (factor <= 0.0f) {
+            return c1;
+        }
+        if (factor >= 1.0f) {
+            return c2;
+        }
+
+        const auto lerpChannel = [factor](uint8_t a, uint8_t b) -> uint8_t {
+            return static_cast<uint8_t>((1.0f - factor) * static_cast<float>(a) + factor * static_cast<float>(b));
+        };
+
+        return Color{
+            lerpChannel(c1.r, c2.r),
+            lerpChannel(c1.g, c2.g),
+            lerpChannel(c1.b, c2.b),
+            lerpChannel(c1.a, c2.a),
+        };
+    }
+
+    // Blend two BGRA QBX Colors using the source alpha channel.
     // This matches Raylib's COLORALPHABLEND_INTEGERS implementation with a
     // white tint, so the returned alpha depends on both source and destination.
-    inline constexpr ::Color AlphaBlend(::Color dst, ::Color src) {
+    inline constexpr Color AlphaBlend(Color dst, Color src) {
         if (src.a == 0) {
             return dst;
         }
@@ -104,17 +156,22 @@ namespace QBX {
 
         const uint32_t resultA = ((alpha * 256) + (static_cast<uint32_t>(dst.a) * invAlpha)) >> 8;
         if (resultA == 0) {
-            return ::Color{0, 0, 0, 0};
+            return Color{0, 0, 0, 0};
         }
 
-        const auto blendChannel = [&](uint32_t s, uint32_t d) -> uint8_t {
-            return static_cast<uint8_t>((((s * alpha * 256) + (d * static_cast<uint32_t>(dst.a) * invAlpha)) / resultA) >> 8);
-        };
-
-        return ::Color{
-            blendChannel(src.r, dst.r),
-            blendChannel(src.g, dst.g),
-            blendChannel(src.b, dst.b),
+        return Color{
+            static_cast<uint8_t>((((static_cast<uint32_t>(src.r) * alpha * 256) +
+                                   (static_cast<uint32_t>(dst.r) * static_cast<uint32_t>(dst.a) * invAlpha)) /
+                                 resultA) >>
+                                8),
+            static_cast<uint8_t>((((static_cast<uint32_t>(src.g) * alpha * 256) +
+                                   (static_cast<uint32_t>(dst.g) * static_cast<uint32_t>(dst.a) * invAlpha)) /
+                                 resultA) >>
+                                8),
+            static_cast<uint8_t>((((static_cast<uint32_t>(src.b) * alpha * 256) +
+                                   (static_cast<uint32_t>(dst.b) * static_cast<uint32_t>(dst.a) * invAlpha)) /
+                                 resultA) >>
+                                8),
             static_cast<uint8_t>(resultA),
         };
     }
@@ -135,17 +192,18 @@ namespace QBX {
         }
     }
 
-    // In-place red/blue channel swap for a 32-bit Raylib Image.
+    // In-place red/blue channel swap for a 32-bit QBX Image.
     // The image is expected to be in a 32-bit pixel format (e.g. R8G8B8A8).
     inline void ImageSwapRedBlue(Image &img) {
         if (img.data == nullptr || img.width <= 0 || img.height <= 0) {
             return;
         }
 
-        SwapRedBlue(static_cast<uint32_t *>(img.data), static_cast<std::size_t>(img.width) * static_cast<std::size_t>(img.height));
+        SwapRedBlue(static_cast<uint32_t *>(img.data),
+                    static_cast<std::size_t>(img.width) * static_cast<std::size_t>(img.height));
     }
 
-    // Free a Raylib-style image's pixel buffer and zero the pointer.
+    // Free a QBX image's pixel buffer and zero the pointer.
     // All image data in the QBX runtime is allocated with malloc/calloc family
     // functions, so std::free is sufficient.
     inline void FreeImageData(Image &img) {
@@ -155,7 +213,7 @@ namespace QBX {
         }
     }
 
-    // Create a Raylib-style Image with 32-bit R8G8B8A8 pixels.
+    // Create a QBX Image with 32-bit R8G8B8A8 pixels.
     // The pixel buffer is zero-initialized and, if color is non-zero, filled
     // with the given QBX 32-bit packed color value (0xAARRGGBB).
     inline Image CreateImage(int32_t width, int32_t height, uint32_t color = ColorTransparent) {
@@ -182,6 +240,29 @@ namespace QBX {
         img.mipmaps = 1;
         img.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
         return img;
+    }
+
+    // Convert a QBX Image to a Raylib Image for GPU upload. The pixel data is
+    // not copied; the returned ::Image shares the same buffer.
+    inline ::Image ToRaylibImage(const Image &img) {
+        return ::Image{
+            img.data,
+            img.width,
+            img.height,
+            img.mipmaps,
+            img.format,
+        };
+    }
+
+    // Convert a Raylib Image to a QBX Image. The pixel data is not copied.
+    inline Image FromRaylibImage(const ::Image &img) {
+        return Image{
+            img.data,
+            img.width,
+            img.height,
+            img.mipmaps,
+            img.format,
+        };
     }
 
 } // namespace QBX

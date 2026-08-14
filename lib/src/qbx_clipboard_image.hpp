@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../external/raylib/include/raylib.h"
+#include "qbx_color.hpp"
 
 #include <string>
 
