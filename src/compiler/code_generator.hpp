@@ -4281,10 +4281,11 @@ namespace QBC {
             EmitLine("auto& __pal_arr = " + arrExpr + ";");
             EmitLine("int64_t __pal_start = static_cast<int64_t>(" + start + ");");
             EmitLine("int64_t __pal_count = static_cast<int64_t>(" + count + ");");
-            EmitLine("if (__pal_start < 0) { __pal_start = 0; }");
-            EmitLine("if (__pal_count < 0) { __pal_count = static_cast<int64_t>(__pal_arr.size()) - __pal_start; }");
             EmitLine("int64_t __pal_lb = " + lowerExpr + ";");
-            EmitLine("const auto* __pal_data = __pal_arr.data() + (__pal_start - __pal_lb);");
+            EmitLine("int64_t __pal_offset = __pal_start - __pal_lb;");
+            EmitLine("if (__pal_offset < 0) { __pal_offset = 0; }");
+            EmitLine("if (__pal_count < 0) { __pal_count = static_cast<int64_t>(__pal_arr.size()) - __pal_offset; }");
+            EmitLine("const auto* __pal_data = __pal_arr.data() + __pal_offset;");
             EmitLine("for (int64_t __pal_i = 0; __pal_i < __pal_count; ++__pal_i) {");
             {
                 IndentGuard inner(*this);
