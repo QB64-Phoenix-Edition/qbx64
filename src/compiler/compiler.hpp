@@ -447,7 +447,6 @@ namespace QBC {
             args.push_back("-ldl");
             args.push_back("-lrt");
             args.push_back("-lxcb");
-            args.push_back("-lpng");
             args.push_back("-lm");
 #elif defined(__APPLE__)
             args.push_back("-framework");

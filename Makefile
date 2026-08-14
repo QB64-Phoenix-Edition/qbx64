@@ -83,6 +83,9 @@ endif
 RTL_DIR := lib/rtl/$(ARCH_DIR)/$(OS_DIR)
 RTL_TARGET := $(RTL_DIR)/libqbx64.a
 RTL_SRCS := $(wildcard lib/src/*.cpp)
+ifeq ($(OS_NAME),Darwin)
+    RTL_SRCS += lib/src/qbx_clipboard_image_osx.mm
+endif
 RTL_OBJS := $(patsubst %.cpp,%.o,$(patsubst %.mm,%.o,$(RTL_SRCS)))
 
 TINYFD_DIR := lib/external/tinyfiledialogs
@@ -102,6 +105,9 @@ $(TINYFD_TARGET): $(TINYFD_OBJ)
 	$(AR) rcs $@ $^
 
 lib/src/qbx_network.o: CXXFLAGS += $(OPENSSL_CFLAGS)
+
+lib/src/%.o: lib/src/%.mm
+	$(CXX) -x objective-c++ $(CXXFLAGS) -c -o $@ $<
 
 lib/src/%.o: lib/src/%.cpp
 	$(CXX) $(CXXFLAGS) -c -o $@ $<

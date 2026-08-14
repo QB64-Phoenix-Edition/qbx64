@@ -1,26 +1,24 @@
 // QBX64 runtime: cross-platform clipboard text and image support.
 //
-// Uses Raylib 6.0 clipboard functions where they exist:
+// Text clipboard and image reads use Raylib 6.0 clipboard functions:
 //   _CLIPBOARD$      -> Get/SetClipboardText
 //   _CLIPBOARDIMAGE  -> GetClipboardImage
 //
-// Raylib does not provide a SetClipboardImage equivalent, so _CLIPBOARDIMAGE
-// (statement) writes the source image to a temporary PNG and invokes a
-// platform-specific helper to place it on the OS clipboard:
-//   Windows : PowerShell + System.Windows.Forms.Clipboard
-//   macOS   : osascript
-//   Linux   : wl-copy (Wayland) or xclip (X11)
+// Raylib does not provide a SetClipboardImage equivalent, so the
+// _CLIPBOARDIMAGE statement calls SetClipboardImageNative() in the
+// platform-specific helper files (qbx_clipboard_image_*.cpp/mm) which
+// were derived from the "clip" clipboard library by David Capello (MIT).
 //
-// If no OS backend is reachable, a process-local image fallback is kept so
+// If no OS backend is reachable, a process-local fallback is kept so
 // set/get pairs in the same program still work.
 
 #include "qbx_system.hpp"
 
+#include "qbx_clipboard_image.hpp"
 #include "qbx_error.hpp"
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_context.hpp"
 #include "qbx_mainloop.hpp"
-#include "qbx_process.hpp"
 #include "qbx_string.hpp"
 
 #include "../external/raylib/include/raylib.h"
@@ -28,11 +26,9 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
-#include <filesystem>
 #include <mutex>
 #include <string>
 #include <utility>
-#include <vector>
 
 namespace QBX {
     namespace System {
@@ -44,10 +40,6 @@ namespace QBX {
             std::mutex g_imageMutex;
             bool g_hasFallbackImage = false;
             Image g_fallbackImage{};
-
-            std::mutex g_tempMutex;
-            std::filesystem::path g_lastTempPath;
-            uint64_t g_tempCounter = 0;
 
             void StoreFallbackImage(Image &img) {
                 std::lock_guard<std::mutex> lock(g_imageMutex);
@@ -103,120 +95,6 @@ namespace QBX {
 
                 SwapRedBlue(copy);
                 return copy;
-            }
-
-            std::filesystem::path MakeTempPngPath() {
-                std::lock_guard<std::mutex> lock(g_tempMutex);
-
-                if (!g_lastTempPath.empty()) {
-                    std::error_code ec;
-                    std::filesystem::remove(g_lastTempPath, ec);
-                }
-
-                std::filesystem::path tempDir = std::filesystem::temp_directory_path();
-                g_lastTempPath = tempDir / ("qbx_clip_" + std::to_string(++g_tempCounter) + ".png");
-                return g_lastTempPath;
-            }
-
-            bool SetClipboardImageOS(const std::filesystem::path &pngPath) {
-#if defined(_WIN32)
-                auto powerShellEscapePath = [](const std::string &path) {
-                    std::string out;
-                    out.reserve(path.size());
-                    for (char c : path) {
-                        if (c == '\'') {
-                            out += "''";
-                        } else {
-                            out += c;
-                        }
-                    }
-                    return out;
-                };
-
-                const std::string psPath = powerShellEscapePath(pngPath.string());
-                const std::string script =
-                    "Add-Type -AssemblyName System.Windows.Forms; "
-                    "Add-Type -AssemblyName System.Drawing; "
-                    "$ms = New-Object IO.MemoryStream ([IO.File]::ReadAllBytes('" +
-                    psPath +
-                    "')); "
-                    "$img = [System.Drawing.Image]::FromStream($ms); "
-                    "[System.Windows.Forms.Clipboard]::SetImage($img); "
-                    "$img.Dispose(); $ms.Dispose()";
-
-                const std::vector<std::string> args = {"powershell.exe", "-Command", script};
-                return Process::Run(args, nullptr, true, true) == 0;
-
-#elif defined(__APPLE__)
-                auto appleScriptEscapePath = [](const std::string &path) {
-                    std::string out;
-                    out.reserve(path.size());
-                    for (char c : path) {
-                        if (c == '\\') {
-                            out += "\\\\";
-                        } else if (c == '"') {
-                            out += "\\\"";
-                        } else {
-                            out += c;
-                        }
-                    }
-                    return out;
-                };
-
-                const std::string asPath = appleScriptEscapePath(pngPath.string());
-                const std::string script =
-                    "set the clipboard to (read (POSIX file \"" + asPath +
-                    "\") as «class PNGf»)";
-
-                const std::vector<std::string> args = {"osascript", "-e", script};
-                return Process::Run(args, nullptr, true, true) == 0;
-
-#elif defined(__linux__)
-                auto shellQuoteSingle = [](const std::string &s) {
-                    std::string out = "'";
-                    for (char c : s) {
-                        if (c == '\'') {
-                            out += "'\"'\"'";
-                        } else {
-                            out += c;
-                        }
-                    }
-                    out += '\'';
-                    return out;
-                };
-
-                auto commandAvailable = [](const char *command) {
-                    std::string check = "command -v ";
-                    check += command;
-                    check += " >/dev/null 2>&1";
-
-                    int32_t exitCode = 1;
-                    if (Process::RunShellCommand(check, true, true, &exitCode) != 0) {
-                        return false;
-                    }
-                    return exitCode == 0;
-                };
-
-                const std::string pathStr = pngPath.string();
-                const char *wayland = std::getenv("WAYLAND_DISPLAY");
-                const char *display = std::getenv("DISPLAY");
-
-                if (wayland && *wayland && commandAvailable("wl-copy")) {
-                    const std::string cmd = "wl-copy --type image/png < " + shellQuoteSingle(pathStr);
-                    return Process::RunShellCommand(cmd, true, false) == 0;
-                }
-
-                if (display && *display && commandAvailable("xclip")) {
-                    const std::vector<std::string> args = {
-                        "xclip", "-selection", "clipboard",
-                        "-t", "image/png", "-i", pathStr, "-quiet"};
-                    return Process::Run(args, nullptr, true, false) == 0;
-                }
-
-                return false;
-#else
-                return false;
-#endif
             }
         } // namespace
 
@@ -296,24 +174,16 @@ namespace QBX {
                 StoreFallbackImage(fallback);
             }
 
-            // Convert to RGBA so the exported PNG has the right color channels.
-            Image rgbaImg = ImageCopy(src);
-            if (rgbaImg.data == nullptr) {
+            // Hand a BGRA copy to the platform-specific helper. It takes
+            // ownership of the Raylib Image and must call UnloadImage().
+            Image bgraCopy = ImageCopy(src);
+            if (bgraCopy.data == nullptr) {
                 return;
             }
-
-            if (rgbaImg.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
-                ImageFormat(&rgbaImg, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+            if (bgraCopy.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
+                ImageFormat(&bgraCopy, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
             }
-            SwapRedBlue(rgbaImg);
-
-            const std::filesystem::path pngPath = MakeTempPngPath();
-            const std::string pngPathStr = pngPath.string();
-            if (ExportImage(rgbaImg, pngPathStr.c_str())) {
-                SetClipboardImageOS(pngPath);
-            }
-
-            UnloadImage(rgbaImg);
+            detail::SetClipboardImageNative(bgraCopy);
         }
 
     } // namespace System

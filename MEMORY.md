@@ -24,10 +24,9 @@ References: `og/qb64pe/internal/help`, QB64-PE MCP, `og/qb64pe/qb64pe -x -w`, `o
 ## Current focus
 
 - Simplified `_CLIPBOARD$` and `_CLIPBOARDIMAGE` to use Raylib 6.0 clipboard functions:
-  - `_CLIPBOARD$` now uses `GetClipboardText`/`SetClipboardText` marshaled to the main thread, with a process-local fallback when no OS backend is available.
+  - `_CLIPBOARD$` now uses `GetClipboardText`/`SetClipboardText` marshaled to the main thread, with a process-local fallback.
   - `_CLIPBOARDIMAGE` (function) now uses Raylib's `GetClipboardImage` with RGBA->BGRA conversion and a process-local fallback.
-  - `_CLIPBOARDIMAGE` (statement) now exports a temporary PNG and invokes a minimal platform helper (PowerShell on Windows, `osascript` on macOS, `wl-copy`/`xclip` on Linux), falling back to the process-local image store when no helper is available.
-  - Removed the `clip` clipboard library from the Makefile build (`lib/src/clip/` sources are no longer compiled).
+  - `_CLIPBOARDIMAGE` (statement) uses native OS clipboard APIs directly (Win32 DIBV5/PNG on Windows, `NSPasteboard`/`NSBitmapImageRep` on macOS, X11 `xcb` with `image/png` on Linux) derived from the `clip` library. The `lib/src/clip/` directory has been deleted.
   - `tests/compile_tests/clipboard/clipboard_test.bas` and `clipboardimage.bas` pass.
 
 - Implemented legacy `GET`/`PUT` graphics statements and the `_CLIP` modifier:
