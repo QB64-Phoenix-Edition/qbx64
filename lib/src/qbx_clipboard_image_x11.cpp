@@ -9,6 +9,7 @@
 #include "qbx_color.hpp"
 
 #include "../external/raylib/include/raylib.h"
+#include "graphics/stb/stb_image.h"
 #include "graphics/stb/stb_image_write.h"
 
 #ifdef __linux__
@@ -121,11 +122,40 @@ namespace QBX {
                         return instance;
                     }
 
+                    // Store UTF-8 text on the clipboard and become the CLIPBOARD
+                    // owner. The text is served as UTF8_STRING, STRING, TEXT, and
+                    // COMPOUND_TEXT targets.
+                    bool SetText(const std::string &text) {
+                        if (m_connection == nullptr || m_window == 0) {
+                            return false;
+                        }
+
+                        std::lock_guard<std::mutex> lock(m_mutex);
+
+                        if (!set_x11_selection_owner()) {
+                            return false;
+                        }
+
+                        auto data = std::make_shared<std::vector<uint8_t>>(text.begin(), text.end());
+                        m_data[get_atom(UTF8_STRING)] = data;
+                        m_data[get_atom(STRING)] = data;
+                        m_data[get_atom(TEXT)] = data;
+                        m_data[get_atom(COMPOUND_TEXT)] = data;
+
+                        xcb_flush(m_connection);
+                        return true;
+                    }
+
                   private:
                     enum CommonAtom {
                         ATOM,
+                        INCR,
                         TARGETS,
                         CLIPBOARD,
+                        UTF8_STRING,
+                        STRING,
+                        TEXT,
+                        COMPOUND_TEXT,
                         MIME_IMAGE_PNG,
                         SAVE_TARGETS,
                         MULTIPLE,
@@ -135,8 +165,13 @@ namespace QBX {
 
                     static constexpr const char *kCommonAtomNames[] = {
                         "ATOM",
+                        "INCR",
                         "TARGETS",
                         "CLIPBOARD",
+                        "UTF8_STRING",
+                        "STRING",
+                        "TEXT",
+                        "COMPOUND_TEXT",
                         "image/png",
                         "SAVE_TARGETS",
                         "MULTIPLE",
@@ -401,6 +436,263 @@ namespace QBX {
                 constexpr const char *X11Clipboard::kCommonAtomNames[];
 
             } // namespace
+
+            namespace {
+
+                xcb_atom_t intern_atom(xcb_connection_t *connection, const char *name) {
+                    if (connection == nullptr || name == nullptr) {
+                        return XCB_ATOM_NONE;
+                    }
+                    xcb_intern_atom_cookie_t cookie =
+                        xcb_intern_atom(connection, 0, static_cast<uint16_t>(std::strlen(name)), name);
+                    xcb_intern_atom_reply_t *reply = xcb_intern_atom_reply(connection, cookie, nullptr);
+                    if (reply == nullptr) {
+                        return XCB_ATOM_NONE;
+                    }
+                    xcb_atom_t atom = reply->atom;
+                    std::free(reply);
+                    return atom;
+                }
+
+                xcb_window_t create_event_window(xcb_connection_t *connection) {
+                    if (connection == nullptr) {
+                        return 0;
+                    }
+                    const xcb_setup_t *setup = xcb_get_setup(connection);
+                    if (setup == nullptr) {
+                        return 0;
+                    }
+                    xcb_screen_t *screen = xcb_setup_roots_iterator(setup).data;
+                    if (screen == nullptr) {
+                        return 0;
+                    }
+
+                    uint32_t eventMask = XCB_EVENT_MASK_PROPERTY_CHANGE | XCB_EVENT_MASK_STRUCTURE_NOTIFY;
+                    xcb_window_t window = xcb_generate_id(connection);
+                    xcb_create_window(connection,
+                                      0,
+                                      window,
+                                      screen->root,
+                                      0, 0, 1, 1, 0,
+                                      XCB_WINDOW_CLASS_INPUT_OUTPUT,
+                                      screen->root_visual,
+                                      XCB_CW_EVENT_MASK,
+                                      &eventMask);
+                    xcb_flush(connection);
+                    return window;
+                }
+
+                xcb_get_property_reply_t *get_and_delete_property(
+                    xcb_connection_t *connection,
+                    xcb_window_t window,
+                    xcb_atom_t property,
+                    xcb_atom_t type) {
+                    xcb_get_property_cookie_t cookie =
+                        xcb_get_property(connection, 1, window, property, type, 0, 0x1fffffff);
+                    xcb_generic_error_t *err = nullptr;
+                    xcb_get_property_reply_t *reply = xcb_get_property_reply(connection, cookie, &err);
+                    if (err) {
+                        std::free(err);
+                    }
+                    return reply;
+                }
+
+                // Read a selection target from the CLIPBOARD owner. Handles both
+                // non-INCR and INCR transfers. Returns the raw bytes on success.
+                std::vector<uint8_t> request_selection_data(
+                    xcb_connection_t *connection,
+                    xcb_window_t window,
+                    xcb_atom_t clipboardAtom,
+                    xcb_atom_t targetAtom,
+                    xcb_atom_t propertyAtom,
+                    xcb_atom_t incrAtom) {
+                    xcb_convert_selection(connection,
+                                          window,
+                                          clipboardAtom,
+                                          targetAtom,
+                                          propertyAtom,
+                                          XCB_CURRENT_TIME);
+                    xcb_flush(connection);
+
+                    bool inIncr = false;
+                    std::vector<uint8_t> result;
+
+                    while (true) {
+                        xcb_generic_event_t *event = xcb_wait_for_event(connection);
+                        if (event == nullptr) {
+                            break;
+                        }
+
+                        int type = event->response_type & ~0x80;
+                        bool done = false;
+
+                        if (type == XCB_SELECTION_NOTIFY) {
+                            auto *notify = reinterpret_cast<xcb_selection_notify_event_t *>(event);
+                            if (notify->selection == clipboardAtom && notify->target == targetAtom) {
+                                if (notify->property == XCB_ATOM_NONE) {
+                                    // Owner does not support this target.
+                                    done = true;
+                                } else {
+                                    xcb_get_property_reply_t *reply =
+                                        get_and_delete_property(connection, window, notify->property, XCB_ATOM_ANY);
+                                    if (reply != nullptr) {
+                                        xcb_atom_t replyType = reply->type;
+                                        int replyFormat = reply->format;
+                                        int replyLen = xcb_get_property_value_length(reply);
+
+                                        if (replyType == incrAtom && replyFormat == 32 && replyLen >= 4) {
+                                            // INCR transfer: total size is in first 4 bytes.
+                                            inIncr = true;
+                                            result.clear();
+                                        } else if (replyLen > 0) {
+                                            const uint8_t *bytes = static_cast<const uint8_t *>(xcb_get_property_value(reply));
+                                            result.insert(result.end(), bytes, bytes + replyLen);
+                                            done = true;
+                                        } else {
+                                            done = true;
+                                        }
+                                        std::free(reply);
+                                    } else {
+                                        done = true;
+                                    }
+                                }
+                            }
+                        } else if (type == XCB_PROPERTY_NOTIFY && inIncr) {
+                            auto *prop = reinterpret_cast<xcb_property_notify_event_t *>(event);
+                            if (prop->atom == propertyAtom && prop->state == XCB_PROPERTY_NEW_VALUE) {
+                                xcb_get_property_reply_t *reply =
+                                    get_and_delete_property(connection, window, propertyAtom, XCB_ATOM_ANY);
+                                if (reply != nullptr) {
+                                    int replyLen = xcb_get_property_value_length(reply);
+                                    if (replyLen > 0) {
+                                        const uint8_t *bytes = static_cast<const uint8_t *>(xcb_get_property_value(reply));
+                                        result.insert(result.end(), bytes, bytes + replyLen);
+                                    } else {
+                                        done = true;
+                                    }
+                                    std::free(reply);
+                                } else {
+                                    done = true;
+                                }
+                            }
+                        } else if (type == XCB_DESTROY_NOTIFY) {
+                            done = true;
+                        }
+
+                        std::free(event);
+                        if (done) {
+                            break;
+                        }
+                    }
+
+                    return result;
+                }
+
+            } // namespace
+
+            std::string GetClipboardTextNative() {
+                xcb_connection_t *connection = xcb_connect(nullptr, nullptr);
+                if (connection == nullptr || xcb_connection_has_error(connection)) {
+                    if (connection) {
+                        xcb_disconnect(connection);
+                    }
+                    return {};
+                }
+
+                xcb_window_t window = create_event_window(connection);
+                if (window == 0) {
+                    xcb_disconnect(connection);
+                    return {};
+                }
+
+                const xcb_atom_t clipboardAtom = intern_atom(connection, "CLIPBOARD");
+                const xcb_atom_t propertyAtom = intern_atom(connection, "_QBX_CLIPBOARD_DATA");
+                const xcb_atom_t incrAtom = intern_atom(connection, "INCR");
+
+                if (clipboardAtom == XCB_ATOM_NONE || propertyAtom == XCB_ATOM_NONE) {
+                    xcb_destroy_window(connection, window);
+                    xcb_disconnect(connection);
+                    return {};
+                }
+
+                const char *targets[] = {"UTF8_STRING", "STRING", "TEXT"};
+                std::string text;
+
+                for (const char *targetName : targets) {
+                    const xcb_atom_t targetAtom = intern_atom(connection, targetName);
+                    if (targetAtom == XCB_ATOM_NONE) {
+                        continue;
+                    }
+
+                    std::vector<uint8_t> data = request_selection_data(
+                        connection, window, clipboardAtom, targetAtom, propertyAtom, incrAtom);
+                    if (!data.empty()) {
+                        text.assign(reinterpret_cast<const char *>(data.data()), data.size());
+                        break;
+                    }
+                }
+
+                xcb_destroy_window(connection, window);
+                xcb_disconnect(connection);
+                return text;
+            }
+
+            bool SetClipboardTextNative(const std::string &text) {
+                return X11Clipboard::Instance().SetText(text);
+            }
+
+            Image GetClipboardImageNative() {
+                xcb_connection_t *connection = xcb_connect(nullptr, nullptr);
+                if (connection == nullptr || xcb_connection_has_error(connection)) {
+                    if (connection) {
+                        xcb_disconnect(connection);
+                    }
+                    return Image{};
+                }
+
+                xcb_window_t window = create_event_window(connection);
+                if (window == 0) {
+                    xcb_disconnect(connection);
+                    return Image{};
+                }
+
+                const xcb_atom_t clipboardAtom = intern_atom(connection, "CLIPBOARD");
+                const xcb_atom_t propertyAtom = intern_atom(connection, "_QBX_CLIPBOARD_IMAGE");
+                const xcb_atom_t incrAtom = intern_atom(connection, "INCR");
+                const xcb_atom_t pngAtom = intern_atom(connection, "image/png");
+
+                if (clipboardAtom == XCB_ATOM_NONE || propertyAtom == XCB_ATOM_NONE || pngAtom == XCB_ATOM_NONE) {
+                    xcb_destroy_window(connection, window);
+                    xcb_disconnect(connection);
+                    return Image{};
+                }
+
+                std::vector<uint8_t> pngData = request_selection_data(
+                    connection, window, clipboardAtom, pngAtom, propertyAtom, incrAtom);
+
+                xcb_destroy_window(connection, window);
+                xcb_disconnect(connection);
+
+                if (pngData.empty()) {
+                    return Image{};
+                }
+
+                int width = 0;
+                int height = 0;
+                unsigned char *pixels = stbi_load_from_memory(
+                    pngData.data(), static_cast<int>(pngData.size()), &width, &height, nullptr, 4);
+                if (pixels == nullptr) {
+                    return Image{};
+                }
+
+                Image img{};
+                img.data = pixels;
+                img.width = width;
+                img.height = height;
+                img.mipmaps = 1;
+                img.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+                return img;
+            }
 
             bool SetClipboardImageNative(Image image) {
                 if (image.data == nullptr || image.width <= 0 || image.height <= 0) {

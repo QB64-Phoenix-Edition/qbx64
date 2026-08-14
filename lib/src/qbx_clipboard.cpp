@@ -1,12 +1,8 @@
 // QBX64 runtime: cross-platform clipboard text and image support.
 //
-// Text clipboard reads/writes still use Raylib 6.0 helpers pending a native OS
-// clipboard text port; image reads use Raylib's GetClipboardImage() and are
-// converted to QBX's BGRA 32-bit layout. The _CLIPBOARDIMAGE statement uses
-// native OS clipboard APIs in the platform-specific helper files.
-//
-// If no OS backend is reachable, a process-local fallback is kept so
-// set/get pairs in the same program still work.
+// OS clipboard access uses the platform-specific helpers declared in
+// qbx_clipboard_image.hpp. If no OS backend is reachable, a process-local
+// fallback is kept so set/get pairs in the same program still work.
 
 #include "qbx_system.hpp"
 
@@ -17,8 +13,6 @@
 #include "qbx_graphics_context.hpp"
 #include "qbx_mainloop.hpp"
 #include "qbx_string.hpp"
-
-#include "../external/raylib/include/raylib.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -88,8 +82,8 @@ namespace QBX {
                 return GraphicsContext::Instance().NewImageFromRaylib(copy, 32);
             }
 
-            // Raylib returns RGBA in R8G8B8A8 images. QBX stores little-endian
-            // 0xAARRGGBB (BGRA bytes), so swap red and blue.
+            // The OS clipboard returns RGBA in R8G8B8A8 images. QBX stores
+            // little-endian 0xAARRGGBB (BGRA bytes), so swap red and blue.
             Image ConvertClipboardImageToQBX(Image source) {
                 if (source.data == nullptr || source.width <= 0 || source.height <= 0) {
                     return Image{};
@@ -109,18 +103,14 @@ namespace QBX {
 
         DString Clipboard() {
             if (Graphics::IsActive()) {
-                DString value = MainLoop::RunOnMainThread([]() -> DString {
-                    const char *text = GetClipboardText();
-                    if (text != nullptr) {
-                        return DString(text);
-                    }
-                    return DString{};
+                std::string value = MainLoop::RunOnMainThread([]() -> std::string {
+                    return detail::GetClipboardTextNative();
                 });
 
-                if (value.Length() > 0) {
+                if (!value.empty()) {
                     std::lock_guard<std::mutex> lock(g_clipboardMutex);
-                    g_fallbackClipboard = std::string(value.Data(), static_cast<size_t>(value.Length()));
-                    return value;
+                    g_fallbackClipboard = value;
+                    return DString(value);
                 }
             }
 
@@ -137,7 +127,7 @@ namespace QBX {
 
             if (Graphics::IsActive()) {
                 MainLoop::RunOnMainThread([value]() {
-                    SetClipboardText(value.c_str());
+                    detail::SetClipboardTextNative(value);
                 });
             }
         }
@@ -145,7 +135,7 @@ namespace QBX {
         int64_t ClipboardImage() {
             if (Graphics::IsActive()) {
                 Image img = MainLoop::RunOnMainThread([]() -> Image {
-                    return ::GetClipboardImage();
+                    return detail::GetClipboardImageNative();
                 });
 
                 Image qbxImg = ConvertClipboardImageToQBX(img);
@@ -162,31 +152,32 @@ namespace QBX {
         }
 
         void SetClipboardImage(int64_t handle) {
-            GraphicsContext &ctx = GraphicsContext::Instance();
-            if (!ctx.IsImageHandleValid(handle) || ctx.IsConsoleImage(handle)) {
-                Error::Raise(Error::Code::IllegalFunctionCall);
-                return;
-            }
-
-            Image &src = ctx.GetImage(handle);
-            if (src.data == nullptr || src.width <= 0 || src.height <= 0) {
+            if (!GraphicsContext::Instance().IsImageHandleValid(handle)) {
                 Error::Raise(Error::Code::InvalidHandle);
                 return;
             }
 
-            // Keep a fallback copy in QBX's native BGRA layout.
-            Image fallback = CloneImage(src);
-            if (fallback.data != nullptr) {
-                StoreFallbackImage(fallback);
+            Image img = GraphicsContext::Instance().GetImage(handle);
+            if (img.data == nullptr || img.width <= 0 || img.height <= 0 ||
+                img.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
+                return;
             }
 
-            // Hand a BGRA copy to the platform-specific helper. It takes
-            // ownership of the Image data and must free it before returning.
-            Image bgraCopy = CloneImage(src);
+            Image bgraCopy = CloneImage(img);
             if (bgraCopy.data == nullptr) {
                 return;
             }
-            detail::SetClipboardImageNative(bgraCopy);
+
+            if (Graphics::IsActive()) {
+                // The platform helper expects RGBA for encoding; QBX images are BGRA.
+                ImageSwapRedBlue(bgraCopy);
+                MainLoop::RunOnMainThread([bgraCopy]() mutable {
+                    detail::SetClipboardImageNative(bgraCopy);
+                });
+            } else {
+                // No OS backend available; keep a process-local fallback (BGRA).
+                StoreFallbackImage(bgraCopy);
+            }
         }
 
     } // namespace System

@@ -4,6 +4,7 @@
 #include "qbx_clipboard_image.hpp"
 
 #include "../external/raylib/include/raylib.h"
+#include "graphics/stb/stb_image.h"
 
 #ifdef __APPLE__
 
@@ -11,11 +12,77 @@
 
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
+#include <string>
 #include <vector>
 
 namespace QBX {
     namespace System {
         namespace detail {
+
+            std::string GetClipboardTextNative() {
+                @autoreleasepool {
+                    NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];
+                    NSString *text = [pasteboard stringForType:NSPasteboardTypeString];
+                    if (text != nil) {
+                        const char *utf8 = [text UTF8String];
+                        if (utf8 != nullptr) {
+                            return std::string(utf8);
+                        }
+                    }
+                }
+                return {};
+            }
+
+            bool SetClipboardTextNative(const std::string &text) {
+                @autoreleasepool {
+                    NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];
+                    NSString *nsString = [NSString stringWithUTF8String:text.c_str()];
+                    if ([pasteboard clearContents] &&
+                        [pasteboard setString:nsString forType:NSPasteboardTypeString]) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            Image GetClipboardImageNative() {
+                @autoreleasepool {
+                    NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];
+
+                    NSArray *types = @[
+                        NSPasteboardTypePNG,
+                        @"public.png",
+                        NSPasteboardTypeJPEG,
+                        @"public.jpeg"
+                    ];
+
+                    NSData *data = [pasteboard dataForType:[pasteboard availableTypeFromArray:types]];
+                    if (data == nil || data.length == 0) {
+                        return Image{};
+                    }
+
+                    std::vector<uint8_t> buffer;
+                    buffer.resize(data.length);
+                    std::memcpy(buffer.data(), data.bytes, data.length);
+
+                    int width = 0;
+                    int height = 0;
+                    unsigned char *pixels = stbi_load_from_memory(
+                        buffer.data(), static_cast<int>(buffer.size()), &width, &height, nullptr, 4);
+                    if (pixels == nullptr) {
+                        return Image{};
+                    }
+
+                    Image img{};
+                    img.data = pixels;
+                    img.width = width;
+                    img.height = height;
+                    img.mipmaps = 1;
+                    img.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+                    return img;
+                }
+            }
 
             bool SetClipboardImageNative(Image image) {
                 if (image.data == nullptr || image.width <= 0 || image.height <= 0) {

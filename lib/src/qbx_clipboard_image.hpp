@@ -2,18 +2,31 @@
 
 #include "../external/raylib/include/raylib.h"
 
+#include <string>
+
 namespace QBX {
     namespace System {
         namespace detail {
-            // Platform-specific image-to-clipboard helper.
+            // Platform-specific clipboard helpers.
             //
-            // Takes ownership of the given Raylib Image and attempts to place it
-            // on the OS clipboard. The image is expected to be 32-bit BGRA in a
-            // PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 layout (which is how QBX stores
-            // its images). Each platform implementation may reformat the data as
-            // needed and must free the pixel buffer (with std::free) before
-            // returning, regardless of success or failure.
+            // SetClipboardImageNative takes ownership of the given 32-bit BGRA
+            // Raylib-style Image and attempts to place it on the OS clipboard.
+            // It must free the pixel buffer (with std::free) before returning,
+            // regardless of success or failure.
             bool SetClipboardImageNative(Image image);
+
+            // GetClipboardImageNative returns a 32-bit BGRA Raylib-style Image
+            // from the OS clipboard. The caller is responsible for freeing the
+            // pixel buffer with std::free/QBX::FreeImageData.
+            Image GetClipboardImageNative();
+
+            // GetClipboardTextNative returns the current OS clipboard text as a
+            // UTF-8 string, or an empty string if no text is available.
+            std::string GetClipboardTextNative();
+
+            // SetClipboardTextNative places the given UTF-8 string on the OS
+            // clipboard. Returns true on success.
+            bool SetClipboardTextNative(const std::string &text);
         } // namespace detail
     } // namespace System
 } // namespace QBX

@@ -5,6 +5,7 @@
 #include "qbx_color.hpp"
 
 #include "../external/raylib/include/raylib.h"
+#include "graphics/stb/stb_image.h"
 #include "graphics/stb/stb_image_write.h"
 
 #ifdef _WIN32
@@ -224,6 +225,125 @@ namespace QBX {
                 }
 
             } // namespace
+
+            std::string GetClipboardTextNative() {
+                if (!OpenClipboard(nullptr)) {
+                    return {};
+                }
+
+                std::string result;
+                if (IsClipboardFormatAvailable(CF_UNICODETEXT)) {
+                    HGLOBAL hglobal = GetClipboardData(CF_UNICODETEXT);
+                    if (hglobal != nullptr) {
+                        const wchar_t *text = static_cast<const wchar_t *>(GlobalLock(hglobal));
+                        if (text != nullptr) {
+                            const int size = WideCharToMultiByte(CP_UTF8, 0, text, -1, nullptr, 0, nullptr, nullptr);
+                            if (size > 0) {
+                                result.resize(static_cast<std::size_t>(size) - 1);
+                                WideCharToMultiByte(CP_UTF8, 0, text, -1, result.data(), size, nullptr, nullptr);
+                            }
+                            GlobalUnlock(hglobal);
+                        }
+                    }
+                } else if (IsClipboardFormatAvailable(CF_TEXT)) {
+                    HGLOBAL hglobal = GetClipboardData(CF_TEXT);
+                    if (hglobal != nullptr) {
+                        const char *text = static_cast<const char *>(GlobalLock(hglobal));
+                        if (text != nullptr) {
+                            const int size = MultiByteToWideChar(CP_ACP, 0, text, -1, nullptr, 0);
+                            if (size > 0) {
+                                std::wstring wide;
+                                wide.resize(static_cast<std::size_t>(size) - 1);
+                                MultiByteToWideChar(CP_ACP, 0, text, -1, wide.data(), size);
+                                const int utf8Size = WideCharToMultiByte(CP_UTF8, 0, wide.c_str(), -1, nullptr, 0, nullptr, nullptr);
+                                if (utf8Size > 0) {
+                                    result.resize(static_cast<std::size_t>(utf8Size) - 1);
+                                    WideCharToMultiByte(CP_UTF8, 0, wide.c_str(), -1, result.data(), utf8Size, nullptr, nullptr);
+                                }
+                            }
+                            GlobalUnlock(hglobal);
+                        }
+                    }
+                }
+
+                CloseClipboard();
+                return result;
+            }
+
+            bool SetClipboardTextNative(const std::string &text) {
+                if (!OpenClipboard(nullptr)) {
+                    return false;
+                }
+
+                bool result = false;
+                if (EmptyClipboard()) {
+                    const int size = MultiByteToWideChar(CP_UTF8, 0, text.c_str(), static_cast<int>(text.size()), nullptr, 0);
+                    if (size >= 0) {
+                        const std::size_t allocBytes = (static_cast<std::size_t>(size) + 1) * sizeof(wchar_t);
+                        HGLOBAL hglobal = GlobalAlloc(GHND | GMEM_SHARE, allocBytes);
+                        if (hglobal != nullptr) {
+                            wchar_t *buffer = static_cast<wchar_t *>(GlobalLock(hglobal));
+                            if (buffer != nullptr) {
+                                MultiByteToWideChar(CP_UTF8, 0, text.c_str(), static_cast<int>(text.size()), buffer, size);
+                                buffer[size] = L'\0';
+                                GlobalUnlock(hglobal);
+                                if (SetClipboardData(CF_UNICODETEXT, hglobal) != nullptr) {
+                                    result = true;
+                                } else {
+                                    GlobalFree(hglobal);
+                                }
+                            } else {
+                                GlobalFree(hglobal);
+                            }
+                        }
+                    }
+                }
+
+                CloseClipboard();
+                return result;
+            }
+
+            Image GetClipboardImageNative() {
+                if (!OpenClipboard(nullptr)) {
+                    return Image{};
+                }
+
+                std::vector<uint8_t> pngData;
+                UINT pngFormat = RegisterClipboardFormatA("PNG");
+                if (pngFormat != 0 && IsClipboardFormatAvailable(pngFormat)) {
+                    HGLOBAL hglobal = GetClipboardData(pngFormat);
+                    if (hglobal != nullptr) {
+                        const uint8_t *data = static_cast<const uint8_t *>(GlobalLock(hglobal));
+                        if (data != nullptr) {
+                            SIZE_T size = GlobalSize(hglobal);
+                            pngData.assign(data, data + size);
+                            GlobalUnlock(hglobal);
+                        }
+                    }
+                }
+
+                CloseClipboard();
+
+                if (pngData.empty()) {
+                    return Image{};
+                }
+
+                int width = 0;
+                int height = 0;
+                unsigned char *pixels = stbi_load_from_memory(
+                    pngData.data(), static_cast<int>(pngData.size()), &width, &height, nullptr, 4);
+                if (pixels == nullptr) {
+                    return Image{};
+                }
+
+                Image img{};
+                img.data = pixels;
+                img.width = width;
+                img.height = height;
+                img.mipmaps = 1;
+                img.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+                return img;
+            }
 
             bool SetClipboardImageNative(Image image) {
                 if (image.data == nullptr || image.width <= 0 || image.height <= 0) {
