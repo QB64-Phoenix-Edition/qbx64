@@ -87,6 +87,8 @@ All replacement code may be copied from the repository, including `og/qb64pe/int
 - [x] Replaced `ImageCopy`/`ImageFormat`/`UnloadImage`/`IsImageValid` in `qbx_clipboard.cpp` with `CloneImage`/`FreeImageData` helpers using `std::malloc`/`std::memcpy`/`std::free`.
 - [x] Vendored and integrated `nanosvg` (`lib/src/graphics/nanosvg/`) and `tiny_webp` (`lib/src/graphics/tiny_webp/`) single-file decoders into `qbx_loadimage.cpp`, fixing the `image/svg_test` and `image/webp_test` regressions.
 - [x] Replaced `GenImageColor`/`ImageFormat`/`ImageClearBackground`/`UnloadImage`/`RL_CALLOC` in `qbx_graphics_context.cpp`, `qbx_textmode.cpp`, `qbx_clipboard_image_win.cpp`, and `qbx_clipboard_image_osx.mm` with `QBX::CreateImage`/`QBX::FreeImageData` helpers (using `std::calloc`/`std::free`) and `std::fill`/`std::memset`.
+- [x] Replaced Raylib `GetClipboardText`/`SetClipboardText`/`GetClipboardImage` in `qbx_clipboard.cpp` with native OS implementations in the platform clipboard helpers.
+- [x] Replaced Raylib `ImageDrawPixel`/`ColorAlphaBlend` in `qbx_graphics_internal.hpp` and `qbx_putimage.cpp` with `QBX::AlphaBlend`, matching Raylib's integer alpha-blend formula.
 - [x] Verified `make runtime`, `make compiler`, and the full `image`, `clipboard`, `basic`, `colors`, `blend`, and `graphics/getput` compile-test categories now pass.
 
 ### Remaining known regressions (not addressed this session)
@@ -98,7 +100,6 @@ All replacement code may be copied from the repository, including `og/qb64pe/int
 ### Next steps
 
 - [ ] Define `QBX::Image`, `QBX::Color`, `QBX::Font`, `QBX::Texture`, etc. and decouple CPU rasterizers from Raylib types (`qbx_color.hpp`, `qbx_graphics_internal.hpp`, per-method graphics files).
-- [ ] Replace remaining Raylib clipboard text APIs (`GetClipboardText`/`SetClipboardText`/`GetClipboardImage`) with native OS equivalents.
 - [ ] Remove `SetTraceLogLevel`/`TraceLog` usage from `qbx.cpp` once windowing is native.
 - [ ] Implement native OS window/input and legacy OpenGL presentation, replacing `InitWindow`/`BeginDrawing`/`EndDrawing`/Raylib input polling.
 - [ ] Compile the `stb_image`/`stb_image_write` implementations into `libqbx64.a` with unique symbols once `lib/external/raylib` is no longer linked; the headers are already vendored.
