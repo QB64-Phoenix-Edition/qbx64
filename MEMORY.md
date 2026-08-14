@@ -89,7 +89,8 @@ All replacement code may be copied from the repository, including `og/qb64pe/int
 - [x] Replaced `GenImageColor`/`ImageFormat`/`ImageClearBackground`/`UnloadImage`/`RL_CALLOC` in `qbx_graphics_context.cpp`, `qbx_textmode.cpp`, `qbx_clipboard_image_win.cpp`, and `qbx_clipboard_image_osx.mm` with `QBX::CreateImage`/`QBX::FreeImageData` helpers (using `std::calloc`/`std::free`) and `std::fill`/`std::memset`.
 - [x] Replaced Raylib `GetClipboardText`/`SetClipboardText`/`GetClipboardImage` in `qbx_clipboard.cpp` with native OS implementations in the platform clipboard helpers.
 - [x] Replaced Raylib `ImageDrawPixel`/`ColorAlphaBlend` in `qbx_graphics_internal.hpp` and `qbx_putimage.cpp` with `QBX::AlphaBlend`, matching Raylib's integer alpha-blend formula.
-- [x] Verified `make runtime`, `make compiler`, and the full `image`, `clipboard`, `basic`, `colors`, `blend`, and `graphics/getput` compile-test categories now pass.
+- [x] Added `QBX::Color` and `QBX::Image` types to `qbx_color.hpp` and decoupled the CPU rasterizers (`qbx_graphics_context.cpp`, per-method graphics files, clipboard, loadimage, image loaders) from Raylib `Color`/`Image` types. GPU upload/draw boundaries now convert with `ToRaylibImage`/`ColorToRaylib` helpers.
+- [x] Verified `make runtime`, `make compiler`, and the full `image`, `clipboard`, `basic`, `colors`, `blend`, and `graphics` compile-test categories now pass.
 
 ### Remaining known regressions (not addressed this session)
 
