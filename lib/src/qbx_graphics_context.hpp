@@ -218,6 +218,7 @@ namespace QBX {
 
         void LoadBuiltinFonts();
         void UnloadBuiltinFonts();
+        void InitializeHardwareLayers();
         const ::Font &GetFont(int64_t fontHeight) const;
         Color GetTextColor(uint32_t attr, const ImageState &state) const;
         ::Font CreateFontFromData(int32_t charHeight, const unsigned char *data);

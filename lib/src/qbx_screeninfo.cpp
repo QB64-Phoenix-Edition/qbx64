@@ -2,8 +2,7 @@
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_context.hpp"
 #include "qbx_mainloop.hpp"
-
-#include "../external/raylib/include/raylib.h"
+#include "window/qbx_window.hpp"
 
 #include <cstdint>
 
@@ -20,7 +19,7 @@ namespace QBX {
             Error::Raise(Error::Code::IllegalFunctionCall);
             return 0;
         }
-        return static_cast<int64_t>(GetWindowPosition().x);
+        return static_cast<int64_t>(Window::Position().x);
     }
 
     int64_t Graphics::ScreenY() {
@@ -29,7 +28,7 @@ namespace QBX {
             Error::Raise(Error::Code::IllegalFunctionCall);
             return 0;
         }
-        return static_cast<int64_t>(GetWindowPosition().y);
+        return static_cast<int64_t>(Window::Position().y);
     }
 
     int64_t Graphics::WindowHandle() {
@@ -37,7 +36,7 @@ namespace QBX {
         if (!Graphics::IsActive()) {
             return 0;
         }
-        void *handle = GetWindowHandle();
+        void *handle = Window::GetHandle();
         if (handle == nullptr) {
             return 0;
         }
@@ -47,7 +46,7 @@ namespace QBX {
     int64_t Graphics::DesktopWidth() {
         EnsureInit();
         if (Graphics::IsActive()) {
-            int64_t width = static_cast<int64_t>(GetMonitorWidth(0));
+            int64_t width = static_cast<int64_t>(Window::GetMonitorWidth());
             if (width > 0) {
                 return width;
             }
@@ -58,7 +57,7 @@ namespace QBX {
     int64_t Graphics::DesktopHeight() {
         EnsureInit();
         if (Graphics::IsActive()) {
-            int64_t height = static_cast<int64_t>(GetMonitorHeight(0));
+            int64_t height = static_cast<int64_t>(Window::GetMonitorHeight());
             if (height > 0) {
                 return height;
             }
@@ -70,7 +69,7 @@ namespace QBX {
         if (!Graphics::IsActive()) {
             return QBFalse;
         }
-        return ToQBBool(IsWindowFocused());
+        return ToQBBool(Window::IsFocused());
     }
 
     QBBool Graphics::ScreenIcon() {
@@ -78,7 +77,7 @@ namespace QBX {
         if (!Graphics::IsActive()) {
             return QBFalse;
         }
-        return ToQBBool(IsWindowMinimized());
+        return ToQBBool(Window::IsMinimized());
     }
 
     DString Graphics::Title() {
@@ -87,14 +86,6 @@ namespace QBX {
 
     void Graphics::SetTitle(const DString &title) {
         GraphicsContext::Instance().SetTitle(title.Data());
-        if (!Graphics::IsActive()) {
-            return;
-        }
-        if (MainLoop::IsMainThread()) {
-            SetWindowTitle(GraphicsContext::Instance().GetTitle().c_str());
-        } else {
-            MainLoop::RunOnMainThread([title = GraphicsContext::Instance().GetTitle()]() { SetWindowTitle(title.c_str()); });
-        }
     }
 
     void Graphics::MouseHide() {
@@ -102,9 +93,9 @@ namespace QBX {
             return;
         }
         if (MainLoop::IsMainThread()) {
-            HideCursor();
+            Window::HideCursor();
         } else {
-            MainLoop::RunOnMainThread([]() { HideCursor(); });
+            MainLoop::RunOnMainThread([]() { Window::HideCursor(); });
         }
     }
 
@@ -113,9 +104,9 @@ namespace QBX {
             return;
         }
         if (MainLoop::IsMainThread()) {
-            ShowCursor();
+            Window::ShowCursor();
         } else {
-            MainLoop::RunOnMainThread([]() { ShowCursor(); });
+            MainLoop::RunOnMainThread([]() { Window::ShowCursor(); });
         }
     }
 

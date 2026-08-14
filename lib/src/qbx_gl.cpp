@@ -1,5 +1,6 @@
 #include "qbx_gl.hpp"
 #include "qbx_error.hpp"
+#include "graphics/qbx_renderer.hpp"
 
 #include "../external/raylib/include/raylib.h"
 #include "../external/raylib/include/raymath.h"
@@ -176,7 +177,7 @@ namespace QBX {
                     continue;
                 }
                 if (it->second.id != 0) {
-                    UnloadTexture(it->second);
+                    Renderer::UnloadTexture(it->second.id);
                     if (g_boundTexture == name) {
                         SetBoundTexture(0);
                     }
@@ -391,15 +392,13 @@ namespace QBX {
                 std::memcpy(data, src, dstSize);
             }
             if (it->second.id != 0) {
-                UnloadTexture(it->second);
+                Renderer::UnloadTexture(it->second.id);
             }
-            Image img{};
-            img.data = data;
-            img.width = width;
-            img.height = height;
-            img.mipmaps = 1;
-            img.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
-            it->second = LoadTextureFromImage(img);
+            it->second.id = Renderer::LoadTextureFromData(width, height, data, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+            it->second.width = width;
+            it->second.height = height;
+            it->second.mipmaps = 1;
+            it->second.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
             std::free(data);
             if (it->second.id != 0) {
                 rlSetTexture(it->second.id);

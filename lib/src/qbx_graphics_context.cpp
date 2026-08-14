@@ -4,6 +4,8 @@
 #include "qbx_gl.hpp"
 #include "qbx_graphics_internal.hpp"
 #include "qbx_mainloop.hpp"
+#include "window/qbx_window.hpp"
+#include "graphics/qbx_renderer.hpp"
 
 #include "fonts/vga8x16.hh"
 #include "fonts/vga8x8.hh"
@@ -16,6 +18,17 @@
 namespace QBX {
 
     namespace {
+
+        RenderTexture2D ToRenderTexture2D(const Renderer::RenderTexture &rt) {
+            RenderTexture2D out{};
+            out.id = rt.id;
+            out.texture.id = rt.texture;
+            out.texture.width = rt.width;
+            out.texture.height = rt.height;
+            out.texture.mipmaps = 1;
+            out.texture.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+            return out;
+        }
 
         bool GetModeDimensions(int32_t mode, int64_t &w, int64_t &h) {
             switch (mode) {
@@ -184,7 +197,11 @@ namespace QBX {
         font.baseSize = charHeight;
         font.glyphCount = 256;
         font.glyphPadding = 0;
-        font.texture = LoadTextureFromImage(ToRaylibImage(atlas));
+        font.texture.id = Renderer::LoadTextureFromImage(ToRaylibImage(atlas));
+        font.texture.width = atlas.width;
+        font.texture.height = atlas.height;
+        font.texture.mipmaps = 1;
+        font.texture.format = atlas.format;
         FreeImageData(atlas);
 
         font.glyphs = static_cast<GlyphInfo *>(std::malloc(sizeof(GlyphInfo) * 256));
@@ -220,10 +237,24 @@ namespace QBX {
         }
     }
 
+    void GraphicsContext::InitializeHardwareLayers() {
+        if (m_hardwareLayerHandle != 0) {
+            return;
+        }
+        m_hardwareLayerHandle = ImageHandleFromIndex(AcquireImageSlot());
+        m_hardware1LayerHandle = ImageHandleFromIndex(AcquireImageSlot());
+        const std::size_t hwIndex = ImageHandleToIndex(m_hardwareLayerHandle);
+        const std::size_t hw1Index = ImageHandleToIndex(m_hardware1LayerHandle);
+        m_imageModes[hwIndex] = 33;
+        m_imageStates[hwIndex].mode = 33;
+        m_imageModes[hw1Index] = 33;
+        m_imageStates[hw1Index].mode = 33;
+    }
+
     void GraphicsContext::UnloadBuiltinFonts() {
         if (m_font8.loaded) {
             if (m_font8.font.texture.id != 0) {
-                UnloadTexture(m_font8.font.texture);
+                Renderer::UnloadTexture(m_font8.font.texture.id);
             }
             std::free(m_font8.font.glyphs);
             std::free(m_font8.font.recs);
@@ -234,7 +265,7 @@ namespace QBX {
         }
         if (m_font16.loaded) {
             if (m_font16.font.texture.id != 0) {
-                UnloadTexture(m_font16.font.texture);
+                Renderer::UnloadTexture(m_font16.font.texture.id);
             }
             std::free(m_font16.font.glyphs);
             std::free(m_font16.font.recs);
@@ -273,27 +304,13 @@ namespace QBX {
         if (MainLoop::IsMainThread()) {
             EnsureDefaultScreenPage();
 
-            unsigned int flags = FLAG_WINDOW_RESIZABLE;
-            if (m_initiallyHidden) {
-                flags |= FLAG_WINDOW_HIDDEN;
+            if (!Window::Initialize(640, 480, m_title.empty() ? "QBX64" : m_title.c_str(), m_initiallyHidden, m_resizable)) {
+                Error::Raise();
+                return;
             }
-            SetConfigFlags(flags);
-            InitWindow(640, 480, m_title.empty() ? "QBX64" : m_title.c_str());
-            SetTargetFPS(60);
+            Renderer::Init(640, 480);
 
             LoadBuiltinFonts();
-
-            // Allocate internal hardware layer surfaces for _DISPLAYORDER _HARDWARE/_HARDWARE1.
-            m_hardwareLayerHandle = ImageHandleFromIndex(AcquireImageSlot());
-            m_hardware1LayerHandle = ImageHandleFromIndex(AcquireImageSlot());
-            {
-                const std::size_t hwIndex = ImageHandleToIndex(m_hardwareLayerHandle);
-                const std::size_t hw1Index = ImageHandleToIndex(m_hardware1LayerHandle);
-                m_imageModes[hwIndex] = 33;
-                m_imageStates[hwIndex].mode = 33;
-                m_imageModes[hw1Index] = 33;
-                m_imageStates[hw1Index].mode = 33;
-            }
 
             m_suppressAutoCreate.store(false);
             m_active.store(true);
@@ -326,13 +343,13 @@ namespace QBX {
 
             for (Texture2D &tex : m_textures) {
                 if (tex.id != 0) {
-                    UnloadTexture(tex);
+                    Renderer::UnloadTexture(tex.id);
                 }
             }
             m_textures.clear();
             for (RenderTexture2D &rt : m_renderTextures) {
                 if (rt.id != 0) {
-                    UnloadRenderTexture(rt);
+                    Renderer::UnloadRenderTexture({rt.id, rt.texture.id, rt.texture.width, rt.texture.height});
                 }
             }
             m_renderTextures.clear();
@@ -360,7 +377,8 @@ namespace QBX {
             m_displayHandle = 0;
             m_hardwareLayerHandle = 0;
             m_hardware1LayerHandle = 0;
-            CloseWindow();
+            Renderer::Shutdown();
+            Window::Shutdown();
             m_active.store(false);
         } else {
             MainLoop::RunOnMainThread([]() { GraphicsContext::Instance().Cleanup(); });
@@ -405,6 +423,9 @@ namespace QBX {
 
     void GraphicsContext::SetTitle(std::string title) {
         m_title = std::move(title);
+        if (Window::IsInitialized()) {
+            Window::SetTitle(m_title);
+        }
     }
 
     int64_t GraphicsContext::GetIcon() const {
@@ -568,7 +589,12 @@ namespace QBX {
             if (index < m_imageModes.size() && IsPalettedMode(m_imageModes[index])) {
                 UpdatePalettedTexture(index);
             } else {
-                tex = LoadTextureFromImage(ToRaylibImage(m_images[index]));
+                const Image &src = m_images[index];
+                tex.id = Renderer::LoadTextureFromImage(ToRaylibImage(src));
+                tex.width = src.width;
+                tex.height = src.height;
+                tex.mipmaps = 1;
+                tex.format = src.format;
             }
         }
         return tex;
@@ -917,7 +943,7 @@ namespace QBX {
                 CreateScreenPagesForMode(0);
                 const std::size_t index0 = static_cast<std::size_t>(m_pages[0]);
                 const ImageState &state = m_imageStates[index0];
-                SetWindowSize(static_cast<int>(state.textCols * state.fontWidth), static_cast<int>(state.textRows * state.fontHeight));
+                Window::SetSize(static_cast<int>(state.textCols * state.fontWidth), static_cast<int>(state.textRows * state.fontHeight));
                 m_writeHandle = ImageHandleFromIndex(index0);
                 m_readHandle = m_writeHandle;
                 m_displayHandle = m_writeHandle;
@@ -929,7 +955,7 @@ namespace QBX {
                 const std::size_t index0 = static_cast<std::size_t>(m_pages[0]);
                 const int64_t w = m_imageStates[index0].width;
                 const int64_t h = m_imageStates[index0].height;
-                SetWindowSize(static_cast<int>(w), static_cast<int>(h));
+                Window::SetSize(static_cast<int>(w), static_cast<int>(h));
                 m_writeHandle = ImageHandleFromIndex(index0);
                 m_readHandle = m_writeHandle;
                 m_displayHandle = m_writeHandle;
@@ -951,7 +977,7 @@ namespace QBX {
                     w = m_imageStates[index].textCols * m_imageStates[index].fontWidth;
                     h = m_imageStates[index].textRows * m_imageStates[index].fontHeight;
                 }
-                SetWindowSize(static_cast<int>(w), static_cast<int>(h));
+                Window::SetSize(static_cast<int>(w), static_cast<int>(h));
                 const int64_t internalHandle = ImageHandleFromIndex(index);
                 m_writeHandle = internalHandle;
                 m_readHandle = internalHandle;
@@ -1077,8 +1103,9 @@ namespace QBX {
             };
             const Color defaultBg = GetTextColor(effectiveBg(state.textFg, state.textBg), state);
 
-            BeginDrawing();
-            ClearBackground(BgraColorToRaylib(defaultBg));
+            Renderer::SetViewport(static_cast<int>(state.textCols * cellW), static_cast<int>(state.textRows * cellH));
+            Renderer::BeginFrame();
+            Renderer::Clear(BgraColorToValue(defaultBg));
 
             for (int64_t row = 0; row < state.textRows; ++row) {
                 for (int64_t col = 0; col < state.textCols; ++col) {
@@ -1088,17 +1115,18 @@ namespace QBX {
 
                     const Color cellBg = GetTextColor(effectiveBg(cell.fg, cell.bg), state);
                     if (cellBg.r != defaultBg.r || cellBg.g != defaultBg.g || cellBg.b != defaultBg.b || cellBg.a != defaultBg.a) {
-                        DrawRectangle(x, y, cellW, cellH, BgraColorToRaylib(cellBg));
+                        Renderer::DrawRectangle(x, y, cellW, cellH, BgraColorToValue(cellBg));
                     }
 
                     if (cell.ch != ' ' && cell.ch != 0) {
-                        DrawTextCodepoint(font, static_cast<int32_t>(cell.ch), Vector2{static_cast<float>(x), static_cast<float>(y)},
-                                          static_cast<float>(state.fontHeight), BgraColorToRaylib(GetTextColor(effectiveFg(cell.fg), state)));
+                        Renderer::DrawTextCodepoint(font, static_cast<int32_t>(cell.ch), static_cast<float>(x), static_cast<float>(y),
+                                                    static_cast<float>(state.fontHeight), BgraColorToValue(GetTextColor(effectiveFg(cell.fg), state)));
                     }
                 }
             }
 
-            EndDrawing();
+            Renderer::EndFrame();
+            Window::SwapBuffers();
             m_imageStates[index].textDirty = false;
         } else {
             const std::size_t displayIndex = ImageHandleToIndex(m_displayHandle);
@@ -1108,7 +1136,7 @@ namespace QBX {
                 if (displayIndex < m_imageModes.size() && IsPalettedMode(m_imageModes[displayIndex])) {
                     UpdatePalettedTexture(displayIndex);
                 } else {
-                    UpdateTexture(tex, img.data);
+                    Renderer::UpdateTexture(tex.id, 0, 0, img.width, img.height, img.data, img.format);
                 }
             }
 
@@ -1119,32 +1147,41 @@ namespace QBX {
             }
 
             // Ensure hardware layer surfaces are sized to the display surface before
-            // the render batch is opened by BeginDrawing().
+            // the render batch is opened by BeginFrame().
+            if (m_hardwareLayerHandle == 0) {
+                InitializeHardwareLayers();
+            }
+
             const int64_t displayW = GetWidth(m_displayHandle);
             const int64_t displayH = GetHeight(m_displayHandle);
             EnsureHardwareLayerSize(m_hardwareLayerHandle, displayW, displayH);
             EnsureHardwareLayerSize(m_hardware1LayerHandle, displayW, displayH);
 
-            BeginDrawing();
-            ClearBackground(ColorToRaylib(ColorBlack));
+            Renderer::SetViewport(static_cast<int>(displayW), static_cast<int>(displayH));
+            Renderer::BeginFrame();
+            Renderer::Clear(ColorBlack);
             for (int32_t layer : order) {
                 switch (layer) {
-                case static_cast<int32_t>(DisplayLayer::Software): // _SOFTWARE
+                case static_cast<int32_t>(DisplayLayer::Software): { // _SOFTWARE
                     if (tex.id != 0) {
-                        DrawTextureRec(tex, {0.0f, 0.0f, static_cast<float>(tex.width), static_cast<float>(-tex.height)}, {0.0f, 0.0f}, ColorToRaylib(ColorWhite));
+                        const float src[4] = {0.0f, 0.0f, static_cast<float>(tex.width), -static_cast<float>(tex.height)};
+                        Renderer::DrawTexture(tex.id, tex.width, tex.height, src, 0.0f, 0.0f, ColorWhite);
                     }
                     break;
+                }
                 case static_cast<int32_t>(DisplayLayer::Hardware): { // _HARDWARE
                     RenderTexture2D &rt = GetRenderTexture(m_hardwareLayerHandle);
                     if (rt.id != 0) {
-                        DrawTextureRec(rt.texture, {0.0f, 0.0f, static_cast<float>(rt.texture.width), -static_cast<float>(rt.texture.height)}, {0.0f, 0.0f}, ColorToRaylib(ColorWhite));
+                        const float src[4] = {0.0f, 0.0f, static_cast<float>(rt.texture.width), -static_cast<float>(rt.texture.height)};
+                        Renderer::DrawTexture(rt.texture.id, rt.texture.width, rt.texture.height, src, 0.0f, 0.0f, ColorWhite);
                     }
                     break;
                 }
                 case static_cast<int32_t>(DisplayLayer::Hardware1): { // _HARDWARE1
                     RenderTexture2D &rt = GetRenderTexture(m_hardware1LayerHandle);
                     if (rt.id != 0) {
-                        DrawTextureRec(rt.texture, {0.0f, 0.0f, static_cast<float>(rt.texture.width), -static_cast<float>(rt.texture.height)}, {0.0f, 0.0f}, ColorToRaylib(ColorWhite));
+                        const float src[4] = {0.0f, 0.0f, static_cast<float>(rt.texture.width), -static_cast<float>(rt.texture.height)};
+                        Renderer::DrawTexture(rt.texture.id, rt.texture.width, rt.texture.height, src, 0.0f, 0.0f, ColorWhite);
                     }
                     break;
                 }
@@ -1153,7 +1190,8 @@ namespace QBX {
                     break;
                 }
             }
-            EndDrawing();
+            Renderer::EndFrame();
+            Window::SwapBuffers();
         }
     }
 
@@ -1468,9 +1506,13 @@ namespace QBX {
 
         Texture2D &tex = m_textures[index];
         if (tex.id == 0) {
-            tex = LoadTextureFromImage(ToRaylibImage(dst));
+            tex.id = Renderer::LoadTextureFromImage(ToRaylibImage(dst));
+            tex.width = dst.width;
+            tex.height = dst.height;
+            tex.mipmaps = 1;
+            tex.format = dst.format;
         } else {
-            UpdateTexture(tex, dst.data);
+            Renderer::UpdateTexture(tex.id, 0, 0, dst.width, dst.height, dst.data, dst.format);
         }
     }
 
@@ -1526,7 +1568,7 @@ namespace QBX {
             state.textDirty = true;
         }
 
-        SetWindowSize(static_cast<int>(cols * state.fontWidth), static_cast<int>(rows * state.fontHeight));
+        Window::SetSize(static_cast<int>(cols * state.fontWidth), static_cast<int>(rows * state.fontHeight));
     }
 
     void GraphicsContext::Locate(int64_t row, int64_t col, int32_t visible) {
@@ -1619,7 +1661,7 @@ namespace QBX {
 
         const ImageState &state = GetImageState(m_writeHandle);
         if (state.mode == 0) {
-            SetWindowSize(static_cast<int>(state.textCols * m_fontWidth), static_cast<int>(state.textRows * m_fontHeight));
+            Window::SetSize(static_cast<int>(state.textCols * m_fontWidth), static_cast<int>(state.textRows * m_fontHeight));
         }
     }
 
@@ -1795,11 +1837,12 @@ namespace QBX {
             FreeImageData(m_palettedPresentImages[index]);
         }
         if (index < m_textures.size() && m_textures[index].id != 0) {
-            MainLoop::RunOnMainThread([tex = m_textures[index]]() { UnloadTexture(tex); });
+            const uint32_t texId = m_textures[index].id;
+            MainLoop::RunOnMainThread([texId]() { Renderer::UnloadTexture(texId); });
         }
         if (index < m_renderTextures.size() && m_renderTextures[index].id != 0) {
             const RenderTexture2D rt = m_renderTextures[index];
-            MainLoop::RunOnMainThread([rt]() { UnloadRenderTexture(rt); });
+            MainLoop::RunOnMainThread([rt]() { Renderer::UnloadRenderTexture({rt.id, rt.texture.id, rt.texture.width, rt.texture.height}); });
             m_renderTextures[index] = RenderTexture2D{};
         }
         ReleaseImageSlot(index);
@@ -1851,11 +1894,11 @@ namespace QBX {
                 m_renderTextures.resize(m_images.size());
             }
             m_renderTextures[index] = MainLoop::RunOnMainThread([w, h]() -> RenderTexture2D {
-                RenderTexture2D rt = LoadRenderTexture(static_cast<int>(w), static_cast<int>(h));
-                BeginTextureMode(rt);
-                ClearBackground(ColorToRaylib(ColorTransparent));
-                EndTextureMode();
-                return rt;
+                Renderer::RenderTexture rt = Renderer::LoadRenderTexture(static_cast<int>(w), static_cast<int>(h));
+                Renderer::BeginTextureMode(rt);
+                Renderer::Clear(ColorTransparent);
+                Renderer::EndTextureMode();
+                return ToRenderTexture2D(rt);
             });
         }
 
@@ -1881,11 +1924,11 @@ namespace QBX {
             }
             m_renderTextures[index] = RenderTexture2D{};
             m_renderTextures[index] = MainLoop::RunOnMainThread([w = img.width, h = img.height]() -> RenderTexture2D {
-                RenderTexture2D rt = LoadRenderTexture(w, h);
-                BeginTextureMode(rt);
-                ClearBackground(ColorToRaylib(ColorTransparent));
-                EndTextureMode();
-                return rt;
+                Renderer::RenderTexture rt = Renderer::LoadRenderTexture(w, h);
+                Renderer::BeginTextureMode(rt);
+                Renderer::Clear(ColorTransparent);
+                Renderer::EndTextureMode();
+                return ToRenderTexture2D(rt);
             });
             UploadImageToRenderTexture(ImageHandleFromIndex(index));
         }
@@ -1912,7 +1955,7 @@ namespace QBX {
         }
         if (index < m_renderTextures.size() && m_renderTextures[index].id != 0) {
             const RenderTexture2D oldRt = m_renderTextures[index];
-            MainLoop::RunOnMainThread([oldRt]() { UnloadRenderTexture(oldRt); });
+            MainLoop::RunOnMainThread([oldRt]() { Renderer::UnloadRenderTexture({oldRt.id, oldRt.texture.id, oldRt.texture.width, oldRt.texture.height}); });
             m_renderTextures[index] = RenderTexture2D{};
         }
 
@@ -1923,11 +1966,11 @@ namespace QBX {
             m_renderTextures.resize(m_images.size());
         }
         m_renderTextures[index] = MainLoop::RunOnMainThread([w, h]() -> RenderTexture2D {
-            RenderTexture2D rt = LoadRenderTexture(static_cast<int>(w), static_cast<int>(h));
-            BeginTextureMode(rt);
-            ClearBackground(ColorToRaylib(ColorTransparent));
-            EndTextureMode();
-            return rt;
+            Renderer::RenderTexture rt = Renderer::LoadRenderTexture(static_cast<int>(w), static_cast<int>(h));
+            Renderer::BeginTextureMode(rt);
+            Renderer::Clear(ColorTransparent);
+            Renderer::EndTextureMode();
+            return ToRenderTexture2D(rt);
         });
 
         ImageState &state = m_imageStates[index];
@@ -1948,7 +1991,8 @@ namespace QBX {
         }
         MainLoop::RunOnMainThread([this, index]() {
             if (index < m_renderTextures.size() && m_renderTextures[index].id != 0 && m_images[index].data != nullptr) {
-                UpdateTexture(m_renderTextures[index].texture, m_images[index].data);
+                const Image &img = m_images[index];
+                Renderer::UpdateTexture(m_renderTextures[index].texture.id, 0, 0, img.width, img.height, img.data, img.format);
             }
         });
     }
@@ -2026,11 +2070,11 @@ namespace QBX {
 
         if (mode == 33) {
             m_renderTextures[dstIndex] = MainLoop::RunOnMainThread([w, h]() -> RenderTexture2D {
-                RenderTexture2D rt = LoadRenderTexture(static_cast<int>(w), static_cast<int>(h));
-                BeginTextureMode(rt);
-                ClearBackground(ColorToRaylib(ColorTransparent));
-                EndTextureMode();
-                return rt;
+                Renderer::RenderTexture rt = Renderer::LoadRenderTexture(static_cast<int>(w), static_cast<int>(h));
+                Renderer::BeginTextureMode(rt);
+                Renderer::Clear(ColorTransparent);
+                Renderer::EndTextureMode();
+                return ToRenderTexture2D(rt);
             });
             UploadImageToRenderTexture(ImageHandleFromIndex(dstIndex));
         }
@@ -2055,7 +2099,8 @@ namespace QBX {
         if (dstIndex < m_textures.size() && m_textures[dstIndex].id != 0) {
             MainLoop::RunOnMainThread([this, dstIndex]() {
                 if (dstIndex < m_textures.size() && m_textures[dstIndex].id != 0 && m_images[dstIndex].data != nullptr) {
-                    UpdateTexture(m_textures[dstIndex], m_images[dstIndex].data);
+                    const Image &img = m_images[dstIndex];
+                    Renderer::UpdateTexture(m_textures[dstIndex].id, 0, 0, img.width, img.height, img.data, img.format);
                 }
             });
         }

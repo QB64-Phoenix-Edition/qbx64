@@ -71,40 +71,43 @@ Runtime source is being reorganized from the flat `lib/src/*.cpp` layout into su
 
 All replacement code may be copied from the repository, including `og/qb64pe/internal/c/` and any vendored third-party files, because the project is MIT/public-domain-compatible. When borrowing code, document the origin in the file header and port it to QBX64 conventions (fixed-width types, `QBX::` namespaces, `QBX::Error` handling, `gnu++20`, no `using`).
 
-## Current session — Raylib dependency migration
+## Current session — Raylib dependency migration (windowing/rendering)
 
-> IDE runtime error (`Illegal function call` at `src/qbx64.bas:81`) is deferred; the same IDE compiles and runs under `@og/qb64pe/qb64pe`. Focus is removing the Raylib third-party link dependency.
+> `make ide` (`qbc -x -e -w src/qbx64.bas -o qbx64`) now completes successfully. The IDE binary compiles but is not yet verified at runtime because the IDE depends on several compiler/runtime features still in progress. The `qbx64` binary uses the new `QBX::Window`/`QBX::Renderer` stack.
 
 ### Completed this session
 
-- [x] Eliminated Raylib `TraceLog`/`SetTraceLogLevel` from `QBX::Error` (already landed), `QBX::Graphics::NewImage`, and the PCX/ICO image loaders.
-- [x] Replaced `MemAlloc`/`MemFree` calls in `qbx_image_pcx.cpp` and `qbx_image_curico.cpp` with `std::malloc`/`std::free`.
-- [x] Replaced `LoadFileData`/`UnloadFileData` in `qbx_loadimage.cpp` with `std::ifstream` + `std::vector<uint8_t>`.
-- [x] Replaced `UnloadImage`/`MemFree` in the platform-specific `_CLIPBOARDIMAGE` helpers (`qbx_clipboard_image_*.cpp`/`.mm`) with `std::free`.
-- [x] Integrated single-file `stb_image` decoders (headers vendored to `lib/src/graphics/stb/`) to replace `::LoadImage`/`::LoadImageFromMemory` in `qbx_loadimage.cpp` and `qbx_image_curico.cpp`.
-- [x] Replaced `::ExportImageToMemory` in the `_CLIPBOARDIMAGE` Windows and X11 PNG-export paths with `stbi_write_png_to_func` from `stb_image_write`.
-- [x] Added `QBX::SwapRedBlue` in `qbx_color.hpp` for raw 32-bit pixel buffers; `ImageSwapRedBlue` now uses it instead of `ImageFormat`.
-- [x] Replaced `ImageCopy`/`ImageFormat`/`UnloadImage`/`IsImageValid` in `qbx_clipboard.cpp` with `CloneImage`/`FreeImageData` helpers using `std::malloc`/`std::memcpy`/`std::free`.
-- [x] Vendored and integrated `nanosvg` (`lib/src/graphics/nanosvg/`) and `tiny_webp` (`lib/src/graphics/tiny_webp/`) single-file decoders into `qbx_loadimage.cpp`, fixing the `image/svg_test` and `image/webp_test` regressions.
-- [x] Replaced `GenImageColor`/`ImageFormat`/`ImageClearBackground`/`UnloadImage`/`RL_CALLOC` in `qbx_graphics_context.cpp`, `qbx_textmode.cpp`, `qbx_clipboard_image_win.cpp`, and `qbx_clipboard_image_osx.mm` with `QBX::CreateImage`/`QBX::FreeImageData` helpers (using `std::calloc`/`std::free`) and `std::fill`/`std::memset`.
-- [x] Replaced Raylib `GetClipboardText`/`SetClipboardText`/`GetClipboardImage` in `qbx_clipboard.cpp` with native OS implementations in the platform clipboard helpers.
-- [x] Replaced Raylib `ImageDrawPixel`/`ColorAlphaBlend` in `qbx_graphics_internal.hpp` and `qbx_putimage.cpp` with `QBX::AlphaBlend`, matching Raylib's integer alpha-blend formula.
-- [x] Added `QBX::Color` and `QBX::Image` types to `qbx_color.hpp` and decoupled the CPU rasterizers (`qbx_graphics_context.cpp`, per-method graphics files, clipboard, loadimage, image loaders) from Raylib `Color`/`Image` types. GPU upload/draw boundaries now convert with `ToRaylibImage`/`ColorToRaylib` helpers.
-- [x] Verified `make runtime`, `make compiler`, and the full `image`, `clipboard`, `basic`, `colors`, `blend`, and `graphics` compile-test categories now pass.
+- [x] Implemented native X11 windowing in `lib/src/window/qbx_window_x11.cpp` using `Xlib` + `GLX` for window creation, OpenGL context management, event pumping, input state, and cursor handling.
+- [x] Added `QBX::Window` (`qbx_window.hpp`) and `QBX::Renderer` (`qbx_renderer.hpp`) abstraction interfaces.
+- [x] Implemented `QBX::Renderer` in `lib/src/graphics/qbx_renderer.cpp` with `rlgl`-backed batch rendering, texture upload/update/render targets, font glyph drawing, and `GLAD` loader plumbing.
+- [x] Integrated `QBX::Window` into `qbx_mainloop.cpp` (`PollEvents`, `ShouldClose`) and `qbx_graphics_context.cpp` (`Init`, `Present`, `Cleanup`).
+- [x] Replaced Raylib window/input calls throughout the runtime with `QBX::Window` (`qbx_screeninfo.cpp`, `qbx_input_state.cpp`, `qbx_graphics_filedrop.cpp`, `qbx_gl.cpp`, etc.).
+- [x] Created platform-specific `lib/src/window/qbx_window_win32.cpp` and `lib/src/window/qbx_window_mac.cpp` stubs so cross-platform compilation does not fail; they return `false` until implemented.
+- [x] Deferred hardware layer allocation (`_HARDWARE`/`_HARDWARE1` render targets) until the first non-text `Present`, fixing the `screen/screen_page` image-handle regression and keeping text-mode page handles stable.
+- [x] Restored `SetTraceLogLevel(LOG_WARNING)` in `qbx.cpp` to suppress `rlgl`/`glad` stdout INFO messages that were breaking `glut` test output comparisons.
+- [x] Fixed `_SCREENHIDE`/`_SCREENICON` behavior: hiding the window no longer reports the window as minimized in `Window::IsMinimized`.
+
+### Verified this session
+
+- `make runtime` and `make compiler` build cleanly.
+- `make ide` compiles `src/qbx64.bas` to `qbx64`.
+- Compile-test categories now passing: `basic`, `image`, `colors`, `blend`, `clipboard`, `graphics/getput`, `rotations`, `screenimage`, `screen`, `paint`, `palette`, `opengl`, `glut`.
 
 ### Remaining known regressions (not addressed this session)
 
-- `putimage/putimage_test` fails to compile (`request for member 'Data' in '16'` in generated C++ for the TTF font subtest).
+- `putimage/putimage_test` fails to compile (`request for member 'Data' in '16'` in generated C++ for the TTF font subtest) — compiler/codegen issue, not runtime.
+- `view/*` tests fail to compile (`PMAP` array not declared) — compiler feature gap.
+- `font/test` fails to compile (`expected expression`) — compiler feature gap.
 - `timer/*` tests run but produce no output (`TIMER`/`SLEEP` runtime behavior).
 - `formatter_tests.sh` has multiple output mismatches (formatter is still largely a pass-through).
 
 ### Next steps
 
-- [ ] Define `QBX::Image`, `QBX::Color`, `QBX::Font`, `QBX::Texture`, etc. and decouple CPU rasterizers from Raylib types (`qbx_color.hpp`, `qbx_graphics_internal.hpp`, per-method graphics files).
-- [ ] Remove `SetTraceLogLevel`/`TraceLog` usage from `qbx.cpp` once windowing is native.
-- [ ] Implement native OS window/input and legacy OpenGL presentation, replacing `InitWindow`/`BeginDrawing`/`EndDrawing`/Raylib input polling.
-- [ ] Compile the `stb_image`/`stb_image_write` implementations into `libqbx64.a` with unique symbols once `lib/external/raylib` is no longer linked; the headers are already vendored.
-- [ ] Remove the `lib/external/raylib` include/link path once the runtime no longer references it, and update `compiler.hpp` build flags.
+- [ ] Complete CPU rasterizer decoupling from Raylib `Color`/`Image` types in `qbx_color.hpp`, `qbx_graphics_internal.hpp`, and per-method graphics files.
+- [ ] Replace remaining Raylib helpers used at runtime (`ImageDrawText` in `qbx_printtext.cpp`, `GetPixelDataSize`, `ImageSwapRedBlue`) with native/QBX equivalents.
+- [ ] Vendor or build `rlgl` and `stb_image`/`stb_image_write` into `libqbx64.a` directly so `lib/external/raylib` can be removed from the link line.
+- [ ] Remove the `lib/external/raylib` include/link path from `compiler.hpp` and the Makefile once no runtime code references Raylib.
+- [ ] Implement Win32 and Cocoa `QBX::Window` backends (or wire existing stub files) for parity with Linux.
 
 ## Current focus
 

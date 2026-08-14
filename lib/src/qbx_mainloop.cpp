@@ -4,8 +4,7 @@
 #include "qbx_console.hpp"
 #include "qbx_graphics.hpp"
 #include "qbx_input_state.hpp"
-
-#include "../external/raylib/include/raylib.h"
+#include "window/qbx_window.hpp"
 
 #include <chrono>
 #include <thread>
@@ -62,10 +61,10 @@ namespace QBX {
 
             if (Graphics::IsActive()) {
                 // Pump window events so close/resize/input are observed.
-                PollInputEvents();
+                Window::PollEvents();
                 Graphics::PollFileDrops();
                 InputState::Poll();
-                if (WindowShouldClose()) {
+                if (Window::ShouldClose()) {
                     break;
                 }
             }

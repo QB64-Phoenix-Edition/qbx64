@@ -1,7 +1,6 @@
 #include "qbx_input_state.hpp"
 #include "qbx_graphics.hpp"
-
-#include "../external/raylib/include/raylib.h"
+#include "window/qbx_window.hpp"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -45,6 +44,8 @@ namespace QBX {
     bool s_resizePending = false;
     int64_t s_resizeWidth = 0;
     int64_t s_resizeHeight = 0;
+    int64_t s_prevWindowWidth = -1;
+    int64_t s_prevWindowHeight = -1;
 
     // Extended device state.
     namespace {
@@ -67,7 +68,7 @@ namespace QBX {
         int32_t CountGamepads() {
             int32_t count = 0;
             for (std::size_t i = 0; i < MaxGamepads; ++i) {
-                if (IsGamepadAvailable(static_cast<int>(i))) {
+                if (Window::IsGamepadAvailable(static_cast<int>(i))) {
                     ++count;
                 }
             }
@@ -81,7 +82,7 @@ namespace QBX {
             const int32_t target = device - 3;
             int32_t seen = 0;
             for (std::size_t i = 0; i < MaxGamepads; ++i) {
-                if (IsGamepadAvailable(static_cast<int>(i))) {
+                if (Window::IsGamepadAvailable(static_cast<int>(i))) {
                     if (seen == target) {
                         return static_cast<int32_t>(i);
                     }
@@ -92,12 +93,12 @@ namespace QBX {
         }
 
         int32_t DeviceNumberForGamepad(int32_t gamepad) {
-            if (gamepad < 0 || static_cast<std::size_t>(gamepad) >= MaxGamepads || !IsGamepadAvailable(gamepad)) {
+            if (gamepad < 0 || static_cast<std::size_t>(gamepad) >= MaxGamepads || !Window::IsGamepadAvailable(gamepad)) {
                 return 0;
             }
             int32_t device = 3;
             for (int32_t i = 0; i < gamepad; ++i) {
-                if (IsGamepadAvailable(i)) {
+                if (Window::IsGamepadAvailable(i)) {
                     ++device;
                 }
             }
@@ -110,7 +111,12 @@ namespace QBX {
 
         int32_t GamepadButtonCount(int32_t gamepad) {
             (void)gamepad;
-            return GAMEPAD_BUTTON_RIGHT_THUMB + 1;
+            return 0; // Gamepads are not currently supported.
+        }
+
+        int32_t GamepadAxisCount(int32_t gamepad) {
+            (void)gamepad;
+            return 0; // Gamepads are not currently supported.
         }
 
         float NormalizedMouseAxis(int64_t pixel, int64_t size) {
@@ -129,7 +135,7 @@ namespace QBX {
         // Keyboard state and change detection.
         for (std::size_t i = 0; i < s_keys.size(); ++i) {
             s_prevKeys[i] = s_keys[i];
-            s_keys[i] = IsKeyDown(static_cast<int>(i)) != 0;
+            s_keys[i] = Window::IsKeyDown(static_cast<int>(i));
             if (s_keys[i] != s_prevKeys[i]) {
                 s_keyChanges[i] = s_keys[i] ? -1 : 1;
                 s_deviceActive[1] = true;
@@ -139,28 +145,28 @@ namespace QBX {
         }
 
         int32_t key;
-        while ((key = GetKeyPressed()) != 0) {
+        while ((key = Window::GetKeyPressed()) != 0) {
             if (s_keyHits.size() < 256) {
                 s_keyHits.push(key);
             }
         }
 
         int32_t ch;
-        while ((ch = GetCharPressed()) != 0) {
+        while ((ch = Window::GetCharPressed()) != 0) {
             if (s_charQueue.size() < 256) {
                 s_charQueue.push(ch);
             }
         }
 
         // Mouse state and change detection.
-        Vector2 mouse = GetMousePosition();
+        Window::Vec2 mouse = Window::GetMousePosition();
         const int64_t mouseX = static_cast<int64_t>(mouse.x);
         const int64_t mouseY = static_cast<int64_t>(mouse.y);
-        const int64_t wheel = static_cast<int64_t>(GetMouseWheelMove());
+        const int64_t wheel = static_cast<int64_t>(Window::GetMouseWheelMove());
         std::array<int32_t, 3> buttons = {
-            ToQBBool(IsMouseButtonDown(MOUSE_BUTTON_LEFT)),
-            ToQBBool(IsMouseButtonDown(MOUSE_BUTTON_RIGHT)),
-            ToQBBool(IsMouseButtonDown(MOUSE_BUTTON_MIDDLE)),
+            ToQBBool(Window::IsMouseButtonDown(Window::MouseButtonLeft)),
+            ToQBBool(Window::IsMouseButtonDown(Window::MouseButtonRight)),
+            ToQBBool(Window::IsMouseButtonDown(Window::MouseButtonMiddle)),
         };
 
         for (std::size_t i = 0; i < buttons.size(); ++i) {
@@ -189,23 +195,26 @@ namespace QBX {
         s_mouseWheel = wheel;
         s_mouseButtons = buttons;
 
-        if (IsWindowResized()) {
+        Window::Vec2 size = Window::Size();
+        if (s_prevWindowWidth != static_cast<int64_t>(size.x) || s_prevWindowHeight != static_cast<int64_t>(size.y)) {
             s_resizePending = true;
-            s_resizeWidth = static_cast<int64_t>(GetScreenWidth());
-            s_resizeHeight = static_cast<int64_t>(GetScreenHeight());
+            s_resizeWidth = static_cast<int64_t>(size.x);
+            s_resizeHeight = static_cast<int64_t>(size.y);
+            s_prevWindowWidth = s_resizeWidth;
+            s_prevWindowHeight = s_resizeHeight;
         }
 
         // Gamepad state and change detection.
         for (std::size_t g = 0; g < MaxGamepads; ++g) {
             const int gamepad = static_cast<int>(g);
-            if (!IsGamepadAvailable(gamepad)) {
+            if (!Window::IsGamepadAvailable(gamepad)) {
                 continue;
             }
 
             const int buttonCount = std::min(GamepadButtonCount(gamepad), static_cast<int>(MaxGamepadButtons));
             for (int b = 0; b < buttonCount; ++b) {
                 s_gamepadPrevButtons[g][b] = s_gamepadButtons[g][b];
-                s_gamepadButtons[g][b] = IsGamepadButtonDown(gamepad, b) != 0;
+                s_gamepadButtons[g][b] = Window::IsGamepadButtonDown(gamepad, b);
                 if (s_gamepadButtons[g][b] != s_gamepadPrevButtons[g][b]) {
                     s_gamepadButtonChanges[g][b] = s_gamepadButtons[g][b] ? -1 : 1;
                     const int32_t device = DeviceNumberForGamepad(static_cast<int32_t>(g));
@@ -215,11 +224,11 @@ namespace QBX {
                 }
             }
 
-            const int axisCount = std::min(GetGamepadAxisCount(gamepad), static_cast<int>(MaxGamepadAxes));
+            const int axisCount = std::min(GamepadAxisCount(gamepad), static_cast<int>(MaxGamepadAxes));
             bool axisChanged = false;
             for (int a = 0; a < axisCount; ++a) {
                 s_gamepadPrevAxes[g][a] = s_gamepadAxes[g][a];
-                s_gamepadAxes[g][a] = GetGamepadAxisMovement(gamepad, a);
+                s_gamepadAxes[g][a] = Window::GetGamepadAxisMovement(gamepad, a);
                 if (std::abs(s_gamepadAxes[g][a] - s_gamepadPrevAxes[g][a]) > AxisDeadzone) {
                     axisChanged = true;
                 }
@@ -335,7 +344,7 @@ namespace QBX {
         if (gamepad < 0) {
             return DString("");
         }
-        const char *name = GetGamepadName(gamepad);
+        const char *name = Window::GetGamepadName(gamepad);
         std::string result = "[CONTROLLER]";
         if (name && name[0] != '\0') {
             result += "[[NAME]";
@@ -343,7 +352,7 @@ namespace QBX {
             result += "]";
         }
         result += "[BUTTON]";
-        if (GetGamepadAxisCount(gamepad) > 0) {
+        if (GamepadAxisCount(gamepad) > 0) {
             result += "[AXIS]";
         }
         return DString(result);
@@ -360,7 +369,7 @@ namespace QBX {
         if (gamepad < 0) {
             return 0;
         }
-        return GetGamepadAxisCount(gamepad);
+        return GamepadAxisCount(gamepad);
     }
 
     int32_t InputState::LastButton(int32_t device) {
@@ -438,10 +447,10 @@ namespace QBX {
                 return 0.0f;
             }
             const int idx = axis - 1;
-            if (idx < 0 || idx >= GetGamepadAxisCount(gamepad)) {
+            if (idx < 0 || idx >= GamepadAxisCount(gamepad)) {
                 return 0.0f;
             }
-            return GetGamepadAxisMovement(gamepad, idx);
+            return Window::GetGamepadAxisMovement(gamepad, idx);
         }
         return 0.0f;
     }
@@ -472,7 +481,7 @@ namespace QBX {
             if (idx < 0 || idx >= GamepadButtonCount(gamepad)) {
                 return QBFalse;
             }
-            return ToQBBool(IsGamepadButtonDown(gamepad, idx));
+            return ToQBBool(Window::IsGamepadButtonDown(gamepad, idx));
         }
         return QBFalse;
     }

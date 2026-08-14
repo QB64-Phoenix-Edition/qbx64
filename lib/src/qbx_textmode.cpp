@@ -4,8 +4,8 @@
 #include "qbx_graphics_internal.hpp"
 #include "qbx_mainloop.hpp"
 #include "qbx_string.hpp"
-
-#include "../external/raylib/include/raylib.h"
+#include "window/qbx_window.hpp"
+#include "graphics/qbx_renderer.hpp"
 
 #include <algorithm>
 #include <cstring>
@@ -57,7 +57,11 @@ namespace QBX {
             font.baseSize = charHeight;
             font.glyphCount = 256;
             font.glyphPadding = 0;
-            font.texture = LoadTextureFromImage(ToRaylibImage(atlas));
+            font.texture.id = Renderer::LoadTextureFromImage(ToRaylibImage(atlas));
+            font.texture.width = atlas.width;
+            font.texture.height = atlas.height;
+            font.texture.mipmaps = 1;
+            font.texture.format = atlas.format;
             FreeImageData(atlas);
 
             font.glyphs = static_cast<GlyphInfo *>(std::malloc(sizeof(GlyphInfo) * 256));
@@ -85,7 +89,7 @@ namespace QBX {
                 return;
             }
             if (bf.font.texture.id != 0) {
-                UnloadTexture(bf.font.texture);
+                Renderer::UnloadTexture(bf.font.texture.id);
             }
             std::free(bf.font.glyphs);
             std::free(bf.font.recs);
@@ -194,7 +198,7 @@ namespace QBX {
             return;
         }
         if (MainLoop::IsMainThread()) {
-            ClearWindowState(FLAG_WINDOW_HIDDEN);
+            Window::Show();
         } else {
             MainLoop::RunOnMainThread([]() { Graphics::ShowWindow(); });
         }
@@ -206,7 +210,7 @@ namespace QBX {
             return;
         }
         if (MainLoop::IsMainThread()) {
-            SetWindowState(FLAG_WINDOW_HIDDEN);
+            Window::Hide();
         } else {
             MainLoop::RunOnMainThread([]() { Graphics::HideWindow(); });
         }
@@ -218,11 +222,7 @@ namespace QBX {
             return;
         }
         if (MainLoop::IsMainThread()) {
-            if (enabled) {
-                SetWindowState(FLAG_WINDOW_RESIZABLE);
-            } else {
-                ClearWindowState(FLAG_WINDOW_RESIZABLE);
-            }
+            Window::SetResizable(enabled);
         } else {
             MainLoop::RunOnMainThread([enabled]() { Graphics::SetResizable(enabled); });
         }

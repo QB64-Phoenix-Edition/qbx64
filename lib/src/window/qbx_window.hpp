@@ -1,0 +1,83 @@
+#pragma once
+
+#include <cstdint>
+#include <string>
+
+namespace QBX {
+namespace Window {
+
+    struct Vec2 {
+        float x = 0.0f;
+        float y = 0.0f;
+    };
+
+    // Window lifecycle.
+    bool Initialize(int width, int height, const std::string &title, bool hidden = false, bool resizable = true);
+    bool IsInitialized();
+    void Shutdown();
+
+    // Close state.
+    bool ShouldClose();
+    void SetShouldClose(bool value);
+
+    // Event pump. Must be called on the main thread.
+    void PollEvents();
+
+    // Swap front/back buffers.
+    void SwapBuffers();
+
+    // Window geometry.
+    Vec2 Size();
+    Vec2 Position();
+    void SetPosition(int x, int y);
+    void SetSize(int width, int height);
+
+    // Window state.
+    void SetTitle(const std::string &title);
+    void Show();
+    void Hide();
+    void SetResizable(bool resizable);
+    bool IsFocused();
+    bool IsMinimized();
+
+    // Cursor.
+    void HideCursor();
+    void ShowCursor();
+
+    // Monitor info.
+    int GetMonitorWidth();
+    int GetMonitorHeight();
+
+    // Native handle (platform dependent; on X11 this is the Window XID).
+    void *GetHandle();
+
+    // OpenGL procedure loader for the current context (or nullptr if not available).
+    void *GetProcAddress(const char *name);
+
+    // Keyboard input.
+    bool IsKeyDown(int key);
+    bool IsKeyPressed(int key);
+    int GetKeyPressed();    // Returns the next key code or 0 when the queue is empty.
+    int GetCharPressed();   // Returns the next Unicode char or 0 when the queue is empty.
+
+    // Mouse input.
+    Vec2 GetMousePosition();
+    float GetMouseWheelMove();
+    bool IsMouseButtonDown(int button);
+    bool IsMouseButtonPressed(int button);
+    bool IsMouseButtonReleased(int button);
+
+    // Gamepad stubs (no hardware support yet).
+    bool IsGamepadAvailable(int gamepad);
+    const char *GetGamepadName(int gamepad);
+    bool IsGamepadButtonDown(int gamepad, int button);
+    float GetGamepadAxisMovement(int gamepad, int axis);
+    int GetGamepadButtonPressed();
+
+    // Mouse button constants matching the values used by the input layer.
+    constexpr int MouseButtonLeft = 0;
+    constexpr int MouseButtonRight = 1;
+    constexpr int MouseButtonMiddle = 2;
+
+} // namespace Window
+} // namespace QBX

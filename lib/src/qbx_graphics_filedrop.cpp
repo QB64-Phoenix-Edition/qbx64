@@ -1,8 +1,7 @@
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_context.hpp"
 #include "qbx_string.hpp"
-
-#include "../external/raylib/include/raylib.h"
+#include "window/qbx_window.hpp"
 
 #ifdef _WIN32
 #    include <shellapi.h>
@@ -14,8 +13,8 @@ namespace QBX {
 
         void ApplyAcceptFileDrop(bool enabled) {
 #ifdef _WIN32
-            if (IsWindowReady()) {
-                void *handle = GetWindowHandle();
+            if (Window::IsInitialized()) {
+                void *handle = Window::GetHandle();
                 if (handle != nullptr) {
                     DragAcceptFiles(reinterpret_cast<HWND>(handle), enabled ? TRUE : FALSE);
                 }
@@ -36,18 +35,7 @@ namespace QBX {
         if (!m_acceptFileDrop.load()) {
             return;
         }
-        if (IsFileDropped()) {
-            const FilePathList list = LoadDroppedFiles();
-            {
-                std::lock_guard<std::mutex> lock(m_dropMutex);
-                for (unsigned int i = 0; i < list.count; ++i) {
-                    if (list.paths[i] != nullptr) {
-                        m_droppedFiles.emplace_back(list.paths[i]);
-                    }
-                }
-            }
-            UnloadDroppedFiles(list);
-        }
+        // Native file-drop events are not yet implemented for the X11 backend.
     }
 
     int64_t GraphicsContext::TotalDroppedFiles() const {
