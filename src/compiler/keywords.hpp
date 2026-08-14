@@ -614,9 +614,13 @@ namespace QBC {
 #define QBC_KEYWORD_EXTRA(X)                                                                                                                                   \
     X(K_B, "B")                                                                                                                                                \
     X(K_BF, "BF")                                                                                                                                              \
+    X(K_DYNAMIC, "DYNAMIC")                                                                                                                                    \
     X(K_ELEMENTSIZE, "ELEMENTSIZE")                                                                                                                            \
+    X(K_IMAGE, "IMAGE")                                                                                                                                        \
     X(K_OFFSET, "OFFSET")                                                                                                                                      \
-    X(K_SIZE, "SIZE")
+    X(K_SIZE, "SIZE")                                                                                                                                          \
+    X(K_TYPEFIELDS, "TYPEFIELDS")                                                                                                                              \
+    X(K__GL, "_GL")
 
     // Named string constants for keywords, builtins, and extra identifiers.
     namespace Keyword {

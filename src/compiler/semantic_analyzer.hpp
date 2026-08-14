@@ -2413,7 +2413,7 @@ namespace QBC {
             return;
         }
 
-        if (sub.name == "_GL") {
+        if (QBX::String::ToUpper(sub.name) == Keyword::K__GL) {
             if (!sub.params.empty()) {
                 sink.Error("SUB _GL cannot accept parameters", sub.location);
                 return;
@@ -3124,7 +3124,8 @@ namespace QBC {
             }
             if (!gp.isGet && !gp.action.empty()) {
                 const std::string upper = QBX::String::ToUpper(gp.action);
-                if (upper != "PSET" && upper != "PRESET" && upper != "XOR" && upper != "AND" && upper != "OR") {
+                if (upper != Keyword::K_PSET && upper != Keyword::K_PRESET && upper != Keyword::K_XOR &&
+                    upper != Keyword::K_AND && upper != Keyword::K_OR) {
                     sink.Error("Invalid PUT action '" + gp.action + "'", gp.array ? gp.array->location : gp.location);
                 }
             }
@@ -4299,12 +4300,12 @@ namespace QBC {
             } else if (upper == KeywordName(TokenKind::KwType)) {
                 mem.member = "type";
                 mem.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Long);
-            } else if (upper == "IMAGE") {
+            } else if (upper == Keyword::K_IMAGE) {
                 mem.member = "image";
-                mem.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Long);
-            } else if (upper == "SOUND") {
+                mem.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Integer64);
+            } else if (upper == Keyword::K_SOUND) {
                 mem.member = "sound";
-                mem.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Long);
+                mem.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Integer64);
             } else {
                 sink.Error("Unknown _MEM field: " + mem.member, mem.location);
                 mem.type = BuiltinType::MakeBuiltin(TypeRef::Kind::Long);

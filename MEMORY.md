@@ -583,8 +583,27 @@ areas where QBX64 deviates from the primary target:
 
 ## Audio support progress
 
-- Implemented `_SNDOPEN` (file and memory modes), `_SNDLEN`, `_SNDNEW`, `_SNDCLOSE`,
-  and `_MEMSOUND` in `lib/src/qbx_audio.*`.
+- Implemented the full runtime audio layer in `lib/src/qbx_audio.*` on Raylib 6.0:
+  - Sound-handle builtins: `_SNDOPEN` (file and memory), `_SNDCOPY`, `_SNDCLOSE`,
+    `_SNDPLAY`, `_SNDLOOP`, `_SNDSTOP`, `_SNDPAUSE`, `_SNDPLAYING`, `_SNDPAUSED`,
+    `_SNDSETPOS`, `_SNDGETPOS`, `_SNDLEN`, `_SNDLIMIT`, `_SNDVOL`, `_SNDBAL`,
+    `_SNDPLAYCOPY`, `_SNDPLAYFILE`.
+  - Raw streaming: `_SNDOPENRAW`, `_SNDRAW`, `_SNDRAWBATCH`, `_SNDRAWDONE`,
+    `_SNDRAWLEN`, `_SNDRATE`.
+  - Legacy PC speaker/MML: `SOUND`, `SOUND WAIT`, `SOUND RESUME`, `PLAY`,
+    `PLAY(n)`, `_WAVE`.
+  - Memory sound: `_SNDNEW`, `_MEMSOUND`.
+  - `_MIDISOUNDBANK` is accepted but currently a no-op because Raylib 6.0 has no
+    MIDI decoder.
+- All audio handle parameters and return types use `int64_t` so the full handle
+  range is preserved; the compiler emits `static_cast<int64_t>` for audio handle
+  arguments.
+- `type_mem_block.image` and `type_mem_block.sound` are now `int64_t` as well, so
+  `_MEMIMAGE` and `_MEMSOUND` do not narrow image/sound handles. The compiler
+  treats `_MEM.IMAGE` and `_MEM.SOUND` as `_INTEGER64` members.
+- Boolean audio status functions (`_SNDPLAYING`, `_SNDPAUSED`) return `QBBool`
+  (`QBX::QBBool` / `int32_t`, `0` for false, `-1` for true) following the runtime
+  boolean convention.
 - `_SNDOPEN` from memory uses Raylib `LoadMusicStreamFromMemory` with the file-type
   string including the dot (e.g. `".mp3"`); Raylib rejects `"mp3"` without the dot.
 - Memory data format is auto-detected from magic bytes (`RIFF/WAVE`, `OggS`, `fLaC`,
@@ -596,9 +615,42 @@ areas where QBX64 deviates from the primary target:
 - `_SNDNEW` allocates a zero-initialized raw PCM buffer; `_MEMSOUND` exposes it as
   a `_MEM` block with `size`, `type`, `elementsize`, and `sound` populated per
   QB64-PE's `GetSoundMem` logic.
-- `audio_mem_test` and `midi` compile-test categories now pass. `basic` also still
-  passes; `console_only/image` remains a pre-existing mismatch (`-3` vs `-11` handle
-  value) unrelated to the audio changes.
+- `QBX::Audio::Update()` is called from `QBX::MainLoop::Run()` and the sound-handle
+  map is protected by a mutex so the user thread and main thread can share state.
+- All audio compile-test categories pass: `audio_handle_test`, `audio_mem_test`,
+  `audio_sound_test`, `audio_out`, `audio_test`, and `console_only` (`audio_out` and
+  `midi`). `basic` also still passes; `console_only/image` remains a pre-existing
+  mismatch (`-3` vs `-11` handle value) unrelated to the audio changes.
+
+## Runtime/compiler separation: handles and inlining
+
+- **All runtime-exposed handles must be `int64_t`.** This applies to file numbers,
+  image handles, sound handles, network connection handles, raw audio pipe handles,
+  and the `image`/`sound` fields of `type_mem_block`. The compiler emits
+  `static_cast<int64_t>` for handle arguments and never narrows a handle to `int32_t`.
+- **Runtime boolean status functions return `QBBool`** (`0` for false, `-1` for true).
+  Runtime code must produce these values with `QBX::ToQBBool()`, `QBX::QBTrue`, and
+  `QBX::QBFalse`; the compiler consumes the `QBBool` value directly.
+- **Audio statement codegen dispatches through `QBX::Audio` only.**
+  `SOUND WAIT` / `SOUND RESUME` previously emitted an `if/else` string comparison
+  in generated code; they are now discrete statement builtins that call
+  `QBX::Audio::SetSoundWait(bool)`, so a lightweight flag is passed instead of a
+  `DString` and the runtime owns the command interpretation.
+- **No raw keyword string literals in compiler dispatch/logic.**
+  Parser, semantic, codegen, preprocessor, and source-reader source-text checks now
+  use `TokenKind` / `TokenKind` + `Keyword::` constants (or `KeywordName()` for
+  canonical text). New constants (`K_DYNAMIC`, `K_IMAGE`, `K_TYPEFIELDS`, `K__GL`)
+  were added to `keywords.hpp` for identifiers that are not full lexer keywords.
+- **Known pre-generated runtime behavior** (not audio-related, should be migrated
+  to runtime helpers when next touched):
+  - `_MEMCOPY` / `_MEMGET` / `_MEMPUT` / `_MEMFILL` inline `std::memcpy` / `std::memset`
+    loops in `code_generator.hpp`.
+  - `INPUT` / `LINE INPUT` parse comma-separated tokens with `std::istringstream` in
+    generated code.
+  - `MID$` statement as an lvalue builds the result string with
+    `QBX::DString::Left` / `Right` / `Mid` concatenation in generated code.
+  - `SELECT CASE` and `ON ... GOTO/GOSUB` emit `switch`/`if` dispatch scaffolding, which
+    is acceptable compiler control flow, not runtime logic.
 
 ## Runtime library consteval/constexpr and inlining pass
 

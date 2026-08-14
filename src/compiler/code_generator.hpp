@@ -2185,7 +2185,7 @@ namespace QBC {
 
     inline void CodeGenerator::GenSubDef(const SubDefStmt &sub) {
         std::string subName = MangleSub(sub.name);
-        if (sub.name == "_GL") {
+        if (QBX::String::ToUpper(sub.name) == Keyword::K__GL) {
             hasGlSub = true;
         }
 
@@ -3576,7 +3576,136 @@ namespace QBC {
         }
         case BuiltinId::SndClose: {
             std::string handle = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "0";
-            EmitLine("QBX::Audio::Close(static_cast<int32_t>(" + handle + "));");
+            EmitLine("QBX::Audio::Close(static_cast<int64_t>(" + handle + "));");
+            return;
+        }
+        case BuiltinId::SndPlay: {
+            std::string handle = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "0";
+            EmitLine("QBX::Audio::Play(static_cast<int64_t>(" + handle + "));");
+            return;
+        }
+        case BuiltinId::SndLoop: {
+            std::string handle = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "0";
+            EmitLine("QBX::Audio::Loop(static_cast<int64_t>(" + handle + "));");
+            return;
+        }
+        case BuiltinId::SndStop: {
+            std::string handle = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "0";
+            EmitLine("QBX::Audio::Stop(static_cast<int64_t>(" + handle + "));");
+            return;
+        }
+        case BuiltinId::SndPause: {
+            std::string handle = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "0";
+            EmitLine("QBX::Audio::Pause(static_cast<int64_t>(" + handle + "));");
+            return;
+        }
+        case BuiltinId::SndSetPos: {
+            std::string handle = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "0";
+            std::string seconds = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "0.0";
+            EmitLine("QBX::Audio::SetPos(static_cast<int64_t>(" + handle + "), static_cast<double>(" + seconds + "));");
+            return;
+        }
+        case BuiltinId::SndLimit: {
+            std::string handle = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "0";
+            std::string seconds = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "0.0";
+            EmitLine("QBX::Audio::SetLimit(static_cast<int64_t>(" + handle + "), static_cast<double>(" + seconds + "));");
+            return;
+        }
+        case BuiltinId::SndVol: {
+            std::string handle = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "0";
+            std::string volume = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "1.0";
+            EmitLine("QBX::Audio::SetVolume(static_cast<int64_t>(" + handle + "), static_cast<float>(" + volume + "));");
+            return;
+        }
+        case BuiltinId::SndBal: {
+            std::string handle = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "0";
+            std::string x = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "0.0f";
+            std::string y = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "0.0f";
+            std::string z = (call.args.size() > 3 && call.args[3]) ? GenExpr(*call.args[3]) : "0.0f";
+            std::string channel = (call.args.size() > 4 && call.args[4]) ? GenExpr(*call.args[4]) : "0";
+            EmitLine("QBX::Audio::SetBalance(static_cast<int64_t>(" + handle + "), static_cast<float>(" + x + "), static_cast<float>(" + y + "), static_cast<float>(" + z + "), static_cast<int32_t>(" + channel + "));");
+            return;
+        }
+        case BuiltinId::SndPlayCopy: {
+            std::string handle = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "0";
+            std::string volume = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "-1.0f";
+            std::string x = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "0.0f";
+            std::string y = (call.args.size() > 3 && call.args[3]) ? GenExpr(*call.args[3]) : "0.0f";
+            std::string z = (call.args.size() > 4 && call.args[4]) ? GenExpr(*call.args[4]) : "0.0f";
+            EmitLine("QBX::Audio::PlayCopy(static_cast<int64_t>(" + handle + "), static_cast<float>(" + volume + "), static_cast<float>(" + x + "), static_cast<float>(" + y + "), static_cast<float>(" + z + "));");
+            return;
+        }
+        case BuiltinId::SndPlayFile: {
+            std::string fileName = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "QBX::DString()";
+            std::string sync = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "0";
+            std::string volume = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "-1.0f";
+            EmitLine("QBX::Audio::PlayFile(" + fileName + ", static_cast<int32_t>(" + sync + "), static_cast<float>(" + volume + "));");
+            return;
+        }
+        case BuiltinId::SndRaw: {
+            std::string left = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "0.0f";
+            std::string right = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : left;
+            std::string handle = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "0";
+            EmitLine("QBX::Audio::Raw(static_cast<float>(" + left + "), static_cast<float>(" + right + "), static_cast<int64_t>(" + handle + "));");
+            return;
+        }
+        case BuiltinId::SndRawBatch: {
+            std::string data = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "nullptr";
+            std::string channels = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "1";
+            std::string handle = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "0";
+            std::string frameCount = (call.args.size() > 3 && call.args[3]) ? GenExpr(*call.args[3]) : "-1";
+            EmitLine("QBX::Audio::RawBatch(static_cast<const void*>(" + data + ".data()), static_cast<int32_t>(" + channels + "), static_cast<int64_t>(" + handle + "), static_cast<int64_t>(" + frameCount + "));");
+            return;
+        }
+        case BuiltinId::SndRawDone: {
+            std::string handle = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "0";
+            EmitLine("QBX::Audio::RawDone(static_cast<int64_t>(" + handle + "));");
+            return;
+        }
+        case BuiltinId::MidiSoundBank: {
+            std::string bank = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "QBX::DString()";
+            std::string options = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "QBX::DString()";
+            EmitLine("QBX::Audio::LoadMidiSoundBank(" + bank + ", " + options + ");");
+            return;
+        }
+        case BuiltinId::SoundWait: {
+            EmitLine("QBX::Audio::SetSoundWait(true);");
+            return;
+        }
+        case BuiltinId::SoundResume: {
+            EmitLine("QBX::Audio::SetSoundWait(false);");
+            return;
+        }
+        case BuiltinId::Sound: {
+            std::string frequency = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "0.0f";
+            std::string duration = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "0.0f";
+            std::string volume = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "-1.0f";
+            std::string pan = (call.args.size() > 3 && call.args[3]) ? GenExpr(*call.args[3]) : "-1.0f";
+            std::string waveform = (call.args.size() > 4 && call.args[4]) ? GenExpr(*call.args[4]) : "-1";
+            std::string waveformParam = (call.args.size() > 5 && call.args[5]) ? GenExpr(*call.args[5]) : "-1.0f";
+            std::string voice = (call.args.size() > 6 && call.args[6]) ? GenExpr(*call.args[6]) : "-1";
+            EmitLine("QBX::Audio::Sound(static_cast<float>(" + frequency + "), static_cast<float>(" + duration + "), static_cast<float>(" + volume + "), static_cast<float>(" + pan + "), static_cast<int32_t>(" + waveform + "), static_cast<float>(" + waveformParam + "), static_cast<int32_t>(" + voice + "));");
+            return;
+        }
+        case BuiltinId::Play: {
+            if (call.args.empty()) {
+                EmitLine("QBX::Audio::Play(QBX::DString());");
+                return;
+            }
+            std::string args[4] = {"QBX::DString()", "QBX::DString()", "QBX::DString()", "QBX::DString()"};
+            for (size_t i = 0; i < 4 && i < call.args.size(); ++i) {
+                if (call.args[i]) {
+                    args[i] = GenExpr(*call.args[i]);
+                }
+            }
+            EmitLine("QBX::Audio::Play(" + args[0] + ", " + args[1] + ", " + args[2] + ", " + args[3] + ");");
+            return;
+        }
+        case BuiltinId::Wave: {
+            std::string voice = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "0";
+            std::string data = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "nullptr";
+            std::string frames = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "0";
+            EmitLine("QBX::Audio::Wave(static_cast<int32_t>(" + voice + "), static_cast<const void*>(" + data + ".data()), static_cast<int64_t>(" + frames + "));");
             return;
         }
 
@@ -3922,13 +4051,6 @@ namespace QBC {
             return;
         }
 
-        if (call.builtinId == BuiltinId::MidiSoundBank && !call.args.empty()) {
-            std::string bank = GenExpr(*call.args[0]);
-            std::string options = call.args.size() > 1 ? GenExpr(*call.args[1]) : "QBX::DString()";
-            EmitLine("QBX::Audio::LoadMidiSoundBank(" + bank + ", " + options + ");");
-            return;
-        }
-
         Symbol *procSymbol = symbols.LookupSubOrFunction(call.name, true);
         if (!procSymbol) {
             return;
@@ -3966,15 +4088,15 @@ namespace QBC {
 
             int32_t action = 0; // default XOR
             const std::string upper = QBX::String::ToUpper(gp.action);
-            if (upper == "PSET") {
+            if (upper == Keyword::K_PSET) {
                 action = 1;
-            } else if (upper == "PRESET") {
+            } else if (upper == Keyword::K_PRESET) {
                 action = 2;
-            } else if (upper == "AND") {
+            } else if (upper == Keyword::K_AND) {
                 action = 3;
-            } else if (upper == "OR") {
+            } else if (upper == Keyword::K_OR) {
                 action = 4;
-            } else if (upper == "XOR" || upper.empty()) {
+            } else if (upper == Keyword::K_XOR || upper.empty()) {
                 action = 0;
             }
 
@@ -5313,13 +5435,19 @@ namespace QBC {
             std::string mode = call.args.size() > 1 ? GenExpr(*call.args[1]) : "32";
             return "QBX::Graphics::LoadImage(" + filename + ".Data(), static_cast<int32_t>(" + mode + "))";
         }
-        if (call.builtinId == BuiltinId::SndLen && !call.args.empty()) {
-            return "QBX::Audio::Len(static_cast<int32_t>(" + GenExpr(*call.args[0]) + "))";
-        }
         if (call.builtinId == BuiltinId::SndOpen && !call.args.empty()) {
             std::string source = GenExpr(*call.args[0]);
             std::string mode = call.args.size() > 1 ? GenExpr(*call.args[1]) : "QBX::DString()";
             return "QBX::Audio::Open(" + source + ", " + mode + ")";
+        }
+        if (call.builtinId == BuiltinId::SndCopy && !call.args.empty()) {
+            return "QBX::Audio::Copy(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (call.builtinId == BuiltinId::SndLen && !call.args.empty()) {
+            return "QBX::Audio::Len(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (call.builtinId == BuiltinId::SndGetPos && !call.args.empty()) {
+            return "QBX::Audio::GetPos(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
         }
         if (call.builtinId == BuiltinId::SndNew && !call.args.empty()) {
             std::string frames = GenExpr(*call.args[0]);
@@ -5329,10 +5457,31 @@ namespace QBC {
             return "QBX::Audio::New(static_cast<int64_t>(" + frames + "), static_cast<int32_t>(" + channels + "), static_cast<int32_t>(" + bits +
                    "), static_cast<int64_t>(" + sampleRate + "))";
         }
+        if (call.builtinId == BuiltinId::SndOpenRaw) {
+            return "QBX::Audio::OpenRaw()";
+        }
+        if (call.builtinId == BuiltinId::SndPlaying && !call.args.empty()) {
+            return "QBX::Audio::IsPlaying(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (call.builtinId == BuiltinId::SndPaused && !call.args.empty()) {
+            return "QBX::Audio::IsPaused(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (call.builtinId == BuiltinId::SndRate) {
+            return "QBX::Audio::Rate()";
+        }
+        if (call.builtinId == BuiltinId::SndRawLen) {
+            std::string handle = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "0";
+            return "QBX::Audio::RawLen(static_cast<int64_t>(" + handle + "))";
+        }
         if (call.builtinId == BuiltinId::MemSound && !call.args.empty()) {
             std::string handle = GenExpr(*call.args[0]);
             std::string targetChannel = call.args.size() > 1 ? GenExpr(*call.args[1]) : "0";
-            return "QBX::Audio::MemSound(static_cast<int32_t>(" + handle + "), static_cast<int32_t>(" + targetChannel + "))";
+            return "QBX::Audio::MemSound(static_cast<int64_t>(" + handle + "), static_cast<int32_t>(" + targetChannel + "))";
+        }
+        if (call.builtinId == BuiltinId::Play) {
+            // PLAY(voice&) function form; MML statement form is handled in GenCallStmt.
+            std::string voice = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "0";
+            return "QBX::Audio::PlayRemaining(static_cast<int32_t>(" + voice + "))";
         }
         if (call.builtinId == BuiltinId::Point && call.args.size() >= 2) {
             std::string x = GenExpr(*call.args[0]);

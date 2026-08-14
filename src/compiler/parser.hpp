@@ -146,6 +146,7 @@ namespace QBC {
         StmtPtr ParseMetaDefine();
         StmtPtr ParseColor();
         StmtPtr ParseKeywordCallStmt(std::string_view name);
+        StmtPtr ParseSound();
         StmtPtr ParseRandomize();
         StmtPtr ParseShell();
         StmtPtr ParseScreen();
@@ -408,7 +409,7 @@ namespace QBC {
         case TokenKind::KwScreen:
             return ParseScreen();
         case TokenKind::KwSound:
-            return ParseKeywordCallStmt(KeywordName(TokenKind::KwSound));
+            return ParseSound();
         case TokenKind::KwColor:
             return ParseColor();
         case TokenKind::KwExtDest:
@@ -1459,7 +1460,7 @@ namespace QBC {
         bool dynamicLib = false;
         bool customTypeLib = false;
         auto isDynamicKeyword = [&]() -> bool {
-            return (IsNameToken(Peek()) && QBX::String::ToUpper(Peek().text) == "DYNAMIC") || Check(TokenKind::KwExtDynamic);
+            return (IsNameToken(Peek()) && QBX::String::ToUpper(Peek().text) == Keyword::K_DYNAMIC) || Check(TokenKind::KwExtDynamic);
         };
         if (Check(TokenKind::KwStatic) || isDynamicKeyword() || Check(TokenKind::KwCustomType) || Check(TokenKind::KwLibrary)) {
             if (Match(TokenKind::KwStatic)) {
@@ -3178,6 +3179,41 @@ namespace QBC {
         return stmt;
     }
 
+    inline StmtPtr Parser::ParseSound() {
+        Token start = Advance(); // consume SOUND
+        auto stmt = std::make_unique<CallStmt>();
+        stmt->location = start.location;
+        stmt->name = KeywordName(TokenKind::KwSound);
+        stmt->kind = start.kind;
+        stmt->builtinId = start.builtinId;
+
+        if (Check(TokenKind::Identifier) && QBX::String::ToUpper(Peek().text) == Keyword::K_WAIT) {
+            Advance();
+            stmt->builtinId = BuiltinId::SoundWait;
+            return stmt;
+        }
+        if (Check(TokenKind::KwResume)) {
+            Advance();
+            stmt->builtinId = BuiltinId::SoundResume;
+            return stmt;
+        }
+
+        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+            if (Match(TokenKind::Comma)) {
+                auto zero = std::make_unique<IntLiteralExpr>();
+                zero->location = start.location;
+                zero->value = 0;
+                stmt->args.push_back(std::move(zero));
+                continue;
+            }
+            stmt->args.push_back(ParseExpr());
+            if (!Match(TokenKind::Comma)) {
+                break;
+            }
+        }
+        return stmt;
+    }
+
     inline StmtPtr Parser::ParseShell() {
         Token start = Advance(); // consume SHELL
         auto stmt = std::make_unique<CallStmt>();
@@ -3705,7 +3741,9 @@ namespace QBC {
         }
         // Don't consume binary operators (AND, OR, XOR, EQV, IMP, etc.) in primary position.
         // Let ParseExprPrec() handle operator precedence.
-        if (!IsBinaryOp(t.kind) && (IsNameToken(t) || t.IsExt())) {
+        if (!IsBinaryOp(t.kind) &&
+            (IsNameToken(t) || t.IsExt() ||
+             (t.kind == TokenKind::KwPlay && t.builtinId != BuiltinId::None))) {
             Advance();
             auto v = std::make_unique<VariableExpr>();
             v->location = t.location;

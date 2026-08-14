@@ -83,7 +83,9 @@ namespace QBC {
                 }
                 if (emitted) {
                     if (ShouldInsertBlankLineBetweenProcedureBlocks() && !previousTrimmed.empty() && !trimmed.empty() &&
-                        (previousTrimmed == KeywordName(TokenKind::KwEnd) || previousTrimmed == "END SUB" || previousTrimmed == "END FUNCTION") &&
+                        (previousTrimmed == KeywordName(TokenKind::KwEnd) ||
+                         previousTrimmed == (std::string(Keyword::K_END) + " " + std::string(Keyword::K_SUB)) ||
+                         previousTrimmed == (std::string(Keyword::K_END) + " " + std::string(Keyword::K_FUNCTION))) &&
                         trimmed[0] == '\'') {
                         quickText.push_back('\n');
                     }
@@ -93,7 +95,7 @@ namespace QBC {
                 quickText += line;
 
                 previousTrimmed = trimmed;
-                needBlankAfterDoUntil = (QBX::String::BeginsWith(trimmed, "DO UNTIL "));
+                needBlankAfterDoUntil = (QBX::String::BeginsWith(trimmed, std::string(Keyword::K_DO) + " " + std::string(Keyword::K_UNTIL) + " "));
             }
 
             if (!emitted) {
@@ -343,13 +345,13 @@ namespace QBC {
             if (!pendingStaticProcedurePrefix) {
                 return;
             }
-            if (!QBX::String::BeginsWith(lineTrim, "SUB ") && !QBX::String::BeginsWith(lineTrim, "FUNCTION ") && !QBX::String::BeginsWith(lineTrim, "DEF ")) {
+            if (!QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_SUB) + " ")) && !QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_FUNCTION) + " ")) && !QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_DEF) + " "))) {
                 return;
             }
 
             const std::size_t indentLen = lineOut.size() - lineTrim.size();
-            lineOut.insert(indentLen, "STATIC ");
-            lineTrim = "STATIC " + lineTrim;
+            lineOut.insert(indentLen, (std::string(Keyword::K_STATIC) + " "));
+            lineTrim = (std::string(Keyword::K_STATIC) + " ") + lineTrim;
             pendingStaticProcedurePrefix = false;
         }
 
@@ -869,13 +871,13 @@ namespace QBC {
 
             const int32_t procType = (flags & 0x300) / 256;
             if (procType == 1) {
-                id = "SUB " + id + ts;
+                id = (std::string(Keyword::K_SUB) + " ") + id + ts;
                 procedureType = KeywordName(TokenKind::KwSub);
             } else if (procType == 2) {
-                id = "FUNCTION " + id + ts;
+                id = (std::string(Keyword::K_FUNCTION) + " ") + id + ts;
                 procedureType = KeywordName(TokenKind::KwFunction);
             } else if (procType == 3) {
-                id = "DEF " + id + ts;
+                id = (std::string(Keyword::K_DEF) + " ") + id + ts;
                 procedureType = KeywordName(TokenKind::KwDef);
             }
 
@@ -897,10 +899,10 @@ namespace QBC {
                     argName += "()";
                 }
                 if ((argFlags & 0x800) != 0) {
-                    argName = "SEG " + argName;
+                    argName = (std::string(Keyword::K_SEG) + " ") + argName;
                 }
                 if ((argFlags & 0x1000) != 0) {
-                    argName = "BYVAL " + argName;
+                    argName = (std::string(Keyword::K_BYVAL) + " ") + argName;
                 }
                 if ((argFlags & 0x2000) != 0) {
                     argName += " AS " + GetTypeName(argType);
@@ -1718,11 +1720,11 @@ namespace QBC {
                 std::string lineTrim = lineOut;
                 lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(),
                                                               [](char c) { return !QBX::String::IsWhitespace(c) && !QBX::String::IsNewline(c); }));
-                if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
+                if (suppressLeadingDefType && lineTrim == (std::string(Keyword::K_DEFINT) + " A-Z")) {
                     return ReadLine(lineOut);
                 }
-                if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, "SUB ") || QBX::String::BeginsWith(lineTrim, "FUNCTION ") ||
-                                               QBX::String::BeginsWith(lineTrim, "DEF "))) {
+                if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_SUB) + " ")) || QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_FUNCTION) + " ")) ||
+                                               QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_DEF) + " ")))) {
                     suppressLeadingDefType = false;
                 }
                 return true;
@@ -1742,11 +1744,11 @@ namespace QBC {
                         lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(),
                                                                       [](char c) { return !QBX::String::IsWhitespace(c) && !QBX::String::IsNewline(c); }));
                         MaybePrefixStaticProcedureLine(lineOut, lineTrim);
-                        if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
+                        if (suppressLeadingDefType && lineTrim == (std::string(Keyword::K_DEFINT) + " A-Z")) {
                             hasLine = false;
                         } else {
-                            if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, "SUB ") || QBX::String::BeginsWith(lineTrim, "FUNCTION ") ||
-                                                           QBX::String::BeginsWith(lineTrim, "DEF "))) {
+                            if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_SUB) + " ")) || QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_FUNCTION) + " ")) ||
+                                                           QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_DEF) + " ")))) {
                                 suppressLeadingDefType = false;
                             }
                             hasLine = true;
@@ -1780,11 +1782,11 @@ namespace QBC {
                     lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(),
                                                                   [](char c) { return !QBX::String::IsWhitespace(c) && !QBX::String::IsNewline(c); }));
                     MaybePrefixStaticProcedureLine(lineOut, lineTrim);
-                    if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
+                    if (suppressLeadingDefType && lineTrim == (std::string(Keyword::K_DEFINT) + " A-Z")) {
                         continue;
                     }
-                    if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, "SUB ") || QBX::String::BeginsWith(lineTrim, "FUNCTION ") ||
-                                                   QBX::String::BeginsWith(lineTrim, "DEF "))) {
+                    if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_SUB) + " ")) || QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_FUNCTION) + " ")) ||
+                                                   QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_DEF) + " ")))) {
                         suppressLeadingDefType = false;
                     }
                     return true;
@@ -1796,11 +1798,11 @@ namespace QBC {
                 lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(),
                                                               [](char c) { return !QBX::String::IsWhitespace(c) && !QBX::String::IsNewline(c); }));
                 MaybePrefixStaticProcedureLine(lineOut, lineTrim);
-                if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
+                if (suppressLeadingDefType && lineTrim == (std::string(Keyword::K_DEFINT) + " A-Z")) {
                     return ReadLine(lineOut);
                 }
-                if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, "SUB ") || QBX::String::BeginsWith(lineTrim, "FUNCTION ") ||
-                                               QBX::String::BeginsWith(lineTrim, "DEF "))) {
+                if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_SUB) + " ")) || QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_FUNCTION) + " ")) ||
+                                               QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_DEF) + " ")))) {
                     suppressLeadingDefType = false;
                 }
                 return true;
@@ -1814,11 +1816,11 @@ namespace QBC {
                     lineTrim.erase(lineTrim.begin(), std::find_if(lineTrim.begin(), lineTrim.end(),
                                                                   [](char c) { return !QBX::String::IsWhitespace(c) && !QBX::String::IsNewline(c); }));
                     MaybePrefixStaticProcedureLine(lineOut, lineTrim);
-                    if (suppressLeadingDefType && lineTrim == "DEFINT A-Z") {
+                    if (suppressLeadingDefType && lineTrim == (std::string(Keyword::K_DEFINT) + " A-Z")) {
                         return ReadLine(lineOut);
                     }
-                    if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, "SUB ") || QBX::String::BeginsWith(lineTrim, "FUNCTION ") ||
-                                                   QBX::String::BeginsWith(lineTrim, "DEF "))) {
+                    if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_SUB) + " ")) || QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_FUNCTION) + " ")) ||
+                                                   QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_DEF) + " ")))) {
                         suppressLeadingDefType = false;
                     }
                     return true;

@@ -3,36 +3,66 @@
 #include "../external/raylib/include/raylib.h"
 
 #include <algorithm>
-#include <cctype>
+#include <array>
+#include <atomic>
+#include <cmath>
+#include <condition_variable>
 #include <cstdint>
 #include <cstring>
+#include <deque>
 #include <limits>
 #include <map>
+#include <mutex>
+#include <queue>
+#include <random>
 #include <string>
+#include <thread>
+#include <unordered_map>
 #include <vector>
 
 namespace QBX {
     namespace Audio {
-
         namespace {
+            constexpr float Pi = 3.14159265358979323846f;
+            constexpr uint32_t DeviceSampleRate = 44100;
+            constexpr double TimerTicksPerSecond = 18.2;
+
             enum class SoundKind {
                 None,
                 Music,
                 Raw,
+                RawPipe,
+                Placeholder,
             };
 
             struct SoundHandle {
                 SoundKind kind = SoundKind::None;
                 Music music{};
+                std::string fileName;
+                std::vector<uint8_t> memoryData;
+                std::string mode;
                 uint32_t frames = 0;
                 int32_t channels = 0;
                 int32_t bits = 0;
                 uint32_t sampleRate = 0;
                 std::vector<uint8_t> data;
+                bool looping = false;
+                bool paused = false;
+                bool playing = false;
+                bool autoKill = false;
+                double limitSeconds = 0.0;
+                double limitEnd = 0.0;
+                float volume = 1.0f;
+                float pan = 0.0f;
+                bool isPlaceholder = false;
+                bool isRawPipe = false;
             };
 
-            std::map<int32_t, SoundHandle> g_soundHandles;
-            int32_t g_nextHandle = 1;
+            std::map<int64_t, SoundHandle> g_soundHandles;
+            std::mutex g_handlesMutex;
+            int64_t g_nextHandle = 1;
+            bool g_deviceInitialized = false;
+            bool g_mixerAttached = false;
 
             bool ContainsIgnoreCase(std::string_view haystack, std::string_view needle) {
                 if (needle.empty() || needle.size() > haystack.size()) {
@@ -65,7 +95,8 @@ namespace QBX {
                 for (char c : suffix) {
                     lowerSuffix.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
                 }
-                return lowerText.size() >= lowerSuffix.size() && lowerText.compare(lowerText.size() - lowerSuffix.size(), lowerSuffix.size(), lowerSuffix) == 0;
+                return lowerText.size() >= lowerSuffix.size() &&
+                       lowerText.compare(lowerText.size() - lowerSuffix.size(), lowerSuffix.size(), lowerSuffix) == 0;
             }
 
             bool IsMidiHeader(const uint8_t *data, int64_t size) {
@@ -81,8 +112,8 @@ namespace QBX {
                     return IsMidiHeader(reinterpret_cast<const uint8_t *>(source.Data()), source.Length());
                 }
                 const std::string_view fileName(source.Data(), static_cast<std::size_t>(source.Length()));
-                return EndsWithIgnoreCase(fileName, ".mid") || EndsWithIgnoreCase(fileName, ".midi") || EndsWithIgnoreCase(fileName, ".kar") ||
-                       EndsWithIgnoreCase(fileName, ".rmi");
+                return EndsWithIgnoreCase(fileName, ".mid") || EndsWithIgnoreCase(fileName, ".midi") ||
+                       EndsWithIgnoreCase(fileName, ".kar") || EndsWithIgnoreCase(fileName, ".rmi");
             }
 
             bool IsValidMp3Sync(const uint8_t *data, int64_t size, int64_t offset) {
@@ -90,53 +121,43 @@ namespace QBX {
                     return false;
                 }
                 const uint8_t b1 = data[offset + 1];
-                // Sync word: 0xFF and top 3 bits of next byte are set.
                 if (data[offset] != 0xFF || (b1 & 0xE0) != 0xE0) {
                     return false;
                 }
-                const uint8_t version = (b1 >> 3) & 0x3; // 00=2.5, 10=2, 11=1; 01 reserved
-                const uint8_t layer = (b1 >> 1) & 0x3;   // 01=Layer III
+                const uint8_t version = (b1 >> 3) & 0x3;
+                const uint8_t layer = (b1 >> 1) & 0x3;
                 const uint8_t byte2 = data[offset + 2];
-                const uint8_t bitrateIndex = (byte2 >> 4) & 0xF;    // 0 and 15 are invalid
-                const uint8_t sampleRateIndex = (byte2 >> 2) & 0x3; // 3 is invalid
-                // Allow any version except the reserved 01 value; require a valid MPEG layer.
+                const uint8_t bitrateIndex = (byte2 >> 4) & 0xF;
+                const uint8_t sampleRateIndex = (byte2 >> 2) & 0x3;
                 if (version == 0x1 || layer == 0x0 || bitrateIndex == 0x0 || bitrateIndex == 0xF || sampleRateIndex == 0x3) {
                     return false;
                 }
-                (void)version;
                 return true;
             }
 
-            std::string DetectMemoryFileType(const DString &source) {
-                const int64_t size = source.Length();
+            std::string DetectMemoryFileTypeImpl(const uint8_t *data, int64_t size) {
                 if (size < 4) {
                     return ".mp3";
                 }
-                const uint8_t *data = reinterpret_cast<const uint8_t *>(source.Data());
 
-                // WAV: "RIFF....WAVE"
                 if (data[0] == 'R' && data[1] == 'I' && data[2] == 'F' && data[3] == 'F') {
                     if (size >= 12 && data[8] == 'W' && data[9] == 'A' && data[10] == 'V' && data[11] == 'E') {
                         return ".wav";
                     }
                 }
 
-                // Ogg Vorbis: "OggS"
                 if (data[0] == 'O' && data[1] == 'g' && data[2] == 'g' && data[3] == 'S') {
                     return ".ogg";
                 }
 
-                // FLAC: "fLaC"
                 if (data[0] == 'f' && data[1] == 'L' && data[2] == 'a' && data[3] == 'C') {
                     return ".flac";
                 }
 
-                // MP3 with an ID3v2 tag or leading frame sync.
                 if (data[0] == 'I' && data[1] == 'D' && data[2] == '3') {
                     return ".mp3";
                 }
 
-                // Scan for a frame sync word within the first 4 KB of data.
                 const int64_t probeLimit = std::min<int64_t>(4096, size - 3);
                 for (int64_t i = 0; i < probeLimit; ++i) {
                     if (IsValidMp3Sync(data, size, i)) {
@@ -144,13 +165,18 @@ namespace QBX {
                     }
                 }
 
-                // Default to MP3; this handles pathological files like the bundled
-                // test.mp3 which begins with two bytes of junk before a valid frame.
                 return ".mp3";
             }
 
+            std::string DetectMemoryFileType(const DString &source) {
+                return DetectMemoryFileTypeImpl(reinterpret_cast<const uint8_t *>(source.Data()), source.Length());
+            }
+
+            std::string DetectMemoryFileTypeFromData(const std::vector<uint8_t> &data) {
+                return DetectMemoryFileTypeImpl(data.data(), static_cast<int64_t>(data.size()));
+            }
+
             int32_t SoundTypeFromBits(int32_t bits) {
-                // Match QB64-PE _MEM.type values for PCM sample formats.
                 if (bits == 32) {
                     return 4 + 256; // FP32
                 }
@@ -163,70 +189,657 @@ namespace QBX {
                 return 0;
             }
 
-            int32_t AllocateHandle() {
+            int64_t AllocateHandle() {
                 return g_nextHandle++;
             }
+
+            void EnsureAudioDevice() {
+                if (g_deviceInitialized) {
+                    return;
+                }
+                g_deviceInitialized = true;
+                SetTraceLogLevel(LOG_ERROR);
+                InitAudioDevice();
+                if (IsAudioDeviceReady() && !g_mixerAttached) {
+                    g_mixerAttached = true;
+                }
+            }
+
+            // ── PSG / Raw mixed-stream renderer ───────────────────────────────
+
+            struct PsgEvent {
+                enum class Type { Note, Rest, NoOp } type = Type::NoOp;
+                float frequency = 0.0f;
+                int32_t samples = 0;
+                float volume = 1.0f;
+                float pan = 0.0f;
+                int32_t waveform = 1;
+                float waveformParam = 0.0f;
+            };
+
+            class Mixer;
+            static Mixer *g_mixer = nullptr;
+
+            extern "C" void QbxAudioMixedProcessor(void *bufferData, unsigned int frames);
+
+            class Mixer {
+              public:
+                static constexpr uint32_t SampleRate = DeviceSampleRate;
+
+                struct Voice {
+                    std::mutex mtx;
+                    std::condition_variable cv;
+                    std::queue<PsgEvent> queue;
+                    PsgEvent current;
+                    int32_t samplesRemaining = 0;
+                    double phase = 0.0;
+                    float noiseState = 0.0f;
+
+                    // Voice state
+                    int32_t octave = 2;
+                    int32_t defaultLength = 8;
+                    int32_t tempo = 120;
+                    int32_t volume = 50;
+                    int32_t pan = 50;
+                    int32_t waveform = 1;
+                    float waveformParam = 0.0f;
+                    bool legato = false;
+                    bool staccato = false;
+                    bool normal = true;
+                };
+
+                struct RawPipe {
+                    std::mutex mtx;
+                    std::deque<float> buffer;
+                    bool active = true;
+                };
+
+                std::array<Voice, 4> voices;
+                std::mutex rawMtx;
+                std::unordered_map<int64_t, std::shared_ptr<RawPipe>> rawPipes;
+                RawPipe internalRaw;
+                int64_t nextRawHandle = 1;
+
+                std::atomic<bool> backgroundMusic{false};
+                std::atomic<bool> soundWait{false};
+                std::mt19937 rng{std::random_device{}()};
+                std::uniform_real_distribution<float> noiseDist{-1.0f, 1.0f};
+
+                Mixer() {
+                    g_mixer = this;
+                }
+
+                ~Mixer() {
+                    g_mixer = nullptr;
+                }
+
+                void InitializeAudioDeviceHook() {
+                    if (g_mixerAttached) {
+                        AttachAudioMixedProcessor(QbxAudioMixedProcessor);
+                    }
+                }
+
+                float PanLeft(float pan) const {
+                    return 0.5f * (1.0f - pan);
+                }
+
+                float PanRight(float pan) const {
+                    return 0.5f * (1.0f + pan);
+                }
+
+                float WaveformValue(int32_t waveform, double phase, float param, float &noiseState) {
+                    switch (waveform) {
+                    case 2: // sawtooth
+                        return static_cast<float>(2.0 * (phase / (2.0 * Pi) - std::floor(phase / (2.0 * Pi) + 0.5)));
+                    case 3: // triangle
+                        {
+                            double t = phase / (2.0 * Pi);
+                            double saw = 2.0 * (t - std::floor(t + 0.5));
+                            return static_cast<float>(2.0 * std::abs(saw) - 1.0);
+                        }
+                    case 4: // sine
+                        return static_cast<float>(std::sin(phase));
+                    case 5: // white noise
+                        noiseState = noiseDist(rng);
+                        return noiseState;
+                    case 6: // pink noise (approximation)
+                        noiseState = 0.7f * noiseState + 0.3f * noiseDist(rng);
+                        return noiseState;
+                    case 7: // brownian noise
+                        noiseState = 0.9f * noiseState + 0.1f * noiseDist(rng);
+                        return noiseState;
+                    case 8: // LFSR noise (use white noise approximation)
+                        return noiseDist(rng);
+                    case 9: { // pulse with duty cycle
+                        float duty = param;
+                        if (duty < 0.0f || duty > 1.0f) {
+                            duty = 0.5f;
+                        }
+                        double t = phase / (2.0 * Pi);
+                        return static_cast<float>((t - std::floor(t) < duty) ? 1.0f : -1.0f);
+                    }
+                    case 10: // custom waveform placeholder (square)
+                    case 1:  // square
+                    default:
+                        return static_cast<float>((phase < Pi) ? 1.0f : -1.0f);
+                    }
+                }
+
+                int32_t NoteToNumber(char note, int32_t octave, char accidental) {
+                    int32_t base = 0;
+                    switch (std::tolower(static_cast<unsigned char>(note))) {
+                    case 'c':
+                        base = 0;
+                        break;
+                    case 'd':
+                        base = 2;
+                        break;
+                    case 'e':
+                        base = 4;
+                        break;
+                    case 'f':
+                        base = 5;
+                        break;
+                    case 'g':
+                        base = 7;
+                        break;
+                    case 'a':
+                        base = 9;
+                        break;
+                    case 'b':
+                        base = 11;
+                        break;
+                    default:
+                        return -1;
+                    }
+                    if (accidental == '#' || accidental == '+') {
+                        base++;
+                    } else if (accidental == '-') {
+                        base--;
+                    }
+                    // C4 = 48 in MIDI-ish numbering; align so A4=440
+                    return base + (octave + 1) * 12;
+                }
+
+                float NoteNumberToFrequency(int32_t noteNumber) {
+                    // A4 = note 69 = 440 Hz
+                    return 440.0f * static_cast<float>(std::pow(2.0, static_cast<double>(noteNumber - 69) / 12.0));
+                }
+
+                int32_t ParseNumber(const char *&p, const char *end, int32_t defaultValue) {
+                    if (p >= end || !std::isdigit(static_cast<unsigned char>(*p))) {
+                        return defaultValue;
+                    }
+                    int32_t value = 0;
+                    while (p < end && std::isdigit(static_cast<unsigned char>(*p))) {
+                        value = value * 10 + (*p - '0');
+                        ++p;
+                    }
+                    return value;
+                }
+
+                int32_t SamplesForNote(int32_t length, int32_t tempo, bool staccato, bool legato) {
+                    if (length <= 0) {
+                        length = 8;
+                    }
+                    // length is denominator (1=whole, 4=quarter, 8=eighth)
+                    double seconds = (240.0 / static_cast<double>(length * tempo));
+                    if (staccato) {
+                        seconds *= 0.75;
+                    }
+                    // legato uses full length
+                    (void)legato;
+                    return static_cast<int32_t>(seconds * SampleRate);
+                }
+
+                // Returns total seconds consumed by note/rest events in this MML string.
+                double ParseMmlString(const DString &mml, Voice &voice, std::vector<PsgEvent> &events) {
+                    const char *p = mml.Data();
+                    const char *end = p + mml.Length();
+                    double totalSeconds = 0.0;
+
+                    while (p < end) {
+                        char c = static_cast<char>(std::toupper(static_cast<unsigned char>(*p)));
+                        ++p;
+                        if (std::isspace(static_cast<unsigned char>(c)) || c == '\0') {
+                            continue;
+                        }
+
+                        if (c == ' ' || c == '\t') {
+                            continue;
+                        }
+
+                        if (c == 'O') {
+                            int32_t value = ParseNumber(p, end, voice.octave);
+                            voice.octave = std::clamp(value, 0, 6);
+                            continue;
+                        }
+
+                        if (c == '<') {
+                            voice.octave = std::clamp(voice.octave - 1, 0, 6);
+                            continue;
+                        }
+                        if (c == '>') {
+                            voice.octave = std::clamp(voice.octave + 1, 0, 6);
+                            continue;
+                        }
+
+                        if (c == 'L') {
+                            voice.defaultLength = std::clamp(ParseNumber(p, end, voice.defaultLength), 1, 64);
+                            continue;
+                        }
+
+                        if (c == 'T') {
+                            voice.tempo = std::clamp(ParseNumber(p, end, voice.tempo), 32, 255);
+                            continue;
+                        }
+
+                        if (c == 'V') {
+                            voice.volume = std::clamp(ParseNumber(p, end, voice.volume), 0, 100);
+                            continue;
+                        }
+
+                        if (c == 'S') {
+                            voice.pan = std::clamp(ParseNumber(p, end, voice.pan), 0, 100);
+                            continue;
+                        }
+
+                        if (c == 'W' || c == '@') {
+                            voice.waveform = std::clamp(ParseNumber(p, end, voice.waveform), 1, 10);
+                            continue;
+                        }
+
+                        if (c == 'Y') {
+                            voice.waveformParam = static_cast<float>(ParseNumber(p, end, 0));
+                            continue;
+                        }
+
+                        if (c == 'Q') {
+                            // volume ramp ignored
+                            (void)ParseNumber(p, end, 0);
+                            continue;
+                        }
+
+                        if (c == 'M') {
+                            if (p >= end) {
+                                continue;
+                            }
+                            char m = static_cast<char>(std::toupper(static_cast<unsigned char>(*p)));
+                            ++p;
+                            if (m == 'B') {
+                                backgroundMusic.store(true);
+                            } else if (m == 'F') {
+                                backgroundMusic.store(false);
+                            } else if (m == 'N') {
+                                voice.normal = true;
+                                voice.legato = false;
+                                voice.staccato = false;
+                            } else if (m == 'L') {
+                                voice.normal = false;
+                                voice.legato = true;
+                                voice.staccato = false;
+                            } else if (m == 'S') {
+                                voice.normal = false;
+                                voice.legato = false;
+                                voice.staccato = true;
+                            }
+                            continue;
+                        }
+
+                        if (c == 'A' || c == 'B' || c == 'C' || c == 'D' || c == 'E' || c == 'F' || c == 'G' || c == 'N' ||
+                            c == 'R' || c == 'P') {
+                            int32_t noteNumber = -1;
+                            if (c == 'N') {
+                                noteNumber = std::clamp(ParseNumber(p, end, 0), 0, 84);
+                            } else if (c == 'R' || c == 'P') {
+                                // rest
+                            } else {
+                                char accidental = 0;
+                                if (p < end && (*p == '#' || *p == '+' || *p == '-')) {
+                                    accidental = *p;
+                                    ++p;
+                                }
+                                noteNumber = NoteToNumber(c, voice.octave, accidental);
+                                if (noteNumber < 0) {
+                                    continue;
+                                }
+                            }
+
+                            int32_t length = voice.defaultLength;
+                            if (p < end && std::isdigit(static_cast<unsigned char>(*p))) {
+                                length = ParseNumber(p, end, length);
+                                if (length <= 0) {
+                                    length = voice.defaultLength;
+                                }
+                            }
+
+                            // Dots
+                            int32_t dots = 0;
+                            while (p < end && *p == '.') {
+                                ++dots;
+                                ++p;
+                            }
+
+                            int32_t samples = SamplesForNote(length, voice.tempo, voice.staccato, voice.legato);
+                            double multiplier = 1.0;
+                            double add = 0.5;
+                            for (int i = 0; i < dots; ++i) {
+                                multiplier += add;
+                                add *= 0.5;
+                            }
+                            samples = static_cast<int32_t>(samples * multiplier);
+
+                            PsgEvent ev;
+                            ev.samples = samples;
+                            if (c == 'R' || c == 'P' || noteNumber < 0) {
+                                ev.type = PsgEvent::Type::Rest;
+                            } else {
+                                ev.type = PsgEvent::Type::Note;
+                                ev.frequency = NoteNumberToFrequency(noteNumber);
+                                ev.volume = voice.volume / 100.0f;
+                                ev.pan = (voice.pan - 50) / 50.0f;
+                                ev.waveform = voice.waveform;
+                                ev.waveformParam = voice.waveformParam;
+                            }
+                            events.push_back(ev);
+                            totalSeconds += static_cast<double>(samples) / SampleRate;
+                            continue;
+                        }
+
+                        if (c == 'X') {
+                            // Variable indirection not supported; skip to next non-whitespace token
+                            while (p < end && std::isspace(static_cast<unsigned char>(*p))) {
+                                ++p;
+                            }
+                            // skip a single token
+                            while (p < end && !std::isspace(static_cast<unsigned char>(*p))) {
+                                ++p;
+                            }
+                            continue;
+                        }
+
+                        // Unknown command: ignore.
+                    }
+                    return totalSeconds;
+                }
+
+                void Render(float *buffer, uint32_t frames) {
+                    for (uint32_t i = 0; i < frames; ++i) {
+                        float left = 0.0f;
+                        float right = 0.0f;
+
+                        for (std::size_t v = 0; v < voices.size(); ++v) {
+                            Voice &voice = voices[v];
+                            std::lock_guard<std::mutex> lock(voice.mtx);
+
+                            if (voice.samplesRemaining <= 0 && !voice.queue.empty() && !soundWait.load()) {
+                                voice.current = voice.queue.front();
+                                voice.queue.pop();
+                                voice.samplesRemaining = voice.current.samples;
+                                voice.phase = 0.0;
+                            }
+
+                            if (voice.samplesRemaining > 0 && voice.current.type != PsgEvent::Type::Rest) {
+                                float sample = WaveformValue(voice.current.waveform, voice.phase, voice.current.waveformParam, voice.noiseState);
+                                voice.phase += 2.0 * Pi * static_cast<double>(voice.current.frequency) / static_cast<double>(SampleRate);
+                                if (voice.phase >= 2.0 * Pi) {
+                                    voice.phase -= 2.0 * Pi;
+                                }
+                                float vol = voice.current.volume;
+                                left += sample * vol * PanLeft(voice.current.pan);
+                                right += sample * vol * PanRight(voice.current.pan);
+                            }
+
+                            if (voice.samplesRemaining > 0) {
+                                --voice.samplesRemaining;
+                            }
+                            if (voice.samplesRemaining == 0) {
+                                voice.cv.notify_all();
+                            }
+                        }
+
+                        {
+                            std::lock_guard<std::mutex> lock(rawMtx);
+                            for (auto &entry : rawPipes) {
+                                std::shared_ptr<RawPipe> pipe = entry.second;
+                                if (pipe && pipe->active) {
+                                    std::lock_guard<std::mutex> plock(pipe->mtx);
+                                    if (pipe->buffer.size() >= 2) {
+                                        left += pipe->buffer.front();
+                                        pipe->buffer.pop_front();
+                                        right += pipe->buffer.front();
+                                        pipe->buffer.pop_front();
+                                    }
+                                }
+                            }
+                            {
+                                std::lock_guard<std::mutex> plock(internalRaw.mtx);
+                                if (internalRaw.active && internalRaw.buffer.size() >= 2) {
+                                    left += internalRaw.buffer.front();
+                                    internalRaw.buffer.pop_front();
+                                    right += internalRaw.buffer.front();
+                                    internalRaw.buffer.pop_front();
+                                }
+                            }
+                        }
+
+                        buffer[2 * i] += left;
+                        buffer[2 * i + 1] += right;
+                    }
+                }
+
+                int64_t OpenRawPipe() {
+                    std::lock_guard<std::mutex> lock(rawMtx);
+                    int64_t handle = nextRawHandle++;
+                    rawPipes[handle] = std::make_shared<RawPipe>();
+                    return static_cast<int64_t>(handle);
+                }
+
+                void CloseRawPipe(int64_t handle) {
+                    std::lock_guard<std::mutex> lock(rawMtx);
+                    rawPipes.erase(handle);
+                }
+
+                std::shared_ptr<RawPipe> GetRawPipe(int64_t handle) {
+                    if (handle <= 0) {
+                        return std::shared_ptr<RawPipe>(&internalRaw, [](RawPipe *) {});
+                    }
+                    std::lock_guard<std::mutex> lock(rawMtx);
+                    auto it = rawPipes.find(handle);
+                    return (it != rawPipes.end()) ? it->second : nullptr;
+                }
+
+                int64_t RawPipeLength(int64_t handle) {
+                    std::shared_ptr<RawPipe> pipe = GetRawPipe(handle);
+                    if (!pipe) {
+                        return 0.0;
+                    }
+                    std::lock_guard<std::mutex> lock(pipe->mtx);
+                    // Each frame is two floats (stereo)
+                    return static_cast<double>(pipe->buffer.size() / 2) / static_cast<double>(SampleRate);
+                }
+
+                void PushRaw(float left, float right, int64_t handle) {
+                    std::shared_ptr<RawPipe> pipe = GetRawPipe(handle);
+                    if (!pipe) {
+                        return;
+                    }
+                    std::lock_guard<std::mutex> lock(pipe->mtx);
+                    pipe->buffer.push_back(left);
+                    pipe->buffer.push_back(right);
+                }
+
+                void PushRawBatch(const float *data, int32_t channels, int64_t handle, int64_t frames) {
+                    std::shared_ptr<RawPipe> pipe = GetRawPipe(handle);
+                    if (!pipe || frames <= 0 || !data) {
+                        return;
+                    }
+                    std::lock_guard<std::mutex> lock(pipe->mtx);
+                    for (int64_t i = 0; i < frames; ++i) {
+                        float left = data[i * channels];
+                        float right = (channels >= 2) ? data[i * channels + 1] : left;
+                        pipe->buffer.push_back(left);
+                        pipe->buffer.push_back(right);
+                    }
+                }
+            };
+
+            static Mixer g_mixerInstance;
+            static bool g_mixerHooked = false;
+
+            extern "C" void QbxAudioMixedProcessor(void *bufferData, unsigned int frames) {
+                if (g_mixer) {
+                    g_mixer->Render(static_cast<float *>(bufferData), frames);
+                }
+            }
+
+            void EnsureMixerHook() {
+                if (!g_mixerHooked && g_mixerAttached) {
+                    g_mixerHooked = true;
+                    g_mixerInstance.InitializeAudioDeviceHook();
+                }
+            }
+
         } // namespace
 
+        // ── Public audio handle API ─────────────────────────────────────────
+
         int64_t Open(const DString &source, const DString &mode) {
+            std::lock_guard<std::mutex> lock(g_handlesMutex);
             if (source.Length() == 0) {
                 return 0;
             }
 
-            // Raylib does not have a MIDI decoder, so return a placeholder handle for
-            // MIDI files.  This preserves existing tests that only check the handle.
             if (IsMidiSource(source, mode)) {
-                const int32_t handle = AllocateHandle();
-                g_soundHandles[handle] = SoundHandle{};
+                const int64_t handle = AllocateHandle();
+                SoundHandle sh;
+                sh.isPlaceholder = true;
+                g_soundHandles[handle] = std::move(sh);
                 return static_cast<int64_t>(handle);
             }
 
-            // Keep audio init/load messages out of the console output.
-            SetTraceLogLevel(LOG_WARNING);
-
-            if (!IsAudioDeviceReady()) {
-                InitAudioDevice();
-            }
+            EnsureAudioDevice();
+            EnsureMixerHook();
             if (!IsAudioDeviceReady()) {
                 return 0;
             }
 
-            Music music{};
+            SetTraceLogLevel(LOG_ERROR);
+
             const bool fromMemory = ContainsIgnoreCase(std::string_view(mode.Data(), static_cast<std::size_t>(mode.Length())), "memory");
+
+            Music music{};
+            std::vector<uint8_t> memoryData;
+            std::string fileName;
 
             if (fromMemory) {
                 const std::string fileType = DetectMemoryFileType(source);
-                music = LoadMusicStreamFromMemory(fileType.c_str(), reinterpret_cast<const unsigned char *>(source.Data()), static_cast<int>(source.Length()));
+                memoryData.resize(static_cast<std::size_t>(source.Length()));
+                if (!memoryData.empty()) {
+                    std::memcpy(memoryData.data(), source.Data(), memoryData.size());
+                }
+                music = LoadMusicStreamFromMemory(fileType.c_str(), memoryData.data(), static_cast<int>(memoryData.size()));
             } else {
-                music = LoadMusicStream(source.Data());
+                fileName = std::string(source.Data(), static_cast<std::size_t>(source.Length()));
+                music = LoadMusicStream(fileName.c_str());
             }
 
             if (!IsMusicValid(music)) {
-                // Music may have partial state even when invalid; unload it to be safe.
                 UnloadMusicStream(music);
                 return 0;
             }
 
-            const int32_t handle = AllocateHandle();
+            const int64_t handle = AllocateHandle();
             SoundHandle &sh = g_soundHandles[handle];
             sh.kind = SoundKind::Music;
             sh.music = music;
+            sh.fileName = std::move(fileName);
+            sh.memoryData = std::move(memoryData);
+            sh.mode = std::string(mode.Data(), static_cast<std::size_t>(mode.Length()));
+            sh.volume = 1.0f;
+            sh.pan = 0.0f;
             return static_cast<int64_t>(handle);
         }
 
-        float Len(int32_t handle) {
+        int64_t Copy(int64_t handle) {
+            std::lock_guard<std::mutex> lock(g_handlesMutex);
+            auto it = g_soundHandles.find(handle);
+            if (it == g_soundHandles.end() || it->second.isPlaceholder) {
+                return 0;
+            }
+            const SoundHandle &src = it->second;
+
+            if (src.kind == SoundKind::Music) {
+                Music music{};
+                std::vector<uint8_t> dupData;
+                if (!src.fileName.empty()) {
+                    music = LoadMusicStream(src.fileName.c_str());
+                } else if (!src.memoryData.empty()) {
+                    dupData = src.memoryData;
+                    const std::string fileType = DetectMemoryFileTypeFromData(dupData);
+                    music = LoadMusicStreamFromMemory(fileType.c_str(), dupData.data(), static_cast<int>(dupData.size()));
+                }
+                if (!IsMusicValid(music)) {
+                    UnloadMusicStream(music);
+                    return 0;
+                }
+                const int32_t newHandle = AllocateHandle();
+                SoundHandle &sh = g_soundHandles[newHandle];
+                sh.kind = SoundKind::Music;
+                sh.music = music;
+                sh.fileName = src.fileName;
+                sh.memoryData = std::move(dupData);
+                sh.mode = src.mode;
+                sh.volume = src.volume;
+                sh.pan = src.pan;
+                return static_cast<int64_t>(newHandle);
+            }
+
+            if (src.kind == SoundKind::Raw) {
+                const int32_t newHandle = AllocateHandle();
+                SoundHandle sh;
+                sh.kind = SoundKind::Raw;
+                sh.frames = src.frames;
+                sh.channels = src.channels;
+                sh.bits = src.bits;
+                sh.sampleRate = src.sampleRate;
+                sh.data = src.data;
+                sh.volume = src.volume;
+                sh.pan = src.pan;
+                g_soundHandles[newHandle] = std::move(sh);
+                return static_cast<int64_t>(newHandle);
+            }
+
+            return 0;
+        }
+
+        double Len(int64_t handle) {
+            std::lock_guard<std::mutex> lock(g_handlesMutex);
             auto it = g_soundHandles.find(handle);
             if (it == g_soundHandles.end()) {
-                return 0.0f;
+                return 0.0;
             }
             SoundHandle &sh = it->second;
             if (sh.kind == SoundKind::Music && IsMusicValid(sh.music)) {
-                return GetMusicTimeLength(sh.music);
+                return static_cast<double>(GetMusicTimeLength(sh.music));
             }
             if (sh.kind == SoundKind::Raw && sh.sampleRate != 0) {
-                return static_cast<float>(sh.frames) / static_cast<float>(sh.sampleRate);
+                return static_cast<double>(sh.frames) / static_cast<double>(sh.sampleRate);
             }
-            return 0.0f;
+            return 0.0;
+        }
+
+        double GetPos(int64_t handle) {
+            std::lock_guard<std::mutex> lock(g_handlesMutex);
+            auto it = g_soundHandles.find(handle);
+            if (it == g_soundHandles.end()) {
+                return 0.0;
+            }
+            SoundHandle &sh = it->second;
+            if (sh.kind == SoundKind::Music && IsMusicValid(sh.music)) {
+                return static_cast<double>(GetMusicTimePlayed(sh.music));
+            }
+            return 0.0;
         }
 
         int64_t New(int64_t frames, int32_t channels, int32_t bits, int64_t sampleRate) {
@@ -241,8 +854,9 @@ namespace QBX {
                 return 0;
             }
 
-            const uint32_t rate = sampleRate > 0 ? static_cast<uint32_t>(sampleRate) : 44100;
+            const uint32_t rate = sampleRate > 0 ? static_cast<uint32_t>(sampleRate) : DeviceSampleRate;
 
+            std::lock_guard<std::mutex> lock(g_handlesMutex);
             SoundHandle sh;
             sh.kind = SoundKind::Raw;
             sh.frames = static_cast<uint32_t>(frames);
@@ -251,12 +865,13 @@ namespace QBX {
             sh.sampleRate = rate;
             sh.data.resize(static_cast<std::size_t>(totalBytes), 0);
 
-            const int32_t handle = AllocateHandle();
+            const int64_t handle = AllocateHandle();
             g_soundHandles[handle] = std::move(sh);
             return static_cast<int64_t>(handle);
         }
 
-        type_mem_block MemSound(int32_t handle, int32_t targetChannel) {
+        type_mem_block MemSound(int64_t handle, int32_t targetChannel) {
+            std::lock_guard<std::mutex> lock(g_handlesMutex);
             type_mem_block mb{};
             auto it = g_soundHandles.find(handle);
             if (it == g_soundHandles.end() || it->second.kind != SoundKind::Raw) {
@@ -279,12 +894,13 @@ namespace QBX {
             return mb;
         }
 
-        void Close(int32_t handle) {
+        void Close(int64_t handle) {
+            std::lock_guard<std::mutex> lock(g_handlesMutex);
             auto it = g_soundHandles.find(handle);
             if (it == g_soundHandles.end()) {
                 return;
             }
-            if (it->second.kind == SoundKind::Music) {
+            if (it->second.kind == SoundKind::Music && IsMusicValid(it->second.music)) {
                 UnloadMusicStream(it->second.music);
             }
             g_soundHandles.erase(it);
@@ -293,6 +909,351 @@ namespace QBX {
         void LoadMidiSoundBank(const DString &bank, const DString &options) {
             (void)bank;
             (void)options;
+        }
+
+        int64_t OpenRaw() {
+            EnsureAudioDevice();
+            EnsureMixerHook();
+            return g_mixerInstance.OpenRawPipe();
+        }
+
+        int64_t Rate() {
+            return static_cast<int64_t>(DeviceSampleRate);
+        }
+
+        // ── Music playback control ───────────────────────────────────────────
+
+        void Play(int64_t handle) {
+            std::lock_guard<std::mutex> lock(g_handlesMutex);
+            auto it = g_soundHandles.find(handle);
+            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !IsMusicValid(it->second.music)) {
+                return;
+            }
+            SoundHandle &sh = it->second;
+            if (sh.paused) {
+                ResumeMusicStream(sh.music);
+                sh.paused = false;
+                sh.playing = true;
+            } else {
+                StopMusicStream(sh.music);
+                SeekMusicStream(sh.music, 0.0f);
+                sh.music.looping = false;
+                PlayMusicStream(sh.music);
+                sh.playing = true;
+                sh.paused = false;
+            }
+            if (sh.limitSeconds > 0.0) {
+                sh.limitEnd = static_cast<double>(GetMusicTimePlayed(sh.music)) + sh.limitSeconds;
+            }
+        }
+
+        void Loop(int64_t handle) {
+            std::lock_guard<std::mutex> lock(g_handlesMutex);
+            auto it = g_soundHandles.find(handle);
+            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !IsMusicValid(it->second.music)) {
+                return;
+            }
+            SoundHandle &sh = it->second;
+            sh.music.looping = true;
+            StopMusicStream(sh.music);
+            SeekMusicStream(sh.music, 0.0f);
+            PlayMusicStream(sh.music);
+            sh.playing = true;
+            sh.paused = false;
+            if (sh.limitSeconds > 0.0) {
+                sh.limitEnd = static_cast<double>(GetMusicTimePlayed(sh.music)) + sh.limitSeconds;
+            }
+        }
+
+        void Stop(int64_t handle) {
+            std::lock_guard<std::mutex> lock(g_handlesMutex);
+            auto it = g_soundHandles.find(handle);
+            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !IsMusicValid(it->second.music)) {
+                return;
+            }
+            SoundHandle &sh = it->second;
+            StopMusicStream(sh.music);
+            SeekMusicStream(sh.music, 0.0f);
+            sh.playing = false;
+            sh.paused = false;
+            sh.limitEnd = 0.0;
+        }
+
+        void Pause(int64_t handle) {
+            std::lock_guard<std::mutex> lock(g_handlesMutex);
+            auto it = g_soundHandles.find(handle);
+            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !IsMusicValid(it->second.music)) {
+                return;
+            }
+            SoundHandle &sh = it->second;
+            if (sh.playing && !sh.paused) {
+                PauseMusicStream(sh.music);
+                sh.paused = true;
+                sh.playing = false;
+            }
+        }
+
+        QBBool IsPlaying(int64_t handle) {
+            std::lock_guard<std::mutex> lock(g_handlesMutex);
+            auto it = g_soundHandles.find(handle);
+            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !IsMusicValid(it->second.music)) {
+                return QBFalse;
+            }
+            return ToQBBool(IsMusicStreamPlaying(it->second.music));
+        }
+
+        QBBool IsPaused(int64_t handle) {
+            std::lock_guard<std::mutex> lock(g_handlesMutex);
+            auto it = g_soundHandles.find(handle);
+            if (it == g_soundHandles.end()) {
+                return QBFalse;
+            }
+            return ToQBBool(it->second.paused);
+        }
+
+        void SetPos(int64_t handle, double seconds) {
+            std::lock_guard<std::mutex> lock(g_handlesMutex);
+            auto it = g_soundHandles.find(handle);
+            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !IsMusicValid(it->second.music)) {
+                return;
+            }
+            SeekMusicStream(it->second.music, static_cast<float>(seconds));
+        }
+
+        void SetLimit(int64_t handle, double seconds) {
+            std::lock_guard<std::mutex> lock(g_handlesMutex);
+            auto it = g_soundHandles.find(handle);
+            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !IsMusicValid(it->second.music)) {
+                return;
+            }
+            SoundHandle &sh = it->second;
+            sh.limitSeconds = seconds;
+            if (sh.playing && !sh.paused && seconds > 0.0) {
+                sh.limitEnd = static_cast<double>(GetMusicTimePlayed(sh.music)) + seconds;
+            } else if (seconds <= 0.0) {
+                sh.limitEnd = 0.0;
+            }
+        }
+
+        void SetVolume(int64_t handle, float volume) {
+            std::lock_guard<std::mutex> lock(g_handlesMutex);
+            auto it = g_soundHandles.find(handle);
+            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !IsMusicValid(it->second.music)) {
+                return;
+            }
+            volume = std::clamp(volume, 0.0f, 1.0f);
+            it->second.volume = volume;
+            SetMusicVolume(it->second.music, volume);
+        }
+
+        void SetBalance(int64_t handle, float x, float y, float z, int32_t channel) {
+            (void)y;
+            (void)z;
+            (void)channel;
+            std::lock_guard<std::mutex> lock(g_handlesMutex);
+            auto it = g_soundHandles.find(handle);
+            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !IsMusicValid(it->second.music)) {
+                return;
+            }
+            x = std::clamp(x, -1.0f, 1.0f);
+            it->second.pan = x;
+            SetMusicPan(it->second.music, x);
+        }
+
+        void PlayCopy(int64_t handle, float volume, float x, float y, float z) {
+            int64_t copy = Copy(handle);
+            if (copy <= 0) {
+                return;
+            }
+            if (volume < 0.0f) {
+                volume = 1.0f;
+            }
+            SetVolume(static_cast<int64_t>(copy), volume);
+            SetBalance(static_cast<int64_t>(copy), x, y, z, 0);
+            Play(static_cast<int64_t>(copy));
+            std::lock_guard<std::mutex> lock(g_handlesMutex);
+            auto it = g_soundHandles.find(static_cast<int64_t>(copy));
+            if (it != g_soundHandles.end()) {
+                it->second.autoKill = true;
+            }
+        }
+
+        void PlayFile(const DString &fileName, int32_t sync, float volume) {
+            (void)sync;
+            int64_t handle = Open(fileName);
+            if (handle <= 0) {
+                return;
+            }
+            SetVolume(static_cast<int64_t>(handle), volume < 0.0f ? 1.0f : volume);
+            Play(static_cast<int64_t>(handle));
+            std::lock_guard<std::mutex> lock(g_handlesMutex);
+            auto it = g_soundHandles.find(static_cast<int64_t>(handle));
+            if (it != g_soundHandles.end()) {
+                it->second.autoKill = true;
+            }
+        }
+
+        // ── Raw audio streaming ────────────────────────────────────────────
+
+        double RawLen(int64_t handle) {
+            return static_cast<double>(g_mixerInstance.RawPipeLength(handle));
+        }
+
+        void Raw(float left, float right, int64_t handle) {
+            EnsureAudioDevice();
+            EnsureMixerHook();
+            g_mixerInstance.PushRaw(left, right, handle);
+        }
+
+        void RawBatch(const void *data, int32_t channels, int64_t handle, int64_t frames) {
+            EnsureAudioDevice();
+            EnsureMixerHook();
+            if (!data || frames <= 0) {
+                return;
+            }
+            g_mixerInstance.PushRawBatch(static_cast<const float *>(data), channels, handle, frames);
+        }
+
+        void RawDone(int64_t handle) {
+            (void)handle;
+        }
+
+        // ── PSG (SOUND / PLAY) ─────────────────────────────────────────────
+
+        void Sound(float frequency, float duration, float volume, float pan, int32_t waveform, float waveformParam, int32_t voice) {
+            EnsureAudioDevice();
+            EnsureMixerHook();
+            if (voice < 0 || voice >= 4) {
+                voice = 0;
+            }
+            Mixer::Voice &v = g_mixerInstance.voices[static_cast<std::size_t>(voice)];
+
+            {
+                std::lock_guard<std::mutex> lock(v.mtx);
+                if (volume >= 0.0f) {
+                    v.volume = std::clamp(static_cast<int32_t>(volume * 100.0f), 0, 100);
+                }
+                if (!std::isnan(pan)) {
+                    v.pan = std::clamp(static_cast<int32_t>((pan + 1.0f) * 50.0f), 0, 100);
+                }
+                if (waveform >= 0) {
+                    v.waveform = std::clamp(waveform, 1, 10);
+                }
+                if (waveformParam >= 0.0f) {
+                    v.waveformParam = waveformParam;
+                }
+            }
+
+            if (duration > 0.0f) {
+                const double seconds = duration / TimerTicksPerSecond;
+                const int32_t samples = static_cast<int32_t>(seconds * Mixer::SampleRate);
+
+                PsgEvent ev;
+                ev.samples = samples;
+                if (frequency > 0.0f && frequency < 20000.0f) {
+                    ev.type = PsgEvent::Type::Note;
+                    ev.frequency = frequency;
+                    {
+                        std::lock_guard<std::mutex> lock(v.mtx);
+                        ev.volume = v.volume / 100.0f;
+                        ev.pan = (v.pan - 50) / 50.0f;
+                        ev.waveform = v.waveform;
+                        ev.waveformParam = v.waveformParam;
+                    }
+                } else {
+                    ev.type = PsgEvent::Type::Rest;
+                }
+
+                {
+                    std::lock_guard<std::mutex> lock(v.mtx);
+                    v.queue.push(ev);
+                }
+
+                if (!g_mixerInstance.backgroundMusic.load()) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(static_cast<int64_t>(seconds * 1000.0)));
+                }
+            }
+        }
+
+        void SetSoundWait(bool wait) {
+            g_mixerInstance.soundWait.store(wait);
+        }
+
+        void Play(const DString &mml1, const DString &mml2, const DString &mml3, const DString &mml4) {
+            EnsureAudioDevice();
+            EnsureMixerHook();
+            const DString *strings[4] = {&mml1, &mml2, &mml3, &mml4};
+            double maxSeconds = 0.0;
+            for (int i = 0; i < 4; ++i) {
+                if (strings[i]->Length() == 0) {
+                    continue;
+                }
+                Mixer::Voice &voice = g_mixerInstance.voices[static_cast<std::size_t>(i)];
+                std::vector<PsgEvent> events;
+                double seconds = g_mixerInstance.ParseMmlString(*strings[i], voice, events);
+                {
+                    std::lock_guard<std::mutex> lock(voice.mtx);
+                    for (auto &ev : events) {
+                        voice.queue.push(std::move(ev));
+                    }
+                }
+                if (seconds > maxSeconds) {
+                    maxSeconds = seconds;
+                }
+            }
+            if (!g_mixerInstance.backgroundMusic.load() && maxSeconds > 0.0) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(static_cast<int64_t>(maxSeconds * 1000.0)));
+            }
+        }
+
+        double PlayRemaining(int32_t voice) {
+            if (voice < 0 || voice >= 4) {
+                voice = 0;
+            }
+            Mixer::Voice &v = g_mixerInstance.voices[static_cast<std::size_t>(voice)];
+            std::lock_guard<std::mutex> lock(v.mtx);
+            int32_t remaining = v.samplesRemaining;
+            std::queue<PsgEvent> temp = v.queue;
+            while (!temp.empty()) {
+                remaining += temp.front().samples;
+                temp.pop();
+            }
+            return static_cast<double>(remaining) / static_cast<double>(Mixer::SampleRate);
+        }
+
+        void Wave(int32_t voice, const void *data, int64_t frames) {
+            (void)voice;
+            (void)data;
+            (void)frames;
+        }
+
+        // ── Per-frame update ─────────────────────────────────────────────────
+
+        void Update() {
+            std::lock_guard<std::mutex> lock(g_handlesMutex);
+            std::vector<int64_t> toErase;
+            for (auto &entry : g_soundHandles) {
+                SoundHandle &sh = entry.second;
+                if (sh.kind == SoundKind::Music && IsMusicValid(sh.music)) {
+                    UpdateMusicStream(sh.music);
+                    if (sh.playing && !sh.paused) {
+                        if (sh.limitEnd > 0.0 && static_cast<double>(GetMusicTimePlayed(sh.music)) >= sh.limitEnd) {
+                            StopMusicStream(sh.music);
+                            sh.playing = false;
+                            sh.paused = false;
+                        }
+                    }
+                    if (sh.autoKill && !IsMusicStreamPlaying(sh.music) && sh.playing) {
+                        // finished; schedule for removal
+                        UnloadMusicStream(sh.music);
+                        sh.kind = SoundKind::None;
+                        toErase.push_back(entry.first);
+                    }
+                }
+            }
+            for (int64_t h : toErase) {
+                g_soundHandles.erase(h);
+            }
         }
 
     } // namespace Audio

@@ -346,11 +346,35 @@ namespace QBC {
             Add(Keyword::K__COPYPALETTE, BuiltinId::CopyPalette, nullptr);
             AddLong(Keyword::K__NONE, BuiltinId::NoneValue);
             AddLong(Keyword::K__LOADIMAGE, BuiltinId::LoadImage);
-            Add(Keyword::K__SNDCLOSE, BuiltinId::SndClose, nullptr);
-            AddSingle(Keyword::K__SNDLEN, BuiltinId::SndLen);
-            AddLong(Keyword::K__SNDNEW, BuiltinId::SndNew);
             AddLong(Keyword::K__SNDOPEN, BuiltinId::SndOpen);
+            AddLong(Keyword::K__SNDCOPY, BuiltinId::SndCopy);
+            AddDouble(Keyword::K__SNDLEN, BuiltinId::SndLen);
+            AddDouble(Keyword::K__SNDGETPOS, BuiltinId::SndGetPos);
+            AddLong(Keyword::K__SNDNEW, BuiltinId::SndNew);
+            AddLong(Keyword::K__SNDOPENRAW, BuiltinId::SndOpenRaw);
+            AddLong(Keyword::K__SNDPLAYING, BuiltinId::SndPlaying);
+            AddLong(Keyword::K__SNDPAUSED, BuiltinId::SndPaused);
+            AddLong(Keyword::K__SNDRATE, BuiltinId::SndRate);
+            AddDouble(Keyword::K__SNDRAWLEN, BuiltinId::SndRawLen);
             Add(Keyword::K__MEMSOUND, BuiltinId::MemSound, BuiltinType::MakeBuiltin(TypeRef::Kind::Mem));
+            Add(Keyword::K__SNDCLOSE, BuiltinId::SndClose, nullptr);
+            Add(Keyword::K__SNDPLAY, BuiltinId::SndPlay, nullptr);
+            Add(Keyword::K__SNDLOOP, BuiltinId::SndLoop, nullptr);
+            Add(Keyword::K__SNDSTOP, BuiltinId::SndStop, nullptr);
+            Add(Keyword::K__SNDPAUSE, BuiltinId::SndPause, nullptr);
+            Add(Keyword::K__SNDSETPOS, BuiltinId::SndSetPos, nullptr);
+            Add(Keyword::K__SNDLIMIT, BuiltinId::SndLimit, nullptr);
+            Add(Keyword::K__SNDVOL, BuiltinId::SndVol, nullptr);
+            Add(Keyword::K__SNDBAL, BuiltinId::SndBal, nullptr);
+            Add(Keyword::K__SNDPLAYCOPY, BuiltinId::SndPlayCopy, nullptr);
+            Add(Keyword::K__SNDPLAYFILE, BuiltinId::SndPlayFile, nullptr);
+            Add(Keyword::K__SNDRAW, BuiltinId::SndRaw, nullptr);
+            Add(Keyword::K__SNDRAWBATCH, BuiltinId::SndRawBatch, nullptr);
+            Add(Keyword::K__SNDRAWDONE, BuiltinId::SndRawDone, nullptr);
+            Add(Keyword::K__MIDISOUNDBANK, BuiltinId::MidiSoundBank, nullptr);
+            Add(Keyword::K_SOUND, BuiltinId::Sound, nullptr);
+            AddDouble(Keyword::K_PLAY, BuiltinId::Play);
+            Add(Keyword::K__WAVE, BuiltinId::Wave, nullptr);
             AddLong(Keyword::K__FILEEXISTS, BuiltinId::FileExists);
             AddLong(Keyword::K__DIREXISTS, BuiltinId::DirExists);
             AddLong(Keyword::K__SCREENX, BuiltinId::ScreenX);
@@ -466,7 +490,16 @@ namespace QBC {
                 BuiltinId::MemGet,         BuiltinId::MemPut,
                 BuiltinId::MessageBox,     BuiltinId::MidiSoundBank,
                 BuiltinId::MouseHide,      BuiltinId::MouseShow,
-                BuiltinId::NotifyPopup,    BuiltinId::SndClose,
+                BuiltinId::NotifyPopup,    BuiltinId::SndBal,
+                BuiltinId::SndClose,       BuiltinId::SndLimit,
+                BuiltinId::SndLoop,        BuiltinId::SndPause,
+                BuiltinId::SndPlay,        BuiltinId::SndPlayCopy,
+                BuiltinId::SndPlayFile,      BuiltinId::SndRaw,
+                BuiltinId::SndRawBatch,      BuiltinId::SndRawDone,
+                BuiltinId::SndSetPos,        BuiltinId::SndStop,
+                BuiltinId::SndVol,         BuiltinId::Sound,
+                BuiltinId::SoundWait,      BuiltinId::SoundResume,
+                BuiltinId::Play,           BuiltinId::Wave,
                 BuiltinId::Name,           BuiltinId::CapsLock,
                 BuiltinId::PaletteColor,
                 BuiltinId::ClearColor,     BuiltinId::CopyPalette,
@@ -671,11 +704,35 @@ namespace QBC {
             SetArgRange(BuiltinId::StatusCode, 1, 1);
             SetArgRange(BuiltinId::EncodeURL, 1, 1);
             SetArgRange(BuiltinId::DecodeURL, 1, 1);
-            SetArgRange(BuiltinId::SndClose, 1, 1);
-            SetArgRange(BuiltinId::SndLen, 1, 1);
-            SetArgRange(BuiltinId::SndNew, 3, 4);
             SetArgRange(BuiltinId::SndOpen, 1, 2);
+            SetArgRange(BuiltinId::SndCopy, 1, 1);
+            SetArgRange(BuiltinId::SndLen, 1, 1);
+            SetArgRange(BuiltinId::SndGetPos, 1, 1);
+            SetArgRange(BuiltinId::SndNew, 3, 4);
+            SetArgRange(BuiltinId::SndOpenRaw, 0, 0);
+            SetArgRange(BuiltinId::SndPlaying, 1, 1);
+            SetArgRange(BuiltinId::SndPaused, 1, 1);
+            SetArgRange(BuiltinId::SndRate, 0, 0);
+            SetArgRange(BuiltinId::SndRawLen, 0, 1);
             SetArgRange(BuiltinId::MemSound, 1, 2);
+            SetArgRange(BuiltinId::SndClose, 1, 1);
+            SetArgRange(BuiltinId::SndPlay, 1, 1);
+            SetArgRange(BuiltinId::SndLoop, 1, 1);
+            SetArgRange(BuiltinId::SndStop, 1, 1);
+            SetArgRange(BuiltinId::SndPause, 1, 1);
+            SetArgRange(BuiltinId::SndSetPos, 2, 2);
+            SetArgRange(BuiltinId::SndLimit, 2, 2);
+            SetArgRange(BuiltinId::SndVol, 2, 2);
+            SetArgRange(BuiltinId::SndBal, 1, 5);
+            SetArgRange(BuiltinId::SndPlayCopy, 1, 4);
+            SetArgRange(BuiltinId::SndPlayFile, 1, 3);
+            SetArgRange(BuiltinId::SndRaw, 1, 3);
+            SetArgRange(BuiltinId::SndRawBatch, 1, 4);
+            SetArgRange(BuiltinId::SndRawDone, 0, 1);
+            SetArgRange(BuiltinId::MidiSoundBank, 1, 2);
+            SetArgRange(BuiltinId::Sound, 0, 7);
+            SetArgRange(BuiltinId::Play, 0, 4);
+            SetArgRange(BuiltinId::Wave, 1, 3);
 
             // Statements with zero arguments when invoked as functions
             SetArgRange(BuiltinId::Shell, 0, 1);

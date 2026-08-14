@@ -1192,7 +1192,7 @@ namespace QBC {
                     errAt("invalid $UNSTABLE syntax; expected a feature tag");
                     return;
                 }
-                if (QBX::String::ToUpper(cmd.value) != "TYPEFIELDS") {
+                if (QBX::String::ToUpper(cmd.value) != Keyword::K_TYPEFIELDS) {
                     warnAt("$UNSTABLE feature tags are not supported by QBX64 and are ignored");
                 }
                 return;

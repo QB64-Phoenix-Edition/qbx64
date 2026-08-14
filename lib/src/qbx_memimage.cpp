@@ -22,7 +22,7 @@ namespace QBX {
             if (ptr) {
                 std::memcpy(ptr, img.data, size);
             }
-            return {reinterpret_cast<intptr_t>(ptr), static_cast<int64_t>(size), 0, 4, static_cast<int32_t>(handle), 0};
+            return {reinterpret_cast<intptr_t>(ptr), static_cast<int64_t>(size), 0, 4, handle, 0};
         }
 
     } // namespace Memory

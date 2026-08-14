@@ -1,5 +1,6 @@
 #include "qbx_mainloop.hpp"
 
+#include "qbx_audio.hpp"
 #include "qbx_console.hpp"
 #include "qbx_graphics.hpp"
 #include "qbx_input_state.hpp"
@@ -72,6 +73,8 @@ namespace QBX {
             if (Console::IsActive()) {
                 Console::Poll();
             }
+
+            Audio::Update();
 
             if (s_programFinished.load() && s_queue.empty()) {
                 break;
