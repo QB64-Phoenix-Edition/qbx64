@@ -1,5 +1,7 @@
 #pragma once
 
+#include "qbx_color.hpp"
+
 #include "../external/raylib/include/raylib.h"
 
 #include <atomic>

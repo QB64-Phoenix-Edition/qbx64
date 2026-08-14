@@ -5,6 +5,8 @@
 // Rewritten to return a Raylib Image using Raylib's memory allocators.
 //-----------------------------------------------------------------------------------------------------
 
+#include "qbx_color.hpp"
+
 #include "../external/raylib/include/raylib.h"
 
 #include <algorithm>
@@ -25,14 +27,6 @@ static inline constexpr int32_t Scale5To8(int32_t v) {
 
 static inline constexpr int32_t Scale6To8(int32_t v) {
     return (v << 2) | (v >> 4);
-}
-
-static inline constexpr uint32_t MakeBgra(uint8_t r, uint8_t g, uint8_t b, uint8_t a = 0xFFu) {
-    return static_cast<uint32_t>(b) | (static_cast<uint32_t>(g) << 8) | (static_cast<uint32_t>(r) << 16) | (static_cast<uint32_t>(a) << 24);
-}
-
-static inline constexpr uint32_t SetBgraAlpha(uint32_t c, uint8_t a) {
-    return (c & 0xFFFFFFu) | (static_cast<uint32_t>(a) << 24);
 }
 
 class CurIcoImage {
@@ -199,7 +193,7 @@ class CurIcoImage {
 
         Color(uint32_t v) : value(v) {}
 
-        Color(uint8_t b, uint8_t g, uint8_t r, uint8_t a = 0xFFu) : value(MakeBgra(r, g, b, a)) {}
+        Color(uint8_t b, uint8_t g, uint8_t r, uint8_t a = 0xFFu) : value(PackColor(r, g, b, a)) {}
     };
 
     class Palette {
@@ -262,7 +256,7 @@ class CurIcoImage {
         for (auto y = 0; y < height; y++, mask += stride) {
             for (auto x = 0; x < width; x++) {
                 // A black pixel in the mask means that the corresponding pixel in the image is copied (opaque)
-                *dst = SetBgraAlpha(*dst, (static_cast<uint8_t>(~(mask[x >> 3] >> (7 - (x & 7)))) & 0x1) * 0xff);
+                *dst = SetColorAlpha(*dst, (static_cast<uint8_t>(~(mask[x >> 3] >> (7 - (x & 7)))) & 0x1) * 0xff);
                 ++dst;
             }
         }
@@ -390,18 +384,7 @@ class CurIcoImage {
                 return false;
             }
 
-            if (png.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
-                ImageFormat(&png, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
-            }
-
-            // Raylib/stb returns RGBA bytes; convert to QBX64's BGRA CPU shadow format.
-            if (png.format == PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
-                uint8_t *p = static_cast<uint8_t *>(png.data);
-                for (int i = 0; i < png.width * png.height; ++i) {
-                    std::swap(p[0], p[2]);
-                    p += 4;
-                }
-            }
+            ImageSwapRedBlue(png);
 
             outImage = png;
             return true;

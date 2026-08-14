@@ -11,10 +11,6 @@
 namespace QBX {
 
     namespace {
-        uint32_t ColorToU32(Color c) {
-            return (static_cast<uint32_t>(c.a) << 24) | (static_cast<uint32_t>(c.b) << 16) | (static_cast<uint32_t>(c.g) << 8) | static_cast<uint32_t>(c.r);
-        }
-
         uint32_t TileColor(const DString &tile, int32_t mode, int32_t x, int32_t y, bool isIndexed) {
             int64_t len = tile.Length();
             if (len <= 0) {
@@ -51,7 +47,7 @@ namespace QBX {
                         }
                     }
                 }
-                return isIndexed ? index : ColorToU32(GetQbcColor(index));
+                return isIndexed ? index : BgraColorToValue(GetQbcColor(index));
             }
             case 2: { // 1 bit per pixel
                 int32_t sx = 8;
@@ -63,7 +59,7 @@ namespace QBX {
                 }
                 uint8_t byte = static_cast<uint8_t>(tile.Data()[ty]);
                 index = (byte >> (7 - tx)) & 1;
-                return isIndexed ? index : ColorToU32(GetQbcColor(index));
+                return isIndexed ? index : BgraColorToValue(GetQbcColor(index));
             }
             case 13: { // 8 bits per pixel
                 int32_t sy = static_cast<int32_t>(len);
@@ -72,7 +68,7 @@ namespace QBX {
                     ty += sy;
                 }
                 index = static_cast<uint8_t>(tile.Data()[ty]);
-                return isIndexed ? index : ColorToU32(GetQbcColor(index));
+                return isIndexed ? index : BgraColorToValue(GetQbcColor(index));
             }
             default:
                 // 32-bit or unknown mode: use the first four bytes as a solid color.
@@ -81,7 +77,7 @@ namespace QBX {
                 } else {
                     index = static_cast<uint8_t>(tile.Data()[0]);
                 }
-                return isIndexed ? index : ColorToU32(GetQbcColor(index));
+                return isIndexed ? index : BgraColorToValue(GetQbcColor(index));
             }
         }
     } // namespace
@@ -114,9 +110,9 @@ namespace QBX {
         };
 
         const uint32_t rawFill = fillColor.has_value() ? fillColor.value() : ForegroundColor();
-        const uint32_t fill = isIndexed ? ResolveColorIndex(rawFill, palette) : ColorToU32(GetQbcColor(rawFill));
+        const uint32_t fill = isIndexed ? ResolveColorIndex(rawFill, palette) : BgraColorToValue(GetQbcColor(rawFill));
         const uint32_t target = PixelAt(img, ix, iy);
-        const uint32_t border = borderColor.has_value() ? (isIndexed ? ResolveColorIndex(borderColor.value(), palette) : ColorToU32(GetQbcColor(borderColor.value()))) : target;
+        const uint32_t border = borderColor.has_value() ? (isIndexed ? ResolveColorIndex(borderColor.value(), palette) : BgraColorToValue(GetQbcColor(borderColor.value()))) : target;
 
         if (target == fill) {
             return;
@@ -184,7 +180,7 @@ namespace QBX {
         };
 
         const uint32_t start = PixelAt(img, ix, iy);
-        const uint32_t border = borderColor.has_value() ? (isIndexed ? ResolveColorIndex(borderColor.value(), palette) : ColorToU32(GetQbcColor(borderColor.value()))) : start;
+        const uint32_t border = borderColor.has_value() ? (isIndexed ? ResolveColorIndex(borderColor.value(), palette) : BgraColorToValue(GetQbcColor(borderColor.value()))) : start;
 
         if (borderColor.has_value() && start == border) {
             return;

@@ -6,6 +6,7 @@
 // TARGETS, SAVE_TARGETS, and MULTIPLE requests in a background thread.
 
 #include "qbx_clipboard_image.hpp"
+#include "qbx_color.hpp"
 
 #include "../external/raylib/include/raylib.h"
 
@@ -13,7 +14,6 @@
 
 #include <xcb/xcb.h>
 
-#include <algorithm>
 #include <atomic>
 #include <cstdint>
 #include <cstdlib>
@@ -399,19 +399,6 @@ namespace QBX {
 
                 constexpr const char *X11Clipboard::kCommonAtomNames[];
 
-                void SwapRedBlue(Image &img) {
-                    if (img.data == nullptr || img.width <= 0 || img.height <= 0) {
-                        return;
-                    }
-
-                    uint8_t *p = static_cast<uint8_t *>(img.data);
-                    const int32_t pixelCount = img.width * img.height;
-                    for (int32_t i = 0; i < pixelCount; ++i) {
-                        std::swap(p[0], p[2]);
-                        p += 4;
-                    }
-                }
-
             } // namespace
 
             bool SetClipboardImageNative(Image image) {
@@ -422,11 +409,7 @@ namespace QBX {
                     return false;
                 }
 
-                if (image.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
-                    ImageFormat(&image, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
-                }
-
-                SwapRedBlue(image); // BGRA -> RGBA for PNG export.
+                ImageSwapRedBlue(image); // BGRA -> RGBA for PNG export.
 
                 int fileSize = 0;
                 unsigned char *pngData = ExportImageToMemory(image, "png", &fileSize);

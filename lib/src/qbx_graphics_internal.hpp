@@ -1,5 +1,6 @@
 #pragma once
 
+#include "qbx_color.hpp"
 #include "qbx_graphics_context.hpp"
 
 #include <cmath>
@@ -25,12 +26,7 @@ namespace QBX {
             };
             argb = palette[color];
         }
-        return Color{
-            static_cast<unsigned char>(argb & 0xFF),         // blue  -> R channel byte
-            static_cast<unsigned char>((argb >> 8) & 0xFF),  // green -> G channel byte
-            static_cast<unsigned char>((argb >> 16) & 0xFF), // red   -> B channel byte
-            static_cast<unsigned char>((argb >> 24) & 0xFF), // alpha -> A channel byte
-        };
+        return ColorToBgra(argb);
     }
 
     namespace GraphicsInternal {

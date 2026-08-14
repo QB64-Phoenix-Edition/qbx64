@@ -1,3 +1,4 @@
+#include "qbx_color.hpp"
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_context.hpp"
 
@@ -57,11 +58,7 @@ namespace QBX {
         // read gives 0xAARRGGBB, i.e. BGRA bytes. Raylib loaders return RGBA, so
         // swap red and blue. The custom loaders already produce BGRA.
         if (needsChannelSwap) {
-            uint8_t *p = static_cast<uint8_t *>(img.data);
-            for (int i = 0; i < img.width * img.height; ++i) {
-                std::swap(p[0], p[2]);
-                p += 4;
-            }
+            ImageSwapRedBlue(img);
         }
 
         const int64_t imageMode = (mode == 0) ? 32 : static_cast<int64_t>(mode);

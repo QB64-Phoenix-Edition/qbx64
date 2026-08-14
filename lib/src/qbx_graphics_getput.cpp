@@ -181,14 +181,7 @@ namespace QBX {
 
         inline void DrawPutPixel(Image &img, const GraphicsContext::ImageState &state, int32_t x, int32_t y, uint32_t color, const GetPutInfo &info) {
             if (info.is32Bit) {
-                const uint32_t c = color;
-                const ::Color col{
-                    static_cast<unsigned char>(c & 0xFFu),         // blue -> R channel byte
-                    static_cast<unsigned char>((c >> 8) & 0xFFu),  // green -> G channel byte
-                    static_cast<unsigned char>((c >> 16) & 0xFFu), // red -> B channel byte
-                    static_cast<unsigned char>((c >> 24) & 0xFFu), // alpha -> A channel byte
-                };
-                DrawPixel(img, x, y, col, state.blendEnabled);
+                DrawPixel(img, x, y, ColorToBgra(color), state.blendEnabled);
             } else {
                 DrawPixel(img, x, y, static_cast<uint8_t>(color & info.mask));
             }

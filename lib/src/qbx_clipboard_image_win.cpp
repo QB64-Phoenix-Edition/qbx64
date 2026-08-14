@@ -2,6 +2,7 @@
 // Derived from the "clip" clipboard library by David Capello (MIT).
 
 #include "qbx_clipboard_image.hpp"
+#include "qbx_color.hpp"
 
 #include "../external/raylib/include/raylib.h"
 
@@ -12,9 +13,8 @@
 #endif
 #include <windows.h>
 
-#include <algorithm>
 #include <cstdint>
-#include <utility>
+#include <cstring>
 
 namespace QBX {
     namespace System {
@@ -85,19 +85,6 @@ namespace QBX {
                   private:
                     HGLOBAL m_handle;
                 };
-
-                void SwapRedBlue(Image &img) {
-                    if (img.data == nullptr || img.width <= 0 || img.height <= 0) {
-                        return;
-                    }
-
-                    uint8_t *p = static_cast<uint8_t *>(img.data);
-                    const int32_t pixelCount = img.width * img.height;
-                    for (int32_t i = 0; i < pixelCount; ++i) {
-                        std::swap(p[0], p[2]);
-                        p += 4;
-                    }
-                }
 
                 // Builds a bottom-up premultiplied BGRA DIBV5 from the image data
                 // and places it on the clipboard as CF_DIBV5.
@@ -182,10 +169,7 @@ namespace QBX {
                     if (rgba.data == nullptr) {
                         return false;
                     }
-                    if (rgba.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
-                        ImageFormat(&rgba, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
-                    }
-                    SwapRedBlue(rgba);
+                    ImageSwapRedBlue(rgba);
 
                     int fileSize = 0;
                     unsigned char *pngData = ExportImageToMemory(rgba, "png", &fileSize);

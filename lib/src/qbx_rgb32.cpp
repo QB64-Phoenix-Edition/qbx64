@@ -9,8 +9,7 @@
 namespace QBX {
 
     uint32_t Graphics::RGB(int32_t r, int32_t g, int32_t b, int32_t a, int64_t imageHandle, bool force32) {
-        const uint32_t argb = (static_cast<uint32_t>(a & 0xFF) << 24) | (static_cast<uint32_t>(r & 0xFF) << 16) | (static_cast<uint32_t>(g & 0xFF) << 8) |
-                              static_cast<uint32_t>(b & 0xFF);
+        const uint32_t argb = PackColor(static_cast<uint8_t>(r), static_cast<uint8_t>(g), static_cast<uint8_t>(b), static_cast<uint8_t>(a));
         if (force32) {
             return argb;
         }
@@ -37,7 +36,7 @@ namespace QBX {
         if (mode != 32 && mode != 33 && mode != 0 && color < palette.size()) {
             color = palette[color];
         }
-        return static_cast<int32_t>((color >> 16) & 0xFF);
+        return static_cast<int32_t>(ColorRed(color));
     }
 
     int32_t Graphics::Green(uint32_t color, int64_t imageHandle) {
@@ -47,7 +46,7 @@ namespace QBX {
         if (mode != 32 && mode != 33 && mode != 0 && color < palette.size()) {
             color = palette[color];
         }
-        return static_cast<int32_t>((color >> 8) & 0xFF);
+        return static_cast<int32_t>(ColorGreen(color));
     }
 
     int32_t Graphics::Blue(uint32_t color, int64_t imageHandle) {
@@ -57,7 +56,7 @@ namespace QBX {
         if (mode != 32 && mode != 33 && mode != 0 && color < palette.size()) {
             color = palette[color];
         }
-        return static_cast<int32_t>(color & 0xFF);
+        return static_cast<int32_t>(ColorBlue(color));
     }
 
     int32_t Graphics::Alpha(uint32_t color, int64_t imageHandle) {
@@ -66,7 +65,7 @@ namespace QBX {
         if (GraphicsContext::Instance().GetMode(imageHandle) != 32) {
             return 255;
         }
-        return static_cast<int32_t>((color >> 24) & 0xFF);
+        return static_cast<int32_t>(ColorAlpha(color));
     }
 
     uint32_t Graphics::HSB(int32_t hue, int32_t saturation, int32_t brightness, int32_t alpha) {
@@ -78,8 +77,8 @@ namespace QBX {
         // The alpha argument is a percentage (0-100), not a raw 0-255 value.
         alpha = std::clamp(static_cast<int32_t>(std::lround(static_cast<double>(alpha) * 255.0 / 100.0)), 0, 255);
         if (saturation <= 0 || brightness <= 0) {
-            const int32_t v = std::clamp(brightness * 255 / 100, 0, 255);
-            return (static_cast<uint32_t>(alpha) << 24) | (static_cast<uint32_t>(v) << 16) | (static_cast<uint32_t>(v) << 8) | static_cast<uint32_t>(v);
+            const uint8_t v = static_cast<uint8_t>(std::clamp(brightness * 255 / 100, 0, 255));
+            return PackColor(v, v, v, static_cast<uint8_t>(alpha));
         }
 
         double h = std::fmod(static_cast<double>(hue), 360.0);
@@ -134,14 +133,15 @@ namespace QBX {
             return static_cast<uint32_t>(std::clamp(static_cast<int32_t>(std::lround(value * 255.0)), 0, 255));
         };
 
-        return (static_cast<uint32_t>(alpha) << 24) | (channel(r + m) << 16) | (channel(g + m) << 8) | channel(b + m);
+        return PackColor(static_cast<uint8_t>(channel(r + m)), static_cast<uint8_t>(channel(g + m)),
+                         static_cast<uint8_t>(channel(b + m)), static_cast<uint8_t>(alpha));
     }
 
     int32_t Graphics::Hue(uint32_t color, int64_t imageHandle) {
         (void)imageHandle;
-        const int32_t r = static_cast<int32_t>((color >> 16) & 0xFF);
-        const int32_t g = static_cast<int32_t>((color >> 8) & 0xFF);
-        const int32_t b = static_cast<int32_t>(color & 0xFF);
+        const int32_t r = static_cast<int32_t>(ColorRed(color));
+        const int32_t g = static_cast<int32_t>(ColorGreen(color));
+        const int32_t b = static_cast<int32_t>(ColorBlue(color));
         const int32_t maxC = std::max({r, g, b});
         const int32_t minC = std::min({r, g, b});
         const int32_t diff = maxC - minC;
@@ -166,9 +166,9 @@ namespace QBX {
 
     int32_t Graphics::Saturation(uint32_t color, int64_t imageHandle) {
         (void)imageHandle;
-        const int32_t r = static_cast<int32_t>((color >> 16) & 0xFF);
-        const int32_t g = static_cast<int32_t>((color >> 8) & 0xFF);
-        const int32_t b = static_cast<int32_t>(color & 0xFF);
+        const int32_t r = static_cast<int32_t>(ColorRed(color));
+        const int32_t g = static_cast<int32_t>(ColorGreen(color));
+        const int32_t b = static_cast<int32_t>(ColorBlue(color));
         const int32_t maxC = std::max({r, g, b});
         const int32_t minC = std::min({r, g, b});
         if (maxC == 0) {
@@ -180,9 +180,9 @@ namespace QBX {
 
     int32_t Graphics::Brightness(uint32_t color, int64_t imageHandle) {
         (void)imageHandle;
-        const int32_t r = static_cast<int32_t>((color >> 16) & 0xFF);
-        const int32_t g = static_cast<int32_t>((color >> 8) & 0xFF);
-        const int32_t b = static_cast<int32_t>(color & 0xFF);
+        const int32_t r = static_cast<int32_t>(ColorRed(color));
+        const int32_t g = static_cast<int32_t>(ColorGreen(color));
+        const int32_t b = static_cast<int32_t>(ColorBlue(color));
         const int32_t maxC = std::max({r, g, b});
         return static_cast<int32_t>(std::lround((static_cast<double>(maxC) * 100.0) / 255.0));
     }

@@ -776,6 +776,22 @@ areas where QBX64 deviates from the primary target:
 |- Added `tests/compile_tests/math/clamp.bas` and `.output` covering in-range, below-min, and above-max cases for integers and floating-point values.
 |- Verification: `make runtime` and `make compiler` build cleanly; `tests/compile_tests/math/clamp.bas` and the full `math` suite pass.
 
+## Centralized 32-bit color / image channel helpers
+
+|- Added `lib/src/qbx_color.hpp` with shared, inline `constexpr` color-conversion helpers:
+|  - `PackColor(r, g, b, a)` returns a QBX64 `0xAARRGGBB` value.
+|  - `ColorRed`, `ColorGreen`, `ColorBlue`, `ColorAlpha` extract components from a `0xAARRGGBB` value.
+|  - `SetColorAlpha` replaces the alpha channel.
+|  - `ColorToRaylib` converts a QBX color to a logical Raylib `Color`.
+|  - `ColorToBgra` converts a QBX color to a BGRA-in-memory `Color` (used by QBX64's CPU software blitters).
+|  - `RaylibColorToValue` and `BgraColorToValue` convert `Color` back to `0xAARRGGBB`.
+|  - `ImageSwapRedBlue(img)` swaps the red/blue channels of an `R8G8B8A8` image in place.
+|- Refactored `lib/src/qbx_clipboard.cpp`, `qbx_clipboard_image_win.cpp`, `qbx_clipboard_image_x11.cpp`, `qbx_loadimage.cpp`, `qbx_image_curico.cpp`, `qbx_image_pcx.cpp`, `qbx_rgb32.cpp`, `qbx_graphics_context.cpp`, `qbx_graphics_internal.hpp`, `qbx_graphics_getput.cpp`, `qbx_putimage.cpp`, and `qbx_paint.cpp` to use the new helpers instead of duplicated `std::swap(p[0], p[2])` loops, `MakeBgra`/`SetBgraAlpha` copies, or manual bit-shift packing.
+|- `qbx_color.hpp` is included through `qbx_graphics_context.hpp` and `qbx_graphics_internal.hpp`, and directly by the image/clipboard modules that need it.
+|- Removed the unused `ColorToU32` dead helper from `qbx_graphics_context.cpp`.
+|- Bumped version to `0.2.6`.
+|- Verification: `make runtime` and `make compiler` build cleanly; targeted `image` (including `pcx_test` and `curico_test`), `clipboard`, `colors`, `paint`, `graphics`, and `basic` compile-test suites pass. Pre-existing `view`, `timer`, `svg`, `webp`, `font`, and formatter failures are unrelated.
+
 ## Version policy
 
 QBX64 uses semantic versioning. The compiler version lives in `src/compiler/version.hpp` (`VersionMajor`, `VersionMinor`, `VersionRevision`, and `VersionString`). Before creating any git commit, bump the version number to reflect the change set (patch for fixes, minor for new features, major for breaking changes) and keep `VersionString` in sync.

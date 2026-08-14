@@ -15,6 +15,7 @@
 #include "qbx_system.hpp"
 
 #include "qbx_clipboard_image.hpp"
+#include "qbx_color.hpp"
 #include "qbx_error.hpp"
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_context.hpp"
@@ -23,12 +24,9 @@
 
 #include "../external/raylib/include/raylib.h"
 
-#include <algorithm>
 #include <cstdint>
-#include <cstring>
 #include <mutex>
 #include <string>
-#include <utility>
 
 namespace QBX {
     namespace System {
@@ -62,19 +60,6 @@ namespace QBX {
                 return GraphicsContext::Instance().NewImageFromRaylib(copy, 32);
             }
 
-            void SwapRedBlue(Image &img) {
-                if (img.data == nullptr || img.width <= 0 || img.height <= 0) {
-                    return;
-                }
-
-                uint8_t *p = static_cast<uint8_t *>(img.data);
-                const int32_t pixelCount = img.width * img.height;
-                for (int32_t i = 0; i < pixelCount; ++i) {
-                    std::swap(p[0], p[2]);
-                    p += 4;
-                }
-            }
-
             // Raylib returns RGBA in R8G8B8A8 images. QBX stores little-endian
             // 0xAARRGGBB (BGRA bytes), so swap red and blue.
             Image ConvertClipboardImageToQBX(Image source) {
@@ -89,11 +74,7 @@ namespace QBX {
                     return Image{};
                 }
 
-                if (copy.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
-                    ImageFormat(&copy, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
-                }
-
-                SwapRedBlue(copy);
+                ImageSwapRedBlue(copy);
                 return copy;
             }
         } // namespace

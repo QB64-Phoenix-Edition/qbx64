@@ -13,53 +13,36 @@ namespace QBX {
 
     namespace {
 
-        inline Color PixelToColor(uint32_t pixel) {
-            return Color{
-                static_cast<unsigned char>(pixel & 0xFFu),
-                static_cast<unsigned char>((pixel >> 8) & 0xFFu),
-                static_cast<unsigned char>((pixel >> 16) & 0xFFu),
-                static_cast<unsigned char>((pixel >> 24) & 0xFFu),
-            };
-        }
-
-        inline uint32_t ColorToPixel(Color c) {
-            return static_cast<uint32_t>(c.r) |
-                   (static_cast<uint32_t>(c.g) << 8) |
-                   (static_cast<uint32_t>(c.b) << 16) |
-                   (static_cast<uint32_t>(c.a) << 24);
-        }
-
         inline Color GetPixelColor(const Image &img, int32_t x, int32_t y, const std::vector<uint32_t> *palette) {
             if (img.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE) {
                 const uint8_t idx = static_cast<const uint8_t *>(img.data)[static_cast<std::size_t>(y) * img.width + static_cast<std::size_t>(x)];
                 if (palette && idx < palette->size()) {
-                    return PixelToColor((*palette)[idx]);
+                    return ColorToBgra((*palette)[idx]);
                 }
-                const uint32_t v = 0xFF000000u | (static_cast<uint32_t>(idx) << 16) | (static_cast<uint32_t>(idx) << 8) | static_cast<uint32_t>(idx);
-                return PixelToColor(v);
+                return ColorToBgra(PackColor(idx, idx, idx));
             }
             const uint8_t *p = static_cast<const uint8_t *>(img.data) +
                                (static_cast<std::size_t>(y) * static_cast<std::size_t>(img.width) + static_cast<std::size_t>(x)) * 4;
-            return PixelToColor(*reinterpret_cast<const uint32_t *>(p));
+            return ColorToBgra(*reinterpret_cast<const uint32_t *>(p));
         }
 
         inline void SetPixelColor(Image &img, int32_t x, int32_t y, Color c, bool blend, const std::vector<uint32_t> *palette) {
             if (img.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE) {
-                const uint8_t idx = palette ? ResolveColorIndex(ColorToPixel(c), *palette) : static_cast<uint8_t>(ColorToPixel(c) & 0xFFu);
+                const uint8_t idx = palette ? ResolveColorIndex(BgraColorToValue(c), *palette) : static_cast<uint8_t>(BgraColorToValue(c) & 0xFFu);
                 static_cast<uint8_t *>(img.data)[static_cast<std::size_t>(y) * img.width + static_cast<std::size_t>(x)] = idx;
                 return;
             }
             uint8_t *p = static_cast<uint8_t *>(img.data) +
                          (static_cast<std::size_t>(y) * static_cast<std::size_t>(img.width) + static_cast<std::size_t>(x)) * 4;
             if (!blend || c.a == 255) {
-                *reinterpret_cast<uint32_t *>(p) = ColorToPixel(c);
+                *reinterpret_cast<uint32_t *>(p) = BgraColorToValue(c);
                 return;
             }
             if (c.a == 0) {
                 return;
             }
-            Color dst = PixelToColor(*reinterpret_cast<const uint32_t *>(p));
-            *reinterpret_cast<uint32_t *>(p) = ColorToPixel(ColorAlphaBlend(dst, c, WHITE));
+            Color dst = ColorToBgra(*reinterpret_cast<const uint32_t *>(p));
+            *reinterpret_cast<uint32_t *>(p) = BgraColorToValue(ColorAlphaBlend(dst, c, WHITE));
         }
 
         inline Color SampleBilinear(const Image &img, float u, float v, const std::vector<uint32_t> *palette) {
@@ -170,15 +153,15 @@ namespace QBX {
                 const uint8_t *srcPixels = static_cast<const uint8_t *>(src.data);
                 for (std::size_t i = 0; i < count; ++i) {
                     const uint8_t idx = srcPixels[i];
-                    Color c = (srcPalette && idx < srcPalette->size()) ? PixelToColor((*srcPalette)[idx]) : PixelToColor(0xFF000000u | (static_cast<uint32_t>(idx) << 16) | (static_cast<uint32_t>(idx) << 8) | idx);
-                    *reinterpret_cast<uint32_t *>(dstPixels + i * 4) = ColorToPixel(c);
+                    Color c = (srcPalette && idx < srcPalette->size()) ? ColorToBgra((*srcPalette)[idx]) : ColorToBgra(PackColor(idx, idx, idx));
+                    *reinterpret_cast<uint32_t *>(dstPixels + i * 4) = BgraColorToValue(c);
                 }
             } else if (dst.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE) {
                 uint8_t *dstPixels = static_cast<uint8_t *>(dst.data);
                 const uint8_t *srcPixels = static_cast<const uint8_t *>(src.data);
                 for (std::size_t i = 0; i < count; ++i) {
-                    const Color c = PixelToColor(*reinterpret_cast<const uint32_t *>(srcPixels + i * 4));
-                    dstPixels[i] = dstPalette ? ResolveColorIndex(ColorToPixel(c), *dstPalette) : static_cast<uint8_t>(ColorToPixel(c) & 0xFFu);
+                    const Color c = ColorToBgra(*reinterpret_cast<const uint32_t *>(srcPixels + i * 4));
+                    dstPixels[i] = dstPalette ? ResolveColorIndex(BgraColorToValue(c), *dstPalette) : static_cast<uint8_t>(BgraColorToValue(c) & 0xFFu);
                 }
             } else {
                 const std::size_t size = count * 4;

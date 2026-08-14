@@ -110,13 +110,12 @@ namespace QBX {
                     const int32_t r = levels[(c / 36) % 6];
                     const int32_t g = levels[(c / 6) % 6];
                     const int32_t b = levels[c % 6];
-                    palette[static_cast<std::size_t>(i)] = 0xFF000000 | (static_cast<uint32_t>(r) << 16) | (static_cast<uint32_t>(g) << 8) |
-                                                               static_cast<uint32_t>(b);
+                    palette[static_cast<std::size_t>(i)] = PackColor(static_cast<uint8_t>(r), static_cast<uint8_t>(g), static_cast<uint8_t>(b));
                 } else {
                     // 24-entry grayscale ramp.
                     const int32_t v = (i - 232) * 255 / 23;
                     const uint32_t u = static_cast<uint32_t>(v);
-                    palette[static_cast<std::size_t>(i)] = 0xFF000000 | (u << 16) | (u << 8) | u;
+                    palette[static_cast<std::size_t>(i)] = PackColor(static_cast<uint8_t>(u), static_cast<uint8_t>(u), static_cast<uint8_t>(u));
                 }
             }
             return palette;
@@ -127,10 +126,6 @@ namespace QBX {
                 std::copy(buffer.begin() + row * cols, buffer.begin() + (row + 1) * cols, buffer.begin() + (row - 1) * cols);
             }
             std::fill(buffer.begin() + (rows - 1) * cols, buffer.end(), TextCell{' ', fg, bg});
-        }
-
-        inline uint32_t ColorToU32(Color c) {
-            return (static_cast<uint32_t>(c.a) << 24) | (static_cast<uint32_t>(c.b) << 16) | (static_cast<uint32_t>(c.g) << 8) | static_cast<uint32_t>(c.r);
         }
 
         constexpr uint32_t TextColorArgb(uint8_t index) {
@@ -145,7 +140,7 @@ namespace QBX {
             if (index < palette.size()) {
                 return palette[index];
             }
-            return 0xFF000000;
+            return PackColor(0, 0, 0);
         }
 
         inline void UpdateTextColors(GraphicsContext::ImageState &state) {
@@ -262,12 +257,7 @@ namespace QBX {
         if (attr < static_cast<uint32_t>(state.palette.size())) {
             argb = state.palette[attr];
         }
-        return Color{
-            static_cast<unsigned char>((argb >> 16) & 0xFF),
-            static_cast<unsigned char>((argb >> 8) & 0xFF),
-            static_cast<unsigned char>(argb & 0xFF),
-            static_cast<unsigned char>((argb >> 24) & 0xFF),
-        };
+        return ColorToRaylib(argb);
     }
 
     void GraphicsContext::Init() {
@@ -1479,7 +1469,7 @@ namespace QBX {
 
         for (std::size_t i = 0; i < pixelCount; ++i) {
             const uint8_t idx = srcPixels[i];
-            dstPixels[i] = (idx < paletteSize && palette != nullptr) ? palette[idx] : 0xFF000000;
+            dstPixels[i] = (idx < paletteSize && palette != nullptr) ? palette[idx] : PackColor(0, 0, 0);
         }
 
         Texture2D &tex = m_textures[index];
@@ -2031,7 +2021,7 @@ namespace QBX {
                 uint8_t *dstPixels = static_cast<uint8_t *>(img.data);
                 for (std::size_t i = 0; i < count; ++i) {
                     const uint8_t idx = srcPixels[i];
-                    const uint32_t color = (idx < srcState.palette.size()) ? srcState.palette[idx] : (0xFF000000u | (static_cast<uint32_t>(idx) << 16) | (static_cast<uint32_t>(idx) << 8) | static_cast<uint32_t>(idx));
+                    const uint32_t color = (idx < srcState.palette.size()) ? srcState.palette[idx] : PackColor(idx, idx, idx);
                     *reinterpret_cast<uint32_t *>(dstPixels + i * 4) = color;
                 }
             } else {

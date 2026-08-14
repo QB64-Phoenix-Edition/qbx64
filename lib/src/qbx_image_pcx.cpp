@@ -5,6 +5,8 @@
 // Rewritten to return a Raylib Image using Raylib's memory allocators.
 //-----------------------------------------------------------------------------------------------------
 
+#include "qbx_color.hpp"
+
 #include "../external/raylib/include/raylib.h"
 
 #include <algorithm>
@@ -18,30 +20,6 @@
 namespace QBX {
 
 namespace {
-
-static inline constexpr uint8_t BgraBlue(uint32_t c) {
-    return static_cast<uint8_t>(c & 0xFFu);
-}
-
-static inline constexpr uint8_t BgraGreen(uint32_t c) {
-    return static_cast<uint8_t>((c >> 8) & 0xFFu);
-}
-
-static inline constexpr uint8_t BgraRed(uint32_t c) {
-    return static_cast<uint8_t>((c >> 16) & 0xFFu);
-}
-
-static inline constexpr uint8_t BgraAlpha(uint32_t c) {
-    return static_cast<uint8_t>((c >> 24) & 0xFFu);
-}
-
-static inline constexpr uint32_t MakeBgra(uint8_t r, uint8_t g, uint8_t b, uint8_t a = 0xFFu) {
-    return static_cast<uint32_t>(b) | (static_cast<uint32_t>(g) << 8) | (static_cast<uint32_t>(r) << 16) | (static_cast<uint32_t>(a) << 24);
-}
-
-static inline constexpr uint32_t SetBgraAlpha(uint32_t c, uint8_t a) {
-    return (c & 0xFFFFFFu) | (static_cast<uint32_t>(a) << 24);
-}
 
 class PCXImage {
     // Stream reader for files loaded into memory
@@ -189,7 +167,7 @@ class PCXImage {
 
         Color(uint32_t v) : value(v) {}
 
-        Color(uint8_t b, uint8_t g, uint8_t r, uint8_t a = 0xFFu) : value(MakeBgra(r, g, b, a)) {}
+        Color(uint8_t b, uint8_t g, uint8_t r, uint8_t a = 0xFFu) : value(PackColor(r, g, b, a)) {}
     };
 
     // Manages the PCX image palette (dummy for 24bpp images)
@@ -553,14 +531,14 @@ class PCXImage {
                 switch (bpp) {
                 case 32:
                     // PCX 32-bit planes are stored R, G, B, A.
-                    dstRow[offset] = Color(BgraRed(index), BgraGreen(index), BgraBlue(index), BgraAlpha(index)).value;
+                    dstRow[offset] = Color(ColorRed(index), ColorGreen(index), ColorBlue(index), ColorAlpha(index)).value;
                     break;
 
                 case 24:
                     // PCX 24-bit planes are stored R, G, B (byte 0 = red, byte 1 = green, byte 2 = blue).
                     // The Color constructor takes (blue, green, red), so map accordingly.
                     // Build BGRA so that a little-endian uint32_t read gives 0xAARRGGBB.
-                    dstRow[offset] = Color(BgraRed(index), BgraGreen(index), BgraBlue(index), 255).value;
+                    dstRow[offset] = Color(ColorRed(index), ColorGreen(index), ColorBlue(index), 255).value;
                     break;
 
                 default:
