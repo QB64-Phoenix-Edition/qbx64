@@ -185,6 +185,7 @@ namespace QBC {
         void GenLine(const LineStmt &line);
         void GenCircle(const CircleStmt &circle);
         void GenPaint(const PaintStmt &paint);
+        void GenPalette(const PaletteStmt &palette);
         void GenPset(const PsetStmt &pset);
         void GenMapTriangle(const MapTriangleStmt &mt);
         void GenPutImage(const PutImageStmt &pi);
@@ -1634,6 +1635,8 @@ namespace QBC {
                 GenCircle(*circleStmt);
             } else if (auto *paintStmt = dynamic_cast<const PaintStmt *>(&stmt)) {
                 GenPaint(*paintStmt);
+            } else if (auto *paletteStmt = dynamic_cast<const PaletteStmt *>(&stmt)) {
+                GenPalette(*paletteStmt);
             } else if (auto *psetStmt = dynamic_cast<const PsetStmt *>(&stmt)) {
                 GenPset(*psetStmt);
             } else if (auto *mapTriangleStmt = dynamic_cast<const MapTriangleStmt *>(&stmt)) {
@@ -3660,8 +3663,33 @@ namespace QBC {
             EmitLine("QBX::Graphics::SetTitle(" + GenExpr(*call.args[0]) + ");");
             return;
         }
-        if (call.builtinId == BuiltinId::Limit || call.builtinId == BuiltinId::Console || call.builtinId == BuiltinId::ControlChr ||
-            call.builtinId == BuiltinId::PaletteColor) {
+        if (call.builtinId == BuiltinId::PaletteColor && call.args.size() >= 2) {
+            const std::string attribute = GenExpr(*call.args[0]);
+            const std::string newColor = GenExpr(*call.args[1]);
+            const std::string handle = call.args.size() > 2 ? GenExpr(*call.args[2]) : "-1";
+            EmitLine("QBX::Graphics::PaletteColor(static_cast<int32_t>(" + attribute + "), static_cast<uint32_t>(" + newColor + "), static_cast<int64_t>(" + handle + "));");
+            return;
+        }
+        if (call.builtinId == BuiltinId::CopyPalette && call.args.size() >= 2) {
+            const std::string source = GenExpr(*call.args[0]);
+            const std::string dest = GenExpr(*call.args[1]);
+            EmitLine("QBX::Graphics::CopyPalette(static_cast<int64_t>(" + source + "), static_cast<int64_t>(" + dest + "));");
+            return;
+        }
+        if (call.builtinId == BuiltinId::ClearColor) {
+            const auto isNone = [&](const ExprPtr &expr) -> bool {
+                if (!expr) {
+                    return true;
+                }
+                const auto *var = dynamic_cast<const VariableExpr *>(expr.get());
+                return var && var->builtinId == BuiltinId::NoneValue;
+            };
+            const std::string colorExpr = call.args.empty() || isNone(call.args[0]) ? "std::nullopt" : "std::optional<uint32_t>(static_cast<uint32_t>(" + GenExpr(*call.args[0]) + "))";
+            const std::string handle = call.args.size() > 1 ? GenExpr(*call.args[1]) : "-1";
+            EmitLine("QBX::Graphics::ClearColor(" + colorExpr + ", static_cast<int64_t>(" + handle + "));");
+            return;
+        }
+        if (call.builtinId == BuiltinId::Limit || call.builtinId == BuiltinId::Console || call.builtinId == BuiltinId::ControlChr) {
             return;
         }
         if (call.kind == TokenKind::KwChdir && !call.args.empty()) {
@@ -4228,6 +4256,46 @@ namespace QBC {
         }
     }
 
+    inline void CodeGenerator::GenPalette(const PaletteStmt &palette) {
+        if (!palette.isUsing) {
+            if (!palette.attribute || !palette.color) {
+                return;
+            }
+            const std::string attribute = GenExpr(*palette.attribute);
+            const std::string color = GenExpr(*palette.color);
+            EmitLine("QBX::Graphics::PaletteColor(static_cast<int32_t>(" + attribute + "), static_cast<uint32_t>(" + color + "), -1);");
+            return;
+        }
+        if (!palette.usingArray) {
+            return;
+        }
+        const std::string arrExpr = GenExpr(*palette.usingArray);
+        const std::string start = palette.usingStart ? GenExpr(*palette.usingStart) : "0";
+        const std::string count = palette.usingCount ? GenExpr(*palette.usingCount) : "-1";
+        const TypeRef *arrType = palette.usingArray->type ? palette.usingArray->type.get() : nullptr;
+        const bool fixedLower = (arrType && arrType->IsFixedArray() && !arrType->dimensions.empty());
+        const std::string lowerExpr = fixedLower ? (std::to_string(arrType->dimensions[0].lower) + "LL") : "__pal_arr.LowerBound(0)";
+        EmitLine("{");
+        {
+            IndentGuard guard(*this);
+            EmitLine("auto& __pal_arr = " + arrExpr + ";");
+            EmitLine("int64_t __pal_start = static_cast<int64_t>(" + start + ");");
+            EmitLine("int64_t __pal_count = static_cast<int64_t>(" + count + ");");
+            EmitLine("if (__pal_start < 0) { __pal_start = 0; }");
+            EmitLine("if (__pal_count < 0) { __pal_count = static_cast<int64_t>(__pal_arr.size()) - __pal_start; }");
+            EmitLine("int64_t __pal_lb = " + lowerExpr + ";");
+            EmitLine("const auto* __pal_data = __pal_arr.data() + (__pal_start - __pal_lb);");
+            EmitLine("for (int64_t __pal_i = 0; __pal_i < __pal_count; ++__pal_i) {");
+            {
+                IndentGuard inner(*this);
+                EmitLine("const uint32_t __pal_color = static_cast<uint32_t>(__pal_data[__pal_i]);");
+                EmitLine("QBX::Graphics::PaletteColor(static_cast<int32_t>(__pal_i), __pal_color, -1);");
+            }
+            EmitLine("}");
+        }
+        EmitLine("}");
+    }
+
     inline void CodeGenerator::GenPset(const PsetStmt &pset) {
         std::string x = GenCoordinate(pset.point, true);
         std::string y = GenCoordinate(pset.point, false);
@@ -4566,6 +4634,8 @@ namespace QBC {
             return "static_cast<int64_t>(QBX::Graphics::GetDisplayHandle())";
         case BuiltinId::BackgroundColor:
             return "QBX::Graphics::BackgroundColor()";
+        case BuiltinId::NoneValue:
+            return "static_cast<int64_t>(-1)";
         default:
             break;
         }
@@ -5204,7 +5274,7 @@ namespace QBC {
             std::string b = GenExpr(*call.args[2]);
             std::string a = GenExpr(*call.args[3]);
             return "QBX::Graphics::RGB(static_cast<int32_t>(" + r + "), static_cast<int32_t>(" + g + "), static_cast<int32_t>(" + b +
-                   "), static_cast<int32_t>(" + a + "))";
+                   "), static_cast<int32_t>(" + a + "), 0, true)";
         }
         if (call.builtinId == BuiltinId::Hsb32 && call.args.size() >= 3) {
             std::string h = GenExpr(*call.args[0]);
@@ -5675,7 +5745,7 @@ namespace QBC {
         if (call.builtinId == BuiltinId::Wheel && !call.args.empty()) {
             return "QBX::Input::Wheel(static_cast<int32_t>(" + GenExpr(*call.args[0]) + "))";
         }
-        if (call.builtinId == BuiltinId::Rgb || call.builtinId == BuiltinId::Rgba) {
+        if (call.builtinId == BuiltinId::Rgb) {
             std::string r = call.args.size() > 0 ? GenExpr(*call.args[0]) : "0";
             std::string g = call.args.size() > 1 ? GenExpr(*call.args[1]) : "0";
             std::string b = call.args.size() > 2 ? GenExpr(*call.args[2]) : "0";
@@ -5683,23 +5753,45 @@ namespace QBC {
             return "static_cast<int64_t>(QBX::Graphics::RGB(static_cast<int32_t>(" + r + "), static_cast<int32_t>(" + g + "), static_cast<int32_t>(" + b +
                    "), static_cast<int32_t>(" + a + ")))";
         }
+        if (call.builtinId == BuiltinId::Rgba && call.args.size() >= 4) {
+            std::string r = GenExpr(*call.args[0]);
+            std::string g = GenExpr(*call.args[1]);
+            std::string b = GenExpr(*call.args[2]);
+            std::string a = GenExpr(*call.args[3]);
+            std::string handle = call.args.size() > 4 ? GenExpr(*call.args[4]) : "0";
+            return "static_cast<int64_t>(QBX::Graphics::RGBA(static_cast<int32_t>(" + r + "), static_cast<int32_t>(" + g + "), static_cast<int32_t>(" + b +
+                   "), static_cast<int32_t>(" + a + "), static_cast<int64_t>(" + handle + ")))";
+        }
+        if (call.builtinId == BuiltinId::DefaultColor) {
+            const std::string handle = !call.args.empty() ? GenExpr(*call.args[0]) : "-1";
+            return "static_cast<int64_t>(QBX::Graphics::DefaultColor(static_cast<int64_t>(" + handle + ")))";
+        }
+        if (call.builtinId == BuiltinId::ClearColor && call.args.size() <= 1) {
+            const std::string handle = !call.args.empty() ? GenExpr(*call.args[0]) : "-1";
+            return "QBX::Graphics::ClearColor(static_cast<int64_t>(" + handle + "))";
+        }
+        if (call.builtinId == BuiltinId::PaletteColor && (call.args.size() == 1 || call.args.size() == 2)) {
+            const std::string attribute = GenExpr(*call.args[0]);
+            const std::string handle = call.args.size() > 1 ? GenExpr(*call.args[1]) : "-1";
+            return "static_cast<int64_t>(QBX::Graphics::PaletteColor(static_cast<int32_t>(" + attribute + "), static_cast<int64_t>(" + handle + ")))";
+        }
         if (call.builtinId == BuiltinId::Rgb32) {
             if (call.args.size() == 1) {
                 std::string v = GenExpr(*call.args[0]);
-                return "QBX::Graphics::RGB(static_cast<int32_t>(" + v + "), static_cast<int32_t>(" + v + "), static_cast<int32_t>(" + v + "), 255)";
+                return "QBX::Graphics::RGB(static_cast<int32_t>(" + v + "), static_cast<int32_t>(" + v + "), static_cast<int32_t>(" + v + "), 255, 0, true)";
             }
             if (call.args.size() == 2) {
                 std::string v = GenExpr(*call.args[0]);
                 std::string a = GenExpr(*call.args[1]);
                 return "QBX::Graphics::RGB(static_cast<int32_t>(" + v + "), static_cast<int32_t>(" + v + "), static_cast<int32_t>(" + v +
-                       "), static_cast<int32_t>(" + a + "))";
+                       "), static_cast<int32_t>(" + a + "), 0, true)";
             }
             std::string r = call.args.size() > 0 ? GenExpr(*call.args[0]) : "0";
             std::string g = call.args.size() > 1 ? GenExpr(*call.args[1]) : "0";
             std::string b = call.args.size() > 2 ? GenExpr(*call.args[2]) : "0";
             std::string a = call.args.size() > 3 ? GenExpr(*call.args[3]) : "255";
             return "QBX::Graphics::RGB(static_cast<int32_t>(" + r + "), static_cast<int32_t>(" + g + "), static_cast<int32_t>(" + b +
-                   "), static_cast<int32_t>(" + a + "))";
+                   "), static_cast<int32_t>(" + a + "), 0, true)";
         }
         if (call.builtinId == BuiltinId::None && call.tokenKind == TokenKind::KwExtBuiltin && call.args.size() == 3) {
             std::string value = GenExpr(*call.args[0]);

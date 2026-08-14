@@ -48,6 +48,8 @@ namespace QBX {
             uint8_t textBg = 0;
             uint32_t backgroundColor = 0;
             uint32_t foregroundColor = 0xFFFFFFFF;
+            std::vector<uint32_t> palette;
+            std::optional<uint32_t> clearColor;
             bool cursorVisible = false;
             bool textDirty = true;
             bool isConsole = false;
@@ -160,6 +162,19 @@ namespace QBX {
         int64_t GetHeight(int64_t handle);
         int64_t GetPixelSize(int64_t handle);
         bool IsTextMode(int64_t handle) const;
+        static bool IsPalettedMode(int64_t mode);
+        static int32_t GetModePixelSize(int64_t mode);
+        static int32_t GetPaletteSize(int64_t mode);
+
+        // Palette operations
+        void PaletteColor(int32_t attribute, uint32_t newColor, int64_t handle = -1);
+        uint32_t PaletteColor(int32_t attribute, int64_t handle) const;
+        void ClearColor(std::optional<uint32_t> color, int64_t handle = -1);
+        int64_t ClearColor(int64_t handle = -1) const;
+        bool HasClearColor(int64_t handle = -1) const;
+        uint32_t DefaultColor(int64_t handle = -1) const;
+        void CopyPalette(int64_t sourceHandle, int64_t destHandle);
+        static std::vector<uint32_t> DefaultPalette(int64_t mode);
 
         // Graphics cursor (last PSET / LINE end point)
         float GetDrawCursorX() const;
@@ -202,10 +217,12 @@ namespace QBX {
         void LoadBuiltinFonts();
         void UnloadBuiltinFonts();
         const ::Font &GetFont(int64_t fontHeight) const;
-        Color GetTextColor(uint32_t attr) const;
+        Color GetTextColor(uint32_t attr, const ImageState &state) const;
         ::Font CreateFontFromData(int32_t charHeight, const unsigned char *data);
+        void UpdatePalettedTexture(std::size_t index);
 
         std::vector<Image> m_images;
+        std::vector<Image> m_palettedPresentImages;
         std::vector<int64_t> m_imageModes;
         std::vector<Texture2D> m_textures;
         std::vector<RenderTexture2D> m_renderTextures;

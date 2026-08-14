@@ -58,6 +58,70 @@ namespace QBX {
             return 1;
         }
 
+        constexpr uint32_t DefaultColor16(int32_t index) {
+            constexpr uint32_t palette[16] = {
+                0xFF000000, 0xFF0000AA, 0xFF00AA00, 0xFF00AAAA, 0xFFAA0000, 0xFFAA00AA, 0xFFAA5500, 0xFFAAAAAA,
+                0xFF555555, 0xFF5555FF, 0xFF55FF55, 0xFF55FFFF, 0xFFFF5555, 0xFFFF55FF, 0xFFFFFF55, 0xFFFFFFFF,
+            };
+            return palette[index & 0x0F];
+        }
+
+        std::vector<uint32_t> BuildDefaultPalette(int32_t mode) {
+            std::vector<uint32_t> palette;
+            if (mode == 0) {
+                palette.resize(16);
+                for (int32_t i = 0; i < 16; ++i) {
+                    palette[static_cast<std::size_t>(i)] = DefaultColor16(i);
+                }
+                return palette;
+            }
+            int32_t count = 0;
+            switch (mode) {
+            case 1:
+            case 10:
+                count = 4;
+                break;
+            case 2:
+            case 11:
+                count = 2;
+                break;
+            case 7:
+            case 8:
+            case 9:
+            case 12:
+                count = 16;
+                break;
+            case 13:
+            case 256:
+                count = 256;
+                break;
+            default:
+                count = 16;
+                break;
+            }
+            palette.resize(static_cast<std::size_t>(count));
+            for (int32_t i = 0; i < count; ++i) {
+                if (i < 16) {
+                    palette[static_cast<std::size_t>(i)] = DefaultColor16(i);
+                } else if (i < 232) {
+                    // 6x6x6 color cube for the default 256-color palette.
+                    const int32_t c = i - 16;
+                    static constexpr uint8_t levels[6] = {0, 51, 102, 153, 204, 255};
+                    const int32_t r = levels[(c / 36) % 6];
+                    const int32_t g = levels[(c / 6) % 6];
+                    const int32_t b = levels[c % 6];
+                    palette[static_cast<std::size_t>(i)] = 0xFF000000 | (static_cast<uint32_t>(r) << 16) | (static_cast<uint32_t>(g) << 8) |
+                                                               static_cast<uint32_t>(b);
+                } else {
+                    // 24-entry grayscale ramp.
+                    const int32_t v = (i - 232) * 255 / 23;
+                    const uint32_t u = static_cast<uint32_t>(v);
+                    palette[static_cast<std::size_t>(i)] = 0xFF000000 | (u << 16) | (u << 8) | u;
+                }
+            }
+            return palette;
+        }
+
         void ScrollTextBuffer(std::vector<TextCell> &buffer, int64_t cols, int64_t rows, uint8_t fg, uint8_t bg) {
             for (int64_t row = 1; row < rows; ++row) {
                 std::copy(buffer.begin() + row * cols, buffer.begin() + (row + 1) * cols, buffer.begin() + (row - 1) * cols);
@@ -77,15 +141,18 @@ namespace QBX {
             return palette[index & 0x0F];
         }
 
-        inline uint32_t GetTextColorU32(uint8_t index) {
-            return ColorToU32(GetQbcColor(TextColorArgb(index)));
+        inline uint32_t PaletteEntryToU32(const std::vector<uint32_t> &palette, uint8_t index) {
+            if (index < palette.size()) {
+                return palette[index];
+            }
+            return 0xFF000000;
         }
 
         inline void UpdateTextColors(GraphicsContext::ImageState &state) {
             const uint8_t fgIndex = static_cast<uint8_t>(state.textFg & 0x0F);
             const uint8_t bgIndex = static_cast<uint8_t>((state.textBg & 0x07) | (state.blinkEnabled ? 0 : ((state.textFg & 0x10) ? 8 : 0)));
-            state.foregroundColor = GetTextColorU32(fgIndex);
-            state.backgroundColor = GetTextColorU32(bgIndex);
+            state.foregroundColor = PaletteEntryToU32(state.palette, fgIndex);
+            state.backgroundColor = PaletteEntryToU32(state.palette, bgIndex);
         }
 
     } // namespace
@@ -190,10 +257,10 @@ namespace QBX {
         return m_font16.font;
     }
 
-    Color GraphicsContext::GetTextColor(uint32_t attr) const {
+    Color GraphicsContext::GetTextColor(uint32_t attr, const ImageState &state) const {
         uint32_t argb = attr;
-        if (attr < 32) {
-            argb = TextColorArgb(static_cast<uint8_t>(attr & 0x0F));
+        if (attr < static_cast<uint32_t>(state.palette.size())) {
+            argb = state.palette[attr];
         }
         return Color{
             static_cast<unsigned char>((argb >> 16) & 0xFF),
@@ -285,6 +352,12 @@ namespace QBX {
                 }
             }
             m_images.clear();
+            for (Image &img : m_palettedPresentImages) {
+                if (img.data != nullptr) {
+                    UnloadImage(img);
+                }
+            }
+            m_palettedPresentImages.clear();
             m_imageModes.clear();
             m_imageConsole.clear();
             m_imageStates.clear();
@@ -436,12 +509,16 @@ namespace QBX {
             if (index < m_renderTextures.size()) {
                 m_renderTextures[index] = RenderTexture2D{};
             }
+            if (index < m_palettedPresentImages.size()) {
+                m_palettedPresentImages[index] = Image{};
+            }
             return index;
         }
         m_images.emplace_back();
         m_imageModes.emplace_back(32);
         m_textures.emplace_back();
         m_renderTextures.emplace_back();
+        m_palettedPresentImages.emplace_back();
         m_imageConsole.push_back(0);
         m_imageStates.emplace_back();
         return m_images.size() - 1;
@@ -462,6 +539,9 @@ namespace QBX {
         }
         if (index < m_renderTextures.size()) {
             m_renderTextures[index] = RenderTexture2D{};
+        }
+        if (index < m_palettedPresentImages.size()) {
+            m_palettedPresentImages[index] = Image{};
         }
         m_imageConsole[index] = 0;
         m_imageStates[index] = ImageState{};
@@ -495,7 +575,11 @@ namespace QBX {
         }
         Texture2D &tex = m_textures[index];
         if (tex.id == 0 && index < m_images.size() && m_images[index].data != nullptr) {
-            tex = LoadTextureFromImage(m_images[index]);
+            if (index < m_imageModes.size() && IsPalettedMode(m_imageModes[index])) {
+                UpdatePalettedTexture(index);
+            } else {
+                tex = LoadTextureFromImage(m_images[index]);
+            }
         }
         return tex;
     }
@@ -721,6 +805,9 @@ namespace QBX {
                     if (m_images[index].data != nullptr) {
                         UnloadImage(m_images[index]);
                     }
+                    if (index < m_palettedPresentImages.size() && m_palettedPresentImages[index].data != nullptr) {
+                        UnloadImage(m_palettedPresentImages[index]);
+                    }
                     if (index < m_textures.size() && m_textures[index].id != 0) {
                         MainLoop::RunOnMainThread([tex = m_textures[index]]() { UnloadTexture(tex); });
                     }
@@ -756,6 +843,8 @@ namespace QBX {
         state.textFg = 7;
         state.textBg = 0;
         state.blinkEnabled = true;
+        state.blendEnabled = false;
+        state.palette = GraphicsContext::DefaultPalette(0);
         state.textBuffer.assign(static_cast<std::size_t>(cols * rows), TextCell{' ', 7, 0});
         state.width = cols;
         state.height = rows;
@@ -771,7 +860,7 @@ namespace QBX {
     void GraphicsContext::CreateScreenPagesForMode(int32_t mode) {
         int64_t w = 0;
         int64_t h = 0;
-        int32_t bpp = 32;
+        int32_t bpp = mode;
         if (mode == 0) {
             w = 80;
             h = 25;
@@ -781,7 +870,6 @@ namespace QBX {
                 w = 640;
                 h = 480;
             }
-            bpp = (mode == 256) ? 256 : 32;
         }
 
         const int32_t pageCount = GetModePageCount(mode);
@@ -1000,7 +1088,7 @@ namespace QBX {
             const auto effectiveBg = [&state](uint8_t fg, uint8_t bg) {
                 return static_cast<uint8_t>((bg & 0x07) | (state.blinkEnabled ? 0 : ((fg & 0x10) ? 8 : 0)));
             };
-            const Color defaultBg = GetTextColor(effectiveBg(state.textFg, state.textBg));
+            const Color defaultBg = GetTextColor(effectiveBg(state.textFg, state.textBg), state);
 
             BeginDrawing();
             ClearBackground(defaultBg);
@@ -1011,14 +1099,14 @@ namespace QBX {
                     const int32_t x = static_cast<int32_t>(col * cellW);
                     const int32_t y = static_cast<int32_t>(row * cellH);
 
-                    const Color cellBg = GetTextColor(effectiveBg(cell.fg, cell.bg));
+                    const Color cellBg = GetTextColor(effectiveBg(cell.fg, cell.bg), state);
                     if (cellBg.r != defaultBg.r || cellBg.g != defaultBg.g || cellBg.b != defaultBg.b || cellBg.a != defaultBg.a) {
                         DrawRectangle(x, y, cellW, cellH, cellBg);
                     }
 
                     if (cell.ch != ' ' && cell.ch != 0) {
                         DrawTextCodepoint(font, static_cast<int32_t>(cell.ch), Vector2{static_cast<float>(x), static_cast<float>(y)},
-                                          static_cast<float>(state.fontHeight), GetTextColor(effectiveFg(cell.fg)));
+                                          static_cast<float>(state.fontHeight), GetTextColor(effectiveFg(cell.fg), state));
                     }
                 }
             }
@@ -1026,10 +1114,15 @@ namespace QBX {
             EndDrawing();
             m_imageStates[index].textDirty = false;
         } else {
+            const std::size_t displayIndex = ImageHandleToIndex(m_displayHandle);
             Image &img = GetImage(m_displayHandle);
             Texture2D &tex = GetTexture(m_displayHandle);
             if (tex.id != 0 && img.data != nullptr) {
-                UpdateTexture(tex, img.data);
+                if (displayIndex < m_imageModes.size() && IsPalettedMode(m_imageModes[displayIndex])) {
+                    UpdatePalettedTexture(displayIndex);
+                } else {
+                    UpdateTexture(tex, img.data);
+                }
             }
 
             std::vector<int32_t> order;
@@ -1147,6 +1240,47 @@ namespace QBX {
         return bytes > 0 ? bytes : 0;
     }
 
+    bool GraphicsContext::IsPalettedMode(int64_t mode) {
+        return mode != 0 && mode != 32 && mode != 33;
+    }
+
+    int32_t GraphicsContext::GetModePixelSize(int64_t mode) {
+        if (mode == 0) {
+            return 0;
+        }
+        if (mode == 32 || mode == 33) {
+            return 4;
+        }
+        return 1;
+    }
+
+    int32_t GraphicsContext::GetPaletteSize(int64_t mode) {
+        switch (mode) {
+        case 0:
+            return 16;
+        case 1:
+        case 10:
+            return 4;
+        case 2:
+        case 11:
+            return 2;
+        case 7:
+        case 8:
+        case 9:
+        case 12:
+            return 16;
+        case 13:
+        case 256:
+            return 256;
+        default:
+            return 16;
+        }
+    }
+
+    std::vector<uint32_t> GraphicsContext::DefaultPalette(int64_t mode) {
+        return BuildDefaultPalette(static_cast<int32_t>(mode));
+    }
+
     void GraphicsContext::SetBlendEnabled(int64_t handle, bool enabled) {
         const int64_t target = (handle == -1) ? m_writeHandle : handle;
         const int64_t pixelSize = GetPixelSize(target);
@@ -1189,6 +1323,171 @@ namespace QBX {
 
     bool GraphicsContext::IsTextMode(int64_t handle) const {
         return GetMode(handle) == 0;
+    }
+
+    void GraphicsContext::PaletteColor(int32_t attribute, uint32_t newColor, int64_t handle) {
+        if (Error::IsPending()) {
+            return;
+        }
+        const int64_t target = (handle < 0) ? m_writeHandle : handle;
+        const std::size_t index = ImageHandleToIndex(target);
+        if (index >= m_imageStates.size()) {
+            Error::Raise(Error::Code::InvalidHandle);
+            return;
+        }
+        ImageState &state = m_imageStates[index];
+        if (!IsPalettedMode(state.mode) || attribute < 0 || attribute >= static_cast<int32_t>(state.palette.size())) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
+            return;
+        }
+        state.palette[static_cast<std::size_t>(attribute)] = newColor;
+        if (state.mode == 0) {
+            UpdateTextColors(state);
+            state.textDirty = true;
+        }
+    }
+
+    uint32_t GraphicsContext::PaletteColor(int32_t attribute, int64_t handle) const {
+        if (Error::IsPending()) {
+            return 0;
+        }
+        const int64_t target = (handle < 0) ? m_writeHandle : handle;
+        const std::size_t index = ImageHandleToIndex(target);
+        if (index >= m_imageStates.size()) {
+            Error::Raise(Error::Code::InvalidHandle);
+            return 0;
+        }
+        const ImageState &state = m_imageStates[index];
+        if (!IsPalettedMode(state.mode) || attribute < 0 || attribute >= static_cast<int32_t>(state.palette.size())) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
+            return 0;
+        }
+        return state.palette[static_cast<std::size_t>(attribute)];
+    }
+
+    void GraphicsContext::ClearColor(std::optional<uint32_t> color, int64_t handle) {
+        if (Error::IsPending()) {
+            return;
+        }
+        const int64_t target = (handle < 0) ? m_writeHandle : handle;
+        const std::size_t index = ImageHandleToIndex(target);
+        if (index >= m_imageStates.size()) {
+            Error::Raise(Error::Code::InvalidHandle);
+            return;
+        }
+        ImageState &state = m_imageStates[index];
+        if (color.has_value()) {
+            state.clearColor = color.value();
+        } else {
+            state.clearColor.reset();
+        }
+    }
+
+    int64_t GraphicsContext::ClearColor(int64_t handle) const {
+        if (Error::IsPending()) {
+            return -1;
+        }
+        const int64_t target = (handle < 0) ? m_writeHandle : handle;
+        const std::size_t index = ImageHandleToIndex(target);
+        if (index >= m_imageStates.size()) {
+            Error::Raise(Error::Code::InvalidHandle);
+            return -1;
+        }
+        const ImageState &state = m_imageStates[index];
+        if (state.clearColor.has_value()) {
+            return static_cast<int64_t>(state.clearColor.value());
+        }
+        return -1;
+    }
+
+    bool GraphicsContext::HasClearColor(int64_t handle) const {
+        const int64_t target = (handle < 0) ? m_writeHandle : handle;
+        const std::size_t index = ImageHandleToIndex(target);
+        if (index >= m_imageStates.size()) {
+            return false;
+        }
+        return m_imageStates[index].clearColor.has_value();
+    }
+
+    uint32_t GraphicsContext::DefaultColor(int64_t handle) const {
+        if (Error::IsPending()) {
+            return 0;
+        }
+        const int64_t target = (handle < 0) ? m_writeHandle : handle;
+        const std::size_t index = ImageHandleToIndex(target);
+        if (index >= m_imageStates.size()) {
+            Error::Raise(Error::Code::InvalidHandle);
+            return 0;
+        }
+        return m_imageStates[index].foregroundColor;
+    }
+
+    void GraphicsContext::CopyPalette(int64_t sourceHandle, int64_t destHandle) {
+        if (Error::IsPending()) {
+            return;
+        }
+        const std::size_t srcIndex = ImageHandleToIndex(sourceHandle);
+        const std::size_t dstIndex = ImageHandleToIndex(destHandle);
+        if (srcIndex >= m_imageStates.size() || dstIndex >= m_imageStates.size()) {
+            Error::Raise(Error::Code::InvalidHandle);
+            return;
+        }
+        const ImageState &srcState = m_imageStates[srcIndex];
+        ImageState &dstState = m_imageStates[dstIndex];
+        if (!IsPalettedMode(srcState.mode) || !IsPalettedMode(dstState.mode)) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
+            return;
+        }
+        dstState.palette = srcState.palette;
+    }
+
+    void GraphicsContext::UpdatePalettedTexture(std::size_t index) {
+        if (index >= m_images.size() || index >= m_imageStates.size() || index >= m_imageModes.size()) {
+            return;
+        }
+        Image &src = m_images[index];
+        if (src.data == nullptr || src.format != PIXELFORMAT_UNCOMPRESSED_GRAYSCALE) {
+            return;
+        }
+
+        if (m_palettedPresentImages.size() < m_images.size()) {
+            m_palettedPresentImages.resize(m_images.size());
+        }
+        if (m_textures.size() < m_images.size()) {
+            m_textures.resize(m_images.size());
+        }
+
+        Image &dst = m_palettedPresentImages[index];
+        const int32_t w = src.width;
+        const int32_t h = src.height;
+        if (dst.data == nullptr || dst.width != w || dst.height != h || dst.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
+            if (dst.data != nullptr) {
+                UnloadImage(dst);
+            }
+            dst = GenImageColor(w, h, BLANK);
+            if (dst.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
+                ImageFormat(&dst, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+            }
+        }
+
+        const ImageState &state = m_imageStates[index];
+        const uint8_t *srcPixels = static_cast<const uint8_t *>(src.data);
+        uint32_t *dstPixels = static_cast<uint32_t *>(dst.data);
+        const std::size_t pixelCount = static_cast<std::size_t>(w) * static_cast<std::size_t>(h);
+        const uint32_t *palette = state.palette.empty() ? nullptr : state.palette.data();
+        const std::size_t paletteSize = state.palette.size();
+
+        for (std::size_t i = 0; i < pixelCount; ++i) {
+            const uint8_t idx = srcPixels[i];
+            dstPixels[i] = (idx < paletteSize && palette != nullptr) ? palette[idx] : 0xFF000000;
+        }
+
+        Texture2D &tex = m_textures[index];
+        if (tex.id == 0) {
+            tex = LoadTextureFromImage(dst);
+        } else {
+            UpdateTexture(tex, dst.data);
+        }
     }
 
     float GraphicsContext::GetDrawCursorX() const {
@@ -1447,7 +1746,12 @@ namespace QBX {
         } else {
             Image &img = GetImage(m_writeHandle);
             if (img.data != nullptr) {
-                ImageClearBackground(&img, GetQbcColor(color));
+                if (IsPalettedMode(state.mode)) {
+                    const uint8_t index = ResolveColorIndex(color, state.palette);
+                    std::memset(img.data, index, static_cast<std::size_t>(GetPixelDataSize(img.width, img.height, img.format)));
+                } else {
+                    ImageClearBackground(&img, GetQbcColor(color));
+                }
             }
         }
     }
@@ -1501,6 +1805,9 @@ namespace QBX {
         if (m_images[index].data != nullptr) {
             UnloadImage(m_images[index]);
         }
+        if (index < m_palettedPresentImages.size() && m_palettedPresentImages[index].data != nullptr) {
+            UnloadImage(m_palettedPresentImages[index]);
+        }
         if (index < m_textures.size() && m_textures[index].id != 0) {
             MainLoop::RunOnMainThread([tex = m_textures[index]]() { UnloadTexture(tex); });
         }
@@ -1527,10 +1834,22 @@ namespace QBX {
         const std::size_t index = AcquireImageSlot();
         const int32_t mode = bpp;
 
-        Image img = GenImageColor(static_cast<int>(w), static_cast<int>(h), BLACK);
-        if (img.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
-            ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+        Image img{};
+        img.width = static_cast<int>(w);
+        img.height = static_cast<int>(h);
+        img.mipmaps = 1;
+
+        if (GraphicsContext::IsPalettedMode(mode)) {
+            // Paletted modes store one byte per pixel (palette index).
+            img.format = PIXELFORMAT_UNCOMPRESSED_GRAYSCALE;
+            img.data = RL_CALLOC(static_cast<size_t>(w * h), 1);
+        } else {
+            img = GenImageColor(static_cast<int>(w), static_cast<int>(h), BLACK);
+            if (img.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
+                ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+            }
         }
+
         m_images[index] = img;
         m_textures[index] = Texture2D{};
         m_imageModes[index] = static_cast<int64_t>(mode);
@@ -1540,6 +1859,8 @@ namespace QBX {
         state.mode = mode;
         state.width = w;
         state.height = h;
+        state.palette = GraphicsContext::DefaultPalette(mode);
+        state.blendEnabled = (mode == 32 || mode == 33);
 
         // _NEWIMAGE with a bpp of 33 creates a hardware-accelerated surface.
         if (mode == 33) {
@@ -1701,22 +2022,21 @@ namespace QBX {
             ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
         }
 
-        if (m_images[srcIndex].data != nullptr) {
-            const std::size_t size = static_cast<std::size_t>(GetPixelDataSize(m_images[srcIndex].width, m_images[srcIndex].height, m_images[srcIndex].format));
-            const std::size_t dstSize = static_cast<std::size_t>(GetPixelDataSize(img.width, img.height, img.format));
-            if (size > 0 && size == dstSize) {
-                std::memcpy(img.data, m_images[srcIndex].data, size);
-            } else if (dstSize > 0) {
-                // Source and destination formats/sizes differ: fall back to a Raylib image copy.
-                Image srcCopy = ImageCopy(m_images[srcIndex]);
-                ImageResize(&srcCopy, static_cast<int>(w), static_cast<int>(h));
-                if (srcCopy.format != img.format) {
-                    ImageFormat(&srcCopy, img.format);
+        if (m_images[srcIndex].data != nullptr && m_images[srcIndex].width == img.width && m_images[srcIndex].height == img.height) {
+            const Image &src = m_images[srcIndex];
+            const ImageState &srcState = m_imageStates[srcIndex];
+            const std::size_t count = static_cast<std::size_t>(img.width) * static_cast<std::size_t>(img.height);
+            if (src.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE) {
+                const uint8_t *srcPixels = static_cast<const uint8_t *>(src.data);
+                uint8_t *dstPixels = static_cast<uint8_t *>(img.data);
+                for (std::size_t i = 0; i < count; ++i) {
+                    const uint8_t idx = srcPixels[i];
+                    const uint32_t color = (idx < srcState.palette.size()) ? srcState.palette[idx] : (0xFF000000u | (static_cast<uint32_t>(idx) << 16) | (static_cast<uint32_t>(idx) << 8) | static_cast<uint32_t>(idx));
+                    *reinterpret_cast<uint32_t *>(dstPixels + i * 4) = color;
                 }
-                if (srcCopy.data != nullptr && srcCopy.width == img.width && srcCopy.height == img.height) {
-                    std::memcpy(img.data, srcCopy.data, dstSize);
-                }
-                UnloadImage(srcCopy);
+            } else {
+                const std::size_t size = count * 4;
+                std::memcpy(img.data, src.data, size);
             }
         }
 

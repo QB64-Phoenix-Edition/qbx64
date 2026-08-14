@@ -38,6 +38,12 @@ namespace QBX {
         static void Cls(uint32_t color = 0, int32_t method = 0);
         static uint32_t BackgroundColor(int64_t handle = -1);
         static uint32_t ForegroundColor(int64_t handle = -1);
+        static void PaletteColor(int32_t attribute, uint32_t newColor, int64_t handle = -1);
+        static uint32_t PaletteColor(int32_t attribute, int64_t handle = -1);
+        static void ClearColor(std::optional<uint32_t> color = std::nullopt, int64_t handle = -1);
+        static int64_t ClearColor(int64_t handle = -1);
+        static uint32_t DefaultColor(int64_t handle = -1);
+        static void CopyPalette(int64_t sourceHandle, int64_t destHandle);
         static void PSet(float x, float y, std::optional<uint32_t> color = std::nullopt, bool isPreset = false);
         static void Line(float x1, float y1, float x2, float y2, std::optional<uint32_t> color = std::nullopt, int32_t style = 0, uint32_t pattern = 0,
                          int32_t flags = 0);
@@ -106,7 +112,7 @@ namespace QBX {
         static int64_t Point(int64_t x, int64_t y);
 
         // Color
-        static uint32_t RGB(int32_t r, int32_t g, int32_t b, int32_t a = 255);
+        static uint32_t RGB(int32_t r, int32_t g, int32_t b, int32_t a = 255, int64_t imageHandle = 0, bool force32 = false);
         static uint32_t RGBA(int32_t r, int32_t g, int32_t b, int32_t a, int64_t imageHandle = 0);
         static uint32_t HSB(int32_t hue, int32_t saturation, int32_t brightness, int32_t alpha = 255);
         static uint32_t HSBA(int32_t hue, int32_t saturation, int32_t brightness, int32_t alpha, int64_t imageHandle = 0);

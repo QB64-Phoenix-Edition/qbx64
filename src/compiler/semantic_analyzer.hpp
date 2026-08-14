@@ -199,6 +199,7 @@ namespace QBC {
         void AnalyzeGraphicsLine(LineStmt &line);
         void AnalyzeCircle(CircleStmt &circle);
         void AnalyzePaint(PaintStmt &paint);
+        void AnalyzePalette(PaletteStmt &palette);
         void AnalyzePset(PsetStmt &pset);
         void AnalyzeMapTriangle(MapTriangleStmt &mt);
         void AnalyzePutImage(PutImageStmt &pi);
@@ -801,6 +802,8 @@ namespace QBC {
             AnalyzeCircle(*circleStmt);
         } else if (auto *paintStmt = dynamic_cast<PaintStmt *>(&stmt)) {
             AnalyzePaint(*paintStmt);
+        } else if (auto *paletteStmt = dynamic_cast<PaletteStmt *>(&stmt)) {
+            AnalyzePalette(*paletteStmt);
         } else if (auto *psetStmt = dynamic_cast<PsetStmt *>(&stmt)) {
             AnalyzePset(*psetStmt);
         } else if (auto *mapTriangleStmt = dynamic_cast<MapTriangleStmt *>(&stmt)) {
@@ -3190,6 +3193,37 @@ namespace QBC {
         }
         if (paint.border) {
             AnalyzeExpr(*paint.border);
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzePalette(PaletteStmt &palette) {
+        if (palette.isUsing) {
+            if (palette.usingArray) {
+                if (auto *var = dynamic_cast<VariableExpr *>(palette.usingArray.get())) {
+                    Symbol *sym = symbols.Lookup(var->name, SymbolKind::Array);
+                    if (sym && sym->type) {
+                        var->type = sym->type;
+                        palette.usingArray->type = sym->type;
+                    } else {
+                        sink.Error("PALETTE USING requires an array", var->location);
+                    }
+                } else {
+                    AnalyzeExpr(*palette.usingArray);
+                }
+            }
+            if (palette.usingStart) {
+                AnalyzeExpr(*palette.usingStart);
+            }
+            if (palette.usingCount) {
+                AnalyzeExpr(*palette.usingCount);
+            }
+        } else {
+            if (palette.attribute) {
+                AnalyzeExpr(*palette.attribute);
+            }
+            if (palette.color) {
+                AnalyzeExpr(*palette.color);
+            }
         }
     }
 

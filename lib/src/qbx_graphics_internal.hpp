@@ -4,6 +4,8 @@
 
 #include <cmath>
 #include <cstdint>
+#include <cstring>
+#include <limits>
 #include <vector>
 
 namespace QBX {
@@ -272,6 +274,205 @@ namespace QBX {
                 d += 4 * x + 6;
             }
         }
+    }
+
+    // Indexed (paletted) pixel helpers.  These operate on 8-bit GRAYSCALE images
+    // and write raw palette indices.
+    inline uint8_t ResolveColorIndex(uint32_t color, const std::vector<uint32_t> &palette) {
+        if (palette.empty()) {
+            return 0;
+        }
+        if (color < palette.size()) {
+            return static_cast<uint8_t>(color);
+        }
+        // If a 32-bit ARGB value is supplied, find the closest palette entry.
+        const int32_t r = static_cast<int32_t>((color >> 16) & 0xFF);
+        const int32_t g = static_cast<int32_t>((color >> 8) & 0xFF);
+        const int32_t b = static_cast<int32_t>(color & 0xFF);
+        uint32_t best = 0;
+        int64_t bestDist = std::numeric_limits<int64_t>::max();
+        for (std::size_t i = 0; i < palette.size(); ++i) {
+            const uint32_t p = palette[i];
+            const int64_t dr = static_cast<int64_t>(r) - static_cast<int64_t>((p >> 16) & 0xFF);
+            const int64_t dg = static_cast<int64_t>(g) - static_cast<int64_t>((p >> 8) & 0xFF);
+            const int64_t db = static_cast<int64_t>(b) - static_cast<int64_t>(p & 0xFF);
+            const int64_t dist = dr * dr + dg * dg + db * db;
+            if (dist < bestDist) {
+                bestDist = dist;
+                best = static_cast<uint32_t>(i);
+            }
+        }
+        return static_cast<uint8_t>(best);
+    }
+
+    inline void DrawPixel(Image &img, int32_t x, int32_t y, uint8_t index) {
+        if (x < 0 || y < 0 || x >= img.width || y >= img.height || img.data == nullptr) {
+            return;
+        }
+        if (img.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE) {
+            static_cast<uint8_t *>(img.data)[static_cast<std::size_t>(y) * img.width + static_cast<std::size_t>(x)] = index;
+        }
+    }
+
+    inline void DrawHLine(Image &img, int32_t x1, int32_t x2, int32_t y, uint8_t index) {
+        if (y < 0 || y >= img.height) {
+            return;
+        }
+        if (x1 > x2) {
+            std::swap(x1, x2);
+        }
+        if (x1 >= img.width || x2 < 0) {
+            return;
+        }
+        if (x1 < 0) {
+            x1 = 0;
+        }
+        if (x2 >= img.width) {
+            x2 = img.width - 1;
+        }
+        for (int32_t x = x1; x <= x2; ++x) {
+            DrawPixel(img, x, y, index);
+        }
+    }
+
+    inline void DrawVLine(Image &img, int32_t y1, int32_t y2, int32_t x, uint8_t index) {
+        if (x < 0 || x >= img.width) {
+            return;
+        }
+        if (y1 > y2) {
+            std::swap(y1, y2);
+        }
+        if (y1 >= img.height || y2 < 0) {
+            return;
+        }
+        if (y1 < 0) {
+            y1 = 0;
+        }
+        if (y2 >= img.height) {
+            y2 = img.height - 1;
+        }
+        for (int32_t y = y1; y <= y2; ++y) {
+            DrawPixel(img, x, y, index);
+        }
+    }
+
+    inline void DrawLine(Image &img, int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint8_t index) {
+        int32_t dx = std::abs(x2 - x1);
+        int32_t dy = std::abs(y2 - y1);
+        int32_t sx = (x1 < x2) ? 1 : -1;
+        int32_t sy = (y1 < y2) ? 1 : -1;
+        int32_t err = dx - dy;
+        while (true) {
+            DrawPixel(img, x1, y1, index);
+            if (x1 == x2 && y1 == y2) {
+                break;
+            }
+            const int32_t e2 = 2 * err;
+            if (e2 > -dy) {
+                err -= dy;
+                x1 += sx;
+            }
+            if (e2 < dx) {
+                err += dx;
+                y1 += sy;
+            }
+        }
+    }
+
+    inline void DrawRectangle(Image &img, int32_t x, int32_t y, int32_t w, int32_t h, uint8_t index) {
+        const int32_t x1 = x;
+        const int32_t y1 = y;
+        const int32_t x2 = x + w - 1;
+        const int32_t y2 = y + h - 1;
+        for (int32_t row = y1; row <= y2; ++row) {
+            DrawHLine(img, x1, x2, row, index);
+        }
+    }
+
+    inline void DrawRectangleOutline(Image &img, int32_t x, int32_t y, int32_t w, int32_t h, uint8_t index) {
+        const int32_t x1 = x;
+        const int32_t y1 = y;
+        const int32_t x2 = x + w - 1;
+        const int32_t y2 = y + h - 1;
+        DrawHLine(img, x1, x2, y1, index);
+        if (h > 1) {
+            DrawHLine(img, x1, x2, y2, index);
+        }
+        if (h > 2) {
+            DrawVLine(img, y1 + 1, y2 - 1, x1, index);
+            if (w > 1) {
+                DrawVLine(img, y1 + 1, y2 - 1, x2, index);
+            }
+        }
+    }
+
+    inline void DrawCircle(Image &img, int32_t cx, int32_t cy, int32_t r, uint8_t index) {
+        if (r <= 0) {
+            DrawPixel(img, cx, cy, index);
+            return;
+        }
+        int32_t x = 0;
+        int32_t y = r;
+        int32_t d = 3 - 2 * r;
+        auto plot8 = [&](int32_t px, int32_t py) {
+            DrawPixel(img, cx + px, cy + py, index);
+            DrawPixel(img, cx - px, cy + py, index);
+            DrawPixel(img, cx + px, cy - py, index);
+            DrawPixel(img, cx - px, cy - py, index);
+            DrawPixel(img, cx + py, cy + px, index);
+            DrawPixel(img, cx - py, cy + px, index);
+            DrawPixel(img, cx + py, cy - px, index);
+            DrawPixel(img, cx - py, cy - px, index);
+        };
+        while (y >= x) {
+            plot8(x, y);
+            ++x;
+            if (d > 0) {
+                --y;
+                d += 4 * (x - y) + 10;
+            } else {
+                d += 4 * x + 6;
+            }
+        }
+    }
+
+    inline void DrawCircleFilled(Image &img, int32_t cx, int32_t cy, int32_t r, uint8_t index) {
+        if (r <= 0) {
+            DrawPixel(img, cx, cy, index);
+            return;
+        }
+        int32_t x = 0;
+        int32_t y = r;
+        int32_t d = 3 - 2 * r;
+        while (y >= x) {
+            DrawHLine(img, cx - y, cx + y, cy - x, index);
+            DrawHLine(img, cx - y, cx + y, cy + x, index);
+            DrawHLine(img, cx - x, cx + x, cy - y, index);
+            DrawHLine(img, cx - x, cx + x, cy + y, index);
+            ++x;
+            if (d > 0) {
+                --y;
+                d += 4 * (x - y) + 10;
+            } else {
+                d += 4 * x + 6;
+            }
+        }
+    }
+
+    inline uint32_t PixelAt(const Image &img, int32_t x, int32_t y) {
+        if (x < 0 || y < 0 || x >= img.width || y >= img.height || img.data == nullptr) {
+            return 0;
+        }
+        if (img.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE) {
+            return static_cast<const uint8_t *>(img.data)[static_cast<std::size_t>(y) * img.width + static_cast<std::size_t>(x)];
+        }
+        if (img.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
+            return 0;
+        }
+        const uint8_t *p = static_cast<const uint8_t *>(img.data) + (static_cast<std::size_t>(y) * img.width + static_cast<std::size_t>(x)) * 4;
+        uint32_t value = 0;
+        std::memcpy(&value, p, sizeof(value));
+        return value;
     }
 
 } // namespace QBX

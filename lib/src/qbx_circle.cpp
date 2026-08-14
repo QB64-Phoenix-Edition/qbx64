@@ -40,12 +40,6 @@ namespace QBX {
             return static_cast<int32_t>(v - 0.5);
         }
 
-        void Plot4(Image &img, int32_t ix, int32_t iy, int32_t x2, int32_t y2, Color c, bool blend) {
-            DrawPixel(img, ix + x2, iy + y2, c, blend);
-            DrawPixel(img, ix - x2, iy + y2, c, blend);
-            DrawPixel(img, ix - x2, iy - y2, c, blend);
-            DrawPixel(img, ix + x2, iy - y2, c, blend);
-        }
     } // namespace
 
     void Graphics::Circle(double x, double y, double r, std::optional<uint32_t> color, std::optional<double> start, std::optional<double> end,
@@ -64,10 +58,15 @@ namespace QBX {
         }
 
         const uint32_t drawColor = color.has_value() ? color.value() : ForegroundColor();
-        const bool blend = GraphicsContext::Instance().GetImageState(destHandle).blendEnabled;
+        const GraphicsContext::ImageState &state = GraphicsContext::Instance().GetImageState(destHandle);
 
         if (flags & 4) {
-            DrawCircleFilled(img, static_cast<int32_t>(x), static_cast<int32_t>(y), static_cast<int32_t>(r), GetQbcColor(drawColor), blend);
+            if (img.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE) {
+                const uint8_t index = ResolveColorIndex(drawColor, state.palette);
+                DrawCircleFilled(img, static_cast<int32_t>(x), static_cast<int32_t>(y), static_cast<int32_t>(r), index);
+            } else {
+                DrawCircleFilled(img, static_cast<int32_t>(x), static_cast<int32_t>(y), static_cast<int32_t>(r), GetQbcColor(drawColor), state.blendEnabled);
+            }
             return;
         }
 
@@ -107,7 +106,24 @@ namespace QBX {
         int32_t lastplotted_y = -1;
         int32_t lastchecked_x = 0;
         int32_t lastchecked_y = 0;
-        Color c = GetQbcColor(drawColor);
+        const bool isIndexed = img.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE;
+        const uint8_t index = isIndexed ? ResolveColorIndex(drawColor, state.palette) : 0;
+        const Color c = isIndexed ? Color{} : GetQbcColor(drawColor);
+        const bool blend = isIndexed ? false : state.blendEnabled;
+
+        auto Plot4 = [&](int32_t x2, int32_t y2) {
+            if (isIndexed) {
+                DrawPixel(img, ix + x2, iy + y2, index);
+                DrawPixel(img, ix - x2, iy + y2, index);
+                DrawPixel(img, ix - x2, iy - y2, index);
+                DrawPixel(img, ix + x2, iy - y2, index);
+            } else {
+                DrawPixel(img, ix + x2, iy + y2, c, blend);
+                DrawPixel(img, ix - x2, iy + y2, c, blend);
+                DrawPixel(img, ix - x2, iy - y2, c, blend);
+                DrawPixel(img, ix + x2, iy - y2, c, blend);
+            }
+        };
 
         while (true) {
             int32_t x2 = static_cast<int32_t>(px * xspan + 0.5);
@@ -123,7 +139,7 @@ namespace QBX {
             }
 
             if (shouldPlot) {
-                Plot4(img, ix, iy, lastchecked_x, lastchecked_y, c, blend);
+                Plot4(lastchecked_x, lastchecked_y);
                 if (i > pixels) {
                     break;
                 }
@@ -140,7 +156,7 @@ namespace QBX {
             ++i;
             if (i > pixels) {
                 // Final point: plot lastchecked and finish.
-                Plot4(img, ix, iy, lastchecked_x, lastchecked_y, c, blend);
+                Plot4(lastchecked_x, lastchecked_y);
                 break;
             }
 

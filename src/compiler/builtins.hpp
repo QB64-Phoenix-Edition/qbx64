@@ -341,6 +341,10 @@ namespace QBC {
             AddLong(Keyword::K__SATURATION32, BuiltinId::Saturation32);
             AddLong(Keyword::K__BRIGHTNESS32, BuiltinId::Brightness32);
             AddLong(Keyword::K__PALETTECOLOR, BuiltinId::PaletteColor);
+            AddLong(Keyword::K__CLEARCOLOR, BuiltinId::ClearColor);
+            AddLong(Keyword::K__DEFAULTCOLOR, BuiltinId::DefaultColor);
+            Add(Keyword::K__COPYPALETTE, BuiltinId::CopyPalette, nullptr);
+            AddLong(Keyword::K__NONE, BuiltinId::NoneValue);
             AddLong(Keyword::K__LOADIMAGE, BuiltinId::LoadImage);
             Add(Keyword::K__SNDCLOSE, BuiltinId::SndClose, nullptr);
             AddSingle(Keyword::K__SNDLEN, BuiltinId::SndLen);
@@ -459,6 +463,7 @@ namespace QBC {
                 BuiltinId::MouseHide,      BuiltinId::MouseShow,
                 BuiltinId::NotifyPopup,    BuiltinId::SndClose,
                 BuiltinId::Name,           BuiltinId::PaletteColor,
+                BuiltinId::ClearColor,     BuiltinId::CopyPalette,
                 BuiltinId::PrintString,    BuiltinId::Randomize,
                 BuiltinId::PutImage,       BuiltinId::Screen,
                 BuiltinId::ScreenHide,     BuiltinId::ScreenShow,
@@ -704,7 +709,13 @@ namespace QBC {
             SetArgRange(BuiltinId::Blend, 0, 1);
             SetArgRange(BuiltinId::DontBlend, 0, 1);
             SetArgRange(BuiltinId::Blink, 0, 1);
-            SetArgRange(BuiltinId::PaletteColor, 0, -1);
+            SetArgRange(BuiltinId::Rgb, 1, 4);
+            SetArgRange(BuiltinId::Rgba, 3, 5);
+            SetArgRange(BuiltinId::PaletteColor, 1, 3);
+            SetArgRange(BuiltinId::ClearColor, 0, 2);
+            SetArgRange(BuiltinId::DefaultColor, 0, 1);
+            SetArgRange(BuiltinId::CopyPalette, 2, 2);
+            SetArgRange(BuiltinId::NoneValue, 0, 0);
             SetArgRange(BuiltinId::FreeImage, 0, 1);
             SetArgRange(BuiltinId::PutImage, 2, -1);
             SetArgRange(BuiltinId::Font, 0, 1);

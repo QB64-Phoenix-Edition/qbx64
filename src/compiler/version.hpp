@@ -9,7 +9,7 @@ namespace QBC {
 
     static inline constexpr uint32_t VersionMajor = 0;
     static inline constexpr uint32_t VersionMinor = 2;
-    static inline constexpr uint32_t VersionRevision = 4;
-    static inline constexpr auto VersionString = "0.2.4";
+    static inline constexpr uint32_t VersionRevision = 5;
+    static inline constexpr auto VersionString = "0.2.5";
 
 } // namespace QBC

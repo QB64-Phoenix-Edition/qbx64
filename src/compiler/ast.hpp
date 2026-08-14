@@ -643,6 +643,21 @@ namespace QBC {
         }
     };
 
+    // ── PALETTE / PALETTE USING ────────────────────────────────────────────────────
+
+    struct PaletteStmt final : Stmt {
+        ExprPtr attribute;     // PALETTE attribute, color
+        ExprPtr color;
+        bool isUsing = false;
+        ExprPtr usingArray;    // Array variable for PALETTE USING
+        ExprPtr usingStart;    // Optional array start index (default 0)
+        ExprPtr usingCount;    // Optional number of palette entries (default -1 = all)
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "Palette";
+        }
+    };
+
     // ── _MAPTRIANGLE ───────────────────────────────────────────────────────────────
 
     struct MapPoint {

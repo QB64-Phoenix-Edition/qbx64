@@ -13,8 +13,14 @@ namespace QBX {
             return;
         }
         const uint32_t c = color.has_value() ? color.value() : (isPreset ? BackgroundColor() : ForegroundColor());
-        const bool blend = GraphicsContext::Instance().GetImageState(destHandle).blendEnabled;
-        DrawPixel(img, static_cast<int32_t>(x), static_cast<int32_t>(y), GetQbcColor(c), blend);
+        const GraphicsContext::ImageState &state = GraphicsContext::Instance().GetImageState(destHandle);
+        if (img.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE) {
+            const uint8_t index = ResolveColorIndex(c, state.palette);
+            DrawPixel(img, static_cast<int32_t>(x), static_cast<int32_t>(y), index);
+        } else {
+            const bool blend = state.blendEnabled;
+            DrawPixel(img, static_cast<int32_t>(x), static_cast<int32_t>(y), GetQbcColor(c), blend);
+        }
     }
 
 } // namespace QBX

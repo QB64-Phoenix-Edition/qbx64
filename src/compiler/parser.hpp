@@ -120,6 +120,7 @@ namespace QBC {
         StmtPtr ParseGraphicsLine(const Token &start);
         StmtPtr ParseCircle();
         StmtPtr ParsePaint();
+        StmtPtr ParsePalette();
         StmtPtr ParsePset(bool isPreset);
         Coordinate ParseCoordinate(const char *what);
         StmtPtr ParseOn(); // ON ERROR / ON event GOSUB
@@ -486,7 +487,7 @@ namespace QBC {
         case TokenKind::KwWindow:
             return ParseOpaqueStmt(KeywordName(TokenKind::KwWindow));
         case TokenKind::KwPalette:
-            return ParseOpaqueStmt(KeywordName(TokenKind::KwPalette));
+            return ParsePalette();
         case TokenKind::KwPen:
             return ParseOpaqueStmt(KeywordName(TokenKind::KwPen));
         case TokenKind::KwLocate:
@@ -2089,6 +2090,43 @@ namespace QBC {
         if (Match(TokenKind::Comma)) {
             stmt->border = ParseExpr();
         }
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParsePalette() {
+        Token start = Advance(); // consume PALETTE
+        auto stmt = std::make_unique<PaletteStmt>();
+        stmt->location = start.location;
+        if (Match(TokenKind::KwUsing)) {
+            stmt->isUsing = true;
+            Token arrTok = Peek();
+            if (arrTok.kind != TokenKind::Identifier && arrTok.kind != TokenKind::FunctionIdent) {
+                sink.Error("expected array name after PALETTE USING", arrTok.location);
+                while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+                    Advance();
+                }
+                return stmt;
+            }
+            Advance();
+            auto arrVar = std::make_unique<VariableExpr>();
+            arrVar->location = arrTok.location;
+            arrVar->name = arrTok.text;
+            arrVar->tokenKind = arrTok.kind;
+            if (Match(TokenKind::LParen)) {
+                if (!Check(TokenKind::RParen)) {
+                    stmt->usingStart = ParseExpr();
+                }
+                Expect(TokenKind::RParen, "expected ')' after PALETTE USING array index");
+            }
+            stmt->usingArray = std::move(arrVar);
+            if (Match(TokenKind::Comma)) {
+                stmt->usingCount = ParseExpr();
+            }
+            return stmt;
+        }
+        stmt->attribute = ParseExpr();
+        Expect(TokenKind::Comma, "expected ',' after PALETTE attribute");
+        stmt->color = ParseExpr();
         return stmt;
     }
 

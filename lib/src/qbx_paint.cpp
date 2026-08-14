@@ -15,20 +15,10 @@ namespace QBX {
             return (static_cast<uint32_t>(c.a) << 24) | (static_cast<uint32_t>(c.b) << 16) | (static_cast<uint32_t>(c.g) << 8) | static_cast<uint32_t>(c.r);
         }
 
-        uint32_t PixelAt(const Image &img, int32_t x, int32_t y) {
-            if (img.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 || x < 0 || y < 0 || x >= img.width || y >= img.height) {
-                return 0;
-            }
-            const uint8_t *p = static_cast<const uint8_t *>(img.data) + (static_cast<std::size_t>(y) * img.width + x) * 4;
-            uint32_t value = 0;
-            std::memcpy(&value, p, sizeof(value));
-            return value;
-        }
-
-        uint32_t TileColor(const DString &tile, int32_t mode, int32_t x, int32_t y) {
+        uint32_t TileColor(const DString &tile, int32_t mode, int32_t x, int32_t y, bool isIndexed) {
             int64_t len = tile.Length();
             if (len <= 0) {
-                return 0xFFFFFFFF;
+                return isIndexed ? 0 : 0xFFFFFFFF;
             }
 
             uint32_t index = 0;
@@ -61,7 +51,7 @@ namespace QBX {
                         }
                     }
                 }
-                return ColorToU32(GetQbcColor(index));
+                return isIndexed ? index : ColorToU32(GetQbcColor(index));
             }
             case 2: { // 1 bit per pixel
                 int32_t sx = 8;
@@ -73,7 +63,7 @@ namespace QBX {
                 }
                 uint8_t byte = static_cast<uint8_t>(tile.Data()[ty]);
                 index = (byte >> (7 - tx)) & 1;
-                return ColorToU32(GetQbcColor(index));
+                return isIndexed ? index : ColorToU32(GetQbcColor(index));
             }
             case 13: { // 8 bits per pixel
                 int32_t sy = static_cast<int32_t>(len);
@@ -82,7 +72,7 @@ namespace QBX {
                     ty += sy;
                 }
                 index = static_cast<uint8_t>(tile.Data()[ty]);
-                return ColorToU32(GetQbcColor(index));
+                return isIndexed ? index : ColorToU32(GetQbcColor(index));
             }
             default:
                 // 32-bit or unknown mode: use the first four bytes as a solid color.
@@ -91,7 +81,7 @@ namespace QBX {
                 } else {
                     index = static_cast<uint8_t>(tile.Data()[0]);
                 }
-                return ColorToU32(GetQbcColor(index));
+                return isIndexed ? index : ColorToU32(GetQbcColor(index));
             }
         }
     } // namespace
@@ -111,12 +101,22 @@ namespace QBX {
             return;
         }
 
-        const bool blend = GraphicsContext::Instance().GetImageState(destHandle).blendEnabled;
-        auto setPixel = [&](int32_t px, int32_t py, uint32_t value) { DrawPixel(img, px, py, GetQbcColor(value), blend); };
+        const GraphicsContext::ImageState &state = GraphicsContext::Instance().GetImageState(destHandle);
+        const bool isIndexed = img.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE;
+        const std::vector<uint32_t> &palette = state.palette;
 
+        auto setPixel = [&](int32_t px, int32_t py, uint32_t value) {
+            if (isIndexed) {
+                DrawPixel(img, px, py, static_cast<uint8_t>(value));
+            } else {
+                DrawPixel(img, px, py, GetQbcColor(value), state.blendEnabled);
+            }
+        };
+
+        const uint32_t rawFill = fillColor.has_value() ? fillColor.value() : ForegroundColor();
+        const uint32_t fill = isIndexed ? ResolveColorIndex(rawFill, palette) : ColorToU32(GetQbcColor(rawFill));
         const uint32_t target = PixelAt(img, ix, iy);
-        const uint32_t fill = fillColor.has_value() ? ColorToU32(GetQbcColor(*fillColor)) : ForegroundColor();
-        const uint32_t border = borderColor.has_value() ? ColorToU32(GetQbcColor(*borderColor)) : target;
+        const uint32_t border = borderColor.has_value() ? (isIndexed ? ResolveColorIndex(borderColor.value(), palette) : ColorToU32(GetQbcColor(borderColor.value()))) : target;
 
         if (target == fill) {
             return;
@@ -171,10 +171,20 @@ namespace QBX {
         }
 
         const int32_t mode = GraphicsInternal::GetMode(destHandle);
+        const GraphicsContext::ImageState &state = GraphicsContext::Instance().GetImageState(destHandle);
+        const bool isIndexed = img.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE;
+        const std::vector<uint32_t> &palette = state.palette;
+
+        auto setPixel = [&](int32_t px, int32_t py, uint32_t value) {
+            if (isIndexed) {
+                DrawPixel(img, px, py, static_cast<uint8_t>(value));
+            } else {
+                DrawPixel(img, px, py, GetQbcColor(value), state.blendEnabled);
+            }
+        };
+
         const uint32_t start = PixelAt(img, ix, iy);
-        const uint32_t border = borderColor.has_value() ? ColorToU32(GetQbcColor(*borderColor)) : start;
-        const bool blend = GraphicsContext::Instance().GetImageState(destHandle).blendEnabled;
-        auto setPixel = [&](int32_t px, int32_t py, uint32_t value) { DrawPixel(img, px, py, GetQbcColor(value), blend); };
+        const uint32_t border = borderColor.has_value() ? (isIndexed ? ResolveColorIndex(borderColor.value(), palette) : ColorToU32(GetQbcColor(borderColor.value()))) : start;
 
         if (borderColor.has_value() && start == border) {
             return;
@@ -184,7 +194,7 @@ namespace QBX {
         std::queue<std::pair<int32_t, int32_t>> q;
         q.emplace(ix, iy);
         done[static_cast<std::size_t>(iy) * w + ix] = 1;
-        setPixel(ix, iy, TileColor(tile, mode, ix, iy));
+        setPixel(ix, iy, TileColor(tile, mode, ix, iy, isIndexed));
 
         const bool hasBorder = borderColor.has_value();
         const int32_t dirs[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
@@ -206,7 +216,7 @@ namespace QBX {
 
                 uint32_t p = PixelAt(img, nx, ny);
                 if (hasBorder ? (p != border) : (p == start)) {
-                    setPixel(nx, ny, TileColor(tile, mode, nx, ny));
+                    setPixel(nx, ny, TileColor(tile, mode, nx, ny, isIndexed));
                     q.emplace(nx, ny);
                 }
             }

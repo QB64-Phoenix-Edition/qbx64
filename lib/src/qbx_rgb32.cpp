@@ -1,5 +1,6 @@
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_context.hpp"
+#include "qbx_graphics_internal.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -7,28 +8,55 @@
 
 namespace QBX {
 
-    uint32_t Graphics::RGB(int32_t r, int32_t g, int32_t b, int32_t a) {
-        return (static_cast<uint32_t>(a & 0xFF) << 24) | (static_cast<uint32_t>(r & 0xFF) << 16) | (static_cast<uint32_t>(g & 0xFF) << 8) |
-               static_cast<uint32_t>(b & 0xFF);
+    uint32_t Graphics::RGB(int32_t r, int32_t g, int32_t b, int32_t a, int64_t imageHandle, bool force32) {
+        const uint32_t argb = (static_cast<uint32_t>(a & 0xFF) << 24) | (static_cast<uint32_t>(r & 0xFF) << 16) | (static_cast<uint32_t>(g & 0xFF) << 8) |
+                              static_cast<uint32_t>(b & 0xFF);
+        if (force32) {
+            return argb;
+        }
+
+        const int64_t handle = (imageHandle != 0) ? imageHandle : GetDest();
+        const int64_t mode = GraphicsContext::Instance().GetMode(handle);
+        if (mode == 32 || mode == 33 || mode == 0) {
+            return argb;
+        }
+
+        // In paletted modes, _RGB returns the nearest palette index.
+        const std::vector<uint32_t> &palette = GraphicsContext::Instance().GetImageState(handle).palette;
+        return static_cast<uint32_t>(ResolveColorIndex(argb, palette));
     }
 
     uint32_t Graphics::RGBA(int32_t r, int32_t g, int32_t b, int32_t a, int64_t imageHandle) {
-        (void)imageHandle;
-        return RGB(r, g, b, a);
+        return RGB(r, g, b, a, imageHandle, false);
     }
 
     int32_t Graphics::Red(uint32_t color, int64_t imageHandle) {
-        (void)imageHandle;
+        const int64_t handle = (imageHandle != 0) ? imageHandle : GetDest();
+        const int64_t mode = GraphicsContext::Instance().GetMode(handle);
+        const std::vector<uint32_t> &palette = GraphicsContext::Instance().GetImageState(handle).palette;
+        if (mode != 32 && mode != 33 && mode != 0 && color < palette.size()) {
+            color = palette[color];
+        }
         return static_cast<int32_t>((color >> 16) & 0xFF);
     }
 
     int32_t Graphics::Green(uint32_t color, int64_t imageHandle) {
-        (void)imageHandle;
+        const int64_t handle = (imageHandle != 0) ? imageHandle : GetDest();
+        const int64_t mode = GraphicsContext::Instance().GetMode(handle);
+        const std::vector<uint32_t> &palette = GraphicsContext::Instance().GetImageState(handle).palette;
+        if (mode != 32 && mode != 33 && mode != 0 && color < palette.size()) {
+            color = palette[color];
+        }
         return static_cast<int32_t>((color >> 8) & 0xFF);
     }
 
     int32_t Graphics::Blue(uint32_t color, int64_t imageHandle) {
-        (void)imageHandle;
+        const int64_t handle = (imageHandle != 0) ? imageHandle : GetDest();
+        const int64_t mode = GraphicsContext::Instance().GetMode(handle);
+        const std::vector<uint32_t> &palette = GraphicsContext::Instance().GetImageState(handle).palette;
+        if (mode != 32 && mode != 33 && mode != 0 && color < palette.size()) {
+            color = palette[color];
+        }
         return static_cast<int32_t>(color & 0xFF);
     }
 
