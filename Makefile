@@ -73,47 +73,48 @@ endif
 
 CXXLIBS += $(CXXLIBS_EXTRA)
 
-# OpenSSL is required by cpp-httplib's HTTPS support. pkg-config provides the
+# libcurl is used for HTTP/HTTPS on Linux and macOS. pkg-config provides the
 # include path for compiling qbx_network.cpp; qbc links the libs at runtime.
-OPENSSL_CFLAGS ?= $(shell pkg-config --cflags openssl 2>/dev/null)
+NETWORK_CFLAGS ?= $(shell pkg-config --cflags libcurl 2>/dev/null)
 ifeq ($(OS_NAME),Darwin)
-    OPENSSL_CFLAGS += -I/usr/local/opt/openssl/include -I/opt/homebrew/opt/openssl/include
+    NETWORK_CFLAGS += -I/usr/local/opt/curl/include -I/opt/homebrew/opt/curl/include
+endif
+
+# GTK3 is used for GUI dialogs on Linux. Auto-detect the dev package; if it
+# is missing, GUI dialogs compile to no-ops on this build machine.
+GTK3_CFLAGS ?=
+ifeq ($(OS_NAME),Linux)
+    HAVE_GTK3 := $(shell pkg-config --exists gtk+-3.0 && echo yes)
+    ifeq ($(HAVE_GTK3),yes)
+        GTK3_CFLAGS := $(shell pkg-config --cflags gtk+-3.0 2>/dev/null) -DQBX_GUI_GTK3
+    endif
 endif
 
 RTL_DIR := lib/rtl/$(ARCH_DIR)/$(OS_DIR)
 RTL_TARGET := $(RTL_DIR)/libqbx64.a
-RTL_SRCS := $(wildcard lib/src/*.cpp)
+RTL_SRCS := $(shell find lib/src -name '*.cpp')
 ifeq ($(OS_NAME),Darwin)
     RTL_SRCS += lib/src/qbx_clipboard_image_osx.mm
+    RTL_SRCS += lib/src/qbx_gui_mac.mm
 endif
 RTL_OBJS := $(patsubst %.cpp,%.o,$(patsubst %.mm,%.o,$(RTL_SRCS)))
 
-TINYFD_DIR := lib/external/tinyfiledialogs
-TINYFD_LIB_DIR := $(TINYFD_DIR)/lib/$(ARCH_DIR)/$(OS_DIR)
-TINYFD_TARGET := $(TINYFD_LIB_DIR)/libtinyfiledialogs.a
-TINYFD_SRC := $(TINYFD_DIR)/tinyfiledialogs.c
-TINYFD_OBJ := $(TINYFD_DIR)/tinyfiledialogs.o
-
-runtime: $(RTL_TARGET) $(TINYFD_TARGET)
+runtime: $(RTL_TARGET)
 
 $(RTL_TARGET): $(RTL_OBJS)
 	@$(call MKDIR_P,$(RTL_DIR))
 	$(AR) rcs $@ $^
 
-$(TINYFD_TARGET): $(TINYFD_OBJ)
-	@$(call MKDIR_P,$(TINYFD_LIB_DIR))
-	$(AR) rcs $@ $^
-
-lib/src/qbx_network.o: CXXFLAGS += $(OPENSSL_CFLAGS)
+lib/src/qbx_network.o: CXXFLAGS += $(NETWORK_CFLAGS)
+lib/src/qbx_gui.o: CXXFLAGS += $(GTK3_CFLAGS)
 
 lib/src/%.o: lib/src/%.mm
+	@$(call MKDIR_P,$(dir $@))
 	$(CXX) -x objective-c++ $(CXXFLAGS) -c -o $@ $<
 
 lib/src/%.o: lib/src/%.cpp
+	@$(call MKDIR_P,$(dir $@))
 	$(CXX) $(CXXFLAGS) -c -o $@ $<
-
-$(TINYFD_OBJ): $(TINYFD_SRC)
-	$(CC) -c -o $@ $<
 
 COMPILER_BIN := qbc$(EXE)
 BASIC_FORMATTER ?= ./$(COMPILER_BIN)
@@ -167,8 +168,6 @@ clean:
 	-$(RM) $(call FIXPATH,$(RTL_TARGET))
 	-$(RM) $(call FIXPATH,$(RTL_OBJS))
 	-$(RM) $(call FIXPATH,$(RTL_OBJS:.o=.d))
-	-$(RM) $(call FIXPATH,$(TINYFD_TARGET))
-	-$(RM) $(call FIXPATH,$(TINYFD_OBJ))
 
 -include $(COMPILER_DEP)
 -include $(RTL_OBJS:.o=.d)

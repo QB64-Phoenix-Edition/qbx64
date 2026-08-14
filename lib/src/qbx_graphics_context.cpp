@@ -165,7 +165,7 @@ namespace QBX {
         const int32_t atlasW = gridCols * charWidth;
         const int32_t atlasH = gridRows * charHeight;
 
-        Image atlas = GenImageColor(atlasW, atlasH, BLANK);
+        Image atlas = CreateImage(atlasW, atlasH, ColorTransparent);
         for (int32_t ch = 0; ch < 256; ++ch) {
             const int32_t gridCol = ch % gridCols;
             const int32_t gridRow = ch / gridCols;
@@ -175,7 +175,7 @@ namespace QBX {
                     if ((bits & (0x80 >> bit)) != 0) {
                         const int32_t x = gridCol * charWidth + bit;
                         const int32_t y = gridRow * charHeight + row;
-                        ImageDrawPixel(&atlas, x, y, WHITE);
+                        DrawPixel(atlas, x, y, ColorToBgra(ColorWhite), false);
                     }
                 }
             }
@@ -185,7 +185,7 @@ namespace QBX {
         font.glyphCount = 256;
         font.glyphPadding = 0;
         font.texture = LoadTextureFromImage(atlas);
-        UnloadImage(atlas);
+        FreeImageData(atlas);
 
         font.glyphs = static_cast<GlyphInfo *>(std::malloc(sizeof(GlyphInfo) * 256));
         font.recs = static_cast<Rectangle *>(std::malloc(sizeof(Rectangle) * 256));
@@ -338,13 +338,13 @@ namespace QBX {
             m_renderTextures.clear();
             for (Image &img : m_images) {
                 if (img.data != nullptr) {
-                    UnloadImage(img);
+                    FreeImageData(img);
                 }
             }
             m_images.clear();
             for (Image &img : m_palettedPresentImages) {
                 if (img.data != nullptr) {
-                    UnloadImage(img);
+                    FreeImageData(img);
                 }
             }
             m_palettedPresentImages.clear();
@@ -793,10 +793,10 @@ namespace QBX {
             if (index < m_images.size() && (m_images[index].data != nullptr || m_imageModes[index] == 0)) {
                 if (m_imageConsole[index] == 0 && !m_imageStates[index].isConsole) {
                     if (m_images[index].data != nullptr) {
-                        UnloadImage(m_images[index]);
+                        FreeImageData(m_images[index]);
                     }
                     if (index < m_palettedPresentImages.size() && m_palettedPresentImages[index].data != nullptr) {
-                        UnloadImage(m_palettedPresentImages[index]);
+                        FreeImageData(m_palettedPresentImages[index]);
                     }
                     if (index < m_textures.size() && m_textures[index].id != 0) {
                         MainLoop::RunOnMainThread([tex = m_textures[index]]() { UnloadTexture(tex); });
@@ -815,10 +815,7 @@ namespace QBX {
         // Allocate a tiny placeholder image so legacy GetWidth/GetHeight helpers
         // (which check img.data) see the slot as valid.  The mode is 0, so
         // GetImage and Present use the text buffer rather than the pixel data.
-        Image img = GenImageColor(1, 1, BLANK);
-        if (img.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
-            ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
-        }
+        Image img = CreateImage(1, 1, ColorTransparent);
         m_images[index] = img;
         m_textures[index] = Texture2D{};
         m_imageModes[index] = 0;
@@ -1452,12 +1449,9 @@ namespace QBX {
         const int32_t h = src.height;
         if (dst.data == nullptr || dst.width != w || dst.height != h || dst.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
             if (dst.data != nullptr) {
-                UnloadImage(dst);
+                FreeImageData(dst);
             }
-            dst = GenImageColor(w, h, BLANK);
-            if (dst.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
-                ImageFormat(&dst, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
-            }
+            dst = CreateImage(w, h, ColorTransparent);
         }
 
         const ImageState &state = m_imageStates[index];
@@ -1739,8 +1733,10 @@ namespace QBX {
                 if (IsPalettedMode(state.mode)) {
                     const uint8_t index = ResolveColorIndex(color, state.palette);
                     std::memset(img.data, index, static_cast<std::size_t>(GetPixelDataSize(img.width, img.height, img.format)));
-                } else {
-                    ImageClearBackground(&img, GetQbcColor(color));
+                } else if (img.format == PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
+                    const std::size_t pixelCount = static_cast<std::size_t>(img.width) * static_cast<std::size_t>(img.height);
+                    const uint32_t fillColor = BgraColorToValue(GetQbcColor(color));
+                    std::fill(static_cast<uint32_t *>(img.data), static_cast<uint32_t *>(img.data) + pixelCount, fillColor);
                 }
             }
         }
@@ -1793,10 +1789,10 @@ namespace QBX {
             return;
         }
         if (m_images[index].data != nullptr) {
-            UnloadImage(m_images[index]);
+            FreeImageData(m_images[index]);
         }
         if (index < m_palettedPresentImages.size() && m_palettedPresentImages[index].data != nullptr) {
-            UnloadImage(m_palettedPresentImages[index]);
+            FreeImageData(m_palettedPresentImages[index]);
         }
         if (index < m_textures.size() && m_textures[index].id != 0) {
             MainLoop::RunOnMainThread([tex = m_textures[index]]() { UnloadTexture(tex); });
@@ -1832,12 +1828,9 @@ namespace QBX {
         if (GraphicsContext::IsPalettedMode(mode)) {
             // Paletted modes store one byte per pixel (palette index).
             img.format = PIXELFORMAT_UNCOMPRESSED_GRAYSCALE;
-            img.data = RL_CALLOC(static_cast<size_t>(w * h), 1);
+            img.data = std::calloc(static_cast<std::size_t>(w * h), 1);
         } else {
-            img = GenImageColor(static_cast<int>(w), static_cast<int>(h), BLACK);
-            if (img.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
-                ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
-            }
+            img = CreateImage(static_cast<int32_t>(w), static_cast<int32_t>(h), ColorBlack);
         }
 
         m_images[index] = img;
@@ -1915,7 +1908,7 @@ namespace QBX {
         }
 
         if (m_images[index].data != nullptr) {
-            UnloadImage(m_images[index]);
+            FreeImageData(m_images[index]);
         }
         if (index < m_renderTextures.size() && m_renderTextures[index].id != 0) {
             const RenderTexture2D oldRt = m_renderTextures[index];
@@ -1923,10 +1916,7 @@ namespace QBX {
             m_renderTextures[index] = RenderTexture2D{};
         }
 
-        Image img = GenImageColor(static_cast<int>(w), static_cast<int>(h), BLACK);
-        if (img.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
-            ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
-        }
+        Image img = CreateImage(static_cast<int32_t>(w), static_cast<int32_t>(h), ColorBlack);
         m_images[index] = img;
 
         if (m_renderTextures.size() <= index) {
@@ -2007,10 +1997,7 @@ namespace QBX {
         m_imageStates[dstIndex].width = w;
         m_imageStates[dstIndex].height = h;
 
-        Image img = GenImageColor(static_cast<int>(w), static_cast<int>(h), BLACK);
-        if (img.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
-            ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
-        }
+        Image img = CreateImage(static_cast<int32_t>(w), static_cast<int32_t>(h), ColorBlack);
 
         if (m_images[srcIndex].data != nullptr && m_images[srcIndex].width == img.width && m_images[srcIndex].height == img.height) {
             const Image &src = m_images[srcIndex];

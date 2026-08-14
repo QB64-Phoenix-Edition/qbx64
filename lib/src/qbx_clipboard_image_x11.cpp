@@ -2,13 +2,14 @@
 // Derived from the "clip" clipboard library by David Capello (MIT).
 //
 // This is a minimal X11 selection owner that serves the clipboard image as
-// "image/png" (encoded by Raylib's ExportImageToMemory). It also responds to
+// "image/png" (encoded by stb_image_write). It also responds to
 // TARGETS, SAVE_TARGETS, and MULTIPLE requests in a background thread.
 
 #include "qbx_clipboard_image.hpp"
 #include "qbx_color.hpp"
 
 #include "../external/raylib/include/raylib.h"
+#include "graphics/stb/stb_image_write.h"
 
 #ifdef __linux__
 
@@ -404,26 +405,33 @@ namespace QBX {
             bool SetClipboardImageNative(Image image) {
                 if (image.data == nullptr || image.width <= 0 || image.height <= 0) {
                     if (image.data != nullptr) {
-                        UnloadImage(image);
+                        std::free(image.data);
+                        image.data = nullptr;
                     }
                     return false;
                 }
 
                 ImageSwapRedBlue(image); // BGRA -> RGBA for PNG export.
 
-                int fileSize = 0;
-                unsigned char *pngData = ExportImageToMemory(image, "png", &fileSize);
-                UnloadImage(image);
+                struct PngBuffer {
+                    std::vector<uint8_t> data;
+                } pngBuffer;
+                const auto pngWriteCallback = [](void *context, void *data, int size) {
+                    auto *buffer = static_cast<PngBuffer *>(context);
+                    const auto *bytes = static_cast<const uint8_t *>(data);
+                    buffer->data.insert(buffer->data.end(), bytes, bytes + size);
+                };
 
-                if (pngData == nullptr || fileSize <= 0) {
+                const bool encoded =
+                    (stbi_write_png_to_func(pngWriteCallback, &pngBuffer, image.width, image.height, 4, image.data, image.width * 4) != 0);
+                std::free(image.data);
+                image.data = nullptr;
+
+                if (!encoded || pngBuffer.data.empty()) {
                     return false;
                 }
 
-                std::vector<uint8_t> png(static_cast<size_t>(fileSize));
-                std::memcpy(png.data(), pngData, static_cast<size_t>(fileSize));
-                MemFree(pngData);
-
-                return X11Clipboard::Instance().SetImage(png);
+                return X11Clipboard::Instance().SetImage(pngBuffer.data);
             }
 
         } // namespace detail

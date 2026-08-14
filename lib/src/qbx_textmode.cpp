@@ -38,7 +38,7 @@ namespace QBX {
             const int32_t atlasW = gridCols * charWidth;
             const int32_t atlasH = gridRows * charHeight;
 
-            Image atlas = GenImageColor(atlasW, atlasH, BLANK);
+            Image atlas = CreateImage(atlasW, atlasH, ColorTransparent);
             for (int32_t ch = 0; ch < 256; ++ch) {
                 const int32_t gridCol = ch % gridCols;
                 const int32_t gridRow = ch / gridCols;
@@ -48,7 +48,7 @@ namespace QBX {
                         if ((bits & (0x80 >> bit)) != 0) {
                             const int32_t x = gridCol * charWidth + bit;
                             const int32_t y = gridRow * charHeight + row;
-                            ImageDrawPixel(&atlas, x, y, WHITE);
+                            DrawPixel(atlas, x, y, ColorToBgra(ColorWhite), false);
                         }
                     }
                 }
@@ -58,7 +58,7 @@ namespace QBX {
             font.glyphCount = 256;
             font.glyphPadding = 0;
             font.texture = LoadTextureFromImage(atlas);
-            UnloadImage(atlas);
+            FreeImageData(atlas);
 
             font.glyphs = static_cast<GlyphInfo *>(std::malloc(sizeof(GlyphInfo) * 256));
             font.recs = static_cast<Rectangle *>(std::malloc(sizeof(Rectangle) * 256));

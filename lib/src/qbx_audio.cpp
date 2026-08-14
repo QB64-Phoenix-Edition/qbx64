@@ -1,10 +1,12 @@
 #include "qbx_audio.hpp"
 
-#include "../external/raylib/include/raylib.h"
+#include "audio/audio_backend.hpp"
+#include "audio/sample.hpp"
 
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <condition_variable>
 #include <cstdint>
@@ -35,9 +37,11 @@ namespace QBX {
                 Placeholder,
             };
 
+            struct MusicStream;
+
             struct SoundHandle {
                 SoundKind kind = SoundKind::None;
-                Music music{};
+                std::shared_ptr<MusicStream> music;
                 std::string fileName;
                 std::vector<uint8_t> memoryData;
                 std::string mode;
@@ -61,8 +65,29 @@ namespace QBX {
             std::map<int64_t, SoundHandle> g_soundHandles;
             std::mutex g_handlesMutex;
             int64_t g_nextHandle = 1;
-            bool g_deviceInitialized = false;
-            bool g_mixerAttached = false;
+
+            std::unique_ptr<OutputBackend> g_backend;
+            bool g_backendInitialized = false;
+            bool g_mixerHooked = false;
+
+            struct MusicStream {
+                std::shared_ptr<Sample> sample;
+                std::atomic<bool> playing{false};
+                std::atomic<bool> paused{false};
+                std::atomic<bool> looping{false};
+                std::atomic<float> volume{1.0f};
+                std::atomic<float> pan{0.0f};
+                std::atomic<double> framePosition{0.0};
+                std::atomic<double> limitEnd{0.0};
+
+                double GetLength() const {
+                    return sample ? sample->Duration() : 0.0;
+                }
+
+                double GetPos() const {
+                    return framePosition.load() / static_cast<double>(DeviceSampleRate);
+                }
+            };
 
             bool ContainsIgnoreCase(std::string_view haystack, std::string_view needle) {
                 if (needle.empty() || needle.size() > haystack.size()) {
@@ -172,10 +197,6 @@ namespace QBX {
                 return DetectMemoryFileTypeImpl(reinterpret_cast<const uint8_t *>(source.Data()), source.Length());
             }
 
-            std::string DetectMemoryFileTypeFromData(const std::vector<uint8_t> &data) {
-                return DetectMemoryFileTypeImpl(data.data(), static_cast<int64_t>(data.size()));
-            }
-
             int32_t SoundTypeFromBits(int32_t bits) {
                 if (bits == 32) {
                     return 4 + 256; // FP32
@@ -193,15 +214,25 @@ namespace QBX {
                 return g_nextHandle++;
             }
 
+            bool IsAudioDeviceReady() {
+                return g_backend && g_backendInitialized && g_backend->IsReady();
+            }
+
             void EnsureAudioDevice() {
-                if (g_deviceInitialized) {
-                    return;
+                if (!g_backend) {
+                    g_backend = CreateOutputBackend();
                 }
-                g_deviceInitialized = true;
-                SetTraceLogLevel(LOG_ERROR);
-                InitAudioDevice();
-                if (IsAudioDeviceReady() && !g_mixerAttached) {
-                    g_mixerAttached = true;
+                if (!g_backendInitialized) {
+                    g_backendInitialized = g_backend->Initialize();
+                }
+            }
+
+            extern "C" void QbxAudioRenderCallback(float *bufferData, uint32_t frames, void *userData);
+
+            void EnsureMixerHook() {
+                if (!g_mixerHooked && IsAudioDeviceReady()) {
+                    g_backend->SetCallback(QbxAudioRenderCallback, nullptr);
+                    g_mixerHooked = true;
                 }
             }
 
@@ -219,8 +250,6 @@ namespace QBX {
 
             class Mixer;
             static Mixer *g_mixer = nullptr;
-
-            extern "C" void QbxAudioMixedProcessor(void *bufferData, unsigned int frames);
 
             class Mixer {
               public:
@@ -260,6 +289,9 @@ namespace QBX {
                 RawPipe internalRaw;
                 int64_t nextRawHandle = 1;
 
+                std::vector<std::shared_ptr<MusicStream>> music;
+                std::mutex musicMtx;
+
                 std::atomic<bool> backgroundMusic{false};
                 std::atomic<bool> soundWait{false};
                 std::mt19937 rng{std::random_device{}()};
@@ -273,10 +305,14 @@ namespace QBX {
                     g_mixer = nullptr;
                 }
 
-                void InitializeAudioDeviceHook() {
-                    if (g_mixerAttached) {
-                        AttachAudioMixedProcessor(QbxAudioMixedProcessor);
-                    }
+                void AddMusic(const std::shared_ptr<MusicStream> &stream) {
+                    std::lock_guard<std::mutex> lock(musicMtx);
+                    music.push_back(stream);
+                }
+
+                void RemoveMusic(const std::shared_ptr<MusicStream> &stream) {
+                    std::lock_guard<std::mutex> lock(musicMtx);
+                    std::erase(music, stream);
                 }
 
                 float PanLeft(float pan) const {
@@ -564,6 +600,12 @@ namespace QBX {
                 }
 
                 void Render(float *buffer, uint32_t frames) {
+                    std::vector<std::shared_ptr<MusicStream>> activeMusic;
+                    {
+                        std::lock_guard<std::mutex> lock(musicMtx);
+                        activeMusic = music;
+                    }
+
                     for (uint32_t i = 0; i < frames; ++i) {
                         float left = 0.0f;
                         float right = 0.0f;
@@ -621,6 +663,50 @@ namespace QBX {
                                     internalRaw.buffer.pop_front();
                                 }
                             }
+                        }
+
+                        // Mix active music streams.
+                        for (auto &stream : activeMusic) {
+                            if (!stream || !stream->playing.load() || stream->paused.load() || !stream->sample) {
+                                continue;
+                            }
+                            const Sample &sample = *stream->sample;
+                            if (sample.data.empty()) {
+                                continue;
+                            }
+
+                            const uint32_t totalFrames = sample.Frames();
+                            if (totalFrames == 0) {
+                                continue;
+                            }
+
+                            double pos = stream->framePosition.load();
+                            const double limitEnd = stream->limitEnd.load();
+                            if (limitEnd > 0.0 && pos >= limitEnd * DeviceSampleRate) {
+                                stream->playing.store(false);
+                                continue;
+                            }
+
+                            uint32_t index = static_cast<uint32_t>(pos);
+                            if (index >= totalFrames) {
+                                if (stream->looping.load()) {
+                                    pos = 0.0;
+                                    index = 0;
+                                } else {
+                                    stream->playing.store(false);
+                                    continue;
+                                }
+                            }
+
+                            const float vol = stream->volume.load();
+                            const float pan = stream->pan.load();
+                            const float leftGain = vol * PanLeft(pan);
+                            const float rightGain = vol * PanRight(pan);
+                            const std::size_t sampleOffset = static_cast<std::size_t>(index) * sample.channels;
+                            left += sample.data[sampleOffset] * leftGain;
+                            right += sample.data[sampleOffset + 1] * rightGain;
+
+                            stream->framePosition.store(pos + 1.0);
                         }
 
                         buffer[2 * i] += left;
@@ -685,18 +771,13 @@ namespace QBX {
             };
 
             static Mixer g_mixerInstance;
-            static bool g_mixerHooked = false;
 
-            extern "C" void QbxAudioMixedProcessor(void *bufferData, unsigned int frames) {
-                if (g_mixer) {
-                    g_mixer->Render(static_cast<float *>(bufferData), frames);
+            extern "C" void QbxAudioRenderCallback(float *bufferData, uint32_t frames, void * /*userData*/) {
+                if (bufferData && frames > 0) {
+                    std::fill(bufferData, bufferData + static_cast<std::size_t>(frames) * 2, 0.0f);
                 }
-            }
-
-            void EnsureMixerHook() {
-                if (!g_mixerHooked && g_mixerAttached) {
-                    g_mixerHooked = true;
-                    g_mixerInstance.InitializeAudioDeviceHook();
+                if (g_mixer && bufferData) {
+                    g_mixer->Render(bufferData, frames);
                 }
             }
 
@@ -720,44 +801,44 @@ namespace QBX {
 
             EnsureAudioDevice();
             EnsureMixerHook();
-            if (!IsAudioDeviceReady()) {
-                return 0;
-            }
-
-            SetTraceLogLevel(LOG_ERROR);
 
             const bool fromMemory = ContainsIgnoreCase(std::string_view(mode.Data(), static_cast<std::size_t>(mode.Length())), "memory");
 
-            Music music{};
+            auto sample = std::make_shared<Sample>();
             std::vector<uint8_t> memoryData;
             std::string fileName;
 
+            bool loaded = false;
             if (fromMemory) {
                 const std::string fileType = DetectMemoryFileType(source);
                 memoryData.resize(static_cast<std::size_t>(source.Length()));
                 if (!memoryData.empty()) {
                     std::memcpy(memoryData.data(), source.Data(), memoryData.size());
                 }
-                music = LoadMusicStreamFromMemory(fileType.c_str(), memoryData.data(), static_cast<int>(memoryData.size()));
+                loaded = sample->LoadFromMemory(memoryData.data(), memoryData.size(), fileType.c_str());
             } else {
                 fileName = std::string(source.Data(), static_cast<std::size_t>(source.Length()));
-                music = LoadMusicStream(fileName.c_str());
+                loaded = sample->LoadFromFile(fileName.c_str());
             }
 
-            if (!IsMusicValid(music)) {
-                UnloadMusicStream(music);
+            if (!loaded || sample->IsEmpty()) {
                 return 0;
             }
+
+            auto stream = std::make_shared<MusicStream>();
+            stream->sample = std::move(sample);
 
             const int64_t handle = AllocateHandle();
             SoundHandle &sh = g_soundHandles[handle];
             sh.kind = SoundKind::Music;
-            sh.music = music;
+            sh.music = stream;
             sh.fileName = std::move(fileName);
             sh.memoryData = std::move(memoryData);
             sh.mode = std::string(mode.Data(), static_cast<std::size_t>(mode.Length()));
             sh.volume = 1.0f;
             sh.pan = 0.0f;
+
+            g_mixerInstance.AddMusic(stream);
             return static_cast<int64_t>(handle);
         }
 
@@ -769,29 +850,21 @@ namespace QBX {
             }
             const SoundHandle &src = it->second;
 
-            if (src.kind == SoundKind::Music) {
-                Music music{};
-                std::vector<uint8_t> dupData;
-                if (!src.fileName.empty()) {
-                    music = LoadMusicStream(src.fileName.c_str());
-                } else if (!src.memoryData.empty()) {
-                    dupData = src.memoryData;
-                    const std::string fileType = DetectMemoryFileTypeFromData(dupData);
-                    music = LoadMusicStreamFromMemory(fileType.c_str(), dupData.data(), static_cast<int>(dupData.size()));
-                }
-                if (!IsMusicValid(music)) {
-                    UnloadMusicStream(music);
-                    return 0;
-                }
-                const int32_t newHandle = AllocateHandle();
+            if (src.kind == SoundKind::Music && src.music && src.music->sample) {
+                auto stream = std::make_shared<MusicStream>();
+                stream->sample = src.music->sample;
+
+                const int64_t newHandle = AllocateHandle();
                 SoundHandle &sh = g_soundHandles[newHandle];
                 sh.kind = SoundKind::Music;
-                sh.music = music;
+                sh.music = stream;
                 sh.fileName = src.fileName;
-                sh.memoryData = std::move(dupData);
+                sh.memoryData = src.memoryData;
                 sh.mode = src.mode;
                 sh.volume = src.volume;
                 sh.pan = src.pan;
+
+                g_mixerInstance.AddMusic(stream);
                 return static_cast<int64_t>(newHandle);
             }
 
@@ -820,8 +893,8 @@ namespace QBX {
                 return 0.0;
             }
             SoundHandle &sh = it->second;
-            if (sh.kind == SoundKind::Music && IsMusicValid(sh.music)) {
-                return static_cast<double>(GetMusicTimeLength(sh.music));
+            if (sh.kind == SoundKind::Music && sh.music) {
+                return sh.music->GetLength();
             }
             if (sh.kind == SoundKind::Raw && sh.sampleRate != 0) {
                 return static_cast<double>(sh.frames) / static_cast<double>(sh.sampleRate);
@@ -836,8 +909,8 @@ namespace QBX {
                 return 0.0;
             }
             SoundHandle &sh = it->second;
-            if (sh.kind == SoundKind::Music && IsMusicValid(sh.music)) {
-                return static_cast<double>(GetMusicTimePlayed(sh.music));
+            if (sh.kind == SoundKind::Music && sh.music) {
+                return sh.music->GetPos();
             }
             return 0.0;
         }
@@ -900,8 +973,8 @@ namespace QBX {
             if (it == g_soundHandles.end()) {
                 return;
             }
-            if (it->second.kind == SoundKind::Music && IsMusicValid(it->second.music)) {
-                UnloadMusicStream(it->second.music);
+            if (it->second.kind == SoundKind::Music && it->second.music) {
+                g_mixerInstance.RemoveMusic(it->second.music);
             }
             g_soundHandles.erase(it);
         }
@@ -926,54 +999,57 @@ namespace QBX {
         void Play(int64_t handle) {
             std::lock_guard<std::mutex> lock(g_handlesMutex);
             auto it = g_soundHandles.find(handle);
-            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !IsMusicValid(it->second.music)) {
+            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !it->second.music) {
                 return;
             }
             SoundHandle &sh = it->second;
-            if (sh.paused) {
-                ResumeMusicStream(sh.music);
-                sh.paused = false;
-                sh.playing = true;
-            } else {
-                StopMusicStream(sh.music);
-                SeekMusicStream(sh.music, 0.0f);
-                sh.music.looping = false;
-                PlayMusicStream(sh.music);
-                sh.playing = true;
-                sh.paused = false;
-            }
+            std::shared_ptr<MusicStream> stream = sh.music;
+            stream->paused.store(false);
+            stream->looping.store(false);
+            stream->framePosition.store(0.0);
+            stream->playing.store(true);
             if (sh.limitSeconds > 0.0) {
-                sh.limitEnd = static_cast<double>(GetMusicTimePlayed(sh.music)) + sh.limitSeconds;
+                stream->limitEnd.store(sh.limitSeconds);
+            } else {
+                stream->limitEnd.store(0.0);
             }
+            sh.playing = true;
+            sh.paused = false;
         }
 
         void Loop(int64_t handle) {
             std::lock_guard<std::mutex> lock(g_handlesMutex);
             auto it = g_soundHandles.find(handle);
-            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !IsMusicValid(it->second.music)) {
+            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !it->second.music) {
                 return;
             }
             SoundHandle &sh = it->second;
-            sh.music.looping = true;
-            StopMusicStream(sh.music);
-            SeekMusicStream(sh.music, 0.0f);
-            PlayMusicStream(sh.music);
+            std::shared_ptr<MusicStream> stream = sh.music;
+            stream->paused.store(false);
+            stream->looping.store(true);
+            stream->framePosition.store(0.0);
+            stream->playing.store(true);
+            if (sh.limitSeconds > 0.0) {
+                stream->limitEnd.store(sh.limitSeconds);
+            } else {
+                stream->limitEnd.store(0.0);
+            }
             sh.playing = true;
             sh.paused = false;
-            if (sh.limitSeconds > 0.0) {
-                sh.limitEnd = static_cast<double>(GetMusicTimePlayed(sh.music)) + sh.limitSeconds;
-            }
         }
 
         void Stop(int64_t handle) {
             std::lock_guard<std::mutex> lock(g_handlesMutex);
             auto it = g_soundHandles.find(handle);
-            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !IsMusicValid(it->second.music)) {
+            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !it->second.music) {
                 return;
             }
             SoundHandle &sh = it->second;
-            StopMusicStream(sh.music);
-            SeekMusicStream(sh.music, 0.0f);
+            std::shared_ptr<MusicStream> stream = sh.music;
+            stream->playing.store(false);
+            stream->paused.store(false);
+            stream->framePosition.store(0.0);
+            stream->limitEnd.store(0.0);
             sh.playing = false;
             sh.paused = false;
             sh.limitEnd = 0.0;
@@ -982,12 +1058,14 @@ namespace QBX {
         void Pause(int64_t handle) {
             std::lock_guard<std::mutex> lock(g_handlesMutex);
             auto it = g_soundHandles.find(handle);
-            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !IsMusicValid(it->second.music)) {
+            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !it->second.music) {
                 return;
             }
             SoundHandle &sh = it->second;
+            std::shared_ptr<MusicStream> stream = sh.music;
             if (sh.playing && !sh.paused) {
-                PauseMusicStream(sh.music);
+                stream->paused.store(true);
+                stream->playing.store(false);
                 sh.paused = true;
                 sh.playing = false;
             }
@@ -996,10 +1074,10 @@ namespace QBX {
         QBBool IsPlaying(int64_t handle) {
             std::lock_guard<std::mutex> lock(g_handlesMutex);
             auto it = g_soundHandles.find(handle);
-            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !IsMusicValid(it->second.music)) {
+            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !it->second.music) {
                 return QBFalse;
             }
-            return ToQBBool(IsMusicStreamPlaying(it->second.music));
+            return ToQBBool(it->second.music->playing.load());
         }
 
         QBBool IsPaused(int64_t handle) {
@@ -1014,36 +1092,37 @@ namespace QBX {
         void SetPos(int64_t handle, double seconds) {
             std::lock_guard<std::mutex> lock(g_handlesMutex);
             auto it = g_soundHandles.find(handle);
-            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !IsMusicValid(it->second.music)) {
+            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !it->second.music) {
                 return;
             }
-            SeekMusicStream(it->second.music, static_cast<float>(seconds));
+            const double frames = seconds * static_cast<double>(DeviceSampleRate);
+            it->second.music->framePosition.store(frames < 0.0 ? 0.0 : frames);
         }
 
         void SetLimit(int64_t handle, double seconds) {
             std::lock_guard<std::mutex> lock(g_handlesMutex);
             auto it = g_soundHandles.find(handle);
-            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !IsMusicValid(it->second.music)) {
+            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !it->second.music) {
                 return;
             }
             SoundHandle &sh = it->second;
             sh.limitSeconds = seconds;
             if (sh.playing && !sh.paused && seconds > 0.0) {
-                sh.limitEnd = static_cast<double>(GetMusicTimePlayed(sh.music)) + seconds;
+                sh.music->limitEnd.store(seconds);
             } else if (seconds <= 0.0) {
-                sh.limitEnd = 0.0;
+                sh.music->limitEnd.store(0.0);
             }
         }
 
         void SetVolume(int64_t handle, float volume) {
             std::lock_guard<std::mutex> lock(g_handlesMutex);
             auto it = g_soundHandles.find(handle);
-            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !IsMusicValid(it->second.music)) {
+            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !it->second.music) {
                 return;
             }
             volume = std::clamp(volume, 0.0f, 1.0f);
             it->second.volume = volume;
-            SetMusicVolume(it->second.music, volume);
+            it->second.music->volume.store(volume);
         }
 
         void SetBalance(int64_t handle, float x, float y, float z, int32_t channel) {
@@ -1052,12 +1131,12 @@ namespace QBX {
             (void)channel;
             std::lock_guard<std::mutex> lock(g_handlesMutex);
             auto it = g_soundHandles.find(handle);
-            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !IsMusicValid(it->second.music)) {
+            if (it == g_soundHandles.end() || it->second.kind != SoundKind::Music || !it->second.music) {
                 return;
             }
             x = std::clamp(x, -1.0f, 1.0f);
             it->second.pan = x;
-            SetMusicPan(it->second.music, x);
+            it->second.music->pan.store(x);
         }
 
         void PlayCopy(int64_t handle, float volume, float x, float y, float z) {
@@ -1230,22 +1309,44 @@ namespace QBX {
         // ── Per-frame update ─────────────────────────────────────────────────
 
         void Update() {
+            static auto lastUpdate = std::chrono::steady_clock::now();
+            const auto now = std::chrono::steady_clock::now();
+            const double elapsed = std::chrono::duration<double>(now - lastUpdate).count();
+            lastUpdate = now;
+
+            const bool backendReady = IsAudioDeviceReady();
+
             std::lock_guard<std::mutex> lock(g_handlesMutex);
             std::vector<int64_t> toErase;
             for (auto &entry : g_soundHandles) {
                 SoundHandle &sh = entry.second;
-                if (sh.kind == SoundKind::Music && IsMusicValid(sh.music)) {
-                    UpdateMusicStream(sh.music);
-                    if (sh.playing && !sh.paused) {
-                        if (sh.limitEnd > 0.0 && static_cast<double>(GetMusicTimePlayed(sh.music)) >= sh.limitEnd) {
-                            StopMusicStream(sh.music);
+                if (sh.kind == SoundKind::Music && sh.music) {
+                    std::shared_ptr<MusicStream> stream = sh.music;
+
+                    // When no audio device is available, advance position from the main loop
+                    // so time queries still behave roughly correctly.
+                    if (!backendReady && stream->playing.load() && !stream->paused.load()) {
+                        double pos = stream->framePosition.load() + elapsed * DeviceSampleRate;
+                        const double lengthFrames = stream->GetLength() * DeviceSampleRate;
+                        const double limit = stream->limitEnd.load() * DeviceSampleRate;
+                        if (limit > 0.0 && pos >= limit) {
+                            pos = limit;
+                            stream->playing.store(false);
                             sh.playing = false;
-                            sh.paused = false;
+                        } else if (lengthFrames > 0.0 && pos >= lengthFrames) {
+                            if (stream->looping.load()) {
+                                pos = std::fmod(pos, lengthFrames);
+                            } else {
+                                pos = lengthFrames;
+                                stream->playing.store(false);
+                                sh.playing = false;
+                            }
                         }
+                        stream->framePosition.store(pos);
                     }
-                    if (sh.autoKill && !IsMusicStreamPlaying(sh.music) && sh.playing) {
-                        // finished; schedule for removal
-                        UnloadMusicStream(sh.music);
+
+                    if (sh.autoKill && !stream->playing.load()) {
+                        g_mixerInstance.RemoveMusic(stream);
                         sh.kind = SoundKind::None;
                         toErase.push_back(entry.first);
                     }

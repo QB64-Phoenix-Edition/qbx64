@@ -10,6 +10,7 @@
 #include <AppKit/AppKit.h>
 
 #include <cstdint>
+#include <cstdlib>
 #include <vector>
 
 namespace QBX {
@@ -19,13 +20,10 @@ namespace QBX {
             bool SetClipboardImageNative(Image image) {
                 if (image.data == nullptr || image.width <= 0 || image.height <= 0) {
                     if (image.data != nullptr) {
-                        UnloadImage(image);
+                        std::free(image.data);
+                        image.data = nullptr;
                     }
                     return false;
-                }
-
-                if (image.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
-                    ImageFormat(&image, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
                 }
 
                 @autoreleasepool {
@@ -54,13 +52,15 @@ namespace QBX {
                                         bitsPerPixel:32];
 
                     if (!bitmap) {
-                        UnloadImage(image);
+                        std::free(image.data);
+                        image.data = nullptr;
                         return false;
                     }
 
                     NSData *data = bitmap.TIFFRepresentation;
                     if (!data) {
-                        UnloadImage(image);
+                        std::free(image.data);
+                        image.data = nullptr;
                         return false;
                     }
 
@@ -70,7 +70,8 @@ namespace QBX {
                         result = true;
                     }
 
-                    UnloadImage(image);
+                    std::free(image.data);
+                    image.data = nullptr;
                     return result;
                 }
             }

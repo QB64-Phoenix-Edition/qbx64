@@ -78,18 +78,18 @@ namespace QBC {
         FormatPolicy formatPolicy = FormatPolicy::Default;
     };
 
-    // Query pkg-config for OpenSSL link flags, with per-platform fallbacks.
-    // Used when linking generated programs against libqbx64.a, which now pulls
-    // in cpp-httplib's HTTPS support on every platform.
-    inline std::vector<std::string> GetOpenSslLinkFlags() {
+    // Query pkg-config for network/HTTP link flags, with per-platform fallbacks.
+    // Used when linking generated programs against libqbx64.a, which now uses
+    // libcurl on Linux/macOS and WinHTTP on Windows.
+    inline std::vector<std::string> GetNetworkLinkFlags() {
         std::vector<std::string> result;
         auto now = std::chrono::steady_clock::now().time_since_epoch().count();
-        std::filesystem::path tmp = std::filesystem::temp_directory_path() / ("qbc_ssl_libs_" + std::to_string(now) + ".txt");
+        std::filesystem::path tmp = std::filesystem::temp_directory_path() / ("qbc_network_libs_" + std::to_string(now) + ".txt");
 
 #if defined(_WIN32)
-        std::string command = "pkg-config --libs openssl > \"" + tmp.string() + "\" 2>NUL";
+        std::string command = "pkg-config --libs libcurl > \"" + tmp.string() + "\" 2>NUL";
 #else
-        std::string command = "pkg-config --libs openssl > " + tmp.string() + " 2>/dev/null";
+        std::string command = "pkg-config --libs libcurl > " + tmp.string() + " 2>/dev/null";
 #endif
 
         int32_t exitCode = 0;
@@ -106,13 +106,80 @@ namespace QBC {
 
         if (result.empty()) {
 #if defined(_WIN32)
-            result = {"-lssl", "-lcrypto", "-lcrypt32", "-lws2_32"};
+            result = {"-lwinhttp", "-lws2_32", "-lwinmm"};
 #elif defined(__APPLE__)
-            result = {"-L/usr/local/opt/openssl/lib", "-L/opt/homebrew/opt/openssl/lib", "-lssl", "-lcrypto", "-framework", "Security", "-framework", "CoreFoundation"};
+            result = {"-lcurl", "-framework", "Security", "-framework", "CoreFoundation"};
 #else
-            result = {"-lssl", "-lcrypto"};
+            result = {"-lcurl"};
 #endif
         }
+
+        return result;
+    }
+
+    // Query pkg-config for GTK3 link flags on Linux, with per-platform fallbacks
+    // for the native dialog APIs used by QBX::Gui.
+    inline std::vector<std::string> GetGuiLinkFlags() {
+        std::vector<std::string> result;
+
+#if defined(__linux__)
+        auto now = std::chrono::steady_clock::now().time_since_epoch().count();
+        std::filesystem::path tmp = std::filesystem::temp_directory_path() / ("qbc_gui_libs_" + std::to_string(now) + ".txt");
+        std::string command = "pkg-config --libs gtk+-3.0 > " + tmp.string() + " 2>/dev/null";
+
+        int32_t exitCode = 0;
+        int32_t rc = QBX::Process::RunShellCommand(command, true, true, &exitCode, nullptr);
+        if (rc == 0 && exitCode == 0 && std::filesystem::exists(tmp)) {
+            std::ifstream in(tmp);
+            std::string token;
+            while (in >> token) {
+                result.push_back(token);
+            }
+            std::error_code ec;
+            std::filesystem::remove(tmp, ec);
+        }
+
+        // If pkg-config cannot find GTK3, assume this build was compiled without
+        // GUI dialog support and do not force-link the libraries.
+#elif defined(_WIN32)
+        result = {"-lcomdlg32", "-luser32", "-lshell32", "-lole32"};
+#elif defined(__APPLE__)
+        result = {"-framework", "Cocoa"};
+#endif
+
+        return result;
+    }
+
+    // Query pkg-config for audio link flags, with per-platform fallbacks.
+    // Used when linking generated programs against the native audio backends.
+    inline std::vector<std::string> GetAudioLinkFlags() {
+        std::vector<std::string> result;
+
+#if defined(__linux__)
+        auto now = std::chrono::steady_clock::now().time_since_epoch().count();
+        std::filesystem::path tmp = std::filesystem::temp_directory_path() / ("qbc_audio_libs_" + std::to_string(now) + ".txt");
+        std::string command = "pkg-config --libs alsa > " + tmp.string() + " 2>/dev/null";
+
+        int32_t exitCode = 0;
+        int32_t rc = QBX::Process::RunShellCommand(command, true, true, &exitCode, nullptr);
+        if (rc == 0 && exitCode == 0 && std::filesystem::exists(tmp)) {
+            std::ifstream in(tmp);
+            std::string token;
+            while (in >> token) {
+                result.push_back(token);
+            }
+            std::error_code ec;
+            std::filesystem::remove(tmp, ec);
+        }
+
+        if (result.empty()) {
+            result = {"-lasound"};
+        }
+#elif defined(_WIN32)
+        result = {"-lwinmm"};
+#elif defined(__APPLE__)
+        result = {"-framework", "AudioToolbox", "-framework", "CoreAudio", "-framework", "CoreFoundation"};
+#endif
 
         return result;
     }
@@ -268,8 +335,7 @@ namespace QBC {
             auto findRepoRoot = []() -> std::filesystem::path {
                 std::filesystem::path cur = std::filesystem::current_path();
                 for (int i = 0; i < 12; ++i) {
-                    if (std::filesystem::exists(cur / "lib" / "rtl") && std::filesystem::exists(cur / "lib" / "external" / "raylib") &&
-                        std::filesystem::exists(cur / "lib" / "external" / "tinyfiledialogs")) {
+                    if (std::filesystem::exists(cur / "lib" / "rtl") && std::filesystem::exists(cur / "lib" / "external" / "raylib")) {
                         return cur;
                     }
                     if (!cur.has_parent_path())
@@ -302,9 +368,8 @@ namespace QBC {
 
             std::filesystem::path runtimeLib = repoRoot / "lib" / "rtl" / archDir / osDir / "libqbx64.a";
             std::filesystem::path raylibLib = repoRoot / "lib" / "external" / "raylib" / "lib" / archDir / osDir / "libraylib.a";
-            std::filesystem::path tinyfiledialogsLib = repoRoot / "lib" / "external" / "tinyfiledialogs" / "lib" / archDir / osDir / "libtinyfiledialogs.a";
 
-            if (!std::filesystem::exists(runtimeLib) || !std::filesystem::exists(raylibLib) || !std::filesystem::exists(tinyfiledialogsLib)) {
+            if (!std::filesystem::exists(runtimeLib) || !std::filesystem::exists(raylibLib)) {
                 if (errText) {
                     *errText = "runtime libraries not found; run 'make runtime'";
                 }
@@ -400,7 +465,6 @@ namespace QBC {
             args.push_back(opts.cxxCompiler.empty() ? "c++" : opts.cxxCompiler);
             args.push_back("-std=" + opts.cxxStd);
             args.push_back("-I" + (repoRoot / "lib" / "src").string());
-            args.push_back("-I" + (repoRoot / "lib" / "external" / "tinyfiledialogs").string());
             args.push_back("-I" + (repoRoot / "lib" / "external" / "raylib" / "include").string());
             if (opts.optimise)
                 args.push_back("-O2");
@@ -433,10 +497,17 @@ namespace QBC {
             }
             args.push_back(runtimeLib.string());
             args.push_back(raylibLib.string());
-            args.push_back(tinyfiledialogsLib.string());
 
-            for (const std::string &sslFlag : GetOpenSslLinkFlags()) {
-                args.push_back(sslFlag);
+            for (const std::string &guiFlag : GetGuiLinkFlags()) {
+                args.push_back(guiFlag);
+            }
+
+            for (const std::string &networkFlag : GetNetworkLinkFlags()) {
+                args.push_back(networkFlag);
+            }
+
+            for (const std::string &audioFlag : GetAudioLinkFlags()) {
+                args.push_back(audioFlag);
             }
 
 #if defined(__linux__)

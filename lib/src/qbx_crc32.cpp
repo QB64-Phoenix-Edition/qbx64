@@ -1,6 +1,6 @@
 #include "qbx_codec.hpp"
 
-#include "../external/raylib/include/raylib.h"
+#include "codec/miniz.h"
 
 #include <cstdint>
 #include <string_view>
@@ -13,7 +13,12 @@ namespace QBX {
             if (input.empty()) {
                 return 0;
             }
-            return ComputeCRC32(const_cast<unsigned char *>(reinterpret_cast<const unsigned char *>(input.data())), static_cast<int>(input.size()));
+
+            return static_cast<uint32_t>(
+                mz_crc32(
+                    MZ_CRC32_INIT,
+                    reinterpret_cast<const unsigned char *>(input.data()),
+                    input.size()));
         }
 
     } // namespace Codec

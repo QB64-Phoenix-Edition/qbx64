@@ -10,9 +10,17 @@
 
 #include "../external/raylib/include/raylib.h"
 
+#include <algorithm>
+#include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 
 namespace QBX {
+
+    // Common 32-bit color constants in QBX 0xAARRGGBB packing.
+    inline constexpr uint32_t ColorTransparent = 0x00000000u;
+    inline constexpr uint32_t ColorBlack = 0xFF000000u;
+    inline constexpr uint32_t ColorWhite = 0xFFFFFFFFu;
 
     // Pack logical red/green/blue/alpha components into a QBX 32-bit color
     // value (0xAARRGGBB, i.e. little-endian BGRA bytes).
@@ -77,27 +85,69 @@ namespace QBX {
         return PackColor(c.b, c.g, c.r, c.a);
     }
 
-    // In-place red/blue channel swap for an R8G8B8A8 image. This is an
-    // involution: calling it twice returns the image to its original layout.
-    // The image is converted to PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 first if
-    // it is not already in that format.
+    // In-place red/blue channel swap for a 32-bit RGBA/BGRA pixel buffer.
+    // This is an involution: calling it twice returns the buffer to its original
+    // layout. Each element is treated as 0xAARRGGBB in little-endian byte order,
+    // i.e. BGRA bytes, so this swaps the red and blue channels.
+    inline void SwapRedBlue(uint32_t *pixels, std::size_t count) {
+        if (pixels == nullptr) {
+            return;
+        }
+
+        for (std::size_t i = 0; i < count; ++i) {
+            uint32_t c = pixels[i];
+            // Keep alpha and green, swap red and blue.
+            pixels[i] = (c & 0xFF00FF00u) | ((c >> 16) & 0x000000FFu) | ((c << 16) & 0x00FF0000u);
+        }
+    }
+
+    // In-place red/blue channel swap for a 32-bit Raylib Image.
+    // The image is expected to be in a 32-bit pixel format (e.g. R8G8B8A8).
     inline void ImageSwapRedBlue(Image &img) {
         if (img.data == nullptr || img.width <= 0 || img.height <= 0) {
             return;
         }
 
-        if (img.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
-            ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+        SwapRedBlue(static_cast<uint32_t *>(img.data), static_cast<std::size_t>(img.width) * static_cast<std::size_t>(img.height));
+    }
+
+    // Free a Raylib-style image's pixel buffer and zero the pointer.
+    // All image data in the QBX runtime is allocated with malloc/calloc family
+    // functions, so std::free is sufficient.
+    inline void FreeImageData(Image &img) {
+        if (img.data != nullptr) {
+            std::free(img.data);
+            img.data = nullptr;
+        }
+    }
+
+    // Create a Raylib-style Image with 32-bit R8G8B8A8 pixels.
+    // The pixel buffer is zero-initialized and, if color is non-zero, filled
+    // with the given QBX 32-bit packed color value (0xAARRGGBB).
+    inline Image CreateImage(int32_t width, int32_t height, uint32_t color = ColorTransparent) {
+        if (width <= 0 || height <= 0) {
+            return Image{};
         }
 
-        uint8_t *p = static_cast<uint8_t *>(img.data);
-        const int32_t pixelCount = img.width * img.height;
-        for (int32_t i = 0; i < pixelCount; ++i) {
-            const uint8_t t = p[0];
-            p[0] = p[2];
-            p[2] = t;
-            p += 4;
+        const std::size_t pixelCount = static_cast<std::size_t>(width) * static_cast<std::size_t>(height);
+        void *data = std::calloc(pixelCount, 4);
+        if (data == nullptr) {
+            return Image{};
         }
+
+        if (color != 0) {
+            std::fill(static_cast<uint32_t *>(data),
+                      static_cast<uint32_t *>(data) + pixelCount,
+                      color);
+        }
+
+        Image img{};
+        img.data = data;
+        img.width = width;
+        img.height = height;
+        img.mipmaps = 1;
+        img.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+        return img;
     }
 
 } // namespace QBX

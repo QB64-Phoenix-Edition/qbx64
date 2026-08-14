@@ -32,17 +32,16 @@ namespace QBX {
         DString Sha256(std::string_view input);
 
         // Shared helper: format an array of 32-bit hash words as an upper-case
-        // hex string.  Raylib stores MD5 words little-endian, so MD5 callers
-        // pass littleEndian=true; SHA callers pass false because the words are
-        // already big-endian on this platform.
-        inline DString HashHex(const unsigned int *words, int wordCount, bool littleEndian) {
+        // hex string.  MD5 produces little-endian words, so MD5 callers pass
+        // littleEndian=true; SHA callers pass false.
+        inline DString HashHex(const uint32_t *words, int wordCount, bool littleEndian) {
             static constexpr char kHexDigits[] = "0123456789ABCDEF";
             std::array<char, 65> buffer{}; // 8 words * 8 hex digits + NUL terminator
             char *out = buffer.data();
             for (int i = 0; i < wordCount; ++i) {
-                const unsigned int word = words[i];
+                const uint32_t word = words[i];
                 for (int b = 0; b < 4; ++b) {
-                    const unsigned int byte = littleEndian ? ((word >> (b * 8)) & 0xFFu) : ((word >> (24 - b * 8)) & 0xFFu);
+                    const uint32_t byte = littleEndian ? ((word >> (b * 8)) & 0xFFu) : ((word >> (24 - b * 8)) & 0xFFu);
                     *out++ = kHexDigits[(byte >> 4) & 0xF];
                     *out++ = kHexDigits[byte & 0xF];
                 }

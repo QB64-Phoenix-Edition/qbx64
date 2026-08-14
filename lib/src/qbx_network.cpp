@@ -18,10 +18,13 @@
 #include <vector>
 
 #if defined(_WIN32)
+    #include <windows.h>
     #include <winsock2.h>
+    #include <winhttp.h>
     #include <ws2tcpip.h>
 #else
     #include <arpa/inet.h>
+    #include <curl/curl.h>
     #include <fcntl.h>
     #include <netdb.h>
     #include <netinet/in.h>
@@ -29,9 +32,6 @@
     #include <sys/types.h>
     #include <unistd.h>
 #endif
-
-#define CPPHTTPLIB_OPENSSL_SUPPORT
-#include "../external/httplib.h"
 
 namespace QBX {
 
@@ -79,8 +79,6 @@ namespace QBX {
             };
 
             struct HttpConnection : Connection {
-                std::unique_ptr<httplib::Client> client;
-                httplib::Result result;
                 std::string url;
                 std::string path;
                 std::string body;
@@ -98,6 +96,8 @@ namespace QBX {
 #if defined(_WIN32)
             WSADATA g_wsaData{};
             bool g_wsaStarted = false;
+#else
+            bool g_curlInitialized = false;
 #endif
 
             // Helper to encode a negative external handle from an internal id.
@@ -289,6 +289,145 @@ namespace QBX {
 #endif
             }
 
+#if defined(_WIN32)
+
+            std::wstring Utf8ToWide(const char *text) {
+                if (!text || !text[0]) {
+                    return std::wstring();
+                }
+                int size = MultiByteToWideChar(CP_UTF8, 0, text, -1, nullptr, 0);
+                if (size <= 0) {
+                    return std::wstring();
+                }
+                std::wstring result(static_cast<std::size_t>(size - 1), 0);
+                MultiByteToWideChar(CP_UTF8, 0, text, -1, result.data(), size);
+                return result;
+            }
+
+            bool HttpGet(const std::string &url, int32_t &statusCode, std::string &body, int64_t &contentLength) {
+                std::string scheme, host, path;
+                int port = 0;
+                if (!ParseUrl(url, scheme, host, port, path)) {
+                    return false;
+                }
+                bool https = (scheme == "HTTPS");
+
+                std::wstring wHost = Utf8ToWide(host.c_str());
+                std::wstring wPath = Utf8ToWide(path.c_str());
+
+                HINTERNET hSession = WinHttpOpen(L"QBX64/1.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+                                                   WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+                if (!hSession) {
+                    return false;
+                }
+
+                HINTERNET hConnect = WinHttpConnect(hSession, wHost.c_str(), static_cast<INTERNET_PORT>(port), 0);
+                if (!hConnect) {
+                    WinHttpCloseHandle(hSession);
+                    return false;
+                }
+
+                HINTERNET hRequest = WinHttpOpenRequest(hConnect, L"GET", wPath.c_str(), nullptr,
+                                                        WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
+                                                        https ? WINHTTP_FLAG_SECURE : 0);
+                if (!hRequest) {
+                    WinHttpCloseHandle(hConnect);
+                    WinHttpCloseHandle(hSession);
+                    return false;
+                }
+
+                bool ok = WinHttpSendRequest(hRequest, WINHTTP_NO_ADDITIONAL_HEADERS, 0,
+                                             WINHTTP_NO_REQUEST_DATA, 0, 0, 0) != 0 &&
+                          WinHttpReceiveResponse(hRequest, nullptr) != 0;
+
+                if (ok) {
+                    DWORD status = 0;
+                    DWORD statusSize = sizeof(status);
+                    if (WinHttpQueryHeaders(hRequest, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+                                            WINHTTP_HEADER_NAME_BY_INDEX, &status, &statusSize,
+                                            WINHTTP_NO_HEADER_INDEX) != 0) {
+                        statusCode = static_cast<int32_t>(status);
+                    } else {
+                        statusCode = 0;
+                    }
+
+                    DWORD cl = 0;
+                    DWORD clSize = sizeof(cl);
+                    if (WinHttpQueryHeaders(hRequest, WINHTTP_QUERY_CONTENT_LENGTH | WINHTTP_QUERY_FLAG_NUMBER,
+                                            WINHTTP_HEADER_NAME_BY_INDEX, &cl, &clSize,
+                                            WINHTTP_NO_HEADER_INDEX) != 0) {
+                        contentLength = static_cast<int64_t>(cl);
+                    } else {
+                        contentLength = -1;
+                    }
+
+                    char buffer[4096];
+                    for (;;) {
+                        DWORD avail = 0;
+                        if (!WinHttpQueryDataAvailable(hRequest, &avail) || avail == 0) {
+                            break;
+                        }
+                        DWORD toRead = (avail > sizeof(buffer)) ? sizeof(buffer) : avail;
+                        DWORD read = 0;
+                        if (!WinHttpReadData(hRequest, buffer, toRead, &read) || read == 0) {
+                            break;
+                        }
+                        body.append(buffer, read);
+                    }
+                }
+
+                WinHttpCloseHandle(hRequest);
+                WinHttpCloseHandle(hConnect);
+                WinHttpCloseHandle(hSession);
+                return ok;
+            }
+
+#else
+
+            std::size_t CurlWriteCallback(char *ptr, std::size_t size, std::size_t nmemb, void *userdata) {
+                std::string *out = static_cast<std::string *>(userdata);
+                out->append(ptr, size * nmemb);
+                return size * nmemb;
+            }
+
+            bool HttpGet(const std::string &url, int32_t &statusCode, std::string &body, int64_t &contentLength) {
+                CURL *curl = curl_easy_init();
+                if (!curl) {
+                    return false;
+                }
+
+                body.clear();
+                curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
+                curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, CurlWriteCallback);
+                curl_easy_setopt(curl, CURLOPT_WRITEDATA, &body);
+                curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+                curl_easy_setopt(curl, CURLOPT_TIMEOUT, 10L);
+                curl_easy_setopt(curl, CURLOPT_USERAGENT, "QBX64/1.0");
+                curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 1L);
+                curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 2L);
+                curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
+
+                CURLcode res = curl_easy_perform(curl);
+                bool ok = (res == CURLE_OK);
+                if (ok) {
+                    long code = 0;
+                    curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &code);
+                    statusCode = static_cast<int32_t>(code);
+
+                    curl_off_t cl = 0;
+                    if (curl_easy_getinfo(curl, CURLINFO_CONTENT_LENGTH_DOWNLOAD_T, &cl) == CURLE_OK && cl >= 0) {
+                        contentLength = static_cast<int64_t>(cl);
+                    } else {
+                        contentLength = static_cast<int64_t>(body.size());
+                    }
+                }
+
+                curl_easy_cleanup(curl);
+                return ok;
+            }
+
+#endif
+
         } // namespace
 
         TcpConnection::~TcpConnection() {
@@ -343,6 +482,12 @@ namespace QBX {
                     g_wsaStarted = true;
                 }
             }
+#else
+            if (!g_curlInitialized) {
+                if (curl_global_init(CURL_GLOBAL_DEFAULT) == 0) {
+                    g_curlInitialized = true;
+                }
+            }
 #endif
         }
 
@@ -352,6 +497,11 @@ namespace QBX {
             if (g_wsaStarted) {
                 WSACleanup();
                 g_wsaStarted = false;
+            }
+#else
+            if (g_curlInitialized) {
+                curl_global_cleanup();
+                g_curlInitialized = false;
             }
 #endif
         }
@@ -370,40 +520,15 @@ namespace QBX {
                 if (!ParseUrl(info, scheme, host, port, path))
                     return 0;
 
-                std::string clientUrl = RebuildUrl(scheme, host, port, "/");
-                auto client = std::make_unique<httplib::Client>(clientUrl);
-                if (!client->is_valid())
-                    return 0;
-
-                int timeoutSeconds = 10;
-                client->set_connection_timeout(timeoutSeconds);
-                client->set_read_timeout(timeoutSeconds);
-                client->set_default_headers(httplib::Headers{{"Connection", "close"}});
-
-                httplib::Result res = client->Get(path);
-                if (!res || res->status < 0)
-                    return 0;
-
                 auto conn = std::make_unique<HttpConnection>();
                 conn->id = AllocateId();
-                conn->connected = true;
-                conn->client = std::move(client);
-                conn->result = std::move(res);
                 conn->url = RebuildUrl(scheme, host, port, path);
                 conn->path = path;
-                conn->statusCode = conn->result->status;
-                conn->body = conn->result->body;
 
-                std::string contentLength = conn->result->get_header_value("Content-Length");
-                if (!contentLength.empty()) {
-                    try {
-                        conn->contentLength = std::stoll(contentLength);
-                    } catch (...) {
-                        conn->contentLength = -1;
-                    }
-                } else {
-                    conn->contentLength = -1;
-                }
+                if (!HttpGet(conn->url, conn->statusCode, conn->body, conn->contentLength))
+                    return 0;
+
+                conn->connected = true;
 
                 int64_t handle = ExternalHandle(conn->id);
                 {

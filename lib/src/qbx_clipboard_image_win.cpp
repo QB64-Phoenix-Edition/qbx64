@@ -5,6 +5,7 @@
 #include "qbx_color.hpp"
 
 #include "../external/raylib/include/raylib.h"
+#include "graphics/stb/stb_image_write.h"
 
 #ifdef _WIN32
 
@@ -14,7 +15,9 @@
 #include <windows.h>
 
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
+#include <vector>
 
 namespace QBX {
     namespace System {
@@ -165,26 +168,46 @@ namespace QBX {
 
                 bool SetClipboardPng(const Image &img) {
                     // Work on a RGBA copy of the image for PNG export.
-                    Image rgba = ImageCopy(img);
-                    if (rgba.data == nullptr) {
+                    const std::size_t pixelCount = static_cast<std::size_t>(img.width) * static_cast<std::size_t>(img.height);
+                    const std::size_t pixelBytes = pixelCount * 4;
+                    void *rgbaData = std::malloc(pixelBytes);
+                    if (rgbaData == nullptr) {
                         return false;
                     }
+                    std::memcpy(rgbaData, img.data, pixelBytes);
+
+                    Image rgba{};
+                    rgba.data = rgbaData;
+                    rgba.width = img.width;
+                    rgba.height = img.height;
+                    rgba.mipmaps = 1;
+                    rgba.format = img.format;
                     ImageSwapRedBlue(rgba);
 
-                    int fileSize = 0;
-                    unsigned char *pngData = ExportImageToMemory(rgba, "png", &fileSize);
-                    UnloadImage(rgba);
+                    struct PngBuffer {
+                        std::vector<uint8_t> data;
+                    } pngBuffer;
+                    const auto pngWriteCallback = [](void *context, void *data, int size) {
+                        auto *buffer = static_cast<PngBuffer *>(context);
+                        const auto *bytes = static_cast<const uint8_t *>(data);
+                        buffer->data.insert(buffer->data.end(), bytes, bytes + size);
+                    };
 
-                    if (pngData == nullptr || fileSize <= 0) {
+                    const bool encoded =
+                        (stbi_write_png_to_func(pngWriteCallback, &pngBuffer, rgba.width, rgba.height, 4, rgba.data, rgba.width * 4) != 0);
+                    std::free(rgba.data);
+                    rgba.data = nullptr;
+
+                    if (!encoded || pngBuffer.data.empty()) {
                         return false;
                     }
 
-                    Hglobal hmem(static_cast<size_t>(fileSize));
+                    Hglobal hmem(pngBuffer.data.size());
                     bool result = false;
                     if (hmem) {
                         void *locked = hmem.lock();
                         if (locked != nullptr) {
-                            std::memcpy(locked, pngData, static_cast<size_t>(fileSize));
+                            std::memcpy(locked, pngBuffer.data.data(), pngBuffer.data.size());
                             hmem.unlock();
 
                             UINT pngFormat = RegisterClipboardFormatA("PNG");
@@ -197,7 +220,6 @@ namespace QBX {
                         }
                     }
 
-                    MemFree(pngData);
                     return result;
                 }
 
@@ -206,13 +228,10 @@ namespace QBX {
             bool SetClipboardImageNative(Image image) {
                 if (image.data == nullptr || image.width <= 0 || image.height <= 0) {
                     if (image.data != nullptr) {
-                        UnloadImage(image);
+                        std::free(image.data);
+                        image.data = nullptr;
                     }
                     return false;
-                }
-
-                if (image.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
-                    ImageFormat(&image, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
                 }
 
                 bool result = false;
@@ -224,7 +243,8 @@ namespace QBX {
                     CloseClipboard();
                 }
 
-                UnloadImage(image);
+                std::free(image.data);
+                image.data = nullptr;
                 return result;
             }
 

@@ -1,13 +1,9 @@
 // QBX64 runtime: cross-platform clipboard text and image support.
 //
-// Text clipboard and image reads use Raylib 6.0 clipboard functions:
-//   _CLIPBOARD$      -> Get/SetClipboardText
-//   _CLIPBOARDIMAGE  -> GetClipboardImage
-//
-// Raylib does not provide a SetClipboardImage equivalent, so the
-// _CLIPBOARDIMAGE statement calls SetClipboardImageNative() in the
-// platform-specific helper files (qbx_clipboard_image_*.cpp/mm) which
-// were derived from the "clip" clipboard library by David Capello (MIT).
+// Text clipboard reads/writes still use Raylib 6.0 helpers pending a native OS
+// clipboard text port; image reads use Raylib's GetClipboardImage() and are
+// converted to QBX's BGRA 32-bit layout. The _CLIPBOARDIMAGE statement uses
+// native OS clipboard APIs in the platform-specific helper files.
 //
 // If no OS backend is reachable, a process-local fallback is kept so
 // set/get pairs in the same program still work.
@@ -25,6 +21,8 @@
 #include "../external/raylib/include/raylib.h"
 
 #include <cstdint>
+#include <cstdlib>
+#include <cstring>
 #include <mutex>
 #include <string>
 
@@ -39,11 +37,41 @@ namespace QBX {
             bool g_hasFallbackImage = false;
             Image g_fallbackImage{};
 
+            // Allocate and copy a 32-bit Raylib-style image. The returned Image
+            // owns the new buffer (allocated with std::malloc).
+            Image CloneImage(const Image &src) {
+                if (src.data == nullptr || src.width <= 0 || src.height <= 0 ||
+                    src.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
+                    return Image{};
+                }
+
+                const std::size_t pixelBytes = static_cast<std::size_t>(src.width) * static_cast<std::size_t>(src.height) * 4;
+                void *data = std::malloc(pixelBytes);
+                if (data == nullptr) {
+                    return Image{};
+                }
+                std::memcpy(data, src.data, pixelBytes);
+
+                Image dst{};
+                dst.data = data;
+                dst.width = src.width;
+                dst.height = src.height;
+                dst.mipmaps = 1;
+                dst.format = src.format;
+                return dst;
+            }
+
+            // Free the pixel buffer owned by an Image and clear the handle.
+            void FreeImageData(Image &img) {
+                if (img.data != nullptr) {
+                    std::free(img.data);
+                    img.data = nullptr;
+                }
+            }
+
             void StoreFallbackImage(Image &img) {
                 std::lock_guard<std::mutex> lock(g_imageMutex);
-                if (g_hasFallbackImage && g_fallbackImage.data != nullptr) {
-                    UnloadImage(g_fallbackImage);
-                }
+                FreeImageData(g_fallbackImage);
                 g_fallbackImage = img;
                 g_hasFallbackImage = true;
             }
@@ -53,7 +81,7 @@ namespace QBX {
                 if (!g_hasFallbackImage || g_fallbackImage.data == nullptr) {
                     return -1;
                 }
-                Image copy = ImageCopy(g_fallbackImage);
+                Image copy = CloneImage(g_fallbackImage);
                 if (copy.data == nullptr) {
                     return -1;
                 }
@@ -63,14 +91,14 @@ namespace QBX {
             // Raylib returns RGBA in R8G8B8A8 images. QBX stores little-endian
             // 0xAARRGGBB (BGRA bytes), so swap red and blue.
             Image ConvertClipboardImageToQBX(Image source) {
-                if (!IsImageValid(source)) {
+                if (source.data == nullptr || source.width <= 0 || source.height <= 0) {
                     return Image{};
                 }
 
-                Image copy = ImageCopy(source);
-                UnloadImage(source);
+                Image copy = CloneImage(source);
+                FreeImageData(source);
 
-                if (!IsImageValid(copy)) {
+                if (copy.data == nullptr) {
                     return Image{};
                 }
 
@@ -122,7 +150,7 @@ namespace QBX {
 
                 Image qbxImg = ConvertClipboardImageToQBX(img);
                 if (qbxImg.data != nullptr) {
-                    Image fallback = ImageCopy(qbxImg);
+                    Image fallback = CloneImage(qbxImg);
                     if (fallback.data != nullptr) {
                         StoreFallbackImage(fallback);
                     }
@@ -147,22 +175,16 @@ namespace QBX {
             }
 
             // Keep a fallback copy in QBX's native BGRA layout.
-            Image fallback = ImageCopy(src);
-            if (fallback.data != nullptr && fallback.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
-                ImageFormat(&fallback, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
-            }
+            Image fallback = CloneImage(src);
             if (fallback.data != nullptr) {
                 StoreFallbackImage(fallback);
             }
 
             // Hand a BGRA copy to the platform-specific helper. It takes
-            // ownership of the Raylib Image and must call UnloadImage().
-            Image bgraCopy = ImageCopy(src);
+            // ownership of the Image data and must free it before returning.
+            Image bgraCopy = CloneImage(src);
             if (bgraCopy.data == nullptr) {
                 return;
-            }
-            if (bgraCopy.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
-                ImageFormat(&bgraCopy, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
             }
             detail::SetClipboardImageNative(bgraCopy);
         }

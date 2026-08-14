@@ -2,7 +2,7 @@
 // PCX image loader for QBX64
 //
 // Adapted from the QB64-PE PCX loader by a740g (og/qb64pe/internal/c/parts/video/image/sg_pcx).
-// Rewritten to return a Raylib Image using Raylib's memory allocators.
+// Rewritten to return a Raylib Image using the C standard library memory allocators.
 //-----------------------------------------------------------------------------------------------------
 
 #include "qbx_color.hpp"
@@ -11,11 +11,21 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <memory>
 #include <stdexcept>
 #include <string>
 #include <vector>
+
+#undef TraceLog
+#define TraceLog(level, fmt, ...)                       \
+    do {                                                \
+        if ((level) >= LOG_WARNING) {                     \
+            std::fprintf(stderr, fmt "\n" __VA_OPT__(,) __VA_ARGS__); \
+        }                                                \
+    } while (0)
 
 namespace QBX {
 
@@ -363,7 +373,7 @@ class PCXImage {
 
     void FreePixelData() {
         if (m_pixelData) {
-            MemFree(m_pixelData);
+            std::free(m_pixelData);
             m_pixelData = nullptr;
         }
     }
@@ -485,7 +495,7 @@ class PCXImage {
         // Load the pixel data
         const size_t pixelCount = static_cast<size_t>(width) * height;
         const size_t pixelBytes = pixelCount * sizeof(uint32_t);
-        m_pixelData = MemAlloc(static_cast<unsigned int>(pixelBytes));
+        m_pixelData = std::malloc(static_cast<unsigned int>(pixelBytes));
         if (!m_pixelData) {
             TraceLog(LOG_WARNING, "PCX: Failed to allocate %zu bytes", pixelBytes);
             return false;
@@ -575,7 +585,7 @@ Image LoadPcxImage(const uint8_t *data, int32_t dataSize) {
     } catch (const std::exception &e) {
         TraceLog(LOG_WARNING, "PCX: Failed to load image: %s", e.what());
         if (img.data) {
-            MemFree(img.data);
+            std::free(img.data);
             img.data = nullptr;
         }
     }

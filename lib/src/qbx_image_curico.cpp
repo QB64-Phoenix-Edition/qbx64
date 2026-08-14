@@ -2,20 +2,31 @@
 // Windows Cursor & Icon (ICO/CUR) loader for QBX64
 //
 // Adapted from the QB64-PE curico loader by a740g (og/qb64pe/internal/c/parts/video/image/sg_curico).
-// Rewritten to return a Raylib Image using Raylib's memory allocators.
+// Rewritten to return a Raylib Image using the C standard library memory allocators.
 //-----------------------------------------------------------------------------------------------------
 
 #include "qbx_color.hpp"
 
 #include "../external/raylib/include/raylib.h"
+#include "graphics/stb/stb_image.h"
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <memory>
 #include <stdexcept>
 #include <string>
 #include <vector>
+
+#undef TraceLog
+#define TraceLog(level, fmt, ...)                       \
+    do {                                                \
+        if ((level) >= LOG_WARNING) {                     \
+            std::fprintf(stderr, fmt "\n" __VA_OPT__(,) __VA_ARGS__); \
+        }                                                \
+    } while (0)
 
 namespace QBX {
 
@@ -280,7 +291,7 @@ class CurIcoImage {
 
     void FreePixelData() {
         if (m_pixelData) {
-            MemFree(m_pixelData);
+            std::free(m_pixelData);
             m_pixelData = nullptr;
         }
     }
@@ -377,13 +388,22 @@ class CurIcoImage {
 
             const auto *pngData = reinterpret_cast<const unsigned char *>(input.GetData());
             const int pngSize = static_cast<int>(input.GetSize() - input.GetPosition());
-            Image png = ::LoadImageFromMemory(".png", pngData, pngSize);
 
-            if (png.data == nullptr) {
+            int pngWidth = 0;
+            int pngHeight = 0;
+            int pngChannels = 0;
+            unsigned char *pngPixels = stbi_load_from_memory(pngData, pngSize, &pngWidth, &pngHeight, &pngChannels, 4);
+            if (pngPixels == nullptr) {
                 TraceLog(LOG_WARNING, "CUR/ICO: Failed to load PNG payload");
                 return false;
             }
 
+            Image png{};
+            png.data = pngPixels;
+            png.width = pngWidth;
+            png.height = pngHeight;
+            png.mipmaps = 1;
+            png.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
             ImageSwapRedBlue(png);
 
             outImage = png;
@@ -417,7 +437,7 @@ class CurIcoImage {
             // Allocate memory for the image
             const size_t pixelCount = static_cast<size_t>(width) * height;
             const size_t pixelBytes = pixelCount * sizeof(uint32_t);
-            m_pixelData = MemAlloc(static_cast<unsigned int>(pixelBytes));
+            m_pixelData = std::malloc(static_cast<unsigned int>(pixelBytes));
             if (!m_pixelData) {
                 TraceLog(LOG_WARNING, "CUR/ICO: Failed to allocate %zu bytes", pixelBytes);
                 return false;
@@ -615,7 +635,7 @@ Image LoadCurIcoImage(const uint8_t *data, int32_t dataSize) {
     } catch (const std::exception &e) {
         TraceLog(LOG_WARNING, "CUR/ICO: Failed to load image: %s", e.what());
         if (img.data) {
-            MemFree(img.data);
+            std::free(img.data);
             img.data = nullptr;
         }
     }

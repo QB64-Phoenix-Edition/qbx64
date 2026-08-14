@@ -20,7 +20,7 @@ This file is the single entry point for working on the QBX64 compiler, runtime, 
 - **Legacy baseline:** QBasic 1.1 / QuickBASIC 4.5 semantics are preserved where they do not conflict with the primary target.
 - **Toolchains:** GCC and Clang; `gnu++20` minimum.
 - **Platforms:** Windows, macOS, Linux; x86-64 and ARM64.
-- **Runtime foundation:** Raylib 6.0, standard C/C++20 libraries.
+- **Runtime foundation:** C++20 standard library, C standard library, common POSIX APIs, compiler-provided intrinsics, and OS-specific APIs only as a last resort. Legacy third-party libraries are being removed; the runtime will be fully self-contained.
 - **Milestone gate:** `./qbc src/qbx64.bas -o qbx64` must produce a working IDE binary.
 
 ## Repository Layout
@@ -31,9 +31,7 @@ This file is the single entry point for working on the QBX64 compiler, runtime, 
 | `src/qbx64.bas` | BASIC IDE entry point. |
 | `src/compiler/*.hpp` | Header-only C++20 compiler pipeline. |
 | `src/ide/*.bi` | BASIC IDE modules. |
-| `lib/external/raylib/` | Raylib 6.0 headers and prebuilt static libraries. |
-| `lib/external/tinyfiledialogs/` | tinyfiledialogs source and per-arch static libraries. |
-| `lib/src/*.cpp` | Runtime source compiled into `lib/rtl/<arch>/<os>/libqbx64.a`. |
+| `lib/src/*.cpp` / `lib/src/<subsystem>/*.cpp` | Runtime source compiled into `lib/rtl/<arch>/<os>/libqbx64.a`. Files are grouped by subsystem (`audio`, `network`, `window`, `graphics`, `console`, etc.). |
 | `inc/` | BASIC headers (`.bi`), including `inc/internal/`. |
 | `tests/compile_tests/` | Feature/regression tests. |
 | `tests/qbasic_testcases/` | Legacy BASIC smoke tests. |
@@ -70,7 +68,7 @@ The compiler in `src/compiler/*.hpp` is a **header-only C++20 pipeline** so it c
 
 ### CLI Driver
 
-`src/qbc.cpp` builds `QBC::CompilerOptions` and calls `Compiler::CompileFile`, then `Compiler::CompileGeneratedCpp` to link `libqbx64.a`, `libraylib.a`, and `libtinyfiledialogs.a` into a native executable.
+`src/qbc.cpp` builds `QBC::CompilerOptions` and calls `Compiler::CompileFile`, then `Compiler::CompileGeneratedCpp` to link `libqbx64.a` and system libraries into a native executable.
 
 Supported switches include `-x`/`-c`, `-e`, `-w`, `-q`, `-m`, `-y`, `-k`, `-z`/`-z0`/`-z1`, `-o`, `-f:<name>=<value>`, `-h`, `-v`, and `--help`.
 
@@ -94,45 +92,42 @@ Supported switches include `-x`/`-c`, `-e`, `-w`, `-q`, `-m`, `-y`, `-k`, `-z`/`
 
 ## Runtime Architecture
 
-`lib/src/` builds into `lib/rtl/<arch>/<os>/libqbx64.a`, layered on Raylib 6.0 and standard C++20.
+`lib/src/` builds into `lib/rtl/<arch>/<os>/libqbx64.a`. The runtime is being migrated away from all third-party libraries. Public-domain or MIT-licensed single-file implementations may be internalized under `lib/src/<subsystem>/` when no C++20 standard library, C standard library, POSIX, or OS-level equivalent exists, but external link dependencies (Raylib, OpenSSL, etc.) are being removed.
 
-- Every BASIC statement/function lives in its own `lib/src/qbx_*.cpp` file.
-- Class methods are split the same way; shared state lives in a core file and, where needed, an internal header (e.g. `qbx_graphics.cpp` owns `Graphics` statics; `qbx_graphics_internal.hpp` exposes Raylib resources to per-method `.cpp` files without leaking them into the public `qbx_graphics.hpp`).
-- The `Makefile` uses `wildcard lib/src/*.cpp`, so new `qbx_*.cpp` modules are compiled automatically.
-- Use Raylib for graphics, base64/codec, compression, and logging; standard C/C++20 for everything else.
-- **No assembly language** anywhere in the project (runtime, compiler, or IDE). Third-party vendored dependencies must be header-only or prebuilt libraries; inline assembly in vendored code is only acceptable if it is not compiled by QBX64.
+- Runtime source is organized under `lib/src/<subsystem>/` (e.g. `audio`, `network`, `window`, `graphics`, `console`, `system`, `filesystem`, `codec`) plus top-level `lib/src/*.cpp` for cross-cutting or small modules. The `Makefile` uses `$(shell find lib/src -name '*.cpp')` so subdirectories are compiled automatically.
+- Shared subsystem state lives in a public header (`qbx_<subsystem>.hpp`) and an optional internal header (`qbx_<subsystem>_internal.hpp`) so OS-specific details do not leak into the public runtime API.
+- **No assembly language** anywhere in the project (runtime, compiler, or IDE). Inline assembly in vendored code is only acceptable if it is not compiled by QBX64.
 - **Dependency/API layer preference** (use the earliest applicable option; do not skip layers without justification):
   1. **C++20 standard library** (`<algorithm>`, `<filesystem>`, `<chrono>`, `<thread>`, `<mutex>`, `<charconv>`, etc.).
   2. **C standard library** (`<cstdio>`, `<cstdlib>`, `<cstring>`, `<cmath>`, `<ctime>`, etc.).
   3. **Common POSIX APIs** that are available on Linux, macOS, and Windows via the LLVM-MinGW Clang toolchain (e.g. `stat`-style functions, directory iteration helpers, `localtime_r`, `setenv`/`unsetenv`, `dlopen`/`dlsym` if the chosen toolchain provides `dlfcn.h`).
-  4. **Raylib 6.0** and its bundled modules (`raymath.h`, `rlgl.h`) for graphics, windowing, input, audio, image codec, compression, base64, and logging.
-  5. **Compiler-provided intrinsics** that are common to both GCC and Clang (e.g. `__builtin_clz`, `__builtin_ctz`, `__builtin_popcount`, `__builtin_bswap`). Microsoft-specific intrinsics or inline assembly are not allowed.
-  6. **`mongoose` or `cpp-httplib`** — choose one networking library and remove the other; it should only be introduced when networking support is actively being built. Do not keep both vendored simultaneously.
-  7. **OS-specific APIs** only as a last resort (e.g. Windows `SetConsoleMode`/`ReadConsoleInput`, POSIX `termios`/`ioctl`). If an OS-specific API is used, provide equivalent implementations for **Linux, macOS, and Windows**. Isolate OS-specific code in separate files or `#ifdef` blocks with a clear fallback.
-- Avoid OS-specific code and assembly in runtime modules unless isolated with cross-platform equivalents.
-- **Threading model:** the generated BASIC program (`qbx_main`) runs on a child thread. The process entry thread owns the Raylib window/context and runs a `MainLoop` that processes a command queue. Any Raylib window/graphics call (`InitWindow`, `CloseWindow`, `BeginDrawing`, `EndDrawing`, etc.) is marshaled to the main thread via `QBX::MainLoop::RunOnMainThread()`. This matches GLFW/Raylib's single-thread requirement and lets `SCREEN`/`SYSTEM`/`_DISPLAY` work correctly on all platforms.
+  4. **Compiler-provided intrinsics** that are common to both GCC and Clang (e.g. `__builtin_clz`, `__builtin_ctz`, `__builtin_popcount`, `__builtin_bswap`). Microsoft-specific intrinsics or inline assembly are not allowed.
+  5. **OS-specific APIs** only as a last resort (e.g. Windows `SetConsoleMode`/`ReadConsoleInput`, POSIX `termios`/`ioctl`, X11, Cocoa, Win32 GDI/DirectX/Core Audio/OpenAL). If an OS-specific API is used, provide equivalent implementations for **Linux, macOS, and Windows**. Isolate OS-specific code in separate files or `#ifdef` blocks with a clear fallback. Always ask before committing to a new OS-level dependency.
+- **Threading model:** the generated BASIC program (`qbx_main`) runs on a child thread. The process entry thread owns the window/OpenGL context and runs a `MainLoop` that processes a command queue. Any window/graphics/context call must be marshaled to the main thread via `QBX::MainLoop::RunOnMainThread()`.
 
 Core subsystems:
 
 | File(s) | Responsibility |
 | --------- | ---------------- |
 | `qbx.hpp` / `qbx.cpp` | Core globals, `_MEM` block type, `DataStore` for `DATA`/`READ`/`RESTORE`, and the process `main()` that spawns `qbx_main` on a child thread. |
-| `qbx_mainloop.*` | Main-thread command queue and `RunOnMainThread()` dispatcher; Raylib window/graphics calls are routed through this. |
+| `qbx_mainloop.*` | Main-thread command queue and `RunOnMainThread()` dispatcher; window/graphics/context calls are routed through this. |
 | `qbx_input_state.*` | `QBX::InputState` polled input and `QBX::Input` wrappers (`MouseX`, `KeyHit`, `Inkey`, `_DEVICES`, `_DEVICEINPUT`, `_AXIS`, `_BUTTON`, etc.). |
-| `qbx_graphics.*` / per-method files | Raylib graphics: `SCREEN`, `CLS`, `PSET`, `LINE`, `CIRCLE`, `_DISPLAY`, `_NEWIMAGE`, etc. |
+| `qbx_graphics.*` / per-method files | Legacy OpenGL + software-rasterized graphics: `SCREEN`, `CLS`, `PSET`, `LINE`, `CIRCLE`, `_DISPLAY`, `_NEWIMAGE`, etc. |
 | `qbx_math.hpp` | `QBX::Math` builtins (`Sin`, `Cos`, `Sqrt`, `Abs`, `Sgn`, `Int`, `CInt`, `CLng`, etc.). |
 | `qbx_string.*` / `qbx_format.hpp` | `QBX::DString`, `QBX::String` (`Space`, `Chr`, `Asc`, `Compare`), `QBX::Format` (`PrintUsing*`). |
 | `qbx_clock.hpp` | `QBX::Clock` (`Date`, `Time`, `Timer`). |
 | `qbx_error.hpp` | `QBX::Error` numbers and singleton error state (`Raise`, `Number`, `Line`, `Message`, etc.). |
-| `qbx_console.*` / `qbx_console_terminal.cpp` / `qbx_console_terminal_win.cpp` | Console/terminal routing: `QBX::Console` text output, `CLS`, `LOCATE`, `COLOR`, `WIDTH`, `INPUT`/`LINE INPUT`, `INKEY$`, size queries. The POSIX terminal backend uses termios/SIGWINCH/poll with ANSI escape codes; the Windows terminal backend implements input, cursor positioning, and visibility. `$CONSOLE:ONLY` programs run without a Raylib window. |
+| `qbx_window.*` / `lib/src/window/` | Native window creation and event loops (Win32, X11, Cocoa). |
+| `qbx_console.*` / `qbx_console_terminal.cpp` / `qbx_console_terminal_win.cpp` | Console/terminal routing: `QBX::Console` text output, `CLS`, `LOCATE`, `COLOR`, `WIDTH`, `INPUT`/`LINE INPUT`, `INKEY$`, size queries. The POSIX terminal backend uses termios/SIGWINCH/poll with ANSI escape codes; the Windows terminal backend implements input, cursor positioning, and visibility. `$CONSOLE:ONLY` programs run without a window. |
 | `qbx_array.hpp` / `qbx_array_check.cpp` | `QBX::Array` bounds-check helper. |
 | `qbx_memory.hpp` / `qbx_memimage.cpp` | `_MEMIMAGE` runtime helper (`QBX::Memory::ImageBlock`). Other `_MEM`/`_MEMGET`/`_MEMPUT`/`_MEMCOPY`/`_MEMFILL` operations are currently inlined by the code generator. |
 | `qbx_fileio.*` | `QBX::FileIO` (`OPEN`, `CLOSE`, `PRINT #`, `INPUT #`, `EOF`, `LOF`, `LOC`). File-handle state lives in the runtime so the compiler only emits thin calls. |
 | `qbx_filesystem.*` | `QBX::FileSystem` (`KILL`/`Delete`, `CHDIR`/`MKDIR`/`RMDIR`/`NAME`, `FREEFILE`, `_FILEEXISTS`/`_DIREXISTS`, `_FILES$`, `_READFILE$`). All filesystem operations live in the runtime; the compiler does not emit `std::filesystem` code inline. |
 | `qbx_system.*` | `QBX::System` (`End`, `Command`, `CurrentDirectory`, `StartDirectory`, `OperatingSystem`, `GetEnv`, `SetEnv`). |
-| `qbx_codec.*` | `QBX::Codec` (base64, deflate/inflate). |
-| `qbx_gui.*` | `QBX::Gui` (`BEEP`, `_NOTIFYPOPUP`, `_MESSAGEBOX`, `_INPUTBOX$`, `_SELECTFOLDERDIALOG$`, `_COLORCHOOSERDIALOG`, `_OPENFILEDIALOG$`, `_SAVEFILEDIALOG$`) backed by `lib/external/tinyfiledialogs`. |
-| `qbx_audio.*` | `QBX::Audio` (`_SNDOPEN`, `_SNDLEN`, `_SNDNEW`, `_SNDCLOSE`, `_MEMSOUND`, `_MIDISOUNDBANK`). |
+| `qbx_codec.*` | `QBX::Codec` (base64, deflate/inflate, CRC-32, MD5, SHA-1, SHA-256). |
+| `qbx_network.*` | `QBX::Network` (`_OPENCLIENT`, `_OPENHOST`, `_OPENCONNECTION`, `_CONNECTED`, `_CONNECTIONADDRESS$`, `_STATUSCODE`, `_ENCODEURL$`, `_DECODEURL$`). TCP/IP uses BSD sockets; HTTP/HTTPS uses libcurl (Linux/macOS) and WinHTTP (Windows). |
+| `qbx_gui.cpp` / `qbx_gui_mac.mm` | `QBX::Gui` (`BEEP`, `_NOTIFYPOPUP`, `_MESSAGEBOX`, `_INPUTBOX$`, `_SELECTFOLDERDIALOG$`, `_COLORCHOOSERDIALOG`, `_OPENFILEDIALOG$`, `_SAVEFILEDIALOG$`) backed by native OS dialog APIs (Win32 `comdlg32`/`user32`/`shell32` in `qbx_gui.cpp`, GTK3 in `qbx_gui.cpp`, Cocoa in `qbx_gui_mac.mm`). |
+| `qbx_audio.*` / `lib/src/audio/` | `QBX::Audio` (`_SNDOPEN`, `_SNDLEN`, `_SNDNEW`, `_SNDCLOSE`, `_MEMSOUND`, `_MIDISOUNDBANK`) backed by native OS audio output (`winmm` on Windows, ALSA on Linux, `AudioQueue`/`AudioToolbox` on macOS) and single-file decoders for WAV, MP3, Ogg Vorbis, and FLAC. |
 
 ## IDE Architecture
 
@@ -198,7 +193,7 @@ Test files live in `tests/compile_tests/<category>/`. Error-test files use `.err
 - **Fixed-width types.** Use `<cstdint>` types directly (`int32_t`, `uint8_t`, `int64_t`). Avoid `int`, `long`, `short`, `unsigned int`.
 - **No magic numbers.** Use named constants and typed `enum class` enumerators.  Casts to/from integer should only happen at API/generator boundaries; internal call sites must pass the typed value (e.g., `Error::Raise(Error::Code::IllegalFunctionCall)`, not `Error::Raise(5)`).
 - **No raw keyword string literals for dispatch.** Use `TokenKind` checks (or `KeywordName()`) and the `Builtins` registry (`Builtins::Get().Classify` / `Lookup`) so keyword text lives only in `keywords.hpp` and `builtins.hpp`.
-- **Logging in C++** uses `TraceLog` from Raylib.
+- **Logging in C++** uses `QBX::Log` (or `std::fprintf`/`std::cerr` for simple diagnostics) until `QBX::Log` is in place; do not use `TraceLog` or other third-party logging APIs.
 - **OS detection:**
   - C++: `__APPLE__` → `__linux__` → `_WIN32`.
   - BASIC: `MACOSX`/`MAC`/`MACOS`, `LINUX`/`LNX`, or `WIN`/`WINDOWS` is set only for the host OS.
@@ -278,7 +273,7 @@ Use `std::numeric_limits` and `QBX::Math` helpers; prefer `constexpr` where poss
 
 ### Graphics
 
-Raylib 6.0 window calls must be dispatched to the main thread through `QBX::MainLoop::RunOnMainThread()`. Console-only programs (`$CONSOLE:ONLY`) skip Raylib initialization.
+Window/OpenGL calls must be dispatched to the main thread through `QBX::MainLoop::RunOnMainThread()`. Console-only programs (`$CONSOLE:ONLY`) skip window/graphics initialization.
 
 ### Error handling
 
@@ -304,7 +299,7 @@ Runtime errors use `QBX::Error::Raise(Error::Code, line, file)`. The generated C
 
 ```bash
 ./qbc -z1 -f:DebugInfo=true -f:OptimizationLevel=0 -o /tmp/<test> tests/compile_tests/<category>/<test>.bas
-g++ -std=gnu++20 -g -I lib/include -I src/compiler /tmp/<test>.bas.cpp lib/rtl/<arch>/<os>/libqbx64.a -lraylib -o /tmp/<test>
+g++ -std=gnu++20 -g -I lib/include -I src/compiler /tmp/<test>.bas.cpp lib/rtl/<arch>/<os>/libqbx64.a -o /tmp/<test>
 ```
 
 ### IDE bootstrap

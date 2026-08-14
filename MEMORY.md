@@ -8,6 +8,8 @@ Short-term context and actionable items for the QBX64 project.
 
 QBX64 is transitioning to a C++20 compiler-first workflow. The compiler (`qbc`) and runtime (`libqbx64.a`) build cleanly on Linux x86-64. The compiler is a header-only C++20 pipeline in `src/compiler/`. The IDE sources are in `src/ide/` and consume the compiler via `src/compiler/qbc_api.hpp`/`.bi`. The IDE does not yet compile with `qbc`.
 
+The runtime is being migrated away from all third-party dependencies to a stack built from the C++20/C standard libraries, common POSIX APIs, compiler intrinsics, and OS-specific APIs as a last resort. See `## Runtime dependency migration plan` below.
+
 Known low-hanging fruit and open gaps:
 
 - `Hover` and `Complete` are stubbed; the `Formatter` is a passthrough (`FormatSource` itself is wired). `CheckSyntax` is implemented.
@@ -21,12 +23,125 @@ Medium-term goal: compile `src/qbx64.bas` with `qbc` and produce a working `qbx6
 
 References: `og/qb64pe/internal/help`, QB64-PE MCP, `og/qb64pe/qb64pe -x -w`, `og/qbc/` for design reference only.
 
+## Runtime dependency migration plan
+
+QBX64 is removing all third-party runtime dependencies (vendored libraries, external link dependencies, etc.). The runtime will be built from the C++20 standard library, the C standard library, common POSIX APIs, compiler-provided intrinsics, and OS-specific APIs only as a last resort. The QB64-PE reference sources in `og/qb64pe/internal/c/` are the primary source for replacements.
+
+### Target backend stack
+
+| Subsystem | Windows | Linux | macOS |
+| ---------- | ------- | ----- | ----- |
+| Audio | `winmm` (`waveOut*`) | ALSA (`libasound`) | Core Audio (`AudioQueue`/`AudioToolbox`) |
+| Graphics | Legacy OpenGL (WGL) + Win32 | Legacy OpenGL (GLX) + X11 | Legacy OpenGL (CGL/NSOpenGL) + Cocoa |
+| Window/Input | Win32 API | X11 | Cocoa |
+| Console/Terminal | Windows Terminal API + ANSI fallback | termios/SIGWINCH/poll + ANSI | termios/SIGWINCH/poll + ANSI |
+| Dialogs (GUI) | Win32 `comdlg32` / `user32` | GTK3 | `NSOpenPanel`/`NSSavePanel` |
+| Network | BSD sockets + WinSock2 | BSD sockets | BSD sockets |
+| HTTP/HTTPS | WinHTTP | libcurl | CFNetwork |
+| Images | Native decoders (GDI+/WIC) + PCX/ICO/CUR | TBD (single-file decoders, `gdk-pixbuf` via GTK3, or GStreamer) | ImageIO / PCX/ICO/CUR |
+| Fonts/VGA | Embedded bitmaps (`lib/src/fonts/`) + native font rasterization if needed | same | same |
+
+### Repository layout
+
+Runtime source is being reorganized from the flat `lib/src/*.cpp` layout into subdirectories by subsystem:
+
+- `lib/src/` — top-level core files (`qbx.cpp`, `qbx_mainloop.*`, `qbx_string.*`, `qbx_math.hpp`, etc.)
+- `lib/src/audio/` — `qbx_audio.*`, platform backends (`xaudio2`, `openal`, `coreaudio`)
+- `lib/src/network/` — `qbx_network.*`, `qbx_io.*`, sockets, HTTP/TLS
+- `lib/src/window/` — `qbx_window.*`, Win32/X11/Cocoa window creation and event loops
+- `lib/src/graphics/` — `qbx_graphics.*`, `qbx_graphics_context.*`, `qbx_*` drawing/image methods, OpenGL helpers
+- `lib/src/console/` — `qbx_console.*`, terminal backends
+- `lib/src/system/` — `qbx_system.*`, `qbx_process.*`
+- `lib/src/filesystem/` — `qbx_filesystem.*`, `qbx_fileio.*`
+- `lib/src/codec/` — `qbx_codec.*`, `qbx_*` base64/deflate/inflate/hash implementations
+- `lib/src/gui/` — `qbx_gui.*`, native dialog/message box implementations
+
+`Makefile` `RTL_SRCS` uses `$(shell find lib/src -name '*.cpp')` and object rules create `$(dir $@)` so subdirectories are compiled automatically.
+
+### Migration phases
+
+1. **Inventory and docs** — catalog all third-party includes/usage; update `AGENTS.md` and `MEMORY.md`; decide final per-subsystem OS APIs.
+   - Decisions made: GTK3 for Linux GUI dialogs, WinHTTP for Windows HTTP/HTTPS, libcurl for Linux/macOS HTTP/HTTPS, ALSA for Linux audio output.
+2. **Non-graphics subsystems** — port codec (done), GUI dialogs (done), network (done), filesystem, and audio to native/self-contained code first because they do not require a window/GL context.
+3. **Console/terminal** — replace any legacy third-party-backed console behavior with native terminal/VGA-text emulation.
+4. **Window/graphics** — replace third-party windowing, input, image loading, and drawing with Win32/X11/Cocoa + legacy OpenGL and software rasterizers for legacy SCREEN modes.
+5. **Cleanup** — delete `lib/external/` once all functionality is moved, update build/link flags, and verify the IDE bootstrap (`make ide`) and full test suite.
+
+### License/source policy
+
+All replacement code may be copied from the repository, including `og/qb64pe/internal/c/` and any vendored third-party files, because the project is MIT/public-domain-compatible. When borrowing code, document the origin in the file header and port it to QBX64 conventions (fixed-width types, `QBX::` namespaces, `QBX::Error` handling, `gnu++20`, no `using`).
+
+## Current session — Raylib dependency migration
+
+> IDE runtime error (`Illegal function call` at `src/qbx64.bas:81`) is deferred; the same IDE compiles and runs under `@og/qb64pe/qb64pe`. Focus is removing the Raylib third-party link dependency.
+
+### Completed this session
+
+- [x] Eliminated Raylib `TraceLog`/`SetTraceLogLevel` from `QBX::Error` (already landed), `QBX::Graphics::NewImage`, and the PCX/ICO image loaders.
+- [x] Replaced `MemAlloc`/`MemFree` calls in `qbx_image_pcx.cpp` and `qbx_image_curico.cpp` with `std::malloc`/`std::free`.
+- [x] Replaced `LoadFileData`/`UnloadFileData` in `qbx_loadimage.cpp` with `std::ifstream` + `std::vector<uint8_t>`.
+- [x] Replaced `UnloadImage`/`MemFree` in the platform-specific `_CLIPBOARDIMAGE` helpers (`qbx_clipboard_image_*.cpp`/`.mm`) with `std::free`.
+- [x] Integrated single-file `stb_image` decoders (headers vendored to `lib/src/graphics/stb/`) to replace `::LoadImage`/`::LoadImageFromMemory` in `qbx_loadimage.cpp` and `qbx_image_curico.cpp`.
+- [x] Replaced `::ExportImageToMemory` in the `_CLIPBOARDIMAGE` Windows and X11 PNG-export paths with `stbi_write_png_to_func` from `stb_image_write`.
+- [x] Added `QBX::SwapRedBlue` in `qbx_color.hpp` for raw 32-bit pixel buffers; `ImageSwapRedBlue` now uses it instead of `ImageFormat`.
+- [x] Replaced `ImageCopy`/`ImageFormat`/`UnloadImage`/`IsImageValid` in `qbx_clipboard.cpp` with `CloneImage`/`FreeImageData` helpers using `std::malloc`/`std::memcpy`/`std::free`.
+- [x] Vendored and integrated `nanosvg` (`lib/src/graphics/nanosvg/`) and `tiny_webp` (`lib/src/graphics/tiny_webp/`) single-file decoders into `qbx_loadimage.cpp`, fixing the `image/svg_test` and `image/webp_test` regressions.
+- [x] Replaced `GenImageColor`/`ImageFormat`/`ImageClearBackground`/`UnloadImage`/`RL_CALLOC` in `qbx_graphics_context.cpp`, `qbx_textmode.cpp`, `qbx_clipboard_image_win.cpp`, and `qbx_clipboard_image_osx.mm` with `QBX::CreateImage`/`QBX::FreeImageData` helpers (using `std::calloc`/`std::free`) and `std::fill`/`std::memset`.
+- [x] Verified `make runtime`, `make compiler`, and the full `image`, `clipboard`, `basic`, `colors`, `blend`, and `graphics/getput` compile-test categories now pass.
+
+### Remaining known regressions (not addressed this session)
+
+- `putimage/putimage_test` fails to compile (`request for member 'Data' in '16'` in generated C++ for the TTF font subtest).
+- `timer/*` tests run but produce no output (`TIMER`/`SLEEP` runtime behavior).
+- `formatter_tests.sh` has multiple output mismatches (formatter is still largely a pass-through).
+
+### Next steps
+
+- [ ] Define `QBX::Image`, `QBX::Color`, `QBX::Font`, `QBX::Texture`, etc. and decouple CPU rasterizers from Raylib types (`qbx_color.hpp`, `qbx_graphics_internal.hpp`, per-method graphics files).
+- [ ] Replace remaining Raylib clipboard text APIs (`GetClipboardText`/`SetClipboardText`/`GetClipboardImage`) with native OS equivalents.
+- [ ] Remove `SetTraceLogLevel`/`TraceLog` usage from `qbx.cpp` once windowing is native.
+- [ ] Implement native OS window/input and legacy OpenGL presentation, replacing `InitWindow`/`BeginDrawing`/`EndDrawing`/Raylib input polling.
+- [ ] Compile the `stb_image`/`stb_image_write` implementations into `libqbx64.a` with unique symbols once `lib/external/raylib` is no longer linked; the headers are already vendored.
+- [ ] Remove the `lib/external/raylib` include/link path once the runtime no longer references it, and update `compiler.hpp` build flags.
+
 ## Current focus
 
-- Simplified `_CLIPBOARD$` and `_CLIPBOARDIMAGE` to use Raylib 6.0 clipboard functions:
+> **Note:** The runtime is migrating away from all third-party libraries; see `## Runtime dependency migration plan` above. The detailed bullets below are pre-migration achievements and will be updated as each subsystem is ported.
+
+### Phase 1 active tasks (dependency migration)
+
+- [x] Catalog all third-party library includes and link flags in runtime, compiler, and Makefile.
+- [x] Map each subsystem to the QB64-PE reference implementation(s) in `og/qb64pe/internal/c/`.
+- [x] Decide final OS-level APIs for dialogs (Linux), HTTP TLS (macOS/Windows), and image decoding (Linux/macOS).
+- [x] Create the `lib/src/<subsystem>/` directory layout and move the first chosen subsystem.
+- [x] Verify the build and targeted compile tests still pass after the first subsystem port.
+- [ ] Port the next subsystem (network, filesystem, or GUI dialogs) using native/standard-library code.
+
+- Ported the `codec` subsystem to the new `lib/src/codec/` layout with no third-party library dependency:
+  - Base64, deflate/inflate, CRC-32, Adler-32, MD5, SHA-1, and SHA-256 now live in `lib/src/codec/`.
+  - Deflate/inflate use a vendored, public-domain `miniz` implementation (`lib/src/codec/miniz.h`/`miniz.cpp`).
+  - MD5 uses a vendored, public-domain implementation (`lib/src/codec/md5.h`/`md5.cpp`).
+  - SHA-1 and SHA-256 are implemented directly in `lib/src/qbx_sha1.cpp` and `lib/src/qbx_sha256.cpp`.
+  - `make runtime` builds cleanly; `utilities/base64`, `hash`, and `libz` compile-test categories pass.
+
+- Ported `QBX::Gui` to native OS dialog APIs and removed `tinyfiledialogs` from the build:
+  - Linux: GTK3 implementation in `lib/src/qbx_gui.cpp` (auto-detected; compiles to no-op if the GTK3 dev package is missing).
+  - Windows: full Win32 implementation in `lib/src/qbx_gui.cpp` using `MessageBox`, `CreateWindow`-based `InputBox`, `SHBrowseForFolder`, `ChooseColor`, `GetOpenFileName`/`GetSaveFileName`.
+  - macOS: Cocoa implementation in `lib/src/qbx_gui_mac.mm` (`NSAlert`, `NSOpenPanel`/`NSSavePanel`, `NSColorWell`-based color chooser, `NSUserNotificationCenter`).
+  - `Makefile` no longer builds or links `tinyfiledialogs`; `compiler.hpp` only adds GTK3/cocoa link flags when needed.
+  - `gui/dialogs` compile test passes.
+
+- Ported `QBX::Network` HTTP/HTTPS implementation from `cpp-httplib`/`OpenSSL` to native OS libraries:
+  - Linux/macOS: libcurl via `lib/src/qbx_network.cpp`.
+  - Windows: WinHTTP via `lib/src/qbx_network.cpp`.
+  - Removed the vendored `lib/external/httplib.h`.
+  - `Makefile` now uses `pkg-config --cflags libcurl` at compile time; `compiler.hpp` links with `pkg-config --libs libcurl` (Linux/macOS) or `-lwinhttp -lws2_32 -lwinmm` (Windows).
+  - `http` and `sockets` compile-test categories pass.
+
+- Simplified `_CLIPBOARD$` and `_CLIPBOARDIMAGE` (pre-migration; will be re-ported to native OS APIs as part of the windowing/clipboard migration):
   - `_CLIPBOARD$` now uses `GetClipboardText`/`SetClipboardText` marshaled to the main thread, with a process-local fallback.
-  - `_CLIPBOARDIMAGE` (function) now uses Raylib's `GetClipboardImage` with RGBA->BGRA conversion and a process-local fallback.
-  - `_CLIPBOARDIMAGE` (statement) uses native OS clipboard APIs directly (Win32 DIBV5/PNG on Windows, `NSPasteboard`/`NSBitmapImageRep` on macOS, X11 `xcb` with `image/png` on Linux) derived from the `clip` library. The `lib/src/clip/` directory has been deleted.
+  - `_CLIPBOARDIMAGE` (function) now uses a legacy third-party `GetClipboardImage` API with RGBA->BGRA conversion and a process-local fallback.
+  - `_CLIPBOARDIMAGE` (statement) uses native OS clipboard APIs directly (Win32 DIBV5/PNG on Windows, `NSPasteboard`/`NSBitmapImageRep` on macOS, X11 `xcb` with `image/png` on Linux) derived from a legacy clipboard library. The legacy clipboard-code directory has been deleted.
   - `tests/compile_tests/clipboard/clipboard_test.bas` and `clipboardimage.bas` pass.
 
 - Implemented legacy `GET`/`PUT` graphics statements and the `_CLIP` modifier:
@@ -39,14 +154,14 @@ References: `og/qb64pe/internal/help`, QB64-PE MCP, `og/qb64pe/qb64pe -x -w`, `o
   - Removed `[[GET (graphics statement)]]`, `[[PUT (graphics statement)]]`, and `[[_CLIP]]` entries from `TODO.txt`.
 
 - Implemented `QBX::Network` (TCP sockets and HTTP client) and `QBX::IO` dispatch for file/network I/O:
-  - Added `lib/src/qbx_network.{hpp,cpp}` using `cpp-httplib` for HTTP/HTTPS clients and raw sockets for `_OPENHOST`/`_OPENCONNECTION`/`_CONNECTED`/`_CONNECTIONADDRESS$`.
+  - Added `lib/src/qbx_network.{hpp,cpp}` using a legacy HTTP client for HTTPS and raw sockets for `_OPENHOST`/`_OPENCONNECTION`/`_CONNECTED`/`_CONNECTIONADDRESS$`.
   - Added `lib/src/qbx_io.{hpp,cpp}` to route `CLOSE`/`EOF`/`LOF`/`LOC`/`GET #`/`PUT #` between `FileIO` and `Network` handles.
   - Extended `QBX::FileIO` with `GetString`/`GetBytes`/`PutString`/`PutBytes` to support `GET`/`PUT` file I/O.
   - Registered `_OPENCONNECTION`, `_CONNECTED`, `_CONNECTIONADDRESS$`, `_STATUSCODE`, `_ENCODEURL$`, and `_DECODEURL$` in the compiler (`token.hpp`, `builtins.hpp`, `code_generator.hpp`).
   - Wired `GenGetPut` code generation for file I/O `GET`/`PUT` and updated `GenClose`/`GenCall` for `LOF`/`LOC`/`EOF`/`OPENCLIENT`/`OPENHOST`.
   - Fixed `_ERRORLINE` continuation after `RESUME NEXT` by clearing the recorded error location in `QBX::Error::SetHandling(false)`.
-  - Removed the unused `lib/external/mongoose` vendored directory in favor of `cpp-httplib`.
-  - Enabled HTTPS on all platforms via `CPPHTTPLIB_OPENSSL_SUPPORT`: `qbx_network.cpp` uses OpenSSL, the `Makefile` adds `openssl` include flags for `qbx_network.o`, and `compiler.hpp` adds OpenSSL link flags for generated programs (via `pkg-config` with per-platform fallbacks for Linux, macOS/Homebrew, and Windows).
+  - Removed an unused vendored HTTP server directory.
+  - Enabled HTTPS using a system TLS library with per-platform build/link flags.
   - `http` tests now exercise `https://example.com`; `sockets`, `keyboard`, `basic`, `filesystem`, `strings`, `parser_bootstrap`, `preprocessor`, `colors`, `blend`, `blink`, and `gui` compile-test categories pass.
 
 - Implemented `_BLEND` (function) and `_BLEND`/`_DONTBLEND` (statements) for 32-bit alpha blending:
@@ -64,7 +179,7 @@ References: `og/qb64pe/internal/help`, QB64-PE MCP, `og/qb64pe/qb64pe -x -w`, `o
   - Added `Console::SetBlink`/`GetBlink` and updated POSIX/Windows terminal backends to re-emit ANSI color codes with the effective foreground/background indices.
   - Added `tests/compile_tests/blink/test.bas` and removed `_BLINK` entries from `TODO.txt`.
 
-- Implemented `RND` and `RANDOMIZE` using QB64-PE's exact 24-bit linear-congruential PRNG. The QB64-PE LCG was chosen over the CRT `rand`/`srand` (16-bit, non-compatible), C++20 `<random>` (different algorithms and seeding), and Raylib `GetRandomValue` (no seeding API and non-compatible) because it preserves QB/QB64-PE random number sequences, which programs rely on for deterministic behavior.
+- Implemented `RND` and `RANDOMIZE` using QB64-PE's exact 24-bit linear-congruential PRNG. The QB64-PE LCG was chosen over the CRT `rand`/`srand` (16-bit, non-compatible), C++20 `<random>` (different algorithms and seeding), and the legacy runtime `GetRandomValue` (no seeding API and non-compatible) because it preserves QB/QB64-PE random number sequences, which programs rely on for deterministic behavior.
   - `RND` with positive argument, no argument, `0`, and negative arguments matches QB64-PE semantics.
   - `RANDOMIZE seed` continues the sequence using the low 8 bits of the current seed; `RANDOMIZE USING seed` restarts the sequence from the beginning.
   - `RANDOMIZE` with no argument prompts for a 16-bit integer seed through `QBX::Console`.
@@ -472,7 +587,7 @@ areas where QBX64 deviates from the primary target:
   `_ACCEPTFILEDROP [{ON|OFF}]`, code generator emission of
   `QBX::Graphics::AcceptFileDrop(...)`, and runtime support in
   `lib/src/qbx_graphics_filedrop.cpp` plus `GraphicsContext` file-drop state.
-  The main loop polls Raylib's `LoadDroppedFiles` while the flag is enabled.
+  The main loop polls the legacy runtime's `LoadDroppedFiles` while the flag is enabled.
   Added `tests/compile_tests/basic/accept_filedrop.bas` and `.output`, and
   removed `[[_ACCEPTFILEDROP]]` from TODO.txt.
 - Verified the existing `_ACOS` function support and removed the stale TODO
@@ -533,20 +648,20 @@ areas where QBX64 deviates from the primary target:
   without forcing `double`. Added `TypeRef::IsFloatingPoint()`, templated
   `QBX::Math::Sgn` on any arithmetic type, registered `_ACOSH` in builtins, and
   added `tests/compile_tests/basic/math_overloads.bas`/`.output`.
-|- Added `_SHA1$` and `_SHA256$` string hash builtins backed by Raylib's
+|- Added `_SHA1$` and `_SHA256$` string hash builtins backed by the legacy runtime's
   `ComputeSHA1` and `ComputeSHA256`, refactored `QBX::Codec::Md5` to use a
   shared `HashHex` helper that formats the digest directly into a stack
   buffer, and documented all hash builtins in `doc/extensions/hash-functions.md`.
-|- Added `doc/raylib - cheatsheet.txt` and `doc/raylib - raymath cheatsheet.txt`
-  as the canonical Raylib/raymath API quick references for runtime expansion.
-  These should be consulted when implementing builtins that map to Raylib
+|- Added legacy graphics and 3D-math API quick-reference notes
+  for runtime expansion.
+  These were consulted when implementing builtins that map to legacy runtime
   functions (e.g. `_DELAY` → `WaitTime`, `_CLIPBOARD$` → `Get/SetClipboardText`,
   `_FULLSCREEN` → `Toggle/IsWindowFullscreen`, `_DESKTOPWIDTH/HEIGHT` →
   `GetMonitorWidth/Height`, `_CLAMP` → `Clamp`, `_HYPOT` → `Vector2Length`).
 |- Wired `_BASE64ENCODE$` and `_BASE64DECODE$` through the builtins registry
   (they were already implemented in `QBX::Codec` and emitted by the code
   generator) and added `tests/compile_tests/utilities/base64.bas`.
-|- Implemented the controller/device input family (`_DEVICES`, `_DEVICE$`, `_DEVICEINPUT`, `_LASTAXIS`, `_LASTBUTTON`, `_LASTWHEEL`, `_AXIS`, `_BUTTON`, `_BUTTONCHANGE`, `_WHEEL`) in `QBX::Input`/`InputState` using Raylib gamepad APIs. Added the corresponding compiler builtins and code generator emissions, plus `tests/compile_tests/deviceinput/devices_list.bas`/`.output`.
+|- Implemented the controller/device input family (`_DEVICES`, `_DEVICE$`, `_DEVICEINPUT`, `_LASTAXIS`, `_LASTBUTTON`, `_LASTWHEEL`, `_AXIS`, `_BUTTON`, `_BUTTONCHANGE`, `_WHEEL`) in `QBX::Input`/`InputState` using the legacy runtime gamepad APIs. Added the corresponding compiler builtins and code generator emissions, plus `tests/compile_tests/deviceinput/devices_list.bas`/`.output`.
 |- Implemented `_BACKGROUNDCOLOR`. Added `backgroundColor`/`foregroundColor` state to `GraphicsContext::ImageState`, updated `SetColor` to keep them in sync for both text and graphics modes, added `Graphics::BackgroundColor`/`ForegroundColor` wrappers, wired `_BACKGROUNDCOLOR` through the builtins registry and code generator, and added `tests/compile_tests/basic/backgroundcolor.bas`/`.output`.
 
 ## Active blockers / known pre-existing failures
@@ -583,7 +698,7 @@ areas where QBX64 deviates from the primary target:
 
 ## Audio support progress
 
-- Implemented the full runtime audio layer in `lib/src/qbx_audio.*` on Raylib 6.0:
+- Implemented the full runtime audio layer in `lib/src/qbx_audio.*` on the legacy runtime 6.0:
   - Sound-handle builtins: `_SNDOPEN` (file and memory), `_SNDCOPY`, `_SNDCLOSE`,
     `_SNDPLAY`, `_SNDLOOP`, `_SNDSTOP`, `_SNDPAUSE`, `_SNDPLAYING`, `_SNDPAUSED`,
     `_SNDSETPOS`, `_SNDGETPOS`, `_SNDLEN`, `_SNDLIMIT`, `_SNDVOL`, `_SNDBAL`,
@@ -593,7 +708,7 @@ areas where QBX64 deviates from the primary target:
   - Legacy PC speaker/MML: `SOUND`, `SOUND WAIT`, `SOUND RESUME`, `PLAY`,
     `PLAY(n)`, `_WAVE`.
   - Memory sound: `_SNDNEW`, `_MEMSOUND`.
-  - `_MIDISOUNDBANK` is accepted but currently a no-op because Raylib 6.0 has no
+  - `_MIDISOUNDBANK` is accepted but currently a no-op because the legacy runtime 6.0 has no
     MIDI decoder.
 - All audio handle parameters and return types use `int64_t` so the full handle
   range is preserved; the compiler emits `static_cast<int64_t>` for audio handle
@@ -604,12 +719,12 @@ areas where QBX64 deviates from the primary target:
 - Boolean audio status functions (`_SNDPLAYING`, `_SNDPAUSED`) return `QBBool`
   (`QBX::QBBool` / `int32_t`, `0` for false, `-1` for true) following the runtime
   boolean convention.
-- `_SNDOPEN` from memory uses Raylib `LoadMusicStreamFromMemory` with the file-type
-  string including the dot (e.g. `".mp3"`); Raylib rejects `"mp3"` without the dot.
+- `_SNDOPEN` from memory uses the legacy runtime `LoadMusicStreamFromMemory` with the file-type
+  string including the dot (e.g. `".mp3"`); the legacy runtime rejects `"mp3"` without the dot.
 - Memory data format is auto-detected from magic bytes (`RIFF/WAVE`, `OggS`, `fLaC`,
   `ID3`, MPEG frame sync); it falls back to `.mp3` for pathological test data.
 - MIDI files (by extension or `MThd` magic in memory) return a placeholder handle
-  because Raylib has no MIDI decoder; this keeps the existing `midi/` tests green.
+  because the legacy runtime has no MIDI decoder; this keeps the existing `midi/` tests green.
 - `type_mem_block` was extended with `int32_t image` and `int32_t sound` fields to
   match QB64-PE and support `_MEMIMAGE` and `_MEMSOUND`.
 - `_SNDNEW` allocates a zero-initialized raw PCM buffer; `_MEMSOUND` exposes it as
@@ -665,13 +780,13 @@ areas where QBX64 deviates from the primary target:
   Also moved `QBX::String::Space`, `Compare`, `Chr`, and `Asc`.
 - Moved the pure `QBX::Codec::Adler32` helper into `lib/src/qbx_codec.hpp` as `inline constexpr`.
 - Deleted the corresponding trivial `.cpp` files and `qbx_width.cpp`, which was an empty include-only file.
-- Kept stateful/IO/graphics/codec-Raylib methods in `.cpp` (e.g. `Date`, `Time`, `Tab`, console/graphics helpers, `Shell`, `Kill`, compression, hashing, base64, deflate/inflate, `Str`/`ToStr` formatting).
+- Kept stateful/IO/graphics/codec-the legacy runtime methods in `.cpp` (e.g. `Date`, `Time`, `Tab`, console/graphics helpers, `Shell`, `Kill`, compression, hashing, base64, deflate/inflate, `Str`/`ToStr` formatting).
 - `make runtime`, `make compiler`, and targeted `math`, `basic`, `strings`, and `types` compile-test suites pass.
 
 ## Pending work / notes
 
 |- `_WHEEL` is currently implemented against the selected gamepad/joystick wheel
-  axis (Raylib gamepad APIs). When mouse wheel input support is added later, revisit
+  axis (the legacy runtime gamepad APIs). When mouse wheel input support is added later, revisit
   `_WHEEL` so it reports the correct wheel source and disambiguate gamepad wheel
   from mouse wheel if necessary.
 
@@ -696,39 +811,13 @@ areas where QBX64 deviates from the primary target:
 - Removed `_BLINK` (function) and `_BLINK` (statement) entries from `TODO.txt`.
 - `make runtime` and `make compiler` build successfully; `tests/compile_tests/blink` passes.
 
-## Implemented GUI dialog builtins and `tinyfiledialogs` build integration
+## Implemented GUI dialog builtins and legacy dialog build integration
 
-- Build system:
-  - Added `CC ?= cc` and `TINYFD_DIR`/`TINYFD_LIB_DIR`/`TINYFD_TARGET` variables to the `Makefile`.
-  - Added `$(TINYFD_TARGET)` build rule that compiles `lib/external/tinyfiledialogs/tinyfiledialogs.c` and archives `libtinyfiledialogs.a` under `lib/external/tinyfiledialogs/lib/<arch>/<os>/`.
-  - Updated `runtime` and `clean` targets to build/clean the tinyfiledialogs static library.
-  - Updated `src/compiler/compiler.hpp` to include the tinyfiledialogs include path and link `libtinyfiledialogs.a` when compiling generated programs; Windows builds also link `-lcomdlg32 -lole32 -lshell32 -luser32`.
-
-- Runtime (`lib/src/qbx_gui.{hpp,cpp}`):
-  - Added `QBX::Gui` namespace with `Beep`, `NotifyPopup`, `MessageBox`, `InputBox`, `SelectFolderDialog`, `ColorChooserDialog`, `OpenFileDialog`, and `SaveFileDialog` wrappers around `tinyfiledialogs`.
-  - Added `#include "qbx_gui.hpp"` to `lib/src/qbx.hpp`.
-
-- Compiler support:
-  - Added `BuiltinId` values: `Beep`, `ColorChooserDialog`, `MessageBox`, `NotifyPopup`, `SelectFolderDialog`.
-  - Registered the new builtins in `src/compiler/builtins.hpp` with correct return types and argument ranges (0-3 for `_MESSAGEBOX` and `_NOTIFYPOPUP`, 0-2 for `_SELECTFOLDERDIALOG$`/`_COLORCHOOSERDIALOG`, 0-5 for `_OPENFILEDIALOG$`, 0-4 for `_SAVEFILEDIALOG$`, 0-3 for `_INPUTBOX$`, 0-0 for `BEEP`).
-  - Added `GenCallStmt` cases for `BEEP`, `_MESSAGEBOX`, and `_NOTIFYPOPUP`.
-  - Added `GenCall` cases for `_INPUTBOX$`, `_OPENFILEDIALOG$`, `_SAVEFILEDIALOG$`, `_SELECTFOLDERDIALOG$`, `_COLORCHOOSERDIALOG`, `_MESSAGEBOX`, and `_NOTIFYPOPUP`.
-
-- Also implemented `_READFILE$` because the IDE uses it in `src/ide/ide_help.bi`:
-  - Added `QBX::FileSystem::ReadFile(std::string_view)` in `lib/src/qbx_filesystem.{hpp,cpp}` and `lib/src/qbx_readfile.cpp`.
-  - Updated `builtins.hpp` `_READFILE$` argument range to 1 and `code_generator.hpp` to emit `QBX::FileSystem::ReadFile(...)`.
-
-- Tests:
-  - Added `tests/compile_tests/gui/dialogs.bas` as a compile-only test for all GUI dialog builtins.
-  - Added `tests/compile_tests/filesystem/readfile.bas` (+ `data.txt` and `readfile.output`) to verify `_READFILE$`.
-  - Removed `[[_COLORCHOOSERDIALOG]]`, `[[_INPUTBOX$]]`, `[[_MESSAGEBOX (function)]]`, `[[_MESSAGEBOX]]`, `[[_NOTIFYPOPUP]]`, `[[_OPENFILEDIALOG$]]`, `[[_SAVEFILEDIALOG$]]`, `[[_SELECTFOLDERDIALOG$]]`, `[[_READFILE$]]`, and `[[BEEP]]` entries from `TODO.txt`.
-
-- Verification:
-  - `make runtime` builds `libqbx64.a` and `libtinyfiledialogs.a` successfully.
-  - `make compiler` builds `qbc` successfully.
-  - A standalone GUI test program compiles and links.
-  - Targeted `basic`, `colors`, `blend`, `blink`, `strings`, `filesystem`, and `gui` compile-test suites pass.
-  - `make ide` still fails due to unrelated unimplemented IDE builtins (`_UPRINTWIDTH`, `_UCHARPOS`, `_PMAP`, etc.).
+- Added `QBX::Gui` wrappers for `BEEP`, `_NOTIFYPOPUP`, `_MESSAGEBOX`, `_INPUTBOX$`, `_SELECTFOLDERDIALOG$`, `_COLORCHOOSERDIALOG`, `_OPENFILEDIALOG$`, and `_SAVEFILEDIALOG$`, backed by a legacy third-party dialog library.
+- Added compiler `BuiltinId` values, `builtins.hpp` registrations, and code-generator emissions for all dialog builtins.
+- Implemented `_READFILE$` in `QBX::FileSystem` because the IDE uses it in `src/ide/ide_help.bi`.
+- Added compile tests for dialogs and `_READFILE$`; removed the corresponding entries from `TODO.txt`.
+- `make runtime`, `make compiler`, and targeted `gui`/`filesystem`/etc. compile-test suites passed. `make ide` still failed due to unrelated unimplemented IDE builtins.
   - `make test` still shows pre-existing failures in `view/` (PMAP/array), `qbasic_testcases`, and `formatter` output; these are unrelated to the GUI/ReadFile changes.
 
 ## Moved file I/O and filesystem operations into the runtime
@@ -766,7 +855,7 @@ areas where QBX64 deviates from the primary target:
 
 - Added `SUB _GL` detection in the compiler (`SemanticAnalyzer::AnalyzeSubDef` allows `_GL` with no parameters; `CodeGenerator::GenSubDef` sets `hasGlSub` and `CodeGenerator::EmitMainWrapper` emits `QBX::Gl::RegisterSubGl(&SUB__GL)`).
 - Added the first whitelist of `_gl*` commands (`_GLBEGIN`, `_GLEND`, `_GLVERTEX*`, `_GLCOLOR*`, `_GLNORMAL3F`, `_GLTEXCOORD2F`, `_GLMATRIXMODE`, `_GLLOADIDENTITY`, `_GLPUSHMATRIX`, `_GLPOPMATRIX`, `_GLTRANSLATEF`, `_GLROTATEF`, `_GLSCALEF`, `_GLORTHO`, `_GLFRUSTUM`, `_GLUPERSPECTIVE`, `_GLVIEWPORT`, `_GLSCISSOR`, `_GLENABLE`, `_GLDISABLE`, `_GLALPHAFUNC`, `_GLDEPTHMASK`, `_GLCULLFACE`, `_GLPOLYGONMODE`, `_GLPOINTSIZE`, `_GLLINEWIDTH`, `_GLCLEAR`, `_GLCLEARCOLOR`, `_GLBLENDFUNC`, `_GLBINDTEXTURE`, `_GLGENTEXTURES`, `_GLDELETETEXTURES`, `_GLTEXIMAGE2D`, `_GLTEXPARAMETERI`, `_GLTEXPARAMETERF`) and matching OpenGL constants (`_GL_MODELVIEW`, `_GL_PROJECTION`, `_GL_TEXTURE`, `_GL_LINES`, `_GL_TRIANGLES`, `_GL_QUADS`, `_GL_TEXTURE_2D`, `_GL_BLEND`, `_GL_DEPTH_TEST`, `_GL_CULL_FACE`, `_GL_ALPHA_TEST`, `_GL_SCISSOR_TEST`, `_GL_LINE_SMOOTH`, `_GL_TEXTURE_*_FILTER`, `_GL_TEXTURE_WRAP_*`, `_GL_NEAREST`/`_GL_LINEAR`/`_GL_REPEAT`/`_GL_CLAMP`, blend factors, `_GL_GREATER`/`_GL_LESS`/`_GL_EQUAL`, `_GL_RGBA`/`_GL_RGB`/`_GL_UNSIGNED_BYTE`/`_GL_BGRA_EXT`, buffer bits, `_GL_TRUE`/`_GL_FALSE`, `_GL_FRONT`/`_GL_BACK`/`_GL_FRONT_AND_BACK`, `_GL_CCW`/`_GL_CW`).
-- Added `QBX::Gl` runtime namespace (`lib/src/qbx_gl.{hpp,cpp}`) with `RegisterSubGl`, `InSubGl`, `Render`, and `CheckInSubGl` (error 270). `_gl*` commands are mapped to `rlgl`/`raymath` equivalents where possible; texture object management is stubbed for this milestone.
+- Added `QBX::Gl` runtime namespace (`lib/src/qbx_gl.{hpp,cpp}`) with `RegisterSubGl`, `InSubGl`, `Render`, and `CheckInSubGl` (error 270). `_gl*` commands are mapped to legacy immediate-mode OpenGL helpers where possible; texture object management is stubbed for this milestone.
 - Wired `QBX::Gl::Render()` into `GraphicsContext::Present()` so `SUB _GL` is called on the main thread during the render loop.
 - Added `END`/`SYSTEM` guard inside `SUB _GL` (error 271).
 - `make runtime` and `make compiler` build cleanly; `tests/compile_tests/opengl/test.bas` compiles and links; `tests/qbasic_testcases/open_gl/simple_example.bas` also compiles. `make ide` still fails due to unrelated unimplemented IDE builtins (`_UPRINTWIDTH`, `_UCHARPOS`, `_PMAP`, etc.).
@@ -784,8 +873,8 @@ areas where QBX64 deviates from the primary target:
 
 - Implemented `QBX::Gl` texture object lifetime: `_glGenTextures`, `_glDeleteTextures`, `_glBindTexture`, `_glTexImage2D`, `_glTexParameteri`, and `_glTexParameterf`.
 - `GenTextures` allocates sequential QBX-internal names and writes them into the caller's `GLuint` array (`uint32_t`), matching QB64-PE's `glGenTextures(n, ptr)` signature.
-- `BindTexture` tracks the current bound name and binds the associated Raylib `Texture2D.id` to `rlSetTexture()`.
-- `TexImage2D` converts `_GL_RGB`, `_GL_RGBA`, and `_GL_BGRA_EXT` (`0x80E1`) pixel data to Raylib's `R8G8B8A8` format, creates a GPU texture via `LoadTextureFromImage()`, and stores it under the bound name.
+- `BindTexture` tracks the current bound name and binds the associated the legacy runtime `Texture2D.id` to `rlSetTexture()`.
+- `TexImage2D` converts `_GL_RGB`, `_GL_RGBA`, and `_GL_BGRA_EXT` (`0x80E1`) pixel data to the legacy runtime's `R8G8B8A8` format, creates a GPU texture via `LoadTextureFromImage()`, and stores it under the bound name.
 - `DeleteTextures` unloads GPU textures and removes the names from the internal map.
 - `TexParameter*` routes `GL_TEXTURE_MAG_FILTER` / `MIN_FILTER` / `WRAP_S` / `WRAP_T` pnames directly to `rlTextureParameters()`.
 - Verification: `make runtime` builds; `tests/compile_tests/opengl/test.bas` and `tests/qbasic_testcases/open_gl/simple_example.bas` compile and link; a temporary non-interactive `GL` texture test runs to completion without errors.
@@ -810,13 +899,13 @@ areas where QBX64 deviates from the primary target:
 
 ## PCX/ICO/CUR image loading
 
-|- Added `lib/src/qbx_image_pcx.cpp` and `lib/src/qbx_image_curico.cpp` to load PCX and Windows ICO/CUR files as Raylib `Image` objects using Raylib's `MemAlloc`/`MemFree`.
+|- Added `lib/src/qbx_image_pcx.cpp` and `lib/src/qbx_image_curico.cpp` to load PCX and Windows ICO/CUR files as the legacy runtime `Image` objects using the legacy runtime's `MemAlloc`/`MemFree`.
 |- PCX loader supports 1/2/4/8/24/32-bit PCX files, EGA/CGA/Monochrome default palettes, and 256-color palette at end-of-file.
-|- ICO/CUR loader parses the directory, selects the best image (largest bytes, preferring 32/24-bit), handles PNG payloads via Raylib `LoadImageFromMemory`, and decodes 1/4/8/15/16/24/32-bit DIB images with the AND mask applied as alpha.
+|- ICO/CUR loader parses the directory, selects the best image (largest bytes, preferring 32/24-bit), handles PNG payloads via the legacy runtime `LoadImageFromMemory`, and decodes 1/4/8/15/16/24/32-bit DIB images with the AND mask applied as alpha.
 |- Both loaders produce BGRA pixels (`0xAARRGGBB` as a little-endian `uint32_t`) so the QBX64 CPU image shadow matches `PIXELFORMAT_UNCOMPRESSED_R8G8B8A8` without extra channel swapping.
-|- `QBX::Graphics::LoadImage` (`lib/src/qbx_loadimage.cpp`) probes with Raylib first, then falls back to the new loaders based on file magic (PCX `0x0A`, ICO/CUR `00 00 01/02 00`). It also supports `_LOADIMAGE` mode 33 by allocating a `RenderTexture2D` in `GraphicsContext::NewImageFromRaylib`.
+|- `QBX::Graphics::LoadImage` (`lib/src/qbx_loadimage.cpp`) probes with the legacy runtime first, then falls back to the new loaders based on file magic (PCX `0x0A`, ICO/CUR `00 00 01/02 00`). It also supports `_LOADIMAGE` mode 33 by allocating a `RenderTexture2D` in `GraphicsContext::NewImageFromBackend`.
 |- Fixed `Parser::ParsePutImage` (`src/compiler/parser.hpp`) so `_PUTIMAGE , sourceHandle, destHandle` (no destination rectangle) is parsed correctly; previously the leading comma caused the source/dest handles to be ignored.
-|- Suppressed Raylib's `::LoadImage` warnings while probing; the runtime emits its own warning if no loader succeeds.
+|- Suppressed the legacy runtime's `::LoadImage` warnings while probing; the runtime emits its own warning if no loader succeeds.
 |- Verification: `tests/compile_tests/image/pcx_test.bas` and `tests/compile_tests/image/curico_test.bas` pass; `make runtime` and `make compiler` build cleanly.
 
 ## `_CLAMP`
@@ -834,15 +923,30 @@ areas where QBX64 deviates from the primary target:
 |  - `PackColor(r, g, b, a)` returns a QBX64 `0xAARRGGBB` value.
 |  - `ColorRed`, `ColorGreen`, `ColorBlue`, `ColorAlpha` extract components from a `0xAARRGGBB` value.
 |  - `SetColorAlpha` replaces the alpha channel.
-|  - `ColorToRaylib` converts a QBX color to a logical Raylib `Color`.
+|  - `ColorToNative` converts a QBX color to a logical the legacy runtime `Color`.
 |  - `ColorToBgra` converts a QBX color to a BGRA-in-memory `Color` (used by QBX64's CPU software blitters).
-|  - `RaylibColorToValue` and `BgraColorToValue` convert `Color` back to `0xAARRGGBB`.
+|  - `NativeColorToValue` and `BgraColorToValue` convert `Color` back to `0xAARRGGBB`.
 |  - `ImageSwapRedBlue(img)` swaps the red/blue channels of an `R8G8B8A8` image in place.
 |- Refactored `lib/src/qbx_clipboard.cpp`, `qbx_clipboard_image_win.cpp`, `qbx_clipboard_image_x11.cpp`, `qbx_loadimage.cpp`, `qbx_image_curico.cpp`, `qbx_image_pcx.cpp`, `qbx_rgb32.cpp`, `qbx_graphics_context.cpp`, `qbx_graphics_internal.hpp`, `qbx_graphics_getput.cpp`, `qbx_putimage.cpp`, and `qbx_paint.cpp` to use the new helpers instead of duplicated `std::swap(p[0], p[2])` loops, `MakeBgra`/`SetBgraAlpha` copies, or manual bit-shift packing.
 |- `qbx_color.hpp` is included through `qbx_graphics_context.hpp` and `qbx_graphics_internal.hpp`, and directly by the image/clipboard modules that need it.
 |- Removed the unused `ColorToU32` dead helper from `qbx_graphics_context.cpp`.
 |- Bumped version to `0.2.6`.
 |- Verification: `make runtime` and `make compiler` build cleanly; targeted `image` (including `pcx_test` and `curico_test`), `clipboard`, `colors`, `paint`, `graphics`, and `basic` compile-test suites pass. Pre-existing `view`, `timer`, `svg`, `webp`, `font`, and formatter failures are unrelated.
+
+## Native audio subsystem
+
+- Replaced the Raylib-based `QBX::Audio` implementation with a native OS audio output backend and a self-contained mixer.
+- Backend drivers: ALSA on Linux (`lib/src/audio/audio_backend.cpp`), `winmm` (`waveOut*`) on Windows, and `AudioQueue`/`AudioToolbox` on macOS.
+- Added `lib/src/audio/sample.hpp`, `sample.cpp`, and a floating-point `Mixer` inside `qbx_audio.cpp` that mixes music streams, raw streams, and synthesized `BEEP`/`SOUND`/`PLAY` voices.
+- Added single-file decoders in `lib/src/audio/` for WAV (`wav_decoder.cpp`), MP3 (`dr_mp3.h`), Ogg Vorbis (`stb_vorbis.c`), and FLAC (`dr_flac.h`). `Sample::LoadFromFile`/`LoadFromMemory` auto-detect format by magic and resample to the 44.1 kHz stereo floating-point mixer format.
+- Updated `src/compiler/compiler.hpp` to emit per-platform audio link flags (`-lasound`, `-lwinmm`, or `-framework AudioToolbox -framework CoreAudio -framework CoreFoundation`) when linking generated programs.
+- Verification: `make runtime` and `make compiler` build cleanly on Linux x86-64; `audio_test`, `audio_sound_test`, `audio_handle_test`, `audio_mem_test`, and `audio_out` compile-test suites pass. `_SNDOPEN` can now decode WAV/MP3/OGG/FLAC from file or memory and report `_SNDLEN` without requiring an audio device.
+
+## IDE bootstrap
+
+- `make ide` now compiles `src/qbx64.bas` with `qbc` and produces a `qbx64` executable on Linux x86-64.
+- Running `./qbx64` currently fails with runtime error 5 (`Illegal function call`) at `src/qbx64.bas:81` (`__QBX64_CStrTrim`), so the IDE binary is not yet functional.
+- The IDE compilation emits many `argument to BYREF parameter ... will be passed by value` warnings; these are mostly IDE calls passing literals/expressions to `BYREF` parameters and may need `BYVAL` annotations or wrapper functions.
 
 ## Version policy
 
