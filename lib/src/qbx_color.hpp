@@ -203,6 +203,36 @@ namespace QBX {
                     static_cast<std::size_t>(img.width) * static_cast<std::size_t>(img.height));
     }
 
+    // Return the number of bytes per pixel for a Raylib-compatible pixel format.
+    // A return value of 0 means the format is compressed or unrecognized.
+    inline int32_t GetPixelDataSize(int32_t width, int32_t height, int32_t format) {
+        int32_t bpp = 0;
+        switch (format) {
+        case PIXELFORMAT_UNCOMPRESSED_GRAYSCALE:
+            bpp = 8;
+            break;
+        case PIXELFORMAT_UNCOMPRESSED_GRAY_ALPHA:
+        case PIXELFORMAT_UNCOMPRESSED_R5G6B5:
+        case PIXELFORMAT_UNCOMPRESSED_R5G5B5A1:
+        case PIXELFORMAT_UNCOMPRESSED_R4G4B4A4:
+            bpp = 16;
+            break;
+        case PIXELFORMAT_UNCOMPRESSED_R8G8B8:
+            bpp = 24;
+            break;
+        case PIXELFORMAT_UNCOMPRESSED_R8G8B8A8:
+            bpp = 32;
+            break;
+        default:
+            // Compressed or unknown formats report zero size.
+            return 0;
+        }
+        const int64_t pixelCount = static_cast<int64_t>(width) * static_cast<int64_t>(height);
+        const int64_t bits = pixelCount * bpp;
+        const int64_t bytes = (bits + 7) / 8;
+        return static_cast<int32_t>(bytes);
+    }
+
     // Free a QBX image's pixel buffer and zero the pointer.
     // All image data in the QBX runtime is allocated with malloc/calloc family
     // functions, so std::free is sufficient.

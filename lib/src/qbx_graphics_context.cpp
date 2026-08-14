@@ -1261,7 +1261,7 @@ namespace QBX {
             return 0;
         }
         const int64_t bytes =
-            static_cast<int64_t>(GetPixelDataSize(img.width, img.height, img.format)) / (static_cast<int64_t>(img.width) * static_cast<int64_t>(img.height));
+            static_cast<int64_t>(QBX::GetPixelDataSize(img.width, img.height, img.format)) / (static_cast<int64_t>(img.width) * static_cast<int64_t>(img.height));
         return bytes > 0 ? bytes : 0;
     }
 
@@ -1774,7 +1774,7 @@ namespace QBX {
             if (img.data != nullptr) {
                 if (IsPalettedMode(state.mode)) {
                     const uint8_t index = ResolveColorIndex(color, state.palette);
-                    std::memset(img.data, index, static_cast<std::size_t>(GetPixelDataSize(img.width, img.height, img.format)));
+                    std::memset(img.data, index, static_cast<std::size_t>(QBX::GetPixelDataSize(img.width, img.height, img.format)));
                 } else if (img.format == PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
                     const std::size_t pixelCount = static_cast<std::size_t>(img.width) * static_cast<std::size_t>(img.height);
                     const uint32_t fillColor = BgraColorToValue(GetQbcColor(color));
@@ -2091,7 +2091,7 @@ namespace QBX {
         }
         const Image &src = m_images[srcIndex];
         Image &dst = m_images[dstIndex];
-        const std::size_t size = static_cast<std::size_t>(GetPixelDataSize(src.width, src.height, src.format));
+        const std::size_t size = static_cast<std::size_t>(QBX::GetPixelDataSize(src.width, src.height, src.format));
         if (size > 0) {
             std::memcpy(dst.data, src.data, size);
         }
