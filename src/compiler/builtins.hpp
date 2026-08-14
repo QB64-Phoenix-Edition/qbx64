@@ -416,6 +416,7 @@ namespace QBC {
             AddString(Keyword::K_MKDMBF_DOLLAR, BuiltinId::MkdMbf);
             AddString(Keyword::K_OCT_DOLLAR, BuiltinId::Oct);
             AddString(Keyword::K_INKEY_DOLLAR, BuiltinId::Inkey);
+            AddString(Keyword::K__CLIPBOARD_DOLLAR, BuiltinId::Clipboard);
             AddString(Keyword::K_DATE_DOLLAR, BuiltinId::Date);
             AddString(Keyword::K_TIME_DOLLAR, BuiltinId::Time);
             AddString(Keyword::K__CWD_DOLLAR, BuiltinId::Cwd);
@@ -512,6 +513,7 @@ namespace QBC {
             SetArgRange(BuiltinId::Date, 0, 0);
             SetArgRange(BuiltinId::Time, 0, 0);
             SetArgRange(BuiltinId::Inkey, 0, 0);
+            SetArgRange(BuiltinId::Clipboard, 0, 0);
             SetArgRange(BuiltinId::Cwd, 0, 0);
             SetArgRange(BuiltinId::StartDir, 0, 0);
             SetArgRange(BuiltinId::OperatingSystem, 0, 0);

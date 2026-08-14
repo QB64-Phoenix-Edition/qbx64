@@ -1001,6 +1001,7 @@ namespace QBC {
         StatusCode,
         EncodeURL,
         DecodeURL,
+        Clipboard,
 
     // OpenGL immediate-mode commands (first whitelist).
 #define QBC_GL_BUILTIN(id, ...) id,

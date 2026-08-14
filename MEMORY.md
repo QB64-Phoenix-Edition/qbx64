@@ -23,6 +23,17 @@ References: `og/qb64pe/internal/help`, QB64-PE MCP, `og/qb64pe/qb64pe -x -w`, `o
 
 ## Current focus
 
+- Implemented `_CLIPBOARD$` function and statement:
+  - Registered `_CLIPBOARD$` as a string builtin (`BuiltinId::Clipboard`) with zero arguments.
+  - Added `GenVariable`/`GenCall` emission for `QBX::System::Clipboard()` and a special `GenAssign` path for `_CLIPBOARD$ = ...` that calls `QBX::System::SetClipboard(...)`.
+  - Added `QBX::System::Clipboard()`/`SetClipboard()` in `lib/src/qbx_clipboard.cpp`:
+    - Windows uses the Win32 `CF_TEXT` clipboard APIs.
+    - macOS uses `pbcopy`/`pbpaste` via `QBX::Process::RunShellCommand`.
+    - Linux tries `xclip`, `xsel`, and `wl-copy`/`wl-paste` (when `WAYLAND_DISPLAY` is set).
+    - Falls back to a process-local clipboard buffer if no OS backend is available.
+  - Removed `[[_CLIPBOARD$ (function)]]` and `[[_CLIPBOARD$]] (statement)` from `TODO.txt`.
+  - `tests/compile_tests/clipboard/clipboard_test.bas` passes.
+
 - Implemented legacy `GET`/`PUT` graphics statements and the `_CLIP` modifier:
   - Added `QBX::Graphics::Get`/`Put` in `lib/src/qbx_graphics_getput.cpp` using the QBasic packed image-array format (2-byte header + bit/byte plane data), supporting `PSET`, `PRESET`, `XOR`, `AND`, `OR`, and per-pixel `omitColor`.
   - `_CLIP` is honored in `PUT`: off-screen placement clips to the destination image instead of raising `Illegal function call`.

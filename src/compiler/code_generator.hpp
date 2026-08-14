@@ -1740,6 +1740,14 @@ namespace QBC {
             }
         }
 
+        if (auto *var = dynamic_cast<const VariableExpr *>(assign.lvalue.get())) {
+            if (var->builtinId == BuiltinId::Clipboard) {
+                std::string rvalue = GenExpr(*assign.rvalue);
+                EmitLine("QBX::System::SetClipboard(" + rvalue + ");");
+                return;
+            }
+        }
+
         std::string lvalue = GenExpr(*assign.lvalue);
         std::string rvalue = GenExpr(*assign.rvalue);
         EmitLine(lvalue + " = " + rvalue + ";");
@@ -4803,6 +4811,9 @@ namespace QBC {
         if (var.builtinId == BuiltinId::Inkey) {
             return "QBX::Input::Inkey()";
         }
+        if (var.builtinId == BuiltinId::Clipboard) {
+            return "QBX::System::Clipboard()";
+        }
         if (var.builtinId == BuiltinId::Date) {
             return "QBX::Clock::Date()";
         }
@@ -5805,6 +5816,9 @@ namespace QBC {
         }
         if (call.builtinId == BuiltinId::Cinp) {
             return "QBX::Console::Cinp()";
+        }
+        if (call.builtinId == BuiltinId::Clipboard) {
+            return "QBX::System::Clipboard()";
         }
         if (call.builtinId == BuiltinId::Rgb) {
             std::string r = call.args.size() > 0 ? GenExpr(*call.args[0]) : "0";

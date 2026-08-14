@@ -13,6 +13,8 @@ namespace QBX {
         DString CurrentDirectory();
         DString StartDirectory();
         DString OperatingSystem();
+        DString Clipboard();
+        void SetClipboard(const DString &text);
         std::string GetEnv(const std::string &name);
         void SetEnv(const std::string &expr);
 
