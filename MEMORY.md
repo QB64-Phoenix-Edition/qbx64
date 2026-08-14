@@ -23,20 +23,12 @@ References: `og/qb64pe/internal/help`, QB64-PE MCP, `og/qb64pe/qb64pe -x -w`, `o
 
 ## Current focus
 
-- Implemented `_CLIPBOARDIMAGE` function and statement:
-  - Integrated the `clip` clipboard library (MIT, David Capello) under `lib/src/clip/` with per-platform source selection in the Makefile and `-DCLIP_ENABLE_IMAGE=1 -DHAVE_PNG_H=1`.
-  - Added `QBX::System::ClipboardImage()`/`SetClipboardImage()` in `lib/src/qbx_clipboard.cpp`, converting between `clip::image` and QBX's BGRA32 `Image` layout and keeping a process-local fallback.
-  - Wired `BuiltinId::ClipboardImage` in `token.hpp`/`builtins.hpp` and added `GenVariable`/`GenCall`/`GenAssign` emission in `code_generator.hpp`.
-  - Added `tests/compile_tests/clipboard/clipboardimage.bas` and `.output` to verify round-trip image copy/paste.
-  - Removed `[[_CLIPBOARDIMAGE (function)]]` and `[[_CLIPBOARDIMAGE]] (statement)` from `TODO.txt`.
-
-- Implemented `_CLIPBOARD$` function and statement:
-  - Registered `_CLIPBOARD$` as a string builtin (`BuiltinId::Clipboard`) with zero arguments.
-  - Added `GenVariable`/`GenCall` emission for `QBX::System::Clipboard()` and a special `GenAssign` path for `_CLIPBOARD$ = ...` that calls `QBX::System::SetClipboard(...)`.
-  - Added `QBX::System::Clipboard()`/`SetClipboard()` in `lib/src/qbx_clipboard.cpp`:
-    - Now uses the `clip` library (Windows Win32, macOS Cocoa, Linux X11) with a process-local fallback when no OS backend is available.
-  - Removed `[[_CLIPBOARD$ (function)]]` and `[[_CLIPBOARD$]] (statement)` from `TODO.txt`.
-  - `tests/compile_tests/clipboard/clipboard_test.bas` passes.
+- Simplified `_CLIPBOARD$` and `_CLIPBOARDIMAGE` to use Raylib 6.0 clipboard functions:
+  - `_CLIPBOARD$` now uses `GetClipboardText`/`SetClipboardText` marshaled to the main thread, with a process-local fallback when no OS backend is available.
+  - `_CLIPBOARDIMAGE` (function) now uses Raylib's `GetClipboardImage` with RGBA->BGRA conversion and a process-local fallback.
+  - `_CLIPBOARDIMAGE` (statement) now exports a temporary PNG and invokes a minimal platform helper (PowerShell on Windows, `osascript` on macOS, `wl-copy`/`xclip` on Linux), falling back to the process-local image store when no helper is available.
+  - Removed the `clip` clipboard library from the Makefile build (`lib/src/clip/` sources are no longer compiled).
+  - `tests/compile_tests/clipboard/clipboard_test.bas` and `clipboardimage.bas` pass.
 
 - Implemented legacy `GET`/`PUT` graphics statements and the `_CLIP` modifier:
   - Added `QBX::Graphics::Get`/`Put` in `lib/src/qbx_graphics_getput.cpp` using the QBasic packed image-array format (2-byte header + bit/byte plane data), supporting `PSET`, `PRESET`, `XOR`, `AND`, `OR`, and per-pixel `omitColor`.

@@ -83,20 +83,6 @@ endif
 RTL_DIR := lib/rtl/$(ARCH_DIR)/$(OS_DIR)
 RTL_TARGET := $(RTL_DIR)/libqbx64.a
 RTL_SRCS := $(wildcard lib/src/*.cpp)
-
-# clip clipboard library (MIT, from David Capello)
-CLIP_SRCS := lib/src/clip/clip.cpp lib/src/clip/image.cpp
-ifeq ($(OS_NAME),Linux)
-    CLIP_SRCS += lib/src/clip/clip_x11.cpp
-    CLIP_CFLAGS := -DCLIP_ENABLE_IMAGE=1 -DHAVE_PNG_H=1 $(shell pkg-config --cflags xcb libpng 2>/dev/null)
-else ifeq ($(OS_NAME),Darwin)
-    CLIP_SRCS += lib/src/clip/clip_osx.mm
-    CLIP_CFLAGS := -DCLIP_ENABLE_IMAGE=1 -DHAVE_PNG_H=1
-else ifeq ($(OS_NAME),Windows)
-    CLIP_SRCS += lib/src/clip/clip_win.cpp lib/src/clip/clip_win_bmp.cpp lib/src/clip/clip_win_wic.cpp
-    CLIP_CFLAGS := -DCLIP_ENABLE_IMAGE=1
-endif
-RTL_SRCS += $(CLIP_SRCS)
 RTL_OBJS := $(patsubst %.cpp,%.o,$(patsubst %.mm,%.o,$(RTL_SRCS)))
 
 TINYFD_DIR := lib/external/tinyfiledialogs
@@ -116,13 +102,6 @@ $(TINYFD_TARGET): $(TINYFD_OBJ)
 	$(AR) rcs $@ $^
 
 lib/src/qbx_network.o: CXXFLAGS += $(OPENSSL_CFLAGS)
-lib/src/qbx_clipboard.o: CXXFLAGS += $(CLIP_CFLAGS)
-
-lib/src/clip/%.o: lib/src/clip/%.cpp
-	$(CXX) $(CXXFLAGS) $(CLIP_CFLAGS) -c -o $@ $<
-
-lib/src/clip/%.o: lib/src/clip/%.mm
-	$(CXX) -x objective-c++ $(CXXFLAGS) $(CLIP_CFLAGS) -c -o $@ $<
 
 lib/src/%.o: lib/src/%.cpp
 	$(CXX) $(CXXFLAGS) -c -o $@ $<

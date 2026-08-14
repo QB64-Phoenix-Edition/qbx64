@@ -1,31 +1,43 @@
 // QBX64 runtime: cross-platform clipboard text and image support.
 //
-// Uses the clip library (MIT, David Capello) where an OS backend is available.
-// When the OS clipboard cannot be reached (e.g. headless builds, missing X/Wayland
-// display, unsupported format), the last value set within the process is retained
-// as a fallback so that set/get pairs in the same program still work.
+// Uses Raylib 6.0 clipboard functions where they exist:
+//   _CLIPBOARD$      -> Get/SetClipboardText
+//   _CLIPBOARDIMAGE  -> GetClipboardImage
+//
+// Raylib does not provide a SetClipboardImage equivalent, so _CLIPBOARDIMAGE
+// (statement) writes the source image to a temporary PNG and invokes a
+// platform-specific helper to place it on the OS clipboard:
+//   Windows : PowerShell + System.Windows.Forms.Clipboard
+//   macOS   : osascript
+//   Linux   : wl-copy (Wayland) or xclip (X11)
+//
+// If no OS backend is reachable, a process-local image fallback is kept so
+// set/get pairs in the same program still work.
 
 #include "qbx_system.hpp"
 
-#include "clip/clip.h"
 #include "qbx_error.hpp"
+#include "qbx_graphics.hpp"
 #include "qbx_graphics_context.hpp"
+#include "qbx_mainloop.hpp"
+#include "qbx_process.hpp"
 #include "qbx_string.hpp"
 
 #include "../external/raylib/include/raylib.h"
 
-#include <atomic>
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <filesystem>
 #include <mutex>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace QBX {
     namespace System {
 
         namespace {
-            std::once_flag g_clipInit;
-
             std::mutex g_clipboardMutex;
             std::string g_fallbackClipboard;
 
@@ -33,65 +45,9 @@ namespace QBX {
             bool g_hasFallbackImage = false;
             Image g_fallbackImage{};
 
-            void InitClip() {
-                // Suppress clip's default error handler, which would throw on failures.
-                clip::set_error_handler([](clip::ErrorCode) {});
-            }
-
-            Image ClipImageToRaylib(const clip::image &img) {
-                const clip::image_spec &spec = img.spec();
-                if (spec.width == 0 || spec.height == 0 || img.data() == nullptr) {
-                    return Image{};
-                }
-
-                const int32_t w = static_cast<int32_t>(spec.width);
-                const int32_t h = static_cast<int32_t>(spec.height);
-                const int32_t bytesPerRow = static_cast<int32_t>(spec.bytes_per_row);
-                const int32_t bytesPerPixel = (static_cast<int32_t>(spec.bits_per_pixel) + 7) / 8;
-
-                uint8_t *pixels = static_cast<uint8_t *>(std::malloc(static_cast<size_t>(w) * h * 4));
-                if (pixels == nullptr) {
-                    return Image{};
-                }
-
-                for (int32_t y = 0; y < h; ++y) {
-                    const uint8_t *srcRow = reinterpret_cast<const uint8_t *>(img.data()) + y * bytesPerRow;
-                    uint8_t *dstRow = pixels + static_cast<size_t>(y) * w * 4;
-                    for (int32_t x = 0; x < w; ++x) {
-                        const uint8_t *src = srcRow + static_cast<size_t>(x) * bytesPerPixel;
-                        uint8_t r = 0;
-                        uint8_t g = 0;
-                        uint8_t b = 0;
-                        uint8_t a = 255;
-
-                        if (spec.bits_per_pixel == 32) {
-                            uint32_t v = 0;
-                            std::memcpy(&v, src, sizeof(v));
-                            r = static_cast<uint8_t>((v & spec.red_mask) >> spec.red_shift);
-                            g = static_cast<uint8_t>((v & spec.green_mask) >> spec.green_shift);
-                            b = static_cast<uint8_t>((v & spec.blue_mask) >> spec.blue_shift);
-                            a = static_cast<uint8_t>((v & spec.alpha_mask) >> spec.alpha_shift);
-                        } else if (spec.bits_per_pixel == 24) {
-                            uint32_t v = static_cast<uint32_t>(src[0]) | (static_cast<uint32_t>(src[1]) << 8) |
-                                         (static_cast<uint32_t>(src[2]) << 16);
-                            r = static_cast<uint8_t>((v & spec.red_mask) >> spec.red_shift);
-                            g = static_cast<uint8_t>((v & spec.green_mask) >> spec.green_shift);
-                            b = static_cast<uint8_t>((v & spec.blue_mask) >> spec.blue_shift);
-                            a = static_cast<uint8_t>((v & spec.alpha_mask) >> spec.alpha_shift);
-                        }
-
-                        // QBX images store 32-bit colors as little-endian 0xAARRGGBB,
-                        // i.e. BGRA bytes in memory.
-                        uint8_t *dst = dstRow + static_cast<size_t>(x) * 4;
-                        dst[0] = b;
-                        dst[1] = g;
-                        dst[2] = r;
-                        dst[3] = a;
-                    }
-                }
-
-                return Image{pixels, w, h, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8};
-            }
+            std::mutex g_tempMutex;
+            std::filesystem::path g_lastTempPath;
+            uint64_t g_tempCounter = 0;
 
             void StoreFallbackImage(Image &img) {
                 std::lock_guard<std::mutex> lock(g_imageMutex);
@@ -114,32 +70,171 @@ namespace QBX {
                 return GraphicsContext::Instance().NewImageFromRaylib(copy, 32);
             }
 
-            clip::image_spec MakeBgraImageSpec(int32_t w, int32_t h) {
-                clip::image_spec spec{};
-                spec.width = static_cast<unsigned long>(w);
-                spec.height = static_cast<unsigned long>(h);
-                spec.bits_per_pixel = 32;
-                spec.bytes_per_row = static_cast<unsigned long>(w) * 4;
-                spec.red_mask = 0x00FF0000;
-                spec.red_shift = 16;
-                spec.green_mask = 0x0000FF00;
-                spec.green_shift = 8;
-                spec.blue_mask = 0x000000FF;
-                spec.blue_shift = 0;
-                spec.alpha_mask = 0xFF000000;
-                spec.alpha_shift = 24;
-                return spec;
+            void SwapRedBlue(Image &img) {
+                if (img.data == nullptr || img.width <= 0 || img.height <= 0) {
+                    return;
+                }
+
+                uint8_t *p = static_cast<uint8_t *>(img.data);
+                const int32_t pixelCount = img.width * img.height;
+                for (int32_t i = 0; i < pixelCount; ++i) {
+                    std::swap(p[0], p[2]);
+                    p += 4;
+                }
+            }
+
+            // Raylib returns RGBA in R8G8B8A8 images. QBX stores little-endian
+            // 0xAARRGGBB (BGRA bytes), so swap red and blue.
+            Image ConvertClipboardImageToQBX(Image source) {
+                if (!IsImageValid(source)) {
+                    return Image{};
+                }
+
+                Image copy = ImageCopy(source);
+                UnloadImage(source);
+
+                if (!IsImageValid(copy)) {
+                    return Image{};
+                }
+
+                if (copy.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
+                    ImageFormat(&copy, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+                }
+
+                SwapRedBlue(copy);
+                return copy;
+            }
+
+            std::filesystem::path MakeTempPngPath() {
+                std::lock_guard<std::mutex> lock(g_tempMutex);
+
+                if (!g_lastTempPath.empty()) {
+                    std::error_code ec;
+                    std::filesystem::remove(g_lastTempPath, ec);
+                }
+
+                std::filesystem::path tempDir = std::filesystem::temp_directory_path();
+                g_lastTempPath = tempDir / ("qbx_clip_" + std::to_string(++g_tempCounter) + ".png");
+                return g_lastTempPath;
+            }
+
+            bool SetClipboardImageOS(const std::filesystem::path &pngPath) {
+#if defined(_WIN32)
+                auto powerShellEscapePath = [](const std::string &path) {
+                    std::string out;
+                    out.reserve(path.size());
+                    for (char c : path) {
+                        if (c == '\'') {
+                            out += "''";
+                        } else {
+                            out += c;
+                        }
+                    }
+                    return out;
+                };
+
+                const std::string psPath = powerShellEscapePath(pngPath.string());
+                const std::string script =
+                    "Add-Type -AssemblyName System.Windows.Forms; "
+                    "Add-Type -AssemblyName System.Drawing; "
+                    "$ms = New-Object IO.MemoryStream ([IO.File]::ReadAllBytes('" +
+                    psPath +
+                    "')); "
+                    "$img = [System.Drawing.Image]::FromStream($ms); "
+                    "[System.Windows.Forms.Clipboard]::SetImage($img); "
+                    "$img.Dispose(); $ms.Dispose()";
+
+                const std::vector<std::string> args = {"powershell.exe", "-Command", script};
+                return Process::Run(args, nullptr, true, true) == 0;
+
+#elif defined(__APPLE__)
+                auto appleScriptEscapePath = [](const std::string &path) {
+                    std::string out;
+                    out.reserve(path.size());
+                    for (char c : path) {
+                        if (c == '\\') {
+                            out += "\\\\";
+                        } else if (c == '"') {
+                            out += "\\\"";
+                        } else {
+                            out += c;
+                        }
+                    }
+                    return out;
+                };
+
+                const std::string asPath = appleScriptEscapePath(pngPath.string());
+                const std::string script =
+                    "set the clipboard to (read (POSIX file \"" + asPath +
+                    "\") as «class PNGf»)";
+
+                const std::vector<std::string> args = {"osascript", "-e", script};
+                return Process::Run(args, nullptr, true, true) == 0;
+
+#elif defined(__linux__)
+                auto shellQuoteSingle = [](const std::string &s) {
+                    std::string out = "'";
+                    for (char c : s) {
+                        if (c == '\'') {
+                            out += "'\"'\"'";
+                        } else {
+                            out += c;
+                        }
+                    }
+                    out += '\'';
+                    return out;
+                };
+
+                auto commandAvailable = [](const char *command) {
+                    std::string check = "command -v ";
+                    check += command;
+                    check += " >/dev/null 2>&1";
+
+                    int32_t exitCode = 1;
+                    if (Process::RunShellCommand(check, true, true, &exitCode) != 0) {
+                        return false;
+                    }
+                    return exitCode == 0;
+                };
+
+                const std::string pathStr = pngPath.string();
+                const char *wayland = std::getenv("WAYLAND_DISPLAY");
+                const char *display = std::getenv("DISPLAY");
+
+                if (wayland && *wayland && commandAvailable("wl-copy")) {
+                    const std::string cmd = "wl-copy --type image/png < " + shellQuoteSingle(pathStr);
+                    return Process::RunShellCommand(cmd, true, false) == 0;
+                }
+
+                if (display && *display && commandAvailable("xclip")) {
+                    const std::vector<std::string> args = {
+                        "xclip", "-selection", "clipboard",
+                        "-t", "image/png", "-i", pathStr, "-quiet"};
+                    return Process::Run(args, nullptr, true, false) == 0;
+                }
+
+                return false;
+#else
+                return false;
+#endif
             }
         } // namespace
 
         DString Clipboard() {
-            std::call_once(g_clipInit, InitClip);
+            if (Graphics::IsActive()) {
+                DString value = MainLoop::RunOnMainThread([]() -> DString {
+                    const char *text = GetClipboardText();
+                    if (text != nullptr) {
+                        return DString(text);
+                    }
+                    return DString{};
+                });
 
-            std::string value;
-            if (clip::has(clip::text_format()) && clip::get_text(value)) {
-                std::lock_guard<std::mutex> lock(g_clipboardMutex);
-                g_fallbackClipboard = value;
-                return DString(value);
+                if (value.Length() > 0) {
+                    std::lock_guard<std::mutex> lock(g_clipboardMutex);
+                    g_fallbackClipboard = std::string(value.Data(), static_cast<size_t>(value.Length()));
+                    return value;
+                }
             }
 
             std::lock_guard<std::mutex> lock(g_clipboardMutex);
@@ -147,29 +242,32 @@ namespace QBX {
         }
 
         void SetClipboard(const DString &text) {
-            std::call_once(g_clipInit, InitClip);
-
-            const std::string data(text.Data(), static_cast<size_t>(text.Length()));
+            std::string value(text.Data(), static_cast<size_t>(text.Length()));
             {
                 std::lock_guard<std::mutex> lock(g_clipboardMutex);
-                g_fallbackClipboard = data;
+                g_fallbackClipboard = value;
             }
 
-            clip::set_text(data);
+            if (Graphics::IsActive()) {
+                MainLoop::RunOnMainThread([value]() {
+                    SetClipboardText(value.c_str());
+                });
+            }
         }
 
         int64_t ClipboardImage() {
-            std::call_once(g_clipInit, InitClip);
+            if (Graphics::IsActive()) {
+                Image img = MainLoop::RunOnMainThread([]() -> Image {
+                    return ::GetClipboardImage();
+                });
 
-            clip::image img;
-            if (clip::has(clip::image_format()) && clip::get_image(img)) {
-                Image rayImg = ClipImageToRaylib(img);
-                if (rayImg.data != nullptr) {
-                    Image fallbackCopy = ImageCopy(rayImg);
-                    if (fallbackCopy.data != nullptr) {
-                        StoreFallbackImage(fallbackCopy);
+                Image qbxImg = ConvertClipboardImageToQBX(img);
+                if (qbxImg.data != nullptr) {
+                    Image fallback = ImageCopy(qbxImg);
+                    if (fallback.data != nullptr) {
+                        StoreFallbackImage(fallback);
                     }
-                    return GraphicsContext::Instance().NewImageFromRaylib(rayImg, 32);
+                    return GraphicsContext::Instance().NewImageFromRaylib(qbxImg, 32);
                 }
             }
 
@@ -177,8 +275,6 @@ namespace QBX {
         }
 
         void SetClipboardImage(int64_t handle) {
-            std::call_once(g_clipInit, InitClip);
-
             GraphicsContext &ctx = GraphicsContext::Instance();
             if (!ctx.IsImageHandleValid(handle) || ctx.IsConsoleImage(handle)) {
                 Error::Raise(Error::Code::IllegalFunctionCall);
@@ -191,36 +287,33 @@ namespace QBX {
                 return;
             }
 
-            // Convert source image to BGRA32 if it is not already in that layout.
-            Image bgraImg = src;
-            if (src.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
-                Image copy = ImageCopy(src);
-                if (copy.data == nullptr) {
-                    Error::Raise(Error::Code::OutOfMemory);
-                    return;
-                }
-                if (copy.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
-                    ImageFormat(&copy, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
-                }
-                // ImageFormat returns RGBA, but QBX images are BGRA.  However the
-                // source QBX image already is BGRA, so a copy in R8G8B8A8 format is
-                // fine.  For non-R8G8B8A8 source we just use the Raylib-converted
-                // copy; this path is not expected for QBX-created images.
-                bgraImg = copy;
+            // Keep a fallback copy in QBX's native BGRA layout.
+            Image fallback = ImageCopy(src);
+            if (fallback.data != nullptr && fallback.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
+                ImageFormat(&fallback, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+            }
+            if (fallback.data != nullptr) {
+                StoreFallbackImage(fallback);
             }
 
-            Image fallbackCopy = ImageCopy(bgraImg);
-            if (fallbackCopy.data != nullptr) {
-                StoreFallbackImage(fallbackCopy);
+            // Convert to RGBA so the exported PNG has the right color channels.
+            Image rgbaImg = ImageCopy(src);
+            if (rgbaImg.data == nullptr) {
+                return;
             }
 
-            clip::image_spec spec = MakeBgraImageSpec(bgraImg.width, bgraImg.height);
-            clip::image clipImg(bgraImg.data, spec);
-            clip::set_image(clipImg);
-
-            if (bgraImg.data != src.data) {
-                UnloadImage(bgraImg);
+            if (rgbaImg.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
+                ImageFormat(&rgbaImg, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
             }
+            SwapRedBlue(rgbaImg);
+
+            const std::filesystem::path pngPath = MakeTempPngPath();
+            const std::string pngPathStr = pngPath.string();
+            if (ExportImage(rgbaImg, pngPathStr.c_str())) {
+                SetClipboardImageOS(pngPath);
+            }
+
+            UnloadImage(rgbaImg);
         }
 
     } // namespace System
