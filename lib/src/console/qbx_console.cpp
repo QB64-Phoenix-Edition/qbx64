@@ -39,9 +39,6 @@ namespace QBX {
     }
 
     bool Console::ShouldUseTerminal() {
-        if (IsConsoleOnly()) {
-            return true;
-        }
         if (!IsTerminal()) {
             return false;
         }

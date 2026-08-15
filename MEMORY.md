@@ -4,6 +4,13 @@
 
 Short-term context and actionable items for the QBX64 project.
 
+## Session status (2026-08-16)
+
+- Continued TTF font work from prior session. `GlyphInfo::advanceX` is now `float`, `uFontHeight` rounding was adjusted, and `stb_truetype` is being used for loaded TTF metrics.
+- Fixed `_MEMIMAGE` for text-mode surfaces (`TextCell` now 2 bytes, `ImageBlock` returns the text-buffer address) and for paletted 8-bit surfaces (was returning an empty block and causing `_MEMGET` segfaults in `putimage_test`).
+- `make runtime`, `make compiler`, and `make all` build cleanly. `putimage_test` now completes without segfaulting (22/27 subtests still fail due to unimplemented text-to-text `_PUTIMAGE`, scaling, and TTF rendering paths). `font_test` runs to completion but still reports width/pixel mismatches on loaded TTF fonts.
+- Full `make test` still fails on `graphics/font_test`, `graphics/window_view_mandelbrot`, and `qbasic_ascii_formatter` (formatter failures appear unrelated to the TTF/runtime changes and pre-date this session).
+
 ## Latest continuation
 
 - Implemented `GOSUB`/`RETURN`, `TIMER` (`ON`/`OFF`/`STOP`), and `SLEEP`/`_DELAY` event dispatch. Added `QBX::Timer` (`lib/src/qbx_timer.hpp`) with `SetInterval`, `SetHandlerAddress`, `On`, `Off`, `Stop`, `TryFire`, and `WaitForTimer`; updated `src/compiler/code_generator.hpp` to emit a gosub stack and computed-goto dispatch for timer handlers. `ON TIMER(n) GOSUB label` is wired through `GenOnGoto`. The `system/timer_*` and `system/sleep_ends_early` compile/runtime tests now pass.

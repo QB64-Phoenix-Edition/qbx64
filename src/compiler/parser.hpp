@@ -3275,17 +3275,29 @@ namespace QBC {
                 stmt->args.push_back(std::move(arg));
             }
             while (Match(TokenKind::Comma)) {
-                stmt->args.push_back(ParseExpr());
+                if (Check(TokenKind::Comma) || Check(TokenKind::RParen) || Check(TokenKind::Newline) || Check(TokenKind::Colon) || Check(TokenKind::Eof)) {
+                    stmt->args.push_back(nullptr);
+                } else {
+                    stmt->args.push_back(ParseExpr());
+                }
             }
         } else if (Match(TokenKind::LParen)) {
             if (!Check(TokenKind::RParen)) {
                 do {
-                    stmt->args.push_back(ParseExpr());
+                    if (Check(TokenKind::Comma) || Check(TokenKind::RParen)) {
+                        stmt->args.push_back(nullptr);
+                    } else {
+                        stmt->args.push_back(ParseExpr());
+                    }
                 } while (Match(TokenKind::Comma));
             }
             Expect(TokenKind::RParen, "expected ')' after call args");
             while (Match(TokenKind::Comma)) {
-                stmt->args.push_back(ParseExpr());
+                if (Check(TokenKind::Comma) || Check(TokenKind::Newline) || Check(TokenKind::Colon) || Check(TokenKind::Eof)) {
+                    stmt->args.push_back(nullptr);
+                } else {
+                    stmt->args.push_back(ParseExpr());
+                }
             }
         } else if (isExprStart(Peek().kind) || Check(TokenKind::Comma)) {
             while (true) {
@@ -3831,7 +3843,11 @@ namespace QBC {
                 std::vector<ExprPtr> args;
                 if (!Check(TokenKind::RParen)) {
                     do {
-                        args.push_back(ParseExpr());
+                        if (Check(TokenKind::Comma) || Check(TokenKind::RParen)) {
+                            args.push_back(nullptr);
+                        } else {
+                            args.push_back(ParseExpr());
+                        }
                     } while (Match(TokenKind::Comma));
                 }
                 Expect(TokenKind::RParen, "expected ')' after arguments");
@@ -4001,7 +4017,11 @@ namespace QBC {
         call->name = std::move(name);
         if (!Check(TokenKind::RParen)) {
             do {
-                call->args.push_back(ParseExpr());
+                if (Check(TokenKind::Comma) || Check(TokenKind::RParen)) {
+                    call->args.push_back(nullptr);
+                } else {
+                    call->args.push_back(ParseExpr());
+                }
             } while (Match(TokenKind::Comma));
         }
         Expect(TokenKind::RParen, "expected ')' after function args");

@@ -3820,7 +3820,19 @@ namespace QBC {
             std::string x = GenExpr(*call.args[0]);
             std::string y = GenExpr(*call.args[1]);
             std::string text = GenExpr(*call.args[2]);
-            EmitLine("QBX::Graphics::PrintStringAt(static_cast<int64_t>(" + x + "), static_cast<int64_t>(" + y + "), " + text + ".Data());");
+            std::string image = (call.args.size() > 3 && call.args[3]) ? GenExpr(*call.args[3]) : "static_cast<int64_t>(-1)";
+            EmitLine("QBX::Graphics::PrintStringAt(static_cast<int64_t>(" + x + "), static_cast<int64_t>(" + y + "), " + text +
+                     ".Data(), static_cast<int64_t>(" + image + "));");
+            return;
+        }
+        if (call.builtinId == BuiltinId::UPrintString && call.args.size() >= 3) {
+            std::string x = GenExpr(*call.args[0]);
+            std::string y = GenExpr(*call.args[1]);
+            std::string text = GenExpr(*call.args[2]);
+            std::string font = (call.args.size() > 5 && call.args[5]) ? GenExpr(*call.args[5]) : "static_cast<int64_t>(-1)";
+            std::string image = (call.args.size() > 6 && call.args[6]) ? GenExpr(*call.args[6]) : "static_cast<int64_t>(-1)";
+            EmitLine("QBX::Graphics::UPrintStringAt(static_cast<int64_t>(" + x + "), static_cast<int64_t>(" + y + "), " + text +
+                     ".Data(), static_cast<int64_t>(" + font + "), static_cast<int64_t>(" + image + "));");
             return;
         }
         if (call.builtinId == BuiltinId::ScreenShow) {
@@ -5021,11 +5033,20 @@ namespace QBC {
         if (var.builtinId == BuiltinId::Height) {
             return "QBX::Console::ScreenHeight()";
         }
+        if (var.builtinId == BuiltinId::Font) {
+            return "static_cast<int64_t>(QBX::Graphics::Font())";
+        }
         if (var.builtinId == BuiltinId::FontWidth) {
             return "QBX::Graphics::FontWidth()";
         }
         if (var.builtinId == BuiltinId::FontHeight) {
             return "QBX::Graphics::FontHeight()";
+        }
+        if (var.builtinId == BuiltinId::UFontHeight) {
+            return "QBX::Graphics::UFontHeight()";
+        }
+        if (var.builtinId == BuiltinId::ULineSpacing) {
+            return "QBX::Graphics::ULineSpacing()";
         }
         if (var.builtinId == BuiltinId::Resize) {
             return "QBX::Input::Resize()";
@@ -5627,7 +5648,49 @@ namespace QBC {
             std::string filename = GenExpr(*call.args[0]);
             std::string size = call.args.size() > 1 ? GenExpr(*call.args[1]) : "16";
             std::string style = call.args.size() > 2 ? GenExpr(*call.args[2]) : "QBX::DString()";
-            return "QBX::Graphics::LoadFont(" + filename + ".Data(), static_cast<int64_t>(" + size + "), " + style + ".Data())";
+            return "QBX::Graphics::LoadFont(" + filename + ", static_cast<int64_t>(" + size + "), " + style + ".Data())";
+        }
+        if (call.builtinId == BuiltinId::Font && call.args.empty()) {
+            return "static_cast<int64_t>(QBX::Graphics::Font())";
+        }
+        if (call.builtinId == BuiltinId::FontWidth && !call.args.empty()) {
+            return "QBX::Graphics::FontWidth(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (call.builtinId == BuiltinId::FontHeight && !call.args.empty()) {
+            return "QBX::Graphics::FontHeight(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (call.builtinId == BuiltinId::UFontHeight && !call.args.empty()) {
+            return "QBX::Graphics::UFontHeight(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (call.builtinId == BuiltinId::ULineSpacing && !call.args.empty()) {
+            return "QBX::Graphics::ULineSpacing(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (call.builtinId == BuiltinId::FontWidth) {
+            return "QBX::Graphics::FontWidth()";
+        }
+        if (call.builtinId == BuiltinId::FontHeight) {
+            return "QBX::Graphics::FontHeight()";
+        }
+        if (call.builtinId == BuiltinId::UFontHeight) {
+            return "QBX::Graphics::UFontHeight()";
+        }
+        if (call.builtinId == BuiltinId::ULineSpacing) {
+            return "QBX::Graphics::ULineSpacing()";
+        }
+        if (call.builtinId == BuiltinId::PrintWidth && !call.args.empty()) {
+            std::string text = GenExpr(*call.args[0]);
+            std::string image = call.args.size() > 1 && call.args[1] ? GenExpr(*call.args[1]) : "static_cast<int64_t>(-1)";
+            return "QBX::Graphics::PrintWidth(" + text + ".Data(), static_cast<int64_t>(" + image + "))";
+        }
+        if (call.builtinId == BuiltinId::UPrintWidth && !call.args.empty()) {
+            std::string text = GenExpr(*call.args[0]);
+            std::string font = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "static_cast<int64_t>(-1)";
+            return "QBX::Graphics::UPrintWidth(" + text + ".Data(), static_cast<int64_t>(" + font + "))";
+        }
+        if (call.builtinId == BuiltinId::UCharPos && !call.args.empty()) {
+            std::string text = GenExpr(*call.args[0]);
+            std::string font = (call.args.size() > 3 && call.args[3]) ? GenExpr(*call.args[3]) : "static_cast<int64_t>(-1)";
+            return "QBX::Graphics::UCharPos(" + text + ".Data(), static_cast<int64_t>(" + font + "))";
         }
         if (call.builtinId == BuiltinId::SndOpen && !call.args.empty()) {
             std::string source = GenExpr(*call.args[0]);

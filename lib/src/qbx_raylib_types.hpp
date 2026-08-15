@@ -61,7 +61,7 @@ typedef struct GlyphInfo {
     int value;
     int offsetX;
     int offsetY;
-    int advanceX;
+    float advanceX;
     Image image;
 } GlyphInfo;
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "qbx_color.hpp"
+#include "qbx_string.hpp"
 
 #include <atomic>
 #include <cstdint>
@@ -8,6 +9,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace QBX {
@@ -26,13 +28,29 @@ namespace QBX {
     };
 
     struct TextCell {
-        uint8_t ch = ' ';
-        uint8_t fg = 7;
-        uint8_t bg = 0;
+        uint16_t value = 0;
+
+        TextCell() = default;
+        TextCell(uint8_t ch, uint8_t fg, uint8_t bg) {
+            value = static_cast<uint16_t>(ch) | (static_cast<uint16_t>(PackAttr(fg, bg)) << 8);
+        }
+
+        uint8_t ch() const { return static_cast<uint8_t>(value & 0xFFu); }
+        uint8_t attr() const { return static_cast<uint8_t>(value >> 8); }
+        uint8_t fg() const { return attr() & 0x0Fu; }
+        uint8_t bg() const { return attr() >> 4; }
+
+        void setCh(uint8_t c) { value = (value & 0xFF00u) | static_cast<uint16_t>(c); }
+        void setFg(uint8_t fg) { value = (value & 0xF0FFu) | (static_cast<uint16_t>(fg & 0x0Fu) << 8); }
+        void setBg(uint8_t bg) { value = (value & 0x0FFFu) | (static_cast<uint16_t>(bg & 0x0Fu) << 12); }
+
+      private:
+        static uint8_t PackAttr(uint8_t fg, uint8_t bg) { return static_cast<uint8_t>((bg & 0x0Fu) << 4 | (fg & 0x0Fu)); }
     };
 
     class GraphicsContext {
       public:
+        struct FontData;
         static GraphicsContext &Instance();
 
         enum class DepthBufferMode : int8_t {
@@ -58,6 +76,7 @@ namespace QBX {
             int64_t fontHeight = 16;
             int64_t cursorCol = 1;
             int64_t cursorRow = 1;
+            int64_t fontHandle = 16;
             uint8_t textFg = 7;
             uint8_t textBg = 0;
             uint32_t backgroundColor = 0;
@@ -205,17 +224,32 @@ namespace QBX {
         void Width(int64_t cols, int64_t rows);
         void Locate(int64_t row, int64_t col, int32_t visible = -1);
         void SetColor(int32_t fg, int32_t bg, int32_t border = -1);
-        void Font(int64_t fontHeight);
+        int64_t Font() const;
+        void Font(int64_t fontHandle);
         void PrintString(const char *text, bool newline = false);
-        void PrintStringAt(int64_t col, int64_t row, const char *text);
+        void PrintStringAt(int64_t col, int64_t row, const char *text, int64_t imageHandle = -1);
+        void UPrintStringAt(int64_t col, int64_t row, const char *text, int64_t fontHandle = -1, int64_t imageHandle = -1);
         void Cls(uint32_t color = 0, int32_t method = 0);
         uint32_t BackgroundColor(int64_t handle = -1) const;
         uint32_t ForegroundColor(int64_t handle = -1) const;
 
         int64_t CursorCol() const;
         int64_t CursorRow() const;
-        int64_t FontWidth() const;
-        int64_t FontHeight() const;
+        int64_t FontWidth(int64_t fontHandle = -1);
+        int64_t FontHeight(int64_t fontHandle = -1);
+        int64_t UFontHeight(int64_t fontHandle = -1);
+        int64_t ULineSpacing(int64_t fontHandle = -1);
+        int64_t PrintWidth(const char *text, int64_t imageHandle = -1);
+        int64_t UPrintWidth(const char *text, int64_t fontHandle = -1);
+        int64_t UCharPos(const char *text, int64_t fontHandle = -1);
+
+        int64_t LoadFont(const DString &source, int64_t size, const char *style);
+        void FreeFont(int64_t handle);
+
+        Image RenderTextSurface(int64_t handle, int32_t &outW, int32_t &outH);
+        const FontData *GetFontData(int64_t fontHandle);
+        void EnsureBuiltinFontsLoaded();
+        void EnsureFontTexture(FontData &fd);
 
         std::mutex &TextMutex();
 
@@ -237,10 +271,10 @@ namespace QBX {
         void LoadBuiltinFonts();
         void UnloadBuiltinFonts();
         void InitializeHardwareLayers();
-        const ::Font &GetFont(int64_t fontHeight) const;
         Color GetTextColor(uint32_t attr, const ImageState &state) const;
-        struct BuiltinFont;
-        void CreateBuiltinFont(BuiltinFont &bf, int32_t charHeight, const unsigned char *data);
+        void CreateBuiltinFont(FontData &bf, int32_t charHeight, const unsigned char *data);
+        bool BuildFontFromTtf(FontData &bf, std::vector<uint8_t> data, int64_t size, const char *style);
+        bool StyleContains(const char *style, std::string_view option) const;
         void UpdatePalettedTexture(std::size_t index);
 
         std::vector<Image> m_images;
@@ -271,6 +305,7 @@ namespace QBX {
         std::string m_title;
 
         std::atomic<bool> m_active{false};
+        bool m_rendererInitialized = false;
         int64_t m_fontWidth = 8;
         int64_t m_fontHeight = 16;
         float m_drawCursorX = 0.0f;
@@ -286,16 +321,31 @@ namespace QBX {
         std::vector<std::string> m_droppedFiles;
         mutable std::mutex m_dropMutex;
 
-        struct BuiltinFont {
+      public:
+        struct FontData {
             ::Font font{};
+            Image atlas;
             std::unique_ptr<GlyphInfo[]> glyphStorage;
             std::unique_ptr<Rectangle[]> recStorage;
-            int32_t charHeight = 0;
+            std::vector<uint8_t> ttfData;
+            int32_t baseSize = 0;     // requested FONTHEIGHT
+            int32_t uFontHeight = 0;  // UFONTHEIGHT (ascender+descender+line gap)
+            int32_t lineSpacing = 0;  // ULINESPACING
+            int32_t fontWidth = 0;    // 0 for proportional, else monospace cell width
+            int32_t cellWidth = 0;    // max advance used for text mode grid
+            int32_t charHeight = 0;   // same as baseSize
+            int32_t ascent = 0;       // baseline offset from cell top (pixels)
+            int32_t glyphCount = 0;
             bool loaded = false;
+            bool monospace = false;
         };
 
-        BuiltinFont m_font8;
-        BuiltinFont m_font16;
+      private:
+        FontData m_font8;
+        FontData m_font14;
+        FontData m_font16;
+        std::unordered_map<int64_t, std::unique_ptr<FontData>> m_loadedFonts;
+        int64_t m_nextFontHandle = 256;
     };
 
 } // namespace QBX

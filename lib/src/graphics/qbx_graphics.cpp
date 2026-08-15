@@ -197,15 +197,24 @@ namespace QBX {
         GraphicsContext::Instance().SetDisplayOrder(layers);
     }
 
-    int64_t Graphics::LoadFont(const char *filename, int64_t size, const char *style) {
-        (void)filename;
-        (void)size;
-        (void)style;
-        return 0;
+    int64_t Graphics::LoadFont(const DString &source, int64_t size, const char *style) {
+        return GraphicsContext::Instance().LoadFont(source, size, style ? style : "");
     }
 
     void Graphics::FreeFont(int64_t handle) {
-        (void)handle;
+        GraphicsContext::Instance().FreeFont(handle);
+    }
+
+    int64_t Graphics::PrintWidth(const char *text, int64_t imageHandle) {
+        return GraphicsContext::Instance().PrintWidth(text, imageHandle);
+    }
+
+    int64_t Graphics::UPrintWidth(const char *text, int64_t fontHandle) {
+        return GraphicsContext::Instance().UPrintWidth(text, fontHandle);
+    }
+
+    int64_t Graphics::UCharPos(const char *text, int64_t fontHandle) {
+        return GraphicsContext::Instance().UCharPos(text, fontHandle);
     }
 
     float Graphics::PMap(float coord, int32_t mode) {

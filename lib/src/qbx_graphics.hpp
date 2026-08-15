@@ -67,13 +67,17 @@ namespace QBX {
         static void Width(int64_t cols, int64_t rows);
         static void Locate(int64_t row, int64_t col, int32_t visible = -1);
         static void SetColor(int32_t fg = -1, int32_t bg = -1, int32_t border = -1);
-        static void Font(int64_t fontHeight);
+        static int64_t Font();
+        static void Font(int64_t fontHandle);
         static void PrintString(const char *text, bool newline = false);
-        static void PrintStringAt(int64_t col, int64_t row, const char *text);
+        static void PrintStringAt(int64_t col, int64_t row, const char *text, int64_t imageHandle = -1);
+        static void UPrintStringAt(int64_t col, int64_t row, const char *text, int64_t fontHandle = -1, int64_t imageHandle = -1);
         static int64_t CursorCol();
         static int64_t CursorRow();
-        static int64_t FontWidth();
-        static int64_t FontHeight();
+        static int64_t FontWidth(int64_t fontHandle = -1);
+        static int64_t FontHeight(int64_t fontHandle = -1);
+        static int64_t UFontHeight(int64_t fontHandle = -1);
+        static int64_t ULineSpacing(int64_t fontHandle = -1);
         static bool IsTextMode(int64_t handle = -1);
 
         static void ShowWindow();
@@ -106,8 +110,11 @@ namespace QBX {
         static void FinishDrop();
 
         static int64_t LoadImage(const char *filename, int32_t mode = 32);
-        static int64_t LoadFont(const char *filename, int64_t size, const char *style = "");
+        static int64_t LoadFont(const DString &source, int64_t size, const char *style = "");
         static void FreeFont(int64_t handle);
+        static int64_t PrintWidth(const char *text, int64_t imageHandle = -1);
+        static int64_t UPrintWidth(const char *text, int64_t fontHandle = -1);
+        static int64_t UCharPos(const char *text, int64_t fontHandle = -1);
         static void PutImage(int64_t sourceHandle, int64_t destHandle,
                              float dx1, float dy1, float dx2, float dy2,
                              float sx1, float sy1, float sx2, float sy2,

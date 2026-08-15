@@ -1,16 +1,21 @@
 #include "qbx_graphics_context.hpp"
 #include "qbx_console.hpp"
 #include "qbx_error.hpp"
+#include "qbx_filesystem.hpp"
 #include "qbx_gl.hpp"
 #include "qbx_graphics_internal.hpp"
 #include "qbx_mainloop.hpp"
 #include "window/qbx_window.hpp"
 #include "graphics/qbx_renderer.hpp"
 
+#define STB_TRUETYPE_IMPLEMENTATION
+#include "graphics/stb/stb_truetype.h"
+
 #include "fonts/vga8x16.hh"
 #include "fonts/vga8x8.hh"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -165,12 +170,158 @@ namespace QBX {
 
     } // namespace
 
+    static void DrawTextCodepointCpu(Image &dst, const GraphicsContext::FontData &fd, int32_t codepoint, int32_t x, int32_t y, Color color, bool blend) {
+        int32_t index = codepoint;
+        if (index < 0 || index >= fd.glyphCount) {
+            index = '?';
+        }
+        if (index < 0 || index >= fd.glyphCount) {
+            return;
+        }
+
+        const GlyphInfo &g = fd.font.glyphs[index];
+        const Rectangle &r = fd.font.recs[index];
+        const int32_t srcX0 = static_cast<int32_t>(r.x);
+        const int32_t srcY0 = static_cast<int32_t>(r.y);
+        const int32_t gw = static_cast<int32_t>(r.width);
+        const int32_t gh = static_cast<int32_t>(r.height);
+        const int32_t dstX = x + g.offsetX;
+        const int32_t dstY = y + g.offsetY;
+
+        if (gw <= 0 || gh <= 0 || fd.atlas.data == nullptr || fd.atlas.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
+            return;
+        }
+
+        const uint8_t *src = static_cast<const uint8_t *>(fd.atlas.data);
+        const int32_t atlasW = fd.atlas.width;
+        const int32_t atlasH = fd.atlas.height;
+
+        for (int32_t gy = 0; gy < gh; ++gy) {
+            const int32_t sy = srcY0 + gy;
+            if (sy < 0 || sy >= atlasH) {
+                continue;
+            }
+            for (int32_t gx = 0; gx < gw; ++gx) {
+                const int32_t sx = srcX0 + gx;
+                if (sx < 0 || sx >= atlasW) {
+                    continue;
+                }
+                const uint8_t *p = src + (static_cast<std::size_t>(sy) * atlasW + sx) * 4;
+                const uint8_t a = p[3];
+                if (a == 0) {
+                    continue;
+                }
+                Color srcColor;
+                if (a == 255) {
+                    srcColor = color;
+                } else {
+                    srcColor = Color{
+                        static_cast<uint8_t>((static_cast<uint32_t>(color.r) * a) / 255u),
+                        static_cast<uint8_t>((static_cast<uint32_t>(color.g) * a) / 255u),
+                        static_cast<uint8_t>((static_cast<uint32_t>(color.b) * a) / 255u),
+                        static_cast<uint8_t>((static_cast<uint32_t>(color.a) * a) / 255u),
+                    };
+                }
+                DrawPixel(dst, dstX + gx, dstY + gy, srcColor, blend);
+            }
+        }
+    }
+
+    static void DrawTextStringCpu(Image &dst, const GraphicsContext::FontData &fd, const char *text, int32_t x, int32_t y, Color color, bool blend, int32_t lineAdvance) {
+        if (!text) {
+            return;
+        }
+
+        int32_t cursorX = x;
+        int32_t cursorY = y;
+        int32_t prev = -1;
+
+        stbtt_fontinfo info{};
+        bool infoValid = false;
+        float scale = 0.0f;
+        if (!fd.monospace && !fd.ttfData.empty()) {
+            infoValid = stbtt_InitFont(&info, fd.ttfData.data(), 0) != 0;
+            if (infoValid) {
+                scale = stbtt_ScaleForMappingEmToPixels(&info, static_cast<float>(fd.baseSize));
+            }
+        }
+
+        for (const char *p = text; *p != '\0'; ++p) {
+            const unsigned char ch = static_cast<unsigned char>(*p);
+            if (ch == '\n') {
+                cursorX = x;
+                cursorY += lineAdvance;
+                prev = -1;
+                continue;
+            }
+            if (ch == '\r') {
+                continue;
+            }
+
+            int32_t index = (ch < fd.glyphCount) ? static_cast<int32_t>(ch) : '?';
+            if (index < 0 || index >= fd.glyphCount) {
+                index = '?';
+            }
+            if (index >= 0 && index < fd.glyphCount) {
+                const GlyphInfo &g = fd.font.glyphs[index];
+                float advance = g.advanceX;
+                if (prev >= 0 && infoValid) {
+                    const int kern = stbtt_GetCodepointKernAdvance(&info, prev, ch);
+                    advance += kern * scale;
+                }
+                const int32_t drawX = cursorX + g.offsetX;
+                const int32_t drawY = cursorY + fd.ascent;
+                DrawTextCodepointCpu(dst, fd, index, drawX, drawY, color, blend);
+                cursorX += static_cast<int32_t>(std::lround(advance));
+            }
+            prev = static_cast<int32_t>(ch);
+        }
+    }
+
+    static int64_t MeasureText(const GraphicsContext::FontData &fd, const char *text) {
+        if (!text) {
+            return 0;
+        }
+
+        float total = 0.0f;
+        int32_t prev = -1;
+        stbtt_fontinfo info{};
+        bool infoValid = false;
+        float scale = 0.0f;
+        if (!fd.monospace && !fd.ttfData.empty()) {
+            infoValid = stbtt_InitFont(&info, fd.ttfData.data(), 0) != 0;
+            if (infoValid) {
+                scale = stbtt_ScaleForMappingEmToPixels(&info, static_cast<float>(fd.baseSize));
+            }
+        }
+
+        for (const char *p = text; *p != '\0'; ++p) {
+            const unsigned char ch = static_cast<unsigned char>(*p);
+            int32_t index = (ch < fd.glyphCount) ? static_cast<int32_t>(ch) : '?';
+            if (index < 0 || index >= fd.glyphCount) {
+                index = '?';
+            }
+            if (index >= 0 && index < fd.glyphCount) {
+                const GlyphInfo &g = fd.font.glyphs[index];
+                float advance = g.advanceX;
+                if (prev >= 0 && infoValid) {
+                    const int kern = stbtt_GetCodepointKernAdvance(&info, prev, ch);
+                    advance += kern * scale;
+                }
+                total += static_cast<float>(std::lround(advance));
+            }
+            prev = static_cast<int32_t>(ch);
+        }
+
+        return static_cast<int64_t>(std::lround(total));
+    }
+
     GraphicsContext &GraphicsContext::Instance() {
         static GraphicsContext s_instance;
         return s_instance;
     }
 
-    void GraphicsContext::CreateBuiltinFont(BuiltinFont &bf, int32_t charHeight, const unsigned char *data) {
+    void GraphicsContext::CreateBuiltinFont(FontData &bf, int32_t charHeight, const unsigned char *data) {
         constexpr int32_t gridCols = 16;
         constexpr int32_t gridRows = 16;
         constexpr int32_t charWidth = 8;
@@ -199,12 +350,16 @@ namespace QBX {
         font.baseSize = charHeight;
         font.glyphCount = 256;
         font.glyphPadding = 0;
-        font.texture.id = Renderer::LoadTextureFromImage(ToRaylibImage(atlas));
+        if (m_rendererInitialized) {
+            font.texture.id = Renderer::LoadTextureFromImage(ToRaylibImage(atlas));
+        } else {
+            font.texture.id = 0;
+        }
         font.texture.width = atlas.width;
         font.texture.height = atlas.height;
         font.texture.mipmaps = 1;
         font.texture.format = atlas.format;
-        FreeImageData(atlas);
+        bf.atlas = atlas;
 
         font.glyphs = bf.glyphStorage.get();
         font.recs = bf.recStorage.get();
@@ -215,24 +370,44 @@ namespace QBX {
             font.glyphs[ch].value = ch;
             font.glyphs[ch].offsetX = 0;
             font.glyphs[ch].offsetY = 0;
-            font.glyphs[ch].advanceX = charWidth;
+            font.glyphs[ch].advanceX = static_cast<float>(charWidth);
             font.recs[ch].x = static_cast<float>(gridCol * charWidth);
             font.recs[ch].y = static_cast<float>(gridRow * charHeight);
             font.recs[ch].width = static_cast<float>(charWidth);
             font.recs[ch].height = static_cast<float>(charHeight);
         }
+
+        bf.baseSize = charHeight;
+        bf.uFontHeight = charHeight;
+        bf.lineSpacing = charHeight;
+        bf.fontWidth = charWidth;
+        bf.cellWidth = charWidth;
+        bf.charHeight = charHeight;
+        bf.ascent = 0;
+        bf.glyphCount = 256;
+        bf.monospace = true;
+        bf.loaded = true;
     }
 
     void GraphicsContext::LoadBuiltinFonts() {
         if (!m_font8.loaded) {
             CreateBuiltinFont(m_font8, 8, vga8x8);
-            m_font8.charHeight = 8;
-            m_font8.loaded = true;
+        }
+        if (!m_font14.loaded) {
+            // Derive an 8x14 built-in font from the 8x16 data by simple
+            // nearest-neighbor row sampling. This avoids adding another
+            // embedded font table while keeping _FONT 14 functional.
+            std::vector<unsigned char> data14(256 * 14);
+            for (int32_t ch = 0; ch < 256; ++ch) {
+                for (int32_t row = 0; row < 14; ++row) {
+                    const int32_t srcRow = (row * 16) / 14;
+                    data14[static_cast<std::size_t>(ch * 14 + row)] = vga8x16[static_cast<std::size_t>(ch * 16 + srcRow)];
+                }
+            }
+            CreateBuiltinFont(m_font14, 14, data14.data());
         }
         if (!m_font16.loaded) {
             CreateBuiltinFont(m_font16, 16, vga8x16);
-            m_font16.charHeight = 16;
-            m_font16.loaded = true;
         }
     }
 
@@ -250,32 +425,74 @@ namespace QBX {
         m_imageStates[hw1Index].mode = 33;
     }
 
+    static void FreeFontData(GraphicsContext::FontData &bf) {
+        if (bf.font.texture.id != 0) {
+            const uint32_t texId = bf.font.texture.id;
+            MainLoop::RunOnMainThread([texId]() { Renderer::UnloadTexture(texId); });
+        }
+        bf.font = ::Font{};
+        bf.glyphStorage.reset();
+        bf.recStorage.reset();
+        FreeImageData(bf.atlas);
+        bf.ttfData.clear();
+        bf.baseSize = 0;
+        bf.uFontHeight = 0;
+        bf.lineSpacing = 0;
+        bf.fontWidth = 0;
+        bf.cellWidth = 0;
+        bf.charHeight = 0;
+        bf.ascent = 0;
+        bf.glyphCount = 0;
+        bf.monospace = false;
+        bf.loaded = false;
+    }
+
     void GraphicsContext::UnloadBuiltinFonts() {
         if (m_font8.loaded) {
-            if (m_font8.font.texture.id != 0) {
-                Renderer::UnloadTexture(m_font8.font.texture.id);
-            }
-            m_font8.font = ::Font{};
-            m_font8.glyphStorage.reset();
-            m_font8.recStorage.reset();
-            m_font8.loaded = false;
+            FreeFontData(m_font8);
+        }
+        if (m_font14.loaded) {
+            FreeFontData(m_font14);
         }
         if (m_font16.loaded) {
-            if (m_font16.font.texture.id != 0) {
-                Renderer::UnloadTexture(m_font16.font.texture.id);
-            }
-            m_font16.font = ::Font{};
-            m_font16.glyphStorage.reset();
-            m_font16.recStorage.reset();
-            m_font16.loaded = false;
+            FreeFontData(m_font16);
+        }
+        for (auto &pair : m_loadedFonts) {
+            FreeFontData(*pair.second);
+        }
+        m_loadedFonts.clear();
+        m_nextFontHandle = 256;
+    }
+
+    const GraphicsContext::FontData *GraphicsContext::GetFontData(int64_t fontHandle) {
+        EnsureBuiltinFontsLoaded();
+        if (fontHandle == 8) {
+            return m_font8.loaded ? &m_font8 : nullptr;
+        }
+        if (fontHandle == 14) {
+            return m_font14.loaded ? &m_font14 : nullptr;
+        }
+        if (fontHandle == 16) {
+            return m_font16.loaded ? &m_font16 : nullptr;
+        }
+        auto it = m_loadedFonts.find(fontHandle);
+        return it != m_loadedFonts.end() ? it->second.get() : nullptr;
+    }
+
+    void GraphicsContext::EnsureBuiltinFontsLoaded() {
+        if (!m_font8.loaded) {
+            LoadBuiltinFonts();
         }
     }
 
-    const ::Font &GraphicsContext::GetFont(int64_t fontHeight) const {
-        if (fontHeight <= 8) {
-            return m_font8.font;
+    void GraphicsContext::EnsureFontTexture(FontData &fd) {
+        if (fd.font.texture.id == 0 && m_rendererInitialized && fd.atlas.data != nullptr) {
+            fd.font.texture.id = Renderer::LoadTextureFromImage(ToRaylibImage(fd.atlas));
+            fd.font.texture.width = fd.atlas.width;
+            fd.font.texture.height = fd.atlas.height;
+            fd.font.texture.mipmaps = 1;
+            fd.font.texture.format = fd.atlas.format;
         }
-        return m_font16.font;
     }
 
     Color GraphicsContext::GetTextColor(uint32_t attr, const ImageState &state) const {
@@ -304,6 +521,7 @@ namespace QBX {
                 return;
             }
             Renderer::Init(640, 480);
+            m_rendererInitialized = true;
 
             LoadBuiltinFonts();
 
@@ -373,6 +591,7 @@ namespace QBX {
             m_hardwareLayerHandle = 0;
             m_hardware1LayerHandle = 0;
             Renderer::Shutdown();
+            m_rendererInitialized = false;
             Window::Shutdown();
             m_active.store(false);
         } else {
@@ -1088,7 +1307,13 @@ namespace QBX {
                 return;
             }
             const ImageState &state = m_imageStates[index];
-            const ::Font &font = GetFont(state.fontHeight);
+            const FontData *fd = GetFontData(state.fontHandle);
+            if (fd == nullptr || !fd->loaded) {
+                fd = &m_font16;
+            }
+            FontData *mutableFd = const_cast<FontData *>(fd);
+            EnsureFontTexture(*mutableFd);
+            const ::Font &font = mutableFd->font;
             const int32_t cellW = static_cast<int32_t>(state.fontWidth);
             const int32_t cellH = static_cast<int32_t>(state.fontHeight);
 
@@ -1108,14 +1333,14 @@ namespace QBX {
                     const int32_t x = static_cast<int32_t>(col * cellW);
                     const int32_t y = static_cast<int32_t>(row * cellH);
 
-                    const Color cellBg = GetTextColor(effectiveBg(cell.fg, cell.bg), state);
+                    const Color cellBg = GetTextColor(effectiveBg(cell.fg(), cell.bg()), state);
                     if (cellBg.r != defaultBg.r || cellBg.g != defaultBg.g || cellBg.b != defaultBg.b || cellBg.a != defaultBg.a) {
                         Renderer::DrawRectangle(x, y, cellW, cellH, BgraColorToValue(cellBg));
                     }
 
-                    if (cell.ch != ' ' && cell.ch != 0) {
-                        Renderer::DrawTextCodepoint(font, static_cast<int32_t>(cell.ch), static_cast<float>(x), static_cast<float>(y),
-                                                    static_cast<float>(state.fontHeight), BgraColorToValue(GetTextColor(effectiveFg(cell.fg), state)));
+                    if (cell.ch() != ' ' && cell.ch() != 0) {
+                        Renderer::DrawTextCodepoint(font, static_cast<int32_t>(cell.ch()), static_cast<float>(x), static_cast<float>(y + fd->ascent),
+                                                    static_cast<float>(cellH), BgraColorToValue(GetTextColor(effectiveFg(cell.fg()), state)));
                     }
                 }
             }
@@ -1706,37 +1931,35 @@ namespace QBX {
         }
     }
 
-    void GraphicsContext::Font(int64_t fontHeight) {
+    int64_t GraphicsContext::Font() const {
+        const ImageState &state = GetImageState(m_writeHandle);
+        return state.fontHandle;
+    }
+
+    void GraphicsContext::Font(int64_t fontHandle) {
         if (Error::IsPending()) {
             return;
         }
 
         if (!MainLoop::IsMainThread()) {
-            MainLoop::RunOnMainThread([=, this]() { Font(fontHeight); });
+            MainLoop::RunOnMainThread([=, this]() { Font(fontHandle); });
             return;
         }
 
-        const int64_t newHeight = (fontHeight <= 8) ? 8 : 16;
-        if (newHeight == m_fontHeight) {
+        const FontData *fd = GetFontData(fontHandle);
+        if (fd == nullptr || !fd->loaded) {
+            Error::Raise(Error::Code::InvalidHandle);
             return;
         }
-        m_fontHeight = newHeight;
-        m_fontWidth = 8;
 
-        {
-            std::lock_guard<std::mutex> lock(m_textMutex);
-            for (ImageState &state : m_imageStates) {
-                if (state.mode == 0) {
-                    state.fontWidth = m_fontWidth;
-                    state.fontHeight = m_fontHeight;
-                    state.textDirty = true;
-                }
-            }
-        }
+        ImageState &state = GetImageState(m_writeHandle);
+        state.fontHandle = fontHandle;
+        state.fontWidth = fd->cellWidth;
+        state.fontHeight = fd->charHeight;
+        state.textDirty = true;
 
-        const ImageState &state = GetImageState(m_writeHandle);
         if (state.mode == 0) {
-            Window::SetSize(static_cast<int>(state.textCols * m_fontWidth), static_cast<int>(state.textRows * m_fontHeight));
+            Window::SetSize(static_cast<int>(state.textCols * state.fontWidth), static_cast<int>(state.textRows * state.fontHeight));
         }
     }
 
@@ -1795,41 +2018,124 @@ namespace QBX {
         state.textDirty = true;
     }
 
-    void GraphicsContext::PrintStringAt(int64_t col, int64_t row, const char *text) {
+    void GraphicsContext::PrintStringAt(int64_t col, int64_t row, const char *text, int64_t imageHandle) {
         if (!text || Error::IsPending()) {
             return;
         }
 
-        ImageState &state = GetImageState(m_writeHandle);
-        if (state.mode != 0) {
+        if (!MainLoop::IsMainThread()) {
+            MainLoop::RunOnMainThread([=, this]() { PrintStringAt(col, row, text, imageHandle); });
             return;
         }
 
-        std::lock_guard<std::mutex> lock(m_textMutex);
-        int64_t currentRow = row;
-        int64_t currentCol = col;
-
-        for (const char *p = text; *p != '\0'; ++p) {
-            const unsigned char ch = static_cast<unsigned char>(*p);
-            if (ch == '\n') {
-                currentRow++;
-                currentCol = col;
-                continue;
-            }
-            if (ch == '\r') {
-                continue;
-            }
-            if (currentRow < 1 || currentRow > state.textRows || currentCol < 1 || currentCol > state.textCols) {
-                currentCol++;
-                continue;
-            }
-
-            const int64_t index = (currentRow - 1) * state.textCols + (currentCol - 1);
-            state.textBuffer[static_cast<std::size_t>(index)] = TextCell{ch, state.textFg, state.textBg};
-            currentCol++;
+        const int64_t target = (imageHandle < 0) ? m_writeHandle : imageHandle;
+        if (!IsImageHandleValid(target)) {
+            Error::Raise(Error::Code::InvalidHandle);
+            return;
         }
 
-        state.textDirty = true;
+        ImageState &state = GetImageState(target);
+        if (state.mode == 0) {
+            std::lock_guard<std::mutex> lock(m_textMutex);
+            int64_t currentRow = row;
+            int64_t currentCol = col;
+
+            for (const char *p = text; *p != '\0'; ++p) {
+                const unsigned char ch = static_cast<unsigned char>(*p);
+                if (ch == '\n') {
+                    currentRow++;
+                    currentCol = col;
+                    continue;
+                }
+                if (ch == '\r') {
+                    continue;
+                }
+                if (currentRow < 1 || currentRow > state.textRows || currentCol < 1 || currentCol > state.textCols) {
+                    currentCol++;
+                    continue;
+                }
+
+                const int64_t index = (currentRow - 1) * state.textCols + (currentCol - 1);
+                state.textBuffer[static_cast<std::size_t>(index)] = TextCell{ch, state.textFg, state.textBg};
+                currentCol++;
+            }
+
+            state.textDirty = true;
+            return;
+        }
+
+        Image &img = GetImage(target);
+        if (img.data == nullptr) {
+            return;
+        }
+
+        const FontData *fd = GetFontData(state.fontHandle);
+        if (fd == nullptr || !fd->loaded) {
+            fd = &m_font16;
+        }
+        const Color textColor = GetQbcColor(state.foregroundColor);
+        DrawTextStringCpu(img, *fd, text, static_cast<int32_t>(col), static_cast<int32_t>(row), textColor, true, fd->charHeight);
+    }
+
+    void GraphicsContext::UPrintStringAt(int64_t col, int64_t row, const char *text, int64_t fontHandle, int64_t imageHandle) {
+        if (!text || Error::IsPending()) {
+            return;
+        }
+
+        if (!MainLoop::IsMainThread()) {
+            MainLoop::RunOnMainThread([=, this]() { UPrintStringAt(col, row, text, fontHandle, imageHandle); });
+            return;
+        }
+
+        const int64_t target = (imageHandle < 0) ? m_writeHandle : imageHandle;
+        if (!IsImageHandleValid(target)) {
+            Error::Raise(Error::Code::InvalidHandle);
+            return;
+        }
+
+        ImageState &state = GetImageState(target);
+        int64_t activeFont = (fontHandle < 0) ? state.fontHandle : fontHandle;
+        const FontData *fd = GetFontData(activeFont);
+        if (fd == nullptr || !fd->loaded) {
+            fd = &m_font16;
+        }
+
+        if (state.mode == 0) {
+            std::lock_guard<std::mutex> lock(m_textMutex);
+            int64_t currentRow = row;
+            int64_t currentCol = col;
+
+            for (const char *p = text; *p != '\0'; ++p) {
+                const unsigned char ch = static_cast<unsigned char>(*p);
+                if (ch == '\n') {
+                    currentRow++;
+                    currentCol = col;
+                    continue;
+                }
+                if (ch == '\r') {
+                    continue;
+                }
+                if (currentRow < 1 || currentRow > state.textRows || currentCol < 1 || currentCol > state.textCols) {
+                    currentCol++;
+                    continue;
+                }
+
+                const int64_t index = (currentRow - 1) * state.textCols + (currentCol - 1);
+                state.textBuffer[static_cast<std::size_t>(index)] = TextCell{ch, state.textFg, state.textBg};
+                currentCol++;
+            }
+
+            state.textDirty = true;
+            return;
+        }
+
+        Image &img = GetImage(target);
+        if (img.data == nullptr) {
+            return;
+        }
+
+        const Color textColor = GetQbcColor(state.foregroundColor);
+        DrawTextStringCpu(img, *fd, text, static_cast<int32_t>(col), static_cast<int32_t>(row), textColor, true, fd->uFontHeight);
     }
 
     void GraphicsContext::Cls(uint32_t color, int32_t method) {
@@ -1888,14 +2194,58 @@ namespace QBX {
         return state.cursorRow;
     }
 
-    int64_t GraphicsContext::FontWidth() const {
-        const ImageState &state = GetImageState(m_writeHandle);
-        return state.fontWidth;
+    int64_t GraphicsContext::FontWidth(int64_t fontHandle) {
+        int64_t handle = (fontHandle < 0) ? GetImageState(m_writeHandle).fontHandle : fontHandle;
+        const FontData *fd = GetFontData(handle);
+        return (fd != nullptr) ? fd->fontWidth : 0;
     }
 
-    int64_t GraphicsContext::FontHeight() const {
-        const ImageState &state = GetImageState(m_writeHandle);
-        return state.fontHeight;
+    int64_t GraphicsContext::FontHeight(int64_t fontHandle) {
+        int64_t handle = (fontHandle < 0) ? GetImageState(m_writeHandle).fontHandle : fontHandle;
+        const FontData *fd = GetFontData(handle);
+        return (fd != nullptr) ? fd->charHeight : 0;
+    }
+
+    int64_t GraphicsContext::UFontHeight(int64_t fontHandle) {
+        int64_t handle = (fontHandle < 0) ? GetImageState(m_writeHandle).fontHandle : fontHandle;
+        const FontData *fd = GetFontData(handle);
+        return (fd != nullptr) ? fd->uFontHeight : 0;
+    }
+
+    int64_t GraphicsContext::ULineSpacing(int64_t fontHandle) {
+        int64_t handle = (fontHandle < 0) ? GetImageState(m_writeHandle).fontHandle : fontHandle;
+        const FontData *fd = GetFontData(handle);
+        return (fd != nullptr) ? fd->lineSpacing : 0;
+    }
+
+    int64_t GraphicsContext::PrintWidth(const char *text, int64_t imageHandle) {
+        if (!text) {
+            return 0;
+        }
+        int64_t handle = (imageHandle < 0) ? m_writeHandle : imageHandle;
+        const ImageState &state = GetImageState(handle);
+        const FontData *fd = GetFontData(state.fontHandle);
+        if (fd == nullptr || !fd->loaded) {
+            fd = &m_font16;
+        }
+        return MeasureText(*fd, text);
+    }
+
+    int64_t GraphicsContext::UPrintWidth(const char *text, int64_t fontHandle) {
+        if (!text) {
+            return 0;
+        }
+        int64_t handle = (fontHandle < 0) ? GetImageState(m_writeHandle).fontHandle : fontHandle;
+        const FontData *fd = GetFontData(handle);
+        if (fd == nullptr || !fd->loaded) {
+            fd = &m_font16;
+        }
+        return MeasureText(*fd, text);
+    }
+
+    int64_t GraphicsContext::UCharPos(const char *text, int64_t fontHandle) {
+        (void)fontHandle;
+        return text ? static_cast<int64_t>(std::strlen(text)) : 0;
     }
 
     void GraphicsContext::FreeImage(int64_t handle) {
@@ -2195,6 +2545,310 @@ namespace QBX {
         dst.blinkEnabled = src.blinkEnabled;
         UpdateTextColors(dst);
         dst.textDirty = true;
+    }
+
+    bool GraphicsContext::StyleContains(const char *style, std::string_view option) const {
+        if (style == nullptr || option.empty()) {
+            return false;
+        }
+
+        const auto toLower = [](char c) { return static_cast<char>(std::tolower(static_cast<unsigned char>(c))); };
+        std::string s(style);
+        std::string opt(option);
+        std::transform(s.begin(), s.end(), s.begin(), toLower);
+        std::transform(opt.begin(), opt.end(), opt.begin(), toLower);
+
+        std::size_t pos = 0;
+        while (pos < s.size()) {
+            pos = s.find_first_not_of(", \t", pos);
+            if (pos == std::string::npos) {
+                break;
+            }
+            std::size_t end = s.find_first_of(", \t", pos);
+            if (end == std::string::npos) {
+                end = s.size();
+            }
+            if (s.compare(pos, end - pos, opt) == 0) {
+                return true;
+            }
+            pos = end;
+        }
+        return false;
+    }
+
+    bool GraphicsContext::BuildFontFromTtf(FontData &bf, std::vector<uint8_t> data, int64_t size, const char *style) {
+        if (data.empty() || size <= 0) {
+            return false;
+        }
+
+        bf.ttfData = std::move(data);
+
+        stbtt_fontinfo info;
+        if (!stbtt_InitFont(&info, bf.ttfData.data(), 0)) {
+            return false;
+        }
+
+        const float fontSize = static_cast<float>(size);
+        const float scale = stbtt_ScaleForMappingEmToPixels(&info, fontSize);
+
+        int ascent = 0;
+        int descent = 0;
+        int lineGap = 0;
+        stbtt_GetFontVMetrics(&info, &ascent, &descent, &lineGap);
+
+        constexpr int32_t firstCodepoint = 32;
+        constexpr int32_t numChars = 95;
+        constexpr int32_t atlasW = 512;
+        constexpr int32_t atlasH = 512;
+
+        std::vector<uint8_t> bitmap(static_cast<std::size_t>(atlasW) * atlasH, 0);
+        std::vector<stbtt_packedchar> packed(static_cast<std::size_t>(numChars));
+
+        stbtt_pack_context pc;
+        if (!stbtt_PackBegin(&pc, bitmap.data(), atlasW, atlasH, 0, 1, nullptr)) {
+            return false;
+        }
+        stbtt_PackSetOversampling(&pc, 1, 1);
+
+        stbtt_pack_range range;
+        range.font_size = -fontSize;
+        range.first_unicode_codepoint_in_range = firstCodepoint;
+        range.array_of_unicode_codepoints = nullptr;
+        range.num_chars = numChars;
+        range.chardata_for_range = packed.data();
+
+        if (!stbtt_PackFontRanges(&pc, bf.ttfData.data(), 0, &range, 1)) {
+            stbtt_PackEnd(&pc);
+            return false;
+        }
+        stbtt_PackEnd(&pc);
+
+        Image atlas = CreateImage(atlasW, atlasH, ColorTransparent);
+        for (int32_t y = 0; y < atlasH; ++y) {
+            for (int32_t x = 0; x < atlasW; ++x) {
+                const uint8_t a = bitmap[static_cast<std::size_t>(y) * atlasW + x];
+                if (a != 0) {
+                    DrawPixel(atlas, x, y, Color{0xFF, 0xFF, 0xFF, a}, false);
+                }
+            }
+        }
+
+        bf.atlas = atlas;
+        if (m_rendererInitialized) {
+            bf.font.texture.id = Renderer::LoadTextureFromImage(ToRaylibImage(atlas));
+        } else {
+            bf.font.texture.id = 0;
+        }
+        bf.font.texture.width = atlas.width;
+        bf.font.texture.height = atlas.height;
+        bf.font.texture.mipmaps = 1;
+        bf.font.texture.format = atlas.format;
+
+        const int32_t ascentPix = static_cast<int32_t>(std::lround(ascent * scale));
+        const int32_t uHeight = static_cast<int32_t>(std::lround((ascent - descent + lineGap) * scale));
+
+        bf.baseSize = static_cast<int32_t>(size);
+        bf.charHeight = static_cast<int32_t>(size);
+        bf.uFontHeight = uHeight;
+        bf.lineSpacing = uHeight;
+        bf.ascent = ascentPix;
+        bf.glyphCount = 256;
+        bf.glyphStorage = std::make_unique<GlyphInfo[]>(256);
+        bf.recStorage = std::make_unique<Rectangle[]>(256);
+        bf.font.glyphs = bf.glyphStorage.get();
+        bf.font.recs = bf.recStorage.get();
+        bf.font.baseSize = static_cast<int32_t>(size);
+        bf.font.glyphCount = 256;
+        bf.font.glyphPadding = 0;
+
+        float minAdvance = std::numeric_limits<float>::max();
+        float maxAdvance = 0.0f;
+        float maxAdvanceAlnum = 0.0f;
+        for (int32_t i = 0; i < numChars; ++i) {
+            const float xadv = packed[static_cast<std::size_t>(i)].xadvance;
+            minAdvance = std::min(minAdvance, xadv);
+            maxAdvance = std::max(maxAdvance, xadv);
+            const int32_t cp = firstCodepoint + i;
+            const bool alnum = (cp >= '0' && cp <= '9') || (cp >= 'A' && cp <= 'Z') || (cp >= 'a' && cp <= 'z');
+            if (alnum) {
+                maxAdvanceAlnum = std::max(maxAdvanceAlnum, xadv);
+            }
+        }
+        if (maxAdvanceAlnum <= 0.0f) {
+            maxAdvanceAlnum = maxAdvance;
+        }
+
+        const int32_t maxAdvanceI = static_cast<int32_t>(std::lround(maxAdvance));
+        const int32_t minAdvanceI = static_cast<int32_t>(std::lround(minAdvance));
+        const int32_t cellWidth = static_cast<int32_t>(std::lround(maxAdvanceAlnum));
+
+        const bool forceMonospace = StyleContains(style, "monospace");
+        const bool autoMono = StyleContains(style, "automono");
+        const bool isMonospace = forceMonospace || (autoMono && std::abs(maxAdvanceI - minAdvanceI) <= 1);
+
+        if (isMonospace) {
+            bf.cellWidth = cellWidth;
+            bf.fontWidth = cellWidth;
+        } else {
+            bf.cellWidth = maxAdvanceI;
+            bf.fontWidth = 0;
+        }
+        bf.monospace = isMonospace;
+
+        for (int32_t ch = 0; ch < 256; ++ch) {
+            GlyphInfo &g = bf.font.glyphs[ch];
+            Rectangle &r = bf.font.recs[ch];
+            g.value = ch;
+
+            if (ch >= firstCodepoint && ch < firstCodepoint + numChars) {
+                const stbtt_packedchar &p = packed[static_cast<std::size_t>(ch - firstCodepoint)];
+                const int32_t gw = static_cast<int32_t>(p.x1) - static_cast<int32_t>(p.x0);
+                const int32_t gh = static_cast<int32_t>(p.y1) - static_cast<int32_t>(p.y0);
+                r.x = static_cast<float>(p.x0);
+                r.y = static_cast<float>(p.y0);
+                r.width = static_cast<float>(gw);
+                r.height = static_cast<float>(gh);
+                g.offsetX = static_cast<int32_t>(std::lround(p.xoff));
+                g.offsetY = static_cast<int32_t>(std::lround(p.yoff));
+
+                if (isMonospace) {
+                    g.offsetX = static_cast<int32_t>(std::lround((cellWidth - gw) / 2.0f));
+                    g.advanceX = static_cast<float>(cellWidth);
+                } else {
+                    g.advanceX = p.xadvance;
+                }
+            } else {
+                r.x = 0.0f;
+                r.y = 0.0f;
+                r.width = 0.0f;
+                r.height = 0.0f;
+                g.offsetX = 0;
+                g.offsetY = 0;
+                g.advanceX = isMonospace ? static_cast<float>(cellWidth) : 0.0f;
+            }
+        }
+
+        bf.loaded = true;
+        return true;
+    }
+
+    int64_t GraphicsContext::LoadFont(const DString &source, int64_t size, const char *style) {
+        if (Error::IsPending()) {
+            return 0;
+        }
+
+        std::string styleString(style ? style : "");
+        const auto run = [&, this]() -> int64_t {
+            if (Error::IsPending()) {
+                return 0;
+            }
+
+            const bool fromMemory = StyleContains(styleString.c_str(), "memory");
+            std::vector<uint8_t> data;
+            if (fromMemory) {
+                data.assign(reinterpret_cast<const uint8_t *>(source.Data()),
+                            reinterpret_cast<const uint8_t *>(source.Data()) + source.Length());
+            } else {
+                const std::string_view path(source.Data(), static_cast<std::size_t>(source.Length()));
+                const DString contents = FileSystem::ReadFile(path);
+                if (contents.Length() > 0) {
+                    data.assign(reinterpret_cast<const uint8_t *>(contents.Data()),
+                                reinterpret_cast<const uint8_t *>(contents.Data()) + contents.Length());
+                }
+            }
+
+            if (data.empty()) {
+                return 0;
+            }
+            if (size <= 0) {
+                size = 16;
+            }
+
+            const int64_t handle = m_nextFontHandle++;
+            auto &entry = m_loadedFonts[handle];
+            entry = std::make_unique<FontData>();
+            if (!BuildFontFromTtf(*entry, std::move(data), size, styleString.c_str())) {
+                m_loadedFonts.erase(handle);
+                return 0;
+            }
+            return handle;
+        };
+
+        if (!MainLoop::IsMainThread()) {
+            return MainLoop::RunOnMainThread(run);
+        }
+        return run();
+    }
+
+    void GraphicsContext::FreeFont(int64_t handle) {
+        if (handle == 8 || handle == 14 || handle == 16) {
+            return;
+        }
+        auto it = m_loadedFonts.find(handle);
+        if (it == m_loadedFonts.end()) {
+            return;
+        }
+        FreeFontData(*it->second);
+        m_loadedFonts.erase(it);
+    }
+
+    Image GraphicsContext::RenderTextSurface(int64_t handle, int32_t &outW, int32_t &outH) {
+        outW = 0;
+        outH = 0;
+        std::lock_guard<std::mutex> lock(m_textMutex);
+        const ImageState &state = GetImageState(handle);
+        const FontData *fd = GetFontData(state.fontHandle);
+        if (fd == nullptr || !fd->loaded) {
+            fd = &m_font16;
+        }
+
+        int32_t cellW = static_cast<int32_t>(state.fontWidth);
+        int32_t cellH = static_cast<int32_t>(state.fontHeight);
+        if (cellW <= 0) {
+            cellW = fd->cellWidth;
+        }
+        if (cellH <= 0) {
+            cellH = fd->charHeight;
+        }
+
+        outW = static_cast<int32_t>(state.textCols) * cellW;
+        outH = static_cast<int32_t>(state.textRows) * cellH;
+        if (outW <= 0 || outH <= 0) {
+            return Image{};
+        }
+
+        Image img = CreateImage(outW, outH, ColorTransparent);
+
+        const auto effectiveFg = [](uint8_t fg) { return static_cast<uint8_t>(fg & 0x0F); };
+        const auto effectiveBg = [&state](uint8_t fg, uint8_t bg) {
+            return static_cast<uint8_t>((bg & 0x07) | (state.blinkEnabled ? 0 : ((fg & 0x10) ? 8 : 0)));
+        };
+
+        const Color defaultBg = GetTextColor(effectiveBg(state.textFg, state.textBg), state);
+        const std::size_t pixelCount = static_cast<std::size_t>(outW) * outH;
+        std::fill(static_cast<uint32_t *>(img.data), static_cast<uint32_t *>(img.data) + pixelCount, BgraColorToValue(defaultBg));
+
+        for (int64_t row = 0; row < state.textRows; ++row) {
+            for (int64_t col = 0; col < state.textCols; ++col) {
+                const TextCell &cell = state.textBuffer[static_cast<std::size_t>(row * state.textCols + col)];
+                const Color cellBg = GetTextColor(effectiveBg(cell.fg(), cell.bg()), state);
+                const int32_t x = static_cast<int32_t>(col) * cellW;
+                const int32_t y = static_cast<int32_t>(row) * cellH;
+                if (cellBg.r != defaultBg.r || cellBg.g != defaultBg.g || cellBg.b != defaultBg.b || cellBg.a != defaultBg.a) {
+                    for (int32_t py = y; py < y + cellH; ++py) {
+                        for (int32_t px = x; px < x + cellW; ++px) {
+                            DrawPixel(img, px, py, cellBg, false);
+                        }
+                    }
+                }
+                if (cell.ch() != ' ' && cell.ch() != 0) {
+                    const Color fg = GetTextColor(effectiveFg(cell.fg()), state);
+                    DrawTextCodepointCpu(img, *fd, static_cast<int32_t>(cell.ch()), x, y + fd->ascent, fg, false);
+                }
+            }
+        }
+
+        return img;
     }
 
 } // namespace QBX

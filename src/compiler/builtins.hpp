@@ -297,8 +297,9 @@ namespace QBC {
             Add(Keyword::K_BEEP, BuiltinId::Beep, nullptr);
             Add(Keyword::K__NOTIFYPOPUP, BuiltinId::NotifyPopup, nullptr);
             AddLong(Keyword::K__MESSAGEBOX, BuiltinId::MessageBox);
-            Add(Keyword::K__FONT, BuiltinId::Font, nullptr);
+            AddLong(Keyword::K__FONT, BuiltinId::Font);
             Add(Keyword::K__PRINTSTRING, BuiltinId::PrintString, nullptr);
+            Add(Keyword::K__UPRINTSTRING, BuiltinId::UPrintString, nullptr);
             Add(Keyword::K__MEMFREE, BuiltinId::MemFree, nullptr);
             Add(Keyword::K__MEMCOPY, BuiltinId::MemCopy, nullptr);
             Add(Keyword::K__MEMPUT, BuiltinId::MemPut, nullptr);
@@ -393,6 +394,11 @@ namespace QBC {
             AddLong(Keyword::K__SCREENY, BuiltinId::ScreenY);
             AddLong(Keyword::K__FONTWIDTH, BuiltinId::FontWidth);
             AddLong(Keyword::K__FONTHEIGHT, BuiltinId::FontHeight);
+            AddLong(Keyword::K__UFONTHEIGHT, BuiltinId::UFontHeight);
+            AddLong(Keyword::K__ULINESPACING, BuiltinId::ULineSpacing);
+            AddLong(Keyword::K__PRINTWIDTH, BuiltinId::PrintWidth);
+            AddLong(Keyword::K__UPRINTWIDTH, BuiltinId::UPrintWidth);
+            AddLong(Keyword::K__UCHARPOS, BuiltinId::UCharPos);
             AddLong(Keyword::K__SCREENEXISTS, BuiltinId::ScreenExists);
             AddLong(Keyword::K__SCREENICON, BuiltinId::ScreenIcon);
             AddLong(Keyword::K__DESKTOPWIDTH, BuiltinId::DesktopWidth);
@@ -532,7 +538,8 @@ namespace QBC {
                 BuiltinId::Name,           BuiltinId::CapsLock,
                 BuiltinId::PaletteColor,
                 BuiltinId::ClearColor,     BuiltinId::CopyPalette,
-                BuiltinId::PrintString,    BuiltinId::Randomize,
+                BuiltinId::PrintString,    BuiltinId::UPrintString,
+                BuiltinId::Randomize,
                 BuiltinId::PutImage,       BuiltinId::Screen,
                 BuiltinId::ScreenHide,     BuiltinId::ScreenShow,
                 BuiltinId::Shell,          BuiltinId::Source,
@@ -707,6 +714,13 @@ namespace QBC {
             SetArgRange(BuiltinId::Height, 0, 1);
             SetArgRange(BuiltinId::FontWidth, 0, 1);
             SetArgRange(BuiltinId::FontHeight, 0, 1);
+            SetArgRange(BuiltinId::UFontHeight, 0, 1);
+            SetArgRange(BuiltinId::ULineSpacing, 0, 1);
+            SetArgRange(BuiltinId::PrintWidth, 1, 2);
+            SetArgRange(BuiltinId::UPrintWidth, 1, 3);
+            SetArgRange(BuiltinId::UCharPos, 1, 4);
+            SetArgRange(BuiltinId::PrintString, 3, -1);
+            SetArgRange(BuiltinId::UPrintString, 3, -1);
             SetArgRange(BuiltinId::DroppedFile, 0, 1);
 
             // Input device functions
@@ -837,6 +851,7 @@ namespace QBC {
             SetArgRange(BuiltinId::PutImage, 2, -1);
             SetArgRange(BuiltinId::Font, 0, 1);
             SetArgRange(BuiltinId::PrintString, 3, -1);
+            SetArgRange(BuiltinId::UPrintString, 3, -1);
             SetArgRange(BuiltinId::MemCopy, 0, -1);
             SetArgRange(BuiltinId::MemPut, 0, -1);
             SetArgRange(BuiltinId::MemFill, 0, -1);

@@ -146,11 +146,12 @@ namespace QBX {
         GraphicsContext::Instance().SetColor(fg, bg, border);
     }
 
-    void Graphics::Font(int64_t fontHeight) {
-        if (!GraphicsContext::Instance().IsActive()) {
-            return;
-        }
-        GraphicsContext::Instance().Font(fontHeight);
+    int64_t Graphics::Font() {
+        return GraphicsContext::Instance().Font();
+    }
+
+    void Graphics::Font(int64_t fontHandle) {
+        GraphicsContext::Instance().Font(fontHandle);
     }
 
     void Graphics::PrintString(const char *text, bool newline) {
@@ -160,11 +161,18 @@ namespace QBX {
         GraphicsContext::Instance().PrintString(text, newline);
     }
 
-    void Graphics::PrintStringAt(int64_t col, int64_t row, const char *text) {
+    void Graphics::PrintStringAt(int64_t col, int64_t row, const char *text, int64_t imageHandle) {
         if (!text) {
             return;
         }
-        GraphicsContext::Instance().PrintStringAt(col, row, text);
+        GraphicsContext::Instance().PrintStringAt(col, row, text, imageHandle);
+    }
+
+    void Graphics::UPrintStringAt(int64_t col, int64_t row, const char *text, int64_t fontHandle, int64_t imageHandle) {
+        if (!text) {
+            return;
+        }
+        GraphicsContext::Instance().UPrintStringAt(col, row, text, fontHandle, imageHandle);
     }
 
     int64_t Graphics::CursorCol() {
@@ -175,12 +183,20 @@ namespace QBX {
         return GraphicsContext::Instance().CursorRow();
     }
 
-    int64_t Graphics::FontWidth() {
-        return GraphicsContext::Instance().FontWidth();
+    int64_t Graphics::FontWidth(int64_t fontHandle) {
+        return GraphicsContext::Instance().FontWidth(fontHandle);
     }
 
-    int64_t Graphics::FontHeight() {
-        return GraphicsContext::Instance().FontHeight();
+    int64_t Graphics::FontHeight(int64_t fontHandle) {
+        return GraphicsContext::Instance().FontHeight(fontHandle);
+    }
+
+    int64_t Graphics::UFontHeight(int64_t fontHandle) {
+        return GraphicsContext::Instance().UFontHeight(fontHandle);
+    }
+
+    int64_t Graphics::ULineSpacing(int64_t fontHandle) {
+        return GraphicsContext::Instance().ULineSpacing(fontHandle);
     }
 
     bool Graphics::IsTextMode(int64_t handle) {

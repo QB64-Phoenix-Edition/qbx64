@@ -93,13 +93,22 @@ namespace QBX {
         }
 
         Image &dst = GraphicsInternal::GetImage(destHandle);
-        Image &src = GraphicsInternal::GetImage(sourceHandle);
-        if (dst.data == nullptr || src.data == nullptr) {
+        if (dst.data == nullptr) {
             return;
         }
 
-        const GraphicsContext::ImageState &srcState = GraphicsContext::Instance().GetImageState(sourceHandle);
-        const GraphicsContext::ImageState &dstState = GraphicsContext::Instance().GetImageState(destHandle);
+        GraphicsContext &gc = GraphicsContext::Instance();
+        const GraphicsContext::ImageState &srcState = gc.GetImageState(sourceHandle);
+        const GraphicsContext::ImageState &dstState = gc.GetImageState(destHandle);
+
+        int32_t textW = 0;
+        int32_t textH = 0;
+        Image rendered = gc.GetMode(sourceHandle) == 0 ? gc.RenderTextSurface(sourceHandle, textW, textH) : Image{};
+        Image &src = (rendered.data != nullptr) ? rendered : GraphicsInternal::GetImage(sourceHandle);
+        if (src.data == nullptr) {
+            return;
+        }
+
         const std::vector<uint32_t> *srcPalette = src.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE ? &srcState.palette : nullptr;
         const std::vector<uint32_t> *dstPalette = dst.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE ? &dstState.palette : nullptr;
 
