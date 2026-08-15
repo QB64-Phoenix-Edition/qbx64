@@ -20,6 +20,7 @@ namespace QBX {
         void SetClipboardImage(int64_t handle);
         std::string GetEnv(const std::string &name);
         void SetEnv(const std::string &expr);
+        int64_t EnvironmentCount();
 
         extern int g_argc;
         extern char **g_argv;

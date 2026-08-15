@@ -16,6 +16,7 @@ namespace QBX {
         void Rename(std::string_view oldPath, std::string_view newPath);
         QBBool FileExists(std::string_view path);
         QBBool DirExists(std::string_view path);
+        DString Dir(std::string_view specification);
         int64_t FreeFile();
         DString ReadFile(std::string_view path);
         DString Files();

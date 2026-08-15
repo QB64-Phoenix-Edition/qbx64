@@ -1,0 +1,4 @@
+$CONSOLE:ONLY
+PRINT _ENCODEURL$("hello world!")
+PRINT _ENCODEURL$("a+b c%")
+SYSTEM

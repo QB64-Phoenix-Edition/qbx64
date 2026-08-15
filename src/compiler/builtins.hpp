@@ -384,6 +384,7 @@ namespace QBC {
             Add(Keyword::K__WAVE, BuiltinId::Wave, nullptr);
             AddLong(Keyword::K__FILEEXISTS, BuiltinId::FileExists);
             AddLong(Keyword::K__DIREXISTS, BuiltinId::DirExists);
+            AddLong(Keyword::K__ENVIRONCOUNT, BuiltinId::EnvironCount);
             AddLong(Keyword::K__SCREENX, BuiltinId::ScreenX);
             AddLong(Keyword::K__SCREENY, BuiltinId::ScreenY);
             AddLong(Keyword::K__FONTWIDTH, BuiltinId::FontWidth);
@@ -460,6 +461,7 @@ namespace QBC {
             AddString(Keyword::K_DATE_DOLLAR, BuiltinId::Date);
             AddString(Keyword::K_TIME_DOLLAR, BuiltinId::Time);
             AddString(Keyword::K__CWD_DOLLAR, BuiltinId::Cwd);
+            AddString(Keyword::K__DIR_DOLLAR, BuiltinId::Dir);
             AddString(Keyword::K__STARTDIR_DOLLAR, BuiltinId::StartDir);
             AddString(Keyword::K__OS_DOLLAR, BuiltinId::OperatingSystem);
             AddString(Keyword::K__TITLE_DOLLAR, BuiltinId::TitleDollar);
@@ -605,7 +607,9 @@ namespace QBC {
             SetArgRange(BuiltinId::Lof, 1, 1);
             SetArgRange(BuiltinId::Loc, 1, 1);
             SetArgRange(BuiltinId::FileExists, 1, 1);
+            SetArgRange(BuiltinId::Dir, 1, 1);
             SetArgRange(BuiltinId::DirExists, 1, 1);
+            SetArgRange(BuiltinId::EnvironCount, 0, 0);
             SetArgRange(BuiltinId::FreeFile, 0, 0);
 
             // Math functions

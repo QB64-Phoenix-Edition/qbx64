@@ -5419,9 +5419,15 @@ namespace QBC {
             }
             return "QBX::FileSystem::Files(" + GenExpr(*call.args[0]) + ".Data())";
         }
+        if (call.builtinId == BuiltinId::Dir && !call.args.empty()) {
+            return "QBX::FileSystem::Dir(" + GenExpr(*call.args[0]) + ".Data())";
+        }
 
         if (call.builtinId == BuiltinId::Environ && !call.args.empty()) {
             return "QBX::DString(QBX::System::GetEnv(" + GenExpr(*call.args[0]) + ".Data()))";
+        }
+        if (call.builtinId == BuiltinId::EnvironCount && call.args.empty()) {
+            return "static_cast<int64_t>(QBX::System::EnvironmentCount())";
         }
 
         if (call.builtinId == BuiltinId::Mki && !call.args.empty()) {

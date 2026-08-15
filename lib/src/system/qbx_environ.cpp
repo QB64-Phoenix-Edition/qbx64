@@ -4,6 +4,10 @@
 #include <cstdlib>
 #include <string>
 
+#if !defined(_WIN32)
+extern "C" char **environ;
+#endif
+
 namespace QBX {
     namespace System {
 
@@ -46,6 +50,22 @@ namespace QBX {
             _putenv_s(name.c_str(), value.c_str());
 #else
             setenv(name.c_str(), value.c_str(), 1);
+#endif
+        }
+
+        int64_t EnvironmentCount() {
+#if defined(_WIN32)
+            // Fallback: use GetEnvironmentStrings and count null-terminated strings.
+            // Not implemented yet; return 0 for Windows until an OS-specific helper is added.
+            return 0;
+#else
+            int64_t count = 0;
+            if (environ) {
+                while (environ[count] != nullptr) {
+                    ++count;
+                }
+            }
+            return count;
 #endif
         }
 

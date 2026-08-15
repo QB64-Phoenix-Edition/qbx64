@@ -1,19 +1,19 @@
 #include "qbx_console.hpp"
+#include "qbx_error.hpp"
 #include "qbx_graphics.hpp"
 
-#include <cstdio>
 #include <string>
 
 namespace QBX {
 
     void Console::Echo(std::string_view s, bool newline) {
-        std::fwrite(s.data(), 1, s.size(), stderr);
-        if (newline) {
-            std::fputc('\n', stderr);
+        if (Error::IsPending()) {
+            return;
         }
-        if (Graphics::IsActive()) {
-            Console::Print(s, newline);
-        }
+        const int64_t oldDest = Graphics::GetDest();
+        Graphics::Dest(Graphics::ConsoleImageHandle());
+        Print(s, newline);
+        Graphics::Dest(oldDest);
     }
 
     void Console::Echo(int64_t i, bool newline) {

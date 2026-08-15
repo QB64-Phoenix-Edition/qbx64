@@ -11,6 +11,11 @@ Short-term context and actionable items for the QBX64 project.
 - Fixed `arrays/option_base` UDT member-array failures by tracking `optionBase` as a statement-level flag instead of a persistent parser state, so `OPTION BASE 1` only affects arrays declared after it (not previously hoisted `TYPE` fields). `03_option_base1_affects_later_classic_udt_member_arrays.bas` now passes.
 - Fixed `preprocessor/define` result mismatch; the underlying root cause was addressed and `preprocessor/all` now passes.
 - Fixed `graphics/putimage_test` and `graphics/window_view_*` compile failures by registering compiler builtins for `_LOADFONT`, `_FREEFONT`, and `PMAP`, and providing matching runtime stubs in `QBX::Graphics`. These tests now compile, but full runtime behavior is still stubbed and result mismatches remain.
+- Implemented `_DIR$` common-paths helper in `lib/src/filesystem/qbx_filesystem.cpp` and registered it as a compiler string builtin (`BuiltinId::Dir`) so `tests/compile_tests/filesystem/dir` now passes.
+- Implemented `_ENVIRONCOUNT` by adding `QBX::System::EnvironmentCount()` and registering `BuiltinId::EnvironCount`; `tests/compile_tests/system/environcount` now passes.
+- Improved `_ECHO` to save/restore the current `_DEST` and print to the console image via `QBX::Console::Print` instead of writing directly to `stderr`; added `tests/compile_tests/console/echo`.
+- Fixed `SHELL` trailing modifiers so `SHELL command, _DONTWAIT` / `SHELL command, _HIDE` parse correctly; added `tests/compile_tests/system/shell_dontwait`.
+- Removed completed TODO.txt `*` items: `_DIR$`, `_DIREXISTS`, `_DISPLAYORDER`, `_DONTWAIT`, `_HIDE`, `_ECHO`, `_EMBEDDED$`, `_ENCODEURL$`, `_ENVIRONCOUNT`, `_ERRORLINE`, `_ERRORMESSAGE$`. Added compile tests for new/missing coverage.
 
 ## Migrated project-state snapshot
 

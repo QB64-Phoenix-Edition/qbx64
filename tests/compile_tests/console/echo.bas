@@ -1,0 +1,4 @@
+$CONSOLE:ONLY
+_ECHO "echoed"
+PRINT "after"
+SYSTEM

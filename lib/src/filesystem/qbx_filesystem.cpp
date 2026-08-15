@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <string>
 #include <string_view>
@@ -43,6 +44,99 @@ namespace QBX {
             std::error_code ec;
             std::filesystem::path p(path);
             return ToQBBool(std::filesystem::exists(p, ec) && std::filesystem::is_directory(p, ec));
+        }
+
+        namespace {
+
+            const char *GetEnv(const char *name) {
+                return std::getenv(name);
+            }
+
+            std::string EnvOr(const char *name, const std::string &fallback) {
+                const char *value = GetEnv(name);
+                return value ? value : fallback;
+            }
+
+            std::string HomeDir() {
+                return EnvOr("HOME", EnvOr("USERPROFILE", ""));
+            }
+
+            std::string CanonicalSpec(std::string_view spec) {
+                std::string result = QBX::String::ToUpper(QBX::String::Trim(spec));
+                result.erase(std::remove_if(result.begin(), result.end(), [](char c) { return c == ' ' || c == '(' || c == ')'; }), result.end());
+                return result;
+            }
+
+            std::string WithSeparator(std::string_view path) {
+                if (path.empty()) {
+                    return "";
+                }
+                std::string result(path);
+#ifdef _WIN32
+                constexpr char sep = '\\';
+#else
+                constexpr char sep = '/';
+#endif
+                if (result.back() != sep) {
+                    result.push_back(sep);
+                }
+                return result;
+            }
+
+            std::string SubDir(std::string_view base, std::string_view sub) {
+                if (base.empty()) {
+                    return "";
+                }
+                std::string result(base);
+                if (result.back() != '/' && result.back() != '\\') {
+                    result.push_back('/');
+                }
+                result.append(sub);
+                return result;
+            }
+
+        } // namespace
+
+        DString Dir(std::string_view specification) {
+            const std::string spec = CanonicalSpec(specification);
+            const std::string home = HomeDir();
+
+            std::string result;
+
+            if (spec == "HOME" || spec == "USER" || spec == "PROFILE" || spec == "USERPROFILE") {
+                result = home;
+            } else if (spec == "DESKTOP" || spec == "MYDESKTOP") {
+                result = EnvOr("XDG_DESKTOP_DIR", SubDir(home, "Desktop"));
+            } else if (spec == "DOWNLOAD" || spec == "DOWNLOADS" || spec == "MYDOWNLOADS") {
+                result = EnvOr("XDG_DOWNLOAD_DIR", SubDir(home, "Downloads"));
+            } else if (spec == "DOCUMENT" || spec == "DOCUMENTS" || spec == "MYDOCUMENTS" || spec == "TEXT" || spec == "MYDOCUMENT") {
+                result = EnvOr("XDG_DOCUMENTS_DIR", SubDir(home, "Documents"));
+            } else if (spec == "MUSIC" || spec == "MYMUSIC" || spec == "AUDIO" || spec == "SOUND" || spec == "SOUNDS") {
+                result = EnvOr("XDG_MUSIC_DIR", SubDir(home, "Music"));
+            } else if (spec == "PICTURE" || spec == "PICTURES" || spec == "MYPICTURES" || spec == "IMAGE" || spec == "IMAGES" || spec == "PHOTO" || spec == "PHOTOS" || spec == "DCIM" || spec == "CAMERA" || spec == "CAMERAROLL") {
+                result = EnvOr("XDG_PICTURES_DIR", SubDir(home, "Pictures"));
+            } else if (spec == "VIDEO" || spec == "VIDEOS" || spec == "MYVIDEOS" || spec == "MOVIE" || spec == "MOVIES") {
+                result = EnvOr("XDG_VIDEOS_DIR", SubDir(home, "Videos"));
+            } else if (spec == "DATA" || spec == "APPDATA" || spec == "APPLICATIONDATA" || spec == "PROGRAMDATA" || spec == "LOCALDATA" || spec == "LOCALAPPDATA" || spec == "LOCALAPPLICATIONDATA" || spec == "LOCALPROGRAMDATA") {
+                result = EnvOr("XDG_CONFIG_HOME", SubDir(home, ".config"));
+            } else if (spec == "COMMONPROGRAMDATA" || spec == "COMMONAPPLICATIONDATA" || spec == "COMMONAPPDATA" || spec == "COMMONDATA" || spec == "COMMONPROGRAMDATA") {
+                result = EnvOr("PROGRAMDATA", "/usr/share");
+            } else if (spec == "PROGRAMFILESX86" || spec == "PROGRAMFILES86") {
+                result = EnvOr("PROGRAMFILES(X86)", EnvOr("PROGRAMFILES", "/usr"));
+            } else if (spec == "PROGRAMFILES" || spec == "PROGRAMFILE") {
+                result = EnvOr("PROGRAMFILES", "/usr");
+            } else if (spec == "TEMP" || spec == "TMP" || spec == "TEMPORARY") {
+                result = EnvOr("TMPDIR", EnvOr("TEMP", EnvOr("TMP", "/tmp")));
+            } else if (spec == "FONT" || spec == "FONTS") {
+                result = "/usr/share/fonts";
+            } else if (spec == "USERFONT" || spec == "USERFONTS" || spec == "USER FONT" || spec == "USERFONT") {
+                result = SubDir(EnvOr("XDG_DATA_HOME", SubDir(home, ".local/share")), "fonts");
+            } else {
+                // Unknown folder specification defaults to the Desktop per QB64-PE docs.
+                result = EnvOr("XDG_DESKTOP_DIR", SubDir(home, "Desktop"));
+            }
+
+            return DString(WithSeparator(result));
         }
 
         namespace {

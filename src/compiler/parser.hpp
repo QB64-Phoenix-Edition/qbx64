@@ -3425,7 +3425,7 @@ namespace QBC {
         stmt->kind = start.kind;
         stmt->builtinId = start.builtinId;
 
-        // Optional modifiers: _DONTWAIT and _HIDE may appear in either order.
+        // Optional leading modifiers: _DONTWAIT and _HIDE may appear before the command.
         while (true) {
             if (Match(TokenKind::KwDontWait)) {
                 stmt->flags |= 0x01;
@@ -3438,6 +3438,20 @@ namespace QBC {
 
         if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
             stmt->args.push_back(ParseExpr());
+
+            // Optional trailing modifiers: SHELL command, _DONTWAIT, _HIDE
+            if (Match(TokenKind::Comma)) {
+                while (true) {
+                    if (Match(TokenKind::KwDontWait)) {
+                        stmt->flags |= 0x01;
+                    } else if (Match(TokenKind::KwHide)) {
+                        stmt->flags |= 0x02;
+                    } else {
+                        break;
+                    }
+                    (void)Match(TokenKind::Comma);
+                }
+            }
         }
 
         return stmt;
