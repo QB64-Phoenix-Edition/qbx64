@@ -219,7 +219,7 @@ namespace QBX {
 } // namespace QBX
 
 #include "qbx_array.hpp"
-#include "qbx_audio.hpp"
+#include "audio/qbx_audio.hpp"
 #include "qbx_boolean.hpp"
 #include "qbx_clock.hpp"
 #include "qbx_codec.hpp"

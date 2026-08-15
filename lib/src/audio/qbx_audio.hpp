@@ -1,8 +1,8 @@
 #pragma once
 
-#include "qbx.hpp"
-#include "qbx_boolean.hpp"
-#include "qbx_string.hpp"
+#include "../qbx.hpp"
+#include "../qbx_boolean.hpp"
+#include "../qbx_string.hpp"
 #include <cstdint>
 
 namespace QBX {

@@ -1,7 +1,7 @@
 #include "qbx_audio.hpp"
 
-#include "audio/audio_backend.hpp"
-#include "audio/sample.hpp"
+#include "audio_backend.hpp"
+#include "sample.hpp"
 
 #include <algorithm>
 #include <array>

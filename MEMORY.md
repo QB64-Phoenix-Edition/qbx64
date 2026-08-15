@@ -82,10 +82,10 @@ Runtime source is being reorganized from the flat `lib/src/*.cpp` layout into su
 
 1. **Inventory and docs** — catalog all third-party includes/usage; update `AGENTS.md` and `MEMORY.md`; decide final per-subsystem OS APIs.
    - Decisions made: GTK3 for Linux GUI dialogs, WinHTTP for Windows HTTP/HTTPS, libcurl for Linux/macOS HTTP/HTTPS, ALSA for Linux audio output.
-2. **Non-graphics subsystems** — port codec (done), GUI dialogs (done), network (done), filesystem, and audio to native/self-contained code first because they do not require a window/GL context.
-3. **Console/terminal** — replace any legacy third-party-backed console behavior with native terminal/VGA-text emulation.
-4. **Window/graphics** — replace third-party windowing, input, image loading, and drawing with Win32/X11/Cocoa + legacy OpenGL and software rasterizers for legacy SCREEN modes.
-5. **Cleanup** — delete `lib/external/` once all functionality is moved, update build/link flags, and verify the IDE bootstrap (`make ide`) and full test suite. (Done: the `tinyfiledialogs` subtree in `lib/external/` was unused after the GTK3/Win32/Cocoa dialog migration and has been removed; the `lib/external/` directory is now empty and deleted.)
+2. **Non-graphics subsystems** — port codec (done), GUI dialogs (done), network (done), filesystem (done), and audio (done) to native/self-contained code first because they do not require a window/GL context.
+3. **Console/terminal** (done) — replace any legacy third-party-backed console behavior with native terminal/VGA-text emulation.
+4. **Window/graphics** (done) — replace third-party windowing, input, image loading, and drawing with Win32/X11/Cocoa + legacy OpenGL and software rasterizers for legacy SCREEN modes.
+5. **Cleanup** (done) — delete `lib/external/` once all functionality is moved, update build/link flags, and verify the IDE bootstrap (`make ide`) and full test suite. The `tinyfiledialogs` subtree in `lib/external/` was unused after the GTK3/Win32/Cocoa dialog migration and has been removed; the `lib/external/` directory is now empty and deleted.
 
 ### License/source policy
 
