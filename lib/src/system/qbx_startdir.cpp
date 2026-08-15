@@ -9,6 +9,10 @@ namespace QBX {
         int g_argc = 0;
         char **g_argv = nullptr;
 
+        int64_t CommandCount() {
+            return g_argc > 0 ? static_cast<int64_t>(g_argc - 1) : 0;
+        }
+
         DString Command() {
             std::string result;
             for (int i = 1; i < g_argc; ++i) {

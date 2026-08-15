@@ -544,6 +544,7 @@ namespace QBC {
             SetArgRange(BuiltinId::ReadFile, 1, 1);
             SetArgRange(BuiltinId::Files, 0, 1);
             SetArgRange(BuiltinId::Command, 0, 1);
+            SetArgRange(BuiltinId::CommandCount, 0, 0);
             SetArgRange(BuiltinId::Date, 0, 0);
             SetArgRange(BuiltinId::Time, 0, 0);
             SetArgRange(BuiltinId::Inkey, 0, 0);

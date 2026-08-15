@@ -9,6 +9,7 @@ namespace QBX {
     namespace System {
 
         void End();
+        int64_t CommandCount();
         DString Command();
         DString CurrentDirectory();
         DString StartDirectory();

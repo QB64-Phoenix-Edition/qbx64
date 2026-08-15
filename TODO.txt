@@ -7,7 +7,6 @@ A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
 
-* [[_COMMANDCOUNT]] (function) {{Text|returns the number of arguments passed to the compiled program from the command line.}}
 * [[_COMPILEDATE$]] (function) {{Text|returns the date when a program was compiled.}}
 * [[_COMPILERVERSION$]] (function) {{Text|returns the QB64-PE compiler version used to compile a program.}}
 * [[_COMPILETIME$]] (function) {{Text|returns the time in the day when a program was compiled.}}

@@ -5052,8 +5052,11 @@ namespace QBC {
         if (var.builtinId == BuiltinId::Cwd) {
             return "QBX::System::CurrentDirectory()";
         }
+        if (var.builtinId == BuiltinId::CommandCount) {
+            return "static_cast<int64_t>(QBX::System::CommandCount())";
+        }
 
-        if (!var.name.empty() && (var.name[0] == '_' || var.builtinId == BuiltinId::Timer || var.builtinId == BuiltinId::CommandCount)) {
+        if (!var.name.empty() && (var.name[0] == '_' || var.builtinId == BuiltinId::Timer)) {
             if (var.builtinId == BuiltinId::Timer) {
                 return "static_cast<double>(QBX::Clock::Timer())";
             }
@@ -5815,6 +5818,9 @@ namespace QBC {
                 return "static_cast<double>(QBX::Clock::Timer())";
             }
             return "static_cast<double>(QBX::Clock::Timer(static_cast<double>(" + GenExpr(*call.args[0]) + ")))";
+        }
+        if (call.builtinId == BuiltinId::CommandCount) {
+            return "static_cast<int64_t>(QBX::System::CommandCount())";
         }
         if (call.builtinId == BuiltinId::Str && !call.args.empty()) {
             return "QBX::DString::Str(static_cast<double>(" + GenExpr(*call.args[0]) + "))";

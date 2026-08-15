@@ -1017,6 +1017,23 @@ areas where QBX64 deviates from the primary target:
 - Simplified the runtime library output path: `libqbx64.a` is now built directly into `lib/libqbx64.a` instead of the per-arch/per-os tree under `lib/rtl/<arch>/<os>/`. The Makefile and `src/compiler/compiler.hpp` linker logic were updated, and `ide_cli.bi` now probes `lib/` instead of `lib/rtl/` for project-root detection.
 - `make runtime` and `make compiler` build cleanly; `image`, `basic`, `audio_test`, `libz`, `hash`, `gui`, `console`, and `filesystem` compile-test categories pass.
 
+## Current session — _COMMANDCOUNT
+
+- Implemented the `_COMMANDCOUNT` runtime function.
+  - Added `QBX::System::CommandCount()` to `lib/src/system/qbx_startdir.cpp` and
+    `lib/src/qbx_system.hpp`; it returns `g_argc - 1` (excluding the program
+    name) by reading the `g_argc`/`g_argv` set by `main()`.
+  - Wired `BuiltinId::CommandCount` in `src/compiler/code_generator.hpp`
+    (`GenVarRef` and `GenCall`) to emit `static_cast<int64_t>(QBX::System::CommandCount())`.
+  - Added `SetArgRange(BuiltinId::CommandCount, 0, 0)` in `src/compiler/builtins.hpp`.
+- Added `tests/compile_tests/commandcount/test.bas` and `test.output` to verify
+  `_COMMANDCOUNT` returns the number of command-line arguments passed to the
+  compiled program.
+- Removed `[[_COMMANDCOUNT]]` from `TODO.txt`.
+- `make runtime` and `make compiler` build cleanly; `commandcount`, `basic`,
+  `console`, `filesystem`, `hash`, `libz`, `gui`, and `image` compile-test
+  categories pass.
+
 ## Version policy
 
 QBX64 uses semantic versioning. The compiler version lives in `src/compiler/version.hpp` (`VersionMajor`, `VersionMinor`, `VersionRevision`, and `VersionString`). Before creating any git commit, bump the version number to reflect the change set (patch for fixes, minor for new features, major for breaking changes) and keep `VersionString` in sync.
