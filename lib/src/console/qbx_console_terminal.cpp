@@ -309,6 +309,12 @@ namespace QBX {
         TerminalSetCursorVisible(s_terminal->cursorVisible);
     }
 
+    void Console::ConsoleFont(const char *name, int32_t size) {
+        (void)name;
+        (void)size;
+        // Console font changes are not supported on POSIX platforms per QB64-PE docs.
+    }
+
     int64_t Console::Width() {
         if (ShouldUseTerminal()) {
             UpdateTerminalSize();

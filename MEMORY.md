@@ -448,6 +448,12 @@ Test policy: when a test's output depends on a numeric handle, rewrite it as e.g
   - Added `tests/compile_tests/console/consolecursor.bas` and `.output`; `tests/compile_tests.sh ./qbc console` passes.
   - Removed the `_CONSOLECURSOR` entry from `TODO.txt`.
 
+- Implemented `_CONSOLEFONT` statement:
+  - Registered `BuiltinId::ConsoleFont` as a statement builtin and added parser support for `_CONSOLEFONT name$, size%` with both mandatory arguments.
+  - Added `QBX::Console::ConsoleFont(const char *name, int32_t size)`; on Windows it calls `SetCurrentConsoleFontEx` to change the console face and pixel height, and on POSIX platforms it is a no-op as documented.
+  - Added `tests/compile_tests/console/consolefont.bas` and `.output`; `tests/compile_tests.sh ./qbc console` passes.
+  - Removed the `_CONSOLEFONT` entry from `TODO.txt`.
+
 ## Plan for QB64-PE literal/rounding alignment
 
 Investigation of the QB64-PE generated C++ (`og/qb64pe/internal/temp/main0.txt`)

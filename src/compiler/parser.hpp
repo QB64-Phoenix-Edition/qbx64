@@ -2962,6 +2962,17 @@ namespace QBC {
             }
             return stmt;
         }
+        case BuiltinId::ConsoleFont: {
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
+            stmt->args.push_back(ParseExpr());
+            Expect(TokenKind::Comma, "expected ',' after font name in _CONSOLEFONT");
+            stmt->args.push_back(ParseExpr());
+            return stmt;
+        }
         case BuiltinId::AllowFullscreen:
         case BuiltinId::ControlChr: {
             auto stmt = std::make_unique<CallStmt>();

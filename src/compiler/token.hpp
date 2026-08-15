@@ -803,6 +803,7 @@ namespace QBC {
         CompileTime,
         Console,
         ConsoleCursor,
+        ConsoleFont,
         ConsoleInput,
         Cinp,
         ControlChr,

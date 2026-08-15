@@ -3,6 +3,9 @@
 #    include "../qbx_console.hpp"
 #    include "../qbx_graphics.hpp"
 
+#    ifndef _WIN32_WINNT
+#        define _WIN32_WINNT 0x0600
+#    endif
 #    define NOMINMAX
 #    include <windows.h>
 
@@ -277,6 +280,43 @@ namespace QBX {
             s_terminal->cursorSize = static_cast<uint8_t>(size);
         }
         TerminalSetCursorVisible(s_terminal->cursorVisible);
+    }
+
+    void Console::ConsoleFont(const char *name, int32_t size) {
+        if (s_terminal == nullptr || !s_terminal->isTtyOut || name == nullptr || size <= 0) {
+            return;
+        }
+
+        HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+        if (hOut == INVALID_HANDLE_VALUE || hOut == nullptr) {
+            return;
+        }
+
+        CONSOLE_FONT_INFOEX info{};
+        info.cbSize = sizeof(info);
+        info.nFont = 0;
+        info.FontFamily = FF_DONTCARE;
+        info.FontWeight = FW_NORMAL;
+        info.dwFontSize.X = 0;
+        info.dwFontSize.Y = static_cast<SHORT>(size);
+
+        std::wstring faceName;
+        faceName.resize(LF_FACESIZE);
+        const int converted = MultiByteToWideChar(CP_UTF8, 0, name, -1, faceName.data(), LF_FACESIZE);
+        if (converted > 0) {
+            faceName.resize(static_cast<std::size_t>(converted - 1));
+        } else {
+            faceName.clear();
+        }
+        if (faceName.size() >= LF_FACESIZE) {
+            faceName.resize(LF_FACESIZE - 1);
+        }
+        for (std::size_t i = 0; i < faceName.size(); ++i) {
+            info.FaceName[i] = faceName[i];
+        }
+        info.FaceName[faceName.size()] = L'\0';
+
+        SetCurrentConsoleFontEx(hOut, FALSE, &info);
     }
 
     int64_t Console::Width() {

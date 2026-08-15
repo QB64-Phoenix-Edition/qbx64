@@ -3854,6 +3854,12 @@ namespace QBC {
             EmitLine("QBX::Console::ConsoleCursor(" + visible + ", " + size + ");");
             return;
         }
+        if (call.builtinId == BuiltinId::ConsoleFont) {
+            std::string name = (!call.args.empty() && call.args[0]) ? GenExpr(*call.args[0]) : "QBX::DString()";
+            std::string size = (call.args.size() > 1 && call.args[1]) ? "static_cast<int32_t>(" + GenExpr(*call.args[1]) + ")" : "0";
+            EmitLine("QBX::Console::ConsoleFont(" + name + ".Data(), " + size + ");");
+            return;
+        }
         if (call.builtinId == BuiltinId::Console) {
             std::string enabled = "true";
             if (!call.args.empty() && call.args[0]) {
