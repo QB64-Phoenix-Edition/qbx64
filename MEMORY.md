@@ -17,6 +17,11 @@ Short-term context and actionable items for the QBX64 project.
 - Fixed `SHELL` trailing modifiers so `SHELL command, _DONTWAIT` / `SHELL command, _HIDE` parse correctly; added `tests/compile_tests/system/shell_dontwait`.
 - Removed completed TODO.txt `*` items: `_DIR$`, `_DIREXISTS`, `_DISPLAYORDER`, `_DONTWAIT`, `_HIDE`, `_ECHO`, `_EMBEDDED$`, `_ENCODEURL$`, `_ENVIRONCOUNT`, `_ERRORLINE`, `_ERRORMESSAGE$`. Added compile tests for new/missing coverage.
 - Fixed stale `tests/compile_tests/graphics/pcx_test.output` (removed `lena5.pcx` lines that no longer match the source); `graphics/pcx_test` now passes.
+- Implemented `_EXIT (function)` with `QBX::System::Exit()` / `CheckExit()` and `Window::IsCloseRequested()` on all three backends, plus a main-loop check so user code can intercept close/Ctrl+Break requests.
+- Registered `_FINISHDROP` and `_TOTALDROPPEDFILES` and wired them to `QBX::Graphics::FinishDrop()` / `TotalDroppedFiles()`.
+- Fixed `_ENVIRONCOUNT` on Linux by reading `/proc/self/environ` (avoids `environ` copy-relocation issues) and added the missing bare-variable code-gen case.
+- Added `tests/compile_tests/system/exit` and `tests/compile_tests/system/filedrop`.
+- Removed completed TODO.txt `*` items: `_EXIT`, `_FILEEXISTS`, `_FILES$`, `_FINISHDROP`, `_FLOAT`.
 
 ## Migrated project-state snapshot
 
