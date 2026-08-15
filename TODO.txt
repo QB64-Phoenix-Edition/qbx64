@@ -7,11 +7,6 @@ A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
 
-* [[_COSH]] (function) {{Text|Returns the hyperbolic cosine of x radians.}}
-* [[_COT]] (function) {{Text|the mathematical function cotangent defined by 1/TAN.}}
-* [[_COTH]] (function) {{Text|Returns the hyperbolic cotangent.}}
-* [[_CSC]] (function) {{Text|the mathematical function cosecant defined by 1/SIN.}}
-* [[_CSCH]] (function) {{Text|Returns the hyperbolic cosecant.}}
 * [[_CV]] (function) {{Text|converts any [[_MK$]] [[STRING]] value to the designated numerical type value.}}
 * [[_CWD$]] (function) {{Text|returns the current working directory  as a [[STRING]] value.}}
 * [[_D2G]] (function) {{Text|converts degrees to gradient angle values.}}

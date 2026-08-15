@@ -251,6 +251,7 @@ namespace QBC {
             Add(Keyword::K__SECH, BuiltinId::Sech, BuiltinType::Double());
             Add(Keyword::K__CSCH, BuiltinId::Csch, BuiltinType::Double());
             Add(Keyword::K__COTH, BuiltinId::Coth, BuiltinType::Double());
+            Add(Keyword::K__COSH, BuiltinId::Cosh, BuiltinType::Double());
             Add(Keyword::K_COS, BuiltinId::Cos, BuiltinType::Double());
             Add(Keyword::K_SIN, BuiltinId::Sin, BuiltinType::Double());
             Add(Keyword::K_TAN, BuiltinId::Tan, BuiltinType::Double());
@@ -622,6 +623,7 @@ namespace QBC {
             SetArgRange(BuiltinId::Sec, 1, 1);
             SetArgRange(BuiltinId::Csc, 1, 1);
             SetArgRange(BuiltinId::Cot, 1, 1);
+            SetArgRange(BuiltinId::Cosh, 1, 1);
             SetArgRange(BuiltinId::Sech, 1, 1);
             SetArgRange(BuiltinId::Csch, 1, 1);
             SetArgRange(BuiltinId::Coth, 1, 1);

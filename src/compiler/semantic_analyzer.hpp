@@ -970,6 +970,7 @@ namespace QBC {
 
         case BuiltinId::Sin:
         case BuiltinId::Cos:
+        case BuiltinId::Cosh:
         case BuiltinId::Tan:
         case BuiltinId::Atn:
         case BuiltinId::Log:

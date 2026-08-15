@@ -343,14 +343,14 @@ namespace QBX {
                 Error::Raise(Error::Code::IllegalFunctionCall);
                 return 0;
             }
-            const T expValue = std::exp(value);
-            if (std::isinf(expValue)) {
-                Error::Raise(Error::Code::Overflow);
+            const T tanhValue = std::tanh(value);
+            if (tanhValue == static_cast<T>(0.0)) {
+                Error::Raise(Error::Code::IllegalFunctionCall);
                 return 0;
             }
-            const T result = (static_cast<T>(2.0) * expValue) - static_cast<T>(1.0);
-            if (result == static_cast<T>(0.0)) {
-                Error::Raise(Error::Code::IllegalFunctionCall);
+            const T result = static_cast<T>(1.0) / tanhValue;
+            if (std::isinf(result)) {
+                Error::Raise(Error::Code::Overflow);
                 return 0;
             }
             return result;
@@ -364,6 +364,16 @@ namespace QBX {
                 return 0;
             }
             return std::cos(value);
+        }
+
+        template <typename T>
+        requires std::is_floating_point_v<T>
+        inline T Cosh(T value) noexcept {
+            if (std::isnan(value)) {
+                Error::Raise(Error::Code::IllegalFunctionCall);
+                return 0;
+            }
+            return std::cosh(value);
         }
 
         template <typename T>

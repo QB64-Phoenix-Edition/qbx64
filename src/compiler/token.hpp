@@ -814,6 +814,7 @@ namespace QBC {
         CapsLock,
         DefaultColor,
         Cos,
+        Cosh,
         Cot,
         Coth,
         Crc32,

@@ -6366,6 +6366,9 @@ namespace QBC {
         if (call.builtinId == BuiltinId::Cos && !call.args.empty()) {
             return "QBX::Math::Cos(" + mathArg(*call.args[0]) + ")";
         }
+        if (call.builtinId == BuiltinId::Cosh && !call.args.empty()) {
+            return "QBX::Math::Cosh(" + mathArg(*call.args[0]) + ")";
+        }
         if (call.builtinId == BuiltinId::Tan && !call.args.empty()) {
             return "QBX::Math::Tan(" + mathArg(*call.args[0]) + ")";
         }

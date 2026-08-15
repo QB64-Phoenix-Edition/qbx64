@@ -475,6 +475,12 @@ Test policy: when a test's output depends on a numeric handle, rewrite it as e.g
   - Added `tests/compile_tests/console/controlchr.bas` (function values and ON/OFF toggling) and `controlchr_off.bas` (CHR$(13) printed as text); `tests/compile_tests.sh ./qbc console` passes.
   - Removed both `_CONTROLCHR` entries from `TODO.txt`.
 
+- Implemented `_COSH` and fixed `_COTH`:
+  - Added `BuiltinId::Cosh` and wired it through parser, builtins, semantic analyzer, and code generator to `QBX::Math::Cosh`.
+  - Corrected `QBX::Math::Coth` to compute `1 / tanh(x)` instead of the previous erroneous `2*exp(x) - 1` formula.
+  - Added `tests/compile_tests/math/hyperbolic.bas` (`_COSH`, `_COTH`, `_CSCH`) and `reciprocal.bas` (`_COT`, `_CSC`, `_SEC`); targeted `math` tests pass (pre-existing `val_minmax` failure is unrelated).
+  - Removed `_COSH`, `_COT`, `_COTH`, `_CSC`, and `_CSCH` entries from `TODO.txt`.
+
 ## Plan for QB64-PE literal/rounding alignment
 
 Investigation of the QB64-PE generated C++ (`og/qb64pe/internal/temp/main0.txt`)
