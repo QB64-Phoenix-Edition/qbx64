@@ -12,7 +12,9 @@
 #ifndef WIN32_LEAN_AND_MEAN
     #define WIN32_LEAN_AND_MEAN
 #endif
+#define Rectangle GdiRectangle
 #include <windows.h>
+#undef Rectangle
 
 #include <cstdint>
 #include <cstring>

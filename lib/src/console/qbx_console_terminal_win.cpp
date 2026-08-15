@@ -11,6 +11,7 @@
 #    include <cstdlib>
 #    include <iostream>
 #    include <string>
+#    include <io.h>
 
 namespace QBX {
 

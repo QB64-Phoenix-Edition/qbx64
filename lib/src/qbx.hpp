@@ -17,6 +17,8 @@
 #include <variant>
 #include <vector>
 
+#include "qbx_string.hpp"
+
 namespace QBX {
 
     typedef struct type_mem_block {
@@ -238,5 +240,4 @@ namespace QBX {
 #include "qbx_network.hpp"
 #include "qbx_random.hpp"
 #include "qbx_shell.hpp"
-#include "qbx_string.hpp"
 #include "qbx_system.hpp"

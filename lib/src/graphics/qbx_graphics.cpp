@@ -117,7 +117,8 @@ namespace QBX {
     }
 
     uint32_t Graphics::PaletteColor(int32_t attribute, int64_t handle) {
-        return GraphicsContext::Instance().PaletteColor(attribute, handle);
+        const GraphicsContext &gc = GraphicsContext::Instance();
+        return gc.PaletteColor(attribute, handle);
     }
 
     void Graphics::PaletteColor(int32_t attribute, uint32_t newColor, int64_t handle) {
@@ -125,7 +126,8 @@ namespace QBX {
     }
 
     int64_t Graphics::ClearColor(int64_t handle) {
-        return GraphicsContext::Instance().ClearColor(handle);
+        const GraphicsContext &gc = GraphicsContext::Instance();
+        return gc.ClearColor(handle);
     }
 
     void Graphics::ClearColor(std::optional<uint32_t> color, int64_t handle) {

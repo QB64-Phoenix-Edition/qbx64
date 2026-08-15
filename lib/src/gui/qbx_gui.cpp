@@ -297,7 +297,7 @@ namespace QBX {
             else if (def == 2)
                 uType |= MB_DEFBUTTON3;
 
-            int ret = MessageBoxA(nullptr, StringOrEmpty(message), StringOrEmpty(title), uType);
+            int ret = ::MessageBoxA(nullptr, StringOrEmpty(message), StringOrEmpty(title), uType);
             if (ret == IDOK || ret == IDYES || ret == IDRETRY) return 1;
             if (ret == IDNO) return 0;
             return 0;

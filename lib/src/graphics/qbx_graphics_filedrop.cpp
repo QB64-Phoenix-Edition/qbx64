@@ -4,6 +4,10 @@
 #include "window/qbx_window.hpp"
 
 #ifdef _WIN32
+#    define NOMINMAX
+#    define WIN32_LEAN_AND_MEAN
+#    define NOGDI
+#    include <windows.h>
 #    include <shellapi.h>
 #endif
 
