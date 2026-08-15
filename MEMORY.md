@@ -129,7 +129,7 @@ All replacement code may be copied from the repository, including `og/qb64pe/int
 - [x] Created `lib/src/qbx_raylib_types.hpp` with the minimal `Color`/`Image`/`Texture`/`Font`/`RenderTexture`/pixel-format definitions the runtime and the OpenGL renderer agreed on.
 - [x] Decoupled the CPU rasterizer and GPU helpers from `raylib.h`; `qbx_color.hpp` now includes `qbx_raylib_types.hpp` and all per-method graphics files no longer include Raylib.
 - [x] Removed the `rlgl` and `raymath` vendored code; `lib/src/graphics/rlgl/` is deleted.
-- [x] Switched the renderer to the GLAD loader in `lib/src/gl.h` and raw fixed-function immediate-mode OpenGL (`lib/src/gl.cpp` defines `GLAD_GL_IMPLEMENTATION`).
+- [x] Switched the renderer to the GLAD loader in `lib/src/graphics/gl.h` and raw fixed-function immediate-mode OpenGL (`lib/src/graphics/gl.cpp` defines `GLAD_GL_IMPLEMENTATION`).
 - [x] Updated `lib/src/graphics/qbx_renderer.cpp` and `lib/src/graphics/qbx_gl.cpp` to call `gl*` functions directly, removing all `rl*`/`RL_*` API usage.
 - [x] Internalized `stb_image` and `stb_image_write` into `libqbx64.a` via `lib/src/graphics/stb/stb_image.cpp` and `stb_image_write.cpp`.
 - [x] Removed all remaining `#include "../external/raylib/include/raylib.h"` from runtime source.
