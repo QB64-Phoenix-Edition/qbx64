@@ -7,9 +7,9 @@
 
 #include <cmath>
 #include <cstdint>
-#include <cstdlib>
 #include <cstring>
 #include <unordered_map>
+#include <vector>
 
 namespace {
 
@@ -367,12 +367,9 @@ namespace QBX {
             }
             const std::size_t pixelCount = static_cast<std::size_t>(width) * static_cast<std::size_t>(height);
             const std::size_t dstSize = pixelCount * 4;
-            void *data = std::malloc(dstSize);
-            if (data == nullptr) {
-                return;
-            }
+            std::vector<uint8_t> data(dstSize);
             const uint8_t *src = reinterpret_cast<const uint8_t *>(pixels);
-            uint8_t *dst = static_cast<uint8_t *>(data);
+            uint8_t *dst = data.data();
             if (format == cGlRgb) {
                 for (std::size_t i = 0; i < pixelCount; ++i) {
                     dst[i * 4 + 0] = src[i * 3 + 0];
@@ -388,17 +385,16 @@ namespace QBX {
                     dst[i * 4 + 3] = src[i * 4 + 3];
                 }
             } else {
-                std::memcpy(data, src, dstSize);
+                std::memcpy(data.data(), src, dstSize);
             }
             if (it->second.id != 0) {
                 Renderer::UnloadTexture(it->second.id);
             }
-            it->second.id = Renderer::LoadTextureFromData(width, height, data, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+            it->second.id = Renderer::LoadTextureFromData(width, height, data.data(), PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
             it->second.width = width;
             it->second.height = height;
             it->second.mipmaps = 1;
             it->second.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
-            std::free(data);
             if (it->second.id != 0) {
                 rlSetTexture(it->second.id);
             }

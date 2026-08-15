@@ -286,21 +286,10 @@ class CurIcoImage {
         }
     }
 
-    void *m_pixelData = nullptr;
-
-    void FreePixelData() {
-        if (m_pixelData) {
-            std::free(m_pixelData);
-            m_pixelData = nullptr;
-        }
-    }
-
   public:
     CurIcoImage() = default;
 
-    ~CurIcoImage() {
-        FreePixelData();
-    }
+    ~CurIcoImage() = default;
 
     bool LoadFromMemory(const void *in_data, size_t in_dataSize, Image &outImage) {
         if (!in_data || !in_dataSize) {
@@ -403,6 +392,7 @@ class CurIcoImage {
             png.height = pngHeight;
             png.mipmaps = 1;
             png.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+            png.owner = std::shared_ptr<void>(pngPixels, stbi_image_free);
             ImageSwapRedBlue(png);
 
             outImage = png;
@@ -434,15 +424,13 @@ class CurIcoImage {
             }
 
             // Allocate memory for the image
-            const size_t pixelCount = static_cast<size_t>(width) * height;
-            const size_t pixelBytes = pixelCount * sizeof(uint32_t);
-            m_pixelData = std::malloc(static_cast<unsigned int>(pixelBytes));
-            if (!m_pixelData) {
-                TraceLog(LOG_WARNING, "CUR/ICO: Failed to allocate %zu bytes", pixelBytes);
+            Image imageBuffer = CreateImage(width, height, ColorTransparent);
+            if (imageBuffer.data == nullptr) {
+                TraceLog(LOG_WARNING, "CUR/ICO: Failed to allocate image buffer");
                 return false;
             }
 
-            auto *outData = static_cast<uint32_t *>(m_pixelData);
+            auto *outData = static_cast<uint32_t *>(imageBuffer.data);
 
             // Read the pixel data
             switch (colors) {
@@ -604,13 +592,11 @@ class CurIcoImage {
             // Flip the image
             FlipVertically(outData, width, height);
 
-            outImage.data = m_pixelData;
+            outImage = imageBuffer;
             outImage.width = width;
             outImage.height = height;
             outImage.mipmaps = 1;
             outImage.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
-
-            m_pixelData = nullptr; // ownership transferred to Image
 
             return true;
         } else {
@@ -633,10 +619,7 @@ Image LoadCurIcoImage(const uint8_t *data, int32_t dataSize) {
         }
     } catch (const std::exception &e) {
         TraceLog(LOG_WARNING, "CUR/ICO: Failed to load image: %s", e.what());
-        if (img.data) {
-            std::free(img.data);
-            img.data = nullptr;
-        }
+        FreeImageData(img);
     }
 
     return img;

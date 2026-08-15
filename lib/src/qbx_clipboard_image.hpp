@@ -10,14 +10,12 @@ namespace QBX {
             // Platform-specific clipboard helpers.
             //
             // SetClipboardImageNative takes ownership of the given 32-bit BGRA
-            // Raylib-style Image and attempts to place it on the OS clipboard.
-            // It must free the pixel buffer (with std::free) before returning,
-            // regardless of success or failure.
+            // QBX Image and attempts to place it on the OS clipboard. The Image
+            // is released when the function returns.
             bool SetClipboardImageNative(Image image);
 
-            // GetClipboardImageNative returns a 32-bit BGRA Raylib-style Image
-            // from the OS clipboard. The caller is responsible for freeing the
-            // pixel buffer with std::free/QBX::FreeImageData.
+            // GetClipboardImageNative returns a 32-bit BGRA QBX Image from the
+            // OS clipboard. The returned Image owns its pixel buffer.
             Image GetClipboardImageNative();
 
             // GetClipboardTextNative returns the current OS clipboard text as a

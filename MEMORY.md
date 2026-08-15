@@ -23,6 +23,26 @@ Medium-term goal: compile `src/qbx64.bas` with `qbc` and produce a working `qbx6
 
 References: `og/qb64pe/internal/help`, QB64-PE MCP, `og/qb64pe/qb64pe -x -w`, `og/qbc/` for design reference only.
 
+## Memory management policy
+
+Because the runtime is being implemented from scratch, it should avoid raw C-style memory management (`malloc`, `calloc`, `realloc`, `free`) and OS-specific allocators unless there is no other practical choice (for example, when an OS API returns a buffer that must be freed with a specific routine).
+
+Preferred approaches, in order:
+
+1. **C++ standard containers** — `std::vector`, `std::string`, `std::array`, `std::deque`, `std::map`/`std::unordered_map`, etc.
+2. **RAII wrappers and smart pointers** — `std::unique_ptr` for single ownership, `std::shared_ptr`/`std::weak_ptr` for shared ownership, and custom RAII classes with non-throwing or exception-aware destructors.
+3. **C++20 helpers** — `std::span`, `std::optional`, `std::variant`, `std::ranges`, and `std::filesystem` where they simplify ownership and lifetime handling.
+
+If a raw allocation is unavoidable:
+
+- Wrap it immediately in a smart pointer or a small RAII guard so the lifetime is automatic.
+- Use `std::unique_ptr<T[]>` or `std::vector<T>` instead of `new[]`/`delete[]`.
+- Never rely on manual `free()`/`delete` paired with a later return path; every raw pointer should have a clear owning object.
+
+This applies to runtime code in `lib/src/` and compiler code in `src/compiler/`, including vendored single-file implementations that are being internalized. Existing legacy-style allocations should be refactored to this model as those files are touched.
+
+Vendored C single-file libraries (e.g. `stb_image`, `miniz`, `nanosvg`) are a pragmatic exception because they are written in C and allocate internally. Where possible, configure their allocation macros to call into project allocators, and always wrap their output in a C++ container or RAII object at the boundary.
+
 ## Runtime dependency migration plan
 
 QBX64 is removing all third-party runtime dependencies (vendored libraries, external link dependencies, etc.). The runtime will be built from the C++20 standard library, the C standard library, common POSIX APIs, compiler-provided intrinsics, and OS-specific APIs only as a last resort. The QB64-PE reference sources in `og/qb64pe/internal/c/` are the primary source for replacements.
@@ -65,7 +85,7 @@ Runtime source is being reorganized from the flat `lib/src/*.cpp` layout into su
 2. **Non-graphics subsystems** — port codec (done), GUI dialogs (done), network (done), filesystem, and audio to native/self-contained code first because they do not require a window/GL context.
 3. **Console/terminal** — replace any legacy third-party-backed console behavior with native terminal/VGA-text emulation.
 4. **Window/graphics** — replace third-party windowing, input, image loading, and drawing with Win32/X11/Cocoa + legacy OpenGL and software rasterizers for legacy SCREEN modes.
-5. **Cleanup** — delete `lib/external/` once all functionality is moved, update build/link flags, and verify the IDE bootstrap (`make ide`) and full test suite.
+5. **Cleanup** — delete `lib/external/` once all functionality is moved, update build/link flags, and verify the IDE bootstrap (`make ide`) and full test suite. (Done: the `tinyfiledialogs` subtree in `lib/external/` was unused after the GTK3/Win32/Cocoa dialog migration and has been removed; the `lib/external/` directory is now empty and deleted.)
 
 ### License/source policy
 
@@ -114,7 +134,11 @@ All replacement code may be copied from the repository, including `og/qb64pe/int
 
 ### Remaining work
 
-- [ ] Implement Win32 and Cocoa `QBX::Window` backends (or wire existing stub files) for parity with Linux.
+- [x] Implement Win32 and Cocoa `QBX::Window` backends for parity with Linux.
+  - `lib/src/window/qbx_window_win32.cpp` now implements a native Win32 + WGL backend (window creation, OpenGL 3.3 core context with legacy fallback, event pump, keyboard/mouse input, cursor, resize, and monitor queries).
+  - `lib/src/window/qbx_window_mac.mm` now implements a native Cocoa + NSOpenGL backend with the same `QBX::Window` API surface.
+  - `Makefile` updated to include `lib/src/window/qbx_window_mac.mm` on Darwin.
+  - `make runtime` still builds cleanly on Linux; the Windows and macOS backends cannot be compiled on this Linux host and will need verification on their target platforms.
 
 ### Handle values and test expectations
 
@@ -980,6 +1004,12 @@ areas where QBX64 deviates from the primary target:
 - `make ide` now compiles `src/qbx64.bas` with `qbc` and produces a `qbx64` executable on Linux x86-64.
 - Running `./qbx64` currently fails with runtime error 5 (`Illegal function call`) at `src/qbx64.bas:81` (`__QBX64_CStrTrim`), so the IDE binary is not yet functional.
 - The IDE compilation emits many `argument to BYREF parameter ... will be passed by value` warnings; these are mostly IDE calls passing literals/expressions to `BYREF` parameters and may need `BYVAL` annotations or wrapper functions.
+
+## Current session — Dependency cleanup
+
+- Removed the unused `tinyfiledialogs` subtree from `lib/external/` (it was no longer referenced by the Makefile or any source after the GTK3/Win32/Cocoa dialog migration).
+- `lib/external/` is now empty and deleted.
+- `make runtime` and `make compiler` still build cleanly; `image` and `basic` compile-test categories pass.
 
 ## Version policy
 

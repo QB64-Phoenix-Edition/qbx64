@@ -1,7 +1,7 @@
 #ifdef _WIN32
 
-#    include "qbx_console.hpp"
-#    include "qbx_graphics.hpp"
+#    include "../qbx_console.hpp"
+#    include "../qbx_graphics.hpp"
 
 #    define NOMINMAX
 #    include <windows.h>

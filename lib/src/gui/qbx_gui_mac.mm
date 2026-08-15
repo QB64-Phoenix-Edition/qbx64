@@ -1,4 +1,4 @@
-#include "qbx_gui.hpp"
+#include "../qbx_gui.hpp"
 
 #if defined(__APPLE__)
 

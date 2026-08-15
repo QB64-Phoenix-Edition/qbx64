@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <memory>
 
 #include "fonts/vga8x16.hh"
 #include "fonts/vga8x8.hh"
@@ -23,6 +24,8 @@ namespace QBX {
         // GraphicsInternal::{Load,Unload}BuiltinFonts/GetFont.
         struct BuiltinFont {
             Font font{};
+            std::unique_ptr<GlyphInfo[]> glyphStorage;
+            std::unique_ptr<Rectangle[]> recStorage;
             int32_t charHeight = 0;
             bool loaded = false;
         };
@@ -30,8 +33,7 @@ namespace QBX {
         BuiltinFont g_font8;
         BuiltinFont g_font16;
 
-        Font CreateFontFromData(int32_t charHeight, const unsigned char *data) {
-            Font font{};
+        void CreateBuiltinFont(BuiltinFont &bf, int32_t charHeight, const unsigned char *data) {
             constexpr int32_t gridCols = 16;
             constexpr int32_t gridRows = 16;
             constexpr int32_t charWidth = 8;
@@ -54,6 +56,9 @@ namespace QBX {
                 }
             }
 
+            bf.glyphStorage = std::make_unique<GlyphInfo[]>(256);
+            bf.recStorage = std::make_unique<Rectangle[]>(256);
+            Font &font = bf.font;
             font.baseSize = charHeight;
             font.glyphCount = 256;
             font.glyphPadding = 0;
@@ -64,9 +69,8 @@ namespace QBX {
             font.texture.format = atlas.format;
             FreeImageData(atlas);
 
-            font.glyphs = static_cast<GlyphInfo *>(std::malloc(sizeof(GlyphInfo) * 256));
-            font.recs = static_cast<Rectangle *>(std::malloc(sizeof(Rectangle) * 256));
-            std::memset(font.glyphs, 0, sizeof(GlyphInfo) * 256);
+            font.glyphs = bf.glyphStorage.get();
+            font.recs = bf.recStorage.get();
 
             for (int32_t ch = 0; ch < 256; ++ch) {
                 const int32_t gridCol = ch % gridCols;
@@ -80,8 +84,6 @@ namespace QBX {
                 font.recs[ch].width = static_cast<float>(charWidth);
                 font.recs[ch].height = static_cast<float>(charHeight);
             }
-
-            return font;
         }
 
         void UnloadBuiltinFont(BuiltinFont &bf) {
@@ -91,11 +93,9 @@ namespace QBX {
             if (bf.font.texture.id != 0) {
                 Renderer::UnloadTexture(bf.font.texture.id);
             }
-            std::free(bf.font.glyphs);
-            std::free(bf.font.recs);
-            bf.font.glyphs = nullptr;
-            bf.font.recs = nullptr;
-            bf.font.glyphCount = 0;
+            bf.font = Font{};
+            bf.glyphStorage.reset();
+            bf.recStorage.reset();
             bf.loaded = false;
         }
 
@@ -105,12 +105,12 @@ namespace QBX {
 
         void LoadBuiltinFonts() {
             if (!g_font8.loaded) {
-                g_font8.font = CreateFontFromData(8, vga8x8);
+                CreateBuiltinFont(g_font8, 8, vga8x8);
                 g_font8.charHeight = 8;
                 g_font8.loaded = true;
             }
             if (!g_font16.loaded) {
-                g_font16.font = CreateFontFromData(16, vga8x16);
+                CreateBuiltinFont(g_font16, 16, vga8x16);
                 g_font16.charHeight = 16;
                 g_font16.loaded = true;
             }

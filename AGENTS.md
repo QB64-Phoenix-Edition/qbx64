@@ -194,7 +194,8 @@ Test files live in `tests/compile_tests/<category>/`. Error-test files use `.err
 - **No magic numbers.** Use named constants and typed `enum class` enumerators.  Casts to/from integer should only happen at API/generator boundaries; internal call sites must pass the typed value (e.g., `Error::Raise(Error::Code::IllegalFunctionCall)`, not `Error::Raise(5)`).
 - **No raw keyword string literals for dispatch.** Use `TokenKind` checks (or `KeywordName()`) and the `Builtins` registry (`Builtins::Get().Classify` / `Lookup`) so keyword text lives only in `keywords.hpp` and `builtins.hpp`.
 - **Logging in C++** uses `QBX::Log` (or `std::fprintf`/`std::cerr` for simple diagnostics) until `QBX::Log` is in place; do not use `TraceLog` or other third-party logging APIs.
-- **OS detection:**
+- **Memory management.** Prefer C++ standard containers, RAII, and smart pointers (`std::unique_ptr`, `std::shared_ptr`) over raw `malloc`/`calloc`/`realloc`/`free`, `new`/`delete`, and OS-specific allocators. Use raw allocations only when an external API requires it, and wrap them immediately in a RAII guard or smart pointer. See `MEMORY.md` for the full policy.
+- **OS detection:
   - C++: `__APPLE__` → `__linux__` → `_WIN32`.
   - BASIC: `MACOSX`/`MAC`/`MACOS`, `LINUX`/`LNX`, or `WIN`/`WINDOWS` is set only for the host OS.
 

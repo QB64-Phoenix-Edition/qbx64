@@ -2,76 +2,952 @@
 
 #if defined(_WIN32)
 
-// Win32 window backend placeholder.  This compiles and links so that non-Linux
-// builds do not fail, but graphics initialization will report an error until a
-// native Win32 backend is implemented.
+// Native Win32 window + WGL OpenGL backend.  Mirrors the X11 backend in
+// qbx_window_x11.cpp and is compiled only when _WIN32 is defined.
 
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+
+#include <windows.h>
+#include <GL/gl.h>
+
+#include <array>
+#include <queue>
 #include <string>
+
+#undef GetProcAddress
 
 namespace QBX {
 namespace Window {
 
-    bool Initialize(int /*width*/, int /*height*/, const std::string & /*title*/, bool /*hidden*/, bool /*resizable*/) {
-        return false;
+    namespace {
+
+        constexpr std::size_t KeyCount = 512;
+        constexpr std::size_t MouseButtonCount = 3;
+
+        constexpr DWORD kExStyle = WS_EX_APPWINDOW;
+
+        // WGL constants and function pointer types for modern OpenGL context creation.
+        constexpr int WGL_CONTEXT_MAJOR_VERSION_ARB = 0x2091;
+        constexpr int WGL_CONTEXT_MINOR_VERSION_ARB = 0x2092;
+        constexpr int WGL_CONTEXT_LAYER_PLANE_ARB = 0x2093;
+        constexpr int WGL_CONTEXT_FLAGS_ARB = 0x2094;
+        constexpr int WGL_CONTEXT_PROFILE_MASK_ARB = 0x9126;
+        constexpr int WGL_CONTEXT_CORE_PROFILE_BIT_ARB = 0x00000001;
+        constexpr int WGL_CONTEXT_COMPATIBILITY_PROFILE_BIT_ARB = 0x00000002;
+
+        constexpr int WGL_DRAW_TO_WINDOW_ARB = 0x2001;
+        constexpr int WGL_DRAW_TO_BITMAP_ARB = 0x2002;
+        constexpr int WGL_ACCELERATION_ARB = 0x2003;
+        constexpr int WGL_NEED_PALETTE_ARB = 0x2004;
+        constexpr int WGL_NEED_SYSTEM_PALETTE_ARB = 0x2005;
+        constexpr int WGL_SWAP_LAYER_BUFFERS_ARB = 0x2006;
+        constexpr int WGL_SWAP_METHOD_ARB = 0x2007;
+        constexpr int WGL_NUMBER_OVERLAYS_ARB = 0x2008;
+        constexpr int WGL_NUMBER_UNDERLAYS_ARB = 0x2009;
+        constexpr int WGL_TRANSPARENT_ARB = 0x200A;
+        constexpr int WGL_SHARE_DEPTH_ARB = 0x200C;
+        constexpr int WGL_SHARE_STENCIL_ARB = 0x200D;
+        constexpr int WGL_SHARE_ACCUM_ARB = 0x200E;
+        constexpr int WGL_SUPPORT_GDI_ARB = 0x200F;
+        constexpr int WGL_SUPPORT_OPENGL_ARB = 0x2010;
+        constexpr int WGL_DOUBLE_BUFFER_ARB = 0x2011;
+        constexpr int WGL_STEREO_ARB = 0x2012;
+        constexpr int WGL_PIXEL_TYPE_ARB = 0x2013;
+        constexpr int WGL_COLOR_BITS_ARB = 0x2014;
+        constexpr int WGL_RED_BITS_ARB = 0x2015;
+        constexpr int WGL_GREEN_BITS_ARB = 0x2016;
+        constexpr int WGL_BLUE_BITS_ARB = 0x2017;
+        constexpr int WGL_ALPHA_BITS_ARB = 0x201B;
+        constexpr int WGL_DEPTH_BITS_ARB = 0x2022;
+        constexpr int WGL_STENCIL_BITS_ARB = 0x2021;
+        constexpr int WGL_TYPE_RGBA_ARB = 0x202B;
+        constexpr int WGL_TYPE_COLORINDEX_ARB = 0x202C;
+
+        using PFNWGLCHOOSEPIXELFORMATARBPROC = BOOL(WINAPI *)(HDC hdc, const int *piAttribIList, const FLOAT *pfAttribFList, UINT nMaxFormats, int *piFormats, UINT *nNumFormats);
+        using PFNWGLCREATECONTEXTATTRIBSARBPROC = HGLRC(WINAPI *)(HDC hdc, HGLRC hShareContext, const int *attribList);
+
+        struct State {
+            HWND hwnd = nullptr;
+            HDC hdc = nullptr;
+            HGLRC hglrc = nullptr;
+            HINSTANCE hinstance = nullptr;
+            DWORD style = 0;
+            int width = 0;
+            int height = 0;
+            bool shouldClose = false;
+            bool focused = false;
+            bool minimized = false;
+            bool hidden = false;
+            bool resizable = true;
+            bool cursorHidden = false;
+
+            std::array<bool, KeyCount> keyDown{};
+            std::queue<int> keyPressed;
+            std::queue<int> charPressed;
+
+            Vec2 mousePos{};
+            float mouseWheel = 0.0f;
+            std::array<bool, MouseButtonCount> mouseDown{};
+            std::queue<int> mousePressed;
+            std::queue<int> mouseReleased;
+        };
+
+        State &S() {
+            static State s;
+            return s;
+        }
+
+        std::wstring WidenUtf8(const std::string &str) {
+            if (str.empty()) {
+                return std::wstring{};
+            }
+            const int count = MultiByteToWideChar(CP_UTF8, 0, str.c_str(), -1, nullptr, 0);
+            if (count <= 0) {
+                return std::wstring{};
+            }
+            std::wstring wide(static_cast<std::size_t>(count), L'\0');
+            MultiByteToWideChar(CP_UTF8, 0, str.c_str(), -1, wide.data(), count);
+            wide.pop_back(); // Remove trailing null from string length.
+            return wide;
+        }
+
+        DWORD StyleForResizable(bool resizable) {
+            if (resizable) {
+                return WS_OVERLAPPEDWINDOW;
+            }
+            return WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+        }
+
+        void AdjustWindowRectForStyle(int width, int height, DWORD style, RECT &out) {
+            out.left = 0;
+            out.top = 0;
+            out.right = width;
+            out.bottom = height;
+            AdjustWindowRectEx(&out, style, FALSE, kExStyle);
+        }
+
+        int MapKey(int vk) {
+            // Printable ASCII range.  Use MapVirtualKeyW to obtain the unshifted
+            // character for the current keyboard layout.
+            const UINT mapped = MapVirtualKeyW(static_cast<UINT>(vk), MAPVK_VK_TO_CHAR);
+            if (mapped != 0 && (mapped & 0x7FFF) >= 32 && (mapped & 0x7FFF) <= 126) {
+                int ch = static_cast<int>(mapped & 0x7F);
+                if (ch >= 'a' && ch <= 'z') {
+                    return 'A' + (ch - 'a');
+                }
+                return ch;
+            }
+
+            switch (vk) {
+            case VK_ESCAPE:
+                return 256;
+            case VK_RETURN:
+            case VK_EXECUTE:
+                return 257;
+            case VK_TAB:
+                return 258;
+            case VK_BACK:
+                return 259;
+            case VK_INSERT:
+                return 260;
+            case VK_DELETE:
+                return 261;
+            case VK_RIGHT:
+                return 262;
+            case VK_LEFT:
+                return 263;
+            case VK_DOWN:
+                return 264;
+            case VK_UP:
+                return 265;
+            case VK_PRIOR:
+                return 266;
+            case VK_NEXT:
+                return 267;
+            case VK_HOME:
+                return 268;
+            case VK_END:
+                return 269;
+            case VK_CAPITAL:
+                return 280;
+            case VK_SCROLL:
+                return 281;
+            case VK_NUMLOCK:
+                return 282;
+            case VK_SNAPSHOT:
+                return 283;
+            case VK_PAUSE:
+                return 284;
+            case VK_F1:
+                return 290;
+            case VK_F2:
+                return 291;
+            case VK_F3:
+                return 292;
+            case VK_F4:
+                return 293;
+            case VK_F5:
+                return 294;
+            case VK_F6:
+                return 295;
+            case VK_F7:
+                return 296;
+            case VK_F8:
+                return 297;
+            case VK_F9:
+                return 298;
+            case VK_F10:
+                return 299;
+            case VK_F11:
+                return 300;
+            case VK_F12:
+                return 301;
+            case VK_NUMPAD0:
+                return 320;
+            case VK_NUMPAD1:
+                return 321;
+            case VK_NUMPAD2:
+                return 322;
+            case VK_NUMPAD3:
+                return 323;
+            case VK_NUMPAD4:
+                return 324;
+            case VK_NUMPAD5:
+                return 325;
+            case VK_NUMPAD6:
+                return 326;
+            case VK_NUMPAD7:
+                return 327;
+            case VK_NUMPAD8:
+                return 328;
+            case VK_NUMPAD9:
+                return 329;
+            case VK_DECIMAL:
+                return 330;
+            case VK_DIVIDE:
+                return 331;
+            case VK_MULTIPLY:
+                return 332;
+            case VK_SUBTRACT:
+                return 333;
+            case VK_ADD:
+                return 334;
+            case VK_SEPARATOR:
+                return 335;
+            case VK_LSHIFT:
+                return 340;
+            case VK_LCONTROL:
+                return 341;
+            case VK_LMENU:
+                return 342;
+            case VK_LWIN:
+                return 343;
+            case VK_RSHIFT:
+                return 344;
+            case VK_RCONTROL:
+                return 345;
+            case VK_RMENU:
+                return 346;
+            case VK_RWIN:
+                return 347;
+            case VK_APPS:
+                return 348;
+            default:
+                return 0;
+            }
+        }
+
+        void ResetInput() {
+            State &s = S();
+            s.keyDown = {};
+            while (!s.keyPressed.empty()) {
+                s.keyPressed.pop();
+            }
+            while (!s.charPressed.empty()) {
+                s.charPressed.pop();
+            }
+            s.mouseDown = {};
+            while (!s.mousePressed.empty()) {
+                s.mousePressed.pop();
+            }
+            while (!s.mouseReleased.empty()) {
+                s.mouseReleased.pop();
+            }
+            s.mouseWheel = 0.0f;
+        }
+
+        void ProcessKeyEvent(int vk, bool down) {
+            State &s = S();
+            const int key = MapKey(vk);
+            if (key > 0 && static_cast<std::size_t>(key) < KeyCount) {
+                s.keyDown[static_cast<std::size_t>(key)] = down;
+                if (down) {
+                    s.keyPressed.push(key);
+                }
+            }
+        }
+
+        void ProcessCharEvent(WPARAM wparam) {
+            State &s = S();
+            const int ch = static_cast<int>(wparam & 0xFFFF);
+            if (ch != 0) {
+                s.charPressed.push(ch);
+            }
+        }
+
+        void ProcessMouseButton(int button, bool down, LPARAM lParam) {
+            State &s = S();
+            if (button < 0 || static_cast<std::size_t>(button) >= MouseButtonCount) {
+                return;
+            }
+            s.mousePos.x = static_cast<float>(GET_X_LPARAM(lParam));
+            s.mousePos.y = static_cast<float>(GET_Y_LPARAM(lParam));
+            s.mouseDown[static_cast<std::size_t>(button)] = down;
+            if (down) {
+                s.mousePressed.push(button);
+            } else {
+                s.mouseReleased.push(button);
+            }
+        }
+
+        void UpdateClientSize() {
+            State &s = S();
+            if (s.hwnd == nullptr) {
+                return;
+            }
+            RECT rect{};
+            if (GetClientRect(s.hwnd, &rect) != 0) {
+                s.width = rect.right - rect.left;
+                s.height = rect.bottom - rect.top;
+            }
+        }
+
+        bool CreateGlContext(HDC hdc, HGLRC &outContext) {
+            // Load WGL extension pointers through a temporary dummy context, then
+            // create a 3.3 core profile context if possible and fall back to a
+            // legacy context if necessary.  The pixel format is set only once.
+            HINSTANCE hinstance = GetModuleHandleW(nullptr);
+
+            WNDCLASSW dummyClass{};
+            dummyClass.lpfnWndProc = DefWindowProcW;
+            dummyClass.hInstance = hinstance;
+            dummyClass.lpszClassName = L"QBX64Dummy";
+            if (RegisterClassW(&dummyClass) == 0) {
+                return false;
+            }
+
+            HWND dummyHwnd = CreateWindowExW(0, L"QBX64Dummy", L"QBX64Dummy", WS_OVERLAPPED, 0, 0, 1, 1, nullptr, nullptr, hinstance, nullptr);
+            if (dummyHwnd == nullptr) {
+                UnregisterClassW(L"QBX64Dummy", hinstance);
+                return false;
+            }
+
+            HDC dummyDC = GetDC(dummyHwnd);
+            PIXELFORMATDESCRIPTOR pfd{};
+            pfd.nSize = sizeof(pfd);
+            pfd.nVersion = 1;
+            pfd.dwFlags = PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
+            pfd.iPixelType = PFD_TYPE_RGBA;
+            pfd.cColorBits = 24;
+            pfd.cAlphaBits = 8;
+            pfd.cDepthBits = 24;
+            pfd.cStencilBits = 8;
+            pfd.iLayerType = PFD_MAIN_PLANE;
+
+            int dummyFormat = ChoosePixelFormat(dummyDC, &pfd);
+            if (dummyFormat == 0 || SetPixelFormat(dummyDC, dummyFormat, &pfd) == FALSE) {
+                ReleaseDC(dummyHwnd, dummyDC);
+                DestroyWindow(dummyHwnd);
+                UnregisterClassW(L"QBX64Dummy", hinstance);
+                return false;
+            }
+
+            HGLRC dummyContext = wglCreateContext(dummyDC);
+            if (dummyContext == nullptr || wglMakeCurrent(dummyDC, dummyContext) == FALSE) {
+                if (dummyContext != nullptr) {
+                    wglDeleteContext(dummyContext);
+                }
+                ReleaseDC(dummyHwnd, dummyDC);
+                DestroyWindow(dummyHwnd);
+                UnregisterClassW(L"QBX64Dummy", hinstance);
+                return false;
+            }
+
+            auto *choosePixelFormat = reinterpret_cast<PFNWGLCHOOSEPIXELFORMATARBPROC>(wglGetProcAddress("wglChoosePixelFormatARB"));
+            auto *createContextAttribs = reinterpret_cast<PFNWGLCREATECONTEXTATTRIBSARBPROC>(wglGetProcAddress("wglCreateContextAttribsARB"));
+
+            wglMakeCurrent(nullptr, nullptr);
+            wglDeleteContext(dummyContext);
+            ReleaseDC(dummyHwnd, dummyDC);
+            DestroyWindow(dummyHwnd);
+            UnregisterClassW(L"QBX64Dummy", hinstance);
+
+            bool pixelFormatSet = false;
+
+            if (choosePixelFormat != nullptr && createContextAttribs != nullptr) {
+                int attribs[] = {
+                    WGL_DRAW_TO_WINDOW_ARB, 1,
+                    WGL_SUPPORT_OPENGL_ARB, 1,
+                    WGL_DOUBLE_BUFFER_ARB, 1,
+                    WGL_PIXEL_TYPE_ARB, WGL_TYPE_RGBA_ARB,
+                    WGL_COLOR_BITS_ARB, 24,
+                    WGL_ALPHA_BITS_ARB, 8,
+                    WGL_DEPTH_BITS_ARB, 24,
+                    WGL_STENCIL_BITS_ARB, 8,
+                    0};
+
+                int pixelFormat = 0;
+                UINT numFormats = 0;
+                if (choosePixelFormat(hdc, attribs, nullptr, 1, &pixelFormat, &numFormats) != FALSE && numFormats > 0) {
+                    PIXELFORMATDESCRIPTOR chosenPfd{};
+                    DescribePixelFormat(hdc, pixelFormat, sizeof(chosenPfd), &chosenPfd);
+                    if (SetPixelFormat(hdc, pixelFormat, &chosenPfd) != FALSE) {
+                        pixelFormatSet = true;
+                        int contextAttribs[] = {
+                            WGL_CONTEXT_MAJOR_VERSION_ARB, 3,
+                            WGL_CONTEXT_MINOR_VERSION_ARB, 3,
+                            WGL_CONTEXT_PROFILE_MASK_ARB, WGL_CONTEXT_CORE_PROFILE_BIT_ARB,
+                            0};
+
+                        HGLRC context = createContextAttribs(hdc, nullptr, contextAttribs);
+                        if (context != nullptr) {
+                            outContext = context;
+                            return true;
+                        }
+                        // Fall through and try a legacy context with the pixel format already set.
+                    }
+                }
+            }
+
+            if (!pixelFormatSet) {
+                int format = ChoosePixelFormat(hdc, &pfd);
+                if (format == 0 || SetPixelFormat(hdc, format, &pfd) == FALSE) {
+                    return false;
+                }
+            }
+
+            HGLRC context = wglCreateContext(hdc);
+            if (context == nullptr) {
+                return false;
+            }
+
+            outContext = context;
+            return true;
+        }
+
+        LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+            State &s = S();
+
+            switch (msg) {
+            case WM_ACTIVATE:
+                if (LOWORD(wParam) != WA_INACTIVE) {
+                    s.focused = true;
+                } else {
+                    s.focused = false;
+                }
+                break;
+            case WM_SETFOCUS:
+                s.focused = true;
+                break;
+            case WM_KILLFOCUS:
+                s.focused = false;
+                break;
+            case WM_SIZE:
+                if (wParam == SIZE_MINIMIZED) {
+                    s.minimized = true;
+                    s.hidden = false;
+                } else if (wParam == SIZE_MAXIMIZED || wParam == SIZE_RESTORED) {
+                    s.minimized = false;
+                    s.hidden = false;
+                }
+                UpdateClientSize();
+                break;
+            case WM_MOVE:
+                // Position is queried on demand; no state update required.
+                break;
+            case WM_CLOSE:
+                s.shouldClose = true;
+                return 0;
+            case WM_KEYDOWN:
+            case WM_SYSKEYDOWN:
+                ProcessKeyEvent(static_cast<int>(wParam), true);
+                break;
+            case WM_KEYUP:
+            case WM_SYSKEYUP:
+                ProcessKeyEvent(static_cast<int>(wParam), false);
+                break;
+            case WM_CHAR:
+            case WM_SYSCHAR:
+                ProcessCharEvent(wParam);
+                break;
+            case WM_LBUTTONDOWN:
+                ProcessMouseButton(0, true, lParam);
+                break;
+            case WM_LBUTTONUP:
+                ProcessMouseButton(0, false, lParam);
+                break;
+            case WM_RBUTTONDOWN:
+                ProcessMouseButton(1, true, lParam);
+                break;
+            case WM_RBUTTONUP:
+                ProcessMouseButton(1, false, lParam);
+                break;
+            case WM_MBUTTONDOWN:
+                ProcessMouseButton(2, true, lParam);
+                break;
+            case WM_MBUTTONUP:
+                ProcessMouseButton(2, false, lParam);
+                break;
+            case WM_MOUSEMOVE:
+                s.mousePos.x = static_cast<float>(GET_X_LPARAM(lParam));
+                s.mousePos.y = static_cast<float>(GET_Y_LPARAM(lParam));
+                break;
+            case WM_MOUSEWHEEL: {
+                POINT pt{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+                ScreenToClient(hwnd, &pt);
+                s.mousePos.x = static_cast<float>(pt.x);
+                s.mousePos.y = static_cast<float>(pt.y);
+                s.mouseWheel += static_cast<float>(GET_WHEEL_DELTA_WPARAM(wParam)) / static_cast<float>(WHEEL_DELTA);
+                break;
+            }
+            case WM_GETMINMAXINFO: {
+                if (!s.resizable) {
+                    LPMINMAXINFO mmi = reinterpret_cast<LPMINMAXINFO>(lParam);
+                    RECT r{};
+                    AdjustWindowRectForStyle(s.width, s.height, s.style, r);
+                    const int windowWidth = r.right - r.left;
+                    const int windowHeight = r.bottom - r.top;
+                    mmi->ptMinTrackSize.x = windowWidth;
+                    mmi->ptMinTrackSize.y = windowHeight;
+                    mmi->ptMaxTrackSize.x = windowWidth;
+                    mmi->ptMaxTrackSize.y = windowHeight;
+                }
+                return 0;
+            }
+            case WM_SETCURSOR: {
+                if (LOWORD(lParam) == HTCLIENT) {
+                    SetCursor(s.cursorHidden ? nullptr : LoadCursorA(nullptr, IDC_ARROW));
+                    return TRUE;
+                }
+                break;
+            }
+            case WM_ERASEBKGND:
+                return 1;
+            case WM_PAINT:
+                ValidateRect(hwnd, nullptr);
+                return 0;
+            default:
+                break;
+            }
+
+            return DefWindowProcW(hwnd, msg, wParam, lParam);
+        }
+
+    } // namespace
+
+    bool Initialize(int width, int height, const std::string &title, bool hidden, bool resizable) {
+        State &s = S();
+        if (s.hwnd != nullptr) {
+            return true;
+        }
+
+        s.hinstance = GetModuleHandleW(nullptr);
+        if (s.hinstance == nullptr) {
+            return false;
+        }
+
+        WNDCLASSW wc{};
+        wc.style = CS_HREDRAW | CS_VREDRAW | CS_OWNDC;
+        wc.lpfnWndProc = WndProc;
+        wc.hInstance = s.hinstance;
+        wc.hIcon = LoadIconA(nullptr, IDI_APPLICATION);
+        wc.hCursor = LoadCursorA(nullptr, IDC_ARROW);
+        wc.hbrBackground = nullptr;
+        wc.lpszClassName = L"QBX64Window";
+
+        if (RegisterClassW(&wc) == 0) {
+            return false;
+        }
+
+        s.resizable = resizable;
+        s.style = StyleForResizable(resizable);
+
+        RECT windowRect{};
+        AdjustWindowRectForStyle(width, height, s.style, windowRect);
+        const int windowWidth = windowRect.right - windowRect.left;
+        const int windowHeight = windowRect.bottom - windowRect.top;
+
+        const std::wstring wideTitle = WidenUtf8(title);
+
+        s.hwnd = CreateWindowExW(
+            kExStyle,
+            L"QBX64Window",
+            wideTitle.c_str(),
+            s.style,
+            0,
+            0,
+            windowWidth,
+            windowHeight,
+            nullptr,
+            nullptr,
+            s.hinstance,
+            nullptr);
+
+        if (s.hwnd == nullptr) {
+            UnregisterClassW(L"QBX64Window", s.hinstance);
+            return false;
+        }
+
+        s.hdc = GetDC(s.hwnd);
+        if (s.hdc == nullptr) {
+            DestroyWindow(s.hwnd);
+            UnregisterClassW(L"QBX64Window", s.hinstance);
+            s.hwnd = nullptr;
+            return false;
+        }
+
+        s.width = width;
+        s.height = height;
+        s.hidden = hidden;
+        s.minimized = false;
+        s.shouldClose = false;
+
+        if (!CreateGlContext(s.hdc, s.hglrc)) {
+            ReleaseDC(s.hwnd, s.hdc);
+            DestroyWindow(s.hwnd);
+            UnregisterClassW(L"QBX64Window", s.hinstance);
+            s.hwnd = nullptr;
+            s.hdc = nullptr;
+            return false;
+        }
+
+        if (wglMakeCurrent(s.hdc, s.hglrc) == FALSE) {
+            wglDeleteContext(s.hglrc);
+            ReleaseDC(s.hwnd, s.hdc);
+            DestroyWindow(s.hwnd);
+            UnregisterClassW(L"QBX64Window", s.hinstance);
+            s.hwnd = nullptr;
+            s.hdc = nullptr;
+            s.hglrc = nullptr;
+            return false;
+        }
+
+        if (!hidden) {
+            ShowWindow(s.hwnd, SW_SHOW);
+            UpdateWindow(s.hwnd);
+        }
+
+        ResetInput();
+        return true;
     }
 
     bool IsInitialized() {
-        return false;
+        return S().hwnd != nullptr;
     }
 
-    void Shutdown() {}
+    void Shutdown() {
+        State &s = S();
+        if (s.hwnd == nullptr) {
+            return;
+        }
+
+        wglMakeCurrent(nullptr, nullptr);
+        if (s.hglrc != nullptr) {
+            wglDeleteContext(s.hglrc);
+            s.hglrc = nullptr;
+        }
+        if (s.hdc != nullptr) {
+            ReleaseDC(s.hwnd, s.hdc);
+            s.hdc = nullptr;
+        }
+        if (s.hwnd != nullptr) {
+            DestroyWindow(s.hwnd);
+            s.hwnd = nullptr;
+        }
+        if (s.hinstance != nullptr) {
+            UnregisterClassW(L"QBX64Window", s.hinstance);
+        }
+
+        s.style = 0;
+        s.shouldClose = false;
+        s.focused = false;
+        s.minimized = false;
+        s.hidden = false;
+        s.cursorHidden = false;
+        ResetInput();
+    }
 
     bool ShouldClose() {
+        return S().shouldClose || IsKeyDown(256);
+    }
+
+    void SetShouldClose(bool value) {
+        S().shouldClose = value;
+    }
+
+    void PollEvents() {
+        State &s = S();
+        if (s.hwnd == nullptr) {
+            return;
+        }
+
+        MSG msg{};
+        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE) != 0) {
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+    }
+
+    void SwapBuffers() {
+        State &s = S();
+        if (s.hdc != nullptr) {
+            ::SwapBuffers(s.hdc);
+        }
+    }
+
+    Vec2 Size() {
+        State &s = S();
+        if (s.hwnd == nullptr) {
+            return {};
+        }
+        RECT rect{};
+        if (GetClientRect(s.hwnd, &rect) != 0) {
+            return {static_cast<float>(rect.right - rect.left), static_cast<float>(rect.bottom - rect.top)};
+        }
+        return {static_cast<float>(s.width), static_cast<float>(s.height)};
+    }
+
+    Vec2 Position() {
+        State &s = S();
+        if (s.hwnd == nullptr) {
+            return {};
+        }
+        RECT rect{};
+        if (GetWindowRect(s.hwnd, &rect) != 0) {
+            return {static_cast<float>(rect.left), static_cast<float>(rect.top)};
+        }
+        return {};
+    }
+
+    void SetPosition(int x, int y) {
+        State &s = S();
+        if (s.hwnd != nullptr) {
+            SetWindowPos(s.hwnd, nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
+
+    void SetSize(int width, int height) {
+        State &s = S();
+        if (s.hwnd == nullptr || width <= 0 || height <= 0) {
+            return;
+        }
+        s.width = width;
+        s.height = height;
+        RECT rect{};
+        AdjustWindowRectForStyle(width, height, s.style, rect);
+        const int windowWidth = rect.right - rect.left;
+        const int windowHeight = rect.bottom - rect.top;
+        SetWindowPos(s.hwnd, nullptr, 0, 0, windowWidth, windowHeight, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+
+    void SetTitle(const std::string &title) {
+        State &s = S();
+        if (s.hwnd != nullptr) {
+            const std::wstring wideTitle = WidenUtf8(title);
+            SetWindowTextW(s.hwnd, wideTitle.c_str());
+        }
+    }
+
+    void Show() {
+        State &s = S();
+        if (s.hwnd != nullptr) {
+            ShowWindow(s.hwnd, SW_SHOW);
+            UpdateWindow(s.hwnd);
+            s.hidden = false;
+            if (s.minimized) {
+                s.minimized = false;
+            }
+        }
+    }
+
+    void Hide() {
+        State &s = S();
+        if (s.hwnd != nullptr) {
+            ShowWindow(s.hwnd, SW_HIDE);
+            s.hidden = true;
+            s.minimized = false;
+        }
+    }
+
+    void SetResizable(bool resizable) {
+        State &s = S();
+        if (s.hwnd == nullptr) {
+            s.resizable = resizable;
+            return;
+        }
+        UpdateClientSize();
+        s.resizable = resizable;
+        s.style = StyleForResizable(resizable);
+        SetWindowLongPtrW(s.hwnd, GWL_STYLE, static_cast<LONG_PTR>(s.style));
+        SetWindowPos(s.hwnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+    }
+
+    bool IsFocused() {
+        return S().focused;
+    }
+
+    bool IsMinimized() {
+        State &s = S();
+        if (s.hwnd == nullptr) {
+            return false;
+        }
+        return IsIconic(s.hwnd) != 0 || s.minimized;
+    }
+
+    void HideCursor() {
+        State &s = S();
+        s.cursorHidden = true;
+        if (s.hwnd != nullptr) {
+            SetCursor(nullptr);
+        }
+    }
+
+    void ShowCursor() {
+        State &s = S();
+        s.cursorHidden = false;
+        if (s.hwnd != nullptr) {
+            SetCursor(LoadCursorA(nullptr, IDC_ARROW));
+        }
+    }
+
+    int GetMonitorWidth() {
+        return GetSystemMetrics(SM_CXSCREEN);
+    }
+
+    int GetMonitorHeight() {
+        return GetSystemMetrics(SM_CYSCREEN);
+    }
+
+    void *GetHandle() {
+        return reinterpret_cast<void *>(S().hwnd);
+    }
+
+    void *GetProcAddress(const char *name) {
+        State &s = S();
+        if (s.hdc == nullptr || name == nullptr) {
+            return nullptr;
+        }
+
+        void *proc = reinterpret_cast<void *>(wglGetProcAddress(name));
+        if (proc != nullptr) {
+            return proc;
+        }
+
+        HMODULE module = GetModuleHandleA("opengl32.dll");
+        if (module != nullptr) {
+            proc = reinterpret_cast<void *>(::GetProcAddress(module, name));
+        }
+        return proc;
+    }
+
+    bool IsKeyDown(int key) {
+        if (key < 0 || static_cast<std::size_t>(key) >= KeyCount) {
+            return false;
+        }
+        return S().keyDown[static_cast<std::size_t>(key)];
+    }
+
+    bool IsKeyPressed(int /*key*/) {
+        // The queued key-press API does not retain per-key pressed state.
         return false;
     }
 
-    void SetShouldClose(bool /*value*/) {}
+    int GetKeyPressed() {
+        State &s = S();
+        if (s.keyPressed.empty()) {
+            return 0;
+        }
+        const int key = s.keyPressed.front();
+        s.keyPressed.pop();
+        return key;
+    }
 
-    void PollEvents() {}
+    int GetCharPressed() {
+        State &s = S();
+        if (s.charPressed.empty()) {
+            return 0;
+        }
+        const int ch = s.charPressed.front();
+        s.charPressed.pop();
+        return ch;
+    }
 
-    void SwapBuffers() {}
+    Vec2 GetMousePosition() {
+        return S().mousePos;
+    }
 
-    Vec2 Size() { return {}; }
-    Vec2 Position() { return {}; }
+    float GetMouseWheelMove() {
+        State &s = S();
+        const float wheel = s.mouseWheel;
+        s.mouseWheel = 0.0f;
+        return wheel;
+    }
 
-    void SetPosition(int /*x*/, int /*y*/) {}
-    void SetSize(int /*width*/, int /*height*/) {}
-    void SetTitle(const std::string & /*title*/) {}
+    bool IsMouseButtonDown(int button) {
+        if (button < 0 || static_cast<std::size_t>(button) >= MouseButtonCount) {
+            return false;
+        }
+        return S().mouseDown[static_cast<std::size_t>(button)];
+    }
 
-    void Show() {}
-    void Hide() {}
+    bool IsMouseButtonPressed(int button) {
+        if (button < 0 || static_cast<std::size_t>(button) >= MouseButtonCount) {
+            return false;
+        }
+        State &s = S();
+        if (!s.mousePressed.empty() && s.mousePressed.front() == button) {
+            s.mousePressed.pop();
+            return true;
+        }
+        return false;
+    }
 
-    void SetResizable(bool /*resizable*/) {}
+    bool IsMouseButtonReleased(int button) {
+        if (button < 0 || static_cast<std::size_t>(button) >= MouseButtonCount) {
+            return false;
+        }
+        State &s = S();
+        if (!s.mouseReleased.empty() && s.mouseReleased.front() == button) {
+            s.mouseReleased.pop();
+            return true;
+        }
+        return false;
+    }
 
-    bool IsFocused() { return false; }
-    bool IsMinimized() { return false; }
+    bool IsGamepadAvailable(int /*gamepad*/) {
+        return false;
+    }
 
-    void HideCursor() {}
-    void ShowCursor() {}
+    const char *GetGamepadName(int /*gamepad*/) {
+        return nullptr;
+    }
 
-    int GetMonitorWidth() { return 1920; }
-    int GetMonitorHeight() { return 1080; }
+    bool IsGamepadButtonDown(int /*gamepad*/, int /*button*/) {
+        return false;
+    }
 
-    void *GetHandle() { return nullptr; }
+    float GetGamepadAxisMovement(int /*gamepad*/, int /*axis*/) {
+        return 0.0f;
+    }
 
-    void *GetProcAddress(const char * /*name*/) { return nullptr; }
-
-    bool IsKeyDown(int /*key*/) { return false; }
-    bool IsKeyPressed(int /*key*/) { return false; }
-    int GetKeyPressed() { return 0; }
-    int GetCharPressed() { return 0; }
-
-    Vec2 GetMousePosition() { return {}; }
-    float GetMouseWheelMove() { return 0.0f; }
-    bool IsMouseButtonDown(int /*button*/) { return false; }
-    bool IsMouseButtonPressed(int /*button*/) { return false; }
-    bool IsMouseButtonReleased(int /*button*/) { return false; }
-
-    bool IsGamepadAvailable(int /*gamepad*/) { return false; }
-    const char *GetGamepadName(int /*gamepad*/) { return nullptr; }
-    bool IsGamepadButtonDown(int /*gamepad*/, int /*button*/) { return false; }
-    float GetGamepadAxisMovement(int /*gamepad*/, int /*axis*/) { return 0.0f; }
-    int GetGamepadButtonPressed() { return 0; }
+    int GetGamepadButtonPressed() {
+        return 0;
+    }
 
 } // namespace Window
 } // namespace QBX

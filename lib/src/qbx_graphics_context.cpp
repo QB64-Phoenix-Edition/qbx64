@@ -170,8 +170,7 @@ namespace QBX {
         return s_instance;
     }
 
-    ::Font GraphicsContext::CreateFontFromData(int32_t charHeight, const unsigned char *data) {
-        ::Font font{};
+    void GraphicsContext::CreateBuiltinFont(BuiltinFont &bf, int32_t charHeight, const unsigned char *data) {
         constexpr int32_t gridCols = 16;
         constexpr int32_t gridRows = 16;
         constexpr int32_t charWidth = 8;
@@ -194,6 +193,9 @@ namespace QBX {
             }
         }
 
+        bf.glyphStorage = std::make_unique<GlyphInfo[]>(256);
+        bf.recStorage = std::make_unique<Rectangle[]>(256);
+        ::Font &font = bf.font;
         font.baseSize = charHeight;
         font.glyphCount = 256;
         font.glyphPadding = 0;
@@ -204,9 +206,8 @@ namespace QBX {
         font.texture.format = atlas.format;
         FreeImageData(atlas);
 
-        font.glyphs = static_cast<GlyphInfo *>(std::malloc(sizeof(GlyphInfo) * 256));
-        font.recs = static_cast<Rectangle *>(std::malloc(sizeof(Rectangle) * 256));
-        std::memset(font.glyphs, 0, sizeof(GlyphInfo) * 256);
+        font.glyphs = bf.glyphStorage.get();
+        font.recs = bf.recStorage.get();
 
         for (int32_t ch = 0; ch < 256; ++ch) {
             const int32_t gridCol = ch % gridCols;
@@ -220,18 +221,16 @@ namespace QBX {
             font.recs[ch].width = static_cast<float>(charWidth);
             font.recs[ch].height = static_cast<float>(charHeight);
         }
-
-        return font;
     }
 
     void GraphicsContext::LoadBuiltinFonts() {
         if (!m_font8.loaded) {
-            m_font8.font = CreateFontFromData(8, vga8x8);
+            CreateBuiltinFont(m_font8, 8, vga8x8);
             m_font8.charHeight = 8;
             m_font8.loaded = true;
         }
         if (!m_font16.loaded) {
-            m_font16.font = CreateFontFromData(16, vga8x16);
+            CreateBuiltinFont(m_font16, 16, vga8x16);
             m_font16.charHeight = 16;
             m_font16.loaded = true;
         }
@@ -256,22 +255,18 @@ namespace QBX {
             if (m_font8.font.texture.id != 0) {
                 Renderer::UnloadTexture(m_font8.font.texture.id);
             }
-            std::free(m_font8.font.glyphs);
-            std::free(m_font8.font.recs);
-            m_font8.font.glyphs = nullptr;
-            m_font8.font.recs = nullptr;
-            m_font8.font.glyphCount = 0;
+            m_font8.font = ::Font{};
+            m_font8.glyphStorage.reset();
+            m_font8.recStorage.reset();
             m_font8.loaded = false;
         }
         if (m_font16.loaded) {
             if (m_font16.font.texture.id != 0) {
                 Renderer::UnloadTexture(m_font16.font.texture.id);
             }
-            std::free(m_font16.font.glyphs);
-            std::free(m_font16.font.recs);
-            m_font16.font.glyphs = nullptr;
-            m_font16.font.recs = nullptr;
-            m_font16.font.glyphCount = 0;
+            m_font16.font = ::Font{};
+            m_font16.glyphStorage.reset();
+            m_font16.recStorage.reset();
             m_font16.loaded = false;
         }
     }
@@ -1863,15 +1858,10 @@ namespace QBX {
         const std::size_t index = AcquireImageSlot();
         const int32_t mode = bpp;
 
-        Image img{};
-        img.width = static_cast<int>(w);
-        img.height = static_cast<int>(h);
-        img.mipmaps = 1;
-
+        Image img;
         if (GraphicsContext::IsPalettedMode(mode)) {
             // Paletted modes store one byte per pixel (palette index).
-            img.format = PIXELFORMAT_UNCOMPRESSED_GRAYSCALE;
-            img.data = std::calloc(static_cast<std::size_t>(w * h), 1);
+            img = CreateImage(static_cast<int32_t>(w), static_cast<int32_t>(h), PIXELFORMAT_UNCOMPRESSED_GRAYSCALE, 0);
         } else {
             img = CreateImage(static_cast<int32_t>(w), static_cast<int32_t>(h), ColorBlack);
         }

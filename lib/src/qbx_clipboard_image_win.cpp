@@ -15,8 +15,8 @@
 #include <windows.h>
 
 #include <cstdint>
-#include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <vector>
 
 namespace QBX {
@@ -167,17 +167,14 @@ namespace QBX {
                 }
 
                 bool SetClipboardPng(const Image &img) {
-                    // Work on a RGBA copy of the image for PNG export.
+                    // Work on a copy of the image for PNG export.
                     const std::size_t pixelCount = static_cast<std::size_t>(img.width) * static_cast<std::size_t>(img.height);
                     const std::size_t pixelBytes = pixelCount * 4;
-                    void *rgbaData = std::malloc(pixelBytes);
-                    if (rgbaData == nullptr) {
-                        return false;
-                    }
-                    std::memcpy(rgbaData, img.data, pixelBytes);
+                    std::vector<uint8_t> rgbaData(pixelBytes);
+                    std::memcpy(rgbaData.data(), img.data, pixelBytes);
 
                     Image rgba{};
-                    rgba.data = rgbaData;
+                    rgba.data = rgbaData.data();
                     rgba.width = img.width;
                     rgba.height = img.height;
                     rgba.mipmaps = 1;
@@ -195,8 +192,6 @@ namespace QBX {
 
                     const bool encoded =
                         (stbi_write_png_to_func(pngWriteCallback, &pngBuffer, rgba.width, rgba.height, 4, rgba.data, rgba.width * 4) != 0);
-                    std::free(rgba.data);
-                    rgba.data = nullptr;
 
                     if (!encoded || pngBuffer.data.empty()) {
                         return false;
@@ -341,15 +336,12 @@ namespace QBX {
                 img.height = height;
                 img.mipmaps = 1;
                 img.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+                img.owner = std::shared_ptr<void>(pixels, stbi_image_free);
                 return img;
             }
 
             bool SetClipboardImageNative(Image image) {
                 if (image.data == nullptr || image.width <= 0 || image.height <= 0) {
-                    if (image.data != nullptr) {
-                        std::free(image.data);
-                        image.data = nullptr;
-                    }
                     return false;
                 }
 
@@ -362,8 +354,6 @@ namespace QBX {
                     CloseClipboard();
                 }
 
-                std::free(image.data);
-                image.data = nullptr;
                 return result;
             }
 

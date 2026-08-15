@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
@@ -219,7 +220,8 @@ namespace QBX {
         void InitializeHardwareLayers();
         const ::Font &GetFont(int64_t fontHeight) const;
         Color GetTextColor(uint32_t attr, const ImageState &state) const;
-        ::Font CreateFontFromData(int32_t charHeight, const unsigned char *data);
+        struct BuiltinFont;
+        void CreateBuiltinFont(BuiltinFont &bf, int32_t charHeight, const unsigned char *data);
         void UpdatePalettedTexture(std::size_t index);
 
         std::vector<Image> m_images;
@@ -267,6 +269,8 @@ namespace QBX {
 
         struct BuiltinFont {
             ::Font font{};
+            std::unique_ptr<GlyphInfo[]> glyphStorage;
+            std::unique_ptr<Rectangle[]> recStorage;
             int32_t charHeight = 0;
             bool loaded = false;
         };

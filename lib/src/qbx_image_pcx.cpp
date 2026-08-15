@@ -11,7 +11,6 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
-#include <cstdlib>
 #include <cstring>
 #include <memory>
 #include <stdexcept>
@@ -368,21 +367,10 @@ class PCXImage {
         }
     };
 
-    void *m_pixelData = nullptr;
-
-    void FreePixelData() {
-        if (m_pixelData) {
-            std::free(m_pixelData);
-            m_pixelData = nullptr;
-        }
-    }
-
   public:
     PCXImage() = default;
 
-    ~PCXImage() {
-        FreePixelData();
-    }
+    ~PCXImage() = default;
 
     bool LoadFromMemory(const void *in_data, size_t in_dataSize, Image &outImage) {
         if (!in_data || !in_dataSize) {
@@ -492,15 +480,11 @@ class PCXImage {
         }
 
         // Load the pixel data
-        const size_t pixelCount = static_cast<size_t>(width) * height;
-        const size_t pixelBytes = pixelCount * sizeof(uint32_t);
-        m_pixelData = std::malloc(static_cast<unsigned int>(pixelBytes));
-        if (!m_pixelData) {
-            TraceLog(LOG_WARNING, "PCX: Failed to allocate %zu bytes", pixelBytes);
+        Image imageBuffer = CreateImage(width, height, ColorWhite);
+        if (imageBuffer.data == nullptr) {
+            TraceLog(LOG_WARNING, "PCX: Failed to allocate image buffer");
             return false;
         }
-
-        std::memset(m_pixelData, 0xff, pixelBytes);
 
         // Accumulate indices across bit planes
         std::vector<uint32_t> indexBuffer(width);
@@ -508,7 +492,7 @@ class PCXImage {
         ByteReader byteReader(input, header.encoding == Encoding::RunLengthEncoded);
         std::unique_ptr<IndexReader> indexReader;
 
-        auto *outData = static_cast<uint32_t *>(m_pixelData);
+        auto *outData = static_cast<uint32_t *>(imageBuffer.data);
 
         for (int y = 0; y < height; y++) {
             auto dstRow = &outData[y * width];
@@ -558,14 +542,11 @@ class PCXImage {
             }
         }
 
-        outImage.data = m_pixelData;
+        outImage = imageBuffer;
         outImage.width = width;
         outImage.height = height;
         outImage.mipmaps = 1;
         outImage.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
-
-        // Prevent the destructor from freeing memory that is now owned by the Image.
-        m_pixelData = nullptr;
 
         return true;
     }
@@ -583,10 +564,7 @@ Image LoadPcxImage(const uint8_t *data, int32_t dataSize) {
         }
     } catch (const std::exception &e) {
         TraceLog(LOG_WARNING, "PCX: Failed to load image: %s", e.what());
-        if (img.data) {
-            std::free(img.data);
-            img.data = nullptr;
-        }
+        FreeImageData(img);
     }
 
     return img;

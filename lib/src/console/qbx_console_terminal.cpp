@@ -1,7 +1,7 @@
 #ifndef _WIN32
 
-#    include "qbx_console.hpp"
-#    include "qbx_graphics.hpp"
+#    include "../qbx_console.hpp"
+#    include "../qbx_graphics.hpp"
 
 #    include <csignal>
 #    include <cstdio>

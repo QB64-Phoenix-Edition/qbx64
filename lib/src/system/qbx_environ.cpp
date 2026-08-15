@@ -1,5 +1,5 @@
-#include "qbx_error.hpp"
-#include "qbx_system.hpp"
+#include "../qbx_error.hpp"
+#include "../qbx_system.hpp"
 
 #include <cstdlib>
 #include <string>

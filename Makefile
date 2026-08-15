@@ -95,7 +95,8 @@ RTL_TARGET := $(RTL_DIR)/libqbx64.a
 RTL_SRCS := $(shell find lib/src -name '*.cpp')
 ifeq ($(OS_NAME),Darwin)
     RTL_SRCS += lib/src/qbx_clipboard_image_osx.mm
-    RTL_SRCS += lib/src/qbx_gui_mac.mm
+    RTL_SRCS += lib/src/gui/qbx_gui_mac.mm
+    RTL_SRCS += lib/src/window/qbx_window_mac.mm
 endif
 RTL_OBJS := $(patsubst %.cpp,%.o,$(patsubst %.mm,%.o,$(RTL_SRCS)))
 
@@ -105,8 +106,8 @@ $(RTL_TARGET): $(RTL_OBJS)
 	@$(call MKDIR_P,$(RTL_DIR))
 	$(AR) rcs $@ $^
 
-lib/src/qbx_network.o: CXXFLAGS += $(NETWORK_CFLAGS)
-lib/src/qbx_gui.o: CXXFLAGS += $(GTK3_CFLAGS)
+lib/src/network/qbx_network.o: CXXFLAGS += $(NETWORK_CFLAGS)
+lib/src/gui/qbx_gui.o: CXXFLAGS += $(GTK3_CFLAGS)
 
 lib/src/%.o: lib/src/%.mm
 	@$(call MKDIR_P,$(dir $@))

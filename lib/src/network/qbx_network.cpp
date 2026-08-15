@@ -1,5 +1,5 @@
-#include "qbx_network.hpp"
-#include "qbx_error.hpp"
+#include "../qbx_network.hpp"
+#include "../qbx_error.hpp"
 
 #include <algorithm>
 #include <cctype>

@@ -1,6 +1,6 @@
-#include "qbx_shell.hpp"
+#include "../qbx_shell.hpp"
 
-#include "qbx_process.hpp"
+#include "../qbx_process.hpp"
 
 namespace QBX {
     namespace Shell {

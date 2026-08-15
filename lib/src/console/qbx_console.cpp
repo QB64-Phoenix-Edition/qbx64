@@ -1,6 +1,6 @@
-#include "qbx_console.hpp"
-#include "qbx_error.hpp"
-#include "qbx_graphics.hpp"
+#include "../qbx_console.hpp"
+#include "../qbx_error.hpp"
+#include "../qbx_graphics.hpp"
 
 #include <string>
 

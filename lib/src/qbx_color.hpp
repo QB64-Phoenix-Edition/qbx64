@@ -12,7 +12,8 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
+#include <memory>
+#include <vector>
 
 namespace QBX {
 
@@ -28,12 +29,15 @@ namespace QBX {
 
     // QBX image descriptor. The memory layout is identical to Raylib's Image,
     // so a QBX::Image can be converted to a ::Image at GPU upload boundaries.
+    // Pixel data is owned by `owner`; `data` is a non-owning view that remains
+    // valid as long as the Image (or any copy of it) exists.
     struct Image {
         void *data = nullptr;
         int32_t width = 0;
         int32_t height = 0;
         int32_t mipmaps = 1;
         int32_t format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+        std::shared_ptr<void> owner;
     };
 
     // Common 32-bit color constants in QBX 0xAARRGGBB packing.
@@ -234,13 +238,34 @@ namespace QBX {
     }
 
     // Free a QBX image's pixel buffer and zero the pointer.
-    // All image data in the QBX runtime is allocated with malloc/calloc family
-    // functions, so std::free is sufficient.
+    // The buffer is reference counted through Image::owner, so resetting it here
+    // releases the data when the last copy of the Image is destroyed.
     inline void FreeImageData(Image &img) {
-        if (img.data != nullptr) {
-            std::free(img.data);
-            img.data = nullptr;
+        img.owner.reset();
+        img.data = nullptr;
+    }
+
+    // Create a QBX Image with the given pixel format.
+    // The pixel buffer is filled with `fill` for each byte.
+    inline Image CreateImage(int32_t width, int32_t height, int32_t format, uint8_t fill = 0) {
+        if (width <= 0 || height <= 0) {
+            return Image{};
         }
+
+        const int32_t totalBytes = GetPixelDataSize(width, height, format);
+        if (totalBytes <= 0) {
+            return Image{};
+        }
+
+        auto pixels = std::make_shared<std::vector<uint8_t>>(static_cast<std::size_t>(totalBytes), fill);
+        Image img{};
+        img.data = pixels->data();
+        img.width = width;
+        img.height = height;
+        img.mipmaps = 1;
+        img.format = format;
+        img.owner = pixels;
+        return img;
     }
 
     // Create a QBX Image with 32-bit R8G8B8A8 pixels.
@@ -252,23 +277,18 @@ namespace QBX {
         }
 
         const std::size_t pixelCount = static_cast<std::size_t>(width) * static_cast<std::size_t>(height);
-        void *data = std::calloc(pixelCount, 4);
-        if (data == nullptr) {
-            return Image{};
-        }
-
+        auto pixels = std::make_shared<std::vector<uint32_t>>(pixelCount, 0);
         if (color != 0) {
-            std::fill(static_cast<uint32_t *>(data),
-                      static_cast<uint32_t *>(data) + pixelCount,
-                      color);
+            std::fill(pixels->begin(), pixels->end(), color);
         }
 
         Image img{};
-        img.data = data;
+        img.data = pixels->data();
         img.width = width;
         img.height = height;
         img.mipmaps = 1;
         img.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+        img.owner = pixels;
         return img;
     }
 
@@ -292,6 +312,7 @@ namespace QBX {
             img.height,
             img.mipmaps,
             img.format,
+            nullptr,
         };
     }
 

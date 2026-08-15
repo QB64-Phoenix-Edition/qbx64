@@ -30,6 +30,18 @@ namespace QBX {
     namespace System {
         namespace detail {
 
+            struct XcbFree {
+                void operator()(void *p) const {
+                    std::free(p);
+                }
+            };
+
+            using XcbEventPtr = std::unique_ptr<xcb_generic_event_t, XcbFree>;
+            using XcbInternAtomReplyPtr = std::unique_ptr<xcb_intern_atom_reply_t, XcbFree>;
+            using XcbQueryExtensionReplyPtr = std::unique_ptr<xcb_query_extension_reply_t, XcbFree>;
+            using XcbGetPropertyReplyPtr = std::unique_ptr<xcb_get_property_reply_t, XcbFree>;
+            using XcbGenericErrorPtr = std::unique_ptr<xcb_generic_error_t, XcbFree>;
+
             namespace {
 
                 class X11Clipboard {
@@ -179,10 +191,13 @@ namespace QBX {
 
                     void process_x11_events() {
                         bool stop = false;
-                        xcb_generic_event_t *event = nullptr;
 
-                        while (!stop && !m_exit.load() &&
-                               (event = xcb_wait_for_event(m_connection)) != nullptr) {
+                        while (!stop && !m_exit.load()) {
+                            XcbEventPtr event(xcb_wait_for_event(m_connection));
+                            if (!event) {
+                                break;
+                            }
+
                             int type = event->response_type & ~0x80;
 
                             switch (type) {
@@ -192,17 +207,14 @@ namespace QBX {
 
                                 case XCB_SELECTION_CLEAR:
                                     handle_selection_clear_event(
-                                        reinterpret_cast<xcb_selection_clear_event_t *>(event));
+                                        reinterpret_cast<xcb_selection_clear_event_t *>(event.get()));
                                     break;
 
                                 case XCB_SELECTION_REQUEST:
                                     handle_selection_request_event(
-                                        reinterpret_cast<xcb_selection_request_event_t *>(event));
+                                        reinterpret_cast<xcb_selection_request_event_t *>(event.get()));
                                     break;
                             }
-
-                            std::free(event);
-                            event = nullptr;
                         }
                     }
 
@@ -274,19 +286,19 @@ namespace QBX {
 
                     bool handle_multiple_request(xcb_window_t requestor,
                                                  xcb_atom_t property) {
-                        xcb_get_property_reply_t *reply =
+                        XcbGetPropertyReplyPtr reply =
                             get_and_delete_property(requestor, property, get_atom(ATOM_PAIR));
-                        if (reply == nullptr) {
+                        if (!reply) {
                             return false;
                         }
 
                         bool allOk = true;
                         const int pairCount =
-                            xcb_get_property_value_length(reply) /
+                            xcb_get_property_value_length(reply.get()) /
                             static_cast<int>(sizeof(xcb_atom_t) * 2);
 
                         xcb_atom_t *pairs =
-                            static_cast<xcb_atom_t *>(xcb_get_property_value(reply));
+                            static_cast<xcb_atom_t *>(xcb_get_property_value(reply.get()));
 
                         for (int i = 0; i < pairCount; ++i) {
                             xcb_atom_t target = pairs[i * 2 + 0];
@@ -304,7 +316,6 @@ namespace QBX {
                             }
                         }
 
-                        std::free(reply);
                         return allOk;
                     }
 
@@ -329,7 +340,7 @@ namespace QBX {
                         return true;
                     }
 
-                    xcb_get_property_reply_t *get_and_delete_property(
+                    XcbGetPropertyReplyPtr get_and_delete_property(
                         xcb_window_t window,
                         xcb_atom_t property,
                         xcb_atom_t atom,
@@ -343,10 +354,10 @@ namespace QBX {
                                            0, 0x1fffffff);
 
                         xcb_generic_error_t *err = nullptr;
-                        xcb_get_property_reply_t *reply =
-                            xcb_get_property_reply(m_connection, cookie, &err);
+                        XcbGetPropertyReplyPtr reply(
+                            xcb_get_property_reply(m_connection, cookie, &err));
                         if (err) {
-                            std::free(err);
+                            XcbGenericErrorPtr errorPtr(err);
                         }
                         return reply;
                     }
@@ -361,15 +372,13 @@ namespace QBX {
                             xcb_intern_atom(m_connection, 0,
                                             static_cast<uint16_t>(std::strlen(name)), name);
 
-                        xcb_intern_atom_reply_t *reply =
-                            xcb_intern_atom_reply(m_connection, cookie, nullptr);
-                        if (reply == nullptr) {
+                        XcbInternAtomReplyPtr reply(
+                            xcb_intern_atom_reply(m_connection, cookie, nullptr));
+                        if (!reply) {
                             return XCB_ATOM_NONE;
                         }
 
-                        xcb_atom_t atom = reply->atom;
-                        std::free(reply);
-
+                        const xcb_atom_t atom = reply->atom;
                         m_atoms[name] = atom;
                         return atom;
                     }
@@ -396,12 +405,11 @@ namespace QBX {
                                 if (m_commonAtoms[j] != XCB_ATOM_NONE) {
                                     continue;
                                 }
-                                xcb_intern_atom_reply_t *reply =
-                                    xcb_intern_atom_reply(m_connection, cookies[j], nullptr);
+                                XcbInternAtomReplyPtr reply(
+                                    xcb_intern_atom_reply(m_connection, cookies[j], nullptr));
                                 if (reply) {
                                     m_commonAtoms[j] = reply->atom;
                                     m_atoms[kCommonAtomNames[j]] = reply->atom;
-                                    std::free(reply);
                                 }
                             }
                         }
@@ -416,7 +424,7 @@ namespace QBX {
                                                             XCB_CURRENT_TIME);
                         xcb_generic_error_t *err = xcb_request_check(m_connection, cookie);
                         if (err) {
-                            std::free(err);
+                            XcbGenericErrorPtr errorPtr(err);
                             return false;
                         }
                         return true;
@@ -444,13 +452,11 @@ namespace QBX {
                     }
                     xcb_intern_atom_cookie_t cookie =
                         xcb_intern_atom(connection, 0, static_cast<uint16_t>(std::strlen(name)), name);
-                    xcb_intern_atom_reply_t *reply = xcb_intern_atom_reply(connection, cookie, nullptr);
-                    if (reply == nullptr) {
+                    XcbInternAtomReplyPtr reply(xcb_intern_atom_reply(connection, cookie, nullptr));
+                    if (!reply) {
                         return XCB_ATOM_NONE;
                     }
-                    xcb_atom_t atom = reply->atom;
-                    std::free(reply);
-                    return atom;
+                    return reply->atom;
                 }
 
                 xcb_window_t create_event_window(xcb_connection_t *connection) {
@@ -481,7 +487,7 @@ namespace QBX {
                     return window;
                 }
 
-                xcb_get_property_reply_t *get_and_delete_property(
+                XcbGetPropertyReplyPtr get_and_delete_property(
                     xcb_connection_t *connection,
                     xcb_window_t window,
                     xcb_atom_t property,
@@ -489,9 +495,9 @@ namespace QBX {
                     xcb_get_property_cookie_t cookie =
                         xcb_get_property(connection, 1, window, property, type, 0, 0x1fffffff);
                     xcb_generic_error_t *err = nullptr;
-                    xcb_get_property_reply_t *reply = xcb_get_property_reply(connection, cookie, &err);
+                    XcbGetPropertyReplyPtr reply(xcb_get_property_reply(connection, cookie, &err));
                     if (err) {
-                        std::free(err);
+                        XcbGenericErrorPtr errorPtr(err);
                     }
                     return reply;
                 }
@@ -517,8 +523,8 @@ namespace QBX {
                     std::vector<uint8_t> result;
 
                     while (true) {
-                        xcb_generic_event_t *event = xcb_wait_for_event(connection);
-                        if (event == nullptr) {
+                        XcbEventPtr event(xcb_wait_for_event(connection));
+                        if (!event) {
                             break;
                         }
 
@@ -526,50 +532,48 @@ namespace QBX {
                         bool done = false;
 
                         if (type == XCB_SELECTION_NOTIFY) {
-                            auto *notify = reinterpret_cast<xcb_selection_notify_event_t *>(event);
+                            auto *notify = reinterpret_cast<xcb_selection_notify_event_t *>(event.get());
                             if (notify->selection == clipboardAtom && notify->target == targetAtom) {
                                 if (notify->property == XCB_ATOM_NONE) {
                                     // Owner does not support this target.
                                     done = true;
                                 } else {
-                                    xcb_get_property_reply_t *reply =
+                                    XcbGetPropertyReplyPtr reply =
                                         get_and_delete_property(connection, window, notify->property, XCB_ATOM_ANY);
-                                    if (reply != nullptr) {
+                                    if (reply) {
                                         xcb_atom_t replyType = reply->type;
                                         int replyFormat = reply->format;
-                                        int replyLen = xcb_get_property_value_length(reply);
+                                        int replyLen = xcb_get_property_value_length(reply.get());
 
                                         if (replyType == incrAtom && replyFormat == 32 && replyLen >= 4) {
                                             // INCR transfer: total size is in first 4 bytes.
                                             inIncr = true;
                                             result.clear();
                                         } else if (replyLen > 0) {
-                                            const uint8_t *bytes = static_cast<const uint8_t *>(xcb_get_property_value(reply));
+                                            const uint8_t *bytes = static_cast<const uint8_t *>(xcb_get_property_value(reply.get()));
                                             result.insert(result.end(), bytes, bytes + replyLen);
                                             done = true;
                                         } else {
                                             done = true;
                                         }
-                                        std::free(reply);
                                     } else {
                                         done = true;
                                     }
                                 }
                             }
                         } else if (type == XCB_PROPERTY_NOTIFY && inIncr) {
-                            auto *prop = reinterpret_cast<xcb_property_notify_event_t *>(event);
+                            auto *prop = reinterpret_cast<xcb_property_notify_event_t *>(event.get());
                             if (prop->atom == propertyAtom && prop->state == XCB_PROPERTY_NEW_VALUE) {
-                                xcb_get_property_reply_t *reply =
+                                XcbGetPropertyReplyPtr reply =
                                     get_and_delete_property(connection, window, propertyAtom, XCB_ATOM_ANY);
-                                if (reply != nullptr) {
-                                    int replyLen = xcb_get_property_value_length(reply);
+                                if (reply) {
+                                    int replyLen = xcb_get_property_value_length(reply.get());
                                     if (replyLen > 0) {
-                                        const uint8_t *bytes = static_cast<const uint8_t *>(xcb_get_property_value(reply));
+                                        const uint8_t *bytes = static_cast<const uint8_t *>(xcb_get_property_value(reply.get()));
                                         result.insert(result.end(), bytes, bytes + replyLen);
                                     } else {
                                         done = true;
                                     }
-                                    std::free(reply);
                                 } else {
                                     done = true;
                                 }
@@ -578,7 +582,6 @@ namespace QBX {
                             done = true;
                         }
 
-                        std::free(event);
                         if (done) {
                             break;
                         }
@@ -690,15 +693,12 @@ namespace QBX {
                 img.height = height;
                 img.mipmaps = 1;
                 img.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+                img.owner = std::shared_ptr<void>(pixels, stbi_image_free);
                 return img;
             }
 
             bool SetClipboardImageNative(Image image) {
                 if (image.data == nullptr || image.width <= 0 || image.height <= 0) {
-                    if (image.data != nullptr) {
-                        std::free(image.data);
-                        image.data = nullptr;
-                    }
                     return false;
                 }
 
@@ -715,8 +715,6 @@ namespace QBX {
 
                 const bool encoded =
                     (stbi_write_png_to_func(pngWriteCallback, &pngBuffer, image.width, image.height, 4, image.data, image.width * 4) != 0);
-                std::free(image.data);
-                image.data = nullptr;
 
                 if (!encoded || pngBuffer.data.empty()) {
                     return false;

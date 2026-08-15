@@ -15,7 +15,6 @@
 #include "qbx_string.hpp"
 
 #include <cstdint>
-#include <cstdlib>
 #include <cstring>
 #include <mutex>
 #include <string>
@@ -31,8 +30,7 @@ namespace QBX {
             bool g_hasFallbackImage = false;
             Image g_fallbackImage{};
 
-            // Allocate and copy a 32-bit QBX-style image. The returned Image
-            // owns the new buffer (allocated with std::malloc).
+            // Allocate and copy a 32-bit QBX-style image.
             Image CloneImage(const Image &src) {
                 if (src.data == nullptr || src.width <= 0 || src.height <= 0 ||
                     src.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
@@ -40,17 +38,11 @@ namespace QBX {
                 }
 
                 const std::size_t pixelBytes = static_cast<std::size_t>(src.width) * static_cast<std::size_t>(src.height) * 4;
-                void *data = std::malloc(pixelBytes);
-                if (data == nullptr) {
+                Image dst = CreateImage(src.width, src.height, ColorTransparent);
+                if (dst.data == nullptr) {
                     return Image{};
                 }
-                std::memcpy(data, src.data, pixelBytes);
-
-                Image dst{};
-                dst.data = data;
-                dst.width = src.width;
-                dst.height = src.height;
-                dst.mipmaps = 1;
+                std::memcpy(dst.data, src.data, pixelBytes);
                 dst.format = src.format;
                 return dst;
             }

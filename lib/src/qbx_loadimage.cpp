@@ -61,6 +61,7 @@ namespace QBX {
             img.height = height;
             img.mipmaps = 1;
             img.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+            img.owner = std::shared_ptr<void>(pixels, std::free);
             ImageSwapRedBlue(img);
             return img;
         }
@@ -79,29 +80,25 @@ namespace QBX {
             }
 
             const std::size_t pixelCount = static_cast<std::size_t>(width) * static_cast<std::size_t>(height);
-            void *pixels = std::malloc(pixelCount * 4);
-            if (pixels == nullptr) {
-                nsvgDelete(svg);
-                return Image{};
-            }
+            auto pixels = std::make_shared<std::vector<uint8_t>>(pixelCount * 4);
 
             NSVGrasterizer *rast = nsvgCreateRasterizer();
             if (rast == nullptr) {
-                std::free(pixels);
                 nsvgDelete(svg);
                 return Image{};
             }
 
-            nsvgRasterize(rast, svg, 0.0f, 0.0f, 1.0f, static_cast<unsigned char *>(pixels), width, height, width * 4);
+            nsvgRasterize(rast, svg, 0.0f, 0.0f, 1.0f, pixels->data(), width, height, width * 4);
             nsvgDeleteRasterizer(rast);
             nsvgDelete(svg);
 
             Image img{};
-            img.data = pixels;
+            img.data = pixels->data();
             img.width = width;
             img.height = height;
             img.mipmaps = 1;
             img.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+            img.owner = pixels;
             ImageSwapRedBlue(img);
             return img;
         }
@@ -124,6 +121,7 @@ namespace QBX {
             img.height = height;
             img.mipmaps = 1;
             img.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+            img.owner = std::shared_ptr<void>(data, stbi_image_free);
             ImageSwapRedBlue(img);
         } else {
             // stb_image could not load the file. Try loading it into memory
