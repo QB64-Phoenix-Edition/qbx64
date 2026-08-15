@@ -73,4 +73,4 @@ PRINT a AS LONG + b     ' 2.1 ((a AS LONG) + b)
 - `src/compiler/semantic_analyzer.hpp`
 - `src/compiler/code_generator.hpp`
 - `tests/compile_tests/arrays/08_whole_member_array_memops_numeric.bas`
-- `tests/compile_tests/basic/as_type_cast_complex.bas`
+- `tests/compile_tests/types/as_type_cast_complex.bas`

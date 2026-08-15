@@ -107,4 +107,4 @@ PRINT FNInc(5)      ' 6
 - `src/compiler/parser.hpp` (`ParseOneParam`)
 - `src/compiler/semantic_analyzer.hpp` (`IsConstExpression`, `IsByRefArgumentValid`, `CheckLvalue`)
 - `src/compiler/code_generator.hpp` (`RequiresByRefTemp`, `BuildCallArg`, `EmitParamType`)
-- `tests/compile_tests/const_param/*.bas`
+- `tests/compile_tests/const/*.bas`

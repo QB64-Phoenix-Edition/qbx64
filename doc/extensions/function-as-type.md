@@ -97,4 +97,4 @@ See [declare-procedure-handling.md](declare-procedure-handling.md) for full `DEC
 - `src/compiler/parser.hpp` (`ParseFunction`)
 - `src/compiler/semantic_analyzer.hpp`
 - `src/compiler/code_generator.hpp` (`GenFunctionDef`)
-- `tests/compile_tests/basic/function_sub_extensions.bas`
+- `tests/compile_tests/procedures/function_sub_extensions.bas`

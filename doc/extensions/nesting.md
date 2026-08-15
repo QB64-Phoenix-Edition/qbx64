@@ -164,4 +164,4 @@ CALL S
 - `tests/compile_tests/def_fn/`
 - `tests/compile_tests/declare_library/`
 - `tests/compile_tests/types/`
-- `tests/compile_tests/basic/`
+- `tests/compile_tests/procedures/`

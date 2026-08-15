@@ -112,12 +112,12 @@ PRINT "survived, err="; ERR   ' prints: survived, err= 11
 
 ## Related Tests
 
-- `tests/compile_tests/on_error/on_error_resume_next.bas`
-- `tests/compile_tests/on_error/on_error_goto_0.bas`
-- `tests/compile_tests/on_error/on_local_error_goto.bas`
-- `tests/compile_tests/on_error/on_local_error_resume_next.bas`
-- `tests/compile_tests/on_error/on_local_error_goto_0.bas`
-- `tests/compile_tests/on_error/on_local_error_scope.bas`
-- `tests/compile_tests/on_error/on_local_error_module_scope_rejected.bas`
-- `tests/compile_tests/on_error/errtest.bas` (push/pop stack with `_NEWHANDLER`/`_LASTHANDLER`)
-- `tests/compile_tests/on_error/err_intrinsics_basic.bas` (error intrinsic functions)
+- `tests/compile_tests/error/on_error_resume_next.bas`
+- `tests/compile_tests/error/on_error_goto_0.bas`
+- `tests/compile_tests/error/on_local_error_goto.bas`
+- `tests/compile_tests/error/on_local_error_resume_next.bas`
+- `tests/compile_tests/error/on_local_error_goto_0.bas`
+- `tests/compile_tests/error/on_local_error_scope.bas`
+- `tests/compile_tests/error/on_local_error_module_scope_rejected.bas`
+- `tests/compile_tests/error/errtest.bas` (push/pop stack with `_NEWHANDLER`/`_LASTHANDLER`)
+- `tests/compile_tests/error/err_intrinsics_basic.bas` (error intrinsic functions)

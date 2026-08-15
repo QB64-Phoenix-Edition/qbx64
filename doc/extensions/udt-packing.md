@@ -126,6 +126,6 @@ PRINT LEN(AlignedOuter) ' 6
 - `src/compiler/semantic_analyzer.hpp` (UDT registration, `$ALIGN` default application)
 - `src/compiler/code_generator.hpp` (`#pragma pack` emission, `BasicTypeSizeExpr`, `_MEM` size calculation)
 - `src/compiler/type_system.hpp` (`UserTypeInfo`, `UserTypeField`)
-- `tests/compile_tests/basic/udt_packing.bas`
-- `tests/compile_tests/basic/udt_nested_packing.bas`
-- `tests/compile_tests/basic/udt_align_metacommand.bas`
+- `tests/compile_tests/types/udt_packing.bas`
+- `tests/compile_tests/types/udt_nested_packing.bas`
+- `tests/compile_tests/types/udt_align_metacommand.bas`

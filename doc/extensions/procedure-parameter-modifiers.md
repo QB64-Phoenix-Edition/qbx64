@@ -202,14 +202,14 @@ END FUNCTION
 - `src/compiler/parser.hpp` (`ParseOneParam`, `ParseParamList`, `ParsePrimary`)
 - `src/compiler/semantic_analyzer.hpp` (`IsByRefArgumentValid`, `IsByRefLvalue`, `TypesMatchForByRef`, `WarnByRefTemporary`)
 - `src/compiler/code_generator.hpp` (`IsAssignableExpr`, `RequiresByRefTemp`, `BuildCallArg`)
-- `tests/compile_tests/basic/function_sub_extensions.bas`
-- `tests/compile_tests/basic/byref_default_allowed.bas`
-- `tests/compile_tests/basic/byref_literal_argument.bas`
-- `tests/compile_tests/basic/byref_implicit_literal_argument.bas`
-- `tests/compile_tests/basic/byref_implicit_variable_mutation.bas`
-- `tests/compile_tests/basic/byref_return_as_lvalue.bas`
+- `tests/compile_tests/procedures/function_sub_extensions.bas`
+- `tests/compile_tests/procedures/byref_default_allowed.bas`
+- `tests/compile_tests/procedures/byref_literal_argument.bas`
+- `tests/compile_tests/procedures/byref_implicit_literal_argument.bas`
+- `tests/compile_tests/procedures/byref_implicit_variable_mutation.bas`
+- `tests/compile_tests/procedures/byref_return_as_lvalue.bas`
 - `tests/compile_tests/def_fn/def_fn_byref_param.bas`
 - `tests/compile_tests/def_fn/def_fn_default_param.bas`
 - `tests/compile_tests/def_fn/def_fn_byref_default_param.bas`
 - `tests/compile_tests/def_fn/def_fn_array_param.bas`
-- `tests/compile_tests/const_param/*.bas`
+- `tests/compile_tests/const/*.bas`

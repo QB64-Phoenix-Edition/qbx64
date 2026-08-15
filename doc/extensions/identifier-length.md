@@ -51,5 +51,5 @@ There is no explicit upper bound in QBX64, but extremely long identifiers may ev
 
 ## Related Tests
 
-- `tests/compile_tests/basic/*` (general identifier handling)
+- `tests/compile_tests/syntax/*` (general identifier handling)
 - `tests/compile_tests/types/*` (typed variable names)

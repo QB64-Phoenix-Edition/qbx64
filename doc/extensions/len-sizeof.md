@@ -75,7 +75,7 @@ PRINT LEN(u.b)      ' 4
 - `src/compiler/parser.hpp` (`ParseLenArgs`)
 - `src/compiler/semantic_analyzer.hpp` (`AnalyzeCall` `BuiltinId::Len`, `TryResolveLenMemberType`)
 - `src/compiler/code_generator.hpp` (`BasicTypeSizeExpr`)
-- `tests/compile_tests/basic/len_extension.bas`
-- `tests/compile_tests/basic/len_fixed_string_type.bas`
-- `tests/compile_tests/basic/len_string_type_rejected.bas`
-- `tests/compile_tests/basic/len_type_size_bytes.bas`
+- `tests/compile_tests/strings/len_extension.bas`
+- `tests/compile_tests/strings/len_fixed_string_type.bas`
+- `tests/compile_tests/strings/len_string_type_rejected.bas`
+- `tests/compile_tests/strings/len_type_size_bytes.bas`

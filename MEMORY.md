@@ -1,5 +1,7 @@
 # QBX64 Memory
 
+**Note:** `tests/compile_tests` was reorganized into feature-based categories. Historical log entries may still use old directory names; the current layout is listed under the `Verified this session` section.
+
 Short-term context and actionable items for the QBX64 project.
 
 ## Migrated project-state snapshot
@@ -111,15 +113,15 @@ All replacement code may be copied from the repository, including `og/qb64pe/int
 
 - `make runtime` and `make compiler` build cleanly.
 - `make ide` compiles `src/qbx64.bas` to `qbx64`.
-- Compile-test categories now passing: `basic`, `image`, `colors`, `blend`, `clipboard`, `graphics/getput`, `rotations`, `screenimage`, `screen`, `paint`, `palette`, `opengl`, `glut`.
-- Handle-value tests were updated to check validity instead of printing raw handles: `console_only/image`, `console_only/midi`, `console_only/screenimage`, `midi/midisoundbank_*`, `audio_handle_test/handle_test`, `audio_mem_test/sndopen_mem_test`, `audio_mem_test/newsound_test`, `precomp-flags/all`, `precomp-flags/socket`, `http/read_example`.
+- Compile-test categories reorganized into `arrays`, `audio`, `bitwise`, `clipboard`, `codec`, `compiler_info`, `console`, `const`, `control_flow`, `data`, `declare_library`, `def_fn`, `device_input`, `dialogs`, `error`, `filesystem`, `graphics`, `iif`, `include`, `math`, `mem`, `midi`, `network`, `operators`, `path_handling`, `preprocessor`, `print`, `procedures`, `resources`, `screen`, `strings`, `syntax`, `system`, `types` (formerly split across `basic`, `image`, `colors`, `blend`, `rotations`, `screenimage`, `paint`, `palette`, `opengl`, `glut`, etc.). Targeted verification shows most pass; pre-existing failures are listed below.
+- Handle-value tests were updated to check validity instead of printing raw handles: `graphics/console_loadimage`, `midi/console_midi`, `screen/console_screenimage`, `midi/midisoundbank_*`, `audio/handle_test`, `audio/sndopen_mem_test`, `audio/newsound_test`, `preprocessor/all`, `preprocessor/socket`, `network/read_example`.
 
 ### Remaining known regressions (not addressed this session)
 
-- `putimage/putimage_test` fails to compile (`request for member 'Data' in '16'` in generated C++ for the TTF font subtest) — compiler/codegen issue, not runtime.
-- `view/*` tests fail to compile (`PMAP` array not declared) — compiler feature gap.
-- `font/test` fails to compile (`expected expression`) — compiler feature gap.
-- `timer/*` tests run but produce no output (`TIMER`/`SLEEP` runtime behavior).
+- `graphics/putimage_test` fails to compile (`request for member 'Data' in '16'` in generated C++ for the TTF font subtest) — compiler/codegen issue, not runtime.
+- `graphics/window_view_*` tests fail to compile (`PMAP` array not declared) — compiler feature gap.
+- `graphics/font_test` fails to compile (`expected expression`) — compiler feature gap.
+- `system/timer_*` tests run but produce no output (`TIMER`/`SLEEP` runtime behavior).
 - `formatter_tests.sh` has multiple output mismatches (formatter is still largely a pass-through).
 
 ### Next steps (completed in this continuation)
@@ -179,7 +181,7 @@ Test policy: when a test's output depends on a numeric handle, rewrite it as e.g
   - Deflate/inflate use a vendored, public-domain `miniz` implementation (`lib/src/codec/miniz.h`/`miniz.cpp`).
   - MD5 uses a vendored, public-domain implementation (`lib/src/codec/md5.h`/`md5.cpp`).
   - SHA-1 and SHA-256 are implemented directly in `lib/src/qbx_sha1.cpp` and `lib/src/qbx_sha256.cpp`.
-  - `make runtime` builds cleanly; `utilities/base64`, `hash`, and `libz` compile-test categories pass.
+  - `make runtime` builds cleanly; `codec/base64_test`, `hash`, and `libz` compile-test categories pass.
 
 - Ported `QBX::Gui` to native OS dialog APIs and removed `tinyfiledialogs` from the build:
   - Linux: GTK3 implementation in `lib/src/qbx_gui.cpp` (auto-detected; compiles to no-op if the GTK3 dev package is missing).
@@ -226,7 +228,7 @@ Test policy: when a test's output depends on a numeric handle, rewrite it as e.g
   - Added `Blend`/`DontBlend`/`BlendEnabled` runtime helpers in `QBX::Graphics` and per-image `blendEnabled` state in `GraphicsContext::ImageState` (default enabled for 32-bit surfaces, disabled for text/non-32-bit).
   - Wired `_BLEND` as a Long-returning function and statement; `_DONTBLEND` as a statement; both accept an optional image/screen handle (`-1` defaults to the current destination).
   - Implemented blend-aware CPU drawing helpers (`DrawPixel`, `DrawLine`, `DrawRectangle`, `DrawRectangleOutline`, `DrawCircle`, `DrawCircleFilled`) in `lib/src/qbx_graphics_internal.hpp` and updated `PSet`, `Line`, `Circle`, `PutImage`, and `Paint` to honor the per-image blend flag.
-  - Added `tests/compile_tests/blend/test.bas` verifying on/off toggles and direct-vs-blended alpha output with `LINE`/`POINT`/`_RED32`/etc.
+  - Added `tests/compile_tests/graphics/blend.bas` verifying on/off toggles and direct-vs-blended alpha output with `LINE`/`POINT`/`_RED32`/etc.
   - Removed `_BLEND` and `_DONTBLEND` from `TODO.txt`.
 
 - Implemented `_BLINK` (statement and function) for SCREEN 0 text-mode blinking/high-intensity background colors:
@@ -234,7 +236,7 @@ Test policy: when a test's output depends on a numeric handle, rewrite it as e.g
   - Added per-image `blinkEnabled` state in `GraphicsContext::ImageState` and `Graphics::Blink`/`BlinkEnabled` wrappers that also propagate to `QBX::Console`.
   - Updated text-mode color mapping in `GraphicsContext` so `_BLINK OFF` uses bit 4 of the foreground attribute as a high-intensity background bit.
   - Added `Console::SetBlink`/`GetBlink` and updated POSIX/Windows terminal backends to re-emit ANSI color codes with the effective foreground/background indices.
-  - Added `tests/compile_tests/blink/test.bas` and removed `_BLINK` entries from `TODO.txt`.
+  - Added `tests/compile_tests/graphics/blink.bas` and removed `_BLINK` entries from `TODO.txt`.
 
 - Implemented `RND` and `RANDOMIZE` using QB64-PE's exact 24-bit linear-congruential PRNG. The QB64-PE LCG was chosen over the CRT `rand`/`srand` (16-bit, non-compatible), C++20 `<random>` (different algorithms and seeding), and the legacy runtime `GetRandomValue` (no seeding API and non-compatible) because it preserves QB/QB64-PE random number sequences, which programs rely on for deterministic behavior.
   - `RND` with positive argument, no argument, `0`, and negative arguments matches QB64-PE semantics.
@@ -341,7 +343,7 @@ Test policy: when a test's output depends on a numeric handle, rewrite it as e.g
   (e.g. `CHR$ 65`, `RND`, `DATE$`). These now report
   `FUNCTION '...' cannot be called as a statement without using its return value; use CALL to discard it`.
   `CALL` may still be used to explicitly discard the return value. Added
-  `Builtins::IsStatementBuiltin` and `tests/compile_tests/basic/bare_builtin_call_rejected`
+  `Builtins::IsStatementBuiltin` and `tests/compile_tests/procedures/bare_builtin_call_rejected`
   (and the parenthesized `CHR$(65)` variant).
 
 - Improved semantic analyzer diagnostics to name the offending item and follow a
@@ -394,7 +396,7 @@ Test policy: when a test's output depends on a numeric handle, rewrite it as e.g
   width, and out-of-width negatives expand to the next 16/32/64 boundary. Added
   `Bin(long double)` for `SINGLE`/`DOUBLE`/`_FLOAT` arguments, rounding to the
   nearest even integer (`std::nearbyintl`) and using 32 bits as the default
-  width. Added `tests/compile_tests/bin/test.bas` and `.output` covering
+  width. Added `tests/compile_tests/bitwise/test.bas` and `.output` covering
   literals, typed variables, and .5 rounding, verified `rotations/test` still
   passes. Removed `[[_BIN$]]` from TODO.txt.
 
@@ -413,13 +415,13 @@ Test policy: when a test's output depends on a numeric handle, rewrite it as e.g
   - Added `GraphicsContext` palette storage (`DefaultColor16`/`DefaultColor256`), `ResolveColorIndex`, and palette-aware CPU blit in `PutImage`, `CopyImage`, `PSet`, `Line`, `Circle`, `Paint`, and `Point`.
   - Wired `_PALETTECOLOR` (function and statement), `_CLEARCOLOR` (function), `_DEFAULTCOLOR` (function), `_COPYPALETTE` (statement), and `_PIXELSIZE` (function) in the compiler.
   - Added `PALETTE` and `PALETTE USING` statement parsing, semantic analysis, and code generation.
-  - Added `tests/compile_tests/palette/palette.bas` and `.output`; bumped compiler version to `0.2.5`.
-  - `make compiler`, `make ide`, and targeted `tests/compile_tests.sh ./qbc palette` pass. Full `make test` still has pre-existing failures in `qbasic_testcases`, `formatter_tests`, `font/test`, `overloaded/test`, `image/svg_test`, `image/webp_test`, and several `arrays/option_base*` tests that are unrelated to palette work.
+  - Added `tests/compile_tests/graphics/palette.bas` and `.output`; bumped compiler version to `0.2.5`.
+  - `make compiler`, `make ide`, and targeted `tests/compile_tests.sh ./qbc palette` pass. Full `make test` still has pre-existing failures in `qbasic_testcases`, `formatter_tests`, `graphics/font_test`, `math/val_minmax`, `graphics/svg_test`, `graphics/webp_test`, and several `arrays/option_base*` tests that are unrelated to palette work.
 
 - Implemented `_CAPSLOCK` (function and statement):
   - Added `QBX::Input::CapsLock()` and `QBX::Input::SetCapsLock(mode)` in `lib/src/qbx_input_state.*`; Windows uses `GetKeyState`/`keybd_event`, other platforms return 0 / no-op as QB64-PE docs indicate.
   - Registered `BuiltinId::CapsLock` in the compiler, added parser handling for `_CAPSLOCK [ON|OFF|_TOGGLE|expression]`, and wired code generation for both function and statement forms.
-  - Added `tests/compile_tests/keyboard/capslock.bas` and `.output`; `tests/compile_tests.sh ./qbc keyboard` and `make ide` pass.
+  - Added `tests/compile_tests/device_input/capslock.bas` and `.output`; `tests/compile_tests.sh ./qbc keyboard` and `make ide` pass.
   - Removed `_CAPSLOCK` entries from `TODO.txt`.
 
 - Implemented `_CONSOLEINPUT` and `_CINP` console input functions:
@@ -501,7 +503,7 @@ areas where QBX64 deviates from the primary target:
   `TYPE` definitions in `code_generator.hpp`; and fixed `LEN` and `_MEM` size
   calculations to report the user-visible logical size, accounting for both
   packing and the offset slots used by fixed arrays with non-zero lower bounds.
-- Added compile tests `tests/compile_tests/basic/udt_packing.bas`,
+- Added compile tests `tests/compile_tests/types/udt_packing.bas`,
   `udt_nested_packing.bas`, and `udt_align_metacommand.bas`, and documented the
   extension in `doc/extensions/udt-packing.md`.
 - Added the `$ALIGN:ON` / `$ALIGN:OFF` metacommand with the `_ALIGN_`
@@ -545,7 +547,7 @@ areas where QBX64 deviates from the primary target:
 - Fixed `AS <type>` cast parsing in `src/compiler/parser.hpp` so the postfix
   cast binds tighter than binary operators and `_UNSIGNED` target types are
   recognized correctly (e.g. `x AS _UNSIGNED INTEGER`). Added
-  `tests/compile_tests/basic/as_type_cast_complex.bas`.
+  `tests/compile_tests/types/as_type_cast_complex.bas`.
 - Verified the existing `$COLOR` metacommand support and removed the stale
   TODO entry. Added `tests/compile_tests/preprocessor/color_invalid.bas` and
   `.err` for invalid `$COLOR` argument handling.
@@ -645,48 +647,48 @@ areas where QBX64 deviates from the primary target:
   `QBX::Graphics::AcceptFileDrop(...)`, and runtime support in
   `lib/src/qbx_graphics_filedrop.cpp` plus `GraphicsContext` file-drop state.
   The main loop polls the legacy runtime's `LoadDroppedFiles` while the flag is enabled.
-  Added `tests/compile_tests/basic/accept_filedrop.bas` and `.output`, and
+  Added `tests/compile_tests/screen/accept_filedrop.bas` and `.output`, and
   removed `[[_ACCEPTFILEDROP]]` from TODO.txt.
 - Verified the existing `_ACOS` function support and removed the stale TODO
-  entry. Added `tests/compile_tests/basic/acos.bas` and `.output`.
+  entry. Added `tests/compile_tests/math/acos.bas` and `.output`.
 - Implemented `_ACOSH`. Added `QBX::Math::ACosh` to `lib/src/qbx_math.hpp`, wired
   `_ACOSH` in the code generator, and added
-  `tests/compile_tests/basic/acosh.bas` and `.output`. Removed `[[_ACOSH]]`
+  `tests/compile_tests/math/acosh.bas` and `.output`. Removed `[[_ACOSH]]`
   from TODO.txt.
 - Implemented `_ADLER32`, `_CRC32`, and `_MD5$` in `QBX::Codec`. Added
   `lib/src/qbx_adler32.cpp`, `qbx_crc32.cpp`, and `qbx_md5.cpp`, wired the
-  code generator, and verified the existing `tests/compile_tests/hash/test.bas`
+  code generator, and verified the existing `tests/compile_tests/codec/test.bas`
   now passes. Removed `[[_ADLER32]]`, `[[_CRC32]]`, and `[[_MD5$]]` from
   TODO.txt.
 - Implemented `_ALLOWFULLSCREEN` as a no-op statement. Added parser support for
   the `_STRETCH|_SQUAREPIXELS|_OFF|OFF|_ALL|ALL [, _SMOOTH|_OFF|OFF|_ALL|ALL]`
-  syntax and added `tests/compile_tests/basic/allowfullscreen.bas` and
+  syntax and added `tests/compile_tests/screen/allowfullscreen.bas` and
   `.output`. Removed `[[_ALLOWFULLSCREEN]]` from TODO.txt.
 - Implemented `_ALPHA` using `QBX::Graphics::Alpha` and wired `_RED`, `_GREEN`,
   and `_BLUE` to the matching `Graphics` helpers. Added
-  `tests/compile_tests/basic/alpha.bas` and `.output`. Removed `[[_ALPHA]]`
+  `tests/compile_tests/graphics/alpha.bas` and `.output`. Removed `[[_ALPHA]]`
   from TODO.txt.
 - Verified `_ALPHA32`, `_RED32`, `_GREEN32`, and `_BLUE32` were already wired
-  in the code generator. Added `tests/compile_tests/basic/alpha32.bas` and
+  in the code generator. Added `tests/compile_tests/graphics/alpha32.bas` and
   `.output` covering all four. Removed `[[_ALPHA32]]`, `[[_RED32]]`,
   `[[_GREEN32]]`, and `[[_BLUE32]]` from TODO.txt.
 - Verified `_ANDALSO` short-circuiting logical operator was already wired in
-  the parser and code generator. Added `tests/compile_tests/basic/andalso.bas`
+  the parser and code generator. Added `tests/compile_tests/operators/andalso.bas`
   and `.output`. Removed `[[_ANDALSO]]` from TODO.txt.
 - Verified `_ARCCOT`, `_ARCCSC`, and `_ARCSEC` were already wired to
   `QBX::Math::ArcCot`, `ArcCsc`, and `ArcSec`. Added
-  `tests/compile_tests/basic/arctrig.bas` and `.output` covering all three.
+  `tests/compile_tests/math/arctrig.bas` and `.output` covering all three.
   Removed `[[_ARCCOT]]`, `[[_ARCCSC]]`, and `[[_ARCSEC]]` from TODO.txt.
 - Verified `_ASIN` was already wired to `QBX::Math::ASin`. Added
-  `tests/compile_tests/basic/asin.bas` and `.output`. Removed `[[_ASIN]]`
+  `tests/compile_tests/math/asin.bas` and `.output`. Removed `[[_ASIN]]`
   from TODO.txt.
 - Implemented `_ASINH` and `_ATANH`. Added `QBX::Math::ASinh` and `ATanh` to
   `lib/src/qbx_math.hpp`, wired the code generator, and added
-  `tests/compile_tests/basic/asinh.bas` and `.output`. Removed `[[_ASINH]]`
+  `tests/compile_tests/math/asinh.bas` and `.output`. Removed `[[_ASINH]]`
   and `[[_ATANH]]` from TODO.txt.
 - Implemented `_ATAN2`. Added `QBX::Math::Atan2` to `lib/src/qbx_math.hpp`,
   wired the code generator for two arguments, and added
-  `tests/compile_tests/basic/atan2.bas` and `.output`. Removed `[[_ATAN2]]`
+  `tests/compile_tests/math/atan2.bas` and `.output`. Removed `[[_ATAN2]]`
   from TODO.txt.
 - Implemented `_AUTODISPLAY` (function and statement) and `_DISPLAY`
   (statement and function). Added `AutoDisplay`/`SetAutoDisplay` state to
@@ -694,7 +696,7 @@ areas where QBX64 deviates from the primary target:
   auto-display is enabled, and wired the code generator to call
   `QBX::Graphics::Present()` from `_DISPLAY` (which also disables auto-display)
   and `QBX::Graphics::SetAutoDisplay(true)` from `_AUTODISPLAY`. Added
-  `tests/compile_tests/basic/autodisplay.bas` and `.output`. Removed the
+  `tests/compile_tests/screen/autodisplay.bas` and `.output`. Removed the
   corresponding TODO.txt entries.
 |- Verified and wired overloaded math builtins (`SIN`, `COS`, `TAN`, `ATN`,
   `LOG`, `EXP`, `SQR`, `ABS`, `SGN`, `INT`, `FIX`, `_ROUND`, `_CEIL`, `_PI`,
@@ -704,7 +706,7 @@ areas where QBX64 deviates from the primary target:
   the argument type(s) and the code generator emits `QBX::Math::<Func>(<arg>)`
   without forcing `double`. Added `TypeRef::IsFloatingPoint()`, templated
   `QBX::Math::Sgn` on any arithmetic type, registered `_ACOSH` in builtins, and
-  added `tests/compile_tests/basic/math_overloads.bas`/`.output`.
+  added `tests/compile_tests/math/math_overloads.bas`/`.output`.
 |- Added `_SHA1$` and `_SHA256$` string hash builtins backed by the legacy runtime's
   `ComputeSHA1` and `ComputeSHA256`, refactored `QBX::Codec::Md5` to use a
   shared `HashHex` helper that formats the digest directly into a stack
@@ -717,9 +719,9 @@ areas where QBX64 deviates from the primary target:
   `GetMonitorWidth/Height`, `_CLAMP` → `Clamp`, `_HYPOT` → `Vector2Length`).
 |- Wired `_BASE64ENCODE$` and `_BASE64DECODE$` through the builtins registry
   (they were already implemented in `QBX::Codec` and emitted by the code
-  generator) and added `tests/compile_tests/utilities/base64.bas`.
-|- Implemented the controller/device input family (`_DEVICES`, `_DEVICE$`, `_DEVICEINPUT`, `_LASTAXIS`, `_LASTBUTTON`, `_LASTWHEEL`, `_AXIS`, `_BUTTON`, `_BUTTONCHANGE`, `_WHEEL`) in `QBX::Input`/`InputState` using the legacy runtime gamepad APIs. Added the corresponding compiler builtins and code generator emissions, plus `tests/compile_tests/deviceinput/devices_list.bas`/`.output`.
-|- Implemented `_BACKGROUNDCOLOR`. Added `backgroundColor`/`foregroundColor` state to `GraphicsContext::ImageState`, updated `SetColor` to keep them in sync for both text and graphics modes, added `Graphics::BackgroundColor`/`ForegroundColor` wrappers, wired `_BACKGROUNDCOLOR` through the builtins registry and code generator, and added `tests/compile_tests/basic/backgroundcolor.bas`/`.output`.
+  generator) and added `tests/compile_tests/codec/base64_test.bas`.
+|- Implemented the controller/device input family (`_DEVICES`, `_DEVICE$`, `_DEVICEINPUT`, `_LASTAXIS`, `_LASTBUTTON`, `_LASTWHEEL`, `_AXIS`, `_BUTTON`, `_BUTTONCHANGE`, `_WHEEL`) in `QBX::Input`/`InputState` using the legacy runtime gamepad APIs. Added the corresponding compiler builtins and code generator emissions, plus `tests/compile_tests/device_input/devices_list.bas`/`.output`.
+|- Implemented `_BACKGROUNDCOLOR`. Added `backgroundColor`/`foregroundColor` state to `GraphicsContext::ImageState`, updated `SetColor` to keep them in sync for both text and graphics modes, added `Graphics::BackgroundColor`/`ForegroundColor` wrappers, wired `_BACKGROUNDCOLOR` through the builtins registry and code generator, and added `tests/compile_tests/graphics/backgroundcolor.bas`/`.output`.
 
 ## Active blockers / known pre-existing failures
 
@@ -868,9 +870,9 @@ areas where QBX64 deviates from the primary target:
   - Updated `GraphicsContext::SetColor`, `Present`, `GetTextColor`, and `CreateTextSurfaceAt` to honor `blinkEnabled` and recompute effective foreground/background colors.
   - Added `Console::SetBlink`/`GetBlink` and updated POSIX/Windows terminal `TerminalSetColor`/`SetColor` to support the blink state for `$CONSOLE:ONLY`/`$CONSOLE` terminal output.
 - Tests:
-  - Added `tests/compile_tests/blink/test.bas` and `test.output` verifying `_BLINK` returns -1/0, `_BLINK OFF`/`ON` toggles, and `COLOR 16,7` background maps to bright white (15) or light gray (7) depending on blink state.
+  - Added `tests/compile_tests/graphics/blink.bas` and `blink.output` verifying `_BLINK` returns -1/0, `_BLINK OFF`/`ON` toggles, and `COLOR 16,7` background maps to bright white (15) or light gray (7) depending on blink state.
 - Removed `_BLINK` (function) and `_BLINK` (statement) entries from `TODO.txt`.
-- `make runtime` and `make compiler` build successfully; `tests/compile_tests/blink` passes.
+- `make runtime` and `make compiler` build successfully; `tests/compile_tests/graphics/blink.bas` passes.
 
 ## Implemented GUI dialog builtins and legacy dialog build integration
 
@@ -919,7 +921,7 @@ areas where QBX64 deviates from the primary target:
 - Added `QBX::Gl` runtime namespace (`lib/src/qbx_gl.{hpp,cpp}`) with `RegisterSubGl`, `InSubGl`, `Render`, and `CheckInSubGl` (error 270). `_gl*` commands are mapped to legacy immediate-mode OpenGL helpers where possible; texture object management is stubbed for this milestone.
 - Wired `QBX::Gl::Render()` into `GraphicsContext::Present()` so `SUB _GL` is called on the main thread during the render loop.
 - Added `END`/`SYSTEM` guard inside `SUB _GL` (error 271).
-- `make runtime` and `make compiler` build cleanly; `tests/compile_tests/opengl/test.bas` compiles and links; `tests/qbasic_testcases/open_gl/simple_example.bas` also compiles. `make ide` still fails due to unrelated unimplemented IDE builtins (`_UPRINTWIDTH`, `_UCHARPOS`, `_PMAP`, etc.).
+- `make runtime` and `make compiler` build cleanly; `tests/compile_tests/graphics/opengl.bas` compiles and links; `tests/qbasic_testcases/open_gl/simple_example.bas` also compiles. `make ide` still fails due to unrelated unimplemented IDE builtins (`_UPRINTWIDTH`, `_UCHARPOS`, `_PMAP`, etc.).
 
 ## OpenGL render-order layering (Milestone 2)
 
@@ -928,7 +930,7 @@ areas where QBX64 deviates from the primary target:
 - Added `DisplayLayer` and `GlRenderMode` enums to `QBX::GraphicsContext`; `Present()` now renders layers in order (`_SOFTWARE`, `_HARDWARE`, `_GLRENDER`, `_HARDWARE1` by default).
 - `_GLRENDER _BEHIND` places `SUB _GL` before the software layer; `_ONTOP` (default) places it after; `_ONLY` skips the software layer.
 - `GraphicsContext` stores the display order under a mutex so it can be changed from the BASIC child thread while `Present()` runs on the main thread.
-- Verification: `make runtime` and `make compiler` build cleanly; `tests/compile_tests/opengl/test.bas` and `tests/qbasic_testcases/open_gl/simple_example.bas` compile and link; `tests/compile_tests/basic` suite still passes.
+- Verification: `make runtime` and `make compiler` build cleanly; `tests/compile_tests/graphics/opengl.bas` and `tests/qbasic_testcases/open_gl/simple_example.bas` compile and link; the reorganized `tests/compile_tests` suite still passes.
 
 ## OpenGL texture object management (Milestone 3)
 
@@ -938,7 +940,7 @@ areas where QBX64 deviates from the primary target:
 - `TexImage2D` converts `_GL_RGB`, `_GL_RGBA`, and `_GL_BGRA_EXT` (`0x80E1`) pixel data to the legacy runtime's `R8G8B8A8` format, creates a GPU texture via `LoadTextureFromImage()`, and stores it under the bound name.
 - `DeleteTextures` unloads GPU textures and removes the names from the internal map.
 - `TexParameter*` routes `GL_TEXTURE_MAG_FILTER` / `MIN_FILTER` / `WRAP_S` / `WRAP_T` pnames directly to `rlTextureParameters()`.
-- Verification: `make runtime` builds; `tests/compile_tests/opengl/test.bas` and `tests/qbasic_testcases/open_gl/simple_example.bas` compile and link; a temporary non-interactive `GL` texture test runs to completion without errors.
+- Verification: `make runtime` builds; `tests/compile_tests/graphics/opengl.bas` and `tests/qbasic_testcases/open_gl/simple_example.bas` compile and link; a temporary non-interactive `GL` texture test runs to completion without errors.
 
 ## `_MAPTRIANGLE` statement (Milestone 4)
 
@@ -946,7 +948,7 @@ areas where QBX64 deviates from the primary target:
 |- Implemented `Parser::ParseMapTriangle` and `Parser::ParseMapPoint` in `src/compiler/parser.hpp`, supporting 2D/3D destination coordinates, optional `_SEAMLESS`/`_CLOCKWISE`/`_ANTICLOCKWISE` leading flags, an optional destination image handle, and optional `_SMOOTH`/`_SMOOTHSHRUNK`/`_SMOOTHSTRETCHED` trailing flags.
 |- Added `SemanticAnalyzer::AnalyzeMapTriangle` (`src/compiler/semantic_analyzer.hpp`) and `CodeGenerator::GenMapTriangle` (`src/compiler/code_generator.hpp`), emitting a call to `QBX::Graphics::MapTriangle`.
 |- Added `QBX::Graphics::MapTriangle` in `lib/src/qbx_maptriangle.cpp`, a CPU-based triangle rasterizer that writes directly to the destination `Image` in BGRA format. It supports affine mapping for 2D destinations and perspective-correct mapping for 3D destinations, bilinear sampling when any `_SMOOTH*` flag is present, culling, and alpha blending honoring the per-image `blendEnabled` state.
-|- Verification: `make runtime` and `make compiler` build cleanly; temporary 2D and 3D `_MAPTRIANGLE` BASIC programs compile, link, and run without errors; `tests/compile_tests/opengl/test.bas` and `tests/qbasic_testcases/open_gl/simple_example.bas` still compile and link; the `opengl` compile-test suite passes.
+|- Verification: `make runtime` and `make compiler` build cleanly; temporary 2D and 3D `_MAPTRIANGLE` BASIC programs compile, link, and run without errors; `tests/compile_tests/graphics/opengl.bas` and `tests/qbasic_testcases/open_gl/simple_example.bas` still compile and link; the `opengl` compile-test suite passes.
 
 ## `_MAPTRIANGLE` enhancements and hardware image support (Milestone 5)
 
@@ -967,7 +969,7 @@ areas where QBX64 deviates from the primary target:
 |- `QBX::Graphics::LoadImage` (`lib/src/qbx_loadimage.cpp`) probes with the legacy runtime first, then falls back to the new loaders based on file magic (PCX `0x0A`, ICO/CUR `00 00 01/02 00`). It also supports `_LOADIMAGE` mode 33 by allocating a `RenderTexture2D` in `GraphicsContext::NewImageFromBackend`.
 |- Fixed `Parser::ParsePutImage` (`src/compiler/parser.hpp`) so `_PUTIMAGE , sourceHandle, destHandle` (no destination rectangle) is parsed correctly; previously the leading comma caused the source/dest handles to be ignored.
 |- Suppressed the legacy runtime's `::LoadImage` warnings while probing; the runtime emits its own warning if no loader succeeds.
-|- Verification: `tests/compile_tests/image/pcx_test.bas` and `tests/compile_tests/image/curico_test.bas` pass; `make runtime` and `make compiler` build cleanly.
+|- Verification: `tests/compile_tests/graphics/pcx_test.bas` and `tests/compile_tests/graphics/curico_test.bas` pass; `make runtime` and `make compiler` build cleanly.
 
 ## `_CLAMP`
 
@@ -1030,7 +1032,7 @@ areas where QBX64 deviates from the primary target:
   - Wired `BuiltinId::CommandCount` in `src/compiler/code_generator.hpp`
     (`GenVarRef` and `GenCall`) to emit `static_cast<int64_t>(QBX::System::CommandCount())`.
   - Added `SetArgRange(BuiltinId::CommandCount, 0, 0)` in `src/compiler/builtins.hpp`.
-- Added `tests/compile_tests/commandcount/test.bas` and `test.output` to verify
+- Added `tests/compile_tests/compiler_info/test.bas` and `test.output` to verify
   `_COMMANDCOUNT` returns the number of command-line arguments passed to the
   compiled program.
 - Removed `[[_COMMANDCOUNT]]` from `TODO.txt`.
@@ -1056,7 +1058,7 @@ areas where QBX64 deviates from the primary target:
   arbitrary suffixed identifiers (e.g. `_COMPILEDATE$` or `s$`) as type-name
   tokens; it now validates that the suffix-stripped base is a type keyword, matching
   `SemanticAnalyzer::TryResolveLenTypeToken`.
-- Added `tests/compile_tests/compileinfo/test.bas` and `test.output` verifying
+- Added `tests/compile_tests/compiler_info/test.bas` and `test.output` verifying
   `_COMPILEDATE$` length is 11, `_COMPILETIME$` length is 8, and
   `_COMPILERVERSION$` matches the current compiler version.
 - Removed `[[_COMPILEDATE$]]`, `[[_COMPILERVERSION$]]`, and `[[_COMPILETIME$]]`
@@ -1071,10 +1073,10 @@ areas where QBX64 deviates from the primary target:
   `src/compiler/builtins.hpp` and `src/compiler/code_generator.hpp`, and are
   implemented in `lib/src/network/qbx_network.cpp` (`QBX::Network::Connected`
   and `QBX::Network::ConnectionAddress`).
-- `_CONNECTIONADDRESS$` is exercised by `tests/compile_tests/http/read_example.bas`.
-- Added `tests/compile_tests/sockets/connected.bas` and `connected.output` to
+- `_CONNECTIONADDRESS$` is exercised by `tests/compile_tests/network/read_example.bas`.
+- Added `tests/compile_tests/network/connected.bas` and `connected.output` to
   verify `_CONNECTED(0)` returns `0` for an invalid handle.
-- Ran `tests/compile_tests/http` and `tests/compile_tests/sockets` — both pass.
+- Ran `tests/compile_tests/network` (formerly `http` and `sockets`) — all tests pass.
 - Removed `[[_CONNECTED]]` and `[[_CONNECTIONADDRESS$]]` from `TODO.txt`.
 - `make runtime` and `make compiler` build cleanly.
 

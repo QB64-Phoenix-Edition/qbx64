@@ -54,5 +54,5 @@ PRINT _SHA256$("QB64 Phoenix Edition")
 - `src/compiler/keywords.hpp`
 - `src/compiler/builtins.hpp`
 - `src/compiler/code_generator.hpp`
-- `tests/compile_tests/hash/test.bas`
-- `tests/compile_tests/hash/test.output`
+- `tests/compile_tests/codec/test.bas`
+- `tests/compile_tests/codec/test.output`

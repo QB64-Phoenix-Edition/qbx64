@@ -106,9 +106,9 @@ Use `CALL` when the return value is intentionally ignored, or assign/use the res
 - `src/compiler/parser.hpp` (`ParseCall`, `ParseAssignOrCall`)
 - `src/compiler/semantic_analyzer.hpp` (`AnalyzeCallStmt`)
 - `src/compiler/code_generator.hpp` (`GenCallStmt`, `BuildUserCallExpr`)
-- `tests/compile_tests/basic/call_function_discard_return.bas`
-- `tests/compile_tests/basic/call_parens_not_byval.bas`
-- `tests/compile_tests/basic/call_arguments_require_parens.bas`
-- `tests/compile_tests/basic/expression_parens_not_byval.bas`
-- `tests/compile_tests/basic/expression_function_requires_parens.bas`
-- `tests/compile_tests/basic/bare_function_call_rejected.bas`
+- `tests/compile_tests/procedures/call_function_discard_return.bas`
+- `tests/compile_tests/procedures/call_parens_not_byval.bas`
+- `tests/compile_tests/procedures/call_arguments_require_parens.bas`
+- `tests/compile_tests/procedures/expression_parens_not_byval.bas`
+- `tests/compile_tests/procedures/expression_function_requires_parens.bas`
+- `tests/compile_tests/procedures/bare_function_call_rejected.bas`
