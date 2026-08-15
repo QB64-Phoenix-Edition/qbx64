@@ -21,6 +21,7 @@
 #include "preprocessor.hpp"
 #include "symbol_table.hpp"
 #include "type_system.hpp"
+#include "version.hpp"
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -5055,6 +5056,15 @@ namespace QBC {
         if (var.builtinId == BuiltinId::CommandCount) {
             return "static_cast<int64_t>(QBX::System::CommandCount())";
         }
+        if (var.builtinId == BuiltinId::CompileDate) {
+            return "QBX::DString(__DATE__)";
+        }
+        if (var.builtinId == BuiltinId::CompileTime) {
+            return "QBX::DString(__TIME__)";
+        }
+        if (var.builtinId == BuiltinId::CompilerVersion) {
+            return "QBX::DString(\"" + EscapeCppStringLiteral(QBC::VersionString) + "\")";
+        }
 
         if (!var.name.empty() && (var.name[0] == '_' || var.builtinId == BuiltinId::Timer)) {
             if (var.builtinId == BuiltinId::Timer) {
@@ -5821,6 +5831,15 @@ namespace QBC {
         }
         if (call.builtinId == BuiltinId::CommandCount) {
             return "static_cast<int64_t>(QBX::System::CommandCount())";
+        }
+        if (call.builtinId == BuiltinId::CompileDate) {
+            return "QBX::DString(__DATE__)";
+        }
+        if (call.builtinId == BuiltinId::CompileTime) {
+            return "QBX::DString(__TIME__)";
+        }
+        if (call.builtinId == BuiltinId::CompilerVersion) {
+            return "QBX::DString(\"" + EscapeCppStringLiteral(QBC::VersionString) + "\")";
         }
         if (call.builtinId == BuiltinId::Str && !call.args.empty()) {
             return "QBX::DString::Str(static_cast<double>(" + GenExpr(*call.args[0]) + "))";
@@ -7156,8 +7175,24 @@ namespace QBC {
         std::string upper = QBX::String::ToUpper(token);
 
         if (StripTypeSuffix(token) != token) {
-            out = TypeRefValueFromSuffix(token);
-            return out.kind != TypeRef::Kind::Unknown;
+            std::string strippedUpper = QBX::String::ToUpper(StripTypeSuffix(token));
+            switch (KeywordFromName(strippedUpper)) {
+            case TokenKind::KwInteger:
+            case TokenKind::KwLong:
+            case TokenKind::KwExtInteger64:
+            case TokenKind::KwSingle:
+            case TokenKind::KwDouble:
+            case TokenKind::KwExtFloat:
+            case TokenKind::KwString:
+            case TokenKind::KwExtByte:
+            case TokenKind::KwExtOffset:
+            case TokenKind::KwExtMem:
+            case TokenKind::KwExtBit:
+                out = TypeRefValueFromSuffix(token);
+                return out.kind != TypeRef::Kind::Unknown;
+            default:
+                return false;
+            }
         }
 
         TypeRef t;

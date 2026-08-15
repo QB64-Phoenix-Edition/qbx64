@@ -1034,6 +1034,33 @@ areas where QBX64 deviates from the primary target:
   `console`, `filesystem`, `hash`, `libz`, `gui`, and `image` compile-test
   categories pass.
 
+## Current session — _COMPILEDATE$/_COMPILERVERSION$/_COMPILETIME$ and LEN fix
+
+- Implemented the `_COMPILEDATE$`, `_COMPILERVERSION$`, and `_COMPILETIME$`
+  compile-time string functions:
+  - Added `BuiltinId::CompileDate`, `CompileTime`, and `CompilerVersion` in
+    `src/compiler/token.hpp`.
+  - Registered the keywords in `src/compiler/builtins.hpp` and set their arg
+    ranges to 0..0.
+  - Wired them in `src/compiler/code_generator.hpp` (`GenVarRef` and `GenCall`)
+    to emit `QBX::DString(__DATE__)`, `QBX::DString(__TIME__)`, and the
+    `QBC::VersionString` literal.
+  - Added `#include "version.hpp"` to `code_generator.hpp` so the compiler
+    version is embedded at code-generation time.
+- Bumped the compiler version to `0.2.7` in `src/compiler/version.hpp`.
+- Fixed `CodeGenerator::TryResolveLenTypeToken` so `LEN` no longer treats
+  arbitrary suffixed identifiers (e.g. `_COMPILEDATE$` or `s$`) as type-name
+  tokens; it now validates that the suffix-stripped base is a type keyword, matching
+  `SemanticAnalyzer::TryResolveLenTypeToken`.
+- Added `tests/compile_tests/compileinfo/test.bas` and `test.output` verifying
+  `_COMPILEDATE$` length is 11, `_COMPILETIME$` length is 8, and
+  `_COMPILERVERSION$` matches the current compiler version.
+- Removed `[[_COMPILEDATE$]]`, `[[_COMPILERVERSION$]]`, and `[[_COMPILETIME$]]`
+  from `TODO.txt`.
+- `make runtime` and `make compiler` build cleanly; `compileinfo`, `commandcount`,
+  `basic`, `console`, `filesystem`, `hash`, `libz`, `gui`, and `image`
+  compile-test categories pass.
+
 ## Version policy
 
 QBX64 uses semantic versioning. The compiler version lives in `src/compiler/version.hpp` (`VersionMajor`, `VersionMinor`, `VersionRevision`, and `VersionString`). Before creating any git commit, bump the version number to reflect the change set (patch for fixes, minor for new features, major for breaking changes) and keep `VersionString` in sync.

@@ -426,6 +426,9 @@ namespace QBC {
             AddString(Keyword::K_LTRIM_DOLLAR, BuiltinId::LTrim);
             AddString(Keyword::K_RTRIM_DOLLAR, BuiltinId::RTrim);
             AddString(Keyword::K_COMMAND_DOLLAR, BuiltinId::Command);
+            AddString(Keyword::K__COMPILEDATE_DOLLAR, BuiltinId::CompileDate);
+            AddString(Keyword::K__COMPILERVERSION_DOLLAR, BuiltinId::CompilerVersion);
+            AddString(Keyword::K__COMPILETIME_DOLLAR, BuiltinId::CompileTime);
             AddString(Keyword::K_ENVIRON_DOLLAR, BuiltinId::Environ);
             AddString(Keyword::K__READFILE_DOLLAR, BuiltinId::ReadFile);
             AddString(Keyword::K__FILES_DOLLAR, BuiltinId::Files);
@@ -545,6 +548,9 @@ namespace QBC {
             SetArgRange(BuiltinId::Files, 0, 1);
             SetArgRange(BuiltinId::Command, 0, 1);
             SetArgRange(BuiltinId::CommandCount, 0, 0);
+            SetArgRange(BuiltinId::CompileDate, 0, 0);
+            SetArgRange(BuiltinId::CompilerVersion, 0, 0);
+            SetArgRange(BuiltinId::CompileTime, 0, 0);
             SetArgRange(BuiltinId::Date, 0, 0);
             SetArgRange(BuiltinId::Time, 0, 0);
             SetArgRange(BuiltinId::Inkey, 0, 0);
