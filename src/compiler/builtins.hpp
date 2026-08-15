@@ -763,7 +763,7 @@ namespace QBC {
             SetArgRange(BuiltinId::Dest, 0, 1);
             SetArgRange(BuiltinId::Delay, 1, 1);
             SetArgRange(BuiltinId::Source, 0, 1);
-            SetArgRange(BuiltinId::Console, 0, 0);
+            SetArgRange(BuiltinId::Console, 0, 1);
             SetArgRange(BuiltinId::ConsoleInput, 0, 0);
             SetArgRange(BuiltinId::Cinp, 0, 0);
             SetArgRange(BuiltinId::ClipboardImage, 0, 0);
