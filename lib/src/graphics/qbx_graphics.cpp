@@ -197,6 +197,22 @@ namespace QBX {
         GraphicsContext::Instance().SetDisplayOrder(layers);
     }
 
+    int64_t Graphics::LoadFont(const char *filename, int64_t size, const char *style) {
+        (void)filename;
+        (void)size;
+        (void)style;
+        return 0;
+    }
+
+    void Graphics::FreeFont(int64_t handle) {
+        (void)handle;
+    }
+
+    float Graphics::PMap(float coord, int32_t mode) {
+        (void)mode;
+        return coord;
+    }
+
     void Graphics::GlRender(int32_t mode) {
         switch (static_cast<GlRenderMode>(mode)) {
         case GlRenderMode::Behind:

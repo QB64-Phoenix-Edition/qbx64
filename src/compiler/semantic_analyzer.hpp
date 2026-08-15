@@ -736,6 +736,9 @@ namespace QBC {
             }
         };
 
+        hoistOptionBase = 0;
+        defaults = DefaultTypeTable();
+
         for (StmtPtr &stmt : tu.statements) {
             if (stmt) {
                 hoist(*stmt, 0, 0, "");
@@ -743,8 +746,9 @@ namespace QBC {
         }
         // Hoisting uses OPTION BASE only to register TYPE layouts in source order.
         // The main analysis pass must still start at QB's default and apply
-        // OPTION BASE only to later statements.
+        // OPTION BASE and DEF* only to later statements.
         optionBase = 0;
+        defaults = DefaultTypeTable();
     }
 
     inline void SemanticAnalyzer::AnalyzeStmt(Stmt &stmt) {

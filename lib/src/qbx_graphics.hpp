@@ -106,6 +106,8 @@ namespace QBX {
         static void FinishDrop();
 
         static int64_t LoadImage(const char *filename, int32_t mode = 32);
+        static int64_t LoadFont(const char *filename, int64_t size, const char *style = "");
+        static void FreeFont(int64_t handle);
         static void PutImage(int64_t sourceHandle, int64_t destHandle,
                              float dx1, float dy1, float dx2, float dy2,
                              float sx1, float sy1, float sx2, float sy2,
@@ -114,6 +116,7 @@ namespace QBX {
         static void Put(float x, float y, const void *buffer, int64_t bufferBytes, int32_t action, bool clip,
                         std::optional<uint32_t> omitColor = std::nullopt);
         static int64_t Point(int64_t x, int64_t y);
+        static float PMap(float coord, int32_t mode);
 
         // Color
         static uint32_t RGB(int32_t r, int32_t g, int32_t b, int32_t a = 255, int64_t imageHandle = 0, bool force32 = false);

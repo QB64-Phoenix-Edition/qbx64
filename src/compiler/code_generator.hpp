@@ -3746,6 +3746,11 @@ namespace QBC {
             EmitLine("QBX::Graphics::FreeImage(static_cast<int64_t>(" + arg + "));");
             return;
         }
+        if (call.builtinId == BuiltinId::FreeFont && !call.args.empty()) {
+            std::string arg = GenExpr(*call.args[0]);
+            EmitLine("QBX::Graphics::FreeFont(static_cast<int64_t>(" + arg + "));");
+            return;
+        }
         if (call.builtinId == BuiltinId::PutImage) {
             return;
         }
@@ -5502,6 +5507,12 @@ namespace QBC {
             std::string mode = call.args.size() > 1 ? GenExpr(*call.args[1]) : "32";
             return "QBX::Graphics::LoadImage(" + filename + ".Data(), static_cast<int32_t>(" + mode + "))";
         }
+        if (call.builtinId == BuiltinId::LoadFont && !call.args.empty()) {
+            std::string filename = GenExpr(*call.args[0]);
+            std::string size = call.args.size() > 1 ? GenExpr(*call.args[1]) : "16";
+            std::string style = call.args.size() > 2 ? GenExpr(*call.args[2]) : "QBX::DString()";
+            return "QBX::Graphics::LoadFont(" + filename + ".Data(), static_cast<int64_t>(" + size + "), " + style + ".Data())";
+        }
         if (call.builtinId == BuiltinId::SndOpen && !call.args.empty()) {
             std::string source = GenExpr(*call.args[0]);
             std::string mode = call.args.size() > 1 ? GenExpr(*call.args[1]) : "QBX::DString()";
@@ -5554,6 +5565,11 @@ namespace QBC {
             std::string x = GenExpr(*call.args[0]);
             std::string y = GenExpr(*call.args[1]);
             return "static_cast<int64_t>(QBX::Graphics::Point(static_cast<int64_t>(" + x + "), static_cast<int64_t>(" + y + ")))";
+        }
+        if (call.builtinId == BuiltinId::PMap && call.args.size() >= 2) {
+            std::string coord = GenExpr(*call.args[0]);
+            std::string mode = GenExpr(*call.args[1]);
+            return "static_cast<float>(QBX::Graphics::PMap(static_cast<float>(" + coord + "), static_cast<int32_t>(" + mode + ")))";
         }
         if (call.builtinId == BuiltinId::Rgba32 && call.args.size() >= 4) {
             std::string r = GenExpr(*call.args[0]);

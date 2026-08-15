@@ -201,6 +201,7 @@ namespace QBC {
             Add(Keyword::K__DEST, BuiltinId::Dest, BuiltinType::Long());
             Add(Keyword::K__SOURCE, BuiltinId::Source, BuiltinType::Long());
             Add(Keyword::K__FREEIMAGE, BuiltinId::FreeImage, BuiltinType::Long());
+            Add(Keyword::K__FREEFONT, BuiltinId::FreeFont, nullptr);
             Add(Keyword::K__DELAY, BuiltinId::Delay, nullptr);
             Add(Keyword::K__DEPTHBUFFER, BuiltinId::DepthBuffer, nullptr);
             Add(Keyword::K_SCREEN, BuiltinId::Screen, BuiltinType::Long());
@@ -324,6 +325,7 @@ namespace QBC {
             AddLong(Keyword::K__HEIGHT, BuiltinId::Height);
             AddLong(Keyword::K__PIXELSIZE, BuiltinId::PixelSize);
             AddLong(Keyword::K_POINT, BuiltinId::Point);
+            AddSingle(Keyword::K_PMAP, BuiltinId::PMap);
             AddLong(Keyword::K_PEEK, BuiltinId::Peek);
             AddLong(Keyword::K_ASC, BuiltinId::Asc);
             AddLong(Keyword::K_INSTR, BuiltinId::Instr);
@@ -350,6 +352,7 @@ namespace QBC {
             Add(Keyword::K__COPYPALETTE, BuiltinId::CopyPalette, nullptr);
             AddLong(Keyword::K__NONE, BuiltinId::NoneValue);
             AddLong(Keyword::K__LOADIMAGE, BuiltinId::LoadImage);
+            AddLong(Keyword::K__LOADFONT, BuiltinId::LoadFont);
             AddLong(Keyword::K__SNDOPEN, BuiltinId::SndOpen);
             AddLong(Keyword::K__SNDCOPY, BuiltinId::SndCopy);
             AddDouble(Keyword::K__SNDLEN, BuiltinId::SndLen);
@@ -499,7 +502,8 @@ namespace QBC {
                 BuiltinId::DontBlend,      BuiltinId::Dest,
                 BuiltinId::Display,        BuiltinId::DisplayOrder,
                 BuiltinId::Font,           BuiltinId::FreeImage,
-                BuiltinId::GlRender,       BuiltinId::Icon,
+                BuiltinId::FreeFont,        BuiltinId::GlRender,
+                BuiltinId::Icon,
                 BuiltinId::Limit,          BuiltinId::MapTriangle,
                 BuiltinId::MemCopy,
                 BuiltinId::MemFill,        BuiltinId::MemFree,
@@ -679,7 +683,9 @@ namespace QBC {
             SetArgRange(BuiltinId::Hsb32, 3, 3);
             SetArgRange(BuiltinId::Hsba32, 4, 4);
             SetArgRange(BuiltinId::Point, 2, 2);
+            SetArgRange(BuiltinId::PMap, 2, 2);
             SetArgRange(BuiltinId::LoadImage, 1, 2);
+            SetArgRange(BuiltinId::LoadFont, 1, 3);
             SetArgRange(BuiltinId::NewImage, 0, 3);
             SetArgRange(BuiltinId::CopyImage, 1, 2);
             SetArgRange(BuiltinId::PixelSize, 1, 1);
@@ -704,7 +710,7 @@ namespace QBC {
             SetArgRange(BuiltinId::DeviceInput, 0, 1);
             SetArgRange(BuiltinId::Devices, 0, 0);
             SetArgRange(BuiltinId::KeyHit, 0, 0);
-            SetArgRange(BuiltinId::CapsLock, 0, 0);
+            SetArgRange(BuiltinId::CapsLock, 0, 1);
             SetArgRange(BuiltinId::MouseX, 0, 0);
             SetArgRange(BuiltinId::MouseY, 0, 0);
             SetArgRange(BuiltinId::MouseWheel, 0, 0);
@@ -810,6 +816,7 @@ namespace QBC {
             SetArgRange(BuiltinId::CopyPalette, 2, 2);
             SetArgRange(BuiltinId::NoneValue, 0, 0);
             SetArgRange(BuiltinId::FreeImage, 0, 1);
+            SetArgRange(BuiltinId::FreeFont, 0, 1);
             SetArgRange(BuiltinId::PutImage, 2, -1);
             SetArgRange(BuiltinId::Font, 0, 1);
             SetArgRange(BuiltinId::PrintString, 3, -1);
