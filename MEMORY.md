@@ -16,6 +16,7 @@ Short-term context and actionable items for the QBX64 project.
 - Improved `_ECHO` to save/restore the current `_DEST` and print to the console image via `QBX::Console::Print` instead of writing directly to `stderr`; added `tests/compile_tests/console/echo`.
 - Fixed `SHELL` trailing modifiers so `SHELL command, _DONTWAIT` / `SHELL command, _HIDE` parse correctly; added `tests/compile_tests/system/shell_dontwait`.
 - Removed completed TODO.txt `*` items: `_DIR$`, `_DIREXISTS`, `_DISPLAYORDER`, `_DONTWAIT`, `_HIDE`, `_ECHO`, `_EMBEDDED$`, `_ENCODEURL$`, `_ENVIRONCOUNT`, `_ERRORLINE`, `_ERRORMESSAGE$`. Added compile tests for new/missing coverage.
+- Fixed stale `tests/compile_tests/graphics/pcx_test.output` (removed `lena5.pcx` lines that no longer match the source); `graphics/pcx_test` now passes.
 
 ## Migrated project-state snapshot
 
