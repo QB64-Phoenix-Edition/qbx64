@@ -16,11 +16,9 @@ namespace QBX {
                 QBX::Error::Raise(QBX::Error::Code::EndSystemCalledWithinSubGLsScope);
                 return;
             }
-            Console::Shutdown();
-            if (Graphics::IsActive()) {
-                MainLoop::RunOnMainThread([]() { Graphics::Cleanup(); });
-            }
-            std::exit(0);
+            // Unwind the program thread; the main loop will perform cleanup and
+            // return from main() so atexit/global destructors run single-threaded.
+            throw EndException();
         }
 
     } // namespace System

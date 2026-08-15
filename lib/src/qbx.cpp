@@ -36,7 +36,11 @@ int main(int argc, char *argv[]) {
     QBX::MainLoop::Initialize();
 
     std::thread programThread([]() {
-        qbx_main();
+        try {
+            qbx_main();
+        } catch (const QBX::System::EndException &) {
+            // SYSTEM / END requested graceful program termination.
+        }
         QBX::MainLoop::NotifyProgramFinished();
     });
 
