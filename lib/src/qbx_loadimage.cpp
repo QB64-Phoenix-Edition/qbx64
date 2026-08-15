@@ -2,7 +2,6 @@
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_context.hpp"
 
-#include "../external/raylib/include/raylib.h"
 #include "graphics/nanosvg/nanosvg.h"
 #include "graphics/nanosvg/nanosvgrast.h"
 #include "graphics/stb/stb_image.h"

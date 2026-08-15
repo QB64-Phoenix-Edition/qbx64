@@ -1,7 +1,6 @@
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_internal.hpp"
 
-#include "../external/raylib/include/raylib.h"
 
 #include <cstdint>
 #include <cstring>

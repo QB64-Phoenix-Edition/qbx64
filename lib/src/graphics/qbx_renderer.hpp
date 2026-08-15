@@ -2,8 +2,7 @@
 
 #include "../qbx_color.hpp"
 
-#include "../../external/raylib/include/raylib.h"
-#include "../../external/raylib/include/rlgl.h"
+#include "rlgl/rlgl.h"
 
 #include <cstdint>
 

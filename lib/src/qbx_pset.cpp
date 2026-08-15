@@ -1,8 +1,6 @@
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_internal.hpp"
 
-#include "../external/raylib/include/raylib.h"
-
 namespace QBX {
 
     void Graphics::PSet(float x, float y, std::optional<uint32_t> color, bool isPreset) {

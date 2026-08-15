@@ -7,7 +7,7 @@
 // images are laid out. This header also defines the QBX Image/Color types used
 // by the CPU rasterizers; Raylib types are only used at the GPU boundary.
 
-#include "../external/raylib/include/raylib.h"
+#include "qbx_raylib_types.hpp"
 
 #include <algorithm>
 #include <cstddef>

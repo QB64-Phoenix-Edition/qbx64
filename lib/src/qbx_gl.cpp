@@ -2,9 +2,8 @@
 #include "qbx_error.hpp"
 #include "graphics/qbx_renderer.hpp"
 
-#include "../external/raylib/include/raylib.h"
-#include "../external/raylib/include/raymath.h"
-#include "../external/raylib/include/rlgl.h"
+#include "graphics/rlgl/raymath.h"
+#include "graphics/rlgl/rlgl.h"
 
 #include <cmath>
 #include <cstdint>

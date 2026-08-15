@@ -3,7 +3,6 @@
 
 #include "qbx_clipboard_image.hpp"
 
-#include "../external/raylib/include/raylib.h"
 #include "graphics/stb/stb_image.h"
 
 #ifdef __APPLE__

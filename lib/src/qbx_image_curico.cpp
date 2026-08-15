@@ -7,7 +7,6 @@
 
 #include "qbx_color.hpp"
 
-#include "../external/raylib/include/raylib.h"
 #include "graphics/stb/stb_image.h"
 
 #include <algorithm>

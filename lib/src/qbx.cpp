@@ -1,8 +1,6 @@
 #include "qbx.hpp"
 #include "qbx_mainloop.hpp"
 
-#include "../external/raylib/include/raylib.h"
-
 #include <thread>
 
 namespace QBX {
@@ -34,7 +32,6 @@ int main(int argc, char *argv[]) {
     QBX::System::g_argc = argc;
     QBX::System::g_argv = argv;
 
-    SetTraceLogLevel(LOG_WARNING);
     QBX::Network::Initialize();
     QBX::MainLoop::Initialize();
 

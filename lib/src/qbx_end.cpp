@@ -5,7 +5,6 @@
 #include "qbx_mainloop.hpp"
 #include "qbx_system.hpp"
 
-#include "../external/raylib/include/raylib.h"
 
 #include <cstdlib>
 

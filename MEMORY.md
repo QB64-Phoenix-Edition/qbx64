@@ -84,7 +84,7 @@ All replacement code may be copied from the repository, including `og/qb64pe/int
 - [x] Replaced Raylib window/input calls throughout the runtime with `QBX::Window` (`qbx_screeninfo.cpp`, `qbx_input_state.cpp`, `qbx_graphics_filedrop.cpp`, `qbx_gl.cpp`, etc.).
 - [x] Created platform-specific `lib/src/window/qbx_window_win32.cpp` and `lib/src/window/qbx_window_mac.cpp` stubs so cross-platform compilation does not fail; they return `false` until implemented.
 - [x] Deferred hardware layer allocation (`_HARDWARE`/`_HARDWARE1` render targets) until the first non-text `Present`, fixing the `screen/screen_page` image-handle regression and keeping text-mode page handles stable.
-- [x] Restored `SetTraceLogLevel(LOG_WARNING)` in `qbx.cpp` to suppress `rlgl`/`glad` stdout INFO messages that were breaking `glut` test output comparisons.
+- [x] Removed the `SetTraceLogLevel`/`TraceLog` Raylib dependency; `rlgl` uses a no-op `TRACELOG` by default so no stdout spam reaches `glut` test output comparisons.
 - [x] Fixed `_SCREENHIDE`/`_SCREENICON` behavior: hiding the window no longer reports the window as minimized in `Window::IsMinimized`.
 
 ### Verified this session
@@ -101,12 +101,18 @@ All replacement code may be copied from the repository, including `og/qb64pe/int
 - `timer/*` tests run but produce no output (`TIMER`/`SLEEP` runtime behavior).
 - `formatter_tests.sh` has multiple output mismatches (formatter is still largely a pass-through).
 
-### Next steps
+### Next steps (completed in this continuation)
 
-- [ ] Complete CPU rasterizer decoupling from Raylib `Color`/`Image` types in `qbx_color.hpp`, `qbx_graphics_internal.hpp`, and per-method graphics files.
-- [ ] Replace remaining Raylib helpers used at runtime (`ImageDrawText` in `qbx_printtext.cpp`, `GetPixelDataSize`, `ImageSwapRedBlue`) with native/QBX equivalents.
-- [ ] Vendor or build `rlgl` and `stb_image`/`stb_image_write` into `libqbx64.a` directly so `lib/external/raylib` can be removed from the link line.
-- [ ] Remove the `lib/external/raylib` include/link path from `compiler.hpp` and the Makefile once no runtime code references Raylib.
+- [x] Created `lib/src/qbx_raylib_types.hpp` with the minimal `Color`/`Image`/`Texture`/`Font`/`RenderTexture`/pixel-format definitions the runtime and `rlgl` boundary agreed on.
+- [x] Decoupled the CPU rasterizer and GPU helpers from `raylib.h`; `qbx_color.hpp` now includes `qbx_raylib_types.hpp` and all per-method graphics files no longer include Raylib.
+- [x] Vendored `rlgl.h`, `raymath.h`, `glad.h`, and `glad_gles2.h` into `lib/src/graphics/rlgl/` and built `rlgl` into `libqbx64.a` via `lib/src/graphics/rlgl/rlgl.cpp`.
+- [x] Internalized `stb_image` and `stb_image_write` into `libqbx64.a` via `lib/src/graphics/stb/stb_image.cpp` and `stb_image_write.cpp`.
+- [x] Removed all remaining `#include "../external/raylib/include/raylib.h"` from runtime source.
+- [x] Removed `lib/external/raylib` from the build and deleted the directory; `compiler.hpp` no longer adds the Raylib include path or links `libraylib.a`.
+- [x] Verified `make runtime`, `make compiler`, `make ide`, and compile-test categories `image`, `opengl`, `glut`, `clipboard`, `blend`, `basic`, etc. still pass without Raylib.
+
+### Remaining work
+
 - [ ] Implement Win32 and Cocoa `QBX::Window` backends (or wire existing stub files) for parity with Linux.
 
 ## Current focus

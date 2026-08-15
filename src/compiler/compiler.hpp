@@ -335,7 +335,7 @@ namespace QBC {
             auto findRepoRoot = []() -> std::filesystem::path {
                 std::filesystem::path cur = std::filesystem::current_path();
                 for (int i = 0; i < 12; ++i) {
-                    if (std::filesystem::exists(cur / "lib" / "rtl") && std::filesystem::exists(cur / "lib" / "external" / "raylib")) {
+                    if (std::filesystem::exists(cur / "lib" / "rtl") && std::filesystem::exists(cur / "lib" / "src")) {
                         return cur;
                     }
                     if (!cur.has_parent_path())
@@ -367,9 +367,8 @@ namespace QBC {
 #endif
 
             std::filesystem::path runtimeLib = repoRoot / "lib" / "rtl" / archDir / osDir / "libqbx64.a";
-            std::filesystem::path raylibLib = repoRoot / "lib" / "external" / "raylib" / "lib" / archDir / osDir / "libraylib.a";
 
-            if (!std::filesystem::exists(runtimeLib) || !std::filesystem::exists(raylibLib)) {
+            if (!std::filesystem::exists(runtimeLib)) {
                 if (errText) {
                     *errText = "runtime libraries not found; run 'make runtime'";
                 }
@@ -465,7 +464,6 @@ namespace QBC {
             args.push_back(opts.cxxCompiler.empty() ? "c++" : opts.cxxCompiler);
             args.push_back("-std=" + opts.cxxStd);
             args.push_back("-I" + (repoRoot / "lib" / "src").string());
-            args.push_back("-I" + (repoRoot / "lib" / "external" / "raylib" / "include").string());
             if (opts.optimise)
                 args.push_back("-O2");
             if (opts.debugInfo || metadata.debugInfo)
@@ -496,7 +494,6 @@ namespace QBC {
 #endif
             }
             args.push_back(runtimeLib.string());
-            args.push_back(raylibLib.string());
 
             for (const std::string &guiFlag : GetGuiLinkFlags()) {
                 args.push_back(guiFlag);

@@ -3,7 +3,6 @@
 #include "qbx_graphics_internal.hpp"
 #include "qbx_error.hpp"
 
-#include "../external/raylib/include/raylib.h"
 
 #include <algorithm>
 #include <cmath>

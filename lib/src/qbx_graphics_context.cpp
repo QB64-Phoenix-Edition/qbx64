@@ -825,7 +825,7 @@ namespace QBX {
                         FreeImageData(m_palettedPresentImages[index]);
                     }
                     if (index < m_textures.size() && m_textures[index].id != 0) {
-                        MainLoop::RunOnMainThread([tex = m_textures[index]]() { UnloadTexture(tex); });
+                        MainLoop::RunOnMainThread([tex = m_textures[index]]() { Renderer::UnloadTexture(tex.id); });
                     }
                     ReleaseImageSlot(index);
                 }

@@ -2,8 +2,6 @@
 
 #include "qbx_color.hpp"
 
-#include "../external/raylib/include/raylib.h"
-
 #include <atomic>
 #include <cstdint>
 #include <mutex>
