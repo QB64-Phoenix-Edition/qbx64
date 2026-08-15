@@ -496,6 +496,13 @@ Test policy: when a test's output depends on a numeric handle, rewrite it as e.g
   - Added `tests/compile_tests/types/define.bas` covering `_DEFINE` applied to variables and a `FUNCTION` return type.
   - Removed `_DEFINE`, `_DEFLATE$`, `_INFLATE$`, `_DESKTOPHEIGHT`, `_DESKTOPWIDTH`, `_DEST`, and `_DEST (function)` entries from `TODO.txt`.
 
+- Implemented `_DELAY`:
+  - Added `BuiltinId::Delay`, registered `_DELAY` as a statement builtin with one argument, and added parser/codegen support (`QBX::Clock::Delay`).
+  - Added `QBX::Clock::Delay` using `std::this_thread::sleep_for` (non-blocking for the main event loop).
+  - Added argument-count validation for builtin statement calls in `AnalyzeCallStmt`.
+  - Added `tests/compile_tests/system/delay.bas`.
+  - Removed `_DELAY` from `TODO.txt`.
+
 ## Plan for QB64-PE literal/rounding alignment
 
 Investigation of the QB64-PE generated C++ (`og/qb64pe/internal/temp/main0.txt`)

@@ -5,12 +5,19 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <thread>
 
 namespace QBX {
     namespace Clock {
 
         DString Date();
         DString Time();
+
+        inline void Delay(double seconds) {
+            if (seconds > 0.0) {
+                std::this_thread::sleep_for(std::chrono::duration<double>(seconds));
+            }
+        }
 
         inline double Timer(double accuracy = 0.001) {
             using SystemClock = std::chrono::system_clock;

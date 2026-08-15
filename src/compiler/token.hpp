@@ -831,6 +831,7 @@ namespace QBC {
         D2G,
         D2R,
         Date,
+        Delay,
         Deflate,
         DesktopHeight,
         DesktopWidth,

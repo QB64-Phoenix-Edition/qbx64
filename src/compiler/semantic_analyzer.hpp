@@ -2302,6 +2302,19 @@ namespace QBC {
             }
         }
 
+        if (call.builtinId != BuiltinId::None) {
+            int32_t minArgs = Builtins::Get().MinArgs(call.builtinId);
+            int32_t maxArgs = Builtins::Get().MaxArgs(call.builtinId);
+            if (static_cast<int32_t>(call.args.size()) < minArgs) {
+                sink.Error("Built-in statement '" + call.name + "' requires at least " + std::to_string(minArgs) + " argument(s)", call.location);
+                return;
+            }
+            if (maxArgs >= 0 && static_cast<int32_t>(call.args.size()) > maxArgs) {
+                sink.Error("Built-in statement '" + call.name + "' accepts at most " + std::to_string(maxArgs) + " argument(s)", call.location);
+                return;
+            }
+        }
+
         if (!symbol) {
             return;
         }

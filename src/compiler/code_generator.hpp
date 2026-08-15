@@ -3510,6 +3510,11 @@ namespace QBC {
         case BuiltinId::Beep:
             EmitLine("QBX::Gui::Beep();");
             return;
+        case BuiltinId::Delay: {
+            std::string seconds = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "0.0";
+            EmitLine("QBX::Clock::Delay(static_cast<double>(" + seconds + "));");
+            return;
+        }
         case BuiltinId::NotifyPopup: {
             std::string title = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "QBX::DString()";
             std::string message = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "QBX::DString()";
