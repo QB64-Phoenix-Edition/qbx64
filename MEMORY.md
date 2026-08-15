@@ -723,13 +723,17 @@ areas where QBX64 deviates from the primary target:
 
 ## Active blockers / known pre-existing failures
 
-- `make test` still fails broadly in the `qbasic` legacy suite and the
-  `formatter` suite (formatter is a passthrough).
-- `make ide` is blocked by unimplemented builtins that the IDE already uses:
-  `_READFILE$` (called with a filename), `_INPUTBOX$` (3 args),
-  `_OPENFILEDIALOG$` (4 args), `_SAVEFILEDIALOG$` (4 args). These are listed
-  in `TODO.txt`; their `SetArgRange` values and code-generator stubs need to be
-  replaced with real implementations before the IDE can compile.
+- `make ide` now succeeds.
+- `make test` still has failures; current issues from the latest sweep include:
+  - `midi/midisoundbank_file_test` execution error (`Sound handle valid`).
+  - `iif/iif_byref_argument_rejected` error text mismatch in `.err`
+    (`BYREF argument` vs `BYREF parameter`).
+  - `iif/iif_test` `WRITE` output mismatch because `WRITE` does not quote
+    string values.
+  - `types/dim_initializer_forms.bas`: parser does not support multiple inline
+    initializers in one `DIM` statement.
+  - `types/nested_udt`: `PRINT` formatting for array elements yields `0123`
+    instead of `0 1 2 3` (comma separator handling).
 - Targeted compile-test categories that pass after the BuiltinId refactor:
   `basic`, `arrays`, `strings`, `const`, `builtin_constants`, `operators_test`,
   `hash`, `console`, `data`, `preprocessor`.
@@ -1073,6 +1077,21 @@ areas where QBX64 deviates from the primary target:
 - Ran `tests/compile_tests/http` and `tests/compile_tests/sockets` — both pass.
 - Removed `[[_CONNECTED]]` and `[[_CONNECTIONADDRESS$]]` from `TODO.txt`.
 - `make runtime` and `make compiler` build cleanly.
+
+## Current session — IDE milestone and full test sweep
+
+- `make ide` now succeeds: `src/qbx64.bas` compiles to `qbx64`.
+- `make test` was run to identify remaining failures. Known remaining failures
+  include:
+  - `midi/midisoundbank_file_test` execution error (`Sound handle valid`).
+  - `iif/iif_byref_argument_rejected` error text mismatch (`.err` expects
+    `BYREF argument`, current diagnostic says `BYREF parameter`).
+  - `iif/iif_test` `WRITE` output mismatch because `WRITE` does not quote
+    string values.
+  - `midi/midisoundbank_embed_test` and `midi/midisoundbank_memory_test` pass.
+- The `Active blockers / known pre-existing failures` note about `make ide` being
+  blocked by `_READFILE$`, `_INPUTBOX$`, `_OPENFILEDIALOG$`, `_SAVEFILEDIALOG$`
+  is stale — those builtins are implemented and `make ide` passes.
 
 ## Version policy
 
