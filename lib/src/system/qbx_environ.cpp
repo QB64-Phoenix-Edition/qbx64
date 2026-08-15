@@ -2,10 +2,11 @@
 #include "../qbx_system.hpp"
 
 #include <cstdlib>
+#include <fstream>
 #include <string>
 
 #if !defined(_WIN32)
-extern "C" char **environ;
+extern "C" char **__environ;
 #endif
 
 namespace QBX {
@@ -58,10 +59,25 @@ namespace QBX {
             // Fallback: use GetEnvironmentStrings and count null-terminated strings.
             // Not implemented yet; return 0 for Windows until an OS-specific helper is added.
             return 0;
+#elif defined(__linux__)
+            // /proc/self/environ avoids copy-relocation issues with the public
+            // 'environ' and '__environ' variables in dynamically-linked binaries.
+            std::ifstream file("/proc/self/environ", std::ios::binary);
+            if (!file) {
+                return 0;
+            }
+            int64_t count = 0;
+            char ch = 0;
+            while (file.get(ch)) {
+                if (ch == '\0') {
+                    ++count;
+                }
+            }
+            return count;
 #else
             int64_t count = 0;
-            if (environ) {
-                while (environ[count] != nullptr) {
+            if (__environ) {
+                while (__environ[count] != nullptr) {
                     ++count;
                 }
             }

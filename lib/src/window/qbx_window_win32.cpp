@@ -688,8 +688,12 @@ namespace Window {
         ResetInput();
     }
 
+    bool IsCloseRequested() {
+        return S().shouldClose;
+    }
+
     bool ShouldClose() {
-        return S().shouldClose || IsKeyDown(256);
+        return IsCloseRequested() || IsKeyDown(256);
     }
 
     void SetShouldClose(bool value) {

@@ -21,6 +21,8 @@ namespace QBX {
         std::string GetEnv(const std::string &name);
         void SetEnv(const std::string &expr);
         int64_t EnvironmentCount();
+        int64_t Exit();
+        bool CheckExit();
 
         extern int g_argc;
         extern char **g_argv;

@@ -18,6 +18,7 @@ namespace Window {
 
     // Close state.
     bool ShouldClose();
+    bool IsCloseRequested();
     void SetShouldClose(bool value);
 
     // Event pump. Must be called on the main thread.

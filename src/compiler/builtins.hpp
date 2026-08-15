@@ -219,6 +219,7 @@ namespace QBC {
             Add(Keyword::K__ROR, BuiltinId::Ror, nullptr);
             Add(Keyword::K_MID_DOLLAR, BuiltinId::Mid, BuiltinType::String());
             Add(Keyword::K__ACCEPTFILEDROP, BuiltinId::AcceptFileDrop, nullptr);
+            Add(Keyword::K__FINISHDROP, BuiltinId::FinishDrop, nullptr);
             Add(Keyword::K__ALLOWFULLSCREEN, BuiltinId::AllowFullscreen, nullptr);
             Add(Keyword::K__AUTODISPLAY, BuiltinId::AutoDisplay, BuiltinType::Long());
             Add(Keyword::K__DISPLAY, BuiltinId::Display, BuiltinType::Long());
@@ -445,9 +446,11 @@ namespace QBC {
             AddString(Keyword::K__READFILE_DOLLAR, BuiltinId::ReadFile);
             AddString(Keyword::K__FILES_DOLLAR, BuiltinId::Files);
             AddString(Keyword::K__DROPPEDFILE_DOLLAR, BuiltinId::DroppedFile);
+            AddLong(Keyword::K__TOTALDROPPEDFILES, BuiltinId::TotalDroppedFiles);
             AddString(Keyword::K__INCLERRORFILE_DOLLAR, BuiltinId::InclErrorFile);
             AddString(Keyword::K__ERRORFILE_DOLLAR, BuiltinId::ErrorFile);
             AddString(Keyword::K__ERRORMESSAGE_DOLLAR, BuiltinId::ErrorMessage);
+            AddLong(Keyword::K__EXIT, BuiltinId::Exit);
             AddString(Keyword::K_MKI_DOLLAR, BuiltinId::Mki);
             AddString(Keyword::K_MKL_DOLLAR, BuiltinId::Mkl);
             AddString(Keyword::K_MKS_DOLLAR, BuiltinId::Mks);
@@ -504,7 +507,8 @@ namespace QBC {
                 BuiltinId::DontBlend,      BuiltinId::Dest,
                 BuiltinId::Display,        BuiltinId::DisplayOrder,
                 BuiltinId::Font,           BuiltinId::FreeImage,
-                BuiltinId::FreeFont,        BuiltinId::GlRender,
+                BuiltinId::FreeFont,         BuiltinId::FinishDrop,
+                BuiltinId::GlRender,
                 BuiltinId::Icon,
                 BuiltinId::Limit,          BuiltinId::MapTriangle,
                 BuiltinId::MemCopy,
@@ -805,7 +809,10 @@ namespace QBC {
             SetArgRange(BuiltinId::InclErrorLine, 0, 0);
             SetArgRange(BuiltinId::InclErrorFile, 0, 0);
             SetArgRange(BuiltinId::ErrorMessage, 0, 1);
+            SetArgRange(BuiltinId::Exit, 0, 0);
             SetArgRange(BuiltinId::Limit, 1, 1);
+            SetArgRange(BuiltinId::FinishDrop, 0, 0);
+            SetArgRange(BuiltinId::TotalDroppedFiles, 0, 0);
             SetArgRange(BuiltinId::AcceptFileDrop, 0, 1);
             SetArgRange(BuiltinId::AllowFullscreen, 0, 0);
             SetArgRange(BuiltinId::ControlChr, 0, 1);

@@ -3492,6 +3492,10 @@ namespace QBC {
             EmitLine("QBX::Graphics::AcceptFileDrop(" + enabled + ");");
             return;
         }
+        case BuiltinId::FinishDrop: {
+            EmitLine("QBX::Graphics::FinishDrop();");
+            return;
+        }
         case BuiltinId::Blend: {
             std::string handle = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "-1";
             EmitLine("QBX::Graphics::Blend(static_cast<int64_t>(" + handle + "));");
@@ -5138,6 +5142,12 @@ namespace QBC {
             if (var.builtinId == BuiltinId::DroppedFile) {
                 return "QBX::Graphics::DroppedFile(0)";
             }
+            if (var.builtinId == BuiltinId::TotalDroppedFiles) {
+                return "QBX::Graphics::TotalDroppedFiles()";
+            }
+            if (var.builtinId == BuiltinId::EnvironCount) {
+                return "static_cast<int64_t>(QBX::System::EnvironmentCount())";
+            }
             if (var.type && var.type->IsString()) {
                 return "QBX::DString(\"\")";
             }
@@ -5950,6 +5960,9 @@ namespace QBC {
             }
             return "QBX::Graphics::DroppedFile(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
         }
+        if (call.builtinId == BuiltinId::TotalDroppedFiles) {
+            return "QBX::Graphics::TotalDroppedFiles()";
+        }
         if (call.builtinId == BuiltinId::InputBox) {
             std::string title = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "QBX::DString()";
             std::string message = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "QBX::DString()";
@@ -6559,6 +6572,9 @@ namespace QBC {
             }
             return "QBX::Error::Message(static_cast<QBX::Error::Code>(" + GenExpr(*call.args[0]) + "))";
         }
+        if (call.builtinId == BuiltinId::Exit) {
+            return "static_cast<int64_t>(QBX::System::Exit())";
+        }
         if (call.builtinId == BuiltinId::Err) {
             return "QBX::Error::Number()";
         }
@@ -6839,6 +6855,8 @@ namespace QBC {
                 var->builtinId == BuiltinId::FreeFile || var->builtinId == BuiltinId::Err || var->builtinId == BuiltinId::Erl ||
                 var->builtinId == BuiltinId::ErrorLine || var->builtinId == BuiltinId::InclErrorLine || var->builtinId == BuiltinId::InclErrorFile ||
                 var->builtinId == BuiltinId::ErrorFile || var->builtinId == BuiltinId::ErrorMessage || var->builtinId == BuiltinId::Timer ||
+                var->builtinId == BuiltinId::EnvironCount ||
+                var->builtinId == BuiltinId::TotalDroppedFiles || var->builtinId == BuiltinId::DroppedFile ||
                 var->builtinId == BuiltinId::Width || var->builtinId == BuiltinId::Height || var->builtinId == BuiltinId::Cwd ||
                 var->builtinId == BuiltinId::StartDir || var->builtinId == BuiltinId::OperatingSystem || var->builtinId == BuiltinId::ScreenX ||
                 var->builtinId == BuiltinId::ScreenY || var->builtinId == BuiltinId::ScreenExists || var->builtinId == BuiltinId::ScreenIcon ||
