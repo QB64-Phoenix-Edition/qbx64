@@ -301,6 +301,7 @@ namespace QBC {
             Add(Keyword::K__TITLE, BuiltinId::Title, nullptr);
             Add(Keyword::K__PUTIMAGE, BuiltinId::PutImage, nullptr);
             Add(Keyword::K__CAST, BuiltinId::Cast, nullptr);
+            Add(Keyword::K__CV, BuiltinId::Cv, BuiltinType::Double());
             // AddDouble builtins
             AddDouble(Keyword::K_CVD, BuiltinId::Cvd);
             AddDouble(Keyword::K_CVDMBF, BuiltinId::CvdMbf);
@@ -447,6 +448,7 @@ namespace QBC {
             AddString(Keyword::K_MKD_DOLLAR, BuiltinId::Mkd);
             AddString(Keyword::K_MKSMBF_DOLLAR, BuiltinId::MksMbf);
             AddString(Keyword::K_MKDMBF_DOLLAR, BuiltinId::MkdMbf);
+            AddString(Keyword::K__MK_DOLLAR, BuiltinId::MkString);
             AddString(Keyword::K_OCT_DOLLAR, BuiltinId::Oct);
             AddString(Keyword::K_INKEY_DOLLAR, BuiltinId::Inkey);
             AddString(Keyword::K__CLIPBOARD_DOLLAR, BuiltinId::Clipboard);
@@ -587,6 +589,8 @@ namespace QBC {
             SetArgRange(BuiltinId::Mkl, 1, 1);
             SetArgRange(BuiltinId::Mks, 1, 1);
             SetArgRange(BuiltinId::MksMbf, 1, 1);
+            SetArgRange(BuiltinId::MkString, 2, 2);
+            SetArgRange(BuiltinId::Cv, 2, 2);
 
             // File/IO functions
             SetArgRange(BuiltinId::Eof, 1, 1);

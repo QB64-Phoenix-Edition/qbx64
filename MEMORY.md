@@ -481,6 +481,13 @@ Test policy: when a test's output depends on a numeric handle, rewrite it as e.g
   - Added `tests/compile_tests/math/hyperbolic.bas` (`_COSH`, `_COTH`, `_CSCH`) and `reciprocal.bas` (`_COT`, `_CSC`, `_SEC`); targeted `math` tests pass (pre-existing `val_minmax` failure is unrelated).
   - Removed `_COSH`, `_COT`, `_COTH`, `_CSC`, and `_CSCH` entries from `TODO.txt`.
 
+- Implemented `_MK$` and `_CV`:
+  - Added `BuiltinId::MkString` and `BuiltinId::Cv`, registered them in the builtins table, and added parser support for `_MK$(type, value)` and `_CV(type, stringValue$)` with a type-literal first argument.
+  - Added semantic analysis to validate the type argument is numeric, the value matches `_MK$`, the string matches `_CV`, and to set `_CV`'s return type from the type literal.
+  - Added code generation using `std::memcpy` to convert between numeric values and `QBX::DString` bytes; `_BIT`/`_UNSIGNED _BIT` types use an integer intermediate so `QBX::SBit<N>`/`QBX::UBit<N>` normalization is applied.
+  - Added `tests/compile_tests/types/mk_cv.bas` covering `_INTEGER64`, `_BYTE`, `_UNSIGNED _BYTE`, `INTEGER`, `LONG`, `SINGLE`, `DOUBLE`, `_FLOAT`, `_BIT * 8`, and `_UNSIGNED _BIT * 8` round-trips; targeted `types` tests pass.
+  - Removed `_MK$` and `_CV` entries from `TODO.txt`.
+
 ## Plan for QB64-PE literal/rounding alignment
 
 Investigation of the QB64-PE generated C++ (`og/qb64pe/internal/temp/main0.txt`)

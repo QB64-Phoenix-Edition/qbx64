@@ -6454,6 +6454,45 @@ namespace QBC {
         if (call.builtinId == BuiltinId::G2R && !call.args.empty()) {
             return "QBX::Math::GradiansToRadians(" + mathArg(*call.args[0]) + ")";
         }
+
+        if (call.builtinId == BuiltinId::MkString && call.args.size() == 2) {
+            if (auto *typeLit = dynamic_cast<const TypeLiteralExpr *>(call.args[0].get())) {
+                const TypeRef &type = typeLit->typeValue;
+                const std::string typeName = type.CppTypeName();
+                const std::string sizeExpr = BasicTypeSizeExpr(type);
+                const std::string valueExpr = "static_cast<" + typeName + ">(" + GenExpr(*call.args[1]) + ")";
+                return "([&](" + typeName + " __mk_v) -> QBX::DString { "
+                       "std::string __mk_s(static_cast<std::size_t>(" + sizeExpr + "), '\\0'); "
+                       "std::memcpy(&__mk_s[0], &__mk_v, __mk_s.size()); "
+                       "return QBX::DString(__mk_s.data(), static_cast<int64_t>(__mk_s.size())); "
+                       "})(" + valueExpr + ")";
+            }
+        }
+
+        if (call.builtinId == BuiltinId::Cv && call.args.size() == 2) {
+            if (auto *typeLit = dynamic_cast<const TypeLiteralExpr *>(call.args[0].get())) {
+                const TypeRef &type = typeLit->typeValue;
+                const std::string typeName = type.CppTypeName();
+                const std::string sizeExpr = BasicTypeSizeExpr(type);
+                const std::string strExpr = GenExpr(*call.args[1]);
+                if (type.kind == TypeRef::Kind::Bit || type.kind == TypeRef::Kind::UnsignedBit) {
+                    const std::string rawType = (type.kind == TypeRef::Kind::Bit) ? "int64_t" : "uint64_t";
+                    return "([&](const QBX::DString& __cv_s) -> " + typeName + " { "
+                           "const std::size_t __cv_n = static_cast<std::size_t>((" + sizeExpr + " < __cv_s.Length()) ? " + sizeExpr + " : __cv_s.Length()); "
+                           + rawType + " __cv_raw = 0; "
+                           "std::memcpy(&__cv_raw, __cv_s.Data(), __cv_n); "
+                           "return static_cast<" + typeName + ">(__cv_raw); "
+                           "})(" + strExpr + ")";
+                }
+                return "([&](const QBX::DString& __cv_s) -> " + typeName + " { "
+                       "const std::size_t __cv_n = static_cast<std::size_t>((" + sizeExpr + " < __cv_s.Length()) ? " + sizeExpr + " : __cv_s.Length()); "
+                       + typeName + " __cv_v{}; "
+                       "std::memcpy(&__cv_v, __cv_s.Data(), __cv_n); "
+                       "return __cv_v; "
+                       "})(" + strExpr + ")";
+            }
+        }
+
         if (call.builtinId == BuiltinId::Atan2 && call.args.size() >= 2) {
             return "QBX::Math::Atan2(" + mathArg(*call.args[0]) + ", " + mathArg(*call.args[1]) + ")";
         }

@@ -3900,6 +3900,54 @@ namespace QBC {
                 call.type = BuiltinType::String();
                 return;
             }
+            case BuiltinId::MkString: {
+                if (call.args.size() != 2 || !call.args[0] || !call.args[1]) {
+                    sink.Error("_MK$ requires two arguments: _MK$(type, value)", call.location);
+                    call.type = BuiltinType::String();
+                    return;
+                }
+                AnalyzeExpr(*call.args[0]);
+                AnalyzeExpr(*call.args[1]);
+                auto *typeLit = dynamic_cast<TypeLiteralExpr *>(call.args[0].get());
+                if (!typeLit) {
+                    sink.Error("_MK$ first argument must be a numeric type", call.args[0]->location);
+                } else if (typeLit->typeValue.kind == TypeRef::Kind::Unknown || typeLit->typeValue.IsString() ||
+                           typeLit->typeValue.kind == TypeRef::Kind::Mem) {
+                    sink.Error("_MK$ type must be a numeric type", call.args[0]->location);
+                } else if (call.args[1]->type && !call.args[1]->type->IsNumeric()) {
+                    sink.Error("_MK$ second argument must be a numeric value", call.args[1]->location);
+                }
+                call.type = BuiltinType::String();
+                return;
+            }
+            case BuiltinId::Cv: {
+                if (call.args.size() != 2 || !call.args[0] || !call.args[1]) {
+                    sink.Error("_CV requires two arguments: _CV(type, stringValue$)", call.location);
+                    call.type = BuiltinType::Double();
+                    return;
+                }
+                AnalyzeExpr(*call.args[0]);
+                AnalyzeExpr(*call.args[1]);
+                auto *typeLit = dynamic_cast<TypeLiteralExpr *>(call.args[0].get());
+                if (!typeLit) {
+                    sink.Error("_CV first argument must be a numeric type", call.args[0]->location);
+                    call.type = BuiltinType::Double();
+                    return;
+                }
+                if (typeLit->typeValue.kind == TypeRef::Kind::Unknown || typeLit->typeValue.IsString() ||
+                    typeLit->typeValue.kind == TypeRef::Kind::Mem) {
+                    sink.Error("_CV type must be a numeric type", call.args[0]->location);
+                    call.type = BuiltinType::Double();
+                    return;
+                }
+                if (!call.args[1]->type || !call.args[1]->type->IsString()) {
+                    sink.Error("_CV second argument must be a string value", call.args[1]->location);
+                    call.type = BuiltinType::Double();
+                    return;
+                }
+                call.type = typeLit->type ? typeLit->type : types.Intern(typeLit->typeValue);
+                return;
+            }
             default: {
                 // Simple builtins: analyze arguments and use the registry's return type.
                 analyzeArgs();

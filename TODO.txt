@@ -7,10 +7,7 @@ A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
 
-* [[_CV]] (function) {{Text|converts any [[_MK$]] [[STRING]] value to the designated numerical type value.}}
 * [[_CWD$]] (function) {{Text|returns the current working directory  as a [[STRING]] value.}}
-* [[_D2G]] (function) {{Text|converts degrees to gradient angle values.}}
-* [[_D2R]] (function) {{Text|converts degrees to radian angle values.}}
 * [[_DECODEURL$]] (function) {{Text|returns the decoded plain text URL of the given encoded URL.}}
 * [[_DEFINE]] (statement) {{Text|defines a range of variable names according to their first character as a data type.}}
 * [[_DEFLATE$]] (function) {{Text|Compresses a string.}}
@@ -45,8 +42,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_FULLPATH$]] (function) {{Text|returns an absolute or full path name for the specified relative path name.}}
 * [[_FULLSCREEN (function)]] {{Text|returns the fullscreen mode in use by the program.}}
 * [[_FULLSCREEN]] (statement) {{Text|sets the program window to full screen or OFF. Alt + Enter does it manually.}}
-* [[_G2D]] (function) {{Text|converts gradient to degree angle values.}}
-* [[_G2R]] (function) {{Text|converts gradient to radian angle values.}}
 * [[_GREEN]] (function) {{Text|function returns the palette or the green component intensity of a 32-bit image color.}}
 * [[_HEIGHT]] (function) {{Text|returns the height of a designated image handle.}}
 * [[_HIDE]] ([[SHELL]] action) {{Text| hides the command line display during a shell.}}
@@ -91,7 +86,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_MEMSOUND]] (function) {{Text|returns a [[_MEM]] block referring to a designated sound handle's memory}}
 * [[_MIDISOUNDBANK]] {{Text|enables [[_SNDOPEN]] to use external FM Banks or SoundFonts when playing MIDI files.}}
 * [[_MIN]] (function) {{Text|Returns the lesser of two given numeric values.}}
-* [[_MK$]] (function) {{Text|converts a numerical value to a designated [[ASCII]] [[STRING]] value.}}
 * [[_MOUSEBUTTON]] (function) {{Text|returns the status of a designated mouse button.}}
 * [[_MOUSEHIDDEN]] (function) {{Text|returns the current state of the mouse pointer.}}
 * [[_MOUSEHIDE]] (statement) {{Text|hides the mouse pointer from view}}
@@ -121,8 +115,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_PRINTSTRING]] (statement) {{Text|locates and prints a text [[STRING|string]] using graphic coordinates.}}
 * [[_PRINTWIDTH]] (function) {{Text|returns the pixel width of a text string to be printed using [[_PRINTSTRING]].}}
 * [[_PUTIMAGE]] (statement) {{Text|maps a rectangular image source area to an image destination area.}}
-* [[_R2D]] (function) {{Text|converts radians to degree angle values.}}
-* [[_R2G]] (function) {{Text|converts radians to gradient angle values.}}
 * [[_READBIT]] (function) {{Text|returns the state of the specified bit of an integer variable.}}
 * [[_RED]] (function) {{Text|function returns the palette or the red component intensity of a 32-bit image color.}}
 * [[_RESETBIT]] (function) {{Text|is used to set the specified bit of an integer variable to 0.}}
