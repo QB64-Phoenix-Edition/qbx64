@@ -26,7 +26,6 @@ endif
 ifneq ($(filter Windows_NT MINGW% MSYS% CYGWIN%,$(HOST_OS_RAW)),)
 $(info OS: Windows)
 OS_NAME := Windows
-OS_DIR := windows
 EXE := .exe
 RM := del /q
 FIXPATH = $(subst /,\,$1)
@@ -35,7 +34,6 @@ CXXLIBS := -static-libgcc -static-libstdc++ -mconsole
 else ifneq ($(filter Darwin,$(HOST_OS_RAW)),)
 $(info OS: macOS)
 OS_NAME := Darwin
-OS_DIR := macos
 EXE :=
 RM := rm -f
 FIXPATH = $1
@@ -44,7 +42,6 @@ CXXLIBS :=
 else ifneq ($(filter Linux,$(HOST_OS_RAW)),)
 $(info OS: Linux)
 OS_NAME := Linux
-OS_DIR := linux
 EXE :=
 RM := rm -f
 FIXPATH = $1
@@ -56,10 +53,8 @@ endif
 
 ifneq ($(filter x86_64 X86_64 amd64 AMD64 x64 X64,$(HOST_ARCH_RAW)),)
 $(info Architecture: x86-64)
-ARCH_DIR := x86-64
 else ifneq ($(filter aarch64 AARCH64 arm64 ARM64 arm64e ARM64E,$(HOST_ARCH_RAW)),)
 $(info Architecture: aarch64)
-ARCH_DIR := aarch64
 else
 $(error Unsupported architecture: $(HOST_ARCH_RAW))
 endif
@@ -90,8 +85,7 @@ ifeq ($(OS_NAME),Linux)
     endif
 endif
 
-RTL_DIR := lib/rtl/$(ARCH_DIR)/$(OS_DIR)
-RTL_TARGET := $(RTL_DIR)/libqbx64.a
+RTL_TARGET := lib/libqbx64.a
 RTL_SRCS := $(shell find lib/src -name '*.cpp')
 ifeq ($(OS_NAME),Darwin)
     RTL_SRCS += lib/src/qbx_clipboard_image_osx.mm
@@ -103,7 +97,7 @@ RTL_OBJS := $(patsubst %.cpp,%.o,$(patsubst %.mm,%.o,$(RTL_SRCS)))
 runtime: $(RTL_TARGET)
 
 $(RTL_TARGET): $(RTL_OBJS)
-	@$(call MKDIR_P,$(RTL_DIR))
+	@$(call MKDIR_P,$(dir $@))
 	$(AR) rcs $@ $^
 
 lib/src/network/qbx_network.o: CXXFLAGS += $(NETWORK_CFLAGS)

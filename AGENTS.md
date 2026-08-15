@@ -31,7 +31,7 @@ This file is the single entry point for working on the QBX64 compiler, runtime, 
 | `src/qbx64.bas` | BASIC IDE entry point. |
 | `src/compiler/*.hpp` | Header-only C++20 compiler pipeline. |
 | `src/ide/*.bi` | BASIC IDE modules. |
-| `lib/src/*.cpp` / `lib/src/<subsystem>/*.cpp` | Runtime source compiled into `lib/rtl/<arch>/<os>/libqbx64.a`. Files are grouped by subsystem (`audio`, `network`, `window`, `graphics`, `console`, etc.). |
+| `lib/src/*.cpp` / `lib/src/<subsystem>/*.cpp` | Runtime source compiled into `lib/libqbx64.a`. Files are grouped by subsystem (`audio`, `network`, `window`, `graphics`, `console`, etc.). |
 | `inc/` | BASIC headers (`.bi`), including `inc/internal/`. |
 | `tests/compile_tests/` | Feature/regression tests. |
 | `tests/qbasic_testcases/` | Legacy BASIC smoke tests. |
@@ -92,7 +92,7 @@ Supported switches include `-x`/`-c`, `-e`, `-w`, `-q`, `-m`, `-y`, `-k`, `-z`/`
 
 ## Runtime Architecture
 
-`lib/src/` builds into `lib/rtl/<arch>/<os>/libqbx64.a`. The runtime is being migrated away from all third-party libraries. Public-domain or MIT-licensed single-file implementations may be internalized under `lib/src/<subsystem>/` when no C++20 standard library, C standard library, POSIX, or OS-level equivalent exists, but external link dependencies (Raylib, OpenSSL, etc.) are being removed.
+`lib/src/` builds into `lib/libqbx64.a`. The runtime is being migrated away from all third-party libraries. Public-domain or MIT-licensed single-file implementations may be internalized under `lib/src/<subsystem>/` when no C++20 standard library, C standard library, POSIX, or OS-level equivalent exists, but external link dependencies (Raylib, OpenSSL, etc.) are being removed.
 
 - Runtime source is organized under `lib/src/<subsystem>/` (e.g. `audio`, `network`, `window`, `graphics`, `console`, `system`, `filesystem`, `codec`) plus top-level `lib/src/*.cpp` for cross-cutting or small modules. The `Makefile` uses `$(shell find lib/src -name '*.cpp')` so subdirectories are compiled automatically.
 - Shared subsystem state lives in a public header (`qbx_<subsystem>.hpp`) and an optional internal header (`qbx_<subsystem>_internal.hpp`) so OS-specific details do not leak into the public runtime API.
@@ -300,7 +300,7 @@ Runtime errors use `QBX::Error::Raise(Error::Code, line, file)`. The generated C
 
 ```bash
 ./qbc -z1 -f:DebugInfo=true -f:OptimizationLevel=0 -o /tmp/<test> tests/compile_tests/<category>/<test>.bas
-g++ -std=gnu++20 -g -I lib/include -I src/compiler /tmp/<test>.bas.cpp lib/rtl/<arch>/<os>/libqbx64.a -o /tmp/<test>
+g++ -std=gnu++20 -g -I lib/include -I src/compiler /tmp/<test>.bas.cpp lib/libqbx64.a -o /tmp/<test>
 ```
 
 ### IDE bootstrap

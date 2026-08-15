@@ -335,7 +335,7 @@ namespace QBC {
             auto findRepoRoot = []() -> std::filesystem::path {
                 std::filesystem::path cur = std::filesystem::current_path();
                 for (int i = 0; i < 12; ++i) {
-                    if (std::filesystem::exists(cur / "lib" / "rtl") && std::filesystem::exists(cur / "lib" / "src")) {
+                    if (std::filesystem::exists(cur / "lib" / "src" / "qbx.hpp") && std::filesystem::exists(cur / "inc")) {
                         return cur;
                     }
                     if (!cur.has_parent_path())
@@ -350,23 +350,7 @@ namespace QBC {
 
             std::filesystem::path repoRoot = findRepoRoot();
 
-#if defined(_WIN32)
-            const char *osDir = "windows";
-#elif defined(__APPLE__)
-            const char *osDir = "macos";
-#else
-            const char *osDir = "linux";
-#endif
-
-#if defined(__x86_64__) || defined(_M_X64) || defined(_M_AMD64)
-            const char *archDir = "x86-64";
-#elif defined(__aarch64__) || defined(_M_ARM64)
-            const char *archDir = "aarch64";
-#else
-            const char *archDir = "x86-64";
-#endif
-
-            std::filesystem::path runtimeLib = repoRoot / "lib" / "rtl" / archDir / osDir / "libqbx64.a";
+            std::filesystem::path runtimeLib = repoRoot / "lib" / "libqbx64.a";
 
             if (!std::filesystem::exists(runtimeLib)) {
                 if (errText) {

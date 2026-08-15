@@ -1014,6 +1014,7 @@ areas where QBX64 deviates from the primary target:
   - `lib/src/audio/` — `qbx_audio.hpp` and `qbx_audio.cpp`.
   - `lib/src/codec/` — `qbx_base64*.cpp`, `qbx_crc32.cpp`, `qbx_deflate.cpp`, `qbx_inflate.cpp`, `qbx_md5.cpp`, `qbx_sha1.cpp`, `qbx_sha256.cpp`.
 - Added `-Ilib/src` to `CXXFLAGS` so subsystem source files can include the top-level public headers without manual `../` paths.
+- Simplified the runtime library output path: `libqbx64.a` is now built directly into `lib/libqbx64.a` instead of the per-arch/per-os tree under `lib/rtl/<arch>/<os>/`. The Makefile and `src/compiler/compiler.hpp` linker logic were updated, and `ide_cli.bi` now probes `lib/` instead of `lib/rtl/` for project-root detection.
 - `make runtime` and `make compiler` build cleanly; `image`, `basic`, `audio_test`, `libz`, `hash`, `gui`, `console`, and `filesystem` compile-test categories pass.
 
 ## Version policy
