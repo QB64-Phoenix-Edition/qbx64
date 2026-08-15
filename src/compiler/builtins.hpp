@@ -282,7 +282,7 @@ namespace QBC {
             Add(Keyword::K__ICON, BuiltinId::Icon, nullptr);
             Add(Keyword::K__LIMIT, BuiltinId::Limit, nullptr);
             Add(Keyword::K__MAPTRIANGLE, BuiltinId::MapTriangle, nullptr);
-            Add(Keyword::K__CONTROLCHR, BuiltinId::ControlChr, nullptr);
+            AddLong(Keyword::K__CONTROLCHR, BuiltinId::ControlChr);
             AddLong(Keyword::K__BLEND, BuiltinId::Blend);
             Add(Keyword::K__DONTBLEND, BuiltinId::DontBlend, nullptr);
             AddLong(Keyword::K__BLINK, BuiltinId::Blink);
@@ -786,7 +786,7 @@ namespace QBC {
             SetArgRange(BuiltinId::Limit, 1, 1);
             SetArgRange(BuiltinId::AcceptFileDrop, 0, 1);
             SetArgRange(BuiltinId::AllowFullscreen, 0, 0);
-            SetArgRange(BuiltinId::ControlChr, 0, 0);
+            SetArgRange(BuiltinId::ControlChr, 0, 1);
             SetArgRange(BuiltinId::Blend, 0, 1);
             SetArgRange(BuiltinId::DontBlend, 0, 1);
             SetArgRange(BuiltinId::Blink, 0, 1);

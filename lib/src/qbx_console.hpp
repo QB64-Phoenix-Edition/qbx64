@@ -32,6 +32,9 @@ namespace QBX {
         static void ConsoleCursor(int32_t visible, int32_t size);
         static void ConsoleFont(const char *name, int32_t size);
         static void ConsoleTitle(const char *title);
+        static void SetControlChr(bool off);
+        static int32_t ControlChr();
+        static bool ControlChrOff();
 
         static void Print(std::string_view s, bool newline = true);
         static void Print(int64_t i, bool newline = true);

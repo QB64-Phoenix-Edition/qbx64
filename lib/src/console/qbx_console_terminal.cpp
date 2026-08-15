@@ -33,6 +33,7 @@ namespace QBX {
         uint8_t fg = 7;
         uint8_t bg = 0;
         bool blinkEnabled = true;
+        bool controlChrOff = false;
     };
 
     namespace {
@@ -318,6 +319,20 @@ namespace QBX {
     void Console::ConsoleTitle(const char *title) {
         (void)title;
         // Console title changes are not supported on POSIX platforms per QB64-PE docs.
+    }
+
+    void Console::SetControlChr(bool off) {
+        if (s_terminal != nullptr) {
+            s_terminal->controlChrOff = off;
+        }
+    }
+
+    int32_t Console::ControlChr() {
+        return (s_terminal != nullptr && s_terminal->controlChrOff) ? -1 : 0;
+    }
+
+    bool Console::ControlChrOff() {
+        return s_terminal != nullptr && s_terminal->controlChrOff;
     }
 
     int64_t Console::Width() {

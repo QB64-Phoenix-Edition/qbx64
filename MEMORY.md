@@ -467,6 +467,14 @@ Test policy: when a test's output depends on a numeric handle, rewrite it as e.g
   - Added `tests/compile_tests/control_flow/continue_for.bas`, `continue_while.bas`, `continue_do.bas`, `continue_do_while.bas`, and `continue_outside_loop.{bas,err}`; all targeted tests pass (the pre-existing `goto_gosub` failure is unrelated to this work).
   - Removed the `_CONTINUE` entry from `TODO.txt`.
 
+- Implemented `_CONTROLCHR` statement and `_CONTROLCHR` (function):
+  - Promoted `BuiltinId::ControlChr` to a `LONG` builtin, added parser support for `_CONTROLCHR {ON|OFF|expr}`, codegen for `QBX::Console::SetControlChr`, and `GenVariable` support for `QBX::Console::ControlChr()` returning `-1` (OFF) or `0` (ON).
+  - Added `QBX::Console::SetControlChr(bool)`, `ControlChr()`, and `ControlChrOff()` with per-terminal state on POSIX and Windows.
+  - Updated `Console::Print` to replace control characters 0-31 with spaces when `_CONTROLCHR OFF` is active so they are not interpreted as terminal commands.
+  - Updated `GraphicsContext::PrintString` and `Graphics::PrintText` to skip `\n`/`\r` handling when `_CONTROLCHR OFF` so control characters are treated as printable text.
+  - Added `tests/compile_tests/console/controlchr.bas` (function values and ON/OFF toggling) and `controlchr_off.bas` (CHR$(13) printed as text); `tests/compile_tests.sh ./qbc console` passes.
+  - Removed both `_CONTROLCHR` entries from `TODO.txt`.
+
 ## Plan for QB64-PE literal/rounding alignment
 
 Investigation of the QB64-PE generated C++ (`og/qb64pe/internal/temp/main0.txt`)

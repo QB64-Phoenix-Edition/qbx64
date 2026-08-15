@@ -20,6 +20,19 @@ namespace QBX {
             }
         }
 
+        std::string FilterControlCharacters(const std::string &text) {
+            std::string filtered;
+            filtered.reserve(text.size());
+            for (unsigned char ch : text) {
+                if (ch < 0x20) {
+                    filtered.push_back(' ');
+                } else {
+                    filtered.push_back(static_cast<char>(ch));
+                }
+            }
+            return filtered;
+        }
+
     } // namespace
 
     void Console::Print(std::string_view s, bool newline) {
@@ -27,9 +40,10 @@ namespace QBX {
             return;
         }
         const std::string text(s);
+        const std::string &output = Console::ControlChrOff() ? FilterControlCharacters(text) : text;
         if (ShouldUseTerminal()) {
-            TerminalWrite(text);
-            AdvanceTextCursor(text, textCursorCol);
+            TerminalWrite(output);
+            AdvanceTextCursor(output, textCursorCol);
             if (newline) {
                 TerminalWrite("\n");
                 textCursorCol = 0;
@@ -53,8 +67,8 @@ namespace QBX {
             }
             return;
         }
-        std::cout << text;
-        AdvanceTextCursor(text, textCursorCol);
+        std::cout << output;
+        AdvanceTextCursor(output, textCursorCol);
         if (newline) {
             std::cout << std::endl;
             textCursorCol = 0;

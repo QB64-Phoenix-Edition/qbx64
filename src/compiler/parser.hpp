@@ -2987,8 +2987,7 @@ namespace QBC {
             stmt->location = id.location;
             return stmt;
         }
-        case BuiltinId::AllowFullscreen:
-        case BuiltinId::ControlChr: {
+        case BuiltinId::AllowFullscreen: {
             auto stmt = std::make_unique<CallStmt>();
             stmt->location = id.location;
             stmt->name = id.text;
@@ -2996,6 +2995,31 @@ namespace QBC {
             stmt->builtinId = id.builtinId;
             while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
                 Advance();
+            }
+            return stmt;
+        }
+        case BuiltinId::ControlChr: {
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
+            auto addIntLiteral = [&](int64_t value) {
+                auto lit = std::make_unique<IntLiteralExpr>();
+                lit->location = id.location;
+                lit->value = value;
+                stmt->args.push_back(std::move(lit));
+            };
+            if (Check(TokenKind::KwOff)) {
+                Advance();
+                addIntLiteral(1);
+            } else if (Check(TokenKind::KwOn)) {
+                Advance();
+                addIntLiteral(0);
+            } else if (isExprStart(Peek().kind)) {
+                stmt->args.push_back(ParseExpr());
+            } else {
+                addIntLiteral(0);
             }
             return stmt;
         }

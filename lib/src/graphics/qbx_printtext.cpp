@@ -1,5 +1,6 @@
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_internal.hpp"
+#include "qbx_console.hpp"
 #include "qbx_mainloop.hpp"
 
 #include "fonts/vga8x16.hh"
@@ -28,13 +29,14 @@ namespace QBX {
 
         int32_t cursorX = static_cast<int32_t>(x);
         int32_t cursorY = static_cast<int32_t>(y);
+        const bool controlChrOff = Console::ControlChrOff();
         for (const char *p = text; *p != '\0'; ++p) {
-            if (*p == '\n') {
+            if (!controlChrOff && *p == '\n') {
                 cursorX = static_cast<int32_t>(x);
                 cursorY += charHeight;
                 continue;
             }
-            if (*p == '\r')
+            if (!controlChrOff && *p == '\r')
                 continue;
 
             const auto ch = static_cast<uint8_t>(*p);

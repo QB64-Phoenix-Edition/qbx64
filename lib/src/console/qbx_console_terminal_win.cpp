@@ -29,6 +29,7 @@ namespace QBX {
         uint8_t fg = 7;
         uint8_t bg = 0;
         bool blinkEnabled = true;
+        bool controlChrOff = false;
     };
 
     void Console::Initialize(int32_t mode) {
@@ -332,6 +333,20 @@ namespace QBX {
             wtitle.resize(static_cast<std::size_t>(needed - 1));
         }
         SetConsoleTitleW(wtitle.c_str());
+    }
+
+    void Console::SetControlChr(bool off) {
+        if (s_terminal != nullptr) {
+            s_terminal->controlChrOff = off;
+        }
+    }
+
+    int32_t Console::ControlChr() {
+        return (s_terminal != nullptr && s_terminal->controlChrOff) ? -1 : 0;
+    }
+
+    bool Console::ControlChrOff() {
+        return s_terminal != nullptr && s_terminal->controlChrOff;
     }
 
     int64_t Console::Width() {

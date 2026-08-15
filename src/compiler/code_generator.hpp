@@ -3815,7 +3815,15 @@ namespace QBC {
             EmitLine("QBX::Graphics::ClearColor(" + colorExpr + ", static_cast<int64_t>(" + handle + "));");
             return;
         }
-        if (call.builtinId == BuiltinId::Limit || call.builtinId == BuiltinId::ControlChr) {
+        if (call.builtinId == BuiltinId::Limit) {
+            return;
+        }
+        if (call.builtinId == BuiltinId::ControlChr) {
+            std::string off = "false";
+            if (!call.args.empty() && call.args[0]) {
+                off = "static_cast<bool>(" + GenExpr(*call.args[0]) + ")";
+            }
+            EmitLine("QBX::Console::SetControlChr(" + off + ");");
             return;
         }
         if (call.builtinId == BuiltinId::ConsoleCursor) {
@@ -4836,6 +4844,9 @@ namespace QBC {
 
         if (var.builtinId == BuiltinId::Console) {
             return "QBX::Graphics::ConsoleImageHandle()";
+        }
+        if (var.builtinId == BuiltinId::ControlChr) {
+            return "QBX::Console::ControlChr()";
         }
         if (var.builtinId == BuiltinId::ConsoleInput) {
             return "QBX::Console::ConsoleInput()";

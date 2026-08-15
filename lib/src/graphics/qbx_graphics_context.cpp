@@ -1671,16 +1671,17 @@ namespace QBX {
         }
 
         std::lock_guard<std::mutex> lock(m_textMutex);
+        const bool controlChrOff = Console::ControlChrOff();
         for (const char *p = text; *p != '\0'; ++p) {
             const unsigned char ch = static_cast<unsigned char>(*p);
-            if (ch == '\n') {
+            if (!controlChrOff && ch == '\n') {
                 state.cursorCol = 1;
                 state.cursorRow++;
                 if (state.cursorRow > state.textRows) {
                     ScrollTextBuffer(state.textBuffer, state.textCols, state.textRows, state.textFg, state.textBg);
                     state.cursorRow = state.textRows;
                 }
-            } else if (ch == '\r') {
+            } else if (!controlChrOff && ch == '\r') {
                 continue;
             } else {
                 if (state.cursorRow > state.textRows) {
