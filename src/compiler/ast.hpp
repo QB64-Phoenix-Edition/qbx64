@@ -887,6 +887,17 @@ namespace QBC {
         }
     };
 
+    // ── _DEFINE statement (general default-type statement) ───────────────────────
+
+    struct DefineStmt final : Stmt {
+        TypeRef type;
+        std::vector<std::pair<char, char>> ranges; // inclusive letter ranges, e.g. A-Z
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "Define";
+        }
+    };
+
     // ── DEF SEG statement (no-op in flat-memory environments) ────────────────────
 
     struct DefSegStmt final : Stmt {

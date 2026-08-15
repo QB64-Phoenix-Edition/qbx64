@@ -743,12 +743,67 @@ namespace QBC {
 
     inline StmtPtr Parser::ParseMetaDefine() {
         Token start = Advance();
-        auto stmt = std::make_unique<MetaStmt>();
+        auto stmt = std::make_unique<DefineStmt>();
         stmt->location = start.location;
 
-        // _DEFINE is compile-time metadata; parse acceptance only for now.
-        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+        auto toUpper = [](char ch) -> char {
+            if (ch >= 'a' && ch <= 'z') {
+                return static_cast<char>(ch - 'a' + 'A');
+            }
+            return ch;
+        };
+
+        auto parseLetter = [&](const Token &tok) -> std::optional<char> {
+            if (tok.kind != TokenKind::Identifier || tok.text.empty() || tok.text.size() > 1) {
+                sink.Error("_DEFINE range expects a single letter", tok.location);
+                return std::nullopt;
+            }
+            char letter = toUpper(tok.text[0]);
+            if (letter < 'A' || letter > 'Z') {
+                sink.Error("_DEFINE range expects a letter A-Z", tok.location);
+                return std::nullopt;
+            }
+            return letter;
+        };
+
+        if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
+            sink.Error("_DEFINE requires letter ranges and a type", start.location);
+            return stmt;
+        }
+
+        do {
+            Token firstTok = Peek();
+            if (firstTok.kind != TokenKind::Identifier) {
+                sink.Error("_DEFINE expects a letter range", firstTok.location);
+                break;
+            }
             Advance();
+            auto first = parseLetter(firstTok);
+            char last = first.value_or('A');
+            if (Match(TokenKind::Minus)) {
+                Token lastTok = Peek();
+                if (lastTok.kind != TokenKind::Identifier) {
+                    sink.Error("_DEFINE range expects ending letter after '-'", lastTok.location);
+                } else {
+                    Advance();
+                    if (auto parsed = parseLetter(lastTok)) {
+                        last = *parsed;
+                    }
+                }
+            }
+            if (first) {
+                if (*first > last) {
+                    std::swap(*first, last);
+                }
+                stmt->ranges.emplace_back(*first, last);
+            }
+        } while (Match(TokenKind::Comma));
+
+        Match(TokenKind::KwAs); // AS is optional in _DEFINE
+
+        stmt->type = ParseTypeRef();
+        if (stmt->type.kind == TypeRef::Kind::Unknown) {
+            sink.Error("_DEFINE requires a valid data type", Peek().location);
         }
 
         return stmt;
@@ -1265,11 +1320,12 @@ namespace QBC {
         maybeConsumeByRefByVal(stmt->returnByRef, ignoredByValReturn);
         (void)ignoredByValReturn;
 
+        std::shared_ptr<TypeRef> suffixType = TypeRefFromSuffix(stmt->name);
         std::optional<TypeRef> rt = ParseOptionalAs();
         if (rt.has_value()) {
             stmt->returnType = rt.value();
-        } else {
-            stmt->returnType = TypeRefValueFromSuffix(stmt->name);
+        } else if (suffixType) {
+            stmt->returnType = *suffixType;
         }
         stmt->name = std::string(StripTypeSuffix(stmt->name));
 
@@ -1342,12 +1398,12 @@ namespace QBC {
         }
 
         // Optional return type: either the name suffix or an explicit AS <type> clause.
-        TypeRef suffixType = TypeRefValueFromSuffix(stmt->name);
+        std::shared_ptr<TypeRef> suffixType = TypeRefFromSuffix(stmt->name);
         std::optional<TypeRef> rt = ParseOptionalAs();
         if (rt.has_value()) {
             stmt->returnType = rt.value();
-        } else if (suffixType.kind != TypeRef::Kind::Unknown) {
-            stmt->returnType = suffixType;
+        } else if (suffixType) {
+            stmt->returnType = *suffixType;
         }
 
         // DEF FN arguments are passed by value by default (MS PDS/QBX behavior).
@@ -1448,8 +1504,8 @@ namespace QBC {
                 std::optional<TypeRef> rt = ParseOptionalAs();
                 if (rt.has_value()) {
                     proc->returnType = rt.value();
-                } else {
-                    proc->returnType = TypeRefValueFromSuffix(proc->name);
+                } else if (std::shared_ptr<TypeRef> suffixType = TypeRefFromSuffix(proc->name)) {
+                    proc->returnType = *suffixType;
                 }
                 proc->name = std::string(StripTypeSuffix(proc->name));
             }

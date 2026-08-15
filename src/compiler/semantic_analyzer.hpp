@@ -173,6 +173,7 @@ namespace QBC {
         void AnalyzeOptionBase(OptionBaseStmt &opt);
         void AnalyzeConst(ConstStmt &cst);
         void AnalyzeDefType(DefTypeStmt &def);
+        void AnalyzeDefine(DefineStmt &def);
         void AnalyzeIf(IfStmt &ifStmt);
         void AnalyzeSelect(SelectStmt &sel);
         void AnalyzeFor(ForStmt &forStmt);
@@ -460,6 +461,13 @@ namespace QBC {
                 return;
             }
 
+            if (auto *define = dynamic_cast<DefineStmt *>(&stmt)) {
+                if (inRoutine == 0) {
+                    AnalyzeDefine(*define);
+                }
+                return;
+            }
+
             if (auto *optBase = dynamic_cast<OptionBaseStmt *>(&stmt)) {
                 if (inRoutine == 0) {
                     hoistOptionBase = optBase->base;
@@ -526,6 +534,13 @@ namespace QBC {
             if (auto *defType = dynamic_cast<DefTypeStmt *>(&stmt)) {
                 if (inRoutine == 0) {
                     AnalyzeDefType(*defType);
+                }
+                return;
+            }
+
+            if (auto *define = dynamic_cast<DefineStmt *>(&stmt)) {
+                if (inRoutine == 0) {
+                    AnalyzeDefine(*define);
                 }
                 return;
             }
@@ -744,6 +759,8 @@ namespace QBC {
             AnalyzeConst(*cst);
         } else if (auto *def = dynamic_cast<DefTypeStmt *>(&stmt)) {
             AnalyzeDefType(*def);
+        } else if (auto *define = dynamic_cast<DefineStmt *>(&stmt)) {
+            AnalyzeDefine(*define);
         } else if (dynamic_cast<DefSegStmt *>(&stmt)) {
             // DEF SEG is a no-op in flat-memory environments.
         } else if (auto *print = dynamic_cast<PrintStmt *>(&stmt)) {
@@ -1468,6 +1485,22 @@ namespace QBC {
             type = BuiltinType::Single();
             break;
         }
+        for (auto [first, last] : def.ranges) {
+            defaults.SetRange(first, last, type);
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeDefine(DefineStmt &def) {
+        ResolveTypeRef(def.type);
+        if (def.type.kind == TypeRef::Kind::Unknown) {
+            sink.Error("_DEFINE requires a valid data type", def.location);
+            return;
+        }
+        if (def.type.kind == TypeRef::Kind::UserType) {
+            sink.Error("_DEFINE does not support user-defined types", def.location);
+            return;
+        }
+        std::shared_ptr<TypeRef> type = types.Intern(def.type);
         for (auto [first, last] : def.ranges) {
             defaults.SetRange(first, last, type);
         }
@@ -2755,6 +2788,9 @@ namespace QBC {
             resolvedReturnType = ResolveDefaultType(decl.name);
         } else {
             resolvedReturnType = types.Intern(decl.returnType);
+        }
+        if (!decl.isSub && resolvedReturnType) {
+            decl.returnType = *resolvedReturnType;
         }
 
         std::vector<ParamSpec> declaredParams;

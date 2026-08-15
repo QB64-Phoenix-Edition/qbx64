@@ -488,6 +488,14 @@ Test policy: when a test's output depends on a numeric handle, rewrite it as e.g
   - Added `tests/compile_tests/types/mk_cv.bas` covering `_INTEGER64`, `_BYTE`, `_UNSIGNED _BYTE`, `INTEGER`, `LONG`, `SINGLE`, `DOUBLE`, `_FLOAT`, `_BIT * 8`, and `_UNSIGNED _BIT * 8` round-trips; targeted `types` tests pass.
   - Removed `_MK$` and `_CV` entries from `TODO.txt`.
 
+- Implemented `_DEFINE` and fixed default-type propagation for FUNCTION/DECLARE:
+  - Added `DefineStmt` AST node and replaced the `_DEFINE` no-op parser with full support for `_DEFINE letter[-range][, ...] [AS] [[_UNSIGNED]] type`.
+  - Added `SemanticAnalyzer::AnalyzeDefine` to update the `DefaultTypeTable` from `_DEFINE` ranges, wired it into the pre-process, hoist, and main analysis passes.
+  - Fixed `ParseFunction` and `ParseDeclare` to leave the return type as `Unknown` when no suffix or `AS` clause is present, so `DEFINT`/`DEFLNG`/`_DEFINE` correctly determine the return type of `FUNCTION` and `DECLARE FUNCTION` names.
+  - Fixed `AnalyzeDeclare` to resolve an unknown `DECLARE FUNCTION` return type from the default-type table before comparing it with an existing definition.
+  - Added `tests/compile_tests/types/define.bas` covering `_DEFINE` applied to variables and a `FUNCTION` return type.
+  - Removed `_DEFINE`, `_DEFLATE$`, `_INFLATE$`, `_DESKTOPHEIGHT`, `_DESKTOPWIDTH`, `_DEST`, and `_DEST (function)` entries from `TODO.txt`.
+
 ## Plan for QB64-PE literal/rounding alignment
 
 Investigation of the QB64-PE generated C++ (`og/qb64pe/internal/temp/main0.txt`)
