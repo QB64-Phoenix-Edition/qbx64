@@ -1,7 +1,6 @@
 $CONSOLE:ONLY
 
 h& = _OPENCLIENT("https://example.com")
-PRINT h&
 
 length&& = LOF(h&)
 

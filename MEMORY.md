@@ -92,6 +92,7 @@ All replacement code may be copied from the repository, including `og/qb64pe/int
 - `make runtime` and `make compiler` build cleanly.
 - `make ide` compiles `src/qbx64.bas` to `qbx64`.
 - Compile-test categories now passing: `basic`, `image`, `colors`, `blend`, `clipboard`, `graphics/getput`, `rotations`, `screenimage`, `screen`, `paint`, `palette`, `opengl`, `glut`.
+- Handle-value tests were updated to check validity instead of printing raw handles: `console_only/image`, `console_only/midi`, `console_only/screenimage`, `midi/midisoundbank_*`, `audio_handle_test/handle_test`, `audio_mem_test/sndopen_mem_test`, `audio_mem_test/newsound_test`, `precomp-flags/all`, `precomp-flags/socket`, `http/read_example`.
 
 ### Remaining known regressions (not addressed this session)
 
@@ -114,6 +115,27 @@ All replacement code may be copied from the repository, including `og/qb64pe/int
 ### Remaining work
 
 - [ ] Implement Win32 and Cocoa `QBX::Window` backends (or wire existing stub files) for parity with Linux.
+
+### Handle values and test expectations
+
+QB64-PE docs in `og/qb64pe/internal/help/` define the success/failure ranges for handle-returning functions, but the **actual numeric handle is an implementation detail** of the runtime. Tests that `PRINT` a raw handle value will break whenever the runtime changes its numbering. The correct pattern is to test validity and then print a fixed message or the data you actually care about (dimensions, length, etc.).
+
+Handle validity rules from the QB64-PE help:
+
+| Function | Invalid handle | Valid handle range |
+| --- | --- | --- |
+| `_LOADIMAGE` | `-1` | any value `< -1` |
+| `_NEWIMAGE` | `-1` (also `0` or positive) | any value `< -1` |
+| `_COPYIMAGE` | `-1` (also `0` or positive) | any value `< -1` |
+| `_SNDOPEN` | `0` | any value `> 0` |
+| `_SNDNEW` | `0` or negative | any value `> 0` |
+| `_SNDCOPY` | `0` | same as `_SNDOPEN` |
+| `_OPENCLIENT` | `0` | any value `< 0` |
+| `_OPENHOST` | `0` | any value `< 0` |
+| `_OPENCONNECTION` | `0` | any value `< 0` |
+| `_LOADFONT` | `0` or `-1` | any value `> 0` |
+
+Test policy: when a test's output depends on a numeric handle, rewrite it as e.g. `IF _SNDOPEN(...) > 0 THEN PRINT "Handle Valid!" ELSE PRINT "Handle Invalid!"` and update the matching `.output` file. Tests that load files, images, sounds, etc. should verify the file loaded (valid handle / expected dimensions / length) rather than the exact handle number.
 
 ## Current focus
 

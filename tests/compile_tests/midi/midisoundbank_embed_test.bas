@@ -7,6 +7,10 @@ _MIDISOUNDBANK _EMBEDDED$("sf2"), "memory, sf2"
 
 handle = _SNDOPEN("./midi.mid")
 
-PRINT handle;
+IF handle > 0 THEN
+    PRINT "Sound handle valid"
+ELSE
+    PRINT "Sound handle invalid"
+END IF
 
 SYSTEM

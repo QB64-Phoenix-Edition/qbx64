@@ -7,7 +7,11 @@ PRINT "Size ="; LEN(buffer)
 
 
 DIM h AS LONG: h = _SNDOPEN(buffer, "memory")
-PRINT "Handle ="; h
+IF h > 0 THEN
+    PRINT "Handle valid"
+ELSE
+    PRINT "Handle invalid"
+END IF
 PRINT USING "Length = ####.####"; _SNDLEN(h)
 
 SYSTEM

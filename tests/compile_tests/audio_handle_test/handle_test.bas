@@ -7,15 +7,17 @@ _Dest _Console
 Dim handle As Long
 
 handle = _SndOpen("dummy.flac")
-Print handle
-If Not handle Then
+If handle > 0 Then
+    Print "Handle Valid!"
+Else
     Print "This failure was expected!"
 End If
 
 
 handle = _SndCopy(handle)
-Print handle
-If Not handle Then
+If handle > 0 Then
+    Print "Handle Valid!"
+Else
     Print "So was this!"
 End If
 

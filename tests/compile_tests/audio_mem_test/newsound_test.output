@@ -1,42 +1,41 @@
-Handle = 1 
+Handle valid
 Size = 8192 
 Type = 260 
 Element Size = 8 
 Sound = 1 
 
-Handle = 0 
+Handle invalid
 Size = 0 
 Type = 0 
 Element Size = 0 
 Sound = 0 
 
-Handle = 0 
+Handle invalid
 Size = 0 
 Type = 0 
 Element Size = 0 
 Sound = 0 
 
-Handle = 0 
+Handle invalid
 Size = 0 
 Type = 0 
 Element Size = 0 
 Sound = 0 
 
-Handle = 0 
+Handle invalid
 Size = 0 
 Type = 0 
 Element Size = 0 
 Sound = 0 
 
-Handle = 0 
+Handle invalid
 Size = 0 
 Type = 0 
 Element Size = 0 
 Sound = 0 
 
-Handle = 0 
+Handle invalid
 Size = 0 
 Type = 0 
 Element Size = 0 
 Sound = 0 
-

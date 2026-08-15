@@ -1,4 +1,3 @@
- 0 
 OPTION _EXPLICIT active. (Implies _EXPLICITARRAY)
 OPTION _EXPLICITARRAY active.
 $ASSERTS active.

@@ -21,7 +21,7 @@ $CONSOLE
 '--- this will set _DEBUG_ = 1 and _SOCKETS_ = 1 (as $DEBUG contains _OPENHOST/CLIENT)
 '$DEBUG
 '--- this will set _SOCKETS_ = 1
-PRINT _OPENCLIENT("http:")
+h = _OPENCLIENT("http:")
 '--- this will set _EXPLICIT_ = 1 and _EXPLICITARRAY_ = 1
 'OPTION _EXPLICIT
 '--- this will set _EXPLICITARRAY_ = 1
