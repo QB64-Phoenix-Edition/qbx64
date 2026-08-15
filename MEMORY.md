@@ -1061,6 +1061,19 @@ areas where QBX64 deviates from the primary target:
   `basic`, `console`, `filesystem`, `hash`, `libz`, `gui`, and `image`
   compile-test categories pass.
 
+## Current session — _CONNECTED and _CONNECTIONADDRESS$
+
+- Confirmed `_CONNECTED` and `_CONNECTIONADDRESS$` were already wired in
+  `src/compiler/builtins.hpp` and `src/compiler/code_generator.hpp`, and are
+  implemented in `lib/src/network/qbx_network.cpp` (`QBX::Network::Connected`
+  and `QBX::Network::ConnectionAddress`).
+- `_CONNECTIONADDRESS$` is exercised by `tests/compile_tests/http/read_example.bas`.
+- Added `tests/compile_tests/sockets/connected.bas` and `connected.output` to
+  verify `_CONNECTED(0)` returns `0` for an invalid handle.
+- Ran `tests/compile_tests/http` and `tests/compile_tests/sockets` — both pass.
+- Removed `[[_CONNECTED]]` and `[[_CONNECTIONADDRESS$]]` from `TODO.txt`.
+- `make runtime` and `make compiler` build cleanly.
+
 ## Version policy
 
 QBX64 uses semantic versioning. The compiler version lives in `src/compiler/version.hpp` (`VersionMajor`, `VersionMinor`, `VersionRevision`, and `VersionString`). Before creating any git commit, bump the version number to reflect the change set (patch for fixes, minor for new features, major for breaking changes) and keep `VersionString` in sync.
