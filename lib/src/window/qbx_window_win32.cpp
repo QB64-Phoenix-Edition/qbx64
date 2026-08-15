@@ -14,6 +14,8 @@
 
 #include <windows.h>
 #include <windowsx.h>
+#undef IsMinimized
+#undef IsMaximized
 #include <dwmapi.h>
 #include <GL/gl.h>
 

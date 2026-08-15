@@ -17,6 +17,7 @@
 #include <commdlg.h>
 #include <shlobj.h>
 #include <mmsystem.h>
+#undef MessageBox
 #endif
 
 // macOS provides its own Objective-C++ implementation in lib/src/qbx_gui_mac.mm.
