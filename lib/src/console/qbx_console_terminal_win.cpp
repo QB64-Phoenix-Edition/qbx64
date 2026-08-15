@@ -319,6 +319,21 @@ namespace QBX {
         SetCurrentConsoleFontEx(hOut, FALSE, &info);
     }
 
+    void Console::ConsoleTitle(const char *title) {
+        if (title == nullptr) {
+            return;
+        }
+
+        std::wstring wtitle;
+        const int needed = MultiByteToWideChar(CP_UTF8, 0, title, -1, nullptr, 0);
+        if (needed > 0) {
+            wtitle.resize(static_cast<std::size_t>(needed));
+            MultiByteToWideChar(CP_UTF8, 0, title, -1, wtitle.data(), needed);
+            wtitle.resize(static_cast<std::size_t>(needed - 1));
+        }
+        SetConsoleTitleW(wtitle.c_str());
+    }
+
     int64_t Console::Width() {
         if (ShouldUseTerminal()) {
             UpdateTerminalSize();

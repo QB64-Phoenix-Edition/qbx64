@@ -315,6 +315,11 @@ namespace QBX {
         // Console font changes are not supported on POSIX platforms per QB64-PE docs.
     }
 
+    void Console::ConsoleTitle(const char *title) {
+        (void)title;
+        // Console title changes are not supported on POSIX platforms per QB64-PE docs.
+    }
+
     int64_t Console::Width() {
         if (ShouldUseTerminal()) {
             UpdateTerminalSize();

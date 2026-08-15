@@ -391,6 +391,7 @@ namespace QBC {
             Add(Keyword::K__CONSOLECURSOR, BuiltinId::ConsoleCursor, nullptr);
             Add(Keyword::K__CONSOLEFONT, BuiltinId::ConsoleFont, nullptr);
             AddLong(Keyword::K__CONSOLEINPUT, BuiltinId::ConsoleInput);
+            Add(Keyword::K__CONSOLETITLE, BuiltinId::ConsoleTitle, nullptr);
             AddLong(Keyword::K__CINP, BuiltinId::Cinp);
             AddLong(Keyword::K__CLIPBOARDIMAGE, BuiltinId::ClipboardImage);
             AddLong(Keyword::K__MOUSEX, BuiltinId::MouseX);
@@ -485,7 +486,8 @@ namespace QBC {
                 BuiltinId::AutoDisplay,    BuiltinId::Beep,
                 BuiltinId::Blend,          BuiltinId::Blink,
                 BuiltinId::Console,        BuiltinId::ConsoleCursor,
-                BuiltinId::ConsoleFont,    BuiltinId::ControlChr,
+                BuiltinId::ConsoleFont,    BuiltinId::ConsoleTitle,
+                BuiltinId::ControlChr,
                 BuiltinId::DontBlend,      BuiltinId::Dest,
                 BuiltinId::Display,        BuiltinId::DisplayOrder,
                 BuiltinId::Font,           BuiltinId::FreeImage,

@@ -2973,6 +2973,15 @@ namespace QBC {
             stmt->args.push_back(ParseExpr());
             return stmt;
         }
+        case BuiltinId::ConsoleTitle: {
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
+            stmt->args.push_back(ParseExpr());
+            return stmt;
+        }
         case BuiltinId::AllowFullscreen:
         case BuiltinId::ControlChr: {
             auto stmt = std::make_unique<CallStmt>();

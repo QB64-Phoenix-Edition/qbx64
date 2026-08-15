@@ -1,0 +1,3 @@
+$CONSOLE:ONLY
+_CONSOLETITLE "Error Log"
+PRINT "ok"

@@ -454,6 +454,12 @@ Test policy: when a test's output depends on a numeric handle, rewrite it as e.g
   - Added `tests/compile_tests/console/consolefont.bas` and `.output`; `tests/compile_tests.sh ./qbc console` passes.
   - Removed the `_CONSOLEFONT` entry from `TODO.txt`.
 
+- Implemented `_CONSOLETITLE` statement:
+  - Registered `BuiltinId::ConsoleTitle` as a statement builtin and added parser/codegen support for `_CONSOLETITLE text$`.
+  - Added `QBX::Console::ConsoleTitle(const char *title)`; on Windows it calls `SetConsoleTitleW` with a UTF-8 to wide conversion, and on POSIX platforms it is a no-op as documented.
+  - Added `tests/compile_tests/console/consoletitle.bas` and `.output`; `tests/compile_tests.sh ./qbc console` passes.
+  - Removed the `_CONSOLETITLE` entry from `TODO.txt`.
+
 ## Plan for QB64-PE literal/rounding alignment
 
 Investigation of the QB64-PE generated C++ (`og/qb64pe/internal/temp/main0.txt`)

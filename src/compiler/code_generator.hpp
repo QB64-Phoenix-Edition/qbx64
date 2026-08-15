@@ -3860,6 +3860,11 @@ namespace QBC {
             EmitLine("QBX::Console::ConsoleFont(" + name + ".Data(), " + size + ");");
             return;
         }
+        if (call.builtinId == BuiltinId::ConsoleTitle) {
+            std::string title = (!call.args.empty() && call.args[0]) ? GenExpr(*call.args[0]) : "QBX::DString()";
+            EmitLine("QBX::Console::ConsoleTitle(" + title + ".Data());");
+            return;
+        }
         if (call.builtinId == BuiltinId::Console) {
             std::string enabled = "true";
             if (!call.args.empty() && call.args[0]) {
