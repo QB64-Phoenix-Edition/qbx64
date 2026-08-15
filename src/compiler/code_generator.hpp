@@ -3839,7 +3839,15 @@ namespace QBC {
             EmitLine("QBX::Graphics::ClearColor(" + colorExpr + ", static_cast<int64_t>(" + handle + "));");
             return;
         }
-        if (call.builtinId == BuiltinId::Limit || call.builtinId == BuiltinId::Console || call.builtinId == BuiltinId::ControlChr) {
+        if (call.builtinId == BuiltinId::Limit || call.builtinId == BuiltinId::ControlChr) {
+            return;
+        }
+        if (call.builtinId == BuiltinId::Console) {
+            std::string enabled = "true";
+            if (!call.args.empty() && call.args[0]) {
+                enabled = "static_cast<bool>(" + GenExpr(*call.args[0]) + ")";
+            }
+            EmitLine("QBX::Console::SetVisible(" + enabled + ");");
             return;
         }
         if (call.kind == TokenKind::KwChdir && !call.args.empty()) {

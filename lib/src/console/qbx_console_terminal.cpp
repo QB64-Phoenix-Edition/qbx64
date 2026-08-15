@@ -24,6 +24,7 @@ namespace QBX {
         int64_t rows = 25;
         bool isTtyIn = false;
         bool isTtyOut = false;
+        bool visible = true;
         volatile sig_atomic_t sigwinch = 0;
         termios savedTermios{};
         struct sigaction oldAction{};
@@ -73,6 +74,7 @@ namespace QBX {
         s_terminal = new ConsoleTerminalData;
         s_terminal->isTtyIn = ::isatty(STDIN_FILENO) != 0;
         s_terminal->isTtyOut = ::isatty(STDOUT_FILENO) != 0;
+        s_terminal->visible = true;
 
         if (s_terminal->isTtyIn) {
             if (::tcgetattr(STDIN_FILENO, &s_terminal->savedTermios) == 0) {
@@ -190,7 +192,7 @@ namespace QBX {
         }
         s_terminal->cols = cols;
         s_terminal->rows = rows;
-        if (s_terminal->isTtyOut) {
+        if (s_terminal->isTtyOut && s_terminal->visible) {
             // Try to inform the terminal of the requested size (XTWINOPS).
             std::fprintf(stdout, "\033[8;%d;%dt", static_cast<int>(rows), static_cast<int>(cols));
             std::fflush(stdout);
@@ -198,23 +200,29 @@ namespace QBX {
     }
 
     void Console::TerminalWrite(std::string_view s) {
-        if (s.empty()) {
+        if (s_terminal == nullptr || !s_terminal->visible || s.empty()) {
             return;
         }
         std::fwrite(s.data(), sizeof(char), s.size(), stdout);
     }
 
     void Console::TerminalWriteChar(char c) {
+        if (s_terminal == nullptr || !s_terminal->visible) {
+            return;
+        }
         std::fputc(c, stdout);
     }
 
     void Console::TerminalWriteLine(std::string_view s) {
+        if (s_terminal == nullptr || !s_terminal->visible) {
+            return;
+        }
         TerminalWrite(s);
         std::fputc('\n', stdout);
     }
 
     void Console::TerminalSetCursor(int64_t col, int64_t row) {
-        if (s_terminal == nullptr || !s_terminal->isTtyOut) {
+        if (s_terminal == nullptr || !s_terminal->isTtyOut || !s_terminal->visible) {
             return;
         }
         if (col < 1) {
@@ -227,25 +235,28 @@ namespace QBX {
     }
 
     void Console::TerminalClear() {
-        if (s_terminal == nullptr || !s_terminal->isTtyOut) {
+        if (s_terminal == nullptr || !s_terminal->isTtyOut || !s_terminal->visible) {
             return;
         }
         std::fputs("\033[2J\033[H", stdout);
     }
 
     void Console::TerminalSetCursorVisible(bool visible) {
-        if (s_terminal == nullptr || !s_terminal->isTtyOut) {
+        if (s_terminal == nullptr || !s_terminal->isTtyOut || !s_terminal->visible) {
             return;
         }
         std::fputs(visible ? "\033[?25h" : "\033[?25l", stdout);
     }
 
     void Console::TerminalSetColor(uint8_t fg, uint8_t bg) {
-        if (s_terminal == nullptr || !s_terminal->isTtyOut) {
+        if (s_terminal == nullptr) {
             return;
         }
         s_terminal->fg = fg;
         s_terminal->bg = bg;
+        if (!s_terminal->isTtyOut || !s_terminal->visible) {
+            return;
+        }
         const uint8_t effFg = static_cast<uint8_t>(fg & 0x0F);
         const uint8_t effBg = static_cast<uint8_t>((bg & 0x07) | (s_terminal->blinkEnabled ? 0 : ((fg & 0x10) ? 8 : 0)));
         AnsiColorCode(effFg, effBg, s_terminal->blinkEnabled && ((fg & 0x10) != 0));
@@ -265,6 +276,17 @@ namespace QBX {
 
     bool Console::GetBlink() {
         return s_terminal != nullptr && s_terminal->blinkEnabled;
+    }
+
+    void Console::SetVisible(bool visible) {
+        if (s_terminal == nullptr) {
+            return;
+        }
+        s_terminal->visible = visible;
+    }
+
+    bool Console::IsVisible() {
+        return s_terminal != nullptr && s_terminal->visible;
     }
 
     int64_t Console::Width() {

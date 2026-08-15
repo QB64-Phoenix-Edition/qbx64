@@ -27,6 +27,8 @@ namespace QBX {
         static bool IsTerminalActive();
         static void SetBlink(bool enabled);
         static bool GetBlink();
+        static void SetVisible(bool visible);
+        static bool IsVisible();
 
         static void Print(std::string_view s, bool newline = true);
         static void Print(int64_t i, bool newline = true);

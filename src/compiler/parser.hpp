@@ -2898,8 +2898,32 @@ namespace QBC {
             stmt->args.push_back(std::move(lit));
             return stmt;
         }
+        case BuiltinId::Console: {
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
+            if (Check(TokenKind::KwOn)) {
+                Advance();
+            } else if (Check(TokenKind::KwOff)) {
+                Advance();
+                auto lit = std::make_unique<IntLiteralExpr>();
+                lit->location = id.location;
+                lit->value = 0;
+                stmt->args.push_back(std::move(lit));
+                return stmt;
+            } else if (isExprStart(Peek().kind)) {
+                stmt->args.push_back(ParseExpr());
+                return stmt;
+            }
+            auto lit = std::make_unique<IntLiteralExpr>();
+            lit->location = id.location;
+            lit->value = 1;
+            stmt->args.push_back(std::move(lit));
+            return stmt;
+        }
         case BuiltinId::AllowFullscreen:
-        case BuiltinId::Console:
         case BuiltinId::ControlChr: {
             auto stmt = std::make_unique<CallStmt>();
             stmt->location = id.location;

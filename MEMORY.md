@@ -433,6 +433,13 @@ Test policy: when a test's output depends on a numeric handle, rewrite it as e.g
   - Added `tests/compile_tests/console/consoleinput.bas` and `.output`; `tests/compile_tests.sh ./qbc console`, `tests/compile_tests.sh ./qbc keyboard`, and `make ide` pass.
   - Removed `_CINP` and `_CONSOLEINPUT` entries from `TODO.txt`.
 
+- Implemented `_CONSOLE` (statement) to turn the console window ON/OFF:
+  - Added `QBX::Console::SetVisible`/`IsVisible` and a `visible` flag in the per-platform `ConsoleTerminalData`.
+  - Updated POSIX and Windows terminal output/cursor/color/clear/resize helpers to suppress writes while the console is hidden.
+  - Updated the parser in `src/compiler/parser.hpp` to accept `_CONSOLE {ON|OFF|expression}` and `src/compiler/code_generator.hpp` to emit `QBX::Console::SetVisible(...)`.
+  - Added `tests/compile_tests/console/console.bas` and `.output` verifying output is hidden after `_CONSOLE OFF` and resumes after `_CONSOLE ON`.
+  - Removed the `_CONSOLE` (statement) entry from `TODO.txt`.
+
 ## Plan for QB64-PE literal/rounding alignment
 
 Investigation of the QB64-PE generated C++ (`og/qb64pe/internal/temp/main0.txt`)

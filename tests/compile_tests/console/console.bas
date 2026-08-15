@@ -1,0 +1,6 @@
+$CONSOLE:ONLY
+PRINT "before"
+_CONSOLE OFF
+PRINT "hidden"
+_CONSOLE ON
+PRINT "after"
