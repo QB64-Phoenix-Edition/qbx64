@@ -25,6 +25,8 @@ namespace QBX {
         bool isTtyIn = false;
         bool isTtyOut = false;
         bool visible = true;
+        bool cursorVisible = true;
+        uint8_t cursorSize = 25;
         volatile sig_atomic_t sigwinch = 0;
         termios savedTermios{};
         struct sigaction oldAction{};
@@ -75,6 +77,8 @@ namespace QBX {
         s_terminal->isTtyIn = ::isatty(STDIN_FILENO) != 0;
         s_terminal->isTtyOut = ::isatty(STDOUT_FILENO) != 0;
         s_terminal->visible = true;
+        s_terminal->cursorVisible = true;
+        s_terminal->cursorSize = 25;
 
         if (s_terminal->isTtyIn) {
             if (::tcgetattr(STDIN_FILENO, &s_terminal->savedTermios) == 0) {
@@ -283,10 +287,26 @@ namespace QBX {
             return;
         }
         s_terminal->visible = visible;
+        if (visible) {
+            TerminalSetCursorVisible(s_terminal->cursorVisible);
+        }
     }
 
     bool Console::IsVisible() {
         return s_terminal != nullptr && s_terminal->visible;
+    }
+
+    void Console::ConsoleCursor(int32_t visible, int32_t size) {
+        if (s_terminal == nullptr) {
+            return;
+        }
+        if (visible >= 0) {
+            s_terminal->cursorVisible = visible != 0;
+        }
+        if (size >= 0 && size <= 100) {
+            s_terminal->cursorSize = static_cast<uint8_t>(size);
+        }
+        TerminalSetCursorVisible(s_terminal->cursorVisible);
     }
 
     int64_t Console::Width() {

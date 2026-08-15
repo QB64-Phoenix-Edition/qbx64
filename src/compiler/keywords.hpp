@@ -551,7 +551,7 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K__SHA1_DOLLAR, "_SHA1$")                                                                                                       \
     X(TokenKind::KwExtBuiltin, K__SHA256_DOLLAR, "_SHA256$")                                                                                                   \
     X(TokenKind::KwExtBuiltin, K__SHL, "_SHL")                                                                                                                 \
-    X(TokenKind::KwExtBuiltin, K__SHOW, "_SHOW")                                                                                                               \
+    X(TokenKind::KwShow, K__SHOW, "_SHOW")                                                                                                               \
     X(TokenKind::KwExtBuiltin, K__SHR, "_SHR")                                                                                                                 \
     X(TokenKind::KwExtBuiltin, K__SINH, "_SINH")                                                                                                               \
     X(TokenKind::KwExtBuiltin, K__SMOOTH, "_SMOOTH")                                                                                                           \

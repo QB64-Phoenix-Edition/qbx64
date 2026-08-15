@@ -440,6 +440,14 @@ Test policy: when a test's output depends on a numeric handle, rewrite it as e.g
   - Added `tests/compile_tests/console/console.bas` and `.output` verifying output is hidden after `_CONSOLE OFF` and resumes after `_CONSOLE ON`.
   - Removed the `_CONSOLE` (statement) entry from `TODO.txt`.
 
+- Implemented `_CONSOLECURSOR` statement:
+  - Added `KwShow` token and updated `keywords.hpp` so `_SHOW` is recognized independently of `_SCREENSHOW`.
+  - Registered `BuiltinId::ConsoleCursor` as a statement builtin and added parser support for `_CONSOLECURSOR [_HIDE|_SHOW] [, size%]` with optional positional arguments.
+  - Added `QBX::Console::ConsoleCursor(int32_t visible, int32_t size)` and `cursorVisible`/`cursorSize` state; Windows updates `CONSOLE_CURSOR_INFO.dwSize`, POSIX toggles ANSI cursor visibility and ignores size per QB64-PE docs.
+  - `Console::SetVisible` now restores the saved cursor visibility when the console is shown again.
+  - Added `tests/compile_tests/console/consolecursor.bas` and `.output`; `tests/compile_tests.sh ./qbc console` passes.
+  - Removed the `_CONSOLECURSOR` entry from `TODO.txt`.
+
 ## Plan for QB64-PE literal/rounding alignment
 
 Investigation of the QB64-PE generated C++ (`og/qb64pe/internal/temp/main0.txt`)

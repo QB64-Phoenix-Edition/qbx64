@@ -29,6 +29,7 @@ namespace QBX {
         static bool GetBlink();
         static void SetVisible(bool visible);
         static bool IsVisible();
+        static void ConsoleCursor(int32_t visible, int32_t size);
 
         static void Print(std::string_view s, bool newline = true);
         static void Print(int64_t i, bool newline = true);

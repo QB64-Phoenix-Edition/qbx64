@@ -226,6 +226,7 @@ namespace QBC {
         KwCustomType,  // CUSTOMTYPE
         KwDontWait,    // _DONTWAIT
         KwHide,        // _HIDE
+        KwShow,        // _SHOW
         KwLastHandler, // _LASTHANDLER
         KwLibrary,     // LIBRARY
         KwLocal,       // _LOCAL
@@ -665,6 +666,8 @@ namespace QBC {
             return "KwDontWait";
         case TokenKind::KwHide:
             return "KwHide";
+        case TokenKind::KwShow:
+            return "KwShow";
         case TokenKind::KwLastHandler:
             return "KwLastHandler";
         case TokenKind::KwLibrary:
@@ -799,6 +802,7 @@ namespace QBC {
         CompilerVersion,
         CompileTime,
         Console,
+        ConsoleCursor,
         ConsoleInput,
         Cinp,
         ControlChr,

@@ -21,6 +21,8 @@ namespace QBX {
         bool isTtyIn = false;
         bool isTtyOut = false;
         bool visible = true;
+        bool cursorVisible = true;
+        uint8_t cursorSize = 25;
         uint8_t fg = 7;
         uint8_t bg = 0;
         bool blinkEnabled = true;
@@ -46,6 +48,8 @@ namespace QBX {
         s_terminal->isTtyIn = _isatty(_fileno(stdin)) != 0;
         s_terminal->isTtyOut = _isatty(_fileno(stdout)) != 0;
         s_terminal->visible = true;
+        s_terminal->cursorVisible = true;
+        s_terminal->cursorSize = 25;
 
         if (s_terminal->isTtyOut) {
             HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
@@ -197,6 +201,12 @@ namespace QBX {
             return;
         }
         info.bVisible = visible ? TRUE : FALSE;
+        info.dwSize = s_terminal->cursorSize;
+        if (info.dwSize < 1) {
+            info.dwSize = 1;
+        } else if (info.dwSize > 100) {
+            info.dwSize = 100;
+        }
         SetConsoleCursorInfo(hOut, &info);
     }
 
@@ -247,10 +257,26 @@ namespace QBX {
             return;
         }
         s_terminal->visible = visible;
+        if (visible) {
+            TerminalSetCursorVisible(s_terminal->cursorVisible);
+        }
     }
 
     bool Console::IsVisible() {
         return s_terminal != nullptr && s_terminal->visible;
+    }
+
+    void Console::ConsoleCursor(int32_t visible, int32_t size) {
+        if (s_terminal == nullptr) {
+            return;
+        }
+        if (visible >= 0) {
+            s_terminal->cursorVisible = visible != 0;
+        }
+        if (size >= 0 && size <= 100) {
+            s_terminal->cursorSize = static_cast<uint8_t>(size);
+        }
+        TerminalSetCursorVisible(s_terminal->cursorVisible);
     }
 
     int64_t Console::Width() {

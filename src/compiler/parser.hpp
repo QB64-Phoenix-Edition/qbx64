@@ -2923,6 +2923,45 @@ namespace QBC {
             stmt->args.push_back(std::move(lit));
             return stmt;
         }
+        case BuiltinId::ConsoleCursor: {
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
+
+            auto addIntLiteral = [&](int64_t value) {
+                auto lit = std::make_unique<IntLiteralExpr>();
+                lit->location = id.location;
+                lit->value = value;
+                stmt->args.push_back(std::move(lit));
+            };
+
+            if (Check(TokenKind::KwHide)) {
+                Advance();
+                addIntLiteral(0);
+            } else if (Check(TokenKind::KwShow)) {
+                Advance();
+                addIntLiteral(1);
+            }
+
+            if (Match(TokenKind::Comma)) {
+                if (stmt->args.empty()) {
+                    addIntLiteral(-1);
+                }
+                if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && isExprStart(Peek().kind)) {
+                    stmt->args.push_back(ParseExpr());
+                } else {
+                    addIntLiteral(-1);
+                }
+            } else if (stmt->args.empty()) {
+                addIntLiteral(-1);
+                addIntLiteral(-1);
+            } else {
+                addIntLiteral(-1);
+            }
+            return stmt;
+        }
         case BuiltinId::AllowFullscreen:
         case BuiltinId::ControlChr: {
             auto stmt = std::make_unique<CallStmt>();

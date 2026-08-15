@@ -3842,6 +3842,18 @@ namespace QBC {
         if (call.builtinId == BuiltinId::Limit || call.builtinId == BuiltinId::ControlChr) {
             return;
         }
+        if (call.builtinId == BuiltinId::ConsoleCursor) {
+            std::string visible = "static_cast<int32_t>(-1)";
+            std::string size = "static_cast<int32_t>(-1)";
+            if (!call.args.empty() && call.args[0]) {
+                visible = "static_cast<int32_t>(" + GenExpr(*call.args[0]) + ")";
+            }
+            if (call.args.size() > 1 && call.args[1]) {
+                size = "static_cast<int32_t>(" + GenExpr(*call.args[1]) + ")";
+            }
+            EmitLine("QBX::Console::ConsoleCursor(" + visible + ", " + size + ");");
+            return;
+        }
         if (call.builtinId == BuiltinId::Console) {
             std::string enabled = "true";
             if (!call.args.empty() && call.args[0]) {
