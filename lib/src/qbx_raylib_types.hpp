@@ -3,13 +3,12 @@
 // Minimal replacement for the Raylib type/constant definitions used by the
 // QBX64 runtime.  This header intentionally does not pull in any third-party
 // code; it only declares the structs and enumerations that the runtime and
-// the OpenGL renderer (rlgl) agreed on.  Math types (Vector2/3/4, Matrix,
-// Quaternion) are intentionally omitted here and provided by raymath.h/rlgl.h.
+// the OpenGL renderer agreed on.  Math types are not needed by the runtime.
 
 #include <cstdint>
 
 // Color, 4 components, R8G8B8A8 (32bit)
-// NOTE: This is the *logical* RGBA Color used at the rlgl boundary; the
+// NOTE: This is the *logical* RGBA Color used at the OpenGL boundary; the
 // QBX runtime uses a separate QBX::Color type that stores pixels in BGRA
 // memory order.
 typedef struct Color {
@@ -77,8 +76,8 @@ typedef struct Font {
 } Font;
 
 // Pixel formats
-// NOTE: Values must match the Raylib PixelFormat enumeration because rlgl
-// internally maps these integer format ids to OpenGL texture formats.
+// NOTE: Values match the original Raylib PixelFormat enumeration, which the
+// renderer uses to select OpenGL texture upload formats.
 inline constexpr int PIXELFORMAT_UNCOMPRESSED_GRAYSCALE = 1;
 inline constexpr int PIXELFORMAT_UNCOMPRESSED_GRAY_ALPHA = 2;
 inline constexpr int PIXELFORMAT_UNCOMPRESSED_R5G6B5 = 3;

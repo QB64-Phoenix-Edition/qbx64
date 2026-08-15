@@ -412,10 +412,12 @@ namespace Window {
                     DescribePixelFormat(hdc, pixelFormat, sizeof(chosenPfd), &chosenPfd);
                     if (SetPixelFormat(hdc, pixelFormat, &chosenPfd) != FALSE) {
                         pixelFormatSet = true;
+                        // Request a 2.1 compatibility profile so the fixed-function
+                        // immediate-mode renderer is available.
                         int contextAttribs[] = {
-                            WGL_CONTEXT_MAJOR_VERSION_ARB, 3,
-                            WGL_CONTEXT_MINOR_VERSION_ARB, 3,
-                            WGL_CONTEXT_PROFILE_MASK_ARB, WGL_CONTEXT_CORE_PROFILE_BIT_ARB,
+                            WGL_CONTEXT_MAJOR_VERSION_ARB, 2,
+                            WGL_CONTEXT_MINOR_VERSION_ARB, 1,
+                            WGL_CONTEXT_PROFILE_MASK_ARB, WGL_CONTEXT_COMPATIBILITY_PROFILE_BIT_ARB,
                             0};
 
                         HGLRC context = createContextAttribs(hdc, nullptr, contextAttribs);

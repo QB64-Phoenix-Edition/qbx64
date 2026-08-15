@@ -275,17 +275,19 @@ namespace Window {
 
         GLXContext CreateGlContext(Display *display, int screen, GLXFBConfig fbConfig) {
             (void)screen;
-            // Prefer glXCreateContextAttribsARB for modern OpenGL.
+            // Prefer glXCreateContextAttribsARB for a 2.1 compatibility profile.
+            // The fixed-function immediate-mode pipeline used by the renderer is
+            // common to OpenGL 2.1 on Linux, macOS, and Windows.
             PFNGLXCREATECONTEXTATTRIBSARBPROC createContextAttribs =
                 reinterpret_cast<PFNGLXCREATECONTEXTATTRIBSARBPROC>(glXGetProcAddress(reinterpret_cast<const GLubyte *>("glXCreateContextAttribsARB")));
 
             if (createContextAttribs != nullptr) {
-                constexpr int major = 3;
-                constexpr int minor = 3;
+                constexpr int major = 2;
+                constexpr int minor = 1;
                 int attribs[] = {
                     GLX_CONTEXT_MAJOR_VERSION_ARB, major,
                     GLX_CONTEXT_MINOR_VERSION_ARB, minor,
-                    GLX_CONTEXT_PROFILE_MASK_ARB, GLX_CONTEXT_CORE_PROFILE_BIT_ARB,
+                    GLX_CONTEXT_PROFILE_MASK_ARB, GLX_CONTEXT_COMPATIBILITY_PROFILE_BIT_ARB,
                     None};
 
                 GLXContext ctx = createContextAttribs(display, fbConfig, nullptr, True, attribs);

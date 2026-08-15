@@ -496,8 +496,11 @@ namespace Window {
             [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
             [NSApp finishLaunching];
 
+            // Request the legacy (OpenGL 2.1) profile.  The renderer uses the
+            // fixed-function immediate-mode pipeline, which is not available in
+            // core profiles on macOS.
             NSOpenGLPixelFormatAttribute attribs[] = {
-                NSOpenGLPFAOpenGLProfile, NSOpenGLProfileVersion4_1Core,
+                NSOpenGLPFAOpenGLProfile, NSOpenGLProfileVersionLegacy,
                 NSOpenGLPFAColorSize, 24,
                 NSOpenGLPFAAlphaSize, 8,
                 NSOpenGLPFADepthSize, 24,
@@ -508,19 +511,6 @@ namespace Window {
                 0};
 
             NSOpenGLPixelFormat *pixelFormat = [[NSOpenGLPixelFormat alloc] initWithAttributes:attribs];
-            if (pixelFormat == nil) {
-                NSOpenGLPixelFormatAttribute fallbackAttribs[] = {
-                    NSOpenGLPFAOpenGLProfile, NSOpenGLProfileVersion3_2Core,
-                    NSOpenGLPFAColorSize, 24,
-                    NSOpenGLPFAAlphaSize, 8,
-                    NSOpenGLPFADepthSize, 24,
-                    NSOpenGLPFAStencilSize, 8,
-                    NSOpenGLPFADoubleBuffer,
-                    NSOpenGLPFAAccelerated,
-                    NSOpenGLPFAClosestPolicy,
-                    0};
-                pixelFormat = [[NSOpenGLPixelFormat alloc] initWithAttributes:fallbackAttribs];
-            }
 
             if (pixelFormat == nil) {
                 return false;

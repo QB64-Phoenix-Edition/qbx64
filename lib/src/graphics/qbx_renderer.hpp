@@ -2,8 +2,6 @@
 
 #include "../qbx_color.hpp"
 
-#include "rlgl/rlgl.h"
-
 #include <cstdint>
 
 namespace QBX {

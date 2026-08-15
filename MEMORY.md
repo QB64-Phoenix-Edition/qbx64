@@ -101,12 +101,12 @@ All replacement code may be copied from the repository, including `og/qb64pe/int
 
 - [x] Implemented native X11 windowing in `lib/src/window/qbx_window_x11.cpp` using `Xlib` + `GLX` for window creation, OpenGL context management, event pumping, input state, and cursor handling.
 - [x] Added `QBX::Window` (`qbx_window.hpp`) and `QBX::Renderer` (`qbx_renderer.hpp`) abstraction interfaces.
-- [x] Implemented `QBX::Renderer` in `lib/src/graphics/qbx_renderer.cpp` with `rlgl`-backed batch rendering, texture upload/update/render targets, font glyph drawing, and `GLAD` loader plumbing.
+- [x] Implemented `QBX::Renderer` in `lib/src/graphics/qbx_renderer.cpp` with raw fixed-function immediate-mode OpenGL, texture upload/update/render targets, font glyph drawing, and GLAD loader plumbing.
 - [x] Integrated `QBX::Window` into `qbx_mainloop.cpp` (`PollEvents`, `ShouldClose`) and `qbx_graphics_context.cpp` (`Init`, `Present`, `Cleanup`).
 - [x] Replaced Raylib window/input calls throughout the runtime with `QBX::Window` (`qbx_screeninfo.cpp`, `qbx_input_state.cpp`, `qbx_graphics_filedrop.cpp`, `qbx_gl.cpp`, etc.).
 - [x] Created platform-specific `lib/src/window/qbx_window_win32.cpp` and `lib/src/window/qbx_window_mac.cpp` stubs so cross-platform compilation does not fail; they return `false` until implemented.
 - [x] Deferred hardware layer allocation (`_HARDWARE`/`_HARDWARE1` render targets) until the first non-text `Present`, fixing the `screen/screen_page` image-handle regression and keeping text-mode page handles stable.
-- [x] Removed the `SetTraceLogLevel`/`TraceLog` Raylib dependency; `rlgl` uses a no-op `TRACELOG` by default so no stdout spam reaches `glut` test output comparisons.
+- [x] Removed the `SetTraceLogLevel`/`TraceLog` Raylib dependency; image loaders use `std::fprintf(stderr, ...)` for diagnostics so no stdout spam reaches test output comparisons.
 - [x] Fixed `_SCREENHIDE`/`_SCREENICON` behavior: hiding the window no longer reports the window as minimized in `Window::IsMinimized`.
 
 ### Verified this session
@@ -126,9 +126,11 @@ All replacement code may be copied from the repository, including `og/qb64pe/int
 
 ### Next steps (completed in this continuation)
 
-- [x] Created `lib/src/qbx_raylib_types.hpp` with the minimal `Color`/`Image`/`Texture`/`Font`/`RenderTexture`/pixel-format definitions the runtime and `rlgl` boundary agreed on.
+- [x] Created `lib/src/qbx_raylib_types.hpp` with the minimal `Color`/`Image`/`Texture`/`Font`/`RenderTexture`/pixel-format definitions the runtime and the OpenGL renderer agreed on.
 - [x] Decoupled the CPU rasterizer and GPU helpers from `raylib.h`; `qbx_color.hpp` now includes `qbx_raylib_types.hpp` and all per-method graphics files no longer include Raylib.
-- [x] Vendored `rlgl.h`, `raymath.h`, `glad.h`, and `glad_gles2.h` into `lib/src/graphics/rlgl/` and built `rlgl` into `libqbx64.a` via `lib/src/graphics/rlgl/rlgl.cpp`.
+- [x] Removed the `rlgl` and `raymath` vendored code; `lib/src/graphics/rlgl/` is deleted.
+- [x] Switched the renderer to the GLAD loader in `lib/src/gl.h` and raw fixed-function immediate-mode OpenGL (`lib/src/gl.cpp` defines `GLAD_GL_IMPLEMENTATION`).
+- [x] Updated `lib/src/graphics/qbx_renderer.cpp` and `lib/src/graphics/qbx_gl.cpp` to call `gl*` functions directly, removing all `rl*`/`RL_*` API usage.
 - [x] Internalized `stb_image` and `stb_image_write` into `libqbx64.a` via `lib/src/graphics/stb/stb_image.cpp` and `stb_image_write.cpp`.
 - [x] Removed all remaining `#include "../external/raylib/include/raylib.h"` from runtime source.
 - [x] Removed `lib/external/raylib` from the build and deleted the directory; `compiler.hpp` no longer adds the Raylib include path or links `libraylib.a`.
@@ -137,8 +139,9 @@ All replacement code may be copied from the repository, including `og/qb64pe/int
 ### Remaining work
 
 - [x] Implement Win32 and Cocoa `QBX::Window` backends for parity with Linux.
-  - `lib/src/window/qbx_window_win32.cpp` now implements a native Win32 + WGL backend (window creation, OpenGL 3.3 core context with legacy fallback, event pump, keyboard/mouse input, cursor, resize, and monitor queries).
-  - `lib/src/window/qbx_window_mac.mm` now implements a native Cocoa + NSOpenGL backend with the same `QBX::Window` API surface.
+  - `lib/src/window/qbx_window_win32.cpp` now implements a native Win32 + WGL backend (window creation, OpenGL 2.1 compatibility context, event pump, keyboard/mouse input, cursor, resize, and monitor queries).
+  - `lib/src/window/qbx_window_mac.mm` now implements a native Cocoa + NSOpenGL backend (OpenGL 2.1 legacy profile) with the same `QBX::Window` API surface.
+  - `lib/src/window/qbx_window_x11.cpp` now requests an OpenGL 2.1 compatibility profile.
   - `Makefile` updated to include `lib/src/window/qbx_window_mac.mm` on Darwin.
   - `make runtime` still builds cleanly on Linux; the Windows and macOS backends cannot be compiled on this Linux host and will need verification on their target platforms.
 

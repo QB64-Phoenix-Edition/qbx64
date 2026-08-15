@@ -2,8 +2,7 @@
 #include "qbx_error.hpp"
 #include "graphics/qbx_renderer.hpp"
 
-#include "graphics/rlgl/raymath.h"
-#include "graphics/rlgl/rlgl.h"
+#include "gl.h"
 
 #include <cmath>
 #include <cstdint>
@@ -40,13 +39,13 @@ namespace {
     constexpr uint32_t cGlFrontAndBack = 0x0408;
 
     constexpr uint32_t cGlPoint = 0x1B00;
-    constexpr uint32_t cGlLine = 0x1E01;
+    constexpr uint32_t cGlLine = 0x1B01;
     constexpr uint32_t cGlFill = 0x1B02;
 
     constexpr uint32_t cGlColorBufferBit = 0x00004000;
     constexpr uint32_t cGlDepthBufferBit = 0x00000100;
 
-    constexpr int cBlendEquationAdd = 0x8006;
+    constexpr uint32_t cBlendEquationAdd = 0x8006;
 
     // OpenGL texture object state.
     std::unordered_map<uint32_t, Texture2D> g_textures;
@@ -58,13 +57,17 @@ namespace {
     constexpr uint32_t cGlBgraExt = 0x80E1;
     constexpr uint32_t cGlUnsignedByte = 0x1401;
 
+    constexpr double cDegToRad = 3.14159265358979323846 / 180.0;
+
     void SetBoundTexture(uint32_t name) {
         g_boundTexture = name;
         auto it = g_textures.find(name);
         if (it != g_textures.end() && it->second.id != 0) {
-            rlSetTexture(it->second.id);
+            glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(it->second.id));
+            glEnable(GL_TEXTURE_2D);
         } else {
-            rlSetTexture(0);
+            glBindTexture(GL_TEXTURE_2D, 0);
+            glDisable(GL_TEXTURE_2D);
         }
     }
 
@@ -101,14 +104,14 @@ namespace QBX {
             return true;
         }
 
-        void AlphaFunc(uint32_t /*func*/, float /*ref*/) {
+        void AlphaFunc(uint32_t func, float ref) {
             if (!CheckInSubGl()) { return; }
-            // Fixed-function alpha test has no direct rlgl equivalent; rely on blending.
+            glAlphaFunc(static_cast<GLenum>(func), ref);
         }
 
         void Begin(uint32_t mode) {
             if (!CheckInSubGl()) { return; }
-            rlBegin(static_cast<int>(mode));
+            glBegin(static_cast<GLenum>(mode));
         }
 
         void BindTexture(uint32_t target, uint32_t texture) {
@@ -120,46 +123,45 @@ namespace QBX {
 
         void BlendFunc(uint32_t sfactor, uint32_t dfactor) {
             if (!CheckInSubGl()) { return; }
-            rlSetBlendFactors(static_cast<int>(sfactor), static_cast<int>(dfactor), cBlendEquationAdd);
-            rlSetBlendMode(RL_BLEND_CUSTOM);
+            glBlendFunc(static_cast<GLenum>(sfactor), static_cast<GLenum>(dfactor));
+            glBlendEquation(static_cast<GLenum>(cBlendEquationAdd));
         }
 
         void Clear(uint32_t mask) {
             if (!CheckInSubGl()) { return; }
-            // Flush any batched geometry before clearing.
-            rlDrawRenderBatchActive();
             if ((mask & (cGlColorBufferBit | cGlDepthBufferBit)) != 0) {
-                rlClearScreenBuffers();
+                glClear(mask & (cGlColorBufferBit | cGlDepthBufferBit));
             }
         }
 
         void ClearColor(float r, float g, float b, float a) {
             if (!CheckInSubGl()) { return; }
-            rlClearColor(static_cast<unsigned char>(r * 255.0f), static_cast<unsigned char>(g * 255.0f), static_cast<unsigned char>(b * 255.0f),
-                         static_cast<unsigned char>(a * 255.0f));
+            glClearColor(r, g, b, a);
         }
 
         void Color3f(float r, float g, float b) {
             if (!CheckInSubGl()) { return; }
-            rlColor3f(r, g, b);
+            glColor3f(r, g, b);
         }
 
         void Color4f(float r, float g, float b, float a) {
             if (!CheckInSubGl()) { return; }
-            rlColor4f(r, g, b, a);
+            glColor4f(r, g, b, a);
         }
 
         void Color4ub(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
             if (!CheckInSubGl()) { return; }
-            rlColor4ub(r, g, b, a);
+            glColor4ub(r, g, b, a);
         }
 
         void CullFace(uint32_t mode) {
             if (!CheckInSubGl()) { return; }
             if (mode == cGlFront) {
-                rlSetCullFace(RL_CULL_FACE_FRONT);
+                glCullFace(GL_FRONT);
+            } else if (mode == cGlBack) {
+                glCullFace(GL_BACK);
             } else {
-                rlSetCullFace(RL_CULL_FACE_BACK);
+                glCullFace(static_cast<GLenum>(mode));
             }
         }
 
@@ -187,38 +189,35 @@ namespace QBX {
 
         void DepthMask(uint8_t flag) {
             if (!CheckInSubGl()) { return; }
-            if (flag != 0) {
-                rlEnableDepthMask();
-            } else {
-                rlDisableDepthMask();
-            }
+            glDepthMask(flag != 0 ? GL_TRUE : GL_FALSE);
         }
 
         void Disable(uint32_t cap) {
             if (!CheckInSubGl()) { return; }
             switch (cap) {
             case cGlBlend:
-                rlDisableColorBlend();
+                glDisable(GL_BLEND);
                 break;
             case cGlDepthTest:
-                rlDisableDepthTest();
+                glDisable(GL_DEPTH_TEST);
                 break;
             case cGlCullFace:
-                rlDisableBackfaceCulling();
+                glDisable(GL_CULL_FACE);
                 break;
             case cGlScissorTest:
-                rlDisableScissorTest();
+                glDisable(GL_SCISSOR_TEST);
                 break;
             case cGlLineSmooth:
-                rlDisableSmoothLines();
+                glDisable(GL_LINE_SMOOTH);
                 break;
             case cGlTexture2d:
-                rlSetTexture(0);
+                SetBoundTexture(0);
                 break;
             case cGlAlphaTest:
-                // No equivalent in shader-based pipelines.
+                glDisable(GL_ALPHA_TEST);
                 break;
             default:
+                glDisable(static_cast<GLenum>(cap));
                 break;
             }
         }
@@ -227,39 +226,41 @@ namespace QBX {
             if (!CheckInSubGl()) { return; }
             switch (cap) {
             case cGlBlend:
-                rlEnableColorBlend();
+                glEnable(GL_BLEND);
                 break;
             case cGlDepthTest:
-                rlEnableDepthTest();
+                glEnable(GL_DEPTH_TEST);
                 break;
             case cGlCullFace:
-                rlEnableBackfaceCulling();
+                glEnable(GL_CULL_FACE);
                 break;
             case cGlScissorTest:
-                rlEnableScissorTest();
+                glEnable(GL_SCISSOR_TEST);
                 break;
             case cGlLineSmooth:
-                rlEnableSmoothLines();
+                glEnable(GL_LINE_SMOOTH);
                 break;
             case cGlTexture2d:
-                // Texturing is controlled by the bound texture in rlgl.
+                glEnable(GL_TEXTURE_2D);
+                SetBoundTexture(g_boundTexture);
                 break;
             case cGlAlphaTest:
-                // No equivalent in shader-based pipelines.
+                glEnable(GL_ALPHA_TEST);
                 break;
             default:
+                glEnable(static_cast<GLenum>(cap));
                 break;
             }
         }
 
         void End() {
             if (!CheckInSubGl()) { return; }
-            rlEnd();
+            glEnd();
         }
 
         void Frustum(double left, double right, double bottom, double top, double znear, double zfar) {
             if (!CheckInSubGl()) { return; }
-            rlFrustum(left, right, bottom, top, znear, zfar);
+            glFrustum(left, right, bottom, top, znear, zfar);
         }
 
         void GenTextures(int32_t n, intptr_t textures) {
@@ -280,76 +281,73 @@ namespace QBX {
 
         void LineWidth(float width) {
             if (!CheckInSubGl()) { return; }
-            rlSetLineWidth(width);
+            glLineWidth(width);
         }
 
         void LoadIdentity() {
             if (!CheckInSubGl()) { return; }
-            rlLoadIdentity();
+            glLoadIdentity();
         }
 
         void MatrixMode(uint32_t mode) {
             if (!CheckInSubGl()) { return; }
-            rlMatrixMode(static_cast<int>(mode));
+            glMatrixMode(static_cast<GLenum>(mode));
         }
 
         void Normal3f(float x, float y, float z) {
             if (!CheckInSubGl()) { return; }
-            rlNormal3f(x, y, z);
+            glNormal3f(x, y, z);
         }
 
         void Ortho(double left, double right, double bottom, double top, double znear, double zfar) {
             if (!CheckInSubGl()) { return; }
-            rlOrtho(left, right, bottom, top, znear, zfar);
+            glOrtho(left, right, bottom, top, znear, zfar);
         }
 
         void PointSize(float size) {
             if (!CheckInSubGl()) { return; }
-            rlSetPointSize(size);
+            glPointSize(size);
         }
 
         void PolygonMode(uint32_t /*face*/, uint32_t mode) {
             if (!CheckInSubGl()) { return; }
             if (mode == cGlLine) {
-                rlEnableWireMode();
-                rlDisablePointMode();
+                glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
             } else if (mode == cGlPoint) {
-                rlDisableWireMode();
-                rlEnablePointMode();
+                glPolygonMode(GL_FRONT_AND_BACK, GL_POINT);
             } else {
-                rlDisableWireMode();
-                rlDisablePointMode();
+                glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
             }
         }
 
         void PopMatrix() {
             if (!CheckInSubGl()) { return; }
-            rlPopMatrix();
+            glPopMatrix();
         }
 
         void PushMatrix() {
             if (!CheckInSubGl()) { return; }
-            rlPushMatrix();
+            glPushMatrix();
         }
 
         void Rotatef(float angle, float x, float y, float z) {
             if (!CheckInSubGl()) { return; }
-            rlRotatef(angle, x, y, z);
+            glRotatef(angle, x, y, z);
         }
 
         void Scalef(float x, float y, float z) {
             if (!CheckInSubGl()) { return; }
-            rlScalef(x, y, z);
+            glScalef(x, y, z);
         }
 
         void Scissor(int32_t x, int32_t y, int32_t width, int32_t height) {
             if (!CheckInSubGl()) { return; }
-            rlScissor(x, y, width, height);
+            glScissor(x, y, width, height);
         }
 
         void TexCoord2f(float s, float t) {
             if (!CheckInSubGl()) { return; }
-            rlTexCoord2f(s, t);
+            glTexCoord2f(s, t);
         }
 
         void TexImage2D(uint32_t target, int32_t level, int32_t /*internalFormat*/, int32_t width, int32_t height, int32_t /*border*/,
@@ -396,7 +394,7 @@ namespace QBX {
             it->second.mipmaps = 1;
             it->second.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
             if (it->second.id != 0) {
-                rlSetTexture(it->second.id);
+                SetBoundTexture(g_boundTexture);
             }
         }
 
@@ -409,7 +407,8 @@ namespace QBX {
             if (it == g_textures.end() || it->second.id == 0) {
                 return;
             }
-            rlTextureParameters(it->second.id, static_cast<int>(pname), static_cast<int>(param));
+            glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(it->second.id));
+            glTexParameterf(GL_TEXTURE_2D, static_cast<GLenum>(pname), param);
         }
 
         void TexParameteri(uint32_t target, uint32_t pname, int32_t param) {
@@ -421,40 +420,44 @@ namespace QBX {
             if (it == g_textures.end() || it->second.id == 0) {
                 return;
             }
-            rlTextureParameters(it->second.id, static_cast<int>(pname), static_cast<int>(param));
+            glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(it->second.id));
+            glTexParameteri(GL_TEXTURE_2D, static_cast<GLenum>(pname), param);
         }
 
         void Translatef(float x, float y, float z) {
             if (!CheckInSubGl()) { return; }
-            rlTranslatef(x, y, z);
+            glTranslatef(x, y, z);
         }
 
         void Vertex2f(float x, float y) {
             if (!CheckInSubGl()) { return; }
-            rlVertex2f(x, y);
+            glVertex2f(x, y);
         }
 
         void Vertex2i(int32_t x, int32_t y) {
             if (!CheckInSubGl()) { return; }
-            rlVertex2i(static_cast<int>(x), static_cast<int>(y));
+            glVertex2i(x, y);
         }
 
         void Vertex3f(float x, float y, float z) {
             if (!CheckInSubGl()) { return; }
-            rlVertex3f(x, y, z);
+            glVertex3f(x, y, z);
         }
 
         void Viewport(int32_t x, int32_t y, int32_t width, int32_t height) {
             if (!CheckInSubGl()) { return; }
-            rlViewport(x, y, width, height);
+            glViewport(x, y, width, height);
         }
 
         void Perspective(double fovy, double aspect, double zNear, double zFar) {
             if (!CheckInSubGl()) { return; }
-            rlMatrixMode(RL_PROJECTION);
-            rlLoadIdentity();
-            rlSetMatrixProjection(
-                MatrixPerspective(static_cast<float>(fovy) * DEG2RAD, static_cast<float>(aspect), static_cast<float>(zNear), static_cast<float>(zFar)));
+            double top = zNear * std::tan(fovy * cDegToRad);
+            double bottom = -top;
+            double right = top * aspect;
+            double left = -right;
+            glMatrixMode(GL_PROJECTION);
+            glLoadIdentity();
+            glFrustum(left, right, bottom, top, zNear, zFar);
         }
 
     } // namespace Gl

@@ -1,8 +1,7 @@
 #include "qbx_renderer.hpp"
-#include "../window/qbx_window.hpp"
+#include "gl.h"
 
-#include <algorithm>
-#include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <vector>
 
@@ -30,8 +29,8 @@ namespace Renderer {
             };
         }
 
-        // QBX Image data is BGRA in memory, but rlLoadTexture treats R8G8B8A8 as
-        // GL_RGBA.  Convert a single 32-bit pixel from BGRA to RGBA.
+        // QBX Image data is BGRA in memory, but OpenGL's GL_RGBA expects
+        // red-first bytes.  Convert a single 32-bit pixel from BGRA to RGBA.
         inline uint32_t BgraToRgba(uint32_t pixel) {
             const uint32_t a = pixel & 0xFF000000u;
             const uint32_t r = pixel & 0x00FF0000u;
@@ -53,15 +52,53 @@ namespace Renderer {
         }
 
         const void *PrepareUploadData(const void *data, int width, int height, int32_t format, std::vector<uint8_t> &storage) {
-            if (format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
+            if (format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 || data == nullptr) {
                 return data;
             }
             storage = ConvertRgbaData(data, width, height);
             return storage.data();
         }
 
-        // Reproduce Raylib's DrawTexturePro vertex/UV layout using rlgl immediate
-        // mode calls.  source may have negative width/height for flipping.
+        struct PixelFormatGl {
+            GLint internalFormat = GL_RGBA;
+            GLenum format = GL_RGBA;
+            GLenum type = GL_UNSIGNED_BYTE;
+        };
+
+        PixelFormatGl ToGlFormat(int32_t format) {
+            PixelFormatGl result;
+            switch (format) {
+            case PIXELFORMAT_UNCOMPRESSED_GRAYSCALE:
+                result.internalFormat = GL_LUMINANCE;
+                result.format = GL_LUMINANCE;
+                break;
+            case PIXELFORMAT_UNCOMPRESSED_GRAY_ALPHA:
+                result.internalFormat = GL_LUMINANCE_ALPHA;
+                result.format = GL_LUMINANCE_ALPHA;
+                break;
+            case PIXELFORMAT_UNCOMPRESSED_R8G8B8:
+                // QBX R8G8B8 images store bytes as BGR.
+                result.internalFormat = GL_RGB;
+                result.format = GL_BGR;
+                break;
+            case PIXELFORMAT_UNCOMPRESSED_R8G8B8A8:
+            default:
+                result.internalFormat = GL_RGBA;
+                result.format = GL_RGBA;
+                break;
+            }
+            return result;
+        }
+
+        void SetTextureParameters() {
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        }
+
+        // Draw a texture quad using immediate-mode OpenGL.  source may have
+        // negative width/height for flipping.
         void DrawTextureProInternal(uint32_t textureId, float texWidth, float texHeight,
                                     const float srcRect[4], const float dstRect[4],
                                     uint32_t color) {
@@ -102,29 +139,32 @@ namespace Renderer {
 
             ScopedColor c = DecodeColor(color);
 
-            rlSetTexture(textureId);
-            rlBegin(RL_QUADS);
+            glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(textureId));
+            glEnable(GL_TEXTURE_2D);
 
-            rlColor4ub(c.r, c.g, c.b, c.a);
+            glColor4ub(c.r, c.g, c.b, c.a);
+            glBegin(GL_QUADS);
 
             // Top-left.
-            rlTexCoord2f(flipX ? u1 : u0, v0);
-            rlVertex2f(x0, y0);
+            glTexCoord2f(flipX ? u1 : u0, v0);
+            glVertex2f(x0, y0);
 
             // Bottom-left.
-            rlTexCoord2f(flipX ? u1 : u0, v1);
-            rlVertex2f(x0, y1);
+            glTexCoord2f(flipX ? u1 : u0, v1);
+            glVertex2f(x0, y1);
 
             // Bottom-right.
-            rlTexCoord2f(flipX ? u0 : u1, v1);
-            rlVertex2f(x1, y1);
+            glTexCoord2f(flipX ? u0 : u1, v1);
+            glVertex2f(x1, y1);
 
             // Top-right.
-            rlTexCoord2f(flipX ? u0 : u1, v0);
-            rlVertex2f(x1, y0);
+            glTexCoord2f(flipX ? u0 : u1, v0);
+            glVertex2f(x1, y0);
 
-            rlEnd();
-            rlSetTexture(0);
+            glEnd();
+
+            glBindTexture(GL_TEXTURE_2D, 0);
+            glDisable(GL_TEXTURE_2D);
         }
 
     } // namespace
@@ -132,12 +172,20 @@ namespace Renderer {
     void Init(int width, int height) {
         g_frameWidth = width;
         g_frameHeight = height;
-        rlLoadExtensions(reinterpret_cast<void *>(Window::GetProcAddress));
-        rlglInit(width, height);
+        gladLoaderLoadGL();
+
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+
+        SetViewport(width, height);
+        glDisable(GL_DEPTH_TEST);
+        glDisable(GL_CULL_FACE);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     }
 
     void Shutdown() {
-        rlglClose();
+        // OpenGL context is destroyed with the window; no renderer-owned
+        // global state needs explicit cleanup here.
     }
 
     int FrameWidth() {
@@ -151,32 +199,37 @@ namespace Renderer {
     void SetViewport(int width, int height) {
         g_frameWidth = width;
         g_frameHeight = height;
-        rlViewport(0, 0, width, height);
-        rlMatrixMode(RL_PROJECTION);
-        rlLoadIdentity();
-        rlOrtho(0.0, static_cast<double>(width), static_cast<double>(height), 0.0, -1.0, 1.0);
-        rlMatrixMode(RL_MODELVIEW);
-        rlLoadIdentity();
+        glViewport(0, 0, width, height);
+        glMatrixMode(GL_PROJECTION);
+        glLoadIdentity();
+        glOrtho(0.0, static_cast<double>(width), static_cast<double>(height), 0.0, -1.0, 1.0);
+        glMatrixMode(GL_MODELVIEW);
+        glLoadIdentity();
     }
 
     void Clear(uint32_t color) {
         ScopedColor c = DecodeColor(color);
-        rlClearColor(c.r, c.g, c.b, c.a);
-        rlClearScreenBuffers();
+        glClearColor(static_cast<GLfloat>(c.r) / 255.0f,
+                     static_cast<GLfloat>(c.g) / 255.0f,
+                     static_cast<GLfloat>(c.b) / 255.0f,
+                     static_cast<GLfloat>(c.a) / 255.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     }
 
     void BeginFrame() {
-        rlDrawRenderBatchActive();
+        glFlush();
         SetViewport(g_frameWidth, g_frameHeight);
-        rlClearColor(0, 0, 0, 0);
-        rlClearScreenBuffers();
-        rlDisableDepthTest();
-        rlDisableBackfaceCulling();
+        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        glDisable(GL_DEPTH_TEST);
+        glDisable(GL_CULL_FACE);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     }
 
     void EndFrame() {
-        rlDrawRenderBatchActive();
-        rlDisableScissorTest();
+        glFlush();
+        glDisable(GL_SCISSOR_TEST);
     }
 
     void DrawTexture(uint32_t textureId, int textureWidth, int textureHeight,
@@ -198,22 +251,23 @@ namespace Renderer {
         }
         ScopedColor c = DecodeColor(color);
 
-        rlSetTexture(0);
-        rlBegin(RL_QUADS);
+        glBindTexture(GL_TEXTURE_2D, 0);
+        glDisable(GL_TEXTURE_2D);
 
-        rlColor4ub(c.r, c.g, c.b, c.a);
+        glColor4ub(c.r, c.g, c.b, c.a);
+        glBegin(GL_QUADS);
 
         float x0 = static_cast<float>(x);
         float y0 = static_cast<float>(y);
         float x1 = x0 + static_cast<float>(w);
         float y1 = y0 + static_cast<float>(h);
 
-        rlVertex2f(x0, y0);
-        rlVertex2f(x0, y1);
-        rlVertex2f(x1, y1);
-        rlVertex2f(x1, y0);
+        glVertex2f(x0, y0);
+        glVertex2f(x0, y1);
+        glVertex2f(x1, y1);
+        glVertex2f(x1, y0);
 
-        rlEnd();
+        glEnd();
     }
 
     void DrawTextCodepoint(const ::Font &font, int codepoint, float x, float y, float size, uint32_t color) {
@@ -253,26 +307,50 @@ namespace Renderer {
     }
 
     uint32_t LoadTextureFromData(int width, int height, const void *data, int32_t format) {
-        if (width <= 0 || height <= 0 || data == nullptr) {
+        if (width <= 0 || height <= 0) {
             return 0;
         }
+
         std::vector<uint8_t> storage;
         const void *upload = PrepareUploadData(data, width, height, format, storage);
-        return rlLoadTexture(upload, width, height, format, 1);
+
+        GLuint id = 0;
+        glGenTextures(1, &id);
+        if (id == 0) {
+            return 0;
+        }
+
+        glBindTexture(GL_TEXTURE_2D, id);
+
+        const PixelFormatGl glFormat = ToGlFormat(format);
+        glTexImage2D(GL_TEXTURE_2D, 0, glFormat.internalFormat, width, height, 0, glFormat.format, glFormat.type, upload);
+
+        SetTextureParameters();
+
+        glBindTexture(GL_TEXTURE_2D, 0);
+        return static_cast<uint32_t>(id);
     }
 
     void UpdateTexture(uint32_t id, int x, int y, int width, int height, const void *data, int32_t format) {
         if (id == 0 || width <= 0 || height <= 0 || data == nullptr) {
             return;
         }
+
         std::vector<uint8_t> storage;
         const void *upload = PrepareUploadData(data, width, height, format, storage);
-        rlUpdateTexture(id, x, y, width, height, format, upload);
+
+        glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(id));
+
+        const PixelFormatGl glFormat = ToGlFormat(format);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, x, y, width, height, glFormat.format, glFormat.type, upload);
+
+        glBindTexture(GL_TEXTURE_2D, 0);
     }
 
     void UnloadTexture(uint32_t id) {
         if (id != 0) {
-            rlUnloadTexture(id);
+            GLuint glId = static_cast<GLuint>(id);
+            glDeleteTextures(1, &glId);
         }
     }
 
@@ -282,8 +360,10 @@ namespace Renderer {
             return rt;
         }
 
-        rt.id = rlLoadFramebuffer();
-        rt.texture = rlLoadTexture(nullptr, width, height, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8, 1);
+        GLuint fbo = 0;
+        glGenFramebuffers(1, &fbo);
+        rt.id = static_cast<uint32_t>(fbo);
+        rt.texture = LoadTextureFromData(width, height, nullptr, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
         rt.width = width;
         rt.height = height;
 
@@ -292,22 +372,26 @@ namespace Renderer {
             return RenderTexture{};
         }
 
-        rlFramebufferAttach(rt.id, rt.texture, RL_ATTACHMENT_COLOR_CHANNEL0, RL_ATTACHMENT_TEXTURE2D, 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, static_cast<GLuint>(rt.texture), 0);
 
-        if (!rlFramebufferComplete(rt.id)) {
+        if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
             UnloadRenderTexture(rt);
             return RenderTexture{};
         }
 
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
         return rt;
     }
 
     void UnloadRenderTexture(const RenderTexture &rt) {
         if (rt.texture != 0) {
-            rlUnloadTexture(rt.texture);
+            GLuint texId = static_cast<GLuint>(rt.texture);
+            glDeleteTextures(1, &texId);
         }
         if (rt.id != 0) {
-            rlUnloadFramebuffer(rt.id);
+            GLuint fbo = static_cast<GLuint>(rt.id);
+            glDeleteFramebuffers(1, &fbo);
         }
     }
 
@@ -315,17 +399,17 @@ namespace Renderer {
         if (rt.id == 0) {
             return;
         }
-        rlEnableFramebuffer(rt.id);
+        glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(rt.id));
         SetViewport(rt.width, rt.height);
-        rlDisableDepthTest();
-        rlDisableBackfaceCulling();
-        rlClearColor(0, 0, 0, 0);
-        rlClearScreenBuffers();
+        glDisable(GL_DEPTH_TEST);
+        glDisable(GL_CULL_FACE);
+        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     }
 
     void EndTextureMode() {
-        rlDrawRenderBatchActive();
-        rlDisableFramebuffer();
+        glFlush();
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
     }
 
 } // namespace Renderer
