@@ -163,6 +163,10 @@ namespace QBX {
         GraphicsContext::Instance().SetBlinkEnabled(enabled);
     }
 
+    void Graphics::DepthBuffer(int32_t mode, int64_t handle) {
+        GraphicsContext::Instance().DepthBuffer(mode, handle);
+    }
+
     QBBool Graphics::BlinkEnabled() {
         if (Console::IsConsoleOnly()) {
             return ToQBBool(Console::GetBlink());

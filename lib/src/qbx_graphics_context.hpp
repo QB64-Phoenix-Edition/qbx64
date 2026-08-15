@@ -35,6 +35,19 @@ namespace QBX {
       public:
         static GraphicsContext &Instance();
 
+        enum class DepthBufferMode : int8_t {
+            Off = 0,
+            On = 1,
+            Locked = 2,
+        };
+
+        struct DepthBufferInfo {
+            float *data = nullptr;
+            int32_t width = 0;
+            int32_t height = 0;
+            DepthBufferMode mode = DepthBufferMode::Off;
+        };
+
         struct ImageState {
             int64_t mode = 32;
             int64_t width = 0;
@@ -57,6 +70,8 @@ namespace QBX {
             bool isScreenPage = false;
             bool blendEnabled = true;
             bool blinkEnabled = true;
+            DepthBufferMode depthBufferMode = DepthBufferMode::On;
+            std::optional<std::vector<float>> depthBuffer;
             std::vector<TextCell> textBuffer;
         };
 
@@ -138,6 +153,10 @@ namespace QBX {
         // Blend state (per-image, default enabled for 32-bit surfaces).
         void SetBlendEnabled(int64_t handle, bool enabled);
         bool GetBlendEnabled(int64_t handle);
+
+        // Depth buffer state (per-image, default enabled for 3D _MAPTRIANGLE).
+        void DepthBuffer(int32_t mode, int64_t handle);
+        DepthBufferInfo GetDepthBuffer(int64_t handle);
 
         // Blink state (per-image text mode, default enabled).
         void SetBlinkEnabled(bool enabled);

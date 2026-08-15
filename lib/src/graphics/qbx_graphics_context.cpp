@@ -1187,6 +1187,12 @@ namespace QBX {
             }
             Renderer::EndFrame();
             Window::SwapBuffers();
+
+            // _DISPLAY automatically clears the primary surface's depth buffer.
+            auto displayDepth = GetDepthBuffer(m_displayHandle);
+            if (displayDepth.data != nullptr) {
+                std::fill(displayDepth.data, displayDepth.data + static_cast<std::size_t>(displayDepth.width) * static_cast<std::size_t>(displayDepth.height), 0.0f);
+            }
         }
     }
 
@@ -1320,6 +1326,80 @@ namespace QBX {
         }
         ImageState &state = GetImageState(target);
         return state.blendEnabled;
+    }
+
+    void GraphicsContext::DepthBuffer(int32_t mode, int64_t handle) {
+        if (Error::IsPending()) {
+            return;
+        }
+
+        if (handle == -1) {
+            handle = m_writeHandle;
+        }
+
+        const int64_t resolved = ResolveHandle(handle);
+        if (Error::IsPending()) {
+            return;
+        }
+
+        const int64_t pixelSize = GetPixelSize(resolved);
+        if (pixelSize != 4) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
+            return;
+        }
+
+        ImageState &state = GetImageState(resolved);
+        if (mode == 3) { // _CLEAR
+            if (state.depthBuffer) {
+                std::fill(state.depthBuffer->begin(), state.depthBuffer->end(), 0.0f);
+            }
+            return;
+        }
+
+        switch (mode) {
+        case 0:
+            state.depthBufferMode = DepthBufferMode::Off;
+            break;
+        case 1:
+            state.depthBufferMode = DepthBufferMode::On;
+            break;
+        case 2:
+            state.depthBufferMode = DepthBufferMode::Locked;
+            break;
+        default:
+            Error::Raise(Error::Code::IllegalFunctionCall);
+            return;
+        }
+    }
+
+    GraphicsContext::DepthBufferInfo GraphicsContext::GetDepthBuffer(int64_t handle) {
+        if (handle == -1) {
+            handle = m_writeHandle;
+        }
+
+        const std::size_t index = ImageHandleToIndex(handle);
+        if (index >= m_imageStates.size()) {
+            return {};
+        }
+
+        ImageState &state = m_imageStates[index];
+        if (state.depthBufferMode == DepthBufferMode::Off) {
+            return {nullptr, 0, 0, DepthBufferMode::Off};
+        }
+
+        if (index >= m_images.size() || m_images[index].data == nullptr || m_images[index].width <= 0 || m_images[index].height <= 0) {
+            return {nullptr, 0, 0, state.depthBufferMode};
+        }
+
+        const Image &img = m_images[index];
+        const std::size_t count = static_cast<std::size_t>(img.width) * static_cast<std::size_t>(img.height);
+        if (!state.depthBuffer) {
+            state.depthBuffer.emplace(count, 0.0f);
+        } else if (state.depthBuffer->size() != count) {
+            state.depthBuffer->assign(count, 0.0f);
+        }
+
+        return {state.depthBuffer->data(), img.width, img.height, state.depthBufferMode};
     }
 
     void GraphicsContext::SetBlinkEnabled(bool enabled) {

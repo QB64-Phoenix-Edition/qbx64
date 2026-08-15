@@ -833,6 +833,7 @@ namespace QBC {
         Date,
         Delay,
         Deflate,
+        DepthBuffer,
         DesktopHeight,
         DesktopWidth,
         Dest,

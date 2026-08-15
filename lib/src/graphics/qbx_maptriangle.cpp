@@ -138,6 +138,7 @@ namespace QBX {
         }
 
         const bool blend = GraphicsContext::Instance().GetImageState(destHandle).blendEnabled;
+        const auto depthBuffer = is3D ? GraphicsContext::Instance().GetDepthBuffer(destHandle) : GraphicsContext::DepthBufferInfo{};
         const bool seamless = (flags & cSeamlessFlag) != 0u;
         const uint32_t smoothMode = (flags & cSmoothMask) >> cSmoothShift;
         const uint32_t cull = (flags & cCullMask) >> cCullShift;
@@ -239,6 +240,16 @@ namespace QBX {
                 const float W = w1 * vw[0] + w2 * vw[1] + w3 * vw[2];
                 if (W == 0.0f) {
                     continue;
+                }
+
+                if (depthBuffer.data != nullptr) {
+                    const std::size_t depthIndex = static_cast<std::size_t>(y) * static_cast<std::size_t>(depthBuffer.width) + static_cast<std::size_t>(x);
+                    if (W <= depthBuffer.data[depthIndex]) {
+                        continue;
+                    }
+                    if (depthBuffer.mode == GraphicsContext::DepthBufferMode::On) {
+                        depthBuffer.data[depthIndex] = W;
+                    }
                 }
 
                 const float s = (w1 * vw[0] * sx[0] + w2 * vw[1] * sx[1] + w3 * vw[2] * sx[2]) / W;

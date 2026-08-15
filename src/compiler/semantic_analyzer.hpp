@@ -203,6 +203,7 @@ namespace QBC {
         void AnalyzePalette(PaletteStmt &palette);
         void AnalyzePset(PsetStmt &pset);
         void AnalyzeMapTriangle(MapTriangleStmt &mt);
+        void AnalyzeDepthBuffer(DepthBufferStmt &db);
         void AnalyzePutImage(PutImageStmt &pi);
         void AnalyzeData(DataStmt &data);
         void AnalyzeRead(ReadStmt &read);
@@ -825,6 +826,8 @@ namespace QBC {
             AnalyzePset(*psetStmt);
         } else if (auto *mapTriangleStmt = dynamic_cast<MapTriangleStmt *>(&stmt)) {
             AnalyzeMapTriangle(*mapTriangleStmt);
+        } else if (auto *depthBufferStmt = dynamic_cast<DepthBufferStmt *>(&stmt)) {
+            AnalyzeDepthBuffer(*depthBufferStmt);
         } else if (auto *putImageStmt = dynamic_cast<PutImageStmt *>(&stmt)) {
             AnalyzePutImage(*putImageStmt);
         } else if (auto *readStmt = dynamic_cast<ReadStmt *>(&stmt)) {
@@ -3322,6 +3325,12 @@ namespace QBC {
         }
         if (mt.destImage) {
             AnalyzeExpr(*mt.destImage);
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeDepthBuffer(DepthBufferStmt &db) {
+        if (db.handle) {
+            AnalyzeExpr(*db.handle);
         }
     }
 

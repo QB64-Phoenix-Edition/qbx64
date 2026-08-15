@@ -503,6 +503,16 @@ Test policy: when a test's output depends on a numeric handle, rewrite it as e.g
   - Added `tests/compile_tests/system/delay.bas`.
   - Removed `_DELAY` from `TODO.txt`.
 
+- Implemented `_DEPTHBUFFER` statement (`ON`, `OFF`, `LOCK`, `_CLEAR` with optional image handle):
+  - Added `BuiltinId::DepthBuffer`, registered `_DEPTHBUFFER` as a statement builtin with optional handle argument, and added AST, parser, semantic, and codegen support.
+  - Added a per-image CPU depth buffer to `GraphicsContext::ImageState` (`depthBufferMode` + optional `std::vector<float>`).
+  - Added `QBX::Graphics::DepthBuffer(mode, handle)` and `GraphicsContext::DepthBuffer`/`GetDepthBuffer`.
+  - Wired `_MAPTRIANGLE` 3D rasterization to test against and update the CPU depth buffer using the existing perspective-correct `W` value.
+  - `_DISPLAY` automatically clears the primary surface's depth buffer after `Present`.
+  - New/copied/screen pages and `FREEIMAGE` reset depth-buffer state via `ImageState` default construction.
+  - Added `tests/compile_tests/graphics/depthbuffer.bas` and `.output`.
+  - Removed `_DEPTHBUFFER` from `TODO.txt`.
+
 ## Plan for QB64-PE literal/rounding alignment
 
 Investigation of the QB64-PE generated C++ (`og/qb64pe/internal/temp/main0.txt`)

@@ -658,6 +658,19 @@ namespace QBC {
         }
     };
 
+    // ── _DEPTHBUFFER ──────────────────────────────────────────────────────────────
+
+    struct DepthBufferStmt final : Stmt {
+        enum class Mode { On, Off, Lock, Clear };
+
+        Mode mode = Mode::On;
+        ExprPtr handle; // nullptr means the primary surface (handle 0).
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "DepthBuffer";
+        }
+    };
+
     // ── _MAPTRIANGLE ───────────────────────────────────────────────────────────────
 
     struct MapPoint {

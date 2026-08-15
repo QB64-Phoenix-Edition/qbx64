@@ -191,6 +191,7 @@ namespace QBC {
         void GenPalette(const PaletteStmt &palette);
         void GenPset(const PsetStmt &pset);
         void GenMapTriangle(const MapTriangleStmt &mt);
+        void GenDepthBuffer(const DepthBufferStmt &db);
         void GenPutImage(const PutImageStmt &pi);
         void GenOnError(const OnErrorStmt &oe);
         void GenResume(const ResumeStmt &res);
@@ -1648,6 +1649,8 @@ namespace QBC {
                 GenPset(*psetStmt);
             } else if (auto *mapTriangleStmt = dynamic_cast<const MapTriangleStmt *>(&stmt)) {
                 GenMapTriangle(*mapTriangleStmt);
+            } else if (auto *depthBufferStmt = dynamic_cast<const DepthBufferStmt *>(&stmt)) {
+                GenDepthBuffer(*depthBufferStmt);
             } else if (auto *putImageStmt = dynamic_cast<const PutImageStmt *>(&stmt)) {
                 GenPutImage(*putImageStmt);
             } else if (auto *getPut = dynamic_cast<const GetPutStmt *>(&stmt)) {
@@ -4570,6 +4573,26 @@ namespace QBC {
                  "static_cast<float>(" + dx2 + "), static_cast<float>(" + dy2 + "), static_cast<float>(" + dz2 + "), "
                  "static_cast<float>(" + dx3 + "), static_cast<float>(" + dy3 + "), static_cast<float>(" + dz3 + "), "
                  + std::to_string(flags) + "u);");
+    }
+
+    inline void CodeGenerator::GenDepthBuffer(const DepthBufferStmt &db) {
+        int32_t mode = 1; // ON
+        switch (db.mode) {
+        case DepthBufferStmt::Mode::Off:
+            mode = 0;
+            break;
+        case DepthBufferStmt::Mode::On:
+            mode = 1;
+            break;
+        case DepthBufferStmt::Mode::Lock:
+            mode = 2;
+            break;
+        case DepthBufferStmt::Mode::Clear:
+            mode = 3;
+            break;
+        }
+        std::string handle = db.handle ? ("static_cast<int64_t>(" + GenExpr(*db.handle) + ")") : "0LL";
+        EmitLine("QBX::Graphics::DepthBuffer(" + std::to_string(mode) + ", " + handle + ");");
     }
 
     inline void CodeGenerator::GenPutImage(const PutImageStmt &pi) {

@@ -142,6 +142,7 @@ namespace QBC {
         StmtPtr ParseLineNumberStmt(); // [lineNumber] [statement]
         StmtPtr ParseAssignOrCall();   // Ambiguous: could be assignment or sub call
         StmtPtr ParseTimer();          // TIMER ON / OFF / STOP
+        StmtPtr ParseDepthBuffer();     // _DEPTHBUFFER ON / OFF / LOCK / _CLEAR [, handle]
         StmtPtr ParseSystemLike();
         StmtPtr ParseMetaDefine();
         StmtPtr ParseColor();
@@ -507,6 +508,9 @@ namespace QBC {
         case TokenKind::KwExtBuiltin: {
             if (Peek().builtinId == BuiltinId::Timer) {
                 return ParseTimer();
+            }
+            if (Peek().builtinId == BuiltinId::DepthBuffer) {
+                return ParseDepthBuffer();
             }
             return ParseAssignOrCall();
         }
@@ -2850,6 +2854,35 @@ namespace QBC {
         } else {
             sink.Error("expected ON, OFF, or STOP after TIMER", Peek().location);
         }
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseDepthBuffer() {
+        Token start = Advance(); // consume _DEPTHBUFFER
+        auto stmt = std::make_unique<DepthBufferStmt>();
+        stmt->location = start.location;
+
+        if (Match(TokenKind::KwOn)) {
+            stmt->mode = DepthBufferStmt::Mode::On;
+        } else if (Match(TokenKind::KwOff)) {
+            stmt->mode = DepthBufferStmt::Mode::Off;
+        } else if (Match(TokenKind::KwLock)) {
+            stmt->mode = DepthBufferStmt::Mode::Lock;
+        } else if (Peek().kind == TokenKind::KwExtBuiltin && QBX::String::ToUpper(Peek().text) == Keyword::K__CLEAR) {
+            Advance();
+            stmt->mode = DepthBufferStmt::Mode::Clear;
+        } else {
+            sink.Error("expected ON, OFF, LOCK, or _CLEAR after _DEPTHBUFFER", Peek().location);
+        }
+
+        if (Match(TokenKind::Comma)) {
+            if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
+                sink.Error("expected image handle after ',' in _DEPTHBUFFER", Peek().location);
+            } else {
+                stmt->handle = ParseExpr();
+            }
+        }
+
         return stmt;
     }
 
