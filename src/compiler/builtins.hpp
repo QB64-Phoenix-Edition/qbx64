@@ -203,6 +203,7 @@ namespace QBC {
             Add(Keyword::K__FREEIMAGE, BuiltinId::FreeImage, BuiltinType::Long());
             Add(Keyword::K__FREEFONT, BuiltinId::FreeFont, nullptr);
             Add(Keyword::K__DELAY, BuiltinId::Delay, nullptr);
+            Add(Keyword::K_SLEEP, BuiltinId::Sleep, nullptr);
             Add(Keyword::K__DEPTHBUFFER, BuiltinId::DepthBuffer, nullptr);
             Add(Keyword::K_SCREEN, BuiltinId::Screen, BuiltinType::Long());
             Add(Keyword::K__OPENHOST, BuiltinId::OpenHost, BuiltinType::Long());
@@ -280,6 +281,8 @@ namespace QBC {
             Add(Keyword::K__ROUND, BuiltinId::Round, BuiltinType::Double());
             Add(Keyword::K__CEIL, BuiltinId::Ceil, BuiltinType::Double());
             Add(Keyword::K__CLAMP, BuiltinId::Clamp, BuiltinType::Double());
+            Add(Keyword::K__MAX, BuiltinId::Max, BuiltinType::Double());
+            Add(Keyword::K__MIN, BuiltinId::Min, BuiltinType::Double());
             Add(Keyword::K__SCREENSHOW, BuiltinId::ScreenShow, nullptr);
             Add(Keyword::K__SCREENHIDE, BuiltinId::ScreenHide, nullptr);
             Add(Keyword::K__MOUSEHIDE, BuiltinId::MouseHide, nullptr);
@@ -502,7 +505,7 @@ namespace QBC {
                 BuiltinId::Console,        BuiltinId::ConsoleCursor,
                 BuiltinId::ConsoleFont,    BuiltinId::ConsoleTitle,
                 BuiltinId::Continue,       BuiltinId::ControlChr,
-                BuiltinId::Delay,
+                BuiltinId::Delay,          BuiltinId::Sleep,
                 BuiltinId::DepthBuffer,
                 BuiltinId::DontBlend,      BuiltinId::Dest,
                 BuiltinId::Display,        BuiltinId::DisplayOrder,
@@ -624,6 +627,8 @@ namespace QBC {
             SetArgRange(BuiltinId::Round, 1, 1);
             SetArgRange(BuiltinId::Ceil, 1, 1);
             SetArgRange(BuiltinId::Clamp, 3, 3);
+            SetArgRange(BuiltinId::Max, 2, 2);
+            SetArgRange(BuiltinId::Min, 2, 2);
             SetArgRange(BuiltinId::Sin, 1, 1);
             SetArgRange(BuiltinId::Cos, 1, 1);
             SetArgRange(BuiltinId::Tan, 1, 1);
@@ -778,6 +783,7 @@ namespace QBC {
             SetArgRange(BuiltinId::Icon, 0, 1);
             SetArgRange(BuiltinId::Dest, 0, 1);
             SetArgRange(BuiltinId::Delay, 1, 1);
+            SetArgRange(BuiltinId::Sleep, 0, 1);
             SetArgRange(BuiltinId::DepthBuffer, 0, 1);
             SetArgRange(BuiltinId::Source, 0, 1);
             SetArgRange(BuiltinId::Console, 0, 1);

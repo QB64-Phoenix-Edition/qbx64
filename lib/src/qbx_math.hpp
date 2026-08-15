@@ -2,9 +2,14 @@
 
 #include "qbx_boolean.hpp"
 #include "qbx_error.hpp"
+#include "qbx_string_util.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <limits>
 #include <numbers>
 #include <type_traits>
 
@@ -704,6 +709,203 @@ namespace QBX {
                 u = static_cast<U>((u >> shift) | (u << (bits - shift)));
             }
             return static_cast<T>(u);
+        }
+
+        // Convert an arbitrarily-sized signed/unsigned integer value to a fixed-width
+        // integer type using two's-complement wrap-around (QB-style overflow).
+        template <typename T>
+        requires std::is_integral_v<T>
+        inline T ToInteger(__int128 value) noexcept {
+            constexpr int bits = static_cast<int>(sizeof(T)) * 8;
+            const unsigned __int128 mask = (bits == 128) ? ~static_cast<unsigned __int128>(0) : ((static_cast<unsigned __int128>(1) << bits) - 1);
+            const unsigned __int128 u = static_cast<unsigned __int128>(value) & mask;
+            T result;
+            std::memcpy(&result, &u, sizeof(T));
+            return result;
+        }
+
+        template <typename T>
+        requires std::is_arithmetic_v<T>
+        inline T Val(const char *s) {
+            if (!s) {
+                return T(0);
+            }
+
+            const char *p = s;
+            while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') {
+                ++p;
+            }
+
+            bool neg = false;
+            if (*p == '+' || *p == '-') {
+                neg = (*p == '-');
+                ++p;
+            }
+
+            if (*p == '&') {
+                const char baseChar = QBX::String::ToUpper(*(p + 1));
+                int base = 0;
+                if (baseChar == 'H') {
+                    base = 16;
+                } else if (baseChar == 'O') {
+                    base = 8;
+                } else if (baseChar == 'B') {
+                    base = 2;
+                } else {
+                    return T(0);
+                }
+                p += 2;
+
+                unsigned __int128 mag = 0;
+                bool any = false;
+                while (*p) {
+                    int digit = -1;
+                    const char c = QBX::String::ToUpper(*p);
+                    if (c >= '0' && c <= '9') {
+                        digit = c - '0';
+                    } else if (base == 16 && c >= 'A' && c <= 'F') {
+                        digit = 10 + (c - 'A');
+                    }
+                    if (digit < 0 || digit >= base) {
+                        break;
+                    }
+                    mag = mag * base + static_cast<unsigned __int128>(digit);
+                    any = true;
+                    ++p;
+                }
+                if (!any) {
+                    return T(0);
+                }
+                const __int128 signedValue = neg ? -static_cast<__int128>(mag) : static_cast<__int128>(mag);
+                if constexpr (std::is_floating_point_v<T>) {
+                    return static_cast<T>(static_cast<long double>(signedValue));
+                } else {
+                    return ToInteger<T>(signedValue);
+                }
+            }
+
+            // Build a normalized decimal/exponential prefix for strtold and then
+            // parse the integer portion manually if an integer target is requested.
+            std::string num;
+            if (neg) {
+                num += '-';
+            }
+            bool hasDigits = false;
+            while (*p >= '0' && *p <= '9') {
+                num += *p;
+                hasDigits = true;
+                ++p;
+            }
+            bool hasDot = false;
+            if (*p == '.') {
+                hasDot = true;
+                num += '.';
+                ++p;
+                while (*p >= '0' && *p <= '9') {
+                    num += *p;
+                    hasDigits = true;
+                    ++p;
+                }
+            }
+            if (hasDigits && (*p == 'e' || *p == 'E' || *p == 'd' || *p == 'D' || *p == 'f' || *p == 'F')) {
+                num += 'e';
+                ++p;
+                if (*p == '+' || *p == '-') {
+                    num += *p;
+                    ++p;
+                }
+                bool expDigits = false;
+                while (*p >= '0' && *p <= '9') {
+                    num += *p;
+                    expDigits = true;
+                    ++p;
+                }
+                if (!expDigits) {
+                    // Roll back the dangling exponent marker/sign so it is not part of the number.
+                    while (!num.empty() && (num.back() == 'e' || num.back() == '+' || num.back() == '-')) {
+                        num.pop_back();
+                    }
+                }
+            }
+            if (!hasDigits) {
+                return T(0);
+            }
+
+            if constexpr (std::is_floating_point_v<T>) {
+                char *end = nullptr;
+                const long double v = std::strtold(num.c_str(), &end);
+                (void)end;
+                if (std::isnan(v) || std::isinf(v)) {
+                    return T(0);
+                }
+                return static_cast<T>(v);
+            } else {
+                __int128 mag = 0;
+                const char *q = num.c_str();
+                if (*q == '-') {
+                    ++q;
+                }
+                while (*q >= '0' && *q <= '9') {
+                    mag = mag * 10 + static_cast<__int128>(*q - '0');
+                    ++q;
+                }
+                if (*q == 'e' || *q == 'E') {
+                    ++q;
+                    bool expNeg = false;
+                    if (*q == '+' || *q == '-') {
+                        expNeg = (*q == '-');
+                        ++q;
+                    }
+                    int64_t exp = 0;
+                    while (*q >= '0' && *q <= '9') {
+                        exp = exp * 10 + (*q - '0');
+                        ++q;
+                    }
+                    if (expNeg) {
+                        while (exp-- > 0 && mag != 0) {
+                            mag /= 10;
+                        }
+                    } else {
+                        while (exp-- > 0) {
+                            mag *= 10;
+                        }
+                    }
+                }
+                return ToInteger<T>(neg ? -mag : mag);
+            }
+        }
+
+        template <typename T, typename U>
+        requires(std::is_arithmetic_v<T> && std::is_arithmetic_v<U>)
+        inline auto Min(T a, U b) noexcept {
+            using C = std::common_type_t<T, U>;
+            return std::min(static_cast<C>(a), static_cast<C>(b));
+        }
+
+        template <typename T, typename U>
+        requires(std::is_arithmetic_v<T> && std::is_arithmetic_v<U>)
+        inline auto Max(T a, U b) noexcept {
+            using C = std::common_type_t<T, U>;
+            return std::max(static_cast<C>(a), static_cast<C>(b));
+        }
+
+        template <typename V, typename L, typename H>
+        requires(std::is_arithmetic_v<V> && std::is_arithmetic_v<L> && std::is_arithmetic_v<H>)
+        inline auto Clamp(V value, L low, H high) noexcept {
+            using C = std::common_type_t<V, L, H>;
+            C v = static_cast<C>(value);
+            C lo = static_cast<C>(low);
+            C hi = static_cast<C>(high);
+            if (lo > hi) {
+                std::swap(lo, hi);
+            }
+            if (v < lo) {
+                return lo;
+            }
+            if (v > hi) {
+                return hi;
+            }
+            return v;
         }
 
     } // namespace Math

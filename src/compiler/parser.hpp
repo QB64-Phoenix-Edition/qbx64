@@ -171,6 +171,7 @@ namespace QBC {
         ExprPtr ParseMemGetArgs(const VariableExpr &var);
         ExprPtr ParseMkArgs(const VariableExpr &var);
         ExprPtr ParseCvArgs(const VariableExpr &var);
+        ExprPtr ParseValArgs(const VariableExpr &var);
 
         // ── Type spec parsers ─────────────────────────────────────────────────────
         TypeRef ParseTypeRef();
@@ -3822,6 +3823,10 @@ namespace QBC {
                         base = ParseCvArgs(*var);
                         continue;
                     }
+                    if (var->builtinId == BuiltinId::Val) {
+                        base = ParseValArgs(*var);
+                        continue;
+                    }
                 }
                 std::vector<ExprPtr> args;
                 if (!Check(TokenKind::RParen)) {
@@ -4100,6 +4105,30 @@ namespace QBC {
             call->args.push_back(ParseExpr());
         }
         Expect(TokenKind::RParen, "expected ')' after _CV arguments");
+        return call;
+    }
+
+    inline ExprPtr Parser::ParseValArgs(const VariableExpr &var) {
+        auto call = std::make_unique<CallExpr>();
+        call->location = var.location;
+        call->name = var.name;
+        call->tokenKind = var.tokenKind;
+        call->builtinId = var.builtinId;
+        // VAL(stringValue$[, numericalType])
+        if (!Check(TokenKind::RParen)) {
+            call->args.push_back(ParseExpr());
+        }
+        if (Match(TokenKind::Comma)) {
+            if (IsTypeStart(Peek())) {
+                auto typeLit = std::make_unique<TypeLiteralExpr>();
+                typeLit->location = Peek().location;
+                typeLit->typeValue = ParseTypeRef();
+                call->args.push_back(std::move(typeLit));
+            } else {
+                sink.Error("expected a numeric type as second argument to VAL", Peek().location);
+            }
+        }
+        Expect(TokenKind::RParen, "expected ')' after VAL arguments");
         return call;
     }
 

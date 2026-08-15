@@ -9,32 +9,47 @@
 namespace QBX {
 
     namespace {
-        std::string FormatBasicFloat(double value, bool leadingSpace, int32_t digits = -1) {
-            std::ostringstream ss;
-            ss << std::uppercase;
-            if (digits >= 0) {
-                ss << std::fixed << std::setprecision(digits);
-            } else {
-                ss << std::setprecision(15);
-            }
-            ss << value;
-
-            std::string text = ss.str();
-            if (digits < 0) {
-                if (text.find('.') != std::string::npos && text.find('E') == std::string::npos) {
-                    while (!text.empty() && text.back() == '0')
-                        text.pop_back();
-                    if (!text.empty() && text.back() == '.')
-                        text.pop_back();
+        std::string StripFloatTrailingZeros(std::string text) {
+            if (text.find('.') != std::string::npos && text.find('E') == std::string::npos && text.find('e') == std::string::npos) {
+                while (!text.empty() && text.back() == '0') {
+                    text.pop_back();
+                }
+                if (!text.empty() && text.back() == '.') {
+                    text.pop_back();
                 }
             }
-
-            if (text == "-0")
+            if (text == "-0") {
                 text = "0";
+            }
             if (QBX::String::BeginsWith(text, "0.")) {
                 text.erase(0, 1);
             } else if (QBX::String::BeginsWith(text, "-0.")) {
                 text.erase(1, 1);
+            }
+            return text;
+        }
+
+        std::string FormatBasicFloat(double value, bool leadingSpace, int32_t digits = -1) {
+            std::string text;
+            if (digits >= 0) {
+                std::ostringstream ss;
+                ss << std::uppercase << std::fixed << std::setprecision(digits) << value;
+                text = ss.str();
+            } else {
+                // Default PRINT formatting: if the double holds exactly a 32-bit float value,
+                // format it with SINGLE precision (7 significant digits) to avoid exposing the
+                // binary floating-point approximation. Otherwise use full double precision.
+                const float asFloat = static_cast<float>(value);
+                if (static_cast<double>(asFloat) == value) {
+                    std::ostringstream ss;
+                    ss << std::uppercase << std::setprecision(7) << value;
+                    text = ss.str();
+                } else {
+                    std::ostringstream ss;
+                    ss << std::uppercase << std::setprecision(15) << value;
+                    text = ss.str();
+                }
+                text = StripFloatTrailingZeros(std::move(text));
             }
 
             if (leadingSpace && value >= 0) {

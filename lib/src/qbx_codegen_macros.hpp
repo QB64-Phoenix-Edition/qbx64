@@ -17,9 +17,13 @@
     int32_t __qbc_resume_stmt = 0;                                                                                                                             \
     int32_t __qbc_resume_retry_stmt = 0;                                                                                                                       \
     int32_t __qbc_resume_next_stmt = 0;                                                                                                                        \
+    std::vector<void*> __qbc_gosub_stack;                                                                                                                      \
+    void* __qbc_gosub_return = nullptr;                                                                                                                        \
     (void)__qbc_resume_stmt;                                                                                                                                   \
     (void)__qbc_resume_retry_stmt;                                                                                                                             \
-    (void)__qbc_resume_next_stmt
+    (void)__qbc_resume_next_stmt;                                                                                                                              \
+    (void)__qbc_gosub_stack;                                                                                                                                   \
+    (void)__qbc_gosub_return
 
 // One-shot main() runtime initialisation.
 #define QBC_MAIN_INIT(mode, hidden)                                                                                                                            \

@@ -97,6 +97,7 @@ namespace QBC {
         std::vector<const SubDefStmt *> subStack;
         std::vector<const FunctionDefStmt *> functionStack;
         int32_t stmtIdCounter = 0;
+        int32_t currentStmtId = 0;
         std::unordered_map<std::string, int32_t> errorHandlerIds;
         int32_t nextErrorHandlerId = 1;
         std::unordered_map<int32_t, std::vector<const Stmt *>> errorHandlerBlocks;
@@ -1512,6 +1513,7 @@ namespace QBC {
         if (!inErrorHandlerThunk && !isCompileTimeOnly && !isAssertNoop && !dynamic_cast<const BlockStmt *>(&stmt) &&
             !dynamic_cast<const SubDefStmt *>(&stmt) && !dynamic_cast<const FunctionDefStmt *>(&stmt) && !dynamic_cast<const LabelStmt *>(&stmt)) {
             stmtId = ++stmtIdCounter;
+            currentStmtId = stmtId;
             EmitLine("QBC_STMT_LABEL(" + std::to_string(stmtId) + ");");
         }
 
@@ -1663,6 +1665,10 @@ namespace QBC {
                 GenLabel(*label);
             } else if (auto *gt = dynamic_cast<const GotoStmt *>(&stmt)) {
                 GenGoto(*gt);
+            } else if (auto *gs = dynamic_cast<const GosubStmt *>(&stmt)) {
+                GenGosub(*gs);
+            } else if (auto *ret = dynamic_cast<const ReturnStmt *>(&stmt)) {
+                GenReturn(*ret);
             } else if (auto *ogt = dynamic_cast<const OnGotoStmt *>(&stmt)) {
                 GenOnGoto(*ogt);
             } else if (auto *timer = dynamic_cast<const TimerStmt *>(&stmt)) {
@@ -1697,7 +1703,7 @@ namespace QBC {
         }
 
         if (!inErrorHandlerThunk && stmtId != 0 && checkingEnabled && !dynamic_cast<const OnErrorStmt *>(&stmt) && !dynamic_cast<const ResumeStmt *>(&stmt) &&
-            !dynamic_cast<const ForStmt *>(&stmt) && !dynamic_cast<const ContinueStmt *>(&stmt)) {
+            !dynamic_cast<const ForStmt *>(&stmt) && !dynamic_cast<const ContinueStmt *>(&stmt) && !dynamic_cast<const ReturnStmt *>(&stmt)) {
             std::string includedFile = stmt.location.file.empty() ? sourcePath : stmt.location.file;
             int32_t sourceLine = stmt.location.line > 0 ? stmt.location.line : 0;
             EmitLine("QBC_ERROR_CHECK(" + std::to_string(stmtId) + ", " + std::to_string(sourceLine) + ", \"" + EscapeCppStringLiteral(includedFile) +
@@ -3518,8 +3524,52 @@ namespace QBC {
             EmitLine("QBX::Gui::Beep();");
             return;
         case BuiltinId::Delay: {
+            const std::string id = std::to_string(currentStmtId);
             std::string seconds = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "0.0";
-            EmitLine("QBX::Clock::Delay(static_cast<double>(" + seconds + "));");
+            EmitLine("{");
+            {
+                IndentGuard guard(*this);
+                EmitLine("double __qbc_delay_deadline_" + id + ";");
+                EmitLine("__qbc_delay_deadline_" + id + " = QBX::Clock::Timer() + static_cast<double>(" + seconds + ");");
+                EmitLine("while (QBX::Clock::Timer() < __qbc_delay_deadline_" + id + ") {");
+                {
+                    IndentGuard loopGuard(*this);
+                    EmitLine("double __qbc_delay_remaining_" + id + ";");
+                    EmitLine("__qbc_delay_remaining_" + id + " = __qbc_delay_deadline_" + id + " - QBX::Clock::Timer();");
+                    EmitLine("void* __qbc_timer_handler_" + id + ";");
+                    EmitLine("__qbc_timer_handler_" + id + " = QBX::Timer::WaitForTimer(__qbc_delay_remaining_" + id + ");");
+                    EmitLine("if (__qbc_timer_handler_" + id + ") {");
+                    {
+                        IndentGuard ifGuard(*this);
+                        EmitLine("__qbc_gosub_stack.push_back(static_cast<void*>(&&__qbc_delay_resume_" + id + "));");
+                        EmitLine("goto *__qbc_timer_handler_" + id + ";");
+                    }
+                    EmitLine("}");
+                    EmitLine("__qbc_delay_resume_" + id + ": ;");
+                }
+                EmitLine("}");
+            }
+            EmitLine("}");
+            return;
+        }
+        case BuiltinId::Sleep: {
+            const std::string id = std::to_string(currentStmtId);
+            std::string seconds = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "0.0";
+            EmitLine("{");
+            {
+                IndentGuard guard(*this);
+                EmitLine("void* __qbc_timer_handler_" + id + ";");
+                EmitLine("__qbc_timer_handler_" + id + " = QBX::Timer::WaitForTimer(static_cast<double>(" + seconds + "));");
+                EmitLine("if (__qbc_timer_handler_" + id + ") {");
+                {
+                    IndentGuard ifGuard(*this);
+                    EmitLine("__qbc_gosub_stack.push_back(static_cast<void*>(&&__qbc_sleep_resume_" + id + "));");
+                    EmitLine("goto *__qbc_timer_handler_" + id + ";");
+                }
+                EmitLine("}");
+                EmitLine("__qbc_sleep_resume_" + id + ": ;");
+            }
+            EmitLine("}");
             return;
         }
         case BuiltinId::NotifyPopup: {
@@ -4224,9 +4274,22 @@ namespace QBC {
 
     inline void CodeGenerator::GenOnGoto(const OnGotoStmt &ogt) {
         if (ogt.isGosub) {
-            // ON ... GOSUB runtime support is not yet implemented; emit a no-op so
+            // ON TIMER(n) GOSUB label sets up an interval-based event handler.
+            if (ogt.selector && ogt.selector->NodeKind() == "Call") {
+                const auto *call = dynamic_cast<const CallExpr *>(ogt.selector.get());
+                if (call && call->builtinId == BuiltinId::Timer && !call->args.empty() && !ogt.targets.empty()) {
+                    std::string interval = GenExpr(*call->args[0]);
+                    EmitLine("QBX::Timer::SetHandlerAddress(static_cast<void*>(&&" + MangleLabel(ogt.targets[0]) + "));");
+                    EmitLine("QBX::Timer::SetInterval(static_cast<double>(" + interval + "));");
+                    return;
+                }
+            }
+
+            // Other ON ... GOSUB forms are not yet implemented; emit a no-op so
             // legacy programs still compile.
-            (void)GenExpr(*ogt.selector);
+            if (ogt.selector) {
+                (void)GenExpr(*ogt.selector);
+            }
             return;
         }
 
@@ -4251,14 +4314,51 @@ namespace QBC {
         EmitLine("}");
     }
 
-    inline void CodeGenerator::GenTimer(const TimerStmt &) {
-        // TIMER ON/OFF/STOP event scheduling is not yet implemented.
-        (void)0;
+    inline void CodeGenerator::GenTimer(const TimerStmt &timer) {
+        switch (timer.mode) {
+        case TimerStmt::Mode::On: {
+            const std::string id = std::to_string(currentStmtId);
+            EmitLine("QBX::Timer::On();");
+            EmitLine("void* __qbc_timer_handler_" + id + ";");
+            EmitLine("__qbc_timer_handler_" + id + " = QBX::Timer::TryFire();");
+            EmitLine("if (__qbc_timer_handler_" + id + ") {");
+            {
+                IndentGuard guard(*this);
+                EmitLine("__qbc_gosub_stack.push_back(static_cast<void*>(&&__qbc_timer_resume_" + id + "));");
+                EmitLine("goto *__qbc_timer_handler_" + id + ";");
+            }
+            EmitLine("}");
+            EmitLine("__qbc_timer_resume_" + id + ": ;");
+            break;
+        }
+        case TimerStmt::Mode::Off:
+            EmitLine("QBX::Timer::Off();");
+            break;
+        case TimerStmt::Mode::Stop:
+            EmitLine("QBX::Timer::Stop();");
+            break;
+        }
     }
 
-    inline void CodeGenerator::GenGosub(const GosubStmt &) {}
+    inline void CodeGenerator::GenGosub(const GosubStmt &gs) {
+        const std::string id = std::to_string(currentStmtId);
+        EmitLine("__qbc_gosub_stack.push_back(static_cast<void*>(&&__qbc_gosub_ret_" + id + "));");
+        EmitLine("goto " + MangleLabel(gs.label) + ";");
+        EmitLine("__qbc_gosub_ret_" + id + ": ;");
+    }
 
-    inline void CodeGenerator::GenReturn(const ReturnStmt &) {}
+    inline void CodeGenerator::GenReturn(const ReturnStmt &) {
+        EmitLine("if (__qbc_gosub_stack.empty()) {");
+        {
+            IndentGuard guard(*this);
+            EmitLine("QBX::Error::Raise(QBX::Error::Code::ReturnWithoutGoSub);");
+            EmitLine("QBX::Error::AbortUnhandled();");
+        }
+        EmitLine("}");
+        EmitLine("__qbc_gosub_return = __qbc_gosub_stack.back();");
+        EmitLine("__qbc_gosub_stack.pop_back();");
+        EmitLine("goto *__qbc_gosub_return;");
+    }
 
     inline void CodeGenerator::GenExit(const ExitStmt &ex) {
         switch (ex.target) {
@@ -6372,7 +6472,20 @@ namespace QBC {
             return "QBX::DString::InStr(" + GenExpr(*call.args[0]) + ", " + GenExpr(*call.args[1]) + ")";
         }
         if (call.builtinId == BuiltinId::Val && !call.args.empty()) {
-            return "QBX::DString::Val(" + GenExpr(*call.args[0]) + ")";
+            std::string sExpr = GenExpr(*call.args[0]) + ".Data()";
+            if (call.args.size() >= 2 && call.args[1] && call.args[1]->type && call.args[1]->type->IsNumeric()) {
+                return "QBX::Math::Val<" + call.args[1]->type->CppTypeName() + ">(" + sExpr + ")";
+            }
+            return "QBX::Math::Val<double>(" + sExpr + ")";
+        }
+        if (call.builtinId == BuiltinId::Min && call.args.size() == 2) {
+            return "QBX::Math::Min(" + GenExpr(*call.args[0]) + ", " + GenExpr(*call.args[1]) + ")";
+        }
+        if (call.builtinId == BuiltinId::Max && call.args.size() == 2) {
+            return "QBX::Math::Max(" + GenExpr(*call.args[0]) + ", " + GenExpr(*call.args[1]) + ")";
+        }
+        if (call.builtinId == BuiltinId::Clamp && call.args.size() == 3) {
+            return "QBX::Math::Clamp(" + GenExpr(*call.args[0]) + ", " + GenExpr(*call.args[1]) + ", " + GenExpr(*call.args[2]) + ")";
         }
         if (call.builtinId == BuiltinId::Eof && !call.args.empty()) {
             return "static_cast<int32_t>(QBX::IO::Eof(static_cast<int64_t>(" + GenExpr(*call.args[0]) + ")))";

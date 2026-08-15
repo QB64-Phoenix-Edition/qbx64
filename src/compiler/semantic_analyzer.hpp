@@ -188,6 +188,8 @@ namespace QBC {
         void AnalyzeErase(EraseStmt &eraseStmt);
         void AnalyzeLabel(LabelStmt &label);
         void AnalyzeGoto(GotoStmt &gt);
+        void AnalyzeGosub(GosubStmt &gs);
+        void AnalyzeReturn(ReturnStmt &ret);
         void AnalyzeOnGoto(OnGotoStmt &onGoto);
         void AnalyzeOnError(OnErrorStmt &onError);
         void AnalyzeAssert(AssertStmt &assertStmt);
@@ -259,6 +261,10 @@ namespace QBC {
         // Returns the result type for a math builtin call, or nullptr if `name` is not
         // a math function. The arguments must already have been analyzed.
         [[nodiscard]] std::shared_ptr<TypeRef> ResolveMathReturnType(BuiltinId builtinId, const std::vector<ExprPtr> &args) const;
+
+        // Compute the common arithmetic type of a list of expressions, following the
+        // usual arithmetic conversion/promotion rules used by _MIN, _MAX, and _CLAMP.
+        [[nodiscard]] std::shared_ptr<TypeRef> CommonMathType(const std::vector<ExprPtr> &args) const;
 
         // Returns true if `name` starts with a single leading underscore (but not two or more).
         [[nodiscard]] static bool IsSingleLeadingUnderscore(std::string_view name);
@@ -846,6 +852,10 @@ namespace QBC {
             AnalyzeShared(*sharedStmt);
         } else if (auto *swapStmt = dynamic_cast<SwapStmt *>(&stmt)) {
             AnalyzeSwap(*swapStmt);
+        } else if (auto *gosubStmt = dynamic_cast<GosubStmt *>(&stmt)) {
+            AnalyzeGosub(*gosubStmt);
+        } else if (auto *returnStmt = dynamic_cast<ReturnStmt *>(&stmt)) {
+            AnalyzeReturn(*returnStmt);
         }
     }
 
@@ -1023,9 +1033,76 @@ namespace QBC {
             return BuiltinType::Double();
         }
 
+        case BuiltinId::Val: {
+            if (args.size() >= 2 && args[1]) {
+                if (auto *typeLit = dynamic_cast<TypeLiteralExpr *>(args[1].get())) {
+                    return typeLit->type ? typeLit->type : types.Intern(typeLit->typeValue);
+                }
+            }
+            return BuiltinType::Double();
+        }
+
+        case BuiltinId::Min:
+        case BuiltinId::Max:
+        case BuiltinId::Clamp: {
+            return CommonMathType(args);
+        }
+
         default:
             return nullptr;
         }
+    }
+
+    inline std::shared_ptr<TypeRef> SemanticAnalyzer::CommonMathType(const std::vector<ExprPtr> &args) const {
+        std::shared_ptr<TypeRef> result = BuiltinType::Single();
+        bool hasResult = false;
+        for (const ExprPtr &arg : args) {
+            if (!arg || !arg->type || !arg->type->IsNumeric()) {
+                continue;
+            }
+
+            std::shared_ptr<TypeRef> candidate = arg->type;
+            // Small integer types are promoted to LONG for mixed-type arithmetic.
+            if (candidate->IsInteger()) {
+                switch (candidate->kind) {
+                case TypeRef::Kind::Byte:
+                case TypeRef::Kind::UnsignedByte:
+                case TypeRef::Kind::Integer:
+                case TypeRef::Kind::UnsignedInteger:
+                case TypeRef::Kind::Long:
+                    candidate = BuiltinType::Long();
+                    break;
+                case TypeRef::Kind::UnsignedLong:
+                    candidate = BuiltinType::UnsignedLong();
+                    break;
+                case TypeRef::Kind::Integer64:
+                case TypeRef::Kind::Offset:
+                    candidate = BuiltinType::Integer64();
+                    break;
+                case TypeRef::Kind::UnsignedInteger64:
+                case TypeRef::Kind::UnsignedOffset:
+                    candidate = BuiltinType::UnsignedInt64();
+                    break;
+                default:
+                    break;
+                }
+            }
+
+            if (!hasResult) {
+                result = candidate;
+                hasResult = true;
+                continue;
+            }
+
+            const int rankA = types.NumericRank(*result);
+            const int rankB = types.NumericRank(*candidate);
+            if (rankB > rankA) {
+                result = candidate;
+            } else if (rankB == rankA && !result->IsUnsigned() && candidate->IsUnsigned()) {
+                result = candidate;
+            }
+        }
+        return result;
     }
 
     inline bool SemanticAnalyzer::IsSingleLeadingUnderscore(std::string_view name) {
@@ -2404,6 +2481,16 @@ namespace QBC {
 
     inline void SemanticAnalyzer::AnalyzeGoto(GotoStmt &gt) {
         RegisterJumpTarget(gt.label, gt.location);
+    }
+
+    inline void SemanticAnalyzer::AnalyzeGosub(GosubStmt &gs) {
+        RegisterJumpTarget(gs.label, gs.location);
+    }
+
+    inline void SemanticAnalyzer::AnalyzeReturn(ReturnStmt &ret) {
+        if (ret.label.has_value()) {
+            RegisterJumpTarget(ret.label.value(), ret.location);
+        }
     }
 
     inline void SemanticAnalyzer::AnalyzeOnGoto(OnGotoStmt &onGoto) {
@@ -4513,10 +4600,16 @@ namespace QBC {
                     out.isUnsigned = (lit->numericSuffix == "~~&");
                     out.intValue = static_cast<int64_t>(static_cast<uint32_t>(out.intValue));
                     out.uintValue = static_cast<uint32_t>(out.intValue);
+                } else if (lit->numericSuffix == "&&") {
+                    // _INTEGER64 (signed): keep the full int64 bit pattern as-is
+                    out.isUnsigned = false;
+                    out.intValue = lit->value;
+                    out.uintValue = static_cast<uint64_t>(out.intValue);
                 } else if (lit->numericSuffix == "~&&" || lit->numericSuffix == "~~~&&") {
                     // Unsigned 64-bit
-                    out.isUnsigned = (lit->numericSuffix == "~~~&&");
+                    out.isUnsigned = true;
                     out.uintValue = static_cast<uint64_t>(out.intValue);
+                    out.intValue = static_cast<int64_t>(out.uintValue);
                 } else if (lit->numericSuffix == "%&") {
                     // _OFFSET (signed)
                     intptr_t sv = static_cast<intptr_t>(out.intValue);

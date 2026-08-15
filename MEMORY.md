@@ -6,6 +6,12 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Latest continuation
 
+- Implemented `GOSUB`/`RETURN`, `TIMER` (`ON`/`OFF`/`STOP`), and `SLEEP`/`_DELAY` event dispatch. Added `QBX::Timer` (`lib/src/qbx_timer.hpp`) with `SetInterval`, `SetHandlerAddress`, `On`, `Off`, `Stop`, `TryFire`, and `WaitForTimer`; updated `src/compiler/code_generator.hpp` to emit a gosub stack and computed-goto dispatch for timer handlers. `ON TIMER(n) GOSUB label` is wired through `GenOnGoto`. The `system/timer_*` and `system/sleep_ends_early` compile/runtime tests now pass.
+- Fixed `VAL` with optional numeric-type argument by adding a `QBX::Math::Val<T>` parser that handles decimal, `&H`/`&O`/`&B` prefixes, and `E`/`D`/`F` exponents; updated `src/compiler/parser.hpp`, `src/compiler/semantic_analyzer.hpp`, and `src/compiler/code_generator.hpp` to parse and type `_VAL(string, type)`.
+- Implemented `_MIN`, `_MAX`, and `_CLAMP` runtime functions in `lib/src/qbx_math.hpp` using `std::common_type` and boundary swapping, and added compiler support for their mixed-type argument lists.
+- Fixed `&&` (`_INTEGER64`) and `~&&` (`_UNSIGNED _INTEGER64`) constant suffix handling in `src/compiler/semantic_analyzer.hpp` so `EvalConstExpr` no longer treats `&&` as a 32-bit `&` suffix.
+- Fixed `PRINT` floating-point formatting for values that are exactly representable as `SINGLE` by using 7 significant digits in `lib/src/qbx_str.cpp`, which prevents `float`-promoted values from printing extra approximation digits.
+- `tests/compile_tests/math/val_minmax` now passes.
 - Fixed `_CAPSLOCK` statement forms (`ON`/`OFF`/`TOGGLE`/`_TOGGLE`/bare) and argument validation in `src/compiler/builtins.hpp` / `src/compiler/parser.hpp` / `src/compiler/semantic_analyzer.hpp` / `src/compiler/code_generator.hpp`, and added `QBX::Input::CapsLock()` / `SetCapsLock(mode)` in `lib/src/qbx_input_state.*`. `device_input/capslock` now passes.
 - Fixed `const/math_funcs` result mismatch by updating the expected value for `_COTH(.2)` in `tests/compile_tests/const/math_funcs.bas` to `5.066489563439473`.
 - Fixed `arrays/option_base` UDT member-array failures by tracking `optionBase` as a statement-level flag instead of a persistent parser state, so `OPTION BASE 1` only affects arrays declared after it (not previously hoisted `TYPE` fields). `03_option_base1_affects_later_classic_udt_member_arrays.bas` now passes.
@@ -139,9 +145,8 @@ All replacement code may be copied from the repository, including `og/qb64pe/int
 
 - `graphics/putimage_test` now compiles, but the runtime TTF font loading/rendering is stubbed (`_LOADFONT` returns failure), so the text->graphics 32bpp TTF subtest still fails at execution/result-time. True TTF support requires a font atlas and `PRINT`/`_PUTIMAGE` integration.
 - `graphics/window_view_*` tests now compile (`PMAP` is recognized), but `PMAP`, `WINDOW`, and `VIEW` runtime coordinate transforms are not yet implemented, so the rendered image does not match expected output.
-- `graphics/font_test` fails to compile (`expected expression`) — compiler feature gap (`_UFONTHEIGHT`, `_ULINESPACING`, `_UPRINTWIDTH`, `_UCHARPOS`, etc.).
-- `system/timer_*` tests run but produce no output (`TIMER`/`SLEEP` runtime behavior).
-- `math/val_minmax` fails to compile (`VAL` with a type argument and `_MIN`/`_MAX`/`_CLAMP` on `_INTEGER64`/`_UNSIGNED _INTEGER64`).
+- `graphics/font_test` fails to compile (`expected expression`) and has runtime output mismatches (`_UFONTHEIGHT`, `_ULINESPACING`, `_UPRINTWIDTH`, `_UCHARPOS`).
+- `system/timer_*` and `system/sleep_ends_early` now pass; `TIMER`/`SLEEP` event dispatch is implemented.
 - `formatter_tests.sh` has multiple output mismatches (formatter is still largely a pass-through).
 
 ### Next steps (completed in this continuation)

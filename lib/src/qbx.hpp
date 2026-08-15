@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "qbx_string.hpp"
+#include "qbx_timer.hpp"
 
 namespace QBX {
 
