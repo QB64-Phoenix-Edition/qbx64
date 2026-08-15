@@ -802,6 +802,12 @@ namespace QBC {
         }
     };
 
+    struct ContinueStmt final : Stmt {
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "Continue";
+        }
+    };
+
     // ── DECLARE ───────────────────────────────────────────────────────────────────
 
     struct DeclareStmt final : Stmt {

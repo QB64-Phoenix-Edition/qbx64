@@ -806,6 +806,7 @@ namespace QBC {
         ConsoleFont,
         ConsoleInput,
         ConsoleTitle,
+        Continue,
         Cinp,
         ControlChr,
         CopyImage,

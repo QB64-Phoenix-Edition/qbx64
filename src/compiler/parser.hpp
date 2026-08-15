@@ -2982,6 +2982,11 @@ namespace QBC {
             stmt->args.push_back(ParseExpr());
             return stmt;
         }
+        case BuiltinId::Continue: {
+            auto stmt = std::make_unique<ContinueStmt>();
+            stmt->location = id.location;
+            return stmt;
+        }
         case BuiltinId::AllowFullscreen:
         case BuiltinId::ControlChr: {
             auto stmt = std::make_unique<CallStmt>();

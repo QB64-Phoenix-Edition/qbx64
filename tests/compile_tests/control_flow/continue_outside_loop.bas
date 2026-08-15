@@ -1,0 +1,2 @@
+_CONTINUE
+PRINT "ok"

@@ -113,6 +113,8 @@ namespace QBC {
         int32_t forLoopGenIndex = 0;
         // True if the translation unit defines SUB _GL.
         bool hasGlSub = false;
+        // Tracks nesting of generated loops for _CONTINUE validation.
+        int32_t loopDepth = 0;
 
         // ── Output helpers ────────────────────────────────────────────────────────
         std::ostream *out = nullptr;
@@ -158,7 +160,6 @@ namespace QBC {
         void GenConst(const ConstStmt &cst);
         void GenIf(const IfStmt &ifStmt);
         void GenSelect(const SelectStmt &sel);
-        void GenFor(const ForStmt &forStmt);
         void GenDoLoop(const DoLoopStmt &doLoop);
         void GenWhile(const WhileStmt &whl);
         void GenSubDef(const SubDefStmt &sub);
@@ -180,6 +181,7 @@ namespace QBC {
         void GenGosub(const GosubStmt &gs);
         void GenReturn(const ReturnStmt &ret);
         void GenExit(const ExitStmt &ex);
+        void GenContinue(const ContinueStmt &cont);
         void GenEnd(const EndStmt &end);
         void GenSwap(const SwapStmt &sw);
         void GenErase(const EraseStmt &er);
@@ -1583,6 +1585,7 @@ namespace QBC {
                      " >= " + limitVar + ")); " + loopVar + " = static_cast<decltype(" + loopVar + ")>(" + loopVar + " + " + stepVar + ")) {");
             {
                 IndentGuard loopGuard(*this);
+                ++loopDepth;
                 if (forStmt->body) {
                     if (auto *block = dynamic_cast<const BlockStmt *>(forStmt->body.get())) {
                         GenBlock(*block);
@@ -1590,6 +1593,7 @@ namespace QBC {
                         GenStmt(*forStmt->body);
                     }
                 }
+                --loopDepth;
             }
             EmitLine("}"); // for body close
             EmitLine("}"); // scope close
@@ -1674,6 +1678,8 @@ namespace QBC {
                 GenFunctionDef(*func);
             } else if (dynamic_cast<const SystemStmt *>(&stmt) || dynamic_cast<const EndStmt *>(&stmt)) {
                 EmitLine("QBX::System::End();");
+            } else if (auto *cont = dynamic_cast<const ContinueStmt *>(&stmt)) {
+                GenContinue(*cont);
             } else if (auto *ex = dynamic_cast<const ExitStmt *>(&stmt)) {
                 GenExit(*ex);
             } else if (auto *read = dynamic_cast<const ReadStmt *>(&stmt)) {
@@ -1688,7 +1694,7 @@ namespace QBC {
         }
 
         if (!inErrorHandlerThunk && stmtId != 0 && checkingEnabled && !dynamic_cast<const OnErrorStmt *>(&stmt) && !dynamic_cast<const ResumeStmt *>(&stmt) &&
-            !dynamic_cast<const ForStmt *>(&stmt)) {
+            !dynamic_cast<const ForStmt *>(&stmt) && !dynamic_cast<const ContinueStmt *>(&stmt)) {
             std::string includedFile = stmt.location.file.empty() ? sourcePath : stmt.location.file;
             int32_t sourceLine = stmt.location.line > 0 ? stmt.location.line : 0;
             EmitLine("QBC_ERROR_CHECK(" + std::to_string(stmtId) + ", " + std::to_string(sourceLine) + ", \"" + EscapeCppStringLiteral(includedFile) +
@@ -2075,97 +2081,65 @@ namespace QBC {
         EmitLine("}");
     }
 
-    inline void CodeGenerator::GenFor(const ForStmt &forStmt) {
-        // Find the collected local variable to get the correct mangled name
-        TypeRef loopVarType = forStmt.varType ? *forStmt.varType : TypeRefValueFromSuffix(forStmt.var);
-        std::string expectedLoopVar = MangleVar(forStmt.var, loopVarType);
-        auto varIt =
-            std::find_if(functionLocalVariables.begin(), functionLocalVariables.end(), [&](const LocalVarInfo &info) { return info.name == expectedLoopVar; });
-
-        VariableExpr loopVarExpr;
-        loopVarExpr.location = forStmt.location;
-        loopVarExpr.name = forStmt.var;
-
-        std::string loopVar;
-        if (varIt != functionLocalVariables.end()) {
-            loopVar = varIt->name;
-        } else {
-            Symbol *loopVarSymbol = symbols.Lookup(forStmt.var, SymbolKind::Variable);
-            if (!loopVarSymbol && symbols.RootScope()) {
-                loopVarSymbol = symbols.RootScope()->LookupLocal(forStmt.var, SymbolKind::Variable);
-            }
-            if (loopVarSymbol && loopVarSymbol->type) {
-                loopVarExpr.type = loopVarSymbol->type;
-            } else {
-                loopVarExpr.type = TypeRefFromSuffix(forStmt.var);
-                if (!loopVarExpr.type) {
-                    loopVarExpr.type = BuiltinType::Single();
-                }
-            }
-            if (loopVarSymbol) {
-                loopVar = MangleVar(loopVarSymbol->name, loopVarSymbol->type ? *loopVarSymbol->type : *BuiltinType::Single());
-            } else {
-                loopVar = GenVariable(loopVarExpr);
-            }
-        }
-
-        const std::string startExpr = forStmt.start ? GenExpr(*forStmt.start) : std::string("0");
-        const std::string limitExpr = forStmt.limit ? GenExpr(*forStmt.limit) : std::string("0");
-        const std::string stepExpr = (forStmt.step.has_value() && forStmt.step.value()) ? GenExpr(*forStmt.step.value()) : std::string("1");
-
-        const std::string suffix = std::to_string(++tempCounter);
-        const std::string stepVar = "__for_step_" + suffix;
-        const std::string limitVar = "__for_limit_" + suffix;
-
-        EmitLine("const auto " + stepVar + " = " + stepExpr + ";");
-        EmitLine("const auto " + limitVar + " = " + limitExpr + ";");
-
-        EmitLine("for (" + loopVar + " = " + startExpr + "; ((" + stepVar + " >= 0) ? (" + loopVar + " <= " + limitVar + ") : (" + loopVar + " >= " + limitVar +
-                 ")); " + loopVar + " = static_cast<decltype(" + loopVar + ")>(" + loopVar + " + " + stepVar + ")) {");
-        {
-            IndentGuard loopGuard(*this);
-            if (forStmt.body) {
-                if (auto *block = dynamic_cast<const BlockStmt *>(forStmt.body.get())) {
-                    GenBlock(*block);
-                } else {
-                    GenStmt(*forStmt.body);
-                }
-            }
-        }
-        EmitLine("}");
-    }
-
     inline void CodeGenerator::GenDoLoop(const DoLoopStmt &doLoop) {
-        EmitLine("while (true) {");
-        {
-            IndentGuard guard(*this);
-            if (doLoop.preCondition.has_value() && doLoop.preCondition.value()) {
-                const std::string cond = GenExpr(*doLoop.preCondition.value());
-                if (doLoop.preIsWhile) {
-                    EmitLine("if (!(" + cond + ")) break;");
-                } else {
-                    EmitLine("if (" + cond + ") break;");
+        if (doLoop.postCondition.has_value() && doLoop.postCondition.value()) {
+            const std::string cond = GenExpr(*doLoop.postCondition.value());
+            const std::string postExpr = doLoop.postIsWhile ? cond : "!(" + cond + ")";
+            EmitLine("do {");
+            {
+                IndentGuard guard(*this);
+                if (doLoop.preCondition.has_value() && doLoop.preCondition.value()) {
+                    const std::string preCond = GenExpr(*doLoop.preCondition.value());
+                    if (doLoop.preIsWhile) {
+                        EmitLine("if (!(" + preCond + ")) break;");
+                    } else {
+                        EmitLine("if (" + preCond + ") break;");
+                    }
                 }
-            }
-
-            if (doLoop.body) {
-                if (auto *block = dynamic_cast<const BlockStmt *>(doLoop.body.get())) {
-                    GenBlock(*block);
-                } else {
-                    GenStmt(*doLoop.body);
+                ++loopDepth;
+                if (doLoop.body) {
+                    if (auto *block = dynamic_cast<const BlockStmt *>(doLoop.body.get())) {
+                        GenBlock(*block);
+                    } else {
+                        GenStmt(*doLoop.body);
+                    }
                 }
+                --loopDepth;
             }
-
-            if (doLoop.postCondition.has_value() && doLoop.postCondition.value()) {
-                const std::string cond = GenExpr(*doLoop.postCondition.value());
-                if (doLoop.postIsWhile) {
-                    EmitLine("if (!(" + cond + ")) break;");
-                } else {
-                    EmitLine("if (" + cond + ") break;");
+            EmitLine("} while (" + postExpr + ");");
+        } else if (doLoop.preCondition.has_value() && doLoop.preCondition.value()) {
+            const std::string cond = GenExpr(*doLoop.preCondition.value());
+            const std::string preExpr = doLoop.preIsWhile ? cond : "!(" + cond + ")";
+            EmitLine("while (" + preExpr + ") {");
+            {
+                IndentGuard guard(*this);
+                ++loopDepth;
+                if (doLoop.body) {
+                    if (auto *block = dynamic_cast<const BlockStmt *>(doLoop.body.get())) {
+                        GenBlock(*block);
+                    } else {
+                        GenStmt(*doLoop.body);
+                    }
                 }
+                --loopDepth;
             }
+            EmitLine("}");
+        } else {
+            EmitLine("while (true) {");
+            {
+                IndentGuard guard(*this);
+                ++loopDepth;
+                if (doLoop.body) {
+                    if (auto *block = dynamic_cast<const BlockStmt *>(doLoop.body.get())) {
+                        GenBlock(*block);
+                    } else {
+                        GenStmt(*doLoop.body);
+                    }
+                }
+                --loopDepth;
+            }
+            EmitLine("}");
         }
-        EmitLine("}");
     }
 
     inline void CodeGenerator::GenWhile(const WhileStmt &whl) {
@@ -2173,6 +2147,7 @@ namespace QBC {
         EmitLine("while (" + cond + ") {");
         {
             IndentGuard guard(*this);
+            ++loopDepth;
             if (whl.body) {
                 if (auto *block = dynamic_cast<const BlockStmt *>(whl.body.get())) {
                     GenBlock(*block);
@@ -2180,6 +2155,7 @@ namespace QBC {
                     GenStmt(*whl.body);
                 }
             }
+            --loopDepth;
         }
         EmitLine("}");
     }
@@ -4280,6 +4256,14 @@ namespace QBC {
             EmitLine("break;");
             break;
         }
+    }
+
+    inline void CodeGenerator::GenContinue(const ContinueStmt &cont) {
+        if (loopDepth <= 0) {
+            sink.Error("_CONTINUE must appear inside a loop", cont.location);
+            return;
+        }
+        EmitLine("continue;");
     }
 
     inline void CodeGenerator::GenEnd(const EndStmt &) {

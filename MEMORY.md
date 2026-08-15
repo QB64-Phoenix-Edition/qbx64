@@ -460,6 +460,13 @@ Test policy: when a test's output depends on a numeric handle, rewrite it as e.g
   - Added `tests/compile_tests/console/consoletitle.bas` and `.output`; `tests/compile_tests.sh ./qbc console` passes.
   - Removed the `_CONSOLETITLE` entry from `TODO.txt`.
 
+- Implemented `_CONTINUE` statement:
+  - Added `ContinueStmt` AST node, `BuiltinId::Continue`, parser support, and `GenContinue` which emits C++ `continue;`.
+  - Added `loopDepth` tracking and updated `GenFor`, `GenWhile`, and `GenDoLoop` to increment/decrement it; `GenContinue` errors if used outside a loop.
+  - Rewrote `GenDoLoop` to generate `while (pre)`, `do { ... } while (post)`, or `while (true)` forms so C++ `continue` correctly re-evaluates loop conditions.
+  - Added `tests/compile_tests/control_flow/continue_for.bas`, `continue_while.bas`, `continue_do.bas`, `continue_do_while.bas`, and `continue_outside_loop.{bas,err}`; all targeted tests pass (the pre-existing `goto_gosub` failure is unrelated to this work).
+  - Removed the `_CONTINUE` entry from `TODO.txt`.
+
 ## Plan for QB64-PE literal/rounding alignment
 
 Investigation of the QB64-PE generated C++ (`og/qb64pe/internal/temp/main0.txt`)
