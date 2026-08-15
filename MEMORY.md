@@ -1005,11 +1005,16 @@ areas where QBX64 deviates from the primary target:
 - Running `./qbx64` currently fails with runtime error 5 (`Illegal function call`) at `src/qbx64.bas:81` (`__QBX64_CStrTrim`), so the IDE binary is not yet functional.
 - The IDE compilation emits many `argument to BYREF parameter ... will be passed by value` warnings; these are mostly IDE calls passing literals/expressions to `BYREF` parameters and may need `BYVAL` annotations or wrapper functions.
 
-## Current session — Dependency cleanup
+## Current session — Dependency cleanup and runtime layout
 
 - Removed the unused `tinyfiledialogs` subtree from `lib/external/` (it was no longer referenced by the Makefile or any source after the GTK3/Win32/Cocoa dialog migration).
 - `lib/external/` is now empty and deleted.
-- `make runtime` and `make compiler` still build cleanly; `image` and `basic` compile-test categories pass.
+- Moved remaining runtime implementation files into their subsystem directories:
+  - `lib/src/graphics/` — `qbx_graphics*.cpp`, drawing primitives (`PSET`, `LINE`, `CIRCLE`, `POINT`, `PAINT`, `PUTIMAGE`, etc.), image loaders/PCX/ICO (`qbx_loadimage.cpp`, `qbx_image_*.cpp`, `qbx_newimage.cpp`, `qbx_copyimage.cpp`, `qbx_freeimage.cpp`, `qbx_memimage.cpp`), `qbx_graphics_context.cpp`, `qbx_screen.cpp`, `qbx_textmode.cpp`, `qbx_printtext.cpp`, `qbx_gl.cpp`, `qbx_screeninfo.cpp`, and related helpers.
+  - `lib/src/audio/` — `qbx_audio.hpp` and `qbx_audio.cpp`.
+  - `lib/src/codec/` — `qbx_base64*.cpp`, `qbx_crc32.cpp`, `qbx_deflate.cpp`, `qbx_inflate.cpp`, `qbx_md5.cpp`, `qbx_sha1.cpp`, `qbx_sha256.cpp`.
+- Added `-Ilib/src` to `CXXFLAGS` so subsystem source files can include the top-level public headers without manual `../` paths.
+- `make runtime` and `make compiler` build cleanly; `image`, `basic`, `audio_test`, `libz`, `hash`, `gui`, `console`, and `filesystem` compile-test categories pass.
 
 ## Version policy
 

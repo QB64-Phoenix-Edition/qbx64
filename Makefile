@@ -64,7 +64,7 @@ else
 $(error Unsupported architecture: $(HOST_ARCH_RAW))
 endif
 
-CXXFLAGS := -std=gnu++20 -Wall -Wextra -MMD
+CXXFLAGS := -std=gnu++20 -Wall -Wextra -MMD -Ilib/src
 
 ifneq ($(RELEASE),0)
 CXXFLAGS += -O3 -DNDEBUG
