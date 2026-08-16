@@ -4023,9 +4023,9 @@ namespace QBC {
             return;
         }
 
-        // _MEMFREE m — no-op for stack-referenced memory; heap memory freed elsewhere.
-        if (call.builtinId == BuiltinId::MemFree) {
-            EmitLine("/* _MEMFREE */");
+        // _MEMFREE m — release memory allocated by _MEMNEW.
+        if (call.builtinId == BuiltinId::MemFree && !call.args.empty()) {
+            EmitLine("QBX::Memory::Free(" + GenExpr(*call.args[0]) + ");");
             return;
         }
 
@@ -4054,7 +4054,12 @@ namespace QBC {
                 IndentGuard guard(*this);
                 EmitLine("auto& __mg_dst = " + destExpr + ";");
                 EmitLine("const void* __mg_src = reinterpret_cast<const void*>(static_cast<uintptr_t>(static_cast<intptr_t>(" + offsetExpr + ")));");
-                if (dest->type && dest->type->IsArray() && dest->type->elementType) {
+                if (dest->type && dest->type->kind == TypeRef::Kind::FixedString) {
+                    const int64_t fixedLen = dest->type->fixedLength > 0 ? dest->type->fixedLength : 1;
+                    EmitLine("__mg_dst = std::string_view(reinterpret_cast<const char*>(__mg_src), static_cast<std::size_t>(" + std::to_string(fixedLen) + "));");
+                } else if (dest->type && dest->type->IsString()) {
+                    EmitLine("__mg_dst = QBX::DString(reinterpret_cast<const char*>(__mg_src), __mg_dst.Length());");
+                } else if (dest->type && dest->type->IsArray() && dest->type->elementType) {
                     if (dest->type->dynamicArray) {
                         const std::string elemType = dest->type->elementType->CppTypeName();
                         EmitLine("std::memcpy(__mg_dst.data(), __mg_src, __mg_dst.size() * sizeof(" + elemType + "));");
@@ -5612,6 +5617,10 @@ namespace QBC {
             std::string handleExpr = GenExpr(*call.args[0]);
             std::string flagsExpr = call.args.size() > 1 ? GenExpr(*call.args[1]) : "0";
             return "QBX::Memory::ImageBlock(static_cast<int64_t>(" + handleExpr + "), static_cast<int32_t>(" + flagsExpr + "))";
+        }
+        if (call.builtinId == BuiltinId::MemNew && !call.args.empty()) {
+            std::string sizeExpr = GenExpr(*call.args[0]);
+            return "QBX::Memory::New(static_cast<int64_t>(" + sizeExpr + "))";
         }
         if (call.builtinId == BuiltinId::Width) {
             if (call.args.empty()) {

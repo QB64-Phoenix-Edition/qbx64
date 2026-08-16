@@ -190,6 +190,7 @@ namespace QBC {
             Add(Keyword::K__OFFSET, BuiltinId::Offset, BuiltinType::UnsignedInt64());
             Add(Keyword::K__MEM, BuiltinId::Mem, BuiltinType::MakeBuiltin(TypeRef::Kind::Mem));
             Add(Keyword::K__MEMIMAGE, BuiltinId::MemImage, BuiltinType::MakeBuiltin(TypeRef::Kind::Mem));
+            Add(Keyword::K__MEMNEW, BuiltinId::MemNew, BuiltinType::MakeBuiltin(TypeRef::Kind::Mem));
             Add(Keyword::K__MEMGET, BuiltinId::MemGet, nullptr);
             Add(Keyword::K__EMBEDDED_DOLLAR, BuiltinId::Embedded, BuiltinType::String());
             Add(Keyword::K_EOF, BuiltinId::Eof, BuiltinType::Integer());
@@ -856,6 +857,7 @@ namespace QBC {
             SetArgRange(BuiltinId::MemPut, 0, -1);
             SetArgRange(BuiltinId::MemFill, 0, -1);
             SetArgRange(BuiltinId::MemFree, 0, -1);
+            SetArgRange(BuiltinId::MemNew, 1, 1);
             SetArgRange(BuiltinId::MemGet, 3, 3);
             SetArgRange(BuiltinId::Mem, 1, 1);
             SetArgRange(BuiltinId::MemImage, 0, 2);

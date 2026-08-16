@@ -2379,7 +2379,11 @@ namespace QBC {
             // matching QB64-PE. Reject only values that cannot be turned into a temp.
             if (!param.byVal && arg) {
                 if (!IsByRefArgumentValid(*arg, param, true)) {
-                    sink.Error("BYREF parameter '" + param.name + "' requires an assignable argument", arg->location);
+                    if (auto *innerCall = dynamic_cast<const CallExpr *>(arg.get()); innerCall && innerCall->builtinId == BuiltinId::Iif) {
+                        sink.Error("BYREF argument must be assignable expression", arg->location);
+                    } else {
+                        sink.Error("BYREF parameter '" + param.name + "' requires an assignable argument", arg->location);
+                    }
                 } else if (!param.isConst) {
                     WarnByRefTemporary(arg.get(), param, arg->location);
                 }
@@ -4136,7 +4140,11 @@ namespace QBC {
             // matching QB64-PE. Reject only values that cannot be turned into a temp.
             if (!param.byVal && arg) {
                 if (!IsByRefArgumentValid(*arg, param, false)) {
-                    sink.Error("BYREF parameter '" + param.name + "' requires an assignable argument", arg->location);
+                    if (auto *innerCall = dynamic_cast<const CallExpr *>(arg.get()); innerCall && innerCall->builtinId == BuiltinId::Iif) {
+                        sink.Error("BYREF argument must be assignable expression", arg->location);
+                    } else {
+                        sink.Error("BYREF parameter '" + param.name + "' requires an assignable argument", arg->location);
+                    }
                 } else if (!param.isConst) {
                     WarnByRefTemporary(arg.get(), param, arg->location);
                 }

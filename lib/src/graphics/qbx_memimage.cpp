@@ -10,6 +10,18 @@ namespace QBX {
 
         type_mem_block ImageBlock(int64_t handle, int32_t flags) {
             (void)flags;
+            if (handle == 0) {
+                const GraphicsContext &gc = GraphicsContext::Instance();
+                const int64_t writeHandle = gc.GetDest();
+                if (writeHandle != 0 && gc.IsImageHandleValid(writeHandle)) {
+                    handle = writeHandle;
+                } else {
+                    const int64_t readHandle = gc.GetSource();
+                    if (readHandle != 0 && gc.IsImageHandleValid(readHandle)) {
+                        handle = readHandle;
+                    }
+                }
+            }
             const GraphicsContext::ImageState &state = GraphicsContext::Instance().GetImageState(handle);
             if (state.mode == 0) {
                 const std::size_t pitch = static_cast<std::size_t>(state.textCols) * sizeof(TextCell);

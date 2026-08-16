@@ -913,6 +913,7 @@ namespace QBC {
         Mem,
         MemCopy,
         MemFill,
+        MemNew,
         MemFree,
         MemGet,
         MemImage,
