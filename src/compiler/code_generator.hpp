@@ -3209,6 +3209,41 @@ namespace QBC {
     inline void CodeGenerator::GenDeclare(const DeclareStmt &) {}
 
     inline void CodeGenerator::GenPrint(const PrintStmt &print) {
+        if (print.isWrite) {
+            EmitLine("{");
+            {
+                IndentGuard guard(*this);
+                EmitLine("QBX::DString __qbc_write_text;");
+                for (size_t i = 0; i < print.items.size(); ++i) {
+                    const PrintItem &item = print.items[i];
+                    if (!item.expr) {
+                        continue;
+                    }
+                    std::string itemExpr = GenExpr(*item.expr);
+                    if (item.expr->type && item.expr->type->IsString()) {
+                        EmitLine("__qbc_write_text = (__qbc_write_text + QBX::DString(\"\\\"\") + " + itemExpr + " + QBX::DString(\"\\\"\"));");
+                    } else {
+                        EmitLine("__qbc_write_text = (__qbc_write_text + QBX::DString::ToStr(static_cast<double>(" + itemExpr + ")));");
+                    }
+                    if (item.sep == PrintItem::Separator::Comma) {
+                        EmitLine("__qbc_write_text = (__qbc_write_text + QBX::DString(\",\"));");
+                    }
+                }
+                bool newline = true;
+                if (!print.items.empty() && print.items.back().sep != PrintItem::Separator::None) {
+                    newline = false;
+                }
+                if (print.fileNum.has_value() && print.fileNum.value()) {
+                    std::string fileExpr = "static_cast<int64_t>(" + GenExpr(*print.fileNum.value()) + ")";
+                    EmitLine("QBX::FileIO::Print(" + fileExpr + ", __qbc_write_text, " + (newline ? "true" : "false") + ");");
+                } else {
+                    EmitLine("QBX::Console::Print(__qbc_write_text, " + std::string(newline ? "true" : "false") + ");");
+                }
+            }
+            EmitLine("}");
+            return;
+        }
+
         if (print.fileNum.has_value() && print.fileNum.value()) {
             std::string fileExpr = "static_cast<int64_t>(" + GenExpr(*print.fileNum.value()) + ")";
             bool suppressNewline = !print.items.empty() && print.items.back().sep == PrintItem::Separator::Semicolon;
