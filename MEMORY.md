@@ -6,10 +6,14 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Session status (2026-08-16)
 
-- Continued TTF font work from prior session. `GlyphInfo::advanceX` is now `float`, `uFontHeight` rounding was adjusted, and `stb_truetype` is being used for loaded TTF metrics.
-- Fixed `_MEMIMAGE` for text-mode surfaces (`TextCell` now 2 bytes, `ImageBlock` returns the text-buffer address) and for paletted 8-bit surfaces (was returning an empty block and causing `_MEMGET` segfaults in `putimage_test`).
-- `make runtime`, `make compiler`, and `make all` build cleanly. `putimage_test` now completes without segfaulting (22/27 subtests still fail due to unimplemented text-to-text `_PUTIMAGE`, scaling, and TTF rendering paths). `font_test` runs to completion but still reports width/pixel mismatches on loaded TTF fonts.
-- Full `make test` still fails on `graphics/font_test`, `graphics/window_view_mandelbrot`, and `qbasic_ascii_formatter` (formatter failures appear unrelated to the TTF/runtime changes and pre-date this session).
+- Fixed `midisoundbank_file_test` / runtime shutdown crash by changing `QBX::System::End()` to throw `QBX::System::EndException` instead of calling `std::exit(0)`, allowing the generated program thread to return cleanly while the main thread runs `atexit` cleanup.
+- Implemented `_MEMNEW` and `QBX::Memory::New/Free` so `_MEM` blocks can be heap-allocated and released safely. `Memory::Free` only releases blocks allocated by `_MEMNEW`; image/variable descriptors remain no-ops, preventing double frees of image pixel data.
+- Fixed `_MEMGET` into fixed and dynamic string targets to copy into the string data buffer instead of overwriting the `DString`/`FString` object, and made `_MEMIMAGE(0)` fall back to the current write/read image when no screen page exists.
+- Implemented `WRITE` output formatting: strings are wrapped in double quotes, numeric values use `DString::ToStr` (no leading space), and comma separators are emitted literally for both screen and `#` file output.
+- Fixed `_IIF` error reporting for `iif_byref_argument_rejected` by emitting the generic BYREF argument message when an `_IIF` result is used as an `_IIF` condition argument.
+- Fixed `$IF` preprocessor expressions for digit-prefixed defines such as `32BIT` and `64BIT` by resolving defined names before parsing them as integer literals.
+- `mem/mem_checking_off`, `iif/iif_test`, `iif/iif_byref_argument_rejected`, and `declare_library_dynamic/dynamic` compile/run tests now pass.
+- Font/TTF fixes remain skipped per instruction. `make runtime`, `make compiler`, and `make all` build cleanly on Linux x86-64. Full `make test` is in progress.
 
 ## Latest continuation
 
