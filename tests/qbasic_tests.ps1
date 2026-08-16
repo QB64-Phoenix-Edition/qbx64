@@ -22,12 +22,18 @@ else {
     $QB64_PATH = Join-Path $ROOT_DIR $QB64
 }
 
+# Allow Windows users to pass 'qbc' while 'qbc.exe' is the actual file.
+if (-not (Test-Path $QB64_PATH) -and $QB64_PATH -notmatch '\.exe$') {
+    $QB64_PATH = "$QB64_PATH.exe"
+}
+
 if (-not (Test-Path $QB64_PATH)) {
     Write-Error "QBC compiler not found at: $QB64_PATH"
     exit 1
 }
 
-$EXE_SUFFIX = if ($IsWindows) { '.exe' } else { '' }
+$CI_OS = Get-CIOS
+$EXE_SUFFIX = if ($CI_OS -eq 'win') { '.exe' } else { '' }
 
 function cp_if_exists {
     param([string]$Source, [string]$Dest)

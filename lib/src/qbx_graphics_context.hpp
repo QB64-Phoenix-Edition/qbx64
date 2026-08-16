@@ -92,6 +92,20 @@ namespace QBX {
             DepthBufferMode depthBufferMode = DepthBufferMode::On;
             std::optional<std::vector<float>> depthBuffer;
             std::vector<TextCell> textBuffer;
+
+            // WINDOW / VIEW coordinate transformation state.
+            bool hasWindow = false;
+            bool hasView = false;
+            bool viewScreen = false;
+            bool windowScreen = false;
+            float windowX1 = 0.0f;
+            float windowY1 = 0.0f;
+            float windowX2 = 0.0f;
+            float windowY2 = 0.0f;
+            int32_t viewMinX = 0;
+            int32_t viewMinY = 0;
+            int32_t viewMaxX = 0;
+            int32_t viewMaxY = 0;
         };
 
         // Core lifecycle
@@ -128,6 +142,13 @@ namespace QBX {
         const ImageState &GetImageState(int64_t handle) const;
         int64_t GetMode(int64_t handle) const;
         void SetMode(int64_t handle, int64_t mode);
+
+        // WINDOW / VIEW coordinate transforms
+        void Window(int64_t handle, bool screen, float x1, float y1, float x2, float y2);
+        void ResetWindow(int64_t handle);
+        void View(int64_t handle, bool screen, int32_t x1, int32_t y1, int32_t x2, int32_t y2, std::optional<uint32_t> fill, std::optional<uint32_t> border);
+        void ResetView(int64_t handle);
+        [[nodiscard]] float PMap(int64_t handle, float coord, int32_t mode) const;
 
         // Image creation / destruction
         int64_t NewImage(int64_t w, int64_t h, int32_t bpp = 32);

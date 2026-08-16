@@ -24,6 +24,45 @@ if ! command -v cp_if_exists >/dev/null 2>&1; then
     )
 fi
 
+# Provide the pass/fail helper if this script is run directly instead of being
+# sourced by the assert.sh wrapper.
+if ! command -v assert_success_named >/dev/null 2>&1; then
+    if [ -z "${GREEN:-}" ] || [ -z "${RED:-}" ]; then
+        . "$ROOT_DIR/tests/colors.sh"
+    fi
+
+    TEST_COUNT=${TEST_COUNT:-0}
+    TOTAL_RESULT=${TOTAL_RESULT:-0}
+
+    assert_success_named ()
+    {
+        local result=$?
+        local name=$1
+        local errormsg=$2
+        shift 2
+
+        TEST_COUNT=$((TEST_COUNT + 1))
+        printf "$PREFIX: $TEST_COUNT:"
+        if ! [ -z "$TESTCASE" ]; then printf " $TESTCASE:"; fi
+        if ! [ -z "$name" ]; then printf " $name:"; fi
+
+        if [ "$result" -eq 0 ]; then
+            echo "$GREEN PASS!$RESET"
+        else
+            printf "$RED FAILURE!$RESET"
+            if ! [ -z "$errormsg" ]; then
+                echo " - $errormsg"
+            else
+                echo
+            fi
+            TOTAL_RESULT=$((TOTAL_RESULT + 1))
+            if [ $# -gt 0 ]; then
+                "$@"
+            fi
+        fi
+    }
+fi
+
 if [ "$#" -ge 2 ]; then
     CATEGORY="/$2"
 fi
@@ -168,3 +207,8 @@ do
         assert_success_named "Error result" "Error reporting is wrong:" echo "$diffResult"
     fi
     done < <(find "$ROOT_DIR/tests/compile_tests$CATEGORY" -name "$TESTS_TO_RUN" -print)
+
+# Return the accumulated result when this script is executed directly.
+if [ "${0##*/}" = "compile_tests.sh" ]; then
+    exit $TOTAL_RESULT
+fi

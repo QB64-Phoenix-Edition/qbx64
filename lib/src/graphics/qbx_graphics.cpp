@@ -218,8 +218,23 @@ namespace QBX {
     }
 
     float Graphics::PMap(float coord, int32_t mode) {
-        (void)mode;
-        return coord;
+        return GraphicsContext::Instance().PMap(GraphicsContext::Instance().GetDest(), coord, mode);
+    }
+
+    void Graphics::Window(bool screen, float x1, float y1, float x2, float y2) {
+        GraphicsContext::Instance().Window(GraphicsContext::Instance().GetDest(), screen, x1, y1, x2, y2);
+    }
+
+    void Graphics::Window() {
+        GraphicsContext::Instance().ResetWindow(GraphicsContext::Instance().GetDest());
+    }
+
+    void Graphics::View(bool screen, int32_t x1, int32_t y1, int32_t x2, int32_t y2, std::optional<uint32_t> fill, std::optional<uint32_t> border) {
+        GraphicsContext::Instance().View(GraphicsContext::Instance().GetDest(), screen, x1, y1, x2, y2, fill, border);
+    }
+
+    void Graphics::View() {
+        GraphicsContext::Instance().ResetView(GraphicsContext::Instance().GetDest());
     }
 
     void Graphics::GlRender(int32_t mode) {

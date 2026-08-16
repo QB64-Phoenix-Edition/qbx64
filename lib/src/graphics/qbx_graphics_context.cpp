@@ -866,6 +866,132 @@ namespace QBX {
         }
     }
 
+    void GraphicsContext::Window(int64_t handle, bool screen, float x1, float y1, float x2, float y2) {
+        ImageState &state = GetImageState(handle);
+        state.hasWindow = true;
+        state.windowScreen = screen;
+        state.windowX1 = x1;
+        state.windowY1 = y1;
+        state.windowX2 = x2;
+        state.windowY2 = y2;
+    }
+
+    void GraphicsContext::ResetWindow(int64_t handle) {
+        ImageState &state = GetImageState(handle);
+        state.hasWindow = false;
+    }
+
+    void GraphicsContext::View(int64_t handle, bool screen, int32_t x1, int32_t y1, int32_t x2, int32_t y2, std::optional<uint32_t> fill, std::optional<uint32_t> border) {
+        ImageState &state = GetImageState(handle);
+        state.hasView = true;
+        state.viewScreen = screen;
+        state.viewMinX = std::min(x1, x2);
+        state.viewMaxX = std::max(x1, x2);
+        state.viewMinY = std::min(y1, y2);
+        state.viewMaxY = std::max(y1, y2);
+
+        const std::size_t index = ImageHandleToIndex(handle);
+        if (index < m_images.size()) {
+            Image &img = m_images[index];
+            if (img.data != nullptr) {
+                const int32_t minX = state.viewMinX;
+                const int32_t maxX = state.viewMaxX;
+                const int32_t minY = state.viewMinY;
+                const int32_t maxY = state.viewMaxY;
+                if (fill.has_value()) {
+                    if (img.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE) {
+                        const uint8_t fillIndex = ResolveColorIndex(fill.value(), state.palette);
+                        for (int32_t y = minY; y <= maxY; ++y) {
+                            for (int32_t x = minX; x <= maxX; ++x) {
+                                DrawPixel(img, x, y, fillIndex);
+                            }
+                        }
+                    } else {
+                        const bool blend = state.blendEnabled;
+                        const Color c = GetQbcColor(fill.value());
+                        for (int32_t y = minY; y <= maxY; ++y) {
+                            for (int32_t x = minX; x <= maxX; ++x) {
+                                DrawPixel(img, x, y, c, blend);
+                            }
+                        }
+                    }
+                }
+                if (border.has_value()) {
+                    if (img.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE) {
+                        const uint8_t borderIndex = ResolveColorIndex(border.value(), state.palette);
+                        DrawRectangleOutline(img, minX - 1, minY - 1, maxX - minX + 3, maxY - minY + 3, borderIndex);
+                    } else {
+                        const Color c = GetQbcColor(border.value());
+                        DrawRectangleOutline(img, minX - 1, minY - 1, maxX - minX + 3, maxY - minY + 3, c, state.blendEnabled);
+                    }
+                }
+            }
+        }
+    }
+
+    void GraphicsContext::ResetView(int64_t handle) {
+        ImageState &state = GetImageState(handle);
+        state.hasView = false;
+    }
+
+    [[nodiscard]] float GraphicsContext::PMap(int64_t handle, float coord, int32_t mode) const {
+        const ImageState &state = GetImageState(handle);
+        if (!state.hasWindow) {
+            return coord;
+        }
+
+        const std::size_t index = ImageHandleToIndex(handle);
+        int32_t sizeX = 0;
+        int32_t sizeY = 0;
+        int32_t offsetX = 0;
+        int32_t offsetY = 0;
+        if (state.hasView && (state.windowScreen || !state.viewScreen)) {
+            sizeX = state.viewMaxX - state.viewMinX;
+            sizeY = state.viewMaxY - state.viewMinY;
+            if (state.windowScreen && state.viewScreen) {
+                offsetX = state.viewMinX;
+                offsetY = state.viewMinY;
+            }
+        } else if (index < m_images.size() && m_images[index].data != nullptr) {
+            sizeX = m_images[index].width - 1;
+            sizeY = m_images[index].height - 1;
+        } else {
+            return coord;
+        }
+
+        const float winX1 = state.windowX1;
+        const float winY1 = state.windowY1;
+        const float winX2 = state.windowX2;
+        const float winY2 = state.windowY2;
+        const float winDX = winX2 - winX1;
+        const float winDY = winY2 - winY1;
+
+        switch (mode) {
+        case 0: // window x -> drawing-system x
+            if (winDX == 0.0f) {
+                return static_cast<float>(offsetX);
+            }
+            return static_cast<float>(std::lround((coord - winX1) * static_cast<float>(sizeX) / winDX + static_cast<float>(offsetX)));
+        case 1: // window y -> drawing-system y
+            if (winDY == 0.0f) {
+                return static_cast<float>(offsetY);
+            }
+            return static_cast<float>(std::lround((coord - winY1) * static_cast<float>(sizeY) / winDY + static_cast<float>(offsetY)));
+        case 2: // drawing-system x -> window x
+            if (sizeX == 0) {
+                return winX1;
+            }
+            return static_cast<float>(std::lround(winX1 + (coord - static_cast<float>(offsetX)) * winDX / static_cast<float>(sizeX)));
+        case 3: // drawing-system y -> window y
+            if (sizeY == 0) {
+                return winY1;
+            }
+            return static_cast<float>(std::lround(winY1 + (coord - static_cast<float>(offsetY)) * winDY / static_cast<float>(sizeY)));
+        default:
+            return coord;
+        }
+    }
+
     int64_t GraphicsContext::ImageHandleFromIndex(std::size_t index) const {
         // Public image handles are valid only when less than -1.  Map internal
         // index 0 to -2, 1 to -3, etc., so every valid handle is < -1.

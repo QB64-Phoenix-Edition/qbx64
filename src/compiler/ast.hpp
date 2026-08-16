@@ -643,6 +643,43 @@ namespace QBC {
         }
     };
 
+    // ── WINDOW / VIEW coordinate transforms ──────────────────────────────────────────
+
+    struct WindowStmt final : Stmt {
+        Coordinate start;
+        Coordinate end;
+        bool screen = false; // WINDOW SCREEN
+        bool reset = false;  // WINDOW with no arguments
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "Window";
+        }
+    };
+
+    struct ViewStmt final : Stmt {
+        Coordinate start;
+        Coordinate end;
+        bool screen = false;        // VIEW SCREEN
+        bool reset = false;         // VIEW with no arguments
+        ExprPtr fill;               // optional fill color
+        ExprPtr border;             // optional border color
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "View";
+        }
+    };
+
+    // ── VIEW PRINT (text viewport) ─────────────────────────────────────────────────
+
+    struct ViewPrintStmt final : Stmt {
+        std::optional<ExprPtr> topLine;
+        std::optional<ExprPtr> bottomLine;
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "ViewPrint";
+        }
+    };
+
     // ── PALETTE / PALETTE USING ────────────────────────────────────────────────────
 
     struct PaletteStmt final : Stmt {

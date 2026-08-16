@@ -204,6 +204,9 @@ namespace QBC {
         void AnalyzePaint(PaintStmt &paint);
         void AnalyzePalette(PaletteStmt &palette);
         void AnalyzePset(PsetStmt &pset);
+        void AnalyzeWindow(WindowStmt &window);
+        void AnalyzeView(ViewStmt &view);
+        void AnalyzeViewPrint(ViewPrintStmt &viewPrint);
         void AnalyzeMapTriangle(MapTriangleStmt &mt);
         void AnalyzeDepthBuffer(DepthBufferStmt &db);
         void AnalyzePutImage(PutImageStmt &pi);
@@ -834,6 +837,12 @@ namespace QBC {
             AnalyzePalette(*paletteStmt);
         } else if (auto *psetStmt = dynamic_cast<PsetStmt *>(&stmt)) {
             AnalyzePset(*psetStmt);
+        } else if (auto *windowStmt = dynamic_cast<WindowStmt *>(&stmt)) {
+            AnalyzeWindow(*windowStmt);
+        } else if (auto *viewStmt = dynamic_cast<ViewStmt *>(&stmt)) {
+            AnalyzeView(*viewStmt);
+        } else if (auto *viewPrintStmt = dynamic_cast<ViewPrintStmt *>(&stmt)) {
+            AnalyzeViewPrint(*viewPrintStmt);
         } else if (auto *mapTriangleStmt = dynamic_cast<MapTriangleStmt *>(&stmt)) {
             AnalyzeMapTriangle(*mapTriangleStmt);
         } else if (auto *depthBufferStmt = dynamic_cast<DepthBufferStmt *>(&stmt)) {
@@ -3394,6 +3403,55 @@ namespace QBC {
         }
         if (pset.color) {
             AnalyzeExpr(*pset.color);
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeWindow(WindowStmt &window) {
+        if (!window.reset) {
+            if (window.start.x) {
+                AnalyzeExpr(*window.start.x);
+            }
+            if (window.start.y) {
+                AnalyzeExpr(*window.start.y);
+            }
+            if (window.end.x) {
+                AnalyzeExpr(*window.end.x);
+            }
+            if (window.end.y) {
+                AnalyzeExpr(*window.end.y);
+            }
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeView(ViewStmt &view) {
+        if (!view.reset) {
+            if (view.start.x) {
+                AnalyzeExpr(*view.start.x);
+            }
+            if (view.start.y) {
+                AnalyzeExpr(*view.start.y);
+            }
+            if (view.end.x) {
+                AnalyzeExpr(*view.end.x);
+            }
+            if (view.end.y) {
+                AnalyzeExpr(*view.end.y);
+            }
+        }
+        if (view.fill) {
+            AnalyzeExpr(*view.fill);
+        }
+        if (view.border) {
+            AnalyzeExpr(*view.border);
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeViewPrint(ViewPrintStmt &viewPrint) {
+        if (viewPrint.topLine) {
+            AnalyzeExpr(**viewPrint.topLine);
+        }
+        if (viewPrint.bottomLine) {
+            AnalyzeExpr(**viewPrint.bottomLine);
         }
     }
 

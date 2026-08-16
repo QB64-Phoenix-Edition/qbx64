@@ -326,7 +326,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[PEEK]] (function) {{Text|returns a numerical value from a specified segment address in memory.}}
 * [[PLAY (function)]] {{Text|returns the number of remaining notes in the background music queue.}}
 * [[PLAY]] (statement) {{Text|uses a special [[STRING|string]] format that can produce musical tones and effects.}}
-* [[PMAP]] (function) {{Text|returns the physical or WINDOW view graphic coordinates.}}
 * [[POINT]] (function) {{Text|returns the color attribute number or 32 bit [[_RGB32]] value.}}
 * [[POKE]] (statement) {{Text|writes a numerical value to a specified segment address in memory.}}
 * [[POS]] (function) {{Text|returns the current text column position of the text cursor.}}
@@ -393,13 +392,11 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[VARPTR]] (function) {{Text|returns the [[segment]] pointer address in memory.}}
 * [[VARSEG]] (function) {{Text|returns the [[segment]] address of a value in memory.}}
 * [[VIEW PRINT]] (statement) {{Text|sets up a text viewport area of the [[SCREEN|screen]].}}
-* [[VIEW]] (graphics statement) {{Text|sets up a graphic view port area of the [[SCREEN|screen]].}}
 * [[WAIT]] (statement) {{Text|waits until a vertical retrace is started or a [[SCREEN|screen]] draw ends.}}
 * [[WEND]] (statement) {{Text|the bottom end of a [[WHILE...WEND]] loop.}}
 * [[WHILE...WEND]] (statement) {{Text|sets a recursive procedure loop that can only be exited using the [[WHILE]] conditional argument.}}
 * [[WHILE]] (condition) {{Text|evaluates a [[DO...LOOP]] or [[WHILE...WEND]] condition until it is False.}}
 * [[WIDTH]] (statement) {{Text|sets the text column and row sizes in several [[SCREEN]] modes.}}
-* [[WINDOW]] (statement) {{Text|maps a window size different from the program's window size.}}
 * [[WRITE (file statement)]] {{Text|writes data to a file with each variable value separated by commas.}}
 * [[WRITE]] (screen I/O statement) {{Text|prints variable values to the screen with commas separating each value.}}
 * [[XOR (boolean)]] (logic operator) {{Text|is used to compare two numerical values bitwise.}}

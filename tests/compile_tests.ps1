@@ -37,6 +37,11 @@ else {
     $QB64_PATH = Join-Path $ROOT_DIR $QB64
 }
 
+# Allow Windows users to pass 'qbc' while 'qbc.exe' is the actual file.
+if (-not (Test-Path $QB64_PATH) -and $QB64_PATH -notmatch '\.exe$') {
+    $QB64_PATH = "$QB64_PATH.exe"
+}
+
 if (-not (Test-Path $QB64_PATH)) {
     Write-Error "QBC compiler not found at: $QB64_PATH"
     exit 1
@@ -89,12 +94,7 @@ function Normalize-LineEndings {
 }
 
 # Environment detection
-$CI_OS = $env:CI_OS
-if (-not $CI_OS) {
-    if ($IsWindows) { $CI_OS = 'win' }
-    elseif ($IsLinux) { $CI_OS = 'lnx' }
-    elseif ($IsMacOS) { $CI_OS = 'osx' }
-}
+$CI_OS = Get-CIOS
 
 $LNX_PREFIX = ''
 if ($CI_OS -eq 'lnx') {
@@ -122,7 +122,7 @@ foreach ($testFile in $testFiles) {
     $TESTCASE = "$testCategory/$testName"
 
     $EXE = Join-Path $RESULTS_DIR "$testCategory-$testName - output"
-    if ($IsWindows) {
+    if ($CI_OS -eq 'win') {
         $EXE += '.exe'
     }
 

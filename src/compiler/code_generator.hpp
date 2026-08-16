@@ -191,6 +191,9 @@ namespace QBC {
         void GenPaint(const PaintStmt &paint);
         void GenPalette(const PaletteStmt &palette);
         void GenPset(const PsetStmt &pset);
+        void GenWindow(const WindowStmt &window);
+        void GenView(const ViewStmt &view);
+        void GenViewPrint(const ViewPrintStmt &viewPrint);
         void GenMapTriangle(const MapTriangleStmt &mt);
         void GenDepthBuffer(const DepthBufferStmt &db);
         void GenPutImage(const PutImageStmt &pi);
@@ -1649,6 +1652,12 @@ namespace QBC {
                 GenPalette(*paletteStmt);
             } else if (auto *psetStmt = dynamic_cast<const PsetStmt *>(&stmt)) {
                 GenPset(*psetStmt);
+            } else if (auto *windowStmt = dynamic_cast<const WindowStmt *>(&stmt)) {
+                GenWindow(*windowStmt);
+            } else if (auto *viewStmt = dynamic_cast<const ViewStmt *>(&stmt)) {
+                GenView(*viewStmt);
+            } else if (auto *viewPrintStmt = dynamic_cast<const ViewPrintStmt *>(&stmt)) {
+                GenViewPrint(*viewPrintStmt);
             } else if (auto *mapTriangleStmt = dynamic_cast<const MapTriangleStmt *>(&stmt)) {
                 GenMapTriangle(*mapTriangleStmt);
             } else if (auto *depthBufferStmt = dynamic_cast<const DepthBufferStmt *>(&stmt)) {
@@ -4672,6 +4681,39 @@ namespace QBC {
         std::string y = GenCoordinate(pset.point, false);
         std::string color = pset.color ? ("std::optional<uint32_t>(static_cast<uint32_t>(" + GenExpr(*pset.color) + "))") : "std::nullopt";
         EmitLine("QBX::Graphics::PSet(" + x + ", " + y + ", " + color + ", " + std::string(pset.isPreset ? "true" : "false") + ");");
+    }
+
+    inline void CodeGenerator::GenWindow(const WindowStmt &window) {
+        if (window.reset) {
+            EmitLine("QBX::Graphics::Window();");
+            return;
+        }
+        std::string x1 = GenCoordinate(window.start, true);
+        std::string y1 = GenCoordinate(window.start, false);
+        std::string x2 = GenCoordinate(window.end, true);
+        std::string y2 = GenCoordinate(window.end, false);
+        EmitLine("QBX::Graphics::Window(" + std::string(window.screen ? "true" : "false") + ", " + x1 + ", " + y1 + ", " + x2 + ", " + y2 + ");");
+    }
+
+    inline void CodeGenerator::GenView(const ViewStmt &view) {
+        if (view.reset) {
+            EmitLine("QBX::Graphics::View();");
+            return;
+        }
+        std::string x1 = GenCoordinate(view.start, true);
+        std::string y1 = GenCoordinate(view.start, false);
+        std::string x2 = GenCoordinate(view.end, true);
+        std::string y2 = GenCoordinate(view.end, false);
+        std::string fill = view.fill ? ("std::optional<uint32_t>(static_cast<uint32_t>(" + GenExpr(*view.fill) + "))") : "std::nullopt";
+        std::string border = view.border ? ("std::optional<uint32_t>(static_cast<uint32_t>(" + GenExpr(*view.border) + "))") : "std::nullopt";
+        EmitLine("QBX::Graphics::View(" + std::string(view.screen ? "true" : "false") + ", static_cast<int32_t>(" + x1 + "), static_cast<int32_t>(" + y1 + "), static_cast<int32_t>(" + x2 + "), static_cast<int32_t>(" + y2 + "), " + fill + ", " + border + ");");
+    }
+
+    inline void CodeGenerator::GenViewPrint(const ViewPrintStmt &viewPrint) {
+        // VIEW PRINT is not yet implemented; treat it as a no-op so programs
+        // that set or reset the text viewport can still compile and run.
+        (void)viewPrint;
+        // EmitLine("QBX::Console::ViewPrint(...);");
     }
 
     inline void CodeGenerator::GenMapTriangle(const MapTriangleStmt &mt) {

@@ -122,6 +122,9 @@ namespace QBC {
         StmtPtr ParsePaint();
         StmtPtr ParsePalette();
         StmtPtr ParsePset(bool isPreset);
+        StmtPtr ParseWindow();
+        StmtPtr ParseView();
+        StmtPtr ParseViewPrint();
         Coordinate ParseCoordinate(const char *what);
         StmtPtr ParseOn(); // ON ERROR / ON event GOSUB
         StmtPtr ParseResume();
@@ -488,9 +491,9 @@ namespace QBC {
         case TokenKind::KwDraw:
             return ParseOpaqueStmt(KeywordName(TokenKind::KwDraw));
         case TokenKind::KwView:
-            return ParseOpaqueStmt(KeywordName(TokenKind::KwView));
+            return ParseView();
         case TokenKind::KwWindow:
-            return ParseOpaqueStmt(KeywordName(TokenKind::KwWindow));
+            return ParseWindow();
         case TokenKind::KwPalette:
             return ParsePalette();
         case TokenKind::KwPen:
@@ -2203,6 +2206,74 @@ namespace QBC {
         if (Match(TokenKind::Comma)) {
             stmt->color = ParseExpr();
         }
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseWindow() {
+        Token start = Advance(); // consume WINDOW
+        auto stmt = std::make_unique<WindowStmt>();
+        stmt->location = start.location;
+        if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
+            stmt->reset = true;
+            return stmt;
+        }
+        if (Match(TokenKind::KwScreen)) {
+            stmt->screen = true;
+        }
+        if (!Check(TokenKind::LParen)) {
+            stmt->reset = true;
+            return stmt;
+        }
+        stmt->start = ParseCoordinate("WINDOW start coordinate");
+        Expect(TokenKind::Minus, "expected '-' between WINDOW coordinates");
+        stmt->end = ParseCoordinate("WINDOW end coordinate");
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseView() {
+        Token start = Advance(); // consume VIEW
+        if (Match(TokenKind::KwPrint)) {
+            return ParseViewPrint();
+        }
+        auto stmt = std::make_unique<ViewStmt>();
+        stmt->location = start.location;
+        if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
+            stmt->reset = true;
+            return stmt;
+        }
+        if (Match(TokenKind::KwScreen)) {
+            stmt->screen = true;
+        }
+        if (!Check(TokenKind::LParen)) {
+            stmt->reset = true;
+            return stmt;
+        }
+        stmt->start = ParseCoordinate("VIEW start coordinate");
+        Expect(TokenKind::Minus, "expected '-' between VIEW coordinates");
+        stmt->end = ParseCoordinate("VIEW end coordinate");
+        if (Match(TokenKind::Comma)) {
+            if (!Check(TokenKind::Comma) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+                stmt->fill = ParseExpr();
+            }
+            if (Match(TokenKind::Comma)) {
+                if (!Check(TokenKind::Comma) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+                    stmt->border = ParseExpr();
+                }
+            }
+        }
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseViewPrint() {
+        // VIEW PRINT [topline TO bottomline]
+        auto stmt = std::make_unique<ViewPrintStmt>();
+        stmt->location = previous.location;
+        if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
+            return stmt; // reset
+        }
+        stmt->topLine = ParseExpr();
+        Expect(TokenKind::KwTo, "expected 'TO' in VIEW PRINT range");
+        stmt->bottomLine = ParseExpr();
         return stmt;
     }
 

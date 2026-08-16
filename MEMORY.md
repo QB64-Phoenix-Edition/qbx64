@@ -15,6 +15,30 @@ Short-term context and actionable items for the QBX64 project.
 - `mem/mem_checking_off`, `iif/iif_test`, `iif/iif_byref_argument_rejected`, and `declare_library_dynamic/dynamic` compile/run tests now pass.
 - Font/TTF fixes remain skipped per instruction. `make runtime`, `make compiler`, and `make all` build cleanly on Linux x86-64. Full `make test` is in progress.
 
+## Session status (2026-08-16 continued)
+
+- Implemented `WINDOW` and `VIEW` coordinate transforms in `lib/src/graphics/qbx_graphics_context.cpp` and wired `PMap` correctly:
+  - `WINDOW` maps logical coordinates to either the full image (no `VIEW` or `VIEW SCREEN`) or the current viewport (`VIEW` without `SCREEN`), using `windowScreen`/`viewScreen` flags to match QB64's scaling/offset model.
+  - `VIEW` stores normalized `viewMin/Max` bounds, a `viewScreen` flag, and draws a one-pixel-outside border as in `qbg_sub_view`.
+  - `PMap` now returns the rounded drawing-system coordinate (viewport-relative or screen-absolute) and `PSet`/`Line` apply the viewport offset and clip.
+- Updated `PSet` (`lib/src/graphics/qbx_pset.cpp`) and `Line` (`lib/src/graphics/qbx_line.cpp`) to map through `PMap`, add `VIEW` origin when needed, and clip to the active viewport.
+- Added compiler AST/parser/analysis/codegen support for `VIEW PRINT` (currently a no-op to allow compilation of text-viewport statements); `putimage_test.bas` now compiles again.
+- Removed completed `* [[PMAP]]`, `* [[VIEW]]`, and `* [[WINDOW]]` entries from `TODO.txt`.
+- `graphics/window_view_screen_line` and `graphics/window_view_mandelbrot` now pass end-to-end.
+- Full `tests/compile_tests.sh` run shows only `graphics/putimage_test` and `graphics/font_test` failing. `font_test` is the TTF/font issue previously excluded; `putimage_test` has 15 remaining `_PUTIMAGE` scaling/clipping mismatches.
+- `tests/formatter_tests.sh` still fails (1/19) because the formatter is a passthrough.
+
+## Session status (test harness fixes)
+
+- Made `tests/qbasic_tests.sh` and `tests/compile_tests.sh` directly executable:
+  - Added a fallback definition of `assert_success_named` (and initialized `TEST_COUNT`/`TOTAL_RESULT`) when the script is not sourced through `tests/assert.sh`.
+  - Sourced `tests/colors.sh` if color variables are not already defined.
+  - Added `exit $TOTAL_RESULT` at the end when the script is executed directly.
+- Hardened the PowerShell test scripts for Windows PowerShell 5.1 / PowerShell 7+:
+  - Added `Get-CIOS` helper in `tests/colors.ps1` that detects Windows from `$IsWindows`, `$env:OS`, `[System.Environment]::OSVersion.Platform`, or `uname -s`.
+  - Updated `tests/qbasic_tests.ps1` and `tests/compile_tests.ps1` to use `Get-CIOS` for the `.exe` suffix and to fall back to `qbc.exe` when the bare `qbc` path does not exist.
+- Verified `qbasic_tests.sh`, `compile_tests.sh`, `qbasic_tests.ps1`, and `compile_tests.ps1` run both standalone and through their `assert.*` / `run_tests.*` wrappers.
+
 ## Latest continuation
 
 - Implemented `GOSUB`/`RETURN`, `TIMER` (`ON`/`OFF`/`STOP`), and `SLEEP`/`_DELAY` event dispatch. Added `QBX::Timer` (`lib/src/qbx_timer.hpp`) with `SetInterval`, `SetHandlerAddress`, `On`, `Off`, `Stop`, `TryFire`, and `WaitForTimer`; updated `src/compiler/code_generator.hpp` to emit a gosub stack and computed-goto dispatch for timer handlers. `ON TIMER(n) GOSUB label` is wired through `GenOnGoto`. The `system/timer_*` and `system/sleep_ends_early` compile/runtime tests now pass.
