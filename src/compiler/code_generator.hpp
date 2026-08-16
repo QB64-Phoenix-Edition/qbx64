@@ -1903,7 +1903,7 @@ namespace QBC {
             auto localIt =
                 std::find_if(functionLocalVariables.begin(), functionLocalVariables.end(), [&](const LocalVarInfo &info) { return info.name == tempName; });
             bool isCollectedLocalVar = localIt != functionLocalVariables.end();
-            bool isGlobalVar = declSymbol && symbols.RootScope() && symbols.RootScope()->LookupLocal(CanonicalSymbolName(decl.name)) == declSymbol;
+            bool isGlobalVar = declSymbol && symbols.RootScope() && symbols.RootScope()->LookupLocal(CanonicalSymbolName(decl.name), declKind) == declSymbol;
 
             if (!isCollectedLocalVar && !isGlobalVar) {
                 if (decl.dimensions.empty()) {
@@ -2707,7 +2707,7 @@ namespace QBC {
                 // globals; do not collect them as main() locals.  SUB/FUNCTION locals are
                 // declared in child scopes and should still be collected.
                 if (declSymbol && symbols.RootScope()) {
-                    Symbol *rootSymbol = symbols.RootScope()->LookupLocal(CanonicalSymbolName(decl.name));
+                    Symbol *rootSymbol = symbols.RootScope()->LookupLocal(CanonicalSymbolName(decl.name), declKind);
                     if (rootSymbol == declSymbol) {
                         continue;
                     }
@@ -3134,8 +3134,19 @@ namespace QBC {
         // emitted C++ variable.  A scalar and an array with the same base name are
         // distinct variables in QB (e.g. DIM B(63) and B = 0 are separate).
         if (symbols.RootScope()) {
+            // A known global/root symbol only blocks collection if it maps to the same
+            // emitted C++ variable.  A scalar and an array with the same base name are
+            // distinct variables in QB (e.g. DIM B(63) and B = 0 are separate), so look
+            // up the exact kind (especially Array) rather than relying on PickBest.
             Symbol *rootSymbol = symbols.RootScope()->LookupLocal(CanonicalSymbolName(name));
             if (rootSymbol && rootSymbol->type && MangleVar(name, *rootSymbol->type) == mangled) {
+                return;
+            }
+
+            // Also block if an array with the same emitted name is declared at root,
+            // even when a scalar with the same base name exists and would be picked first.
+            Symbol *rootArraySymbol = symbols.RootScope()->LookupLocal(CanonicalSymbolName(name), SymbolKind::Array);
+            if (rootArraySymbol && rootArraySymbol->type && MangleVar(name, *rootArraySymbol->type) == mangled) {
                 return;
             }
 
@@ -4574,18 +4585,8 @@ namespace QBC {
             const TypeRef &arrayType = symbol->type ? *symbol->type : *BuiltinType::Single();
             std::string varName = MangleVar(symbol->name, arrayType);
             if (symbol->isDynamic || (arrayType.IsArray() && arrayType.dynamicArray)) {
-                // Dynamic (REDIM) array: ERASE deallocates it.
-                bool isParamVar = std::find_if(functionLocalVariables.begin(), functionLocalVariables.end(),
-                                               [&](const LocalVarInfo &info) { return info.name == varName && info.isParam; }) != functionLocalVariables.end();
-                if (!isParamVar) {
-                    EmitLine(varName + ".Clear();");
-                } else {
-                    // Open array parameter: its bounds are tracked via lb/sz companions.
-                    const std::size_t declaredDims = arrayType.dimensions.empty() ? 1 : arrayType.dimensions.size();
-                    for (std::size_t d = 0; d < declaredDims; ++d) {
-                        EmitLine(varName + "__sz_" + std::to_string(d) + " = 0LL;");
-                    }
-                }
+                // Dynamic (REDIM) array or open-array parameter: ERASE deallocates/zeroes it.
+                EmitLine(varName + ".Clear();");
             } else {
                 // Static (DIM) array: ERASE reinitializes to zero/default.
                 EmitLine(varName + " = " + arrayType.CppTypeName() + "{};");
@@ -7446,6 +7447,15 @@ namespace QBC {
         const TypeRef *arrayType = expr.type ? expr.type.get() : nullptr;
         std::string base = GenExpr(expr);
 
+        // Local arrays are not in the symbol table after semantic analysis pops SUB/FUNCTION
+        // scopes, so resolve the array type from the collected local-variable table first.
+        for (const auto &info : functionLocalVariables) {
+            if (info.name == base && info.typeRef && info.typeRef->IsArray()) {
+                arrayType = info.typeRef.get();
+                break;
+            }
+        }
+
         if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
             Symbol *sym = symbols.Lookup(var->name, SymbolKind::Array);
             if (sym && sym->type && sym->type->IsArray()) {
@@ -7525,6 +7535,17 @@ namespace QBC {
 
     inline void CodeGenerator::GenGetPutArrayArg(const Expr &expr, bool isGet, std::string &ptrExpr, std::string &sizeExpr) {
         auto getArrayBase = [&](const std::string &name, const TypeRef *&arrayType, std::string &baseExpr) -> bool {
+            std::string canonical = CanonicalSymbolName(name);
+            // Local arrays are not present in the symbol table's current scope after
+            // semantic analysis pops SUB/FUNCTION scopes, so consult the collected
+            // local variable table first.
+            for (const auto &info : functionLocalVariables) {
+                if (info.baseName == canonical && info.typeRef && info.typeRef->IsArray()) {
+                    arrayType = info.typeRef.get();
+                    baseExpr = info.name;
+                    return true;
+                }
+            }
             const Symbol *sym = symbols.Lookup(name, SymbolKind::Array);
             if (sym && sym->type && sym->type->IsArray()) {
                 arrayType = sym->type.get();

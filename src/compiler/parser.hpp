@@ -2164,6 +2164,10 @@ namespace QBC {
         Token start = Advance(); // consume PALETTE
         auto stmt = std::make_unique<PaletteStmt>();
         stmt->location = start.location;
+        if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
+            // Bare PALETTE resets the palette to the default colors.
+            return stmt;
+        }
         if (Match(TokenKind::KwUsing)) {
             stmt->isUsing = true;
             Token arrTok = Peek();

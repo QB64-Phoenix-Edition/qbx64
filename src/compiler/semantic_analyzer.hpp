@@ -1850,7 +1850,7 @@ namespace QBC {
             return ProcedureParamTypesMatch(*a.elementType, *b.elementType);
         }
         if (a.kind == TypeRef::Kind::UserType) {
-            return a.userTypeName == b.userTypeName;
+            return QBX::String::ToUpper(a.userTypeName) == QBX::String::ToUpper(b.userTypeName);
         }
         if (a.kind == TypeRef::Kind::FixedString || a.kind == TypeRef::Kind::Bit || a.kind == TypeRef::Kind::UnsignedBit) {
             return a.fixedLength == b.fixedLength;
@@ -3266,7 +3266,20 @@ namespace QBC {
                 analyzeCoord(gp.end);
             }
             if (gp.array) {
-                AnalyzeExpr(*gp.array);
+                // GET/PUT graphics statements reference the array itself, not a scalar
+                // variable with the same base name. Bind a bare VariableExpr to the
+                // array symbol before AnalyzeExpr would otherwise create an implicit
+                // scalar variable for it.
+                if (auto *var = dynamic_cast<VariableExpr *>(gp.array.get())) {
+                    Symbol *arraySym = symbols.Lookup(var->name, SymbolKind::Array);
+                    if (arraySym && arraySym->type) {
+                        var->type = arraySym->type;
+                    } else {
+                        AnalyzeExpr(*gp.array);
+                    }
+                } else {
+                    AnalyzeExpr(*gp.array);
+                }
                 if (gp.isGet && !CheckLvalue(*gp.array)) {
                     std::string arrName = ExpressionName(*gp.array);
                     if (arrName.empty()) {

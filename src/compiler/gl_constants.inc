@@ -48,6 +48,13 @@ addUnsigned("_GL_TRUE", 0x0001);
 addUnsigned("_GL_FALSE", 0x0000);
 
 addUnsigned("_GL_FRONT", 0x0404);
+addUnsigned("_GL_AMBIENT", 0x1200);
+addUnsigned("_GL_DIFFUSE", 0x1201);
+addUnsigned("_GL_SPECULAR", 0x1202);
+addUnsigned("_GL_POSITION", 0x1203);
+addUnsigned("_GL_COLOR_MATERIAL", 0x0B57);
+addUnsigned("_GL_LIGHTING", 0x0B50);
+addUnsigned("_GL_LIGHT0", 0x4000);
 addUnsigned("_GL_BACK", 0x0405);
 addUnsigned("_GL_FRONT_AND_BACK", 0x0408);
 addUnsigned("_GL_CCW", 0x0901);
