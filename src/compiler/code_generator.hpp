@@ -4711,10 +4711,11 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenViewPrint(const ViewPrintStmt &viewPrint) {
-        // VIEW PRINT is not yet implemented; treat it as a no-op so programs
-        // that set or reset the text viewport can still compile and run.
-        (void)viewPrint;
-        // EmitLine("QBX::Console::ViewPrint(...);");
+        if (!viewPrint.topLine || !viewPrint.bottomLine) {
+            EmitLine("QBX::Graphics::ViewPrint();");
+            return;
+        }
+        EmitLine("QBX::Graphics::ViewPrint(static_cast<int64_t>(" + GenExpr(**viewPrint.topLine) + "), static_cast<int64_t>(" + GenExpr(**viewPrint.bottomLine) + "));");
     }
 
     inline void CodeGenerator::GenMapTriangle(const MapTriangleStmt &mt) {

@@ -39,7 +39,7 @@ namespace QBX {
     }
 
     bool Console::ShouldUseTerminal() {
-        if (IsConsoleOnly()) {
+        if (IsConsoleOnly() && !Graphics::IsTextMode(Graphics::GetDest())) {
             return true;
         }
         if (!IsTerminal()) {

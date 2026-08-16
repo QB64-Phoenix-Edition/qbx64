@@ -4,6 +4,15 @@
 
 Short-term context and actionable items for the QBX64 project.
 
+## Session status (latest)
+
+- Refined `Console::ShouldUseTerminal` in `lib/src/console/qbx_console.cpp` so `$CONSOLE:ONLY` programs send `PRINT` to the terminal only when the current `_DEST` is a graphics surface or the console image itself, while still allowing `PRINT` to write to in-memory text images.
+- Corrected `_PUTIMAGE` source-coordinate handling in `lib/src/graphics/qbx_putimage.cpp`:
+  - Omitted source rectangles now default to the full physical source surface instead of being mapped through the source's `WINDOW`/`VIEW`, which fixes full-image copies of windowed/viewed images (e.g., `AssertImage2` in `graphics/window_view_screen_line`).
+  - Destination coordinates are now interpreted in the destination handle's coordinate system, matching QB64-PE semantics.
+- `graphics/putimage_test`, `graphics/window_view_screen_line`, `graphics/window_view_mandelbrot`, and the rest of the `graphics` compile-test category now pass. The only remaining `graphics` failure is `graphics/font_test`, which is a pre-existing TTF/metrics difference and remains skipped per instruction.
+- `console` and `screen` compile-test categories pass end-to-end.
+
 ## Session status (2026-08-16)
 
 - Fixed `midisoundbank_file_test` / runtime shutdown crash by changing `QBX::System::End()` to throw `QBX::System::EndException` instead of calling `std::exit(0)`, allowing the generated program thread to return cleanly while the main thread runs `atexit` cleanup.

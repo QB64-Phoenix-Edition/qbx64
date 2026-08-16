@@ -237,6 +237,14 @@ namespace QBX {
         GraphicsContext::Instance().ResetView(GraphicsContext::Instance().GetDest());
     }
 
+    void Graphics::ViewPrint(int64_t topLine, int64_t bottomLine) {
+        GraphicsContext::Instance().ViewPrint(GraphicsContext::Instance().GetDest(), topLine, bottomLine);
+    }
+
+    void Graphics::ViewPrint() {
+        GraphicsContext::Instance().ResetViewPrint(GraphicsContext::Instance().GetDest());
+    }
+
     void Graphics::GlRender(int32_t mode) {
         switch (static_cast<GlRenderMode>(mode)) {
         case GlRenderMode::Behind:

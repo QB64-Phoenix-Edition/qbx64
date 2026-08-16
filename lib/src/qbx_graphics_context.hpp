@@ -106,6 +106,11 @@ namespace QBX {
             int32_t viewMinY = 0;
             int32_t viewMaxX = 0;
             int32_t viewMaxY = 0;
+
+            // VIEW PRINT text viewport.
+            bool hasViewPrint = false;
+            int64_t viewPrintTop = 1;
+            int64_t viewPrintBottom = 0;
         };
 
         // Core lifecycle
@@ -148,6 +153,8 @@ namespace QBX {
         void ResetWindow(int64_t handle);
         void View(int64_t handle, bool screen, int32_t x1, int32_t y1, int32_t x2, int32_t y2, std::optional<uint32_t> fill, std::optional<uint32_t> border);
         void ResetView(int64_t handle);
+        void ViewPrint(int64_t handle, int64_t topLine, int64_t bottomLine);
+        void ResetViewPrint(int64_t handle);
         [[nodiscard]] float PMap(int64_t handle, float coord, int32_t mode) const;
 
         // Image creation / destruction

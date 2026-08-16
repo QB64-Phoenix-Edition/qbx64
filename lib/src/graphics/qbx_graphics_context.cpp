@@ -934,6 +934,32 @@ namespace QBX {
         state.hasView = false;
     }
 
+    void GraphicsContext::ViewPrint(int64_t handle, int64_t topLine, int64_t bottomLine) {
+        ImageState &state = GetImageState(handle);
+        if (state.mode != 0) {
+            return;
+        }
+        if (topLine < 1) {
+            topLine = 1;
+        }
+        if (bottomLine > state.textRows) {
+            bottomLine = state.textRows;
+        }
+        if (topLine > bottomLine) {
+            std::swap(topLine, bottomLine);
+        }
+        state.hasViewPrint = true;
+        state.viewPrintTop = topLine;
+        state.viewPrintBottom = bottomLine;
+    }
+
+    void GraphicsContext::ResetViewPrint(int64_t handle) {
+        ImageState &state = GetImageState(handle);
+        state.hasViewPrint = false;
+        state.viewPrintTop = 1;
+        state.viewPrintBottom = state.textRows;
+    }
+
     [[nodiscard]] float GraphicsContext::PMap(int64_t handle, float coord, int32_t mode) const {
         const ImageState &state = GetImageState(handle);
         if (!state.hasWindow) {

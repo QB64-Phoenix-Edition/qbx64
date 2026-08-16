@@ -128,6 +128,8 @@ namespace QBX {
         static void Window();
         static void View(bool screen, int32_t x1, int32_t y1, int32_t x2, int32_t y2, std::optional<uint32_t> fill, std::optional<uint32_t> border);
         static void View();
+        static void ViewPrint(int64_t topLine, int64_t bottomLine);
+        static void ViewPrint();
 
         // Color
         static uint32_t RGB(int32_t r, int32_t g, int32_t b, int32_t a = 255, int64_t imageHandle = 0, bool force32 = false);
