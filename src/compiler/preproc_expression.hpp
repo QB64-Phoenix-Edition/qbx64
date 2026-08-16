@@ -456,6 +456,12 @@ namespace QBC {
             }
             if (tok.kind == TokenKind::Identifier) {
                 ++pos_;
+                // Preprocessor symbols can be identifiers that start with a digit
+                // (e.g. "32BIT").  Resolve defined names first, then integer literals.
+                PreprocValue defined = LookupDefine(tok.text);
+                if (!defined.IsInt() || defined.AsInt() != 0 || defines_.find(tok.text) != defines_.end()) {
+                    return defined;
+                }
                 int32_t parsed = 0;
                 if (QBX::String::ParseInt32(tok.text, parsed)) {
                     return PreprocValue{parsed};
@@ -464,7 +470,7 @@ namespace QBC {
                     Error("invalid numeric literal");
                     return PreprocValue{};
                 }
-                return LookupDefine(tok.text);
+                return PreprocValue{0};
             }
             if (tok.kind == TokenKind::LParen) {
                 ++pos_;
