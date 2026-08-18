@@ -146,12 +146,12 @@ namespace QBX {
         GraphicsContext::Instance().SetColor(fg, bg, border);
     }
 
-    int64_t Graphics::Font() {
-        return GraphicsContext::Instance().Font();
+    int64_t Graphics::Font(int64_t imageHandle) {
+        return GraphicsContext::Instance().Font(imageHandle == -2147483648LL ? std::nullopt : std::make_optional(imageHandle));
     }
 
-    void Graphics::Font(int64_t fontHandle) {
-        GraphicsContext::Instance().Font(fontHandle);
+    void Graphics::Font(int64_t fontHandle, int64_t imageHandle) {
+        GraphicsContext::Instance().Font(fontHandle, imageHandle == -2147483648LL ? std::nullopt : std::make_optional(imageHandle));
     }
 
     void Graphics::PrintString(const char *text, bool newline) {

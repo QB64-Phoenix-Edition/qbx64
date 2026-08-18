@@ -850,7 +850,7 @@ namespace QBC {
             SetArgRange(BuiltinId::FreeImage, 0, 1);
             SetArgRange(BuiltinId::FreeFont, 0, 1);
             SetArgRange(BuiltinId::PutImage, 2, -1);
-            SetArgRange(BuiltinId::Font, 0, 1);
+            SetArgRange(BuiltinId::Font, 0, 2);
             SetArgRange(BuiltinId::PrintString, 3, -1);
             SetArgRange(BuiltinId::UPrintString, 3, -1);
             SetArgRange(BuiltinId::MemCopy, 0, -1);

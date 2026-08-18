@@ -6,11 +6,9 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Session status (latest)
 
-- Refined `Console::ShouldUseTerminal` in `lib/src/console/qbx_console.cpp` so `$CONSOLE:ONLY` programs send `PRINT` to the terminal only when the current `_DEST` is a graphics surface or the console image itself, while still allowing `PRINT` to write to in-memory text images.
-- Corrected `_PUTIMAGE` source-coordinate handling in `lib/src/graphics/qbx_putimage.cpp`:
-  - Omitted source rectangles now default to the full physical source surface instead of being mapped through the source's `WINDOW`/`VIEW`, which fixes full-image copies of windowed/viewed images (e.g., `AssertImage2` in `graphics/window_view_screen_line`).
-  - Destination coordinates are now interpreted in the destination handle's coordinate system, matching QB64-PE semantics.
-- `graphics/putimage_test`, `graphics/window_view_screen_line`, `graphics/window_view_mandelbrot`, and the rest of the `graphics` compile-test category now pass. The only remaining `graphics` failure is `graphics/font_test`, which is a pre-existing TTF/metrics difference and remains skipped per instruction.
+- Fixed Windows builds by resolving Win32 SDK macro conflicts (`MessageBox`, `IsMinimized`, `CreateDirectory`, `RGB`, etc.) and enforcing correct header inclusion order.
+- Implemented `VIEW PRINT` text viewport bounds handling.
+- Corrected `_PUTIMAGE` source-coordinate handling in `lib/src/graphics/qbx_putimage.cpp` for text cell and pixel rendering.
 - `console` and `screen` compile-test categories pass end-to-end.
 
 ## Session status (2026-08-16)
@@ -874,6 +872,14 @@ areas where QBX64 deviates from the primary target:
   generator) and added `tests/compile_tests/codec/base64_test.bas`.
 |- Implemented the controller/device input family (`_DEVICES`, `_DEVICE$`, `_DEVICEINPUT`, `_LASTAXIS`, `_LASTBUTTON`, `_LASTWHEEL`, `_AXIS`, `_BUTTON`, `_BUTTONCHANGE`, `_WHEEL`) in `QBX::Input`/`InputState` using the legacy runtime gamepad APIs. Added the corresponding compiler builtins and code generator emissions, plus `tests/compile_tests/device_input/devices_list.bas`/`.output`.
 |- Implemented `_BACKGROUNDCOLOR`. Added `backgroundColor`/`foregroundColor` state to `GraphicsContext::ImageState`, updated `SetColor` to keep them in sync for both text and graphics modes, added `Graphics::BackgroundColor`/`ForegroundColor` wrappers, wired `_BACKGROUNDCOLOR` through the builtins registry and code generator, and added `tests/compile_tests/graphics/backgroundcolor.bas`/`.output`.
+
+## Recent Fixes
+- Added `_FONT` (function and statement) and `_FREEFONT`.
+- Configured omitted image handle arguments to use `INT64_MIN (-2147483648LL)` instead of `-1` to avoid conflicting with actual console handles.
+- Updated `_FREEIMAGE` to raise an error if attempting to free an invalid handle or a screen page, and made it correctly fallback to the current destination image if omitted.
+- Updated `_FONTHEIGHT` and `_FONTWIDTH` functions to allow their handle argument to be optionally omitted.
+- Added support for Windows build natively using `mingw32-make` under LLVM-MinGW and confirmed build completion without linker errors.
+- Fixed `_FREEFONT` bug where `m_images` was used instead of `m_imageStates` to iterate over open image handles.
 
 ## Active blockers / known pre-existing failures
 

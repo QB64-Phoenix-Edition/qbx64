@@ -2083,18 +2083,19 @@ namespace QBX {
         }
     }
 
-    int64_t GraphicsContext::Font() const {
-        const ImageState &state = GetImageState(m_writeHandle);
+    int64_t GraphicsContext::Font(std::optional<int64_t> imageHandle) const {
+        int64_t handle = imageHandle.value_or(m_writeHandle);
+        const ImageState &state = GetImageState(handle);
         return state.fontHandle;
     }
 
-    void GraphicsContext::Font(int64_t fontHandle) {
+    void GraphicsContext::Font(int64_t fontHandle, std::optional<int64_t> imageHandle) {
         if (Error::IsPending()) {
             return;
         }
 
         if (!MainLoop::IsMainThread()) {
-            MainLoop::RunOnMainThread([=, this]() { Font(fontHandle); });
+            MainLoop::RunOnMainThread([=, this]() { Font(fontHandle, imageHandle); });
             return;
         }
 
@@ -2104,13 +2105,14 @@ namespace QBX {
             return;
         }
 
-        ImageState &state = GetImageState(m_writeHandle);
+        int64_t handle = imageHandle.value_or(m_writeHandle);
+        ImageState &state = GetImageState(handle);
         state.fontHandle = fontHandle;
         state.fontWidth = fd->cellWidth;
         state.fontHeight = fd->charHeight;
         state.textDirty = true;
 
-        if (state.mode == 0) {
+        if (handle == 0 && state.mode == 0) {
             Window::SetSize(static_cast<int>(state.textCols * state.fontWidth), static_cast<int>(state.textRows * state.fontHeight));
         }
     }
@@ -2401,13 +2403,28 @@ namespace QBX {
     }
 
     void GraphicsContext::FreeImage(int64_t handle) {
-        const std::size_t index = ImageHandleToIndex(handle);
+        if (Error::IsPending()) {
+            return;
+        }
+
+        int64_t targetHandle = (handle == -2147483648LL) ? m_writeHandle : handle;
+        const std::size_t index = ImageHandleToIndex(targetHandle);
         if (index <= 1 || index >= m_images.size() || (m_images[index].data == nullptr && m_imageModes[index] != 0 && m_imageModes[index] != 33)) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
             return;
         }
         if (m_imageConsole[index] != 0 || m_imageStates[index].isScreenPage) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
             return;
         }
+
+        if (m_writeHandle == targetHandle) {
+            m_writeHandle = m_displayHandle;
+        }
+        if (m_readHandle == targetHandle) {
+            m_readHandle = m_displayHandle;
+        }
+
         if (m_images[index].data != nullptr) {
             FreeImageData(m_images[index]);
         }
@@ -2933,15 +2950,37 @@ namespace QBX {
     }
 
     void GraphicsContext::FreeFont(int64_t handle) {
-        if (handle == 8 || handle == 14 || handle == 16) {
+        if (Error::IsPending()) {
             return;
         }
-        auto it = m_loadedFonts.find(handle);
-        if (it == m_loadedFonts.end()) {
+        if (handle == 8 || handle == 9 || handle == 14 || handle == 15 || handle == 16 || handle == 17) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
             return;
         }
-        FreeFontData(*it->second);
-        m_loadedFonts.erase(it);
+
+        const auto run = [&, this]() {
+            auto it = m_loadedFonts.find(handle);
+            if (it == m_loadedFonts.end()) {
+                Error::Raise(Error::Code::IllegalFunctionCall);
+                return;
+            }
+
+            for (const auto &state : m_imageStates) {
+                if (state.fontHandle == handle) {
+                    Error::Raise(Error::Code::IllegalFunctionCall);
+                    return;
+                }
+            }
+
+            FreeFontData(*it->second);
+            m_loadedFonts.erase(it);
+        };
+
+        if (!MainLoop::IsMainThread()) {
+            MainLoop::RunOnMainThread(run);
+        } else {
+            run();
+        }
     }
 
     Image GraphicsContext::RenderTextSurface(int64_t handle, int32_t &outW, int32_t &outH) {

@@ -3850,13 +3850,13 @@ namespace QBC {
             EmitLine("QBX::Graphics::Source(static_cast<int64_t>(" + arg + "));");
             return;
         }
-        if (call.builtinId == BuiltinId::FreeImage && !call.args.empty()) {
-            std::string arg = GenExpr(*call.args[0]);
+        if (call.builtinId == BuiltinId::FreeImage) {
+            std::string arg = call.args.empty() ? "static_cast<int64_t>(-2147483648LL)" : GenExpr(*call.args[0]);
             EmitLine("QBX::Graphics::FreeImage(static_cast<int64_t>(" + arg + "));");
             return;
         }
-        if (call.builtinId == BuiltinId::FreeFont && !call.args.empty()) {
-            std::string arg = GenExpr(*call.args[0]);
+        if (call.builtinId == BuiltinId::FreeFont) {
+            std::string arg = call.args.empty() ? "static_cast<int64_t>(-1)" : GenExpr(*call.args[0]);
             EmitLine("QBX::Graphics::FreeFont(static_cast<int64_t>(" + arg + "));");
             return;
         }
@@ -3868,7 +3868,8 @@ namespace QBC {
                 return;
             }
             std::string arg = GenExpr(*call.args[0]);
-            EmitLine("QBX::Graphics::Font(static_cast<int64_t>(" + arg + "));");
+            std::string arg2 = call.args.size() > 1 ? GenExpr(*call.args[1]) : "static_cast<int64_t>(-2147483648LL)";
+            EmitLine("QBX::Graphics::Font(static_cast<int64_t>(" + arg + "), static_cast<int64_t>(" + arg2 + "));");
             return;
         }
         if (call.builtinId == BuiltinId::PrintString && call.args.size() >= 3) {
@@ -5118,7 +5119,7 @@ namespace QBC {
             return "QBX::Console::ScreenHeight()";
         }
         if (var.builtinId == BuiltinId::Font) {
-            return "static_cast<int64_t>(QBX::Graphics::Font())";
+            return "static_cast<int64_t>(QBX::Graphics::Font(static_cast<int64_t>(-2147483648LL)))";
         }
         if (var.builtinId == BuiltinId::FontWidth) {
             return "QBX::Graphics::FontWidth()";
@@ -5738,8 +5739,9 @@ namespace QBC {
             std::string style = call.args.size() > 2 ? GenExpr(*call.args[2]) : "QBX::DString()";
             return "QBX::Graphics::LoadFont(" + filename + ", static_cast<int64_t>(" + size + "), " + style + ".Data())";
         }
-        if (call.builtinId == BuiltinId::Font && call.args.empty()) {
-            return "static_cast<int64_t>(QBX::Graphics::Font())";
+        if (call.builtinId == BuiltinId::Font) {
+            std::string arg = call.args.empty() ? "static_cast<int64_t>(-2147483648LL)" : GenExpr(*call.args[0]);
+            return "static_cast<int64_t>(QBX::Graphics::Font(static_cast<int64_t>(" + arg + ")))";
         }
         if (call.builtinId == BuiltinId::FontWidth && !call.args.empty()) {
             return "QBX::Graphics::FontWidth(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";

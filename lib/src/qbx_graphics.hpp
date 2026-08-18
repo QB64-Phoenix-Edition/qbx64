@@ -67,8 +67,8 @@ namespace QBX {
         static void Width(int64_t cols, int64_t rows);
         static void Locate(int64_t row, int64_t col, int32_t visible = -1);
         static void SetColor(int32_t fg = -1, int32_t bg = -1, int32_t border = -1);
-        static int64_t Font();
-        static void Font(int64_t fontHandle);
+        static int64_t Font(int64_t imageHandle = -2147483648LL);
+        static void Font(int64_t fontHandle, int64_t imageHandle = -2147483648LL);
         static void PrintString(const char *text, bool newline = false);
         static void PrintStringAt(int64_t col, int64_t row, const char *text, int64_t imageHandle = -1);
         static void UPrintStringAt(int64_t col, int64_t row, const char *text, int64_t fontHandle = -1, int64_t imageHandle = -1);

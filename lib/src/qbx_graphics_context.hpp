@@ -252,8 +252,8 @@ namespace QBX {
         void Width(int64_t cols, int64_t rows);
         void Locate(int64_t row, int64_t col, int32_t visible = -1);
         void SetColor(int32_t fg, int32_t bg, int32_t border = -1);
-        int64_t Font() const;
-        void Font(int64_t fontHandle);
+        int64_t Font(std::optional<int64_t> imageHandle = std::nullopt) const;
+        void Font(int64_t fontHandle, std::optional<int64_t> imageHandle = std::nullopt);
         void PrintString(const char *text, bool newline = false);
         void PrintStringAt(int64_t col, int64_t row, const char *text, int64_t imageHandle = -1);
         void UPrintStringAt(int64_t col, int64_t row, const char *text, int64_t fontHandle = -1, int64_t imageHandle = -1);

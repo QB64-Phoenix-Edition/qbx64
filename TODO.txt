@@ -7,12 +7,6 @@ A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
 
-* [[_FONT (function)]] {{Text|creates a new font handle from a designated image handle.}}
-* [[_FONT]] (statement) {{Text|sets the current font handle to be used by PRINT or [[_PRINTSTRING]].}}
-* [[_FONTHEIGHT]] (function) {{Text|returns the current text or font height.}}
-* [[_FONTWIDTH]] (function) {{Text|returns the current text or font width.}}
-* [[_FREEFONT]] (statement) {{Text|releases the current font handle from memory.}}
-* [[_FREEIMAGE]] (statement) {{Text|releases a designated image handle from memory.}}
 * [[_FREETIMER]] (function) {{Text|returns an unused timer number value to use with [[ON TIMER(n)]].}}
 * [[_FULLPATH$]] (function) {{Text|returns an absolute or full path name for the specified relative path name.}}
 * [[_FULLSCREEN (function)]] {{Text|returns the fullscreen mode in use by the program.}}
