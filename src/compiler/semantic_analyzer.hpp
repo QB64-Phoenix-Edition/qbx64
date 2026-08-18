@@ -953,7 +953,8 @@ namespace QBC {
             return BuiltinType::Double();
         }
 
-        case BuiltinId::Atan2: {
+        case BuiltinId::Atan2:
+        case BuiltinId::Hypot: {
             if (args.size() >= 2 && args[0] && args[1] && args[0]->type && args[1]->type) {
                 const TypeRef &lhs = *args[0]->type;
                 const TypeRef &rhs = *args[1]->type;

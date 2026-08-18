@@ -6,12 +6,6 @@ A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
 
-* [[_GREEN]] (function) {{Text|function returns the palette or the green component intensity of a 32-bit image color.}}
-* [[_HEIGHT]] (function) {{Text|returns the height of a designated image handle.}}
-* [[_HSB32]] (function) {{Text|returns the 32-bit ''ARGB'' color value equivalent to the specified HSB colorspace values.}}
-* [[_HSBA32]] (function) {{Text|returns the 32-bit ''ARGB'' color value equivalent to the specified HSB colorspace values + alpha channel.}}
-* [[_HUE32]] (function) {{Text|returns the hue value (HSB colorspace) of a given 32-bit ''ARGB'' color.}}
-* [[_HYPOT]] (function) {{Text|Returns the hypotenuse of a right-angled triangle whose legs are x and y.}}
 * [[_ICON]] (statement) {{Text|designates a [[_LOADIMAGE]] image file handle to be used as the program's icon or loads the embedded icon (see [[$EXEICON]]).}}
 * [[_IIF]] (function) {{Text|provides conditional evaluations similar to a ternary operator, with short-circuiting behavior.}}
 * [[_INCLERRORFILE$]] (function) {{Text|returns the name of the original source code $INCLUDE module that caused the most recent error.}}

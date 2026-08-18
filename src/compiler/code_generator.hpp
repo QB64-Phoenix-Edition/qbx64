@@ -6868,6 +6868,9 @@ namespace QBC {
         if (call.builtinId == BuiltinId::Atan2 && call.args.size() >= 2) {
             return "QBX::Math::Atan2(" + mathArg(*call.args[0]) + ", " + mathArg(*call.args[1]) + ")";
         }
+        if (call.builtinId == BuiltinId::Hypot && call.args.size() >= 2) {
+            return "QBX::Math::Hypot(" + mathArg(*call.args[0]) + ", " + mathArg(*call.args[1]) + ")";
+        }
 
         if (call.builtinId == BuiltinId::Command) {
             return "QBX::DString(\"\")";

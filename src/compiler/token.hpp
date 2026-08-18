@@ -772,6 +772,7 @@ namespace QBC {
         ArcSec,
         Asc,
         Atan2,
+        Hypot,
         Atn,
         AutoDisplay,
         Axis,

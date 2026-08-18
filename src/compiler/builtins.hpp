@@ -244,6 +244,7 @@ namespace QBC {
             Add(Keyword::K__ASINH, BuiltinId::ASinh, BuiltinType::Double());
             Add(Keyword::K__ATANH, BuiltinId::ATanh, BuiltinType::Double());
             Add(Keyword::K__ATAN2, BuiltinId::Atan2, BuiltinType::Double());
+            Add(Keyword::K__HYPOT, BuiltinId::Hypot, BuiltinType::Double());
             Add(Keyword::K_CINT, BuiltinId::CInt, BuiltinType::Integer());
             Add(Keyword::K_CLNG, BuiltinId::CLng, BuiltinType::Long());
             Add(Keyword::K_RANDOMIZE, BuiltinId::Randomize, nullptr);
@@ -674,6 +675,7 @@ namespace QBC {
             SetArgRange(BuiltinId::R2D, 1, 1);
             SetArgRange(BuiltinId::R2G, 1, 1);
             SetArgRange(BuiltinId::Atan2, 2, 2);
+            SetArgRange(BuiltinId::Hypot, 2, 2);
 
             // Misc numeric/string functions
             SetArgRange(BuiltinId::Len, 1, 1);

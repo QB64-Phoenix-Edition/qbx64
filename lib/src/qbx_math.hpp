@@ -452,6 +452,16 @@ namespace QBX {
 
         template <typename T>
         requires std::is_floating_point_v<T>
+        inline T Hypot(T x, T y) noexcept {
+            if (std::isnan(x) || std::isnan(y)) {
+                Error::Raise(Error::Code::IllegalFunctionCall);
+                return 0;
+            }
+            return std::hypot(x, y);
+        }
+
+        template <typename T>
+        requires std::is_floating_point_v<T>
         inline constexpr T DegreesToRadians(T value) noexcept {
             return value * (Pi<T>() / static_cast<T>(180.0));
         }
