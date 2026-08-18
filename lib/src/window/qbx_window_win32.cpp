@@ -819,6 +819,17 @@ namespace Window {
         return IsIconic(s.hwnd) != 0 || s.minimized;
     }
 
+    static int g_fullscreenMode = 0;
+
+    void SetFullscreen(int mode, int smooth) {
+        g_fullscreenMode = mode;
+        (void)smooth;
+    }
+
+    int GetFullscreen() {
+        return g_fullscreenMode;
+    }
+
     void HideCursor() {
         State &s = S();
         s.cursorHidden = true;

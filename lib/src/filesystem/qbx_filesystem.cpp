@@ -202,6 +202,15 @@ namespace QBX {
             return NextFile();
         }
 
+        DString FullPath(std::string_view path) {
+            std::error_code ec;
+            std::filesystem::path p = std::filesystem::absolute(std::filesystem::path(path), ec);
+            if (ec) {
+                return DString(std::string(path));
+            }
+            return DString(p.string());
+        }
+
     } // namespace FileSystem
 
 } // namespace QBX

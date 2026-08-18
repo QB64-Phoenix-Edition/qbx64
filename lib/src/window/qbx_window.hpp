@@ -40,6 +40,8 @@ namespace Window {
     void SetResizable(bool resizable);
     bool IsFocused();
     bool IsMinimized();
+    void SetFullscreen(int mode, int smooth);
+    int GetFullscreen();
 
     // Cursor.
     void HideCursor();

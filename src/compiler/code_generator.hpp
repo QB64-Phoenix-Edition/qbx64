@@ -488,6 +488,7 @@ namespace QBC {
         EmitLine("#        define WIN32_LEAN_AND_MEAN");
         EmitLine("#    endif");
         EmitLine("#    include <windows.h>");
+        EmitLine("#    undef RGB");
         EmitLine("#else");
         EmitLine("#    include <dlfcn.h>");
         EmitLine("#endif");
@@ -3643,6 +3644,12 @@ namespace QBC {
         }
         case BuiltinId::AllowFullscreen:
             return;
+        case BuiltinId::Fullscreen: {
+            std::string mode = (call.args.size() > 0 && call.args[0]) ? GenExpr(*call.args[0]) : "0";
+            std::string smooth = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "0";
+            EmitLine("QBX::Window::SetFullscreen(" + mode + ", " + smooth + ");");
+            return;
+        }
         case BuiltinId::AutoDisplay:
             EmitLine("QBX::Graphics::SetAutoDisplay(true);");
             return;
@@ -3850,6 +3857,10 @@ namespace QBC {
             EmitLine("QBX::Graphics::Source(static_cast<int64_t>(" + arg + "));");
             return;
         }
+        if (call.builtinId == BuiltinId::FreeTimer) {
+            Emit("static_cast<int32_t>(QBX::Timer::AllocateTimer())");
+            return;
+        }
         if (call.builtinId == BuiltinId::FreeImage) {
             std::string arg = call.args.empty() ? "static_cast<int64_t>(-2147483648LL)" : GenExpr(*call.args[0]);
             EmitLine("QBX::Graphics::FreeImage(static_cast<int64_t>(" + arg + "));");
@@ -3951,6 +3962,17 @@ namespace QBC {
             return;
         }
         if (call.builtinId == BuiltinId::Limit) {
+            std::string fps = call.args.size() > 0 && call.args[0] ? GenExpr(*call.args[0]) : "0.0";
+            EmitLine("QBX::Clock::Limit(static_cast<double>(" + fps + "));");
+            const std::string cid = std::to_string(currentStmtId);
+            EmitLine("{");
+            EmitLine("    void* __qbc_limit_handler_" + cid + " = QBX::Timer::TryFire();");
+            EmitLine("    if (__qbc_limit_handler_" + cid + ") {");
+            EmitLine("        __qbc_gosub_stack.push_back(static_cast<void*>(&&__qbc_limit_resume_" + cid + "));");
+            EmitLine("        goto *__qbc_limit_handler_" + cid + ";");
+            EmitLine("    }");
+            EmitLine("}");
+            EmitLine("__qbc_limit_resume_" + cid + ": ;");
             return;
         }
         if (call.builtinId == BuiltinId::ControlChr) {
@@ -4047,6 +4069,10 @@ namespace QBC {
             if (!call.args.empty()) {
                 EmitLine("QBX::Graphics::Source(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "));");
             }
+            return;
+        }
+        if (call.builtinId == BuiltinId::FreeTimer) {
+            EmitLine("QBX::Timer::AllocateTimer();");
             return;
         }
         if (call.builtinId == BuiltinId::FreeImage) {
@@ -4351,9 +4377,16 @@ namespace QBC {
             if (ogt.selector && ogt.selector->NodeKind() == "Call") {
                 const auto *call = dynamic_cast<const CallExpr *>(ogt.selector.get());
                 if (call && call->builtinId == BuiltinId::Timer && !call->args.empty() && !ogt.targets.empty()) {
-                    std::string interval = GenExpr(*call->args[0]);
-                    EmitLine("QBX::Timer::SetHandlerAddress(static_cast<void*>(&&" + MangleLabel(ogt.targets[0]) + "));");
-                    EmitLine("QBX::Timer::SetInterval(static_cast<double>(" + interval + "));");
+                    std::string id = "0";
+                    std::string interval;
+                    if (call->args.size() >= 2) {
+                        id = GenExpr(*call->args[0]);
+                        interval = GenExpr(*call->args[1]);
+                    } else {
+                        interval = GenExpr(*call->args[0]);
+                    }
+                    EmitLine("QBX::Timer::SetHandlerAddress(static_cast<int64_t>(" + id + "), static_cast<void*>(&&" + MangleLabel(ogt.targets[0]) + "));");
+                    EmitLine("QBX::Timer::SetInterval(static_cast<int64_t>(" + id + "), static_cast<double>(" + interval + "));");
                     return;
                 }
             }
@@ -4388,27 +4421,29 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenTimer(const TimerStmt &timer) {
+        std::string idStr = timer.id ? GenExpr(*timer.id) : "0";
         switch (timer.mode) {
         case TimerStmt::Mode::On: {
+            EmitLine("QBX::Timer::On(static_cast<int64_t>(" + idStr + "));");
             const std::string id = std::to_string(currentStmtId);
-            EmitLine("QBX::Timer::On();");
-            EmitLine("void* __qbc_timer_handler_" + id + ";");
-            EmitLine("__qbc_timer_handler_" + id + " = QBX::Timer::TryFire();");
-            EmitLine("if (__qbc_timer_handler_" + id + ") {");
-            {
-                IndentGuard guard(*this);
-                EmitLine("__qbc_gosub_stack.push_back(static_cast<void*>(&&__qbc_timer_resume_" + id + "));");
-                EmitLine("goto *__qbc_timer_handler_" + id + ";");
-            }
+            EmitLine("{");
+            EmitLine("    void* __qbc_timer_handler_" + id + " = QBX::Timer::TryFire();");
+            EmitLine("    if (__qbc_timer_handler_" + id + ") {");
+            EmitLine("        __qbc_gosub_stack.push_back(static_cast<void*>(&&__qbc_timer_resume_" + id + "));");
+            EmitLine("        goto *__qbc_timer_handler_" + id + ";");
+            EmitLine("    }");
             EmitLine("}");
             EmitLine("__qbc_timer_resume_" + id + ": ;");
             break;
         }
         case TimerStmt::Mode::Off:
-            EmitLine("QBX::Timer::Off();");
+            EmitLine("QBX::Timer::Off(static_cast<int64_t>(" + idStr + "));");
             break;
         case TimerStmt::Mode::Stop:
-            EmitLine("QBX::Timer::Stop();");
+            EmitLine("QBX::Timer::Stop(static_cast<int64_t>(" + idStr + "));");
+            break;
+        case TimerStmt::Mode::Free:
+            EmitLine("QBX::Timer::FreeTimer(static_cast<int64_t>(" + idStr + "));");
             break;
         }
     }
@@ -5070,6 +5105,8 @@ namespace QBC {
             return "static_cast<int64_t>(QBX::Graphics::GetDisplayHandle())";
         case BuiltinId::BackgroundColor:
             return "QBX::Graphics::BackgroundColor()";
+        case BuiltinId::FreeTimer:
+            return "static_cast<int32_t>(QBX::Timer::AllocateTimer())";
         case BuiltinId::NoneValue:
             return "static_cast<int64_t>(-1)";
         default:
@@ -5637,6 +5674,9 @@ namespace QBC {
         }
         if (call.builtinId == BuiltinId::Dir && !call.args.empty()) {
             return "QBX::FileSystem::Dir(" + GenExpr(*call.args[0]) + ".Data())";
+        }
+        if (call.builtinId == BuiltinId::FullPath && !call.args.empty()) {
+            return "QBX::FileSystem::FullPath(" + GenExpr(*call.args[0]) + ".Data())";
         }
 
         if (call.builtinId == BuiltinId::Environ && !call.args.empty()) {
@@ -6639,6 +6679,9 @@ namespace QBC {
         }
         if (call.builtinId == BuiltinId::Clamp && call.args.size() == 3) {
             return "QBX::Math::Clamp(" + GenExpr(*call.args[0]) + ", " + GenExpr(*call.args[1]) + ", " + GenExpr(*call.args[2]) + ")";
+        }
+        if (call.builtinId == BuiltinId::Fullscreen) {
+            return "static_cast<int32_t>(QBX::Window::GetFullscreen())";
         }
         if (call.builtinId == BuiltinId::Eof && !call.args.empty()) {
             return "static_cast<int32_t>(QBX::IO::Eof(static_cast<int64_t>(" + GenExpr(*call.args[0]) + ")))";

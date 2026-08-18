@@ -17,65 +17,85 @@ namespace QBX {
             bool enabled = false;
             bool stopped = false;
             double startTime = 0.0;
-            std::mutex mtx;
-            std::condition_variable cv;
         };
 
-        inline State &S() {
-            static State s;
-            return s;
+        struct TimerManager {
+            std::mutex mtx;
+            std::condition_variable cv;
+            std::unordered_map<int64_t, State> timers;
+            int64_t nextFreeTimerId = 1;
+        };
+
+        inline TimerManager &Manager() {
+            static TimerManager m;
+            return m;
         }
 
-        inline void SetInterval(double seconds) {
-            std::lock_guard<std::mutex> lock(S().mtx);
-            S().interval = seconds;
-            S().cv.notify_all();
+        inline int64_t AllocateTimer() {
+            std::lock_guard<std::mutex> lock(Manager().mtx);
+            int64_t id = Manager().nextFreeTimerId++;
+            Manager().timers[id] = State{};
+            return id;
         }
 
-        inline void SetHandlerAddress(void* addr) {
-            std::lock_guard<std::mutex> lock(S().mtx);
-            S().handler = addr;
+        inline void FreeTimer(int64_t id) {
+            if (id == 0) return; // base timer cannot be freed
+            std::lock_guard<std::mutex> lock(Manager().mtx);
+            Manager().timers.erase(id);
         }
 
-        inline void On() {
-            std::lock_guard<std::mutex> lock(S().mtx);
-            if (!S().enabled) {
-                if (!S().stopped) {
-                    S().startTime = QBX::Clock::Timer();
+        inline void SetInterval(int64_t id, double seconds) {
+            std::lock_guard<std::mutex> lock(Manager().mtx);
+            Manager().timers[id].interval = seconds;
+            Manager().cv.notify_all();
+        }
+
+        inline void SetHandlerAddress(int64_t id, void* addr) {
+            std::lock_guard<std::mutex> lock(Manager().mtx);
+            Manager().timers[id].handler = addr;
+        }
+
+        inline void On(int64_t id) {
+            std::lock_guard<std::mutex> lock(Manager().mtx);
+            auto &s = Manager().timers[id];
+            if (!s.enabled) {
+                if (!s.stopped) {
+                    s.startTime = QBX::Clock::Timer();
                 }
-                S().enabled = true;
-                S().stopped = false;
-                S().cv.notify_all();
+                s.enabled = true;
+                s.stopped = false;
+                Manager().cv.notify_all();
             }
         }
 
-        inline void Off() {
-            std::lock_guard<std::mutex> lock(S().mtx);
-            S().enabled = false;
-            S().stopped = false;
-            S().startTime = 0.0;
-            S().cv.notify_all();
+        inline void Off(int64_t id) {
+            std::lock_guard<std::mutex> lock(Manager().mtx);
+            auto &s = Manager().timers[id];
+            s.enabled = false;
+            s.stopped = false;
+            s.startTime = 0.0;
+            Manager().cv.notify_all();
         }
 
-        inline void Stop() {
-            std::lock_guard<std::mutex> lock(S().mtx);
-            S().enabled = false;
-            S().stopped = true;
-            S().cv.notify_all();
+        inline void Stop(int64_t id) {
+            std::lock_guard<std::mutex> lock(Manager().mtx);
+            auto &s = Manager().timers[id];
+            s.enabled = false;
+            s.stopped = true;
+            Manager().cv.notify_all();
         }
 
-        // Returns the handler address if the timer is enabled and its interval
-        // has elapsed, resetting the start time for the next interval.  Returns
-        // nullptr otherwise.
+        // TryFire must check ALL enabled timers. It returns the handler of the FIRST one that fired.
         inline void* TryFire() {
-            std::lock_guard<std::mutex> lock(S().mtx);
-            if (!S().enabled || S().interval <= 0.0) {
-                return nullptr;
-            }
+            std::lock_guard<std::mutex> lock(Manager().mtx);
             const double now = QBX::Clock::Timer();
-            if (now - S().startTime >= S().interval) {
-                S().startTime = now;
-                return S().handler;
+            for (auto &[id, s] : Manager().timers) {
+                if (s.enabled && s.interval > 0.0) {
+                    if (now - s.startTime >= s.interval) {
+                        s.startTime = now;
+                        return s.handler;
+                    }
+                }
             }
             return nullptr;
         }
@@ -87,8 +107,8 @@ namespace QBX {
                 return nullptr;
             }
 
-            State &s = S();
-            std::unique_lock<std::mutex> lock(s.mtx);
+            TimerManager &m = Manager();
+            std::unique_lock<std::mutex> lock(m.mtx);
             const double deadline = QBX::Clock::Timer() + timeoutSeconds;
 
             while (true) {
@@ -97,24 +117,32 @@ namespace QBX {
                     return nullptr;
                 }
 
-                if (s.enabled && s.interval > 0.0) {
-                    const double elapsed = now - s.startTime;
-                    if (elapsed >= s.interval) {
-                        s.startTime = now;
-                        return s.handler;
+                double minWaitSeconds = deadline - now;
+                void* firedHandler = nullptr;
+
+                for (auto &[id, s] : m.timers) {
+                    if (s.enabled && s.interval > 0.0) {
+                        const double elapsed = now - s.startTime;
+                        if (elapsed >= s.interval) {
+                            s.startTime = now;
+                            firedHandler = s.handler;
+                            break;
+                        }
+                        const double waitForThis = s.interval - elapsed;
+                        if (waitForThis < minWaitSeconds) {
+                            minWaitSeconds = waitForThis;
+                        }
                     }
-                    const double waitSeconds = std::min(s.interval - elapsed, deadline - now);
-                    if (waitSeconds <= 0.0) {
-                        return nullptr;
-                    }
-                    s.cv.wait_for(lock, std::chrono::duration<double>(waitSeconds));
-                } else {
-                    const double waitSeconds = deadline - now;
-                    if (waitSeconds <= 0.0) {
-                        return nullptr;
-                    }
-                    s.cv.wait_for(lock, std::chrono::duration<double>(waitSeconds));
                 }
+
+                if (firedHandler) {
+                    return firedHandler;
+                }
+
+                if (minWaitSeconds <= 0.0) {
+                    return nullptr;
+                }
+                m.cv.wait_for(lock, std::chrono::duration<double>(minWaitSeconds));
             }
         }
 

@@ -1,16 +1,11 @@
 DO NOT REMOVE THE FIRST NINE LINES.
 THE PURPOSE OF THIS FILE IS TO TRACK PROJECT COMPLETION ONE ITEM AT A TIME.
-WE WILL START WITH EACH ITEM ON A LINE THAT BEGINS WITH A '*'.
 FOR EACH ITEM: (1) FULLY IMPLEMENT THE FEATURE OR TASK, (2) ADD OR UPDATE TESTS AS APPROPRIATE, (3) IF TESTS ARE SCATTERED, CONSOLIDATE THEM INTO A DEDICATED TEST DIRECTORY WHEN PRACTICAL, (4) VERIFY THE IMPLEMENTATION AND TESTS PASS, AND THEN (5) DELETE THE CORRESPONDING '*' LINE FROM THIS FILE.
 ALWAYS CHECK THE QB64PE DOCUMENTATION IN og/qb64pe/internal/help AND THE SOURCE FILES (libqb, qb64pe.bas etc.) FOR GUIDANCE.
 A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
 
-* [[_FREETIMER]] (function) {{Text|returns an unused timer number value to use with [[ON TIMER(n)]].}}
-* [[_FULLPATH$]] (function) {{Text|returns an absolute or full path name for the specified relative path name.}}
-* [[_FULLSCREEN (function)]] {{Text|returns the fullscreen mode in use by the program.}}
-* [[_FULLSCREEN]] (statement) {{Text|sets the program window to full screen or OFF. Alt + Enter does it manually.}}
 * [[_GREEN]] (function) {{Text|function returns the palette or the green component intensity of a 32-bit image color.}}
 * [[_HEIGHT]] (function) {{Text|returns the height of a designated image handle.}}
 * [[_HSB32]] (function) {{Text|returns the 32-bit ''ARGB'' color value equivalent to the specified HSB colorspace values.}}
@@ -22,11 +17,9 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_INCLERRORFILE$]] (function) {{Text|returns the name of the original source code $INCLUDE module that caused the most recent error.}}
 * [[_INCLERRORLINE]] (function) {{Text|returns the line number in an included file that caused the most recent error.}}
 * [[_INSTRREV]] (function) {{Text|allows searching for a substring inside another string, but unlike [[INSTR]] it returns the last occurrence instead of the first one.}}
-* [[_INTEGER64]] (&& numerical type) {{Text|can hold whole numerical values from -9223372036854775808 to 9223372036854775807.}}
 * [[_KEYCLEAR]] (statement) {{Text|clears the keyboard buffers for INKEY$, _KEYHIT, and INP.}}
 * [[_KEYDOWN]] (function) {{Text|returns whether CTRL, ALT, SHIFT, combinations and other keys are pressed.}}
 * [[_KEYHIT]] (function) {{Text|returns [[ASCII]] one and two byte, SDL Virtual Key and [[Unicode]] keyboard key press codes.}}
-* [[_LIMIT]] (statement) {{Text|sets the loops per second rate to slow down loops and limit CPU usage.}}
 * [[_LOADFONT]] (function) {{Text|designates a [[_FONT|font]] TTF file to load and returns a handle value.}}
 * [[_LOADIMAGE]] (function) {{Text|designates an image file to load and returns a handle value.}}
 * [[_LOGERROR]] (statement) {{Text|writes a log message at the Error level with an accompanying stacktrace.}}
@@ -37,17 +30,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_MAPTRIANGLE]] (statement) {{Text|maps a triangular image source area to put on a destination area.}}
 * [[_MAPUNICODE (function)]] {{Text|returns the [[Unicode]] (UTF32) code point value of a mapped [[ASCII]] character code.}}
 * [[_MAPUNICODE]] (statement) {{Text|maps a [[Unicode]] value to an [[ASCII]] code number.}}
-* [[_MEM (function)]] {{Text|returns [[_MEM]] block referring to the largest continuous memory region beginning at a designated variable's offset.}}
-* [[_MEM]] (variable type) {{Text|contains read only dot elements for the OFFSET, SIZE, TYPE and ELEMENTSIZE of a block of memory.}}
-* [[_MEMCOPY]] (statement) {{Text|copies a value from a designated OFFSET and SIZE [[TO]] a block of memory at a designated OFFSET.}}
-* [[_MEMELEMENT]] (function) {{Text|returns a [[_MEM]] block referring to a variable's memory (but not past it).}}
-* [[_MEMEXISTS]] (function) {{Text|verifies that a memory block exists for a memory variable name or returns zero.}}
-* [[_MEMFILL]] (statement) {{Text|fills a designated memory block OFFSET with a certain SIZE and TYPE of value.}}
-* [[_MEMFREE]] (statement) {{Text|frees a designated memory block in a program. Only free memory blocks once.}}
-* [[_MEMGET (function)]] {{Text|returns a value from a designated memory block and OFFSET using a designated variable [[TYPE]].}}
-* [[_MEMGET]] (statement) {{Text|reads a value from a designated memory block at a designated  OFFSET}}
-* [[_MEMIMAGE]] (function) {{Text|returns a [[_MEM]] block referring to a designated image handle's memory}}
-* [[_MEMNEW]] (function) {{Text|allocates new memory with a designated SIZE and returns a [[_MEM]] block referring to it.}}
 * [[_MEMPUT]] (statement) {{Text|places a designated value into a designated memory block OFFSET}}
 * [[_MEMSOUND]] (function) {{Text|returns a [[_MEM]] block referring to a designated sound handle's memory}}
 * [[_MIDISOUNDBANK]] {{Text|enables [[_SNDOPEN]] to use external FM Banks or SoundFonts when playing MIDI files.}}

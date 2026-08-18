@@ -2506,6 +2506,15 @@ namespace QBC {
         }
     }
 
+    inline void SemanticAnalyzer::AnalyzeTimer(TimerStmt &timer) {
+        if (timer.id) {
+            AnalyzeExpr(*timer.id);
+            if (!timer.id->type || !timer.id->type->IsNumeric()) {
+                sink.Error("Timer ID must be a numeric value", timer.id->location);
+            }
+        }
+    }
+
     inline void SemanticAnalyzer::AnalyzeOnGoto(OnGotoStmt &onGoto) {
         if (onGoto.selector) {
             AnalyzeExpr(*onGoto.selector);
@@ -2515,9 +2524,7 @@ namespace QBC {
         }
     }
 
-    inline void SemanticAnalyzer::AnalyzeTimer(TimerStmt &) {
-        // TIMER ON/OFF/STOP is a no-op until timer-event scheduling is implemented.
-    }
+
 
     inline void SemanticAnalyzer::AnalyzeOnError(OnErrorStmt &onError) {
         if (onError.isLocal && !inSub && !inFunction) {

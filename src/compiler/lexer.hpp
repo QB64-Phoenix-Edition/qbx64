@@ -322,24 +322,23 @@ namespace QBC {
         SourceLocation start = MakeLoc();
         std::string text;
 
-        AdvanceChar();
+        AdvanceChar(); // consume the initial '"'
         while (!IsAtEnd()) {
-            char c = AdvanceChar();
+            char c = PeekChar();
             if (c == '"') {
+                AdvanceChar();
                 start.length = pos - start.offset;
-                Token t(TokenKind::StringLiteral, text, start);
-                return t;
-            }
-            if (c == '\r' || c == '\n') {
-                start.length = pos - start.offset;
-                sink.Error("unterminated string literal", start);
                 return Token(TokenKind::StringLiteral, text, start);
             }
-            text.push_back(c);
+            if (c == '\r' || c == '\n' || c == '\0') {
+                // Implicitly closed at end of line or EOF (QBasic compatibility)
+                start.length = pos - start.offset;
+                return Token(TokenKind::StringLiteral, text, start);
+            }
+            text.push_back(AdvanceChar());
         }
 
         start.length = pos - start.offset;
-        sink.Error("unterminated string literal", start);
         return Token(TokenKind::StringLiteral, text, start);
     }
 

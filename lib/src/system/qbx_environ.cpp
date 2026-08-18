@@ -2,8 +2,16 @@
 #include "../qbx_system.hpp"
 
 #include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <string>
+
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
 
 #if !defined(_WIN32)
 extern "C" char **__environ;
@@ -56,9 +64,17 @@ namespace QBX {
 
         int64_t EnvironmentCount() {
 #if defined(_WIN32)
-            // Fallback: use GetEnvironmentStrings and count null-terminated strings.
-            // Not implemented yet; return 0 for Windows until an OS-specific helper is added.
-            return 0;
+            char *env = GetEnvironmentStringsA();
+            if (!env) return 0;
+            int64_t count = 0;
+            for (char *p = env; *p != '\0'; p += std::strlen(p) + 1) {
+                // Windows often includes hidden environment variables starting with '=' like '=C:=C:\'
+                if (*p != '=') {
+                    ++count;
+                }
+            }
+            FreeEnvironmentStringsA(env);
+            return count;
 #elif defined(__linux__)
             // /proc/self/environ avoids copy-relocation issues with the public
             // 'environ' and '__environ' variables in dynamically-linked binaries.

@@ -13,6 +13,10 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Session status (2026-08-16)
 
+- Added `_FREETIMER` allocation via `QBX::Timer::AllocateTimer()`.
+- Implemented `QBX::Clock::Limit()` and wired `_LIMIT` builtin to process event dispatch properly (timers now fire inside `DO: LOOP` without spinning). Fixed variable scope issues with computed `goto` for timer dispatch.
+- Fixed `_ENVIRONCOUNT` for Windows by implementing `EnvironmentCount` using `GetEnvironmentStringsA`.
+- Fixed implicit closing of string literals at the end of a line in the lexer, resolving compilation failures in legacy `qbasic_testcases` like `axgfx.bas`.
 - Fixed `midisoundbank_file_test` / runtime shutdown crash by changing `QBX::System::End()` to throw `QBX::System::EndException` instead of calling `std::exit(0)`, allowing the generated program thread to return cleanly while the main thread runs `atexit` cleanup.
 - Implemented `_MEMNEW` and `QBX::Memory::New/Free` so `_MEM` blocks can be heap-allocated and released safely. `Memory::Free` only releases blocks allocated by `_MEMNEW`; image/variable descriptors remain no-ops, preventing double frees of image pixel data.
 - Fixed `_MEMGET` into fixed and dynamic string targets to copy into the string data buffer instead of overwriting the `DString`/`FString` object, and made `_MEMIMAGE(0)` fall back to the current write/read image when no screen page exists.

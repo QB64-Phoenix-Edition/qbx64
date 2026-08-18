@@ -21,6 +21,7 @@ namespace QBX {
         DString ReadFile(std::string_view path);
         DString Files();
         DString Files(std::string_view pattern);
+        DString FullPath(std::string_view path);
 
     } // namespace FileSystem
 } // namespace QBX

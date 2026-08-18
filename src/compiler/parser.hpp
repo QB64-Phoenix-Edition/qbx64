@@ -2921,14 +2921,22 @@ namespace QBC {
         auto stmt = std::make_unique<TimerStmt>();
         stmt->location = start.location;
 
+        if (Match(TokenKind::LParen)) {
+            stmt->id = ParseExpr();
+            Expect(TokenKind::RParen, "expected ')' after timer id");
+        }
+
         if (Match(TokenKind::KwOn)) {
             stmt->mode = TimerStmt::Mode::On;
         } else if (Match(TokenKind::KwOff)) {
             stmt->mode = TimerStmt::Mode::Off;
         } else if (Match(TokenKind::KwStop)) {
             stmt->mode = TimerStmt::Mode::Stop;
+        } else if (Peek().kind == TokenKind::KwExtBuiltin && QBX::String::ToUpper(Peek().text) == Keyword::K_FREE) {
+            Advance();
+            stmt->mode = TimerStmt::Mode::Free;
         } else {
-            sink.Error("expected ON, OFF, or STOP after TIMER", Peek().location);
+            sink.Error("expected ON, OFF, STOP, or FREE after TIMER", Peek().location);
         }
         return stmt;
     }
@@ -3163,6 +3171,49 @@ namespace QBC {
             while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
                 Advance();
             }
+            return stmt;
+        }
+        case BuiltinId::Fullscreen: {
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
+
+            int mode = 0; // 0 = OFF, 1 = STRETCH, 2 = SQUAREPIXELS
+            int smooth = 0; // 0 = OFF, 1 = SMOOTH
+
+            if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+                if (Check(TokenKind::KwExtBuiltin) || Check(TokenKind::Identifier)) {
+                    std::string text = QBX::String::ToUpper(Peek().text);
+                    if (text == "_STRETCH") mode = 1;
+                    else if (text == "_SQUAREPIXELS") mode = 2;
+                    else if (text == "_OFF" || text == "OFF") mode = 0;
+                    Advance();
+                }
+                
+                if (Match(TokenKind::Comma)) {
+                    if (Check(TokenKind::KwExtBuiltin) || Check(TokenKind::Identifier)) {
+                        std::string text = QBX::String::ToUpper(Peek().text);
+                        if (text == "_SMOOTH") smooth = 1;
+                        else if (text == "_OFF" || text == "OFF") smooth = 0;
+                        Advance();
+                    }
+                }
+            }
+            
+            auto modeExpr = std::make_unique<IntLiteralExpr>();
+            modeExpr->value = mode;
+            modeExpr->numericValue = mode;
+            modeExpr->rawText = std::to_string(mode);
+            stmt->args.push_back(std::move(modeExpr));
+
+            auto smoothExpr = std::make_unique<IntLiteralExpr>();
+            smoothExpr->value = smooth;
+            smoothExpr->numericValue = smooth;
+            smoothExpr->rawText = std::to_string(smooth);
+            stmt->args.push_back(std::move(smoothExpr));
+
             return stmt;
         }
         case BuiltinId::ControlChr: {

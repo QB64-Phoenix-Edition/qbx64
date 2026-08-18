@@ -1,15 +1,15 @@
-$Console:Only
+$CONSOLE:ONLY
 
-On Timer(2) GoSub timerhand
+ON TIMER(2) GOSUB timerhand
 
 ' This first delay should not matter
-_Delay 3
-Timer On
+_DELAY 3
+TIMER ON
 
 ' The timer should be triggered twice
-_Delay 5
-System
+_DELAY 5
+SYSTEM
 
 timerhand:
-Print "Timer!"
-return
+PRINT "Timer!"
+RETURN

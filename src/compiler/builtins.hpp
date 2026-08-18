@@ -202,6 +202,7 @@ namespace QBC {
             Add(Keyword::K__DEST, BuiltinId::Dest, BuiltinType::Long());
             Add(Keyword::K__SOURCE, BuiltinId::Source, BuiltinType::Long());
             Add(Keyword::K__FREEIMAGE, BuiltinId::FreeImage, BuiltinType::Long());
+            Add(Keyword::K__FREETIMER, BuiltinId::FreeTimer, BuiltinType::Long());
             Add(Keyword::K__FREEFONT, BuiltinId::FreeFont, nullptr);
             Add(Keyword::K__DELAY, BuiltinId::Delay, nullptr);
             Add(Keyword::K_SLEEP, BuiltinId::Sleep, nullptr);
@@ -223,6 +224,7 @@ namespace QBC {
             Add(Keyword::K__ACCEPTFILEDROP, BuiltinId::AcceptFileDrop, nullptr);
             Add(Keyword::K__FINISHDROP, BuiltinId::FinishDrop, nullptr);
             Add(Keyword::K__ALLOWFULLSCREEN, BuiltinId::AllowFullscreen, nullptr);
+            Add(Keyword::K__FULLSCREEN, BuiltinId::Fullscreen, BuiltinType::Long());
             Add(Keyword::K__AUTODISPLAY, BuiltinId::AutoDisplay, BuiltinType::Long());
             Add(Keyword::K__DISPLAY, BuiltinId::Display, BuiltinType::Long());
             Add(Keyword::K__DISPLAYORDER, BuiltinId::DisplayOrder, nullptr);
@@ -322,6 +324,9 @@ namespace QBC {
             // AddLong builtins
             AddLong(Keyword::K_CVL, BuiltinId::Cvl);
             AddLong(Keyword::K_SHELL, BuiltinId::Shell);
+            AddInteger64(Keyword::K__FREEIMAGE, BuiltinId::FreeImage);
+            AddInteger64(Keyword::K__FREETIMER, BuiltinId::FreeTimer);
+
             AddLong(Keyword::K_FREEFILE, BuiltinId::FreeFile);
             AddLong(Keyword::K_ERR, BuiltinId::Err);
             AddLong(Keyword::K_ERL, BuiltinId::Erl);
@@ -475,6 +480,7 @@ namespace QBC {
             AddString(Keyword::K_TIME_DOLLAR, BuiltinId::Time);
             AddString(Keyword::K__CWD_DOLLAR, BuiltinId::Cwd);
             AddString(Keyword::K__DIR_DOLLAR, BuiltinId::Dir);
+            AddString(Keyword::K__FULLPATH_DOLLAR, BuiltinId::FullPath);
             AddString(Keyword::K__STARTDIR_DOLLAR, BuiltinId::StartDir);
             AddString(Keyword::K__OS_DOLLAR, BuiltinId::OperatingSystem);
             AddString(Keyword::K__TITLE_DOLLAR, BuiltinId::TitleDollar);
@@ -506,7 +512,7 @@ namespace QBC {
         void RegisterStatementBuiltins() {
             // Graphics / window state builtins that are valid as statements.
             statementBuiltins_.insert({
-                BuiltinId::AcceptFileDrop, BuiltinId::AllowFullscreen,
+                BuiltinId::AcceptFileDrop, BuiltinId::AllowFullscreen, BuiltinId::Fullscreen,
                 BuiltinId::AutoDisplay,    BuiltinId::Beep,
                 BuiltinId::Blend,          BuiltinId::Blink,
                 BuiltinId::Console,        BuiltinId::ConsoleCursor,
@@ -623,6 +629,7 @@ namespace QBC {
             SetArgRange(BuiltinId::Loc, 1, 1);
             SetArgRange(BuiltinId::FileExists, 1, 1);
             SetArgRange(BuiltinId::Dir, 1, 1);
+            SetArgRange(BuiltinId::FullPath, 1, 1);
             SetArgRange(BuiltinId::DirExists, 1, 1);
             SetArgRange(BuiltinId::EnvironCount, 0, 0);
             SetArgRange(BuiltinId::FreeFile, 0, 0);
@@ -809,7 +816,7 @@ namespace QBC {
             SetArgRange(BuiltinId::Display, 0, 0);
             SetArgRange(BuiltinId::DisplayOrder, 0, 4);
             SetArgRange(BuiltinId::GlRender, 1, 1);
-            SetArgRange(BuiltinId::Timer, 0, 1);
+            SetArgRange(BuiltinId::Timer, 0, 2);
             SetArgRange(BuiltinId::Randomize, 0, 1);
             SetArgRange(BuiltinId::Rnd, 0, 1);
             SetArgRange(BuiltinId::ScreenExists, 0, 0);
@@ -836,6 +843,7 @@ namespace QBC {
             SetArgRange(BuiltinId::TotalDroppedFiles, 0, 0);
             SetArgRange(BuiltinId::AcceptFileDrop, 0, 1);
             SetArgRange(BuiltinId::AllowFullscreen, 0, 0);
+            SetArgRange(BuiltinId::Fullscreen, 0, 2);
             SetArgRange(BuiltinId::ControlChr, 0, 1);
             SetArgRange(BuiltinId::Blend, 0, 1);
             SetArgRange(BuiltinId::DontBlend, 0, 1);
@@ -848,6 +856,7 @@ namespace QBC {
             SetArgRange(BuiltinId::CopyPalette, 2, 2);
             SetArgRange(BuiltinId::NoneValue, 0, 0);
             SetArgRange(BuiltinId::FreeImage, 0, 1);
+            SetArgRange(BuiltinId::FreeTimer, 0, 0);
             SetArgRange(BuiltinId::FreeFont, 0, 1);
             SetArgRange(BuiltinId::PutImage, 2, -1);
             SetArgRange(BuiltinId::Font, 0, 2);
