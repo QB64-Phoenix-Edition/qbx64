@@ -6757,22 +6757,22 @@ namespace QBC {
         if (call.builtinId == BuiltinId::ReadBit && call.args.size() >= 2) {
             std::string value = GenExpr(*call.args[0]);
             std::string bit = GenExpr(*call.args[1]);
-            return "((static_cast<int64_t>(" + value + ") & (static_cast<int64_t>(1) << static_cast<int64_t>(" + bit + "))) != 0) ? -1LL : 0LL";
+            return "((static_cast<uint64_t>(" + value + ") & (1ULL << static_cast<uint64_t>(" + bit + "))) != 0) ? -1LL : 0LL";
         }
         if (call.builtinId == BuiltinId::SetBit && call.args.size() >= 2) {
             std::string value = GenExpr(*call.args[0]);
             std::string bit = GenExpr(*call.args[1]);
-            return "(static_cast<int64_t>(" + value + ") | (static_cast<int64_t>(1) << static_cast<int64_t>(" + bit + ")))";
+            return "static_cast<int64_t>(static_cast<uint64_t>(" + value + ") | (1ULL << static_cast<uint64_t>(" + bit + ")))";
         }
         if (call.builtinId == BuiltinId::ResetBit && call.args.size() >= 2) {
             std::string value = GenExpr(*call.args[0]);
             std::string bit = GenExpr(*call.args[1]);
-            return "(static_cast<int64_t>(" + value + ") & ~(static_cast<int64_t>(1) << static_cast<int64_t>(" + bit + ")))";
+            return "static_cast<int64_t>(static_cast<uint64_t>(" + value + ") & ~(1ULL << static_cast<uint64_t>(" + bit + ")))";
         }
         if (call.builtinId == BuiltinId::ToggleBit && call.args.size() >= 2) {
             std::string value = GenExpr(*call.args[0]);
             std::string bit = GenExpr(*call.args[1]);
-            return "(static_cast<int64_t>(" + value + ") ^ (static_cast<int64_t>(1) << static_cast<int64_t>(" + bit + ")))";
+            return "static_cast<int64_t>(static_cast<uint64_t>(" + value + ") ^ (1ULL << static_cast<uint64_t>(" + bit + ")))";
         }
         if (call.builtinId == BuiltinId::NewImage) {
             std::string w = call.args.size() > 0 ? GenExpr(*call.args[0]) : "640";
