@@ -1,9 +1,12 @@
 #include "qbx_input_state.hpp"
+#include "qbx_console.hpp"
+#include "qbx_error.hpp"
 #include "qbx_graphics.hpp"
+#include "qbx_mainloop.hpp"
 #include "window/qbx_window.hpp"
 
 #ifdef _WIN32
-#include <windows.h>
+#    include <windows.h>
 #endif
 
 #include <algorithm>
@@ -16,6 +19,8 @@ namespace QBX {
         struct MouseEvent {
             int64_t x = 0;
             int64_t y = 0;
+            float movementX = 0.0f;
+            float movementY = 0.0f;
             int64_t wheel = 0;
             std::array<int32_t, 3> buttons{};
         };
@@ -33,6 +38,8 @@ namespace QBX {
     std::mutex InputState::s_mutex;
     int64_t InputState::s_mouseX = 0;
     int64_t InputState::s_mouseY = 0;
+    float s_mouseMovementX = 0.0f;
+    float s_mouseMovementY = 0.0f;
     int64_t InputState::s_mouseWheel = 0;
     std::array<int32_t, 3> InputState::s_mouseButtons{};
     std::queue<int32_t> InputState::s_keyHits;
@@ -177,10 +184,14 @@ namespace QBX {
             s_prevMouseButtons[i] = buttons[i];
         }
 
+        const float movementX = static_cast<float>(mouseX - s_lastMouseState.x);
+        const float movementY = static_cast<float>(mouseY - s_lastMouseState.y);
         if (mouseX != s_lastMouseState.x || mouseY != s_lastMouseState.y || wheel != 0 || buttons != s_lastMouseState.buttons) {
             MouseEvent ev;
             ev.x = mouseX;
             ev.y = mouseY;
+            ev.movementX = movementX;
+            ev.movementY = movementY;
             ev.wheel = wheel;
             ev.buttons = buttons;
             if (s_mouseEvents.size() < 256) {
@@ -192,6 +203,8 @@ namespace QBX {
 
         s_mouseX = mouseX;
         s_mouseY = mouseY;
+        s_mouseMovementX = movementX;
+        s_mouseMovementY = movementY;
         s_mouseWheel = wheel;
         s_mouseButtons = buttons;
 
@@ -252,9 +265,37 @@ namespace QBX {
         return s_mouseY;
     }
 
+    float InputState::MouseMovementX() {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        return s_mouseMovementX;
+    }
+
+    float InputState::MouseMovementY() {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        return s_mouseMovementY;
+    }
+
     int64_t InputState::MouseWheel() {
         std::lock_guard<std::mutex> lock(s_mutex);
         return s_mouseWheel;
+    }
+
+    int32_t InputState::MouseHidden() {
+        if (!Graphics::IsActive()) {
+            return 0;
+        }
+        return Window::IsCursorHidden() ? -1 : 0;
+    }
+
+    void InputState::MouseMove(float x, float y) {
+        if (!Graphics::IsActive()) {
+            return;
+        }
+        if (MainLoop::IsMainThread()) {
+            Window::SetMousePosition(static_cast<int>(x), static_cast<int>(y));
+        } else {
+            MainLoop::RunOnMainThread([x, y]() { Window::SetMousePosition(static_cast<int>(x), static_cast<int>(y)); });
+        }
     }
 
     QBBool InputState::MouseButton(int32_t button) {
@@ -274,6 +315,8 @@ namespace QBX {
         s_mouseEvents.pop();
         s_mouseX = ev.x;
         s_mouseY = ev.y;
+        s_mouseMovementX = ev.movementX;
+        s_mouseMovementY = ev.movementY;
         s_mouseWheel = ev.wheel;
         s_mouseButtons = ev.buttons;
         return QBTrue;
@@ -314,6 +357,28 @@ namespace QBX {
             return QBFalse;
         }
         return ToQBBool(s_keys[static_cast<std::size_t>(key)]);
+    }
+
+    void InputState::KeyClear(int32_t buffer) {
+        if (buffer < 0 || buffer > 3) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
+            return;
+        }
+        std::lock_guard<std::mutex> lock(s_mutex);
+        if (buffer == 0 || buffer == 1) {
+            Console::ClearInputBuffer();
+            while (!s_charQueue.empty()) {
+                s_charQueue.pop();
+            }
+        }
+        if (buffer == 0 || buffer == 2) {
+            while (!s_keyHits.empty()) {
+                s_keyHits.pop();
+            }
+        }
+        if (buffer == 0 || buffer == 3) {
+            Console::ClearInputBuffer();
+        }
     }
 
     int32_t InputState::CharPressed() {
@@ -563,12 +628,32 @@ namespace QBX {
             return InputState::MouseWheel();
         }
 
+        float MouseMovementX() {
+            return InputState::MouseMovementX();
+        }
+
+        float MouseMovementY() {
+            return InputState::MouseMovementY();
+        }
+
+        int32_t MouseHidden() {
+            return InputState::MouseHidden();
+        }
+
+        void MouseMove(float x, float y) {
+            InputState::MouseMove(x, y);
+        }
+
         int32_t KeyHit() {
             return InputState::KeyHit();
         }
 
         QBBool KeyDown(int32_t key) {
             return InputState::KeyDown(key);
+        }
+
+        void KeyClear(int32_t buffer) {
+            InputState::KeyClear(buffer);
         }
 
         QBBool MouseButton(int32_t button) {
@@ -654,6 +739,54 @@ namespace QBX {
             }
             ::keybd_event(VK_CAPITAL, 0x45, 0, 0);
             ::keybd_event(VK_CAPITAL, 0x45, KEYEVENTF_KEYUP, 0);
+#else
+            (void)mode;
+#endif
+        }
+
+        QBBool NumLock() {
+#ifdef _WIN32
+            return ToQBBool((::GetKeyState(VK_NUMLOCK) & 1) != 0);
+#else
+            return QBFalse;
+#endif
+        }
+
+        void SetNumLock(int32_t mode) {
+#ifdef _WIN32
+            const bool on = (::GetKeyState(VK_NUMLOCK) & 1) != 0;
+            if (mode == 1 && on) {
+                return;
+            }
+            if (mode == 2 && !on) {
+                return;
+            }
+            ::keybd_event(VK_NUMLOCK, 0x45, 0, 0);
+            ::keybd_event(VK_NUMLOCK, 0x45, KEYEVENTF_KEYUP, 0);
+#else
+            (void)mode;
+#endif
+        }
+
+        QBBool ScrollLock() {
+#ifdef _WIN32
+            return ToQBBool((::GetKeyState(VK_SCROLL) & 1) != 0);
+#else
+            return QBFalse;
+#endif
+        }
+
+        void SetScrollLock(int32_t mode) {
+#ifdef _WIN32
+            const bool on = (::GetKeyState(VK_SCROLL) & 1) != 0;
+            if (mode == 1 && on) {
+                return;
+            }
+            if (mode == 2 && !on) {
+                return;
+            }
+            ::keybd_event(VK_SCROLL, 0x45, 0, 0);
+            ::keybd_event(VK_SCROLL, 0x45, KEYEVENTF_KEYUP, 0);
 #else
             (void)mode;
 #endif

@@ -1,4 +1,5 @@
 #include "qbx_graphics_context.hpp"
+#include "graphics/qbx_renderer.hpp"
 #include "qbx_console.hpp"
 #include "qbx_error.hpp"
 #include "qbx_filesystem.hpp"
@@ -6,7 +7,6 @@
 #include "qbx_graphics_internal.hpp"
 #include "qbx_mainloop.hpp"
 #include "window/qbx_window.hpp"
-#include "graphics/qbx_renderer.hpp"
 
 #define STB_TRUETYPE_IMPLEMENTATION
 #include "graphics/stb/stb_truetype.h"
@@ -170,7 +170,8 @@ namespace QBX {
 
     } // namespace
 
-    static void DrawTextCodepointCpu(Image &dst, const GraphicsContext::FontData &fd, int32_t codepoint, int32_t x, int32_t y, Color color, bool blend) {
+    static void DrawTextCodepointCpu(Image &dst, const GraphicsContext::FontData &fd, int32_t codepoint, int32_t x, int32_t y, Color color, Color bgColor,
+                                     int64_t printMode, bool blend) {
         int32_t index = codepoint;
         if (index < 0 || index >= fd.glyphCount) {
             index = '?';
@@ -208,26 +209,72 @@ namespace QBX {
                 }
                 const uint8_t *p = src + (static_cast<std::size_t>(sy) * atlasW + sx) * 4;
                 const uint8_t a = p[3];
-                if (a == 0) {
-                    continue;
+
+                switch (printMode) {
+                case 1: { // _KEEPBACKGROUND (mode 1): transparent background
+                    if (a == 0) {
+                        continue;
+                    }
+                    Color srcColor;
+                    if (a == 255) {
+                        srcColor = color;
+                    } else {
+                        srcColor = Color{
+                            static_cast<uint8_t>((static_cast<uint32_t>(color.r) * a) / 255u),
+                            static_cast<uint8_t>((static_cast<uint32_t>(color.g) * a) / 255u),
+                            static_cast<uint8_t>((static_cast<uint32_t>(color.b) * a) / 255u),
+                            static_cast<uint8_t>((static_cast<uint32_t>(color.a) * a) / 255u),
+                        };
+                    }
+                    DrawPixel(dst, dstX + gx, dstY + gy, srcColor, blend);
+                    break;
                 }
-                Color srcColor;
-                if (a == 255) {
-                    srcColor = color;
-                } else {
-                    srcColor = Color{
-                        static_cast<uint8_t>((static_cast<uint32_t>(color.r) * a) / 255u),
-                        static_cast<uint8_t>((static_cast<uint32_t>(color.g) * a) / 255u),
-                        static_cast<uint8_t>((static_cast<uint32_t>(color.b) * a) / 255u),
-                        static_cast<uint8_t>((static_cast<uint32_t>(color.a) * a) / 255u),
-                    };
+                case 2: { // _ONLYBACKGROUND (mode 2): transparent text, background drawn
+                    if (a == 255) {
+                        continue;
+                    }
+                    const uint8_t invA = static_cast<uint8_t>(255u - a);
+                    Color srcColor;
+                    if (invA == 255) {
+                        srcColor = bgColor;
+                    } else {
+                        srcColor = Color{
+                            static_cast<uint8_t>((static_cast<uint32_t>(bgColor.r) * invA) / 255u),
+                            static_cast<uint8_t>((static_cast<uint32_t>(bgColor.g) * invA) / 255u),
+                            static_cast<uint8_t>((static_cast<uint32_t>(bgColor.b) * invA) / 255u),
+                            static_cast<uint8_t>((static_cast<uint32_t>(bgColor.a) * invA) / 255u),
+                        };
+                    }
+                    DrawPixel(dst, dstX + gx, dstY + gy, srcColor, blend);
+                    break;
                 }
-                DrawPixel(dst, dstX + gx, dstY + gy, srcColor, blend);
+                case 3: // _FILLBACKGROUND (mode 3, default): fill both text and background
+                default: {
+                    Color srcColor;
+                    if (a == 255) {
+                        srcColor = color;
+                    } else if (a == 0) {
+                        srcColor = bgColor;
+                    } else {
+                        const uint32_t fgWeight = static_cast<uint32_t>(a);
+                        const uint32_t bgWeight = 255u - fgWeight;
+                        srcColor = Color{
+                            static_cast<uint8_t>((static_cast<uint32_t>(color.r) * fgWeight + static_cast<uint32_t>(bgColor.r) * bgWeight) / 255u),
+                            static_cast<uint8_t>((static_cast<uint32_t>(color.g) * fgWeight + static_cast<uint32_t>(bgColor.g) * bgWeight) / 255u),
+                            static_cast<uint8_t>((static_cast<uint32_t>(color.b) * fgWeight + static_cast<uint32_t>(bgColor.b) * bgWeight) / 255u),
+                            static_cast<uint8_t>((static_cast<uint32_t>(color.a) * fgWeight + static_cast<uint32_t>(bgColor.a) * bgWeight) / 255u),
+                        };
+                    }
+                    DrawPixel(dst, dstX + gx, dstY + gy, srcColor, blend);
+                    break;
+                }
+                }
             }
         }
     }
 
-    static void DrawTextStringCpu(Image &dst, const GraphicsContext::FontData &fd, const char *text, int32_t x, int32_t y, Color color, bool blend, int32_t lineAdvance) {
+    static void DrawTextStringCpu(Image &dst, const GraphicsContext::FontData &fd, const char *text, int32_t x, int32_t y, Color color, Color bgColor,
+                                  int64_t printMode, bool blend, int32_t lineAdvance) {
         if (!text) {
             return;
         }
@@ -271,7 +318,7 @@ namespace QBX {
                 }
                 const int32_t drawX = cursorX + g.offsetX;
                 const int32_t drawY = cursorY + fd.ascent;
-                DrawTextCodepointCpu(dst, fd, index, drawX, drawY, color, blend);
+                DrawTextCodepointCpu(dst, fd, index, drawX, drawY, color, bgColor, printMode, blend);
                 cursorX += static_cast<int32_t>(std::lround(advance));
             }
             prev = static_cast<int32_t>(ch);
@@ -881,7 +928,8 @@ namespace QBX {
         state.hasWindow = false;
     }
 
-    void GraphicsContext::View(int64_t handle, bool screen, int32_t x1, int32_t y1, int32_t x2, int32_t y2, std::optional<uint32_t> fill, std::optional<uint32_t> border) {
+    void GraphicsContext::View(int64_t handle, bool screen, int32_t x1, int32_t y1, int32_t x2, int32_t y2, std::optional<uint32_t> fill,
+                               std::optional<uint32_t> border) {
         ImageState &state = GetImageState(handle);
         state.hasView = true;
         state.viewScreen = screen;
@@ -1083,7 +1131,10 @@ namespace QBX {
             return 0;
         }
 
-        if (pageNumber == 0 && m_pages.empty() && m_consoleImageHandle != 0 && Console::IsConsoleOnly()) {
+        if (pageNumber == 0 && m_pages.empty() && Console::IsConsoleOnly()) {
+            if (m_consoleImageHandle == 0) {
+                InitializeConsoleImage();
+            }
             return m_consoleImageIndex;
         }
 
@@ -1568,7 +1619,8 @@ namespace QBX {
             // _DISPLAY automatically clears the primary surface's depth buffer.
             auto displayDepth = GetDepthBuffer(m_displayHandle);
             if (displayDepth.data != nullptr) {
-                std::fill(displayDepth.data, displayDepth.data + static_cast<std::size_t>(displayDepth.width) * static_cast<std::size_t>(displayDepth.height), 0.0f);
+                std::fill(displayDepth.data, displayDepth.data + static_cast<std::size_t>(displayDepth.width) * static_cast<std::size_t>(displayDepth.height),
+                          0.0f);
             }
         }
     }
@@ -1638,8 +1690,8 @@ namespace QBX {
         if (img.width <= 0 || img.height <= 0) {
             return 0;
         }
-        const int64_t bytes =
-            static_cast<int64_t>(QBX::GetPixelDataSize(img.width, img.height, img.format)) / (static_cast<int64_t>(img.width) * static_cast<int64_t>(img.height));
+        const int64_t bytes = static_cast<int64_t>(QBX::GetPixelDataSize(img.width, img.height, img.format)) /
+                              (static_cast<int64_t>(img.width) * static_cast<int64_t>(img.height));
         return bytes > 0 ? bytes : 0;
     }
 
@@ -2117,6 +2169,48 @@ namespace QBX {
         }
     }
 
+    int64_t GraphicsContext::PrintMode(std::optional<int64_t> imageHandle) const {
+        if (Error::IsPending()) {
+            return 0;
+        }
+        int64_t handle = imageHandle.value_or(m_writeHandle);
+        if (!IsImageHandleValid(handle)) {
+            Error::Raise(Error::Code::InvalidHandle);
+            return 0;
+        }
+        const ImageState &state = GetImageState(handle);
+        return state.printMode;
+    }
+
+    void GraphicsContext::PrintMode(int64_t mode, std::optional<int64_t> imageHandle) {
+        if (Error::IsPending()) {
+            return;
+        }
+
+        if (!MainLoop::IsMainThread()) {
+            MainLoop::RunOnMainThread([=, this]() { PrintMode(mode, imageHandle); });
+            return;
+        }
+
+        if (mode < 1 || mode > 3) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
+            return;
+        }
+
+        int64_t handle = imageHandle.value_or(m_writeHandle);
+        if (!IsImageHandleValid(handle)) {
+            Error::Raise(Error::Code::InvalidHandle);
+            return;
+        }
+
+        ImageState &state = GetImageState(handle);
+        if (state.mode == 0 && mode != 3) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
+            return;
+        }
+        state.printMode = mode;
+    }
+
     void GraphicsContext::PrintString(const char *text, bool newline) {
         if (!text || Error::IsPending()) {
             return;
@@ -2228,7 +2322,9 @@ namespace QBX {
             fd = &m_font16;
         }
         const Color textColor = GetQbcColor(state.foregroundColor);
-        DrawTextStringCpu(img, *fd, text, static_cast<int32_t>(col), static_cast<int32_t>(row), textColor, true, fd->charHeight);
+        const Color bgColor = GetQbcColor(state.backgroundColor);
+        DrawTextStringCpu(img, *fd, text, static_cast<int32_t>(col), static_cast<int32_t>(row), textColor, bgColor, state.printMode, state.blendEnabled,
+                          fd->charHeight);
     }
 
     void GraphicsContext::UPrintStringAt(int64_t col, int64_t row, const char *text, int64_t fontHandle, int64_t imageHandle) {
@@ -2289,7 +2385,9 @@ namespace QBX {
         }
 
         const Color textColor = GetQbcColor(state.foregroundColor);
-        DrawTextStringCpu(img, *fd, text, static_cast<int32_t>(col), static_cast<int32_t>(row), textColor, true, fd->uFontHeight);
+        const Color bgColor = GetQbcColor(state.backgroundColor);
+        DrawTextStringCpu(img, *fd, text, static_cast<int32_t>(col), static_cast<int32_t>(row), textColor, bgColor, state.printMode, state.blendEnabled,
+                          fd->uFontHeight);
     }
 
     void GraphicsContext::Cls(uint32_t color, int32_t method) {
@@ -2408,8 +2506,12 @@ namespace QBX {
         }
 
         int64_t targetHandle = (handle == -2147483648LL) ? m_writeHandle : handle;
+        if (targetHandle >= -1) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
+            return;
+        }
         const std::size_t index = ImageHandleToIndex(targetHandle);
-        if (index <= 1 || index >= m_images.size() || (m_images[index].data == nullptr && m_imageModes[index] != 0 && m_imageModes[index] != 33)) {
+        if (index >= m_images.size() || (m_images[index].data == nullptr && m_imageModes[index] != 0 && m_imageModes[index] != 33)) {
             Error::Raise(Error::Code::IllegalFunctionCall);
             return;
         }
@@ -2630,6 +2732,7 @@ namespace QBX {
         m_imageStates[dstIndex].mode = mode;
         m_imageStates[dstIndex].width = w;
         m_imageStates[dstIndex].height = h;
+        m_imageStates[dstIndex].printMode = m_imageStates[srcIndex].printMode;
 
         Image img = CreateImage(static_cast<int32_t>(w), static_cast<int32_t>(h), ColorBlack);
 
@@ -2915,14 +3018,12 @@ namespace QBX {
             const bool fromMemory = StyleContains(styleString.c_str(), "memory");
             std::vector<uint8_t> data;
             if (fromMemory) {
-                data.assign(reinterpret_cast<const uint8_t *>(source.Data()),
-                            reinterpret_cast<const uint8_t *>(source.Data()) + source.Length());
+                data.assign(reinterpret_cast<const uint8_t *>(source.Data()), reinterpret_cast<const uint8_t *>(source.Data()) + source.Length());
             } else {
                 const std::string_view path(source.Data(), static_cast<std::size_t>(source.Length()));
                 const DString contents = FileSystem::ReadFile(path);
                 if (contents.Length() > 0) {
-                    data.assign(reinterpret_cast<const uint8_t *>(contents.Data()),
-                                reinterpret_cast<const uint8_t *>(contents.Data()) + contents.Length());
+                    data.assign(reinterpret_cast<const uint8_t *>(contents.Data()), reinterpret_cast<const uint8_t *>(contents.Data()) + contents.Length());
                 }
             }
 
@@ -3034,7 +3135,7 @@ namespace QBX {
                 }
                 if (cell.ch() != ' ' && cell.ch() != 0) {
                     const Color fg = GetTextColor(effectiveFg(cell.fg()), state);
-                    DrawTextCodepointCpu(img, *fd, static_cast<int32_t>(cell.ch()), x, y + fd->ascent, fg, false);
+                    DrawTextCodepointCpu(img, *fd, static_cast<int32_t>(cell.ch()), x, y + fd->ascent, fg, cellBg, 1, false);
                 }
             }
         }

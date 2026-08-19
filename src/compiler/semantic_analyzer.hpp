@@ -132,10 +132,12 @@ namespace QBC {
         struct OpenArrayParamKey {
             std::string routine; // canonical upper-case routine name
             std::string param;   // canonical upper-case parameter name
+
             bool operator==(const OpenArrayParamKey &other) const noexcept {
                 return routine == other.routine && param == other.param;
             }
         };
+
         struct OpenArrayParamKeyHash {
             std::size_t operator()(const OpenArrayParamKey &k) const noexcept {
                 // Combine hashes using boost::hash_combine-like algorithm.
@@ -144,12 +146,14 @@ namespace QBC {
                 return h1 ^ (h2 + 0x9e3779b97f4a7c15ULL + (h1 << 6) + (h1 >> 2));
             }
         };
+
         struct OpenArrayParamObservation {
             int32_t concreteCount = -1; // -1 when the observation is a dependency on another parameter
             OpenArrayParamKey dependency;
             bool hasDependency = false;
             SourceLocation loc;
         };
+
         std::unordered_map<OpenArrayParamKey, std::vector<OpenArrayParamObservation>, OpenArrayParamKeyHash> openArrayParamObservations;
         std::unordered_map<std::string, ParamSpec *> activeRoutineArrayParams;
         std::unordered_map<OpenArrayParamKey, ParamDecl *, OpenArrayParamKeyHash> openArrayParamDeclMap;
@@ -564,7 +568,8 @@ namespace QBC {
                         Symbol subSymbol(SymbolKind::Sub, subDef->name, nullptr, subDef->location);
                         subSymbol.isPrototype = true;
                         for (const ParamDecl &param : subDef->params) {
-                            std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
+                            std::shared_ptr<TypeRef> pType =
+                                param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
                             if (param.isArray && pType && !pType->IsArray()) {
                                 pType = types.MakeArray(pType, {}, true);
                             }
@@ -587,13 +592,15 @@ namespace QBC {
                 // replaced with the real signature during AnalyzeFunctionDef.
                 if (!fnDef->isDefFn && inRoutine == 0 && inControl == 0) {
                     if (!symbols.RootScope()->LookupLocal(fnDef->name, SymbolKind::Function)) {
-                        std::shared_ptr<TypeRef> fnType = fnDef->returnType.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(fnDef->name) : types.Intern(fnDef->returnType);
+                        std::shared_ptr<TypeRef> fnType =
+                            fnDef->returnType.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(fnDef->name) : types.Intern(fnDef->returnType);
                         Symbol fnSymbol(SymbolKind::Function, fnDef->name, fnType, fnDef->location);
                         fnSymbol.returnByRef = fnDef->returnByRef;
                         fnSymbol.isDefFn = false;
                         fnSymbol.isPrototype = true;
                         for (const ParamDecl &param : fnDef->params) {
-                            std::shared_ptr<TypeRef> pType = param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
+                            std::shared_ptr<TypeRef> pType =
+                                param.type.kind == TypeRef::Kind::Unknown ? ResolveDefaultType(param.name) : types.Intern(param.type);
                             if (param.isArray && pType && !pType->IsArray()) {
                                 pType = types.MakeArray(pType, {}, true);
                             }
@@ -1812,9 +1819,7 @@ namespace QBC {
 
     inline bool SemanticAnalyzer::TypesMatchForByRef(const TypeRef &paramType, const TypeRef &argType) const {
         // AS ANY is a wildcard for BYREF parameter/argument compatibility.
-        auto isAnyType = [](const TypeRef &t) {
-            return t.kind == TypeRef::Kind::UserType && t.userTypeName == KeywordName(TokenKind::KwAny);
-        };
+        auto isAnyType = [](const TypeRef &t) { return t.kind == TypeRef::Kind::UserType && t.userTypeName == KeywordName(TokenKind::KwAny); };
         if (isAnyType(paramType) || isAnyType(argType)) {
             return true;
         }
@@ -1869,7 +1874,8 @@ namespace QBC {
         }
         if (param.isArray) {
             if (param.arrayDimensions > 0) {
-                return "ARRAY" + std::string(param.arrayDimensions, ',') + " of " + ParamTypeDescription({"", param.type->elementType ? param.type->elementType : param.type, false, false, false, false, false, 0});
+                return "ARRAY" + std::string(param.arrayDimensions, ',') + " of " +
+                       ParamTypeDescription({"", param.type->elementType ? param.type->elementType : param.type, false, false, false, false, false, 0});
             }
             const TypeRef *elem = LeafElementType(*param.type);
             if (elem) {
@@ -1920,7 +1926,7 @@ namespace QBC {
     }
 
     inline bool SemanticAnalyzer::MergeProcedureParams(const std::string &kind, const std::string &name, std::vector<ParamSpec> &base,
-                                                        const std::vector<ParamSpec> &other, const SourceLocation &loc) {
+                                                       const std::vector<ParamSpec> &other, const SourceLocation &loc) {
         if (base.size() != other.size()) {
             sink.Error(kind + " '" + name + "' has " + std::to_string(base.size()) + " parameter(s) but another declaration/definition has " +
                            std::to_string(other.size()),
@@ -1950,8 +1956,8 @@ namespace QBC {
                 return false;
             }
             if (dst.isArray && dst.arrayDimensions != src.arrayDimensions) {
-                sink.Error("Array parameter " + std::to_string(i + 1) + " of " + kind + " '" + name + "' has different number of dimensions in two declarations",
-                           loc);
+                sink.Error(
+                    "Array parameter " + std::to_string(i + 1) + " of " + kind + " '" + name + "' has different number of dimensions in two declarations", loc);
                 return false;
             }
 
@@ -2105,8 +2111,8 @@ namespace QBC {
         auto it = activeRoutineArrayParams.find(target.param);
         if (it != activeRoutineArrayParams.end() && it->second->arrayDimensions > 0) {
             if (dimensions != it->second->arrayDimensions) {
-                sink.Error("Incorrect number of dimensions for array parameter '" + it->second->name + "': expected " + std::to_string(it->second->arrayDimensions) + ", got " +
-                               std::to_string(dimensions),
+                sink.Error("Incorrect number of dimensions for array parameter '" + it->second->name + "': expected " +
+                               std::to_string(it->second->arrayDimensions) + ", got " + std::to_string(dimensions),
                            loc);
             }
             return;
@@ -2114,7 +2120,8 @@ namespace QBC {
         openArrayParamObservations[target].push_back({dimensions, {}, false, loc});
     }
 
-    inline bool SemanticAnalyzer::ValidateArrayArgument(const Expr &arg, ParamSpec &param, const std::string &routineName, bool isExternal, const SourceLocation &loc) {
+    inline bool SemanticAnalyzer::ValidateArrayArgument(const Expr &arg, ParamSpec &param, const std::string &routineName, bool isExternal,
+                                                        const SourceLocation &loc) {
         if (!param.type) {
             sink.Error("Array parameter '" + param.name + "' has no type", loc);
             return false;
@@ -2152,8 +2159,8 @@ namespace QBC {
 
         if (param.arrayDimensions > 0) {
             if (argDims >= 0 && argDims != param.arrayDimensions) {
-                sink.Error("Dimension mismatch for array parameter '" + param.name + "': expected " + std::to_string(param.arrayDimensions) + " dimensions, got " +
-                               std::to_string(argDims),
+                sink.Error("Dimension mismatch for array parameter '" + param.name + "': expected " + std::to_string(param.arrayDimensions) +
+                               " dimensions, got " + std::to_string(argDims),
                            loc);
                 return false;
             }
@@ -2524,8 +2531,6 @@ namespace QBC {
             RegisterJumpTarget(target, onGoto.location);
         }
     }
-
-
 
     inline void SemanticAnalyzer::AnalyzeOnError(OnErrorStmt &onError) {
         if (onError.isLocal && !inSub && !inFunction) {
@@ -3014,8 +3019,7 @@ namespace QBC {
         }
 
         // Two declarations for the same routine; they must agree.
-        if (!decl.isSub && existing->type && existing->type->kind != TypeRef::Kind::Unknown &&
-            !ProcedureReturnTypesMatch(*existing->type, decl.returnType)) {
+        if (!decl.isSub && existing->type && existing->type->kind != TypeRef::Kind::Unknown && !ProcedureReturnTypesMatch(*existing->type, decl.returnType)) {
             sink.Error("Return type of " + kind + " '" + decl.name + "' does not match earlier declaration", decl.location);
             restoreRoutineKey();
             return;
@@ -3302,8 +3306,7 @@ namespace QBC {
             }
             if (!gp.isGet && !gp.action.empty()) {
                 const std::string upper = QBX::String::ToUpper(gp.action);
-                if (upper != Keyword::K_PSET && upper != Keyword::K_PRESET && upper != Keyword::K_XOR &&
-                    upper != Keyword::K_AND && upper != Keyword::K_OR) {
+                if (upper != Keyword::K_PSET && upper != Keyword::K_PRESET && upper != Keyword::K_XOR && upper != Keyword::K_AND && upper != Keyword::K_OR) {
                     sink.Error("Invalid PUT action '" + gp.action + "'", gp.array ? gp.array->location : gp.location);
                 }
             }
@@ -4166,8 +4169,7 @@ namespace QBC {
                     call.type = BuiltinType::Double();
                     return;
                 }
-                if (typeLit->typeValue.kind == TypeRef::Kind::Unknown || typeLit->typeValue.IsString() ||
-                    typeLit->typeValue.kind == TypeRef::Kind::Mem) {
+                if (typeLit->typeValue.kind == TypeRef::Kind::Unknown || typeLit->typeValue.IsString() || typeLit->typeValue.kind == TypeRef::Kind::Mem) {
                     sink.Error("_CV type must be a numeric type", call.args[0]->location);
                     call.type = BuiltinType::Double();
                     return;
@@ -4728,6 +4730,21 @@ namespace QBC {
             return true;
         }
         if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
+            if (var->builtinId == BuiltinId::KeepBackground) {
+                out = ConstValue{};
+                out.intValue = 1;
+                return true;
+            }
+            if (var->builtinId == BuiltinId::OnlyBackground) {
+                out = ConstValue{};
+                out.intValue = 2;
+                return true;
+            }
+            if (var->builtinId == BuiltinId::FillBackground) {
+                out = ConstValue{};
+                out.intValue = 3;
+                return true;
+            }
             if (var->builtinId == BuiltinId::Pi) {
                 out = ConstValue{};
                 out.isFloat = true;
@@ -4837,6 +4854,15 @@ namespace QBC {
                 return true;
             };
 
+            if (call->builtinId == BuiltinId::KeepBackground) {
+                return makeInt(1);
+            }
+            if (call->builtinId == BuiltinId::OnlyBackground) {
+                return makeInt(2);
+            }
+            if (call->builtinId == BuiltinId::FillBackground) {
+                return makeInt(3);
+            }
             if (call->builtinId == BuiltinId::Pi) {
                 if (args.empty()) {
                     return makeFloat(QBX::Math::Pi<double>());

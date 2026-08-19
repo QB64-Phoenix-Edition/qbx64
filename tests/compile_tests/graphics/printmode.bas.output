@@ -1,0 +1,16 @@
+_KEEPBACKGROUND = 1 
+_ONLYBACKGROUND = 2 
+_FILLBACKGROUND = 3 
+Initial _PRINTMODE = 3 
+Initial _PRINTMODE(img1) = 3 
+Initial _PRINTMODE(img2) = 3 
+After _PRINTMODE _KEEPBACKGROUND: 1 
+_PRINTMODE(img1) = 1 _PRINTMODE(img2) = 3 
+After _PRINTMODE _ONLYBACKGROUND, img2:
+_PRINTMODE(img1) = 1 _PRINTMODE(img2) = 2 
+After _PRINTMODE _FILLBACKGROUND: 3 
+Mode 1 (0,0) red kept:-1 
+Mode 2 (0,0) blue drawn:-1 
+Mode 3 (0,0) blue drawn:-1 
+_COPYIMAGE preserves printmode:-1 
+DONE

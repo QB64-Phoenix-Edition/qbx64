@@ -23,6 +23,7 @@ namespace QBX {
         static int64_t NewImage(int64_t w, int64_t h, int32_t bpp = 32);
         static int64_t CopyImage(int64_t sourceHandle, int32_t mode = 32);
         static void FreeImage(int64_t handle);
+        static void PrintImage(int64_t handle = 0);
         static void Dest(int64_t handle);
         static void Source(int64_t handle);
         static int64_t GetDest();
@@ -51,9 +52,8 @@ namespace QBX {
                            std::optional<double> end = std::nullopt, std::optional<double> aspect = std::nullopt, int32_t flags = 0);
         static void Paint(float x, float y, std::optional<uint32_t> fillColor = std::nullopt, std::optional<uint32_t> borderColor = std::nullopt);
         static void Paint(float x, float y, const DString &tile, std::optional<uint32_t> borderColor = std::nullopt);
-        static void MapTriangle(int64_t sourceHandle, float sx1, float sy1, float sx2, float sy2, float sx3, float sy3,
-                                int64_t destHandle, bool is3D, float dx1, float dy1, float dz1, float dx2, float dy2, float dz2, float dx3, float dy3, float dz3,
-                                uint32_t flags);
+        static void MapTriangle(int64_t sourceHandle, float sx1, float sy1, float sx2, float sy2, float sx3, float sy3, int64_t destHandle, bool is3D,
+                                float dx1, float dy1, float dz1, float dx2, float dy2, float dz2, float dx3, float dy3, float dz3, uint32_t flags);
         static void DepthBuffer(int32_t mode, int64_t handle = 0);
         static void PrintText(const char *text, int64_t x, int64_t y, uint32_t color = 0xFFFFFFFF);
         static void Present();
@@ -67,8 +67,14 @@ namespace QBX {
         static void Width(int64_t cols, int64_t rows);
         static void Locate(int64_t row, int64_t col, int32_t visible = -1);
         static void SetColor(int32_t fg = -1, int32_t bg = -1, int32_t border = -1);
+        static int64_t GetFont(int64_t imageHandle = -2147483648LL);
+        static void SetFont(int64_t fontHandle, int64_t imageHandle = -2147483648LL);
         static int64_t Font(int64_t imageHandle = -2147483648LL);
-        static void Font(int64_t fontHandle, int64_t imageHandle = -2147483648LL);
+        static void Font(int64_t fontHandle, int64_t imageHandle);
+        static int64_t GetPrintMode(int64_t imageHandle = -2147483648LL);
+        static void SetPrintMode(int64_t mode, int64_t imageHandle = -2147483648LL);
+        static int64_t PrintMode(int64_t imageHandle = -2147483648LL);
+        static void PrintMode(int64_t mode, int64_t imageHandle = -2147483648LL);
         static void PrintString(const char *text, bool newline = false);
         static void PrintStringAt(int64_t col, int64_t row, const char *text, int64_t imageHandle = -1);
         static void UPrintStringAt(int64_t col, int64_t row, const char *text, int64_t fontHandle = -1, int64_t imageHandle = -1);
@@ -100,7 +106,7 @@ namespace QBX {
         static void SetTitle(const DString &title);
         static void MouseHide();
         static void MouseShow();
-        static void SetIcon(int64_t handle = -1);
+        static void SetIcon(int64_t handle = -1, int64_t smallHandle = -1);
 
         // File drop support (Raylib/Windows).
         static void AcceptFileDrop(bool enabled);
@@ -112,16 +118,16 @@ namespace QBX {
         static int64_t LoadImage(const char *filename, int32_t mode = 32);
         static int64_t LoadFont(const DString &source, int64_t size, const char *style = "");
         static void FreeFont(int64_t handle);
+        static void MapUnicode(int64_t unicode, int64_t asciiCode);
+        static int64_t GetMapUnicode(int64_t asciiCode);
+        static uint32_t GetUnicodeForAscii(uint8_t ascii);
         static int64_t PrintWidth(const char *text, int64_t imageHandle = -1);
         static int64_t UPrintWidth(const char *text, int64_t fontHandle = -1);
         static int64_t UCharPos(const char *text, int64_t fontHandle = -1);
-        static void PutImage(int64_t sourceHandle, int64_t destHandle,
-                             float dx1, float dy1, float dx2, float dy2,
-                             float sx1, float sy1, float sx2, float sy2,
+        static void PutImage(int64_t sourceHandle, int64_t destHandle, float dx1, float dy1, float dx2, float dy2, float sx1, float sy1, float sx2, float sy2,
                              uint32_t flags);
         static void Get(float x1, float y1, float x2, float y2, void *buffer, int64_t bufferBytes);
-        static void Put(float x, float y, const void *buffer, int64_t bufferBytes, int32_t action, bool clip,
-                        std::optional<uint32_t> omitColor = std::nullopt);
+        static void Put(float x, float y, const void *buffer, int64_t bufferBytes, int32_t action, bool clip, std::optional<uint32_t> omitColor = std::nullopt);
         static int64_t Point(int64_t x, int64_t y);
         static float PMap(float coord, int32_t mode);
         static void Window(bool screen, float x1, float y1, float x2, float y2);

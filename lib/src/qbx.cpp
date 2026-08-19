@@ -1,4 +1,5 @@
 #include "qbx.hpp"
+#include "qbx_log.hpp"
 #include "qbx_mainloop.hpp"
 
 #include <thread>
@@ -32,6 +33,7 @@ int main(int argc, char *argv[]) {
     QBX::System::g_argc = argc;
     QBX::System::g_argv = argv;
 
+    QBX::Log::Initialize();
     QBX::Network::Initialize();
     QBX::MainLoop::Initialize();
 
@@ -48,5 +50,6 @@ int main(int argc, char *argv[]) {
     programThread.join();
 
     QBX::Network::Shutdown();
+    QBX::Log::Shutdown();
     return 0;
 }

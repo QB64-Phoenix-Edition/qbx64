@@ -83,6 +83,8 @@ namespace QBX {
 
         static int64_t InStr(int64_t start, std::string_view haystack, std::string_view needle);
         static int64_t InStr(std::string_view haystack, std::string_view needle);
+        static int64_t InStrRev(int64_t start, std::string_view haystack, std::string_view needle);
+        static int64_t InStrRev(std::string_view haystack, std::string_view needle);
 
         bool operator==(const DString &other) const;
         bool operator!=(const DString &other) const;
@@ -207,6 +209,28 @@ namespace QBX {
 
     inline int64_t DString::InStr(std::string_view haystack, std::string_view needle) {
         return InStr(1, haystack, needle);
+    }
+
+    inline int64_t DString::InStrRev(int64_t start, std::string_view haystack, std::string_view needle) {
+        if (haystack.empty() || needle.size() > haystack.size()) {
+            return 0;
+        }
+        if (needle.empty()) {
+            if (start >= 1 && start <= static_cast<int64_t>(haystack.size())) {
+                return start;
+            }
+            return static_cast<int64_t>(haystack.size());
+        }
+        std::size_t pos = haystack.size() - needle.size();
+        if (start >= 1 && start <= static_cast<int64_t>(haystack.size())) {
+            pos = std::min(pos, static_cast<std::size_t>(start - 1));
+        }
+        std::size_t found = haystack.rfind(needle, pos);
+        return found != std::string_view::npos ? static_cast<int64_t>(found + 1) : 0;
+    }
+
+    inline int64_t DString::InStrRev(std::string_view haystack, std::string_view needle) {
+        return InStrRev(0, haystack, needle);
     }
 
     // Fixed-length string. N is the declared length in characters.

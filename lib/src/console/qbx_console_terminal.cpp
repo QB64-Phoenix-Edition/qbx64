@@ -523,6 +523,11 @@ namespace QBX {
         return !s_inputBuffer.empty();
     }
 
+    void Console::ClearInputBuffer() {
+        std::lock_guard<std::mutex> lock(s_inputMutex);
+        s_inputBuffer.clear();
+    }
+
 } // namespace QBX
 
 #endif // _WIN32

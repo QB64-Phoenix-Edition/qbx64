@@ -16,10 +16,14 @@ namespace QBX {
         // PollInputEvents() so the keyboard/mouse queues are up to date.
         static void Poll();
 
-        // Mouse position and wheel.
+        // Mouse position, movement, and wheel.
         static int64_t MouseX();
         static int64_t MouseY();
+        static float MouseMovementX();
+        static float MouseMovementY();
         static int64_t MouseWheel();
+        static int32_t MouseHidden();
+        static void MouseMove(float x, float y);
 
         // button is 1 (left), 2 (right), or 3 (middle). Returns -1 if down, 0 otherwise.
         static QBBool MouseButton(int32_t button);
@@ -38,6 +42,9 @@ namespace QBX {
 
         // Returns -1 if the given key is currently held, 0 otherwise.
         static QBBool KeyDown(int32_t key);
+
+        // Clears input buffers. 0: all, 1: INKEY$, 2: _KEYHIT, 3: console/INP(&H60).
+        static void KeyClear(int32_t buffer = 0);
 
         // Returns the next Unicode code point from the character queue, or 0 if empty.
         static int32_t CharPressed();
@@ -81,9 +88,14 @@ namespace QBX {
         DString Inkey();
         int64_t MouseX();
         int64_t MouseY();
+        float MouseMovementX();
+        float MouseMovementY();
         int64_t MouseWheel();
+        int32_t MouseHidden();
+        void MouseMove(float x, float y);
         int32_t KeyHit();
         QBBool KeyDown(int32_t key);
+        void KeyClear(int32_t buffer = 0);
         QBBool MouseButton(int32_t button);
 
         QBBool MouseInput();
@@ -105,6 +117,10 @@ namespace QBX {
 
         QBBool CapsLock();
         void SetCapsLock(int32_t mode);
+        QBBool NumLock();
+        void SetNumLock(int32_t mode);
+        QBBool ScrollLock();
+        void SetScrollLock(int32_t mode);
 
     } // namespace Input
 

@@ -110,8 +110,9 @@ namespace QBX {
         }
     }
 
-    void Graphics::SetIcon(int64_t handle) {
+    void Graphics::SetIcon(int64_t handle, int64_t smallHandle) {
         (void)handle;
+        (void)smallHandle;
         // Icon images are not supported in this slice; _SCREENICON remains 0.
     }
 

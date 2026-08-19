@@ -17,6 +17,7 @@
 #include <variant>
 #include <vector>
 
+#include "qbx_log.hpp"
 #include "qbx_string.hpp"
 #include "qbx_timer.hpp"
 
@@ -221,8 +222,8 @@ namespace QBX {
     };
 } // namespace QBX
 
-#include "qbx_array.hpp"
 #include "audio/qbx_audio.hpp"
+#include "qbx_array.hpp"
 #include "qbx_boolean.hpp"
 #include "qbx_clock.hpp"
 #include "qbx_codec.hpp"

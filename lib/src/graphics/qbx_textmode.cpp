@@ -1,3 +1,4 @@
+#include "graphics/qbx_renderer.hpp"
 #include "qbx_console.hpp"
 #include "qbx_error.hpp"
 #include "qbx_graphics.hpp"
@@ -5,7 +6,6 @@
 #include "qbx_mainloop.hpp"
 #include "qbx_string.hpp"
 #include "window/qbx_window.hpp"
-#include "graphics/qbx_renderer.hpp"
 
 #include <algorithm>
 #include <cstring>
@@ -146,12 +146,36 @@ namespace QBX {
         GraphicsContext::Instance().SetColor(fg, bg, border);
     }
 
-    int64_t Graphics::Font(int64_t imageHandle) {
+    int64_t Graphics::GetFont(int64_t imageHandle) {
         return GraphicsContext::Instance().Font(imageHandle == -2147483648LL ? std::nullopt : std::make_optional(imageHandle));
     }
 
-    void Graphics::Font(int64_t fontHandle, int64_t imageHandle) {
+    void Graphics::SetFont(int64_t fontHandle, int64_t imageHandle) {
         GraphicsContext::Instance().Font(fontHandle, imageHandle == -2147483648LL ? std::nullopt : std::make_optional(imageHandle));
+    }
+
+    int64_t Graphics::Font(int64_t imageHandle) {
+        return GetFont(imageHandle);
+    }
+
+    void Graphics::Font(int64_t fontHandle, int64_t imageHandle) {
+        SetFont(fontHandle, imageHandle);
+    }
+
+    int64_t Graphics::GetPrintMode(int64_t imageHandle) {
+        return GraphicsContext::Instance().PrintMode(imageHandle == -2147483648LL ? std::nullopt : std::make_optional(imageHandle));
+    }
+
+    void Graphics::SetPrintMode(int64_t mode, int64_t imageHandle) {
+        GraphicsContext::Instance().PrintMode(mode, imageHandle == -2147483648LL ? std::nullopt : std::make_optional(imageHandle));
+    }
+
+    int64_t Graphics::PrintMode(int64_t imageHandle) {
+        return GetPrintMode(imageHandle);
+    }
+
+    void Graphics::PrintMode(int64_t mode, int64_t imageHandle) {
+        SetPrintMode(mode, imageHandle);
     }
 
     void Graphics::PrintString(const char *text, bool newline) {

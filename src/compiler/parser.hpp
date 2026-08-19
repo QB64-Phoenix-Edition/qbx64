@@ -145,7 +145,7 @@ namespace QBC {
         StmtPtr ParseLineNumberStmt(); // [lineNumber] [statement]
         StmtPtr ParseAssignOrCall();   // Ambiguous: could be assignment or sub call
         StmtPtr ParseTimer();          // TIMER ON / OFF / STOP
-        StmtPtr ParseDepthBuffer();     // _DEPTHBUFFER ON / OFF / LOCK / _CLEAR [, handle]
+        StmtPtr ParseDepthBuffer();    // _DEPTHBUFFER ON / OFF / LOCK / _CLEAR [, handle]
         StmtPtr ParseSystemLike();
         StmtPtr ParseMetaDefine();
         StmtPtr ParseColor();
@@ -3180,28 +3180,33 @@ namespace QBC {
             stmt->kind = id.kind;
             stmt->builtinId = id.builtinId;
 
-            int mode = 0; // 0 = OFF, 1 = STRETCH, 2 = SQUAREPIXELS
+            int mode = 0;   // 0 = OFF, 1 = STRETCH, 2 = SQUAREPIXELS
             int smooth = 0; // 0 = OFF, 1 = SMOOTH
 
             if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
                 if (Check(TokenKind::KwExtBuiltin) || Check(TokenKind::Identifier)) {
                     std::string text = QBX::String::ToUpper(Peek().text);
-                    if (text == "_STRETCH") mode = 1;
-                    else if (text == "_SQUAREPIXELS") mode = 2;
-                    else if (text == "_OFF" || text == "OFF") mode = 0;
+                    if (text == "_STRETCH")
+                        mode = 1;
+                    else if (text == "_SQUAREPIXELS")
+                        mode = 2;
+                    else if (text == "_OFF" || text == "OFF")
+                        mode = 0;
                     Advance();
                 }
-                
+
                 if (Match(TokenKind::Comma)) {
                     if (Check(TokenKind::KwExtBuiltin) || Check(TokenKind::Identifier)) {
                         std::string text = QBX::String::ToUpper(Peek().text);
-                        if (text == "_SMOOTH") smooth = 1;
-                        else if (text == "_OFF" || text == "OFF") smooth = 0;
+                        if (text == "_SMOOTH")
+                            smooth = 1;
+                        else if (text == "_OFF" || text == "OFF")
+                            smooth = 0;
                         Advance();
                     }
                 }
             }
-            
+
             auto modeExpr = std::make_unique<IntLiteralExpr>();
             modeExpr->value = mode;
             modeExpr->numericValue = mode;
@@ -3262,6 +3267,30 @@ namespace QBC {
             } // dstOffset
             return stmt;
         }
+        case BuiltinId::MemPut: {
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
+            stmt->args.push_back(ParseExpr());
+            if (Match(TokenKind::Comma)) {
+                stmt->args.push_back(ParseExpr());
+            }
+            if (Match(TokenKind::Comma)) {
+                auto srcVal = ParseExpr();
+                if (Match(TokenKind::KwAs)) {
+                    auto castExpr = std::make_unique<CastExpr>();
+                    castExpr->location = Peek().location;
+                    castExpr->targetType = ParseTypeRef();
+                    castExpr->inner = std::move(srcVal);
+                    stmt->args.push_back(std::move(castExpr));
+                } else {
+                    stmt->args.push_back(std::move(srcVal));
+                }
+            }
+            return stmt;
+        }
         case BuiltinId::Name: {
             auto stmt = std::make_unique<CallStmt>();
             stmt->location = id.location;
@@ -3289,7 +3318,23 @@ namespace QBC {
         }
         case BuiltinId::MapTriangle:
             return ParseMapTriangle();
-        case BuiltinId::CapsLock: {
+        case BuiltinId::MapUnicode: {
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
+            stmt->args.push_back(ParseExpr());
+            if (Match(TokenKind::KwTo) || Match(TokenKind::Comma)) {
+                stmt->args.push_back(ParseExpr());
+            } else {
+                sink.Error("expected 'TO' in _MAPUNICODE", Peek().location);
+            }
+            return stmt;
+        }
+        case BuiltinId::CapsLock:
+        case BuiltinId::NumLock:
+        case BuiltinId::ScrollLock: {
             auto stmt = std::make_unique<CallStmt>();
             stmt->location = id.location;
             stmt->name = id.text;
@@ -3313,6 +3358,22 @@ namespace QBC {
             lit->location = id.location;
             lit->value = mode;
             stmt->args.push_back(std::move(lit));
+            return stmt;
+        }
+        case BuiltinId::PrintMode: {
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
+            if (isExprStart(Peek().kind)) {
+                stmt->args.push_back(ParseExpr());
+                if (Match(TokenKind::Comma)) {
+                    stmt->args.push_back(ParseExpr());
+                }
+            } else {
+                sink.Error("expected mode expression in _PRINTMODE", Peek().location);
+            }
             return stmt;
         }
         default:
@@ -3673,9 +3734,7 @@ namespace QBC {
         auto stmt = std::make_unique<MapTriangleStmt>();
         stmt->location = start.location;
 
-        auto isFlag = [&](std::string_view name) -> bool {
-            return Peek().kind == TokenKind::KwExtBuiltin && QBX::String::ToUpper(Peek().text) == name;
-        };
+        auto isFlag = [&](std::string_view name) -> bool { return Peek().kind == TokenKind::KwExtBuiltin && QBX::String::ToUpper(Peek().text) == name; };
 
         // Leading option flags.
         while (true) {
@@ -3772,12 +3831,8 @@ namespace QBC {
         auto stmt = std::make_unique<PutImageStmt>();
         stmt->location = start.location;
 
-        auto isSmooth = [&]() -> bool {
-            return Peek().kind == TokenKind::KwExtBuiltin && QBX::String::ToUpper(Peek().text) == Keyword::K__SMOOTH;
-        };
-        auto isEnd = [&]() -> bool {
-            return Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon);
-        };
+        auto isSmooth = [&]() -> bool { return Peek().kind == TokenKind::KwExtBuiltin && QBX::String::ToUpper(Peek().text) == Keyword::K__SMOOTH; };
+        auto isEnd = [&]() -> bool { return Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon); };
 
         // Optional destination rectangle: [STEP] (dx1, dy1) [- [STEP] (dx2, dy2)]
         bool leadingStep = Match(TokenKind::KwStep);
@@ -4113,9 +4168,7 @@ namespace QBC {
         }
         // Don't consume binary operators (AND, OR, XOR, EQV, IMP, etc.) in primary position.
         // Let ParseExprPrec() handle operator precedence.
-        if (!IsBinaryOp(t.kind) &&
-            (IsNameToken(t) || t.IsExt() ||
-             (t.kind == TokenKind::KwPlay && t.builtinId != BuiltinId::None))) {
+        if (!IsBinaryOp(t.kind) && (IsNameToken(t) || t.IsExt() || (t.kind == TokenKind::KwPlay && t.builtinId != BuiltinId::None))) {
             Advance();
             auto v = std::make_unique<VariableExpr>();
             v->location = t.location;

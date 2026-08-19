@@ -517,6 +517,7 @@ namespace QBC {
             args.push_back("-lole32");
             args.push_back("-lshell32");
             args.push_back("-luser32");
+            args.push_back("-lwinspool");
             args.push_back("-lws2_32");
 #endif
             args.push_back("-o");

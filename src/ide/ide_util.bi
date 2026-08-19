@@ -10,16 +10,8 @@ DIM SHARED __QBX64_CApiVersionRevision AS _UNSIGNED LONG
 DIM SHARED __QBX64_CApiVersionString AS STRING
 
 FUNCTION __QBX64_CStrTrim$ (rawText AS STRING)
-    DIM i AS LONG
-
-    FOR i = 1 TO LEN(rawText)
-        IF ASC(rawText, i) = 0 THEN
-            __QBX64_CStrTrim = LEFT$(rawText, i - 1)
-            EXIT FUNCTION
-        END IF
-    NEXT
-
-    __QBX64_CStrTrim = _TRIM$(rawText)
+    DIM zeroPos AS LONG: zeroPos = INSTR(rawText, _CHR_NUL)
+    IF zeroPos THEN __QBX64_CStrTrim = LEFT$(rawText, zeroPos - 1) ELSE __QBX64_CStrTrim = rawText
 END FUNCTION
 
 SUB __QBX64_EnsureCompilerApi

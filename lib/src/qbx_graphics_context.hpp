@@ -31,21 +31,43 @@ namespace QBX {
         uint16_t value = 0;
 
         TextCell() = default;
+
         TextCell(uint8_t ch, uint8_t fg, uint8_t bg) {
             value = static_cast<uint16_t>(ch) | (static_cast<uint16_t>(PackAttr(fg, bg)) << 8);
         }
 
-        uint8_t ch() const { return static_cast<uint8_t>(value & 0xFFu); }
-        uint8_t attr() const { return static_cast<uint8_t>(value >> 8); }
-        uint8_t fg() const { return attr() & 0x0Fu; }
-        uint8_t bg() const { return attr() >> 4; }
+        uint8_t ch() const {
+            return static_cast<uint8_t>(value & 0xFFu);
+        }
 
-        void setCh(uint8_t c) { value = (value & 0xFF00u) | static_cast<uint16_t>(c); }
-        void setFg(uint8_t fg) { value = (value & 0xF0FFu) | (static_cast<uint16_t>(fg & 0x0Fu) << 8); }
-        void setBg(uint8_t bg) { value = (value & 0x0FFFu) | (static_cast<uint16_t>(bg & 0x0Fu) << 12); }
+        uint8_t attr() const {
+            return static_cast<uint8_t>(value >> 8);
+        }
+
+        uint8_t fg() const {
+            return attr() & 0x0Fu;
+        }
+
+        uint8_t bg() const {
+            return attr() >> 4;
+        }
+
+        void setCh(uint8_t c) {
+            value = (value & 0xFF00u) | static_cast<uint16_t>(c);
+        }
+
+        void setFg(uint8_t fg) {
+            value = (value & 0xF0FFu) | (static_cast<uint16_t>(fg & 0x0Fu) << 8);
+        }
+
+        void setBg(uint8_t bg) {
+            value = (value & 0x0FFFu) | (static_cast<uint16_t>(bg & 0x0Fu) << 12);
+        }
 
       private:
-        static uint8_t PackAttr(uint8_t fg, uint8_t bg) { return static_cast<uint8_t>((bg & 0x0Fu) << 4 | (fg & 0x0Fu)); }
+        static uint8_t PackAttr(uint8_t fg, uint8_t bg) {
+            return static_cast<uint8_t>((bg & 0x0Fu) << 4 | (fg & 0x0Fu));
+        }
     };
 
     class GraphicsContext {
@@ -77,6 +99,7 @@ namespace QBX {
             int64_t cursorCol = 1;
             int64_t cursorRow = 1;
             int64_t fontHandle = 16;
+            int64_t printMode = 3;
             uint8_t textFg = 7;
             uint8_t textBg = 0;
             uint32_t backgroundColor = 0;
@@ -162,6 +185,7 @@ namespace QBX {
         int64_t NewImageFromRaylib(Image img, int64_t mode);
         int64_t CopyImage(int64_t sourceHandle, int32_t mode);
         void FreeImage(int64_t handle);
+        void PrintImage(int64_t handle);
         bool IsImageHandleValid(int64_t handle) const;
         bool IsHardwareImage(int64_t handle) const;
 
@@ -254,6 +278,8 @@ namespace QBX {
         void SetColor(int32_t fg, int32_t bg, int32_t border = -1);
         int64_t Font(std::optional<int64_t> imageHandle = std::nullopt) const;
         void Font(int64_t fontHandle, std::optional<int64_t> imageHandle = std::nullopt);
+        int64_t PrintMode(std::optional<int64_t> imageHandle = std::nullopt) const;
+        void PrintMode(int64_t mode, std::optional<int64_t> imageHandle = std::nullopt);
         void PrintString(const char *text, bool newline = false);
         void PrintStringAt(int64_t col, int64_t row, const char *text, int64_t imageHandle = -1);
         void UPrintStringAt(int64_t col, int64_t row, const char *text, int64_t fontHandle = -1, int64_t imageHandle = -1);
@@ -356,13 +382,13 @@ namespace QBX {
             std::unique_ptr<GlyphInfo[]> glyphStorage;
             std::unique_ptr<Rectangle[]> recStorage;
             std::vector<uint8_t> ttfData;
-            int32_t baseSize = 0;     // requested FONTHEIGHT
-            int32_t uFontHeight = 0;  // UFONTHEIGHT (ascender+descender+line gap)
-            int32_t lineSpacing = 0;  // ULINESPACING
-            int32_t fontWidth = 0;    // 0 for proportional, else monospace cell width
-            int32_t cellWidth = 0;    // max advance used for text mode grid
-            int32_t charHeight = 0;   // same as baseSize
-            int32_t ascent = 0;       // baseline offset from cell top (pixels)
+            int32_t baseSize = 0;    // requested FONTHEIGHT
+            int32_t uFontHeight = 0; // UFONTHEIGHT (ascender+descender+line gap)
+            int32_t lineSpacing = 0; // ULINESPACING
+            int32_t fontWidth = 0;   // 0 for proportional, else monospace cell width
+            int32_t cellWidth = 0;   // max advance used for text mode grid
+            int32_t charHeight = 0;  // same as baseSize
+            int32_t ascent = 0;      // baseline offset from cell top (pixels)
             int32_t glyphCount = 0;
             bool loaded = false;
             bool monospace = false;

@@ -1,0 +1,9 @@
+$CONSOLE:ONLY
+DIM d AS LONG
+DIM o AS _MEM
+d = 0
+o = _MEM(d)
+_MEMPUT o, o.OFFSET + 1, 3 AS _UNSIGNED _BYTE
+PRINT "Modified d ="; d
+_MEMFREE o
+PRINT "MemPut OK"

@@ -6,51 +6,6 @@ A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
 
-* [[_ICON]] (statement) {{Text|designates a [[_LOADIMAGE]] image file handle to be used as the program's icon or loads the embedded icon (see [[$EXEICON]]).}}
-* [[_IIF]] (function) {{Text|provides conditional evaluations similar to a ternary operator, with short-circuiting behavior.}}
-* [[_INCLERRORFILE$]] (function) {{Text|returns the name of the original source code $INCLUDE module that caused the most recent error.}}
-* [[_INCLERRORLINE]] (function) {{Text|returns the line number in an included file that caused the most recent error.}}
-* [[_INSTRREV]] (function) {{Text|allows searching for a substring inside another string, but unlike [[INSTR]] it returns the last occurrence instead of the first one.}}
-* [[_KEYCLEAR]] (statement) {{Text|clears the keyboard buffers for INKEY$, _KEYHIT, and INP.}}
-* [[_KEYDOWN]] (function) {{Text|returns whether CTRL, ALT, SHIFT, combinations and other keys are pressed.}}
-* [[_KEYHIT]] (function) {{Text|returns [[ASCII]] one and two byte, SDL Virtual Key and [[Unicode]] keyboard key press codes.}}
-* [[_LOADFONT]] (function) {{Text|designates a [[_FONT|font]] TTF file to load and returns a handle value.}}
-* [[_LOADIMAGE]] (function) {{Text|designates an image file to load and returns a handle value.}}
-* [[_LOGERROR]] (statement) {{Text|writes a log message at the Error level with an accompanying stacktrace.}}
-* [[_LOGINFO]] (statement) {{Text|writes a log message at the Information level.}}
-* [[_LOGMINLEVEL]] (function) {{Text|returns the current minimum logging level that is being output.}}
-* [[_LOGTRACE]] (statement) {{Text|writes a log message at the Trace level.}}
-* [[_LOGWARN]] (statement) {{Text|writes a log message at the Warning level.}}
-* [[_MAPTRIANGLE]] (statement) {{Text|maps a triangular image source area to put on a destination area.}}
-* [[_MAPUNICODE (function)]] {{Text|returns the [[Unicode]] (UTF32) code point value of a mapped [[ASCII]] character code.}}
-* [[_MAPUNICODE]] (statement) {{Text|maps a [[Unicode]] value to an [[ASCII]] code number.}}
-* [[_MEMPUT]] (statement) {{Text|places a designated value into a designated memory block OFFSET}}
-* [[_MEMSOUND]] (function) {{Text|returns a [[_MEM]] block referring to a designated sound handle's memory}}
-* [[_MIDISOUNDBANK]] {{Text|enables [[_SNDOPEN]] to use external FM Banks or SoundFonts when playing MIDI files.}}
-* [[_MOUSEBUTTON]] (function) {{Text|returns the status of a designated mouse button.}}
-* [[_MOUSEHIDDEN]] (function) {{Text|returns the current state of the mouse pointer.}}
-* [[_MOUSEHIDE]] (statement) {{Text|hides the mouse pointer from view}}
-* [[_MOUSEINPUT]] (function) {{Text|returns a value if the mouse status has changed since the last read.}}
-* [[_MOUSEMOVE]] (statement) {{Text|moves the mouse pointer to a designated position on the program [[SCREEN]].}}
-* [[_MOUSEMOVEMENTX]] (function) {{Text|returns the relative horizontal position of the mouse cursor compared to the previous position.}}
-* [[_MOUSEMOVEMENTY]] (function) {{Text|returns the relative vertical position of the mouse cursor compared to the previous position.}}
-* [[_MOUSESHOW]] (statement) {{Text|displays the mouse cursor after it has been hidden or can change the cursor shape.}}
-* [[_MOUSEWHEEL]] (function) {{Text|returns the number of mouse scroll wheel "clicks" since last read.}}
-* [[_MOUSEX]] (function) {{Text|returns the current horizontal position of the mouse cursor.}}
-* [[_MOUSEY]] (function) {{Text|returns the current vertical position of the mouse cursor.}}
-* [[_NEGATE]] (logical operator) {{Text|returns True when a [[boolean]] evaluation is False and vice-versa.}}
-* [[_NEWIMAGE]] (function) {{Text|creates a designated size program [[SCREEN]] or page image and returns a handle value.}}
-* [[_NUMLOCK (function)]] {{Text|returns -1 when Num Lock is on}}
-* [[_NUMLOCK]] (statement) {{Text|sets Num Lock key state}}
-* [[_OFFSET (function)]] {{Text|returns the memory offset of a variable when used with [[DECLARE LIBRARY]] or [[_MEM]] only.}}
-* [[_OFFSET]] (%& numerical type) {{Text|can be used store the value of an offset in memory when using [[DECLARE LIBRARY]] or [[MEM]] only.}}
-* [[_OPENCLIENT]] (TCP/IP function) {{Text|connects to a Host on the Internet as a Client and returns the Client status handle.}}
-* [[_OPENCONNECTION]] (TCP/IP function) {{Text|open's a connection from a client that the host has detected and returns a status handle.}}
-* [[_OPENHOST]] (TCP/IP function) {{Text|opens a Host and returns a Host status handle.}}
-* [[_ORELSE]] (logical operator) {{Text|performs short-circuiting inclusive logical disjunction on two expressions.}}
-* [[_OS$]] (function) {{Text|returns the operating system name and QB64(PE) compiler bit version used to compile a program.}}
-* [[_PI]] (function) {{Text|returns the value of '''π''' or parameter multiples for angle or [[CIRCLE|circle]] calculations.}}
-* [[_PRINTIMAGE]] (statement) {{Text|sends an image to the printer that is stretched to the current printer paper size.}}
 * [[_PRINTMODE (function)]] {{Text|returns the present [[_PRINTMODE]] value number.}}
 * [[_PRINTMODE]] (statement) {{Text|sets the text or _FONT printing mode on a background when using PRINT or [[_PRINTSTRING]].}}
 * [[_PRINTSTRING]] (statement) {{Text|locates and prints a text [[STRING|string]] using graphic coordinates.}}
@@ -84,8 +39,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_SCREENSHOW]] (statement) {{Text|displays the program window after it has been hidden by [[_SCREENHIDE]].}}
 * [[_SCREENX]] (function) {{Text|returns the program window's upper left corner horizontal position on the desktop.}}
 * [[_SCREENY]] (function) {{Text|returns the program window's upper left corner vertical position on the desktop.}}
-* [[_SCROLLLOCK (function)]] {{Text|returns -1 when Scroll Lock is on}}
-* [[_SCROLLLOCK]] (statement) {{Text|sets Scroll Lock key state}}
 * [[_SEC]] (function) {{Text|the mathematical function secant defined by 1/COS.}}
 * [[_SECH]] (function) {{Text|Returns the hyperbolic secant.}}
 * [[_SETALPHA]] (statement) {{Text|sets the alpha channel transparency level of some or all of the pixels of an image.}}

@@ -117,8 +117,9 @@ $TOTAL_RESULT = 0
 
 # Run each test
 foreach ($testFile in $testFiles) {
-    $testCategory = Split-Path (Split-Path $testFile -Parent) -Leaf
-    $testName = [System.IO.Path]::GetFileNameWithoutExtension($testFile)
+    $testDir = $testFile.DirectoryName
+    $testCategory = $testFile.Directory.Name
+    $testName = $testFile.BaseName
     $TESTCASE = "$testCategory/$testName"
 
     $EXE = Join-Path $RESULTS_DIR "$testCategory-$testName - output"
@@ -128,7 +129,7 @@ foreach ($testFile in $testFiles) {
 
     # Determine test type (success vs. error)
     $testType = 'success'
-    $errFile = Join-Path (Split-Path $testFile -Parent) "$testName.err"
+    $errFile = Join-Path $testDir "$testName.err"
     if (Test-Path $errFile) {
         $testType = 'error'
     }
@@ -140,14 +141,14 @@ foreach ($testFile in $testFiles) {
 
     # Get compiler flags
     $compilerFlags = @()
-    $flagFile = Join-Path (Split-Path $testFile -Parent) "$testName.flags"
+    $flagFile = Join-Path $testDir "$testName.flags"
     if (Test-Path $flagFile) {
         $flagContent = Get-Content $flagFile -Raw
         $compilerFlags = @($flagContent -split '\s+' | Where-Object { $_ })
     }
 
     # Check for compile-from-base
-    $compileFromBase = Test-Path (Join-Path (Split-Path $testFile -Parent) "$testName.compile-from-base")
+    $compileFromBase = Test-Path (Join-Path $testDir "$testName.compile-from-base")
 
     $compileResultOutput = Join-Path $RESULTS_DIR "$testCategory-$testName-compile_result.txt"
 
@@ -156,8 +157,8 @@ foreach ($testFile in $testFiles) {
         & $QB64_PATH -f:OptimizeCppProgram=true -f:StripDebugSymbols=false @compilerFlags -q -m -x -z1 $testFile.FullName -o $EXE 2>&1 | Out-File $compileResultOutput
     }
     else {
-        Push-Location (Split-Path $testFile -Parent)
-        & $QB64_PATH -f:OptimizeCppProgram=true -f:StripDebugSymbols=false @compilerFlags -q -m -x -z1 (Split-Path $testFile -Leaf) -o $EXE 2>&1 | Out-File $compileResultOutput
+        Push-Location $testDir
+        & $QB64_PATH -f:OptimizeCppProgram=true -f:StripDebugSymbols=false @compilerFlags -q -m -x -z1 $testFile.Name -o $EXE 2>&1 | Out-File $compileResultOutput
         Pop-Location
     }
 
@@ -170,7 +171,7 @@ foreach ($testFile in $testFiles) {
         # Check compilation success
         if ($ERR -eq 0) {
             $TEST_COUNT++
-            Write-Host "$PREFIX`: $TEST_COUNT`: $TESTCASE`: $GREEN PASS (Compile)!$RESET"
+            Write-Host "$PREFIX`: $TEST_COUNT`: $TESTCASE`: $GREEN PASS (compilation)!$RESET"
         }
         else {
             $TEST_COUNT++
@@ -193,7 +194,7 @@ foreach ($testFile in $testFiles) {
         }
 
         # Check for output file
-        $outputFile = Join-Path (Split-Path $testFile -Parent) "$testName.output"
+        $outputFile = Join-Path $testDir "$testName.output"
         if (-not (Test-Path $outputFile)) {
             Write-Host '(Skipping run test - no .output file)'
             continue
@@ -203,7 +204,7 @@ foreach ($testFile in $testFiles) {
 
         # Run the executable only if we have a chance of success
         if (-not $skipRun) {
-            Push-Location (Split-Path $testFile -Parent)
+            Push-Location $testDir
             $env:QB64PE_LOG_HANDLERS = 'file'
             $env:QB64PE_LOG_SCOPES = 'qb64,libqb,libqb-image,libqb-audio'
             $env:QB64PE_LOG_FILE_PATH = Join-Path $RESULTS_DIR "$testCategory-$testName-log.txt"

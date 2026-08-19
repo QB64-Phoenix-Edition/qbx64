@@ -36,14 +36,28 @@ namespace QBX {
 
         DString OperatingSystem() {
 #if defined(_WIN32)
-            return DString("WINDOWS");
+#    define QBX_OS_SYSTEM_STR "[WINDOWS]"
 #elif defined(__APPLE__)
-            return DString("MACOSX");
+#    define QBX_OS_SYSTEM_STR "[MACOSX][LINUX]"
 #elif defined(__linux__)
-            return DString("LINUX");
+#    define QBX_OS_SYSTEM_STR "[LINUX]"
 #else
-            return DString("UNKNOWN");
+#    define QBX_OS_SYSTEM_STR "[UNKNOWN]"
 #endif
+
+#if INTPTR_MAX == INT64_MAX || defined(__x86_64__) || defined(_M_X64) || defined(__aarch64__) || defined(_M_ARM64)
+#    define QBX_OS_BITS_STR "[64BIT]"
+#else
+#    define QBX_OS_BITS_STR "[32BIT]"
+#endif
+
+#if defined(__arm__) || defined(__aarch64__) || defined(_M_ARM) || defined(_M_ARM64)
+#    define QBX_OS_ARCH_STR "[ARM]"
+#else
+#    define QBX_OS_ARCH_STR ""
+#endif
+
+            return DString(QBX_OS_SYSTEM_STR QBX_OS_BITS_STR QBX_OS_ARCH_STR);
         }
 
     } // namespace System

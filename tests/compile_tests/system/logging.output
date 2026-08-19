@@ -1,0 +1,6 @@
+Trace level: 1 
+Info level: 2 
+Warn level: 3 
+Error level: 4 
+None level: 5 
+Logging test passed

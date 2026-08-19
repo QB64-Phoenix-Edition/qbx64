@@ -40,7 +40,7 @@ $encodedBase = Join-Path $ROOT_DIR 'tests/qbasic_testcases/special/encoded'
 Get-ChildItem -Path $encodedBase -Directory | ForEach-Object {
     $format = $_.Name
     $formatDir = $_.FullName
-    $asciiBaseDir = Join-Path $ROOT_DIR 'tests/qbasic_testcases/special/ascii' $format
+    $asciiBaseDir = Join-Path (Join-Path $ROOT_DIR 'tests/qbasic_testcases/special/ascii') $format
 
     if (-not (Test-Path $asciiBaseDir)) {
         Write-Warning "No ASCII reference directory for format: $format"

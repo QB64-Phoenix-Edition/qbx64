@@ -179,6 +179,7 @@ namespace QBX {
         static int32_t ReadChar();
         static DString ReadLine();
         static bool InputWaiting();
+        static void ClearInputBuffer();
 
       private:
         static constexpr int32_t CellWidth = 8;

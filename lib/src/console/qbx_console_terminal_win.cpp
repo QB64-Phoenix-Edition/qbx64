@@ -12,9 +12,9 @@
 #    include <algorithm>
 #    include <cstdio>
 #    include <cstdlib>
+#    include <io.h>
 #    include <iostream>
 #    include <string>
-#    include <io.h>
 
 namespace QBX {
 
@@ -542,6 +542,15 @@ namespace QBX {
     bool Console::InputWaiting() {
         std::lock_guard<std::mutex> lock(s_inputMutex);
         return !s_inputBuffer.empty();
+    }
+
+    void Console::ClearInputBuffer() {
+        std::lock_guard<std::mutex> lock(s_inputMutex);
+        s_inputBuffer.clear();
+        HANDLE hStdin = GetStdHandle(STD_INPUT_HANDLE);
+        if (hStdin != INVALID_HANDLE_VALUE && hStdin != nullptr) {
+            FlushConsoleInputBuffer(hStdin);
+        }
     }
 
 } // namespace QBX

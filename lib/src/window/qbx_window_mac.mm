@@ -15,46 +15,46 @@
 namespace QBX {
 namespace Window {
 
-    namespace {
+namespace {
 
-        constexpr std::size_t KeyCount = 512;
-        constexpr std::size_t MouseButtonCount = 3;
+constexpr std::size_t KeyCount = 512;
+constexpr std::size_t MouseButtonCount = 3;
 
-        struct State {
-            NSWindow *window = nil;
-            NSView *view = nil;
-            NSOpenGLContext *context = nil;
-            int width = 0;
-            int height = 0;
-            bool shouldClose = false;
-            bool hidden = false;
-            bool resizable = true;
-            bool cursorHidden = false;
+struct State {
+  NSWindow *window = nil;
+  NSView *view = nil;
+  NSOpenGLContext *context = nil;
+  int width = 0;
+  int height = 0;
+  bool shouldClose = false;
+  bool hidden = false;
+  bool resizable = true;
+  bool cursorHidden = false;
 
-            std::array<bool, KeyCount> keyDown{};
-            std::queue<int> keyPressed;
-            std::queue<int> charPressed;
+  std::array<bool, KeyCount> keyDown{};
+  std::queue<int> keyPressed;
+  std::queue<int> charPressed;
 
-            Vec2 mousePos{};
-            float mouseWheel = 0.0f;
-            std::array<bool, MouseButtonCount> mouseDown{};
-            std::queue<int> mousePressed;
-            std::queue<int> mouseReleased;
-        };
+  Vec2 mousePos{};
+  float mouseWheel = 0.0f;
+  std::array<bool, MouseButtonCount> mouseDown{};
+  std::queue<int> mousePressed;
+  std::queue<int> mouseReleased;
+};
 
-        State &S() {
-            static State s;
-            return s;
-        }
+State &S() {
+  static State s;
+  return s;
+}
 
-    } // namespace
+} // namespace
 
-    // Forward declarations for the Objective-C event callbacks.
-    void ProcessKeyEvent(NSEvent *event, bool down);
-    void ProcessFlagsChanged(NSEvent *event);
-    void ProcessMouseButton(int button, bool down, NSEvent *event);
-    void ProcessMouseMove(NSEvent *event);
-    void ProcessScrollWheel(NSEvent *event);
+// Forward declarations for the Objective-C event callbacks.
+void ProcessKeyEvent(NSEvent *event, bool down);
+void ProcessFlagsChanged(NSEvent *event);
+void ProcessMouseButton(int button, bool down, NSEvent *event);
+void ProcessMouseMove(NSEvent *event);
+void ProcessScrollWheel(NSEvent *event);
 
 } // namespace Window
 } // namespace QBX
@@ -65,67 +65,67 @@ namespace Window {
 @implementation QBXView
 
 - (BOOL)acceptsFirstResponder {
-    return YES;
+  return YES;
 }
 
 - (void)keyDown:(NSEvent *)event {
-    QBX::Window::ProcessKeyEvent(event, true);
+  QBX::Window::ProcessKeyEvent(event, true);
 }
 
 - (void)keyUp:(NSEvent *)event {
-    QBX::Window::ProcessKeyEvent(event, false);
+  QBX::Window::ProcessKeyEvent(event, false);
 }
 
 - (void)flagsChanged:(NSEvent *)event {
-    QBX::Window::ProcessFlagsChanged(event);
+  QBX::Window::ProcessFlagsChanged(event);
 }
 
 - (void)mouseDown:(NSEvent *)event {
-    QBX::Window::ProcessMouseButton(0, true, event);
+  QBX::Window::ProcessMouseButton(0, true, event);
 }
 
 - (void)mouseUp:(NSEvent *)event {
-    QBX::Window::ProcessMouseButton(0, false, event);
+  QBX::Window::ProcessMouseButton(0, false, event);
 }
 
 - (void)rightMouseDown:(NSEvent *)event {
-    QBX::Window::ProcessMouseButton(1, true, event);
+  QBX::Window::ProcessMouseButton(1, true, event);
 }
 
 - (void)rightMouseUp:(NSEvent *)event {
-    QBX::Window::ProcessMouseButton(1, false, event);
+  QBX::Window::ProcessMouseButton(1, false, event);
 }
 
 - (void)otherMouseDown:(NSEvent *)event {
-    if ([event buttonNumber] == 2) {
-        QBX::Window::ProcessMouseButton(2, true, event);
-    }
+  if ([event buttonNumber] == 2) {
+    QBX::Window::ProcessMouseButton(2, true, event);
+  }
 }
 
 - (void)otherMouseUp:(NSEvent *)event {
-    if ([event buttonNumber] == 2) {
-        QBX::Window::ProcessMouseButton(2, false, event);
-    }
+  if ([event buttonNumber] == 2) {
+    QBX::Window::ProcessMouseButton(2, false, event);
+  }
 }
 
 - (void)mouseMoved:(NSEvent *)event {
-    QBX::Window::ProcessMouseMove(event);
+  QBX::Window::ProcessMouseMove(event);
 }
 
 - (void)mouseDragged:(NSEvent *)event {
-    QBX::Window::ProcessMouseMove(event);
+  QBX::Window::ProcessMouseMove(event);
 }
 
 - (void)rightMouseDragged:(NSEvent *)event {
-    QBX::Window::ProcessMouseMove(event);
+  QBX::Window::ProcessMouseMove(event);
 }
 
 - (void)otherMouseDragged:(NSEvent *)event {
-    QBX::Window::ProcessMouseMove(event);
+  QBX::Window::ProcessMouseMove(event);
 }
 
 - (void)scrollWheel:(NSEvent *)event {
-    QBX::Window::ProcessScrollWheel(event);
+  QBX::Window::ProcessScrollWheel(event);
 }
 
 @end
@@ -136,9 +136,9 @@ namespace Window {
 @implementation QBXWindowDelegate
 
 - (BOOL)windowShouldClose:(NSWindow *)sender {
-    (void)sender;
-    QBX::Window::SetShouldClose(true);
-    return NO;
+  (void)sender;
+  QBX::Window::SetShouldClose(true);
+  return NO;
 }
 
 @end
@@ -146,762 +146,765 @@ namespace Window {
 namespace QBX {
 namespace Window {
 
-    namespace {
+namespace {
 
-        void ResetInput() {
-            State &s = S();
-            s.keyDown = {};
-            while (!s.keyPressed.empty()) {
-                s.keyPressed.pop();
-            }
-            while (!s.charPressed.empty()) {
-                s.charPressed.pop();
-            }
-            s.mouseDown = {};
-            while (!s.mousePressed.empty()) {
-                s.mousePressed.pop();
-            }
-            while (!s.mouseReleased.empty()) {
-                s.mouseReleased.pop();
-            }
-            s.mouseWheel = 0.0f;
-        }
+void ResetInput() {
+  State &s = S();
+  s.keyDown = {};
+  while (!s.keyPressed.empty()) {
+    s.keyPressed.pop();
+  }
+  while (!s.charPressed.empty()) {
+    s.charPressed.pop();
+  }
+  s.mouseDown = {};
+  while (!s.mousePressed.empty()) {
+    s.mousePressed.pop();
+  }
+  while (!s.mouseReleased.empty()) {
+    s.mouseReleased.pop();
+  }
+  s.mouseWheel = 0.0f;
+}
 
-        int MapKeyCode(unsigned short code) {
-            switch (code) {
-            case 0:
-                return 'A';
-            case 1:
-                return 'S';
-            case 2:
-                return 'D';
-            case 3:
-                return 'F';
-            case 4:
-                return 'H';
-            case 5:
-                return 'G';
-            case 6:
-                return 'Z';
-            case 7:
-                return 'X';
-            case 8:
-                return 'C';
-            case 9:
-                return 'V';
-            case 11:
-                return 'B';
-            case 12:
-                return 'Q';
-            case 13:
-                return 'W';
-            case 14:
-                return 'E';
-            case 15:
-                return 'R';
-            case 16:
-                return 'Y';
-            case 17:
-                return 'T';
-            case 18:
-                return '1';
-            case 19:
-                return '2';
-            case 20:
-                return '3';
-            case 21:
-                return '4';
-            case 22:
-                return '6';
-            case 23:
-                return '5';
-            case 24:
-                return '=';
-            case 25:
-                return '9';
-            case 26:
-                return '7';
-            case 27:
-                return '-';
-            case 28:
-                return '8';
-            case 29:
-                return '0';
-            case 30:
-                return ']';
-            case 31:
-                return 'O';
-            case 32:
-                return 'U';
-            case 33:
-                return '[';
-            case 34:
-                return 'I';
-            case 35:
-                return 'P';
-            case 36:
-                return 257; // Return
-            case 37:
-                return 'L';
-            case 38:
-                return 'J';
-            case 39:
-                return '\'';
-            case 40:
-                return 'K';
-            case 41:
-                return ';';
-            case 42:
-                return '\\';
-            case 43:
-                return ',';
-            case 44:
-                return '/';
-            case 45:
-                return 'N';
-            case 46:
-                return 'M';
-            case 47:
-                return '.';
-            case 48:
-                return 258; // Tab
-            case 49:
-                return ' '; // Space
-            case 50:
-                return '`';
-            case 51:
-                return 259; // Backspace
-            case 53:
-                return 256; // Escape
-            case 54:
-                return 347; // Right Command
-            case 55:
-                return 343; // Left Command
-            case 56:
-                return 340; // Left Shift
-            case 57:
-                return 280; // Caps Lock
-            case 58:
-                return 342; // Left Option
-            case 59:
-                return 341; // Left Control
-            case 60:
-                return 344; // Right Shift
-            case 61:
-                return 346; // Right Option
-            case 62:
-                return 345; // Right Control
-            case 63:
-                return 0; // Function (no QBX mapping)
-            case 65:
-                return 330; // Keypad .
-            case 67:
-                return 332; // Keypad *
-            case 69:
-                return 334; // Keypad +
-            case 71:
-                return 0; // Keypad Clear (no QBX mapping)
-            case 75:
-                return 331; // Keypad /
-            case 76:
-                return 257; // Keypad Enter
-            case 78:
-                return 333; // Keypad -
-            case 81:
-                return 335; // Keypad =
-            case 82:
-                return 320; // Keypad 0
-            case 83:
-                return 321; // Keypad 1
-            case 84:
-                return 322; // Keypad 2
-            case 85:
-                return 323; // Keypad 3
-            case 86:
-                return 324; // Keypad 4
-            case 87:
-                return 325; // Keypad 5
-            case 88:
-                return 326; // Keypad 6
-            case 89:
-                return 327; // Keypad 7
-            case 91:
-                return 328; // Keypad 8
-            case 92:
-                return 329; // Keypad 9
-            case 96:
-                return 294; // F5
-            case 97:
-                return 295; // F6
-            case 98:
-                return 296; // F7
-            case 99:
-                return 292; // F3
-            case 100:
-                return 297; // F8
-            case 101:
-                return 298; // F9
-            case 103:
-                return 300; // F11
-            case 105:
-                return 0; // F13 (no QBX mapping)
-            case 106:
-                return 0; // F16 (no QBX mapping)
-            case 107:
-                return 0; // F14 (no QBX mapping)
-            case 109:
-                return 299; // F10
-            case 111:
-                return 301; // F12
-            case 113:
-                return 0; // F15 (no QBX mapping)
-            case 114:
-                return 0; // Help (no QBX mapping)
-            case 115:
-                return 268; // Home
-            case 116:
-                return 266; // Page Up
-            case 117:
-                return 261; // Forward Delete
-            case 118:
-                return 293; // F4
-            case 119:
-                return 269; // End
-            case 120:
-                return 291; // F2
-            case 121:
-                return 267; // Page Down
-            case 122:
-                return 290; // F1
-            case 123:
-                return 263; // Left
-            case 124:
-                return 262; // Right
-            case 125:
-                return 264; // Down
-            case 126:
-                return 265; // Up
-            default:
-                return 0;
-            }
-        }
+int MapKeyCode(unsigned short code) {
+  switch (code) {
+  case 0:
+    return 'A';
+  case 1:
+    return 'S';
+  case 2:
+    return 'D';
+  case 3:
+    return 'F';
+  case 4:
+    return 'H';
+  case 5:
+    return 'G';
+  case 6:
+    return 'Z';
+  case 7:
+    return 'X';
+  case 8:
+    return 'C';
+  case 9:
+    return 'V';
+  case 11:
+    return 'B';
+  case 12:
+    return 'Q';
+  case 13:
+    return 'W';
+  case 14:
+    return 'E';
+  case 15:
+    return 'R';
+  case 16:
+    return 'Y';
+  case 17:
+    return 'T';
+  case 18:
+    return '1';
+  case 19:
+    return '2';
+  case 20:
+    return '3';
+  case 21:
+    return '4';
+  case 22:
+    return '6';
+  case 23:
+    return '5';
+  case 24:
+    return '=';
+  case 25:
+    return '9';
+  case 26:
+    return '7';
+  case 27:
+    return '-';
+  case 28:
+    return '8';
+  case 29:
+    return '0';
+  case 30:
+    return ']';
+  case 31:
+    return 'O';
+  case 32:
+    return 'U';
+  case 33:
+    return '[';
+  case 34:
+    return 'I';
+  case 35:
+    return 'P';
+  case 36:
+    return 257; // Return
+  case 37:
+    return 'L';
+  case 38:
+    return 'J';
+  case 39:
+    return '\'';
+  case 40:
+    return 'K';
+  case 41:
+    return ';';
+  case 42:
+    return '\\';
+  case 43:
+    return ',';
+  case 44:
+    return '/';
+  case 45:
+    return 'N';
+  case 46:
+    return 'M';
+  case 47:
+    return '.';
+  case 48:
+    return 258; // Tab
+  case 49:
+    return ' '; // Space
+  case 50:
+    return '`';
+  case 51:
+    return 259; // Backspace
+  case 53:
+    return 256; // Escape
+  case 54:
+    return 347; // Right Command
+  case 55:
+    return 343; // Left Command
+  case 56:
+    return 340; // Left Shift
+  case 57:
+    return 280; // Caps Lock
+  case 58:
+    return 342; // Left Option
+  case 59:
+    return 341; // Left Control
+  case 60:
+    return 344; // Right Shift
+  case 61:
+    return 346; // Right Option
+  case 62:
+    return 345; // Right Control
+  case 63:
+    return 0; // Function (no QBX mapping)
+  case 65:
+    return 330; // Keypad .
+  case 67:
+    return 332; // Keypad *
+  case 69:
+    return 334; // Keypad +
+  case 71:
+    return 0; // Keypad Clear (no QBX mapping)
+  case 75:
+    return 331; // Keypad /
+  case 76:
+    return 257; // Keypad Enter
+  case 78:
+    return 333; // Keypad -
+  case 81:
+    return 335; // Keypad =
+  case 82:
+    return 320; // Keypad 0
+  case 83:
+    return 321; // Keypad 1
+  case 84:
+    return 322; // Keypad 2
+  case 85:
+    return 323; // Keypad 3
+  case 86:
+    return 324; // Keypad 4
+  case 87:
+    return 325; // Keypad 5
+  case 88:
+    return 326; // Keypad 6
+  case 89:
+    return 327; // Keypad 7
+  case 91:
+    return 328; // Keypad 8
+  case 92:
+    return 329; // Keypad 9
+  case 96:
+    return 294; // F5
+  case 97:
+    return 295; // F6
+  case 98:
+    return 296; // F7
+  case 99:
+    return 292; // F3
+  case 100:
+    return 297; // F8
+  case 101:
+    return 298; // F9
+  case 103:
+    return 300; // F11
+  case 105:
+    return 0; // F13 (no QBX mapping)
+  case 106:
+    return 0; // F16 (no QBX mapping)
+  case 107:
+    return 0; // F14 (no QBX mapping)
+  case 109:
+    return 299; // F10
+  case 111:
+    return 301; // F12
+  case 113:
+    return 0; // F15 (no QBX mapping)
+  case 114:
+    return 0; // Help (no QBX mapping)
+  case 115:
+    return 268; // Home
+  case 116:
+    return 266; // Page Up
+  case 117:
+    return 261; // Forward Delete
+  case 118:
+    return 293; // F4
+  case 119:
+    return 269; // End
+  case 120:
+    return 291; // F2
+  case 121:
+    return 267; // Page Down
+  case 122:
+    return 290; // F1
+  case 123:
+    return 263; // Left
+  case 124:
+    return 262; // Right
+  case 125:
+    return 264; // Down
+  case 126:
+    return 265; // Up
+  default:
+    return 0;
+  }
+}
 
-        void SetKeyState(int key, bool down) {
-            if (key <= 0 || static_cast<std::size_t>(key) >= KeyCount) {
-                return;
-            }
-            State &s = S();
-            s.keyDown[static_cast<std::size_t>(key)] = down;
-            if (down) {
-                s.keyPressed.push(key);
-            }
-        }
+void SetKeyState(int key, bool down) {
+  if (key <= 0 || static_cast<std::size_t>(key) >= KeyCount) {
+    return;
+  }
+  State &s = S();
+  s.keyDown[static_cast<std::size_t>(key)] = down;
+  if (down) {
+    s.keyPressed.push(key);
+  }
+}
 
-        void UpdateMousePosition(NSEvent *event) {
-            State &s = S();
-            if (s.window == nil) {
-                return;
-            }
-            NSPoint location = [event locationInWindow];
-            NSView *contentView = [s.window contentView];
-            NSPoint point = [contentView convertPoint:location fromView:nil];
-            NSRect bounds = [contentView bounds];
-            s.mousePos.x = static_cast<float>(point.x);
-            s.mousePos.y = static_cast<float>(NSHeight(bounds) - point.y);
-        }
+void UpdateMousePosition(NSEvent *event) {
+  State &s = S();
+  if (s.window == nil) {
+    return;
+  }
+  NSPoint location = [event locationInWindow];
+  NSView *contentView = [s.window contentView];
+  NSPoint point = [contentView convertPoint:location fromView:nil];
+  NSRect bounds = [contentView bounds];
+  s.mousePos.x = static_cast<float>(point.x);
+  s.mousePos.y = static_cast<float>(NSHeight(bounds) - point.y);
+}
 
-    } // namespace
+} // namespace
 
-    void ProcessKeyEvent(NSEvent *event, bool down) {
-        int key = MapKeyCode([event keyCode]);
-        SetKeyState(key, down);
+void ProcessKeyEvent(NSEvent *event, bool down) {
+  int key = MapKeyCode([event keyCode]);
+  SetKeyState(key, down);
 
-        if (down) {
-            NSString *characters = [event characters];
-            if ([characters length] > 0) {
-                unichar ch = [characters characterAtIndex:0];
-                if (ch != 0) {
-                    S().charPressed.push(static_cast<int>(ch));
-                }
-            }
-        }
+  if (down) {
+    NSString *characters = [event characters];
+    if ([characters length] > 0) {
+      unichar ch = [characters characterAtIndex:0];
+      if (ch != 0) {
+        S().charPressed.push(static_cast<int>(ch));
+      }
+    }
+  }
+}
+
+void ProcessFlagsChanged(NSEvent *event) {
+  NSEventModifierFlags flags = [event modifierFlags];
+  switch ([event keyCode]) {
+  case 57:
+    SetKeyState(280, (flags & NSEventModifierFlagCapsLock) != 0);
+    break;
+  case 56:
+    SetKeyState(340, (flags & NSEventModifierFlagShift) != 0);
+    break;
+  case 60:
+    SetKeyState(344, (flags & NSEventModifierFlagShift) != 0);
+    break;
+  case 59:
+    SetKeyState(341, (flags & NSEventModifierFlagControl) != 0);
+    break;
+  case 62:
+    SetKeyState(345, (flags & NSEventModifierFlagControl) != 0);
+    break;
+  case 58:
+    SetKeyState(342, (flags & NSEventModifierFlagOption) != 0);
+    break;
+  case 61:
+    SetKeyState(346, (flags & NSEventModifierFlagOption) != 0);
+    break;
+  case 55:
+    SetKeyState(343, (flags & NSEventModifierFlagCommand) != 0);
+    break;
+  case 54:
+    SetKeyState(347, (flags & NSEventModifierFlagCommand) != 0);
+    break;
+  default:
+    break;
+  }
+}
+
+void ProcessMouseButton(int button, bool down, NSEvent *event) {
+  UpdateMousePosition(event);
+  if (button < 0 || static_cast<std::size_t>(button) >= MouseButtonCount) {
+    return;
+  }
+  State &s = S();
+  s.mouseDown[static_cast<std::size_t>(button)] = down;
+  if (down) {
+    s.mousePressed.push(button);
+  } else {
+    s.mouseReleased.push(button);
+  }
+}
+
+void ProcessMouseMove(NSEvent *event) { UpdateMousePosition(event); }
+
+void ProcessScrollWheel(NSEvent *event) {
+  UpdateMousePosition(event);
+  S().mouseWheel += static_cast<float>([event deltaY]);
+}
+
+bool Initialize(int width, int height, const std::string &title, bool hidden,
+                bool resizable) {
+  State &s = S();
+  if (s.window != nil) {
+    return true;
+  }
+
+  @autoreleasepool {
+    NSApplicationLoad();
+    [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+    [NSApp finishLaunching];
+
+    // Request the legacy (OpenGL 2.1) profile.  The renderer uses the
+    // fixed-function immediate-mode pipeline, which is not available in
+    // core profiles on macOS.
+    NSOpenGLPixelFormatAttribute attribs[] = {
+        NSOpenGLPFAOpenGLProfile, NSOpenGLProfileVersionLegacy,
+        NSOpenGLPFAColorSize,     24,
+        NSOpenGLPFAAlphaSize,     8,
+        NSOpenGLPFADepthSize,     24,
+        NSOpenGLPFAStencilSize,   8,
+        NSOpenGLPFADoubleBuffer,  NSOpenGLPFAAccelerated,
+        NSOpenGLPFAClosestPolicy, 0};
+
+    NSOpenGLPixelFormat *pixelFormat =
+        [[NSOpenGLPixelFormat alloc] initWithAttributes:attribs];
+
+    if (pixelFormat == nil) {
+      return false;
     }
 
-    void ProcessFlagsChanged(NSEvent *event) {
-        NSEventModifierFlags flags = [event modifierFlags];
-        switch ([event keyCode]) {
-        case 57:
-            SetKeyState(280, (flags & NSEventModifierFlagCapsLock) != 0);
-            break;
-        case 56:
-            SetKeyState(340, (flags & NSEventModifierFlagShift) != 0);
-            break;
-        case 60:
-            SetKeyState(344, (flags & NSEventModifierFlagShift) != 0);
-            break;
-        case 59:
-            SetKeyState(341, (flags & NSEventModifierFlagControl) != 0);
-            break;
-        case 62:
-            SetKeyState(345, (flags & NSEventModifierFlagControl) != 0);
-            break;
-        case 58:
-            SetKeyState(342, (flags & NSEventModifierFlagOption) != 0);
-            break;
-        case 61:
-            SetKeyState(346, (flags & NSEventModifierFlagOption) != 0);
-            break;
-        case 55:
-            SetKeyState(343, (flags & NSEventModifierFlagCommand) != 0);
-            break;
-        case 54:
-            SetKeyState(347, (flags & NSEventModifierFlagCommand) != 0);
-            break;
-        default:
-            break;
-        }
+    NSUInteger styleMask = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
+                           NSWindowStyleMaskMiniaturizable;
+    if (resizable) {
+      styleMask |= NSWindowStyleMaskResizable;
     }
 
-    void ProcessMouseButton(int button, bool down, NSEvent *event) {
-        UpdateMousePosition(event);
-        if (button < 0 || static_cast<std::size_t>(button) >= MouseButtonCount) {
-            return;
-        }
-        State &s = S();
-        s.mouseDown[static_cast<std::size_t>(button)] = down;
-        if (down) {
-            s.mousePressed.push(button);
-        } else {
-            s.mouseReleased.push(button);
-        }
+    NSRect contentRect = NSMakeRect(0, 0, width, height);
+    NSWindow *window =
+        [[NSWindow alloc] initWithContentRect:contentRect
+                                    styleMask:styleMask
+                                      backing:NSBackingStoreBuffered
+                                        defer:NO];
+    [window setTitle:[NSString stringWithUTF8String:title.c_str()]];
+    [window setReleasedWhenClosed:NO];
+
+    // Center the window on the primary screen by default.
+    NSScreen *screen = [window screen];
+    if (screen == nil) {
+      screen = [NSScreen mainScreen];
+    }
+    if (screen != nil) {
+      NSRect screenFrame = [screen frame];
+      NSRect windowFrame = [window frame];
+      CGFloat x = (screenFrame.size.width - windowFrame.size.width) / 2.0;
+      CGFloat y = (screenFrame.size.height - windowFrame.size.height) / 2.0;
+      [window setFrameOrigin:NSMakePoint(x, y)];
     }
 
-    void ProcessMouseMove(NSEvent *event) {
-        UpdateMousePosition(event);
+    NSView *view = [[QBXView alloc] initWithFrame:contentRect];
+    [window setContentView:view];
+
+    NSOpenGLContext *context =
+        [[NSOpenGLContext alloc] initWithFormat:pixelFormat shareContext:nil];
+    [pixelFormat release];
+    [context setView:view];
+    [context makeCurrentContext];
+
+    QBXWindowDelegate *delegate = [[QBXWindowDelegate alloc] init];
+    [window setDelegate:delegate];
+    [delegate release];
+
+    [view release];
+
+    s.window = window;
+    s.view = view;
+    s.context = context;
+    s.width = width;
+    s.height = height;
+    s.resizable = resizable;
+    s.hidden = hidden;
+    s.shouldClose = false;
+
+    if (!hidden) {
+      [window makeKeyAndOrderFront:nil];
+      [[NSRunningApplication currentApplication]
+          activateWithOptions:NSApplicationActivateAllWindows |
+                              NSApplicationActivateIgnoringOtherApps];
     }
 
-    void ProcessScrollWheel(NSEvent *event) {
-        UpdateMousePosition(event);
-        S().mouseWheel += static_cast<float>([event deltaY]);
+    ResetInput();
+  }
+
+  return true;
+}
+
+bool IsInitialized() { return S().window != nil; }
+
+void Shutdown() {
+  State &s = S();
+  if (s.window == nil) {
+    return;
+  }
+
+  [s.window orderOut:nil];
+  [s.context clearDrawable];
+  [s.context release];
+  s.context = nil;
+
+  [s.window release];
+  s.window = nil;
+  s.view = nil;
+
+  s.shouldClose = false;
+  s.hidden = false;
+  s.resizable = true;
+  s.cursorHidden = false;
+  ResetInput();
+}
+
+bool IsCloseRequested() { return S().shouldClose; }
+
+bool ShouldClose() { return IsCloseRequested() || IsKeyDown(256); }
+
+void SetShouldClose(bool value) { S().shouldClose = value; }
+
+void PollEvents() {
+  State &s = S();
+  if (s.window == nil) {
+    return;
+  }
+
+  @autoreleasepool {
+    for (;;) {
+      NSEvent *event = [NSApp nextEventMatchingMask:NSEventMaskAny
+                                          untilDate:[NSDate distantPast]
+                                             inMode:NSDefaultRunLoopMode
+                                            dequeue:YES];
+      if (event == nil) {
+        break;
+      }
+      [NSApp sendEvent:event];
     }
+  }
+}
 
-    bool Initialize(int width, int height, const std::string &title, bool hidden, bool resizable) {
-        State &s = S();
-        if (s.window != nil) {
-            return true;
-        }
+void SwapBuffers() {
+  State &s = S();
+  if (s.context != nil) {
+    [s.context flushBuffer];
+  }
+}
 
-        @autoreleasepool {
-            NSApplicationLoad();
-            [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
-            [NSApp finishLaunching];
+Vec2 Size() {
+  State &s = S();
+  if (s.window == nil) {
+    return {};
+  }
+  NSView *contentView = [s.window contentView];
+  NSRect bounds = [contentView bounds];
+  return {static_cast<float>(bounds.size.width),
+          static_cast<float>(bounds.size.height)};
+}
 
-            // Request the legacy (OpenGL 2.1) profile.  The renderer uses the
-            // fixed-function immediate-mode pipeline, which is not available in
-            // core profiles on macOS.
-            NSOpenGLPixelFormatAttribute attribs[] = {
-                NSOpenGLPFAOpenGLProfile, NSOpenGLProfileVersionLegacy,
-                NSOpenGLPFAColorSize, 24,
-                NSOpenGLPFAAlphaSize, 8,
-                NSOpenGLPFADepthSize, 24,
-                NSOpenGLPFAStencilSize, 8,
-                NSOpenGLPFADoubleBuffer,
-                NSOpenGLPFAAccelerated,
-                NSOpenGLPFAClosestPolicy,
-                0};
+Vec2 Position() {
+  State &s = S();
+  if (s.window == nil) {
+    return {};
+  }
+  NSRect frame = [s.window frame];
+  NSScreen *screen = [s.window screen];
+  if (screen == nil) {
+    screen = [NSScreen mainScreen];
+  }
+  CGFloat screenHeight = [screen frame].size.height;
+  return {
+      static_cast<float>(frame.origin.x),
+      static_cast<float>(screenHeight - (frame.origin.y + frame.size.height))};
+}
 
-            NSOpenGLPixelFormat *pixelFormat = [[NSOpenGLPixelFormat alloc] initWithAttributes:attribs];
+void SetPosition(int x, int y) {
+  State &s = S();
+  if (s.window == nil) {
+    return;
+  }
+  NSScreen *screen = [s.window screen];
+  if (screen == nil) {
+    screen = [NSScreen mainScreen];
+  }
+  CGFloat screenHeight = [screen frame].size.height;
+  [s.window
+      setFrameTopLeftPoint:NSMakePoint(static_cast<CGFloat>(x),
+                                       screenHeight - static_cast<CGFloat>(y))];
+}
 
-            if (pixelFormat == nil) {
-                return false;
-            }
+void SetSize(int width, int height) {
+  State &s = S();
+  if (s.window == nil || width <= 0 || height <= 0) {
+    return;
+  }
+  s.width = width;
+  s.height = height;
+  [s.window setContentSize:NSMakeSize(static_cast<CGFloat>(width),
+                                      static_cast<CGFloat>(height))];
+}
 
-            NSUInteger styleMask = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable;
-            if (resizable) {
-                styleMask |= NSWindowStyleMaskResizable;
-            }
+void SetTitle(const std::string &title) {
+  State &s = S();
+  if (s.window != nil) {
+    [s.window setTitle:[NSString stringWithUTF8String:title.c_str()]];
+  }
+}
 
-            NSRect contentRect = NSMakeRect(0, 0, width, height);
-            NSWindow *window = [[NSWindow alloc] initWithContentRect:contentRect
-                                                           styleMask:styleMask
-                                                             backing:NSBackingStoreBuffered
-                                                               defer:NO];
-            [window setTitle:[NSString stringWithUTF8String:title.c_str()]];
-            [window setReleasedWhenClosed:NO];
+void Show() {
+  State &s = S();
+  if (s.window != nil) {
+    [s.window makeKeyAndOrderFront:nil];
+    [s.window deminiaturize:nil];
+    [[NSRunningApplication currentApplication]
+        activateWithOptions:NSApplicationActivateAllWindows |
+                            NSApplicationActivateIgnoringOtherApps];
+    s.hidden = false;
+  }
+}
 
-            // Center the window on the primary screen by default.
-            NSScreen *screen = [window screen];
-            if (screen == nil) {
-                screen = [NSScreen mainScreen];
-            }
-            if (screen != nil) {
-                NSRect screenFrame = [screen frame];
-                NSRect windowFrame = [window frame];
-                CGFloat x = (screenFrame.size.width - windowFrame.size.width) / 2.0;
-                CGFloat y = (screenFrame.size.height - windowFrame.size.height) / 2.0;
-                [window setFrameOrigin:NSMakePoint(x, y)];
-            }
+void Hide() {
+  State &s = S();
+  if (s.window != nil) {
+    [s.window orderOut:nil];
+    s.hidden = true;
+  }
+}
 
-            NSView *view = [[QBXView alloc] initWithFrame:contentRect];
-            [window setContentView:view];
-
-            NSOpenGLContext *context = [[NSOpenGLContext alloc] initWithFormat:pixelFormat shareContext:nil];
-            [pixelFormat release];
-            [context setView:view];
-            [context makeCurrentContext];
-
-            QBXWindowDelegate *delegate = [[QBXWindowDelegate alloc] init];
-            [window setDelegate:delegate];
-            [delegate release];
-
-            [view release];
-
-            s.window = window;
-            s.view = view;
-            s.context = context;
-            s.width = width;
-            s.height = height;
-            s.resizable = resizable;
-            s.hidden = hidden;
-            s.shouldClose = false;
-
-            if (!hidden) {
-                [window makeKeyAndOrderFront:nil];
-                [[NSRunningApplication currentApplication] activateWithOptions:NSApplicationActivateAllWindows | NSApplicationActivateIgnoringOtherApps];
-            }
-
-            ResetInput();
-        }
-
-        return true;
+void SetResizable(bool resizable) {
+  State &s = S();
+  if (s.window != nil) {
+    NSUInteger styleMask = [s.window styleMask];
+    if (resizable) {
+      styleMask |= NSWindowStyleMaskResizable;
+    } else {
+      styleMask &= ~NSWindowStyleMaskResizable;
     }
+    [s.window setStyleMask:styleMask];
 
-    bool IsInitialized() {
-        return S().window != nil;
+    NSView *contentView = [s.window contentView];
+    NSSize contentSize = [contentView bounds].size;
+    if (resizable) {
+      [s.window setContentMinSize:NSMakeSize(1, 1)];
+      [s.window setContentMaxSize:NSMakeSize(100000, 100000)];
+    } else {
+      [s.window setContentMinSize:contentSize];
+      [s.window setContentMaxSize:contentSize];
     }
+  }
+  s.resizable = resizable;
+}
 
-    void Shutdown() {
-        State &s = S();
-        if (s.window == nil) {
-            return;
-        }
+bool IsFocused() {
+  State &s = S();
+  return s.window != nil && [s.window isKeyWindow] == YES;
+}
 
-        [s.window orderOut:nil];
-        [s.context clearDrawable];
-        [s.context release];
-        s.context = nil;
+bool IsMinimized() {
+  State &s = S();
+  return s.window != nil && [s.window isMiniaturized] == YES;
+}
 
-        [s.window release];
-        s.window = nil;
-        s.view = nil;
+static int g_fullscreenMode = 0;
 
-        s.shouldClose = false;
-        s.hidden = false;
-        s.resizable = true;
-        s.cursorHidden = false;
-        ResetInput();
-    }
+void SetFullscreen(int mode, int smooth) {
+  g_fullscreenMode = mode;
+  (void)smooth;
+}
 
-    bool IsCloseRequested() {
-        return S().shouldClose;
-    }
+int GetFullscreen() { return g_fullscreenMode; }
 
-    bool ShouldClose() {
-        return IsCloseRequested() || IsKeyDown(256);
-    }
+void HideCursor() {
+  State &s = S();
+  if (!s.cursorHidden) {
+    s.cursorHidden = true;
+    [NSCursor hide];
+  }
+}
 
-    void SetShouldClose(bool value) {
-        S().shouldClose = value;
-    }
+void ShowCursor() {
+  State &s = S();
+  if (s.cursorHidden) {
+    s.cursorHidden = false;
+    [NSCursor unhide];
+  }
+}
 
-    void PollEvents() {
-        State &s = S();
-        if (s.window == nil) {
-            return;
-        }
+bool IsCursorHidden() { return S().cursorHidden; }
 
-        @autoreleasepool {
-            for (;;) {
-                NSEvent *event = [NSApp nextEventMatchingMask:NSEventMaskAny
-                                                    untilDate:[NSDate distantPast]
-                                                       inMode:NSDefaultRunLoopMode
-                                                      dequeue:YES];
-                if (event == nil) {
-                    break;
-                }
-                [NSApp sendEvent:event];
-            }
-        }
-    }
+void SetMousePosition(int x, int y) {
+  State &s = S();
+  if (s.window != nil) {
+    NSRect frame = [s.window frame];
+    NSRect contentRect = [s.window contentRectForFrameRect:frame];
+    CGPoint pt =
+        CGPointMake(contentRect.origin.x + x,
+                    CGDisplayPixelsHigh(CGMainDisplayID()) -
+                        (contentRect.origin.y + contentRect.size.height) + y);
+    CGWarpMouseCursorPosition(pt);
+    s.mousePos = Vec2{static_cast<float>(x), static_cast<float>(y)};
+  }
+}
 
-    void SwapBuffers() {
-        State &s = S();
-        if (s.context != nil) {
-            [s.context flushBuffer];
-        }
-    }
+int GetMonitorWidth() {
+  State &s = S();
+  NSScreen *screen = [s.window screen];
+  if (screen == nil) {
+    screen = [NSScreen mainScreen];
+  }
+  if (screen == nil) {
+    return 1920;
+  }
+  return static_cast<int>([screen frame].size.width);
+}
 
-    Vec2 Size() {
-        State &s = S();
-        if (s.window == nil) {
-            return {};
-        }
-        NSView *contentView = [s.window contentView];
-        NSRect bounds = [contentView bounds];
-        return {static_cast<float>(bounds.size.width), static_cast<float>(bounds.size.height)};
-    }
+int GetMonitorHeight() {
+  State &s = S();
+  NSScreen *screen = [s.window screen];
+  if (screen == nil) {
+    screen = [NSScreen mainScreen];
+  }
+  if (screen == nil) {
+    return 1080;
+  }
+  return static_cast<int>([screen frame].size.height);
+}
 
-    Vec2 Position() {
-        State &s = S();
-        if (s.window == nil) {
-            return {};
-        }
-        NSRect frame = [s.window frame];
-        NSScreen *screen = [s.window screen];
-        if (screen == nil) {
-            screen = [NSScreen mainScreen];
-        }
-        CGFloat screenHeight = [screen frame].size.height;
-        return {static_cast<float>(frame.origin.x), static_cast<float>(screenHeight - (frame.origin.y + frame.size.height))};
-    }
+void *GetHandle() { return reinterpret_cast<void *>(S().window); }
 
-    void SetPosition(int x, int y) {
-        State &s = S();
-        if (s.window == nil) {
-            return;
-        }
-        NSScreen *screen = [s.window screen];
-        if (screen == nil) {
-            screen = [NSScreen mainScreen];
-        }
-        CGFloat screenHeight = [screen frame].size.height;
-        [s.window setFrameTopLeftPoint:NSMakePoint(static_cast<CGFloat>(x), screenHeight - static_cast<CGFloat>(y))];
-    }
+void *GetProcAddress(const char *name) {
+  if (name == nullptr) {
+    return nullptr;
+  }
+  return dlsym(RTLD_DEFAULT, name);
+}
 
-    void SetSize(int width, int height) {
-        State &s = S();
-        if (s.window == nil || width <= 0 || height <= 0) {
-            return;
-        }
-        s.width = width;
-        s.height = height;
-        [s.window setContentSize:NSMakeSize(static_cast<CGFloat>(width), static_cast<CGFloat>(height))];
-    }
+bool IsKeyDown(int key) {
+  if (key < 0 || static_cast<std::size_t>(key) >= KeyCount) {
+    return false;
+  }
+  return S().keyDown[static_cast<std::size_t>(key)];
+}
 
-    void SetTitle(const std::string &title) {
-        State &s = S();
-        if (s.window != nil) {
-            [s.window setTitle:[NSString stringWithUTF8String:title.c_str()]];
-        }
-    }
+bool IsKeyPressed(int /*key*/) {
+  // The queued key-press API does not retain per-key pressed state.
+  return false;
+}
 
-    void Show() {
-        State &s = S();
-        if (s.window != nil) {
-            [s.window makeKeyAndOrderFront:nil];
-            [s.window deminiaturize:nil];
-            [[NSRunningApplication currentApplication] activateWithOptions:NSApplicationActivateAllWindows | NSApplicationActivateIgnoringOtherApps];
-            s.hidden = false;
-        }
-    }
+int GetKeyPressed() {
+  State &s = S();
+  if (s.keyPressed.empty()) {
+    return 0;
+  }
+  const int key = s.keyPressed.front();
+  s.keyPressed.pop();
+  return key;
+}
 
-    void Hide() {
-        State &s = S();
-        if (s.window != nil) {
-            [s.window orderOut:nil];
-            s.hidden = true;
-        }
-    }
+int GetCharPressed() {
+  State &s = S();
+  if (s.charPressed.empty()) {
+    return 0;
+  }
+  const int ch = s.charPressed.front();
+  s.charPressed.pop();
+  return ch;
+}
 
-    void SetResizable(bool resizable) {
-        State &s = S();
-        if (s.window != nil) {
-            NSUInteger styleMask = [s.window styleMask];
-            if (resizable) {
-                styleMask |= NSWindowStyleMaskResizable;
-            } else {
-                styleMask &= ~NSWindowStyleMaskResizable;
-            }
-            [s.window setStyleMask:styleMask];
+Vec2 GetMousePosition() { return S().mousePos; }
 
-            NSView *contentView = [s.window contentView];
-            NSSize contentSize = [contentView bounds].size;
-            if (resizable) {
-                [s.window setContentMinSize:NSMakeSize(1, 1)];
-                [s.window setContentMaxSize:NSMakeSize(100000, 100000)];
-            } else {
-                [s.window setContentMinSize:contentSize];
-                [s.window setContentMaxSize:contentSize];
-            }
-        }
-        s.resizable = resizable;
-    }
+float GetMouseWheelMove() {
+  State &s = S();
+  const float wheel = s.mouseWheel;
+  s.mouseWheel = 0.0f;
+  return wheel;
+}
 
-    bool IsFocused() {
-        State &s = S();
-        return s.window != nil && [s.window isKeyWindow] == YES;
-    }
+bool IsMouseButtonDown(int button) {
+  if (button < 0 || static_cast<std::size_t>(button) >= MouseButtonCount) {
+    return false;
+  }
+  return S().mouseDown[static_cast<std::size_t>(button)];
+}
 
-    bool IsMinimized() {
-        State &s = S();
-        return s.window != nil && [s.window isMiniaturized] == YES;
-    }
+bool IsMouseButtonPressed(int button) {
+  if (button < 0 || static_cast<std::size_t>(button) >= MouseButtonCount) {
+    return false;
+  }
+  State &s = S();
+  if (!s.mousePressed.empty() && s.mousePressed.front() == button) {
+    s.mousePressed.pop();
+    return true;
+  }
+  return false;
+}
 
-    static int g_fullscreenMode = 0;
+bool IsMouseButtonReleased(int button) {
+  if (button < 0 || static_cast<std::size_t>(button) >= MouseButtonCount) {
+    return false;
+  }
+  State &s = S();
+  if (!s.mouseReleased.empty() && s.mouseReleased.front() == button) {
+    s.mouseReleased.pop();
+    return true;
+  }
+  return false;
+}
 
-    void SetFullscreen(int mode, int smooth) {
-        g_fullscreenMode = mode;
-        (void)smooth;
-    }
+bool IsGamepadAvailable(int /*gamepad*/) { return false; }
 
-    int GetFullscreen() {
-        return g_fullscreenMode;
-    }
+const char *GetGamepadName(int /*gamepad*/) { return nullptr; }
 
-    void HideCursor() {
-        State &s = S();
-        if (!s.cursorHidden) {
-            s.cursorHidden = true;
-            [NSCursor hide];
-        }
-    }
+bool IsGamepadButtonDown(int /*gamepad*/, int /*button*/) { return false; }
 
-    void ShowCursor() {
-        State &s = S();
-        if (s.cursorHidden) {
-            s.cursorHidden = false;
-            [NSCursor unhide];
-        }
-    }
+float GetGamepadAxisMovement(int /*gamepad*/, int /*axis*/) { return 0.0f; }
 
-    int GetMonitorWidth() {
-        State &s = S();
-        NSScreen *screen = [s.window screen];
-        if (screen == nil) {
-            screen = [NSScreen mainScreen];
-        }
-        if (screen == nil) {
-            return 1920;
-        }
-        return static_cast<int>([screen frame].size.width);
-    }
-
-    int GetMonitorHeight() {
-        State &s = S();
-        NSScreen *screen = [s.window screen];
-        if (screen == nil) {
-            screen = [NSScreen mainScreen];
-        }
-        if (screen == nil) {
-            return 1080;
-        }
-        return static_cast<int>([screen frame].size.height);
-    }
-
-    void *GetHandle() {
-        return reinterpret_cast<void *>(S().window);
-    }
-
-    void *GetProcAddress(const char *name) {
-        if (name == nullptr) {
-            return nullptr;
-        }
-        return dlsym(RTLD_DEFAULT, name);
-    }
-
-    bool IsKeyDown(int key) {
-        if (key < 0 || static_cast<std::size_t>(key) >= KeyCount) {
-            return false;
-        }
-        return S().keyDown[static_cast<std::size_t>(key)];
-    }
-
-    bool IsKeyPressed(int /*key*/) {
-        // The queued key-press API does not retain per-key pressed state.
-        return false;
-    }
-
-    int GetKeyPressed() {
-        State &s = S();
-        if (s.keyPressed.empty()) {
-            return 0;
-        }
-        const int key = s.keyPressed.front();
-        s.keyPressed.pop();
-        return key;
-    }
-
-    int GetCharPressed() {
-        State &s = S();
-        if (s.charPressed.empty()) {
-            return 0;
-        }
-        const int ch = s.charPressed.front();
-        s.charPressed.pop();
-        return ch;
-    }
-
-    Vec2 GetMousePosition() {
-        return S().mousePos;
-    }
-
-    float GetMouseWheelMove() {
-        State &s = S();
-        const float wheel = s.mouseWheel;
-        s.mouseWheel = 0.0f;
-        return wheel;
-    }
-
-    bool IsMouseButtonDown(int button) {
-        if (button < 0 || static_cast<std::size_t>(button) >= MouseButtonCount) {
-            return false;
-        }
-        return S().mouseDown[static_cast<std::size_t>(button)];
-    }
-
-    bool IsMouseButtonPressed(int button) {
-        if (button < 0 || static_cast<std::size_t>(button) >= MouseButtonCount) {
-            return false;
-        }
-        State &s = S();
-        if (!s.mousePressed.empty() && s.mousePressed.front() == button) {
-            s.mousePressed.pop();
-            return true;
-        }
-        return false;
-    }
-
-    bool IsMouseButtonReleased(int button) {
-        if (button < 0 || static_cast<std::size_t>(button) >= MouseButtonCount) {
-            return false;
-        }
-        State &s = S();
-        if (!s.mouseReleased.empty() && s.mouseReleased.front() == button) {
-            s.mouseReleased.pop();
-            return true;
-        }
-        return false;
-    }
-
-    bool IsGamepadAvailable(int /*gamepad*/) {
-        return false;
-    }
-
-    const char *GetGamepadName(int /*gamepad*/) {
-        return nullptr;
-    }
-
-    bool IsGamepadButtonDown(int /*gamepad*/, int /*button*/) {
-        return false;
-    }
-
-    float GetGamepadAxisMovement(int /*gamepad*/, int /*axis*/) {
-        return 0.0f;
-    }
-
-    int GetGamepadButtonPressed() {
-        return 0;
-    }
+int GetGamepadButtonPressed() { return 0; }
 
 } // namespace Window
 } // namespace QBX
