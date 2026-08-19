@@ -3048,6 +3048,34 @@ namespace QBC {
             stmt->args.push_back(std::move(lit));
             return stmt;
         }
+        case BuiltinId::Resize: {
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
+            int64_t mode = 0;
+            if (Check(TokenKind::KwOn)) {
+                Advance();
+                mode = 1;
+            } else if (Check(TokenKind::KwOff)) {
+                Advance();
+                mode = 0;
+            } else if (Peek().kind == TokenKind::KwExtBuiltin && QBX::String::ToUpper(Peek().text) == Keyword::K__STRETCH) {
+                Advance();
+                mode = 2;
+            } else if (Peek().kind == TokenKind::KwExtBuiltin && QBX::String::ToUpper(Peek().text) == Keyword::K__SMOOTH) {
+                Advance();
+                mode = 3;
+            } else {
+                sink.Error("expected ON, OFF, _STRETCH, or _SMOOTH after _RESIZE", id.location);
+            }
+            auto lit = std::make_unique<IntLiteralExpr>();
+            lit->location = id.location;
+            lit->value = mode;
+            stmt->args.push_back(std::move(lit));
+            return stmt;
+        }
         case BuiltinId::Blink: {
             auto stmt = std::make_unique<CallStmt>();
             stmt->location = id.location;

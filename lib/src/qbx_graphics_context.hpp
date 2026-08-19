@@ -149,6 +149,8 @@ namespace QBX {
         void SetSuppressAutoCreate(bool value);
         bool IsResizable() const;
         void SetResizable(bool value);
+        int32_t GetResizeMode() const;
+        void SetResizeMode(int32_t mode);
         const std::string &GetTitle() const;
         void SetTitle(std::string title);
         int64_t GetIcon() const;
@@ -355,6 +357,7 @@ namespace QBX {
         bool m_initiallyHidden = false;
         std::atomic<bool> m_suppressAutoCreate{false};
         bool m_resizable = true;
+        std::atomic<int32_t> m_resizeMode{0};
         int64_t m_icon = 0;
         std::string m_title;
 

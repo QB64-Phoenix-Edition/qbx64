@@ -678,6 +678,14 @@ namespace QBX {
         m_resizable = value;
     }
 
+    int32_t GraphicsContext::GetResizeMode() const {
+        return m_resizeMode.load();
+    }
+
+    void GraphicsContext::SetResizeMode(int32_t mode) {
+        m_resizeMode.store(mode);
+    }
+
     const std::string &GraphicsContext::GetTitle() const {
         return m_title;
     }
@@ -1580,31 +1588,62 @@ namespace QBX {
             EnsureHardwareLayerSize(m_hardwareLayerHandle, displayW, displayH);
             EnsureHardwareLayerSize(m_hardware1LayerHandle, displayW, displayH);
 
-            Renderer::SetViewport(static_cast<int>(displayW), static_cast<int>(displayH));
+            int32_t winW = static_cast<int32_t>(displayW);
+            int32_t winH = static_cast<int32_t>(displayH);
+            int32_t rmode = m_resizeMode.load();
+            if (rmode >= 2) {
+                auto ws = Window::Size();
+                winW = static_cast<int32_t>(ws.x);
+                winH = static_cast<int32_t>(ws.y);
+                if (winW < 1)
+                    winW = 1;
+                if (winH < 1)
+                    winH = 1;
+            }
+
+            Renderer::SetViewport(winW, winH);
             Renderer::BeginFrame();
             Renderer::Clear(ColorBlack);
+
+            float dstRect[4] = {0.0f, 0.0f, static_cast<float>(winW), static_cast<float>(winH)};
+
             for (int32_t layer : order) {
                 switch (layer) {
                 case static_cast<int32_t>(DisplayLayer::Software): { // _SOFTWARE
                     if (tex.id != 0) {
+                        Renderer::SetTextureFilter(tex.id, rmode == 3);
                         const float src[4] = {0.0f, 0.0f, static_cast<float>(tex.width), -static_cast<float>(tex.height)};
-                        Renderer::DrawTexture(tex.id, tex.width, tex.height, src, 0.0f, 0.0f, ColorWhite);
+                        if (rmode >= 2) {
+                            Renderer::DrawTextureScaled(tex.id, tex.width, tex.height, src, dstRect, ColorWhite);
+                        } else {
+                            Renderer::DrawTexture(tex.id, tex.width, tex.height, src, 0.0f, 0.0f, ColorWhite);
+                        }
                     }
                     break;
                 }
                 case static_cast<int32_t>(DisplayLayer::Hardware): { // _HARDWARE
                     RenderTexture2D &rt = GetRenderTexture(m_hardwareLayerHandle);
                     if (rt.id != 0) {
+                        Renderer::SetTextureFilter(rt.texture.id, rmode == 3);
                         const float src[4] = {0.0f, 0.0f, static_cast<float>(rt.texture.width), -static_cast<float>(rt.texture.height)};
-                        Renderer::DrawTexture(rt.texture.id, rt.texture.width, rt.texture.height, src, 0.0f, 0.0f, ColorWhite);
+                        if (rmode >= 2) {
+                            Renderer::DrawTextureScaled(rt.texture.id, rt.texture.width, rt.texture.height, src, dstRect, ColorWhite);
+                        } else {
+                            Renderer::DrawTexture(rt.texture.id, rt.texture.width, rt.texture.height, src, 0.0f, 0.0f, ColorWhite);
+                        }
                     }
                     break;
                 }
                 case static_cast<int32_t>(DisplayLayer::Hardware1): { // _HARDWARE1
                     RenderTexture2D &rt = GetRenderTexture(m_hardware1LayerHandle);
                     if (rt.id != 0) {
+                        Renderer::SetTextureFilter(rt.texture.id, rmode == 3);
                         const float src[4] = {0.0f, 0.0f, static_cast<float>(rt.texture.width), -static_cast<float>(rt.texture.height)};
-                        Renderer::DrawTexture(rt.texture.id, rt.texture.width, rt.texture.height, src, 0.0f, 0.0f, ColorWhite);
+                        if (rmode >= 2) {
+                            Renderer::DrawTextureScaled(rt.texture.id, rt.texture.width, rt.texture.height, src, dstRect, ColorWhite);
+                        } else {
+                            Renderer::DrawTexture(rt.texture.id, rt.texture.width, rt.texture.height, src, 0.0f, 0.0f, ColorWhite);
+                        }
                     }
                     break;
                 }

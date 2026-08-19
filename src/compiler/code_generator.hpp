@@ -3576,6 +3576,13 @@ namespace QBC {
             EmitLine("QBX::Graphics::DontBlend(static_cast<int64_t>(" + handle + "));");
             return;
         }
+        case BuiltinId::Resize: {
+            if (!call.args.empty() && call.args[0]) {
+                std::string mode = "static_cast<int32_t>(" + GenExpr(*call.args[0]) + ")";
+                EmitLine("QBX::Graphics::SetResizeMode(" + mode + ");");
+            }
+            return;
+        }
         case BuiltinId::Blink: {
             std::string enabled = "true";
             if (!call.args.empty() && call.args[0]) {

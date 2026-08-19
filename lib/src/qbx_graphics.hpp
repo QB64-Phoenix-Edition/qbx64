@@ -89,6 +89,7 @@ namespace QBX {
         static void ShowWindow();
         static void HideWindow();
         static void SetResizable(bool enabled);
+        static void SetResizeMode(int32_t mode);
         static void SetInitiallyHidden(bool hidden);
         static void SetSuppressAutoCreate(bool suppress);
         static void EnsureInit();

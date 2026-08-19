@@ -268,4 +268,9 @@ namespace QBX {
         }
     }
 
+    void Graphics::SetResizeMode(int32_t mode) {
+        GraphicsContext::Instance().SetResizeMode(mode);
+        SetResizable(mode != 0);
+    }
+
 } // namespace QBX
