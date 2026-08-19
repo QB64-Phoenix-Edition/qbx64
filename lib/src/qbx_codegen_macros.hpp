@@ -17,8 +17,8 @@
     int32_t __qbc_resume_stmt = 0;                                                                                                                             \
     int32_t __qbc_resume_retry_stmt = 0;                                                                                                                       \
     int32_t __qbc_resume_next_stmt = 0;                                                                                                                        \
-    std::vector<void*> __qbc_gosub_stack;                                                                                                                      \
-    void* __qbc_gosub_return = nullptr;                                                                                                                        \
+    std::vector<void *> __qbc_gosub_stack;                                                                                                                     \
+    void *__qbc_gosub_return = nullptr;                                                                                                                        \
     (void)__qbc_resume_stmt;                                                                                                                                   \
     (void)__qbc_resume_retry_stmt;                                                                                                                             \
     (void)__qbc_resume_next_stmt;                                                                                                                              \
@@ -78,5 +78,12 @@ static inline bool QBC_HandleError(int32_t stmtId, int32_t line, const char *inc
                 goto __qbc_resume_dispatch;                                                                                                                    \
             }                                                                                                                                                  \
             QBX::Error::AbortUnhandled();                                                                                                                      \
+        }                                                                                                                                                      \
+        if (++QBX::Timer::EventTick > 1024) {                                                                                                                  \
+            QBX::Timer::EventTick = 0;                                                                                                                         \
+            if (void *__qbc_timer_handler = QBX::Timer::TryFire()) {                                                                                           \
+                __qbc_gosub_stack.push_back(static_cast<void *>(&&__qbc_stmt_##stmtId));                                                                       \
+                goto *__qbc_timer_handler;                                                                                                                     \
+            }                                                                                                                                                  \
         }                                                                                                                                                      \
     } while (false)

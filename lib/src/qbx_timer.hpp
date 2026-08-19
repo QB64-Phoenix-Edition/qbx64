@@ -13,11 +13,13 @@ namespace QBX {
 
         struct State {
             double interval = 0.0;
-            void* handler = nullptr;
+            void *handler = nullptr;
             bool enabled = false;
             bool stopped = false;
             double startTime = 0.0;
         };
+
+        inline uint32_t EventTick = 0;
 
         struct TimerManager {
             std::mutex mtx;
@@ -39,7 +41,8 @@ namespace QBX {
         }
 
         inline void FreeTimer(int64_t id) {
-            if (id == 0) return; // base timer cannot be freed
+            if (id == 0)
+                return; // base timer cannot be freed
             std::lock_guard<std::mutex> lock(Manager().mtx);
             Manager().timers.erase(id);
         }
@@ -50,7 +53,7 @@ namespace QBX {
             Manager().cv.notify_all();
         }
 
-        inline void SetHandlerAddress(int64_t id, void* addr) {
+        inline void SetHandlerAddress(int64_t id, void *addr) {
             std::lock_guard<std::mutex> lock(Manager().mtx);
             Manager().timers[id].handler = addr;
         }
@@ -86,7 +89,7 @@ namespace QBX {
         }
 
         // TryFire must check ALL enabled timers. It returns the handler of the FIRST one that fired.
-        inline void* TryFire() {
+        inline void *TryFire() {
             std::lock_guard<std::mutex> lock(Manager().mtx);
             const double now = QBX::Clock::Timer();
             for (auto &[id, s] : Manager().timers) {
@@ -102,7 +105,7 @@ namespace QBX {
 
         // Blocks until either the timer fires or timeoutSeconds elapses.
         // Returns the handler address when the timer fires, or nullptr on timeout.
-        inline void* WaitForTimer(double timeoutSeconds) {
+        inline void *WaitForTimer(double timeoutSeconds) {
             if (timeoutSeconds <= 0.0) {
                 return nullptr;
             }
@@ -118,7 +121,7 @@ namespace QBX {
                 }
 
                 double minWaitSeconds = deadline - now;
-                void* firedHandler = nullptr;
+                void *firedHandler = nullptr;
 
                 for (auto &[id, s] : m.timers) {
                     if (s.enabled && s.interval > 0.0) {

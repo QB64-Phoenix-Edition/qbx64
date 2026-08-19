@@ -1285,3 +1285,5 @@ QBX64 uses semantic versioning. The compiler version lives in `src/compiler/vers
 - Implemented \_SHL\ and \_SHR\ as built-in functions mimicking native x86 behavior (masking shift amounts) via \QBX::Math\ shims to prevent C++ undefined behavior.
 - Removed completed items from \TODO.txt\.
 - Bumped compiler version to \ .2.8\ in \src/compiler/version.hpp\.
+- Optimized timer polling state machine (ON TIMER) by adding a background tick counter (QBX::Timer::EventTick) to QBC_ERROR_CHECK.
+- Reduced compiler bloat by removing redundant TryFire() code generation for _LIMIT and TIMER ON in code_generator.hpp.

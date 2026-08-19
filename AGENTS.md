@@ -278,7 +278,7 @@ Window/OpenGL calls must be dispatched to the main thread through `QBX::MainLoop
 
 ### Error handling
 
-Runtime errors use `QBX::Error::Raise(Error::Code, line, file)`. The generated C++ wraps each statement with `QBC_ERROR_CHECK`. Do not use C++ exceptions for control flow.
+Runtime errors use `QBX::Error::Raise(Error::Code, line, file)`. The generated C++ wraps each statement with `QBC_ERROR_CHECK`, which also natively handles lock-free timer event polling. Do not use C++ exceptions for control flow.
 
 ## Common Tasks
 

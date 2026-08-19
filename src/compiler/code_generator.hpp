@@ -2237,7 +2237,8 @@ namespace QBC {
         functionSelectCaseTemporaries.clear();
         currentProcSelectGenIndex = 0;
         currentProcLabels.clear();
-        if (sub.body) CollectLabels(*sub.body);
+        if (sub.body)
+            CollectLabels(*sub.body);
         currentProcParamNames.clear();
         // Add function parameters to collected variables so GenVariable can find them
         for (const ParamDecl &param : sub.params) {
@@ -2339,7 +2340,8 @@ namespace QBC {
         functionSelectCaseTemporaries.clear();
         currentProcSelectGenIndex = 0;
         currentProcLabels.clear();
-        if (func.body) CollectLabels(*func.body);
+        if (func.body)
+            CollectLabels(*func.body);
         currentProcParamNames.clear();
         // Add function parameters to collected variables so GenVariable can find them
         for (const ParamDecl &param : func.params) {
@@ -2723,32 +2725,38 @@ namespace QBC {
         }
         if (auto *block = dynamic_cast<const BlockStmt *>(&stmt)) {
             for (const StmtPtr &s : block->body) {
-                if (s) CollectLabels(*s);
+                if (s)
+                    CollectLabels(*s);
             }
             return;
         }
         if (auto *ifStmt = dynamic_cast<const IfStmt *>(&stmt)) {
             for (const auto &branch : ifStmt->branches) {
-                if (branch.body) CollectLabels(*branch.body);
+                if (branch.body)
+                    CollectLabels(*branch.body);
             }
             return;
         }
         if (auto *sel = dynamic_cast<const SelectStmt *>(&stmt)) {
             for (const auto &caseClause : sel->cases) {
-                if (caseClause.body) CollectLabels(*caseClause.body);
+                if (caseClause.body)
+                    CollectLabels(*caseClause.body);
             }
             return;
         }
         if (auto *doLoop = dynamic_cast<const DoLoopStmt *>(&stmt)) {
-            if (doLoop->body) CollectLabels(*doLoop->body);
+            if (doLoop->body)
+                CollectLabels(*doLoop->body);
             return;
         }
         if (auto *whl = dynamic_cast<const WhileStmt *>(&stmt)) {
-            if (whl->body) CollectLabels(*whl->body);
+            if (whl->body)
+                CollectLabels(*whl->body);
             return;
         }
         if (auto *forStmt = dynamic_cast<const ForStmt *>(&stmt)) {
-            if (forStmt->body) CollectLabels(*forStmt->body);
+            if (forStmt->body)
+                CollectLabels(*forStmt->body);
             return;
         }
     }
@@ -4100,15 +4108,6 @@ namespace QBC {
         if (call.builtinId == BuiltinId::Limit) {
             std::string fps = call.args.size() > 0 && call.args[0] ? GenExpr(*call.args[0]) : "0.0";
             EmitLine("QBX::Clock::Limit(static_cast<double>(" + fps + "));");
-            const std::string cid = std::to_string(currentStmtId);
-            EmitLine("{");
-            EmitLine("    void* __qbc_limit_handler_" + cid + " = QBX::Timer::TryFire();");
-            EmitLine("    if (__qbc_limit_handler_" + cid + ") {");
-            EmitLine("        __qbc_gosub_stack.push_back(static_cast<void*>(&&__qbc_limit_resume_" + cid + "));");
-            EmitLine("        goto *__qbc_limit_handler_" + cid + ";");
-            EmitLine("    }");
-            EmitLine("}");
-            EmitLine("__qbc_limit_resume_" + cid + ": ;");
             return;
         }
         if (call.builtinId == BuiltinId::ControlChr) {
@@ -4211,7 +4210,7 @@ namespace QBC {
             EmitLine("QBX::Timer::AllocateTimer();");
             return;
         }
-                if (call.builtinId == BuiltinId::SaveImage) {
+        if (call.builtinId == BuiltinId::SaveImage) {
             std::string filename = GenExpr(*call.args[0]);
             std::string handle = call.args.size() > 1 && call.args[1] ? GenExpr(*call.args[1]) : "static_cast<int64_t>(-2147483648LL)";
             std::string requirements = call.args.size() > 2 && call.args[2] ? GenExpr(*call.args[2]) : "QBX::DString()";
@@ -4575,15 +4574,6 @@ namespace QBC {
         switch (timer.mode) {
         case TimerStmt::Mode::On: {
             EmitLine("QBX::Timer::On(static_cast<int64_t>(" + idStr + "));");
-            const std::string id = std::to_string(currentStmtId);
-            EmitLine("{");
-            EmitLine("    void* __qbc_timer_handler_" + id + " = QBX::Timer::TryFire();");
-            EmitLine("    if (__qbc_timer_handler_" + id + ") {");
-            EmitLine("        __qbc_gosub_stack.push_back(static_cast<void*>(&&__qbc_timer_resume_" + id + "));");
-            EmitLine("        goto *__qbc_timer_handler_" + id + ";");
-            EmitLine("    }");
-            EmitLine("}");
-            EmitLine("__qbc_timer_resume_" + id + ": ;");
             break;
         }
         case TimerStmt::Mode::Off:
@@ -6810,7 +6800,8 @@ namespace QBC {
             }
             return "QBX::DString::Asc(" + source + ")";
         }
-        if ((call.builtinId == BuiltinId::Rol || call.builtinId == BuiltinId::Ror || call.builtinId == BuiltinId::Shl || call.builtinId == BuiltinId::Shr) && call.args.size() >= 2) {
+        if ((call.builtinId == BuiltinId::Rol || call.builtinId == BuiltinId::Ror || call.builtinId == BuiltinId::Shl || call.builtinId == BuiltinId::Shr) &&
+            call.args.size() >= 2) {
             std::string typeName = call.type ? call.type->CppTypeName() : "int32_t";
             std::string value = GenExpr(*call.args[0]);
             std::string shift = GenExpr(*call.args[1]);
