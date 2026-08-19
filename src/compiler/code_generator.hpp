@@ -6747,6 +6747,26 @@ namespace QBC {
             }
             return "QBX::Math::Ror<" + typeName + ">(static_cast<" + typeName + ">(" + value + "), static_cast<int64_t>(" + shift + "))";
         }
+        if (call.builtinId == BuiltinId::ReadBit && call.args.size() >= 2) {
+            std::string value = GenExpr(*call.args[0]);
+            std::string bit = GenExpr(*call.args[1]);
+            return "((static_cast<int64_t>(" + value + ") & (static_cast<int64_t>(1) << static_cast<int64_t>(" + bit + "))) != 0) ? -1LL : 0LL";
+        }
+        if (call.builtinId == BuiltinId::SetBit && call.args.size() >= 2) {
+            std::string value = GenExpr(*call.args[0]);
+            std::string bit = GenExpr(*call.args[1]);
+            return "(static_cast<int64_t>(" + value + ") | (static_cast<int64_t>(1) << static_cast<int64_t>(" + bit + ")))";
+        }
+        if (call.builtinId == BuiltinId::ResetBit && call.args.size() >= 2) {
+            std::string value = GenExpr(*call.args[0]);
+            std::string bit = GenExpr(*call.args[1]);
+            return "(static_cast<int64_t>(" + value + ") & ~(static_cast<int64_t>(1) << static_cast<int64_t>(" + bit + ")))";
+        }
+        if (call.builtinId == BuiltinId::ToggleBit && call.args.size() >= 2) {
+            std::string value = GenExpr(*call.args[0]);
+            std::string bit = GenExpr(*call.args[1]);
+            return "(static_cast<int64_t>(" + value + ") ^ (static_cast<int64_t>(1) << static_cast<int64_t>(" + bit + ")))";
+        }
         if (call.builtinId == BuiltinId::NewImage) {
             std::string w = call.args.size() > 0 ? GenExpr(*call.args[0]) : "640";
             std::string h = call.args.size() > 1 ? GenExpr(*call.args[1]) : "480";

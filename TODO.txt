@@ -6,14 +6,7 @@ A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
 
-* [[_PRINTMODE (function)]] {{Text|returns the present [[_PRINTMODE]] value number.}}
-* [[_PRINTMODE]] (statement) {{Text|sets the text or _FONT printing mode on a background when using PRINT or [[_PRINTSTRING]].}}
-* [[_PRINTSTRING]] (statement) {{Text|locates and prints a text [[STRING|string]] using graphic coordinates.}}
-* [[_PRINTWIDTH]] (function) {{Text|returns the pixel width of a text string to be printed using [[_PRINTSTRING]].}}
-* [[_PUTIMAGE]] (statement) {{Text|maps a rectangular image source area to an image destination area.}}
-* [[_READBIT]] (function) {{Text|returns the state of the specified bit of an integer variable.}}
 * [[_RED]] (function) {{Text|function returns the palette or the red component intensity of a 32-bit image color.}}
-* [[_RESETBIT]] (function) {{Text|is used to set the specified bit of an integer variable to 0.}}
 * [[_RESIZE (function)]] {{Text|returns -1 when a program user wants to resize the program screen.}}
 * [[_RESIZE]] (statement) {{Text|sets resizing of the window ON or OFF and sets the method as _STRETCH or _SMOOTH.}}
 * [[_RESIZEHEIGHT]] (function) {{Text|returns the requested new user screen height when [[$RESIZE]]:ON allows it.}}
@@ -42,7 +35,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_SEC]] (function) {{Text|the mathematical function secant defined by 1/COS.}}
 * [[_SECH]] (function) {{Text|Returns the hyperbolic secant.}}
 * [[_SETALPHA]] (statement) {{Text|sets the alpha channel transparency level of some or all of the pixels of an image.}}
-* [[_SETBIT]] (function) {{Text|is used to set the specified bit of an integer variable to 1.}}
 * [[_SHELLHIDE]] (function) {{Text|returns the code sent by a program exit using [[END]] or [[SYSTEM]] followed by an [[INTEGER]] value.}}
 * [[_SHL]] (function) {{Text|used to shift the bits of a numerical value to the left}}
 * [[_SHR]] (function) {{Text|used to shift the bits of a numerical value to the right.}}
@@ -81,7 +73,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_TANH]] (function) {{Text|Returns the hyperbolic tangent of x radians.}}
 * [[_TITLE$]] (function) {{Text|gets the program title [[STRING|string]] value.}}
 * [[_TITLE]] (statement) {{Text|sets the program title [[STRING|string]] value.}}
-* [[_TOGGLEBIT]] (function) {{Text|is used to toggle the specified bit of an integer variable from 1 to 0 or 0 to 1.}}
 * [[_TOSTR$]] (function) {{Text|Returns the [[STRING]] representation of a numerical value. It's a successor of the legacy [[STR$]] function.}}
 * [[_TOTALDROPPEDFILES]] (function) {{Text| returns the number of items (files or folders) dropped in a program's window after [[_ACCEPTFILEDROP]] is enabled.}}
 * [[_TRIM$]] (function) {{Text|shorthand to [[LTRIM$]]([[RTRIM$]]("text"))}}

@@ -367,6 +367,10 @@ namespace QBC {
             AddLong(Keyword::K__MOUSEWHEEL, BuiltinId::MouseWheel);
             AddLong(Keyword::K__RESIZE, BuiltinId::Resize);
             AddLong(Keyword::K__RESIZEWIDTH, BuiltinId::ResizeWidth);
+            AddLong(Keyword::K__READBIT, BuiltinId::ReadBit);
+            AddLong(Keyword::K__RESETBIT, BuiltinId::ResetBit);
+            AddLong(Keyword::K__SETBIT, BuiltinId::SetBit);
+            AddLong(Keyword::K__TOGGLEBIT, BuiltinId::ToggleBit);
             AddLong(Keyword::K__RESIZEHEIGHT, BuiltinId::ResizeHeight);
             AddLong(Keyword::K__RED32, BuiltinId::Red32);
             AddLong(Keyword::K__GREEN32, BuiltinId::Green32);
@@ -850,6 +854,10 @@ namespace QBC {
             SetArgRange(BuiltinId::WindowHasFocus, 0, 0);
             SetArgRange(BuiltinId::Resize, 0, 0);
             SetArgRange(BuiltinId::ResizeWidth, 0, 0);
+            SetArgRange(BuiltinId::ReadBit, 2, 2);
+            SetArgRange(BuiltinId::ResetBit, 2, 2);
+            SetArgRange(BuiltinId::SetBit, 2, 2);
+            SetArgRange(BuiltinId::ToggleBit, 2, 2);
             SetArgRange(BuiltinId::ResizeHeight, 0, 0);
             SetArgRange(BuiltinId::Err, 0, 0);
             SetArgRange(BuiltinId::Erl, 0, 0);

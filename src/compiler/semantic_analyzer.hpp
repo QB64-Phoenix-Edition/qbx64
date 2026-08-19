@@ -4091,16 +4091,36 @@ namespace QBC {
                 }
                 return;
             }
-            case BuiltinId::Rol:
-            case BuiltinId::Ror: {
-                analyzeArgs();
-                if (!call.args.empty() && call.args[0] && call.args[0]->type) {
-                    call.type = call.args[0]->type;
-                } else {
-                    call.type = BuiltinType::Long();
-                }
-                return;
-            }
+             case BuiltinId::Rol:
+             case BuiltinId::Ror: {
+                 analyzeArgs();
+                 if (!call.args.empty() && call.args[0] && call.args[0]->type) {
+                     call.type = call.args[0]->type;
+                 } else {
+                     call.type = BuiltinType::Long();
+                 }
+                 return;
+             }
+             case BuiltinId::ReadBit:
+             case BuiltinId::SetBit:
+             case BuiltinId::ResetBit:
+             case BuiltinId::ToggleBit: {
+                 analyzeArgs();
+                 if (!call.args.empty() && call.args[0] && call.args[0]->type && !call.args[0]->type->IsNumeric()) {
+                     sink.Error("Expected numeric type for first argument to '" + std::string(call.name) + "'", call.location);
+                 }
+                 if (call.args.size() > 1 && call.args[1] && call.args[1]->type && !call.args[1]->type->IsNumeric()) {
+                     sink.Error("Expected numeric type for second argument to '" + std::string(call.name) + "'", call.location);
+                 }
+                 if (call.builtinId == BuiltinId::ReadBit) {
+                     call.type = BuiltinType::Long();
+                 } else if (!call.args.empty() && call.args[0] && call.args[0]->type) {
+                     call.type = call.args[0]->type;
+                 } else {
+                     call.type = BuiltinType::Long();
+                 }
+                 return;
+             }
             case BuiltinId::Offset: {
                 if (call.args.size() == 1 && call.args[0]) {
                     AnalyzeExpr(*call.args[0]);
