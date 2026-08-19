@@ -9,9 +9,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 
 
 
-* [[_ROUND]] (function) {{Text|rounds to the closest [[INTEGER]], [[LONG]] or [[_INTEGER64]] numerical value.}}
-* [[_SATURATION32]] (function) {{Text|returns the saturation value (HSB colorspace) of a given 32-bit ''ARGB'' color.}}
-* [[_SAVEIMAGE]] (statement) {{Text|Saves the screen or an image handle to an image file.}}
 * [[_SCREENCLICK]] (statement) {{Text|simulates clicking on a point on the desktop screen with the left mouse button.}}
 * [[_SCREENEXISTS]] (function) {{Text|returns a -1 value once a screen has been created.}}
 * [[_SCREENHIDE]] (statement) {{Text|hides the program window from view.}}

@@ -93,6 +93,8 @@ namespace QBC {
     };
 
     class SemanticAnalyzer {
+        Symbol *LookupArray(std::string_view name);
+        const Symbol *LookupArray(std::string_view name) const;
       public:
         // The analyser takes ownership of nothing; all objects are external.
         SemanticAnalyzer(DiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types, const SemanticAnalyzerOptions &opts = {});
@@ -1414,7 +1416,7 @@ namespace QBC {
             decl.resolvedType = type;
 
             if (dim.isRedim) {
-                Symbol *existing = symbols.Lookup(decl.name, SymbolKind::Array);
+                Symbol *existing = LookupArray(decl.name);
                 if (!existing) {
                     if (!type || !type->IsArray()) {
                         sink.Error("REDIM target must be an array", dim.location);
@@ -1651,7 +1653,7 @@ namespace QBC {
         }
 
         if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
-            Symbol *symbol = symbols.Lookup(var->name);
+            const Symbol *symbol = LookupArray(var->name);
             return symbol && symbol->isConst;
         }
 
@@ -1659,7 +1661,7 @@ namespace QBC {
             if (idx->object) {
                 return IsConstExpression(*idx->object);
             }
-            Symbol *symbol = symbols.Lookup(idx->name, SymbolKind::Array);
+            Symbol *symbol = symbols.Lookup(idx->name);
             return symbol && symbol->isConst;
         }
 
@@ -1671,7 +1673,7 @@ namespace QBC {
         }
 
         if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
-            Symbol *symbol = symbols.Lookup(call->name, SymbolKind::Array);
+            const Symbol *symbol = LookupArray(call->name);
             if (symbol) {
                 return symbol->isConst;
             }
@@ -2043,13 +2045,13 @@ namespace QBC {
             return expr.type.get();
         }
         if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
-            Symbol *sym = symbols.Lookup(var->name, SymbolKind::Array);
+            const Symbol *sym = LookupArray(var->name);
             if (sym && sym->type && sym->type->IsArray()) {
                 return sym->type.get();
             }
         } else if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
             if (call->args.empty()) {
-                Symbol *sym = symbols.Lookup(call->name, SymbolKind::Array);
+                const Symbol *sym = LookupArray(call->name);
                 if (sym && sym->type && sym->type->IsArray()) {
                     return sym->type.get();
                 }
@@ -2486,7 +2488,7 @@ namespace QBC {
                 }
                 continue;
             }
-            Symbol *symbol = symbols.Lookup(item.name, SymbolKind::Array);
+            const Symbol *symbol = LookupArray(item.name);
             if (!symbol) {
                 sink.Error("ERASE requires an existing array '" + item.name + "'", eraseStmt.location);
             } else if (symbol->isConst) {
@@ -3283,7 +3285,7 @@ namespace QBC {
                 // array symbol before AnalyzeExpr would otherwise create an implicit
                 // scalar variable for it.
                 if (auto *var = dynamic_cast<VariableExpr *>(gp.array.get())) {
-                    Symbol *arraySym = symbols.Lookup(var->name, SymbolKind::Array);
+                    Symbol *arraySym = LookupArray(var->name);
                     if (arraySym && arraySym->type) {
                         var->type = arraySym->type;
                     } else {
@@ -3391,7 +3393,7 @@ namespace QBC {
         if (palette.isUsing) {
             if (palette.usingArray) {
                 if (auto *var = dynamic_cast<VariableExpr *>(palette.usingArray.get())) {
-                    Symbol *sym = symbols.Lookup(var->name, SymbolKind::Array);
+                    const Symbol *sym = LookupArray(var->name);
                     if (sym && sym->type) {
                         var->type = sym->type;
                         palette.usingArray->type = sym->type;
@@ -3756,6 +3758,28 @@ namespace QBC {
         lit.type = BuiltinType::String();
     }
 
+    inline Symbol *SemanticAnalyzer::LookupArray(std::string_view name) {
+        return const_cast<Symbol *>(static_cast<const SemanticAnalyzer *>(this)->LookupArray(name));
+    }
+
+    inline const Symbol *SemanticAnalyzer::LookupArray(std::string_view name) const {
+        const Symbol *symbol = symbols.Lookup(name, SymbolKind::Array);
+        if (!symbol) {
+            std::string baseName(StripTypeSuffix(name));
+            if (baseName != name) {
+                if (const Symbol *baseSymbol = LookupArray(baseName)) {
+                    if (baseSymbol->type && baseSymbol->type->IsArray() && baseSymbol->type->elementType) {
+                        TypeRef suffixType = TypeRefValueFromSuffix(name);
+                        if (baseSymbol->type->elementType->kind == suffixType.kind) {
+                            symbol = baseSymbol;
+                        }
+                    }
+                }
+            }
+        }
+        return symbol;
+    }
+
     inline void SemanticAnalyzer::AnalyzeVariable(VariableExpr &var) {
         Symbol *symbol = symbols.Lookup(var.name);
         if (!symbol) {
@@ -3979,6 +4003,9 @@ namespace QBC {
                     // LEN(UDT_Name) or LEN(NumericType) where the type is a bare identifier.
                     if (auto *var = dynamic_cast<VariableExpr *>(call.args[0].get())) {
                         Symbol *sym = symbols.Lookup(var->name);
+                        if (!sym) {
+                            sym = LookupArray(var->name);
+                        }
                         if (!sym && symbols.RootScope()) {
                             sym = symbols.RootScope()->LookupLocal(var->name);
                         }
@@ -4034,6 +4061,9 @@ namespace QBC {
                 if (!call.args.empty() && call.args[0]) {
                     if (auto *var = dynamic_cast<VariableExpr *>(call.args[0].get())) {
                         Symbol *sym = symbols.Lookup(var->name);
+                        if (!sym) {
+                            sym = LookupArray(var->name);
+                        }
                         if (!sym && symbols.RootScope()) {
                             sym = symbols.RootScope()->LookupLocal(var->name);
                         }
@@ -4263,7 +4293,7 @@ namespace QBC {
             return;
         }
 
-        if (Symbol *directSymbol = symbols.Lookup(call.name, SymbolKind::Array)) {
+        if (Symbol *directSymbol = LookupArray(call.name)) {
             if (directSymbol->type && directSymbol->type->IsArray() && directSymbol->type->elementType) {
                 call.type = directSymbol->type->elementType;
             } else {
@@ -4535,7 +4565,7 @@ namespace QBC {
                 AnalyzeExpr(*expr);
             }
         }
-        if (Symbol *symbol = symbols.Lookup(idx.name, SymbolKind::Array)) {
+        if (const Symbol *symbol = LookupArray(idx.name)) {
             if (symbol->type && symbol->type->IsArray() && symbol->type->elementType) {
                 if (!idx.indices.empty() && !symbol->type->dimensions.empty() && idx.indices.size() != symbol->type->dimensions.size()) {
                     sink.Error("Incorrect number of arguments", idx.location);

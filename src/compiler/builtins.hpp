@@ -201,7 +201,8 @@ namespace QBC {
             Add(Keyword::K__COPYIMAGE, BuiltinId::CopyImage, BuiltinType::Long());
             Add(Keyword::K__DEST, BuiltinId::Dest, BuiltinType::Long());
             Add(Keyword::K__SOURCE, BuiltinId::Source, BuiltinType::Long());
-            Add(Keyword::K__FREEIMAGE, BuiltinId::FreeImage, BuiltinType::Long());
+            
+            Add(Keyword::K__SAVEIMAGE, BuiltinId::SaveImage, nullptr);
             Add(Keyword::K__FREETIMER, BuiltinId::FreeTimer, BuiltinType::Long());
             Add(Keyword::K__FREEFONT, BuiltinId::FreeFont, nullptr);
             Add(Keyword::K__DELAY, BuiltinId::Delay, nullptr);
@@ -578,6 +579,7 @@ namespace QBC {
                 BuiltinId::PrintMode,      BuiltinId::PrintString,
                 BuiltinId::UPrintString,   BuiltinId::Randomize,
                 BuiltinId::PutImage,       BuiltinId::Screen,
+                BuiltinId::SaveImage,
                 BuiltinId::ScreenHide,     BuiltinId::ScreenShow,
                 BuiltinId::Shell,          BuiltinId::Source,
                 BuiltinId::Title,
@@ -912,7 +914,8 @@ namespace QBC {
             SetArgRange(BuiltinId::DefaultColor, 0, 1);
             SetArgRange(BuiltinId::CopyPalette, 2, 2);
             SetArgRange(BuiltinId::NoneValue, 0, 0);
-            SetArgRange(BuiltinId::FreeImage, 0, 1);
+            
+            SetArgRange(BuiltinId::SaveImage, 1, 3);
             SetArgRange(BuiltinId::FreeTimer, 0, 0);
             SetArgRange(BuiltinId::FreeFont, 0, 1);
             SetArgRange(BuiltinId::PutImage, 2, -1);

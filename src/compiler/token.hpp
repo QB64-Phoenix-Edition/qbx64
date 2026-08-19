@@ -1006,6 +1006,7 @@ namespace QBC {
         Shl,
         Shr,
         Saturation32,
+        SaveImage,
         SaveFileDialog,
         Screen,
         ScreenExists,

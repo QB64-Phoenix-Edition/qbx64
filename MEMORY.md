@@ -6,13 +6,27 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Session status (latest)
 
+- Fixed a bug where array names ending with type suffixes (like `Map$`) failed to resolve to their base variable declarations (like `DIM Map(10) AS STRING * 22`), which led to implicit redefinitions of string arrays. Added `SemanticAnalyzer::LookupArray(name)` to strip suffixes during resolution and `CodeGenerator::VarTypePrefix` was updated to properly emit `FSTRING` for fixed-length strings.
+- Fixed a bug in `CodeGenerator` that caused C++ compilation to fail when `GOTO` was used from inside an error handler. Error handlers are extracted to independent C++ functions (`__qbc_error_handler_N`), preventing direct label jumps. We fixed this by:
+  - Replacing `goto` inside error handlers with a negative sentinel return: `return -LABEL_ID`.
+  - Updating `EmitErrorDispatchFunction` to catch the negative sentinel and route it to `resumeStmt`.
+  - Restricting the `switch` statement in `EmitResumeDispatch` to only emit `case -LABEL_ID: goto LABEL_NAME;` if `LABEL_NAME` is actually defined within the current C++ procedure, thereby preventing "use of undeclared label" errors when `GOTO` statements reference global module-level error labels from within a SUB.
+
+## Known Issues
+
+- `_READBIT`, `_SETBIT`, `_RESETBIT` and `_TOGGLEBIT` still need to be verified (requested by user).
+- `_ROUND` and `_SATURATION32` are the next items in `TODO.txt`.
+
+## Blockers
+
+- None currently.
+
+## Session status (previous)
+
 - Fixed Windows builds by resolving Win32 SDK macro conflicts (`MessageBox`, `IsMinimized`, `CreateDirectory`, `RGB`, etc.) and enforcing correct header inclusion order.
 - Implemented `VIEW PRINT` text viewport bounds handling.
 - Corrected `_PUTIMAGE` source-coordinate handling in `lib/src/graphics/qbx_putimage.cpp` for text cell and pixel rendering.
 - `console` and `screen` compile-test categories pass end-to-end.
-
-## Session status (2026-08-16)
-
 - Added `_FREETIMER` allocation via `QBX::Timer::AllocateTimer()`.
 - Implemented `QBX::Clock::Limit()` and wired `_LIMIT` builtin to process event dispatch properly (timers now fire inside `DO: LOOP` without spinning). Fixed variable scope issues with computed `goto` for timer dispatch.
 - Fixed `_ENVIRONCOUNT` for Windows by implementing `EnvironmentCount` using `GetEnvironmentStringsA`.
@@ -878,6 +892,7 @@ areas where QBX64 deviates from the primary target:
 |- Implemented `_BACKGROUNDCOLOR`. Added `backgroundColor`/`foregroundColor` state to `GraphicsContext::ImageState`, updated `SetColor` to keep them in sync for both text and graphics modes, added `Graphics::BackgroundColor`/`ForegroundColor` wrappers, wired `_BACKGROUNDCOLOR` through the builtins registry and code generator, and added `tests/compile_tests/graphics/backgroundcolor.bas`/`.output`.
 
 ## Recent Fixes
+
 - Added `_FONT` (function and statement) and `_FREEFONT`.
 - Configured omitted image handle arguments to use `INT64_MIN (-2147483648LL)` instead of `-1` to avoid conflicting with actual console handles.
 - Updated `_FREEIMAGE` to raise an error if attempting to free an invalid handle or a screen page, and made it correctly fallback to the current destination image if omitted.
@@ -1229,7 +1244,7 @@ areas where QBX64 deviates from the primary target:
   `basic`, `console`, `filesystem`, `hash`, `libz`, `gui`, and `image`
   compile-test categories pass.
 
-## Current session — _CONNECTED and _CONNECTIONADDRESS$
+## Current session — `_CONNECTED` and `_CONNECTIONADDRESS$`
 
 - Confirmed `_CONNECTED` and `_CONNECTIONADDRESS$` were already wired in
   `src/compiler/builtins.hpp` and `src/compiler/code_generator.hpp`, and are
@@ -1261,10 +1276,11 @@ areas where QBX64 deviates from the primary target:
 
 QBX64 uses semantic versioning. The compiler version lives in `src/compiler/version.hpp` (`VersionMajor`, `VersionMinor`, `VersionRevision`, and `VersionString`). Before creating any git commit, bump the version number to reflect the change set (patch for fixes, minor for new features, major for breaking changes) and keep `VersionString` in sync.
 
-## Current session — _RESIZE, bitwise functions, and _RGB family
+## Current session — `_RESIZE`, bitwise functions, and `_RGB` family
+
 - Verified and finalized \_RESIZE\ statement and functions.
 - Investigated bitwise functions (\_READBIT\, \_SETBIT\, \_RESETBIT\, \_TOGGLEBIT\) and fixed a 64-bit integer overflow bug (UB) in code generation when shifting by 63. Added test suite for bitwise functions.
-- Restored corrupted ASCII reference files in \	ests/qbasic_testcases/special/ascii/\ using the formatter to fix the formatter tests.
+- Restored corrupted ASCII reference files in \ ests/qbasic_testcases/special/ascii/\ using the formatter to fix the formatter tests.
 - Verified \_RGB\, \_RGB32\, \_RGBA\, \_RGBA32\, \_ROL\, and \_ROR\ are fully implemented and mapped.
 - Implemented \_SHL\ and \_SHR\ as built-in functions mimicking native x86 behavior (masking shift amounts) via \QBX::Math\ shims to prevent C++ undefined behavior.
 - Removed completed items from \TODO.txt\.

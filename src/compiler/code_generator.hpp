@@ -319,8 +319,10 @@ namespace QBC {
         };
 
         std::vector<LocalVarInfo> functionLocalVariables;
+        std::unordered_set<std::string> currentProcLabels;
         std::unordered_set<std::string> currentProcParamNames;
         void CollectLocalVariables(const Stmt &stmt);
+        void CollectLabels(const Stmt &stmt);
         void CollectStmtExpressions(const Stmt &stmt);
         void CollectExprVariables(const Expr &expr);
         void CollectLocalVariable(std::string_view name, std::shared_ptr<TypeRef> typeRef = nullptr, bool isArray = false, std::size_t arrayDims = 0);
@@ -381,6 +383,13 @@ namespace QBC {
         forLoopGenIndex = 0;
         functionLocalVariables.clear();
         functionSelectCaseTemporaries.clear();
+        currentProcSelectGenIndex = 0;
+        currentProcLabels.clear();
+        for (const StmtPtr &stmt : tu.statements) {
+            if (stmt && !dynamic_cast<const SubDefStmt *>(stmt.get()) && !dynamic_cast<const FunctionDefStmt *>(stmt.get())) {
+                CollectLabels(*stmt);
+            }
+        }
         currentProcSelectGenIndex = 0;
         for (const auto &stmt : tu.statements) {
             if (stmt && !dynamic_cast<const SubDefStmt *>(stmt.get()) && !dynamic_cast<const FunctionDefStmt *>(stmt.get())) {
@@ -1195,7 +1204,9 @@ namespace QBC {
                 if (errorHandlerBlocks.find(entry.first) != errorHandlerBlocks.end()) {
                     continue;
                 }
-                EmitLine("case -" + std::to_string(entry.first) + ": goto " + MangleLabel(entry.second) + ";");
+                if (currentProcLabels.find(entry.second) != currentProcLabels.end()) {
+                    EmitLine("case -" + std::to_string(entry.first) + ": goto " + MangleLabel(entry.second) + ";");
+                }
             }
             EmitLine("default: QBX::Error::AbortUnhandled();");
         }
@@ -1232,6 +1243,7 @@ namespace QBC {
                                      "(nextStmt != 0) { resumeStmt = nextStmt; return; } }");
                             EmitLine("if (__qbc_resume_action == 2) { QBX::Error::SetHandling(false); QBX::Error::SetErr(QBX::Error::Code::NoError); if "
                                      "(retryStmt != 0) { resumeStmt = retryStmt; return; } }");
+                            EmitLine("if (__qbc_resume_action < 0) { resumeStmt = -__qbc_resume_action; return; }");
                             EmitLine("QBX::Error::AbortUnhandled();");
                         } else {
                             EmitLine("resumeStmt = -" + std::to_string(entry.first) + "; return;");
@@ -2224,6 +2236,8 @@ namespace QBC {
         functionLocalVariables.clear();
         functionSelectCaseTemporaries.clear();
         currentProcSelectGenIndex = 0;
+        currentProcLabels.clear();
+        if (sub.body) CollectLabels(*sub.body);
         currentProcParamNames.clear();
         // Add function parameters to collected variables so GenVariable can find them
         for (const ParamDecl &param : sub.params) {
@@ -2324,6 +2338,8 @@ namespace QBC {
         functionLocalVariables.clear();
         functionSelectCaseTemporaries.clear();
         currentProcSelectGenIndex = 0;
+        currentProcLabels.clear();
+        if (func.body) CollectLabels(*func.body);
         currentProcParamNames.clear();
         // Add function parameters to collected variables so GenVariable can find them
         for (const ParamDecl &param : func.params) {
@@ -2698,6 +2714,43 @@ namespace QBC {
             return;
         }
         EmitLine("QBX::DataStore::SetData(reinterpret_cast<const char *>(__qbx_data_buffer), __qbx_data_offsets, " + std::to_string(dataItems.size()) + ");");
+    }
+
+    inline void CodeGenerator::CollectLabels(const Stmt &stmt) {
+        if (auto *label = dynamic_cast<const LabelStmt *>(&stmt)) {
+            currentProcLabels.insert(label->label);
+            return;
+        }
+        if (auto *block = dynamic_cast<const BlockStmt *>(&stmt)) {
+            for (const StmtPtr &s : block->body) {
+                if (s) CollectLabels(*s);
+            }
+            return;
+        }
+        if (auto *ifStmt = dynamic_cast<const IfStmt *>(&stmt)) {
+            for (const auto &branch : ifStmt->branches) {
+                if (branch.body) CollectLabels(*branch.body);
+            }
+            return;
+        }
+        if (auto *sel = dynamic_cast<const SelectStmt *>(&stmt)) {
+            for (const auto &caseClause : sel->cases) {
+                if (caseClause.body) CollectLabels(*caseClause.body);
+            }
+            return;
+        }
+        if (auto *doLoop = dynamic_cast<const DoLoopStmt *>(&stmt)) {
+            if (doLoop->body) CollectLabels(*doLoop->body);
+            return;
+        }
+        if (auto *whl = dynamic_cast<const WhileStmt *>(&stmt)) {
+            if (whl->body) CollectLabels(*whl->body);
+            return;
+        }
+        if (auto *forStmt = dynamic_cast<const ForStmt *>(&stmt)) {
+            if (forStmt->body) CollectLabels(*forStmt->body);
+            return;
+        }
     }
 
     inline void CodeGenerator::CollectLocalVariables(const Stmt &stmt) {
@@ -4158,6 +4211,13 @@ namespace QBC {
             EmitLine("QBX::Timer::AllocateTimer();");
             return;
         }
+                if (call.builtinId == BuiltinId::SaveImage) {
+            std::string filename = GenExpr(*call.args[0]);
+            std::string handle = call.args.size() > 1 && call.args[1] ? GenExpr(*call.args[1]) : "static_cast<int64_t>(-2147483648LL)";
+            std::string requirements = call.args.size() > 2 && call.args[2] ? GenExpr(*call.args[2]) : "QBX::DString()";
+            EmitLine("QBX::Graphics::SaveImage(" + filename + ", " + handle + ", " + requirements + ");");
+            return;
+        }
         if (call.builtinId == BuiltinId::FreeImage) {
             if (!call.args.empty()) {
                 EmitLine("QBX::Graphics::FreeImage(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "));");
@@ -4453,7 +4513,12 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenGoto(const GotoStmt &gt) {
-        EmitLine("goto " + MangleLabel(gt.label) + ";");
+        if (inErrorHandlerThunk) {
+            int32_t handlerId = EnsureErrorHandlerId(gt.label);
+            EmitLine("return -" + std::to_string(handlerId) + ";");
+        } else {
+            EmitLine("goto " + MangleLabel(gt.label) + ";");
+        }
     }
 
     inline void CodeGenerator::GenOnGoto(const OnGotoStmt &ogt) {
@@ -7494,8 +7559,9 @@ namespace QBC {
         case TypeRef::Kind::Float:
             return "FLOAT80";
         case TypeRef::Kind::String:
-        case TypeRef::Kind::FixedString:
             return KeywordName(TokenKind::KwString);
+        case TypeRef::Kind::FixedString:
+            return "FSTRING";
         case TypeRef::Kind::Byte:
             return "INT8";
         case TypeRef::Kind::UnsignedByte:
