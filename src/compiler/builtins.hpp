@@ -220,6 +220,8 @@ namespace QBC {
             Add(Keyword::K__IIF, BuiltinId::Iif, nullptr);
             Add(Keyword::K__ROL, BuiltinId::Rol, nullptr);
             Add(Keyword::K__ROR, BuiltinId::Ror, nullptr);
+            Add(Keyword::K__SHL, BuiltinId::Shl, nullptr);
+            Add(Keyword::K__SHR, BuiltinId::Shr, nullptr);
             Add(Keyword::K_MID_DOLLAR, BuiltinId::Mid, BuiltinType::String());
             Add(Keyword::K__ACCEPTFILEDROP, BuiltinId::AcceptFileDrop, nullptr);
             Add(Keyword::K__FINISHDROP, BuiltinId::FinishDrop, nullptr);
@@ -929,6 +931,8 @@ namespace QBC {
             SetArgRange(BuiltinId::Iif, 3, 3);
             SetArgRange(BuiltinId::Rol, 2, 2);
             SetArgRange(BuiltinId::Ror, 2, 2);
+            SetArgRange(BuiltinId::Shl, 2, 2);
+            SetArgRange(BuiltinId::Shr, 2, 2);
         }
     };
 

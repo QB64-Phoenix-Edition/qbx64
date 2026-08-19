@@ -1003,6 +1003,8 @@ namespace QBC {
         Ror,
         Round,
         Sadd,
+        Shl,
+        Shr,
         Saturation32,
         SaveFileDialog,
         Screen,

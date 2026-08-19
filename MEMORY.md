@@ -1260,3 +1260,12 @@ areas where QBX64 deviates from the primary target:
 ## Version policy
 
 QBX64 uses semantic versioning. The compiler version lives in `src/compiler/version.hpp` (`VersionMajor`, `VersionMinor`, `VersionRevision`, and `VersionString`). Before creating any git commit, bump the version number to reflect the change set (patch for fixes, minor for new features, major for breaking changes) and keep `VersionString` in sync.
+
+## Current session — _RESIZE, bitwise functions, and _RGB family
+- Verified and finalized \_RESIZE\ statement and functions.
+- Investigated bitwise functions (\_READBIT\, \_SETBIT\, \_RESETBIT\, \_TOGGLEBIT\) and fixed a 64-bit integer overflow bug (UB) in code generation when shifting by 63. Added test suite for bitwise functions.
+- Restored corrupted ASCII reference files in \	ests/qbasic_testcases/special/ascii/\ using the formatter to fix the formatter tests.
+- Verified \_RGB\, \_RGB32\, \_RGBA\, \_RGBA32\, \_ROL\, and \_ROR\ are fully implemented and mapped.
+- Implemented \_SHL\ and \_SHR\ as built-in functions mimicking native x86 behavior (masking shift amounts) via \QBX::Math\ shims to prevent C++ undefined behavior.
+- Removed completed items from \TODO.txt\.
+- Bumped compiler version to \ .2.8\ in \src/compiler/version.hpp\.

@@ -6745,14 +6745,20 @@ namespace QBC {
             }
             return "QBX::DString::Asc(" + source + ")";
         }
-        if ((call.builtinId == BuiltinId::Rol || call.builtinId == BuiltinId::Ror) && call.args.size() >= 2) {
+        if ((call.builtinId == BuiltinId::Rol || call.builtinId == BuiltinId::Ror || call.builtinId == BuiltinId::Shl || call.builtinId == BuiltinId::Shr) && call.args.size() >= 2) {
             std::string typeName = call.type ? call.type->CppTypeName() : "int32_t";
             std::string value = GenExpr(*call.args[0]);
             std::string shift = GenExpr(*call.args[1]);
             if (call.builtinId == BuiltinId::Rol) {
                 return "QBX::Math::Rol<" + typeName + ">(static_cast<" + typeName + ">(" + value + "), static_cast<int64_t>(" + shift + "))";
             }
-            return "QBX::Math::Ror<" + typeName + ">(static_cast<" + typeName + ">(" + value + "), static_cast<int64_t>(" + shift + "))";
+            if (call.builtinId == BuiltinId::Ror) {
+                return "QBX::Math::Ror<" + typeName + ">(static_cast<" + typeName + ">(" + value + "), static_cast<int64_t>(" + shift + "))";
+            }
+            if (call.builtinId == BuiltinId::Shl) {
+                return "QBX::Math::Shl<" + typeName + ">(static_cast<" + typeName + ">(" + value + "), static_cast<int64_t>(" + shift + "))";
+            }
+            return "QBX::Math::Shr<" + typeName + ">(static_cast<" + typeName + ">(" + value + "), static_cast<int64_t>(" + shift + "))";
         }
         if (call.builtinId == BuiltinId::ReadBit && call.args.size() >= 2) {
             std::string value = GenExpr(*call.args[0]);

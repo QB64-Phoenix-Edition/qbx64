@@ -8,12 +8,7 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 
 
 
-* [[_RGB]] (function) {{Text|returns the closest palette index OR the [[LONG]] 32 bit color value in 32 bit screens.}}
-* [[_RGB32]] (function) {{Text|returns the [[LONG]] 32 bit color value in 32 bit screens only}}
-* [[_RGBA]] (function) {{Text|returns the closest palette index OR the [[LONG]] 32 bit color value in 32 bit screens with the [[ALPHA]]}}
-* [[_RGBA32]] (function) {{Text|returns the [[LONG]] 32 bit color value in 32 bit screens only with the [[ALPHA]]}}
-* [[_ROL]] (function) {{Text|used to rotate the bits of a numerical value to the left}}
-* [[_ROR]] (function) {{Text|used to rotate the bits of a numerical value to the right.}}
+
 * [[_ROUND]] (function) {{Text|rounds to the closest [[INTEGER]], [[LONG]] or [[_INTEGER64]] numerical value.}}
 * [[_SATURATION32]] (function) {{Text|returns the saturation value (HSB colorspace) of a given 32-bit ''ARGB'' color.}}
 * [[_SAVEIMAGE]] (statement) {{Text|Saves the screen or an image handle to an image file.}}
@@ -33,8 +28,7 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_SECH]] (function) {{Text|Returns the hyperbolic secant.}}
 * [[_SETALPHA]] (statement) {{Text|sets the alpha channel transparency level of some or all of the pixels of an image.}}
 * [[_SHELLHIDE]] (function) {{Text|returns the code sent by a program exit using [[END]] or [[SYSTEM]] followed by an [[INTEGER]] value.}}
-* [[_SHL]] (function) {{Text|used to shift the bits of a numerical value to the left}}
-* [[_SHR]] (function) {{Text|used to shift the bits of a numerical value to the right.}}
+
 * [[_SINH]] (function) {{Text|Returns the hyperbolic sine of x radians.}}
 * [[_SMOOTH (function)]] {{Text|checks whether the current [[_FULLSCREEN]] mode has antialiasing enabled or not.}}
 * [[_SNDBAL]] (statement) {{Text|attempts to set the balance or 3D position of a sound file.}}

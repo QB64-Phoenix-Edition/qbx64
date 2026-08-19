@@ -676,6 +676,24 @@ namespace QBX {
         // Bitwise rotate left.  Negative shifts are treated as rotate right.
         template <typename T>
         requires std::is_integral_v<T>
+        inline constexpr T Shl(T value, int64_t shift) noexcept {
+            using U = std::make_unsigned_t<T>;
+            constexpr int bits = sizeof(T) * 8;
+            shift &= (bits - 1);
+            return static_cast<T>(static_cast<U>(value) << shift);
+        }
+
+        template <typename T>
+        requires std::is_integral_v<T>
+        inline constexpr T Shr(T value, int64_t shift) noexcept {
+            using U = std::make_unsigned_t<T>;
+            constexpr int bits = sizeof(T) * 8;
+            shift &= (bits - 1);
+            return static_cast<T>(static_cast<U>(value) >> shift);
+        }
+
+        template <typename T>
+        requires std::is_integral_v<T>
         inline constexpr T Rol(T value, int64_t shift) noexcept {
             using U = std::make_unsigned_t<T>;
             constexpr int bits = sizeof(T) * 8;

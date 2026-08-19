@@ -4092,7 +4092,9 @@ namespace QBC {
                 return;
             }
              case BuiltinId::Rol:
-             case BuiltinId::Ror: {
+             case BuiltinId::Ror:
+             case BuiltinId::Shl:
+             case BuiltinId::Shr: {
                  analyzeArgs();
                  if (!call.args.empty() && call.args[0] && call.args[0]->type) {
                      call.type = call.args[0]->type;
