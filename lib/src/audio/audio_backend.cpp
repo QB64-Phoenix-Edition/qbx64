@@ -1,4 +1,5 @@
 #include "audio_backend.hpp"
+#include "resample.hpp"
 
 #include <algorithm>
 #include <array>
@@ -9,13 +10,24 @@
 #include <vector>
 
 #if defined(__linux__)
-#include <alsa/asoundlib.h>
+#    include <alsa/asoundlib.h>
 #elif defined(_WIN32)
-#include <windows.h>
-#include <mmsystem.h>
+#    include <audioclient.h>
+#    include <mmdeviceapi.h>
+#    include <windows.h>
+
+#    ifndef AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM
+#        define AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM 0x80000000
+#    endif
+#    ifndef AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY
+#        define AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY 0x08000000
+#    endif
+
+const GUID KSDATAFORMAT_SUBTYPE_IEEE_FLOAT_QBX = {0x00000003, 0x0000, 0x0010, {0x80, 0x00, 0x00, 0xAA, 0x00, 0x38, 0x9B, 0x71}};
+
 #elif defined(__APPLE__)
-#include <AudioToolbox/AudioToolbox.h>
-#include <CoreAudio/CoreAudio.h>
+#    include <AudioToolbox/AudioToolbox.h>
+#    include <CoreAudio/CoreAudio.h>
 #endif
 
 namespace QBX {
@@ -26,7 +38,10 @@ namespace QBX {
         class AlsaBackend : public OutputBackend {
           public:
             AlsaBackend() = default;
-            ~AlsaBackend() override { Shutdown(); }
+
+            ~AlsaBackend() override {
+                Shutdown();
+            }
 
             bool Initialize() override {
                 if (handle) {
@@ -86,8 +101,13 @@ namespace QBX {
                 }
             }
 
-            bool IsReady() const override { return handle != nullptr; }
-            uint32_t SampleRate() const override { return actualSampleRate; }
+            bool IsReady() const override {
+                return handle != nullptr;
+            }
+
+            uint32_t SampleRate() const override {
+                return actualSampleRate;
+            }
 
             void SetCallback(RenderCallback cb, void *userData) override {
                 callback = cb;
@@ -140,70 +160,174 @@ namespace QBX {
 
 #elif defined(_WIN32)
 
-        class WaveOutBackend : public OutputBackend {
+        class WasapiBackend : public OutputBackend {
           public:
-            WaveOutBackend() = default;
-            ~WaveOutBackend() override { Shutdown(); }
+            WasapiBackend() = default;
+
+            ~WasapiBackend() override {
+                Shutdown();
+            }
 
             bool Initialize() override {
-                if (initialized) {
+                if (initialized)
                     return true;
-                }
 
-                WAVEFORMATEX wfx{};
-                wfx.wFormatTag = WAVE_FORMAT_PCM;
-                wfx.nChannels = 2;
-                wfx.nSamplesPerSec = 44100;
-                wfx.wBitsPerSample = 16;
-                wfx.nBlockAlign = static_cast<WORD>(wfx.nChannels * wfx.wBitsPerSample / 8);
-                wfx.nAvgBytesPerSec = wfx.nSamplesPerSec * wfx.nBlockAlign;
-
-                MMRESULT res = waveOutOpen(&hWaveOut, WAVE_MAPPER, &wfx, 0, 0, CALLBACK_NULL);
-                if (res != MMSYSERR_NOERROR) {
+                HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+                if (FAILED(hr) && hr != RPC_E_CHANGED_MODE && hr != S_FALSE) {
                     return false;
                 }
 
-                actualSampleRate = 44100;
-                periodFrames = 1024;
-                const std::size_t bufferSize = periodFrames * 2 * sizeof(int16_t);
+                hr = CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator), (void **)&enumerator);
+                if (FAILED(hr)) {
+                    Shutdown();
+                    return false;
+                }
 
-                for (auto &slot : buffers) {
-                    slot.data.resize(periodFrames * 2, 0);
-                    slot.header.lpData = reinterpret_cast<LPSTR>(slot.data.data());
-                    slot.header.dwBufferLength = static_cast<DWORD>(bufferSize);
-                    slot.header.dwFlags = 0;
-                    waveOutPrepareHeader(hWaveOut, &slot.header, sizeof(WAVEHDR));
+                hr = enumerator->GetDefaultAudioEndpoint(eRender, eConsole, &device);
+                if (FAILED(hr)) {
+                    Shutdown();
+                    return false;
+                }
+
+                hr = device->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr, (void **)&audioClient);
+                if (FAILED(hr)) {
+                    Shutdown();
+                    return false;
+                }
+
+                WAVEFORMATEX *pwfx = nullptr;
+                hr = audioClient->GetMixFormat(&pwfx);
+                if (FAILED(hr)) {
+                    Shutdown();
+                    return false;
+                }
+
+                WAVEFORMATEXTENSIBLE wfxExt{};
+                wfxExt.Format.wFormatTag = WAVE_FORMAT_EXTENSIBLE;
+                wfxExt.Format.nChannels = 2;
+                wfxExt.Format.nSamplesPerSec = 44100;
+                wfxExt.Format.wBitsPerSample = 32;
+                wfxExt.Format.nBlockAlign = (wfxExt.Format.nChannels * wfxExt.Format.wBitsPerSample) / 8;
+                wfxExt.Format.nAvgBytesPerSec = wfxExt.Format.nSamplesPerSec * wfxExt.Format.nBlockAlign;
+                wfxExt.Format.cbSize = sizeof(WAVEFORMATEXTENSIBLE) - sizeof(WAVEFORMATEX);
+                wfxExt.Samples.wValidBitsPerSample = 32;
+                wfxExt.dwChannelMask = SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT;
+                wfxExt.SubFormat = KSDATAFORMAT_SUBTYPE_IEEE_FLOAT_QBX;
+
+                DWORD flags = AUDCLNT_STREAMFLAGS_EVENTCALLBACK | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
+
+                // Try Win10+ auto-convert first using our ideal 44100Hz float format
+                hr = audioClient->Initialize(AUDCLNT_SHAREMODE_SHARED, flags, 0, 0, &wfxExt.Format, nullptr);
+
+                if (FAILED(hr)) {
+                    // Fallback for older Windows: we must use the mix format exactly.
+                    mixSampleRate = pwfx->nSamplesPerSec;
+                    hr = audioClient->Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_EVENTCALLBACK, 0, 0, pwfx, nullptr);
+                    if (FAILED(hr)) {
+                        CoTaskMemFree(pwfx);
+                        Shutdown();
+                        return false;
+                    }
+                } else {
+                    mixSampleRate = 44100;
+                }
+
+                isFloat = false;
+                if (mixSampleRate == 44100) {
+                    isFloat = true; // We successfully used wfxExt
+                } else {
+                    if (pwfx->wFormatTag == WAVE_FORMAT_IEEE_FLOAT)
+                        isFloat = true;
+                    else if (pwfx->wFormatTag == WAVE_FORMAT_EXTENSIBLE) {
+                        WAVEFORMATEXTENSIBLE *pEx = reinterpret_cast<WAVEFORMATEXTENSIBLE *>(pwfx);
+                        if (pEx->SubFormat == KSDATAFORMAT_SUBTYPE_IEEE_FLOAT_QBX)
+                            isFloat = true;
+                    }
+                }
+
+                CoTaskMemFree(pwfx);
+
+                eventHandle = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+                if (!eventHandle) {
+                    Shutdown();
+                    return false;
+                }
+
+                hr = audioClient->SetEventHandle(eventHandle);
+                if (FAILED(hr)) {
+                    Shutdown();
+                    return false;
+                }
+
+                hr = audioClient->GetService(__uuidof(IAudioRenderClient), (void **)&renderClient);
+                if (FAILED(hr)) {
+                    Shutdown();
+                    return false;
+                }
+
+                hr = audioClient->GetBufferSize(&bufferSizeFrames);
+                if (FAILED(hr)) {
+                    Shutdown();
+                    return false;
+                }
+
+                hr = audioClient->Start();
+                if (FAILED(hr)) {
+                    Shutdown();
+                    return false;
                 }
 
                 running = true;
-                thread = std::thread(&WaveOutBackend::ThreadLoop, this);
+                thread = std::thread(&WasapiBackend::ThreadLoop, this);
+
                 initialized = true;
                 return true;
             }
 
             void Shutdown() override {
                 running = false;
+                if (eventHandle) {
+                    SetEvent(eventHandle);
+                }
                 if (thread.joinable()) {
                     thread.join();
                 }
-                if (hWaveOut) {
-                    waveOutReset(hWaveOut);
-                    for (auto &slot : buffers) {
-                        if (!(slot.header.dwFlags & WHDR_PREPARED)) {
-                            while ((slot.header.dwFlags & WHDR_DONE) == 0) {
-                                std::this_thread::sleep_for(std::chrono::milliseconds(1));
-                            }
-                        }
-                        waveOutUnprepareHeader(hWaveOut, &slot.header, sizeof(WAVEHDR));
-                    }
-                    waveOutClose(hWaveOut);
-                    hWaveOut = nullptr;
+
+                if (audioClient) {
+                    audioClient->Stop();
                 }
+
+                if (renderClient) {
+                    renderClient->Release();
+                    renderClient = nullptr;
+                }
+                if (audioClient) {
+                    audioClient->Release();
+                    audioClient = nullptr;
+                }
+                if (device) {
+                    device->Release();
+                    device = nullptr;
+                }
+                if (enumerator) {
+                    enumerator->Release();
+                    enumerator = nullptr;
+                }
+                if (eventHandle) {
+                    CloseHandle(eventHandle);
+                    eventHandle = nullptr;
+                }
+
                 initialized = false;
             }
 
-            bool IsReady() const override { return initialized; }
-            uint32_t SampleRate() const override { return actualSampleRate; }
+            bool IsReady() const override {
+                return initialized;
+            }
+
+            uint32_t SampleRate() const override {
+                return 44100;
+            }
 
             void SetCallback(RenderCallback cb, void *userData) override {
                 callback = cb;
@@ -211,62 +335,90 @@ namespace QBX {
             }
 
           private:
-            HWAVEOUT hWaveOut = nullptr;
+            IMMDeviceEnumerator *enumerator = nullptr;
+            IMMDevice *device = nullptr;
+            IAudioClient *audioClient = nullptr;
+            IAudioRenderClient *renderClient = nullptr;
+            HANDLE eventHandle = nullptr;
+            UINT32 bufferSizeFrames = 0;
+            uint32_t mixSampleRate = 44100;
+            bool isFloat = true;
+
             std::atomic<bool> initialized{false};
             std::atomic<bool> running{false};
             std::thread thread;
-            uint32_t actualSampleRate = 44100;
-            uint32_t periodFrames = 1024;
 
             RenderCallback callback = nullptr;
             void *callbackUserData = nullptr;
 
-            struct BufferSlot {
-                std::vector<int16_t> data;
-                WAVEHDR header{};
-            };
-            std::array<BufferSlot, 2> buffers{};
-
             void ThreadLoop() {
-                std::vector<float> floatBuffer(periodFrames * 2, 0.0f);
-                std::size_t current = 0;
-                while (running) {
-                    BufferSlot &slot = buffers[current];
+                std::vector<float> mixBuffer;
+                std::vector<float> resampleBuffer;
 
-                    // Wait for the previous use of this slot to finish.
-                    if ((slot.header.dwFlags & WHDR_INQUEUE) != 0) {
-                        while ((slot.header.dwFlags & WHDR_DONE) == 0 && running) {
-                            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                while (running) {
+                    DWORD waitRes = WaitForSingleObject(eventHandle, 2000);
+                    if (waitRes != WAIT_OBJECT_0) {
+                        if (!running)
+                            break;
+                        continue;
+                    }
+                    if (!running)
+                        break;
+
+                    UINT32 padding = 0;
+                    if (FAILED(audioClient->GetCurrentPadding(&padding)))
+                        break;
+
+                    UINT32 availableFrames = bufferSizeFrames - padding;
+                    if (availableFrames == 0)
+                        continue;
+
+                    BYTE *pData = nullptr;
+                    if (FAILED(renderClient->GetBuffer(availableFrames, &pData)))
+                        break;
+
+                    uint32_t qbxFrames = availableFrames;
+                    if (mixSampleRate != 44100) {
+                        qbxFrames = static_cast<uint32_t>(static_cast<uint64_t>(availableFrames) * 44100 / mixSampleRate);
+                        if (qbxFrames == 0)
+                            qbxFrames = 1;
+                    }
+
+                    mixBuffer.resize(qbxFrames * 2, 0.0f);
+                    if (callback) {
+                        callback(mixBuffer.data(), qbxFrames, callbackUserData);
+                    } else {
+                        std::fill(mixBuffer.begin(), mixBuffer.end(), 0.0f);
+                    }
+
+                    if (mixSampleRate != 44100) {
+                        resampleBuffer.resize(availableFrames * 2, 0.0f);
+                        Resample(mixBuffer, resampleBuffer, 2, 2, 44100, mixSampleRate);
+                    }
+
+                    const float *outFloats = (mixSampleRate == 44100) ? mixBuffer.data() : resampleBuffer.data();
+
+                    if (isFloat) {
+                        std::memcpy(pData, outFloats, availableFrames * 2 * sizeof(float));
+                    } else {
+                        int16_t *pOut = reinterpret_cast<int16_t *>(pData);
+                        for (UINT32 i = 0; i < availableFrames * 2; ++i) {
+                            float s = outFloats[i];
+                            if (s > 1.0f)
+                                s = 1.0f;
+                            if (s < -1.0f)
+                                s = -1.0f;
+                            pOut[i] = static_cast<int16_t>(s * 32767.0f);
                         }
                     }
 
-                    if (!running) {
-                        break;
-                    }
-
-                    if (callback) {
-                        callback(floatBuffer.data(), periodFrames, callbackUserData);
-                    } else {
-                        std::fill(floatBuffer.begin(), floatBuffer.end(), 0.0f);
-                    }
-
-                    // Float to int16 conversion with clipping.
-                    for (std::size_t i = 0; i < slot.data.size(); ++i) {
-                        float sample = floatBuffer[i];
-                        if (sample > 1.0f) sample = 1.0f;
-                        if (sample < -1.0f) sample = -1.0f;
-                        slot.data[i] = static_cast<int16_t>(sample * 32767.0f);
-                    }
-
-                    slot.header.dwFlags &= ~WHDR_DONE;
-                    waveOutWrite(hWaveOut, &slot.header, sizeof(WAVEHDR));
-                    current = (current + 1) % buffers.size();
+                    renderClient->ReleaseBuffer(availableFrames, 0);
                 }
             }
         };
 
         std::unique_ptr<OutputBackend> CreateOutputBackend() {
-            return std::make_unique<WaveOutBackend>();
+            return std::make_unique<WasapiBackend>();
         }
 
 #elif defined(__APPLE__)
@@ -274,7 +426,10 @@ namespace QBX {
         class AudioQueueBackend : public OutputBackend {
           public:
             AudioQueueBackend() = default;
-            ~AudioQueueBackend() override { Shutdown(); }
+
+            ~AudioQueueBackend() override {
+                Shutdown();
+            }
 
             bool Initialize() override {
                 if (queue) {
@@ -339,8 +494,13 @@ namespace QBX {
                 initialized = false;
             }
 
-            bool IsReady() const override { return initialized; }
-            uint32_t SampleRate() const override { return actualSampleRate; }
+            bool IsReady() const override {
+                return initialized;
+            }
+
+            uint32_t SampleRate() const override {
+                return actualSampleRate;
+            }
 
             void SetCallback(RenderCallback cb, void *userData) override {
                 callback = cb;
@@ -384,10 +544,20 @@ namespace QBX {
 
         class NullBackend : public OutputBackend {
           public:
-            bool Initialize() override { return false; }
+            bool Initialize() override {
+                return false;
+            }
+
             void Shutdown() override {}
-            bool IsReady() const override { return false; }
-            uint32_t SampleRate() const override { return 44100; }
+
+            bool IsReady() const override {
+                return false;
+            }
+
+            uint32_t SampleRate() const override {
+                return 44100;
+            }
+
             void SetCallback(RenderCallback, void *) override {}
         };
 

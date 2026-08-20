@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <mutex>
 #include <thread>
+#include <unordered_map>
 
 namespace QBX {
     namespace Timer {

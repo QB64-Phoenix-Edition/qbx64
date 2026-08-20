@@ -1287,3 +1287,4 @@ QBX64 uses semantic versioning. The compiler version lives in `src/compiler/vers
 - Bumped compiler version to \ .2.8\ in \src/compiler/version.hpp\.
 - Optimized timer polling state machine (ON TIMER) by adding a background tick counter (QBX::Timer::EventTick) to QBC_ERROR_CHECK.
 - Reduced compiler bloat by removing redundant TryFire() code generation for _LIMIT and TIMER ON in code_generator.hpp.
+- Scrapped the legacy waveOut Windows audio backend and implemented a low-latency WASAPI shared-mode backend in lib/src/audio/audio_backend.cpp.
