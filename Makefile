@@ -132,11 +132,7 @@ endif
 ide: $(COMPILER_BIN) $(RTL_TARGET)
 	./$(COMPILER_BIN) $(IDE_FLAGS) src/qbx64.bas -o $(IDE_BIN)
 
-ifeq ($(OS_NAME),Windows)
 TEST_CMD := pwsh -NoProfile -ExecutionPolicy Bypass -File ./tests/run_tests.ps1
-else
-TEST_CMD := ./tests/run_tests.sh
-endif
 
 test: compiler runtime
 	$(TEST_CMD)

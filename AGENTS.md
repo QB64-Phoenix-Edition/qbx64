@@ -174,10 +174,10 @@ The runner auto-detects platform:
 Filter by category:
 
 ```bash
-./tests/assert.sh ./tests/compile_tests.sh ./qbc arrays
-./tests/assert.sh ./tests/compile_tests.sh ./qbc strings
-./tests/qbasic_tests.sh ./qbc
-./tests/formatter_tests.sh ./qbc
+pwsh ./tests/assert.ps1 pwsh ./tests/compile_tests.ps1 ./qbc arrays
+pwsh ./tests/assert.ps1 pwsh ./tests/compile_tests.ps1 ./qbc strings
+pwsh ./tests/qbasic_tests.ps1 ./qbc
+pwsh ./tests/formatter_tests.ps1 ./qbc
 ```
 
 Test files live in `tests/compile_tests/<category>/`. Error-test files use `.err` extension; per-test compiler flags use `.flags` files.
