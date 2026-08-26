@@ -9,12 +9,9 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 
 
 
-* [[_SEC]] (function) {{Text|the mathematical function secant defined by 1/COS.}}
-* [[_SECH]] (function) {{Text|Returns the hyperbolic secant.}}
 * [[_SETALPHA]] (statement) {{Text|sets the alpha channel transparency level of some or all of the pixels of an image.}}
 * [[_SHELLHIDE]] (function) {{Text|returns the code sent by a program exit using [[END]] or [[SYSTEM]] followed by an [[INTEGER]] value.}}
 
-* [[_SINH]] (function) {{Text|Returns the hyperbolic sine of x radians.}}
 * [[_SMOOTH (function)]] {{Text|checks whether the current [[_FULLSCREEN]] mode has antialiasing enabled or not.}}
 * [[_SNDBAL]] (statement) {{Text|attempts to set the balance or 3D position of a sound file.}}
 * [[_SNDCLOSE]] (statement) {{Text|frees and unloads an open sound using the sound handle created by [[_SNDOPEN]].}}
@@ -46,7 +43,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[_STATUSCODE]] (function) {{Text|gives the HTTP status code of an HTTP response that was opened using [[_OPENCLIENT]].}}
 * [[_STRCMP]] (function) {{Text|compares the relationship between two strings.}}
 * [[_STRICMP]] (function) {{Text|compares the relationship between two strings, without regard for case-sensitivity.}}
-* [[_TANH]] (function) {{Text|Returns the hyperbolic tangent of x radians.}}
 * [[_TITLE$]] (function) {{Text|gets the program title [[STRING|string]] value.}}
 * [[_TITLE]] (statement) {{Text|sets the program title [[STRING|string]] value.}}
 * [[_TOSTR$]] (function) {{Text|Returns the [[STRING]] representation of a numerical value. It's a successor of the legacy [[STR$]] function.}}

@@ -95,6 +95,7 @@ namespace QBC {
     class SemanticAnalyzer {
         Symbol *LookupArray(std::string_view name);
         const Symbol *LookupArray(std::string_view name) const;
+
       public:
         // The analyser takes ownership of nothing; all objects are external.
         SemanticAnalyzer(DiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types, const SemanticAnalyzerOptions &opts = {});
@@ -1033,6 +1034,8 @@ namespace QBC {
         case BuiltinId::Csc:
         case BuiltinId::Cot:
         case BuiltinId::Sech:
+        case BuiltinId::Sinh:
+        case BuiltinId::Tanh:
         case BuiltinId::Csch:
         case BuiltinId::Coth:
         case BuiltinId::D2R:
@@ -4121,38 +4124,38 @@ namespace QBC {
                 }
                 return;
             }
-             case BuiltinId::Rol:
-             case BuiltinId::Ror:
-             case BuiltinId::Shl:
-             case BuiltinId::Shr: {
-                 analyzeArgs();
-                 if (!call.args.empty() && call.args[0] && call.args[0]->type) {
-                     call.type = call.args[0]->type;
-                 } else {
-                     call.type = BuiltinType::Long();
-                 }
-                 return;
-             }
-             case BuiltinId::ReadBit:
-             case BuiltinId::SetBit:
-             case BuiltinId::ResetBit:
-             case BuiltinId::ToggleBit: {
-                 analyzeArgs();
-                 if (!call.args.empty() && call.args[0] && call.args[0]->type && !call.args[0]->type->IsNumeric()) {
-                     sink.Error("Expected numeric type for first argument to '" + std::string(call.name) + "'", call.location);
-                 }
-                 if (call.args.size() > 1 && call.args[1] && call.args[1]->type && !call.args[1]->type->IsNumeric()) {
-                     sink.Error("Expected numeric type for second argument to '" + std::string(call.name) + "'", call.location);
-                 }
-                 if (call.builtinId == BuiltinId::ReadBit) {
-                     call.type = BuiltinType::Long();
-                 } else if (!call.args.empty() && call.args[0] && call.args[0]->type) {
-                     call.type = call.args[0]->type;
-                 } else {
-                     call.type = BuiltinType::Long();
-                 }
-                 return;
-             }
+            case BuiltinId::Rol:
+            case BuiltinId::Ror:
+            case BuiltinId::Shl:
+            case BuiltinId::Shr: {
+                analyzeArgs();
+                if (!call.args.empty() && call.args[0] && call.args[0]->type) {
+                    call.type = call.args[0]->type;
+                } else {
+                    call.type = BuiltinType::Long();
+                }
+                return;
+            }
+            case BuiltinId::ReadBit:
+            case BuiltinId::SetBit:
+            case BuiltinId::ResetBit:
+            case BuiltinId::ToggleBit: {
+                analyzeArgs();
+                if (!call.args.empty() && call.args[0] && call.args[0]->type && !call.args[0]->type->IsNumeric()) {
+                    sink.Error("Expected numeric type for first argument to '" + std::string(call.name) + "'", call.location);
+                }
+                if (call.args.size() > 1 && call.args[1] && call.args[1]->type && !call.args[1]->type->IsNumeric()) {
+                    sink.Error("Expected numeric type for second argument to '" + std::string(call.name) + "'", call.location);
+                }
+                if (call.builtinId == BuiltinId::ReadBit) {
+                    call.type = BuiltinType::Long();
+                } else if (!call.args.empty() && call.args[0] && call.args[0]->type) {
+                    call.type = call.args[0]->type;
+                } else {
+                    call.type = BuiltinType::Long();
+                }
+                return;
+            }
             case BuiltinId::Offset: {
                 if (call.args.size() == 1 && call.args[0]) {
                     AnalyzeExpr(*call.args[0]);
@@ -4956,6 +4959,10 @@ namespace QBC {
             }
             if (call->builtinId == BuiltinId::Sech && needArgs(1))
                 return makeFloat(QBX::Math::Sech(static_cast<double>(asFloat(args[0]))));
+            if (call->builtinId == BuiltinId::Sinh && needArgs(1))
+                return makeFloat(QBX::Math::Sinh(static_cast<double>(asFloat(args[0]))));
+            if (call->builtinId == BuiltinId::Tanh && needArgs(1))
+                return makeFloat(QBX::Math::Tanh(static_cast<double>(asFloat(args[0]))));
             if (call->builtinId == BuiltinId::Csch && needArgs(1))
                 return makeFloat(QBX::Math::Csch(static_cast<double>(asFloat(args[0]))));
             if (call->builtinId == BuiltinId::Coth && needArgs(1))

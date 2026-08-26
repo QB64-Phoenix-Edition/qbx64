@@ -373,6 +373,26 @@ namespace QBX {
 
         template <typename T>
         requires std::is_floating_point_v<T>
+        inline T Sinh(T value) noexcept {
+            if (std::isnan(value)) {
+                Error::Raise(Error::Code::IllegalFunctionCall);
+                return 0;
+            }
+            return std::sinh(value);
+        }
+
+        template <typename T>
+        requires std::is_floating_point_v<T>
+        inline T Tanh(T value) noexcept {
+            if (std::isnan(value)) {
+                Error::Raise(Error::Code::IllegalFunctionCall);
+                return 0;
+            }
+            return std::tanh(value);
+        }
+
+        template <typename T>
+        requires std::is_floating_point_v<T>
         inline T Cosh(T value) noexcept {
             if (std::isnan(value)) {
                 Error::Raise(Error::Code::IllegalFunctionCall);

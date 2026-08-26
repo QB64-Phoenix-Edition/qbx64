@@ -1293,3 +1293,8 @@ QBX64 uses semantic versioning. The compiler version lives in `src/compiler/vers
 - Implemented _SCREENCLICK, _SCREENEXISTS, _SCREENHIDE, and _SCREENICON (both statement and function) in the compiler and runtime. Removed them from TODO.txt.
 - Found that _SCREENX and _SCREENY were already implemented. Removed them from TODO.txt.
 - Implemented _SCREENPRINT statement (sends keyboard input events to focused window on Windows, stub on X11/macOS).
+- Implemented _SEC, _SECH, _SINH, and _TANH math functions.
+  - Wired existing implementations in lib/src/qbx_math.hpp for _SEC and _SECH.
+  - Added implementations for _SINH and _TANH to lib/src/qbx_math.hpp via standard library std::sinh and std::tanh.
+  - Wired token and semantic support in src/compiler/token.hpp, src/compiler/builtins.hpp, src/compiler/semantic_analyzer.hpp, and src/compiler/code_generator.hpp.
+  - Updated tests in 	ests/compile_tests/math/hyperbolic.bas and 	ests/compile_tests/math/reciprocal.bas.

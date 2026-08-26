@@ -7100,6 +7100,12 @@ namespace QBC {
         if (call.builtinId == BuiltinId::Sech && !call.args.empty()) {
             return "QBX::Math::Sech(" + mathArg(*call.args[0]) + ")";
         }
+        if (call.builtinId == BuiltinId::Sinh && !call.args.empty()) {
+            return "QBX::Math::Sinh(" + mathArg(*call.args[0]) + ")";
+        }
+        if (call.builtinId == BuiltinId::Tanh && !call.args.empty()) {
+            return "QBX::Math::Tanh(" + mathArg(*call.args[0]) + ")";
+        }
         if (call.builtinId == BuiltinId::Csch && !call.args.empty()) {
             return "QBX::Math::Csch(" + mathArg(*call.args[0]) + ")";
         }
