@@ -1291,3 +1291,4 @@ QBX64 uses semantic versioning. The compiler version lives in `src/compiler/vers
 - Standardized the test harness by removing all .sh bash scripts and exclusively using cross-platform PowerShell 7 .ps1 scripts to align with GitHub Actions CI environments.
 
 - Implemented _SCREENCLICK, _SCREENEXISTS, _SCREENHIDE, and _SCREENICON (both statement and function) in the compiler and runtime. Removed them from TODO.txt.
+- Found that _SCREENX and _SCREENY were already implemented. Removed them from TODO.txt.
