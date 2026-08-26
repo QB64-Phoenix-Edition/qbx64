@@ -4000,6 +4000,24 @@ namespace QBC {
             EmitLine("QBX::Graphics::HideWindow();");
             return;
         }
+        if (call.builtinId == BuiltinId::ScreenIcon) {
+            EmitLine("QBX::Graphics::MinimizeWindow();");
+            return;
+        }
+        if (call.builtinId == BuiltinId::ScreenClick) {
+            Emit("QBX::Graphics::ScreenClick(");
+            Emit(GenExpr(*call.args[0]));
+            Emit(", ");
+            Emit(GenExpr(*call.args[1]));
+            Emit(", ");
+            if (call.args.size() > 2 && call.args[2]) {
+                Emit(GenExpr(*call.args[2]));
+            } else {
+                Emit("std::nullopt");
+            }
+            EmitLine(");");
+            return;
+        }
         if (call.builtinId == BuiltinId::MouseHide) {
             EmitLine("QBX::Graphics::MouseHide();");
             return;

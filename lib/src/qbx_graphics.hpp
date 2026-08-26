@@ -104,6 +104,8 @@ namespace QBX {
         static int64_t DesktopHeight();
         static QBBool WindowHasFocus();
         static QBBool ScreenIcon();
+        static void MinimizeWindow();
+        static void ScreenClick(int32_t x, int32_t y, std::optional<int32_t> button);
         static DString Title();
         static void SetTitle(const DString &title);
         static void MouseHide();

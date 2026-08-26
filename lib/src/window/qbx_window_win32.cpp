@@ -818,6 +818,35 @@ namespace QBX {
             return IsIconic(s.hwnd) != 0 || s.minimized;
         }
 
+        void Minimize() {
+            State &s = S();
+            if (s.hwnd != nullptr) {
+                ShowWindow(s.hwnd, SW_MINIMIZE);
+            }
+        }
+
+        void ScreenClick(int x, int y, int button) {
+            SetCursorPos(x, y);
+            INPUT input = {0};
+            input.type = INPUT_MOUSE;
+            if (button == 1) {
+                input.mi.dwFlags = MOUSEEVENTF_LEFTDOWN;
+                SendInput(1, &input, sizeof(INPUT));
+                input.mi.dwFlags = MOUSEEVENTF_LEFTUP;
+                SendInput(1, &input, sizeof(INPUT));
+            } else if (button == 2) {
+                input.mi.dwFlags = MOUSEEVENTF_RIGHTDOWN;
+                SendInput(1, &input, sizeof(INPUT));
+                input.mi.dwFlags = MOUSEEVENTF_RIGHTUP;
+                SendInput(1, &input, sizeof(INPUT));
+            } else if (button == 3) {
+                input.mi.dwFlags = MOUSEEVENTF_MIDDLEDOWN;
+                SendInput(1, &input, sizeof(INPUT));
+                input.mi.dwFlags = MOUSEEVENTF_MIDDLEUP;
+                SendInput(1, &input, sizeof(INPUT));
+            }
+        }
+
         static int g_fullscreenMode = 0;
 
         void SetFullscreen(int mode, int smooth) {

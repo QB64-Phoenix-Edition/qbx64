@@ -37,6 +37,8 @@ namespace QBX {
         void SetTitle(const std::string &title);
         void Show();
         void Hide();
+        void Minimize();
+        void ScreenClick(int x, int y, int button);
         void SetResizable(bool resizable);
         bool IsFocused();
         bool IsMinimized();

@@ -80,6 +80,27 @@ namespace QBX {
         return ToQBBool(Window::IsMinimized());
     }
 
+    void Graphics::MinimizeWindow() {
+        EnsureInit();
+        if (!Graphics::IsActive()) {
+            return;
+        }
+        if (MainLoop::IsMainThread()) {
+            Window::Minimize();
+        } else {
+            MainLoop::RunOnMainThread([]() { Window::Minimize(); });
+        }
+    }
+
+    void Graphics::ScreenClick(int32_t x, int32_t y, std::optional<int32_t> button) {
+        if (!Graphics::IsActive()) {
+            return;
+        }
+        int32_t b = button.value_or(1);
+        Window::ScreenClick(x, y, b);
+    }
+
+
     DString Graphics::Title() {
         return DString(GraphicsContext::Instance().GetTitle());
     }

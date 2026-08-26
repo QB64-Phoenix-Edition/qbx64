@@ -293,6 +293,8 @@ namespace QBC {
             Add(Keyword::K__MIN, BuiltinId::Min, BuiltinType::Double());
             Add(Keyword::K__SCREENSHOW, BuiltinId::ScreenShow, nullptr);
             Add(Keyword::K__SCREENHIDE, BuiltinId::ScreenHide, nullptr);
+            Add(Keyword::K__SCREENICON, BuiltinId::ScreenIcon, nullptr);
+            Add(Keyword::K__SCREENCLICK, BuiltinId::ScreenClick, nullptr);
             Add(Keyword::K__MOUSEHIDE, BuiltinId::MouseHide, nullptr);
             Add(Keyword::K__MOUSESHOW, BuiltinId::MouseShow, nullptr);
             Add(Keyword::K__MOUSEMOVE, BuiltinId::MouseMove, nullptr);
@@ -581,6 +583,7 @@ namespace QBC {
                 BuiltinId::PutImage,       BuiltinId::Screen,
                 BuiltinId::SaveImage,
                 BuiltinId::ScreenHide,     BuiltinId::ScreenShow,
+                BuiltinId::ScreenIcon,     BuiltinId::ScreenClick,
                 BuiltinId::Shell,          BuiltinId::Source,
                 BuiltinId::Title,
             });
@@ -876,6 +879,7 @@ namespace QBC {
             SetArgRange(BuiltinId::Rnd, 0, 1);
             SetArgRange(BuiltinId::ScreenExists, 0, 0);
             SetArgRange(BuiltinId::ScreenIcon, 0, 0);
+            SetArgRange(BuiltinId::ScreenClick, 2, 3);
             SetArgRange(BuiltinId::ScreenX, 0, 0);
             SetArgRange(BuiltinId::ScreenY, 0, 0);
             SetArgRange(BuiltinId::DesktopWidth, 0, 0);

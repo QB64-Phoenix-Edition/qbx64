@@ -86,7 +86,7 @@ ifeq ($(OS_NAME),Linux)
 endif
 
 RTL_TARGET := lib/libqbx64.a
-RTL_SRCS := $(shell find lib/src -name '*.cpp')
+RTL_SRCS := $(wildcard lib/src/*.cpp lib/src/*/*.cpp lib/src/*/*/*.cpp)
 ifeq ($(OS_NAME),Darwin)
     RTL_SRCS += lib/src/qbx_clipboard_image_osx.mm
     RTL_SRCS += lib/src/gui/qbx_gui_mac.mm

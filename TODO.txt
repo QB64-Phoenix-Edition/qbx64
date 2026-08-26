@@ -9,16 +9,10 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 
 
 
-* [[_SCREENCLICK]] (statement) {{Text|simulates clicking on a point on the desktop screen with the left mouse button.}}
-* [[_SCREENEXISTS]] (function) {{Text|returns a -1 value once a screen has been created.}}
-* [[_SCREENHIDE]] (statement) {{Text|hides the program window from view.}}
-* [[_SCREENICON (function)]] {{Text|returns -1 or 0 to indicate if the window has been minimized to an icon on the taskbar.}}
-* [[_SCREENICON]] (statement) {{Text|minimizes the program window to an icon on the taskbar.}}
 * [[_SCREENIMAGE]] (function) {{Text|creates an image of the current desktop and returns an image handle.}}
 * [[_SCREENMOVE]] (statement) {{Text|positions program window on the desktop using designated coordinates or the _MIDDLE option.}}
 * [[_SCREENMOVE|_MIDDLE]] (_SCREENMOVE parameter) {{Text|centers the program window on the desktop in any screen resolution.}}
 * [[_SCREENPRINT]] (statement) {{Text|simulates typing text into a Windows program using the keyboard.}}
-* [[_SCREENSHOW]] (statement) {{Text|displays the program window after it has been hidden by [[_SCREENHIDE]].}}
 * [[_SCREENX]] (function) {{Text|returns the program window's upper left corner horizontal position on the desktop.}}
 * [[_SCREENY]] (function) {{Text|returns the program window's upper left corner vertical position on the desktop.}}
 * [[_SEC]] (function) {{Text|the mathematical function secant defined by 1/COS.}}
