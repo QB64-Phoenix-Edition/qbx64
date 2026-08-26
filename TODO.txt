@@ -9,10 +9,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 
 
 
-* [[_SCREENIMAGE]] (function) {{Text|creates an image of the current desktop and returns an image handle.}}
-* [[_SCREENMOVE]] (statement) {{Text|positions program window on the desktop using designated coordinates or the _MIDDLE option.}}
-* [[_SCREENMOVE|_MIDDLE]] (_SCREENMOVE parameter) {{Text|centers the program window on the desktop in any screen resolution.}}
-* [[_SCREENPRINT]] (statement) {{Text|simulates typing text into a Windows program using the keyboard.}}
 * [[_SEC]] (function) {{Text|the mathematical function secant defined by 1/COS.}}
 * [[_SECH]] (function) {{Text|Returns the hyperbolic secant.}}
 * [[_SETALPHA]] (statement) {{Text|sets the alpha channel transparency level of some or all of the pixels of an image.}}

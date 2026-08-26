@@ -829,7 +829,7 @@ namespace QBX {
 
         void ScreenClick(int x, int y, int button) {
             SetCursorPos(x, y);
-            INPUT input = {0};
+            INPUT input = {};
             input.type = INPUT_MOUSE;
             if (button == 1) {
                 input.mi.dwFlags = MOUSEEVENTF_LEFTDOWN;
@@ -849,19 +849,246 @@ namespace QBX {
             }
         }
 
+        void ScreenMove(int x, int y) {
+            State &s = S();
+            if (s.hwnd == nullptr)
+                return;
+            SetWindowPos(s.hwnd, nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+        }
+
+        void ScreenMoveMiddle() {
+            State &s = S();
+            if (s.hwnd == nullptr)
+                return;
+            RECT rect;
+            if (GetWindowRect(s.hwnd, &rect)) {
+                int w = rect.right - rect.left;
+                int h = rect.bottom - rect.top;
+
+                HMONITOR hMonitor = MonitorFromWindow(s.hwnd, MONITOR_DEFAULTTOPRIMARY);
+                MONITORINFO mi;
+                mi.cbSize = sizeof(mi);
+                if (GetMonitorInfoA(hMonitor, &mi)) {
+                    int monW = mi.rcMonitor.right - mi.rcMonitor.left;
+                    int monH = mi.rcMonitor.bottom - mi.rcMonitor.top;
+                    int x = mi.rcMonitor.left + (monW - w) / 2;
+                    int y = mi.rcMonitor.top + (monH - h) / 2;
+                    SetWindowPos(s.hwnd, nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+                } else {
+                    int x = (GetSystemMetrics(SM_CXSCREEN) - w) / 2;
+                    int y = (GetSystemMetrics(SM_CYSCREEN) - h) / 2;
+                    SetWindowPos(s.hwnd, nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+                }
+            }
+        }
+
+        void ScreenPrint(const QBX::DString &text) {
+            INPUT input;
+            size_t i = 0;
+            while (i < text.Length()) {
+                uint8_t c = text.Data()[i];
+                if (c == 9) {
+                    ZeroMemory(&input, sizeof(INPUT));
+                    input.ki.wVk = VK_TAB;
+                    input.type = INPUT_KEYBOARD;
+                    SendInput(1, &input, sizeof(INPUT));
+                    input.ki.dwFlags = KEYEVENTF_KEYUP;
+                    SendInput(1, &input, sizeof(INPUT));
+                    i++;
+                    continue;
+                }
+                if (c == 8) {
+                    ZeroMemory(&input, sizeof(INPUT));
+                    input.ki.wVk = VK_BACK;
+                    input.type = INPUT_KEYBOARD;
+                    SendInput(1, &input, sizeof(INPUT));
+                    input.ki.dwFlags = KEYEVENTF_KEYUP;
+                    SendInput(1, &input, sizeof(INPUT));
+                    i++;
+                    continue;
+                }
+                if (c == 13) {
+                    ZeroMemory(&input, sizeof(INPUT));
+                    input.ki.wVk = VK_RETURN;
+                    input.type = INPUT_KEYBOARD;
+                    SendInput(1, &input, sizeof(INPUT));
+                    input.ki.dwFlags = KEYEVENTF_KEYUP;
+                    SendInput(1, &input, sizeof(INPUT));
+                    i++;
+                    continue;
+                }
+
+                if ((c >= 1) && (c <= 26)) {
+                    ZeroMemory(&input, sizeof(INPUT));
+                    input.type = INPUT_KEYBOARD;
+                    input.ki.wVk = VK_CONTROL;
+                    SendInput(1, &input, sizeof(INPUT));
+                    ZeroMemory(&input, sizeof(INPUT));
+                    input.ki.wVk = VkKeyScanA(64 + c) & 255;
+                    input.type = INPUT_KEYBOARD;
+                    SendInput(1, &input, sizeof(INPUT));
+                    input.ki.dwFlags = KEYEVENTF_KEYUP;
+                    SendInput(1, &input, sizeof(INPUT));
+                    ZeroMemory(&input, sizeof(INPUT));
+                    input.type = INPUT_KEYBOARD;
+                    input.ki.wVk = VK_CONTROL;
+                    input.ki.dwFlags = KEYEVENTF_KEYUP;
+                    SendInput(1, &input, sizeof(INPUT));
+                    i++;
+                    continue;
+                }
+
+                if (c == 0) {
+                    if (i == text.Length() - 1) {
+                        i++;
+                        continue;
+                    }
+                    i++;
+                    c = text.Data()[i];
+                    if (c == 15) { // SHIFT+TAB
+                        ZeroMemory(&input, sizeof(INPUT));
+                        input.type = INPUT_KEYBOARD;
+                        input.ki.wVk = VK_SHIFT;
+                        SendInput(1, &input, sizeof(INPUT));
+                        ZeroMemory(&input, sizeof(INPUT));
+                        input.ki.wVk = VK_TAB;
+                        input.type = INPUT_KEYBOARD;
+                        SendInput(1, &input, sizeof(INPUT));
+                        input.ki.dwFlags = KEYEVENTF_KEYUP;
+                        SendInput(1, &input, sizeof(INPUT));
+                        ZeroMemory(&input, sizeof(INPUT));
+                        input.type = INPUT_KEYBOARD;
+                        input.ki.wVk = VK_SHIFT;
+                        input.ki.dwFlags = KEYEVENTF_KEYUP;
+                        SendInput(1, &input, sizeof(INPUT));
+                    } else if (c == 75) {
+                        ZeroMemory(&input, sizeof(INPUT));
+                        input.ki.wVk = VK_LEFT;
+                        input.type = INPUT_KEYBOARD;
+                        SendInput(1, &input, sizeof(INPUT));
+                        input.ki.dwFlags = KEYEVENTF_KEYUP;
+                        SendInput(1, &input, sizeof(INPUT));
+                    } else if (c == 77) {
+                        ZeroMemory(&input, sizeof(INPUT));
+                        input.ki.wVk = VK_RIGHT;
+                        input.type = INPUT_KEYBOARD;
+                        SendInput(1, &input, sizeof(INPUT));
+                        input.ki.dwFlags = KEYEVENTF_KEYUP;
+                        SendInput(1, &input, sizeof(INPUT));
+                    } else if (c == 72) {
+                        ZeroMemory(&input, sizeof(INPUT));
+                        input.ki.wVk = VK_UP;
+                        input.type = INPUT_KEYBOARD;
+                        SendInput(1, &input, sizeof(INPUT));
+                        input.ki.dwFlags = KEYEVENTF_KEYUP;
+                        SendInput(1, &input, sizeof(INPUT));
+                    } else if (c == 80) {
+                        ZeroMemory(&input, sizeof(INPUT));
+                        input.ki.wVk = VK_DOWN;
+                        input.type = INPUT_KEYBOARD;
+                        SendInput(1, &input, sizeof(INPUT));
+                        input.ki.dwFlags = KEYEVENTF_KEYUP;
+                        SendInput(1, &input, sizeof(INPUT));
+                    } else if (c == 82) {
+                        ZeroMemory(&input, sizeof(INPUT));
+                        input.ki.wVk = VK_INSERT;
+                        input.type = INPUT_KEYBOARD;
+                        SendInput(1, &input, sizeof(INPUT));
+                        input.ki.dwFlags = KEYEVENTF_KEYUP;
+                        SendInput(1, &input, sizeof(INPUT));
+                    } else if (c == 71) {
+                        ZeroMemory(&input, sizeof(INPUT));
+                        input.ki.wVk = VK_HOME;
+                        input.type = INPUT_KEYBOARD;
+                        SendInput(1, &input, sizeof(INPUT));
+                        input.ki.dwFlags = KEYEVENTF_KEYUP;
+                        SendInput(1, &input, sizeof(INPUT));
+                    } else if (c == 83) {
+                        ZeroMemory(&input, sizeof(INPUT));
+                        input.ki.wVk = VK_DELETE;
+                        input.type = INPUT_KEYBOARD;
+                        SendInput(1, &input, sizeof(INPUT));
+                        input.ki.dwFlags = KEYEVENTF_KEYUP;
+                        SendInput(1, &input, sizeof(INPUT));
+                    } else if (c == 79) {
+                        ZeroMemory(&input, sizeof(INPUT));
+                        input.ki.wVk = VK_END;
+                        input.type = INPUT_KEYBOARD;
+                        SendInput(1, &input, sizeof(INPUT));
+                        input.ki.dwFlags = KEYEVENTF_KEYUP;
+                        SendInput(1, &input, sizeof(INPUT));
+                    } else if (c == 81) {
+                        ZeroMemory(&input, sizeof(INPUT));
+                        input.ki.wVk = VK_NEXT;
+                        input.type = INPUT_KEYBOARD;
+                        SendInput(1, &input, sizeof(INPUT));
+                        input.ki.dwFlags = KEYEVENTF_KEYUP;
+                        SendInput(1, &input, sizeof(INPUT));
+                    } else if (c == 73) {
+                        ZeroMemory(&input, sizeof(INPUT));
+                        input.ki.wVk = VK_PRIOR;
+                        input.type = INPUT_KEYBOARD;
+                        SendInput(1, &input, sizeof(INPUT));
+                        input.ki.dwFlags = KEYEVENTF_KEYUP;
+                        SendInput(1, &input, sizeof(INPUT));
+                    }
+                    i++;
+                    continue;
+                }
+
+                if ((c > 126) || (c < 32)) {
+                    i++;
+                    continue;
+                }
+
+                SHORT x = VkKeyScanA((char)c);
+                int vk = x & 255;
+                int s = (x >> 8) & 255;
+
+                if (s & 1) {
+                    ZeroMemory(&input, sizeof(INPUT));
+                    input.type = INPUT_KEYBOARD;
+                    input.ki.wVk = VK_SHIFT;
+                    SendInput(1, &input, sizeof(INPUT));
+                }
+
+                ZeroMemory(&input, sizeof(INPUT));
+                input.type = INPUT_KEYBOARD;
+                input.ki.wVk = vk;
+                SendInput(1, &input, sizeof(INPUT));
+
+                ZeroMemory(&input, sizeof(INPUT));
+                input.type = INPUT_KEYBOARD;
+                input.ki.wVk = vk;
+                input.ki.dwFlags = KEYEVENTF_KEYUP;
+                SendInput(1, &input, sizeof(INPUT));
+
+                if (s & 1) {
+                    ZeroMemory(&input, sizeof(INPUT));
+                    input.type = INPUT_KEYBOARD;
+                    input.ki.wVk = VK_SHIFT;
+                    input.ki.dwFlags = KEYEVENTF_KEYUP;
+                    SendInput(1, &input, sizeof(INPUT));
+                }
+
+                i++;
+            }
+        }
+
         Image ScreenImage(int x, int y, int width, int height) {
             if (width <= 0 || height <= 0) {
                 return Image{};
             }
             HDC hScreenDC = GetDC(nullptr);
-            if (!hScreenDC) return Image{};
+            if (!hScreenDC)
+                return Image{};
             HDC hMemoryDC = CreateCompatibleDC(hScreenDC);
             if (!hMemoryDC) {
                 ReleaseDC(nullptr, hScreenDC);
                 return Image{};
             }
 
-            BITMAPINFO bmi = {0};
+            BITMAPINFO bmi = {};
             bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
             bmi.bmiHeader.biWidth = width;
             bmi.bmiHeader.biHeight = -height; // Top-down
@@ -869,7 +1096,7 @@ namespace QBX {
             bmi.bmiHeader.biBitCount = 32;
             bmi.bmiHeader.biCompression = BI_RGB;
 
-            void* pixels = nullptr;
+            void *pixels = nullptr;
             HBITMAP hBitmap = CreateDIBSection(hScreenDC, &bmi, DIB_RGB_COLORS, &pixels, nullptr, 0);
             if (!hBitmap) {
                 DeleteDC(hMemoryDC);
@@ -879,16 +1106,16 @@ namespace QBX {
 
             HGDIOBJ hOld = SelectObject(hMemoryDC, hBitmap);
             BitBlt(hMemoryDC, 0, 0, width, height, hScreenDC, x, y, SRCCOPY);
-            
+
             // Set alpha channel to 255 (opaque) since BitBlt might leave it 0
             // but for _SCREENIMAGE QB64PE ignores alpha, however we should set it just in case
             size_t numPixels = (size_t)width * height;
-            uint32_t* p32 = static_cast<uint32_t*>(pixels);
+            uint32_t *p32 = static_cast<uint32_t *>(pixels);
             for (size_t i = 0; i < numPixels; ++i) {
                 p32[i] |= 0xFF000000;
             }
 
-            void* buffer = std::malloc(numPixels * 4);
+            void *buffer = std::malloc(numPixels * 4);
             if (buffer) {
                 std::memcpy(buffer, pixels, numPixels * 4);
             }
@@ -898,8 +1125,9 @@ namespace QBX {
             DeleteDC(hMemoryDC);
             ReleaseDC(nullptr, hScreenDC);
 
-            if (!buffer) return Image{};
-            
+            if (!buffer)
+                return Image{};
+
             Image img{};
             img.data = buffer;
             img.width = width;

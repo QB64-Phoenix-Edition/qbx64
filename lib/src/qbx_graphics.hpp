@@ -24,7 +24,7 @@ namespace QBX {
         static int64_t CopyImage(int64_t sourceHandle, int32_t mode = 32);
         static void FreeImage(int64_t handle);
         static void PrintImage(int64_t handle = 0);
-        static void SaveImage(const DString& filename, int64_t imageHandle = -2147483648LL, const DString& requirements = DString());
+        static void SaveImage(const DString &filename, int64_t imageHandle = -2147483648LL, const DString &requirements = DString());
         static void Dest(int64_t handle);
         static void Source(int64_t handle);
         static int64_t GetDest();
@@ -106,7 +106,11 @@ namespace QBX {
         static QBBool ScreenIcon();
         static void MinimizeWindow();
         static void ScreenClick(int32_t x, int32_t y, std::optional<int32_t> button);
-        static int64_t ScreenImage(std::optional<int32_t> x1 = std::nullopt, std::optional<int32_t> y1 = std::nullopt, std::optional<int32_t> x2 = std::nullopt, std::optional<int32_t> y2 = std::nullopt);
+        static int64_t ScreenImage(std::optional<int32_t> x1 = std::nullopt, std::optional<int32_t> y1 = std::nullopt, std::optional<int32_t> x2 = std::nullopt,
+                                   std::optional<int32_t> y2 = std::nullopt);
+        static void ScreenMove(int32_t x, int32_t y);
+        static void ScreenMoveMiddle();
+        static void ScreenPrint(const DString &text);
         static DString Title();
         static void SetTitle(const DString &title);
         static void MouseHide();

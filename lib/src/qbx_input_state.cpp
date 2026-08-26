@@ -6,7 +6,9 @@
 #include "window/qbx_window.hpp"
 
 #ifdef _WIN32
+#    define Rectangle GdiRectangle
 #    include <windows.h>
+#    undef Rectangle
 #endif
 
 #include <algorithm>

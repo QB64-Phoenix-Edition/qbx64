@@ -65,6 +65,21 @@ void ProcessScrollWheel(NSEvent *event);
             (void)x; (void)y; (void)button;
         }
 
+        void ScreenMove(int x, int y) {
+            // Stub for macOS
+            (void)x;
+            (void)y;
+        }
+
+        void ScreenMoveMiddle() {
+            // Stub for macOS
+        }
+
+        void ScreenPrint(const QBX::DString &text) {
+            // Stub for macOS
+            (void)text;
+        }
+
         Image ScreenImage(int x, int y, int width, int height) {
             (void)x; (void)y; (void)width; (void)height;
             return Image{};
@@ -926,6 +941,21 @@ int GetGamepadButtonPressed() { return 0; }
         void ScreenClick(int x, int y, int button) {
             // Not implemented in this slice
             (void)x; (void)y; (void)button;
+        }
+
+        void ScreenMove(int x, int y) {
+            // Stub for macOS
+            (void)x;
+            (void)y;
+        }
+
+        void ScreenMoveMiddle() {
+            // Stub for macOS
+        }
+
+        void ScreenPrint(const QBX::DString &text) {
+            // Stub for macOS
+            (void)text;
         }
 
         Image ScreenImage(int x, int y, int width, int height) {

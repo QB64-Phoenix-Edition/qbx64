@@ -1292,3 +1292,4 @@ QBX64 uses semantic versioning. The compiler version lives in `src/compiler/vers
 
 - Implemented _SCREENCLICK, _SCREENEXISTS, _SCREENHIDE, and _SCREENICON (both statement and function) in the compiler and runtime. Removed them from TODO.txt.
 - Found that _SCREENX and _SCREENY were already implemented. Removed them from TODO.txt.
+- Implemented _SCREENPRINT statement (sends keyboard input events to focused window on Windows, stub on X11/macOS).

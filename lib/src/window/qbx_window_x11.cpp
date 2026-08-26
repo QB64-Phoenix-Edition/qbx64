@@ -681,11 +681,31 @@ namespace QBX {
 
         void ScreenClick(int x, int y, int button) {
             // Not implemented in this slice
-            (void)x; (void)y; (void)button;
+            (void)x;
+            (void)y;
+            (void)button;
+        }
+
+        void ScreenMove(int x, int y) {
+            // Stub for X11
+            (void)x;
+            (void)y;
+        }
+
+        void ScreenMoveMiddle() {
+            // Stub for X11
+        }
+
+        void ScreenPrint(const QBX::DString &text) {
+            // Stub for X11
+            (void)text;
         }
 
         Image ScreenImage(int x, int y, int width, int height) {
-            (void)x; (void)y; (void)width; (void)height;
+            (void)x;
+            (void)y;
+            (void)width;
+            (void)height;
             return Image{};
         }
 

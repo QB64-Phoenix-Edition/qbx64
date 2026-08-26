@@ -3615,6 +3615,20 @@ namespace QBC {
 
     inline void CodeGenerator::GenCallStmt(const CallStmt &call) {
         switch (call.builtinId) {
+        case BuiltinId::ScreenMove: {
+            if (call.args.size() == 1) {
+                EmitLine("QBX::Graphics::ScreenMoveMiddle();");
+            } else {
+                EmitLine("QBX::Graphics::ScreenMove(static_cast<int32_t>(" + GenExpr(*call.args[0]) + "), static_cast<int32_t>(" + GenExpr(*call.args[1]) +
+                         "));");
+            }
+            return;
+        }
+
+        case BuiltinId::ScreenPrint: {
+            EmitLine("QBX::Graphics::ScreenPrint(" + GenExpr(*call.args[0]) + ");");
+            return;
+        }
         case BuiltinId::AcceptFileDrop: {
             std::string enabled = "true";
             if (!call.args.empty() && call.args[0]) {
@@ -6902,9 +6916,12 @@ namespace QBC {
         if (call.builtinId == BuiltinId::ScreenImage) {
             std::string res = "QBX::Graphics::ScreenImage(";
             for (size_t i = 0; i < call.args.size(); i++) {
-                if (i > 0) res += ", ";
-                if (call.args[i]) res += GenExpr(*call.args[i]);
-                else res += "std::nullopt";
+                if (i > 0)
+                    res += ", ";
+                if (call.args[i])
+                    res += GenExpr(*call.args[i]);
+                else
+                    res += "std::nullopt";
             }
             res += ")";
             return res;

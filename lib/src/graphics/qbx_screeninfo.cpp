@@ -100,7 +100,6 @@ namespace QBX {
         Window::ScreenClick(x, y, b);
     }
 
-
     DString Graphics::Title() {
         return DString(GraphicsContext::Instance().GetTitle());
     }
@@ -137,12 +136,30 @@ namespace QBX {
         // Icon images are not supported in this slice; _SCREENICON remains 0.
     }
 
+    void Graphics::ScreenMove(int32_t x, int32_t y) {
+        EnsureInit();
+        if (!Graphics::IsActive())
+            Error::Raise(Error::Code::IllegalFunctionCall);
+        MainLoop::RunOnMainThread([&]() { Window::ScreenMove(x, y); });
+    }
+
+    void Graphics::ScreenMoveMiddle() {
+        EnsureInit();
+        if (!Graphics::IsActive())
+            Error::Raise(Error::Code::IllegalFunctionCall);
+        MainLoop::RunOnMainThread([&]() { Window::ScreenMoveMiddle(); });
+    }
+
+    void Graphics::ScreenPrint(const DString &text) {
+        MainLoop::RunOnMainThread([&]() { Window::ScreenPrint(text); });
+    }
+
     int64_t Graphics::ScreenImage(std::optional<int32_t> x1, std::optional<int32_t> y1, std::optional<int32_t> x2, std::optional<int32_t> y2) {
         int left = 0;
         int top = 0;
         int right = Graphics::DesktopWidth();
         int bottom = Graphics::DesktopHeight();
-        
+
         if (x1.has_value() && y1.has_value() && x2.has_value() && y2.has_value()) {
             left = std::min(x1.value(), x2.value());
             top = std::min(y1.value(), y2.value());
@@ -158,9 +175,7 @@ namespace QBX {
         }
 
         Image img{};
-        MainLoop::RunOnMainThread([&] {
-            img = Window::ScreenImage(left, top, width, height);
-        });
+        MainLoop::RunOnMainThread([&] { img = Window::ScreenImage(left, top, width, height); });
 
         if (!img.data) {
             return -1;

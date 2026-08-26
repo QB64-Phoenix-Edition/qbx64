@@ -1,8 +1,9 @@
+#include "../qbx_string.hpp"
 #pragma once
 
+#include "qbx_color.hpp"
 #include <cstdint>
 #include <string>
-#include "qbx_color.hpp"
 
 namespace QBX {
     namespace Window {
@@ -44,6 +45,9 @@ namespace QBX {
         bool IsFocused();
         bool IsMinimized();
         Image ScreenImage(int x, int y, int width, int height);
+        void ScreenMove(int x, int y);
+        void ScreenMoveMiddle();
+        void ScreenPrint(const QBX::DString &text);
         void SetFullscreen(int mode, int smooth);
         int GetFullscreen();
 

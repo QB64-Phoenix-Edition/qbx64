@@ -201,7 +201,7 @@ namespace QBC {
             Add(Keyword::K__COPYIMAGE, BuiltinId::CopyImage, BuiltinType::Long());
             Add(Keyword::K__DEST, BuiltinId::Dest, BuiltinType::Long());
             Add(Keyword::K__SOURCE, BuiltinId::Source, BuiltinType::Long());
-            
+
             Add(Keyword::K__SAVEIMAGE, BuiltinId::SaveImage, nullptr);
             Add(Keyword::K__FREETIMER, BuiltinId::FreeTimer, BuiltinType::Long());
             Add(Keyword::K__FREEFONT, BuiltinId::FreeFont, nullptr);
@@ -426,6 +426,9 @@ namespace QBC {
             AddLong(Keyword::K__SCREENX, BuiltinId::ScreenX);
             AddLong(Keyword::K__SCREENY, BuiltinId::ScreenY);
             AddLong(Keyword::K__SCREENIMAGE, BuiltinId::ScreenImage);
+            Add(Keyword::K__SCREENMOVE, BuiltinId::ScreenMove, nullptr);
+            Add(Keyword::K__SCREENPRINT, BuiltinId::ScreenPrint, nullptr);
+            AddLong(Keyword::K__MIDDLE, BuiltinId::Middle);
             AddLong(Keyword::K__FONTWIDTH, BuiltinId::FontWidth);
             AddLong(Keyword::K__FONTHEIGHT, BuiltinId::FontHeight);
             AddLong(Keyword::K__UFONTHEIGHT, BuiltinId::UFontHeight);
@@ -542,51 +545,24 @@ namespace QBC {
         void RegisterStatementBuiltins() {
             // Graphics / window state builtins that are valid as statements.
             statementBuiltins_.insert({
-                BuiltinId::AcceptFileDrop, BuiltinId::AllowFullscreen,
-                BuiltinId::Fullscreen,     BuiltinId::AutoDisplay,
-                BuiltinId::Beep,           BuiltinId::Blend,
-                BuiltinId::Blink,          BuiltinId::Console,
-                BuiltinId::ConsoleCursor,  BuiltinId::ConsoleFont,
-                BuiltinId::ConsoleTitle,   BuiltinId::Continue,
-                BuiltinId::ControlChr,     BuiltinId::Delay,
-                BuiltinId::Sleep,          BuiltinId::DepthBuffer,
-                BuiltinId::DontBlend,      BuiltinId::Dest,
-                BuiltinId::Display,        BuiltinId::DisplayOrder,
-                BuiltinId::Font,           BuiltinId::FreeImage,
-                BuiltinId::FreeFont,       BuiltinId::FinishDrop,
-                BuiltinId::GlRender,       BuiltinId::Icon,
-                BuiltinId::KeyClear,       BuiltinId::LogError,
-                BuiltinId::LogInfo,        BuiltinId::LogMinLevel,
-                BuiltinId::LogTrace,       BuiltinId::LogWarn,
-                BuiltinId::Limit,          BuiltinId::MapTriangle,
-                BuiltinId::MapUnicode,     BuiltinId::Resize,
-                BuiltinId::MemCopy,        BuiltinId::MemFill,
-                BuiltinId::MemFree,        BuiltinId::MemGet,
-                BuiltinId::MemPut,         BuiltinId::MessageBox,
-                BuiltinId::MidiSoundBank,  BuiltinId::MouseHide,
-                BuiltinId::MouseShow,      BuiltinId::MouseMove,
-                BuiltinId::NotifyPopup,    BuiltinId::SndBal,
-                BuiltinId::SndClose,       BuiltinId::SndLimit,
-                BuiltinId::SndLoop,        BuiltinId::SndPause,
-                BuiltinId::SndPlay,        BuiltinId::SndPlayCopy,
-                BuiltinId::SndPlayFile,    BuiltinId::SndRaw,
-                BuiltinId::SndRawBatch,    BuiltinId::SndRawDone,
-                BuiltinId::SndSetPos,      BuiltinId::SndStop,
-                BuiltinId::SndVol,         BuiltinId::Sound,
-                BuiltinId::SoundWait,      BuiltinId::SoundResume,
-                BuiltinId::Play,           BuiltinId::Wave,
-                BuiltinId::Name,           BuiltinId::CapsLock,
-                BuiltinId::NumLock,        BuiltinId::ScrollLock,
-                BuiltinId::PaletteColor,   BuiltinId::ClearColor,
-                BuiltinId::CopyPalette,    BuiltinId::PrintImage,
-                BuiltinId::PrintMode,      BuiltinId::PrintString,
-                BuiltinId::UPrintString,   BuiltinId::Randomize,
-                BuiltinId::PutImage,       BuiltinId::Screen,
-                BuiltinId::SaveImage,
-                BuiltinId::ScreenHide,     BuiltinId::ScreenShow,
-                BuiltinId::ScreenIcon,     BuiltinId::ScreenClick,
-                BuiltinId::Shell,          BuiltinId::Source,
-                BuiltinId::Title,
+                BuiltinId::AcceptFileDrop, BuiltinId::AllowFullscreen, BuiltinId::Fullscreen,    BuiltinId::AutoDisplay,   BuiltinId::Beep,
+                BuiltinId::Blend,          BuiltinId::Blink,           BuiltinId::Console,       BuiltinId::ConsoleCursor, BuiltinId::ConsoleFont,
+                BuiltinId::ConsoleTitle,   BuiltinId::Continue,        BuiltinId::ControlChr,    BuiltinId::Delay,         BuiltinId::Sleep,
+                BuiltinId::DepthBuffer,    BuiltinId::DontBlend,       BuiltinId::Dest,          BuiltinId::Display,       BuiltinId::DisplayOrder,
+                BuiltinId::Font,           BuiltinId::FreeImage,       BuiltinId::FreeFont,      BuiltinId::FinishDrop,    BuiltinId::GlRender,
+                BuiltinId::Icon,           BuiltinId::KeyClear,        BuiltinId::LogError,      BuiltinId::LogInfo,       BuiltinId::LogMinLevel,
+                BuiltinId::LogTrace,       BuiltinId::LogWarn,         BuiltinId::Limit,         BuiltinId::MapTriangle,   BuiltinId::MapUnicode,
+                BuiltinId::Resize,         BuiltinId::MemCopy,         BuiltinId::MemFill,       BuiltinId::MemFree,       BuiltinId::MemGet,
+                BuiltinId::MemPut,         BuiltinId::MessageBox,      BuiltinId::MidiSoundBank, BuiltinId::MouseHide,     BuiltinId::MouseShow,
+                BuiltinId::MouseMove,      BuiltinId::NotifyPopup,     BuiltinId::SndBal,        BuiltinId::SndClose,      BuiltinId::SndLimit,
+                BuiltinId::SndLoop,        BuiltinId::SndPause,        BuiltinId::SndPlay,       BuiltinId::SndPlayCopy,   BuiltinId::SndPlayFile,
+                BuiltinId::SndRaw,         BuiltinId::SndRawBatch,     BuiltinId::SndRawDone,    BuiltinId::SndSetPos,     BuiltinId::SndStop,
+                BuiltinId::SndVol,         BuiltinId::Sound,           BuiltinId::SoundWait,     BuiltinId::SoundResume,   BuiltinId::Play,
+                BuiltinId::Wave,           BuiltinId::ScreenMove,      BuiltinId::ScreenPrint,   BuiltinId::Name,          BuiltinId::CapsLock,
+                BuiltinId::NumLock,        BuiltinId::ScrollLock,      BuiltinId::PaletteColor,  BuiltinId::ClearColor,    BuiltinId::CopyPalette,
+                BuiltinId::PrintImage,     BuiltinId::PrintMode,       BuiltinId::PrintString,   BuiltinId::UPrintString,  BuiltinId::Randomize,
+                BuiltinId::PutImage,       BuiltinId::Screen,          BuiltinId::SaveImage,     BuiltinId::ScreenHide,    BuiltinId::ScreenShow,
+                BuiltinId::ScreenIcon,     BuiltinId::ScreenClick,     BuiltinId::Shell,         BuiltinId::Source,        BuiltinId::Title,
             });
 
             // OpenGL immediate-mode commands are statements.
@@ -884,6 +860,9 @@ namespace QBC {
             SetArgRange(BuiltinId::ScreenX, 0, 0);
             SetArgRange(BuiltinId::ScreenY, 0, 0);
             SetArgRange(BuiltinId::ScreenImage, 0, 4);
+            SetArgRange(BuiltinId::ScreenMove, 1, 2);
+            SetArgRange(BuiltinId::ScreenPrint, 1, 1);
+            SetArgRange(BuiltinId::Middle, 0, 0);
             SetArgRange(BuiltinId::DesktopWidth, 0, 0);
             SetArgRange(BuiltinId::DesktopHeight, 0, 0);
             SetArgRange(BuiltinId::WindowHandle, 0, 0);
@@ -920,7 +899,7 @@ namespace QBC {
             SetArgRange(BuiltinId::DefaultColor, 0, 1);
             SetArgRange(BuiltinId::CopyPalette, 2, 2);
             SetArgRange(BuiltinId::NoneValue, 0, 0);
-            
+
             SetArgRange(BuiltinId::SaveImage, 1, 3);
             SetArgRange(BuiltinId::FreeTimer, 0, 0);
             SetArgRange(BuiltinId::FreeFont, 0, 1);
