@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <string>
+#include "qbx_color.hpp"
 
 namespace QBX {
     namespace Window {
@@ -42,6 +43,7 @@ namespace QBX {
         void SetResizable(bool resizable);
         bool IsFocused();
         bool IsMinimized();
+        Image ScreenImage(int x, int y, int width, int height);
         void SetFullscreen(int mode, int smooth);
         int GetFullscreen();
 

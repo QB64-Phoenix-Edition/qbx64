@@ -675,6 +675,20 @@ namespace QBX {
             return S().minimized;
         }
 
+        void Minimize() {
+            // Not implemented in this slice
+        }
+
+        void ScreenClick(int x, int y, int button) {
+            // Not implemented in this slice
+            (void)x; (void)y; (void)button;
+        }
+
+        Image ScreenImage(int x, int y, int width, int height) {
+            (void)x; (void)y; (void)width; (void)height;
+            return Image{};
+        }
+
         static int g_fullscreenMode = 0;
 
         void SetFullscreen(int mode, int smooth) {

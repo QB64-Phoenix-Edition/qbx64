@@ -12,7 +12,9 @@
 #        define WIN32_LEAN_AND_MEAN
 #    endif
 
+#    define Rectangle GdiRectangle
 #    include <windows.h>
+#    undef Rectangle
 #    include <windowsx.h>
 #    undef IsMinimized
 #    undef IsMaximized
@@ -845,6 +847,67 @@ namespace QBX {
                 input.mi.dwFlags = MOUSEEVENTF_MIDDLEUP;
                 SendInput(1, &input, sizeof(INPUT));
             }
+        }
+
+        Image ScreenImage(int x, int y, int width, int height) {
+            if (width <= 0 || height <= 0) {
+                return Image{};
+            }
+            HDC hScreenDC = GetDC(nullptr);
+            if (!hScreenDC) return Image{};
+            HDC hMemoryDC = CreateCompatibleDC(hScreenDC);
+            if (!hMemoryDC) {
+                ReleaseDC(nullptr, hScreenDC);
+                return Image{};
+            }
+
+            BITMAPINFO bmi = {0};
+            bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+            bmi.bmiHeader.biWidth = width;
+            bmi.bmiHeader.biHeight = -height; // Top-down
+            bmi.bmiHeader.biPlanes = 1;
+            bmi.bmiHeader.biBitCount = 32;
+            bmi.bmiHeader.biCompression = BI_RGB;
+
+            void* pixels = nullptr;
+            HBITMAP hBitmap = CreateDIBSection(hScreenDC, &bmi, DIB_RGB_COLORS, &pixels, nullptr, 0);
+            if (!hBitmap) {
+                DeleteDC(hMemoryDC);
+                ReleaseDC(nullptr, hScreenDC);
+                return Image{};
+            }
+
+            HGDIOBJ hOld = SelectObject(hMemoryDC, hBitmap);
+            BitBlt(hMemoryDC, 0, 0, width, height, hScreenDC, x, y, SRCCOPY);
+            
+            // Set alpha channel to 255 (opaque) since BitBlt might leave it 0
+            // but for _SCREENIMAGE QB64PE ignores alpha, however we should set it just in case
+            size_t numPixels = (size_t)width * height;
+            uint32_t* p32 = static_cast<uint32_t*>(pixels);
+            for (size_t i = 0; i < numPixels; ++i) {
+                p32[i] |= 0xFF000000;
+            }
+
+            void* buffer = std::malloc(numPixels * 4);
+            if (buffer) {
+                std::memcpy(buffer, pixels, numPixels * 4);
+            }
+
+            SelectObject(hMemoryDC, hOld);
+            DeleteObject(hBitmap);
+            DeleteDC(hMemoryDC);
+            ReleaseDC(nullptr, hScreenDC);
+
+            if (!buffer) return Image{};
+            
+            Image img{};
+            img.data = buffer;
+            img.width = width;
+            img.height = height;
+            img.mipmaps = 1;
+            img.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+            img.owner = std::shared_ptr<void>(buffer, std::free);
+            return img;
         }
 
         static int g_fullscreenMode = 0;

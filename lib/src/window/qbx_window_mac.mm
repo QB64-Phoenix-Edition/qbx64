@@ -56,6 +56,19 @@ void ProcessMouseButton(int button, bool down, NSEvent *event);
 void ProcessMouseMove(NSEvent *event);
 void ProcessScrollWheel(NSEvent *event);
 
+        void Minimize() {
+            // Not implemented in this slice
+        }
+
+        void ScreenClick(int x, int y, int button) {
+            // Not implemented in this slice
+            (void)x; (void)y; (void)button;
+        }
+
+        Image ScreenImage(int x, int y, int width, int height) {
+            (void)x; (void)y; (void)width; (void)height;
+            return Image{};
+        }
 } // namespace Window
 } // namespace QBX
 
@@ -906,6 +919,19 @@ float GetGamepadAxisMovement(int /*gamepad*/, int /*axis*/) { return 0.0f; }
 
 int GetGamepadButtonPressed() { return 0; }
 
+        void Minimize() {
+            // Not implemented in this slice
+        }
+
+        void ScreenClick(int x, int y, int button) {
+            // Not implemented in this slice
+            (void)x; (void)y; (void)button;
+        }
+
+        Image ScreenImage(int x, int y, int width, int height) {
+            (void)x; (void)y; (void)width; (void)height;
+            return Image{};
+        }
 } // namespace Window
 } // namespace QBX
 

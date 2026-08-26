@@ -137,4 +137,36 @@ namespace QBX {
         // Icon images are not supported in this slice; _SCREENICON remains 0.
     }
 
+    int64_t Graphics::ScreenImage(std::optional<int32_t> x1, std::optional<int32_t> y1, std::optional<int32_t> x2, std::optional<int32_t> y2) {
+        int left = 0;
+        int top = 0;
+        int right = Graphics::DesktopWidth();
+        int bottom = Graphics::DesktopHeight();
+        
+        if (x1.has_value() && y1.has_value() && x2.has_value() && y2.has_value()) {
+            left = std::min(x1.value(), x2.value());
+            top = std::min(y1.value(), y2.value());
+            right = std::max(x1.value(), x2.value()) + 1;
+            bottom = std::max(y1.value(), y2.value()) + 1;
+        }
+
+        int width = right - left;
+        int height = bottom - top;
+
+        if (width <= 0 || height <= 0) {
+            return -1; // invalid image handle
+        }
+
+        Image img{};
+        MainLoop::RunOnMainThread([&] {
+            img = Window::ScreenImage(left, top, width, height);
+        });
+
+        if (!img.data) {
+            return -1;
+        }
+
+        int64_t handle = GraphicsContext::Instance().NewImageFromRaylib(img, 32);
+        return handle;
+    }
 } // namespace QBX

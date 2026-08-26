@@ -425,6 +425,7 @@ namespace QBC {
             AddLong(Keyword::K__ENVIRONCOUNT, BuiltinId::EnvironCount);
             AddLong(Keyword::K__SCREENX, BuiltinId::ScreenX);
             AddLong(Keyword::K__SCREENY, BuiltinId::ScreenY);
+            AddLong(Keyword::K__SCREENIMAGE, BuiltinId::ScreenImage);
             AddLong(Keyword::K__FONTWIDTH, BuiltinId::FontWidth);
             AddLong(Keyword::K__FONTHEIGHT, BuiltinId::FontHeight);
             AddLong(Keyword::K__UFONTHEIGHT, BuiltinId::UFontHeight);
@@ -882,6 +883,7 @@ namespace QBC {
             SetArgRange(BuiltinId::ScreenClick, 2, 3);
             SetArgRange(BuiltinId::ScreenX, 0, 0);
             SetArgRange(BuiltinId::ScreenY, 0, 0);
+            SetArgRange(BuiltinId::ScreenImage, 0, 4);
             SetArgRange(BuiltinId::DesktopWidth, 0, 0);
             SetArgRange(BuiltinId::DesktopHeight, 0, 0);
             SetArgRange(BuiltinId::WindowHandle, 0, 0);

@@ -1012,6 +1012,7 @@ namespace QBC {
         ScreenExists,
         ScreenHide,
         ScreenIcon,
+        ScreenImage,
         ScreenClick,
         ScreenShow,
         ScreenX,

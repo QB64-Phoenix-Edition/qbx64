@@ -106,6 +106,7 @@ namespace QBX {
         static QBBool ScreenIcon();
         static void MinimizeWindow();
         static void ScreenClick(int32_t x, int32_t y, std::optional<int32_t> button);
+        static int64_t ScreenImage(std::optional<int32_t> x1 = std::nullopt, std::optional<int32_t> y1 = std::nullopt, std::optional<int32_t> x2 = std::nullopt, std::optional<int32_t> y2 = std::nullopt);
         static DString Title();
         static void SetTitle(const DString &title);
         static void MouseHide();

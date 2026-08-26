@@ -5389,8 +5389,14 @@ namespace QBC {
         if (var.builtinId == BuiltinId::ScreenExists) {
             return "QBX::Graphics::ScreenExists()";
         }
+        if (var.builtinId == BuiltinId::ScreenImage) {
+            return "QBX::Graphics::ScreenImage()";
+        }
         if (var.builtinId == BuiltinId::ScreenIcon) {
             return "QBX::Graphics::ScreenIcon()";
+        }
+        if (var.builtinId == BuiltinId::ScreenImage) {
+            return "QBX::Graphics::ScreenImage()";
         }
         if (var.builtinId == BuiltinId::DesktopWidth) {
             return "QBX::Graphics::DesktopWidth()";
@@ -6892,6 +6898,16 @@ namespace QBC {
         }
         if (call.builtinId == BuiltinId::OpenClient && !call.args.empty()) {
             return "QBX::Network::OpenClient(static_cast<std::string_view>(" + GenExpr(*call.args[0]) + "))";
+        }
+        if (call.builtinId == BuiltinId::ScreenImage) {
+            std::string res = "QBX::Graphics::ScreenImage(";
+            for (size_t i = 0; i < call.args.size(); i++) {
+                if (i > 0) res += ", ";
+                if (call.args[i]) res += GenExpr(*call.args[i]);
+                else res += "std::nullopt";
+            }
+            res += ")";
+            return res;
         }
         if (call.builtinId == BuiltinId::OpenConnection && !call.args.empty()) {
             return "QBX::Network::OpenConnection(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "))";
