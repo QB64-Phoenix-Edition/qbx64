@@ -106,9 +106,7 @@ namespace QBX {
             return;
         }
 
-        const std::size_t offset =
-            static_cast<std::size_t>(y) * static_cast<std::size_t>(img.width) +
-            static_cast<std::size_t>(x);
+        const std::size_t offset = static_cast<std::size_t>(y) * static_cast<std::size_t>(img.width) + static_cast<std::size_t>(x);
 
         if (img.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE) {
             static_cast<uint8_t *>(img.data)[offset] = c.r;

@@ -22,11 +22,8 @@ namespace QBX {
 
             std::array<uint32_t, 4> words{};
             for (std::size_t i = 0; i < 4; ++i) {
-                words[i] =
-                    static_cast<uint32_t>(digest[i * 4]) |
-                    (static_cast<uint32_t>(digest[i * 4 + 1]) << 8) |
-                    (static_cast<uint32_t>(digest[i * 4 + 2]) << 16) |
-                    (static_cast<uint32_t>(digest[i * 4 + 3]) << 24);
+                words[i] = static_cast<uint32_t>(digest[i * 4]) | (static_cast<uint32_t>(digest[i * 4 + 1]) << 8) |
+                           (static_cast<uint32_t>(digest[i * 4 + 2]) << 16) | (static_cast<uint32_t>(digest[i * 4 + 3]) << 24);
             }
 
             return HashHex(words.data(), 4, true);

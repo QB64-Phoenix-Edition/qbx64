@@ -11,13 +11,13 @@
 #include <vector>
 
 #if defined(QBX_GUI_GTK3)
-#include <gtk/gtk.h>
+#    include <gtk/gtk.h>
 #elif defined(_WIN32)
-#include <windows.h>
-#include <commdlg.h>
-#include <shlobj.h>
-#include <mmsystem.h>
-#undef MessageBox
+#    include <commdlg.h>
+#    include <mmsystem.h>
+#    include <shlobj.h>
+#    include <windows.h>
+#    undef MessageBox
 #endif
 
 // macOS provides its own Objective-C++ implementation in lib/src/qbx_gui_mac.mm.
@@ -27,7 +27,7 @@ namespace QBX {
 
     namespace {
 
-#if defined(QBX_GUI_GTK3) || defined(_WIN32)
+#    if defined(QBX_GUI_GTK3) || defined(_WIN32)
         const char *StringOrEmpty(const DString &s) {
             return s.Length() > 0 ? s.Data() : "";
         }
@@ -37,9 +37,9 @@ namespace QBX {
             std::transform(out.begin(), out.end(), out.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
             return out;
         }
-#endif
+#    endif
 
-#if defined(QBX_GUI_GTK3) || defined(_WIN32)
+#    if defined(QBX_GUI_GTK3) || defined(_WIN32)
         std::vector<std::string> SplitPatterns(const DString &patterns) {
             std::vector<std::string> result;
             std::string_view sv = patterns;
@@ -55,9 +55,9 @@ namespace QBX {
             }
             return result;
         }
-#endif
+#    endif
 
-#if defined(QBX_GUI_GTK3)
+#    if defined(QBX_GUI_GTK3)
 
         void FlushGtkEvents() {
             while (gtk_events_pending()) {
@@ -76,15 +76,18 @@ namespace QBX {
         }
 
         GtkMessageType MapIconType(const std::string &icon) {
-            if (icon == "warning") return GTK_MESSAGE_WARNING;
-            if (icon == "error") return GTK_MESSAGE_ERROR;
-            if (icon == "question") return GTK_MESSAGE_QUESTION;
+            if (icon == "warning")
+                return GTK_MESSAGE_WARNING;
+            if (icon == "error")
+                return GTK_MESSAGE_ERROR;
+            if (icon == "question")
+                return GTK_MESSAGE_QUESTION;
             return GTK_MESSAGE_INFO;
         }
 
-#endif
+#    endif
 
-#if defined(_WIN32)
+#    if defined(_WIN32)
 
         std::wstring Utf8ToWide(const char *text) {
             if (!text || !text[0]) {
@@ -118,18 +121,13 @@ namespace QBX {
                 SetWindowLongPtrA(hWnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(state));
 
                 HINSTANCE hInst = cs->hInstance;
-                CreateWindowA("STATIC", state->message,
-                              WS_CHILD | WS_VISIBLE | SS_LEFT,
-                              10, 10, 280, 40, hWnd, nullptr, hInst, nullptr);
-                state->hEdit = CreateWindowA("EDIT", state->defaultText,
-                                             WS_CHILD | WS_VISIBLE | WS_BORDER | ES_AUTOHSCROLL | WS_TABSTOP,
-                                             10, 60, 280, 24, hWnd, reinterpret_cast<HMENU>(100), hInst, nullptr);
-                CreateWindowA("BUTTON", "OK",
-                              WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON | WS_TABSTOP,
-                              60, 100, 80, 26, hWnd, reinterpret_cast<HMENU>(IDOK), hInst, nullptr);
-                CreateWindowA("BUTTON", "Cancel",
-                              WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | WS_TABSTOP,
-                              160, 100, 80, 26, hWnd, reinterpret_cast<HMENU>(IDCANCEL), hInst, nullptr);
+                CreateWindowA("STATIC", state->message, WS_CHILD | WS_VISIBLE | SS_LEFT, 10, 10, 280, 40, hWnd, nullptr, hInst, nullptr);
+                state->hEdit = CreateWindowA("EDIT", state->defaultText, WS_CHILD | WS_VISIBLE | WS_BORDER | ES_AUTOHSCROLL | WS_TABSTOP, 10, 60, 280, 24, hWnd,
+                                             reinterpret_cast<HMENU>(100), hInst, nullptr);
+                CreateWindowA("BUTTON", "OK", WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON | WS_TABSTOP, 60, 100, 80, 26, hWnd, reinterpret_cast<HMENU>(IDOK),
+                              hInst, nullptr);
+                CreateWindowA("BUTTON", "Cancel", WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON | WS_TABSTOP, 160, 100, 80, 26, hWnd, reinterpret_cast<HMENU>(IDCANCEL),
+                              hInst, nullptr);
                 SetFocus(state->hEdit);
                 return 0;
             }
@@ -157,18 +155,18 @@ namespace QBX {
             }
         }
 
-#endif
+#    endif
 
     } // namespace
 
     namespace Gui {
 
         void Beep() {
-#if defined(_WIN32)
+#    if defined(_WIN32)
             MessageBeep(MB_OK);
-#else
+#    else
             std::printf("\a");
-#endif
+#    endif
         }
 
         void NotifyPopup(const DString &title, const DString &message, const DString &iconType) {
@@ -180,7 +178,7 @@ namespace QBX {
         }
 
         int32_t MessageBox(const DString &title, const DString &message, const DString &dialogType, const DString &iconType, int32_t defaultButton) {
-#if defined(QBX_GUI_GTK3)
+#    if defined(QBX_GUI_GTK3)
             if (!EnsureGtk()) {
                 return 0;
             }
@@ -208,13 +206,7 @@ namespace QBX {
                 buttons = GTK_BUTTONS_NONE;
             }
 
-            GtkWidget *dialog = gtk_message_dialog_new(
-                nullptr,
-                GTK_DIALOG_MODAL,
-                MapIconType(icon),
-                buttons,
-                "%s",
-                StringOrEmpty(message));
+            GtkWidget *dialog = gtk_message_dialog_new(nullptr, GTK_DIALOG_MODAL, MapIconType(icon), buttons, "%s", StringOrEmpty(message));
 
             gtk_window_set_title(GTK_WINDOW(dialog), StringOrEmpty(title));
 
@@ -267,7 +259,7 @@ namespace QBX {
                 return isYesNoCancel ? 2 : 0;
             }
             return 0;
-#elif defined(_WIN32)
+#    elif defined(_WIN32)
             std::string icon = ToLower(iconType);
             UINT uType = 0;
             if (icon == "warning")
@@ -292,41 +284,37 @@ namespace QBX {
                 uType |= MB_OK;
 
             int def = defaultButton;
-            if (def < 0 || def > 2) def = 1;
+            if (def < 0 || def > 2)
+                def = 1;
             if (def == 0)
                 uType |= MB_DEFBUTTON2;
             else if (def == 2)
                 uType |= MB_DEFBUTTON3;
 
             int ret = ::MessageBoxA(nullptr, StringOrEmpty(message), StringOrEmpty(title), uType);
-            if (ret == IDOK || ret == IDYES || ret == IDRETRY) return 1;
-            if (ret == IDNO) return 0;
+            if (ret == IDOK || ret == IDYES || ret == IDRETRY)
+                return 1;
+            if (ret == IDNO)
+                return 0;
             return 0;
-#else
+#    else
             (void)title;
             (void)message;
             (void)dialogType;
             (void)iconType;
             (void)defaultButton;
             return 0;
-#endif
+#    endif
         }
 
         DString InputBox(const DString &title, const DString &message, const DString &defaultInput, bool hasDefaultInput) {
-#if defined(QBX_GUI_GTK3)
+#    if defined(QBX_GUI_GTK3)
             if (!EnsureGtk()) {
                 return DString();
             }
 
-            GtkWidget *dialog = gtk_dialog_new_with_buttons(
-                StringOrEmpty(title),
-                nullptr,
-                GTK_DIALOG_MODAL,
-                "_Cancel",
-                GTK_RESPONSE_CANCEL,
-                "_OK",
-                GTK_RESPONSE_OK,
-                nullptr);
+            GtkWidget *dialog =
+                gtk_dialog_new_with_buttons(StringOrEmpty(title), nullptr, GTK_DIALOG_MODAL, "_Cancel", GTK_RESPONSE_CANCEL, "_OK", GTK_RESPONSE_OK, nullptr);
 
             GtkWidget *content = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
             GtkWidget *label = gtk_label_new(StringOrEmpty(message));
@@ -349,7 +337,7 @@ namespace QBX {
             gtk_widget_destroy(dialog);
             FlushGtkEvents();
             return result;
-#elif defined(_WIN32)
+#    elif defined(_WIN32)
             HINSTANCE hInst = GetModuleHandleA(nullptr);
             WNDCLASSEXA wc{};
             wc.cbSize = sizeof(wc);
@@ -367,13 +355,8 @@ namespace QBX {
             state.message = StringOrEmpty(message);
             state.defaultText = (hasDefaultInput ? StringOrEmpty(defaultInput) : "");
 
-            HWND hDlg = CreateWindowExA(
-                WS_EX_DLGMODALFRAME,
-                "QbxInputBox",
-                state.title,
-                WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_VISIBLE,
-                CW_USEDEFAULT, CW_USEDEFAULT, 320, 180,
-                nullptr, nullptr, hInst, &state);
+            HWND hDlg = CreateWindowExA(WS_EX_DLGMODALFRAME, "QbxInputBox", state.title, WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_VISIBLE, CW_USEDEFAULT,
+                                        CW_USEDEFAULT, 320, 180, nullptr, nullptr, hInst, &state);
 
             if (!hDlg) {
                 UnregisterClassA("QbxInputBox", hInst);
@@ -388,30 +371,23 @@ namespace QBX {
 
             UnregisterClassA("QbxInputBox", hInst);
             return DString(state.result);
-#else
+#    else
             (void)title;
             (void)message;
             (void)defaultInput;
             (void)hasDefaultInput;
             return DString();
-#endif
+#    endif
         }
 
         DString SelectFolderDialog(const DString &title, const DString &defaultPath) {
-#if defined(QBX_GUI_GTK3)
+#    if defined(QBX_GUI_GTK3)
             if (!EnsureGtk()) {
                 return DString();
             }
 
-            GtkWidget *dialog = gtk_file_chooser_dialog_new(
-                StringOrEmpty(title),
-                nullptr,
-                GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER,
-                "_Cancel",
-                GTK_RESPONSE_CANCEL,
-                "_Select",
-                GTK_RESPONSE_ACCEPT,
-                nullptr);
+            GtkWidget *dialog = gtk_file_chooser_dialog_new(StringOrEmpty(title), nullptr, GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER, "_Cancel",
+                                                            GTK_RESPONSE_CANCEL, "_Select", GTK_RESPONSE_ACCEPT, nullptr);
 
             if (defaultPath.Length() > 0) {
                 GFile *file = g_file_new_for_path(StringOrEmpty(defaultPath));
@@ -434,7 +410,7 @@ namespace QBX {
             gtk_widget_destroy(dialog);
             FlushGtkEvents();
             return result;
-#elif defined(_WIN32)
+#    elif defined(_WIN32)
             BROWSEINFOA bi{};
             char displayName[MAX_PATH] = {};
             bi.hwndOwner = nullptr;
@@ -463,15 +439,15 @@ namespace QBX {
                 CoTaskMemFree(pidlRoot);
             }
             return result;
-#else
+#    else
             (void)title;
             (void)defaultPath;
             return DString();
-#endif
+#    endif
         }
 
         uint32_t ColorChooserDialog(const DString &title, uint32_t defaultRGB) {
-#if defined(QBX_GUI_GTK3)
+#    if defined(QBX_GUI_GTK3)
             if (!EnsureGtk()) {
                 return 0;
             }
@@ -492,59 +468,45 @@ namespace QBX {
                 uint8_t r = static_cast<uint8_t>(rgba.red * 255.0 + 0.5);
                 uint8_t g = static_cast<uint8_t>(rgba.green * 255.0 + 0.5);
                 uint8_t b = static_cast<uint8_t>(rgba.blue * 255.0 + 0.5);
-                result = (0xFFu << 24) |
-                         (static_cast<uint32_t>(r) << 16) |
-                         (static_cast<uint32_t>(g) << 8) |
-                         static_cast<uint32_t>(b);
+                result = (0xFFu << 24) | (static_cast<uint32_t>(r) << 16) | (static_cast<uint32_t>(g) << 8) | static_cast<uint32_t>(b);
             }
 
             gtk_widget_destroy(dialog);
             FlushGtkEvents();
             return result;
-#elif defined(_WIN32)
+#    elif defined(_WIN32)
             static COLORREF customColors[16] = {};
             CHOOSECOLORA cc{};
             cc.lStructSize = sizeof(cc);
             cc.hwndOwner = nullptr;
             cc.lpCustColors = customColors;
-            cc.rgbResult = RGB(static_cast<uint8_t>((defaultRGB >> 16) & 0xFF),
-                               static_cast<uint8_t>((defaultRGB >> 8) & 0xFF),
-                               static_cast<uint8_t>(defaultRGB & 0xFF));
+            cc.rgbResult =
+                RGB(static_cast<uint8_t>((defaultRGB >> 16) & 0xFF), static_cast<uint8_t>((defaultRGB >> 8) & 0xFF), static_cast<uint8_t>(defaultRGB & 0xFF));
             cc.Flags = CC_RGBINIT | CC_FULLOPEN;
             if (ChooseColorA(&cc)) {
                 uint8_t r = GetRValue(cc.rgbResult);
                 uint8_t g = GetGValue(cc.rgbResult);
                 uint8_t b = GetBValue(cc.rgbResult);
-                return (0xFFu << 24) |
-                       (static_cast<uint32_t>(r) << 16) |
-                       (static_cast<uint32_t>(g) << 8) |
-                       static_cast<uint32_t>(b);
+                return (0xFFu << 24) | (static_cast<uint32_t>(r) << 16) | (static_cast<uint32_t>(g) << 8) | static_cast<uint32_t>(b);
             }
             (void)title;
             return 0;
-#else
+#    else
             (void)title;
             (void)defaultRGB;
             return 0;
-#endif
+#    endif
         }
 
         DString OpenFileDialog(const DString &title, const DString &defaultPathAndFile, const DString &filterPatterns, const DString &singleFilterDescription,
                                bool allowMultipleSelects) {
-#if defined(QBX_GUI_GTK3)
+#    if defined(QBX_GUI_GTK3)
             if (!EnsureGtk()) {
                 return DString();
             }
 
-            GtkWidget *dialog = gtk_file_chooser_dialog_new(
-                StringOrEmpty(title),
-                nullptr,
-                GTK_FILE_CHOOSER_ACTION_OPEN,
-                "_Cancel",
-                GTK_RESPONSE_CANCEL,
-                "_Open",
-                GTK_RESPONSE_ACCEPT,
-                nullptr);
+            GtkWidget *dialog = gtk_file_chooser_dialog_new(StringOrEmpty(title), nullptr, GTK_FILE_CHOOSER_ACTION_OPEN, "_Cancel", GTK_RESPONSE_CANCEL,
+                                                            "_Open", GTK_RESPONSE_ACCEPT, nullptr);
 
             gtk_file_chooser_set_select_multiple(GTK_FILE_CHOOSER(dialog), allowMultipleSelects ? TRUE : FALSE);
 
@@ -607,7 +569,7 @@ namespace QBX {
             gtk_widget_destroy(dialog);
             FlushGtkEvents();
             return result;
-#elif defined(_WIN32)
+#    elif defined(_WIN32)
             char buffer[4096] = {};
             OPENFILENAMEA ofn{};
             ofn.lStructSize = sizeof(ofn);
@@ -681,31 +643,24 @@ namespace QBX {
                 ptr += std::strlen(ptr) + 1;
             }
             return DString(joined);
-#else
+#    else
             (void)title;
             (void)defaultPathAndFile;
             (void)filterPatterns;
             (void)singleFilterDescription;
             (void)allowMultipleSelects;
             return DString();
-#endif
+#    endif
         }
 
         DString SaveFileDialog(const DString &title, const DString &defaultPathAndFile, const DString &filterPatterns, const DString &singleFilterDescription) {
-#if defined(QBX_GUI_GTK3)
+#    if defined(QBX_GUI_GTK3)
             if (!EnsureGtk()) {
                 return DString();
             }
 
-            GtkWidget *dialog = gtk_file_chooser_dialog_new(
-                StringOrEmpty(title),
-                nullptr,
-                GTK_FILE_CHOOSER_ACTION_SAVE,
-                "_Cancel",
-                GTK_RESPONSE_CANCEL,
-                "_Save",
-                GTK_RESPONSE_ACCEPT,
-                nullptr);
+            GtkWidget *dialog = gtk_file_chooser_dialog_new(StringOrEmpty(title), nullptr, GTK_FILE_CHOOSER_ACTION_SAVE, "_Cancel", GTK_RESPONSE_CANCEL,
+                                                            "_Save", GTK_RESPONSE_ACCEPT, nullptr);
 
             gtk_file_chooser_set_do_overwrite_confirmation(GTK_FILE_CHOOSER(dialog), TRUE);
 
@@ -753,7 +708,7 @@ namespace QBX {
             gtk_widget_destroy(dialog);
             FlushGtkEvents();
             return result;
-#elif defined(_WIN32)
+#    elif defined(_WIN32)
             char buffer[MAX_PATH] = {};
             OPENFILENAMEA ofn{};
             ofn.lStructSize = sizeof(ofn);
@@ -798,13 +753,13 @@ namespace QBX {
                 return DString();
             }
             return DString(buffer);
-#else
+#    else
             (void)title;
             (void)defaultPathAndFile;
             (void)filterPatterns;
             (void)singleFilterDescription;
             return DString();
-#endif
+#    endif
         }
 
     } // namespace Gui

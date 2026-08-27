@@ -16,9 +16,7 @@ namespace QBX {
             }
 
             constexpr uint32_t LoadBigEndian32(const uint8_t *data) {
-                return (static_cast<uint32_t>(data[0]) << 24) |
-                       (static_cast<uint32_t>(data[1]) << 16) |
-                       (static_cast<uint32_t>(data[2]) << 8) |
+                return (static_cast<uint32_t>(data[0]) << 24) | (static_cast<uint32_t>(data[1]) << 16) | (static_cast<uint32_t>(data[2]) << 8) |
                        static_cast<uint32_t>(data[3]);
             }
 

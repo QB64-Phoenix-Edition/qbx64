@@ -14,11 +14,7 @@ namespace QBX {
                 return 0;
             }
 
-            return static_cast<uint32_t>(
-                mz_crc32(
-                    MZ_CRC32_INIT,
-                    reinterpret_cast<const unsigned char *>(input.data()),
-                    input.size()));
+            return static_cast<uint32_t>(mz_crc32(MZ_CRC32_INIT, reinterpret_cast<const unsigned char *>(input.data()), input.size()));
         }
 
     } // namespace Codec

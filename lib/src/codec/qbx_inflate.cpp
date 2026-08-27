@@ -11,11 +11,7 @@ namespace QBX {
         namespace {
             DString TryDecompress(std::string_view input, int flags) {
                 std::size_t outputSize = 0;
-                void *output = tinfl_decompress_mem_to_heap(
-                    input.data(),
-                    input.size(),
-                    &outputSize,
-                    flags);
+                void *output = tinfl_decompress_mem_to_heap(input.data(), input.size(), &outputSize, flags);
 
                 if (!output || outputSize == 0) {
                     mz_free(output);

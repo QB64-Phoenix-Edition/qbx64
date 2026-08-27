@@ -38,8 +38,7 @@ namespace QBX {
         void RawBatch(const void *data, int32_t channels, int64_t handle, int64_t frames);
         void RawDone(int64_t handle);
 
-        void Sound(float frequency, float duration, float volume = -1.0f,
-                   float pan = std::numeric_limits<float>::quiet_NaN(), int32_t waveform = -1,
+        void Sound(float frequency, float duration, float volume = -1.0f, float pan = std::numeric_limits<float>::quiet_NaN(), int32_t waveform = -1,
                    float waveformParam = -1.0f, int32_t voice = -1);
         void SetSoundWait(bool wait);
 

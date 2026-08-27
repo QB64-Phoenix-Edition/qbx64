@@ -11,13 +11,10 @@ namespace QBX {
         // 'srcChannels' interleaved at 'srcRate'; the output is written to 'dst'
         // as 'dstChannels' interleaved at 'dstRate'. Channels above the input
         // count are zero-filled; mono input is duplicated to stereo.
-        inline void Resample(const std::vector<float> &src, std::vector<float> &dst,
-                             uint32_t srcChannels, uint32_t dstChannels,
-                             uint32_t srcRate, uint32_t dstRate) {
+        inline void Resample(const std::vector<float> &src, std::vector<float> &dst, uint32_t srcChannels, uint32_t dstChannels, uint32_t srcRate,
+                             uint32_t dstRate) {
             const uint32_t srcFrames = srcChannels > 0 ? static_cast<uint32_t>(src.size() / srcChannels) : 0;
-            const uint32_t dstFrames = srcRate == 0
-                                         ? 0
-                                         : static_cast<uint32_t>(static_cast<uint64_t>(srcFrames) * dstRate / srcRate);
+            const uint32_t dstFrames = srcRate == 0 ? 0 : static_cast<uint32_t>(static_cast<uint64_t>(srcFrames) * dstRate / srcRate);
 
             dst.resize(static_cast<std::size_t>(dstFrames) * dstChannels);
             if (dst.empty()) {

@@ -81,12 +81,12 @@ namespace QBC {
 
         // For Sub/Function
         std::vector<ParamSpec> params;
-        bool hasBody = false;    // true once the body is parsed
+        bool hasBody = false;     // true once the body is parsed
         bool isPrototype = false; // true for hoisted SUB/FUNCTION placeholders before analysis
-        bool isDefFn = false;    // true if this Function symbol came from a DEF FN definition
-        bool isExternal = false; // DECLARE LIBRARY
-        std::string libName;     // DECLARE LIBRARY "..."
-        std::string aliasName;   // DECLARE ... ALIAS "..."
+        bool isDefFn = false;     // true if this Function symbol came from a DEF FN definition
+        bool isExternal = false;  // DECLARE LIBRARY
+        std::string libName;      // DECLARE LIBRARY "..."
+        std::string aliasName;    // DECLARE ... ALIAS "..."
         bool isCdecl = false;
         bool isStaticLib = false;     // DECLARE STATIC LIBRARY
         bool isDynamicLib = false;    // DECLARE DYNAMIC LIBRARY

@@ -8,8 +8,7 @@ namespace QBX {
     [[noreturn]] void Error::AbortUnhandled() {
         const auto code = Error::GetCode();
         const auto message = Error::Message(code);
-        std::fprintf(stderr, "Runtime: unhandled BASIC error %d (%s)\n  file: %s\n  line: %d\n",
-                     static_cast<int32_t>(code), message.Data(),
+        std::fprintf(stderr, "Runtime: unhandled BASIC error %d (%s)\n  file: %s\n  line: %d\n", static_cast<int32_t>(code), message.Data(),
                      Error::GetErrorFile().Data(), Error::GetErrorLine());
         std::exit(99);
     }

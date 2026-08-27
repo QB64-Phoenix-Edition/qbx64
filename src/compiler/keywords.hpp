@@ -423,7 +423,7 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K__FULLSCREEN, "_FULLSCREEN")                                                                                                   \
     X(TokenKind::KwExtBuiltin, K__G2D, "_G2D")                                                                                                                 \
     X(TokenKind::KwExtBuiltin, K__G2R, "_G2R")                                                                                                                 \
-    X(TokenKind::KwExtBuiltin, K__GLRENDER, "_GLRENDER")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__GLRENDER, "_GLRENDER")                                                                                                       \
     X(TokenKind::KwExtBuiltin, K__GREEN, "_GREEN")                                                                                                             \
     X(TokenKind::KwExtBuiltin, K__GREEN32, "_GREEN32")                                                                                                         \
     X(TokenKind::KwExtBuiltin, K__HARDWARE, "_HARDWARE")                                                                                                       \
@@ -551,7 +551,7 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K__SHA1_DOLLAR, "_SHA1$")                                                                                                       \
     X(TokenKind::KwExtBuiltin, K__SHA256_DOLLAR, "_SHA256$")                                                                                                   \
     X(TokenKind::KwExtBuiltin, K__SHL, "_SHL")                                                                                                                 \
-    X(TokenKind::KwShow, K__SHOW, "_SHOW")                                                                                                               \
+    X(TokenKind::KwShow, K__SHOW, "_SHOW")                                                                                                                     \
     X(TokenKind::KwExtBuiltin, K__SHR, "_SHR")                                                                                                                 \
     X(TokenKind::KwExtBuiltin, K__SINH, "_SINH")                                                                                                               \
     X(TokenKind::KwExtBuiltin, K__SMOOTH, "_SMOOTH")                                                                                                           \

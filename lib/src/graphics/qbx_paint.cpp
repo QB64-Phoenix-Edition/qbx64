@@ -1,7 +1,6 @@
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_internal.hpp"
 
-
 #include <cstdint>
 #include <cstring>
 #include <queue>
@@ -111,7 +110,9 @@ namespace QBX {
         const uint32_t rawFill = fillColor.has_value() ? fillColor.value() : ForegroundColor();
         const uint32_t fill = isIndexed ? ResolveColorIndex(rawFill, palette) : BgraColorToValue(GetQbcColor(rawFill));
         const uint32_t target = PixelAt(img, ix, iy);
-        const uint32_t border = borderColor.has_value() ? (isIndexed ? ResolveColorIndex(borderColor.value(), palette) : BgraColorToValue(GetQbcColor(borderColor.value()))) : target;
+        const uint32_t border = borderColor.has_value()
+                                    ? (isIndexed ? ResolveColorIndex(borderColor.value(), palette) : BgraColorToValue(GetQbcColor(borderColor.value())))
+                                    : target;
 
         if (target == fill) {
             return;
@@ -179,7 +180,9 @@ namespace QBX {
         };
 
         const uint32_t start = PixelAt(img, ix, iy);
-        const uint32_t border = borderColor.has_value() ? (isIndexed ? ResolveColorIndex(borderColor.value(), palette) : BgraColorToValue(GetQbcColor(borderColor.value()))) : start;
+        const uint32_t border = borderColor.has_value()
+                                    ? (isIndexed ? ResolveColorIndex(borderColor.value(), palette) : BgraColorToValue(GetQbcColor(borderColor.value())))
+                                    : start;
 
         if (borderColor.has_value() && start == border) {
             return;

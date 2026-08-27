@@ -17,8 +17,8 @@
 
 #include "source_location.hpp"
 #include "token.hpp"
-#include <cstdint>
 #include <array>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -660,10 +660,10 @@ namespace QBC {
     struct ViewStmt final : Stmt {
         Coordinate start;
         Coordinate end;
-        bool screen = false;        // VIEW SCREEN
-        bool reset = false;         // VIEW with no arguments
-        ExprPtr fill;               // optional fill color
-        ExprPtr border;             // optional border color
+        bool screen = false; // VIEW SCREEN
+        bool reset = false;  // VIEW with no arguments
+        ExprPtr fill;        // optional fill color
+        ExprPtr border;      // optional border color
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "View";
@@ -684,12 +684,12 @@ namespace QBC {
     // ── PALETTE / PALETTE USING ────────────────────────────────────────────────────
 
     struct PaletteStmt final : Stmt {
-        ExprPtr attribute;     // PALETTE attribute, color
+        ExprPtr attribute; // PALETTE attribute, color
         ExprPtr color;
         bool isUsing = false;
-        ExprPtr usingArray;    // Array variable for PALETTE USING
-        ExprPtr usingStart;    // Optional array start index (default 0)
-        ExprPtr usingCount;    // Optional number of palette entries (default -1 = all)
+        ExprPtr usingArray; // Array variable for PALETTE USING
+        ExprPtr usingStart; // Optional array start index (default 0)
+        ExprPtr usingCount; // Optional number of palette entries (default -1 = all)
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "Palette";
@@ -714,7 +714,7 @@ namespace QBC {
     struct MapPoint {
         ExprPtr x;
         ExprPtr y;
-        ExprPtr z;      // Only used for 3D destination coordinates.
+        ExprPtr z; // Only used for 3D destination coordinates.
         bool hasZ = false;
         bool step = false; // STEP makes (x,y) relative to the graphics cursor.
     };
@@ -728,7 +728,7 @@ namespace QBC {
         std::array<MapPoint, 3> source;
         ExprPtr sourceImage;
         std::array<MapPoint, 3> dest;
-        ExprPtr destImage;          // nullptr means current _DEST / screen.
+        ExprPtr destImage; // nullptr means current _DEST / screen.
         Smooth smooth = Smooth::None;
 
         [[nodiscard]] std::string_view NodeKind() const override {
@@ -739,20 +739,20 @@ namespace QBC {
     // ── _PUTIMAGE ───────────────────────────────────────────────────────────────────
 
     struct PutImageStmt final : Stmt {
-        Coordinate destStart;       // (dx1, dy1) if destCoordGiven.
-        Coordinate destEnd;         // (dx2, dy2) if destRectGiven.
+        Coordinate destStart; // (dx1, dy1) if destCoordGiven.
+        Coordinate destEnd;   // (dx2, dy2) if destRectGiven.
         bool destCoordGiven = false;
         bool destRectGiven = false;
 
-        ExprPtr sourceHandle;       // nullptr means current _SOURCE.
-        ExprPtr destHandle;         // nullptr means current _DEST.
+        ExprPtr sourceHandle; // nullptr means current _SOURCE.
+        ExprPtr destHandle;   // nullptr means current _DEST.
 
-        Coordinate sourceStart;     // (sx1, sy1) if sourceCoordGiven.
-        Coordinate sourceEnd;       // (sx2, sy2) if sourceRectGiven.
+        Coordinate sourceStart; // (sx1, sy1) if sourceCoordGiven.
+        Coordinate sourceEnd;   // (sx2, sy2) if sourceRectGiven.
         bool sourceCoordGiven = false;
         bool sourceRectGiven = false;
 
-        bool smooth = false;        // _SMOOTH
+        bool smooth = false; // _SMOOTH
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "PutImage";

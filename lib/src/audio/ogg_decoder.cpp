@@ -12,10 +12,8 @@ extern "C" {
 namespace QBX {
     namespace Audio {
 
-        bool DecodeOgg(const char *filePath, const uint8_t *data, std::size_t size,
-                       uint32_t targetSampleRate, uint32_t targetChannels,
-                       std::vector<float> &outSamples,
-                       uint32_t &outSampleRate, uint32_t &outChannels) {
+        bool DecodeOgg(const char *filePath, const uint8_t *data, std::size_t size, uint32_t targetSampleRate, uint32_t targetChannels,
+                       std::vector<float> &outSamples, uint32_t &outSampleRate, uint32_t &outChannels) {
             outSampleRate = targetSampleRate;
             outChannels = targetChannels;
             outSamples.clear();
@@ -65,9 +63,7 @@ namespace QBX {
             if (totalFrames > 0) {
                 rawSamples.resize(static_cast<std::size_t>(totalFrames) * srcChannels);
                 const uint32_t framesRead = static_cast<uint32_t>(
-                    stb_vorbis_get_samples_float_interleaved(v, static_cast<int>(srcChannels),
-                                                              rawSamples.data(),
-                                                              static_cast<int>(rawSamples.size())));
+                    stb_vorbis_get_samples_float_interleaved(v, static_cast<int>(srcChannels), rawSamples.data(), static_cast<int>(rawSamples.size())));
                 rawSamples.resize(static_cast<std::size_t>(framesRead) * srcChannels);
             } else {
                 // No stream length available; decode in chunks.
@@ -75,9 +71,7 @@ namespace QBX {
                 std::vector<float> chunk(static_cast<std::size_t>(ChunkFrames) * srcChannels);
                 for (;;) {
                     const uint32_t read = static_cast<uint32_t>(
-                        stb_vorbis_get_samples_float_interleaved(v, static_cast<int>(srcChannels),
-                                                                  chunk.data(),
-                                                                  static_cast<int>(chunk.size())));
+                        stb_vorbis_get_samples_float_interleaved(v, static_cast<int>(srcChannels), chunk.data(), static_cast<int>(chunk.size())));
                     if (read == 0) {
                         break;
                     }

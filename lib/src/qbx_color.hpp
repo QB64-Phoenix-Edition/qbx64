@@ -48,10 +48,7 @@ namespace QBX {
     // Pack logical red/green/blue/alpha components into a QBX 32-bit color
     // value (0xAARRGGBB, i.e. little-endian BGRA bytes).
     inline constexpr uint32_t PackColor(uint8_t r, uint8_t g, uint8_t b, uint8_t a = 0xFFu) {
-        return (static_cast<uint32_t>(a) << 24) |
-               (static_cast<uint32_t>(r) << 16) |
-               (static_cast<uint32_t>(g) << 8) |
-               static_cast<uint32_t>(b);
+        return (static_cast<uint32_t>(a) << 24) | (static_cast<uint32_t>(r) << 16) | (static_cast<uint32_t>(g) << 8) | static_cast<uint32_t>(b);
     }
 
     // Extract individual channels from a QBX 32-bit color value.
@@ -164,18 +161,12 @@ namespace QBX {
         }
 
         return Color{
-            static_cast<uint8_t>((((static_cast<uint32_t>(src.r) * alpha * 256) +
-                                   (static_cast<uint32_t>(dst.r) * static_cast<uint32_t>(dst.a) * invAlpha)) /
-                                 resultA) >>
-                                8),
-            static_cast<uint8_t>((((static_cast<uint32_t>(src.g) * alpha * 256) +
-                                   (static_cast<uint32_t>(dst.g) * static_cast<uint32_t>(dst.a) * invAlpha)) /
-                                 resultA) >>
-                                8),
-            static_cast<uint8_t>((((static_cast<uint32_t>(src.b) * alpha * 256) +
-                                   (static_cast<uint32_t>(dst.b) * static_cast<uint32_t>(dst.a) * invAlpha)) /
-                                 resultA) >>
-                                8),
+            static_cast<uint8_t>(
+                (((static_cast<uint32_t>(src.r) * alpha * 256) + (static_cast<uint32_t>(dst.r) * static_cast<uint32_t>(dst.a) * invAlpha)) / resultA) >> 8),
+            static_cast<uint8_t>(
+                (((static_cast<uint32_t>(src.g) * alpha * 256) + (static_cast<uint32_t>(dst.g) * static_cast<uint32_t>(dst.a) * invAlpha)) / resultA) >> 8),
+            static_cast<uint8_t>(
+                (((static_cast<uint32_t>(src.b) * alpha * 256) + (static_cast<uint32_t>(dst.b) * static_cast<uint32_t>(dst.a) * invAlpha)) / resultA) >> 8),
             static_cast<uint8_t>(resultA),
         };
     }
@@ -203,8 +194,7 @@ namespace QBX {
             return;
         }
 
-        SwapRedBlue(static_cast<uint32_t *>(img.data),
-                    static_cast<std::size_t>(img.width) * static_cast<std::size_t>(img.height));
+        SwapRedBlue(static_cast<uint32_t *>(img.data), static_cast<std::size_t>(img.width) * static_cast<std::size_t>(img.height));
     }
 
     // Return the number of bytes per pixel for a Raylib-compatible pixel format.
@@ -296,23 +286,14 @@ namespace QBX {
     // not copied; the returned ::Image shares the same buffer.
     inline ::Image ToRaylibImage(const Image &img) {
         return ::Image{
-            img.data,
-            img.width,
-            img.height,
-            img.mipmaps,
-            img.format,
+            img.data, img.width, img.height, img.mipmaps, img.format,
         };
     }
 
     // Convert a Raylib Image to a QBX Image. The pixel data is not copied.
     inline Image FromRaylibImage(const ::Image &img) {
         return Image{
-            img.data,
-            img.width,
-            img.height,
-            img.mipmaps,
-            img.format,
-            nullptr,
+            img.data, img.width, img.height, img.mipmaps, img.format, nullptr,
         };
     }
 

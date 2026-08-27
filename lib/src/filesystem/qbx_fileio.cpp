@@ -129,7 +129,7 @@ namespace QBX {
                     stream->seekp(offset);
                 }
             }
-        }
+        } // namespace
 
         DString GetString(int64_t fileNum, int64_t record) {
             std::fstream *stream = FindStream(fileNum);

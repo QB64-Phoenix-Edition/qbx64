@@ -18,19 +18,19 @@
 #include <vector>
 
 #if defined(_WIN32)
-    #include <windows.h>
-    #include <winsock2.h>
-    #include <winhttp.h>
-    #include <ws2tcpip.h>
+#    include <windows.h>
+#    include <winhttp.h>
+#    include <winsock2.h>
+#    include <ws2tcpip.h>
 #else
-    #include <arpa/inet.h>
-    #include <curl/curl.h>
-    #include <fcntl.h>
-    #include <netdb.h>
-    #include <netinet/in.h>
-    #include <sys/socket.h>
-    #include <sys/types.h>
-    #include <unistd.h>
+#    include <arpa/inet.h>
+#    include <curl/curl.h>
+#    include <fcntl.h>
+#    include <netdb.h>
+#    include <netinet/in.h>
+#    include <sys/socket.h>
+#    include <sys/types.h>
+#    include <unistd.h>
 #endif
 
 namespace QBX {
@@ -55,6 +55,7 @@ namespace QBX {
                 int32_t statusCode = -1;
 
                 explicit Connection(Type t) : type(t) {}
+
                 virtual ~Connection() = default;
             };
 
@@ -65,6 +66,7 @@ namespace QBX {
                 std::vector<uint8_t> recvBuffer;
 
                 TcpConnection() : Connection(Connection::Type::TcpClient) {}
+
                 ~TcpConnection() override;
 
                 void UpdateBuffer();
@@ -75,6 +77,7 @@ namespace QBX {
                 uint16_t port = 0;
 
                 TcpHostConnection() : Connection(Connection::Type::TcpHost) {}
+
                 ~TcpHostConnection() override;
             };
 
@@ -86,6 +89,7 @@ namespace QBX {
                 int64_t contentLength = -1;
 
                 HttpConnection() : Connection(Connection::Type::HttpClient) {}
+
                 ~HttpConnection() override;
             };
 
@@ -315,8 +319,7 @@ namespace QBX {
                 std::wstring wHost = Utf8ToWide(host.c_str());
                 std::wstring wPath = Utf8ToWide(path.c_str());
 
-                HINTERNET hSession = WinHttpOpen(L"QBX64/1.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
-                                                   WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+                HINTERNET hSession = WinHttpOpen(L"QBX64/1.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
                 if (!hSession) {
                     return false;
                 }
@@ -327,8 +330,7 @@ namespace QBX {
                     return false;
                 }
 
-                HINTERNET hRequest = WinHttpOpenRequest(hConnect, L"GET", wPath.c_str(), nullptr,
-                                                        WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
+                HINTERNET hRequest = WinHttpOpenRequest(hConnect, L"GET", wPath.c_str(), nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
                                                         https ? WINHTTP_FLAG_SECURE : 0);
                 if (!hRequest) {
                     WinHttpCloseHandle(hConnect);
@@ -336,15 +338,13 @@ namespace QBX {
                     return false;
                 }
 
-                bool ok = WinHttpSendRequest(hRequest, WINHTTP_NO_ADDITIONAL_HEADERS, 0,
-                                             WINHTTP_NO_REQUEST_DATA, 0, 0, 0) != 0 &&
+                bool ok = WinHttpSendRequest(hRequest, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) != 0 &&
                           WinHttpReceiveResponse(hRequest, nullptr) != 0;
 
                 if (ok) {
                     DWORD status = 0;
                     DWORD statusSize = sizeof(status);
-                    if (WinHttpQueryHeaders(hRequest, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
-                                            WINHTTP_HEADER_NAME_BY_INDEX, &status, &statusSize,
+                    if (WinHttpQueryHeaders(hRequest, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &status, &statusSize,
                                             WINHTTP_NO_HEADER_INDEX) != 0) {
                         statusCode = static_cast<int32_t>(status);
                     } else {
@@ -353,8 +353,7 @@ namespace QBX {
 
                     DWORD cl = 0;
                     DWORD clSize = sizeof(cl);
-                    if (WinHttpQueryHeaders(hRequest, WINHTTP_QUERY_CONTENT_LENGTH | WINHTTP_QUERY_FLAG_NUMBER,
-                                            WINHTTP_HEADER_NAME_BY_INDEX, &cl, &clSize,
+                    if (WinHttpQueryHeaders(hRequest, WINHTTP_QUERY_CONTENT_LENGTH | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &cl, &clSize,
                                             WINHTTP_NO_HEADER_INDEX) != 0) {
                         contentLength = static_cast<int64_t>(cl);
                     } else {
@@ -885,7 +884,8 @@ namespace QBX {
             const char *ptr = static_cast<const char *>(data);
             std::size_t remaining = size;
             while (remaining > 0) {
-                int toSend = (remaining > static_cast<std::size_t>(std::numeric_limits<int>::max())) ? std::numeric_limits<int>::max() : static_cast<int>(remaining);
+                int toSend =
+                    (remaining > static_cast<std::size_t>(std::numeric_limits<int>::max())) ? std::numeric_limits<int>::max() : static_cast<int>(remaining);
                 int sent = send(tcp->socket, ptr, toSend, 0);
                 if (sent < 0) {
                     if (IsWouldBlock())

@@ -1,8 +1,7 @@
+#include "qbx_error.hpp"
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_context.hpp"
 #include "qbx_graphics_internal.hpp"
-#include "qbx_error.hpp"
-
 
 #include <algorithm>
 #include <cmath>
@@ -95,10 +94,10 @@ namespace QBX {
                 return Color{0, 0, 0, 0};
             }
 
-            const int32_t ix = seamless ? WrapInt(static_cast<int32_t>(std::floor(s + 0.5f)), w)
-                                        : std::clamp(static_cast<int32_t>(std::floor(s + 0.5f)), 0, w - 1);
-            const int32_t iy = seamless ? WrapInt(static_cast<int32_t>(std::floor(t + 0.5f)), h)
-                                        : std::clamp(static_cast<int32_t>(std::floor(t + 0.5f)), 0, h - 1);
+            const int32_t ix =
+                seamless ? WrapInt(static_cast<int32_t>(std::floor(s + 0.5f)), w) : std::clamp(static_cast<int32_t>(std::floor(s + 0.5f)), 0, w - 1);
+            const int32_t iy =
+                seamless ? WrapInt(static_cast<int32_t>(std::floor(t + 0.5f)), h) : std::clamp(static_cast<int32_t>(std::floor(t + 0.5f)), 0, h - 1);
             const uint8_t *src = static_cast<const uint8_t *>(img.data);
             const uint8_t *p = src + (static_cast<std::size_t>(iy) * static_cast<std::size_t>(w) + static_cast<std::size_t>(ix)) * 4;
             return Color{p[0], p[1], p[2], p[3]};
@@ -110,9 +109,8 @@ namespace QBX {
 
     } // namespace
 
-    void Graphics::MapTriangle(int64_t sourceHandle, float sx1, float sy1, float sx2, float sy2, float sx3, float sy3,
-                                int64_t destHandle, bool is3D, float dx1, float dy1, float dz1, float dx2, float dy2, float dz2, float dx3, float dy3, float dz3,
-                                uint32_t flags) {
+    void Graphics::MapTriangle(int64_t sourceHandle, float sx1, float sy1, float sx2, float sy2, float sx3, float sy3, int64_t destHandle, bool is3D, float dx1,
+                               float dy1, float dz1, float dx2, float dy2, float dz2, float dx3, float dy3, float dz3, uint32_t flags) {
         if (Error::IsPending()) {
             return;
         }

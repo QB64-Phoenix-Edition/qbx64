@@ -120,8 +120,7 @@ namespace QBX {
                 for (char c : suffix) {
                     lowerSuffix.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
                 }
-                return lowerText.size() >= lowerSuffix.size() &&
-                       lowerText.compare(lowerText.size() - lowerSuffix.size(), lowerSuffix.size(), lowerSuffix) == 0;
+                return lowerText.size() >= lowerSuffix.size() && lowerText.compare(lowerText.size() - lowerSuffix.size(), lowerSuffix.size(), lowerSuffix) == 0;
             }
 
             bool IsMidiHeader(const uint8_t *data, int64_t size) {
@@ -137,8 +136,8 @@ namespace QBX {
                     return IsMidiHeader(reinterpret_cast<const uint8_t *>(source.Data()), source.Length());
                 }
                 const std::string_view fileName(source.Data(), static_cast<std::size_t>(source.Length()));
-                return EndsWithIgnoreCase(fileName, ".mid") || EndsWithIgnoreCase(fileName, ".midi") ||
-                       EndsWithIgnoreCase(fileName, ".kar") || EndsWithIgnoreCase(fileName, ".rmi");
+                return EndsWithIgnoreCase(fileName, ".mid") || EndsWithIgnoreCase(fileName, ".midi") || EndsWithIgnoreCase(fileName, ".kar") ||
+                       EndsWithIgnoreCase(fileName, ".rmi");
             }
 
             bool IsValidMp3Sync(const uint8_t *data, int64_t size, int64_t offset) {
@@ -328,11 +327,11 @@ namespace QBX {
                     case 2: // sawtooth
                         return static_cast<float>(2.0 * (phase / (2.0 * Pi) - std::floor(phase / (2.0 * Pi) + 0.5)));
                     case 3: // triangle
-                        {
-                            double t = phase / (2.0 * Pi);
-                            double saw = 2.0 * (t - std::floor(t + 0.5));
-                            return static_cast<float>(2.0 * std::abs(saw) - 1.0);
-                        }
+                    {
+                        double t = phase / (2.0 * Pi);
+                        double saw = 2.0 * (t - std::floor(t + 0.5));
+                        return static_cast<float>(2.0 * std::abs(saw) - 1.0);
+                    }
                     case 4: // sine
                         return static_cast<float>(std::sin(phase));
                     case 5: // white noise
@@ -522,8 +521,7 @@ namespace QBX {
                             continue;
                         }
 
-                        if (c == 'A' || c == 'B' || c == 'C' || c == 'D' || c == 'E' || c == 'F' || c == 'G' || c == 'N' ||
-                            c == 'R' || c == 'P') {
+                        if (c == 'A' || c == 'B' || c == 'C' || c == 'D' || c == 'E' || c == 'F' || c == 'G' || c == 'N' || c == 'R' || c == 'P') {
                             int32_t noteNumber = -1;
                             if (c == 'N') {
                                 noteNumber = std::clamp(ParseNumber(p, end, 0), 0, 84);

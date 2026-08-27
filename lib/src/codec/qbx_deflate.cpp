@@ -29,20 +29,14 @@ namespace QBX {
             std::vector<unsigned char> buffer(static_cast<std::size_t>(bound));
             mz_ulong compressedSize = bound;
 
-            const int result = mz_compress2(
-                buffer.data(),
-                &compressedSize,
-                reinterpret_cast<const unsigned char *>(input.data()),
-                sourceLength,
-                static_cast<int>(compressionLevel));
+            const int result = mz_compress2(buffer.data(), &compressedSize, reinterpret_cast<const unsigned char *>(input.data()), sourceLength,
+                                            static_cast<int>(compressionLevel));
 
             if (result != MZ_OK) {
                 return DString();
             }
 
-            return DString(
-                reinterpret_cast<const char *>(buffer.data()),
-                static_cast<int64_t>(compressedSize));
+            return DString(reinterpret_cast<const char *>(buffer.data()), static_cast<int64_t>(compressedSize));
         }
 
     } // namespace Codec

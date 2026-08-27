@@ -345,7 +345,9 @@ namespace QBC {
             if (!pendingStaticProcedurePrefix) {
                 return;
             }
-            if (!QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_SUB) + " ")) && !QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_FUNCTION) + " ")) && !QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_DEF) + " "))) {
+            if (!QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_SUB) + " ")) &&
+                !QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_FUNCTION) + " ")) &&
+                !QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_DEF) + " "))) {
                 return;
             }
 
@@ -1723,7 +1725,8 @@ namespace QBC {
                 if (suppressLeadingDefType && lineTrim == (std::string(Keyword::K_DEFINT) + " A-Z")) {
                     return ReadLine(lineOut);
                 }
-                if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_SUB) + " ")) || QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_FUNCTION) + " ")) ||
+                if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_SUB) + " ")) ||
+                                               QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_FUNCTION) + " ")) ||
                                                QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_DEF) + " ")))) {
                     suppressLeadingDefType = false;
                 }
@@ -1747,7 +1750,8 @@ namespace QBC {
                         if (suppressLeadingDefType && lineTrim == (std::string(Keyword::K_DEFINT) + " A-Z")) {
                             hasLine = false;
                         } else {
-                            if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_SUB) + " ")) || QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_FUNCTION) + " ")) ||
+                            if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_SUB) + " ")) ||
+                                                           QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_FUNCTION) + " ")) ||
                                                            QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_DEF) + " ")))) {
                                 suppressLeadingDefType = false;
                             }
@@ -1785,7 +1789,8 @@ namespace QBC {
                     if (suppressLeadingDefType && lineTrim == (std::string(Keyword::K_DEFINT) + " A-Z")) {
                         continue;
                     }
-                    if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_SUB) + " ")) || QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_FUNCTION) + " ")) ||
+                    if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_SUB) + " ")) ||
+                                                   QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_FUNCTION) + " ")) ||
                                                    QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_DEF) + " ")))) {
                         suppressLeadingDefType = false;
                     }
@@ -1801,7 +1806,8 @@ namespace QBC {
                 if (suppressLeadingDefType && lineTrim == (std::string(Keyword::K_DEFINT) + " A-Z")) {
                     return ReadLine(lineOut);
                 }
-                if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_SUB) + " ")) || QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_FUNCTION) + " ")) ||
+                if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_SUB) + " ")) ||
+                                               QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_FUNCTION) + " ")) ||
                                                QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_DEF) + " ")))) {
                     suppressLeadingDefType = false;
                 }
@@ -1819,7 +1825,8 @@ namespace QBC {
                     if (suppressLeadingDefType && lineTrim == (std::string(Keyword::K_DEFINT) + " A-Z")) {
                         return ReadLine(lineOut);
                     }
-                    if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_SUB) + " ")) || QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_FUNCTION) + " ")) ||
+                    if (suppressLeadingDefType && (QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_SUB) + " ")) ||
+                                                   QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_FUNCTION) + " ")) ||
                                                    QBX::String::BeginsWith(lineTrim, (std::string(Keyword::K_DEF) + " ")))) {
                         suppressLeadingDefType = false;
                     }

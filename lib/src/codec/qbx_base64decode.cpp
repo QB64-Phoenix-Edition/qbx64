@@ -53,7 +53,8 @@ namespace QBX {
                 const uint8_t c = (cleaned[i + 2] == '=') ? 0 : static_cast<uint8_t>(kDecodingTable[static_cast<uint8_t>(cleaned[i + 2])]);
                 const uint8_t d = (cleaned[i + 3] == '=') ? 0 : static_cast<uint8_t>(kDecodingTable[static_cast<uint8_t>(cleaned[i + 3])]);
 
-                const uint32_t triple = (static_cast<uint32_t>(a) << 18) | (static_cast<uint32_t>(b) << 12) | (static_cast<uint32_t>(c) << 6) | static_cast<uint32_t>(d);
+                const uint32_t triple =
+                    (static_cast<uint32_t>(a) << 18) | (static_cast<uint32_t>(b) << 12) | (static_cast<uint32_t>(c) << 6) | static_cast<uint32_t>(d);
 
                 output.push_back(static_cast<char>((triple >> 16) & 0xFF));
                 if (cleaned[i + 2] != '=') {

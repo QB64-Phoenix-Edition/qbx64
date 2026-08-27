@@ -113,13 +113,16 @@ namespace QBX {
                 result = EnvOr("XDG_DOCUMENTS_DIR", SubDir(home, "Documents"));
             } else if (spec == "MUSIC" || spec == "MYMUSIC" || spec == "AUDIO" || spec == "SOUND" || spec == "SOUNDS") {
                 result = EnvOr("XDG_MUSIC_DIR", SubDir(home, "Music"));
-            } else if (spec == "PICTURE" || spec == "PICTURES" || spec == "MYPICTURES" || spec == "IMAGE" || spec == "IMAGES" || spec == "PHOTO" || spec == "PHOTOS" || spec == "DCIM" || spec == "CAMERA" || spec == "CAMERAROLL") {
+            } else if (spec == "PICTURE" || spec == "PICTURES" || spec == "MYPICTURES" || spec == "IMAGE" || spec == "IMAGES" || spec == "PHOTO" ||
+                       spec == "PHOTOS" || spec == "DCIM" || spec == "CAMERA" || spec == "CAMERAROLL") {
                 result = EnvOr("XDG_PICTURES_DIR", SubDir(home, "Pictures"));
             } else if (spec == "VIDEO" || spec == "VIDEOS" || spec == "MYVIDEOS" || spec == "MOVIE" || spec == "MOVIES") {
                 result = EnvOr("XDG_VIDEOS_DIR", SubDir(home, "Videos"));
-            } else if (spec == "DATA" || spec == "APPDATA" || spec == "APPLICATIONDATA" || spec == "PROGRAMDATA" || spec == "LOCALDATA" || spec == "LOCALAPPDATA" || spec == "LOCALAPPLICATIONDATA" || spec == "LOCALPROGRAMDATA") {
+            } else if (spec == "DATA" || spec == "APPDATA" || spec == "APPLICATIONDATA" || spec == "PROGRAMDATA" || spec == "LOCALDATA" ||
+                       spec == "LOCALAPPDATA" || spec == "LOCALAPPLICATIONDATA" || spec == "LOCALPROGRAMDATA") {
                 result = EnvOr("XDG_CONFIG_HOME", SubDir(home, ".config"));
-            } else if (spec == "COMMONPROGRAMDATA" || spec == "COMMONAPPLICATIONDATA" || spec == "COMMONAPPDATA" || spec == "COMMONDATA" || spec == "COMMONPROGRAMDATA") {
+            } else if (spec == "COMMONPROGRAMDATA" || spec == "COMMONAPPLICATIONDATA" || spec == "COMMONAPPDATA" || spec == "COMMONDATA" ||
+                       spec == "COMMONPROGRAMDATA") {
                 result = EnvOr("PROGRAMDATA", "/usr/share");
             } else if (spec == "PROGRAMFILESX86" || spec == "PROGRAMFILES86") {
                 result = EnvOr("PROGRAMFILES(X86)", EnvOr("PROGRAMFILES", "/usr"));

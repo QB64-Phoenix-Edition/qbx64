@@ -21,8 +21,8 @@ namespace QBX {
                 }
                 return ColorToBgra(PackColor(idx, idx, idx));
             }
-            const uint8_t *p = static_cast<const uint8_t *>(img.data) +
-                               (static_cast<std::size_t>(y) * static_cast<std::size_t>(img.width) + static_cast<std::size_t>(x)) * 4;
+            const uint8_t *p =
+                static_cast<const uint8_t *>(img.data) + (static_cast<std::size_t>(y) * static_cast<std::size_t>(img.width) + static_cast<std::size_t>(x)) * 4;
             return ColorToBgra(*reinterpret_cast<const uint32_t *>(p));
         }
 
@@ -32,8 +32,8 @@ namespace QBX {
                 static_cast<uint8_t *>(img.data)[static_cast<std::size_t>(y) * img.width + static_cast<std::size_t>(x)] = idx;
                 return;
             }
-            uint8_t *p = static_cast<uint8_t *>(img.data) +
-                         (static_cast<std::size_t>(y) * static_cast<std::size_t>(img.width) + static_cast<std::size_t>(x)) * 4;
+            uint8_t *p =
+                static_cast<uint8_t *>(img.data) + (static_cast<std::size_t>(y) * static_cast<std::size_t>(img.width) + static_cast<std::size_t>(x)) * 4;
             if (!blend || c.a == 255) {
                 *reinterpret_cast<uint32_t *>(p) = BgraColorToValue(c);
                 return;
@@ -99,7 +99,8 @@ namespace QBX {
             if (col < 0 || row < 0 || col >= state.textCols || row >= state.textRows) {
                 return false;
             }
-            const uint16_t value = state.textBuffer[static_cast<std::size_t>(row) * static_cast<std::size_t>(state.textCols) + static_cast<std::size_t>(col)].value;
+            const uint16_t value =
+                state.textBuffer[static_cast<std::size_t>(row) * static_cast<std::size_t>(state.textCols) + static_cast<std::size_t>(col)].value;
             return value == static_cast<uint16_t>(state.clearColor.value() & 0xFFFFu);
         }
 
@@ -112,9 +113,7 @@ namespace QBX {
 
     } // namespace
 
-    void Graphics::PutImage(int64_t sourceHandle, int64_t destHandle,
-                            float dx1, float dy1, float dx2, float dy2,
-                            float sx1, float sy1, float sx2, float sy2,
+    void Graphics::PutImage(int64_t sourceHandle, int64_t destHandle, float dx1, float dy1, float dx2, float dy2, float sx1, float sy1, float sx2, float sy2,
                             uint32_t flags) {
         if (sourceHandle == 0) {
             sourceHandle = Graphics::GetSource();
@@ -328,7 +327,8 @@ namespace QBX {
                     if (srcCol < 0 || srcCol >= srcCols) {
                         continue;
                     }
-                    const TextCell &srcCell = srcBuffer[static_cast<std::size_t>(srcRow) * static_cast<std::size_t>(srcCols) + static_cast<std::size_t>(srcCol)];
+                    const TextCell &srcCell =
+                        srcBuffer[static_cast<std::size_t>(srcRow) * static_cast<std::size_t>(srcCols) + static_cast<std::size_t>(srcCol)];
                     if (srcState.clearColor.has_value() && srcCell.value == static_cast<uint16_t>(srcState.clearColor.value() & 0xFFFFu)) {
                         continue;
                     }
@@ -373,10 +373,9 @@ namespace QBX {
         const int32_t sh = src->height;
 
         // Fast path for identical full-image copies.
-        if (!destCoordGiven && !sourceCoordGiven && !smooth && !srcState.clearColor.has_value() &&
-            dLeft == 0.0f && dTop == 0.0f && dRight == static_cast<float>(dw - 1) && dBottom == static_cast<float>(dh - 1) &&
-            sLeft == 0.0f && sTop == 0.0f && sRight == static_cast<float>(sw - 1) && sBottom == static_cast<float>(sh - 1) &&
-            dw == sw && dh == sh) {
+        if (!destCoordGiven && !sourceCoordGiven && !smooth && !srcState.clearColor.has_value() && dLeft == 0.0f && dTop == 0.0f &&
+            dRight == static_cast<float>(dw - 1) && dBottom == static_cast<float>(dh - 1) && sLeft == 0.0f && sTop == 0.0f &&
+            sRight == static_cast<float>(sw - 1) && sBottom == static_cast<float>(sh - 1) && dw == sw && dh == sh) {
             const std::size_t count = static_cast<std::size_t>(sw) * static_cast<std::size_t>(sh);
             if (src->format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE && dst.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE) {
                 std::memcpy(dst.data, src->data, count);

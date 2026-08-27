@@ -23,9 +23,8 @@ namespace QBX {
     namespace {
 
         bool IsWebpHeader(const std::vector<uint8_t> &data) {
-            return data.size() > 12 &&
-                   data[0] == 'R' && data[1] == 'I' && data[2] == 'F' && data[3] == 'F' &&
-                   data[8] == 'W' && data[9] == 'E' && data[10] == 'B' && data[11] == 'P';
+            return data.size() > 12 && data[0] == 'R' && data[1] == 'I' && data[2] == 'F' && data[3] == 'F' && data[8] == 'W' && data[9] == 'E' &&
+                   data[10] == 'B' && data[11] == 'P';
         }
 
         bool IsSvgHeader(const std::vector<uint8_t> &data) {
@@ -45,12 +44,8 @@ namespace QBX {
         Image LoadWebpImage(const uint8_t *data, int32_t dataSize) {
             int width = 0;
             int height = 0;
-            unsigned char *pixels = twp_read_from_memory(const_cast<void *>(static_cast<const void *>(data)),
-                                                         static_cast<int>(dataSize),
-                                                         &width,
-                                                         &height,
-                                                         twp_FORMAT_RGBA,
-                                                         0);
+            unsigned char *pixels =
+                twp_read_from_memory(const_cast<void *>(static_cast<const void *>(data)), static_cast<int>(dataSize), &width, &height, twp_FORMAT_RGBA, 0);
             if (pixels == nullptr) {
                 return Image{};
             }
@@ -140,8 +135,7 @@ namespace QBX {
                         img = LoadWebpImage(fileData.data(), fileSize);
                     } else if (fileSize >= 1 && fileData[0] == 0x0A) {
                         img = LoadPcxImage(fileData.data(), fileSize);
-                    } else if (fileSize >= 4 && fileData[0] == 0x00 && fileData[1] == 0x00 &&
-                               (fileData[2] == 0x01 || fileData[2] == 0x02)) {
+                    } else if (fileSize >= 4 && fileData[0] == 0x00 && fileData[1] == 0x00 && (fileData[2] == 0x01 || fileData[2] == 0x02)) {
                         img = LoadCurIcoImage(fileData.data(), fileSize);
                     }
                 }

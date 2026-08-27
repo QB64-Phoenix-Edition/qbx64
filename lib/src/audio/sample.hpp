@@ -31,7 +31,9 @@ namespace QBX {
             bool LoadFromMemory(const uint8_t *data, std::size_t size, const char *hint);
 
             // Empty / failed load.
-            bool IsEmpty() const { return data.empty(); }
+            bool IsEmpty() const {
+                return data.empty();
+            }
         };
 
     } // namespace Audio

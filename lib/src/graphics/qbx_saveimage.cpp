@@ -1,16 +1,16 @@
-#include "qbx_mainloop.hpp"
+#include "qbx_error.hpp"
 #include "qbx_graphics.hpp"
 #include "qbx_graphics_internal.hpp"
-#include "qbx_error.hpp"
+#include "qbx_mainloop.hpp"
 #include "stb/stb_image_write.h"
 #include <algorithm>
-#include <string>
-#include <vector>
 #include <cctype>
 #include <fstream>
+#include <string>
+#include <vector>
 
 namespace QBX {
-    void Graphics::SaveImage(const DString& filename, int64_t imageHandle, const DString& requirements) {
+    void Graphics::SaveImage(const DString &filename, int64_t imageHandle, const DString &requirements) {
         QBX::MainLoop::RunOnMainThread([filename, imageHandle, requirements] {
             std::ofstream log("saveimage.log", std::ios::app);
             log << "SaveImage called with filename=" << std::string_view(filename) << " handle=" << imageHandle << "\n";
@@ -24,7 +24,7 @@ namespace QBX {
                 return;
             }
 
-            Image& img = GraphicsInternal::GetImage(handle);
+            Image &img = GraphicsInternal::GetImage(handle);
             if (!img.data || img.width <= 0 || img.height <= 0) {
                 log << "Invalid image data: " << (img.data ? "has data" : "no data") << " " << img.width << "x" << img.height << "\n";
                 Error::Raise(Error::Code::IllegalFunctionCall);
@@ -32,26 +32,27 @@ namespace QBX {
             }
 
             std::string ext(requirements);
-            std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c){ return std::tolower(c); });
+            std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return std::tolower(c); });
             std::string path(filename);
-            
+
             if (ext.empty()) {
                 size_t dot = path.find_last_of('.');
                 if (dot != std::string::npos) {
                     ext = path.substr(dot + 1);
-                    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c){ return std::tolower(c); });
+                    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return std::tolower(c); });
                 } else {
                     ext = "png"; // default
                 }
             }
-            
-            if (ext == "jpeg") ext = "jpg";
+
+            if (ext == "jpeg")
+                ext = "jpg";
 
             log << "Writing " << path << " format " << ext << " size " << img.width << "x" << img.height << "\n";
 
             // Convert BGRA to RGBA
             std::vector<uint8_t> rgba(img.width * img.height * 4);
-            const uint8_t* bgra = static_cast<const uint8_t*>(img.data);
+            const uint8_t *bgra = static_cast<const uint8_t *>(img.data);
             for (int i = 0; i < img.width * img.height; ++i) {
                 rgba[i * 4 + 0] = bgra[i * 4 + 2]; // R
                 rgba[i * 4 + 1] = bgra[i * 4 + 1]; // G
@@ -75,4 +76,4 @@ namespace QBX {
             log << "Success=" << success << "\n";
         });
     }
-}
+} // namespace QBX

@@ -8200,6 +8200,3 @@ namespace QBC {
     }
 
 } // namespace QBC
-
-
-

@@ -7,8 +7,8 @@
 #    define NOMINMAX
 #    define WIN32_LEAN_AND_MEAN
 #    define NOGDI
-#    include <windows.h>
 #    include <shellapi.h>
+#    include <windows.h>
 #endif
 
 namespace QBX {

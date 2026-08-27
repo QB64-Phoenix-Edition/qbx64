@@ -133,8 +133,8 @@ namespace QBX {
             return static_cast<uint32_t>(std::clamp(static_cast<int32_t>(std::lround(value * 255.0)), 0, 255));
         };
 
-        return PackColor(static_cast<uint8_t>(channel(r + m)), static_cast<uint8_t>(channel(g + m)),
-                         static_cast<uint8_t>(channel(b + m)), static_cast<uint8_t>(alpha));
+        return PackColor(static_cast<uint8_t>(channel(r + m)), static_cast<uint8_t>(channel(g + m)), static_cast<uint8_t>(channel(b + m)),
+                         static_cast<uint8_t>(alpha));
     }
 
     int32_t Graphics::Hue(uint32_t color, int64_t imageHandle) {

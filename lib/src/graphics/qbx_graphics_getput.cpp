@@ -3,7 +3,6 @@
 #include "qbx_graphics_context.hpp"
 #include "qbx_graphics_internal.hpp"
 
-
 #include <algorithm>
 #include <cstdint>
 #include <cstring>

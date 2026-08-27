@@ -7,10 +7,10 @@
 #include <string>
 
 #if defined(_WIN32)
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <windows.h>
+#    ifndef WIN32_LEAN_AND_MEAN
+#        define WIN32_LEAN_AND_MEAN
+#    endif
+#    include <windows.h>
 #endif
 
 #if !defined(_WIN32)
@@ -65,7 +65,8 @@ namespace QBX {
         int64_t EnvironmentCount() {
 #if defined(_WIN32)
             char *env = GetEnvironmentStringsA();
-            if (!env) return 0;
+            if (!env)
+                return 0;
             int64_t count = 0;
             for (char *p = env; *p != '\0'; p += std::strlen(p) + 1) {
                 // Windows often includes hidden environment variables starting with '=' like '=C:=C:\'

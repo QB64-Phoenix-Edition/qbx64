@@ -23,8 +23,7 @@ namespace QBX {
                     return false;
                 }
                 for (std::size_t i = 0; i < suffixLen; ++i) {
-                    if (std::tolower(static_cast<unsigned char>(text[textLen - suffixLen + i])) !=
-                        std::tolower(static_cast<unsigned char>(suffix[i]))) {
+                    if (std::tolower(static_cast<unsigned char>(text[textLen - suffixLen + i])) != std::tolower(static_cast<unsigned char>(suffix[i]))) {
                         return false;
                     }
                 }
@@ -32,19 +31,16 @@ namespace QBX {
             }
 
             bool IsWavHeader(const uint8_t *data, std::size_t size) {
-                return size >= 12 &&
-                       data[0] == 'R' && data[1] == 'I' && data[2] == 'F' && data[3] == 'F' &&
-                       data[8] == 'W' && data[9] == 'A' && data[10] == 'V' && data[11] == 'E';
+                return size >= 12 && data[0] == 'R' && data[1] == 'I' && data[2] == 'F' && data[3] == 'F' && data[8] == 'W' && data[9] == 'A' &&
+                       data[10] == 'V' && data[11] == 'E';
             }
 
             bool IsOggHeader(const uint8_t *data, std::size_t size) {
-                return size >= 4 &&
-                       data[0] == 'O' && data[1] == 'g' && data[2] == 'g' && data[3] == 'S';
+                return size >= 4 && data[0] == 'O' && data[1] == 'g' && data[2] == 'g' && data[3] == 'S';
             }
 
             bool IsFlacHeader(const uint8_t *data, std::size_t size) {
-                return size >= 4 &&
-                       data[0] == 'f' && data[1] == 'L' && data[2] == 'a' && data[3] == 'C';
+                return size >= 4 && data[0] == 'f' && data[1] == 'L' && data[2] == 'a' && data[3] == 'C';
             }
 
             bool IsMp3Header(const uint8_t *data, std::size_t size) {

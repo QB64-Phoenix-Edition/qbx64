@@ -243,3 +243,4 @@ namespace QBX {
 #include "qbx_random.hpp"
 #include "qbx_shell.hpp"
 #include "qbx_system.hpp"
+#include "window/qbx_window.hpp"

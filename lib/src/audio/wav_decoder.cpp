@@ -23,14 +23,11 @@ namespace QBX {
             };
 
             uint16_t ReadU16LE(const uint8_t *p) {
-                return static_cast<uint16_t>(p[0]) |
-                       (static_cast<uint16_t>(p[1]) << 8);
+                return static_cast<uint16_t>(p[0]) | (static_cast<uint16_t>(p[1]) << 8);
             }
 
             uint32_t ReadU32LE(const uint8_t *p) {
-                return static_cast<uint32_t>(p[0]) |
-                       (static_cast<uint32_t>(p[1]) << 8) |
-                       (static_cast<uint32_t>(p[2]) << 16) |
+                return static_cast<uint32_t>(p[0]) | (static_cast<uint32_t>(p[1]) << 8) | (static_cast<uint32_t>(p[2]) << 16) |
                        (static_cast<uint32_t>(p[3]) << 24);
             }
 
@@ -64,9 +61,7 @@ namespace QBX {
                     return static_cast<float>(v) / 32768.0f;
                 }
                 case 24: {
-                    uint32_t raw = static_cast<uint32_t>(src[0]) |
-                                   (static_cast<uint32_t>(src[1]) << 8) |
-                                   (static_cast<uint32_t>(src[2]) << 16);
+                    uint32_t raw = static_cast<uint32_t>(src[0]) | (static_cast<uint32_t>(src[1]) << 8) | (static_cast<uint32_t>(src[2]) << 16);
                     int32_t v = SignExtend(raw, 24);
                     return static_cast<float>(v) / 8388608.0f;
                 }
@@ -79,9 +74,7 @@ namespace QBX {
                 }
             }
 
-            bool DecodeWavImpl(const uint8_t *data, std::size_t size,
-                               uint32_t targetSampleRate, uint32_t targetChannels,
-                               std::vector<float> &outSamples) {
+            bool DecodeWavImpl(const uint8_t *data, std::size_t size, uint32_t targetSampleRate, uint32_t targetChannels, std::vector<float> &outSamples) {
                 if (size < 44) {
                     return false;
                 }
@@ -124,8 +117,7 @@ namespace QBX {
                     }
                 }
 
-                if (dataOffset == 0 || dataSize == 0 || header.numChannels == 0 ||
-                    header.bitsPerSample == 0 || header.sampleRate == 0) {
+                if (dataOffset == 0 || dataSize == 0 || header.numChannels == 0 || header.bitsPerSample == 0 || header.sampleRate == 0) {
                     return false;
                 }
 
@@ -161,10 +153,8 @@ namespace QBX {
 
         } // namespace
 
-        bool DecodeWav(const char *filePath, const uint8_t *data, std::size_t size,
-                        uint32_t targetSampleRate, uint32_t targetChannels,
-                        std::vector<float> &outSamples,
-                        uint32_t &outSampleRate, uint32_t &outChannels) {
+        bool DecodeWav(const char *filePath, const uint8_t *data, std::size_t size, uint32_t targetSampleRate, uint32_t targetChannels,
+                       std::vector<float> &outSamples, uint32_t &outSampleRate, uint32_t &outChannels) {
             outSampleRate = targetSampleRate;
             outChannels = targetChannels;
             outSamples.clear();

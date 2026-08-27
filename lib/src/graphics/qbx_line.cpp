@@ -7,9 +7,8 @@ namespace QBX {
 
     namespace {
 
-        void MapLineEndPoints(const GraphicsContext::ImageState &state, int64_t destHandle,
-                              float x1, float y1, float x2, float y2,
-                              float &ax1, float &ay1, float &ax2, float &ay2) {
+        void MapLineEndPoints(const GraphicsContext::ImageState &state, int64_t destHandle, float x1, float y1, float x2, float y2, float &ax1, float &ay1,
+                              float &ax2, float &ay2) {
             if (state.hasWindow) {
                 ax1 = GraphicsContext::Instance().PMap(destHandle, x1, 0);
                 ay1 = GraphicsContext::Instance().PMap(destHandle, y1, 1);
@@ -32,22 +31,25 @@ namespace QBX {
         }
 
         constexpr int32_t Inside = 0;
-        constexpr int32_t Left   = 1;
-        constexpr int32_t Right  = 2;
+        constexpr int32_t Left = 1;
+        constexpr int32_t Right = 2;
         constexpr int32_t Bottom = 4;
-        constexpr int32_t Top    = 8;
+        constexpr int32_t Top = 8;
 
         int32_t ComputeOutCode(float x, float y, int32_t minX, int32_t minY, int32_t maxX, int32_t maxY) {
             int32_t code = Inside;
-            if (x < minX)      code |= Left;
-            else if (x > maxX) code |= Right;
-            if (y < minY)      code |= Top;     // screen y increases downward
-            else if (y > maxY) code |= Bottom;
+            if (x < minX)
+                code |= Left;
+            else if (x > maxX)
+                code |= Right;
+            if (y < minY)
+                code |= Top; // screen y increases downward
+            else if (y > maxY)
+                code |= Bottom;
             return code;
         }
 
-        bool CohenSutherlandClip(float &x1, float &y1, float &x2, float &y2,
-                                 int32_t minX, int32_t minY, int32_t maxX, int32_t maxY) {
+        bool CohenSutherlandClip(float &x1, float &y1, float &x2, float &y2, int32_t minX, int32_t minY, int32_t maxX, int32_t maxY) {
             int32_t outcode0 = ComputeOutCode(x1, y1, minX, minY, maxX, maxY);
             int32_t outcode1 = ComputeOutCode(x2, y2, minX, minY, maxX, maxY);
             while (true) {
@@ -104,8 +106,7 @@ namespace QBX {
         MapLineEndPoints(state, destHandle, x1, y1, x2, y2, ax1, ay1, ax2, ay2);
 
         if (state.hasView) {
-            if (!CohenSutherlandClip(ax1, ay1, ax2, ay2,
-                                     state.viewMinX, state.viewMinY, state.viewMaxX, state.viewMaxY)) {
+            if (!CohenSutherlandClip(ax1, ay1, ax2, ay2, state.viewMinX, state.viewMinY, state.viewMaxX, state.viewMaxY)) {
                 return;
             }
         }

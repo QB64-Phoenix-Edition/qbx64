@@ -1157,5 +1157,3 @@ namespace QBC {
     };
 
 } // namespace QBC
-
-

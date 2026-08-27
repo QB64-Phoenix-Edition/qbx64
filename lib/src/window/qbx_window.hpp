@@ -97,4 +97,3 @@ namespace QBX {
 
     } // namespace Window
 } // namespace QBX
-

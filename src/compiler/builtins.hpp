@@ -568,8 +568,8 @@ namespace QBC {
                 BuiltinId::CapsLock,       BuiltinId::NumLock,         BuiltinId::ScrollLock,    BuiltinId::PaletteColor,  BuiltinId::ClearColor,
                 BuiltinId::CopyPalette,    BuiltinId::PrintImage,      BuiltinId::PrintMode,     BuiltinId::PrintString,   BuiltinId::UPrintString,
                 BuiltinId::Randomize,      BuiltinId::PutImage,        BuiltinId::Screen,        BuiltinId::SaveImage,     BuiltinId::ScreenHide,
-                BuiltinId::ScreenShow,     BuiltinId::ScreenIcon,      BuiltinId::ScreenClick,   BuiltinId::Shell,         BuiltinId::ShellHide,      BuiltinId::Source,
-                BuiltinId::Title,
+                BuiltinId::ScreenShow,     BuiltinId::ScreenIcon,      BuiltinId::ScreenClick,   BuiltinId::Shell,         BuiltinId::ShellHide,
+                BuiltinId::Source,         BuiltinId::Title,
             });
 
             // OpenGL immediate-mode commands are statements.
@@ -937,6 +937,3 @@ namespace QBC {
     };
 
 } // namespace QBC
-
-
-
