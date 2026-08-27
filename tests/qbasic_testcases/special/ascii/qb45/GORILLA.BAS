@@ -222,7 +222,7 @@ PaletteError:
   Mode = 1            '64K EGA cards will run in CGA mode.
   RESUME NEXT
 
-REM $STATIC
+
 'CalcDelay:
 '  Checks speed of the machine.
 FUNCTION CalcDelay! ()
@@ -258,10 +258,10 @@ SUB DoExplosion (x#, y#)
   Radius = ScrHeight / 50
   IF Mode = 9 THEN Inc# = .5 ELSE Inc# = .41
   FOR c# = 0 TO Radius STEP Inc#
-    CIRCLE (x#, y#), c#, ExplosionColor
+    (x#, y#)c#ExplosionColorCIRCLE
   NEXT c#
   FOR c# = Radius TO 0 STEP (-1 * Inc#)
-    CIRCLE (x#, y#), c#, BACKATTR
+    (x#, y#)c#BACKATTRCIRCLE
     FOR i = 1 TO 100
     NEXT i
     Rest .005
@@ -335,7 +335,7 @@ SUB DoSun (Mouth)
 
   'draw new sun:
   'body
-  CIRCLE (x, y), Scl(12), SUNATTR
+  (x, y)Scl(12)SUNATTRCIRCLE
   PAINT (x, y), SUNATTR
 
   'rays
@@ -353,15 +353,15 @@ SUB DoSun (Mouth)
 
   'mouth
   IF Mouth THEN  'draw "o" mouth
-    CIRCLE (x, y + Scl(5)), Scl(2.9), 0
+    (x, y + Scl(5))Scl(2.9)0CIRCLE
     PAINT (x, y + Scl(5)), 0, 0
   ELSE           'draw smile
-    CIRCLE (x, y), Scl(8), 0, (210 * pi# / 180), (330 * pi# / 180)
+    (x, y)Scl(8)0(210 * pi# / 180)(330 * pi# / 180)CIRCLE
   END IF
 
   'eyes
-  CIRCLE (x - 3, y - 2), 1, 0
-  CIRCLE (x + 3, y - 2), 1, 0
+  (x - 3, y - 2)10CIRCLE
+  (x + 3, y - 2)10CIRCLE
   PSET (x - 3, y - 2), 0
   PSET (x + 3, y - 2), 0
 
@@ -423,30 +423,30 @@ SUB DrawGorilla (x, y, arms)
 
   'legs
   FOR i = 0 TO 4
-    CIRCLE (x + Scl(i), y + Scl(25)), Scl(10), OBJECTCOLOR, 3 * pi# / 4, 9 * pi# / 8
-    CIRCLE (x + Scl(-6) + Scl(i - .1), y + Scl(25)), Scl(10), OBJECTCOLOR, 15 * pi# / 8, pi# / 4
+    (x + Scl(i), y + Scl(25))Scl(10)OBJECTCOLOR3 * pi# / 49 * pi# / 8CIRCLE
+    (x + Scl(-6) + Scl(i - .1), y + Scl(25))Scl(10)OBJECTCOLOR15 * pi# / 8pi# / 4CIRCLE
   NEXT
 
   'chest
-  CIRCLE (x - Scl(4.9), y + Scl(10)), Scl(4.9), 0, 3 * pi# / 2, 0
-  CIRCLE (x + Scl(4.9), y + Scl(10)), Scl(4.9), 0, pi#, 3 * pi# / 2
+  (x - Scl(4.9), y + Scl(10))Scl(4.9)03 * pi# / 20CIRCLE
+  (x + Scl(4.9), y + Scl(10))Scl(4.9)0pi#3 * pi# / 2CIRCLE
 
   FOR i = -5 TO -1
     SELECT CASE arms
       CASE 1
         'Right arm up
-        CIRCLE (x + Scl(i - .1), y + Scl(14)), Scl(9), OBJECTCOLOR, 3 * pi# / 4, 5 * pi# / 4
-        CIRCLE (x + Scl(4.9) + Scl(i), y + Scl(4)), Scl(9), OBJECTCOLOR, 7 * pi# / 4, pi# / 4
+        (x + Scl(i - .1), y + Scl(14))Scl(9)OBJECTCOLOR3 * pi# / 45 * pi# / 4CIRCLE
+        (x + Scl(4.9) + Scl(i), y + Scl(4))Scl(9)OBJECTCOLOR7 * pi# / 4pi# / 4CIRCLE
         GET (x - Scl(15), y - Scl(1))-(x + Scl(14), y + Scl(28)), GorR&
       CASE 2
         'Left arm up
-        CIRCLE (x + Scl(i - .1), y + Scl(4)), Scl(9), OBJECTCOLOR, 3 * pi# / 4, 5 * pi# / 4
-        CIRCLE (x + Scl(4.9) + Scl(i), y + Scl(14)), Scl(9), OBJECTCOLOR, 7 * pi# / 4, pi# / 4
+        (x + Scl(i - .1), y + Scl(4))Scl(9)OBJECTCOLOR3 * pi# / 45 * pi# / 4CIRCLE
+        (x + Scl(4.9) + Scl(i), y + Scl(14))Scl(9)OBJECTCOLOR7 * pi# / 4pi# / 4CIRCLE
         GET (x - Scl(15), y - Scl(1))-(x + Scl(14), y + Scl(28)), GorL&
       CASE 3
         'Both arms down
-        CIRCLE (x + Scl(i - .1), y + Scl(14)), Scl(9), OBJECTCOLOR, 3 * pi# / 4, 5 * pi# / 4
-        CIRCLE (x + Scl(4.9) + Scl(i), y + Scl(14)), Scl(9), OBJECTCOLOR, 7 * pi# / 4, pi# / 4
+        (x + Scl(i - .1), y + Scl(14))Scl(9)OBJECTCOLOR3 * pi# / 45 * pi# / 4CIRCLE
+        (x + Scl(4.9) + Scl(i), y + Scl(14))Scl(9)OBJECTCOLOR7 * pi# / 4pi# / 4CIRCLE
         GET (x - Scl(15), y - Scl(1))-(x + Scl(14), y + Scl(28)), GorD&
     END SELECT
   NEXT i
@@ -465,17 +465,17 @@ FUNCTION ExplodeGorilla (x#, y#)
   PLAY "MBO0L16EFGEFDC"
 
   FOR i = 1 TO 8 * SclX#
-    CIRCLE (GorillaX(PlayerHit) + 3.5 * SclX# + XAdj, GorillaY(PlayerHit) + 7 * SclY# + YAdj), i, ExplosionColor, , , -1.57
+    (GorillaX(PlayerHit) + 3.5 * SclX# + XAdj, GorillaY(PlayerHit) + 7 * SclY# + YAdj)iExplosionColor-1.57CIRCLE
     LINE (GorillaX(PlayerHit) + 7 * SclX#, GorillaY(PlayerHit) + 9 * SclY# - i)-(GorillaX(PlayerHit), GorillaY(PlayerHit) + 9 * SclY# - i), ExplosionColor
   NEXT i
 
   FOR i = 1 TO 16 * SclX#
-    IF i < (8 * SclX#) THEN CIRCLE (GorillaX(PlayerHit) + 3.5 * SclX# + XAdj, GorillaY(PlayerHit) + 7 * SclY# + YAdj), (8 * SclX# + 1) - i, BACKATTR, , , -1.57
-    CIRCLE (GorillaX(PlayerHit) + 3.5 * SclX# + XAdj, GorillaY(PlayerHit) + YAdj), i, i MOD 2 + 1, , , -1.57
+    IF i < (8 * SclX#) THEN (GorillaX(PlayerHit) + 3.5 * SclX# + XAdj, GorillaY(PlayerHit) + 7 * SclY# + YAdj)(8 * SclX# + 1) - iBACKATTR-1.57CIRCLE
+    (GorillaX(PlayerHit) + 3.5 * SclX# + XAdj, GorillaY(PlayerHit) + YAdj)ii MOD 2 + 1-1.57CIRCLE
   NEXT i
 
   FOR i = 24 * SclX# TO 1 STEP -1
-    CIRCLE (GorillaX(PlayerHit) + 3.5 * SclX# + XAdj, GorillaY(PlayerHit) + YAdj), i, BACKATTR, , , -1.57
+    (GorillaX(PlayerHit) + 3.5 * SclX# + XAdj, GorillaY(PlayerHit) + YAdj)iBACKATTR-1.57CIRCLE
     FOR Count = 1 TO 200
     NEXT
   NEXT i
@@ -1075,18 +1075,18 @@ END SUB
 SUB SparklePause ()
 
   COLOR 4, 0
-  A$ = "*    *    *    *    *    *    *    *    *    *    *    *    *    *    *    *    *    "
+  seU 	GetInputsù Player1± Player2/ NumGames PlayGameS DoExplosionÌ x y| aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaakeCityScapeKBCoorú $$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$ = "*    *    *    *    *    *    *    *    *    *    *    *    *    *    *    *    *    "
   WHILE INKEY$ <> "": WEND 'Clear keyboard buffer
 
   WHILE INKEY$ = ""
-    FOR A = 1 TO 5
+    FOR seU 	GetInputsù Player1± Player2/ NumGames PlayGameS DoExplosionÌ x y| aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaakeCityScapeKBCoorú                                                                                 = 1 TO 5
       LOCATE 1, 1                             'print horizontal sparkles
-      PRINT MID$(A$, A, 80);
+      PRINT MID$(seU 	GetInputsù Player1± Player2/ NumGames PlayGameS DoExplosionÌ x y| aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaakeCityScapeKBCoorú $$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$, seU 	GetInputsù Player1± Player2/ NumGames PlayGameS DoExplosionÌ x y| aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaakeCityScapeKBCoorú ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,, 80);
       LOCATE 22, 1
-      PRINT MID$(A$, 6 - A, 80);
+      PRINT MID$(seU 	GetInputsù Player1± Player2/ NumGames PlayGameS DoExplosionÌ x y| aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaakeCityScapeKBCoorú $$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$, 6 - seU 	GetInputsù Player1± Player2/ NumGames PlayGameS DoExplosionÌ x y| aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaakeCityScapeKBCoorú ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,, 80);
 
       FOR b = 2 TO 21                         'Print Vertical sparkles
-        c = (A + b) MOD 5
+        c = (seU 	GetInputsù Player1± Player2/ NumGames PlayGameS DoExplosionÌ x y| aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaakeCityScapeKBCoorú                                                                                 + b) MOD 5
         IF c = 1 THEN
           LOCATE b, 80
           PRINT "*";
@@ -1099,7 +1099,7 @@ SUB SparklePause ()
           PRINT " ";
         END IF
       NEXT b
-    NEXT A
+    NEXT seU 	GetInputsù Player1± Player2/ NumGames PlayGameS DoExplosionÌ x y| aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaakeCityScapeKBCoorú 
   WEND
 END SUB
 
@@ -1132,4 +1132,5 @@ SUB VictoryDance (Player)
     Rest .2
   NEXT
 END SUB
+0 0
 

@@ -20,7 +20,7 @@ WindowVals WLeft, WRight, WTop, WBottom
 ScreenTest EgaMode, ColorRange, VLeft, VRight, VTop, VBottom
 
 ' Define viewport and corresponding window:
-VIEW (VLeft, VTop)-(VRight, VBottom), 0, ColorRange
+VIEW (VLeft, VTop)-(VRight, VBottom)
 WINDOW (WLeft, WTop)-(WRight, WBottom)
 
 LOCATE 24, 10: PRINT "Press any key to quit.";
@@ -32,45 +32,45 @@ ColorWidth = MAXLOOP \ ColorRange
 ' Loop through each pixel in viewport and calculate
 ' whether or not it is in the Mandelbrot Set:
 FOR Y = 0 TO YLength       ' Loop through every line
-						   ' in the viewport.
+                           ' in the viewport.
    LogicY = PMAP(Y, 3)     ' Get the pixel's view
-						   ' y-coordinate.
+                           ' y-coordinate.
    PSET (WLeft, LogicY)    ' Plot leftmost pixel in the line.
    OldColor = 0            ' Start with background color.
 
    FOR X = 0 TO XLength    ' Loop through every pixel
-						   ' in the line.
-	  LogicX = PMAP(X, 2)  ' Get the pixel's view
-						   ' x-coordinate.
-	  MandelX& = LogicX
-	  MandelY& = LogicY
-	  ' Do the calculations to see if this point
-	  ' is in the Mandelbrot Set:
-	  FOR I = 1 TO MAXLOOP
-		 RealNum& = MandelX& * MandelX&
-		 ImagNum& = MandelY& * MandelY&
-		 IF (RealNum& + ImagNum&) >= MAXSIZE THEN EXIT FOR
-		 MandelY& = (MandelX& * MandelY&) \ 250 + LogicY
-		 MandelX& = (RealNum& - ImagNum&) \ 500 + LogicX
-	  NEXT I
+                           ' in the line.
+      LogicX = PMAP(X, 2)  ' Get the pixel's view
+                           ' x-coordinate.
+      MandelX& = LogicX
+      MandelY& = LogicY
+      ' Do the calculations to see if this point
+      ' is in the Mandelbrot Set:
+      FOR I = 1 TO MAXLOOP
+         RealNum& = MandelX& * MandelX&
+         ImagNum& = MandelY& * MandelY&
+         IF (RealNum& + ImagNum&) >= MAXSIZE THEN EXIT FOR
+         MandelY& = (MandelX& * MandelY&) \ 250 + LogicY
+         MandelX& = (RealNum& - ImagNum&) \ 500 + LogicX
+      NEXT I
 
-	  ' Assign a color to the point:
-	  PColor = I \ ColorWidth
+      ' Assign a color to the point:
+      PColor = I \ ColorWidth
 
-	  ' If color has changed, draw a line from
-	  ' the last point referenced to the new point,
-	  ' using the old color:
-	  IF PColor <> OldColor THEN
-		 LINE -(LogicX, LogicY), (ColorRange - OldColor)
-		 OldColor = PColor
-	  END IF
+      ' If color has changed, draw a line from
+      ' the last point referenced to the new point,
+      ' using the old color:
+      IF PColor <> OldColor THEN
+         LINE (LogicX, LogicY), (ColorRange - OldColor)
+         OldColor = PColor
+      END IF
 
-	  IF INKEY$ <> "" THEN END
+      IF INKEY$ <> "" THEN END
    NEXT X
 
    ' Draw the last line segment to the right edge
    ' of the viewport:
-   LINE -(LogicX, LogicY), (ColorRange - OldColor)
+   LINE (LogicX, LogicY), (ColorRange - OldColor)
 
    ' If this is an EGA machine, shift the palette after
    ' drawing each line:
@@ -87,9 +87,10 @@ SCREEN 0, 0             ' Restore the screen to text mode,
 WIDTH 80                ' 80 columns.
 END
 
-BadScreen:              ' Error handler that is invoked if
+BadScreen:                ' Error handler that is invoked if
    EgaMode = FALSE      ' there is no EGA graphics card
    RESUME NEXT
+
 
 ' ======================= ScreenTest ======================
 '    Uses a SCREEN 8 statement as a test to see if user has
@@ -99,22 +100,22 @@ BadScreen:              ' Error handler that is invoked if
 '    VR = right, VT = top, VB = bottom), scaled with the
 '    correct aspect ratio so viewport is a perfect square.
 ' =========================================================
-STATIC SUB ScreenTest (EM, CR, VL, VR, VT, VB)
+SUB ScreenTest (EM, CR, VL, VR, VT, VB)
    EM = TRUE
    ON ERROR GOTO BadScreen
    SCREEN 8, 1
    ON ERROR GOTO 0
 
    IF EM THEN                   ' No error, SCREEN 8 is OK.
-	  VL = 110: VR = 529
-	  VT = 5: VB = 179
-	  CR = 15                   ' 16 colors (0 - 15)
+      VL = 110: VR = 529
+      VT = 5: VB = 179
+      CR = 15                   ' 16 colors (0 - 15)
 
    ELSE                         ' Error, so use SCREEN 1.
-	  SCREEN 1, 1
-	  VL = 55: VR = 264
-	  VT = 5: VB = 179
-	  CR = 3                    ' 4 colors (0 - 3)
+      SCREEN 1, 1
+      VL = 55: VR = 264
+      VT = 5: VB = 179
+      CR = 3                    ' 4 colors (0 - 3)
    END IF
 
 END SUB
@@ -122,13 +123,13 @@ END SUB
 ' ====================== ShiftPalette =====================
 '    Rotates the palette by one each time it is called
 ' =========================================================
-STATIC SUB ShiftPalette ()
-   SHARED PaletteArray(), ColorRange
+SUB ShiftPalette
+   SHARED PaletteArray, ColorRange
 
    FOR I = 1 TO ColorRange
-	  PaletteArray(I) = (PaletteArray(I) MOD ColorRange) + 1
+      PaletteArray(I) = (PaletteArray(I) MOD ColorRange) + 1
    NEXT I
-   PALETTE USING PaletteArray(0)
+   PALETTE PaletteArray(0)
 
 END SUB
 
@@ -136,7 +137,7 @@ END SUB
 '     Gets window corners as input from the user, or sets
 '     values for the corners if there is no input
 ' =========================================================
-STATIC SUB WindowVals (WL, WR, WT, WB)
+SUB WindowVals (WL, WR, WT, WB)
    CLS
    PRINT "This program prints the graphic representation of"
    PRINT "the complete Mandelbrot Set. The default window"
@@ -150,28 +151,27 @@ STATIC SUB WindowVals (WL, WR, WT, WB)
 
    ' User didn't press ENTER, so input window corners:
    IF Resp$ <> CHR$(13) THEN
-	  PRINT
-	  INPUT "x-coordinate of upper-left corner: ", WL
-	  DO
-		 INPUT "x-coordinate of lower-right corner: ", WR
-		 IF WR <= WL THEN
-		 PRINT "Right corner must be greater than left corner."
-		 END IF
-	  LOOP WHILE WR <= WL
-	  INPUT "y-coordinate of upper-left corner: ", WT
-	  DO
-		 INPUT "y-coordinate of lower-right corner: ", WB
-		 IF WB >= WT THEN
-		 PRINT "Bottom corner must be less than top corner."
-		 END IF
-	  LOOP WHILE WB >= WT
+      PRINT
+      INPUT "x-coordinate of upper-left corner: ", WL
+      DO
+         INPUT "x-coordinate of lower-right corner: ", WR
+         IF WR <= WL THEN
+         PRINT "Right corner must be greater than left corner."
+         END IF
+      LOOP WHILE WR <= WL
+      INPUT "y-coordinate of upper-left corner: ", WT
+      DO
+         INPUT "y-coordinate of lower-right corner: ", WB
+         IF WB >= WT THEN
+         PRINT "Bottom corner must be less than top corner."
+         END IF
+      LOOP WHILE WB >= WT
 
    ' User pressed ENTER, so set default values:
    ELSE
-	  WL = -1000
-	  WR = 250
-	  WT = 625
-	  WB = -625
+      WL = -1000
+      WR = 250
+      WT = 625
+      WB = -625
    END IF
 END SUB
-

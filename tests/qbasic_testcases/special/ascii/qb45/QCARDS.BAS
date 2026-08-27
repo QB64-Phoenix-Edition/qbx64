@@ -288,6 +288,7 @@ DATA 22, 29, 2                      : ' State
 DATA 22, 38, 5                      : ' Zip
 DATA 0, 0, 0
 
+
 '*
 '* AsciiKey - Handles ASCII keys. You can add new commands by
 '* assigning keys and actions here and adding them to the command
@@ -421,7 +422,7 @@ END SUB
 '*
 '* Output: Blanks to the screen
 '*
-SUB ClearHelp ()
+SUB ClearHelp
 
     ' Clear key help
     COLOR NORMAL, BACKGROUND
@@ -445,7 +446,7 @@ END SUB
 '*
 '* Output: Text to the screen
 '*
-SUB DrawCards ()
+SUB DrawCards
 
     ' Clear screen to current color.
     WIDTH 80, LASTROW
@@ -918,7 +919,7 @@ END FUNCTION
 '*
 '* Input:  File "QCARDS.DAT"
 '*
-STATIC SUB InitIndex (LastCard)
+SUB InitIndex (LastCard)
 DIM Card AS PERSON
 
     FOR Record = 1 TO LastCard
@@ -955,7 +956,7 @@ SUB PrintLabel (Card AS PERSON)
     LPRINT Card.Names
     LPRINT Card.Street
     LPRINT Card.City; ", "; Card.State; Card.Zip
-    LPRINT
+    LPRINTPRINT
 
 END SUB
 
@@ -1002,7 +1003,7 @@ END FUNCTION
 '*
 '* Return: Number (zero-based) of the selected field
 '*
-FUNCTION SelectField% ()
+FUNCTION SelectField%
 
     ' Get first cursor position and set first FieldNum.
     RESTORE FieldPositions
@@ -1087,7 +1088,7 @@ END SUB
 '*
 '* Output: Screen
 '*
-SUB ShowCmdLine ()
+SUB ShowCmdLine
 
     LOCATE LASTROW, 1
     COLOR HILITE, BACKGROUND: PRINT " E";
@@ -1117,7 +1118,7 @@ END SUB
 '*
 '* Output: Screen
 '*
-SUB ShowEditHelp ()
+SUB ShowEditHelp
 
     ' Clear old help and display new.
     ClearHelp
@@ -1210,7 +1211,7 @@ END SUB
 '*
 '* Output: Screen
 '*
-SUB ShowViewHelp ()
+SUB ShowViewHelp
 
     ' Clear old help and display new.
     ClearHelp
@@ -1326,4 +1327,3 @@ SUB SortIndex (SortField, LastCard)
     LOOP
 
 END SUB
-

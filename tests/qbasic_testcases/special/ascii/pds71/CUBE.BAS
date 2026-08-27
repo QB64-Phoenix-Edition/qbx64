@@ -10,7 +10,7 @@ Angle% = 0
 
 DO
    SCREEN 7, , APage%, VPage% ' Draw to the active page
-							  ' while showing the visual page.
+                              ' while showing the visual page.
 
    CLS 1                      ' Clear the active page.
 
@@ -27,4 +27,3 @@ DO
 LOOP WHILE INKEY$ = ""        ' A keystroke ends the program.
 
 END
-
