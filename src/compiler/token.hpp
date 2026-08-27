@@ -158,6 +158,8 @@ namespace QBC {
         KwSelect,
         KwShared,
         KwShell,
+        ShellHide,
+        Smooth,
         KwSingle,
         KwSleep,
         KwSound,
@@ -1031,6 +1033,8 @@ namespace QBC {
         Sha1,
         Sha256,
         Shell,
+        ShellHide,
+        Smooth,
         Sin,
         SndBal,
         SndClose,
@@ -1153,3 +1157,5 @@ namespace QBC {
     };
 
 } // namespace QBC
+
+

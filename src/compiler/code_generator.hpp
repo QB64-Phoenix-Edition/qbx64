@@ -493,6 +493,9 @@ namespace QBC {
         EmitLine("#    ifndef NOMINMAX");
         EmitLine("#        define NOMINMAX");
         EmitLine("#    endif");
+        EmitLine("#    ifndef NOGDI");
+        EmitLine("#        define NOGDI");
+        EmitLine("#    endif");
         EmitLine("#    ifndef WIN32_LEAN_AND_MEAN");
         EmitLine("#        define WIN32_LEAN_AND_MEAN");
         EmitLine("#    endif");
@@ -4221,6 +4224,12 @@ namespace QBC {
             EmitLine("QBX::FileSystem::Delete(" + pathExpr + ".Data());");
             return;
         }
+        if (call.builtinId == BuiltinId::ShellHide) {
+            std::string commandExpr = GenExpr(*call.args[0]);
+            EmitLine("QBX::Shell::Run(" + commandExpr + ".Data(), true, true);");
+            return;
+        }
+
         if (call.builtinId == BuiltinId::Shell) {
             bool wait = (call.flags & 0x01) == 0; // _DONTWAIT clears the wait flag.
             bool hide = (call.flags & 0x02) != 0; // _HIDE sets the hide flag.
@@ -6579,6 +6588,10 @@ namespace QBC {
             return "static_cast<int64_t>(QBX::String::Compare(" + GenExpr(*call.args[0]) + ".Data(), " + GenExpr(*call.args[1]) + ".Data()))";
         }
 
+        if (call.builtinId == BuiltinId::ShellHide && !call.args.empty()) {
+            std::string commandExpr = GenExpr(*call.args[0]);
+            return "QBX::Shell::Run(" + commandExpr + ".Data(), true, true)";
+        }
         if (call.builtinId == BuiltinId::Shell && !call.args.empty()) {
             std::string commandExpr = GenExpr(*call.args[0]);
             return "QBX::Shell::Run(" + commandExpr + ".Data(), false, true)";
@@ -7000,6 +7013,9 @@ namespace QBC {
         }
         if (call.builtinId == BuiltinId::Fullscreen) {
             return "static_cast<int32_t>(QBX::Window::GetFullscreen())";
+        }
+        if (call.builtinId == BuiltinId::Smooth) {
+            return "static_cast<int32_t>(QBX::Window::GetFullscreenSmooth())";
         }
         if (call.builtinId == BuiltinId::Eof && !call.args.empty()) {
             return "static_cast<int32_t>(QBX::IO::Eof(static_cast<int64_t>(" + GenExpr(*call.args[0]) + ")))";
@@ -8184,3 +8200,6 @@ namespace QBC {
     }
 
 } // namespace QBC
+
+
+

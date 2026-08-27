@@ -181,6 +181,8 @@ namespace QBC {
             // ── Special-cased builtins first (these override the generic type tables) ──
             // Add builtins
             Add(Keyword::K_LEN, BuiltinId::Len, BuiltinType::Long());
+            Add(Keyword::K__SHELLHIDE, BuiltinId::ShellHide, BuiltinType::Long());
+            Add(Keyword::K__SMOOTH, BuiltinId::Smooth, BuiltinType::Long());
             Add(Keyword::K_LBOUND, BuiltinId::Lbound, BuiltinType::Long());
             Add(Keyword::K_UBOUND, BuiltinId::Ubound, BuiltinType::Long());
             Add(Keyword::K_SADD, BuiltinId::Sadd, BuiltinType::Long());
@@ -228,6 +230,7 @@ namespace QBC {
             Add(Keyword::K__FINISHDROP, BuiltinId::FinishDrop, nullptr);
             Add(Keyword::K__ALLOWFULLSCREEN, BuiltinId::AllowFullscreen, nullptr);
             Add(Keyword::K__FULLSCREEN, BuiltinId::Fullscreen, BuiltinType::Long());
+            Add(Keyword::K__SMOOTH, BuiltinId::Smooth, BuiltinType::Long());
             Add(Keyword::K__AUTODISPLAY, BuiltinId::AutoDisplay, BuiltinType::Long());
             Add(Keyword::K__DISPLAY, BuiltinId::Display, BuiltinType::Long());
             Add(Keyword::K__DISPLAYORDER, BuiltinId::DisplayOrder, nullptr);
@@ -565,7 +568,7 @@ namespace QBC {
                 BuiltinId::CapsLock,       BuiltinId::NumLock,         BuiltinId::ScrollLock,    BuiltinId::PaletteColor,  BuiltinId::ClearColor,
                 BuiltinId::CopyPalette,    BuiltinId::PrintImage,      BuiltinId::PrintMode,     BuiltinId::PrintString,   BuiltinId::UPrintString,
                 BuiltinId::Randomize,      BuiltinId::PutImage,        BuiltinId::Screen,        BuiltinId::SaveImage,     BuiltinId::ScreenHide,
-                BuiltinId::ScreenShow,     BuiltinId::ScreenIcon,      BuiltinId::ScreenClick,   BuiltinId::Shell,         BuiltinId::Source,
+                BuiltinId::ScreenShow,     BuiltinId::ScreenIcon,      BuiltinId::ScreenClick,   BuiltinId::Shell,         BuiltinId::ShellHide,      BuiltinId::Source,
                 BuiltinId::Title,
             });
 
@@ -835,6 +838,7 @@ namespace QBC {
 
             // Statements with zero arguments when invoked as functions
             SetArgRange(BuiltinId::Shell, 0, 1);
+            SetArgRange(BuiltinId::ShellHide, 1, 1);
             SetArgRange(BuiltinId::Name, 2, 2);
             SetArgRange(BuiltinId::Screen, 0, -1);
             SetArgRange(BuiltinId::Icon, 0, 2);
@@ -895,6 +899,7 @@ namespace QBC {
             SetArgRange(BuiltinId::AcceptFileDrop, 0, 1);
             SetArgRange(BuiltinId::AllowFullscreen, 0, 0);
             SetArgRange(BuiltinId::Fullscreen, 0, 2);
+            SetArgRange(BuiltinId::Smooth, 0, 0);
             SetArgRange(BuiltinId::ControlChr, 0, 1);
             SetArgRange(BuiltinId::Blend, 0, 1);
             SetArgRange(BuiltinId::DontBlend, 0, 1);
@@ -932,4 +937,6 @@ namespace QBC {
     };
 
 } // namespace QBC
+
+
 

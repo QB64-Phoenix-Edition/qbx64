@@ -50,6 +50,7 @@ namespace QBX {
         void ScreenPrint(const QBX::DString &text);
         void SetFullscreen(int mode, int smooth);
         int GetFullscreen();
+        int GetFullscreenSmooth();
 
         // Cursor.
         void HideCursor();
@@ -96,3 +97,4 @@ namespace QBX {
 
     } // namespace Window
 } // namespace QBX
+

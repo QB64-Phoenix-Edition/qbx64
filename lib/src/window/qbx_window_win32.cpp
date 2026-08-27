@@ -1139,14 +1139,19 @@ namespace QBX {
         }
 
         static int g_fullscreenMode = 0;
+        static int g_fullscreenSmooth = 0;
 
         void SetFullscreen(int mode, int smooth) {
             g_fullscreenMode = mode;
-            (void)smooth;
+            g_fullscreenSmooth = (smooth != 0) ? -1 : 0;
         }
 
         int GetFullscreen() {
             return g_fullscreenMode;
+        }
+
+        int GetFullscreenSmooth() {
+            return g_fullscreenSmooth;
         }
 
         void HideCursor() {
