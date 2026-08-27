@@ -2,7 +2,7 @@
 // Windows Cursor & Icon (ICO/CUR) loader for QBX64
 //
 // Adapted from the QB64-PE curico loader by a740g (og/qb64pe/internal/c/parts/video/image/sg_curico).
-// Rewritten to return a Raylib Image using the C standard library memory allocators.
+// Rewritten to return a Renderer Image using the C standard library memory allocators.
 //-----------------------------------------------------------------------------------------------------
 
 #include "qbx_color.hpp"
@@ -366,7 +366,7 @@ namespace QBX {
                 input.Seek(directory[imageIndex].imageOffset);
 
                 // At this point the image can be a PNG or a Windows DIB
-                // We'll use Raylib's memory loader if we detect that it's a PNG else we'll fallback to our Windows DIB code
+                // We'll use Renderer's memory loader if we detect that it's a PNG else we'll fallback to our Windows DIB code
                 auto imgSig = input.Read<uint32_t>();
                 if (imgSig == 0x474e5089u) {
                     // We have a PNG

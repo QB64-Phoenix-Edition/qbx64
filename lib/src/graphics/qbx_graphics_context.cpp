@@ -398,7 +398,7 @@ namespace QBX {
         font.glyphCount = 256;
         font.glyphPadding = 0;
         if (m_rendererInitialized) {
-            font.texture.id = Renderer::LoadTextureFromImage(ToRaylibImage(atlas));
+            font.texture.id = Renderer::LoadTextureFromImage(ToRendererImage(atlas));
         } else {
             font.texture.id = 0;
         }
@@ -534,7 +534,7 @@ namespace QBX {
 
     void GraphicsContext::EnsureFontTexture(FontData &fd) {
         if (fd.font.texture.id == 0 && m_rendererInitialized && fd.atlas.data != nullptr) {
-            fd.font.texture.id = Renderer::LoadTextureFromImage(ToRaylibImage(fd.atlas));
+            fd.font.texture.id = Renderer::LoadTextureFromImage(ToRendererImage(fd.atlas));
             fd.font.texture.width = fd.atlas.width;
             fd.font.texture.height = fd.atlas.height;
             fd.font.texture.mipmaps = 1;
@@ -810,7 +810,7 @@ namespace QBX {
         }
         // ReleaseImageSlot only resets the slot and recycles the index.  The
         // caller (e.g. FreeImage, FreeScreenPages, or the per-method
-        // qbx_freeimage.cpp) is responsible for unloading the Raylib image and
+        // qbx_freeimage.cpp) is responsible for unloading the Renderer image and
         // texture first.
         m_images[index] = Image{};
         m_imageModes[index] = -1;
@@ -859,7 +859,7 @@ namespace QBX {
                 UpdatePalettedTexture(index);
             } else {
                 const Image &src = m_images[index];
-                tex.id = Renderer::LoadTextureFromImage(ToRaylibImage(src));
+                tex.id = Renderer::LoadTextureFromImage(ToRendererImage(src));
                 tex.width = src.width;
                 tex.height = src.height;
                 tex.mipmaps = 1;
@@ -2122,7 +2122,7 @@ namespace QBX {
 
         Texture2D &tex = m_textures[index];
         if (tex.id == 0) {
-            tex.id = Renderer::LoadTextureFromImage(ToRaylibImage(dst));
+            tex.id = Renderer::LoadTextureFromImage(ToRendererImage(dst));
             tex.width = dst.width;
             tex.height = dst.height;
             tex.mipmaps = 1;
@@ -2709,7 +2709,7 @@ namespace QBX {
         return ImageHandleFromIndex(index);
     }
 
-    int64_t GraphicsContext::NewImageFromRaylib(Image img, int64_t mode) {
+    int64_t GraphicsContext::NewImageFromRenderer(Image img, int64_t mode) {
         const std::size_t index = AcquireImageSlot();
         m_images[index] = img;
         m_textures[index] = Texture2D{};
@@ -3019,7 +3019,7 @@ namespace QBX {
 
         bf.atlas = atlas;
         if (m_rendererInitialized) {
-            bf.font.texture.id = Renderer::LoadTextureFromImage(ToRaylibImage(atlas));
+            bf.font.texture.id = Renderer::LoadTextureFromImage(ToRendererImage(atlas));
         } else {
             bf.font.texture.id = 0;
         }

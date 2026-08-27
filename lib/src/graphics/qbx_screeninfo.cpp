@@ -181,7 +181,7 @@ namespace QBX {
             return -1;
         }
 
-        int64_t handle = GraphicsContext::Instance().NewImageFromRaylib(img, 32);
+        int64_t handle = GraphicsContext::Instance().NewImageFromRenderer(img, 32);
         return handle;
     }
 } // namespace QBX

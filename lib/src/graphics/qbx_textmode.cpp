@@ -62,7 +62,7 @@ namespace QBX {
             font.baseSize = charHeight;
             font.glyphCount = 256;
             font.glyphPadding = 0;
-            font.texture.id = Renderer::LoadTextureFromImage(ToRaylibImage(atlas));
+            font.texture.id = Renderer::LoadTextureFromImage(ToRendererImage(atlas));
             font.texture.width = atlas.width;
             font.texture.height = atlas.height;
             font.texture.mipmaps = 1;

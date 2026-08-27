@@ -1,6 +1,6 @@
 # Hash Functions
 
-QBX64 exposes the hash routines that ship with Raylib as built-in functions. All hash functions accept a string argument and are available in both runtime and generated programs.
+QBX64 exposes the hash routines that ship with the QBX64 runtime as built-in functions. All hash functions accept a string argument and are available in both runtime and generated programs.
 
 ## QB64-PE Baseline
 
@@ -22,7 +22,7 @@ digest$ = _SHA256$(text$)
 - `_SHA1$` returns a 40-character upper-case hex string.
 - `_SHA256$` returns a 64-character upper-case hex string.
 
-`_SHA1$` and `_SHA256$` are QBX64-specific extensions backed by `ComputeSHA1` and `ComputeSHA256` from Raylib.
+`_SHA1$` and `_SHA256$` are QBX64-specific extensions backed by `ComputeSHA1` and `ComputeSHA256` from the codec library.
 
 ## Examples
 

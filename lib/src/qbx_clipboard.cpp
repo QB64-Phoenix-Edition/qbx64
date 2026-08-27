@@ -63,7 +63,7 @@ namespace QBX {
                 if (copy.data == nullptr) {
                     return -1;
                 }
-                return GraphicsContext::Instance().NewImageFromRaylib(copy, 32);
+                return GraphicsContext::Instance().NewImageFromRenderer(copy, 32);
             }
 
             // The OS clipboard returns RGBA in R8G8B8A8 images. QBX stores
@@ -128,7 +128,7 @@ namespace QBX {
                     if (fallback.data != nullptr) {
                         StoreFallbackImage(fallback);
                     }
-                    return GraphicsContext::Instance().NewImageFromRaylib(qbxImg, 32);
+                    return GraphicsContext::Instance().NewImageFromRenderer(qbxImg, 32);
                 }
             }
 

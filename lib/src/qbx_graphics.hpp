@@ -118,7 +118,7 @@ namespace QBX {
         static void MouseShow();
         static void SetIcon(int64_t handle = -1, int64_t smallHandle = -1);
 
-        // File drop support (Raylib/Windows).
+        // File drop support (Renderer/Windows).
         static void AcceptFileDrop(bool enabled);
         static void PollFileDrops();
         static int64_t TotalDroppedFiles();

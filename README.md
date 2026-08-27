@@ -1,6 +1,6 @@
 # QBX64
 
-QBX64 is an implementation of the QB64-PE compiler and IDE stack with selected PDS 7.1 / VBDOS 1.0 language extensions, centered on a modern C++20 compiler pipeline and a Raylib-based runtime.
+QBX64 is an implementation of the QB64-PE compiler and IDE stack with selected PDS 7.1 / VBDOS 1.0 language extensions, centered on a modern C++20 compiler pipeline and a Renderer-based runtime.
 
 ## Compatibility goals
 
@@ -13,7 +13,7 @@ QBX64 is an implementation of the QB64-PE compiler and IDE stack with selected P
 
 - A modern compiler/IDE rewrite for BASIC dialects including QBX and QB64-style sources.
 - A C++20-based compiler pipeline with a standalone qbc driver.
-- A runtime built on Raylib and standard C++20 libraries.
+- A runtime built on Renderer and standard C++20 libraries.
 - A growing test suite for compile-time and runtime behavior.
 
 ## Key areas

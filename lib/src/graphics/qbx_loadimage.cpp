@@ -147,7 +147,7 @@ namespace QBX {
         }
 
         const int64_t imageMode = (mode == 0) ? 32 : static_cast<int64_t>(mode);
-        return GraphicsContext::Instance().NewImageFromRaylib(img, imageMode);
+        return GraphicsContext::Instance().NewImageFromRenderer(img, imageMode);
     }
 
 } // namespace QBX

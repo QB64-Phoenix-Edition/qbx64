@@ -2,7 +2,7 @@
 // PCX image loader for QBX64
 //
 // Adapted from the QB64-PE PCX loader by a740g (og/qb64pe/internal/c/parts/video/image/sg_pcx).
-// Rewritten to return a Raylib Image using the C standard library memory allocators.
+// Rewritten to return a Renderer Image using the C standard library memory allocators.
 //-----------------------------------------------------------------------------------------------------
 
 #include "qbx_color.hpp"

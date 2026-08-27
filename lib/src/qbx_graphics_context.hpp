@@ -184,7 +184,7 @@ namespace QBX {
 
         // Image creation / destruction
         int64_t NewImage(int64_t w, int64_t h, int32_t bpp = 32);
-        int64_t NewImageFromRaylib(Image img, int64_t mode);
+        int64_t NewImageFromRenderer(Image img, int64_t mode);
         int64_t CopyImage(int64_t sourceHandle, int32_t mode);
         void FreeImage(int64_t handle);
         void PrintImage(int64_t handle);

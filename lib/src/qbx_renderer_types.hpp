@@ -1,6 +1,6 @@
 #pragma once
 
-// Minimal replacement for the Raylib type/constant definitions used by the
+// Minimal replacement for the Renderer type/constant definitions used by the
 // QBX64 runtime.  This header intentionally does not pull in any third-party
 // code; it only declares the structs and enumerations that the runtime and
 // the OpenGL renderer agreed on.  Math types are not needed by the runtime.
@@ -76,7 +76,7 @@ typedef struct Font {
 } Font;
 
 // Pixel formats
-// NOTE: Values match the original Raylib PixelFormat enumeration, which the
+// NOTE: Values match the original Renderer PixelFormat enumeration, which the
 // renderer uses to select OpenGL texture upload formats.
 inline constexpr int PIXELFORMAT_UNCOMPRESSED_GRAYSCALE = 1;
 inline constexpr int PIXELFORMAT_UNCOMPRESSED_GRAY_ALPHA = 2;

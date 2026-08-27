@@ -5,9 +5,9 @@
 // QBX64 stores 32-bit colors as 0xAARRGGBB in a uint32_t. On little-endian
 // machines this is BGRA byte order in memory, which matches how the CPU shadow
 // images are laid out. This header also defines the QBX Image/Color types used
-// by the CPU rasterizers; Raylib types are only used at the GPU boundary.
+// by the CPU rasterizers; Renderer types are only used at the GPU boundary.
 
-#include "qbx_raylib_types.hpp"
+#include "qbx_renderer_types.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -27,7 +27,7 @@ namespace QBX {
         uint8_t a = 0;
     };
 
-    // QBX image descriptor. The memory layout is identical to Raylib's Image,
+    // QBX image descriptor. The memory layout is identical to Renderer's Image,
     // so a QBX::Image can be converted to a ::Image at GPU upload boundaries.
     // Pixel data is owned by `owner`; `data` is a non-owning view that remains
     // valid as long as the Image (or any copy of it) exists.
@@ -73,8 +73,8 @@ namespace QBX {
         return (color & 0xFFFFFFu) | (static_cast<uint32_t>(a) << 24);
     }
 
-    // Convert a QBX 32-bit color value to a logical Raylib Color.
-    inline constexpr ::Color ColorToRaylib(uint32_t color) {
+    // Convert a QBX 32-bit color value to a logical Renderer Color.
+    inline constexpr ::Color ColorToRenderer(uint32_t color) {
         return ::Color{
             ColorRed(color),
             ColorGreen(color),
@@ -95,8 +95,8 @@ namespace QBX {
         };
     }
 
-    // Convert a logical Raylib Color to a QBX 32-bit color value.
-    inline constexpr uint32_t RaylibColorToValue(::Color c) {
+    // Convert a logical Renderer Color to a QBX 32-bit color value.
+    inline constexpr uint32_t RendererColorToValue(::Color c) {
         return PackColor(c.r, c.g, c.b, c.a);
     }
 
@@ -105,15 +105,15 @@ namespace QBX {
         return PackColor(c.b, c.g, c.r, c.a);
     }
 
-    // Convert a BGRA QBX Color to a logical Raylib Color.
-    inline constexpr ::Color BgraColorToRaylib(Color c) {
-        return ColorToRaylib(BgraColorToValue(c));
+    // Convert a BGRA QBX Color to a logical Renderer Color.
+    inline constexpr ::Color BgraColorToRenderer(Color c) {
+        return ColorToRenderer(BgraColorToValue(c));
     }
 
-    // Convert a BGRA QBX Color to a Raylib Color while preserving the in-memory
-    // byte layout (r=blue, g=green, b=red, a=alpha). This is what Raylib image
+    // Convert a BGRA QBX Color to a Renderer Color while preserving the in-memory
+    // byte layout (r=blue, g=green, b=red, a=alpha). This is what Renderer image
     // drawing functions expect when writing into a QBX BGRA image buffer.
-    inline constexpr ::Color ColorToRaylibBgra(Color c) {
+    inline constexpr ::Color ColorToRendererBgra(Color c) {
         return ::Color{c.r, c.g, c.b, c.a};
     }
 
@@ -139,7 +139,7 @@ namespace QBX {
     }
 
     // Blend two BGRA QBX Colors using the source alpha channel.
-    // This matches Raylib's COLORALPHABLEND_INTEGERS implementation with a
+    // This matches Renderer's COLORALPHABLEND_INTEGERS implementation with a
     // white tint, so the returned alpha depends on both source and destination.
     inline constexpr Color AlphaBlend(Color dst, Color src) {
         if (src.a == 0) {
@@ -149,7 +149,7 @@ namespace QBX {
             return src;
         }
 
-        // Raylib uses alpha + 1 so that shifting by 8 (dividing by 256) covers
+        // Renderer uses alpha + 1 so that shifting by 8 (dividing by 256) covers
         // the full 0..255 range. Result alpha is then used to re-normalize the
         // premultiplied color channels.
         const uint32_t alpha = static_cast<uint32_t>(src.a) + 1;
@@ -197,7 +197,7 @@ namespace QBX {
         SwapRedBlue(static_cast<uint32_t *>(img.data), static_cast<std::size_t>(img.width) * static_cast<std::size_t>(img.height));
     }
 
-    // Return the number of bytes per pixel for a Raylib-compatible pixel format.
+    // Return the number of bytes per pixel for a Renderer-compatible pixel format.
     // A return value of 0 means the format is compressed or unrecognized.
     inline int32_t GetPixelDataSize(int32_t width, int32_t height, int32_t format) {
         int32_t bpp = 0;
@@ -282,16 +282,16 @@ namespace QBX {
         return img;
     }
 
-    // Convert a QBX Image to a Raylib Image for GPU upload. The pixel data is
+    // Convert a QBX Image to a Renderer Image for GPU upload. The pixel data is
     // not copied; the returned ::Image shares the same buffer.
-    inline ::Image ToRaylibImage(const Image &img) {
+    inline ::Image ToRendererImage(const Image &img) {
         return ::Image{
             img.data, img.width, img.height, img.mipmaps, img.format,
         };
     }
 
-    // Convert a Raylib Image to a QBX Image. The pixel data is not copied.
-    inline Image FromRaylibImage(const ::Image &img) {
+    // Convert a Renderer Image to a QBX Image. The pixel data is not copied.
+    inline Image FromRendererImage(const ::Image &img) {
         return Image{
             img.data, img.width, img.height, img.mipmaps, img.format, nullptr,
         };

@@ -46,7 +46,7 @@ namespace QBX {
             int32_t th = 0;
             Image renderedText = RenderTextSurface(resolved, tw, th);
             if (renderedText.data && tw > 0 && th > 0) {
-                tempTextRenderHandle = NewImageFromRaylib(renderedText, 32);
+                tempTextRenderHandle = NewImageFromRenderer(renderedText, 32);
                 if (tempTextRenderHandle < -1) {
                     sourceToUse = tempTextRenderHandle;
                 }

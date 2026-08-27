@@ -100,7 +100,7 @@ namespace QBX {
     // Pixel helpers used by the software-rendered graphics primitives.
     // QBX images use a BGRA in-memory layout (Color.r is the blue channel and
     // Color.b is the red channel) while the format field is reported as
-    // Raylib's R8G8B8A8. Non-32-bit images are handled with simple fallbacks.
+    // Renderer's R8G8B8A8. Non-32-bit images are handled with simple fallbacks.
     inline void DrawPixel(Image &img, int32_t x, int32_t y, Color c, bool blend) {
         if (x < 0 || y < 0 || x >= img.width || y >= img.height || img.data == nullptr) {
             return;

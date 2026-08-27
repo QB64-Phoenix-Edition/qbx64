@@ -178,7 +178,7 @@ Runtime source is being reorganized from the flat `lib/src/*.cpp` layout into su
 
 All replacement code may be copied from the repository, including `og/qb64pe/internal/c/` and any vendored third-party files, because the project is MIT/public-domain-compatible. When borrowing code, document the origin in the file header and port it to QBX64 conventions (fixed-width types, `QBX::` namespaces, `QBX::Error` handling, `gnu++20`, no `using`).
 
-## Current session — Raylib dependency migration (windowing/rendering)
+## Current session — Renderer dependency migration (windowing/rendering)
 
 > `make ide` (`qbc -x -e -w src/qbx64.bas -o qbx64`) now completes successfully. The IDE binary compiles but is not yet verified at runtime because the IDE depends on several compiler/runtime features still in progress. The `qbx64` binary uses the new `QBX::Window`/`QBX::Renderer` stack.
 
@@ -188,10 +188,10 @@ All replacement code may be copied from the repository, including `og/qb64pe/int
 - [x] Added `QBX::Window` (`qbx_window.hpp`) and `QBX::Renderer` (`qbx_renderer.hpp`) abstraction interfaces.
 - [x] Implemented `QBX::Renderer` in `lib/src/graphics/qbx_renderer.cpp` with raw fixed-function immediate-mode OpenGL, texture upload/update/render targets, font glyph drawing, and GLAD loader plumbing.
 - [x] Integrated `QBX::Window` into `qbx_mainloop.cpp` (`PollEvents`, `ShouldClose`) and `qbx_graphics_context.cpp` (`Init`, `Present`, `Cleanup`).
-- [x] Replaced Raylib window/input calls throughout the runtime with `QBX::Window` (`qbx_screeninfo.cpp`, `qbx_input_state.cpp`, `qbx_graphics_filedrop.cpp`, `qbx_gl.cpp`, etc.).
+- [x] Replaced Renderer window/input calls throughout the runtime with `QBX::Window` (`qbx_screeninfo.cpp`, `qbx_input_state.cpp`, `qbx_graphics_filedrop.cpp`, `qbx_gl.cpp`, etc.).
 - [x] Created platform-specific `lib/src/window/qbx_window_win32.cpp` and `lib/src/window/qbx_window_mac.cpp` stubs so cross-platform compilation does not fail; they return `false` until implemented.
 - [x] Deferred hardware layer allocation (`_HARDWARE`/`_HARDWARE1` render targets) until the first non-text `Present`, fixing the `screen/screen_page` image-handle regression and keeping text-mode page handles stable.
-- [x] Removed the `SetTraceLogLevel`/`TraceLog` Raylib dependency; image loaders use `std::fprintf(stderr, ...)` for diagnostics so no stdout spam reaches test output comparisons.
+- [x] Removed the `SetTraceLogLevel`/`TraceLog` Renderer dependency; image loaders use `std::fprintf(stderr, ...)` for diagnostics so no stdout spam reaches test output comparisons.
 - [x] Fixed `_SCREENHIDE`/`_SCREENICON` behavior: hiding the window no longer reports the window as minimized in `Window::IsMinimized`.
 
 ### Verified this session
@@ -211,15 +211,15 @@ All replacement code may be copied from the repository, including `og/qb64pe/int
 
 ### Next steps (completed in this continuation)
 
-- [x] Created `lib/src/qbx_raylib_types.hpp` with the minimal `Color`/`Image`/`Texture`/`Font`/`RenderTexture`/pixel-format definitions the runtime and the OpenGL renderer agreed on.
-- [x] Decoupled the CPU rasterizer and GPU helpers from `raylib.h`; `qbx_color.hpp` now includes `qbx_raylib_types.hpp` and all per-method graphics files no longer include Raylib.
+- [x] Created `lib/src/qbx_renderer_types.hpp` with the minimal `Color`/`Image`/`Texture`/`Font`/`RenderTexture`/pixel-format definitions the runtime and the OpenGL renderer agreed on.
+- [x] Decoupled the CPU rasterizer and GPU helpers from `renderer.h`; `qbx_color.hpp` now includes `qbx_renderer_types.hpp` and all per-method graphics files no longer include Renderer.
 - [x] Removed the `rlgl` and `raymath` vendored code; `lib/src/graphics/rlgl/` is deleted.
 - [x] Switched the renderer to the GLAD loader in `lib/src/graphics/gl.h` and raw fixed-function immediate-mode OpenGL (`lib/src/graphics/gl.cpp` defines `GLAD_GL_IMPLEMENTATION`).
 - [x] Updated `lib/src/graphics/qbx_renderer.cpp` and `lib/src/graphics/qbx_gl.cpp` to call `gl*` functions directly, removing all `rl*`/`RL_*` API usage.
 - [x] Internalized `stb_image` and `stb_image_write` into `libqbx64.a` via `lib/src/graphics/stb/stb_image.cpp` and `stb_image_write.cpp`.
-- [x] Removed all remaining `#include "../external/raylib/include/raylib.h"` from runtime source.
-- [x] Removed `lib/external/raylib` from the build and deleted the directory; `compiler.hpp` no longer adds the Raylib include path or links `libraylib.a`.
-- [x] Verified `make runtime`, `make compiler`, `make ide`, and compile-test categories `image`, `opengl`, `glut`, `clipboard`, `blend`, `basic`, etc. still pass without Raylib.
+- [x] Removed all remaining `#include "../external/renderer/include/renderer.h"` from runtime source.
+- [x] Removed `lib/external/renderer` from the build and deleted the directory; `compiler.hpp` no longer adds the Renderer include path or links `librenderer.a`.
+- [x] Verified `make runtime`, `make compiler`, `make ide`, and compile-test categories `image`, `opengl`, `glut`, `clipboard`, `blend`, `basic`, etc. still pass without Renderer.
 
 ### Remaining work
 
@@ -1175,7 +1175,7 @@ areas where QBX64 deviates from the primary target:
 
 ## Native audio subsystem
 
-- Replaced the Raylib-based `QBX::Audio` implementation with a native OS audio output backend and a self-contained mixer.
+- Replaced the Renderer-based `QBX::Audio` implementation with a native OS audio output backend and a self-contained mixer.
 - Backend drivers: ALSA on Linux (`lib/src/audio/audio_backend.cpp`), `winmm` (`waveOut*`) on Windows, and `AudioQueue`/`AudioToolbox` on macOS.
 - Added `lib/src/audio/sample.hpp`, `sample.cpp`, and a floating-point `Mixer` inside `qbx_audio.cpp` that mixes music streams, raw streams, and synthesized `BEEP`/`SOUND`/`PLAY` voices.
 - Added single-file decoders in `lib/src/audio/` for WAV (`wav_decoder.cpp`), MP3 (`dr_mp3.h`), Ogg Vorbis (`stb_vorbis.c`), and FLAC (`dr_flac.h`). `Sample::LoadFromFile`/`LoadFromMemory` auto-detect format by magic and resample to the 44.1 kHz stereo floating-point mixer format.

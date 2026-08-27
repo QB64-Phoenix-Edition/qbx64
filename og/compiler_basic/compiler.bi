@@ -143,7 +143,7 @@ SUB Compiler_BuildBinary
     DIM archDir AS STRING: archDir = __Compiler_GetArchDir(projectRoot)
     DIM libDir AS STRING: libDir = projectRoot + "lib"
     DIM rtlDir AS STRING: rtlDir = libDir + "/rtl/" + archDir + "/" + osDir
-    DIM raylibLibDir AS STRING: raylibLibDir = libDir + "/raylib/lib/" + archDir + "/" + osDir
+    DIM rendererLibDir AS STRING: rendererLibDir = libDir + "/renderer/lib/" + archDir + "/" + osDir
     DIM qbxIncDir AS STRING: qbxIncDir = projectRoot + "inc"
 
     DIM cmd AS STRING
@@ -156,7 +156,7 @@ SUB Compiler_BuildBinary
     cmd = cmd + "-I" + _CHR_QUOTE + libDir + "/src" + _CHR_QUOTE + " "
     cmd = cmd + _CHR_QUOTE + CodegenCpp_GeneratedFile + _CHR_QUOTE + " "
     cmd = cmd + "-L" + _CHR_QUOTE + rtlDir + _CHR_QUOTE + " -lqbx64 "
-    cmd = cmd + "-L" + _CHR_QUOTE + raylibLibDir + _CHR_QUOTE + " -lraylib "
+    cmd = cmd + "-L" + _CHR_QUOTE + rendererLibDir + _CHR_QUOTE + " -lrenderer "
 
     IF osDir = "linux" THEN
         cmd = cmd + "-lGL -lm -lpthread -ldl -lrt -lX11 "

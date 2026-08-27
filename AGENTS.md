@@ -92,7 +92,7 @@ Supported switches include `-x`/`-c`, `-e`, `-w`, `-q`, `-m`, `-y`, `-k`, `-z`/`
 
 ## Runtime Architecture
 
-`lib/src/` builds into `lib/libqbx64.a`. The runtime is being migrated away from all third-party libraries. Public-domain or MIT-licensed single-file implementations may be internalized under `lib/src/<subsystem>/` when no C++20 standard library, C standard library, POSIX, or OS-level equivalent exists, but external link dependencies (Raylib, OpenSSL, etc.) are being removed.
+`lib/src/` builds into `lib/libqbx64.a`. The runtime is being migrated away from all third-party libraries. Public-domain or MIT-licensed single-file implementations may be internalized under `lib/src/<subsystem>/` when no C++20 standard library, C standard library, POSIX, or OS-level equivalent exists, but external link dependencies (OpenSSL, etc.) are being removed.
 
 - Runtime source is organized under `lib/src/<subsystem>/` (e.g. `audio`, `network`, `window`, `graphics`, `console`, `system`, `filesystem`, `codec`) plus top-level `lib/src/*.cpp` for cross-cutting or small modules. The `Makefile` uses `$(shell find lib/src -name '*.cpp')` so subdirectories are compiled automatically.
 - Shared subsystem state lives in a public header (`qbx_<subsystem>.hpp`) and an optional internal header (`qbx_<subsystem>_internal.hpp`) so OS-specific details do not leak into the public runtime API.
