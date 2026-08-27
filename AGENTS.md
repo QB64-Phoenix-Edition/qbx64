@@ -35,7 +35,7 @@ This file is the single entry point for working on the QBX64 compiler, runtime, 
 | `inc/` | BASIC headers (`.bi`), including `inc/internal/`. |
 | `tests/compile_tests/` | Feature/regression tests. |
 | `tests/qbasic_testcases/` | Legacy BASIC smoke tests. |
-| `tests/formatter_tests.sh` | Binary BASIC format decoder tests. |
+| `tests/formatter_tests.ps1` | Binary BASIC format decoder tests. |
 | `og/` | Read-only legacy reference compilers and help docs. |
 | `doc/extensions/` | QBX64-specific language extension and deviation notes. |
 | `Makefile` | Root build orchestration. |
@@ -169,7 +169,7 @@ Release mode: `make RELEASE=1 all` or `make release`.
 The runner auto-detects platform:
 
 - Windows: `tests/run_tests.ps1`
-- Unix: `tests/run_tests.sh`
+- Unix: `tests/run_tests.ps1`
 
 Filter by category:
 
