@@ -5,34 +5,6 @@ ALWAYS CHECK THE QB64PE DOCUMENTATION IN og/qb64pe/internal/help AND THE SOURCE 
 A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
-* [[_SNDBAL]] (statement) {{Text|attempts to set the balance or 3D position of a sound file.}}
-* [[_SNDCLOSE]] (statement) {{Text|frees and unloads an open sound using the sound handle created by [[_SNDOPEN]].}}
-* [[_SNDCOPY]] (function) {{Text|copies a sound handle value to a new designated handle.}}
-* [[_SNDGETPOS]] (function) {{Text|returns the current playing position in seconds from a sound file.}}
-* [[_SNDLEN]] (function) {{Text|returns the length of a sound in seconds from a sound file.}}
-* [[_SNDLIMIT]] (statement) {{Text|stops playing a sound after it has been playing for a set number of seconds.}}
-* [[_SNDLOOP]] (statement) {{Text|plays a sound repeatedly until [[_SNDSTOP]] is used.}}
-* [[_SNDNEW]] (function) {{Text|creates a raw empty sound in memory and returns a LONG handle value for later access.}}
-* [[_SNDOPEN]] (function) {{Text|loads a sound file and returns a sound handle.}}
-* [[_SNDOPENRAW]] (function) {{Text|opens a new channel to shove [[_SNDRAW]] content into without mixing.}}
-* [[_SNDPAUSE]] (statement) {{Text|stops playing a sound file until resumed.}}
-* [[_SNDPAUSED]] (function) {{Text|returns the current pause status of a sound file handle.}}
-* [[_SNDPLAY]] (statement) {{Text|plays a sound file handle that was created by [[_SNDOPEN]] or [[_SNDCOPY]].}}
-* [[_SNDPLAYCOPY]] (statement) {{Text|copies a sound handle, plays it and automatically closes the copy when done.}}
-* [[_SNDPLAYFILE]] (statement) {{Text|directly plays a designated sound file.}}
-* [[_SNDPLAYING]] (function) {{Text|returns the current playing status of a sound handle.}}
-* [[_SNDRATE]] (function) {{Text|returns the sound card sample rate to set [[_SNDRAW]] durations.}}
-* [[_SNDRAW]] (statement) {{Text|plays a mono or stereo sound sample frame.}}
-* [[_SNDRAWBATCH]] (statement) {{Text|plays a batch of mono or stereo sound sample frames from an [[Arrays|array]].}}
-* [[_SNDRAWDONE]] (statement) {{Text|pads a [[_SNDRAW]] stream so the final (partially filled) buffer section is played.}}
-* [[_SNDRAWLEN]] (function) {{Text|returns a value until the [[_SNDRAW]] buffer is empty.}}
-* [[_SNDSETPOS]] (statement) {{Text|sets the playing position of a sound handle.}}
-* [[_SNDSTOP]] (statement) {{Text|stops playing a sound handle.}}
-* [[_SNDVOL]] (statement) {{Text|sets the volume of a sound file handle.}}
-* [[_SOURCE (function)]] {{Text|returns the present source image handle value.}}
-* [[_SOURCE]] (statement) {{Text|sets the source image handle.}}
-* [[_STARTDIR$]] (function) {{Text|returns the user's program calling path as a [[STRING]].}}
-* [[_STATUSCODE]] (function) {{Text|gives the HTTP status code of an HTTP response that was opened using [[_OPENCLIENT]].}}
 * [[_STRCMP]] (function) {{Text|compares the relationship between two strings.}}
 * [[_STRICMP]] (function) {{Text|compares the relationship between two strings, without regard for case-sensitivity.}}
 * [[_TITLE$]] (function) {{Text|gets the program title [[STRING|string]] value.}}
