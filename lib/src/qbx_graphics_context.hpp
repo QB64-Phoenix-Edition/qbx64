@@ -265,6 +265,7 @@ namespace QBX {
         void ClearColor(std::optional<uint32_t> color, int64_t handle = -1);
         int64_t ClearColor(int64_t handle = -1) const;
         bool HasClearColor(int64_t handle = -1) const;
+        void SetAlpha(uint8_t alpha, std::optional<uint32_t> color1, std::optional<uint32_t> color2, int64_t handle = -1);
         uint32_t DefaultColor(int64_t handle = -1) const;
         void CopyPalette(int64_t sourceHandle, int64_t destHandle);
         static std::vector<uint32_t> DefaultPalette(int64_t mode);

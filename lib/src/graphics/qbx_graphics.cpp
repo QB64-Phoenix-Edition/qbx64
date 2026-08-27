@@ -134,6 +134,10 @@ namespace QBX {
         GraphicsContext::Instance().ClearColor(color, handle);
     }
 
+    void Graphics::SetAlpha(uint8_t alpha, std::optional<uint32_t> color1, std::optional<uint32_t> color2, int64_t handle) {
+        GraphicsContext::Instance().SetAlpha(alpha, color1, color2, handle);
+    }
+
     uint32_t Graphics::DefaultColor(int64_t handle) {
         return GraphicsContext::Instance().DefaultColor(handle);
     }

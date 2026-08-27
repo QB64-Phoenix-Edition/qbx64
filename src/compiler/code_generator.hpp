@@ -3615,6 +3615,25 @@ namespace QBC {
 
     inline void CodeGenerator::GenCallStmt(const CallStmt &call) {
         switch (call.builtinId) {
+        case BuiltinId::SetAlpha: {
+            std::string alpha = GenExpr(*call.args[0]);
+            std::string color1 = "std::nullopt";
+            std::string color2 = "std::nullopt";
+            std::string handle = "-1";
+
+            if (call.args.size() > 1 && call.args[1]) {
+                color1 = "static_cast<uint32_t>(" + GenExpr(*call.args[1]) + ")";
+            }
+            if (call.args.size() > 2 && call.args[2]) {
+                color2 = "static_cast<uint32_t>(" + GenExpr(*call.args[2]) + ")";
+            }
+            if (call.args.size() > 3 && call.args[3]) {
+                handle = "static_cast<int64_t>(" + GenExpr(*call.args[3]) + ")";
+            }
+
+            EmitLine("QBX::Graphics::SetAlpha(static_cast<uint8_t>(" + alpha + "), " + color1 + ", " + color2 + ", " + handle + ");");
+            return;
+        }
         case BuiltinId::ScreenMove: {
             if (call.args.size() == 1) {
                 EmitLine("QBX::Graphics::ScreenMoveMiddle();");

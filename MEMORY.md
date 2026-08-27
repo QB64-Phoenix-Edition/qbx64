@@ -1298,3 +1298,4 @@ QBX64 uses semantic versioning. The compiler version lives in `src/compiler/vers
   - Added implementations for _SINH and _TANH to lib/src/qbx_math.hpp via standard library std::sinh and std::tanh.
   - Wired token and semantic support in src/compiler/token.hpp, src/compiler/builtins.hpp, src/compiler/semantic_analyzer.hpp, and src/compiler/code_generator.hpp.
   - Updated tests in 	ests/compile_tests/math/hyperbolic.bas and 	ests/compile_tests/math/reciprocal.bas.
+

@@ -44,6 +44,7 @@ namespace QBX {
         static uint32_t PaletteColor(int32_t attribute, int64_t handle = -1);
         static void ClearColor(std::optional<uint32_t> color = std::nullopt, int64_t handle = -1);
         static int64_t ClearColor(int64_t handle = -1);
+        static void SetAlpha(uint8_t alpha, std::optional<uint32_t> color1 = std::nullopt, std::optional<uint32_t> color2 = std::nullopt, int64_t handle = -1);
         static uint32_t DefaultColor(int64_t handle = -1);
         static void CopyPalette(int64_t sourceHandle, int64_t destHandle);
         static void PSet(float x, float y, std::optional<uint32_t> color = std::nullopt, bool isPreset = false);

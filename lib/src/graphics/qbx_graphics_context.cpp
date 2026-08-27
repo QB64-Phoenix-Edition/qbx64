@@ -1977,6 +1977,79 @@ namespace QBX {
         return m_imageStates[index].clearColor.has_value();
     }
 
+    void GraphicsContext::SetAlpha(uint8_t alpha, std::optional<uint32_t> color1, std::optional<uint32_t> color2, int64_t handle) {
+        if (Error::IsPending()) {
+            return;
+        }
+        const int64_t target = (handle < 0) ? m_writeHandle : handle;
+        const std::size_t index = ImageHandleToIndex(target);
+        if (index >= m_imageStates.size() || index >= m_images.size() || index >= m_imageModes.size()) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
+            return;
+        }
+
+        const int64_t mode = m_imageModes[index];
+        if (mode != 32 && mode != 33) {
+            Error::Raise(Error::Code::InvalidHandle);
+            return;
+        }
+
+        Image &img = m_images[index];
+        if (img.data == nullptr || img.width <= 0 || img.height <= 0) {
+            Error::Raise(Error::Code::IllegalFunctionCall);
+            return;
+        }
+
+        uint32_t *pixels = static_cast<uint32_t *>(img.data);
+        const std::size_t count = static_cast<std::size_t>(img.width) * static_cast<std::size_t>(img.height);
+
+        if (!color1.has_value()) {
+            for (std::size_t i = 0; i < count; ++i) {
+                pixels[i] = (pixels[i] & 0x00FFFFFF) | (static_cast<uint32_t>(alpha) << 24);
+            }
+        } else if (color1.has_value() && !color2.has_value()) {
+            const uint32_t c1 = color1.value();
+            for (std::size_t i = 0; i < count; ++i) {
+                if (pixels[i] == c1) {
+                    pixels[i] = (c1 & 0x00FFFFFF) | (static_cast<uint32_t>(alpha) << 24);
+                }
+            }
+        } else {
+            const uint32_t c1 = color1.value();
+            const uint32_t c2 = color2.value();
+
+            uint8_t minR = std::min(static_cast<uint8_t>(c1 & 0xFF), static_cast<uint8_t>(c2 & 0xFF));
+            uint8_t maxR = std::max(static_cast<uint8_t>(c1 & 0xFF), static_cast<uint8_t>(c2 & 0xFF));
+            uint8_t minG = std::min(static_cast<uint8_t>((c1 >> 8) & 0xFF), static_cast<uint8_t>((c2 >> 8) & 0xFF));
+            uint8_t maxG = std::max(static_cast<uint8_t>((c1 >> 8) & 0xFF), static_cast<uint8_t>((c2 >> 8) & 0xFF));
+            uint8_t minB = std::min(static_cast<uint8_t>((c1 >> 16) & 0xFF), static_cast<uint8_t>((c2 >> 16) & 0xFF));
+            uint8_t maxB = std::max(static_cast<uint8_t>((c1 >> 16) & 0xFF), static_cast<uint8_t>((c2 >> 16) & 0xFF));
+            uint8_t minA = std::min(static_cast<uint8_t>((c1 >> 24) & 0xFF), static_cast<uint8_t>((c2 >> 24) & 0xFF));
+            uint8_t maxA = std::max(static_cast<uint8_t>((c1 >> 24) & 0xFF), static_cast<uint8_t>((c2 >> 24) & 0xFF));
+
+            for (std::size_t i = 0; i < count; ++i) {
+                uint32_t pixel = pixels[i];
+                uint8_t r = pixel & 0xFF;
+                uint8_t g = (pixel >> 8) & 0xFF;
+                uint8_t b = (pixel >> 16) & 0xFF;
+                uint8_t a = (pixel >> 24) & 0xFF;
+
+                if (r >= minR && r <= maxR && g >= minG && g <= maxG && b >= minB && b <= maxB && a >= minA && a <= maxA) {
+                    pixels[i] = (pixel & 0x00FFFFFF) | (static_cast<uint32_t>(alpha) << 24);
+                }
+            }
+        }
+
+        if (index < m_textures.size() && m_textures[index].id != 0) {
+            MainLoop::RunOnMainThread([this, index]() {
+                if (index < m_textures.size() && m_textures[index].id != 0 && m_images[index].data != nullptr) {
+                    const Image &img = m_images[index];
+                    Renderer::UpdateTexture(m_textures[index].id, 0, 0, img.width, img.height, img.data, img.format);
+                }
+            });
+        }
+    }
+
     uint32_t GraphicsContext::DefaultColor(int64_t handle) const {
         if (Error::IsPending()) {
             return 0;

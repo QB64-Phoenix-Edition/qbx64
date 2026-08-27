@@ -262,6 +262,7 @@ namespace QBC {
             Add(Keyword::K__ARCCOT, BuiltinId::ArcCot, BuiltinType::Double());
             Add(Keyword::K__ARCCSC, BuiltinId::ArcCsc, BuiltinType::Double());
             Add(Keyword::K__SECH, BuiltinId::Sech, BuiltinType::Double());
+            Add(Keyword::K__SETALPHA, BuiltinId::SetAlpha, nullptr);
             Add(Keyword::K__SINH, BuiltinId::Sinh, BuiltinType::Double());
             Add(Keyword::K__TANH, BuiltinId::Tanh, BuiltinType::Double());
             Add(Keyword::K__CSCH, BuiltinId::Csch, BuiltinType::Double());
@@ -560,11 +561,12 @@ namespace QBC {
                 BuiltinId::SndLoop,        BuiltinId::SndPause,        BuiltinId::SndPlay,       BuiltinId::SndPlayCopy,   BuiltinId::SndPlayFile,
                 BuiltinId::SndRaw,         BuiltinId::SndRawBatch,     BuiltinId::SndRawDone,    BuiltinId::SndSetPos,     BuiltinId::SndStop,
                 BuiltinId::SndVol,         BuiltinId::Sound,           BuiltinId::SoundWait,     BuiltinId::SoundResume,   BuiltinId::Play,
-                BuiltinId::Wave,           BuiltinId::ScreenMove,      BuiltinId::ScreenPrint,   BuiltinId::Name,          BuiltinId::CapsLock,
-                BuiltinId::NumLock,        BuiltinId::ScrollLock,      BuiltinId::PaletteColor,  BuiltinId::ClearColor,    BuiltinId::CopyPalette,
-                BuiltinId::PrintImage,     BuiltinId::PrintMode,       BuiltinId::PrintString,   BuiltinId::UPrintString,  BuiltinId::Randomize,
-                BuiltinId::PutImage,       BuiltinId::Screen,          BuiltinId::SaveImage,     BuiltinId::ScreenHide,    BuiltinId::ScreenShow,
-                BuiltinId::ScreenIcon,     BuiltinId::ScreenClick,     BuiltinId::Shell,         BuiltinId::Source,        BuiltinId::Title,
+                BuiltinId::Wave,           BuiltinId::ScreenMove,      BuiltinId::ScreenPrint,   BuiltinId::SetAlpha,      BuiltinId::Name,
+                BuiltinId::CapsLock,       BuiltinId::NumLock,         BuiltinId::ScrollLock,    BuiltinId::PaletteColor,  BuiltinId::ClearColor,
+                BuiltinId::CopyPalette,    BuiltinId::PrintImage,      BuiltinId::PrintMode,     BuiltinId::PrintString,   BuiltinId::UPrintString,
+                BuiltinId::Randomize,      BuiltinId::PutImage,        BuiltinId::Screen,        BuiltinId::SaveImage,     BuiltinId::ScreenHide,
+                BuiltinId::ScreenShow,     BuiltinId::ScreenIcon,      BuiltinId::ScreenClick,   BuiltinId::Shell,         BuiltinId::Source,
+                BuiltinId::Title,
             });
 
             // OpenGL immediate-mode commands are statements.
@@ -792,6 +794,7 @@ namespace QBC {
             SetArgRange(BuiltinId::SaveFileDialog, 0, 4);
             SetArgRange(BuiltinId::SelectFolderDialog, 0, 2);
             SetArgRange(BuiltinId::ColorChooserDialog, 0, 2);
+            SetArgRange(BuiltinId::SetAlpha, 4, 4);
             SetArgRange(BuiltinId::OpenHost, 0, 1);
             SetArgRange(BuiltinId::OpenClient, 0, 1);
             SetArgRange(BuiltinId::OpenConnection, 1, 1);
@@ -929,3 +932,4 @@ namespace QBC {
     };
 
 } // namespace QBC
+

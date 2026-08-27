@@ -3023,6 +3023,40 @@ namespace QBC {
         }
 
         switch (id.builtinId) {
+        case BuiltinId::SetAlpha: {
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
+
+            // alpha
+            stmt->args.push_back(ParseExpr());
+
+            ExprPtr color1;
+            ExprPtr color2;
+            ExprPtr handle;
+
+            if (Match(TokenKind::Comma)) {
+                if (!Check(TokenKind::Comma) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+                    color1 = ParseExpr();
+                    if (Match(TokenKind::KwTo)) {
+                        color2 = ParseExpr();
+                    }
+                }
+                if (Match(TokenKind::Comma)) {
+                    if (!Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+                        handle = ParseExpr();
+                    }
+                }
+            }
+
+            stmt->args.push_back(std::move(color1));
+            stmt->args.push_back(std::move(color2));
+            stmt->args.push_back(std::move(handle));
+
+            return stmt;
+        }
         case BuiltinId::AcceptFileDrop: {
             auto stmt = std::make_unique<CallStmt>();
             stmt->location = id.location;

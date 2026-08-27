@@ -1022,6 +1022,7 @@ namespace QBC {
         ScreenY,
         ScrollLock,
         SelectFolderDialog,
+        SetAlpha,
         Sec,
         Sinh,
         Sech,
