@@ -71,8 +71,8 @@ namespace QBX {
         static void SetColor(int32_t fg = -1, int32_t bg = -1, int32_t border = -1);
         static int64_t GetFont(int64_t imageHandle = -2147483648LL);
         static void SetFont(int64_t fontHandle, int64_t imageHandle = -2147483648LL);
-        static int64_t Font(int64_t imageHandle = -2147483648LL);
-        static void Font(int64_t fontHandle, int64_t imageHandle);
+        static int64_t RendererFont(int64_t imageHandle = -2147483648LL);
+        static void RendererFont(int64_t fontHandle, int64_t imageHandle);
         static int64_t GetPrintMode(int64_t imageHandle = -2147483648LL);
         static void SetPrintMode(int64_t mode, int64_t imageHandle = -2147483648LL);
         static int64_t PrintMode(int64_t imageHandle = -2147483648LL);

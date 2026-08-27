@@ -39,12 +39,19 @@ namespace QBX {
         static void Print(std::string_view s, bool newline = true);
         static void Print(int64_t i, bool newline = true);
         static void Print(uint64_t i, bool newline = true);
-        inline static void Print(intptr_t i, bool newline = true) {
+
+        template <typename T>
+        requires(std::is_same_v<T, intptr_t> && !std::is_same_v<intptr_t, int64_t> && !std::is_same_v<intptr_t, int32_t>)
+        inline static void Print(T i, bool newline = true) {
             Print(static_cast<int64_t>(i), newline);
         }
-        inline static void Print(uintptr_t i, bool newline = true) {
+
+        template <typename T>
+        requires(std::is_same_v<T, uintptr_t> && !std::is_same_v<uintptr_t, uint64_t> && !std::is_same_v<uintptr_t, uint32_t>)
+        inline static void Print(T i, bool newline = true) {
             Print(static_cast<uint64_t>(i), newline);
         }
+
         static void Print(long double f, bool newline = true);
         static void Print(bool b, bool newline = true);
 

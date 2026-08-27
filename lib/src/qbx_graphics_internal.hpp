@@ -89,11 +89,11 @@ namespace QBX {
             GraphicsContext::Instance().SetMode(handle, mode);
         }
 
-        // Font helpers are defined in qbx_textmode.cpp for the legacy
+        // RendererFont helpers are defined in qbx_textmode.cpp for the legacy
         // per-method rendering path.
         void LoadBuiltinFonts();
         void UnloadBuiltinFonts();
-        const ::Font &GetFont(int64_t fontHeight);
+        const ::RendererFont &GetFont(int64_t fontHeight);
 
     } // namespace GraphicsInternal
 

@@ -268,7 +268,7 @@ namespace QBX {
             glEnd();
         }
 
-        void DrawTextCodepoint(const ::Font &font, int codepoint, float x, float y, float size, uint32_t color) {
+        void DrawTextCodepoint(const ::RendererFont &font, int codepoint, float x, float y, float size, uint32_t color) {
             if (font.texture.id == 0 || font.glyphs == nullptr || font.recs == nullptr || font.baseSize <= 0) {
                 return;
             }

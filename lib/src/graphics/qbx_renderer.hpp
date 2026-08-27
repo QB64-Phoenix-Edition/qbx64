@@ -32,7 +32,7 @@ namespace QBX {
         void DrawTextureScaled(uint32_t textureId, int textureWidth, int textureHeight, const float srcRect[4], const float dstRect[4],
                                uint32_t tint = 0xFFFFFFFFu);
         void DrawRectangle(int x, int y, int w, int h, uint32_t color);
-        void DrawTextCodepoint(const ::Font &font, int codepoint, float x, float y, float size, uint32_t color);
+        void DrawTextCodepoint(const ::RendererFont &font, int codepoint, float x, float y, float size, uint32_t color);
 
         // Texture upload.
         uint32_t LoadTextureFromImage(const ::Image &img);

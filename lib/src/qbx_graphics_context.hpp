@@ -279,8 +279,8 @@ namespace QBX {
         void Width(int64_t cols, int64_t rows);
         void Locate(int64_t row, int64_t col, int32_t visible = -1);
         void SetColor(int32_t fg, int32_t bg, int32_t border = -1);
-        int64_t Font(std::optional<int64_t> imageHandle = std::nullopt) const;
-        void Font(int64_t fontHandle, std::optional<int64_t> imageHandle = std::nullopt);
+        int64_t RendererFont(std::optional<int64_t> imageHandle = std::nullopt) const;
+        void RendererFont(int64_t fontHandle, std::optional<int64_t> imageHandle = std::nullopt);
         int64_t PrintMode(std::optional<int64_t> imageHandle = std::nullopt) const;
         void PrintMode(int64_t mode, std::optional<int64_t> imageHandle = std::nullopt);
         void PrintString(const char *text, bool newline = false);
@@ -381,7 +381,7 @@ namespace QBX {
 
       public:
         struct FontData {
-            ::Font font{};
+            ::RendererFont font{};
             Image atlas;
             std::unique_ptr<GlyphInfo[]> glyphStorage;
             std::unique_ptr<Rectangle[]> recStorage;

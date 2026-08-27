@@ -393,7 +393,7 @@ namespace QBX {
 
         bf.glyphStorage = std::make_unique<GlyphInfo[]>(256);
         bf.recStorage = std::make_unique<Rectangle[]>(256);
-        ::Font &font = bf.font;
+        ::RendererFont &font = bf.font;
         font.baseSize = charHeight;
         font.glyphCount = 256;
         font.glyphPadding = 0;
@@ -477,7 +477,7 @@ namespace QBX {
             const uint32_t texId = bf.font.texture.id;
             MainLoop::RunOnMainThread([texId]() { Renderer::UnloadTexture(texId); });
         }
-        bf.font = ::Font{};
+        bf.font = ::RendererFont{};
         bf.glyphStorage.reset();
         bf.recStorage.reset();
         FreeImageData(bf.atlas);
@@ -1524,7 +1524,7 @@ namespace QBX {
             }
             FontData *mutableFd = const_cast<FontData *>(fd);
             EnsureFontTexture(*mutableFd);
-            const ::Font &font = mutableFd->font;
+            const ::RendererFont &font = mutableFd->font;
             const int32_t cellW = static_cast<int32_t>(state.fontWidth);
             const int32_t cellH = static_cast<int32_t>(state.fontHeight);
 
@@ -2247,19 +2247,19 @@ namespace QBX {
         }
     }
 
-    int64_t GraphicsContext::Font(std::optional<int64_t> imageHandle) const {
+    int64_t GraphicsContext::RendererFont(std::optional<int64_t> imageHandle) const {
         int64_t handle = imageHandle.value_or(m_writeHandle);
         const ImageState &state = GetImageState(handle);
         return state.fontHandle;
     }
 
-    void GraphicsContext::Font(int64_t fontHandle, std::optional<int64_t> imageHandle) {
+    void GraphicsContext::RendererFont(int64_t fontHandle, std::optional<int64_t> imageHandle) {
         if (Error::IsPending()) {
             return;
         }
 
         if (!MainLoop::IsMainThread()) {
-            MainLoop::RunOnMainThread([=, this]() { Font(fontHandle, imageHandle); });
+            MainLoop::RunOnMainThread([=, this]() { RendererFont(fontHandle, imageHandle); });
             return;
         }
 

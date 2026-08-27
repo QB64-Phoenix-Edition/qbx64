@@ -23,7 +23,7 @@ namespace QBX {
         // remain available to any code still linking against
         // GraphicsInternal::{Load,Unload}BuiltinFonts/GetFont.
         struct BuiltinFont {
-            Font font{};
+            RendererFont font{};
             std::unique_ptr<GlyphInfo[]> glyphStorage;
             std::unique_ptr<Rectangle[]> recStorage;
             int32_t charHeight = 0;
@@ -58,7 +58,7 @@ namespace QBX {
 
             bf.glyphStorage = std::make_unique<GlyphInfo[]>(256);
             bf.recStorage = std::make_unique<Rectangle[]>(256);
-            Font &font = bf.font;
+            RendererFont &font = bf.font;
             font.baseSize = charHeight;
             font.glyphCount = 256;
             font.glyphPadding = 0;
@@ -93,7 +93,7 @@ namespace QBX {
             if (bf.font.texture.id != 0) {
                 Renderer::UnloadTexture(bf.font.texture.id);
             }
-            bf.font = Font{};
+            bf.font = RendererFont{};
             bf.glyphStorage.reset();
             bf.recStorage.reset();
             bf.loaded = false;
@@ -121,7 +121,7 @@ namespace QBX {
             UnloadBuiltinFont(g_font16);
         }
 
-        const Font &GetFont(int64_t fontHeight) {
+        const RendererFont &GetFont(int64_t fontHeight) {
             if (fontHeight <= 8) {
                 return g_font8.font;
             }
@@ -147,18 +147,18 @@ namespace QBX {
     }
 
     int64_t Graphics::GetFont(int64_t imageHandle) {
-        return GraphicsContext::Instance().Font(imageHandle == -2147483648LL ? std::nullopt : std::make_optional(imageHandle));
+        return GraphicsContext::Instance().RendererFont(imageHandle == -2147483648LL ? std::nullopt : std::make_optional(imageHandle));
     }
 
     void Graphics::SetFont(int64_t fontHandle, int64_t imageHandle) {
-        GraphicsContext::Instance().Font(fontHandle, imageHandle == -2147483648LL ? std::nullopt : std::make_optional(imageHandle));
+        GraphicsContext::Instance().RendererFont(fontHandle, imageHandle == -2147483648LL ? std::nullopt : std::make_optional(imageHandle));
     }
 
-    int64_t Graphics::Font(int64_t imageHandle) {
+    int64_t Graphics::RendererFont(int64_t imageHandle) {
         return GetFont(imageHandle);
     }
 
-    void Graphics::Font(int64_t fontHandle, int64_t imageHandle) {
+    void Graphics::RendererFont(int64_t fontHandle, int64_t imageHandle) {
         SetFont(fontHandle, imageHandle);
     }
 

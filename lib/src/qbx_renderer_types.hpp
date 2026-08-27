@@ -56,7 +56,7 @@ typedef struct RenderTexture {
 
 typedef RenderTexture RenderTexture2D;
 
-// Font character glyph info
+// RendererFont character glyph info
 typedef struct GlyphInfo {
     int value;
     int offsetX;
@@ -65,15 +65,15 @@ typedef struct GlyphInfo {
     Image image;
 } GlyphInfo;
 
-// Font, font texture and GlyphInfo array data
-typedef struct Font {
+// RendererFont, font texture and GlyphInfo array data
+typedef struct RendererFont {
     int baseSize;
     int glyphCount;
     int glyphPadding;
     Texture2D texture;
     Rectangle *recs;
     GlyphInfo *glyphs;
-} Font;
+} RendererFont;
 
 // Pixel formats
 // NOTE: Values match the original Renderer PixelFormat enumeration, which the
