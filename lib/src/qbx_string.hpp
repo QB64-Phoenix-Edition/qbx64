@@ -103,6 +103,7 @@ namespace QBX {
 
         DString Space(int64_t n);
         int64_t Compare(std::string_view a, std::string_view b);
+        int64_t ICompare(std::string_view a, std::string_view b);
         std::string Chr(int64_t code);
         int64_t Asc(const std::string &s, int64_t pos = 1);
 
@@ -396,6 +397,19 @@ namespace QBX {
             if (a > b) {
                 return 1;
             }
+            return 0;
+        }
+
+        inline int64_t ICompare(std::string_view a, std::string_view b) {
+            auto len = std::min(a.size(), b.size());
+            for (std::size_t i = 0; i < len; ++i) {
+                int c1 = std::tolower(static_cast<unsigned char>(a[i]));
+                int c2 = std::tolower(static_cast<unsigned char>(b[i]));
+                if (c1 < c2) return -1;
+                if (c1 > c2) return 1;
+            }
+            if (a.size() < b.size()) return -1;
+            if (a.size() > b.size()) return 1;
             return 0;
         }
 

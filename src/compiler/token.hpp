@@ -1082,6 +1082,8 @@ namespace QBC {
         TotalDroppedFiles,
         ToStr,
         Trim,
+        StrCmp,
+        StrICmp,
         UCase,
         Ubound,
         UCharPos,

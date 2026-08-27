@@ -521,6 +521,8 @@ namespace QBC {
             AddString(Keyword::K__DIR_DOLLAR, BuiltinId::Dir);
             AddString(Keyword::K__FULLPATH_DOLLAR, BuiltinId::FullPath);
             AddString(Keyword::K__STARTDIR_DOLLAR, BuiltinId::StartDir);
+            Add(Keyword::K__STRCMP, BuiltinId::StrCmp, BuiltinType::Long());
+            Add(Keyword::K__STRICMP, BuiltinId::StrICmp, BuiltinType::Long());
             AddString(Keyword::K__OS_DOLLAR, BuiltinId::OperatingSystem);
             AddString(Keyword::K__TITLE_DOLLAR, BuiltinId::TitleDollar);
             AddString(Keyword::K__DEVICE_DOLLAR, BuiltinId::Device);
@@ -617,6 +619,8 @@ namespace QBC {
             SetArgRange(BuiltinId::Clipboard, 0, 0);
             SetArgRange(BuiltinId::Cwd, 0, 0);
             SetArgRange(BuiltinId::StartDir, 0, 0);
+            SetArgRange(BuiltinId::StrCmp, 2, 2);
+            SetArgRange(BuiltinId::StrICmp, 2, 2);
             SetArgRange(BuiltinId::OperatingSystem, 0, 0);
             SetArgRange(BuiltinId::Title, 1, 1);
             SetArgRange(BuiltinId::TitleDollar, 0, 0);

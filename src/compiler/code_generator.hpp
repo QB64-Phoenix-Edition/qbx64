@@ -6981,6 +6981,17 @@ namespace QBC {
             std::string fileNum = call.args.size() > 1 ? "static_cast<int64_t>(" + GenExpr(*call.args[1]) + ")" : "0";
             return "QBX::Console::InputString(" + count + ", " + fileNum + ")";
         }
+        
+        if (call.builtinId == BuiltinId::StrCmp && call.args.size() == 2) {
+            std::string a = GenExpr(*call.args[0]);
+            std::string b = GenExpr(*call.args[1]);
+            return "static_cast<int32_t>(QBX::String::Compare(" + a + ", " + b + "))";
+        }
+        if (call.builtinId == BuiltinId::StrICmp && call.args.size() == 2) {
+            std::string a = GenExpr(*call.args[0]);
+            std::string b = GenExpr(*call.args[1]);
+            return "static_cast<int32_t>(QBX::String::ICompare(" + a + ", " + b + "))";
+        }
         if (call.builtinId == BuiltinId::Instr && call.args.size() >= 2) {
             if (call.args.size() >= 3) {
                 return "QBX::DString::InStr(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "), " + GenExpr(*call.args[1]) + ", " + GenExpr(*call.args[2]) +
