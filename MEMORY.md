@@ -1290,12 +1290,11 @@ QBX64 uses semantic versioning. The compiler version lives in `src/compiler/vers
 - Scrapped the legacy waveOut Windows audio backend and implemented a low-latency WASAPI shared-mode backend in lib/src/audio/audio_backend.cpp.
 - Standardized the test harness by removing all .sh bash scripts and exclusively using cross-platform PowerShell 7 .ps1 scripts to align with GitHub Actions CI environments.
 
-- Implemented _SCREENCLICK, _SCREENEXISTS, _SCREENHIDE, and _SCREENICON (both statement and function) in the compiler and runtime. Removed them from TODO.txt.
-- Found that _SCREENX and _SCREENY were already implemented. Removed them from TODO.txt.
+- Implemented _SCREENCLICK,_SCREENEXISTS, _SCREENHIDE, and_SCREENICON (both statement and function) in the compiler and runtime. Removed them from TODO.txt.
+- Found that _SCREENX and_SCREENY were already implemented. Removed them from TODO.txt.
 - Implemented _SCREENPRINT statement (sends keyboard input events to focused window on Windows, stub on X11/macOS).
-- Implemented _SEC, _SECH, _SINH, and _TANH math functions.
-  - Wired existing implementations in lib/src/qbx_math.hpp for _SEC and _SECH.
-  - Added implementations for _SINH and _TANH to lib/src/qbx_math.hpp via standard library std::sinh and std::tanh.
+- Implemented _SEC,_SECH, _SINH, and_TANH math functions.
+  - Wired existing implementations in lib/src/qbx_math.hpp for_SEC and _SECH.
+  - Added implementations for _SINH and_TANH to lib/src/qbx_math.hpp via standard library std::sinh and std::tanh.
   - Wired token and semantic support in src/compiler/token.hpp, src/compiler/builtins.hpp, src/compiler/semantic_analyzer.hpp, and src/compiler/code_generator.hpp.
-  - Updated tests in 	ests/compile_tests/math/hyperbolic.bas and 	ests/compile_tests/math/reciprocal.bas.
-
+  - Updated tests in  ests/compile_tests/math/hyperbolic.bas and  ests/compile_tests/math/reciprocal.bas.
