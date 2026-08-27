@@ -1299,3 +1299,8 @@ QBX64 uses semantic versioning. The compiler version lives in `src/compiler/vers
   - Wired token and semantic support in src/compiler/token.hpp, src/compiler/builtins.hpp, src/compiler/semantic_analyzer.hpp, and src/compiler/code_generator.hpp.
   - Updated tests in  ests/compile_tests/math/hyperbolic.bas and  ests/compile_tests/math/reciprocal.bas.
 
+
+- Re-generated ASCII reference files for ormatter_tests.ps1 to match the latest STATIC SUB ... () stripping fixes in qbc -y, fixing the 19 failing formatter tests.
+- Fixed an include order bug in qbx_process.hpp that caused Windows builds to fail due to <shellapi.h> being included before <windows.h>.
+- Removed all _SND... builtins from TODO.txt as they were already fully implemented in a previous refactor by the user.
+- Implemented _STRCMP and _STRICMP using QBX::String::Compare and QBX::String::ICompare respectively.
