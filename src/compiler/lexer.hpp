@@ -437,15 +437,22 @@ namespace QBC {
                 }
 
                 if (base != 10) {
-                    uint64_t value = std::stoull(normalized.substr(2), nullptr, base);
-                    t.numericValue = static_cast<long double>(value);
+                    t.intValue = std::stoull(normalized.substr(2), nullptr, base);
+                    t.numericValue = static_cast<long double>(t.intValue);
                 } else {
+                    if (kind == TokenKind::IntegerLiteral) {
+                        t.intValue = std::stoull(normalized);
+                    }
                     t.numericValue = std::stold(normalized);
                 }
             } else {
+                if (kind == TokenKind::IntegerLiteral) {
+                    t.intValue = std::stoull(normalized);
+                }
                 t.numericValue = std::stold(normalized);
             }
         } catch (...) {
+            t.intValue = 0;
             t.numericValue = 0.0L;
         }
 
@@ -549,6 +556,10 @@ namespace QBC {
             return makeToken(TokenKind::LParen, "(");
         case ')':
             return makeToken(TokenKind::RParen, ")");
+        case '{':
+            return makeToken(TokenKind::LBrace, "{");
+        case '}':
+            return makeToken(TokenKind::RBrace, "}");
         case '*':
             return makeToken(TokenKind::Star, "*");
         case '+':

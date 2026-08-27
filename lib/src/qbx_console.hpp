@@ -39,6 +39,12 @@ namespace QBX {
         static void Print(std::string_view s, bool newline = true);
         static void Print(int64_t i, bool newline = true);
         static void Print(uint64_t i, bool newline = true);
+        inline static void Print(intptr_t i, bool newline = true) {
+            Print(static_cast<int64_t>(i), newline);
+        }
+        inline static void Print(uintptr_t i, bool newline = true) {
+            Print(static_cast<uint64_t>(i), newline);
+        }
         static void Print(long double f, bool newline = true);
         static void Print(bool b, bool newline = true);
 

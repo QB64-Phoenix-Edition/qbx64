@@ -692,10 +692,7 @@ namespace QBC {
             }
         }
 
-        if (!decl.dimensions.empty() && Match(TokenKind::Eq)) {
-            sink.Error("REDIM/DIM array initializer is not supported in parser yet", Loc());
-            (void)ParseExpr();
-        } else if (Match(TokenKind::Eq)) {
+        if (Match(TokenKind::Eq)) {
             decl.initializer = ParseExpr();
         }
 
@@ -4028,7 +4025,7 @@ namespace QBC {
                 if (auto *lit = dynamic_cast<IntLiteralExpr *>(operand.get())) {
                     lit->location = op.location;
                     lit->numericValue = -lit->numericValue;
-                    lit->value = static_cast<int64_t>(static_cast<uint64_t>(lit->numericValue));
+                    lit->value = static_cast<int64_t>(-static_cast<uint64_t>(lit->value));
                     lit->rawText = "-" + lit->rawText;
                     return operand;
                 }
@@ -4184,7 +4181,7 @@ namespace QBC {
             // Preserve the full magnitude for type inference and the int64 bit
             // pattern for code generation.
             e->numericValue = t.numericValue;
-            e->value = static_cast<int64_t>(static_cast<uint64_t>(t.numericValue));
+            e->value = static_cast<int64_t>(t.intValue);
             e->numericSuffix = t.numericSuffix;
             e->rawText = t.text;
             return ParsePostfix(std::move(e));
@@ -4246,6 +4243,17 @@ namespace QBC {
             }
             Expect(TokenKind::RParen, "expected ')' after expression");
             return ParsePostfix(std::move(e));
+        }
+        if (Match(TokenKind::LBrace)) {
+            auto list = std::make_unique<InitializerListExpr>();
+            list->location = t.location;
+            if (!Check(TokenKind::RBrace)) {
+                do {
+                    list->elements.push_back(ParseExpr());
+                } while (Match(TokenKind::Comma));
+            }
+            Expect(TokenKind::RBrace, "expected '}' to close array initializer");
+            return list;
         }
 
         sink.Error("expected expression", t.location);

@@ -271,6 +271,8 @@ namespace QBC {
         MetaPrint,         // $PRINT
         MetaAlign,         // $ALIGN
         MetaWarning,       // $WARNING
+        LBrace,
+        RBrace,
     };
 
     // Returns a human-readable name for a token kind (for diagnostics / debugging).
@@ -292,14 +294,12 @@ namespace QBC {
             return "Newline";
         case TokenKind::Colon:
             return "Colon";
-        case TokenKind::Hash:
-            return "Hash";
-        case TokenKind::LParen:
-            return "LParen";
-        case TokenKind::RParen:
-            return "RParen";
-        case TokenKind::Star:
-            return "Star";
+        case TokenKind::Hash: return "Hash";
+        case TokenKind::LParen: return "LParen";
+        case TokenKind::RParen: return "RParen";
+        case TokenKind::LBrace: return "LBrace";
+        case TokenKind::RBrace: return "RBrace";
+        case TokenKind::Star: return "Star";
         case TokenKind::Plus:
             return "Plus";
         case TokenKind::Comma:
@@ -539,6 +539,8 @@ namespace QBC {
         case TokenKind::KwShared:
             return "KwShared";
         case TokenKind::KwShell:
+        case TokenKind::ShellHide: return "ShellHide";
+        case TokenKind::Smooth: return "Smooth";
             return "KwShell";
         case TokenKind::KwSingle:
             return "KwSingle";
@@ -1121,6 +1123,7 @@ namespace QBC {
         SourceLocation location;
 
         // Numeric value (set for IntegerLiteral and FloatLiteral).
+        uint64_t intValue = 0;
         long double numericValue = 0.0L;
         bool hadSign = false;      // True if a unary +/- was consumed
         std::string numericSuffix; // E.g. "%" "!" "#" "&" for typed literals

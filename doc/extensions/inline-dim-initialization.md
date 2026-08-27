@@ -36,15 +36,22 @@ DIM fixed AS STRING * 5 = "QB"
 - The inline initializer form is treated as a supported QBX64 language feature and is exercised by compile tests.
 - The alternative `DIM AS <type> name` form is also supported.
 
-## Current Limitation
-
-Array initializer syntax in `DIM`/`REDIM` is currently not supported by the parser.
-
-Example that is rejected:
+Array initializers are fully supported using C++-style aggregate initialization blocks with `{ ... }`. This allows you to initialize both dynamic arrays, fixed arrays, and UDT arrays inline:
 
 ```vb
-DIM arr(1 TO 5) = 0
+TYPE FOO
+    s AS STRING
+    a() AS INTEGER
+END TYPE
+
+' Initialize an array of UDTs containing dynamic strings and dynamic arrays
+DIM foos(1) AS FOO = { {"Hello", {1, 2}}, {"World", {3, 4}} }
+
+' Initialize a fixed 2D array
+DIM arr(1, 1) AS INTEGER = { {1, 2}, {3, 4} }
 ```
+
+Arrays without dimension bounds (dynamic by default) can also be assigned inline initializers, and they will be properly instantiated.
 
 ## Related Tests
 

@@ -136,7 +136,7 @@ foreach ($testFile in $testFiles) {
 
     # Remove existing executable
     if (Test-Path "$EXE*") {
-        Remove-Item -Path "$EXE*" -Force -ErrorAction SilentlyContinue
+        Remove-Item -Path "$EXE*" -Force -Recurse -ErrorAction SilentlyContinue
     }
 
     # Get compiler flags

@@ -257,6 +257,16 @@ namespace QBC {
         }
     };
 
+    // ── Initializer List (used for array/UDT initialization like {1, 2, 3}) ───────────
+
+    struct InitializerListExpr final : Expr {
+        std::vector<ExprPtr> elements;
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "InitializerList";
+        }
+    };
+
     // ── Statement nodes ───────────────────────────────────────────────────────────
 
     struct Stmt {
