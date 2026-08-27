@@ -6,6 +6,7 @@
 // qbx_window_x11.cpp and is compiled only when __APPLE__ is defined.
 
 #include <Cocoa/Cocoa.h>
+#import <ScreenCaptureKit/ScreenCaptureKit.h>
 #include <dlfcn.h>
 
 #include <array>
@@ -56,34 +57,6 @@ void ProcessMouseButton(int button, bool down, NSEvent *event);
 void ProcessMouseMove(NSEvent *event);
 void ProcessScrollWheel(NSEvent *event);
 
-        void Minimize() {
-            // Not implemented in this slice
-        }
-
-        void ScreenClick(int x, int y, int button) {
-            // Not implemented in this slice
-            (void)x; (void)y; (void)button;
-        }
-
-        void ScreenMove(int x, int y) {
-            // Stub for macOS
-            (void)x;
-            (void)y;
-        }
-
-        void ScreenMoveMiddle() {
-            // Stub for macOS
-        }
-
-        void ScreenPrint(const QBX::DString &text) {
-            // Stub for macOS
-            (void)text;
-        }
-
-        Image ScreenImage(int x, int y, int width, int height) {
-            (void)x; (void)y; (void)width; (void)height;
-            return Image{};
-        }
 } // namespace Window
 } // namespace QBX
 
@@ -937,34 +910,184 @@ float GetGamepadAxisMovement(int /*gamepad*/, int /*axis*/) { return 0.0f; }
 
 int GetGamepadButtonPressed() { return 0; }
 
-        void Minimize() {
-            // Not implemented in this slice
-        }
+void Minimize() {
+  State &s = S();
+  if (s.window != nil) {
+    [s.window miniaturize:nil];
+  }
+}
 
-        void ScreenClick(int x, int y, int button) {
-            // Not implemented in this slice
-            (void)x; (void)y; (void)button;
-        }
+void ScreenClick(int x, int y, int button) {
+  CGEventType downType = kCGEventLeftMouseDown;
+  CGEventType upType = kCGEventLeftMouseUp;
+  CGMouseButton cgButton = kCGMouseButtonLeft;
+  if (button == 1) {
+    downType = kCGEventLeftMouseDown;
+    upType = kCGEventLeftMouseUp;
+    cgButton = kCGMouseButtonLeft;
+  } else if (button == 2) {
+    downType = kCGEventRightMouseDown;
+    upType = kCGEventRightMouseUp;
+    cgButton = kCGMouseButtonRight;
+  } else if (button == 3) {
+    downType = kCGEventOtherMouseDown;
+    upType = kCGEventOtherMouseUp;
+    cgButton = kCGMouseButtonCenter;
+  }
+  CGPoint pos = CGPointMake(x, y);
+  CGEventRef down = CGEventCreateMouseEvent(NULL, downType, pos, cgButton);
+  if (down) {
+    CGEventPost(kCGHIDEventTap, down);
+    CFRelease(down);
+  }
+  CGEventRef up = CGEventCreateMouseEvent(NULL, upType, pos, cgButton);
+  if (up) {
+    CGEventPost(kCGHIDEventTap, up);
+    CFRelease(up);
+  }
+}
 
-        void ScreenMove(int x, int y) {
-            // Stub for macOS
-            (void)x;
-            (void)y;
-        }
+void ScreenMove(int x, int y) {
+  State &s = S();
+  if (s.window == nil)
+    return;
+  NSScreen *screen = [s.window screen];
+  if (screen == nil) {
+    screen = [NSScreen mainScreen];
+  }
+  if (screen != nil) {
+    NSRect screenFrame = [screen frame];
+    NSRect windowFrame = [s.window frame];
+    CGFloat newY = screenFrame.origin.y + screenFrame.size.height - y - windowFrame.size.height;
+    [s.window setFrameOrigin:NSMakePoint(screenFrame.origin.x + x, newY)];
+  }
+}
 
-        void ScreenMoveMiddle() {
-            // Stub for macOS
-        }
+void ScreenMoveMiddle() {
+  State &s = S();
+  if (s.window == nil)
+    return;
+  NSScreen *screen = [s.window screen];
+  if (screen == nil) {
+    screen = [NSScreen mainScreen];
+  }
+  if (screen != nil) {
+    NSRect screenFrame = [screen frame];
+    NSRect windowFrame = [s.window frame];
+    CGFloat x = screenFrame.origin.x + (screenFrame.size.width - windowFrame.size.width) / 2.0;
+    CGFloat y = screenFrame.origin.y + (screenFrame.size.height - windowFrame.size.height) / 2.0;
+    [s.window setFrameOrigin:NSMakePoint(x, y)];
+  }
+}
 
-        void ScreenPrint(const QBX::DString &text) {
-            // Stub for macOS
-            (void)text;
-        }
+void ScreenPrint(const QBX::DString &text) {
+  if (text.Length() == 0)
+    return;
+  NSString *nsStr = [[NSString alloc] initWithBytes:text.Data() length:text.Length() encoding:NSUTF8StringEncoding];
+  if (nsStr == nil)
+    return;
+  NSUInteger len = [nsStr length];
+  unichar *chars = (unichar *)std::malloc(len * sizeof(unichar));
+  [nsStr getCharacters:chars range:NSMakeRange(0, len)];
 
-        Image ScreenImage(int x, int y, int width, int height) {
-            (void)x; (void)y; (void)width; (void)height;
-            return Image{};
-        }
+  CGEventRef event = CGEventCreateKeyboardEvent(NULL, 0, true);
+  if (event) {
+    CGEventKeyboardSetUnicodeString(event, len, chars);
+    CGEventPost(kCGHIDEventTap, event);
+    CGEventSetType(event, kCGEventKeyUp);
+    CGEventPost(kCGHIDEventTap, event);
+    CFRelease(event);
+  }
+  std::free(chars);
+}
+
+Image ScreenImage(int x, int y, int width, int height) {
+  if (width <= 0 || height <= 0)
+    return Image{};
+
+  dispatch_semaphore_t sem = dispatch_semaphore_create(0);
+  __block CGImageRef capturedImage = NULL;
+
+  [SCShareableContent getShareableContentWithCompletionHandler:^(SCShareableContent *content, NSError *error) {
+    if (!content || content.displays.count == 0) {
+      dispatch_semaphore_signal(sem);
+      return;
+    }
+
+    SCDisplay *targetDisplay = content.displays.firstObject;
+    for (SCDisplay *display in content.displays) {
+      if (CGRectContainsPoint(display.frame, CGPointMake(x, y))) {
+        targetDisplay = display;
+        break;
+      }
+    }
+
+    SCContentFilter *filter = [[SCContentFilter alloc] initWithDisplay:targetDisplay excludingApplications:@[] exceptingWindows:@[]];
+    SCStreamConfiguration *config = [[SCStreamConfiguration alloc] init];
+    
+    CGRect displayFrame = targetDisplay.frame;
+    config.sourceRect = CGRectMake(x - displayFrame.origin.x, y - displayFrame.origin.y, width, height);
+    config.width = width;
+    config.height = height;
+
+    [SCScreenshotManager captureImageWithFilter:filter
+                                  configuration:config
+                              completionHandler:^(CGImageRef sampleBuffer, NSError *capError) {
+      if (sampleBuffer) {
+        capturedImage = CGImageRetain(sampleBuffer);
+      }
+      dispatch_semaphore_signal(sem);
+    }];
+  }];
+
+  dispatch_semaphore_wait(sem, DISPATCH_TIME_FOREVER);
+
+  if (!capturedImage) {
+    return Image{};
+  }
+
+  size_t w = CGImageGetWidth(capturedImage);
+  size_t h = CGImageGetHeight(capturedImage);
+  size_t numPixels = w * h;
+  void *buffer = std::malloc(numPixels * 4);
+
+  if (!buffer) {
+    CGImageRelease(capturedImage);
+    return Image{};
+  }
+
+  CGColorSpaceRef colorSpace = CGColorSpaceCreateDeviceRGB();
+  CGContextRef context = CGBitmapContextCreate(buffer, w, h, 8, w * 4, colorSpace, kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
+  CGColorSpaceRelease(colorSpace);
+
+  if (context) {
+    CGContextDrawImage(context, CGRectMake(0, 0, w, h), capturedImage);
+    CGContextRelease(context);
+
+    uint32_t *p32 = static_cast<uint32_t *>(buffer);
+    for (size_t i = 0; i < numPixels; ++i) {
+      p32[i] |= 0xFF000000;
+    }
+  } else {
+    std::free(buffer);
+    buffer = nullptr;
+    w = 0;
+    h = 0;
+  }
+
+  CGImageRelease(capturedImage);
+
+  if (!buffer) return Image{};
+
+  Image img;
+  img.width = static_cast<int>(w);
+  img.height = static_cast<int>(h);
+  img.mipmaps = 1;
+  // format defaults to PIXELFORMAT_UNCOMPRESSED_R8G8B8A8
+  img.owner = std::shared_ptr<void>(buffer, std::free);
+  img.data = buffer;
+  return img;
+}
 } // namespace Window
 } // namespace QBX
 

@@ -102,9 +102,9 @@ namespace QBX {
             g_activeTerminal = s_terminal;
             struct sigaction sa{};
             sa.sa_handler = SigwinchHandler;
-            ::sigemptyset(&sa.sa_mask);
+            sigemptyset(&sa.sa_mask);
             sa.sa_flags = SA_RESTART;
-            ::sigaction(SIGWINCH, &sa, &s_terminal->oldAction);
+            sigaction(SIGWINCH, &sa, &s_terminal->oldAction);
         }
 
         UpdateTerminalSize();
@@ -139,7 +139,7 @@ namespace QBX {
         if (g_activeTerminal == s_terminal) {
             g_activeTerminal = nullptr;
             if (s_terminal->isTtyIn || s_terminal->isTtyOut) {
-                ::sigaction(SIGWINCH, &s_terminal->oldAction, nullptr);
+                sigaction(SIGWINCH, &s_terminal->oldAction, nullptr);
             }
         }
 

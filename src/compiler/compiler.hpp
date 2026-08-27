@@ -509,6 +509,8 @@ namespace QBC {
             args.push_back("IOKit");
             args.push_back("-framework");
             args.push_back("CoreVideo");
+            args.push_back("-framework");
+            args.push_back("ScreenCaptureKit");
 #elif defined(_WIN32)
             args.push_back("-lopengl32");
             args.push_back("-lgdi32");

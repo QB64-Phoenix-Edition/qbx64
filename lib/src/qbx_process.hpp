@@ -16,6 +16,7 @@
 #        define WIN32_LEAN_AND_MEAN
 #    endif
 #    include <windows.h>
+
 #    include <shellapi.h>
 #    undef RGB
 #    undef ERROR
@@ -29,6 +30,12 @@
 #    include <spawn.h>
 #    include <sys/wait.h>
 #    include <unistd.h>
+#    if defined(__APPLE__)
+#        include <crt_externs.h>
+#        define environ (*_NSGetEnviron())
+#    else
+extern "C" char **environ;
+#    endif
 #endif
 
 namespace QBX {
