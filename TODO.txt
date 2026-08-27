@@ -5,8 +5,6 @@ ALWAYS CHECK THE QB64PE DOCUMENTATION IN og/qb64pe/internal/help AND THE SOURCE 
 A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
-* [[_STRCMP]] (function) {{Text|compares the relationship between two strings.}}
-* [[_STRICMP]] (function) {{Text|compares the relationship between two strings, without regard for case-sensitivity.}}
 * [[_TITLE$]] (function) {{Text|gets the program title [[STRING|string]] value.}}
 * [[_TITLE]] (statement) {{Text|sets the program title [[STRING|string]] value.}}
 * [[_TOSTR$]] (function) {{Text|Returns the [[STRING]] representation of a numerical value. It's a successor of the legacy [[STR$]] function.}}
