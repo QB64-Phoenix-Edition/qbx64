@@ -693,6 +693,18 @@ namespace QBX {
             return static_cast<double>(value);
         }
 
+        template <typename Target, typename Source>
+        inline constexpr Target Cast(Source value) noexcept {
+            if constexpr (std::is_floating_point_v<Source> && std::is_integral_v<Target>) {
+                if (value < 0) {
+                    return static_cast<Target>(static_cast<int64_t>(value));
+                } else {
+                    return static_cast<Target>(static_cast<uint64_t>(value));
+                }
+            }
+            return static_cast<Target>(value);
+        }
+
         // Bitwise rotate left.  Negative shifts are treated as rotate right.
         template <typename T>
         requires std::is_integral_v<T>

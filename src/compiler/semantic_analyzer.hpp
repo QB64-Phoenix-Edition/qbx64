@@ -1498,13 +1498,37 @@ namespace QBC {
 
             if (decl.initializer.has_value() && decl.initializer.value()) {
                 AnalyzeExpr(*decl.initializer.value());
-                if (!decl.initializer.value()->type) {
-                    decl.initializer.value()->type = type;
-                }
-                if (!type || !decl.initializer.value()->type || !types.IsConvertible(*decl.initializer.value()->type, *type)) {
-                    std::string targetType = type ? type->TypeName() : "unknown";
-                    std::string initType = decl.initializer.value()->type ? decl.initializer.value()->type->TypeName() : "unknown";
-                    sink.Error("Type mismatch in DIM initializer for '" + decl.name + "': expected " + targetType + ", got " + initType, dim.location);
+                
+                if (auto *initList = dynamic_cast<InitializerListExpr *>(decl.initializer.value().get())) {
+                    if (!type || (!type->IsArray() && type->kind != TypeRef::Kind::UserType)) {
+                        sink.Error("Initializer list applied to scalar '" + decl.name + "'", dim.location);
+                    } else {
+                        initList->type = type; // The list represents the array or UDT
+                        if (type->IsArray()) {
+                            std::shared_ptr<TypeRef> elementType = type->elementType;
+                            for (auto &elem : initList->elements) {
+                                // For now, we only shallow-check 1D elements. Nested lists for multi-dimensional or UDT fields are inherently untyped in this pass until C++ codegen, but we check if they have a type.
+                                if (elem && elem->type) {
+                                    if (!types.IsConvertible(*elem->type, *elementType)) {
+                                        sink.Error("Type mismatch in DIM array initializer for '" + decl.name + "': expected " + elementType->TypeName() + ", got " + elem->type->TypeName(), dim.location);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    if (type && type->IsArray()) {
+                        sink.Error("Scalar initializer applied to array '" + decl.name + "'", dim.location);
+                    } else {
+                        if (!decl.initializer.value()->type) {
+                            decl.initializer.value()->type = type;
+                        }
+                        if (!type || !decl.initializer.value()->type || !types.IsConvertible(*decl.initializer.value()->type, *type)) {
+                            std::string targetType = type ? type->TypeName() : "unknown";
+                            std::string initType = decl.initializer.value()->type ? decl.initializer.value()->type->TypeName() : "unknown";
+                            sink.Error("Type mismatch in DIM initializer for '" + decl.name + "': expected " + targetType + ", got " + initType, dim.location);
+                        }
+                    }
                 }
             }
         }
@@ -1656,7 +1680,7 @@ namespace QBC {
         }
 
         if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
-            const Symbol *symbol = LookupArray(var->name);
+            const Symbol *symbol = symbols.Lookup(var->name);
             return symbol && symbol->isConst;
         }
 
@@ -2323,10 +2347,35 @@ namespace QBC {
         }
         if (assign.rvalue) {
             AnalyzeExpr(*assign.rvalue);
+            
+            // If the RHS is an initializer list, type it as the LHS type and recursively check elements
+            if (auto *initList = dynamic_cast<InitializerListExpr *>(assign.rvalue.get())) {
+                if (assign.lvalue && assign.lvalue->type) {
+                    if (!assign.lvalue->type->IsArray() && assign.lvalue->type->kind != TypeRef::Kind::UserType) {
+                        sink.Error("Initializer list assigned to scalar", assign.location);
+                    } else {
+                        initList->type = assign.lvalue->type;
+                        if (initList->type->IsArray()) {
+                            std::shared_ptr<TypeRef> elementType = initList->type->elementType;
+                            for (auto &elem : initList->elements) {
+                                if (elem && elem->type) {
+                                    if (!types.IsConvertible(*elem->type, *elementType)) {
+                                        sink.Error("Type mismatch in assignment initializer list", assign.location);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
-        if (assign.lvalue && assign.rvalue && assign.lvalue->type && assign.rvalue->type && !types.IsConvertible(*assign.rvalue->type, *assign.lvalue->type)) {
-            // Bootstrap mode: keep analyzing/codegen even when assignment conversion is unclear.
-            // This avoids cascading diagnostics while parser/runtime parity work is still in flight.
+        if (assign.lvalue && assign.rvalue && assign.lvalue->type && assign.rvalue->type) {
+            if (!types.IsConvertible(*assign.rvalue->type, *assign.lvalue->type)) {
+                // Bootstrap mode: keep analyzing/codegen even when assignment conversion is unclear.
+                // This avoids cascading diagnostics while parser/runtime parity work is still in flight.
+            } else {
+                assign.rvalue = Coerce(std::move(assign.rvalue), assign.lvalue->type, assign.location);
+            }
         }
     }
 
@@ -3681,6 +3730,13 @@ namespace QBC {
         } else if (auto *typeLit = dynamic_cast<TypeLiteralExpr *>(&expr)) {
             ResolveTypeRef(typeLit->typeValue);
             typeLit->type = types.Intern(typeLit->typeValue);
+        } else if (auto *initList = dynamic_cast<InitializerListExpr *>(&expr)) {
+            for (auto &elem : initList->elements) {
+                if (elem) {
+                    AnalyzeExpr(*elem);
+                }
+            }
+            initList->type = nullptr; // Untyped until checked against target
         }
     }
 

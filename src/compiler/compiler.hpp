@@ -465,7 +465,15 @@ namespace QBC {
                 args.push_back(f);
             }
             if (!extraLinkLibs.empty()) {
-#if defined(__linux__) || defined(__APPLE__)
+#if defined(__APPLE__)
+                // Static libraries linked for DECLARE STATIC LIBRARY need to export their
+                // symbols so the runtime dlsym() lookup can resolve them.
+                args.push_back("-rdynamic");
+                for (const std::string &lib : extraLinkLibs) {
+                    args.push_back("-Wl,-force_load");
+                    args.push_back(lib);
+                }
+#elif defined(__linux__)
                 // Static libraries linked for DECLARE STATIC LIBRARY need to export their
                 // symbols so the runtime dlsym() lookup can resolve them. --whole-archive
                 // forces the linker to include every object from the archive.

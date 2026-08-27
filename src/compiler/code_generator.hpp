@@ -835,6 +835,7 @@ namespace QBC {
                     std::vector<std::string> candidates = {symbol->libName, symbol->libName + ".so", symbol->libName + ".dylib", symbol->libName + ".dll"};
                     if (!absolute) {
                         candidates.push_back("./lib" + libBase + ".so");
+                        candidates.push_back("./lib" + libBase + ".dylib");
                     }
                     for (const std::string &candidate : candidates) {
                         std::filesystem::path libPath = absolute ? std::filesystem::path(candidate) : sourceDir / candidate;
@@ -994,6 +995,7 @@ namespace QBC {
                     tryOpenPosix(libLiteral + ".dll");
                     if (!absolute) {
                         tryOpenPosix("./lib" + libBase + ".so");
+                        tryOpenPosix("./lib" + libBase + ".dylib");
                     }
                 } else {
                     // Default DECLARE LIBRARY: try dynamic names, then fall back to the executable.
@@ -1003,6 +1005,7 @@ namespace QBC {
                     tryOpenPosix(libLiteral + ".dll");
                     if (!absolute) {
                         tryOpenPosix("./lib" + libBase + ".so");
+                        tryOpenPosix("./lib" + libBase + ".dylib");
                     }
                     tryOpenPosix({});
                 }
@@ -1804,6 +1807,13 @@ namespace QBC {
 
         std::string lvalue = GenExpr(*assign.lvalue);
         std::string rvalue = GenExpr(*assign.rvalue);
+        if (dynamic_cast<const InitializerListExpr*>(assign.rvalue.get()) && assign.lvalue->type) {
+            if (assign.lvalue->type->IsFixedArray()) {
+                rvalue = assign.lvalue->type->CppTypeName() + "{" + rvalue + "}";
+            } else {
+                rvalue = assign.lvalue->type->CppTypeName() + rvalue;
+            }
+        }
         EmitLine(lvalue + " = " + rvalue + ";");
     }
 
@@ -1941,7 +1951,15 @@ namespace QBC {
             }
 
             if (decl.initializer.has_value() && decl.initializer.value()) {
-                EmitLine(tempName + " = " + GenExpr(*decl.initializer.value()) + ";");
+                std::string exprStr = GenExpr(*decl.initializer.value());
+                if (dynamic_cast<const InitializerListExpr*>(decl.initializer.value().get())) {
+                    if (storageType.IsFixedArray()) {
+                        exprStr = storageType.CppTypeName() + "{" + exprStr + "}";
+                    } else {
+                        exprStr = storageType.CppTypeName() + exprStr;
+                    }
+                }
+                EmitLine(tempName + " = " + exprStr + ";");
             } else if (!decl.dimensions.empty() && !storageType.IsFixedArray()) {
                 const std::size_t ndim = decl.dimensions.size();
                 auto [lbArgs, szArgs] = buildBoundsArgs(ndim);
@@ -4381,8 +4399,10 @@ namespace QBC {
                     } else {
                         EmitLine("std::memcpy(__mp_dst, &__mp_src, sizeof(__mp_src));");
                     }
-                } else if (src->type && src->type->IsString()) {
+                } else if (src->type && src->type->IsString() && src->type->kind != TypeRef::Kind::FixedString) {
                     EmitLine("std::memcpy(__mp_dst, __mp_src.Data(), __mp_src.Length());");
+                } else if (src->type && src->type->kind == TypeRef::Kind::FixedString) {
+                    EmitLine("std::memcpy(__mp_dst, __mp_src.Data(), sizeof(__mp_src));");
                 } else {
                     const std::string srcType = src->type ? src->type->CppTypeName() : "int32_t";
                     EmitLine("std::memcpy(__mp_dst, &__mp_src, sizeof(" + srcType + "));");
@@ -5264,6 +5284,19 @@ namespace QBC {
         if (auto *typeLit = dynamic_cast<const TypeLiteralExpr *>(&expr)) {
             (void)typeLit;
             return "0";
+        }
+        if (auto *initList = dynamic_cast<const InitializerListExpr *>(&expr)) {
+            std::string result = "{";
+            for (std::size_t i = 0; i < initList->elements.size(); ++i) {
+                if (i > 0) result += ", ";
+                if (initList->elements[i]) {
+                    result += GenExpr(*initList->elements[i]);
+                } else {
+                    result += "{}";
+                }
+            }
+            result += "}";
+            return result;
         }
         return "0";
     }
@@ -7488,7 +7521,7 @@ namespace QBC {
     }
 
     inline std::string CodeGenerator::GenCast(const CastExpr &cast) {
-        return "static_cast<" + cast.targetType.CppTypeName() + ">(" + GenExpr(*cast.inner) + ")";
+        return "QBX::Math::Cast<" + cast.targetType.CppTypeName() + ">(" + GenExpr(*cast.inner) + ")";
     }
 
     inline std::string CodeGenerator::GenCoordinate(const Coordinate &coord, bool isX) {
