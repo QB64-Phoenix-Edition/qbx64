@@ -766,6 +766,7 @@ namespace QBC {
         ATanh,
         Abs,
         AcceptFileDrop,
+        WriteFile,
         Adler32,
         AllowFullscreen,
         Fullscreen,

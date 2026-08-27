@@ -498,6 +498,7 @@ namespace QBC {
             AddString(Keyword::K__COMPILETIME_DOLLAR, BuiltinId::CompileTime);
             AddString(Keyword::K_ENVIRON_DOLLAR, BuiltinId::Environ);
             AddString(Keyword::K__READFILE_DOLLAR, BuiltinId::ReadFile);
+            Add(Keyword::K__WRITEFILE, BuiltinId::WriteFile, nullptr);
             AddString(Keyword::K__FILES_DOLLAR, BuiltinId::Files);
             AddString(Keyword::K__DROPPEDFILE_DOLLAR, BuiltinId::DroppedFile);
             AddLong(Keyword::K__TOTALDROPPEDFILES, BuiltinId::TotalDroppedFiles);
@@ -571,7 +572,7 @@ namespace QBC {
                 BuiltinId::CopyPalette,    BuiltinId::PrintImage,      BuiltinId::PrintMode,     BuiltinId::PrintString,   BuiltinId::UPrintString,
                 BuiltinId::Randomize,      BuiltinId::PutImage,        BuiltinId::Screen,        BuiltinId::SaveImage,     BuiltinId::ScreenHide,
                 BuiltinId::ScreenShow,     BuiltinId::ScreenIcon,      BuiltinId::ScreenClick,   BuiltinId::Shell,         BuiltinId::ShellHide,
-                BuiltinId::Source,         BuiltinId::Title,
+                BuiltinId::Source,         BuiltinId::Title,           BuiltinId::WriteFile,
             });
 
             // OpenGL immediate-mode commands are statements.
@@ -607,6 +608,7 @@ namespace QBC {
             SetArgRange(BuiltinId::InputDollar, 1, 2);
             SetArgRange(BuiltinId::ToStr, 1, 2);
             SetArgRange(BuiltinId::ReadFile, 1, 1);
+            SetArgRange(BuiltinId::WriteFile, 2, 2);
             SetArgRange(BuiltinId::Files, 0, 1);
             SetArgRange(BuiltinId::Command, 0, 1);
             SetArgRange(BuiltinId::CommandCount, 0, 0);

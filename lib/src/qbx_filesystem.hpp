@@ -19,6 +19,7 @@ namespace QBX {
         DString Dir(std::string_view specification);
         int64_t FreeFile();
         DString ReadFile(std::string_view path);
+        void WriteFile(std::string_view path, std::string_view contents);
         DString Files();
         DString Files(std::string_view pattern);
         DString FullPath(std::string_view path);

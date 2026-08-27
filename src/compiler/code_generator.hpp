@@ -4145,6 +4145,11 @@ namespace QBC {
             EmitLine("QBX::Graphics::MapUnicode(static_cast<int64_t>(" + GenExpr(*call.args[0]) + "), static_cast<int64_t>(" + GenExpr(*call.args[1]) + "));");
             return;
         }
+        if (call.builtinId == BuiltinId::WriteFile && call.args.size() == 2) {
+            EmitLine("QBX::FileSystem::WriteFile(" + GenExpr(*call.args[0]) + ".Data(), " + GenExpr(*call.args[1]) + ");");
+            return;
+        }
+
         if (call.builtinId == BuiltinId::Title && !call.args.empty()) {
             EmitLine("QBX::Graphics::SetTitle(" + GenExpr(*call.args[0]) + ");");
             return;
