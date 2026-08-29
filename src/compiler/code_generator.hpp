@@ -4047,10 +4047,10 @@ namespace QBC {
             std::string x = GenExpr(*call.args[0]);
             std::string y = GenExpr(*call.args[1]);
             std::string text = GenExpr(*call.args[2]);
-            std::string font = (call.args.size() > 5 && call.args[5]) ? GenExpr(*call.args[5]) : "static_cast<int64_t>(-1)";
-            std::string image = (call.args.size() > 6 && call.args[6]) ? GenExpr(*call.args[6]) : "static_cast<int64_t>(-1)";
+            std::string encoding = (call.args.size() > 3 && call.args[3]) ? GenExpr(*call.args[3]) : "0";
+            std::string image = (call.args.size() > 4 && call.args[4]) ? GenExpr(*call.args[4]) : "static_cast<int64_t>(-1)";
             EmitLine("QBX::Graphics::UPrintStringAt(static_cast<int64_t>(" + x + "), static_cast<int64_t>(" + y + "), " + text +
-                     ".Data(), static_cast<int64_t>(" + font + "), static_cast<int64_t>(" + image + "));");
+                     ".Data(), static_cast<int32_t>(" + encoding + "), static_cast<int64_t>(-1), static_cast<int64_t>(" + image + "));");
             return;
         }
         if (call.builtinId == BuiltinId::ScreenShow) {

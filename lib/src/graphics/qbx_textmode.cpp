@@ -192,11 +192,11 @@ namespace QBX {
         GraphicsContext::Instance().PrintStringAt(col, row, text, imageHandle);
     }
 
-    void Graphics::UPrintStringAt(int64_t col, int64_t row, const char *text, int64_t fontHandle, int64_t imageHandle) {
+    void Graphics::UPrintStringAt(int64_t col, int64_t row, const char *text, int32_t utfEncoding, int64_t fontHandle, int64_t imageHandle) {
         if (!text) {
             return;
         }
-        GraphicsContext::Instance().UPrintStringAt(col, row, text, fontHandle, imageHandle);
+        GraphicsContext::Instance().UPrintStringAt(col, row, text, utfEncoding, fontHandle, imageHandle);
     }
 
     int64_t Graphics::CursorCol() {

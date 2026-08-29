@@ -11,6 +11,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <unordered_map>
 
 namespace QBX {
 
@@ -285,7 +286,7 @@ namespace QBX {
         void PrintMode(int64_t mode, std::optional<int64_t> imageHandle = std::nullopt);
         void PrintString(const char *text, bool newline = false);
         void PrintStringAt(int64_t col, int64_t row, const char *text, int64_t imageHandle = -1);
-        void UPrintStringAt(int64_t col, int64_t row, const char *text, int64_t fontHandle = -1, int64_t imageHandle = -1);
+        void UPrintStringAt(int64_t col, int64_t row, const char *text, int32_t utfEncoding = 0, int64_t fontHandle = -1, int64_t imageHandle = -1);
         void Cls(uint32_t color = 0, int32_t method = 0);
         uint32_t BackgroundColor(int64_t handle = -1) const;
         uint32_t ForegroundColor(int64_t handle = -1) const;
@@ -297,7 +298,7 @@ namespace QBX {
         int64_t UFontHeight(int64_t fontHandle = -1);
         int64_t ULineSpacing(int64_t fontHandle = -1);
         int64_t PrintWidth(const char *text, int64_t imageHandle = -1);
-        int64_t UPrintWidth(const char *text, int64_t fontHandle = -1);
+        int64_t UPrintWidth(const char *text, int32_t utfEncoding = 0, int64_t fontHandle = -1);
         int64_t UCharPos(const char *text, void *outArray = nullptr, int64_t outArraySize = 0, int32_t encoding = 0, int64_t fontHandle = -1);
 
         int64_t LoadFont(const DString &source, int64_t size, const char *style);
@@ -380,12 +381,23 @@ namespace QBX {
         mutable std::mutex m_dropMutex;
 
       public:
+        struct CachedGlyph {
+            int32_t advanceX = 0;
+            int32_t offsetX = 0;
+            int32_t offsetY = 0;
+            int32_t width = 0;
+            int32_t height = 0;
+            std::vector<uint8_t> bitmap;
+        };
+
         struct FontData {
             ::RendererFont font{};
             Image atlas;
             std::unique_ptr<GlyphInfo[]> glyphStorage;
             std::unique_ptr<Rectangle[]> recStorage;
             std::vector<uint8_t> ttfData;
+            mutable std::unordered_map<char32_t, CachedGlyph> unicodeGlyphs;
+            mutable std::mutex unicodeMutex;
             int32_t baseSize = 0;    // requested FONTHEIGHT
             int32_t uFontHeight = 0; // UFONTHEIGHT (ascender+descender+line gap)
             int32_t lineSpacing = 0; // ULINESPACING

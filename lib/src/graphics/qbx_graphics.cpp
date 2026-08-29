@@ -221,8 +221,8 @@ namespace QBX {
         return GraphicsContext::Instance().PrintWidth(text, imageHandle);
     }
 
-    int64_t Graphics::UPrintWidth(const char *text, int64_t fontHandle) {
-        return GraphicsContext::Instance().UPrintWidth(text, fontHandle);
+    int64_t Graphics::UPrintWidth(const char *text, int32_t utfEncoding, int64_t fontHandle) {
+        return GraphicsContext::Instance().UPrintWidth(text, utfEncoding, fontHandle);
     }
 
     int64_t Graphics::UCharPos(const char *text, void *outArray, int64_t outArraySize, int32_t encoding, int64_t fontHandle) {

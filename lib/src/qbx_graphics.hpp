@@ -79,7 +79,7 @@ namespace QBX {
         static void PrintMode(int64_t mode, int64_t imageHandle = -2147483648LL);
         static void PrintString(const char *text, bool newline = false);
         static void PrintStringAt(int64_t col, int64_t row, const char *text, int64_t imageHandle = -1);
-        static void UPrintStringAt(int64_t col, int64_t row, const char *text, int64_t fontHandle = -1, int64_t imageHandle = -1);
+        static void UPrintStringAt(int64_t col, int64_t row, const char *text, int32_t utfEncoding = 0, int64_t fontHandle = -1, int64_t imageHandle = -1);
         static int64_t CursorCol();
         static int64_t CursorRow();
         static int64_t FontWidth(int64_t fontHandle = -1);
@@ -132,7 +132,7 @@ namespace QBX {
         static int64_t GetMapUnicode(int64_t asciiCode);
         static uint32_t GetUnicodeForAscii(uint8_t ascii);
         static int64_t PrintWidth(const char *text, int64_t imageHandle = -1);
-        static int64_t UPrintWidth(const char *text, int64_t fontHandle = -1);
+        static int64_t UPrintWidth(const char *text, int32_t utfEncoding = 0, int64_t fontHandle = -1);
         static int64_t UCharPos(const char *text, void *outArray = nullptr, int64_t outArraySize = 0, int32_t encoding = 0, int64_t fontHandle = -1);
         static void PutImage(int64_t sourceHandle, int64_t destHandle, float dx1, float dy1, float dx2, float dy2, float sx1, float sy1, float sx2, float sy2,
                              uint32_t flags);
