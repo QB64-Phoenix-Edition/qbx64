@@ -35,7 +35,8 @@ namespace QBX {
 
         inline void Limit(double fps) {
             static thread_local double lastTime = 0.0;
-            if (fps <= 0.0) return;
+            if (fps <= 0.0)
+                return;
             const double interval = 1.0 / fps;
             double now = Timer(0.0);
             double elapsed = now - lastTime;
@@ -44,7 +45,6 @@ namespace QBX {
             }
             lastTime = Timer(0.0);
         }
-
 
     } // namespace Clock
 } // namespace QBX

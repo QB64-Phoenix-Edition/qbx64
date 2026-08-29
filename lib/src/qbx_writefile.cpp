@@ -1,5 +1,5 @@
-#include "qbx_filesystem.hpp"
 #include "qbx_error.hpp"
+#include "qbx_filesystem.hpp"
 #include <cstdio>
 #include <string>
 
@@ -16,5 +16,5 @@ namespace QBX {
             }
             std::fclose(f);
         }
-    }
-}
+    } // namespace FileSystem
+} // namespace QBX

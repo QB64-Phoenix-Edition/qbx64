@@ -294,12 +294,18 @@ namespace QBC {
             return "Newline";
         case TokenKind::Colon:
             return "Colon";
-        case TokenKind::Hash: return "Hash";
-        case TokenKind::LParen: return "LParen";
-        case TokenKind::RParen: return "RParen";
-        case TokenKind::LBrace: return "LBrace";
-        case TokenKind::RBrace: return "RBrace";
-        case TokenKind::Star: return "Star";
+        case TokenKind::Hash:
+            return "Hash";
+        case TokenKind::LParen:
+            return "LParen";
+        case TokenKind::RParen:
+            return "RParen";
+        case TokenKind::LBrace:
+            return "LBrace";
+        case TokenKind::RBrace:
+            return "RBrace";
+        case TokenKind::Star:
+            return "Star";
         case TokenKind::Plus:
             return "Plus";
         case TokenKind::Comma:
@@ -539,8 +545,10 @@ namespace QBC {
         case TokenKind::KwShared:
             return "KwShared";
         case TokenKind::KwShell:
-        case TokenKind::ShellHide: return "ShellHide";
-        case TokenKind::Smooth: return "Smooth";
+        case TokenKind::ShellHide:
+            return "ShellHide";
+        case TokenKind::Smooth:
+            return "Smooth";
             return "KwShell";
         case TokenKind::KwSingle:
             return "KwSingle";
@@ -937,7 +945,12 @@ namespace QBC {
         MemGet,
         MemImage,
         MemSound,
-        MemPut, Bload, Bsave,
+        MemPut,
+        Bload,
+        Bsave,
+        Chain,
+        Clear,
+        DefSeg,
         MessageBox,
         Max,
         Mid,

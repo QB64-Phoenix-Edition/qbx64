@@ -200,4 +200,9 @@ namespace QBX {
     } // namespace String
 
 } // namespace QBX
-namespace QBX::String { void RaiseIllegalFunctionCall() { Error::Raise(Error::Code::IllegalFunctionCall); } }
+
+namespace QBX::String {
+    void RaiseIllegalFunctionCall() {
+        Error::Raise(Error::Code::IllegalFunctionCall);
+    }
+} // namespace QBX::String

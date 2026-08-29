@@ -32,8 +32,7 @@ namespace QBX {
 
             // Allocate and copy a 32-bit QBX-style image.
             Image CloneImage(const Image &src) {
-                if (src.data == nullptr || src.width <= 0 || src.height <= 0 ||
-                    src.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
+                if (src.data == nullptr || src.width <= 0 || src.height <= 0 || src.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
                     return Image{};
                 }
 
@@ -87,9 +86,7 @@ namespace QBX {
 
         DString Clipboard() {
             if (Graphics::IsActive()) {
-                std::string value = MainLoop::RunOnMainThread([]() -> std::string {
-                    return detail::GetClipboardTextNative();
-                });
+                std::string value = MainLoop::RunOnMainThread([]() -> std::string { return detail::GetClipboardTextNative(); });
 
                 if (!value.empty()) {
                     std::lock_guard<std::mutex> lock(g_clipboardMutex);
@@ -110,17 +107,13 @@ namespace QBX {
             }
 
             if (Graphics::IsActive()) {
-                MainLoop::RunOnMainThread([value]() {
-                    detail::SetClipboardTextNative(value);
-                });
+                MainLoop::RunOnMainThread([value]() { detail::SetClipboardTextNative(value); });
             }
         }
 
         int64_t ClipboardImage() {
             if (Graphics::IsActive()) {
-                Image img = MainLoop::RunOnMainThread([]() -> Image {
-                    return detail::GetClipboardImageNative();
-                });
+                Image img = MainLoop::RunOnMainThread([]() -> Image { return detail::GetClipboardImageNative(); });
 
                 Image qbxImg = ConvertClipboardImageToQBX(img);
                 if (qbxImg.data != nullptr) {
@@ -142,8 +135,7 @@ namespace QBX {
             }
 
             Image img = GraphicsContext::Instance().GetImage(handle);
-            if (img.data == nullptr || img.width <= 0 || img.height <= 0 ||
-                img.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
+            if (img.data == nullptr || img.width <= 0 || img.height <= 0 || img.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) {
                 return;
             }
 
@@ -155,9 +147,7 @@ namespace QBX {
             if (Graphics::IsActive()) {
                 // The platform helper expects RGBA for encoding; QBX images are BGRA.
                 ImageSwapRedBlue(bgraCopy);
-                MainLoop::RunOnMainThread([bgraCopy]() mutable {
-                    detail::SetClipboardImageNative(bgraCopy);
-                });
+                MainLoop::RunOnMainThread([bgraCopy]() mutable { detail::SetClipboardImageNative(bgraCopy); });
             } else {
                 // No OS backend available; keep a process-local fallback (BGRA).
                 StoreFallbackImage(bgraCopy);

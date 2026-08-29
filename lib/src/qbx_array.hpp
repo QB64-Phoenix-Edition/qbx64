@@ -37,16 +37,19 @@ namespace QBX {
 
         DArray(const DArray &) = default;
         DArray(DArray &&) noexcept = default;
+
         DArray(std::initializer_list<T> items) : lb_({0}), sz_({static_cast<int64_t>(items.size())}), data_(items) {}
-        
+
         DArray &operator=(const DArray &) = default;
         DArray &operator=(DArray &&) noexcept = default;
+
         DArray &operator=(std::initializer_list<T> items) {
             lb_ = {0};
             sz_ = {static_cast<int64_t>(items.size())};
             data_ = items;
             return *this;
         }
+
         ~DArray() = default;
 
         std::size_t size() const noexcept {

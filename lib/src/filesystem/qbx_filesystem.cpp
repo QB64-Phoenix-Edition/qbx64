@@ -36,13 +36,14 @@ namespace QBX {
         }
 
         void Bload(const char *filename, void *dst, int64_t size) {
-            if (!filename || Error::IsPending()) return;
+            if (!filename || Error::IsPending())
+                return;
             // A BSAVE file starts with:
             // 1 byte: 0xFD
             // 2 bytes: segment
             // 2 bytes: offset
             // 2 bytes: size
-            std::FILE* f = std::fopen(filename, "rb");
+            std::FILE *f = std::fopen(filename, "rb");
             if (!f) {
                 Error::Raise(Error::Code::FileNotFound);
                 return;
@@ -74,19 +75,21 @@ namespace QBX {
             }
 
             int64_t readSize = (bsaveSize > 0 && bsaveSize < size) ? bsaveSize : size;
-            if (bsaveSize < 0) readSize = size;
-            
+            if (bsaveSize < 0)
+                readSize = size;
+
             std::fread(dst, 1, readSize, f);
             std::fclose(f);
         }
 
         void Bsave(const char *filename, const void *src, int64_t size) {
-            if (!filename || Error::IsPending()) return;
+            if (!filename || Error::IsPending())
+                return;
             if (!src || size < 0) {
                 Error::Raise(Error::Code::IllegalFunctionCall);
                 return;
             }
-            std::FILE* f = std::fopen(filename, "wb");
+            std::FILE *f = std::fopen(filename, "wb");
             if (!f) {
                 Error::Raise(Error::Code::FileNotFound);
                 return;

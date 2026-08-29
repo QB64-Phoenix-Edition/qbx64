@@ -1815,7 +1815,7 @@ namespace QBC {
 
         std::string lvalue = GenExpr(*assign.lvalue);
         std::string rvalue = GenExpr(*assign.rvalue);
-        if (dynamic_cast<const InitializerListExpr*>(assign.rvalue.get()) && assign.lvalue->type) {
+        if (dynamic_cast<const InitializerListExpr *>(assign.rvalue.get()) && assign.lvalue->type) {
             if (assign.lvalue->type->IsFixedArray()) {
                 rvalue = assign.lvalue->type->CppTypeName() + "{" + rvalue + "}";
             } else {
@@ -1960,7 +1960,7 @@ namespace QBC {
 
             if (decl.initializer.has_value() && decl.initializer.value()) {
                 std::string exprStr = GenExpr(*decl.initializer.value());
-                if (dynamic_cast<const InitializerListExpr*>(decl.initializer.value().get())) {
+                if (dynamic_cast<const InitializerListExpr *>(decl.initializer.value().get())) {
                     if (storageType.IsFixedArray()) {
                         exprStr = storageType.CppTypeName() + "{" + exprStr + "}";
                     } else {
@@ -4397,7 +4397,7 @@ namespace QBC {
             std::string filename = GenExpr(*call.args[0]);
             std::string ptrExpr = "nullptr";
             std::string sizeExpr = "0";
-            
+
             if (call.args.size() > 1 && call.args[1]) {
                 if (IsArrayReference(*call.args[1])) {
                     GenGetPutArrayArg(*call.args[1], true, ptrExpr, sizeExpr);
@@ -4406,7 +4406,7 @@ namespace QBC {
                     sizeExpr = "-1"; // Unused in offset mode
                 }
             }
-            
+
             EmitLine("QBX::FileSystem::Bload(" + filename + ".Data(), " + ptrExpr + ", " + sizeExpr + ");");
             return;
         }
@@ -4414,7 +4414,7 @@ namespace QBC {
             std::string filename = GenExpr(*call.args[0]);
             std::string ptrExpr = "nullptr";
             std::string sizeExpr = "0";
-            
+
             if (IsArrayReference(*call.args[1])) {
                 GenGetPutArrayArg(*call.args[1], false, ptrExpr, sizeExpr);
                 if (call.args.size() > 2 && call.args[2]) {
@@ -4428,7 +4428,7 @@ namespace QBC {
                     sizeExpr = "-1";
                 }
             }
-            
+
             EmitLine("QBX::FileSystem::Bsave(" + filename + ".Data(), " + ptrExpr + ", " + sizeExpr + ");");
             return;
         }
@@ -5341,7 +5341,8 @@ namespace QBC {
         if (auto *initList = dynamic_cast<const InitializerListExpr *>(&expr)) {
             std::string result = "{";
             for (std::size_t i = 0; i < initList->elements.size(); ++i) {
-                if (i > 0) result += ", ";
+                if (i > 0)
+                    result += ", ";
                 if (initList->elements[i]) {
                     result += GenExpr(*initList->elements[i]);
                 } else {
@@ -6029,7 +6030,9 @@ namespace QBC {
                    "return QBX::DString(std::string(reinterpret_cast<const char*>(&__v), sizeof(__v))); }())";
         }
         if (call.builtinId == BuiltinId::MksMbf && !call.args.empty()) {
-            return "([&]() -> QBX::DString { float __v = static_cast<float>(" + GenExpr(*call.args[0]) + "); char __buf[4]; if (QBX::MBF::IEEEToMSBinSingle(__v, __buf)) QBX::String::RaiseIllegalFunctionCall(); return QBX::DString(std::string(__buf, 4)); }())";
+            return "([&]() -> QBX::DString { float __v = static_cast<float>(" + GenExpr(*call.args[0]) +
+                   "); char __buf[4]; if (QBX::MBF::IEEEToMSBinSingle(__v, __buf)) QBX::String::RaiseIllegalFunctionCall(); return "
+                   "QBX::DString(std::string(__buf, 4)); }())";
         }
 
         if (call.builtinId == BuiltinId::Mks && !call.args.empty()) {
@@ -6038,7 +6041,9 @@ namespace QBC {
                    "return QBX::DString(std::string(reinterpret_cast<const char*>(&__v), sizeof(__v))); }())";
         }
         if (call.builtinId == BuiltinId::MkdMbf && !call.args.empty()) {
-            return "([&]() -> QBX::DString { double __v = static_cast<double>(" + GenExpr(*call.args[0]) + "); char __buf[8]; if (QBX::MBF::IEEEToMSBinDouble(__v, __buf)) QBX::String::RaiseIllegalFunctionCall(); return QBX::DString(std::string(__buf, 8)); }())";
+            return "([&]() -> QBX::DString { double __v = static_cast<double>(" + GenExpr(*call.args[0]) +
+                   "); char __buf[8]; if (QBX::MBF::IEEEToMSBinDouble(__v, __buf)) QBX::String::RaiseIllegalFunctionCall(); return "
+                   "QBX::DString(std::string(__buf, 8)); }())";
         }
 
         if (call.builtinId == BuiltinId::Mkd && !call.args.empty()) {
@@ -6194,11 +6199,12 @@ namespace QBC {
             if (call.args.size() > 1 && call.args[1]) {
                 GenGetPutArrayArg(*call.args[1], true, ptrExpr, sizeExpr);
             }
-            
+
             std::string encoding = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "0";
             std::string font = (call.args.size() > 3 && call.args[3]) ? GenExpr(*call.args[3]) : "static_cast<int64_t>(-1)";
-            
-            return "QBX::Graphics::UCharPos(" + text + ".Data(), " + ptrExpr + ", " + sizeExpr + ", static_cast<int32_t>(" + encoding + "), static_cast<int64_t>(" + font + "))";
+
+            return "QBX::Graphics::UCharPos(" + text + ".Data(), " + ptrExpr + ", " + sizeExpr + ", static_cast<int32_t>(" + encoding +
+                   "), static_cast<int64_t>(" + font + "))";
         }
         if (call.builtinId == BuiltinId::SndOpen && !call.args.empty()) {
             std::string source = GenExpr(*call.args[0]);
@@ -7094,7 +7100,7 @@ namespace QBC {
             std::string fileNum = call.args.size() > 1 ? "static_cast<int64_t>(" + GenExpr(*call.args[1]) + ")" : "0";
             return "QBX::Console::InputString(" + count + ", " + fileNum + ")";
         }
-        
+
         if (call.builtinId == BuiltinId::StrCmp && call.args.size() == 2) {
             std::string a = GenExpr(*call.args[0]);
             std::string b = GenExpr(*call.args[1]);
@@ -7636,10 +7642,12 @@ namespace QBC {
             if (varExpr->type && varExpr->type->IsArray()) {
                 return true;
             }
-            if (checkName(varExpr->name)) return true;
+            if (checkName(varExpr->name))
+                return true;
         } else if (const auto *callExpr = dynamic_cast<const CallExpr *>(&expr)) {
             if (callExpr->args.empty()) {
-                if (checkName(callExpr->name)) return true;
+                if (checkName(callExpr->name))
+                    return true;
             }
         }
         return false;

@@ -1498,7 +1498,7 @@ namespace QBC {
 
             if (decl.initializer.has_value() && decl.initializer.value()) {
                 AnalyzeExpr(*decl.initializer.value());
-                
+
                 if (auto *initList = dynamic_cast<InitializerListExpr *>(decl.initializer.value().get())) {
                     if (!type || (!type->IsArray() && type->kind != TypeRef::Kind::UserType)) {
                         sink.Error("Initializer list applied to scalar '" + decl.name + "'", dim.location);
@@ -1507,10 +1507,13 @@ namespace QBC {
                         if (type->IsArray()) {
                             std::shared_ptr<TypeRef> elementType = type->elementType;
                             for (auto &elem : initList->elements) {
-                                // For now, we only shallow-check 1D elements. Nested lists for multi-dimensional or UDT fields are inherently untyped in this pass until C++ codegen, but we check if they have a type.
+                                // For now, we only shallow-check 1D elements. Nested lists for multi-dimensional or UDT fields are inherently untyped in this
+                                // pass until C++ codegen, but we check if they have a type.
                                 if (elem && elem->type) {
                                     if (!types.IsConvertible(*elem->type, *elementType)) {
-                                        sink.Error("Type mismatch in DIM array initializer for '" + decl.name + "': expected " + elementType->TypeName() + ", got " + elem->type->TypeName(), dim.location);
+                                        sink.Error("Type mismatch in DIM array initializer for '" + decl.name + "': expected " + elementType->TypeName() +
+                                                       ", got " + elem->type->TypeName(),
+                                                   dim.location);
                                     }
                                 }
                             }
@@ -2347,7 +2350,7 @@ namespace QBC {
         }
         if (assign.rvalue) {
             AnalyzeExpr(*assign.rvalue);
-            
+
             // If the RHS is an initializer list, type it as the LHS type and recursively check elements
             if (auto *initList = dynamic_cast<InitializerListExpr *>(assign.rvalue.get())) {
                 if (assign.lvalue && assign.lvalue->type) {

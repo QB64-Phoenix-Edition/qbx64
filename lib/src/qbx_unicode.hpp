@@ -1,10 +1,10 @@
 #pragma once
 
+#include "qbx_graphics.hpp"
 #include <codecvt>
 #include <cstdint>
 #include <locale>
 #include <string>
-#include "qbx_graphics.hpp"
 
 namespace QBX {
 
@@ -20,7 +20,8 @@ namespace QBX {
             std::wstring_convert<std::codecvt_utf8<char32_t>, char32_t> convUTF8;
             std::wstring_convert<std::codecvt_utf16<char32_t, MAX_UNICODE_CODEPOINT,
                                                     static_cast<std::codecvt_mode>(std::codecvt_mode::consume_header | std::codecvt_mode::little_endian)>,
-                                 char32_t> convUTF16LEBOM;
+                                 char32_t>
+                convUTF16LEBOM;
             std::wstring_convert<std::codecvt_utf16<char32_t, MAX_UNICODE_CODEPOINT, std::codecvt_mode::consume_header>, char32_t> convUTF16BEBOM;
             std::wstring_convert<std::codecvt_utf16<char32_t, MAX_UNICODE_CODEPOINT, std::codecvt_mode::little_endian>, char32_t> convUTF16LENoBOM;
 #pragma GCC diagnostic pop
@@ -70,10 +71,11 @@ namespace QBX {
 
             size_t ConvertUTF32(const uint8_t *str, size_t len) {
                 string.clear();
-                if (len % 4 != 0) return 0;
+                if (len % 4 != 0)
+                    return 0;
                 size_t chars = len / 4;
                 string.reserve(chars);
-                const char32_t* p = reinterpret_cast<const char32_t*>(str);
+                const char32_t *p = reinterpret_cast<const char32_t *>(str);
                 for (size_t i = 0; i < chars; i++) {
                     string.push_back(p[i]);
                 }
@@ -87,9 +89,9 @@ namespace QBX {
             }
         };
 
-    }
+    } // namespace Unicode
 
-}
+} // namespace QBX
 
 inline size_t QBX::Unicode::UTF32Converter::ConvertCP437(const uint8_t *str, size_t len) {
     string.clear();

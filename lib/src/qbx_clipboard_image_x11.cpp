@@ -13,18 +13,18 @@
 
 #ifdef __linux__
 
-#include <xcb/xcb.h>
+#    include <xcb/xcb.h>
 
-#include <atomic>
-#include <cstdint>
-#include <cstdlib>
-#include <cstring>
-#include <map>
-#include <memory>
-#include <mutex>
-#include <string>
-#include <thread>
-#include <vector>
+#    include <atomic>
+#    include <cstdint>
+#    include <cstdlib>
+#    include <cstring>
+#    include <map>
+#    include <memory>
+#    include <mutex>
+#    include <string>
+#    include <thread>
+#    include <vector>
 
 namespace QBX {
     namespace System {
@@ -70,20 +70,11 @@ namespace QBX {
                             return;
                         }
 
-                        uint32_t eventMask =
-                            XCB_EVENT_MASK_PROPERTY_CHANGE |
-                            XCB_EVENT_MASK_STRUCTURE_NOTIFY;
+                        uint32_t eventMask = XCB_EVENT_MASK_PROPERTY_CHANGE | XCB_EVENT_MASK_STRUCTURE_NOTIFY;
 
                         m_window = xcb_generate_id(m_connection);
-                        xcb_create_window(m_connection,
-                                          0,
-                                          m_window,
-                                          screen->root,
-                                          0, 0, 1, 1, 0,
-                                          XCB_WINDOW_CLASS_INPUT_OUTPUT,
-                                          screen->root_visual,
-                                          XCB_CW_EVENT_MASK,
-                                          &eventMask);
+                        xcb_create_window(m_connection, 0, m_window, screen->root, 0, 0, 1, 1, 0, XCB_WINDOW_CLASS_INPUT_OUTPUT, screen->root_visual,
+                                          XCB_CW_EVENT_MASK, &eventMask);
                         xcb_flush(m_connection);
 
                         m_thread = std::thread([this] { process_x11_events(); });
@@ -174,20 +165,9 @@ namespace QBX {
                         CLIPBOARD_MANAGER,
                     };
 
-                    static constexpr const char *kCommonAtomNames[] = {
-                        "ATOM",
-                        "INCR",
-                        "TARGETS",
-                        "CLIPBOARD",
-                        "UTF8_STRING",
-                        "STRING",
-                        "TEXT",
-                        "COMPOUND_TEXT",
-                        "image/png",
-                        "SAVE_TARGETS",
-                        "MULTIPLE",
-                        "ATOM_PAIR",
-                        "CLIPBOARD_MANAGER"};
+                    static constexpr const char *kCommonAtomNames[] = {"ATOM",     "INCR",      "TARGETS",          "CLIPBOARD", "UTF8_STRING",
+                                                                       "STRING",   "TEXT",      "COMPOUND_TEXT",    "image/png", "SAVE_TARGETS",
+                                                                       "MULTIPLE", "ATOM_PAIR", "CLIPBOARD_MANAGER"};
 
                     void process_x11_events() {
                         bool stop = false;
@@ -201,19 +181,17 @@ namespace QBX {
                             int type = event->response_type & ~0x80;
 
                             switch (type) {
-                                case XCB_DESTROY_NOTIFY:
-                                    stop = true;
-                                    break;
+                            case XCB_DESTROY_NOTIFY:
+                                stop = true;
+                                break;
 
-                                case XCB_SELECTION_CLEAR:
-                                    handle_selection_clear_event(
-                                        reinterpret_cast<xcb_selection_clear_event_t *>(event.get()));
-                                    break;
+                            case XCB_SELECTION_CLEAR:
+                                handle_selection_clear_event(reinterpret_cast<xcb_selection_clear_event_t *>(event.get()));
+                                break;
 
-                                case XCB_SELECTION_REQUEST:
-                                    handle_selection_request_event(
-                                        reinterpret_cast<xcb_selection_request_event_t *>(event.get()));
-                                    break;
+                            case XCB_SELECTION_REQUEST:
+                                handle_selection_request_event(reinterpret_cast<xcb_selection_request_event_t *>(event.get()));
+                                break;
                             }
                         }
                     }
@@ -237,8 +215,7 @@ namespace QBX {
                         } else if (event->target == get_atom(MULTIPLE)) {
                             handled = handle_multiple_request(event->requestor, event->property);
                         } else {
-                            handled = set_requestor_property_with_clipboard_content(
-                                event->requestor, event->property, event->target);
+                            handled = set_requestor_property_with_clipboard_content(event->requestor, event->property, event->target);
                         }
 
                         xcb_selection_notify_event_t notify;
@@ -251,17 +228,12 @@ namespace QBX {
                         notify.target = event->target;
                         notify.property = handled ? event->property : static_cast<xcb_atom_t>(0);
 
-                        xcb_send_event(m_connection,
-                                       false,
-                                       event->requestor,
-                                       XCB_EVENT_MASK_NO_EVENT,
-                                       reinterpret_cast<const char *>(&notify));
+                        xcb_send_event(m_connection, false, event->requestor, XCB_EVENT_MASK_NO_EVENT, reinterpret_cast<const char *>(&notify));
 
                         xcb_flush(m_connection);
                     }
 
-                    bool set_targets_property(xcb_window_t requestor,
-                                              xcb_atom_t property) {
+                    bool set_targets_property(xcb_window_t requestor, xcb_atom_t property) {
                         std::vector<xcb_atom_t> targets;
                         targets.push_back(get_atom(TARGETS));
                         targets.push_back(get_atom(SAVE_TARGETS));
@@ -273,89 +245,53 @@ namespace QBX {
                             targets.push_back(pngAtom);
                         }
 
-                        xcb_change_property(m_connection,
-                                          XCB_PROP_MODE_REPLACE,
-                                          requestor,
-                                          property,
-                                          get_atom(ATOM),
-                                          8 * sizeof(xcb_atom_t),
-                                          static_cast<uint32_t>(targets.size()),
-                                          targets.data());
+                        xcb_change_property(m_connection, XCB_PROP_MODE_REPLACE, requestor, property, get_atom(ATOM), 8 * sizeof(xcb_atom_t),
+                                            static_cast<uint32_t>(targets.size()), targets.data());
                         return true;
                     }
 
-                    bool handle_multiple_request(xcb_window_t requestor,
-                                                 xcb_atom_t property) {
-                        XcbGetPropertyReplyPtr reply =
-                            get_and_delete_property(requestor, property, get_atom(ATOM_PAIR));
+                    bool handle_multiple_request(xcb_window_t requestor, xcb_atom_t property) {
+                        XcbGetPropertyReplyPtr reply = get_and_delete_property(requestor, property, get_atom(ATOM_PAIR));
                         if (!reply) {
                             return false;
                         }
 
                         bool allOk = true;
-                        const int pairCount =
-                            xcb_get_property_value_length(reply.get()) /
-                            static_cast<int>(sizeof(xcb_atom_t) * 2);
+                        const int pairCount = xcb_get_property_value_length(reply.get()) / static_cast<int>(sizeof(xcb_atom_t) * 2);
 
-                        xcb_atom_t *pairs =
-                            static_cast<xcb_atom_t *>(xcb_get_property_value(reply.get()));
+                        xcb_atom_t *pairs = static_cast<xcb_atom_t *>(xcb_get_property_value(reply.get()));
 
                         for (int i = 0; i < pairCount; ++i) {
                             xcb_atom_t target = pairs[i * 2 + 0];
                             xcb_atom_t prop = pairs[i * 2 + 1];
 
-                            if (!set_requestor_property_with_clipboard_content(
-                                    requestor, prop, target)) {
+                            if (!set_requestor_property_with_clipboard_content(requestor, prop, target)) {
                                 allOk = false;
-                                xcb_change_property(m_connection,
-                                                    XCB_PROP_MODE_REPLACE,
-                                                    requestor,
-                                                    prop,
-                                                    XCB_ATOM_NONE,
-                                                    0, 0, nullptr);
+                                xcb_change_property(m_connection, XCB_PROP_MODE_REPLACE, requestor, prop, XCB_ATOM_NONE, 0, 0, nullptr);
                             }
                         }
 
                         return allOk;
                     }
 
-                    bool set_requestor_property_with_clipboard_content(
-                        xcb_window_t requestor,
-                        xcb_atom_t property,
-                        xcb_atom_t target) {
+                    bool set_requestor_property_with_clipboard_content(xcb_window_t requestor, xcb_atom_t property, xcb_atom_t target) {
                         auto it = m_data.find(target);
                         if (it == m_data.end() || !it->second || it->second->empty()) {
                             return false;
                         }
 
                         const std::vector<uint8_t> &data = *(it->second);
-                        xcb_change_property(m_connection,
-                                            XCB_PROP_MODE_REPLACE,
-                                            requestor,
-                                            property,
-                                            target,
-                                            8,
-                                            static_cast<uint32_t>(data.size()),
+                        xcb_change_property(m_connection, XCB_PROP_MODE_REPLACE, requestor, property, target, 8, static_cast<uint32_t>(data.size()),
                                             data.data());
                         return true;
                     }
 
-                    XcbGetPropertyReplyPtr get_and_delete_property(
-                        xcb_window_t window,
-                        xcb_atom_t property,
-                        xcb_atom_t atom,
-                        bool delete_prop = true) {
+                    XcbGetPropertyReplyPtr get_and_delete_property(xcb_window_t window, xcb_atom_t property, xcb_atom_t atom, bool delete_prop = true) {
                         xcb_get_property_cookie_t cookie =
-                            xcb_get_property(m_connection,
-                                           static_cast<uint8_t>(delete_prop ? 1 : 0),
-                                           window,
-                                           property,
-                                           atom,
-                                           0, 0x1fffffff);
+                            xcb_get_property(m_connection, static_cast<uint8_t>(delete_prop ? 1 : 0), window, property, atom, 0, 0x1fffffff);
 
                         xcb_generic_error_t *err = nullptr;
-                        XcbGetPropertyReplyPtr reply(
-                            xcb_get_property_reply(m_connection, cookie, &err));
+                        XcbGetPropertyReplyPtr reply(xcb_get_property_reply(m_connection, cookie, &err));
                         if (err) {
                             XcbGenericErrorPtr errorPtr(err);
                         }
@@ -368,12 +304,9 @@ namespace QBX {
                             return it->second;
                         }
 
-                        xcb_intern_atom_cookie_t cookie =
-                            xcb_intern_atom(m_connection, 0,
-                                            static_cast<uint16_t>(std::strlen(name)), name);
+                        xcb_intern_atom_cookie_t cookie = xcb_intern_atom(m_connection, 0, static_cast<uint16_t>(std::strlen(name)), name);
 
-                        XcbInternAtomReplyPtr reply(
-                            xcb_intern_atom_reply(m_connection, cookie, nullptr));
+                        XcbInternAtomReplyPtr reply(xcb_intern_atom_reply(m_connection, cookie, nullptr));
                         if (!reply) {
                             return XCB_ATOM_NONE;
                         }
@@ -394,10 +327,7 @@ namespace QBX {
                                 if (it != m_atoms.end()) {
                                     m_commonAtoms[j] = it->second;
                                 } else {
-                                    cookies[j] = xcb_intern_atom(
-                                        m_connection, 0,
-                                        static_cast<uint16_t>(std::strlen(kCommonAtomNames[j])),
-                                        kCommonAtomNames[j]);
+                                    cookies[j] = xcb_intern_atom(m_connection, 0, static_cast<uint16_t>(std::strlen(kCommonAtomNames[j])), kCommonAtomNames[j]);
                                 }
                             }
 
@@ -405,8 +335,7 @@ namespace QBX {
                                 if (m_commonAtoms[j] != XCB_ATOM_NONE) {
                                     continue;
                                 }
-                                XcbInternAtomReplyPtr reply(
-                                    xcb_intern_atom_reply(m_connection, cookies[j], nullptr));
+                                XcbInternAtomReplyPtr reply(xcb_intern_atom_reply(m_connection, cookies[j], nullptr));
                                 if (reply) {
                                     m_commonAtoms[j] = reply->atom;
                                     m_atoms[kCommonAtomNames[j]] = reply->atom;
@@ -417,11 +346,7 @@ namespace QBX {
                     }
 
                     bool set_x11_selection_owner() const {
-                        xcb_void_cookie_t cookie =
-                            xcb_set_selection_owner_checked(m_connection,
-                                                            m_window,
-                                                            get_atom(CLIPBOARD),
-                                                            XCB_CURRENT_TIME);
+                        xcb_void_cookie_t cookie = xcb_set_selection_owner_checked(m_connection, m_window, get_atom(CLIPBOARD), XCB_CURRENT_TIME);
                         xcb_generic_error_t *err = xcb_request_check(m_connection, cookie);
                         if (err) {
                             XcbGenericErrorPtr errorPtr(err);
@@ -450,8 +375,7 @@ namespace QBX {
                     if (connection == nullptr || name == nullptr) {
                         return XCB_ATOM_NONE;
                     }
-                    xcb_intern_atom_cookie_t cookie =
-                        xcb_intern_atom(connection, 0, static_cast<uint16_t>(std::strlen(name)), name);
+                    xcb_intern_atom_cookie_t cookie = xcb_intern_atom(connection, 0, static_cast<uint16_t>(std::strlen(name)), name);
                     XcbInternAtomReplyPtr reply(xcb_intern_atom_reply(connection, cookie, nullptr));
                     if (!reply) {
                         return XCB_ATOM_NONE;
@@ -474,26 +398,14 @@ namespace QBX {
 
                     uint32_t eventMask = XCB_EVENT_MASK_PROPERTY_CHANGE | XCB_EVENT_MASK_STRUCTURE_NOTIFY;
                     xcb_window_t window = xcb_generate_id(connection);
-                    xcb_create_window(connection,
-                                      0,
-                                      window,
-                                      screen->root,
-                                      0, 0, 1, 1, 0,
-                                      XCB_WINDOW_CLASS_INPUT_OUTPUT,
-                                      screen->root_visual,
-                                      XCB_CW_EVENT_MASK,
+                    xcb_create_window(connection, 0, window, screen->root, 0, 0, 1, 1, 0, XCB_WINDOW_CLASS_INPUT_OUTPUT, screen->root_visual, XCB_CW_EVENT_MASK,
                                       &eventMask);
                     xcb_flush(connection);
                     return window;
                 }
 
-                XcbGetPropertyReplyPtr get_and_delete_property(
-                    xcb_connection_t *connection,
-                    xcb_window_t window,
-                    xcb_atom_t property,
-                    xcb_atom_t type) {
-                    xcb_get_property_cookie_t cookie =
-                        xcb_get_property(connection, 1, window, property, type, 0, 0x1fffffff);
+                XcbGetPropertyReplyPtr get_and_delete_property(xcb_connection_t *connection, xcb_window_t window, xcb_atom_t property, xcb_atom_t type) {
+                    xcb_get_property_cookie_t cookie = xcb_get_property(connection, 1, window, property, type, 0, 0x1fffffff);
                     xcb_generic_error_t *err = nullptr;
                     XcbGetPropertyReplyPtr reply(xcb_get_property_reply(connection, cookie, &err));
                     if (err) {
@@ -504,19 +416,9 @@ namespace QBX {
 
                 // Read a selection target from the CLIPBOARD owner. Handles both
                 // non-INCR and INCR transfers. Returns the raw bytes on success.
-                std::vector<uint8_t> request_selection_data(
-                    xcb_connection_t *connection,
-                    xcb_window_t window,
-                    xcb_atom_t clipboardAtom,
-                    xcb_atom_t targetAtom,
-                    xcb_atom_t propertyAtom,
-                    xcb_atom_t incrAtom) {
-                    xcb_convert_selection(connection,
-                                          window,
-                                          clipboardAtom,
-                                          targetAtom,
-                                          propertyAtom,
-                                          XCB_CURRENT_TIME);
+                std::vector<uint8_t> request_selection_data(xcb_connection_t *connection, xcb_window_t window, xcb_atom_t clipboardAtom, xcb_atom_t targetAtom,
+                                                            xcb_atom_t propertyAtom, xcb_atom_t incrAtom) {
+                    xcb_convert_selection(connection, window, clipboardAtom, targetAtom, propertyAtom, XCB_CURRENT_TIME);
                     xcb_flush(connection);
 
                     bool inIncr = false;
@@ -538,8 +440,7 @@ namespace QBX {
                                     // Owner does not support this target.
                                     done = true;
                                 } else {
-                                    XcbGetPropertyReplyPtr reply =
-                                        get_and_delete_property(connection, window, notify->property, XCB_ATOM_ANY);
+                                    XcbGetPropertyReplyPtr reply = get_and_delete_property(connection, window, notify->property, XCB_ATOM_ANY);
                                     if (reply) {
                                         xcb_atom_t replyType = reply->type;
                                         int replyFormat = reply->format;
@@ -564,8 +465,7 @@ namespace QBX {
                         } else if (type == XCB_PROPERTY_NOTIFY && inIncr) {
                             auto *prop = reinterpret_cast<xcb_property_notify_event_t *>(event.get());
                             if (prop->atom == propertyAtom && prop->state == XCB_PROPERTY_NEW_VALUE) {
-                                XcbGetPropertyReplyPtr reply =
-                                    get_and_delete_property(connection, window, propertyAtom, XCB_ATOM_ANY);
+                                XcbGetPropertyReplyPtr reply = get_and_delete_property(connection, window, propertyAtom, XCB_ATOM_ANY);
                                 if (reply) {
                                     int replyLen = xcb_get_property_value_length(reply.get());
                                     if (replyLen > 0) {
@@ -626,8 +526,7 @@ namespace QBX {
                         continue;
                     }
 
-                    std::vector<uint8_t> data = request_selection_data(
-                        connection, window, clipboardAtom, targetAtom, propertyAtom, incrAtom);
+                    std::vector<uint8_t> data = request_selection_data(connection, window, clipboardAtom, targetAtom, propertyAtom, incrAtom);
                     if (!data.empty()) {
                         text.assign(reinterpret_cast<const char *>(data.data()), data.size());
                         break;
@@ -669,8 +568,7 @@ namespace QBX {
                     return Image{};
                 }
 
-                std::vector<uint8_t> pngData = request_selection_data(
-                    connection, window, clipboardAtom, pngAtom, propertyAtom, incrAtom);
+                std::vector<uint8_t> pngData = request_selection_data(connection, window, clipboardAtom, pngAtom, propertyAtom, incrAtom);
 
                 xcb_destroy_window(connection, window);
                 xcb_disconnect(connection);
@@ -681,8 +579,7 @@ namespace QBX {
 
                 int width = 0;
                 int height = 0;
-                unsigned char *pixels = stbi_load_from_memory(
-                    pngData.data(), static_cast<int>(pngData.size()), &width, &height, nullptr, 4);
+                unsigned char *pixels = stbi_load_from_memory(pngData.data(), static_cast<int>(pngData.size()), &width, &height, nullptr, 4);
                 if (pixels == nullptr) {
                     return Image{};
                 }
@@ -707,14 +604,14 @@ namespace QBX {
                 struct PngBuffer {
                     std::vector<uint8_t> data;
                 } pngBuffer;
+
                 const auto pngWriteCallback = [](void *context, void *data, int size) {
                     auto *buffer = static_cast<PngBuffer *>(context);
                     const auto *bytes = static_cast<const uint8_t *>(data);
                     buffer->data.insert(buffer->data.end(), bytes, bytes + size);
                 };
 
-                const bool encoded =
-                    (stbi_write_png_to_func(pngWriteCallback, &pngBuffer, image.width, image.height, 4, image.data, image.width * 4) != 0);
+                const bool encoded = (stbi_write_png_to_func(pngWriteCallback, &pngBuffer, image.width, image.height, 4, image.data, image.width * 4) != 0);
 
                 if (!encoded || pngBuffer.data.empty()) {
                     return false;

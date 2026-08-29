@@ -407,11 +407,15 @@ namespace QBX {
             for (std::size_t i = 0; i < len; ++i) {
                 int c1 = std::tolower(static_cast<unsigned char>(a[i]));
                 int c2 = std::tolower(static_cast<unsigned char>(b[i]));
-                if (c1 < c2) return -1;
-                if (c1 > c2) return 1;
+                if (c1 < c2)
+                    return -1;
+                if (c1 > c2)
+                    return 1;
             }
-            if (a.size() < b.size()) return -1;
-            if (a.size() > b.size()) return 1;
+            if (a.size() < b.size())
+                return -1;
+            if (a.size() > b.size())
+                return 1;
             return 0;
         }
 
@@ -478,8 +482,7 @@ namespace QBX {
             return TrimCopy(s.View());
         }
 
-        template <typename T>
-        static inline void SetAsc(T &s, int64_t pos, int64_t code) {
+        template <typename T> static inline void SetAsc(T &s, int64_t pos, int64_t code) {
             if (pos >= 1 && pos <= static_cast<int64_t>(std::string_view(s).size())) {
                 s.Data()[static_cast<std::size_t>(pos - 1)] = static_cast<char>(static_cast<uint8_t>(code));
             } else {

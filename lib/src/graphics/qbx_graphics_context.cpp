@@ -1,13 +1,13 @@
 #include "qbx_graphics_context.hpp"
-#include "qbx_unicode.hpp"
-#include "qbx_graphics.hpp"
 #include "graphics/qbx_renderer.hpp"
 #include "qbx_console.hpp"
 #include "qbx_error.hpp"
 #include "qbx_filesystem.hpp"
 #include "qbx_gl.hpp"
+#include "qbx_graphics.hpp"
 #include "qbx_graphics_internal.hpp"
 #include "qbx_mainloop.hpp"
+#include "qbx_unicode.hpp"
 #include "window/qbx_window.hpp"
 
 #define STB_TRUETYPE_IMPLEMENTATION
@@ -172,7 +172,7 @@ namespace QBX {
 
     } // namespace
 
-    static const GraphicsContext::CachedGlyph* GetOrCacheUnicodeGlyph(const GraphicsContext::FontData &fd, char32_t cp) {
+    static const GraphicsContext::CachedGlyph *GetOrCacheUnicodeGlyph(const GraphicsContext::FontData &fd, char32_t cp) {
         if (fd.ttfData.empty()) {
             return nullptr;
         }
@@ -194,10 +194,10 @@ namespace QBX {
 
         int ix0, iy0, ix1, iy1;
         stbtt_GetCodepointBitmapBox(&info, static_cast<int>(cp), scale, scale, &ix0, &iy0, &ix1, &iy1);
-        
+
         int gw = ix1 - ix0;
         int gh = iy1 - iy0;
-        
+
         GraphicsContext::CachedGlyph cg;
         cg.advanceX = static_cast<int32_t>(std::lround(advanceX * scale));
         if (fd.monospace) {
@@ -209,32 +209,35 @@ namespace QBX {
         cg.offsetY = iy0;
         cg.width = gw;
         cg.height = gh;
-        
+
         if (gw > 0 && gh > 0) {
             cg.bitmap.resize(static_cast<std::size_t>(gw * gh));
             stbtt_MakeCodepointBitmap(&info, cg.bitmap.data(), gw, gh, gw, scale, scale, static_cast<int>(cp));
         }
-        
+
         fd.unicodeGlyphs[cp] = std::move(cg);
         return &fd.unicodeGlyphs[cp];
     }
 
-    static void DrawTextCodepointCpu(Image &dst, const GraphicsContext::FontData &fd, const GraphicsContext::CachedGlyph* cg, int32_t codepoint, int32_t x, int32_t y, Color color, Color bgColor,
-                                     int64_t printMode, bool blend) {
+    static void DrawTextCodepointCpu(Image &dst, const GraphicsContext::FontData &fd, const GraphicsContext::CachedGlyph *cg, int32_t codepoint, int32_t x,
+                                     int32_t y, Color color, Color bgColor, int64_t printMode, bool blend) {
         int32_t dstX, dstY, gw, gh;
         const uint8_t *srcAlphaBytes = nullptr;
-        
+
         if (cg) {
             dstX = x + cg->offsetX;
             dstY = y + cg->offsetY;
             gw = cg->width;
             gh = cg->height;
-            if (gw <= 0 || gh <= 0 || cg->bitmap.empty()) return;
+            if (gw <= 0 || gh <= 0 || cg->bitmap.empty())
+                return;
             srcAlphaBytes = cg->bitmap.data();
         } else {
             int32_t index = codepoint;
-            if (index < 0 || index >= fd.glyphCount) index = '?';
-            if (index < 0 || index >= fd.glyphCount) return;
+            if (index < 0 || index >= fd.glyphCount)
+                index = '?';
+            if (index < 0 || index >= fd.glyphCount)
+                return;
 
             const GlyphInfo &g = fd.font.glyphs[index];
             const Rectangle &r = fd.font.recs[index];
@@ -243,7 +246,8 @@ namespace QBX {
             gw = static_cast<int32_t>(r.width);
             gh = static_cast<int32_t>(r.height);
 
-            if (gw <= 0 || gh <= 0 || fd.atlas.data == nullptr || fd.atlas.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8) return;
+            if (gw <= 0 || gh <= 0 || fd.atlas.data == nullptr || fd.atlas.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8)
+                return;
         }
 
         const uint8_t *src = static_cast<const uint8_t *>(fd.atlas.data);
@@ -254,11 +258,13 @@ namespace QBX {
 
         for (int32_t gy = 0; gy < gh; ++gy) {
             const int32_t sy = srcY0 + gy;
-            if (!cg && (sy < 0 || sy >= atlasH)) continue;
+            if (!cg && (sy < 0 || sy >= atlasH))
+                continue;
             for (int32_t gx = 0; gx < gw; ++gx) {
                 const int32_t sx = srcX0 + gx;
-                if (!cg && (sx < 0 || sx >= atlasW)) continue;
-                
+                if (!cg && (sx < 0 || sx >= atlasW))
+                    continue;
+
                 uint8_t a = 0;
                 if (cg) {
                     a = srcAlphaBytes[gy * gw + gx];
@@ -330,9 +336,10 @@ namespace QBX {
         }
     }
 
-    static void DrawUnicodeTextStringCpu(Image &dst, const GraphicsContext::FontData &fd, const std::u32string &text, int32_t x, int32_t y, Color color, Color bgColor,
-                                         int64_t printMode, bool blend, int32_t lineAdvance) {
-        if (text.empty()) return;
+    static void DrawUnicodeTextStringCpu(Image &dst, const GraphicsContext::FontData &fd, const std::u32string &text, int32_t x, int32_t y, Color color,
+                                         Color bgColor, int64_t printMode, bool blend, int32_t lineAdvance) {
+        if (text.empty())
+            return;
 
         int32_t cursorX = x;
         int32_t cursorY = y;
@@ -343,7 +350,8 @@ namespace QBX {
         float scale = 0.0f;
         if (!fd.monospace && !fd.ttfData.empty()) {
             infoValid = stbtt_InitFont(&info, fd.ttfData.data(), 0) != 0;
-            if (infoValid) scale = stbtt_ScaleForMappingEmToPixels(&info, static_cast<float>(fd.baseSize));
+            if (infoValid)
+                scale = stbtt_ScaleForMappingEmToPixels(&info, static_cast<float>(fd.baseSize));
         }
 
         for (char32_t ch : text) {
@@ -353,9 +361,10 @@ namespace QBX {
                 prev = 0;
                 continue;
             }
-            if (ch == '\r') continue;
+            if (ch == '\r')
+                continue;
 
-            const GraphicsContext::CachedGlyph* cg = GetOrCacheUnicodeGlyph(fd, ch);
+            const GraphicsContext::CachedGlyph *cg = GetOrCacheUnicodeGlyph(fd, ch);
             if (cg) {
                 float advance = cg->advanceX;
                 if (prev != 0 && infoValid) {
@@ -441,7 +450,8 @@ namespace QBX {
     }
 
     static int64_t MeasureUnicodeText(const GraphicsContext::FontData &fd, const std::u32string &text) {
-        if (text.empty()) return 0;
+        if (text.empty())
+            return 0;
         float total = 0.0f;
         char32_t prev = 0;
         stbtt_fontinfo info{};
@@ -449,11 +459,12 @@ namespace QBX {
         float scale = 0.0f;
         if (!fd.monospace && !fd.ttfData.empty()) {
             infoValid = stbtt_InitFont(&info, fd.ttfData.data(), 0) != 0;
-            if (infoValid) scale = stbtt_ScaleForMappingEmToPixels(&info, static_cast<float>(fd.baseSize));
+            if (infoValid)
+                scale = stbtt_ScaleForMappingEmToPixels(&info, static_cast<float>(fd.baseSize));
         }
 
         for (char32_t ch : text) {
-            const GraphicsContext::CachedGlyph* cg = GetOrCacheUnicodeGlyph(fd, ch);
+            const GraphicsContext::CachedGlyph *cg = GetOrCacheUnicodeGlyph(fd, ch);
             if (cg) {
                 float advance = cg->advanceX;
                 if (prev != 0 && infoValid) {
@@ -2656,17 +2667,17 @@ namespace QBX {
         QBX::Unicode::UTF32Converter converter;
         size_t len = std::strlen(text);
         if (utfEncoding == 8) {
-            converter.ConvertUTF8(reinterpret_cast<const uint8_t*>(text), len);
+            converter.ConvertUTF8(reinterpret_cast<const uint8_t *>(text), len);
         } else if (utfEncoding == 16) {
-            converter.ConvertUTF16(reinterpret_cast<const uint8_t*>(text), len);
+            converter.ConvertUTF16(reinterpret_cast<const uint8_t *>(text), len);
         } else if (utfEncoding == 32) {
-            converter.ConvertUTF32(reinterpret_cast<const uint8_t*>(text), len);
+            converter.ConvertUTF32(reinterpret_cast<const uint8_t *>(text), len);
         } else {
-            converter.ConvertCP437(reinterpret_cast<const uint8_t*>(text), len);
+            converter.ConvertCP437(reinterpret_cast<const uint8_t *>(text), len);
         }
 
-        DrawUnicodeTextStringCpu(img, *fd, converter.GetString(), static_cast<int32_t>(col), static_cast<int32_t>(row), textColor, bgColor, state.printMode, state.blendEnabled,
-                                 fd->uFontHeight);
+        DrawUnicodeTextStringCpu(img, *fd, converter.GetString(), static_cast<int32_t>(col), static_cast<int32_t>(row), textColor, bgColor, state.printMode,
+                                 state.blendEnabled, fd->uFontHeight);
     }
 
     void GraphicsContext::Cls(uint32_t color, int32_t method) {
@@ -2774,13 +2785,13 @@ namespace QBX {
         QBX::Unicode::UTF32Converter converter;
         size_t len = std::strlen(text);
         if (utfEncoding == 8) {
-            converter.ConvertUTF8(reinterpret_cast<const uint8_t*>(text), len);
+            converter.ConvertUTF8(reinterpret_cast<const uint8_t *>(text), len);
         } else if (utfEncoding == 16) {
-            converter.ConvertUTF16(reinterpret_cast<const uint8_t*>(text), len);
+            converter.ConvertUTF16(reinterpret_cast<const uint8_t *>(text), len);
         } else if (utfEncoding == 32) {
-            converter.ConvertUTF32(reinterpret_cast<const uint8_t*>(text), len);
+            converter.ConvertUTF32(reinterpret_cast<const uint8_t *>(text), len);
         } else {
-            converter.ConvertCP437(reinterpret_cast<const uint8_t*>(text), len);
+            converter.ConvertCP437(reinterpret_cast<const uint8_t *>(text), len);
         }
         return MeasureUnicodeText(*fd, converter.GetString());
     }
@@ -2808,23 +2819,23 @@ namespace QBX {
             }
         }
 
-        int32_t* out = static_cast<int32_t*>(outArray);
+        int32_t *out = static_cast<int32_t *>(outArray);
         int64_t maxPositions = outArraySize / sizeof(int32_t);
         int64_t codepoints = 0;
 
         QBX::Unicode::UTF32Converter converter;
         size_t len = std::strlen(text);
         if (encoding == 8) {
-            converter.ConvertUTF8(reinterpret_cast<const uint8_t*>(text), len);
+            converter.ConvertUTF8(reinterpret_cast<const uint8_t *>(text), len);
         } else if (encoding == 16) {
-            converter.ConvertUTF16(reinterpret_cast<const uint8_t*>(text), len);
+            converter.ConvertUTF16(reinterpret_cast<const uint8_t *>(text), len);
         } else if (encoding == 32) {
-            converter.ConvertUTF32(reinterpret_cast<const uint8_t*>(text), len);
+            converter.ConvertUTF32(reinterpret_cast<const uint8_t *>(text), len);
         } else {
-            converter.ConvertCP437(reinterpret_cast<const uint8_t*>(text), len);
+            converter.ConvertCP437(reinterpret_cast<const uint8_t *>(text), len);
         }
-        
-        const std::u32string& u32str = converter.GetString();
+
+        const std::u32string &u32str = converter.GetString();
 
         for (char32_t ch : u32str) {
             if (out && codepoints < maxPositions) {
@@ -2832,7 +2843,7 @@ namespace QBX {
             }
             codepoints++;
 
-            const GraphicsContext::CachedGlyph* cg = GetOrCacheUnicodeGlyph(*fd, ch);
+            const GraphicsContext::CachedGlyph *cg = GetOrCacheUnicodeGlyph(*fd, ch);
             if (cg) {
                 float advance = cg->advanceX;
                 if (prev != -1 && infoValid) {
@@ -2855,7 +2866,7 @@ namespace QBX {
             }
             prev = static_cast<int32_t>(ch);
         }
-        
+
         // Write the final ending position
         if (out && codepoints < maxPositions) {
             out[codepoints] = static_cast<int32_t>(std::lround(total));

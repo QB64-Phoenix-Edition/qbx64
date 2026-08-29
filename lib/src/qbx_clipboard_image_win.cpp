@@ -9,17 +9,17 @@
 
 #ifdef _WIN32
 
-#ifndef WIN32_LEAN_AND_MEAN
-    #define WIN32_LEAN_AND_MEAN
-#endif
-#define Rectangle GdiRectangle
-#include <windows.h>
-#undef Rectangle
+#    ifndef WIN32_LEAN_AND_MEAN
+#        define WIN32_LEAN_AND_MEAN
+#    endif
+#    define Rectangle GdiRectangle
+#    include <windows.h>
+#    undef Rectangle
 
-#include <cstdint>
-#include <cstring>
-#include <memory>
-#include <vector>
+#    include <cstdint>
+#    include <cstring>
+#    include <memory>
+#    include <vector>
 
 namespace QBX {
     namespace System {
@@ -30,11 +30,9 @@ namespace QBX {
                 // Scoped GlobalAlloc / GlobalFree wrapper.
                 class Hglobal {
                   public:
-                    Hglobal() : m_handle(nullptr) {
-                    }
+                    Hglobal() : m_handle(nullptr) {}
 
-                    explicit Hglobal(size_t len) : m_handle(GlobalAlloc(GHND, len)) {
-                    }
+                    explicit Hglobal(size_t len) : m_handle(GlobalAlloc(GHND, len)) {}
 
                     ~Hglobal() {
                         if (m_handle) {
@@ -186,14 +184,14 @@ namespace QBX {
                     struct PngBuffer {
                         std::vector<uint8_t> data;
                     } pngBuffer;
+
                     const auto pngWriteCallback = [](void *context, void *data, int size) {
                         auto *buffer = static_cast<PngBuffer *>(context);
                         const auto *bytes = static_cast<const uint8_t *>(data);
                         buffer->data.insert(buffer->data.end(), bytes, bytes + size);
                     };
 
-                    const bool encoded =
-                        (stbi_write_png_to_func(pngWriteCallback, &pngBuffer, rgba.width, rgba.height, 4, rgba.data, rgba.width * 4) != 0);
+                    const bool encoded = (stbi_write_png_to_func(pngWriteCallback, &pngBuffer, rgba.width, rgba.height, 4, rgba.data, rgba.width * 4) != 0);
 
                     if (!encoded || pngBuffer.data.empty()) {
                         return false;
@@ -326,8 +324,7 @@ namespace QBX {
 
                 int width = 0;
                 int height = 0;
-                unsigned char *pixels = stbi_load_from_memory(
-                    pngData.data(), static_cast<int>(pngData.size()), &width, &height, nullptr, 4);
+                unsigned char *pixels = stbi_load_from_memory(pngData.data(), static_cast<int>(pngData.size()), &width, &height, nullptr, 4);
                 if (pixels == nullptr) {
                     return Image{};
                 }
