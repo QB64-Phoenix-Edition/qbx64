@@ -1734,7 +1734,7 @@ namespace QBC {
         }
 
         if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
-            if (call->builtinId == BuiltinId::Mid) {
+            if (call->builtinId == BuiltinId::Mid || call->builtinId == BuiltinId::Asc) {
                 if (!call->args.empty() && call->args[0] && IsConstExpression(*call->args[0])) {
                     return false;
                 }

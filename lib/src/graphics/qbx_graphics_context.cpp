@@ -1904,7 +1904,7 @@ namespace QBX {
             return;
         }
         ImageState &state = m_imageStates[index];
-        if (!IsPalettedMode(state.mode) || attribute < 0 || attribute >= static_cast<int32_t>(state.palette.size())) {
+        if ((!IsPalettedMode(state.mode) && state.mode != 0) || attribute < 0 || attribute >= static_cast<int32_t>(state.palette.size())) {
             Error::Raise(Error::Code::IllegalFunctionCall);
             return;
         }
@@ -1926,7 +1926,7 @@ namespace QBX {
             return 0;
         }
         const ImageState &state = m_imageStates[index];
-        if (!IsPalettedMode(state.mode) || attribute < 0 || attribute >= static_cast<int32_t>(state.palette.size())) {
+        if ((!IsPalettedMode(state.mode) && state.mode != 0) || attribute < 0 || attribute >= static_cast<int32_t>(state.palette.size())) {
             Error::Raise(Error::Code::IllegalFunctionCall);
             return 0;
         }
@@ -2075,7 +2075,7 @@ namespace QBX {
         }
         const ImageState &srcState = m_imageStates[srcIndex];
         ImageState &dstState = m_imageStates[dstIndex];
-        if (!IsPalettedMode(srcState.mode) || !IsPalettedMode(dstState.mode)) {
+        if ((!IsPalettedMode(srcState.mode) && srcState.mode != 0) || (!IsPalettedMode(dstState.mode) && dstState.mode != 0)) {
             Error::Raise(Error::Code::IllegalFunctionCall);
             return;
         }
@@ -2607,9 +2607,65 @@ namespace QBX {
         return MeasureText(*fd, text);
     }
 
-    int64_t GraphicsContext::UCharPos(const char *text, int64_t fontHandle) {
-        (void)fontHandle;
-        return text ? static_cast<int64_t>(std::strlen(text)) : 0;
+    int64_t GraphicsContext::UCharPos(const char *text, void *outArray, int64_t outArraySize, int32_t encoding, int64_t fontHandle) {
+        if (!text) {
+            return 0;
+        }
+
+        int64_t handle = (fontHandle < 0) ? GetImageState(m_writeHandle).fontHandle : fontHandle;
+        const FontData *fd = GetFontData(handle);
+        if (fd == nullptr || !fd->loaded) {
+            fd = &m_font16;
+        }
+
+        float total = 0.0f;
+        int32_t prev = -1;
+        stbtt_fontinfo info{};
+        bool infoValid = false;
+        float scale = 0.0f;
+        if (!fd->monospace && !fd->ttfData.empty()) {
+            infoValid = stbtt_InitFont(&info, fd->ttfData.data(), 0) != 0;
+            if (infoValid) {
+                scale = stbtt_ScaleForMappingEmToPixels(&info, static_cast<float>(fd->baseSize));
+            }
+        }
+
+        int32_t* out = static_cast<int32_t*>(outArray);
+        int64_t maxPositions = outArraySize / sizeof(int32_t);
+        int64_t codepoints = 0;
+
+        // Currently only ASCII/byte-based encoding (0) is fully supported, 
+        // fallback to byte-by-byte for now (matching MeasureText).
+        // TODO: Full UTF-8/16/32 support
+        for (const char *p = text; *p != '\0'; ++p) {
+            if (out && codepoints < maxPositions) {
+                out[codepoints] = static_cast<int32_t>(std::lround(total));
+            }
+            codepoints++;
+
+            const unsigned char ch = static_cast<unsigned char>(*p);
+            int32_t index = (ch < fd->glyphCount) ? static_cast<int32_t>(ch) : '?';
+            if (index < 0 || index >= fd->glyphCount) {
+                index = '?';
+            }
+            if (index >= 0 && index < fd->glyphCount) {
+                const GlyphInfo &g = fd->font.glyphs[index];
+                float advance = g.advanceX;
+                if (prev >= 0 && infoValid) {
+                    const int kern = stbtt_GetCodepointKernAdvance(&info, prev, ch);
+                    advance += kern * scale;
+                }
+                total += static_cast<float>(std::lround(advance));
+            }
+            prev = static_cast<int32_t>(ch);
+        }
+        
+        // Write the final ending position
+        if (out && codepoints < maxPositions) {
+            out[codepoints] = static_cast<int32_t>(std::lround(total));
+        }
+
+        return codepoints;
     }
 
     void GraphicsContext::FreeImage(int64_t handle) {

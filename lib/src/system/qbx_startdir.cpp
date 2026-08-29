@@ -26,6 +26,13 @@ namespace QBX {
             return DString(result);
         }
 
+        DString CommandArg(int64_t index) {
+            if (index >= 1 && index < g_argc) {
+                return DString(g_argv[index]);
+            }
+            return DString("");
+        }
+
         DString CurrentDirectory() {
             return DString(std::filesystem::current_path().string());
         }

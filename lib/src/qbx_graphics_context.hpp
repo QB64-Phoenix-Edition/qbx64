@@ -298,7 +298,7 @@ namespace QBX {
         int64_t ULineSpacing(int64_t fontHandle = -1);
         int64_t PrintWidth(const char *text, int64_t imageHandle = -1);
         int64_t UPrintWidth(const char *text, int64_t fontHandle = -1);
-        int64_t UCharPos(const char *text, int64_t fontHandle = -1);
+        int64_t UCharPos(const char *text, void *outArray = nullptr, int64_t outArraySize = 0, int32_t encoding = 0, int64_t fontHandle = -1);
 
         int64_t LoadFont(const DString &source, int64_t size, const char *style);
         void FreeFont(int64_t handle);

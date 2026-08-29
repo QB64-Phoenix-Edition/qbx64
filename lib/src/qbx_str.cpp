@@ -1,3 +1,4 @@
+#include "qbx_error.hpp"
 #include "qbx_string.hpp"
 
 #include <cstdio>
@@ -199,3 +200,4 @@ namespace QBX {
     } // namespace String
 
 } // namespace QBX
+namespace QBX::String { void RaiseIllegalFunctionCall() { Error::Raise(Error::Code::IllegalFunctionCall); } }

@@ -225,8 +225,8 @@ namespace QBX {
         return GraphicsContext::Instance().UPrintWidth(text, fontHandle);
     }
 
-    int64_t Graphics::UCharPos(const char *text, int64_t fontHandle) {
-        return GraphicsContext::Instance().UCharPos(text, fontHandle);
+    int64_t Graphics::UCharPos(const char *text, void *outArray, int64_t outArraySize, int32_t encoding, int64_t fontHandle) {
+        return GraphicsContext::Instance().UCharPos(text, outArray, outArraySize, encoding, fontHandle);
     }
 
     float Graphics::PMap(float coord, int32_t mode) {

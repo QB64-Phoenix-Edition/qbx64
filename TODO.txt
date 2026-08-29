@@ -5,246 +5,67 @@ ALWAYS CHECK THE QB64PE DOCUMENTATION IN og/qb64pe/internal/help AND THE SOURCE 
 A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
-* [[_TITLE$]] (function) {{Text|gets the program title [[STRING|string]] value.}}
-* [[_TITLE]] (statement) {{Text|sets the program title [[STRING|string]] value.}}
-* [[_TOTALDROPPEDFILES]] (function) {{Text| returns the number of items (files or folders) dropped in a program's window after [[_ACCEPTFILEDROP]] is enabled.}}
-* [[_TRIM$]] (function) {{Text|shorthand to [[LTRIM$]]([[RTRIM$]]("text"))}}
-* [[_UCHARPOS]] (function) {{Text|calculates the starting pixel positions of every character of a (unicode) text string.}}
-* [[_UFONTHEIGHT]] (function) {{Text|returns the global glyph height (incl. ascender/descender) of a loaded font.}}
-* [[_ULINESPACING]] (function) {{Text|returns the vertical line spacing (distance between two consecutive baselines) in pixels.}}
-* [[_UNSIGNED]] (numerical type) {{Text|expands the positive range of numerical [[INTEGER]], [[LONG]] or [[_INTEGER64]] values returned.}}
-* [[_UPRINTSTRING]] (statement) {{Text|locates and prints a (unicode) text [[STRING|string]] using graphic coordinates.}}
-* [[_UPRINTWIDTH]] (function) {{Text|returns the pixel width of a (unicode) text string to be printed using [[_UPRINTSTRING]].}}
-* [[_WAVE]] (statement) {{Text|defines the waveform shape for a specified audio channel when used with [[SOUND]] or [[PLAY]].}}
-* [[_WIDTH (function)]] {{Text|returns the width of a [[SCREEN]] or image handle.}}
-* [[_WINDOWHANDLE]] (function) {{Text|returns the window handle assigned to the current program by the OS. Windows-only.}}
-* [[_WINDOWHASFOCUS]] (function) {{Text|returns true (-1) if the current program's window has focus. Windows-only.}}
-* [[ABS]] (function) {{Text|converts any negative numerical value to a positive value.}}
-* [[ACCESS]] (file statement) {{Text|sets the read and write access of a file when opened.}}
-* [[ALIAS]] (QB64 [[DECLARE LIBRARY]] statement) {{Text|denotes the actual name of an imported [[FUNCTION]] or [[SUB]] procedure.}}
-* [[AND (boolean)]] {{Text| conditonal operator is used to include another evaluation in an [[IF...THEN]] or [[Boolean]] statement.}}
-* [[AND]] (logical operator) {{Text|is used to compare two numerical values bitwise.}}
-* [[APPEND]] (file mode) {{Text|creates a new file or allows an existing file to have data added using [[WRITE (file statement)|WRITE]] or [[PRINT (file statement)|PRINT]]}}
-* [[AS]] {{Text|is used to denote a variable type or file number.}}
-* [[ASC (function)]] {{Text|returns the [[ASCII]] code number of a text [[STRING|string]] character.}}
-* [[ASC]] (statement) (QB64 only) {{Text|sets the code value of an [[ASCII]] text character at a designated [[STRING|string]] position.}}
-* [[ATN]] (function) {{Text|or arctangent returns the angle in radians of a numerical [[TAN|tangent]] value.}}
-* [[BINARY]] (file mode) {{Text|creates or opens an existing file for [[GET|read]] and [[PUT|write]] byte-wise access.}}
 * [[BLOAD]] (statement) {{Text|transfers the contents of a [[BINARY]] [[BSAVE]] file to a specific [[Arrays|array]].}}
 * [[BSAVE]] (statement) {{Text|transfers the contents of an [[Arrays|array]] to a specified size [[BINARY]] file.}}
-* [[BYVAL]] (statement) {{Text|assigns a numerical variable value by its value, not the name.}}
 * [[CALL ABSOLUTE]] (statement) {{Text|is used to access computer interrupt registers.}}
 * [[CALL ABSOLUTE|ABSOLUTE]] (statement) {{Text|is used to access computer interrupt registers.}}
-* [[CALL]] (statement) {{Text|optional statement that sends the program to a [[SUB]] procedure.  Requires parameters be enclosed in brackets(parenthesis).}}
-* [[CASE ELSE]] ([[SELECT CASE]] condition) {{Text|designates an alternative condition to be evaluated in a [[SELECT CASE]] statement block.}}
-* [[CASE IS]] ([[SELECT CASE]] condition) {{Text|designates specific conditions in a [[SELECT CASE]] statement block.}}
-* [[CASE]] ([[SELECT CASE]] condition) {{Text|designates specific conditions in a [[SELECT CASE]] statement block.}}
-* [[CDBL]] (function) {{Text|returns the closest [[DOUBLE]] value of a number.}}
 * [[CHAIN]] (statement) {{Text|sends a program to another specified program module or compiled program.}}
-* [[CHDIR]] (statement) {{Text|changes the current program path for file access.}}
-* [[CHR$]] (function) {{Text|returns a text [[STRING|string]] character by the specified [[ASCII]] code number.}}
-* [[CINT]] (function) {{Text|returns the closest [[INTEGER]] value of a numerical value.}}
-* [[CIRCLE]] (statement) {{Text|creates a circle, ellipse or arc at a designated graphical coordinate position.}}
 * [[CLEAR]] (statement) {{Text|sets all variable and array values to zero number values or empty [[STRING]]s.}}
-* [[CLNG]] (function) {{Text|returns the closest [[LONG]] value of a numerical value.}}
-* [[CLOSE]] (statement) {{Text|closes specific file number(s) or all files when a number is not specified.}}
-* [[CLS]] (statement) {{Text|clears a program [[SCREEN|screen]], [[VIEW]] port or [[WINDOW]].}}
-* [[COLOR]] (statement) {{Text|sets the current text foreground and/or background color to be used.}}
-* [[COMMAND$]] (function) {{Text|returns the command line arguments passed when a program is run.}}
 * [[COMMON]] (statement) {{Text|sets a variable name as shared by [[CHAIN]]ed program modules.}}
-* [[CONST]] (statement) {{Text|sets a variable name and its value as a constant value to be used by all procedures.}}
-* [[COS]] (function) {{Text|returns the cosine of a radian angle value.}}
-* [[CSNG]] (function) {{Text|returns the closest [[SINGLE]] value of a numerical value.}}
-* [[CSRLIN]] (function) {{Text|returns the present [[PRINT]] cursor text row [[SCREEN]] coordinate position.}}
-* [[CVD]] (function) {{Text|returns the [[DOUBLE]] numerical value of an 8 byte [[MKD$]] [[STRING|string]].}}
-* [[CVDMBF]] (function) {{Text|returns the [[DOUBLE]] numerical value of a [[MKDMBF$|Microsoft Binary Format]] [[STRING|string]].}}
-* [[CVI]] (function) {{Text|returns the [[INTEGER]] numerical value of a 2 byte [[MKI$]] [[STRING|string]].}}
-* [[CVL]] (function) {{Text|returns the [[LONG]] numerical value of a 4 byte [[MKL$]] [[STRING|string]].}}
-* [[CVS]] (function) {{Text|returns the [[SINGLE]] numerical value of a 4 byte [[MKS$]] [[STRING|string]].}}
-* [[CVSMBF]] (function) {{Text|returns the [[SINGLE]] numerical value of a [[MKSMBF$|Microsoft Binary Format]] [[STRING|string]].}}
-* [[DATA]] (statement) {{Text|creates a line of fixed program information separated by commas.}}
-* [[DATE$]] (function) {{Text|returns the present Operating System date [[STRING|string]] formatted as mm-dd-yyyy.}}
-* [[DECLARE LIBRARY|DECLARE LIBRARY (QB64 statement block)]] {{Text|declares a C++, SDL or Operating System [[SUB]] or [[FUNCTION]] to be used.}}
 * [[DEF SEG]] (statement) {{Text|defines a segment in memory to be accessed by a memory procedure.}}
-* [[DEFDBL]] (statement) {{Text|defines a set of undefined variable name starting letters as [[DOUBLE]] type numerical values.}}
-* [[DEFINT]] (statement) {{Text|defines a set of undefined variable name starting letters as [[INTEGER]] type numerical values.}}
-* [[DEFLNG]] (statement) {{Text|defines a set of undefined variable name starting letters as [[LONG]] type numerical values.}}
-* [[DEFSNG]] (statement) {{Text|defines a set of undefined variable name starting letters as [[SINGLE]] type numerical values.}}
-* [[DEFSTR]] (statement) {{Text|defines a set of undefined variable name starting letters as [[STRING]] type values.}}
-* [[DIM]] (statement) {{Text|defines a variable as a specified type and can size a [[STATIC]]  array.}}
-* [[DO...LOOP]] (statement) {{Text|sets a recursive procedure loop that can be ignored or exited using conditional arguments.}}
-* [[DO...LOOP|LOOP]] (block statement) {{Text|bottom end of a recursive DO loop.}}
-* [[DOUBLE]] (numerical type #) {{Text|8 byte value limited to values up to 15 decimal places.}}
 * [[DRAW]] (statement) {{Text|uses a special [[STRING|string]] format that draws graphical lines in specific directions.}}
-* [[ELSE]] ([[IF...THEN]] statement) {{Text|is used to direct program flow when no other condition is evaluated as true.}}
-* [[ELSEIF]] ([[IF...THEN]] statement) {{Text|is used with [[THEN]] to set alternate conditional evaluations.}}
-* [[END]] (statement) {{Text|sets the end of a program, sub-procedure, statement block, [[DECLARE LIBRARY]] or [[TYPE]] definition.}}
-* [[ENVIRON$]] (function) {{Text|returns a specified string setting or numerical position as an environmental [[STRING]] value.}}
-* [[ENVIRON]] (statement) {{Text|temporarily sets an environmental key/pair value.}}
-* [[EOF]] (function) {{Text|returns -1 when a file [[INPUT (file statement)|INPUT]] or [[GET]] has reached the end of a file.}}
-* [[EQV]] (logic operator) {{Text|is used to compare two numerical values bitwise.}}
-* [[ERL]] (function) {{Text|returns the closest line number before an error occurred if line numbers are used.}}
-* [[ERR]] (function) {{Text|returns the [[ERROR Codes|ERROR code]] when a program error occurs.}}
-* [[ERROR]] (statement) {{Text|sets a specific [[ERROR Codes|ERROR code]] to be simulated.}}
-* [[EXIT]] (statement) {{Text|immediately exits a program [[FOR...NEXT]], [[DO...LOOP]], [[SUB]] or [[FUNCTION]] procedure.}}
-* [[EXP]] (function) {{Text|returns the value of e to the exponential power specified.}}
 * [[FIELD]] (statement) {{Text|defines the variable sizes to be written or read from a file.}}
-* [[FILES]] (statement) {{Text|returns a list of files in the current directory path to the [[SCREEN]].}}
-* [[FIX]] (function) {{Text|returns the rounded [[INTEGER]] value of a numerical value.}}
-* [[FOR (file statement)]] {{Text|used in an [[OPEN]] file or device statement to indicate the access mode.}}
-* [[FOR...NEXT]] (statement) {{Text|creates a recursive loop procedure that loop a specified number of times.}}
-* [[FREEFILE]] (function) {{Text|returns a file number that is currently not in use by the Operating System.}}
-* [[FUNCTION]] (procedure block) {{Text|sub-procedure that can calculate and return one value to a program in its name.}}
 * [[GET (HTTP statement)]] {{Text|reads the response of an HTTP request that was opened using [[_OPENCLIENT]].}}
 * [[GET (TCP/IP statement)]] {{Text|reads a TCP/IP connection port to return a value.}}
-* [[GET]] (file statement) {{Text|reads a file sequencially or at a specific position and returns the value as the variable type used.}}
-* [[GOTO]] (statement) {{Text|sends the program to a designated line number or line label in a procedure.}}
-* [[HEX$]] (function) {{Text|returns the hexadecimal (base 16) [[STRING]] representation of the [[INTEGER]] part of any value.}}
-* [[IF...THEN]] (statement) {{Text|a conditional block statement used control program flow.}}
-* [[IF...THEN|END IF]] (statement) {{Text|[[END]]s an IF...THEN conditional block statement using more than one line of code.}}
-* [[IMP]] (logic operator) {{Text|is used to compare two numerical values bitwise.}}
-* [[INKEY$]] (function) [[ASCII]] {{Text|returns a [[STRING|string]] value entry from the keyboard.}}
 * [[INP]] (function) {{Text|returns a numerical value from a specified port register address. See [[Keyboard scancodes]]}}
-* [[INPUT (file mode)]] {{Text|[[OPEN]] statement that only allows an existing file to be read using [[INPUT (file statement)]] or [[INPUT$]].}}
-* [[INPUT (file statement)]] {{Text|reads a file sequentially using the variable types designated.}}
-* [[INPUT$]] (function) {{Text|returns a designated number of [[STRING|string]] bytes from the keyboard entry or a file number.}}
-* [[INPUT]] (statement) {{Text|a user input that returns a value to one or more specified variable(s).}}
-* [[INSTR]] (function) {{Text|returns the position in a text [[STRING|string]] where a character sequence match starts.}}
-* [[INT]] (function) {{Text|rounds a numerical value to an [[INTEGER]] value by removing the decimal point fraction.}}
-* [[INTEGER]] (% numerical type) {{Text|2 byte whole values from -32768 to 32767.}}
 * [[INTERRUPT]] (statement) {{Text|is used to access computer interrupt registers.}}
 * [[INTERRUPTX]] (statement) {{Text|is used to access computer interrupt registers.}}
 * [[KEY LIST]] (statement) {{Text|lists the 12 Function key soft key string assignments going down left side of screen.}}
 * [[KEY LIST|LIST]] {{Text|displays the current [[ON KEY(n)]] function key (F1 to F10) "soft key" settings.}}
 * [[KEY n]] (statement) {{Text|used with [[ON KEY(n)]] events to assign a "softkey" string to a key or create a  user defined key.}}
 * [[KEY(n)]] (statement) {{Text|used with [[ON KEY(n)]] events to assign, enable, disable or suspend event trapping.}}
-* [[KILL]] (statement) {{Text|deletes the specified file without a warning. Remove empty folders with [[RMDIR]].}}
-* [[LBOUND]] (function) {{Text|returns the lower boundary of the specified array.}}
-* [[LCASE$]] (function) {{Text|returns the lower case value of a [[STRING]].}}
-* [[LEFT$]] (function) {{Text|returns the specified number of text characters from the left end of a [[STRING]].}}
-* [[LEN]] (function) {{Text|returns the length or number of characters in a [[STRING]] value in bytes.}}
-* [[LET]] (statement) {{Text|assigns a variable a literal value. Not required.}}
-* [[LINE INPUT (file statement)]] {{Text|returns an entire text file line and returns it as a [[STRING]] value.}}
-* [[LINE INPUT]] (statement) {{Text|user input can be any text character including commas and quotes as a [[STRING]] value only.}}
-* [[LINE]] (statement) {{Text|creates a graphic line or box on the [[SCREEN]].}}
-* [[LOC]] (function) {{Text|returns the present file byte position or number of bytes in the [[OPEN COM]] buffer.}}
-* [[LOCATE]] (statement) {{Text|sets the text cursor's row and column position for a [[PRINT]] or [[INPUT]] statement.}}
 * [[LOCK]] (statement) {{Text|restricts access to portions or all of a file by other programs or processes.}}
-* [[LOF]] (function) {{Text|returns the size of an [[OPEN]] file in bytes.}}
-* [[LOG]] (function) {{Text|returns the natural logarithm of a specified numerical value}}
-* [[LONG]] (& numerical type) {{Text|4 byte whole values from -2147483648 to 2147483647.}}
 * [[LPOS]] (function) {{Text|returns the printer head position.}}
 * [[LPRINT USING]] (statement) {{Text|sends template formatted text to the default LPT or USB  printer.}}
 * [[LPRINT]] (statement) {{Text|sends [[STRING]] data to the default LPT or USB printer.}}
 * [[LSET]] (statement) {{Text|left justifies the text in a string so that there are no leading spaces.}}
-* [[LTRIM$]] (function) {{Text|returns a [[STRING|string]] value with no leading spaces.}}
-* [[MID$ (function)]] {{Text|returns a designated portion of a [[STRING]].}}
-* [[MID$]] (statement) {{Text|redefines existing characters in a [[STRING]].}}
-* [[MKD$]] (function) {{Text|returns an 8 byte [[ASCII]] [[STRING|string]] representation of a [[DOUBLE]] numerical value.}}
-* [[MKDIR]] (statement) {{Text|creates a new folder in the current or designated program path.}}
-* [[MKDMBF$]] (function) {{Text|returns an 8 byte Microsoft Binary Format [[STRING]] representation of a [[DOUBLE]] numerical value.}}
-* [[MKI$]] (function) {{Text|returns a 2 byte [[ASCII]] [[STRING|string]] representation of an [[INTEGER]].}}
-* [[MKL$]] (function) {{Text|returns a 4 byte [[ASCII]] [[STRING|string]] representation of a [[LONG]] numerical value.}}
-* [[MKS$]] (function) {{Text|returns a 4 byte [[ASCII]] [[STRING|string]] representation of a [[SINGLE]] numerical value.}}
-* [[MKSMBF$]] (function) {{Text|returns an 8 byte Microsoft Binary Format [[STRING]] representation of a [[DOUBLE]] numerical value.}}
-* [[MOD]] (math operator) {{Text|performs integer remainder division on a numerical value.}}
-* [[NAME]] (statement) {{Text|names an existing file name [[AS]] a new file name.}}
-* [[NEXT]] (statement) {{Text|bottom end of a [[FOR...NEXT]] counter loop to returns to the start or a [[RESUME|RESUME NEXT]] error.}}
-* [[NOT]] (logical operator) {{Text|inverts the value of a logic operation or returns True when a [[boolean]] evaluation is False.}}
-* [[OCT$]] (function) {{Text|returns the octal (base 8) [[STRING]] representation of the [[INTEGER]] part of any value.}}
-* [[OFF]] (event statement) {{Text|turns off all [[ON]] event checking.}}
-* [[ON ERROR]] (statement) {{Text|sets up and activates an error event checking procedure call. Use to avoid program errors.}}
 * [[ON KEY(n)]] (statement) {{Text|sets up a keyboard key entry event procedure.}}
 * [[ON STRIG(n)]] (statement) {{Text|sets up a joystick button event procedure call.}}
 * [[ON...GOSUB]] (statement) {{Text|sets up a numerical event procedure call.}}
 * [[ON...GOTO]] (statement) {{Text|sets up a numerical event procedure call.}}
 * [[OPEN COM]] (statement) {{Text|opens a serial communication port for access at a certain speed and mode.}}
 * [[OPEN]] (file statement) {{Text|opens a file name for an access mode with a specific file number.}}
-* [[OPTION _EXPLICIT]] (Pre-compiler directive) {{Text|instructs the compiler to require variable declaration with [[DIM]] or an equivalent statement.}}
-* [[OPTION _EXPLICITARRAY]] (Pre-compiler directive) {{Text|instructs the compiler to require array declaration with [[DIM]] or an equivalent statement.}}
 * [[OPTION BASE]] (statement) {{Text|can set the lower boundary of all arrays to 1.}}
-* [[OR (boolean)]] {{Text| conditonal operator is used to include an alternative evaluation in an [[IF...THEN]] or [[Boolean]] statement.}}
 * [[OR]] (logic operator) {{Text|is used to compare two numerical values bitwise.}}
 * [[OUT]] (statement) {{Text|writes numerical data to a specified register port.}}
 * [[OUTPUT]] (file mode) {{Text|creates a new file or clears all data from an existing file to acess the file sequencially.}}
-* [[PAINT]] (statement) {{Text|fills an enclosed area of a graphics [[SCREEN|screen]] with a color until it encounters a specific colored border.}}
-* [[PCOPY]] (statement) {{Text|swaps two designated memory page images when page swapping is enabled in the [[SCREEN]] statement.}}
 * [[PEEK]] (function) {{Text|returns a numerical value from a specified segment address in memory.}}
 * [[PLAY (function)]] {{Text|returns the number of remaining notes in the background music queue.}}
 * [[PLAY]] (statement) {{Text|uses a special [[STRING|string]] format that can produce musical tones and effects.}}
-* [[POINT]] (function) {{Text|returns the color attribute number or 32 bit [[_RGB32]] value.}}
 * [[POKE]] (statement) {{Text|writes a numerical value to a specified segment address in memory.}}
 * [[POS]] (function) {{Text|returns the current text column position of the text cursor.}}
-* [[PRESET]] (statement) {{Text|sets a pixel coordinate to the background color unless one is specified.}}
 * [[PRINT (file statement)]] {{Text|prints text [[STRING|strings]] or numerical values to a file.}}
 * [[PRINT USING (file statement)]] {{Text|prints a template formatted [[STRING|string]] to a file.}}
-* [[PRINT USING]] (statement) {{Text|prints a template formatted [[STRING|string]] to the [[SCREEN]].}}
-* [[PRINT]] (statement) {{Text|prints text [[STRING|strings]] or numerical values to the [[SCREEN]].}}
-* [[PSET]] (statement) {{Text|sets a pixel coordinate to the current color unless a color is designated.}}
 * [[PUT (TCP/IP statement)|PUT (QB64 TCP/IP statement)]] {{Text|sends raw data to a user's connection handle.}}
 * [[PUT]] (file I/O statement) {{Text|writes data sequencially or to a designated position using a variable value.}}
 * [[RANDOM]] (file mode) {{Text|creates a file or opens an existing file to [[GET|read]] and [[PUT|write]] records of a set byte size.}}
-* [[READ]] (statement) {{Text|reads values from a [[DATA]] field. [[ACCESS]] READ is used with the [[OPEN]] statement.}}
 * [[REM]] (statement) {{Text|or an apostrophe tells the program to ignore statements following it on the same line.}}
-* [[RESET]] (statement) {{Text| closes all files and writes the directory information to a diskette before it is removed from a disk drive.}}
-* [[RESTORE]] (statement) {{Text|resets the [[DATA]] pointer to the start of a designated field of data.}}
-* [[RESUME]] (statement) {{Text|an [[ERROR Codes|error]] handling procedure exit that can send the program to a line number or the [[NEXT]] code line.}}
-* [[RIGHT$]] (function) {{Text|returns a specific number of text characters from the right end of a [[STRING]].}}
-* [[RMDIR]] (statement) {{Text|removes an empty folder from the current path or the one designated.}}
 * [[RSET]] (statement) {{Text|right justifies a string value so that any end spaces are moved to the beginning.}}
-* [[RTRIM$]] (function) {{Text|returns a [[STRING|string]] with all spaces removed from the right end.}}
 * [[RUN]] (statement) {{Text|clears and restarts the program currently in memory or executes another specified program.}}
 * [[SADD]] (function) {{Text|returns the address of a STRING variable as an offset from the current data segment.}}
-* [[SCREEN (function)]] {{Text|can return the [[ASCII]] character code or color of the text at a text designated coordinate.}}
-* [[SCREEN]] (statement) {{Text|sets the display mode and size of the program window.}}
 * [[SEEK (function)]] {{Text|returns the present byte position in an [[OPEN|opened]] file.}}
-* [[SEEK]] (statement) {{Text|moves to a specified position in an [[OPEN|opened]] file.}}
-* [[SELECT CASE]] (statement) {{Text|a program flow block that can handle numerous conditional evaluations.}}
-* [[SGN]] (function) {{Text|returns -1 for negative, 0 for zero, and 1 for positive numerical values.}}
-* [[SHARED]] (statement) {{Text|designates that a variable can be used by other procedures or the main procedure when in a sub-procedure.}}
-* [[SHELL (function)]] {{Text|executes an external command or calls another program. Returns codes sent by [[END]] or [[SYSTEM]].}}
-* [[SHELL]] (statement) {{Text|sends [[STRING]] commands to the command line. SHELL calls will not affect the current path.}}
-* [[SIN]] (function) {{Text|returns the sine of a radian angle.}}
-* [[SINGLE]] (! numerical type) {{Text|4 byte floating decimal point values up to 7 decimal places.}}
-* [[SOUND]] (statement) {{Text|creates a sound of a specified frequency and duration.}}
-* [[SPACE$]] (function) {{Text|returns a designated number of spaces to a [[STRING]].}}
-* [[SPC]] (function) {{Text|moves the text cursor a number of spaces on the [[SCREEN]].}}
-* [[SQR]] (function) {{Text|returns the square root of a non-negative number.}}
-* [[STATIC]] (statement) {{Text|creates a [[SUB]] or [[FUNCTION]] variable that retains its value.}}
-* [[STEP]] (keyword) {{Text|move relatively from one graphic position or change the counting increment in a [[FOR...NEXT]] loop.}}
 * [[STICK]] (function) {{Text|returns the present joystick position.}}
-* [[STOP]] (statement) {{Text|stops a program when troubleshooting or stops an [[ON]] event.}}
-* [[STR$]] (function) {{Text|returns a [[STRING|string]] value of a number with a leading space when it is positive.}}
 * [[STRIG(n)]] (statement)
 * [[STRIG]] (function) {{Text|returns the joystick button press values when read.}}
-* [[STRING$]] (function) {{Text|returns a designated number of string characters.}}
 * [[STRING]] ($ variable type) {{Text|one byte text variable with [[ASCII]] code values from 0 to 255.}}
-* [[SUB]] (procedure block) {{Text|sub-procedure that can calculate and return multiple parameter values.}}
-* [[SWAP]] (statement) {{Text|swaps two [[STRING|string]] or numerical values.}}
-* [[SYSTEM]] (statement) {{Text|ends a program immediately.}}
-* [[TAB]] (function) {{Text|moves a designated number of columns on the [[SCREEN|screen]].}}
-* [[TAN]] (function) {{Text|returns the ratio of [[SIN]]e to [[COS]]ine or tangent value of an angle measured in radians.}}
-* [[THEN]] ([[IF...THEN]] keyword) {{Text|must be used in a one line [[IF...THEN]] program flow statement.}}
-* [[TIME$]] (function) {{Text|returns the present time setting of the Operating System as a  format hh:mm:ss [[STRING]].}}
 * [[TIMER|FREE]] (QB64 TIMER statement) {{Text|frees a numbered TIMER event in QB64.}}
 * [[TO]] {{Text|indicates a range of numerical values or an assignment of one value to another.}}
-* [[TYPE]] (definition) {{Text|defines a variable type or file record that can include any [[STRING]] or numerical types.}}
-* [[UBOUND]] (function) {{Text|returns the upper-most index number of a designated [[arrays|array]].}}
-* [[UCASE$]] (function) {{Text|returns an uppercase representation of a specified [[STRING]].}}
 * [[UNLOCK]] (statement) {{Text|unlocks a designated file or portions of it.}}
-* [[UNTIL]] (condition) {{Text|evaluates a [[DO...LOOP]] condition until it is True.}}
-* [[VAL]] (function) {{Text|returns the numerical value of a [[STRING|string]] number.}}
 * [[VARPTR$]] (function) {{Text|returns the string value of a numerical value in memory.}}
 * [[VARPTR]] (function) {{Text|returns the [[segment]] pointer address in memory.}}
 * [[VARSEG]] (function) {{Text|returns the [[segment]] address of a value in memory.}}
-* [[VIEW PRINT]] (statement) {{Text|sets up a text viewport area of the [[SCREEN|screen]].}}
 * [[WAIT]] (statement) {{Text|waits until a vertical retrace is started or a [[SCREEN|screen]] draw ends.}}
-* [[WEND]] (statement) {{Text|the bottom end of a [[WHILE...WEND]] loop.}}
-* [[WHILE...WEND]] (statement) {{Text|sets a recursive procedure loop that can only be exited using the [[WHILE]] conditional argument.}}
-* [[WHILE]] (condition) {{Text|evaluates a [[DO...LOOP]] or [[WHILE...WEND]] condition until it is False.}}
-* [[WIDTH]] (statement) {{Text|sets the text column and row sizes in several [[SCREEN]] modes.}}
 * [[WRITE (file statement)]] {{Text|writes data to a file with each variable value separated by commas.}}
-* [[WRITE]] (screen I/O statement) {{Text|prints variable values to the screen with commas separating each value.}}
 * [[XOR (boolean)]] (logic operator) {{Text|is used to compare two numerical values bitwise.}}
 * [[_GL|SUB _GL]]
 * [[_glAccum]] (statement) {{Text|operates on the accumulation buffer}}

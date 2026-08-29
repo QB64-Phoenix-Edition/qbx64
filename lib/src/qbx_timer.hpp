@@ -70,6 +70,7 @@ namespace QBX {
                 s.stopped = false;
                 Manager().cv.notify_all();
             }
+            EventTick = 2000;
         }
 
         inline void Off(int64_t id) {

@@ -133,7 +133,7 @@ namespace QBX {
         static uint32_t GetUnicodeForAscii(uint8_t ascii);
         static int64_t PrintWidth(const char *text, int64_t imageHandle = -1);
         static int64_t UPrintWidth(const char *text, int64_t fontHandle = -1);
-        static int64_t UCharPos(const char *text, int64_t fontHandle = -1);
+        static int64_t UCharPos(const char *text, void *outArray = nullptr, int64_t outArraySize = 0, int32_t encoding = 0, int64_t fontHandle = -1);
         static void PutImage(int64_t sourceHandle, int64_t destHandle, float dx1, float dy1, float dx2, float dy2, float sx1, float sy1, float sx2, float sy2,
                              uint32_t flags);
         static void Get(float x1, float y1, float x2, float y2, void *buffer, int64_t bufferBytes);

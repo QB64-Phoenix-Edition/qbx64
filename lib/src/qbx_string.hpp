@@ -100,6 +100,7 @@ namespace QBX {
     };
 
     namespace String {
+        void RaiseIllegalFunctionCall();
 
         DString Space(int64_t n);
         int64_t Compare(std::string_view a, std::string_view b);
@@ -385,6 +386,7 @@ namespace QBX {
     }
 
     namespace String {
+        void RaiseIllegalFunctionCall();
 
         inline DString Space(int64_t n) {
             return DString(std::string(static_cast<std::size_t>(n), ' '));
@@ -474,6 +476,15 @@ namespace QBX {
 
         template <std::size_t N> [[nodiscard]] static inline std::string TrimCopy(const FString<N> &s) {
             return TrimCopy(s.View());
+        }
+
+        template <typename T>
+        static inline void SetAsc(T &s, int64_t pos, int64_t code) {
+            if (pos >= 1 && pos <= static_cast<int64_t>(std::string_view(s).size())) {
+                s.Data()[static_cast<std::size_t>(pos - 1)] = static_cast<char>(static_cast<uint8_t>(code));
+            } else {
+                QBX::String::RaiseIllegalFunctionCall();
+            }
         }
 
     } // namespace String

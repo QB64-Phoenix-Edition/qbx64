@@ -238,6 +238,7 @@ namespace QBX {
 #include "qbx_input_state.hpp"
 #include "qbx_io.hpp"
 #include "qbx_math.hpp"
+#include "qbx_mbf.hpp"
 #include "qbx_memory.hpp"
 #include "qbx_network.hpp"
 #include "qbx_random.hpp"

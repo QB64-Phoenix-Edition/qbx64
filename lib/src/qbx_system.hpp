@@ -16,6 +16,7 @@ namespace QBX {
         void End();
         int64_t CommandCount();
         DString Command();
+        DString CommandArg(int64_t index);
         DString CurrentDirectory();
         DString StartDirectory();
         DString OperatingSystem();

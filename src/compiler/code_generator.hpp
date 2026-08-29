@@ -1757,6 +1757,13 @@ namespace QBC {
 
     inline void CodeGenerator::GenAssign(const AssignStmt &assign) {
         if (auto *call = dynamic_cast<const CallExpr *>(assign.lvalue.get())) {
+            if (call->builtinId == BuiltinId::Asc && call->args.size() >= 2 && call->args[0] && call->args[1] && assign.rvalue) {
+                std::string target = GenExpr(*call->args[0]);
+                std::string posExpr = "static_cast<int64_t>(" + GenExpr(*call->args[1]) + ")";
+                std::string valueExpr = "static_cast<int64_t>(" + GenExpr(*assign.rvalue) + ")";
+                EmitLine("QBX::String::SetAsc(" + target + ", " + posExpr + ", " + valueExpr + ");");
+                return;
+            }
             if (call->builtinId == BuiltinId::Mid && call->args.size() >= 2 && call->args[0] && call->args[1] && assign.rvalue) {
                 std::string target = GenExpr(*call->args[0]);
                 std::string startExpr = "static_cast<int64_t>(" + GenExpr(*call->args[1]) + ")";
@@ -5331,7 +5338,7 @@ namespace QBC {
     }
 
     inline std::string CodeGenerator::GenStringLiteral(const StringLiteralExpr &lit) {
-        return "QBX::DString(\"" + EscapeCppStringLiteral(lit.value) + "\")";
+        return "QBX::DString(\"" + EscapeCppStringLiteral(lit.value) + "\", " + std::to_string(lit.value.size()) + "LL)";
     }
 
     inline std::string CodeGenerator::GenVariable(const VariableExpr &var) {
@@ -5598,7 +5605,7 @@ namespace QBC {
         if (symbol && symbol->kind == SymbolKind::Constant) {
             const TypeRef &type = symbol->type ? *symbol->type : *BuiltinType::Single();
             if (symbol->constIsStr || type.IsString()) {
-                return "QBX::DString(\"" + EscapeCppStringLiteral(symbol->constStr) + "\")";
+                return "QBX::DString(\"" + EscapeCppStringLiteral(symbol->constStr) + "\", " + std::to_string(symbol->constStr.size()) + "LL)";
             }
             if (symbol->constIsFloat || type.kind == TypeRef::Kind::Single || type.kind == TypeRef::Kind::Double || type.kind == TypeRef::Kind::Float) {
                 return "static_cast<" + type.CppTypeName() + ">(" + FormatCppFloatLiteral(symbol->constFloat, type.kind) + ")";
@@ -5980,11 +5987,19 @@ namespace QBC {
                    "); "
                    "return QBX::DString(std::string(reinterpret_cast<const char*>(&__v), sizeof(__v))); }())";
         }
+        if (call.builtinId == BuiltinId::MksMbf && !call.args.empty()) {
+            return "([&]() -> QBX::DString { float __v = static_cast<float>(" + GenExpr(*call.args[0]) + "); char __buf[4]; if (QBX::MBF::IEEEToMSBinSingle(__v, __buf)) QBX::String::RaiseIllegalFunctionCall(); return QBX::DString(std::string(__buf, 4)); }())";
+        }
+
         if (call.builtinId == BuiltinId::Mks && !call.args.empty()) {
             return "([&]() -> QBX::DString { float __v = static_cast<float>(" + GenExpr(*call.args[0]) +
                    "); "
                    "return QBX::DString(std::string(reinterpret_cast<const char*>(&__v), sizeof(__v))); }())";
         }
+        if (call.builtinId == BuiltinId::MkdMbf && !call.args.empty()) {
+            return "([&]() -> QBX::DString { double __v = static_cast<double>(" + GenExpr(*call.args[0]) + "); char __buf[8]; if (QBX::MBF::IEEEToMSBinDouble(__v, __buf)) QBX::String::RaiseIllegalFunctionCall(); return QBX::DString(std::string(__buf, 8)); }())";
+        }
+
         if (call.builtinId == BuiltinId::Mkd && !call.args.empty()) {
             return "([&]() -> QBX::DString { double __v = static_cast<double>(" + GenExpr(*call.args[0]) +
                    "); "
@@ -6005,15 +6020,25 @@ namespace QBC {
                        "if (__qbc_s.Length() < static_cast<int64_t>(sizeof(int32_t))) return 0; int32_t __qbc_v; "
                        "std::memcpy(&__qbc_v, __qbc_s.Data(), sizeof(__qbc_v)); return __qbc_v; }())";
             }
-            if (call.builtinId == BuiltinId::Cvs || call.builtinId == BuiltinId::CvsMbf) {
+            if (call.builtinId == BuiltinId::Cvs) {
                 return "([&]() -> float { " + argExpr +
                        "if (__qbc_s.Length() < static_cast<int64_t>(sizeof(float))) return 0.0f; float __qbc_v; "
                        "std::memcpy(&__qbc_v, __qbc_s.Data(), sizeof(__qbc_v)); return __qbc_v; }())";
             }
-            if (call.builtinId == BuiltinId::Cvd || call.builtinId == BuiltinId::CvdMbf) {
+            if (call.builtinId == BuiltinId::Cvd) {
                 return "([&]() -> double { " + argExpr +
                        "if (__qbc_s.Length() < static_cast<int64_t>(sizeof(double))) return 0.0; double __qbc_v; "
                        "std::memcpy(&__qbc_v, __qbc_s.Data(), sizeof(__qbc_v)); return __qbc_v; }())";
+            }
+            if (call.builtinId == BuiltinId::CvsMbf) {
+                return "([&]() -> float { " + argExpr +
+                       "if (__qbc_s.Length() < static_cast<int64_t>(sizeof(float))) return 0.0f; float __qbc_v; "
+                       "if (QBX::MBF::MSBinToIEEESingle(__qbc_s.Data(), &__qbc_v)) QBX::String::RaiseIllegalFunctionCall(); return __qbc_v; }())";
+            }
+            if (call.builtinId == BuiltinId::CvdMbf) {
+                return "([&]() -> double { " + argExpr +
+                       "if (__qbc_s.Length() < static_cast<int64_t>(sizeof(double))) return 0.0; double __qbc_v; "
+                       "if (QBX::MBF::MSBinToIEEEDouble(__qbc_s.Data(), &__qbc_v)) QBX::String::RaiseIllegalFunctionCall(); return __qbc_v; }())";
             }
         }
 
@@ -6122,8 +6147,17 @@ namespace QBC {
         }
         if (call.builtinId == BuiltinId::UCharPos && !call.args.empty()) {
             std::string text = GenExpr(*call.args[0]);
+            std::string ptrExpr = "nullptr";
+            std::string sizeExpr = "0";
+
+            if (call.args.size() > 1 && call.args[1]) {
+                GenGetPutArrayArg(*call.args[1], true, ptrExpr, sizeExpr);
+            }
+            
+            std::string encoding = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "0";
             std::string font = (call.args.size() > 3 && call.args[3]) ? GenExpr(*call.args[3]) : "static_cast<int64_t>(-1)";
-            return "QBX::Graphics::UCharPos(" + text + ".Data(), static_cast<int64_t>(" + font + "))";
+            
+            return "QBX::Graphics::UCharPos(" + text + ".Data(), " + ptrExpr + ", " + sizeExpr + ", static_cast<int32_t>(" + encoding + "), static_cast<int64_t>(" + font + "))";
         }
         if (call.builtinId == BuiltinId::SndOpen && !call.args.empty()) {
             std::string source = GenExpr(*call.args[0]);
@@ -7274,7 +7308,7 @@ namespace QBC {
         }
 
         if (call.builtinId == BuiltinId::Command) {
-            return "QBX::DString(\"\")";
+            return "QBX::System::CommandArg(" + GenExpr(*call.args[0]) + ")";
         }
         if (call.builtinId == BuiltinId::DirExists || call.builtinId == BuiltinId::FileExists) {
             return "static_cast<int16_t>(0)";
