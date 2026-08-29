@@ -327,6 +327,8 @@ namespace QBC {
             Add(Keyword::K__MEMFREE, BuiltinId::MemFree, nullptr);
             Add(Keyword::K__MEMCOPY, BuiltinId::MemCopy, nullptr);
             Add(Keyword::K__MEMPUT, BuiltinId::MemPut, nullptr);
+            Add(Keyword::K_BLOAD, BuiltinId::Bload, nullptr);
+            Add(Keyword::K_BSAVE, BuiltinId::Bsave, nullptr);
             Add(Keyword::K__MEMFILL, BuiltinId::MemFill, nullptr);
             Add(Keyword::K__MIDISOUNDBANK, BuiltinId::MidiSoundBank, nullptr);
             Add(Keyword::K_NAME, BuiltinId::Name, nullptr);
@@ -562,7 +564,7 @@ namespace QBC {
                 BuiltinId::Icon,           BuiltinId::KeyClear,        BuiltinId::LogError,      BuiltinId::LogInfo,       BuiltinId::LogMinLevel,
                 BuiltinId::LogTrace,       BuiltinId::LogWarn,         BuiltinId::Limit,         BuiltinId::MapTriangle,   BuiltinId::MapUnicode,
                 BuiltinId::Resize,         BuiltinId::MemCopy,         BuiltinId::MemFill,       BuiltinId::MemFree,       BuiltinId::MemGet,
-                BuiltinId::MemPut,         BuiltinId::MessageBox,      BuiltinId::MidiSoundBank, BuiltinId::MouseHide,     BuiltinId::MouseShow,
+                BuiltinId::MemPut,         BuiltinId::Bload, BuiltinId::Bsave, BuiltinId::MessageBox,      BuiltinId::MidiSoundBank, BuiltinId::MouseHide,     BuiltinId::MouseShow,
                 BuiltinId::MouseMove,      BuiltinId::NotifyPopup,     BuiltinId::SndBal,        BuiltinId::SndClose,      BuiltinId::SndLimit,
                 BuiltinId::SndLoop,        BuiltinId::SndPause,        BuiltinId::SndPlay,       BuiltinId::SndPlayCopy,   BuiltinId::SndPlayFile,
                 BuiltinId::SndRaw,         BuiltinId::SndRawBatch,     BuiltinId::SndRawDone,    BuiltinId::SndSetPos,     BuiltinId::SndStop,
@@ -927,6 +929,8 @@ namespace QBC {
             SetArgRange(BuiltinId::UPrintString, 3, -1);
             SetArgRange(BuiltinId::MemCopy, 0, -1);
             SetArgRange(BuiltinId::MemPut, 0, -1);
+            SetArgRange(BuiltinId::Bload, 1, 3);
+            SetArgRange(BuiltinId::Bsave, 2, 4);
             SetArgRange(BuiltinId::MemFill, 0, -1);
             SetArgRange(BuiltinId::MemFree, 0, -1);
             SetArgRange(BuiltinId::MemNew, 1, 1);

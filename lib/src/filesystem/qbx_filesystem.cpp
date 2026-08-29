@@ -1,4 +1,5 @@
 #include "../qbx_filesystem.hpp"
+#include "../qbx_error.hpp"
 
 #include "../qbx_boolean.hpp"
 
@@ -32,6 +33,71 @@ namespace QBX {
         void Rename(std::string_view oldPath, std::string_view newPath) {
             std::error_code ec;
             std::filesystem::rename(std::filesystem::path(oldPath), std::filesystem::path(newPath), ec);
+        }
+
+        void Bload(const char *filename, void *dst, int64_t size) {
+            if (!filename || Error::IsPending()) return;
+            // A BSAVE file starts with:
+            // 1 byte: 0xFD
+            // 2 bytes: segment
+            // 2 bytes: offset
+            // 2 bytes: size
+            std::FILE* f = std::fopen(filename, "rb");
+            if (!f) {
+                Error::Raise(Error::Code::FileNotFound);
+                return;
+            }
+            uint8_t header[7];
+            if (std::fread(header, 1, 7, f) != 7) {
+                std::fclose(f);
+                Error::Raise(Error::Code::BadFileName);
+                return;
+            }
+            if (header[0] != 0xFD) {
+                std::fclose(f);
+                Error::Raise(Error::Code::BadFileName); // Or InvalidFormat?
+                return;
+            }
+            int32_t bsaveSize = header[5] | (header[6] << 8);
+            if (bsaveSize == 0) {
+                // If 0, it means it's larger than 65535, maybe we read until EOF
+                // Wait, QB64 says if size > 65535, header stores 0 and you read until EOF
+                bsaveSize = -1;
+            }
+
+            if (!dst) {
+                // For now, BLOAD with offset is not supported without DEF SEG in QBX64.
+                // We'd need to write to segment memory.
+                std::fclose(f);
+                Error::Raise(Error::Code::IllegalFunctionCall);
+                return;
+            }
+
+            int64_t readSize = (bsaveSize > 0 && bsaveSize < size) ? bsaveSize : size;
+            if (bsaveSize < 0) readSize = size;
+            
+            std::fread(dst, 1, readSize, f);
+            std::fclose(f);
+        }
+
+        void Bsave(const char *filename, const void *src, int64_t size) {
+            if (!filename || Error::IsPending()) return;
+            if (!src || size < 0) {
+                Error::Raise(Error::Code::IllegalFunctionCall);
+                return;
+            }
+            std::FILE* f = std::fopen(filename, "wb");
+            if (!f) {
+                Error::Raise(Error::Code::FileNotFound);
+                return;
+            }
+            uint8_t header[7] = {0xFD, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+            int32_t bsaveSize = size > 65535 ? 0 : static_cast<int32_t>(size);
+            header[5] = bsaveSize & 0xFF;
+            header[6] = (bsaveSize >> 8) & 0xFF;
+            std::fwrite(header, 1, 7, f);
+            std::fwrite(src, 1, size, f);
+            std::fclose(f);
         }
 
         QBBool FileExists(std::string_view path) {

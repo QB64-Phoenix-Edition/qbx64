@@ -937,7 +937,7 @@ namespace QBC {
         MemGet,
         MemImage,
         MemSound,
-        MemPut,
+        MemPut, Bload, Bsave,
         MessageBox,
         Max,
         Mid,

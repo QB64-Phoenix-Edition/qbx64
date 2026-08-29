@@ -23,6 +23,8 @@ namespace QBX {
         DString Files();
         DString Files(std::string_view pattern);
         DString FullPath(std::string_view path);
+        void Bload(const char *filename, void *dst, int64_t size);
+        void Bsave(const char *filename, const void *src, int64_t size);
 
     } // namespace FileSystem
 } // namespace QBX

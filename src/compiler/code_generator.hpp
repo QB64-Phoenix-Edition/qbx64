@@ -229,6 +229,7 @@ namespace QBC {
         // Returns pointer and remaining byte-size expressions for a GET/PUT graphics array argument.
         void GenGetPutArrayArg(const Expr &expr, bool isGet, std::string &ptrExpr, std::string &sizeExpr);
         [[nodiscard]] bool IsAssignableExpr(const Expr &expr) const;
+        bool IsArrayReference(const Expr &expr) const;
 
         // Returns true if the expression denotes a const variable/parameter or a member/index
         // of a const object. Used to avoid binding const actuals to non-const BYREF formals.
@@ -4392,6 +4393,46 @@ namespace QBC {
             return;
         }
 
+        if (call.builtinId == BuiltinId::Bload && call.args.size() >= 1) {
+            std::string filename = GenExpr(*call.args[0]);
+            std::string ptrExpr = "nullptr";
+            std::string sizeExpr = "0";
+            
+            if (call.args.size() > 1 && call.args[1]) {
+                if (IsArrayReference(*call.args[1])) {
+                    GenGetPutArrayArg(*call.args[1], true, ptrExpr, sizeExpr);
+                } else {
+                    ptrExpr = "reinterpret_cast<void*>(static_cast<uintptr_t>(" + GenExpr(*call.args[1]) + "))";
+                    sizeExpr = "-1"; // Unused in offset mode
+                }
+            }
+            
+            EmitLine("QBX::FileSystem::Bload(" + filename + ".Data(), " + ptrExpr + ", " + sizeExpr + ");");
+            return;
+        }
+        if (call.builtinId == BuiltinId::Bsave && call.args.size() >= 2) {
+            std::string filename = GenExpr(*call.args[0]);
+            std::string ptrExpr = "nullptr";
+            std::string sizeExpr = "0";
+            
+            if (IsArrayReference(*call.args[1])) {
+                GenGetPutArrayArg(*call.args[1], false, ptrExpr, sizeExpr);
+                if (call.args.size() > 2 && call.args[2]) {
+                    sizeExpr = GenExpr(*call.args[2]); // explicit size override
+                }
+            } else {
+                ptrExpr = "reinterpret_cast<const void*>(static_cast<uintptr_t>(" + GenExpr(*call.args[1]) + "))";
+                if (call.args.size() > 2 && call.args[2]) {
+                    sizeExpr = GenExpr(*call.args[2]);
+                } else {
+                    sizeExpr = "-1";
+                }
+            }
+            
+            EmitLine("QBX::FileSystem::Bsave(" + filename + ".Data(), " + ptrExpr + ", " + sizeExpr + ");");
+            return;
+        }
+
         // _MEMPUT m, offset, src — copy sizeof(src) bytes from src to abs address offset
         if (call.builtinId == BuiltinId::MemPut && call.args.size() >= 3 && call.args[2]) {
             const std::string offsetExpr = call.args[1] ? GenExpr(*call.args[1]) : "0";
@@ -7574,6 +7615,34 @@ namespace QBC {
             return "(" + cursor + " + " + expr + ")";
         }
         return expr;
+    }
+
+    inline bool CodeGenerator::IsArrayReference(const Expr &expr) const {
+        auto checkName = [&](const std::string &name) {
+            std::string canonical = CanonicalSymbolName(name);
+            for (const auto &info : functionLocalVariables) {
+                if (info.baseName == canonical && info.typeRef && info.typeRef->IsArray()) {
+                    return true;
+                }
+            }
+            const Symbol *sym = symbols.Lookup(name, SymbolKind::Array);
+            if (sym && sym->type && sym->type->IsArray()) {
+                return true;
+            }
+            return false;
+        };
+
+        if (const auto *varExpr = dynamic_cast<const VariableExpr *>(&expr)) {
+            if (varExpr->type && varExpr->type->IsArray()) {
+                return true;
+            }
+            if (checkName(varExpr->name)) return true;
+        } else if (const auto *callExpr = dynamic_cast<const CallExpr *>(&expr)) {
+            if (callExpr->args.empty()) {
+                if (checkName(callExpr->name)) return true;
+            }
+        }
+        return false;
     }
 
     inline bool CodeGenerator::IsAssignableExpr(const Expr &expr) const {
