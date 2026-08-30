@@ -36,11 +36,11 @@ namespace {
 
     constexpr uint32_t cGlFront = 0x0404;
     constexpr uint32_t cGlBack = 0x0405;
-    constexpr uint32_t cGlFrontAndBack = 0x0408;
+    [[maybe_unused]] constexpr uint32_t cGlFrontAndBack = 0x0408;
 
     constexpr uint32_t cGlPoint = 0x1B00;
     constexpr uint32_t cGlLine = 0x1B01;
-    constexpr uint32_t cGlFill = 0x1B02;
+    [[maybe_unused]] constexpr uint32_t cGlFill = 0x1B02;
 
     constexpr uint32_t cGlColorBufferBit = 0x00004000;
     constexpr uint32_t cGlDepthBufferBit = 0x00000100;
@@ -548,5 +548,22 @@ namespace QBX {
             glFrustum(left, right, bottom, top, zNear, zFar);
         }
 
+
+        void Materialfv(uint32_t face, uint32_t pname, intptr_t params) {
+            if (!CheckInSubGl()) return;
+            glMaterialfv(static_cast<GLenum>(face), static_cast<GLenum>(pname), reinterpret_cast<const GLfloat*>(params));
+        }
+
+        void Normal3d(double nx, double ny, double nz) {
+            if (!CheckInSubGl()) return;
+            glNormal3d(nx, ny, nz);
+        }
+
+        void Lightfv(uint32_t light, uint32_t pname, intptr_t params) {
+            if (!CheckInSubGl()) return;
+            glLightfv(static_cast<GLenum>(light), static_cast<GLenum>(pname), reinterpret_cast<const GLfloat*>(params));
+        }
     } // namespace Gl
+
+
 } // namespace QBX
