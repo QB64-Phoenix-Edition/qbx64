@@ -5,27 +5,6 @@ ALWAYS CHECK THE QB64PE DOCUMENTATION IN og/qb64pe/internal/help AND THE SOURCE 
 A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
-* [[PLAY]] (statement) {{Text|uses a special [[STRING|string]] format that can produce musical tones and effects.}}
-* [[PRINT (file statement)]] {{Text|prints text [[STRING|strings]] or numerical values to a file.}}
-* [[PRINT USING (file statement)]] {{Text|prints a template formatted [[STRING|string]] to a file.}}
-* [[PUT]] (file I/O statement) {{Text|writes data sequencially or to a designated position using a variable value.}}
-* [[REM]] (statement) {{Text|or an apostrophe tells the program to ignore statements following it on the same line.}}
-* [[RUN]] (statement) {{Text|clears and restarts the program currently in memory or executes another specified program.}}
-* [[SADD]] (function) {{Text|returns the address of a STRING variable as an offset from the current data segment.}}
-* [[SEEK (function)]] {{Text|returns the present byte position in an [[OPEN|opened]] file.}}
-* [[STICK]] (function) {{Text|returns the present joystick position.}}
-* [[STRIG(n)]] (statement)
-* [[STRIG]] (function) {{Text|returns the joystick button press values when read.}}
-* [[STRING]] ($ variable type) {{Text|one byte text variable with [[ASCII]] code values from 0 to 255.}}
-* [[TIMER|FREE]] (QB64 TIMER statement) {{Text|frees a numbered TIMER event in QB64.}}
-* [[TO]] {{Text|indicates a range of numerical values or an assignment of one value to another.}}
-* [[UNLOCK]] (statement) {{Text|unlocks a designated file or portions of it.}}
-* [[VARPTR$]] (function) {{Text|returns the string value of a numerical value in memory.}}
-* [[VARPTR]] (function) {{Text|returns the [[segment]] pointer address in memory.}}
-* [[VARSEG]] (function) {{Text|returns the [[segment]] address of a value in memory.}}
-* [[WAIT]] (statement) {{Text|waits until a vertical retrace is started or a [[SCREEN|screen]] draw ends.}}
-* [[WRITE (file statement)]] {{Text|writes data to a file with each variable value separated by commas.}}
-* [[XOR (boolean)]] (logic operator) {{Text|is used to compare two numerical values bitwise.}}
 * [[_glAlphaFunc]] (statement) {{Text|enables your application to set the alpha test function.}}
 * [[_glAreTexturesResident]] (function) {{Text|determines whether specified texture objects are resident in texture memory.}}
 * [[_glArrayElement]] (statement) {{Text|specifies the array elements used to render a vertex.}}
