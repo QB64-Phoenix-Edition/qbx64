@@ -5,9 +5,6 @@ ALWAYS CHECK THE QB64PE DOCUMENTATION IN og/qb64pe/internal/help AND THE SOURCE 
 A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
-* [[LPOS]] (function) {{Text|returns the printer head position.}}
-* [[LPRINT USING]] (statement) {{Text|sends template formatted text to the default LPT or USB  printer.}}
-* [[LPRINT]] (statement) {{Text|sends [[STRING]] data to the default LPT or USB printer.}}
 * [[OPEN COM]] (statement) {{Text|opens a serial communication port for access at a certain speed and mode.}}
 * [[OPEN]] (file statement) {{Text|opens a file name for an access mode with a specific file number.}}
 * [[OPTION BASE]] (statement) {{Text|can set the lower boundary of all arrays to 1.}}
