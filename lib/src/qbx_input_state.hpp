@@ -42,6 +42,7 @@ namespace QBX {
 
         // Returns -1 if the given key is currently held, 0 otherwise.
         static QBBool KeyDown(int32_t key);
+        static int16_t Inp(int32_t port);
 
         // Clears input buffers. 0: all, 1: INKEY$, 2: _KEYHIT, 3: console/INP(&H60).
         static void KeyClear(int32_t buffer = 0);
@@ -95,6 +96,7 @@ namespace QBX {
         void MouseMove(float x, float y);
         int32_t KeyHit();
         QBBool KeyDown(int32_t key);
+        int16_t Inp(int32_t port);
         void KeyClear(int32_t buffer = 0);
         QBBool MouseButton(int32_t button);
 

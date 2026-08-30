@@ -529,6 +529,29 @@ namespace QBC {
         }
     };
 
+
+    struct KeyStmt final : Stmt {
+        enum class Action { Set, List, EventState };
+        Action action;
+        
+        ExprPtr n;
+        ExprPtr stringExpr;
+        
+        enum class State { On, Off, Stop };
+        State state;
+
+        [[nodiscard]] std::string_view NodeKind() const override { return "Key"; }
+    };
+
+    struct OnEventStmt final : Stmt {
+        enum class EventType { Key, Timer, Strig, Pen, Play };
+        EventType eventType;
+        ExprPtr n;
+        std::string label;
+
+        [[nodiscard]] std::string_view NodeKind() const override { return "OnEvent"; }
+    };
+
     struct PrintStmt final : Stmt {
         std::optional<ExprPtr> fileNum; // PRINT #n, ...
         bool isUsing = false;

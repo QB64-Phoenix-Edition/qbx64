@@ -174,6 +174,8 @@ namespace QBC {
         bool AlignAt(const SourceLocation &loc) const;
 
         // ── Statement visitors ────────────────────────────────────────────────────
+        void AnalyzeKey(KeyStmt &stmt);
+        void AnalyzeOnEvent(OnEventStmt &stmt);
         void AnalyzeStmt(Stmt &stmt);
         void AnalyzeBlock(BlockStmt &block);
         void AnalyzeDim(DimStmt &dim);
@@ -773,6 +775,16 @@ namespace QBC {
         defaults = DefaultTypeTable();
     }
 
+
+    inline void SemanticAnalyzer::AnalyzeKey(KeyStmt &stmt) {
+        if (stmt.n) AnalyzeExpr(*stmt.n);
+        if (stmt.stringExpr) AnalyzeExpr(*stmt.stringExpr);
+    }
+
+    inline void SemanticAnalyzer::AnalyzeOnEvent(OnEventStmt &stmt) {
+        if (stmt.n) AnalyzeExpr(*stmt.n);
+    }
+
     inline void SemanticAnalyzer::AnalyzeStmt(Stmt &stmt) {
         if (auto *block = dynamic_cast<BlockStmt *>(&stmt)) {
             AnalyzeBlock(*block);
@@ -792,6 +804,10 @@ namespace QBC {
             // DEF SEG is a no-op in flat-memory environments.
         } else if (auto *draw = dynamic_cast<DrawStmt *>(&stmt)) {
             AnalyzeDraw(*draw);
+        } else if (auto *key = dynamic_cast<KeyStmt *>(&stmt)) {
+            AnalyzeKey(*key);
+        } else if (auto *onEvent = dynamic_cast<OnEventStmt *>(&stmt)) {
+            AnalyzeOnEvent(*onEvent);
         } else if (auto *print = dynamic_cast<PrintStmt *>(&stmt)) {
             AnalyzePrint(*print);
         } else if (auto *echo = dynamic_cast<EchoStmt *>(&stmt)) {
@@ -4028,11 +4044,6 @@ namespace QBC {
             return;
         }
 
-        if (IsStringBuiltinBase(var.name)) {
-            sink.Error("String built-in '" + var.name + "' requires a trailing '$' suffix", var.location);
-            var.type = BuiltinType::Single();
-            return;
-        }
 
         // Single leading underscores are reserved for QBX64/QB64-PE internal keywords,
         // procedures, and constants. If the name is a known internal identifier, resolve
@@ -4488,11 +4499,6 @@ namespace QBC {
             return;
         }
 
-        if (IsStringBuiltinBase(upper)) {
-            sink.Error("String built-in '" + call.name + "' requires a trailing '$' suffix", call.location);
-            call.type = BuiltinType::Single();
-            return;
-        }
 
         if (upper.size() >= 2 && upper.substr(0, 2) == Keyword::K_FN) {
             sink.Error("Function not defined: " + call.name, call.location);

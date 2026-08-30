@@ -1,0 +1,4 @@
+OPTION _EXPLICIT
+DIM portValue AS INTEGER
+portValue = INP(&H60)
+IF portValue <> 0 THEN _ASSERT 0

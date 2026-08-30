@@ -128,7 +128,8 @@ namespace QBC {
         StmtPtr ParseViewPrint();
         Coordinate ParseCoordinate(const char *what);
         StmtPtr ParseOn(); // ON ERROR / ON event GOSUB
-        StmtPtr ParseResume();
+        StmtPtr ParseKey();
+    StmtPtr ParseResume();
         StmtPtr ParseError();
         StmtPtr ParseAssert();
         StmtPtr ParseCommon();
@@ -430,6 +431,8 @@ namespace QBC {
             return ParseKeywordCallStmt(KeywordName(TokenKind::KwExtFreeImage));
         case TokenKind::KwExtDefine:
             return ParseMetaDefine();
+        case TokenKind::KwKey:
+            return ParseKey();
         case TokenKind::KwSystem:
         case TokenKind::KwEnd:
             return ParseSystemLike();
@@ -2359,7 +2362,41 @@ namespace QBC {
             return stmt;
         }
 
+
+        // ON KEY(n) GOSUB ...
+        if (Check(TokenKind::KwKey) || (Check(TokenKind::Identifier) && QBX::String::ToUpper(Peek().text) == "STRIG")) {
+            Token eventTok = Advance();
+            auto stmt = std::make_unique<OnEventStmt>();
+            stmt->location = start.location;
+            if (eventTok.kind == TokenKind::KwKey) {
+                stmt->eventType = OnEventStmt::EventType::Key;
+            } else {
+                stmt->eventType = OnEventStmt::EventType::Strig;
+            }
+            
+            if (Match(TokenKind::LParen)) {
+                stmt->n = ParseExpr();
+                Expect(TokenKind::RParen, "expected ')' after event index");
+            } else {
+                sink.Error("expected '(' after event name", Peek().location);
+            }
+            
+            Expect(TokenKind::KwGosub, "expected GOSUB in ON event statement");
+            
+            Token labelTok = Peek();
+            if (labelTok.kind == TokenKind::IntegerLiteral) {
+                stmt->label = Advance().text;
+            } else if (labelTok.kind == TokenKind::Identifier || labelTok.kind == TokenKind::FunctionIdent) {
+                stmt->label = ParseDottedName(Advance());
+            } else {
+                sink.Error("expected label after GOSUB", labelTok.location);
+            }
+            
+            return stmt;
+        }
+
         // Parse the selector expression
+
         ExprPtr selector = ParseExpr();
 
         if (Match(TokenKind::KwGoto)) {
@@ -2512,6 +2549,57 @@ namespace QBC {
             sink.Error("expected statement after line number", lineTok.location);
         }
         return block;
+    }
+
+
+    inline StmtPtr Parser::ParseKey() {
+        Token start = Advance(); // consume KEY
+        auto stmt = std::make_unique<KeyStmt>();
+        stmt->location = start.location;
+
+        // KEY LIST
+        if (Check(TokenKind::Identifier)) {
+            std::string upper = QBX::String::ToUpper(Peek().text);
+            if (upper == "LIST") {
+                Advance();
+                stmt->action = KeyStmt::Action::List;
+                return stmt;
+            }
+        }
+
+        // KEY(n) ON | OFF | STOP
+        if (Match(TokenKind::LParen)) {
+            stmt->action = KeyStmt::Action::EventState;
+            stmt->n = ParseExpr();
+            Expect(TokenKind::RParen, "expected ')' after KEY event number");
+            
+            Token stateTok = Peek();
+            if (Check(TokenKind::Identifier)) {
+                std::string upper = QBX::String::ToUpper(stateTok.text);
+                if (upper == "ON") {
+                    stmt->state = KeyStmt::State::On;
+                    Advance();
+                } else if (upper == "OFF") {
+                    stmt->state = KeyStmt::State::Off;
+                    Advance();
+                } else if (upper == "STOP") {
+                    stmt->state = KeyStmt::State::Stop;
+                    Advance();
+                } else {
+                    sink.Error("expected ON, OFF, or STOP after KEY(n)", stateTok.location);
+                }
+            } else {
+                sink.Error("expected ON, OFF, or STOP after KEY(n)", stateTok.location);
+            }
+            return stmt;
+        }
+
+        // KEY n, stringExpr
+        stmt->action = KeyStmt::Action::Set;
+        stmt->n = ParseExpr();
+        Expect(TokenKind::Comma, "expected ',' after key number in KEY statement");
+        stmt->stringExpr = ParseExpr();
+        return stmt;
     }
 
     inline StmtPtr Parser::ParseResume() {

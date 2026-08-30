@@ -110,6 +110,7 @@ namespace QBC {
         KwImp,
         KwInput,
         KwInteger,
+        KwKey,
         KwIs,
         KwKill,
         KwLet,
@@ -450,6 +451,8 @@ namespace QBC {
             return "KwInput";
         case TokenKind::KwInteger:
             return "KwInteger";
+        case TokenKind::KwKey:
+            return "KwKey";
         case TokenKind::KwIs:
             return "KwIs";
         case TokenKind::KwKill:

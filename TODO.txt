@@ -5,17 +5,11 @@ ALWAYS CHECK THE QB64PE DOCUMENTATION IN og/qb64pe/internal/help AND THE SOURCE 
 A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
-* [[INP]] (function) {{Text|returns a numerical value from a specified port register address. See [[Keyboard scancodes]]}}
-* [[KEY LIST]] (statement) {{Text|lists the 12 Function key soft key string assignments going down left side of screen.}}
 * [[KEY LIST|LIST]] {{Text|displays the current [[ON KEY(n)]] function key (F1 to F10) "soft key" settings.}}
-* [[KEY n]] (statement) {{Text|used with [[ON KEY(n)]] events to assign a "softkey" string to a key or create a  user defined key.}}
-* [[KEY(n)]] (statement) {{Text|used with [[ON KEY(n)]] events to assign, enable, disable or suspend event trapping.}}
 * [[LOCK]] (statement) {{Text|restricts access to portions or all of a file by other programs or processes.}}
 * [[LPOS]] (function) {{Text|returns the printer head position.}}
 * [[LPRINT USING]] (statement) {{Text|sends template formatted text to the default LPT or USB  printer.}}
 * [[LPRINT]] (statement) {{Text|sends [[STRING]] data to the default LPT or USB printer.}}
-* [[ON KEY(n)]] (statement) {{Text|sets up a keyboard key entry event procedure.}}
-* [[ON STRIG(n)]] (statement) {{Text|sets up a joystick button event procedure call.}}
 * [[ON...GOSUB]] (statement) {{Text|sets up a numerical event procedure call.}}
 * [[ON...GOTO]] (statement) {{Text|sets up a numerical event procedure call.}}
 * [[OPEN COM]] (statement) {{Text|opens a serial communication port for access at a certain speed and mode.}}

@@ -361,6 +361,18 @@ namespace QBX {
         return ToQBBool(s_keys[static_cast<std::size_t>(key)]);
     }
 
+    int16_t InputState::Inp(int32_t port) {
+        if (port == 0x60) {
+            std::lock_guard<std::mutex> lock(s_mutex);
+            if (!s_keyHits.empty()) {
+                int32_t key = s_keyHits.front();
+                return static_cast<int16_t>(key);
+            }
+            return 0;
+        }
+        return 0;
+    }
+
     void InputState::KeyClear(int32_t buffer) {
         if (buffer < 0 || buffer > 3) {
             Error::Raise(Error::Code::IllegalFunctionCall);
@@ -648,6 +660,10 @@ namespace QBX {
 
         int32_t KeyHit() {
             return InputState::KeyHit();
+        }
+
+        int16_t Inp(int32_t port) {
+            return InputState::Inp(port);
         }
 
         QBBool KeyDown(int32_t key) {

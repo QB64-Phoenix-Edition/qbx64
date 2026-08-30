@@ -154,6 +154,8 @@ namespace QBC {
         [[nodiscard]] SourceLocation EffectiveLocation(const SourceLocation &loc) const;
 
         // ── Statement code gen ────────────────────────────────────────────────────
+        void GenKey(const KeyStmt &stmt);
+        void GenOnEvent(const OnEventStmt &stmt);
         void GenStmt(const Stmt &stmt);
         void GenBlock(const BlockStmt &block);
         void GenAssign(const AssignStmt &assign);
@@ -1525,6 +1527,17 @@ namespace QBC {
         }
     }
 
+
+    inline void CodeGenerator::GenKey(const KeyStmt &stmt) {
+        (void)stmt;
+        // TODO: Implement KEY
+    }
+
+    inline void CodeGenerator::GenOnEvent(const OnEventStmt &stmt) {
+        (void)stmt;
+        // TODO: Implement ON KEY
+    }
+
     inline void CodeGenerator::GenStmt(const Stmt &stmt) {
         // Only runtime-producing statements get a sequencing label and error-dispatch epilogue.
         // Compile-time-only statements (CONST, TYPE, metacommands, OPTION BASE) emit no C++ code
@@ -1651,7 +1664,11 @@ namespace QBC {
                 GenConst(*cst);
             } else if (auto *draw = dynamic_cast<const DrawStmt *>(&stmt)) {
                 GenDraw(*draw);
-            } else if (auto *print = dynamic_cast<const PrintStmt *>(&stmt)) {
+            } else if (auto *key = dynamic_cast<const KeyStmt *>(&stmt)) {
+            GenKey(*key);
+        } else if (auto *onEvent = dynamic_cast<const OnEventStmt *>(&stmt)) {
+            GenOnEvent(*onEvent);
+        } else if (auto *print = dynamic_cast<const PrintStmt *>(&stmt)) {
                 GenPrint(*print);
             } else if (auto *open = dynamic_cast<const OpenStmt *>(&stmt)) {
                 GenOpen(*open);
