@@ -15,7 +15,15 @@ namespace QBX {
 
         namespace {
 
-            std::unordered_map<int64_t, std::unique_ptr<std::fstream>> openFiles;
+            struct FileState {
+                std::unique_ptr<std::fstream> stream;
+                Mode mode;
+                int64_t recordLen;
+                std::vector<char> fieldBuffer;
+                std::vector<std::pair<int64_t, DString *>> fields;
+            };
+
+            std::unordered_map<int64_t, std::unique_ptr<FileState>> openFiles;
 
             std::ios::openmode ToOpenMode(Mode mode) {
                 switch (mode) {
@@ -34,20 +42,32 @@ namespace QBX {
 
             std::fstream *FindStream(int64_t fileNum) {
                 auto it = openFiles.find(fileNum);
+                return (it != openFiles.end() && it->second && it->second->stream) ? it->second->stream.get() : nullptr;
+            }
+
+            FileState *FindFileState(int64_t fileNum) {
+                auto it = openFiles.find(fileNum);
                 return (it != openFiles.end() && it->second) ? it->second.get() : nullptr;
             }
 
         } // namespace
 
-        void Open(int64_t fileNum, std::string_view path, Mode mode) {
-            openFiles[fileNum] = std::make_unique<std::fstream>(std::string(path), ToOpenMode(mode));
+        void Open(int64_t fileNum, std::string_view path, Mode mode, int64_t recordLen) {
+            auto state = std::make_unique<FileState>();
+            state->stream = std::make_unique<std::fstream>(std::string(path), ToOpenMode(mode));
+            state->mode = mode;
+            state->recordLen = (recordLen <= 0 && mode == Mode::Random) ? 128 : recordLen;
+            if (state->recordLen > 0) {
+                state->fieldBuffer.resize(state->recordLen, '\0');
+            }
+            openFiles[fileNum] = std::move(state);
         }
 
         void Close(int64_t fileNum) {
             auto it = openFiles.find(fileNum);
             if (it != openFiles.end()) {
-                if (it->second) {
-                    it->second->close();
+                if (it->second && it->second->stream) {
+                    it->second->stream->close();
                 }
                 openFiles.erase(it);
             }
@@ -55,8 +75,8 @@ namespace QBX {
 
         void CloseAll() {
             for (auto &pair : openFiles) {
-                if (pair.second) {
-                    pair.second->close();
+                if (pair.second && pair.second->stream) {
+                    pair.second->stream->close();
                 }
             }
             openFiles.clear();
@@ -118,15 +138,22 @@ namespace QBX {
         }
 
         namespace {
-            void SeekIfRecord(std::fstream *stream, int64_t record, bool forWrite) {
-                if (record < 0)
+            void SeekIfRecord(FileState *state, int64_t record, bool forWrite) {
+                if (!state || !state->stream || record < 0)
                     return;
-                std::streamoff offset = static_cast<std::streamoff>(record - 1);
+
+                std::streamoff offset = 0;
+                if (state->mode == Mode::Random) {
+                    offset = static_cast<std::streamoff>((record - 1) * state->recordLen);
+                } else {
+                    offset = static_cast<std::streamoff>(record - 1);
+                }
+
                 if (offset < 0)
                     offset = 0;
-                stream->seekg(offset);
+                state->stream->seekg(offset);
                 if (forWrite) {
-                    stream->seekp(offset);
+                    state->stream->seekp(offset);
                 }
             }
         } // namespace
@@ -136,7 +163,7 @@ namespace QBX {
             if (!stream) {
                 return DString("");
             }
-            SeekIfRecord(stream, record, false);
+            SeekIfRecord(FindFileState(fileNum), record, false);
 
             std::string data;
             constexpr std::size_t BufSize = 4096;
@@ -162,7 +189,7 @@ namespace QBX {
             if (!stream) {
                 return;
             }
-            SeekIfRecord(stream, record, false);
+            SeekIfRecord(FindFileState(fileNum), record, false);
             stream->read(static_cast<char *>(buffer), static_cast<std::streamsize>(size));
         }
 
@@ -177,10 +204,44 @@ namespace QBX {
             if (!stream) {
                 return;
             }
-            SeekIfRecord(stream, record, true);
+            SeekIfRecord(FindFileState(fileNum), record, true);
             stream->write(static_cast<const char *>(data), static_cast<std::streamsize>(size));
         }
 
+        void Field(int64_t fileNum, const std::vector<std::pair<int64_t, DString *>> &fields) {
+            FileState *state = FindFileState(fileNum);
+            if (!state)
+                return;
+
+            state->fields = fields;
+            int64_t offset = 0;
+            for (auto &f : state->fields) {
+                if (offset + f.first > static_cast<int64_t>(state->fieldBuffer.size())) {
+                    state->fieldBuffer.resize(offset + f.first, '\0');
+                }
+                f.second->SetExternal(state->fieldBuffer.data() + offset, f.first);
+                offset += f.first;
+            }
+        }
+
+        void GetField(int64_t fileNum, int64_t record) {
+            FileState *state = FindFileState(fileNum);
+            if (!state || !state->stream || state->fieldBuffer.empty())
+                return;
+
+            SeekIfRecord(state, record, false);
+            std::memset(state->fieldBuffer.data(), 0, state->fieldBuffer.size());
+            state->stream->read(state->fieldBuffer.data(), state->recordLen > 0 ? state->recordLen : state->fieldBuffer.size());
+        }
+
+        void PutField(int64_t fileNum, int64_t record) {
+            FileState *state = FindFileState(fileNum);
+            if (!state || !state->stream || state->fieldBuffer.empty())
+                return;
+
+            SeekIfRecord(state, record, true);
+            state->stream->write(state->fieldBuffer.data(), state->recordLen > 0 ? state->recordLen : state->fieldBuffer.size());
+        }
     } // namespace FileIO
 
 } // namespace QBX

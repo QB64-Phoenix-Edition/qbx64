@@ -5,7 +5,6 @@ ALWAYS CHECK THE QB64PE DOCUMENTATION IN og/qb64pe/internal/help AND THE SOURCE 
 A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
-* [[FIELD]] (statement) {{Text|defines the variable sizes to be written or read from a file.}}
 * [[GET (HTTP statement)]] {{Text|reads the response of an HTTP request that was opened using [[_OPENCLIENT]].}}
 * [[GET (TCP/IP statement)]] {{Text|reads a TCP/IP connection port to return a value.}}
 * [[INP]] (function) {{Text|returns a numerical value from a specified port register address. See [[Keyboard scancodes]]}}
@@ -17,7 +16,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[LPOS]] (function) {{Text|returns the printer head position.}}
 * [[LPRINT USING]] (statement) {{Text|sends template formatted text to the default LPT or USB  printer.}}
 * [[LPRINT]] (statement) {{Text|sends [[STRING]] data to the default LPT or USB printer.}}
-* [[LSET]] (statement) {{Text|left justifies the text in a string so that there are no leading spaces.}}
 * [[ON KEY(n)]] (statement) {{Text|sets up a keyboard key entry event procedure.}}
 * [[ON STRIG(n)]] (statement) {{Text|sets up a joystick button event procedure call.}}
 * [[ON...GOSUB]] (statement) {{Text|sets up a numerical event procedure call.}}
@@ -39,7 +37,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[PUT]] (file I/O statement) {{Text|writes data sequencially or to a designated position using a variable value.}}
 * [[RANDOM]] (file mode) {{Text|creates a file or opens an existing file to [[GET|read]] and [[PUT|write]] records of a set byte size.}}
 * [[REM]] (statement) {{Text|or an apostrophe tells the program to ignore statements following it on the same line.}}
-* [[RSET]] (statement) {{Text|right justifies a string value so that any end spaces are moved to the beginning.}}
 * [[RUN]] (statement) {{Text|clears and restarts the program currently in memory or executes another specified program.}}
 * [[SADD]] (function) {{Text|returns the address of a STRING variable as an offset from the current data segment.}}
 * [[SEEK (function)]] {{Text|returns the present byte position in an [[OPEN|opened]] file.}}

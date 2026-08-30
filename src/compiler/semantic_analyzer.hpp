@@ -219,6 +219,8 @@ namespace QBC {
         void AnalyzeDepthBuffer(DepthBufferStmt &db);
         void AnalyzePutImage(PutImageStmt &pi);
         void AnalyzeData(DataStmt &data);
+        void AnalyzeField(FieldStmt &stmt);
+        void AnalyzeLSet(LSetStmt &stmt);
         void AnalyzeRead(ReadStmt &read);
         void AnalyzeCommon(CommonStmt &common);
         void AnalyzeSwap(SwapStmt &sw);

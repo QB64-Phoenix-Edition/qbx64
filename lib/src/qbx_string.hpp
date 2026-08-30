@@ -1,3 +1,4 @@
+#include <cstring>
 #pragma once
 
 #include <algorithm>
@@ -13,7 +14,7 @@ namespace QBX {
 
     class DString {
       public:
-        DString() : data("") {}
+        DString() : data(""), extData(nullptr), extSize(0), isExternal(false) {}
 
         DString(const char *s);
         DString(const char *s, int64_t len);
@@ -26,19 +27,19 @@ namespace QBX {
         DString &operator=(DString &&other) noexcept;
 
         int64_t Length() const {
-            return static_cast<int64_t>(data.length());
+            return static_cast<int64_t>(isExternal ? extSize : data.length());
         }
 
         const char *Data() const {
-            return data.c_str();
+            return isExternal ? extData : data.c_str();
         }
 
         [[nodiscard]] char *Data() {
-            return data.data();
+            return isExternal ? extData : data.data();
         }
 
         operator std::string_view() const {
-            return std::string_view(data.data(), data.size());
+            return isExternal ? std::string_view(extData, extSize) : std::string_view(data.data(), data.size());
         }
 
         static DString Left(std::string_view s, int64_t count);
@@ -97,6 +98,17 @@ namespace QBX {
 
       private:
         std::string data;
+        char *extData = nullptr;
+        std::size_t extSize = 0;
+        bool isExternal = false;
+
+      public:
+        void SetExternal(char *buf, std::size_t size) noexcept {
+            isExternal = true;
+            extData = buf;
+            extSize = size;
+            data.clear();
+        }
     };
 
     namespace String {
@@ -490,5 +502,34 @@ namespace QBX {
             }
         }
 
+        static inline void LSet(DString &dest, const DString &src) {
+            char *destPtr = dest.Data();
+            std::size_t destLen = dest.Length();
+            auto srcView = std::string_view(src);
+            std::size_t copyLen = std::min(destLen, srcView.size());
+            if (copyLen > 0) {
+                std::memcpy(destPtr, srcView.data(), copyLen);
+            }
+            if (copyLen < destLen) {
+                std::memset(destPtr + copyLen, ' ', destLen - copyLen);
+            }
+        }
+
+        static inline void RSet(DString &dest, const DString &src) {
+            char *destPtr = dest.Data();
+            std::size_t destLen = dest.Length();
+            auto srcView = std::string_view(src);
+            std::size_t copyLen = std::min(destLen, srcView.size());
+            if (copyLen < destLen) {
+                std::memset(destPtr, ' ', destLen - copyLen);
+                if (copyLen > 0) {
+                    std::memcpy(destPtr + (destLen - copyLen), srcView.data(), copyLen);
+                }
+            } else {
+                if (copyLen > 0) {
+                    std::memcpy(destPtr, srcView.data(), copyLen);
+                }
+            }
+        }
     } // namespace String
 } // namespace QBX

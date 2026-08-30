@@ -110,6 +110,17 @@ namespace QBX {
             }
         }
 
+        inline void GetField(int64_t handle, int64_t record = -1) {
+            if (handle >= 0) {
+                FileIO::GetField(handle, record);
+            }
+        }
+
+        inline void PutField(int64_t handle, int64_t record = -1) {
+            if (handle >= 0) {
+                FileIO::PutField(handle, record);
+            }
+        }
     } // namespace IO
 
 } // namespace QBX

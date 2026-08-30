@@ -134,6 +134,8 @@ namespace QBC {
         StmtPtr ParseCommon();
         StmtPtr ParseShared();
         StmtPtr ParseData();
+        StmtPtr ParseField();
+        StmtPtr ParseLSet(bool isRset);
         StmtPtr ParseRead();
         StmtPtr ParseRestore();
         StmtPtr ParseErase();
@@ -471,7 +473,7 @@ namespace QBC {
         case TokenKind::KwEnviron:
             return ParseKeywordCallStmt(KeywordName(TokenKind::KwEnviron));
         case TokenKind::KwField:
-            return ParseKeywordCallStmt(KeywordName(TokenKind::KwField));
+            return ParseField();
         // LET is just a syntactic prefix before an assignment.
         case TokenKind::KwLet:
             return ParseLet();
@@ -502,9 +504,9 @@ namespace QBC {
         case TokenKind::KwLocate:
             return ParseKeywordCallStmt(KeywordName(TokenKind::KwLocate));
         case TokenKind::KwLset:
-            return ParseOpaqueStmt(KeywordName(TokenKind::KwLset));
+            return ParseLSet(false);
         case TokenKind::KwRset:
-            return ParseOpaqueStmt(KeywordName(TokenKind::KwRset));
+            return ParseLSet(true);
         case TokenKind::KwMid:
             return ParseOpaqueStmt(Keyword::K_MID_DOLLAR);
         case TokenKind::KwExtPutImage:
@@ -2649,6 +2651,51 @@ namespace QBC {
         return stmt;
     }
 
+    inline StmtPtr Parser::ParseLSet(bool isRset) {
+        Token start = Advance(); // consume LSET / RSET
+        auto stmt = std::make_unique<LSetStmt>();
+        stmt->location = start.location;
+        stmt->isRset = isRset;
+
+        Token targetTok = Peek();
+        if (IsNameToken(targetTok)) {
+            stmt->targetName = ParseDottedName(Advance());
+        } else {
+            sink.Error("expected string variable name in LSET/RSET", targetTok.location);
+        }
+
+        Expect(TokenKind::Eq, "expected '=' in LSET/RSET");
+        stmt->value = ParseExpr();
+
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseField() {
+        Token start = Advance(); // consume FIELD
+        auto stmt = std::make_unique<FieldStmt>();
+        stmt->location = start.location;
+
+        Match(TokenKind::Hash);
+        stmt->fileNum = ParseExpr();
+        Expect(TokenKind::Comma, "expected ',' after file number in FIELD");
+
+        do {
+            FieldStmt::FieldItem item;
+            item.width = ParseExpr();
+            Expect(TokenKind::KwAs, "expected AS in FIELD");
+
+            Token varTok = Peek();
+            if (IsNameToken(varTok)) {
+                item.varName = ParseDottedName(Advance());
+            } else {
+                sink.Error("expected string variable name in FIELD", Peek().location);
+            }
+            stmt->fields.push_back(std::move(item));
+        } while (Match(TokenKind::Comma));
+
+        return stmt;
+    }
+
     inline StmtPtr Parser::ParseRead() {
         Token start = Advance();
         auto stmt = std::make_unique<ReadStmt>();
@@ -2883,15 +2930,15 @@ namespace QBC {
             if (!Check(TokenKind::Comma) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
                 stmt->recNum = ParseExpr();
             }
-            if (!Match(TokenKind::Comma)) {
-                sink.Error("expected ',' before GET/PUT target", Peek().location);
+            if (!Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+                if (!Match(TokenKind::Comma)) {
+                    sink.Error("expected ',' before GET/PUT target", Peek().location);
+                }
             }
         }
 
         if (!Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
             stmt->variable = ParseExpr();
-        } else {
-            sink.Error("expected GET/PUT target", Peek().location);
         }
 
         return stmt;
@@ -2920,8 +2967,6 @@ namespace QBC {
                 sink.Error("CALL with parentheses requires at least one argument; use CALL name for no-argument procedures", Peek().location);
             }
             Expect(TokenKind::RParen, "expected ')' after CALL args");
-        } else if (!Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
-            sink.Error("CALL requires arguments to be enclosed in parentheses", Peek().location);
         }
         return stmt;
     }

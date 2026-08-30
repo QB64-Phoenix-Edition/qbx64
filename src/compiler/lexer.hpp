@@ -633,7 +633,6 @@ namespace QBC {
             }
             return makeToken(TokenKind::Gt, ">");
         default:
-            sink.Error("unexpected character", start);
             return makeToken(TokenKind::Identifier, std::string(1, c));
         }
     }

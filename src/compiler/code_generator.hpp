@@ -174,6 +174,8 @@ namespace QBC {
         void GenCallStmt(const CallStmt &call);
         void GenGetPut(const GetPutStmt &gp);
         void GenData(const DataStmt &data);
+        void GenField(const FieldStmt &stmt);
+        void GenLSet(const LSetStmt &stmt);
         void GenRead(const ReadStmt &read);
         void GenRestore(const RestoreStmt &restore);
         void GenLabel(const LabelStmt &label);
@@ -4562,6 +4564,26 @@ namespace QBC {
         }
     }
 
+    inline void CodeGenerator::GenField(const FieldStmt &stmt) {
+        std::string fileExpr = "static_cast<int64_t>(" + GenExpr(*stmt.fileNum) + ")";
+        std::string fieldsStr = "{";
+        for (std::size_t i = 0; i < stmt.fields.size(); ++i) {
+            if (i > 0)
+                fieldsStr += ", ";
+            fieldsStr += "{static_cast<int64_t>(" + GenExpr(*stmt.fields[i].width) + "), &" + MangleVar(stmt.fields[i].varName, *BuiltinType::String()) + "}";
+        }
+        fieldsStr += "}";
+        EmitLine("QBX::FileIO::Field(" + fileExpr + ", " + fieldsStr + ");");
+    }
+
+    inline void CodeGenerator::GenLSet(const LSetStmt &stmt) {
+        if (stmt.isRset) {
+            EmitLine("QBX::String::RSet(" + MangleVar(stmt.targetName, *BuiltinType::String()) + ", " + GenExpr(*stmt.value) + ");");
+        } else {
+            EmitLine("QBX::String::LSet(" + MangleVar(stmt.targetName, *BuiltinType::String()) + ", " + GenExpr(*stmt.value) + ");");
+        }
+    }
+
     inline void CodeGenerator::GenGetPut(const GetPutStmt &gp) {
         if (gp.isGraphics) {
             std::string ptrExpr;
@@ -4602,11 +4624,22 @@ namespace QBC {
             return;
         }
 
-        if (!gp.fileNum || !gp.variable) {
+        if (!gp.fileNum) {
             return;
         }
 
         std::string fileExpr = "static_cast<int64_t>(" + GenExpr(*gp.fileNum) + ")";
+        std::string recExpr = gp.recNum.has_value() && gp.recNum.value() ? "static_cast<int64_t>(" + GenExpr(*gp.recNum.value()) + ")" : "-1";
+
+        if (!gp.variable) {
+            if (gp.isGet) {
+                EmitLine("QBX::IO::GetField(" + fileExpr + ", " + recExpr + ");");
+            } else {
+                EmitLine("QBX::IO::PutField(" + fileExpr + ", " + recExpr + ");");
+            }
+            return;
+        }
+
         std::string varExpr = GenExpr(*gp.variable);
         bool isString = gp.variable->type && gp.variable->type->IsString();
 

@@ -565,6 +565,31 @@ namespace QBC {
 
     // ── OPEN / CLOSE ─────────────────────────────────────────────────────────────
 
+    struct LSetStmt final : Stmt {
+        std::string targetName;
+        ExprPtr value;
+        bool isRset = false;
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return isRset ? "RSet" : "LSet";
+        }
+    };
+
+    struct FieldStmt final : Stmt {
+        ExprPtr fileNum;
+
+        struct FieldItem {
+            ExprPtr width;
+            std::string varName;
+        };
+
+        std::vector<FieldItem> fields;
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "Field";
+        }
+    };
+
     struct OpenStmt final : Stmt {
         ExprPtr fileName;
         TokenKind mode = TokenKind::KwInput; // INPUT, OUTPUT, APPEND, RANDOM, BINARY

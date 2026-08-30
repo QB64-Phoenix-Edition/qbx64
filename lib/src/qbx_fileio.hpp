@@ -1,3 +1,5 @@
+#include <utility>
+#include <vector>
 #pragma once
 
 #include "qbx_boolean.hpp"
@@ -19,7 +21,7 @@ namespace QBX {
             Random,
         };
 
-        void Open(int64_t fileNum, std::string_view path, Mode mode);
+        void Open(int64_t fileNum, std::string_view path, Mode mode, int64_t recordLen = -1);
         void Close(int64_t fileNum);
         void CloseAll();
         void Print(int64_t fileNum, const DString &text, bool newline);
@@ -33,6 +35,9 @@ namespace QBX {
         void PutString(int64_t fileNum, const DString &text, int64_t record = -1);
         void PutBytes(int64_t fileNum, const void *data, std::size_t size, int64_t record = -1);
 
+        void Field(int64_t fileNum, const std::vector<std::pair<int64_t, DString *>> &fields);
+        void GetField(int64_t fileNum, int64_t record = -1);
+        void PutField(int64_t fileNum, int64_t record = -1);
     } // namespace FileIO
 
 } // namespace QBX
