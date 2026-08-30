@@ -4757,20 +4757,27 @@ namespace QBC {
                 }
             }
 
-            // Other ON ... GOSUB forms are not yet implemented; emit a no-op so
-            // legacy programs still compile.
-            if (ogt.selector) {
-                (void)GenExpr(*ogt.selector);
+            std::string selector = GenExpr(*ogt.selector);
+            const std::string id = std::to_string(currentStmtId);
+            EmitLine("switch (static_cast<int32_t>(std::round(static_cast<double>(" + selector + ")))) {");
+            {
+                IndentGuard guard(*this);
+                for (size_t i = 0; i < ogt.targets.size(); ++i) {
+                    EmitLine("case " + std::to_string(i + 1) + ":");
+                    EmitLine("  __qbc_gosub_stack.push_back(static_cast<void*>(&&__qbc_gosub_ret_" + id + "));");
+                    EmitLine("  goto " + MangleLabel(ogt.targets[i]) + ";");
+                }
+                EmitLine("default: break;");
             }
+            EmitLine("}");
+            EmitLine("__qbc_gosub_ret_" + id + ": ;");
             return;
         }
 
         // ON expression GOTO label1, label2, ...
         // Evaluate the expression and switch based on its value
         std::string selector = GenExpr(*ogt.selector);
-
-        // Generate a switch statement; case values are 1-based
-        EmitLine("switch (static_cast<int32_t>(" + selector + ")) {");
+        EmitLine("switch (static_cast<int32_t>(std::round(static_cast<double>(" + selector + ")))) {");
         {
             IndentGuard guard(*this);
 
