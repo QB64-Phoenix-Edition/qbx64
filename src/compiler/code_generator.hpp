@@ -7516,6 +7516,11 @@ namespace QBC {
             return "QBX::Error::File()";
         }
 
+
+        if (call.builtinId == BuiltinId::Peek) {
+            return "static_cast<int32_t>(0)";
+        }
+
         if (call.builtinId == BuiltinId::Lpos) {
             return "static_cast<int32_t>(1)";
         }
