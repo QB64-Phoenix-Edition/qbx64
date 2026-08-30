@@ -180,6 +180,9 @@ namespace QBC {
         void AnalyzeStmt(Stmt &stmt);
         void AnalyzeBlock(BlockStmt &block);
         void AnalyzeDim(DimStmt &dim);
+
+        void GenerateArrayInitAssignments(ExprPtr expr, const std::string &arrayName, const TypeRef &arrayType, std::vector<int64_t> currentIndices, std::vector<StmtPtr> &assignments, SourceLocation loc);
+    
         void AnalyzeOptionBase(OptionBaseStmt &opt);
         void AnalyzeConst(ConstStmt &cst);
         void AnalyzeDefType(DefTypeStmt &def);
@@ -1333,6 +1336,62 @@ namespace QBC {
         }
     }
 
+
+    inline void SemanticAnalyzer::GenerateArrayInitAssignments(ExprPtr expr, const std::string &arrayName, const TypeRef &arrayType, std::vector<int64_t> currentIndices, std::vector<StmtPtr> &assignments, SourceLocation loc) {
+        std::size_t dimIndex = currentIndices.size();
+        if (dimIndex >= arrayType.dimensions.size()) {
+            auto var = std::make_unique<VariableExpr>();
+            var->name = arrayName;
+            var->location = loc;
+            var->type = std::make_shared<TypeRef>(arrayType);
+            
+            auto idxExpr = std::make_unique<IndexExpr>();
+            idxExpr->location = loc;
+            idxExpr->name = arrayName;
+            idxExpr->object = std::move(var);
+            idxExpr->type = arrayType.elementType;
+            
+            for (int64_t idx : currentIndices) {
+                auto lit = std::make_unique<IntLiteralExpr>();
+                lit->location = loc;
+                lit->value = idx;
+                lit->numericValue = idx;
+                idxExpr->indices.push_back(std::move(lit));
+            }
+            
+            auto assign = std::make_unique<AssignStmt>();
+            assign->location = loc;
+            assign->lvalue = std::move(idxExpr);
+            assign->rvalue = std::move(expr);
+            assignments.push_back(std::move(assign));
+            return;
+        }
+        
+        auto *initList = dynamic_cast<InitializerListExpr *>(expr.get());
+        if (!initList) {
+            sink.Error("Expected initializer list for array dimension", loc);
+            return;
+        }
+        
+        int64_t lower = arrayType.dimensions[dimIndex].lower;
+        int64_t upper = arrayType.dimensions[dimIndex].upper;
+        
+        for (std::size_t i = 0; i < initList->elements.size(); ++i) {
+            int64_t currentIndex = lower + i;
+            if (currentIndex > upper) {
+                sink.Error("Too many elements in initializer list for array", loc);
+                break;
+            }
+            
+            std::vector<int64_t> nextIndices = currentIndices;
+            nextIndices.push_back(currentIndex);
+            
+            if (initList->elements[i]) {
+                GenerateArrayInitAssignments(std::move(initList->elements[i]), arrayName, arrayType, nextIndices, assignments, loc);
+            }
+        }
+    }
+
     inline void SemanticAnalyzer::AnalyzeDim(DimStmt &dim) {
         for (DimDecl &decl : dim.decls) {
             ValidateUserIdentifier(decl.name, dim.location);
@@ -1540,18 +1599,8 @@ namespace QBC {
                     } else {
                         initList->type = type; // The list represents the array or UDT
                         if (type->IsArray()) {
-                            std::shared_ptr<TypeRef> elementType = type->elementType;
-                            for (auto &elem : initList->elements) {
-                                // For now, we only shallow-check 1D elements. Nested lists for multi-dimensional or UDT fields are inherently untyped in this
-                                // pass until C++ codegen, but we check if they have a type.
-                                if (elem && elem->type) {
-                                    if (!types.IsConvertible(*elem->type, *elementType)) {
-                                        sink.Error("Type mismatch in DIM array initializer for '" + decl.name + "': expected " + elementType->TypeName() +
-                                                       ", got " + elem->type->TypeName(),
-                                                   dim.location);
-                                    }
-                                }
-                            }
+                            GenerateArrayInitAssignments(std::move(decl.initializer.value()), decl.name, *type, {}, dim.inlineAssignments, dim.location);
+                            decl.initializer.reset();
                         }
                     }
                 } else {

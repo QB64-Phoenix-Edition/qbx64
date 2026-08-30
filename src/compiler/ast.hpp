@@ -327,6 +327,7 @@ namespace QBC {
         bool isRedim = false;
         bool isPreserve = false;
         bool isRetain = false; // _RETAIN: like _PRESERVE but cannot change dimension count
+        std::vector<StmtPtr> inlineAssignments;
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "Dim";

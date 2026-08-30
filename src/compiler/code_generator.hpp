@@ -2023,6 +2023,10 @@ namespace QBC {
                 }
             }
         }
+
+        for (const auto &stmt : dim.inlineAssignments) {
+            GenStmt(*stmt);
+        }
     }
 
     inline void CodeGenerator::GenConst(const ConstStmt &cst) {
