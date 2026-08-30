@@ -3347,6 +3347,9 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeOpen(OpenStmt &open) {
+        if (open.legacyModeExpr) {
+            AnalyzeExpr(*open.legacyModeExpr);
+        }
         if (open.fileName) {
             AnalyzeExpr(*open.fileName);
         }

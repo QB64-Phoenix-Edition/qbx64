@@ -1967,14 +1967,34 @@ namespace QBC {
             return false;
         };
 
-        auto isAsToken = [this]() { return Check(TokenKind::KwAs); };
-
         if (Check(TokenKind::Newline) || Check(TokenKind::Colon) || Check(TokenKind::Eof)) {
-            sink.Error("expected file name expression in OPEN", Peek().location);
+            sink.Error("expected expression in OPEN", Peek().location);
             return stmt;
         }
 
-        stmt->fileName = ParseExpr();
+        auto firstExpr = ParseExpr();
+
+        if (Match(TokenKind::Comma)) {
+            // Alternate syntax: OPEN modeStringExpr, [#]fileNum, fileNameExpr [, recLenExpr]
+            stmt->legacyModeExpr = std::move(firstExpr);
+            
+            Match(TokenKind::Hash);
+            stmt->fileNum = ParseExpr();
+            
+            if (Match(TokenKind::Comma)) {
+                stmt->fileName = ParseExpr();
+            } else {
+                sink.Error("expected file name after file number in OPEN", Peek().location);
+            }
+
+            if (Match(TokenKind::Comma)) {
+                stmt->recLen = ParseExpr();
+            }
+            return stmt;
+        }
+
+        // Normal syntax: OPEN fileNameExpr [FOR mode] [ACCESS access] [lock] AS [#]fileNum [LEN=recLen]
+        stmt->fileName = std::move(firstExpr);
 
         if (Match(TokenKind::KwFor)) {
             if (Check(TokenKind::KwInput) || Check(TokenKind::KwOutput) || Check(TokenKind::KwAppend) || Check(TokenKind::KwBinary) ||
@@ -1985,6 +2005,7 @@ namespace QBC {
             }
         }
 
+        auto isAsToken = [this]() { return Check(TokenKind::KwAs); };
         while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !isAsToken()) {
             Advance();
         }
@@ -2009,7 +2030,6 @@ namespace QBC {
 
         return stmt;
     }
-
     inline StmtPtr Parser::ParseClose() {
         Token start = Advance();
         auto stmt = std::make_unique<CloseStmt>();

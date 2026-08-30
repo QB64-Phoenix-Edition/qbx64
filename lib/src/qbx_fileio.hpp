@@ -21,7 +21,9 @@ namespace QBX {
             Random,
         };
 
+
         void Open(int64_t fileNum, std::string_view path, Mode mode, int64_t recordLen = -1);
+        void OpenLegacyMode(int64_t fileNum, std::string_view path, const DString& modeStr);
         void Lock(int64_t fileNum, int64_t start, int64_t end);
         void Unlock(int64_t fileNum, int64_t start, int64_t end);
         void Close(int64_t fileNum);

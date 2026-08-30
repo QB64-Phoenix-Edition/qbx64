@@ -3657,6 +3657,11 @@ namespace QBC {
         if (!open.fileName || !open.fileNum) {
             return;
         }
+        
+        if (open.legacyModeExpr) {
+            EmitLine("QBX::FileIO::OpenLegacyMode(static_cast<int64_t>(" + GenExpr(*open.fileNum.value()) + "), " + GenExpr(*open.fileName) + ".Data(), " + GenExpr(*open.legacyModeExpr) + ");");
+            return;
+        }
 
         std::string modeExpr = "QBX::FileIO::Mode::Input";
         switch (open.mode) {

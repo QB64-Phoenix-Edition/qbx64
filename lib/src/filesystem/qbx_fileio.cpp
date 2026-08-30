@@ -1,4 +1,5 @@
 #include "../qbx_fileio.hpp"
+#include "../qbx_error.hpp"
 
 #include <cstdint>
 #include <cstring>
@@ -51,6 +52,21 @@ namespace QBX {
             }
 
         } // namespace
+
+
+        void OpenLegacyMode(int64_t fileNum, std::string_view path, const DString& modeStr) {
+            Mode mode = Mode::Random;
+            if (modeStr.Length() > 0) {
+                char c = modeStr.Data()[0];
+                if (c == 'I' || c == 'i') mode = Mode::Input;
+                else if (c == 'O' || c == 'o') mode = Mode::Output;
+                else if (c == 'A' || c == 'a') mode = Mode::Append;
+                else if (c == 'B' || c == 'b') mode = Mode::Binary;
+                else if (c == 'R' || c == 'r') mode = Mode::Random;
+                else QBX::Error::Raise(QBX::Error::Code::BadFileName);
+            }
+            Open(fileNum, path, mode);
+        }
 
         void Open(int64_t fileNum, std::string_view path, Mode mode, int64_t recordLen) {
             auto state = std::make_unique<FileState>();
