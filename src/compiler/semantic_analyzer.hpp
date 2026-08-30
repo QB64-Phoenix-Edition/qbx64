@@ -191,6 +191,7 @@ namespace QBC {
         void AnalyzeDeclare(DeclareStmt &decl);
         void AnalyzeTypeDef(TypeDefStmt &td);
         void AnalyzePrint(PrintStmt &print);
+        void AnalyzeDraw(DrawStmt &draw);
         void AnalyzeInput(InputStmt &input);
         void AnalyzeErase(EraseStmt &eraseStmt);
         void AnalyzeLabel(LabelStmt &label);
@@ -787,6 +788,8 @@ namespace QBC {
             AnalyzeDefine(*define);
         } else if (dynamic_cast<DefSegStmt *>(&stmt)) {
             // DEF SEG is a no-op in flat-memory environments.
+        } else if (auto *draw = dynamic_cast<DrawStmt *>(&stmt)) {
+            AnalyzeDraw(*draw);
         } else if (auto *print = dynamic_cast<PrintStmt *>(&stmt)) {
             AnalyzePrint(*print);
         } else if (auto *echo = dynamic_cast<EchoStmt *>(&stmt)) {
@@ -1636,6 +1639,15 @@ namespace QBC {
         std::shared_ptr<TypeRef> type = types.Intern(def.type);
         for (auto [first, last] : def.ranges) {
             defaults.SetRange(first, last, type);
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeDraw(DrawStmt &draw) {
+        if (draw.command) {
+            AnalyzeExpr(*draw.command);
+            if (!draw.command->type || !draw.command->type->IsString()) {
+                sink.Error("DRAW requires a string expression", draw.command->location);
+            }
         }
     }
 

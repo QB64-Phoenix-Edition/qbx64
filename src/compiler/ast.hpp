@@ -521,6 +521,14 @@ namespace QBC {
         Separator sep = Separator::None;
     };
 
+    struct DrawStmt final : Stmt {
+        ExprPtr command;
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "Draw";
+        }
+    };
+
     struct PrintStmt final : Stmt {
         std::optional<ExprPtr> fileNum; // PRINT #n, ...
         bool isUsing = false;

@@ -37,6 +37,7 @@ namespace QBX {
         static int64_t InitializeConsoleImage();
 
         // Drawing
+        static void Draw(const DString &command);
         static void Cls(uint32_t color = 0, int32_t method = 0);
         static uint32_t BackgroundColor(int64_t handle = -1);
         static uint32_t ForegroundColor(int64_t handle = -1);

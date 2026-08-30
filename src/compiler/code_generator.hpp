@@ -167,6 +167,7 @@ namespace QBC {
         void GenFunctionDef(const FunctionDefStmt &fn);
         void GenDeclare(const DeclareStmt &decl);
         void GenPrint(const PrintStmt &print);
+        void GenDraw(const DrawStmt &draw);
         void GenInput(const InputStmt &input);
         void GenOpen(const OpenStmt &open);
         void GenClose(const CloseStmt &close);
@@ -1646,6 +1647,8 @@ namespace QBC {
                 // DEF SEG is a no-op in flat-memory environments.
             } else if (auto *cst = dynamic_cast<const ConstStmt *>(&stmt)) {
                 GenConst(*cst);
+            } else if (auto *draw = dynamic_cast<const DrawStmt *>(&stmt)) {
+                GenDraw(*draw);
             } else if (auto *print = dynamic_cast<const PrintStmt *>(&stmt)) {
                 GenPrint(*print);
             } else if (auto *open = dynamic_cast<const OpenStmt *>(&stmt)) {
@@ -3328,6 +3331,12 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenDeclare(const DeclareStmt &) {}
+
+    inline void CodeGenerator::GenDraw(const DrawStmt &draw) {
+        if (draw.command) {
+            EmitLine("QBX::Graphics::Draw(" + GenExpr(*draw.command) + ");");
+        }
+    }
 
     inline void CodeGenerator::GenPrint(const PrintStmt &print) {
         if (print.isWrite) {

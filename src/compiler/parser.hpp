@@ -110,6 +110,7 @@ namespace QBC {
         StmtPtr ParseDeclare();
         StmtPtr ParseTypeDef();
         StmtPtr ParsePrint();
+        StmtPtr ParseDraw();
         StmtPtr ParseWrite();
         StmtPtr ParseSeek();
         StmtPtr ParseEcho();
@@ -489,7 +490,7 @@ namespace QBC {
         case TokenKind::KwPreset:
             return ParsePset(true);
         case TokenKind::KwDraw:
-            return ParseOpaqueStmt(KeywordName(TokenKind::KwDraw));
+            return ParseDraw();
         case TokenKind::KwView:
             return ParseView();
         case TokenKind::KwWindow:
@@ -1736,6 +1737,19 @@ namespace QBC {
             return stmt;
         }
         Expect(TokenKind::KwType, "expected TYPE after END");
+        return stmt;
+    }
+
+    inline StmtPtr Parser::ParseDraw() {
+        Token start = Advance();
+        auto stmt = std::make_unique<DrawStmt>();
+        stmt->location = start.location;
+
+        stmt->command = ParseExpr();
+        if (!stmt->command) {
+            sink.Error("expected string expression after DRAW", Peek().location);
+        }
+
         return stmt;
     }
 
