@@ -1532,7 +1532,8 @@ namespace QBC {
         const bool isCompileTimeOnly = dynamic_cast<const ConstStmt *>(&stmt) || dynamic_cast<const MetaStmt *>(&stmt) ||
                                        dynamic_cast<const OptionBaseStmt *>(&stmt) || dynamic_cast<const TypeDefStmt *>(&stmt) ||
                                        dynamic_cast<const DataStmt *>(&stmt) || dynamic_cast<const DefTypeStmt *>(&stmt) ||
-                                       dynamic_cast<const DefSegStmt *>(&stmt) || dynamic_cast<const SharedStmt *>(&stmt);
+                                       dynamic_cast<const DefSegStmt *>(&stmt) || dynamic_cast<const SharedStmt *>(&stmt) ||
+                                       dynamic_cast<const CommonStmt *>(&stmt);
         const bool isAssertNoop = dynamic_cast<const AssertStmt *>(&stmt) != nullptr && (!opts.metadata || !opts.metadata->assertsEnabled);
         const bool checkingEnabled = opts.metadata ? opts.metadata->CheckingAt(EffectiveLocation(stmt.location)) : true;
         const bool suppressLineDirective = isCompileTimeOnly || isAssertNoop || dynamic_cast<const BlockStmt *>(&stmt) != nullptr;
@@ -1734,6 +1735,8 @@ namespace QBC {
                 GenRestore(*restore);
             } else if (auto *sharedStmt = dynamic_cast<const SharedStmt *>(&stmt)) {
                 (void)sharedStmt; // compile-time declaration only
+            } else if (auto *commonStmt = dynamic_cast<const CommonStmt *>(&stmt)) {
+                (void)commonStmt; // compile-time declaration only
             } else if (auto *swapStmt = dynamic_cast<const SwapStmt *>(&stmt)) {
                 GenSwap(*swapStmt);
             }
@@ -3644,6 +3647,29 @@ namespace QBC {
 
     inline void CodeGenerator::GenCallStmt(const CallStmt &call) {
         switch (call.builtinId) {
+        case BuiltinId::Chain: {
+            EmitLine("QBX::System::Chain(" + (call.args.size() > 0 && call.args[0] ? GenExpr(*call.args[0]) : "QBX::DString(\"\")") + ");");
+            break;
+        }
+        case BuiltinId::Clear: {
+            EmitLine("QBX::IO::CloseAll();");
+            for (const auto &info : functionLocalVariables) {
+                if (info.isParam || info.isStatic) {
+                    continue;
+                }
+                EmitLine(info.name + " = {};");
+            }
+            if (symbols.RootScope()) {
+                for (const Symbol *sym : symbols.RootScope()->AllSymbols()) {
+                    if (sym->kind == SymbolKind::Variable || sym->kind == SymbolKind::Array) {
+                        if (sym->type) {
+                            EmitLine(MangleVar(sym->name, *sym->type) + " = {};");
+                        }
+                    }
+                }
+            }
+            break;
+        }
         case BuiltinId::SetAlpha: {
             std::string alpha = GenExpr(*call.args[0]);
             std::string color1 = "std::nullopt";

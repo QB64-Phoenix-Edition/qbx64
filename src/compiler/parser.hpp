@@ -2571,20 +2571,18 @@ namespace QBC {
         // We consume the optional SHARED keyword and then parse comma-separated variables.
         (void)Match(TokenKind::KwShared);
 
-        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
-            DimDecl decl;
-            Token nameTok = Peek();
-            if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent) {
-                decl.name = Advance().text;
-            } else {
-                sink.Error("expected variable name in COMMON", nameTok.location);
+        do {
+            if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) break;
+            DimDecl decl = ParseOneDimDecl(false);
+            if (decl.name.empty()) {
                 break;
             }
+            if (decl.initializer.has_value()) {
+                decl.initializer.reset();
+            }
+            decl.isShared = true;
             stmt->vars.push_back(std::move(decl));
-            if (!Match(TokenKind::Comma)) {
-                break;
-            }
-        }
+        } while (Match(TokenKind::Comma));
         return stmt;
     }
 

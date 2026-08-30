@@ -1,0 +1,10 @@
+$CONSOLE:ONLY
+DIM SHARED x AS INTEGER, s AS STRING
+x = 42
+s = "Hello"
+CLEAR
+IF x = 0 AND s = "" THEN
+    PRINT "PASS"
+ELSE
+    PRINT "FAIL"
+END IF

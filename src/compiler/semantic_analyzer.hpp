@@ -2433,6 +2433,12 @@ namespace QBC {
             }
         }
 
+        if (call.builtinId == BuiltinId::Clear) {
+            if (inSub || inFunction) {
+                sink.Error("CLEAR cannot be used inside a SUB/FUNCTION", call.location);
+            }
+        }
+
         for (size_t i = 0; i < call.args.size(); ++i) {
             ExprPtr &arg = call.args[i];
             if (arg) {
@@ -3616,11 +3622,82 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeCommon(CommonStmt &common) {
-        if (!common.blockName.empty()) {
-            ValidateUserIdentifier(common.blockName, common.location, false);
-        }
         for (DimDecl &decl : common.vars) {
             ValidateUserIdentifier(decl.name, common.location, false);
+            if (decl.memberObject) {
+                // Member-array syntax is not meaningful in SHARED.
+                AnalyzeExpr(*decl.memberObject);
+                continue;
+            }
+
+            // Resolve the SHARED variable's type from suffix, AS, or DEF* table.
+            std::shared_ptr<TypeRef> type;
+            if (decl.type.kind != TypeRef::Kind::Unknown) {
+                type = types.Intern(decl.type);
+            } else if (std::shared_ptr<TypeRef> suffixType = TypeRefFromSuffix(decl.name)) {
+                type = suffixType;
+            } else {
+                type = ResolveDefaultType(decl.name);
+            }
+
+            if (!decl.dimensions.empty()) {
+                std::vector<TypeRef::Dimension> dims;
+                dims.reserve(decl.dimensions.size());
+                bool hasUnspecified = false;
+                for (DimDecl::DimSpec &spec : decl.dimensions) {
+                    if (spec.unspecified) {
+                        hasUnspecified = true;
+                        dims.push_back(TypeRef::Dimension{optionBase, static_cast<int64_t>(optionBase) - 1LL});
+                        continue;
+                    }
+                    int64_t lower = optionBase;
+                    int64_t upper = static_cast<int64_t>(optionBase) - 1LL;
+                    bool lowerKnown = false;
+                    bool upperKnown = false;
+                    if (spec.lower.has_value() && spec.lower.value()) {
+                        AnalyzeExpr(*spec.lower.value());
+                        ConstValue lowerValue;
+                        if (EvalConstExpr(*spec.lower.value(), lowerValue) && !lowerValue.isString && !lowerValue.isFloat) {
+                            lower = lowerValue.isUnsigned ? static_cast<int64_t>(lowerValue.uintValue) : lowerValue.intValue;
+                            lowerKnown = true;
+                        }
+                    } else {
+                        lowerKnown = true; // optionBase
+                    }
+                    if (spec.upper) {
+                        AnalyzeExpr(*spec.upper);
+                        ConstValue upperValue;
+                        if (EvalConstExpr(*spec.upper, upperValue) && !upperValue.isString && !upperValue.isFloat) {
+                            upper = upperValue.isUnsigned ? static_cast<int64_t>(upperValue.uintValue) : upperValue.intValue;
+                            upperKnown = true;
+                        }
+                    }
+                    if (lowerKnown && upperKnown && upper < lower) {
+                        sink.Error("Invalid array bounds in SHARED", decl.name.empty() ? common.location : spec.upper->location);
+                    }
+                    dims.push_back(TypeRef::Dimension{lower, upper});
+                }
+                if (decl.forceFixedArray && decl.forceDynamicArray) {
+                    sink.Error("Array cannot be both _STATIC and _DYNAMIC", common.location);
+                }
+                if (decl.forceFixedArray && hasUnspecified) {
+                    sink.Error("_STATIC arrays must specify explicit bounds", common.location);
+                }
+                const bool defaultDynamic = ArraysDynamicAt(common.location);
+                const bool wantsStatic = decl.forceFixedArray || (!decl.forceDynamicArray && !hasUnspecified && !defaultDynamic);
+                const bool arrayDynamic = decl.forceDynamicArray || hasUnspecified || (!wantsStatic && defaultDynamic);
+                type = types.MakeArray(type, std::move(dims), arrayDynamic);
+            }
+
+            // SHARED references a module-level variable. If it is already declared
+            // at the root scope, the current scope will find it through normal lookup.
+            // Otherwise, declare it at root so later references resolve consistently.
+            Symbol *existing = symbols.RootScope() ? symbols.RootScope()->LookupLocal(decl.name) : nullptr;
+            if (!existing) {
+                Symbol symbol(decl.dimensions.empty() ? SymbolKind::Variable : SymbolKind::Array, decl.name, type, common.location);
+                symbol.isShared = true;
+                symbols.RootScope()->Declare(std::move(symbol));
+            }
         }
     }
 

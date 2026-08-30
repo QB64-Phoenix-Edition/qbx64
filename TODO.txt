@@ -5,19 +5,11 @@ ALWAYS CHECK THE QB64PE DOCUMENTATION IN og/qb64pe/internal/help AND THE SOURCE 
 A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
-* [[CALL ABSOLUTE]] (statement) {{Text|is used to access computer interrupt registers.}}
-* [[CALL ABSOLUTE|ABSOLUTE]] (statement) {{Text|is used to access computer interrupt registers.}}
-* [[CHAIN]] (statement) {{Text|sends a program to another specified program module or compiled program.}}
-* [[CLEAR]] (statement) {{Text|sets all variable and array values to zero number values or empty [[STRING]]s.}}
-* [[COMMON]] (statement) {{Text|sets a variable name as shared by [[CHAIN]]ed program modules.}}
-* [[DEF SEG]] (statement) {{Text|defines a segment in memory to be accessed by a memory procedure.}}
 * [[DRAW]] (statement) {{Text|uses a special [[STRING|string]] format that draws graphical lines in specific directions.}}
 * [[FIELD]] (statement) {{Text|defines the variable sizes to be written or read from a file.}}
 * [[GET (HTTP statement)]] {{Text|reads the response of an HTTP request that was opened using [[_OPENCLIENT]].}}
 * [[GET (TCP/IP statement)]] {{Text|reads a TCP/IP connection port to return a value.}}
 * [[INP]] (function) {{Text|returns a numerical value from a specified port register address. See [[Keyboard scancodes]]}}
-* [[INTERRUPT]] (statement) {{Text|is used to access computer interrupt registers.}}
-* [[INTERRUPTX]] (statement) {{Text|is used to access computer interrupt registers.}}
 * [[KEY LIST]] (statement) {{Text|lists the 12 Function key soft key string assignments going down left side of screen.}}
 * [[KEY LIST|LIST]] {{Text|displays the current [[ON KEY(n)]] function key (F1 to F10) "soft key" settings.}}
 * [[KEY n]] (statement) {{Text|used with [[ON KEY(n)]] events to assign a "softkey" string to a key or create a  user defined key.}}

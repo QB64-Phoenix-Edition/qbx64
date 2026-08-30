@@ -27,6 +27,7 @@ namespace QBX {
         std::string GetEnv(const std::string &name);
         void SetEnv(const std::string &expr);
         int64_t EnvironmentCount();
+        void Chain(const DString &program);
         int64_t Exit();
         bool CheckExit();
 

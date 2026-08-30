@@ -950,7 +950,6 @@ namespace QBC {
         Bsave,
         Chain,
         Clear,
-        DefSeg,
         MessageBox,
         Max,
         Mid,
