@@ -38,41 +38,41 @@ namespace QBX {
             constexpr DWORD kExStyle = WS_EX_APPWINDOW;
 
             // WGL constants and function pointer types for modern OpenGL context creation.
-            constexpr int WGL_CONTEXT_MAJOR_VERSION_ARB = 0x2091;
-            constexpr int WGL_CONTEXT_MINOR_VERSION_ARB = 0x2092;
-            constexpr int WGL_CONTEXT_LAYER_PLANE_ARB = 0x2093;
-            constexpr int WGL_CONTEXT_FLAGS_ARB = 0x2094;
-            constexpr int WGL_CONTEXT_PROFILE_MASK_ARB = 0x9126;
-            constexpr int WGL_CONTEXT_CORE_PROFILE_BIT_ARB = 0x00000001;
-            constexpr int WGL_CONTEXT_COMPATIBILITY_PROFILE_BIT_ARB = 0x00000002;
+            [[maybe_unused]] constexpr int WGL_CONTEXT_MAJOR_VERSION_ARB = 0x2091;
+            [[maybe_unused]] constexpr int WGL_CONTEXT_MINOR_VERSION_ARB = 0x2092;
+            [[maybe_unused]] constexpr int WGL_CONTEXT_LAYER_PLANE_ARB = 0x2093;
+            [[maybe_unused]] constexpr int WGL_CONTEXT_FLAGS_ARB = 0x2094;
+            [[maybe_unused]] constexpr int WGL_CONTEXT_PROFILE_MASK_ARB = 0x9126;
+            [[maybe_unused]] constexpr int WGL_CONTEXT_CORE_PROFILE_BIT_ARB = 0x00000001;
+            [[maybe_unused]] constexpr int WGL_CONTEXT_COMPATIBILITY_PROFILE_BIT_ARB = 0x00000002;
 
-            constexpr int WGL_DRAW_TO_WINDOW_ARB = 0x2001;
-            constexpr int WGL_DRAW_TO_BITMAP_ARB = 0x2002;
-            constexpr int WGL_ACCELERATION_ARB = 0x2003;
-            constexpr int WGL_NEED_PALETTE_ARB = 0x2004;
-            constexpr int WGL_NEED_SYSTEM_PALETTE_ARB = 0x2005;
-            constexpr int WGL_SWAP_LAYER_BUFFERS_ARB = 0x2006;
-            constexpr int WGL_SWAP_METHOD_ARB = 0x2007;
-            constexpr int WGL_NUMBER_OVERLAYS_ARB = 0x2008;
-            constexpr int WGL_NUMBER_UNDERLAYS_ARB = 0x2009;
-            constexpr int WGL_TRANSPARENT_ARB = 0x200A;
-            constexpr int WGL_SHARE_DEPTH_ARB = 0x200C;
-            constexpr int WGL_SHARE_STENCIL_ARB = 0x200D;
-            constexpr int WGL_SHARE_ACCUM_ARB = 0x200E;
-            constexpr int WGL_SUPPORT_GDI_ARB = 0x200F;
-            constexpr int WGL_SUPPORT_OPENGL_ARB = 0x2010;
-            constexpr int WGL_DOUBLE_BUFFER_ARB = 0x2011;
-            constexpr int WGL_STEREO_ARB = 0x2012;
-            constexpr int WGL_PIXEL_TYPE_ARB = 0x2013;
-            constexpr int WGL_COLOR_BITS_ARB = 0x2014;
-            constexpr int WGL_RED_BITS_ARB = 0x2015;
-            constexpr int WGL_GREEN_BITS_ARB = 0x2016;
-            constexpr int WGL_BLUE_BITS_ARB = 0x2017;
-            constexpr int WGL_ALPHA_BITS_ARB = 0x201B;
-            constexpr int WGL_DEPTH_BITS_ARB = 0x2022;
-            constexpr int WGL_STENCIL_BITS_ARB = 0x2021;
-            constexpr int WGL_TYPE_RGBA_ARB = 0x202B;
-            constexpr int WGL_TYPE_COLORINDEX_ARB = 0x202C;
+            [[maybe_unused]] constexpr int WGL_DRAW_TO_WINDOW_ARB = 0x2001;
+            [[maybe_unused]] constexpr int WGL_DRAW_TO_BITMAP_ARB = 0x2002;
+            [[maybe_unused]] constexpr int WGL_ACCELERATION_ARB = 0x2003;
+            [[maybe_unused]] constexpr int WGL_NEED_PALETTE_ARB = 0x2004;
+            [[maybe_unused]] constexpr int WGL_NEED_SYSTEM_PALETTE_ARB = 0x2005;
+            [[maybe_unused]] constexpr int WGL_SWAP_LAYER_BUFFERS_ARB = 0x2006;
+            [[maybe_unused]] constexpr int WGL_SWAP_METHOD_ARB = 0x2007;
+            [[maybe_unused]] constexpr int WGL_NUMBER_OVERLAYS_ARB = 0x2008;
+            [[maybe_unused]] constexpr int WGL_NUMBER_UNDERLAYS_ARB = 0x2009;
+            [[maybe_unused]] constexpr int WGL_TRANSPARENT_ARB = 0x200A;
+            [[maybe_unused]] constexpr int WGL_SHARE_DEPTH_ARB = 0x200C;
+            [[maybe_unused]] constexpr int WGL_SHARE_STENCIL_ARB = 0x200D;
+            [[maybe_unused]] constexpr int WGL_SHARE_ACCUM_ARB = 0x200E;
+            [[maybe_unused]] constexpr int WGL_SUPPORT_GDI_ARB = 0x200F;
+            [[maybe_unused]] constexpr int WGL_SUPPORT_OPENGL_ARB = 0x2010;
+            [[maybe_unused]] constexpr int WGL_DOUBLE_BUFFER_ARB = 0x2011;
+            [[maybe_unused]] constexpr int WGL_STEREO_ARB = 0x2012;
+            [[maybe_unused]] constexpr int WGL_PIXEL_TYPE_ARB = 0x2013;
+            [[maybe_unused]] constexpr int WGL_COLOR_BITS_ARB = 0x2014;
+            [[maybe_unused]] constexpr int WGL_RED_BITS_ARB = 0x2015;
+            [[maybe_unused]] constexpr int WGL_GREEN_BITS_ARB = 0x2016;
+            [[maybe_unused]] constexpr int WGL_BLUE_BITS_ARB = 0x2017;
+            [[maybe_unused]] constexpr int WGL_ALPHA_BITS_ARB = 0x201B;
+            [[maybe_unused]] constexpr int WGL_DEPTH_BITS_ARB = 0x2022;
+            [[maybe_unused]] constexpr int WGL_STENCIL_BITS_ARB = 0x2021;
+            [[maybe_unused]] constexpr int WGL_TYPE_RGBA_ARB = 0x202B;
+            [[maybe_unused]] constexpr int WGL_TYPE_COLORINDEX_ARB = 0x202C;
 
             using PFNWGLCHOOSEPIXELFORMATARBPROC = BOOL(WINAPI *)(HDC hdc, const int *piAttribIList, const FLOAT *pfAttribFList, UINT nMaxFormats,
                                                                   int *piFormats, UINT *nNumFormats);
@@ -884,7 +884,7 @@ namespace QBX {
 
         void ScreenPrint(const QBX::DString &text) {
             INPUT input;
-            size_t i = 0;
+            int64_t i = 0;
             while (i < text.Length()) {
                 uint8_t c = text.Data()[i];
                 if (c == 9) {

@@ -13,10 +13,10 @@
 #if defined(QBX_GUI_GTK3)
 #    include <gtk/gtk.h>
 #elif defined(_WIN32)
+#    include <windows.h>
 #    include <commdlg.h>
 #    include <mmsystem.h>
 #    include <shlobj.h>
-#    include <windows.h>
 #    undef MessageBox
 #endif
 
