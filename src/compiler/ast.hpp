@@ -563,6 +563,7 @@ namespace QBC {
     };
 
     struct PrintStmt final : Stmt {
+        bool isLprint = false;
         std::optional<ExprPtr> fileNum; // PRINT #n, ...
         bool isUsing = false;
         bool isWrite = false;            // true for WRITE #n, ... / WRITE expr, ...

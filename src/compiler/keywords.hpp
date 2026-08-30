@@ -240,7 +240,7 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K_LOF, "LOF")                                                                                                                   \
     X(TokenKind::KwExtBuiltin, K_LOG, "LOG")                                                                                                                   \
     X(TokenKind::KwExtBuiltin, K_LPOS, "LPOS")                                                                                                                 \
-    X(TokenKind::KwExtBuiltin, K_LPRINT, "LPRINT")                                                                                                             \
+    X(TokenKind::KwLprint, K_LPRINT, "LPRINT")                                                                                                             \
     X(TokenKind::KwLset, K_LSET, "LSET")                                                                                                                       \
     X(TokenKind::KwExtBuiltin, K_LTRIM_DOLLAR, "LTRIM$")                                                                                                       \
     X(TokenKind::KwExtBuiltin, K_MID_DOLLAR, "MID$")                                                                                                           \

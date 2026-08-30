@@ -114,6 +114,7 @@ namespace QBC {
         KwIs,
         KwKill,
         KwLet,
+        KwLprint,
         KwLine,
         KwLocate,
         KwLock,
@@ -459,6 +460,8 @@ namespace QBC {
             return "KwKill";
         case TokenKind::KwLet:
             return "KwLet";
+        case TokenKind::KwLprint:
+            return "KwLprint";
         case TokenKind::KwLine:
             return "KwLine";
         case TokenKind::KwLocate:
@@ -931,6 +934,7 @@ namespace QBC {
         LoadFont,
         Loc,
         Lof,
+        Lpos,
         Log,
         LogError,
         LogInfo,

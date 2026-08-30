@@ -22,6 +22,7 @@ namespace QBX {
     std::deque<int32_t> Console::s_consoleKeyQueue;
 
     void Console::PrintSpc(int64_t count) {
+        if (IsLprintMode()) return;
         if (Error::IsPending()) {
             return;
         }
@@ -36,6 +37,17 @@ namespace QBX {
             std::string pad(static_cast<std::size_t>(count), ' ');
             Print(DString(pad), false);
         }
+    }
+
+
+    static bool g_lprintMode = false;
+
+    void Console::SetLprintMode(bool enabled) {
+        g_lprintMode = enabled;
+    }
+
+    bool Console::IsLprintMode() {
+        return g_lprintMode;
     }
 
     bool Console::ShouldUseTerminal() {

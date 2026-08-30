@@ -3374,6 +3374,7 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenPrint(const PrintStmt &print) {
+        if (print.isLprint) EmitLine("QBX::Console::SetLprintMode(true);");
         if (print.isWrite) {
             EmitLine("{");
             {
@@ -3406,6 +3407,7 @@ namespace QBC {
                 }
             }
             EmitLine("}");
+            if (print.isLprint) EmitLine("QBX::Console::SetLprintMode(false);");
             return;
         }
 
@@ -3434,6 +3436,7 @@ namespace QBC {
                 EmitLine("QBX::FileIO::Print(" + fileExpr + ", __qbc_file_print_text, " + (suppressNewline ? "false" : "true") + ");");
             }
             EmitLine("}");
+            if (print.isLprint) EmitLine("QBX::Console::SetLprintMode(false);");
             return;
         }
 
@@ -3529,11 +3532,13 @@ namespace QBC {
                          std::string(newline ? "true" : "false") + ");");
             }
             EmitLine("}");
+            if (print.isLprint) EmitLine("QBX::Console::SetLprintMode(false);");
             return;
         }
 
         if (print.items.empty()) {
             EmitLine("QBX::Console::PrintNewline();");
+            if (print.isLprint) EmitLine("QBX::Console::SetLprintMode(false);");
             return;
         }
         for (size_t i = 0; i < print.items.size(); ++i) {
@@ -3552,6 +3557,7 @@ namespace QBC {
                 EmitLine("QBX::Console::PrintTab();");
             }
         }
+        if (print.isLprint) EmitLine("QBX::Console::SetLprintMode(false);");
     }
 
     inline void CodeGenerator::GenInput(const InputStmt &input) {
@@ -7493,6 +7499,10 @@ namespace QBC {
         }
         if (call.builtinId == BuiltinId::ErrorFile) {
             return "QBX::Error::File()";
+        }
+
+        if (call.builtinId == BuiltinId::Lpos) {
+            return "static_cast<int32_t>(1)";
         }
 
         if (call.builtinId == BuiltinId::Inp) {

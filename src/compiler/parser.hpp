@@ -351,6 +351,7 @@ namespace QBC {
         case TokenKind::KwOption:
             return ParseOption();
         case TokenKind::KwPrint:
+        case TokenKind::KwLprint:
             return ParsePrint();
         case TokenKind::KwBeep:
             return ParseKeywordCallStmt(KeywordName(TokenKind::KwBeep));
@@ -1764,6 +1765,9 @@ namespace QBC {
         Token start = Advance();
         auto stmt = std::make_unique<PrintStmt>();
         stmt->location = start.location;
+        if (start.kind == TokenKind::KwLprint) {
+            stmt->isLprint = true;
+        }
 
         auto isPrintExprStart = [&](TokenKind kind) {
             if (kind == TokenKind::IntegerLiteral || kind == TokenKind::FloatLiteral || kind == TokenKind::StringLiteral || kind == TokenKind::Identifier ||

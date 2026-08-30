@@ -657,6 +657,7 @@ namespace QBC {
             // File/IO functions
             SetArgRange(BuiltinId::Eof, 1, 1);
             SetArgRange(BuiltinId::Lof, 1, 1);
+            SetArgRange(BuiltinId::Lpos, 1, 1);
             SetArgRange(BuiltinId::Loc, 1, 1);
             SetArgRange(BuiltinId::FileExists, 1, 1);
             SetArgRange(BuiltinId::Dir, 1, 1);
