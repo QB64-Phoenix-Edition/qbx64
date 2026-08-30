@@ -35,6 +35,19 @@ namespace QBX {
             return FileIO::Loc(handle);
         }
 
+
+        inline void Lock(int64_t handle, int64_t start, int64_t end) {
+            if (handle >= 0) {
+                FileIO::Lock(handle, start, end);
+            }
+        }
+
+        inline void Unlock(int64_t handle, int64_t start, int64_t end) {
+            if (handle >= 0) {
+                FileIO::Unlock(handle, start, end);
+            }
+        }
+
         inline void Close(int64_t handle) {
             if (handle < 0) {
                 Network::Close(handle);

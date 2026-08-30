@@ -63,6 +63,19 @@ namespace QBX {
             openFiles[fileNum] = std::move(state);
         }
 
+
+        void Lock(int64_t fileNum, int64_t start, int64_t end) {
+            (void)fileNum;
+            (void)start;
+            (void)end;
+        }
+
+        void Unlock(int64_t fileNum, int64_t start, int64_t end) {
+            (void)fileNum;
+            (void)start;
+            (void)end;
+        }
+
         void Close(int64_t fileNum) {
             auto it = openFiles.find(fileNum);
             if (it != openFiles.end()) {

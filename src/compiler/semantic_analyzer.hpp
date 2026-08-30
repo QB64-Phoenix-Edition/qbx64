@@ -174,6 +174,7 @@ namespace QBC {
         bool AlignAt(const SourceLocation &loc) const;
 
         // ── Statement visitors ────────────────────────────────────────────────────
+        void AnalyzeLock(LockStmt &stmt);
         void AnalyzeKey(KeyStmt &stmt);
         void AnalyzeOnEvent(OnEventStmt &stmt);
         void AnalyzeStmt(Stmt &stmt);
@@ -776,6 +777,13 @@ namespace QBC {
     }
 
 
+
+    inline void SemanticAnalyzer::AnalyzeLock(LockStmt &stmt) {
+        AnalyzeExpr(*stmt.fileNumber);
+        if (stmt.startRecord) AnalyzeExpr(*stmt.startRecord);
+        if (stmt.endRecord) AnalyzeExpr(*stmt.endRecord);
+    }
+
     inline void SemanticAnalyzer::AnalyzeKey(KeyStmt &stmt) {
         if (stmt.n) AnalyzeExpr(*stmt.n);
         if (stmt.stringExpr) AnalyzeExpr(*stmt.stringExpr);
@@ -804,6 +812,9 @@ namespace QBC {
             // DEF SEG is a no-op in flat-memory environments.
         } else if (auto *draw = dynamic_cast<DrawStmt *>(&stmt)) {
             AnalyzeDraw(*draw);
+
+        } else if (auto *lock = dynamic_cast<LockStmt *>(&stmt)) {
+            AnalyzeLock(*lock);
         } else if (auto *key = dynamic_cast<KeyStmt *>(&stmt)) {
             AnalyzeKey(*key);
         } else if (auto *onEvent = dynamic_cast<OnEventStmt *>(&stmt)) {

@@ -128,6 +128,7 @@ namespace QBC {
         StmtPtr ParseViewPrint();
         Coordinate ParseCoordinate(const char *what);
         StmtPtr ParseOn(); // ON ERROR / ON event GOSUB
+        StmtPtr ParseLock(bool isUnlock);
         StmtPtr ParseKey();
     StmtPtr ParseResume();
         StmtPtr ParseError();
@@ -431,6 +432,11 @@ namespace QBC {
             return ParseKeywordCallStmt(KeywordName(TokenKind::KwExtFreeImage));
         case TokenKind::KwExtDefine:
             return ParseMetaDefine();
+
+        case TokenKind::KwLock:
+            return ParseLock(false);
+        case TokenKind::KwUnlock:
+            return ParseLock(true);
         case TokenKind::KwKey:
             return ParseKey();
         case TokenKind::KwSystem:
@@ -469,10 +475,6 @@ namespace QBC {
             return ParseKeywordCallStmt(KeywordName(TokenKind::KwStop));
         case TokenKind::KwSeek:
             return ParseSeek();
-        case TokenKind::KwLock:
-            return ParseKeywordCallStmt(KeywordName(TokenKind::KwLock));
-        case TokenKind::KwUnlock:
-            return ParseKeywordCallStmt(KeywordName(TokenKind::KwUnlock));
         case TokenKind::KwEnviron:
             return ParseKeywordCallStmt(KeywordName(TokenKind::KwEnviron));
         case TokenKind::KwField:
@@ -2551,6 +2553,29 @@ namespace QBC {
         return block;
     }
 
+
+
+    inline StmtPtr Parser::ParseLock(bool isUnlock) {
+        Token start = Advance(); // consume LOCK or UNLOCK
+        auto stmt = std::make_unique<LockStmt>();
+        stmt->location = start.location;
+        stmt->isUnlock = isUnlock;
+        
+        Match(TokenKind::Hash); // optional #
+        stmt->fileNumber = ParseExpr();
+        
+        if (Match(TokenKind::Comma)) {
+            if (Match(TokenKind::KwTo)) {
+                stmt->endRecord = ParseExpr();
+            } else {
+                stmt->startRecord = ParseExpr();
+                if (Match(TokenKind::KwTo)) {
+                    stmt->endRecord = ParseExpr();
+                }
+            }
+        }
+        return stmt;
+    }
 
     inline StmtPtr Parser::ParseKey() {
         Token start = Advance(); // consume KEY

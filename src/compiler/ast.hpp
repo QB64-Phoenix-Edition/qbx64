@@ -530,6 +530,16 @@ namespace QBC {
     };
 
 
+
+    struct LockStmt final : Stmt {
+        bool isUnlock;
+        ExprPtr fileNumber;
+        ExprPtr startRecord;
+        ExprPtr endRecord;
+
+        [[nodiscard]] std::string_view NodeKind() const override { return "Lock"; }
+    };
+
     struct KeyStmt final : Stmt {
         enum class Action { Set, List, EventState };
         Action action;

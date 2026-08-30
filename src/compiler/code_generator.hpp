@@ -154,6 +154,7 @@ namespace QBC {
         [[nodiscard]] SourceLocation EffectiveLocation(const SourceLocation &loc) const;
 
         // ── Statement code gen ────────────────────────────────────────────────────
+        void GenLock(const LockStmt &stmt);
         void GenKey(const KeyStmt &stmt);
         void GenOnEvent(const OnEventStmt &stmt);
         void GenStmt(const Stmt &stmt);
@@ -1528,6 +1529,18 @@ namespace QBC {
     }
 
 
+
+    inline void CodeGenerator::GenLock(const LockStmt &stmt) {
+        std::string handle = GenExpr(*stmt.fileNumber);
+        std::string start = stmt.startRecord ? GenExpr(*stmt.startRecord) : "0";
+        std::string end = stmt.endRecord ? GenExpr(*stmt.endRecord) : "0";
+        if (stmt.isUnlock) {
+            EmitLine("QBX::IO::Unlock(static_cast<int32_t>(" + handle + "), static_cast<int64_t>(" + start + "), static_cast<int64_t>(" + end + "));");
+        } else {
+            EmitLine("QBX::IO::Lock(static_cast<int32_t>(" + handle + "), static_cast<int64_t>(" + start + "), static_cast<int64_t>(" + end + "));");
+        }
+    }
+
     inline void CodeGenerator::GenKey(const KeyStmt &stmt) {
         (void)stmt;
         // TODO: Implement KEY
@@ -1664,7 +1677,10 @@ namespace QBC {
                 GenConst(*cst);
             } else if (auto *draw = dynamic_cast<const DrawStmt *>(&stmt)) {
                 GenDraw(*draw);
-            } else if (auto *key = dynamic_cast<const KeyStmt *>(&stmt)) {
+    
+        } else if (auto *lock = dynamic_cast<const LockStmt *>(&stmt)) {
+            GenLock(*lock);
+        } else if (auto *key = dynamic_cast<const KeyStmt *>(&stmt)) {
             GenKey(*key);
         } else if (auto *onEvent = dynamic_cast<const OnEventStmt *>(&stmt)) {
             GenOnEvent(*onEvent);

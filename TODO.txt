@@ -5,7 +5,6 @@ ALWAYS CHECK THE QB64PE DOCUMENTATION IN og/qb64pe/internal/help AND THE SOURCE 
 A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
-* [[LOCK]] (statement) {{Text|restricts access to portions or all of a file by other programs or processes.}}
 * [[LPOS]] (function) {{Text|returns the printer head position.}}
 * [[LPRINT USING]] (statement) {{Text|sends template formatted text to the default LPT or USB  printer.}}
 * [[LPRINT]] (statement) {{Text|sends [[STRING]] data to the default LPT or USB printer.}}
