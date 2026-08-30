@@ -26,8 +26,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[WAIT]] (statement) {{Text|waits until a vertical retrace is started or a [[SCREEN|screen]] draw ends.}}
 * [[WRITE (file statement)]] {{Text|writes data to a file with each variable value separated by commas.}}
 * [[XOR (boolean)]] (logic operator) {{Text|is used to compare two numerical values bitwise.}}
-* [[_GL|SUB _GL]]
-* [[_glAccum]] (statement) {{Text|operates on the accumulation buffer}}
 * [[_glAlphaFunc]] (statement) {{Text|enables your application to set the alpha test function.}}
 * [[_glAreTexturesResident]] (function) {{Text|determines whether specified texture objects are resident in texture memory.}}
 * [[_glArrayElement]] (statement) {{Text|specifies the array elements used to render a vertex.}}

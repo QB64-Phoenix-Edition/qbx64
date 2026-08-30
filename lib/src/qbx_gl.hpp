@@ -14,6 +14,7 @@ namespace QBX {
         // Sets error 270 if not currently executing SUB _GL; returns true on success.
         [[nodiscard]] bool CheckInSubGl();
 
+        void Accum(uint32_t op, float value);
         void AlphaFunc(uint32_t func, float ref);
         void Begin(uint32_t mode);
         void BindTexture(uint32_t target, uint32_t texture);

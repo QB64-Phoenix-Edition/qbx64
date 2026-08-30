@@ -104,6 +104,14 @@ namespace QBX {
             return true;
         }
 
+
+        void Accum(uint32_t op, float value) {
+            if (!CheckInSubGl()) {
+                return;
+            }
+            glAccum(static_cast<GLenum>(op), value);
+        }
+
         void AlphaFunc(uint32_t func, float ref) {
             if (!CheckInSubGl()) {
                 return;

@@ -5,6 +5,7 @@
 // Format: QBC_GL_BUILTIN(BuiltinId, "_GLNAME", CppName, minArgs, maxArgs, argCasts...)
 // The argCasts are string literals used as static_cast<...>() targets in codegen.
 
+QBC_GL_BUILTIN(GlAccum, "_GLACCUM", Accum, 2, 2, "uint32_t", "float")
 QBC_GL_BUILTIN(GlAlphaFunc, "_GLALPHAFUNC", AlphaFunc, 2, 2, "uint32_t", "float")
 QBC_GL_BUILTIN(GlBegin, "_GLBEGIN", Begin, 1, 1, "uint32_t")
 QBC_GL_BUILTIN(GlBindTexture, "_GLBINDTEXTURE", BindTexture, 2, 2, "uint32_t", "uint32_t")
