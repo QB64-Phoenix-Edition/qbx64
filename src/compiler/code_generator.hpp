@@ -7143,7 +7143,7 @@ namespace QBC {
         if (call.builtinId == BuiltinId::ReadBit && call.args.size() >= 2) {
             std::string value = GenExpr(*call.args[0]);
             std::string bit = GenExpr(*call.args[1]);
-            return "((static_cast<uint64_t>(" + value + ") & (1ULL << static_cast<uint64_t>(" + bit + "))) != 0) ? -1LL : 0LL";
+            return "((static_cast<uint64_t>(" + value + ") & (1ULL << static_cast<uint64_t>(" + bit + "))) != 0) ? static_cast<int32_t>(-1) : static_cast<int32_t>(0)";
         }
         if (call.builtinId == BuiltinId::SetBit && call.args.size() >= 2) {
             std::string value = GenExpr(*call.args[0]);
