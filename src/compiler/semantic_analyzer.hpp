@@ -195,6 +195,7 @@ namespace QBC {
         void AnalyzeTypeDef(TypeDefStmt &td);
         void AnalyzePrint(PrintStmt &print);
         void AnalyzeDraw(DrawStmt &draw);
+        void AnalyzeOut(OutStmt &out);
         void AnalyzeInput(InputStmt &input);
         void AnalyzeErase(EraseStmt &eraseStmt);
         void AnalyzeLabel(LabelStmt &label);
@@ -859,6 +860,8 @@ namespace QBC {
             AnalyzeDeclare(*decl);
         } else if (auto *typeDef = dynamic_cast<TypeDefStmt *>(&stmt)) {
             AnalyzeTypeDef(*typeDef);
+        } else if (auto *outStmt = dynamic_cast<OutStmt *>(&stmt)) {
+            AnalyzeOut(*outStmt);
         } else if (auto *input = dynamic_cast<InputStmt *>(&stmt)) {
             AnalyzeInput(*input);
         } else if (auto *open = dynamic_cast<OpenStmt *>(&stmt)) {
@@ -1694,6 +1697,12 @@ namespace QBC {
                 AnalyzeExpr(*item.expr);
             }
         }
+    }
+
+
+    inline void SemanticAnalyzer::AnalyzeOut(OutStmt &out) {
+        if (out.port) AnalyzeExpr(*out.port);
+        if (out.data) AnalyzeExpr(*out.data);
     }
 
     inline void SemanticAnalyzer::AnalyzeInput(InputStmt &input) {

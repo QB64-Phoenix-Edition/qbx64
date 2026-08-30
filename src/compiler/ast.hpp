@@ -585,6 +585,14 @@ namespace QBC {
 
     // ── INPUT / LINE INPUT ────────────────────────────────────────────────────────
 
+
+    struct OutStmt final : Stmt {
+        ExprPtr port;
+        ExprPtr data;
+
+        [[nodiscard]] std::string_view NodeKind() const override { return "OutStmt"; }
+    };
+
     struct InputStmt final : Stmt {
         std::optional<ExprPtr> fileNum;
         std::optional<ExprPtr> prompt;

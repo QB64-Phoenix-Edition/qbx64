@@ -5,10 +5,6 @@ ALWAYS CHECK THE QB64PE DOCUMENTATION IN og/qb64pe/internal/help AND THE SOURCE 
 A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
-* [[OPTION BASE]] (statement) {{Text|can set the lower boundary of all arrays to 1.}}
-* [[OR]] (logic operator) {{Text|is used to compare two numerical values bitwise.}}
-* [[OUT]] (statement) {{Text|writes numerical data to a specified register port.}}
-* [[OUTPUT]] (file mode) {{Text|creates a new file or clears all data from an existing file to acess the file sequencially.}}
 * [[PEEK]] (function) {{Text|returns a numerical value from a specified segment address in memory.}}
 * [[PLAY (function)]] {{Text|returns the number of remaining notes in the background music queue.}}
 * [[PLAY]] (statement) {{Text|uses a special [[STRING|string]] format that can produce musical tones and effects.}}

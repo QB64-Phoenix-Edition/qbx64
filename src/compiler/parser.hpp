@@ -114,6 +114,7 @@ namespace QBC {
         StmtPtr ParseWrite();
         StmtPtr ParseSeek();
         StmtPtr ParseEcho();
+        StmtPtr ParseOut();
         StmtPtr ParseInput();
         StmtPtr ParseOpen();
         StmtPtr ParseClose();
@@ -465,7 +466,7 @@ namespace QBC {
         case TokenKind::KwPoke:
             return ParseKeywordCallStmt(KeywordName(TokenKind::KwPoke));
         case TokenKind::KwOut:
-            return ParseKeywordCallStmt(KeywordName(TokenKind::KwOut));
+            return ParseOut();
         case TokenKind::KwRun:
             return ParseKeywordCallStmt(KeywordName(TokenKind::KwRun));
         case TokenKind::KwPlay:
@@ -1910,6 +1911,21 @@ namespace QBC {
         stmt->location = start.location;
         if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
             stmt->value = ParseExpr();
+        }
+        return stmt;
+    }
+
+
+    inline StmtPtr Parser::ParseOut() {
+        Token start = Advance();
+        auto stmt = std::make_unique<OutStmt>();
+        stmt->location = start.location;
+
+        stmt->port = ParseExpr();
+        if (Match(TokenKind::Comma)) {
+            stmt->data = ParseExpr();
+        } else {
+            sink.Error("expected comma in OUT", Peek().location);
         }
         return stmt;
     }

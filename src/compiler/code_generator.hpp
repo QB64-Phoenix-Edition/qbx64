@@ -171,6 +171,7 @@ namespace QBC {
         void GenDeclare(const DeclareStmt &decl);
         void GenPrint(const PrintStmt &print);
         void GenDraw(const DrawStmt &draw);
+        void GenOut(const OutStmt &out);
         void GenInput(const InputStmt &input);
         void GenOpen(const OpenStmt &open);
         void GenClose(const CloseStmt &close);
@@ -1690,6 +1691,8 @@ namespace QBC {
                 GenOpen(*open);
             } else if (auto *close = dynamic_cast<const CloseStmt *>(&stmt)) {
                 GenClose(*close);
+            } else if (auto *outStmt = dynamic_cast<const OutStmt *>(&stmt)) {
+                GenOut(*outStmt);
             } else if (auto *input = dynamic_cast<const InputStmt *>(&stmt)) {
                 GenInput(*input);
             } else if (auto *echo = dynamic_cast<const EchoStmt *>(&stmt)) {
@@ -3558,6 +3561,13 @@ namespace QBC {
             }
         }
         if (print.isLprint) EmitLine("QBX::Console::SetLprintMode(false);");
+    }
+
+
+    inline void CodeGenerator::GenOut(const OutStmt &out) {
+        // OUT is a no-op, just evaluate the expressions for side-effects
+        if (out.port) EmitLine("static_cast<void>(" + GenExpr(*out.port) + ");");
+        if (out.data) EmitLine("static_cast<void>(" + GenExpr(*out.data) + ");");
     }
 
     inline void CodeGenerator::GenInput(const InputStmt &input) {
