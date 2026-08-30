@@ -363,6 +363,7 @@ namespace QBC {
             AddLong(Keyword::K_POINT, BuiltinId::Point);
             AddSingle(Keyword::K_PMAP, BuiltinId::PMap);
             AddLong(Keyword::K_PEEK, BuiltinId::Peek);
+            Add(Keyword::K_POKE, BuiltinId::Poke, nullptr);
             AddLong(Keyword::K__KEEPBACKGROUND, BuiltinId::KeepBackground);
             AddLong(Keyword::K__ONLYBACKGROUND, BuiltinId::OnlyBackground);
             AddLong(Keyword::K__FILLBACKGROUND, BuiltinId::FillBackground);
@@ -574,7 +575,7 @@ namespace QBC {
                 BuiltinId::Sound,          BuiltinId::SoundWait,       BuiltinId::SoundResume,  BuiltinId::Play,          BuiltinId::Wave,
                 BuiltinId::ScreenMove,     BuiltinId::ScreenPrint,     BuiltinId::SetAlpha,     BuiltinId::Name,          BuiltinId::CapsLock,
                 BuiltinId::NumLock,        BuiltinId::ScrollLock,      BuiltinId::PaletteColor, BuiltinId::ClearColor,    BuiltinId::CopyPalette,
-                BuiltinId::PrintImage,     BuiltinId::PrintMode,       BuiltinId::PrintString,  BuiltinId::UPrintString,  BuiltinId::Randomize,
+                BuiltinId::PrintImage,     BuiltinId::PrintMode,       BuiltinId::PrintString,  BuiltinId::UPrintString,  BuiltinId::Randomize, BuiltinId::Poke,
                 BuiltinId::PutImage,       BuiltinId::Screen,          BuiltinId::SaveImage,    BuiltinId::ScreenHide,    BuiltinId::ScreenShow,
                 BuiltinId::ScreenIcon,     BuiltinId::ScreenClick,     BuiltinId::Shell,        BuiltinId::ShellHide,     BuiltinId::Source,
                 BuiltinId::Title,          BuiltinId::WriteFile,
@@ -719,6 +720,7 @@ namespace QBC {
             SetArgRange(BuiltinId::Tab, 1, 1);
             SetArgRange(BuiltinId::Inp, 1, 1);
             SetArgRange(BuiltinId::Peek, 1, 1);
+            SetArgRange(BuiltinId::Poke, 2, 2);
             SetArgRange(BuiltinId::Crc32, 1, 1);
             SetArgRange(BuiltinId::Adler32, 1, 1);
             SetArgRange(BuiltinId::Md5, 1, 1);

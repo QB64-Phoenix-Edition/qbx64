@@ -6,8 +6,6 @@ A '*' ITEM MUST NOT BE REMOVED UNTIL THE WORK IS FULLY COMPLETE.
 THE PROJECT IS CONSIDERED COMPLETE WHEN THERE ARE NO REMAINING LINES THAT BEGIN WITH '*'.
 ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY SPECIFIED.
 * [[PLAY]] (statement) {{Text|uses a special [[STRING|string]] format that can produce musical tones and effects.}}
-* [[POKE]] (statement) {{Text|writes a numerical value to a specified segment address in memory.}}
-* [[POS]] (function) {{Text|returns the current text column position of the text cursor.}}
 * [[PRINT (file statement)]] {{Text|prints text [[STRING|strings]] or numerical values to a file.}}
 * [[PRINT USING (file statement)]] {{Text|prints a template formatted [[STRING|string]] to a file.}}
 * [[PUT]] (file I/O statement) {{Text|writes data sequencially or to a designated position using a variable value.}}

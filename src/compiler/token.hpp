@@ -998,6 +998,7 @@ namespace QBC {
         PixelSize,
         Point,
         PMap,
+        Poke,
         PrintImage,
         PrintMode,
         PrintString,
