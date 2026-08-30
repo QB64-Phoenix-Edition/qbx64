@@ -180,7 +180,7 @@ namespace QBX {
             // Manages the PCX image palette (dummy for 24bpp images)
             class Palette {
               public:
-                static const uint8_t EGAColors = 16;
+                [[maybe_unused]] static const uint8_t EGAColors = 16;
 
                 enum class EGAPalette : uint8_t { MONO = 0, CGA = 1, EGA = 2 };
 

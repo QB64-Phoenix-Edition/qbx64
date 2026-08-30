@@ -385,7 +385,7 @@ namespace QBC {
                     return out;
                 };
 
-                auto findVersion = [&](const char *key, const char *fallback) {
+                [[maybe_unused]] auto findVersion = [&](const char *key, const char *fallback) {
                     for (const VersionInfoEntry &entry : metadata.versionInfo) {
                         if (entry.key == key) {
                             return entry.value;

@@ -855,7 +855,7 @@ namespace QBX {
                 hasDigits = true;
                 ++p;
             }
-            bool hasDot = false;
+            [[maybe_unused]] bool hasDot = false;
             if (*p == '.') {
                 hasDot = true;
                 num += '.';

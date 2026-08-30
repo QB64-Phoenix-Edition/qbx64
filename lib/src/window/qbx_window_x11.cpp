@@ -687,13 +687,29 @@ namespace QBX {
         }
 
         void ScreenMove(int x, int y) {
-            // Stub for X11
-            (void)x;
-            (void)y;
+            State &s = S();
+            if (s.display && s.window) {
+                XMoveWindow(s.display, s.window, x, y);
+                XFlush(s.display);
+            }
         }
 
         void ScreenMoveMiddle() {
-            // Stub for X11
+            State &s = S();
+            if (s.display && s.window) {
+                Screen* screen = DefaultScreenOfDisplay(s.display);
+                int screen_width = WidthOfScreen(screen);
+                int screen_height = HeightOfScreen(screen);
+                
+                XWindowAttributes wa;
+                XGetWindowAttributes(s.display, s.window, &wa);
+                
+                int x = (screen_width - wa.width) / 2;
+                int y = (screen_height - wa.height) / 2;
+                
+                XMoveWindow(s.display, s.window, x, y);
+                XFlush(s.display);
+            }
         }
 
         void ScreenPrint(const QBX::DString &text) {

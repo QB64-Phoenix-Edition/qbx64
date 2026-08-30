@@ -31,7 +31,7 @@ namespace QBX {
             UTF32Converter(const UTF32Converter &) = delete;
             UTF32Converter &operator=(const UTF32Converter &) = delete;
             UTF32Converter(UTF32Converter &&) noexcept = default;
-            UTF32Converter &operator=(UTF32Converter &&) noexcept = default;
+            UTF32Converter &operator=(UTF32Converter &&) noexcept = delete;
 
             size_t ConvertUTF8(const uint8_t *str, size_t len) {
                 try {

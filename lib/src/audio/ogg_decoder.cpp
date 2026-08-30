@@ -2,7 +2,10 @@
 #include "resample.hpp"
 
 extern "C" {
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wtautological-compare"
 #include "stb_vorbis.c"
+#pragma GCC diagnostic pop
 }
 
 #include <cstring>

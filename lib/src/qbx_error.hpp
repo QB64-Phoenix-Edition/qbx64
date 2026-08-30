@@ -585,7 +585,7 @@ namespace QBX {
         int32_t gotoLine{0};
         int32_t isHandling{0};
         Code err{Code::NoError};
-        int32_t retry{0};
+        [[maybe_unused]] int32_t retry{0};
         int32_t errorLine{0};
         int32_t includeErrorLine{0};
         DString errorFile;

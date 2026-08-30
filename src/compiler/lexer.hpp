@@ -55,7 +55,7 @@ namespace QBC {
       private:
         std::string_view source;
         std::string filename;
-        DiagnosticSink &sink;
+        [[maybe_unused]] DiagnosticSink &sink;
 
         std::size_t pos = 0; // Current read position in source
         int32_t line = 1;

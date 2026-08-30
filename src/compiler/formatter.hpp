@@ -52,7 +52,7 @@ namespace QBC {
         }
 
       private:
-        DiagnosticSink &sink;
+        [[maybe_unused]] DiagnosticSink &sink;
         FormatterOptions opts;
     };
 

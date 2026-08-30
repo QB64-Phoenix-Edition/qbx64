@@ -363,17 +363,19 @@ namespace QBX {
             glPointSize(size);
         }
 
-        void PolygonMode(uint32_t /*face*/, uint32_t mode) {
+        void PolygonMode(uint32_t face, uint32_t mode) {
             if (!CheckInSubGl()) {
                 return;
             }
-            if (mode == cGlLine) {
-                glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
-            } else if (mode == cGlPoint) {
-                glPolygonMode(GL_FRONT_AND_BACK, GL_POINT);
-            } else {
-                glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-            }
+            GLenum glFace = GL_FRONT_AND_BACK;
+            if (face == cGlFront) glFace = GL_FRONT;
+            else if (face == cGlBack) glFace = GL_BACK;
+
+            GLenum glMode = GL_FILL;
+            if (mode == cGlLine) glMode = GL_LINE;
+            else if (mode == cGlPoint) glMode = GL_POINT;
+            
+            glPolygonMode(glFace, glMode);
         }
 
         void PopMatrix() {

@@ -66,6 +66,9 @@ namespace QBX {
             } else {
                 success = stbi_write_png(path.c_str(), img.width, img.height, 4, rgba.data(), img.width * 4);
             }
+            if (success == 0) {
+                Error::Raise(Error::Code::PathFileAccessError);
+            }
         });
     }
 } // namespace QBX

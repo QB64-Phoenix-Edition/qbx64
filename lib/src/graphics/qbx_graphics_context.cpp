@@ -148,7 +148,7 @@ namespace QBX {
             std::fill(buffer.begin() + (rows - 1) * cols, buffer.end(), TextCell{' ', fg, bg});
         }
 
-        constexpr uint32_t TextColorArgb(uint8_t index) {
+        [[maybe_unused]] constexpr uint32_t TextColorArgb(uint8_t index) {
             constexpr uint32_t palette[16] = {
                 0xFF000000, 0xFF0000AA, 0xFF00AA00, 0xFF00AAAA, 0xFFAA0000, 0xFFAA00AA, 0xFFAA5500, 0xFFAAAAAA,
                 0xFF555555, 0xFF5555FF, 0xFF55FF55, 0xFF55FFFF, 0xFFFF5555, 0xFFFF55FF, 0xFFFFFF55, 0xFFFFFFFF,
