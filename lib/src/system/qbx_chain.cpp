@@ -1,5 +1,5 @@
-#include "qbx_system.hpp"
 #include "qbx_error.hpp"
+#include "qbx_system.hpp"
 
 namespace QBX {
     namespace System {
@@ -7,5 +7,5 @@ namespace QBX {
             (void)program;
             Error::Raise(Error::Code::IllegalFunctionCall); // CHAIN is obsolete and not supported on modern platforms
         }
-    }
-}
+    } // namespace System
+} // namespace QBX

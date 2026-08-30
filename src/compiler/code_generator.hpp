@@ -1529,11 +1529,10 @@ namespace QBC {
         // included header files.
         // BlockStmt is also excluded from line directives: it is a purely structural container
         // and each child handles its own #line through recursive GenStmt calls.
-        const bool isCompileTimeOnly = dynamic_cast<const ConstStmt *>(&stmt) || dynamic_cast<const MetaStmt *>(&stmt) ||
-                                       dynamic_cast<const OptionBaseStmt *>(&stmt) || dynamic_cast<const TypeDefStmt *>(&stmt) ||
-                                       dynamic_cast<const DataStmt *>(&stmt) || dynamic_cast<const DefTypeStmt *>(&stmt) ||
-                                       dynamic_cast<const DefSegStmt *>(&stmt) || dynamic_cast<const SharedStmt *>(&stmt) ||
-                                       dynamic_cast<const CommonStmt *>(&stmt);
+        const bool isCompileTimeOnly =
+            dynamic_cast<const ConstStmt *>(&stmt) || dynamic_cast<const MetaStmt *>(&stmt) || dynamic_cast<const OptionBaseStmt *>(&stmt) ||
+            dynamic_cast<const TypeDefStmt *>(&stmt) || dynamic_cast<const DataStmt *>(&stmt) || dynamic_cast<const DefTypeStmt *>(&stmt) ||
+            dynamic_cast<const DefSegStmt *>(&stmt) || dynamic_cast<const SharedStmt *>(&stmt) || dynamic_cast<const CommonStmt *>(&stmt);
         const bool isAssertNoop = dynamic_cast<const AssertStmt *>(&stmt) != nullptr && (!opts.metadata || !opts.metadata->assertsEnabled);
         const bool checkingEnabled = opts.metadata ? opts.metadata->CheckingAt(EffectiveLocation(stmt.location)) : true;
         const bool suppressLineDirective = isCompileTimeOnly || isAssertNoop || dynamic_cast<const BlockStmt *>(&stmt) != nullptr;

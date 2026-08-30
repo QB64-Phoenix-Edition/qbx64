@@ -2572,7 +2572,8 @@ namespace QBC {
         (void)Match(TokenKind::KwShared);
 
         do {
-            if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon)) break;
+            if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon))
+                break;
             DimDecl decl = ParseOneDimDecl(false);
             if (decl.name.empty()) {
                 break;
