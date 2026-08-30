@@ -27,6 +27,9 @@ namespace QBX {
         static bool IsTerminalActive();
         static void SetBlink(bool enabled);
         static bool GetBlink();
+
+        static void SetLprintMode(bool enabled);
+        static bool IsLprintMode();
         static void SetVisible(bool visible);
         static bool IsVisible();
         static void ConsoleCursor(int32_t visible, int32_t size);

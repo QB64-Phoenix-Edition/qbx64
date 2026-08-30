@@ -12,21 +12,17 @@
 namespace QBX {
     void Graphics::SaveImage(const DString &filename, int64_t imageHandle, const DString &requirements) {
         QBX::MainLoop::RunOnMainThread([filename, imageHandle, requirements] {
-            std::ofstream log("saveimage.log", std::ios::app);
-            log << "SaveImage called with filename=" << std::string_view(filename) << " handle=" << imageHandle << "\n";
             int64_t handle = imageHandle;
             if (handle == -2147483648LL) {
                 handle = GetDest();
             }
             if (!GraphicsInternal::IsImageHandleValid(handle) && handle != 0) {
-                log << "Invalid handle\n";
                 Error::Raise(Error::Code::InvalidHandle);
                 return;
             }
 
             Image &img = GraphicsInternal::GetImage(handle);
             if (!img.data || img.width <= 0 || img.height <= 0) {
-                log << "Invalid image data: " << (img.data ? "has data" : "no data") << " " << img.width << "x" << img.height << "\n";
                 Error::Raise(Error::Code::IllegalFunctionCall);
                 return;
             }
@@ -47,8 +43,6 @@ namespace QBX {
 
             if (ext == "jpeg")
                 ext = "jpg";
-
-            log << "Writing " << path << " format " << ext << " size " << img.width << "x" << img.height << "\n";
 
             // Convert BGRA to RGBA
             std::vector<uint8_t> rgba(img.width * img.height * 4);
@@ -72,8 +66,6 @@ namespace QBX {
             } else {
                 success = stbi_write_png(path.c_str(), img.width, img.height, 4, rgba.data(), img.width * 4);
             }
-
-            log << "Success=" << success << "\n";
         });
     }
 } // namespace QBX

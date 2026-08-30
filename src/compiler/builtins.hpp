@@ -187,6 +187,8 @@ namespace QBC {
             Add(Keyword::K_UBOUND, BuiltinId::Ubound, BuiltinType::Long());
             Add(Keyword::K_SADD, BuiltinId::Sadd, BuiltinType::Long());
             Add(Keyword::K_VARPTR, BuiltinId::Varptr, BuiltinType::Long());
+            AddString(Keyword::K_VARPTR_DOLLAR, BuiltinId::VarptrDollar);
+            Add(Keyword::K_WAIT, BuiltinId::Wait, nullptr);
             Add(Keyword::K_VARSEG, BuiltinId::Varseg, BuiltinType::Long());
             Add(Keyword::K_INP, BuiltinId::Inp, BuiltinType::Integer());
             Add(Keyword::K__OFFSET, BuiltinId::Offset, BuiltinType::UnsignedInt64());
@@ -364,6 +366,9 @@ namespace QBC {
             AddSingle(Keyword::K_PMAP, BuiltinId::PMap);
             AddLong(Keyword::K_PEEK, BuiltinId::Peek);
             Add(Keyword::K_POKE, BuiltinId::Poke, nullptr);
+            Add(Keyword::K_RUN, BuiltinId::Run, nullptr);
+            AddLong(Keyword::K_STICK, BuiltinId::Stick);
+            AddLong(Keyword::K_STRIG, BuiltinId::Strig);
             AddLong(Keyword::K__KEEPBACKGROUND, BuiltinId::KeepBackground);
             AddLong(Keyword::K__ONLYBACKGROUND, BuiltinId::OnlyBackground);
             AddLong(Keyword::K__FILLBACKGROUND, BuiltinId::FillBackground);
@@ -575,7 +580,7 @@ namespace QBC {
                 BuiltinId::Sound,          BuiltinId::SoundWait,       BuiltinId::SoundResume,  BuiltinId::Play,          BuiltinId::Wave,
                 BuiltinId::ScreenMove,     BuiltinId::ScreenPrint,     BuiltinId::SetAlpha,     BuiltinId::Name,          BuiltinId::CapsLock,
                 BuiltinId::NumLock,        BuiltinId::ScrollLock,      BuiltinId::PaletteColor, BuiltinId::ClearColor,    BuiltinId::CopyPalette,
-                BuiltinId::PrintImage,     BuiltinId::PrintMode,       BuiltinId::PrintString,  BuiltinId::UPrintString,  BuiltinId::Randomize, BuiltinId::Poke,
+                BuiltinId::PrintImage,     BuiltinId::PrintMode,       BuiltinId::PrintString,  BuiltinId::UPrintString,  BuiltinId::Randomize, BuiltinId::Poke, BuiltinId::Run, BuiltinId::Wait,
                 BuiltinId::PutImage,       BuiltinId::Screen,          BuiltinId::SaveImage,    BuiltinId::ScreenHide,    BuiltinId::ScreenShow,
                 BuiltinId::ScreenIcon,     BuiltinId::ScreenClick,     BuiltinId::Shell,        BuiltinId::ShellHide,     BuiltinId::Source,
                 BuiltinId::Title,          BuiltinId::WriteFile,
@@ -715,12 +720,17 @@ namespace QBC {
             SetArgRange(BuiltinId::Len, 1, 1);
             SetArgRange(BuiltinId::Sadd, 1, 1);
             SetArgRange(BuiltinId::Varptr, 1, 1);
+            SetArgRange(BuiltinId::VarptrDollar, 1, 1);
+            SetArgRange(BuiltinId::Wait, 2, 3);
             SetArgRange(BuiltinId::Varseg, 1, 1);
             SetArgRange(BuiltinId::Spc, 1, 1);
             SetArgRange(BuiltinId::Tab, 1, 1);
             SetArgRange(BuiltinId::Inp, 1, 1);
             SetArgRange(BuiltinId::Peek, 1, 1);
             SetArgRange(BuiltinId::Poke, 2, 2);
+            SetArgRange(BuiltinId::Run, 0, 1);
+            SetArgRange(BuiltinId::Stick, 1, 1);
+            SetArgRange(BuiltinId::Strig, 1, 1);
             SetArgRange(BuiltinId::Crc32, 1, 1);
             SetArgRange(BuiltinId::Adler32, 1, 1);
             SetArgRange(BuiltinId::Md5, 1, 1);

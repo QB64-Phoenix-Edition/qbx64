@@ -6593,6 +6593,13 @@ namespace QBC {
             // SADD(stringExpr) returns the address of the string's data as a LONG.
             return "static_cast<int64_t>(reinterpret_cast<intptr_t>(" + GenExpr(*call.args[0]) + ".Data()))";
         }
+
+        if (call.builtinId == BuiltinId::VarptrDollar && !call.args.empty()) {
+            return "QBX::DString::Str(static_cast<double>(reinterpret_cast<intptr_t>(&(" + GenExpr(*call.args[0]) + "))))";
+        }
+        if ((call.builtinId == BuiltinId::Stick || call.builtinId == BuiltinId::Strig) && !call.args.empty()) {
+            return "static_cast<int32_t>(0)";
+        }
         if ((call.builtinId == BuiltinId::Varptr || call.builtinId == BuiltinId::Varseg) && !call.args.empty()) {
             // VARPTR returns the address of a variable; VARSEG is meaningless in a flat address space.
             if (call.builtinId == BuiltinId::Varptr) {
