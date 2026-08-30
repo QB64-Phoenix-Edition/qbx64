@@ -9,7 +9,6 @@ ALWAYS WORK ON THE NEXT REMAINING '*' ITEM UNLESS A DIFFERENT ITEM IS EXPLICITLY
 * [[PRINT (file statement)]] {{Text|prints text [[STRING|strings]] or numerical values to a file.}}
 * [[PRINT USING (file statement)]] {{Text|prints a template formatted [[STRING|string]] to a file.}}
 * [[PUT]] (file I/O statement) {{Text|writes data sequencially or to a designated position using a variable value.}}
-* [[RANDOM]] (file mode) {{Text|creates a file or opens an existing file to [[GET|read]] and [[PUT|write]] records of a set byte size.}}
 * [[REM]] (statement) {{Text|or an apostrophe tells the program to ignore statements following it on the same line.}}
 * [[RUN]] (statement) {{Text|clears and restarts the program currently in memory or executes another specified program.}}
 * [[SADD]] (function) {{Text|returns the address of a STRING variable as an offset from the current data segment.}}
