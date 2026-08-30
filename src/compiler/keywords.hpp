@@ -522,8 +522,8 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K__RGB32, "_RGB32")                                                                                                             \
     X(TokenKind::KwExtBuiltin, K__RGBA, "_RGBA")                                                                                                               \
     X(TokenKind::KwExtBuiltin, K__RGBA32, "_RGBA32")                                                                                                           \
-    X(TokenKind::KwExtBuiltin, K__ROL, "_ROL")                                                                                                                 \
-    X(TokenKind::KwExtBuiltin, K__ROR, "_ROR")                                                                                                                 \
+    X(TokenKind::Rol, K__ROL, "_ROL")                                                                                                                 \
+    X(TokenKind::Ror, K__ROR, "_ROR")                                                                                                                 \
     X(TokenKind::KwExtBuiltin, K__ROUND, "_ROUND")                                                                                                             \
     X(TokenKind::KwExtBuiltin, K__SATURATION32, "_SATURATION32")                                                                                               \
     X(TokenKind::KwExtBuiltin, K__SAVEFILEDIALOG_DOLLAR, "_SAVEFILEDIALOG$")                                                                                   \
@@ -550,9 +550,9 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K__SHELLHIDE, "_SHELLHIDE")                                                                                                     \
     X(TokenKind::KwExtBuiltin, K__SHA1_DOLLAR, "_SHA1$")                                                                                                       \
     X(TokenKind::KwExtBuiltin, K__SHA256_DOLLAR, "_SHA256$")                                                                                                   \
-    X(TokenKind::KwExtBuiltin, K__SHL, "_SHL")                                                                                                                 \
+    X(TokenKind::Shl, K__SHL, "_SHL")                                                                                                                 \
     X(TokenKind::KwShow, K__SHOW, "_SHOW")                                                                                                                     \
-    X(TokenKind::KwExtBuiltin, K__SHR, "_SHR")                                                                                                                 \
+    X(TokenKind::Shr, K__SHR, "_SHR")                                                                                                                 \
     X(TokenKind::KwExtBuiltin, K__SINH, "_SINH")                                                                                                               \
     X(TokenKind::KwExtBuiltin, K__SMOOTH, "_SMOOTH")                                                                                                           \
     X(TokenKind::KwExtBuiltin, K__SMOOTHSHRUNK, "_SMOOTHSHRUNK")                                                                                               \

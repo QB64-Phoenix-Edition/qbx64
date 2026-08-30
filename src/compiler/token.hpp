@@ -57,6 +57,8 @@ namespace QBC {
         NotEq, // '<>'
         Shl,   // _SHL / <<
         Shr,   // _SHR / >>
+        Rol,   // _ROL
+        Ror,   // _ROR
 
         // ── QB64 keywords (alphabetical) ──────────────────────────────────────
         KwAlias,
@@ -350,6 +352,10 @@ namespace QBC {
             return "Shl";
         case TokenKind::Shr:
             return "Shr";
+        case TokenKind::Rol:
+            return "Rol";
+        case TokenKind::Ror:
+            return "Ror";
         case TokenKind::KwAlias:
             return "KwAlias";
         case TokenKind::KwAnd:

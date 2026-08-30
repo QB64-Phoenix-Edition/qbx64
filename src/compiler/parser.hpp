@@ -40,11 +40,12 @@ namespace QBC {
         Or = 6,
         And = 7,
         Relational = 10, // =, <>, <, >, <=, >=
-        Additive = 11,   // +, -
-        Mod = 12,
-        IntegerDivide = 13,
-        Multiplicative = 14, // *, /
-        Power = 16,          // ^ (right-associative)
+        Shift = 11,      // _SHL, _SHR, _ROL, _ROR
+        Additive = 12,   // +, -
+        Mod = 13,
+        IntegerDivide = 14,
+        Multiplicative = 15, // *, /
+        Power = 17,          // ^ (right-associative)
     };
 
     class Parser {
@@ -519,6 +520,10 @@ namespace QBC {
         case TokenKind::KwExtPutImage:
             Advance();
             return ParsePutImage();
+        case TokenKind::Shl:
+        case TokenKind::Shr:
+        case TokenKind::Rol:
+        case TokenKind::Ror:
         case TokenKind::KwExtBuiltin: {
             if (Peek().builtinId == BuiltinId::Timer) {
                 return ParseTimer();
@@ -3198,7 +3203,7 @@ namespace QBC {
     }
 
     inline StmtPtr Parser::ParseAssignOrCall() {
-        if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Peek().IsExt()) {
+        if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Peek().IsExt() && !Check(TokenKind::Shl) && !Check(TokenKind::Shr) && !Check(TokenKind::Rol) && !Check(TokenKind::Ror)) {
             sink.Error("expected statement", Peek().location);
             return nullptr;
         }
@@ -4438,7 +4443,7 @@ namespace QBC {
         }
         // Don't consume binary operators (AND, OR, XOR, EQV, IMP, etc.) in primary position.
         // Let ParseExprPrec() handle operator precedence.
-        if (!IsBinaryOp(t.kind) && (IsNameToken(t) || t.IsExt() || (t.kind == TokenKind::KwPlay && t.builtinId != BuiltinId::None))) {
+        if ((!IsBinaryOp(t.kind) || t.kind == TokenKind::Shl || t.kind == TokenKind::Shr || t.kind == TokenKind::Rol || t.kind == TokenKind::Ror) && (IsNameToken(t) || t.IsExt() || (t.kind == TokenKind::KwPlay && t.builtinId != BuiltinId::None))) {
             Advance();
             auto v = std::make_unique<VariableExpr>();
             v->location = t.location;
@@ -4678,7 +4683,7 @@ namespace QBC {
     }
 
     inline bool Parser::IsNameToken(const Token &token) const {
-        if (token.kind == TokenKind::Identifier || token.kind == TokenKind::FunctionIdent || token.kind == TokenKind::KwExtBuiltin) {
+        if (token.kind == TokenKind::Identifier || token.kind == TokenKind::FunctionIdent || token.kind == TokenKind::KwExtBuiltin || token.kind == TokenKind::Shl || token.kind == TokenKind::Shr || token.kind == TokenKind::Rol || token.kind == TokenKind::Ror) {
             return true;
         }
         if (!token.IsKeyword()) {
@@ -4839,6 +4844,11 @@ namespace QBC {
         case TokenKind::Plus:
         case TokenKind::Minus:
             return static_cast<int>(Precedence::Additive);
+        case TokenKind::Shl:
+        case TokenKind::Shr:
+        case TokenKind::Rol:
+        case TokenKind::Ror:
+            return static_cast<int>(Precedence::Shift);
         case TokenKind::Eq:
         case TokenKind::NotEq:
         case TokenKind::Lt:

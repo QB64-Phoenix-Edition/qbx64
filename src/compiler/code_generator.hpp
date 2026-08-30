@@ -5962,6 +5962,18 @@ namespace QBC {
         case TokenKind::KwExtOrElse:
             // Short-circuit: only evaluate rhs if lhs is false.
             return "QBX::ToQBBool(QBX::ToQBBool(" + lhs + ") || QBX::ToQBBool(" + rhs + "))";
+        case TokenKind::Shl:
+        case TokenKind::Shr:
+        case TokenKind::Rol:
+        case TokenKind::Ror: {
+            std::string bitType = bin.type ? bin.type->CppTypeName() : "int32_t";
+            std::string opName;
+            if (bin.op == TokenKind::Rol) opName = "Rol";
+            else if (bin.op == TokenKind::Ror) opName = "Ror";
+            else if (bin.op == TokenKind::Shl) opName = "Shl";
+            else opName = "Shr";
+            return "QBX::Math::" + opName + "<" + bitType + ">(static_cast<" + bitType + ">(" + lhs + "), static_cast<int64_t>(" + rhs + "))";
+        }
         default:
             return "(" + lhs + " + " + rhs + ")";
         }
