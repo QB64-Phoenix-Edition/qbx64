@@ -24,6 +24,7 @@ HOST_ARCH_RAW := $(shell uname -m)
 endif
 
 ifneq ($(filter Windows_NT MINGW% MSYS% CYGWIN%,$(HOST_OS_RAW)),)
+SHELL := cmd.exe
 $(info OS: Windows)
 OS_NAME := Windows
 EXE := .exe
@@ -164,3 +165,7 @@ clean:
 -include $(RTL_OBJS:.o=.d)
 
 .PHONY: all runtime compiler ide test format format-cpp format-basic release clean
+
+
+
+
