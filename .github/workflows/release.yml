@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     tags:
-      - 'v*'
+      - "v*"
 
 jobs:
   release-build:
@@ -56,14 +56,14 @@ jobs:
           $archiveName = "qbx64-${{ github.ref_name }}-${{ matrix.name }}"
           $dist = "dist/$archiveName"
           New-Item -ItemType Directory -Force -Path $dist | Out-Null
-          
+
           # Copy essential files
           Copy-Item "lib" -Destination "$dist/lib" -Recurse
           Copy-Item "inc" -Destination "$dist/inc" -Recurse
           Copy-Item "src" -Destination "$dist/src" -Recurse
           Copy-Item "tests" -Destination "$dist/tests" -Recurse
           Copy-Item "README.md", "AGENTS.md", "MEMORY.md", "Makefile" -Destination $dist
-          
+
           if ($IsWindows) {
               Copy-Item "qbc.exe", "qbx64.exe" -Destination $dist
               Compress-Archive -Path "$dist" -DestinationPath "$archiveName.zip"
@@ -98,4 +98,3 @@ jobs:
           generate_release_notes: true
           draft: false
           prerelease: false
-

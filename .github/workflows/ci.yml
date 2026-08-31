@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
 
 jobs:
   build-and-test:
@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: 
+        os:
           - ubuntu-latest
           - windows-latest
           - macos-26-intel
@@ -52,4 +52,3 @@ jobs:
           $exe = if ($IsWindows) { "./qbc.exe" } else { "./qbc" }
           pwsh ./tests/qbasic_tests.ps1 $exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
