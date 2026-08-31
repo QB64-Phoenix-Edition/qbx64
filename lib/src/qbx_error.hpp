@@ -3,6 +3,7 @@
 #include "qbx_string.hpp"
 #include <cstdint>
 #include <stack>
+#include <stdexcept>
 
 namespace QBX {
     class Error {
@@ -591,6 +592,11 @@ namespace QBX {
         DString errorFile;
         DString includeErrorFile;
         std::stack<int32_t> handlerHistory;
+    };
+
+    struct ResumeException : public std::exception {
+        int32_t labelId;
+        explicit ResumeException(int32_t id) : labelId(id) {}
     };
 
     /// @brief RAII guard used by ON _LOCAL ERROR codegen.

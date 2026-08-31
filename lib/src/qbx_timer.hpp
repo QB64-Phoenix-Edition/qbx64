@@ -10,11 +10,12 @@
 #include <unordered_map>
 
 namespace QBX {
+    typedef int32_t (*TimerHandlerPtr)();
     namespace Timer {
 
         struct State {
             double interval = 0.0;
-            void *handler = nullptr;
+            TimerHandlerPtr handler = nullptr;
             bool enabled = false;
             bool stopped = false;
             double startTime = 0.0;
@@ -54,7 +55,7 @@ namespace QBX {
             Manager().cv.notify_all();
         }
 
-        inline void SetHandlerAddress(int64_t id, void *addr) {
+        inline void SetHandlerAddress(int64_t id, TimerHandlerPtr addr) {
             std::lock_guard<std::mutex> lock(Manager().mtx);
             Manager().timers[id].handler = addr;
         }
@@ -91,7 +92,7 @@ namespace QBX {
         }
 
         // TryFire must check ALL enabled timers. It returns the handler of the FIRST one that fired.
-        inline void *TryFire() {
+        inline TimerHandlerPtr TryFire() {
             std::lock_guard<std::mutex> lock(Manager().mtx);
             const double now = QBX::Clock::Timer();
             for (auto &[id, s] : Manager().timers) {
@@ -107,7 +108,7 @@ namespace QBX {
 
         // Blocks until either the timer fires or timeoutSeconds elapses.
         // Returns the handler address when the timer fires, or nullptr on timeout.
-        inline void *WaitForTimer(double timeoutSeconds) {
+        inline TimerHandlerPtr WaitForTimer(double timeoutSeconds) {
             if (timeoutSeconds <= 0.0) {
                 return nullptr;
             }
@@ -123,7 +124,7 @@ namespace QBX {
                 }
 
                 double minWaitSeconds = deadline - now;
-                void *firedHandler = nullptr;
+                TimerHandlerPtr firedHandler = nullptr;
 
                 for (auto &[id, s] : m.timers) {
                     if (s.enabled && s.interval > 0.0) {
@@ -153,3 +154,6 @@ namespace QBX {
 
     } // namespace Timer
 } // namespace QBX
+
+
+

@@ -67,23 +67,22 @@ static inline bool QBC_HandleError(int32_t stmtId, int32_t line, const char *inc
 
 // Per-statement error check.  Must be used inside a function that declares
 // QBC_RESUME_VARS() and provides a __qbc_resume_dispatch label.
-#define QBC_ERROR_CHECK(stmtId, line, file, mainFile, dispatchFn)                                                                                              \
-    do {                                                                                                                                                       \
-        if (QBX::Error::IsPending()) {                                                                                                                         \
-            if (QBC_HandleError(stmtId, line, file, mainFile, __qbc_resume_stmt, __qbc_resume_retry_stmt, __qbc_resume_next_stmt)) {                           \
-                goto __qbc_resume_dispatch;                                                                                                                    \
-            }                                                                                                                                                  \
-            dispatchFn(__qbc_resume_stmt, __qbc_resume_retry_stmt, __qbc_resume_next_stmt);                                                                    \
-            if (__qbc_resume_stmt != QBC_ERROR_RESUME_SENTINEL) {                                                                                              \
-                goto __qbc_resume_dispatch;                                                                                                                    \
-            }                                                                                                                                                  \
-            QBX::Error::AbortUnhandled();                                                                                                                      \
-        }                                                                                                                                                      \
-        if (++QBX::Timer::EventTick > 1024) {                                                                                                                  \
-            QBX::Timer::EventTick = 0;                                                                                                                         \
-            if (void *__qbc_timer_handler = QBX::Timer::TryFire()) {                                                                                           \
-                __qbc_gosub_stack.push_back(static_cast<void *>(&&__qbc_stmt_##stmtId));                                                                       \
-                goto *__qbc_timer_handler;                                                                                                                     \
-            }                                                                                                                                                  \
-        }                                                                                                                                                      \
+#define QBC_ERROR_CHECK(stmtId, line, file, mainFile) \
+    do { \
+        if (QBX::Error::IsPending()) { \
+            if (QBC_HandleError(stmtId, line, file, mainFile, __qbc_resume_stmt, __qbc_resume_retry_stmt, __qbc_resume_next_stmt)) { \
+                goto __qbc_resume_dispatch; \
+            } \
+            throw QBX::ResumeException(QBX::Error::GetGotoLine()); \
+        } \
+        if (++QBX::Timer::EventTick > 1024) { \
+            QBX::Timer::EventTick = 0; \
+            if (auto __qbc_timer_handler = QBX::Timer::TryFire()) { \
+                int32_t __qbc_timer_action = __qbc_timer_handler(); \
+                if (__qbc_timer_action < 0) { \
+                    throw QBX::ResumeException(-__qbc_timer_action); \
+                } \
+            } \
+        } \
     } while (false)
+
