@@ -216,7 +216,7 @@ namespace QBX {
                 gtk_dialog_add_button(GTK_DIALOG(dialog), "_No", GTK_RESPONSE_NO);
                 gtk_dialog_add_button(GTK_DIALOG(dialog), "_Cancel", GTK_RESPONSE_CANCEL);
             } else if (isRetryCancel) {
-                gtk_dialog_add_button(GTK_DIALOG(dialog), "_Retry", GTK_RESPONSE_RETRY);
+                gtk_dialog_add_button(GTK_DIALOG(dialog), "_Retry", GTK_RESPONSE_OK);
                 gtk_dialog_add_button(GTK_DIALOG(dialog), "_Cancel", GTK_RESPONSE_CANCEL);
             }
 
@@ -253,7 +253,7 @@ namespace QBX {
             gtk_widget_destroy(dialog);
             FlushGtkEvents();
 
-            if (response == GTK_RESPONSE_OK || response == GTK_RESPONSE_YES || response == GTK_RESPONSE_RETRY) {
+            if (response == GTK_RESPONSE_OK || response == GTK_RESPONSE_YES || response == GTK_RESPONSE_OK) {
                 return 1;
             }
             if (response == GTK_RESPONSE_NO) {
@@ -768,3 +768,4 @@ namespace QBX {
 } // namespace QBX
 
 #endif // !defined(__APPLE__)
+
