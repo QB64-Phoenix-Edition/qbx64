@@ -6,7 +6,7 @@ $INCLUDEONCE
 
 DIM SHARED __IDEConfig_FilePath AS STRING
 
-SUB IDEConfig_SetFile (filePath AS STRING)
+SUB IDEConfig_SetFile (BYVAL filePath AS STRING)
     __IDEConfig_FilePath = filePath
 END SUB
 
@@ -29,7 +29,7 @@ END FUNCTION
 
 ' Reads a key from a section.  Returns _TRUE if found; value is set to
 ' the trimmed, unquoted value.  Returns _FALSE and leaves value="" otherwise.
-FUNCTION IDEConfig_Read%% (section AS STRING, cfgKey AS STRING, value AS STRING)
+FUNCTION IDEConfig_Read%% (BYVAL section AS STRING, BYVAL cfgKey AS STRING, BYVAL value AS STRING)
     DIM filePath AS STRING
     DIM fh AS LONG
     DIM lineText AS STRING
@@ -84,7 +84,7 @@ END FUNCTION
 
 ' Writes key=value in section.  Creates file/section/key as needed.
 ' Existing key is updated in-place.
-SUB IDEConfig_Write (section AS STRING, cfgKey AS STRING, value AS STRING)
+SUB IDEConfig_Write (BYVAL section AS STRING, BYVAL cfgKey AS STRING, BYVAL value AS STRING)
     DIM filePath AS STRING
     DIM fh AS LONG
     DIM lineText AS STRING

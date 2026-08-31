@@ -17,7 +17,7 @@ DIM SHARED IDESettings_CustomFont AS _BYTE
 DIM SHARED IDESettings_CustomFontFile AS STRING
 DIM SHARED IDESettings_CustomFontSize AS LONG
 
-FUNCTION __IDESettings_ToBool%% (text AS STRING, defaultValue AS _BYTE)
+FUNCTION __IDESettings_ToBool%% (BYVAL text AS STRING, BYVAL defaultValue AS _BYTE)
     DIM upperText AS STRING
 
     upperText = UCASE$(_TRIM$(text))
@@ -30,7 +30,7 @@ FUNCTION __IDESettings_ToBool%% (text AS STRING, defaultValue AS _BYTE)
     END IF
 END FUNCTION
 
-FUNCTION __IDESettings_ReadBool%% (section AS STRING, cfgKey AS STRING, defaultValue AS _BYTE)
+FUNCTION __IDESettings_ReadBool%% (BYVAL section AS STRING, BYVAL cfgKey AS STRING, BYVAL defaultValue AS _BYTE)
     DIM rawValue AS STRING
     IF IDEConfig_Read(section, cfgKey, rawValue) THEN
         __IDESettings_ReadBool = __IDESettings_ToBool(rawValue, defaultValue)
@@ -39,7 +39,7 @@ FUNCTION __IDESettings_ReadBool%% (section AS STRING, cfgKey AS STRING, defaultV
     END IF
 END FUNCTION
 
-FUNCTION __IDESettings_ReadLong& (section AS STRING, cfgKey AS STRING, defaultValue AS LONG)
+FUNCTION __IDESettings_ReadLong& (BYVAL section AS STRING, BYVAL cfgKey AS STRING, BYVAL defaultValue AS LONG)
     DIM rawValue AS STRING
     IF IDEConfig_Read(section, cfgKey, rawValue) THEN
         __IDESettings_ReadLong = VAL(_TRIM$(rawValue))
@@ -84,7 +84,7 @@ SUB IDESettings_LoadConfig
     IF IDESettings_CustomFontSize < 8 THEN IDESettings_CustomFontSize = 8
 END SUB
 
-SUB IDESettings_SaveConfig (windowWidth AS LONG, windowHeight AS LONG, leftPosition AS LONG, topPosition AS LONG)
+SUB IDESettings_SaveConfig (BYVAL windowWidth AS LONG, BYVAL windowHeight AS LONG, BYVAL leftPosition AS LONG, BYVAL topPosition AS LONG)
     IF windowWidth < 80 THEN windowWidth = 80
     IF windowHeight < 25 THEN windowHeight = 25
 
@@ -110,7 +110,7 @@ FUNCTION IDESettings_PathSep$ ()
     END IF
 END FUNCTION
 
-FUNCTION IDESettings_FilePath$ (fileName AS STRING)
+FUNCTION IDESettings_FilePath$ (BYVAL fileName AS STRING)
     IDESettings_FilePath = IDESettings_Folder + IDESettings_PathSep + fileName
 END FUNCTION
 

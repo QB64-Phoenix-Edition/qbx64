@@ -7,7 +7,7 @@ $INCLUDEONCE
 DIM SHARED __IDEBack_CApiInitTried AS _BYTE
 DIM SHARED __IDEBack_CApiReady AS _BYTE
 
-FUNCTION __IDEBack_CStrTrim$ (rawText AS STRING)
+FUNCTION __IDEBack_CStrTrim$ (BYVAL rawText AS STRING)
     DIM i AS LONG
 
     FOR i = 1 TO LEN(rawText)
@@ -30,7 +30,7 @@ SUB __IDEBack_EnsureCompilerApi
     IF rc = 0 THEN __IDEBack_CApiReady = _TRUE
 END SUB
 
-FUNCTION __IDEBack_Quote$ (text AS STRING)
+FUNCTION __IDEBack_Quote$ (BYVAL text AS STRING)
     DIM result AS STRING
     result = CHR$(34) + text + CHR$(34)
     __IDEBack_Quote = result
@@ -123,7 +123,7 @@ FUNCTION IDEBack_FindExe$ ()
     IDEBack_FindExe = result
 END FUNCTION
 
-SUB __IDEBack_ParseLog (logText AS STRING, fallbackText AS STRING)
+SUB __IDEBack_ParseLog (BYVAL logText AS STRING, BYVAL fallbackText AS STRING)
     DIM msgText AS STRING
     DIM lineText AS STRING
     DIM startPos AS LONG
@@ -167,7 +167,7 @@ SUB __IDEBack_ParseLog (logText AS STRING, fallbackText AS STRING)
     IDEState_ShowPaneMode IDESTATE_PANE_DIAG
 END SUB
 
-FUNCTION __IDEBack_RunCmd& (cmd AS STRING)
+FUNCTION __IDEBack_RunCmd& (BYVAL cmd AS STRING)
     __IDEBack_RunCmd = SHELL(cmd)
     Tui_Init IDEState_ScreenW, IDEState_ScreenH
     IF IDESettings_CustomFont THEN

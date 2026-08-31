@@ -17,7 +17,7 @@ DIM SHARED IDEBuffer_LineCount AS LONG
 
 REDIM SHARED IDEBuffer_Lines(1 TO 1) AS STRING
 
-FUNCTION __IDEBuffer_BaseName$ (filePath AS STRING)
+FUNCTION __IDEBuffer_BaseName$ (BYVAL filePath AS STRING)
     DIM i AS LONG
 
     FOR i = LEN(filePath) TO 1 STEP -1
@@ -30,7 +30,7 @@ FUNCTION __IDEBuffer_BaseName$ (filePath AS STRING)
     __IDEBuffer_BaseName = filePath
 END FUNCTION
 
-FUNCTION __IDEBuffer_NormalizeText$ (fileText AS STRING)
+FUNCTION __IDEBuffer_NormalizeText$ (BYVAL fileText AS STRING)
     DIM result AS STRING
     DIM i AS LONG
     DIM c AS LONG
@@ -48,7 +48,7 @@ FUNCTION __IDEBuffer_NormalizeText$ (fileText AS STRING)
     __IDEBuffer_NormalizeText = result
 END FUNCTION
 
-FUNCTION IDEBuffer_ExpandTabs$ (lineText AS STRING)
+FUNCTION IDEBuffer_ExpandTabs$ (BYVAL lineText AS STRING)
     DIM result AS STRING
     DIM i AS LONG
     DIM ch AS STRING
@@ -65,7 +65,7 @@ FUNCTION IDEBuffer_ExpandTabs$ (lineText AS STRING)
     IDEBuffer_ExpandTabs = result
 END FUNCTION
 
-FUNCTION __IDEBuffer_IsWordChar%% (ch AS STRING)
+FUNCTION __IDEBuffer_IsWordChar%% (BYVAL ch AS STRING)
     IF LEN(ch) = 0 THEN EXIT FUNCTION
 
     SELECT CASE ASC(UCASE$(ch))
@@ -79,7 +79,7 @@ FUNCTION __IDEBuffer_IsWordChar%% (ch AS STRING)
     END IF
 END FUNCTION
 
-FUNCTION __IDEBuffer_LiveFormatLine$ (lineText AS STRING)
+FUNCTION __IDEBuffer_LiveFormatLine$ (BYVAL lineText AS STRING)
     DIM formatted AS STRING
 
     formatted = IDEBuffer_ExpandTabs(lineText)
@@ -95,7 +95,7 @@ FUNCTION __IDEBuffer_LiveFormatLine$ (lineText AS STRING)
     __IDEBuffer_LiveFormatLine = formatted
 END FUNCTION
 
-SUB IDEBuffer_New (filePath AS STRING)
+SUB IDEBuffer_New (BYVAL filePath AS STRING)
     IDEBuffer_FilePath = filePath
     IDEBuffer_FileName = __IDEBuffer_BaseName(filePath)
     IF LEN(IDEBuffer_FileName) = 0 THEN IDEBuffer_FileName = "untitled.bas"
@@ -114,7 +114,7 @@ SUB IDEBuffer_New (filePath AS STRING)
     IDEBuffer_InsertMode = _TRUE
 END SUB
 
-SUB IDEBuffer_LoadText (fileText AS STRING, filePath AS STRING, markDirty AS _BYTE)
+SUB IDEBuffer_LoadText (BYVAL fileText AS STRING, BYVAL filePath AS STRING, BYVAL markDirty AS _BYTE)
     DIM textLen AS LONG
     DIM startPos AS LONG
     DIM lineStart AS LONG
@@ -181,7 +181,7 @@ SUB IDEBuffer_LoadText (fileText AS STRING, filePath AS STRING, markDirty AS _BY
     IDEBuffer_DetachedScroll = _FALSE
 END SUB
 
-FUNCTION IDEBuffer_LoadPath%% (filePath AS STRING)
+FUNCTION IDEBuffer_LoadPath%% (BYVAL filePath AS STRING)
     DIM fileText AS STRING
     DIM errText AS STRING
     DIM probeText AS STRING
@@ -213,7 +213,7 @@ FUNCTION IDEBuffer_LoadPath%% (filePath AS STRING)
     END IF
 END FUNCTION
 
-SUB IDEBuffer_Init (filePath AS STRING)
+SUB IDEBuffer_Init (BYVAL filePath AS STRING)
     DIM isLoaded AS _BYTE
 
     IF LEN(filePath) = 0 THEN
@@ -223,7 +223,7 @@ SUB IDEBuffer_Init (filePath AS STRING)
     END IF
 END SUB
 
-FUNCTION IDEBuffer_SaveCopy%% (filePath AS STRING)
+FUNCTION IDEBuffer_SaveCopy%% (BYVAL filePath AS STRING)
     DIM f AS LONG
     DIM i AS LONG
 
@@ -245,7 +245,7 @@ FUNCTION IDEBuffer_Save%% ()
     IDEBuffer_Save = _TRUE
 END FUNCTION
 
-SUB IDEBuffer_EnsureView (viewW AS LONG, viewH AS LONG)
+SUB IDEBuffer_EnsureView (BYVAL viewW AS LONG, BYVAL viewH AS LONG)
     IF IDEBuffer_DetachedScroll = _FALSE THEN
         IF IDEBuffer_CurLine < IDEBuffer_ScrollLine THEN
             IDEBuffer_ScrollLine = IDEBuffer_CurLine
@@ -313,21 +313,21 @@ SUB IDEBuffer_MoveEnd
     IDEBuffer_PrefCol = IDEBuffer_CurCol
 END SUB
 
-SUB IDEBuffer_PageUp (pageSize AS LONG)
+SUB IDEBuffer_PageUp (BYVAL pageSize AS LONG)
     IDEBuffer_DetachedScroll = _FALSE
     IDEBuffer_CurLine = IDEBuffer_CurLine - pageSize
     IF IDEBuffer_CurLine < 1 THEN IDEBuffer_CurLine = 1
     IDEBuffer_CurCol = _CLAMP(IDEBuffer_PrefCol, 1, LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1)
 END SUB
 
-SUB IDEBuffer_PageDown (pageSize AS LONG)
+SUB IDEBuffer_PageDown (BYVAL pageSize AS LONG)
     IDEBuffer_DetachedScroll = _FALSE
     IDEBuffer_CurLine = IDEBuffer_CurLine + pageSize
     IF IDEBuffer_CurLine > IDEBuffer_LineCount THEN IDEBuffer_CurLine = IDEBuffer_LineCount
     IDEBuffer_CurCol = _CLAMP(IDEBuffer_PrefCol, 1, LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1)
 END SUB
 
-FUNCTION __IDEBuffer_LeadingWhitespace$ (lineText AS STRING)
+FUNCTION __IDEBuffer_LeadingWhitespace$ (BYVAL lineText AS STRING)
     DIM i AS LONG
 
     FOR i = 1 TO LEN(lineText)
@@ -340,7 +340,7 @@ FUNCTION __IDEBuffer_LeadingWhitespace$ (lineText AS STRING)
     __IDEBuffer_LeadingWhitespace = lineText
 END FUNCTION
 
-FUNCTION __IDEBuffer_ShouldIndentAfter%% (lineText AS STRING)
+FUNCTION __IDEBuffer_ShouldIndentAfter%% (BYVAL lineText AS STRING)
     DIM upText AS STRING
 
     upText = UCASE$(LTRIM$(RTRIM$(lineText)))
@@ -361,7 +361,7 @@ FUNCTION __IDEBuffer_ShouldIndentAfter%% (lineText AS STRING)
     END IF
 END FUNCTION
 
-FUNCTION __IDEBuffer_ShouldDedentLine%% (lineText AS STRING)
+FUNCTION __IDEBuffer_ShouldDedentLine%% (BYVAL lineText AS STRING)
     DIM upText AS STRING
 
     upText = UCASE$(LTRIM$(RTRIM$(lineText)))
@@ -421,7 +421,7 @@ SUB IDEBuffer_InsertLine
     IDEBuffer_Dirty = _TRUE
 END SUB
 
-SUB IDEBuffer_InsertText (text AS STRING)
+SUB IDEBuffer_InsertText (BYVAL text AS STRING)
     IDEBuffer_DetachedScroll = _FALSE
     DIM i AS LONG
     DIM lineText AS STRING
@@ -446,7 +446,7 @@ SUB IDEBuffer_InsertText (text AS STRING)
     NEXT
 END SUB
 
-SUB IDEBuffer_LiveFormatLine (lineNumber AS LONG)
+SUB IDEBuffer_LiveFormatLine (BYVAL lineNumber AS LONG)
     DIM oldLine AS STRING
     DIM newLine AS STRING
     DIM cursorWasOnLine AS _BYTE
@@ -551,7 +551,7 @@ FUNCTION IDEBuffer_CurrentWord$ ()
     IDEBuffer_CurrentWord = MID$(lineText, leftPos, rightPos - leftPos + 1)
 END FUNCTION
 
-SUB IDEBuffer_GotoLine (targetLine AS LONG)
+SUB IDEBuffer_GotoLine (BYVAL targetLine AS LONG)
     IDEBuffer_DetachedScroll = _FALSE
     IDEBuffer_CurLine = _CLAMP(targetLine, 1, IDEBuffer_LineCount)
     IDEBuffer_CurCol = _CLAMP(IDEBuffer_PrefCol, 1, LEN(IDEBuffer_Lines(IDEBuffer_CurLine)) + 1)
@@ -590,7 +590,7 @@ SUB IDEBuffer_ToggleComment
     IDEState_RequestDraw
 END SUB
 
-SUB IDEBuffer_IndentLine (increase AS _BYTE)
+SUB IDEBuffer_IndentLine (BYVAL increase AS _BYTE)
     IDEBuffer_DetachedScroll = _FALSE
     DIM lineText AS STRING
     DIM spaces AS STRING
@@ -612,7 +612,7 @@ SUB IDEBuffer_IndentLine (increase AS _BYTE)
     IDEState_RequestDraw
 END SUB
 
-SUB IDEBuffer_InsertProcStub (procName AS STRING, isFunction AS _BYTE)
+SUB IDEBuffer_InsertProcStub (BYVAL procName AS STRING, BYVAL isFunction AS _BYTE)
     IDEBuffer_DetachedScroll = _FALSE
     IDEBuffer_GotoLine IDEBuffer_LineCount
     IDEBuffer_MoveEnd

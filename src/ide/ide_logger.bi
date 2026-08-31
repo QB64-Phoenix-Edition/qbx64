@@ -12,11 +12,11 @@ CONST LOGGER_LEVEL_NONE = _LOG_NONE
 DIM SHARED __Logger_Level AS _BYTE
 __Logger_Level = LOGGER_LEVEL_INFO
 
-SUB Logger_SetLevel (level AS _BYTE)
+SUB Logger_SetLevel (BYVAL level AS _BYTE)
     __Logger_Level = level
 END SUB
 
-SUB Logger_Log (level AS _BYTE, message AS STRING)
+SUB Logger_Log (BYVAL level AS _BYTE, BYVAL message AS STRING)
     IF level >= __Logger_Level THEN
         DIM prefix AS STRING
         SELECT CASE level
@@ -30,18 +30,18 @@ SUB Logger_Log (level AS _BYTE, message AS STRING)
     END IF
 END SUB
 
-SUB Logger_Trace (message AS STRING)
+SUB Logger_Trace (BYVAL message AS STRING)
     Logger_Log LOGGER_LEVEL_TRACE, message
 END SUB
 
-SUB Logger_Info (message AS STRING)
+SUB Logger_Info (BYVAL message AS STRING)
     Logger_Log LOGGER_LEVEL_INFO, message
 END SUB
 
-SUB Logger_Warning (message AS STRING)
+SUB Logger_Warning (BYVAL message AS STRING)
     Logger_Log LOGGER_LEVEL_WARNING, message
 END SUB
 
-SUB Logger_Error (message AS STRING)
+SUB Logger_Error (BYVAL message AS STRING)
     Logger_Log LOGGER_LEVEL_ERROR, message
 END SUB

@@ -9,7 +9,7 @@ DIM SHARED __QBX64_CApiVersionMinor AS _UNSIGNED LONG
 DIM SHARED __QBX64_CApiVersionRevision AS _UNSIGNED LONG
 DIM SHARED __QBX64_CApiVersionString AS STRING
 
-FUNCTION __QBX64_CStrTrim$ (rawText AS STRING)
+FUNCTION __QBX64_CStrTrim$ (BYVAL rawText AS STRING)
     DIM zeroPos AS LONG: zeroPos = INSTR(rawText, _CHR_NUL)
     IF zeroPos THEN __QBX64_CStrTrim = LEFT$(rawText, zeroPos - 1) ELSE __QBX64_CStrTrim = rawText
 END FUNCTION
@@ -24,9 +24,9 @@ SUB __QBX64_EnsureCompilerApi
     IF rc = 0 THEN __QBX64_CApiReady = _TRUE
 END SUB
 
-FUNCTION QBX64_GetVersionInfo$ (part AS LONG)
+FUNCTION QBX64_GetVersionInfo$ (BYVAL part AS LONG)
     IF LEN(__QBX64_CApiVersionString) = 0 THEN
-        DIM versionNeeded AS LONG: versionNeeded = QBC_GetVersion("", 0, __QBX64_CApiVersionMajor, __QBX64_CApiVersionMinor, __QBX64_CApiVersionRevision)
+        DIM versionNeeded AS LONG: versionNeeded = QBC_GetVersion(__QBX64_CApiVersionString, 0, __QBX64_CApiVersionMajor, __QBX64_CApiVersionMinor, __QBX64_CApiVersionRevision)
         IF versionNeeded > 0 THEN
             __QBX64_CApiVersionString = SPACE$(versionNeeded + 1)
             versionNeeded = QBC_GetVersion(__QBX64_CApiVersionString, LEN(__QBX64_CApiVersionString), __QBX64_CApiVersionMajor, __QBX64_CApiVersionMinor, __QBX64_CApiVersionRevision)

@@ -2,7 +2,7 @@ $INCLUDEONCE
 
 '$INCLUDE:'ide_tui.bi'
 
-FUNCTION Tui_AccelStrip$ (caption AS STRING)
+FUNCTION Tui_AccelStrip$ (BYVAL caption AS STRING)
     DIM i AS LONG
     DIM result AS STRING
 
@@ -20,7 +20,7 @@ FUNCTION Tui_AccelStrip$ (caption AS STRING)
     Tui_AccelStrip = result
 END FUNCTION
 
-FUNCTION Tui_AccelChar$ (caption AS STRING)
+FUNCTION Tui_AccelChar$ (BYVAL caption AS STRING)
     DIM i AS LONG
 
     i = 1
@@ -34,7 +34,7 @@ FUNCTION Tui_AccelChar$ (caption AS STRING)
     Tui_AccelChar = ""
 END FUNCTION
 
-SUB Tui_DrawAccelLabel (x AS LONG, y AS LONG, caption AS STRING, fg AS LONG, accelFg AS LONG, bg AS LONG)
+SUB Tui_DrawAccelLabel (BYVAL x AS LONG, BYVAL y AS LONG, BYVAL caption AS STRING, BYVAL fg AS LONG, BYVAL accelFg AS LONG, BYVAL bg AS LONG)
     DIM i AS LONG
     DIM cx AS LONG
     DIM ch AS STRING
@@ -58,7 +58,7 @@ SUB Tui_DrawAccelLabel (x AS LONG, y AS LONG, caption AS STRING, fg AS LONG, acc
     NEXT
 END SUB
 
-FUNCTION __Tui_ShortcutToken$ (rawText AS STRING)
+FUNCTION __Tui_ShortcutToken$ (BYVAL rawText AS STRING)
     DIM i AS LONG
     DIM ch AS STRING
     DIM result AS STRING
@@ -71,7 +71,7 @@ FUNCTION __Tui_ShortcutToken$ (rawText AS STRING)
     __Tui_ShortcutToken = UCASE$(result)
 END FUNCTION
 
-FUNCTION __Tui_ShortcutKeyCodeFromName& (keyName AS STRING)
+FUNCTION __Tui_ShortcutKeyCodeFromName& (BYVAL keyName AS STRING)
     DIM keyNum AS LONG
 
     keyName = __Tui_ShortcutToken(keyName)
@@ -130,7 +130,7 @@ FUNCTION __Tui_ShortcutKeyCodeFromName& (keyName AS STRING)
     END SELECT
 END FUNCTION
 
-SUB Tui_ShortcutParse (shortcutText AS STRING, keyCode AS LONG, altKeyCode AS LONG, ctrlRequired AS _BYTE, altRequired AS _BYTE, shiftRequired AS _BYTE, isValid AS _BYTE)
+SUB Tui_ShortcutParse (BYVAL shortcutText AS STRING, BYVAL keyCode AS LONG, BYVAL altKeyCode AS LONG, BYVAL ctrlRequired AS _BYTE, BYVAL altRequired AS _BYTE, BYVAL shiftRequired AS _BYTE, BYVAL isValid AS _BYTE)
     DIM token AS STRING
     DIM keyName AS STRING
     DIM partStart AS LONG
@@ -186,7 +186,7 @@ SUB Tui_ShortcutParse (shortcutText AS STRING, keyCode AS LONG, altKeyCode AS LO
     IF keyCode <> 0 THEN isValid = _TRUE
 END SUB
 
-FUNCTION Tui_ShortcutMatches%% (eventKeyCode AS LONG, shortcutKeyCode AS LONG, shortcutAltKeyCode AS LONG, ctrlRequired AS _BYTE, altRequired AS _BYTE, shiftRequired AS _BYTE, ctrlHeld AS _BYTE, altHeld AS _BYTE, shiftHeld AS _BYTE)
+FUNCTION Tui_ShortcutMatches%% (BYVAL eventKeyCode AS LONG, BYVAL shortcutKeyCode AS LONG, BYVAL shortcutAltKeyCode AS LONG, BYVAL ctrlRequired AS _BYTE, BYVAL altRequired AS _BYTE, BYVAL shiftRequired AS _BYTE, BYVAL ctrlHeld AS _BYTE, BYVAL altHeld AS _BYTE, BYVAL shiftHeld AS _BYTE)
     DIM shortcutChar AS STRING
     DIM eventChar AS STRING
 

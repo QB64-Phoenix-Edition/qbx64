@@ -111,7 +111,7 @@ FUNCTION __IDEInput_GutterW& ()
     __IDEInput_GutterW = digits + 2
 END FUNCTION
 
-SUB __IDEInput_ClickEditor (mouseCol AS LONG, mouseRow AS LONG)
+SUB __IDEInput_ClickEditor (BYVAL mouseCol AS LONG, BYVAL mouseRow AS LONG)
     DIM gutterW AS LONG
     DIM contentX AS LONG
     DIM contentYStart AS LONG
@@ -141,7 +141,7 @@ SUB __IDEInput_ClickEditor (mouseCol AS LONG, mouseRow AS LONG)
     IDEState_RequestDraw
 END SUB
 
-SUB __IDEMenu_NavSkipSep (menuIdx AS LONG, direction AS LONG)
+SUB __IDEMenu_NavSkipSep (BYVAL menuIdx AS LONG, BYVAL direction AS LONG)
     DIM n AS LONG
     DIM nextIdx AS LONG
     DIM tries AS LONG
@@ -174,7 +174,7 @@ SUB __IDEMenu_NavSkipSep (menuIdx AS LONG, direction AS LONG)
     LOOP
 END SUB
 
-SUB __IDEMenu_NavSkipSubSep (submenuId AS LONG, direction AS LONG)
+SUB __IDEMenu_NavSkipSubSep (BYVAL submenuId AS LONG, BYVAL direction AS LONG)
     DIM n AS LONG
     DIM nextIdx AS LONG
     DIM tries AS LONG
@@ -199,7 +199,7 @@ SUB __IDEMenu_NavSkipSubSep (submenuId AS LONG, direction AS LONG)
     LOOP
 END SUB
 
-SUB __IDEMenu_SelectFirst (menuIdx AS LONG)
+SUB __IDEMenu_SelectFirst (BYVAL menuIdx AS LONG)
     DIM i AS LONG
     DIM n AS LONG
 
@@ -232,7 +232,7 @@ SUB __IDEInput_ClearPendingMenuAction
     __IDEInput_PendingSubmenuItem = 0
 END SUB
 
-SUB __IDEInput_RunMenuAction (actionId AS LONG)
+SUB __IDEInput_RunMenuAction (BYVAL actionId AS LONG)
     __IDEInput_ClearPendingMenuAction
     IDEState_ActiveMenu = 0
     IDEState_MenuSelItem = 0
@@ -262,7 +262,7 @@ FUNCTION __IDEInput_LongestLine& ()
     __IDEInput_LongestLine = maxLen
 END FUNCTION
 
-FUNCTION __IDEInput_ScrollThumbPos& (barStart AS LONG, barLength AS LONG, scrollPos AS LONG, maxScroll AS LONG)
+FUNCTION __IDEInput_ScrollThumbPos& (BYVAL barStart AS LONG, BYVAL barLength AS LONG, BYVAL scrollPos AS LONG, BYVAL maxScroll AS LONG)
     DIM ratio AS SINGLE
 
     IF maxScroll < 1 THEN maxScroll = 1
@@ -288,7 +288,7 @@ SUB __IDEInput_StopScrollThumbDrag
     __IDEInput_ScrollDragTrackSpan = 0
 END SUB
 
-FUNCTION __IDEInput_BeginScrollThumbDrag%% (mouseCol AS LONG, mouseRow AS LONG)
+FUNCTION __IDEInput_BeginScrollThumbDrag%% (BYVAL mouseCol AS LONG, BYVAL mouseRow AS LONG)
     DIM scrollX AS LONG
     DIM scrollY AS LONG
     DIM scrollH AS LONG
@@ -369,7 +369,7 @@ FUNCTION __IDEInput_BeginScrollThumbDrag%% (mouseCol AS LONG, mouseRow AS LONG)
     END IF
 END FUNCTION
 
-FUNCTION __IDEInput_UpdateScrollThumbDrag%% (mouseCol AS LONG, mouseRow AS LONG, btnNow AS _BYTE)
+FUNCTION __IDEInput_UpdateScrollThumbDrag%% (BYVAL mouseCol AS LONG, BYVAL mouseRow AS LONG, BYVAL btnNow AS _BYTE)
     DIM deltaCells AS LONG
     DIM maxScroll AS LONG
     DIM newPos AS LONG
@@ -439,7 +439,7 @@ FUNCTION __IDEInput_UpdateScrollThumbDrag%% (mouseCol AS LONG, mouseRow AS LONG,
     END SELECT
 END FUNCTION
 
-FUNCTION __IDEInput_HandleScrollBarClick%% (mouseCol AS LONG, mouseRow AS LONG)
+FUNCTION __IDEInput_HandleScrollBarClick%% (BYVAL mouseCol AS LONG, BYVAL mouseRow AS LONG)
     DIM scrollX AS LONG
     DIM scrollY AS LONG
     DIM scrollH AS LONG
@@ -884,7 +884,7 @@ SUB __IDEInput_HandleMouse
     LOOP
 END SUB
 
-SUB __IDEInput_HandleMenuKey (keyCode AS LONG)
+SUB __IDEInput_HandleMenuKey (BYVAL keyCode AS LONG)
     DIM actionId AS LONG
     DIM subId AS LONG
     DIM ii AS LONG
@@ -996,7 +996,7 @@ SUB __IDEInput_HandleMenuKey (keyCode AS LONG)
     END SELECT
 END SUB
 
-SUB __IDEInput_HandlePaneKey (keyCode AS LONG)
+SUB __IDEInput_HandlePaneKey (BYVAL keyCode AS LONG)
     DIM maxPos AS LONG
 
     maxPos = __IDEInput_PaneMax
@@ -1021,7 +1021,7 @@ SUB __IDEInput_HandlePaneKey (keyCode AS LONG)
     IDEState_RequestDraw
 END SUB
 
-SUB __IDEInput_HandleEditKey (keyCode AS LONG)
+SUB __IDEInput_HandleEditKey (BYVAL keyCode AS LONG)
     DIM insertText AS STRING
     DIM isCtrl AS _BYTE
     DIM typedChar AS STRING

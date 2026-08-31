@@ -5,7 +5,7 @@ $INCLUDEONCE
 '$INCLUDE:'ide_menu.bi'
 '$INCLUDE:'../compiler/qbc_api.bi'
 
-FUNCTION __IDERender_IsAlpha%% (ch AS STRING)
+FUNCTION __IDERender_IsAlpha%% (BYVAL ch AS STRING)
     DIM code AS LONG
 
     IF LEN(ch) = 0 THEN EXIT FUNCTION
@@ -14,7 +14,7 @@ FUNCTION __IDERender_IsAlpha%% (ch AS STRING)
     IF (code >= 65 AND code <= 90) _ORELSE code = 95 THEN __IDERender_IsAlpha = _TRUE
 END FUNCTION
 
-FUNCTION __IDERender_IsDigit%% (ch AS STRING)
+FUNCTION __IDERender_IsDigit%% (BYVAL ch AS STRING)
     DIM code AS LONG
 
     IF LEN(ch) = 0 THEN EXIT FUNCTION
@@ -23,7 +23,7 @@ FUNCTION __IDERender_IsDigit%% (ch AS STRING)
     IF code >= 48 AND code <= 57 THEN __IDERender_IsDigit = _TRUE
 END FUNCTION
 
-FUNCTION __IDERender_KeywordClass% (word AS STRING)
+FUNCTION __IDERender_KeywordClass% (BYVAL word AS STRING)
     IF LEN(word) = 0 THEN EXIT FUNCTION
     __IDERender_KeywordClass = QBC_IsKeyword(word, LEN(word))
 END FUNCTION
@@ -75,7 +75,7 @@ FUNCTION __IDERender_PaneName$ ()
     __IDERender_PaneName = result
 END FUNCTION
 
-FUNCTION __IDERender_PaneScrollMax& (itemCount AS LONG)
+FUNCTION __IDERender_PaneScrollMax& (BYVAL itemCount AS LONG)
     DIM maxStart AS LONG
     DIM viewH AS LONG
 
@@ -85,7 +85,7 @@ FUNCTION __IDERender_PaneScrollMax& (itemCount AS LONG)
     __IDERender_PaneScrollMax = maxStart
 END FUNCTION
 
-SUB __IDERender_DrawSpan (baseX AS LONG, y AS LONG, segment AS STRING, segCol AS LONG, scrollCol AS LONG, viewW AS LONG, fg AS LONG, bg AS LONG)
+SUB __IDERender_DrawSpan (BYVAL baseX AS LONG, BYVAL y AS LONG, BYVAL segment AS STRING, BYVAL segCol AS LONG, BYVAL scrollCol AS LONG, BYVAL viewW AS LONG, BYVAL fg AS LONG, BYVAL bg AS LONG)
     DIM startInSeg AS LONG
     DIM drawX AS LONG
     DIM drawText AS STRING
@@ -106,7 +106,7 @@ SUB __IDERender_DrawSpan (baseX AS LONG, y AS LONG, segment AS STRING, segCol AS
     Tui_WriteAt drawX, y, drawText, fg, bg
 END SUB
 
-SUB __IDERender_DrawCodeLine (x AS LONG, y AS LONG, viewW AS LONG, lineText AS STRING, scrollCol AS LONG, bg AS LONG)
+SUB __IDERender_DrawCodeLine (BYVAL x AS LONG, BYVAL y AS LONG, BYVAL viewW AS LONG, BYVAL lineText AS STRING, BYVAL scrollCol AS LONG, BYVAL bg AS LONG)
     DIM expanded AS STRING
     DIM i AS LONG
     DIM j AS LONG
@@ -360,7 +360,7 @@ FUNCTION __IDERender_DebugTotal& ()
     __IDERender_DebugTotal = result
 END FUNCTION
 
-SUB __IDERender_GetDebugLine (logicalLine AS LONG, lineText AS STRING, fg AS LONG)
+SUB __IDERender_GetDebugLine (BYVAL logicalLine AS LONG, BYVAL lineText AS STRING, BYVAL fg AS LONG)
     DIM watchBase AS LONG
 
     fg = TUI_CLR_TEXT

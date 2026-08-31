@@ -58,13 +58,13 @@ DIM SHARED Tui_MouseCol AS LONG
 CONST __TUI_MIN_W = 80
 CONST __TUI_MIN_H = 25
 
-FUNCTION __Tui_InternalPointInRect%% (x AS LONG, y AS LONG, left AS LONG, top AS LONG, width AS LONG, height AS LONG)
+FUNCTION __Tui_InternalPointInRect%% (BYVAL x AS LONG, BYVAL y AS LONG, BYVAL left AS LONG, BYVAL top AS LONG, BYVAL width AS LONG, BYVAL height AS LONG)
     IF x < left _ORELSE y < top THEN EXIT FUNCTION
     IF x > left + width - 1 _ORELSE y > top + height - 1 THEN EXIT FUNCTION
     __Tui_InternalPointInRect = _TRUE
 END FUNCTION
 
-SUB __Tui_InternalReadMouse (row AS LONG, col AS LONG, lButton AS LONG, click AS _BYTE)
+SUB __Tui_InternalReadMouse (BYVAL row AS LONG, BYVAL col AS LONG, BYVAL lButton AS LONG, BYVAL click AS _BYTE)
     STATIC prevLButton AS LONG
 
     WHILE _MOUSEINPUT
@@ -93,12 +93,12 @@ SUB Tui_ApplyDefaultPalette
     _PALETTECOLOR 15, _RGB32(255, 255, 255), 0
 END SUB
 
-FUNCTION Tui_Repeat$ (fillText AS STRING, count AS LONG)
+FUNCTION Tui_Repeat$ (BYVAL fillText AS STRING, BYVAL count AS LONG)
     IF count <= 0 OR LEN(fillText) = 0 THEN EXIT FUNCTION
     Tui_Repeat = STRING$(count, LEFT$(fillText, 1))
 END FUNCTION
 
-FUNCTION Tui_PadRight$ (text AS STRING, width AS LONG)
+FUNCTION Tui_PadRight$ (BYVAL text AS STRING, BYVAL width AS LONG)
     DIM result AS STRING
 
     IF width <= 0 THEN EXIT FUNCTION
@@ -113,7 +113,7 @@ FUNCTION Tui_PadRight$ (text AS STRING, width AS LONG)
     Tui_PadRight = result
 END FUNCTION
 
-FUNCTION Tui_ClipTail$ (text AS STRING, width AS LONG)
+FUNCTION Tui_ClipTail$ (BYVAL text AS STRING, BYVAL width AS LONG)
     IF width <= 0 THEN EXIT FUNCTION
 
     IF LEN(text) <= width THEN
@@ -123,7 +123,7 @@ FUNCTION Tui_ClipTail$ (text AS STRING, width AS LONG)
     END IF
 END FUNCTION
 
-SUB Tui_DrawShadowCell (x AS LONG, y AS LONG)
+SUB Tui_DrawShadowCell (BYVAL x AS LONG, BYVAL y AS LONG)
     DIM chCode AS LONG
 
     IF x < 1 _ORELSE y < 1 _ORELSE x > __Tui_InternalScreenW _ORELSE y > __Tui_InternalScreenH THEN EXIT SUB
@@ -135,7 +135,7 @@ SUB Tui_DrawShadowCell (x AS LONG, y AS LONG)
     Tui_WriteAt x, y, CHR$(chCode), TUI_CLR_SHADOW_FG, TUI_CLR_SHADOW_BG
 END SUB
 
-SUB Tui_DrawShadowV (x AS LONG, topY AS LONG, bottomY AS LONG)
+SUB Tui_DrawShadowV (BYVAL x AS LONG, BYVAL topY AS LONG, BYVAL bottomY AS LONG)
     DIM y AS LONG
 
     IF bottomY < topY THEN EXIT SUB
@@ -144,7 +144,7 @@ SUB Tui_DrawShadowV (x AS LONG, topY AS LONG, bottomY AS LONG)
     NEXT
 END SUB
 
-SUB Tui_DrawShadowH (leftX AS LONG, y AS LONG, width AS LONG)
+SUB Tui_DrawShadowH (BYVAL leftX AS LONG, BYVAL y AS LONG, BYVAL width AS LONG)
     DIM x AS LONG
     DIM rightX AS LONG
 
@@ -156,7 +156,7 @@ SUB Tui_DrawShadowH (leftX AS LONG, y AS LONG, width AS LONG)
     NEXT
 END SUB
 
-SUB Tui_Init (screenWidth AS LONG, screenHeight AS LONG)
+SUB Tui_Init (BYVAL screenWidth AS LONG, BYVAL screenHeight AS LONG)
     IF screenWidth < __TUI_MIN_W THEN screenWidth = __TUI_MIN_W
     IF screenHeight < __TUI_MIN_H THEN screenHeight = __TUI_MIN_H
 
@@ -179,7 +179,7 @@ SUB Tui_Init (screenWidth AS LONG, screenHeight AS LONG)
     _DISPLAY
 END SUB
 
-SUB Tui_Resize (screenWidth AS LONG, screenHeight AS LONG)
+SUB Tui_Resize (BYVAL screenWidth AS LONG, BYVAL screenHeight AS LONG)
     IF screenWidth < __TUI_MIN_W THEN screenWidth = __TUI_MIN_W
     IF screenHeight < __TUI_MIN_H THEN screenHeight = __TUI_MIN_H
 
@@ -197,14 +197,14 @@ SUB Tui_Resize (screenWidth AS LONG, screenHeight AS LONG)
     LOCATE , , 0
 END SUB
 
-SUB Tui_SetFontHeight (fontHeight AS LONG)
+SUB Tui_SetFontHeight (BYVAL fontHeight AS LONG)
     IF fontHeight < 8 THEN fontHeight = 8
     __Tui_InternalFontHeight = fontHeight
     __Tui_InternalForceFont = _TRUE
     _FONT __Tui_InternalFontHeight
 END SUB
 
-SUB Tui_SetConsoleFont (fontFile AS STRING)
+SUB Tui_SetConsoleFont (BYVAL fontFile AS STRING)
     DIM trimmedPath AS STRING
 
     trimmedPath = _TRIM$(fontFile)
@@ -219,7 +219,7 @@ SUB Tui_Present
     _DISPLAY
 END SUB
 
-SUB Tui_WriteAt (x AS LONG, y AS LONG, text AS STRING, fg AS LONG, bg AS LONG)
+SUB Tui_WriteAt (BYVAL x AS LONG, BYVAL y AS LONG, BYVAL text AS STRING, BYVAL fg AS LONG, BYVAL bg AS LONG)
     DIM clipped AS STRING
 
     IF y < 1 OR y > __Tui_InternalScreenH THEN EXIT SUB
@@ -251,7 +251,7 @@ SUB Tui_WriteAt (x AS LONG, y AS LONG, text AS STRING, fg AS LONG, bg AS LONG)
     LOOP
 END SUB
 
-SUB Tui_FillRect (rect AS Tui_Rect, fillText AS STRING, fg AS LONG, bg AS LONG)
+SUB Tui_FillRect (rect AS Tui_Rect, BYVAL fillText AS STRING, BYVAL fg AS LONG, BYVAL bg AS LONG)
     DIM row AS LONG
     DIM fillLine AS STRING
 
@@ -263,7 +263,7 @@ SUB Tui_FillRect (rect AS Tui_Rect, fillText AS STRING, fg AS LONG, bg AS LONG)
     NEXT
 END SUB
 
-SUB Tui_DrawBox (rect AS Tui_Rect, title AS STRING, fg AS LONG, bg AS LONG)
+SUB Tui_DrawBox (rect AS Tui_Rect, BYVAL title AS STRING, BYVAL fg AS LONG, BYVAL bg AS LONG)
     DIM row AS LONG
     DIM topLine AS STRING
     DIM midLine AS STRING
@@ -290,7 +290,7 @@ SUB Tui_DrawBox (rect AS Tui_Rect, title AS STRING, fg AS LONG, bg AS LONG)
     END IF
 END SUB
 
-FUNCTION Tui_DrawVScroll& (x AS LONG, y AS LONG, height AS LONG, scrollPos AS LONG, maxScroll AS LONG)
+FUNCTION Tui_DrawVScroll& (BYVAL x AS LONG, BYVAL y AS LONG, BYVAL height AS LONG, BYVAL scrollPos AS LONG, BYVAL maxScroll AS LONG)
     DIM drawY AS LONG
     DIM ratio AS SINGLE
     DIM row AS LONG
@@ -331,7 +331,7 @@ FUNCTION Tui_DrawVScroll& (x AS LONG, y AS LONG, height AS LONG, scrollPos AS LO
     Tui_DrawVScroll = drawY
 END FUNCTION
 
-FUNCTION Tui_DrawHScroll& (x AS LONG, y AS LONG, width AS LONG, scrollPos AS LONG, maxScroll AS LONG)
+FUNCTION Tui_DrawHScroll& (BYVAL x AS LONG, BYVAL y AS LONG, BYVAL width AS LONG, BYVAL scrollPos AS LONG, BYVAL maxScroll AS LONG)
     DIM drawX AS LONG
     DIM ratio AS SINGLE
     DIM col AS LONG
@@ -372,7 +372,7 @@ FUNCTION Tui_DrawHScroll& (x AS LONG, y AS LONG, width AS LONG, scrollPos AS LON
     Tui_DrawHScroll = drawX
 END FUNCTION
 
-SUB Tui_DrawList (rect AS Tui_Rect, title AS STRING, itemCount AS LONG, scrollPos AS LONG, focusIdx AS LONG, fg AS LONG, bg AS LONG)
+SUB Tui_DrawList (rect AS Tui_Rect, BYVAL title AS STRING, BYVAL itemCount AS LONG, BYVAL scrollPos AS LONG, BYVAL focusIdx AS LONG, BYVAL fg AS LONG, BYVAL bg AS LONG)
     DIM viewH AS LONG
     DIM i AS LONG
     DIM y AS LONG
@@ -407,7 +407,7 @@ END SUB
 ' percent: 0..100
 ' ─────────────────────────────────────────────────────────────────────────────
 
-SUB Tui_DrawProgress (x AS LONG, y AS LONG, width AS LONG, percent AS LONG, label AS STRING)
+SUB Tui_DrawProgress (BYVAL x AS LONG, BYVAL y AS LONG, BYVAL width AS LONG, BYVAL percent AS LONG, BYVAL label AS STRING)
     DIM filled AS LONG
     DIM pct AS LONG
     DIM barW AS LONG
@@ -468,7 +468,7 @@ END TYPE
 
 DIM SHARED __Tui_StatusZones(1 TO TUI_STATUSBAR_MAX_ZONES) AS Tui_StatusZone
 
-SUB Tui_StatusBarBegin (bar AS Tui_StatusBar, y AS LONG, width AS LONG)
+SUB Tui_StatusBarBegin (bar AS Tui_StatusBar, BYVAL y AS LONG, BYVAL width AS LONG)
     DIM i AS LONG
     bar.y = y
     bar.width = width
@@ -482,7 +482,7 @@ SUB Tui_StatusBarBegin (bar AS Tui_StatusBar, y AS LONG, width AS LONG)
     NEXT
 END SUB
 
-SUB Tui_StatusBarAddZone (bar AS Tui_StatusBar, text AS STRING, zoneId AS LONG)
+SUB Tui_StatusBarAddZone (bar AS Tui_StatusBar, BYVAL text AS STRING, BYVAL zoneId AS LONG)
     IF bar.zoneCount >= TUI_STATUSBAR_MAX_ZONES THEN EXIT SUB
     bar.zoneCount = bar.zoneCount + 1
     __Tui_StatusZones(bar.zoneCount).text = text
@@ -490,7 +490,7 @@ SUB Tui_StatusBarAddZone (bar AS Tui_StatusBar, text AS STRING, zoneId AS LONG)
     __Tui_StatusZones(bar.zoneCount).alignRight = _FALSE
 END SUB
 
-SUB Tui_StatusBarAddZoneRight (bar AS Tui_StatusBar, text AS STRING, zoneId AS LONG)
+SUB Tui_StatusBarAddZoneRight (bar AS Tui_StatusBar, BYVAL text AS STRING, BYVAL zoneId AS LONG)
     IF bar.zoneCount >= TUI_STATUSBAR_MAX_ZONES THEN EXIT SUB
     bar.zoneCount = bar.zoneCount + 1
     __Tui_StatusZones(bar.zoneCount).text = text
@@ -498,7 +498,7 @@ SUB Tui_StatusBarAddZoneRight (bar AS Tui_StatusBar, text AS STRING, zoneId AS L
     __Tui_StatusZones(bar.zoneCount).alignRight = _TRUE
 END SUB
 
-SUB Tui_StatusBarSetZoneText (bar AS Tui_StatusBar, zoneId AS LONG, text AS STRING)
+SUB Tui_StatusBarSetZoneText (bar AS Tui_StatusBar, BYVAL zoneId AS LONG, BYVAL text AS STRING)
     DIM i AS LONG
     FOR i = 1 TO bar.zoneCount
         IF __Tui_StatusZones(i).zoneId = zoneId THEN
@@ -551,7 +551,7 @@ SUB Tui_StatusBarDraw (bar AS Tui_StatusBar)
 END SUB
 
 ' Returns zone id at mouseCol, or 0 if none.
-FUNCTION Tui_StatusBarHit& (bar AS Tui_StatusBar, mouseCol AS LONG)
+FUNCTION Tui_StatusBarHit& (bar AS Tui_StatusBar, BYVAL mouseCol AS LONG)
     DIM i AS LONG
     FOR i = 1 TO bar.zoneCount
         IF mouseCol >= __Tui_StatusZones(i).startCol _ANDALSO _
@@ -567,7 +567,7 @@ END FUNCTION
 ' Draws a tooltip box near (anchorCol, anchorRow).  Floats below the anchor
 ' unless there is no room, in which case it floats above.
 ' ─────────────────────────────────────────────────────────────────────────────
-SUB Tui_DrawTooltip (anchorCol AS LONG, anchorRow AS LONG, tipText AS STRING)
+SUB Tui_DrawTooltip (BYVAL anchorCol AS LONG, BYVAL anchorRow AS LONG, BYVAL tipText AS STRING)
     DIM tipW AS LONG
     DIM tipX AS LONG
     DIM tipY AS LONG

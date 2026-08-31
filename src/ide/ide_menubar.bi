@@ -14,7 +14,7 @@ SUB MnuBar_Init
     __MnuBar_Count = 0
 END SUB
 
-SUB MnuBar_AddItem (itemId AS LONG, caption AS STRING)
+SUB MnuBar_AddItem (BYVAL itemId AS LONG, BYVAL caption AS STRING)
     DIM idx AS LONG
     DIM itemWidth AS LONG
 
@@ -34,7 +34,7 @@ SUB MnuBar_AddItem (itemId AS LONG, caption AS STRING)
     __MnuBar_W(idx) = itemWidth
 END SUB
 
-FUNCTION MnuBar_FindIndexById& (itemId AS LONG)
+FUNCTION MnuBar_FindIndexById& (BYVAL itemId AS LONG)
     DIM idx AS LONG
 
     FOR idx = 1 TO __MnuBar_Count
@@ -45,21 +45,21 @@ FUNCTION MnuBar_FindIndexById& (itemId AS LONG)
     NEXT
 END FUNCTION
 
-FUNCTION MnuBar_ItemXById& (itemId AS LONG)
+FUNCTION MnuBar_ItemXById& (BYVAL itemId AS LONG)
     DIM idx AS LONG
 
     idx = MnuBar_FindIndexById(itemId)
     IF idx > 0 THEN MnuBar_ItemXById = __MnuBar_X(idx)
 END FUNCTION
 
-FUNCTION MnuBar_ItemWById& (itemId AS LONG)
+FUNCTION MnuBar_ItemWById& (BYVAL itemId AS LONG)
     DIM idx AS LONG
 
     idx = MnuBar_FindIndexById(itemId)
     IF idx > 0 THEN MnuBar_ItemWById = __MnuBar_W(idx)
 END FUNCTION
 
-FUNCTION MnuBar_FindByAccel& (accelLetter AS STRING)
+FUNCTION MnuBar_FindByAccel& (BYVAL accelLetter AS STRING)
     DIM idx AS LONG
 
     accelLetter = UCASE$(accelLetter)
@@ -71,7 +71,7 @@ FUNCTION MnuBar_FindByAccel& (accelLetter AS STRING)
     NEXT
 END FUNCTION
 
-FUNCTION MnuBar_HitTest& (mouseCol AS LONG)
+FUNCTION MnuBar_HitTest& (BYVAL mouseCol AS LONG)
     DIM idx AS LONG
 
     FOR idx = 1 TO __MnuBar_Count
@@ -82,7 +82,7 @@ FUNCTION MnuBar_HitTest& (mouseCol AS LONG)
     NEXT
 END FUNCTION
 
-SUB MnuBar_Draw (activeItemId AS LONG, altHighlight AS _BYTE, screenW AS LONG)
+SUB MnuBar_Draw (BYVAL activeItemId AS LONG, BYVAL altHighlight AS _BYTE, BYVAL screenW AS LONG)
     DIM idx AS LONG
     DIM fg AS LONG
     DIM bg AS LONG

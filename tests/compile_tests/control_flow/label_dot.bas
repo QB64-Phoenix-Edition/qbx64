@@ -1,0 +1,12 @@
+$CONSOLE:ONLY
+
+1.1
+PRINT "I ="; i
+i = i + 1
+IF i < 10 GOTO 1.1 ELSE GOTO 1.2
+
+1.3 SYSTEM
+
+1.2
+PRINT "Done!"
+GOTO 1.3

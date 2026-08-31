@@ -10,7 +10,7 @@ SUB Compiler_ClearStatus
     Compiler_LastErrorMessage = ""
 END SUB
 
-SUB Compiler_RequestAbort (message AS STRING)
+SUB Compiler_RequestAbort (BYVAL message AS STRING)
     Compiler_HasFatalError = _TRUE
     Compiler_ExitCode = 1
     Compiler_LastErrorMessage = message

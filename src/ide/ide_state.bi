@@ -108,12 +108,12 @@ SUB IDEState_UpdateLayout
     END IF
 END SUB
 
-SUB IDEState_SetStatus (text AS STRING)
+SUB IDEState_SetStatus (BYVAL text AS STRING)
     IDEState_StatusText = text
     IDEState_RequestDraw
 END SUB
 
-SUB IDEState_ShowPaneMode (paneMode AS LONG)
+SUB IDEState_ShowPaneMode (BYVAL paneMode AS LONG)
     IDEState_PaneMode = paneMode
     IDEState_PaneVisible = _TRUE
     IDEState_PaneScroll = 1
@@ -179,7 +179,7 @@ SUB IDEState_ClearDiag
     IDEState_RequestDraw
 END SUB
 
-SUB IDEState_AddDiag (severity AS LONG, lineNumber AS LONG, message AS STRING)
+SUB IDEState_AddDiag (BYVAL severity AS LONG, BYVAL lineNumber AS LONG, BYVAL message AS STRING)
     IDEState_DiagCount = IDEState_DiagCount + 1
     IF IDEState_DiagCount > UBOUND(IDEState_Diags) THEN
         REDIM _PRESERVE IDEState_Diags(1 TO UBOUND(IDEState_Diags) + 32) AS IDEState_Diagnostic
@@ -191,7 +191,7 @@ SUB IDEState_AddDiag (severity AS LONG, lineNumber AS LONG, message AS STRING)
     IDEState_RequestDraw
 END SUB
 
-FUNCTION IDEState_GetDiagLevel& (lineNumber AS LONG)
+FUNCTION IDEState_GetDiagLevel& (BYVAL lineNumber AS LONG)
     DIM i AS LONG
     DIM level AS LONG
 
@@ -214,7 +214,7 @@ SUB IDEState_ClearHelp
     IDEState_RequestDraw
 END SUB
 
-SUB IDEState_AddHelpLine (text AS STRING)
+SUB IDEState_AddHelpLine (BYVAL text AS STRING)
     IDEState_HelpCount = IDEState_HelpCount + 1
     IF IDEState_HelpCount > UBOUND(IDEState_HelpLines) THEN
         REDIM _PRESERVE IDEState_HelpLines(1 TO UBOUND(IDEState_HelpLines) + 64) AS STRING
@@ -224,7 +224,7 @@ SUB IDEState_AddHelpLine (text AS STRING)
     IDEState_RequestDraw
 END SUB
 
-FUNCTION IDEState_HasBreak%% (lineNumber AS LONG)
+FUNCTION IDEState_HasBreak%% (BYVAL lineNumber AS LONG)
     DIM i AS LONG
 
     FOR i = 1 TO IDEState_BreakCount
@@ -235,7 +235,7 @@ FUNCTION IDEState_HasBreak%% (lineNumber AS LONG)
     NEXT
 END FUNCTION
 
-SUB IDEState_ToggleBreak (lineNumber AS LONG)
+SUB IDEState_ToggleBreak (BYVAL lineNumber AS LONG)
     DIM i AS LONG
     DIM removeIdx AS LONG
 
@@ -261,7 +261,7 @@ SUB IDEState_ToggleBreak (lineNumber AS LONG)
     IDEState_RequestDraw
 END SUB
 
-SUB IDEState_AddWatch (watchText AS STRING)
+SUB IDEState_AddWatch (BYVAL watchText AS STRING)
     DIM i AS LONG
 
     IF LEN(watchText) = 0 THEN EXIT SUB
@@ -291,7 +291,7 @@ SUB IDEState_ClearBreakpoints
     IDEState_RequestDraw
 END SUB
 
-SUB IDEState_AddRecent (filePath AS STRING)
+SUB IDEState_AddRecent (BYVAL filePath AS STRING)
     DIM i AS LONG
     DIM trimmed AS STRING
 
@@ -358,7 +358,7 @@ SUB IDEState_SaveRecent
     CLOSE #fh
 END SUB
 
-SUB IDEState_RemoveRecentAt (index AS LONG)
+SUB IDEState_RemoveRecentAt (BYVAL index AS LONG)
     DIM i AS LONG
 
     IF index < 1 _ORELSE index > IDEState_RecentCount THEN EXIT SUB

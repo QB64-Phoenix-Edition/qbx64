@@ -1529,8 +1529,6 @@ namespace QBC {
         }
     }
 
-
-
     inline void CodeGenerator::GenLock(const LockStmt &stmt) {
         std::string handle = GenExpr(*stmt.fileNumber);
         std::string start = stmt.startRecord ? GenExpr(*stmt.startRecord) : "0";
@@ -1678,14 +1676,14 @@ namespace QBC {
                 GenConst(*cst);
             } else if (auto *draw = dynamic_cast<const DrawStmt *>(&stmt)) {
                 GenDraw(*draw);
-    
-        } else if (auto *lock = dynamic_cast<const LockStmt *>(&stmt)) {
-            GenLock(*lock);
-        } else if (auto *key = dynamic_cast<const KeyStmt *>(&stmt)) {
-            GenKey(*key);
-        } else if (auto *onEvent = dynamic_cast<const OnEventStmt *>(&stmt)) {
-            GenOnEvent(*onEvent);
-        } else if (auto *print = dynamic_cast<const PrintStmt *>(&stmt)) {
+
+            } else if (auto *lock = dynamic_cast<const LockStmt *>(&stmt)) {
+                GenLock(*lock);
+            } else if (auto *key = dynamic_cast<const KeyStmt *>(&stmt)) {
+                GenKey(*key);
+            } else if (auto *onEvent = dynamic_cast<const OnEventStmt *>(&stmt)) {
+                GenOnEvent(*onEvent);
+            } else if (auto *print = dynamic_cast<const PrintStmt *>(&stmt)) {
                 GenPrint(*print);
             } else if (auto *open = dynamic_cast<const OpenStmt *>(&stmt)) {
                 GenOpen(*open);
@@ -3381,7 +3379,8 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenPrint(const PrintStmt &print) {
-        if (print.isLprint) EmitLine("QBX::Console::SetLprintMode(true);");
+        if (print.isLprint)
+            EmitLine("QBX::Console::SetLprintMode(true);");
         if (print.isWrite) {
             EmitLine("{");
             {
@@ -3414,7 +3413,8 @@ namespace QBC {
                 }
             }
             EmitLine("}");
-            if (print.isLprint) EmitLine("QBX::Console::SetLprintMode(false);");
+            if (print.isLprint)
+                EmitLine("QBX::Console::SetLprintMode(false);");
             return;
         }
 
@@ -3443,7 +3443,8 @@ namespace QBC {
                 EmitLine("QBX::FileIO::Print(" + fileExpr + ", __qbc_file_print_text, " + (suppressNewline ? "false" : "true") + ");");
             }
             EmitLine("}");
-            if (print.isLprint) EmitLine("QBX::Console::SetLprintMode(false);");
+            if (print.isLprint)
+                EmitLine("QBX::Console::SetLprintMode(false);");
             return;
         }
 
@@ -3539,13 +3540,15 @@ namespace QBC {
                          std::string(newline ? "true" : "false") + ");");
             }
             EmitLine("}");
-            if (print.isLprint) EmitLine("QBX::Console::SetLprintMode(false);");
+            if (print.isLprint)
+                EmitLine("QBX::Console::SetLprintMode(false);");
             return;
         }
 
         if (print.items.empty()) {
             EmitLine("QBX::Console::PrintNewline();");
-            if (print.isLprint) EmitLine("QBX::Console::SetLprintMode(false);");
+            if (print.isLprint)
+                EmitLine("QBX::Console::SetLprintMode(false);");
             return;
         }
         for (size_t i = 0; i < print.items.size(); ++i) {
@@ -3564,14 +3567,16 @@ namespace QBC {
                 EmitLine("QBX::Console::PrintTab();");
             }
         }
-        if (print.isLprint) EmitLine("QBX::Console::SetLprintMode(false);");
+        if (print.isLprint)
+            EmitLine("QBX::Console::SetLprintMode(false);");
     }
-
 
     inline void CodeGenerator::GenOut(const OutStmt &out) {
         // OUT is a no-op, just evaluate the expressions for side-effects
-        if (out.port) EmitLine("static_cast<void>(" + GenExpr(*out.port) + ");");
-        if (out.data) EmitLine("static_cast<void>(" + GenExpr(*out.data) + ");");
+        if (out.port)
+            EmitLine("static_cast<void>(" + GenExpr(*out.port) + ");");
+        if (out.data)
+            EmitLine("static_cast<void>(" + GenExpr(*out.data) + ");");
     }
 
     inline void CodeGenerator::GenInput(const InputStmt &input) {
@@ -3671,9 +3676,10 @@ namespace QBC {
         if (!open.fileName || !open.fileNum) {
             return;
         }
-        
+
         if (open.legacyModeExpr) {
-            EmitLine("QBX::FileIO::OpenLegacyMode(static_cast<int64_t>(" + GenExpr(*open.fileNum.value()) + "), " + GenExpr(*open.fileName) + ".Data(), " + GenExpr(*open.legacyModeExpr) + ");");
+            EmitLine("QBX::FileIO::OpenLegacyMode(static_cast<int64_t>(" + GenExpr(*open.fileNum.value()) + "), " + GenExpr(*open.fileName) + ".Data(), " +
+                     GenExpr(*open.legacyModeExpr) + ");");
             return;
         }
 
@@ -5968,10 +5974,14 @@ namespace QBC {
         case TokenKind::Ror: {
             std::string bitType = bin.type ? bin.type->CppTypeName() : "int32_t";
             std::string opName;
-            if (bin.op == TokenKind::Rol) opName = "Rol";
-            else if (bin.op == TokenKind::Ror) opName = "Ror";
-            else if (bin.op == TokenKind::Shl) opName = "Shl";
-            else opName = "Shr";
+            if (bin.op == TokenKind::Rol)
+                opName = "Rol";
+            else if (bin.op == TokenKind::Ror)
+                opName = "Ror";
+            else if (bin.op == TokenKind::Shl)
+                opName = "Shl";
+            else
+                opName = "Shr";
             return "QBX::Math::" + opName + "<" + bitType + ">(static_cast<" + bitType + ">(" + lhs + "), static_cast<int64_t>(" + rhs + "))";
         }
         default:
@@ -7159,7 +7169,8 @@ namespace QBC {
         if (call.builtinId == BuiltinId::ReadBit && call.args.size() >= 2) {
             std::string value = GenExpr(*call.args[0]);
             std::string bit = GenExpr(*call.args[1]);
-            return "((static_cast<uint64_t>(" + value + ") & (1ULL << static_cast<uint64_t>(" + bit + "))) != 0) ? static_cast<int32_t>(-1) : static_cast<int32_t>(0)";
+            return "((static_cast<uint64_t>(" + value + ") & (1ULL << static_cast<uint64_t>(" + bit +
+                   "))) != 0) ? static_cast<int32_t>(-1) : static_cast<int32_t>(0)";
         }
         if (call.builtinId == BuiltinId::SetBit && call.args.size() >= 2) {
             std::string value = GenExpr(*call.args[0]);
@@ -7539,7 +7550,6 @@ namespace QBC {
             return "QBX::Error::File()";
         }
 
-
         if (call.builtinId == BuiltinId::Peek) {
             return "static_cast<int32_t>(0)";
         }
@@ -7748,8 +7758,14 @@ namespace QBC {
     }
 
     inline std::string CodeGenerator::GenMember(const MemberExpr &mem) {
-        if (auto *baseVar = dynamic_cast<const VariableExpr *>(mem.object.get())) {
-            std::string fullName = baseVar->name + "." + mem.member;
+        std::string fullName = "." + mem.member;
+        const Expr *curr = mem.object.get();
+        while (auto *m = dynamic_cast<const MemberExpr *>(curr)) {
+            fullName = "." + m->member + fullName;
+            curr = m->object.get();
+        }
+        if (auto *baseVar = dynamic_cast<const VariableExpr *>(curr)) {
+            fullName = baseVar->name + fullName;
             std::string upper = QBX::String::ToUpper(fullName);
             if (!functionStack.empty()) {
                 const FunctionDefStmt &currentFn = *functionStack.back();
@@ -7759,6 +7775,10 @@ namespace QBC {
                 }
             }
             if (Symbol *sym = symbols.Lookup(upper, SymbolKind::Variable)) {
+                const TypeRef &type = sym->type ? *sym->type : *BuiltinType::Single();
+                return MangleVar(fullName, type);
+            }
+            if (Symbol *sym = symbols.Lookup(upper, SymbolKind::Array)) {
                 const TypeRef &type = sym->type ? *sym->type : *BuiltinType::Single();
                 return MangleVar(fullName, type);
             }
@@ -7841,13 +7861,13 @@ namespace QBC {
                 var->builtinId == BuiltinId::FreeFile || var->builtinId == BuiltinId::Err || var->builtinId == BuiltinId::Erl ||
                 var->builtinId == BuiltinId::ErrorLine || var->builtinId == BuiltinId::InclErrorLine || var->builtinId == BuiltinId::InclErrorFile ||
                 var->builtinId == BuiltinId::ErrorFile || var->builtinId == BuiltinId::ErrorMessage || var->builtinId == BuiltinId::Timer ||
-                var->builtinId == BuiltinId::EnvironCount || var->builtinId == BuiltinId::TotalDroppedFiles || var->builtinId == BuiltinId::DroppedFile ||
-                var->builtinId == BuiltinId::Width || var->builtinId == BuiltinId::Height || var->builtinId == BuiltinId::Cwd ||
-                var->builtinId == BuiltinId::StartDir || var->builtinId == BuiltinId::OperatingSystem || var->builtinId == BuiltinId::ScreenX ||
-                var->builtinId == BuiltinId::ScreenY || var->builtinId == BuiltinId::ScreenExists || var->builtinId == BuiltinId::ScreenIcon ||
-                var->builtinId == BuiltinId::DesktopWidth || var->builtinId == BuiltinId::DesktopHeight || var->builtinId == BuiltinId::WindowHandle ||
-                var->builtinId == BuiltinId::WindowHasFocus || var->builtinId == BuiltinId::TitleDollar || var->builtinId == BuiltinId::Console ||
-                var->builtinId == BuiltinId::PrintMode) {
+                var->builtinId == BuiltinId::Time || var->builtinId == BuiltinId::Date || var->builtinId == BuiltinId::EnvironCount ||
+                var->builtinId == BuiltinId::TotalDroppedFiles || var->builtinId == BuiltinId::DroppedFile || var->builtinId == BuiltinId::Width ||
+                var->builtinId == BuiltinId::Height || var->builtinId == BuiltinId::Cwd || var->builtinId == BuiltinId::StartDir ||
+                var->builtinId == BuiltinId::OperatingSystem || var->builtinId == BuiltinId::ScreenX || var->builtinId == BuiltinId::ScreenY ||
+                var->builtinId == BuiltinId::ScreenExists || var->builtinId == BuiltinId::ScreenIcon || var->builtinId == BuiltinId::DesktopWidth ||
+                var->builtinId == BuiltinId::DesktopHeight || var->builtinId == BuiltinId::WindowHandle || var->builtinId == BuiltinId::WindowHasFocus ||
+                var->builtinId == BuiltinId::TitleDollar || var->builtinId == BuiltinId::Console || var->builtinId == BuiltinId::PrintMode) {
                 return false;
             }
             return true;
@@ -8021,10 +8041,10 @@ namespace QBC {
             } else if (uch >= 32 && uch < 127) {
                 escaped.push_back(static_cast<char>(uch));
             } else {
-                escaped.append("\\x");
-                constexpr const char *hex = "0123456789abcdef";
-                escaped.push_back(hex[uch >> 4]);
-                escaped.push_back(hex[uch & 0x0f]);
+                escaped.push_back('\\');
+                escaped.push_back(static_cast<char>('0' + ((uch >> 6) & 7)));
+                escaped.push_back(static_cast<char>('0' + ((uch >> 3) & 7)));
+                escaped.push_back(static_cast<char>('0' + (uch & 7)));
             }
         }
         return escaped;
@@ -8282,14 +8302,32 @@ namespace QBC {
         const TypeRef *arrayType = nullptr;
         std::string baseExpr;
 
-        if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
-            if (getArrayBase(var->name, arrayType, baseExpr)) {
+        auto getDottedName = [](const Expr *e) -> std::string {
+            if (auto *v = dynamic_cast<const VariableExpr *>(e))
+                return v->name;
+            std::string name;
+            const Expr *curr = e;
+            while (auto *m = dynamic_cast<const MemberExpr *>(curr)) {
+                name = "." + m->member + name;
+                curr = m->object.get();
+            }
+            if (auto *v = dynamic_cast<const VariableExpr *>(curr)) {
+                return v->name + name;
+            }
+            return "";
+        };
+
+        std::string dottedName = getDottedName(&expr);
+        if (!dottedName.empty()) {
+            if (getArrayBase(dottedName, arrayType, baseExpr)) {
                 const std::string elemType = arrayType->elementType ? arrayType->elementType->CppTypeName() : "int16_t";
                 ptrExpr = "static_cast<" + std::string(isGet ? "" : "const ") + "void*>(" + baseExpr + ".data())";
                 sizeExpr = "static_cast<int64_t>(sizeof(" + elemType + ") * " + baseExpr + ".size())";
                 return;
             }
-        } else if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
+        }
+
+        if (auto *call = dynamic_cast<const CallExpr *>(&expr)) {
             if (getArrayBase(call->name, arrayType, baseExpr)) {
                 const std::string elemType = arrayType->elementType ? arrayType->elementType->CppTypeName() : "int16_t";
                 const std::string elementExpr = GenExpr(expr);

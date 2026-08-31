@@ -37,7 +37,7 @@ SUB __IDE_MainHandleResize
     LOOP
 END SUB
 
-SUB IDE_Start (initialFile AS STRING)
+SUB IDE_Start (BYVAL initialFile AS STRING)
     DIM configWidth AS LONG
     DIM configHeight AS LONG
 

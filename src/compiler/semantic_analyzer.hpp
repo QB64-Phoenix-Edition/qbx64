@@ -181,8 +181,9 @@ namespace QBC {
         void AnalyzeBlock(BlockStmt &block);
         void AnalyzeDim(DimStmt &dim);
 
-        void GenerateArrayInitAssignments(ExprPtr expr, const std::string &arrayName, const TypeRef &arrayType, std::vector<int64_t> currentIndices, std::vector<StmtPtr> &assignments, SourceLocation loc);
-    
+        void GenerateArrayInitAssignments(ExprPtr expr, const std::string &arrayName, const TypeRef &arrayType, std::vector<int64_t> currentIndices,
+                                          std::vector<StmtPtr> &assignments, SourceLocation loc);
+
         void AnalyzeOptionBase(OptionBaseStmt &opt);
         void AnalyzeConst(ConstStmt &cst);
         void AnalyzeDefType(DefTypeStmt &def);
@@ -780,21 +781,24 @@ namespace QBC {
         defaults = DefaultTypeTable();
     }
 
-
-
     inline void SemanticAnalyzer::AnalyzeLock(LockStmt &stmt) {
         AnalyzeExpr(*stmt.fileNumber);
-        if (stmt.startRecord) AnalyzeExpr(*stmt.startRecord);
-        if (stmt.endRecord) AnalyzeExpr(*stmt.endRecord);
+        if (stmt.startRecord)
+            AnalyzeExpr(*stmt.startRecord);
+        if (stmt.endRecord)
+            AnalyzeExpr(*stmt.endRecord);
     }
 
     inline void SemanticAnalyzer::AnalyzeKey(KeyStmt &stmt) {
-        if (stmt.n) AnalyzeExpr(*stmt.n);
-        if (stmt.stringExpr) AnalyzeExpr(*stmt.stringExpr);
+        if (stmt.n)
+            AnalyzeExpr(*stmt.n);
+        if (stmt.stringExpr)
+            AnalyzeExpr(*stmt.stringExpr);
     }
 
     inline void SemanticAnalyzer::AnalyzeOnEvent(OnEventStmt &stmt) {
-        if (stmt.n) AnalyzeExpr(*stmt.n);
+        if (stmt.n)
+            AnalyzeExpr(*stmt.n);
     }
 
     inline void SemanticAnalyzer::AnalyzeStmt(Stmt &stmt) {
@@ -1336,21 +1340,21 @@ namespace QBC {
         }
     }
 
-
-    inline void SemanticAnalyzer::GenerateArrayInitAssignments(ExprPtr expr, const std::string &arrayName, const TypeRef &arrayType, std::vector<int64_t> currentIndices, std::vector<StmtPtr> &assignments, SourceLocation loc) {
+    inline void SemanticAnalyzer::GenerateArrayInitAssignments(ExprPtr expr, const std::string &arrayName, const TypeRef &arrayType,
+                                                               std::vector<int64_t> currentIndices, std::vector<StmtPtr> &assignments, SourceLocation loc) {
         std::size_t dimIndex = currentIndices.size();
         if (dimIndex >= arrayType.dimensions.size()) {
             auto var = std::make_unique<VariableExpr>();
             var->name = arrayName;
             var->location = loc;
             var->type = std::make_shared<TypeRef>(arrayType);
-            
+
             auto idxExpr = std::make_unique<IndexExpr>();
             idxExpr->location = loc;
             idxExpr->name = arrayName;
             idxExpr->object = std::move(var);
             idxExpr->type = arrayType.elementType;
-            
+
             for (int64_t idx : currentIndices) {
                 auto lit = std::make_unique<IntLiteralExpr>();
                 lit->location = loc;
@@ -1358,7 +1362,7 @@ namespace QBC {
                 lit->numericValue = idx;
                 idxExpr->indices.push_back(std::move(lit));
             }
-            
+
             auto assign = std::make_unique<AssignStmt>();
             assign->location = loc;
             assign->lvalue = std::move(idxExpr);
@@ -1366,26 +1370,26 @@ namespace QBC {
             assignments.push_back(std::move(assign));
             return;
         }
-        
+
         auto *initList = dynamic_cast<InitializerListExpr *>(expr.get());
         if (!initList) {
             sink.Error("Expected initializer list for array dimension", loc);
             return;
         }
-        
+
         int64_t lower = arrayType.dimensions[dimIndex].lower;
         int64_t upper = arrayType.dimensions[dimIndex].upper;
-        
+
         for (std::size_t i = 0; i < initList->elements.size(); ++i) {
             int64_t currentIndex = lower + i;
             if (currentIndex > upper) {
                 sink.Error("Too many elements in initializer list for array", loc);
                 break;
             }
-            
+
             std::vector<int64_t> nextIndices = currentIndices;
             nextIndices.push_back(currentIndex);
-            
+
             if (initList->elements[i]) {
                 GenerateArrayInitAssignments(std::move(initList->elements[i]), arrayName, arrayType, nextIndices, assignments, loc);
             }
@@ -1748,10 +1752,11 @@ namespace QBC {
         }
     }
 
-
     inline void SemanticAnalyzer::AnalyzeOut(OutStmt &out) {
-        if (out.port) AnalyzeExpr(*out.port);
-        if (out.data) AnalyzeExpr(*out.data);
+        if (out.port)
+            AnalyzeExpr(*out.port);
+        if (out.data)
+            AnalyzeExpr(*out.data);
     }
 
     inline void SemanticAnalyzer::AnalyzeInput(InputStmt &input) {
@@ -4116,7 +4121,6 @@ namespace QBC {
             return;
         }
 
-
         // Single leading underscores are reserved for QBX64/QB64-PE internal keywords,
         // procedures, and constants. If the name is a known internal identifier, resolve
         // its type and allow the reference; otherwise report an error.
@@ -4571,7 +4575,6 @@ namespace QBC {
             return;
         }
 
-
         if (upper.size() >= 2 && upper.substr(0, 2) == Keyword::K_FN) {
             sink.Error("Function not defined: " + call.name, call.location);
             call.type = ResolveDefaultType(call.name);
@@ -4843,11 +4846,21 @@ namespace QBC {
         }
 
         // A dotted identifier that matches a variable (e.g. the return variable of a
-        // dotted FUNCTION) is not a UDT member access.
-        if (auto *baseVar = dynamic_cast<VariableExpr *>(mem.object.get())) {
-            std::string fullName = baseVar->name + "." + mem.member;
-            std::string upper = QBX::String::ToUpper(fullName);
+        // dotted FUNCTION or a multi-part dotted scalar variable) is not a UDT member access.
+        std::string fullDottedName = "." + mem.member;
+        Expr *currentExpr = mem.object.get();
+        while (auto *m = dynamic_cast<MemberExpr *>(currentExpr)) {
+            fullDottedName = "." + m->member + fullDottedName;
+            currentExpr = m->object.get();
+        }
+        if (auto *baseVar = dynamic_cast<VariableExpr *>(currentExpr)) {
+            fullDottedName = baseVar->name + fullDottedName;
+            std::string upper = QBX::String::ToUpper(fullDottedName);
             if (Symbol *sym = symbols.Lookup(upper, SymbolKind::Variable)) {
+                mem.type = sym->type;
+                return;
+            }
+            if (Symbol *sym = symbols.Lookup(upper, SymbolKind::Array)) {
                 mem.type = sym->type;
                 return;
             }
@@ -4884,6 +4897,30 @@ namespace QBC {
         }
 
         if (!objectType->IsUserType()) {
+            std::string fullName;
+            Expr *curr = mem.object.get();
+            while (auto *m = dynamic_cast<MemberExpr *>(curr)) {
+                fullName = "." + m->member + fullName;
+                curr = m->object.get();
+            }
+            if (auto *v = dynamic_cast<VariableExpr *>(curr)) {
+                fullName = v->name + fullName + "." + mem.member;
+                std::string upper = QBX::String::ToUpper(fullName);
+
+                if (requireExplicitVariables) {
+                    sink.Error("Variable '" + fullName + "' must be declared (OPTION _EXPLICIT)", mem.location);
+                    mem.type = BuiltinType::Single();
+                    return;
+                }
+
+                TypeRef implicitType = *ResolveDefaultType(fullName);
+                auto implicitShared = std::make_shared<TypeRef>(implicitType);
+                Symbol implicit(SymbolKind::Variable, fullName, implicitShared, mem.location);
+                symbols.Declare(std::move(implicit));
+                mem.type = implicitShared;
+                return;
+            }
+
             sink.Error("Member access on non-UDT value", mem.location);
             return;
         }

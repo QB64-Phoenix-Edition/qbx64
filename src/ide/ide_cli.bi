@@ -40,7 +40,7 @@ SUB __CLI_InitDefaults
     CLI_FormatKeywordStyle = 0
 END SUB
 
-SUB __CLI_ParseFormatSetting (arg AS STRING)
+SUB __CLI_ParseFormatSetting (BYVAL arg AS STRING)
     DIM setting AS STRING: setting = MID$(arg, 4)
     DIM eqPos AS LONG: eqPos = INSTR(setting, "=")
     IF eqPos = 0 THEN EXIT SUB
@@ -73,7 +73,7 @@ SUB __CLI_ParseFormatSetting (arg AS STRING)
     END SELECT
 END SUB
 
-FUNCTION __CLI_GetDirectoryPath$ (filePath AS STRING)
+FUNCTION __CLI_GetDirectoryPath$ (BYVAL filePath AS STRING)
     DIM i AS LONG
     FOR i = LEN(filePath) TO 1 STEP -1
         DIM c AS STRING: c = MID$(filePath, i, 1)
@@ -85,7 +85,7 @@ FUNCTION __CLI_GetDirectoryPath$ (filePath AS STRING)
     __CLI_GetDirectoryPath = ""
 END FUNCTION
 
-FUNCTION __CLI_IsAbsolutePath%% (filePath AS STRING)
+FUNCTION __CLI_IsAbsolutePath%% (BYVAL filePath AS STRING)
     IF LEN(filePath) = 0 THEN EXIT FUNCTION
 
     DIM firstChar AS STRING: firstChar = LEFT$(filePath, 1)
@@ -99,7 +99,7 @@ FUNCTION __CLI_IsAbsolutePath%% (filePath AS STRING)
     END IF
 END FUNCTION
 
-FUNCTION __CLI_GetParentDir$ (path AS STRING)
+FUNCTION __CLI_GetParentDir$ (BYVAL path AS STRING)
     DIM normalizedPath AS STRING: normalizedPath = path
 
     DO WHILE LEN(normalizedPath) > 0
@@ -221,11 +221,13 @@ SUB CLI_ShowHelp
     extraOpts = "  -l:<line>       Load source in IDE and move cursor to line" + _CHR_NUL
 
     __QBX64_EnsureCompilerApi
-    needed = QBC_GetHelpText("qbx64", extraOpts, "", 0)
+    DIM drvName AS STRING: drvName = "qbx64"
+    DIM emptyBuf AS STRING: emptyBuf = ""
+    needed = QBC_GetHelpText(drvName, extraOpts, emptyBuf, 0)
     IF needed > 0 THEN
         DIM helpRc AS LONG
         helpBuf = SPACE$(needed + 1)
-        helpRc = QBC_GetHelpText("qbx64", extraOpts, helpBuf, LEN(helpBuf))
+        helpRc = QBC_GetHelpText(drvName, extraOpts, helpBuf, LEN(helpBuf))
         _ECHO __QBX64_CStrTrim(helpBuf)
     END IF
 END SUB

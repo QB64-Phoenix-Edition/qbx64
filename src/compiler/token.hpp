@@ -192,6 +192,7 @@ namespace QBC {
         // ── QB64-extension keywords (prefixed with '_') ────────────────────────
         KwExtAndAlso,     // _ANDALSO
         KwExtOrElse,      // _ORELSE
+        KwExtRetain,      // _RETAIN
         KwExtNegate,      // _NEGATE
         KwExtByte,        // _BYTE
         KwExtUnsigned,    // _UNSIGNED
@@ -238,7 +239,6 @@ namespace QBC {
         KwLocal,       // _LOCAL
         KwNewHandler,  // _NEWHANDLER
         KwPreserve,    // PRESERVE
-        KwRetain,      // RETAIN / _RETAIN
         KwSeg,         // SEG
 
         KwExtBuiltin,  // catch-all for known QBX64 builtin function/variable names
@@ -702,8 +702,8 @@ namespace QBC {
             return "KwNewHandler";
         case TokenKind::KwPreserve:
             return "KwPreserve";
-        case TokenKind::KwRetain:
-            return "KwRetain";
+        case TokenKind::KwExtRetain:
+            return "KwExtRetain";
         case TokenKind::KwSeg:
             return "KwSeg";
         case TokenKind::KwExtBuiltin:

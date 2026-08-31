@@ -11,7 +11,7 @@ FUNCTION __IDEHelp_HelpDir$ ()
     END IF
 END FUNCTION
 
-FUNCTION __IDEHelp_Hex2$ (value AS LONG)
+FUNCTION __IDEHelp_Hex2$ (BYVAL value AS LONG)
     DIM hexText AS STRING
 
     hexText = HEX$(value)
@@ -19,7 +19,7 @@ FUNCTION __IDEHelp_Hex2$ (value AS LONG)
     __IDEHelp_Hex2 = hexText
 END FUNCTION
 
-FUNCTION __IDEHelp_Encode$ (topic AS STRING)
+FUNCTION __IDEHelp_Encode$ (BYVAL topic AS STRING)
     DIM result AS STRING
     DIM i AS LONG
     DIM c AS LONG
@@ -42,7 +42,7 @@ FUNCTION __IDEHelp_Encode$ (topic AS STRING)
     __IDEHelp_Encode = result
 END FUNCTION
 
-FUNCTION __IDEHelp_LastSeg$ (body AS STRING)
+FUNCTION __IDEHelp_LastSeg$ (BYVAL body AS STRING)
     DIM splitPos AS LONG
     DIM scanPos AS LONG
 
@@ -60,7 +60,7 @@ FUNCTION __IDEHelp_LastSeg$ (body AS STRING)
     END IF
 END FUNCTION
 
-FUNCTION __IDEHelp_LTrim$ (text AS STRING)
+FUNCTION __IDEHelp_LTrim$ (BYVAL text AS STRING)
     DIM startPos AS LONG
 
     startPos = 1
@@ -75,7 +75,7 @@ FUNCTION __IDEHelp_LTrim$ (text AS STRING)
     __IDEHelp_LTrim = MID$(text, startPos)
 END FUNCTION
 
-FUNCTION __IDEHelp_RTrim$ (text AS STRING)
+FUNCTION __IDEHelp_RTrim$ (BYVAL text AS STRING)
     DIM endPos AS LONG
 
     endPos = LEN(text)
@@ -90,7 +90,7 @@ FUNCTION __IDEHelp_RTrim$ (text AS STRING)
     __IDEHelp_RTrim = LEFT$(text, endPos)
 END FUNCTION
 
-FUNCTION __IDEHelp_FormatTpl$ (body AS STRING)
+FUNCTION __IDEHelp_FormatTpl$ (BYVAL body AS STRING)
     DIM upperBody AS STRING
     DIM splitPos AS LONG
     DIM secondPos AS LONG
@@ -142,7 +142,7 @@ FUNCTION __IDEHelp_FormatTpl$ (body AS STRING)
     __IDEHelp_FormatTpl = __IDEHelp_LastSeg(body)
 END FUNCTION
 
-FUNCTION __IDEHelp_FormatLink$ (body AS STRING)
+FUNCTION __IDEHelp_FormatLink$ (BYVAL body AS STRING)
     DIM splitPos AS LONG
 
     splitPos = INSTR(body, "|")
@@ -153,7 +153,7 @@ FUNCTION __IDEHelp_FormatLink$ (body AS STRING)
     END IF
 END FUNCTION
 
-FUNCTION __IDEHelp_ReplaceAll$ (text AS STRING, findText AS STRING, replText AS STRING)
+FUNCTION __IDEHelp_ReplaceAll$ (BYVAL text AS STRING, BYVAL findText AS STRING, BYVAL replText AS STRING)
     DIM result AS STRING
     DIM startPos AS LONG
     DIM foundPos AS LONG
@@ -175,7 +175,7 @@ FUNCTION __IDEHelp_ReplaceAll$ (text AS STRING, findText AS STRING, replText AS 
     __IDEHelp_ReplaceAll = result
 END FUNCTION
 
-FUNCTION __IDEHelp_StripMarkup$ (rawText AS STRING)
+FUNCTION __IDEHelp_StripMarkup$ (BYVAL rawText AS STRING)
     DIM result AS STRING
     DIM i AS LONG
     DIM closePos AS LONG
@@ -225,7 +225,7 @@ FUNCTION __IDEHelp_StripMarkup$ (rawText AS STRING)
     __IDEHelp_StripMarkup = result
 END FUNCTION
 
-FUNCTION __IDEHelp_FindFile$ (topic AS STRING)
+FUNCTION __IDEHelp_FindFile$ (BYVAL topic AS STRING)
     DIM helpDir AS STRING
     DIM encoded AS STRING
     DIM fileName AS STRING
@@ -251,7 +251,7 @@ FUNCTION __IDEHelp_FindFile$ (topic AS STRING)
     LOOP
 END FUNCTION
 
-SUB __IDEHelp_AddWrapped (text AS STRING, width AS LONG)
+SUB __IDEHelp_AddWrapped (BYVAL text AS STRING, BYVAL width AS LONG)
     DIM workText AS STRING
     DIM cutPos AS LONG
     DIM i AS LONG
@@ -281,7 +281,7 @@ SUB __IDEHelp_AddWrapped (text AS STRING, width AS LONG)
     IDEState_AddHelpLine workText
 END SUB
 
-SUB IDEHelp_ShowTopic (topic AS STRING)
+SUB IDEHelp_ShowTopic (BYVAL topic AS STRING)
     DIM helpFile AS STRING
     DIM rawText AS STRING
     DIM cleanText AS STRING

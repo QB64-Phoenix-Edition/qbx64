@@ -103,11 +103,11 @@ DIM SHARED __IDEMenu_SubIShortValid(1 TO IDEMENU_SUBMENU_COUNT, 1 TO IDEMENU_SUB
 DIM SHARED __IDEMenu_MainPop AS Tui_PopupModel
 DIM SHARED __IDEMenu_SubPop AS Tui_PopupModel
 
-SUB __IDEMenu_ParseShortcut (shortcut AS STRING, keyCode AS LONG, altKeyCode AS LONG, ctrlRequired AS _BYTE, altRequired AS _BYTE, shiftRequired AS _BYTE, isValid AS _BYTE)
+SUB __IDEMenu_ParseShortcut (BYVAL shortcut AS STRING, BYVAL keyCode AS LONG, BYVAL altKeyCode AS LONG, BYVAL ctrlRequired AS _BYTE, BYVAL altRequired AS _BYTE, BYVAL shiftRequired AS _BYTE, BYVAL isValid AS _BYTE)
     Tui_ShortcutParse shortcut, keyCode, altKeyCode, ctrlRequired, altRequired, shiftRequired, isValid
 END SUB
 
-SUB __IDEMenu_AddItem (menuIdx AS LONG, title AS STRING, shortcut AS STRING, actionId AS LONG)
+SUB __IDEMenu_AddItem (BYVAL menuIdx AS LONG, BYVAL title AS STRING, BYVAL shortcut AS STRING, BYVAL actionId AS LONG)
     DIM n AS LONG
     n = __IDEMenu_ItemCnt(menuIdx) + 1
     IF n > IDEMENU_MAX_ITEMS THEN EXIT SUB
@@ -119,7 +119,7 @@ SUB __IDEMenu_AddItem (menuIdx AS LONG, title AS STRING, shortcut AS STRING, act
     __IDEMenu_ParseShortcut shortcut, __IDEMenu_IShortKey(menuIdx, n), __IDEMenu_IShortAltKey(menuIdx, n), __IDEMenu_IShortCtrl(menuIdx, n), __IDEMenu_IShortAlt(menuIdx, n), __IDEMenu_IShortShift(menuIdx, n), __IDEMenu_IShortValid(menuIdx, n)
 END SUB
 
-SUB __IDEMenu_AddItemSubmenu (menuIdx AS LONG, title AS STRING, submenuId AS LONG)
+SUB __IDEMenu_AddItemSubmenu (BYVAL menuIdx AS LONG, BYVAL title AS STRING, BYVAL submenuId AS LONG)
     DIM n AS LONG
 
     n = __IDEMenu_ItemCnt(menuIdx) + 1
@@ -138,11 +138,11 @@ SUB __IDEMenu_AddItemSubmenu (menuIdx AS LONG, title AS STRING, submenuId AS LON
     __IDEMenu_IShortValid(menuIdx, n) = _FALSE
 END SUB
 
-SUB __IDEMenu_Sep (menuIdx AS LONG)
+SUB __IDEMenu_Sep (BYVAL menuIdx AS LONG)
     __IDEMenu_AddItem menuIdx, "---", "", 0
 END SUB
 
-SUB __IDEMenu_SubAddItem (submenuId AS LONG, title AS STRING, shortcut AS STRING, actionId AS LONG)
+SUB __IDEMenu_SubAddItem (BYVAL submenuId AS LONG, BYVAL title AS STRING, BYVAL shortcut AS STRING, BYVAL actionId AS LONG)
     DIM n AS LONG
 
     IF submenuId < 1 _ORELSE submenuId > IDEMENU_SUBMENU_COUNT THEN EXIT SUB
@@ -157,7 +157,7 @@ SUB __IDEMenu_SubAddItem (submenuId AS LONG, title AS STRING, shortcut AS STRING
     __IDEMenu_ParseShortcut shortcut, __IDEMenu_SubIShortKey(submenuId, n), __IDEMenu_SubIShortAltKey(submenuId, n), __IDEMenu_SubIShortCtrl(submenuId, n), __IDEMenu_SubIShortAlt(submenuId, n), __IDEMenu_SubIShortShift(submenuId, n), __IDEMenu_SubIShortValid(submenuId, n)
 END SUB
 
-SUB __IDEMenu_SubSep (submenuId AS LONG)
+SUB __IDEMenu_SubSep (BYVAL submenuId AS LONG)
     __IDEMenu_SubAddItem submenuId, "---", "", 0
 END SUB
 
@@ -282,7 +282,7 @@ SUB IDEMenu_Init
     __IDEMenu_AddItem 9, "&About QB64-PE", "", IDEACTION_HLP_ABOUT
 END SUB
 
-FUNCTION __IDEMenu_DropW& (menuIdx AS LONG)
+FUNCTION __IDEMenu_DropW& (BYVAL menuIdx AS LONG)
     DIM maxW AS LONG
     DIM i AS LONG
     DIM w AS LONG
@@ -301,7 +301,7 @@ FUNCTION __IDEMenu_DropW& (menuIdx AS LONG)
     __IDEMenu_DropW = maxW + 2
 END FUNCTION
 
-FUNCTION __IDEMenu_SubDropW& (submenuId AS LONG)
+FUNCTION __IDEMenu_SubDropW& (BYVAL submenuId AS LONG)
     DIM maxW AS LONG
     DIM i AS LONG
     DIM w AS LONG
@@ -322,7 +322,7 @@ FUNCTION __IDEMenu_SubDropW& (submenuId AS LONG)
     __IDEMenu_SubDropW = maxW + 2
 END FUNCTION
 
-SUB __IDEMenu_DropRect (menuIdx AS LONG, rect AS Tui_Rect)
+SUB __IDEMenu_DropRect (BYVAL menuIdx AS LONG, rect AS Tui_Rect)
     rect.w = __IDEMenu_DropW(menuIdx)
     rect.h = __IDEMenu_ItemCnt(menuIdx) + 2
     rect.x = MnuBar_ItemXById(menuIdx) - 1
@@ -332,7 +332,7 @@ SUB __IDEMenu_DropRect (menuIdx AS LONG, rect AS Tui_Rect)
     IF rect.x < 1 THEN rect.x = 1
 END SUB
 
-SUB __IDEMenu_SubDropRect (menuIdx AS LONG, parentItem AS LONG, submenuId AS LONG, rect AS Tui_Rect)
+SUB __IDEMenu_SubDropRect (BYVAL menuIdx AS LONG, BYVAL parentItem AS LONG, BYVAL submenuId AS LONG, rect AS Tui_Rect)
     DIM parentRect AS Tui_Rect
 
     __IDEMenu_DropRect menuIdx, parentRect
@@ -353,7 +353,7 @@ SUB __IDEMenu_SubDropRect (menuIdx AS LONG, parentItem AS LONG, submenuId AS LON
     IF rect.y < 2 THEN rect.y = 2
 END SUB
 
-SUB IDEMenu_DrawDropdown (menuIdx AS LONG)
+SUB IDEMenu_DrawDropdown (BYVAL menuIdx AS LONG)
     DIM dropRect AS Tui_Rect
     DIM subRect AS Tui_Rect
     DIM i AS LONG
@@ -394,11 +394,11 @@ SUB IDEMenu_DrawDropdown (menuIdx AS LONG)
     END IF
 END SUB
 
-FUNCTION IDEMenu_HitTestBar& (mouseCol AS LONG)
+FUNCTION IDEMenu_HitTestBar& (BYVAL mouseCol AS LONG)
     IDEMenu_HitTestBar = MnuBar_HitTest(mouseCol)
 END FUNCTION
 
-FUNCTION IDEMenu_FindShortcutAction& (keyCode AS LONG, ctrlHeld AS _BYTE, altHeld AS _BYTE, shiftHeld AS _BYTE)
+FUNCTION IDEMenu_FindShortcutAction& (BYVAL keyCode AS LONG, BYVAL ctrlHeld AS _BYTE, BYVAL altHeld AS _BYTE, BYVAL shiftHeld AS _BYTE)
     DIM menuIdx AS LONG
     DIM itemIdx AS LONG
     DIM subId AS LONG
@@ -428,63 +428,63 @@ FUNCTION IDEMenu_FindShortcutAction& (keyCode AS LONG, ctrlHeld AS _BYTE, altHel
     NEXT
 END FUNCTION
 
-FUNCTION IDEMenu_HitTestDrop& (menuIdx AS LONG, mouseRow AS LONG)
+FUNCTION IDEMenu_HitTestDrop& (BYVAL menuIdx AS LONG, BYVAL mouseRow AS LONG)
     IF menuIdx < 1 OR menuIdx > IDEMENU_COUNT THEN EXIT FUNCTION
     IDEMenu_HitTestDrop = Tui_PopupHitItem(__IDEMenu_MainPop, mouseRow)
 END FUNCTION
 
-FUNCTION IDEMenu_DropHitX& (menuIdx AS LONG, mouseCol AS LONG)
+FUNCTION IDEMenu_DropHitX& (BYVAL menuIdx AS LONG, BYVAL mouseCol AS LONG)
     IF menuIdx < 1 OR menuIdx > IDEMENU_COUNT THEN EXIT FUNCTION
     IDEMenu_DropHitX = _IIF(mouseCol >= __IDEMenu_MainPop.rect.x _ANDALSO mouseCol < __IDEMenu_MainPop.rect.x + __IDEMenu_MainPop.rect.w, -1, 0)
 END FUNCTION
 
-FUNCTION IDEMenu_DropHitY%% (menuIdx AS LONG, mouseRow AS LONG)
+FUNCTION IDEMenu_DropHitY%% (BYVAL menuIdx AS LONG, BYVAL mouseRow AS LONG)
     IF menuIdx < 1 OR menuIdx > IDEMENU_COUNT THEN EXIT FUNCTION
     IDEMenu_DropHitY = _IIF(mouseRow >= __IDEMenu_MainPop.rect.y _ANDALSO mouseRow < __IDEMenu_MainPop.rect.y + __IDEMenu_MainPop.rect.h, _TRUE, _FALSE)
 END FUNCTION
 
-FUNCTION IDEMenu_ItemSubmenu& (menuIdx AS LONG, itemIdx AS LONG)
+FUNCTION IDEMenu_ItemSubmenu& (BYVAL menuIdx AS LONG, BYVAL itemIdx AS LONG)
     IF menuIdx < 1 _ORELSE menuIdx > IDEMENU_COUNT THEN EXIT FUNCTION
     IF itemIdx < 1 _ORELSE itemIdx > __IDEMenu_ItemCnt(menuIdx) THEN EXIT FUNCTION
     IDEMenu_ItemSubmenu = __IDEMenu_ISubmenu(menuIdx, itemIdx)
 END FUNCTION
 
-FUNCTION IDEMenu_SubHit%% (menuIdx AS LONG, parentItem AS LONG, submenuId AS LONG, mouseCol AS LONG, mouseRow AS LONG)
+FUNCTION IDEMenu_SubHit%% (BYVAL menuIdx AS LONG, BYVAL parentItem AS LONG, BYVAL submenuId AS LONG, BYVAL mouseCol AS LONG, BYVAL mouseRow AS LONG)
     IF menuIdx < 1 OR parentItem < 1 OR submenuId < 1 _ORELSE submenuId > IDEMENU_SUBMENU_COUNT THEN EXIT FUNCTION
     IDEMenu_SubHit = Tui_PopupHitBounds(__IDEMenu_SubPop, mouseCol, mouseRow)
 END FUNCTION
 
-FUNCTION IDEMenu_SubHitItem& (menuIdx AS LONG, parentItem AS LONG, submenuId AS LONG, mouseRow AS LONG)
+FUNCTION IDEMenu_SubHitItem& (BYVAL menuIdx AS LONG, BYVAL parentItem AS LONG, BYVAL submenuId AS LONG, BYVAL mouseRow AS LONG)
     IF menuIdx < 1 OR parentItem < 1 OR submenuId < 1 _ORELSE submenuId > IDEMENU_SUBMENU_COUNT THEN EXIT FUNCTION
     IDEMenu_SubHitItem = Tui_PopupHitItem(__IDEMenu_SubPop, mouseRow)
 END FUNCTION
 
-FUNCTION IDEMenu_SubItemTitle$ (submenuId AS LONG, itemIdx AS LONG)
+FUNCTION IDEMenu_SubItemTitle$ (BYVAL submenuId AS LONG, BYVAL itemIdx AS LONG)
     IF submenuId < 1 _ORELSE submenuId > IDEMENU_SUBMENU_COUNT THEN EXIT FUNCTION
     IF itemIdx < 1 _ORELSE itemIdx > __IDEMenu_SubItemCnt(submenuId) THEN EXIT FUNCTION
     IDEMenu_SubItemTitle = __IDEMenu_SubITitle(submenuId, itemIdx)
 END FUNCTION
 
-FUNCTION IDEMenu_SubItemAction& (submenuId AS LONG, itemIdx AS LONG)
+FUNCTION IDEMenu_SubItemAction& (BYVAL submenuId AS LONG, BYVAL itemIdx AS LONG)
     IF submenuId < 1 _ORELSE submenuId > IDEMENU_SUBMENU_COUNT THEN EXIT FUNCTION
     IF itemIdx < 1 _ORELSE itemIdx > __IDEMenu_SubItemCnt(submenuId) THEN EXIT FUNCTION
     IDEMenu_SubItemAction = __IDEMenu_SubIAction(submenuId, itemIdx)
 END FUNCTION
 
-FUNCTION IDEMenu_SubItemCount& (submenuId AS LONG)
+FUNCTION IDEMenu_SubItemCount& (BYVAL submenuId AS LONG)
     IF submenuId < 1 _ORELSE submenuId > IDEMENU_SUBMENU_COUNT THEN EXIT FUNCTION
     IDEMenu_SubItemCount = __IDEMenu_SubItemCnt(submenuId)
 END FUNCTION
 
-SUB __IDEMenu_NotImpl (feature AS STRING)
+SUB __IDEMenu_NotImpl (BYVAL feature AS STRING)
     IDEState_SetStatus feature + " not yet implemented"
 END SUB
 
-FUNCTION __IDEMenu_Confirm%% (title AS STRING, message AS STRING)
+FUNCTION __IDEMenu_Confirm%% (BYVAL title AS STRING, BYVAL message AS STRING)
     __IDEMenu_Confirm = _IIF(_MESSAGEBOX(title, message, "yesno", "warning") = 1, _TRUE, _FALSE)
 END FUNCTION
 
-FUNCTION __IDEMenu_Prompt$ (title AS STRING, message AS STRING, defaultText AS STRING)
+FUNCTION __IDEMenu_Prompt$ (BYVAL title AS STRING, BYVAL message AS STRING, BYVAL defaultText AS STRING)
     __IDEMenu_Prompt = Tui_Prompt(title, message, defaultText)
     IF Tui_PromptCancelled THEN __IDEMenu_Prompt = ""
 END FUNCTION
@@ -493,12 +493,12 @@ FUNCTION __IDEMenu_OpenSourcePath$ ()
     __IDEMenu_OpenSourcePath = _OPENFILEDIALOG$("Open Source File", _STARTDIR$, "*.bas|*.BAS|*.Bas|*.bi|*.BI|*.Bi|*.bm|*.BM|*.Bm", "QB Source Files", 0)
 END FUNCTION
 
-FUNCTION __IDEMenu_SaveSourcePath$ (defaultPath AS STRING)
+FUNCTION __IDEMenu_SaveSourcePath$ (BYVAL defaultPath AS STRING)
     IF LEN(_TRIM$(defaultPath)) = 0 THEN defaultPath = "untitled.bas"
     __IDEMenu_SaveSourcePath = _SAVEFILEDIALOG$("Save Source File", defaultPath, "*.bas|*.BAS|*.Bas|*.bi|*.BI|*.Bi|*.bm|*.BM|*.Bm", "QB Source Files")
 END FUNCTION
 
-SUB IDEMenu_DispatchAction (actionId AS LONG)
+SUB IDEMenu_DispatchAction (BYVAL actionId AS LONG)
     DIM pathText AS STRING
     DIM lineNum AS LONG
     DIM wordText AS STRING

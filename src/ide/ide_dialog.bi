@@ -78,7 +78,7 @@ SUB __Tui_InternalClampDialog (frame AS Tui_DialogFrame)
     IF frame.rect.y < 2 THEN frame.rect.y = 2
 END SUB
 
-SUB Tui_DialogInit (frame AS Tui_DialogFrame, title AS STRING, width AS LONG, height AS LONG)
+SUB Tui_DialogInit (frame AS Tui_DialogFrame, BYVAL title AS STRING, BYVAL width AS LONG, BYVAL height AS LONG)
     frame.title = title
     frame.rect.w = width
     frame.rect.h = height
@@ -90,13 +90,13 @@ SUB Tui_DialogInit (frame AS Tui_DialogFrame, title AS STRING, width AS LONG, he
     __Tui_InternalClampDialog frame
 END SUB
 
-FUNCTION __Tui_InternalIsDialogTitleHit%% (frame AS Tui_DialogFrame, mouseCol AS LONG, mouseRow AS LONG)
+FUNCTION __Tui_InternalIsDialogTitleHit%% (frame AS Tui_DialogFrame, BYVAL mouseCol AS LONG, BYVAL mouseRow AS LONG)
     IF mouseRow <> frame.rect.y THEN EXIT FUNCTION
     IF mouseCol < frame.rect.x + 1 _ORELSE mouseCol > frame.rect.x + frame.rect.w - 2 THEN EXIT FUNCTION
     __Tui_InternalIsDialogTitleHit = _TRUE
 END FUNCTION
 
-SUB Tui_DialogUpdateDrag (frame AS Tui_DialogFrame, mouseCol AS LONG, mouseRow AS LONG, mouseButton AS LONG, mouseClick AS _BYTE)
+SUB Tui_DialogUpdateDrag (frame AS Tui_DialogFrame, BYVAL mouseCol AS LONG, BYVAL mouseRow AS LONG, BYVAL mouseButton AS LONG, BYVAL mouseClick AS _BYTE)
     IF mouseClick _ANDALSO __Tui_InternalIsDialogTitleHit(frame, mouseCol, mouseRow) THEN
         frame.dragging = _TRUE
         frame.dragOffsetX = mouseCol - frame.rect.x
@@ -156,7 +156,7 @@ SUB __Tui_DialogResetControls
     NEXT
 END SUB
 
-SUB Tui_DialogBegin (dlg AS Tui_DialogModel, title AS STRING, width AS LONG, height AS LONG)
+SUB Tui_DialogBegin (dlg AS Tui_DialogModel, BYVAL title AS STRING, BYVAL width AS LONG, BYVAL height AS LONG)
     Tui_DialogInit dlg.frame, title, width, height
     dlg.controlCount = 0
     dlg.focusIndex = 0
@@ -172,7 +172,7 @@ SUB __Tui_DialogAddControl (dlg AS Tui_DialogModel, ctl AS Tui_DialogControl)
     __Tui_DlgControls(dlg.controlCount) = ctl
 END SUB
 
-SUB Tui_DialogAddLabel (dlg AS Tui_DialogModel, text AS STRING, x AS LONG, y AS LONG, width AS LONG)
+SUB Tui_DialogAddLabel (dlg AS Tui_DialogModel, BYVAL text AS STRING, BYVAL x AS LONG, BYVAL y AS LONG, BYVAL width AS LONG)
     DIM ctl AS Tui_DialogControl
 
     ctl.kind = TUI_DLGCTL_LABEL
@@ -185,7 +185,7 @@ SUB Tui_DialogAddLabel (dlg AS Tui_DialogModel, text AS STRING, x AS LONG, y AS 
     __Tui_DialogAddControl dlg, ctl
 END SUB
 
-SUB Tui_DialogAddSeparator (dlg AS Tui_DialogModel, x AS LONG, y AS LONG, width AS LONG)
+SUB Tui_DialogAddSeparator (dlg AS Tui_DialogModel, BYVAL x AS LONG, BYVAL y AS LONG, BYVAL width AS LONG)
     DIM ctl AS Tui_DialogControl
 
     ctl.kind = TUI_DLGCTL_SEPARATOR
@@ -197,7 +197,7 @@ SUB Tui_DialogAddSeparator (dlg AS Tui_DialogModel, x AS LONG, y AS LONG, width 
     __Tui_DialogAddControl dlg, ctl
 END SUB
 
-SUB Tui_DialogAddInput (dlg AS Tui_DialogModel, controlId AS LONG, initialValue AS STRING, x AS LONG, y AS LONG, width AS LONG)
+SUB Tui_DialogAddInput (dlg AS Tui_DialogModel, BYVAL controlId AS LONG, BYVAL initialValue AS STRING, BYVAL x AS LONG, BYVAL y AS LONG, BYVAL width AS LONG)
     DIM ctl AS Tui_DialogControl
 
     ctl.kind = TUI_DLGCTL_INPUT
@@ -213,7 +213,7 @@ SUB Tui_DialogAddInput (dlg AS Tui_DialogModel, controlId AS LONG, initialValue 
     IF dlg.focusIndex = 0 THEN dlg.focusIndex = dlg.controlCount
 END SUB
 
-SUB Tui_DialogAddButton (dlg AS Tui_DialogModel, controlId AS LONG, caption AS STRING, x AS LONG, y AS LONG)
+SUB Tui_DialogAddButton (dlg AS Tui_DialogModel, BYVAL controlId AS LONG, BYVAL caption AS STRING, BYVAL x AS LONG, BYVAL y AS LONG)
     DIM ctl AS Tui_DialogControl
 
     ctl.kind = TUI_DLGCTL_BUTTON
@@ -228,7 +228,7 @@ SUB Tui_DialogAddButton (dlg AS Tui_DialogModel, controlId AS LONG, caption AS S
     IF dlg.focusIndex = 0 THEN dlg.focusIndex = dlg.controlCount
 END SUB
 
-SUB Tui_DialogSetControlShortcut (dlg AS Tui_DialogModel, controlId AS LONG, shortcutText AS STRING)
+SUB Tui_DialogSetControlShortcut (dlg AS Tui_DialogModel, BYVAL controlId AS LONG, BYVAL shortcutText AS STRING)
     DIM idx AS LONG
 
     idx = __Tui_DialogFindControlById(dlg, controlId)
@@ -238,7 +238,7 @@ SUB Tui_DialogSetControlShortcut (dlg AS Tui_DialogModel, controlId AS LONG, sho
     Tui_ShortcutParse shortcutText, __Tui_DlgControls(idx).shortcutKeyCode, __Tui_DlgControls(idx).shortcutAltKeyCode, __Tui_DlgControls(idx).shortcutCtrl, __Tui_DlgControls(idx).shortcutAlt, __Tui_DlgControls(idx).shortcutShift, __Tui_DlgControls(idx).shortcutValid
 END SUB
 
-FUNCTION __Tui_DialogFindControlById& (dlg AS Tui_DialogModel, controlId AS LONG)
+FUNCTION __Tui_DialogFindControlById& (dlg AS Tui_DialogModel, BYVAL controlId AS LONG)
     DIM i AS LONG
 
     FOR i = 1 TO dlg.controlCount
@@ -249,7 +249,7 @@ FUNCTION __Tui_DialogFindControlById& (dlg AS Tui_DialogModel, controlId AS LONG
     NEXT
 END FUNCTION
 
-FUNCTION __Tui_DialogFocusNext& (dlg AS Tui_DialogModel, startIdx AS LONG, direction AS LONG)
+FUNCTION __Tui_DialogFocusNext& (dlg AS Tui_DialogModel, BYVAL startIdx AS LONG, BYVAL direction AS LONG)
     DIM i AS LONG
     DIM tries AS LONG
 
@@ -270,7 +270,7 @@ FUNCTION __Tui_DialogFocusNext& (dlg AS Tui_DialogModel, startIdx AS LONG, direc
     NEXT
 END FUNCTION
 
-SUB __Tui_DialogDrawControl (dlg AS Tui_DialogModel, idx AS LONG, mouseCol AS LONG, mouseRow AS LONG)
+SUB __Tui_DialogDrawControl (dlg AS Tui_DialogModel, BYVAL idx AS LONG, BYVAL mouseCol AS LONG, BYVAL mouseRow AS LONG)
     DIM ctl AS Tui_DialogControl
     DIM gx AS LONG
     DIM gy AS LONG
@@ -370,7 +370,7 @@ SUB __Tui_DialogDrawControl (dlg AS Tui_DialogModel, idx AS LONG, mouseCol AS LO
     END SELECT
 END SUB
 
-SUB __Tui_DialogHandleInputKey (idx AS LONG, keyCode AS LONG)
+SUB __Tui_DialogHandleInputKey (BYVAL idx AS LONG, BYVAL keyCode AS LONG)
     DIM ctl AS Tui_DialogControl
 
     ctl = __Tui_DlgControls(idx)
@@ -402,12 +402,12 @@ SUB __Tui_DialogHandleInputKey (idx AS LONG, keyCode AS LONG)
     __Tui_DlgControls(idx) = ctl
 END SUB
 
-SUB Tui_DialogAddPromptField (dlg AS Tui_DialogModel, promptText AS STRING, inputControlId AS LONG, initialValue AS STRING)
+SUB Tui_DialogAddPromptField (dlg AS Tui_DialogModel, BYVAL promptText AS STRING, BYVAL inputControlId AS LONG, BYVAL initialValue AS STRING)
     Tui_DialogAddLabel dlg, promptText, 2, 2, dlg.frame.rect.w - 4
     Tui_DialogAddInput dlg, inputControlId, initialValue, 2, 3, dlg.frame.rect.w - 4
 END SUB
 
-SUB Tui_DialogAddOkCancelButtons (dlg AS Tui_DialogModel, okId AS LONG, cancelId AS LONG, okCaption AS STRING, cancelCaption AS STRING)
+SUB Tui_DialogAddOkCancelButtons (dlg AS Tui_DialogModel, BYVAL okId AS LONG, BYVAL cancelId AS LONG, BYVAL okCaption AS STRING, BYVAL cancelCaption AS STRING)
     DIM okText AS STRING
     DIM cancelText AS STRING
     DIM okX AS LONG
@@ -426,7 +426,7 @@ SUB Tui_DialogAddOkCancelButtons (dlg AS Tui_DialogModel, okId AS LONG, cancelId
     Tui_DialogSetAcceptCancel dlg, okId, cancelId
 END SUB
 
-SUB __Tui_DialogUpdateFocusFromMouse (dlg AS Tui_DialogModel, mouseCol AS LONG, mouseRow AS LONG, mouseClick AS _BYTE)
+SUB __Tui_DialogUpdateFocusFromMouse (dlg AS Tui_DialogModel, BYVAL mouseCol AS LONG, BYVAL mouseRow AS LONG, BYVAL mouseClick AS _BYTE)
     DIM i AS LONG
     DIM gx AS LONG
     DIM gy AS LONG
@@ -484,7 +484,7 @@ FUNCTION Tui_DialogRun& (dlg AS Tui_DialogModel)
     Tui_DialogRun = IDEWM_RunModal(dlg)
 END FUNCTION
 
-FUNCTION Tui_DialogInputValue$ (dlg AS Tui_DialogModel, controlId AS LONG)
+FUNCTION Tui_DialogInputValue$ (dlg AS Tui_DialogModel, BYVAL controlId AS LONG)
     DIM idx AS LONG
 
     idx = __Tui_DialogFindControlById(dlg, controlId)
@@ -493,7 +493,7 @@ FUNCTION Tui_DialogInputValue$ (dlg AS Tui_DialogModel, controlId AS LONG)
     END IF
 END FUNCTION
 
-SUB Tui_DialogSetAcceptCancel (dlg AS Tui_DialogModel, acceptId AS LONG, cancelId AS LONG)
+SUB Tui_DialogSetAcceptCancel (dlg AS Tui_DialogModel, BYVAL acceptId AS LONG, BYVAL cancelId AS LONG)
     dlg.acceptButtonId = acceptId
     dlg.cancelButtonId = cancelId
 END SUB
@@ -502,7 +502,7 @@ END SUB
 ' Checkbox control builder
 ' ─────────────────────────────────────────────────────────────────────────────
 
-SUB Tui_DialogAddCheckbox (dlg AS Tui_DialogModel, controlId AS LONG, caption AS STRING, initialChecked AS _BYTE, x AS LONG, y AS LONG)
+SUB Tui_DialogAddCheckbox (dlg AS Tui_DialogModel, BYVAL controlId AS LONG, BYVAL caption AS STRING, BYVAL initialChecked AS _BYTE, BYVAL x AS LONG, BYVAL y AS LONG)
     DIM ctl AS Tui_DialogControl
 
     ctl.kind = TUI_DLGCTL_CHECKBOX
@@ -518,7 +518,7 @@ SUB Tui_DialogAddCheckbox (dlg AS Tui_DialogModel, controlId AS LONG, caption AS
     IF dlg.focusIndex = 0 THEN dlg.focusIndex = dlg.controlCount
 END SUB
 
-FUNCTION Tui_DialogCheckboxValue%% (dlg AS Tui_DialogModel, controlId AS LONG)
+FUNCTION Tui_DialogCheckboxValue%% (dlg AS Tui_DialogModel, BYVAL controlId AS LONG)
     DIM idx AS LONG
     idx = __Tui_DialogFindControlById(dlg, controlId)
     IF idx > 0 THEN
@@ -526,7 +526,7 @@ FUNCTION Tui_DialogCheckboxValue%% (dlg AS Tui_DialogModel, controlId AS LONG)
     END IF
 END FUNCTION
 
-FUNCTION __Tui_DialogHandleShortcut%% (dlg AS Tui_DialogModel, keyCode AS LONG)
+FUNCTION __Tui_DialogHandleShortcut%% (dlg AS Tui_DialogModel, BYVAL keyCode AS LONG)
     DIM i AS LONG
     DIM ctrlHeld AS _BYTE
     DIM altHeld AS _BYTE
@@ -565,7 +565,7 @@ END FUNCTION
 '           _FALSE = plain text rendering.
 ' ─────────────────────────────────────────────────────────────────────────────
 
-SUB Tui_DialogAddMultiEdit (dlg AS Tui_DialogModel, controlId AS LONG, x AS LONG, y AS LONG, width AS LONG, height AS LONG, syntaxHL AS _BYTE)
+SUB Tui_DialogAddMultiEdit (dlg AS Tui_DialogModel, BYVAL controlId AS LONG, BYVAL x AS LONG, BYVAL y AS LONG, BYVAL width AS LONG, BYVAL height AS LONG, BYVAL syntaxHL AS _BYTE)
     DIM ctl AS Tui_DialogControl
 
     ctl.kind = TUI_DLGCTL_MLEDIT
@@ -586,7 +586,7 @@ END SUB
 
 ' Set the content of a multiline edit.  Lines are separated by CHR$(10).
 ' The control normalises them to pipe delimiter internally.
-SUB Tui_DialogMultiEditSetContent (dlg AS Tui_DialogModel, controlId AS LONG, content AS STRING)
+SUB Tui_DialogMultiEditSetContent (dlg AS Tui_DialogModel, BYVAL controlId AS LONG, BYVAL content AS STRING)
     DIM idx AS LONG
     DIM normalised AS STRING
     DIM i AS LONG
@@ -609,7 +609,7 @@ SUB Tui_DialogMultiEditSetContent (dlg AS Tui_DialogModel, controlId AS LONG, co
 END SUB
 
 ' Read one line from a multiline edit (1-based).  Returns "" if out of range.
-FUNCTION Tui_DialogMultiEditGetLine$ (dlg AS Tui_DialogModel, controlId AS LONG, lineIdx AS LONG)
+FUNCTION Tui_DialogMultiEditGetLine$ (dlg AS Tui_DialogModel, BYVAL controlId AS LONG, BYVAL lineIdx AS LONG)
     DIM idx AS LONG
     DIM lineNum AS LONG
     DIM lineBuf AS STRING
@@ -673,7 +673,7 @@ DIM SHARED __Tui_PopItemText(0 TO TUI_POPUP_MAX_INSTANCES - 1, 1 TO TUI_POPUP_MA
 DIM SHARED __Tui_PopItemShort(0 TO TUI_POPUP_MAX_INSTANCES - 1, 1 TO TUI_POPUP_MAX_ITEMS) AS STRING
 DIM SHARED __Tui_PopItemData(0 TO TUI_POPUP_MAX_INSTANCES - 1, 1 TO TUI_POPUP_MAX_ITEMS) AS LONG
 
-SUB Tui_PopupBegin (pop AS Tui_PopupModel, slot AS LONG, x AS LONG, y AS LONG, width AS LONG)
+SUB Tui_PopupBegin (pop AS Tui_PopupModel, BYVAL slot AS LONG, BYVAL x AS LONG, BYVAL y AS LONG, BYVAL width AS LONG)
     DIM i AS LONG
 
     pop.slot = _CLAMP(slot, 0, TUI_POPUP_MAX_INSTANCES - 1)
@@ -691,7 +691,7 @@ SUB Tui_PopupBegin (pop AS Tui_PopupModel, slot AS LONG, x AS LONG, y AS LONG, w
     NEXT
 END SUB
 
-SUB Tui_PopupAddItem (pop AS Tui_PopupModel, text AS STRING, shortcut AS STRING, itemData AS LONG)
+SUB Tui_PopupAddItem (pop AS Tui_PopupModel, BYVAL text AS STRING, BYVAL shortcut AS STRING, BYVAL itemData AS LONG)
     IF pop.itemCount >= TUI_POPUP_MAX_ITEMS THEN EXIT SUB
     pop.itemCount = pop.itemCount + 1
     pop.rect.h = pop.itemCount + 2
@@ -706,7 +706,7 @@ END SUB
 
 ' Draw the popup at its stored position.  selItem is 1-based highlighted row
 ' (0 = none).  Pass mouseCol=0, mouseRow=0 to disable mouse-hover highlighting.
-SUB Tui_PopupDraw (pop AS Tui_PopupModel, selItem AS LONG, mouseCol AS LONG, mouseRow AS LONG)
+SUB Tui_PopupDraw (pop AS Tui_PopupModel, BYVAL selItem AS LONG, BYVAL mouseCol AS LONG, BYVAL mouseRow AS LONG)
     DIM i AS LONG
     DIM row AS LONG
     DIM isFg AS LONG
@@ -783,7 +783,7 @@ SUB Tui_PopupDraw (pop AS Tui_PopupModel, selItem AS LONG, mouseCol AS LONG, mou
 END SUB
 
 ' Returns 1-based item index at mouseRow, or 0 if the row is a separator or miss.
-FUNCTION Tui_PopupHitItem& (pop AS Tui_PopupModel, mouseRow AS LONG)
+FUNCTION Tui_PopupHitItem& (pop AS Tui_PopupModel, BYVAL mouseRow AS LONG)
     DIM itemRow AS LONG
 
     itemRow = mouseRow - pop.rect.y
@@ -793,12 +793,12 @@ FUNCTION Tui_PopupHitItem& (pop AS Tui_PopupModel, mouseRow AS LONG)
 END FUNCTION
 
 ' Returns true (_TRUE) when (mouseCol, mouseRow) falls inside the popup border.
-FUNCTION Tui_PopupHitBounds%% (pop AS Tui_PopupModel, mouseCol AS LONG, mouseRow AS LONG)
+FUNCTION Tui_PopupHitBounds%% (pop AS Tui_PopupModel, BYVAL mouseCol AS LONG, BYVAL mouseRow AS LONG)
     Tui_PopupHitBounds = __Tui_InternalPointInRect(mouseCol, mouseRow, pop.rect.x, pop.rect.y, pop.rect.w, pop.rect.h)
 END FUNCTION
 
 ' Returns the data value stored for item at itemIdx (1-based).
-FUNCTION Tui_PopupGetItemData& (pop AS Tui_PopupModel, itemIdx AS LONG)
+FUNCTION Tui_PopupGetItemData& (pop AS Tui_PopupModel, BYVAL itemIdx AS LONG)
     IF itemIdx < 1 OR itemIdx > pop.itemCount THEN EXIT FUNCTION
     Tui_PopupGetItemData = __Tui_PopItemData(pop.slot, itemIdx)
 END FUNCTION
@@ -890,7 +890,7 @@ END FUNCTION
 ' Prompt dialog
 ' ─────────────────────────────────────────────────────────────────────────────
 
-FUNCTION Tui_Prompt$ (title AS STRING, promptText AS STRING, initialValue AS STRING)
+FUNCTION Tui_Prompt$ (BYVAL title AS STRING, BYVAL promptText AS STRING, BYVAL initialValue AS STRING)
     DIM dlg AS Tui_DialogModel
     DIM resultId AS LONG
 

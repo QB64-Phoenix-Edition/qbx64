@@ -132,7 +132,7 @@ namespace QBC {
         StmtPtr ParseOn(); // ON ERROR / ON event GOSUB
         StmtPtr ParseLock(bool isUnlock);
         StmtPtr ParseKey();
-    StmtPtr ParseResume();
+        StmtPtr ParseResume();
         StmtPtr ParseError();
         StmtPtr ParseAssert();
         StmtPtr ParseCommon();
@@ -331,8 +331,16 @@ namespace QBC {
 
     inline StmtPtr Parser::ParseStatement() {
         Token t = Peek();
-        if (t.kind == TokenKind::IntegerLiteral) {
+        if (t.kind == TokenKind::IntegerLiteral || t.kind == TokenKind::FloatLiteral) {
             return ParseLineNumberStmt();
+        }
+        if (IsNameToken(t)) {
+            TokenKind k = Peek2().kind;
+            if (k == TokenKind::Dot || (k == TokenKind::FloatLiteral && !Peek2().text.empty() && Peek2().text[0] == '.')) {
+                if (t.location.offset + t.location.length == Peek2().location.offset) {
+                    return ParseAssignOrCall();
+                }
+            }
         }
 
         switch (t.kind) {
@@ -558,8 +566,19 @@ namespace QBC {
         (void)isRedim;
         DimDecl decl;
         Token nameTok = Peek();
-        if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent || nameTok.kind == TokenKind::KwExtBuiltin) {
+        if (IsNameToken(nameTok) || nameTok.kind == TokenKind::KwExtBuiltin) {
             decl.name = Advance().text;
+            while (Check(TokenKind::Dot) || (Peek().kind == TokenKind::FloatLiteral && !Peek().text.empty() && Peek().text[0] == '.')) {
+                if (Check(TokenKind::Dot)) {
+                    decl.name += ".";
+                    Advance();
+                    if (IsNameToken(Peek())) {
+                        decl.name += Advance().text;
+                    }
+                } else {
+                    decl.name += Advance().text;
+                }
+            }
         } else {
             sink.Error("expected variable name in DIM/REDIM", nameTok.location);
             return decl;
@@ -737,7 +756,7 @@ namespace QBC {
         if (isRedim) {
             if (Match(TokenKind::KwPreserve) || Match(TokenKind::KwExtPreserve)) {
                 stmt->isPreserve = true;
-            } else if (Match(TokenKind::KwRetain)) {
+            } else if (Match(TokenKind::KwExtRetain)) {
                 stmt->isPreserve = true;
                 stmt->isRetain = true;
             }
@@ -1067,6 +1086,8 @@ namespace QBC {
                 if (!Match(TokenKind::Colon)) {
                     break;
                 }
+                while (Match(TokenKind::Colon)) {
+                }
             }
             branch.body = std::move(oneLine);
             stmt->branches.push_back(std::move(branch));
@@ -1094,6 +1115,8 @@ namespace QBC {
                     }
                     if (!Match(TokenKind::Colon)) {
                         break;
+                    }
+                    while (Match(TokenKind::Colon)) {
                     }
                 }
                 elseBranch.body = std::move(elseBody);
@@ -1626,7 +1649,7 @@ namespace QBC {
         stmt->location = start.location;
 
         Token nameTok = Peek();
-        if (nameTok.kind == TokenKind::Identifier || nameTok.kind == TokenKind::FunctionIdent || nameTok.kind == TokenKind::KwExtBuiltin) {
+        if (IsNameToken(nameTok) || nameTok.kind == TokenKind::KwExtBuiltin) {
             stmt->name = Advance().text;
         } else {
             sink.Error("expected TYPE name", nameTok.location);
@@ -1920,7 +1943,6 @@ namespace QBC {
         return stmt;
     }
 
-
     inline StmtPtr Parser::ParseOut() {
         Token start = Advance();
         auto stmt = std::make_unique<OutStmt>();
@@ -1998,10 +2020,10 @@ namespace QBC {
         if (Match(TokenKind::Comma)) {
             // Alternate syntax: OPEN modeStringExpr, [#]fileNum, fileNameExpr [, recLenExpr]
             stmt->legacyModeExpr = std::move(firstExpr);
-            
+
             Match(TokenKind::Hash);
             stmt->fileNum = ParseExpr();
-            
+
             if (Match(TokenKind::Comma)) {
                 stmt->fileName = ParseExpr();
             } else {
@@ -2051,6 +2073,7 @@ namespace QBC {
 
         return stmt;
     }
+
     inline StmtPtr Parser::ParseClose() {
         Token start = Advance();
         auto stmt = std::make_unique<CloseStmt>();
@@ -2409,7 +2432,6 @@ namespace QBC {
             return stmt;
         }
 
-
         // ON KEY(n) GOSUB ...
         if (Check(TokenKind::KwKey) || (Check(TokenKind::Identifier) && QBX::String::ToUpper(Peek().text) == "STRIG")) {
             Token eventTok = Advance();
@@ -2420,25 +2442,25 @@ namespace QBC {
             } else {
                 stmt->eventType = OnEventStmt::EventType::Strig;
             }
-            
+
             if (Match(TokenKind::LParen)) {
                 stmt->n = ParseExpr();
                 Expect(TokenKind::RParen, "expected ')' after event index");
             } else {
                 sink.Error("expected '(' after event name", Peek().location);
             }
-            
+
             Expect(TokenKind::KwGosub, "expected GOSUB in ON event statement");
-            
+
             Token labelTok = Peek();
             if (labelTok.kind == TokenKind::IntegerLiteral) {
                 stmt->label = Advance().text;
-            } else if (labelTok.kind == TokenKind::Identifier || labelTok.kind == TokenKind::FunctionIdent) {
+            } else if (IsNameToken(labelTok)) {
                 stmt->label = ParseDottedName(Advance());
             } else {
                 sink.Error("expected label after GOSUB", labelTok.location);
             }
-            
+
             return stmt;
         }
 
@@ -2460,7 +2482,7 @@ namespace QBC {
                 if (targetTok.kind == TokenKind::IntegerLiteral) {
                     // Line number: e.g., 100, 200
                     target = Advance().text;
-                } else if (targetTok.kind == TokenKind::Identifier || targetTok.kind == TokenKind::FunctionIdent) {
+                } else if (IsNameToken(targetTok)) {
                     // Label identifier: e.g., start, loop_end (dotted labels are allowed)
                     target = ParseDottedName(Advance());
                 } else {
@@ -2487,7 +2509,7 @@ namespace QBC {
 
                 if (targetTok.kind == TokenKind::IntegerLiteral) {
                     target = Advance().text;
-                } else if (targetTok.kind == TokenKind::Identifier || targetTok.kind == TokenKind::FunctionIdent) {
+                } else if (IsNameToken(targetTok)) {
                     target = ParseDottedName(Advance());
                 } else {
                     sink.Error("expected label or line number in ON...GOSUB", targetTok.location);
@@ -2514,10 +2536,10 @@ namespace QBC {
         Token targetTok = Peek();
         std::string target;
 
-        if (targetTok.kind == TokenKind::IntegerLiteral) {
+        if (targetTok.kind == TokenKind::IntegerLiteral || targetTok.kind == TokenKind::FloatLiteral) {
             // Line number: e.g., 100, 200
             target = Advance().text;
-        } else if (targetTok.kind == TokenKind::Identifier || targetTok.kind == TokenKind::FunctionIdent) {
+        } else if (IsNameToken(targetTok)) {
             // Label identifier: e.g., start, loop_end (dotted labels are allowed)
             target = ParseDottedName(Advance());
         } else {
@@ -2541,7 +2563,7 @@ namespace QBC {
             // Line number label: 100
             Advance();
             Expect(TokenKind::Colon, "expected ':' after line number label");
-        } else if (labelTok.kind == TokenKind::Identifier || labelTok.kind == TokenKind::FunctionIdent) {
+        } else if (IsNameToken(labelTok)) {
             // Named label: start: (dotted labels are allowed)
             std::string fullLabel = ParseDottedName(Advance());
             if (!Match(TokenKind::Colon)) {
@@ -2562,7 +2584,7 @@ namespace QBC {
     }
 
     inline StmtPtr Parser::ParseLineNumberStmt() {
-        Token lineTok = Expect(TokenKind::IntegerLiteral, "expected line number");
+        Token lineTok = Advance();
 
         auto label = std::make_unique<LabelStmt>();
         label->location = lineTok.location;
@@ -2598,17 +2620,15 @@ namespace QBC {
         return block;
     }
 
-
-
     inline StmtPtr Parser::ParseLock(bool isUnlock) {
         Token start = Advance(); // consume LOCK or UNLOCK
         auto stmt = std::make_unique<LockStmt>();
         stmt->location = start.location;
         stmt->isUnlock = isUnlock;
-        
+
         Match(TokenKind::Hash); // optional #
         stmt->fileNumber = ParseExpr();
-        
+
         if (Match(TokenKind::Comma)) {
             if (Match(TokenKind::KwTo)) {
                 stmt->endRecord = ParseExpr();
@@ -2642,7 +2662,7 @@ namespace QBC {
             stmt->action = KeyStmt::Action::EventState;
             stmt->n = ParseExpr();
             Expect(TokenKind::RParen, "expected ')' after KEY event number");
-            
+
             Token stateTok = Peek();
             if (Check(TokenKind::Identifier)) {
                 std::string upper = QBX::String::ToUpper(stateTok.text);
@@ -2693,8 +2713,10 @@ namespace QBC {
             return stmt;
         }
 
-        if (Check(TokenKind::IntegerLiteral) || Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
+        if (Check(TokenKind::IntegerLiteral) || Check(TokenKind::FloatLiteral)) {
             stmt->label = Advance().text;
+        } else if (IsNameToken(Peek())) {
+            stmt->label = ParseDottedName(Advance());
         }
 
         return stmt;
@@ -2876,8 +2898,10 @@ namespace QBC {
         if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
             // RESTORE can take a label or line number
             Token t = Peek();
-            if (t.kind == TokenKind::IntegerLiteral || t.kind == TokenKind::Identifier || t.kind == TokenKind::FunctionIdent) {
+            if (t.kind == TokenKind::IntegerLiteral || t.kind == TokenKind::FloatLiteral) {
                 stmt->label = Advance().text;
+            } else if (IsNameToken(t)) {
+                stmt->label = ParseDottedName(Advance());
             } else {
                 // Skip invalid token to recover
                 Advance();
@@ -3203,7 +3227,7 @@ namespace QBC {
     }
 
     inline StmtPtr Parser::ParseAssignOrCall() {
-        if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Peek().IsExt() && !Check(TokenKind::Shl) && !Check(TokenKind::Shr) && !Check(TokenKind::Rol) && !Check(TokenKind::Ror)) {
+        if (!IsNameToken(Peek())) {
             sink.Error("expected statement", Peek().location);
             return nullptr;
         }
@@ -3224,16 +3248,7 @@ namespace QBC {
                    kind == TokenKind::KwThen || kind == TokenKind::KwElse || kind == TokenKind::KwTo || kind == TokenKind::KwStep;
         };
 
-        // Check for a label declaration (identifier followed by colon).
-        // A label must start a logical line; an identifier followed by ':' that is
-        // not at line start is a 0-argument CALL with the colon as a statement separator
-        // (e.g. "IF a THEN Foo: Bar").
-        if (Check(TokenKind::Colon) && (previous.kind == TokenKind::Newline || previous.kind == TokenKind::Eof)) {
-            auto stmt = std::make_unique<LabelStmt>();
-            stmt->location = id.location;
-            stmt->label = id.text;
-            return stmt;
-        }
+        bool isAtLineStart = (previous.kind == TokenKind::Newline || previous.kind == TokenKind::Eof);
 
         switch (id.builtinId) {
         case BuiltinId::SetAlpha: {
@@ -3663,6 +3678,25 @@ namespace QBC {
         var->builtinId = id.builtinId;
         head = ParsePostfix(std::move(var));
 
+        if (Check(TokenKind::Colon) && isAtLineStart) {
+            auto stmt = std::make_unique<LabelStmt>();
+            stmt->location = id.location;
+            std::string fullName;
+            Expr *curr = head.get();
+            while (auto *mem = dynamic_cast<MemberExpr *>(curr)) {
+                fullName = "." + mem->member + fullName;
+                curr = mem->object.get();
+            }
+            if (auto *v = dynamic_cast<VariableExpr *>(curr)) {
+                fullName = v->name + fullName;
+            } else {
+                // Should not happen for a label
+            }
+            stmt->label = fullName;
+            Advance(); // consume Colon
+            return stmt;
+        }
+
         if (Match(TokenKind::Eq)) {
             auto stmt = std::make_unique<AssignStmt>();
             stmt->location = id.location;
@@ -3804,7 +3838,7 @@ namespace QBC {
         auto stmt = std::make_unique<GosubStmt>();
         stmt->location = start.location;
         Token targetTok = Peek();
-        if (targetTok.kind == TokenKind::IntegerLiteral) {
+        if (targetTok.kind == TokenKind::IntegerLiteral || targetTok.kind == TokenKind::FloatLiteral) {
             stmt->label = Advance().text;
         } else if (IsNameToken(targetTok)) {
             stmt->label = ParseDottedName(Advance());
@@ -3819,9 +3853,9 @@ namespace QBC {
         auto stmt = std::make_unique<ReturnStmt>();
         stmt->location = start.location;
         Token next = Peek();
-        if (next.kind == TokenKind::IntegerLiteral) {
+        if (next.kind == TokenKind::IntegerLiteral || next.kind == TokenKind::FloatLiteral) {
             stmt->label = Advance().text;
-        } else if (next.kind == TokenKind::Identifier || next.kind == TokenKind::FunctionIdent) {
+        } else if (IsNameToken(next)) {
             stmt->label = ParseDottedName(Advance());
         }
         return stmt;
@@ -4325,8 +4359,7 @@ namespace QBC {
                         index->indices = std::move(args);
 
                         Token memberTok = Peek();
-                        if (memberTok.kind == TokenKind::Identifier || memberTok.kind == TokenKind::FunctionIdent ||
-                            memberTok.kind == TokenKind::KwExtBuiltin) {
+                        if (IsNameToken(memberTok) || memberTok.kind == TokenKind::KwExtBuiltin) {
                             Advance();
                         } else {
                             sink.Error("expected member name after '.'", memberTok.location);
@@ -4350,6 +4383,22 @@ namespace QBC {
                 }
                 sink.Error("unexpected postfix arguments", Peek().location);
                 return base;
+            }
+
+            if (Peek().kind == TokenKind::FloatLiteral && !Peek().text.empty() && Peek().text[0] == '.') {
+                if (Peek().location.offset != previous.location.offset + previous.location.length) {
+                    break;
+                }
+                Token floatTok = Advance();
+                auto member = std::make_unique<MemberExpr>();
+                member->location = floatTok.location;
+                member->object = std::move(base);
+                member->member = floatTok.text.substr(1);
+                if (IsNameToken(Peek())) {
+                    member->member += Advance().text;
+                }
+                base = std::move(member);
+                continue;
             }
 
             if (Match(TokenKind::Dot)) {
@@ -4443,7 +4492,8 @@ namespace QBC {
         }
         // Don't consume binary operators (AND, OR, XOR, EQV, IMP, etc.) in primary position.
         // Let ParseExprPrec() handle operator precedence.
-        if ((!IsBinaryOp(t.kind) || t.kind == TokenKind::Shl || t.kind == TokenKind::Shr || t.kind == TokenKind::Rol || t.kind == TokenKind::Ror) && (IsNameToken(t) || t.IsExt() || (t.kind == TokenKind::KwPlay && t.builtinId != BuiltinId::None))) {
+        if ((!IsBinaryOp(t.kind) || t.kind == TokenKind::Shl || t.kind == TokenKind::Shr || t.kind == TokenKind::Rol || t.kind == TokenKind::Ror) &&
+            (IsNameToken(t) || t.IsExt() || (t.kind == TokenKind::KwPlay && t.builtinId != BuiltinId::None))) {
             Advance();
             auto v = std::make_unique<VariableExpr>();
             v->location = t.location;
@@ -4683,10 +4733,11 @@ namespace QBC {
     }
 
     inline bool Parser::IsNameToken(const Token &token) const {
-        if (token.kind == TokenKind::Identifier || token.kind == TokenKind::FunctionIdent || token.kind == TokenKind::KwExtBuiltin || token.kind == TokenKind::Shl || token.kind == TokenKind::Shr || token.kind == TokenKind::Rol || token.kind == TokenKind::Ror) {
+        if (token.kind == TokenKind::Identifier || token.kind == TokenKind::FunctionIdent || token.kind == TokenKind::KwExtBuiltin ||
+            token.kind == TokenKind::Shl || token.kind == TokenKind::Shr || token.kind == TokenKind::Rol || token.kind == TokenKind::Ror) {
             return true;
         }
-        if (!token.IsKeyword()) {
+        if (!token.IsKeyword() && !token.IsExt()) {
             return false;
         }
 
@@ -4707,6 +4758,8 @@ namespace QBC {
         case TokenKind::KwTo:
         case TokenKind::KwUsing:
         case TokenKind::KwXor:
+        case TokenKind::KwExtAndAlso:
+        case TokenKind::KwExtOrElse:
             return false;
         default:
             return true;
@@ -4819,13 +4872,25 @@ namespace QBC {
 
     inline std::string Parser::ParseDottedName(const Token &first) {
         std::string name = first.text;
-        while (Match(TokenKind::Dot)) {
+        while (true) {
             Token next = Peek();
-            if (!IsNameToken(next)) {
-                sink.Error("expected identifier after '.' in name", next.location);
+            if (next.kind == TokenKind::Dot) {
+                name += Advance().text; // '.'
+                Token member = Peek();
+                if (IsNameToken(member) || member.kind == TokenKind::IntegerLiteral) {
+                    name += Advance().text;
+                } else {
+                    sink.Error("expected identifier after '.' in name", member.location);
+                    break;
+                }
+            } else if (next.kind == TokenKind::FloatLiteral && !next.text.empty() && next.text[0] == '.') {
+                name += Advance().text;
+                if (IsNameToken(Peek())) {
+                    name += Advance().text;
+                }
+            } else {
                 break;
             }
-            name += "." + Advance().text;
         }
         return name;
     }

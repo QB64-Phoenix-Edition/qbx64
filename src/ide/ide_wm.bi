@@ -83,7 +83,7 @@ SUB __IDEWM_ClampRect (rect AS Tui_Rect)
 END SUB
 
 ' Push a slot's per-window controls into the shared working array.
-SUB __IDEWM_PushControls (slot AS LONG)
+SUB __IDEWM_PushControls (BYVAL slot AS LONG)
     DIM i AS LONG
 
     FOR i = 1 TO TUI_DLG_MAX_CTRL
@@ -92,7 +92,7 @@ SUB __IDEWM_PushControls (slot AS LONG)
 END SUB
 
 ' Pull the shared working array back into a slot's per-window store.
-SUB __IDEWM_PullControls (slot AS LONG)
+SUB __IDEWM_PullControls (BYVAL slot AS LONG)
     DIM i AS LONG
 
     FOR i = 1 TO TUI_DLG_MAX_CTRL
@@ -105,7 +105,7 @@ END SUB
 ' ─────────────────────────────────────────────────────────────────────────────
 
 ' Open a scrollable text-list window.  Returns the slot (1–8) or 0 if full.
-FUNCTION IDEWM_OpenText& (title AS STRING, x AS LONG, y AS LONG, w AS LONG, h AS LONG, isModal AS _BYTE, closeable AS _BYTE)
+FUNCTION IDEWM_OpenText& (BYVAL title AS STRING, BYVAL x AS LONG, BYVAL y AS LONG, BYVAL w AS LONG, BYVAL h AS LONG, BYVAL isModal AS _BYTE, BYVAL closeable AS _BYTE)
     DIM slot AS LONG
 
     slot = __IDEWM_AllocSlot
@@ -139,7 +139,7 @@ END FUNCTION
 
 ' Open a dialog window.  Controls must already be loaded in __Tui_DlgControls.
 ' Returns the slot or 0 if the pool is exhausted.
-FUNCTION IDEWM_OpenDialog& (dlg AS Tui_DialogModel, isModal AS _BYTE, closeable AS _BYTE)
+FUNCTION IDEWM_OpenDialog& (dlg AS Tui_DialogModel, BYVAL isModal AS _BYTE, BYVAL closeable AS _BYTE)
     DIM slot AS LONG
     DIM i AS LONG
 
@@ -175,7 +175,7 @@ FUNCTION IDEWM_OpenDialog& (dlg AS Tui_DialogModel, isModal AS _BYTE, closeable 
 END FUNCTION
 
 ' Close a window slot and request a redraw.
-SUB IDEWM_Close (slot AS LONG)
+SUB IDEWM_Close (BYVAL slot AS LONG)
     IF slot < 1 _ORELSE slot > IDEWM_MAX_WINDOWS THEN EXIT SUB
     __IDEWM_Windows(slot).isOpen = _FALSE
     IF __IDEWM_FocusSlot = slot THEN __IDEWM_FocusSlot = 0
@@ -183,7 +183,7 @@ SUB IDEWM_Close (slot AS LONG)
 END SUB
 
 ' Bring a window to the visual front (highest Z-order).
-SUB IDEWM_BringToFront (slot AS LONG)
+SUB IDEWM_BringToFront (BYVAL slot AS LONG)
     IF slot < 1 _ORELSE slot > IDEWM_MAX_WINDOWS THEN EXIT SUB
     IF NOT __IDEWM_Windows(slot).isOpen THEN EXIT SUB
     __IDEWM_NextZOrder = __IDEWM_NextZOrder + 1
@@ -196,13 +196,13 @@ END SUB
 ' Public API — text-window content
 ' ─────────────────────────────────────────────────────────────────────────────
 
-SUB IDEWM_ClearText (slot AS LONG)
+SUB IDEWM_ClearText (BYVAL slot AS LONG)
     IF slot < 1 _ORELSE slot > IDEWM_MAX_WINDOWS THEN EXIT SUB
     __IDEWM_TextLineCounts(slot) = 0
     IDEState_RequestDraw
 END SUB
 
-SUB IDEWM_AddTextLine (slot AS LONG, textLine AS STRING)
+SUB IDEWM_AddTextLine (BYVAL slot AS LONG, BYVAL textLine AS STRING)
     DIM n AS LONG
 
     IF slot < 1 _ORELSE slot > IDEWM_MAX_WINDOWS THEN EXIT SUB
@@ -214,7 +214,7 @@ SUB IDEWM_AddTextLine (slot AS LONG, textLine AS STRING)
     IDEState_RequestDraw
 END SUB
 
-SUB IDEWM_SetTextLine (slot AS LONG, lineIdx AS LONG, textLine AS STRING)
+SUB IDEWM_SetTextLine (BYVAL slot AS LONG, BYVAL lineIdx AS LONG, BYVAL textLine AS STRING)
     IF slot < 1 _ORELSE slot > IDEWM_MAX_WINDOWS THEN EXIT SUB
     IF lineIdx < 1 _ORELSE lineIdx > IDEWM_MAX_TEXT_LINES THEN EXIT SUB
     __IDEWM_TextLines(slot, lineIdx) = textLine
@@ -263,7 +263,7 @@ END FUNCTION
 ' Internal draw routines
 ' ─────────────────────────────────────────────────────────────────────────────
 
-SUB __IDEWM_DrawTextSlot (slot AS LONG)
+SUB __IDEWM_DrawTextSlot (BYVAL slot AS LONG)
     DIM r AS Tui_Rect
     DIM innerR AS Tui_Rect
     DIM innerH AS LONG
@@ -328,7 +328,7 @@ SUB __IDEWM_DrawTextSlot (slot AS LONG)
     Tui_DrawShadowH r.x + 1, r.y + r.h, r.w
 END SUB
 
-SUB __IDEWM_DrawDialogSlot (slot AS LONG, mouseCol AS LONG, mouseRow AS LONG)
+SUB __IDEWM_DrawDialogSlot (BYVAL slot AS LONG, BYVAL mouseCol AS LONG, BYVAL mouseRow AS LONG)
     DIM i AS LONG
 
     ' Sync dialog frame position from the window rect (drag support).
@@ -446,7 +446,7 @@ END SUB
 ' ─────────────────────────────────────────────────────────────────────────────
 ' Internal: key dispatch to a dialog slot's control engine.
 ' ─────────────────────────────────────────────────────────────────────────────
-SUB __IDEWM_DispatchKeyToDialog (slot AS LONG, keyCode AS LONG)
+SUB __IDEWM_DispatchKeyToDialog (BYVAL slot AS LONG, BYVAL keyCode AS LONG)
     DIM dlg AS Tui_DialogModel
     DIM focusCtl AS Tui_DialogControl
     DIM i AS LONG
@@ -570,7 +570,7 @@ END SUB
 ' ─────────────────────────────────────────────────────────────────────────────
 ' Internal: drag state update for a specific window slot.
 ' ─────────────────────────────────────────────────────────────────────────────
-SUB __IDEWM_UpdateDrag (slot AS LONG, mouseRow AS LONG, mouseCol AS LONG, mouseBtn AS LONG, mouseClick AS _BYTE)
+SUB __IDEWM_UpdateDrag (BYVAL slot AS LONG, BYVAL mouseRow AS LONG, BYVAL mouseCol AS LONG, BYVAL mouseBtn AS LONG, BYVAL mouseClick AS _BYTE)
     IF mouseClick _ANDALSO mouseRow = __IDEWM_Windows(slot).rect.y THEN
         IF mouseCol >= __IDEWM_Windows(slot).rect.x + 1 _ANDALSO mouseCol <= __IDEWM_Windows(slot).rect.x + __IDEWM_Windows(slot).rect.w - 2 THEN
             __IDEWM_Windows(slot).dragging = _TRUE
@@ -596,7 +596,7 @@ END SUB
 ' ─────────────────────────────────────────────────────────────────────────────
 ' Dispatch mouse input.  Returns _TRUE if the event was consumed by a window.
 ' ─────────────────────────────────────────────────────────────────────────────
-FUNCTION IDEWM_DispatchMouse%% (mouseRow AS LONG, mouseCol AS LONG, mouseBtn AS LONG, mouseClick AS _BYTE)
+FUNCTION IDEWM_DispatchMouse%% (BYVAL mouseRow AS LONG, BYVAL mouseCol AS LONG, BYVAL mouseBtn AS LONG, BYVAL mouseClick AS _BYTE)
     DIM modalSlot AS LONG
     DIM i AS LONG
     DIM hitSlot AS LONG
@@ -716,7 +716,7 @@ END FUNCTION
 ' Returns _TRUE if consumed.  When a modal is present, non-focused keys are
 ' swallowed regardless so the IDE handler below does not see them.
 ' ─────────────────────────────────────────────────────────────────────────────
-FUNCTION IDEWM_DispatchKey%% (keyCode AS LONG)
+FUNCTION IDEWM_DispatchKey%% (BYVAL keyCode AS LONG)
     DIM modalSlot AS LONG
     DIM innerH AS LONG
     DIM lineCount AS LONG
