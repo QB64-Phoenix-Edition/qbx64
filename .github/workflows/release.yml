@@ -1,0 +1,101 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release-build:
+    name: Build & Package (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            arch: x64
+            name: linux-x64
+          - os: windows-latest
+            arch: x64
+            name: windows-x64
+          - os: macos-26-intel
+            arch: x64
+            name: macos-x64
+          - os: ubuntu-26.04-arm
+            arch: arm64
+            name: linux-arm64
+          - os: windows-11-arm
+            arch: arm64
+            name: windows-arm64
+          - os: macos-latest
+            arch: arm64
+            name: macos-arm64
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Install Dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libx11-dev libasound2-dev libgl1-mesa-dev libcurl4-openssl-dev libgtk-3-dev
+        shell: bash
+
+      - name: Build All (Release)
+        shell: pwsh
+        run: |
+          $makeCmd = if ($IsWindows) { "mingw32-make" } else { "make" }
+          & $makeCmd release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Create Package
+        shell: pwsh
+        run: |
+          $archiveName = "qbx64-${{ github.ref_name }}-${{ matrix.name }}"
+          $dist = "dist/$archiveName"
+          New-Item -ItemType Directory -Force -Path $dist | Out-Null
+          
+          # Copy essential files
+          Copy-Item "lib" -Destination "$dist/lib" -Recurse
+          Copy-Item "inc" -Destination "$dist/inc" -Recurse
+          Copy-Item "src" -Destination "$dist/src" -Recurse
+          Copy-Item "tests" -Destination "$dist/tests" -Recurse
+          Copy-Item "README.md", "AGENTS.md", "MEMORY.md", "Makefile" -Destination $dist
+          
+          if ($IsWindows) {
+              Copy-Item "qbc.exe", "qbx64.exe" -Destination $dist
+              Compress-Archive -Path "$dist" -DestinationPath "$archiveName.zip"
+          } else {
+              Copy-Item "qbc", "qbx64" -Destination $dist
+              tar -czf "$archiveName.tar.gz" -C dist $archiveName
+          }
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: qbx64-${{ github.ref_name }}-${{ matrix.name }}.*
+
+  publish-release:
+    name: Publish Release
+    needs: release-build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Download Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/**/*
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+
