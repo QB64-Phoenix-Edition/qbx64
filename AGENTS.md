@@ -7,7 +7,7 @@ This file is the single entry point for working on the QBX64 compiler, runtime, 
 1. **`MEMORY.md`** — current session state, recent fixes, and active blockers.
 2. **`AGENTS.md`** — this file: architecture, conventions, build/test commands, and reference workflow.
 3. **`doc/extensions/*.md`** — detailed notes on QBX64-specific language extensions (features that are not in the latest QB64-PE release or that have QBX64-specific behavior) and their current limitations.
-5. **Source orientation:**
+4. **Source orientation:**
    - `src/compiler/*.hpp` — header-only C++20 compiler pipeline.
    - `lib/src/*.cpp` — runtime library built into `libqbx64.a`.
    - `src/ide/*.bi` — BASIC IDE modules.

@@ -4,7 +4,7 @@ Short-term context and actionable items for the QBX64 project.
 
 ## Current State & Milestones Achieved
 
-- **Compiler & Runtime Pipeline**: Fully migrated to a header-only C++20 pipeline (`src/compiler/*.hpp`) and a self-contained runtime (`lib/src/*.cpp`). 
+- **Compiler & Runtime Pipeline**: Fully migrated to a header-only C++20 pipeline (`src/compiler/*.hpp`) and a self-contained runtime (`lib/src/*.cpp`).
 - **Legacy Backlog Completed**: All outstanding functions, statements, and missing legacy runtime behaviors from the original `TODO.txt` backlog have been implemented and the file removed.
 - **Cross-Platform Readiness**: The build tools and runtimes have been stabilized across Linux, macOS, and Windows. `mingw32-make all` correctly builds `qbc.exe` and `qbx64.exe` (IDE) with 0 warnings (recently patched out all `BYREF` literal warnings in IDE codebase).
 - **Test Harness**: Standardized on PowerShell 7 scripts for running the compiler test suite and legacy QBasic test suite (`pwsh ./tests/qbasic_tests.ps1 ./qbc.exe`). The legacy QBasic tests (`ssimpire.bas`, etc.) compile perfectly with recent fixes to array extraction in AST `MemberExpr` nodes.
@@ -17,4 +17,3 @@ Short-term context and actionable items for the QBX64 project.
 ## Active Blockers
 
 - None currently.
-
