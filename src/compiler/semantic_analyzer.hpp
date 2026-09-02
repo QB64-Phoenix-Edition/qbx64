@@ -736,14 +736,12 @@ namespace QBC {
                         bool hasUnspecified = false;
                         bool allBoundsKnown = true;
                         for (const TypeField::DimensionSpec &dim : field.dimensions) {
-                            int64_t lower = dim.lowerExplicit ? dim.lower : static_cast<int64_t>(hoistOptionBase);
-                            int64_t upper = dim.upper;
+                            int64_t lower = 0;
+                            int64_t upper = 0;
                             if (dim.unspecified) {
                                 hasUnspecified = true;
                                 allBoundsKnown = false;
                                 upper = static_cast<int64_t>(hoistOptionBase) - 1LL;
-                            } else if (upper < lower) {
-                                sink.Error("TYPE array upper bound must be >= lower bound", typeDef->location);
                             }
                             dims.push_back(TypeRef::Dimension{lower, upper});
                         }
@@ -3240,19 +3238,43 @@ namespace QBC {
                     sink.Error("Unknown type '" + field.type.userTypeName + "'", td.location);
                 }
             }
-            // Apply OPTION BASE to TYPE field array dimensions with implicit lower bound.
+            std::vector<TypeRef::Dimension> dims;
+            if (!field.dimensions.empty()) {
+                dims.reserve(field.dimensions.size());
+            }
+
+            // Evaluate bounds and apply OPTION BASE
             for (TypeField::DimensionSpec &dim : field.dimensions) {
-                if (!dim.lowerExplicit) {
+                if (dim.lowerExpr) {
+                    AnalyzeExpr(*dim.lowerExpr);
+                    ConstValue lowerValue;
+                    if (EvalConstExpr(*dim.lowerExpr, lowerValue) && !lowerValue.isString && !lowerValue.isFloat) {
+                        dim.lower = lowerValue.intValue;
+                    } else {
+                        sink.Error("TYPE array lower bound must be a constant integer expression", td.location);
+                    }
+                } else if (!dim.lowerExplicit) {
                     dim.lower = optionBase;
                 }
-                if (dim.unspecified) {
+
+                if (dim.upperExpr) {
+                    AnalyzeExpr(*dim.upperExpr);
+                    ConstValue upperValue;
+                    if (EvalConstExpr(*dim.upperExpr, upperValue) && !upperValue.isString && !upperValue.isFloat) {
+                        dim.upper = upperValue.intValue;
+                    } else {
+                        sink.Error("TYPE array upper bound must be a constant integer expression", td.location);
+                    }
+                } else if (dim.unspecified) {
                     dim.upper = static_cast<int64_t>(optionBase) - 1LL;
                 }
+                
+                dims.push_back(TypeRef::Dimension{dim.lower, dim.upper});
             }
             if (info && i < info->fields.size()) {
                 std::shared_ptr<TypeRef> resolvedType = types.Intern(field.type);
                 if (info->fields[i].type && info->fields[i].type->IsArray()) {
-                    resolvedType = types.MakeArray(resolvedType, info->fields[i].type->dimensions, info->fields[i].type->dynamicArray);
+                    resolvedType = types.MakeArray(resolvedType, std::move(dims), info->fields[i].type->dynamicArray);
                 }
                 info->fields[i].type = resolvedType;
             }
@@ -5980,3 +6002,9 @@ namespace QBC {
     }
 
 } // namespace QBC
+
+
+
+
+
+

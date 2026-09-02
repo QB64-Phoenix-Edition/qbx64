@@ -1,1 +1,1 @@
-udt_fixed_array_invalid_nonliteral.bas:2:16: error: TYPE array upper bound must be integer literal
+udt_fixed_array_invalid_nonliteral.bas:2:16: error: TYPE array upper bound must be a constant integer expression
