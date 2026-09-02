@@ -71,7 +71,7 @@ namespace QBC {
 
     struct CompilerOptions {
         bool showWarnings = false;       // Print warnings to stderr
-        std::string cxxCompiler = "c++"; // Path/name of C++ compiler to invoke
+        std::string cxxCompiler = "clang++"; // Path/name of C++ compiler to invoke
         std::string cxxStd = "gnu++20";
         bool keepCpp = false;   // Keep generated .cpp file
         bool optimise = false;  // Pass -O2
@@ -480,7 +480,7 @@ namespace QBC {
 #endif
 
             std::vector<std::string> args;
-            args.push_back(opts.cxxCompiler.empty() ? "c++" : opts.cxxCompiler);
+            args.push_back(opts.cxxCompiler.empty() ? "clang++" : opts.cxxCompiler);
             args.push_back("-std=" + opts.cxxStd);
             args.push_back("-I" + (repoRoot / "lib" / "src").string());
             if (opts.optimise)

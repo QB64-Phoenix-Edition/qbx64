@@ -1,9 +1,9 @@
 # QBX64 Compiler & IDE
 # Copyright (c) 2026 Samuel Gomes
 
-CXX ?= c++
-CC ?= cc
-AR ?= ar
+CXX := clang++
+CC := clang
+AR := llvm-ar
 CLANG_FORMAT ?= clang-format
 RELEASE ?= 0
 
@@ -165,7 +165,3 @@ clean:
 -include $(RTL_OBJS:.o=.d)
 
 .PHONY: all runtime compiler ide test format format-cpp format-basic release clean
-
-
-
-

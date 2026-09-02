@@ -100,7 +100,7 @@ Supported switches include `-x`/`-c`, `-e`, `-w`, `-q`, `-m`, `-y`, `-k`, `-z`/`
   1. **C++20 standard library** (`<algorithm>`, `<filesystem>`, `<chrono>`, `<thread>`, `<mutex>`, `<charconv>`, etc.).
   2. **C standard library** (`<cstdio>`, `<cstdlib>`, `<cstring>`, `<cmath>`, `<ctime>`, etc.).
   3. **Common POSIX APIs** that are available on Linux, macOS, and Windows via the LLVM-MinGW Clang toolchain (e.g. `stat`-style functions, directory iteration helpers, `localtime_r`, `setenv`/`unsetenv`, `dlopen`/`dlsym` if the chosen toolchain provides `dlfcn.h`).
-  4. **Compiler-provided intrinsics** that are common to both GCC and Clang (e.g. `__builtin_clz`, `__builtin_ctz`, `__builtin_popcount`, `__builtin_bswap`). Microsoft-specific intrinsics or inline assembly are not allowed.
+  4. **Compiler-provided intrinsics** that are supported by Clang (e.g. `__builtin_clz`, `__builtin_ctz`, `__builtin_popcount`, `__builtin_bswap`). Microsoft-specific intrinsics or inline assembly are not allowed.
   5. **OS-specific APIs** only as a last resort (e.g. Windows `SetConsoleMode`/`ReadConsoleInput`, POSIX `termios`/`ioctl`, X11, Cocoa, Win32 GDI/DirectX/Core Audio/OpenAL). If an OS-specific API is used, provide equivalent implementations for **Linux, macOS, and Windows**. Isolate OS-specific code in separate files or `#ifdef` blocks with a clear fallback. Always ask before committing to a new OS-level dependency.
 - **Threading model:** the generated BASIC program (`qbx_main`) runs on a child thread. The process entry thread owns the window/OpenGL context and runs a `MainLoop` that processes a command queue. Any window/graphics/context call must be marshaled to the main thread via `QBX::MainLoop::RunOnMainThread()`.
 
@@ -299,7 +299,7 @@ Runtime errors use `QBX::Error::Raise(Error::Code, line, file)`. The generated C
 
 ```bash
 ./qbc -z1 -f:DebugInfo=true -f:OptimizationLevel=0 -o /tmp/<test> tests/compile_tests/<category>/<test>.bas
-g++ -std=gnu++20 -g -I lib/include -I src/compiler /tmp/<test>.bas.cpp lib/libqbx64.a -o /tmp/<test>
+clang++ -std=gnu++20 -g -I lib/include -I src/compiler /tmp/<test>.bas.cpp lib/libqbx64.a -o /tmp/<test>
 ```
 
 ### IDE bootstrap
