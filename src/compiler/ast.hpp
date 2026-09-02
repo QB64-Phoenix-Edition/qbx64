@@ -857,6 +857,8 @@ namespace QBC {
             int64_t upper = 0;
             bool lowerExplicit = false; // true when "lower TO upper" form was written
             bool unspecified = false;   // true for TYPE field declared as a() with empty parens
+            ExprPtr lowerExpr;
+            ExprPtr upperExpr;
         };
 
         std::vector<DimensionSpec> dimensions;
@@ -1139,3 +1141,4 @@ namespace QBC {
     };
 
 } // namespace QBC
+

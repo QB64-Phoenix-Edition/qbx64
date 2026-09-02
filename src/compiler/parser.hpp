@@ -674,13 +674,13 @@ namespace QBC {
                         decl.memberObject = std::move(chain);
                         decl.name = memberName;
                         decl.dimensions = std::move(parsedArgs);
-                        // Type is inferred from the member — leave as Unknown; semantic pass fills in.
-                        return decl;
+                        goto done_chain;
                     }
                 }
                 // Loop exited without finding final bounds — error.
                 sink.Error("expected member access in REDIM chain", Peek().location);
                 return decl;
+            done_chain:;
             }
             // chain == null: plain REDIM (dimensions already set), fall through to type parsing.
         } else {
@@ -1663,46 +1663,29 @@ namespace QBC {
         }
 
         // Helper: parse one array subscript list into a TypeField's dimensions.
-        // Helper: extract integer constant from an expression (handles negative literals).
-        auto extractIntConst = [this](const ExprPtr &expr, const char *errMsg) -> int64_t {
-            if (auto *lit = dynamic_cast<IntLiteralExpr *>(expr.get())) {
-                return lit->value;
-            }
-            if (auto *un = dynamic_cast<UnaryExpr *>(expr.get())) {
-                if (un->op == TokenKind::Minus) {
-                    if (auto *lit = dynamic_cast<IntLiteralExpr *>(un->operand.get())) {
-                        return -lit->value;
-                    }
-                }
-            }
-            sink.Error(errMsg, expr ? expr->location : Peek().location);
-            return 0;
-        };
 
-        auto parseFieldDims = [this, &extractIntConst](TypeField &fld) {
+
+        auto parseFieldDims = [this](TypeField &fld) {
             if (Match(TokenKind::LParen)) {
                 if (Check(TokenKind::RParen)) {
                     TypeField::DimensionSpec dim{};
                     dim.unspecified = true;
-                    fld.dimensions.push_back(dim);
+                    fld.dimensions.push_back(std::move(dim));
                 } else {
                     do {
                         TypeField::DimensionSpec dim{};
-                        ExprPtr firstExpr = ParseExpr();
-                        int64_t firstVal = extractIntConst(firstExpr, "TYPE array bounds must be integer literals");
+                        dim.lowerExpr = ParseExpr();
 
                         if (Match(TokenKind::KwTo)) {
-                            dim.lower = firstVal;
                             dim.lowerExplicit = true;
-                            ExprPtr upperExpr = ParseExpr();
-                            dim.upper = extractIntConst(upperExpr, "TYPE array upper bound must be integer literal");
+                            dim.upperExpr = ParseExpr();
                         } else {
-                            dim.lower = 0;
                             dim.lowerExplicit = false;
-                            dim.upper = firstVal;
+                            dim.upperExpr = std::move(dim.lowerExpr);
+                            dim.lowerExpr = nullptr;
                         }
 
-                        fld.dimensions.push_back(dim);
+                        fld.dimensions.push_back(std::move(dim));
                     } while (Match(TokenKind::Comma));
                 }
                 Expect(TokenKind::RParen, "expected ')' in TYPE field array declarator");
@@ -4945,3 +4928,5 @@ namespace QBC {
     }
 
 } // namespace QBC
+
+

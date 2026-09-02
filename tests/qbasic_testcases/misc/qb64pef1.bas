@@ -6224,7 +6224,7 @@ SUB DrawSkyLife
     DIM sizeVal AS SINGLE
     DIM phaseVal AS SINGLE
     DIM bxVal AS SINGLE
-    DIM byVal AS SINGLE
+    DIM byValue AS SINGLE
     DIM wingVal AS SINGLE
     DIM wrapVal AS SINGLE
 
@@ -6260,13 +6260,13 @@ SUB DrawSkyLife
         wrapVal = birdIndex * 81 + gTotalTime * (38.0 + birdIndex * .6)
         wrapVal = wrapVal - INT(wrapVal / (SCR_W + 120)) * (SCR_W + 120)
         bxVal = wrapVal - 60
-        byVal = 95 + (birdIndex MOD 5) * 28 + SIN(gTotalTime * 1.7 + birdIndex) * 10.0
+        byValue = 95 + (birdIndex MOD 5) * 28 + SIN(gTotalTime * 1.7 + birdIndex) * 10.0
         wingVal = 5.0 + SIN(gTotalTime * 9.0 + birdIndex) * 3.0
 
         _GLBEGIN _GL_LINE_STRIP
-        _GLVERTEX2F bxVal - 8, byVal + wingVal
-        _GLVERTEX2F bxVal, byVal
-        _GLVERTEX2F bxVal + 8, byVal + wingVal
+        _GLVERTEX2F bxVal - 8, byValue + wingVal
+        _GLVERTEX2F bxVal, byValue
+        _GLVERTEX2F bxVal + 8, byValue + wingVal
         _GLEND
     NEXT
 
@@ -13216,3 +13216,4 @@ SUB DrawFilledCircle2D (cxVal AS SINGLE, cyVal AS SINGLE, radiusVal AS SINGLE)
 
     _GLEND
 END SUB
+

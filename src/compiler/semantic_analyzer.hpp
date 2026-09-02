@@ -3245,13 +3245,15 @@ namespace QBC {
 
             // Evaluate bounds and apply OPTION BASE
             for (TypeField::DimensionSpec &dim : field.dimensions) {
+                bool boundsValid = true;
                 if (dim.lowerExpr) {
                     AnalyzeExpr(*dim.lowerExpr);
                     ConstValue lowerValue;
                     if (EvalConstExpr(*dim.lowerExpr, lowerValue) && !lowerValue.isString && !lowerValue.isFloat) {
                         dim.lower = lowerValue.intValue;
                     } else {
-                        sink.Error("TYPE array lower bound must be a constant integer expression", td.location);
+                        sink.Error("TYPE array lower bound must be a constant integer expression", dim.lowerExpr->location);
+                        boundsValid = false;
                     }
                 } else if (!dim.lowerExplicit) {
                     dim.lower = optionBase;
@@ -3263,10 +3265,16 @@ namespace QBC {
                     if (EvalConstExpr(*dim.upperExpr, upperValue) && !upperValue.isString && !upperValue.isFloat) {
                         dim.upper = upperValue.intValue;
                     } else {
-                        sink.Error("TYPE array upper bound must be a constant integer expression", td.location);
+                        sink.Error("TYPE array upper bound must be a constant integer expression", dim.upperExpr->location);
+                        boundsValid = false;
                     }
                 } else if (dim.unspecified) {
                     dim.upper = static_cast<int64_t>(optionBase) - 1LL;
+                }
+                
+                if (boundsValid && !dim.unspecified && dim.upper < dim.lower) {
+                    SourceLocation loc = dim.upperExpr ? dim.upperExpr->location : td.location;
+                    sink.Error("TYPE array upper bound must be >= lower bound", loc);
                 }
                 
                 dims.push_back(TypeRef::Dimension{dim.lower, dim.upper});
