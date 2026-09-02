@@ -41,6 +41,7 @@ int main(int argc, char *argv[]) {
     }
 
     QBC::CompilerOptions opts;
+    opts.compilerExePath = argv[0];
     std::string inputPath;
     std::string outputPath;
     bool generateCppOnly = false;
@@ -212,3 +213,4 @@ int main(int argc, char *argv[]) {
 
     return 0;
 }
+

@@ -21,6 +21,13 @@
 #include <string_view>
 #include <vector>
 
+#if defined(__APPLE__)
+#include <mach-o/dyld.h>
+#elif defined(__linux__)
+#include <unistd.h>
+#include <limits.h>
+#endif
+
 namespace QBC {
 
     struct CompileResult {
@@ -72,6 +79,7 @@ namespace QBC {
         bool quiet = false;     // Suppress informational messages
         bool requireExplicitVariables = false;
         bool syntaxCheckOnly = false;
+        std::string compilerExePath;
         int32_t indentSize = 4;
         std::vector<std::string> extraCxxFlags;
         std::vector<std::string> extraLinkerFlags;
@@ -332,8 +340,35 @@ namespace QBC {
 
         int CompileGeneratedCpp(std::string_view cppPath, std::string_view outputPath, const PreprocessMetadata &metadata, std::string *errText = nullptr,
                                 const std::vector<std::string> &extraLinkLibs = {}) const {
-            auto findRepoRoot = []() -> std::filesystem::path {
-                std::filesystem::path cur = std::filesystem::current_path();
+                        auto findRepoRoot = [&]() -> std::filesystem::path {
+                std::filesystem::path startPath = std::filesystem::current_path();
+#ifdef _WIN32
+                char buffer[1024];
+                if (GetModuleFileNameA(NULL, buffer, sizeof(buffer)) > 0) {
+                    startPath = std::filesystem::path(buffer).parent_path();
+                }
+#elif defined(__APPLE__)
+                char buffer[1024];
+                uint32_t size = sizeof(buffer);
+                if (_NSGetExecutablePath(buffer, &size) == 0) {
+                    startPath = std::filesystem::path(buffer).parent_path();
+                }
+#elif defined(__linux__)
+                char buffer[4096];
+                ssize_t len = readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);
+                if (len > 0) {
+                    buffer[len] = '\0';
+                    startPath = std::filesystem::path(buffer).parent_path();
+                }
+#endif
+                if (!opts.compilerExePath.empty()) {
+                    std::error_code ec;
+                    std::filesystem::path p = std::filesystem::absolute(opts.compilerExePath, ec);
+                    if (!ec && std::filesystem::exists(p)) {
+                        startPath = p.parent_path();
+                    }
+                }
+                std::filesystem::path cur = startPath;
                 for (int i = 0; i < 12; ++i) {
                     if (std::filesystem::exists(cur / "lib" / "src" / "qbx.hpp") && std::filesystem::exists(cur / "inc")) {
                         return cur;
@@ -665,3 +700,4 @@ namespace QBC {
     };
 
 } // namespace QBC
+
