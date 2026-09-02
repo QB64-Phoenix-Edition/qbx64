@@ -489,11 +489,11 @@ namespace QBX {
             return Instance().isHandling != 0;
         }
 
-        [[nodiscard]] static int32_t GetGotoLine() noexcept {
+        [[nodiscard]] static int64_t GetGotoLine() noexcept {
             return Instance().gotoLine;
         }
 
-        static void SetGotoLine(int32_t line) noexcept {
+        static void SetGotoLine(int64_t line) noexcept {
             Instance().gotoLine = line;
         }
 
@@ -508,7 +508,7 @@ namespace QBX {
             Instance().newError = code;
         }
 
-        static void PushHandlerHistory(int32_t handlerId) {
+        static void PushHandlerHistory(int64_t handlerId) {
             Instance().handlerHistory.push(handlerId);
         }
 
@@ -516,14 +516,14 @@ namespace QBX {
             return !Instance().handlerHistory.empty();
         }
 
-        [[nodiscard]] static int32_t PeekHandlerHistory() noexcept {
+        [[nodiscard]] static int64_t PeekHandlerHistory() noexcept {
             if (Instance().handlerHistory.empty()) {
                 return 0;
             }
             return Instance().handlerHistory.top();
         }
 
-        static bool PopHandlerHistory(int32_t &handlerId) noexcept {
+        static bool PopHandlerHistory(int64_t &handlerId) noexcept {
             if (Instance().handlerHistory.empty()) {
                 return false;
             }
@@ -583,7 +583,7 @@ namespace QBX {
 
         Code newError{Code::NoError};
         Code occurred{Code::NoError};
-        int32_t gotoLine{0};
+        int64_t gotoLine{0};
         int32_t isHandling{0};
         Code err{Code::NoError};
         [[maybe_unused]] int32_t retry{0};
@@ -591,12 +591,12 @@ namespace QBX {
         int32_t includeErrorLine{0};
         DString errorFile;
         DString includeErrorFile;
-        std::stack<int32_t> handlerHistory;
+        std::stack<int64_t> handlerHistory;
     };
 
     struct ResumeException : public std::exception {
-        int32_t labelId;
-        explicit ResumeException(int32_t id) : labelId(id) {}
+        int64_t labelId;
+        explicit ResumeException(int64_t id) : labelId(id) {}
     };
 
     /// @brief RAII guard used by ON _LOCAL ERROR codegen.
@@ -604,11 +604,11 @@ namespace QBX {
     /// This implements the PDS 7.1 "local error handler" scoping rule: the handler is automatically
     /// disabled when the procedure that installed it returns.
     struct LocalErrorScope final {
-        int32_t savedHandler;
+        int64_t savedHandler;
 
         LocalErrorScope() noexcept : savedHandler(Error::GetGotoLine()) {}
 
-        explicit LocalErrorScope(int32_t h) noexcept : savedHandler(h) {}
+        explicit LocalErrorScope(int64_t h) noexcept : savedHandler(h) {}
 
         ~LocalErrorScope() noexcept {
             Error::SetGotoLine(savedHandler);
@@ -625,3 +625,4 @@ namespace QBX {
     // so the target label belongs to the same stack frame.  This is the
     // portable replacement for the previous x86-only inline assembly jump.
 } // namespace QBX
+

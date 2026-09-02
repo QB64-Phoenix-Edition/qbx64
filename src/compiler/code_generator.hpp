@@ -96,15 +96,15 @@ namespace QBC {
         std::unordered_map<std::string, const FunctionDefStmt *> functionDefs;
         std::vector<const SubDefStmt *> subStack;
         std::vector<const FunctionDefStmt *> functionStack;
-        int32_t stmtIdCounter = 0;
-        int32_t currentStmtId = 0;
-        std::unordered_map<std::string, int32_t> errorHandlerIds;
-        int32_t nextErrorHandlerId = 1;
+        int64_t stmtIdCounter = 0;
+        int64_t currentStmtId = 0;
+        std::unordered_map<std::string, int64_t> errorHandlerIds;
+        int64_t nextErrorHandlerId = 1;
         std::unordered_map<int32_t, std::vector<const Stmt *>> errorHandlerBlocks;
         bool inTimerHandlerThunk = false;
         std::unordered_map<std::string, std::vector<const Stmt *>> timerHandlerBlocks;
         // Tracks which handler IDs came from ON _LOCAL ERROR (vs plain ON ERROR).
-        std::unordered_set<int32_t> localHandlerIds;
+        std::unordered_set<int64_t> localHandlerIds;
         // Per-procedure flag: true once we have emitted a LocalErrorScope guard in the current
         // SUB/FUNCTION body. Reset at the start of each GenSubDef / GenFunctionDef call.
         bool localErrGuardEmittedInProc = false;
@@ -143,9 +143,9 @@ namespace QBC {
         void IndexProcedures(const TranslationUnit &tu);
         void EmitMainWrapper();
         void EmitEpilogue();
-        void EmitResumeDispatch(int32_t maxStmtId);
+        void EmitResumeDispatch(int64_t maxStmtId);
         
-                int32_t EnsureErrorHandlerId(std::string_view label);
+                int64_t EnsureErrorHandlerId(std::string_view label);
         void CollectErrorHandlerIds(const TranslationUnit &tu);
         void CollectErrorHandlerIdsFromStmt(const Stmt &stmt);
         void BuildTimerHandlerBlocks(const TranslationUnit &tu);
@@ -294,7 +294,7 @@ namespace QBC {
         struct ForLoopTempInfo {
             std::string stepVar;
             std::string limitVar;
-            int32_t loopVarStmtId = 0; // Statement ID of the FOR statement
+            int64_t loopVarStmtId = 0; // Statement ID of the FOR statement
         };
 
         std::vector<ForLoopTempInfo> functionForLoopTemporaries;
@@ -1200,12 +1200,12 @@ namespace QBC {
         EmitLine("}");
     }
 
-    inline void CodeGenerator::EmitResumeDispatch(int32_t maxStmtId) {
+    inline void CodeGenerator::EmitResumeDispatch(int64_t maxStmtId) {
         EmitLine("__qbc_resume_dispatch: ;");
         EmitLine("switch (__qbc_resume_stmt) {");
         {
             IndentGuard guard(*this);
-            for (int32_t i = 1; i <= maxStmtId; ++i) {
+            for (int64_t i = 1; i <= maxStmtId; ++i) {
                 EmitLine("case " + std::to_string(i) + ": goto __qbc_stmt_" + std::to_string(i) + ";");
             }
             std::vector<std::pair<int32_t, std::string>> handlers;
@@ -1240,7 +1240,7 @@ namespace QBC {
         EmitLine("}");
     }
 
-    inline int32_t CodeGenerator::EnsureErrorHandlerId(std::string_view label) {
+    inline int64_t CodeGenerator::EnsureErrorHandlerId(std::string_view label) {
         std::string key(label);
         auto it = errorHandlerIds.find(key);
         if (it != errorHandlerIds.end()) {
@@ -1411,11 +1411,11 @@ namespace QBC {
         std::vector<std::string> labels;
         for (const auto &entry : timerHandlerBlocks) labels.push_back(entry.first);
         for (const auto& label : labels) {
-            EmitLine("static int32_t __qbc_timer_handler_" + MangleLabel(label) + "();");
+            EmitLine("static int64_t __qbc_timer_handler_" + MangleLabel(label) + "();");
         }
         EmitLine("");
         for (const auto& label : labels) {
-            EmitLine("static int32_t __qbc_timer_handler_" + MangleLabel(label) + "() {");
+            EmitLine("static int64_t __qbc_timer_handler_" + MangleLabel(label) + "() {");
             ++indentLevel;
             bool oldThunk = inTimerHandlerThunk;
             inTimerHandlerThunk = true;
@@ -1511,7 +1511,7 @@ namespace QBC {
             EmitLineDirective(stmt.location);
         }
 
-        int32_t stmtId = 0;
+        int64_t stmtId = 0;
         if (!inTimerHandlerThunk && !isCompileTimeOnly && !isAssertNoop && !dynamic_cast<const BlockStmt *>(&stmt) &&
             !dynamic_cast<const SubDefStmt *>(&stmt) && !dynamic_cast<const FunctionDefStmt *>(&stmt) && !dynamic_cast<const LabelStmt *>(&stmt)) {
             stmtId = ++stmtIdCounter;
@@ -5281,7 +5281,7 @@ namespace QBC {
             break;
         case OnErrorStmt::Mode::GotoLabel:
             if (oe.label.has_value()) {
-                int32_t handlerId = EnsureErrorHandlerId(oe.label.value());
+                int64_t handlerId = EnsureErrorHandlerId(oe.label.value());
                 if (oe.isLocal) {
                     localHandlerIds.insert(handlerId);
                     emitLocalGuard();
@@ -5291,7 +5291,7 @@ namespace QBC {
             break;
         case OnErrorStmt::Mode::NewHandler:
             if (oe.label.has_value()) {
-                int32_t handlerId = EnsureErrorHandlerId(oe.label.value());
+                int64_t handlerId = EnsureErrorHandlerId(oe.label.value());
                 EmitLine("QBX::Error::PushHandlerHistory(QBX::Error::GetGotoLine());");
                 EmitLine("QBX::Error::SetGotoLine(" + std::to_string(handlerId) + ");");
             }
@@ -5300,7 +5300,7 @@ namespace QBC {
             EmitLine("if (QBX::Error::HasHandlerHistory()) {");
             {
                 IndentGuard guard(*this);
-                EmitLine("int32_t __qbc_last_handler = 0;");
+                EmitLine("int64_t __qbc_last_handler = 0;");
                 EmitLine("if (QBX::Error::PopHandlerHistory(__qbc_last_handler)) {");
                 {
                     IndentGuard guard2(*this);
@@ -8495,6 +8495,8 @@ namespace QBC {
     }
 
 } // namespace QBC
+
+
 
 
 

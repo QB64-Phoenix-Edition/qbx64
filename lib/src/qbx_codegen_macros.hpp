@@ -14,9 +14,9 @@
 
 // Declares the resume-state variables every generated function needs.
 #define QBC_RESUME_VARS()                                                                                                                                      \
-    int32_t __qbc_resume_stmt = 0;                                                                                                                             \
-    int32_t __qbc_resume_retry_stmt = 0;                                                                                                                       \
-    int32_t __qbc_resume_next_stmt = 0;                                                                                                                        \
+    int64_t __qbc_resume_stmt = 0;                                                                                                                             \
+    int64_t __qbc_resume_retry_stmt = 0;                                                                                                                       \
+    int64_t __qbc_resume_next_stmt = 0;                                                                                                                        \
     std::vector<void *> __qbc_gosub_stack;                                                                                                                     \
     void *__qbc_gosub_return = nullptr;                                                                                                                        \
     (void)__qbc_resume_stmt;                                                                                                                                   \
@@ -42,8 +42,7 @@
 // pending error is RESUME NEXT (in which case the caller should jump to
 // __qbc_resume_dispatch).  Returns false for all other handler paths; the
 // caller must then invoke the per-function dispatch function.
-static inline bool QBC_HandleError(int32_t stmtId, int32_t line, const char *includedFile, const char *mainFile, int32_t &resumeStmt, int32_t &retryStmt,
-                                   int32_t &nextStmt) {
+static inline bool QBC_HandleError(int64_t stmtId, int32_t line, const char *includedFile, const char *mainFile, int64_t &resumeStmt, int64_t &retryStmt, int64_t &nextStmt) {
     QBX::Error::SetLineInfo(line, includedFile, mainFile);
     if (QBX::Error::GetGotoLine() == 0) {
         QBX::Error::AbortUnhandled();
@@ -78,11 +77,12 @@ static inline bool QBC_HandleError(int32_t stmtId, int32_t line, const char *inc
         if (++QBX::Timer::EventTick > 1024) { \
             QBX::Timer::EventTick = 0; \
             if (auto __qbc_timer_handler = QBX::Timer::TryFire()) { \
-                int32_t __qbc_timer_action = __qbc_timer_handler(); \
+                int64_t __qbc_timer_action = __qbc_timer_handler(); \
                 if (__qbc_timer_action < 0) { \
                     throw QBX::ResumeException(-__qbc_timer_action); \
                 } \
             } \
         } \
     } while (false)
+
 

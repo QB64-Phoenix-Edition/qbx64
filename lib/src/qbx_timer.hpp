@@ -10,7 +10,7 @@
 #include <unordered_map>
 
 namespace QBX {
-    typedef int32_t (*TimerHandlerPtr)();
+    typedef int64_t (*TimerHandlerPtr)();
     namespace Timer {
 
         struct State {
@@ -154,6 +154,7 @@ namespace QBX {
 
     } // namespace Timer
 } // namespace QBX
+
 
 
 
