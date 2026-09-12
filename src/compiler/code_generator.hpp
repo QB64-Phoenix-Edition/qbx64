@@ -103,7 +103,7 @@ namespace QBC {
         std::unordered_map<int32_t, std::vector<const Stmt *>> errorHandlerBlocks;
         bool inErrorHandlerThunk = false;
         bool inTimerHandlerThunk = false;
-        std::unordered_map<std::string, std::vector<const Stmt *>> timerHandlerBlocks;
+        std::vector<std::string> timerLabels;
         // Tracks which handler IDs came from ON _LOCAL ERROR (vs plain ON ERROR).
         std::unordered_set<int64_t> localHandlerIds;
         // Per-procedure flag: true once we have emitted a LocalErrorScope guard in the current
@@ -150,9 +150,9 @@ namespace QBC {
         void CollectErrorHandlerIds(const TranslationUnit &tu);
         void CollectErrorHandlerIdsFromStmt(const Stmt &stmt);
         void BuildErrorHandlerBlocks(const TranslationUnit &tu);
-        void BuildTimerHandlerBlocks(const TranslationUnit &tu);
-        void EmitErrorHandlerThunks();
-        void EmitTimerHandlerThunks();
+        void CollectTimerLabels(const TranslationUnit &tu);
+        void EmitErrorHandlerThunks(const TranslationUnit &tu);
+        void EmitTimerHandlerThunks(const TranslationUnit &tu);
         bool ProcBodyHasLocalError(const Stmt *body) const;
         [[nodiscard]] SourceLocation EffectiveLocation(const SourceLocation &loc) const;
 
@@ -367,13 +367,13 @@ namespace QBC {
         nextErrorHandlerId = 1;
         CollectErrorHandlerIds(tu);
         BuildErrorHandlerBlocks(tu);
-        BuildTimerHandlerBlocks(tu);
+        CollectTimerLabels(tu);
         IndexProcedures(tu);
         CollectFileScopeData(tu);
         EmitPreamble(tu);
         EmitDataArrays();
-        EmitErrorHandlerThunks();
-        EmitTimerHandlerThunks();
+        EmitErrorHandlerThunks(tu);
+        EmitTimerHandlerThunks(tu);
 
         // First pass: emit all SUB and FUNCTION definitions before main()
         for (const StmtPtr &stmt : tu.statements) {
@@ -1401,80 +1401,69 @@ namespace QBC {
         }
     }
 
-    inline void CodeGenerator::EmitErrorHandlerThunks() {
-        if (errorHandlerBlocks.empty()) {
+    inline void CodeGenerator::EmitErrorHandlerThunks(const TranslationUnit &tu) {
+        if (errorHandlerIds.empty()) {
             EmitLine("static int64_t QBC_GlobalErrorDispatch(int64_t labelId) { return 0; }");
             EmitLine("");
             return;
         }
-        std::vector<int32_t> ids;
-        for (const auto &entry : errorHandlerBlocks)
-            ids.push_back(entry.first);
-        std::sort(ids.begin(), ids.end());
+
+        std::vector<std::pair<int32_t, std::string>> handlers;
+        for (const auto &entry : errorHandlerIds) {
+            handlers.push_back(std::make_pair(entry.second, entry.first));
+        }
+        std::sort(handlers.begin(), handlers.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
 
         EmitLine("static int64_t QBC_GlobalErrorDispatch(int64_t labelId) {");
         ++indentLevel;
-        EmitLine("switch (labelId) {");
-        for (int32_t id : ids) {
-            EmitLine("case " + std::to_string(id) + ":");
-            ++indentLevel;
-            bool oldThunk = inErrorHandlerThunk;
-            inErrorHandlerThunk = true;
-            for (const Stmt *stmt : errorHandlerBlocks[id]) {
-                if (stmt)
-                    GenStmt(*stmt);
+        EmitLine("QBC_RESUME_VARS();");
+        
+        functionForLoopTemporaries.clear();
+        currentProcForTempCount = 0;
+        forLoopGenIndex = 0;
+        functionLocalVariables.clear();
+        functionSelectCaseTemporaries.clear();
+        currentProcSelectGenIndex = 0;
+        currentProcLabels.clear();
+        
+        for (const StmtPtr &stmt : tu.statements) {
+            if (stmt && !dynamic_cast<const SubDefStmt *>(stmt.get()) && !dynamic_cast<const FunctionDefStmt *>(stmt.get())) {
+                CollectLabels(*stmt);
+                CollectForLoopTemperies(*stmt);
+                CollectLocalVariables(*stmt);
+                CollectSelectCaseTemps(*stmt);
             }
-            inErrorHandlerThunk = oldThunk;
-            EmitLine("return 0;");
-            --indentLevel;
+        }
+        EmitForLoopTempPrologue();
+        EmitLocalVariablePrologue();
+        EmitSelectCaseTempPrologue();
+        forLoopGenIndex = 0;
+        currentProcSelectGenIndex = 0;
+
+        EmitLine("switch (labelId) {");
+        for (const auto &entry : handlers) {
+            EmitLine("case " + std::to_string(entry.first) + ": goto " + MangleLabel(entry.second) + ";");
         }
         EmitLine("default: return 0;");
         EmitLine("}");
+
+        bool oldThunk = inErrorHandlerThunk;
+        inErrorHandlerThunk = true;
+        for (const StmtPtr &stmt : tu.statements) {
+            if (stmt && !dynamic_cast<const SubDefStmt *>(stmt.get()) && !dynamic_cast<const FunctionDefStmt *>(stmt.get())) {
+                GenStmt(*stmt);
+            }
+        }
+        inErrorHandlerThunk = oldThunk;
+
+        EmitLine("return 0;");
         --indentLevel;
         EmitLine("}");
         EmitLine("");
     }
 
-    inline void CodeGenerator::BuildTimerHandlerBlocks(const TranslationUnit &tu) {
-        timerHandlerBlocks.clear();
-
-        struct LabelLoc {
-            const std::vector<StmtPtr> *stmts;
-            std::size_t index;
-        };
-
-        std::unordered_map<std::string, LabelLoc> labelIndex;
-        std::function<void(const std::vector<StmtPtr> &)> scanForLabels;
-        scanForLabels = [&](const std::vector<StmtPtr> &stmts) {
-            for (std::size_t i = 0; i < stmts.size(); ++i) {
-                const StmtPtr &stmt = stmts[i];
-                if (!stmt)
-                    continue;
-                if (auto *label = dynamic_cast<const LabelStmt *>(stmt.get())) {
-                    if (labelIndex.find(label->label) == labelIndex.end()) {
-                        labelIndex[label->label] = {&stmts, i};
-                    }
-                }
-            }
-        };
-        scanForLabels(tu.statements);
-        for (const StmtPtr &topStmt : tu.statements) {
-            if (!topStmt)
-                continue;
-            const std::vector<StmtPtr> *body = nullptr;
-            if (auto *sub = dynamic_cast<const SubDefStmt *>(topStmt.get())) {
-                if (sub->body)
-                    if (auto *blk = dynamic_cast<const BlockStmt *>(sub->body.get()))
-                        body = &blk->body;
-            } else if (auto *fn = dynamic_cast<const FunctionDefStmt *>(topStmt.get())) {
-                if (fn->body)
-                    if (auto *blk = dynamic_cast<const BlockStmt *>(fn->body.get()))
-                        body = &blk->body;
-            }
-            if (body)
-                scanForLabels(*body);
-        }
-        std::vector<std::string> timerLabels;
+    inline void CodeGenerator::CollectTimerLabels(const TranslationUnit &tu) {
+        timerLabels.clear();
         std::function<void(const std::vector<StmtPtr> &)> scanForTimers;
         scanForTimers = [&](const std::vector<StmtPtr> &stmts) {
             for (const auto &stmt : stmts) {
@@ -1501,51 +1490,70 @@ namespace QBC {
             }
         };
         scanForTimers(tu.statements);
-        for (const std::string &labelName : timerLabels) {
-            auto it = labelIndex.find(labelName);
-            if (it == labelIndex.end())
+        for (const StmtPtr &topStmt : tu.statements) {
+            if (!topStmt)
                 continue;
-            const std::vector<StmtPtr> &stmts = *it->second.stmts;
-            std::size_t startIndex = it->second.index;
-            std::vector<const Stmt *> block;
-            for (std::size_t i = startIndex; i < stmts.size(); ++i) {
-                const StmtPtr &stmt = stmts[i];
-                if (!stmt)
-                    continue;
-                if (i > startIndex && dynamic_cast<const LabelStmt *>(stmt.get()))
-                    break;
-                if (i > startIndex && (dynamic_cast<const SubDefStmt *>(stmt.get()) || dynamic_cast<const FunctionDefStmt *>(stmt.get())))
-                    break;
-                block.push_back(stmt.get());
-                if (dynamic_cast<const ReturnStmt *>(stmt.get()))
-                    break;
+            const std::vector<StmtPtr> *body = nullptr;
+            if (auto *sub = dynamic_cast<const SubDefStmt *>(topStmt.get())) {
+                if (sub->body)
+                    if (auto *blk = dynamic_cast<const BlockStmt *>(sub->body.get()))
+                        body = &blk->body;
+            } else if (auto *fn = dynamic_cast<const FunctionDefStmt *>(topStmt.get())) {
+                if (fn->body)
+                    if (auto *blk = dynamic_cast<const BlockStmt *>(fn->body.get()))
+                        body = &blk->body;
             }
-            if (!block.empty()) {
-                timerHandlerBlocks[labelName] = std::move(block);
-            }
+            if (body)
+                scanForTimers(*body);
         }
     }
 
-    inline void CodeGenerator::EmitTimerHandlerThunks() {
-        if (timerHandlerBlocks.empty())
+    inline void CodeGenerator::EmitTimerHandlerThunks(const TranslationUnit &tu) {
+        if (timerLabels.empty())
             return;
-        std::vector<std::string> labels;
-        for (const auto &entry : timerHandlerBlocks)
-            labels.push_back(entry.first);
-        for (const auto &label : labels) {
+            
+        for (const auto &label : timerLabels) {
             EmitLine("static int64_t __qbc_timer_handler_" + MangleLabel(label) + "();");
         }
         EmitLine("");
-        for (const auto &label : labels) {
+        for (const auto &label : timerLabels) {
             EmitLine("static int64_t __qbc_timer_handler_" + MangleLabel(label) + "() {");
             ++indentLevel;
+            EmitLine("QBC_RESUME_VARS();");
+            
+            functionForLoopTemporaries.clear();
+            currentProcForTempCount = 0;
+            forLoopGenIndex = 0;
+            functionLocalVariables.clear();
+            functionSelectCaseTemporaries.clear();
+            currentProcSelectGenIndex = 0;
+            currentProcLabels.clear();
+            
+            for (const StmtPtr &stmt : tu.statements) {
+                if (stmt && !dynamic_cast<const SubDefStmt *>(stmt.get()) && !dynamic_cast<const FunctionDefStmt *>(stmt.get())) {
+                    CollectLabels(*stmt);
+                    CollectForLoopTemperies(*stmt);
+                    CollectLocalVariables(*stmt);
+                    CollectSelectCaseTemps(*stmt);
+                }
+            }
+            EmitForLoopTempPrologue();
+            EmitLocalVariablePrologue();
+            EmitSelectCaseTempPrologue();
+            forLoopGenIndex = 0;
+            currentProcSelectGenIndex = 0;
+            
+            EmitLine("goto " + MangleLabel(label) + ";");
+            
             bool oldThunk = inTimerHandlerThunk;
             inTimerHandlerThunk = true;
-            for (const Stmt *stmt : timerHandlerBlocks[label]) {
-                if (stmt)
+            for (const StmtPtr &stmt : tu.statements) {
+                if (stmt && !dynamic_cast<const SubDefStmt *>(stmt.get()) && !dynamic_cast<const FunctionDefStmt *>(stmt.get())) {
                     GenStmt(*stmt);
+                }
             }
             inTimerHandlerThunk = oldThunk;
+            
             EmitLine("return 0;");
             --indentLevel;
             EmitLine("}");
@@ -1631,12 +1639,12 @@ namespace QBC {
         const bool isAssertNoop = dynamic_cast<const AssertStmt *>(&stmt) != nullptr && (!opts.metadata || !opts.metadata->assertsEnabled);
         const bool checkingEnabled = opts.metadata ? opts.metadata->CheckingAt(EffectiveLocation(stmt.location)) : true;
         const bool suppressLineDirective = isCompileTimeOnly || isAssertNoop || dynamic_cast<const BlockStmt *>(&stmt) != nullptr;
-        if (!inTimerHandlerThunk && !inErrorHandlerThunk && !suppressLineDirective) {
+        if (!suppressLineDirective) {
             EmitLineDirective(stmt.location);
         }
 
         int64_t stmtId = 0;
-        if (!inTimerHandlerThunk && !inErrorHandlerThunk && !isCompileTimeOnly && !isAssertNoop && !dynamic_cast<const BlockStmt *>(&stmt) &&
+        if (!isCompileTimeOnly && !isAssertNoop && !dynamic_cast<const BlockStmt *>(&stmt) &&
             !dynamic_cast<const SubDefStmt *>(&stmt) && !dynamic_cast<const FunctionDefStmt *>(&stmt) && !dynamic_cast<const LabelStmt *>(&stmt)) {
             stmtId = ++stmtIdCounter;
             currentStmtId = stmtId;
