@@ -40,6 +40,7 @@ RM := rm -f
 FIXPATH = $1
 MKDIR_P = mkdir -p $1
 CXXLIBS :=
+AR := ar
 else ifneq ($(filter Linux,$(HOST_OS_RAW)),)
 $(info OS: Linux)
 OS_NAME := Linux
