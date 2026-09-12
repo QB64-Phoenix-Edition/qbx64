@@ -14,10 +14,11 @@ Short-term context and actionable items for the QBX64 project.
   - This solves crashes with `RESUME <label>`, `RESUME NEXT`, and allows `GOSUB` inside legacy game handlers (like `aklabeth.bas`) without corrupting the C++ stack.
   - `ON _LOCAL ERROR` seamlessly integrates via local C++ `try...catch` blocks unwinding specific labels correctly.
 - **macOS environ linkage issues**: Fixed! POSIX fallback in `lib/src/system/qbx_environ.cpp` using `extern "C" char **__environ;` is now correctly isolated away from Apple platforms, substituting `_NSGetEnviron()` from `<crt_externs.h>`.
+- **Continuous Integration**: CI pipelines via GitHub Actions are actively validating platform runners across Linux, macOS, and Windows for both x86-64 and ARM64.
 
 ## Known Issues & Next Steps
 
-- **Continuous Integration**: Set up CI pipelines to validate platform runners across Linux, macOS, and Windows.
+- **IDE Architecture**: Begin working on the IDE integration (`src/qbx64.bas` / `src/ide/*.bi`).
 
 ## Active Blockers
 
