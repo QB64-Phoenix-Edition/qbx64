@@ -1,3 +1,4 @@
+$CONSOLE:ONLY
 OPTION _EXPLICIT
 DIM SHARED errCaught AS INTEGER
 
@@ -9,10 +10,12 @@ PRINT "errCaught ="; errCaught
 
 PRINT "Falling through to handler..."
 handler:
-    PRINT "Inside handler!"
-    errCaught = errCaught + 1
-    RESUME NEXT
+PRINT "Inside handler!"
+errCaught = errCaught + 1
+RESUME NEXT
 
-SUB TriggerError()
+SYSTEM
+
+SUB TriggerError ()
     ERROR 5
 END SUB

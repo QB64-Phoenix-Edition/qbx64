@@ -1325,6 +1325,20 @@ namespace QBC {
             return;
         }
 
+        if (auto *sub = dynamic_cast<const SubDefStmt *>(&stmt)) {
+            if (sub->body) {
+                CollectErrorHandlerIdsFromStmt(*sub->body);
+            }
+            return;
+        }
+
+        if (auto *fn = dynamic_cast<const FunctionDefStmt *>(&stmt)) {
+            if (fn->body) {
+                CollectErrorHandlerIdsFromStmt(*fn->body);
+            }
+            return;
+        }
+
 
     }
 
@@ -1435,7 +1449,9 @@ namespace QBC {
 
         EmitLine("switch (labelId) {");
         for (const auto &entry : handlers) {
-            EmitLine("case " + std::to_string(entry.first) + ": goto " + MangleLabel(entry.second) + ";");
+            if (currentProcLabels.find(entry.second) != currentProcLabels.end()) {
+                EmitLine("case " + std::to_string(entry.first) + ": goto " + MangleLabel(entry.second) + ";");
+            }
         }
         EmitLine("default: return 0;");
         EmitLine("}");
