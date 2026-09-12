@@ -130,6 +130,12 @@ int main(int argc, char *argv[]) {
             } else if (setting == "AUTOINDENTSIZE" || setting == "AUTOLAYOUT" || setting == "KEYWORDCAPITALS" || setting == "KEYWORDLOWERCASE") {
                 // Formatter-only settings; qbc accepts but ignores
             }
+        } else if (argUpper == "--DUMP-TOKENS") {
+            opts.dumpTokens = true;
+        } else if (argUpper == "--DUMP-AST") {
+            opts.dumpAst = true;
+        } else if (argUpper == "--DUMP-SYMBOLS") {
+            opts.dumpSymbols = true;
         } else if (!arg.empty() && arg[0] != '-') {
             if (!inputPath.empty()) {
                 std::fprintf(stderr, "error: multiple input files not supported\n");
@@ -213,4 +219,3 @@ int main(int argc, char *argv[]) {
 
     return 0;
 }
-

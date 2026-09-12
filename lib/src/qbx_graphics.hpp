@@ -140,6 +140,7 @@ namespace QBX {
         static void Get(float x1, float y1, float x2, float y2, void *buffer, int64_t bufferBytes);
         static void Put(float x, float y, const void *buffer, int64_t bufferBytes, int32_t action, bool clip, std::optional<uint32_t> omitColor = std::nullopt);
         static int64_t Point(int64_t x, int64_t y);
+        static double PointCoord(int32_t mode);
         static float PMap(float coord, int32_t mode);
         static void Window(bool screen, float x1, float y1, float x2, float y2);
         static void Window();

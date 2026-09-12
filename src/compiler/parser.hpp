@@ -192,6 +192,7 @@ namespace QBC {
         ParamDecl ParseOneParam();
         std::vector<ParamDecl> ParseParamList();
         [[nodiscard]] bool IsNameToken(const Token &token) const;
+        [[nodiscard]] bool IsStatementSeparator(TokenKind kind) const;
         [[nodiscard]] bool IsTypeStart(const Token &token);
         [[nodiscard]] bool IsCastTypeFollowing();
 
@@ -205,6 +206,11 @@ namespace QBC {
         [[nodiscard]] int OperatorPrecedence(TokenKind op) const;
         [[nodiscard]] bool IsBinaryOp(TokenKind op) const;
     };
+
+    inline bool Parser::IsStatementSeparator(TokenKind kind) const {
+        return kind == TokenKind::Newline || kind == TokenKind::Colon || kind == TokenKind::Eof || kind == TokenKind::Semicolon || kind == TokenKind::KwThen ||
+               kind == TokenKind::KwElse || kind == TokenKind::KwTo || kind == TokenKind::KwStep;
+    }
 
 } // namespace QBC
 
@@ -1663,7 +1669,6 @@ namespace QBC {
         }
 
         // Helper: parse one array subscript list into a TypeField's dimensions.
-
 
         auto parseFieldDims = [this](TypeField &fld) {
             if (Match(TokenKind::LParen)) {
@@ -3132,6 +3137,8 @@ namespace QBC {
                 sink.Error("CALL with parentheses requires at least one argument; use CALL name for no-argument procedures", Peek().location);
             }
             Expect(TokenKind::RParen, "expected ')' after CALL args");
+        } else if (!IsStatementSeparator(Peek().kind)) {
+            sink.Error("CALL requires arguments to be enclosed in parentheses", Peek().location);
         }
         return stmt;
     }
@@ -3224,11 +3231,6 @@ namespace QBC {
                 return true;
             }
             return kind >= TokenKind::KwExtAndAlso && kind <= TokenKind::KwExtReserved;
-        };
-
-        auto isStatementSeparator = [](TokenKind kind) {
-            return kind == TokenKind::Newline || kind == TokenKind::Colon || kind == TokenKind::Eof || kind == TokenKind::Semicolon ||
-                   kind == TokenKind::KwThen || kind == TokenKind::KwElse || kind == TokenKind::KwTo || kind == TokenKind::KwStep;
         };
 
         bool isAtLineStart = (previous.kind == TokenKind::Newline || previous.kind == TokenKind::Eof);
@@ -3685,7 +3687,7 @@ namespace QBC {
             stmt->location = id.location;
             stmt->lvalue = std::move(head);
             stmt->rvalue = ParseExpr();
-            if (isExprStart(Peek().kind) && !isStatementSeparator(Peek().kind)) {
+            if (isExprStart(Peek().kind) && !IsStatementSeparator(Peek().kind)) {
                 sink.Error("expected operator or separator before expression", Peek().location);
             }
             return stmt;
@@ -3698,7 +3700,7 @@ namespace QBC {
         stmt->builtinId = id.builtinId;
 
         auto checkTrailing = [&]() {
-            if (isExprStart(Peek().kind) && !isStatementSeparator(Peek().kind)) {
+            if (isExprStart(Peek().kind) && !IsStatementSeparator(Peek().kind)) {
                 sink.Error("expected operator or separator before expression", Peek().location);
             }
         };
@@ -4369,7 +4371,10 @@ namespace QBC {
             }
 
             if (Peek().kind == TokenKind::FloatLiteral && !Peek().text.empty() && Peek().text[0] == '.') {
-                if (Peek().location.offset != previous.location.offset + previous.location.length) {
+                if (Peek().location.offset != current.location.offset + current.location.length) {
+                    break;
+                }
+                if (!dynamic_cast<VariableExpr *>(base.get()) && !dynamic_cast<MemberExpr *>(base.get())) {
                     break;
                 }
                 Token floatTok = Advance();
@@ -4860,7 +4865,7 @@ namespace QBC {
             if (next.kind == TokenKind::Dot) {
                 name += Advance().text; // '.'
                 Token member = Peek();
-                if (IsNameToken(member) || member.kind == TokenKind::IntegerLiteral) {
+                if (IsNameToken(member) || member.kind == TokenKind::IntegerLiteral || member.kind == TokenKind::FloatLiteral) {
                     name += Advance().text;
                 } else {
                     sink.Error("expected identifier after '.' in name", member.location);
@@ -4928,5 +4933,3 @@ namespace QBC {
     }
 
 } // namespace QBC
-
-

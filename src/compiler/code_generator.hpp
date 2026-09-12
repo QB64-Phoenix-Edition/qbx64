@@ -110,7 +110,7 @@ namespace QBC {
         bool localErrGuardEmittedInProc = false;
         int32_t localErrGuardCounter = 0; // unique suffix for guard variable names
         std::string sourcePath;
-         // per-function error dispatch function name
+        // per-function error dispatch function name
         // FOR-loop generation index (reset per procedure for two-pass temp matching)
         int32_t forLoopGenIndex = 0;
         // True if the translation unit defines SUB _GL.
@@ -144,8 +144,8 @@ namespace QBC {
         void EmitMainWrapper();
         void EmitEpilogue();
         void EmitResumeDispatch(int64_t maxStmtId);
-        
-                int64_t EnsureErrorHandlerId(std::string_view label);
+
+        int64_t EnsureErrorHandlerId(std::string_view label);
         void CollectErrorHandlerIds(const TranslationUnit &tu);
         void CollectErrorHandlerIdsFromStmt(const Stmt &stmt);
         void BuildTimerHandlerBlocks(const TranslationUnit &tu);
@@ -1180,7 +1180,7 @@ namespace QBC {
     }
 
     inline void CodeGenerator::EmitMainWrapper() {
-                
+
         EmitLine("void qbx_main() {");
         ++indentLevel;
         stmtIdCounter = 0;
@@ -1226,7 +1226,7 @@ namespace QBC {
         EmitLine("} catch (const QBX::ResumeException& __qbc_e) {");
         ++indentLevel;
         EmitLine("switch (__qbc_e.labelId) {");
-        for (const std::string& labelName : currentProcLabels) {
+        for (const std::string &labelName : currentProcLabels) {
             auto it = errorHandlerIds.find(labelName);
             if (it != errorHandlerIds.end()) {
                 EmitLine("case " + std::to_string(it->second) + ": __qbc_resume_stmt = -" + std::to_string(it->second) + "; continue;");
@@ -1332,16 +1332,19 @@ namespace QBC {
 
     inline void CodeGenerator::BuildTimerHandlerBlocks(const TranslationUnit &tu) {
         timerHandlerBlocks.clear();
+
         struct LabelLoc {
             const std::vector<StmtPtr> *stmts;
             std::size_t index;
         };
+
         std::unordered_map<std::string, LabelLoc> labelIndex;
         std::function<void(const std::vector<StmtPtr> &)> scanForLabels;
         scanForLabels = [&](const std::vector<StmtPtr> &stmts) {
             for (std::size_t i = 0; i < stmts.size(); ++i) {
                 const StmtPtr &stmt = stmts[i];
-                if (!stmt) continue;
+                if (!stmt)
+                    continue;
                 if (auto *label = dynamic_cast<const LabelStmt *>(stmt.get())) {
                     if (labelIndex.find(label->label) == labelIndex.end()) {
                         labelIndex[label->label] = {&stmts, i};
@@ -1351,33 +1354,40 @@ namespace QBC {
         };
         scanForLabels(tu.statements);
         for (const StmtPtr &topStmt : tu.statements) {
-            if (!topStmt) continue;
+            if (!topStmt)
+                continue;
             const std::vector<StmtPtr> *body = nullptr;
             if (auto *sub = dynamic_cast<const SubDefStmt *>(topStmt.get())) {
-                if (sub->body) if (auto *blk = dynamic_cast<const BlockStmt *>(sub->body.get())) body = &blk->body;
+                if (sub->body)
+                    if (auto *blk = dynamic_cast<const BlockStmt *>(sub->body.get()))
+                        body = &blk->body;
             } else if (auto *fn = dynamic_cast<const FunctionDefStmt *>(topStmt.get())) {
-                if (fn->body) if (auto *blk = dynamic_cast<const BlockStmt *>(fn->body.get())) body = &blk->body;
+                if (fn->body)
+                    if (auto *blk = dynamic_cast<const BlockStmt *>(fn->body.get()))
+                        body = &blk->body;
             }
-            if (body) scanForLabels(*body);
+            if (body)
+                scanForLabels(*body);
         }
         std::vector<std::string> timerLabels;
-        std::function<void(const std::vector<StmtPtr>&)> scanForTimers;
-        scanForTimers = [&](const std::vector<StmtPtr>& stmts) {
-            for (const auto& stmt : stmts) {
-                if (!stmt) continue;
-                if (auto* onGoto = dynamic_cast<const OnGotoStmt*>(stmt.get())) {
+        std::function<void(const std::vector<StmtPtr> &)> scanForTimers;
+        scanForTimers = [&](const std::vector<StmtPtr> &stmts) {
+            for (const auto &stmt : stmts) {
+                if (!stmt)
+                    continue;
+                if (auto *onGoto = dynamic_cast<const OnGotoStmt *>(stmt.get())) {
                     if (onGoto->isGosub && onGoto->selector && onGoto->selector->NodeKind() == "Call") {
-                        auto* call = dynamic_cast<const CallExpr*>(onGoto->selector.get());
+                        auto *call = dynamic_cast<const CallExpr *>(onGoto->selector.get());
                         if (call && call->builtinId == BuiltinId::Timer && !onGoto->targets.empty()) {
                             timerLabels.push_back(onGoto->targets[0]);
                         }
                     }
-                } else if (auto* block = dynamic_cast<const BlockStmt*>(stmt.get())) {
+                } else if (auto *block = dynamic_cast<const BlockStmt *>(stmt.get())) {
                     scanForTimers(block->body);
-                } else if (auto* ifStmt = dynamic_cast<const IfStmt*>(stmt.get())) {
-                    for (const auto& branch : ifStmt->branches) {
+                } else if (auto *ifStmt = dynamic_cast<const IfStmt *>(stmt.get())) {
+                    for (const auto &branch : ifStmt->branches) {
                         if (branch.body) {
-                            if (auto* bBlock = dynamic_cast<const BlockStmt*>(branch.body.get())) {
+                            if (auto *bBlock = dynamic_cast<const BlockStmt *>(branch.body.get())) {
                                 scanForTimers(bBlock->body);
                             }
                         }
@@ -1386,19 +1396,24 @@ namespace QBC {
             }
         };
         scanForTimers(tu.statements);
-        for (const std::string& labelName : timerLabels) {
+        for (const std::string &labelName : timerLabels) {
             auto it = labelIndex.find(labelName);
-            if (it == labelIndex.end()) continue;
+            if (it == labelIndex.end())
+                continue;
             const std::vector<StmtPtr> &stmts = *it->second.stmts;
             std::size_t startIndex = it->second.index;
             std::vector<const Stmt *> block;
             for (std::size_t i = startIndex; i < stmts.size(); ++i) {
                 const StmtPtr &stmt = stmts[i];
-                if (!stmt) continue;
-                if (i > startIndex && dynamic_cast<const LabelStmt *>(stmt.get())) break;
-                if (i > startIndex && (dynamic_cast<const SubDefStmt *>(stmt.get()) || dynamic_cast<const FunctionDefStmt *>(stmt.get()))) break;
+                if (!stmt)
+                    continue;
+                if (i > startIndex && dynamic_cast<const LabelStmt *>(stmt.get()))
+                    break;
+                if (i > startIndex && (dynamic_cast<const SubDefStmt *>(stmt.get()) || dynamic_cast<const FunctionDefStmt *>(stmt.get())))
+                    break;
                 block.push_back(stmt.get());
-                if (dynamic_cast<const ReturnStmt *>(stmt.get())) break;
+                if (dynamic_cast<const ReturnStmt *>(stmt.get()))
+                    break;
             }
             if (!block.empty()) {
                 timerHandlerBlocks[labelName] = std::move(block);
@@ -1407,20 +1422,23 @@ namespace QBC {
     }
 
     inline void CodeGenerator::EmitTimerHandlerThunks() {
-        if (timerHandlerBlocks.empty()) return;
+        if (timerHandlerBlocks.empty())
+            return;
         std::vector<std::string> labels;
-        for (const auto &entry : timerHandlerBlocks) labels.push_back(entry.first);
-        for (const auto& label : labels) {
+        for (const auto &entry : timerHandlerBlocks)
+            labels.push_back(entry.first);
+        for (const auto &label : labels) {
             EmitLine("static int64_t __qbc_timer_handler_" + MangleLabel(label) + "();");
         }
         EmitLine("");
-        for (const auto& label : labels) {
+        for (const auto &label : labels) {
             EmitLine("static int64_t __qbc_timer_handler_" + MangleLabel(label) + "() {");
             ++indentLevel;
             bool oldThunk = inTimerHandlerThunk;
             inTimerHandlerThunk = true;
             for (const Stmt *stmt : timerHandlerBlocks[label]) {
-                if (stmt) GenStmt(*stmt);
+                if (stmt)
+                    GenStmt(*stmt);
             }
             inTimerHandlerThunk = oldThunk;
             EmitLine("return 0;");
@@ -1429,6 +1447,7 @@ namespace QBC {
             EmitLine("");
         }
     }
+
     inline bool CodeGenerator::ProcBodyHasLocalError(const Stmt *body) const {
         if (!body) {
             return false;
@@ -1727,7 +1746,8 @@ namespace QBC {
             !dynamic_cast<const ForStmt *>(&stmt) && !dynamic_cast<const ContinueStmt *>(&stmt) && !dynamic_cast<const ReturnStmt *>(&stmt)) {
             std::string includedFile = stmt.location.file.empty() ? sourcePath : stmt.location.file;
             int32_t sourceLine = stmt.location.line > 0 ? stmt.location.line : 0;
-            EmitLine("QBC_ERROR_CHECK(" + std::to_string(stmtId) + ", " + std::to_string(sourceLine) + ", \"" + EscapeCppStringLiteral(includedFile) + "\", \"" + EscapeCppStringLiteral(sourcePath) + "\");");
+            EmitLine("QBC_ERROR_CHECK(" + std::to_string(stmtId) + ", " + std::to_string(sourceLine) + ", \"" + EscapeCppStringLiteral(includedFile) +
+                     "\", \"" + EscapeCppStringLiteral(sourcePath) + "\");");
         }
     }
 
@@ -2232,7 +2252,6 @@ namespace QBC {
             signature << MangleVar(param.name, paramType);
         }
 
-                
         EmitLine("void " + subName + "(" + signature.str() + ") {");
         ++indentLevel;
         stmtIdCounter = 0;
@@ -2338,7 +2357,7 @@ namespace QBC {
         // Disable UBSan indirect-goto static analysis for generated functions
         // Our error recovery uses indirect goto which triggers false positives
         // when labels are inside nested control flow blocks
-                
+
         EmitLine(returnType + (func.returnByRef ? " &" : " ") + funcName + "(" + signature.str() + ") {");
         ++indentLevel;
         stmtIdCounter = 0;
@@ -3776,16 +3795,14 @@ namespace QBC {
                     IndentGuard loopGuard(*this);
                     EmitLine("double __qbc_delay_remaining_" + id + ";");
                     EmitLine("__qbc_delay_remaining_" + id + " = __qbc_delay_deadline_" + id + " - QBX::Clock::Timer();");
-                    EmitLine("void* __qbc_timer_handler_" + id + ";");
-                    EmitLine("__qbc_timer_handler_" + id + " = QBX::Timer::WaitForTimer(__qbc_delay_remaining_" + id + ");");
+                    EmitLine("QBX::TimerHandlerPtr __qbc_timer_handler_" + id + " = QBX::Timer::WaitForTimer(__qbc_delay_remaining_" + id + ");");
                     EmitLine("if (__qbc_timer_handler_" + id + ") {");
                     {
                         IndentGuard ifGuard(*this);
-                        EmitLine("__qbc_gosub_stack.push_back(static_cast<void*>(&&__qbc_delay_resume_" + id + "));");
-                        EmitLine("goto *__qbc_timer_handler_" + id + ";");
+                        EmitLine("int64_t __qbc_timer_action_" + id + " = __qbc_timer_handler_" + id + "();");
+                        EmitLine("if (__qbc_timer_action_" + id + " < 0) throw QBX::ResumeException(-__qbc_timer_action_" + id + ");");
                     }
                     EmitLine("}");
-                    EmitLine("__qbc_delay_resume_" + id + ": ;");
                 }
                 EmitLine("}");
             }
@@ -3798,16 +3815,14 @@ namespace QBC {
             EmitLine("{");
             {
                 IndentGuard guard(*this);
-                EmitLine("void* __qbc_timer_handler_" + id + ";");
-                EmitLine("__qbc_timer_handler_" + id + " = QBX::Timer::WaitForTimer(static_cast<double>(" + seconds + "));");
+                EmitLine("QBX::TimerHandlerPtr __qbc_timer_handler_" + id + " = QBX::Timer::WaitForTimer(static_cast<double>(" + seconds + "));");
                 EmitLine("if (__qbc_timer_handler_" + id + ") {");
                 {
                     IndentGuard ifGuard(*this);
-                    EmitLine("__qbc_gosub_stack.push_back(static_cast<void*>(&&__qbc_sleep_resume_" + id + "));");
-                    EmitLine("goto *__qbc_timer_handler_" + id + ";");
+                    EmitLine("int64_t __qbc_timer_action_" + id + " = __qbc_timer_handler_" + id + "();");
+                    EmitLine("if (__qbc_timer_action_" + id + " < 0) throw QBX::ResumeException(-__qbc_timer_action_" + id + ");");
                 }
                 EmitLine("}");
-                EmitLine("__qbc_sleep_resume_" + id + ": ;");
             }
             EmitLine("}");
             return;
@@ -4239,6 +4254,7 @@ namespace QBC {
         if (call.builtinId == BuiltinId::Limit) {
             std::string fps = call.args.size() > 0 && call.args[0] ? GenExpr(*call.args[0]) : "0.0";
             EmitLine("QBX::Clock::Limit(static_cast<double>(" + fps + "));");
+            EmitLine("QBX::Timer::EventTick = 2000;");
             return;
         }
         if (call.builtinId == BuiltinId::ControlChr) {
@@ -4826,6 +4842,8 @@ namespace QBC {
         EmitLine("}");
         EmitLine("__qbc_gosub_return = __qbc_gosub_stack.back();");
         EmitLine("__qbc_gosub_stack.pop_back();");
+        EmitLine("__qbc_dummy_label_" + std::to_string(currentStmtId) + ":");
+        EmitLine("(void)&&__qbc_dummy_label_" + std::to_string(currentStmtId) + ";");
         EmitLine("goto *__qbc_gosub_return;");
     }
 
@@ -6345,10 +6363,16 @@ namespace QBC {
             std::string voice = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "0";
             return "QBX::Audio::PlayRemaining(static_cast<int32_t>(" + voice + "))";
         }
-        if (call.builtinId == BuiltinId::Point && call.args.size() >= 2) {
-            std::string x = GenExpr(*call.args[0]);
-            std::string y = GenExpr(*call.args[1]);
-            return "static_cast<int64_t>(QBX::Graphics::Point(static_cast<int64_t>(" + x + "), static_cast<int64_t>(" + y + ")))";
+        if (call.builtinId == BuiltinId::Point) {
+            if (call.args.size() >= 2) {
+                std::string x = GenExpr(*call.args[0]);
+                std::string y = GenExpr(*call.args[1]);
+                return "static_cast<int64_t>(QBX::Graphics::Point(static_cast<int64_t>(" + x + "), static_cast<int64_t>(" + y + ")))";
+            }
+            if (call.args.size() == 1) {
+                std::string mode = GenExpr(*call.args[0]);
+                return "static_cast<double>(QBX::Graphics::PointCoord(static_cast<int32_t>(" + mode + ")))";
+            }
         }
         if (call.builtinId == BuiltinId::PMap && call.args.size() >= 2) {
             std::string coord = GenExpr(*call.args[0]);
@@ -8495,35 +8519,3 @@ namespace QBC {
     }
 
 } // namespace QBC
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

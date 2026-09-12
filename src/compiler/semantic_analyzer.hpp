@@ -1588,7 +1588,10 @@ namespace QBC {
                 }
                 symbol.isShared = decl.isShared;
                 if (!symbols.Declare(symbol)) {
-                    sink.Error("Duplicate definition of " + decl.name, dim.location);
+                    Symbol *existing = symbols.CurrentScope()->LookupLocal(symbol.name, symbol.kind);
+                    if (!existing || existing->kind != SymbolKind::Array) {
+                        sink.Error("Duplicate definition of " + decl.name, dim.location);
+                    }
                 }
             }
 
@@ -3271,12 +3274,12 @@ namespace QBC {
                 } else if (dim.unspecified) {
                     dim.upper = static_cast<int64_t>(optionBase) - 1LL;
                 }
-                
+
                 if (boundsValid && !dim.unspecified && dim.upper < dim.lower) {
                     SourceLocation loc = dim.upperExpr ? dim.upperExpr->location : td.location;
                     sink.Error("TYPE array upper bound must be >= lower bound", loc);
                 }
-                
+
                 dims.push_back(TypeRef::Dimension{dim.lower, dim.upper});
             }
             if (info && i < info->fields.size()) {
@@ -6010,9 +6013,3 @@ namespace QBC {
     }
 
 } // namespace QBC
-
-
-
-
-
-

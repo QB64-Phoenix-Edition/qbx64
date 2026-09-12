@@ -4,6 +4,7 @@
 #pragma once
 
 #include "ast.hpp"
+#include "ast_dumper.hpp"
 #include "code_generator.hpp"
 #include "formatter.hpp"
 #include "parser.hpp"
@@ -22,10 +23,10 @@
 #include <vector>
 
 #if defined(__APPLE__)
-#include <mach-o/dyld.h>
+#    include <mach-o/dyld.h>
 #elif defined(__linux__)
-#include <unistd.h>
-#include <limits.h>
+#    include <limits.h>
+#    include <unistd.h>
 #endif
 
 namespace QBC {
@@ -70,7 +71,7 @@ namespace QBC {
     };
 
     struct CompilerOptions {
-        bool showWarnings = false;       // Print warnings to stderr
+        bool showWarnings = false;           // Print warnings to stderr
         std::string cxxCompiler = "clang++"; // Path/name of C++ compiler to invoke
         std::string cxxStd = "gnu++20";
         bool keepCpp = false;   // Keep generated .cpp file
@@ -79,6 +80,9 @@ namespace QBC {
         bool quiet = false;     // Suppress informational messages
         bool requireExplicitVariables = false;
         bool syntaxCheckOnly = false;
+        bool dumpTokens = false;
+        bool dumpAst = false;
+        bool dumpSymbols = false;
         std::string compilerExePath;
         int32_t indentSize = 4;
         std::vector<std::string> extraCxxFlags;
@@ -269,6 +273,10 @@ namespace QBC {
                 return res;
             }
             forwardDiagnostics(pipelineSink);
+
+            if (opts.dumpSymbols && !opts.quiet) {
+                symbols.Dump();
+            }
             if (sink.HasErrors()) {
                 flushQuietDiagnostics();
                 res.errorCount = sink.ErrorCount();
@@ -340,7 +348,7 @@ namespace QBC {
 
         int CompileGeneratedCpp(std::string_view cppPath, std::string_view outputPath, const PreprocessMetadata &metadata, std::string *errText = nullptr,
                                 const std::vector<std::string> &extraLinkLibs = {}) const {
-                        auto findRepoRoot = [&]() -> std::filesystem::path {
+            auto findRepoRoot = [&]() -> std::filesystem::path {
                 std::filesystem::path startPath = std::filesystem::current_path();
 #ifdef _WIN32
                 char buffer[1024];
@@ -667,11 +675,28 @@ namespace QBC {
         };
 
         ParsePhaseResult RunParsePhase(std::string_view source, std::string_view filename, CollectingDiagnosticSink &sink) const {
+            if (opts.dumpTokens && !opts.quiet) {
+                CollectingDiagnosticSink dummySink;
+                Lexer tempLexer(source, std::string(filename), dummySink);
+                while (true) {
+                    Token t = tempLexer.NextToken();
+                    std::printf("Token: %s (Kind: %d) at %s:%d:%zu\n", t.text.c_str(), static_cast<int>(t.kind), t.location.file.c_str(), t.location.line,
+                                t.location.offset);
+                    if (t.kind == TokenKind::Eof)
+                        break;
+                }
+            }
+
             ParsePhaseResult res;
             Parser parser(source, std::string(filename), sink);
             res.tu = parser.Parse();
             res.tu.fileName = std::string(filename);
             res.ok = !sink.HasErrors();
+
+            if (opts.dumpAst && !opts.quiet) {
+                AstDumper::Dump(res.tu);
+            }
+
             return res;
         }
 
@@ -700,4 +725,3 @@ namespace QBC {
     };
 
 } // namespace QBC
-

@@ -24,3 +24,19 @@ namespace QBX {
     }
 
 } // namespace QBX
+
+namespace QBX {
+    double Graphics::PointCoord(int32_t mode) {
+        float cx = GetCursorX();
+        float cy = GetCursorY();
+        if (mode == 0)
+            return static_cast<double>(cx);
+        if (mode == 1)
+            return static_cast<double>(cy);
+        if (mode == 2)
+            return static_cast<double>(PMap(cx, 2));
+        if (mode == 3)
+            return static_cast<double>(PMap(cy, 3));
+        return 0.0;
+    }
+} // namespace QBX

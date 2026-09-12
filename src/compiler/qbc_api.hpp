@@ -44,6 +44,9 @@ namespace QBC {
         help += "  -z, -z0         Generate C++ only (no native link)\n";
         help += "  -z1             Compile and keep generated C++\n";
         help += "  -f:<name>=<v>   Compiler/formatter setting\n";
+        help += "  --dump-tokens   Dump lexer tokens to stdout\n";
+        help += "  --dump-ast      Dump the abstract syntax tree to stdout\n";
+        help += "  --dump-symbols  Dump the symbol table to stdout\n";
         help += "\n";
         help += "Compiler/formatter settings (-f:<name>=<v>):\n";
         help += "  -f:DebugInfo=[true|false]           Embed C++ debug info (default: true)\n";

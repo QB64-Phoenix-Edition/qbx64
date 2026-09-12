@@ -150,6 +150,8 @@ namespace QBC {
             return name;
         }
 
+        void Dump(int indent = 0) const;
+
         [[nodiscard]] std::vector<const Symbol *> AllSymbols() const;
 
       private:
@@ -199,12 +201,13 @@ namespace QBC {
         // Declare a SHARED variable: visible in the current scope, backed by root.
         bool DeclareShared(Symbol symbol);
 
+        void Dump() const;
+
       private:
         std::unique_ptr<Scope> root;
         std::vector<std::unique_ptr<Scope>> ownedScopes;
         std::vector<Scope *> scopeStack; // stack[0] = root
     };
-
 } // namespace QBC
 
 namespace QBC {
@@ -421,4 +424,35 @@ namespace QBC {
         return CurrentScope() == RootScope() || CurrentScope()->Declare(std::move(symbol));
     }
 
+    inline void Scope::Dump(int indent) const {
+        auto printIndent = [indent]() {
+            for (int i = 0; i < indent; ++i)
+                std::printf("  ");
+        };
+        printIndent();
+        std::printf("Scope: %s\n", name.c_str());
+        auto all = AllSymbols();
+        for (const auto *sym : all) {
+            printIndent();
+            std::printf("  [%d] %s", static_cast<int>(sym->kind), sym->name.c_str());
+            if (sym->type) {
+                std::printf(" (TypeKind: %d)", static_cast<int>(sym->type->kind));
+            }
+            if (sym->isShared)
+                std::printf(" SHARED");
+            if (sym->isStatic)
+                std::printf(" STATIC");
+            std::printf("\n");
+        }
+    }
+
+    inline void SymbolTable::Dump() const {
+        std::printf("--- Symbol Table Dump ---\n");
+        root->Dump(0);
+        for (const auto &s : ownedScopes) {
+            if (s.get() != root.get()) {
+                s->Dump(0);
+            }
+        }
+    }
 } // namespace QBC
