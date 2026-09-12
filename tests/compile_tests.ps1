@@ -122,6 +122,8 @@ foreach ($testFile in $testFiles) {
     $testName = $testFile.BaseName
     $TESTCASE = "$testCategory/$testName"
 
+    Write-Host "[$([datetime]::Now.ToString('HH:mm:ss'))] $PREFIX`: STARTING`: $TESTCASE"
+
     $EXE = Join-Path $RESULTS_DIR "$testCategory-$testName - output"
     if ($CI_OS -eq 'win') {
         $EXE += '.exe'

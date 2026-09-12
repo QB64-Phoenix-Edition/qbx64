@@ -62,6 +62,8 @@ Get-ChildItem -Path $encodedBase -Directory | ForEach-Object {
         }
 
         $testCount++
+        
+        Write-Host "[$([datetime]::Now.ToString('HH:mm:ss'))] STARTING: $format/$testName"
 
         # Run the formatter
         $output = & $Compiler -q -y $encodedFile -o $outputFile 2>&1

@@ -71,6 +71,8 @@ $sources += Get-ChildItem (Join-Path $ROOT_DIR 'tests/qbasic_testcases/misc') -F
 
 foreach ($sourceFile in $sources) {
     $test = [System.IO.Path]::GetFileNameWithoutExtension($sourceFile.Name)
+    
+    Write-Host "[$([datetime]::Now.ToString('HH:mm:ss'))] qbasic: STARTING: $test"
 
     $compileResult = Join-Path $RESULTS_DIR "$test-compile_result.txt"
     $exePath = Join-Path $RESULTS_DIR "$test - output$EXE_SUFFIX"
