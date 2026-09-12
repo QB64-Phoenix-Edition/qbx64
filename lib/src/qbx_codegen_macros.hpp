@@ -66,11 +66,33 @@ static inline bool QBC_HandleError(int64_t stmtId, int32_t line, const char *inc
 
 // Per-statement error check.  Must be used inside a function that declares
 // QBC_RESUME_VARS() and provides a __qbc_resume_dispatch label.
+// External declaration for the globally emitted error dispatcher
+
 #define QBC_ERROR_CHECK(stmtId, line, file, mainFile) \
     do { \
         if (QBX::Error::IsPending()) { \
             if (QBC_HandleError(stmtId, line, file, mainFile, __qbc_resume_stmt, __qbc_resume_retry_stmt, __qbc_resume_next_stmt)) { \
                 goto __qbc_resume_dispatch; \
+            } \
+            int64_t __qbc_err_action = QBC_GlobalErrorDispatch(QBX::Error::GetGotoLine()); \
+            if (__qbc_err_action == 1) { \
+                QBX::Error::SetHandling(false); \
+                QBX::Error::SetErr(QBX::Error::Code::NoError); \
+                __qbc_resume_stmt = __qbc_resume_next_stmt; \
+                if (__qbc_resume_stmt != 0) { \
+                    goto __qbc_resume_dispatch; \
+                } \
+                QBX::Error::Raise(QBX::Error::Code::NoResume); \
+            } else if (__qbc_err_action == 2) { \
+                QBX::Error::SetHandling(false); \
+                QBX::Error::SetErr(QBX::Error::Code::NoError); \
+                __qbc_resume_stmt = __qbc_resume_retry_stmt; \
+                if (__qbc_resume_stmt != 0) { \
+                    goto __qbc_resume_dispatch; \
+                } \
+                QBX::Error::Raise(QBX::Error::Code::NoResume); \
+            } else if (__qbc_err_action < 0) { \
+                throw QBX::ResumeException(-__qbc_err_action); \
             } \
             throw QBX::ResumeException(QBX::Error::GetGotoLine()); \
         } \

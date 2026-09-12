@@ -101,6 +101,7 @@ namespace QBC {
         std::unordered_map<std::string, int64_t> errorHandlerIds;
         int64_t nextErrorHandlerId = 1;
         std::unordered_map<int32_t, std::vector<const Stmt *>> errorHandlerBlocks;
+        bool inErrorHandlerThunk = false;
         bool inTimerHandlerThunk = false;
         std::unordered_map<std::string, std::vector<const Stmt *>> timerHandlerBlocks;
         // Tracks which handler IDs came from ON _LOCAL ERROR (vs plain ON ERROR).
@@ -148,7 +149,9 @@ namespace QBC {
         int64_t EnsureErrorHandlerId(std::string_view label);
         void CollectErrorHandlerIds(const TranslationUnit &tu);
         void CollectErrorHandlerIdsFromStmt(const Stmt &stmt);
+        void BuildErrorHandlerBlocks(const TranslationUnit &tu);
         void BuildTimerHandlerBlocks(const TranslationUnit &tu);
+        void EmitErrorHandlerThunks();
         void EmitTimerHandlerThunks();
         bool ProcBodyHasLocalError(const Stmt *body) const;
         [[nodiscard]] SourceLocation EffectiveLocation(const SourceLocation &loc) const;
@@ -363,11 +366,13 @@ namespace QBC {
         errorHandlerIds.clear();
         nextErrorHandlerId = 1;
         CollectErrorHandlerIds(tu);
+        BuildErrorHandlerBlocks(tu);
         BuildTimerHandlerBlocks(tu);
         IndexProcedures(tu);
         CollectFileScopeData(tu);
         EmitPreamble(tu);
         EmitDataArrays();
+        EmitErrorHandlerThunks();
         EmitTimerHandlerThunks();
 
         // First pass: emit all SUB and FUNCTION definitions before main()
@@ -1330,6 +1335,106 @@ namespace QBC {
         }
     }
 
+
+    inline void CodeGenerator::BuildErrorHandlerBlocks(const TranslationUnit &tu) {
+        errorHandlerBlocks.clear();
+
+        struct LabelLoc {
+            const std::vector<StmtPtr> *stmts;
+            std::size_t index;
+        };
+
+        std::unordered_map<std::string, LabelLoc> labelIndex;
+        std::function<void(const std::vector<StmtPtr> &)> scanForLabels;
+        scanForLabels = [&](const std::vector<StmtPtr> &stmts) {
+            for (std::size_t i = 0; i < stmts.size(); ++i) {
+                const StmtPtr &stmt = stmts[i];
+                if (!stmt)
+                    continue;
+                if (auto *label = dynamic_cast<const LabelStmt *>(stmt.get())) {
+                    if (labelIndex.find(label->label) == labelIndex.end()) {
+                        labelIndex[label->label] = {&stmts, i};
+                    }
+                }
+            }
+        };
+        scanForLabels(tu.statements);
+        for (const StmtPtr &topStmt : tu.statements) {
+            if (!topStmt)
+                continue;
+            const std::vector<StmtPtr> *body = nullptr;
+            if (auto *sub = dynamic_cast<const SubDefStmt *>(topStmt.get())) {
+                if (sub->body)
+                    if (auto *blk = dynamic_cast<const BlockStmt *>(sub->body.get()))
+                        body = &blk->body;
+            } else if (auto *fn = dynamic_cast<const FunctionDefStmt *>(topStmt.get())) {
+                if (fn->body)
+                    if (auto *blk = dynamic_cast<const BlockStmt *>(fn->body.get()))
+                        body = &blk->body;
+            }
+            if (body)
+                scanForLabels(*body);
+        }
+
+        for (const auto &entry : errorHandlerIds) {
+            const std::string &labelName = entry.first;
+            int32_t handlerId = entry.second;
+            auto it = labelIndex.find(labelName);
+            if (it == labelIndex.end())
+                continue;
+            const std::vector<StmtPtr> &stmts = *it->second.stmts;
+            std::size_t startIndex = it->second.index + 1; // start AFTER the label
+            std::vector<const Stmt *> block;
+            for (std::size_t i = startIndex; i < stmts.size(); ++i) {
+                const StmtPtr &stmt = stmts[i];
+                if (!stmt)
+                    continue;
+                if (dynamic_cast<const SubDefStmt *>(stmt.get()) || dynamic_cast<const FunctionDefStmt *>(stmt.get()))
+                    break;
+                block.push_back(stmt.get());
+                if (dynamic_cast<const ResumeStmt *>(stmt.get()) || dynamic_cast<const EndStmt *>(stmt.get()) || dynamic_cast<const SystemStmt *>(stmt.get()) || dynamic_cast<const GotoStmt *>(stmt.get()))
+                    break;
+            }
+            if (!block.empty()) {
+                errorHandlerBlocks[handlerId] = std::move(block);
+            }
+        }
+    }
+
+    inline void CodeGenerator::EmitErrorHandlerThunks() {
+        if (errorHandlerBlocks.empty()) {
+            EmitLine("static int64_t QBC_GlobalErrorDispatch(int64_t labelId) { return 0; }");
+            EmitLine("");
+            return;
+        }
+        std::vector<int32_t> ids;
+        for (const auto &entry : errorHandlerBlocks)
+            ids.push_back(entry.first);
+        std::sort(ids.begin(), ids.end());
+
+        EmitLine("static int64_t QBC_GlobalErrorDispatch(int64_t labelId) {");
+        ++indentLevel;
+        EmitLine("switch (labelId) {");
+        for (int32_t id : ids) {
+            EmitLine("case " + std::to_string(id) + ":");
+            ++indentLevel;
+            bool oldThunk = inErrorHandlerThunk;
+            inErrorHandlerThunk = true;
+            for (const Stmt *stmt : errorHandlerBlocks[id]) {
+                if (stmt)
+                    GenStmt(*stmt);
+            }
+            inErrorHandlerThunk = oldThunk;
+            EmitLine("return 0;");
+            --indentLevel;
+        }
+        EmitLine("default: return 0;");
+        EmitLine("}");
+        --indentLevel;
+        EmitLine("}");
+        EmitLine("");
+    }
+
     inline void CodeGenerator::BuildTimerHandlerBlocks(const TranslationUnit &tu) {
         timerHandlerBlocks.clear();
 
@@ -1526,12 +1631,12 @@ namespace QBC {
         const bool isAssertNoop = dynamic_cast<const AssertStmt *>(&stmt) != nullptr && (!opts.metadata || !opts.metadata->assertsEnabled);
         const bool checkingEnabled = opts.metadata ? opts.metadata->CheckingAt(EffectiveLocation(stmt.location)) : true;
         const bool suppressLineDirective = isCompileTimeOnly || isAssertNoop || dynamic_cast<const BlockStmt *>(&stmt) != nullptr;
-        if (!inTimerHandlerThunk && !suppressLineDirective) {
+        if (!inTimerHandlerThunk && !inErrorHandlerThunk && !suppressLineDirective) {
             EmitLineDirective(stmt.location);
         }
 
         int64_t stmtId = 0;
-        if (!inTimerHandlerThunk && !isCompileTimeOnly && !isAssertNoop && !dynamic_cast<const BlockStmt *>(&stmt) &&
+        if (!inTimerHandlerThunk && !inErrorHandlerThunk && !isCompileTimeOnly && !isAssertNoop && !dynamic_cast<const BlockStmt *>(&stmt) &&
             !dynamic_cast<const SubDefStmt *>(&stmt) && !dynamic_cast<const FunctionDefStmt *>(&stmt) && !dynamic_cast<const LabelStmt *>(&stmt)) {
             stmtId = ++stmtIdCounter;
             currentStmtId = stmtId;
@@ -1742,7 +1847,7 @@ namespace QBC {
             }
         }
 
-        if (!inTimerHandlerThunk && stmtId != 0 && checkingEnabled && !dynamic_cast<const OnErrorStmt *>(&stmt) && !dynamic_cast<const ResumeStmt *>(&stmt) &&
+        if (!inTimerHandlerThunk && !inErrorHandlerThunk && stmtId != 0 && checkingEnabled && !dynamic_cast<const OnErrorStmt *>(&stmt) && !dynamic_cast<const ResumeStmt *>(&stmt) &&
             !dynamic_cast<const ForStmt *>(&stmt) && !dynamic_cast<const ContinueStmt *>(&stmt) && !dynamic_cast<const ReturnStmt *>(&stmt)) {
             std::string includedFile = stmt.location.file.empty() ? sourcePath : stmt.location.file;
             int32_t sourceLine = stmt.location.line > 0 ? stmt.location.line : 0;
@@ -4739,11 +4844,14 @@ namespace QBC {
 
     inline void CodeGenerator::GenGoto(const GotoStmt &gt) {
         if (inTimerHandlerThunk) {
-            int32_t handlerId = EnsureErrorHandlerId(gt.label);
-            EmitLine("return -" + std::to_string(handlerId) + ";");
-        } else {
-            EmitLine("goto " + MangleLabel(gt.label) + ";");
+            return;
         }
+        if (inErrorHandlerThunk) {
+            int64_t handlerId = EnsureErrorHandlerId(gt.label);
+            EmitLine("return -" + std::to_string(handlerId) + ";");
+            return;
+        }
+        EmitLine("goto " + MangleLabel(gt.label) + ";");
     }
 
     inline void CodeGenerator::GenOnGoto(const OnGotoStmt &ogt) {
@@ -5337,6 +5445,23 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenResume(const ResumeStmt &res) {
+        if (inTimerHandlerThunk) {
+            return;
+        }
+        if (inErrorHandlerThunk) {
+            if (res.resumeNext) {
+                EmitLine("return 1;");
+                return;
+            }
+            if (!res.label.has_value()) {
+                EmitLine("return 2;");
+                return;
+            }
+            int64_t handlerId = EnsureErrorHandlerId(res.label.value());
+            EmitLine("return -" + std::to_string(handlerId) + ";");
+            return;
+        }
+
         EmitLine("if (!QBX::Error::IsHandling()) { QBX::Error::Raise(QBX::Error::Code::ResumeWithoutError); }");
         EmitLine("QBX::Error::SetHandling(false);");
         EmitLine("QBX::Error::SetErr(QBX::Error::Code::NoError);");
