@@ -372,6 +372,11 @@ namespace QBC {
         CollectFileScopeData(tu);
         EmitPreamble(tu);
         EmitDataArrays();
+        EmitLine("static int64_t QBC_GlobalErrorDispatch(int64_t labelId);");
+        for (const auto &label : timerLabels) {
+            EmitLine("static int64_t __qbc_timer_handler_" + MangleLabel(label) + "();");
+        }
+        EmitLine("");
         EmitErrorHandlerThunks(tu);
         EmitTimerHandlerThunks(tu);
 
@@ -1403,7 +1408,7 @@ namespace QBC {
 
     inline void CodeGenerator::EmitErrorHandlerThunks(const TranslationUnit &tu) {
         if (errorHandlerIds.empty()) {
-            EmitLine("static int64_t QBC_GlobalErrorDispatch(int64_t labelId) { return 0; }");
+            EmitLine("static int64_t QBC_GlobalErrorDispatch(int64_t labelId) { (void)labelId; return 0; }");
             EmitLine("");
             return;
         }
@@ -1486,6 +1491,32 @@ namespace QBC {
                             }
                         }
                     }
+                } else if (auto *doLoop = dynamic_cast<const DoLoopStmt *>(stmt.get())) {
+                    if (doLoop->body) {
+                        if (auto *bBlock = dynamic_cast<const BlockStmt *>(doLoop->body.get())) {
+                            scanForTimers(bBlock->body);
+                        }
+                    }
+                } else if (auto *forStmt = dynamic_cast<const ForStmt *>(stmt.get())) {
+                    if (forStmt->body) {
+                        if (auto *bBlock = dynamic_cast<const BlockStmt *>(forStmt->body.get())) {
+                            scanForTimers(bBlock->body);
+                        }
+                    }
+                } else if (auto *whileStmt = dynamic_cast<const WhileStmt *>(stmt.get())) {
+                    if (whileStmt->body) {
+                        if (auto *bBlock = dynamic_cast<const BlockStmt *>(whileStmt->body.get())) {
+                            scanForTimers(bBlock->body);
+                        }
+                    }
+                } else if (auto *selectStmt = dynamic_cast<const SelectStmt *>(stmt.get())) {
+                    for (const auto &caseBlock : selectStmt->cases) {
+                        if (caseBlock.body) {
+                            if (auto *bBlock = dynamic_cast<const BlockStmt *>(caseBlock.body.get())) {
+                                scanForTimers(bBlock->body);
+                            }
+                        }
+                    }
                 }
             }
         };
@@ -1512,10 +1543,6 @@ namespace QBC {
         if (timerLabels.empty())
             return;
             
-        for (const auto &label : timerLabels) {
-            EmitLine("static int64_t __qbc_timer_handler_" + MangleLabel(label) + "();");
-        }
-        EmitLine("");
         for (const auto &label : timerLabels) {
             EmitLine("static int64_t __qbc_timer_handler_" + MangleLabel(label) + "() {");
             ++indentLevel;
