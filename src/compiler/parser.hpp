@@ -574,15 +574,17 @@ namespace QBC {
         Token nameTok = Peek();
         if (IsNameToken(nameTok) || nameTok.kind == TokenKind::KwExtBuiltin) {
             decl.name = Advance().text;
-            while (Check(TokenKind::Dot) || (Peek().kind == TokenKind::FloatLiteral && !Peek().text.empty() && Peek().text[0] == '.')) {
-                if (Check(TokenKind::Dot)) {
-                    decl.name += ".";
-                    Advance();
-                    if (IsNameToken(Peek())) {
+            if (!isRedim) {
+                while (Check(TokenKind::Dot) || (Peek().kind == TokenKind::FloatLiteral && !Peek().text.empty() && Peek().text[0] == '.')) {
+                    if (Check(TokenKind::Dot)) {
+                        decl.name += ".";
+                        Advance();
+                        if (IsNameToken(Peek())) {
+                            decl.name += Advance().text;
+                        }
+                    } else {
                         decl.name += Advance().text;
                     }
-                } else {
-                    decl.name += Advance().text;
                 }
             }
         } else {

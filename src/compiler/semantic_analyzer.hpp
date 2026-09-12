@@ -273,6 +273,7 @@ namespace QBC {
 
         // Return a short human-readable name for an expression (e.g. variable or
         // array element name), or an empty string if none can be determined.
+        [[nodiscard]] std::string GetBaseIdentifier(const Expr &expr) const;
         [[nodiscard]] std::string ExpressionName(const Expr &expr) const;
 
         // Resolve the type of an identifier, applying DEF* defaults if needed.
@@ -1401,16 +1402,33 @@ namespace QBC {
             // Member-array REDIM (e.g. `REDIM item(0).Values(0 To 3)`): analyze the object
             // expression and validate bounds, but do not create a new symbol.
             if (decl.memberObject) {
-                AnalyzeExpr(*decl.memberObject);
-                for (DimDecl::DimSpec &spec : decl.dimensions) {
-                    if (spec.lower.has_value() && spec.lower.value()) {
-                        AnalyzeExpr(*spec.lower.value());
-                    }
-                    if (spec.upper) {
-                        AnalyzeExpr(*spec.upper);
-                    }
+                std::string baseStr = GetBaseIdentifier(*decl.memberObject);
+                Symbol *baseSym = symbols.Lookup(baseStr);
+                bool isUserType = false;
+                if (baseSym && baseSym->type) {
+                    std::shared_ptr<TypeRef> bType = baseSym->type;
+                    if (bType->IsArray() && bType->elementType)
+                        bType = bType->elementType;
+                    if (bType->IsUserType())
+                        isUserType = true;
                 }
-                continue;
+                if (!isUserType) {
+                    // Not a User Type member access! It must be a dotted array.
+                    decl.name = ExpressionName(*decl.memberObject) + "." + decl.name;
+                    decl.memberObject = nullptr;
+                    // Fall through to standard array logic.
+                } else {
+                    AnalyzeExpr(*decl.memberObject);
+                    for (DimDecl::DimSpec &spec : decl.dimensions) {
+                        if (spec.lower.has_value() && spec.lower.value()) {
+                            AnalyzeExpr(*spec.lower.value());
+                        }
+                        if (spec.upper) {
+                            AnalyzeExpr(*spec.upper);
+                        }
+                    }
+                    continue;
+                }
             }
 
             if ((decl.type.kind == TypeRef::Kind::FixedString || decl.type.kind == TypeRef::Kind::Bit || decl.type.kind == TypeRef::Kind::UnsignedBit) &&
@@ -2617,30 +2635,47 @@ namespace QBC {
     inline void SemanticAnalyzer::AnalyzeErase(EraseStmt &eraseStmt) {
         for (EraseStmt::Item &item : eraseStmt.arrays) {
             if (item.memberObject) {
-                // Deep member ERASE: analyze the chain expression to populate types.
-                AnalyzeExpr(*item.memberObject);
-                std::string baseName = ExpressionName(*item.memberObject);
-                std::string memberName = baseName.empty() ? item.member : baseName + "." + item.member;
-                if (IsConstExpression(*item.memberObject)) {
-                    sink.Error("Cannot ERASE const array '" + memberName + "'", eraseStmt.location);
+                std::string baseStr = GetBaseIdentifier(*item.memberObject);
+                Symbol *baseSym = symbols.Lookup(baseStr);
+                bool isUserType = false;
+                if (baseSym && baseSym->type) {
+                    std::shared_ptr<TypeRef> bType = baseSym->type;
+                    if (bType->IsArray() && bType->elementType)
+                        bType = bType->elementType;
+                    if (bType->IsUserType())
+                        isUserType = true;
                 }
-                if (item.memberObject->type) {
-                    std::shared_ptr<TypeRef> objectType = item.memberObject->type;
-                    if (objectType->IsArray() && objectType->elementType) {
-                        objectType = objectType->elementType;
+                if (!isUserType) {
+                    item.name = ExpressionName(*item.memberObject) + "." + item.member;
+                    item.memberObject = nullptr;
+                    item.member.clear();
+                    // Fall through to standard array logic.
+                } else {
+                    // Deep member ERASE: analyze the chain expression to populate types.
+                    AnalyzeExpr(*item.memberObject);
+                    std::string baseName = ExpressionName(*item.memberObject);
+                    std::string memberName = baseName.empty() ? item.member : baseName + "." + item.member;
+                    if (IsConstExpression(*item.memberObject)) {
+                        sink.Error("Cannot ERASE const array '" + memberName + "'", eraseStmt.location);
                     }
-                    if (objectType->IsUserType()) {
-                        std::string resolvedType = ResolveUserType(objectType->userTypeName);
-                        const UserTypeInfo *userType = resolvedType.empty() ? nullptr : types.FindUserType(resolvedType);
-                        const UserTypeField *field = userType ? userType->FindField(item.member) : nullptr;
-                        if (!field || !field->type || !field->type->IsArray()) {
+                    if (item.memberObject->type) {
+                        std::shared_ptr<TypeRef> objectType = item.memberObject->type;
+                        if (objectType->IsArray() && objectType->elementType) {
+                            objectType = objectType->elementType;
+                        }
+                        if (objectType->IsUserType()) {
+                            std::string resolvedType = ResolveUserType(objectType->userTypeName);
+                            const UserTypeInfo *userType = resolvedType.empty() ? nullptr : types.FindUserType(resolvedType);
+                            const UserTypeField *field = userType ? userType->FindField(item.member) : nullptr;
+                            if (!field || !field->type || !field->type->IsArray()) {
+                                sink.Error("Undefined array '" + memberName + "' passed to ERASE", eraseStmt.location);
+                            }
+                        } else {
                             sink.Error("Undefined array '" + memberName + "' passed to ERASE", eraseStmt.location);
                         }
-                    } else {
-                        sink.Error("Undefined array '" + memberName + "' passed to ERASE", eraseStmt.location);
                     }
+                    continue;
                 }
-                continue;
             }
             if (item.index) {
                 AnalyzeExpr(*item.index);
@@ -4871,15 +4906,10 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeMember(MemberExpr &mem) {
-        if (mem.object) {
-            AnalyzeExpr(*mem.object);
-        }
-        if (!mem.object || !mem.object->type) {
-            return;
-        }
-
         // A dotted identifier that matches a variable (e.g. the return variable of a
         // dotted FUNCTION or a multi-part dotted scalar variable) is not a UDT member access.
+        // We must resolve this BEFORE calling AnalyzeExpr(*mem.object) to avoid implicitly
+        // declaring the base name as a scalar variable, which breaks OPTION _EXPLICIT and ERASE.
         std::string fullDottedName = "." + mem.member;
         Expr *currentExpr = mem.object.get();
         while (auto *m = dynamic_cast<MemberExpr *>(currentExpr)) {
@@ -4887,8 +4917,8 @@ namespace QBC {
             currentExpr = m->object.get();
         }
         if (auto *baseVar = dynamic_cast<VariableExpr *>(currentExpr)) {
-            fullDottedName = baseVar->name + fullDottedName;
-            std::string upper = QBX::String::ToUpper(fullDottedName);
+            std::string possibleFullName = baseVar->name + fullDottedName;
+            std::string upper = QBX::String::ToUpper(possibleFullName);
             if (Symbol *sym = symbols.Lookup(upper, SymbolKind::Variable)) {
                 mem.type = sym->type;
                 return;
@@ -4897,6 +4927,42 @@ namespace QBC {
                 mem.type = sym->type;
                 return;
             }
+
+            // Not a declared dotted variable. Is the base a User Type?
+            Symbol *baseSym = symbols.Lookup(baseVar->name);
+            bool isBaseUserType = false;
+            if (baseSym && baseSym->type) {
+                std::shared_ptr<TypeRef> baseType = baseSym->type;
+                if (baseType->IsArray() && baseType->elementType) {
+                    baseType = baseType->elementType;
+                }
+                if (baseType->IsUserType() || baseType->kind == TypeRef::Kind::Mem) {
+                    isBaseUserType = true;
+                }
+            }
+
+            if (!isBaseUserType) {
+                // Base is either unknown or not a User Type (e.g. it's a known SINGLE).
+                // Therefore, this cannot be a UDT member access. It must be a new implicit dotted variable.
+                if (requireExplicitVariables) {
+                    sink.Error("Variable '" + possibleFullName + "' must be declared (OPTION _EXPLICIT)", mem.location);
+                    mem.type = BuiltinType::Single();
+                    return;
+                }
+                TypeRef implicitType = *ResolveDefaultType(possibleFullName);
+                auto implicitShared = std::make_shared<TypeRef>(implicitType);
+                Symbol implicit(SymbolKind::Variable, possibleFullName, implicitShared, mem.location);
+                symbols.Declare(std::move(implicit));
+                mem.type = implicitShared;
+                return;
+            }
+        }
+
+        if (mem.object) {
+            AnalyzeExpr(*mem.object);
+        }
+        if (!mem.object || !mem.object->type) {
+            return;
         }
 
         std::shared_ptr<TypeRef> objectType = mem.object->type;
@@ -4930,30 +4996,6 @@ namespace QBC {
         }
 
         if (!objectType->IsUserType()) {
-            std::string fullName;
-            Expr *curr = mem.object.get();
-            while (auto *m = dynamic_cast<MemberExpr *>(curr)) {
-                fullName = "." + m->member + fullName;
-                curr = m->object.get();
-            }
-            if (auto *v = dynamic_cast<VariableExpr *>(curr)) {
-                fullName = v->name + fullName + "." + mem.member;
-                std::string upper = QBX::String::ToUpper(fullName);
-
-                if (requireExplicitVariables) {
-                    sink.Error("Variable '" + fullName + "' must be declared (OPTION _EXPLICIT)", mem.location);
-                    mem.type = BuiltinType::Single();
-                    return;
-                }
-
-                TypeRef implicitType = *ResolveDefaultType(fullName);
-                auto implicitShared = std::make_shared<TypeRef>(implicitType);
-                Symbol implicit(SymbolKind::Variable, fullName, implicitShared, mem.location);
-                symbols.Declare(std::move(implicit));
-                mem.type = implicitShared;
-                return;
-            }
-
             sink.Error("Member access on non-UDT value", mem.location);
             return;
         }
@@ -5979,6 +6021,24 @@ namespace QBC {
         cast->targetType = *targetType;
         cast->inner = std::move(expr);
         return cast;
+    }
+
+    inline std::string SemanticAnalyzer::GetBaseIdentifier(const Expr &expr) const {
+        if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
+            return var->name;
+        }
+        if (auto *idx = dynamic_cast<const IndexExpr *>(&expr)) {
+            if (idx->object) {
+                return GetBaseIdentifier(*idx->object);
+            }
+            return idx->name;
+        }
+        if (auto *member = dynamic_cast<const MemberExpr *>(&expr)) {
+            if (member->object) {
+                return GetBaseIdentifier(*member->object);
+            }
+        }
+        return {};
     }
 
     inline std::string SemanticAnalyzer::ExpressionName(const Expr &expr) const {

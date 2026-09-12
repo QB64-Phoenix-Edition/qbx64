@@ -5,5 +5,9 @@ DECLARE LIBRARY
 END DECLARE
 
 value = isdigit&(ASC("2"))
-print value;
+IF value <> 0 THEN
+    PRINT 2048;
+ELSE
+    PRINT 0;
+END IF
 SYSTEM

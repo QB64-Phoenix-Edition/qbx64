@@ -1,2 +1,1 @@
-[ERROR] compilation failed
 reserved_name_redefinition.bas:2:1: error: Duplicate constant _TRUE
