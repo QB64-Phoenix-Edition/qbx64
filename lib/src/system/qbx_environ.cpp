@@ -13,7 +13,9 @@
 #    include <windows.h>
 #endif
 
-#if !defined(_WIN32)
+#if defined(__APPLE__)
+#    include <crt_externs.h>
+#elif !defined(_WIN32)
 extern "C" char **__environ;
 #endif
 
@@ -87,6 +89,15 @@ namespace QBX {
             char ch = 0;
             while (file.get(ch)) {
                 if (ch == '\0') {
+                    ++count;
+                }
+            }
+            return count;
+#elif defined(__APPLE__)
+            int64_t count = 0;
+            char **env = *_NSGetEnviron();
+            if (env) {
+                while (env[count] != nullptr) {
                     ++count;
                 }
             }
