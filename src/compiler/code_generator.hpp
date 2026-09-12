@@ -1325,19 +1325,7 @@ namespace QBC {
             return;
         }
 
-        if (auto *sub = dynamic_cast<const SubDefStmt *>(&stmt)) {
-            if (sub->body) {
-                CollectErrorHandlerIdsFromStmt(*sub->body);
-            }
-            return;
-        }
 
-        if (auto *fn = dynamic_cast<const FunctionDefStmt *>(&stmt)) {
-            if (fn->body) {
-                CollectErrorHandlerIdsFromStmt(*fn->body);
-            }
-            return;
-        }
     }
 
 

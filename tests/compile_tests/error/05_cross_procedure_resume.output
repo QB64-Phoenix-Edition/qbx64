@@ -1,5 +1,5 @@
 Starting test...
 Inside handler!
-errCaught = 1
+errCaught = 1 
 Falling through to handler...
 Inside handler!

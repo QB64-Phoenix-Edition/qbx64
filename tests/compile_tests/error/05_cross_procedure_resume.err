@@ -1,3 +1,0 @@
-Runtime: unhandled BASIC error 19 (No RESUME)
-  file: tests/compile_tests/error/05_cross_procedure_resume.bas
-  line: 14
