@@ -34,7 +34,6 @@ This file is the single entry point for working on the QBX64 compiler, runtime, 
 | `inc/` | BASIC headers (`.bi`), including `inc/internal/`. |
 | `tests/compile_tests/` | Feature/regression tests. |
 | `tests/qbasic_testcases/` | Legacy BASIC smoke tests. |
-| `tests/formatter_tests.ps1` | Binary BASIC format decoder tests. |
 | `og/` | Read-only legacy reference compilers and help docs. |
 | `doc/extensions/` | QBX64-specific language extension and deviation notes. |
 | `Makefile` | Root build orchestration. |
@@ -176,7 +175,6 @@ Filter by category:
 pwsh ./tests/assert.ps1 pwsh ./tests/compile_tests.ps1 ./qbc arrays
 pwsh ./tests/assert.ps1 pwsh ./tests/compile_tests.ps1 ./qbc strings
 pwsh ./tests/qbasic_tests.ps1 ./qbc
-pwsh ./tests/formatter_tests.ps1 ./qbc
 ```
 
 Test files live in `tests/compile_tests/<category>/`. Error-test files use `.err` extension; per-test compiler flags use `.flags` files.
