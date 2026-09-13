@@ -7991,7 +7991,8 @@ namespace QBC {
                 var->builtinId == BuiltinId::OperatingSystem || var->builtinId == BuiltinId::ScreenX || var->builtinId == BuiltinId::ScreenY ||
                 var->builtinId == BuiltinId::ScreenExists || var->builtinId == BuiltinId::ScreenIcon || var->builtinId == BuiltinId::DesktopWidth ||
                 var->builtinId == BuiltinId::DesktopHeight || var->builtinId == BuiltinId::WindowHandle || var->builtinId == BuiltinId::WindowHasFocus ||
-                var->builtinId == BuiltinId::TitleDollar || var->builtinId == BuiltinId::Console || var->builtinId == BuiltinId::PrintMode) {
+                var->builtinId == BuiltinId::TitleDollar || var->builtinId == BuiltinId::Console || var->builtinId == BuiltinId::PrintMode ||
+                var->builtinId == BuiltinId::Command) {
                 return false;
             }
             return true;

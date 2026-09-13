@@ -353,19 +353,19 @@ namespace QBC {
         case TokenKind::KwDim:
             return ParseDim(false);
         case TokenKind::KwStatic:
-            if (Peek().kind == TokenKind::KwSub) {
+            if (Peek2().kind == TokenKind::KwSub) {
                 Advance(); // consume KwStatic
                 auto stmt = ParseSub();
                 if (auto* p = dynamic_cast<SubDefStmt*>(stmt.get())) p->isStatic = true;
                 return stmt;
             }
-            if (Peek().kind == TokenKind::KwFunction) {
+            if (Peek2().kind == TokenKind::KwFunction) {
                 Advance(); // consume KwStatic
                 auto stmt = ParseFunction();
                 if (auto* p = dynamic_cast<FunctionDefStmt*>(stmt.get())) p->isStatic = true;
                 return stmt;
             }
-            if (Peek().kind == TokenKind::KwDef) {
+            if (Peek2().kind == TokenKind::KwDef) {
                 Advance(); // consume KwStatic
                 auto stmt = ParseDef();
                 if (auto* p = dynamic_cast<FunctionDefStmt*>(stmt.get())) p->isStatic = true;
@@ -4341,6 +4341,7 @@ namespace QBC {
                         if (Check(TokenKind::Comma) || Check(TokenKind::RParen)) {
                             args.push_back(nullptr);
                         } else {
+                            Match(TokenKind::Hash); // Optional # for file numbers (e.g. INPUT$(128, #1))
                             args.push_back(ParseExpr());
                         }
                     } while (Match(TokenKind::Comma));
@@ -4764,6 +4765,7 @@ namespace QBC {
         case TokenKind::KwOr:
         case TokenKind::KwStep:
         case TokenKind::KwThen:
+        case TokenKind::KwElse:
         case TokenKind::KwTo:
         case TokenKind::KwUsing:
         case TokenKind::KwXor:
