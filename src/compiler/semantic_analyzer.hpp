@@ -1648,7 +1648,7 @@ namespace QBC {
         // Built-in constants (e.g. _TRUE) can be redeclared; the later duplicate-constant
         // check below will report the real error instead of a misleading reserved-name error.
         if (!IsBuiltinConstantName(cst.name)) {
-            ValidateUserIdentifier(cst.name, cst.location);
+            ValidateUserIdentifier(cst.name, cst.location, false);
         }
 
         if (!cst.value) {

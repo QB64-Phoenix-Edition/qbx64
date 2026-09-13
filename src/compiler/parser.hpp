@@ -353,6 +353,24 @@ namespace QBC {
         case TokenKind::KwDim:
             return ParseDim(false);
         case TokenKind::KwStatic:
+            if (Peek().kind == TokenKind::KwSub) {
+                Advance(); // consume KwStatic
+                auto stmt = ParseSub();
+                if (auto* p = dynamic_cast<SubDefStmt*>(stmt.get())) p->isStatic = true;
+                return stmt;
+            }
+            if (Peek().kind == TokenKind::KwFunction) {
+                Advance(); // consume KwStatic
+                auto stmt = ParseFunction();
+                if (auto* p = dynamic_cast<FunctionDefStmt*>(stmt.get())) p->isStatic = true;
+                return stmt;
+            }
+            if (Peek().kind == TokenKind::KwDef) {
+                Advance(); // consume KwStatic
+                auto stmt = ParseDef();
+                if (auto* p = dynamic_cast<FunctionDefStmt*>(stmt.get())) p->isStatic = true;
+                return stmt;
+            }
             return ParseDim(false);
         case TokenKind::KwRedim:
             return ParseDim(true);
@@ -2190,7 +2208,7 @@ namespace QBC {
         }
 
         // LINE ... , [color], [B|BF], [style] — optional style pattern after B/BF.
-        if (stmt->style != LineStmt::Style::None && Match(TokenKind::Comma)) {
+        if (Match(TokenKind::Comma)) {
             if (!Check(TokenKind::Comma) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
                 stmt->styleExpr = ParseExpr();
             }
@@ -2637,7 +2655,15 @@ namespace QBC {
         auto stmt = std::make_unique<KeyStmt>();
         stmt->location = start.location;
 
-        // KEY LIST
+        // KEY ON | OFF | LIST
+        if (Match(TokenKind::KwOn)) {
+            stmt->action = KeyStmt::Action::DisplayOn;
+            return stmt;
+        }
+        if (Match(TokenKind::KwOff)) {
+            stmt->action = KeyStmt::Action::DisplayOff;
+            return stmt;
+        }
         if (Check(TokenKind::Identifier)) {
             std::string upper = QBX::String::ToUpper(Peek().text);
             if (upper == "LIST") {
@@ -2654,20 +2680,12 @@ namespace QBC {
             Expect(TokenKind::RParen, "expected ')' after KEY event number");
 
             Token stateTok = Peek();
-            if (Check(TokenKind::Identifier)) {
-                std::string upper = QBX::String::ToUpper(stateTok.text);
-                if (upper == "ON") {
-                    stmt->state = KeyStmt::State::On;
-                    Advance();
-                } else if (upper == "OFF") {
-                    stmt->state = KeyStmt::State::Off;
-                    Advance();
-                } else if (upper == "STOP") {
-                    stmt->state = KeyStmt::State::Stop;
-                    Advance();
-                } else {
-                    sink.Error("expected ON, OFF, or STOP after KEY(n)", stateTok.location);
-                }
+            if (Match(TokenKind::KwOn)) {
+                stmt->state = KeyStmt::State::On;
+            } else if (Match(TokenKind::KwOff)) {
+                stmt->state = KeyStmt::State::Off;
+            } else if (Match(TokenKind::KwStop)) {
+                stmt->state = KeyStmt::State::Stop;
             } else {
                 sink.Error("expected ON, OFF, or STOP after KEY(n)", stateTok.location);
             }
@@ -4525,6 +4543,7 @@ namespace QBC {
                 if (Check(TokenKind::Comma) || Check(TokenKind::RParen)) {
                     call->args.push_back(nullptr);
                 } else {
+                    Match(TokenKind::Hash);
                     call->args.push_back(ParseExpr());
                 }
             } while (Match(TokenKind::Comma));

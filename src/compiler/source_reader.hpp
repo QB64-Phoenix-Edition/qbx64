@@ -240,6 +240,7 @@ namespace QBC {
             struct ProcedureModule {
                 std::string name;
                 std::vector<int16_t> code;
+                bool isStatic;
             };
 
             std::vector<ProcedureModule> procedureModules;
@@ -261,6 +262,8 @@ namespace QBC {
                     procName.push_back(QBX::String::ToUpper(static_cast<char>(bytes[modulePos + i])));
                 }
                 modulePos += procNameLen;
+                
+                const bool isStatic = (bytes[modulePos + 2] & 0x80) != 0;
                 modulePos += 3; // junk bytes
 
                 const std::size_t procCodeBytes = static_cast<std::size_t>(ReadLe16(bytes, modulePos));
@@ -277,7 +280,7 @@ namespace QBC {
                     }
                     procCode.push_back(static_cast<int16_t>(word));
                 }
-                procedureModules.push_back({std::move(procName), std::move(procCode)});
+                procedureModules.push_back({std::move(procName), std::move(procCode), isStatic});
                 modulePos += procCodeBytes;
 
                 if (modulePos + 16 <= bytes.size()) {
@@ -292,7 +295,7 @@ namespace QBC {
             moduleStatic.push_back(false);
             for (auto &proc : procedureModules) {
                 modules.push_back(std::move(proc.code));
-                moduleStatic.push_back(false);
+                moduleStatic.push_back(proc.isStatic);
             }
 
             return InitializeDecodedModules();
@@ -685,9 +688,14 @@ namespace QBC {
             }
             float value = 0.0f;
             std::memcpy(&value, token.data() + p, sizeof(float));
-            std::ostringstream os;
-            os << value;
-            std::string out = os.str();
+
+            // Use BASIC-compatible formatting: up to 7 significant digits, no
+            // trailing zeros, always produce a decimal point when fractional.
+            char buf[64];
+            std::snprintf(buf, sizeof(buf), "%.7g", static_cast<double>(value));
+            std::string out(buf);
+
+            // QB/QBX strips the leading zero before the decimal point.
             if (QBX::String::BeginsWith(out, "0.")) {
                 out.erase(0, 1);
             } else if (QBX::String::BeginsWith(out, "-0.")) {
@@ -703,17 +711,23 @@ namespace QBC {
             }
             double value = 0.0;
             std::memcpy(&value, token.data() + p, sizeof(double));
-            std::ostringstream os;
-            os << value;
-            std::string out = os.str();
+
+            // Use full double precision (up to 15 significant digits).
+            char buf[64];
+            std::snprintf(buf, sizeof(buf), "%.15g", value);
+            std::string out(buf);
+
+            // QB/QBX strips the leading zero before the decimal point.
             if (QBX::String::BeginsWith(out, "0.")) {
                 out.erase(0, 1);
             } else if (QBX::String::BeginsWith(out, "-0.")) {
                 out.erase(1, 1);
             }
-            if (static_cast<double>(static_cast<float>(value)) == value) {
-                out += "#";
-            }
+
+            // Always append '#' suffix for double-precision literals.
+            // QB stores these as 8-byte IEEE doubles; the suffix distinguishes
+            // them from single-precision literals in the source.
+            out += "#";
             return out;
         }
 
@@ -1003,7 +1017,12 @@ namespace QBC {
                 return std::string("\r\0", 2) + static_cast<char>(n & 0xFF) + static_cast<char>((n >> 8) & 0xFF);
             }
             if (lower == "indent") {
-                return std::string(static_cast<std::size_t>(FetchInt(dp) & 0xFFFF), ' ');
+                const int32_t nSpaces = FetchInt(dp) & 0xFFFF;
+                // QuickBASIC/PDS canonical output uses 8-column tab stops.
+                const int32_t nTabs = nSpaces / 8;
+                const int32_t nExtra = nSpaces % 8;
+                return std::string(static_cast<std::size_t>(nTabs), '\t') +
+                       std::string(static_cast<std::size_t>(nExtra), ' ');
             }
             if (lower == "newline") {
                 return std::string("\r\x01");
@@ -1041,6 +1060,9 @@ namespace QBC {
             }
             if (lower == "procdecl()") {
                 return ParseProcDecl(dp, true);
+            }
+            if (lower == "erase-args") {
+                return ParseEraseArgs();
             }
             if (lower == "varargs") {
                 return ParseVarArgs();
@@ -1208,6 +1230,24 @@ namespace QBC {
             return out;
         }
 
+        // ERASE has no inline payload; the number of arrays to erase is
+        // encoded in hparam (argc = hparam + 1). The array names are on the
+        // stack.
+        std::string ParseEraseArgs() {
+            const int32_t argc = hparam + 1;
+            std::string out;
+            for (int32_t i = argc - 1; i >= 0; --i) {
+                if (!out.empty()) {
+                    out += ", ";
+                }
+                out += "{" + std::to_string(i) + "}";
+            }
+            if (!out.empty()) {
+                out = " " + out;
+            }
+            return out;
+        }
+
         std::string SubstInput() {
             const uint8_t flags = token.size() > 2 ? static_cast<uint8_t>(token[2]) : 0;
             std::string out;
@@ -1324,27 +1364,19 @@ namespace QBC {
             const int32_t lineForm = pcode - 0xBB;
             const int32_t flags = FetchInt(0) & 3;
             std::string bf;
-            if (flags == 1) {
-                bf = "B";
-            } else if (flags == 2) {
-                bf = "BF";
-            }
+            if (flags == 1) { bf = "B"; } else if (flags == 2) { bf = "BF"; }
             if (!bf.empty()) {
-                if (lineForm == 0)
-                    return "{0}, , " + bf;
-                if (lineForm == 1)
-                    return "{1}, {0}, " + bf;
-                if (lineForm == 2)
-                    return "{2}, {1}, " + bf + ", {0}";
-                return "{1}, , " + bf + ", {0}";
+                if (lineForm == 0) return "{0}, , " + bf;
+                if (lineForm == 1) return "{1}, {0}, " + bf;
+                if (lineForm == 2) return "{2}{1}, " + bf + ", {0}";
+                if (lineForm == 3) return "{1}, , " + bf + ", {0}";
+            } else {
+                if (lineForm == 0) return "{0}";
+                if (lineForm == 1) return "{1}, {0}";
+                if (lineForm == 2) return "{2}{1}, , , {0}";
+                if (lineForm == 3) return "{1}, , , {0}";
             }
-            if (lineForm == 0)
-                return "{0}";
-            if (lineForm == 1)
-                return "{1}, {0}";
-            if (lineForm == 2)
-                return "{2}, {1}, , {0}";
-            return "{1}, , , {0}";
+            return "";
         }
 
         bool TokenizeTag(std::string tag, int32_t &tagType, int32_t &tagParam, std::string &tagName) {
@@ -1679,7 +1711,10 @@ namespace QBC {
                     if (n < 0) {
                         n = 1;
                     }
-                    out.append(static_cast<std::size_t>(n), ' ');
+                    const int32_t nTabs = n / 8;
+                    const int32_t nExtra = n % 8;
+                    out.append(static_cast<std::size_t>(nTabs), '\t');
+                    out.append(static_cast<std::size_t>(nExtra), ' ');
                     offsetFromNewline += n;
                     pos = marker + 4;
                     continue;
@@ -1762,7 +1797,6 @@ namespace QBC {
                         ++moduleIndex;
                         code = modules[moduleIndex];
                         ip = 0;
-                        stack[0].second += "\r\x01";
                         if (ShouldInsertBlankLineBetweenProcedureBlocks()) {
                             stack[0].second += "\r\x01";
                         }
@@ -1836,7 +1870,7 @@ namespace QBC {
             return false;
         }
 
-        static constexpr std::array<std::string_view, 890> QuickBinaryParseRules = {
+        static constexpr std::array<std::string_view, 889> QuickBinaryParseRules = {
             "0x000",
             "newline::=.{#newline}{#tabh}",
             "0x001",
@@ -2162,9 +2196,9 @@ namespace QBC {
             "0x082",
             "1st-coord::=STEP({1}, {0})",
             "0x083",
-            "{1st-coord:2}-({1}, {0})|({1}, {0})",
+            "-({1}, {0})",
             "0x084",
-            "{1st-coord:2}-STEP({1}, {0})|-STEP({1}, {0})",
+            "-STEP ({1}, {0})",
             "0x085",
             "FIELD {0}",
             "0x086",
@@ -2260,8 +2294,7 @@ namespace QBC {
             "0x0ab",
             "ENVIRON {0}",
             "0x0ac",
-            "2",
-            "ERASE{##varargs}",
+            "ERASE{##erase-args}",
             "0x0ad",
             "ERROR {0}",
             "0x0ae",
@@ -2739,6 +2772,11 @@ namespace QBC {
             const uint16_t marker = static_cast<uint16_t>(bytes[0] | (bytes[1] << 8));
             return marker == 252 || marker == 764;
         }
+
+      protected:
+        bool ShouldParenthesizeZeroArgProcedureDefinitions() const override {
+            return true;
+        }
     };
 
     class Vbdos1QuickBinaryPlugin final : public QuickBinaryDecoderBase {
@@ -2937,6 +2975,13 @@ namespace QBC {
                 return false;
             }
 
+            if (!gwText.empty() && gwText.back() != '\x1a') {
+                if (gwText.back() != '\n') {
+                    gwText.push_back('\n');
+                }
+                gwText += '\x1a';
+            }
+
             out.ok = true;
             out.text = std::move(gwText);
             out.format = gwFormat;
@@ -3017,12 +3062,13 @@ namespace QBC {
                 outText += std::to_string(lineNo);
                 outText.push_back(' ');
 
+                bool inQuotes = false;
                 while (pos < bytes.size()) {
                     if (bytes[pos] == 0x00) {
                         ++pos;
                         break;
                     }
-                    if (!DecodeGwToken(bytes, pos, outText)) {
+                    if (!DecodeGwToken(bytes, pos, outText, inQuotes)) {
                         return false;
                     }
                 }
@@ -3045,32 +3091,44 @@ namespace QBC {
             return emittedAnyLine && pos == bytes.size();
         }
 
-        static bool DecodeGwToken(const std::vector<uint8_t> &bytes, std::size_t &pos, std::string &outText) {
+        static bool DecodeGwToken(const std::vector<uint8_t> &bytes, std::size_t &pos, std::string &outText, bool &inQuotes) {
             if (pos >= bytes.size()) {
                 return false;
             }
 
-            if (bytes[pos] == 0x3A && pos + 1 < bytes.size() && bytes[pos + 1] == 0xA1) {
-                outText += KeywordName(TokenKind::KwElse);
-                pos += 2;
-                return true;
-            }
-            if (bytes[pos] == 0x3A && pos + 2 < bytes.size() && bytes[pos + 1] == 0x8F && bytes[pos + 2] == 0xD9) {
-                outText += "'";
-                pos += 3;
-                return true;
-            }
-            if (bytes[pos] == 0xB1 && pos + 1 < bytes.size() && bytes[pos + 1] == 0xE9) {
-                outText += KeywordName(TokenKind::KwWhile);
-                pos += 2;
-                return true;
+            if (!inQuotes) {
+                if (bytes[pos] == 0x3A && pos + 1 < bytes.size() && bytes[pos + 1] == 0xA1) {
+                    outText += KeywordName(TokenKind::KwElse);
+                    pos += 2;
+                    return true;
+                }
+                if (bytes[pos] == 0x3A && pos + 2 < bytes.size() && bytes[pos + 1] == 0x8F && bytes[pos + 2] == 0xD9) {
+                    outText += "'";
+                    pos += 3;
+                    return true;
+                }
+                if (bytes[pos] == 0xB1 && pos + 1 < bytes.size() && bytes[pos + 1] == 0xE9) {
+                    outText += KeywordName(TokenKind::KwWhile);
+                    pos += 2;
+                    return true;
+                }
             }
 
             const uint8_t token = bytes[pos++];
-            if (token >= 0x20 && token <= 0x7E) {
+            if (token == '"') {
+                inQuotes = !inQuotes;
+            }
+
+            if (inQuotes || (token >= 0x20 && token <= 0x7E)) {
+                // When inQuotes, all bytes are emitted literally (even >= 0x80)
+                // However, since we want to output valid string text, wait, does
+                // canonical output emit these as raw bytes?
+                // Yes, RV-EDIT.BAS canonical output has literal extended ASCII chars.
                 outText.push_back(static_cast<char>(token));
                 return true;
             }
+
+            // Outside quotes, handle tokens
 
             switch (token) {
             case 0x0B:
@@ -3219,12 +3277,29 @@ namespace QBC {
         }
 
         static std::string FormatFloat(double value, int32_t precision) {
-            std::ostringstream stream;
-            stream << std::setprecision(precision) << std::defaultfloat << value;
-            std::string text = stream.str();
-            if (text.find('.') == std::string::npos && text.find('E') == std::string::npos && text.find('e') == std::string::npos) {
-                text += ".0";
+            char buf[64];
+            if (precision <= 9) {
+                std::snprintf(buf, sizeof(buf), "%.7g", value);
+            } else {
+                std::snprintf(buf, sizeof(buf), "%.15g", value);
             }
+            std::string text(buf);
+
+            // Strip leading zero for numbers like 0.05 -> .05
+            if (QBX::String::BeginsWith(text, "0.")) {
+                text.erase(0, 1);
+            } else if (QBX::String::BeginsWith(text, "-0.")) {
+                text.erase(1, 1);
+            }
+
+            if (precision > 9) {
+                text += "#";
+            } else {
+                if (text.find('.') == std::string::npos && text.find('E') == std::string::npos && text.find('e') == std::string::npos) {
+                    text += "!"; // GW-BASIC/QB tokenize single literals without fractional part with ! to keep them single
+                }
+            }
+            
             return text;
         }
 

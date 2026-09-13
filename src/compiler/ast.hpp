@@ -542,7 +542,7 @@ namespace QBC {
     };
 
     struct KeyStmt final : Stmt {
-        enum class Action { Set, List, EventState };
+        enum class Action { Set, List, EventState, DisplayOn, DisplayOff };
         Action action;
 
         ExprPtr n;
