@@ -61,13 +61,7 @@ function show_failure {
 $script:TEST_COUNT = 0
 $script:TOTAL_RESULT = 0
 
-$sources = @()
-$sources += Get-ChildItem (Join-Path $ROOT_DIR 'tests/qbasic_testcases/n54') -Filter *.bas -Recurse -ErrorAction SilentlyContinue
-$sources += Get-ChildItem (Join-Path $ROOT_DIR 'tests/qbasic_testcases/open_gl') -Filter *.bas -ErrorAction SilentlyContinue
-$sources += Get-ChildItem (Join-Path $ROOT_DIR 'tests/qbasic_testcases/pete') -Filter *.bas -Recurse -ErrorAction SilentlyContinue
-$sources += Get-ChildItem (Join-Path $ROOT_DIR 'tests/qbasic_testcases/qb45com') -Filter *.bas -Recurse -ErrorAction SilentlyContinue
-$sources += Get-ChildItem (Join-Path $ROOT_DIR 'tests/qbasic_testcases/thebob') -Filter *.bas -Recurse -ErrorAction SilentlyContinue
-$sources += Get-ChildItem (Join-Path $ROOT_DIR 'tests/qbasic_testcases/misc') -Filter *.bas -ErrorAction SilentlyContinue
+$sources = Get-ChildItem (Join-Path $ROOT_DIR 'tests/qbasic_testcases') -Filter *.bas -Recurse -ErrorAction SilentlyContinue
 
 foreach ($sourceFile in $sources) {
     $test = [System.IO.Path]::GetFileNameWithoutExtension($sourceFile.Name)
