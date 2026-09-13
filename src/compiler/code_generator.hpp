@@ -1338,10 +1338,7 @@ namespace QBC {
             }
             return;
         }
-
-
     }
-
 
     inline void CodeGenerator::BuildErrorHandlerBlocks(const TranslationUnit &tu) {
         errorHandlerBlocks.clear();
@@ -1399,7 +1396,8 @@ namespace QBC {
                 if (dynamic_cast<const SubDefStmt *>(stmt.get()) || dynamic_cast<const FunctionDefStmt *>(stmt.get()))
                     break;
                 block.push_back(stmt.get());
-                if (dynamic_cast<const ResumeStmt *>(stmt.get()) || dynamic_cast<const EndStmt *>(stmt.get()) || dynamic_cast<const SystemStmt *>(stmt.get()) || dynamic_cast<const GotoStmt *>(stmt.get()))
+                if (dynamic_cast<const ResumeStmt *>(stmt.get()) || dynamic_cast<const EndStmt *>(stmt.get()) || dynamic_cast<const SystemStmt *>(stmt.get()) ||
+                    dynamic_cast<const GotoStmt *>(stmt.get()))
                     break;
             }
             if (!block.empty()) {
@@ -1424,7 +1422,7 @@ namespace QBC {
         EmitLine("static int64_t QBC_GlobalErrorDispatch(int64_t labelId) {");
         ++indentLevel;
         EmitLine("QBC_RESUME_VARS();");
-        
+
         functionForLoopTemporaries.clear();
         currentProcForTempCount = 0;
         forLoopGenIndex = 0;
@@ -1432,7 +1430,7 @@ namespace QBC {
         functionSelectCaseTemporaries.clear();
         currentProcSelectGenIndex = 0;
         currentProcLabels.clear();
-        
+
         for (const StmtPtr &stmt : tu.statements) {
             if (stmt && !dynamic_cast<const SubDefStmt *>(stmt.get()) && !dynamic_cast<const FunctionDefStmt *>(stmt.get())) {
                 CollectLabels(*stmt);
@@ -1546,12 +1544,12 @@ namespace QBC {
     inline void CodeGenerator::EmitTimerHandlerThunks(const TranslationUnit &tu) {
         if (timerLabels.empty())
             return;
-            
+
         for (const auto &label : timerLabels) {
             EmitLine("static int64_t __qbc_timer_handler_" + MangleLabel(label) + "() {");
             ++indentLevel;
             EmitLine("QBC_RESUME_VARS();");
-            
+
             functionForLoopTemporaries.clear();
             currentProcForTempCount = 0;
             forLoopGenIndex = 0;
@@ -1559,7 +1557,7 @@ namespace QBC {
             functionSelectCaseTemporaries.clear();
             currentProcSelectGenIndex = 0;
             currentProcLabels.clear();
-            
+
             for (const StmtPtr &stmt : tu.statements) {
                 if (stmt && !dynamic_cast<const SubDefStmt *>(stmt.get()) && !dynamic_cast<const FunctionDefStmt *>(stmt.get())) {
                     CollectLabels(*stmt);
@@ -1573,9 +1571,9 @@ namespace QBC {
             EmitSelectCaseTempPrologue();
             forLoopGenIndex = 0;
             currentProcSelectGenIndex = 0;
-            
+
             EmitLine("goto " + MangleLabel(label) + ";");
-            
+
             bool oldThunk = inTimerHandlerThunk;
             inTimerHandlerThunk = true;
             for (const StmtPtr &stmt : tu.statements) {
@@ -1584,7 +1582,7 @@ namespace QBC {
                 }
             }
             inTimerHandlerThunk = oldThunk;
-            
+
             EmitLine("return 0;");
             --indentLevel;
             EmitLine("}");
@@ -1675,8 +1673,8 @@ namespace QBC {
         }
 
         int64_t stmtId = 0;
-        if (!isCompileTimeOnly && !isAssertNoop && !dynamic_cast<const BlockStmt *>(&stmt) &&
-            !dynamic_cast<const SubDefStmt *>(&stmt) && !dynamic_cast<const FunctionDefStmt *>(&stmt) && !dynamic_cast<const LabelStmt *>(&stmt)) {
+        if (!isCompileTimeOnly && !isAssertNoop && !dynamic_cast<const BlockStmt *>(&stmt) && !dynamic_cast<const SubDefStmt *>(&stmt) &&
+            !dynamic_cast<const FunctionDefStmt *>(&stmt) && !dynamic_cast<const LabelStmt *>(&stmt)) {
             stmtId = ++stmtIdCounter;
             currentStmtId = stmtId;
             EmitLine("QBC_STMT_LABEL(" + std::to_string(stmtId) + ");");
@@ -1886,8 +1884,9 @@ namespace QBC {
             }
         }
 
-        if (!inTimerHandlerThunk && !inErrorHandlerThunk && stmtId != 0 && checkingEnabled && !dynamic_cast<const OnErrorStmt *>(&stmt) && !dynamic_cast<const ResumeStmt *>(&stmt) &&
-            !dynamic_cast<const ForStmt *>(&stmt) && !dynamic_cast<const ContinueStmt *>(&stmt) && !dynamic_cast<const ReturnStmt *>(&stmt)) {
+        if (!inTimerHandlerThunk && !inErrorHandlerThunk && stmtId != 0 && checkingEnabled && !dynamic_cast<const OnErrorStmt *>(&stmt) &&
+            !dynamic_cast<const ResumeStmt *>(&stmt) && !dynamic_cast<const ForStmt *>(&stmt) && !dynamic_cast<const ContinueStmt *>(&stmt) &&
+            !dynamic_cast<const ReturnStmt *>(&stmt)) {
             std::string includedFile = stmt.location.file.empty() ? sourcePath : stmt.location.file;
             int32_t sourceLine = stmt.location.line > 0 ? stmt.location.line : 0;
             EmitLine("QBC_ERROR_CHECK(" + std::to_string(stmtId) + ", " + std::to_string(sourceLine) + ", \"" + EscapeCppStringLiteral(includedFile) +

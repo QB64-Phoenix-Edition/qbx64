@@ -530,28 +530,30 @@ namespace QBC {
         }
     };
 
-
-
     struct LockStmt final : Stmt {
         bool isUnlock;
         ExprPtr fileNumber;
         ExprPtr startRecord;
         ExprPtr endRecord;
 
-        [[nodiscard]] std::string_view NodeKind() const override { return "Lock"; }
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "Lock";
+        }
     };
 
     struct KeyStmt final : Stmt {
         enum class Action { Set, List, EventState };
         Action action;
-        
+
         ExprPtr n;
         ExprPtr stringExpr;
-        
+
         enum class State { On, Off, Stop };
         State state;
 
-        [[nodiscard]] std::string_view NodeKind() const override { return "Key"; }
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "Key";
+        }
     };
 
     struct OnEventStmt final : Stmt {
@@ -560,7 +562,9 @@ namespace QBC {
         ExprPtr n;
         std::string label;
 
-        [[nodiscard]] std::string_view NodeKind() const override { return "OnEvent"; }
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "OnEvent";
+        }
     };
 
     struct PrintStmt final : Stmt {
@@ -586,12 +590,13 @@ namespace QBC {
 
     // ── INPUT / LINE INPUT ────────────────────────────────────────────────────────
 
-
     struct OutStmt final : Stmt {
         ExprPtr port;
         ExprPtr data;
 
-        [[nodiscard]] std::string_view NodeKind() const override { return "OutStmt"; }
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "OutStmt";
+        }
     };
 
     struct InputStmt final : Stmt {
@@ -1141,4 +1146,3 @@ namespace QBC {
     };
 
 } // namespace QBC
-

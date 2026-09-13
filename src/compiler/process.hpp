@@ -1,3 +1,6 @@
+// QBX64 Compiler
+// Copyright (c) 2026 Samuel Gomes
+
 #pragma once
 
 #include "../../lib/src/qbx_process.hpp"

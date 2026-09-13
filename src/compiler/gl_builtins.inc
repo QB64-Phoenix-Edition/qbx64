@@ -1,7 +1,10 @@
+// QBX64 Compiler
+// Copyright (c) 2026 Samuel Gomes
+
 // OpenGL immediate-mode commands first whitelist.
 // Included from token.hpp, builtins.hpp and code_generator.hpp with different
 // macro definitions.
-//
+
 // Format: QBC_GL_BUILTIN(BuiltinId, "_GLNAME", CppName, minArgs, maxArgs, argCasts...)
 // The argCasts are string literals used as static_cast<...>() targets in codegen.
 

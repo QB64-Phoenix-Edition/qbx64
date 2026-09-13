@@ -1,3 +1,6 @@
+// QBX64 Compiler
+// Copyright (c) 2026 Samuel Gomes
+
 // OpenGL constants generated from gl_kit.bas
 // Included from builtin_constants.hpp's BuildBuiltinConstants().
 

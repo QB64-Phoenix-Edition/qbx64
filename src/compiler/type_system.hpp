@@ -659,7 +659,8 @@ namespace QBC {
         }
 
         // Bitwise operators always produce an integer result, treating floats as LONG.
-        if (op == TokenKind::KwAnd || op == TokenKind::KwOr || op == TokenKind::KwXor || op == TokenKind::KwEqv || op == TokenKind::KwImp || op == TokenKind::Shl || op == TokenKind::Shr || op == TokenKind::Rol || op == TokenKind::Ror) {
+        if (op == TokenKind::KwAnd || op == TokenKind::KwOr || op == TokenKind::KwXor || op == TokenKind::KwEqv || op == TokenKind::KwImp ||
+            op == TokenKind::Shl || op == TokenKind::Shr || op == TokenKind::Rol || op == TokenKind::Ror) {
             bool hasUnsigned64 = left.kind == TypeRef::Kind::UnsignedInteger64 || left.kind == TypeRef::Kind::UnsignedOffset ||
                                  right.kind == TypeRef::Kind::UnsignedInteger64 || right.kind == TypeRef::Kind::UnsignedOffset;
             bool hasSigned64 = left.kind == TypeRef::Kind::Integer64 || left.kind == TypeRef::Kind::Offset || right.kind == TypeRef::Kind::Integer64 ||
