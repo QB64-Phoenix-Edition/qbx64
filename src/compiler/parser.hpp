@@ -193,6 +193,7 @@ namespace QBC {
         std::vector<ParamDecl> ParseParamList();
         [[nodiscard]] bool IsNameToken(const Token &token) const;
         [[nodiscard]] bool IsStatementSeparator(TokenKind kind) const;
+        [[nodiscard]] bool IsStatementEnd(TokenKind kind) const;
         [[nodiscard]] bool IsTypeStart(const Token &token);
         [[nodiscard]] bool IsCastTypeFollowing();
 
@@ -210,6 +211,10 @@ namespace QBC {
     inline bool Parser::IsStatementSeparator(TokenKind kind) const {
         return kind == TokenKind::Newline || kind == TokenKind::Colon || kind == TokenKind::Eof || kind == TokenKind::Semicolon || kind == TokenKind::KwThen ||
                kind == TokenKind::KwElse || kind == TokenKind::KwTo || kind == TokenKind::KwStep;
+    }
+
+    inline bool Parser::IsStatementEnd(TokenKind kind) const {
+        return kind == TokenKind::Newline || kind == TokenKind::Colon || kind == TokenKind::Eof || kind == TokenKind::KwElse;
     }
 
 } // namespace QBC
@@ -939,9 +944,9 @@ namespace QBC {
             stmt->value = ParseExpr();
 
             // CONST initializers must end at statement boundary or comma-separated CONST list.
-            if (!Check(TokenKind::Comma) && !Check(TokenKind::Colon) && !Check(TokenKind::Newline) && !Check(TokenKind::Eof)) {
+            if (!Check(TokenKind::Comma) && !IsStatementEnd(Peek().kind) && !Check(TokenKind::Eof)) {
                 sink.Error("unexpected token after CONST expression", Peek().location);
-                while (!Check(TokenKind::Comma) && !Check(TokenKind::Colon) && !Check(TokenKind::Newline) && !Check(TokenKind::Eof)) {
+                while (!Check(TokenKind::Comma) && !IsStatementEnd(Peek().kind) && !Check(TokenKind::Eof)) {
                     Advance();
                 }
             }
@@ -1645,7 +1650,7 @@ namespace QBC {
                     block->body.push_back(std::move(procStmt));
                 }
 
-                while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+                while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
                     Advance();
                 }
                 SkipNewlines();
@@ -1744,7 +1749,7 @@ namespace QBC {
                     }
                     stmt->fields.push_back(std::move(field));
                 } while (Match(TokenKind::Comma));
-                while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::KwEnd)) {
+                while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind) && !Check(TokenKind::KwEnd)) {
                     Advance();
                 }
                 SkipNewlines();
@@ -1771,7 +1776,7 @@ namespace QBC {
 
             stmt->fields.push_back(std::move(field));
 
-            while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::KwEnd)) {
+            while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind) && !Check(TokenKind::KwEnd)) {
                 Advance();
             }
             SkipNewlines();
@@ -1830,7 +1835,7 @@ namespace QBC {
             }
         }
 
-        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+        while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
             PrintItem item;
 
             if (Match(TokenKind::Comma)) {
@@ -1885,7 +1890,7 @@ namespace QBC {
             }
         }
 
-        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+        while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
             PrintItem item;
 
             if (Match(TokenKind::Comma)) {
@@ -1930,10 +1935,10 @@ namespace QBC {
             if (!Match(TokenKind::Comma)) {
                 sink.Error("expected ',' after SEEK file number", Peek().location);
             }
-            if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+            if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
                 stmt->args.push_back(ParseExpr());
             }
-        } else if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+        } else if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
             // SEEK can also be a function call; accept a single expression argument.
             stmt->args.push_back(ParseExpr());
         }
@@ -1945,7 +1950,7 @@ namespace QBC {
         Token start = Advance();
         auto stmt = std::make_unique<EchoStmt>();
         stmt->location = start.location;
-        if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+        if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
             stmt->value = ParseExpr();
         }
         return stmt;
@@ -2057,7 +2062,7 @@ namespace QBC {
         }
 
         auto isAsToken = [this]() { return Check(TokenKind::KwAs); };
-        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !isAsToken()) {
+        while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind) && !isAsToken()) {
             Advance();
         }
 
@@ -2065,7 +2070,7 @@ namespace QBC {
 
         if (hasAs) {
             Match(TokenKind::Hash);
-            if (!Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+            if (!IsStatementEnd(Peek().kind) && !Check(TokenKind::Eof)) {
                 stmt->fileNum = ParseExpr();
             }
         } else {
@@ -2074,7 +2079,7 @@ namespace QBC {
 
         if (matchLenKeyword()) {
             Match(TokenKind::Eq);
-            if (!Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+            if (!IsStatementEnd(Peek().kind) && !Check(TokenKind::Eof)) {
                 stmt->recLen = ParseExpr();
             }
         }
@@ -2145,7 +2150,7 @@ namespace QBC {
         stmt->name = KeywordName(TokenKind::KwLine);
         stmt->kind = start.kind;
         stmt->builtinId = start.builtinId;
-        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+        while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
             stmt->args.push_back(ParseExpr());
             if (!Match(TokenKind::Comma)) {
                 break;
@@ -2182,14 +2187,14 @@ namespace QBC {
 
         // Optional color argument; consecutive commas mean the color is omitted.
         if (Match(TokenKind::Comma)) {
-            if (!Check(TokenKind::Comma) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+            if (!Check(TokenKind::Comma) && !IsStatementEnd(Peek().kind) && !Check(TokenKind::Eof)) {
                 stmt->color = ParseExpr();
             }
         }
 
         // Optional B/BF box flag or numeric line-style pattern.
         if (Match(TokenKind::Comma)) {
-            if (!Check(TokenKind::Comma) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+            if (!Check(TokenKind::Comma) && !IsStatementEnd(Peek().kind) && !Check(TokenKind::Eof)) {
                 if (Check(TokenKind::Identifier) || Check(TokenKind::FunctionIdent)) {
                     std::string upper = QBX::String::ToUpper(Peek().text);
                     if (upper == Keyword::K_B) {
@@ -2209,7 +2214,7 @@ namespace QBC {
 
         // LINE ... , [color], [B|BF], [style] — optional style pattern after B/BF.
         if (Match(TokenKind::Comma)) {
-            if (!Check(TokenKind::Comma) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+            if (!Check(TokenKind::Comma) && !IsStatementEnd(Peek().kind) && !Check(TokenKind::Eof)) {
                 stmt->styleExpr = ParseExpr();
             }
         }
@@ -2228,7 +2233,7 @@ namespace QBC {
         // Empty slots are indicated by consecutive commas.
         auto parseOptionalField = [this](ExprPtr &field) {
             if (Match(TokenKind::Comma)) {
-                if (!Check(TokenKind::Comma) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+                if (!Check(TokenKind::Comma) && !IsStatementEnd(Peek().kind) && !Check(TokenKind::Eof)) {
                     field = ParseExpr();
                 }
             }
@@ -2267,7 +2272,7 @@ namespace QBC {
             Token arrTok = Peek();
             if (arrTok.kind != TokenKind::Identifier && arrTok.kind != TokenKind::FunctionIdent) {
                 sink.Error("expected array name after PALETTE USING", arrTok.location);
-                while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+                while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
                     Advance();
                 }
                 return stmt;
@@ -2350,11 +2355,11 @@ namespace QBC {
         Expect(TokenKind::Minus, "expected '-' between VIEW coordinates");
         stmt->end = ParseCoordinate("VIEW end coordinate");
         if (Match(TokenKind::Comma)) {
-            if (!Check(TokenKind::Comma) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+            if (!Check(TokenKind::Comma) && !IsStatementEnd(Peek().kind) && !Check(TokenKind::Eof)) {
                 stmt->fill = ParseExpr();
             }
             if (Match(TokenKind::Comma)) {
-                if (!Check(TokenKind::Comma) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+                if (!Check(TokenKind::Comma) && !IsStatementEnd(Peek().kind) && !Check(TokenKind::Eof)) {
                     stmt->border = ParseExpr();
                 }
             }
@@ -2532,7 +2537,7 @@ namespace QBC {
             // Keep parser forward progress for unsupported ON variants.
             auto stmt = std::make_unique<OnErrorStmt>();
             stmt->location = start.location;
-            while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+            while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
                 Advance();
             }
             return stmt;
@@ -2735,7 +2740,7 @@ namespace QBC {
         auto stmt = std::make_unique<ErrorStmt>();
         stmt->location = start.location;
 
-        if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+        if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
             stmt->code = ParseExpr();
         }
 
@@ -2824,10 +2829,10 @@ namespace QBC {
         // The flat data buffer is emitted later with an offset table, so surrounding
         // whitespace and comma separators are not stored. Spaces inside quoted strings
         // and within unquoted strings are preserved exactly as QB64-PE does.
-        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+        while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
             std::size_t itemStart = Peek().location.offset;
             std::size_t itemEnd = itemStart;
-            while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Comma)) {
+            while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind) && !Check(TokenKind::Comma)) {
                 Token t = Advance();
                 itemEnd = t.location.offset + t.location.length;
             }
@@ -2889,7 +2894,7 @@ namespace QBC {
         auto stmt = std::make_unique<ReadStmt>();
         stmt->location = start.location;
 
-        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+        while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
             stmt->targets.push_back(ParseExpr());
             if (!Match(TokenKind::Comma)) {
                 break;
@@ -2903,7 +2908,7 @@ namespace QBC {
         auto stmt = std::make_unique<RestoreStmt>();
         stmt->location = start.location;
 
-        if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+        if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
             // RESTORE can take a label or line number
             Token t = Peek();
             if (t.kind == TokenKind::IntegerLiteral || t.kind == TokenKind::FloatLiteral) {
@@ -3088,19 +3093,19 @@ namespace QBC {
             stmt->array = ParseExpr();
 
             if (!isGet && Match(TokenKind::Comma)) {
-                if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+                if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
                     if (Match(TokenKind::KwClip)) {
                         stmt->clip = true;
                     }
 
-                    if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Comma)) {
+                    if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind) && !Check(TokenKind::Comma)) {
                         Token actionTok = Advance();
                         stmt->action = actionTok.text;
                     }
                 }
 
                 if (Match(TokenKind::Comma)) {
-                    if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+                    if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
                         stmt->border = ParseExpr();
                     }
                 }
@@ -3117,17 +3122,17 @@ namespace QBC {
         stmt->fileNum = ParseExpr();
 
         if (Match(TokenKind::Comma)) {
-            if (!Check(TokenKind::Comma) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+            if (!Check(TokenKind::Comma) && !IsStatementEnd(Peek().kind) && !Check(TokenKind::Eof)) {
                 stmt->recNum = ParseExpr();
             }
-            if (!Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+            if (!IsStatementEnd(Peek().kind) && !Check(TokenKind::Eof)) {
                 if (!Match(TokenKind::Comma)) {
                     sink.Error("expected ',' before GET/PUT target", Peek().location);
                 }
             }
         }
 
-        if (!Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+        if (!IsStatementEnd(Peek().kind) && !Check(TokenKind::Eof)) {
             stmt->variable = ParseExpr();
         }
 
@@ -3222,7 +3227,7 @@ namespace QBC {
         if (start.kind == TokenKind::KwSystem) {
             auto stmt = std::make_unique<SystemStmt>();
             stmt->location = start.location;
-            if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+            if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind) && !Check(TokenKind::KwElse)) {
                 (void)ParseExpr();
             }
             return stmt;
@@ -3230,7 +3235,7 @@ namespace QBC {
 
         auto stmt = std::make_unique<EndStmt>();
         stmt->location = start.location;
-        if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+        if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind) && !Check(TokenKind::KwElse)) {
             stmt->exitCode = ParseExpr();
         }
         return stmt;
@@ -3271,14 +3276,14 @@ namespace QBC {
             ExprPtr handle;
 
             if (Match(TokenKind::Comma)) {
-                if (!Check(TokenKind::Comma) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+                if (!Check(TokenKind::Comma) && !IsStatementEnd(Peek().kind) && !Check(TokenKind::Eof)) {
                     color1 = ParseExpr();
                     if (Match(TokenKind::KwTo)) {
                         color2 = ParseExpr();
                     }
                 }
                 if (Match(TokenKind::Comma)) {
-                    if (!Check(TokenKind::Newline) && !Check(TokenKind::Colon) && !Check(TokenKind::Eof)) {
+                    if (!IsStatementEnd(Peek().kind) && !Check(TokenKind::Eof)) {
                         handle = ParseExpr();
                     }
                 }
@@ -3419,7 +3424,7 @@ namespace QBC {
                 if (stmt->args.empty()) {
                     addIntLiteral(-1);
                 }
-                if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && isExprStart(Peek().kind)) {
+                if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind) && isExprStart(Peek().kind)) {
                     stmt->args.push_back(ParseExpr());
                 } else {
                     addIntLiteral(-1);
@@ -3463,7 +3468,7 @@ namespace QBC {
             stmt->name = id.text;
             stmt->kind = id.kind;
             stmt->builtinId = id.builtinId;
-            while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+            while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
                 Advance();
             }
             return stmt;
@@ -3478,7 +3483,7 @@ namespace QBC {
             int mode = 0;   // 0 = OFF, 1 = STRETCH, 2 = SQUAREPIXELS
             int smooth = 0; // 0 = OFF, 1 = SMOOTH
 
-            if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+            if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
                 if (Check(TokenKind::KwExtBuiltin) || Check(TokenKind::Identifier)) {
                     std::string text = QBX::String::ToUpper(Peek().text);
                     if (text == "_STRETCH")
@@ -3832,7 +3837,7 @@ namespace QBC {
         stmt->name = name;
         stmt->kind = start.kind;
         stmt->builtinId = start.builtinId;
-        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+        while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
             Advance();
         }
         return stmt;
@@ -3879,7 +3884,7 @@ namespace QBC {
         stmt->kind = start.kind;
         stmt->builtinId = start.builtinId;
 
-        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+        while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
             if (Match(TokenKind::Comma)) {
                 auto zero = std::make_unique<IntLiteralExpr>();
                 zero->location = start.location;
@@ -3915,7 +3920,7 @@ namespace QBC {
             return stmt;
         }
 
-        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+        while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
             if (Match(TokenKind::Comma)) {
                 auto zero = std::make_unique<IntLiteralExpr>();
                 zero->location = start.location;
@@ -3950,7 +3955,7 @@ namespace QBC {
             }
         }
 
-        if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+        if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
             stmt->args.push_back(ParseExpr());
 
             // Optional trailing modifiers: SHELL command, _DONTWAIT, _HIDE
@@ -3983,7 +3988,7 @@ namespace QBC {
             stmt->flags |= 0x01;
         }
 
-        if (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+        if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
             stmt->args.push_back(ParseExpr());
         }
 
@@ -3998,7 +4003,7 @@ namespace QBC {
         stmt->kind = start.kind;
         stmt->builtinId = start.builtinId;
 
-        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon)) {
+        while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
             if (Check(TokenKind::Comma)) {
                 Advance();
                 stmt->args.push_back(nullptr);
@@ -4022,7 +4027,7 @@ namespace QBC {
         stmt->builtinId = start.builtinId;
 
         uint32_t position = 0;
-        while (!Check(TokenKind::Eof) && !Check(TokenKind::Newline) && !Check(TokenKind::Colon) && position < 4) {
+        while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind) && position < 4) {
             if (Check(TokenKind::Comma)) {
                 Advance();
                 stmt->args.push_back(nullptr);
