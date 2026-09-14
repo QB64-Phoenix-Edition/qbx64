@@ -2829,10 +2829,14 @@ namespace QBC {
         // The flat data buffer is emitted later with an offset table, so surrounding
         // whitespace and comma separators are not stored. Spaces inside quoted strings
         // and within unquoted strings are preserved exactly as QB64-PE does.
-        while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
+        auto isDataEnd = [](TokenKind kind) {
+            return kind == TokenKind::Newline || kind == TokenKind::Colon || kind == TokenKind::Eof;
+        };
+
+        while (!Check(TokenKind::Eof) && !isDataEnd(Peek().kind)) {
             std::size_t itemStart = Peek().location.offset;
             std::size_t itemEnd = itemStart;
-            while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind) && !Check(TokenKind::Comma)) {
+            while (!Check(TokenKind::Eof) && !isDataEnd(Peek().kind) && !Check(TokenKind::Comma)) {
                 Token t = Advance();
                 itemEnd = t.location.offset + t.location.length;
             }

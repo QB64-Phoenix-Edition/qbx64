@@ -1076,6 +1076,9 @@ namespace QBC {
             if (lower == "line-args") {
                 return SubstLine();
             }
+            if (lower == "circle-args") {
+                return SubstCircle();
+            }
             if (lower == "lock-args") {
                 return SubstLock();
             }
@@ -1286,6 +1289,26 @@ namespace QBC {
             return verbs[v];
         }
 
+        std::string SubstCircle() {
+            const int32_t firstCoordId = GetSymbolId("1st-coord");
+            int32_t startOffset = -1;
+            for (std::size_t i = 0; i < stack.size(); ++i) {
+                if (StackPeekId(static_cast<int32_t>(i)) == firstCoordId) {
+                    startOffset = static_cast<int32_t>(i);
+                    break;
+                }
+            }
+            if (startOffset == -1) {
+                return "";
+            }
+
+            std::string out = "{" + std::to_string(startOffset) + "}";
+            for (int32_t i = startOffset - 1; i >= 0; --i) {
+                out += ", {" + std::to_string(i) + "}";
+            }
+            return out;
+        }
+
         std::string SubstLock() {
             const int32_t flags = FetchIntAsLong(0);
             if ((flags & 2) == 0) {
@@ -1361,22 +1384,50 @@ namespace QBC {
         }
 
         std::string SubstLine() {
-            const int32_t lineForm = pcode - 0xBB;
-            const int32_t flags = FetchInt(0) & 3;
+            const int32_t flags = FetchIntAsLong(0) & 3;
             std::string bf;
             if (flags == 1) { bf = "B"; } else if (flags == 2) { bf = "BF"; }
-            if (!bf.empty()) {
-                if (lineForm == 0) return "{0}, , " + bf;
-                if (lineForm == 1) return "{1}, {0}, " + bf;
-                if (lineForm == 2) return "{2}{1}, " + bf + ", {0}";
-                if (lineForm == 3) return "{1}, , " + bf + ", {0}";
+
+            if (stack.size() <= 1) return "";
+
+            int32_t numArgs = 0;
+            if (stack.back().first == 0x083 || stack.back().first == 0x084) {
+                numArgs = 2; // [1st-coord or nularg], [2nd-coord]
             } else {
-                if (lineForm == 0) return "{0}";
-                if (lineForm == 1) return "{1}, {0}";
-                if (lineForm == 2) return "{2}{1}, , , {0}";
-                if (lineForm == 3) return "{1}, , , {0}";
+                numArgs = 3; // [1st-coord or nularg], [2nd-coord], [color]
             }
-            return "";
+            numArgs = std::min(numArgs, static_cast<int32_t>(stack.size()) - 1);
+            if (numArgs <= 0) return "";
+
+            std::size_t firstCoordIdx = stack.size() - numArgs;
+            bool has1stCoord = (stack[firstCoordIdx].first == GetSymbolId("1st-coord"));
+            bool hasNulArg = (stack[firstCoordIdx].first == GetSymbolId("nularg"));
+
+            std::string base;
+            if (numArgs == 1) {
+                base = "{0}";
+            } else if (numArgs == 2) {
+                if (has1stCoord || hasNulArg) {
+                    base = "{1}{0}";
+                } else {
+                    base = "{1}, {0}";
+                }
+            } else {
+                if (has1stCoord || hasNulArg) {
+                    base = "{2}{1}, {0}";
+                } else {
+                    base = "{2}, {1}, {0}";
+                }
+            }
+
+            if (!bf.empty()) {
+                if (numArgs == 3) {
+                    base += ", " + bf;
+                } else {
+                    base += ", , " + bf;
+                }
+            }
+            return base;
         }
 
         bool TokenizeTag(std::string tag, int32_t &tagType, int32_t &tagParam, std::string &tagName) {
@@ -1666,6 +1717,9 @@ namespace QBC {
                     text = text.substr(lhs + 3);
                 }
                 if (ExecuteRule(rule.id, text)) {
+                    if (pcode >= 0 && pcode <= 5) {
+                        FlushStack();
+                    }
                     return;
                 }
             }
@@ -1675,7 +1729,11 @@ namespace QBC {
 
         void FlushStack() {
             for (std::size_t i = 1; i < stack.size(); ++i) {
-                stack[0].second += stack[i].second;
+                if (i > 1 && stack[i - 1].first == 172 && stack[i].first == 172) {
+                    stack[0].second += ", " + stack[i].second.substr(6);
+                } else {
+                    stack[0].second += stack[i].second;
+                }
             }
             stack.resize(1);
         }
@@ -1870,7 +1928,7 @@ namespace QBC {
             return false;
         }
 
-        static constexpr std::array<std::string_view, 889> QuickBinaryParseRules = {
+        static constexpr std::array<std::string_view, 891> QuickBinaryParseRules = {
             "0x000",
             "newline::=.{#newline}{#tabh}",
             "0x001",
@@ -2240,9 +2298,11 @@ namespace QBC {
             "prnsrl::={prncma|prnsmc|self:1} {expr:0};|{expr:0};",
             "0x096",
             "{prnmod:3} {prnuse:2} {prnsmc|prncma|prnsrl:1} {expr:0}",
+            "{prnmod:2} {prnuse:1} {expr:0}",
             "{prnmod:2} {prnsmc|prncma|prnsrl:1} {expr:0}",
             "{prnmod:1} {prnsmc|prncma|prnsrl|expr:0}",
             "PRINT {prnuse:2} {prnsmc|prncma|prnsrl:1} {expr:0}",
+            "PRINT {prnuse:1} {expr:0}",
             "PRINT {prnsmc|prncma|prnsrl:1} {expr:0}",
             "PRINT {prnsmc|prncma|prnsrl|expr:0}",
             "0x097",
@@ -2312,7 +2372,7 @@ namespace QBC {
             "2",
             "GET {2}, {1}, {0}",
             "0x0b4",
-            "GET {1}, {0}",
+            "GET {2}{1}, {0}",
             "0x0b5",
             "2",
             "PUT {1}, {0}, {#action-verb}",
