@@ -23,3 +23,13 @@ Short-term context and actionable items for the QBX64 project.
 ## Active Blockers
 
 - None currently.
+
+## Test Results
+
+- [x] `SINEWAVE.BAS`, `TORUS.BAS`, `QSPACE.BAS`: Fixed stack-corruption caused by newlines leaving dummy values on the stack, which threw off `LINE` and `CIRCLE` varargs counts.
+- [x] `REMLINE.BAS`: Fixed `ParseData()` incorrectly stopping at `ELSE` (which is normally a statement terminator).
+- [x] `xwing.bas`, `carracingenglish.bas`, `sudoku.bas`: These now compile successfully thanks to the cascaded AST parser fixes.
+- [ ] `GORILLA.BAS` / `NIBBLES.BAS`: QBasic 1.1 (`magic=2300`) files. The `Vbdos1QuickBinaryPlugin` does not currently parse procedure-local symbol tables. When local variables are referenced, their local offsets are erroneously mapped into the global symbol table, resulting in garbage variables (e.g., `seU...` or `MakeCityScape` instead of `a$`).
+- [ ] `QBLOCKS.BAS` / `MANDEL.BAS`: Fails in semantic analysis with `expected "," after PALETTE attribute`.
+- [ ] `QCARDS.BAS`: Fails in C++ codegen/type-checking due to `int16_t` being assigned/compared to a User-Defined Type (`TYPE_PERSON`).
+- [ ] `QMAZE.BAS`: Fails with `Label "TIMERUPDATE" not defined` (likely a scoping issue with event handlers).
