@@ -2451,7 +2451,7 @@ namespace QBC {
             "0x0d3",
             "PALETTE {1}, {0}",
             "0x0d4",
-            "PALETTE {0}",
+            "PALETTE USING {0}",
             "0x0d5",
             "PCOPY {1}, {0}",
             "0x0d6",
