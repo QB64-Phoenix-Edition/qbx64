@@ -676,13 +676,13 @@ namespace QBC {
             }
             std::string typeName = symbol->type ? symbol->type->CppTypeName() : std::string("int32_t");
             std::string varName = MangleVar(symbol->name, symbol->type ? *symbol->type : *BuiltinType::Long());
-            
+
             std::string linkage = "static ";
             if (!symbol->commonBlock.empty()) {
                 linkage = "inline ";
                 EmitLine("namespace COMMON_" + QBX::String::ToUpperIdentifier(symbol->commonBlock) + " {");
             }
-            
+
             if (symbol->type && symbol->type->IsArray()) {
                 const bool isFixed = symbol->type->IsFixedArray();
                 const std::size_t ndims = symbol->type->dimensions.size();
@@ -717,7 +717,7 @@ namespace QBC {
             } else {
                 EmitLine(linkage + typeName + " " + varName + "{};");
             }
-            
+
             if (!symbol->commonBlock.empty()) {
                 EmitLine("}");
             }
@@ -1076,19 +1076,23 @@ namespace QBC {
                     }
                     for (const std::string &candidate : candidates) {
                         std::filesystem::path libPath = absolute ? std::filesystem::path(candidate) : sourceDir / candidate;
-                        if (std::filesystem::exists(libPath)) return true;
+                        if (std::filesystem::exists(libPath))
+                            return true;
                     }
                     return false;
                 };
                 auto findStaticLib = [&]() -> std::string {
                     std::string libBase = symbol->libName;
-                    if (QBX::String::BeginsWith(libBase, "./")) libBase = libBase.substr(2);
+                    if (QBX::String::BeginsWith(libBase, "./"))
+                        libBase = libBase.substr(2);
                     const bool absolute = isAbsoluteLibPath(symbol->libName);
                     std::vector<std::string> candidates = {symbol->libName, symbol->libName + ".a", symbol->libName + ".lib"};
-                    if (!absolute) candidates.push_back("./lib" + libBase + ".a");
+                    if (!absolute)
+                        candidates.push_back("./lib" + libBase + ".a");
                     for (const std::string &candidate : candidates) {
                         std::filesystem::path libPath = absolute ? std::filesystem::path(candidate) : sourceDir / candidate;
-                        if (std::filesystem::exists(libPath)) return libPath.string();
+                        if (std::filesystem::exists(libPath))
+                            return libPath.string();
                     }
                     return "";
                 };
@@ -1172,9 +1176,11 @@ namespace QBC {
 
                 std::filesystem::path sourceDir = std::filesystem::path(symbol->declaredAt.file).parent_path();
                 auto hasDynamicLib = [&]() -> bool {
-                    if (symbol->libName.empty()) return false;
+                    if (symbol->libName.empty())
+                        return false;
                     std::string libBase = symbol->libName;
-                    if (QBX::String::BeginsWith(libBase, "./")) libBase = libBase.substr(2);
+                    if (QBX::String::BeginsWith(libBase, "./"))
+                        libBase = libBase.substr(2);
                     const bool absolute = isAbsoluteLibPath(symbol->libName);
                     std::vector<std::string> candidates = {symbol->libName, symbol->libName + ".so", symbol->libName + ".dylib", symbol->libName + ".dll"};
                     if (!absolute) {
@@ -1183,19 +1189,23 @@ namespace QBC {
                     }
                     for (const std::string &candidate : candidates) {
                         std::filesystem::path libPath = absolute ? std::filesystem::path(candidate) : sourceDir / candidate;
-                        if (std::filesystem::exists(libPath)) return true;
+                        if (std::filesystem::exists(libPath))
+                            return true;
                     }
                     return false;
                 };
                 auto findStaticLib = [&]() -> std::string {
                     std::string libBase = symbol->libName;
-                    if (QBX::String::BeginsWith(libBase, "./")) libBase = libBase.substr(2);
+                    if (QBX::String::BeginsWith(libBase, "./"))
+                        libBase = libBase.substr(2);
                     const bool absolute = isAbsoluteLibPath(symbol->libName);
                     std::vector<std::string> candidates = {symbol->libName, symbol->libName + ".a", symbol->libName + ".lib"};
-                    if (!absolute) candidates.push_back("./lib" + libBase + ".a");
+                    if (!absolute)
+                        candidates.push_back("./lib" + libBase + ".a");
                     for (const std::string &candidate : candidates) {
                         std::filesystem::path libPath = absolute ? std::filesystem::path(candidate) : sourceDir / candidate;
-                        if (std::filesystem::exists(libPath)) return libPath.string();
+                        if (std::filesystem::exists(libPath))
+                            return libPath.string();
                     }
                     return "";
                 };
@@ -1214,7 +1224,7 @@ namespace QBC {
                     }
                     EmitLine(returnType + " " + MangleFunction(symbol->name, retType) + "(" + sig.str() + ") {");
                     ++indentLevel;
-                    
+
                     std::string invokePrefix;
                     if (symbol->isCustomTypeLib && symbol->libName.empty() && !hasHeader) {
                         EmitLine("using __qbc_fn_t = " + cReturnType + " (*)(" + types.str() + ");");
@@ -8128,15 +8138,15 @@ namespace QBC {
                 return true;
             }
             if (Symbol *symbol = symbols.Lookup(var->name)) {
-            if (symbol->kind == SymbolKind::Function) {
-                if (functionStack.empty()) {
-                    return false;
+                if (symbol->kind == SymbolKind::Function) {
+                    if (functionStack.empty()) {
+                        return false;
+                    }
+                    const FunctionDefStmt &currentFn = *functionStack.back();
+                    return QBX::String::ToUpper(currentFn.name) == QBX::String::ToUpper(var->name);
                 }
-                const FunctionDefStmt &currentFn = *functionStack.back();
-                return QBX::String::ToUpper(currentFn.name) == QBX::String::ToUpper(var->name);
+                return symbol->kind != SymbolKind::Constant;
             }
-            return symbol->kind != SymbolKind::Constant;
-        }
             if (var->builtinId == BuiltinId::MouseInput || var->builtinId == BuiltinId::MouseX || var->builtinId == BuiltinId::MouseY ||
                 var->builtinId == BuiltinId::MouseHidden || var->builtinId == BuiltinId::MouseMovementX || var->builtinId == BuiltinId::MouseMovementY ||
                 var->builtinId == BuiltinId::MouseWheel || var->builtinId == BuiltinId::KeyHit || var->builtinId == BuiltinId::FontHeight ||

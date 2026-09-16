@@ -529,6 +529,14 @@ namespace QBC {
                     args.push_back(lib);
                 }
                 args.push_back("-Wl,--no-whole-archive");
+#elif defined(_WIN32)
+                for (const std::string &lib : extraLinkLibs) {
+                    args.push_back(lib);
+                }
+#else
+                for (const std::string &lib : extraLinkLibs) {
+                    args.push_back(lib);
+                }
 #endif
             }
             args.push_back(runtimeLib.string());

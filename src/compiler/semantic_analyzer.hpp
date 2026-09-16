@@ -426,8 +426,8 @@ namespace QBC {
 
     inline SemanticAnalyzer::SemanticAnalyzer(DiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types, const SemanticAnalyzerOptions &opts)
         : sink(sink), symbols(symbols), types(types), defaults(), optionBase(0), defaultArraysDynamic(opts.defaultArraysDynamic),
-          requireExplicitVariables(opts.requireExplicitVariables), requireExplicitArrays(opts.requireExplicitArrays),
-          isMainModule(opts.isMainModule), arrayModeChanges(opts.arrayModeChanges), alignChanges(opts.alignChanges), returnType(nullptr) {}
+          requireExplicitVariables(opts.requireExplicitVariables), requireExplicitArrays(opts.requireExplicitArrays), isMainModule(opts.isMainModule),
+          arrayModeChanges(opts.arrayModeChanges), alignChanges(opts.alignChanges), returnType(nullptr) {}
 
     inline bool SemanticAnalyzer::ArraysDynamicAt(const SourceLocation &loc) const {
         bool dynamic = defaultArraysDynamic;
@@ -463,9 +463,8 @@ namespace QBC {
             if (stmt) {
                 if (!isMainModule) {
                     std::string_view kind = stmt->NodeKind();
-                    if (kind != "Dim" && kind != "Const" && kind != "DefType" && kind != "OptionBase" &&
-                        kind != "SubDef" && kind != "FunctionDef" && kind != "Declare" && kind != "TypeDef" &&
-                        kind != "Common" && kind != "Shared" && kind != "Data" && kind != "Meta" && kind != "Block") {
+                    if (kind != "Dim" && kind != "Const" && kind != "DefType" && kind != "OptionBase" && kind != "SubDef" && kind != "FunctionDef" &&
+                        kind != "Declare" && kind != "TypeDef" && kind != "Common" && kind != "Shared" && kind != "Data" && kind != "Meta" && kind != "Block") {
                         sink.Error("Executable statements are not allowed at the module level in non-main modules", stmt->location);
                     }
                 }
@@ -1963,16 +1962,16 @@ namespace QBC {
     inline bool SemanticAnalyzer::IsByRefLvalue(const Expr &expr) const {
         if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
             if (symbols.Lookup(var->name, SymbolKind::Constant)) {
-            return false;
-        }
-        if (Symbol *sym = symbols.Lookup(var->name)) {
-            if (sym->kind == SymbolKind::Function) {
-                if (!inFunction || QBX::String::ToUpper(currentRoutineName) != QBX::String::ToUpper(var->name)) {
-                    return false;
+                return false;
+            }
+            if (Symbol *sym = symbols.Lookup(var->name)) {
+                if (sym->kind == SymbolKind::Function) {
+                    if (!inFunction || QBX::String::ToUpper(currentRoutineName) != QBX::String::ToUpper(var->name)) {
+                        return false;
+                    }
                 }
             }
-        }
-        return true;
+            return true;
         }
 
         if (dynamic_cast<const IndexExpr *>(&expr) || dynamic_cast<const MemberExpr *>(&expr)) {
@@ -3993,7 +3992,7 @@ namespace QBC {
                     sink.Error("Variable '" + decl.name + "' is already defined as a non-array", shared.location);
                 }
                 Symbol alias = *existing;
-                alias.isShared = true; 
+                alias.isShared = true;
                 symbols.CurrentScope()->Declare(std::move(alias));
             } else {
                 Symbol symbol(decl.dimensions.empty() ? SymbolKind::Variable : SymbolKind::Array, decl.name, type, shared.location);
