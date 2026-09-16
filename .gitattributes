@@ -2,7 +2,7 @@
 * text=auto
 
 # Force LF for shell scripts and test files
-*.sh text eol=lf
+*.output text eol=lf
 *.err text eol=lf
 *.flags text eol=lf
 
