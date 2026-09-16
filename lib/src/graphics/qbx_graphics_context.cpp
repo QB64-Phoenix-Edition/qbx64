@@ -1777,7 +1777,7 @@ namespace QBX {
                 case static_cast<int32_t>(DisplayLayer::Software): { // _SOFTWARE
                     if (tex.id != 0) {
                         Renderer::SetTextureFilter(tex.id, rmode == 3);
-                        const float src[4] = {0.0f, 0.0f, static_cast<float>(tex.width), -static_cast<float>(tex.height)};
+                        const float src[4] = {0.0f, 0.0f, static_cast<float>(tex.width), static_cast<float>(tex.height)};
                         if (rmode >= 2) {
                             Renderer::DrawTextureScaled(tex.id, tex.width, tex.height, src, dstRect, ColorWhite);
                         } else {

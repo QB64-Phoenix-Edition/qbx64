@@ -193,10 +193,24 @@ namespace QBX {
             return;
         }
 
-        int32_t x1 = static_cast<int32_t>(x1f);
-        int32_t y1 = static_cast<int32_t>(y1f);
-        int32_t x2 = static_cast<int32_t>(x2f);
-        int32_t y2 = static_cast<int32_t>(y2f);
+        const int64_t destHandle = GetDest();
+        Image &img = GraphicsInternal::GetImage(destHandle);
+        const GraphicsContext::ImageState &state = GraphicsContext::Instance().GetImageState(destHandle);
+        float mx1 = state.hasWindow ? GraphicsContext::Instance().PMap(destHandle, x1f, 0) : x1f;
+        float my1 = state.hasWindow ? GraphicsContext::Instance().PMap(destHandle, y1f, 1) : y1f;
+        float mx2 = state.hasWindow ? GraphicsContext::Instance().PMap(destHandle, x2f, 0) : x2f;
+        float my2 = state.hasWindow ? GraphicsContext::Instance().PMap(destHandle, y2f, 1) : y2f;
+        if (state.hasView && !state.viewScreen) {
+            mx1 += static_cast<float>(state.viewMinX);
+            my1 += static_cast<float>(state.viewMinY);
+            mx2 += static_cast<float>(state.viewMinX);
+            my2 += static_cast<float>(state.viewMinY);
+        }
+
+        int32_t x1 = static_cast<int32_t>(std::lround(mx1));
+        int32_t y1 = static_cast<int32_t>(std::lround(my1));
+        int32_t x2 = static_cast<int32_t>(std::lround(mx2));
+        int32_t y2 = static_cast<int32_t>(std::lround(my2));
 
         if (x1 > x2) {
             std::swap(x1, x2);
@@ -211,9 +225,6 @@ namespace QBX {
             return;
         }
 
-        const int64_t destHandle = GetDest();
-        Image &img = GraphicsInternal::GetImage(destHandle);
-        const GraphicsContext::ImageState &state = GraphicsContext::Instance().GetImageState(destHandle);
         const GetPutInfo info = GetGetPutInfo(state.mode);
 
         if (bufferBytes < info.RequiredBytes(width, height)) {
@@ -265,8 +276,15 @@ namespace QBX {
             return;
         }
 
-        const int32_t x = static_cast<int32_t>(xf);
-        const int32_t y = static_cast<int32_t>(yf);
+        float mx = state.hasWindow ? GraphicsContext::Instance().PMap(destHandle, xf, 0) : xf;
+        float my = state.hasWindow ? GraphicsContext::Instance().PMap(destHandle, yf, 1) : yf;
+        if (state.hasView && !state.viewScreen) {
+            mx += static_cast<float>(state.viewMinX);
+            my += static_cast<float>(state.viewMinY);
+        }
+
+        const int32_t x = static_cast<int32_t>(std::lround(mx));
+        const int32_t y = static_cast<int32_t>(std::lround(my));
 
         int32_t destX1 = x;
         int32_t destY1 = y;

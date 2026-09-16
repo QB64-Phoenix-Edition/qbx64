@@ -87,15 +87,25 @@ namespace QBX {
             return;
         }
 
-        const int32_t ix = static_cast<int32_t>(x);
-        const int32_t iy = static_cast<int32_t>(y);
+        const GraphicsContext::ImageState &state = GraphicsContext::Instance().GetImageState(destHandle);
+        float mx = state.hasWindow ? GraphicsContext::Instance().PMap(destHandle, x, 0) : x;
+        float my = state.hasWindow ? GraphicsContext::Instance().PMap(destHandle, y, 1) : y;
+        if (state.hasView && !state.viewScreen) {
+            mx += static_cast<float>(state.viewMinX);
+            my += static_cast<float>(state.viewMinY);
+        }
+        const int32_t ix = static_cast<int32_t>(std::lround(mx));
+        const int32_t iy = static_cast<int32_t>(std::lround(my));
         const int32_t w = img.width;
         const int32_t h = img.height;
-        if (ix < 0 || iy < 0 || ix >= w || iy >= h) {
+        const int32_t minX = state.hasView ? state.viewMinX : 0;
+        const int32_t maxX = state.hasView ? state.viewMaxX : w - 1;
+        const int32_t minY = state.hasView ? state.viewMinY : 0;
+        const int32_t maxY = state.hasView ? state.viewMaxY : h - 1;
+        if (ix < minX || iy < minY || ix > maxX || iy > maxY) {
             return;
         }
 
-        const GraphicsContext::ImageState &state = GraphicsContext::Instance().GetImageState(destHandle);
         const bool isIndexed = img.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE;
         const std::vector<uint32_t> &palette = state.palette;
 
@@ -133,7 +143,7 @@ namespace QBX {
             for (const auto &d : dirs) {
                 int32_t nx = cx + d[0];
                 int32_t ny = cy + d[1];
-                if (nx < 0 || ny < 0 || nx >= w || ny >= h) {
+                if (nx < minX || ny < minY || nx > maxX || ny > maxY) {
                     continue;
                 }
                 std::size_t off = static_cast<std::size_t>(ny) * w + nx;
@@ -158,16 +168,26 @@ namespace QBX {
             return;
         }
 
-        const int32_t ix = static_cast<int32_t>(x);
-        const int32_t iy = static_cast<int32_t>(y);
+        const GraphicsContext::ImageState &state = GraphicsContext::Instance().GetImageState(destHandle);
+        float mx = state.hasWindow ? GraphicsContext::Instance().PMap(destHandle, x, 0) : x;
+        float my = state.hasWindow ? GraphicsContext::Instance().PMap(destHandle, y, 1) : y;
+        if (state.hasView && !state.viewScreen) {
+            mx += static_cast<float>(state.viewMinX);
+            my += static_cast<float>(state.viewMinY);
+        }
+        const int32_t ix = static_cast<int32_t>(std::lround(mx));
+        const int32_t iy = static_cast<int32_t>(std::lround(my));
         const int32_t w = img.width;
         const int32_t h = img.height;
-        if (ix < 0 || iy < 0 || ix >= w || iy >= h) {
+        const int32_t minX = state.hasView ? state.viewMinX : 0;
+        const int32_t maxX = state.hasView ? state.viewMaxX : w - 1;
+        const int32_t minY = state.hasView ? state.viewMinY : 0;
+        const int32_t maxY = state.hasView ? state.viewMaxY : h - 1;
+        if (ix < minX || iy < minY || ix > maxX || iy > maxY) {
             return;
         }
 
         const int32_t mode = GraphicsInternal::GetMode(destHandle);
-        const GraphicsContext::ImageState &state = GraphicsContext::Instance().GetImageState(destHandle);
         const bool isIndexed = img.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE;
         const std::vector<uint32_t> &palette = state.palette;
 
@@ -203,7 +223,7 @@ namespace QBX {
             for (const auto &d : dirs) {
                 int32_t nx = cx + d[0];
                 int32_t ny = cy + d[1];
-                if (nx < 0 || ny < 0 || nx >= w || ny >= h) {
+                if (nx < minX || ny < minY || nx > maxX || ny > maxY) {
                     continue;
                 }
                 std::size_t off = static_cast<std::size_t>(ny) * w + nx;

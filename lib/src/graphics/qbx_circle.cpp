@@ -58,12 +58,74 @@ namespace QBX {
         const uint32_t drawColor = color.has_value() ? color.value() : ForegroundColor();
         const GraphicsContext::ImageState &state = GraphicsContext::Instance().GetImageState(destHandle);
 
+        float cx = state.hasWindow ? GraphicsContext::Instance().PMap(destHandle, static_cast<float>(x), 0) : static_cast<float>(x);
+        float cy = state.hasWindow ? GraphicsContext::Instance().PMap(destHandle, static_cast<float>(y), 1) : static_cast<float>(y);
+        if (state.hasView && !state.viewScreen) {
+            cx += static_cast<float>(state.viewMinX);
+            cy += static_cast<float>(state.viewMinY);
+        }
+        int32_t ix = RoundCenter(cx);
+        int32_t iy = RoundCenter(cy);
+
+        double scaledR = r;
+        if (state.hasWindow) {
+            float r0 = GraphicsContext::Instance().PMap(destHandle, 0.0f, 0);
+            float r1 = GraphicsContext::Instance().PMap(destHandle, static_cast<float>(r), 0);
+            scaledR = std::abs(static_cast<double>(r1 - r0));
+        }
+
+        const bool isIndexed = img.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE;
+        const uint8_t index = isIndexed ? ResolveColorIndex(drawColor, state.palette) : 0;
+        const Color c = isIndexed ? Color{} : GetQbcColor(drawColor);
+        const bool blend = isIndexed ? false : state.blendEnabled;
+
         if (flags & 4) {
-            if (img.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE) {
-                const uint8_t index = ResolveColorIndex(drawColor, state.palette);
-                DrawCircleFilled(img, static_cast<int32_t>(x), static_cast<int32_t>(y), static_cast<int32_t>(r), index);
+            const int32_t rInt = RoundCenter(scaledR);
+            if (!state.hasView) {
+                if (isIndexed) {
+                    DrawCircleFilled(img, ix, iy, rInt, index);
+                } else {
+                    DrawCircleFilled(img, ix, iy, rInt, c, blend);
+                }
             } else {
-                DrawCircleFilled(img, static_cast<int32_t>(x), static_cast<int32_t>(y), static_cast<int32_t>(r), GetQbcColor(drawColor), state.blendEnabled);
+                auto drawClippedHLine = [&](int32_t x1, int32_t x2, int32_t row) {
+                    if (row < state.viewMinY || row > state.viewMaxY) {
+                        return;
+                    }
+                    if (x1 > x2) {
+                        std::swap(x1, x2);
+                    }
+                    const int32_t startX = std::max(x1, state.viewMinX);
+                    const int32_t endX = std::min(x2, state.viewMaxX);
+                    for (int32_t px = startX; px <= endX; ++px) {
+                        if (isIndexed) {
+                            DrawPixel(img, px, row, index);
+                        } else {
+                            DrawPixel(img, px, row, c, blend);
+                        }
+                    }
+                };
+
+                if (rInt <= 0) {
+                    drawClippedHLine(ix, ix, iy);
+                } else {
+                    int32_t curY = rInt;
+                    int32_t curX = 0;
+                    int32_t d = 3 - 2 * rInt;
+                    while (curY >= curX) {
+                        drawClippedHLine(ix - curY, ix + curY, iy - curX);
+                        drawClippedHLine(ix - curY, ix + curY, iy + curX);
+                        drawClippedHLine(ix - curX, ix + curX, iy - curY);
+                        drawClippedHLine(ix - curX, ix + curX, iy + curY);
+                        ++curX;
+                        if (d > 0) {
+                            --curY;
+                            d += 4 * (curX - curY) + 10;
+                        } else {
+                            d += 4 * curX + 6;
+                        }
+                    }
+                }
             }
             return;
         }
@@ -71,8 +133,8 @@ namespace QBX {
         int32_t mode = GraphicsInternal::GetMode(destHandle);
         double a = aspect.value_or(DefaultAspect(mode));
 
-        double xspan = r;
-        double yspan = r;
+        double xspan = scaledR;
+        double yspan = scaledR;
         if (a >= 0.0) {
             if (a < 1.0) {
                 yspan *= a;
@@ -85,10 +147,7 @@ namespace QBX {
             }
         }
 
-        int32_t ix = RoundCenter(x);
-        int32_t iy = RoundCenter(y);
-
-        double circumference = kTwoPi * r;
+        double circumference = kTwoPi * scaledR;
         int32_t pixels = static_cast<int32_t>(circumference / 4.0 + 0.5);
         if (pixels < 1) {
             pixels = 1;
@@ -104,23 +163,23 @@ namespace QBX {
         int32_t lastplotted_y = -1;
         int32_t lastchecked_x = 0;
         int32_t lastchecked_y = 0;
-        const bool isIndexed = img.format == PIXELFORMAT_UNCOMPRESSED_GRAYSCALE;
-        const uint8_t index = isIndexed ? ResolveColorIndex(drawColor, state.palette) : 0;
-        const Color c = isIndexed ? Color{} : GetQbcColor(drawColor);
-        const bool blend = isIndexed ? false : state.blendEnabled;
+
+        auto PlotPoint = [&](int32_t px, int32_t py) {
+            if (state.hasView && (px < state.viewMinX || px > state.viewMaxX || py < state.viewMinY || py > state.viewMaxY)) {
+                return;
+            }
+            if (isIndexed) {
+                DrawPixel(img, px, py, index);
+            } else {
+                DrawPixel(img, px, py, c, blend);
+            }
+        };
 
         auto Plot4 = [&](int32_t x2, int32_t y2) {
-            if (isIndexed) {
-                DrawPixel(img, ix + x2, iy + y2, index);
-                DrawPixel(img, ix - x2, iy + y2, index);
-                DrawPixel(img, ix - x2, iy - y2, index);
-                DrawPixel(img, ix + x2, iy - y2, index);
-            } else {
-                DrawPixel(img, ix + x2, iy + y2, c, blend);
-                DrawPixel(img, ix - x2, iy + y2, c, blend);
-                DrawPixel(img, ix - x2, iy - y2, c, blend);
-                DrawPixel(img, ix + x2, iy - y2, c, blend);
-            }
+            PlotPoint(ix + x2, iy + y2);
+            PlotPoint(ix - x2, iy + y2);
+            PlotPoint(ix - x2, iy - y2);
+            PlotPoint(ix + x2, iy - y2);
         };
 
         while (true) {

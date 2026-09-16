@@ -35,6 +35,13 @@ Short-term context and actionable items for the QBX64 project.
 - [x] `QCARDS.BAS`: Fixed C++ codegen/type-checking failing due to `int16_t` being assigned/compared to a User-Defined Type (`TYPE_PERSON`).
 - [x] `QMAZE.BAS`: Fixed `Label "TIMERUPDATE" not defined` error via the event handler thunk architecture.
 - [x] `MANDEL.BAS` and `TORUS.BAS`: Fixed `SHARED` array resolution in code generation. Global arrays declared `SHARED` in subroutines are now correctly aliased and looked up across scopes, fixing `static_cast<int64_t>(0) = ...` assignments and type mismatch errors.
+- [x] **Graphics Window Display Flip**: Fixed `GraphicsContext::Display` in `lib/src/graphics/qbx_graphics_context.cpp` passing `-tex.height` to the `Software` layer, which caused all windowed graphics to render upside-down and vertically mirrored. Changed to positive `tex.height` while keeping negative height for OpenGL hardware FBO render targets.
+- [x] **`WINDOW` and `VIEW` Coordinates**:
+  - Enhanced `CIRCLE` in `lib/src/graphics/qbx_circle.cpp` to map center coordinates via `PMap`, scale radius to horizontal window units, apply `VIEW` origin offsets, and clip pixels/scanlines to the active viewport.
+  - Enhanced `PAINT` in `lib/src/graphics/qbx_paint.cpp` to map seed coordinates via `PMap`/`VIEW` and bound flood fills within the active viewport.
+  - Enhanced `POINT` in `lib/src/graphics/qbx_point.cpp` to support viewport-relative coordinates and return -1 when out of bounds as per QuickBASIC/VBDOS specifications.
+  - Enhanced `GET` and `PUT` in `lib/src/graphics/qbx_graphics_getput.cpp` to map logical coordinates through `PMap` and `VIEW`.
+  - Added new regression test `tests/compile_tests/graphics/window_circle_paint.bas`.
 
 
 ## Reference Documentation
