@@ -2753,8 +2753,25 @@ namespace QBC {
         if (onGoto.selector) {
             AnalyzeExpr(*onGoto.selector);
         }
+        bool isTimerGosub = false;
+        if (onGoto.isGosub && onGoto.selector) {
+            if (auto *call = dynamic_cast<const CallExpr *>(onGoto.selector.get())) {
+                if (call->builtinId == BuiltinId::Timer) {
+                    isTimerGosub = true;
+                }
+            }
+        }
         for (const std::string &target : onGoto.targets) {
-            RegisterJumpTarget(target, onGoto.location);
+            if (isTimerGosub) {
+                if (!labelContexts.empty()) {
+                    std::string canonical = CanonicalLabel(target);
+                    if (!canonical.empty()) {
+                        labelContexts.front().referenced.push_back({canonical, onGoto.location});
+                    }
+                }
+            } else {
+                RegisterJumpTarget(target, onGoto.location);
+            }
         }
     }
 

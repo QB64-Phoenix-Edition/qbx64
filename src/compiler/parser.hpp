@@ -361,19 +361,22 @@ namespace QBC {
             if (Peek2().kind == TokenKind::KwSub) {
                 Advance(); // consume KwStatic
                 auto stmt = ParseSub();
-                if (auto* p = dynamic_cast<SubDefStmt*>(stmt.get())) p->isStatic = true;
+                if (auto *p = dynamic_cast<SubDefStmt *>(stmt.get()))
+                    p->isStatic = true;
                 return stmt;
             }
             if (Peek2().kind == TokenKind::KwFunction) {
                 Advance(); // consume KwStatic
                 auto stmt = ParseFunction();
-                if (auto* p = dynamic_cast<FunctionDefStmt*>(stmt.get())) p->isStatic = true;
+                if (auto *p = dynamic_cast<FunctionDefStmt *>(stmt.get()))
+                    p->isStatic = true;
                 return stmt;
             }
             if (Peek2().kind == TokenKind::KwDef) {
                 Advance(); // consume KwStatic
                 auto stmt = ParseDef();
-                if (auto* p = dynamic_cast<FunctionDefStmt*>(stmt.get())) p->isStatic = true;
+                if (auto *p = dynamic_cast<FunctionDefStmt *>(stmt.get()))
+                    p->isStatic = true;
                 return stmt;
             }
             return ParseDim(false);
@@ -2446,8 +2449,9 @@ namespace QBC {
         }
 
         // ON KEY(n) GOSUB ...
-        if (Check(TokenKind::KwTimer) || Check(TokenKind::KwKey) || Check(TokenKind::KwPen) || Check(TokenKind::KwPlay) ||
-            ((Check(TokenKind::Identifier) || Check(TokenKind::KwExtBuiltin)) && (QBX::String::ToUpper(Peek().text) == "STRIG" || QBX::String::ToUpper(Peek().text) == "UEVENT" || QBX::String::ToUpper(Peek().text) == "COM" || QBX::String::ToUpper(Peek().text) == "TIMER"))) {
+        if (Check(TokenKind::KwKey) || Check(TokenKind::KwPen) || Check(TokenKind::KwPlay) ||
+            ((Check(TokenKind::Identifier) || Check(TokenKind::KwExtBuiltin)) &&
+             (QBX::String::ToUpper(Peek().text) == "STRIG" || QBX::String::ToUpper(Peek().text) == "UEVENT" || QBX::String::ToUpper(Peek().text) == "COM"))) {
             Token eventTok = Advance();
             auto stmt = std::make_unique<OnEventStmt>();
             stmt->location = start.location;
@@ -2846,9 +2850,7 @@ namespace QBC {
         // The flat data buffer is emitted later with an offset table, so surrounding
         // whitespace and comma separators are not stored. Spaces inside quoted strings
         // and within unquoted strings are preserved exactly as QB64-PE does.
-        auto isDataEnd = [](TokenKind kind) {
-            return kind == TokenKind::Newline || kind == TokenKind::Colon || kind == TokenKind::Eof;
-        };
+        auto isDataEnd = [](TokenKind kind) { return kind == TokenKind::Newline || kind == TokenKind::Colon || kind == TokenKind::Eof; };
 
         while (!Check(TokenKind::Eof) && !isDataEnd(Peek().kind)) {
             std::size_t itemStart = Peek().location.offset;
