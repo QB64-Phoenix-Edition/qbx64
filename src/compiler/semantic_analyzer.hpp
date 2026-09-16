@@ -1657,11 +1657,7 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeConst(ConstStmt &cst) {
-        // Built-in constants (e.g. _TRUE) can be redeclared; the later duplicate-constant
-        // check below will report the real error instead of a misleading reserved-name error.
-        if (!IsBuiltinConstantName(cst.name)) {
-            ValidateUserIdentifier(cst.name, cst.location, false);
-        }
+        ValidateUserIdentifier(cst.name, cst.location, false);
 
         if (!cst.value) {
             sink.Error("CONST requires a value", cst.location);

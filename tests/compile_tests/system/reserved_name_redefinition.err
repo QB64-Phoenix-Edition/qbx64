@@ -1,1 +1,2 @@
+reserved_name_redefinition.bas:2:1: error: Identifier '_TRUE' is reserved for internal use; user identifiers may not begin with a single underscore
 reserved_name_redefinition.bas:2:1: error: Duplicate constant _TRUE
