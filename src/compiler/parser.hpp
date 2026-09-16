@@ -2446,12 +2446,19 @@ namespace QBC {
         }
 
         // ON KEY(n) GOSUB ...
-        if (Check(TokenKind::KwKey) || (Check(TokenKind::Identifier) && QBX::String::ToUpper(Peek().text) == "STRIG")) {
+        if (Check(TokenKind::KwKey) || Check(TokenKind::KwPen) || Check(TokenKind::KwPlay) ||
+        ((Check(TokenKind::Identifier) || Check(TokenKind::KwExtBuiltin)) && (QBX::String::ToUpper(Peek().text) == "STRIG" || QBX::String::ToUpper(Peek().text) == "UEVENT" || QBX::String::ToUpper(Peek().text) == "COM" || QBX::String::ToUpper(Peek().text) == "TIMER"))) {
             Token eventTok = Advance();
             auto stmt = std::make_unique<OnEventStmt>();
             stmt->location = start.location;
             if (eventTok.kind == TokenKind::KwKey) {
                 stmt->eventType = OnEventStmt::EventType::Key;
+            } else if (QBX::String::ToUpper(eventTok.text) == "TIMER") {
+                stmt->eventType = OnEventStmt::EventType::Timer;
+            } else if (eventTok.kind == TokenKind::KwPen) {
+                stmt->eventType = OnEventStmt::EventType::Pen;
+            } else if (eventTok.kind == TokenKind::KwPlay) {
+                stmt->eventType = OnEventStmt::EventType::Play;
             } else {
                 stmt->eventType = OnEventStmt::EventType::Strig;
             }

@@ -1948,9 +1948,16 @@ namespace QBC {
     inline bool SemanticAnalyzer::IsByRefLvalue(const Expr &expr) const {
         if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
             if (symbols.Lookup(var->name, SymbolKind::Constant)) {
-                return false;
+            return false;
+        }
+        if (Symbol *sym = symbols.Lookup(var->name)) {
+            if (sym->kind == SymbolKind::Function) {
+                if (!inFunction || QBX::String::ToUpper(currentRoutineName) != QBX::String::ToUpper(var->name)) {
+                    return false;
+                }
             }
-            return true;
+        }
+        return true;
         }
 
         if (dynamic_cast<const IndexExpr *>(&expr) || dynamic_cast<const MemberExpr *>(&expr)) {
@@ -3362,9 +3369,6 @@ namespace QBC {
         ValidateUserIdentifier(forStmt.var, forStmt.location, false);
 
         Symbol *loopVarSym = symbols.Lookup(forStmt.var, SymbolKind::Variable);
-        if (!loopVarSym && symbols.RootScope()) {
-            loopVarSym = symbols.RootScope()->LookupLocal(forStmt.var, SymbolKind::Variable);
-        }
         if (!loopVarSym) {
             std::shared_ptr<TypeRef> loopVarType = TypeRefFromSuffix(forStmt.var);
             if (!loopVarType) {

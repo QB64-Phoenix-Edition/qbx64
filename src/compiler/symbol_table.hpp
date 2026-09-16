@@ -290,28 +290,76 @@ namespace QBC {
         if (Symbol *local = LookupLocal(name)) {
             return local;
         }
-        return parent ? parent->Lookup(name) : nullptr;
+        if (parent) {
+            Symbol *pSym = parent->Lookup(name);
+            if (pSym) {
+                if (pSym->kind == SymbolKind::TypeName || 
+                    pSym->kind == SymbolKind::Constant || 
+                    pSym->kind == SymbolKind::Function || 
+                    pSym->kind == SymbolKind::Sub ||
+                    pSym->isShared) {
+                    return pSym;
+                }
+            }
+        }
+        return nullptr;
     }
 
     inline Symbol *Scope::Lookup(std::string_view name, SymbolKind kind) {
         if (Symbol *local = LookupLocal(name, kind)) {
             return local;
         }
-        return parent ? parent->Lookup(name, kind) : nullptr;
+        if (parent) {
+            Symbol *pSym = parent->Lookup(name, kind);
+            if (pSym) {
+                if (pSym->kind == SymbolKind::TypeName || 
+                    pSym->kind == SymbolKind::Constant || 
+                    pSym->kind == SymbolKind::Function || 
+                    pSym->kind == SymbolKind::Sub ||
+                    pSym->isShared) {
+                    return pSym;
+                }
+            }
+        }
+        return nullptr;
     }
 
     inline const Symbol *Scope::Lookup(std::string_view name) const {
         if (const Symbol *local = LookupLocal(name)) {
             return local;
         }
-        return parent ? parent->Lookup(name) : nullptr;
+        if (parent) {
+            const Symbol *pSym = parent->Lookup(name);
+            if (pSym) {
+                if (pSym->kind == SymbolKind::TypeName || 
+                    pSym->kind == SymbolKind::Constant || 
+                    pSym->kind == SymbolKind::Function || 
+                    pSym->kind == SymbolKind::Sub ||
+                    pSym->isShared) {
+                    return pSym;
+                }
+            }
+        }
+        return nullptr;
     }
 
     inline const Symbol *Scope::Lookup(std::string_view name, SymbolKind kind) const {
         if (const Symbol *local = LookupLocal(name, kind)) {
             return local;
         }
-        return parent ? parent->Lookup(name, kind) : nullptr;
+        if (parent) {
+            const Symbol *pSym = parent->Lookup(name, kind);
+            if (pSym) {
+                if (pSym->kind == SymbolKind::TypeName || 
+                    pSym->kind == SymbolKind::Constant || 
+                    pSym->kind == SymbolKind::Function || 
+                    pSym->kind == SymbolKind::Sub ||
+                    pSym->isShared) {
+                    return pSym;
+                }
+            }
+        }
+        return nullptr;
     }
 
     inline std::vector<const Symbol *> Scope::AllSymbols() const {
