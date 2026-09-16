@@ -17,6 +17,9 @@ desktop.ini
 *.d
 qbx64_start.command
 /settings/
+/scratch/
+/temp/
+/tmp/
 qbc
 qbc.exe
 /source/qbc
