@@ -41,8 +41,6 @@ Short-term context and actionable items for the QBX64 project.
 The following tests are currently failing in the test suite:
 
 - **Compilation Errors**:
-  - `timer/01_free_timer`
-  - `filesystem/filesys_test`
   - `preprocessor/meta_commands_legacy_extended`, `meta_commands_smoke`: `failed to compile Windows resource file`
 
 - **Execution / Result Errors**:
@@ -51,10 +49,8 @@ The following tests are currently failing in the test suite:
   - `declare_library` (`array`, `basic`, `string`, `static`)
   - `device_input/devices_windows`
   - `error/05_cross_procedure_resume`
-  - `filesystem/dir`
   - `graphics/font_test` (Image pixels differ)
   - `preprocessor/debug`, `errorlocation_*`, `include_missing`
   - `screen/console_screenimage`, `screenimage`, `totaldroppedfiles`, `ufont`, `droppedfile_no_dollar`
   - `strings/float`, `mmConst`, `mmLiteral`, `mmVariable`
   - `system/sleep_ends_early`, `timer_delayed_run`, `timer_first_run`, `timer_stop`
-  - `timer/02_base_timer`

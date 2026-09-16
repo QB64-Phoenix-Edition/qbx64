@@ -534,6 +534,8 @@ namespace QBC {
         EmitLine("#    undef Rectangle");
         EmitLine("#    undef Polygon");
         EmitLine("#    undef Yield");
+        EmitLine("#    undef CreateDirectory");
+        EmitLine("#    undef RemoveDirectory");
         EmitLine("#else");
         EmitLine("#    include <dlfcn.h>");
         EmitLine("#endif");

@@ -90,6 +90,7 @@ namespace QBC {
         std::vector<std::pair<SourceLocation, bool>> arrayModeChanges;
         // Per-location $ALIGN changes produced by the preprocessor from $ALIGN:ON/OFF.
         std::vector<std::pair<SourceLocation, bool>> alignChanges;
+        bool isMainModule = true;
     };
 
     class SemanticAnalyzer {
@@ -113,6 +114,7 @@ namespace QBC {
         bool defaultArraysDynamic = false;
         bool requireExplicitVariables = false;
         bool requireExplicitArrays = false;
+        bool isMainModule = true;
         std::vector<std::pair<SourceLocation, bool>> arrayModeChanges;
         std::vector<std::pair<SourceLocation, bool>> alignChanges;
 
@@ -424,8 +426,8 @@ namespace QBC {
 
     inline SemanticAnalyzer::SemanticAnalyzer(DiagnosticSink &sink, SymbolTable &symbols, TypeSystem &types, const SemanticAnalyzerOptions &opts)
         : sink(sink), symbols(symbols), types(types), defaults(), optionBase(0), defaultArraysDynamic(opts.defaultArraysDynamic),
-          requireExplicitVariables(opts.requireExplicitVariables), requireExplicitArrays(opts.requireExplicitArrays), arrayModeChanges(opts.arrayModeChanges),
-          alignChanges(opts.alignChanges), returnType(nullptr) {}
+          requireExplicitVariables(opts.requireExplicitVariables), requireExplicitArrays(opts.requireExplicitArrays),
+          isMainModule(opts.isMainModule), arrayModeChanges(opts.arrayModeChanges), alignChanges(opts.alignChanges), returnType(nullptr) {}
 
     inline bool SemanticAnalyzer::ArraysDynamicAt(const SourceLocation &loc) const {
         bool dynamic = defaultArraysDynamic;
@@ -459,6 +461,14 @@ namespace QBC {
         BeginLabelContext("MAIN");
         for (StmtPtr &stmt : tu.statements) {
             if (stmt) {
+                if (!isMainModule) {
+                    std::string_view kind = stmt->NodeKind();
+                    if (kind != "Dim" && kind != "Const" && kind != "DefType" && kind != "OptionBase" &&
+                        kind != "SubDef" && kind != "FunctionDef" && kind != "Declare" && kind != "TypeDef" &&
+                        kind != "Common" && kind != "Shared" && kind != "Data" && kind != "Meta" && kind != "Block") {
+                        sink.Error("Executable statements are not allowed at the module level in non-main modules", stmt->location);
+                    }
+                }
                 AnalyzeStmt(*stmt);
             }
         }
@@ -798,6 +808,8 @@ namespace QBC {
     inline void SemanticAnalyzer::AnalyzeOnEvent(OnEventStmt &stmt) {
         if (stmt.n)
             AnalyzeExpr(*stmt.n);
+        if (stmt.interval)
+            AnalyzeExpr(*stmt.interval);
     }
 
     inline void SemanticAnalyzer::AnalyzeStmt(Stmt &stmt) {
@@ -3868,14 +3880,29 @@ namespace QBC {
                 type = types.MakeArray(type, std::move(dims), arrayDynamic);
             }
 
-            // SHARED references a module-level variable. If it is already declared
-            // at the root scope, the current scope will find it through normal lookup.
-            // Otherwise, declare it at root so later references resolve consistently.
             Symbol *existing = symbols.RootScope() ? symbols.RootScope()->LookupLocal(decl.name) : nullptr;
-            if (!existing) {
+            if (existing) {
+                if (!decl.dimensions.empty() && existing->kind != SymbolKind::Array) {
+                    sink.Error("Variable '" + decl.name + "' is already defined as a non-array", common.location);
+                }
+                if (existing->commonBlock.empty()) {
+                    existing->commonBlock = common.blockName;
+                }
+                if (decl.isShared && symbols.CurrentScope() != symbols.RootScope()) {
+                    Symbol alias = *existing;
+                    alias.isShared = true;
+                    symbols.CurrentScope()->Declare(std::move(alias));
+                }
+            } else {
                 Symbol symbol(decl.dimensions.empty() ? SymbolKind::Variable : SymbolKind::Array, decl.name, type, common.location);
-                symbol.isShared = true;
-                symbols.RootScope()->Declare(std::move(symbol));
+                symbol.commonBlock = common.blockName;
+                symbol.isShared = false;
+                symbols.RootScope()->Declare(symbol);
+
+                if (decl.isShared && symbols.CurrentScope() != symbols.RootScope()) {
+                    symbol.isShared = true;
+                    symbols.CurrentScope()->Declare(std::move(symbol));
+                }
             }
         }
     }

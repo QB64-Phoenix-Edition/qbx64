@@ -2447,7 +2447,7 @@ namespace QBC {
 
         // ON KEY(n) GOSUB ...
         if (Check(TokenKind::KwKey) || Check(TokenKind::KwPen) || Check(TokenKind::KwPlay) ||
-        ((Check(TokenKind::Identifier) || Check(TokenKind::KwExtBuiltin)) && (QBX::String::ToUpper(Peek().text) == "STRIG" || QBX::String::ToUpper(Peek().text) == "UEVENT" || QBX::String::ToUpper(Peek().text) == "COM" || QBX::String::ToUpper(Peek().text) == "TIMER"))) {
+            ((Check(TokenKind::Identifier) || Check(TokenKind::KwExtBuiltin)) && (QBX::String::ToUpper(Peek().text) == "STRIG" || QBX::String::ToUpper(Peek().text) == "UEVENT" || QBX::String::ToUpper(Peek().text) == "COM"))) {
             Token eventTok = Advance();
             auto stmt = std::make_unique<OnEventStmt>();
             stmt->location = start.location;

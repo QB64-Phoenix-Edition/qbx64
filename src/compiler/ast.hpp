@@ -560,6 +560,7 @@ namespace QBC {
         enum class EventType { Key, Timer, Strig, Pen, Play };
         EventType eventType;
         ExprPtr n;
+        ExprPtr interval;
         std::string label;
 
         [[nodiscard]] std::string_view NodeKind() const override {
