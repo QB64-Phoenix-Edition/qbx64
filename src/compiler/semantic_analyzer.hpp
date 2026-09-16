@@ -3949,13 +3949,25 @@ namespace QBC {
             }
 
             // SHARED references a module-level variable. If it is already declared
-            // at the root scope, the current scope will find it through normal lookup.
-            // Otherwise, declare it at root so later references resolve consistently.
+            // at the root scope, alias it in the current scope.
+            // Otherwise, declare it at root so later references resolve consistently,
+            // and also alias it locally.
             Symbol *existing = symbols.RootScope() ? symbols.RootScope()->LookupLocal(decl.name) : nullptr;
-            if (!existing) {
+            if (existing) {
+                // Verify array vs variable if explicitly requested
+                if (!decl.dimensions.empty() && existing->kind != SymbolKind::Array) {
+                    sink.Error("Variable '" + decl.name + "' is already defined as a non-array", shared.location);
+                }
+                Symbol alias = *existing;
+                alias.isShared = true; 
+                symbols.CurrentScope()->Declare(std::move(alias));
+            } else {
                 Symbol symbol(decl.dimensions.empty() ? SymbolKind::Variable : SymbolKind::Array, decl.name, type, shared.location);
+                symbol.isShared = false;
+                symbols.RootScope()->Declare(symbol);
+
                 symbol.isShared = true;
-                symbols.RootScope()->Declare(std::move(symbol));
+                symbols.CurrentScope()->Declare(std::move(symbol));
             }
         }
     }

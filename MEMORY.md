@@ -33,14 +33,13 @@ Short-term context and actionable items for the QBX64 project.
 - [x] `QBLOCKS.BAS` / `MANDEL.BAS` / `PALETTE`: Fixed `PALETTE USING {array}` syntax by emitting the `USING` keyword, skipping `-1` color values as per standard behavior, and emitting `ResetPalette()` for bare `PALETTE` statement.
 - [x] `QCARDS.BAS`: Fixed C++ codegen/type-checking failing due to `int16_t` being assigned/compared to a User-Defined Type (`TYPE_PERSON`).
 - [x] `QMAZE.BAS`: Fixed `Label "TIMERUPDATE" not defined` error via the event handler thunk architecture.
+- [x] `MANDEL.BAS` and `TORUS.BAS`: Fixed `SHARED` array resolution in code generation. Global arrays declared `SHARED` in subroutines are now correctly aliased and looked up across scopes, fixing `static_cast<int64_t>(0) = ...` assignments and type mismatch errors.
 
 ## Current Test Failures (2026-09-16)
 
 The following tests are currently failing in the test suite:
 
 - **Compilation Errors**:
-  - `MANDEL.BAS`: Assigns to `0` (`static_cast<int64_t>(0) = ...`). Likely a QBasic 1.1 decoder issue returning `"0"` for an implicitly discarded variable.
-  - `TORUS.BAS`: `Member access on non-UDT value` and `Type mismatch for array parameter`. Type inference bug related to arrays/UDTs.
   - `timer/01_free_timer`
   - `filesystem/filesys_test`
   - `preprocessor/meta_commands_legacy_extended`, `meta_commands_smoke`: `failed to compile Windows resource file`

@@ -3253,10 +3253,9 @@ namespace QBC {
             return;
         }
 
-        if (auto *sharedStmt = dynamic_cast<const SharedStmt *>(&stmt)) {
-            for (const auto &decl : sharedStmt->vars) {
-                collectDimDecl(decl);
-            }
+        if (dynamic_cast<const SharedStmt *>(&stmt)) {
+            // SHARED variables reference module-level globals, so they
+            // do not create local C++ variables.
             return;
         }
 
@@ -7690,7 +7689,11 @@ namespace QBC {
             return GenArrayIndex(call.name, call.args, localArrayType.get());
         }
 
-        if (symbols.Lookup(call.name, SymbolKind::Array)) {
+        Symbol *arrSymbol = symbols.Lookup(call.name, SymbolKind::Array);
+        if (!arrSymbol && symbols.RootScope()) {
+            arrSymbol = symbols.RootScope()->LookupLocal(call.name, SymbolKind::Array);
+        }
+        if (arrSymbol) {
             return GenArrayIndex(call.name, call.args);
         }
 
@@ -7827,6 +7830,9 @@ namespace QBC {
             }
         }
         const Symbol *symbol = knownType ? nullptr : symbols.Lookup(name, SymbolKind::Array);
+        if (!symbol && !knownType && symbols.RootScope()) {
+            symbol = symbols.RootScope()->LookupLocal(name, SymbolKind::Array);
+        }
         const TypeRef &arrayType = knownType ? *knownType : ((symbol && symbol->type) ? *symbol->type : *BuiltinType::Single());
         const std::string arrVar = MangleVar(name, arrayType);
 
