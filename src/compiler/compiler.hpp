@@ -83,6 +83,7 @@ namespace QBC {
         bool dumpTokens = false;
         bool dumpAst = false;
         bool dumpSymbols = false;
+        bool isMainModule = true;
         std::string compilerExePath;
         int32_t indentSize = 4;
         std::vector<std::string> extraCxxFlags;
@@ -312,6 +313,7 @@ namespace QBC {
             codeGenOpts.emitLineDirectives = true;
             codeGenOpts.keepCppFile = opts.keepCpp;
             codeGenOpts.debugMode = false;
+            codeGenOpts.isMainModule = opts.isMainModule;
             codeGenOpts.metadata = &res.metadata;
             CodeGenerator gen(sink, symbols, types, codeGenOpts);
             if (!gen.Generate(parseRes.tu, out) || sink.HasErrors()) {
@@ -346,7 +348,7 @@ namespace QBC {
             return true;
         }
 
-        int CompileGeneratedCpp(std::string_view cppPath, std::string_view outputPath, const PreprocessMetadata &metadata, std::string *errText = nullptr,
+        int CompileGeneratedCpp(const std::vector<std::string> &cppPaths, std::string_view outputPath, const PreprocessMetadata &metadata, std::string *errText = nullptr,
                                 const std::vector<std::string> &extraLinkLibs = {}) const {
             auto findRepoRoot = [&]() -> std::filesystem::path {
                 std::filesystem::path startPath = std::filesystem::current_path();
@@ -500,7 +502,9 @@ namespace QBC {
             for (const std::string &f : opts.extraCxxFlags) {
                 args.push_back(f);
             }
-            args.push_back(std::string(cppPath));
+            for (const std::string &path : cppPaths) {
+                args.push_back(path);
+            }
             if (!resourceObject.empty()) {
                 args.push_back(resourceObject.string());
             }
@@ -710,6 +714,7 @@ namespace QBC {
             semOpts.requireExplicitArrays = metadata.requireExplicitArrays || cliRequireExplicit;
             semOpts.arrayModeChanges = metadata.arrayModeChanges;
             semOpts.alignChanges = metadata.alignChanges;
+            semOpts.isMainModule = opts.isMainModule;
             SemanticAnalyzer analyzer(sink, symbols, types, semOpts);
             return analyzer.Analyze(tu);
         }

@@ -2782,10 +2782,20 @@ namespace QBC {
         auto stmt = std::make_unique<CommonStmt>();
         stmt->location = start.location;
 
-        // COMMON [SHARED] var1, var2 ...
-        // QB64 allows COMMON SHARED for cross-module variable sharing.
-        // We consume the optional SHARED keyword and then parse comma-separated variables.
-        (void)Match(TokenKind::KwShared);
+        bool isShared = Match(TokenKind::KwShared);
+
+        if (Match(TokenKind::Slash)) {
+            if (Check(TokenKind::Identifier)) {
+                stmt->blockName = Advance().text;
+            } else {
+                sink.Error("Expected block name in COMMON", Peek().location);
+            }
+            if (!Match(TokenKind::Slash)) {
+                sink.Error("Expected '/' after block name in COMMON", Peek().location);
+            }
+        } else {
+            stmt->blockName = "_BLANK";
+        }
 
         do {
             if (Check(TokenKind::Eof) || Check(TokenKind::Newline) || Check(TokenKind::Colon))
@@ -2797,7 +2807,7 @@ namespace QBC {
             if (decl.initializer.has_value()) {
                 decl.initializer.reset();
             }
-            decl.isShared = true;
+            decl.isShared = isShared;
             stmt->vars.push_back(std::move(decl));
         } while (Match(TokenKind::Comma));
         return stmt;

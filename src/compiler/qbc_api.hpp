@@ -190,7 +190,8 @@ namespace QBC {
         CompileResult res = CompilerInstance()->CompileFile(inPath, outPath);
         if (res.ok) {
             std::string nativeErr;
-            int nativeRc = CompilerInstance()->CompileGeneratedCpp(res.cppPath, outPath, res.metadata, &nativeErr, res.extraLinkerFlags);
+            std::vector<std::string> cppPaths = {res.cppPath};
+            int nativeRc = CompilerInstance()->CompileGeneratedCpp(cppPaths, outPath, res.metadata, &nativeErr, res.extraLinkerFlags);
             if (nativeRc != 0) {
                 res.ok = false;
                 res.errorCount = nativeRc;

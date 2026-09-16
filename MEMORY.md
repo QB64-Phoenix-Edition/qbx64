@@ -15,6 +15,7 @@ Short-term context and actionable items for the QBX64 project.
   - `ON _LOCAL ERROR` seamlessly integrates via local C++ `try...catch` blocks unwinding specific labels correctly.
 - **macOS environ linkage issues**: Fixed! POSIX fallback in `lib/src/system/qbx_environ.cpp` using `extern "C" char **__environ;` is now correctly isolated away from Apple platforms, substituting `_NSGetEnviron()` from `<crt_externs.h>`.
 - **Continuous Integration**: CI pipelines via GitHub Actions are actively validating platform runners across Linux, macOS, and Windows for both x86-64 and ARM64.
+- **COMMON and Multi-TU Support**: Implemented PDS 7.1 style `COMMON [SHARED] [/blockname/]` variables and Multi-Translation-Unit compilation. The CLI compiler now supports multiple source files in a single invocation. The C++ code generator correctly isolates non-main modules from executable generation, and utilizes C++17 `inline` namespaced variables for seamless global state sharing across linked modules.
 
 ## Known Issues & Next Steps
 
