@@ -344,6 +344,10 @@ namespace QBC {
             return false;
         }
 
+        virtual bool HasLocalSymbolTables() const {
+            return true;
+        }
+
         void MaybePrefixStaticProcedureLine(std::string &lineOut, std::string &lineTrim) {
             if (!pendingStaticProcedurePrefix) {
                 return;
@@ -551,6 +555,16 @@ namespace QBC {
             if (u == 0xFFFF) {
                 return "0";
             }
+
+            // In QBasic 1.1 (magic 2300), local variable names are completely discarded from the binary.
+            // Vbdos1QuickBinaryPlugin overrides NormalizeSymbolOffset to return symOffset unmodified
+            // for local variables (symOffset < 0x60). To avoid reading out-of-bounds junk strings from
+            // the global symbol table (like MakeCityScape or seU...$$$), we must auto-generate a unique
+            // generic name. QBasic IDE decompiles these to A, B, A$, etc. We use LVAR_<offset>.
+            if (!HasLocalSymbolTables() && normalizedOffset == symOffset && symOffset >= 0 && symOffset < 0x60) {
+                return "LVAR_" + std::to_string(symOffset);
+            }
+
             if (u < 0 || static_cast<std::size_t>(u + 4) > symtbl.size() * 2) {
                 return "QB45_SYMBOL_ERR";
             }
@@ -2852,6 +2866,10 @@ namespace QBC {
       protected:
         int32_t GetProcedureArgStride() const override {
             return 8;
+        }
+
+        bool HasLocalSymbolTables() const override {
+            return false;
         }
 
         bool UseCurrentDefTypeAtProcedureStart() const override {

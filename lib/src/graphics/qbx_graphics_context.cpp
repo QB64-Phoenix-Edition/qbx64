@@ -2080,6 +2080,24 @@ namespace QBX {
         }
     }
 
+    void GraphicsContext::ResetPalette(int64_t handle) {
+        if (Error::IsPending()) {
+            return;
+        }
+        const int64_t target = (handle < 0) ? m_writeHandle : handle;
+        const std::size_t index = ImageHandleToIndex(target);
+        if (index >= m_imageStates.size()) {
+            Error::Raise(Error::Code::InvalidHandle);
+            return;
+        }
+        ImageState &state = m_imageStates[index];
+        state.palette = DefaultPalette(state.mode);
+        if (state.mode == 0) {
+            UpdateTextColors(state);
+            state.textDirty = true;
+        }
+    }
+
     uint32_t GraphicsContext::PaletteColor(int32_t attribute, int64_t handle) const {
         if (Error::IsPending()) {
             return 0;

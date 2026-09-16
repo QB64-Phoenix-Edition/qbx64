@@ -29,7 +29,32 @@ Short-term context and actionable items for the QBX64 project.
 - [x] `SINEWAVE.BAS`, `TORUS.BAS`, `QSPACE.BAS`: Fixed stack-corruption caused by newlines leaving dummy values on the stack, which threw off `LINE` and `CIRCLE` varargs counts.
 - [x] `REMLINE.BAS`: Fixed `ParseData()` incorrectly stopping at `ELSE` (which is normally a statement terminator).
 - [x] `xwing.bas`, `carracingenglish.bas`, `sudoku.bas`: These now compile successfully thanks to the cascaded AST parser fixes.
-- [ ] `GORILLA.BAS` / `NIBBLES.BAS`: QBasic 1.1 (`magic=2300`) files. The `Vbdos1QuickBinaryPlugin` does not currently parse procedure-local symbol tables. When local variables are referenced, their local offsets are erroneously mapped into the global symbol table, resulting in garbage variables (e.g., `seU...` or `MakeCityScape` instead of `a$`).
-- [x] `QBLOCKS.BAS` / `MANDEL.BAS`: Fixed `PALETTE USING {array}` syntax by correctly emitting the `USING` keyword from the QuickBinary decoder.
-- [ ] `QCARDS.BAS`: Fails in C++ codegen/type-checking due to `int16_t` being assigned/compared to a User-Defined Type (`TYPE_PERSON`).
-- [ ] `QMAZE.BAS`: Fails with `Label "TIMERUPDATE" not defined` (likely a scoping issue with event handlers).
+- [x] `GORILLA.BAS` / `NIBBLES.BAS`: QBasic 1.1 (`magic=2300`) files. Discovered that the binary format completely strips local symbol names. Modified the decoder to auto-generate unique variable names (e.g. `LVAR_86`) for local offsets `< 0x60`, perfectly resolving the out-of-bounds junk string generation.
+- [x] `QBLOCKS.BAS` / `MANDEL.BAS` / `PALETTE`: Fixed `PALETTE USING {array}` syntax by emitting the `USING` keyword, skipping `-1` color values as per standard behavior, and emitting `ResetPalette()` for bare `PALETTE` statement.
+- [x] `QCARDS.BAS`: Fixed C++ codegen/type-checking failing due to `int16_t` being assigned/compared to a User-Defined Type (`TYPE_PERSON`).
+- [x] `QMAZE.BAS`: Fixed `Label "TIMERUPDATE" not defined` error via the event handler thunk architecture.
+
+## Current Test Failures (2026-09-16)
+
+The following tests are currently failing in the test suite:
+
+- **Compilation Errors**:
+  - `MANDEL.BAS`: Assigns to `0` (`static_cast<int64_t>(0) = ...`). Likely a QBasic 1.1 decoder issue returning `"0"` for an implicitly discarded variable.
+  - `TORUS.BAS`: `Member access on non-UDT value` and `Type mismatch for array parameter`. Type inference bug related to arrays/UDTs.
+  - `timer/01_free_timer`
+  - `filesystem/filesys_test`
+  - `preprocessor/meta_commands_legacy_extended`, `meta_commands_smoke`: `failed to compile Windows resource file`
+
+- **Execution / Result Errors**:
+  - `arrays/39_err_member_must_be_const` (Error output differs)
+  - `compiler_info/compileinfo`
+  - `declare_library` (`array`, `basic`, `string`, `static`)
+  - `device_input/devices_windows`
+  - `error/05_cross_procedure_resume`
+  - `filesystem/dir`
+  - `graphics/font_test` (Image pixels differ)
+  - `preprocessor/debug`, `errorlocation_*`, `include_missing`
+  - `screen/console_screenimage`, `screenimage`, `totaldroppedfiles`, `ufont`, `droppedfile_no_dollar`
+  - `strings/float`, `mmConst`, `mmLiteral`, `mmVariable`
+  - `system/sleep_ends_early`, `timer_delayed_run`, `timer_first_run`, `timer_stop`
+  - `timer/02_base_timer`

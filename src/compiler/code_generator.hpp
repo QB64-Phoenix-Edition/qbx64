@@ -5200,6 +5200,7 @@ namespace QBC {
     inline void CodeGenerator::GenPalette(const PaletteStmt &palette) {
         if (!palette.isUsing) {
             if (!palette.attribute || !palette.color) {
+                EmitLine("QBX::Graphics::ResetPalette(-1);");
                 return;
             }
             const std::string attribute = GenExpr(*palette.attribute);
@@ -5231,7 +5232,9 @@ namespace QBC {
             {
                 IndentGuard inner(*this);
                 EmitLine("const uint32_t __pal_color = static_cast<uint32_t>(__pal_data[__pal_i]);");
-                EmitLine("QBX::Graphics::PaletteColor(static_cast<int32_t>(__pal_i), __pal_color, -1);");
+                EmitLine("if (__pal_color != static_cast<uint32_t>(-1)) {");
+                EmitLine("    QBX::Graphics::PaletteColor(static_cast<int32_t>(__pal_i), __pal_color, -1);");
+                EmitLine("}");
             }
             EmitLine("}");
         }
@@ -5874,9 +5877,6 @@ namespace QBC {
                 // The variable has an explicit type suffix. Only reuse the base
                 // name if it already exists with the same type as the suffix.
                 Symbol *baseSymbol = symbols.Lookup(baseName);
-                if (!baseSymbol && symbols.RootScope()) {
-                    baseSymbol = symbols.RootScope()->LookupLocal(baseName);
-                }
                 if (baseSymbol && baseSymbol->type) {
                     TypeRef suffixType = TypeRefValueFromSuffix(var.name);
                     if (baseSymbol->type->kind == suffixType.kind) {
@@ -5890,9 +5890,6 @@ namespace QBC {
                 for (std::string_view suffix : kQbLookupSuffixes) {
                     std::string candidate = baseName + std::string(suffix);
                     symbol = symbols.Lookup(candidate);
-                    if (!symbol && symbols.RootScope()) {
-                        symbol = symbols.RootScope()->LookupLocal(candidate);
-                    }
                     if (symbol) {
                         break;
                     }
@@ -7974,8 +7971,15 @@ namespace QBC {
                 return true;
             }
             if (Symbol *symbol = symbols.Lookup(var->name)) {
-                return symbol->kind != SymbolKind::Constant;
+            if (symbol->kind == SymbolKind::Function) {
+                if (functionStack.empty()) {
+                    return false;
+                }
+                const FunctionDefStmt &currentFn = *functionStack.back();
+                return QBX::String::ToUpper(currentFn.name) == QBX::String::ToUpper(var->name);
             }
+            return symbol->kind != SymbolKind::Constant;
+        }
             if (var->builtinId == BuiltinId::MouseInput || var->builtinId == BuiltinId::MouseX || var->builtinId == BuiltinId::MouseY ||
                 var->builtinId == BuiltinId::MouseHidden || var->builtinId == BuiltinId::MouseMovementX || var->builtinId == BuiltinId::MouseMovementY ||
                 var->builtinId == BuiltinId::MouseWheel || var->builtinId == BuiltinId::KeyHit || var->builtinId == BuiltinId::FontHeight ||
