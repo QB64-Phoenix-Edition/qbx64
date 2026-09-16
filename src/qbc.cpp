@@ -125,8 +125,6 @@ int main(int argc, char *argv[]) {
                 while (iss >> flag) {
                     opts.extraLinkerFlags.push_back(flag);
                 }
-            } else if (setting == "OVERRIDECPPCOMPILER") {
-                opts.cxxCompiler = value;
             } else if (setting == "AUTOINDENTSIZE" || setting == "AUTOLAYOUT" || setting == "KEYWORDCAPITALS" || setting == "KEYWORDLOWERCASE") {
                 // Formatter-only settings; qbc accepts but ignores
             }

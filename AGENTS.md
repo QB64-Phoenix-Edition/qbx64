@@ -17,7 +17,7 @@ This file is the single entry point for working on the QBX64 compiler, runtime, 
 - **Primary compatibility target:** the latest QB64-PE release (v4.6.0 as of this writing).
 - **Secondary target:** PDS 7.1 / VBDOS 1.0 features are added as QBX64 language extensions using the QB64-PE `_`-prefixed naming convention (for example, `ON _LOCAL ERROR` from PDS 7.1 `ON LOCAL ERROR`).
 - **Legacy baseline:** QBasic 1.1 / QuickBASIC 4.5 semantics are preserved where they do not conflict with the primary target.
-- **Toolchains:** GCC and Clang; `gnu++20` minimum.
+- **Toolchains:** Clang; `gnu++20` minimum.
 - **Platforms:** Windows, macOS, Linux; x86-64 and ARM64.
 - **Runtime foundation:** C++20 standard library, C standard library, common POSIX APIs, compiler-provided intrinsics, and OS-specific APIs only as a last resort. Legacy third-party libraries are being removed; the runtime will be fully self-contained.
 - **Milestone gate:** `./qbc src/qbx64.bas -o qbx64` must produce a working IDE binary.
@@ -34,7 +34,7 @@ This file is the single entry point for working on the QBX64 compiler, runtime, 
 | `inc/` | BASIC headers (`.bi`), including `inc/internal/`. |
 | `tests/compile_tests/` | Feature/regression tests. |
 | `tests/qbasic_testcases/` | Legacy BASIC smoke tests. |
-| `og/` | Read-only legacy reference compilers and help docs. |
+
 | `doc/extensions/` | QBX64-specific language extension and deviation notes. |
 | `Makefile` | Root build orchestration. |
 
@@ -308,8 +308,6 @@ make all && ./qbx64 -x tests/compile_tests/<category>/<test>.bas -o /tmp/<test>
 
 ## Miscellany
 
-- `og/` contains legacy reference material; do not modify.
-- When in doubt, test against `og/qb64pe/qb64pe` for behavior.
 - Keep `MEMORY.md` updated with blockers and recent decisions.
 
 ## Error Message Style

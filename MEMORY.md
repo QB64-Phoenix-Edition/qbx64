@@ -36,6 +36,12 @@ Short-term context and actionable items for the QBX64 project.
 - [x] `QMAZE.BAS`: Fixed `Label "TIMERUPDATE" not defined` error via the event handler thunk architecture.
 - [x] `MANDEL.BAS` and `TORUS.BAS`: Fixed `SHARED` array resolution in code generation. Global arrays declared `SHARED` in subroutines are now correctly aliased and looked up across scopes, fixing `static_cast<int64_t>(0) = ...` assignments and type mismatch errors.
 
+
+## Reference Documentation
+
+- `doc/QB64-PE/`: Contains the latest QB64-PE keyword reference documentation.
+- `doc/VBDOS/`: Contains the Microsoft PDS 7.1 and VBDOS 1.0 reference documentation.
+
 ## Current Test Failures (2026-09-16)
 
 The following tests are currently failing in the test suite:

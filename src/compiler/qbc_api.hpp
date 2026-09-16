@@ -56,7 +56,6 @@ namespace QBC {
         help += "  -f:EnableLTO=[true|false]           Enable link-time optimization (default: false)\n";
         help += "  -f:ExtraCppFlags=[string]           Extra C++ compiler flags\n";
         help += "  -f:ExtraLinkerFlags=[string]        Extra linker flags\n";
-        help += "  -f:OverrideCppCompiler=[name|path]  Override C++ compiler\n";
         help += "  -f:AutoIndentSize=[integer]         Formatter indent width (default: 4)\n";
         help += "  -f:AutoLayout=[true|false]          Formatter auto single-spacing (default: true)\n";
         help += "  -f:KeywordCapitals=[true|false]     Upper-case keywords (default: true)\n";
