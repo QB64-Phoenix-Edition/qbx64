@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>Static and Dynamic Arrays</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T00CC.html">Details</a><i>►</i>                           <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Static and Dynamic Arrays</b>
+
+ ■ Storage for arrays can be set aside when the program is compiled or when
+   the program is run, depending on whether the array is static or dynamic:
+   • Static arrays have storage set aside when the program is compiled.
+   • Dynamic arrays have storage set aside when the program is run. Storage
+     used by dynamic arrays can be eliminated when the program is running to
+     free memory for other uses.
+
+ ■ In a SUB or FUNCTION statement that is not declared static, all arrays
+   are dynamic. See: <i>◄</i><a href="T00C2.html">FUNCTION Statement</a><i>►</i>  <i>◄</i><a href="T00C3.html">SUB Statement</a><i>►</i>
+
+ ■ Arrays declared using REDIM are dynamic arrays. See: <i>◄</i><a href="T00F2.html">REDIM Statement</a><i>►</i>
+
+ ■ You can use the $STATIC and $DYNAMIC metacommands to control how array
+   storage is allocated. However, the $STATIC metacommand cannot force
+   arrays to be static in a procedure not already declared static. In such
+   a procedure, all arrays are dynamic.
+   See: <i>◄</i><a href="T00EA.html">$DYNAMIC Metacommand</a><i>►</i>  <i>◄</i><a href="T00EA.html">$STATIC Metacommand</a><i>►</i>
+
+ ■ In some cases, you can allocate more space for strings by replacing static
+   arrays with dynamic arrays or by using variable-length string arrays
+   stored in far memory.
+
+ ■ In compiled programs, the space for static arrays is allocated from
+   DGROUP, an area where strings are stored. On the other hand, dynamic
+   arrays and variable-length string arrays in far memory do not take any
+   space in DGROUP; they are stored as far objects and require far addresses.
+
+ See: <i>◄</i><a href="T003C.html">Array Storage Summary</a><i>►</i>
+</pre>
+  </body>
+</html>

@@ -1,0 +1,58 @@
+﻿<html>
+  <head>
+    <title>X (Examine Symbols)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000D.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  X&lt;scope&gt; [&lt;context&gt;][&lt;regex&gt;]
+
+  <b>Parameter</b>   <b>Description</b>
+
+  &lt;scope&gt;     Specifies the scope in which to search for symbols. Can be
+              one or more of the following:
+
+              <b>Specifier</b>   <b>Scope</b>
+              L           Lexical
+              F           Function
+              M           Module
+              E           Executable
+              P           Public
+              G           Global
+              *           All of the above
+
+  &lt;context&gt;   Specifies context under which to search with the context
+              operator.
+
+  &lt;regex&gt;     Specifies a CodeView regular expression.
+
+  <b>Description</b>
+
+  The Examine Symbols (X) command displays the names and addresses of
+  symbols and the names of modules defined within a program. You can
+  specify the scope in which to search and a regular expression against
+  which to match symbols. You can further specify a context using the
+  context operator.
+
+  See: <i>◄</i><a href="T0081.html">Context operator</a><i>►</i>
+       <i>◄</i><a href="T000E.html">Regular expression characters</a><i>►</i>
+
+  <b>Examples</b>
+
+  The following example shows all of the symbols and their addresses in
+  the current lexical scope. The command uses the regular expression .*
+  to match any symbol.
+
+  &gt;XL .*
+
+  The following example displays all symbols and their addresses in the
+  executable file that start with s_:
+
+  &gt;XE ^s_.*
+                                    -♦-</pre>
+  </body>
+</html>

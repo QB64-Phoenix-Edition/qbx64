@@ -1,0 +1,73 @@
+﻿<html>
+  <head>
+    <title>SELECT CASE Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0104.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T006C.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>SELECT CASE testexpression</b>
+      <b>CASE expressionlist-1</b>
+           <b>[statementblock-1]</b>
+      <b>[CASE expressionlist2</b>
+           <b>[statementblock-2]]</b>
+      <b>[CASE expressionlist-n</b>
+           <b>[statementblock-n]]</b>
+      <b>[CASE ELSE</b>
+           <b>[statementblock-n]]</b>
+ <b>END SELECT</b>
+
+ Usage Notes
+   ■ If testexpression matches the expressionlist associated with a CASE
+     clause, the statement block following that CASE clause is executed up
+     to the next CASE clause or, for the last one, up to END SELECT. Control
+     then passes to the statement following END SELECT.
+
+   ■ If you use the TO keyword to indicate a range of values, the smaller
+     value must appear first. For example, the statements associated with
+     the line:
+
+         CASE -1 TO -5
+
+     are not executed if testexpression is -4. The line should be written
+     as:
+
+         CASE -5 TO -1
+
+   ■ You can use a relational operator only when the IS keyword appears. If
+     CASE ELSE is used, its associated statements are executed only if
+     testexpression does not match any other CASE selections. It&apos;s a good
+     idea to have a CASE ELSE statement in your SELECT CASE block to
+     handle unforeseen testexpression values.
+
+   ■ When there is no CASE ELSE statement and no expression listed in the
+     CASE clauses matches testexpression, program execution continues at
+     the statement following END SELECT.
+
+   ■ You can use multiple expressions or ranges in each CASE clause. For
+     example, the following line is valid:
+
+         CASE 1 TO 4, 7 TO 9, 11, 13, IS &gt; MaxNumber%
+
+   ■ You can also specify ranges and multiple expressions for strings:
+
+         CASE &quot;everything&quot;, &quot;nuts&quot; TO &quot;soup&quot;, TestItem$
+
+     Note: CASE matches strings that are exactly equal to &quot;everything,&quot; the
+     current value of TestItem$, or that appear between &quot;nuts&quot; and &quot;soup&quot; in
+     alphabetical order.
+
+   ■ Strings are evaluated according to the ASCII values of their
+     characters. Lowercase letters have larger ASCII values than uppercase
+     letters, so this statement is true:
+
+         nuts &gt; Nuts &gt; NUTS
+
+   ■ If an expression appears in more than one CASE clause, only the
+     statements associated with the first appearance of the expression are
+     executed.
+
+   ■ SELECT CASE statements can be nested. Each SELECT CASE statement must
+     have a matching END SELECT statement.</pre>
+  </body>
+</html>

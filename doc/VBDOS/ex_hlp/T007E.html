@@ -1,0 +1,29 @@
+﻿<html>
+  <head>
+    <title>HEX$ and OCT$ Functions Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the HEX$ and OCT$ functions to display the hexadecimal
+&apos; and octal values of a number you supply.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS
+ DO                                &apos; Clear the screen
+     LINE INPUT &quot;Enter Decimal Number: &quot;, Num$
+     Decimal&amp; = VAL(Num$)
+     PRINT
+     PRINT &quot;Decimal&quot;, &quot; =&quot;; Decimal&amp;
+     PRINT &quot;Hex&quot;, &quot; = &quot;; HEX$(Decimal&amp;)
+     PRINT &quot;Oct&quot;, &quot; = &quot;; OCT$(Decimal&amp;)
+     PRINT
+ LOOP UNTIL Num$ = &quot;&quot;
+ END</pre>
+  </body>
+</html>

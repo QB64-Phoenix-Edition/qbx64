@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>MOVE Method Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the MOVE method to move a form around on the screen and
+&apos; the MSGBOX function to display information to the user.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+ DECLARE SUB MoveDemo ()
+
+ SUB Form_Click ()
+         CALL MoveDemo
+ END SUB
+
+ SUB MoveDemo ()
+        Msg$ = &quot;Choose OK to resize and move this form by &quot;
+        Msg$ = Msg$ + &quot;changing the value of properties.&quot;
+        MSGBOX Msg$                        &apos; Display message
+        In% = 10                           &apos; Set in to 10
+        Width = 4 * In%                    &apos; Set width
+        Height = 2 * In%                   &apos; Set height
+        Left = 0                           &apos; Set left to origin
+        Top = 0                            &apos; Set top to origin
+        Msg$ = &quot;Now choose OK to resize and move this form &quot;
+        Msg$ = Msg$ + &quot;using the MOVE Method.&quot;
+        MSGBOX Msg$                        &apos; Display message
+        Form1.MOVE SCREEN.Width - 2 * In%, SCREEN.Height - In%, 2 * In%, In%
+ END SUB
+</pre>
+  </body>
+</html>

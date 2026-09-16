@@ -1,0 +1,70 @@
+﻿<html>
+  <head>
+    <title>WLH (Dereference Local Handle)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000D.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  WLH &lt;handle&gt;
+
+  <b>Parameter</b>   <b>Description</b>
+
+  &lt;handle&gt;    Local memory handle of memory object to convert.
+
+  <b>Description</b>
+
+  To convert a local memory handle to a pointer, use the Dereference Local
+  Handle (WLH) command. WLH converts a local memory handle into a near or
+  a far pointer. Use WGH to convert global memory handles.
+
+  See: <i>◄</i><a href="T00AB.html">Dereference Global Handle (WGH) command</a><i>►</i>
+
+  The WDG and WDL commands convert the handle into a pointer and display
+  the value of the pointer in &lt;segment:offset&gt; format. You can then use
+  that value to access the memory.
+
+  In a Windows program, the LocalLock function is used to convert memory
+  handles into near or far pointers. You may know the handle of the memory
+  object, but you might not know what near or far address it refers to
+  unless you are debugging in an area where the program has just called
+  LocalLock.
+
+  You use the WLH command to find out at any time what the pointer
+  addresses are for local memory handles.
+
+  <b>Example</b>
+
+  The following example uses WLH to refer to an array during a debugging
+  session. First, the following code sets up the array:
+
+  {
+     HANDLE       hLocalMem;
+     int near *   pnArray;
+     hLocalMem = LocalAlloc( LMEM_MOVEABLE, 100 );
+     pnArray = LocalLock( hLocalMem );
+
+     /* load values into the array */
+
+     LocalUnlock( hLocalMem );
+  }
+
+  Now, after setting a breakpoint immediately after the call to LocalLock,
+  the following command displays the array location:
+
+  &gt;dw pnArray
+
+  Outside of this fragment, though, you cannot rely on the value of the
+  pnArray variable since the actual data in the memory object may move.
+  Therefore, use the following sequence to display the correct array
+  location:
+
+  &gt;wlh hLocalMem
+  0192:100A
+  &gt;dw 0192:100A
+                                    -♦-</pre>
+  </body>
+</html>

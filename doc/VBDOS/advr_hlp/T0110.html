@@ -1,0 +1,48 @@
+﻿<html>
+  <head>
+    <title>Max, Min Property Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0196.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00D3.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>[form.]{hscrollbar. | vscrollbar.}Max[ = limit%]</b>
+ <b>[form.]{hscrollbar. | vscrollbar.}Min[ = limit%]</b>
+
+ Usage Notes
+   ■ The operating environment automatically sets ranges for scroll bars
+     proportional to the contents of forms, combo boxes, and list boxes. For
+     a scroll bar control, however, you must specify these ranges. Use Max
+     and Min to set a range appropriate to how the scroll bar control is
+     used - for example, as an input device, or to indicate speed, velocity,
+     or quantity. See: <i>◄</i><a href="../qck_hlp/T01B7.html">Horizontal Scroll Bar Control</a><i>►</i>
+                       <i>◄</i><a href="../qck_hlp/T01B7.html">Vertical Scroll Bar Control</a><i>►</i>
+
+   ■ Max and Min determine the Value property settings depending on the
+     position of the scroll box and the type of scroll bar used:
+
+     Scroll Box Position   Scroll Bar   Value Setting
+     ═══════════════════   ══════════   ════════════════════════════════════
+     Top                   Vertical     Max
+     Bottom                Vertical     Min
+     Far left              Horizontal   Min
+     Far right             Horizontal   Max
+     ───────────────────────────────────────────────────────────────────────
+     See: <i>◄</i><a href="../qck_hlp/T01F8.html">Scroll Box Definition</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T01AA.html">Value Property</a><i>►</i>
+
+   ■ If Max is set to a value less than Min, the setting is ignored and
+     Max is instead set equal to Min. This visually sets the scroll bar at
+     the leftmost or topmost position of a horizontal or vertical scroll bar,
+     respectively.
+
+   ■ Typically, you set Max and Min at design time. You can also set them
+     in code at run time if the scrolling range must change dynamically -
+     for example, when adding records to a database that can be browsed
+     with a scroll bar.
+
+   ■ You set the maximum and minimum scrolling increments for a scroll bar
+     control with the LargeChange and SmallChange properties.
+     See: <i>◄</i><a href="../qck_hlp/T0191.html">LargeChange Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0191.html">SmallChange Property</a><i>►</i>
+</pre>
+  </body>
+</html>

@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>TYPE Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example use the PUT statement to store test scores in a random-access
+&apos; file. The TYPE statement is used to create a user-defined variable type.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ TYPE TestRecord                       &apos; Define record fields
+    NameField  AS STRING * 20
+    ScoreField AS SINGLE
+ END TYPE
+
+ DIM FileBuffer AS TestRecord
+ DIM I AS LONG                         &apos; Open the test data file
+ OPEN &quot;TESTDAT.DAT&quot; FOR RANDOM AS #1 LEN = LEN(FileBuffer)
+ CLS                                   &apos; Clear the screen
+ I = 0
+ DO                                    &apos; Read pairs of names and
+     I = I + 1                         &apos; scores from the console
+     INPUT &quot;Name ? &quot;, FileBuffer.NameField
+     INPUT &quot;Score? &quot;, FileBuffer.ScoreField
+     INPUT &quot;--&gt;More (y/n)? &quot;, Resp$
+     PUT #1, I, FileBuffer
+ LOOP UNTIL UCASE$(MID$(Resp$, 1, 1)) = &quot;N&quot;
+ PRINT I; &quot; records written.&quot;
+ CLOSE #1
+ KILL &quot;TESTDAT.DAT&quot;                    &apos; Remove file from disk</pre>
+  </body>
+</html>

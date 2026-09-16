@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>Path Property Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T019B.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00C5.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>[form.]{dirlistbox. | filelistbox.}Path[ = pathstring$]</b>
+
+ Usage Notes
+   ■ Use this property when building an application&apos;s file-browsing and
+     file-manipulation capabilities.
+
+   ■ Setting the Path property affects the control in a manner similar to
+     the MS-DOS Chdir command; relative paths are allowed with or without
+     a drive. Setting only a drive, with a colon (:), selects the current
+     directory on that drive.
+
+   ■ Changing the value of Path has the following effects:
+
+     Control                 Event Generated
+     ══════════════════      ═══════════════════════════════════════════════
+     Directory list box      Change
+     File list box           PathChange
+     ───────────────────────────────────────────────────────────────────────
+     See: <i>◄</i><a href="../qck_hlp/T0154.html">Change Event</a><i>►</i>           <i>◄</i><a href="../qck_hlp/T01B2.html">Directory List Box Control</a><i>►</i>
+          <i>◄</i><a href="../qck_hlp/T01B4.html">File List Box Control</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0162.html">PathChange Event</a><i>►</i>
+
+   ■ For a directory list box, the return value of Path differs from that of
+     List and ListIndex, which tracks only the selection:
+
+         List(ctlname.ListIndex)
+
+     See: <i>◄</i><a href="../qck_hlp/T0193.html">List Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0195.html">ListIndex Property</a><i>►</i>
+</pre>
+  </body>
+</html>

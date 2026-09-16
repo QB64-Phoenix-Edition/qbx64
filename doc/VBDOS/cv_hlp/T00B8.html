@@ -1,0 +1,64 @@
+﻿<html>
+  <head>
+    <title>&gt; (Redirect CodeView Output)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000D.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  [T]&gt;[&gt;] &lt;device&gt;
+
+  <b>Parameter</b>   <b>Description</b>
+
+  &lt;device&gt;    Device or file to which to write output.
+
+  <b>Description</b>
+
+  The Redirect Output (&gt;) command causes CodeView to write all subsequent
+  command output to a device, such as another terminal, a printer, or a
+  file. The term &quot;output&quot; includes not only output from commands but also
+  the command characters that are echoed as you type them.
+
+  The optional T indicates that the output should be echoed to the
+  CodeView screen. If you do not give a T, CodeView echoes only commands
+  that you enter. Use the T option if you are redirecting output to a file
+  to see output from the commands that you are typing.
+
+  NOTE: If you are redirecting output to another terminal, you may not
+        want to see the output on the CodeView terminal.
+
+  If you specify an existing file, CodeView truncates the file and then
+  starts writing output. To preserve the contents of the file, use the
+  second greater-than symbol (&gt;&gt;), which appends output to file.
+
+  See: <i>◄</i><a href="T00B7.html">Redirect Input (&lt;) Command</a><i>►</i>
+       <i>◄</i><a href="T00B9.html">Redirect Input and Output (=) Command</a><i>►</i>
+
+  <b>Example</b>
+
+  In the following example, output is redirected to the device designated
+  as COM1 (for example, a remote terminal). Enter this command when you
+  are debugging a graphics program and you want CodeView commands to be
+  displayed on a remote terminal while the program display appears on the
+  originating terminal.
+
+  &gt; &gt;COM1
+
+  In the following example, output is redirected to the file OUTFILE.TXT.
+  Use this command to keep a permanent record of a CodeView session.
+
+  &gt; T&gt;OUTFILE.TXT
+    . . .
+  &gt; &gt;CON
+    . . .
+
+  NOTE: The optional T is used so that the session is echoed to the
+        CodeView screen as well as to the file. After redirecting some
+        commands to a file, use the command &gt;CON to return output to the
+        terminal.
+                                    -♦-</pre>
+  </body>
+</html>

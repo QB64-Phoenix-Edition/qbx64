@@ -1,0 +1,126 @@
+﻿<html>
+  <head>
+    <title>Article Q68159</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> How to Truncate a File Using MS-DOS Interrupts from Basic</b> - Q68159
+
+ The following Basic code shows how to truncate a file using MS-DOS
+ functions. A more clumsy approach in Basic would be to read a
+ specified amount of records one at a time, writing these records to
+ another file, deleting the first file, and then renaming the new file
+ to the old file. The approach using MS-DOS functions (below) is
+ quicker and more efficient.
+
+ More information:
+
+ You can invoke MS-DOS service functions using the CALL INTERRUPT
+ statement in Basic.
+
+ You can set the size of any file to any arbitrary value by executing
+ MS-DOS Interrupt 21h with service 40h using CX = 00h. The usual
+ technique is to call service 42h to set the file pointer location and
+ then immediately call service 40h with CX = 00h to update the new file
+ size.
+
+ The program below is written so that the Truncate% FUNCTION is generic
+ as possible and works with any file. ProcessFile() sets up the
+ file-specific information, which in turn calls the Truncate% FUNCTION.
+ Truncate% generates the specific interrupt calls to truncate the file
+ at the specified record. The two SUB programs PrintFile() and
+ CreateFile() are only needed as an example.
+
+ Program Example
+ ---------------
+
+ To try this example in VBDOS.EXE:
+
+   1. From the File menu, choose New Project.
+   2. Copy the code example to the Code window.
+   3. Press F5 to run the program.
+
+ &apos; To run this program in the environment, you must invoke the
+ &apos; environment with the /L switch to load the default Quick library:
+ &apos; VBDOS.EXE /L for Visual Basic 1.0 for MS-DOS
+
+ CONST NumRec = 10
+ TYPE TheType
+      i AS INTEGER
+ END TYPE
+ DIM SHARED TheDim AS TheType
+ &apos; Use the following include file for Visual Basic 1.0 for MS-DOS:
+ REM $INCLUDE: &apos;VBDOS.BI&apos;
+ CALL CreateFile
+ CALL PrintFile
+ CALL ProcessFile(7)
+ CALL PrintFile
+
+ &apos;################### File specific SUB #############################
+ SUB ProcessFile (LastRec%)
+ &apos; Get the information about &quot;TEST.DAT&quot; and also the information
+ &apos; about the location of the LASTREC% where the file will be truncated.
+      OPEN &quot;test.dat&quot; FOR RANDOM AS #1 LEN = LEN(TheDim)
+      FilePointer% = LastRec% * LEN(TheDim)
+      IF FilePointer% &lt;&gt; Truncate%(FILEATTR(1, 2), FilePointer%) THEN
+           PRINT &quot;error...&quot;
+      END IF
+      CLOSE
+ END SUB
+
+ &apos;################## Generic INT file truncator ####################
+ FUNCTION Truncate% (handle%, FilePointer%)
+ &apos; Generic function that will truncate any file at specified offset.
+ &apos;
+ &apos; Receives:
+ &apos;       1. A MS-DOS file handle;
+ &apos;       2. A file pointer offset in bytes, pointing where to truncate.
+ &apos; Returns:
+ &apos;       1. If successful, position of file pointer; or
+ &apos;       2. If error, flags register.
+ &apos;
+  DIM Regs AS RegType
+      Regs.ax = &amp;H4200                     &apos; INT 21h, service 42h.
+      Regs.bx = handle%                    &apos; MS-DOS Handle.
+      Regs.dx = FilePointer%               &apos; Offset in bytes from start.
+      CALL Interrupt(&amp;H21, Regs, Regs)
+      IF Regs.ax &lt;&gt; FilePointer% THEN      &apos; AX returns pointer position.
+           Truncate% = Regs.flags          &apos; If error, return flag.
+      END IF
+      Regs.ax = &amp;H4000                     &apos; INT 21h, service 40h.
+      Regs.bx = hande%                     &apos; MS-DOS handle.
+      Regs.cx = &amp;H0
+      CALL Interrupt(&amp;H21, Regs, Regs)
+      IF Regs.ax &lt;&gt; 0 THEN                 &apos; Must be zero bytes written.
+          Truncate% = Regs.flags           &apos; If error, return flag.
+      END IF
+      Truncate% = FilePointer%             &apos; Return offset location.
+ END FUNCTION
+
+ &apos;############ Create Sample File using RANDOM Access ################
+ SUB CreateFile
+      KILL &quot;test.dat&quot;
+      OPEN &quot;test.dat&quot; FOR RANDOM AS #1 LEN = LEN(TheDim)
+      FOR j = 1 TO NumRec
+           TheDim.i = j
+           PUT #1, j, TheDim
+      NEXT j
+      CLOSE #1
+ END SUB
+
+ &apos;########### Print contents of TEST.DAT ##################
+ SUB PrintFile
+      OPEN &quot;test.dat&quot; FOR RANDOM AS #1 LEN = LEN(TheDim)
+      Max = LOF(1) / LEN(TheDim)
+      FOR j = 1 TO Max
+           GET #1, j, TheDim
+           PRINT TheDim.i
+      NEXT j
+      CLOSE
+ END SUB</pre>
+  </body>
+</html>

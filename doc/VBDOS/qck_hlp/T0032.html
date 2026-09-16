@@ -1,0 +1,43 @@
+﻿<html>
+  <head>
+    <title>PROISAM and PROISAMD Command-Line Options</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+                 <u>ISAM available in Professional Edition only</u>
+──────────────────────────────────────────────────────────────────────────────
+ PROISAMD.EXE contains all ISAM routines needed to run most database
+ programs. Similarly, PROISAM.EXE contains ISAM routines with the following
+ exceptions:
+ • Excludes the &quot;data dictionary&quot; statements CREATEINDEX, DELETEINDEX, and
+   DELETETABLE
+ • Contains a restricted version of the OPEN statement that opens a database
+   or table, but will not create it if it does not already exist
+
+    <b>{PROISAM | PROISAMD} [options]</b>
+
+    ■ <b>options</b>             Command-line options available with PROISAM.EXE or
+                          PROISAMD.EXE:
+
+      Option              Description
+      ═══════════════     ══════════════════════════════════════════════════
+      /D                  Removes ISAM TSR from memory
+      /Ib:pagebuffers     Increases amount of conventional memory reserved
+                          for ISAM buffers; default for PROISAM: 6
+                          pagebuffers (12K of 2K pages); default for
+                          PROISAMD: 9 pagebuffers (18K of 2K pages); maximum
+                          value for pagebuffers is 512
+      /Ie:emsreserve      Specifies amount of expanded memory to reserve for
+                          non-ISAM purposes; by default, ISAM uses 1.2 MB of
+                          expanded memory (if present) for buffers
+      /Ii:indexes         Specifies number of non-NULL indexes used in the
+                          program; use if number of indexes exceeds 30;
+                          maximum number of indexes is 500
+
+ See Also
+    <i>◄</i><a href="T002E.html">Command-Line Options</a><i>►</i>
+</pre>
+  </body>
+</html>

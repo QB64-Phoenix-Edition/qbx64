@@ -1,0 +1,102 @@
+﻿<html>
+  <head>
+    <title>Article Q49390</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> Example of Passing Numerics from MASM to Basic</b> -Q49390
+
+ The two programs shown below demonstrate how Microsoft assembly
+ language can pass common numeric types to Basic subprograms.
+
+ More Information:
+
+ <b>The following Basic program is BNUM.BAS, which contains subprograms</b>
+<b> that receive common numeric types passed from assembly language:</b>
+
+ Code Example
+ ------------
+
+ DECLARE SUB AssemSub(dummy AS INTEGER)
+
+ CALL AssemSub(dummy%)
+ END
+
+ SUB NumInt(i AS INTEGER)
+    PRINT &quot;Integer : &quot;; i
+ END SUB
+
+ SUB NumLong(lng AS LONG)
+    PRINT &quot;Long    : &quot;; lng
+ END SUB
+
+ SUB NumSingle(s AS SINGLE)
+    PRINT &quot;Single  : &quot;; s
+ END SUB
+
+ SUB NumDouble(d AS DOUBLE)
+    PRINT &quot;Double  : &quot;; d
+ END SUB
+
+ <b>The following program is ANUM.ASM, which passes common numeric types</b>
+<b> to Basic subprograms:</b>
+
+ .MODEL MEDIUM, BASIC
+          EXTRN NumInt:PROC         ; Declare Basic procedures.
+          EXTRN NumLong:PROC
+          EXTRN NumSingle:PROC
+          EXTRN NumDouble:PROC
+ .DATA
+          intnum dw 32767           ; Initialize data.
+          Longnum dd 37999
+          Singlenum dd 123.45
+          Doublenum dq 1234.14159
+
+ .CODE
+
+          PUBLIC AssemSub
+ AssemSub PROC
+          push bp
+          mov bp, sp
+
+          mov ax, OFFSET intnum     ; Get address of integer.
+          push ax
+          call NumInt
+
+          mov ax, OFFSET Longnum    ; Get address of long.
+          push ax
+          call NumLong
+
+          mov ax, OFFSET Singlenum  ; Get address of single.
+          push ax
+          call NumSingle
+
+          mov ax, OFFSET Doublenum  ; Get address of double.
+          push ax
+          call NumDouble
+
+          pop bp
+          ret 2
+ AssemSub ENDP
+
+          END
+
+ <b>To demonstrate these programs from an .EXE program, compile and link</b>
+<b> as follows:</b>
+
+    BC BNUM.BAS;
+    MASM ANUM.ASM;
+    LINK BNUM ANUM;
+
+ BNUM.EXE produces the following output:
+
+ Integer : 32767
+ Long    : 37999
+ Single  : 123.45
+ Double  : 1234.14159</pre>
+  </body>
+</html>

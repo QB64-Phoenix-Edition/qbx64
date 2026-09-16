@@ -1,0 +1,57 @@
+﻿<html>
+  <head>
+    <title>$STATIC, $DYNAMIC Metacommands Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T00EA.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T005C.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>{REM | &apos;} $STATIC</b>
+ <b>{REM | &apos;} $DYNAMIC</b>
+
+ Usage Notes
+   ■ The DIM and REDIM statements usually provide a better way to specify
+     whether arrays are dynamic or static. You can also use REDIM to change
+     the size of an array allocated using $DYNAMIC.
+     See: <i>◄</i><a href="../qck_hlp/T00ED.html">DIM Statement</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T00F2.html">REDIM Statement</a><i>►</i>
+
+   ■ When $STATIC is used, the ERASE statement reinitializes all array values
+     to zero (numeric arrays) or to a null string (string arrays), but does
+     not remove the array from memory. See: <i>◄</i><a href="../qck_hlp/T00F0.html">ERASE Statement</a><i>►</i>
+
+   ■ When $DYNAMIC is used, array storage is allocated while the program is
+     running. Thus, the ERASE statement removes the array from memory and
+     frees up space for other uses.
+
+   ■ $STATIC and $DYNAMIC metacommands affect all arrays except implicitly
+     dimensioned arrays (arrays not declared in a DIM statement). By default,
+     implicitly dimensioned arrays are always allocated as if $STATIC had
+     been used.
+
+   ■ A DIM statement declared with a static array is a declarative statement;
+     a DIM statement declared with a dynamic array is an executable
+     statement.
+
+   ■ All arrays inside a SUB or FUNCTION procedure are dynamic unless the
+     STATIC keyword is included in the SUB or FUNCTION statement.
+     See: <i>◄</i><a href="../qck_hlp/T00C2.html">FUNCTION Statement</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T00C3.html">SUB Statement</a><i>►</i>
+
+   ■ The STATIC statement, STATIC keyword, and $STATIC metacommand are all
+     used to affect variables and arrays. Their usage differs as follows:
+
+     Usage                      Description
+     ═══════════════════════    ════════════════════════════════════════════
+     STATIC keyword in SUB      Declares the default for variables as fixed
+     and FUNCTION statements    or static; variables with the same name as
+                                variables shared by module-level code are
+                                still shared
+
+     STATIC statement           Makes specific variables static; overrides
+                                any variables shared by module-level code
+
+     $STATIC metacommand        Affects how memory is allocated for arrays
+
+     See: <i>◄</i><a href="../qck_hlp/T01FE.html">STATIC Keyword</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T00F4.html">STATIC Statement</a><i>►</i>
+</pre>
+  </body>
+</html>

@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>Keeping Variables Common</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Keeping Variables Common</b>
+
+ ■ Variables may not be passed through COMMON if you move some of your SUB
+   procedures to another module. This is often caused by an improperly placed
+   or nonexistent COMMON SHARED statement in the second module. The various
+   combinations of COMMON, SHARED, and COMMON SHARED can be confusing.
+
+ ■ One method that works correctly is to use COMMON statements throughout
+   your program. To simplify the use of COMMON statements, use the $INCLUDE
+   metacommand to group common definitions into an include file. In a larger
+   project, it is much easier to maintain a single file.
+   See: <i>◄</i><a href="T00E8.html">$INCLUDE metacommand</a><i>►</i>
+
+ ■ If you prefer using multiple COMMON statements:
+   • Insert a COMMON SHARED statement at the beginning of the main program.
+     For example:
+
+         COMMON SHARED A, B, C, D
+
+   • Insert a duplicate COMMON SHARED statement at the module level of all
+     other modules. Edit these modules by choosing Code from the View menu
+     (or press F2), then choose the name of the module you wish to edit.
+
+ See: <i>◄</i><a href="T00EC.html">Scope Rules</a><i>►</i>
+</pre>
+  </body>
+</html>

@@ -1,0 +1,39 @@
+﻿<html>
+  <head>
+    <title>UPDATE Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T025E.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00E5.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>UPDATE [#]filenumber%, recordvariable</b>
+
+ Usage Notes
+   ■ UPDATE replaces the current record with recordvariable. It remains the
+     current record.
+
+   ■ Use RETRIEVE to fetch the current record and place its data into
+     recordvariable. You can change the data in recordvariable, then use the
+     UPDATE statement to update the current record with the changes you have
+     made. See: <i>◄</i><a href="../qck_hlp/T0258.html">RETRIEVE Statement</a><i>►</i>
+
+   ■ Use INSERT to add a record to a table without overwriting the current
+     record. See: <i>◄</i><a href="../qck_hlp/T0256.html">INSERT Statement</a><i>►</i>
+
+   ■ If the values passed to recordvariable do not match the record structure
+     in the user-defined type, Visual Basic generates the error message,
+     &quot;Type mismatch.&quot; The record structure includes the names and types of
+     columns or fields.
+
+   ■ Visual Basic removes trailing spaces from strings used in an update.
+
+   ■ DELETE, INSERT, and UPDATE operations affect all indexes in a table.
+     Each of these operations automatically updates all indexes. INSERT or
+     UPDATE will fail if the operation produces a nonunique index value in
+     any index defined as unique-only. DELETE, INSERT, and UPDATE operations
+     are not affected by SETINDEX.
+     See: <i>◄</i><a href="../qck_hlp/T0252.html">DELETE Statement</a><i>►</i>    <i>◄</i><a href="../qck_hlp/T0256.html">INSERT Statement</a><i>►</i>
+          <i>◄</i><a href="../qck_hlp/T025C.html">SETINDEX Statement</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T025E.html">UPDATE Statement</a><i>►</i>
+</pre>
+  </body>
+</html>

@@ -1,0 +1,29 @@
+﻿<html>
+  <head>
+    <title>DragDrop Event and IF TYPEOF Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example demonstrates a visual effect of dropping a picture box into
+&apos; another picture box using the DragDrop event and the IF...TYPEOF statement.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with two picture
+&apos;    boxes
+&apos; 3. Set the properties of Picture1 as follows:
+&apos;    DragMode = 1 - Automatic, and BackColor = 2 - Green
+&apos; 4. Press Alt+F4 to return to the programming environment
+&apos; 5. Copy the code example below to the form module
+&apos; 6. Press F5 to run the example
+
+ &apos; Set Picture2 backcolor to that of Source control (Picture1).
+ SUB Picture2_DragDrop (Source AS CONTROL, X AS SINGLE, Y AS SINGLE)
+     IF TYPEOF Source IS PictureBox THEN
+          Picture2.BackColor = Source.BackColor
+     END IF
+ END SUB</pre>
+  </body>
+</html>

@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>Sellength, SelStart, and Seltext Properties Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example allows the user to specify search text, searches the text, and
+&apos; if the text is found, selects it.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with a wide text box
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+ SUB Form_Click ()
+     DIM Search$                              &apos; Text to search for
+     DIM Where%                               &apos; Position where found
+     &apos; Get search string from user.
+     Search$ = INPUTBOX$(&quot;Enter text to be found:&quot;)
+     Where% = INSTR(Text1.Text, Search$)      &apos; Find string in text
+     IF Where% THEN                           &apos; If found...
+          Text1.SelStart = Where% - 1         &apos; Set start of selection
+          Text1.SelLength = LEN(Search$)      &apos; Set length of selection
+     ELSE
+          MSGBOX &quot;String not found.&quot;          &apos; Notify user
+     END IF
+ END SUB
+
+ SUB Form_Load ()
+     Text1.Text = &quot;Two of the peak human experiences&quot;
+     Text1.Text = Text1.Text + &quot; are good food and classical music.&quot;
+ END SUB</pre>
+  </body>
+</html>

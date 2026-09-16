@@ -1,0 +1,42 @@
+﻿<html>
+  <head>
+    <title>Type-Declaration Suffixes</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Type-Declaration Suffixes</b>
+
+ ■ Although not required, type-declaration suffixes can be used to identify
+   a data type by appending a special character to the variable name. For
+   example, any of the following suffixes identifies a data type:
+
+   Suffix     Data Type Keyword     Description
+   ══════     ═════════════════     ════════════════════════════════════════
+   %          INTEGER               2-byte signed integer
+   &amp;          LONG                  4-byte integer
+   !          SINGLE (default)      4-byte single-precision floating-point
+   #          DOUBLE                8-byte double-precision floating-point
+   @          CURRENCY              8-byte integer
+   $          STRING                String up to 32,767 characters
+
+ ■ Use the DIM statement to define variable types without using a type-
+   declaration suffix. For example:
+
+         DIM X AS STRING
+
+   See: <i>◄</i><a href="T00ED.html">DIM Statement</a><i>►</i>
+
+ ■ There are no type-declaration suffixes for forms, controls, or user-
+   defined types.
+
+ ■ I%, I&amp;, I!, I#, I@, and I$ are all distinct variables, and each can hold
+   a different value.
+
+ ■ Use DEFtype declaration statements to change the default type for a
+   range of variable names. See: <i>◄</i><a href="T00F6.html">DEFtype Statements</a><i>►</i>
+
+ See: <i>◄</i><a href="T0052.html">Basic Data Types Summary</a><i>►</i></pre>
+  </body>
+</html>

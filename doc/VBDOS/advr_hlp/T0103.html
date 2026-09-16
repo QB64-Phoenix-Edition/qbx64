@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>Enabled Property Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0186.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00B4.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>[form.][ctlname.]Enabled[ = boolean%]</b>
+
+ Usage Notes
+   ■ This property allows you to enable or disable forms and controls at run
+     time. For example, you might disable a control used purely for display
+     purposes, such as a text box that provides read-only information.
+
+   ■ If Enabled is set to False (0):
+     • The control and any of its children are grayed and removed from the
+       tab order
+     • Child controls cannot receive or respond to events. Note: The only
+       controls that can have children are forms, frames, and picture boxes.
+     See: <i>◄</i><a href="../qck_hlp/T01F1.html">Parent and Child Relationships</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0209.html">Tab Order Definition</a><i>►</i>
+
+   ■ Disabling a timer control by setting Enabled to False (0) suspends the
+     countdown set up by the control&apos;s Interval property. Enabling the timer
+     (setting Enabled to True (-1)) starts the countdown from the value
+     of the object&apos;s Interval property, not the value at the point at which
+     it was suspended. See: <i>◄</i><a href="../qck_hlp/T018C.html">Interval Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T01BE.html">Timer Control</a><i>►</i>
+</pre>
+  </body>
+</html>

@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>FileName Property Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example displays a message in a label when a file name in a file list
+&apos; box is double-clicked.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with:
+&apos;    • File list box
+&apos;    • Label (sized about 3&quot; wide)
+&apos;    • Directory list box
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+ SUB Dir1_Change ()
+     File1.Path = Dir1.Path          &apos; When Dir1 path changes, set File1 path
+ END SUB
+
+ SUB File1_DblClick ()               &apos; Display the selected file name
+    Label1.Caption = &quot;Your selection: &quot; + UCASE$(File1.FileName)
+ END SUB
+
+ SUB File1_PathChange ()
+    Dir1.Path = File1.Path           &apos; When File1 path changes, set Dir1 path
+ END SUB
+</pre>
+  </body>
+</html>

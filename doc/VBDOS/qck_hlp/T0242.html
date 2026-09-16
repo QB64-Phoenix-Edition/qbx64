@@ -1,0 +1,127 @@
+﻿<html>
+  <head>
+    <title>Menu Design Window</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Menu Design Window</b>
+
+ ■ The Menu Design window enables you to create custom menus for your
+   application and define their properties.
+
+ ■ To open the Menu Design window, select a form and then choose Menu Design
+   Window from the Window menu.
+
+ ■ The Menu Design window contains the following items:
+
+   ┌────────────────────────── <b>Menu Design Window</b> ──────────────────────────┐
+   │           ┌─────────────────────<b>┐</b>        ┌──────────────<b>┐</b>  <b>┌────────</b>┐  │
+   │  Ca<b>p</b>tion: │                     <b>│</b>   Ta<b>g</b>: │              <b>│</b>  <b>│</b>  Done  │  │
+   │           └<b>─────────────────────┘</b>        └<b>──────────────┘</b>  <b>└</b>────────┘  │
+   │           ┌─────────────────────<b>┐</b>        ┌──────────────<b>┐</b>  <b>┌────────</b>┐  │
+   │  CtlNa<b>m</b>e: │                     <b>│</b> Inde<b>x</b>: │              <b>│</b>  <b>│</b> Cancel │  │
+   │           └<b>─────────────────────┘</b>        └<b>──────────────┘</b>  <b>└</b>────────┘  │
+   │  [ ] <b>C</b>hecked  [X] <b>E</b>nabled   <b>S</b>hortcut Key: [(none)     ] ↓  <b>┌────────</b>┐  │
+   │  [X] <b>V</b>isible  [ ] Separat<b>o</b>r                                <b>│</b>  <b>H</b>elp  │  │
+   │  <b>┌───</b>┐ <b>┌───</b>┐ <b>┌───</b>┐ <b>┌───</b>┐ <b>╔════════</b>╗ <b>┌────────</b>┐ <b>┌────────</b>┐  <b>└</b>────────┘  │
+   │  <b>│</b> ◄ │ <b>│</b> ► │ <b>│</b> ▲ │ <b>│</b> ▼ │ <b>║</b>  <b>N</b>ext  ║ <b>│</b> <b>I</b>nsert │ <b>│</b> <b>D</b>elete │              │
+   │  <b>└</b>───┘ <b>└</b>───┘ <b>└</b>───┘ <b>└</b>───┘ <b>╚</b>════════╝ <b>└</b>────────┘ <b>└</b>────────┘              │
+   │  ┌──────────────────────────────────────────────────────┐              │
+   │  │                                                      ↑              │
+   │  │                                                      ░              │
+   │  │                                                      ↓              │
+   │  └──────────────────────────────────────────────────────┘              │
+   └────────────────────────────────────────────────────────────────────────┘
+   1. Text box in which you enter the menu or command name that will appear
+      on your menu bar or in your menu.
+      • To create a separator bar on your menu, type a single hyphen (-)
+        here.
+      • To give the user keyboard access to the menu item, insert an
+        ampersand (&amp;) before a letter. At run time, this letter is
+        underlined, and the user can access the menu or command by
+        pressing Alt+ the letter.
+                                                    ┌──────────────────────<b>┐</b>
+                                           Ca<b>p</b>tion: │                     <b> │</b>
+                                                    └<b>──────────────────────┘</b>
+
+   2. Text box in which you enter a control name for the menu item. A control
+      name is an identifier used to access the menu item in code; it does not
+      appear in a menu.
+                                                    ┌──────────────────────<b>┐</b>
+                                           CtlNa<b>m</b>e: │                     <b> │</b>
+                                                    └<b>──────────────────────┘</b>
+
+   3. Text box in which you may enter a Tag property value. The Tag property
+      is used to assign a unique identification string to an object without
+      affecting any of its other property settings.
+                                                           ┌───────────────<b>┐</b>
+                                                       Ta<b>g</b>:│              <b> │</b>
+                                                           └<b>───────────────┘</b>
+
+   4. Text box in which you assign a numeric value that determines the
+      control&apos;s position within a control array. This position is not related
+      to the screen position.
+                                                           ┌───────────────<b>┐</b>
+                                                     Inde<b>x</b>:│              <b> │</b>
+                                                           └<b>───────────────┘</b>
+
+   5. A check box you select if you want a check mark to appear initially at
+      the left of a menu item. This is generally used to indicate whether a
+      toggle option is turned on or off.
+                                                                 [ ] <b>C</b>hecked
+
+   6. A check box you select if you want the menu item to respond to events
+      or to be unavailable and appear dimmed on the menu.
+                                                                 [X] <b>E</b>nabled
+
+   7. A check box where you indicate whether you want the menu item to
+      appear on the menu.
+                                                                 [X] <b>V</b>isible
+
+   8. A check box where you indicate the value of the menu control&apos;s
+      Separator property. The default value is False for normal menu items.
+      Check the selection to set the property value to True to display the
+      menu item as a separator bar. Entering a hyphen (-) as the menu control
+      caption automatically selects this option.
+                                                               [X] Separat<b>o</b>r
+
+   9. A drop-down list box from which you can select a shortcut key.
+
+                                          <b>S</b>hortcut Key: [(none)          ] ↓
+
+  10. A set of outlining keys that allow you to manipulate the selected menu
+      item.
+
+      <b>┌───</b>┐<b>┌───</b>┐ Use these keys to change the level of a menu from a
+      <b>│</b> ◄ │<b>│</b> ► │ higher level to a lower level. You can create up to
+      <b>└</b>───┘<b>└</b>───┘ six levels of menus. If you do not have a mouse,
+                         press Alt+R (►) or Alt+L (◄).
+
+      <b>┌───</b>┐<b>┌───</b>┐ Use these keys to change the position of a menu item
+      <b>│</b> ▲ │<b>│</b> ▼ │ within the same menu level (up or down in the menu
+      <b>└</b>───┘<b>└</b>───┘ list). If you do not have a mouse, press Alt + up
+                         or down arrow key.
+
+  11. List box that displays a hierarchical list of menu items. Lower-level
+      menu items are indented to indicate their hierarchical position.
+
+                                             ┌─────────────────────────────┐
+                                             │ Root Canal           Ctrl+A │
+                                             └─────────────────────────────┘
+  12. The Menu Design window also has the following buttons:
+      • <b>Next </b>   Moves selection to the next line.
+      • <b>Insert</b>  Inserts a line in the list box before the currently selected
+                line.
+      • <b>Delete</b>  Deletes the currently selected line.
+      • <b>Done</b>    Closes the Menu Design window and applies all menu changes
+                to the last form you selected. The menu is available at
+                design time but no events are generated.
+      • <b>Cancel</b>  Closes the Menu Design window and cancels all changes.
+      • <b>Help</b>    Opens help window with information on how to use the
+                Menu Design window
+
+ See: <i>◄</i><a href="T0217.html">Creating a Menu</a><i>►</i>    <i>◄</i><a href="T0229.html">Editing a Menu</a><i>►</i>    <i>◄</i><a href="T022E.html">Menu Design Window Keys</a><i>►</i></pre>
+  </body>
+</html>

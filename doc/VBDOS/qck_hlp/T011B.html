@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>FRE Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T009E.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T0076.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Returns the amount (in bytes) of available or unused memory.
+
+    <b>FRE(numeric-expression% | stringexpression$)</b>
+
+    ■ <b>numeric-expression%</b>    Values returned for different types of
+      <b>stringexpression$</b>      arguments:
+
+      Example                Return Value
+      ═════════════════════  ═══════════════════════════════════════════════
+      FRE(a$)                Remaining space in a$&apos;s segment (in bytes)
+      FRE(&quot;string literal&quot;)  Remaining space for temporary strings (in bytes)
+      FRE(0)                 Error message &quot;Illegal function call&quot;
+      FRE(-1)                Remaining space in far memory for data and code
+      FRE(-2)                Remaining stack space (in bytes)
+      FRE(-3)                Remaining space in expanded memory (in K)
+      FRE(-4)                Remaining space within the data segment of the
+                             current form (as determined by ActiveForm)
+      FRE(any other number)  Error message &quot;Illegal function call&quot;
+
+ See Also
+   <i>◄</i><a href="T0016.html">Memory Management Commands</a><i>►</i>
+</pre>
+  </body>
+</html>

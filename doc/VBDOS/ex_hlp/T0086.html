@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>STRING$ Function Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the STRING$ function to generate a bar graph.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                                     &apos; Clear the screen
+ PRINT TAB(7); &quot;Daily Mean Temperature in Seattle&quot;
+ PRINT
+ FOR MMonth = 1 TO 12 STEP 2             &apos; Get data for each month and graph
+     READ Month$, Temp
+      PRINT Month$; &quot; +&quot;; STRING$(Temp - 35, &quot;*&quot;)  &apos; Print Temp-35 stars
+     PRINT &quot;    |&quot;
+ NEXT MMonth
+ PRINT &quot;    +&quot;;                          &apos; Print horizontal line
+ FOR X = 1 TO 7
+     PRINT &quot;----+&quot;;
+ NEXT X
+ PRINT
+ FOR X = 4 TO 39 STEP 5                  &apos; Print temperature labels
+     PRINT TAB(X); X + 31;
+ NEXT X
+ PRINT
+
+ DATA Jan, 40, Mar, 46, May, 56
+ DATA Jul, 66, Sep, 61, Nov, 46
+</pre>
+  </body>
+</html>

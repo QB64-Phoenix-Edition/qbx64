@@ -1,0 +1,29 @@
+﻿<html>
+  <head>
+    <title>$FORM, COMMON, and DECLARE must precede executable statements</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">■ A COMMON statement, DECLARE statement, or $FORM metacommand
+  is misplaced. COMMON, DECLARE, and $FORM must appear before
+  any executable statements. All Visual Basic statements are
+  executable except the following:
+
+              COMMON                   CONST
+              DATA                     DECLARE
+              DEFtype                  DIM (for static arrays)
+              Metacommands             OPTION BASE
+              OPTION EXPLICIT          REM
+              SHARED                   STATIC
+              TYPE...END TYPE
+
+■ Possible solution:
+
+  • Move executable statements below $FORM, COMMON, and
+    DECLARE statements.
+
+■ If you need additional help, move the cursor to a keyword
+  and press F1 to open the Help window.
+</pre>
+  </body>
+</html>

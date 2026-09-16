@@ -1,0 +1,42 @@
+﻿<html>
+  <head>
+    <title>INP Function and OUT Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the OUT statement and the INP function to control the
+&apos; timer and speaker to produce a note.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DECLARE SUB Sounds (Freq!, Length!)   &apos; Play a scale using speaker and timer
+ CONST WHOLE = 5000!, QRTR = WHOLE / 4!
+ CONST C = 523!, D = 587.33, E = 659.26, F = 698.46, G = 783.99, A = 880!
+ CONST B = 987.77, C1 = 1046.5
+ CLS                                   &apos; Clear the screen
+ CALL Sounds(C, QRTR): CALL Sounds(D, QRTR)
+ CALL Sounds(E, QRTR): CALL Sounds(F, QRTR)
+ CALL Sounds(G, QRTR): CALL Sounds(A, QRTR)
+ CALL Sounds(B, QRTR): CALL Sounds(C1, WHOLE)
+
+ STATIC SUB Sounds (Freq!, Length!)
+     Clicks% = CINT(1193280! \ Freq!) &apos; Ports 66, 67, and 97 control timer
+     LoByte% = Clicks% AND &amp;HFF        &apos; and speaker; divide clock frequency
+     HiByte% = Clicks% \ 256          &apos; by sound frequency to get number of
+                                       &apos; &quot;clicks&quot; clock must produce
+     OUT 67, 182                       &apos; Tell timer that data is coming
+     OUT 66, LoByte%                   &apos; Send count to timer
+     OUT 66, HiByte%
+     SpkrOn% = INP(97) OR &amp;H3          &apos; Turn speaker on by setting bits 0 and
+     OUT 97, SpkrOn%                   &apos; 1 of PPI chip
+     FOR I! = 1 TO Length!: NEXT I!    &apos; Leave speaker on
+     SpkrOff% = INP(97) AND &amp;HFC       &apos; Turn speaker off
+     OUT 97, SpkrOff%
+ END SUB</pre>
+  </body>
+</html>

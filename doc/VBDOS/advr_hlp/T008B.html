@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>SLEEP Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0105.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T006D.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>SLEEP [seconds%]</b>
+
+ Usage Notes
+   ■ Any reference to the SLEEP statement when forms are showing causes
+     Visual Basic to generate the error message, &quot;Invalid when forms are
+     showing.&quot;
+
+   ■ To use the SLEEP statement with forms, you must first unload or hide any
+     visible forms. See: <i>◄</i><a href="../qck_hlp/T01C7.html">HIDE Method</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T01D2.html">UNLOAD Statement</a><i>►</i>
+
+   ■ An event (such as ON COM or ON TIMER) cannot interrupt a SLEEP
+     suspension unless its trapping is active when the event occurs. This
+     means that trapping must have been initialized with an ON event
+     statement, turned on with an event ON statement, and not have been
+     disabled with an event OFF statement or an event STOP statement.
+     See: <i>◄</i><a href="../qck_hlp/T00D3.html">Error/Event Trapping Summary</a><i>►</i>
+
+   ■ If seconds% is 0, omitted, or a noninteger value, the program execution
+     is suspended until a key is pressed or a trapped event occurs.
+
+   ■ SLEEP responds only to keystrokes that occur after it executes.
+
+   ■ SLEEP ignores characters in the keyboard buffer that were typed before
+     it executed.
+</pre>
+  </body>
+</html>

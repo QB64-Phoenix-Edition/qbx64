@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>INSTR Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0129.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T007F.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>INSTR([start%,] stringexpression1$, stringexpression2$)</b>
+
+ Usage Notes
+   ■ The arguments stringexpression1$ and stringexpression2$ can be string
+     variables, string expressions, or string literals.
+
+   ■ Use the LEN function to find the length of stringexpression1$.
+     See: <i>◄</i><a href="../qck_hlp/T012C.html">LEN Function</a><i>►</i>
+
+   ■ The value returned by INSTR depends on the following conditions:
+
+     Condition                           Return Value
+     ══════════════════════════════════  ═══════════════════════════════════
+     stringexpression2$ found in         Position at which the match is found
+     stringexpression1$
+
+     start% greater than length of       0
+     stringexpression1$
+
+     stringexpression1$ is null string   0
+
+     stringexpression2$ cannot be found  0
+
+     stringexpression2$ is null string   start% (if given); otherwise, 1
+
+</pre>
+  </body>
+</html>

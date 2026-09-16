@@ -1,0 +1,40 @@
+﻿<html>
+  <head>
+    <title>FORMAT$ Function Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example illustrates the use of the FORMAT$ function in formatting
+&apos; date/time values and numbers.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DIM message AS STRING
+ DIM newline AS STRING
+
+ newline$ = CHR$(13) + CHR$(10)          &apos; Define new line
+ mess$ = &quot;Today&apos;s date is &quot; + FORMAT$(NOW, &quot;ddddd&quot;) + &quot;.&quot; + newline$
+ mess$ = mess$ + &quot;The current time is &quot; + FORMAT$(NOW, &quot;ttttt&quot;)
+ mess$ = mess$ + &quot;.&quot;
+ MSGBOX (mess$)                          &apos; Display date/time formatting
+ VALUE# = INT((4001) * RND - 2000)
+ SELECT CASE SGN(VALUE#)                 &apos; Evaluate sign of random number
+     CASE -1: Desc$ = &quot;negative&quot;
+     CASE 0: Desc$ = &quot;zero&quot;
+     CASE 1: Desc$ = &quot;positive&quot;
+ END SELECT
+ mess$ = &quot;The format expression determines how a number is displayed.&quot;
+ mess$ = mess$ + &quot;In this&quot; + newline$ + &quot;demonstration a random number&quot;
+ mess$ = mess$ + &quot; between +2000 and -2000 is generated and&quot;
+ mess$ = mess$ + newline$ + &quot;formatted. The number to be formatted is &quot;
+ mess$ = mess$ + Desc$ + &quot;.&quot; + &quot; Using the format&quot; + newline$
+ mess$ = mess$ + &quot;expression provided, the number is displayed as: &quot;
+ mess$ = mess$ + FORMAT$(VALUE#, &quot;#,##0.00;(#,##0.00)&quot;)
+ MSGBOX (mess$)                          &apos; Display numeric formatting</pre>
+  </body>
+</html>

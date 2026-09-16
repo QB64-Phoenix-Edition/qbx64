@@ -1,0 +1,67 @@
+﻿<html>
+  <head>
+    <title>U (Unassemble)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000D.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  U [&lt;context&gt;][&lt;address&gt;]
+
+  <b>Parameter</b>   <b>Description</b>
+
+  &lt;context&gt;   Any legal context operator.
+
+  &lt;address&gt;   Shows unassembled instructions starting at this address. If
+              omitted, unassemble at the current CS:IP address.
+
+  <b>Description</b>
+
+  The Unassemble (U) command displays assembly-language code beginning at
+  the specified address in the active Source window. If you omit an
+  address, the command uses the current CS:IP address. The command changes
+  the Source window to Assembly mode.
+
+  Setting the mode of the Source window to Assembly and giving the
+  Unassemble command with no arguments causes the code to scroll to the
+  next page of assembly-language instructions.
+
+  NOTE: If you specify an address that is within an instruction or within
+        program data, CodeView will still attempt to disassemble and
+        display instructions. Instructions that CodeView cannot
+        disassemble are shown as &quot;???&quot;.
+
+  See: <i>◄</i><a href="T0082.html">Addresses</a><i>►</i>
+       <i>◄</i><a href="T0081.html">Context operator</a><i>►</i>
+       <i>◄</i><a href="T0085.html">Line Numbers</a><i>►</i>
+       <i>◄</i><a href="T00A3.html">View Source (VS) command</a><i>►</i>
+       <i>◄</i><a href="T0076.html">Source Window Options dialog</a><i>►</i>
+
+  <b>Mouse and Keyboard</b>
+
+  As an alternative to typing the U command, you can display
+  assembly-language instructions using the following shortcuts:
+
+  ■   Click the &lt;F3=Src1 Fmt&gt; or &lt;F3=Src2 Fmt&gt; buttons until the active
+      Source window is in Assembly mode.
+
+  ■   Press F3 until the Source window is in Assembly mode.
+
+  ■   From the Options menu, choose Source Window. Then set the display
+      mode to Assembly.
+
+  Note that with these shortcuts, you cannot specify an address to start
+  showing unassembled instructions.
+
+  <b>Example</b>
+
+  The following example sets the mode of the Source window to Assembly and
+  displays assembly-language instructions beginning at address 0x7:0x11.
+
+  &gt;U 0x7:0x11
+                                    -♦-</pre>
+  </body>
+</html>

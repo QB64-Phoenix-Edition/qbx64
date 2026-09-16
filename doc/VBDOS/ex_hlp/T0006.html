@@ -1,0 +1,25 @@
+﻿<html>
+  <head>
+    <title>LOC Function, SEEK Function, and SEEK Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example demonstrates the use of the LOC function, the SEEK function,
+&apos; and the SEEK statement.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ OPEN &quot;TEST.DAT&quot; FOR RANDOM AS #1
+ FOR i% = 1 TO 10
+     PUT #1, , i%
+ NEXT i%
+ SEEK #1, 2
+ GET #1, , i%
+ PRINT &quot;Data: &quot;; i%; &quot; Current record: &quot;; LOC(1); &quot; Next: &quot;; SEEK(1)</pre>
+  </body>
+</html>

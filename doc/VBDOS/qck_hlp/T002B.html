@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>Passing Forms and Controls</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Passing Forms and Controls</b>
+
+ ■ Procedures can accept forms and controls as formal parameters. If passed,
+   they must be defined as FORM or CONTROL. For example:
+
+         SUB ChangeCaption (NewCap AS FORM, Caption$)
+             (statements)...
+         END SUB
+
+         SUB DoIt (MyControl AS CONTROL)
+             (statements)...
+         END SUB
+
+ ■ All properties and controls can be referenced on a passed form or control
+   variable. However, a run-time error occurs if either:
+   • The passed form does not contain the referenced control
+   • A referenced property does not exist for a passed control parameter
+
+ ■ You can use the IF TYPEOF statement to determine the type of control
+   passed to a procedure. See: <i>◄</i><a href="T0102.html">IF TYPEOF Statement</a><i>►</i>
+</pre>
+  </body>
+</html>

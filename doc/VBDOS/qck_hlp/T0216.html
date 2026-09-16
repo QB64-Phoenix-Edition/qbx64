@@ -1,0 +1,65 @@
+﻿<html>
+  <head>
+    <title>Creating a Control Array</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Creating a Control Array</b>
+
+ ■ A control array is made up of a group of controls of the same type (for
+   example, all option buttons) that share the same name and event
+   procedures. While all items in a control array have the same CtlName
+   property value, each control has a unique index number. This index number
+   is used to identify a specific control in the array.
+
+ ■ To create a control array:
+
+   1. <b>Add a control to the current form</b>
+      See: <i>◄</i><a href="T0215.html">Drawing a Control</a><i>►</i>
+
+   2. <b>Set the control&apos;s Index property value to 0</b>
+      See: <i>◄</i><a href="T01AD.html">Controls Summary</a><i>►</i>
+
+   3. <b>Add controls with the same CtlName</b>
+      When you type the same CtlName for the second control, Visual Basic
+      displays a dialog box asking you to confirm that you want to create a
+      control array. Choose Yes to create the control array, or choose No to
+      cancel the action. The Index property value will be automatically
+      incremented as you add controls to the array.
+
+ ■ Controls can be added to a control array at design time as outlined above
+   or at run time using the LOAD statement. The example below uses the LOAD
+   statement to add menu controls a run time:
+
+         FOR i% = 1 TO 10
+             LOAD MnuArray(i%)
+             MnuArray(i%).Caption = STR$(i%)
+         NEXT i%
+
+   Note: The initial control MnuArray must be created at design time.
+
+ ■ A primary use for control arrays is creating custom menus.
+   See: <i>◄</i><a href="T0217.html">Creating a Menu</a><i>►</i>
+
+ ■ To remove a control from a control array at design time, change the
+   control&apos;s CtlName property. See: <i>◄</i><a href="T0181.html">CtlName Property</a><i>►</i>
+
+ ■ When a control in the array recognizes an event, Visual Basic calls an
+   event procedure for the group and passes the index as an additional
+   argument, allowing you to determine which control recognizes the event.
+
+ ■ Event procedures for control arrays are defined with the argument:
+
+         Index AS INTEGER
+
+   See: <i>◄</i><a href="T0210.html">Creating an Event Procedure</a><i>►</i>
+
+ ■ At run time, new controls in arrays can be loaded and unloaded like forms,
+   except that no automatic loading occurs upon reference.
+   See: <i>◄</i><a href="T020B.html">Adding and Deleting Controls at Run Time</a><i>►</i>
+        <i>◄</i><a href="T01C8.html">LOAD Statement</a><i>►</i>
+        <i>◄</i><a href="T01D2.html">UNLOAD Statement</a><i>►</i></pre>
+  </body>
+</html>

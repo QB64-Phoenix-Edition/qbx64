@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>CLS Method Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T01C2.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00D8.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>[form.][picturebox.]CLS</b>
+
+ Usage Notes
+   ■ If no object is specified, CLS behavior is determined by its location
+     in code:
+     • If CLS is in a form module, it is a method, and applies to the default
+       form.
+     • If CLS is in a non-form module, it is a statement, and applies to the
+       entire screen. See: <i>◄</i><a href="../qck_hlp/T0081.html">CLS Statement</a><i>►</i>
+
+   ■ The CLS method clears text generated at run time with the PRINT method.
+     See: <i>◄</i><a href="../qck_hlp/T01CB.html">PRINT Method</a><i>►</i>
+
+   ■ Background images and controls placed on the form are not affected by
+     the CLS method.
+
+   ■ Text placed on a form or picture box while AutoRedraw is True (-1) is
+     not affected by CLS if AutoRedraw is set to False (0) before CLS is
+     executed. By carefully manipulating the AutoRedraw property of a form
+     or picture box, some degree of permanence can be achieved.
+     See: <i>◄</i><a href="../qck_hlp/T0179.html">AutoRedraw Property</a><i>►</i>
+
+   ■ After the CLS method is executed, the CurrentX and CurrentY properties
+     of the form or picture box are reset to 0.
+     See: <i>◄</i><a href="../qck_hlp/T0182.html">CurrentX Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0182.html">CurrentY Property</a><i>►</i>
+</pre>
+  </body>
+</html>

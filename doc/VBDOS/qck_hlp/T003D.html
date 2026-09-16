@@ -1,0 +1,56 @@
+﻿<html>
+  <head>
+    <title>Program Line</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Program Line</b>
+
+ ■ Visual Basic program lines have the following syntax:
+
+        <b>[</b><a href="T0009.html"><b>line identifier</b></a><b>] [</b><a href="T01FD.html"><b>statement</b></a><b>] [:</b><a href="T01FD.html"><b>statement</b></a><b>]...[</b><a href="T01FD.html"><b>remarks</b></a><b>]</b>
+
+   See: <i>◄</i><a href="T0009.html">Line Identifiers</a><i>►</i>  <i>◄</i><a href="T00F9.html">REM Statement</a><i>►</i>  <i>◄</i><a href="T01FD.html">Statements</a><i>►</i>
+
+ ■ More than one statement can be placed on a line, but a colon (:) must
+   separate statements. For example:
+
+         FOR I = 1 TO 5: PRINT &quot;g&apos;day, mate&quot;: NEXT I
+
+ ■ Programs created in Visual Basic are limited to 256 characters per line.
+
+ ■ Visual Basic recognizes an underscore (_) as a line-continuation character
+   only if the underscore is preceded by a white-space character. Underscores
+   not preceded by a white-space character are assumed to be part of a
+   variable, constant, or event procedure name. For example:
+
+   <u>Line-Continuation Character</u>
+         IF (TestChar$ = &quot; &quot; OR TestChar$ = &quot;.&quot;) AND LineNumber &lt; 23 _
+         AND NOT EOF(FileNumber) THEN...
+
+   <u>Part of Variable Name</u>
+         IF ACCESSKEY_FORECOLOR &lt;&gt; 3 AND NOT EOF(FileNumber#) THEN...
+
+ ■ If you load a file into the Visual Basic programming environment that
+   contains underscores, they are automatically assumed to be part of a
+   variable or event name unless preceded by a space ( _). When a program
+   contains this sequence of characters, Visual Basic removes all
+   underscores, and the previously &quot;continued&quot; lines are joined to form a
+   single line. For example:
+
+   This code created in your editor...
+   ┌────────────────────────┐
+   │  IF (TestChar$ = &quot;&quot; _  │      ...is converted to a single line when
+   │  OR Test Char$...      │      loaded into the Visual Basic
+   └────────────────────────┘      programming environment
+               │                   ┌───────────────────────────────────────┐
+               └─────────────────► │  IF (TestChar$ = &quot;&quot; OR Test Char$...  │
+                                   └───────────────────────────────────────┘
+
+ ■ Underscores cannot be used to continue DATA or REM statements.
+   See: <i>◄</i><a href="T00EF.html">DATA Statement</a><i>►</i>  <i>◄</i><a href="T00F9.html">REM Statement</a><i>►</i>
+</pre>
+  </body>
+</html>

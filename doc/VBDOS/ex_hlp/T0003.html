@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>WRITE # Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the WRITE # statement to write customer information
+&apos; to a data file. The LINE INPUT # statement is then used to read the
+&apos; records from the file.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the example code below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                                   &apos; Clear the screen
+ OPEN &quot;LIST&quot; FOR OUTPUT AS #1
+ PRINT &quot;CUSTOMER INFORMATION:&quot;
+ DO                                    &apos; Get customer information
+     PRINT
+     INPUT &quot;   LAST NAME:  &quot;, LName$
+     INPUT &quot;   FIRST NAME: &quot;, FrName$
+     INPUT &quot;   AGE:        &quot;, Age$
+     INPUT &quot;   SEX:        &quot;, Sex$
+     Sex$ = UCASE$(Sex$)
+     WRITE #1, LName$, FrName$, Age$, Sex$
+     INPUT &quot;Add another (Y/N)&quot;; R$
+ LOOP WHILE UCASE$(R$) = &quot;Y&quot;
+ CLOSE #1
+ OPEN &quot;LIST&quot; FOR INPUT AS #1           &apos; Echo the file back
+ CLS
+ PRINT &quot;Records in file:&quot;: PRINT
+ DO WHILE NOT EOF(1)
+     LINE INPUT #1, REC$               &apos; Read records from file
+     PRINT REC$                        &apos; Print the records on the screen
+ LOOP
+
+ &apos;Remove file from disk.
+ CLOSE #1
+ KILL &quot;LIST&quot;</pre>
+  </body>
+</html>

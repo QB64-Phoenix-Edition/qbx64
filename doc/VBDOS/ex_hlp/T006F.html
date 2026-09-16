@@ -1,0 +1,48 @@
+﻿<html>
+  <head>
+    <title>EXIT Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the EXIT statement to exit a variety of control-flow
+&apos; structures. A loop is continuously executed until you press any key.
+&apos; Once a key is pressed, the next EXIT statement that executes will cause
+&apos; the program to end.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DECLARE SUB ExitDemo ()
+ CLS                               &apos; Clear the screen
+ DO
+     PRINT : PRINT &quot;Entering/Reentering ExitDemo&quot;
+     ExitDemo
+     SLEEP 1
+ LOOP WHILE INKEY$ = &quot;&quot;
+ PRINT &quot;Exiting &apos;EXIT&apos; example program&quot;
+
+ SUB ExitDemo ()
+    DO
+        FOR i% = 1 TO 1000
+            Num% = INT(RND * 100)
+            SELECT CASE Num%
+                CASE 7
+                    PRINT &quot;Exiting For...Next Loop in ExitDemo SUB&quot;
+                    EXIT FOR
+                CASE 29
+                    PRINT &quot;Exiting Do...Loop in ExitDemo SUB&quot;
+                    EXIT DO
+                CASE 54
+                    PRINT &quot;Exiting ExitDemo SUB&quot;
+                    EXIT SUB
+                CASE ELSE
+            END SELECT
+        NEXT i%
+    LOOP
+ END SUB</pre>
+  </body>
+</html>

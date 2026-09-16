@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>RANDOMIZE Statement, RND Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T0050.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T0042.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Initializes the random-number generator (RANDOMIZE), or returns a single-
+ precision random number between 0 and 1 (RND).
+
+    <b>RANDOMIZE [seed]</b>
+    <b>RND[(n)]</b>
+
+    ■ <b>seed</b>     Any type of numeric expression; used to initialize the
+               random-number generator; if omitted, the value of the
+               TIMER function is used
+
+    ■ <b>n</b>        Determines how RND generates the next random number:
+
+               When n Is...         RND Returns...
+               ════════════════     ════════════════════════════════════════
+               &lt; 0                  Same number for any n
+               = 0                  Last number generated
+               &gt; 0 (or omitted)     Next random number in sequence
+
+ See Also
+     <i>◄</i><a href="T00E7.html">TIMER Function</a><i>►</i></pre>
+  </body>
+</html>

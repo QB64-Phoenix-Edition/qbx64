@@ -1,0 +1,46 @@
+﻿<html>
+  <head>
+    <title>Directory List Box Control Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T01B2.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00E2.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Usage Notes
+   ■ Use the directory list box control to create a dialog box in your
+     application that, for example, allows the user to select a subdirectory
+     and open a file from that subdirectory. See: <i>◄</i><a href="../qck_hlp/T01E3.html">Creating a Dialog Box</a><i>►</i>
+
+   ■ Directories displayed within a directory list box control are not
+     necessarily listed in alphabetical order. The order of the directories
+     will be the same order displayed using the MS-DOS command DIR /AD.
+
+   ■ Use the List, ListCount, and ListIndex properties to access items
+     displayed in the list box at run time.
+     See: <i>◄</i><a href="../qck_hlp/T0193.html">List Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0194.html">ListCount Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0195.html">ListIndex Property</a><i>►</i>
+
+   ■ Use the Path property to pass the selected directory to a file list box.
+     For example:
+
+         SUB Dir1_Change ()
+               File1.Path = Dir1.Path
+         END SUB
+
+     See: <i>◄</i><a href="../qck_hlp/T019B.html">Path Property</a><i>►</i>
+
+   ■ Use the Drive property from the drive list box to update the directory
+     list box when a new drive is selected. For example:
+
+         SUB Drive1_Change()
+               Dir1.Path = Drive1.Drive
+         END SUB
+
+     See: <i>◄</i><a href="../qck_hlp/T0185.html">Drive Property</a><i>►</i>
+
+   ■ The minimum size of a directory list box is 4 x 5; dimensions correspond
+     to the Height and Width property settings. Specified settings that are
+     less than the minimum value are set to the minimum value.
+     See: <i>◄</i><a href="../qck_hlp/T018A.html">Height Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T018A.html">Width Property</a><i>►</i>
+</pre>
+  </body>
+</html>

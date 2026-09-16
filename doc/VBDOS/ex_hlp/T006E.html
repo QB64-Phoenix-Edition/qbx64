@@ -1,0 +1,53 @@
+﻿<html>
+  <head>
+    <title>DO...LOOP Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses a DO...LOOP statement to perform tests at the end of the
+&apos; loop because the entire array must be examined at least once to see if
+&apos; it is in order. In general, test at the end of a loop only if you know
+&apos; that you always want the statement block executed at least once.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CONST NOEXCH = -1       &apos; Set up a special value to indicate no exchanges
+ DIM Exes(12)
+ CLS                     &apos; Clear the screen
+ FOR i = 1 TO 12 STEP 2  &apos; Load the array and mix it up
+         Exes(i) = 13 - i
+         Exes(i + 1) = 0 + i
+ NEXT i
+ Limit = 12
+ PRINT &quot;This is the list of numbers to sort in ascending order:&quot;
+ PRINT
+ FOR i = 1 TO 12
+         PRINT USING &quot; ### &quot;; Exes(i);
+ NEXT i
+ PRINT
+
+ PRINT : PRINT &quot;Press any key to continue...&quot;
+ DO                        &apos; DO...LOOP with test at the bottom of the loop
+ LOOP WHILE INKEY$ = &quot;&quot;
+ DO
+     Exchange = NOEXCH
+     FOR i = 1 TO Limit - 1             &apos; Make one pass over the array
+         IF Exes(i) &gt; Exes(i + 1) THEN
+              SWAP Exes(i), Exes(i + 1) &apos; Exchange array elements
+              Exchange = i              &apos; Record location of most
+         END IF                         &apos; recent exchange
+     NEXT i                        &apos; Sort on next pass only to where
+     Limit = Exchange              &apos; last exchange was done
+ LOOP UNTIL Exchange = NOEXCH      &apos; Sort until no elements are exchanged
+ PRINT : PRINT &quot;Sorting is completed. This is the sorted list:&quot;: PRINT
+ FOR i = 1 TO 12
+         PRINT USING &quot; ### &quot;; Exes(i);
+ NEXT i
+ END</pre>
+  </body>
+</html>

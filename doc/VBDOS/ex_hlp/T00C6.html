@@ -1,0 +1,42 @@
+﻿<html>
+  <head>
+    <title>Pattern Property Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example updates a text box with the new pattern selected in a file
+&apos; list box. The controls are set up so that when the user enters a pattern in
+&apos; the text box (such as *.TXT), it is reflected in the file list box, much
+&apos; like the interaction you see in a File Open dialog box. If a full path is
+&apos; entered in the text box (such as C:BIN*.EXE), the text is automatically
+&apos; parsed into path and pattern components by the file list box.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with:
+&apos;    • Command button
+&apos;    • Directory list box
+&apos;    • File list box
+&apos;    • Text box
+&apos; 3. Set the command button&apos;s Default property to True
+&apos; 4. Press Alt+F4 to return to the programming environment
+&apos; 5. Copy the code example below to the form module
+&apos; 6. Press F5 to run the example
+
+ SUB Command1_Click ()          &apos; Text is parsed into path/pattern components
+    File1.Filename = Text1.Text &apos; Pass the path to the directory list
+    Dir1.Path = File1.Path
+ END SUB
+
+ SUB Dir1_Change ()
+    File1.Path = Dir1.Path      &apos; Pass a path change to files list
+ END SUB
+
+ SUB File1_PatternChange ()
+    Text1.Text = File1.Pattern  &apos; Set text to new pattern
+ END SUB
+</pre>
+  </body>
+</html>

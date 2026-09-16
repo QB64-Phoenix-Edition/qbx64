@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>EVENT Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T00D4.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0054.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>EVENT {ON | OFF}</b>
+
+ Usage Notes
+   ■ The EVENT statement does not affect form- or control-specific events.
+     Forms and controls use different event handlers. Use object-specific
+     events with forms. See: <i>◄</i><a href="../qck_hlp/T0153.html">Object Events Summary</a><i>►</i>
+
+   ■ If your program contains event-handling statements and you are compiling
+     from the BC command line, use the /W or /V option. If you do not use
+     these options and your program contains event traps, Visual Basic
+     generates the error message, &quot;ON event without /V or /W on command
+     line.&quot; See: <i>◄</i><a href="../qck_hlp/T0039.html">BC Command-Line Options</a><i>►</i>
+
+   ■ The EVENT statement affects compiled code generation. With EVENT OFF,
+     the compiler will not generate any event-checking code.
+
+   ■ The effect of the EVENT statement is always global.
+
+   ■ EVENT ON and EVENT OFF can be used to bracket sections of code where
+     events do not need to be detected and trapped, and fast performance is
+     required.
+
+   ■ If a trapped event occurs while EVENT OFF is in effect, that event is
+     remembered and handled if and when an EVENT ON block is entered.
+</pre>
+  </body>
+</html>

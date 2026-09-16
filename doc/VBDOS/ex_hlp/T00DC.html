@@ -1,0 +1,40 @@
+﻿<html>
+  <head>
+    <title>LOAD and UNLOAD Statements Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the LOAD and UNLOAD statements with a form.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+ DECLARE SUB LoadUnloadDemo ()
+
+ SUB Form_Click ()
+         CALL LoadUnloadDemo
+ END SUB
+
+ SUB LoadUnloadDemo ()
+         UNLOAD Form1                 &apos; Unload form
+         Msg$ = &quot;Form1 has been unloaded. Choose Yes to load and &quot;
+     Msg$ = Msg$ + CHR$(13) + CHR$(10) &quot;display the form. Choose No to load &quot;
+     Msg$ = Msg$ + CHR$(13) + CHR$(10) &quot;the form and leave it invisible. &quot;
+         Answer% = MSGBOX(Msg$, 4)    &apos; Get user response
+         IF Answer% = 6 THEN          &apos; Evaluate answer
+                 SHOW                     &apos; If Yes, show form
+         ELSE
+                 LOAD Form1               &apos; If No, just load it
+                 Msg$ = &quot;Form1 is now loaded. Choose OK to display it.&quot;
+                 MSGBOX Msg$              &apos; Display message
+                 SHOW                     &apos; Show form
+        END IF
+ END SUB</pre>
+  </body>
+</html>

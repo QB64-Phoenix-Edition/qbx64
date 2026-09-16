@@ -1,0 +1,54 @@
+﻿<html>
+  <head>
+    <title>STRIG Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T00E6.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0054.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>STRIG(n%)</b>
+
+ Usage Notes
+   ■ The argument n% is an integer between 0 and 7 that indicates the
+     joystick and trigger to check. The following list describes the values
+     returned by the STRIG function for different values of n%:
+
+                Value
+     Argument   Returned   Description
+     ════════   ════════   ═════════════════════════════════════════════════
+     0          -1         Joystick A&apos;s lower trigger was pressed since the
+                           last STRIG(0) call
+                0          A&apos;s lower trigger was not pressed
+     1          -1         Joystick A&apos;s lower trigger is currently down
+                0          A&apos;s lower trigger is not down
+     2          -1         Joystick B&apos;s lower trigger was pressed since the
+                           last STRIG(2) call
+                0          B&apos;s lower trigger was not pressed
+     3          -1         Joystick B&apos;s lower trigger is currently down
+                0          B&apos;s lower trigger is not down
+     4          -1         Joystick A&apos;s upper trigger was pressed since the
+                           last STRIG(4) call
+                0          A&apos;s upper trigger was not pressed
+     5          -1         Joystick A&apos;s upper trigger is currently down
+                0          A&apos;s upper trigger is not down
+     6          -1         Joystick B&apos;s upper trigger was pressed since the
+                           last STRIG(6) call
+                0          B&apos;s upper trigger was not pressed
+     7          -1         Joystick B&apos;s upper trigger is currently down
+                0          B&apos;s upper trigger is not down
+
+   ■ You cannot use the STRIG function inside a joystick event trap, because
+     the trigger information used by STRIG function will not be available for
+     ON STRIG. See: <i>◄</i><a href="../qck_hlp/T00E0.html">ON STRIG Statement</a><i>►</i>
+
+   ■ In previous versions of Microsoft Basic, the statement STRIG ON enabled
+     testing of the joystick triggers; STRIG OFF disabled joystick trigger
+     testing. The current version of Basic ignores STRIG ON and STRIG OFF
+     statements.
+
+   ■ The earlier STRIG ON and STRIG OFF should not be confused with the
+     current STRIG(n%) ON, STRIG(n%) OFF, and STRIG(n%) STOP statements.
+     Note: The STRIG(n%) statements enable, disable, and inhibit trapping of
+     joystick events.</pre>
+  </body>
+</html>

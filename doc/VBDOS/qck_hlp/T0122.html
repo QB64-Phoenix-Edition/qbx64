@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>StringAssign Routine</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T00A5.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T007A.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Transfers a string from Visual Basic to a non-Basic routine, or from a non-
+ Basic routine to Visual Basic.
+
+    <b>StringAssign(sourceaddress&amp;, sourcelength%, destaddress&amp;, destlength%);</b>
+
+    ■ <b>sourceaddress&amp;</b>  Long integer value determined by string type:
+      <b>destaddress&amp;</b>
+                      String Type        Argument Value
+                      ═══════════════    ═══════════════════════════════════
+                      Fixed-length       Far address of the start of string
+                      Variable-length    Far address of the string descriptor
+
+    ■ <b>sourcelength%</b>   Integer value determined by string type:
+      <b>destlength%</b>
+                      String Type        Argument Value
+                      ═══════════════    ═══════════════════════════════════
+                      Fixed-length       String length
+                      Variable-length    0
+
+ See Also
+    <i>◄</i><a href="T000F.html">Mixed-Language Programming Commands</a><i>►</i>   <i>◄</i><a href="T0124.html">StringAddress Routine</a><i>►</i>
+    <i>◄</i><a href="T0125.html">StringLength Routine</a><i>►</i>                  <i>◄</i><a href="T0123.html">StringRelease Routine</a><i>►</i></pre>
+  </body>
+</html>

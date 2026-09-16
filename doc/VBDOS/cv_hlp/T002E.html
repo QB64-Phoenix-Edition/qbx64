@@ -1,0 +1,69 @@
+﻿<html>
+  <head>
+    <title>Transport</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0022.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+     The Transport entry specifies a transport layer. A transport layer
+     provides the data link for communication between the host and
+     target during debugging.
+
+     <b>Syntax</b>
+
+     Transport:&lt;path&gt;\TL&lt;host&gt;&lt;transport&gt;.DLL [&lt;options&gt;]
+
+     &lt;path&gt;       The path to the specified transport layer.
+
+     &lt;host&gt;       The host environment must be one of the following:
+
+                  <b>Specifier</b>     <b>Operating Environment</b>
+                  D1            MS-DOS
+                  W0            Windows
+
+     &lt;transport&gt;  Specifies a transport layer.
+
+                  <b>Specifier</b>     <b>Transport Layer</b>
+                  LOC           Local transport layer
+                  COM           Serial remote transport layer
+
+     &lt;options&gt;    The serial transport layer accepts the following
+                  options:
+
+                  [port:[rate]]
+
+                  &lt;port&gt;:   Communications port. Must be COM1 or COM2.
+                            The default setting is COM1.
+
+                  &lt;rate&gt;    Bit rate. Specifies the rate at which to
+                            drive the port. To specify a rate, you must
+                            also specify a port. There can be no space
+                            between &lt;port&gt;: and &lt;rate&gt;. You must
+                            specify the same bit rate for the host and
+                            target.
+
+                            The default rate is 9600 bits per second.
+                            The possible rates are 50, 75, 110, 150,
+                            300, 1200, 1600, 1800, 2000, 2400, 3600,
+                            4800, 7200, 9600, or 19200 bps.
+
+     You specify the local transport layer (LOC) when the debugger and
+     the program you are debugging are running on the same machine.
+     With the appropriate transport layer, CodeView can support remote
+     debugging across serial lines or networks. For more information on
+     remote debugging, see Chapter 10 of the Environment and Tools
+     manual.
+     See: <i>◄</i><a href="T002F.html">Remote Debugging</a><i>►</i>
+          <i>◄</i><a href="T0034.html">Remote Monitor Settings in TOOLS.INI</a><i>►</i>
+
+     The following example specifies the transport layer for debugging a
+     program that is running on the same machine.
+
+     <b>Example</b>
+
+          Transport:C:\C700\DLL\TLW0LOC.DLL
+                                    -♦-</pre>
+  </body>
+</html>

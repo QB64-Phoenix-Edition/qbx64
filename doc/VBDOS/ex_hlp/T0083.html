@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>MID$ Function Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the MID$ function to extract digits from the binary
+&apos; number (input as a string) during the conversion of a binary number to a
+&apos; decimal number.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                                 &apos; Clear the screen
+ INPUT &quot;Binary number = &quot;, Binary$   &apos; Input binary number as string
+ Length = LEN(Binary$)               &apos; Get length of string
+ Decimal = 0
+ FOR K = 1 TO Length                 &apos; Get individual digits from string,
+         Digit$ = MID$(Binary$, K, 1)    &apos; from left to right
+         &apos; Test for valid binary digit
+         IF Digit$ = &quot;0&quot; OR Digit$ = &quot;1&quot; THEN
+                  &apos; Convert digits to numbers
+                  Decimal = 2 * Decimal + VAL(Digit$)
+         ELSE
+                  PRINT &quot;Error--invalid binary digit: &quot;; Digit$
+                  EXIT FOR
+         END IF
+ NEXT
+ PRINT &quot;Decimal number =&quot;; Decimal</pre>
+  </body>
+</html>

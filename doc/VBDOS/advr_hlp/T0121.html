@@ -1,0 +1,48 @@
+﻿<html>
+  <head>
+    <title>THREE_D Constant Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T01A8.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00D1.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>SCREEN.ControlPanel({THREE_D | value%})[ = setting%]</b>
+
+ Usage Notes
+   ■ The three-dimensional (3D) effect applies only to controls with borders
+     around them.
+
+   ■ A form containing 3D controls becomes, in effect, a 3D form. However,
+     the THREE_D constant has no effect on a form&apos;s border.
+
+   ■ When THREE_D is set to True (-1), half of the control border is drawn
+     in black, and the other half is drawn in the same color, but opposite
+     intensity of the control&apos;s background.
+
+   ■ When THREE_D is set to False (0), control borders are drawn in the
+     foreground color of the control.
+
+   ■ Command buttons have the black border along the bottom and right edges,
+     thus producing a &quot;raised&quot; look. All other framed controls have the
+     black border along the top and left edges, producing an &quot;sunken&quot; look.
+
+   ■ The type of control and its BackColor property setting determine the
+     border color when the 3D display is in effect:
+
+                       BackColor
+     Control           Setting      Top/Left Borders    Bottom/Right Borders
+     ══════════════    ═════════    ════════════════    ════════════════════
+     Command button    0            7                   8
+                       1 - 7        BackColor + 8       0
+                       8            7                   0
+                       9 - 15       BackColor - 8       0
+     All other         0            8                   7
+     controls (except  1 - 7        0                   BackColor + 8
+     timer and scroll  8            0                   7
+     bars)             9 - 15       0                   BackColor - 8
+     ───────────────────────────────────────────────────────────────────────
+     See: <i>◄</i><a href="../qck_hlp/T017B.html">BackColor Property</a><i>►</i>                     <i>◄</i><a href="../qck_hlp/T017C.html">BorderStyle Property</a><i>►</i>
+          <i>◄</i><a href="../qck_hlp/T009F.html">Color Attributes and Values (Objects)</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T01AD.html">Controls Summary</a><i>►</i>
+</pre>
+  </body>
+</html>

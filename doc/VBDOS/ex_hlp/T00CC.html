@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>Combo Box Control and Style Property Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example shows the effect of using the Style property settings with
+&apos; combo box controls.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with three combo
+&apos;    box controls
+&apos; 3. Set the Style properties of the second and third combo box:
+&apos;    • For Combo2, Style = 1 (Simple Combo)
+&apos;    • For Combo3, Style = 2 (Dropdown List)
+&apos; 4. Press Alt+F4 to return to the programming environment
+&apos; 5. Copy the code example below to the form module
+&apos; 6. Press F5 to run the example
+
+ SUB Form_Load ()
+         Combo1.ADDITEM &quot;Luscious&quot;              &apos; Add the entries
+         Combo1.ADDITEM &quot;Lucy&quot;
+         Combo1.ADDITEM &quot;Edwards&quot;
+         Combo2.ADDITEM &quot;Edmark&quot;
+         Combo2.ADDITEM &quot;Doo&quot;
+         Combo2.ADDITEM &quot;Drew&quot;
+         Combo3.ADDITEM &quot;Zoo&quot;
+         Combo3.ADDITEM &quot;Zebra&quot;
+         Combo3.ADDITEM &quot;Xylox&quot;
+ END SUB</pre>
+  </body>
+</html>

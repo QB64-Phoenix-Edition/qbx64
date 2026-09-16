@@ -1,0 +1,49 @@
+﻿<html>
+  <head>
+    <title>VBDOS Command-Line Options</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ VBDOS.EXE starts the Visual Basic programming environment.
+
+    <b>VBDOS [options] [[/RUN] program] [/CMD string]</b>
+
+    ■ <b>program</b>        Loads specified file when VBDOS is started
+
+    ■ <b>/CMD string</b>    Passes string to COMMAND$ function
+
+    ■ <b>options</b>        Command-line options available with VBDOS.EXE:
+
+      Option         Description
+      ════════════   ═══════════════════════════════════════════════════════
+      /?             Displays available command-line options
+      /Ah            Allows dynamic arrays, fixed-length strings, and numeric
+                     data to be greater than 64K each
+      /B             Allows use of monochrome with color graphics card
+      /C:n           Sets COM buffer size
+      /Ea            Allows arrays to be moved into expanded memory
+      /E:n,m         Limits expanded memory usage for code and overlay
+                     caching to n and m kilobytes (K), respectively
+      /Es            Shares expanded memory with mixed-language routines
+      /G             Updates CGA screen as quickly as possible
+      /H             Displays max number of lines possible for your hardware
+      /L [library]   Loads specified Quick library
+      /MBF           Treats IEEE-format numbers as Microsoft Binary Format
+                     numbers
+      /NOHI          Allows use of monitor without high-intensity support
+      /RUN           Runs program before displaying it
+      /S:n           Sets programming envionment in-memory size to n
+                     kilobytes (K). Smaller values of n will result in more
+                     conventional memory for your program. Larger values of
+                     n will result in less memory, but greater speed while
+                     working within the programming environment.
+      /X:n           Limits extended memory usage for overlay caching to n
+                     kilobytes (K)
+      ──────────────────────────────────────────────────────────────────────
+
+ See Also
+    <i>◄</i><a href="T002E.html">Command-Line Options</a><i>►</i></pre>
+  </body>
+</html>

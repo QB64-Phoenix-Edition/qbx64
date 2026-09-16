@@ -1,0 +1,51 @@
+﻿<html>
+  <head>
+    <title>Text Box Control Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T01BD.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00D0.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Usage Notes
+   ■ A text box, sometimes called an edit field or edit control, is used to
+     enter or display up to 32K of text. Data displayed in a text box can
+     be defined at design time, or at run time by requesting input from the
+     user.
+
+   ■ Use the built-in capabilities of the CLIPBOARD object to write simple
+     cut-and-paste routines using a text box. See: <i>◄</i><a href="../qck_hlp/T016D.html">CLIPBOARD Object</a><i>►</i>
+
+   ■ At design time, only one line of text can be displayed in a text box
+     regardless of the text box&apos;s size. To display multiple lines of text in
+     a text box at run time, set the MultiLine property to True (-1).
+     See: <i>◄</i><a href="../qck_hlp/T0199.html">MultiLine Property</a><i>►</i>
+
+   ■ Use the VAL function to convert a string in a text box to an integer.
+     See: <i>◄</i><a href="../qck_hlp/T0130.html">VAL Function</a><i>►</i>
+
+   ■ The minimum size of a text box is 1 x 2; dimensions correspond to the
+     Height and Width property settings. Specified settings that are less
+     than the minimum value are ignored. When BorderStyle property = 1,
+     Height settings 1 and 2 change the appearance of the control:
+
+         Height = 1               Height = 2               Height &gt;= 3
+         ════════════             ════════════             ════════════
+         [ Text1    ]             ┌──────────┐             ┌──────────┐
+                                  └──────────┘             │ Text1    │
+                                                           └──────────┘
+
+     See: <i>◄</i><a href="../qck_hlp/T017C.html">BorderStyle Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T018A.html">Height Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T018A.html">Width Property</a><i>►</i>
+
+   ■ Even if the ScrollBar property is turned on, scroll bars attached to a
+     text box will not be displayed unless the following settings are made:
+
+         Scroll Bar            Border                 Text Box Property
+         ══════════            ═══════════            ══════════════════════
+         Horizontal            Present                Width &gt; 3
+         Horizontal            Not present            Width &gt; 1
+         Vertical              Present                Height &gt; 3
+         Vertical              Not present            Height &gt; 1
+
+     See: <i>◄</i><a href="../qck_hlp/T019F.html">ScrollBars Property</a><i>►</i></pre>
+  </body>
+</html>

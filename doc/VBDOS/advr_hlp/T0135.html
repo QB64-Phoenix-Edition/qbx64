@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>ADDITEM Method Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T01C0.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00D7.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>[form.]{listbox | combobox}.ADDITEM item$ [, index%]</b>
+
+ Usage Notes
+   ■ If index% is omitted, item$ is added to the proper sorted position if
+     the Sorted property is True (-1), or to the end of the list if the
+     Sorted property is set to False (0). See: <i>◄</i><a href="../qck_hlp/T01A2.html">Sorted Property</a><i>►</i>
+
+   ■ Since the Sorted property does not distinguish between uppercase and
+     lowercase, you may need to write your own sort routine for a case-
+     sensitive ADDITEM implementation. Use caution when specifying index%
+     with ADDITEM when the Sorted property is set to True (-1). If index%
+     adds an element to a specific location that violates the sort order,
+     subsequent additions may not be properly sorted.
+
+   ■ Use the List, ListCount, and ListIndex properties to access items
+     displayed in the list box at run time.
+     See: <i>◄</i><a href="../qck_hlp/T0193.html">List Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0194.html">ListCount Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0195.html">ListIndex Property</a><i>►</i>
+
+   ■ ListIndex is set to -1 (no item selected) immediately after an ADDITEM
+     operation.
+
+   ■ Use the List property rather than the ADDITEM method to replace an item
+     in a list box or combo box:
+
+         Combo1.List(1) = &quot;Students&quot;</pre>
+  </body>
+</html>

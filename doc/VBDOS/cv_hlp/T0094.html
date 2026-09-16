@@ -1,0 +1,104 @@
+﻿<html>
+  <head>
+    <title>ME (Memory Enter)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000D.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  ME&lt;type&gt; &lt;address&gt; [&lt;list&gt;]
+
+  <b>Parameter</b>   <b>Description</b>
+
+  &lt;type&gt;      Specifies the type of the data to be entered into memory.
+
+              <b>Specifier</b>   <b>Type</b>                <b>Display Format</b>
+
+              A           ASCII characters    Non-ASCII displayed as &apos;.&apos;
+              B           Byte                Hexadecimal
+              I           Integer             2-byte decimal
+              IU          Integer unsigned    2-byte decimal
+              IX          Integer hex         2-byte hexadecimal
+              L           Long                4-byte decimal
+              LU          Long unsigned       4-byte decimal
+              LX          Long hex            4-byte hexadecimal
+              R           Real                4-byte float
+              RL          Real long           8-byte float
+              RT          Real ten-byte       10-byte float
+
+              If no &lt;type&gt; is given, the command defaults to the last type
+              used by a Memory Enter (ME), a Memory Dump (MD), or a View
+              Memory (VM) command. If no such commands were used, it
+              defaults to byte-sized data.
+
+  &lt;address&gt;   Indicates where the data will be entered. If no segment is
+              given in the address, the data segment (DS) is assumed.
+
+  &lt;list&gt;      List of data to enter into memory at &lt;address&gt;. These
+              expressions must evaluate to data of the size specified by
+              &lt;type&gt;. If &lt;list&gt; is not given, CodeView prompts for new
+              values.
+
+  See: <i>◄</i><a href="T0082.html">Addresses</a><i>►</i>
+       <i>◄</i><a href="T0093.html">Memory Dump (MD) command</a><i>►</i>
+       <i>◄</i><a href="T008B.html">Breakpoint Set (BP) Command</a><i>►</i>
+
+  <b>Description</b>
+
+  The Memory Enter (ME) command enters one or more byte values into memory
+  at a given address.
+
+  The command may include a list of expressions separated by spaces. The
+  expressions are evaluated and entered in the current radix. If an
+  invalid value appears in the list, CodeView refuses to enter the invalid
+  value and ignores remaining values. If no list is given, CodeView
+  prompts for new values.
+
+  Because it can modify any part of your program&apos;s memory, the Memory
+  Enter command can change your program&apos;s instructions. The Assemble (A)
+  command, however, is better suited to that purpose.
+
+  See: <i>◄</i><a href="T0086.html">Assemble command</a><i>►</i>
+       <i>◄</i><a href="T0098.html">Radix (N) command</a><i>►</i>
+
+  <b>Mouse and Keyboard</b>
+
+  There is no keyboard shortcut to enter items into memory. You can use
+  the Memory window, however, to alter items in memory.
+
+  See: <i>◄</i><a href="T00A2.html">View Memory (VM) Command</a><i>►</i>
+       <i>◄</i><a href="T000C.html">CodeView Windows</a><i>►</i>
+
+  <b>Entering Values</b>
+
+  If you do not give a list of expressions in a Memory Enter (ME) command,
+  CodeView prompts for a new value at the address you specify by
+  displaying the address and its current value. At this point, you
+  can do one of the following:
+
+  ■   Replace the value by typing a new value.
+
+  ■   Skip to the next value by pressing the SPACEBAR. Once you have
+      skipped to the next value, you can change its value or skip again.
+      CodeView will automatically prompt with new addresses as necessary.
+
+  ■   Return to the preceding value, by typing a backslash (\). When you
+      return to the preceding value, CodeView starts a new display line
+      and prompts with the address and current value.
+
+  ■   Stop entering values and return to the command prompt by pressing
+      ENTER.
+
+  <b>Example</b>
+
+  The following example replaces the byte at DS:256 (DS:0100 hexadecimal)
+  with 66 (42 hexadecimal).
+
+  &gt;MEB 256
+  3DA5:0100  41  A. 66
+                                    -♦-</pre>
+  </body>
+</html>

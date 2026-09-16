@@ -1,0 +1,24 @@
+﻿<html>
+  <head>
+    <title>CLEAR Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0127.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T007C.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>CLEAR [,,stacksize&amp;]</b>
+
+ Usage Notes
+   ■ If your program has deeply nested subroutines or procedures, or if you
+     use recursive procedures, you may want to use a CLEAR statement to
+     increase the stack size. You may also want to increase the stack size
+     if your procedures have a large number of arguments.
+
+   ■ Clearing the stack destroys the return addresses placed on the stack
+     during a GOSUB operation. This makes it impossible to execute a RETURN
+     statement correctly, and Visual Basic generates a &quot;RETURN without GOSUB&quot;
+     run-time error message. If you use a CLEAR statement in a SUB or
+     FUNCTION statement, Visual Basic generates the run-time error message,
+     &quot;Illegal function call.&quot;</pre>
+  </body>
+</html>

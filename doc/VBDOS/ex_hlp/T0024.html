@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>KILL Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example deletes the file specified on the command line.  Note: Choose
+&apos; Modify COMMAND$ from the Run menu to specify a file to delete.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DEFINT A-Z
+ CLS                                   &apos; Clear the screen
+ ON ERROR GOTO Errorhandle             &apos; Set up error handling
+ FileName$ = COMMAND$                  &apos; Get file name
+ KILL FileName$
+ PRINT FileName$; &quot; deleted&quot;
+ END
+
+Errorhandle:
+     Number = ERR
+     IF Number = 53 THEN
+          PRINT &quot;Couldn&apos;t delete &quot;; FileName$;
+          PRINT &quot;; file does not exist in current directory&quot;
+     ELSE
+          PRINT &quot;Unrecoverable error:&quot;; Number
+          ON ERROR GOTO 0              &apos; Aborts program
+     END IF
+     RESUME NEXT</pre>
+  </body>
+</html>

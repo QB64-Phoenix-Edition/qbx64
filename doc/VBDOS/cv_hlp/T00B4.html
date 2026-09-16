@@ -1,0 +1,114 @@
+﻿<html>
+  <head>
+    <title>/ (Search)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000D.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  / [&lt;regexp&gt;]
+
+  <b>Parameter</b>   <b>Description</b>
+
+  &lt;regexp&gt;    Searches for the first line containing this regular
+              expression. If omitted, the command searches for the next
+              occurrence of the last regular expression given.
+
+  <b>Description</b>
+
+  The Search (/) command searches for a regular expression in a source
+  file.
+
+  &quot;Regular expressions&quot; are patterns of characters that may match one or
+  many different strings. The use of patterns to match more than one
+  string is similar to the MS-DOS method of using wild card characters in
+  filenames. CodeView&apos;s regular expressions use a subset of the UNIX
+  syntax supported by the Programmer&apos;s WorkBench (PWB).
+
+  When you enter the Search command with a regular expression, CodeView
+  searches the source file for the first line containing the expression.
+  If you do not give a regular expression, CodeView searches for the next
+  occurrence of the last regular expression specified.
+
+  Even if you do not understand regular expressions, you can still use the
+  Search command with plain text strings, since text strings are the
+  simplest form of regular expressions. For example, you can enter
+
+  &gt;/ COUNT
+
+  to search for the word &quot;COUNT&quot; in the source file.
+
+  With regular expressions, you can specify patterns using the following
+  special characters:
+
+  <b>Name</b>          <b>Symbol</b>   <b>Description</b>
+
+  Backslash     (\)      Match the literal character after the backslash.
+
+  Asterisk      (*)      Match zero or more repetitions of the character
+                         preceding the asterisk.
+
+  Brackets      ([])     Match any one of the characters within the
+                         brackets. A dash specifies a range of characters.
+                         If a caret is the first character within   the
+                         brackets, match any character except those
+                         specified within the brackets.
+
+  Period        (.)      Match any single character.
+
+  Dollar        ($)      Match text at the end of a line. The dollar sign
+  sign                   must appear at the end of the pattern.
+
+  Caret         (^)      Match text at the beginning of a line. The caret
+                         must appear at the beginning of the pattern.
+
+  To find strings containing these special characters, you must precede
+  the characters with a backslash (\); this cancels their special
+  meanings. For example, use
+
+  x\*y
+
+  to find
+
+  x*y
+
+  See: <i>◄</i><a href="T000E.html">Regular Expressions (Special Characters)</a><i>►</i>
+       <i>◄</i><a href="T0048.html">Options Case Sensitivity</a><i>►</i>
+       <i>◄</i><a href="T0099.html">Options-Case Sense (OC) Command-Window Command</a><i>►</i>
+
+  In Source windows, CodeView starts searching at the current cursor
+  position and places the cursor at the line containing the regular
+  expression. The search wraps to the beginning of the file if necessary.
+
+  See: <i>◄</i><a href="T0063.html">Source Windows</a><i>►</i>
+       <i>◄</i><a href="T0064.html">Command Window</a><i>►</i>
+
+  <b>Mouse and Keyboard</b>
+
+  In addition to typing the / command, you can also search for regular
+  expressions by choosing Find from the Search menu.
+
+  <b>Notes</b>
+
+  When you search for the next occurrence of a regular expression,
+  CodeView searches to the end of the file, then wraps around and begins
+  again at the start of the file. This search can have unexpected results
+  if the expression occurs only once. For example, when you give the
+  command repeatedly, there is no activity on the screen. Actually,
+  CodeView is repeatedly wrapping around and finding the same expression
+  each time.
+
+  The Case Sensitivity command on the Options menu and the Options Case
+  Sense (OC) command affect regular expression searches.
+
+  If you want to find a label in your source code, you can also use the
+  View Source (VS) command.
+
+  See: <i>◄</i><a href="T00A3.html">View Source (VS) Command-Window Command</a><i>►</i>
+       <i>◄</i><a href="T006E.html">Search Find</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

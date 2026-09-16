@@ -1,0 +1,27 @@
+﻿<html>
+  <head>
+    <title>LEN Function Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the LEN function to print the length of a string and the
+&apos; size in bytes of several types of variables.
+
+ CLS                                &apos; Clear screen
+ TYPE EmpRec
+     EmpName AS STRING * 20
+     EmpNum AS INTEGER
+ END TYPE
+ DIM a AS INTEGER, B AS LONG, C AS SINGLE, D AS DOUBLE
+ DIM E AS EmpRec
+ PRINT &quot;A string:&quot;; LEN(&quot;A string.&quot;)
+ PRINT &quot;Integer:&quot;; LEN(a)
+ PRINT &quot;Long:&quot;; LEN(B)
+ PRINT &quot;Single:&quot;; LEN(C)
+ PRINT &quot;Double:&quot;; LEN(D)
+ PRINT &quot;EmpRec:&quot;; LEN(E)
+ END</pre>
+  </body>
+</html>

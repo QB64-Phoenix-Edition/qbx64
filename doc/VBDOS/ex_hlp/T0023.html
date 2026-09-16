@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>KEY Statement (Assignment) Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the KEY statement to set up one-key equivalents of menu
+&apos; selections. For example, pressing F1 is the same as entering the string
+&apos; &quot;Add.&quot;
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the example code below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                         &apos; Clear screen
+ DIM KeyText$(3)
+ DATA Add, Delete, Quit
+ FOR I = 1 TO 3              &apos; Assign soft-key strings from F1 to F3
+     READ KeyText$(I)
+     KEY I, KeyText$(I) + CHR$(13)
+ NEXT I
+ PRINT &quot;                 Main Menu&quot;: PRINT      &apos; Print menu
+ PRINT &quot;           Add to list (F1)&quot;
+ PRINT &quot;           Delete from list (F2)&quot;
+ PRINT &quot;           Quit (F3)&quot;: PRINT
+ DO
+     LOCATE 7, 1: PRINT SPACE$(50);             &apos; Get input and respond
+     LOCATE 7, 1: INPUT &quot;             Enter your choice:&quot;, R$
+     SELECT CASE R$
+          CASE &quot;Add&quot;, &quot;Delete&quot;
+               LOCATE 10, 1: PRINT SPACE$(15);
+               LOCATE 10, 1: PRINT R$;
+          CASE &quot;Quit&quot;
+               EXIT DO
+          CASE ELSE
+               LOCATE 15, 1: PRINT &quot;Enter first word exactly as shown&quot;
+               LOCATE 16, 1: PRINT &quot;or press function key.&quot;
+     END SELECT
+ LOOP</pre>
+  </body>
+</html>

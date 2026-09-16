@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>PRESET, PSET Statements Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T008F.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0027.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>PRESET [STEP] (x!,y!) [,color%]</b>
+ <b>PSET [STEP] (x!,y!) [,color%]</b>
+
+ Usage Notes
+   ■ References to PRESET or PSET are not allowed with forms and cause
+     Visual Basic to generate the error message, &quot;Invalid when forms are
+     showing.&quot; Use the HIDE method to hide any visible forms or controls
+     before executing either of these statements. See: <i>◄</i><a href="../qck_hlp/T01C7.html">HIDE Method</a><i>►</i>
+
+   ■ The available color attributes for PRESET and PSET depend on your
+     graphics adapter and the screen mode set by the most recent SCREEN
+     statement. See: <i>◄</i><a href="T0026.html">Adapters and Displays</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T008D.html">SCREEN Statement</a><i>►</i>
+
+   ■ Coordinate values for PRESET and PSET depend on the graphics adapter,
+     screen mode, and most recent VIEW and WINDOW statements.
+     See: <i>◄</i><a href="../qck_hlp/T009A.html">VIEW Statement</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T008E.html">WINDOW Statement</a><i>►</i>
+
+   ■ The STEP keyword indicates that the x and y coordinates are relative,
+     not absolute. The coordinates are treated as distances from the most
+     recent graphics cursor location, not distances from the (0,0) screen
+     coordinate. For example, if the most recent graphics cursor location
+     were (10,10), PRESET STEP (10,5) would draw a point at (20,15).
+
+   ■ PRESET works exactly like PSET, except:
+     • If color% is not specified for a PSET statement, the current
+       foreground color is the default.
+     • If color% is not specified for a PRESET statement, the current
+       background color is the default.
+
+   ■ If the coordinate is outside the current viewport, no action is taken,
+     and no error message is generated.</pre>
+  </body>
+</html>

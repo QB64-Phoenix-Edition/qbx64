@@ -1,0 +1,129 @@
+﻿<html>
+  <head>
+    <title>Article Q49385</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> Example Passing Numerics from Basic to MASM by Far Reference</b> - Q49385
+
+ The two programs below demonstrate how a Basic program can
+ pass standard numeric types to assembly language routines.
+
+ <b>The following Basic program is BNUMFAR.BAS, which passes standard</b>
+<b> numeric types to assembly language routines:</b>
+
+ Code Example
+ ------------
+
+ DECLARE SUB Numint(SEG i%)
+ DECLARE SUB Numlong(SEG lng&amp;)
+ DECLARE SUB Numsng(SEG s!)
+ DECLARE SUB Numdbl(SEG d#)
+
+ i% = 2
+ lng&amp; = 4
+ s! = 3.4
+ d# = 5.6
+
+ CLS
+ PRINT &quot;         BEFORE&quot;,&quot;AFTER&quot;
+ PRINT &quot;Integer: &quot;;i%,,
+ CALL Numint(i%)
+ PRINT i%
+
+ PRINT &quot;Long   : &quot;;HEX$(lng&amp;),,
+ CALL Numlong(lng&amp;)
+ PRINT HEX$(lng&amp;)
+
+ PRINT &quot;Single : &quot;;s!,
+ CALL Numsng(s!)
+ PRINT s!
+
+ PRINT USING &quot;Double : ##.####            &quot;;d#,
+ CALL Numdbl(d#)
+ PRINT USING &quot;##.####&quot;; d#
+ END
+
+ <b>The following program is ANUMFAR.ASM, which accepts standard numerics</b>
+<b> by far reference and alters their values:</b>
+
+ .MODEL MEDIUM, BASIC
+ .CODE
+         PUBLIC Numint, Numlong, Numsng, Numdbl
+ Numint  PROC
+         push bp
+         mov bp, sp        ; Set stack frame.
+         push es
+         mov es, [bp+8]    ; Get seg.
+         mov bx, [bp+6]    ; Get offset.
+         mov ax, es:[bx]   ; Get actual integer.
+         shl ax, 1         ; Multiply by 2.
+         mov es:[bx], ax   ; Put back new value.
+         pop es
+         pop bp
+         ret 4
+ Numint  ENDP
+ Numlong PROC
+         push bp
+         mov bp, sp        ; Set stack frame.
+         push es
+         mov es, [bp+8]    ; Get seg.
+         mov bx, [bp+6]    ; Get offset.
+         mov cx, es:[bx]   ; Get actual long.
+         mov ax, es:[bx+2] ; Switch high and low words.
+         mov es:[bx+2], cx ; Put back new value.
+         mov es:[bx], ax
+         pop es
+         pop bp
+         ret 4
+ Numlong ENDP
+
+ Numsng  PROC
+         push bp
+         mov bp, sp        ; Set stack frame.
+         push es
+         mov es, [bp+8]    ; Get seg.
+         mov bx, [bp+6]    ; Get offset.
+         mov ax, es:[bx+2] ; Get actual single.
+         or ah, 80h        ; Set sign bit.
+         mov es:[bx+2], ax ; Put back new value.
+         pop es
+         pop bp
+         ret 4
+ Numsng  ENDP
+
+ Numdbl  PROC
+         push bp
+         mov bp, sp         ; Set stack frame.
+         push es
+         mov es, [bp+8]     ; Get seg.
+         mov bx, [bp+6]     ; Get offset.
+         mov ax, es:[bx+6]  ; Get actual double.
+         or ah, 80h         ; Set sign bit.
+         mov es:[bx+6], ax  ; Put back new value.
+         pop es
+         pop bp
+         ret 4
+ Numdbl  ENDP
+         END
+
+ <b>To demonstrate these programs from an .EXE program, compile and link</b>
+<b> as follows:</b>
+
+    BC /O BNUMFAR.BAS;
+    MASM ANUMFAR.ASM;
+    LINK BNUMFAR ANUMFAR;
+
+ BNUMFAR.EXE produces the following output:
+
+           BEFORE    AFTER
+ Integer:   2         4
+ Long   :  4         40000
+ Single :   3.4      -3.4
+ Double :   5.6000   -5.6000</pre>
+  </body>
+</html>

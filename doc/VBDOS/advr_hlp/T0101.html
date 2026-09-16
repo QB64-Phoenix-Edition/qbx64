@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>DragMode Property Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0184.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00B2.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>[form.]ctlname.DragMode[ = mode%]</b>
+
+ Usage Notes
+   ■ When DragMode is set to Automatic (1), the control does not respond as
+     usual to mouse input messages. Use the Manual (0) setting to determine
+     when dragging begins or ends. This is useful for either:
+     • Initiating dragging in response to a keyboard or menu command.
+     • Allowing a source control to recognize a MouseDown event prior to
+       dragging. See: <i>◄</i><a href="../qck_hlp/T015E.html">MouseDown Event</a><i>►</i>
+
+   ■ Clicking while the mouse pointer is over a target control or form during
+     a drag operation generates a DragDrop event for the target object. This
+     ends the drag operation. Dragging may also generate a DragOver event.
+     See: <i>◄</i><a href="../qck_hlp/T0167.html">DragDrop Event</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0168.html">DragOver Event</a><i>►</i>
+
+   ■ While a control is being dragged, it cannot recognize other user-
+     initiated mouse or keyboard events (KeyDown, KeyPress, or KeyUp;
+     MouseDown, MouseMove, or MouseUp). However, the control can receive
+     events initiated by code.
+</pre>
+  </body>
+</html>

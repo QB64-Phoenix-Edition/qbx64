@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>SelLength, SelStart, SelText Properties Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T01A0.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00CA.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>[form.]{combobox. | textbox.}SelLength[ = length%]</b>
+ <b>[form.]{combobox. | textbox.}SelStart[ = point%]</b>
+ <b>[form.]{combobox. | textbox.}SelText[ = stringexpression$]</b>
+
+ Usage Notes
+   ■ Use the SelLength, SelStart, and SelText properties for:
+     • Setting the cursor position
+     • Establishing an insertion range
+     • Selecting substrings in a control
+     • Clearing text
+
+   ■ Setting SelLength to less than 0 causes a run-time error. Attempting to
+     set SelStart to a value less than zero generates the run-time error
+     message, &quot;Invalid property value.&quot;
+
+   ■ Setting SelStart greater than the text length sets the property to the
+     existing text length.
+
+   ■ Changing SelStart sets SelLength to 0.
+
+   ■ Setting SelText replaces the currently selected text and places the
+     cursor just after the inserted text. SelLength is always zero after
+     this operation.</pre>
+  </body>
+</html>

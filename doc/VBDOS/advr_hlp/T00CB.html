@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>DragOver Event Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0168.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T009B.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>SUB Form_DragOver (Source AS CONTROL, X AS SINGLE, Y AS SINGLE,</b>
+                    <b>State AS INTEGER)</b>
+
+ <b>SUB ctlname_DragOver ([Index AS INTEGER,]Source AS CONTROL, X AS SINGLE,</b>
+                        <b>Y AS SINGLE, State AS INTEGER)</b>
+
+ Usage Notes
+   ■ Use a DragOver event procedure to determine what happens after dragging
+     is initiated and before a control drops onto a target. For example, you
+     might verify a valid target range by either:
+     • Highlighting the target (set the BackColor or ForeColor property in
+       code)
+     • Displaying a special drag pointer (set the MousePointer property in
+       code)
+
+   ■ Use the State argument to determine actions at key transition points.
+     For example, you might highlight a possible target on State 0 (Enter)
+     and restore the object&apos;s previous appearance on State 1 (Leave).
+
+   ■ When an object receives a DragOver event with State = 0 (Enter):
+     • If the Source control is dropped on a valid target, a DragDrop event
+       is generated.
+     • If the Source control is not dropped on a valid target, another
+       DragOver event is generated with State = 1 (Leave).
+
+   ■ Use the DragMode property and the DRAG Method, or the DragDrop event
+     using the Source argument, to specify the way dragging is initiated.
+     See: <i>◄</i><a href="../qck_hlp/T01C3.html">DRAG Method</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0167.html">DragDrop Event</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0184.html">DragMode Property</a><i>►</i></pre>
+  </body>
+</html>

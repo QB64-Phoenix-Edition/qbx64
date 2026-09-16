@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>DATESERIAL Function Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the DATESERIAL function to calculate the date value for
+&apos; January 1st in the year of your birth. You are then told what day of the
+&apos; week January 1st fell on in that year. Information is displayed using the
+&apos; YEAR and WEEKDAY functions.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ OPTION BASE 1
+ DEFINT A-Z
+ DIM DayOfWeek(7) AS STRING
+
+ CLS                                     &apos; Clear the screen
+ FOR I = 1 TO 7                          &apos; Initialize the array
+     READ DayOfWeek$(I)
+ NEXT I
+ INPUT &quot;What are the last two digits of your birth year&quot;; Birthyear
+ Jan1Date = DATESERIAL(Birthyear, 1, 1)  &apos; Calculate January 1st of birthyear
+ PRINT &quot;January 1,&quot;; YEAR(Jan1Date); &quot;fell on a &quot;;  &apos; Display results
+ PRINT DayOfWeek$(WEEKDAY(Jan1Date))
+
+ DATA &quot;Sunday&quot;, &quot;Monday&quot;, &quot;Tuesday&quot;, &quot;Wednesday&quot;, &quot;Thursday&quot;
+ DATA &quot;Friday&quot;, &quot;Saturday&quot;, &quot;Sunday&quot;</pre>
+  </body>
+</html>

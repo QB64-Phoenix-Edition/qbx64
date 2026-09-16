@@ -1,0 +1,107 @@
+﻿<html>
+  <head>
+    <title>Article Q78888, Example 1</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> How to Save Color Registers After BSAVE of (PICEM) Graphics, Example 1</b>
+
+ Example 1: (SAV7TO12.BAS)
+ -------------------------
+
+ To try this example in VBDOS.EXE:
+
+   1. From the File menu, choose New Project.
+   2. Copy the code example to the Code window.
+   3. Press F5 to run the program.
+
+ &apos; To run this program in the environment, you must invoke the
+ &apos; environment with the /L switch to load the default Quick library:
+ &apos; VBDOS.EXE /L for Visual Basic 1.0 for MS-DOS
+ &apos;
+ &apos; REQUIREMENT: Must have PICEM210.EXE.
+ &apos; This program uses PICEM210 to display a .PCX, .PIC, or .GIF
+ &apos; graphics image file onto the screen so that Visual Basic for
+ &apos; MS-DOS can then BSAVE it. It BSAVEs the picture and the color
+ &apos; registers for SCREEN 7,8,9, or 12. The values of the
+ &apos; variables MODE%, Z, TOTAL!, and YOURFILE must be written
+ &apos; into the code. PICEM210.EXE should be in the default directory.
+
+ DECLARE SUB ConvrtPic ()
+ TYPE colortype
+         red AS STRING * 1
+         green AS STRING * 1
+         blue AS STRING * 1
+ END TYPE
+
+ &apos; Use the following include file for Visual Basic 1.0 for MS-DOS:
+ REM $INCLUDE: &apos;VBDOS.BI&apos;
+ CALL ConvrtPic()
+ END
+
+ SUB ConvrtPic()
+ DIM inregsx AS RegTypeX
+ DIM outregsx AS RegTypeX
+ DIM colorbuf(15) AS colortype
+
+ SCREEN MODE%
+ &apos; Where MODE% = 7  for screen 7,
+ &apos;             = 8  for screen 8,
+ &apos;             = 9  for screen 9,
+ &apos;             = 12 for screen 12.
+
+ SHELL &quot;PICEM210 /e/v:Z YOURFILE.PCX&quot;
+ &apos; Where Z = j for screen 7,
+ &apos;         = d for screen 8,
+ &apos;         = g for screen 9(ega),
+ &apos;         = i for screen 9(vga),
+ &apos;         = m for screen 12.
+ &apos;
+ &apos; If other options for PICEM210 are desired, refer to PICEM210.DOC for
+ &apos; alternate choices, where YOURFILE.PCX is the .pcx,.pic,or.gif file
+ &apos; to be converted.
+
+ DEF SEG = &amp;HA000
+ FOR i% = 0 TO 3
+ &apos; BSAVing 4 files with .b_0,.b_1,.b_2,.b_3 extensions.
+ &apos; The 4 files contain the 4 bit planes.
+         OUT &amp;H3CE, 4
+          &apos; Makes the port at &amp;H3CE enable the data register at &amp;H3CF.
+         OUT &amp;H3CF, i%
+          &apos; Selects next bit plane.
+
+         f$ = &quot;YOURFILE&quot; + &quot;.b_&quot; + CHR$(i% + 48)
+          &apos; Where YOURFILE is the filename to be used for the
+          &apos; BSAVEd graphics image files after conversion.
+
+         BSAVE f$, 0, TOTAL!
+          &apos; Where TOTAL! = 8000   for screen 7,
+          &apos;              = 16000  for screen 8,
+          &apos;              = 28000  for screen 9,
+          &apos;              = 38400  for screen 12.
+ NEXT i%
+ DEF SEG
+
+ &apos; ROM BIOS interrupt to get palette registers.
+ inregsx.ax = &amp;H1017
+ inregsx.bx = 0
+ inregsx.cx = 16
+ inregsx.es = VARSEG(colorbuf(0))
+ inregsx.dx = VARPTR(colorbuf(0))
+
+ CALL INTERRUPTX(&amp;H10, inregsx, outregsx)
+
+ &apos; BSAVE palette registers.
+ DEF SEG = VARSEG(colorbuf(0))
+ BSAVE &quot;YOURFILE.REG&quot;, VARPTR(colorbuf(0)), 48
+ &apos; Where YOURFILE is the filename to be used for the BSAVEd
+ &apos; color registers.
+ DEF SEG
+ END SUB
+</pre>
+  </body>
+</html>

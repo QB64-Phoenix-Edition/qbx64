@@ -1,0 +1,29 @@
+﻿<html>
+  <head>
+    <title>PMAP Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T002F.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T0021.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Returns the window coordinate equivalent to a viewport coordinate as defined
+ by the WINDOW statement, or vice versa. Function not available when forms
+ are showing.
+
+    <b>PMAP (startcoordinate#, n%)</b>
+
+    ■ <b>startcoordinate#</b>    X or Y coordinate in the window or viewport
+
+    ■ <b>n%</b>                  Value indicating which coordinate is returned:
+
+            If <b>n%</b> is      and <b>startcoordinate#</b> is      then PMAP returns
+            ════════      ═══════════════════════      ═════════════════════
+            0             Window x coordinate          Viewport x coordinate
+            1             Window y coordinate          Viewport y coordinate
+            2             Viewport x coordinate        Window x coordinate
+            3             Viewport y coordinate        Window y coordinate
+
+ See Also
+    <i>◄</i><a href="T0090.html">POINT Function</a><i>►</i>       <i>◄</i><a href="T009A.html">VIEW Statement</a><i>►</i>       <i>◄</i><a href="T008E.html">WINDOW Statement</a><i>►</i></pre>
+  </body>
+</html>

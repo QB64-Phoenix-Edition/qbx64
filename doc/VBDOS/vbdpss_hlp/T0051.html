@@ -1,0 +1,53 @@
+﻿<html>
+  <head>
+    <title>Article Q35149</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> How to BSAVE and BLOAD Arrays Larger Than 64K in Visual Basic</b> -Q35149
+
+ Microsoft Visual Basic version 1.0 for MS-DOS allows the use of &quot;huge&quot;
+ dynamic arrays containing more than 64K when you compile your program
+ with the /AH option. However, because the BSAVE and BLOAD statements
+ use a 2-byte unsigned integer to record the file length, only 64K may
+ be contained in a BLOAD/BSAVE file. To save an area of memory larger
+ than 64K, you must break the region into blocks (which may overlap),
+ each smaller than 65,536 bytes. To BSAVE each block, it is important
+ to do a DEF SEG and VARPTR for the start of the region. A &quot;Path/File
+ Access Error&quot; may result if those steps are omitted.
+
+ More Information:
+
+ &apos; You must invoke Visual Basic 1.0 for MS-DOS with the VBDOS /AH
+ &apos; option.
+ &apos;
+ &apos; This code BSAVEs and BLOADs a 128,000 byte array.
+
+ OPTION BASE 1
+ DEFINT A-Z
+ &apos;$DYNAMIC
+ DIM nums(32000, 2)
+ FOR k = 1 TO 32000
+         FOR l = 1 TO 2
+                 nums(k, l) = k + l
+         NEXT l
+ NEXT k
+ DEF SEG = VARSEG(nums(1, 1))
+ BSAVE &quot;star52a.sav&quot;, VARPTR(nums(1, 1)), 64000
+ DEF SEG = VARSEG(nums(16000, 1))
+ BSAVE &quot;star52b.sav&quot;, VARPTR(nums(16000, 1)), 64000
+ FOR k = 1 TO 32000
+         FOR l = 1 TO 2
+                 nums(k, l) = 0
+         NEXT l
+ NEXT k
+ BLOAD &quot;star52a.sav&quot; &apos; Uses segment, offset recorded
+ BLOAD &quot;star52b.sav&quot; &apos; in the BSAVEd file.
+ PRINT nums(200, 2); &quot; is 200+2&quot;
+ PRINT nums(25000, 1); &quot; is 25000+1&quot;</pre>
+  </body>
+</html>

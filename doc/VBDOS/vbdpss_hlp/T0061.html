@@ -1,0 +1,40 @@
+﻿<html>
+  <head>
+    <title>Article Q40188, Example 1</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> FRE(-2) Returns Fixed Lowest Value Even After Stack Shrinks, Example 1</b>
+
+ Example 1
+ ---------
+
+ The following code example demonstrates a case in which FRE(-2) goes
+ down and stays down:
+
+ &apos; To try this example in VBDOS.EXE:
+ &apos; 1. From the File menu, choose New Project.
+ &apos; 2. Copy the code example to the Code window.
+ &apos; 3. Press F5 to run the program.
+
+    DECLARE SUB test (num)
+    CLS
+    PRINT &quot;Before any calls, FRE(-2):&quot;; FRE(-2)
+    CALL test(0)
+    END
+    SUB test (num)
+      PRINT &quot;Call number&quot;; num; &quot;on the way DOWN, FRE(-2):&quot;; FRE(-2)
+      IF num &lt; 9 THEN
+        CALL test(num + 1)
+      ELSE
+        PRINT &quot;Bottom of recursion reached.&quot;
+      END IF
+      PRINT &quot;Call number&quot;; num; &quot;on the way UP, FRE(-2):&quot;; FRE(-2)
+    END SUB
+</pre>
+  </body>
+</html>

@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>STRIG Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T00E1.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0054.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>STRIG(n%) {ON | OFF | STOP}</b>
+
+ Usage Notes
+   ■ If your program contains event-handling statements and you are compiling
+     from the BC command line, use the /W or /V option. If you do not use
+     these options and your program contains event traps, Visual Basic
+     generates the error message, &quot;ON event without /V or /W on command
+     line.&quot; See: <i>◄</i><a href="../qck_hlp/T0039.html">BC Command-Line Options</a><i>►</i>
+
+   ■ STRIG(n%) ON enables joystick-event trapping. If joystick trigger n% is
+     pressed after a STRIG(n%) ON statement, the routine specified in the ON
+     STRIG statement is executed.
+
+   ■ STRIG(n%) OFF disables joystick-event trapping. No trapping takes place
+     until another STRIG(n%) ON statement is executed. Events occurring while
+     trapping is off are ignored.
+
+   ■ STRIG(n%) STOP suspends joystick-event trapping. No trapping takes place
+     until a STRIG(n%) ON statement is executed. Any ON STRIG events that
+     occur while trapping is suspended are remembered and processed when the
+     next STRIG(n%) ON statement is executed. However, remembered events are
+     lost if STRIG(n%) OFF is executed.
+
+   ■ When a joystick event trap occurs (that is, the GOSUB is performed), an
+     automatic STRIG(n%) STOP is executed so that recursive traps cannot take
+     place. The RETURN from a trapping routine automatically executes a
+     STRIG(n%) ON statement unless an explicit STRIG(n%) OFF was performed
+     inside the routine.
+
+   ■ In previous versions of Basic, the statement STRIG ON enabled testing
+     of the joystick triggers; STRIG OFF disabled joystick-trigger testing.
+     The current version of Basic ignores the earlier versions of the
+     STRIG ON and STRIG OFF statements.
+</pre>
+  </body>
+</html>

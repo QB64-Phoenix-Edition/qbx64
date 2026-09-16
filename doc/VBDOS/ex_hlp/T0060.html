@@ -1,0 +1,70 @@
+﻿<html>
+  <head>
+    <title>STATIC Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the STATIC statement to preserve the value of a variable
+&apos; between calls to the SUB procedure in which the variable is used. The
+&apos; program searches for every occurrence of a certain string expression in a
+&apos; file and replaces it with another string.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DECLARE SUB Extension ()
+ DECLARE SUB Search ()
+
+ CLS                                      &apos; Clear the screen
+ INPUT &quot;Name of file&quot;; F1$
+ INPUT &quot;String to replace&quot;; Old$
+ INPUT &quot;Replace with&quot;; Nw$
+ Rep = 0: Num = 0
+ M = LEN(Old$)
+ OPEN F1$ FOR INPUT AS #1
+ CALL Extension
+ OPEN F2$ FOR OUTPUT AS #2
+ DO WHILE NOT EOF(1)
+     LINE INPUT #1, Temp$
+     CALL Search
+     PRINT #2, Temp$
+ LOOP
+ CLOSE
+ PRINT &quot;There were &quot;; Rep; &quot; substitutions in &quot;; Num; &quot; lines.&quot;
+ PRINT &quot;Substitutions are in file &quot;; F2$
+ END
+
+ STATIC SUB Extension ()
+ SHARED F1$, F2$
+     Mark = INSTR(F1$, &quot;.&quot;)
+     IF Mark = 0 THEN
+          F2$ = F1$ + &quot;.NEW&quot;
+     ELSE
+          F2$ = LEFT$(F1$, Mark - 1) + &quot;.NEW&quot;
+     END IF
+ END SUB
+
+ STATIC SUB Search ()
+ SHARED Temp$, Old$, Nw$, Rep, Num, M
+ STATIC R
+     Mark = INSTR(Temp$, Old$)
+     WHILE Mark
+         Part1$ = LEFT$(Temp$, Mark - 1)
+         Part2$ = MID$(Temp$, Mark + M)
+         Temp$ = Part1$ + Nw$ + Part2$
+         R = R + 1
+         Mark = INSTR(Temp$, Old$)
+     WEND
+     IF Rep = R THEN
+          EXIT SUB
+     ELSE
+          Rep = R
+          Num = Num + 1
+     END IF
+ END SUB</pre>
+  </body>
+</html>

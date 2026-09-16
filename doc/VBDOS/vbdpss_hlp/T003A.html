@@ -1,0 +1,66 @@
+﻿<html>
+  <head>
+    <title>Article Q57354, Example 2</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> How to Print Visual BASIC Video Screens to Epson Printers, Example</b>
+
+ Printing Hercules Screen Mode 3:
+
+ The following subprogram prints SCREEN Page 0 of a Hercules graphics
+ screen to an Epson or Epson-compatible printer. To print SCREEN Page
+ 1, use a DEF SEG = &amp;HB800 statement (instead of &amp;HB000 for Page 0).
+
+ To try this example in VBDOS.EXE:
+
+    1. From the File menu, choose New Project.
+    2. Copy the code example to the Code window.
+    3. Press F5 to run the program.
+
+
+    DECLARE SUB HerculesPrintScreen ()
+    &apos; Before using Hercules SCREEN 3, you must run MSHERC.COM (included
+    &apos; with VBDOS).
+    SCREEN 3
+    &apos; Put your screen graphics commands here - and take out commands
+    &apos; between these markers:
+    &apos; --------------------------------------------------------------
+      FOR i% = 1 TO 719 STEP 10
+        LINE (1, 1)-(i%, 348)
+        LINE (1, 348)-(i%, 1)
+      NEXT i%
+    &apos; --------------------------------------------------------------
+    CALL HerculesPrintScreen
+
+    SUB HerculesPrintScreen STATIC
+       DEF SEG = &amp;HB000  &apos; Set segment to SCREEN 3, video Page 0.
+       OPEN &quot;LPT1&quot; FOR BINARY AS #1 &apos; Open printer port in binary mode.
+       WIDTH #1, 255                &apos; Set print width to 256 bytes wide.
+       adv872$ = CHR$(27) + &quot;A&quot; + CHR$(8)
+       dots408$ = CHR$(27) + &quot;K&quot; + CHR$(92) + CHR$(1)
+       linefeed$ = CHR$(10)
+
+       PUT #1, , adv872$       &apos; Set printer linefeed to 8/72&quot;.
+       FOR x = 0 TO 89
+          PUT #1, , dots408$   &apos; Set printer for bit image graphic mode.
+          FOR y = 7740 + x TO x STEP -90
+             FOR z = 24576 + y TO y STEP -8192
+                image$ = CHR$(PEEK(z))
+                PUT #1, , image$  &apos; Send bit-image graphics to printer.
+             NEXT z
+          NEXT y
+          PUT #1, , linefeed$   &apos; Send a linefeed to the printer.
+       NEXT x
+
+       ResetPrn$ = CHR$(27) + &quot;@&quot;
+       PUT #1, , ResetPrn$      &apos; Reset the printer to default settings.
+       CLOSE #1
+    END SUB
+</pre>
+  </body>
+</html>

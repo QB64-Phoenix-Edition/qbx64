@@ -1,0 +1,39 @@
+﻿<html>
+  <head>
+    <title>AutoRedraw and ListCount Property Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example loads a list into a combo box control and displays the list
+&apos; count on the form. When you choose the command button, the list is cleared.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with:
+&apos;    • Combo box
+&apos;    • Command button
+&apos; 3. Set object properties:
+&apos;    • For form, AutoRedraw = True
+&apos;    • For combo box, Style = 2 (Dropdown List)
+&apos; 4. Press Alt+F4 to return to the programming environment
+&apos; 5. Copy the code example below to the form module
+&apos; 6. Press F5 to run the example
+
+ SUB Command1_Click ()
+     IF Combo1.ListCount &lt;&gt; 0 THEN
+        Combo1.REMOVEITEM 0
+     END IF
+     CLS                                   &apos; Clear the screen
+     PRINT &quot;Number of Items in List:&quot;; Combo1.ListCount
+ END SUB
+
+ SUB Form_Load ()
+    Combo1.ADDITEM &quot;Breakfast&quot;              &apos; Add each item to list
+    Combo1.ADDITEM &quot;Lunch&quot;
+    Combo1.ADDITEM &quot;Dinner&quot;
+    PRINT &quot;Number of Items in List:&quot;; Combo1.ListCount
+ END SUB</pre>
+  </body>
+</html>

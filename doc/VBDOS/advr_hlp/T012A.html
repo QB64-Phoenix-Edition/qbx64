@@ -1,0 +1,53 @@
+﻿<html>
+  <head>
+    <title>Form Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T01B5.html">Summary</a><i>►</i>  <b>◄Details►</b>                           <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Usage Notes
+   ■ Forms have an associated set of tools - properties, events, and methods
+     - that you can use to define a form&apos;s appearance and response to
+     different types of user input. You can uniquely determine the behavior
+     and appearance of each individual form.
+
+   ■ To create a form module, choose New Form from the File menu.
+
+   ■ Form modules are private: Event and general procedures contain form
+     modules that cannot be called from external modules or procedures. Form
+     modules do not allow executable code at the module level.
+
+   ■ Code modules are public: General procedures contain code modules that
+     can be called from other modules or procedures. Executable code is
+     allowed at the module level of code modules.
+     See: <i>◄</i><a href="../qck_hlp/T020E.html">Building an Application</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T020A.html">Module Definitions</a><i>►</i>
+
+   ■ Multiple forms are often used to create an application&apos;s user interface.
+     See: <i>◄</i><a href="../qck_hlp/T0002.html">Designing Forms</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0029.html">MDI Applications</a><i>►</i>
+
+   ■ You can place up to 254 controls on a form. Controls placed on a form
+     are referred to as children, or child controls, of the form. A form
+     cannot get the focus if any of its children are able to receive the
+     focus. See: <i>◄</i><a href="../qck_hlp/T01F1.html">Parent and Child Relationships</a><i>►</i>
+
+   ■ The dimensions of a form correspond to the Height and Width property
+     settings. Settings specified that are less than the minimum value are
+     set to the minimum value. See: <i>◄</i><a href="../qck_hlp/T018A.html">Height Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T018A.html">Width Property</a><i>►</i>
+
+   ■ A default-size form with no controls takes approximately 96 bytes of
+     memory. You can use the FRE function to approximate the amount of memory
+     taken up by your own forms. For example:
+
+         SUB Form_Click ()
+              Loaded! = FRE(-1)
+              UNLOAD Form1
+              Unloaded! = FRE(-1)
+              SHOW
+              PRINT STR$(Unloaded! - Loaded!)
+         END SUB
+
+     See: <i>◄</i><a href="../qck_hlp/T011B.html">FRE Function</a><i>►</i>
+</pre>
+  </body>
+</html>

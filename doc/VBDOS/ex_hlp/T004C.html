@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>FUNCTION Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses a recursive FUNCTION procedure (a function that calls
+&apos; itself) to find and return the length of a string.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DECLARE FUNCTION StrgLng% (X$)
+
+ CLS                               &apos; Clear the screen
+ INPUT &quot;Enter a string: &quot;; InString$
+ PRINT &quot;The string length is&quot;; StrgLng%(InString$)
+
+ FUNCTION StrgLng% (X$)
+     IF X$ = &quot;&quot; THEN
+          StrLng% = 0   &apos; The length of a null string is zero
+     ELSE               &apos; Non-null string; make a recursive call
+          StrgLng% = 1 + StrgLng%(MID$(X$, 2))
+                        &apos; The length of a non-null string is 1 plus
+                        &apos; the length of the rest of the string
+     END IF
+ END FUNCTION
+
+</pre>
+  </body>
+</html>

@@ -1,0 +1,58 @@
+﻿<html>
+  <head>
+    <title>$INCLUDE Metacommand and Interrupt[X] Routine Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the Interrupt routine to determine the current drive
+&apos; and the amount of free space remaining on the drive.
+
+&apos; Note: The Interrupt routine requires the Quick library VBDOS.QLB. To load
+&apos; VBDOS.QLB, start Visual Basic with the /L switch.
+
+&apos; The following include file must also be present.
+&apos; $INCLUDE: &apos;VBDOS.BI&apos;
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DIM regs AS RegType                    &apos; Define registers
+ CLS                                    &apos; Clear the screen
+&apos; Get current drive information; set up input and do system call
+ regs.ax = &amp;H1900
+ CALL INTERRUPT(&amp;H21, regs, regs)
+
+&apos; Convert drive information to readable form
+ Drive$ = CHR$((regs.ax AND &amp;HFF) + 65) + &quot;:&quot;
+
+&apos; Get disk free space; set up input values and do system call
+ regs.ax = &amp;H3600
+ regs.dx = ASC(UCASE$(Drive$)) - 64
+ CALL INTERRUPT(&amp;H21, regs, regs)
+
+&apos; Decipher the results
+ SectorsInCluster = regs.ax
+ BytesInSector = regs.cx
+ IF regs.dx &gt;= 0 THEN
+         ClustersInDrive = regs.dx
+ ELSE
+         ClustersInDrive = regs.dx + 65536
+ END IF
+ IF regs.bx &gt;= 0 THEN
+         ClustersAvailable = regs.bx
+ ELSE
+         ClustersAvailable = regx.bx + 65536
+ END IF
+ Freespace = ClustersAvailable * SectorsInCluster * BytesInSector
+
+&apos; Report results
+ CLS                                    &apos; Clear the screen
+ PRINT &quot;Drive &quot;; Drive$; &quot; has a total of&quot;;
+ PRINT USING &quot;###,###,###&quot;; Freespace;
+ PRINT &quot; bytes remaining free.&quot;</pre>
+  </body>
+</html>

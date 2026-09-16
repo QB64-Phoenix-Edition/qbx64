@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>FILEATTR Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T005B.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T0045.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Returns the file handle or file mode of an open file or ISAM table (ISAM
+ available in Professional Edition only).
+
+    <b>FILEATTR(filenumber%, attribute%)</b>
+
+    ■ <b>filenumber%</b>      Number specifying an open file
+
+    ■ <b>attribute%</b>       Numeric expression, either 1 or 2, that indicates
+                       the type of information to return:
+
+                       Number     Returns
+                       ══════     ══════════════════════════════════════════
+                       2          MS-DOS file handle if filenumber% indicates
+                                  a file, or 0 if filenumber% indicates an
+                                  ISAM table
+                       1          File mode:
+                                  1 = INPUT
+                                  2 = OUTPUT
+                                  4 = RANDOM
+                                  8 = APPEND
+                                  32 = BINARY
+                                  64 = ISAM
+
+ See Also
+   <i>◄</i><a href="T00CE.html">OPEN Statement (File I/O)</a><i>►</i></pre>
+  </body>
+</html>

@@ -1,0 +1,47 @@
+﻿<html>
+  <head>
+    <title>BLOAD and BSAVE Statements Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example draws a magenta cube inside a white box and then uses the
+&apos; BSAVE statement to store the drawing in the file MAGCUBE.GRH. The BLOAD
+&apos; statement is used to retrieve and display the drawing.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DIM Cube(1 TO 675)                    &apos; Declaration
+ CLS                                   &apos; Clear the screen
+ SCREEN 1
+ LINE (140, 25)-(140 + 100, 125), 3, B &apos; Draw a white box
+
+&apos; Draw the outline of a magenta cube inside the box.
+ DRAW &quot;C2 BM140,50 M+50,-25 M+50,25 M-50,25&quot;
+ DRAW &quot;M-50,-25 M+0,50 M+50,25 M+50,-25 M+0,-50 BM190,75 M+0,50&quot;
+ GET (140, 25)-(240, 125), Cube        &apos; Save the drawing in the array Cube
+
+&apos; Set segment to the segment of the array named Cube and store the drawing
+&apos; in the file MAGCUBE.GRH. Note: 2700 is the number of bytes in Cube
+&apos; (4 bytes per array element * 675).
+
+ DEF SEG = VARSEG(Cube(1))
+ BSAVE &quot;MAGCUBE.GRH&quot;, VARPTR(Cube(1)), 2700
+ LOCATE 20, 10
+ PRINT &quot;This image saved in file MAGCUBE.GRH&quot;
+ PRINT &quot;Press any key.&quot;
+ DO WHILE INKEY$ = &quot;&quot;
+ LOOP
+ CLS
+ LOCATE 20, 10                         &apos; Display the saved image
+ BLOAD &quot;MAGCUBE.GRH&quot;, VARPTR(Cube(1))
+ PRINT &quot;This image loaded from MAGCUBE.GRH.&quot;
+ DEF SEG                               &apos; Restore default Basic segment
+ PUT (80, 10), Cube                    &apos; Put the drawing on the screen
+</pre>
+  </body>
+</html>

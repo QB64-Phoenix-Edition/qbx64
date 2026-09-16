@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>ON TIMER Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T00E2.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0055.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>ON TIMER(n&amp;) GOSUB {linenumber | linelabel}</b>
+
+ Usage Notes
+   ■ If your program contains event-handling statements and you are compiling
+     from the BC command line, use the /W or /V option. If you do not use
+     these options and your program contains event traps, Visual Basic
+     generates the error message, &quot;ON event without /V or /W on command
+     line.&quot; See: <i>◄</i><a href="../qck_hlp/T0039.html">BC Command-Line Options</a><i>►</i>
+
+   ■ The RETURN linenumber or RETURN linelabel forms of RETURN can be used to
+     return to a specific line from a trapping routine. However, any GOSUB,
+     WHILE, or FOR statements active at the time of the trap remain active.
+     Visual Basic may generate error messages such as &quot;NEXT without FOR.&quot;
+
+   ■ If an event occurs in a procedure, a RETURN linenumber or RETURN
+     linelabel statement cannot get back into the procedure, because the
+     line number or label must be in the module-level code.
+
+   ■ The ON TIMER statement specifies only the start of an event-trapping
+     routine. The TIMER statement determines whether the routine is called
+     and how events are handled when trapping is off. See: <i>◄</i><a href="../qck_hlp/T00E3.html">TIMER Statement</a><i>►</i>
+</pre>
+  </body>
+</html>

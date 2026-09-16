@@ -1,0 +1,28 @@
+﻿<html>
+  <head>
+    <title>POS Function, CSRLIN Function, and LOCATE Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example illustrates one use of the CSRLIN and POS function, and the
+&apos; LOCATE statement.
+
+&apos; To try this example:
+&apos; 1. Choose New Form from the File menu to create a form
+&apos; 2. Set the form&apos;s AutoRedraw property to True.
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+ SUB Form_Click()
+     SCREEN.HIDE                           &apos; Hide any visible forms
+     LOCATE Form1.Top + 1, Form1.Left + 1  &apos; Move cursor
+     col% = CSRLIN                         &apos; Get cursor column position
+     row% = POS(1)                         &apos; Get cursor row position
+     PRINT row%, col%
+     SCREEN.SHOW                           &apos; Redisplay and hidden forms
+ END SUB</pre>
+  </body>
+</html>

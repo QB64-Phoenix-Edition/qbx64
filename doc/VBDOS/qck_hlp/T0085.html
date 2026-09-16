@@ -1,0 +1,49 @@
+﻿<html>
+  <head>
+    <title>OPEN COM Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T001C.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T0051.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Opens and initializes a communications channel for input or output (I/O);
+ must be executed before a device can be used for communication using an
+ RS232 interface.
+
+    <b>OPEN &quot;COMn: optlist&quot; [FOR mode] AS [#]filenum% [LEN = reclen%]</b>
+
+    ■ <b>n</b>            Communications port to open:
+                   • 1 = COM1
+                   • 2 = COM2
+
+    ■ <b>optlist</b>      Optional communication parameters; the most frequently
+                   used options are:
+
+                       <b>[speed] [,[parity] [,[data] [,[stop]]]]</b>
+
+      Option    Description                      Range (Default in Bold)
+      ═══════   ══════════════════════════════   ═══════════════════════════
+      <b>speed</b>     Baud rate (bits per second)      75, 110, 150, <b>300</b>, 600,
+                                                 1200, 1800, 2400, 9600
+      <b>parity</b>    Method of parity checking        N, <b>E</b>, O, S, M, PE
+                (none, even, odd, space, mark,
+                error checking)
+      <b>data</b>      Number of data bits per byte     5, 6, <b>7</b>, or 8
+      <b>stop</b>      Number of stop bits              <b>1</b>, 1.5, or 2(*)
+      ──────────────────────────────────────────────────────────────────────
+      (*) The default value is 1 for baud rates &gt; 110. For baud rates &lt;= 110,
+          the default value is 1.5 when data is 5; otherwise, the value is 2.
+
+    ■ <b>mode</b>         Keyword specifying mode:
+                   • OUTPUT            Sequential output mode
+                   • INPUT             Sequential input mode
+                   • RANDOM (default)  Random-access mode
+
+    ■ <b>filenum%</b>     Any unused file number between 1 and 255, inclusive
+
+    ■ <b>reclen%</b>      Size of a random-access-mode buffer; default is 128 bytes
+
+ See Also
+    <i>◄</i><a href="T00CE.html">OPEN Statement (File I/O)</a><i>►</i>        <i>◄</i><a href="T0022.html">Opening a COM port</a><i>►</i></pre>
+  </body>
+</html>

@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>KEY and ON KEY Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the KEY and ON KEY statements to trap the Ctrl+s (control
+&apos; key and lowercase &quot;s&quot;) key combination.
+
+&apos; Note: This example requires Caps Lock and Num Lock to be off.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CONST ESC = 27
+
+ KEY 15, CHR$(&amp;H4) + CHR$(&amp;H1F)             &apos; Set up Ctrl+s as KEY 15
+ ON KEY(15) GOSUB PauseHandler
+ KEY(15) ON
+ WHILE INKEY$ &lt;&gt; CHR$(ESC)
+     PRINT &quot;Press Esc to stop, Ctrl+s to pause.&quot;
+     PRINT
+ WEND
+ END
+
+PauseHandler:
+     SLEEP 1
+     RETURN
+
+</pre>
+  </body>
+</html>

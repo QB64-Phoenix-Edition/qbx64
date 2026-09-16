@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>File List Box Control and PathChange Event Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example demonstrates how to update a label control to reflect the
+&apos; current path for a file list box control. Double-clicking a directory name
+&apos; displays a list of that directory&apos;s files in the file list box; it also
+&apos; displays the directory&apos;s complete path in the label control.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with:
+&apos;    • Label
+&apos;    • Directory list box
+&apos;    • File list box
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+ SUB Dir1_Change ()
+     File1.Path = Dir1.Path
+ END SUB
+
+ SUB File1_PathChange ()
+     Label1.Caption = &quot;Path: &quot; + Dir1.Path
+ END SUB</pre>
+  </body>
+</html>

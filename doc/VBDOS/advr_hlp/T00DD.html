@@ -1,0 +1,26 @@
+﻿<html>
+  <head>
+    <title>SAVEPOINT Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T025A.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00E3.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>SAVEPOINT</b>
+
+ Usage Notes
+   ■ Transactions are a way to group a series of ISAM operations so that
+     you can commit them as a whole, rescind them all, or rescind operations
+     since a designated savepoint. Use BEGINTRANS to indicate the beginning
+     of a transaction and COMMITTRANS to commit all operations since the
+     beginning of a transaction.
+
+   ■ Use the ROLLBACK statement to rescind some or all ISAM operations in
+     a transaction and return the data to its initial state.
+     See: <i>◄</i><a href="../qck_hlp/T0259.html">ROLLBACK Statement</a><i>►</i>
+
+   ■ If there is no transaction pending when you use SAVEPOINT, Visual Basic
+     generates the error message, &quot;Illegal function call.&quot;
+</pre>
+  </body>
+</html>

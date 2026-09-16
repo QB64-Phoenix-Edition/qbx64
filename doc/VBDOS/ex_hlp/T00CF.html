@@ -1,0 +1,39 @@
+﻿<html>
+  <head>
+    <title>Tag Property Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; The example uses the Tag property to change the backcolor of a picture
+&apos; box based upon the Tag of the control that is dragged over it.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with three picture
+&apos;    box controls
+&apos; 3. Set picture box properties:
+&apos;    • For Picture1, Dragmode = 1 (Automatic), Tag = Pic1
+&apos;    • For Picture2, Dragmode = 1 (Automatic), Tag = Pic2
+&apos; 4. Press Alt+F4 to return to the programming environment
+&apos; 5. Copy the code example below to the form module
+&apos; 6. Press F5 to run the example
+
+ SUB Picture3_DragOver (Source AS CONTROL, X AS SINGLE, Y AS SINGLE, _
+     State AS INTEGER)
+     CONST ENTER = 0, LEAVE = 1, OVER = 2
+     IF State = ENTER THEN
+          &apos; Select based on Tag since CtlName is not available at run time
+          SELECT CASE Source.Tag
+          CASE &quot;Pic1&quot;
+               Picture3.BackColor = 4
+          CASE &quot;Pic2&quot;
+               Picture3.BackColor = 10
+          END SELECT
+     ELSEIF State = LEAVE THEN
+          Source.BackColor = Picture3.BackColor
+     END IF
+ END SUB</pre>
+  </body>
+</html>

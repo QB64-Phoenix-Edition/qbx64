@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>MSGBOX Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T00D0.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T0013.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Displays a message in a dialog box.
+
+    <b>MSGBOX msg$ [,type% [,title$]]</b>
+
+    ■ <b>msg$</b>   String expression to display in message area of dialog box
+
+    ■ <b>type%</b>  Sum of the values that describe the number and type of buttons
+             to display; also identifies the default button:
+
+             Value   Button Display
+             ═════   ═══════════════════════════════════════════════════════
+             0       (Default) OK
+             1       OK, Cancel
+             2       Abort, Retry, Ignore
+             3       Yes, No, Cancel
+             4       Yes, No
+             5       Retry, Cancel
+             0       First button is default
+             256     Second button is default
+             512     Third button is default
+
+    ■ <b>title$</b> String expression to display in title bar of dialog box;
+             if omitted, no title is displayed
+ See Also
+    <i>◄</i><a href="T024A.html">MSGBOX Function</a><i>►</i>                  <i>◄</i><a href="T024B.html">INPUTBOX$ Function</a><i>►</i>
+</pre>
+  </body>
+</html>

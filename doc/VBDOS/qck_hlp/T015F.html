@@ -1,0 +1,58 @@
+﻿<html>
+  <head>
+    <title>Button and Shift Arguments</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <i>◄</i><a href="../ex_hlp/T0093.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Button and Shift Arguments</b>
+
+ ■ If you need to test for the Button or Shift arguments in a MouseDown,
+   MouseUp, or MouseMove event, you can declare constants that define the
+   bits within the argument by loading the CONSTANT.BI file into each module
+   using the $INCLUDE metacommand.
+
+ ■ The mouse button constants have the following values:
+
+         Constant            Value
+         ════════════        ═══════════════════════════════════════════════
+         LEFT_BUTTON         1
+         RIGHT_BUTTON        2
+         SHIFT_MASK          1
+         CTRL_MASK           2
+         ALT_MASK            4
+
+ ■ The constants act as bit masks you can use to test for any combination
+   of buttons without having to figure out the unique bit field value for
+   each combination.
+
+ ■ You test for a condition by first assigning each result to a temporary
+   integer variable and then comparing the Button or Shift arguments to a bit
+   mask. Use the AND operator with each argument to test if the condition is
+   greater than zero, indicating the key or button is pressed. For example:
+
+         LeftDown% = (Button AND Left_BUTTON) &gt; 0
+         CtrlDown% = (Shift AND CTRL_MASK) &gt; 0
+
+   Then, in a procedure, you can test for any combination of conditions. For
+   example:
+
+         IF LeftDown% AND CtrlDown% THEN
+
+ ■ You can use MouseDown and MouseUp to respond to events caused by pressing
+   and releasing mouse buttons.
+
+ ■ The Button argument for MouseMove differs from the Button argument used
+   for MouseDown and MouseUp. For MouseMove, Button indicates the current
+   state of all buttons; a single MouseMove event may indicate that some,
+   all, or no buttons are pressed. For MouseDown or MouseUp, Button indicates
+   exactly one button per event.
+
+ See Also
+    <i>◄</i><a href="T0155.html">Click Event</a><i>►</i>                      <i>◄</i><a href="T0156.html">DblClick Event</a><i>►</i>
+    <i>◄</i><a href="T015E.html">MouseDown Event</a><i>►</i>                  <i>◄</i><a href="T0160.html">MouseMove Event</a><i>►</i>
+    <i>◄</i><a href="T015E.html">MouseUp Event</a><i>►</i>
+</pre>
+  </body>
+</html>

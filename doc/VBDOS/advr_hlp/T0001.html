@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>CURDIR$ Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0061.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0000.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>CURDIR$[(drive$)]</b>
+
+ Usage Notes
+   ■ The argument drive$ must be in the range A to lastdrive, where lastdrive
+     is the maximum drive letter you may have set in your CONFIG.SYS file.
+
+   ■ If no drive is specified or if drive$ is a null string, CURDIR$ returns
+     the path for the currently selected drive. Note: This is similar to
+     using the CHDIR command at the system prompt without specifying a path.
+     See: <i>◄</i><a href="../qck_hlp/T0070.html">CHDIR Statement</a><i>►</i>
+
+   ■ Visual Basic generates an error if:
+     • The first character drive$ lies outside the range A to lastdrive,
+       unless you are working in a networked environment
+     • The first character in drive$ corresponds to a drive that does not
+       exist
+     • The first letter in drive$ is not a letter
+
+   ■ CURDIR$ is not case sensitive (&quot;C&quot; is the same as &quot;c&quot;).
+
+   ■ Since only the first letter of the drive$ argument is used, the colon
+     (:) is always optional.
+</pre>
+  </body>
+</html>

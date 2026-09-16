@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>ACCESS Clause in the OPEN Statement (File I/O)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Specifies the type of access users have to an opened file.
+
+    <b>ACCESS {READ | WRITE | READ WRITE}</b>
+
+    ■ <b>READ</b>          Opens a file for reading only:
+
+                    OPEN filename$ FOR OUTPUT ACCESS READ AS filenum#
+
+    ■ <b>WRITE</b>         Opens a file for writing only:
+
+                    OPEN filename$ FOR OUTPUT ACCESS WRITE AS filenum#
+
+    ■ <b>READ WRITE</b>    Opens a file for both reading and writing; valid only
+                    for random-access and binary-mode files, and files opened
+                    for APPEND (sequential access):
+
+                    OPEN filename$ FOR APPEND ACCESS READ WRITE AS filenum#
+
+ See Also
+    <i>◄</i><a href="T006A.html">AS Clause (Different Uses)</a><i>►</i>       <i>◄</i><a href="T00CE.html">OPEN Statement (File I/O)</a><i>►</i></pre>
+  </body>
+</html>

@@ -1,0 +1,67 @@
+﻿<html>
+  <head>
+    <title>ENVIRON Statement, ENVIRON$ Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T00C0.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0049.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>ENVIRON$ (env-variable$)</b>
+ <b>ENVIRON$ (n%)</b>
+ <b>ENVIRON stringexpression$</b>
+
+ Usage Notes
+   ■ The following example sets a PATH environment variable:
+
+         ENVIRON &quot;PATH=C:\CLIENTS;C:\RATES&quot;
+
+   ■ If env-variable$ did not previously exist in the environment-string
+     table, it is appended to the end of the table. If env-variable$
+     exists in the table when the ENVIRON statement is executed, it is
+     deleted, and the new env-variable$ is appended to the end of the table.
+
+   ■ If text is a null string (&quot;&quot;) or a semicolon (&quot;;&quot;), the existing
+     parameter is removed from the environment-string table, and the
+     remaining body of the table is compressed.
+
+   ■ You cannot increase the size of the environment-string table with the
+     ENVIRON statement. This means that before you can add a new
+     environment variable or increase the size of an existing environment
+     variable, you must first delete or decrease the size of existing
+     environment variables.
+
+   ■ Visual Basic generates the error message &quot;Out of memory&quot; when no more
+     space can be allocated to the environment-string table. The amount of
+     free space in the table is usually limited.
+
+   ■ The environment variable must be expressed in all uppercase letters. For
+     example:
+
+         This Statement...           Has This Effect...
+         ═══════════════════════     ═══════════════════════════════════════
+         ENVIRON &quot;PATH=C:SALES&quot;      Changes the path
+
+         ENVIRON &quot;path=C:SALES&quot;      Does not change the path; creates a new
+                                     environment variable that cannot be used
+                                     by the operating system
+
+   ■ MS-DOS discards the environment-string table modified by the ENVIRON$
+     function when your program ends. The environment-string table is then
+     the same as it was before your program ran.
+
+   ■ You can use this statement to change the PATH parameter for a &quot;child&quot;
+     process (a program or command started by a SHELL statement) or to pass
+     parameters to a child by creating a new environment variable.
+
+   ■ If you specify an environment-string name, but it cannot be found
+     in the environment-string table, or there is no text following it,
+     then ENVIRON$ returns a null string. Otherwise, ENVIRON$ returns
+     the text following the equal sign in the environment-string table.
+
+   ■ If you specify a numeric argument (n), the nth string in the
+     environment-string table is returned. In this case, the string
+     includes all of the text, including environmentstring$. If the nth
+     string does not exist, ENVIRON$ returns a null string. The n argument
+     can be any numeric expression; it is rounded to an integer.</pre>
+  </body>
+</html>

@@ -1,0 +1,53 @@
+﻿<html>
+  <head>
+    <title>KeyDown, KeyUp Events (Shift Arguments and Bitfields) Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; The example demonstrates a generic keyboard handler that responds to the F2
+&apos; function key and to all of the associated Alt/Shift/Ctrl combinations. To
+&apos; find the value of the key constants, look at CONSTANT.BI, or just load it
+&apos; into your main module.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with a text box
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+
+ SUB Text1_KeyDown (KeyCode AS INTEGER, Shift AS INTEGER)
+     CONST Key_F2 = &amp;H71                    &apos; Set constants as in CONSTANT.BI
+     CONST SHIFT_MASK = 1
+     CONST CTRL_MASK = 2
+     CONST ALT_MASK = 4
+     DIM txt AS STRING
+     ShiftDown% = (Shift AND SHIFT_MASK) &gt; 0
+     AltDown% = (Shift AND ALT_MASK) &gt; 0
+     CtrlDown% = (Shift AND CTRL_MASK) &gt; 0
+     IF KeyCode = Key_F2 THEN               &apos; Display key combinations
+          IF ShiftDown% AND CtrlDown% AND AltDown% THEN
+               txt$ = &quot;Shift + Ctrl + Alt F2.&quot;
+          ELSEIF ShiftDown% AND AltDown% THEN
+               txt$ = &quot;Shift + Alt F2.&quot;
+          ELSEIF ShiftDown% AND CtrlDown% THEN
+               txt$ = &quot;Shift + Ctrl + F2.&quot;
+          ELSEIF CtlDown% AND AltDown% THEN
+               txt$ = &quot;Ctl + Alt + F2.&quot;
+          ELSEIF ShiftDown% THEN
+               txt$ = &quot;Shift F2.&quot;
+          ELSEIF CtrlDown% THEN
+               txt$ = &quot;Ctrl F2.&quot;
+          ELSEIF AltDown% THEN
+               txt$ = &quot;Alt F2.&quot;
+          ELSEIF Shift = 0 THEN
+               txt$ = &quot;F2.&quot;
+          END IF
+               Text1.Text = &quot;You pressed &quot; + txt$
+     END IF
+ END SUB</pre>
+  </body>
+</html>

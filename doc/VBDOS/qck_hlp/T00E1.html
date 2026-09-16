@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>STRIG Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T006F.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T0054.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Enables, disables, or suspends joystick event trapping; can be used with
+ object-specific events.
+
+    <b>STRIG(n%) {ON | OFF | STOP}</b>
+
+    ■ <b>n%</b>    Value that specifies a joystick trigger:
+
+            Value    Description
+            ═════    ═══════════════════════════════════════════════════════
+            0        Lower trigger, joystick A
+            2        Lower trigger, joystick B
+            4        Upper trigger, joystick A
+            6        Upper trigger, joystick B
+
+    ■ <b>ON</b>    Enables event trapping
+
+    ■ <b>OFF</b>   Disables event trapping; if an event takes place, it is ignored
+
+    ■ <b>STOP</b>  Suspends event trapping; any events that occur are remembered
+            and processed as soon as a STRIG ON statement is executed
+
+ See Also
+    <i>◄</i><a href="T00D3.html">Error/Event Trapping Summary</a><i>►</i>     <i>◄</i><a href="T0153.html">Object Events Summary</a><i>►</i>
+    <i>◄</i><a href="T00E0.html">ON STRIG Statement</a><i>►</i>               <i>◄</i><a href="T008C.html">STICK Function</a><i>►</i>
+    <i>◄</i><a href="T00E6.html">STRIG Function</a><i>►</i>
+</pre>
+  </body>
+</html>

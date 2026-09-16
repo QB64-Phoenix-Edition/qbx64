@@ -1,0 +1,67 @@
+﻿<html>
+  <head>
+    <title>Article Q27327</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> Passing COMMON Variables from Basic to C by Far Reference</b> - Q27327
+
+ The following example demonstrates how to pass COMMON variables from
+ compiled Basic to Microsoft C by far reference.
+
+ This information applies to the Standard and Professional Editions of
+ Microsoft Visual Basic version 1.0 for MS-DOS and to Microsoft C
+ Compiler version 7.0.
+
+ To compile this example in Visual Basic for MS-DOS, execute the
+ following commands:
+
+    BC BMODULE.BAS;
+    CL -c -AM CMODULE.C
+    LINK BMODULE.OBJ CMODULE.OBJ;
+
+ <b>Basic Program</b>
+ -------------
+
+ DECLARE SUB RCommon CDECL (_
+             BYVAL p1o AS INTEGER,_
+             BYVAL p1s AS INTEGER)
+
+ COMMON SHARED element1 AS INTEGER, element2 AS STRING * 20,_
+               element3 AS SINGLE
+
+ element1 = 23
+ element2 = &quot;DATE : &quot; + DATE$ + CHR$(0)
+ element3 = 309.03
+ CALL RCommon(VARPTR(element1), VARSEG(element1))
+ END
+
+ <b>C Routine</b>
+ ---------
+
+ #include &lt;stdio.h&gt;
+
+ struct common_block {   // Structure that looks like the Basic
+    int a;               // common block.
+    char b[20];
+    float c;
+ };
+
+ void RCommon(struct common_block far *pointer) {
+    printf(&quot;Element1 = %d\&quot;,  pointer-&gt;a);
+    printf(&quot;Element2 = %Fs\&quot;, pointer-&gt;b);
+    printf(&quot;Element3 = %f\&quot;,  pointer-&gt;c);
+ }
+
+ <b>Output</b>
+ ------
+
+ Element1 = 23
+ Element2 = DATE : 02-02-1988
+ Element3 = 309.029999</pre>
+  </body>
+</html>

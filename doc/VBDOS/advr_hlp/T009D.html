@@ -1,0 +1,48 @@
+﻿<html>
+  <head>
+    <title>DEF SEG Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T011A.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0075.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>DEF SEG [ = address]</b>
+
+ Usage Notes
+   ■ The address is a numeric expression with an unsigned integer value
+     between 0 and 65,535, inclusive. DEF SEG sets the current segment to
+     this value. If you use a value outside this range, Visual Basic
+     generates the error message, &quot;Illegal function call.&quot; The previous
+     segment is retained if an error occurs.
+
+   ■ To reset the current segment to the default data segment (DGROUP), use
+     DEF SEG without any argument.
+
+   ■ Be sure to separate DEF and SEG with a space. Otherwise, Visual Basic
+     interprets the statement to mean, &quot;assign a value to the variable
+     DEFSEG.&quot;
+
+   ■ To set the current segment address to the address of data stored in far
+     memory, you can use DEF SEG with the SSEG or VARSEG functions. SSEG
+     returns the current segment address of a string; VARSEG returns the
+     current segment address of numeric data. For example, this statement
+     sets the current address for a far string named a$:
+
+         DEF SEG = SSEG(a$)
+
+     See: <i>◄</i><a href="../qck_hlp/T0117.html">SSEG Function</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T011F.html">VARSEG Function</a><i>►</i>
+
+   ■ Do not use DEF SEG to set the segment of an expanded-memory array. If
+     you start Visual Basic (VBDOS.EXE) with the /Ea switch, any of the
+     following arrays may be stored in expanded memory:
+     • Numeric arrays &lt; 16K in size
+     • Fixed-length string arrays &lt; 16K in size
+     • User-defined type arrays &lt; 16K in size
+     See: <i>◄</i><a href="../qck_hlp/T0036.html">VBDOS Command-Line Options</a><i>►</i>
+
+   ■ If you want to use DEF SEG to set the segment of an array, first start
+     Visual Basic (VBDOS.EXE) without the /Ea switch. Note: Without the /Ea
+     switch, no arrays are stored in expanded memory.
+</pre>
+  </body>
+</html>

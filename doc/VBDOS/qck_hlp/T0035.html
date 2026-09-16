@@ -1,0 +1,75 @@
+﻿<html>
+  <head>
+    <title>LINK Command-Line Options</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ LINK.EXE combines object files and libraries into a single executable file
+ or a Quick library.
+
+    <b>LINK [options] objfiles [,[exefile] [,[mapfile] [,[libs] [,[defs]]]]] [;]</b>
+
+    ■ <b>objfiles</b>       Object modules (.OBJ) or libraries (.LIB) to link;
+                     multiple object files are separated with spaces or plus
+                     signs (+)
+
+    ■ <b>exefile</b>        Name of executable file to create
+
+    ■ <b>mapfile</b>        Map file to create
+
+    ■ <b>libs</b>           Libraries to link with object file
+
+    ■ <b>defs</b>           Definitions file
+
+    ■ <b>;</b>              Uses default values for remaining fields; if omitted,
+                     LINK prompts you for remaining parameters
+
+    ■ <b>options</b>        LINK command-line options available with VBDOS.EXE:
+
+      Option         Description
+      ════════════   ═══════════════════════════════════════════════════════
+      /?             Displays available command-line options
+      /BA            Prevents LINK from prompting for path
+      /CO            Prepares program for debugging with Microsoft CodeView
+      /DO            Forces a special ordering on segments; not for use in
+                     custom run-time modules
+      /DY[:number]   Changes limit of inter-overlay calls in an overlaid
+                     MS-DOS program; default is 256, allowed range 1 - 10,922
+      /E             Packs executable files during linking
+      /F             Optimizes far calls to procedures in same segment as the
+                     caller; use with /PACKC to improve performance
+      /HE            Lists LINK options to standard output
+      /INF           Displays linker-process information
+      /LI            Includes line numbers in map file
+      /M             Lists public symbols defined in object file
+      /NOD           Ignores default libraries during linking
+      /NOE           Ignores extended dictionary during linking
+      /NOF           Disables far-call optimizing
+      /NOI           Preserves case sensitivity
+      /NOL           Suppresses sign-on logo
+      /NON           Works the same as /DO, except no null bytes are inserted
+                     at the beginning of _TEXT segment
+      /NOP           Disables segment packing (/PACKC)
+      /NOPACKF       Prevents removal of unreferenced packaged functions
+      /O:number      Specifies interrupt number other than 0x3F for passing
+                     control to overlays
+      /ON:N          Prevents LINK from creating the program output if error
+                     occurs
+      /PACKC         Packs contiguous code segments
+      /PACKD         Combines adjacent data-segment definitions into same
+                     physical segment
+      /PACKF         (Default) Removes unreferenced packaged functions
+      /PAU           Causes LINK to pause before writing .EXE file to disk
+      /Q             Produces Quick library for use with Visual Basic
+      /r             Prevents LINK from using extended memory under MS-DOS;
+                     must appear first in options list
+      /SE:number     Sets maximum number of segments that the linker allows
+      /W             Issues fixup warnings; for Basic programs, use with /NOP
+      ──────────────────────────────────────────────────────────────────────
+
+ See Also
+    <i>◄</i><a href="T002E.html">Command-Line Options</a><i>►</i>   <i>◄</i><a href="T0127.html">CLEAR Statement</a><i>►</i>   <i>◄</i><a href="T0115.html">STACK Statement</a><i>►</i></pre>
+  </body>
+</html>

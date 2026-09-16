@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>TAB Function Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the TAB function with the PRINT and PRINT USING
+&apos; statements to center a text string and position a page number at a
+&apos; particular location on an 80-column screen.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                               &apos; Clear the screen
+ INPUT &quot;What is your full name &quot;; Name$
+ PRINT
+ PRINT &quot;Do you want the page number &lt;C&gt;entered or &lt;R&gt;ight-justified? &quot;
+ DO
+     Answer$ = UCASE$(INKEY$)
+ LOOP UNTIL Answer$ = &quot;C&quot; OR Answer$ = &quot;R&quot;
+ CLS
+ PageNumber% = INT(RND * 10)
+&apos; Divide the length of Name$ by 2 and subtract from screen center point.
+ PRINT TAB(40 - (LEN(Name$) \2)); Name$
+ LOCATE 23, 1
+ IF Answer$ = &quot;C&quot; THEN
+     PRINT TAB(35); USING &quot;Page ##&quot;; PageNumber%
+ ELSE
+     PRINT TAB(72); USING &quot;Page ##&quot;; PageNumber%
+ END IF
+ END</pre>
+  </body>
+</html>

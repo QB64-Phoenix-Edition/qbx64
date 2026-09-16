@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>SELECT...CASE Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example determines an investment strategy according to risk using the
+&apos; SELECT CASE statement to take different actions based on the input value.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ INPUT &quot;Enter acceptable level of risk (1-10): &quot;, Total
+ SELECT CASE Total
+ CASE IS &gt;= 10
+       PRINT &quot;Maximum risk and potential return.&quot;
+       PRINT &quot;Choose stock investment plan.&quot;
+ CASE 6 TO 9
+       PRINT &quot;High risk and potential return.&quot;
+       PRINT &quot;Choose corporate bonds.&quot;
+ CASE 2 TO 5
+       PRINT &quot;Moderate risk and return.&quot;
+       PRINT &quot;Choose mutual fund.&quot;
+ CASE 1
+       PRINT &quot;No risk, low return.&quot;
+       PRINT &quot;Choose IRA.&quot;
+ CASE ELSE
+       PRINT &quot;Response out of range.&quot;
+ END SELECT
+
+</pre>
+  </body>
+</html>

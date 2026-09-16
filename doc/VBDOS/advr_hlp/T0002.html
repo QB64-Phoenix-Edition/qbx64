@@ -1,0 +1,29 @@
+﻿<html>
+  <head>
+    <title>DIR$ Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0062.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0001.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>DIR$[(filespec$)]</b>
+
+ Usage Notes
+   ■ If you omit filespec$ when you first call DIR$, Visual Basic generates
+     the error message, &quot;Illegal Function Call.&quot;
+
+   ■ DIR$ returns the first file name that matches the filespec$ you specify.
+     To retrieve additional file names that match the filespec$ pattern, call
+     DIR$ again with no argument. When no file names match, DIR$ returns a
+     null string.
+
+  ■ You do not have to retrieve all the file names that match a given
+     filespec$ before calling DIR$ again with a new filespec$.
+
+   ■ DIR$ is not case sensitive (&quot;C&quot; is the same as &quot;c&quot;).
+
+   ■ Because file names are retrieved in no particular order, you may want
+     to store file names in a dynamic array and sort the array.
+</pre>
+  </body>
+</html>

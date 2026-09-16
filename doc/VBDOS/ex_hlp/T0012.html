@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>OPTION EXPLICIT Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; The following examples show what happens when you use OPTION EXPLICIT and
+&apos; when you omit it from your code. Variables can be declared using COMMON,
+&apos; CONST, DEF FN, DIM, FUNCTION, REDIM, SHARED, STATIC, or SUB statements.
+
+&apos; **************************************************************************
+&apos; EXAMPLE #1: Using OPTION EXPLICIT requires that variables be declared
+&apos; before use. In this example, OPTION EXPLICIT is defined and then attempts
+&apos; to print a variable without declaring it first.
+&apos; **************************************************************************
+
+ OPTION EXPLICIT
+ PRINT a                        &apos; Since variable is not declared, error
+                                &apos; message is generated
+
+&apos; **************************************************************************
+&apos; EXAMPLE #2: In this example, OPTION EXPLICIT is defined, the variable is
+&apos; declared, and an attempt is made to print it.
+&apos; **************************************************************************
+
+ OPTION EXPLICIT
+ CONST a = &quot;True&quot;
+ PRINT a</pre>
+  </body>
+</html>

@@ -1,0 +1,26 @@
+﻿<html>
+  <head>
+    <title>ERDEV, ERDEV$ Functions</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T0008.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T0008.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Returns an error code from the last device that generated a critical error
+ (ERDEV); returns the name of the device that generated the error (ERDEV$).
+
+    ■ <b>ERDEV</b>     Low byte of the value returned contains the MS-DOS error
+                code; high byte contains device-attribute information
+
+    ■ <b>ERDEV$</b>    Returns a string containing:
+                • 8-byte character device name if the error is on a character
+                  device, such as a printer
+                • 3-byte block name (COM) if a communications port
+                  experiences a timeout
+                • 2-byte block device name (A:, B:, and so on) if the device
+                  is not a character device
+
+ See Also
+    <i>◄</i><a href="T0013.html">Device I/O Commands</a><i>►</i>              <i>◄</i><a href="T00D3.html">Error/Event Trapping Summary</a><i>►</i></pre>
+  </body>
+</html>

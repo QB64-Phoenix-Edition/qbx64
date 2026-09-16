@@ -1,0 +1,72 @@
+﻿<html>
+  <head>
+    <title>LOCK and UNLOCK Statements Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example illustrates the use of the LOCK and UNLOCK statements. A
+&apos; sample data record is created in a random-access file containing a customer
+&apos; record. The program allows you to update the file, locking the file while
+&apos; you use it to prevent access from another terminal.
+
+&apos; Note: To use this program, you must have MS-DOS version 3.1 or later, and
+&apos; you must run the MS-DOS command SHARE (SHARE.EXE) to enable locking
+&apos; operations before you start Visual Basic.
+
+TYPE AccountRec                        &apos; Define the record
+   Payer AS STRING * 20
+   Address AS STRING * 20
+   Place AS STRING * 20
+   Owe AS SINGLE
+ END TYPE
+ DIM CustRec AS AccountRec
+ ON ERROR GOTO ErrHandler              &apos; This section creates a
+                                       &apos; sample record to use
+ OPEN &quot;MONITOR&quot; FOR RANDOM SHARED AS #1 LEN = LEN(CustRec)
+ CustRec.Payer = &quot;George Washington&quot;
+ CustRec.Address = &quot;1 Cherry Tree Lane&quot;
+ CustRec.Place = &quot;Mt. Vernon, VA&quot;
+ CustRec.Owe = 12!
+ PUT #1, 1, CustRec                    &apos; Put one record in the file
+ CLOSE #1
+
+&apos; This sections opens the sample record for updating.
+ OPEN &quot;MONITOR&quot; FOR RANDOM SHARED AS #1 LEN = LEN(CustRec)
+ DO
+     Number% = 0                       &apos; Reset to zero
+     DO UNTIL Number% = 1              &apos; Force user to input 1
+          CLS : LOCATE 10, 10
+         INPUT &quot;Enter Customer Number? (enter 1)&quot;; Number%
+     LOOP
+                          &apos; Lock the current record so another process
+     LOCK #1, Number%     &apos; doesn&apos;t change it while you&apos;re using it
+     GET #1, Number%, CustRec
+     LOCATE 11, 10: PRINT &quot;Customer: &quot;; CustRec.Payer
+     LOCATE 12, 10: PRINT &quot;Address:  &quot;; CustRec.Address
+     LOCATE 13, 10: PRINT &quot;Currently owes: $&quot;; CustRec.Owe
+     LOCATE 15, 10: INPUT &quot;Change (+ or - amount)&quot;, Change!
+     CustRec.Owe = CustRec.Owe + Change!
+     PUT #1, Number%, CustRec
+     UNLOCK #1, Number%   &apos; Unlock the record so others can use it
+     LOCATE 17, 10: INPUT &quot;Update another? &quot;, Continue$
+     Update$ = UCASE$(LEFT$(Continue$, 1))
+ LOOP WHILE Update$ = &quot;Y&quot;
+ CLOSE #1
+ KILL &quot;MONITOR&quot;                        &apos; Remove file from disk
+ END
+
+ErrHandler:
+ IF ERR = 70 THEN                      &apos; Permission denied error
+     CLS
+     PRINT &quot;You must run SHARE.EXE before running this example.&quot;
+     PRINT &quot;Exit the programming environment, run SHARE.EXE, and&quot;
+     PRINT &quot;reenter the programming environment to run this&quot;
+     PRINT &quot;example. Do not shell to MS-DOS to run SHARE.EXE or you&quot;
+     PRINT &quot;may not be able to run other programs until you reboot.&quot;
+ END IF
+ END
+</pre>
+  </body>
+</html>

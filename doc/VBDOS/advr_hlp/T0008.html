@@ -1,0 +1,72 @@
+﻿<html>
+  <head>
+    <title>ERDEV, ERDEV$ Functions Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T006C.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0008.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>ERDEV</b>
+ <b>ERDEV$</b>
+
+ Usage Notes
+   ■ ERDEV is set by the critical error handler (interrupt 24H) when MS-DOS
+     detects a critical MS-DOS call error from a character or block device.
+     It also is set by a timeout error on a communications port.
+
+   ■ For block device errors, bits 0 - 7 (the low byte) of ERDEV contain the
+     MS-DOS error code. Bits 8 - 15 (the high byte) contain the following
+     device-attribute information:
+
+         Bit(s)     Value     Meaning
+         ══════     ═════     ══════════════════════════════════════════════
+         0 - 7      xxH       Contains MS-DOS error code xxH
+         8          0         Read operation
+                    1         Write operation
+         9 - 10               Indicates the affected disk area:
+                    00        • MS-DOS
+                    01        • File allocation table
+                    10        • Root directory
+                    11        • Files area
+         11(1)      0         Fail response not allowed
+                    1         Fail response allowed
+         12(1)      0         Retry response not allowed
+                    1         Retry response allowed
+         13(1)      0         Ignore response not allowed
+                    1         Ignore response allowed
+         14                   Not used
+         15         0         Always zero
+         ───────────────────────────────────────────────────────────────────
+         (1) Bits 11, 12, and 13 apply only to MS-DOS version 3.1 and later
+
+   ■ For character device errors, bits 0-7 contain the MS-DOS error code. The
+     upper bits are not significant.
+
+   ■ For COM timeout errors, ERDEV returns a value indicating which option
+     in the OPEN COM statement is experiencing the timeout. Therefore, it&apos;s
+     not necessary to break ERDEV into low and high bytes:
+
+          ERDEV Value     OPEN COM Option Timeout
+          ═══════════     ══════════════════════════════════════════════════
+          80H             CS (CTS timeout)
+          81H             DS (DSR timeout)
+          82H             CD (RLSD timeout)
+
+     See: <i>◄</i><a href="../qck_hlp/T0085.html">OPEN COM Statement</a><i>►</i>
+
+   ■ Because ERDEV and ERDEV$ return meaningful information only after an
+     error, they usually are used in error handlers specified by an ON ERROR
+     statement. See: <i>◄</i><a href="../qck_hlp/T0134.html">ON ERROR Statement</a><i>►</i>
+
+   ■ ERDEV and ERDEV$ cannot be used on the left side of an assignment.
+
+   ■ The following example extracts the low and high bytes from the ERDEV
+     value. DosErrCode stores the block or character device error code, while
+     DevAttr stores the block device attribute information:
+
+         DosErrCode = ERDEV AND &amp;HFF             &apos;Low byte of ERDEV
+         DevAttr    = (ERDEV AND &amp;HFF00) \ 256  &apos;High byte of ERDEV
+
+</pre>
+  </body>
+</html>

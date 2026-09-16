@@ -1,0 +1,25 @@
+﻿<html>
+  <head>
+    <title>CodeView C/C++ Expression Evaluator Error</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">     bad type cast
+
+     The CodeView C expression evaluator cannot perform the type cast
+     as written.
+
+     One of the following may have occurred:
+
+        ■ The specified type is unknown.
+
+        ■ There were too many levels of pointer types.
+
+          For example, the type cast:
+
+               (char far * far *)h_message
+
+          cannot be evaluated by the CodeView C expression evaluator.
+                                    -♦-</pre>
+  </body>
+</html>

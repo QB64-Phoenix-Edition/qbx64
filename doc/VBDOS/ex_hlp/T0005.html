@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>RESET Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the RESET statement to close several files at once. The
+&apos; program attempts to write to the previously opened files, causing an error
+&apos; and demonstrating that all files are closed.
+
+ DEFINT A-Z
+ ON ERROR GOTO ErrHandler          &apos; Set up the error handling routine
+
+ CLS                               &apos; Clear the screen
+ FOR I = 1 TO 3
+     OPEN &quot;Test&quot; + RIGHT$(STR$(I), 1) + &quot;.dat&quot; FOR OUTPUT AS FREEFILE
+     PRINT &quot;File #&quot;; I; &quot;has been opened for output.&quot;
+ NEXT I
+ PRINT : PRINT &quot;Press any key to RESET all open files.&quot;
+ PRINT
+ Z$ = INPUT$(1)
+ RESET
+ FOR I = 1 TO 3
+     PRINT &quot;Trying to write to file #&quot;; I
+     PRINT #I, &quot;Test data&quot;
+ NEXT I
+ END
+
+ErrHandler:                        &apos; Error 52 is &quot;Bad File Name or Number&quot;
+     IF ERR = 52 THEN PRINT &quot;  File #&quot;; I; &quot;not open. RESET closed it.&quot;
+     RESUME NEXT</pre>
+  </body>
+</html>

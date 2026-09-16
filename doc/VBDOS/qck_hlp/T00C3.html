@@ -1,0 +1,58 @@
+﻿<html>
+  <head>
+    <title>SUB Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T0055.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T0044.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Declares the name, arguments, and code that form the body of a SUB
+ procedure.
+
+    <b>[STATIC] SUB globalname [(parameterlist)]</b>
+         <b>[statementblock]</b>
+         <b>[EXIT SUB]</b>
+         <b>[statementblock]</b>
+    <b>END SUB</b>
+
+    ■ <b>STATIC</b>           Indicates that the SUB procedure&apos;s local variables
+                       are preserved between calls; does not affect variables
+                       declared outside the procedure, even if they are used
+                       in the SUB
+
+    ■ <b>globalname</b>       Name of the SUB; a variable name up to 40 characters
+                       long that cannot appear in any other SUB or FUNCTION
+                       statement in the same project
+
+    ■ <b>parameterlist</b>    List of variables, representing arguments, that are
+                       passed to the SUB when it is called:
+
+      <b>[BYVAL] variable[( )] [AS type] [, [BYVAL] variable[( )] [AS type]]...</b>
+
+                       • <b>BYVAL</b>     Indicates the parameter is passed by value
+                                   rather than by reference; cannot be used
+                                   with a variable of a user-defined type
+
+                       • <b>variable</b>  Name of variable to pass as an argument;
+                                   for array variables, empty parentheses are
+                                   required
+
+                       • <b>AS type</b>   Data type of the variable: INTEGER, LONG,
+                                   SINGLE, DOUBLE, STRING, CURRENCY, user-
+                                   defined type, or two additional types,
+                                   FORM and CONTROL
+
+    ■ <b>statementblock</b>   Any group of statements to execute within the body
+                       of the SUB procedure
+
+    ■ <b>EXIT SUB</b>         Causes an immediate exit from a SUB procedure;
+                       execution continues with the statement after the
+                       statement that called the SUB; a SUB may have
+                       multiple EXIT SUB statements
+
+ See Also
+    <i>◄</i><a href="T00FF.html">CALL Statement (Basic Procedures)</a><i>►</i>     <i>◄</i><a href="T00C6.html">DECLARE Statement</a><i>►</i>
+    <i>◄</i><a href="T00C2.html">FUNCTION Statement</a><i>►</i>
+</pre>
+  </body>
+</html>

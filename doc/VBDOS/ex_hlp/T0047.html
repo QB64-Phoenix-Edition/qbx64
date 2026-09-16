@@ -1,0 +1,51 @@
+﻿<html>
+  <head>
+    <title>LOF Function Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses LOF to determine the length of a message which is to be
+&apos; encrypted and then decrypted.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                                     &apos; Clear the screen
+ DIM C AS STRING * 1
+ OPEN &quot;MESSAGE.DAT&quot; FOR OUTPUT AS #1     &apos; Open a text file and put
+ CLS                                     &apos; the message &quot;Hi there&quot; in it
+ INPUT &quot;Enter a message for encryption: &quot;, message$
+ PRINT #1, message$
+ CLOSE #1
+ CLS
+ PRINT &quot;Encrypting MESSAGE.DAT&quot;
+ PRINT &quot;   &quot;;
+ OPEN &quot;MESSAGE.DAT&quot; FOR BINARY AS #1     &apos; Encrypt the text contained within
+ FOR i% = 1 TO LOF(1)                    &apos; MESSAGE.DAT; the encryption routine
+     GET #1, i%, C                       &apos; replaces each ASCII character with
+     C = CHR$((ASC(C) + 1) MOD 256)      &apos; the next ASCII character, for
+     PUT #1, i%, C                       &apos; example, A becomes B, C becomes D
+     PRINT C;                            &apos; Print each encrypted character
+ NEXT i%
+ LOCATE 3, 1
+ PRINT &quot;Decrypting MESSAGE.DAT&quot;
+ PRINT &quot;   &quot;;
+ FOR i% = 1 TO LOF(1)                    &apos; Decrypt the text in MESSAGE.DAT
+     GET #1, i%, C
+     PRINT CHR$((ASC(C) + 255) MOD 256); &apos; Print each decrypted character
+ NEXT i%
+ LOCATE 5, 1
+ PRINT &quot;File MESSAGE.DAT contains &quot;; LOF(1); &quot; bytes&quot;
+ CLOSE #1
+ END
+
+
+
+
+</pre>
+  </body>
+</html>

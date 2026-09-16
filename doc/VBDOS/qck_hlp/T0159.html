@@ -1,0 +1,48 @@
+﻿<html>
+  <head>
+    <title>KeyDown, KeyUp Events</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T00BE.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T008F.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Occurs when the user presses (KeyDown) or releases (KeyUp) a key while an
+ object has the focus.
+
+  <b>SUB Form_KeyDown (KeyCode AS INTEGER, Shift AS INTEGER)</b>
+  <b>SUB ctlname_KeyDown ([Index AS INTEGER,]KeyCode AS INTEGER,</b>
+                        <b>Shift AS INTEGER)</b>
+  <b>SUB Form_KeyUp (KeyCode AS INTEGER, Shift AS INTEGER)</b>
+  <b>SUB ctlname_KeyUp ([Index AS INTEGER,]KeyCode AS INTEGER, Shift AS INTEGER)</b>
+
+    ■ <b>KeyCode</b>   Key&apos;s key code. For example, KEY_F1 and KEY_HOME are the key
+                codes for the F1 and Home keys, respectively. To specify key
+                codes, use the constants in CONSTANT.BI, a file that you can
+                include with each module using the $INCLUDE metacommand.
+                See: <i>◄</i><a href="T023A.html">CONSTANT.BI File</a><i>►</i>
+
+    ■ <b>Shift</b>     State of the Shift, Ctrl, and Alt keys at the time of the
+                event. The Shift argument is a bit field, with the least-
+                significant bits corresponding to the Shift key (bit 0), the
+                Ctrl key (bit 1), and the Alt key (bit 2). These bits
+                correspond to the values 1, 2, and 4, respectively. Some,
+                all, or none of the bits can be set, indicating that some,
+                all, or none of the keys is pressed.
+
+    ■ <b>Index</b>     Uniquely identifies a control in a control array.
+
+ Applies To
+    <i>◄</i><a href="T01AF.html">Check Box Control</a><i>►</i>                <i>◄</i><a href="T01B0.html">Combo Box Control</a><i>►</i>
+    <i>◄</i><a href="T01B1.html">Command Button Control</a><i>►</i>           <i>◄</i><a href="T01B2.html">Directory List Box Control</a><i>►</i>
+    <i>◄</i><a href="T01B3.html">Drive List Box Control</a><i>►</i>           <i>◄</i><a href="T01B4.html">File List Box Control</a><i>►</i>
+    <i>◄</i><a href="T01B5.html">Form</a><i>►</i>                             <i>◄</i><a href="T01B7.html">Horizontal Scroll Bar Control</a><i>►</i>
+    <i>◄</i><a href="T01B9.html">List Box Control</a><i>►</i>                 <i>◄</i><a href="T01BB.html">Option Button Control</a><i>►</i>
+    <i>◄</i><a href="T01BC.html">Picture Box Control</a><i>►</i>              <i>◄</i><a href="T01BD.html">Text Box Control</a><i>►</i>
+    <i>◄</i><a href="T01B7.html">Vertical Scroll Bar Control</a><i>►</i>
+
+ See Also
+    <i>◄</i><a href="T001C.html">ASCII Character Codes</a><i>►</i>            <i>◄</i><a href="T0216.html">Creating a Control Array</a><i>►</i>
+    <i>◄</i><a href="T015B.html">KeyPress Event</a><i>►</i>                   <i>◄</i><a href="T015A.html">Shift Arguments and Bit Fields</a><i>►</i>
+</pre>
+  </body>
+</html>

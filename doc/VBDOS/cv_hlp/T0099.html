@@ -1,0 +1,126 @@
+﻿<html>
+  <head>
+    <title>O (Options)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000D.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  O[&lt;option&gt;[+|-]]
+  OL[[&lt;scope&gt;][+|-]]
+
+  <b>Parameter</b>   <b>Description</b>
+
+  &lt;option&gt;    Character indicating the option to be turned on or off.
+
+              <b>Specifier</b>   <b>Option</b>
+              A           Show Status bar
+              B           Bytes coded
+              C           Case sense
+              F           Flip/swap
+              H           Horizontal scroll bar
+              L           Show symbol address in Local window
+              N           Native mode
+              S           Symbols
+              3           386
+              V           Vertical scroll bar
+
+  &lt;scope&gt;     For the L option, you can specify a scope of variables to
+              display in Local window using one or more of the following:
+
+              <b>Specifier</b>   <b>Scope</b>
+              L           Lexical
+              F           Function
+              M           Module
+              E           Executable
+              G           Global
+              *           All of the above
+
+  +           Turns option(s) on.
+
+  -           Turns option(s) off.
+
+  <b>Description</b>
+
+  The Options (O) command allows you to view or set the state of the
+  following CodeView options:
+
+  <b>Character</b>   <b>Option</b>       <b>Display</b>
+
+  A           Show         If on, the status bar appears at the bottom of
+              Status       the screen. If off, the bottommost line becomes
+              Bar          part of the window area. See:
+                           <i>◄</i><a href="T0046.html">Options Menu: Status Bar</a><i>►</i>
+
+  B           Bytes        If on, instruction addresses and machine code
+              Coded        are displayed for assembly instructions.
+
+  C           Case         If on, symbols are case-sensitive; if off, they
+              Sense        are not.
+
+  F           Flip/Swap    If on, CodeView flips the program and output
+                           screens as the program executes. If off, no
+                           screen flipping is performed.
+
+  H           Horizontal   If on, windows have a horizontal scroll bar.
+              Scroll
+              Bar
+
+  L           Show         If on, addresses relative to BP for all local
+              Address      variables are displayed in the Local window.
+
+  N           Native       If on, instructions are displayed in the native
+              Mode         processor format. If off, p-code instructions
+                           are displayed.
+
+  S           Symbols      If on, symbols in assembly instructions appear
+                           in symbolic form. If off, they appear as
+                           addresses.
+
+  3           386          If on, registers appear in wide 80386 format,
+                           and you can assemble and execute instructions
+                           that reference 32-bit registers and memory.
+
+  V           Vertical     If on, windows have a vertical scroll bar.
+              Scroll
+              Bar
+
+  The Local window always displays variables local to the current routine.
+  You can specify a scope of additional variables to display in the Local
+  window with OL form of the Options command. Using OL with no options
+  displays the current scope setting for the Local window.
+
+  The O form of the command (all options) takes no arguments; it displays
+  the state of all options. The other forms of the command (OF, OB, OC,
+  OS, OL, O3, OA, ON, OH, and OV) can be used as follows:
+
+  ■   With no arguments: In this case the state of the option is
+      displayed.
+
+  ■   With the argument + or -: The + argument turns the option on; the -
+      argument turns the option off.
+
+  <b>Mouse and Keyboard</b>
+
+  As an alternative to typing the O command, you can view and set options
+  on the Options menu.
+
+  <b>Notes</b>
+
+  Use the Options (O) command to set options when you first start up
+  CodeView. You can set these options in the following ways:
+
+  ■   Give one or more O commands with the /C option on the CodeView
+      command line or include a similar command line in the CodeView
+      response file.
+
+  ■   Give one or more O commands as the Autostart entry in the TOOLS.INI
+      file.
+
+  See: <i>◄</i><a href="T0019.html">Execute Commands (/C) Option</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

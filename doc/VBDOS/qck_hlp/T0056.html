@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>User-Defined Data Types</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>User-Defined Data Types</b>
+
+ ■ Visual Basic allows you to define new data types using the TYPE statement.
+   A user-defined type, also called a &quot;record variable,&quot; is an aggregate type
+   made up of elementary Visual Basic types. Elements of a user-defined type
+   can be different data types. For example, the following TYPE statement
+   defines a type, InventoryItem:
+
+         TYPE InventoryItem
+              Quantity             AS LONG            &apos;Long (4-byte) integer
+              OrderPoint           AS LONG            &apos;Long (4-byte) integer
+              Cost                 AS CURRENCY        &apos;Currency (8-byte) var
+              VendorCodes(1 TO 10) AS INTEGER         &apos;2-byte integer array
+              Description          AS STRING*25       &apos;Fixed-length string
+              Number               AS STRING*10       &apos;Fixed-length string
+         END TYPE
+
+ ■ A variable of a user-defined type occupies only as much storage as the sum
+   of its components. Using the example above, InventoryItem takes up:
+
+         4 bytes each for the two long integers (2 * 4)  = 8
+         8 bytes for the currency item (1 * 8)           = 8
+         20 bytes for the static array (2 * 10)          = 20
+         35 bytes for the fixed-length strings (25 + 10) = 35
+                                                           ══
+                                             Total bytes = 71
+
+ ■ You can use any of the Basic data types in a user-defined type, including
+   other user-defined types. See: <i>◄</i><a href="T0052.html">Basic Data Types Summary</a><i>►</i>
+
+ ■ Some special restrictions apply to Basic ISAM files. When you create an
+   ISAM table, you create a user-defined data type by including an
+   appropriate TYPE...END TYPE statement in the declarations part of your
+   program. See: <i>◄</i><a href="T0053.html">ISAM Data Types Summary</a><i>►</i>  <i>◄</i><a href="T00D0.html">TYPE Statement</a><i>►</i></pre>
+  </body>
+</html>

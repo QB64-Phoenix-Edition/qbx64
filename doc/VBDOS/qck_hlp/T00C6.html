@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>DECLARE Statement (Basic Procedures)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T0057.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T004D.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Declares a FUNCTION or SUB procedure and invokes argument data type
+ checking.
+
+    <b>DECLARE {FUNCTION | SUB} name [([parameterlist])]</b>
+
+    ■ <b>name</b>           Name of the procedure
+
+    ■ <b>parameterlist</b>  One or more variables that specify parameters passed
+                     to the procedure when it is called:
+
+      <b>[BYVAL] variable[( )] [AS type] [, [BYVAL] variable[( )] [AS type]]...</b>
+
+                     • <b>BYVAL</b>     Indicates the parameter is passed by value
+                                 rather than by reference; cannot be used
+                                 with a variable of a user-defined type
+
+                     • <b>variable</b>  Visual Basic variable name; for array
+                                 variables, empty parentheses are required
+
+                     • <b>AS type</b>   Data type of the variable: INTEGER, LONG,
+                                 SINGLE, DOUBLE, STRING, user-defined type,
+                                 or two additional types, FORM and CONTROL
+
+ See Also
+    <i>◄</i><a href="T00FF.html">CALL Statement (Basic Procedures)</a><i>►</i>
+    <i>◄</i><a href="T00BE.html">DECLARE Statement (Non-Basic Procedures)</a><i>►</i>
+    <i>◄</i><a href="T00C2.html">FUNCTION Statement</a><i>►</i>
+    <i>◄</i><a href="T00C3.html">SUB Statement</a><i>►</i></pre>
+  </body>
+</html>

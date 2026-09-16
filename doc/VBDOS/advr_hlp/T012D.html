@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>Label Control Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T01B8.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T009E.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Usage Notes
+   ■ You can use labels to display messages to the user by writing code that
+     changes a label in response to events at run time. For example, if your
+     application takes a few minutes to commit a change, you can create a
+     message that displays its processing status.
+
+   ■ You can set only one line of text with a label&apos;s Caption property at
+     design time. To display multiple lines of text in a label, you must
+     write code that includes carriage returns at line breaks.
+     See: <i>◄</i><a href="../qck_hlp/T017E.html">Caption Property</a><i>►</i>
+
+   ■ A label can be used to identify a control, such as a text box, that
+     does not have its own Caption property. Because you can set only one
+     line of text with the Caption property at design time, you can use a
+     label to define multiple line headings for controls that have their own
+     Caption property.
+
+   ■ The minimum size for a label is 1 x 1; dimensions correspond to the
+     Height and Width property settings. Specified settings that are less
+     than the minimum value are set to the minimum value. If the label has a
+     border, Height property settings 1 and 2 change the appearance of the
+     control:
+
+          Height = 1               Height = 2               Height &gt;= 3
+          ════════════             ════════════             ════════════
+          Label1                   ┌──────────┐             ┌──────────┐
+                                   └──────────┘             │  Label1  │
+                                                            └──────────┘
+
+     See: <i>◄</i><a href="../qck_hlp/T018A.html">Height Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T018A.html">Width Property</a><i>►</i>
+</pre>
+  </body>
+</html>

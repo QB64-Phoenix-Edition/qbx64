@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>UNLOAD Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T01D2.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00DC.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>UNLOAD {form | ctlname[index%]}</b>
+
+ Usage Notes
+   ■ Unloading a form or control frees memory and resets properties to their
+     original value.
+
+   ■ When a form is unloaded, all controls placed on the form at run time
+     are no longer accessible. Controls placed on the form at design time
+     remain intact, although any run-time changes to those controls and
+     their properties are lost when the form is reloaded. All changes to
+     form properties are also lost.
+
+   ■ Control array elements added to a form at run time can only be removed
+     with the UNLOAD statement. The properties of unloaded controls are
+     reinitialized when the controls are reloaded.
+
+   ■ When a modal form is unloaded, program execution returns to the point
+     in code where the SHOW method was used to display the modal form.
+     See: <i>◄</i><a href="../qck_hlp/T01EF.html">Modal Vs. Modeless</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T01C6.html">SHOW Method</a><i>►</i>
+
+   ■ Referencing a control on a form that has been unloaded causes the form
+     to be reloaded.</pre>
+  </body>
+</html>

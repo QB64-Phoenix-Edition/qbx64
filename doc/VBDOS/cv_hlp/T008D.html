@@ -1,0 +1,66 @@
+﻿<html>
+  <head>
+    <title>G (Go)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000D.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  G [&lt;address&gt;]
+
+  <b>Parameter</b>      <b>Description</b>
+
+  &lt;address&gt; Address at which to stop execution.
+
+  <b>Description</b>
+
+  The Go (G) command starts execution at the current address. If &lt;address&gt;
+  is given, CodeView executes the program until it reaches that address.
+  If the specified address is never reached, the program executes until it
+  terminates. If no address is given, CodeView executes the program until
+  it terminates, until it reaches a breakpoint, or until you interrupt
+  execution.
+
+  When CodeView reaches the end of a program in MS-DOS, it displays a
+  message with the format:
+
+  Program terminated normally (&lt;number&gt;)
+
+  where &lt;number&gt; is the program&apos;s return value (also known as the &quot;exit&quot;
+  or &quot;errorlevel&quot; code). This is the value in the AX register at the time
+  your program terminates. For example, the C function call
+
+  exit(1);
+
+  places 1 in the AX register and terminates the program.
+
+  <b>Mouse and Keyboard</b>
+
+  In addition to typing the G command, you can start execution using the
+  following shortcuts:
+
+  ■   Click the &lt;F5=Go&gt; button in the status bar.
+
+  ■   Press F5.
+
+  To execute up to a certain location, you can use the following
+  shortcuts:
+
+  ■   Click the right mouse button on the source line.
+
+  ■   Move the cursor to the source line and press F7.
+
+  <b>Example</b>
+
+  The following example executes up to the label panic_exit in the main
+  function. Because labels are always local to a procedure, you must
+  specify the context (procedure or function name) if the label is not in
+  the current function.
+
+  &gt;G {main}panic_exit
+                                    -♦-</pre>
+  </body>
+</html>

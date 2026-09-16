@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>TEXTHEIGHT, TEXTWIDTH Methods Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the TEXTHEIGHT and TEXTWIDTH methods to determine the
+&apos; display height and width of a string expression.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with a picture
+&apos;    box control
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+ SUB Form_Click ()
+   MsgA$ = &quot;A mistake is evidence that&quot;
+   MsgB$ = CHR$(13) + CHR$(10) + &quot; someone has tried to do something.&quot;
+   Msg$ = MsgA$ + MsgB$
+   Picture1.PRINT Msg$
+   PRINT &quot;The TEXTHEIGHT of the picture box string is: &quot;; _
+   Picture1.TEXTHEIGHT(Msg$)
+   PRINT &quot;The TEXTWIDTH of the picture box string is: &quot;; _
+   Picture1.TEXTWIDTH(Msg$)
+ END SUB
+</pre>
+  </body>
+</html>

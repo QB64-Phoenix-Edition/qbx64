@@ -1,0 +1,45 @@
+﻿<html>
+  <head>
+    <title>StringRelease Routine Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0123.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T007A.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>StringRelease(string-descriptor%);</b>
+
+ Usage Notes
+   ■ The StringRelease syntax is for the C language.
+
+   ■ Use the StringRelease routine only to deallocate variable-length strings
+     that have been transferred to Visual Basic&apos;s string space from a non-
+     Basic routine. Never use it on strings created by Visual Basic.
+
+   ■ Calls to the StringRelease routine are made from a non-Basic routine
+     to free up space in Visual Basic&apos;s data area.
+
+   ■ Visual Basic automatically deallocates strings allocated by Basic.
+     However, strings that have been transferred to Visual Basic from a non-
+     Basic routine should be deallocated from the non-Basic routine using the
+     StringRelease routine.
+
+   ■ Using StringRelease to deallocate strings from a non-Basic routine is
+     necessary because StringAssign transfers only strings, not string
+     descriptors. Without the string descriptor, Visual Basic cannot
+     deallocate the string.
+
+     For example, assume that you have passed a string from a MASM routine
+     to Visual Basic&apos;s string space using StringAssign. To deallocate this
+     string, assuming a descriptor for the variable-length string exists at
+     offset descriptor, the code is:
+
+         .model
+          extrn        stringrelease: far
+
+         .code
+          lea          ax, descriptor        ; offset of descriptor
+          push         ax
+          call         stringrelease
+</pre>
+  </body>
+</html>

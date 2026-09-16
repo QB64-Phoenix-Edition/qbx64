@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>ISAMPACK Command-Line Options</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+                 <u>ISAM available in Professional Edition only</u>
+──────────────────────────────────────────────────────────────────────────────
+ ISAMPACK.EXE performs two functions:
+ • If there is a total of 32K of data marked for deletion, ISAMPACK compacts
+   the disk file in increments of 32K. If there is not 32K of data marked for
+   deletion, ISAMPACK has no effect on the size of the disk file. However,
+   any time you run ISAMPACK, it removes records marked for deletion and then
+   copies the database (all tables and indexes) into a database having the
+   same name. The minimum size of an ISAM database is 64K.
+ • As ISAMPACK compacts the database, it prints to the screen a list of the
+   database&apos;s tables (including types and maximum length of each column) and
+   the number of records in each table. It also lists (by table) the
+   database&apos;s indexes, the columns they are based on, and whether or not each
+   one is unique.
+
+    <b>ISAMPACK databasename [newdatabasename]</b>
+
+    ■ <b>databasename</b>     Name of database to compact
+
+    ■ <b>newdatabasename</b>  Name of new database to copy compacted information
+                       to; if omitted, compacted database retains original
+                       name
+ See Also
+    <i>◄</i><a href="T002E.html">Command-Line Options</a><i>►</i>
+</pre>
+  </body>
+</html>

@@ -1,0 +1,42 @@
+﻿<html>
+  <head>
+    <title>CurrentX, CurrentY Properties Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0182.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00AE.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>[form.][picturebox.]CurrentX[ = coordinate%]</b>
+ <b>[form.][picturebox.]CurrentY[ = coordinate%]</b>
+
+ Usage Notes
+   ■ The X and Y coordinates are expressed in characters and are relative to
+     the upper-left corner of the specified form or control.
+
+   ■ Invoking certain methods immediately alters CurrentX and CurrentY
+     values:
+
+     Method        Action                    Effect on CurrentX, CurrentY
+     ══════════    ══════════════════════    ═══════════════════════════════
+     CLS           Clears form or control    Sets CurrentX and CurrentY to
+                                             (0,0) respectively.
+     PRINT exp;    Prints expressionlist     CurrentX and CurrentY take on
+                                             coordinate values reflecting
+                                             the position immediately after
+                                             the last character printed.
+     PRINT exp$    Prints expressionlist     CurrentY is increased by 1 and
+                                             CurrentX is set to zero.
+     PRINT exp$,   Prints expressionlist     CurrentX and CurrentY take on
+                                             coordinate values reflecting
+                                             the starting position of the
+                                             next print zone on the same
+                                             line.
+     ───────────────────────────────────────────────────────────────────────
+     See: <i>◄</i><a href="../qck_hlp/T01C2.html">CLS Method</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T01CB.html">PRINT Method</a><i>►</i>
+
+  ■ Visual Basic generates the error &quot;Overflow&quot; when PRINT method output has
+    exceeded the 0 to 254 print range governed by the CurrentX and CurrentY
+    property values.
+</pre>
+  </body>
+</html>

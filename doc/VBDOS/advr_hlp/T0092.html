@@ -1,0 +1,52 @@
+﻿<html>
+  <head>
+    <title>GOSUB...RETURN Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0110.html">Summary</a><i>►</i>  <b>◄Details►</b>                           <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>GOSUB line-label-to</b>
+ <b>.</b>
+ <b>.</b>
+ <b>.</b>
+ <b>RETURN [line-label-resume]</b>
+
+ Usage Notes
+   ■ The following discussion of subroutines applies only to the targets of
+     GOSUB statements, not to SUB procedures delimited by SUB statements. In
+     most cases, use the CALL statement to enter and exit subroutines.
+     See: <i>◄</i><a href="../qck_hlp/T00FF.html">CALL Statement</a><i>►</i>
+
+   ■ In addition to RETURN with no argument, Visual Basic supports RETURN
+     with a line label or line number. This support allows a return from a
+     subroutine to the statement having the specified line label or number,
+     instead of a return to the statement after the GOSUB statement. Use this
+     line-specific method with care, since it is often difficult to read and
+     debug.
+
+   ■ You can call a subroutine any number of times in a program. You also
+     can call a subroutine from within another subroutine. How deeply
+     you can nest subroutines is limited only by the available stack space.
+     Note: You can increase the stack space with the CLEAR statement.
+     See: <i>◄</i><a href="../qck_hlp/T0127.html">CLEAR Statement</a><i>►</i>
+
+   ■ Recursive subroutines - that is, subroutines that call themselves - can
+     easily run out of stack space.
+
+   ■ RETURN with a line label or line number can return control to a
+     statement only in the module-level code, not in procedure-level code.
+
+   ■ A subroutine can contain more than one RETURN statement. A simple RETURN
+     statement (without the line-label-resume option) in a subroutine makes
+     Visual Basic branch back to the statement following the most recent
+     GOSUB statement.
+
+   ■ Subroutines can appear anywhere in the program, but it is good
+     programming practice to make them readily distinguishable from the
+     main program. To prevent inadvertent entry into a subroutine, precede
+     it with a STOP, END, or GOTO statement that directs program control
+     around the subroutine.
+</pre>
+  </body>
+</html>

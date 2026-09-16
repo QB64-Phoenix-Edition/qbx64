@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>P (Program Step)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000D.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  P [&lt;count&gt;]
+
+  <b>Parameter</b>   <b>Description</b>
+
+  &lt;count&gt;     Repeat stepping &lt;count&gt; times.
+
+  <b>Description</b>
+
+  The Program Step (P) command executes the current line (in Source mode)
+  or instruction (in Mixed or Assembly mode), stepping over functions. To
+  trace into functions, use the Trace (T) command. If a value for &lt;count&gt;
+  is specifed, CodeView steps through &lt;count&gt; lines or instructions. If
+  not, only the current line or instruction is executed.
+
+  In Source mode, if the current source line contains a function call,
+  CodeView executes the entire function and is ready to execute the line
+  after the call.
+
+  In Mixed or Assembly Mode, if the current instruction is CALL, INT, or
+  REP, CodeView executes the entire procedure, interrupt, or repeated
+  string sequence.
+
+  <b>Mouse and Keyboard</b>
+
+  In addition to typing the P command, you can step through a program
+  using the following shortcuts:
+
+  ■   Click the &lt;F10=Step&gt; button in the status bar to step once.
+
+  ■   Press F10 to step once.
+                                    -♦-</pre>
+  </body>
+</html>

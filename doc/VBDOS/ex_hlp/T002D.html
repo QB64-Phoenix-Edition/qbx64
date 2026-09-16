@@ -1,0 +1,89 @@
+﻿<html>
+  <head>
+    <title>GET and PUT Statements (Graphics) Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses GET to put a spaceship graphic into an array. The PUT
+&apos; statement is then used to display the ship array in different locations
+&apos; depending on user input.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ ON ERROR RESUME NEXT
+
+ CONST g = .01                   &apos; Gravity
+ CONST vThrust = .005            &apos; Horizontal thrust
+ CONST hThrust = .01             &apos; Vertical thrust
+
+ SCREEN 2
+ CLS
+
+&apos; Calculate size of array for ship array.
+ arraybytes = 4 + INT(((60 - 40 + 1) * 1 + 7) / 8) * 1 * ((60 - 50) + 1)
+ DIM ship(arraybytes / 2) AS INTEGER
+
+ LINE (50, 50)-(40, 60)              &apos; Draw ship
+ LINE (40, 60)-(60, 60)
+ LINE (60, 60)-(50, 50)
+ GET (40, 50)-(60, 60), ship         &apos; Get ship image into array
+ CLS
+
+ X = 310: Y = 10                     &apos; Set initial conditions
+ vx = 0: vy = 0
+ ax = 0: ay = g
+
+ PRINT &quot; i&quot;                          &apos; Print help keys
+ PRINT &quot;j k&quot;
+ PRINT &quot; m&quot;
+
+ LOCATE 25, 1                        &apos; Print initial conditions
+ PRINT &quot;ax=&quot;; USING &quot;+#.###    &quot;; ax;
+ PRINT &quot;ay=&quot;; USING &quot;+#.###    &quot;; ay;
+ LINE (0, 190)-(639, 190)
+ PUT (X, Y), ship, PSET              &apos; Draw ship
+
+ DO
+     vx = vx + ax: vy = vy + ay      &apos; Calculate velocity
+     newx = X + vx: newy = Y + vy    &apos; Calculate new x and y position
+     PUT (X, Y), ship, XOR           &apos; Erase ship at current position
+     PUT (newx, newy), ship, PSET    &apos; Draw ship at new location
+     X = newx: Y = newy
+
+     a$ = INKEY$                     &apos; Check keys
+     SELECT CASE LCASE$(a$)
+     CASE &quot;m&quot;, &quot;i&quot;, &quot;j&quot;, &quot;k&quot;:
+         SELECT CASE a$
+         CASE &quot;m&quot;:                   &apos; Down key
+             ay = ay + vThrust
+         CASE &quot;i&quot;:                   &apos; Up key
+             ay = ay - vThrust
+         CASE &quot;j&quot;:                   &apos; Left key
+             ax = ax - hThrust
+         CASE &quot;k&quot;:                   &apos; Right key
+             ax = ax + hThrust
+         END SELECT
+
+     LOCATE 25, 1                            &apos; Print accelerations
+     PRINT &quot;ax=&quot;; USING &quot;+#.###    &quot;; ax;
+     PRINT &quot;ay=&quot;; USING &quot;+#.###    &quot;; ay;
+     END SELECT
+
+     LOCATE 25, 40                           &apos; Print velocities
+     PRINT &quot;vx=&quot;; USING &quot;+##.###    &quot;; vx;
+     PRINT &quot;vy=&quot;; USING &quot;+#.###&quot;; vy;
+ LOOP UNTIL Y &gt; 180 OR ERR &lt;&gt; 0              &apos; Loop until landed or crashed
+
+ IF ERR &lt;&gt; 0 OR vy &gt; .2 THEN                 &apos; Crashed if velocity is greater
+     CLS                                     &apos; than .2 or if ship went off
+     LOCATE 12, 33: PRINT &quot;You crashed!&quot;     &apos; screen
+ ELSE
+     LOCATE 12, 33: PRINT &quot;You made it!&quot;
+ END IF</pre>
+  </body>
+</html>

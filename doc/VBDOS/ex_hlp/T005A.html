@@ -1,0 +1,60 @@
+﻿<html>
+  <head>
+    <title>COMMON Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the COMMON SHARED statement to share access to a
+&apos; variable in a multiple-module application.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with a text box
+&apos;    and a command button
+&apos; 3. Make the text box at least 35 characters wide
+&apos; 4. Press Alt+F4 to return to the programming environment
+&apos; 5. Copy the first section of code example below to the form module
+&apos; 6. Choose New Module from the File menu to create and add the module
+&apos;    MODULE.BAS to the project
+&apos; 7. Copy the second section of code example below to the code module,
+&apos;    MODULE.BAS
+&apos; 8. Choose Code from the View menu and select FORM1.FRM to return to the
+&apos;    start-up module
+&apos; 9. Press F5 to run the example
+
+&apos; The section of code below goes in FORM1.FRM.
+
+ COMMON SHARED Sampletext$
+ COMMON SHARED i%
+
+ SUB Command1_Click ()
+     i% = i% + 1                        &apos; Modifies and shares i%
+     CALL ChangeText
+     Text1.Text = Sampletext$           &apos; Displays shared Sampletext$
+ END SUB
+
+&apos; The section of code below goes in MODULE.BAS.
+
+ DECLARE SUB ChangeText ()
+ &apos; $FORM Form1                          &apos; Share form properties
+ COMMON SHARED Sampletext$
+ COMMON SHARED i%
+
+ SUB ChangeText ()
+     SELECT CASE i%
+     CASE 1
+          Sampletext$ = &quot;First there was a form&quot;
+          Form1.BackColor = 13
+     CASE 2
+          Sampletext$ = &quot;Then there was a control&quot;
+          Form1.BackColor = 5
+     CASE ELSE
+          Sampletext$ = &quot;Now there is a project&quot;
+          Form1.BackColor = 4
+     END SELECT
+ END SUB
+</pre>
+  </body>
+</html>

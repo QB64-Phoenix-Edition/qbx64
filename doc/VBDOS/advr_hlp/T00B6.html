@@ -1,0 +1,39 @@
+﻿<html>
+  <head>
+    <title>RESUME Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0135.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0087.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>RESUME [{line | NEXT}]</b>
+
+ Usage Notes
+   ■ The location where execution resumes is based on the location of the
+     error handler in which the error is trapped, not on the location where
+     the error occurred.
+
+   ■ If Visual Basic has to search for the error handler, and the error
+     handler that contains the RESUME statement is in a procedure or module
+     other than the one in which the error occurred, then the last statement
+     executed in that procedure or module is the last call out of that
+     procedure or module.
+
+   ■ As a rule, avoid using a line argument with a RESUME statement in a
+     module-level error handler, unless you expect errors to occur only at
+     the module level.
+
+   ■ A RESUME statement that is not in an error-handling routine produces the
+     error message, &quot;RESUME without error.&quot;
+
+   ■ When an error-handling routine is active, if the end of the program
+     text is encountered before executing a RESUME statement, Visual Basic
+     generates the error message, &quot;No RESUME.&quot; This is also true if an END,
+     END SUB, END FUNCTION, or END DEF statement (for a local error handler)
+     is executed before a RESUME statement.
+
+   ■ When you are compiling from the BC command line, programs that contain
+     error-handling routines must be compiled with either the /E (ON ERROR)
+     or /X (RESUME NEXT) option. See: <i>◄</i><a href="../qck_hlp/T0039.html">BC command-line options</a><i>►</i></pre>
+  </body>
+</html>

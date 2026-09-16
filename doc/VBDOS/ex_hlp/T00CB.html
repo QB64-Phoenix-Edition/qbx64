@@ -1,0 +1,43 @@
+﻿<html>
+  <head>
+    <title>Sorted Property Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example shows how the Sorted property can be used. When you run the
+&apos; example, click the command button and choose OK to add sorted items to the
+&apos; list box. Note that the items are added out of order but are automatically
+&apos; sorted.
+&apos;
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with:
+&apos;    • List box
+&apos;    • Command button
+&apos; 3. Set the Sorted property of the list box to True
+&apos; 4. Press Alt+F4 to return to the programming environment
+&apos; 5. Copy the code example below to the form module
+&apos; 6. Press F5 to run the example
+
+ DECLARE SUB AddItemSortDemo ()
+
+ SUB AddItemSortDemo ()
+         Msg$ = &quot;Choose OK to add items to your list box.&quot;
+         MSGBOX Msg$                           &apos; Display message
+     List1.ADDITEM &quot;Luscious&quot;              &apos; Add the entries
+     List1.ADDITEM &quot;Lucy&quot;
+     List1.ADDITEM &quot;Edwards&quot;
+     List1.ADDITEM &quot;Edmark&quot;
+     List1.ADDITEM &quot;Doo&quot;
+     List1.ADDITEM &quot;Drew&quot;
+     List1.ADDITEM &quot;Zoo&quot;
+     List1.ADDITEM &quot;Zebra&quot;
+ END SUB
+
+ SUB Command1_Click ()
+     CALL AddItemSortDemo
+ END SUB</pre>
+  </body>
+</html>

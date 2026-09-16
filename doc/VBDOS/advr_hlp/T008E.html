@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>ON...GOSUB, ON...GOTO Statements Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0109.html">Summary</a><i>►</i>  <b>◄Details►</b>                           <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>ON expression% GOSUB line-label-list</b>
+ <b>ON expression% GOTO line-label-list</b>
+
+ Usage Notes
+   ■ The value of expression% should be greater than or equal to 1 and less
+     than or equal to the number of items in the list. If the value falls
+     outside this range, one of the following results occurs:
+
+         Value                            Result
+         ═════════════════════════════    ══════════════════════════════════
+         Number equal to 0 or greater     Control drops to the next Visual
+         than number of items in list     Basic statement
+
+         Negative number or number        Visual Basic generates the error
+         greater than 255                 message, &quot;Illegal function call&quot;
+
+   ■ You can mix line numbers and labels in the same list.
+
+   ■ ON...GOTO accepts a maximum of 60 line labels and line numbers.
+</pre>
+  </body>
+</html>

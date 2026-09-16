@@ -1,0 +1,53 @@
+﻿<html>
+  <head>
+    <title>ListIndex Property Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0195.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00C2.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>[form.]ctlname.ListIndex[ = index%]</b>
+
+ Usage Notes
+   ■ You can use the List or Text properties to return the string for the
+     currently selected item in a list. For example:
+
+         ctlname.Text
+         ctlname.List(ctlname.ListIndex)
+
+     See: <i>◄</i><a href="../qck_hlp/T0193.html">List Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T01A7.html">Text Property</a><i>►</i>
+
+   ■ Changing ListIndex selects a new item in the list; changing ListIndex
+     also invokes a Click Event. See: <i>◄</i><a href="../qck_hlp/T0155.html">Click Event</a><i>►</i>
+
+   ■ ListIndex returns -1 if:
+     • No item is selected (all controls except directory list boxes)
+     • The user enters a choice in a combo box instead of selecting an
+       existing item in the list
+
+   ■ ListIndex is set to -1 (no item selected) immediately after an
+     ADDITEM or REMOVEITEM operation.
+     See: <i>◄</i><a href="../qck_hlp/T01C0.html">ADDITEM Method</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T01CE.html">REMOVEITEM Method</a><i>►</i>
+
+   ■ Use ListIndex to track the selected entry within a control. For each
+     different control, the initial value of the ListIndex property has a
+     specific meaning:
+
+     Control                Setting     Meaning
+     ══════════════════     ═══════     ════════════════════════════════════
+     Combo box              -1          No item selected
+     Directory list box     -1          Index of the current path when the
+                                        control is loaded at run time;
+                            -2, -3,     Index of directories above the
+                            and so on   currently expanded directory
+     Drive list box         n           Index of the current drive when the
+                                        control is created at run time
+     File list box          -1          No item selected
+     List box               -1          No item selected
+     ───────────────────────────────────────────────────────────────────────
+     See: <i>◄</i><a href="../qck_hlp/T01B0.html">Combo Box Control</a><i>►</i>       <i>◄</i><a href="../qck_hlp/T01B2.html">Directory List Box Control</a><i>►</i>
+          <i>◄</i><a href="../qck_hlp/T01B3.html">Drive List Box Control</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T01B4.html">File List Box Control</a><i>►</i>
+          <i>◄</i><a href="../qck_hlp/T01B9.html">List Box Control</a><i>►</i>
+</pre>
+  </body>
+</html>

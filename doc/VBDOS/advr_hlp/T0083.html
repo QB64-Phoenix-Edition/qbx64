@@ -1,0 +1,28 @@
+﻿<html>
+  <head>
+    <title>Absolute Routine Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T00FC.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0066.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>CALL Absolute ([argumentlist,] offset%)</b>
+
+ Usage Notes
+   ■ The Absolute routine is provided to maintain compatibility with earlier
+     versions of Microsoft QuickBasic. The CALL and DECLARE statements
+     provide a simpler way to use assembly language with Visual Basic.
+     See: <i>◄</i><a href="../qck_hlp/T0100.html">CALL[S] Statement (Non-Basic Procedures)</a><i>►</i>
+          <i>◄</i><a href="../qck_hlp/T00BE.html">DECLARE Statement (Non-Basic Procedures)</a><i>►</i>
+
+   ■ Although arguments are passed as offsets, the machine-language program
+     is invoked with a far call.
+
+   ■ The offset% is not passed to the procedure. Your program may need to
+     execute a DEF SEG statement before executing the Absolute routine to
+     set the code segment for the called routine.
+
+   ■ Using a noninteger value for offset% produces unpredictable results.
+</pre>
+  </body>
+</html>

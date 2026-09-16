@@ -1,0 +1,29 @@
+﻿<html>
+  <head>
+    <title>POINT Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0090.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0026.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>POINT {(number%) | (x%,y%)}</b>
+
+ Usage Notes
+   ■ References to the POINT function are not allowed with forms and cause
+     Visual Basic to generate the error message, &quot;Invalid when forms are
+     showing.&quot; Use the HIDE method to hide any visible forms or controls
+     before executing this function. See: <i>◄</i><a href="../qck_hlp/T01C7.html">HIDE Method</a><i>►</i>
+
+   ■ When (x%,y%) are used to specify a pixel, the POINT function returns the
+     color number of the indicated pixel. The expressions x% and y% are
+     viewport coordinates; if no VIEW statement has been executed, or the
+     most recently executed VIEW statement has no arguments, the viewport
+     coordinates are the same as the absolute screen coordinates.
+     See: <i>◄</i><a href="../qck_hlp/T009A.html">VIEW Statement</a><i>►</i>
+
+   ■ The meaning of the color number returned as well as the valid range of
+     values for x% and y% depend on the current screen mode established by
+     the most recently executed SCREEN statement. If the specified pixel is
+     out of range, POINT returns the value -1. See: <i>◄</i><a href="../qck_hlp/T008D.html">SCREEN Statement</a><i>►</i></pre>
+  </body>
+</html>

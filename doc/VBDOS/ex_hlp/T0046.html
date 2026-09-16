@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>EOF Function Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; The example below uses the INPUT statement to receive input from the user
+&apos; and the EOF function to test for the end-of-file condition which will
+&apos; cause the program to end.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                                   &apos; Clear the screen
+ OPEN &quot;LIST&quot; FOR OUTPUT AS #1
+ DO
+     INPUT &quot;   NAME:       &quot;, Name$    &apos; Read entries from the keyboard
+     INPUT &quot;   AGE:        &quot;, Age$
+     WRITE #1, Name$, Age$
+     INPUT &quot;Add another entry&quot;; R$
+ LOOP WHILE UCASE$(R$) = &quot;Y&quot;
+ CLOSE #1
+
+ OPEN &quot;LIST&quot; FOR INPUT AS #1           &apos; Echo the file back
+ CLS                                   &apos; Clear the screen
+ PRINT &quot;Entries in file:&quot;: PRINT
+ DO WHILE NOT EOF(1)
+     LINE INPUT #1, REC$               &apos; Read entries from the file
+     PRINT REC$                        &apos; Print the entries on the screen
+ LOOP
+    CLOSE #1
+    KILL &quot;LIST&quot;</pre>
+  </body>
+</html>

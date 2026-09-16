@@ -1,0 +1,84 @@
+﻿<html>
+  <head>
+    <title>TYPE Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T00D0.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T000C.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>TYPE usertype</b>
+   <b>elementname AS typename</b>
+   <b>[elementname AS typename]</b>
+   <b>.</b>
+   <b>.</b>
+   <b>.</b>
+ <b>END TYPE</b>
+
+ Usage Notes
+   ■ If the argument usertype is a table type, any elementname arguments are
+     the names of columns in the table. The names must be exact matches to
+     existing column names and must follow the ISAM naming conventions.
+     See: <i>◄</i><a href="../qck_hlp/T0260.html">ISAM naming conventions</a><i>►</i>
+
+   ■ The typename can be a user-defined data type, a nested user-defined
+     type (data types only), or an array.
+
+   ■ Visual Basic now supports:
+     • Currency data type for dollars and cents math
+     • Static arrays in user-defined types
+     • User-defined types for ISAM tables
+
+   ■ Before you can use an ISAM table, you must declare a record type
+     for the records that make up the table. Instances of this type
+     are used to pass records to and from the table.
+
+   ■ The following TYPE statement illustrates the use of static arrays. The
+     record StateData includes the CityCode static array, and the record
+     Washington has the same structure as StateData:
+
+         TYPE StateData
+              CityCode (1 TO 100) AS INTEGER     &apos;Declares a static array
+              County AS STRING * 30
+         END TYPE
+
+         DIM Washington(1 TO 100) AS StateData
+
+   ■ When you declare a static array within a user-defined type, its
+     dimensions must be declared with numeric constants rather than
+     variables.
+
+   ■ For efficiency, make sure that arrays within a user-defined type
+     start on even offsets.
+
+   ■ You can create very large records when you include static arrays
+     within records. Putting one of these records within a SUB procedure
+     can use large amounts of stack space.
+
+   ■ Strings in user types must be fixed-length strings. String lengths
+     are indicated by an asterisk and a numeric constant. For example,
+     the following code defines an element named Keyword in a user-defined
+     type as a string with length 40:
+
+         TYPE
+              Keyword AS STRING * 40
+         END TYPE
+
+   ■ A user-defined type must be declared in a TYPE declaration before it can
+     be used in the program. Although a user-defined type can be declared in
+     the module-level code, you can declare a variable to be of a user-
+     defined type anywhere in the module, even in a SUB or FUNCTION.
+
+   ■ Use the DIM, REDIM, COMMON, STATIC, or SHARED statements to declare a
+     variable as a user-defined type.
+     See: <i>◄</i><a href="../qck_hlp/T00ED.html">DIM Statement</a><i>►</i>     <i>◄</i><a href="../qck_hlp/T00F2.html">REDIM Statement</a><i>►</i>   <i>◄</i><a href="../qck_hlp/T00EE.html">COMMON Statement</a><i>►</i>
+          <i>◄</i><a href="../qck_hlp/T00F4.html">STATIC Statement</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T00F3.html">SHARED Statement</a><i>►</i>
+
+   ■ The keyword REM cannot be used as a field name in a TYPE statement.
+     The text that follows is treated as a comment. See: <i>◄</i><a href="../qck_hlp/T00F9.html">REM Statement</a><i>►</i>
+
+   ■ If you have defined a table to have columns A, B, C, and D, you can use
+     a user-defined type that has only the columns you need (any subset of A,
+     B, C, and D).
+</pre>
+  </body>
+</html>

@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>ON PLAY and PLAY Statements (Event-Trapping) Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the ON PLAY and PLAY statements within an event-trapping
+&apos; routine.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                               &apos; Clear the screen
+ ON PLAY(3) GOSUB Background
+ PLAY ON
+ Music$ = &quot;MBo3L8ED+ED+Eo2Bo3DCL2o2A&quot;
+ PLAY Music$
+ LOCATE 2, 1: PRINT &quot;Press any key to stop.&quot;;
+ DO WHILE INKEY$ = &quot;&quot;: LOOP
+ END
+
+Background:
+     i% = i% + 1
+     LOCATE 1, 1: PRINT &quot;Background called &quot;; i%; &quot;time(s)&quot;;
+     PLAY Music$
+     RETURN</pre>
+  </body>
+</html>

@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>CVxMBF, MKxMBF$ Functions Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T012E.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T003D.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>CVxMBF(stringexpression$)</b>
+ <b>MKxMBF$(numeric-expression)</b>
+
+ Usage Notes
+   ■ CVxMBF and MKx$ functions are used to write real numbers to random-
+     access files using Microsoft binary format (MBF). They are particularly
+     useful for maintaining data files created with earlier versions of
+     Basic.
+
+   ■ The MKSMBF$ and MKDMBF$ functions convert real numbers in IEEE format
+     to strings containing MBF numbers so they can be written to the random-
+     access file.
+
+   ■ To write a real number to a random-access file in Microsoft binary
+     format:
+     • Convert the number to a string using MKSMBF$ (for a single-precision
+       number) or MKDMBF$ (for a double-precision number)
+     • Store the result in the corresponding field (defined in the FIELD
+       statement)
+     • Write the record to the file using the PUT statement
+     See: <i>◄</i><a href="../qck_hlp/T006D.html">FIELD Statement</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T006F.html">PUT Statement</a><i>►</i>
+
+   ■ Currency type numbers are not stored in IEEE floating-point format, so
+     they cannot be converted to strings that contain Microsoft binary format
+     numbers.</pre>
+  </body>
+</html>

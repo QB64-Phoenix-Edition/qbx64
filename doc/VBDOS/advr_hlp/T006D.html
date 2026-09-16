@@ -1,0 +1,45 @@
+﻿<html>
+  <head>
+    <title>PEN Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T00DD.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0053.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>PEN {ON | OFF | STOP}</b>
+
+ Usage Notes
+   ■ If your program contains event-handling statements and you are compiling
+     from the BC command line, use the /W or /V option. If you do not use
+     these options and your program contains event traps, Visual Basic
+     generates the error message, &quot;ON event without /V or /W on command
+     line.&quot; See: <i>◄</i><a href="../qck_hlp/T0039.html">BC Command-Line Options</a><i>►</i>
+
+   ■ PEN ON enables lightpen-event trapping. A lightpen event occurs
+     whenever the lightpen is activated by pressing the tip to the screen
+     or pressing the touch ring. If a lightpen event occurs after a PEN ON
+     statement, the routine specified in the ON PEN statement is
+     executed.
+
+   ■ PEN OFF disables lightpen-event trapping so no trapping takes place
+     until another PEN ON statement is executed. Events occurring while
+     trapping is off are ignored.
+
+   ■ PEN STOP suspends lightpen-event trapping so no trapping takes place
+     until a PEN ON statement is executed. Any ON PEN events that occur while
+     trapping is suspended are remembered and processed when the next PEN ON
+     statement is executed. However, remembered events are lost if PEN OFF
+     is executed.
+
+   ■ When a lightpen event trap occurs (that is, the GOSUB is performed),
+     an automatic PEN STOP is executed so that recursive traps cannot take
+     place. The RETURN from a trapping routine automatically executes
+     a PEN ON statement unless an explicit PEN OFF was performed inside
+     the routine.
+
+   ■ PEN ON must be executed before you use the PEN function. If you try
+     to execute the PEN function when the lightpen is off, Basic generates
+     the error message, &quot;Illegal function call.&quot;
+</pre>
+  </body>
+</html>

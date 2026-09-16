@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>PRINTER Object and PrintTarget Property Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example shows how the PRINTER object and the PrintTarget property
+&apos; can be used.
+
+&apos; When you run the example, type a short sentence in the text box first, then
+&apos; choose the command button to print. (Note: Your printer must be set up to
+&apos; print on LPT1: before you run this example.)
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with:
+&apos;    • A wide text box
+&apos;    • Command button
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+ COMMON SHARED Sentence$
+
+ SUB Command1_Click ()
+     PRINTER.PrintTarget = &quot;LPT1&quot;
+     PRINTER.PRINT Sentence$
+ END SUB
+</pre>
+  </body>
+</html>

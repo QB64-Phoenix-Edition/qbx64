@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>LostFocus Event Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example changes the color of a text box when it receives or loses the
+&apos; focus and displays the appropriate text in the label. To try this example,
+&apos; create a form with two text boxes and a label.
+
+&apos; In this example, the color of a text box changes when it receives (GotFocus
+&apos; event) or loses (LostFocus event) the focus. In addition, each time the
+&apos; scroll bar is clicked, the numeric setting of the scroll bar&apos;s Value
+&apos; property is displayed in a text box.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with:
+&apos;    • Text box
+&apos;    • Label
+&apos;    • Horizontal scroll bar
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+ SUB Text1_GotFocus ()
+     &apos; Show focus in red.
+     Text1.BackColor = 4
+     Label1.Caption = &quot;Text1 has the focus.&quot;
+ END SUB
+
+ SUB Text1_LostFocus ()
+     &apos; Show non-focus in green.
+     Text1.BackColor = 2
+     Label1.Caption = &quot;Text1 does not have the focus.&quot;
+ END SUB
+</pre>
+  </body>
+</html>

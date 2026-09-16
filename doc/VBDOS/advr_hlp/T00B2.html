@@ -1,0 +1,27 @@
+﻿<html>
+  <head>
+    <title>STR$, VAL Functions Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0130.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0085.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>STR$(numeric-expression)</b>
+ <b>VAL(stringexpression$)</b>
+
+ Usage Notes
+   ■ If numeric-expression is positive, the string returned by the STR$
+     function contains a leading blank.
+
+   ■ The argument stringexpression$ is a sequence of characters that can be
+     interpreted as a numeric value.
+
+   ■ The VAL function stops reading the string at the first character that
+     it cannot recognize as part of a number. The VAL function also strips
+     blanks, tabs, and linefeeds from the argument string. For example, the
+     code below returns the value 1615198:
+
+         VAL(&quot;    1615 198th Street&quot;)
+</pre>
+  </body>
+</html>

@@ -1,0 +1,56 @@
+﻿<html>
+  <head>
+    <title>BE (Breakpoint Enable)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000D.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  BE [&lt;list&gt; | &lt;start&gt;-&lt;end&gt; | *]
+
+  <b>Parameter</b>      <b>Description</b>
+
+  &lt;list&gt;         List of breakpoints to be enabled, with breakpoint
+                 numbers separated by spaces. A number identifies each
+                 breakpoint. You can use the Breakpoint List (BL) command
+                 to display currently set breakpoints and their numbers.
+
+  &lt;start&gt;-&lt;end&gt;  Range of breakpoints to enable. The command enables
+                 breakpoints numbered from &lt;start&gt; to &lt;end&gt;, inclusive.
+
+  *              Enables all currently disabled breakpoints.
+
+  <b>Description</b>
+
+  The Breakpoint Enable (BE) command enables breakpoints that have been
+  temporarily disabled with the Breakpoint Disable (BD) command.
+  See: <i>◄</i><a href="T0087.html">Breakpoint Clear (BC) Command</a><i>►</i>
+       <i>◄</i><a href="T0088.html">Breakpoint Disable (BD) Command</a><i>►</i>
+       <i>◄</i><a href="T008B.html">Brekapoint Set (BP) Command</a><i>►</i>
+       <i>◄</i><a href="T0074.html">Data Edit Breakpoints</a><i>►</i>
+
+  <b>Mouse and Keyboard</b>
+
+  In addition to typing the BE command, you can also enable breakpoints
+  from the Data menu, by choosing Edit Breakpoints. There is no keyboard
+  shortcut.
+
+  <b>Examples</b>
+
+  The following example reenables breakpoints 0, 4, and 8:
+
+  &gt;BE 0 4 8
+
+  The following example enables all disabled breakpoints:
+
+  &gt;BE *
+
+  The following example enables breakpoints 4, 5, 6, and 7:
+
+  &gt;BE 4-7
+                                    -♦-</pre>
+  </body>
+</html>

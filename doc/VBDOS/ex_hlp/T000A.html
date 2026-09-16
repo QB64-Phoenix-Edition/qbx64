@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>CLOSE, OPEN Statements and FREEFILE Function Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses FREEFILE to obtain the next available file number. It
+&apos; uses the OPEN statement to open a sequential file, the CLOSE statement
+&apos; to close the file, and the KILL statement to delete the file from the
+&apos; disk.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DIM Filenum AS INTEGER
+
+ CLS                               &apos; Clear the screen
+ INPUT &quot;Enter file name: &quot;, filename$
+ Filenum% = FREEFILE
+ OPEN filename$ FOR OUTPUT AS Filenum%
+ PRINT : PRINT UCASE$(filename$); &quot; opened for output as File #&quot;; Filenum%
+
+&apos; Put something in the file.
+ PRINT #Filenum%, &quot;The quick brown fox jumped over the lazy yellow dog.&quot;
+ CLOSE Filenum%                   &apos; Close the file
+ Filenum% = FREEFILE
+ OPEN filename$ FOR INPUT AS Filenum%
+ PRINT : PRINT UCASE$(filename$); &quot; has been reopened for input.&quot;
+ LINE INPUT #Filenum%, L$
+ PRINT : PRINT &quot;The contents of the file are:&quot;; L$
+ CLOSE Filenum%
+ KILL filename$                   &apos; Remove the file from disk</pre>
+  </body>
+</html>

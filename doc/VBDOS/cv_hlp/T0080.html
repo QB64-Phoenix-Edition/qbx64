@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>Command-Window Command Format</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0064.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  &lt;command&gt;[&lt;arguments&gt;] [;&lt;command&gt; [&lt;arguments&gt;]]...
+
+  <b>Parameter</b>   <b>Description</b>
+
+  &lt;command&gt;   A command name. The &lt;command&gt; is not case sensitive; any
+              combination of uppercase and lowercase letters can be used.
+
+  &lt;arguments&gt; Expressions that represent values or addresses used by the
+              command. Source-level expressions used as arguments may or
+              may not be case sensitive, depending on the current
+              expression evaluator. The first argument can be placed
+              immediately after &lt;command&gt; with no space separating the two
+              fields.
+
+  If a command takes more than one argument, you must separate the
+  arguments with spaces. Additional commands may be specified on the same
+  line. A semicolon (;) must separate each command from the next.
+
+  Note that you cannot specify a second command after a Restart (L)
+  command. The second command is interpreted as command-line arguments for
+  the program.
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,67 @@
+﻿<html>
+  <head>
+    <title>? (Display Expression)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000D.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  ? &lt;expression&gt;[,&lt;format&gt;]
+
+  <b>Parameter</b>      <b>Description</b>
+
+  &lt;expression&gt;   The expression to display. This can be any valid CodeView
+                 expression.
+
+  &lt;format&gt;       A CodeView format specifier that indicates the format in
+                 which to display &lt;expression&gt;.
+
+  See: <i>◄</i><a href="T000F.html">Format Specifiers</a><i>►</i>
+       <i>◄</i><a href="T0082.html">Addresses</a><i>►</i>
+       <i>◄</i><a href="T0081.html">Context operator</a><i>►</i>
+
+  <b>Description</b>
+
+  The Display Expression (?) command displays the value of a CodeView
+  expression. The simplest form of expression is a symbol representing a
+  single variable or function. An expression may also call functions
+  that are part of the executable file.
+
+  The Display Expression command can also set values. For example, with
+  the C expression evaluator, you can increment the variable n by using
+  an assignment expression:
+
+  ? n=n+1
+
+  The command displays the value after incrementing n.
+
+  You can specify the format in which the values of expressions are
+  displayed by the Display Expression command. After the expression, type
+  a comma, followed by a CodeView format specifier.
+
+  See: <i>◄</i><a href="T000F.html">Format Specifiers</a><i>►</i>
+       <i>◄</i><a href="T0081.html">Context operator</a><i>►</i>
+       <i>◄</i><a href="T0082.html">Addresses</a><i>►</i>
+       <i>◄</i><a href="T0084.html">Registers</a><i>►</i>
+
+  <b>Example</b>
+
+  The following example displays the value stored in the variable amount,
+  an integer. This value is first displayed in the system radix (in this
+  case, decimal), then in hexadecimal, then in 4-byte hexadecimal, and
+  then in octal.
+
+  &gt;? amount
+  500
+  &gt;? amount,x
+  01f4
+  &gt;? amount,lx
+  000001f4
+  &gt;? amount,o
+  764
+                                    -♦-</pre>
+  </body>
+</html>

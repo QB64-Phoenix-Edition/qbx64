@@ -1,0 +1,163 @@
+﻿<html>
+  <head>
+    <title>Article Q45699, Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> Complete Instructions to BLOAD and BSAVE EGA and VGA Screens, Example</b>
+
+ BLOAD/BSAVE Example
+ -------------------
+
+ Listed below is a BASIC program, MAIN.BAS, which is a driver program
+ that CALLs the BLOAD and BSAVE EGA/VGA subprogram EgaVgaSub further
+ below. The EgaVgaSub subprogram module can be easily pasted into your
+ own programs. MAIN.BAS is as follows:
+
+ &apos; To try this example in VBDOS.EXE:
+ &apos; 1. From the File menu, choose New Project.
+ &apos; 2. Copy the code example to the Code window.
+ &apos; 3. Press F5 to run the program.
+ &apos;********************************************************************
+ &apos; Sample program that calls the EgaVgaSub subprogram.
+ &apos;********************************************************************
+ DECLARE SUB EgaVgaSub (FileName$, Mode AS INTEGER, RW AS INTEGER)
+
+ TYPE ModeType            &apos; Type to describe the SCREEN mode selected.
+      MaxX AS INTEGER     &apos; Maximum value of x coordinate.
+      MaxY AS INTEGER     &apos; Maximum value of y coordinate.
+      Mode AS INTEGER     &apos; Mode selected in the SCREEN statement.
+      NoColors AS INTEGER &apos; Max. # of colors available in selected mode.
+ END TYPE
+
+ DIM ScreenRec AS ModeType
+ DIM ReadWrite AS INTEGER
+
+ CLS
+ PRINT &quot;Please input the correct options below. NOTE: if BLOADing a&quot;
+ PRINT &quot;file, please make sure the file exists in the current&quot;
+ PRINT &quot;directory or the program may hang!&quot;
+ PRINT : PRINT &quot;Option to BLOAD or BSAVE EGA screen data files--&quot;
+ INPUT &quot;Enter (1) for BLOAD or (2) for BSAVE: &quot;, ReadWrite
+ PRINT : PRINT &quot;Enter the filename (maximum 7 characters) to BLOAD or&quot;
+ PRINT &quot;BSAVE EGA screen data to or from (do not include extension):&quot;;
+ INPUT FileName$
+ CLS
+
+          &apos; CHANGE AS NEEDED:
+ SCREEN 9 &apos; SCREEN statement that invokes EGA 640x350 16 color mode.
+          &apos; Can substitute mode 9 with mode 7, 8, 10, 11, 12 or 13 here.
+
+ ScreenRec.MaxX = 640  &apos; CHANGE AS NEEDED:
+                       &apos; Maximum x coordinate for mode 9 is 640.
+ ScreenRec.MaxY = 350  &apos; CHANGE AS NEEDED:
+                       &apos; Maximum y coordinate for mode 9 is 350.
+ ScreenRec.Mode = 9    &apos; CHANGE AS NEEDED: Mode selected in the SCREEN
+                       &apos; statement.
+ ScreenRec.NoColors = 15   &apos; CHANGE AS NEEDED:
+                           &apos; Maximum number of colors available in
+                           &apos; mode 9 (0 to 15 colors).
+
+ IF ReadWrite = 1 THEN GOTO CallSub &apos; BLOAD- no need to output graphics.
+
+ FOR i = 1 TO 200          &apos; Generate random lines in random colors.
+     x1 = INT(ScreenRec.MaxX * RND)
+     y1 = INT(ScreenRec.MaxY * RND)
+     x2 = INT(ScreenRec.MaxX * RND)
+     y2 = INT(ScreenRec.MaxY * RND)
+     co = INT(ScreenRec.NoColors * RND)
+     LINE (x1, y1)-(x2, y2), co
+ NEXT i
+
+ CallSub: CALL EgaVgaSub(FileName$, ScreenRec.Mode, ReadWrite)
+
+ INPUT &quot;Press &lt;ENTER&gt; to restore screen ...&quot;, a$
+ END
+
+ SUB EgaVgaSub (FileName$, mode AS INTEGER, RW AS INTEGER) STATIC
+ &apos; ---------------------------------------------------------------
+ &apos; EgaVgaSub is a SUBprogram that will BSAVE or BLOAD a given
+ &apos; file to or from SCREEN mode 7, 8, 9, 10, 11, 12 or 13.
+ &apos; SCREENs 11, 12, and 13 require a VGA card, and
+ &apos; SCREENs 7, 8, 9, and 10 require an EGA or VGA card.
+ &apos; EgaVgaSub will produce four files with extension .GRA which
+ &apos; contain graphics information from each bit plane (with the
+ &apos; exception of SCREEN modes 10 and 13).
+ &apos; Variable:
+ &apos; FileName$-- the name of the file to be BLOADed or BSAVEd.
+ &apos; Mode     -- the SCREEN mode being used.
+ &apos; RW       -- the choice to BLOAD or BSAVE the file. If RW=1,
+ &apos;             then the file is BLOADed. Otherwise, the file is
+ &apos;             BSAVEd.
+ &apos; ---------------------------------------------------------------
+
+ SELECT CASE mode     &apos; Determine how much to BSAVE.
+
+ &apos; Mode 7 is 320x200- save/load 8000 bytes.
+ &apos; Mode 8 is 640x200- save/load 16000 bytes.
+ &apos; Modes 9 and 10 are 640x350- save/load 28000 bytes.
+ &apos; Modes 11 and 12 are 640x480- save/load 38400 bytes.
+ &apos; Mode 13 is 320x200x(1byte/256 colors)- save/load 64000 bytes.
+
+   CASE 7
+        total! = 8000
+   CASE 8
+        total! = 16000
+   CASE 9 TO 10
+        total! = 28000
+   CASE 11 TO 12
+        total! = 38400
+   CASE 13
+        total! = 64000
+   CASE ELSE
+        PRINT &quot;ERROR: Non EGA/VGA graphics mode!&quot;
+        GOTO NonEGAorVGA
+ END SELECT
+
+ IF mode = 10 THEN    &apos; SCREEN mode 10 only has two bit planes
+    cycle = 1         &apos; because it is used on a monochrome display.
+ ELSE
+    cycle = 3         &apos; SCREEN modes 7, 8, 9, 11, and 12 have four
+ END IF               &apos; bit planes.
+
+ DEF SEG = &amp;HA000   &apos; Define the segment for EGA/VGA graphics.
+                    &apos; BSAVEing and BLOADing SCREEN mode 13 does not
+ IF mode = 13 THEN  &apos; require the use of the graphics map register.
+  IF RW = 1 THEN                   &apos; BLOAD the file.
+    f$ = FileName$ + &quot;0&quot; + &quot;.GRA&quot;  &apos; Load the file into VGA memory.
+    BLOAD f$, 0                    &apos; 0 is the offset to page 0.
+  ELSE                             &apos; BSAVE the file.
+    f$ = FileName$ + &quot;0&quot; + &quot;.GRA&quot;  &apos; Save VGA memory in a file.
+    BSAVE f$, 0, total!        &apos; Save the visual page, at offset 0.
+  END IF
+
+ ELSE
+  FOR i = 0 TO cycle     &apos; Cycle through each bit plane of EGA/VGA.
+      IF RW = 1 THEN          &apos; BLOAD files.
+         OUT &amp;H3C4, 2         &apos; We want to index the map register.
+         OUT &amp;H3C5, 2 ^ i     &apos; Bit plane we want to reference.
+
+         &apos; Load each file into its corresponding bit plane.
+         f$ = FileName$ + CHR$(i + 48) + &quot;.GRA&quot;
+         BLOAD f$, 0          &apos; 0 is the offset to page 0.
+      ELSE                    &apos; BSAVE files.
+         OUT &amp;H3CE, 4         &apos; Select Read Map Select Register.
+         OUT &amp;H3CF, i         &apos; Select the bit plane to save.
+
+         &apos; Save each bit plane in its own file.
+         f$ = FileName$ + CHR$(i + 48) + &quot;.GRA&quot;
+         BSAVE f$, 0, total!  &apos; Save the visual page, at offset 0.
+      END IF
+  NEXT i
+ END IF
+
+ DEF SEG                      &apos; Restore the segment.
+
+ NonEGAorVGA:
+ END SUB</pre>
+  </body>
+</html>

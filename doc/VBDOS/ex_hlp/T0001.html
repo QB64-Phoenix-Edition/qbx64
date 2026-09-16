@@ -1,0 +1,42 @@
+﻿<html>
+  <head>
+    <title>DIR$ Function Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the DIR$ function within the GetFileCount FUNCTION
+&apos; procedure to return the number of files that match the given file
+&apos; specification.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DECLARE FUNCTION GetFileCount&amp; (filespec$)
+ filespec$ = &quot;*.*&quot;
+ count = GetFileCount(filespec$)
+ PRINT count; &quot;files in the current directory match the file specification.&quot;
+
+&apos; This function evaluates a file specification and returns the
+&apos; number of files that match the specification. Wildcards (&quot;*&quot; and &quot;?&quot;)
+&apos; are permitted. Drive and directory path specifications may also be included
+&apos; in filespec$.
+
+ CLS                                        &apos; Clear the screen
+ FUNCTION GetFileCount&amp; (filespec$)
+     DIM FileCount AS LONG
+     IF LEN(DIR$(filespec$)) = 0 THEN       &apos; Ensure filespec is valid
+          FileCount&amp; = 0                    &apos; It&apos;s not
+     ELSE
+          FileCount = 1                     &apos; It is, so count files
+          DO WHILE LEN(DIR$) &gt; 0
+               FileCount&amp; = FileCount&amp; + 1
+          LOOP
+      END IF
+      GetFileCount = FileCount&amp;
+ END FUNCTION</pre>
+  </body>
+</html>

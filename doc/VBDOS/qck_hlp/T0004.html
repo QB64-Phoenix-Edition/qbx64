@@ -1,0 +1,59 @@
+﻿<html>
+  <head>
+    <title>Product Compatibility</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Product Compatibility</b>
+
+ ■ Visual Basic for MS-DOS is compatible with all previous versions of
+   Microsoft QuickBasic.
+
+ ■ The following compatibility guidelines apply when porting applications
+   from Visual Basic for Windows:
+
+   • The content of a global module should be translated to a comparable
+     $INCLUDE file. You must include this file in each file in your project
+     using the $INCLUDE metacommand. See: <i>◄</i><a href="T00E8.html">$INCLUDE Metacommand</a><i>►</i>
+
+   • Formal parameters and all Dim, Dim Shared, Redim, Static, and Global
+     statements must be changed to include appropriate AS clauses.
+
+   • Functions used in Visual Basic for Windows code (.BAS) modules require
+     insertion of the appropriate DECLARE FUNCTION statements in each file in
+     your Visual Basic for MS-DOS project.
+
+   • Insert the statement &quot;CALL Main&quot; in your project if your Visual Basic
+     for Windows application uses &quot;Sub Main&quot; as the startup.
+
+   • Visual Basic for Windows custom control (.VBX) files are compatible
+     with Visual Basic for MS-DOS.
+
+   • The table below defines the most common statements and declaration
+     relationships between Visual Basic products:
+
+         Visual Basic for MS-DOS          Visual Basic for Windows
+         ══════════════════════════       ══════════════════════════════════
+         COMMON SHARED X                  Global X
+
+         DIM X(A TO Z)                    Global X(A to Z)
+         COMMON SHARED X()
+
+         COMMON SHARED X()                Global X()
+
+         ON LOCAL ERROR                   On Error
+
+         DIM SHARED                       Dim statements (declaration level)
+
+         STATIC X()                       Static X(A,B,C)
+         REDIM PRESERVE X(A,B,C)
+
+ ■ For additional information on product compatibility and portability, refer
+   to the appendixes in the &quot;Programmer&apos;s Guide.&quot;
+
+ See: <i>◄</i><a href="T0021.html">Compatible Languages</a><i>►</i>
+</pre>
+  </body>
+</html>

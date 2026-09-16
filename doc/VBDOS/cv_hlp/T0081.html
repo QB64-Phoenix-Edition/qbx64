@@ -1,0 +1,46 @@
+﻿<html>
+  <head>
+    <title>Context Operator ({})</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0080.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  {[&lt;function&gt;],[&lt;module&gt;],[&lt;dllexe&gt;]}[&lt;object&gt;]
+
+  <b>Parameter</b>   <b>Description</b>
+
+  &lt;function&gt;  The name of a function or procedure in the program. Case is
+              significant for case-sensitive languages.
+
+  &lt;module&gt;    The name of a source file. If the file is not in the current
+              directory, you must specify the path.
+
+  &lt;dllexe&gt;    The full path of a dynamic-link library (DLL) in the
+              program or the program&apos;s .EXE file.
+
+  &lt;object&gt;    A variable name, line number, or expression.
+
+  <b>Description</b>
+
+  The context operator specifies the exact starting point at which to
+  search for a symbol or line. You apply it the same way as a type cast is
+  applied in C. When you do not use the context operator, the current
+  context (CS:IP) is used.
+
+  You can omit &lt;function&gt;, &lt;module&gt;, or &lt;dll&gt;, but all leading commas must
+  be given. Trailing commas can be omitted. If a name contains a comma,
+  the name must be enclosed in parentheses.
+
+  <b>Example</b>
+
+  This example displays the value of the variable Pos, which is local to
+  the function make_box defined in the source file BOXDRAW.C.
+
+  &gt;? {make_box,C:\PROJ\boxdraw.c}Pos
+                                    -♦-</pre>
+  </body>
+</html>

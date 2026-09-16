@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>MousePointer Property and SCREEN Object Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; The example changes the mouse pointer to an hourglass (X) while hearts are
+&apos; drawn on a form, and then changes it back to the default mouse pointer at
+&apos; the end of the procedure. The MousePointer property is used in conjunction
+&apos; with the SCREEN object.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+ SUB Form_Click ()
+    SCREEN.MousePointer = 11        &apos; Change pointer to hourglass
+    FOR i% = 1 TO 10                &apos; Draw hearts (ASCII 3)
+         FOR f% = 1 TO 32000        &apos; Create time delay
+         NEXT f%
+    PRINT CHR$(3)
+    NEXT i%
+    SCREEN.MousePointer = 0         &apos; Return pointer to default
+ END SUB</pre>
+  </body>
+</html>

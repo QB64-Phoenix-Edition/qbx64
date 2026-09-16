@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>Text Box Control and Text Property Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses three text boxes and a command button. As the user types
+&apos; into Text1, Text2 displays the text as lowercase and Text3 displays the
+&apos; text as uppercase. Clicking Command1 clears all three text boxes.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with:
+&apos;    • Three text boxes
+&apos;    • Command button
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+ SUB Command1_Click ()               &apos; Delete text
+    Text1.Text = &quot;&quot;
+ END SUB
+
+ SUB Text1_Change ()
+    Text2.Text = LCASE$(Text1.Text)  &apos; Display text as lowercase
+    Text3.Text = UCASE$(Text1.Text)  &apos; Display text as uppercase
+ END SUB</pre>
+  </body>
+</html>

@@ -1,0 +1,82 @@
+﻿<html>
+  <head>
+    <title>Article Q49401</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> Example of Passing Array of Doubles from Basic to MASM</b> - Q49401
+
+ The two programs shown below demonstrate how a Microsoft Basic program
+ can pass an array of double-precision variables to assembly language.
+
+ More Information:
+
+ <b>The following Basic program is BDBL.BAS, which passes an uninitialized</b>
+<b> array of double precision numbers to an assembly routine that</b>
+<b> initializes the array.</b>
+
+ Code Example
+ ------------
+
+ DECLARE SUB FillDbl(BYVAL ASeg AS INTEGER, BYVAL AOff AS INTEGER)
+
+ DIM DblArray(1 TO 5) AS DOUBLE
+
+ CALL FillDbl(VARSEG(DblArray(1)), VARPTR(DblArray(1)))
+ FOR i% = 1 TO 5
+    PRINT DblArray(i%)
+ NEXT
+ END
+
+
+ <b>The following program is ADBL.ASM, which initializes an array of</b>
+<b> double-precision numbers passed from Basic:</b>
+
+ .MODEL MEDIUM, BASIC
+ .DATA
+         Dbl1 DQ 123.45       ; Initialize data table.
+         Dbl2 DQ 456.78
+         Dbl3 DQ 98765.432
+         Dbl4 DQ 12345.678
+         Dbl5 DQ 777.888
+ .CODE
+         PUBLIC FillDbl
+ FillDbl PROC
+         push bp
+         mov bp, sp           ; Set stack frame.
+         push es
+         push di
+         push si
+         mov es, [bp+8]       ; Segment of array.
+         mov di, [bp+6]       ; Offset of array.
+         mov si, OFFSET Dbl1  ; Get offset of data table.
+         mov cx, 40           ; Length of data in table.
+         rep movsb            ; Copy data table to array.
+         pop si
+         pop di
+         pop es
+         pop bp
+         ret 4
+ FillDbl ENDP
+         END
+
+ <b>To demonstrate these programs from an .EXE program, compile and link</b>
+<b> as follows:</b>
+
+    BC BDBL.BAS;
+    MASM ADBL.ASM;
+    LINK BDBL ATWODBL;
+
+ BDBL.EXE produces the following output:
+
+ 123.45
+ 456.78
+ 98765.432
+ 12345.678
+ 777.888</pre>
+  </body>
+</html>

@@ -1,0 +1,69 @@
+﻿<html>
+  <head>
+    <title>Scope Rules</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T0075.html">Details</a><i>►</i>                           <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Scope Rules</b>
+
+ ■ Visual Basic follows a set of scope rules that defines the range over
+   which a variable value is accessed. In general, a variable can have one of
+   two scopes, global and local:
+   • Global values can be accessed from anywhere in the project
+   • Local values can only be accessed from the location where it is declared
+
+ ■ Visual Basic also supports an area of variable scoping that falls between
+   local and global:
+   ┌───────────────────────────────────────────────────────────────────────┐
+   │ <b>Local</b> ←░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░→ <b>Global</b> │
+   └───────────────────────────────────────────────────────────────────────┘
+
+ ■ This area includes variable scope where:
+   <b>*</b>A<b>*</b> The value may be accessed at the module level or in any SUB procedure
+       within the module
+   <b>*</b>B<b>*</b> The value may be accessed at the module level only in a multiple-
+       module project
+
+             ░┌─────<b>*</b>A<b>*</b>──────┐░┌─────────────<b>*</b>B<b>*</b>──────────────┐░
+             ░│ MODULE.BAS   │░│┌─────────────┐┌─────────────┐│░
+             ░│- - - - - - - │░││             ││             ││░
+ (to local)◄─░│ SUB Jones () │░││ MODULE1.BAS ││ MODULE2.BAS ││░─►(to global)
+             ░│- - - - - - - │░││             ││             ││░
+             ░│ SUB James () │░│└─────────────┘└─────────────┘│░
+             ░└──────────────┘░└──────────────────────────────┘░
+
+ ■ In Visual Basic, the placement and use of six different statements
+   determine the scope of a variable:
+
+   Statement       Variable Access
+   ════════════    ═════════════════════════════════════════════════════════
+   DIM             Local to module or procedure where declared (local)
+   DIM SHARED      Shared between the module where declared and any SUB
+                   procedures contained within the module (*A*). Duplicate
+                   DIM SHARED statements must appear in the Declarations
+                   section of the module.
+                   See: <i>◄</i><a href="T00ED.html">DIM Statement</a><i>►</i>
+   SHARED          Shared between the procedures where declared and the
+                   module level where they are contained (*A*). Similar
+                   to DIM SHARED, except duplicate SHARED statements must
+                   appear in the Declarations section of each procedure
+                   within the module. See: <i>◄</i><a href="T00F3.html">SHARED Statement</a><i>►</i>
+  COMMON           Shared between multiple modules at the module level only
+                   (*B*). Duplicate COMMON statements must appear in the
+                   Declarations section of each module.
+  COMMON SHARED    Shared between multiple modules and all their procedures
+                   (global). Duplicate COMMON SHARED statements must appear
+                   in the Declarations section of each module.
+                   See: <i>◄</i><a href="T00EE.html">COMMON Statement</a><i>►</i>
+  $FORM            Shared between multiple modules (form properties only).
+                   $FORM statements must appear in the Declarations section
+                   of each module from which you want to access another
+                   form&apos;s properties. See: <i>◄</i><a href="T00E9.html">$FORM Metacommand</a><i>►</i>
+
+ See Also
+    <i>◄</i><a href="T003C.html">Array Storage Summary</a><i>►</i>            <i>◄</i><a href="T0041.html">Variables Summary</a><i>►</i>
+</pre>
+  </body>
+</html>

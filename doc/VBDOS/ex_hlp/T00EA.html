@@ -1,0 +1,65 @@
+﻿<html>
+  <head>
+    <title>MIRR# Function Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the MIRR# function to determine the modified internal
+&apos; rate of return for a series of periodic cash flows represented in an
+&apos; array of values.
+
+&apos; Note: To run this example, you must use the FINANCE.QLB Quick library.
+&apos; The FINANCE.BI include file must also be present.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+&apos;$INCLUDE: &apos;FINANCE.BI&apos;
+
+ OPTION BASE 1
+ CONST PERCENTFORMAT$ = &quot;##.##&quot;
+ DEFDBL A-Z
+ DIM Status  AS INTEGER, NumFlows  AS INTEGER
+ NumFlows% = 6
+ DIM Values(NumFlows%) AS DOUBLE
+ LoanAPR = .1
+ InvestAPR = .12
+
+ &apos; Read cash flows into Values# array.
+ FOR I = 1 TO NumFlows%
+     READ Values#(I)
+ NEXT I
+ CLS
+ &apos; Calculate the internal rate of return.
+ ReturnRate = MIRR#(Values#(), NumFlows%, LoanAPR, InvestAPR, Status%)
+
+ &apos; Examine Status% to determine success or failure of MIRR#.
+ IF Status% THEN
+     &apos; If unsuccessful, announce a problem.
+     PRINT &quot;There was an error in calculating the internal rate of return.&quot;
+ ELSE
+    &apos; Display the internal rate of return.
+    PRINT &quot;Suppose you&apos;re a commercial fisherman and you&apos;ve just completed&quot;
+    PRINT &quot;your fifth year of operation. When you started your business,&quot;
+    PRINT &quot;you borrowed $120,000 at 10% annual interest to buy a boat.&quot;
+    PRINT
+    PRINT &quot;Your catch yielded $39,000, $30,000, $21,000, $37,000, and&quot;
+    PRINT &quot;$46,000 for each of the first five years. During the first five&quot;
+    PRINT &quot;years you reinvested your profits, earning 12% annually.&quot;
+    PRINT
+    PRINT &quot;The modified internal rate of return for these cash flow figures&quot;
+    PRINT &quot;is &quot;;
+    PRINT USING PERCENTFORMAT$; ReturnRate * 100;
+    PRINT &quot;%.&quot;
+    PRINT
+ END IF
+ &apos; Cost of buying a commercial fishing boat (Negative cash flow).
+ DATA -120000
+ &apos; Net income each year for five successive years (Positive cash flow).
+ DATA 39000,30000,21000,37000,46000</pre>
+  </body>
+</html>

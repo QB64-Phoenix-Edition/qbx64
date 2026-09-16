@@ -1,0 +1,40 @@
+﻿<html>
+  <head>
+    <title>SEEKGT, SEEKGE, SEEKEQ Statements</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T00DE.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T00E5.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+                 <u>ISAM available in Professional Edition only</u>
+──────────────────────────────────────────────────────────────────────────────
+ Cause the first matching record in an ISAM table to become the current
+ record. For example, the record becomes current when the current-index
+ column value is:
+    • Equal to keyvalue (SEEKEQ)
+    • Greater than or equal to keyvalue (SEEKGE)
+    • Greater than the argument keyvalue (SEEKGT)
+
+ Requires PROISAM.EXE or PROISAMD.EXE in the programming environment
+ (VBDOS.EXE).
+
+    <b>SEEKGT [#]filenumber% ,keyvalue [,keyvalue]...</b>
+    <b>SEEKGE [#]filenumber% ,keyvalue [,keyvalue]...</b>
+    <b>SEEKEQ [#]filenumber% ,keyvalue [,keyvalue]...</b>
+
+    ■ <b>filenumber%</b>    Number of open ISAM table (same number used
+                     in OPEN statement)
+
+    ■ <b>keyvalue</b>       Expression less than 256 characters long
+
+ See Also
+    <i>◄</i><a href="T0251.html">CREATEINDEX Statement</a><i>►</i>            <i>◄</i><a href="T0253.html">DELETEINDEX Statement</a><i>►</i>
+    <i>◄</i><a href="T0255.html">GETINDEX$ Function</a><i>►</i>               <i>◄</i><a href="T000C.html">ISAM Database Development</a><i>►</i>
+    <i>◄</i><a href="T0257.html">MOVEFIRST Statement</a><i>►</i>              <i>◄</i><a href="T0257.html">MOVELAST Statement</a><i>►</i>
+    <i>◄</i><a href="T0257.html">MOVENEXT Statement</a><i>►</i>               <i>◄</i><a href="T0257.html">MOVEPREVIOUS Statement</a><i>►</i>
+    <i>◄</i><a href="T00CE.html">OPEN Statement (File I/O)</a><i>►</i>        <i>◄</i><a href="T0032.html">PROISAM Command-Line Options</a><i>►</i>
+    <i>◄</i><a href="T0032.html">PROISAMD Command-Line Options</a><i>►</i>    <i>◄</i><a href="T0068.html">SEEK Function</a><i>►</i>
+    <i>◄</i><a href="T0068.html">SEEK Statement</a><i>►</i>
+</pre>
+  </body>
+</html>

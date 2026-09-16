@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>ERR Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0133.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0087.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>ERR = n%</b>
+
+ Usage Notes
+   ■ When running an application program, Visual Basic uses ERR to record
+     whether a run-time error has occurred and what the error was. When the
+     program starts running, ERR is 0; when and if a run-time error occurs,
+     Visual Basic sets ERR to the error code for that error.
+
+   ■ Use the ERR statement to set ERR to a nonzero value to communicate error
+     information between procedures. For example, you might use one of the
+     run-time codes not used by Visual Basic as an application-specific error
+     code.
+
+   ■ Besides the ERR statement, the following Visual Basic statements set ERR
+     whenever they execute:
+
+         This Statement...           Sets ERR to...
+         ═══════════════════════     ═══════════════════════════════════════
+         Any form of RESUME          0
+         EXIT SUB, EXIT FUNCTION,    0 (if executed within a procedure-level
+         or EXIT DEF                 error handler)
+         All uses of ON ERROR or     0
+         ON LOCAL ERROR syntax       0
+         ERROR                       Any value (as part of simulating any
+                                     run-time error)</pre>
+  </body>
+</html>

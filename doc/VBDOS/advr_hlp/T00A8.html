@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>StringLength Routine Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0125.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T007B.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>length = StringLength(string-descriptor%);</b>
+
+ Usage Notes
+   ■ The StringLength syntax is for the C language.
+
+   ■ If you are not doing mixed-language programming, there is usually no
+     reason to use StringLength. Instead, use LEN to find the length of a
+     variable-length string. See: <i>◄</i><a href="../qck_hlp/T012C.html">LEN Function</a><i>►</i>
+
+   ■ Calls to the StringLength routine are usually made from a non-Basic
+     routine.
+
+     For example, assume that a MASM routine takes a pointer to a string
+     descriptor as a parameter. MASM can find the length of the string data
+     by using the following code:
+
+         .model
+          extrn        stringlength: far
+
+         .code
+          mov          ax, psdparm           ; offset of descriptor
+          push         ax
+          call         stringlength
+
+   ■ The length of the string is returned in AX.
+</pre>
+  </body>
+</html>

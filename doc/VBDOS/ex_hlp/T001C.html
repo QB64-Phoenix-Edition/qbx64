@@ -1,0 +1,68 @@
+﻿<html>
+  <head>
+    <title>PCOPY and SCREEN Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the SCREEN statement to set up a multipage EGA or VGA
+&apos; mode 7 (320x200) display. A help screen is displayed for several seconds,
+&apos; then copied (using the PCOPY statement) to page 2 for later use. A cube is
+&apos; displayed and rotated on the screen. By pressing Alt+F1, the user can
+&apos; again see the help screen, after which the cube display is resumed.
+
+&apos; To try this example:
+&apos; 1. From the File menu, choose New Project
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DEFINT A-Z
+
+&apos; Define a macro string to draw a cube and paint its sides.
+ One$ = &quot;BR30 BU25 C1 R54 U45 L54 D45 BE20 P1, 1G20 C2 G20&quot;
+ Two$ = &quot;R54 E20 L54 BD5 P2, 2 U5 C4 G20 U45 E20 D45 BL5 P4, 4&quot;
+ Plot$ = One$ + Two$
+ APage% = 0                  &apos; Initialize values for active page, visual
+ VPage% = 1                  &apos; page, and angle of rotation
+ HPage% = 2
+ Angle% = 0
+ CLS                         &apos; Clear the screen
+ SCREEN 7, 0, VPage%, VPage% &apos; Create a help screen on the visual page
+ LOCATE 1, 18
+ PRINT &quot;HELP&quot;
+ LOCATE 5, 1
+ PRINT &quot;Press &apos;Alt+F1&apos; keys to see this HELP&quot;
+ PRINT &quot;screen  while the  cube is  rotating&quot;
+ PRINT &quot;around the  center of  the  screen. &quot;
+ PRINT
+ PRINT &quot;After a  brief delay, the  cube will&quot;
+ PRINT &quot;resume  at  the  next  point in  its&quot;
+ PRINT &quot;rotation.&quot;
+ PRINT
+ PRINT &quot;Press  any  other  key  to  exit the&quot;
+ PRINT &quot;program. &quot;
+ PCOPY VPage%, HPage%                       &apos; Put a copy of the help
+ SLEEP 5                                    &apos; screen in page 2
+ DO
+     SCREEN 7, 0, APage%, VPage%
+     CLS 1                                  &apos; Clear the active page
+     DRAW &quot;TA&quot; + STR$(Angle%) + Plot$       &apos; Rotate the cube Angle% degrees
+     Angle% = (Angle% + 15) MOD 360         &apos; Multiple of 15 degrees
+
+     &apos; Drawing is complete. Make the cube visible in its new position
+     &apos; by swapping the active and visual pages.
+     SWAP APage%, VPage%
+     Kbd$ = INKEY$                          &apos; Check the keyboard input
+     SELECT CASE Kbd$
+          CASE CHR$(0) + CHR$(104)          &apos; If Alt+F1 is pressed, show
+               PCOPY HPage%, APage%         &apos; the help page
+               SLEEP 3
+          CASE &quot;&quot;                           &apos; Do nothing if no key pressed
+          CASE ELSE
+               EXIT DO
+     END SELECT
+ LOOP
+ END</pre>
+  </body>
+</html>

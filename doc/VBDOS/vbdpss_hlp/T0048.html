@@ -1,0 +1,76 @@
+﻿<html>
+  <head>
+    <title>Article Q27287</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> How to Assign High &amp; Low Registers for CALL INTERRUPT, INT86</b> - Q27287
+
+ When you invoke MS-DOS and ROM BIOS interrupts from Visual Basic for
+ MS-DOS, you pass full-word (two-byte) register variables such as AX,
+ instead of the half registers AH (high byte of AX) and AL (low byte
+ of AX). This article describes how to assign or read half registers
+ before or after calling the interrupt routines.
+
+ More Information:
+
+ You can use any of the following methods to assign values to high and
+ low half-registers and load them into the full-word (two-byte)
+ registers:
+
+ 1. The simplest method is to combine the hexadecimal values of the
+    high and low registers into one hexadecimal constant:
+
+    AX = &amp;H0941             &apos; Where AH=&amp;H09, AL=&amp;H41
+    BX = &amp;H0002             &apos; Where BH=&amp;H00, BL=&amp;H02
+    CX = &amp;H07D0             &apos; Where CH=&amp;H07, CL=&amp;HD0
+
+ 2. The following is a more flexible method, letting you assign
+    variables to the high and low registers with a formula:
+
+    AX%, BX%, CX%, or DX% = (high% * 256) + low%
+
+    In this case, &quot;high%&quot; and &quot;low%&quot; contain the decimal values that
+    you want to assign to the high and low half-registers (where high%
+    can be a value from 0 to 127). For example:
+
+    high% = 9                   &apos; 9 = &amp;H09
+    low% = 65                   &apos; 65 = &amp;H41
+    AX% = (high% * 256) + low%    &apos; AX = 2369 = &amp;H0941
+
+    You will get an integer &quot;Overflow&quot; error if high% is 128 or larger.
+    Use method 3 below if you need high% between 128 and 255.
+
+ 3. If you need the high byte (AH, BH, CH, or DH) to be a value from
+    1 to 255, then you can POKE the value as follows:
+
+    high% = 255
+    low% = 65
+    AX% = low%            &apos; Assigns low byte into AX%
+    POKE VARPTR(AX%)+1,high%   &apos; Pokes the high byte into AX%
+
+ Note that the following is a quick way to convert a decimal number to
+ hexadecimal using the Immediate window in the VBDOS.EXE environment:
+
+ PRINT HEX$(number)
+
+ (To open the Immediate window select Immediate from the Window menu.
+ Pressing F6 in the VBDOS.EXE environment lets you switch between
+ windows. Pressing F4 toggles between viewing the editor and viewing
+ the output screen.)
+
+ The following formulas return the contents of the half registers,
+ which are stored in the two bytes of a full register, such as AX,
+ returned from an interrupt routine:
+
+ AL% = AX% MOD 256 &apos; MOD operator returns integer remainder of division
+ PRINT &quot;The AL register contains &amp;H&quot;; HEX$(AL%)
+
+ AH% = AX% \256  &apos; Integer division by 256 removes the lower byte.
+ PRINT &quot;The AH register contains &amp;H&quot;; HEX$(AH%)</pre>
+  </body>
+</html>

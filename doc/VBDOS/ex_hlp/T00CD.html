@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>TabIndex Property Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; The example reverses the tab order of a group of buttons by changing the
+&apos; TabIndex property on a command button array when you click the form.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with four command
+&apos;    buttons
+&apos; 3. Set the CtlName property to &quot;CommandX&quot; for all four command buttons
+&apos; 4. Press Alt+F4 to return to the programming environment
+&apos; 5. Copy the code example below to the form module
+&apos; 6. Press F5 to run the example
+
+ SUB Form_Click ()
+     DIM X%         &apos; Reverse tab order by setting start value of X%.
+     IF CommandX(0).TabIndex = 0 THEN X% = 4 ELSE X% = 1
+     FOR I% = 0 TO 3
+          CommandX(I%).Caption = STR$(X%)     &apos; Set caption
+          CommandX(I%).TabIndex = X% - 1      &apos; Set tab order
+          IF CommandX(0).TabIndex = 3 THEN    &apos; Increment or decrement X%
+               X% = X% - 1
+          ELSE
+               X% = X% + 1
+          END IF
+     NEXT I%
+ END SUB</pre>
+  </body>
+</html>

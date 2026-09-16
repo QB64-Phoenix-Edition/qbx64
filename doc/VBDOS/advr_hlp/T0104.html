@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>FileName Property Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0187.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00B5.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>[form.][filelistbox.]FileName[ = filename$]</b>
+
+ Usage Notes
+   ■ At run time, this property returns the currently selected file name
+     from the list. The path is retrieved separately, using the Path
+     property. This returned value is functionally equivalent to:
+
+         List(ListIndex)
+
+     See: <i>◄</i><a href="../qck_hlp/T0193.html">List Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0195.html">ListIndex Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T019B.html">Path Property</a><i>►</i>
+
+   ■ When writing to this property:
+     • Including a drive, path, or pattern in the string changes the Drive,
+       Path, and Pattern properties accordingly.
+     • Including the name of an existing file (without wildcard characters)
+       in the string selects the file.
+
+   ■ Changing the value of this property may also cause one or more of these
+     events:
+
+         Action                           Event
+         ════════════════════════════     ══════════════════════════════════
+         Change the path                  PathChange
+         Change the pattern               PatternChange
+         Enter an existing file name      DblClick
+
+     See: <i>◄</i><a href="../qck_hlp/T0156.html">DblClick Event</a><i>►</i>    <i>◄</i><a href="../qck_hlp/T0185.html">Drive Property</a><i>►</i>    <i>◄</i><a href="../qck_hlp/T019B.html">Path Property</a><i>►</i>
+          <i>◄</i><a href="../qck_hlp/T0162.html">PathChange Event</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T019C.html">Pattern Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0163.html">PatternChange Event</a><i>►</i></pre>
+  </body>
+</html>

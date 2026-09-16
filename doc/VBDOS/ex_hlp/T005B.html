@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>DATA, READ, RESTORE Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses READ to read in values from a DATA statement.
+&apos; RESTORE allows the data to be reread.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                 &apos; Clear the screen
+ FOR i% = 1 TO 3
+     READ a%, b$
+     PRINT a%, b$
+     RESTORE         &apos; Restore so data can be read again
+ NEXT i%
+ PRINT
+ FOR i% = 1 TO 3
+     READ a%, b$
+     PRINT a%, b$
+ NEXT i%
+
+ DATA 1, &quot;first&quot;, 2, &quot;second&quot;, 3, &quot;third&quot;</pre>
+  </body>
+</html>

@@ -1,0 +1,55 @@
+﻿<html>
+  <head>
+    <title>DragOver Event</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T00CB.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T009B.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Occurs when a drag-and-drop operation is in progress. You can use the
+ DragOver event to monitor when the mouse pointer enters, leaves, or is
+ directly over a valid target. The position of the mouse pointer determines
+ which target object receives this event.
+
+    <b>SUB Form_DragOver (Source AS CONTROL, X AS SINGLE, Y AS SINGLE, State AS</b>
+                       <b>INTEGER)</b>
+    <b>SUB ctlname_DragOver ([Index AS INTEGER,] Source AS CONTROL, X AS SINGLE,</b>
+                           <b>Y AS SINGLE, State AS INTEGER)</b>
+
+    ■ <b>Source</b>  Control being dragged. You can refer to properties and methods
+              with the Source argument. For example:
+
+                   Source.Visible = 0
+
+    ■ <b>X, Y</b>    Current horizontal (X) and vertical (Y) positions of the mouse
+              pointer within the target form or control.
+
+    ■ <b>State</b>   Transition state of the control being dragged in relation to a
+              target form or control:
+
+              Value     Description
+              ═════     ════════════════════════════════════════════════════
+              0         Entering; source control is being dragged within the
+                        range of a target
+              1         Leaving; source control is being dragged out of the
+                        range of a target
+              2         Over; source has moved from one position over the
+                        target to another
+
+     ■ <b>Index</b>   Uniquely identifies a control in a control array.
+
+ Applies To
+    <i>◄</i><a href="T01AF.html">Check Box Control</a><i>►</i>                <i>◄</i><a href="T01B0.html">Combo Box Control</a><i>►</i>
+    <i>◄</i><a href="T01B1.html">Command Button Control</a><i>►</i>           <i>◄</i><a href="T01B2.html">Directory List Box Control</a><i>►</i>
+    <i>◄</i><a href="T01B3.html">Drive List Box Control</a><i>►</i>           <i>◄</i><a href="T01B4.html">File List Box Control</a><i>►</i>
+    <i>◄</i><a href="T01B5.html">Form</a><i>►</i>                             <i>◄</i><a href="T01B6.html">Frame Control</a><i>►</i>
+    <i>◄</i><a href="T01B7.html">Horizontal Scroll Bar Control</a><i>►</i>    <i>◄</i><a href="T01B8.html">Label Control</a><i>►</i>
+    <i>◄</i><a href="T01B9.html">List Box Control</a><i>►</i>                 <i>◄</i><a href="T01BB.html">Option Button Control</a><i>►</i>
+    <i>◄</i><a href="T01BC.html">Picture Box Control</a><i>►</i>              <i>◄</i><a href="T01BD.html">Text Box Control</a><i>►</i>
+    <i>◄</i><a href="T01B7.html">Vertical Scroll Bar Control</a><i>►</i>
+
+ See Also
+    <i>◄</i><a href="T01C3.html">DRAG Method</a><i>►</i>                      <i>◄</i><a href="T0167.html">DragDrop Event</a><i>►</i>
+    <i>◄</i><a href="T0184.html">DragMode Property</a><i>►</i></pre>
+  </body>
+</html>

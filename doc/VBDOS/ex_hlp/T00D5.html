@@ -1,0 +1,39 @@
+﻿<html>
+  <head>
+    <title>$FORM Metacommand and WindowState Property Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example hides a dialog box (Form2) when the parent form (Form1) is
+&apos; minimized and redisplays the dialog box when the parent form is returned to
+&apos; either a normal or maximized state. The $FORM metacommand is used to share
+&apos; Form2 properties.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create two forms (Form1 and Form2)
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+&apos; $FORM Form2       &apos; Metacommand used to share Form2 properties
+
+ SUB Form_Load ()
+    Form1.SHOW
+    Form2.SHOW
+ END SUB
+
+ SUB Form_Resize ()
+     CONST MIN = 1
+     STATIC Pstate AS INTEGER
+     IF Form1.WindowState = MIN THEN     &apos; If parent form is minimized,
+         Pstate = Form2.Visible          &apos; save state of Form2,
+         Form2.Visible = 0               &apos; hide Form2.
+     ELSE                                &apos; If parent form is not minimized,
+         Form2.Visible = Pstate          &apos; restore Form2 to previous state.
+     END IF
+ END SUB</pre>
+  </body>
+</html>

@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>BEGINTRANS Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T024D.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00E3.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>BEGINTRANS</b>
+
+ Usage Notes
+   ■ Transactions are a way to group a series of ISAM operations so that you
+     can commit them as a whole, rescind them all, or rescind operations
+     since a designated savepoint.
+
+   ■ Use the COMMITTRANS statement to commit a transaction.
+     See: <i>◄</i><a href="../qck_hlp/T0250.html">COMMITTRANS Statement</a><i>►</i>
+
+   ■ Use the SAVEPOINT function to designate a savepoint.
+     See: <i>◄</i><a href="../qck_hlp/T025A.html">SAVEPOINT Function</a><i>►</i>
+
+   ■ Use the ROLLBACK and ROLLBACK ALL statements to rescind all or part of
+     a transaction&apos;s operations. See: <i>◄</i><a href="../qck_hlp/T0259.html">ROLLBACK Statement</a><i>►</i>
+
+   ■ If you attempt to use BEGINTRANS when there is already a transaction
+     pending, Visual Basic generates the error message, &quot;Illegal function
+     call.&quot;
+
+   ■ Any ISAM operation that closes a table causes transactions to be
+     committed. For example, if a type mismatch occurs while you are opening
+     an ISAM table, the table is closed and a pending transaction is
+     committed.
+
+   ■ You may wish to code your programs so they first open all tables, then
+     perform all transactions, and then close tables. Make sure any operation
+     that can close a table occurs outside a transaction.</pre>
+  </body>
+</html>

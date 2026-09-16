@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>GET and PUT Statements (File I/O) Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the GET statement to display the contents of a newly
+&apos; created random-access file that contains student names and corresponding
+&apos; test scores. The PUT statement is used to store the values in the file.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ TYPE TestRecord
+     Student AS STRING * 20
+     Score AS SINGLE
+ END TYPE
+
+ DIM MyClass AS TestRecord
+
+ OPEN &quot;FINAL.DAT&quot; FOR RANDOM AS #1 LEN = LEN(MyClass)
+ MyClass.Student = &quot;MarySa&quot;
+ MyClass.Score = 99
+ PUT #1, 1, MyClass
+ CLOSE #1
+ OPEN &quot;FINAL.DAT&quot; FOR RANDOM AS #1 LEN = LEN(MyClass)
+ GET #1, 1, MyClass
+ PRINT &quot;STUDENT:&quot;, MyClass.Student
+ PRINT &quot;SCORE:&quot;, MyClass.Score
+ CLOSE #1
+ KILL &quot;FINAL.DAT&quot;</pre>
+  </body>
+</html>

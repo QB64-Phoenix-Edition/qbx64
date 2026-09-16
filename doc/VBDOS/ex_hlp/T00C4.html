@@ -1,0 +1,39 @@
+﻿<html>
+  <head>
+    <title>Check Box Control and Parent Property Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the Parent property and a check box control to display
+&apos; the state of a form&apos;s control.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with:
+&apos;    • Command button
+&apos;    • Check box
+&apos; 3. Set the form&apos;s AutoRedraw property to True
+&apos; 4. Press Alt+F4 to return to the programming environment
+&apos; 5. Copy the code example below to the form module
+&apos; 6. Press F5 to run the example
+
+ DECLARE SUB CheckCheck (Source AS CONTROL) &apos; Declare sub procedure
+
+ SUB CheckCheck (Source AS CONTROL)
+      IF Source.Value = 0 THEN
+          Source.Parent.CLS                            &apos; Clear parent form
+          Source.Parent.PRINT &quot;CheckBox is Unchecked&quot;  &apos; Print on parent form
+      ELSE
+          Source.Parent.CLS                         &apos; Clear parent form
+          Source.Parent.PRINT &quot;CheckBox is Checked&quot; &apos; Print on parent form
+      END IF
+ END SUB
+
+ SUB Command1_Click ()
+     CheckCheck Form1.Check1            &apos; Call procedure in other module
+ END SUB
+</pre>
+  </body>
+</html>

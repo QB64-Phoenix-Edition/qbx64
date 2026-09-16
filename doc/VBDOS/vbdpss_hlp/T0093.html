@@ -1,0 +1,90 @@
+﻿<html>
+  <head>
+    <title>Article Q58213, Program 3</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> How to Empty (Flush) File And Keyboard Buffers in Basic</b> - Q58213
+
+ Code Example 3
+ ______________
+
+ Flushing a file buffer to disk from within a Visual Basic version 1.0
+ for MS-DOS program can be done with one of the following two methods
+ using MS-DOS Interrupt CALLs:
+
+ 1. Using MS-DOS version 3.3 or later, the MS-DOS Interrupt 21h with
+    Function 68h commits the file buffer to disk.
+
+ 2. Using MS-DOS earlier than version 3.30, the MS-DOS Interrupt 21h
+    with Function 45h creates a duplicate file handle, followed by a
+    Interrupt 21h with Function 3Eh to close the duplicate file
+    handle, which commits the file buffer to disk.
+
+ Using Interrupt 21h with Function 68h has the advantage of not
+ failing due to an insufficient number of file handles, or not risking
+ losing control of the file in network environments. Its disadvantage
+ is its limitation to MS-DOS version 3.3 or later.
+
+ The following program demonstrates how to perform this type of
+ functionality. The &quot;commit&quot; subroutine in the program included below
+ demonstrates Method 2, and the &quot;commit330&quot; subroutine in the program
+ included below demonstrates Method 2.
+
+ &apos; To try this example in VBDOS.EXE:
+ &apos; 1. From the File menu, choose New Project.
+ &apos; 2. Copy the code example to the Code window.
+ &apos; 3. Press F5 to run the program.
+
+ DECLARE SUB commit (filenum%)     &apos; For use with MS-DOS 2.10 &amp; up.
+ DECLARE SUB commit330 (filenum%)  &apos; For use with MS-DOS 3.30 &amp; up.
+
+ &apos; Use the following include file for Visual Basic 1.0 for MS-DOS:
+ REM $INCLUDE: &apos;VBDOS.BI&apos;
+
+ CLS
+ DIM SHARED inregs AS RegType      &apos; Define inregs of regtype.
+ DIM SHARED outregs  AS RegType    &apos; Define outregs of regtype.
+
+ &apos;-----------------------------------------------------------
+ PRINT &quot;press any key to open file&quot;
+ SLEEP                             &apos; Wait for keyboard input.
+ OPEN &quot;b:stuff2&quot; FOR RANDOM AS #1 LEN = 80
+ PRINT &quot;press a key to write to buffer&quot;
+ SLEEP
+ a$ = &quot;this and that&quot;
+ PUT #1, 1, a$                     &apos; Write buffer.
+
+ &apos;-----------------------------------------------------------
+ PRINT &quot;press any key to commit the buffer to disk&quot;
+ SLEEP                             &apos; Wait for keyboard input.
+ CALL commit330(1)                 &apos; Commit buffer for file 1.
+
+ &apos;-----------------------------------------------------------
+ PRINT &quot;press any key to close file&quot;
+ SLEEP
+ CLOSE 1
+ END
+
+ SUB commit (filenum%)
+ inregs.ax = &amp;H4500                &apos; Set funct 45h duplicate handle.
+ inregs.bx = FILEATTR(filenum%, 2) &apos; Set file handle to duplicate.
+ CALL interrupt(&amp;H21, inregs, outregs)  &apos; Call INT 21h function 45h.
+ inregs.ax = &amp;H3E00                &apos; Set function 3Eh close file.
+ inregs.bx = outregs.ax            &apos; Set duplicated handle to close.
+ CALL interrupt(&amp;H21, inregs, outregs) &apos; Call INT 21h function 3Eh.
+ END SUB
+
+ SUB commit330 (filenum%)
+ inregs.ax = &amp;H6800                &apos; Function 68h.
+ inregs.bx = FILEATTR(filenum%, 2) &apos; Place file handle in register BX.
+ inregs.flags = &amp;H0                &apos; Initialize flag values.
+ CALL interrupt(&amp;H21, inregs, outregs)  &apos; Call Interrupt 21h to
+ &apos;                                        commit buffer.
+ END SUB</pre>
+  </body>
+</html>

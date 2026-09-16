@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>Declaring Dynamic Arrays</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Declaring Dynamic Arrays</b>
+
+ ■ Dynamic arrays allow you to change the size of an array at run time. This
+   type of array can be declared by:
+   • Using the $DYNAMIC metacommand before declaring the array:
+
+         REM $DYNAMIC
+         DIM [SHARED] MyArray(1 TO 100) AS STRING * 16
+
+   • Declaring the array with a variable or expression:
+
+         X = 100
+         DIM [SHARED] MyArray(X) AS STRING * 16
+
+   • Declaring the array after it is declared in a COMMON statement:
+
+         COMMON [SHARED]  MyArray() AS STRING * 16
+         DIM MyArray(1 TO 100) AS STRING * 16
+
+   • Using the REDIM statement
+
+         REDIM [SHARED] X(1,2) AS INTEGER
+
+   • Using DIM within a SUB procedure; this always creates a dynamic array:
+
+         SUB ChangeText ()
+             DIM MyArray(1 TO 100) AS STRING * 16
+             ...
+         END SUB
+
+ See: <i>◄</i><a href="T00EE.html">COMMON Statement</a><i>►</i>     <i>◄</i><a href="T00EA.html">$DYNAMIC Metacommand</a><i>►</i>       <i>◄</i><a href="T00ED.html">DIM Statement</a><i>►</i>
+      <i>◄</i><a href="T00F2.html">REDIM Statement</a><i>►</i>      <i>◄</i><a href="T00EC.html">Scope Rules</a><i>►</i>                <i>◄</i><a href="T00F3.html">SHARED Statement</a><i>►</i>
+      <i>◄</i><a href="T00EA.html">$STATIC Metacommand</a><i>►</i>  <i>◄</i><a href="T0207.html">Static and Dynamic Arrays</a><i>►</i>  <i>◄</i><a href="T00F4.html">STATIC Statement</a><i>►</i>
+</pre>
+  </body>
+</html>

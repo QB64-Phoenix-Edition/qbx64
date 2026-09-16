@@ -1,0 +1,66 @@
+﻿<html>
+  <head>
+    <title>Article Q27291</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> Example Passing Numeric Variables from Basic to C by Value</b> - Q27291
+
+ The program below demonstrates how to pass numeric values from
+ Basic to Microsoft C by value.
+
+ This information applies to the Standard and Professional Editions of
+ Microsoft Visual Basic version 1.0 for MS-DOS and to Microsoft C
+ Compiler version 7.0.
+
+ To compile this example in Visual Basic for MS-DOS, execute the
+ following commands:
+
+    BC BMODULE.BAS;
+    CL -c -AM CMODULE.C
+    LINK BMODULE.OBJ CMODULE.OBJ;
+
+ <b>Basic Program</b>
+ -------------
+
+ DECLARE SUB NumericValue CDECL (_
+             BYVAL p1 AS INTEGER,_
+             BYVAL p2 AS LONG,_
+             BYVAL p3 AS SINGLE,_
+             BYVAL p4 AS DOUBLE)
+
+ a% = 32767
+ b&amp; = 32769
+ c! = 123.312
+ d# = 129381.333#
+
+ CLS
+ CALL NumericValue(a%, b&amp;, c!, d#)
+ LOCATE 5, 1
+ END
+
+ <b>C Routine</b>
+ ---------
+
+ #include &lt;stdio.h&gt;
+
+ void NumericValue(int a, long b, float c, double d) {
+    printf(&quot;INTEGER  %d\&quot;, a);
+    printf(&quot;LONG     %ld\&quot;, b);
+    printf(&quot;FLOAT    %f\&quot;, c);
+    printf(&quot;DOUBLE   %lf\&quot;, d);
+ }
+
+ <b>Output</b>
+ ------
+
+ INTEGER  32767
+ LONG     32769
+ FLOAT    123.311996
+ DOUBLE   129381.333000</pre>
+  </body>
+</html>

@@ -1,0 +1,170 @@
+﻿<html>
+  <head>
+    <title>VS (View Source)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000D.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  VS[&lt;window&gt;][&lt;format&gt;] [&lt;address&gt;] [option[+/-] ] ...
+
+  <b>Parameter</b>   <b>Description</b>
+
+  &lt;window&gt;    Specifies the Source window (1 or 2) to open or make active.
+
+  &lt;format&gt;    Specifies the way to display source code as one of the
+              following:
+
+              <b>Format</b>   <b>Description</b>
+              +        Display source lines from the source file
+              -        Display assembly-language instructions
+              &amp;        Display both source lines and assembly-language
+                       instructions
+
+  &lt;address&gt;   Address or line number at which to start displaying source
+              code. The address must fall within the executable portion of
+              your program.
+
+
+  [/option[+│-] ] ...
+              Zero or more display options. The option can be any of the
+              following letters:
+
+              <b>Letter</b>   <b>Description</b>
+              a        Address
+
+                       When turned on (/a[+]), displays the address of
+                       each instruction. When turned off (/a-), does not
+                       display addresses.
+
+              b        Bytes coded
+
+                       When turned on (/b[+]), displays the hexidecimal
+                       form of the instructions. When turned off (/b-),
+                       does not display the encoded bytes.
+
+              c        Case of disassembly
+
+                       When turned on (/c[+]), displays instruction
+                       mnemonics and registers in uppercase. When turned
+                       off (/c-), displays instruction mnemonics and
+                       registers in lowercase.
+
+              l        Line-oriented display
+
+                       When turned on (/l[+]), displays mixed source and
+                       assembly in source-line order. When turned off
+                       (/l-), displays mixed source and assembly in
+                       instruction-code order.
+
+              s        Symbols in disassembly
+
+                       When turned on (/s[+]), symbols in instructions
+                       appear in symbolic form. If turned off (/s-), they
+                       appear as addresses.
+
+              t        Track current location (CS:IP)
+
+                       When turned on (/t[+]), the source thread follows
+                       the thread of execution (CS:IP). When turned off
+                       (/t-), the Source window does not automatically
+                       scroll to follow the current location.
+
+  <b>Description</b>
+
+  CodeView can display two Source windows at the same time. At least one
+  source window must always be open. You can type VS1 or VS2 to make
+  Source window 1 or 2 active. If the Source window you request is not
+  open, CodeView opens it and makes it active.
+
+  The VS command with no arguments lists the current options for the
+  active Source window.
+
+  The Source windows can display source code in a number of display modes:
+
+  ■   Source: CodeView displays the lines from your program&apos;s source
+      files.
+
+  ■   Assembly: CodeView displays the assembly instructions that make up
+      your program.
+
+  ■   Mixed: CodeView displays each line of your program&apos;s source file
+      followed by the assembly instructions for that line. This ordering
+      can be reversed by turning the Line-Oriented display off (/l-).
+
+  Source and Mixed modes are only available if the executable file
+  contains debugging information. To include these symbols, you must
+  compile and link programs as shown below:
+
+  ■   If you use Programmer&apos;s Workbench, choose the Debug Build or Release
+      Build command from the Options menu and select the CodeView option
+      in the Debug Info dialog box.
+
+  ■   If you use the compiler command directly or from a makefile, compile
+      with the /Zi or /Zd option and link with the /CO option.
+
+  NOTE: Programs that do not contain symbolic information are always
+        displayed in Assembly mode.
+
+  In the Source and Mixed modes, tracing into a function for which no
+  source lines are available, such as a library function, switches the
+  Source window to Assembly mode. Once program execution returns to an
+  area where source lines are available again, CodeView automatically
+  switches back to Source or Mixed mode.
+
+  If you specify a line number or an address with the VS command, CodeView
+  draws the Source window so that the source line corresponding to the
+  given address appears in the middle of the Source window. If the address
+  is in another file, CodeView loads that file into the Source window. If
+  you specify an address for which there is no corresponding source text
+  (in your program data, for example), CodeView responds with a message.
+
+  See: <i>◄</i><a href="T0093.html">Memory Dump (MD) command</a><i>►</i>
+       <i>◄</i><a href="T0082.html">Addresses</a><i>►</i>
+       <i>◄</i><a href="T0085.html">Line numbers</a><i>►</i>
+       <i>◄</i><a href="T0081.html">Context operator</a><i>►</i>
+       <i>◄</i><a href="T0063.html">Source windows</a><i>►</i>
+
+  <b>Mouse and Keyboard</b>
+
+  To make a Source window active or to open a source window:
+
+  ■   Click anywhere in an open Source window to make it active.
+
+  ■   Press ALT+3 or ALT+4 to activate or open Source window 1 or 2.
+
+  ■   From the Windows menu, choose Source 1 or Source 2.
+
+  To change the source display mode:
+
+  ■   Click the &lt;F3=Src1 Fmt&gt; or &lt;F3=Src2 Fmt&gt; buttons in the status bar
+      to cycle through the three modes.
+
+  ■   Press F3 to cycle forward.
+
+  ■   Press CTRL+F3 to cycle backward.
+
+  ■   From the Options menu, choose Source Window to open the Source
+      Window Options dialog box. Under Display Mode, select one of the
+      option buttons.
+
+      When the cursor is in the Source window, press CTRL+O to display the
+      Source Window Options dialog box.
+
+  <b>Examples</b>
+
+  The following example opens Source window 2 in the mixed mode. The
+  display will start at the function toss_token.
+
+  &gt;VS2&amp; toss_token
+
+  The next example changes the display format in Source window 2 to source
+  lines only.
+
+  &gt;VS2+
+                                    -♦-</pre>
+  </body>
+</html>

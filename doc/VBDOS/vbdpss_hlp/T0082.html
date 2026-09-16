@@ -1,0 +1,51 @@
+﻿<html>
+  <head>
+    <title>Article Q83857, Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> How an ISAM SEEK Works with Multiple Indexes</b> - Q83857
+
+ Code Example
+ -------------
+
+ &apos; To try this example in VBDOS.EXE:
+ &apos; 1. From the File menu, choose New Project.
+ &apos; 2. Copy the code example to the Code window.
+ &apos; 3. Press F5 to run the program.
+
+ DEFINT A-Z
+ DATA 1,1,1,2,1,3
+
+ TYPE RecordType             &apos;Declares the ISAM record.
+     First AS INTEGER
+     Second AS INTEGER
+ END TYPE
+
+ DIM record AS RecordType
+
+ OPEN &quot;test.db&quot; FOR ISAM RecordType &quot;SeekTest&quot; AS #1
+ CREATEINDEX 1, &quot;all&quot;, 0, &quot;First&quot;, &quot;Second&quot;
+ SETINDEX 1, &quot;all&quot;
+
+ FOR count% = 1 TO 3
+   READ record.First, record.Second
+   INSERT #1, record     &apos; Inserts three records into the database.
+ NEXT count%
+
+ SEEKGT #1, 1, 1
+ WHILE NOT EOF(1)
+    RETRIEVE #1, record  &apos; The first record that is retrieved is the
+                         &apos; the record that contains a 1 in the first
+                         &apos; field and a 2 in the second field.
+    PRINT &quot;First &quot;; record.First; &quot;   Second &quot;;record.Second
+    MOVENEXT #1
+ WEND
+
+ END</pre>
+  </body>
+</html>

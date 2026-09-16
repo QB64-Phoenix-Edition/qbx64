@@ -1,0 +1,27 @@
+﻿<html>
+  <head>
+    <title>Ctype Functions Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example use the CSNG and CDBL functions to demonstrate how floating-
+&apos; point precision can be lost when a double-precision number is converted
+&apos; to single precision.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the file menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                                 &apos; Clear the screen
+ d# = 7# / 9#
+ PRINT &quot;d# originally = &quot;; TAB(40); d#
+ s! = CSNG(d#)                       &apos; Convert double (d#) to single (s!)
+ PRINT &quot;s! assigned value from d#, now = &quot;; TAB(40); s!
+ d# = CDBL(s!)                       &apos; Convert single (s!) back to double (d#)
+ PRINT &quot;d# assigned value back from s!, now = &quot;; TAB(40); d#
+</pre>
+  </body>
+</html>

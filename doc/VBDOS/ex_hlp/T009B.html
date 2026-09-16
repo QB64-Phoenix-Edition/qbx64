@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>DragOver Event Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example demonstrates one way to indicate a valid drop target. The
+&apos; mouse pointer changes from the default to a happy face icon when the text
+&apos; box is dragged over a picture box. The mouse pointer returns to the
+&apos; default when the source is dragged elsewhere.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with:
+&apos;    • Small text box
+&apos;    • Large picture box
+&apos; 3. Set the text box DragMode property to 1 (Automatic)
+&apos; 4. Press Alt+F4 to return to the programming environment
+&apos; 5. Copy the code example code below to the form module
+&apos; 6. Press F5 to run the example
+
+ SUB Picture1_DragOver (Source AS CONTROL, X AS SINGLE, Y AS SINGLE, _
+ State AS INTEGER)
+     CONST INSIDE = 2
+     SELECT CASE INSIDE
+          CASE INSIDE        &apos; Load icon
+          Picture1.MousePointer = 4
+          CASE ELSE          &apos; Unload icon
+          Picture1.MousePointer = 0
+     END SELECT
+ END SUB</pre>
+  </body>
+</html>

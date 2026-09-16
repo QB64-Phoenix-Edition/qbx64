@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>HIDE and SHOW Methods Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; The example uses the HIDE method to hide a form and the SHOW method to show
+&apos; the form.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+ DECLARE SUB HideShowDemo ()
+
+ SUB Form_Click ()
+         CALL HideShowDemo
+ END SUB
+
+ SUB HideShowDemo ()
+        HIDE                  &apos; Hide form
+        Msg$ = &quot;Choose OK to make the form reappear.&quot;
+        MSGBOX Msg$           &apos; Display message
+        SHOW                  &apos; Show form again
+ END SUB</pre>
+  </body>
+</html>

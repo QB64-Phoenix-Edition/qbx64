@@ -1,0 +1,78 @@
+﻿<html>
+  <head>
+    <title>ISAMIO Command-Line Options</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+                 <u>ISAM available in Professional Edition only</u>
+──────────────────────────────────────────────────────────────────────────────
+ ISAMIO.EXE converts ISAM database tables to ASCII text files, or ASCII text
+ files to ISAM database tables.
+
+    <b>ISAMIO {option1} asciifile databasename tablename specfile {option2}</b>
+
+    ■ <b>option1</b>        One option from the list below must be specified:
+
+      Option         Description
+      ═══════════    ═══════════════════════════════════════════════════════
+      /? or /H       Displays help for the ISAMIO utility; anything following
+                     these options on the command line is ignored
+      /E             Specifies ASCII text file to create from ISAM table
+      /I             Specifies ISAM table to create from ASCII text file
+
+    ■ <b>asciifile</b>      Name of ASCII file to import (/I) or export (/E)
+
+    ■ <b>databasename</b>   Name of database into which the table should be
+                     placed (/I), or from which the data for the ASCII file
+                     should be taken (/E)
+
+    ■ <b>tablename</b>      Name of table within database file into which records
+                     from the ASCII file should be placed (I), or from which
+                     the data for the ASCII file should be taken (/E)
+
+    ■ <b>specfile</b>       Required only when converting Btrieve files:
+
+                     <b>basictype, size, columnname</b>
+
+                     • <b>basictype</b>     Term used by Btrieve to identify the
+                                     data type
+
+                     • <b>size</b>          Length of field in the Btrieve format;
+                                     size is ignored for all types except
+                                     STRING
+
+                     • <b>columnname</b>    Any valid ISAM column name
+
+    ■ <b>option2</b>        You can specify /A or /C but not both; /F is always
+                     optional:
+
+      Option         Description
+      ═══════════    ═══════════════════════════════════════════════════════
+      /A             Specifies that data being imported (/I) should be
+                     appended to tablename. If tablename does not exist, an
+                     error message is displayed. If /A is not specified,
+                     ISAMIO imports the data into the named table based on
+                     the table description given in specfile. If no specfile
+                     is named (or found), an error message is displayed.
+      /C             When an ISAM table is being imported (/I) from an ASCII
+                     file, /C specifies that the table&apos;s column names should
+                     be taken from the first row of data in the ASCII file;
+                     if omitted, ISAMIO interprets the first row as the
+                     beginning of data records and looks for column names in
+                     specfile.
+      /E             When an ISAM table is being exported (/E), /C specifies
+                     that the table&apos;s column names should appear in the ASCII
+                     file as the first row of data; if omitted, column names
+                     are not exported.
+      /F[: width]    Stipulates the size of fixed-width fields in the data
+                     being imported (/I) or exported (/E); if omitted, fields
+                     are assumed to be comma-delimited. Note: When exporting,
+                     width specifies the width of binary fields; the default
+                     width is 512.
+
+ See Also
+    <i>◄</i><a href="T002E.html">Command-Line Options</a><i>►</i></pre>
+  </body>
+</html>

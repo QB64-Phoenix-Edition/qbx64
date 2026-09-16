@@ -1,0 +1,70 @@
+﻿<html>
+  <head>
+    <title>Eval</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0022.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+     The Eval entry specifies an expression evaluator. The expression
+     evaluator looks up symbols, parses, and evaluates expressions that
+     you enter as arguments to CodeView commands. If there is no Eval
+     entry in TOOLS.INI, CodeView loads the C++ expression evaluator by
+     default. CodeView uses the specified expression evaluator when you
+     are debugging modules with source files ending in the specified
+     extensions.
+
+     <b>Syntax</b>
+
+     Eval:[&lt;path&gt;\]EE&lt;host&gt;&lt;evaluator&gt;.DLL &lt;extension&gt;...
+
+     &lt;path&gt;       The path to the specified expression evaluator.
+
+     &lt;host&gt;       The host environment.
+
+                  <b>Specifier</b>     <b>Operating Environment</b>
+                  D1            MS-DOS
+                  W0            Windows
+
+
+     &lt;evaluator&gt;  The source language expression evaluator.
+
+                  <b>Specifier</b>     <b>Source Language</b>
+                  CAN           C or MASM
+                  CXX           C, C++, or MASM
+
+     &lt;extension&gt;  A source-filename extension. CodeView uses the
+                  specified expression evaluator when it loads a
+                  source file with the given extension. You can list
+                  any number of extensions.
+
+     <b>Example</b>
+
+     The following example loads both the C and C++ expression
+     evaluators for the MS-DOS CodeView:
+
+          Eval:C:\C700\DLL\EED1CAN.DLL .C .ABC .ASM .H
+          Eval:C:\C700\DLL\EED1CXX.DLL .CPP .CXX .XYZ .HXX
+
+     With the entries in this example, when you trace into a module
+     whose source file has the extension &apos;.C&apos;, &apos;.ABC&apos;, or &apos;.ASM&apos;,
+     CodeView uses the C expression evaluator. When you trace into a
+     source file with a &apos;.CXX&apos;, &apos;.CPP&apos;, or &apos;.XYZ&apos; extension, CodeView
+     switches to the C++ expression evaluator. Note that the C++
+     expression evaluator alone is sufficient for most C, C++, and MASM
+     programs.
+
+     You can load expression evaluators after CodeView has started by
+     using the Load command from the Run menu. You can override
+     CodeView&apos;s automatic choice of expression evaluator by using the
+     Language command from the Options menu or the USE command in the
+     Command window.
+
+     For more information about choosing an appropriate expression
+     evaluator and how to use expressions in CodeView, see Chapter 11
+     of the Environment and Tools manual, &quot;Using Expressions in
+     CodeView.&quot;
+                                    -♦-</pre>
+  </body>
+</html>

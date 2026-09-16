@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>ERROR$ and INPUTBOX$ Functions Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; The example uses the ERROR$ function to display the error messages
+&apos; associated with user-input error numbers.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DECLARE SUB ErrorDemo ()
+ CALL ErrorDemo
+
+ SUB ErrorDemo ()
+     ON LOCAL ERROR GOTO Errorhandler          &apos; Set up error handler
+     NL$ = CHR$(13) + CHR$(10)                 &apos; Define new line
+     Msg$ = &quot;Please enter an error number to see the associated error&quot;
+     Msg$ = Msg$ + &quot; message.&quot;
+     Usererror% = VAL(INPUTBOX$(Msg$))
+     ERROR Usererror%                          &apos; Simulate error occurence
+     EXIT SUB
+
+Errorhandler:
+     Msg$ = &quot;The error message for error number &quot;
+     Msg$ = Msg$ + LTRIM$(STR$(ERR)) + &quot; is:&quot; + NL$ + NL$
+     Msg$ = Msg$ + &quot;&quot;&quot;&quot; + ERROR$(ERR) + &quot;&quot;&quot;&quot;
+     MSGBOX Msg$                               &apos; Display message
+     RESUME NEXT
+
+ END SUB</pre>
+  </body>
+</html>

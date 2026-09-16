@@ -1,0 +1,39 @@
+﻿<html>
+  <head>
+    <title>WHILE...WEND Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the WHILE...WEND statement to perform a bubble sort of
+&apos; an array A$.
+
+ CLS                    &apos; Clear the screen
+ CONST FALSE = 0, TRUE = -1
+ DIM I AS INTEGER
+ DIM A$(4)
+ A$(1) = &quot;New York&quot;
+ A$(2) = &quot;Boston&quot;
+ A$(3) = &quot;Chicago&quot;
+ A$(4) = &quot;Seattle&quot;
+ Max = UBOUND(A$)
+ Exchange = TRUE        &apos; Force first pass through the array
+ WHILE Exchange         &apos; Sort until no elements are exchanged
+     Exchange = FALSE   &apos; Compare array elements by pairs; when two are
+                        &apos; exchanged, force another pass by setting Exchange
+                        &apos; to TRUE
+     FOR I = 2 TO Max
+          IF A$(I - 1) &gt; A$(I) THEN
+               Exchange = TRUE
+               SWAP A$(I - 1), A$(I)
+          END IF
+     NEXT
+ WEND
+ CLS
+ FOR I = 1 TO 4
+     PRINT A$(I)
+ NEXT I
+ END</pre>
+  </body>
+</html>

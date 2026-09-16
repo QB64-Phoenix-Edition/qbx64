@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>File Mode Keywords</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+  <b>File Mode Keywords</b>
+
+ ■ The following keywords are used with the OPEN statement to specify file
+   modes:
+
+   Keyword     File Mode
+   ═══════     ═════════════════════════════════════════════════════════════
+   APPEND      Sequential output. Sets the file pointer to the end of file;
+               a PRINT # or WRITE # statement extends (appends to) the file.
+   BINARY      Binary file mode. In binary mode, you can read or write
+               information to any byte position in the file using GET or PUT
+               statements.
+   INPUT       Sequential input.
+   OUTPUT      Sequential output.
+   RANDOM      (Default) Random access. In random-access mode, if no ACCESS
+               clause is present, three attempts are made to open the file
+               when the OPEN statement is executed. Access is attempted in
+               the following order:
+               • Read/write
+               • Write-only
+               • Read-only
+
+   Note: INPUT, OUTPUT, and RANDOM are also used in the OPEN COM statement.
+
+ See: <i>◄</i><a href="T0014.html">File I/O Commands</a><i>►</i>  <i>◄</i><a href="T00CE.html">OPEN Statement (File I/O)</a><i>►</i>  <i>◄</i><a href="T0085.html">OPEN COM Statement</a><i>►</i></pre>
+  </body>
+</html>

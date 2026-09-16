@@ -1,0 +1,73 @@
+﻿<html>
+  <head>
+    <title>Line Identifiers</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Line Identifiers</b>
+
+ ■ Visual Basic supports two types of line identifiers (although their use is
+   not recommended):
+
+   Type                         Description
+   ═══════════════════════════  ════════════════════════════════════════════
+   Alphanumeric line labels(1)  • Consist of 1 to 40 letters and digits
+                                • Must start with a letter
+                                • Must be followed by a colon
+                                • Are not case sensitive
+                                • Cannot consist of Visual Basic keywords
+                                • Can have blanks and tabs between the label
+                                  and the colon
+                                • Three valid examples are:
+
+                                       ALPHA:    ScreenSub:    Alpha:
+
+   Line numbers(2)              • Valid range is 0 - 65,529
+                                • May begin in any column but must be first
+                                  character in the line
+                                • A line may have only one label
+                                • Visual Basic does not require each line in
+                                  a source program to have the same type of
+                                  identifier.
+                                • Valid examples are:
+
+                                       1
+                                       200
+                                       300 PRINT &quot;hello&quot;
+                                       6500
+   ─────────────────────────────────────────────────────────────────────────
+
+ ■ You can mix alphanumeric labels and line numbers in the same program, and
+   you can use alphanumeric labels as objects of any Visual Basic statement
+   where line numbers are permitted except as the object of an IF...END IF
+   statement. See: <i>◄</i><a href="T0103.html">IF...END IF Statement</a><i>►</i>
+
+ ■ A GOTO statement is required when using alphanumeric line labels as
+   objects in IF...END IF statements. For example:
+
+         IF A = 10 THEN GOTO IncomeData
+
+   See: <i>◄</i><a href="T0111.html">GOTO Statement</a><i>►</i>  <i>◄</i><a href="T0103.html">IF...END IF Statement</a><i>►</i>
+
+ ■ Using 0 as a line number is not recommended because:
+   • Error- and event-trapping statements interpret the line number 0 to mean
+     that trapping is disabled. See: <i>◄</i><a href="T00D3.html">Error/Event Trapping Summary</a><i>►</i>
+   • RESUME 0 continues execution on the line where the error occurred,
+     not at line number. See: <i>◄</i><a href="T0135.html">RESUME Statement</a><i>►</i>
+   • Line numbers do not determine the order in which statements are
+     executed. For example, Visual Basic executes statements in the following
+     program in the order 100, 10, 5:
+
+         100 PRINT &quot;The first line executed.&quot;
+         10 PRINT &quot;The second line executed.&quot;
+         5 PRINT &quot;The final line executed.&quot;
+
+  • Some previous versions of Basic expect the lines to be in numerical
+    order: 5, 10, 100.
+  • If you are trapping errors, the ERL function returns only the last line
+    number located before the error. See: <i>◄</i><a href="T0136.html">ERL Function</a><i>►</i>
+</pre>
+  </body>
+</html>

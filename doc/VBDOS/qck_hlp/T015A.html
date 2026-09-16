@@ -1,0 +1,40 @@
+﻿<html>
+  <head>
+    <title>Shift Arguments and Bit Fields</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <i>◄</i><a href="../ex_hlp/T008F.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Shift Arguments and Bit Fields</b>
+
+ ■ To test for the Shift argument, declare constants that define the bits in
+   the argument by loading the CONSTANT.BI file into each module using the
+   $INCLUDE metacommand. Shift constants have the following values:
+
+         Constant       Value
+         ══════════     ════════════════════════════════════════════════════
+         SHIFT_MASK     1
+         CTRL_MASK      2
+         ALT_MASK       4
+
+ ■ Shift constants act as bit masks that you can use to test for any button
+   combination.
+
+ ■ You test for a condition by first assigning each result to a temporary
+   integer variable and comparing Shift to a bit mask. Use the AND operator
+   with the Shift argument to test whether the condition is greater than 0,
+   indicating that the modifier has been pressed. For example:
+
+         ShiftDown% = (Shift AND SHIFT_MASK) &gt; 0
+         CtrlDown% = (Shift AND CTRL_MASK) &gt; 0
+
+ ■ You can test for any combination of conditions in a procedure. For
+   example:
+
+         IF ShiftDown% AND CtrlDown% THEN BEEP
+
+   See: <i>◄</i><a href="T0159.html">KeyDown Event</a><i>►</i>  <i>◄</i><a href="T0159.html">KeyUp Event</a><i>►</i>
+</pre>
+  </body>
+</html>

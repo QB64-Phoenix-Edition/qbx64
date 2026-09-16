@@ -1,0 +1,161 @@
+﻿<html>
+  <head>
+    <title>Article Q42587</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> VB for MS-DOS Sample to Change the Mouse Shape in Graphics Mode</b> - Q42587
+
+ The code shown below demonstrates a method of creating a mouse cursor
+ of a different shape when in a graphics mode. This example shape is
+ taken from Page 7-31 of the &quot;Microsoft Mouse Programmer&apos;s Reference
+ Guide&quot; and requires an IBM EGA or IBM VGA or compatible graphics
+ adapter.
+
+ The sample BASIC code on Page 6-15 of the same manual is not
+ appropriate for Visual Basic for MS-DOS. The following
+ changes must be made to the program:
+
+ 1. The array &quot;CURSOR&quot; must be dimensioned.
+
+ 2. The array &quot;CURSOR&quot; must be in a COMMON block.
+
+ 3. The fourth parameter passed to MOUSE on line 4500 must be
+    VARPTR(CURSOR(0,0))
+
+ Code Example
+ ------------
+
+ &apos; To try this example in VBDOS.EXE:
+ &apos; 1. From the File menu, choose New Project.
+ &apos; 2. Copy the code example to the Code window.
+ &apos; 3. Press F5 to run the program.
+
+ DECLARE SUB mouse (m1%, m2%, m3%, m4%)
+ DECLARE FUNCTION MouseInit% ()
+ DECLARE SUB MouseShow ()
+ DECLARE SUB MouseButPos (ButStat%, CurHor%, CurVert%)
+
+ &apos; To run this program in the environment, you must invoke the
+ &apos; environment with the /L switch to load the default Quick library:
+ &apos;    VBDOS.EXE /L          for Visual Basic 1.0 for MS-DOS
+
+ &apos; Use the following include file for Visual Basic 1.0 for MS-DOS:
+ REM $INCLUDE: &apos;VBDOS.BI&apos;
+
+ DEFINT A-Z
+ DIM cursor(16, 2)
+ COMMON cursor()
+
+ &apos; Data for an HOUR Glass shape.
+ &apos;Array Screen Mask             binary
+ Cursor(0, 0) = &amp;H07E0         &apos;0000011111100000
+ Cursor(1, 0) = &amp;H0180         &apos;0000000110000000
+ Cursor(2, 0) = &amp;H0000         &apos;0000000000000000
+ Cursor(3, 0) = &amp;HC003         &apos;1100000000000011
+ Cursor(4, 0) = &amp;HF00F         &apos;1111000000001111
+ Cursor(5, 0) = &amp;HC003         &apos;1100000000000011
+ Cursor(6, 0) = &amp;H0000         &apos;0000000000000000
+ Cursor(7, 0) = &amp;H0180         &apos;0000000110000000
+ Cursor(8, 0) = &amp;H07E0         &apos;0000011111100000
+ Cursor(9, 0) = &amp;HFFFF         &apos;1111111111111111
+ Cursor(10, 0) = &amp;HFFFF         &apos;1111111111111111
+ Cursor(11, 0) = &amp;HFFFF        &apos;1111111111111111
+ Cursor(12, 0) = &amp;HFFFF        &apos;1111111111111111
+ Cursor(13, 0) = &amp;HFFFF        &apos;1111111111111111
+ Cursor(14, 0) = &amp;HFFFF        &apos;1111111111111111
+ Cursor(15, 0) = &amp;HFFFF        &apos;1111111111111111
+
+ &apos; Cursor mask                 binary
+ Cursor(0, 1) = &amp;H0000         &apos;0000000000000000
+ Cursor(1, 1) = &amp;H700E         &apos;0111000000001110
+ Cursor(2, 1) = &amp;H1C38         &apos;0001110000111000
+ Cursor(3, 1) = &amp;H0660         &apos;0000011001100000
+ Cursor(4, 1) = &amp;H03C0         &apos;0000001111000000
+ Cursor(5, 1) = &amp;H0660         &apos;0000011001100000
+ Cursor(6, 1) = &amp;H1C38         &apos;0001110000111000
+ Cursor(7, 1) = &amp;H700E         &apos;0111000000001110
+ Cursor(8, 1) = &amp;H0000         &apos;0000000000000000
+ Cursor(9, 1) = &amp;H0000         &apos;0000000000000000
+ Cursor(10, 1) = &amp;H0000        &apos;0000000000000000
+ Cursor(11, 1) = &amp;H0000        &apos;0000000000000000
+ Cursor(12, 1) = &amp;H0000        &apos;0000000000000000
+ Cursor(13, 1) = &amp;H0000        &apos;0000000000000000
+ Cursor(14, 1) = &amp;H0000        &apos;0000000000000000
+ Cursor(15, 1) = &amp;H0000        &apos;0000000000000000
+
+
+ Button$(0) = &quot;Left Up   / Right Up  &quot;
+ Button$(1) = &quot;Left Down / Right Up  &quot;
+ Button$(2) = &quot;Left Up   / Right Down&quot;
+ Button$(3) = &quot;Left Down / Right Down&quot;
+
+ SCREEN 9
+ &apos; This part initializes the mouse.
+ IF MouseInit = 0 THEN
+   PRINT &quot;can not initialize mouse&quot;
+   END
+ END IF
+
+ &apos; This is the part that makes the shape.
+ m1 = 9
+ m2 = 7
+ m3 = 7
+ m4 = VARPTR(cursor(0, 0))
+ CALL mouse(m1, m2, m3, m4)
+
+ &apos; This call turns the mouse cursor on.
+ MouseShow
+
+ LOCATE 10, 10: PRINT &quot;Button Status :&quot;;
+ LOCATE 11, 10: PRINT &quot;Horizontal pos :&quot;;
+ LOCATE 12, 10: PRINT &quot;Vertical pos  :&quot;;
+
+ WHILE INKEY$ = &quot;&quot;
+ CALL MouseButPos(ButStat, CurHor, CurVert)
+
+ LOCATE 10, 25: PRINT Button$(ButStat)
+ LOCATE 11, 25: PRINT CurHor
+ LOCATE 12, 25: PRINT CurVert
+ WEND
+
+ SUB mouse (m1, m2, m3, m4)
+   DIM InRegs AS RegType
+   InRegs.ax = m1
+   InRegs.bx = m2
+   InRegs.cx = m3
+   InRegs.dx = m4
+   CALL INTERRUPT(51, InRegs, InRegs)
+   m1 = InRegs.ax
+   m2 = InRegs.bx
+   m3 = InRegs.cx
+   m4 = InRegs.dx
+
+ END SUB
+
+ SUB MouseButPos (ButStat, CurHor, CurVert)
+   m1 = 3
+   CALL mouse(m1, m2, m3, m4)
+   ButStat = m2
+   CurHor = m3
+   CurVert = m4
+ END SUB
+
+ FUNCTION MouseInit
+    m1 = 0
+    CALL mouse(m1, m2, m3, m4)
+    MouseInit = m1
+
+ END FUNCTION
+
+ SUB MouseShow
+   m1 = 1
+   CALL mouse(m1, m2, m3, m4)
+
+ END SUB</pre>
+  </body>
+</html>

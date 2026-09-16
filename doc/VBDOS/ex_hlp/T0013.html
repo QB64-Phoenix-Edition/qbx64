@@ -1,0 +1,52 @@
+﻿<html>
+  <head>
+    <title>DIM Statement, MSGBOX Function, and MSGBOX Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example shows how the MSGBOX statement can be used to display messages
+&apos; or other information to the user. In addition to displaying information,
+&apos; the MSGBOX function returns a value indicating the button selected by the
+&apos; user. The DIM statement is used to share the value of a variable between
+&apos; procedures and the form module.
+
+&apos; When you run the example, select Command1 to see how the MSGBOX statement
+&apos; works and then select Command2 to see how the MSGBOX function works.
+&apos; Finally, click the form to display the value returned by the MSGBOX
+&apos; function.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with two command
+&apos;    buttons
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+ DIM SHARED Value#
+
+ SUB Command1_Click ()
+     MSGBOX &quot;MSGBOX Statement, no value is returned&quot;, 1, _
+     &quot;MSGBOX Statement Example&quot;
+ END SUB
+
+ SUB Command2_Click ()
+     Value# = MSGBOX(&quot;MSGBOX Function value is returned&quot;, 1, _
+     &quot;MSGBOX Function Example&quot;)
+ END SUB
+
+ SUB Form_Click ()
+     PRINT &quot;Value returned from MSGBOX function was&quot; + STR$(Value#)
+     SELECT CASE Value#
+     CASE 1
+          PRINT &quot;OK button was selected&quot;
+     CASE 2
+          PRINT &quot;Cancel button or ESC key was selected&quot;
+     END SELECT
+
+ END SUB
+</pre>
+  </body>
+</html>

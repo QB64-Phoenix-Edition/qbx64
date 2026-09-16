@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>ABS Function, SGN Function, and DEFtype Statements Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example finds the cube root of an input value. The ABS and
+&apos; SGN functions test whether the current guess is accurate. The
+&apos; DEFDBL statement establishes the default data type for the
+&apos; variables.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                                        &apos; Clear the screen
+ DEFDBL A-Z
+ CONST Precision = .0000001#
+ CONST LowGuess = -1, HighGuess = 1, ExactGuess = 0
+ CLS                                        &apos; Clear the screen
+ INPUT &quot;Enter a value: &quot;, Value             &apos; Prompt for input
+ X1 = 0#: X2 = Value                        &apos; Make the first two guesses
+ accuracy$ = &quot;approximate&quot;
+ DO UNTIL ABS(X1 - X2) &lt; Precision          &apos; Loop until the difference
+     X = (X1 + X2) / 2#                     &apos; between guesses is less than
+     SELECT CASE SGN(X * X * X - Value)     &apos; the required precision;
+     CASE IS = LowGuess                     &apos; adjust the guesses
+          X1 = X
+     CASE IS = HighGuess
+          X2 = X
+     CASE IS = ExactGuess
+          accuracy$ = &quot;Exact&quot;
+          X1 = X2
+     END SELECT
+ LOOP
+ PRINT &quot;The &quot;; accuracy$; &quot; cube root is&quot;; X</pre>
+  </body>
+</html>

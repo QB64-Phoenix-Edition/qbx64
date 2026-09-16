@@ -1,0 +1,130 @@
+﻿<html>
+  <head>
+    <title>Article Q46980, Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> CALL INTERRUPT Example to Get Disk Drive Capacity, Free Space</b> - Q46980
+
+ Code Sample
+ -----------
+
+ You can compile this program within the QuickBasic environment as
+ follows:
+
+    QB filename /L [ QB.QLB ]
+
+ For Basic PDS versions 7.0 and 7.1, start the QBX.EXE environment as
+ follows:
+
+    QBX filename /L [ QBX.QLB]
+
+ Or, compile with BC.EXE and LINK.EXE as follows:
+
+    BC filename [ options ]
+    LINK filename,,,QB.LIB [ options ]
+
+ For Basic PDS versions 7.0 and 7.1, use BC.EXE and LINK.EXE as follows:
+
+    BC filename [ options ]
+    LINK filename,,,QBX.LIB [ options ]
+
+ DECLARE FUNCTION unsignedlong&amp; (num%)
+ REM ******************************************************************
+ REM **                                                              **
+ REM ** RegType is a user-defined type used by the CALL INTERRUPT    **
+ REM ** routine. The file QB.BI contains the user-defined type and   **
+ REM ** the prototyping for the subprogram INTERRUPT. The            **
+ REM ** INTERRUPT routine is located in the QB.QLB and the QB.LIB.  **
+ REM **                                                              **
+ REM ** For Basic PDS 7.0 use QBX.BI for the include file and the    **
+ REM ** library QBX.QLB or QBX.LIB for CALL INTERRUPT support.      **
+ REM **                                                              **
+ REM ** Note: When not using the user-defined type provided with     **
+ REM **       the QuickBasic package, the length of the TYPE must    **
+ REM **       be 20 bytes long. Unpredictable results will occur     **
+ REM **       if the length is less than 20 bytes.                  **
+ REM **                                                              **
+ REM ******************************************************************
+
+ TYPE RegType
+   AX    AS INTEGER
+   BX    AS INTEGER
+   CX    AS INTEGER
+   DX    AS INTEGER
+   BP    AS INTEGER
+   SI    AS INTEGER
+   DI    AS INTEGER
+   FLAGS AS INTEGER
+   DS    AS INTEGER
+   ES    AS INTEGER
+ END TYPE
+ DIM REGS AS RegType
+ CLS
+ PRINT &quot;**  Drive Capacity Utility  **&quot;: PRINT
+ PRINT &quot;NOTE: Drive number ranges 0 through 26, where A = 1, C = 3&quot;
+ PRINT
+ INPUT &quot;Drive number to obtain drive capacity from : &quot;, DriveNum%
+ IF DriveNum% &lt; 0 OR DriveNum% &gt; 26 THEN
+    PRINT
+    PRINT &quot;ERROR: Invalid Drive Number (RANGE: 0 thru 26)&quot;
+    PRINT
+    END
+ END IF
+ REGS.AX = &amp;H3600      &apos; ** AH = 36, AL = 00
+ REGS.DX = DriveNum%   &apos; ** DH = ??, DL = DriveNum%
+ CALL INTERRUPT(&amp;H21, REGS, REGS)
+ IF REGS.AX = -1 THEN    &apos; ** -1 = &amp;HFFFF
+    PRINT
+    PRINT &quot;ERROR: Invalid Drive Specification&quot;
+    PRINT
+    END
+ END IF
+
+ REM ** Convert the signed register values to &quot;unsigned&quot; long integer
+ REM    values. This ensures that the amount of free disk space will be
+ REM    a positive unsigned value.
+
+ BXLong&amp; = unsignedlong&amp;(REGS.BX)
+ CXLong&amp; = unsignedlong&amp;(REGS.CX)
+ DXLong&amp; = unsignedlong&amp;(REGS.DX)
+
+ REM ** TEMP = [ Sectors per cluster ] TIMES [ Bytes per Sector ]    **
+ Temp&amp; = REGS.AX * CXLong&amp;
+
+ REM ** CAPACITY  = [ TEMP ] TIMES [ Clusters per Drive ]            **
+ Capacity&amp; = Temp&amp; * DXLong&amp;
+
+ REM ** AVAILABLE = [ TEMP ] TIMES [ Number of Available Clusters ]  **
+ Available&amp; = Temp&amp; * BXLong&amp;
+
+ REM ** INUSE     = [ CAPACITY ] MINUS [ AVAILABLE ]                 **
+ InUse&amp; = Capacity&amp; - Available&amp;
+
+ PRINT
+ PRINT &quot;Drive Number = &quot;; DriveNum%
+ IF DriveNum% = 0 THEN
+    PRINT &quot;** Default drive number used **&quot;
+ ELSE
+    PRINT &quot;      Letter =  &quot;; CHR$(64 + DriveNum%)
+ END IF
+ PRINT
+ PRINT USING &quot;Capacity  = ###,###,###&quot;; Capacity&amp;
+ PRINT USING &quot;In Use    = ###,###,###&quot;; InUse&amp;
+ PRINT &quot;            ===========&quot;
+ PRINT USING &quot;Available = ###,###,###&quot;; Available&amp;
+ END
+
+ FUNCTION unsignedlong&amp; (num%)
+        IF num% &lt; 0 THEN
+                unsignedlong&amp; = num% + 65536
+        ELSE
+                unsignedlong&amp; = num%
+        END IF
+ END FUNCTION</pre>
+  </body>
+</html>

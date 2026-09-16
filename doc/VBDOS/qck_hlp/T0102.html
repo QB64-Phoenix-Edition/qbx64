@@ -1,0 +1,43 @@
+﻿<html>
+  <head>
+    <title>IF TYPEOF Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T0088.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T009A.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Allows conditional execution based on the evaluation of a Boolean
+ expression and processing specific to a particular control type.
+
+    <b>IF {condition | TYPEOF ctlname IS controltype} THEN</b>
+         <b>[statementblock-1]</b>
+    <b>[ELSEIF TYPEOF ctlname IS controltype THEN</b>
+         <b>[statementblock-2]]...</b>
+    <b>[ELSE</b>
+         <b>[statementblock-n]]</b>
+    <b>END IF</b>
+
+    ■ <b>condition</b>         Any expression that can be evaluated as True
+                        (nonzero) or False (zero)
+
+    ■ <b>ctlname</b>           Any valid control name
+
+    ■ <b>controltype</b>       One of the following valid control types:
+
+                        CheckBox           ComboBox          CommandButton
+                        Custom             DirListBox        DriveListBox
+                        FileListBox        Frame             Label
+                        HScrollBar         ListBox           Menu
+                        OptionButton       PictureBox        TextBox
+                        Timer              VScrollBar
+
+    ■ <b>statementblock-1</b>  Any number of statements on any number of lines,
+      <b>...</b>               separated by colons (:)
+      <b>statementblock-n</b>
+
+ See Also
+    <i>◄</i><a href="T0103.html">IF...END IF Statement</a><i>►</i>            <i>◄</i><a href="T0011.html">Loops and Decision Structures</a><i>►</i>
+    <i>◄</i><a href="T0104.html">SELECT CASE Statement</a><i>►</i>
+</pre>
+  </body>
+</html>

@@ -1,0 +1,29 @@
+﻿<html>
+  <head>
+    <title>ERDEV and ERDEV$ Functions Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example prints the values of ERDEV and ERDEV$ after the program
+&apos; generates an error attempting to open a text file.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DEFINT A-Z
+
+ ON ERROR GOTO ErrorHandler       &apos; Indicate first line of error handler
+ OPEN &quot;A:JUNK.DAT&quot; FOR INPUT AS #1&apos; Attempt to open the file
+ END
+
+ErrorHandler:                     &apos; Error handling routine
+ PRINT &quot;ERDEV value is &quot;; ERDEV   &apos; Prints values of ERDEV and ERDEV$
+ PRINT &quot;Device name is &quot;; ERDEV$  &apos; and returns error control to Visual Basic
+ SLEEP 2
+ ON ERROR GOTO 0</pre>
+  </body>
+</html>

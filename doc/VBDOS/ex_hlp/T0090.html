@@ -1,0 +1,24 @@
+﻿<html>
+  <head>
+    <title>Keypress Event Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example illustrates the use of the KeyPress event by showing a
+&apos; procedure that converts the text entered into a text box to uppercase.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with a text box
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+ SUB Text1_KeyPress (KeyAscii AS INTEGER)
+     C$ = CHR$(KeyAscii)
+     Keyascii = ASC(UCASE$(C$))
+ END SUB</pre>
+  </body>
+</html>

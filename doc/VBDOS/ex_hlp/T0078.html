@@ -1,0 +1,54 @@
+﻿<html>
+  <head>
+    <title>VARPTR and VARSEG Functions Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the VARPTR and VARSEG functions in a CALL statement
+&apos; to pass a Basic array to a C function.
+
+&apos; Note: To run this example, you must separately compile the C function
+&apos; with the large-model (/AL) switch and either place the object module in
+&apos; a Quick library or link it to the Basic program.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DEFINT A-Z
+ DECLARE SUB AddArr CDECL (BYVAL Offs, BYVAL Segm, BYVAL Num)
+ DIM A(1 TO 100) AS INTEGER
+
+ CLS                          &apos; Clear the screen
+ FOR I = 1 TO 15              &apos; Fill the array with the numbers 1 to 15
+     A(I) = I
+ NEXT I
+
+&apos; Call the C function. AddArr expects a far address (segment and offset).
+&apos; Because CDECL puts things on the stack from right to left, place the
+&apos; offset VARPTR(A(1)) first in the list, followed by the segment
+&apos; VARSEG(A(1)).
+
+ CALL AddArr(VARPTR(A(1)), VARSEG(A(1)), 15)
+ FOR I = 1 TO 15              &apos; Print the modified array
+     PRINT A(I)
+ NEXT I
+ END
+
+&apos; /* C Function AddArr */
+&apos; /* Add one to the first num elements of array arr.*/
+&apos; void far addarr(arr,num)
+&apos; int far *arr;
+&apos; int num;
+&apos; {
+&apos;     int i;
+&apos;     for(i=0;i&lt;num;i++) arr[i]++;
+&apos; }
+
+
+</pre>
+  </body>
+</html>

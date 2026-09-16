@@ -1,0 +1,50 @@
+﻿<html>
+  <head>
+    <title>DEFtype Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T00F6.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T003B.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>DEFtype letterrange [,letterrange]...</b>
+
+ Usage Notes
+   ■ By using one of the DEFtype statements (DEFINT, DEFLNG, DEFCUR, DEFSNG,
+     DEFDBL, or DEFSTR), you can specify that all variables starting with a
+     given letter or range of letters are one of the elementary variable
+     types without using a type-declaration suffix.
+
+   ■ DEFtype sets the default data type. For example, in the following code
+     fragment, Message is a string variable:
+
+         DEFSTR A-Q
+         .
+         .
+         .
+         Message = &quot;Out of stack space.&quot;
+
+   ■ The case of the letters in letterrange is not significant. These three
+     statements are equivalent:
+
+         DEFINT I-N
+         DEFINT i-n
+         DEFINT i-N
+
+   ■ A type-declaration character (%, &amp;, !, #, @, $) always takes precedence
+     over a DEFtype statement. DEFtype statements do not affect record
+     elements.
+
+   ■ If you do not specify a data type in a DEFtype statement, single-
+     precision is the default.
+
+   ■ After you specify a DEFtype statement in your program, Visual Basic
+     automatically inserts a corresponding DEFtype statement in each
+     procedure you create.
+
+   ■ DEFtype statements only affect variable names in the module in which
+     they appear. A DEFtype statement affects all variables starting with
+     the given letter or range of letters. Note: I%, I&amp;, I!, I#, I@, and I$
+     are all distinct variables, and each can hold a different value.
+</pre>
+  </body>
+</html>

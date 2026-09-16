@@ -1,0 +1,40 @@
+﻿<html>
+  <head>
+    <title>AutoRedraw Property Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0179.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00C1.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>{[form.][picturebox.]AutoRedraw[ = boolean%]</b>
+
+ Usage Notes
+   ■ AutoRedraw automatically redraws the output from the PRINT method on a
+     form or in a picture box. For example, the object is resized or
+     redisplayed after being hidden by another form. See: <i>◄</i><a href="../qck_hlp/T01CB.html">PRINT Method</a><i>►</i>
+
+   ■ When AutoRedraw is set to True (-1), no Paint events are generated.
+     See: <i>◄</i><a href="../qck_hlp/T0161.html">Paint Event</a><i>►</i>
+
+   ■ Regardless of the state of AutoRedraw, if you set the BackColor
+     property, all graphics and print output, including the background image,
+     is erased. In general, all print output should be redisplayed in a Paint
+     event unless AutoRedraw is set to True (-1). See: <i>◄</i><a href="../qck_hlp/T017B.html">BackColor Property</a><i>►</i>
+
+   ■ When AutoRedraw is set to False (0), if you clear the drawing area with
+     the CLS method, background characters are not deleted. To clear the
+     background graphics, set AutoRedraw to True (-1) and then use the CLS
+     method. See: <i>◄</i><a href="../qck_hlp/T01C2.html">CLS Method</a><i>►</i>
+
+   ■ You can save a substantial amount of memory by setting AutoRedraw to
+     False (0) on forms that do not need to be repainted.
+
+   ■ For sizable forms, the background image is the size of the screen. For
+     nonsizable forms, the background image is the size of the form.
+
+   ■ If the form size is changed at run time, a new background image is
+     created with the new size. Any newly exposed areas are filled in with
+     the background color or pattern.
+</pre>
+  </body>
+</html>

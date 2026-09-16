@@ -1,0 +1,59 @@
+﻿<html>
+  <head>
+    <title>Logical Operators</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <i>◄</i><a href="../ex_hlp/T0065.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Logical Operators</b>
+
+ ■ Logical (or Boolean) operators perform the following kinds of tasks:
+
+   • Bit manipulations  • Boolean operations  • Tests on multiple relations
+
+ ■ Visual Basic uses the following six logical operators, listed in order of
+   precedence:
+
+         Operator    Description
+         ════════    ═══════════════════════════════════════════════════════
+         NOT         Bit-wise complement (logical negative)
+         AND         Conjunction
+         OR          Inclusive OR (disjunction)
+         XOR         Exclusive OR (either OR but not both)
+         EQV         Logical equivalence
+         IMP         Implied (first operand false and second operand true)
+
+ ■ Logical operators return a True (-1) or False (zero) value to use in
+   making decisions.
+
+ ■ The standard syntax for logical operators is:
+
+         <b>result = expression-1 operator expression-2</b>
+
+ ■ Logical (or Boolean) operations in an expression are performed after
+   arithmetic and relational operations in order of precedence.
+   See: <i>◄</i><a href="T005A.html">Arithmetic Operators</a><i>►</i>  <i>◄</i><a href="T005B.html">Relational Operators</a><i>►</i>
+
+ ■ Results of logical operations are returned based on the truth table for
+   logical operators. See: <i>◄</i><a href="T005F.html">Truth Table for Logical Operators</a><i>►</i>
+
+ ■ Expressions are converted to integers or long integers before a Boolean
+   operation is performed.
+
+ ■ Operands of logical operators must be in the range -2,147,483,648 to
+   2,147,483,647, inclusive; if operands are not in this range, an error
+   occurs.
+
+ ■ If the expressions evaluate to 0 or -1, a Boolean operation returns 0 or
+   -1 as the result. Because Boolean operators do bit-wise calculations,
+   using values other than 0 for False and -1 for True may produce unexpected
+   results.
+
+ ■ Use extra care when bitmasking, since the bit-wise AND and the logical AND
+   perform the same operation. See: <i>◄</i><a href="../ex_hlp/T0065.html">Logical Operators Example</a><i>►</i>
+
+ See: <i>◄</i><a href="T0058.html">Expressions and Operators Summary</a><i>►</i>
+</pre>
+  </body>
+</html>

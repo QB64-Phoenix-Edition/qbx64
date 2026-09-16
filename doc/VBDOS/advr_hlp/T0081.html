@@ -1,0 +1,46 @@
+﻿<html>
+  <head>
+    <title>LBOUND, UBOUND Functions Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T00F8.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0063.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>LBOUND(array [,dimension%])</b>
+ <b>UBOUND(array [,dimension%])</b>
+
+ Usage Notes
+   ■ The UBOUND function can be used with the LBOUND function to determine
+     the size of an array.
+
+   ■ Use REDIM with the PRESERVE keyword to change the size of an array to
+     the exact size you need. Use UBOUND to tell how many filled elements
+     there are in the array since they will all be filled.
+     See: <i>◄</i><a href="../qck_hlp/T00F2.html">REDIM Statement</a><i>►</i>
+
+   ■ LBOUND and UBOUND return the values listed below for an array with the
+     following dimensions:
+
+         DIM A(1 TO 100, 0 TO 3, -3 TO 4)
+
+         Usage          Value Returned
+         ═══════════    ════════════════════════════════════════════════════
+         UBOUND(A,1)    100
+         UBOUND(A,2)    3
+         UBOUND(A,3)    4
+         LBOUND(A,1)    1
+         LBOUND(A,2)    0
+         LBOUND(A,3)    -3
+
+   ■ You can use the shortened syntax UBOUND(array) or LBOUND(array) for one-
+     dimensional arrays, because the default value for dimension% is 1.
+
+   ■ The default lower bound for any dimension is either 0 or 1, depending on
+     the setting of the OPTION BASE statement. If OPTION BASE is 0, the
+     default lower bound is 0; if OPTION BASE is 1, the default lower bound
+     is 1. See: <i>◄</i><a href="../qck_hlp/T00F7.html">OPTION BASE Statement</a><i>►</i>
+
+   ■ Arrays dimensioned using the TO clause in the DIM statement can have any
+     integer value as a lower bound. See: <i>◄</i><a href="../qck_hlp/T00ED.html">DIM Statement</a><i>►</i></pre>
+  </body>
+</html>

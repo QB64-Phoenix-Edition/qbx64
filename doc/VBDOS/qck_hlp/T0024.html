@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>Array Out of Memory Error</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Array Out of Memory Error</b>
+
+ ■ It is possible to get a &quot;Subscript out of range&quot; error when you declare a
+   huge dynamic array, even though you have plenty of memory. This is because
+   when you use the huge (/Ah) option, you can declare dynamic fixed-length
+   string arrays and dynamic numeric arrays to a size greater than 64K.
+   However, if you are declaring an array and the size of its elements isn&apos;t
+   an even power of 2, the array will be limited to 128K.
+   See: <i>◄</i><a href="T0039.html">BC Command-Line Options</a><i>►</i>
+
+ ■ You can obtain huge arrays greater than 128K by padding the type to become
+   a size that is a power of 2. For example:
+
+         TYPE Padded
+              A   AS DOUBLE
+              B   AS STRING * 215
+              Pad AS STRING * 33       &apos; To pad out the type to 256 bytes
+         END TYPE
+         Max = 430
+         REM $DYNAMIC
+         DIM NewOne(Max) AS Padded
+
+ See: <i>◄</i><a href="T003C.html">Array Storage Summary</a><i>►</i></pre>
+  </body>
+</html>

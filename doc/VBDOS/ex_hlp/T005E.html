@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>REDIM Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the PRESERVE keyword in the REDIM statement to add
+&apos; records to an existing array as more data is entered.
+
+ DATA 23, -45, 6, 5, 1, 12, 7, 1, -9, 0
+
+ CLS                                      &apos; Clear the screen
+ REDIM X(1 TO 10) AS INTEGER              &apos; Create dynamic array
+ FOR I% = 1 TO 10                         &apos; Read in data
+         READ X(I%)
+ NEXT I%
+ DO
+  INPUT &quot;Item to add to list (ENTER to finish)&quot;; A$   &apos; Resize array X()
+  IF LEN(A$) THEN                                     &apos; as items are added
+   REDIM PRESERVE X(1 TO UBOUND(X) + 1) AS INTEGER    &apos; using REDIM with
+   X(UBOUND(X)) = VAL(A$)                             &apos; PRESERVE keyword
+  END IF
+ LOOP WHILE LEN(A$)
+ FOR I% = 1 TO UBOUND(X)                  &apos; Print array
+         PRINT X(I%)
+ NEXT I%
+ END</pre>
+  </body>
+</html>

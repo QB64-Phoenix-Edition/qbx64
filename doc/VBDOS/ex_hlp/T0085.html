@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>LTRIM$, RTRIM$, STR$, and VAL Functions Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses VAL and STR$ to convert a hexadecimal number to a
+&apos; decimal number. The LTRIM$ and RTRIM$ functions are used to trim blanks
+&apos; from the resulting string.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                               &apos; Clear the screen
+
+&apos; Accept all data as ASCII text and assign it to a string.
+ LINE INPUT &quot;Enter hexadecimal value to be converted to decimal: &quot;; fathex$
+ hexnum$ = LTRIM$(RTRIM$(fathex$)) &apos; Trim blanks off both sides of string
+ outhex$ = UCASE$(hexnum$)         &apos; Convert characters to uppercase
+ num# = VAL(&quot;&amp;H&quot; + outhex$)        &apos; &amp;H tells VAL that A,B,C,to F are OK
+ dnum$ = STR$(num#)                &apos; STR$ converts decimal back to string
+ PRINT &quot;Your input is &quot;; &quot;&amp;H &quot; + outhex$
+ LOCATE 19, 1
+ PRINT &quot;Hex input     &quot;; &quot;&amp;H &quot; + outhex$; &quot; equals &quot;; dnum$; &quot; in decimal&quot;
+ PRINT &quot;Decimal value &quot;; dnum$; &quot; equals &quot;; &quot;&amp;H &quot; + outhex$; &quot; in hex&quot;
+ PRINT
+ END</pre>
+  </body>
+</html>

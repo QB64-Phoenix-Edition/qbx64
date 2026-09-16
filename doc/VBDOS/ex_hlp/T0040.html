@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>Trigonmetric Functions Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; The example shows how ATN, COS, SIN, and TAN can be used to derive other
+&apos; trigonometric functions.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                                    &apos; Clear the screen
+ PI# = 3.14159265359#                   &apos; Value for Pi
+ PRINT &quot;PI:&quot;, PI#
+ X# = PI# / 4#                          &apos; 45 degrees/pass angle in radians
+ Sec# = 1 / COS(X#)                     &apos; Calculates Secant
+ PRINT &quot;Secant:&quot;, Sec#
+ Csc# = 1 / SIN(X#)                     &apos; Calculates CoSecant
+ PRINT &quot;CoSecant:&quot;, Csc#
+ Cot# = 1 / TAN(X#)                     &apos; Calculates CoTangent
+ PRINT &quot;CoTangent:&quot;, Cot#
+ Arcsin# = ATN(X# / SQR(1 - X# * X#))   &apos; Calculates ArcSin
+ PRINT &quot;ArcSin:&quot;, Arcsin#
+
+&apos; To convert from Degrees to Radians multiply Degrees by PI#/180.
+&apos; To convert from Radians to Degrees multiply Radians by 180/PI#.</pre>
+  </body>
+</html>

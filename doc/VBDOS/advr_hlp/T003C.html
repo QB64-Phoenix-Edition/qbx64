@@ -1,0 +1,133 @@
+﻿<html>
+  <head>
+    <title>COLOR Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0095.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T002C.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <u>Syntax 1:</u> Screen Mode 0 (Text Only)
+    <b>COLOR [foreground&amp;] [,[background&amp;] [,border&amp;]]</b>
+
+ <u>Syntax 2:</u> Screen Mode 1
+    <b>COLOR [background&amp;] [,palette%]</b>
+
+ <u>Syntax 3:</u> Screen Modes 4, 12, 13
+    <b>COLOR [foreground&amp;]</b>
+
+ <u>Syntax 4:</u> Screen Modes 7, 8, 9, 10
+    <b>COLOR [foreground&amp;] [,background&amp;]</b>
+
+ Usage Notes (General)
+   ■ References to the COLOR statement are not allowed when forms are
+     showing and cause Visual Basic to generate an error. Use the HIDE method
+     to hide any visible forms or controls before executing this statement.
+     See: <i>◄</i><a href="../qck_hlp/T01C7.html">HIDE Method</a><i>►</i>
+
+   ■ The available color attributes for COLOR depend on your graphics
+     adapter and the screen mode set by the most recent SCREEN statement.
+     See: <i>◄</i><a href="T0026.html">Adapters and Displays</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T008D.html">SCREEN Statement</a><i>►</i>
+
+   ■ Visual Basic generates the error message &quot;Illegal function call&quot; if you
+     attempt to either:
+     • Specify COLOR statement arguments outside allowable ranges
+     • Use the COLOR statement in screen modes 2, 3, or 11
+
+   ■ The foreground can be the same color as the background, making both
+     characters and graphics invisible.
+
+   ■ The default background color is black for all display hardware
+     configurations and all screen modes. This background is produced by the
+     default display color of 0 associated with the background color
+     attribute of 0.
+
+   ■ With an EGA, VGA, or MCGA installed, the PALETTE statement gives you
+     flexibility in assigning different display colors to the attribute
+     color ranges for the foreground, background, and border colors.
+     See: <i>◄</i><a href="../qck_hlp/T0096.html">PALETTE Statement</a><i>►</i>
+
+ Usage Notes (Screen Mode 0, Text Only)
+   ■ The foreground color value must be an integer expression between 0 and
+     31, inclusive. Sixteen colors can be selected with the integers 0-15.
+     A blinking version of a color is specified by adding 16 to the color
+     number. For example, a blinking color 7 is equal to 7+16, or 23.
+     See: <i>◄</i><a href="../qck_hlp/T00A0.html">Color Attributes and Values (SCREEN)</a><i>►</i>
+
+   ■ The background color value is an integer expression between 0 and 7,
+     inclusive, and is the color of the background for each text character.
+     Blinking background colors are not supported.
+
+   ■ The border color, which fills the screen area outside the text area, is
+     an integer expression between 0 and 15, inclusive.
+
+   ■ The border&amp; argument has no effect with:
+     • IBM Enhanced Graphics Adapter (EGA)
+     • IBM Video Graphics Array adapter (VGA)
+     • IBM Multicolor Graphics Array adapter (MCGA)
+     • Forms
+
+ Usage Notes (Screen Mode 1)
+   ■ In screen mode 1, a COLOR statement overrides PALETTE statements that
+     were executed previously. See: <i>◄</i><a href="../qck_hlp/T0096.html">PALETTE Statement</a><i>►</i>
+
+   ■ The background color value must be an integer expression between
+     0 and 3, inclusive.
+
+   ■ The palette% argument is an integer expression with an odd or even
+     value, between 0 and 255, inclusive. An even value makes available one
+     set of three default foreground colors; an odd value makes available
+     a different default set.
+
+   ■ The following Visual Basic code defines the two default sets of colors
+     in terms of EGA PALETTE statements:
+
+                            &apos; Definition of the even palette-number set
+         COLOR ,0           &apos; In screen mode 1, an even palette number
+                            &apos; is equivalent to next three EGA PALETTE
+                            &apos; statements:
+         PALETTE 1,2        &apos; EGA Attribute 1 = color 2 (green)
+         PALETTE 2,4        &apos; EGA Attribute 2 = color 4 (red)
+         PALETTE 3,6        &apos; EGA Attribute 3 = color 6 (yellow)
+
+                            &apos; Definition of the odd palette number set
+         COLOR ,1           &apos; In screen mode 1, an odd palette-number
+                            &apos; is equivalent to:
+         PALETTE 1,3        &apos; EGA Attribute 1 = color 3 (cyan)
+         PALETTE 2,5        &apos; EGA Attribute 2 = color 5 (magenta)
+         PALETTE 3,7        &apos; EGA Attribute 3 = color 7 (white)
+
+ Usage Notes (Screen Mode 4)
+   ■ With screen mode 4, the argument foreground&amp; is an integer expression
+     between 0 and 15, inclusive. This expression sets the display color
+     associated with color attribute 1 only. The screen background color is
+     fixed as black.
+
+ Usage Notes (Screen Modes 7, 8, 9, 10)
+   ■ The foreground (line-drawing) color is a color attribute.
+
+   ■ The background (screen) color is a display color.
+
+ Usage Notes (Screen Mode 11)
+   ■ In screen mode 11, you can set both the foreground and background colors
+     by assigning a color to attribute 0 with a PALETTE statement.
+     See: <i>◄</i><a href="../qck_hlp/T0096.html">PALETTE Statement</a><i>►</i>
+
+ Usage Notes (Screen Modes 12, 13)
+   ■ With screen modes 12 and 13, the argument foreground&amp; is a color
+     attribute.
+
+   ■ In screen modes 12 and 13, you can set the background color by assigning
+     a color to attribute 0 with a PALETTE statement. For example, to make
+     the background color 8224 (olive green), use the following PALETTE
+     statement:
+
+         PALETTE 0,8224
+
+   ■ To make the background color bright red-violet, use:
+
+         PALETTE 0,4128831
+
+     See: <i>◄</i><a href="../qck_hlp/T0096.html">PALETTE Statement</a><i>►</i>
+</pre>
+  </body>
+</html>

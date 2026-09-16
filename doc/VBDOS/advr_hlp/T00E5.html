@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>MIRR# Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0265.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00EA.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>MIRR# (valuearray#(), valuecount%, fin-rate#, reinv-rate#, status%)</b>
+
+ Usage Notes
+   ■ The argument valuearray#() must contain at least one negative value (a
+     payment) and one positive value (a receipt).
+
+   ■ The arguments fin-rate# and reinv-rate# are percentages expressed as
+     decimal values (for example, 12% is expressed as .12).
+
+   ■ The argument status% can be any variable that returns information about
+     the success or failure of the calculation. The value of status% will be
+     0 if the calculation was successful, and 1 if it was not.
+
+   ■ MIRR# returns the modified internal rate of return. MIRR# considers
+     both the cost of the investment (fin-rate#) and the interest received
+     on reinvestment of cash (reinv-rate#).
+
+   ■ MIRR# uses the order of values within the array to interpret the order
+     of payments and receipts. Be sure to enter your payment and receipt
+     values in the correct sequence.
+</pre>
+  </body>
+</html>

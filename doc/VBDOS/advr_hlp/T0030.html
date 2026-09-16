@@ -1,0 +1,42 @@
+﻿<html>
+  <head>
+    <title>WINDOW Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T008E.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0021.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>WINDOW [[SCREEN] (x1!,y1!)-(x2!,y2!)]</b>
+
+ Usage Notes
+   ■ References to the WINDOW statement are not allowed with forms and cause
+     Visual Basic to generate the error message, &quot;Invalid when forms are
+     showing.&quot; Use the HIDE method to hide any visible forms or controls
+     before executing this statement. See: <i>◄</i><a href="../qck_hlp/T01C7.html">HIDE Method</a><i>►</i>
+
+   ■ Using the WINDOW statement with no arguments disables the logical
+     coordinate system.
+
+   ■ Use the VIEW statement to change the size of the viewport.
+     See: <i>◄</i><a href="../qck_hlp/T009A.html">VIEW Statement</a><i>►</i>
+
+   ■ If a WINDOW statement without a SCREEN argument appears in a program
+     before the PUT statement, the coordinates refer to the lower-left corner
+     of the rectangle. See: <i>◄</i><a href="../qck_hlp/T009B.html">PUT Statement (Graphics)</a><i>►</i>
+
+   ■ The WINDOW statement allows the user to create a customized coordinate
+     system to draw lines, graphs, or objects without being constrained by
+     the graphics viewport physical coordinate values and orientation.
+
+   ■ WINDOW defines a coordinate system that is mapped to the physical
+     coordinates of the viewport. All subsequent graphics statements use
+     the window coordinates and are displayed within the current
+     viewport. The viewport may be the entire screen or a clipping area
+     defined in physical coordinates by the VIEW statement.
+
+   ■ The window coordinate system is disabled by:
+     • A WINDOW statement with no arguments
+     • A RUN statement
+     See: <i>◄</i><a href="../qck_hlp/T0112.html">RUN Statement</a><i>►</i></pre>
+  </body>
+</html>

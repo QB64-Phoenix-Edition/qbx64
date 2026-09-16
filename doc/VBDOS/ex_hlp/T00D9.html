@@ -1,0 +1,45 @@
+﻿<html>
+  <head>
+    <title>ENDDOC, NEWPAGE, and PRINT Methods Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example illustrates the use of the ENDDOC, PRINT, and NEWPAGE methods.
+&apos; ENDDOC is used to end a document after printing via the PRINT method. Two
+&apos; pages are printed (NEWPAGE), each with a centered line of text indicating
+&apos; the page number. Note: You must have a printer connected to LPT1: and it
+&apos; must be turned on before running this example.
+&apos;
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+ DECLARE SUB PrinterDemo ()
+
+ SUB Form_Click ()
+     CALL PrinterDemo
+ END SUB
+ SUB PrinterDemo ()
+     ON LOCAL ERROR GOTO ErrorHandler           &apos; Set up error handler
+     Msg$ = &quot;This is printed on page&quot;
+     FOR I% = 1 TO 2                            &apos; Set up two iterations
+         PRINTER.PRINT Msg$                     &apos; Print
+         PRINTER.NEWPAGE                        &apos; Send new page
+     NEXT I%
+     PRINTER.ENDDOC                             &apos; Print done
+     Msg$ = &quot;Two pages, each with a single, centered line of text, &quot;
+     Msg$ = Msg$ + CHR$(10) + CHR$(13) + &quot;have been sent to your printer.&quot;
+     MSGBOX Msg$                                &apos; Display message
+     EXIT SUB
+
+ ErrorHandler:
+     MSGBOX &quot;There was a problem printing to your printer.&quot;
+     EXIT SUB
+     END SUB</pre>
+  </body>
+</html>

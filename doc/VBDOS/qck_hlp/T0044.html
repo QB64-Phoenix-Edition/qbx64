@@ -1,0 +1,83 @@
+﻿<html>
+  <head>
+    <title>AS Declaration Statements</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>AS Declaration Statements</b>
+
+ ■ In general, AS clause syntax is:
+
+         <b>declare variablename AS type</b>
+
+   where declare can be DIM, COMMON, FUNCTION, SHARED, or STATIC, and type
+   can be any valid data type (default is SINGLE). For example, the following
+   statement declares the variable A as having a long-integer type:
+
+         DIM A AS LONG
+
+ ■ If you declare a variable with an AS clause, every declaration of the
+   variable must use the AS clause. For example, in the following code, AS
+   is required in the COMMON statement because AS is used in the DIM
+   statement:
+
+         CONST MAXEMPLOYEES = 250
+         DIM EmpNames(MAXEMPLOYEES) AS STRING
+         COMMON EmpNames() AS STRING
+         .
+         .
+         .
+
+   See: <i>◄</i><a href="T00EE.html">COMMON Statement</a><i>►</i>  <i>◄</i><a href="T00ED.html">DIM Statement</a><i>►</i>
+
+ ■ String variables declared in an AS STRING clause can be either:
+   • Variable-length (depends on the length of the string assigned)
+   • Fixed-length (length is specified by adding &quot;* number&quot; to the AS STRING
+     clause, where number is the length of the string in bytes)
+
+   For example:
+
+         DIM String1 AS STRING      &apos;String1 can have a variable length
+         DIM String2 AS STRING*7    &apos;String2 has a fixed length of 7 bytes
+         String1  = &quot;1234567890&quot;
+         String2  = &quot;1234567890&quot;
+         PRINT String1
+         PRINT String2
+
+   produces this output:
+
+         1234567890
+         1234567
+
+ ■ User-defined (or record) variables can be declared by specifying the name
+   of the record variable in the AS clause of a declaration:
+
+         TYPE <u>InventoryItem</u>                 &apos;Declare group as single type
+              Description AS STRING * 25    &apos;Declare fixed-length string
+              Number AS STRING * 10         &apos;Declare fixed-length string
+              Quantity AS LONG              &apos;Declare long (4-byte) integer
+              OrderPoint AS LONG            &apos;Declare long (4-byte) integer
+         END TYPE
+         .
+         .
+         .
+         DIM CurrentItem AS <u>InventoryItem</u>, PreviousItem AS <u>InventoryItem</u>
+
+   See: <i>◄</i><a href="T00D0.html">TYPE Statement</a><i>►</i>
+
+ ■ To refer to individual elements of the new variable, use the dot (.)
+   notation form:
+
+         <b>variablename.elementname</b>
+
+   For example:
+
+         IF CurrentItem.Description = &quot;Ergonomic Desk Chair&quot; THEN
+              PRINT CurrentItem.Number; CurrentItem.Quantity
+         END IF
+
+ See: <i>◄</i><a href="T0041.html">Variables Summary</a><i>►</i></pre>
+  </body>
+</html>

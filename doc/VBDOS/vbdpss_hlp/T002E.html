@@ -1,0 +1,107 @@
+﻿<html>
+  <head>
+    <title>Article Q43534, Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> How to Use CALL INTERRUPT with Visual Basic for MS-DOS</b>
+
+ The following program gives an example of the CALL INTERRUPT statement
+ and provides two utility SUB programs for processing output:
+
+ To try this example in VBDOS.EXE:
+
+   1. From the File menu, choose New Project.
+   2. Copy the code example to the Code window.
+   3. Press F5 to run the program.
+
+ &apos;__________________________ INTSKEL.BAS _________________________
+ &apos;
+ &apos;     Skeleton program for calling MS-DOS or ROM BIOS interrupts
+ &apos;     from Visual Basic for MS-DOS.
+ &apos;
+ &apos;     NOTE: The VBDOS environment must be started with the
+ &apos;           /L option to load the default QB.QLB Quick library.
+ &apos;           The VBDOS.QLB Quick library provides support for
+ &apos;           the CALL INTERRUPT and CALL INTERRUPTX statements.
+ &apos;
+ &apos;     There are also two SUBPROGRAMS, BreakWord() and IntToBin(), that
+ &apos;     you may find useful when CALLing INTERRUPTs.
+ &apos;_________________________________________________________________
+
+ DEFINT A-Z
+ CONST TRUE = -1
+ CONST FALSE = NOT TRUE      &apos; FALSE is assigned to 0 here.
+
+ &apos;$INCLUDE: &apos;VBDOS.BI&apos;       &apos; Take a look at what is in this file.
+
+ DIM inregs AS RegType, outregs AS RegType
+
+ &apos;---------------------------------------------------------------------
+ &apos; Load Registers with the required input parameters for the call that
+ &apos; you want to make. (See any reference for MS-DOS and/or ROM BIOS
+ &apos; calls.)
+ &apos;
+ &apos; Example: for Interrupt 10h, with function 0Ah (ROM BIOS Write
+ &apos;          Char)
+ &apos;          AH = 0Ah. Note: The function number usually goes in AH.
+ &apos;          AL = Character Code (ASCII).
+ &apos;          BH = Video Page Number = 0 normally.
+ &apos;          BL = Color in graphics mode.
+ &apos;          CX = Number of these characters to write to screen.
+ &apos;--------------------------------------------------------------------
+ CLS
+ character% = &amp;HFB    &apos; ASCII character 251 decimal, square root symbol.
+ functnum%  = &amp;HA00   &apos; Remember you want function in the HIGH Byte of
+                      &apos; AX.
+
+   &apos; VERY IMPORTANT! Don&apos;t put the function number into the wrong byte
+   &apos; of AX, or the program may hang or give unpredictable results!
+
+ inregs.ax = character% OR &amp;HA00
+ inregs.cx = 2000      &apos; Fill the screen.
+ CALL interrupt(&amp;H10, inregs, outregs)
+
+ DEFINT A-Z
+ &apos;_____________________________________________________________________
+ &apos;
+ &apos;     BreakWord() takes an integer argument and returns two integers
+ &apos;     representing the high and low bytes of the original.
+ &apos;_____________________________________________________________________
+ &apos;
+ SUB BreakWord (dataword, highbyte, lowbyte)
+    IF dataword &lt; 0 THEN
+      highbyte = (dataword + 2 ^ 16) \256   &apos; Check for high BIT set.
+    ELSE
+      highbyte = dataword \256   &apos; Integer division to remove low byte.
+    END IF
+    lowbyte = dataword AND 255    &apos; AND operator to remove the top byte.
+ END SUB
+
+ DEFINT A-Z
+ &apos;_____________________________________________________________________
+ &apos;
+ &apos;    The IntToBin() SUBprogram below takes an INTEGER argument
+ &apos;    and produces a binary string representation of the INTEGER.
+ &apos;_____________________________________________________________________
+ &apos;
+ SUB IntToBin (byte%, bin$)
+ bin$ = &quot;&quot;
+ temp% = byte%
+ FOR i = 0 TO 7     &apos; Loop through bits 0 through 7 (8 total).
+    IF temp% AND 1 THEN
+       bin$ = &quot;1&quot; + bin$
+    ELSE
+       bin$ = &quot;0&quot; + bin$
+    END IF
+    temp% = temp% \2  &apos; Division by 2 shifts right 1 binary digit.
+ (bit)
+ NEXT
+ END SUB
+</pre>
+  </body>
+</html>

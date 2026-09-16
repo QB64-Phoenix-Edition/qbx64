@@ -1,0 +1,50 @@
+﻿<html>
+  <head>
+    <title>SCREEN Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T001E.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T001C.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Sets a screen mode for a particular combination of display and adapter; not
+ available when forms are showing. Use the SCREEN object with forms.
+ See: <i>◄</i><a href="T016B.html">SCREEN Object</a><i>►</i>
+
+    <b>SCREEN mode% [,[colorswitch%] [,[activepage%] [,visiblepage%]]]</b>
+
+    ■ <b>mode%</b>         Integer constant or expression that selects a screen
+                    mode for a particular combination of display and adapter:
+
+                    Display/Adapter                            Screen Mode
+                    ═══════════════════════════════════════    ═════════════
+                    MDPA, CGA, Hercules, Olivetti,             <i>◄</i><a href="../advr_hlp/T001F.html">0</a><i>►</i>
+                    EGA, VGA, or MCGA text only
+
+                    CGA, EGA, VGA, or MCGA low- and medium-    <i>◄</i><a href="../advr_hlp/T0020.html">1, 2</a><i>►</i>
+                    resolution graphics
+
+                    Hercules and other adapters                <i>◄</i><a href="../advr_hlp/T0021.html">3, 4</a><i>►</i>
+
+                    EGA and VGA medium- and high-resolution    <i>◄</i><a href="../advr_hlp/T0022.html">7, 8, 9</a><i>►</i>
+                    graphics
+
+                    EGA and VGA monochrome high-resolution     <i>◄</i><a href="../advr_hlp/T0023.html">10</a><i>►</i>
+                    graphics
+
+                    VGA and MCGA high-resolution graphics      <i>◄</i><a href="../advr_hlp/T0024.html">11, 12, 13</a><i>►</i>
+
+    ■ <b>colorswitch%</b>  Integer expression that switches composite monitor
+                    display between color and non-color (modes 0 and 1 only)
+
+    ■ <b>activepage%</b>   Integer expression that identifies the screen page that
+                    text or graphics output is written to
+
+    ■ <b>visiblepage%</b>  Integer expression that identifies the screen page that
+                    is displayed
+
+ See Also
+    <i>◄</i><a href="T0017.html">Graphics Command Summary</a><i>►</i>         <i>◄</i><a href="T0098.html">SCREEN Function</a><i>►</i>
+    <i>◄</i><a href="../advr_hlp/T0025.html">Screen Mode Summary</a><i>►</i>              <i>◄</i><a href="T016B.html">SCREEN Object</a><i>►</i>
+</pre>
+  </body>
+</html>

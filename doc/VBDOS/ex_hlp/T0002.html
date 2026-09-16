@@ -1,0 +1,25 @@
+﻿<html>
+  <head>
+    <title>IOCTL$ Function and IOCTL Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the IOCTL statement to set the data mode in the driver
+&apos; and the IOCTL$ function to test the data mode when communicating with a
+&apos; hypothetical device driver.
+
+&apos; Note: The IOCTL$ function works only if the device driver is installed and
+&apos; states that it processes IOCTL strings, and only if an OPEN statement is
+&apos; performed on the device. Do not run this example in its current form.
+
+ OPEN &quot;\DEV\ENGINE&quot; FOR OUTPUT AS #1
+ IOCTL #1, &quot;RAW&quot;                  &apos; Tells the device that the data is raw
+
+&apos; If the character driver &quot;ENGINE&quot; responds &quot;false&quot; from the raw data mode
+&apos; in the IOCTL statement, then the file is closed.
+
+ IF IOCTL$(1) = &quot;0&quot; THEN CLOSE 1</pre>
+  </body>
+</html>

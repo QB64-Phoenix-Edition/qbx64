@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>CodeView Error</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">     out of memory (CV3608)
+
+     CodeView needed additional memory, but insufficient memory was
+     available.
+
+     Possible solutions include the following:
+
+        ■ Remove some drivers or applications that have been loaded in
+          high memory.
+
+        ■ Recompile without symbolic information in some of the
+          modules. CodeView requires memory to hold information about
+          the program being debugged. Compile some modules with the /Zd
+          option instead of /Zi, or don&apos;t use either option.
+
+        ■ Remove other programs or drivers running in the system that
+          could be consuming significant amounts of high memory.
+
+        ■ Free some memory by removing terminate-and-stay-resident
+          (TSR) software.
+
+        ■ Remove unneeded watch expressions or breakpoints.
+                                    -♦-</pre>
+  </body>
+</html>

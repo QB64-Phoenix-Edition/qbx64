@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>MSGBOX Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T024A.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0013.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>MSGBOX(msg$ [,type% [,title$]])</b>
+
+ Usage Notes
+   ■ No other form events can occur while the MSGBOX dialog is active.
+
+   ■ MSGBOX displays a maximum of 1,024 characters. If your message is
+     longer, it is truncated after the 1,024th character.
+
+   ■ Dialog width is determined by the larger of:
+     • Msg$ width (maximum 76)
+     • Title$ width (maximum 74)
+     • Width necessary to display buttons
+
+   ■ MSGBOX truncates lines automatically at the right of the dialog box. To
+     set line breaks for multiple line messages, use CHR$(13) (carriage
+     return) and CHR$(10) (linefeed character) before the text that begins
+     each new line. For example:
+
+         Msg$ = &quot;This is the first line of my message&quot;
+         Msg$ = Msg$ + CHR$(13) + CHR$(10) + &quot;This is the second line&quot;
+         x% = MSGBOX(Msg$)
+
+   ■ The dialog box is movable but not sizable. It is closable only if the
+     message box type contains a Cancel button.
+</pre>
+  </body>
+</html>

@@ -1,0 +1,57 @@
+﻿<html>
+  <head>
+    <title>DECLARE Statement (Non-Basic Procedures)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T0051.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T0048.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Declares calling sequences for external procedures written in other
+ languages.
+
+    <b>DECLARE FUNCTION name [CDECL] [ALIAS &quot;aliasname&quot;] [([parameterlist])]</b>
+    <b>DECLARE SUB name [CDECL] [ALIAS &quot;aliasname&quot;] [([parameterlist])]</b>
+
+    ■ <b>FUNCTION</b>       External procedure that returns a value; can be used
+                     in an expression
+
+    ■ <b>SUB</b>            External procedure invoked like a SUB
+
+    ■ <b>name</b>           Name used to invoke the procedure; can have up to 40
+                     characters, including an explicit type character (%, &amp;,
+                     !, #, @, or $)
+
+    ■ <b>CDECL</b>          Indicates that the procedure uses C-language argument
+                     order, naming conventions, and calling conventions
+
+    ■ <b>ALIAS</b>          Indicates that the procedure being called has another
+                     name in the .OBJ or library file
+
+    ■ <b>aliasname</b>      Name the procedure has in the file or library
+
+    ■ <b>parameterlist</b>  One or more arguments in the following form:
+
+      <b>[{BYVAL|SEG}] variable [AS type][,[{BYVAL|SEG}] variable [AS type]]...</b>
+
+                     • <b>BYVAL</b>      (Default) Indicates the parameter is passed
+                                  by value rather than by reference; cannot
+                                  be used with a variable of a user-defined
+                                  type
+
+                     • <b>SEG</b>        Indicates the argument is passed as a
+                                  segmented address (far address)
+
+                     • <b>variable</b>   Any valid Visual Basic variable name; only
+                                  variable type is significant
+
+                     • <b>AS type</b>    Data type of the variable: INTEGER, LONG,
+                                  SINGLE, DOUBLE, STRING, CURRENCY, ANY,
+                                  user-defined type, or two additional types,
+                                  FORM and CONTROL
+
+ See Also
+    <i>◄</i><a href="T0100.html">CALL[S] Statement (Non-Basic Procedures)</a><i>►</i>
+    <i>◄</i><a href="T00C6.html">DECLARE Statement (Basic Procedures)</a><i>►</i>
+</pre>
+  </body>
+</html>

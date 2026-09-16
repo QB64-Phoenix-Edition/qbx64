@@ -1,0 +1,61 @@
+﻿<html>
+  <head>
+    <title>Starting CodeView for a Different Configuration</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T002F.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+     If you have CodeView configured for local debugging in TOOLS.INI,
+     start CodeView without specifying a program on the command line.
+     This allows you to change CodeView&apos;s configuration before it loads
+     your program. It is recommended that you configure CodeView for
+     remote debugging.
+
+     To start a remote session from a local configuration:
+
+       1. Transfer your program and its DLLs to the target machine.
+
+       2. Start the remote monitor on the target machine.
+
+       3. On the host machine&apos;s command line, start CodeView with the
+          following syntax:
+
+               CV [options]
+
+          Do not specify the program&apos;s filename or arguments.
+
+          CodeView starts and displays the Load dialog box. Instead of
+          specifying a program and its arguments, you must first
+          reconfigure CodeView for remote debugging.
+
+       4. Choose Configure Remote. CodeView displays the Configure
+          Remote dialog box. Load the remote transport layer and target
+          execution model, as follows:
+
+          a. Choose the TLD1COM.DLL transport layer.
+
+          b. Select the communications port and bit rate for the
+             session. Make sure that the bit rate is the same on the
+             host and target machines.
+
+          c. Choose the execution model for the appropriate target:
+
+             ■ EMD1D1.DLL for debugging an MS-DOS program.
+             ■ EMD1W0.DLL for debugging a Windows application.
+
+          d. Choose OK.
+
+             CodeView returns to the Load dialog box.
+
+       5. Type the name of your program in the File to Debug text box,
+          or select the name in the Files List box. Type your program&apos;s
+          command-line arguments in the Arguments text box.
+
+       6. Choose OK.
+
+          CodeView starts and initiates the remote session.
+                                    -♦-</pre>
+  </body>
+</html>

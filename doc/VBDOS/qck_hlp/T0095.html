@@ -1,0 +1,52 @@
+﻿<html>
+  <head>
+    <title>COLOR Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T003C.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T002C.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Changes the default color of text output to the screen; not available when
+ forms are showing. Use the BackColor and ForeColor properties with forms and
+ controls. See: <i>◄</i><a href="T017B.html">BackColor Property</a><i>►</i>  <i>◄</i><a href="T017B.html">ForeColor Property</a><i>►</i>
+
+ Use the COLOR syntax that matches the screen mode for which you are
+ programming.
+
+ <u>Syntax 1:</u> Screen Mode 0 (Text Only)
+    <b>COLOR [foreground&amp;] [,[background&amp;] [,border&amp;]]</b>
+
+ <u>Syntax 2:</u> Screen Mode 1
+    <b>COLOR [background&amp;] [,palette%]</b>
+
+ <u>Syntax 3:</u> Screen Modes 4, 12, 13
+    <b>COLOR [foreground&amp;]</b>
+
+ <u>Syntax 4:</u> Screen Modes 7, 8, 9, 10
+    <b>COLOR [foreground&amp;] [,background&amp;]</b>
+
+    ■ <b>foreground&amp;</b>    Number that sets the foreground screen color; in screen
+                     mode 0, a color attribute that sets text color; in other
+                     screen modes, a color attribute or 4-bit color value
+                     (screen mode 4 only) that sets the text and line-drawing
+                     color
+
+    ■ <b>background&amp;</b>    Number that sets the background screen color; in screen
+                     mode 0, a color attribute; in screen mode 1, a 4-bit
+                     color value; in screen modes 7-10, a color value
+
+    ■ <b>border&amp;</b>        Color attribute that sets the screen border color
+
+    ■ <b>palette%</b>       Number (0 or 1) specifying which of two sets of color
+                     attributes to use:
+
+                     Palette%    Attribute 1    Attribute 2    Attribute 3
+                     ════════    ═══════════    ═══════════    ═════════════
+                     0           Green          Red            Brown
+                     1           Cyan           Magenta        Bright white
+
+ See Also
+    <i>◄</i><a href="T00A0.html">Color Attributes and Values (SCREEN)</a><i>►</i>      <i>◄</i><a href="T0017.html">Graphics Command Summary</a><i>►</i>
+    <i>◄</i><a href="../advr_hlp/T0025.html">Screen Mode Summary</a><i>►</i></pre>
+  </body>
+</html>

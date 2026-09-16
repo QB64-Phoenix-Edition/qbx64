@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>INPUT #, LINE INPUT # Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T007D.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T002B.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>[LINE] INPUT #filenumber%, stringvariable$</b>
+
+ Usage Notes
+   ■ Any reference to INPUT #filenumber% or LINE INPUT #filenumber% where
+     filenumber% represents KYBD: or CONS: is not allowed with forms and
+     causes Visual Basic to generate the error message, &quot;Invalid when forms
+     are showing.&quot;
+
+   ■ When using INPUT #, data items in the file should appear just as they
+     would if you were entering data in response to an INPUT statement.
+     Separate numbers with a space, carriage return, linefeed, or comma.
+     Separate strings with a carriage return or linefeed; leading spaces are
+     ignored. The end-of-file character will end either a numeric or string
+     entry.
+
+   ■ LINE INPUT # reads all characters in the sequential file up to a
+     carriage return. It then skips over the carriage return-linefeed
+     sequence.
+
+   ■ Use LINE INPUT # to read a text file a line at a time.
+</pre>
+  </body>
+</html>

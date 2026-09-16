@@ -1,0 +1,68 @@
+﻿<html>
+  <head>
+    <title>W? (Add Watch Expression)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000D.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  W? &lt;expression&gt; [,&lt;format&gt;]
+
+  <b>Parameter</b>    <b>Description</b>
+
+  &lt;expression&gt; Expression to add to the Watch window.
+
+  &lt;format&gt;     A CodeView format specifier that indicates the format in
+               which &lt;expression&gt; is displayed.
+
+  <b>Description</b>
+
+  The Add Watch Expression (W?) command displays one or more specified
+  values in the Watch window. Watch expressions allow you to watch how a
+  variable changes as your program executes. CodeView updates the Watch
+  window each time the value of the watch expression changes during
+  program execution.
+
+  The Watch window shows variables in the default format for their types.
+  To display a watch expression in a different format, type a comma after
+  the expression, followed by a CodeView format specifier. You can also
+  cast the expression to the format you want to use.
+
+  CodeView always evaluates watch expressions according to the current
+  radix and reevalutes watch expressions if the radix changes.
+
+  For relational expressions, the Watch window shows 0 if the expression
+  is false and 1 if the expression is true.
+
+  See: <i>◄</i><a href="T00A5.html">List Watch Expressions (WL) command</a><i>►</i>
+       <i>◄</i><a href="T00A4.html">Delete Watch (WC) command</a><i>►</i>
+       <i>◄</i><a href="T0082.html">Addresses</a><i>►</i>
+       <i>◄</i><a href="T0084.html">Registers</a><i>►</i>
+       <i>◄</i><a href="T0081.html">Context operator</a><i>►</i>
+       <i>◄</i><a href="T0071.html">Data Add Watch</a><i>►</i>
+       <i>◄</i><a href="T0065.html">Watch window</a><i>►</i>
+
+  <b>Mouse and Keyboard</b>
+
+  As an alternative to typing the W? command, choose Add Watch from the
+  Data menu. There is no keyboard shortcut.
+
+  <b>Examples</b>
+
+  <b>Command</b>            <b>Action</b>
+
+  &gt;W? n              Display the value of the variable n in the Watch
+                     window.
+
+  &gt;W? high * 100     Display the value of 100 times the variable high in
+                     the Watch window.
+
+  &gt;W? (char *) 0     Display the byte at DS:0. Because 0 is explicitly
+                     cast to a pointer type, CodeView treats it as an
+                     offset rather than a constant.
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>Article Q58213, Program 1</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> How to Empty (Flush) File And Keyboard Buffers in Basic</b> - Q58213
+
+ Code Example 1
+ --------------
+
+ The following program uses MS-DOS Interrupt 21h (33 decimal) with
+ function 0Ch (12 decimal), which flushes the input (type-ahead)
+ keyboard buffer. To run this program inside the Visual Basic
+ version 1.0 for MS-DOS (VBDOS.EXE) environment, you must load the
+ Quick library VBDOS.QLB with the /L option.
+
+    &apos; Use the following include file for Visual Basic 1.0 for MS-DOS:
+    REM $INCLUDE: &apos;VBDOS.BI&apos;
+    DIM inregs AS regtype
+    DIM outregs AS regtype
+    inregs.ax = &amp;HC00   &apos; 0Ch goes in AH, high byte of AX register.
+                        &apos; 00 goes in AL, the low byte of AX register.
+    CALL INTERRUPT(&amp;H21, inregs, outregs)
+    END</pre>
+  </body>
+</html>

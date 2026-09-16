@@ -1,0 +1,106 @@
+﻿<html>
+  <head>
+    <title>EVENT, ON STRIG, STRIG, STICK, and STRIG Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the EVENT and STRIG statements to enable joystick event
+&apos; trapping for two buttons on each of two joysticks. The ON STRIG statement
+&apos; passes control to an event-handling routine when a button is pressed. The
+&apos; STRIG function is used to determine which button was pressed, and the
+&apos; STICK function returns the position of both joysticks.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                              &apos; Clear the screen
+ EVENT ON                         &apos; Turn on event processing
+
+&apos; Turn on event processing.
+ STRIG(0) ON                      &apos; Lower button, joystick A
+ STRIG(2) ON                      &apos; Lower button, joystick B
+ STRIG(4) ON                      &apos; Upper button, joystick A
+ STRIG(6) ON                      &apos; Upper button, joystick B
+
+&apos; Set up joystick event processing for each button.
+ ON STRIG(0) GOSUB JoyButtonHandler
+ ON STRIG(2) GOSUB JoyButtonHandler
+ ON STRIG(4) GOSUB JoyButtonHandler
+ ON STRIG(6) GOSUB JoyButtonHandler
+
+ LOCATE 22, 6
+ PRINT &quot;Press a button on either joystick to see a complete joystick report.&quot;
+ LOCATE 23, 20
+ PRINT &quot;Press ANY keyboard key to end the program.&quot;
+
+&apos; Infinite loop waiting for a joystick event or keyboard input.
+ DO
+ LOOP WHILE INKEY$ = &quot;&quot;
+
+WrapItUp:
+     CLS                          &apos; Clear the screen
+     STRIG(0) OFF
+     STRIG(2) OFF
+     STRIG(4) OFF
+     STRIG(6) OFF
+     END
+
+JoyButtonHandler:
+     LOCATE 10, 14: PRINT &quot;Joystick A&quot;       &apos; Print a label on screen
+     LOCATE 10, 45: PRINT &quot;Joystick B&quot;
+     LOCATE 22, 1: PRINT STRING$(80, 32)
+     DO
+          IF STRIG(1) THEN                   &apos; Button 1, Joystick A
+               ButtonStatus$ = &quot;DOWN&quot;
+          ELSE
+               ButtonStatus$ = &quot;UP  &quot;
+          END IF
+          EVENT OFF
+          LOCATE 16, 10: PRINT &quot;Button 1 is &quot;; ButtonStatus$
+          EVENT ON
+          IF STRIG(3) THEN                   &apos; Button 1, Joystick B
+               ButtonStatus$ = &quot;DOWN&quot;
+          ELSE
+               ButtonStatus$ = &quot;UP  &quot;
+          END IF
+          EVENT OFF
+          LOCATE 16, 42: PRINT &quot;Button 1 is &quot;; ButtonStatus$
+          EVENT ON
+          IF STRIG(5) THEN                   &apos; Button 2, Joystick A
+               ButtonStatus$ = &quot;DOWN&quot;
+          ELSE
+               ButtonStatus$ = &quot;UP  &quot;
+          END IF
+          EVENT OFF
+          LOCATE 18, 10: PRINT &quot;Button 2 is &quot;; ButtonStatus$
+          EVENT ON
+          IF STRIG(7) THEN                   &apos; Button 2, Joystick B
+               ButtonStatus$ = &quot;DOWN&quot;
+          ELSE
+               ButtonStatus$ = &quot;UP  &quot;
+          END IF
+          EVENT OFF
+          LOCATE 18, 42: PRINT &quot;Button 2 is &quot;; ButtonStatus$
+          EVENT ON
+          GOSUB UpdateXY
+     LOOP WHILE INKEY$ = &quot;&quot;
+     RETURN WrapItUp
+
+UpdateXY:
+     EVENT OFF
+     LOCATE 12, 10: PRINT USING &quot;X Position = ###&quot;; STICK(0)
+     LOCATE 14, 10: PRINT USING &quot;Y Position = ###&quot;; STICK(1)
+     LOCATE 12, 42: PRINT USING &quot;X Position = ###&quot;; STICK(2)
+     LOCATE 14, 42: PRINT USING &quot;Y Position = ###&quot;; STICK(3)
+     EVENT ON
+     RETURN
+
+
+
+</pre>
+  </body>
+</html>

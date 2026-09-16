@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>LPOS Function Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the LPOS function is used to determine the position of
+&apos; the print head and avoid printing past the end of the line. Note: To run
+&apos; this program, you must have a printer connected to LPT1.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                                     &apos; Clear the screen
+ LPRINT &quot;Team Members&quot;; TAB(76); &quot;TEAM&quot;
+ LPRINT
+ INPUT &quot;How many teams&quot;; TEAMS
+ INPUT &quot;How many players per team&quot;; PPT
+ PRINT
+ FOR T = 1 TO TEAMS
+     INPUT &quot;Team name: &quot;, TEAM$
+     FOR P = 1 TO PPT
+          INPUT &quot;   Enter player name: &quot;, PLAYER$
+          LPRINT PLAYER$;
+          IF P &lt; PPT THEN
+               IF LPOS(0) &gt; 55 THEN      &apos; Print a new line if print
+                                         &apos; head past column 55
+                    LPRINT : LPRINT &quot;     &quot;;
+               ELSE
+                    LPRINT &quot;, &quot;;         &apos; Otherwise, print a comma
+               END IF
+          END IF
+     NEXT P
+     LPRINT STRING$(80 - LPOS(0) - LEN(TEAM$), &quot;.&quot;); TEAM$
+ NEXT T</pre>
+  </body>
+</html>

@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>Relinking MASM code</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Relinking MASM code</b>
+
+ ■ Sometimes after recompiling an old program with the Visual Basic Compiler,
+   an assembly language subprogram will hang when called. If the subprogram
+   was working fine previously, the most likely problem is an END (label)
+   assembly directive in the MASM file. Such an END label indicates that the
+   assembly module is the main module; this usually means that the program
+   was not initialized properly.
+
+ ■ To eliminate the problem, remove the label and reassemble. If the label
+   cannot be removed from the END directive, do not use this program with
+   Visual Basic.
+
+ ■ Here is an example of the END (label) directive:
+
+         code     segment  byte    public  &apos;code&apos;
+         .
+         .
+         temp     proc     far
+         .
+         .
+         temp     endp
+
+         code     ends
+
+                  end      temp     ; The &quot;temp&quot; label should be removed</pre>
+  </body>
+</html>

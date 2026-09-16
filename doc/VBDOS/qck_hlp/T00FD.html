@@ -1,0 +1,27 @@
+﻿<html>
+  <head>
+    <title>Interrupt[X] Routine</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T0084.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T0067.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Enables Visual Basic programs to perform MS-DOS system calls. Requires
+ VBDOS.QLB (VBDOS.LIB when compiling); include VBDOS.BI.
+
+    <b>CALL Interrupt[X] (interruptnum%, inregs, outregs)</b>
+
+    ■ <b>interruptnum%</b>     MS-DOS interrupt number between 0 and 255, inclusive
+
+    ■ <b>inregs</b>            Register values before the interrupt is performed;
+                        declare inregs as type RegType (for Interrupt) or
+                        type RegTypeX (for InterruptX)
+
+    ■ <b>outregs</b>           Register values after the interrupt is performed;
+                        declare outregs as type RegType (for Interrupt) or
+                        type RegTypeX (for InterruptX)
+
+ See Also
+    <i>◄</i><a href="T00FC.html">Absolute Routine</a><i>►</i>       <i>◄</i><a href="T00E8.html">$INCLUDE Metacommand</a><i>►</i>       <i>◄</i><a href="T0247.html">Quick Libraries</a><i>►</i></pre>
+  </body>
+</html>

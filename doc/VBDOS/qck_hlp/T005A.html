@@ -1,0 +1,63 @@
+﻿<html>
+  <head>
+    <title>Arithmetic Operators</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Arithmetic Operators</b>
+
+ ■ Visual Basic provides the following arithmetic operators (in order of
+   precedence):
+
+         Operator   Usage
+         ════════   ════════════════════════════════════════════════════════
+         ^          Exponentiation
+         -          Negation
+         *, /       Multiplication and division
+         \          Integer division
+         MOD        Modulo division
+         +, -       Addition and subtraction
+
+ ■ Parentheses change the order in which arithmetic operations are performed.
+   Operations within parentheses are performed first. Inside parentheses, the
+   usual order of operation is maintained.
+
+ ■ Generally, two consecutive operators must be separated by parentheses.
+   Exceptions to this rule are * -, * +, ^ -, and ^ +.
+
+ ■ Integer division is denoted by the backslash (\); the forward slash (/)
+   indicates floating-point division. Before integer division is performed,
+   operands are rounded to integers or long integers, and so must be greater
+   than -2,147,483,648.5 and less than 2,147,483,647.5. The quotient of an
+   integer division is truncated to an integer. For example:
+
+         PRINT 7 \ 2, 7 / 2, -32768.499 \ 10, -32768.499 / 10
+
+   where the output is:
+
+         3             3.5          -3276         -3276.8499
+
+ ■ Modulo arithmetic is denoted by the modulus operator MOD. Modulo
+   arithmetic provides the remainder, rather than the quotient, of an
+   integer division. For example:
+
+         X% = 7 \ 2
+         REMAINDER% = 7 - 2*X%       &apos;7 = 2*3, with remainder 1
+         PRINT REMAINDER%, 7 MOD 2
+
+   where the output is:
+
+         1             1
+
+ ■ The following operations produce run-time errors that can be trapped by an
+   error-trapping routine:
+   • Dividing by zero
+   • Raising zero to a negative power
+   • Arithmetic overflow
+   See: <i>◄</i><a href="T00D3.html">Error/Event Trapping Summary</a><i>►</i>
+
+ See: <i>◄</i><a href="T0058.html">Expressions and Operators Summary</a><i>►</i>  <i>◄</i><a href="T0059.html">Hierarchy of Operations</a><i>►</i></pre>
+  </body>
+</html>

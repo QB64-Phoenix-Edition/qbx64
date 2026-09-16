@@ -1,0 +1,59 @@
+﻿<html>
+  <head>
+    <title>PRINT Method Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T01CB.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00D9.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>[form.][picturebox. | PRINTER.]PRINT [USING formatstring$;][expressionlist]</b>
+
+ Usage Notes
+   ■ The PRINT method is similar to the PRINT statement, except that output
+     from the PRINT method may be sent to an object. See: <i>◄</i><a href="../qck_hlp/T007E.html">PRINT Statement</a><i>►</i>
+
+   ■ Normally, when expressionlist is printed, a carriage return (^M) is
+     appended so that the next PRINT begins printing on the next line.
+
+   ■ Carriage returns affect PRINT method behavior and CurrentX and CurrentY
+     values, depending on the character separator used to print multiple
+     expressions:
+
+     expressionlist Usage   PRINT Behavior          CurrentX and CurrentY
+     ════════════════════   ═════════════════════   ════════════════════════
+     Appended with a        No carriage return is   Set to the point
+     semicolon (;)          appended; next PRINT    immediately after last
+                            displays on the same    character printed.
+                            line as the current
+                            PRINT.
+
+     Contains carriage      The current PRINT       Each embedded carriage
+     returns                displays and spaces     return causes CurrentY
+                            text as defined in      to be increased by one
+                            expressionlist.         and CurrentX to be set
+                                                    to zero.
+
+     Appended with a        No carriage return is   Set to next print zone
+     comma (,)              appended; next PRINT    on the same line.
+                            displays beginning at
+                            next print zone (a
+                            print zone is every
+                            14 columns).
+
+   ■ Automatic scrolling does not occur if the printed string cannot fit in
+     the specified form or picture box. Use horizontal and vertical scroll
+     bars to view text that is printed beyond the boundaries of the
+     specified form or picture box.
+     See: <i>◄</i><a href="../qck_hlp/T01B7.html">Horizontal Scroll Bar Control</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T01B7.html">Vertical Scroll Bar Control</a><i>►</i>
+
+   ■ If the printed string is too long for the printer, it is either clipped
+     on the right or wrapped to the next line, depending on your printer. If
+     the string does not fit at the bottom of a printed page, a NEWPAGE
+     occurs and the string is printed on the next page.
+     See: <i>◄</i><a href="../qck_hlp/T01CA.html">NEWPAGE Method</a><i>►</i>
+
+   ■ You can control the print position using the SPC or TAB functions.
+     See: <i>◄</i><a href="../qck_hlp/T0077.html">SPC Function</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0078.html">TAB Function</a><i>►</i>
+</pre>
+  </body>
+</html>

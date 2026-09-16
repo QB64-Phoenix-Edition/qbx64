@@ -1,0 +1,58 @@
+﻿<html>
+  <head>
+    <title>Line Numbers</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0080.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  [&lt;context&gt;]@&lt;line&gt;
+  [&lt;context&gt;].&lt;line&gt;
+  .[&lt;file&gt;:]&lt;line&gt;
+
+  <b>Description</b>
+
+  Line numbers are useful for source-level debugging. They correspond to
+  the lines in source-code files. In source mode, a program is displayed
+  with each line numbered sequentially. The CodeView debugger allows you
+  to use these numbers to access parts of a program.
+
+  Note that the address corresponding to a source-line number is specified
+  as:
+
+  @&lt;line&gt;
+
+  The actual line number is:
+
+  [context].&lt;line&gt;
+
+  The CodeView debugger assumes that the source line is in the current
+  source file. To specify a source line in a different file, you must
+  specify the context of the line using the context operator:
+
+  {,&lt;file&gt;}@&lt;line&gt;
+
+  CodeView displays an error message if &lt;file&gt; does not exist or no source
+  line exists for &lt;line&gt;.
+
+  <b>Examples</b>
+
+  The following example uses the View Source (VS) command to display code
+  starting at source line 100. Since no file is indicated, the current
+  source file is assumed.
+
+  &gt;VS @100
+
+  This next example uses VS to display source code starting at line 301 of
+  the file DEMO.C.
+
+  &gt;VS {,demo.c}.301
+
+  See: <i>◄</i><a href="T0081.html">Context operator</a><i>►</i>
+       <i>◄</i><a href="T00A3.html">View Source (VS) command</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

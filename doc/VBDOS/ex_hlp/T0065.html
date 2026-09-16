@@ -1,0 +1,61 @@
+﻿<html>
+  <head>
+    <title>Logical Operators Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses logical operators to compare each bit of the first
+&apos; operand with the corresponding bit in the second operand to compute the bit
+&apos; in the result. In these bit-wise comparisons, a 0 bit is equivalent to a
+&apos; false value (F), while a 1 bit is equivalent to a true value (T).
+
+&apos; It is possible to use logical operators to test bytes for a particular bit
+&apos; pattern. For example, the AND operator can be used to mask all but one of
+&apos; the bits of a status byte, while the OR operator can be used to merge two
+&apos; bytes to create a particular binary value.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                                   &apos; Clear the screen
+ PRINT 63 AND 16
+ PRINT -1 AND 8
+ PRINT 10 OR 9
+ PRINT 10 XOR 10,                      &apos; Always 0
+ PRINT NOT 10, NOT 11, NOT 0           &apos; NOT X = -(X + 1)
+
+&apos; The first PRINT statement uses AND to combine 63 (111111 binary) and 16
+&apos; (10000). When Visual Basic calculates the result of an AND, it combines the
+&apos; numbers bit by bit, producing a 1 only when both bits are 1. Because the
+&apos; only bit that is a 1 in both numbers is the fifth bit, only the fifth bit
+&apos; in the result is a 1. The result is 16, or 10000 in binary.
+
+&apos; In the second PRINT statement, the numbers -1 (binary 1111111111111111) and
+&apos; 8 (binary 1000) are combined using another AND operation. The only bit that
+&apos; is a 1 in both numbers is the fourth bit, so the result is 8 decimal or
+&apos; 1000 binary.
+
+&apos; The third PRINT statement uses an OR to combine 10 (binary 1010) and 9
+&apos; (binary 1001). An OR produces a 1 bit whenever either bit is a 1, so the
+&apos; result of the OR in the third PRINT is 11 (binary 1011). The XOR in the
+&apos; fourth PRINT statement combines the number 10 (1010 binary) with itself.
+&apos; The result is a 0 because an XOR produces a 1 only when either, but not
+&apos; both, bits are 1.
+
+&apos; Performing a NOT on a number changes all 1s to 0s and all 0s to 1s. Because
+&apos; of the way two&apos;s complement numbers work, taking the NOT of a value is the
+&apos; same as adding one to the number and then negating the number. In the final
+&apos; PRINT statement, the expression NOT 10 yields a result of -11.
+
+ STATIC SUB TruthTable (X, Y)
+  PRINT X; &quot;     &quot;; Y; &quot;     &quot;; NOT X; &quot;     &quot;; X AND Y; &quot;     &quot;; X OR Y;
+  PRINT &quot;     &quot;; X XOR Y; &quot;     &quot;; X EQV Y; &quot;     &quot;; X IMP Y
+  PRINT
+ END SUB
+</pre>
+  </body>
+</html>

@@ -1,0 +1,82 @@
+﻿<html>
+  <head>
+    <title>Article Q35826, Method 2</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> IEEE vs. Microsoft Binary Format; Rounding Issues (Complete)</b> - Q35826
+
+    Method 2
+    --------
+
+    This routine is much more complicated than the first method, though
+    it handles a much larger range of values. The value being rounded
+    is multiplied by 100# and this result must fit within the range of
+    valid double precision numbers.
+
+    &apos; To try this example in VBDOS.EXE:
+    &apos; 1. From the File menu, choose New Project.
+    &apos; 2. Copy the code example to the Code window.
+    &apos; 3. Press F5 to run the program.
+
+    FUNCTION round$ (number#) STATIC
+    number# = INT((number# + .005) * 100#) / 100#
+    hold$ = STR$(number#)
+    hold$ = RTRIM$(LTRIM$(hold$))
+
+    IF (MID$(hold$, 1, 1) = &quot;-&quot;) THEN
+      new$ = &quot;-&quot;
+      hold$ = MID$(hold$, 2)
+    ELSE
+      new$ = &quot;&quot;
+    END IF
+
+    x = INSTR(hold$, &quot;D&quot;)
+    DecimalLocation = INSTR(hold$, &quot;.&quot;)
+
+    IF (x) THEN  &apos; Scientific notation.
+      exponent = VAL(MID$(hold$, x + 1, LEN(hold$)))
+      IF (exponent &lt; 0) THEN
+        new$ = new$ + &quot;.&quot;
+        new$ = new$ + STRING$(ABS(exponent) - 1, ASC(&quot;0&quot;))
+        round$ = new$ + MID$(hold$, 1, 1)
+      ELSE
+        new$ = new$ + MID$(hold$, 1, DecimalLocation - 1)
+        num = LEN(hold$) - 6
+        IF num &lt; 0 THEN
+          num = exponent
+        ELSE
+          num = exponent - num
+       new$ = new$+MID$(hold$, DecimalLocation+1, x-DecimalLocation-1)
+        END IF
+        new$ = new$ + STRING$(num, ASC(&quot;0&quot;)) + &quot;.00&quot;
+        round$ = new$
+      END IF
+
+    ELSE  &apos; Not scientific notation.
+      x = INSTR(hold$, &quot;.&quot;) &apos;find decimal point
+      IF (x) THEN
+        IF MID$(hold$, x + 3, 1) = &quot;9&quot; THEN
+          xx = VAL(MID$(hold$, x + 2, 1)) + 1
+          hold1$ = LEFT$(hold$, x)
+          IF xx = 10 THEN
+      hold1$ = hold1$+LTRIM$(STR$(VAL(MID$(hold$, x + 1, 1)) + 1))+&quot;0&quot;
+            round$ = new$ + hold1$
+          ELSE
+            hold1$ = hold1$ + MID$(hold$, x + 1, 1) + LTRIM$(STR$(xx))
+            round$ = new$ + hold1$
+          END IF
+        ELSE
+          round$ = new$ + LEFT$(hold$, x + 2)
+        END IF
+      ELSE
+        round$ = new$ + hold$
+      END IF
+    END IF
+    END FUNCTION</pre>
+  </body>
+</html>

@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>DblClick Event and List Box Control Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; In this example, a selected list item is displayed in a text box when
+&apos; either:
+&apos; • A command button is clicked
+&apos; • A list box control item is double-clicked
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with a list box,
+&apos;    a command button, and a text box.
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+ SUB Command1_Click ()
+     Text1.Text = List1.Text  &apos; Display selection in text box
+ END SUB
+
+ SUB Form_Load ()
+     List1.ADDITEM &quot;John&quot;     &apos; Add list box entries
+     List1.ADDITEM &quot;Paul&quot;
+     List1.ADDITEM &quot;George&quot;
+     List1.ADDITEM &quot;Ringo&quot;
+ END SUB
+
+ SUB List1_DblClick ()
+     Command1.Value = -1      &apos; Trigger Click event for Command1
+ END SUB
+</pre>
+  </body>
+</html>

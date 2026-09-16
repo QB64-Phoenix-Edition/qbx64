@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>Out of data space</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">■ You have run out of data space.
+
+■ Possible solutions:
+
+  • Use a smaller file buffer in the OPEN statement&apos;s LEN
+    clause.
+
+  • Use the $DYNAMIC metacommand to create dynamic arrays.
+    Dynamic array data can usually be much larger than
+    static array data.
+
+  • Use fixed-length instead of variable-length string arrays.
+
+  • Use the smallest data type that accomplishes your task.
+    Use integers whenever possible.
+
+  • Avoid using many small procedures. Visual Basic creates
+    several bytes of control information for each procedure.
+
+  • Use CLEAR stack to modify the size of the stack. Use only
+    enough stack space to accomplish your task.
+
+  • Reduce the number of modules in your program.
+
+  • Delete any unused code.
+
+■ If you need additional help, move the cursor to a keyword
+  and press F1 to open the Help window.
+</pre>
+  </body>
+</html>

@@ -1,0 +1,40 @@
+﻿<html>
+  <head>
+    <title>OPEN Statement (File I/O)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T005D.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T000A.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Enables I/O to a file, device, or ISAM table (ISAM available in Professional
+ Edition only).
+
+   <b>OPEN file$ [FOR mode][ACCESS access][lock] AS [#]filenumber% [LEN=reclen%]</b>
+   <b>OPEN database$ FOR ISAM tabletype tablename$ AS [#]filenumber%</b>
+
+    ■ <b>file$</b>          File name (may include path)
+
+    ■ <b>database$</b>      ISAM database file name (may include path)
+
+    ■ <b>mode</b>           RANDOM | BINARY | INPUT | OUTPUT | APPEND
+
+    ■ <b>tabletype</b>      Name of a type of table defined using TYPE
+
+    ■ <b>tablename$</b>     ISAM table name
+
+    ■ <b>access</b>         READ | WRITE | READ WRITE
+
+    ■ <b>lock</b>           SHARED | LOCK READ | LOCK WRITE | LOCK READ WRITE
+
+    ■ <b>filenumber%</b>    Integer expression with a value between 1 and 255,
+                     inclusive
+
+    ■ <b>reclen%</b>        For random-access files, the record length; for
+                     sequential files, the number of characters buffered
+
+ See Also
+    <i>◄</i><a href="T0069.html">ACCESS Clause in the OPEN Statement (File I/O)</a><i>►</i>    <i>◄</i><a href="T0085.html">OPEN COM Statement</a><i>►</i>
+    <i>◄</i><a href="T00CF.html">OPEN Statement (File I/O) Alternate Syntax</a><i>►</i>        <i>◄</i><a href="T00D1.html">CLOSE Statement</a><i>►</i>
+    <i>◄</i><a href="T006E.html">FREEFILE Function</a><i>►</i>                                 <i>◄</i><a href="T00D0.html">TYPE Statement</a><i>►</i></pre>
+  </body>
+</html>

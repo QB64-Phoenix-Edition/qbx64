@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>MID$ Function, MID$ Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0126.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T007D.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>MID$(stringexpression$, start% [,length%])</b>
+ <b>MID$(stringvariable$, start% [,length%]) = stringexpression$</b>
+
+ Usage Notes
+   ■ The arguments start% and length% must be numeric expressions between
+     1 and 32,767, inclusive.
+
+   ■ If length% is omitted from the MID$ function or if there are fewer than
+     length% characters in the string (including the start character), the
+     MID$ function returns all characters from the position start% to the end
+     of the string.
+
+   ■ The optional length% refers to the number of characters from the
+     argument stringexpression$ that are used in the replacement. If length%
+     is omitted from the MID$ statement, all of stringexpression$ is used.
+     However, regardless of whether length% is omitted or included, the
+     replacement of characters never goes beyond the original length of
+     stringvariable$.
+
+   ■ If start% is greater than the number of characters in stringexpression$,
+     MID$ returns a null string.
+
+   ■ Use the LEN function to find the number of characters in
+     stringexpression$. See: <i>◄</i><a href="../qck_hlp/T012C.html">LEN Function</a><i>►</i>
+</pre>
+  </body>
+</html>

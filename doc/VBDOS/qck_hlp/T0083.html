@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>POS Function, CSRLIN Function, and LOCATE Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T0033.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T0022.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Returns the current column position of the cursor (POS); returns the current
+ row position of the cursor (CSRLIN); moves the cursor to a specified
+ position (LOCATE); not available when forms are showing. Use the CurrentX
+ and CurrentY properties with forms and picture boxes.
+ See: <i>◄</i><a href="T0182.html">CurrentX Property</a><i>►</i>  <i>◄</i><a href="T0182.html">CurrentY Property</a><i>►</i>
+
+    <b>POS(n%)</b>
+    <b>CSRLIN</b>
+    <b>LOCATE [row%] [,[column%] [,[cursor%] [,start% [,stop%]]]]</b>
+
+    ■ <b>n%</b>           Any numeric expression; while it passes no information,
+                   required to maintain consistent function syntax
+
+    ■ <b>row%</b>         Number specifying the row and column to which the cursor
+      <b>column%</b>      moves
+
+    ■ <b>cursor%</b>      Specifies whether the cursor is visible:
+                   • 0 = invisible
+                   • 1 = visible
+
+    ■ <b>start%</b>       Integer expressions in the range 0 to 31, inclusive, that
+      <b>stop%</b>        specify the first and last cursor scan lines; changing
+                   the cursor scan lines changes cursor size
+
+ See Also
+    <i>◄</i><a href="T008D.html">SCREEN Statement</a><i>►</i></pre>
+  </body>
+</html>

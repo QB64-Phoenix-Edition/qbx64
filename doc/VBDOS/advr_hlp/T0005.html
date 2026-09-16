@@ -1,0 +1,60 @@
+﻿<html>
+  <head>
+    <title>LOCK, UNLOCK Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0065.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0004.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>LOCK [#]filenumber% [,{record&amp; | [start&amp;] TO end&amp;}]</b>
+ <b>.</b>
+ <b>.</b>
+ <b>.</b>
+ <b>UNLOCK [#]filenumber% [,{record&amp; | [start&amp;] TO end&amp;}]</b>
+
+ Usage Notes
+   ■ LOCK and UNLOCK statements are used in networked environments where
+     several processes might need access to the same file.
+
+   ■ LOCK and UNLOCK statements are always used in pairs. The arguments
+     to LOCK and UNLOCK must match exactly.
+
+   ■ Be sure to remove all locks with an UNLOCK statement before closing
+     a file or terminating your program. Failing to remove locks produces
+     unpredictable results.
+
+   ■ Do not use LOCK and UNLOCK on devices or ISAM tables.
+
+   ■ A record can be up to 32,767 bytes long.
+
+   ■ If you specify just one record, then only that record is locked or
+     unlocked. If you specify a range of records and omit a starting record
+     (start&amp;), then all records from the first record to the end of the range
+     (end&amp;) are locked or unlocked. LOCK with no record arguments locks the
+     entire file, while UNLOCK with no record arguments unlocks the entire
+     file.
+
+   ■ For binary-mode files, the arguments record&amp;, start&amp;, and end&amp;
+     represent the number of a byte relative to the beginning of the file.
+     The first byte in a file is byte 1.
+
+   ■ For random-access files, record&amp;, start&amp;, and end&amp; are the number of a
+     record relative to the beginning of the file. The first record is
+     record 1.
+
+   ■ If the file has been opened for sequential input or output, LOCK and
+     UNLOCK affect the entire file, regardless of the range specified by
+     start&amp; and end&amp;.
+
+   ■ If you attempt to access a file that is locked, Visual Basic may
+     generate the error message, &quot;Permission denied.&quot;
+
+   ■ LOCK and UNLOCK execute only at run time if you are using a version of
+     MS-DOS that supports networking (version 3.1 or later). You must run the
+     SHARE.EXE program to enable locking operations.
+
+   ■ MS-DOS version 3.0 or earlier returns an error message that reads,
+     &quot;Advanced feature unavailable,&quot; if LOCK and UNLOCK are executed.
+</pre>
+  </body>
+</html>

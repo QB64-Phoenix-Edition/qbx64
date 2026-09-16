@@ -1,0 +1,68 @@
+﻿<html>
+  <head>
+    <title>Keyword Syntax</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Keyword Syntax</b>
+
+ ■ Visual Basic uses the following syntax conventions for keywords:
+
+   Item                Description
+   ══════════════════  ═════════════════════════════════════════════════════
+   KEYWORD             Items in capital letters(1) indicate Visual Basic
+                       reserved words: statements, functions, and other
+                       keywords that are a required part of the syntax,
+                       unless they are enclosed in brackets. You must spell
+                       keywords correctly. See: <i>◄</i><a href="T0151.html">Visual Basic Reserved Words</a><i>►</i>
+   argument            Items in lowercase are placeholders for information
+                       you must supply in the statement, such as a file,
+                       form, or  control name.
+   [item]              Items inside square brackets are optional; you do not
+                       have to use them in the statement.
+   {this | that}       Braces and a vertical bar indicate a choice between
+                       two or more items. You must use one of the items in
+                       the statement unless the braces are enclosed in
+                       square brackets.
+   item, item, ...     Ellipses indicate that more of the preceding items can
+                       be used in a single-line statement.
+   beginning KEYWORD   Vertical ellipses are used to describe multiline or
+   .                   block-structured statements; other statements can be
+   .                   used between the beginning and the end of the block.
+   .
+   ending KEYWORD
+   ─────────────────────────────────────────────────────────────────────────
+   (1) Uppercase and lowercase syntax conventions are used to help you read
+       the syntax rules for a statement. They are not capitalization rules.
+
+ ■ Here is an example of the PRINT method syntax:
+
+   <b>[form.][picturebox. | PRINTER.]PRINT [USING formatstring$;]</b>
+   <b>[expressionlist] [{,|;}]</b>
+
+   • <b>form</b>                  Optional reference to the name of the form; if
+                           omitted, implicit form reference is used
+   • <b>picturebox</b>            Optional reference to name of picture box control;
+                           if omitted, implicit form reference is used
+   • <b>PRINTER</b>               Optional reference to PRINTER object
+   • <b>PRINT</b>                 Required keyword
+   • <b>USING formatstring$</b>   Optional USING keyword followed by formatstring
+   • <b>expressionlist</b>        Optional expressionlist to print
+   • <b>, | ;</b>                 Separators to choose from when specifying
+                           multiple expressions
+
+ ■ The following PRINT statements are all syntactically correct:
+
+         PRINT
+         PRINT x
+         PRINT x, y + 1
+         PRINT x,
+         PRINT x;
+         PRINT x + y + z, a - 1, b / 2;
+
+ See: <i>◄</i><a href="T002D.html">Shortcut Keys</a><i>►</i>             <i>◄</i><a href="T0008.html">Using Dialog Boxes</a><i>►</i>
+      <i>◄</i><a href="T0007.html">Using Menus and Commands</a><i>►</i>  <i>◄</i><a href="T0005.html">Using Help</a><i>►</i></pre>
+  </body>
+</html>

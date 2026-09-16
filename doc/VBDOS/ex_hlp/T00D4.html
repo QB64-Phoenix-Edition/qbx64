@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>Command Button Control and Visible Property Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; In this example, a control disapears and reappears when the command button
+&apos; is clicked.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with:
+&apos;    • Picture box
+&apos;    • Command button
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+ SUB Command1_Click ()
+    IF Picture1.Visible = 0 THEN
+          Picture1.Visible = -1
+          Command1.Caption = &quot;Visible&quot;
+    ELSE
+          Picture1.Visible = 0
+          Command1.Caption = &quot;Invisible&quot;
+    END IF
+ END SUB</pre>
+  </body>
+</html>

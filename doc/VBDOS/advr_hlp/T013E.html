@@ -1,0 +1,51 @@
+﻿<html>
+  <head>
+    <title>LOAD Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T01C8.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00DC.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>LOAD {form | ctlname[index%]}</b>
+
+ Usage Notes
+   ■ It is not necessary to use the LOAD statement with forms. Any reference
+     to a form automatically loads it if the form is not already loaded. For
+     example, the SHOW method loads an unloaded form before displaying it.
+     See: <i>◄</i><a href="../qck_hlp/T01C6.html">SHOW Method</a><i>►</i>
+
+   ■ When an application starts, Visual Basic automatically loads and
+     displays the application&apos;s start-up form, if one exists. The start-up
+     form&apos;s Visible property must be set to True (-1).
+     See: <i>◄</i><a href="../qck_hlp/T01AB.html">Visible Property</a><i>►</i>
+
+   ■ Use the HIDE method on an unloaded form to load the form without showing
+     it. See: <i>◄</i><a href="../qck_hlp/T01C7.html">HIDE Method</a><i>►</i>
+
+   ■ Use the SHOW method rather than the LOAD statement to display hidden or
+     invisible forms. See: <i>◄</i><a href="../qck_hlp/T01C7.html">HIDE Method</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T01C6.html">SHOW Method</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T01AB.html">Visible Property</a><i>►</i>
+
+   ■ Once a form is loaded, all run-time properties for the form and its
+     controls can be accessed by the program, whether or not the form is
+     actually visible.
+
+   ■ Attempting to load an already loaded form has no effect.
+
+   ■ When Visual Basic loads a form, it sets form properties to their initial
+     values and then executes the Load event procedure. See: <i>◄</i><a href="../qck_hlp/T015C.html">Load Event</a><i>►</i>
+
+   ■ Visual Basic can only load one instance of a specific form when an
+     application is running, but it can load and display multiple instances
+     of a control that was defined as a control array at design time. For
+     example, you can design a form with a single check box, but define
+     that check box as a member of an array of check boxes. At run time,
+     this allows your application to respond to specific conditions by
+     loading new check boxes into the array and receiving events from them.
+     See: <i>◄</i><a href="../qck_hlp/T0216.html">Creating a Control Array</a><i>►</i>
+
+   ■ Standard dialog boxes produced by Visual Basic functions such as MSGBOX
+     and INPUTBOX$ are invoked by direct reference. They cannot be loaded,
+     shown, or unloaded. See: <i>◄</i><a href="../qck_hlp/T024A.html">MSGBOX Function</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T024B.html">INPUTBOX$ Function</a><i>►</i>
+</pre>
+  </body>
+</html>

@@ -1,0 +1,59 @@
+﻿<html>
+  <head>
+    <title>Time Related Commands Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example calculates the time between now and midnight tonight. The
+&apos; time information is displayed using the TIMEVALUE, TIMESERIAL, HOUR,
+&apos; MINUTE, and SECOND functions.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                              &apos; Clear the screen
+
+&apos; Get a time value for midnight tonight - 1 second.
+ Midnight = TIMEVALUE(&quot;23:59:59&quot;)
+
+&apos; Get a time value for right now.
+ Instant = NOW
+
+&apos; Get the difference in hours, minutes, seconds.
+ HourDiff% = HOUR(Midnight) - HOUR(Instant)
+ MinuteDiff% = MINUTE(Midnight) - MINUTE(Instant)
+
+&apos; Add in the odd second between 23:59:59 and midnight.
+ SecondDiff% = SECOND(Midnight) - SECOND(Instant) + 1
+
+&apos; Adjust so that seconds and minutes are less than 60.
+ IF SecondDiff% = 60 THEN
+         MinuteDiff% = MinuteDiff% + 1
+         SecondDiff% = 0
+ END IF
+ IF MinuteDiff% = 60 THEN
+         HourDiff% = HourDiff% + 1
+         MinuteDiff% = 0
+ END IF
+
+&apos; Calculate a total of seconds between now and midnight.
+ TotalMinDiff = (HourDiff% * 60) + MinuteDiff%
+ TotalSecDiff = (TotalMinDiff * 60) + SecondDiff%
+
+&apos; Put the difference back into a standard time format.
+ TotalDiff = TIMESERIAL(HourDiff%, MinuteDiff%, SecondDiff%)
+
+&apos; Display results.
+ CLS
+ PRINT &quot;There are a total of&quot;; TotalSecDiff; &quot;seconds until midnight.&quot;
+ PRINT &quot;That translates to&quot;; HourDiff%; &quot;hours,&quot;; MinuteDiff%;
+ PRINT &quot;minutes, and&quot;; SecondDiff%; &quot;seconds.&quot;
+ PRINT
+ PRINT &quot;The difference can also be expressed in standard time notation as:&quot;
+ PRINT FORMAT$(TotalDiff, &quot;hh:mm:ss&quot;)</pre>
+  </body>
+</html>

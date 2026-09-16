@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>DATE$ Function and DATE$ Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the DATE$ statement to set the system date on your
+&apos; computer to the new date you enter.
+
+&apos; Note: If you change the system date, any files you create or revise will
+&apos; be stamped with the new date. Make sure to reset the system date to the
+&apos; current date.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                   &apos; Clear the screen
+ PRINT &quot;The current system date is set to: &quot; + DATE$
+ PRINT
+ PRINT &quot;Enter the date below (default year is 1992).&quot;
+ INPUT &quot;    Month:   &quot;, Month$
+ INPUT &quot;    Date:    &quot;, Day$
+ INPUT &quot;    Year:    &quot;, Year$
+ IF Year$ = &quot;&quot; THEN Year$ = &quot;92&quot;
+ DATE$ = Month$ + CHR$(47) + Day$ + CHR$(47) + Year$
+ PRINT
+ PRINT &quot;The system date has been set to: &quot; + DATE$</pre>
+  </body>
+</html>

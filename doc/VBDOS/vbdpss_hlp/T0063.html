@@ -1,0 +1,66 @@
+﻿<html>
+  <head>
+    <title>Article Q43565</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> Basic Program to Detect if a Math Coprocessor Is Present</b> - Q43565
+
+ Listed below is a sample Basic program that will detect whether or not
+ a particular machine has a math coprocessor installed.
+
+ The program is as follows:
+
+ &apos; To try the following example in VBDOS.EXE:
+ &apos; 1. From the File menu, choose New Project.
+ &apos; 2. Copy the code example to the Code window.
+ &apos; 3. Press F5 to run the program.
+
+ DECLARE SUB display ()
+ &apos;===================================================================
+ &apos; Program MATH.BAS to detect math coprocessor, if present.
+ &apos;===================================================================
+ DEFINT A-Z
+
+ CALL display
+
+ DEF SEG = 0
+ chip = PEEK(&amp;H410)               &apos; Look at second bit of 0000:0410h.
+ chipthere = chip \2 AND 1       &apos; Equipment List Word bit.
+                                 &apos; For math coprocessor (8087 etc.).
+ IF chipthere = 1 THEN
+    COLOR 2, 0
+    PRINT &quot;                       Math coprocessor present&quot;;
+ ELSE
+    COLOR 4, 0
+    PRINT &quot;                       No math coprocessor detected&quot;;
+ END IF
+
+ DO UNTIL INKEY$ &lt;&gt; &quot;&quot;            &apos; Wait for key then clear screen.
+ LOOP
+ CLS
+ END
+
+ SUB display
+ &apos;===================== Display Screen Control =====================
+ CLS
+ VIEW PRINT 25 TO 25
+ COLOR 7, 1
+ PRINT
+ LOCATE 25, 29
+ PRINT &quot;Press any key to exit&quot;;
+ VIEW PRINT 1 TO 1
+ COLOR 7, 1
+ PRINT
+ LOCATE 1, 34
+ PRINT &quot;MATH.BAS&quot;;
+ VIEW PRINT 12 TO 12
+ COLOR 0, 0
+ PRINT
+ END SUB</pre>
+  </body>
+</html>

@@ -1,0 +1,60 @@
+﻿<html>
+  <head>
+    <title>MF (Memory Fill)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000D.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  MF &lt;range&gt; &lt;list&gt;
+
+  <b>Parameter</b>   <b>Description</b>
+
+  &lt;range&gt;     Specifies the range of memory to be filled.
+
+  &lt;list&gt;      List of byte values used to fill &lt;range&gt;.
+
+  <b>Description</b>
+
+  The Memory Fill (MF) command fills the addresses in the specified range
+  with the byte values specified in the argument list. You can enter byte
+  values using any radix.
+
+  The values in the list are repeated until the whole range is filled.
+  Thus, if you specify only one value, the entire range is filled with
+  that same value. If the list has more values than the number of bytes in
+  the range, the command ignores any extra values.
+
+  The Memory Fill command provides an efficient way to fill up a block of
+  memory with any values you specify. You can use it to initialize large
+  data areas, such as arrays or structures. Because it can modify any part
+  of your program&apos;s memory, the Memory Fill command can change your
+  program&apos;s instructions. However, the Assemble (A) command is better
+  suited to that purpose.
+
+  See: <i>◄</i><a href="T0086.html">Assemble (A) Command</a><i>►</i>
+       <i>◄</i><a href="T0082.html">Addresses</a><i>►</i>
+       <i>◄</i><a href="T0083.html">Address Ranges</a><i>►</i>
+       <i>◄</i><a href="T0081.html">Context operator</a><i>►</i>
+
+  <b>Examples</b>
+
+  The following example fills 255 (100 hexadecimal) bytes of memory
+  starting at DS:0100 with the value 0; hexadecimal radix is assumed. This
+  command could be used to reinitialize the program&apos;s data without having
+  to restart the program.
+
+  &gt;MF 100 L 100 0
+
+  This next example fills the 100 (64 hexadecimal) bytes starting at table
+  with the following hexadecimal byte values: 42, 79, 74. These three
+  values are repeated (42, 79, 74, 42, 79, 74, ...) until all 100 bytes
+  are filled; hexadecimal radix is assumed.
+
+  &gt;MF table L 64 42 79 74
+                                    -♦-</pre>
+  </body>
+</html>

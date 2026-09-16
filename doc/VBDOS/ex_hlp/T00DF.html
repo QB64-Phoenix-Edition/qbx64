@@ -1,0 +1,40 @@
+﻿<html>
+  <head>
+    <title>REFRESH Method Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; The example uses the REFRESH method to refresh a file list box as test
+&apos; files are being created.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with a file list box
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+ DECLARE SUB RefreshDemo ()
+
+ SUB Form_Click ()
+     CALL RefreshDemo
+ END SUB
+ SUB RefreshDemo ()
+     File1.Pattern = &quot;TestFile.*&quot;                &apos; Set file pattern
+     FOR I% = 1 TO 9                             &apos; Do 9 times
+         FileName$ = &quot;TESTFILE.&quot; + LTRIM$(STR$(I%))
+         OPEN FileName$ FOR OUTPUT AS FREEFILE   &apos; Create null file
+         File1.REFRESH                           &apos; Refresh file list box
+         CLOSE                                   &apos; Close file
+     NEXT I%
+     Msg$ = &quot;Choose OK to remove the created test files.&quot;
+     MSGBOX Msg$                                 &apos; Display message
+     KILL &quot;TESTFILE.*&quot;                           &apos; Remove test files
+     File1.Pattern = &quot;*.*&quot;
+     File1.REFRESH                               &apos; Update file list box
+ END SUB
+</pre>
+  </body>
+</html>

@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>TIME$ Function and TIME$ Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the TIME$ function to display the computer&apos;s current
+&apos; system time. The TIME$ statement is then used to reset the system&apos;s time
+&apos; based on user input.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DO UNTIL answer$ = &quot;y&quot;
+     CLS                         &apos; Clear the screen
+     PRINT &quot;The current time is: &quot; + TIME$
+     PRINT
+     DO
+          INPUT &quot;Enter the hour: &quot;, hour$
+     LOOP UNTIL (VAL(hour$) &lt; 24 AND VAL(hour$) &gt;= 0)
+     DO
+          INPUT &quot;Enter minutes: &quot;, minutes$
+     LOOP UNTIL (VAL(minutes$) &lt; 60 AND VAL(minutes$) &gt;= 0)
+     DO
+          INPUT &quot;Enter seconds: &quot;, seconds$
+     LOOP UNTIL (VAL(seconds$) &lt; 60 AND VAL(seconds$) &gt;= 0)
+     TIME$ = hour$ + &quot;:&quot; + minutes$ + &quot;:&quot; + seconds$
+     LOCATE 10, 1
+     PRINT &quot;The new time is: &quot; + TIME$
+     INPUT &quot;Is this ok (y/n)? &quot;, answer$
+ LOOP
+</pre>
+  </body>
+</html>

@@ -1,0 +1,43 @@
+﻿<html>
+  <head>
+    <title>STATIC Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T00F3.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0060.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>STATIC variable[()] [AS type] [,variable[()] [AS type]]...</b>
+
+ Usage Notes
+   ■ Variables declared in a STATIC statement override variables of the same
+     name shared by DIM or COMMON statements in the module-level code.
+     Variables in a STATIC statement also override global constants of the
+     same name. See: <i>◄</i><a href="../qck_hlp/T00EE.html">COMMON Statement</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T00ED.html">DIM Statement</a><i>►</i>
+
+   ■ Usually, variables used in DEF FN statements are global to the module;
+     however, you can use the STATIC statement inside a DEF FN function to
+     declare a variable as local to only that function.
+
+   ■ The STATIC statement can appear only in a SUB or FUNCTION procedure or a
+     DEF FN statement.
+     See: <i>◄</i><a href="../qck_hlp/T00C7.html">DEF FN Statement</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T00C2.html">FUNCTION Statement</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T00C3.html">SUB Statement</a><i>►</i>
+
+   ■ The STATIC statement, the STATIC keyword, and the $STATIC metacommand
+     are all used to affect variables and arrays, but differ in the following
+     ways:
+
+     Usage                      Description
+     ═══════════════════════    ════════════════════════════════════════════
+     STATIC attribute in SUB    Declares the default for variables as static;
+     and FUNCTION statements    variables having the same name as variables
+                                shared by module-level code are still shared
+
+     STATIC statement           Makes specific variables static; overrides
+                                any variables shared by module-level code
+
+     $STATIC metacommand        Affects how memory is allocated for arrays
+
+     See: <i>◄</i><a href="../qck_hlp/T01FE.html">STATIC Keyword</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T00EA.html">$STATIC Metacommand</a><i>►</i>
+</pre>
+  </body>
+</html>

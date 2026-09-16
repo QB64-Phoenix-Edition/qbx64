@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>O (Port Output)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000D.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  O &lt;port&gt; &lt;byte&gt;
+
+  <b>Parameter</b>   <b>Description</b>
+
+  &lt;port&gt;      A 16-bit port address.
+
+  &lt;byte&gt;      Byte to send to &lt;port&gt;.
+
+  <b>Description</b>
+
+  The Port Output (O) command sends a byte value to a hardware port. You
+  use this command to debug a program that interacts directly with
+  hardware.
+
+  The Port Output command is often used in conjunction with the Port Input
+  (I) command.
+
+  See: <i>◄</i><a href="T008F.html">Port Input (I) Command-Window Command</a><i>►</i>
+       <i>◄</i><a href="T0099.html">Options (O) Command</a><i>►</i>
+
+  <b>Mouse and Keyboard</b>
+
+  There are no mouse or keyboard shortcuts for this command.
+
+  <b>Example</b>
+
+  In the following example, the byte value 4F hexadecimal is sent to
+  output port 2F8.
+
+  &gt;O 2F8 4F ;* hexadecimal radix assumed
+                                    -♦-</pre>
+  </body>
+</html>

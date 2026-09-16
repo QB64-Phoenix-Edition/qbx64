@@ -1,0 +1,34 @@
+﻿<html>
+  <head>
+    <title>PRINT # Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T000E.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T0010.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Writes data to a sequential device or file.
+
+    <b>PRINT #filenumber%, [USING formatstring$;] expressionlist[{; | ,}]</b>
+
+    ■ <b>filenumber%</b>       Number used to open the sequential file
+
+    ■ <b>formatstring$</b>     Formatting characters that determine the appearance
+                        of expressionlist
+
+    ■ <b>expressionlist</b>    Numeric or string expressions to write to the file;
+                        if omitted, PRINT # prints a blank line to the file
+
+    ■ <b>; | ,</b>             Specifies where the next output begins:
+
+                        Character  Description
+                        ═════════  ═════════════════════════════════════════
+                        ;          Print immediately after the last value
+                        ,          Print at the start of the next print zone;
+                                   print zones are 14 characters wide
+
+ See Also
+    <i>◄</i><a href="../advr_hlp/T0011.html">Character Formats (PRINT)</a><i>►</i>        <i>◄</i><a href="T0013.html">Device I/O Commands</a><i>►</i>
+    <i>◄</i><a href="T0014.html">File I/O Commands</a><i>►</i>                <i>◄</i><a href="T01D6.html">Print Command Summary</a><i>►</i>
+    <i>◄</i><a href="T0074.html">WRITE # Statement</a><i>►</i></pre>
+  </body>
+</html>

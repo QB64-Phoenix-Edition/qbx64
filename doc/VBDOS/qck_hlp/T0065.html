@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>LOCK, UNLOCK Statements</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T0005.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T0004.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Controls access by other processes to all or part of an opened file:
+    • Limits or prevents access (LOCK)
+    • Releases any locks (UNLOCK)
+
+    <b>LOCK [#]filenumber% [,{record&amp; | [start&amp;] TO end&amp;}]</b>
+    <b>.</b>
+    <b>.</b>
+    <b>.</b>
+    <b>UNLOCK [#]filenumber% [,{record&amp; | [start&amp;] TO end&amp;}]</b>
+
+    ■ <b>filenumber%</b>        Number of an open file
+
+    ■ <b>record&amp;</b>            Any record number in the range 1 to
+                         2,147,483,647, inclusive
+
+    ■ <b>start&amp;</b>             Number of the first record or byte to lock or
+                         unlock
+
+    ■ <b>end&amp;</b>               Number of the last record or byte to lock or
+                         unlock
+
+ See Also
+    <i>◄</i><a href="T0014.html">File I/O Commands</a><i>►</i></pre>
+  </body>
+</html>

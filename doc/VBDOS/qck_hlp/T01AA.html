@@ -1,0 +1,42 @@
+﻿<html>
+  <head>
+    <title>Value Property</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>             <i>◄</i><a href="../ex_hlp/T00D3.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Sets or returns the current state of a control (check box, option button),
+ whether the control is pressed (command button), or the current position
+ of a control (scroll bar); not available at design time with command
+ buttons.
+
+    <b>[form.][ctlname.]Value[ = setting%]</b>
+
+    ■ <b>setting%</b>         Valid settings are:
+
+      Control          Value               Description
+      ══════════════   ═════════════════   ═════════════════════════════════
+      Check box        0                   (Default) Unchecked (off or False)
+                       1                   Checked (on or True)
+                       2                   Grayed (not available)
+      Command button   False (0)           (Default) Button is not pressed
+                       True (-1)           Button is pressed; setting from
+                                           code invokes the button&apos;s Click
+                                           event; not available at design
+                                           time
+      Option button    False (0)           (Default) Button is not selected
+                       True (-1)           Button is selected
+      Scroll bar       Min to Max          (Default) Min
+                       -32,768 to 32,767
+                       (inclusive)
+
+ Applies To
+    <i>◄</i><a href="T01AF.html">Check Box Control</a><i>►</i>                <i>◄</i><a href="T01B1.html">Command Button Control</a><i>►</i>
+    <i>◄</i><a href="T01B7.html">Horizontal Scroll Bar Control</a><i>►</i>    <i>◄</i><a href="T01BB.html">Option Button Control</a><i>►</i>
+    <i>◄</i><a href="T01B7.html">Vertical Scroll Bar Control</a><i>►</i>
+
+ See Also
+    <i>◄</i><a href="T0196.html">Max Property</a><i>►</i>                     <i>◄</i><a href="T0196.html">Min Property</a><i>►</i></pre>
+  </body>
+</html>

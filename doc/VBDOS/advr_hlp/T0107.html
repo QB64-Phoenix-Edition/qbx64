@@ -1,0 +1,53 @@
+﻿<html>
+  <head>
+    <title>Height, Width Properties Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T018A.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00B6.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>{[form.][ctlname.] | SCREEN.}Height[ = height%]</b>
+ <b>{[form.][ctlname.] | SCREEN.}Width[ = width%]</b>
+
+ Usage Notes
+   ■ Height and Width values are always expressed in terms of characters.
+
+   ■ For a form or control, the values for these properties change as the
+     object is sized by the user or by code.
+
+   ■ A Height or Width setting less than 0 is an error. If Height or Width
+     is changed to less than MinHeight or MinWidth, but greater than 0, the
+     change is accepted, but ignored. For example, setting the Height of a
+     resizable form to 1 sets Height to 4 (MinHeight); subsequent reads of
+     the Height property will list 4.
+
+   ■ Changing the number of displayable lines on screen may cause a form to
+     be resized. For example, when all forms are invisible or hidden, the
+     Height property of a form with Height greater than NewScreenHeight will
+     change to the new ScreenHeight value when the form is made visible
+     again.
+
+   ■ By default, the values of the Height and Width properties at run time
+     are equivalent to the height and width of the object at design time.
+
+   ■ For forms and the SCREEN object, maximum Height and Width properties
+     depend on the screen display characteristics of your computer.
+     See: <i>◄</i><a href="T0025.html">Screen Mode Summary</a><i>►</i>
+
+   ■ The height and width of a control can range from 1 to an absolute
+     maximum of 254. If moving a control causes Height or Width to exceed
+     254, the move attempt is ignored. If resizing a control causes Width
+     to exceed 254, the maximum relative value within the 254 absolute range
+     is used.
+
+   ■ Use Height and Width and their related properties, Left and Top, for
+     operations or calculations based on an object&apos;s total area, such as
+     sizing or moving the object. See: <i>◄</i><a href="../qck_hlp/T0192.html">Left Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0192.html">Top Property</a><i>►</i>
+
+   ■ Use the ScaleHeight and ScaleWidth properties for operations or
+     calculations based only on an object&apos;s internal area, such as printing
+     or moving objects within a form or picture box.
+     See: <i>◄</i><a href="../qck_hlp/T019D.html">ScaleHeight Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T019D.html">ScaleWidth Property</a><i>►</i>
+</pre>
+  </body>
+</html>

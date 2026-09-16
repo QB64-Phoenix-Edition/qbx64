@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>Helpbuffer</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0022.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+     The Helpbuffer entry specifies the size of the buffer CodeView uses
+     to decompress help files. You can set Helpbuffer to 0 to disable
+     Help and maximize the amount of memory available for debugging.
+     Otherwise, specify a value between 1 and 256.
+
+     <b>Syntax</b>
+
+     Helpbuffer:&lt;size&gt;
+
+     &lt;size&gt;    The number of kilobytes (K) of memory to use for
+               decompressing help files. The default help buffer size
+               is 24K. Specify 0 to disable help.
+
+               The following table shows values you can specify and the
+               actual size of the buffer that is allocated:
+
+               <b>Value</b>       <b>Help Buffer Size</b>
+               1─24        24K
+               25─128      128K
+               129─256     256K
+
+               The smallest buffer size is 24K, and the largest is
+               256K.
+                                    -♦-</pre>
+  </body>
+</html>

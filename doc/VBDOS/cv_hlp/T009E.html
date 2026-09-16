@@ -1,0 +1,52 @@
+﻿<html>
+  <head>
+    <title>T (Trace)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000D.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  T [&lt;count&gt;]
+
+  <b>Parameter</b>   <b>Description</b>
+
+  &lt;count&gt;     Repeat tracing &lt;count&gt; times. If omitted, trace once.
+
+  <b>Description</b>
+
+  The Trace (T) command executes the current line (in Source mode) or
+  instruction (in Assembly or Mixed mode), tracing into functions or
+  assembly-language CALL instructions. Use the Program Step (P) command to
+  execute function calls without tracing into them.
+
+  In Source mode, the Trace command traces into functions whose source
+  code is available and simply executes those functions whose source is
+  unavailable.
+
+  In Assembly or Mixed mode, CodeView always traces into functions. If the
+  current instruction is CALL or INT, CodeView executes the first
+  instruction of the procedure or interrupt. If the current instruction is
+  REP, CodeView executes one iteration of the repeated string sequence.
+
+  CodeView executes DOS function calls without tracing into them. CodeView
+  can trace through BIOS calls in Assembly or Mixed mode.
+
+  Since the Trace command uses the hardware trace mode of the 8086 family
+  of processors, you can also trace instructions stored in read-only
+  memory (ROM). However, the Program Step command does not work in ROM; in
+  this case, it has the same effect as the Go (G) command.
+
+  <b>Mouse and Keyboard</b>
+
+  In addition to typing the T command, you can trace once with the
+  following shortcuts:
+
+  ■   Click the &lt;F8=Trace&gt; button in the status bar.
+
+  ■   Press F8.
+                                    -♦-</pre>
+  </body>
+</html>

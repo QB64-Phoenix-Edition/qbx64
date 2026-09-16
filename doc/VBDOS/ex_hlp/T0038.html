@@ -1,0 +1,28 @@
+﻿<html>
+  <head>
+    <title>ATN, COS, SIN, and TAN Functions Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example finds the tangent of PI/4 and then uses the ATN function
+&apos; to find the arctangent of the value. Additional examples show how to
+&apos; find the cosine (COS), sine (SIN), and tangent (TAN) of a value.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                                &apos; Clear the screen
+ CONST PI = 3.141592653#
+ PRINT ATN(TAN(PI / 4!)), PI / 4!   &apos; Output is:  .7853981635  .7853981635
+ PRINT (COS(180 * (PI / 180)))      &apos; Output is:  -1
+ PRINT (SIN(90 * (PI / 180)))       &apos; Output is:  1
+ PRINT (TAN(45 * (PI / 180)))       &apos; Output is:  .9999999997050103
+ LOCATE 24, 1: PRINT &quot;Press any key to continue...&quot;;
+ DO
+ LOOP WHILE INKEY$ = &quot;&quot;</pre>
+  </body>
+</html>

@@ -1,0 +1,49 @@
+﻿<html>
+  <head>
+    <title>Command Button Control Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T01B1.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00D4.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Usage Notes
+   ■ A command button triggers an action when the user chooses it. A command
+     button is sometimes called a push button because it appears to be
+     pushed in when it has been chosen.
+
+   ■ Setting the Value property of a command button to True (-1) invokes the
+     command button&apos;s Click event. The Value property is always equal to
+     True (-1) inside the Click event and is reset to False (0) outside the
+     Click event. See: <i>◄</i><a href="../qck_hlp/T01AA.html">Value Property</a><i>►</i>
+
+   ■ The user chooses a command button either by clicking the button or by
+     pressing Enter when the button has the focus. For example, the user can
+     choose a command button to indicate that the entries in a dialog box are
+     correct. The application then continues processing based on the user&apos;s
+     dialog selections. See: <i>◄</i><a href="../qck_hlp/T01E3.html">Creating a Dialog Box</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T01E7.html">Focus Definition</a><i>►</i>
+
+   ■ To display text on a command button, set the Caption property.
+     See: <i>◄</i><a href="../qck_hlp/T017E.html">Caption Property</a><i>►</i>
+
+   ■ If you want the user to activate a command button by pressing Esc, set
+     the Cancel property to True (-1). Only one button per form can have this
+     setting. See: <i>◄</i><a href="../qck_hlp/T017D.html">Cancel Property</a><i>►</i>
+
+   ■ If you want the user to activate a command button that does not have the
+     focus by pressing Enter, set the Default property to True (-1). Only one
+     button per form can have this setting. See: <i>◄</i><a href="../qck_hlp/T0183.html">Default Property</a><i>►</i>
+
+   ■ The minimum size of a command button is 1 x 3; dimensions correspond to
+     the Height and Width property settings. Specified settings that are less
+     than the minimum value are set to the minimum value. Height settings 1
+     and 2 change the appearance of the control:
+
+         Height = 1            Height = 2                Height &gt;= 3
+         ══════════            ══════════════            ══════════════
+         &lt;Command1&gt;            ┌──Command1──┐            ┌────────────┐
+                               └────────────┘            │  Command1  │
+                                                         └────────────┘
+
+     See: <i>◄</i><a href="../qck_hlp/T018A.html">Height Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T018A.html">Width Property</a><i>►</i></pre>
+  </body>
+</html>

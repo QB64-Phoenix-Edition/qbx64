@@ -1,0 +1,43 @@
+﻿<html>
+  <head>
+    <title>KEY Statement (Event Trapping)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T0067.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T0052.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Enables, disables, or suspends event trapping of a key; not available when
+ forms are showing; cannot be used with object-specific events.
+
+    <b>KEY(n%) {ON | OFF | STOP}</b>
+
+    ■ <b>n%</b>    Value that specifies a function key, arrow key, or user-
+            defined key:
+
+            Value     Description
+            ══════    ══════════════════════════════════════════════════════
+            0         All keys listed (KEY(0) ON, KEY(0) OFF, and KEY(0)
+                      STOP only)
+            1-10      Function keys F1 - F10
+            11        Up arrow key
+            12        Left arrow key
+            13        Right arrow key
+            14        Down arrow key
+            15-25     User-defined keys
+            30, 31    Function keys F11 and F12
+
+    ■ <b>ON</b>    Enables event trapping
+
+    ■ <b>OFF</b>   Disables event trapping; if an event takes place, it is ignored
+
+    ■ <b>STOP</b>  Suspends event trapping; any events that occur are remembered
+            and processed as soon as a KEY ON statement is executed
+
+ See Also
+    <i>◄</i><a href="../advr_hlp/T0071.html">Declaring User-Defined Keys</a><i>►</i>      <i>◄</i><a href="T00D3.html">Error/Event Trapping Summary</a><i>►</i>
+    <i>◄</i><a href="T007A.html">KEY Statement (Assignment)</a><i>►</i>       <i>◄</i><a href="T001D.html">Keyboard Scan Codes</a><i>►</i>
+    <i>◄</i><a href="T0159.html">KeyDown Event</a><i>►</i>                    <i>◄</i><a href="T015B.html">KeyPress Event</a><i>►</i>
+    <i>◄</i><a href="T0159.html">KeyUp Event</a><i>►</i>                      <i>◄</i><a href="T00DA.html">ON KEY Statement</a><i>►</i>
+</pre>
+  </body>
+</html>

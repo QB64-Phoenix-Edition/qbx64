@@ -1,0 +1,142 @@
+﻿<html>
+  <head>
+    <title>VM (View Memory)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000D.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  VM [&lt;window&gt;][&lt;type&gt;] [&lt;address&gt;] [&lt;options&gt;]
+
+  <b>Parameter</b>   <b>Description</b>
+
+  &lt;window&gt;    Specifies the memory window to display or change (1 or 2).
+              If a value for &lt;window&gt; is omitted, the command defaults to
+              the active Memory window or Memory window 1 if no Memory
+              windows are open.
+
+  &lt;type&gt;      Specifies the data-type format of the window&apos;s display.
+
+              <b>Specifier</b>   <b>Type</b>                <b>Display Format</b>
+
+              A           ASCII characters    Non-ASCII displayed as &apos;.&apos;
+              B           Byte                Hexadecimal
+              I           Integer             2-byte decimal
+              IU          Integer unsigned    2-byte decimal
+              IX          Integer hex         2-byte hexadecimal
+              L           Long                4-byte decimal
+              LU          Long unsigned       4-byte decimal
+              LX          Long hex            4-byte hexadecimal
+              R           Real                4-byte floating-point
+              RL          Real long           8-byte floating-point
+              RT          Real ten-byte       10-byte floating-point
+
+              If &lt;format&gt; is omitted, the command defaults to the last
+              type used by a View Memory (VM) command or to byte-display
+              format if the VM command was never used.
+
+  &lt;address&gt;   Starting address of memory to display or any expression that
+              evaluates to an address. If &lt;address&gt; is omitted, the
+              command defaults to the current address in the active Memory
+              window or DS:00 if no Memory windows are open.
+
+  &lt;options&gt;   Specifies how to display and update the Memory window&apos;s
+              contents, as follows:
+
+              /R[+│-]
+                  Raw data display.
+
+                  <b>Option</b>   <b>Description</b>
+                  +        CodeView displays formatted data along with the
+                           corresponding bytes in hexadecimal format.
+                  -        (Default) CodeView displays only formatted
+                           data.
+
+              /L[+│-]
+                  Live expression.
+
+                  <b>Option</b>   <b>Description</b>
+                  +        Dynamic: CodeView evaluates &lt;address&gt; at each
+                           step and adjusts the Memory window accordingly.
+                  -        Static: CodeView evaluates &lt;address&gt; only when
+                           the command is entered.
+
+              /F[*│&lt;length&gt;]
+                  Fixed-width data display.
+
+                  <b>Option</b>      <b>Description</b>
+                  *           CodeView dsiplays as many items as will fit
+                              in the Memory window.
+                  &lt;length&gt;    CodeView displays a fixed number of items on
+                              each line. The number must be in the range
+                              1-125.
+
+  <b>Description</b>
+
+  The View Memory (VM) command displays the contents of memory in a Memory
+  window using the format you specify. The Memory window is updated
+  whenever you execute a command. You can modify memory in the window
+  directly by typing over the displayed memory.
+
+  If you enter the VM command with no arguments and no Memory windows are
+  open, CodeView opens Memory window 1 in the default display format
+  (variable-width byte display at a static address). If you enter the VM
+  command with no arguments and at least one Memory window is open,
+  CodeView displays the current settings for the Memory windows in the
+  Command window.
+
+  You can directly modify memory using the Memory window. Type over the
+  values displayed in the active Memory window.
+
+  To display the contents of memory in the Command window, use the Memory
+  Dump (MD) command.
+
+  See: <i>◄</i><a href="T0093.html">Dump (MD) command</a><i>►</i>
+       <i>◄</i><a href="T0082.html">Addresses</a><i>►</i>
+       <i>◄</i><a href="T0085.html">Line numbers</a><i>►</i>
+       <i>◄</i><a href="T0081.html">Context operator</a><i>►</i>
+       <i>◄</i><a href="T0067.html">Memory windows</a><i>►</i>
+
+  <b>Mouse and Keyboard</b>
+
+  In addition to typing the VM command, you can open and manipulate Memory
+  windows with the following shortcuts:
+
+  ■   To open a Memory window from the Windows menu, choose Memory 1 or
+      Memory 2.
+
+  ■   To set display format and enter expressions for a Memory window,
+      choose Memory Window from the Options menu.
+
+  You can cycle through the display formats with the following shortcuts:
+
+  ■   Click the &lt;SH+F3=Mem1 Fmt&gt; or &lt;SH+F3=Mem2 Fmt&gt; buttons in the status
+      bar.
+
+  ■   Press SHIFT+F3 to cycle forwards.
+
+  ■   Press CTRL+SHIFT+F3 to cycle backwards.
+
+      When the cursor is in the Memory window, press CTRL+O to display the
+      Memory Window options dialog box.
+
+  <b>Examples</b>
+
+  The following example opens Memory window 2 and displays memory in
+  integer format plus the raw bytes that make up the integers, beginning
+  at the address of the variable myint.
+
+  &gt;VM2L myint /R
+
+  The following example specifies ASCII format for the current Memory
+  window. The memory displayed begins at the string referred to by element
+  i of the array argv. The expression is live, so the display is updated
+  as i changes.
+
+  &gt;VMA *argv[i] /L
+                                    -♦-</pre>
+  </body>
+</html>

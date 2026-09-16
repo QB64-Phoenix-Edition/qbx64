@@ -1,0 +1,45 @@
+﻿<html>
+  <head>
+    <title>FormName Property Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0188.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00AD.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Usage Notes
+   ■ By default, Visual Basic defines the name of a form (FormName property)
+     as &quot;Form&quot; plus a unique integer, starting at 1. Numbers assigned are
+     cumulative - for example, Form1, Form2, and Form3. This yields a unique
+     name for each form.
+
+   ■ To change the default, specify a unique name for the form. FormName must
+     start with a letter and can have a maximum of 40 characters, including
+     alphanumeric or underscore (_) characters.
+
+   ■ A form name cannot be a Visual Basic reserved word.
+     See: <i>◄</i><a href="../qck_hlp/T0151.html">Visual Basic Reserved Words</a><i>►</i>
+
+   ■ The FormName property is distinct from the Caption property. When you
+     change the caption, the FormName property is not changed.
+
+   ■ Using the FormName identifier with properties and methods is optional
+     within a form&apos;s code section. Any reference to a form within its own
+     module or file is implicit. For example, in the code module for Form1:
+
+         Form1.PRINT &quot;Hello&quot;
+
+     is equivalent to:
+
+         PRINT &quot;Hello&quot;
+
+   ■ Visual Basic syntax requires the FormName identifier when referring to
+     a form outside its own code section or a different module.
+
+   ■ You cannot refer to the FormName property itself in code. For example:
+
+          FOO$ = Form1.FormName
+
+     causes an error. If you need to identify a form to pass to a procedure,
+     use the Tag property. See: <i>◄</i><a href="../qck_hlp/T01A6.html">Tag Property</a><i>►</i></pre>
+  </body>
+</html>

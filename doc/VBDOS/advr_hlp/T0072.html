@@ -1,0 +1,47 @@
+﻿<html>
+  <head>
+    <title>$INCLUDE Metacommand Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T00E8.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0034.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>{REM | &apos;} $INCLUDE: &apos;filespec&apos;</b>
+
+ Usage Notes
+   ■ Include files are often used to group $FORM metacommands, declarations,
+     and constants. It is easier to maintain a single include file than to
+     update multiple Declaration sections in a project. For example:
+
+                             ┌───FORMS.BI──┐
+                             │             │
+             ┌───────────────│&apos;$FORM Form1 │───────────────┐
+             │               │&apos;$FORM Form2 │               │
+             │               │&apos;$FORM Form3 │               │
+             │               └─────────────┘               │
+             │                      │                      │
+             ▼                      ▼                      ▼
+  ┌──────FORM1.FRM──────┐┌──────FORM2.FRM──────┐┌──────FORM3.FRM──────┐
+  │                     ││                     ││                     │
+  │&apos;$INCLUDE &apos;FORMS.BI&apos; ││&apos;$INCLUDE &apos;FORMS.BI&apos; ││&apos;$INCLUDE &apos;FORMS.BI&apos; │
+  └─────────────────────┘└─────────────────────┘└─────────────────────┘
+     See: <i>◄</i><a href="../qck_hlp/T002A.html">Entering Declarations in Code</a><i>►</i>
+
+   ■ Include files created from the programming environment must be in text
+     (not binary) format.
+
+   ■ When adding an include file to your project, be sure to select the
+     Include File [*.BI] option in the Add File dialog box.
+
+   ■ To view include-file text, choose Included File from the View menu.
+
+   ■ When you are running a program from the Visual Basic programming
+     environment (VBDOS.EXE), include files must not contain SUB or
+     FUNCTION statements.
+
+   ■ When you are compiling a program using the Visual Basic Compiler
+     (BC.EXE), include files can contain SUB or FUNCTION statements.
+     See: <i>◄</i><a href="../qck_hlp/T0039.html">BC Command-Line Options</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0036.html">VBDOS Command-Line Options</a><i>►</i>
+</pre>
+  </body>
+</html>

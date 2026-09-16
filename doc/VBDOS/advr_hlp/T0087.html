@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>END Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0101.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0087.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>END [DEF | FUNCTION | IF | SELECT | SUB | TYPE | n%]</b>
+
+ Usage Notes
+   ■ By itself, the END statement stops program execution, closes all files,
+     and returns 0 to the operating system. In a compiled program, END
+     returns control to the operating system; in Visual Basic, END returns to
+     the programming environment.
+
+   ■ The following table shows where END is required:
+
+         Location                                        Required
+         ═══════════════════════════════════════════     ═══════════════════ 
+         End of a program                                No
+         End of multiline DEF FN function definition     Yes
+         End of a FUNCTION procedure definition          Yes
+         End of a block IF...END IF statement            Yes
+         End of a block IF TYPEOF statement              Yes
+         End of a SELECT CASE block                      Yes
+         End of a Visual Basic SUB procedure             Yes
+         End of a user-defined type definition (TYPE)    Yes
+
+   ■ You can place any number of END statements anywhere in the program to
+     to stop execution.</pre>
+  </body>
+</html>

@@ -1,0 +1,46 @@
+﻿<html>
+  <head>
+    <title>Separator Property Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T01A1.html">Summary</a><i>►</i>  <b>◄Details►</b>                           <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>[form.]menuitem.Separator[ = boolean%]</b>
+
+ Usage Notes
+   ■ The default Separator value for a menu control is False. If a submenu
+     item&apos;s Separator property is set to True at run time, its caption is
+     displayed as a separator bar and the menu item does not receive events.
+     For example:
+
+     Menu Item #1 at Design Time:        Menu Item #1 at Run Time:
+     Separator = False                   Separator = True
+     Caption = &quot;Open File&quot;               Caption = &quot;Open File&quot;
+     ┌─────────────────┐                 ┌─────────────────┐
+     │<b> Open File</b>       │                 ├<b>─────────────────</b>┤
+     └─────────────────┘                 └─────────────────┘
+
+     When set back to False, the caption is displayed and events can be
+     received.
+
+   ■ At design time, if you type a hyphen (-) in the Caption text box of an
+     indented menu item, the Separator property is automatically set to True.
+     If the property is set to False at run time, the submenu item is
+     displayed with the caption &quot;-&quot; and events can be received. For example:
+
+     Menu Item #2 at Design Time:        Menu Item #2 at Run Time:
+     Separator = True                    Separator = False
+     Caption = &quot;-&quot;                       Caption = &quot;-&quot;
+     ┌─────────────────┐                 ┌─────────────────┐
+     │ Open File       │                 │ Open File       │
+     ├<b>─────────────────</b>┤                 │      <b>  - </b>       │
+     │ Exit     Alt+F4 │                 │ Exit     Alt+F4 │
+     └─────────────────┘                 └─────────────────┘
+
+   ■ If you try to set the Separator property for a top-level menu item,
+     Visual Basic generates the error message, &quot;Separator property can&apos;t be
+     set on this control.&quot;
+</pre>
+  </body>
+</html>

@@ -1,0 +1,52 @@
+﻿<html>
+  <head>
+    <title>CHDIR, MKDIR, RMDIR, FILES Statements Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0070.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T000D.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>CHDIR pathname$</b>
+ <b>MKDIR pathname$</b>
+ <b>RMDIR pathname$</b>
+ <b>FILES [filespec$]</b>
+
+ Usage Notes (CHDIR, MKDIR, RMDIR)
+   ■ The CHDIR, MKDIR, and RMDIR statements work like their MS-DOS
+     counterparts; however, they cannot be shortened to the abbreviated
+     versions CD, MD, and RD.
+
+   ■ CHDIR changes the default directory but not the default drive. For
+     example, if the default drive is C, the following statement changes
+     the default directory on drive D, but C remains the default drive:
+
+         CHDIR &quot;D:\TMP&quot;
+
+   ■ Use CURDIR$ to return the current directory and CHDRIVE to change the
+     default drive. See: <i>◄</i><a href="../qck_hlp/T0061.html">CURDIR$ Function</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0060.html">CHDRIVE Statement</a><i>►</i>
+
+   ■ You can use MKDIR to create a MS-DOS directory with a name that contains
+     an embedded space. However, although you can access that directory
+     through MS-DOS, you can remove it only with the Visual Basic RMDIR
+     statement.
+
+   ■ The directory to be removed must be empty except for the working
+     directory (&apos;.&apos;) and the parent directory (&apos;..&apos;). Otherwise, Visual Basic
+     generates one of the following errors:
+     • &quot;Path not found&quot;
+     • &quot;Path/File access error&quot;
+
+ Usage Notes (FILES)
+   ■ You can use the MS-DOS wildcard characters, the question mark (?) or
+     asterisk (*). A question mark matches any single character in the
+     file name or extension. An asterisk matches one or more characters
+     starting at that position.
+
+   ■ Output from the FILES statement cannot be directed to a form; this
+     statement always prints to the background screen. Any reference to
+     FILES when forms are showing causes Visual Basic to generate an error.
+     Use the HIDE method to hide any visible forms or controls before
+     executing this statement. See: <i>◄</i><a href="../qck_hlp/T01C7.html">HIDE Method</a><i>►</i>
+</pre>
+  </body>
+</html>

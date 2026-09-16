@@ -1,0 +1,60 @@
+﻿<html>
+  <head>
+    <title>ON PEN and PEN Statements Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the PEN statement to enable event trapping and the PEN
+&apos; function to display current light pen status and position. ON PEN GOSUB
+&apos; passes control to the PenReport subroutine when a pen event occurs.
+
+&apos; Note: Do not run this example if your mouse driver is enabled.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                         &apos; Clear the screen
+ COLOR 0, 7                  &apos; Set black on white
+ CLS                         &apos; Clear the screen
+ PEN ON                      &apos; Enable light pen
+ ON PEN GOSUB PenReport
+ DO
+     LOCATE 23, 12
+     PRINT &quot;Press the light pen against the screen to see a report.&quot;
+     LOCATE 24, 17
+     PRINT &quot;  Press the Spacebar to exit the program.     &quot;;
+ LOOP UNTIL INKEY$ = &quot; &quot;
+ PEN OFF                     &apos; Disable light pen
+ COLOR 7, 0                  &apos; Set back to black on white
+ CLS                         &apos; Clear the screen
+ END
+
+PenReport:
+     DO
+          P = PEN(3)
+          LOCATE 10, 27  &apos; Report light pen status and get X and Y position
+          PRINT &quot;A Pen event has occurred.&quot;
+          LOCATE 24, 17
+          PRINT &quot;Press ANY key to exit the Light Pen report.&quot;;
+          LOCATE 12, 30
+          PRINT &quot;Light Pen is &quot;;
+          IF P THEN
+               PRINT &quot;Down&quot;
+               X = PEN(4): Y = PEN(5)
+          ELSE
+               PRINT &quot;Up  &quot;
+               X = 0: Y = 0
+          END IF
+          LOCATE 14, 22  &apos; Report the X and Y position
+          PRINT &quot;X Position =&quot;; X; &quot;   &quot;
+         LOCATE 14, 40
+         PRINT &quot;Y Position =&quot;; Y; &quot;   &quot;
+     LOOP WHILE INKEY$ = &quot;&quot;
+     RETURN
+</pre>
+  </body>
+</html>

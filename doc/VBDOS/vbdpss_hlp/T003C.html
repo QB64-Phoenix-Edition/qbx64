@@ -1,0 +1,145 @@
+﻿<html>
+  <head>
+    <title>Article Q57354, Example 4</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> How to Print Visual BASIC Video Screens to Epson Printers, Example</b>
+
+ Printing VGA Screen Mode 13:
+
+ Example
+ -------
+
+ To try this example in VBDOS.EXE:
+
+    1. From the File menu, choose New Project.
+    2. Copy the code example to the Code window.
+    3. Press F5 to run the program.
+
+    &apos; To run this program in the environment, you must invoke the
+    &apos; environment with the /L switch to load the default Quick library:
+    &apos; VBDOS.EXE /L for Visual Basic 1.0 for MS-DOS
+
+    DECLARE SUB VGAtoEpson (f$, flip%)
+
+    &apos;--- VGAEPSON.BAS
+    &apos;--- Demonstrates the use of VGAtoEpson, a subprogram that
+    &apos;--- dumps a SCREEN 13 image to an Epson printer.
+    &apos;--- Copyright (c) 1988 Microsoft Corp.
+
+    &apos; Use the following include file for Visual Basic 1.0 for MS-DOS:
+    REM $INCLUDE: &apos;VBDOS.BI&apos;
+    DIM SHARED inregs AS regtype
+    DIM SHARED outregs AS regtype
+
+    SCREEN 13
+    &apos;--- Draw picture on screen.
+    xmax% = 319
+    ymax% = 199
+    halfx% = xmax% / 2
+    halfy% = ymax% / 2
+    x% = halfx%
+    c% = 1
+    FOR y% = ymax% TO halfy% STEP -2
+      LINE (halfx%, y%)-(x%, halfy%), c%
+      LINE (x%, ymax%)-(xmax%, y%), c% + 20
+      LINE (halfx%, (ymax% - y%))-(x%, halfy%), c% + 40
+      LINE (x%, 0)-(xmax%, (ymax% - y%)), c% + 60
+      LINE (halfx% + 1, y%)-((xmax% - x%), halfy%), c% + 80
+      LINE ((xmax% - x%), ymax%)-(0, y%), c% + 100
+      LINE (halfx%, (ymax% - y%))-((xmax% - x%), halfy% + 1), c% + 120
+      LINE ((xmax% - x%), 0)-(0, (ymax% - y%)), c% + 140
+      x% = x% + (((xmax% + 1) / (ymax% + 1)) * 5)
+      c% = c% + 1
+    NEXT y%
+
+    CALL VGAtoEpson(&quot;LPT1&quot;, 1)
+    SCREEN 0
+    END
+
+    SUB VGAtoEpson (f$, flip%) STATIC
+    &apos;--- Sends the image on SCREEN 13 to an Epson graphics printer.
+    &apos;--- Parameters:
+    &apos;         f$    -   Name of file or device to send image to
+    &apos;         flip% -   Invert flag (0 = normal, not 0 = invert)
+
+      OPEN f$ FOR BINARY AS 1         &apos; Open the output file.
+      WIDTH #1, 255
+      esc$ = CHR$(27)
+      line$ = esc$ + &quot;A&quot; + CHR$(8)
+      PUT #1, , line$   &apos; Set printer to 8/72 lpi.
+      DEF SEG = &amp;HA000                &apos; Start of VGA screen memory.
+      &apos;--- This loop is the horizontal byte location.
+      FOR Col% = 0 TO 79
+         &apos;--- Set the printer to receive 800 bytes of graphics data.
+         line$ = esc$ + &quot;L&quot; + MKI$(800)
+         PUT #1, , line$  &apos;(for init)
+
+         &apos;--- This loop is the vertical byte position.
+         FOR row% = 199 TO 0 STEP -1
+
+            place&amp; = row% * 320&amp;
+            place&amp; = place&amp; + Col% * 4
+            &apos; 4 bytes of pixel information are read in. Each
+            &apos;  of these bytes is broken up across 4 variables
+            &apos;  that are used to fire the printer pins. 2 bits
+            &apos;  from each pixel byte are stored to each of the
+            &apos;  variables.
+            mem1% = 0           &apos; Initialize storage bytes for
+            mem2% = 0           &apos;   color information.
+            mem3% = 0
+            mem4% = 0
+            FOR byte% = 0 TO 3
+               newplace&amp; = place&amp; + byte%
+               shift% = 2 ^ ((7 - 2 * byte%) - 1)
+               mem% = PEEK(newplace&amp;)
+               mem% = mem% AND 3
+               mem% = mem% * shift%
+               mem1% = mem1% OR mem%
+
+               mem% = PEEK(newplace&amp;)
+               mem% = (mem% AND 12) / 4
+               mem% = mem% * shift%
+               mem2% = mem2% OR mem%
+
+               mem% = PEEK(newplace&amp;)
+               mem% = (mem% AND 48) / 16
+               mem% = mem% * shift%
+               mem3% = mem3% OR mem%
+
+               mem% = PEEK(newplace&amp;)
+               mem% = (mem% AND 192) / 64
+               mem% = mem% * shift%
+               mem4% = mem4% OR mem%
+            NEXT
+
+            &apos;--- Flip the byte, if called from.
+            IF flip% &lt;&gt; 0 THEN
+               mem1% = 255 - mem1%
+               mem2% = 255 - mem2%
+               mem3% = 255 - mem3%
+               mem4% = 255 - mem4%
+            END IF
+
+            &apos;--- Send bytes to device.
+            line$ = CHR$(mem1%) + CHR$(mem2%)
+
+            line$ = line$ + CHR$(mem3%) + CHR$(mem4%)
+            PUT #1, , line$
+         NEXT
+         line$ = CHR$(13) + CHR$(10)
+         PUT #1, , line$
+      NEXT
+      ResetPrn$ = esc$ + &quot;@&quot;
+      PUT #1, , ResetPrn$  &apos; Reset printer.
+      line$ = CHR$(12)
+      PUT #1, , line$      &apos; Send formfeed (page eject).
+      CLOSE 1              &apos; All done.
+    END SUB</pre>
+  </body>
+</html>

@@ -1,0 +1,55 @@
+﻿<html>
+  <head>
+    <title>ISAM Data Types Summary</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+                 <u>ISAM available in Professional Edition only</u>
+──────────────────────────────────────────────────────────────────────────────
+ <b>ISAM Data Types Summary</b>
+
+  Data Type     Size of Data      Range                          Indexable
+  ═══════════   ═══════════════   ════════════════════════════   ═══════════
+  <b>INTEGER</b>       2 bytes, signed   -32,768 to 32,767              Yes
+
+  <b>LONG</b>          4 bytes, signed   -2,147,483,648 to              Yes
+                                   2,147,483,647
+
+  <b>DOUBLE</b>        8 bytes           -1.79769313486231D308 to       Yes
+                                  -4.94065D-324 for negatives;
+                                   4.94065D-324 to
+                                   1.79769313486231D308
+                                   for positives
+
+                                   When compiling with /Fpa:
+                                   -1.79769313486231D308 to
+                                   -2.2250738585072D-308 for
+                                   negative values;
+                                   2.2250738585072D-308 to
+                                   1.79769313486231D308 for
+                                   positive values.
+
+  <b>CURRENCY</b>      8 bytes           -922337203685477.5808 to       Yes
+                                   922337203685477.5807
+
+  <b>STRING</b>        Up to 32K                                        Only if
+                                                                 shorter than
+                                                                 256 bytes
+
+  Static array  64K                                              No
+
+  User-defined  64K                                              No
+  (structure)
+ ───────────────────────────────────────────────────────────────────────────
+
+ ■ The data types that can be specified in a TYPE statement are in bold
+   bold upper-case letters. See: <i>◄</i><a href="T00D0.html">TYPE Statement</a><i>►</i>
+
+ ■ Basic&apos;s SINGLE data type is not supported in ISAM; use DOUBLE or
+   CURRENCY instead.
+
+ See: <i>◄</i><a href="T0052.html">Basic Data Types Summary</a><i>►</i></pre>
+  </body>
+</html>

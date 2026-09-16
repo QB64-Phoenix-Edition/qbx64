@@ -1,0 +1,50 @@
+﻿<html>
+  <head>
+    <title>MouseDown, MouseUp Events Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T015E.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0093.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>SUB Form_{MouseDown | MouseUp} (Button AS INTEGER, Shift AS INTEGER,</b>
+                                 <b>X AS SINGLE, Y AS SINGLE)</b>
+ <b>SUB ctlname_{MouseDown | MouseUp} ([Index AS INTEGER,] Button AS INTEGER,</b>
+                                     <b>Shift AS INTEGER, X AS SINGLE,</b>
+                                     <b>Y AS SINGLE)</b>
+
+ Usage Notes
+   ■ Use a MouseDown or MouseUp event procedure to prescribe actions to occur
+     when a given mouse button is pressed or released.
+
+   ■ Unlike the Click and DblClick events, MouseDown and MouseUp events
+     allow you to distinguish between the left and right mouse buttons.
+
+   ■ You can write code for mouse-keyboard combinations that use the Shift,
+     Ctrl, and Alt keyboard modifiers and the MouseMove event.
+     See: <i>◄</i><a href="../qck_hlp/T0160.html">MouseMove Event</a><i>►</i>
+
+   ■ The following applies to both Click and DblClick event procedures:
+     • If a mouse button is pressed while the pointer is over a form or
+       control, that object &quot;captures&quot; the mouse and receives all mouse
+       events up to and including the last MouseUp event. This implies that
+       the X, Y mouse pointer coordinates given by a mouse event may not
+       always be in the client area of the object that receives them;
+       however, they will be relative to the object&apos;s Top and Left property
+       values.
+     • If mouse buttons are pressed in succession, the object that captures
+       the mouse after the first press receives all mouse events until all
+       buttons are released.
+
+   ■ Mouse events are detected within border areas of controls that have
+     borders. CurrentX and CurrentY values can be used to indicate when the
+     mouse is not in the client area of the control.
+     See: <i>◄</i><a href="../qck_hlp/T0182.html">CurrentX Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0182.html">CurrentY Property</a><i>►</i>
+
+   ■ You can use a MouseMove event procedure to respond to an event caused by
+     moving the mouse. The Button argument for MouseDown and MouseUp differs
+     from the Button argument used for MouseMove. For MouseDown or MouseUp,
+     Button indicates exactly one button per event; for MouseMove, it
+     indicates the current state of all buttons.
+</pre>
+  </body>
+</html>

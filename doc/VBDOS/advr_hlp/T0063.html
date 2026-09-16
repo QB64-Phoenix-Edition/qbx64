@@ -1,0 +1,45 @@
+﻿<html>
+  <head>
+    <title>UEVENT Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T00D7.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0050.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>UEVENT {ON | OFF | STOP}</b>
+
+ Usage Notes
+   ■ The UEVENT statement does not affect form- or control-specific
+     events. Forms and controls use different event handlers. Use object-
+     specific events with forms. See: <i>◄</i><a href="../qck_hlp/T0153.html">Object Events Summary</a><i>►</i>
+
+   ■ If your program contains event-handling statements and you are compiling
+     from the BC command line, use the /W or /V option. If you do not use
+     these options and your program contains event traps, Visual Basic
+     generates the error message, &quot;ON event without /V or /W on command
+     line.&quot; See: <i>◄</i><a href="../qck_hlp/T0039.html">BC Command-Line Options</a><i>►</i>
+
+   ■ UEVENT ON enables trapping of a user-defined event. A user-defined
+     event is usually a hardware interrupt (although it can be a software
+     interrupt). If a user-defined event occurs after a UEVENT ON statement,
+     the routine specified in the ON UEVENT statement is executed.
+
+   ■ UEVENT OFF disables trapping of a user-defined event. No trapping takes
+     place until another UEVENT ON statement is executed. Events occurring
+     while trapping is off are ignored.
+
+   ■ UEVENT STOP suspends trapping of a user-defined event. No trapping takes
+     place until a UEVENT ON statement is executed. Any defined user events
+     that occur while trapping is suspended are remembered and processed when
+     the next UEVENT ON statement is executed. However, remembered events are
+     lost if a UEVENT OFF statement is executed before a UEVENT ON statement
+     is encountered.
+
+   ■ When a user-defined trap occurs (that is, the GOSUB is performed), an
+     automatic UEVENT STOP is executed so that recursive traps cannot take
+     place. The RETURN from a trapping routine automatically executes a
+     UEVENT ON statement unless an explicit UEVENT OFF was performed inside
+     the routine.
+</pre>
+  </body>
+</html>

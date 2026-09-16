@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>Cancel Property Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example shows how to use the Cancel property. When the first command
+&apos; button is selected or the Esc key is pressed, the Click event for the
+&apos; command button is executed.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with two command
+&apos;    buttons
+&apos; 3. Set the first command button&apos;s Cancel property to True
+&apos; 4. Press Alt+F4 to return to the programming environment
+&apos; 5. Copy the code example below to the form module
+&apos; 6. Press F5 to run the example
+
+ SUB Command1_Click ()
+     Command1.caption = &quot;Cancel&quot;
+ END SUB
+
+ SUB Command2_Click ()
+     Command2.Caption = &quot;Not Cancel&quot;
+ END SUB
+</pre>
+  </body>
+</html>

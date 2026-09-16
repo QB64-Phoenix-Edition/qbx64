@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>Article Q33034, Example 1</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> How to Trap CTRL+BREAK on Standard &amp; Enhanced Keyboard</b> - Example 1
+
+ Code Example 1
+ --------------
+
+ Use the following steps to execute the examples listed below in
+ VBDOS.EXE:
+
+ 1. From the File menu, choose New Project.
+ 2. Copy the code example to the Code window.
+ 3. Press F5 to run the program.
+
+ Use the following code to trap a CTRL+BREAK on either keyboard (standard
+ or extended):
+
+ KEY 15, CHR$(&amp;H84) + CHR$(&amp;H46) &apos;Traps CTRL+BREAK on enhanced keyboard.
+ KEY 16, CHR$(&amp;H4) + CHR$(&amp;H46)  &apos;Traps CTRL+BREAK on standard keyboard.
+ KEY(15) ON
+ KEY(16) ON
+ ON KEY(16) GOSUB trap
+ ON KEY(15) GOSUB trap
+ FOR i = 1 TO 500
+    PRINT i
+ NEXT
+ END
+ trap:
+    PRINT &quot;trapped&quot;
+    RETURN
+</pre>
+  </body>
+</html>

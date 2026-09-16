@@ -1,0 +1,67 @@
+﻿<html>
+  <head>
+    <title>Basic Data Types Summary</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Basic Data Types Summary</b>
+
+ ■ A data type refers to the variable attribute that determines the kind
+   of data a variable can hold. Supported data types include INTEGER, LONG,
+   SINGLE, DOUBLE, CURRENCY, and STRING. Special data types include FORM,
+   CONTROL, and user-defined.
+
+ ■ Valid suffixes, sizes, and ranges for Basic data types are listed below.
+   Some values differ for ISAM specific types. See: <i>◄</i><a href="T0053.html">ISAM Data Types Summary</a><i>►</i>
+
+ ■ Data type names accepted in AS type declarations are shown in uppercase
+   letters. See: <i>◄</i><a href="T0044.html">AS Declaration Statements</a><i>►</i>
+
+                                  Size
+   Keyword (Data Type)   Suffix   (Bytes)    Range
+   ═══════════════════   ══════   ════════   ═══════════════════════════════
+   INTEGER (integer)     %        2           -32,768 to 32,767
+
+   LONG (long integer)   &amp;        4           -2,147,483,648 to 2,147,483,647
+
+   SINGLE (single-       !        4           Six digits of precision
+   precision floating-
+   point)
+
+   DOUBLE (double-       #        8           Ten digits of precision
+   precision floating-
+   point)
+
+   CURRENCY (fixed-      @        8           -922337203685477.5808 to
+   point)                                     922337203685477.5807
+
+   STRING (variable-     $        4 + 1(1)    0 to 32,767 bytes
+   length)
+
+   STRING*n (fixed-      $        4 + n       0 to 32,767 bytes
+   length)
+
+   User-defined          N/A      As req&apos;d    Valid range for variable types
+   (record
+   variable)
+
+   FORM (form)           N/A      As req&apos;d
+
+   CONTROL (control)     N/A      As req&apos;d    See: <i>◄</i><a href="T01AD.html">Controls Summary</a><i>►</i>
+                                                   <i>◄</i><a href="T0102.html">IF TYPEOF Statement</a><i>►</i>
+   ─────────────────────────────────────────────────────────────────────────
+   (1) 4 bytes per descriptor plus 1 byte per string character.
+
+ ■ Use the LEN function can be used to return the size of a variable. The
+   FRE function can be used to approximate the memory size of a form or
+   control. See: <i>◄</i><a href="T011B.html">FRE Function</a><i>►</i>  <i>◄</i><a href="T012C.html">LEN Function</a><i>►</i>
+
+ See: <i>◄</i><a href="T00F6.html">DEFtype Statements</a><i>►</i>               <i>◄</i><a href="T0055.html">Elementary Data Types (Numeric)</a><i>►</i>
+      <i>◄</i><a href="T0054.html">Elementary Data Types (Strings)</a><i>►</i>  <i>◄</i><a href="T00EC.html">Scope Rules</a><i>►</i>
+      <i>◄</i><a href="T0057.html">Type Conversion Rules</a><i>►</i>            <i>◄</i><a href="T0043.html">Type-Declaration Suffixes</a><i>►</i>
+      <i>◄</i><a href="T0056.html">User-Defined Data Types</a><i>►</i>
+</pre>
+  </body>
+</html>

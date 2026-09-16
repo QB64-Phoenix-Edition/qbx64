@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>Modules and Procedures</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Modules and Procedures</b>
+
+ ■ Visual Basic uses two kinds of modules, form modules and code modules:
+   • Form (.FRM) modules contain data declarations, event procedures, and
+     general procedures. In addition, form modules contain the visual
+     description (objects and properties) of a form.
+   • Code (.BAS) modules contain data declarations and general procedures.
+     See: <i>◄</i><a href="T020F.html">Creating a General Procedure</a><i>►</i>
+
+ ■ Event procedures in a form module should be written only for those events
+   to which you want a form or control to respond.
+   See: <i>◄</i><a href="T0210.html">Creating an Event Procedure</a><i>►</i>
+
+ ■ Visual Basic provides several keywords used specifically to write code for
+   modules and procedures. See: <i>◄</i><a href="T0012.html">Subs, Functions, and Procedures</a><i>►</i>
+
+ ■ Variables can be either shared by form or code modules using the COMMON
+   SHARED statement, or passed to procedures by reference or by value
+   (BYVAL). See: <i>◄</i><a href="T00EC.html">Scope Rules</a><i>►</i>  <i>◄</i><a href="T01DA.html">By Reference Vs. By Value</a><i>►</i>
+
+ ■ A new module is created when you choose either New Form or New Module from
+   the File menu:
+   • New Form adds a form module (.FRM).
+   • New Module adds a code module (.BAS).
+
+ ■ Form modules are private: Event and general procedures within form modules
+   cannot be called from external modules or procedures. Executable code is
+   not allowed at the module level of a form module.
+
+ ■ Code modules are public: General procedures contained within code modules
+   can be called from other modules or procedures. Executable code is allowed
+   at the module level of code modules.
+   See: <i>◄</i><a href="T020E.html">Building an Application</a><i>►</i>  <i>◄</i><a href="T020A.html">Module Definitions</a><i>►</i>
+</pre>
+  </body>
+</html>

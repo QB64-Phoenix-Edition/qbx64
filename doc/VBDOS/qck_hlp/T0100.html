@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>CALL[S] Statement (Non-Basic Procedures)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T0097.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T0069.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Transfers control to a procedure written in a language other than Basic.;
+ Syntax varies depending on the specified argument type.
+
+ <u>Syntax 1:</u> For Non-Array Arguments
+    <b>CALL name [([[{BYVAL|SEG}] argument] [,[{BYVAL|SEG}] argument])]...</b>
+    <b>CALLS name [argument] [,argument]...</b>
+
+ <u>Syntax 2:</u> For Array Arguments
+    <b>CALL name [([argument[()]] [, argument[()]])]...</b>
+    <b>name [argument[()]] [, argument[()]]...</b>
+
+    ■ <b>name</b>         Name of non-Basic procedure to call
+
+    ■ <b>BYVAL</b>        Passes argument by value rather than by reference;
+                   cannot be used if argument is an array
+
+    ■ <b>SEG</b>          Passes argument as a segmented (far) address; cannot be
+                   used if argument is an array
+
+    ■ <b>argument</b>     Variable, array, or expression passed to a procedure
+                   (whole array arguments cannot be passed by CALLS);
+                   use this syntax if argument is an array:
+
+                        CALL ShellSort(IntArray())
+
+ See Also
+    <i>◄</i><a href="T00FF.html">CALL Statement (Basic Procedures)</a><i>►</i>
+    <i>◄</i><a href="T00BE.html">DECLARE Statement (Non-Basic Procedures)</a><i>►</i></pre>
+  </body>
+</html>

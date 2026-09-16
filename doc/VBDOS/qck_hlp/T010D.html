@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>DO...LOOP Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T008F.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T006E.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Repeats a block of statements while or until a condition is true.
+
+ <u>Syntax 1:</u> Condition evaluated; if True, statementblock executed, and so on
+           (WHILE); if False, statementblock executed until True (UNTIL).
+    <b>DO [{WHILE | UNTIL} condition]</b>
+         <b>[statementblock]</b>
+         <b>[EXIT DO]</b>
+         <b>[statementblock]</b>
+    <b>LOOP</b>
+
+ <u>Syntax 2:</u> Statementblock executed, then condition evaluated; if True,
+           statementblock re-executed, and so on (guaranteed one-time
+           execution of statements).
+    <b>DO</b>
+         <b>[statementblock]</b>
+         <b>[EXIT DO]</b>
+         <b>[statementblock]</b>
+    <b>LOOP[{WHILE | UNTIL} condition]</b>
+
+    ■ <b>condition</b>         Numeric expression that evaluates as True (nonzero)
+                        or False (zero)
+
+    ■ <b>statementblock</b>    One or more valid statements on one or more lines
+
+    ■ <b>EXIT DO</b>           Alternative exit from DO...LOOP; transfers control
+                        to the statement following the LOOP keyword
+
+ See Also
+    <i>◄</i><a href="T010F.html">FOR...NEXT Statement</a><i>►</i>             <i>◄</i><a href="T0011.html">Loops and Decision Structures</a><i>►</i>
+    <i>◄</i><a href="T010C.html">WHILE...WEND Statement</a><i>►</i>
+</pre>
+  </body>
+</html>

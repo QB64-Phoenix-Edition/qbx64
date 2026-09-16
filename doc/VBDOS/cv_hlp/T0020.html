@@ -1,0 +1,52 @@
+﻿<html>
+  <head>
+    <title>Installing CodeView</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0001.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+     The Microsoft C/C++ SETUP program installs all the necessary
+     CodeView files and correctly configures CodeView for your selected
+     environment. Make sure that all of the CodeView executable files
+     (.EXE and .DLL files) are in a directory listed in the PATH
+     environment variable.
+     See: <i>◄</i><a href="T0021.html">CodeView: Required Files</a><i>►</i>
+
+     In addition, it is highly recommended that you merge the entries
+     in the TOOLS.C70 file with your TOOLS.INI file. SETUP creates
+     TOOLS.C70 in the INIT directory that you specify when you run
+     SETUP. If you do not already have a TOOLS.INI file, rename
+     TOOLS.C70 as TOOLS.INI. This file contains the recommended
+     settings to run CodeView for MS-DOS and CodeView for Windows.
+
+     CodeView version 4.0 introduces a new, flexible architecture for
+     the debugger. CodeView is made up of a main executable program:
+     CV.EXE (CodeView for MS-DOS) or CVW.EXE (CodeView for Windows) and
+     a collection of dynamic-link libraries (DLLs). Each DLL implements
+     an aspect of the debugging process.
+
+     The following table summarizes CodeView&apos;s component DLLs:
+
+     <b>Component</b>               <b>Required</b>  <b>TOOLS.INI Entry</b>  <b>Example</b>
+
+     Expression evaluator    Required  Eval             C or C++
+     Additional nonnative    Optional  Model            P-code
+       execution model
+     Native execution model  Required  Native           MS-DOS or Windows
+     Symbol handler          Required  Symbolhandler    MS-DOS or Windows
+     Transport layer         Required  Transport        Local or remote
+
+     See: <i>◄</i><a href="T0022.html">Configuring CodeView with TOOLS.INI</a><i>►</i>
+
+     This architecture allows for the implementation of such improbable
+     debugging configurations as a Windows-hosted debugger that debugs
+     interpreted Macintosh programs across a network. The existing
+     CVW.EXE could be used with new transport, symbol handling, and
+     execution model DLLs. Instead of creating completely different
+     programs for each combination of host and target, all that is
+     needed is the appropriate set of DLLs.
+                                    -♦-</pre>
+  </body>
+</html>

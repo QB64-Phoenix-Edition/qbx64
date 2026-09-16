@@ -1,0 +1,59 @@
+﻿<html>
+  <head>
+    <title>DOEVENTS Function Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses DOEVENTS to yield to other operating environment events
+&apos; that may be occurring at the same time as a CPU-intensive FOR...NEXT loop
+&apos; in Visual Basic processing. Click the form to start the DOEVENTS loop.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+ DECLARE SUB DoEventsDemo ()
+
+ SUB DoEventsDemo ()
+     Msg$ = &quot;A FOR...NEXT loop simulates a CPU intensive operation. &quot;
+     Msg$ = Msg$ + CHR$(10) + CHR$(13) + _
+     &quot;DOEVENTS is not used the first time the loop &quot;
+     Msg$ = Msg$ + CHR$(10) + CHR$(13) + _
+     &quot;executes. As a result, you are unable to do &quot;
+     Msg$ = Msg$ + CHR$(10) + CHR$(13) + _
+     &quot;anything else until the loop is finished. Choose &quot;
+     Msg$ = Msg$ + CHR$(10) + CHR$(13) + _
+     &quot;OK and try to select another window before the beep.&quot;
+     MSGBOX Msg$
+     FOR I% = 1 TO 5000                      &apos; Start 1st loop
+          N% = INT(5000 * RND + 1)           &apos; Generate random number
+     NEXT I%                                 &apos; Increment loop counter
+     BEEP                                    &apos; Notify user 1st loop is done
+     Msg$ = &quot;DOEVENTS is used the second time the loop executes causing &quot;
+     Msg$ = Msg$ + CHR$(10) + CHR$(13) + _
+     &quot;it to yield control to other events that may occur &quot;
+     Msg$ = Msg$ + CHR$(10) + CHR$(13) + _
+     &quot;while the loop is executing. The processing appears &quot;
+     Msg$ = Msg$ + CHR$(10) + CHR$(13) + _
+     &quot;to be running in the background. Now choose OK and &quot;
+     Msg$ = Msg$ + CHR$(10) + CHR$(13) + &quot;try to select another window.&quot;
+     MSGBOX Msg$                             &apos; Display explanation
+     FOR I% = 1 TO 1000                      &apos; Start 2nd loop
+          N% = INT(5000 * RND + 1)           &apos; Generate random number
+          State% = DOEVENTS()                &apos; Yield to other events
+     NEXT I%                                 &apos; Increment loop counter
+     BEEP: BEEP                              &apos; Notify user 2nd loop is done
+     MSGBOX &quot;All Done!&quot;                      &apos; Display final message
+ END SUB
+
+ SUB Form_Click ()
+     CALL DoEventsDemo
+ END SUB
+</pre>
+  </body>
+</html>

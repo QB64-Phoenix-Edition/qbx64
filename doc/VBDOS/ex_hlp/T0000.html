@@ -1,0 +1,46 @@
+﻿<html>
+  <head>
+    <title>CHDRIVE Statement and CURDIR$ Function Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the CURDIR$ function and the CHDRIVE statement within
+&apos; the ChangeDataDrive SUB procedure. CURDIR$ is used to determine the current
+&apos; drive from a given file specification. CHDRIVE changes to a new default
+&apos; drive if the one specified is different from the current drive.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                                      &apos; Clear the screen
+ DECLARE SUB ChangeDataDrive (filespec$)
+ ON ERROR RESUME NEXT
+ filespec$ = &quot;A:&quot;
+ ChangeDataDrive filespec$
+ filespec$ = &quot;C:\DOS&quot;
+ ChangeDataDrive filespec$
+
+ SUB ChangeDataDrive (filespec$)
+     curdrive$ = LEFT$(CURDIR$, 2)        &apos; Get the current drive
+     &apos; Determine if there is a drive name on the filespec.
+     IF INSTR(1, filespec$, &quot;:&quot;) = 2 THEN
+          newdrive$ = LEFT$(filespec$, 2)
+     ELSE
+          newdrive$ = curdrive$
+     END IF
+
+     &apos; Ensure that the new drive is different from the
+     &apos; currently logged drive.
+     IF newdrive$ &lt;&gt; curdrive$ THEN
+          CHDRIVE newdrive$               &apos; It isn&apos;t, so change it
+          PRINT &quot;Logged drive changed from &quot;; curdrive$; &quot; to &quot;; newdrive$
+     ELSE                                 &apos; It is, so don&apos;t change it
+          PRINT &quot;New drive same as logged drive. No change occurred.&quot;
+     END IF
+ END SUB</pre>
+  </body>
+</html>

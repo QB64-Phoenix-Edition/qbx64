@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>ON ERROR Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T00B4.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T0087.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Enables error handling and, when a run-time error occurs, directs your
+ program to either branch to an error-handling routine or to resume
+ execution.
+
+    <b>ON [LOCAL] ERROR {GOTO line | RESUME NEXT | GOTO 0}</b>
+
+    ■ <b>LOCAL</b>          Indicates an error-handling routine in the same
+                     procedure; if omitted, module-level error handlers
+                     are indicated
+
+    ■ <b>GOTO line</b>      Branches to the first line of the error-handling
+                     routine, specified by a label or line number; to
+                     disable error handling, specify GOTO 0
+
+    ■ <b>RESUME NEXT</b>    Resumes execution with the statement following the
+                     statement that caused the run-time error; use the ERR
+                     function to obtain the error code for the error
+
+    ■ <b>GOTO 0</b>         Disables any enabled module-level error-handling
+                     routine within the current module; if used with the
+                     LOCAL keyword, disables any enabled error handler in
+                     the current procedure
+
+ See Also
+    <i>◄</i><a href="T0136.html">ERL Function</a><i>►</i>                     <i>◄</i><a href="T0136.html">ERR Function</a><i>►</i>
+    <i>◄</i><a href="T0132.html">ERROR$ Function</a><i>►</i>                  <i>◄</i><a href="T00D3.html">Error/Event Trapping Summary</a><i>►</i>
+    <i>◄</i><a href="T0137.html">LOCAL Keyword</a><i>►</i></pre>
+  </body>
+</html>

@@ -1,0 +1,63 @@
+﻿<html>
+  <head>
+    <title>DEF SEG Statement, POKE Statement and PEEK Function Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the DEF SEG statement, the PEEK function, and POKE
+&apos; statement to turn the Caps Lock key on and off. The program uses the
+&apos; LINE INPUT statement to prompt the user to enter a string, demonstrating
+&apos; that the Caps Lock key is on.
+
+&apos; Note: This program contains hardware-specific instructions. It works
+&apos; correctly on IBM PC, XT, and AT computers.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DECLARE SUB CapsOn ()
+ DECLARE SUB CapsOff ()
+ DECLARE SUB PrntMsg (R%, C%, M$)
+
+ CLS                              &apos; Clear the screen
+ CapsOn
+ PrntMsg 24, 1, &quot;&lt;Caps Lock On&gt;&quot;
+ LOCATE 12, 10
+ LINE INPUT &quot;Enter a string (all characters are caps): &quot;, S$
+ CapsOff
+ PrntMsg 24, 1, &quot;              &quot;
+ PrntMsg 25, 1, &quot;Press any key to continue...&quot;
+ DO WHILE INKEY$ = &quot;&quot;: LOOP
+ CLS                              &apos; Clear the screen
+ END
+
+ STATIC SUB CapsOff ()            &apos; Turn Caps Lock off
+   DEF SEG = 0
+   &apos; Set Caps Lock off (turn off bit 6 of &amp;H0417).
+   POKE &amp;H417, PEEK(&amp;H417) AND &amp;HBF
+   DEF SEG
+ END SUB
+
+ STATIC SUB CapsOn ()             &apos; Turn Caps Lock on
+   &apos; Set segment to low memory.
+   DEF SEG = 0
+   &apos; Set Caps Lock on (turn on bit 6 of &amp;H0417).
+   POKE &amp;H417, PEEK(&amp;H417) OR &amp;H40
+   &apos; Restore segment.
+   DEF SEG
+ END SUB
+
+ STATIC SUB PrntMsg (Row%, Col%, Message$)
+    &apos; Print message at Row%, Col% without changing cursor.
+    &apos; Save cursor position.
+    CurRow% = CSRLIN: CurCol% = POS(0)
+    LOCATE Row%, Col%: PRINT Message$;
+    &apos; Restore cursor.
+    LOCATE CurRow%, CurCol%
+ END SUB</pre>
+  </body>
+</html>

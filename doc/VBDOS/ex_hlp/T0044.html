@@ -1,0 +1,75 @@
+﻿<html>
+  <head>
+    <title>SUB Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example demonstrates buffered input. User input is allowed to the
+&apos; screen, but the total number of typed or input characters is limited.
+&apos; The computer beeps if you exceed the limit.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DECLARE SUB BufInput (StringVar$, Limit%)
+
+ CLS                                   &apos; Clear the screen
+ Limit% = 10 &apos;Number of characters to input
+
+ LOCATE 10, 5                          &apos; Prompt for the input string
+ PRINT &quot;PLEASE INPUT A STRING OF TEN CHARACTERS: &quot;;
+ COLOR 0, 7: PRINT SPACE$(Limit%)
+ LOCATE 10, 46
+
+ CALL BufInput(a$, Limit%)             &apos; Input a buffered string
+
+ COLOR 7, 0
+ CLS
+
+ LOCATE 10, 10                         &apos; Print the result
+ PRINT &quot;THE STRING YOU INPUT WAS: &quot;;
+ COLOR 0, 7
+ PRINT a$
+ COLOR 7, 0
+ END
+
+ SUB BufInput (StringVar$, Limit%)
+ BackSp$ = CHR$(8)
+ Enter$ = CHR$(13)
+ Length% = 0
+
+ &apos;Loop waiting for input. ENTER terminates the routine.
+ WHILE char$ &lt;&gt; Enter$
+ char$ = INKEY$
+    IF char$ &lt;&gt; &quot;&quot; THEN
+      IF (Length% &lt; Limit%) OR (char$ = BackSp$) THEN
+         SELECT CASE char$
+         CASE &quot; &quot; TO &quot;~&quot;  &apos; Input printable characters only
+            StringVar$ = StringVar$ + char$
+            PRINT char$;
+            Length% = Length% + 1
+         CASE BackSp$  &apos;If BackSpace is pressed, erase.
+           IF Length% &lt;&gt; 0 THEN
+              Length% = Length% - 1
+              StringVar$ = LEFT$(StringVar$, Length%)
+              CurrX% = CSRLIN
+              CurrY% = POS(0) - 1
+              LOCATE CurrX%, CurrY%
+              PRINT &quot; &quot;
+              LOCATE CurrX%, CurrY%
+           END IF
+         END SELECT
+      ELSE
+         PLAY &quot;o1AL32&quot;
+      END IF
+    END IF
+ WEND
+
+ END SUB
+</pre>
+  </body>
+</html>

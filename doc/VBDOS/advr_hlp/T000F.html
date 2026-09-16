@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>WRITE # Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0074.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0003.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>WRITE #filenumber% [,expressionlist]</b>
+
+ Usage Notes
+   ■ Any reference to WRITE #filenumber% where filenumber% represents SCRN:
+     or CONS: is not allowed with forms and causes Visual Basic to generate
+     the error message, &quot;Invalid when forms are showing.&quot;
+
+   ■ To use the WRITE # statement with forms when printing to the screen, you
+     must first unload or hide any visible forms.
+     See: <i>◄</i><a href="../qck_hlp/T01C7.html">HIDE Method</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T01D2.html">UNLOAD Statement</a><i>►</i>
+
+   ■ The WRITE # statement, unlike the PRINT # statement, inserts commas
+     between items and quotation marks around strings as they are written to
+     the file. You do not have to put explicit delimiters in the list. A new
+     line is inserted once the last item in the list has been written to the
+     file.
+
+   ■ If you attempt to write data to a sequential file restricted by a LOCK
+     statement, Visual Basic generates the error message, &quot;Permission denied&quot;
+     unless it is trapped by the program. All of Visual Basic&apos;s usual error-
+     handling routines can trap and examine this error.
+     See: <i>◄</i><a href="../qck_hlp/T00D3.html">Error/Event Trapping Summary</a><i>►</i></pre>
+  </body>
+</html>

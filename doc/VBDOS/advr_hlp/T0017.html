@@ -1,0 +1,45 @@
+﻿<html>
+  <head>
+    <title>SPC Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0077.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0015.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>SPC(n%)</b>
+
+ Usage Notes
+   ■ For screen output, the SPC function moves the text cursor to a new
+     print position and also overwrites any existing characters on a display
+     screen with blanks.
+
+   ■ The n% blank characters are printed starting at the current print
+     position.
+
+   ■ The leftmost print position on an output line is always 1; to have any
+     effect, the value of n% must be &gt;= 1.
+
+   ■ The rightmost print position is the current line width of the output
+     device. See: <i>◄</i><a href="../qck_hlp/T007B.html">WIDTH Statement</a><i>►</i>
+
+   ■ The behavior of an SPC function depends on the relationship between
+     three values:
+     • The argument n%
+     • The output-line print position when the SPC function is executed
+     • The current output-line width
+
+   ■ The following table summarizes this relationship:
+
+         If Current Position
+         On Current Line Is...     Then SPC...
+         ══════════════════════    ═════════════════════════════════════════
+         n% &gt; output-line width    Calculates (n% MOD width) and skips that
+                                   many blanks, starting at current print
+                                   position
+         n% &lt; output-line width    Skips to the beginning of the next line
+         (or n% MOD width)         and generates a number of blanks equal to:
+
+                                      (n% * (width * current print position))
+</pre>
+  </body>
+</html>

@@ -1,0 +1,50 @@
+﻿<html>
+  <head>
+    <title>CHAIN Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T00FE.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T006A.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>CHAIN filespec$</b>
+
+ Usage Notes
+   ■ Programs running in the programming environment assume a .BAS extension
+     if no extension is given and cannot chain to executable files (files
+     with a .COM or .EXE extension).
+
+   ■ Programs running outside the programming environment assume an .EXE
+     extension and cannot chain to Basic (.BAS) source files.
+
+   ■ You can pass variables between programs using the COMMON Statement to
+     set up a blank COMMON block. See: <i>◄</i><a href="../qck_hlp/T00EE.html">COMMON Statement</a><i>►</i>
+
+   ■ When you compile a program outside the Visual Basic environment, the
+     VBDRT10.LIB library does not support COMMON. To use COMMON with chained
+     programs outside the environment, you must either:
+     • Select the EXE Requiring Run-Time Module option from the Make EXE File
+       dialog when you compile. This is the default option (uses the file
+       VBDRT10.EXE).
+     • Compile from the command line (BC.EXE) without the /O option.
+
+   ■ When programs use VBDRT10.EXE, files are left open during chaining
+     unless they are explicitly closed with the CLOSE statement.
+     See: <i>◄</i><a href="../qck_hlp/T00D1.html">CLOSE Statement</a><i>►</i>
+
+   ■ CHAIN is similar to RUN; the main differences are that RUN closes all
+     open files and does not support data blocks declared with COMMON.
+     See: <i>◄</i><a href="../qck_hlp/T0112.html">RUN Statement</a><i>►</i>
+
+   ■ CHAIN is equivalent to RUN when the /O compiler option is used.
+
+   ■ If you compile a program (without /O) that does not use ISAM and then
+     attempt to CHAIN to another non-/O program that does use ISAM, Visual
+     Basic generates the error message, &quot;Error loading run-time module
+     (VBDRT10.EXE) - ISAM support removed.&quot; Likewise, if you compile a
+     program (without /O) that does not use forms and then attempt to CHAIN
+     to another non-/O program that does use forms, Visual Basic generates
+     the error message, &quot;Error loading run-time module (VBDRT10.EXE) - form
+     support removed.&quot;
+</pre>
+  </body>
+</html>

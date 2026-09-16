@@ -1,0 +1,43 @@
+﻿<html>
+  <head>
+    <title>TAB Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0078.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0016.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>TAB(column%)</b>
+
+ Usage Notes
+   ■ The leftmost print position is always 1. The rightmost position is the
+     current line width of the output device, which can be set with the WIDTH
+     statement.
+
+   ■ Here is an example of using TAB in the PRINT function:
+
+         PRINT  TAB(10); City$; TAB(40); State$; TAB(45); Zip$
+
+   ■ The behavior of a TAB function depends on the relationship between three
+     values:
+     • The argument column%
+     • The current print position on the current output line when TAB is
+       executed
+     • The current output-line width
+
+     The following table summarizes this relationship:
+
+         If Current Position
+         On Current Line Is...         Then TAB...
+         ═══════════════════════════   ═════════════════════════════════════
+         &gt; column%                     Skips to column% on next output line
+         column% &lt; 1                   Moves print position to column 1
+         column% &gt; output-line width   Calculates print position equal to:
+
+                                           column% MOD width
+
+         Calculated position &lt;         Jumps to next line at the calculated
+         current print position        print position
+         Calculated position &gt;         Moves to calculated print position
+         current print position        on the same line</pre>
+  </body>
+</html>

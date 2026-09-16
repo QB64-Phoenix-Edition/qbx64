@@ -1,0 +1,64 @@
+﻿<html>
+  <head>
+    <title>Calls Menu</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0002.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+     The Calls menu shows what functions have been called into your
+     program during debugging. It changes its contents to reflect the
+     current status of the stack.
+
+     <b>Format</b>
+
+     The current function is at the top of the menu; the function that
+     called it appears just below. Functions are listed in reverse
+     order in which they were called. At the very bottom is the main
+     function of your program.
+
+     The Calls menu is empty until the program enters at least one
+     function that creates a stack frame.
+
+     The arguments to each function are listed in parentheses after
+     each function name. The menu width expands to accomodate the
+     widest entry. Arguments are shown in the current radix, except for
+     pointers, which are always shown in hexadecimal.
+
+     <b>Choosing a Function</b>
+
+     When you choose a function from the Calls menu, CodeView displays
+     the source code for that function and updates the Locals window to
+     show the local variables in that function. The cursor moves to the
+     return location to show the next line or instruction that will be
+     executed when control returns to that function.
+
+     Choosing a function from the Calls menu does not affect program
+     execution. However, because the cursor is at the return location,
+     you can press F7 to execute through the stack of nested calls to
+     that line.
+
+     This is especially convenient when you find you&apos;ve accidentally
+     traced into a set of correct functions. Rather than tracing out of
+     the stack of functions, choose a function and press F7. CodeView
+     executes through the nested functions in one step.
+
+     <b>Note</b>
+
+     Some functions may not be visible in the Calls menu in the
+     following circumstances:
+
+        ■ You have traced only startup or termination functions from
+          the run-time library.
+
+        ■ Function calls are nested so deeply that not all functions
+          appear on the menu.
+
+        ■ The stack is corrupt.
+
+        ■ CodeView cannot trace through the stack frame because the BP
+          register is overwritten.
+                                    -♦-</pre>
+  </body>
+</html>

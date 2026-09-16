@@ -1,0 +1,54 @@
+﻿<html>
+  <head>
+    <title>Interrupt[X] Routine Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T00FD.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0067.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>CALL Interrupt[X] (interruptnum%, inregs, outregs)</b>
+
+ Usage Notes
+   ■ The Interrupt and InterruptX routines replace the INT86 and INT86X
+     routines used in earlier versions of Microsoft QuickBasic. They provide
+     a more convenient way for Visual Basic programs to use MS-DOS interrupts
+     and services.
+
+   ■ The register values before and after the interrupt are passed in
+     variables declared as type RegType or type RegTypeX. Each element of the
+     type corresponds to a CPU element.
+
+   ■ The following statement defines RegType, available through Interrupt
+     (the DS and ES registers are not included):
+
+         TYPE RegType
+              AX AS INTEGER
+              BX AS INTEGER
+              CX AS INTEGER
+              DX AS INTEGER
+              BP AS INTEGER
+              SI AS INTEGER
+              DI AS INTEGER
+              FLAGS AS INTEGER
+         END TYPE
+
+   ■ The following statement defines RegTypeX, available through InterruptX:
+
+         TYPE RegTypeX
+              AX AS INTEGER
+              BX AS INTEGER
+              CX AS INTEGER
+              DX AS INTEGER
+              BP AS INTEGER
+              SI AS INTEGER
+              DI AS INTEGER
+              FLAGS AS INTEGER
+              DS AS INTEGER
+              ES AS INTEGER
+         END TYPE
+
+   ■ InterruptX uses the values in the DS and ES registers. To use the
+     current values of these registers, set the record elements to -1.
+</pre>
+  </body>
+</html>

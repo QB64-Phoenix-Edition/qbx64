@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>SHOW Method Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T01C6.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00DB.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>[form.]SHOW [style%]</b>
+ <b>SCREEN.SHOW</b>
+
+ Usage Notes
+   ■ Use SCREEN.SHOW to display all forms that have been hidden with the
+     command SCREEN.HIDE. See <i>◄</i><a href="../qck_hlp/T01C7.html">HIDE Method</a><i>►</i>
+
+   ■ If the specified form is not loaded when the SHOW method is invoked,
+     Visual Basic automatically loads it. See: <i>◄</i><a href="../qck_hlp/T01C8.html">LOAD Statement</a><i>►</i>
+
+   ■ When displaying a modal form, no user input (keyboard or mouse click)
+     can occur in any other form until the modal form is hidden or unloaded.
+     Your program must hide or unload a modal form (usually in response to
+     some user action) before other forms can respond to events or accept
+     user input. Because of this, it is not a good idea to use &quot;SHOW 1&quot; in a
+     Form_Load event procedure unless you explicitly code an alternate way
+     of removing or hiding the form. See: <i>◄</i><a href="../qck_hlp/T01EF.html">Modal Vs. Modeless</a><i>►</i>
+
+   ■ When a modeless form is displayed, code that occurs after the SHOW
+     method is executed as it is encountered. When a modal form is displayed,
+     code after the SHOW method is not executed until the form is hidden
+     or unloaded. See: <i>◄</i><a href="../qck_hlp/T01C7.html">HIDE Method</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T01D2.html">UNLOAD Statement</a><i>►</i>
+
+   ■ Standard dialog boxes produced by Visual Basic functions such as MSGBOX
+     and INPUTBOX$ are invoked by direct reference. They cannot be loaded,
+     shown, or unloaded. See: <i>◄</i><a href="../qck_hlp/T024A.html">MSGBOX Function</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T024B.html">INPUTBOX$ Function</a><i>►</i>
+</pre>
+  </body>
+</html>

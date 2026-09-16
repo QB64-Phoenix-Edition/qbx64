@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>LSET, RSET Statements</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T000C.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T000E.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Moves data into a random-access file buffer (in preparation for a PUT
+ statement) and left- or right-justifies the value of a string variable; LSET
+ also copies the contents of one record variable to another.
+
+    <b>LSET stringvariable$ = stringexpression$</b>
+    <b>LSET recordvariable1 = recordvariable2</b>
+    <b>RSET stringvariable$ = stringexpression$</b>
+
+    ■ <b>stringvariable$</b>      Any string variable or random-access file field
+                           defined in a FIELD statement
+
+    ■ <b>stringexpression$</b>    For RSET, the right-justified version of
+                           stringvariable$; for LSET, the left-justified
+                           version of stringvariable$
+
+    ■ <b>recordvariable1</b>      Record variables of any user-defined data type;
+      <b>recordvariable2</b>      use LSET to assign a record variable of one data
+                           type to a different user-defined data type
+
+ See Also
+    <i>◄</i><a href="T006D.html">FIELD Statement</a><i>►</i>                  <i>◄</i><a href="T006F.html">PUT Statement (File I/O)</a><i>►</i>
+    <i>◄</i><a href="T001B.html">Random-Access File Variables</a><i>►</i></pre>
+  </body>
+</html>

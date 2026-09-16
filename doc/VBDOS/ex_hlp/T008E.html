@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>GotFocus Event Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example displays a status bar message when a button in an option group
+&apos; gets the focus.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with:
+&apos;    • Two option buttons
+&apos;    • Label control
+&apos; 3. Set the CtlName property for both option buttons to &quot;OptionGroup&quot;
+&apos; 4. Press Alt+F4 to return to the programming environment
+&apos; 5. Copy the code example below to the form module
+&apos; 6. Press F5 to run the example
+
+ SUB OptionGroup_GotFocus (Index AS INTEGER)
+     SELECT CASE Index
+          CASE 0
+               Label1.Caption = &quot;Option 1 has the focus.&quot;
+          CASE 1
+               Label1.Caption = &quot;Option 2 has the focus.&quot;
+     END SELECT
+ END SUB
+
+ SUB OptionGroup_LostFocus (Index AS INTEGER)
+    Label1.Caption = &quot;&quot;
+ END SUB</pre>
+  </body>
+</html>

@@ -1,0 +1,54 @@
+﻿<html>
+  <head>
+    <title>Metacommand Summary</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Metacommand Summary</b>
+
+ ■ Metacommands are used to give the Visual Basic Compiler (BC.EXE) special
+   instructions. Metacommand declarations should always precede executable
+   statements in both form and code modules.
+
+ ■ The following metacommands are supported in Visual Basic:
+
+   <i>◄</i><a href="T00EA.html">$DYNAMIC</a><i>►</i>     Defines dynamic array storage as default
+   <i>◄</i><a href="T00E9.html">$FORM</a><i>►</i>        Enables global access to a form&apos;s properties
+   <i>◄</i><a href="T00E8.html">$INCLUDE</a><i>►</i>     Includes a file&apos;s information in processing
+   <i>◄</i><a href="T00EA.html">$STATIC</a><i>►</i>      Defines static array storage as default
+
+ ■ Multiple-module applications require the $FORM metacommand to share access
+   to a form&apos;s properties. See: <i>◄</i><a href="T00E9.html">$FORM Metacommand</a><i>►</i>
+
+ ■ Metacommands use the following syntax conventions:
+
+         <b>{REM | &apos;} $metacommand [argument] [$metacommand [argument]]...</b>
+
+         • <b>REM | &apos;</b>         REM statement or remark character (&apos;); must
+                           enclose all metacommands. See: <i>◄</i><a href="T00F9.html">REM Statement</a><i>►</i>
+
+         • <b>$metacommand</b>    One of the four Visual Basic metacommands:
+                           $DYNAMIC, $FORM, $INCLUDE, or $STATIC.
+
+         • <b>argument</b>        Required by $INCLUDE and $FORM only.
+
+ ■ More than one metacommand can be given in a single comment. If specified,
+   multiple metacommands are separated by one or more white-space characters
+   (space or tab). For example:
+
+         REM $STATIC $INCLUDE: &apos;DATADEFS.BI&apos;
+         REM   $STATIC    $INCLUDE : &apos;DATADEFS.BI&apos;
+         &apos; $STATIC $INCLUDE: &apos;DATADEFS.BI&apos;
+         &apos; $STATIC    $INCLUDE : &apos;DATADEFS.BI&apos;
+
+ ■ If you want to refer to a metacommand in a description but do not want it
+   to execute, place a character that is not a tab or a space before the
+   first dollar sign on the line. For example, on the following line, both
+   metacommands are ignored:
+
+         REM x$STATIC $INCLUDE: &apos;DATADEFS.BI&apos;
+</pre>
+  </body>
+</html>

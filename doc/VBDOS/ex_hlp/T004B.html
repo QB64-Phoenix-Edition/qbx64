@@ -1,0 +1,67 @@
+﻿<html>
+  <head>
+    <title>CONST Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the CONST statement to declare symbolic constants for
+&apos; the ASCII values of nonprinting characters such as tab and linefeed.
+&apos; Constants also make programs easier to modify.
+
+&apos; Note: You must supply a text file when you run this example, either by:
+&apos; • Using a text file you have already created
+&apos; • Creating a file with a text editor
+&apos; • Specifying the CONSTANT.BI text file
+
+&apos; If you use CONSTANT.BI, you may need to include a path specification with
+&apos; the file name.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+&apos; This program counts words, lines, and characters.
+&apos; A word is any sequence of nonblank characters.
+ DEFINT A-Z
+ CONST BLANK = 32, ENDFILE = 26, CR = 13, LF = 10
+ CONST TABC = 9, YES = -1, NO = 0
+
+ CLS                              &apos; Clear the screen
+ FileName$ = COMMAND$             &apos; Get the file name from the command line
+ IF FileName$ = &quot;&quot; THEN
+     INPUT &quot;Enter input file name: &quot;, FileName$
+     IF FileName$ = &quot;&quot; THEN END
+ END IF
+ OPEN FileName$ FOR INPUT AS #1
+ Words = 0
+ Lines = 0
+ Characters = 0
+                        &apos; Set a flag to indicate you&apos;re not looking at a
+ InaWord = NO           &apos; word, then get the first character from the file
+ DO UNTIL EOF(1)
+     C = ASC(INPUT$(1, #1))
+     Characters = Characters + 1
+     IF C = BLANK OR C = CR OR C = LF OR C = TABC THEN
+     &apos; If the character is a blank, carriage return,
+     &apos; line feed, or tab, you&apos;re not in a word
+          IF C = CR THEN Lines = Lines + 1
+               InaWord = NO
+          ELSEIF InaWord = NO THEN
+                                  &apos; The character is a printing character,
+               InaWord = YES      &apos; so this is the start of a word
+               Words = Words + 1  &apos; Count the word and set the flag
+          END IF
+
+ LOOP
+ PRINT &quot;Number of: &quot;              &apos; Display results
+ LOCATE 3, 13: PRINT &quot;Characters = &quot;; Characters
+ LOCATE 4, 13: PRINT &quot;Words =      &quot;; Words
+ LOCATE 5, 13: PRINT &quot;Lines =      &quot;; Lines
+ END
+
+</pre>
+  </body>
+</html>

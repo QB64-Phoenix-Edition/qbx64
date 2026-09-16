@@ -1,0 +1,56 @@
+﻿<html>
+  <head>
+    <title>Adding and Deleting Controls (at run time) Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example illustrates use of the Index property and how controls can be
+&apos; added or deleted at run time. This example starts with two option buttons
+&apos; and adds new option buttons to the form each time the &quot;Add&quot; command button
+&apos; is clicked. Clicking the &quot;Delete&quot; command button deletes  the last added
+&apos; control from the array. You can also click an option button to display the
+&apos; index value of the selected option button and change the background color
+&apos; in the picture box.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with:
+&apos;   • Two option buttons
+&apos;   • Two command button
+&apos;   • Large picture box
+&apos; 3. Set object properties:
+&apos;    • For Command1, Caption = &quot;Add&quot;
+&apos;    • For Command2, Caption = &quot;Delete&quot;
+&apos;    • For Option1, CtlName = &quot;OptGroup&quot;
+&apos;    • For Option2, CtlName = &quot;OptGroup&quot; (this will create a control array)
+&apos; 4. Press Alt+F4 to return to the programming environment
+&apos; 5. Copy the code example below to the form module
+&apos; 6. Press F5 to run the example
+
+ DIM Shared MaxIdx%
+
+ SUB Command1_Click ()
+  IF MaxIdx% &gt; 4 THEN EXIT SUB             &apos; Put only 5 buttons on form
+  IF MaxIdx% = 0 THEN MaxIdx% = 1          &apos; Preset MaxIdx%
+     MaxIdx% = MaxIdx% + 1                 &apos; Increment index
+     LOAD OptGroup(MaxIdx%)                &apos; Create new item in array
+     &apos; Set location of new option button under previous button.
+     OptGroup(MaxIdx%).Top = OptGroup(MaxIdx% - 1).Top + 1
+     OptGroup(MaxIdx%).Visible = -1        &apos; Make new button visible
+ END SUB
+
+ SUB Command2_Click ()
+     IF MaxIdx% = 1 THEN EXIT SUB
+     UNLOAD OptGroup(MaxIdx%)
+     MaxIdx% = (MaxIdx% - 1)
+ END SUB
+
+ SUB OptGroup_Click (Index AS INTEGER)
+    Picture1.CLS                           &apos; Clear picture
+    Picture1.BackColor = OptGroup(Index).Index + 1
+    Picture1.PRINT (&quot;Button Index is #:&quot; + STR$(OptGroup(Index).Index))
+ END SUB</pre>
+  </body>
+</html>

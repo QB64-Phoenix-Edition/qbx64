@@ -1,0 +1,43 @@
+﻿<html>
+  <head>
+    <title>CIRCLE Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the CIRCLE statement to:
+&apos; • Draw a circle with the upper-left quarter missing
+&apos; • Position a second circle, using relative coordinates, within the
+&apos;   missing quarter
+&apos; • Draw a small ellipse inside the small circle, using a different aspect
+&apos;   ratio
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                            &apos; Clear the screen
+ CONST pi = 3.141593            &apos; Define constant pi
+ SCREEN 2                       &apos; Set screen mode to 2
+
+                                         &apos; Draw a circle with the upper-left
+ CIRCLE (320, 100), 200, , -pi, -pi / 2  &apos; quarter missing; use negative
+                                         &apos; numbers so radii are drawn
+
+                                &apos; Use relative coordinates to draw a circle
+ CIRCLE STEP(-100, -42), 100    &apos; within the missing quarter
+
+                                &apos; Draw a small ellipse inside the circle
+ CIRCLE STEP(0, 0), 100, , , , 5 / 25
+
+                                &apos; Display the drawing until a key is pressed
+ LOCATE 25, 1: PRINT &quot;Press any key to end.&quot;;
+ DO
+ LOOP WHILE INKEY$ = &quot;&quot;
+ SCREEN 0
+
+</pre>
+  </body>
+</html>

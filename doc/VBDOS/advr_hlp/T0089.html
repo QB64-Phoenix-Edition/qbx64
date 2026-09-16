@@ -1,0 +1,76 @@
+﻿<html>
+  <head>
+    <title>IF...END IF Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0103.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T006B.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <u>Syntax 1:</u> Block Form
+ <b>IF condition-1 THEN</b>
+      <b>[statementblock-1]</b>
+ <b>[ELSEIF condition-2 THEN</b>
+      <b>[statementblock-2]] ...</b>
+ <b>[ELSE</b>
+      <b>[statementblock-n]]</b>
+ <b>END IF</b>
+
+ <u>Syntax 2:</u> Single-Line Form
+ <b>IF condition THEN statements [ELSE statements]</b>
+
+ Usage Notes
+   ■ Use the object form of the IF statement to set up processing tasks
+     specific to a particular control type. See: <i>◄</i><a href="../qck_hlp/T0102.html">IF TYPEOF Statement</a><i>►</i>
+
+   ■ The single-line form of the IF statement is best for short,
+     straightforward tests where only one action is taken.
+
+   ■ The block form of this statement provides several advantages:
+     • Adds structure and flexibility by allowing conditional branches across
+       several lines
+     • Tests more complex conditions
+     • Allows you to use longer statements and structures
+     • Allows program structure to be guided by logic rather than by the
+       number of statements that fit on a line
+     • Makes programs easier to read, maintain, and debug
+
+   ■ In executing a block-form IF, Visual Basic tests the first Boolean
+     expression (condition-1):
+     • If the Boolean expression is True (nonzero), the statements following
+       THEN are executed.
+     • If the first Boolean expression is False (zero), Visual Basic begins
+       evaluating each ELSEIF condition in turn.
+
+   ■ When Visual Basic finds a true condition, the statements following the
+     associated THEN are executed. If none of the ELSEIF conditions is true,
+     the statements following the ELSE are executed. After the statements
+     following a THEN or ELSE are executed, the program continues with the
+     statement following the END IF.
+
+   ■ The ELSE and ELSEIF blocks are optional. You can have as many ELSEIF
+     clauses as you want in a block IF. Any of the statement blocks can
+     contain nested block IF statements.
+
+   ■ Visual Basic looks at what appears after the THEN keyword to determine
+     whether an IF statement is a block IF. If anything besides a comment
+     appears after THEN, the statement is treated as a single-line IF
+     statement.
+
+   ■ A block IF statement must be the first statement on a line. The ELSE,
+     ELSEIF, and END IF parts of the statement can have only a line number
+     or line label in front of them. The block must end with an END IF
+     statement.
+
+   ■ Statement blocks can include GOTO linenumber or GOTO linelabel
+     directives. Note: GOTO is optional with a line number, but is required
+     with a line label.
+
+   ■ The single-line form is never required. Any program using single-line
+     IF...END IF statements can be written using block form.
+
+   ■ You can have multiple statements with a single condition, but the
+     statements must be on the same line and separated by colons:
+
+         IF A &gt; 10 THEN A = A + 1: B = B + A: LOCATE 10,22: PRINT B,A</pre>
+  </body>
+</html>

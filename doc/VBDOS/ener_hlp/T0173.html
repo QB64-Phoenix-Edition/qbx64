@@ -1,0 +1,27 @@
+﻿<html>
+  <head>
+    <title>ISAM - Duplicate value for unique index (ERR: 86)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">■ More than one condition can cause this error:
+
+  • A unique index is current for an ISAM table, and the user
+    attempted to enter a value that is already in the column.
+
+  • A CREATEINDEX statement has been executed with a nonzero
+    unique argument value, but the existing column(s) already
+    contained values that aren&apos;t unique.
+
+■ Possible solutions:
+
+  • Type a unique value in the column.
+
+  • Change the column values to eliminate duplicates and retry
+    the CREATEINDEX statement.
+
+■ If you need additional help, move the cursor to a keyword
+  and press F1 to open the Help window.
+</pre>
+  </body>
+</html>

@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>STOP Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0107.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0087.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>STOP [n%]</b>
+
+ Usage Notes
+   ■ You can place STOP statements anywhere in a program to terminate
+     execution.
+
+   ■ In a program compiled with the /O option, STOP closes all files and
+     returns to the operating system. In Visual Basic, STOP leaves files open
+     and returns to the programming environment.
+
+   ■ If you use the /D, /E, or /X compile option on the BC command line, the
+     STOP statement prints line numbers as follows:
+
+         If Your Program Has...     STOP Prints...
+         ═══════════════════════    ════════════════════════════════════════
+         Line numbers               Number of the line where execution
+                                    stopped
+         No line number for STOP    Most recent line number
+         No line numbers            0
+
+     See: <i>◄</i><a href="../qck_hlp/T0039.html">BC Command-Line Options</a><i>►</i>
+
+   ■ In the programming environment, STOP always returns an error level of 0,
+     even if you specify a different error level.
+
+   ■ In previous versions of Microsoft Basic, STOP statements were used for
+     debugging. In Visual Basic, you do not have to use STOP for debugging.</pre>
+  </body>
+</html>

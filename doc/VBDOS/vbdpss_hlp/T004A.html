@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>Article Q28150, Example 1</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> Alternatives to RND and RANDOMIZE for Generating Random Numbers, Example 1</b>
+
+ Code Example 1
+ --------------
+
+ The following is an example of the linear congruential method for
+ generating pseudo-random numbers:
+
+ &apos; To try this example in VBDOS.EXE:
+ &apos; 1. From the File menu, choose New Project.
+ &apos; 2. Copy the code example to the Code window.
+ &apos; 3. Press F5 to run the program.
+
+ DEFDBL A-Z  &apos; Requires double-precision intermediate variables.
+ a = 214013
+ c = 2531011
+ z = 2 ^ 24
+ INPUT &quot;Input any seed value: &quot;, x0
+ FOR count = 1 TO 25   &apos; print 25 random numbers between 0.0 and 1.0:
+  temp = x0 * a + c
+ &apos; Calculate (temp MOD z) and assign to x1:
+   temp = temp / z
+   x1 = (temp - FIX(temp)) * z
+ &apos; Print the result as value between 0.0000000 and 1.0000000:
+   result = x1 / z
+   PRINT result
+ &apos; Reseed the calculation before the next iteration:
+   x0 = x1   &apos; x0 and x1 range from 0 to 16777216 (2^24)
+ NEXT</pre>
+  </body>
+</html>

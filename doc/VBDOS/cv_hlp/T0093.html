@@ -1,0 +1,96 @@
+﻿<html>
+  <head>
+    <title>MD (Memory Dump)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000D.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  MD[&lt;type&gt;] [&lt;address&gt;|&lt;range&gt;]
+
+  <b>Parameter</b>   <b>Description</b>
+
+  &lt;format&gt;    Specifies the type of data to dump. The type can be one of
+              the following:
+
+              <b>Specifier</b>   <b>Type</b>                <b>Display Format</b>
+
+              A           ASCII characters    Non-ASCII displayed as &apos;.&apos;
+              B           Byte                Hexadecimal
+              C           Code                Instructions
+              I           Integer             2-byte decimal
+              IU          Integer unsigned    2-byte decimal
+              IX          Integer hex         2-byte hexadecimal
+              L           Long                4-byte decimal
+              LU          Long unsigned       4-byte decimal
+              LX          Long hex            4-byte hexadecimal
+              R           Real                4-byte float
+              RL          Real long           8-byte float
+              RT          Real ten-byte       10-byte float
+
+              If &lt;format&gt; is not given, the Memory Dump command defaults
+              to the format last used. If never used before, it defaults
+              to an 8-bit dump.
+
+  &lt;address&gt;   Starting address of memory to be dumped. This can be any
+              expression that evaluates to an address. The amount of
+              memory dumped depends on the format specified.
+
+              If &lt;address&gt; is omitted, the Memory Dump command defaults to
+              the address immediately following the last address in the
+              previous dump command. If the Memory Dump command was never
+              used before, it defaults to DS:0000.
+
+  &lt;range&gt;     Range of memory to be dumped. Maximum range is 32K.
+
+  <b>Description</b>
+
+  The Memory Dump (MD) command displays the contents of memory in the
+  command window, using the format you specify. This command can be used
+  with the Redirection commands to send the contents of memory to another
+  device. Use the View Memory (VM) command to display the contents of
+  memory in a separate window.
+
+  The Memory Dump instruction (MDC) command is like the Unassemble (U)
+  command, except that MDC displays instructions in the Command window
+  instead of the active Source window. Although you normally specify a
+  range with the L character, you can also use the I character with MDC
+  to specify a range of instructions rather than bytes.
+
+  See: <i>◄</i><a href="T0083.html">Address ranges</a><i>►</i>
+       <i>◄</i><a href="T0082.html">Addresses</a><i>►</i>
+       <i>◄</i><a href="T00A2.html">View Memory (VM) Command</a><i>►</i>
+       <i>◄</i><a href="T00A0.html">Unassembly (U) Command</a><i>►</i>
+
+  <b>Examples</b>
+
+  The following example displays twelve instructions starting from the
+  address at line number 32 in the source code:
+
+  &gt;mdc .32 I 12
+
+  The following example displays the byte values in the range between DS:0
+  and DS:1B. The data segment is assumed when no segment is given. ASCII
+  characters are shown on the right.
+
+  &gt;mdb 0x0 0x1b
+  0087:0000  00 00 00 00 00 00 00 00 4D 53 20 52 75 6E  ........MS Run
+  0087:000E  2D 54 69 6D 65 20 4C 69 62 72 61 72 79 20  -Time Library
+
+  The following example displays seven elements of float_array as
+  four-byte real values.
+
+  &gt;mdr float_array[0]
+  0087:0D56  DC 0F 49 40  +3.141593E+000
+  0087:0D5A  A0 17 CE 3F  +1.610096E+000
+  0087:0D5E  66 66 5B C2  -5.485000E+001
+  0087:0D62  00 00 C0 3F  +1.500000E+000
+  0087:0D66  FF FF 1F 41  +9.999999E+000
+  0087:0D6A  00 00 00 00  +0.000000E+000
+  0087:0D6E  00 00 00 00  +0.000000E+000
+                                    -♦-</pre>
+  </body>
+</html>

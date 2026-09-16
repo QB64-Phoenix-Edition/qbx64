@@ -1,0 +1,34 @@
+﻿<html>
+  <head>
+    <title>SQR Function Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the SQR function to plot the graph of y = SQR(ABS(x))
+&apos; for -9 &lt;= x &lt;= 9.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                          &apos; Clear the screen
+ SCREEN 1: COLOR 1            &apos; Low-resolution color graphics mode
+ WINDOW (-9, -.25)-(9, 3.25)  &apos; Convert screen to Cartesian coordinates
+ LINE (-9, 0)-(9, 0)          &apos; Draw X-axis
+ LINE (0, -.25)-(0, 3.25)     &apos; Draw Y-axis
+ FOR X = -9 TO 9
+     LINE (X, .04)-(X, -.04)  &apos; Put tick marks on X-axis
+ NEXT X
+ FOR Y = .25 TO 3.25 STEP .25
+     LINE (-.08, Y)-(.12, Y)  &apos; Put tick marks on Y-axis
+ NEXT Y
+ PSET (-9, 3)                 &apos; Plot the first point of function
+ FOR X = -9 TO 9 STEP .25
+     Y = SQR(ABS(X))          &apos; SQR argument cannot be negative
+     LINE -(X, Y), 2          &apos; Draw a line to the next point
+ NEXT X</pre>
+  </body>
+</html>

@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>SCREEN Object Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T016B.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00C3.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>SCREEN.property[= setting%]</b>
+ <b>SCREEN.method[arguments]</b>
+
+ Usage Note
+   ■ The SCREEN object is accessed by including the keyword SCREEN when
+     referencing applicable methods or properties. For example:
+
+         SCREEN.Height
+
+   ■ Use the SCREEN object with the HIDE method to hide all visible forms
+     with a single line of code. Use the SCREEN statement to set the screen
+     mode back to 0 before forms are displayed. In some cases, you will also
+     need to use the WIDTH statement to reset the screen width to 80 columns.
+     For example:
+
+         SUB Form_Click ()
+             SCREEN.HIDE               &apos; Hide any visible forms
+             SCREEN 7
+             COLOR 7, 4
+             CIRCLE STEP(0, 0), 100, , , , 5 /25
+             SLEEP 2
+             WIDTH 80
+             SCREEN 0
+             SCREEN.SHOW               &apos; Redisplay any visible forms
+         END SUB
+
+     See: <i>◄</i><a href="../qck_hlp/T01C7.html">HIDE Method</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T008D.html">SCREEN Statement</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T007B.html">WIDTH Statement</a><i>►</i></pre>
+  </body>
+</html>

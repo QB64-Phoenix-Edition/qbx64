@@ -1,0 +1,43 @@
+﻿<html>
+  <head>
+    <title>DECLARE Statement (Non-Basic Procedures) Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the DECLARE statement to use a C function in a Basic
+&apos; program. The Basic program calls the function addone, which uses C argument
+&apos; passing and takes a single integer argument passed by value.
+
+&apos; Note: To run this program, you must compile the C function separately
+&apos; and place it in a Quick library or link it to the Visual Basic program.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DEFINT A-Z
+ DECLARE FUNCTION addone CDECL (BYVAL n AS INTEGER)
+ CLS                 &apos; Clear the screen
+ INPUT x
+ y = addone(x)
+ PRINT &quot;x and y are &quot;; x; y
+ END
+
+&apos; /* C function addone. Returns one more than the value of its argument. */
+&apos;
+&apos; int far addone(int n)
+&apos; {
+&apos;    return(n+1);
+&apos; }
+
+
+
+
+
+
+</pre>
+  </body>
+</html>

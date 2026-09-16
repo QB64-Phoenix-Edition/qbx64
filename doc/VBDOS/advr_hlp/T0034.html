@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>PLAY Statement (Music) Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T008A.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0056.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>PLAY commandstring$</b>
+
+ Usage Notes
+   ■ The PLAY statement uses a concept similar to DRAW in that it embeds a
+     music macro language in one statement - that is, a set of commands, used
+     as part of the PLAY statement, specifies a particular action.
+     See: <i>◄</i><a href="../qck_hlp/T0097.html">DRAW Statement</a><i>►</i>
+
+   ■ To execute a PLAY command substring from a PLAY command string, use the
+     &quot;X&quot; substring command:
+
+         PLAY &quot;X&quot;+ VARPTR$(commandstring$)
+
+         Substring               Action
+         ═════════════════════   ═══════════════════════════════════════════
+         &quot;X&quot; + VARPTR$(string)   Executes a substring
+
+     See: <i>◄</i><a href="../qck_hlp/T0094.html">&quot;X&quot;, Substring Command</a><i>►</i>
+
+   ■ In Visual Basic programs, use the VARPTR$(variablename) form for
+     variables. For example:
+
+         PLAY &quot;X&quot; + VARPTR$(A$)
+         PLAY &quot;O=&quot; + VARPTR$(I)
+
+   See: <i>◄</i><a href="../qck_hlp/T0120.html">VARPTR$ Function</a><i>►</i></pre>
+  </body>
+</html>

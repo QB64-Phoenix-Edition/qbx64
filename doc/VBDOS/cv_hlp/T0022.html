@@ -1,0 +1,54 @@
+﻿<html>
+  <head>
+    <title>Configuring CodeView with TOOLS.INI</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0001.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+     You can configure CodeView and other Microsoft tools including the
+     Microsoft Programmer&apos;s WorkBench (PWB) and NMAKE by specifying
+     entries in the TOOLS.INI file.
+
+     You must have separate sections in TOOLS.INI for each tool.
+     TOOLS.INI sections begin with a &quot;tag.&quot; A tag is a line containing
+     the base name of the executable file enclosed in brackets ([]).
+     The tag must appear in column one. The CV and CVW section tags
+     look like this:
+
+          [CV]
+          ;        MS-DOS CodeView entries
+          . . .
+          [CVW]
+          ;        Windows CodeView entries
+          . . .
+
+     In the TOOLS.INI file, a line beginning with a semicolon (;) is a
+     comment.
+
+     CodeView looks for certain entries following the tag. Each entry
+     may be preceded by any number of spaces, but the entire entry
+     must fit on one line. You may want to indent each entry for
+     readability. You may want to specify or change entries in
+     TOOLS.INI to customize CodeView.
+
+     CodeView recognizes the following TOOLS.INI entries:
+
+     <b>Entry</b>               <b>Description</b>
+
+     <i>◄</i><a href="T0023.html">Autostart</a><i>►</i>         Commands to execute on startup
+     <i>◄</i><a href="T0024.html">Color</a><i>►</i>             Obsolete
+     <i>◄</i><a href="T0025.html">Cvdllpath</a><i>►</i>         Path to CodeView .DLL files
+     <i>◄</i><a href="T0026.html">Eval</a><i>►</i>              Expression evaluator
+     <i>◄</i><a href="T0027.html">Helpbuffer</a><i>►</i>        Size of help buffer
+     <i>◄</i><a href="T0028.html">Helpfiles</a><i>►</i>         List of help files
+     <i>◄</i><a href="T0029.html">Model</a><i>►</i>             Additional execution model (such as p-code)
+     <i>◄</i><a href="T002A.html">Native</a><i>►</i>            Native execution model
+     <i>◄</i><a href="T002B.html">Printfile</a><i>►</i>         Default name for print command or file
+     <i>◄</i><a href="T002C.html">Statefileread</a><i>►</i>     Read or ignore CURRENT.STS state file
+     <i>◄</i><a href="T002D.html">Symbolhandler</a><i>►</i>     Symbol handler
+     <i>◄</i><a href="T002E.html">Transport</a><i>►</i>         Transport layer
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,28 @@
+﻿<html>
+  <head>
+    <title>DATA, READ, RESTORE Statements</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T0078.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T005B.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Specifies values to be read by subsequent READ statements (DATA); reads
+ values and assigns them to variables (READ); prepares values in specified
+ DATA statements to be reread (RESTORE).
+
+    <b>DATA constant [,constant]...</b>
+    <b>READ variablelist</b>
+    <b>RESTORE [label | linenumber]</b>
+
+    ■ <b>constant</b>        Any valid numeric or string constant specifying the
+                      data to be read
+
+    ■ <b>variablelist</b>    One or more valid variables, separated by commas, that
+                      are assigned data values
+
+    ■ <b>label</b>           The label or line number of a DATA statement; if
+      <b>linenumber</b>      omitted, the next READ statement reads values in the
+                      first DATA statement found in the program
+</pre>
+  </body>
+</html>

@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>CodeView Error</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">     floating-point support not loaded (CV1048)
+
+     An attempt was made to access the math processor registers in a
+     program that does not use floating-point arithmetic.
+
+     One of the following can cause this error:
+
+        ■ Math processor registers can only be accessed through the
+          floating-point library code. If the program does not perform
+          floating-point calculations, this error is can occur because
+          the floating-point library code will not be loaded and
+          cannot be used to access math processor registers.
+
+        ■ If the program does not use floating-point instructions, this
+          error can occur when you attempt to access the math processor
+          before any floating-point instructions have been performed.
+          The run-time library includes a floating-point instruction
+          near the beginning so that the math processor registers are
+          always accessible.
+
+        ■ If a floating-point instruction occurs in an assembly
+          language routine before such an instruction occurs in the
+          high-level language code that calls the routine, this error
+          occurs.
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,57 @@
+﻿<html>
+  <head>
+    <title>Article Q78888</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> How to Save Color Registers After BSAVE of (PICEM) Graphics</b> - Q78888
+
+ Visual Basic for MS-DOS version 1.0 cannot directly use .PCX, .GIF, or
+ .PIC graphics files. The PICEM210.EXE utility can be used to display
+ the graphics on the screen so that Visual Basic for MS-DOS can BSAVE
+ and later BLOAD the image. However, the BSAVE statement only saves the
+ bit planes, not the color registers. If the graphics image changes the
+ color registers, then these changes will be lost, resulting in a
+ gray-scale image when loaded with the BLOAD statement. This is a
+ limitation of the BSAVE statement, not PICEM210.EXE.
+
+ In order to retain the picture&apos;s original colors, use the
+ CALL INTERRUPTX &amp;H10 with function &amp;H17 to place the color registers
+ into an array, then BSAVE the array. To restore the picture&apos;s colors,
+ BLOAD the color register array that was saved with BSAVE and use
+ CALL INTERRUPTX &amp;H10 with function &amp;H12.
+
+ Of the four sample programs provided below, examples 1 and 3 BSAVE the
+ picture and its color registers, and examples 2 and 4 BLOAD the
+ picture and its color registers.
+
+ PICEM210 is a freeware graphics file viewing utility that can display
+ .GIF, .PCX, and .PIC file formats, and is required to make these
+ programs run. PICEM210 is available as a freeware product from
+ CompuServe. For more information on PICEM, please read its README
+ file, PICEM210.DOC found on CompuServe.
+
+ More Information:
+
+ Example program 1 or 3 only need to be used once to convert the
+ graphics image. Example program 2 or 4 need to be used every time you
+ wish to display the graphics image.
+
+ The examples can be used independently. If you add them to an existing
+ program, the DECLARE SUB ConvrtPic(), the TYPE colortype ... END TYPE,
+ and &apos;INCLUDE: &apos;VBDOS.BI&apos; statements must be moved to the existing
+ program&apos;s main module level code. The introduction on each example
+ lists which variables need to be altered by the programmer. The
+ programs themselves contain suggested values for the variables when
+ necessary.
+
+    <i>◄</i><a href="T0077.html">See Example 1:  SAV7TO12.BAS</a><i>►</i>
+    <i>◄</i><a href="T0078.html">See Example 2:  LOD7TO12.BAS</a><i>►</i>
+    <i>◄</i><a href="T0079.html">See Example 3:  SAV13.BAS</a><i>►</i>
+    <i>◄</i><a href="T007A.html">See Example 4:  LOD13.BAS</a><i>►</i></pre>
+  </body>
+</html>

@@ -1,0 +1,39 @@
+﻿<html>
+  <head>
+    <title>DEF FN Scope Rules</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+ <b>DEF FN Scope Rules</b>
+
+ ■ The DEF FN statement is an exception to Visual Basic scoping rules. Every
+   variable in a DEF FN statement that isn&apos;t in the function&apos;s parameter list
+   is part of the module-level code.
+
+ ■ To make a variable local to a DEF FN statement, you must declare the
+   variable in a STATIC statement. See: <i>◄</i><a href="T00F4.html">STATIC Statement</a><i>►</i>
+
+ ■ The STATIC statement in the following DEF FN statement makes the variable
+   &quot;I&quot; local:
+
+         CONST NO = 0, YES = NOT NO
+         DEF FNIsThereAZ (A$)
+         STATIC I
+              FOR I = 1 TO LEN(A$)
+                   IF UCASE$(MID$(A$, I, 1)) = &quot;Z&quot; THEN
+                        FNIsThereAZ = YES
+                        EXIT DEF
+                   END IF
+              NEXT I
+         FNIsThereAZ = NO
+         END DEF
+
+ ■ As a rule, use a FUNCTION statement rather than DEF FN for better
+   portability, increased modularity, and a more structured programming
+   style. See: <i>◄</i><a href="T00C2.html">FUNCTION Statement</a><i>►</i>
+
+ See: <i>◄</i><a href="T00C7.html">DEF FN Statement</a><i>►</i>  <i>◄</i><a href="T00EC.html">Scope Rules</a><i>►</i></pre>
+  </body>
+</html>

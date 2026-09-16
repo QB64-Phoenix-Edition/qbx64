@@ -1,0 +1,62 @@
+﻿<html>
+  <head>
+    <title>Starting a Remote Debugging Session</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T002F.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+     After the CodeView components are in their locations and properly
+     configured, you can begin a remote debugging session.
+
+     To start a remote debugging session:
+
+       1. Transfer your program and its DLLs to the target machine.
+
+          You can copy the files to a floppy disk, transfer them across
+          a network, or transfer them across the serial line using
+          communications software or serial file-transfer software.
+
+          Make sure that the full path of the program on the target
+          machine exactly matches the full path of the program on your
+          host machine. The directory structures for your program&apos;s
+          files on the host and target machines must also match
+          exactly. If the paths of the files do not match, the remote
+          monitor is unable to locate the program.
+
+       2. Start the remote monitor. If you are debugging a Windows
+          application, double-click the Windows remote monitor icon or
+          use the Run command from the Program Manager&apos;s File menu. For
+          an MS-DOS program, start the monitor from the command line.
+
+          The remote monitor starts and begins polling the
+          communications port. It waits for the host debugger to
+          initiate the debugging session.
+
+       3. Start CodeView on the host machine. How you start CodeView
+          depends on your settings in TOOLS.INI.
+
+          If you have configured CodeView for remote debugging in
+          TOOLS.INI, you can specify a program on the CodeView command
+          line or use the Load command on the Run menu to load the
+          program. You have already configured the transport layer and
+          execution model.
+
+          If you have configured CodeView for local debugging, you can
+          start a remote session.
+          See: <i>◄</i><a href="T0036.html">Starting CodeView for a Different Configuration</a><i>►</i>
+
+     CodeView starts, loads your program, and initiates communication
+     with the remote monitor. You are now ready to debug.
+
+     Once the debugging session is started, you can use CodeView just
+     as you would for a local debugging session. When you quit
+     CodeView, the remote monitor quits (unless you specified /R when
+     you started the monitor).
+
+     If your system has trouble maintaining the communication link
+     between the host and target machines, reduce the bit rate.
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>LINE INPUT # and INPUT # Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the INPUT # statement to read a series of test scores
+&apos; from a sequential file, then calculates and displays the average score.
+&apos; The program uses the EOF function to determine when the last score has
+&apos; been read from the file.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DEFINT A-Z
+ DIM Total AS LONG
+
+ CLS                                 &apos; Clear the screen
+ OPEN &quot;class.dat&quot; FOR OUTPUT AS #1   &apos; Create the required input file
+ PRINT #1, 98, 84, 63, 89, 100
+ CLOSE #1
+ OPEN &quot;class.dat&quot; FOR INPUT AS #1    &apos; Open the input file just created
+ DO WHILE NOT EOF(1)                 &apos; Do as long as the end-of-file
+     Count = Count + 1               &apos; hasn&apos;t been reached
+     INPUT #1, Score                 &apos; Get a score from file #1
+     Total = Total + Score
+     PRINT Count; Score
+ LOOP
+ PRINT
+ PRINT &quot;Total students:&quot;; Count; &quot; Average score:&quot;; Total / Count
+ END
+</pre>
+  </body>
+</html>

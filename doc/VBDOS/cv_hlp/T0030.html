@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>Remote Debugging Introduction</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T002F.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+     Microsoft CodeView versions 4.00 and later support remote
+     debugging. This allows you to debug using two machines. CodeView
+     runs on your development machine (the host), and the program you
+     are debugging runs on another machine (the target). You run a
+     remote monitor program on the target machine to control the
+     program you are debugging. The monitor communicates with CodeView
+     through a serial connection.
+
+     Remote debugging isolates CodeView from the program being debugged
+     so that errors in the program do not affect the debugger, and the
+     debugger does not affect the target system. If the program crashes
+     the remote system, your development system continues to run.
+
+     The remote monitor demands fewer system resources than the full
+     debugger and has fewer dependencies on the hardware and operating
+     system. It does not use the display, the keyboard, extended
+     memory, or expanded memory. After starting and loading the program
+     to be debugged, it does not use the file system. Therefore, the
+     monitor has no effect on these resources that can change your
+     program&apos;s behavior.
+
+     You can debug large programs or programs that destabilize the
+     operating system. You can also debug programs on older hardware or
+     smaller systems such as laptops that cannot support the full
+     debugger. Some bugs that you cannot reproduce while running under
+     the full debugger appear under the remote monitor.
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,180 @@
+﻿<html>
+  <head>
+    <title>Article Q67315</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> How to Use CALL INTERRUPT to Diagnose COM &quot;Device I/O&quot; Error</b> - Q67315
+
+ This article contains a code example showing how to obtain and decode
+ the information contained within the communications line-status and
+ modem-control registers. The contents of the registers is found by
+ calling ROM BIOS Interrupt 14h, with function 3. This information is
+ helpful in pinpointing the cause of communications port (COM1 or
+ COM2), errors such as &quot;Device I/O&quot; errors.
+
+ More Information:
+
+ Calling Interrupt 14h with function 3h is helpful in finding
+ whether a &quot;Device I/O&quot; error stems from problems such as break,
+ framing, or overrun problems during communications. If you are trying
+ to pinpoint the underlying cause of a communications error, you should
+ call the interrupt from within an ON ERROR GOTO handler in your Basic
+ program. The code sample below demonstrates how the communications
+ port status can be checked when a &quot;Device I/O&quot; error is generated.
+
+ Information on Interrupt 14h with function 3h can be found in
+ the following books:
+
+    &quot;The New Peter Norton Programmer&apos;s Guide to the IBM PC &amp; PS/2; the
+    Ultimate Reference Guide to the Entire Family of IBM Personal
+    Computers&quot; by Peter Norton and Richard Wilton, published by
+    Microsoft Press (1985). See page 230.
+
+    &quot;The Programmer&apos;s PC Sourcebook&quot; by Thom Hogan, published by
+    Microsoft Press (1988). See page 220.
+
+ Code Example
+ ------------
+
+ To try this example in VBDOS.EXE:
+    1. From the File menu, choose New Project.
+    2. Copy the code example to the Code window.
+    3. Press F5 to run the program.
+
+ &apos; To run this program in the environment, you must invoke the
+ &apos; environment with the /L switch to load the default Quick library:
+ &apos; VBDOS.EXE /L for Visual Basic 1.0 for MS-DOS
+ &apos;
+ &apos; Use the following include file for Visual Basic 1.0 for MS-DOS:
+ REM $INCLUDE: &apos;VBDOS.BI&apos;
+ DECLARE SUB GetPortStatus (MessageCount%)
+ DIM SHARED InRegs AS RegType, OutRegs AS RegType
+ DIM SHARED StatusMessage(15) AS STRING * 35
+ CLS
+ ON ERROR GOTO ErrorHandler:
+ ERROR 57      &apos; This statement forces a &quot;Device I/O&quot; error.
+
+ &apos; The following code (REMARKed out) is a sample routine that reads
+ &apos; communications port input. Remove the ERROR 57 line above and the
+ &apos; REMARKs in this section of code to run the sample when data is being
+ &apos; sent from another device to COM1. It is unlikely that the following
+ &apos; code segment will generate a &quot;Device I/O&quot; error. The code is merely
+ &apos; included as an indication of where the communications routine is
+ &apos; located relative to the rest of the code. It is recommended that you
+ &apos; replace the following code segment with your own communications
+ &apos; routine, especially if your code leads to &quot;Device I/O&quot; or other
+ &apos; communications related errors.
+
+ &apos; Remove the &apos;_&apos; character below - it is for readability purposes only:
+ &apos;OPEN &quot;COM1:300,N,8,1,BIN,CD0,CS0,DS0,OP0,RS,TB2048,RB2048&quot; FOR _
+        RANDOM AS #1
+
+ &apos;WHILE LOC(1)=0
+ &apos;WEND
+
+ &apos;WHILE NOT EOF(1)
+ &apos;   a$ = INPUT$(LOC(1),1)
+ &apos;WEND
+
+ Done:
+ &apos;CLOSE #1
+ END
+
+ ErrorHandler:
+    IF ERR = 57 THEN
+       CALLGetPortStatus(LastMessage%)
+       FOR i% = 0 TO LastMessage% - 1
+          PRINT StatusMessage(i%)
+       NEXT i%
+    END IF
+    RESUME Done:
+
+ REM $STATIC
+ SUB GetPortStatus (MessageCount%)
+    MessageCount% = 0
+    InRegs.AX = &amp;H300   &apos; Load the service number 3h in the
+                        &apos; high byte of AX.
+             &apos; Call ROM BIOS Interrupt 14h.
+    CALL Interrupt(&amp;H14, InRegs, OutRegs)
+
+    &apos; Decode the upper 8 bits of AX containing line-status
+    &apos; register information:
+
+    IF OutRegs.AX AND 2 ^ 8 THEN
+       StatusMessage(MessageCount%) = &quot;Data ready&quot;
+       MessageCount% = MessageCount% + 1
+    END IF
+    IF OutRegs.AX AND 2 ^ 9 THEN
+       StatusMessage(MessageCount%) = &quot;Overrun error&quot;
+       MessageCount% = MessageCount% + 1
+    END IF
+    IF OutRegs.AX AND 2 ^ 10 THEN
+       StatusMessage(MessageCount%) = &quot;Parity error&quot;
+       MessageCount% = MessageCount% + 1
+    END IF
+    IF OutRegs.AX AND 2 ^ 11 THEN
+       StatusMessage(MessageCount%) = &quot;Framing error&quot;
+       MessageCount% = MessageCount% + 1
+    END IF
+    IF OutRegs.AX AND 2 ^ 12 THEN
+       StatusMessage(MessageCount%) = &quot;Break-detect error&quot;
+       MessageCount% = MessageCount% + 1
+    END IF
+    IF OutRegs.AX AND 2 ^ 13 THEN
+       StatusMessage(MessageCount%) = _
+          &quot;Transfer holding register empty&quot;
+       MessageCount% = MessageCount% + 1
+    END IF
+    IF OutRegs.AX AND 2 ^ 14 THEN
+       StatusMessage(MessageCount%) = &quot;Transfer shift register empty&quot;
+       MessageCount% = MessageCount% + 1
+    END IF
+    IF OutRegs.AX AND 2 ^ 15 THEN
+       StatusMessage(MessageCount%) = &quot;Time-out error&quot;
+       MessageCount% = MessageCount% + 1
+    END IF
+
+    &apos; Decode the lower 8 bits of the AX register containing
+    &apos; modem-status information:
+
+    IF OutRegs.AX AND 2 ^ 0 THEN
+       StatusMessage(MessageCount%) = &quot;Delta clear-to-send&quot;
+       MessageCount% = MessageCount% + 1
+    END IF
+    IF OutRegs.AX AND 2 ^ 1 THEN
+       StatusMessage(MessageCount%) = &quot;Delta data-set-ready&quot;
+       MessageCount% = MessageCount% + 1
+    END IF
+    IF OutRegs.AX AND 2 ^ 2 THEN
+       StatusMessage(MessageCount%) = &quot;Trailing-edge ring detector&quot;
+       MessageCount% = MessageCount% + 1
+    END IF
+    IF OutRegs.AX AND 2 ^ 3 THEN
+       StatusMessage(MessageCount%) = _
+          &quot;Delta receive line signal detect&quot;
+       MessageCount% = MessageCount% + 1
+    END IF
+    IF OutRegs.AX AND 2 ^ 4 THEN
+       StatusMessage(MessageCount%) = &quot;Clear-to-send&quot;
+       MessageCount% = MessageCount% + 1
+    END IF
+    IF OutRegs.AX AND 2 ^ 5 THEN
+       StatusMessage(MessageCount%) = &quot;Data-set-ready&quot;
+       MessageCount% = MessageCount% + 1
+    END IF
+    IF OutRegs.AX AND 2 ^ 6 THEN
+       StatusMessage(MessageCount%) = &quot;Ring indicator&quot;
+       MessageCount% = MessageCount% + 1
+    END IF
+    IF OutRegs.AX AND 2 ^ 7 THEN
+       StatusMessage(MessageCount%) = &quot;Received line signal detect&quot;
+       MessageCount% = MessageCount% + 1
+    END IF
+ END SUB</pre>
+  </body>
+</html>

@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>TIMER Function Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example searches for the prime numbers from 3 to 10,000 using
+&apos; a variation of the Sieve of Eratosthenes. The TIMER function is used
+&apos; to time the program.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DEFINT A-Z
+ CONST UNMARK = 0, MARKIT = NOT UNMARK
+ DIM Mark(10000)
+
+ CLS                              &apos; Clear the screen
+ Start! = TIMER
+ Num = 0
+ FOR N = 3 TO 10000 STEP 2
+     IF NOT Mark(N) THEN
+          &apos;PRINT N,               &apos; To print the primes, remove the
+                                  &apos; remark delimiter in front of the
+                                  &apos; PRINT statement
+          Delta = 2 * N
+          FOR I = 3 * N TO 10000 STEP Delta
+               Mark(I) = MARKIT
+          NEXT
+          Num = Num + 1
+     END IF
+ NEXT
+ Finish! = TIMER
+ PRINT
+ PRINT &quot;Program took&quot;; Finish! - Start!;
+ PRINT &quot;seconds to find the&quot;; Num; &quot;primes&quot;
+ END
+</pre>
+  </body>
+</html>

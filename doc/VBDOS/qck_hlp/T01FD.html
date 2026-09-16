@@ -1,0 +1,56 @@
+﻿<html>
+  <head>
+    <title>Statements Definition</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Statements</b>
+
+ ■ A statement is a syntactically complete unit of code that expresses one
+   specific kind of action, declaration, or definition.
+
+ ■ In Visual Basic, usually only one statement per line is allowed. However,
+   you can use a colon (:) to combine statements. See: <i>◄</i><a href="T003D.html">Program Line</a><i>►</i>
+
+ ■ A statement can be either executable or nonexecutable:
+
+   Type                 Description
+   ══════════════       ════════════════════════════════════════════════════
+   Executable           A statement that Visual Basic translates into a
+                        specific action at run time.
+   Nonexecutable        A statement that defines or declares but does not
+                        affect the logic of the program; for example, an
+                        assignment statement is a nonexecutable statement.
+
+ ■ All Visual Basic statements are executable except:
+
+         COMMON                        CONST
+         DATA                          DECLARE
+         DEFtype                       DIM (for static arrays)
+         LET                           Metacommands
+         OPTION BASE                   OPTION EXPLICIT
+         REM                           SHARED
+         STATIC                        TYPE...END TYPE
+
+ ■ An &quot;assignment statement&quot; assigns a value to a variable or property
+   reference. For example:
+
+         Text1.Text = &quot;Your name&quot;
+
+   assigns the expression &quot;Your name&quot; to the Text property for a text box
+   control.
+
+ ■ When you use an assignment statement, both sides of the statement must be
+   either string or numeric values. For example:
+
+         Lastname$ = &quot;Edmark&quot;
+
+   See: <i>◄</i><a href="T00F1.html">LET Statement</a><i>►</i>
+
+ ■ A statement can also be described as &quot;current.&quot; The current statement is
+   the next line to be executed during debugging.
+</pre>
+  </body>
+</html>

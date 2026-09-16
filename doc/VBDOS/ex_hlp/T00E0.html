@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>SETFOCUS Method Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the SETFOCUS method to change focus between two command
+&apos; buttons.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with two command
+&apos;    buttons (use the default names)
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+ DECLARE SUB SetFocusDemo ()
+
+ SUB Form_Click ()
+         CALL SetFocusDemo
+ END SUB
+
+ SUB SetFocusDemo ()
+         Msg$ = &quot;Choose OK to watch the focus change to the other control.&quot;
+         MSGBOX Msg$                        &apos; Display message
+         IF SCREEN.ActiveControl.Caption = &quot;Command1&quot; THEN
+                  Command2.SETFOCUS             &apos; Set focus to button 2
+         ELSE
+                  Command1.SETFOCUS             &apos; Set focus to button 1
+         END IF
+ END SUB
+</pre>
+  </body>
+</html>

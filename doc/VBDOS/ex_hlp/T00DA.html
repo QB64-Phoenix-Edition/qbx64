@@ -1,0 +1,53 @@
+﻿<html>
+  <head>
+    <title>CLEAR, GETTEXT, SETTEXT Methods and CLIPBOARD Object Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example illustrates the use of the CLEAR, GETTEXT, and SETTEXT
+&apos; methods and the CLIPBOARD object. Click the form to copy a text string
+&apos; from the Clipboard to a string variable.
+&apos;
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with a text box
+&apos;    control
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+&apos;
+ DECLARE SUB ClipboardTextDemo ()
+
+ SUB ClipboardTextDemo ()
+     ON ERROR RESUME NEXT                &apos; Setup error handling
+     Msg$ = &quot;Type anything you like into the text box below.&quot;
+     Text1.text = INPUTBOX$(Msg$)        &apos; Get text from user
+     Msg$ = &quot;Choose OK to copy the contents of the text box &quot;
+     Msg$ = Msg$ + &quot;to the Clipboard.&quot;
+     MSGBOX Msg$                         &apos; Display message
+     CLIPBOARD.CLEAR                     &apos; Clear Clipboard
+     CLIPBOARD.SETTEXT Text1.text        &apos; Put text on Clipboard
+     IF CLIPBOARD.GETTEXT() &lt;&gt; &quot;&quot; THEN
+          Text1.text = &quot;&quot;                &apos; Clear the text box
+          Msg$ = &quot;The text is now on the Clipboard.&quot;
+     ELSE
+          Msg$ = &quot;There is no text on the Clipboard.&quot;
+          MSGBOX Msg$                    &apos; Display error message
+     END IF
+     Msg$ = Msg$ + &quot; Choose OK to copy the text from the &quot;
+     Msg$ = Msg$ + CHR$(13) + CHR$(10) + &quot;Clipboard back to the text box&quot;
+     Msg$ = Msg$ + CHR$(13) + CHR$(10) + &quot;in reverse order.&quot;
+     MSGBOX Msg$                         &apos; Display message
+     Temp$ = CLIPBOARD.GETTEXT()         &apos; Get Clipboard text
+     FOR I% = LEN(Temp$) TO 1 STEP -1    &apos; Reverse the text
+          Text1.text = Text1.text + MID$(Temp$, I%, 1)
+     NEXT I%
+ END SUB
+ SUB Form_Click ()
+     CALL ClipboardTextDemo           &apos; Call Clipboard example
+ END SUB
+</pre>
+  </body>
+</html>

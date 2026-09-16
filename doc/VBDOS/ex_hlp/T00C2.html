@@ -1,0 +1,45 @@
+﻿<html>
+  <head>
+    <title>ListIndex Property Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example displays the names of three players in a combo box and the
+&apos; corresponding salary of the selected player in a label.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with:
+&apos;    • Combo box
+&apos;    • Label
+&apos; 3. Set properties:
+&apos;    • For combo box, Style = 2 (Simple Combo)
+&apos;    • For label, AutoSize = True
+&apos; 4. Press Alt+F4 to return to the programming environment
+&apos; 5. Copy the code example below to the form module
+&apos; 6. Press F5 to run the example
+
+ DIM SHARED Player$(0 TO 2)          &apos; General declarations
+ DIM SHARED Salary$(0 TO 2)          &apos; Dimension two arrays
+
+ SUB Combo1_Click ()                 &apos; Display corresponding salary for name
+     Label1.Caption = Salary$(Combo1.ListIndex)
+ END SUB
+
+ SUB Form_Load ()
+     Player$(0) = &quot;Murphy McPhoo&quot;    &apos; Enter data into arrays
+     Player$(1) = &quot;Alf Hinshaw&quot;
+     Player$(2) = &quot;Woofer Dean&quot;
+     Salary$(0) = &quot;$234,500&quot;
+     Salary$(1) = &quot;$158,900&quot;
+     Salary$(2) = &quot;$1,030,500&quot;
+     FOR I% = 0 TO 2                 &apos; Add names to list
+         Combo1.ADDITEM Player$(I%)
+     NEXT I%
+     Combo1.ListIndex = 0            &apos; Display first item in list
+ END SUB
+</pre>
+  </body>
+</html>

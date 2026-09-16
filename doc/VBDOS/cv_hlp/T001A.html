@@ -1,0 +1,26 @@
+﻿<html>
+  <head>
+    <title>Handling Interrupt Trapping (/I, /N)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0014.html">Up</a><i>►</i> <i>◄</i><a href="../advisor_hlp/T0000.html">Contents</a><i>►</i> <i>◄</i><a href="../advisor_hlp/T0001.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+     <b>Syntax:</b> /I[0│1]
+             /N[0│1]
+
+     The /I option tells CodeView whether or not to handle nonmaskable-
+     interrupt (NMI) and 8259-interrupt trapping. The /I0 option forces
+     CodeView to trap interrupts; use this option to enable CTRL+C
+     and CTRL+BREAK on computers that CodeView does not recognize as
+     IBM compatible. The /I1 option tells CodeView not to trap
+     interrupts. The /I option with no argument is equivalent to the
+     /I1 option.
+
+     NOTE: The /N, /N0, and /N1 options only control CodeView&apos;s
+           handling of nonmaskable interrupts; otherwise, they have
+           the same effects as the corresponding /I options.
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>INPUT$ Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0075.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0011.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>INPUT$(n[,[#]filenumber%])</b>
+
+ Usage Notes
+   ■ Any reference to INPUT$ where #filenumber% represents KBYD: or CONS:
+     is not allowed with forms and causes Visual Basic to generate the error
+     message, &quot;Invalid when forms are showing.&quot;
+
+   ■ If the file is opened for random access, the argument n must be either:
+     • Less than or equal to the record length set by the LEN clause in the
+       OPEN statement
+     • Less than or equal to 128 if the record length is not set
+     See: <i>◄</i><a href="../qck_hlp/T00CE.html">OPEN Statement (File I/O)</a><i>►</i>
+
+   ■ If the given file is opened for binary or sequential access, n must be
+     less than or equal to 32,767.
+
+   ■ If filenumber% is not specified, the characters are read from the
+     standard input device. Note: If input has not been redirected, the
+     keyboard is the standard input device.
+
+   ■ You can use the MS-DOS redirection symbols (&lt;, &gt;, or &gt;&gt;) or the pipe
+     symbol (|) to redefine the standard input or standard output for an
+     executable file created with Visual Basic.
+
+   ■ Unlike the INPUT # statement, INPUT$ returns all characters it reads.
+     Use INPUT # to read data elements and assign them to variables.
+     See: <i>◄</i><a href="../qck_hlp/T007D.html">INPUT # Statement</a><i>►</i></pre>
+  </body>
+</html>

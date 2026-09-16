@@ -1,0 +1,43 @@
+﻿<html>
+  <head>
+    <title>Addresses</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0080.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  [&lt;context&gt;]@&lt;linenumber&gt;
+  .[&lt;file&gt;:]&lt;linenumber&gt;
+  [&lt;context&gt;][&lt;segment&gt;]:&lt;offset&gt;
+  &lt;register&gt;:&lt;offset&gt;
+  [&lt;context&gt;]&lt;function&gt;
+  [&lt;context&gt;]&lt;symbol&gt;
+
+  <b>Description</b>
+
+  If only an &lt;offset&gt; is specified, the &lt;segment&gt; is determined by the
+  command in which the address appears. Commands that refer to data
+  (Memory Dump, Memory Enter) use the segment in the DS register. Commands
+  that refer to code (Assemble, Breakpoint Set, Go, Unassemble, and View
+  Source) use the segment in the CS register.
+
+  The Display Expression (?) and Add Watch Expression (W?) commands
+  interpret numeric arguments as constants rather than as offsets.
+  However, if you cast the argument to a pointer, as in
+
+  &gt;W? (char *)0
+
+  the argument is treated as an offset from DS.
+
+  See: <i>◄</i><a href="T0081.html">Context operator</a><i>►</i>
+       <i>◄</i><a href="T0083.html">Address ranges</a><i>►</i>
+       <i>◄</i><a href="T0084.html">Registers</a><i>►</i>
+       <i>◄</i><a href="T00BA.html">Display Expression (?) command</a><i>►</i>
+       <i>◄</i><a href="T00A6.html">Add Watch (W?) command</a><i>►</i>
+       <i>◄</i><a href="T0085.html">Line numbers</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

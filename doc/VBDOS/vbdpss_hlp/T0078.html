@@ -1,0 +1,96 @@
+﻿<html>
+  <head>
+    <title>Article Q78888, Example 2</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> How to Save Color Registers After BSAVE of (PICEM) Graphics, Example 2</b>
+
+ EXAMPLE 2: (LOD7TO12.BAS)
+ -------------------------
+
+ To try this example in VBDOS.EXE:
+
+   1. From the File menu, choose New Project.
+   2. Copy the code example to the Code window.
+   3. Press F5 to run the program.
+
+ &apos; To run this program in the environment, you must invoke the
+ &apos; environment with the /L switch to load the default Quick library:
+ &apos; VBDOS.EXE /L for Visual Basic 1.0 for MS-DOS
+ &apos;
+ &apos; This program loads BSAVEd files from disk into video
+ &apos; memory and restores the graphics image&apos;s registers
+ &apos; for screen 7,8,9, or 12. It assumes the picture files
+ &apos; were BSAVEd using code from SAV7TO12.BAS. The values of
+ &apos; the variables MODE%, and YOURFILE must be written into
+ &apos; the code. The graphics image files should be in the default
+ &apos; directory.
+
+ DECLARE SUB ConvrtPic ()
+ TYPE colortype
+         red AS STRING * 1
+         green AS STRING * 1
+         blue AS STRING * 1
+ END TYPE
+
+ &apos; Use the following include file for Visual Basic 1.0 for MS-DOS:
+ REM $INCLUDE: &apos;VBDOS.BI&apos;
+ CALL ConvrtPic()
+ END
+
+ SUB Convrt Pic()
+
+ DIM inregx AS RegTypeX
+ DIM outregx AS RegTypeX
+ DIM colorbuf(15) AS colortype
+
+ SCREEN MODE%
+ &apos; Where MODE% = 7  for screen 7,
+ &apos;             = 8  for screen 8,
+ &apos;             = 9  for screen 9,
+ &apos;             = 12 for screen 12.
+ CLS
+
+ &apos; If necessary, save the current color registers of the
+ &apos; existing screen using code from SAV7TO12.BAS before
+ &apos; changing colors to the graphics image&apos;s palette.
+
+ &apos; BLOAD the graphics image&apos;s palette into array.
+ DEF SEG = VARSEG(colorbuf(0))
+ BLOAD &quot;YOURFILE.REG&quot;, VARPTR(colorbuf(0))
+ &apos; Where YOURFILE.REG is the BSAVEd file created in
+ &apos; SAV7TO12.BAS which contains the color registers.
+
+ DEF SEG
+ &apos; Call interrupt to restore graphics image&apos;s palette to registers.
+ inregx.ax = &amp;H1012
+ inregx.bx = 0
+ inregx.cx = 16
+ inregx.es = VARSEG(colorbuf(0))
+ inregx.dx = VARPTR(colorbuf(0))
+ CALL INTERRUPTX(&amp;H10, inregx, outregx)
+
+ &apos; BLOAD 4 bit planes created in SAV7TO12.BAS.
+ DEF SEG = &amp;HA000
+
+ FOR k = 0 TO 3
+         OUT &amp;H3C4, 2
+          &apos; Makes the port at &amp;H3C4 enable the data register at &amp;H3C5.
+         OUT &amp;H3C5, 2 ^ k
+          &apos; Selects next bit plane.
+         f$ = &quot;YOURFILE.B_&quot; + CHR$(k + 48)
+         &apos; Where YOURFILE.B_ is the filename of the converted graphics
+         &apos; image.
+         BLOAD f$, 0
+ NEXT k
+
+ DEF SEG
+ END SUB
+</pre>
+  </body>
+</html>

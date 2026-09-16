@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>DO...LOOP Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T010D.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T006E.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <u>Syntax 1:</u> Condition evaluated; if True, statementblock executed, and so on
+           (WHILE); if False, statementblock executed until True (UNTIL).
+ <b>DO [{WHILE | UNTIL} condition]</b>
+      <b>[statementblock]</b>
+      <b>[EXIT DO]</b>
+      <b>[statementblock]</b>
+ <b>LOOP</b>
+
+ <u>Syntax 2:</u> Statementblock executed, then condition evaluated; if True,
+           statementblock re-executed, and so on (guaranteed one-time
+           execution of statements).
+ <b>DO</b>
+      <b>[statementblock]</b>
+      <b>[EXIT DO]</b>
+      <b>[statementblock]</b>
+ <b>LOOP [{WHILE | UNTIL} condition]</b>
+
+ Usage Notes
+   ■ EXIT DO can be used only in a DO...LOOP statement.
+
+   ■ When EXIT DO is used within nested DO...LOOP statements, control is
+     transferred out of the immediately enclosing loop.
+
+   ■ You can use a DO...LOOP statement instead of a WHILE...WEND
+     statement. DO...LOOP is more versatile than WHILE...WEND because it can
+     test for condition at the beginning or at the end of a loop.</pre>
+  </body>
+</html>

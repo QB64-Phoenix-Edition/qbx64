@@ -1,0 +1,65 @@
+﻿<html>
+  <head>
+    <title>Adding Watches</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Adding Watches</b>
+
+ ■ Visual Basic provides three different kinds of watches:
+   • Watch variables are used to continuously watch the value of a variable
+     or an expression as your project executes
+   • Watchpoints are used to suspend project execution when an expression
+     becomes true
+   • Instant watches display current value of a variable or an expression
+     when project execution is suspended
+
+ ■ <u>To add a watch variable:</u>
+
+    1. <b>Choose Add Watch from the Debug menu in the programming environment</b>
+
+    2. <b>Type the variable name or expression you want to watch</b>
+       The Debug window can display the value of an expression made of
+       variables (for example, X + Y).
+
+    3. <b>Press Enter or choose OK to add the watch variable</b>
+       After you choose OK, the variable name is displayed in the Debug
+       window, preceded by the procedure name or module file name where
+       the variable is located. The message &lt;Not watchable&gt; appears in
+       the Debug window if Visual Basic cannot access the variable value.
+
+ ■ <u>To enter a watchpoint:</u>
+
+    1. <b>Choose Watchpoint from the Debug menu</b>
+
+    2. <b>Type in a variable name or expression</b>
+       A relational statement is constructed using these operators:
+             =  Equal                &lt;   Less than
+             &lt;&gt; Not equal            &gt;=  Greater than or equal to
+             &gt;  Greater than         &lt;=  Less than or equal to
+       If you enter only a variable name or expression, Visual Basic assumes
+       the relation &quot;&lt;&gt; 0.&quot; For example, entering X + Y yields this
+       expression:
+
+             X + Y &lt;&gt; 0
+
+    3. <b>Press Enter or choose OK</b>
+
+ ■ <u>To display the current value of a variable or expression:</u>
+
+    1. <b>Place the cursor on the variable name or selected expression</b>
+
+    2. <b>Invoke the Instant Watch dialog</b>
+       This is done by either choosing Instant Watch from the Debug menu,
+       pressing Shift+F9, or pressing Shift and clicking the right mouse
+       button simultaneously.
+       • The expression is True if Instant Watch displays a nonzero value,
+         False if it displays 0. The message &lt;Not watchable&gt; appears in the
+         Value box if Visual Basic cannot access the value of the variable.
+
+ See: <i>◄</i><a href="T023E.html">Removing Watches</a><i>►</i>
+</pre>
+  </body>
+</html>

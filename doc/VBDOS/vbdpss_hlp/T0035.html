@@ -1,0 +1,87 @@
+﻿<html>
+  <head>
+    <title>Article Q46817</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> Getting High-Intensity Background Color in SCREEN 0</b> - Q46817
+
+ To print text with a high-intensity background, you must meet the
+ following requirements:
+
+ 1. Be in SCREEN 0 (text mode)
+ 2. Operate on a machine with an EGA, VGA, or MCGA graphics adapter
+
+ To get a high-intensity background, use ROM BIOS Interrupt 10h,
+ with function 10h and subfunction 3h, to set the third bit in
+ the Attribute Controller&apos;s Mode Control Register. This disables
+ blinking and enables high intensity. Once this is done, you can print
+ characters to the screen through the ROM BIOS, using ROM BIOS
+ Interrupt 10h, with function 9h. In this way, a background color that
+ had previously been blinking is now in high intensity.
+
+ More Information:
+
+ For a detailed discussion of the Attribute Controller and BIOS
+ interrupts, please refer to the following sources:
+
+ 1. &quot;Programmer&apos;s Guide to the EGA and VGA Cards&quot; by Richard F.
+    Ferraro.
+
+ 2. &quot;Programmer&apos;s Guide to PC and PS/2 Video Systems&quot; by Richard
+    Wilton, published by Microsoft Press (1987). See especially Pages
+    53-54 and 466-472.
+
+ The following program example demonstrates printing with a high-intensity
+ background color; it operates in SCREEN 0 on machines equipped with
+ an EGA, VGA, or MCGA graphics card.
+
+ Example
+ -------
+
+ To try this example in VBDOS.EXE:
+
+   1. From the File menu, choose New Project.
+   2. Copy the code example to the Code window.
+   3. Press F5 to run the program.
+
+ &apos; To run this program in the environment, you must invoke the
+ &apos; environment with the /L switch to load the default Quick library:
+ &apos; VBDOS.EXE /L for Visual Basic 1.0 for MS-DOS
+
+ &apos; Use the following include file for Visual Basic 1.0 for MS-DOS:
+ REM $INCLUDE: &apos;VBDOS.BI&apos;
+ DIM InReg as RegType, OutReg as RegType
+
+ CLS
+ COLOR 15,13
+ PRINT &quot;Before the call to the interrupt&quot;
+ PRINT &quot;CCCCCCCC&quot;
+
+ InReg.ax = &amp;H943                   &apos; Call ROM BIOS interrupt to
+ InReg.bx = &amp;HDF                    &apos; display characters.
+ InReg.cx = &amp;H8
+ CALL Interrupt(&amp;H10, InReg, OutReg)
+
+ LOCATE 4, 1
+ INPUT &quot;Press ENTER to change to high intensity...&quot;; a$
+
+ InReg.ax = &amp;H1003                  &apos; Call ROM BIOS interrupt to
+ InReg.bx = 0                       &apos; enable high intensity.
+ CALL Interrupt(&amp;H10, InReg, OutReg)
+
+ PRINT &quot;After the call to the interrupt&quot;
+ PRINT &quot;CCCCCCCC&quot;
+
+ InReg.ax = &amp;H943                   &apos; Call interrupt to print
+ InReg.bx = &amp;HDF                    &apos; characters again. Both
+ InReg.cx = &amp;H8                     &apos; the ROM BIOS-printed sets of
+ CALL interrupt(&amp;H10, InReg,OutReg) &apos; characters will have a
+                                    &apos; high-intensity background.
+ END</pre>
+  </body>
+</html>

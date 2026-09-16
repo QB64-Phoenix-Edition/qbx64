@@ -1,0 +1,43 @@
+﻿<html>
+  <head>
+    <title>FORMAT$ Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0076.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0014.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>FORMAT$(expression [,fmt$])</b>
+
+ Usage Notes
+   ■ If fmt$ is omitted or is a null string, FORMAT$ provides the same
+     functionality as the STR$ function - that is, it converts positive
+     numbers to strings. However, numbers converted to strings using FORMAT$
+     do not have the leading space reserved to display the sign of the value,
+     while numbers converted using STR$ retain the leading space. When no
+     display formatting is required, use STR$ to convert numbers to strings.
+     See: <i>◄</i><a href="../qck_hlp/T0130.html">STR$ Function</a><i>►</i>
+
+   ■ A format expression (fmt$) can have up to three sections separated by
+     semicolons (;). The first section formats positive values, the second
+     section formats negative values, and the third section formats zeros:
+
+         Usage                Result
+         ════════════════     ══════════════════════════════════════════════
+         One section only     The format applies to all numbers
+         Two sections         The first section applies to positive numbers
+                              and zeros; the second to negative numbers
+         Three sections       The first section applies to positive numbers,
+                              the second to negative numbers, and the third
+                              to zeros
+
+   ■ If you have semicolons with nothing between them, the missing section
+     prevents that type of number from being displayed.
+
+   ■ Visual Basic supports international formatting styles under MS-DOS
+     version 3.31 or later.
+
+   ■ Default settings for date and time formats are determined by the
+     operating system. See: <i>◄</i><a href="../qck_hlp/T00A2.html">Date and Time Command Summary</a><i>►</i>
+</pre>
+  </body>
+</html>

@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>Enabled Property Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example alternates between enabling and disabling a command button
+&apos; when you type text into a text box.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with:
+&apos;    • Text box
+&apos;    • Command button
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+
+ SUB Text1_Change ()
+     IF Command1.Enabled = -1 THEN
+         Command1.Enabled = 0
+         Command1.Caption = &quot;Disabled&quot;
+     ELSE
+         Command1.Enabled = -1
+         Command1.Caption = &quot;Enabled&quot;
+     END IF
+ END SUB
+</pre>
+  </body>
+</html>

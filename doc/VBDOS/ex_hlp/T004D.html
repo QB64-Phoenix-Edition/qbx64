@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>DECLARE Statement (Basic Procedures) Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the DECLARE statement to allow a SUB procedure to be
+&apos; invoked using the CALL keyword and the BYVAL keyword to pass an argument
+&apos; by value rather than by reference.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DECLARE SUB Mult (BYVAL X!, Y!)
+ CLS                         &apos; Clear the screen
+ a = 1
+ b = 1
+ PRINT &quot;Before subprogram call, A = &quot;; a; &quot;, B =&quot;; b
+ CALL Mult(a, b)             &apos; A is passed by value, and
+                             &apos; B is passed by reference
+ PRINT &quot;After subprogram call, A =&quot;; a; &quot;, B =&quot;; b
+
+ SUB Mult (BYVAL X, Y)
+     X = 2 * X
+     Y = 3 * Y
+     PRINT &quot;In subprogram, X =&quot;; X; &quot; , Y =&quot;; Y
+ END SUB
+
+</pre>
+  </body>
+</html>

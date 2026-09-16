@@ -1,0 +1,64 @@
+﻿<html>
+  <head>
+    <title>Article Q50000, Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> How to Save and Restore the VGA Palette Registers, Example</b>
+
+ Code Example
+ ------------
+
+ TYPE colortype           &apos; Structure to hold RGB color palette.
+    red AS STRING * 1
+    green AS STRING * 1
+    blue AS STRING * 1
+ END TYPE
+
+ &apos; Use the following include file for Visual Basic 1.0 for MS-DOS:
+ REM $INCLUDE: &apos;VBDOS.BI&apos;
+
+ DIM inregsx AS RegTypeX
+ DIM outregsx AS RegTypeX
+ DIM colorbuf(255) AS colortype
+ SCREEN 13
+
+ inregsx.ax = &amp;H1017      &apos; BIOS interrupt to save palette registers.
+ inregsx.bx = 0
+ inregsx.cx = 256         &apos; Save all 256 color registers.
+ inregsx.es = VARSEG(colorbuf(0))  &apos; Address of array holding palette.
+ inregsx.dx = VARPTR(colorbuf(0))
+
+ CALL INTERRUPTX(&amp;H10, inregsx, outregsx)  &apos; Save palette registers.
+
+ FOR i% = 2 TO 255      &apos; Display colorful pattern.
+    LINE (i%, 10)-(i%, 199), i%
+ NEXT
+
+ LOCATE 1, 1
+ COLOR 1
+ PRINT &quot;press any key to blank palette&quot;
+ WHILE INKEY$ = &quot;&quot;: WEND
+
+ FOR i% = 2 TO 255  &apos; Set all but first palette register to black.
+         PALETTE i%, 0
+ NEXT
+
+ LOCATE 1, 1
+ PRINT &quot;press any key to restore palette&quot;
+
+ WHILE INKEY$ = &quot;&quot;: WEND
+
+ inregsx.ax = &amp;H1012      &apos; BIOS interrupt to restore palette registers.
+ inregsx.bx = 0
+ inregsx.cx = 256         &apos; Restore all 256 color registers.
+ inregsx.es = VARSEG(colorbuf(0))  &apos; Address of array holding palette.
+ inregsx.dx = VARPTR(colorbuf(0))
+
+ CALL INTERRUPTX(&amp;H10, inregsx, outregsx)  &apos; Restore palette registers.</pre>
+  </body>
+</html>

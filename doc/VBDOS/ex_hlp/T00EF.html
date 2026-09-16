@@ -1,0 +1,71 @@
+﻿<html>
+  <head>
+    <title>SLN# Function Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the SLN# function to return the straight-line
+&apos; depreciation of an asset for a single period of its useful life.
+
+&apos; Note: To run this example, you must use the FINANCE.QLB Quick library.
+&apos; The FINANCE.BI include file is also required.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+&apos; $INCLUDE: &apos;FINANCE.BI&apos;
+
+ CONST YEARMONTHS = 12
+ CONST DOLLARFORMAT$ = &quot;$#,###,##0.00&quot;
+ DEFDBL A-Z
+ DIM Status  AS INTEGER
+
+ CLS                                &apos; Clear the screen
+ PRINT &quot;Assume you have a piece of expensive manufacturing equipment.&quot;
+ INPUT &quot;Enter the original cost of the equipment&quot;; Cost
+ PRINT
+ PRINT &quot;Salvage value = asset value at the end of its useful life.&quot;
+ INPUT &quot;What is the salvage value of the equipment&quot;; SalvageVal
+ PRINT
+ INPUT &quot;What is the useful life of the equipment in months&quot;; Life
+ IF Life &lt; YEARMONTHS THEN
+     PRINT
+     PRINT &quot;If the life is less than a year, it is not an asset.&quot;
+     INPUT &quot;Reenter the useful life of the equipment in months&quot;; Life
+ END IF
+ PRINT
+ YearsInLife = Life / YEARMONTHS
+ &apos; Round up to a whole year.
+ IF YearsInLife &lt;&gt; INT(Life / YEARMONTHS) THEN
+     YearsInLife = INT(YearsInLife + 1)
+ END IF
+ &apos; Calculate and format the results.
+ PeriodDepreciation = SLN#(Cost, SalvageVal, YearsInLife, Status)
+ &apos; Examine Status to determine success or failure of SLN#.
+ IF Status THEN
+     &apos;If unsuccessful, announce a problem
+     PRINT &quot;There was an error in calculating depreciation.&quot;
+ ELSE
+     &apos; If successful calculate, format, and display the results.
+     TotalDepreciation = Cost - SalvageVal
+     MonthDepreciation = PeriodDepreciation / YEARMONTHS
+     Cost$ = FORMAT$(Cost, DOLLARFORMAT$)
+     SalvageVal$ = FORMAT$(SalvageVal, DOLLARFORMAT$)
+     TotalDepreciation$ = FORMAT$(TotalDepreciation, DOLLARFORMAT$)
+     PeriodDepreciation$ = FORMAT$(PeriodDepreciation, DOLLARFORMAT$)
+     MonthDepreciation$ = FORMAT$(MonthDepreciation, DOLLARFORMAT$)
+     PRINT &quot;If the original cost of your equipment is &quot;; Cost$; &quot;,&quot;
+     PRINT &quot;and the salvage value of that equipment is &quot;; SalvageVal$; &quot;,&quot;
+     PRINT &quot;the total depreciation at the end of its&quot;; Life; &quot;month lifetime&quot;
+     PRINT &quot;is &quot;; TotalDepreciation$; &quot;. &quot;
+     PRINT
+     PRINT &quot;The straight-line depreciation is &quot;
+     PRINT PeriodDepreciation$; &quot; per year, or &quot;
+     PRINT MonthDepreciation$; &quot; per month.&quot;
+ END IF</pre>
+  </body>
+</html>

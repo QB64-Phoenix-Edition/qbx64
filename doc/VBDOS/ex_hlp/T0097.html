@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>Resize Event Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example automatically resizes a text box to fill the form whenever
+&apos; the form is resized.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with a text box
+&apos; 3. Set text box properties:
+&apos;    • MultiLine = True
+&apos;    • ScrollBars = 3 (Both)
+&apos;    • BorderStyle = 0 (None)
+&apos; 4. Press Alt+F4 to return to the programming environment
+&apos; 5. Copy the code example below to the form module
+&apos; 6. Press F5 to run the example
+
+ SUB Form_Load ()
+    Text1.Text = &quot;&quot;                    &apos; Clear text
+ END SUB
+
+ SUB Form_Resize ()
+    Text1.Move 0, 0, ScaleWidth, ScaleHeight
+ END SUB
+</pre>
+  </body>
+</html>

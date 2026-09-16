@@ -1,0 +1,49 @@
+﻿<html>
+  <head>
+    <title>KEY Statement (Event Trapping) Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T00DB.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0052.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>KEY(n%) {ON | OFF | STOP}</b>
+
+ Usage Notes
+   ■ References to KEY statements when forms are showing generate an implicit
+     KEY OFF event. Use form- and control-specific events with forms.
+     See: <i>◄</i><a href="../qck_hlp/T0153.html">Object Events Summary</a><i>►</i>
+
+   ■ To use the KEY statement with forms, you must first unload or hide any
+     visible forms. See: <i>◄</i><a href="../qck_hlp/T01C7.html">HIDE Method</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T01D2.html">UNLOAD Statement</a><i>►</i>
+
+   ■ If your program contains event-handling statements and you are compiling
+     from the BC command line, use the /W or /V option. If you do not use
+     these options and your program contains event traps, Visual Basic
+     generates the error message, &quot;ON event without /V or /W on command
+     line.&quot; See: <i>◄</i><a href="../qck_hlp/T0039.html">BC Command-Line Options</a><i>►</i>
+
+   ■ KEY(n%) ON enables trapping of function keys, arrow keys, and user-
+     defined keys. If key n% is pressed after a KEY(n%) ON statement, the
+     routine specified in the ON KEY statement is executed.
+
+   ■ KEY(n%) OFF disables trapping of key n%. No trapping takes place
+     until another KEY(n%) ON statement is executed. Events occurring while
+     trapping is off are ignored.
+
+   ■ KEY(n%) STOP suspends trapping of key n%. No trapping takes place until
+     a KEY(n%) ON statement is executed. Any ON KEY events that occur while
+     trapping is suspended are remembered and processed when the next KEY(n%)
+     ON is executed. However, remembered events are lost if KEY(n%) OFF is
+     executed.
+
+   ■ When a key event trap occurs (that is, the GOSUB is performed), an
+     automatic KEY STOP is executed so that recursive traps cannot take
+     place. The RETURN from a trapping routine automatically executes a
+     KEY ON statement unless an explicit KEY OFF was performed inside the
+     routine.
+
+   ■ Visual Basic can also be used to trap shifted keys and other user-
+     defined events. See: <i>◄</i><a href="T0071.html">Declaring User-Defined Keys</a><i>►</i>
+</pre>
+  </body>
+</html>

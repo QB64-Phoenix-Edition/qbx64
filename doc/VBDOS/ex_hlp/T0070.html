@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>FOR...NEXT Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses FOR...NEXT loops to print the first 11 columns of
+&apos; Pascal&apos;s Triangle, in which each number is the sum of the number
+&apos; immediately above it and the number immediately below it in the preceding
+&apos; column.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DEFINT A-Z
+ CLS                                   &apos; Clear the screen
+ CONST MAXCOL = 11
+ DIM A(MAXCOL, MAXCOL)
+ PRINT &quot;Pascal&apos;s Triangle&quot;
+ FOR M = 1 TO MAXCOL
+     A(M, 1) = 1: A(M, M) = 1          &apos; Top and bottom of each column is 1
+ NEXT M
+ FOR M = 3 TO MAXCOL
+     FOR N = 2 TO M - 1
+          A(M, N) = A(M - 1, N - 1) + A(M - 1, N)
+     NEXT N
+ NEXT M
+ Startrow = 13                         &apos; Go to the middle of the screen
+ FOR M = 1 TO MAXCOL
+     Col = 6 * M
+     Row = StartRow
+     FOR N = 1 TO M
+          LOCATE Row, Col: PRINT A(M, N)
+     Row = Row + 2                     &apos; Go down 2 rows to print next number
+     NEXT N
+     PRINT
+     StartRow = StartRow - 1           &apos; Next column starts 1 row above
+ NEXT M                                &apos; preceding column</pre>
+  </body>
+</html>

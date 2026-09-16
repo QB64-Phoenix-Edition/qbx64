@@ -1,0 +1,60 @@
+﻿<html>
+  <head>
+    <title>L (Restart)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000D.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  L [&lt;argument&gt;]...
+
+  <b>Parameter</b>   <b>Description</b>
+
+  &lt;arguments&gt;  New arguments to the program. No other CodeView commands
+               may be specified after the Restart command. They are
+               interpreted as additional program arguments.
+
+  <b>Description</b>
+
+  The Restart (L) command resets execution to the beginning of the
+  program and optionally sets a new program command line.
+
+  After you issue the Restart command:
+
+  ■   The program&apos;s variables are reinitialized.
+
+  ■   The program&apos;s instructions are reset. Any modifications you may
+      have made to the code with the Assemble (A), Memory Enter (ME),
+      Memory Fill (MF), or View Memory (VM) commands are lost.
+
+  ■   Any existing breakpoints or watch statements are retained. The pass
+      counts for all breakpoints are reset.
+      See: <i>◄</i><a href="T008B.html">Breakpoint Set (BP) Command-Window Command</a><i>►</i>
+
+  Used alone, the Restart command keeps the previous command-line
+  arguments specified for your program. You can change the command-line
+  arguments using the Restart command followed by any new arguments to
+  your program.
+
+  You can use Restart any time execution has stopped: at any kind of
+  breakpoint, while single-stepping, or when execution is complete.
+
+  <b>Mouse and Keyboard</b>
+
+  In addition to typing the L command, you can also restart from the Run
+  menu by choosing Restart. To set a new command line and restart the
+  program, choose Set Runtime Arguements from the Run menu. There is no
+  keyboard shortcut.
+
+  <b>Notes</b>
+
+  The Restart command does not reset system resources, such as open files
+  or video mode, and does not allow free allocated system objects. If the
+  application redefines interrupts, the Restart command may not work
+  correctly.
+                                    -♦-</pre>
+  </body>
+</html>

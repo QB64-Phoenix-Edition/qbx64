@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>Numeric Array Storage</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Numeric Array Storage</b>
+
+ ■ The following information about numeric arrays also applies to arrays of
+   fixed-length strings and arrays of user-defined types, since they also
+   have a fixed amount of data associated with each element in the array.
+
+ ■ A numeric array has two parts:
+
+   Part of Numeric Array     Description
+   ═════════════════════     ═══════════════════════════════════════════════
+   Array descriptor          Contains information about the array, including
+                             its type, dimensions, and the data location in
+                             memory; always stored in DGROUP.
+   Numeric array data        Actual numeric data, stored in either:
+                             • The far heap (for dynamic numeric arrays)
+                             • DGROUP in compiled programs and in the far
+                               heap in interpreted programs (static numeric
+                               arrays)
+
+ See: <i>◄</i><a href="T003C.html">Array Storage Summary</a><i>►</i></pre>
+  </body>
+</html>

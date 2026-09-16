@@ -1,0 +1,59 @@
+﻿<html>
+  <head>
+    <title>WAIT Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the WAIT statement to suspend program execution while
+&apos; monitoring the status of COM1.
+
+&apos; Note: To run this example, you must have an ASCII terminal connected to
+&apos; COM1 at 9600 baud, 8 data bits, 1 stop bit, and no parity.
+
+ CLS                                             &apos; Clear the screen
+
+ OPEN &quot;COM1:9600,N,8,1,BIN&quot; FOR RANDOM AS #1     &apos; Open and close the port
+ CLOSE #1                                        &apos; at the proper baud rate
+ PortNum% = &amp;H3F8 &apos;COM1
+ NonPrintCharMask% = 96
+
+&apos; Wait until there&apos;s some activity on COM1.
+&apos; Mask out characters less than 32 for the first input character.
+ LOCATE 12, 15: PRINT &quot;Waiting for a printable input character. &quot;
+ WAIT PortNum%, NonPrintCharMask%
+
+&apos; Once a printable character comes in, accept all characters.
+ DO
+     A% = INP(PortNum%)                 &apos; Get a character from the port
+     SELECT CASE A%                     &apos; Evaluate the character
+          CASE 7
+               Character$ = &quot;   BELL    &quot;
+          CASE 8
+               Character$ = &quot;BACK SPACE &quot;
+          CASE 9
+               Character$ = &quot;    TAB    &quot;
+          CASE 13
+               Character$ = &quot;    CR     &quot;
+          CASE 32
+               Character$ = &quot;   SPACE   &quot;
+          CASE 127
+               Character$ = &quot;    DEL    &quot;
+          CASE IS &lt; 31, IS &gt; 127
+               Character$ = &quot;unprintable&quot;
+          CASE ELSE
+               Character$ = SPACE$(5) + CHR$(A%) + SPACE$(5)
+     END SELECT
+     LOCATE 12, 15
+
+     PRINT &quot;Numeric Value                    ASCII Character&quot;
+     LOCATE 14, 20
+     PRINT A%; TAB(50); Character$      &apos; Report the input character
+     IF A% &gt; 127 THEN STOP
+     LOCATE 23, 25
+     PRINT &quot;Press ANY key to quit.&quot;
+ LOOP WHILE INKEY$ = &quot;&quot;
+ END</pre>
+  </body>
+</html>

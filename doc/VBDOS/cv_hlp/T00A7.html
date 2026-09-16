@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>WDG (Windows Display Global Heap)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000D.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  WDG [&lt;ghandle&gt;]
+
+  <b>Parameter</b>   <b>Description</b>
+
+  &lt;ghandle&gt;   A handle to a global memory object. The WDG command displays
+              the five memory objects in the global heap, starting at the
+              specified object. The &lt;ghandle&gt; must be a valid handle to an
+              object allocated on the global heap. If &lt;ghandle&gt; is not
+              specified, WDG displays the entire global heap.
+
+  <b>Description</b>
+
+  Global memory objects are displayed in the order in which Windows
+  manages them, which is typically not in ascending handle order. The
+  output from the WDG command has the following format:
+
+  &lt;handle&gt; &lt;address&gt; &lt;size&gt; PDB &lt;locks&gt; &lt;type&gt; &lt;owner&gt;
+
+  Any field may not be present if that field is not defined for the block.
+
+  <b>Field</b>         <b>Meaning</b>
+
+  &lt;handle&gt;      Value of the global memory block handle.
+  &lt;address&gt;     Address of the global memory block.
+  &lt;size&gt;        Size of the block in bytes.
+  PDB           Block owner. If present, indicates that that task&apos;s
+                Process Descriptor Block is the owner of the block.
+  &lt;locks&gt;       Count of locks on the block.
+  &lt;type&gt;        The memory-block type.
+  &lt;owner&gt;       The block owner&apos;s module name.
+                                    -♦-</pre>
+  </body>
+</html>

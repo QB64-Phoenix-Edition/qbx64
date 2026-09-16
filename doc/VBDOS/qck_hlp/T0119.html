@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>CVx Functions</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T009C.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T0074.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Used with a FIELD statement to read numbers from a random-access file; each
+ function takes a string and converts it to a value of the corresponding
+ numeric type.
+
+    <b>CVx(stringexpression$)</b>
+
+    ■ <b>x</b>                 One of the following letters, indicating the size and
+                        type of the converted value:
+
+                        Function  Expression Type          Inverse Function
+                        ════════  ═══════════════════════  ═════════════════
+                        CV<b>I</b>       2-byte integer           MKI$
+                        CV<b>L</b>       4-byte long integer      MKL$
+                        CV<b>S</b>       4-byte single-precision  MKS$
+                        CV<b>D</b>       8-byte double-precision  MKD$
+                        CV<b>C</b>       8-byte currency          MKC$
+
+    ■ <b>stringexpression$</b> Any valid string expression
+
+ See Also
+    <i>◄</i><a href="T012E.html">CVxMBF Functions</a><i>►</i>                 <i>◄</i><a href="T006D.html">FIELD Statement</a><i>►</i>
+    <i>◄</i><a href="T011C.html">MKx$ Functions</a><i>►</i>
+</pre>
+  </body>
+</html>

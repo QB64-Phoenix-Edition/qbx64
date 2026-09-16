@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>RANDOMIZE Statement, RND Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T00BC.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0042.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>RANDOMIZE [seed]</b>
+ <b>RND[(n)]</b>
+
+ Usage Notes
+   ■ If the random-number generator is not reseeded, the RND function returns
+     the same sequence of random numbers each time the program is run. To
+     avoid this, place a RANDOMIZE statement at the beginning of the program
+     loop and change the argument with each iteration.
+
+   ■ A convenient way to initialize the random-number generator is to use the
+     TIMER function. Using TIMER ensures a new series of random numbers.
+     See: <i>◄</i><a href="../qck_hlp/T00E7.html">TIMER Function</a><i>►</i>
+
+   ■ To produce random integers in a given range, use this formula:
+
+         INT ((upperbound - lowerbound + 1)*RND + lowerbound)
+
+     where upperbound is the highest number in the range, and lowerbound is
+     the lowest number in the range.
+
+
+
+</pre>
+  </body>
+</html>

@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>Model</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0022.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+     The Model entry specifies an additional execution model that
+     CodeView uses when you are debugging nonnative code such as
+     p-code. The execution model handles tasks specific to the type of
+     executable code that you are debugging.
+
+     <b>Syntax</b>
+
+     Model:[&lt;path&gt;\]NM&lt;host&gt;&lt;model&gt;.DLL
+
+     &lt;path&gt;     The path to the specified file.
+
+     &lt;host&gt;     The host environment must be one of the following:
+
+                <b>Specifier</b>     <b>Operating Environment</b>
+                D1            MS-DOS
+                W0            Windows
+
+     &lt;model&gt;    A nonnative execution model. The p-code execution model
+                (PCD) is required if you plan to debug p-code.
+
+     <b>Example</b>
+
+          Model:NMD1PCD.DLL
+                                    -♦-</pre>
+  </body>
+</html>

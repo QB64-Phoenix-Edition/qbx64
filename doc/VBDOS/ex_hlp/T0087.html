@@ -1,0 +1,109 @@
+﻿<html>
+  <head>
+    <title>Error Handling Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the ON ERROR statement to enable error trapping. The
+&apos; program attempts to write a large file to the disk. If an error occurs,
+&apos; control is passed to a handling routine, and the ERR function is used to
+&apos; determine an appropriate message to display. The ERROR, ERR, and RESUME
+&apos; statements are used to exit the handling routines, and the END, STOP, and
+&apos; SYSTEM statements demonstrate ways to exit a program.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DECLARE SUB ErrorMessage (Message$)
+ DECLARE SUB WriteBigFile (Filenum%)
+ ON ERROR GOTO ErrHandler
+ CLS                              &apos; Clear the screen
+ PRINT &quot;This program will attempt to write a large file to a disk drive&quot;
+ PRINT &quot;you select. The file will be erased when the program ends.&quot;
+ PRINT
+ DO
+     INPUT &quot;Which drive&quot;; DR$
+     DR$ = UCASE$(DR$)
+ LOOP UNTIL LEN(DR$) &gt;= 1 AND LEN(DR$) &lt;= 2 AND DR$ &gt;= &quot;A&quot; AND DR$ &lt;= &quot;Z&quot;
+ IF LEN(DR$) &gt; 1 THEN
+     IF RIGHT$(DR$, 1) &lt;&gt; &quot;:&quot; THEN
+          DR$ = LEFT$(DR$, 1) + &quot;:&quot;
+     END IF
+ ELSE
+     DR$ = DR$ + &quot;:&quot;
+ END IF
+
+&apos; Put together a complete file specification.
+ FileSpec$ = DR$ + &quot;BIGFILE.XXX&quot;
+ Filenum% = FREEFILE                    &apos; Get the next available file number
+ OPEN FileSpec$ FOR OUTPUT AS Filenum%  &apos; Try to open the file
+ WriteBigFile Filenum%
+ CLOSE Filenum%
+ CLS
+ PRINT &quot;Everything was OK. No errors occurred.&quot;
+ PRINT &quot;Deleting the file that was created.&quot;
+ KILL FileSpec$
+ &apos;Same as END, returns to operating system.
+ SYSTEM
+
+ErrHandler:
+     SELECT CASE ERR
+          CASE 52                 &apos; Bad file name or number
+          END
+     CASE 53                      &apos; File not found
+          RESUME NEXT
+     CASE 57                      &apos; Device I/O error
+          ErrorMessage &quot;You should probably format the diskette.&quot;
+          END
+     CASE 64                      &apos; Bad file name
+          ErrorMessage &quot;The drive name you specified was not correct.&quot;
+          END
+     CASE 68                      &apos; Device unavailable
+          ErrorMessage &quot;The drive you named is unavailable.&quot;
+          END
+     CASE 71                      &apos; Drive not ready
+        ErrorMessage &quot;The drive was not ready. Check the drive!&quot;
+          END
+     CASE ELSE
+          ErrorMessage &quot;An unexpected FATAL error has occurred.&quot;
+         STOP
+ END SELECT
+
+SUB ErrorMessage (Message$)
+    ON LOCAL ERROR GOTO MessageError
+    CLS
+    PRINT Message$
+    PRINT &quot;Cannot continue.&quot;
+    PRINT
+    PRINT &quot;Press any key to exit.&quot;
+    DO
+    LOOP WHILE INKEY$ = &quot;&quot;
+    EXIT SUB
+MessageError:
+    RESUME NEXT
+END SUB
+
+SUB WriteBigFile (Filenum%)
+    ON LOCAL ERROR GOTO LocalHandler
+    TEXT$ = STRING$(1024, &quot;A&quot;)
+    FOR i% = 1 TO 400
+        PRINT #Filenum%, TEXT$
+    NEXT i%
+    EXIT SUB
+LocalHandler:
+    SELECT CASE ERR
+        CASE 61                    &apos; Disk full
+            ErrorMessage (&quot;There is no room remaining on the disk.&quot;)
+            KILL &quot;BIGFILE.XXX&quot;
+            END
+        CASE ELSE
+            ERROR ERR
+    END SELECT
+END SUB
+</pre>
+  </body>
+</html>

@@ -1,0 +1,33 @@
+﻿<html>
+  <head>
+    <title>MKx$ Functions</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T009F.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T0074.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Used with FIELD and PUT statements to write numbers to a random-access file;
+ each function converts a numeric expression of a specific type to a string
+ value.
+
+    <b>MKx$(numeric-expression%)</b>
+
+    ■ <b>x</b>                   One of the following letters, indicating the size
+                          and type of the numeric expression to convert:
+
+                          Function  Expression Type          Inverse Function
+                          ════════  ═══════════════════════  ════════════════
+                          MK<b>I</b>$      2-byte integer           CVI
+                          MK<b>L</b>$      4-byte long integer      CVL
+                          MK<b>S</b>$      4-byte single-precision  CVS
+                          MK<b>D</b>$      8-byte double-precision  CVD
+                          MK<b>C</b>$      8-byte currency          CVC
+
+    ■ <b>numeric-expression%</b> Any valid numeric expression
+
+ See Also
+    <i>◄</i><a href="T0119.html">CVx Functions</a><i>►</i>                    <i>◄</i><a href="T006D.html">FIELD Statement</a><i>►</i>
+    <i>◄</i><a href="T012E.html">MKxMBF$ Functions</a><i>►</i>                <i>◄</i><a href="T006F.html">PUT Statement (File I/O)</a><i>►</i>
+</pre>
+  </body>
+</html>

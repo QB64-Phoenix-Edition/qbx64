@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>CodeView Response Files</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0012.html">Up</a><i>►</i> <i>◄</i><a href="../advisor_hlp/T0000.html">Contents</a><i>►</i> <i>◄</i><a href="../advisor_hlp/T0001.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+     You can use files to specify CodeView command-line options. Such a
+     file is commonly called a &quot;response file.&quot; A response file
+     overcomes the operating-system limit on the length of the command
+     line and is useful for repeating complex invocations of the
+     debugger.
+
+     To pass a response file to CodeView, use the syntax:
+
+          CV[W] @&lt;file&gt;
+
+     No space is allowed between the at sign (@) and the filename. You
+     can freely intermix response files and options on the CodeView
+     command line.
+     See: <i>◄</i><a href="T0012.html">CodeView Command Line</a><i>►</i>
+
+     A CodeView response file contains a list of CodeView command-line
+     options. Each option must be completely contained on a single
+     line, including its argument (if any).
+     See: <i>◄</i><a href="T0014.html">CodeView Command-Line Options</a><i>►</i>
+
+     You can also specify the program to debug and its command-line
+     arguments in the response file. The program and its arguments must
+     be contained on a single line.
+
+     A response file cannot refer to another response file. They cannot
+     be nested.
+                                    -♦-</pre>
+  </body>
+</html>

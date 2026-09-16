@@ -1,0 +1,29 @@
+﻿<html>
+  <head>
+    <title>TITLEBAR_BACKCOLOR and TITLEBAR_FORECOLOR Constants Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example illustrates the effect of changing the value of the
+&apos; TITLEBAR_BACKCOLOR and TITLEBAR_FORECOLOR constants.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with a command
+&apos;    button
+&apos; 3. Set the command button Caption property to &quot;&amp;DoIt&quot;
+&apos; 4. Press Alt+F4 to return to the programming environment
+&apos; 5. Copy the code example below to the form module
+&apos; 6. Press F5 to run the example
+
+ &apos; $INCLUDE: &apos;CONSTANT.BI&apos;          &apos; Include ControlPanel definitions
+
+ SUB Command1_Click ()
+     SCREEN.ControlPanel(TITLEBAR_BACKCOLOR) = 2
+     SCREEN.ControlPanel(TITLEBAR_FORECOLOR) = 4
+ END SUB
+</pre>
+  </body>
+</html>

@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>OPTION BASE Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T00F7.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0062.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>OPTION BASE {0 | 1}</b>
+
+ Usage Notes
+   ■ The TO clause in the DIM statement provides an easier, more flexible way
+     to control the range of an array&apos;s subscripts. See: <i>◄</i><a href="../qck_hlp/T00ED.html">DIM Statement</a><i>►</i>
+
+   ■ The default base is 0. If the lower bound of an array subscript is not
+     explicitly set, OPTION BASE can be used to change the default lower
+     bound to 1. For example, if the following statement is encountered, the
+     default lowest value of an array subscript is 1:
+
+         OPTION BASE 1
+
+   ■ The OPTION BASE statement is never required. If it is used, however, it
+     must precede any array declarations.
+
+   ■ The OPTION BASE statement can be used only once in a module (source
+     file) and can only appear in the module-level code.
+
+   ■ Chained programs can have an OPTION BASE statement if no arrays are
+     passed in COMMON between them in a COMMON block, or if the specified
+     base is identical in the chained programs. The chained-to program
+     inherits the OPTION BASE value of the chaining program if OPTION BASE
+     is omitted in the latter. See: <i>◄</i><a href="../qck_hlp/T00FE.html">CHAIN Statement</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T00EE.html">COMMON Statement</a><i>►</i>
+</pre>
+  </body>
+</html>

@@ -1,0 +1,39 @@
+﻿<html>
+  <head>
+    <title>Interval Property Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; The example allows you to adjust the speed at which a form switches colors
+&apos; by dragging the scrollbox along the horizontal scroll bar.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with:
+&apos;    • Timer
+&apos;    • Picture box
+&apos;    • Horizontal scroll bar
+&apos; 3. Set properties:
+&apos;    • For timer, Interval = 900
+&apos;    • For picture box, BackColor = 1 (Blue)
+&apos;    • For scroll bar, Max = 900, Min = 100
+&apos; 4. Press Alt+F4 to return to the programming environment
+&apos; 5. Copy the code example below to the form module
+&apos; 6. Press F5 to run the example
+
+ SUB HScroll1_Change ()     &apos; Set interval according to scroll bar value
+     Timer1.Interval = 1000 - HScroll1.Value
+ END SUB
+
+ SUB Timer1_Timer ()        &apos; Switch BackColor between Red and Blue
+     IF Picture1.BackColor = 1 THEN
+         Picture1.BackColor = 4
+     ELSE
+         Picture1.BackColor = 1
+     END IF
+ END SUB
+</pre>
+  </body>
+</html>

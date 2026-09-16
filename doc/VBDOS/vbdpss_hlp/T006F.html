@@ -1,0 +1,87 @@
+﻿<html>
+  <head>
+    <title>Article Q49400</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> Example of Passing Two-Dimensional Fixed-String Array to MASM</b> - Q49400
+
+ The two programs shown below demonstrate how a Microsoft Basic program
+ can pass a two-dimensional fixed-length string array to assembly
+ language.
+
+ More Information:
+
+ <b>The following Basic program is BTWOFIX.BAS, which passes an</b>
+<b> uninitialized two-dimensional array of fixed-length strings to an</b>
+<b> assembly routine that initializes the array.</b>
+
+ Code Example
+ ------------
+
+ DECLARE SUB TwoFix(BYVAL ASeg AS INTEGER, BYVAL AOff AS INTEGER)
+
+ DIM FixArray(1 TO 2, 1 TO 3) AS STRING * 9
+
+ CALL TwoFix(VARSEG(FixArray(1, 1)), VARPTR(FixArray(1, 1)))
+ FOR row% = 1 TO 2
+    FOR col% = 1 TO 3
+       PRINT FixArray(row%, col%)
+    NEXT
+ NEXT
+ END
+
+
+ <b>The following program is ATWOFIX.ASM, which initializes a</b>
+<b> two-dimensional array of fixed-length strings passed from Basic:</b>
+
+ .MODEL MEDIUM, BASIC
+ .DATA
+         Fix11 DB &apos;String 11&apos;  ; Allocate string data.
+         Fix21 DB &apos;String 21&apos;
+         Fix12 DB &apos;String 12&apos;
+         Fix22 DB &apos;String 22&apos;
+         Fix13 DB &apos;String 13&apos;
+         Fix23 DB &apos;String 23&apos;
+ .CODE
+         PUBLIC TwoFix
+ TwoFix  PROC
+         push bp
+         mov bp, sp            ; Set stack frame.
+         push es
+         push si
+         push di
+         mov es, [bp+8]        ; Segment of string array.
+         mov di, [bp+6]        ; Offset of string array.
+         mov si, OFFSET Fix11  ; Get offset to string data.
+         mov cx, 54            ; Length of all string data.
+         rep movsw             ; Copy string data to array.
+         pop di
+         pop si
+         pop es
+         pop bp
+         ret 4
+ TwoFix  ENDP
+         END
+
+ <b>To demonstrate these programs from an .EXE program, compile and link</b>
+<b> as follows:</b>
+
+      BC BTWOFIX.BAS;
+      MASM ATWOFIX.ASM;
+      LINK BTWOFIX ATWOFIX;
+
+ BTWOFIX.EXE produces the following output:
+
+ String 11
+ String 12
+ String 13
+ String 21
+ String 22
+ String 23</pre>
+  </body>
+</html>

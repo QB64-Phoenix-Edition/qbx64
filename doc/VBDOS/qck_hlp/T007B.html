@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>WIDTH Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T001A.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T0018.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Assigns an output-line width to a device (such as a printer) or file, or
+ changes the number of text lines and columns displayed on the screen. Use
+ the Width property with objects. See: <i>◄</i><a href="T018A.html">Width Property</a><i>►</i>
+
+    <b>WIDTH {#filenumber% | device$}, width%</b>
+    <b>WIDTH LPRINT width%</b>
+    <b>WIDTH {screenwidth% | ,screenheight% | screenwidth%, screenheight%}</b>
+
+    ■ <b>#filenumber%</b>     Number specifying an open file or device
+
+    ■ <b>device$</b>          One of the following device names: SCRN:, COM1:,
+                       COM2:, LPT1:, LPT2:, or LPT3:
+
+    ■ <b>width%</b>           For WIDTH, the width of the output line for the file
+                       or device; for WIDTH LPRINT, an integer value between
+                       1 and 255, inclusive; default value is 80
+
+    ■ <b>screenwidth%</b>     Desired width in columns; screen display width must
+                       be 40 or 80 columns; not available when forms are
+                       showing
+
+    ■ <b>screenheight%</b>    Desired screen-display height; value can be 25, 30,
+                       43, 50, or 60, depending on the available display
+                       adapter and screen mode; not available when forms are
+                       showing
+
+ See Also
+    <i>◄</i><a href="T0013.html">Device I/O Commands</a><i>►</i>              <i>◄</i><a href="T007E.html">LPRINT Statement</a><i>►</i>
+    <i>◄</i><a href="T007E.html">PRINT Statement</a><i>►</i>                  <i>◄</i><a href="T008D.html">SCREEN Statement</a><i>►</i>
+    <i>◄</i><a href="T007F.html">VIEW PRINT Statement</a><i>►</i>             <i>◄</i><a href="T018A.html">Width Property</a><i>►</i>
+</pre>
+  </body>
+</html>

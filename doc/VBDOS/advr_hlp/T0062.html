@@ -1,0 +1,31 @@
+﻿<html>
+  <head>
+    <title>SetUEvent Routine Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T00D6.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0050.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>SetUEvent</b>
+
+ Usage Notes
+   ■ The SetUEvent routine does not affect form- or control-specific events.
+     Forms and controls use different event handlers. Use object-specific
+     events with forms. See: <i>◄</i><a href="../qck_hlp/T0153.html">Object Events Summary</a><i>►</i>
+
+   ■ SetUEvent signals an event for the ON UEVENT event-handling routine.
+
+   ■ The SetUEvent routine is a part of Basic, and is automatically included
+     in compiled applications or when starting Visual Basic (VBDOS) with the
+     /L command-line option. See: <i>◄</i><a href="../qck_hlp/T0036.html">VBDOS Command-Line Options</a><i>►</i>
+
+   ■ Your interrupt-service routine must call SetUEvent; it is the only way
+     to alert your program that the event has occurred.
+
+   ■ You can call SetUEvent from a non-Basic language.
+
+   ■ To use SetUEvent in the Visual Basic programming environment, use any
+     Quick library. However, you do not have to link to a library to use
+     SetUEvent outside the programming environment.</pre>
+  </body>
+</html>

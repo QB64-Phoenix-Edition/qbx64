@@ -1,0 +1,28 @@
+﻿<html>
+  <head>
+    <title>Picture Box Control, BackColor and ForeColor Properties Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example resets background colors randomly twice each second for a form
+&apos; and a picture control.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with:
+&apos;    • Picture box
+&apos;    • Timer
+&apos; 3. Set the timer control&apos;s Interval property to 500
+&apos; 4. Press Alt+F4 to return to the programming environment
+&apos; 5. Copy the code example below to the form module
+&apos; 6. Press F5 to run the example
+
+ SUB Timer1_Timer ()
+     BackColor = (INT(RND * 15))
+     Picture1.BackColor = (INT(RND * 15))
+ END SUB
+</pre>
+  </body>
+</html>

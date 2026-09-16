@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>Compiled Programs</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Compiled Programs</b>
+
+ ■ Files with the .EXE extension contain more efficient code that may change
+   the way single- and double-precision values are compared. For example, the
+   following code prints &quot;Equal&quot; when run in the programming environment, but
+   prints &quot;Not Equal&quot; when compiled:
+
+         B! = 1.0
+         A! = B!/3.0
+         IF A! = B!/3.0 THEN PRINT &quot;Equal&quot; ELSE PRINT &quot;Not Equal&quot;
+
+ ■ Because the compiled version makes more extensive use of a math
+   coprocessor chip (or coprocessor emulation), A! and B!/3.0 are slightly
+   different values. You can avoid problems in comparisons by performing
+   calculations outside comparisons. The following rewritten code produces
+   the same results, whether you run it under the programming environment
+   or compile it:
+
+         B! = 1.0
+         A! = B!/3.0
+         Tmp! = B!/3.0
+         IF A! = Tmp! THEN PRINT &quot;Equal&quot; ELSE PRINT &quot;Not Equal&quot;
+
+ See: <i>◄</i><a href="T020D.html">Creating EXE Files</a><i>►</i>
+      <i>◄</i><a href="T0052.html">Basic Data Types Summary</a><i>►</i>
+      <i>◄</i><a href="T0058.html">Expressions and Operators Summary</a><i>►</i></pre>
+  </body>
+</html>

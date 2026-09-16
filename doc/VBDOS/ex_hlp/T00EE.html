@@ -1,0 +1,47 @@
+﻿<html>
+  <head>
+    <title>Rate# Function Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the Rate# function to determine the interest rate
+&apos; of a loan.
+
+&apos; Note: To run this example, you must use the FINANCE.QLB Quick library. The
+&apos; FINANCE.BI include file must also be present.
+
+&apos; $INCLUDE: &apos;FINANCE.BI&apos;
+
+ CONST ENDPER = 0
+ CONST BEGINPER = 1
+ CONST PERCENT$ = &quot;#0.0&quot;
+ DEFDBL A-Z
+ DIM Status AS INTEGER
+ PresVal = 8000
+ Pmnt = 200
+ Guess = .5
+
+ &apos; Explain the premise.
+ CLS                             &apos; Clear the screen
+ PRINT &quot;Your brother-in-law says he&apos;ll loan you $8000.00 if you agree to&quot;
+ PRINT &quot;repay the loan over the next 4 years at $200.00 a month. What he&quot;
+ PRINT &quot;doesn&apos;t tell you is the interest rate he&apos;s charging. Banks will &quot;
+ PRINT &quot;charge you at least 12% a year. You need to know what your&quot;
+ PRINT &quot;brother-in-law&apos;s interest rate is so you can get the best deal.&quot;
+ PRINT
+ &apos; Calculate the interest rate.
+ IntRate = (Rate#(48, -Pmnt, PresVal, 0, BEGINPER, Guess, Status) * 12) * 100
+ &apos; Examine Status to determine success or failure of Rate#.
+ IF Status THEN
+     &apos; If unsuccessful, announce a problem.
+     PRINT &quot;There was an error in calculating the interest rate.&quot;
+ ELSE
+     &apos; If successful, format and display the results.
+     IntRate$ = FORMAT$(IntRate, PERCENT$)
+     PRINT &quot;Calculations show that your brother-in-law is only going to&quot;
+     PRINT &quot;charge you &quot;; IntRate$; &quot;% per year. Sounds like a nice guy.&quot;
+ END IF</pre>
+  </body>
+</html>

@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>Controls Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T01AD.html">Summary</a><i>►</i>  <b>◄Details►</b>                           <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Usage Notes
+   ■ A default-size form with no controls takes up approximately 96 bytes of
+     memory. You can use the FRE function to approximate the amount of memory
+     used by controls placed on your own forms. For example:
+
+         SUB Form_Click ()
+              Loaded! = FRE(-1)
+              UNLOAD Form1
+              Unloaded! = FRE(-1)
+              SHOW
+              PRINT STR$(Unloaded! - Loaded!)
+         END SUB
+
+   ■ You can write an event procedure similar to the one above to determine
+     the amount of memory used by a given control before and after placing
+     that control on a form. For example, if:
+
+         A = Size, in bytes, of default form with no controls
+         B = Size, in bytes, of form with one control
+
+     then:
+
+         B - A = Amount of memory, in bytes, used by the control
+
+   See: <i>◄</i><a href="../qck_hlp/T011B.html">FRE Function</a><i>►</i>
+</pre>
+  </body>
+</html>

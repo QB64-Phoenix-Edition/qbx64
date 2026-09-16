@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>SEEKGT, SEEKGE, SEEKEQ Statements Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T025B.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00E5.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>SEEKGT [#]filenumber% ,keyvalue [,keyvalue]...</b>
+ <b>SEEKGE [#]filenumber% ,keyvalue [,keyvalue]...</b>
+ <b>SEEKEQ [#]filenumber% ,keyvalue [,keyvalue]...</b>
+
+ Usage Notes
+   ■ An index must be created before you can use any of the SEEKxx
+     statements. See: <i>◄</i><a href="../qck_hlp/T0251.html">CREATEINDEX Statement</a><i>►</i>
+
+   ■ The keyvalue is an expression less than 256 characters long that is
+     evaluated based on the operand condition in the SEEKxx keyword. If more
+     than one key value is specified, Visual Basic assumes the current index
+     is based on the combination of their values.
+
+   ■ The keyvalue expression must be explicitly typed if it is a DOUBLE or
+     CURRENCY value.
+
+   ■ If no match is found, the current index position is at the end of the
+     table and there is no current record.
+
+   ■ If the number of key values is greater than the number of values that
+     makes up the current index, Visual Basic generates the error message,
+     &quot;Syntax error.&quot;
+
+   ■ No error is generated if the number of key values is less than the
+     number of values that makes up the current index. The SEEK operation
+     either fails or is based on the key values supplied:
+     • SEEKEQ with too few key values always fails
+     • SEEKGE with too few key values is equivalent to a SEEKGT with the same
+       arguments
+     • SEEKGT with too few key values seeks for the first record that matches
+       the key values supplied
+
+   ■ Visual Basic removes trailing spaces from strings used in a seek.
+</pre>
+  </body>
+</html>

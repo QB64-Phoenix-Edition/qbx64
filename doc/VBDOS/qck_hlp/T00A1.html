@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>Screen Image Arrays and Compatibility</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Screen Image Arrays and Compatibility</b>
+
+ ■ Use bits-per-pixel-per-plane (&quot;Bits&quot; below) and planes values (&quot;Planes&quot;
+   below) to determine the required size of the array that holds a graphics
+   screen image.
+
+ ■ In addition to bits-per-pixel-per-plane and planes values, the horizontal
+   resolution also determines which screen modes are compatible:
+
+                                                     Horizontal
+   Screen Mode                     Bits    Planes    Resolution (in Pixels)
+   ════════════════════════════    ════    ══════    ═══════════════════════
+   1                               2       1         320
+   2, 4, 11                        1       1         640
+   3                               1       1         720
+   7                               1       4         320
+   8, 9 (&gt;64K video memory), 12    1       4         640
+   9 (64K video memory), 10        1       2         640
+   13                              8       1         320
+
+ ■ The following formula gives the required size, in bytes, of an array used
+   to hold a captured image:
+
+         size% = 4 + INT(((PMAP (x2!, 0) - PMAP (x1!, 0) + 1) *
+                 (bits-per-pixel-per-plane%) + 7) / 8) * planes% *
+                 (PMAP (y2!, 1) - PMAP (y1!, 1) + 1)
+
+ ■ GET and PUT operations are compatible in screen modes with the same
+   horizontal resolution, bits-per-pixel-per-plane, and planes values. For
+   example, screen modes 2, 4, and 11 are compatible, and screen modes 8 and
+   12 are compatible.
+   See: <i>◄</i><a href="T009B.html">GET Statement (Graphics)</a><i>►</i>  <i>◄</i><a href="T009B.html">PUT Statement (Graphics)</a><i>►</i>
+
+ See: <i>◄</i><a href="T0017.html">Graphics Command Summary</a><i>►</i></pre>
+  </body>
+</html>

@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>Default Property Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0183.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00AF.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>[form.]commandbutton.Default[ = boolean%]</b>
+
+ Usage Notes
+   ■ A command button with its Default property set to True (-1) is referred
+     to as the form&apos;s default button.
+
+   ■ Only one button on a form can be the default button.
+
+   ■ When Default is set to True (-1) for one button, it is automatically
+     set to False (0) for all other buttons.
+
+   ■ When a command button&apos;s Default property is set to True (-1), pressing
+     the Enter key simulates selection of the default button and invokes the
+     Click event if:
+     • The button&apos;s container form is active
+     • Another command button does not have the focus
+
+   ■ If another command button on the same form has the focus, pressing Enter
+     invokes the Click event for that button rather than the Default button.
+
+   ■ When a control other than a command button has the focus, pressing Enter
+     causes a Click event for the default button.
+     See: <i>◄</i><a href="../qck_hlp/T0155.html">Click Event</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T01E7.html">Focus Definition</a><i>►</i>
+
+   ■ For a form that supports an irreversible action such as a delete
+     operation, make the Cancel button the default button.
+     See: <i>◄</i><a href="../qck_hlp/T017D.html">Cancel Property</a><i>►</i>
+</pre>
+  </body>
+</html>

@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>GET, PUT Statements (Graphics)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T0042.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T002D.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Captures a graphics screen image (GET); displays an image captured by GET
+ (PUT); not available when forms are showing.
+
+    <b>GET [STEP](x1!,y1!)-[STEP](x2!,y2!), arrayname[(index%)]</b>
+    <b>PUT [STEP](x1!,y1!), arrayname[(index%)] [,actionverb]</b>
+
+    ■ <b>STEP</b>          Specifies that coordinates are relative to the current
+                    graphics cursor position
+
+    ■ <b>(x1!,y1!)</b>     Upper-left coordinates of the image captured by GET,
+                    or of the screen location where PUT displays the image
+
+    ■ <b>(x2!,y2!)</b>     Lower-right coordinates of the captured image
+
+    ■ <b>arrayname</b>     Name of the array that stores the image
+
+    ■ <b>index%</b>        Numeric constants or variables indicating the element
+                    of the array where the saved image starts
+
+    ■ <b>actionverb</b>    Indicates how the image is displayed, using one of
+                    the following keywords:
+
+                    Keyword       Description
+                    ═══════       ══════════════════════════════════════════
+                    AND           Transfers over existing image
+                    OR            Superimposes image on existing image
+                    PRESET        Transfers negative image point-by-point
+                    PSET          Transfers point-by-point
+                    XOR           (Default) Inverts the points
+
+ See Also
+    <i>◄</i><a href="T006F.html">GET Statement (File I/O)</a><i>►</i>        <i>◄</i><a href="T0017.html">Graphics Command Summary</a><i>►</i>
+    <i>◄</i><a href="T006F.html">PUT Statement (File I/O)</a><i>►</i>        <i>◄</i><a href="T00A1.html">Screen Image Arrays and Compatibility</a><i>►</i>
+</pre>
+  </body>
+</html>

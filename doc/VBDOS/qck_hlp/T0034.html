@@ -1,0 +1,44 @@
+﻿<html>
+  <head>
+    <title>LIB Command-Line Options</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ LIB.EXE creates, organizes, and maintains run-time libraries.
+
+    <b>LIB oldlibrary [options] [commands] [,[listfile] [,[newlibrary]]] [;]</b>
+
+    ■ <b>oldlibrary</b>     Name of existing library
+
+    ■ <b>options</b>        Command-line switches available with LIB.EXE:
+
+      Option         Description
+      ══════════     ═══════════════════════════════════════════════════════
+      /?             Displays command-line options for LIB.EXE
+      /I             (Default) Directs LIB to ignore case when comparing
+                     symbols; use to combine library marked /NOI with an
+                     unmarked library to create new, unmarked library
+      /NOE           Prevents LIB from creating extended dictionary
+      /NOI           Directs LIB to use case when comparing symbols
+      /NOLOGO        Causes LIB to suppress sign-on banner
+      /PA:number     Specifies library-page size of new library, or changes
+                     library-page size of existing library; default page size
+                     for new library is 16 bytes
+
+    ■ <b>commands</b>       Command symbols used for manipulating modules:
+                     +   Add        *   Copy       -  Delete
+                     -*  Move       -+  Replace
+
+    ■ <b>listfile</b>       Name of cross-reference-listing file to generate
+
+    ■ <b>newlibrary</b>     Name of modified library created by LIB
+
+    ■ <b>;</b>              Uses default values for remaining fields; if omitted,
+                     LIB prompts for remaining parameters
+
+ See Also
+    <i>◄</i><a href="T002E.html">Command-Line Options</a><i>►</i></pre>
+  </body>
+</html>

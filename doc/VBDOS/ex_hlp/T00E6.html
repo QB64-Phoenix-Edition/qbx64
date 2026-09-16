@@ -1,0 +1,82 @@
+﻿<html>
+  <head>
+    <title>DDB# Function Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the DDB# function to return the depreciation of an asset
+&apos; for a specific period using the double declining balance method based on
+&apos; the asset&apos;s initial cost, salvage value, and the useful life of the asset.
+
+&apos; Note: To run this example you must use the FINANCE.QLB Quick library.
+&apos; The FINANCE.BI include file must also be present.
+
+&apos; $INCLUDE: &apos;FINANCE.BI&apos;
+
+ CONST YEARMONTHS = 12
+ CONST DOLLARFORMAT$ = &quot;$###,###,###.00&quot;
+ DEFDBL A-Z
+ DIM Status AS INTEGER
+
+ CLS                                   &apos; Clear the screen
+ PRINT &quot;Assume you have a piece of expensive manufacturing equipment.&quot;
+ INPUT &quot;Enter the original cost of the equipment&quot;; Cost
+ PRINT
+ PRINT &quot;Salvage value = asset value at the end of its useful life.&quot;
+ INPUT &quot;What is the salvage value of the equipment&quot;; SalvageVal
+ PRINT
+ INPUT &quot;What is the useful life of the equipment in months&quot;; Life
+ IF Life &lt; YEARMONTHS THEN
+     PRINT
+     PRINT &quot;If the life is less than a year, it is not an asset.&quot;
+     INPUT &quot;Reenter the useful life of the equipment in months&quot;; Life
+ END IF
+
+ YearsInLife = Life / YEARMONTHS
+
+ &apos; Round up to a whole year.
+ IF YearsInLife &lt;&gt; INT(Life / YEARMONTHS) THEN
+     YearsInLife = INT(YearsInLife + 1)
+ END IF
+
+ PRINT
+ PRINT &quot;For what year of the asset&apos;s life do you want to calculate &quot;;
+ INPUT &quot;depreciation &quot;; DeprYear
+ DO WHILE Depr &lt; YearsInLife AND DeprYear &gt; YearsInLife
+     PRINT
+     PRINT &quot;The year you enter must be at least 1, and not more than&quot;;
+     PRINT YearsInLife
+     INPUT &quot;Reenter the year&quot;; DeprYear
+ LOOP
+
+ &apos; Calculate and format the results.
+ TotalDepreciation = Cost - SalvageVal
+ PeriodDepreciation = DDB#(Cost, SalvageVal, YearsInLife, DeprYear, Status)
+ MonthDepreciation = PeriodDepreciation / YEARMONTHS
+
+ Cost$ = FORMAT$(Cost, DOLLARFORMAT$)
+ SalvageVal$ = FORMAT$(SalvageVal, DOLLARFORMAT$)
+ TotalDepreciation$ = FORMAT$(TotalDepreciation, DOLLARFORMAT$)
+ PeriodDepreciation$ = FORMAT$(PeriodDepreciation, DOLLARFORMAT$)
+ MonthDepreciation$ = FORMAT$(MonthDepreciation, DOLLARFORMAT$)
+
+ &apos; Examine Status to determine success or failure of DDB#.
+ IF Status THEN
+     &apos; If unsuccessful, announce a problem.
+     PRINT
+     PRINT &quot;There was an error in calculating depreciation.&quot;
+ ELSE
+     &apos; If successful, display the results.
+     PRINT
+     PRINT &quot;If the original cost of your equipment is &quot;; Cost$
+     PRINT &quot;and the salvage value of that equipment is &quot;; SalvageVal$
+     PRINT &quot;at the end of its&quot;; Life; &quot;month lifetime, the total &quot;
+     PRINT &quot;depreciation is &quot;; TotalDepreciation$; &quot;. &quot;
+     PRINT
+     PRINT &quot;The depreciation in year&quot;; DeprYear; &quot;is &quot;; PeriodDepreciation$
+     PRINT &quot;or &quot;; MonthDepreciation$; &quot; per month.&quot;
+ END IF</pre>
+  </body>
+</html>

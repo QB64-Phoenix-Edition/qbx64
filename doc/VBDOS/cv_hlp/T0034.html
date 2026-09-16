@@ -1,0 +1,28 @@
+﻿<html>
+  <head>
+    <title>Remote Monitor Settings in TOOLS.INI</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T002F.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+     You can set default parameters for the MS-DOS and Windows remote
+     monitors in TOOLS.INI. If you do not specify parameters on the
+     command line, the monitors look for TOOLS.INI in the directory
+     specified by the INIT environment variable. You must place the
+     settings for the remote monitors in tagged sections of TOOLS.INI.
+
+     Settings for RCVCOM appear in the [RCVCOM] tagged section;
+     settings for RCVWCOM appear in the [RCVWCOM] tagged section.
+
+     The remote monitors recognize a single Parameters entry. The
+     syntax for this entry is:
+
+          Parameters: [&lt;port&gt;:[&lt;rate&gt;]]
+
+     You specify &lt;port&gt; and &lt;rate&gt; as for the /P command-line option.
+     The command-line option overrides the TOOLS.INI settings.
+                                    -♦-</pre>
+  </body>
+</html>

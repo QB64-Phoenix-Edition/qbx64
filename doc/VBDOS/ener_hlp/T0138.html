@@ -1,0 +1,29 @@
+﻿<html>
+  <head>
+    <title>Menu control array elements must be contiguous</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">■ The items in a menu control array must be located next to
+  each other on the same menu or submenu.
+
+■ Possible solution:
+
+  • Make the CtlName properties of submenu items different
+    from that of the top-level menu title. For example, to
+    create an Edit menu, you might use the following values:
+
+              Caption     CtlName        Index
+              ═══════     ══════════     ════════════════════
+              &amp;Edit       Title_Edit     1
+              Cu&amp;t        Edit1_Item     1
+              &amp;Copy       Edit2_Item     2
+              &amp;Paste      Edit3_Item     3
+              &amp;Delete     Edit4_Item     4
+              ────────────────────────────────────────────────
+
+■ If you need additional help, move the cursor to a keyword
+  and press F1 to open the Help window.
+</pre>
+  </body>
+</html>

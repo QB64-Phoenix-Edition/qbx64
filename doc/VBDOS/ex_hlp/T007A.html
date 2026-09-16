@@ -1,0 +1,84 @@
+﻿<html>
+  <head>
+    <title>StringAssign and StringRelease Routines Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the StringAssign and StringRelease routines to get a
+&apos; string from an assembly-language program.
+
+&apos; Note: To run this program, you must compile the following code and link it
+&apos; with the assembled MASM program (shown below in remarks) and the
+&apos; appropriate run-time library (VBDCL10.LIB).
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DEFINT A-Z
+
+&apos; Declare external MASM procedures.
+ DECLARE FUNCTION MakeString$
+ DECLARE SUB ReleaseIt
+ CLS                                 &apos; Clear the screen
+
+&apos; Get string from MASM and print it.
+ PRINT MakeString
+
+&apos; Have MASM release the variable-length string it created.
+ CALL ReleaseIt
+
+&apos; ; *********************** MakeString ********************************
+&apos;
+&apos; ;This MASM program creates a fixed-length string and then assigns
+&apos; ;it to a Basic variable-length string. It then releases the string
+&apos; ;after Basic has used it.
+&apos;
+&apos;                 .model  medium, basic   ;Use same model as BASIC
+&apos;
+&apos; ;Declare routines to be used in Basic library.
+&apos;                 extrn   StringAssign: far
+&apos;                 extrn   StringRelease: far
+&apos;
+&apos;                 .data
+&apos; ;Create MASM string and a place for Basic to create a variable-
+&apos; ;length string descriptor.
+&apos; String2         db      &quot;This is a string created by MASM.&quot;
+&apos; Descriptor      dd      0
+&apos;
+&apos;                 .code
+&apos;
+&apos; MakeString      proc                    ;Push arguments:
+&apos;                 push        ds          ;MASM string segment.
+&apos;                 lea     ax, String2     ;MASM string offset.
+&apos;                 push        ax
+&apos;                 mov     ax, 33          ;MASM string length.
+&apos;                 push        ax
+&apos;                 push        ds          ;Basic descriptor segment.
+&apos;                 lea     ax, Descriptor
+&apos;                 push        ax          ;BASIC descriptor offset
+&apos;                 xor     ax, ax          ;variable-length indicator.
+&apos;                 push        ax
+&apos;                 call        StringAssign   ;Assign the string.
+&apos;
+&apos;                 lea     ax, descriptor  ;Return with descriptor
+&apos;                 ret                     ;address in AX.
+&apos; MakeString      endp
+&apos;
+&apos; ReleaseIt           proc                ;Routine to release
+&apos;                 lea     ax, Descriptor  ;the string.
+&apos;                 push        ax
+&apos;                 call        StringRelease
+&apos;                 ret
+&apos; ReleaseIt           endp
+&apos;                 end
+
+
+
+
+</pre>
+  </body>
+</html>

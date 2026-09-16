@@ -1,0 +1,40 @@
+﻿<html>
+  <head>
+    <title>Using COMMON with CHAIN</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Using COMMON with CHAIN</b>
+
+ ■ The COMMON statement provides the only way to pass variable values
+   directly to a chained program.
+
+ ■ To pass variables, both programs must contain COMMON statements. Note:
+   Variable order and type are significant, not variable names.
+
+ ■ The order and type of variables must be the same for all COMMON statements
+   communicating between chaining programs.
+
+ ■ Although the order and type of variables is critical for ensuring that
+   the right values are passed, COMMON blocks do not have to be the same
+   size.
+
+ ■ If the COMMON block in the chained-to program is smaller than the COMMON
+   block in the chaining program, the extra COMMON variables in the chaining
+   program are discarded.
+
+ ■ If the size of the COMMON block in the chained-to program is larger than
+   the COMMON block in the chaining program, then:
+   • Additional COMMON numeric variables are initialized to zero
+   • Additional string variables are initialized to null strings
+
+ ■ Static arrays passed in a COMMON block by the chaining program must be
+   declared as static in the chained-to program. Similarly, dynamic arrays
+   placed in COMMON by the chaining program must be dynamic in the chained-
+   to program.
+
+ See: <i>◄</i><a href="T00EE.html">COMMON Statement</a><i>►</i>  <i>◄</i><a href="T00EC.html">Scope Rules</a><i>►</i></pre>
+  </body>
+</html>

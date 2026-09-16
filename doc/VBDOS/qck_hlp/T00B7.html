@@ -1,0 +1,35 @@
+﻿<html>
+  <head>
+    <title>TIME$ Function, TIME$ Statement</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>             <i>◄</i><a href="../ex_hlp/T003A.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Returns the computer&apos;s current system time (TIME$ function - no parameters),
+ or sets the current system time (TIME$ statement).
+
+    <b>TIME$[ = stringexpression$]</b>
+
+    ■ <b>stringexpression$</b>    Time expression in a valid format and range
+                           (leading zeros may be omitted):
+
+                           Format
+                           ═════════════════════════════════════════════════
+                           hh
+                           hh:mm
+                           hh:mm:ss (returned by the TIME$ function)
+
+                           Ranges
+                           (Inclusive)   Valid for
+                           ═══════════   ═══════════════════════════════════
+                           00 - 23       hh (hour); a 24-hour clock is used,
+                                         so 8:00 P.M. would be entered as
+                                         20:00:00
+                           00 - 59       mm (minute)
+                           00 - 59       (Default - 0) ss (second)
+
+ See Also
+    <i>◄</i><a href="T00A2.html">Date and Time Command Summary</a><i>►</i>    <i>◄</i><a href="T0076.html">FORMAT$ Function</a><i>►</i></pre>
+  </body>
+</html>

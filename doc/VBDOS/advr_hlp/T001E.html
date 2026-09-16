@@ -1,0 +1,43 @@
+﻿<html>
+  <head>
+    <title>SCREEN Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T008D.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T001C.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>SCREEN mode% [,[colorswitch%] [,[activepage%] [,visiblepage%]]]</b>
+
+ Usage Notes
+   ■ References to the SCREEN statement are not allowed with forms and cause
+     Visual Basic to generate the error message, &quot;Invalid when forms are
+     showing.&quot; Use the SCREEN object with forms. See: <i>◄</i><a href="../qck_hlp/T016B.html">SCREEN Object</a><i>►</i>
+
+   ■ To use the SCREEN statement with forms, you must first unload or hide
+     any visible forms. See: <i>◄</i><a href="../qck_hlp/T01C7.html">HIDE Method</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T01D2.html">UNLOAD Statement</a><i>►</i>
+
+   ■ If mode% is an expression rather than a constant and if you know your
+     program will not use certain screen modes, you can achieve a smaller
+     .EXE file by linking with one or more stub files:
+
+         If Not Using Screen Modes      Link to File
+         ══════════════════════════     ════════════════════════════════════
+         1 or 2                         NOCGA.OBJ
+         3                              NOHERC.OBJ
+         4                              NOOGA.OBJ
+         7, 8, 9, or 10                 NOEGA.OBJ
+         11, 12, or 13                  NOVGA.OBJ
+
+   ■ The argument colorswitch% is effective only for screen modes 0 and 1
+     and for composite monitors:
+
+         Action                 Screen Mode 0             Screen Mode 1
+         ═════════════          ════════════════          ══════════════════
+         Disable color          0                         A nonzero value
+         Enable color           A nonzero value           0
+
+ See: <i>◄</i><a href="T0026.html">Adapters and Displays</a><i>►</i>
+      <i>◄</i><a href="../qck_hlp/T00A0.html">Color Attributes and Values (SCREEN)</a><i>►</i>
+      <i>◄</i><a href="T0025.html">Screen Mode Summary</a><i>►</i></pre>
+  </body>
+</html>

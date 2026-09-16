@@ -1,0 +1,46 @@
+﻿<html>
+  <head>
+    <title>SHARED Statement Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the SHARED statement to share a variable between the main
+&apos; program and a SUB procedure. Each time the SUB is called, an asterisk (*)
+&apos; is added to a STATIC array.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DECLARE SUB foo ()
+ CLS                               &apos; Clear the screen
+ FOR i = 1 TO 9
+     CALL foo
+ NEXT
+ END
+
+ SUB foo ()
+    STATIC array() AS STRING            &apos; &quot;array&quot; is static
+    STATIC flag                         &apos; &quot;flag&quot; is static
+    SHARED i                            &apos; &quot;i&quot; is shared with main module only
+
+    IF flag = 0 THEN                    &apos; Dimension array if not already
+        DIM array(1 TO 9) AS STRING     &apos; dimensioned
+        flag = 1
+    END IF
+
+    array(i) = STRING$(i, &quot;*&quot;)          &apos; Put data into array
+
+    IF i = 9 THEN                       &apos; Print contents of array when
+        FOR j = 1 TO 9                  &apos; it is filled
+            PRINT j; &quot;:&quot;; array(j)
+        NEXT
+    END IF
+
+ END SUB
+</pre>
+  </body>
+</html>

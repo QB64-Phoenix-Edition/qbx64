@@ -1,0 +1,45 @@
+﻿<html>
+  <head>
+    <title>SSEGADD Function Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the SSEGADD function to obtain the Basic string address
+&apos; of a string used by a C procedure. The Basic program calls the printmessage
+&apos; C procedure which, in turn, calls Basic to obtain the string address.
+
+&apos; Note: To run this example, you must first compile the C procedure (shown
+&apos; below in remarks) and either incorporate it in a Quick library or link it
+&apos; to the compiled Basic program.
+
+&apos; To run this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ DEFINT A-Z
+ DECLARE SUB printmessage CDECL (BYVAL farstring AS LONG)
+
+ CLS                                  &apos; Clear the screen
+&apos; Create the message as an ASCIIZ string, as required by the C printf
+&apos; function.
+ a$ = &quot;This is a short example of a message&quot; + CHR$(0)
+ CALL printmessage(SSEGADD(a$))       &apos; Call the C procedure with pointers
+
+&apos; /* C Routine printmessage */
+&apos; /* Prints a BASIC far string on the screen.*/
+&apos;
+&apos; #include &lt;stdio.h&gt;
+&apos;
+&apos; /* Define a procedure which inputs a string far pointer */
+&apos; void  printmessage (char far *farpointer)
+&apos;    {
+&apos;    /* print the string addressed by the far pointer */
+&apos;    printf( &quot;%s\n&quot;, farpointer);
+&apos;    }
+&apos;
+</pre>
+  </body>
+</html>

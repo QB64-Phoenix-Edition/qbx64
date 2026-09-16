@@ -1,0 +1,47 @@
+﻿<html>
+  <head>
+    <title>COM, ON COM, and OPEN COM Statements Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the OPEN COM statement to open the COM1 port for input
+&apos; and the COM statement to enable event trapping. The ON COM statement passes
+&apos; control to a subroutine when there is activity on a terminal.
+
+&apos; Note: To run this program, you must have a terminal connected to the COM1
+&apos; port.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                                        &apos; Clear the screen
+                                            &apos; Set up error handling in
+ ON ERROR GOTO ErrHandler                   &apos; case COM1 doesn&apos;t exist
+ OPEN &quot;COM1:9600,N,8,1,BIN&quot; FOR INPUT AS #1 &apos; Open the COM port
+ COM(1) ON                                  &apos; Turn on COM event processing
+ ON COM(1) GOSUB Com1Handler                &apos; Set up COM event handling
+
+&apos; Wait for a COM event to occur or a key to be pressed.
+ DO
+ LOOP WHILE INKEY$ = &quot;&quot;
+ COM(1) OFF                                 &apos; Turn off COM event handling
+ CLS
+ END
+
+Com1Handler:
+     PRINT A$; &quot;Something was typed on the terminal attached to COM1.&quot;
+     RETURN
+
+ErrHandler:
+     SELECT CASE ERR
+          CASE 24: PRINT &quot;COM1 is unavailable on this computer.&quot;: END
+          CASE ELSE: END
+     END SELECT
+
+</pre>
+  </body>
+</html>

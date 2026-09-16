@@ -1,0 +1,71 @@
+﻿<html>
+  <head>
+    <title>Address Ranges</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0080.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  &lt;start&gt; &lt;end&gt;
+
+  &lt;start&gt; L &lt;count&gt;
+
+  <b>Description</b>
+
+  An address range is a pair of memory addresses that specify the higher
+  and lower boundaries of contiguous memory. You can specify a range in
+  two ways:
+
+  ■   Give the starting and ending addresses:
+
+      &lt;start&gt; &lt;end&gt;
+
+      The range covers &lt;start&gt; to &lt;end&gt;, inclusively. If you don&apos;t supply
+      an ending address, CodeView assumes the default range. Each command
+      has its own default range; the most common default range is 128
+      bytes.
+
+  ■   Give the starting address and the number of objects you want
+      included in the range:
+
+      &lt;start&gt; L &lt;count&gt;
+
+      This type of range is called an &quot;object range.&quot; The starting address
+      is the address of the first object in the list, and &lt;count&gt;
+      specifies the number of objects in the range. The way the size of an
+      object is measured depends on the command. For example, the Memory
+      Dump Bytes command (MDB) has byte objects, the Memory Dump Words
+      command (MDW) has words, the Unassemble command (U) has
+      instructions, and so on.
+
+  <b>Examples</b>
+
+  This example dumps a range of memory starting at the symbol buffer.
+  Since the end of the range is not given, the default size (128 bytes for
+  the Dump Bytes command) is assumed.
+
+  &gt;MDB buffer
+
+  The following example dumps 21 bytes starting at buffer and ending at
+  buffer+20 (the point 20 bytes beyond buffer).
+
+  &gt;MDB buffer buffer+20
+
+  The following example uses an object range to dump a range of memory.
+  The L indicates that the range is an object range, and 20 indicates the
+  number of objects in the range.
+
+  &gt;MDB buffer L 20
+
+  Here, each object has a size of 1 byte since that is the size of objects
+  dumped by the Memory Dump Bytes (MDB) command.
+
+  See: <i>◄</i><a href="T0081.html">Context operator</a><i>►</i>
+       <i>◄</i><a href="T0082.html">Addresses</a><i>►</i>
+       <i>◄</i><a href="T0084.html">Registers</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

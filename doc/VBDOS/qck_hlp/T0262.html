@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>FV# Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T00E2.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T00E7.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+          <u>Financial Functions available in Professional Edition only</u>
+──────────────────────────────────────────────────────────────────────────────
+ Returns the future value of an annuity based on periodic, constant payments
+ and a constant interest rate. Requires FINANCE.QLB (FINANCE.LIB when
+ compiling); include FINANCE.BI.
+
+    <b>FV# (rate#, nper#, pmt#, pv#, type%, status%)</b>
+
+    ■ <b>rate#</b>      Interest rate per period (for example, .12)
+
+    ■ <b>nper#</b>      Number of payment periods in the annuity
+
+    ■ <b>pmt#</b>       Payment to be made each period
+
+    ■ <b>pv#</b>        Present value
+
+    ■ <b>type%</b>      Integer expression:
+                 0 = end-of-period payment;
+                 1 = beginning-of-period payment
+
+    ■ <b>status%</b>    Variable that returns a value indicating calculation
+                 failure or success:
+                 0 = success
+                 1 = failure
+
+ See Also
+    <i>◄</i><a href="T000B.html">Financial Function Summary</a><i>►</i>   <i>◄</i><a href="T00E8.html">$INCLUDE Metacommand</a><i>►</i>   <i>◄</i><a href="T0247.html">Quick Libraries</a><i>►</i>
+</pre>
+  </body>
+</html>

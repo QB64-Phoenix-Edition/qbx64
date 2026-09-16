@@ -1,0 +1,182 @@
+﻿<html>
+  <head>
+    <title>BP (Breakpoint Set)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000D.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  BP [&lt;address&gt;] [[=&lt;symbol&gt; [/R&lt;range&gt;]] | [?&lt;expression&gt;]]
+  [/P&lt;passcount&gt;] [/C&quot;&lt;commands&gt;&quot;] [/M&lt;msgname&gt;|&lt;msgclass&gt; [/D]]
+
+  <b>Parameter</b>      <b>Description</b>
+
+  &lt;address&gt;      An expression giving the address at which to set the
+                 breakpoint. If omitted, sets a breakpoint on the current
+                 line, unless =&lt;expression&gt; is also specified.
+
+  &lt;=expression&gt;  Breaks program execution when the value of &lt;expression&gt;
+                 changes. If &lt;address&gt; is given, the &lt;expression&gt; is
+                 checked for changes only at that address. The expression
+                 is usually the name of a variable.
+
+  &lt;range&gt;        Watches all addresses in the given range for changes. The
+                 range is determined by multiplying &lt;range&gt; with the size
+                 of &lt;symbol&gt;.
+
+  &lt;expression&gt;   Breaks program execution when &lt;expression&gt; becomes true
+                 (nonzero). If &lt;address&gt; is given, the breakpoint
+                 &lt;expression&gt; is evaluated only at that address. You
+                 cannot specify both =&lt;symbol&gt; and ?&lt;expression&gt; in the
+                 same breakpoint. Also, you cannot have more than one
+                 local context in &lt;expression&gt;. If the &lt;expression&gt;
+                 contains spaces, it must be enclosed in quotation marks
+                 (&quot;&lt;expression&gt;&quot;).
+
+  &lt;passcount&gt;    Specifies the first time the breakpoint is to be taken.
+                 For example, if &lt;passcount&gt; is 5, the breakpoint will be
+                 ignored the first four times it is encountered and taken
+                 the fifth time. From that point on, the breakpoint is
+                 always taken until the program is restarted.
+
+  &lt;commands&gt;     A list of command-window commands to be executed when the
+                 breakpoint is encountered. The &lt;commands&gt; must be
+                 enclosed in quotation marks (&quot;...&quot;) and separated by
+                 semicolons (;).
+
+  &lt;msgname&gt;      (CVW only) Breaks program execution whenever the
+                 specified message is received. When /D is specified, the
+                 message received is displayed, but the breakpoint is not
+                 taken.
+
+  &lt;msgclass&gt;     (CVW only) Breaks program execution whenever a message
+                 belonging to one of the specified classes is received.
+                 When /D is also specified, the message received is
+                 displayed but the breakpoint is not taken. Can be one
+                 or more of the following:
+
+                 <b>Message Class</b>   <b>Type of Windows Message</b>
+                 m               Mouse
+                 w               Window management
+                 n               Input
+                 s               System
+                 i               Initialization
+                 c               Clipboard
+                 d               DDE
+                 z               Nonclient
+
+  <b>Description</b>
+
+  The Breakpoint Set (BP) command creates a breakpoint at a specified
+  address. Whenever a breakpoint is encountered during program execution,
+  the program halts and waits for a new command.
+
+  You can set breakpoints at source lines, functions, explicit addresses,
+  or labels in any module of a program. If no arguments are given, BP sets
+  a breakpoint at the current line.
+  See: <i>◄</i><a href="T0087.html">Breakpoint Clear (BC) Command</a><i>►</i>
+       <i>◄</i><a href="T0073.html">Data Set Breakpoint</a><i>►</i>
+
+  In CodeView for Windows (CVW), use of the /M option requires that
+  &lt;address&gt; be the name or address of a window function (&quot;winproc&quot;).
+
+  When the /D option is specified, CVW displays each message in the
+  Command window as it is sent to the application&apos;s window function. The
+  message is displayed in the following format:
+
+      HWND:&lt;handle&gt; wParm:&lt;word&gt; lParm:&lt;long&gt; msg:&lt;number&gt; &lt;message&gt;
+
+  The &lt;handle&gt; is the window handle, &lt;word&gt; is the message&apos;s word-sized
+  parameter, &lt;long&gt; is the message&apos;s long-sized parameter, &lt;number&gt; is
+  the message number, and &lt;message&gt; is the name of the message. For
+  example, here is a typical display:
+
+      HWND:lc00 wParm:0000 lParm:000000 msg:000F WM_PAINT
+
+  Windows and Presentation Manager breakpoints appear in the list of
+  breakpoints and may be enabled, disabled, and cleared with the usual
+  CodeView breakpoint commands.
+
+  For any breakpoint, you can also specify:
+
+  ■   A pass count to tell CodeView how many times to pass over the
+      breakpoint.
+
+  ■   Commands to be executed after the program reaches the breakpoint.
+
+  Breakpoints are numbered, beginning with the number 0. Each new
+  breakpoint is assigned the next available number. Breakpoints remain in
+  memory until you explicitly delete them. Breakpoints are saved in the
+  CURRENT.STS file when you exit CodeView and are restored the next time
+  you debug the program.
+
+  <b>Types of Breakpoints</b>
+
+  You can set breakpoints to break execution when any of the following
+  conditions are true:
+
+  ■   The program reaches a given source line, function, label, or
+      address.
+
+  ■   An expression becomes true (nonzero). The CodeView expression
+      evaluator evaluates this type of expression based on the currently
+      visible function.
+
+  ■   The value of an expression or memory range changes. CodeView
+      references this type of expression by memory location. As a result,
+      the original value of the expression is checked no matter which
+      function is currently visible.
+
+  <b>Mouse and Keyboard</b>
+
+  In addition to typing the BP command, you can also set a breakpoint with
+  the following shortcuts:
+
+  ■   From the Data menu, choose Set Breakpoint.
+
+  ■   Double-click a source line.
+
+  ■   Move the cursor to a source line, and press F9.
+
+  <b>Examples</b>
+
+  &gt;BP @47
+          Set a breakpoint at line 47 of the current module.
+
+  &gt;BP 0x23f0:3c84
+          Set a breakpoint at address 23F0:3C84.
+
+  &gt;BP =curr_sum
+          Halt execution whenever the value in curr_sum changes.
+
+  &gt;BP =myint /R8
+          Halt execution whenever a change occurs in the range of eight
+          integers that begins at myint. If myint is a 2-byte value, the
+          range is 16 bytes in size.
+
+  &gt;BP @47 =int_array[0] /R20
+          Set a breakpoint at line 47 of the currently executing module.
+          The breakpoint will be taken at that line if any 20 elements of
+          the array int_array changes. Since int_array is a 2-byte value,
+          the range is 40 bytes in size.
+
+  &gt;BP {,mymod}@47 ?myptr==0
+          Set a breakpoint at line 47 of the module mymod. The breakpoint
+          will be taken only if myptr is zero.
+
+  &gt;BP stats /P10 /C&quot;?counter+=1&quot;
+          Set a breakpoint at the address of the function stats, but
+          ignore the breakpoint the first nine times the function is
+          executed.
+
+          On the tenth and later call to stats, stop execution and use the
+          Display Expression (?) command to increment the value of
+          counter. If counter is set to 0 when the breakpoint is set,
+          counter can be used to count the number of times the breakpoint
+          is taken.
+                                    -♦-</pre>
+  </body>
+</html>

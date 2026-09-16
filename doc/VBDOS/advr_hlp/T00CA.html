@@ -1,0 +1,30 @@
+﻿<html>
+  <head>
+    <title>DragDrop Event Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0167.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T009A.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>SUB Form_DragDrop (Source AS CONTROL, X AS SINGLE, Y AS SINGLE)</b>
+ <b>SUB ctlname_DragDrop ([Index AS INTEGER,] Source AS CONTROL, X AS SINGLE,</b>
+                        <b>Y AS SINGLE)</b>
+
+ Usage Notes
+   ■ Use a DragDrop event procedure to prescribe what happens after a drag
+     operation is complete. For example, you can move the Source control to
+     a new location or copy a file from one location to another.
+
+   ■ When multiple controls can potentially be used as the Source argument,
+     use the TYPEOF keyword with the IF statement to determine the type of
+     the source control. Set and use the control&apos;s Tag property to uniquely
+     identify a control, then write a DragDrop event procedure accordingly.
+     See: <i>◄</i><a href="../qck_hlp/T0102.html">IF TYPEOF Statement</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T01A6.html">Tag Property</a><i>►</i>
+
+   ■ Use the DragMode property and the DRAG method to specify the way
+     dragging is initiated. Once dragging has been initiated, you can handle
+     events that precede a DragDrop event with a DragOver event procedure.
+     See: <i>◄</i><a href="../qck_hlp/T01C3.html">DRAG Method</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0184.html">DragMode Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0168.html">DragOver Event</a><i>►</i>
+</pre>
+  </body>
+</html>

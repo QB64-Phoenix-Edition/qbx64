@@ -1,0 +1,66 @@
+﻿<html>
+  <head>
+    <title>Static and Dynamic Arrays Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0207.html">Summary</a><i>►</i>  <b>◄Details►</b>                           <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Usage Notes
+   ■ The following syntax gives general guidelines for declaring cross-module
+     (global), module-level, and local arrays:
+
+     • Cross-module dynamic arrays
+
+         &apos;$DYNAMIC                         &apos; a, b can be variables, numeric,
+         COMMON [SHARED] X() AS INTEGER    &apos; or symbolic constants
+         DIM X(a,b) AS INTEGER
+
+     • Cross-module fixed size arrays
+
+         &apos;$STATIC                          &apos; a, b must be numeric or
+         DIM X(a,b) AS INTEGER             &apos; symbolic constants
+         COMMON [SHARED] X() AS INTEGER
+
+     • Module-level dynamic arrays
+
+         DIM [SHARED] X(a,b) AS INTEGER     &apos; a, b must be variables
+                                            &apos; or
+         &apos;$DYNAMIC                          &apos; a, b can be variable, numeric,
+         DIM [SHARED] X(a,b) AS INTEGER     &apos; or symbolic constants
+                                            &apos; or
+         REDIM [SHARED] X(a,b) AS INTEGER
+
+     • Module-level fixed-size arrays
+
+         &apos;$STATIC                           &apos; a, b must be numeric or
+         DIM SHARED X(a,b) AS INTEGER       &apos; symbolic constants
+
+     • Local dynamic arrays (in a non-static procedure)
+
+         &apos;$DYNAMIC
+
+         DIM [SHARED] X(a,b) AS INTEGER     &apos; a, b can be variable, numeric,
+           or                               &apos; or symbolic constants
+         REDIM [SHARED] X(a,b) AS INTEGER
+           or
+         STATIC x() AS INTEGER
+         DIM X(a,b) AS INTEGER
+
+      • Local dynamic arrays (in a static procedure)
+
+         &apos;$DYNAMIC
+
+         DIM X(a,b) AS INTEGER              &apos; a, b can be variable, numeric,
+           or                               &apos; or symbolic constants
+         REDIM X(a,b) AS INTEGER
+           or
+         STATIC x() AS INTEGER
+         DIM X(a,b) AS INTEGER
+
+      • Local fixed-size arrays (in a static procedure)
+
+         &apos;$STATIC
+         DIM X(a,b) AS INTEGER</pre>
+  </body>
+</html>

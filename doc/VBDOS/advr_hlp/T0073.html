@@ -1,0 +1,42 @@
+﻿<html>
+  <head>
+    <title>$FORM Metacommand Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T00E9.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00D5.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>{REM | &apos;} $FORM formname</b>
+
+ Usage Notes
+   ■ Use the $INCLUDE metacommand to group $FORM metacommands. For example,
+     the project below contains three form modules:
+
+         ┌──FORM1.FRM──┐     ┌──FORM2.FRM──┐     ┌──FORM3.FRM──┐
+         │             │     │             │     │             │
+         │&apos;$FORM Form2 │     │&apos;$FORM Form1 │     │&apos;$FORM Form1 │
+         │&apos;$FORM Form3 │     │&apos;$FORM Form3 │     │&apos;$FORM Form2 │
+         └─────────────┘     └─────────────┘     └─────────────┘
+
+     Without an $INCLUDE file, you would have to make sure that each form
+     module contains the appropriate $FORM metacommands in order to share
+     form properties.
+
+   ■ As your project grows, this type of file maintenance can become tedious.
+     It is easier to create and maintain a single include file that contains
+     your $FORM metacommands. For example:
+
+                             ┌───FORMS.BI──┐
+                             │             │
+             ┌───────────────│&apos;$FORM Form1 │───────────────┐
+             │               │&apos;$FORM Form2 │               │
+             │               │&apos;$FORM Form3 │               │
+             │               └─────────────┘               │
+             │                      │                      │
+             ▼                      ▼                      ▼
+  ┌──────FORM1.FRM──────┐┌──────FORM2.FRM──────┐┌──────FORM3.FRM──────┐
+  │                     ││                     ││                     │
+  │&apos;$INCLUDE &apos;FORMS.BI&apos; ││&apos;$INCLUDE &apos;FORMS.BI&apos; ││&apos;$INCLUDE &apos;FORMS.BI&apos; │
+  └─────────────────────┘└─────────────────────┘└─────────────────────┘</pre>
+  </body>
+</html>

@@ -1,0 +1,49 @@
+﻿<html>
+  <head>
+    <title>KeyPress Event Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T015B.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0090.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>SUB Form_KeyPress (KeyAscii AS INTEGER)</b>
+ <b>SUB ctlname_KeyPress ([Index AS INTEGER] KeyAscii AS INTEGER)</b>
+
+ Usage Notes
+   ■ A KeyPress event can involve:
+     • Any printable keyboard character
+     • The Ctrl key + a character from the standard alphabet or one of a few
+       special characters
+     • The Enter key
+     • The Backspace key
+
+   ■ A KeyPress event procedure is useful for intercepting keystrokes entered
+     in a text box or combo box. It allows you to immediately test keystrokes
+     for validity or to format characters as they are typed.
+
+   ■ KeyAscii is passed by reference; changing it sends a different character
+     to the object. This can be useful in a password scheme that uses a text
+     box where you do not want the entered password to be displayed.
+
+   ■ Changing KeyAscii to zero (0) cancels the keystroke so that the object
+     does not receive the character.
+
+   ■ You can convert the KeyAscii argument into a character by using the
+     expression CHR$(KeyAscii). You can then perform string operations and
+     translate the character back to an ASCII format that the control can
+     understand by using this expression:
+
+         KeyAscii =  ASC(&quot;x&quot;)
+
+   ■ Use KeyDown and KeyUp event procedures to handle non-ASCII keystrokes
+     such as:
+     • Function keys
+     • Editing keys
+     • Navigation keys
+     • Any combination of the above with the Shift, Ctrl, and Alt keys
+       (keyboard modifiers)
+
+   ■ KeyPress interprets the uppercase and lowercase of each character as
+     separate key codes and therefore as separate characters.</pre>
+  </body>
+</html>

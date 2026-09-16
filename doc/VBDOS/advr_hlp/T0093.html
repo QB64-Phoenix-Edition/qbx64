@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>WHILE...WEND Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T010C.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0071.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>WHILE condition</b>
+      <b>statementblock</b>
+ <b>WEND</b>
+
+ Usage Notes
+   ■ If condition is true - that is, if it does not equal zero - then any
+     intervening statements are executed until the WEND statement is
+     encountered. Visual Basic then returns to the WHILE statement and
+     checks the condition. If it is still true, the process is repeated. If
+     condition is not true or equals zero, execution resumes with the
+     statement following the WEND statement.
+
+   ■ WHILE...WEND loops can be nested to any level. Each WEND matches the
+     most recent WHILE. When Visual Basic encounters an unmatched WHILE
+     statement, it generates the error message, &quot;WHILE without WEND.&quot; If
+     Visual Basic encounters an unmatched WEND statement, it generates the
+     error message, &quot;WEND without WHILE.&quot;
+
+   ■ Do not branch into the body of a WHILE...WEND loop without executing a
+     WHILE statement. Doing so may cause run-time errors or program logic
+     errors that are difficult to locate.
+</pre>
+  </body>
+</html>

@@ -1,0 +1,80 @@
+﻿<html>
+  <head>
+    <title>Set Breakpoint Dialog Box</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T0001.html">Up</a><i>►</i> <i>◄</i><a href="../advisor_hlp/T0000.html">Contents</a><i>►</i> <i>◄</i><a href="../advisor_hlp/T0001.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+     Data menu, Set Breakpoint command
+
+     The Set Breakpoint dialog box allows you to set several kinds of
+     breakpoints in your program and set options for each type.
+
+     See: <i>◄</i><a href="T008B.html">Breakpoint Set (BP) command</a><i>►</i>
+
+     Break at Location
+          Specify an address or a line number where you want execution
+          to halt. To specify a line number, precede it with a period
+          (.); otherwise, CodeView will interpret it as an address.
+          When your program&apos;s execution hits the breakpoint
+          location, your program stops temporarily, and you can enter
+          CodeView commands.
+
+     Break at Location if Expression is True
+          Specify a location and an expression. Whenever execution
+          reaches that location, CodeView checks the expression. If the
+          expression is true (nonzero), the breakpoint is taken.
+          Otherwise, execution continues.
+
+     Break at Location if Expression has Changed
+          Specify a location and an expression that represents a
+          variable or any portion of memory. To specify a range of
+          memory, enter the number in the Length text box. CodeView
+          checks the variable or the range of memory when execution
+          reaches the location of the breakpoint. If any byte has
+          changed since the last time CodeView checked, the
+          breakpoint is taken. Otherwise, execution continues.
+
+          The size of the range of memory is determined by the size
+          of the object in the Expression text box. For example, if
+          you specify a two-byte integer, and a range of 20 items,
+          the size of memory CodeView checks is 40 bytes long.
+
+     Break When Expression is True
+          Specify an expression to evaluate. This type of breakpoint is
+          taken whenever the expression becomes true. CodeView
+          evaluates the expression after every line or every
+          instruction. As a result, this type of breakpoint can greatly
+          slow your program&apos;s execution.
+
+     Break When Expression has Changed
+          CodeView checks the variable or the range of memory as every
+          line or every instruction is executed. You can specify a
+          range with the Length text box. This type of breakpoint
+          also greatly slows your program&apos;s execution.
+
+     Location
+          Type a memory location appropriate to the type of breakpoint
+          selected. This text box does not specify the address where
+          the breakpoint will occur.
+
+     Expression
+          Type an expression appropriate to the type of breakpoint
+          selected.
+
+     Pass Count
+          Type the number of times that CodeView should ignore this
+          breakpoint condition.
+
+     Length
+          Type the number of bytes to use with Location in determining
+          when the breakpoint occurs.
+
+     Commands
+          Type any CodeView commands that you want executed at the
+          breakpoint.
+                                    -♦-</pre>
+  </body>
+</html>

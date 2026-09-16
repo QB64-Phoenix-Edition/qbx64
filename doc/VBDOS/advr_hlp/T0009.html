@@ -1,0 +1,38 @@
+﻿<html>
+  <head>
+    <title>FIELD Statement Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T006D.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0009.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>FIELD [#]filenumber%, fieldwidth% AS stringvariable$</b>
+                     <b>[,fieldwidth% AS stringvariable$] ...</b>
+
+ Usage Notes
+   ■ Visual Basic record variables and extended OPEN statement syntax provide
+     a more convenient way to use random-access files.
+     See: <i>◄</i><a href="../qck_hlp/T00CE.html">OPEN Statement (File I/O)</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T00D0.html">TYPE Statement</a><i>►</i>
+
+   ■ The total number of bytes that you allocate in a FIELD statement must
+     not exceed the record length that you specified when opening the file.
+     Otherwise, Visual Basic generates the error message, &quot;FIELD overflow.&quot;
+     The default record length is 128 bytes.
+
+   ■ Any number of FIELD statements can be executed for the same file. All
+     FIELD statements that have been executed remain in effect at the same
+     time.
+
+   ■ All field definitions for a file are removed when the file is closed -
+     that is, all strings defined as fields associated with the file are set
+     to null.
+
+   ■ Do not use a variable name defined as a field in an INPUT or
+     assignment statement if you wish the variable to remain a field. Once a
+     variable name is a field, it points to the correct place in the random-
+     access file buffer. If a subsequent INPUT or assignment statement with
+     that variable name is executed, the variable&apos;s pointer no longer refers
+     to the random-access record buffer, but to string space.
+</pre>
+  </body>
+</html>

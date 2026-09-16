@@ -1,0 +1,58 @@
+﻿<html>
+  <head>
+    <title>ERL and ERR Function Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example shows how the ERR and ERL functions canbe used in an error-
+&apos; handling routine.
+
+&apos; In this example, line numbers are used for diagnostic purposes, not for
+&apos; essential program logic flow. When program logic is stable, remove all
+&apos; line numbers except those used to recover from trapped user errors.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+     CLS            &apos; Clear the screen
+     Recnum% = 0    &apos; Redundant since default is 0
+     ON ERROR GOTO Errhandler
+10 : ERROR 4        &apos; Force an error to check trap
+
+15 : OPEN &quot;errtest.dat&quot; FOR RANDOM AS #1 LEN = 80
+     PRINT &quot;Enter data &lt;= 80 characters then return.&quot;
+     PRINT &quot;To Quit, press Enter at prompt.&quot;
+     DO
+          Recnum% = Recnum% + 1
+25 :      INPUT &quot;Your data&quot;; aline$
+30 :      PUT #1, Recnum%, aline$
+     LOOP WHILE aline$ &lt;&gt; &quot;&quot;
+     IF Recnum% = 1 AND aline$ = &quot;&quot; THEN
+          PRINT &quot;    Empty file.&quot;
+35 :      ERROR 200
+     END IF
+     PRINT &quot; This is your data file.&quot;
+     FOR i% = 1 TO Recnum%
+45 :      GET #1, i%, outaline$
+          PRINT outaline$
+     NEXT i%
+60 : CLOSE #1
+     KILL &quot;errtest.dat&quot;                       &apos; Deletes file from disk
+     END
+
+Errhandler:
+     Errnum% = ERR
+     Errlin% = ERL   &apos; Note that ERL returns only line NUMBERS Not LABELS!
+     PRINT &quot;Error number &quot;; Errnum%; &quot; occurred at line number &quot;; Errlin%
+     IF Errnum% = 200 THEN RESUME 60 &apos; If user quits before any
+                                     &apos; input CLOSE and END
+     IF Errnum% = 59 THEN RESUME 25  &apos; If user exceeds LEN then try again!
+
+&apos; This returns to next executable statement after error.
+     RESUME NEXT</pre>
+  </body>
+</html>

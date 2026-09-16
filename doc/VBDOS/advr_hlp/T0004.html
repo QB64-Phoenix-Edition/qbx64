@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>LOC Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0064.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T0006.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>LOC(filenumber%)</b>
+
+ Usage Notes
+   ■ The LOC function cannot be used on ISAM tables, or the SCRN, KYBD,
+     or LPTn devices.
+
+   ■ For a COM device, LOC returns the number of characters in the input
+     queue waiting to be read. The value returned depends on whether the
+     device was opened in ASCII or binary mode.
+
+   ■ In ASCII mode, the low-level routines stop queuing characters as soon
+     as an end of file is received. The end of file itself is not queued and
+     cannot be read. If you attempt to read the end of file, Visual Basic
+     generates the error message, &quot;Input past end of file.&quot;
+
+   ■ In binary mode, the end-of-file character is ignored and the entire
+     file can be read. The last byte read or written is returned.
+
+   ■ For random-access files, LOC returns the number of the last record
+     read from or written to the file.
+
+   ■ For sequential files, LOC returns the current byte position in the
+     file, divided by 128.
+
+   ■ For a PIPE device, LOC returns 1 if any data is available in the
+     PIPE queue.</pre>
+  </body>
+</html>

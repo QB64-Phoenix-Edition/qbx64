@@ -1,0 +1,37 @@
+﻿<html>
+  <head>
+    <title>CurrentX and CurrentY Property Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example displays the CurrentX and CurrentY property values of a
+&apos; picture box control when you click the form.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with a
+&apos;    Picture box control about 3 inches wide
+&apos; 3. Set the picture box&apos;s AutoRedraw property to True
+&apos; 4. Press Alt+F4 to return to the programming environment
+&apos; 5. Copy the code example below to the form module
+&apos; 6. Press F5 to run the example
+
+ SUB Form_Load ()
+      &apos; Display the current X and Y location.
+     MsgA$ = &quot;The CurrentX and CurrentY positions within the picture box are:&quot;
+     MsgB$ = STR$(Picture1.CurrentX) + &quot;,&quot; + STR$(Picture1.CurrentY)
+     MsgC$ = &quot;Choose OK, then click the form to print to the picture box.&quot;
+     MSGBOX MsgA$ + MsgB$ + CHR$(10) + CHR$(13) + MsgC$
+ END SUB
+
+ SUB Form_Click ()
+     Picture1.PRINT &quot;This is just a test...&quot; &apos; Print to the form.
+      &apos; Display the current the new X and Y location.
+     MsgA$ = &quot;CurrentX and CurrentY values have changed to:&quot;
+     MsgB$ = STR$(Picture1.CurrentX) + &quot;,&quot; + STR$(Picture1.CurrentY)
+     MSGBOX MsgA$ + MsgB$
+ END SUB</pre>
+  </body>
+</html>

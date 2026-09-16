@@ -1,0 +1,39 @@
+﻿<html>
+  <head>
+    <title>Checked Property Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example displays a single menu on the menu bar. When you open the menu
+&apos; and choose the menu item, the checked symbol (•) is placed next to the menu
+&apos; item.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form
+&apos; 3. Choose Menu Design Window from the Window menu to create:
+&apos;   • Menu name
+&apos;   • Menu item
+&apos; 4. Set the first menu control properties:
+&apos;    • CtlName = &quot;MnuName&quot;
+&apos;    • Caption = &quot;MenuName&quot;
+&apos; 5. Choose Next and select the right (►) button
+&apos; 6. Set the second menu control properties:
+&apos;    • CtlName = &quot;MnuItem&quot;
+&apos;    • Caption = &quot;MenuItem&quot;
+&apos; 7. Choose Done to close the Menu Design window
+&apos; 8. Press Alt+F4 to return to the programming environment
+&apos; 9. Copy the code example below to the form module
+&apos;10. Press F5 to run the example
+
+ SUB MenuItem_Click ()                  &apos; Toggle checked symbol on menu item
+     IF MenuItem.Checked = -1 THEN
+          MenuItem.Checked = 0
+     ELSE
+          MenuItem.Checked = -1
+     END IF
+ END SUB</pre>
+  </body>
+</html>

@@ -1,0 +1,92 @@
+﻿<html>
+  <head>
+    <title>Directory List Box Control and DRAG Method Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the DRAG method to drag a file name to a text box
+&apos; where the path and the name of the file are displayed. When the program
+&apos; begins you will be able to browse your file system and find the CONSTANT.BI
+&apos; file in the C:\VBDOS subdirectory using the drive, directory, and file list
+&apos; box controls. Once you&apos;ve located the file, click the file name and drag it
+&apos; to the text control.
+&apos;
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Choose New Form from the File menu to create a form with:
+&apos;    • Drive list box
+&apos;    • Directory list box
+&apos;    • File list box
+&apos;    • Label
+&apos;    • Text box
+&apos;    Note: Use the default names for the controls in all cases. Size and
+&apos;    position all controls so they can be easily seen and used. The size and
+&apos;    position of the label is not important, since it will be changed at run
+&apos;    time.
+&apos; 3. Press Alt+F4 to return to the programming environment
+&apos; 4. Copy the code example below to the form module
+&apos; 5. Press F5 to run the example
+&apos;
+ SUB Dir1_Change ()                 &apos; Any change in Dir1
+     File1.Path = Dir1.Path         &apos; is reflected in File1
+ END SUB
+
+ SUB Dir1_Dragover (Source AS CONTROL, X AS SINGLE, Y AS SINGLE, State _
+     AS INTEGER)
+     &apos; Change pointer to no drop.
+     IF State = 0 THEN Source.MousePointer = 12
+     &apos; Use default mouse pointer.
+     IF State = 1 THEN Source.MousePointer = 0
+ END SUB
+
+ SUB Drive1_Change ()           &apos; Any change in Drive1
+     Dir1.Path = Drive1.Drive   &apos; is reflected in Dir1
+ END SUB
+
+ SUB Drive1_DragOver (Source AS CONTROL, X AS SINGLE, Y AS SINGLE, _
+     State AS INTEGER)
+     &apos; Change pointer to no drop.
+     IF State = 0 THEN Source.MousePointer = 12
+     &apos; Use default mouse pointer.
+ IF State = 1 THEN Source.MousePointer = 0
+ END SUB
+
+ SUB File1_DragOver (Source AS CONTROL, X AS SINGLE, Y AS SINGLE, State _
+     AS INTEGER)
+     ON ERROR RESUME NEXT
+     IF State = 0 AND RIGHT$(File1.Filename, 3) = &quot;.bi&quot; THEN
+        Label1.Text = File1.Path + &quot;\&quot; + File1.Filename
+        IF ERR THEN MSGBOX &quot;The file file could not be loaded.&quot;
+    ELSEIF State = 1 THEN
+    END IF
+ END SUB
+
+ SUB File1_MouseDown (Button AS INTEGER, Shift AS INTEGER, X AS SINGLE, _
+     Y AS SINGLE)
+     DY = TEXTHEIGHT(&quot;A&quot;)                     &apos; Get height of one line
+     Label1.MOVE File1.Left, File1.Top + Y - DY / 2, File1.Width, DY
+     Label1.DRAG                              &apos; Drag label outline
+ END SUB
+
+ SUB Form_DragOver (Source AS CONTROL, X AS SINGLE, Y AS SINGLE, State _
+     AS INTEGER)
+     &apos; Change pointer to no drop.
+     IF State = 0 THEN Source.MousePointer = 12
+     &apos; Use default mouse pointer.
+     IF State = 1 THEN Source.MousePointer = 0
+ END SUB
+
+ SUB Form_Load ()
+     Label1.Visible = 0      &apos; Make the label invisible
+     File1.Pattern = &quot;*.BI&quot;  &apos; Set file patterns
+ END SUB
+
+ SUB Text1_DragDrop (Source AS CONTROL, X AS SINGLE, Y AS SINGLE)
+     ON ERROR RESUME NEXT
+     Text1.Text = File1.Path + &quot;\ + File1.Filename
+     IF ERR THEN MSGBOX &quot;The file could not be loaded.&quot;
+ END SUB</pre>
+  </body>
+</html>

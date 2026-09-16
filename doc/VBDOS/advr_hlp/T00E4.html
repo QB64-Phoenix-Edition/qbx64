@@ -1,0 +1,42 @@
+﻿<html>
+  <head>
+    <title>IRR# Function Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T0264.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00E9.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>IRR# (valuearray#(), valuecount%, guess#, status%)</b>
+
+ Usage Notes
+   ■ The argument valuearray#() must contain at least one negative value (a
+     payment) and one positive value (a receipt).
+
+   ■ The argument guess# is your guess for what IRR# will be.
+
+   ■ IRR# is calculated by iteration. Starting with the value of guess#, IRR#
+     cycles through the calculation until the result is accurate within
+     .00001%. If after 20 tries it can&apos;t find a result that works, IRR#
+     returns a status of 1 (failure).
+
+   ■ In most cases you can assume guess# to be 0.1 (10%). However, if IRR#
+     returns a status of 1 (failure), or if the result is not close to what
+     you expected, try different values of guess#.
+
+   ■ The argument status% can be any variable that returns information about
+     the success or failure of the calculation. The value of status% will be
+     0 if the calculation was successful, and 1 if it was not.
+
+   ■ The internal rate of return is the interest rate received for an
+     investment consisting of payments (negative values) and receipts
+     (positive values) that occur at regular intervals.
+
+   ■ IRR# uses the order of values within the array to interpret the order
+     of payments and receipts. Be sure to enter your payment and receipt
+     values in the correct sequence.
+
+   ■ The cash flow for each period does not have to be even as it would be
+     for an annuity.
+</pre>
+  </body>
+</html>

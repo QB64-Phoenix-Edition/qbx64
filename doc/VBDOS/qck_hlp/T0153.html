@@ -1,0 +1,73 @@
+﻿<html>
+  <head>
+    <title>Object Events Summary</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Object Events Summary</b>
+
+ ■ Events are used with forms and controls to detect and perform actions.
+   When a valid event is detected, a special SUB procedure (called an event
+   handler or event procedure) is invoked. Visual Basic supports several
+   common events, including the detection of keystrokes, button clicks, and
+   mouse clicks.
+
+ ■ In earlier versions of Microsoft Basic, event statements were used to
+   detect events from module-level code. The occurrence of an event caused
+   the program to jump (using a GOSUB statement) to a particular line label
+   at the module level. This type of event-handling functionality is
+   included in Visual Basic for compatibility only. Use object-specific
+   events with forms. See: <i>◄</i><a href="T00D3.html">Error/Event Trapping Summary</a><i>►</i>
+
+ ■ Each event applies to a specific set of objects. A list of applicable
+   objects is defined in the Help topic for each individual event.
+
+ ■ Use the following syntax for form events:
+
+         <b>SUB Form_event ()</b>
+
+         • <b>event</b>      Name of the event
+
+  ■ Use the following syntax for control events:
+
+         <b>SUB ctlname_event ([Index AS INTEGER])</b>
+
+         • <b>ctlname</b>    Any valid control name
+
+         • <b>event</b>      Name of the event
+
+         • <b>Index</b>      Identifies which control receives the event in a
+                      control array
+
+ ■ The following events are available in Visual Basic:
+
+   <i>◄</i><a href="T0154.html">Change</a><i>►</i>          Change the value of a control
+   <i>◄</i><a href="T0155.html">Click</a><i>►</i>           Click a form or control
+   <i>◄</i><a href="T0156.html">DblClick</a><i>►</i>        Double-click a form or control
+   <i>◄</i><a href="T0167.html">DragDrop</a><i>►</i>        Drag and drop an object on a control
+   <i>◄</i><a href="T0168.html">DragOver</a><i>►</i>        Drag an object over a control
+   <i>◄</i><a href="T0157.html">DropDown</a><i>►</i>        Imminent drop-down of menu or list portion of combo box
+   <i>◄</i><a href="T0158.html">GotFocus</a><i>►</i>        Form or control receives the focus
+   <i>◄</i><a href="T0159.html">KeyDown</a><i>►</i>         Key is pressed down while a form or control has focus
+   <i>◄</i><a href="T015B.html">KeyPress</a><i>►</i>        ASCII-representable key is pressed
+   <i>◄</i><a href="T0159.html">KeyUp</a><i>►</i>           Key is released while a form or control has the focus
+   <i>◄</i><a href="T015C.html">Load</a><i>►</i>            Form is created and loaded into memory
+   <i>◄</i><a href="T015D.html">LostFocus</a><i>►</i>       Form or control loses the focus
+   <i>◄</i><a href="T015E.html">MouseDown</a><i>►</i>       Mouse button is pressed
+   <i>◄</i><a href="T0160.html">MouseMove</a><i>►</i>       Mouse is moved
+   <i>◄</i><a href="T015E.html">MouseUp</a><i>►</i>         Mouse button is released
+   <i>◄</i><a href="T0161.html">Paint</a><i>►</i>           Form or control is painted
+   <i>◄</i><a href="T0162.html">PathChange</a><i>►</i>      Assignment causes the drive path to change
+   <i>◄</i><a href="T0163.html">PatternChange</a><i>►</i>   Assignment causes the file pattern to change
+   <i>◄</i><a href="T0164.html">Resize</a><i>►</i>          Form is resized
+   <i>◄</i><a href="T0165.html">Timer</a><i>►</i>           Time limit set by Interval property is reached
+   <i>◄</i><a href="T0166.html">Unload</a><i>►</i>          Form is removed from memory
+
+ See Also
+    <i>◄</i><a href="T01AD.html">Controls Summary</a><i>►</i>                 <i>◄</i><a href="T01B5.html">Form</a><i>►</i>
+    <i>◄</i><a href="T01BF.html">Methods Summary</a><i>►</i>                  <i>◄</i><a href="T0169.html">Properties Summary</a><i>►</i>
+</pre>
+  </body>
+</html>

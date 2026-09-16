@@ -1,0 +1,104 @@
+﻿<html>
+  <head>
+    <title>Article Q47348</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="?VBDOS.HLP!blang.contents">Contents</a><i>►</i>  <i>◄</i><a href="?VBDOS.HLP!blang.index">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────────────────────────────────────────────────────────────────────────────
+                           <i>◄</i><a href="T00B4.html">Knowledge Base Contents</a><i>►</i>  <i>◄</i><a href="T009C.html">Knowledge Base Index</a><i>►</i>
+
+<b> Example of Passing Fixed-Length Strings from C to Basic</b> - Q47348
+
+ To pass a string from Microsoft C to compiled Basic, the string must
+ originate in Basic. A fixed-length string works best for this purpose.
+ In the C module, you can modify the string, and Basic will recognize
+ this modification because Basic is referencing the address of the
+ string.
+
+ More Information:
+
+ The following program is an example of passing a fixed-length string
+ from C to Basic (where the string is first allocated in Basic). Please
+ note that the C module needs to use the medium memory model.
+
+ Code Example
+ ------------
+
+ <b>Compile Steps</b>
+ -------------
+
+    BC callc.bas /o;
+
+    cl /c /AM stringf.c
+
+ <b>Link Step</b>
+ ---------
+
+    LINK callc+stringf /nod /noe ,,,vbdcl10e+mlibce;
+
+ <b>Basic Program</b>
+ -------------
+
+ &apos;CALLC.BAS
+ DECLARE SUB StringFar CDECL (_
+             BYVAL p1o AS INTEGER,_
+             BYVAL p1s AS INTEGER,_
+             p3 AS INTEGER)
+
+ DIM array AS STRING * 15
+
+ CLS
+ array = &quot;This is a test&quot; + CHR$(0)
+ CALL StringFar(VARPTR(array), VARSEG(array), LEN(array))
+ LOCATE 20,20
+ PRINT array
+ END
+
+ <b>C Program</b>
+ ---------
+
+ /* stringf.c */
+
+ #include &lt;stdio.h&gt;
+
+ void StringFar(char far *a, int *len) {
+    int i;
+
+    printf(&quot;The string is : %Fs\\&quot;,a);
+    printf(&quot; Index       Value       Character\&quot;);
+
+    for (i = 0;i &lt; *len; i++) {
+       printf(&quot;  %2d       %3d      %c\&quot;, i, a[i], a[i]);
+    }
+
+ /* This loop writes over the end of the string */
+    for (i = 10; i &lt; *len; i++) {
+       a[i] = 64;    // ASCII value for &apos;@&apos;
+    }
+ }
+
+ <b>Output</b>
+ ------
+
+ The string is : This is a test
+
+ Index       Value       Character
+  0           84          T
+  1          104          h
+  2          105          i
+  3          115          s
+  4           32
+  5          105          i
+  6          115          s
+  7           32
+  8                       a
+  9           32
+ 10          116          t
+ 11          101          e
+ 12          115          s
+ 13          116          t
+
+                     This is a @@@@</pre>
+  </body>
+</html>

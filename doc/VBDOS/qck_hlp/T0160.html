@@ -1,0 +1,48 @@
+﻿<html>
+  <head>
+    <title>MouseMove Event</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T00C3.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T0093.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Occurs when the user moves the mouse.
+
+    <b>SUB Form_MouseMove (Button AS INTEGER, Shift AS INTEGER,</b>
+                        <b>X AS SINGLE, Y AS SINGLE)</b>
+    <b>SUB ctlname_MouseMove ([Index AS INTEGER,] Button AS INTEGER,</b>
+                            <b>Shift AS INTEGER, X AS SINGLE, Y AS SINGLE)</b>
+
+    ■ <b>Button</b>  State of the mouse buttons, in which a bit is set if the
+              button is down. The Button argument is a bit field, with bits
+              corresponding to the left button (bit 0), and right button
+              (bit 1) ─ values 1, and 2, respectively. Button indicates the
+              complete state of the mouse buttons; some, all, or none of
+              these bits can be set, indicating that some, all, or none of
+              the buttons are pressed.
+
+    ■ <b>Shift</b>   State of the Shift, Ctrl, and Alt keys; bit is set if
+              the key is down. The Shift argument is a bit field, with
+              the least-significant bits corresponding to the Shift
+              key (bit 0), the Ctrl key (bit 1), and the Alt key (bit 2).
+              These bits correspond to the values 1, 2, and 4,
+              respectively. Shift indicates the state of these keys.
+              Some, all, or none of the bits can be set, indicating that
+              some, all, or none of the keys is pressed.
+
+    ■ <b>X</b>, <b>Y</b>    Current location of the mouse pointer.
+
+    ■ <b>Index</b>   Uniquely identifies a control in a control array.
+
+ Applies To
+    <i>◄</i><a href="T01B4.html">File List Box Control</a><i>►</i>            <i>◄</i><a href="T01B5.html">Form</a><i>►</i>
+    <i>◄</i><a href="T01B8.html">Label Control</a><i>►</i>                    <i>◄</i><a href="T01B9.html">List Box Control</a><i>►</i>
+    <i>◄</i><a href="T01BC.html">Picture Box Control</a><i>►</i>              <i>◄</i><a href="T01B2.html">Directory List Box</a><i>►</i>
+
+ See Also
+    <i>◄</i><a href="T015F.html">Button and Shift Arguments</a><i>►</i>       <i>◄</i><a href="T0155.html">Click Event</a><i>►</i>
+    <i>◄</i><a href="T0216.html">Creating a Control Array</a><i>►</i>         <i>◄</i><a href="T0156.html">DblClick Event</a><i>►</i>
+    <i>◄</i><a href="T019D.html">ScaleHeight Property</a><i>►</i>             <i>◄</i><a href="T019D.html">ScaleWidth Property</a><i>►</i>
+</pre>
+  </body>
+</html>

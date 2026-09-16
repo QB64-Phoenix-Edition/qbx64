@@ -1,0 +1,60 @@
+﻿<html>
+  <head>
+    <title>WGH (Dereference Global Handle)</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T000D.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+  <b>Syntax</b>
+
+  WGH &lt;handle&gt;
+
+  <b>Parameter</b>   <b>Description</b>
+
+  &lt;handle&gt;    Global memory handle of memory object to convert.
+
+  <b>Description</b>
+
+  To convert a global memory handle to a pointer, use the WGH command. WGH
+  converts a global memory handle into a near or a far pointer. Use WLH to
+  convert local memory handles.
+
+  See: <i>◄</i><a href="T00AA.html">Dereference Local Handle (WLH) command</a><i>►</i>
+
+  The WDG and WDL commands convert the handle into a pointer and display
+  the value of the pointer in &lt;segment:offset&gt; format. You can then use
+  that value to access the memory.
+
+  In a Windows program, the GlobalLock function is used to convert memory
+  handles into near or far pointers. You may know the handle of the memory
+  object, but you might not know what near or far address it refers to
+  unless you are debugging in an area where the program has just called
+  GlobalLock.
+
+  You use the WGH command to find out at any time what the pointer
+  addresses are for global memory handles.
+
+  <b>Example</b>
+
+  The following example is used to display a string in Window&apos;s global
+  heap. First, the following code sets up the string:
+
+  HANDLE hGlobalMem;
+  LPSTR  lpstr;
+
+  hGlobalMem = GlobalAlloc( GMEM_MOVEABLE, 10L )
+  lpstr = GlobalLock( hGlobalMem );
+  lstrcpy( lpstr, &quot;ABCDEF&quot; );
+  GlobalUnlock( hGlobalMem );
+
+  You can display the contents of the string with the following sequence
+  of commands:
+
+  &gt;wgh hGlobalMem
+  0192:6E30
+  &gt;? *(char far*) 0x0192:0x6E30,s
+                                    -♦-</pre>
+  </body>
+</html>

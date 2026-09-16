@@ -1,0 +1,40 @@
+﻿<html>
+  <head>
+    <title>EXP, LOG Functions Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T00B9.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T003F.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>EXP(numeric-expression)</b>
+ <b>LOG(numeric-expression)</b>
+
+ Usage Notes
+   ■ EXP and LOG are calculated in single precision if numeric-expression
+     is an integer or a single-precision value. If you use any other numeric
+     data type, EXP and LOG are calculated in double precision.
+
+   ■ The valid range for EXP numeric expressions is &lt;= 88.02969 (single-
+     precision) or &lt;= 709.782712893 (double-precision). If numeric-expression
+     is outside the valid range, Visual Basic generates the run-time error
+     message, &quot;Overflow.&quot;
+
+  ■ The constant e is approximately equal to 2.718282.
+
+   ■ The natural logarithm is the logarithm to the base e.
+
+   ■ You can calculate base-n logarithms for any number x by dividing the
+     natural logarithm of x by the natural logarithm of n:
+
+         LOGn = LOG(x)/LOGn
+
+     For example, the following FUNCTION procedure calculates base-10
+     logarithms:
+
+         FUNCTION LOG10(X) STATIC
+             LOG10 = LOG(X)/LOG(10)
+         END FUNCTION
+
+     See: <i>◄</i><a href="../qck_hlp/T00C2.html">FUNCTION Statement</a><i>►</i></pre>
+  </body>
+</html>

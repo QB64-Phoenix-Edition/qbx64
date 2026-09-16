@@ -1,0 +1,64 @@
+﻿<html>
+  <head>
+    <title>Menu Control Details</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <i>◄</i><a href="../qck_hlp/T01BA.html">Summary</a><i>►</i>  <b>◄Details►</b>  <i>◄</i><a href="../ex_hlp/T00F2.html">Example</a><i>►</i>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Usage Notes
+   ■ With menu controls, you can design and display a customized menu in your
+     application. Menu items can include commands the user can choose to
+     carry out an action, menu titles, and separator bars.
+
+   ■ A menu control exists for each menu title and menu item. These menu
+     controls can be named uniquely or grouped together by creating a
+     control array. Use the LOAD Statement to add a menu item to a control
+     array at run time. See: <i>◄</i><a href="../qck_hlp/T0216.html">Creating a Control Array</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T01C8.html">LOAD Statement</a><i>►</i>
+
+   ■ Menu controls that remain visible on a form and make up the menu bar
+     are called menu titles. Menu items are the menu controls that make up
+     a menu and become visible only when a top-level menu title is selected.
+     You can define up to five levels of menus.
+
+   ■ Menu items are created at design time using the Menu Design window in
+     the Form Designer. When a menu item is selected, the Click event occurs.
+     If the item selected is top level, the DropDown event also occurs for
+     the first item in the cascading menu. This allows you to write code to
+     initialize the menu before it is displayed. See: <i>◄</i><a href="../qck_hlp/T0157.html">DropDown Event</a><i>►</i>
+
+   ■ When a menu title is selected, the associated menu is displayed. Any
+     code written for the menu title&apos;s Click event is executed. It is not
+     advisable to write menu title Click event code that will cause a Paint
+     or any other events. A menu title&apos;s Click event should only be used to
+     change property values of lower level menu items.
+
+   ■ Menu controls have several unique property settings that affect the
+     appearance and accessibility of a menu item. These settings are
+     described in the following table:
+
+     Property   Setting      Description
+     ════════   ══════════   ═══════════════════════════════════════════════
+     Caption    - (hyphen)   Item displayed as a separator bar.(1)
+     Caption    &amp; (before    Letter in caption appears underlined; pressing
+                a letter)    Alt+ the letter selects this menu item.
+     Checked    True (-1)    Item appears with small dot (•) to the left;
+                             dot does not appear if item is top level.(2)
+     Enabled    True (-1)    Item receives events and displays a cascading
+                             menu (if one exists) when selected.
+     Enabled    False (0)    Item is unavailable; no action is performed when
+                             selected.
+     Visible    False (0)    Item is not displayed on the menu; any gaps are
+                             filled in by remaining menu items.
+     Separator  True (-1)    Item displayed as a separator bar.(1)
+     ────────────────────────────────────────────────────────────────────────
+     (1) A separator bar is created when you enter a single hyphen (-) in the
+         Caption box or select the Separator check box in the Menu Design
+         window.
+     (2) A dot (•) is displayed next to a menu item when you select the
+         Checked check box in the Menu Design window.
+
+     See: <i>◄</i><a href="../qck_hlp/T017E.html">Caption Property</a><i>►</i>    <i>◄</i><a href="../qck_hlp/T017F.html">Checked Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0186.html">Enabled Property</a><i>►</i>
+          <i>◄</i><a href="../qck_hlp/T01A1.html">Separator Property</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T01AB.html">Visible Property</a><i>►</i></pre>
+  </body>
+</html>

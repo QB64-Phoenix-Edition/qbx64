@@ -1,0 +1,113 @@
+﻿<html>
+  <head>
+    <title>Properties Summary</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ <b>Properties Summary</b>
+
+ ■ Properties determine the appearance and behavior of forms, controls, and
+   other objects.
+
+ ■ Property values can be passed to a SUB or FUNCTION procedure by reference.
+   Property names can be used in SELECT CASE statements, FOR...NEXT
+   statements, or for direct input (INPUT #1, BackColor).
+
+ ■ Each property applies to a specific set of objects. A list of applicable
+   objects is defined in the Help topic for each individual property.
+
+ ■ Use the following syntax to set properties in code:
+
+         <b>[form.][object.]property[ = setting%]</b>
+
+         • <b>form</b>       Name of the form; optional in some cases. If omitted,
+                      the implied form is used.
+
+         • <b>object</b>     Name of a form, special object, or control; optional
+                      in some cases. If omitted, the implied form or control
+                      is used.
+
+         • <b>property</b>   Any valid property name
+
+         • <b>setting%</b>   Any valid property setting
+
+ ■ The following properties are available in Visual Basic:
+
+   <i>◄</i><a href="T0175.html">ActiveControl</a><i>►</i> Returns name of control with the focus
+   <i>◄</i><a href="T0175.html">ActiveForm</a><i>►</i>    Returns name of form with the focus
+   <i>◄</i><a href="T0176.html">Alignment</a><i>►</i>     Specifies alignment style of text
+   <i>◄</i><a href="T0177.html">Archive</a><i>►</i>       Filters out files marked as archived
+   <i>◄</i><a href="T0178.html">Attached</a><i>►</i>      Determines if scroll bar will be attached to form
+   <i>◄</i><a href="T0179.html">AutoRedraw</a><i>►</i>    Determines if automatic repainting will occur
+   <i>◄</i><a href="T017A.html">AutoSize</a><i>►</i>      Indicates if control will resize to fit contents
+   <i>◄</i><a href="T017B.html">BackColor</a><i>►</i>     Determines background color of form/control
+   <i>◄</i><a href="T017C.html">BorderStyle</a><i>►</i>   Determines border style of form/control
+   <i>◄</i><a href="T017D.html">Cancel</a><i>►</i>        Defines Cancel button for command button
+   <i>◄</i><a href="T017E.html">Caption</a><i>►</i>       Defines text to appear inside a control or title bar
+   <i>◄</i><a href="T017F.html">Checked</a><i>►</i>       Indicates whether menu item is selected
+   <i>◄</i><a href="T0180.html">ControlBox</a><i>►</i>    Places Control-menu box on form
+   <i>◄</i><a href="T016C.html">ControlPanel</a><i>►</i>  Enables definition of default color settings
+   <i>◄</i><a href="T0181.html">CtlName</a><i>►</i>       Defines name of a control
+   <i>◄</i><a href="T0182.html">CurrentX</a><i>►</i>      Returns and sets current X (row) coordinate
+   <i>◄</i><a href="T0182.html">CurrentY</a><i>►</i>      Returns and sets current Y (column) coordinate
+   <i>◄</i><a href="T0183.html">Default</a><i>►</i>       Defines Default button for command button
+   <i>◄</i><a href="T0184.html">DragMode</a><i>►</i>      Sets mode for drag-and-drop operations
+   <i>◄</i><a href="T0185.html">Drive</a><i>►</i>         Sets or returns current disk drive
+   <i>◄</i><a href="T0186.html">Enabled</a><i>►</i>       Permits form or control to respond to events
+   <i>◄</i><a href="T0187.html">FileName</a><i>►</i>      Returns currently selected file name
+   <i>◄</i><a href="T017B.html">ForeColor</a><i>►</i>     Determines foreground color of form/control
+   <i>◄</i><a href="T0188.html">FormName</a><i>►</i>      Defines name of form
+   <i>◄</i><a href="T0189.html">FormType</a><i>►</i>      Specifies MDI container or standard form
+   <i>◄</i><a href="T018A.html">Height</a><i>►</i>        Sets or returns height of form, control, or screen
+   <i>◄</i><a href="T0177.html">Hidden</a><i>►</i>        Filters out files marked as hidden
+   <i>◄</i><a href="T018B.html">Index</a><i>►</i>         Number that identifies control if part of control array
+   <i>◄</i><a href="T018C.html">Interval</a><i>►</i>      Determines time between occurrences of Timer event
+   <i>◄</i><a href="T0191.html">LargeChange</a><i>►</i>   Determines amount of change when scroll bar is clicked
+   <i>◄</i><a href="T0192.html">Left</a><i>►</i>          Sets or returns horizontal position (col) of form/control
+   <i>◄</i><a href="T0193.html">List</a><i>►</i>          Allows access to items in list box or combo box
+   <i>◄</i><a href="T0194.html">ListCount</a><i>►</i>     Returns number of items in list box or combo box
+   <i>◄</i><a href="T0195.html">ListIndex</a><i>►</i>     Returns index of currently selected item
+   <i>◄</i><a href="T0196.html">Max</a><i>►</i>           Defines maximum number in allowed scroll bar range
+   <i>◄</i><a href="T0197.html">MaxButton</a><i>►</i>     Determines if Maximize button will be present on form
+   <i>◄</i><a href="T0196.html">Min</a><i>►</i>           Defines minimum number in allowed scroll bar range
+   <i>◄</i><a href="T0198.html">MinButton</a><i>►</i>     Determines if Minimize button will be present on form
+   <i>◄</i><a href="T0190.html">MousePointer</a><i>►</i>  Determines default character to represent mouse
+   <i>◄</i><a href="T0199.html">MultiLine</a><i>►</i>     Determines if text box will allow multiple lines
+   <i>◄</i><a href="T0177.html">Normal</a><i>►</i>        Allows display of files not marked by any attributes
+   <i>◄</i><a href="T019A.html">Parent</a><i>►</i>        Returns container of form/control
+   <i>◄</i><a href="T019B.html">Path</a><i>►</i>          Returns the currently selected path, including drive
+   <i>◄</i><a href="T019C.html">Pattern</a><i>►</i>       Filters file names to be displayed
+   <i>◄</i><a href="T018E.html">PrintTarget</a><i>►</i>   Specifies target printer for PRINTFORM method output
+   <i>◄</i><a href="T0177.html">ReadOnly</a><i>►</i>      Filters out files marked as read-only
+   <i>◄</i><a href="T019D.html">ScaleHeight</a><i>►</i>   Returns interior height of form/control
+   <i>◄</i><a href="T019D.html">ScaleWidth</a><i>►</i>    Returns interior width of form/control
+   <i>◄</i><a href="T019F.html">ScrollBars</a><i>►</i>    Defines presence and style of scroll bars
+   <i>◄</i><a href="T01A0.html">SelLength</a><i>►</i>     Returns length of selected text
+   <i>◄</i><a href="T01A0.html">SelStart</a><i>►</i>      Returns starting position of selected text
+   <i>◄</i><a href="T01A0.html">SelText</a><i>►</i>       Returns currently selected text
+   <i>◄</i><a href="T01A1.html">Separator</a><i>►</i>     Determines if a menu control is displayed as a separator
+   <i>◄</i><a href="T0191.html">SmallChange</a><i>►</i>   Determines amount of change when scroll bar is clicked
+   <i>◄</i><a href="T01A2.html">Sorted</a><i>►</i>        Determines if list will be sorted as new items change
+   <i>◄</i><a href="T01A3.html">Style</a><i>►</i>         Determines style of combo box
+   <i>◄</i><a href="T0177.html">System</a><i>►</i>        Filters out files marked as system
+   <i>◄</i><a href="T01A4.html">TabIndex</a><i>►</i>      Indicates control position in the tab order
+   <i>◄</i><a href="T01A5.html">TabStop</a><i>►</i>       Determines whether tabbing will stop at control
+   <i>◄</i><a href="T01A6.html">Tag</a><i>►</i>           Identifies form or control as changeable at run time
+   <i>◄</i><a href="T01A7.html">Text</a><i>►</i>          Defines text to display in a control
+   <i>◄</i><a href="T0192.html">Top</a><i>►</i>           Sets or returns vertical position (row) of form/control
+   <i>◄</i><a href="T01AA.html">Value</a><i>►</i>         Returns current state of control
+   <i>◄</i><a href="T01AB.html">Visible</a><i>►</i>       Determines visibility of form/control
+   <i>◄</i><a href="T018A.html">Width</a><i>►</i>         Sets or returns external width of form, control, or screen
+   <i>◄</i><a href="T01AC.html">WindowState</a><i>►</i>   Returns or sets visual state of form/control
+
+ ■ Form and control properties are stored in the far heap, with one far heap
+   segment (up to but not exceeding 64K) allocated for each form.
+
+ See Also
+    <i>◄</i><a href="T01AD.html">Controls Summary</a><i>►</i>                 <i>◄</i><a href="T01B5.html">Form</a><i>►</i>
+    <i>◄</i><a href="T01BF.html">Methods Summary</a><i>►</i>                  <i>◄</i><a href="T0153.html">Object Events Summary</a><i>►</i>
+</pre>
+  </body>
+</html>

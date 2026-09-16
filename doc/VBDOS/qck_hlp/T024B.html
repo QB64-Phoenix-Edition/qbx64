@@ -1,0 +1,42 @@
+﻿<html>
+  <head>
+    <title>INPUTBOX$ Function</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">  <b>◄Summary►</b>  <i>◄</i><a href="../advr_hlp/T00D2.html">Details</a><i>►</i>  <i>◄</i><a href="../ex_hlp/T0088.html">Example</a><i>►</i>                <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Displays a prompt in a dialog box, waits for the user to input text or
+ choose a button, and returns the contents of the edit box. INPUTBOX$ is
+ available in screen mode 0 only.
+
+     <b>INPUTBOX$(prompt$ [,title$ [,default$ [,xpos%, ypos%]]])</b>
+
+     ■ <b>prompt$</b>      String expression containing the message to display in
+                    the dialog box; maximum length is 255 characters
+
+     ■ <b>title$</b>       String expression to display in the title bar of the
+                    dialog box; if omitted, no title is dispaly; title$ text
+                    greater than 46 characters in length is truncated on the
+                    right
+
+     ■ <b>default$</b>     String expression to display in the edit box as the
+                    default response if no other input is provided; if
+                    omitted, the empty string is displayed (&quot;&quot;)
+
+     ■ <b>xpos%</b>        Numeric expression that specifies, in characters, the
+                    horizontal distance of the left edge of the dialog box
+                    from the left edge of the desktop; if omitted, dialog is
+                    centered
+
+     ■ <b>ypos%</b>        Numeric expression that specifies, in characters, the
+                    vertical distance of the top edge of the dialog box from
+                    the top edge of the desktop; if omitted, dialog is
+                    centered
+
+ See Also
+    <i>◄</i><a href="T007C.html">INPUT Statement</a><i>►</i>                  <i>◄</i><a href="T007D.html">INPUT # Statement</a><i>►</i>
+    <i>◄</i><a href="T024A.html">MSGBOX Function</a><i>►</i>                  <i>◄</i><a href="T0249.html">MSGBOX Statement</a><i>►</i>
+</pre>
+  </body>
+</html>

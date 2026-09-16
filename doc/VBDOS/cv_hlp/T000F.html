@@ -1,0 +1,61 @@
+﻿<html>
+  <head>
+    <title>Format Specifiers</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                             <i>◄</i><a href="T00BA.html">Up</a><i>►</i> <i>◄</i><a href="T0164.html">Contents</a><i>►</i> <i>◄</i><a href="T0165.html">Index</a><i>►</i> <i>◄</i><a href="?!B">Back</a><i>►</i>
+─────CodeView───────────────────────────────────────────────────────────────
+
+     The following characters can be used to specify the format of data
+     displayed in the Watch window, in the Quick Watch dialog box, and
+     in the output of the Display Expression (?) command:
+
+     <b>Character</b>  <b>Output Format</b>                 <b>Expression</b>   <b>Output</b>
+
+     d, i       Signed decimal integer        ?40000,d     -25536
+
+     u          Unsigned decimal integer      ?40000,u     40000
+
+     o          Octal integer                 ?40000,o     116100
+
+     x, X       Hexadecimal integer           ?40000,x     9c40
+
+     f          Signed value in floating-     ?3./2.,f     1.500000
+                point format with six
+                decimal places
+
+     e, E       Signed value in scientific    ?3./2.,e     1.500000e+00
+                notation with up to six
+                decimal places (trailing
+                zeros and decimal point are
+                truncated)
+
+     g, G       Signed value in floating-     ?3./2/,g     1.5
+                point decimal format or
+                scientific format, whichever
+                is more compact
+
+     c          Single character              ?65,c        A
+
+     s          Characters up to the first    ?&quot;String&quot;,s  String
+                null character
+
+     <b>Notes:</b>
+
+          The FORTRAN and Basic languages have no unsigned data types.
+          Using the u format specifer with negative numbers causes
+          output as positive values.
+
+          The letter E in scientific notation is uppercase if the
+          format is E or G and lowercase if the format is e or g.
+
+          The s string format prints characters up to the first null
+          character (ASCII 0).
+
+     See: <i>◄</i><a href="T00BA.html">Display Expression (?) Command</a><i>►</i>
+          <i>◄</i><a href="T00BB.html">Quick Watch (??) Command</a><i>►</i>
+          <i>◄</i><a href="T0065.html">Watch Window</a><i>►</i>
+                                    -♦-</pre>
+  </body>
+</html>

@@ -1,0 +1,36 @@
+﻿<html>
+  <head>
+    <title>ASC and CHR$ Functions Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses ASC to display the the ASCII code of any key entered by
+&apos; the user. CHR$ is used to define the Escape key as the exit key.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                              &apos; Clear the screen
+ PRINT TAB(20); &quot;Press &apos;Escape Key&apos; to END&quot;
+ PRINT : PRINT &quot; Extended&quot;, &quot;ASCII&quot;, &quot;Description&quot;
+ PRINT &quot; Code&quot;, &quot;Code&quot;
+ VIEW PRINT 6 TO 23
+ DO
+     KeyPress$ = INKEY$
+     SELECT CASE LEN(KeyPress$)
+         CASE 0:                  &apos; Do nothing, since no key was pressed
+         CASE 1:                  &apos; Standard ASCII key
+             ASCII% = ASC(KeyPress$)
+             PRINT , ASCII%, &quot;Standard ASCII Key&quot;
+         CASE 2:                  &apos; Extended key (Scan + ASCII codes)
+             SCAN% = ASC(LEFT$(KeyPress$, 1))
+             ASCII% = ASC(RIGHT$(KeyPress$, 1))
+             PRINT SCAN%; &quot;+&quot;; ASCII%, , &quot;Extended Key&quot;
+     END SELECT
+ LOOP UNTIL KeyPress$ = CHR$(27)</pre>
+  </body>
+</html>

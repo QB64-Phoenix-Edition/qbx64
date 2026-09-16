@@ -1,0 +1,41 @@
+﻿<html>
+  <head>
+    <title>OPEN Statement (File I/O) Alternate Syntax</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                                                 <i>◄</i><a href="T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+ Enables I/O to a file or device. This alternate syntax does not support any
+ of the access- and file-sharing options found in the primary syntax; it is
+ provided for compatibility with programs written in earlier versions of
+ Microsoft Basic.
+
+    <b>OPEN mode2$, [#]filenum%, file$ [,reclen%]</b>
+
+    ■ <b>mode2</b>       String expression that begins with one of the following
+                  characters and specifies the file mode:
+
+                  Character    File Mode
+                  ═════════    ═════════════════════════════════════════════
+                  O            Sequential output
+                  I            Sequential input
+                  R            Random-access file input/output
+                  B            Binary
+                  A            Sequential output; sets the file pointer to
+                               the end of the file and the record number to
+                               the last record of the file; a PRINT # or
+                               WRITE # statement appends to the file
+
+    ■ <b>filenum%</b>    Integer expression with a value between 1 and 255,
+                  inclusive
+
+    ■ <b>file$</b>       File name or path
+
+    ■ <b>reclen%</b>     For random-access files, the record length; for sequential
+                  files, the number of characters buffered
+
+ See Also
+    <i>◄</i><a href="T00CE.html">OPEN Statement (File I/O)</a><i>►</i></pre>
+  </body>
+</html>

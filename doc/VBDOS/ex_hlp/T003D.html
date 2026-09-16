@@ -1,0 +1,32 @@
+﻿<html>
+  <head>
+    <title>CVxMBF and MKxMBF$ Functions Example</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  </head>
+  <body>
+    <pre class="help-content">                        <b>◄Example►</b>                <i>◄</i><a href="../qck_hlp/T0000.html">Contents</a><i>►</i>  <i>◄</i><a href="../qck_hlp/T0139.html">Index</a><i>►</i>  <i>◄</i><a href="?!B">Back</a><i>►</i>
+──────────────────────────────────────────────────────────────────────────────
+&apos; This example uses the MKSMBF$ and CVSMBF functions.
+
+&apos; To try this example:
+&apos; 1. Choose New Project from the File menu
+&apos; 2. Copy the code example below to the code window
+&apos; 3. Press F5 to run the example
+
+ CLS                               &apos; Clear the screen
+ TYPE Buffer
+     SngNum AS STRING * 4
+     DblNum AS STRING * 8
+ END TYPE
+ DIM RecBuffer AS Buffer
+ OPEN &quot;TESTDAT.DAT&quot; FOR RANDOM AS #1 LEN = 12
+ SNum = 98.9
+ DNum = 645.3235622#
+ RecBuffer.SngNum = MKSMBF$(SNum)
+ RecBuffer.DblNum = MKDMBF$(DNum)
+ PUT #1, 1, RecBuffer
+ GET #1, 1, RecBuffer
+ CLOSE #1
+ PRINT CVSMBF(RecBuffer.SngNum), CVDMBF(RecBuffer.DblNum)</pre>
+  </body>
+</html>
