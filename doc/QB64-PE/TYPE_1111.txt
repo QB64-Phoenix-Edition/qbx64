@@ -1,0 +1,701 @@
+{{QBDLDATE:09-16-2026}}
+{{QBDLTIME:16:56:17}}
+'''TYPE''' definitions are used to create variables that can hold more than one value of a specific [[Variable Types|variable type]] and fixed byte length. Comparable to structures in C/C++.
+
+
+{{PageSyntax}}
+: [[TYPE]] {{Parameter|typename}}
+: .
+: . variable1 [[AS]] type1
+: . variable2 [[AS]] type2
+: .
+: . variableN [[AS]] typeN
+: .
+: [[END TYPE]]
+
+
+{{PageDescription}}
+* {{Parameter|typename}} is an undefined type name holder as it can hold any [[Variable Types|variable types]].
+* '''TYPE''' definitions should be placed in the main module before the program code.
+* '''TYPE''' definitions can be placed inside [[SUB]] or [[FUNCTION]] procedures in '''QB64(PE)''' only.
+** Note the {{Parameter|typename}} still belongs to the global scope (main module) and hence must be unique in the program to avoid duplicate definition errors.
+* '''TYPE''' definitions can contain fixed and variable length [[STRING]]s. (see [[#Availability|Availability]])
+* '''TYPE''' definitions can contain fixed-size array members. (see [[#Availability|Availability]])
+* Regular arrays can be dimensioned to hold '''TYPE''' variables ([[DIM]] arr(n) [[AS]] {{Parameter|typename}}).
+* '''TYPE''' definitions cannot be nested, but a '''TYPE''' may contain variables defined as another '''TYPE''' (var [[AS]] {{Parameter|typename}}, see Example 3).
+* '''TYPE''' definitions must be ended with [[END TYPE]].
+* Any '''TYPE''' definition must always be assigned to a actual variable for use, you cannot use the {{Parameter|typename}} directly. Array variables are allowed.
+* Type variables must be defined in every [[SUB]] or [[FUNCTION]] unless the variable is [[SHARED]].
+* Type variables use the DOT notation to read or write specific member values. They do not use type suffixes as they can hold any [[Variable Types|variable type]] values. The part before the dot is the variable name you assigned your defined '''TYPE''' to, and the part after the dot is the variable name used inside of the '''TYPE''' definition which you wanna access.
+* The name of the assigned type variable itself is sufficient to [[PUT]] # or [[GET]] # the entire '''TYPE''' with all its data at once.
+** You may also PUT and GET single members using the DOT notation.
+** You cannot PUT or GET entire type variables containing variable length strings.
+* Once a type variable is assigned you can find its byte size by using [[LEN]](typevariable). Note you cannot use the {{Parameter|typename}} for that.
+* '''TYPE''' definitions can also be placed in [[$INCLUDE]] text files.
+* The [[_BIT]] [[Variable Types|variable type]] is currently not supported inside '''TYPE''' definitions.
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''all'''
+File:Qbpe.png|'''all'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+* Since '''QB64 v1.3''' it is possible to use variable length strings inside definitions with the exception that you can't [[PUT]] # or [[GET]] # such type variables then.
+* Since '''QB64-PE v4.5.0''' it is possible to use fixed-size arrays inside definitions.
+
+
+{{PageExamples}}
+;Example 1: Creating a mouse [[INTERRUPT]] TYPE definition. Each [[INTEGER]] value is 2 bytes.
+{{CodeStart}}
+{{Cl|TYPE}} RegType
+    AX {{Cl|AS}} {{Cl|INTEGER}} {{Text|<nowiki>' mouse function to use</nowiki>|#919191}}
+    BX {{Cl|AS}} {{Cl|INTEGER}} {{Text|<nowiki>' mouse button</nowiki>|#919191}}
+    CX {{Cl|AS}} {{Cl|INTEGER}} {{Text|<nowiki>' mouse graphic column position</nowiki>|#919191}}
+    DX {{Cl|AS}} {{Cl|INTEGER}} {{Text|<nowiki>' mouse graphic row position</nowiki>|#919191}}
+    BP {{Cl|AS}} {{Cl|INTEGER}} {{Text|<nowiki>' not used by mouse, but required *</nowiki>|#919191}}
+    SI {{Cl|AS}} {{Cl|INTEGER}} {{Text|<nowiki>' not used by mouse, but required *</nowiki>|#919191}}
+    DI {{Cl|AS}} {{Cl|INTEGER}} {{Text|<nowiki>' not used by mouse, but required *</nowiki>|#919191}}
+    Flags {{Cl|AS}} {{Cl|INTEGER}} {{Text|<nowiki>' not used by mouse but required *</nowiki>|#919191}}
+    DS {{Cl|AS}} {{Cl|INTEGER}} {{Text|<nowiki>' used by INTERRUPTX only</nowiki>|#919191}}
+    ES {{Cl|AS}} {{Cl|INTEGER}} {{Text|<nowiki>' used by INTERRUPTX only</nowiki>|#919191}}
+{{Cl|END TYPE}}
+
+{{Cl|DIM}} {{Cl|SHARED}} InRegs {{Cl|AS}} RegType, OutRegs {{Cl|AS}} RegType {{Text|<nowiki>' create dot variables</nowiki>|#919191}}
+
+InRegs.AX = {{Text|3|#F580B1}} {{Text|<nowiki>' sets the mouse function to read the mouse buttons and position.</nowiki>|#919191}}
+
+{{Cl|CALL}} {{Cl|INTERRUPT}}({{Text|&H33|#F580B1}}, InRegs, OutRegs)
+
+column% = OutRegs.CX {{Text|<nowiki>' returns the current mouse column position</nowiki>|#919191}}
+{{CodeEnd}}
+{{PreStart}}
+'''Explanation'''
+ InRegs and OutRegs become the DOT variable prefix name for the TYPE
+ definition's variables. Each TYPE variable is designated as the DOT
+ variable's suffix.
+{{PreEnd}}
+
+----
+
+;Example 2: Creating an addressbook database for a [[RANDOM]] file.
+{{CodeStart}}
+{{Cl|TYPE}} ContactInfo
+    First {{Cl|AS}} {{Cl|STRING}} * {{Text|10|#F580B1}}
+    Last {{Cl|AS}} {{Cl|STRING}} * {{Text|15|#F580B1}}
+    Address1 {{Cl|AS}} {{Cl|STRING}} * {{Text|30|#F580B1}}
+    Address2 {{Cl|AS}} {{Cl|STRING}} * {{Text|30|#F580B1}}
+    City {{Cl|AS}} {{Cl|STRING}} * {{Text|15|#F580B1}}
+    State {{Cl|AS}} {{Cl|STRING}} * {{Text|2|#F580B1}}
+    Zip {{Cl|AS}} {{Cl|LONG}} {{Text|<nowiki>' (4 bytes)</nowiki>|#919191}}
+    Phone {{Cl|AS}} {{Cl|STRING}} * {{Text|12|#F580B1}}
+{{Cl|END TYPE}}
+
+{{Cl|DIM}} Contact {{Cl|AS}} ContactInfo {{Text|<nowiki>'create contact record variable for RANDOM file</nowiki>|#919191}}
+RecordLEN% = {{Cl|LEN}}(Contact) {{Text|<nowiki>' 118 bytes</nowiki>|#919191}}
+{{Text|<nowiki>'define values</nowiki>|#919191}}
+Contact.First = {{Text|<nowiki>"Ted"</nowiki>|#FFB100}} {{Text|<nowiki>' the fixed string length value will contain 7 extra spaces</nowiki>|#919191}}
+Contact.Zip = {{Text|15236|#F580B1}} {{Text|<nowiki>' LONG value that can be used to search certain zip code numbers.</nowiki>|#919191}}
+
+{{Cl|PUT}} #1, {{Text|5|#F580B1}}, Contact {{Text|<nowiki>'place contact info into fifth record position</nowiki>|#919191}}
+{{CodeEnd}}
+{{PreStart}}
+'''Explanation'''
+ Use the assigned type variable to find the RANDOM record length which
+ is 118 bytes. The DOT variable names consist of Contact as the prefix.
+{{PreEnd}}
+
+----
+
+;Example 3: Defining a TYPE variable as another variable type from a previous TYPE definition in QB64.
+{{CodeStart}}
+{{Cl|TYPE}} bar
+    b {{Cl|AS}} {{Cl|STRING}} * {{Text|10|#F580B1}}
+{{Cl|END TYPE}}
+
+{{Cl|TYPE}} foo
+    a {{Cl|AS}} {{Cl|SINGLE}}
+    c {{Cl|AS}} bar {{Text|<nowiki>'define variable as a bar type</nowiki>|#919191}}
+{{Cl|END TYPE}}
+
+{{Cl|DIM}} foobar {{Cl|AS}} foo {{Text|<nowiki>'create a variable to use the foo type</nowiki>|#919191}}
+foobar.a = {{Text|15.5|#F580B1}}
+foobar.c.b = {{Text|<nowiki>"this is me"</nowiki>|#FFB100}}
+
+{{Cl|PRINT}} foobar.a, foobar.c.b
+{{Cl|END}}
+{{CodeEnd}}
+
+----
+
+;Example 4: Nested fixed-size array members in TYPE definitions.
+{{CodeStart}}
+{{Cl|TYPE}} CellType
+    Value({{Text|0|#F580B1}} {{Cl|TO}} {{Text|2|#F580B1}}) {{Cl|AS}} {{Cl|INTEGER}} {{Text|<nowiki>' Three integer values</nowiki>|#919191}}
+{{Cl|END TYPE}}
+
+{{Cl|TYPE}} BoardType
+    Cell({{Text|0|#F580B1}} {{Cl|TO}} {{Text|1|#F580B1}}) {{Cl|AS}} CellType {{Text|<nowiki>' Two CellType members</nowiki>|#919191}}
+{{Cl|END TYPE}}
+
+{{Cl|DIM}} B {{Cl|AS}} BoardType
+
+B.Cell({{Text|0|#F580B1}}).Value({{Text|0|#F580B1}}) = {{Text|10|#F580B1}}
+B.Cell({{Text|0|#F580B1}}).Value({{Text|1|#F580B1}}) = {{Text|20|#F580B1}}
+B.Cell({{Text|0|#F580B1}}).Value({{Text|2|#F580B1}}) = {{Text|30|#F580B1}}
+
+{{Cl|PRINT}} B.Cell({{Text|0|#F580B1}}).Value({{Text|0|#F580B1}})
+{{Cl|PRINT}} B.Cell({{Text|0|#F580B1}}).Value({{Text|1|#F580B1}})
+{{Cl|PRINT}} B.Cell({{Text|0|#F580B1}}).Value({{Text|2|#F580B1}})
+{{CodeEnd}}
+{{PreStart}}
+'''Explanation'''
+ TYPE definitions can now contain fixed-size array members. In this
+ example, ''CellType'' contains an integer array member named ''Value''.
+ ''BoardType'' then contains an array of ''CellType'' members. This allows
+ array elements to be accessed through nested TYPE members using DOT
+ notation.
+{{PreEnd}}
+
+----
+
+;Example 5: Nested fixed-size array members in TYPE definitions.
+{{CodeStart}}
+{{Cl|TYPE}} TileType
+    Grid({{Text|0|#F580B1}} {{Cl|TO}} {{Text|1|#F580B1}}, {{Text|0|#F580B1}} {{Cl|TO}} {{Text|1|#F580B1}}) {{Cl|AS}} {{Cl|INTEGER}} {{Text|<nowiki>' 2 by 2 integer grid</nowiki>|#919191}}
+{{Cl|END TYPE}}
+
+{{Cl|TYPE}} MapType
+    Tile({{Text|0|#F580B1}} {{Cl|TO}} {{Text|1|#F580B1}}) {{Cl|AS}} TileType {{Text|<nowiki>' Two TileType members</nowiki>|#919191}}
+{{Cl|END TYPE}}
+
+{{Cl|DIM}} M {{Cl|AS}} MapType
+
+M.Tile({{Text|0|#F580B1}}).Grid({{Text|0|#F580B1}}, {{Text|0|#F580B1}}) = {{Text|1|#F580B1}}
+M.Tile({{Text|0|#F580B1}}).Grid({{Text|1|#F580B1}}, {{Text|0|#F580B1}}) = {{Text|2|#F580B1}}
+M.Tile({{Text|0|#F580B1}}).Grid({{Text|0|#F580B1}}, {{Text|1|#F580B1}}) = {{Text|3|#F580B1}}
+M.Tile({{Text|0|#F580B1}}).Grid({{Text|1|#F580B1}}, {{Text|1|#F580B1}}) = {{Text|4|#F580B1}}
+
+{{Cl|PRINT}} M.Tile({{Text|0|#F580B1}}).Grid({{Text|0|#F580B1}}, {{Text|0|#F580B1}})
+{{Cl|PRINT}} M.Tile({{Text|0|#F580B1}}).Grid({{Text|1|#F580B1}}, {{Text|0|#F580B1}})
+{{Cl|PRINT}} M.Tile({{Text|0|#F580B1}}).Grid({{Text|0|#F580B1}}, {{Text|1|#F580B1}})
+{{Cl|PRINT}} M.Tile({{Text|0|#F580B1}}).Grid({{Text|1|#F580B1}}, {{Text|1|#F580B1}})
+{{CodeEnd}}
+{{PreStart}}
+'''Explanation'''
+ TYPE definitions can now contain fixed-size array members. In this
+ example, ''TileType'' contains a two-dimensional integer array member
+ named ''Grid''. ''MapType'' then contains an array of ''TileType'' members.
+ The array values are accessed through nested TYPE members using DOT
+ notation.
+{{PreEnd}}
+
+----
+
+;Example 6: Screen saver, use nested fixed-size array members in TYPE definitions.
+{{CodeStart}}
+{{Cl|OPTION}} {{Cl|_EXPLICIT}}
+
+{{Cl|CONST}} WORK_W = {{Text|320|#F580B1}}
+{{Cl|CONST}} WORK_H = {{Text|180|#F580B1}}
+{{Cl|CONST}} SCREEN_W = {{Text|1280|#F580B1}}
+{{Cl|CONST}} SCREEN_H = {{Text|720|#F580B1}}
+{{Cl|CONST}} GRADIENT_TOTAL = {{Text|6|#F580B1}}
+{{Cl|CONST}} PARTICLE_TOTAL = {{Text|260|#F580B1}}
+
+{{Cl|TYPE}} GradientStopType
+    T {{Cl|AS}} {{Cl|SINGLE}}
+    R {{Cl|AS}} {{Cl|INTEGER}}
+    G {{Cl|AS}} {{Cl|INTEGER}}
+    B {{Cl|AS}} {{Cl|INTEGER}}
+{{Cl|END TYPE}}
+
+{{Cl|TYPE}} GradientType
+    StopCount {{Cl|AS}} {{Cl|INTEGER}}
+    StopData({{Text|0|#F580B1}} {{Cl|TO|To}} {{Text|7|#F580B1}}) {{Cl|AS}} GradientStopType
+    Lut({{Text|0|#F580B1}} {{Cl|TO|To}} {{Text|255|#F580B1}}, {{Text|0|#F580B1}} {{Cl|TO|To}} {{Text|2|#F580B1}}) {{Cl|AS}} {{Cl|_UNSIGNED}} {{Cl|_BYTE}}
+{{Cl|END TYPE}}
+
+{{Cl|TYPE}} FlowLayerType
+    Amp({{Text|0|#F580B1}} {{Cl|TO|To}} {{Text|3|#F580B1}}) {{Cl|AS}} {{Cl|SINGLE}}
+    FreqX({{Text|0|#F580B1}} {{Cl|TO|To}} {{Text|3|#F580B1}}) {{Cl|AS}} {{Cl|SINGLE}}
+    FreqY({{Text|0|#F580B1}} {{Cl|TO|To}} {{Text|3|#F580B1}}) {{Cl|AS}} {{Cl|SINGLE}}
+    Speed({{Text|0|#F580B1}} {{Cl|TO|To}} {{Text|3|#F580B1}}) {{Cl|AS}} {{Cl|SINGLE}}
+{{Cl|END TYPE}}
+
+{{Cl|TYPE}} SaverStateType
+    Gradients({{Text|0|#F580B1}} {{Cl|TO|To}} {{Text|5|#F580B1}}) {{Cl|AS}} GradientType
+    Layers({{Text|0|#F580B1}} {{Cl|TO|To}} {{Text|2|#F580B1}}) {{Cl|AS}} FlowLayerType
+{{Cl|END TYPE}}
+
+{{Cl|DIM}} {{Cl|SHARED}} saver {{Cl|AS}} SaverStateType
+{{Cl|DIM}} {{Cl|SHARED}} imgScreen {{Cl|AS}} {{Cl|LONG}}
+{{Cl|DIM}} {{Cl|SHARED}} imgWork {{Cl|AS}} {{Cl|LONG}}
+{{Cl|DIM}} {{Cl|SHARED}} memWork {{Cl|AS}} {{Cl|_MEM}}
+{{Cl|DIM}} {{Cl|SHARED}} memPixels {{Cl|AS}} {{Cl|_MEM}}
+
+{{Cl|DIM}} {{Cl|SHARED}} gradientSpan {{Cl|AS}} {{Cl|SINGLE}}
+{{Cl|DIM}} {{Cl|SHARED}} mouseStartX {{Cl|AS}} {{Cl|LONG}}
+{{Cl|DIM}} {{Cl|SHARED}} mouseStartY {{Cl|AS}} {{Cl|LONG}}
+
+{{Cl|DIM}} {{Cl|SHARED}} activeLut({{Text|0|#F580B1}} {{Cl|TO}} {{Text|255|#F580B1}}, {{Text|0|#F580B1}} {{Cl|TO}} {{Text|2|#F580B1}}) {{Cl|AS}} {{Cl|INTEGER}}
+
+{{Cl|REDIM}} {{Cl|SHARED}} pixelData({{Text|0|#F580B1}}) {{Cl|AS}} {{Cl|_UNSIGNED}} {{Cl|LONG}}
+{{Cl|REDIM}} {{Cl|SHARED}} glowData({{Text|0|#F580B1}}) {{Cl|AS}} {{Cl|SINGLE}}
+{{Cl|REDIM}} {{Cl|SHARED}} coordX({{Text|0|#F580B1}}) {{Cl|AS}} {{Cl|SINGLE}}
+{{Cl|REDIM}} {{Cl|SHARED}} coordY({{Text|0|#F580B1}}) {{Cl|AS}} {{Cl|SINGLE}}
+{{Cl|REDIM}} {{Cl|SHARED}} distData({{Text|0|#F580B1}}) {{Cl|AS}} {{Cl|SINGLE}}
+{{Cl|REDIM}} {{Cl|SHARED}} angData({{Text|0|#F580B1}}) {{Cl|AS}} {{Cl|SINGLE}}
+{{Cl|REDIM}} {{Cl|SHARED}} partX({{Text|0|#F580B1}}) {{Cl|AS}} {{Cl|SINGLE}}
+{{Cl|REDIM}} {{Cl|SHARED}} partY({{Text|0|#F580B1}}) {{Cl|AS}} {{Cl|SINGLE}}
+{{Cl|REDIM}} {{Cl|SHARED}} partVx({{Text|0|#F580B1}}) {{Cl|AS}} {{Cl|SINGLE}}
+{{Cl|REDIM}} {{Cl|SHARED}} partVy({{Text|0|#F580B1}}) {{Cl|AS}} {{Cl|SINGLE}}
+
+{{Cl|DIM}} done {{Cl|AS}} {{Cl|INTEGER}}
+{{Cl|DIM}} tm {{Cl|AS}} {{Cl|SINGLE}}
+
+{{Cl|RANDOMIZE}} {{Cl|TIMER (function)|TIMER}}
+
+gradientSpan = {{Text|8.5|#F580B1}}
+
+imgScreen = {{Cl|_NEWIMAGE}}(SCREEN_W, SCREEN_H, {{Text|32|#F580B1}})
+{{Cl|SCREEN}} imgScreen
+{{Cl|_FULLSCREEN}} {{Cl|_SQUAREPIXELS}}
+{{Cl|_TITLE}} {{Text|<nowiki>"QB64PE Plasma Saver"</nowiki>|#FFB100}}
+
+imgWork = {{Cl|_NEWIMAGE}}(WORK_W, WORK_H, {{Text|32|#F580B1}})
+
+{{Text|InitScene|#55FF55}}
+
+{{Cl|DO...LOOP|DO WHILE}} {{Cl|_MOUSEINPUT}}
+{{Cl|LOOP}}
+mouseStartX = {{Cl|_MOUSEX}}
+mouseStartY = {{Cl|_MOUSEY}}
+{{Cl|_MOUSEHIDE}}
+
+{{Cl|DO}}
+    tm = {{Cl|TIMER (function)|TIMER}}
+    {{Text|RenderFrame|#55FF55}} tm
+    {{Cl|_DISPLAY}}
+    {{Cl|_LIMIT}} {{Text|60|#F580B1}}
+
+    done = {{Text|0|#F580B1}}
+    {{Text|HandleExit|#55FF55}} done
+    {{Cl|_LIMIT}} {{Text|20|#F580B1}}
+{{Cl|DO...LOOP|LOOP UNTIL}} done <> {{Text|0|#F580B1}}
+
+{{Cl|_MOUSESHOW}}
+
+{{Cl|_MEMFREE}} memWork
+{{Cl|_MEMFREE}} memPixels
+
+{{Cl|IF}} imgWork <= {{Text|-2|#F580B1}} {{Cl|THEN}} {{Cl|_FREEIMAGE}} imgWork: imgWork = {{Text|0|#F580B1}}
+{{Cl|SCREEN}} {{Text|0|#F580B1}}
+{{Cl|IF}} imgScreen <= {{Text|-2|#F580B1}} {{Cl|THEN}} {{Cl|_FREEIMAGE}} imgScreen: imgScreen = {{Text|0|#F580B1}}
+
+{{Cl|END}}
+
+{{Cl|SUB}} {{Text|InitScene|#55FF55}}
+    {{Cl|DIM}} workCount {{Cl|AS}} {{Cl|LONG}}
+    {{Cl|DIM}} i {{Cl|AS}} {{Cl|LONG}}
+    {{Cl|DIM}} x {{Cl|AS}} {{Cl|LONG}}
+    {{Cl|DIM}} y {{Cl|AS}} {{Cl|LONG}}
+    {{Cl|DIM}} idx {{Cl|AS}} {{Cl|LONG}}
+    {{Cl|DIM}} nx {{Cl|AS}} {{Cl|SINGLE}}
+    {{Cl|DIM}} ny {{Cl|AS}} {{Cl|SINGLE}}
+
+    workCount = WORK_W * WORK_H
+
+    {{Cl|REDIM}} pixelData({{Text|0|#F580B1}} {{Cl|TO}} workCount - {{Text|1|#F580B1}}) {{Cl|AS}} {{Cl|_UNSIGNED}} {{Cl|LONG}}
+    {{Cl|REDIM}} glowData({{Text|0|#F580B1}} {{Cl|TO}} workCount - {{Text|1|#F580B1}}) {{Cl|AS}} {{Cl|SINGLE}}
+    {{Cl|REDIM}} coordX({{Text|0|#F580B1}} {{Cl|TO}} workCount - {{Text|1|#F580B1}}) {{Cl|AS}} {{Cl|SINGLE}}
+    {{Cl|REDIM}} coordY({{Text|0|#F580B1}} {{Cl|TO}} workCount - {{Text|1|#F580B1}}) {{Cl|AS}} {{Cl|SINGLE}}
+    {{Cl|REDIM}} distData({{Text|0|#F580B1}} {{Cl|TO}} workCount - {{Text|1|#F580B1}}) {{Cl|AS}} {{Cl|SINGLE}}
+    {{Cl|REDIM}} angData({{Text|0|#F580B1}} {{Cl|TO}} workCount - {{Text|1|#F580B1}}) {{Cl|AS}} {{Cl|SINGLE}}
+
+    {{Cl|REDIM}} partX({{Text|0|#F580B1}} {{Cl|TO}} PARTICLE_TOTAL - {{Text|1|#F580B1}}) {{Cl|AS}} {{Cl|SINGLE}}
+    {{Cl|REDIM}} partY({{Text|0|#F580B1}} {{Cl|TO}} PARTICLE_TOTAL - {{Text|1|#F580B1}}) {{Cl|AS}} {{Cl|SINGLE}}
+    {{Cl|REDIM}} partVx({{Text|0|#F580B1}} {{Cl|TO}} PARTICLE_TOTAL - {{Text|1|#F580B1}}) {{Cl|AS}} {{Cl|SINGLE}}
+    {{Cl|REDIM}} partVy({{Text|0|#F580B1}} {{Cl|TO}} PARTICLE_TOTAL - {{Text|1|#F580B1}}) {{Cl|AS}} {{Cl|SINGLE}}
+
+    memPixels = {{Cl|_MEM (function)|_MEM}}(pixelData())
+    memWork = {{Cl|_MEMIMAGE}}(imgWork)
+
+    {{Text|SeedLayers|#55FF55}}
+    {{Text|InitGradients|#55FF55}}
+
+    idx = {{Text|0|#F580B1}}
+    {{Cl|FOR}} y = {{Text|0|#F580B1}} {{Cl|TO}} WORK_H - {{Text|1|#F580B1}}
+        ny = (y - WORK_H * {{Text|0.5|#F580B1}}) / WORK_H
+        {{Cl|FOR}} x = {{Text|0|#F580B1}} {{Cl|TO}} WORK_W - {{Text|1|#F580B1}}
+            nx = (x - WORK_W * {{Text|0.5|#F580B1}}) / WORK_H
+
+            coordX(idx) = nx
+            coordY(idx) = ny
+            distData(idx) = {{Cl|SQR}}(nx * nx + ny * ny)
+            angData(idx) = {{Cl|_ATAN2}}(ny, nx)
+
+            idx = idx + {{Text|1|#F580B1}}
+        {{Cl|NEXT}} x
+    {{Cl|NEXT}} y
+
+    {{Cl|FOR}} i = {{Text|0|#F580B1}} {{Cl|TO}} PARTICLE_TOTAL - {{Text|1|#F580B1}}
+        partX(i) = {{Cl|RND}} * (WORK_W - {{Text|1|#F580B1}})
+        partY(i) = {{Cl|RND}} * (WORK_H - {{Text|1|#F580B1}})
+        partVx(i) = ({{Cl|RND}} - {{Text|0.5|#F580B1}}) * {{Text|0.2|#F580B1}}
+        partVy(i) = ({{Cl|RND}} - {{Text|0.5|#F580B1}}) * {{Text|0.2|#F580B1}}
+    {{Cl|NEXT}} i
+{{Cl|END SUB}}
+
+{{Cl|SUB}} {{Text|SeedLayers|#55FF55}}
+    saver.Layers({{Text|0|#F580B1}}).Amp({{Text|0|#F580B1}}) = {{Text|0.42|#F580B1}}
+    saver.Layers({{Text|0|#F580B1}}).Amp({{Text|1|#F580B1}}) = {{Text|0.36|#F580B1}}
+    saver.Layers({{Text|0|#F580B1}}).Amp({{Text|2|#F580B1}}) = {{Text|0.28|#F580B1}}
+    saver.Layers({{Text|0|#F580B1}}).Amp({{Text|3|#F580B1}}) = {{Text|0.21|#F580B1}}
+
+    saver.Layers({{Text|0|#F580B1}}).FreqX({{Text|0|#F580B1}}) = {{Text|2.2|#F580B1}}
+    saver.Layers({{Text|0|#F580B1}}).FreqX({{Text|1|#F580B1}}) = {{Text|3.7|#F580B1}}
+    saver.Layers({{Text|0|#F580B1}}).FreqX({{Text|2|#F580B1}}) = {{Text|5.5|#F580B1}}
+    saver.Layers({{Text|0|#F580B1}}).FreqX({{Text|3|#F580B1}}) = {{Text|7.8|#F580B1}}
+
+    saver.Layers({{Text|0|#F580B1}}).FreqY({{Text|0|#F580B1}}) = {{Text|1.7|#F580B1}}
+    saver.Layers({{Text|0|#F580B1}}).FreqY({{Text|1|#F580B1}}) = {{Text|2.8|#F580B1}}
+    saver.Layers({{Text|0|#F580B1}}).FreqY({{Text|2|#F580B1}}) = {{Text|4.4|#F580B1}}
+    saver.Layers({{Text|0|#F580B1}}).FreqY({{Text|3|#F580B1}}) = {{Text|6.1|#F580B1}}
+
+    saver.Layers({{Text|0|#F580B1}}).Speed({{Text|0|#F580B1}}) = {{Text|0.38|#F580B1}}
+    saver.Layers({{Text|0|#F580B1}}).Speed({{Text|1|#F580B1}}) = {{Text|0.57|#F580B1}}
+    saver.Layers({{Text|0|#F580B1}}).Speed({{Text|2|#F580B1}}) = {{Text|0.83|#F580B1}}
+    saver.Layers({{Text|0|#F580B1}}).Speed({{Text|3|#F580B1}}) = {{Text|1.10|#F580B1}}
+
+    saver.Layers({{Text|1|#F580B1}}).Amp({{Text|0|#F580B1}}) = {{Text|0.35|#F580B1}}
+    saver.Layers({{Text|1|#F580B1}}).Amp({{Text|1|#F580B1}}) = {{Text|0.29|#F580B1}}
+    saver.Layers({{Text|1|#F580B1}}).Amp({{Text|2|#F580B1}}) = {{Text|0.23|#F580B1}}
+    saver.Layers({{Text|1|#F580B1}}).Amp({{Text|3|#F580B1}}) = {{Text|0.18|#F580B1}}
+
+    saver.Layers({{Text|1|#F580B1}}).FreqX({{Text|0|#F580B1}}) = {{Text|1.9|#F580B1}}
+    saver.Layers({{Text|1|#F580B1}}).FreqX({{Text|1|#F580B1}}) = {{Text|3.2|#F580B1}}
+    saver.Layers({{Text|1|#F580B1}}).FreqX({{Text|2|#F580B1}}) = {{Text|4.9|#F580B1}}
+    saver.Layers({{Text|1|#F580B1}}).FreqX({{Text|3|#F580B1}}) = {{Text|6.7|#F580B1}}
+
+    saver.Layers({{Text|1|#F580B1}}).FreqY({{Text|0|#F580B1}}) = {{Text|2.4|#F580B1}}
+    saver.Layers({{Text|1|#F580B1}}).FreqY({{Text|1|#F580B1}}) = {{Text|3.8|#F580B1}}
+    saver.Layers({{Text|1|#F580B1}}).FreqY({{Text|2|#F580B1}}) = {{Text|5.3|#F580B1}}
+    saver.Layers({{Text|1|#F580B1}}).FreqY({{Text|3|#F580B1}}) = {{Text|7.5|#F580B1}}
+
+    saver.Layers({{Text|1|#F580B1}}).Speed({{Text|0|#F580B1}}) = {{Text|0.31|#F580B1}}
+    saver.Layers({{Text|1|#F580B1}}).Speed({{Text|1|#F580B1}}) = {{Text|0.49|#F580B1}}
+    saver.Layers({{Text|1|#F580B1}}).Speed({{Text|2|#F580B1}}) = {{Text|0.74|#F580B1}}
+    saver.Layers({{Text|1|#F580B1}}).Speed({{Text|3|#F580B1}}) = {{Text|0.96|#F580B1}}
+
+    saver.Layers({{Text|2|#F580B1}}).Amp({{Text|0|#F580B1}}) = {{Text|0.26|#F580B1}}
+    saver.Layers({{Text|2|#F580B1}}).Amp({{Text|1|#F580B1}}) = {{Text|0.21|#F580B1}}
+    saver.Layers({{Text|2|#F580B1}}).Amp({{Text|2|#F580B1}}) = {{Text|0.17|#F580B1}}
+    saver.Layers({{Text|2|#F580B1}}).Amp({{Text|3|#F580B1}}) = {{Text|0.13|#F580B1}}
+
+    saver.Layers({{Text|2|#F580B1}}).FreqX({{Text|0|#F580B1}}) = {{Text|2.8|#F580B1}}
+    saver.Layers({{Text|2|#F580B1}}).FreqX({{Text|1|#F580B1}}) = {{Text|4.5|#F580B1}}
+    saver.Layers({{Text|2|#F580B1}}).FreqX({{Text|2|#F580B1}}) = {{Text|6.3|#F580B1}}
+    saver.Layers({{Text|2|#F580B1}}).FreqX({{Text|3|#F580B1}}) = {{Text|8.4|#F580B1}}
+
+    saver.Layers({{Text|2|#F580B1}}).FreqY({{Text|0|#F580B1}}) = {{Text|2.1|#F580B1}}
+    saver.Layers({{Text|2|#F580B1}}).FreqY({{Text|1|#F580B1}}) = {{Text|3.5|#F580B1}}
+    saver.Layers({{Text|2|#F580B1}}).FreqY({{Text|2|#F580B1}}) = {{Text|5.8|#F580B1}}
+    saver.Layers({{Text|2|#F580B1}}).FreqY({{Text|3|#F580B1}}) = {{Text|7.9|#F580B1}}
+
+    saver.Layers({{Text|2|#F580B1}}).Speed({{Text|0|#F580B1}}) = {{Text|0.27|#F580B1}}
+    saver.Layers({{Text|2|#F580B1}}).Speed({{Text|1|#F580B1}}) = {{Text|0.44|#F580B1}}
+    saver.Layers({{Text|2|#F580B1}}).Speed({{Text|2|#F580B1}}) = {{Text|0.68|#F580B1}}
+    saver.Layers({{Text|2|#F580B1}}).Speed({{Text|3|#F580B1}}) = {{Text|0.89|#F580B1}}
+{{Cl|END SUB}}
+
+{{Cl|SUB}} {{Text|InitGradients|#55FF55}}
+    {{Cl|DIM}} i {{Cl|AS}} {{Cl|LONG}}
+    {{Cl|DIM}} c {{Cl|AS}} {{Cl|INTEGER}}
+
+    saver.Gradients({{Text|0|#F580B1}}).StopCount = {{Text|6|#F580B1}}
+    saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|0|#F580B1}}).T = {{Text|0.00|#F580B1}}: saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|0|#F580B1}}).R = {{Text|5|#F580B1}}: saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|0|#F580B1}}).G = {{Text|2|#F580B1}}: saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|0|#F580B1}}).B = {{Text|18|#F580B1}}
+    saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|1|#F580B1}}).T = {{Text|0.18|#F580B1}}: saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|1|#F580B1}}).R = {{Text|40|#F580B1}}: saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|1|#F580B1}}).G = {{Text|0|#F580B1}}: saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|1|#F580B1}}).B = {{Text|98|#F580B1}}
+    saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|2|#F580B1}}).T = {{Text|0.38|#F580B1}}: saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|2|#F580B1}}).R = {{Text|0|#F580B1}}: saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|2|#F580B1}}).G = {{Text|92|#F580B1}}: saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|2|#F580B1}}).B = {{Text|188|#F580B1}}
+    saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|3|#F580B1}}).T = {{Text|0.60|#F580B1}}: saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|3|#F580B1}}).R = {{Text|0|#F580B1}}: saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|3|#F580B1}}).G = {{Text|220|#F580B1}}: saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|3|#F580B1}}).B = {{Text|180|#F580B1}}
+    saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|4|#F580B1}}).T = {{Text|0.82|#F580B1}}: saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|4|#F580B1}}).R = {{Text|255|#F580B1}}: saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|4|#F580B1}}).G = {{Text|210|#F580B1}}: saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|4|#F580B1}}).B = {{Text|70|#F580B1}}
+    saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|5|#F580B1}}).T = {{Text|1.00|#F580B1}}: saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|5|#F580B1}}).R = {{Text|255|#F580B1}}: saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|5|#F580B1}}).G = {{Text|255|#F580B1}}: saver.Gradients({{Text|0|#F580B1}}).StopData({{Text|5|#F580B1}}).B = {{Text|255|#F580B1}}
+
+    saver.Gradients({{Text|1|#F580B1}}).StopCount = {{Text|6|#F580B1}}
+    saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|0|#F580B1}}).T = {{Text|0.00|#F580B1}}: saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|0|#F580B1}}).R = {{Text|2|#F580B1}}: saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|0|#F580B1}}).G = {{Text|8|#F580B1}}: saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|0|#F580B1}}).B = {{Text|20|#F580B1}}
+    saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|1|#F580B1}}).T = {{Text|0.16|#F580B1}}: saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|1|#F580B1}}).R = {{Text|0|#F580B1}}: saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|1|#F580B1}}).G = {{Text|45|#F580B1}}: saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|1|#F580B1}}).B = {{Text|130|#F580B1}}
+    saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|2|#F580B1}}).T = {{Text|0.37|#F580B1}}: saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|2|#F580B1}}).R = {{Text|0|#F580B1}}: saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|2|#F580B1}}).G = {{Text|180|#F580B1}}: saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|2|#F580B1}}).B = {{Text|235|#F580B1}}
+    saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|3|#F580B1}}).T = {{Text|0.58|#F580B1}}: saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|3|#F580B1}}).R = {{Text|90|#F580B1}}: saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|3|#F580B1}}).G = {{Text|255|#F580B1}}: saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|3|#F580B1}}).B = {{Text|180|#F580B1}}
+    saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|4|#F580B1}}).T = {{Text|0.80|#F580B1}}: saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|4|#F580B1}}).R = {{Text|240|#F580B1}}: saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|4|#F580B1}}).G = {{Text|255|#F580B1}}: saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|4|#F580B1}}).B = {{Text|120|#F580B1}}
+    saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|5|#F580B1}}).T = {{Text|1.00|#F580B1}}: saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|5|#F580B1}}).R = {{Text|255|#F580B1}}: saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|5|#F580B1}}).G = {{Text|255|#F580B1}}: saver.Gradients({{Text|1|#F580B1}}).StopData({{Text|5|#F580B1}}).B = {{Text|255|#F580B1}}
+
+    saver.Gradients({{Text|2|#F580B1}}).StopCount = {{Text|6|#F580B1}}
+    saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|0|#F580B1}}).T = {{Text|0.00|#F580B1}}: saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|0|#F580B1}}).R = {{Text|8|#F580B1}}: saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|0|#F580B1}}).G = {{Text|0|#F580B1}}: saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|0|#F580B1}}).B = {{Text|10|#F580B1}}
+    saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|1|#F580B1}}).T = {{Text|0.18|#F580B1}}: saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|1|#F580B1}}).R = {{Text|70|#F580B1}}: saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|1|#F580B1}}).G = {{Text|0|#F580B1}}: saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|1|#F580B1}}).B = {{Text|50|#F580B1}}
+    saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|2|#F580B1}}).T = {{Text|0.38|#F580B1}}: saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|2|#F580B1}}).R = {{Text|180|#F580B1}}: saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|2|#F580B1}}).G = {{Text|0|#F580B1}}: saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|2|#F580B1}}).B = {{Text|120|#F580B1}}
+    saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|3|#F580B1}}).T = {{Text|0.60|#F580B1}}: saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|3|#F580B1}}).R = {{Text|255|#F580B1}}: saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|3|#F580B1}}).G = {{Text|70|#F580B1}}: saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|3|#F580B1}}).B = {{Text|60|#F580B1}}
+    saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|4|#F580B1}}).T = {{Text|0.82|#F580B1}}: saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|4|#F580B1}}).R = {{Text|255|#F580B1}}: saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|4|#F580B1}}).G = {{Text|190|#F580B1}}: saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|4|#F580B1}}).B = {{Text|40|#F580B1}}
+    saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|5|#F580B1}}).T = {{Text|1.00|#F580B1}}: saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|5|#F580B1}}).R = {{Text|255|#F580B1}}: saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|5|#F580B1}}).G = {{Text|255|#F580B1}}: saver.Gradients({{Text|2|#F580B1}}).StopData({{Text|5|#F580B1}}).B = {{Text|230|#F580B1}}
+
+    saver.Gradients({{Text|3|#F580B1}}).StopCount = {{Text|6|#F580B1}}
+    saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|0|#F580B1}}).T = {{Text|0.00|#F580B1}}: saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|0|#F580B1}}).R = {{Text|3|#F580B1}}: saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|0|#F580B1}}).G = {{Text|0|#F580B1}}: saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|0|#F580B1}}).B = {{Text|25|#F580B1}}
+    saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|1|#F580B1}}).T = {{Text|0.18|#F580B1}}: saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|1|#F580B1}}).R = {{Text|0|#F580B1}}: saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|1|#F580B1}}).G = {{Text|20|#F580B1}}: saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|1|#F580B1}}).B = {{Text|95|#F580B1}}
+    saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|2|#F580B1}}).T = {{Text|0.38|#F580B1}}: saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|2|#F580B1}}).R = {{Text|70|#F580B1}}: saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|2|#F580B1}}).G = {{Text|0|#F580B1}}: saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|2|#F580B1}}).B = {{Text|160|#F580B1}}
+    saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|3|#F580B1}}).T = {{Text|0.60|#F580B1}}: saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|3|#F580B1}}).R = {{Text|255|#F580B1}}: saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|3|#F580B1}}).G = {{Text|0|#F580B1}}: saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|3|#F580B1}}).B = {{Text|170|#F580B1}}
+    saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|4|#F580B1}}).T = {{Text|0.82|#F580B1}}: saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|4|#F580B1}}).R = {{Text|0|#F580B1}}: saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|4|#F580B1}}).G = {{Text|220|#F580B1}}: saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|4|#F580B1}}).B = {{Text|255|#F580B1}}
+    saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|5|#F580B1}}).T = {{Text|1.00|#F580B1}}: saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|5|#F580B1}}).R = {{Text|255|#F580B1}}: saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|5|#F580B1}}).G = {{Text|255|#F580B1}}: saver.Gradients({{Text|3|#F580B1}}).StopData({{Text|5|#F580B1}}).B = {{Text|255|#F580B1}}
+
+    saver.Gradients({{Text|4|#F580B1}}).StopCount = {{Text|6|#F580B1}}
+    saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|0|#F580B1}}).T = {{Text|0.00|#F580B1}}: saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|0|#F580B1}}).R = {{Text|0|#F580B1}}: saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|0|#F580B1}}).G = {{Text|8|#F580B1}}: saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|0|#F580B1}}).B = {{Text|16|#F580B1}}
+    saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|1|#F580B1}}).T = {{Text|0.16|#F580B1}}: saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|1|#F580B1}}).R = {{Text|0|#F580B1}}: saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|1|#F580B1}}).G = {{Text|80|#F580B1}}: saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|1|#F580B1}}).B = {{Text|55|#F580B1}}
+    saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|2|#F580B1}}).T = {{Text|0.37|#F580B1}}: saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|2|#F580B1}}).R = {{Text|80|#F580B1}}: saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|2|#F580B1}}).G = {{Text|200|#F580B1}}: saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|2|#F580B1}}).B = {{Text|70|#F580B1}}
+    saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|3|#F580B1}}).T = {{Text|0.58|#F580B1}}: saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|3|#F580B1}}).R = {{Text|255|#F580B1}}: saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|3|#F580B1}}).G = {{Text|245|#F580B1}}: saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|3|#F580B1}}).B = {{Text|110|#F580B1}}
+    saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|4|#F580B1}}).T = {{Text|0.82|#F580B1}}: saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|4|#F580B1}}).R = {{Text|255|#F580B1}}: saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|4|#F580B1}}).G = {{Text|110|#F580B1}}: saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|4|#F580B1}}).B = {{Text|20|#F580B1}}
+    saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|5|#F580B1}}).T = {{Text|1.00|#F580B1}}: saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|5|#F580B1}}).R = {{Text|255|#F580B1}}: saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|5|#F580B1}}).G = {{Text|255|#F580B1}}: saver.Gradients({{Text|4|#F580B1}}).StopData({{Text|5|#F580B1}}).B = {{Text|255|#F580B1}}
+
+    saver.Gradients({{Text|5|#F580B1}}).StopCount = {{Text|6|#F580B1}}
+    saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|0|#F580B1}}).T = {{Text|0.00|#F580B1}}: saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|0|#F580B1}}).R = {{Text|6|#F580B1}}: saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|0|#F580B1}}).G = {{Text|4|#F580B1}}: saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|0|#F580B1}}).B = {{Text|12|#F580B1}}
+    saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|1|#F580B1}}).T = {{Text|0.16|#F580B1}}: saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|1|#F580B1}}).R = {{Text|38|#F580B1}}: saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|1|#F580B1}}).G = {{Text|0|#F580B1}}: saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|1|#F580B1}}).B = {{Text|92|#F580B1}}
+    saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|2|#F580B1}}).T = {{Text|0.37|#F580B1}}: saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|2|#F580B1}}).R = {{Text|155|#F580B1}}: saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|2|#F580B1}}).G = {{Text|0|#F580B1}}: saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|2|#F580B1}}).B = {{Text|165|#F580B1}}
+    saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|3|#F580B1}}).T = {{Text|0.58|#F580B1}}: saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|3|#F580B1}}).R = {{Text|255|#F580B1}}: saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|3|#F580B1}}).G = {{Text|70|#F580B1}}: saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|3|#F580B1}}).B = {{Text|140|#F580B1}}
+    saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|4|#F580B1}}).T = {{Text|0.82|#F580B1}}: saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|4|#F580B1}}).R = {{Text|255|#F580B1}}: saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|4|#F580B1}}).G = {{Text|210|#F580B1}}: saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|4|#F580B1}}).B = {{Text|110|#F580B1}}
+    saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|5|#F580B1}}).T = {{Text|1.00|#F580B1}}: saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|5|#F580B1}}).R = {{Text|255|#F580B1}}: saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|5|#F580B1}}).G = {{Text|255|#F580B1}}: saver.Gradients({{Text|5|#F580B1}}).StopData({{Text|5|#F580B1}}).B = {{Text|255|#F580B1}}
+
+    {{Cl|FOR}} i = {{Text|0|#F580B1}} {{Cl|TO}} GRADIENT_TOTAL - {{Text|1|#F580B1}}
+        {{Text|BuildGradientLut|#55FF55}} saver.Gradients(i)
+    {{Cl|NEXT}} i
+
+    {{Cl|FOR}} i = {{Text|0|#F580B1}} {{Cl|TO}} {{Text|255|#F580B1}}
+        {{Cl|FOR}} c = {{Text|0|#F580B1}} {{Cl|TO}} {{Text|2|#F580B1}}
+            activeLut(i, c) = saver.Gradients({{Text|0|#F580B1}}).Lut(i, c)
+        {{Cl|NEXT}} c
+    {{Cl|NEXT}} i
+{{Cl|END SUB}}
+
+{{Cl|SUB}} {{Text|BuildGradientLut|#55FF55}} (g {{Cl|AS}} GradientType)
+    {{Cl|DIM}} i {{Cl|AS}} {{Cl|INTEGER}}
+    {{Cl|DIM}} s {{Cl|AS}} {{Cl|INTEGER}}
+    {{Cl|DIM}} t {{Cl|AS}} {{Cl|SINGLE}}
+    {{Cl|DIM}} leftT {{Cl|AS}} {{Cl|SINGLE}}
+    {{Cl|DIM}} rightT {{Cl|AS}} {{Cl|SINGLE}}
+    {{Cl|DIM}} k {{Cl|AS}} {{Cl|SINGLE}}
+    {{Cl|DIM}} r {{Cl|AS}} {{Cl|INTEGER}}
+    {{Cl|DIM}} gg {{Cl|AS}} {{Cl|INTEGER}}
+    {{Cl|DIM}} b {{Cl|AS}} {{Cl|INTEGER}}
+
+    {{Cl|FOR}} i = {{Text|0|#F580B1}} {{Cl|TO}} {{Text|255|#F580B1}}
+        t = i / {{Text|255|#F580B1}}
+
+        s = {{Text|0|#F580B1}}
+        {{Cl|DO...LOOP|DO WHILE}} s < g.StopCount - {{Text|2|#F580B1}}
+            {{Cl|IF}} t <= g.StopData(s + {{Text|1|#F580B1}}).t {{Cl|THEN}} {{Cl|EXIT DO}}
+            s = s + {{Text|1|#F580B1}}
+        {{Cl|LOOP}}
+
+        leftT = g.StopData(s).t
+        rightT = g.StopData(s + {{Text|1|#F580B1}}).t
+
+        {{Cl|IF}} rightT > leftT {{Cl|THEN}}
+            k = (t - leftT) / (rightT - leftT)
+        {{Cl|ELSE}}
+            k = {{Text|0|#F580B1}}
+        {{Cl|END IF}}
+
+        r = g.StopData(s).r + (g.StopData(s + {{Text|1|#F580B1}}).r - g.StopData(s).r) * k
+        gg = g.StopData(s).g + (g.StopData(s + {{Text|1|#F580B1}}).g - g.StopData(s).g) * k
+        b = g.StopData(s).b + (g.StopData(s + {{Text|1|#F580B1}}).b - g.StopData(s).b) * k
+
+        {{Cl|IF}} r < {{Text|0|#F580B1}} {{Cl|THEN}} r = {{Text|0|#F580B1}} {{Cl|ELSE}} {{Cl|IF}} r > {{Text|255|#F580B1}} {{Cl|THEN}} r = {{Text|255|#F580B1}}
+        {{Cl|IF}} gg < {{Text|0|#F580B1}} {{Cl|THEN}} gg = {{Text|0|#F580B1}} {{Cl|ELSE}} {{Cl|IF}} gg > {{Text|255|#F580B1}} {{Cl|THEN}} gg = {{Text|255|#F580B1}}
+        {{Cl|IF}} b < {{Text|0|#F580B1}} {{Cl|THEN}} b = {{Text|0|#F580B1}} {{Cl|ELSE}} {{Cl|IF}} b > {{Text|255|#F580B1}} {{Cl|THEN}} b = {{Text|255|#F580B1}}
+
+        g.Lut(i, {{Text|0|#F580B1}}) = r
+        g.Lut(i, {{Text|1|#F580B1}}) = gg
+        g.Lut(i, {{Text|2|#F580B1}}) = b
+    {{Cl|NEXT}} i
+{{Cl|END SUB}}
+
+{{Cl|SUB}} {{Text|BlendPalette|#55FF55}} (ga {{Cl|AS}} {{Cl|INTEGER}}, gb {{Cl|AS}} {{Cl|INTEGER}}, k {{Cl|AS}} {{Cl|SINGLE}})
+    {{Cl|DIM}} i {{Cl|AS}} {{Cl|INTEGER}}
+    {{Cl|DIM}} c {{Cl|AS}} {{Cl|INTEGER}}
+    {{Cl|DIM}} v {{Cl|AS}} {{Cl|INTEGER}}
+
+    {{Cl|FOR}} i = {{Text|0|#F580B1}} {{Cl|TO}} {{Text|255|#F580B1}}
+        {{Cl|FOR}} c = {{Text|0|#F580B1}} {{Cl|TO}} {{Text|2|#F580B1}}
+            v = saver.Gradients(ga).Lut(i, c) + (saver.Gradients(gb).Lut(i, c) - saver.Gradients(ga).Lut(i, c)) * k
+            {{Cl|IF}} v < {{Text|0|#F580B1}} {{Cl|THEN}} v = {{Text|0|#F580B1}} {{Cl|ELSE}} {{Cl|IF}} v > {{Text|255|#F580B1}} {{Cl|THEN}} v = {{Text|255|#F580B1}}
+            activeLut(i, c) = v
+        {{Cl|NEXT}} c
+    {{Cl|NEXT}} i
+{{Cl|END SUB}}
+
+{{Cl|SUB}} {{Text|FadeGlow|#55FF55}}
+    {{Cl|DIM}} i {{Cl|AS}} {{Cl|LONG}}
+    {{Cl|DIM}} workCount {{Cl|AS}} {{Cl|LONG}}
+
+    workCount = WORK_W * WORK_H
+
+    {{Cl|FOR}} i = {{Text|0|#F580B1}} {{Cl|TO}} workCount - {{Text|1|#F580B1}}
+        glowData(i) = glowData(i) * {{Text|0.945|#F580B1}}
+        {{Cl|IF}} glowData(i) < {{Text|0.002|#F580B1}} {{Cl|THEN}} glowData(i) = {{Text|0|#F580B1}}
+    {{Cl|NEXT}} i
+{{Cl|END SUB}}
+
+{{Cl|SUB}} {{Text|UpdateParticles|#55FF55}} (tm {{Cl|AS}} {{Cl|SINGLE}})
+    {{Cl|DIM}} i {{Cl|AS}} {{Cl|LONG}}
+    {{Cl|DIM}} k {{Cl|AS}} {{Cl|INTEGER}}
+    {{Cl|DIM}} nx {{Cl|AS}} {{Cl|SINGLE}}
+    {{Cl|DIM}} ny {{Cl|AS}} {{Cl|SINGLE}}
+    {{Cl|DIM}} ax {{Cl|AS}} {{Cl|SINGLE}}
+    {{Cl|DIM}} ay {{Cl|AS}} {{Cl|SINGLE}}
+    {{Cl|DIM}} speedMul {{Cl|AS}} {{Cl|SINGLE}}
+    {{Cl|DIM}} power {{Cl|AS}} {{Cl|SINGLE}}
+
+    {{Cl|FOR}} i = {{Text|0|#F580B1}} {{Cl|TO}} PARTICLE_TOTAL - {{Text|1|#F580B1}}
+        nx = (partX(i) - WORK_W * {{Text|0.5|#F580B1}}) / WORK_H
+        ny = (partY(i) - WORK_H * {{Text|0.5|#F580B1}}) / WORK_H
+
+        ax = {{Text|0|#F580B1}}
+        ay = {{Text|0|#F580B1}}
+
+        {{Cl|FOR}} k = {{Text|0|#F580B1}} {{Cl|TO}} {{Text|3|#F580B1}}
+            ax = ax + {{Cl|SIN}}(nx * saver.Layers({{Text|0|#F580B1}}).FreqX(k) + ny * saver.Layers({{Text|1|#F580B1}}).FreqY(k) + tm * saver.Layers({{Text|0|#F580B1}}).Speed(k)) * saver.Layers({{Text|0|#F580B1}}).Amp(k)
+            ay = ay + {{Cl|COS}}(ny * saver.Layers({{Text|1|#F580B1}}).FreqX(k) - nx * saver.Layers({{Text|2|#F580B1}}).FreqY(k) - tm * saver.Layers({{Text|1|#F580B1}}).Speed(k)) * saver.Layers({{Text|1|#F580B1}}).Amp(k)
+        {{Cl|NEXT}} k
+
+        partVx(i) = partVx(i) * {{Text|0.92|#F580B1}} + ax * {{Text|0.11|#F580B1}}
+        partVy(i) = partVy(i) * {{Text|0.92|#F580B1}} + ay * {{Text|0.11|#F580B1}}
+
+        speedMul = {{Text|0.55|#F580B1}} + {{Text|0.22|#F580B1}} * {{Cl|SIN}}(tm * {{Text|0.70|#F580B1}} + i * {{Text|0.11|#F580B1}})
+
+        partX(i) = partX(i) + partVx(i) * speedMul + {{Cl|SIN}}(tm * {{Text|0.17|#F580B1}} + i * {{Text|0.07|#F580B1}}) * {{Text|0.15|#F580B1}}
+        partY(i) = partY(i) + partVy(i) * speedMul + {{Cl|COS}}(tm * {{Text|0.19|#F580B1}} + i * {{Text|0.09|#F580B1}}) * {{Text|0.15|#F580B1}}
+
+        {{Cl|IF}} partX(i) < {{Text|0|#F580B1}} {{Cl|THEN}} partX(i) = partX(i) + WORK_W
+        {{Cl|IF}} partX(i) >= WORK_W {{Cl|THEN}} partX(i) = partX(i) - WORK_W
+        {{Cl|IF}} partY(i) < {{Text|0|#F580B1}} {{Cl|THEN}} partY(i) = partY(i) + WORK_H
+        {{Cl|IF}} partY(i) >= WORK_H {{Cl|THEN}} partY(i) = partY(i) - WORK_H
+
+        power = {{Text|0.55|#F580B1}} + {{Text|0.75|#F580B1}} * ({{Text|0.5|#F580B1}} + {{Text|0.5|#F580B1}} * {{Cl|SIN}}(tm * {{Text|1.45|#F580B1}} + i * {{Text|0.37|#F580B1}}))
+        {{Text|StampGlow|#55FF55}} partX(i), partY(i), power
+    {{Cl|NEXT}} i
+{{Cl|END SUB}}
+
+{{Cl|SUB}} {{Text|StampGlow|#55FF55}} (cx {{Cl|AS}} {{Cl|SINGLE}}, cy {{Cl|AS}} {{Cl|SINGLE}}, power {{Cl|AS}} {{Cl|SINGLE}})
+    {{Cl|DIM}} ix {{Cl|AS}} {{Cl|LONG}}
+    {{Cl|DIM}} iy {{Cl|AS}} {{Cl|LONG}}
+    {{Cl|DIM}} x {{Cl|AS}} {{Cl|LONG}}
+    {{Cl|DIM}} y {{Cl|AS}} {{Cl|LONG}}
+    {{Cl|DIM}} dx {{Cl|AS}} {{Cl|LONG}}
+    {{Cl|DIM}} dy {{Cl|AS}} {{Cl|LONG}}
+    {{Cl|DIM}} idx {{Cl|AS}} {{Cl|LONG}}
+    {{Cl|DIM}} weight {{Cl|AS}} {{Cl|SINGLE}}
+
+    ix = {{Cl|INT}}(cx)
+    iy = {{Cl|INT}}(cy)
+
+    {{Cl|FOR}} dy = {{Text|-2|#F580B1}} {{Cl|TO}} {{Text|2|#F580B1}}
+        y = iy + dy
+        {{Cl|IF}} y >= {{Text|0|#F580B1}} {{Cl|AND (boolean)|AND}} y < WORK_H {{Cl|THEN}}
+            {{Cl|FOR}} dx = {{Text|-2|#F580B1}} {{Cl|TO}} {{Text|2|#F580B1}}
+                x = ix + dx
+                {{Cl|IF}} x >= {{Text|0|#F580B1}} {{Cl|AND (boolean)|AND}} x < WORK_W {{Cl|THEN}}
+                    idx = y * WORK_W + x
+                    weight = ({{Text|3|#F580B1}} - {{Cl|ABS}}(dx)) * ({{Text|3|#F580B1}} - {{Cl|ABS}}(dy)) * {{Text|0.030|#F580B1}} * power
+                    glowData(idx) = glowData(idx) + weight
+                    {{Cl|IF}} glowData(idx) > {{Text|2.6|#F580B1}} {{Cl|THEN}} glowData(idx) = {{Text|2.6|#F580B1}}
+                {{Cl|END IF}}
+            {{Cl|NEXT}} dx
+        {{Cl|END IF}}
+    {{Cl|NEXT}} dy
+{{Cl|END SUB}}
+
+{{Cl|SUB}} {{Text|RenderFrame|#55FF55}} (tm {{Cl|AS}} {{Cl|SINGLE}})
+    {{Cl|DIM}} workCount {{Cl|AS}} {{Cl|LONG}}
+    {{Cl|DIM}} i {{Cl|AS}} {{Cl|LONG}}
+    {{Cl|DIM}} phase {{Cl|AS}} {{Cl|SINGLE}}
+    {{Cl|DIM}} wholePhase {{Cl|AS}} {{Cl|LONG}}
+    {{Cl|DIM}} ga {{Cl|AS}} {{Cl|INTEGER}}
+    {{Cl|DIM}} gb {{Cl|AS}} {{Cl|INTEGER}}
+    {{Cl|DIM}} mixK {{Cl|AS}} {{Cl|SINGLE}}
+    {{Cl|DIM}} plasma {{Cl|AS}} {{Cl|SINGLE}}
+    {{Cl|DIM}} shadeIndex {{Cl|AS}} {{Cl|INTEGER}}
+    {{Cl|DIM}} shine {{Cl|AS}} {{Cl|SINGLE}}
+    {{Cl|DIM}} r {{Cl|AS}} {{Cl|INTEGER}}
+    {{Cl|DIM}} g {{Cl|AS}} {{Cl|INTEGER}}
+    {{Cl|DIM}} b {{Cl|AS}} {{Cl|INTEGER}}
+
+    workCount = WORK_W * WORK_H
+
+    {{Text|FadeGlow|#55FF55}}
+    {{Text|UpdateParticles|#55FF55}} tm
+
+    phase = tm / gradientSpan
+    wholePhase = {{Cl|INT}}(phase)
+    ga = wholePhase {{Cl|MOD}} GRADIENT_TOTAL
+    gb = (ga + {{Text|1|#F580B1}}) {{Cl|MOD}} GRADIENT_TOTAL
+    mixK = phase - wholePhase
+
+    {{Text|BlendPalette|#55FF55}} ga, gb, mixK
+
+    {{Cl|FOR}} i = {{Text|0|#F580B1}} {{Cl|TO}} workCount - {{Text|1|#F580B1}}
+        plasma = {{Text|128|#F580B1}}
+        plasma = plasma + {{Text|62|#F580B1}} * {{Cl|SIN}}(distData(i) * {{Text|15.0|#F580B1}} - tm * {{Text|1.70|#F580B1}} + {{Cl|SIN}}(angData(i) * {{Text|4.0|#F580B1}} + tm * {{Text|0.72|#F580B1}}) * {{Text|1.8|#F580B1}})
+        plasma = plasma + {{Text|40|#F580B1}} * {{Cl|SIN}}(coordX(i) * {{Text|12.0|#F580B1}} + tm * {{Text|1.15|#F580B1}})
+        plasma = plasma + {{Text|36|#F580B1}} * {{Cl|COS}}(coordY(i) * {{Text|14.0|#F580B1}} - tm * {{Text|0.96|#F580B1}})
+        plasma = plasma + {{Text|28|#F580B1}} * {{Cl|SIN}}((coordX(i) + coordY(i)) * {{Text|16.0|#F580B1}} + tm * {{Text|0.43|#F580B1}})
+        plasma = plasma + {{Text|18|#F580B1}} * {{Cl|COS}}((coordX(i) * coordX(i) + coordY(i) * coordY(i)) * {{Text|40.0|#F580B1}} - tm * {{Text|0.81|#F580B1}})
+        plasma = plasma + glowData(i) * {{Text|48.0|#F580B1}}
+
+        shadeIndex = {{Cl|INT}}(plasma)
+        {{Cl|IF}} shadeIndex < {{Text|0|#F580B1}} {{Cl|THEN}} shadeIndex = {{Text|0|#F580B1}} {{Cl|ELSE}} {{Cl|IF}} shadeIndex > {{Text|255|#F580B1}} {{Cl|THEN}} shadeIndex = {{Text|255|#F580B1}}
+
+        shine = glowData(i)
+
+        r = activeLut(shadeIndex, {{Text|0|#F580B1}}) + shine * {{Text|70|#F580B1}}
+        g = activeLut(shadeIndex, {{Text|1|#F580B1}}) + shine * {{Text|55|#F580B1}}
+        b = activeLut(shadeIndex, {{Text|2|#F580B1}}) + shine * {{Text|88|#F580B1}}
+
+        {{Cl|IF}} r < {{Text|0|#F580B1}} {{Cl|THEN}} r = {{Text|0|#F580B1}} {{Cl|ELSE}} {{Cl|IF}} r > {{Text|255|#F580B1}} {{Cl|THEN}} r = {{Text|255|#F580B1}}
+        {{Cl|IF}} g < {{Text|0|#F580B1}} {{Cl|THEN}} g = {{Text|0|#F580B1}} {{Cl|ELSE}} {{Cl|IF}} g > {{Text|255|#F580B1}} {{Cl|THEN}} g = {{Text|255|#F580B1}}
+        {{Cl|IF}} b < {{Text|0|#F580B1}} {{Cl|THEN}} b = {{Text|0|#F580B1}} {{Cl|ELSE}} {{Cl|IF}} b > {{Text|255|#F580B1}} {{Cl|THEN}} b = {{Text|255|#F580B1}}
+
+        pixelData(i) = {{Cl|_RGB32}}(r, g, b)
+    {{Cl|NEXT}} i
+
+    {{Cl|_MEMCOPY}} memPixels, memPixels.OFFSET, memPixels.SIZE {{Cl|TO}} memWork, memWork.OFFSET
+    {{Cl|_PUTIMAGE}} ({{Text|0|#F580B1}}, {{Text|0|#F580B1}})-(SCREEN_W - {{Text|1|#F580B1}}, SCREEN_H - {{Text|1|#F580B1}}), imgWork, {{Text|0|#F580B1}}
+{{Cl|END SUB}}
+
+{{Cl|SUB}} {{Text|HandleExit|#55FF55}} (done {{Cl|AS}} {{Cl|INTEGER}})
+    {{Cl|IF}} {{Cl|_KEYHIT}} <> {{Text|0|#F580B1}} {{Cl|THEN}}
+        done = {{Text|-1|#F580B1}}
+        {{Cl|EXIT SUB}}
+    {{Cl|END IF}}
+{{Cl|END SUB}}
+{{CodeEnd}}
+{{PreStart}}
+'''Note'''
+ Nested static arrays must be declared with numeric bounds or constants
+ only. Variable-based bounds are not allowed, because static arrays
+ must have a fixed size that cannot change during program execution. 
+{{PreEnd}}
+{{Small|All array usage examples by Petr}}
+
+{{PageSeeAlso}}
+* [[INTEGER]], [[SINGLE]], [[DOUBLE]]
+* [[LONG]], [[_INTEGER64]], [[_FLOAT]]
+* [[STRING]], [[_BYTE]], [[_BIT]], [[_OFFSET]]
+* [[_STATIC (type field)]], [[_DYNAMIC (type field)]]
+* [[GET|GET #]], [[PUT|PUT #]], [[BINARY]]
+* [[GET (graphics statement)]], [[PUT (graphics statement)]]
+* [[LEN]], [[LOF]], [[EOF]]
+* [[Bitmaps]], [[Creating Icon Bitmaps#Icon_to_Bitmap_Conversion_Function|Icon to Bitmap Conversion Function]]
+
+
+{{PageNavigation}}

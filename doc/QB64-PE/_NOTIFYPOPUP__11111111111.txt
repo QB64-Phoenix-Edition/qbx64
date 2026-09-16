@@ -1,0 +1,54 @@
+{{QBDLDATE:09-16-2026}}
+{{QBDLTIME:16:49:26}}
+{{DISPLAYTITLE:_NOTIFYPOPUP}}
+The '''_NOTIFYPOPUP''' statement shows a system notification.
+
+
+{{PageSyntax}}
+: '''_NOTIFYPOPUP''' [{{Parameter|title$}}][, {{Parameter|message$}}][, {{Parameter|iconType$}}]
+
+
+{{PageParameters}}
+* {{Parameter|title$}} is the notification title (usually appears above message and in bold)
+* {{Parameter|message$}} is the notification message
+* {{Parameter|iconType$}} is the notification icon type (this can be '''"info"''', '''"warning"''', or '''"error"''')
+
+
+{{PageDescription}}
+* All parameters are optional
+* Not using any parameters will show a blank notification
+* The notification popup will show where OS notifications are expected / configured by the system
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''none'''
+File:Qbpe.png|'''v3.4.0'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+
+
+{{PageExamples}}
+; Example : Show a system notification after completing a lengthy task
+{{CodeStart}}
+{{Cl|_NOTIFYPOPUP}} "My Cool App", "Conversion complete!", "info"
+{{CodeEnd}}
+
+
+{{PageSeeAlso}}
+* [https://qb64phoenix.com/forum/showthread.php?tid=2843 Featured in our "Keyword of the Day" series]
+* [[_MESSAGEBOX]]
+* [[_MESSAGEBOX (function)]]
+* [[_INPUTBOX$]]
+* [[_SELECTFOLDERDIALOG$]]
+* [[_COLORCHOOSERDIALOG]]
+* [[_OPENFILEDIALOG$]]
+* [[_SAVEFILEDIALOG$]]
+
+
+{{PageNavigation}}

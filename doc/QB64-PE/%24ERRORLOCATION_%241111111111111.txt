@@ -1,0 +1,37 @@
+{{QBDLDATE:09-16-2026}}
+{{QBDLTIME:16:43:44}}
+The '''$ERRORLOCATION''' metacommand is used to enable additional diagnostics for ''Critical Errors''. It allows the compiler to inject additional source line tracking code into your program.
+
+
+{{PageSyntax}}
+: [[$ERRORLOCATION]]
+
+
+{{PageDescription}}
+* Usually ''Critical Errors'' such as ''Division by zero'' cannot provide you with a meaningful line number in your program. That is, because of it's severeness the program can in most cases not be continued until reaching the regular QB64(PE) error handling logic which determines the line.
+* The only way around is to inject additional code which continously keeps track of the currently executed line, so that the line is already known in the moment the ''Critical Error'' happens.
+* As this means to have additional code to be executed for every single line in your program, it's obvious that this causes bloat and execution speed loss, hence this behavior is disabled by default.
+* Enabling this extra diagnosis is considered a short term '''debug''' option only, once you fixed all bugs and your program is running as expected, you should remove the '''$ERRORLOCATION''' metacommand.
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''none'''
+File:Qbpe.png|'''v4.6.0'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+
+
+{{PageSeeAlso}}
+* [[ERROR]], [[ON ERROR]], [[ERR]], [[ERL]], [[ERROR Codes]]
+* [[_ERRORLINE]], [[_ERRORMESSAGE$]]
+* [[_INCLERRORLINE]], [[_INCLERRORFILE$]]
+* [[Metacommand]]
+
+
+{{PageNavigation}}

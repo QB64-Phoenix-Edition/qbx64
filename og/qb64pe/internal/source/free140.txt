@@ -1,4 +1,0 @@
-if(oldstr4433){
-if(oldstr4433->fixed)qbs_set(oldstr4433,_FUNC_NUMELEMENTS_STRING_A);
-qbs_free(_FUNC_NUMELEMENTS_STRING_A);
-}

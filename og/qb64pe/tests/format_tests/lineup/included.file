@@ -1,2 +1,0 @@
-'This is not a .bas file so it doesn't get picked up as a test
-print "Boo"

@@ -1,0 +1,34 @@
+{{QBDLDATE:09-16-2026}}
+{{QBDLTIME:16:46:43}}
+{{DISPLAYTITLE:_CAPSLOCK (function)}}
+The '''_CAPSLOCK''' function returns the current state of the Caps Lock key as ''on'' or ''off''.
+
+
+{{PageSyntax}}
+: {{Parameter|keyStatus%%}} = [[_CAPSLOCK (function)| _CAPSLOCK]]
+
+
+{{PageDescription}}
+* Returns true (-1) if Caps Lock is currently enabled.
+* Returns false (0) if Caps Lock is currently disabled.
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''v1.4'''
+File:Qbpe.png|'''all'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+* Supported across all platforms (Windows, Linux, macOS) since '''QB64-PE v4.7.0'''. Previously Windows-only.
+
+
+{{PageSeeAlso}}
+* [[_NUMLOCK (function)]], [[_SCROLLLOCK (function)]]
+* [[_CAPSLOCK]] (statement), [[_NUMLOCK]] (statement), [[_SCROLLLOCK]] (statement)
+
+
+{{PageNavigation}}

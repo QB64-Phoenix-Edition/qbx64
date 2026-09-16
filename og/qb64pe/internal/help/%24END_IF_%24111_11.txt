@@ -1,3 +1,0 @@
-{{QBDLDATE:07-28-2026}}
-{{QBDLTIME:22:48:45}}
-See page [[$IF]]

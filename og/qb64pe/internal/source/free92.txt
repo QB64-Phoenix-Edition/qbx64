@@ -1,5 +1,0 @@
-if(oldstr4240){
-if(oldstr4240->fixed)qbs_set(oldstr4240,_FUNC_CONVERTTABS_STRING_A2);
-qbs_free(_FUNC_CONVERTTABS_STRING_A2);
-}
-qbs_free(_FUNC_CONVERTTABS_STRING_A);

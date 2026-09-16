@@ -1,4 +1,0 @@
-if(oldstr2668){
-if(oldstr2668->fixed)qbs_set(oldstr2668,_SUB_UDTAPPLYFIELDMODE_STRING_TOKEN);
-qbs_free(_SUB_UDTAPPLYFIELDMODE_STRING_TOKEN);
-}

@@ -1,0 +1,43 @@
+{{QBDLDATE:09-16-2026}}
+{{QBDLTIME:16:49:14}}
+{{DISPLAYTITLE:_MOUSEHIDE}}
+The [[_MOUSEHIDE]] statement hides the mouse cursor and can optionally lock the mouse into a raw motion input mode.
+
+
+{{PageSyntax}}
+: [[_MOUSEHIDE]] ['''_DISABLE''']
+
+
+{{PageDescription}}
+* Hides the mouse cursor from being displayed when hovering over the program's window.
+* When the optional '''_DISABLE''' parameter is used, the cursor is both hidden and locked into raw input mode.
+** In this mode, the mouse provides unlimited relative delta motion through [[_MOUSEMOVEMENTX]] and [[_MOUSEMOVEMENTY]], allowing for infinite movement without the cursor hitting the edges of the screen.
+** This is ideal for 3D camera controls, first-person shooter navigation, or customized mouse tracking where bounds limits are unwanted.
+** To escape disabled mode and return normal cursor functionality, use [[_MOUSESHOW]].
+** Works consistently across Windows, Linux, and macOS.
+* You can check if the mouse is currently disabled using the [[_MOUSEDISABLED]] function.
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''v0.851'''
+File:Qbpe.png|'''all'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+* Support for '''_DISABLE''' was added in '''QB64-PE v4.7.0'''.
+
+
+{{PageSeeAlso}}
+* [[_MOUSESHOW]]
+* [[_MOUSEDISABLED]]
+* [[_MOUSEMOVEMENTX]], [[_MOUSEMOVEMENTY]]
+* [[_MOUSEINPUT]]
+* [[_MOUSEMOVE]]
+
+
+{{PageNavigation}}

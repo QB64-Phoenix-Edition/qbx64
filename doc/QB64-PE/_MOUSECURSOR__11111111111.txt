@@ -1,0 +1,75 @@
+{{QBDLDATE:09-16-2026}}
+{{QBDLTIME:16:56:45}}
+{{DISPLAYTITLE:_MOUSECURSOR}}
+The '''_MOUSECURSOR''' statement sets the hardware mouse cursor to a custom image created or loaded by the program.
+
+
+{{PageSyntax}}
+: [[_MOUSECURSOR]] {{Parameter|imageHandle&}} [, ({{Parameter|hotspotX&}}, {{Parameter|hotspotY&}})]
+
+
+{{PageDescription}}
+* {{Parameter|imageHandle&}} is the handle of an image created with [[_NEWIMAGE]] or loaded with [[_LOADIMAGE]] to be used as the mouse cursor.
+* {{Parameter|hotspotX&}} and {{Parameter|hotspotY&}} optionally specify the exact X and Y pixel coordinate within the image that represents the "clicking point" (hotspot). 
+* If the hotspot coordinates are omitted, they default to (0, 0), which is the top-left corner of the image.
+* Passing an invalid or zero (0) image handle will restore the default operating system mouse cursor.
+* Unlike drawing an image at the mouse coordinates manually, using '''_MOUSECURSOR''' delegates the rendering to the OS window manager, ensuring lag-free cursor movement regardless of the program's framerate.
+* The cursor image should have transparency (an alpha channel or a cleared background color) for best results.
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''none'''
+File:Qbpe.png|'''v4.7.0'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+
+
+{{PageExamples}}
+;Example: Using a custom software image as the hardware cursor.
+{{CodeStart}}
+{{Cm|$RESIZE}}:{{Cl|ON}}
+
+{{Cl|SCREEN}} {{Cl|_NEWIMAGE}}({{Text|800|#F580B1}}, {{Text|600|#F580B1}}, {{Text|12|#F580B1}})
+
+{{Text|<nowiki>' Create a simple crosshair image for our custom cursor</nowiki>|#919191}}
+cursor& = {{Cl|_NEWIMAGE}}({{Text|32|#F580B1}}, {{Text|32|#F580B1}}, {{Text|32|#F580B1}})
+{{Cl|_DEST}} cursor&
+{{Cl|COLOR}} {{Cl|_RGB32}}({{Text|255|#F580B1}}, {{Text|0|#F580B1}}, {{Text|0|#F580B1}})
+{{Cl|LINE}} ({{Text|16|#F580B1}}, {{Text|0|#F580B1}})-({{Text|16|#F580B1}}, {{Text|31|#F580B1}})
+{{Cl|LINE}} ({{Text|0|#F580B1}}, {{Text|16|#F580B1}})-({{Text|31|#F580B1}}, {{Text|16|#F580B1}})
+{{Cl|_DEST}} {{Text|0|#F580B1}}
+
+{{Text|<nowiki>' Set the custom cursor with the hotspot directly in the center (16, 16)</nowiki>|#919191}}
+{{Cl|_MOUSECURSOR}} cursor&, ({{Text|16|#F580B1}}, {{Text|16|#F580B1}})
+
+{{Cl|PRINT}} {{Text|<nowiki>"Move the mouse to see the custom crosshair cursor!"</nowiki>|#FFB100}}
+{{Cl|PRINT}} {{Text|<nowiki>"Press ESC to exit."</nowiki>|#FFB100}}
+
+c& = {{Text|15|#F580B1}}
+
+{{Cl|WHILE}} {{Cl|_KEYHIT}} <> _KEY_ESC
+    {{Cl|WHILE}} {{Cl|_MOUSEINPUT}}
+        {{Cl|IF}} {{Cl|_MOUSEBUTTON}}({{Text|2|#F580B1}}) {{Cl|THEN}} c& = (c& + {{Text|1|#F580B1}}) {{Cl|AND}} {{Text|15|#F580B1}}
+        {{Cl|IF}} {{Cl|_MOUSEBUTTON}}({{Text|1|#F580B1}}) {{Cl|THEN}} {{Cl|LINE}} -({{Cl|_MOUSEX}}, {{Cl|_MOUSEY}}), c&
+    {{Cl|WEND}}
+
+    {{Cl|_LIMIT}} {{Text|60|#F580B1}}
+{{Cl|WEND}}
+
+{{Cl|SYSTEM}}
+{{CodeEnd}}
+
+
+{{PageSeeAlso}}
+* [[_MOUSESHOW]], [[_MOUSEHIDE]], [[_MOUSEHIDDEN]]
+* [[_MOUSEINPUT]]
+* [[_NEWIMAGE]], [[_LOADIMAGE]]
+
+
+{{PageNavigation}}

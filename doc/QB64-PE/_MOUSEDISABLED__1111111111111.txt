@@ -1,0 +1,75 @@
+{{QBDLDATE:09-16-2026}}
+{{QBDLTIME:16:56:46}}
+{{DISPLAYTITLE:_MOUSEDISABLED}}
+The '''_MOUSEDISABLED''' function returns the current state of the mouse cursor as enabled or disabled/raw motion capture mode.
+
+
+{{PageSyntax}}
+: {{Parameter|isDisabled%%}} = [[_MOUSEDISABLED]]
+
+
+{{PageDescription}}
+* Returns true (-1) if the mouse has been disabled via [[_MOUSEHIDE]] '''_DISABLE'''.
+* Returns false (0) if the mouse is in normal operating mode.
+* When the mouse is disabled, the OS cursor is completely hidden and locked to the application, allowing for infinite relative motion reading via [[_MOUSEMOVEMENTX]] and [[_MOUSEMOVEMENTY]] without the cursor getting stuck at the edge of the monitor.
+* Can be useful to determine if the user is currently in a "mouselook" camera mode or normal GUI interaction mode.
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''none'''
+File:Qbpe.png|'''v4.7.0'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+
+
+{{PageExamples}}
+;Example: Toggling mouse mouselook mode on and off by pressing the spacebar.
+{{CodeStart}}
+{{Cm|$RESIZE}}:{{Cl|ON}}
+
+{{Cl|SCREEN}} {{Cl|_NEWIMAGE}}({{Text|800|#F580B1}}, {{Text|600|#F580B1}}, {{Text|13|#F580B1}})
+
+{{Cl|PRINT}} {{Text|<nowiki>"Press SPACE to toggle raw mouse input!"</nowiki>|#FFB100}}
+
+{{Cl|DO}}
+    {{Cl|DO...LOOP|DO WHILE}} {{Cl|_MOUSEINPUT}}
+        deltaX# = deltaX# + {{Cl|_MOUSEMOVEMENTX}}
+        deltaY# = deltaY# + {{Cl|_MOUSEMOVEMENTY}}
+    {{Cl|LOOP}}
+
+    k& = {{Cl|_KEYHIT}}
+    {{Cl|IF}} k& = {{Text|32|#F580B1}} {{Cl|THEN}}
+        {{Cl|IF}} {{Cl|_MOUSEDISABLED}} {{Cl|THEN}}
+            {{Cl|_MOUSESHOW}} {{Text|<nowiki>' Re-enable normal mouse</nowiki>|#919191}}
+        {{Cl|ELSE}}
+            {{Cl|_MOUSEHIDE}} {{Cl|_DISABLE}} {{Text|<nowiki>' Lock into raw input mode</nowiki>|#919191}}
+        {{Cl|END IF}}
+    {{Cl|END IF}}
+
+    {{Cl|LOCATE}} {{Text|3|#F580B1}}, {{Text|1|#F580B1}}
+    {{Cl|IF}} {{Cl|_MOUSEDISABLED}} {{Cl|THEN}}
+        {{Cl|PRINT}} {{Text|<nowiki>"Mouse is LOCKED. Unlimited movement allowed.   "</nowiki>|#FFB100}}
+        {{Cl|PRINT}} {{Text|<nowiki>"Delta X:"</nowiki>|#FFB100}}; {{Cl|INT}}(deltaX#); {{Text|<nowiki>"Delta Y:"</nowiki>|#FFB100}}; {{Cl|INT}}(deltaY#); {{Text|<nowiki>"       "</nowiki>|#FFB100}}
+    {{Cl|ELSE}}
+        {{Cl|PRINT}} {{Text|<nowiki>"Mouse is FREE.                                 "</nowiki>|#FFB100}}
+        {{Cl|PRINT}} {{Text|<nowiki>"Absolute X:"</nowiki>|#FFB100}}; {{Cl|_MOUSEX}}; {{Text|<nowiki>"Absolute Y:"</nowiki>|#FFB100}}; {{Cl|_MOUSEY}}; {{Text|<nowiki>"       "</nowiki>|#FFB100}}
+    {{Cl|END IF}}
+
+    {{Cl|_LIMIT}} {{Text|60|#F580B1}}
+{{Cl|DO...LOOP|LOOP UNTIL}} k& = _KEY_ESC
+{{CodeEnd}}
+
+
+{{PageSeeAlso}}
+* [[_MOUSEHIDE]], [[_MOUSESHOW]], [[_MOUSEHIDDEN]]
+* [[_MOUSEMOVEMENTX]], [[_MOUSEMOVEMENTY]]
+* [[_MOUSEX]], [[_MOUSEY]]
+
+
+{{PageNavigation}}

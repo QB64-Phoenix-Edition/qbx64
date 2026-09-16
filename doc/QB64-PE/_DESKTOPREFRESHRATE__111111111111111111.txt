@@ -1,0 +1,52 @@
+{{QBDLDATE:09-16-2026}}
+{{QBDLTIME:16:56:43}}
+{{DISPLAYTITLE:_DESKTOPREFRESHRATE}}
+The '''_DESKTOPREFRESHRATE''' function returns the vertical refresh rate (in Hz) of the monitor currently displaying the application window.
+
+
+{{PageSyntax}}
+: {{Parameter|refreshRate&}} = [[_DESKTOPREFRESHRATE]]
+
+
+{{PageDescription}}
+* Returns a [[LONG]] integer value representing the monitor's refresh rate (e.g., 60, 120, 144).
+* If the program window is moved to a different monitor with a different refresh rate, the function will dynamically return the new refresh rate.
+* If called before a window exists, it returns the refresh rate of the primary monitor.
+* Useful for configuring game loops and syncing [[_LIMIT]] to the display's actual hardware refresh rate.
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''none'''
+File:Qbpe.png|'''v4.7.0'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+
+
+{{PageExamples}}
+;Example: Syncing your program's frame rate with the user's actual monitor refresh rate instead of a hardcoded 60 FPS.
+{{CodeStart}}
+{{Cl|SCREEN}} {{Text|13|#F580B1}}
+
+fps& = {{Cl|_DESKTOPREFRESHRATE}}
+{{Cl|PRINT}} "Your monitor is running at"; fps&; "Hz"
+
+{{Cl|DO}}
+    {{Cl|_LIMIT}} fps& 
+    ' ... rendering code ...
+{{Cl|LOOP UNTIL}} {{Cl|_KEYDOWN}}({{Text|27|#F580B1}}) ' escape to exit
+{{CodeEnd}}
+
+
+{{PageSeeAlso}}
+* [[_DESKTOPWIDTH]], [[_DESKTOPHEIGHT]]
+* [[_DISPLAY]], [[_LIMIT]]
+* [[_SCREENEXISTS]]
+
+
+{{PageNavigation}}

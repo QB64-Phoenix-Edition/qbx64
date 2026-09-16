@@ -1,4 +1,0 @@
-if(oldstr4238){
-if(oldstr4238->fixed)qbs_set(oldstr4238,_FUNC_REMOVECAST_STRING_A);
-qbs_free(_FUNC_REMOVECAST_STRING_A);
-}

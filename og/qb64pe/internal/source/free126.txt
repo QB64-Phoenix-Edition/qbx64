@@ -1,4 +1,0 @@
-if(oldstr4407){
-if(oldstr4407->fixed)qbs_set(oldstr4407,_FUNC_FIXDIRECTORYNAME_STRING_DIR_NAME);
-qbs_free(_FUNC_FIXDIRECTORYNAME_STRING_DIR_NAME);
-}

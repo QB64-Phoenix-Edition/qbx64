@@ -1,3 +1,0 @@
-{{QBDLDATE:07-28-2026}}
-{{QBDLTIME:22:50:47}}
-See page [[OPEN#File Access Modes]]

@@ -1,0 +1,69 @@
+{{QBDLDATE:09-16-2026}}
+{{QBDLTIME:16:49:16}}
+{{DISPLAYTITLE:_MOUSEMOVE}}
+The '''_MOUSEMOVE''' statement moves the mouse pointer to a new position on the screen as determined by the column and row coordinates.
+
+
+{{PageSyntax}}
+:[[_MOUSEMOVE]] {{Parameter|column#}}, {{Parameter|row#}}
+
+
+{{PageParameters}}
+* {{Parameter|column#}} is the horizontal pixel coordinate to place the mouse pointer and can be any value from 0 to [[_WIDTH (function)|_WIDTH]](0) - 1.
+* {{Parameter|row#}} is the vertical pixel position to place the mouse pointer and can be any value from 0 to [[_HEIGHT]](0) - 1.
+* Coordinate values can be fractional ([[DOUBLE]] precision) since '''QB64-PE v4.7.0''' to provide perfectly smooth sub-pixel mouse movement matching the precision of modern input hardware.
+
+
+{{PageDescription}}
+* Maximum coordinate values are based on a program's current [[SCREEN]] mode resolution or the pixel size set by [[_NEWIMAGE]].
+* [[SCREEN]] 0 uses text block coordinates. '''Coordinates off the screen area will create an "Illegal Function Call" [[ERROR Codes|ERROR]]'''
+* Can be used to position the pointer to a default dialog button or move the cursor away from a button so it is not clicked twice.
+* Does not require [[_MOUSEINPUT]] to be used, but all moves will be remembered and can be read by mouse functions.
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''v0.926'''
+File:Qbpe.png|'''all'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+* After '''QB64 v0.954''', during the transition from SDL to GL this statement was disabled due to compatiblity issues. It got fully re-enabled again in '''QB64 v1.1'''.
+* In '''QB64-PE v4.7.0''' the input coordinates were promoted from [[INTEGER]] to [[DOUBLE]] values to provide more precision.
+
+
+{{PageExamples}}
+;Example: How to move the mouse cursor using remembered mouse movements. Press any key to quit.
+{{CodeStart}}
+{{Cl|SCREEN}} {{Text|12|#F580B1}}
+i = {{Cl|_MOUSEINPUT}} {{Text|<nowiki>'start reading mouse events before INPUT to hold in memory</nowiki>|#919191}}
+{{Cl|PRINT}}
+{{Cl|INPUT}} {{Text|<nowiki>"Move the mouse pointer and make a few clicks, then press Enter!"</nowiki>|#FFB100}}, dummy$
+{{Cl|_MOUSEMOVE}} {{Text|1|#F580B1}}, {{Text|1|#F580B1}}
+{{Cl|DO}}: {{Cl|_LIMIT}} {{Text|30|#F580B1}}
+    count = count + {{Text|1|#F580B1}}
+    i = {{Cl|_MOUSEINPUT}}
+    x = {{Cl|_MOUSEX}}: y = {{Cl|_MOUSEY}}
+    b = {{Cl|_MOUSEBUTTON}}({{Text|1|#F580B1}})
+    {{Cl|PRINT}} count, x, y, b
+    {{Cl|_MOUSEMOVE}} x, y
+{{Cl|DO...LOOP|LOOP UNTIL}} i = {{Text|0|#F580B1}} {{Cl|OR (boolean)|OR}} {{Cl|INKEY$}} > {{Text|<nowiki>""</nowiki>|#FFB100}}
+{{Cl|PRINT}} {{Text|<nowiki>"Done!"</nowiki>|#FFB100}}
+{{CodeEnd}}
+: ''Explanation:'' The [[_MOUSEINPUT]] function will hold previous and _MOUSEMOVE events so press any key when you want to quit.
+
+: '''Note: [[INPUT]], [[INPUT$]] and [[LINE INPUT]] will allow continued reading of mouse events while awaiting program user input!'''
+: It is recommended that a [[WHILE]] [[_MOUSEINPUT]]: [[WEND]] loop be used immediately after to clear stored mouse events.
+
+
+{{PageSeeAlso}}
+* [https://qb64phoenix.com/forum/showthread.php?tid=1141 Featured in our "Keyword of the Day" series]
+* [[_MOUSEX]], [[_MOUSEY]]
+* [[_NEWIMAGE]], [[_SCREENIMAGE]]
+
+
+{{PageNavigation}}

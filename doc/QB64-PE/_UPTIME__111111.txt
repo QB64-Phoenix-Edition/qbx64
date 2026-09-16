@@ -1,0 +1,69 @@
+{{QBDLDATE:09-16-2026}}
+{{QBDLTIME:16:51:26}}
+{{DISPLAYTITLE:_UPTIME}}
+The [[_UPTIME]] function returns the application's uptime as a high-resolution, monotonic double-precision floating-point number in seconds.
+
+
+{{PageSyntax}}
+: {{Parameter|seconds#}} = [[_UPTIME]]
+
+
+{{PageDescription}}
+* Returns the number of seconds elapsed since the program began execution.
+* The returned value is a [[DOUBLE]] precision floating-point number, offering high-resolution timing (often down to nanoseconds depending on the OS).
+* Unlike [[TIMER (function)]], which tracks the time of day and resets at midnight, [[_UPTIME]] is completely monotonic. It is not affected by system clock changes, time zones, or midnight rollovers, making it the most robust choice for benchmarking, delta-time calculations, and game loops.
+
+
+{{PageAvailability}}
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png
+File:Qbpe.png|'''v4.7.0'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+
+
+{{PageExamples}}
+; ''Example 1:'' A robust game loop using [[_UPTIME]] to calculate delta time (the exact time elapsed between frames).
+{{CodeStart}}
+{{Cl|SCREEN}} {{Text|12|#F580B1}}
+
+lastTime# = {{Cl|_UPTIME}}
+x! = {{Text|0.0|#F580B1}} {{Text|<nowiki>' position</nowiki>|#919191}}
+
+{{Cl|DO}}
+    currentTime# = {{Cl|_UPTIME}}
+    deltaTime! = currentTime# - lastTime#
+    lastTime# = currentTime#
+
+    {{Text|<nowiki>' Move 100 pixels per second, perfectly smooth regardless of framerate</nowiki>|#919191}}
+    x! = x! + ({{Text|100.0|#F580B1}} * deltaTime!)
+
+    {{Cl|CLS}}
+    {{Cl|CIRCLE}} (x!, {{Text|100|#F580B1}}), {{Text|20|#F580B1}}
+    {{Cl|_DISPLAY}}
+{{Cl|DO...LOOP|LOOP UNTIL}} {{Cl|_KEYDOWN}}(_KEY_ESC)
+{{CodeEnd}}
+
+; ''Example 2:'' High-precision benchmarking of code execution time.
+{{CodeStart}}
+startTime# = {{Cl|_UPTIME}}
+
+{{Text|<nowiki>' Some heavy processing here</nowiki>|#919191}}
+{{Cl|FOR}} i& = {{Text|1|#F580B1}} {{Cl|TO}} {{Text|10000000|#F580B1}}
+    a# = {{Cl|SQR}}(i&)
+{{Cl|NEXT}}
+
+endTime# = {{Cl|_UPTIME}}
+{{Cl|PRINT}} {{Text|<nowiki>"Execution took"</nowiki>|#FFB100}}; (endTime# - startTime#); {{Text|<nowiki>"seconds."</nowiki>|#FFB100}}
+{{CodeEnd}}
+
+
+{{PageSeeAlso}}
+* [[TIMER]]
+* [[_DELAY]], [[_LIMIT]]
+
+
+{{PageNavigation}}

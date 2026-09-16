@@ -1,4 +1,0 @@
-
-Expected variable/value after 'NOT'
-Caused by (or after):
-LINE 3:CONST FOOBAR = NOT OR

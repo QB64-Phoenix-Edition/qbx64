@@ -1,4 +1,0 @@
-
-UDT must have fixed size
-Caused by (or after):PUT # FILENUM , , WORK ( )
-LINE 24:PUT #fileNum, , work()

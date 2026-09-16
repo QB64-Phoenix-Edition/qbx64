@@ -1,0 +1,104 @@
+{{QBDLDATE:09-16-2026}}
+{{QBDLTIME:16:44:34}}
+The '''$USELIBRARY''' metacommand is used to easily include a library from our dedicated ''[https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack?tab=readme-ov-file#readme QB64-PE Libraries Pack]'' add-on into your code.
+
+
+{{PageSyntax}}
+: [[$USELIBRARY]]''':'''&apos;{{Parameter|author/library}}&apos;
+
+
+{{PageParameters}}
+; IMPORTANT
+:* The parameter must be enclosed in single quotes and given as {{Text|literal string|red}}, variables cannot be used here.
+:* On Linux the string must exactly match the case of the respective folder names due to the case sensitivity of the Linux filesystem.
+:* Your input is checked while typing to ensure its validity, warnings (if any) will be displayed immediately in the IDE status area.
+* The {{Parameter|author/library}} designates the library to include by author / library name as organized in the ''[https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack?tab=readme-ov-file#readme QB64-PE Libraries Pack]'' add-on.
+** Easiest is to call the '''Library Explorer''' from the IDE's tools menu (or Ctrl-L), choose the library to use and simply copy the generated '''$USELIBRARY''' line there and paste it into your code. This will also ensure the correct case for Linux.
+
+
+{{PageDescription}}
+* Usually you have to manually include 3rd party libraries by placing the respective [[$INCLUDE]] lines into your code.
+** In most cases that are two includes, one at the top of your code, another one at the bottom.
+** In some rare cases a library could have another file, which must go into the middle of your code.
+* Note that this traditional way of including libraries works unchanged as is and is still required to be used if:
+** You don't have installed the ''[https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack?tab=readme-ov-file#readme QB64-PE Libraries Pack]'' add-on.
+** The library you wanna use is not (yet) in the Pack.
+** You hang on to any old QB64-PE versions and for some reason don't wanna upgrade to QB64-PE v4.3.0 or up.
+* If you otherwise use '''QB64-PE v4.3.0''' or up and also have installed the ''[https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack?tab=readme-ov-file#readme QB64-PE Libraries Pack]'' add-on, then you're ready to use the '''$USELIBRARY''' metacommand, well as far as the library of interest is in the Pack.
+** It's just one line now and be done, QB64-PE will take care of the rest. Doesn't matter of how many files the library consists, QB64-PE knows which file must be included in which place in your program and will do so automatically.
+** The best of all, you must not even type the '''$USELIBRARY''' command, just call the '''Library Explorer''' from the IDE's tools menu (or Ctrl-L), choose the library to use and simply copy the generated '''$USELIBRARY''' line there and paste it into your code.
+* The command can be placed everywhere in your program, but of course it should be before the first use of the library's functions.
+* '''$USELIBRARY''' can even be used inside other included files, e.g. a library could pull in other libraries it depends on.
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''none'''
+File:Qbpe.png|'''v4.3.0'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+<!-- additional availability notes go below here -->
+
+
+{{PageExamples}}
+; Example: Using the '''$USELIBRARY''' metacommand to include the INI-Manager and performing some action with the included library.
+; Note: This example needs the ''[https://github.com/QB64-Phoenix-Edition/QB64-PE-LibrariesPack?tab=readme-ov-file#readme QB64-PE Libraries Pack]'' add-on installed to work.
+{{CodeStart}}
+{{Cm|$IF}} {{Text|VERSION|#55FF55}} < {{Text|4.3.0|#F580B1}} {{Cm|THEN}}
+    {{Cm|$ERROR}} "The Libraries Pack add-on needs at least QB64-PE v4.3.0"
+{{Cm|$END IF}} 
+
+{{Cm|$USELIBRARY}}:{{Text|<nowiki>'FellippeHeitor/IniManager'</nowiki>|#919191}}
+
+file$ = {{Text|<nowiki>"./settings/config.ini"</nowiki>|#FFB100}}
+sect$ = {{Text|<nowiki>"[IDE DISPLAY SETTINGS]"</nowiki>|#FFB100}}
+
+{{Text|<nowiki>'----------------------------------------------------------------</nowiki>|#919191}}
+{{Text|<nowiki>'syntax: var$ = Ini_ReadSetting(file$, "[section]", "")</nowiki>|#919191}}
+{{Text|<nowiki>'</nowiki>|#919191}}
+{{Text|<nowiki>'You can read all keys/values from a specific section by calling</nowiki>|#919191}}
+{{Text|<nowiki>'Ini_ReadSetting with an empty key$ value.</nowiki>|#919191}}
+{{Text|<nowiki>'----------------------------------------------------------------</nowiki>|#919191}}
+{{Cl|PRINT}} {{Text|<nowiki>"Reading the QB64-PE config file and"</nowiki>|#FFB100}}
+{{Cl|PRINT}}
+{{Cl|COLOR}} {{Text|9|#F580B1}}
+{{Cl|PRINT}} {{Text|<nowiki>"fetch only section "</nowiki>|#FFB100}}; sect$; {{Text|<nowiki>":"</nowiki>|#FFB100}}
+{{Cl|DO}}
+    a$ = {{Text|Ini_ReadSetting$|#55FF55}}(file$, sect$, {{Text|<nowiki>""</nowiki>|#FFB100}})
+
+    {{Text|<nowiki>'NOTE: If you would check dot values of the __ini TYPE inside a SUB or FUNCTION,</nowiki>|#919191}}
+    {{Text|<nowiki>'      then remember to explicitly do a SHARED __ini in the respective routine.</nowiki>|#919191}}
+    {{Cl|IF}} __ini.code = {{Text|1|#F580B1}} {{Cl|THEN}} {{Cl|PRINT}} {{Text|Ini_GetInfo$|#55FF55}}: {{Cl|END}} {{Text|<nowiki>'__ini.code = 1 -> File not found</nowiki>|#919191}}
+    {{Cl|IF}} __ini.code = {{Text|10|#F580B1}} {{Cl|THEN}} {{Cl|EXIT DO}} {{Text|<nowiki>'__ini.code = 10 -> No more keys found</nowiki>|#919191}}
+    {{Cl|IF}} __ini.code = {{Text|14|#F580B1}} {{Cl|THEN}} {{Cl|PRINT}} {{Text|Ini_GetInfo$|#55FF55}}: {{Cl|END}} {{Text|<nowiki>'__ini.code = 14 -> Section not found</nowiki>|#919191}}
+
+    {{Cl|COLOR}} {{Text|7|#F580B1}}
+    {{Cl|PRINT}} __ini.lastSection$;
+    {{Cl|COLOR}} {{Text|15|#F580B1}}: {{Cl|PRINT}} __ini.lastKey$;
+    {{Cl|COLOR}} {{Text|4|#F580B1}}: {{Cl|PRINT}} {{Text|<nowiki>"="</nowiki>|#FFB100}};
+    {{Cl|COLOR}} {{Text|2|#F580B1}}: {{Cl|PRINT}} a$
+{{Cl|LOOP}}
+{{Cl|COLOR}} {{Text|9|#F580B1}}
+{{Cl|PRINT}} {{Text|<nowiki>"End of section."</nowiki>|#FFB100}}
+
+{{Cl|END}}
+{{CodeEnd}}
+{{PreStart}}
+'''Explanation'''
+ Although the ''INI-Manager'' library consists of two distinct files, we did
+ not care to [[$INCLUDE]] them in our code. Instead we just told QB64-PE that
+ we wanna use that library and it took care of correctly including it.
+{{PreEnd}}
+
+
+{{PageSeeAlso}}
+* [[$INCLUDE]]
+* [[$INCLUDEONCE]]
+* [[Metacommand]]
+
+
+{{PageNavigation}}

@@ -1,0 +1,35 @@
+{{QBDLDATE:09-16-2026}}
+{{QBDLTIME:16:50:27}}
+{{DISPLAYTITLE:_SCROLLLOCK (function)}}
+The [[_SCROLLLOCK (function)| _SCROLLLOCK]] function returns the current state of the Scroll Lock key as on (-1) or off (0).
+
+
+{{PageSyntax}}
+: {{Parameter|keyStatus%%}} = [[_SCROLLLOCK (function)| _SCROLLLOCK]]
+
+
+{{PageDescription}}
+* Returns -1 (TRUE) if Scroll Lock is currently enabled.
+* Returns 0 (FALSE) if Scroll Lock is currently disabled.
+
+
+{{PageAvailability}}
+<!-- QB64 = a version or none, QBPE = a version or all, Platforms = yes or no -->
+<gallery widths="48px" heights="48px" mode="nolines">
+File:Qb64.png|'''v1.4'''
+File:Qbpe.png|'''all'''
+File:Apix.png
+File:Win.png|'''yes'''
+File:Lnx.png|'''yes'''
+File:Osx.png|'''yes'''
+</gallery>
+* Supported across all platforms (Windows, Linux, macOS) since '''QB64-PE v4.7.0'''. Previously Windows-only.
+<!-- additional availability notes go below here -->
+
+
+{{PageSeeAlso}}
+* [[_CAPSLOCK (function)]], [[_NUMLOCK (function)]]
+* [[_CAPSLOCK]], [[_NUMLOCK]], [[_SCROLLLOCK]]
+
+
+{{PageNavigation}}
