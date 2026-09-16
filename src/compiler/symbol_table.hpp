@@ -78,6 +78,7 @@ namespace QBC {
         std::string originalName;      // original-case identifier as written in source (for external C symbol lookup)
         std::shared_ptr<TypeRef> type; // nullptr for Subs
         SourceLocation declaredAt;
+        std::string commonBlock;
 
         // For Sub/Function
         std::vector<ParamSpec> params;

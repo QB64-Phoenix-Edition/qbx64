@@ -42,7 +42,7 @@ int main(int argc, char *argv[]) {
 
     QBC::CompilerOptions opts;
     opts.compilerExePath = argv[0];
-    std::string inputPath;
+    std::vector<std::string> inputPaths;
     std::string outputPath;
     bool generateCppOnly = false;
     bool formatOnly = false;
@@ -137,17 +137,13 @@ int main(int argc, char *argv[]) {
         } else if (argUpper == "--DUMP-SYMBOLS") {
             opts.dumpSymbols = true;
         } else if (!arg.empty() && arg[0] != '-') {
-            if (!inputPath.empty()) {
-                std::fprintf(stderr, "error: multiple input files not supported\n");
-                return 1;
-            }
-            inputPath = arg;
+            inputPaths.push_back(arg);
         } else {
             std::fprintf(stderr, "warning: unknown option '%s' ignored\n", arg.c_str());
         }
     }
 
-    if (inputPath.empty()) {
+    if (inputPaths.empty()) {
         std::fprintf(stderr, "error: no input file\n");
         PrintUsage(argv[0]);
         return 1;
@@ -158,14 +154,18 @@ int main(int argc, char *argv[]) {
             std::fprintf(stderr, "error: -y requires -o <output file>\n");
             return 1;
         }
+        if (inputPaths.size() > 1) {
+            std::fprintf(stderr, "error: -y format mode only supports a single input file\n");
+            return 1;
+        }
         QBC::SourceReader sourceReader;
-        QBC::SourceReadResult sourceResult = sourceReader.ReadFile(inputPath);
+        QBC::SourceReadResult sourceResult = sourceReader.ReadFile(inputPaths[0]);
         if (!sourceResult.ok) {
             std::fprintf(stderr, "%s\n", sourceResult.error.empty() ? "error: unable to read input file" : sourceResult.error.c_str());
             return 1;
         }
         QBC::Compiler compiler(opts);
-        QBC::FormatResult formatResult = compiler.FormatSource(sourceResult.text, inputPath);
+        QBC::FormatResult formatResult = compiler.FormatSource(sourceResult.text, inputPaths[0]);
         std::ofstream outFile(outputPath, std::ios::binary | std::ios::trunc);
         if (!outFile) {
             std::fprintf(stderr, "error: cannot write output file '%s'\n", outputPath.c_str());
@@ -179,42 +179,61 @@ int main(int argc, char *argv[]) {
     }
 
     if (outputPath.empty()) {
-        outputPath = DefaultOutputPath(inputPath);
+        outputPath = DefaultOutputPath(inputPaths[0]);
     }
 
-    QBC::Compiler compiler(opts);
+    std::vector<std::string> generatedCppPaths;
+    QBC::PreprocessMetadata mainMetadata;
+    std::vector<std::string> extraLinkerFlags;
+    int totalErrorCount = 0;
+    bool allOk = true;
 
-    QBC::CompileResult result = compiler.CompileFile(inputPath, outputPath);
-
-    if (result.ok && !generateCppOnly && !opts.syntaxCheckOnly) {
-        std::string compileErr;
-        int compileRc = compiler.CompileGeneratedCpp(result.cppPath, outputPath, result.metadata, &compileErr, result.extraLinkerFlags);
-        if (compileRc != 0) {
-            std::fprintf(stderr, "error: native compile failed (%d)%s%s\n", compileRc, compileErr.empty() ? "" : ": ", compileErr.c_str());
-            result.ok = false;
-            result.errorCount = 1;
+    for (std::size_t i = 0; i < inputPaths.size(); ++i) {
+        opts.isMainModule = (i == 0);
+        QBC::Compiler compiler(opts);
+        QBC::CompileResult result = compiler.CompileFile(inputPaths[i], outputPath);
+        
+        if (!result.ok) {
+            allOk = false;
+            totalErrorCount += result.errorCount;
         } else {
-            result.outputPath = outputPath;
-            if (!opts.keepCpp) {
-                std::error_code ec;
-                std::filesystem::remove(result.cppPath, ec);
+            generatedCppPaths.push_back(result.cppPath);
+            if (i == 0) {
+                mainMetadata = result.metadata;
+            }
+            for (const auto& flag : result.extraLinkerFlags) {
+                extraLinkerFlags.push_back(flag);
             }
         }
     }
 
-    if (result.ok && generateCppOnly) {
-        result.outputPath = result.cppPath;
+    if (allOk && !generateCppOnly && !opts.syntaxCheckOnly) {
+        QBC::Compiler compiler(opts);
+        std::string compileErr;
+        int compileRc = compiler.CompileGeneratedCpp(generatedCppPaths, outputPath, mainMetadata, &compileErr, extraLinkerFlags);
+        if (compileRc != 0) {
+            std::fprintf(stderr, "error: native compile failed (%d)%s%s\n", compileRc, compileErr.empty() ? "" : ": ", compileErr.c_str());
+            allOk = false;
+            totalErrorCount += 1;
+        } else {
+            if (!opts.keepCpp) {
+                for (const auto& cppPath : generatedCppPaths) {
+                    std::error_code ec;
+                    std::filesystem::remove(cppPath, ec);
+                }
+            }
+        }
     }
 
-    if (!result.ok) {
+    if (!allOk) {
         if (!opts.quiet) {
-            std::fprintf(stderr, "compilation failed with %d error(s)\n", result.errorCount);
+            std::fprintf(stderr, "compilation failed with %d error(s)\n", totalErrorCount);
         }
-        return result.errorCount > 0 ? result.errorCount : 1;
+        return totalErrorCount > 0 ? totalErrorCount : 1;
     }
 
     if (!opts.quiet) {
-        std::printf("compiled: %s\n", result.outputPath.c_str());
+        std::printf("compiled: %s\n", outputPath.c_str());
     }
 
     return 0;
