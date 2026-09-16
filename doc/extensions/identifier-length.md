@@ -30,15 +30,16 @@ END FUNCTION
 
 - The generated C++ code uses the same identifier names (with `VAR_`/`FUNC_`/`SUB_`/`TYPE_`/`LABEL_` prefixes and type tags), so very long identifiers simply produce longer generated symbol names. `LABEL_` is produced by `CodeGenerator::MangleLabel` in `src/compiler/code_generator.hpp`.
 - Names must still follow normal BASIC rules: start with a letter or an underscore, contain only letters, digits, underscores, and type suffixes, and be distinct from keywords and other symbols in scope.
-- QB64-PE reserves a **single** leading underscore for its own keywords and procedures (e.g. `_foo` is rejected as "Invalid variable name"). `__foo`, `___foo`, etc. are allowed in QB64-PE as long as the rest of the name is valid. QBX64 does not reserve `__` (double underscore) or any longer leading-underscore prefix for internal use; any number of leading underscores is permitted in user identifiers.
+- QB64-PE and QBX64 reserve all identifiers beginning with a **single** leading underscore for internal use (extended keywords, built-in constants, functions, statements, etc.). Using a single-underscore prefix for a user identifier (e.g., `_foo`) is rejected by the compiler as an identifier rule violation.
+- Two or more leading underscores (`__foo`, `___bar`, etc.) are explicitly allowed for user identifiers in both QB64-PE and QBX64, provided the rest of the name is valid.
 
 ## Leading Underscores
 
 ```vb
-' QB64-PE: rejected
+' QB64-PE and QBX64: rejected (reserved internal namespace)
 ' _foo = 1
 
-' QB64-PE and QBX64: allowed
+' QB64-PE and QBX64: allowed (user identifiers)
 __foo = 1
 ___foo = 1
 ____foo = 1
