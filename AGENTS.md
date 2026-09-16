@@ -36,6 +36,8 @@ This file is the single entry point for working on the QBX64 compiler, runtime, 
 | `tests/qbasic_testcases/` | Legacy BASIC smoke tests. |
 
 | `doc/extensions/` | QBX64-specific language extension and deviation notes. |
+| `doc/QB64-PE/` | Latest QB64-PE keyword reference documentation. |
+| `doc/VBDOS/` | Microsoft PDS 7.1 and VBDOS 1.0 reference documentation. |
 | `Makefile` | Root build orchestration. |
 
 ## Compiler Architecture
