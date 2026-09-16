@@ -17,7 +17,7 @@ This file is the single entry point for working on the QBX64 compiler, runtime, 
 - **Primary compatibility target:** the latest QB64-PE release (v4.6.0 as of this writing).
 - **Secondary target:** PDS 7.1 / VBDOS 1.0 features are added as QBX64 language extensions using the QB64-PE `_`-prefixed naming convention (for example, `ON _LOCAL ERROR` from PDS 7.1 `ON LOCAL ERROR`).
 - **Legacy baseline:** QBasic 1.1 / QuickBASIC 4.5 semantics are preserved where they do not conflict with the primary target.
-- **Toolchains:** Clang; `gnu++20` minimum.
+- **Toolchains:** Clang is a hard requirement (LLVM-MinGW for Windows, Apple Clang for macOS, standard Clang for Linux); `gnu++20` minimum.
 - **Platforms:** Windows, macOS, Linux; x86-64 and ARM64.
 - **Runtime foundation:** C++20 standard library, C standard library, common POSIX APIs, compiler-provided intrinsics, and OS-specific APIs only as a last resort. Legacy third-party libraries are being removed; the runtime will be fully self-contained.
 - **Milestone gate:** `./qbc src/qbx64.bas -o qbx64` must produce a working IDE binary.

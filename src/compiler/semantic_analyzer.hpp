@@ -325,7 +325,7 @@ namespace QBC {
         // Validate that a user-defined identifier does not start with a single leading underscore.
         // When checkStringBuiltin is true, names that are the base of a string built-in
         // (e.g. "CHR" for "CHR$") are also rejected so string builtins keep their '$' suffix.
-        void ValidateUserIdentifier(std::string_view name, const SourceLocation &location, bool checkStringBuiltin = true);
+        bool ValidateUserIdentifier(std::string_view name, const SourceLocation &location, bool checkStringBuiltin = true);
 
         // Validate a parameter declaration for BYVAL and type restrictions.
         void ValidateParamType(const ParamDecl &param, const SourceLocation &location, bool isExternal = false);
@@ -1316,14 +1316,17 @@ namespace QBC {
         }
     }
 
-    inline void SemanticAnalyzer::ValidateUserIdentifier(std::string_view name, const SourceLocation &location, bool checkStringBuiltin) {
+    inline bool SemanticAnalyzer::ValidateUserIdentifier(std::string_view name, const SourceLocation &location, bool checkStringBuiltin) {
         if (IsSingleLeadingUnderscore(name)) {
             sink.Error("Identifier '" + std::string(name) + "' is reserved for internal use; user identifiers may not begin with a single underscore",
                        location);
+            return false;
         }
         if (checkStringBuiltin && IsStringBuiltinBase(name)) {
             sink.Error("Identifier '" + std::string(name) + "' is reserved for a string built-in; use the trailing '$' suffix", location);
+            return false;
         }
+        return true;
     }
 
     inline void SemanticAnalyzer::ValidateParamType(const ParamDecl &param, const SourceLocation &location, bool isExternal) {
@@ -1409,7 +1412,9 @@ namespace QBC {
 
     inline void SemanticAnalyzer::AnalyzeDim(DimStmt &dim) {
         for (DimDecl &decl : dim.decls) {
-            ValidateUserIdentifier(decl.name, dim.location);
+            if (!ValidateUserIdentifier(decl.name, dim.location)) {
+                continue;
+            }
 
             // Member-array REDIM (e.g. `REDIM item(0).Values(0 To 3)`): analyze the object
             // expression and validate bounds, but do not create a new symbol.
@@ -1657,7 +1662,9 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeConst(ConstStmt &cst) {
-        ValidateUserIdentifier(cst.name, cst.location, false);
+        if (!ValidateUserIdentifier(cst.name, cst.location, false)) {
+            return;
+        }
 
         if (!cst.value) {
             sink.Error("CONST requires a value", cst.location);
@@ -2714,7 +2721,9 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeLabel(LabelStmt &label) {
-        ValidateUserIdentifier(label.label, label.location);
+        if (!ValidateUserIdentifier(label.label, label.location)) {
+            return;
+        }
         RegisterLabel(label.label, label.location);
     }
 
@@ -3270,7 +3279,9 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::AnalyzeTypeDef(TypeDefStmt &td) {
-        ValidateUserIdentifier(td.name, td.location);
+        if (!ValidateUserIdentifier(td.name, td.location)) {
+            return;
+        }
 
         std::string typeKey = td.resolvedTypeName.empty() ? QBX::String::ToUpper(td.name) : td.resolvedTypeName;
         UserTypeInfo *info = const_cast<UserTypeInfo *>(types.FindUserType(typeKey));

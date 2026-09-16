@@ -52,11 +52,8 @@ The following tests are currently failing in the test suite:
 - **Execution / Result Errors**:
   - `arrays/39_err_member_must_be_const` (Error output differs)
   - `compiler_info/compileinfo`
-  - `declare_library` (`array`, `basic`, `string`, `static`)
-  - `device_input/devices_windows`
   - `error/05_cross_procedure_resume`
-  - `graphics/font_test` (Image pixels differ)
+  - `graphics/font_test` (Image pixels differ - environmental)
   - `preprocessor/include_missing` (C: prefix path mismatch on Windows)
   - `screen/console_screenimage`, `screenimage`, `totaldroppedfiles`, `ufont`, `droppedfile_no_dollar`
   - `strings/float`, `mmConst`, `mmLiteral`, `mmVariable`
-  - `system/sleep_ends_early`, `timer_delayed_run`, `timer_first_run`, `timer_stop`

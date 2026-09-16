@@ -1059,11 +1059,61 @@ namespace QBC {
                 std::ostringstream types;
                 emitParamLists(sig, cArgs, types);
 
+                std::filesystem::path sourceDir = std::filesystem::path(symbol->declaredAt.file).parent_path();
+                auto hasDynamicLib = [&]() -> bool {
+                    if (symbol->libName.empty()) {
+                        return false;
+                    }
+                    std::string libBase = symbol->libName;
+                    if (QBX::String::BeginsWith(libBase, "./")) {
+                        libBase = libBase.substr(2);
+                    }
+                    const bool absolute = isAbsoluteLibPath(symbol->libName);
+                    std::vector<std::string> candidates = {symbol->libName, symbol->libName + ".so", symbol->libName + ".dylib", symbol->libName + ".dll"};
+                    if (!absolute) {
+                        candidates.push_back("./lib" + libBase + ".so");
+                        candidates.push_back("./lib" + libBase + ".dylib");
+                    }
+                    for (const std::string &candidate : candidates) {
+                        std::filesystem::path libPath = absolute ? std::filesystem::path(candidate) : sourceDir / candidate;
+                        if (std::filesystem::exists(libPath)) return true;
+                    }
+                    return false;
+                };
+                auto findStaticLib = [&]() -> std::string {
+                    std::string libBase = symbol->libName;
+                    if (QBX::String::BeginsWith(libBase, "./")) libBase = libBase.substr(2);
+                    const bool absolute = isAbsoluteLibPath(symbol->libName);
+                    std::vector<std::string> candidates = {symbol->libName, symbol->libName + ".a", symbol->libName + ".lib"};
+                    if (!absolute) candidates.push_back("./lib" + libBase + ".a");
+                    for (const std::string &candidate : candidates) {
+                        std::filesystem::path libPath = absolute ? std::filesystem::path(candidate) : sourceDir / candidate;
+                        if (std::filesystem::exists(libPath)) return libPath.string();
+                    }
+                    return "";
+                };
+                bool wantsStatic = symbol->isStaticLib || symbol->isCustomTypeLib;
+                if (!wantsStatic && !symbol->isDynamicLib) {
+                    wantsStatic = !hasDynamicLib() && !findStaticLib().empty();
+                }
+
                 auto headerIt = externalHeaderForLib.find(symbol->libName);
-                if (headerIt != externalHeaderForLib.end()) {
+                bool hasHeader = (headerIt != externalHeaderForLib.end());
+                bool directCall = hasHeader || symbol->libName.empty() || wantsStatic;
+
+                if (directCall) {
+                    if (!hasHeader && !symbol->libName.empty()) {
+                        EmitLine("extern \"C\" void " + cSymbolName + "(" + types.str() + ");");
+                    }
                     EmitLine("void " + MangleSub(symbol->name) + "(" + sig.str() + ") {");
                     ++indentLevel;
-                    EmitLine(cSymbolName + "(" + cArgs.str() + ");");
+                    if (symbol->isCustomTypeLib && symbol->libName.empty() && !hasHeader) {
+                        EmitLine("using __qbc_fn_t = void (*)(" + types.str() + ");");
+                        EmitLine("auto __qbc_fn = reinterpret_cast<__qbc_fn_t>(reinterpret_cast<void*>(&" + cSymbolName + "));");
+                        EmitLine("__qbc_fn(" + cArgs.str() + ");");
+                    } else {
+                        EmitLine(cSymbolName + "(" + cArgs.str() + ");");
+                    }
                     --indentLevel;
                     EmitLine("}");
                     continue;
@@ -1120,16 +1170,66 @@ namespace QBC {
                     continue;
                 }
 
+                std::filesystem::path sourceDir = std::filesystem::path(symbol->declaredAt.file).parent_path();
+                auto hasDynamicLib = [&]() -> bool {
+                    if (symbol->libName.empty()) return false;
+                    std::string libBase = symbol->libName;
+                    if (QBX::String::BeginsWith(libBase, "./")) libBase = libBase.substr(2);
+                    const bool absolute = isAbsoluteLibPath(symbol->libName);
+                    std::vector<std::string> candidates = {symbol->libName, symbol->libName + ".so", symbol->libName + ".dylib", symbol->libName + ".dll"};
+                    if (!absolute) {
+                        candidates.push_back("./lib" + libBase + ".so");
+                        candidates.push_back("./lib" + libBase + ".dylib");
+                    }
+                    for (const std::string &candidate : candidates) {
+                        std::filesystem::path libPath = absolute ? std::filesystem::path(candidate) : sourceDir / candidate;
+                        if (std::filesystem::exists(libPath)) return true;
+                    }
+                    return false;
+                };
+                auto findStaticLib = [&]() -> std::string {
+                    std::string libBase = symbol->libName;
+                    if (QBX::String::BeginsWith(libBase, "./")) libBase = libBase.substr(2);
+                    const bool absolute = isAbsoluteLibPath(symbol->libName);
+                    std::vector<std::string> candidates = {symbol->libName, symbol->libName + ".a", symbol->libName + ".lib"};
+                    if (!absolute) candidates.push_back("./lib" + libBase + ".a");
+                    for (const std::string &candidate : candidates) {
+                        std::filesystem::path libPath = absolute ? std::filesystem::path(candidate) : sourceDir / candidate;
+                        if (std::filesystem::exists(libPath)) return libPath.string();
+                    }
+                    return "";
+                };
+                bool wantsStatic = symbol->isStaticLib || symbol->isCustomTypeLib;
+                if (!wantsStatic && !symbol->isDynamicLib) {
+                    wantsStatic = !hasDynamicLib() && !findStaticLib().empty();
+                }
+
                 auto headerIt = externalHeaderForLib.find(symbol->libName);
-                if (headerIt != externalHeaderForLib.end()) {
+                bool hasHeader = (headerIt != externalHeaderForLib.end());
+                bool directCall = hasHeader || symbol->libName.empty() || wantsStatic;
+
+                if (directCall) {
+                    if (!hasHeader && !symbol->libName.empty()) {
+                        EmitLine("extern \"C\" " + cReturnType + " " + cSymbolName + "(" + types.str() + ");");
+                    }
                     EmitLine(returnType + " " + MangleFunction(symbol->name, retType) + "(" + sig.str() + ") {");
                     ++indentLevel;
-                    if (retType.IsString()) {
-                        EmitLine("return QBX::DString(reinterpret_cast<const char*>(" + cSymbolName + "(" + cArgs.str() + ")));");
-                    } else if (retType.kind == TypeRef::Kind::Offset || retType.kind == TypeRef::Kind::UnsignedOffset) {
-                        EmitLine("return reinterpret_cast<" + returnType + ">(" + cSymbolName + "(" + cArgs.str() + "));");
+                    
+                    std::string invokePrefix;
+                    if (symbol->isCustomTypeLib && symbol->libName.empty() && !hasHeader) {
+                        EmitLine("using __qbc_fn_t = " + cReturnType + " (*)(" + types.str() + ");");
+                        EmitLine("auto __qbc_fn = reinterpret_cast<__qbc_fn_t>(reinterpret_cast<void*>(&" + cSymbolName + "));");
+                        invokePrefix = "__qbc_fn";
                     } else {
-                        EmitLine("return static_cast<" + returnType + ">(" + cSymbolName + "(" + cArgs.str() + "));");
+                        invokePrefix = cSymbolName;
+                    }
+
+                    if (retType.IsString()) {
+                        EmitLine("return QBX::DString(reinterpret_cast<const char*>(" + invokePrefix + "(" + cArgs.str() + ")));");
+                    } else if (retType.kind == TypeRef::Kind::Offset || retType.kind == TypeRef::Kind::UnsignedOffset) {
+                        EmitLine("return reinterpret_cast<" + returnType + ">(" + invokePrefix + "(" + cArgs.str() + "));");
+                    } else {
+                        EmitLine("return static_cast<" + returnType + ">(" + invokePrefix + "(" + cArgs.str() + "));");
                     }
                     --indentLevel;
                     EmitLine("}");
@@ -4275,10 +4375,11 @@ namespace QBC {
             std::string x = GenExpr(*call.args[0]);
             std::string y = GenExpr(*call.args[1]);
             std::string text = GenExpr(*call.args[2]);
-            std::string encoding = (call.args.size() > 3 && call.args[3]) ? GenExpr(*call.args[3]) : "0";
-            std::string image = (call.args.size() > 4 && call.args[4]) ? GenExpr(*call.args[4]) : "static_cast<int64_t>(-1)";
+            std::string encoding = (call.args.size() > 4 && call.args[4]) ? GenExpr(*call.args[4]) : "0";
+            std::string font = (call.args.size() > 5 && call.args[5]) ? GenExpr(*call.args[5]) : "static_cast<int64_t>(-1)";
+            std::string image = (call.args.size() > 6 && call.args[6]) ? GenExpr(*call.args[6]) : "static_cast<int64_t>(-1)";
             EmitLine("QBX::Graphics::UPrintStringAt(static_cast<int64_t>(" + x + "), static_cast<int64_t>(" + y + "), " + text +
-                     ".Data(), static_cast<int32_t>(" + encoding + "), static_cast<int64_t>(-1), static_cast<int64_t>(" + image + "));");
+                     ".Data(), static_cast<int32_t>(" + encoding + "), static_cast<int64_t>(" + font + "), static_cast<int64_t>(" + image + "));");
             return;
         }
         if (call.builtinId == BuiltinId::ScreenShow) {
@@ -6490,8 +6591,9 @@ namespace QBC {
         }
         if (call.builtinId == BuiltinId::UPrintWidth && !call.args.empty()) {
             std::string text = GenExpr(*call.args[0]);
+            std::string encoding = (call.args.size() > 1 && call.args[1]) ? GenExpr(*call.args[1]) : "0";
             std::string font = (call.args.size() > 2 && call.args[2]) ? GenExpr(*call.args[2]) : "static_cast<int64_t>(-1)";
-            return "QBX::Graphics::UPrintWidth(" + text + ".Data(), static_cast<int64_t>(" + font + "))";
+            return "QBX::Graphics::UPrintWidth(" + text + ".Data(), static_cast<int32_t>(" + encoding + "), static_cast<int64_t>(" + font + "))";
         }
         if (call.builtinId == BuiltinId::UCharPos && !call.args.empty()) {
             std::string text = GenExpr(*call.args[0]);
