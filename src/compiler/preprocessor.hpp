@@ -670,7 +670,7 @@ namespace QBC {
             }
 
             if (!std::filesystem::exists(includePath)) {
-                errAt("include file not found: " + includePath.string());
+                errAt("include file not found: " + includePath.generic_string());
                 return false;
             }
 
