@@ -21,9 +21,10 @@ namespace QBX {
         struct MouseEvent {
             int64_t x = 0;
             int64_t y = 0;
-            float movementX = 0.0f;
-            float movementY = 0.0f;
-            int64_t wheel = 0;
+            double movementX = 0.0;
+            double movementY = 0.0;
+            double wheel = 0.0;
+            double hwheel = 0.0;
             std::array<int32_t, 3> buttons{};
         };
 
@@ -40,9 +41,11 @@ namespace QBX {
     std::mutex InputState::s_mutex;
     int64_t InputState::s_mouseX = 0;
     int64_t InputState::s_mouseY = 0;
-    float s_mouseMovementX = 0.0f;
-    float s_mouseMovementY = 0.0f;
-    int64_t InputState::s_mouseWheel = 0;
+    double s_mouseMovementX = 0.0;
+    double s_mouseMovementY = 0.0;
+    double InputState::s_mouseWheel = 0.0;
+    double InputState::s_mouseHWheel = 0.0;
+    static bool s_mouseDisabled = false;
     std::array<int32_t, 3> InputState::s_mouseButtons{};
     std::queue<int32_t> InputState::s_keyHits;
     std::queue<int32_t> InputState::s_charQueue;
@@ -171,7 +174,8 @@ namespace QBX {
         Window::Vec2 mouse = Window::GetMousePosition();
         const int64_t mouseX = static_cast<int64_t>(mouse.x);
         const int64_t mouseY = static_cast<int64_t>(mouse.y);
-        const int64_t wheel = static_cast<int64_t>(Window::GetMouseWheelMove());
+        const double wheel = static_cast<double>(Window::GetMouseWheelMove(0));
+        const double hwheel = static_cast<double>(Window::GetMouseWheelMove(1));
         std::array<int32_t, 3> buttons = {
             ToQBBool(Window::IsMouseButtonDown(Window::MouseButtonLeft)),
             ToQBBool(Window::IsMouseButtonDown(Window::MouseButtonRight)),
@@ -186,15 +190,16 @@ namespace QBX {
             s_prevMouseButtons[i] = buttons[i];
         }
 
-        const float movementX = static_cast<float>(mouseX - s_lastMouseState.x);
-        const float movementY = static_cast<float>(mouseY - s_lastMouseState.y);
-        if (mouseX != s_lastMouseState.x || mouseY != s_lastMouseState.y || wheel != 0 || buttons != s_lastMouseState.buttons) {
+        const double movementX = static_cast<double>(mouseX - s_lastMouseState.x);
+        const double movementY = static_cast<double>(mouseY - s_lastMouseState.y);
+        if (mouseX != s_lastMouseState.x || mouseY != s_lastMouseState.y || wheel != 0.0 || hwheel != 0.0 || buttons != s_lastMouseState.buttons) {
             MouseEvent ev;
             ev.x = mouseX;
             ev.y = mouseY;
             ev.movementX = movementX;
             ev.movementY = movementY;
             ev.wheel = wheel;
+            ev.hwheel = hwheel;
             ev.buttons = buttons;
             if (s_mouseEvents.size() < 256) {
                 s_mouseEvents.push(ev);
@@ -208,6 +213,7 @@ namespace QBX {
         s_mouseMovementX = movementX;
         s_mouseMovementY = movementY;
         s_mouseWheel = wheel;
+        s_mouseHWheel = hwheel;
         s_mouseButtons = buttons;
 
         Window::Vec2 size = Window::Size();
@@ -267,18 +273,21 @@ namespace QBX {
         return s_mouseY;
     }
 
-    float InputState::MouseMovementX() {
+    double InputState::MouseMovementX() {
         std::lock_guard<std::mutex> lock(s_mutex);
         return s_mouseMovementX;
     }
 
-    float InputState::MouseMovementY() {
+    double InputState::MouseMovementY() {
         std::lock_guard<std::mutex> lock(s_mutex);
         return s_mouseMovementY;
     }
 
-    int64_t InputState::MouseWheel() {
+    double InputState::MouseWheel(int32_t axis) {
         std::lock_guard<std::mutex> lock(s_mutex);
+        if (axis == 1) {
+            return s_mouseHWheel;
+        }
         return s_mouseWheel;
     }
 
@@ -289,7 +298,17 @@ namespace QBX {
         return Window::IsCursorHidden() ? -1 : 0;
     }
 
-    void InputState::MouseMove(float x, float y) {
+    QBBool InputState::MouseDisabled() {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        return ToQBBool(s_mouseDisabled);
+    }
+
+    void InputState::SetMouseDisabled(bool disabled) {
+        std::lock_guard<std::mutex> lock(s_mutex);
+        s_mouseDisabled = disabled;
+    }
+
+    void InputState::MouseMove(double x, double y) {
         if (!Graphics::IsActive()) {
             return;
         }
@@ -320,6 +339,7 @@ namespace QBX {
         s_mouseMovementX = ev.movementX;
         s_mouseMovementY = ev.movementY;
         s_mouseWheel = ev.wheel;
+        s_mouseHWheel = ev.hwheel;
         s_mouseButtons = ev.buttons;
         return QBTrue;
     }
@@ -505,33 +525,33 @@ namespace QBX {
         return QBFalse;
     }
 
-    float InputState::Axis(int32_t axis) {
+    double InputState::Axis(int32_t axis) {
         std::lock_guard<std::mutex> lock(s_mutex);
         if (axis < 1) {
-            return 0.0f;
+            return 0.0;
         }
         if (s_currentDevice == 2) {
             // Mouse: normalized position relative to the screen center.
             if (axis == 1) {
-                return NormalizedMouseAxis(s_mouseX, Graphics::GetWidth(-1));
+                return static_cast<double>(NormalizedMouseAxis(s_mouseX, Graphics::GetWidth(-1)));
             }
             if (axis == 2) {
-                return NormalizedMouseAxis(s_mouseY, Graphics::GetHeight(-1));
+                return static_cast<double>(NormalizedMouseAxis(s_mouseY, Graphics::GetHeight(-1)));
             }
-            return 0.0f;
+            return 0.0;
         }
         if (s_currentDevice >= 3) {
             const int32_t gamepad = GamepadIndexForDevice(s_currentDevice);
             if (gamepad < 0) {
-                return 0.0f;
+                return 0.0;
             }
             const int idx = axis - 1;
             if (idx < 0 || idx >= GamepadAxisCount(gamepad)) {
-                return 0.0f;
+                return 0.0;
             }
-            return Window::GetGamepadAxisMovement(gamepad, idx);
+            return static_cast<double>(Window::GetGamepadAxisMovement(gamepad, idx));
         }
-        return 0.0f;
+        return 0.0;
     }
 
     QBBool InputState::Button(int32_t button) {
@@ -638,15 +658,15 @@ namespace QBX {
             return y;
         }
 
-        int64_t MouseWheel() {
-            return InputState::MouseWheel();
+        double MouseWheel(int32_t axis) {
+            return InputState::MouseWheel(axis);
         }
 
-        float MouseMovementX() {
+        double MouseMovementX() {
             return InputState::MouseMovementX();
         }
 
-        float MouseMovementY() {
+        double MouseMovementY() {
             return InputState::MouseMovementY();
         }
 
@@ -654,7 +674,15 @@ namespace QBX {
             return InputState::MouseHidden();
         }
 
-        void MouseMove(float x, float y) {
+        QBBool MouseDisabled() {
+            return InputState::MouseDisabled();
+        }
+
+        void SetMouseDisabled(bool disabled) {
+            InputState::SetMouseDisabled(disabled);
+        }
+
+        void MouseMove(double x, double y) {
             InputState::MouseMove(x, y);
         }
 
@@ -722,7 +750,7 @@ namespace QBX {
             return InputState::DeviceInput(device);
         }
 
-        float Axis(int32_t axis) {
+        double Axis(int32_t axis) {
             return InputState::Axis(axis);
         }
 
@@ -742,7 +770,7 @@ namespace QBX {
 #ifdef _WIN32
             return ToQBBool((::GetKeyState(VK_CAPITAL) & 1) != 0);
 #else
-            return QBFalse;
+            return ToQBBool(Window::GetCapsLockState());
 #endif
         }
 
@@ -766,7 +794,7 @@ namespace QBX {
 #ifdef _WIN32
             return ToQBBool((::GetKeyState(VK_NUMLOCK) & 1) != 0);
 #else
-            return QBFalse;
+            return ToQBBool(Window::GetNumLockState());
 #endif
         }
 
@@ -790,7 +818,7 @@ namespace QBX {
 #ifdef _WIN32
             return ToQBBool((::GetKeyState(VK_SCROLL) & 1) != 0);
 #else
-            return QBFalse;
+            return ToQBBool(Window::GetScrollLockState());
 #endif
         }
 

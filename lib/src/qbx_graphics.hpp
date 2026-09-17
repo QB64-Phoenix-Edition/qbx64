@@ -102,9 +102,10 @@ namespace QBX {
         static QBBool ScreenExists();
         static int64_t ScreenX();
         static int64_t ScreenY();
-        static int64_t WindowHandle();
+        static intptr_t WindowHandle(int32_t handleType = 0);
         static int64_t DesktopWidth();
         static int64_t DesktopHeight();
+        static int64_t DesktopRefreshRate();
         static QBBool WindowHasFocus();
         static QBBool ScreenIcon();
         static void MinimizeWindow();
@@ -116,8 +117,10 @@ namespace QBX {
         static void ScreenPrint(const DString &text);
         static DString Title();
         static void SetTitle(const DString &title);
-        static void MouseHide();
+        static void MouseHide(bool disable = false);
         static void MouseShow();
+        static void MouseCursor(int64_t imageHandle, int32_t hotspotX = 0, int32_t hotspotY = 0);
+        static void WindowSizeLimit(bool hasMin, int32_t minW, int32_t minH, bool hasMax, int32_t maxW, int32_t maxH);
         static void SetIcon(int64_t handle = -1, int64_t smallHandle = -1);
 
         // File drop support (Renderer/Windows).

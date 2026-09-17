@@ -4419,7 +4419,15 @@ namespace QBC {
             return;
         }
         if (call.builtinId == BuiltinId::MouseHide) {
-            EmitLine("QBX::Graphics::MouseHide();");
+            std::string mode = (!call.args.empty() && call.args[0]) ? GenExpr(*call.args[0]) : "0";
+            EmitLine("QBX::Graphics::MouseHide(" + mode + " != 0);");
+            return;
+        }
+        if (call.builtinId == BuiltinId::MouseCursor && !call.args.empty()) {
+            std::string img = GenExpr(*call.args[0]);
+            std::string hsX = call.args.size() > 1 && call.args[1] ? GenExpr(*call.args[1]) : "0";
+            std::string hsY = call.args.size() > 2 && call.args[2] ? GenExpr(*call.args[2]) : "0";
+            EmitLine("QBX::Graphics::MouseCursor(static_cast<int64_t>(" + img + "), static_cast<int32_t>(" + hsX + "), static_cast<int32_t>(" + hsY + "));");
             return;
         }
         if (call.builtinId == BuiltinId::MouseShow) {
@@ -4429,7 +4437,18 @@ namespace QBC {
         if (call.builtinId == BuiltinId::MouseMove && call.args.size() >= 2) {
             std::string x = call.args[0] ? GenExpr(*call.args[0]) : "0";
             std::string y = call.args[1] ? GenExpr(*call.args[1]) : "0";
-            EmitLine("QBX::Input::MouseMove(static_cast<float>(" + x + "), static_cast<float>(" + y + "));");
+            EmitLine("QBX::Input::MouseMove(static_cast<double>(" + x + "), static_cast<double>(" + y + "));");
+            return;
+        }
+        if (call.builtinId == BuiltinId::WindowSizeLimit && call.args.size() >= 6) {
+            std::string hasMin = GenExpr(*call.args[0]);
+            std::string minW = GenExpr(*call.args[1]);
+            std::string minH = GenExpr(*call.args[2]);
+            std::string hasMax = GenExpr(*call.args[3]);
+            std::string maxW = GenExpr(*call.args[4]);
+            std::string maxH = GenExpr(*call.args[5]);
+            EmitLine("QBX::Graphics::WindowSizeLimit(" + hasMin + " != 0, static_cast<int32_t>(" + minW + "), static_cast<int32_t>(" + minH + "), " + hasMax +
+                     " != 0, static_cast<int32_t>(" + maxW + "), static_cast<int32_t>(" + maxH + "));");
             return;
         }
         if (call.builtinId == BuiltinId::CapsLock) {
@@ -5831,7 +5850,10 @@ namespace QBC {
             return "QBX::Input::MouseY()";
         }
         if (var.builtinId == BuiltinId::MouseWheel) {
-            return "QBX::Input::MouseWheel()";
+            return "QBX::Input::MouseWheel(0)";
+        }
+        if (var.builtinId == BuiltinId::MouseDisabled) {
+            return "QBX::Input::MouseDisabled()";
         }
         if (var.builtinId == BuiltinId::MouseHidden) {
             return "QBX::Input::MouseHidden()";
@@ -5932,8 +5954,11 @@ namespace QBC {
         if (var.builtinId == BuiltinId::DesktopHeight) {
             return "QBX::Graphics::DesktopHeight()";
         }
+        if (var.builtinId == BuiltinId::DesktopRefreshRate) {
+            return "QBX::Graphics::DesktopRefreshRate()";
+        }
         if (var.builtinId == BuiltinId::WindowHandle) {
-            return "QBX::Graphics::WindowHandle()";
+            return "QBX::Graphics::WindowHandle(0)";
         }
         if (var.builtinId == BuiltinId::WindowHasFocus) {
             return "QBX::Graphics::WindowHasFocus()";
@@ -5988,6 +6013,9 @@ namespace QBC {
         }
         if (var.builtinId == BuiltinId::Time) {
             return "QBX::Clock::Time()";
+        }
+        if (var.builtinId == BuiltinId::Uptime) {
+            return "QBX::Clock::Uptime()";
         }
         if (std::string inlined = ResolveConstInlineValue(var.name); !inlined.empty()) {
             return inlined;
@@ -7175,6 +7203,23 @@ namespace QBC {
         if (call.builtinId == BuiltinId::MouseMovementY) {
             return "QBX::Input::MouseMovementY()";
         }
+        if (call.builtinId == BuiltinId::MouseDisabled) {
+            return "QBX::Input::MouseDisabled()";
+        }
+        if (call.builtinId == BuiltinId::MouseWheel) {
+            std::string axis = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "0";
+            return "QBX::Input::MouseWheel(static_cast<int32_t>(" + axis + "))";
+        }
+        if (call.builtinId == BuiltinId::Uptime) {
+            return "QBX::Clock::Uptime()";
+        }
+        if (call.builtinId == BuiltinId::DesktopRefreshRate) {
+            return "QBX::Graphics::DesktopRefreshRate()";
+        }
+        if (call.builtinId == BuiltinId::WindowHandle) {
+            std::string handleType = !call.args.empty() && call.args[0] ? GenExpr(*call.args[0]) : "0";
+            return "QBX::Graphics::WindowHandle(static_cast<int32_t>(" + handleType + "))";
+        }
         if (call.builtinId == BuiltinId::Devices) {
             return "QBX::Input::Devices()";
         }
@@ -8149,19 +8194,20 @@ namespace QBC {
             }
             if (var->builtinId == BuiltinId::MouseInput || var->builtinId == BuiltinId::MouseX || var->builtinId == BuiltinId::MouseY ||
                 var->builtinId == BuiltinId::MouseHidden || var->builtinId == BuiltinId::MouseMovementX || var->builtinId == BuiltinId::MouseMovementY ||
-                var->builtinId == BuiltinId::MouseWheel || var->builtinId == BuiltinId::KeyHit || var->builtinId == BuiltinId::FontHeight ||
-                var->builtinId == BuiltinId::CapsLock || var->builtinId == BuiltinId::NumLock || var->builtinId == BuiltinId::ScrollLock ||
-                var->builtinId == BuiltinId::FontWidth || var->builtinId == BuiltinId::Resize || var->builtinId == BuiltinId::ResizeWidth ||
-                var->builtinId == BuiltinId::ResizeHeight || var->builtinId == BuiltinId::Rnd || var->builtinId == BuiltinId::Files ||
-                var->builtinId == BuiltinId::FreeFile || var->builtinId == BuiltinId::Err || var->builtinId == BuiltinId::Erl ||
-                var->builtinId == BuiltinId::ErrorLine || var->builtinId == BuiltinId::InclErrorLine || var->builtinId == BuiltinId::InclErrorFile ||
-                var->builtinId == BuiltinId::ErrorFile || var->builtinId == BuiltinId::ErrorMessage || var->builtinId == BuiltinId::Timer ||
-                var->builtinId == BuiltinId::Time || var->builtinId == BuiltinId::Date || var->builtinId == BuiltinId::EnvironCount ||
-                var->builtinId == BuiltinId::TotalDroppedFiles || var->builtinId == BuiltinId::DroppedFile || var->builtinId == BuiltinId::Width ||
-                var->builtinId == BuiltinId::Height || var->builtinId == BuiltinId::Cwd || var->builtinId == BuiltinId::StartDir ||
-                var->builtinId == BuiltinId::OperatingSystem || var->builtinId == BuiltinId::ScreenX || var->builtinId == BuiltinId::ScreenY ||
-                var->builtinId == BuiltinId::ScreenExists || var->builtinId == BuiltinId::ScreenIcon || var->builtinId == BuiltinId::DesktopWidth ||
-                var->builtinId == BuiltinId::DesktopHeight || var->builtinId == BuiltinId::WindowHandle || var->builtinId == BuiltinId::WindowHasFocus ||
+                var->builtinId == BuiltinId::MouseWheel || var->builtinId == BuiltinId::MouseDisabled || var->builtinId == BuiltinId::KeyHit ||
+                var->builtinId == BuiltinId::FontHeight || var->builtinId == BuiltinId::CapsLock || var->builtinId == BuiltinId::NumLock ||
+                var->builtinId == BuiltinId::ScrollLock || var->builtinId == BuiltinId::FontWidth || var->builtinId == BuiltinId::Resize ||
+                var->builtinId == BuiltinId::ResizeWidth || var->builtinId == BuiltinId::ResizeHeight || var->builtinId == BuiltinId::Rnd ||
+                var->builtinId == BuiltinId::Files || var->builtinId == BuiltinId::FreeFile || var->builtinId == BuiltinId::Err ||
+                var->builtinId == BuiltinId::Erl || var->builtinId == BuiltinId::ErrorLine || var->builtinId == BuiltinId::InclErrorLine ||
+                var->builtinId == BuiltinId::InclErrorFile || var->builtinId == BuiltinId::ErrorFile || var->builtinId == BuiltinId::ErrorMessage ||
+                var->builtinId == BuiltinId::Timer || var->builtinId == BuiltinId::Time || var->builtinId == BuiltinId::Date ||
+                var->builtinId == BuiltinId::Uptime || var->builtinId == BuiltinId::EnvironCount || var->builtinId == BuiltinId::TotalDroppedFiles ||
+                var->builtinId == BuiltinId::DroppedFile || var->builtinId == BuiltinId::Width || var->builtinId == BuiltinId::Height ||
+                var->builtinId == BuiltinId::Cwd || var->builtinId == BuiltinId::StartDir || var->builtinId == BuiltinId::OperatingSystem ||
+                var->builtinId == BuiltinId::ScreenX || var->builtinId == BuiltinId::ScreenY || var->builtinId == BuiltinId::ScreenExists ||
+                var->builtinId == BuiltinId::ScreenIcon || var->builtinId == BuiltinId::DesktopWidth || var->builtinId == BuiltinId::DesktopHeight ||
+                var->builtinId == BuiltinId::DesktopRefreshRate || var->builtinId == BuiltinId::WindowHandle || var->builtinId == BuiltinId::WindowHasFocus ||
                 var->builtinId == BuiltinId::TitleDollar || var->builtinId == BuiltinId::Console || var->builtinId == BuiltinId::PrintMode ||
                 var->builtinId == BuiltinId::Command) {
                 return false;

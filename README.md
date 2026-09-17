@@ -9,7 +9,7 @@ QBX64 is a modern re-implementation of the QB64-PE compiler and IDE stack, incor
 
 ## **Compatibility goals**
 
-- **Primary compatibility target:** the latest QB64-PE release (v4.6.0 as of this writing).
+- **Primary compatibility target:** the latest QB64-PE release (v4.7.0 as of this writing).
 - **Secondary target:** selected PDS 7.1 and VBDOS 1.0 features are added as QBX64 language extensions, using the QB64-PE `_`-prefixed naming convention where applicable.
 - **Legacy baseline:** QBasic 1.1 / QuickBASIC 4.5 semantics are preserved where they do not conflict with the primary target.
 - See [doc/extensions/](doc/extensions) for documented QBX64-specific extensions and deviations.
@@ -40,10 +40,8 @@ QBX64 is a modern re-implementation of the QB64-PE compiler and IDE stack, incor
 ### **Prerequisites**
 
 - A version of Clang supporting C++20 (LLVM-MinGW on Windows, Apple Clang on macOS, Clang on Linux)
-- A working `make` implementation
-  - Windows: `mingw32-make`
-  - Unix-like systems: `make`
-- PowerShell 7.x (`pwsh`, for running tests)
+- A working `make` implementation (`mingw32-make` on Windows, `make` on macOS and Linux)
+- PowerShell 7.x (`pwsh` on Windows, macOS and Linux, for running tests)
 
 ### **Build**
 

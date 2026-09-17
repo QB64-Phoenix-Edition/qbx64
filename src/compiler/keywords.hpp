@@ -391,11 +391,13 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K__DELAY, "_DELAY")                                                                                                             \
     X(TokenKind::KwExtBuiltin, K__DEPTHBUFFER, "_DEPTHBUFFER")                                                                                                 \
     X(TokenKind::KwExtBuiltin, K__DESKTOPHEIGHT, "_DESKTOPHEIGHT")                                                                                             \
+    X(TokenKind::KwExtBuiltin, K__DESKTOPREFRESHRATE, "_DESKTOPREFRESHRATE")                                                                                   \
     X(TokenKind::KwExtBuiltin, K__DESKTOPWIDTH, "_DESKTOPWIDTH")                                                                                               \
     X(TokenKind::KwExtBuiltin, K__DEVICE_DOLLAR, "_DEVICE$")                                                                                                   \
     X(TokenKind::KwExtBuiltin, K__DEVICEINPUT, "_DEVICEINPUT")                                                                                                 \
     X(TokenKind::KwExtBuiltin, K__DEVICES, "_DEVICES")                                                                                                         \
     X(TokenKind::KwExtBuiltin, K__DIR_DOLLAR, "_DIR$")                                                                                                         \
+    X(TokenKind::KwExtBuiltin, K__DISABLE, "_DISABLE")                                                                                                         \
     X(TokenKind::KwExtBuiltin, K__DISPLAY, "_DISPLAY")                                                                                                         \
     X(TokenKind::KwExtBuiltin, K__DISPLAYORDER, "_DISPLAYORDER")                                                                                               \
     X(TokenKind::KwExtBuiltin, K__DONTBLEND, "_DONTBLEND")                                                                                                     \
@@ -476,6 +478,8 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K__MIN, "_MIN")                                                                                                                 \
     X(TokenKind::KwExtBuiltin, K__MK_DOLLAR, "_MK$")                                                                                                           \
     X(TokenKind::KwExtBuiltin, K__MOUSEBUTTON, "_MOUSEBUTTON")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__MOUSECURSOR, "_MOUSECURSOR")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__MOUSEDISABLED, "_MOUSEDISABLED")                                                                                             \
     X(TokenKind::KwExtBuiltin, K__MOUSEHIDDEN, "_MOUSEHIDDEN")                                                                                                 \
     X(TokenKind::KwExtBuiltin, K__MOUSEHIDE, "_MOUSEHIDE")                                                                                                     \
     X(TokenKind::KwExtBuiltin, K__MOUSEINPUT, "_MOUSEINPUT")                                                                                                   \
@@ -599,11 +603,13 @@ namespace QBC {
     X(TokenKind::KwExtBuiltin, K__ULINESPACING, "_ULINESPACING")                                                                                               \
     X(TokenKind::KwExtBuiltin, K__UPRINTSTRING, "_UPRINTSTRING")                                                                                               \
     X(TokenKind::KwExtBuiltin, K__UPRINTWIDTH, "_UPRINTWIDTH")                                                                                                 \
+    X(TokenKind::KwExtBuiltin, K__UPTIME, "_UPTIME")                                                                                                           \
     X(TokenKind::KwExtBuiltin, K__WAVE, "_WAVE")                                                                                                               \
     X(TokenKind::KwExtBuiltin, K__WHEEL, "_WHEEL")                                                                                                             \
     X(TokenKind::KwExtBuiltin, K__WIDTH, "_WIDTH")                                                                                                             \
     X(TokenKind::KwExtBuiltin, K__WINDOWHANDLE, "_WINDOWHANDLE")                                                                                               \
     X(TokenKind::KwExtBuiltin, K__WINDOWHASFOCUS, "_WINDOWHASFOCUS")                                                                                           \
+    X(TokenKind::KwExtBuiltin, K__WINDOWSIZELIMIT, "_WINDOWSIZELIMIT")                                                                                         \
     X(TokenKind::KwExtBuiltin, K__WRITEFILE, "_WRITEFILE")                                                                                                     \
     X(TokenKind::KwExtAligned, K__ALIGNED, "_ALIGNED")                                                                                                         \
     X(TokenKind::KwExtPacked, K__PACKED, "_PACKED")                                                                                                            \
@@ -634,7 +640,7 @@ namespace QBC {
     } // namespace Keyword
 
     // Lexer keyword table: string -> TokenKind. Generated from QBC_KEYWORD_LIST.
-    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 583> KeywordEntries = {
+    inline constexpr std::array<std::pair<std::string_view, TokenKind>, 589> KeywordEntries = {
     // clang-format off
         #define QBC_KEYWORD_ENTRY(kind, ident, text) std::pair<std::string_view, TokenKind>{ text, kind },
         QBC_KEYWORD_LIST(QBC_KEYWORD_ENTRY)

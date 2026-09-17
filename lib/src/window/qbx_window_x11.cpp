@@ -3,6 +3,7 @@
 #if defined(__linux__)
 
 #    include <X11/X.h>
+#    include <X11/XKBlib.h>
 #    include <X11/Xatom.h>
 #    include <X11/Xlib.h>
 #    include <X11/Xutil.h>
@@ -42,6 +43,7 @@ namespace QBX {
                 bool cursorHidden = false;
                 Cursor hiddenCursor = 0;
                 Cursor defaultCursor = 0;
+                Cursor customCursor = 0;
 
                 std::array<bool, KeyCount> keyDown{};
                 std::queue<int> keyPressed;
@@ -49,6 +51,7 @@ namespace QBX {
 
                 Vec2 mousePos{};
                 float mouseWheel = 0.0f;
+                float mouseHWheel = 0.0f;
                 std::array<bool, MouseButtonCount> mouseDown{};
                 std::queue<int> mousePressed;
                 std::queue<int> mouseReleased;
@@ -247,7 +250,14 @@ namespace QBX {
                 } else if (button == Button3) {
                     index = 1; // X11 button 3 is right.
                 } else if (button == Button4 || button == Button5) {
-                    s.mouseWheel += (button == Button4) ? 1.0f : -1.0f;
+                    if (down) {
+                        s.mouseWheel += (button == Button4) ? 1.0f : -1.0f;
+                    }
+                    return;
+                } else if (button == 6 || button == 7) {
+                    if (down) {
+                        s.mouseHWheel += (button == 7) ? 1.0f : -1.0f;
+                    }
                     return;
                 }
 
@@ -697,16 +707,16 @@ namespace QBX {
         void ScreenMoveMiddle() {
             State &s = S();
             if (s.display && s.window) {
-                Screen* screen = DefaultScreenOfDisplay(s.display);
+                Screen *screen = DefaultScreenOfDisplay(s.display);
                 int screen_width = WidthOfScreen(screen);
                 int screen_height = HeightOfScreen(screen);
-                
+
                 XWindowAttributes wa;
                 XGetWindowAttributes(s.display, s.window, &wa);
-                
+
                 int x = (screen_width - wa.width) / 2;
                 int y = (screen_height - wa.height) / 2;
-                
+
                 XMoveWindow(s.display, s.window, x, y);
                 XFlush(s.display);
             }
@@ -761,6 +771,113 @@ namespace QBX {
             return S().cursorHidden;
         }
 
+        static bool s_x11MouseLocked = false;
+
+        void SetMouseLock(bool locked) {
+            s_x11MouseLocked = locked;
+            State &s = S();
+            if (locked) {
+                HideCursor();
+                if (s.display != nullptr && s.window != 0) {
+                    XGrabPointer(s.display, s.window, True, PointerMotionMask | ButtonPressMask | ButtonReleaseMask, GrabModeAsync, GrabModeAsync, s.window,
+                                 s.hiddenCursor, CurrentTime);
+                }
+            } else {
+                if (s.display != nullptr) {
+                    XUngrabPointer(s.display, CurrentTime);
+                }
+                ShowCursor();
+            }
+        }
+
+        bool IsMouseLocked() {
+            return s_x11MouseLocked;
+        }
+
+        void SetCustomCursor(const uint32_t *pixels, int width, int height, int hotspotX, int hotspotY) {
+            State &s = S();
+            if (s.display == nullptr || s.window == 0 || pixels == nullptr || width <= 0 || height <= 0) {
+                ResetCustomCursor();
+                return;
+            }
+
+            int bytesPerRow = (width + 7) / 8;
+            std::vector<char> srcBits(static_cast<std::size_t>(bytesPerRow * height), 0);
+            std::vector<char> maskBits(static_cast<std::size_t>(bytesPerRow * height), 0);
+
+            for (int y = 0; y < height; ++y) {
+                for (int x = 0; x < width; ++x) {
+                    uint32_t p = pixels[y * width + x];
+                    uint8_t a = static_cast<uint8_t>((p >> 24) & 0xFF);
+                    uint8_t r = static_cast<uint8_t>((p >> 16) & 0xFF);
+                    uint8_t g = static_cast<uint8_t>((p >> 8) & 0xFF);
+                    uint8_t b = static_cast<uint8_t>(p & 0xFF);
+                    int lum = (r * 299 + g * 587 + b * 114) / 1000;
+
+                    int byteIdx = y * bytesPerRow + (x / 8);
+                    int bitIdx = x % 8;
+
+                    if (a >= 128) {
+                        maskBits[byteIdx] |= (1 << bitIdx);
+                        if (lum >= 128) {
+                            srcBits[byteIdx] |= (1 << bitIdx);
+                        }
+                    }
+                }
+            }
+
+            Pixmap srcPix = XCreateBitmapFromData(s.display, s.window, srcBits.data(), width, height);
+            Pixmap maskPix = XCreateBitmapFromData(s.display, s.window, maskBits.data(), width, height);
+
+            XColor white;
+            std::memset(&white, 0, sizeof(white));
+            white.red = white.green = white.blue = 0xFFFF;
+            XColor black;
+            std::memset(&black, 0, sizeof(black));
+
+            Cursor cursor = XCreatePixmapCursor(s.display, srcPix, maskPix, &white, &black, hotspotX, hotspotY);
+
+            XFreePixmap(s.display, srcPix);
+            XFreePixmap(s.display, maskPix);
+
+            if (s.customCursor != 0) {
+                XFreeCursor(s.display, s.customCursor);
+            }
+            s.customCursor = cursor;
+            XDefineCursor(s.display, s.window, s.customCursor);
+        }
+
+        void ResetCustomCursor() {
+            State &s = S();
+            if (s.display != nullptr && s.window != 0) {
+                if (s.customCursor != 0) {
+                    XUndefineCursor(s.display, s.window);
+                    XFreeCursor(s.display, s.customCursor);
+                    s.customCursor = 0;
+                }
+            }
+        }
+
+        void SetSizeLimits(bool hasMin, int minWidth, int minHeight, bool hasMax, int maxWidth, int maxHeight) {
+            State &s = S();
+            if (s.display == nullptr || s.window == 0) {
+                return;
+            }
+            XSizeHints hints = {};
+            hints.flags = 0;
+            if (hasMin) {
+                hints.flags |= PMinSize;
+                hints.min_width = minWidth;
+                hints.min_height = minHeight;
+            }
+            if (hasMax) {
+                hints.flags |= PMaxSize;
+                hints.max_width = maxWidth;
+                hints.max_height = maxHeight;
+            }
+            XSetWMNormalHints(s.display, s.window, &hints);
+        }
+
         void SetMousePosition(int x, int y) {
             State &s = S();
             if (s.display != nullptr && s.window != 0) {
@@ -786,8 +903,24 @@ namespace QBX {
             return DisplayHeight(s.display, DefaultScreen(s.display));
         }
 
-        void *GetHandle() {
-            return reinterpret_cast<void *>(S().window);
+        int GetMonitorRefreshRate() {
+            return 60;
+        }
+
+        void *GetHandle(int type) {
+            State &s = S();
+            switch (type) {
+            case 0:
+                return reinterpret_cast<void *>(s.window);
+            case 1:
+                return reinterpret_cast<void *>(s.display);
+            case 2:
+                return reinterpret_cast<void *>(s.glxContext);
+            case 3:
+                return reinterpret_cast<void *>(s.window);
+            default:
+                return nullptr;
+            }
         }
 
         void *GetProcAddress(const char *name) {
@@ -830,12 +963,47 @@ namespace QBX {
             return ch;
         }
 
+        bool GetCapsLockState() {
+            State &s = S();
+            if (s.display != nullptr) {
+                unsigned int n = 0;
+                XkbGetIndicatorState(s.display, XkbUseCoreKbd, &n);
+                return (n & 1) != 0;
+            }
+            return false;
+        }
+
+        bool GetNumLockState() {
+            State &s = S();
+            if (s.display != nullptr) {
+                unsigned int n = 0;
+                XkbGetIndicatorState(s.display, XkbUseCoreKbd, &n);
+                return (n & 2) != 0;
+            }
+            return false;
+        }
+
+        bool GetScrollLockState() {
+            State &s = S();
+            if (s.display != nullptr) {
+                unsigned int n = 0;
+                XkbGetIndicatorState(s.display, XkbUseCoreKbd, &n);
+                return (n & 4) != 0;
+            }
+            return false;
+        }
+
         Vec2 GetMousePosition() {
             return S().mousePos;
         }
 
-        float GetMouseWheelMove() {
+        float GetMouseWheelMove(int axis) {
             State &s = S();
+            if (axis == 1) {
+                float hwheel = s.mouseHWheel;
+                s.mouseHWheel = 0.0f;
+                return hwheel;
+            }
             float wheel = s.mouseWheel;
             s.mouseWheel = 0.0f;
             return wheel;

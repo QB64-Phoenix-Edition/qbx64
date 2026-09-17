@@ -86,7 +86,7 @@ namespace QBX {
 
     void Graphics::EnsureInit() {
         GraphicsContext &gc = GraphicsContext::Instance();
-        if (gc.IsActive() || gc.IsSuppressAutoCreate()) {
+        if (gc.IsActive() || gc.IsSuppressAutoCreate() || Console::IsConsoleOnly()) {
             return;
         }
         Init();

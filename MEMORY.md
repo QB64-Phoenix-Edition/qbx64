@@ -17,6 +17,38 @@ Short-term context and actionable items for the QBX64 project.
 - **Continuous Integration**: CI pipelines via GitHub Actions are actively validating platform runners across Linux, macOS, and Windows for both x86-64 and ARM64.
 - **COMMON and Multi-TU Support**: Implemented PDS 7.1 style `COMMON [SHARED] [/blockname/]` variables and Multi-Translation-Unit compilation. The CLI compiler now supports multiple source files in a single invocation. The C++ code generator correctly isolates non-main modules from executable generation, and utilizes C++17 `inline` namespaced variables for seamless global state sharing across linked modules.
 
+## QB64-PE v4.7.0 Compatibility Support
+
+Reference: [QB64-PE Wiki - v4.7.0 Search](https://qb64phoenix.com/qb64wiki/index.php?search=v4.7.0)  
+Documentation dump: `doc/QB64-PE/`
+
+### Feature Matrix & TODO List
+
+1. **Precision Promotions**
+   - [x] `_AXIS`: Return type promoted from `SINGLE` to `DOUBLE` (compiler builtins + input state)
+   - [x] `_MOUSEMOVEMENTX`: Return type promoted from `SINGLE` to `DOUBLE` (compiler builtins + input state)
+   - [x] `_MOUSEMOVEMENTY`: Return type promoted from `SINGLE` to `DOUBLE` (compiler builtins + input state)
+   - [x] `_MOUSEMOVE`: Parameter coordinates promoted from `INTEGER` to `DOUBLE` (`_MOUSEMOVE col#, row#`)
+   - [x] `_MOUSEWHEEL`: Return type promoted from `LONG` to `DOUBLE`; optional `axis&` argument added (0 = vertical, 1 = horizontal) across Win32, X11, and macOS
+
+2. **New Functions**
+   - [x] `_UPTIME#`: Monotonic high-resolution double-precision uptime in seconds using C++20 `std::chrono::steady_clock` (cross-platform)
+   - [x] `_DESKTOPREFRESHRATE&`: Monitor vertical refresh rate in Hz for current display across Win32, X11, and macOS (with non-window primary monitor fallback)
+   - [x] `_MOUSEDISABLED%%`: Returns -1 if mouse locked in raw mode via `_MOUSEHIDE _DISABLE`, 0 otherwise (cross-platform tracking in `InputState`)
+
+3. **New Statements & Extensions**
+   - [x] `_MOUSEHIDE [_DISABLE]`: `_DISABLE` option locks mouse into raw motion input mode across Win32, X11 (`XGrabPointer`), and macOS (`CGAssociateMouseAndMouseCursorPosition`); `_MOUSESHOW` restores normal mode
+   - [x] `_WINDOWHANDLE[(handleType&)]`: Optional `handleType&` parameter (0=window, 1=display/DC, 2=GL context, 3=GLXWindow); returns `_OFFSET` across Win32, X11, and macOS
+   - [x] `_WINDOWSIZELIMIT [(minW&, minH&)] [- (maxWidth&, maxHeight&)]`: Restricts window resizing minimum and maximum pixel/character bounds across Win32 (`WM_GETMINMAXINFO`), X11 (`XSetWMNormalHints`), and macOS (`setContentMinSize:` / `setContentMaxSize:`)
+   - [x] `_MOUSECURSOR imageHandle& [, (hotspotX&, hotspotY&)]`: Sets hardware mouse cursor from loaded/created image handle across Win32 (`CreateIconIndirect`), X11 (`XCreatePixmapCursor`), and macOS (`NSCursor` / `NSBitmapImageRep`); handle 0 restores default
+
+4. **Cross-Platform Parity**
+   - [x] `_CAPSLOCK (function)`: Cross-platform query across Windows (`GetKeyState`), Linux (`XkbGetIndicatorState`), and macOS (`CGEventSourceFlagsState`)
+   - [x] `_NUMLOCK (function)`: Cross-platform query across Windows (`GetKeyState`), Linux (`XkbGetIndicatorState`), and macOS (`CGEventSourceFlagsState`)
+   - [x] `_SCROLLLOCK (function)`: Cross-platform query across Windows (`GetKeyState`), Linux (`XkbGetIndicatorState`), and macOS
+   - [x] `_SCREENMOVE`: Cross-platform support (already implemented across Windows, Linux, macOS in QBX64)
+   - [x] `_WINDOWHANDLE`: Cross-platform support for native window/context handles (HWND/HDC/HGLRC on Win32, Window/Display/GLXContext/GLXWindow on X11, NSWindow/NSView/NSOpenGLContext on macOS)
+
 ## Known Issues & Next Steps
 
 - **IDE Architecture**: Begin working on the IDE integration (`src/qbx64.bas` / `src/ide/*.bi`).

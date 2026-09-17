@@ -52,10 +52,17 @@ namespace QBX {
         int GetFullscreen();
         int GetFullscreenSmooth();
 
-        // Cursor.
+        // Cursor and mouse lock.
         void HideCursor();
         void ShowCursor();
         bool IsCursorHidden();
+        void SetMouseLock(bool locked);
+        bool IsMouseLocked();
+        void SetCustomCursor(const uint32_t *pixels, int width, int height, int hotspotX, int hotspotY);
+        void ResetCustomCursor();
+
+        // Window size limits.
+        void SetSizeLimits(bool hasMin, int minWidth, int minHeight, bool hasMax, int maxWidth, int maxHeight);
 
         // Mouse control.
         void SetMousePosition(int x, int y);
@@ -63,9 +70,10 @@ namespace QBX {
         // Monitor info.
         int GetMonitorWidth();
         int GetMonitorHeight();
+        int GetMonitorRefreshRate();
 
-        // Native handle (platform dependent; on X11 this is the Window XID).
-        void *GetHandle();
+        // Native handle (platform dependent: 0=window, 1=display/dc, 2=context, 3=glxWindow).
+        void *GetHandle(int type = 0);
 
         // OpenGL procedure loader for the current context (or nullptr if not available).
         void *GetProcAddress(const char *name);
@@ -75,10 +83,13 @@ namespace QBX {
         bool IsKeyPressed(int key);
         int GetKeyPressed();  // Returns the next key code or 0 when the queue is empty.
         int GetCharPressed(); // Returns the next Unicode char or 0 when the queue is empty.
+        bool GetCapsLockState();
+        bool GetNumLockState();
+        bool GetScrollLockState();
 
         // Mouse input.
         Vec2 GetMousePosition();
-        float GetMouseWheelMove();
+        float GetMouseWheelMove(int axis = 0);
         bool IsMouseButtonDown(int button);
         bool IsMouseButtonPressed(int button);
         bool IsMouseButtonReleased(int button);

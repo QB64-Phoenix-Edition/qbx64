@@ -173,6 +173,14 @@ namespace QBC {
             Add(upper, id, BuiltinType::UnsignedInt64());
         }
 
+        void AddByte(std::string_view upper, BuiltinId id) {
+            Add(upper, id, BuiltinType::Byte());
+        }
+
+        void AddOffset(std::string_view upper, BuiltinId id) {
+            Add(upper, id, BuiltinType::Offset());
+        }
+
         void AddMem(std::string_view upper, BuiltinId id) {
             Add(upper, id, BuiltinType::MakeBuiltin(TypeRef::Kind::Mem));
         }
@@ -303,6 +311,7 @@ namespace QBC {
             Add(Keyword::K__SCREENHIDE, BuiltinId::ScreenHide, nullptr);
             Add(Keyword::K__SCREENICON, BuiltinId::ScreenIcon, nullptr);
             Add(Keyword::K__SCREENCLICK, BuiltinId::ScreenClick, nullptr);
+            Add(Keyword::K__MOUSECURSOR, BuiltinId::MouseCursor, nullptr);
             Add(Keyword::K__MOUSEHIDE, BuiltinId::MouseHide, nullptr);
             Add(Keyword::K__MOUSESHOW, BuiltinId::MouseShow, nullptr);
             Add(Keyword::K__MOUSEMOVE, BuiltinId::MouseMove, nullptr);
@@ -314,6 +323,7 @@ namespace QBC {
             Add(Keyword::K__LOGTRACE, BuiltinId::LogTrace, nullptr);
             Add(Keyword::K__LOGWARN, BuiltinId::LogWarn, nullptr);
             Add(Keyword::K__LIMIT, BuiltinId::Limit, nullptr);
+            Add(Keyword::K__WINDOWSIZELIMIT, BuiltinId::WindowSizeLimit, nullptr);
             Add(Keyword::K__MAPTRIANGLE, BuiltinId::MapTriangle, nullptr);
             AddLong(Keyword::K__MAPUNICODE, BuiltinId::MapUnicode);
             AddLong(Keyword::K__CONTROLCHR, BuiltinId::ControlChr);
@@ -381,11 +391,12 @@ namespace QBC {
             AddLong(Keyword::K__RGB32, BuiltinId::Rgb32);
             AddLong(Keyword::K__KEYDOWN, BuiltinId::KeyDown);
             AddLong(Keyword::K__MOUSEBUTTON, BuiltinId::MouseButton);
+            AddByte(Keyword::K__MOUSEDISABLED, BuiltinId::MouseDisabled);
             AddLong(Keyword::K__MOUSEHIDDEN, BuiltinId::MouseHidden);
             AddLong(Keyword::K__MOUSEINPUT, BuiltinId::MouseInput);
-            AddSingle(Keyword::K__MOUSEMOVEMENTX, BuiltinId::MouseMovementX);
-            AddSingle(Keyword::K__MOUSEMOVEMENTY, BuiltinId::MouseMovementY);
-            AddLong(Keyword::K__MOUSEWHEEL, BuiltinId::MouseWheel);
+            AddDouble(Keyword::K__MOUSEMOVEMENTX, BuiltinId::MouseMovementX);
+            AddDouble(Keyword::K__MOUSEMOVEMENTY, BuiltinId::MouseMovementY);
+            AddDouble(Keyword::K__MOUSEWHEEL, BuiltinId::MouseWheel);
             AddLong(Keyword::K__RESIZE, BuiltinId::Resize);
             AddLong(Keyword::K__RESIZEWIDTH, BuiltinId::ResizeWidth);
             AddLong(Keyword::K__READBIT, BuiltinId::ReadBit);
@@ -456,7 +467,8 @@ namespace QBC {
             AddLong(Keyword::K__SCREENICON, BuiltinId::ScreenIcon);
             AddLong(Keyword::K__DESKTOPWIDTH, BuiltinId::DesktopWidth);
             AddLong(Keyword::K__DESKTOPHEIGHT, BuiltinId::DesktopHeight);
-            AddLong(Keyword::K__WINDOWHANDLE, BuiltinId::WindowHandle);
+            AddLong(Keyword::K__DESKTOPREFRESHRATE, BuiltinId::DesktopRefreshRate);
+            AddOffset(Keyword::K__WINDOWHANDLE, BuiltinId::WindowHandle);
             AddLong(Keyword::K__WINDOWHASFOCUS, BuiltinId::WindowHasFocus);
             AddLong(Keyword::K__CONSOLE, BuiltinId::Console);
             Add(Keyword::K__CONSOLECURSOR, BuiltinId::ConsoleCursor, nullptr);
@@ -486,7 +498,7 @@ namespace QBC {
             // AddSingle builtins
             AddSingle(Keyword::K_CVS, BuiltinId::Cvs);
             AddSingle(Keyword::K_FRE, BuiltinId::Fre);
-            AddSingle(Keyword::K__AXIS, BuiltinId::Axis);
+            AddDouble(Keyword::K__AXIS, BuiltinId::Axis);
             // AddString builtins
             AddString(Keyword::K_CHR_DOLLAR, BuiltinId::Chr);
             AddString(Keyword::K_LEFT_DOLLAR, BuiltinId::Left);
@@ -544,6 +556,7 @@ namespace QBC {
             AddString(Keyword::K__SAVEFILEDIALOG_DOLLAR, BuiltinId::SaveFileDialog);
             AddString(Keyword::K__SELECTFOLDERDIALOG_DOLLAR, BuiltinId::SelectFolderDialog);
             AddString(Keyword::K__TOSTR_DOLLAR, BuiltinId::ToStr);
+            AddDouble(Keyword::K__UPTIME, BuiltinId::Uptime);
             // AddUnsignedLong builtins
             AddUnsignedLong(Keyword::K__RGBA32, BuiltinId::Rgba32);
             AddUnsignedLong(Keyword::K__HSB32, BuiltinId::Hsb32);
@@ -611,6 +624,7 @@ namespace QBC {
                 BuiltinId::Clear,
                 BuiltinId::MessageBox,
                 BuiltinId::MidiSoundBank,
+                BuiltinId::MouseCursor,
                 BuiltinId::MouseHide,
                 BuiltinId::MouseShow,
                 BuiltinId::MouseMove,
@@ -643,6 +657,7 @@ namespace QBC {
                 BuiltinId::ScrollLock,
                 BuiltinId::PaletteColor,
                 BuiltinId::ClearColor,
+                BuiltinId::WindowSizeLimit,
                 BuiltinId::CopyPalette,
                 BuiltinId::PrintImage,
                 BuiltinId::PrintMode,
@@ -876,14 +891,16 @@ namespace QBC {
             SetArgRange(BuiltinId::Device, 1, 1);
             SetArgRange(BuiltinId::DeviceInput, 0, 1);
             SetArgRange(BuiltinId::MouseButton, 1, 1);
+            SetArgRange(BuiltinId::MouseCursor, 1, 3);
+            SetArgRange(BuiltinId::MouseDisabled, 0, 0);
             SetArgRange(BuiltinId::MouseHidden, 0, 0);
-            SetArgRange(BuiltinId::MouseHide, 0, 0);
+            SetArgRange(BuiltinId::MouseHide, 0, 1);
             SetArgRange(BuiltinId::MouseInput, 0, 0);
             SetArgRange(BuiltinId::MouseMove, 2, 2);
             SetArgRange(BuiltinId::MouseMovementX, 0, 0);
             SetArgRange(BuiltinId::MouseMovementY, 0, 0);
             SetArgRange(BuiltinId::MouseShow, 0, 0);
-            SetArgRange(BuiltinId::MouseWheel, 0, 0);
+            SetArgRange(BuiltinId::MouseWheel, 0, 1);
             SetArgRange(BuiltinId::MouseX, 0, 0);
             SetArgRange(BuiltinId::MouseY, 0, 0);
             SetArgRange(BuiltinId::Devices, 0, 0);
@@ -980,8 +997,11 @@ namespace QBC {
             SetArgRange(BuiltinId::Middle, 0, 0);
             SetArgRange(BuiltinId::DesktopWidth, 0, 0);
             SetArgRange(BuiltinId::DesktopHeight, 0, 0);
-            SetArgRange(BuiltinId::WindowHandle, 0, 0);
+            SetArgRange(BuiltinId::DesktopRefreshRate, 0, 0);
+            SetArgRange(BuiltinId::Uptime, 0, 0);
+            SetArgRange(BuiltinId::WindowHandle, 0, 1);
             SetArgRange(BuiltinId::WindowHasFocus, 0, 0);
+            SetArgRange(BuiltinId::WindowSizeLimit, 0, 6);
             SetArgRange(BuiltinId::Resize, 0, 1);
             SetArgRange(BuiltinId::ResizeWidth, 0, 0);
             SetArgRange(BuiltinId::ReadBit, 2, 2);

@@ -19,11 +19,13 @@ namespace QBX {
         // Mouse position, movement, and wheel.
         static int64_t MouseX();
         static int64_t MouseY();
-        static float MouseMovementX();
-        static float MouseMovementY();
-        static int64_t MouseWheel();
+        static double MouseMovementX();
+        static double MouseMovementY();
+        static double MouseWheel(int32_t axis = 0);
         static int32_t MouseHidden();
-        static void MouseMove(float x, float y);
+        static QBBool MouseDisabled();
+        static void SetMouseDisabled(bool disabled);
+        static void MouseMove(double x, double y);
 
         // button is 1 (left), 2 (right), or 3 (middle). Returns -1 if down, 0 otherwise.
         static QBBool MouseButton(int32_t button);
@@ -64,8 +66,8 @@ namespace QBX {
         static QBBool DeviceInput(int32_t device);
 
         // Read controls from the current device selected by _DEVICEINPUT.
-        // _AXIS returns a SINGLE value from -1 to 1, 0 being centered.
-        static float Axis(int32_t axis);
+        // _AXIS returns a DOUBLE value from -1 to 1, 0 being centered.
+        static double Axis(int32_t axis);
         static QBBool Button(int32_t button);
         static int32_t ButtonChange(int32_t button);
         static int32_t Wheel(int32_t wheel);
@@ -75,7 +77,8 @@ namespace QBX {
 
         static int64_t s_mouseX;
         static int64_t s_mouseY;
-        static int64_t s_mouseWheel;
+        static double s_mouseWheel;
+        static double s_mouseHWheel;
         static std::array<int32_t, 3> s_mouseButtons;
 
         static std::queue<int32_t> s_keyHits;
@@ -89,11 +92,13 @@ namespace QBX {
         DString Inkey();
         int64_t MouseX();
         int64_t MouseY();
-        float MouseMovementX();
-        float MouseMovementY();
-        int64_t MouseWheel();
+        double MouseMovementX();
+        double MouseMovementY();
+        double MouseWheel(int32_t axis = 0);
         int32_t MouseHidden();
-        void MouseMove(float x, float y);
+        QBBool MouseDisabled();
+        void SetMouseDisabled(bool disabled);
+        void MouseMove(double x, double y);
         int32_t KeyHit();
         QBBool KeyDown(int32_t key);
         int16_t Inp(int32_t port);
@@ -112,7 +117,7 @@ namespace QBX {
         int32_t LastWheel(int32_t device);
         int32_t DeviceInput();
         QBBool DeviceInput(int32_t device);
-        float Axis(int32_t axis);
+        double Axis(int32_t axis);
         QBBool Button(int32_t button);
         int32_t ButtonChange(int32_t button);
         int32_t Wheel(int32_t wheel);

@@ -99,6 +99,15 @@ namespace QBX {
 
                 Vec2 mousePos{};
                 float mouseWheel = 0.0f;
+                float mouseHWheel = 0.0f;
+                bool mouseLocked = false;
+                HCURSOR customCursor = nullptr;
+                bool hasMinLimit = false;
+                int minLimitW = 0;
+                int minLimitH = 0;
+                bool hasMaxLimit = false;
+                int maxLimitW = 0;
+                int maxLimitH = 0;
                 std::array<bool, MouseButtonCount> mouseDown{};
                 std::queue<int> mousePressed;
                 std::queue<int> mouseReleased;
@@ -286,6 +295,7 @@ namespace QBX {
                     s.mouseReleased.pop();
                 }
                 s.mouseWheel = 0.0f;
+                s.mouseHWheel = 0.0f;
             }
 
             void ProcessKeyEvent(int vk, bool down) {
@@ -471,9 +481,23 @@ namespace QBX {
                     break;
                 case WM_SETFOCUS:
                     s.focused = true;
+                    if (s.mouseLocked && s.hwnd != nullptr) {
+                        RECT rect;
+                        if (GetClientRect(s.hwnd, &rect)) {
+                            POINT ul{rect.left, rect.top};
+                            POINT lr{rect.right, rect.bottom};
+                            ClientToScreen(s.hwnd, &ul);
+                            ClientToScreen(s.hwnd, &lr);
+                            RECT clipRect{ul.x, ul.y, lr.x, lr.y};
+                            ClipCursor(&clipRect);
+                        }
+                    }
                     break;
                 case WM_KILLFOCUS:
                     s.focused = false;
+                    if (s.mouseLocked) {
+                        ClipCursor(nullptr);
+                    }
                     break;
                 case WM_SIZE:
                     if (wParam == SIZE_MINIMIZED) {
@@ -533,9 +557,17 @@ namespace QBX {
                     s.mouseWheel += static_cast<float>(GET_WHEEL_DELTA_WPARAM(wParam)) / static_cast<float>(WHEEL_DELTA);
                     break;
                 }
+                case WM_MOUSEHWHEEL: {
+                    POINT pt{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
+                    ScreenToClient(hwnd, &pt);
+                    s.mousePos.x = static_cast<float>(pt.x);
+                    s.mousePos.y = static_cast<float>(pt.y);
+                    s.mouseHWheel += static_cast<float>(GET_WHEEL_DELTA_WPARAM(wParam)) / static_cast<float>(WHEEL_DELTA);
+                    break;
+                }
                 case WM_GETMINMAXINFO: {
+                    LPMINMAXINFO mmi = reinterpret_cast<LPMINMAXINFO>(lParam);
                     if (!s.resizable) {
-                        LPMINMAXINFO mmi = reinterpret_cast<LPMINMAXINFO>(lParam);
                         RECT r{};
                         AdjustWindowRectForStyle(s.width, s.height, s.style, r);
                         const int windowWidth = r.right - r.left;
@@ -544,12 +576,31 @@ namespace QBX {
                         mmi->ptMinTrackSize.y = windowHeight;
                         mmi->ptMaxTrackSize.x = windowWidth;
                         mmi->ptMaxTrackSize.y = windowHeight;
+                    } else {
+                        if (s.hasMinLimit) {
+                            RECT r{};
+                            AdjustWindowRectForStyle(s.minLimitW, s.minLimitH, s.style, r);
+                            mmi->ptMinTrackSize.x = r.right - r.left;
+                            mmi->ptMinTrackSize.y = r.bottom - r.top;
+                        }
+                        if (s.hasMaxLimit) {
+                            RECT r{};
+                            AdjustWindowRectForStyle(s.maxLimitW, s.maxLimitH, s.style, r);
+                            mmi->ptMaxTrackSize.x = r.right - r.left;
+                            mmi->ptMaxTrackSize.y = r.bottom - r.top;
+                        }
                     }
                     return 0;
                 }
                 case WM_SETCURSOR: {
                     if (LOWORD(lParam) == HTCLIENT) {
-                        SetCursor(s.cursorHidden ? nullptr : LoadCursorA(nullptr, IDC_ARROW));
+                        if (s.cursorHidden) {
+                            SetCursor(nullptr);
+                        } else if (s.customCursor != nullptr) {
+                            SetCursor(s.customCursor);
+                        } else {
+                            SetCursor(LoadCursorA(nullptr, IDC_ARROW));
+                        }
                         return TRUE;
                     }
                     break;
@@ -1174,6 +1225,105 @@ namespace QBX {
             return S().cursorHidden;
         }
 
+        void SetMouseLock(bool locked) {
+            State &s = S();
+            s.mouseLocked = locked;
+            if (locked) {
+                if (s.hwnd != nullptr) {
+                    RECT rect;
+                    if (GetClientRect(s.hwnd, &rect)) {
+                        POINT ul{rect.left, rect.top};
+                        POINT lr{rect.right, rect.bottom};
+                        ClientToScreen(s.hwnd, &ul);
+                        ClientToScreen(s.hwnd, &lr);
+                        RECT clipRect{ul.x, ul.y, lr.x, lr.y};
+                        ClipCursor(&clipRect);
+                    }
+                }
+                HideCursor();
+            } else {
+                ClipCursor(nullptr);
+                ShowCursor();
+            }
+        }
+
+        bool IsMouseLocked() {
+            return S().mouseLocked;
+        }
+
+        void SetCustomCursor(const uint32_t *pixels, int width, int height, int hotspotX, int hotspotY) {
+            State &s = S();
+            if (s.customCursor != nullptr) {
+                DestroyCursor(s.customCursor);
+                s.customCursor = nullptr;
+            }
+            if (pixels == nullptr || width <= 0 || height <= 0) {
+                if (s.hwnd != nullptr && !s.cursorHidden) {
+                    SetCursor(LoadCursorA(nullptr, IDC_ARROW));
+                }
+                return;
+            }
+
+            BITMAPV5HEADER bi{};
+            bi.bV5Size = sizeof(BITMAPV5HEADER);
+            bi.bV5Width = width;
+            bi.bV5Height = -height;
+            bi.bV5Planes = 1;
+            bi.bV5BitCount = 32;
+            bi.bV5Compression = BI_BITFIELDS;
+            bi.bV5RedMask = 0x00FF0000;
+            bi.bV5GreenMask = 0x0000FF00;
+            bi.bV5BlueMask = 0x000000FF;
+            bi.bV5AlphaMask = 0xFF000000;
+
+            HDC hdc = GetDC(nullptr);
+            void *bits = nullptr;
+            HBITMAP hbmColor = CreateDIBSection(hdc, reinterpret_cast<BITMAPINFO *>(&bi), DIB_RGB_COLORS, &bits, nullptr, 0);
+            ReleaseDC(nullptr, hdc);
+
+            if (hbmColor == nullptr || bits == nullptr) {
+                return;
+            }
+
+            std::memcpy(bits, pixels, static_cast<std::size_t>(width * height * 4));
+
+            HBITMAP hbmMask = CreateBitmap(width, height, 1, 1, nullptr);
+            ICONINFO ii{};
+            ii.fIcon = FALSE;
+            ii.xHotspot = static_cast<DWORD>(hotspotX < 0 ? 0 : (hotspotX >= width ? width - 1 : hotspotX));
+            ii.yHotspot = static_cast<DWORD>(hotspotY < 0 ? 0 : (hotspotY >= height ? height - 1 : hotspotY));
+            ii.hbmMask = hbmMask;
+            ii.hbmColor = hbmColor;
+            s.customCursor = CreateIconIndirect(&ii);
+            DeleteObject(hbmMask);
+            DeleteObject(hbmColor);
+
+            if (s.hwnd != nullptr && !s.cursorHidden) {
+                SetCursor(s.customCursor);
+            }
+        }
+
+        void ResetCustomCursor() {
+            State &s = S();
+            if (s.customCursor != nullptr) {
+                DestroyCursor(s.customCursor);
+                s.customCursor = nullptr;
+            }
+            if (s.hwnd != nullptr && !s.cursorHidden) {
+                SetCursor(LoadCursorA(nullptr, IDC_ARROW));
+            }
+        }
+
+        void SetSizeLimits(bool hasMin, int minWidth, int minHeight, bool hasMax, int maxWidth, int maxHeight) {
+            State &s = S();
+            s.hasMinLimit = hasMin;
+            s.minLimitW = minWidth;
+            s.minLimitH = minHeight;
+            s.hasMaxLimit = hasMax;
+            s.maxLimitW = maxWidth;
+            s.maxLimitH = maxHeight;
+        }
+
         void SetMousePosition(int x, int y) {
             State &s = S();
             if (s.hwnd != nullptr) {
@@ -1192,8 +1342,51 @@ namespace QBX {
             return GetSystemMetrics(SM_CYSCREEN);
         }
 
-        void *GetHandle() {
-            return reinterpret_cast<void *>(S().hwnd);
+        int GetMonitorRefreshRate() {
+            State &s = S();
+            HMONITOR hmon = nullptr;
+            if (s.hwnd != nullptr) {
+                hmon = MonitorFromWindow(s.hwnd, MONITOR_DEFAULTTONEAREST);
+            } else {
+                POINT pt{0, 0};
+                hmon = MonitorFromPoint(pt, MONITOR_DEFAULTTOPRIMARY);
+            }
+            if (hmon != nullptr) {
+                MONITORINFOEXW mi{};
+                mi.cbSize = sizeof(MONITORINFOEXW);
+                if (GetMonitorInfoW(hmon, &mi)) {
+                    DEVMODEW dm{};
+                    dm.dmSize = sizeof(DEVMODEW);
+                    if (EnumDisplaySettingsW(mi.szDevice, ENUM_CURRENT_SETTINGS, &dm)) {
+                        if (dm.dmDisplayFrequency > 1) {
+                            return static_cast<int>(dm.dmDisplayFrequency);
+                        }
+                    }
+                }
+            }
+            HDC hdc = GetDC(nullptr);
+            int rate = GetDeviceCaps(hdc, VREFRESH);
+            ReleaseDC(nullptr, hdc);
+            if (rate > 1) {
+                return rate;
+            }
+            return 60;
+        }
+
+        void *GetHandle(int type) {
+            State &s = S();
+            switch (type) {
+            case 0:
+                return reinterpret_cast<void *>(s.hwnd);
+            case 1:
+                return reinterpret_cast<void *>(s.hdc);
+            case 2:
+                return reinterpret_cast<void *>(s.hglrc);
+            case 3:
+                return nullptr;
+            default:
+                return nullptr;
+            }
         }
 
         void *GetProcAddress(const char *name) {
@@ -1246,12 +1439,29 @@ namespace QBX {
             return ch;
         }
 
+        bool GetCapsLockState() {
+            return (::GetKeyState(VK_CAPITAL) & 1) != 0;
+        }
+
+        bool GetNumLockState() {
+            return (::GetKeyState(VK_NUMLOCK) & 1) != 0;
+        }
+
+        bool GetScrollLockState() {
+            return (::GetKeyState(VK_SCROLL) & 1) != 0;
+        }
+
         Vec2 GetMousePosition() {
             return S().mousePos;
         }
 
-        float GetMouseWheelMove() {
+        float GetMouseWheelMove(int axis) {
             State &s = S();
+            if (axis == 1) {
+                const float wheel = s.mouseHWheel;
+                s.mouseHWheel = 0.0f;
+                return wheel;
+            }
             const float wheel = s.mouseWheel;
             s.mouseWheel = 0.0f;
             return wheel;

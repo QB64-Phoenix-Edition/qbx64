@@ -38,6 +38,8 @@ struct State {
 
   Vec2 mousePos{};
   float mouseWheel = 0.0f;
+  float mouseHWheel = 0.0f;
+  NSCursor *customCursor = nil;
   std::array<bool, MouseButtonCount> mouseDown{};
   std::queue<int> mousePressed;
   std::queue<int> mouseReleased;
@@ -482,6 +484,7 @@ void ProcessMouseMove(NSEvent *event) { UpdateMousePosition(event); }
 void ProcessScrollWheel(NSEvent *event) {
   UpdateMousePosition(event);
   S().mouseWheel += static_cast<float>([event deltaY]);
+  S().mouseHWheel += static_cast<float>([event deltaX]);
 }
 
 bool Initialize(int width, int height, const std::string &title, bool hidden,
@@ -781,6 +784,81 @@ void ShowCursor() {
 
 bool IsCursorHidden() { return S().cursorHidden; }
 
+static bool s_macMouseLocked = false;
+
+void SetMouseLock(bool locked) {
+  s_macMouseLocked = locked;
+  if (locked) {
+    HideCursor();
+  } else {
+    ShowCursor();
+  }
+}
+
+bool IsMouseLocked() { return s_macMouseLocked; }
+
+void SetCustomCursor(const uint32_t *pixels, int width, int height, int hotspotX, int hotspotY) {
+  if (pixels == nullptr || width <= 0 || height <= 0) {
+    ResetCustomCursor();
+    return;
+  }
+  @autoreleasepool {
+    NSBitmapImageRep *rep = [[NSBitmapImageRep alloc]
+        initWithBitmapDataPlanes:nil
+                      pixelsWide:width
+                      pixelsHigh:height
+                   bitsPerSample:8
+                 samplesPerPixel:4
+                        hasAlpha:YES
+                        isPlanar:NO
+                  colorSpaceName:NSDeviceRGBColorSpace
+                    bitmapFormat:0
+                     bytesPerRow:width * 4
+                    bitsPerPixel:32];
+    if (rep == nil) {
+      return;
+    }
+    uint8_t *bitmapData = [rep bitmapData];
+    for (int y = 0; y < height; ++y) {
+      for (int x = 0; x < width; ++x) {
+        uint32_t p = pixels[y * width + x];
+        int offset = (y * width + x) * 4;
+        bitmapData[offset + 0] = static_cast<uint8_t>((p >> 16) & 0xFF); // R
+        bitmapData[offset + 1] = static_cast<uint8_t>((p >> 8) & 0xFF);  // G
+        bitmapData[offset + 2] = static_cast<uint8_t>(p & 0xFF);         // B
+        bitmapData[offset + 3] = static_cast<uint8_t>((p >> 24) & 0xFF); // A
+      }
+    }
+    NSImage *image = [[NSImage alloc] initWithSize:NSMakeSize(width, height)];
+    [image addRepresentation:rep];
+    NSCursor *cursor = [[NSCursor alloc] initWithImage:image hotSpot:NSMakePoint(hotspotX, hotspotY)];
+    [cursor set];
+    S().customCursor = cursor;
+  }
+}
+
+void ResetCustomCursor() {
+  [[NSCursor arrowCursor] set];
+  S().customCursor = nil;
+}
+
+void SetSizeLimits(bool hasMin, int minWidth, int minHeight, bool hasMax, int maxWidth, int maxHeight) {
+  State &s = S();
+  if (s.window == nil) {
+    return;
+  }
+  if (hasMin) {
+    [s.window setContentMinSize:NSMakeSize(minWidth, minHeight)];
+  } else {
+    [s.window setContentMinSize:NSMakeSize(0, 0)];
+  }
+  if (hasMax) {
+    [s.window setContentMaxSize:NSMakeSize(maxWidth, maxHeight)];
+  } else {
+    [s.window setContentMaxSize:NSMakeSize(FLT_MAX, FLT_MAX)];
+  }
+}
+
 void SetMousePosition(int x, int y) {
   State &s = S();
   if (s.window != nil) {
@@ -819,7 +897,42 @@ int GetMonitorHeight() {
   return static_cast<int>([screen frame].size.height);
 }
 
-void *GetHandle() { return reinterpret_cast<void *>(S().window); }
+int GetMonitorRefreshRate() {
+  CGDirectDisplayID displayID = CGMainDisplayID();
+  State &s = S();
+  if (s.window != nil) {
+    NSScreen *screen = [s.window screen];
+    if (screen != nil) {
+      NSDictionary *deviceDescription = [screen deviceDescription];
+      NSNumber *screenNumber = [deviceDescription objectForKey:@"NSScreenNumber"];
+      if (screenNumber != nil) {
+        displayID = [screenNumber unsignedIntValue];
+      }
+    }
+  }
+  CGDisplayModeRef mode = CGDisplayCopyDisplayMode(displayID);
+  if (mode != nullptr) {
+    double rate = CGDisplayModeGetRefreshRate(mode);
+    CGDisplayModeRelease(mode);
+    if (rate > 1.0) {
+      return static_cast<int>(rate + 0.5);
+    }
+  }
+  return 60;
+}
+
+void *GetHandle(int type) {
+  switch (type) {
+  case 0:
+    return reinterpret_cast<void *>(S().window);
+  case 1:
+    return reinterpret_cast<void *>(S().view);
+  case 2:
+    return reinterpret_cast<void *>(S().glContext);
+  default:
+    return nullptr;
+  }
+}
 
 void *GetProcAddress(const char *name) {
   if (name == nullptr) {
@@ -860,10 +973,29 @@ int GetCharPressed() {
   return ch;
 }
 
+bool GetCapsLockState() {
+  CGEventFlags flags = CGEventSourceFlagsState(kCGEventSourceStateCombinedSessionState);
+  return (flags & kCGEventFlagMaskAlphaShift) != 0;
+}
+
+bool GetNumLockState() {
+  CGEventFlags flags = CGEventSourceFlagsState(kCGEventSourceStateCombinedSessionState);
+  return (flags & kCGEventFlagMaskNumericPad) != 0;
+}
+
+bool GetScrollLockState() {
+  return false;
+}
+
 Vec2 GetMousePosition() { return S().mousePos; }
 
-float GetMouseWheelMove() {
+float GetMouseWheelMove(int axis) {
   State &s = S();
+  if (axis == 1) {
+    const float hwheel = s.mouseHWheel;
+    s.mouseHWheel = 0.0f;
+    return hwheel;
+  }
   const float wheel = s.mouseWheel;
   s.mouseWheel = 0.0f;
   return wheel;

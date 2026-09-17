@@ -3699,6 +3699,83 @@ namespace QBC {
             }
             return stmt;
         }
+        case BuiltinId::MouseHide: {
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
+            int64_t mode = 0; // 0 = normal hide, 1 = _DISABLE
+            if (Peek().kind == TokenKind::KwExtBuiltin && QBX::String::ToUpper(Peek().text) == Keyword::K__DISABLE) {
+                Advance();
+                mode = 1;
+            }
+            auto lit = std::make_unique<IntLiteralExpr>();
+            lit->location = id.location;
+            lit->value = mode;
+            stmt->args.push_back(std::move(lit));
+            return stmt;
+        }
+        case BuiltinId::MouseCursor: {
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
+            stmt->args.push_back(ParseExpr());
+            if (Match(TokenKind::Comma)) {
+                Expect(TokenKind::LParen, "expected '(' for hotspot coordinates in _MOUSECURSOR");
+                stmt->args.push_back(ParseExpr());
+                Expect(TokenKind::Comma, "expected ',' between hotspot coordinates in _MOUSECURSOR");
+                stmt->args.push_back(ParseExpr());
+                Expect(TokenKind::RParen, "expected ')' after hotspot coordinates in _MOUSECURSOR");
+            }
+            return stmt;
+        }
+        case BuiltinId::WindowSizeLimit: {
+            auto stmt = std::make_unique<CallStmt>();
+            stmt->location = id.location;
+            stmt->name = id.text;
+            stmt->kind = id.kind;
+            stmt->builtinId = id.builtinId;
+
+            bool hasMin = false;
+            std::unique_ptr<Expr> minW, minH;
+            if (Match(TokenKind::LParen)) {
+                hasMin = true;
+                minW = ParseExpr();
+                Expect(TokenKind::Comma, "expected ',' between min width and min height in _WINDOWSIZELIMIT");
+                minH = ParseExpr();
+                Expect(TokenKind::RParen, "expected ')' after min dimensions in _WINDOWSIZELIMIT");
+            }
+
+            bool hasMax = false;
+            std::unique_ptr<Expr> maxW, maxH;
+            if (Match(TokenKind::Minus)) {
+                Expect(TokenKind::LParen, "expected '(' after '-' in _WINDOWSIZELIMIT");
+                hasMax = true;
+                maxW = ParseExpr();
+                Expect(TokenKind::Comma, "expected ',' between max width and max height in _WINDOWSIZELIMIT");
+                maxH = ParseExpr();
+                Expect(TokenKind::RParen, "expected ')' after max dimensions in _WINDOWSIZELIMIT");
+            }
+
+            auto makeIntLit = [&](int64_t val) {
+                auto lit = std::make_unique<IntLiteralExpr>();
+                lit->location = id.location;
+                lit->value = val;
+                return lit;
+            };
+
+            stmt->args.push_back(makeIntLit(hasMin ? 1 : 0));
+            stmt->args.push_back(hasMin ? std::move(minW) : makeIntLit(0));
+            stmt->args.push_back(hasMin ? std::move(minH) : makeIntLit(0));
+            stmt->args.push_back(makeIntLit(hasMax ? 1 : 0));
+            stmt->args.push_back(hasMax ? std::move(maxW) : makeIntLit(0));
+            stmt->args.push_back(hasMax ? std::move(maxH) : makeIntLit(0));
+
+            return stmt;
+        }
         default:
             break;
         }
