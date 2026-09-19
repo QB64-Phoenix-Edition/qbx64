@@ -13,10 +13,10 @@ The following pairs are defined only for the host OS on which the compiler is
 running:
 
 | Pair / alias | Host condition |
-|--------------|----------------|
+| -------------- | ---------------- |
 | `WIN` / `WINDOWS` | Windows |
 | `MAC` / `MACOSX` / `MACOS` | macOS |
-| `LNX` / `LINUX`   | Linux |
+| `LNX` / `LINUX` | Linux |
 
 On any given platform, exactly one of these pairs is present. The other OS
 symbols are **not** defined, not even to `0`.
@@ -34,7 +34,7 @@ prefer `$IF NOT LINUX THEN` or `$IF LINUX THEN` instead.
 ## Architecture defines
 
 | Symbol | Meaning |
-|--------|---------|
+| -------- | --------- |
 | `32BIT` | `1` if the compiler target is 32-bit, otherwise `0` |
 | `64BIT` | `1` if the compiler target is 64-bit, otherwise `0` |
 | `_ARM_` | `1` if the compiler target is an ARM/ARM64 architecture |
