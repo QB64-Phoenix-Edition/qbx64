@@ -1,1 +1,1 @@
-39_err_member_must_be_const.bas:5:8: error: TYPE array bounds must be integer literals
+39_err_member_must_be_const.bas:5:8: error: TYPE array upper bound must be a constant integer expression

@@ -597,6 +597,19 @@ namespace QBC {
     inline DimDecl Parser::ParseOneDimDecl(bool isRedim) {
         (void)isRedim;
         DimDecl decl;
+        if (!isRedim) {
+            while (true) {
+                if (Match(TokenKind::KwExtDynamic)) {
+                    decl.forceDynamicArray = true;
+                    continue;
+                }
+                if (Match(TokenKind::KwExtStatic)) {
+                    decl.forceFixedArray = true;
+                    continue;
+                }
+                break;
+            }
+        }
         Token nameTok = Peek();
         if (IsNameToken(nameTok) || nameTok.kind == TokenKind::KwExtBuiltin) {
             decl.name = Advance().text;
@@ -743,10 +756,16 @@ namespace QBC {
 
         // Optional _STATIC / _DYNAMIC array modifier (QB64-PE array field style).
         if (!isRedim) {
-            if (Match(TokenKind::KwExtDynamic)) {
-                decl.forceDynamicArray = true;
-            } else if (Match(TokenKind::KwExtStatic)) {
-                decl.forceFixedArray = true;
+            while (true) {
+                if (Match(TokenKind::KwExtDynamic)) {
+                    decl.forceDynamicArray = true;
+                    continue;
+                }
+                if (Match(TokenKind::KwExtStatic)) {
+                    decl.forceFixedArray = true;
+                    continue;
+                }
+                break;
             }
         }
 
@@ -775,6 +794,8 @@ namespace QBC {
 
         bool stmtShared = false;
         bool stmtStatic = (start.kind == TokenKind::KwStatic);
+        bool stmtExtDynamic = false;
+        bool stmtExtStatic = false;
         while (true) {
             if (Match(TokenKind::KwShared)) {
                 stmtShared = true;
@@ -783,6 +804,16 @@ namespace QBC {
             if (Match(TokenKind::KwStatic)) {
                 stmtStatic = true;
                 continue;
+            }
+            if (!isRedim) {
+                if (Match(TokenKind::KwExtDynamic)) {
+                    stmtExtDynamic = true;
+                    continue;
+                }
+                if (Match(TokenKind::KwExtStatic)) {
+                    stmtExtStatic = true;
+                    continue;
+                }
             }
             break;
         }
@@ -808,6 +839,18 @@ namespace QBC {
             }
             decl.isShared = stmtShared;
             decl.isStatic = stmtStatic;
+            if (!decl.forceDynamicArray && !decl.forceFixedArray) {
+                if (stmtExtDynamic) {
+                    decl.forceDynamicArray = true;
+                }
+                if (stmtExtStatic) {
+                    decl.forceFixedArray = true;
+                }
+            }
+            if (stmtExtDynamic && stmtExtStatic) {
+                decl.forceDynamicArray = true;
+                decl.forceFixedArray = true;
+            }
             stmt->decls.push_back(std::move(decl));
         } while (Match(TokenKind::Comma));
 
@@ -1726,10 +1769,16 @@ namespace QBC {
         };
 
         auto parseFieldModifier = [&](TypeField &fld) {
-            if (Match(TokenKind::KwExtDynamic)) {
-                fld.isDynamic = true;
-            } else if (Match(TokenKind::KwExtStatic)) {
-                fld.isStatic = true;
+            while (true) {
+                if (Match(TokenKind::KwExtDynamic)) {
+                    fld.isDynamic = true;
+                    continue;
+                }
+                if (Match(TokenKind::KwExtStatic)) {
+                    fld.isStatic = true;
+                    continue;
+                }
+                break;
             }
         };
 
@@ -1739,11 +1788,12 @@ namespace QBC {
             if (Match(TokenKind::KwAs)) {
                 std::optional<TypeRef> sharedType = ParseTypeRef();
                 do {
+                    TypeField field;
+                    parseFieldModifier(field);
                     if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtBuiltin) && !Check(TokenKind::KwWidth)) {
                         sink.Error("expected TYPE field name after AS type", Peek().location);
                         break;
                     }
-                    TypeField field;
                     field.name = Advance().text;
                     parseFieldDims(field);
                     parseFieldModifier(field);
@@ -1759,13 +1809,15 @@ namespace QBC {
                 continue;
             }
 
+            TypeField field;
+            parseFieldModifier(field);
+
             if (!Check(TokenKind::Identifier) && !Check(TokenKind::FunctionIdent) && !Check(TokenKind::KwExtBuiltin) && !Check(TokenKind::KwWidth)) {
                 sink.Error("expected TYPE field name", Peek().location);
                 SyncToNextStatement();
                 continue;
             }
 
-            TypeField field;
             field.name = Advance().text;
             parseFieldDims(field);
             parseFieldModifier(field);
@@ -4876,6 +4928,8 @@ namespace QBC {
         case TokenKind::KwXor:
         case TokenKind::KwExtAndAlso:
         case TokenKind::KwExtOrElse:
+        case TokenKind::KwExtDynamic:
+        case TokenKind::KwExtStatic:
             return false;
         default:
             return true;

@@ -1,0 +1,1 @@
+err_dynamic_static_conflict.bas:1:1: error: Array cannot be both _STATIC and _DYNAMIC

@@ -23,20 +23,40 @@ $STATIC
 DIM B(9) AS LONG            ' fixed-size array
 ```
 
-### `_DYNAMIC` and `_STATIC` per-declaration modifiers
+### `_DYNAMIC` and `_STATIC` array qualifiers (Prefix and Postfix)
+
+QBX64 supports both **prefix** and **postfix** syntax for explicit array sizing qualifiers (`_DYNAMIC` and `_STATIC`), matching QB64-PE syntax across `TYPE` definitions, `DIM`, `STATIC`, and `COMMON` declarations:
 
 ```vb
-DIM A(9) _DYNAMIC AS LONG   ' explicitly dynamic
-DIM B(9) _STATIC AS LONG    ' explicitly fixed
+' Postfix syntax (placed after array bounds, before AS type):
+DIM A(9) _DYNAMIC AS LONG       ' explicitly dynamic array
+DIM B(9) _STATIC AS LONG        ' explicitly fixed array
 
+' Prefix syntax (placed before the array name):
+DIM _DYNAMIC C(9) AS LONG       ' explicitly dynamic array
+DIM _STATIC D(9) AS LONG        ' explicitly fixed array
+
+' Inside user-defined types (TYPE ... END TYPE):
 TYPE T
-    Values() _DYNAMIC AS LONG   ' resizable UDT field
-    Fixed(9) _STATIC AS LONG    ' fixed-size UDT field
+    Values() _DYNAMIC AS LONG   ' resizable UDT field (postfix)
+    _DYNAMIC DynValues(9) AS SINGLE ' resizable UDT field (prefix)
+    Fixed(9) _STATIC AS LONG    ' fixed-size UDT field (postfix)
+    _STATIC StaticValues(9) AS SINGLE ' fixed-size UDT field (prefix)
+    AS DOUBLE _DYNAMIC F1(5), _STATIC F2(5) ' AS-list prefix
 END TYPE
+
+' Statement-level defaults and combinations:
+DIM SHARED _DYNAMIC S1(9) AS LONG   ' SHARED before _DYNAMIC
+DIM _DYNAMIC SHARED S2(9) AS LONG   ' _DYNAMIC before SHARED
+
+' Multi-variable declarations with per-declarator modifiers:
+DIM _DYNAMIC X(9) AS LONG, _STATIC Y(9) AS LONG
+DIM AS SINGLE _DYNAMIC M1(5), _STATIC M2(5)
 ```
 
-- Empty parentheses `()` create a resizable array.
-- `_STATIC` with empty parentheses is rejected.
+- Empty parentheses `()` create a resizable dynamic array.
+- `_STATIC` with empty parentheses is rejected (`_STATIC arrays must specify explicit bounds`).
+- Conflicting qualifiers on the same array (`_DYNAMIC _STATIC`) are rejected at compile time.
 - UDT array fields respect the active `$DYNAMIC`/`$STATIC` default and any explicit modifier.
 
 ### Dynamic array runtime: `QBX::DArray<T>`
@@ -161,6 +181,8 @@ PRINT Result   ' 60
   - `arrays_fixed_mixed.bas`
   - `arrays_mixed_fixed_dynamic.bas`
   - `array_view_params.bas`
+  - `dynamic_static_qualifiers.bas`
+  - `err_dynamic_static_conflict.bas`
   - `Retain_Preserve.bas`
   - `retain_test.bas`
   - `redim_initializer.bas`
