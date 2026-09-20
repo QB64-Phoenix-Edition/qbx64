@@ -333,6 +333,7 @@ namespace QBC {
         std::vector<LocalVarInfo> functionLocalVariables;
         std::unordered_set<std::string> currentProcLabels;
         std::unordered_set<std::string> currentProcParamNames;
+        bool currentProcIsStatic = false;
         void CollectLocalVariables(const Stmt &stmt);
         void CollectLabels(const Stmt &stmt);
         void CollectStmtExpressions(const Stmt &stmt);
@@ -2577,6 +2578,7 @@ namespace QBC {
         functionForLoopTemporaries.clear();
         currentProcForTempCount = 0;
         forLoopGenIndex = 0;
+        currentProcIsStatic = sub.isStatic;
         functionLocalVariables.clear();
         functionSelectCaseTemporaries.clear();
         currentProcSelectGenIndex = 0;
@@ -2638,6 +2640,7 @@ namespace QBC {
         constInlineScopes.pop_back();
         subStack.pop_back();
         symbols.PopScope();
+        currentProcIsStatic = false;
         --indentLevel;
         EmitLine("}");
     }
@@ -2682,6 +2685,7 @@ namespace QBC {
         functionForLoopTemporaries.clear();
         currentProcForTempCount = 0;
         forLoopGenIndex = 0;
+        currentProcIsStatic = func.isStatic;
         functionLocalVariables.clear();
         functionSelectCaseTemporaries.clear();
         currentProcSelectGenIndex = 0;
@@ -2752,6 +2756,7 @@ namespace QBC {
         EmitResumeDispatch(stmtIdCounter + 1);
         functionStack.pop_back();
         symbols.PopScope();
+        currentProcIsStatic = false;
         --indentLevel;
         EmitLine("}");
     }
@@ -3150,7 +3155,7 @@ namespace QBC {
                 info.type = typeName;
                 info.typeRef = types.Intern(storageType);
                 info.isFixedArray = storageType.IsFixedArray();
-                info.isStatic = decl.isStatic;
+                info.isStatic = decl.isStatic || currentProcIsStatic;
 
                 // Avoid duplicate declarations
                 if (std::none_of(functionLocalVariables.begin(), functionLocalVariables.end(),
@@ -3597,6 +3602,7 @@ namespace QBC {
         info.type = varType->CppTypeName();
         info.typeRef = varType;
         info.isFixedArray = varType->IsFixedArray();
+        info.isStatic = currentProcIsStatic;
 
         functionLocalVariables.push_back(std::move(info));
     }

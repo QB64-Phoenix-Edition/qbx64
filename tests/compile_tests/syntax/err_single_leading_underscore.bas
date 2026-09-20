@@ -1,0 +1,2 @@
+$CONSOLE:ONLY
+DIM _badUserVar AS INTEGER

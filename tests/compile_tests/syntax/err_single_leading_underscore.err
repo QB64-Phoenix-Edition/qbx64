@@ -1,0 +1,1 @@
+err_single_leading_underscore.bas:2:1: error: Identifier '_badUserVar' is reserved for internal use; user identifiers may not begin with a single underscore
