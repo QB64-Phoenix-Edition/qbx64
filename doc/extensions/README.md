@@ -1,0 +1,27 @@
+# QBX64 Language Extensions Catalog
+
+This directory documents language features and deviations supported by **QBX64** beyond the baseline QB64-PE release (v4.7.0).
+
+---
+
+## Extension Overview
+
+| Document | Category | Description |
+| :--- | :--- | :--- |
+| [arrays.md](arrays.md) | Arrays | Prefix & postfix `_DYNAMIC`/`_STATIC` qualifiers, non-zero dynamic array bounds (`QBX::DArray`), and open array views (`ArrayView`). |
+| [as-type-cast.md](as-type-cast.md) | Types & Expressions | Postfix `value AS <type>` expression-level type cast operator (e.g. `300.5 AS INTEGER`). |
+| [common.md](common.md) | Multi-File & Scope | Blank and named `COMMON [SHARED] [/blockname/]` blocks and Multi-Translation-Unit (Multi-TU) CLI compilation. |
+| [constants.md](constants.md) | Constants | Explicitly typed `CONST [AS <type>]` definitions and pointer-sized `_OFFSET` / `_UNSIGNED _OFFSET` constants (`%&`, `~%&`). |
+| [def-fn.md](def-fn.md) | Procedures | Legacy QuickBASIC single-line and multi-line `DEF FN` functions with recursion and parameter modes. |
+| [enum.md](enum.md) | Types & Data | Scoped `_ENUM .. END _ENUM` types with qualified access, custom underlying integer storage, and auto-incrementing values. |
+| [error-handling.md](error-handling.md) | Error Handling | `ON ERROR RESUME NEXT`, procedure-scoped `ON _LOCAL ERROR`, and error-location tracking (`_ERRORFILE$`, `$ERRORLOCATION`). |
+| [hash-functions.md](hash-functions.md) | Cryptography & Codec | Built-in hashing intrinsics: `_ADLER32`, `_CRC32`, `_MD5$`, `_SHA1$`, and `_SHA256$`. |
+| [identifier-length.md](identifier-length.md) | Syntax & Identifiers | Removal of the legacy 40-character identifier length limit and support for multiple leading underscores (`__foo`). |
+| [inline-initialization.md](inline-initialization.md) | Variables & Data | Inline initializers on `DIM` for scalar primitives (`DIM x = 10`) and brace aggregate initialization (`{ ... }`) for arrays and UDTs. |
+| [len-sizeof.md](len-sizeof.md) | Introspection | Using `LEN` directly on data type names (e.g. `LEN(LONG)`, `LEN(MyUDT)`, `LEN(STRING * 10)`). |
+| [metacommands.md](metacommands.md) | Preprocessor | Metacommand directives (`$DYNAMIC`, `$STATIC`, `$ALIGN`, `$PRINT`, `$WARNING`, `$USELIBRARY`, `$FORMAT`, `$ERRORLOCATION`, etc.). |
+| [nesting.md](nesting.md) | Scoping & Grammar | Statement nesting restrictions and procedure-local `TYPE` definition scoping. |
+| [preprocessor-defines.md](preprocessor-defines.md) | Preprocessor | Host-exclusive OS symbols (`WIN`, `LINUX`, `MAC`), architecture flags (`32BIT`, `64BIT`, `_ARM_`), and runtime defines. |
+| [procedures.md](procedures.md) | Procedures | Parameter modifiers (`BYVAL`/`BYREF`), defaults (`= expr`), `CONST` parameters, `FUNCTION ... AS <type>`, prefix `STATIC`, and return discarding (`CALL`). |
+| [shift-operators.md](shift-operators.md) | Operators | Infix binary operator syntax for bitwise shifts and rotates (`_SHL`, `_SHR`, `_ROL`, `_ROR`). |
+| [udt-packing.md](udt-packing.md) | Memory & UDTs | Memory layout control via `TYPE _ALIGNED`, `TYPE _PACKED`, and the `$ALIGN:ON`/`$ALIGN:OFF` metacommand. |
