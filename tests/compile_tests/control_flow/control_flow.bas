@@ -1,49 +1,50 @@
 DIM i%
 i% = 0
 WHILE i% < 3
-    PRINT "W"; i%;
+    _ECHO "W"; i%;
     i% = i% + 1
 WEND
-PRINT
+_ECHO
 
 DIM j%
 j% = 0
 DO WHILE j% < 2
-    PRINT "D"; j%;
+    _ECHO "D"; j%;
     j% = j% + 1
 LOOP
-PRINT
+_ECHO
 
 DIM k%
 k% = 0
 DO
-    PRINT "U"; k%;
+    _ECHO "U"; k%;
     k% = k% + 1
 LOOP UNTIL k% = 2
-PRINT
+_ECHO
 
 DIM a%
 FOR a% = 1 TO 3
     IF a% = 1 THEN
-        PRINT "I1";
+        _ECHO "I1";
     ELSEIF a% = 2 THEN
-        PRINT "I2";
+        _ECHO "I2";
     ELSE
-        PRINT "I3";
+        _ECHO "I3";
     END IF
 NEXT a%
-PRINT
+_ECHO
 
 DIM s%
 FOR s% = 1 TO 4
     SELECT CASE s%
         CASE 1
-            PRINT "S1";
+            _ECHO "S1";
         CASE 2 TO 3
-            PRINT "S23";
+            _ECHO "S23";
         CASE IS >= 4
-            PRINT "S4";
+            _ECHO "S4";
         CASE ELSE
-            PRINT "SX";
+            _ECHO "SX";
     END SELECT
 NEXT s%
+SYSTEM

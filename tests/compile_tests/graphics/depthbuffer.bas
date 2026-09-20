@@ -16,9 +16,10 @@ _SOURCE dest
 _DEPTHBUFFER ON, dest
 _MAPTRIANGLE (0, 0)-(15, 0)-(0, 15), redSrc TO (-1, -1, -1)-(1, -1, -1)-(-1, 1, -1), dest
 _MAPTRIANGLE (0, 0)-(15, 0)-(0, 15), blueSrc TO (-1, -1, -2)-(1, -1, -2)-(-1, 1, -2), dest
-Print "ON:"; HEX$(POINT(8, 8))
+_ECHO "ON:"; HEX$(POINT(8, 8))
 
 _DEPTHBUFFER OFF, dest
 _MAPTRIANGLE (0, 0)-(15, 0)-(0, 15), redSrc TO (-1, -1, -1)-(1, -1, -1)-(-1, 1, -1), dest
 _MAPTRIANGLE (0, 0)-(15, 0)-(0, 15), blueSrc TO (-1, -1, -2)-(1, -1, -2)-(-1, 1, -2), dest
-Print "OFF:"; HEX$(POINT(8, 8))
+_ECHO "OFF:"; HEX$(POINT(8, 8))
+SYSTEM

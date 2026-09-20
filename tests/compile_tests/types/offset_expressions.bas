@@ -14,22 +14,22 @@ big = 4294967296~%&
 mask = 18446744069414584320~%& ' 0xFFFFFFFF00000000
 
 r = big AND mask
-PRINT r
+_ECHO r
 
 r = big OR 0~%&
-PRINT r
+_ECHO r
 
-PRINT s + u
-PRINT s * 2
-PRINT s - 1%&
-PRINT s > 50%&
-PRINT u >= 100~%&
-PRINT s AND 255%&
-PRINT s OR 1%&
-PRINT NOT s
-PRINT NOT u
+_ECHO s + u
+_ECHO s * 2
+_ECHO s - 1%&
+_ECHO s > 50%&
+_ECHO u >= 100~%&
+_ECHO s AND 255%&
+_ECHO s OR 1%&
+_ECHO NOT s
+_ECHO NOT u
 
 r = big \ 2~%&
-PRINT r
+_ECHO r
 
 SYSTEM

@@ -4,9 +4,9 @@ RESTORE section2
 READ s1, n1
 RESTORE section1
 READ s2
-PRINT "[" + s1 + "]"
-PRINT "[" + LTRIM$(STR$(n1)) + "]"
-PRINT "[" + s2 + "]"
+_ECHO "[" + s1 + "]"
+_ECHO "[" + LTRIM$(STR$(n1)) + "]"
+_ECHO "[" + s2 + "]"
 DATA ignored
 section1:
 DATA alpha, beta

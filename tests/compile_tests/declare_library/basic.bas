@@ -6,8 +6,8 @@ END DECLARE
 
 value = isdigit&(ASC("2"))
 IF value <> 0 THEN
-    PRINT 2048;
+    _ECHO 2048;
 ELSE
-    PRINT 0;
+    _ECHO 0;
 END IF
 SYSTEM

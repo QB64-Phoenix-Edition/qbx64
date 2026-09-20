@@ -5,9 +5,9 @@ $CONSOLE:ONLY
 CONST signedOffset = 123%&
 CONST unsignedOffset = 456~%&
 
-PRINT signedOffset
-PRINT unsignedOffset
-PRINT signedOffset + 1
-PRINT unsignedOffset + 1
+_ECHO signedOffset
+_ECHO unsignedOffset
+_ECHO signedOffset + 1
+_ECHO unsignedOffset + 1
 
 SYSTEM

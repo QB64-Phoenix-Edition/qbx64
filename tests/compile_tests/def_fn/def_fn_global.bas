@@ -7,6 +7,6 @@ DEF FNAddGlobal% (x%)
     FNAddGlobal% = x% + g%
 END DEF
 
-PRINT FNAddGlobal%(5)
+_ECHO FNAddGlobal%(5)
 
 SYSTEM

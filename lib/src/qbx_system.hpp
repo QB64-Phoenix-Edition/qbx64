@@ -11,9 +11,15 @@ namespace QBX {
         // Thrown by End() / SYSTEM / END to unwind the qbx_main stack and let
         // the main thread drive graceful shutdown instead of calling std::exit
         // from the program thread (which races with main-thread cleanup).
-        class EndException {};
+        class EndException {
+          public:
+            int32_t exitCode = 0;
 
-        void End();
+            explicit EndException(int32_t code = 0) : exitCode(code) {}
+        };
+
+        void End(int32_t exitCode = 0);
+        void System(int32_t exitCode = 0);
         int64_t CommandCount();
         DString Command();
         DString CommandArg(int64_t index);

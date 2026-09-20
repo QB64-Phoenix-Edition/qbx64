@@ -8,10 +8,11 @@ IF pasted& < -1 THEN
     _SOURCE pasted&
     c = POINT(5, 5)
     IF c = _RGB(255, 0, 0) THEN
-        PRINT "PASS"
+        _ECHO "PASS"
     ELSE
-        PRINT "FAIL"; c
+        _ECHO "FAIL"; c
     END IF
 ELSE
-    PRINT "NOIMAGE"
+    _ECHO "NOIMAGE"
 END IF
+SYSTEM

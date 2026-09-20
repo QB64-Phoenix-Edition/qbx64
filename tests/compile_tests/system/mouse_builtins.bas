@@ -21,14 +21,15 @@ _MOUSEHIDE
 _MOUSESHOW
 _MOUSEMOVE 10, 20
 
-PRINT "MouseInput ="; mi
-PRINT "MouseX ="; mx
-PRINT "MouseY ="; my
-PRINT "MouseMovementX ="; mmx
-PRINT "MouseMovementY ="; mmy
-PRINT "MouseWheel ="; mw
-PRINT "MouseButton1 ="; mb1
-PRINT "MouseButton2 ="; mb2
-PRINT "MouseButton3 ="; mb3
-PRINT "MouseHidden ="; mh
-PRINT "Mouse Builtins OK"
+_ECHO "MouseInput ="; mi
+_ECHO "MouseX ="; mx
+_ECHO "MouseY ="; my
+_ECHO "MouseMovementX ="; mmx
+_ECHO "MouseMovementY ="; mmy
+_ECHO "MouseWheel ="; mw
+_ECHO "MouseButton1 ="; mb1
+_ECHO "MouseButton2 ="; mb2
+_ECHO "MouseButton3 ="; mb3
+_ECHO "MouseHidden ="; mh
+_ECHO "Mouse Builtins OK"
+SYSTEM

@@ -16,4 +16,5 @@ CALL INTERRUPT(33, inregs, outregs)
 INTERRUPT 33, inregs, outregs
 CALL INTERRUPTX(33, inregs, outregs)
 INTERRUPTX 33, inregs, outregs
-PRINT "PASS"
+_ECHO "PASS"
+SYSTEM

@@ -1087,6 +1087,8 @@ namespace QBC {
     };
 
     struct SystemStmt final : Stmt {
+        std::optional<ExprPtr> exitCode;
+
         [[nodiscard]] std::string_view NodeKind() const override {
             return "System";
         }

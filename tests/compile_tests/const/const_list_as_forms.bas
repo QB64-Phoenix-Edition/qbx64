@@ -9,15 +9,15 @@ CONST b& = 3
 CONST d& = 4%
 CONST x! = y
 
-PRINT lhs
-PRINT rhs
-PRINT p
-PRINT q
-PRINT y
-PRINT z
-PRINT a
-PRINT b&
-PRINT d&
-PRINT x!
+_ECHO lhs
+_ECHO rhs
+_ECHO p
+_ECHO q
+_ECHO y
+_ECHO z
+_ECHO a
+_ECHO b&
+_ECHO d&
+_ECHO x!
 
 SYSTEM

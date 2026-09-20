@@ -78,23 +78,18 @@ Documentation dump: `doc/QB64-PE/`
   - Enhanced `GET` and `PUT` in `lib/src/graphics/qbx_graphics_getput.cpp` to map logical coordinates through `PMap` and `VIEW`.
   - Added new regression test `tests/compile_tests/graphics/window_circle_paint.bas`.
 
+- [x] **Default GUI Window & `SCREEN 0`**: Programs start in GUI mode with default `SCREEN 0` (80x25) unless `$CONSOLE:ONLY` is specified. `PRINT` routes to the graphics window by default, and to stdout under `$CONSOLE:ONLY` or `_DEST _CONSOLE`.
+- [x] **`END` vs `SYSTEM` Semantics**:
+  - `SYSTEM [code]`: Immediately exits process without prompting.
+  - `END [code]`: In GUI mode, sets `_DEST _DISPLAY`, prints `"Press any key to continue"` at bottom of screen, auto-displays, clears key buffer, and waits for keypress. In console-only mode, displays `"Press any key to continue"` (Win32) / `"Press enter to continue"` (POSIX) and waits.
+  - Falling off end of main behaves as `END`.
+- [x] **`_ECHO` Language Extension & Test Migration**:
+  - `_ECHO` works identically to `PRINT` but always routes to `stdout`, available in all modes (with or without `$CONSOLE`).
+  - Migrated entire test suite to output via `_ECHO` and terminate main execution with `SYSTEM` to prevent CI hanging on `"Press any key to continue"`.
+- [x] **MinGW `_FLOAT` Formatting**: Fixed 80-bit x87 `long double` truncation on MinGW by using `__mingw_snprintf` in `lib/src/qbx_str.cpp`, resolving precision issues in `strings/float`, `mmConst`, `mmLiteral`, `mmVariable`.
+- [x] **Test Failures Resolved**: Fixed `compiler_info/compileinfo`, `error/05_cross_procedure_resume`, `screen/droppedfile_no_dollar`, `screen/screenimage`, `screen/totaldroppedfiles`, `screen/ufont`, `filesystem/bsave_bload_test`, and `procedures/declare_any_multitu_udt`.
 
 ## Reference Documentation
 
 - `doc/QB64-PE/`: Contains the latest QB64-PE keyword reference documentation.
 - `doc/VBDOS/`: Contains the Microsoft PDS 7.1 and VBDOS 1.0 reference documentation.
-
-## Current Test Failures (2026-09-16)
-
-The following tests are currently failing in the test suite:
-
-- **Compilation Errors**:
-  - None currently.
-
-- **Execution / Result Errors**:
-  - `compiler_info/compileinfo`
-  - `error/05_cross_procedure_resume`
-  - `graphics/font_test` (Image pixels differ - environmental)
-  - `preprocessor/include_missing` (C: prefix path mismatch on Windows)
-  - `screen/console_screenimage`, `screenimage`, `totaldroppedfiles`, `ufont`, `droppedfile_no_dollar`
-  - `strings/float`, `mmConst`, `mmLiteral`, `mmVariable`

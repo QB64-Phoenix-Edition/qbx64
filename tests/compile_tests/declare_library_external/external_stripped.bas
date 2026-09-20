@@ -8,7 +8,7 @@ DECLARE LIBRARY "./libstripped"
 END DECLARE
 
 result = add_values&(2, 3)
-PRINT result
+_ECHO result
 
 
 $ELSE
@@ -16,7 +16,7 @@ $ELSE
 ' Windows can't use regular DECLARE LIBRARY to link against a dll, just skip this test
 '
 ' Mac OS dylib files don't have a dynamic symbol table, so also nothing to test
-PRINT 5
+_ECHO 5
 
 $END IF
 

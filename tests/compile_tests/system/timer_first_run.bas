@@ -8,5 +8,5 @@ _DELAY 5
 SYSTEM
 
 timerhand:
-PRINT "Timer!"
+_ECHO "Timer!"
 RETURN

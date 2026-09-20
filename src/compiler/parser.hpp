@@ -3376,7 +3376,7 @@ namespace QBC {
             auto stmt = std::make_unique<SystemStmt>();
             stmt->location = start.location;
             if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind) && !Check(TokenKind::KwElse)) {
-                (void)ParseExpr();
+                stmt->exitCode = ParseExpr();
             }
             return stmt;
         }

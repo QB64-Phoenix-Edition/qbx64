@@ -12,7 +12,7 @@ SUB foo()
     CONST a = 20
     CONST bar = a + 20 + glob
 
-    PRINT bar
+    _ECHO bar
 END SUB
 
 ' Separate SUB/FUNCTIONs should be able to define CONST values with the same names
@@ -20,5 +20,5 @@ SUB baz()
     CONST a = 40
     CONST bar = a + 20 + glob
 
-    PRINT bar
+    _ECHO bar
 END SUB

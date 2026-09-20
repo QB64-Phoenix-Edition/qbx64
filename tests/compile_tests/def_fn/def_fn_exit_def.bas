@@ -8,7 +8,7 @@ DEF FNEarly% (x%)
     FNEarly% = x% * 2
 END DEF
 
-PRINT FNEarly%(-5)
-PRINT FNEarly%(3)
+_ECHO FNEarly%(-5)
+_ECHO FNEarly%(3)
 
 SYSTEM

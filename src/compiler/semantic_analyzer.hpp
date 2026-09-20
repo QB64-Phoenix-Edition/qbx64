@@ -1002,6 +1002,14 @@ namespace QBC {
             AnalyzeGosub(*gosubStmt);
         } else if (auto *returnStmt = dynamic_cast<ReturnStmt *>(&stmt)) {
             AnalyzeReturn(*returnStmt);
+        } else if (auto *endStmt = dynamic_cast<EndStmt *>(&stmt)) {
+            if (endStmt->exitCode.has_value() && endStmt->exitCode.value()) {
+                AnalyzeExpr(*endStmt->exitCode.value());
+            }
+        } else if (auto *sysStmt = dynamic_cast<SystemStmt *>(&stmt)) {
+            if (sysStmt->exitCode.has_value() && sysStmt->exitCode.value()) {
+                AnalyzeExpr(*sysStmt->exitCode.value());
+            }
         }
     }
 

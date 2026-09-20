@@ -6,3 +6,4 @@ DIM f(15) AS e
 
 CLEAR F(1)
 
+SYSTEM

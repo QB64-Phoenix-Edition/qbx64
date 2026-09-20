@@ -28,7 +28,7 @@ DIM mao AS _MEM
 mpo = _MEM(po)
 mao = _MEM(ao)
 
-PRINT "PO"; LEN(po); mpo.SIZE
-PRINT "AO"; LEN(ao); mao.SIZE
+_ECHO "PO"; LEN(po); mpo.SIZE
+_ECHO "AO"; LEN(ao); mao.SIZE
 
 SYSTEM

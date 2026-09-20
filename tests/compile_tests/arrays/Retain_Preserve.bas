@@ -127,9 +127,9 @@ Expected = Expected + STR$(ExpectedPreserveValue) + NL
 
 
 IF Actual = Expected THEN
-    PRINT "PASS"
+    _ECHO "PASS"
 ELSE
-    PRINT "FAIL"
+    _ECHO "FAIL"
 END IF
 
 SYSTEM

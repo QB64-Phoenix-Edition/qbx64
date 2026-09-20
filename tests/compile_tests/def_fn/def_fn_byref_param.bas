@@ -7,7 +7,7 @@ END DEF
 
 DIM a%
 a% = 5
-PRINT FNInc%(a%)
-PRINT a%
+_ECHO FNInc%(a%)
+_ECHO a%
 
 SYSTEM

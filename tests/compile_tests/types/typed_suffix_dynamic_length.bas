@@ -8,4 +8,5 @@ b`7 = -10
 ub~`7 = 100
 fs$5 = "QBX64"
 
-PRINT "B="; b`7; " UB="; ub~`7; " FS=["; fs$5; "]"
+_ECHO "B="; b`7; " UB="; ub~`7; " FS=["; fs$5; "]"
+SYSTEM

@@ -6,9 +6,9 @@ _MIDISOUNDBANK "./test-soundfont.sf2"
 handle = _SNDOPEN("./midi.mid")
 
 IF handle > 0 THEN
-    PRINT "Sound handle valid"
+    _ECHO "Sound handle valid"
 ELSE
-    PRINT "Sound handle invalid"
+    _ECHO "Sound handle invalid"
 END IF
 
 SYSTEM

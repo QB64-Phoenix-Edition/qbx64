@@ -19,11 +19,11 @@ $ELSE
     END DECLARE
     'not even outside DECLARE blocks
     FUNCTION TestFunc
-        PRINT "Test"
+        _ECHO "Test"
         TestFunc = 0
     END FUNCTION
     SUB TestSub
-        PRINT "Test"
+        _ECHO "Test"
     END SUB
 $END IF
 
@@ -40,7 +40,7 @@ REM END SUB
 'the following line will never be executed, either because already
 'the compiler failed or because the auto-include logic inserted an
 'implicit END before here.
-PRINT "All good, test passed..."
+_ECHO "All good, test passed..."
 
 SYSTEM
 

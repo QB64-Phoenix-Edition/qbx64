@@ -28,12 +28,12 @@
 // One-shot main() runtime initialisation.
 #define QBC_MAIN_INIT(mode, hidden)                                                                                                                            \
     QBX::Console::Initialize(static_cast<int32_t>(mode));                                                                                                      \
-    if ((mode) == 1) {                                                                                                                                         \
+    if ((mode) != 2) {                                                                                                                                         \
         if ((hidden)) {                                                                                                                                        \
             QBX::Graphics::SetInitiallyHidden(true);                                                                                                           \
             QBX::Graphics::SetSuppressAutoCreate(true);                                                                                                        \
         } else {                                                                                                                                               \
-            QBX::Graphics::SetInitiallyHidden(true);                                                                                                           \
+            QBX::Graphics::SetInitiallyHidden(false);                                                                                                          \
             QBX::Graphics::EnsureInit();                                                                                                                       \
         }                                                                                                                                                      \
     }
@@ -42,7 +42,8 @@
 // pending error is RESUME NEXT (in which case the caller should jump to
 // __qbc_resume_dispatch).  Returns false for all other handler paths; the
 // caller must then invoke the per-function dispatch function.
-static inline bool QBC_HandleError(int64_t stmtId, int32_t line, const char *includedFile, const char *mainFile, int64_t &resumeStmt, int64_t &retryStmt, int64_t &nextStmt) {
+static inline bool QBC_HandleError(int64_t stmtId, int32_t line, const char *includedFile, const char *mainFile, int64_t &resumeStmt, int64_t &retryStmt,
+                                   int64_t &nextStmt) {
     QBX::Error::SetLineInfo(line, includedFile, mainFile);
     if (QBX::Error::GetGotoLine() == 0) {
         QBX::Error::AbortUnhandled();
@@ -68,43 +69,41 @@ static inline bool QBC_HandleError(int64_t stmtId, int32_t line, const char *inc
 // QBC_RESUME_VARS() and provides a __qbc_resume_dispatch label.
 // External declaration for the globally emitted error dispatcher
 
-#define QBC_ERROR_CHECK(stmtId, line, file, mainFile) \
-    do { \
-        if (QBX::Error::IsPending()) { \
-            if (QBC_HandleError(stmtId, line, file, mainFile, __qbc_resume_stmt, __qbc_resume_retry_stmt, __qbc_resume_next_stmt)) { \
-                goto __qbc_resume_dispatch; \
-            } \
-            int64_t __qbc_err_action = QBC_GlobalErrorDispatch(QBX::Error::GetGotoLine()); \
-            if (__qbc_err_action == 1) { \
-                QBX::Error::SetHandling(false); \
-                QBX::Error::SetErr(QBX::Error::Code::NoError); \
-                __qbc_resume_stmt = __qbc_resume_next_stmt; \
-                if (__qbc_resume_stmt != 0) { \
-                    goto __qbc_resume_dispatch; \
-                } \
-                QBX::Error::Raise(QBX::Error::Code::NoResume); \
-            } else if (__qbc_err_action == 2) { \
-                QBX::Error::SetHandling(false); \
-                QBX::Error::SetErr(QBX::Error::Code::NoError); \
-                __qbc_resume_stmt = __qbc_resume_retry_stmt; \
-                if (__qbc_resume_stmt != 0) { \
-                    goto __qbc_resume_dispatch; \
-                } \
-                QBX::Error::Raise(QBX::Error::Code::NoResume); \
-            } else if (__qbc_err_action < 0) { \
-                throw QBX::ResumeException(-__qbc_err_action); \
-            } \
-            throw QBX::ResumeException(QBX::Error::GetGotoLine()); \
-        } \
-        if (++QBX::Timer::EventTick > 1024) { \
-            QBX::Timer::EventTick = 0; \
-            if (auto __qbc_timer_handler = QBX::Timer::TryFire()) { \
-                int64_t __qbc_timer_action = __qbc_timer_handler(); \
-                if (__qbc_timer_action < 0) { \
-                    throw QBX::ResumeException(-__qbc_timer_action); \
-                } \
-            } \
-        } \
+#define QBC_ERROR_CHECK(stmtId, line, file, mainFile)                                                                                                          \
+    do {                                                                                                                                                       \
+        if (QBX::Error::IsPending()) {                                                                                                                         \
+            if (QBC_HandleError(stmtId, line, file, mainFile, __qbc_resume_stmt, __qbc_resume_retry_stmt, __qbc_resume_next_stmt)) {                           \
+                goto __qbc_resume_dispatch;                                                                                                                    \
+            }                                                                                                                                                  \
+            int64_t __qbc_err_action = QBC_GlobalErrorDispatch(QBX::Error::GetGotoLine());                                                                     \
+            if (__qbc_err_action == 1) {                                                                                                                       \
+                QBX::Error::SetHandling(false);                                                                                                                \
+                QBX::Error::SetErr(QBX::Error::Code::NoError);                                                                                                 \
+                __qbc_resume_stmt = __qbc_resume_next_stmt;                                                                                                    \
+                if (__qbc_resume_stmt != 0) {                                                                                                                  \
+                    goto __qbc_resume_dispatch;                                                                                                                \
+                }                                                                                                                                              \
+                QBX::Error::Raise(QBX::Error::Code::NoResume);                                                                                                 \
+            } else if (__qbc_err_action == 2) {                                                                                                                \
+                QBX::Error::SetHandling(false);                                                                                                                \
+                QBX::Error::SetErr(QBX::Error::Code::NoError);                                                                                                 \
+                __qbc_resume_stmt = __qbc_resume_retry_stmt;                                                                                                   \
+                if (__qbc_resume_stmt != 0) {                                                                                                                  \
+                    goto __qbc_resume_dispatch;                                                                                                                \
+                }                                                                                                                                              \
+                QBX::Error::Raise(QBX::Error::Code::NoResume);                                                                                                 \
+            } else if (__qbc_err_action < 0) {                                                                                                                 \
+                throw QBX::ResumeException(-__qbc_err_action);                                                                                                 \
+            }                                                                                                                                                  \
+            throw QBX::ResumeException(QBX::Error::GetGotoLine());                                                                                             \
+        }                                                                                                                                                      \
+        if (++QBX::Timer::EventTick > 1024) {                                                                                                                  \
+            QBX::Timer::EventTick = 0;                                                                                                                         \
+            if (auto __qbc_timer_handler = QBX::Timer::TryFire()) {                                                                                            \
+                int64_t __qbc_timer_action = __qbc_timer_handler();                                                                                            \
+                if (__qbc_timer_action < 0) {                                                                                                                  \
+                    throw QBX::ResumeException(-__qbc_timer_action);                                                                                           \
+                }                                                                                                                                              \
+            }                                                                                                                                                  \
+        }                                                                                                                                                      \
     } while (false)
-
-

@@ -2,7 +2,7 @@ $CONSOLE:ONLY
 
 FOR i& = 1 TO 6
   READ a&
-  PRINT a&;
+  _ECHO a&;
 NEXT
 
 SYSTEM

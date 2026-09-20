@@ -3,7 +3,7 @@ $CONSOLE:ONLY
 $LET FLAG = 1
 
 $IF FLAG = 1 THEN
-PRINT "$END IF alias works"
+_ECHO "$END IF alias works"
 $END IF
 
 SYSTEM

@@ -4,7 +4,7 @@ DEF FNAdd% (a%, b%) = a% + b%
 
 DIM result%
 result% = Test%
-PRINT result%
+_ECHO result%
 
 SYSTEM
 

@@ -1,7 +1,7 @@
 $CONSOLE:ONLY
 
 SUB PrintArr (CONST arr() AS INTEGER)
-    PRINT arr(1)
+    _ECHO arr(1)
 END SUB
 
 DIM a(0 TO 2) AS INTEGER

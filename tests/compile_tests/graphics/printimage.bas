@@ -4,4 +4,5 @@ img = _NEWIMAGE(100, 100, 32)
 _PRINTIMAGE img
 _FREEIMAGE img
 _PRINTIMAGE
-PRINT "PrintImage OK"
+_ECHO "PrintImage OK"
+SYSTEM

@@ -3,4 +3,5 @@ OPEN "foo.txt" FOR OUTPUT ACCESS WRITE AS #1
 PRINT #1, "Hello"
 CLOSE #1
 KILL "foo.txt"
-PRINT "OK"
+_ECHO "OK"
+SYSTEM

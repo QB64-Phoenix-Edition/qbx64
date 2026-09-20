@@ -3,9 +3,9 @@ DIM t1 AS LONG
 DIM t2 AS LONG
 
 t1 = _FREETIMER
-PRINT t1
+_ECHO t1
 t2 = _FREETIMER
-PRINT t2
+_ECHO t2
 
 ON TIMER(t1, 0.1) GOSUB MyTimer1
 ON TIMER(t2, 0.1) GOSUB MyTimer2
@@ -35,9 +35,9 @@ TIMER(t1) FREE
 TIMER(t2) FREE
 
 IF fired1 > 0 AND fired2 > 0 THEN
-    PRINT "Timers fired"
+    _ECHO "Timers fired"
 ELSE
-    PRINT "Timers failed"
+    _ECHO "Timers failed"
 END IF
 SYSTEM
 

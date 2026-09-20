@@ -22,8 +22,8 @@ DIM st AS Student
 st = MakeStudent("Ana", 17, 8)
 CALL BumpGrade(st, 1)
 
-PRINT st.nam
-PRINT st.age
-PRINT st.grade(0)
+_ECHO st.nam
+_ECHO st.age
+_ECHO st.grade(0)
 
 SYSTEM

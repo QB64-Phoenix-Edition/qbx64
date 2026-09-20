@@ -3,7 +3,7 @@ $Console:Only
 
 Sub a
     x = 34
-    Print x!;
+    _ECHO x!;
 End Sub
 
 a
@@ -11,7 +11,7 @@ DefLng A-Z
 
 Sub b
     x = 56
-    Print x&;
+    _ECHO x&;
 End Sub
 
 b

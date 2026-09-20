@@ -6,7 +6,7 @@ END DEF
 DEF FNNoStr$
 END DEF
 
-PRINT FNNoNum%
-PRINT "|"; FNNoStr$; "|"
+_ECHO FNNoNum%
+_ECHO "|"; FNNoStr$; "|"
 
 SYSTEM

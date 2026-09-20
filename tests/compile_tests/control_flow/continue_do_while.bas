@@ -2,6 +2,7 @@ i = 0
 DO WHILE i < 5
     i = i + 1
     IF i = 3 THEN _CONTINUE
-    PRINT i;
+    _ECHO i;
 LOOP
-PRINT
+_ECHO
+SYSTEM

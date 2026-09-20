@@ -1,12 +1,12 @@
 $CONSOLE:ONLY
 
 SUB Inner (CONST BYREF x%)
-    PRINT "inner:"; x%
+    _ECHO "inner:"; x%
 END SUB
 
 SUB Outer (CONST BYREF p%)
     Inner p%
-    PRINT "outer:"; p%
+    _ECHO "outer:"; p%
 END SUB
 
 Outer 99

@@ -24,14 +24,15 @@ END _ENUM
 
 DIM b AS ByteFlags
 b = ByteFlags.Negative
-PRINT b; ByteFlags.Positive
+_ECHO b; ByteFlags.Positive
 
 DIM l AS LargeFlags
 l = LargeFlags.High
-PRINT l; LargeFlags.Max
+_ECHO l; LargeFlags.Max
 
 DIM u AS ULongFlags
 u = ULongFlags.MidVal
-PRINT u; ULongFlags.MaxVal
+_ECHO u; ULongFlags.MaxVal
 
-PRINT BitShiftFlags.Bit0; BitShiftFlags.Bit1; BitShiftFlags.Bit2
+_ECHO BitShiftFlags.Bit0; BitShiftFlags.Bit1; BitShiftFlags.Bit2
+SYSTEM

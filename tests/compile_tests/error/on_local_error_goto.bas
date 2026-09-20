@@ -8,14 +8,14 @@ SYSTEM
 
 SUB TestLocalGoto
 	ON _LOCAL ERROR GOTO localHandler
-	PRINT "before error"
+	_ECHO "before error"
 	ERROR 9
-	PRINT "after error, err="; ERR
+	_ECHO "after error, err="; ERR
 	ON _LOCAL ERROR GOTO 0
-	PRINT "handler cleared"
+	_ECHO "handler cleared"
 	EXIT SUB
 
 	localHandler:
-	PRINT "localHandler called, err="; ERR
+	_ECHO "localHandler called, err="; ERR
 	RESUME NEXT
 END SUB

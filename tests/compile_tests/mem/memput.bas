@@ -4,6 +4,7 @@ DIM o AS _MEM
 d = 0
 o = _MEM(d)
 _MEMPUT o, o.OFFSET + 1, 3 AS _UNSIGNED _BYTE
-PRINT "Modified d ="; d
+_ECHO "Modified d ="; d
 _MEMFREE o
-PRINT "MemPut OK"
+_ECHO "MemPut OK"
+SYSTEM

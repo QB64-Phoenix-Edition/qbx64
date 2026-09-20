@@ -1,4 +1,4 @@
 $CONSOLE:ONLY
 $USELIBRARY:'internal/color0'
-PRINT Blue~%%
+_ECHO Blue~%%
 SYSTEM

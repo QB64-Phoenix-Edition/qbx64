@@ -1,3 +1,3 @@
 $console:only
-Print "Hello, World"
+_ECHO "Hello, World"
 System

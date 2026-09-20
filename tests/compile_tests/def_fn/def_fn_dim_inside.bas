@@ -6,5 +6,5 @@ DEF FNFoo%
     FNFoo% = x%
 END DEF
 
-PRINT FNFoo%
+_ECHO FNFoo%
 SYSTEM

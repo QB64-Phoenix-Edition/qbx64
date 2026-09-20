@@ -1,6 +1,6 @@
 $CONSOLE:ONLY
 
-PRINT HexString$(_DEFLATE$("this is a test"))
+_ECHO HexString$(_DEFLATE$("this is a test"))
 SYSTEM
 
 Function HexString$(s As String)

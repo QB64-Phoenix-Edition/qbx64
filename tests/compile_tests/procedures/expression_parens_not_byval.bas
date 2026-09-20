@@ -7,8 +7,8 @@ END FUNCTION
 
 DIM x AS INTEGER
 x = 10
-PRINT Touch(x)
-PRINT x
-PRINT Touch((x))
-PRINT x
+_ECHO Touch(x)
+_ECHO x
+_ECHO Touch((x))
+_ECHO x
 SYSTEM

@@ -1,4 +1,4 @@
 $CONSOLE:ONLY
 
-Print "Hello, World!";
+_ECHO "Hello, World!";
 SYSTEM

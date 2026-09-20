@@ -2,15 +2,15 @@ $CONSOLE:ONLY
 OPTION _EXPLICIT
 DIM SHARED errCaught AS INTEGER
 
-PRINT "Starting test..."
+_ECHO "Starting test..."
 ON ERROR GOTO handler
 
 CALL TriggerError
-PRINT "errCaught ="; errCaught
+_ECHO "errCaught ="; errCaught
 
-PRINT "Falling through to handler..."
+_ECHO "Falling through to handler..."
 handler:
-PRINT "Inside handler!"
+_ECHO "Inside handler!"
 errCaught = errCaught + 1
 RESUME NEXT
 

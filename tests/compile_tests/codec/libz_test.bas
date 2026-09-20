@@ -20,30 +20,30 @@ CONST COMP_TEST_DATA = "eNpz8o1iZwCDKiDOAWIxIBYBYkYGBQZmBlzgPwTBOCQBmKb//0H45tVr
     "DqaZlOOjILMRZlITg8KDFuaCzBw1d9TcUXNHzcVV7tCqnKRZuU6reggAlatSMg=="
 
 IF _STRCMP(_BASE64DECODE$(LOREM_IPSUM_B64), LOREM_IPSUM) = _EQUAL THEN
-    PRINT "Pre-encoded base64 decode test passed."
+    _ECHO "Pre-encoded base64 decode test passed."
 ELSE
-    PRINT "Pre-encoded base64 decode test failed!"
+    _ECHO "Pre-encoded base64 decode test failed!"
 END IF
 
 IF _STRCMP(_BASE64DECODE$(_BASE64ENCODE$(LOREM_IPSUM)), LOREM_IPSUM) = _EQUAL THEN
-    PRINT "Base64 round trip test passed."
+    _ECHO "Base64 round trip test passed."
 ELSE
-    PRINT "Base64 round trip test failed!"
+    _ECHO "Base64 round trip test failed!"
 END IF
 
 IF LEN(_INFLATE$(_BASE64DECODE$(COMP_TEST_DATA))) = SIZE_TEST_DATA THEN
-    PRINT "Pre-compressed deflate test passed."
+    _ECHO "Pre-compressed deflate test passed."
 ELSE
-    PRINT "Pre-compressed deflate test failed!"
+    _ECHO "Pre-compressed deflate test failed!"
 END IF
 
 DIM i AS LONG
 
 FOR i = 0 TO 10
     IF _STRCMP(_INFLATE$(_DEFLATE$(LOREM_IPSUM, i)), LOREM_IPSUM) = _EQUAL THEN
-        PRINT USING "Deflate round trip test ## passed."; i
+        _ECHO USING "Deflate round trip test ## passed."; i
     ELSE
-        PRINT USING "Deflate round trip test ## failed!"; i
+        _ECHO USING "Deflate round trip test ## failed!"; i
     END IF
 NEXT i
 

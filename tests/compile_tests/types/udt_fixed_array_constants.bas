@@ -12,9 +12,9 @@ s.grades(4) = 90
 s.flags(0) = 1.0
 s.flags(10) = 0.0
 
-PRINT s.grades(1)
-PRINT s.grades(4)
-PRINT s.flags(0)
-PRINT s.flags(10)
+_ECHO s.grades(1)
+_ECHO s.grades(4)
+_ECHO s.flags(0)
+_ECHO s.flags(10)
 
 SYSTEM

@@ -14,3 +14,4 @@ LINE INPUT #fh, lineText
 CLOSE #fh
 
 KILL "line_input_hash.tmp"
+SYSTEM

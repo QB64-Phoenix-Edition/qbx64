@@ -7,12 +7,12 @@ DIM word AS STRING
 
 word = "PRINT"
 result = QBC_IsKeyword&(word, 5)
-PRINT result
+_ECHO result
 
 result = QBC_IsKeyword&("IF", 2)
-PRINT result
+_ECHO result
 
 result = QBC_IsKeyword&("notakeyword", 11)
-PRINT result
+_ECHO result
 
 SYSTEM

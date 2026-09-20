@@ -1,4 +1,5 @@
 $Console:Only
-Print _Cot(1)
-Print _Csc(1)
-Print _Sec(1)
+_ECHO _Cot(1)
+_ECHO _Csc(1)
+_ECHO _Sec(1)
+SYSTEM

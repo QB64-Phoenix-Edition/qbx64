@@ -4,3 +4,4 @@ _CONSOLE OFF
 PRINT "hidden"
 _CONSOLE ON
 PRINT "after"
+SYSTEM

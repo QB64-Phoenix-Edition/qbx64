@@ -3,16 +3,16 @@ $CONSOLE:ONLY
 OPTION _EXPLICIT
 
 DIM buffer AS STRING: buffer = LoadTestData
-PRINT "Size ="; LEN(buffer)
+_ECHO "Size ="; LEN(buffer)
 
 
 DIM h AS LONG: h = _SNDOPEN(buffer, "memory")
 IF h > 0 THEN
-    PRINT "Handle valid"
+    _ECHO "Handle valid"
 ELSE
-    PRINT "Handle invalid"
+    _ECHO "Handle invalid"
 END IF
-PRINT USING "Length = ####.####"; _SNDLEN(h)
+_ECHO USING "Length = ####.####"; _SNDLEN(h)
 
 SYSTEM
 

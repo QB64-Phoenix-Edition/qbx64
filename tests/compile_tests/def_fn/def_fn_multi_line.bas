@@ -6,7 +6,7 @@ DEF FNSum# (n%, m%)
     FNSum# = n% + m% + Counter#
 END DEF
 
-PRINT FNSum#(10, 20)
-PRINT FNSum#(1, 2)
+_ECHO FNSum#(10, 20)
+_ECHO FNSum#(1, 2)
 
 SYSTEM

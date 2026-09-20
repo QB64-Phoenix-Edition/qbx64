@@ -3,4 +3,5 @@ _RESIZE ON
 _RESIZE _STRETCH
 _RESIZE _SMOOTH
 _RESIZE OFF
-PRINT "Resize tested"
+_ECHO "Resize tested"
+SYSTEM

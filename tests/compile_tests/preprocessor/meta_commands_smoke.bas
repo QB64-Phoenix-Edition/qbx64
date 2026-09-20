@@ -19,8 +19,8 @@ $USELIBRARY:'internal/color0'
 $VERSIONINFO:ProductVersion#=1,2,3,4
 $LET FEATURE = 1
 $IF FEATURE THEN
-PRINT "META "; Black~& <> 0
+_ECHO "META "; Black~& <> 0
 $ELSE
-PRINT "BAD"
+_ECHO "BAD"
 $END IF
 SYSTEM

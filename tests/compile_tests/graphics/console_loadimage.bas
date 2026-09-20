@@ -4,11 +4,11 @@ CHDIR _STARTDIR$
 l = _LOADIMAGE("./foobar.bmp", 32)
 
 IF l < -1 THEN
-    PRINT "Image loaded"
+    _ECHO "Image loaded"
 ELSE
-    PRINT "Image load failed"
+    _ECHO "Image load failed"
 END IF
-PRINT _HEIGHT(l)
-PRINT _WIDTH(l)
+_ECHO _HEIGHT(l)
+_ECHO _WIDTH(l)
 _FREEIMAGE l
 SYSTEM

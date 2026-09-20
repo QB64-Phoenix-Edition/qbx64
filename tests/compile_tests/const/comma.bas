@@ -4,6 +4,6 @@ $CONSOLE:ONLY
 CONST a = 20, b = 40, c = 60
 CONST foo = a, bar = b + c
 
-PRINT a; b; c; foo; bar
+_ECHO a; b; c; foo; bar
 
 SYSTEM

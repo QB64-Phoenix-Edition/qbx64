@@ -2,7 +2,7 @@
 $Console:Only
 
 Sub s
-    Print "sub s"
+    _ECHO "sub s"
 End Sub
 
 Function f$
@@ -10,5 +10,5 @@ Function f$
 End Function
 
 s
-Print f$
+_ECHO f$
 System

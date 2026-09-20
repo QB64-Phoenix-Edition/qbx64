@@ -18,9 +18,9 @@ TIMER OFF
 TIMER STOP
 
 IF fired > 0 THEN
-    PRINT "Base timer fired"
+    _ECHO "Base timer fired"
 ELSE
-    PRINT "Base timer failed"
+    _ECHO "Base timer failed"
 END IF
 SYSTEM
 

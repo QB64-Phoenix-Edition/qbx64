@@ -39,9 +39,9 @@ DIM o2 AS DefaultOn
 DIM o3 AS ExplicitPackedOn
 DIM o4 AS ExplicitAlignedOff
 
-PRINT "DO"; LEN(o1)
-PRINT "DN"; LEN(o2)
-PRINT "EP"; LEN(o3)
-PRINT "EA"; LEN(o4)
+_ECHO "DO"; LEN(o1)
+_ECHO "DN"; LEN(o2)
+_ECHO "EP"; LEN(o3)
+_ECHO "EA"; LEN(o4)
 
 SYSTEM

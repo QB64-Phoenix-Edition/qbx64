@@ -47,6 +47,6 @@ SUB test ()
     d(1) = 2.4
     f(1) = 2.8
 
-    PRINT "TEST: "; s2(1); b(1); bn(1); byt(1); i64(1); i(1); l(1); si(1); d(1); f(1)
+    _ECHO "TEST: "; s2(1); b(1); bn(1); byt(1); i64(1); i(1); l(1); si(1); d(1); f(1)
 END SUB
 

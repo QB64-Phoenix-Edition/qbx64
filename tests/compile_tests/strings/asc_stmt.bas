@@ -2,9 +2,9 @@ $CONSOLE:ONLY
 DIM a AS STRING
 a = "Hello"
 ASC(a, 1) = 67
-PRINT a
+_ECHO a
 DIM b AS STRING * 5
 b = "Hello"
 ASC(b, 5) = 33
-PRINT b
+_ECHO b
 SYSTEM

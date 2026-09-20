@@ -116,7 +116,11 @@ namespace QBX {
                 digits = maxDigits;
             }
             char buffer[64];
+#if defined(__MINGW32__) || defined(__MINGW64__)
+            int32_t len = __mingw_snprintf(buffer, sizeof(buffer), "%.*LG", digits, value);
+#else
             int32_t len = std::snprintf(buffer, sizeof(buffer), "%.*LG", digits, value);
+#endif
             if (len < 0 || len >= static_cast<int32_t>(sizeof(buffer))) {
                 return "0";
             }

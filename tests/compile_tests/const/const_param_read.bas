@@ -1,7 +1,7 @@
 $CONSOLE:ONLY
 
 SUB PrintConst (CONST a%)
-    PRINT a%
+    _ECHO a%
 END SUB
 
 FUNCTION GetConst% (CONST a%)
@@ -9,6 +9,6 @@ FUNCTION GetConst% (CONST a%)
 END FUNCTION
 
 PrintConst 42
-PRINT GetConst%(7)
+_ECHO GetConst%(7)
 
 SYSTEM

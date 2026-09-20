@@ -5,10 +5,10 @@ TYPE XYPoint
 END TYPE
 
 SUB ProcessPoint (pt AS XYPoint)
-    PRINT pt.x; pt.y
+    _ECHO pt.x; pt.y
 END SUB
 
 SUB ProcessPoints (pts() AS XYPoint)
-    PRINT pts(1).x; pts(1).y
-    PRINT pts(2).x; pts(2).y
+    _ECHO pts(1).x; pts(1).y
+    _ECHO pts(2).x; pts(2).y
 END SUB

@@ -1,11 +1,11 @@
 $CONSOLE:ONLY
 $LET FEATURE = 1
 $IF FEATURE THEN
-PRINT "feature on"
+_ECHO "feature on"
 $ELSE
-PRINT "feature off"
+_ECHO "feature off"
 $END IF
 $IF 0 THEN
-PRINT "dead"
+_ECHO "dead"
 $END IF
 SYSTEM

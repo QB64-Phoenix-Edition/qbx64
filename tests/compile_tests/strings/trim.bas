@@ -1,3 +1,3 @@
 $CONSOLE:ONLY
-PRINT "'" + _TRIM$("  hello  ") + "'"
+_ECHO "'" + _TRIM$("  hello  ") + "'"
 SYSTEM

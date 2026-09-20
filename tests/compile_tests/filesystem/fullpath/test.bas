@@ -2,7 +2,8 @@ $CONSOLE:ONLY
 DIM p$
 p$ = _FULLPATH$("hello.txt")
 IF INSTR(p$, "hello.txt") > 0 THEN
-    PRINT "PASS"
+    _ECHO "PASS"
 ELSE
-    PRINT "FAIL"
+    _ECHO "FAIL"
 END IF
+SYSTEM

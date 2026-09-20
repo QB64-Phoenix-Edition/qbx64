@@ -20,15 +20,15 @@ LOOP WHILE LEN(fileName)
 SYSTEM
 
 error_handler:
-PRINT "Error: "; _ERRORMESSAGE$; " at line"; _ERRORLINE;
+_ECHO "Error: "; _ERRORMESSAGE$; " at line"; _ERRORLINE;
 
 DIM incErrFile AS STRING: incErrFile = _INCLERRORFILE$
 DIM incErrLine AS LONG: incErrLine = _INCLERRORLINE
 
 IF LEN(incErrFile) THEN
-    PRINT "( "; incErrFile + " at line"; incErrLine; ")"
+    _ECHO "( "; incErrFile + " at line"; incErrLine; ")"
 ELSE
-    PRINT
+    _ECHO
 END IF
 
 SYSTEM
@@ -64,29 +64,29 @@ DATA ""
 SUB PrintImageDetails (handle AS LONG, testFileName AS STRING)
     DIM fullTestFileName AS STRING: fullTestFileName = testFileName + "." + TEST_FILE_FORMAT
 
-    PRINT "Testing against "; fullTestFileName; " ("; _WIDTH(handle); "x"; _HEIGHT(handle); ")."
+    _ECHO "Testing against "; fullTestFileName; " ("; _WIDTH(handle); "x"; _HEIGHT(handle); ")."
     '_SAVEIMAGE fullTestFileName, handle
     AssertImage2 handle, fullTestFileName, TOLERANCE_LIMIT
 
-    PRINT
+    _ECHO
 END SUB
 
 
 SUB DoImageFile (testFileName AS STRING)
     DIM fileName AS STRING: fileName = testFileName
 
-    PRINT "Loading image from storage "; fileName; " ... ";
+    _ECHO "Loading image from storage "; fileName; " ... ";
 
     DIM h AS LONG: h = _LOADIMAGE(fileName, 32)
 
     IF h < -1 THEN
-        PRINT "done."
+        _ECHO "done."
 
         PrintImageDetails h, testFileName
 
         _FREEIMAGE h
     ELSE
-        PRINT "failed!"
+        _ECHO "failed!"
     END IF
 END SUB
 

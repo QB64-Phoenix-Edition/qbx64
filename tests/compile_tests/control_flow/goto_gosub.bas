@@ -10,12 +10,12 @@ t
 Return
 
 Sub s
-    Print "Start"
+    _ECHO "Start"
     GoSub s_g
     Exit Sub
 
     s_g:
-    Print "Start's gosub"
+    _ECHO "Start's gosub"
     Return
 End Sub
 
@@ -26,14 +26,14 @@ If x = 0 Then
 End If
 
 Sub t
-    Print "Top"
+    _ECHO "Top"
 End Sub
 
 GoSub top
 GoSub bottom
-Print "End"
+_ECHO "End"
 System
 
 bottom:
-Print "Bottom"
+_ECHO "Bottom"
 Return

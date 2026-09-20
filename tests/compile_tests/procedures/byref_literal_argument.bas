@@ -3,5 +3,5 @@ FUNCTION Inc% (BYREF x AS INTEGER)
     Inc% = x
 END FUNCTION
 
-PRINT Inc%(1)
+_ECHO Inc%(1)
 SYSTEM

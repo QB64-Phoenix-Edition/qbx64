@@ -4,6 +4,6 @@ FUNCTION Bump% (x AS INTEGER)
 END FUNCTION
 
 n% = 10
-PRINT Bump%(n%)
-PRINT n%
+_ECHO Bump%(n%)
+_ECHO n%
 SYSTEM

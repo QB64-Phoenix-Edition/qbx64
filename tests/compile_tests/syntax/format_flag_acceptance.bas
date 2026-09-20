@@ -1,2 +1,2 @@
-PRINT 1
+_ECHO 1
 SYSTEM

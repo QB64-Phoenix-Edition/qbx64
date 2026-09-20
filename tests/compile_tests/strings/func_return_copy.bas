@@ -19,15 +19,15 @@ END FUNCTION
 
 DIM r AS STRING
 r = Greet("World")
-PRINT r
+_ECHO r
 
 ' Ensure returned value is independent of original (copy semantics)
 DIM original AS STRING
 original = "X"
 r = Greet(original)
 original = "Y"
-PRINT r
+_ECHO r
 
-PRINT Repeat("ab", 3)
+_ECHO Repeat("ab", 3)
 
 SYSTEM

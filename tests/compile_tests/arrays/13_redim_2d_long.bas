@@ -23,11 +23,11 @@ ReDim item(0).Matrix(0 To 1, 0 To 2)
 For r = 0 To 1
     For c = 0 To 2
         If item(0).Matrix(r, c) <> reference(r, c) Then
-            Print "FAIL 13_redim_2d_long.bas: r="; r; " c="; c; " expected "; reference(r, c); " got "; item(0).Matrix(r, c)
+            _ECHO "FAIL 13_redim_2d_long.bas: r="; r; " c="; c; " expected "; reference(r, c); " got "; item(0).Matrix(r, c)
             System
         End If
     Next c
 Next r
 
-Print "PASS 13_redim_2d_long.bas"
+_ECHO "PASS 13_redim_2d_long.bas"
 System

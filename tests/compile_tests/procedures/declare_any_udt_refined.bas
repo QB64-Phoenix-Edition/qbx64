@@ -12,8 +12,10 @@ DIM pt AS Point
 pt.x = 10
 pt.y = 20
 PrintPoint pt
-PRINT "done"
+_ECHO "done"
+
+SYSTEM
 
 SUB PrintPoint(p AS Point)
-    PRINT p.x; p.y
+    _ECHO p.x; p.y
 END SUB

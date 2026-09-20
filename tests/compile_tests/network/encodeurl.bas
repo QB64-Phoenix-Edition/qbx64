@@ -1,4 +1,4 @@
 $CONSOLE:ONLY
-PRINT _ENCODEURL$("hello world!")
-PRINT _ENCODEURL$("a+b c%")
+_ECHO _ENCODEURL$("hello world!")
+_ECHO _ENCODEURL$("a+b c%")
 SYSTEM

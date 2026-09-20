@@ -24,5 +24,5 @@ CALL TouchSub(x)
 CALL TouchFn(y)
 CALL TouchSub((x))
 CALL TouchFn((y))
-PRINT x; y; subSide; fnSide
+_ECHO x; y; subSide; fnSide
 SYSTEM

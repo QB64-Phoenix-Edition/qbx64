@@ -26,3 +26,4 @@ IF Y$ <> "      64" THEN _ASSERT 0
 
 CLOSE #1
 KILL filename
+SYSTEM

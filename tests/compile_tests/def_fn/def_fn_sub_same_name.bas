@@ -10,10 +10,10 @@ END DEF
 FNBar n
 
 y = FNBar(8)
-PRINT y
+_ECHO y
 
 SYSTEM
 
 SUB FNBar (n)
-    PRINT "sub fnbar"; n
+    _ECHO "sub fnbar"; n
 END SUB

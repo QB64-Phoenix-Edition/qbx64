@@ -9,7 +9,7 @@ arr(0) = 1
 arr(1) = 2
 arr(2) = 3
 memset arr(), 0, 12
-PRINT STR$(arr(0))
-PRINT STR$(arr(1))
-PRINT STR$(arr(2))
+_ECHO STR$(arr(0))
+_ECHO STR$(arr(1))
+_ECHO STR$(arr(2))
 SYSTEM

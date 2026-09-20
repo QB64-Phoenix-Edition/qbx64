@@ -9,5 +9,5 @@ Sleep 10
 System
 
 timerhand:
-Print "Timer!"
+_ECHO "Timer!"
 return

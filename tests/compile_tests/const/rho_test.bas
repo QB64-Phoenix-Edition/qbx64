@@ -18,3 +18,4 @@ CONST varsSIZEOF% = chunkSIZEOF% + CHvarsLEN% 'no error
 
 CONST CHtlogLEN% = 30 + 12 + 80
 CONST tlogSIZEOF% = chunkSIZEOF% + CHtlogLEN% 'no error
+SYSTEM

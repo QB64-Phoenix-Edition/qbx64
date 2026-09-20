@@ -6,15 +6,15 @@ DECLARE LIBRARY
 END DECLARE
 
 l = StrLen&("hello")
-PRINT l
+_ECHO l
 
 c = StrCmp&("abc", "abc")
-PRINT c
+_ECHO c
 
 c = StrCmp&("abc", "aaa")
-PRINT c
+_ECHO c
 
 c = StrCmp&("aaa", "abc")
-PRINT c
+_ECHO c
 
 SYSTEM

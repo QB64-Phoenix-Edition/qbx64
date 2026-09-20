@@ -25,9 +25,9 @@ SYSTEM
 SUB PrintArray (arr() AS LONG)
     DIM i AS LONG
 
-    PRINT "Array("; LBOUND(arr); "To"; UBOUND(arr); ") = {";
+    _ECHO "Array("; LBOUND(arr); "To"; UBOUND(arr); ") = {";
     FOR i = LBOUND(arr) TO UBOUND(arr)
-        PRINT arr(i); _IIF(i < UBOUND(arr), ",", "");
+        _ECHO arr(i); _IIF(i < UBOUND(arr), ",", "");
     NEXT i
-    PRINT "}"
+    _ECHO "}"
 END SUB

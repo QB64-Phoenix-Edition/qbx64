@@ -2,11 +2,11 @@
 $Console:Only
 
 s
-Print f$
+_ECHO f$
 System
 
 Sub s
-    Print "sub s"
+    _ECHO "sub s"
 End Sub
 
 Function f$

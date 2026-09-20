@@ -23,10 +23,10 @@ ReDim item(0).Values(0 To 3)
 
 For idx = 0 To 3
     If item(0).Values(idx) <> reference(idx) Then
-        Print "FAIL 11_redim_float.bas: index"; idx; " expected "; reference(idx); " got "; item(0).Values(idx)
+        _ECHO "FAIL 11_redim_float.bas: index"; idx; " expected "; reference(idx); " got "; item(0).Values(idx)
         System
     End If
 Next idx
 
-Print "PASS 11_redim_float.bas"
+_ECHO "PASS 11_redim_float.bas"
 System

@@ -2,12 +2,12 @@ $CONSOLE:ONLY
 
 Foo
 x = Foo
-PRINT x
+_ECHO x
 
 SYSTEM
 
 SUB Foo
-    PRINT "sub"
+    _ECHO "sub"
 END SUB
 
 FUNCTION Foo

@@ -5,7 +5,7 @@ END SUB
 DIM n AS INTEGER
 n = 0
 Touch n
-PRINT n
+_ECHO n
 Touch
-PRINT n
+_ECHO n
 SYSTEM

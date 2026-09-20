@@ -6,6 +6,7 @@ DIM banner AS STRING * WIDTH
 DIM packed AS _BIT * WIDTH
 
 packed = 17
-PRINT TITLE
-PRINT SCALE
-PRINT packed
+_ECHO TITLE
+_ECHO SCALE
+_ECHO packed
+SYSTEM

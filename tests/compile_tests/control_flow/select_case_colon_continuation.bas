@@ -2,16 +2,16 @@ $CONSOLE:ONLY
 
 x% = 2
 SELECT CASE x%
-    CASE 1: PRINT "A"
+    CASE 1: _ECHO "A"
     CASE 2 _
-    TO 3: PRINT "B": PRINT "C"
-    CASE ELSE: PRINT "D"
+    TO 3: _ECHO "B": _ECHO "C"
+    CASE ELSE: _ECHO "D"
 END SELECT
 
 y% = 5
 SELECT CASE y%
     CASE IS >= _
-    5: PRINT "E"
+    5: _ECHO "E"
 END SELECT
 
 SYSTEM

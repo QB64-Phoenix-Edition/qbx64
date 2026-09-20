@@ -18,11 +18,11 @@ IF MID$(url$, LEN(url$), 1) = "/" THEN
     url$ = LEFT$(url$, LEN(url$) - 1)
 END IF
 
-PRINT "Content-Length: "; _IIF(length&& >= 0, length&&, LEN(result$))
-PRINT "Url: "; url$
-PRINT "Status Code: "; _STATUSCODE(h&)
-PRINT
-PRINT result$
+_ECHO "Content-Length: "; _IIF(length&& >= 0, length&&, LEN(result$))
+_ECHO "Url: "; url$
+_ECHO "Status Code: "; _STATUSCODE(h&)
+_ECHO
+_ECHO result$
 
 CLOSE h&
 

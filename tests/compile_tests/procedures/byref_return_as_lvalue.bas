@@ -9,6 +9,6 @@ END SUB
 
 CALL AddOne(RefSlot())
 CALL AddOne(RefSlot())
-PRINT RefSlot()
+_ECHO RefSlot()
 
 SYSTEM

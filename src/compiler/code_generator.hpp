@@ -195,6 +195,7 @@ namespace QBC {
         void GenExit(const ExitStmt &ex);
         void GenContinue(const ContinueStmt &cont);
         void GenEnd(const EndStmt &end);
+        void GenSystem(const SystemStmt &sys);
         void GenSwap(const SwapStmt &sw);
         void GenErase(const EraseStmt &er);
         void GenLine(const LineStmt &line);
@@ -1371,6 +1372,7 @@ namespace QBC {
 
     inline void CodeGenerator::EmitEpilogue() {
         EmitLine("QBC_STMT_LABEL(" + std::to_string(stmtIdCounter + 1) + ");");
+        EmitLine("QBX::System::End();");
         EmitLine("break;");
         EmitResumeDispatch(stmtIdCounter + 1);
         --indentLevel;
@@ -2029,8 +2031,10 @@ namespace QBC {
                 GenSubDef(*sub);
             } else if (auto *func = dynamic_cast<const FunctionDefStmt *>(&stmt)) {
                 GenFunctionDef(*func);
-            } else if (dynamic_cast<const SystemStmt *>(&stmt) || dynamic_cast<const EndStmt *>(&stmt)) {
-                EmitLine("QBX::System::End();");
+            } else if (auto *endStmt = dynamic_cast<const EndStmt *>(&stmt)) {
+                GenEnd(*endStmt);
+            } else if (auto *sysStmt = dynamic_cast<const SystemStmt *>(&stmt)) {
+                GenSystem(*sysStmt);
             } else if (auto *cont = dynamic_cast<const ContinueStmt *>(&stmt)) {
                 GenContinue(*cont);
             } else if (auto *ex = dynamic_cast<const ExitStmt *>(&stmt)) {
@@ -3394,6 +3398,13 @@ namespace QBC {
         if (auto *endStmt = dynamic_cast<const EndStmt *>(&stmt)) {
             if (endStmt->exitCode.has_value()) {
                 collectExpr(endStmt->exitCode.value());
+            }
+            return;
+        }
+
+        if (auto *sysStmt = dynamic_cast<const SystemStmt *>(&stmt)) {
+            if (sysStmt->exitCode.has_value()) {
+                collectExpr(sysStmt->exitCode.value());
             }
             return;
         }
@@ -5217,8 +5228,22 @@ namespace QBC {
         EmitLine("continue;");
     }
 
-    inline void CodeGenerator::GenEnd(const EndStmt &) {
-        EmitLine("QBX::System::End();");
+    inline void CodeGenerator::GenEnd(const EndStmt &end) {
+        if (end.exitCode.has_value() && end.exitCode.value()) {
+            std::string code = GenExpr(*end.exitCode.value());
+            EmitLine("QBX::System::End(static_cast<int32_t>(" + code + "));");
+        } else {
+            EmitLine("QBX::System::End();");
+        }
+    }
+
+    inline void CodeGenerator::GenSystem(const SystemStmt &sys) {
+        if (sys.exitCode.has_value() && sys.exitCode.value()) {
+            std::string code = GenExpr(*sys.exitCode.value());
+            EmitLine("QBX::System::System(static_cast<int32_t>(" + code + "));");
+        } else {
+            EmitLine("QBX::System::System();");
+        }
     }
 
     inline void CodeGenerator::GenSwap(const SwapStmt &sw) {

@@ -5,54 +5,54 @@ $CONSOLE:ONLY
 ' All error handlers are placed after SYSTEM to avoid confusing the code generator.
 
 ON ERROR GOTO mainHandler
-PRINT "main: before error"
+_ECHO "main: before error"
 ERROR 5
-PRINT "main: after error"
+_ECHO "main: after error"
 
 NormalTest
-PRINT "main: after NormalTest"
+_ECHO "main: after NormalTest"
 ERROR 5
-PRINT "main: back to main handler"
+_ECHO "main: back to main handler"
 
 RecursiveTest 3
-PRINT "main: after RecursiveTest"
+_ECHO "main: after RecursiveTest"
 ERROR 5
-PRINT "main: back to main handler again"
+_ECHO "main: back to main handler again"
 
 SYSTEM
 
 '-----------------------------------------------------------------------
 mainHandler:
-PRINT "  handler=main"
+_ECHO "  handler=main"
 RESUME NEXT
 
 nSubHandler:
-PRINT "  handler=nSub"
+_ECHO "  handler=nSub"
 RESUME NEXT
 
 rSubHandler:
-PRINT "  handler=rSub"
+_ECHO "  handler=rSub"
 RESUME NEXT
 
 '-----------------------------------------------------------------------
 SUB NormalTest
-    PRINT "NormalTest: start"
+    _ECHO "NormalTest: start"
     ON ERROR GOTO _NEWHANDLER nSubHandler
     ERROR 5
-    PRINT "NormalTest: after nSub"
+    _ECHO "NormalTest: after nSub"
     ON ERROR GOTO _LASTHANDLER
     ERROR 5
-    PRINT "NormalTest: end"
+    _ECHO "NormalTest: end"
 END SUB
 
 SUB RecursiveTest (n AS INTEGER)
     ON ERROR GOTO _NEWHANDLER rSubHandler
-    PRINT "RecursiveTest("; n; "): start"
+    _ECHO "RecursiveTest("; n; "): start"
     ERROR 5
-    PRINT "RecursiveTest("; n; "): after rSub"
+    _ECHO "RecursiveTest("; n; "): after rSub"
     IF n > 1 THEN RecursiveTest n - 1
     ON ERROR GOTO _LASTHANDLER
     ERROR 5
-    PRINT "RecursiveTest("; n; "): end"
+    _ECHO "RecursiveTest("; n; "): end"
 END SUB
 

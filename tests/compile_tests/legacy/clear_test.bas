@@ -8,3 +8,4 @@ IF x = 0 AND s = "" THEN
 ELSE
     PRINT "FAIL"
 END IF
+SYSTEM

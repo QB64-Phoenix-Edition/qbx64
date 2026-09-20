@@ -32,8 +32,8 @@ mp = _MEM(p)
 ma = _MEM(a)
 me = _MEM(e)
 
-PRINT "P"; LEN(p); mp.SIZE
-PRINT "A"; LEN(a); ma.SIZE
-PRINT "E"; LEN(e); me.SIZE
+_ECHO "P"; LEN(p); mp.SIZE
+_ECHO "A"; LEN(a); ma.SIZE
+_ECHO "E"; LEN(e); me.SIZE
 
 SYSTEM

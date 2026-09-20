@@ -5,29 +5,29 @@ ON ERROR GOTO test_failed
 
 CHDIR _STARTDIR$
 
-PRINT "Creating directory temp_dir"
+_ECHO "Creating directory temp_dir"
 MKDIR "temp_dir"
 
-PRINT "Changing to directory temp_dir"
+_ECHO "Changing to directory temp_dir"
 CHDIR "temp_dir"
 
-PRINT "Changing to parent directory"
+_ECHO "Changing to parent directory"
 CHDIR ".."
 
-PRINT "Renaming temp_dir to dummy_dir"
+_ECHO "Renaming temp_dir to dummy_dir"
 NAME "temp_dir" AS "dummy_dir"
 
-PRINT "_DIREXISTS(dummy_dir):"; _DIREXISTS("./dummy_dir")
+_ECHO "_DIREXISTS(dummy_dir):"; _DIREXISTS("./dummy_dir")
 
-PRINT "Creating a temporary file inside dummy_dir"
+_ECHO "Creating a temporary file inside dummy_dir"
 DIM fileName AS STRING: fileName = CreateDummyFile("./dummy_dir/", ".tmp")
 
-PRINT "_FILEEXISTS(fileName):"; _FILEEXISTS(fileName)
+_ECHO "_FILEEXISTS(fileName):"; _FILEEXISTS(fileName)
 
-PRINT "Deleting fileName"
+_ECHO "Deleting fileName"
 KILL fileName
 
-PRINT "Creating 10 dummy files inside dummy_dir"
+_ECHO "Creating 10 dummy files inside dummy_dir"
 DIM i AS LONG: FOR i = 0 TO 9
     fileName = CreateDummyFile("./dummy_dir/", ".tmp")
 NEXT i
@@ -46,7 +46,7 @@ DO WHILE LEN(dirEntry) > 0
     dirEntry = _FILES$
 LOOP
 
-PRINT "Counted"; i; "entries."
+_ECHO "Counted"; i; "entries."
 
 i = 0
 dirEntry = _FILES$("*.*") ' should count 12 entries
@@ -57,23 +57,23 @@ DO WHILE LEN(dirEntry) > 0
     dirEntry = _FILES$
 LOOP
 
-PRINT "Counted"; i; "entries."
+_ECHO "Counted"; i; "entries."
 
 KILL fileName
 
 CHDIR ".."
 ' End _FILES$ test
 
-PRINT "Deleting all 10 dummy files"
+_ECHO "Deleting all 10 dummy files"
 KILL "./dummy_dir/*.tmp"
 
-PRINT "Deleting dummy_dir"
+_ECHO "Deleting dummy_dir"
 RMDIR "dummy_dir"
 
 SYSTEM
 
 test_failed:
-PRINT "Test failed!"
+_ECHO "Test failed!"
 SYSTEM 1
 
 

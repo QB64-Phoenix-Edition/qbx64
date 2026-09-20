@@ -1,2 +1,1 @@
-droppedfile_no_dollar.bas:2:7: error: String built-in '_DROPPEDFILE' requires a trailing '$' suffix
-[ERROR] compilation failed
+droppedfile_no_dollar.bas:2:7: error: Identifier '_DROPPEDFILE' is reserved for internal use

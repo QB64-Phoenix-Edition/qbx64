@@ -1,5 +1,6 @@
 FOR i = 1 TO 5
     IF i = 3 THEN _CONTINUE
-    PRINT i;
+    _ECHO i;
 NEXT i
-PRINT
+_ECHO
+SYSTEM

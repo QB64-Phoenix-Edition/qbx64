@@ -26,16 +26,16 @@ FUNCTION Legacy$
 END FUNCTION
 
 SUB ShowVal (BYVAL n AS INTEGER, BYVAL suffix$ = "!") STATIC
-    PRINT n; suffix$
+    _ECHO n; suffix$
     EXIT SUB
 END SUB
 
 DIM t AS Pair
 t = MakePair(3)
-PRINT t.a; t.b
-PRINT SumDefault(5)
-PRINT RefStyle()
-PRINT Legacy$()
+_ECHO t.a; t.b
+_ECHO SumDefault(5)
+_ECHO RefStyle()
+_ECHO Legacy$()
 CALL ShowVal(4)
 CALL ShowVal(6, "?")
 

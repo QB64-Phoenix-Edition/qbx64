@@ -31,14 +31,14 @@ num.s = 3.5
 num.d = -1.25
 num.f = 10.125
 expected_size = Len(x%%) + Len(x~%%) + Len(x%) + Len(x~%) + Len(x&) + Len(x~&) + Len(x&&) + Len(x~&&) + Len(x%&) + Len(x~%&) + Len(x!) + Len(x#) + Len(x##)
-Print "NUM VALUES: "; num.b; num.ub; num.i; num.ui; num.l; num.ul; num.i64; num.ui64; num.o; num.uo; num.s; num.d; num.f
-Print "NUM SIZE: "; expected_size - Len(num)
+_ECHO "NUM VALUES: "; num.b; num.ub; num.i; num.ui; num.l; num.ul; num.i64; num.ui64; num.o; num.uo; num.s; num.d; num.f
+_ECHO "NUM SIZE: "; expected_size - Len(num)
 
 
 'Test copying between UDT instances
 Dim num2 As num_t
 num2 = num
-Print "NUM2 VALUES: "; num2.b; num2.ub; num2.i; num2.ui; num2.l; num2.ul; num2.i64; num2.ui64; num2.o; num2.uo; num2.s; num2.d; num2.f
+_ECHO "NUM2 VALUES: "; num2.b; num2.ub; num2.i; num2.ui; num2.l; num2.ul; num2.i64; num2.ui64; num2.o; num2.uo; num2.s; num2.d; num2.f
 
 
 'Test fixed length string in UDT is initialised to NUL
@@ -50,16 +50,16 @@ End Type
 Dim fstr As fstr_t
 fstr.a = 1000
 fstr.b = -6666
-Print "FSTR UNINIT: ";
+_ECHO "FSTR UNINIT: ";
 For i = 1 To 10
-    Print Asc(fstr.s, i);
+    _ECHO Asc(fstr.s, i);
 Next i
-Print
+_ECHO
 
 
 'Test assignment to fixed length string in UDT
 fstr.s = "hello"
-Print "FSTR: "; fstr.a; "["; fstr.s; "] "; fstr.b
+_ECHO "FSTR: "; fstr.a; "["; fstr.s; "] "; fstr.b
 
 
 'Test variable length string in UDT is initialised to 0 length
@@ -71,11 +71,11 @@ End Type
 Dim vstr As vstr_t
 vstr.a = 1000
 vstr.b = -6666
-Print "VSTR LEN: "; Len(vstr.s)
+_ECHO "VSTR LEN: "; Len(vstr.s)
 
 
 'Test assignment to variable length string in UDT
 vstr.s = "hello"
-Print "VSTR: "; vstr.a; "["; vstr.s; "] "; vstr.b
+_ECHO "VSTR: "; vstr.a; "["; vstr.s; "] "; vstr.b
 
 System

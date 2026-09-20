@@ -51,52 +51,52 @@ CONST const__division_floating = 1& / 5&
 
 CONST const__negate_floating = -.25!
 
-PRINT const__OR
-PRINT const__AND
-PRINT const__NOT
-PRINT const__XOR
-PRINT const__EQV
-PRINT const__IMP
+_ECHO const__OR
+_ECHO const__AND
+_ECHO const__NOT
+_ECHO const__XOR
+_ECHO const__EQV
+_ECHO const__IMP
 
-PRINT const__mod
-PRINT const__add
-PRINT const__sub
-PRINT const__div
-PRINT const__idiv
-PRINT const__mult
-PRINT const_pow
+_ECHO const__mod
+_ECHO const__add
+_ECHO const__sub
+_ECHO const__div
+_ECHO const__idiv
+_ECHO const__mult
+_ECHO const_pow
 
-PRINT const__negate
+_ECHO const__negate
 
-PRINT const__eq
-PRINT const__neq
-PRINT const__neq2
-PRINT const__leq
-PRINT const__leq2
-PRINT const__geq
-PRINT const__geq2
-PRINT const__gt
-PRINT const__lt
+_ECHO const__eq
+_ECHO const__neq
+_ECHO const__neq2
+_ECHO const__leq
+_ECHO const__leq2
+_ECHO const__geq
+_ECHO const__geq2
+_ECHO const__gt
+_ECHO const__lt
 
-PRINT const__oporder1
-PRINT const__oporder2
-PRINT const__oporder3
-PRINT const__oporder4
-PRINT const__oporder5
-PRINT const__oporder6
-PRINT const__oporder7
+_ECHO const__oporder1
+_ECHO const__oporder2
+_ECHO const__oporder3
+_ECHO const__oporder4
+_ECHO const__oporder5
+_ECHO const__oporder6
+_ECHO const__oporder7
 
-PRINT const__parens
+_ECHO const__parens
 
-PRINT const__str
-PRINT const__str2
-PRINT const__str3
-PRINT const__str4
+_ECHO const__str
+_ECHO const__str2
+_ECHO const__str3
+_ECHO const__str4
 
-PRINT const__unsignedint
+_ECHO const__unsignedint
 
-PRINT const__division_floating
+_ECHO const__division_floating
 
-PRINT const__negate_floating
+_ECHO const__negate_floating
 
 SYSTEM

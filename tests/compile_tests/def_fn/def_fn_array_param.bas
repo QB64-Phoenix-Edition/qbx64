@@ -8,6 +8,6 @@ DIM arr%(1 TO 3)
 arr%(1) = 10
 arr%(2) = 20
 arr%(3) = 30
-PRINT FNSumArr%(arr%())
+_ECHO FNSumArr%(arr%())
 
 SYSTEM

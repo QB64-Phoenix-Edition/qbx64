@@ -15,5 +15,5 @@ END DEF
 counter = 0
 CALL AddOne(5)
 CALL FNAddTwo(5)
-PRINT counter
+_ECHO counter
 SYSTEM

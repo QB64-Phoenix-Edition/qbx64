@@ -2,12 +2,12 @@ $CONSOLE:ONLY
 
 SUB MutateStr (s$)
     s$ = "mutated"
-    PRINT s$
+    _ECHO s$
 END SUB
 
 SUB ProxyStr (CONST p$)
     MutateStr p$
-    PRINT p$
+    _ECHO p$
 END SUB
 
 ProxyStr "original"

@@ -1,9 +1,9 @@
 $CONSOLE:ONLY
 $STATIC
 $IF _DEFAULT_ARRAYS_DYNAMIC_ = 0 THEN
-PRINT "static arrays"
+_ECHO "static arrays"
 $END IF
 DIM a(1 TO 3) AS INTEGER
 a(2) = 42
-PRINT a(2)
+_ECHO a(2)
 SYSTEM

@@ -13,7 +13,7 @@ f = _MEM(Parent(1).a)
 g = _MEM(Parent())
 
 if g.size = 400 and f.size = 200 and e.size = 200 and g.elementsize = 200 and f.elementsize = 4 and e.elementsize = 4 and len(parent(0).a()) = 200 _
-and len(parent(0).a()) = 200 and len (parent())= 400 and len(parent(0).a(1)) = 4 then print "LEN/MEM PASS"
+and len(parent(0).a()) = 200 and len (parent())= 400 and len(parent(0).a(1)) = 4 then _ECHO "LEN/MEM PASS"
 
 'PRINT g.SIZE
 'PRINT f.SIZE

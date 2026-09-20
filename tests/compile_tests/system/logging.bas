@@ -1,12 +1,13 @@
 $CONSOLE:ONLY
 _LOGMINLEVEL 1
-PRINT "Trace level:"; _LOGMINLEVEL
+_ECHO "Trace level:"; _LOGMINLEVEL
 _LOGMINLEVEL 2
-PRINT "Info level:"; _LOGMINLEVEL
+_ECHO "Info level:"; _LOGMINLEVEL
 _LOGMINLEVEL 3
-PRINT "Warn level:"; _LOGMINLEVEL
+_ECHO "Warn level:"; _LOGMINLEVEL
 _LOGMINLEVEL 4
-PRINT "Error level:"; _LOGMINLEVEL
+_ECHO "Error level:"; _LOGMINLEVEL
 _LOGMINLEVEL 5
-PRINT "None level:"; _LOGMINLEVEL
-PRINT "Logging test passed"
+_ECHO "None level:"; _LOGMINLEVEL
+_ECHO "Logging test passed"
+SYSTEM

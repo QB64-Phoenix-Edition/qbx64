@@ -25,5 +25,5 @@ $ELSE
 $END IF
 
 result = add_values&(2, 3)
-PRINT result
+_ECHO result
 SYSTEM

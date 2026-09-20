@@ -6,28 +6,28 @@ $CONSOLE:ONLY
 
 ON ERROR GOTO moduleHandler
 
-PRINT "before TestSub call"
+_ECHO "before TestSub call"
 TestSub
-PRINT "after TestSub call"
+_ECHO "after TestSub call"
 
 ' This error should be caught by the module-level handler (local was auto-restored).
 ERROR 5
-PRINT "after module error, err="; ERR
+_ECHO "after module error, err="; ERR
 
 SYSTEM
 
 moduleHandler:
-PRINT "moduleHandler caught err="; ERR
+_ECHO "moduleHandler caught err="; ERR
 RESUME NEXT
 
 SUB TestSub
     ON _LOCAL ERROR GOTO localHandler
-    PRINT "inside TestSub before error"
+    _ECHO "inside TestSub before error"
     ERROR 7
-    PRINT "inside TestSub after error, err="; ERR
+    _ECHO "inside TestSub after error, err="; ERR
     EXIT SUB
 
     localHandler:
-    PRINT "localHandler caught err="; ERR
+    _ECHO "localHandler caught err="; ERR
     RESUME NEXT
 END SUB

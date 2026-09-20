@@ -6,8 +6,8 @@ DEF FNCount%
     FNCount% = c%
 END DEF
 
-PRINT FNCount%
-PRINT FNCount%
-PRINT FNCount%
+_ECHO FNCount%
+_ECHO FNCount%
+_ECHO FNCount%
 
 SYSTEM

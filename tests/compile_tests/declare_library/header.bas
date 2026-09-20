@@ -5,5 +5,5 @@ DECLARE LIBRARY "./fastmath"
 END DECLARE
 
 value = Fast_Sqrt&(2000)
-print value;
+_ECHO value;
 SYSTEM

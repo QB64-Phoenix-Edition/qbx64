@@ -13,7 +13,7 @@ DEF FNIsThereAZ (A$)
     FNIsThereAZ = NO
 END DEF
 
-PRINT FNIsThereAZ("Zebra")
-PRINT FNIsThereAZ("Apple")
+_ECHO FNIsThereAZ("Zebra")
+_ECHO FNIsThereAZ("Apple")
 
 SYSTEM

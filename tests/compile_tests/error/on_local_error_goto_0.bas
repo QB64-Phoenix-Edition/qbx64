@@ -8,15 +8,15 @@ SYSTEM
 SUB TestLocalGoto0
 	ON _LOCAL ERROR GOTO myHandler
 	ERROR 6
-	PRINT "handler fired, err="; ERR
+	_ECHO "handler fired, err="; ERR
 	ON _LOCAL ERROR GOTO 0
 	' Re-enable with RESUME NEXT to confirm the clear took effect
 	ON ERROR RESUME NEXT
 	ERROR 62
-	PRINT "after clear, err="; ERR
+	_ECHO "after clear, err="; ERR
 	EXIT SUB
 
 	myHandler:
-	PRINT "myHandler called, err="; ERR
+	_ECHO "myHandler called, err="; ERR
 	RESUME NEXT
 END SUB

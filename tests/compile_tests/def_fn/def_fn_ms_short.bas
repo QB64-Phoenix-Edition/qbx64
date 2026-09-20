@@ -7,6 +7,6 @@ END DEF
 
 I = 1
 X = FNShort
-PRINT X + I + I
+_ECHO X + I + I
 
 SYSTEM

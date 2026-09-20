@@ -5,7 +5,7 @@ OPTION _EXPLICIT
 STATIC SUB CounterSub ()
     DIM c AS INTEGER
     c = c + 1
-    PRINT "Sub c="; c
+    _ECHO "Sub c="; c
 END SUB
 
 ' Test STATIC FUNCTION with prefix STATIC keyword
@@ -23,10 +23,10 @@ CounterSub
 CounterSub
 CounterSub
 
-PRINT "Func f="; CounterFunc%()
-PRINT "Func f="; CounterFunc%()
-PRINT "Func f="; CounterFunc%()
+_ECHO "Func f="; CounterFunc%()
+_ECHO "Func f="; CounterFunc%()
+_ECHO "Func f="; CounterFunc%()
 
-PRINT "FNDouble="; FNDouble(21)
+_ECHO "FNDouble="; FNDouble(21)
 
 SYSTEM 0

@@ -2,6 +2,8 @@ OPTION _EXPLICIT
 
 DECLARE SUB AddValues (x AS LONG, y AS LONG)
 
+SYSTEM
+
 SUB AddValues (x AS LONG, y AS LONG)
 END SUB
 

@@ -18,7 +18,7 @@ ERASE plain
 FOR i = 0 TO 2
     FOR j = 1 TO 5
         IF ASC(plain(i), j) <> 0 THEN
-            PRINT "FAIL 47_zero_fill_fixed_strings_erase_redim.bas: ERASE plain mismatch at"; i; j
+            _ECHO "FAIL 47_zero_fill_fixed_strings_erase_redim.bas: ERASE plain mismatch at"; i; j
             SYSTEM
         END IF
     NEXT j
@@ -32,7 +32,7 @@ ERASE one.Values
 FOR i = 0 TO 2
     FOR j = 1 TO 5
         IF ASC(one.Values(i), j) <> 0 THEN
-            PRINT "FAIL 47_zero_fill_fixed_strings_erase_redim.bas: ERASE one.Values mismatch at"; i; j
+            _ECHO "FAIL 47_zero_fill_fixed_strings_erase_redim.bas: ERASE one.Values mismatch at"; i; j
             SYSTEM
         END IF
     NEXT j
@@ -46,7 +46,7 @@ REDIM one.Values(0 To 2)
 FOR i = 0 TO 2
     FOR j = 1 TO 5
         IF ASC(one.Values(i), j) <> 0 THEN
-            PRINT "FAIL 47_zero_fill_fixed_strings_erase_redim.bas: REDIM one.Values mismatch at"; i; j
+            _ECHO "FAIL 47_zero_fill_fixed_strings_erase_redim.bas: REDIM one.Values mismatch at"; i; j
             SYSTEM
         END IF
     NEXT j
@@ -59,14 +59,14 @@ ERASE many(1).Values
 FOR i = 0 TO 2
     FOR j = 1 TO 5
         IF ASC(many(1).Values(i), j) <> 0 THEN
-            PRINT "FAIL 47_zero_fill_fixed_strings_erase_redim.bas: ERASE many(1).Values mismatch at"; i; j
+            _ECHO "FAIL 47_zero_fill_fixed_strings_erase_redim.bas: ERASE many(1).Values mismatch at"; i; j
             SYSTEM
         END IF
     NEXT j
 NEXT i
 
 IF ASC(many(0).Values(1), 1) <> 65 OR ASC(many(0).Values(1), 2) <> 66 THEN
-    PRINT "FAIL 47_zero_fill_fixed_strings_erase_redim.bas: many(0) changed unexpectedly"
+    _ECHO "FAIL 47_zero_fill_fixed_strings_erase_redim.bas: many(0) changed unexpectedly"
     SYSTEM
 END IF
 
@@ -78,14 +78,14 @@ REDIM many(1).Values(0 To 2)
 FOR i = 0 TO 2
     FOR j = 1 TO 5
         IF ASC(many(1).Values(i), j) <> 0 THEN
-            PRINT "FAIL 47_zero_fill_fixed_strings_erase_redim.bas: REDIM many(1).Values mismatch at"; i; j
+            _ECHO "FAIL 47_zero_fill_fixed_strings_erase_redim.bas: REDIM many(1).Values mismatch at"; i; j
             SYSTEM
         END IF
     NEXT j
 NEXT i
 
 IF ASC(many(0).Values(0), 1) <> 88 OR ASC(many(0).Values(2), 1) <> 89 THEN
-    PRINT "FAIL 47_zero_fill_fixed_strings_erase_redim.bas: many(0) changed unexpectedly after REDIM many(1).Values"
+    _ECHO "FAIL 47_zero_fill_fixed_strings_erase_redim.bas: many(0) changed unexpectedly after REDIM many(1).Values"
     SYSTEM
 END IF
 
@@ -95,12 +95,12 @@ FOR i = 0 TO 1
     FOR k = 0 TO 2
         FOR j = 1 TO 5
             IF ASC(many(i).Values(k), j) <> 0 THEN
-                PRINT "FAIL 47_zero_fill_fixed_strings_erase_redim.bas: ERASE many mismatch at"; i; k; j
+                _ECHO "FAIL 47_zero_fill_fixed_strings_erase_redim.bas: ERASE many mismatch at"; i; k; j
                 SYSTEM
             END IF
         NEXT j
     NEXT k
 NEXT i
 
-PRINT "PASS 47_zero_fill_fixed_strings_erase_redim.bas"
+_ECHO "PASS 47_zero_fill_fixed_strings_erase_redim.bas"
 SYSTEM

@@ -1,5 +1,5 @@
 $CONSOLE:ONLY
 DIM waveform(0 TO 1023) AS SINGLE
 _WAVE 1, waveform()
-PRINT 1
+_ECHO 1
 SYSTEM

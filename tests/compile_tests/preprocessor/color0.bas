@@ -7,11 +7,11 @@ $COLOR:0
 'availability of the color constants during pre-pass
 CONST newGreen = Green
 
-PRINT "Some $COLOR:0 (color0.bi) constants:"
-PRINT "------------------------------------"
-PRINT "Red.....:"; Red
-PRINT "Green...:"; newGreen
-PRINT "Blue....:"; Blue
+_ECHO "Some $COLOR:0 (color0.bi) constants:"
+_ECHO "------------------------------------"
+_ECHO "Red.....:"; Red
+_ECHO "Green...:"; newGreen
+_ECHO "Blue....:"; Blue
 
 SYSTEM
 

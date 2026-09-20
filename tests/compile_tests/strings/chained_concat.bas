@@ -12,9 +12,9 @@ a = "foo"
 b = "bar"
 c = "baz"
 
-PRINT a + b + c
-PRINT "x" + "y" + "z"
-PRINT a + "-" + b + "-" + c
-PRINT LEFT$(a + b + c, 4)
+_ECHO a + b + c
+_ECHO "x" + "y" + "z"
+_ECHO a + "-" + b + "-" + c
+_ECHO LEFT$(a + b + c, 4)
 
 SYSTEM

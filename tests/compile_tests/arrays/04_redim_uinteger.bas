@@ -23,11 +23,11 @@ REDIM item(0).Values(0 To 3)
 
 FOR idx = 0 TO 3
     IF item(0).Values(idx) <> reference(idx) THEN
-        PRINT "FAIL 04_redim_uinteger.bas: index"; idx; " expected "; reference(idx); " got "; item(0).Values(idx)
+        _ECHO "FAIL 04_redim_uinteger.bas: index"; idx; " expected "; reference(idx); " got "; item(0).Values(idx)
         SYSTEM
     END IF
 NEXT idx
 
-PRINT "PASS 04_redim_uinteger.bas"
+_ECHO "PASS 04_redim_uinteger.bas"
 
 SYSTEM

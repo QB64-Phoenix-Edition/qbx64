@@ -1,3 +1,3 @@
 
-print "Hello, World!"
+_ECHO "Hello, World!"
 SYSTEM

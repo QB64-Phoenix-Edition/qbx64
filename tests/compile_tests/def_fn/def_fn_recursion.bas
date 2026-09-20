@@ -8,5 +8,5 @@ DEF FNFact# (n%)
     END IF
 END DEF
 
-PRINT FNFact#(5)
+_ECHO FNFact#(5)
 SYSTEM

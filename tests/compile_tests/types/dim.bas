@@ -42,7 +42,7 @@ si = 2.2
 d = 2.4
 f = 2.8
 
-PRINT "TEST: "; s2; b; bn; byt; i64; i; l; si; d; f
+_ECHO "TEST: "; s2; b; bn; byt; i64; i; l; si; d; f
 
 SYSTEM
 

@@ -3,7 +3,7 @@ DIM m(1 TO 2, 1 TO 3) AS INTEGER
 m(1, 1) = 11
 m(2, 3) = 23
 REDIM _PRESERVE m(1 TO 2, 1 TO 5) AS INTEGER
-PRINT m(1, 1)
-PRINT m(2, 3)
-PRINT LEN(m)
+_ECHO m(1, 1)
+_ECHO m(2, 3)
+_ECHO LEN(m)
 SYSTEM

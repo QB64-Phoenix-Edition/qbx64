@@ -49,7 +49,7 @@ SUB CheckTrue (label AS STRING, condition AS LONG)
         PassCount = PassCount + 1
     ELSE
         FailCount = FailCount + 1
-        PRINT "FAIL:"; label
+        _ECHO "FAIL:"; label
     END IF
 END SUB
 
@@ -58,7 +58,7 @@ SUB CheckText (label AS STRING, actual AS STRING, expected AS STRING)
         PassCount = PassCount + 1
     ELSE
         FailCount = FailCount + 1
-        PRINT "FAIL:"; label; " expected=["; expected; "] actual=["; actual; "]"
+        _ECHO "FAIL:"; label; " expected=["; expected; "] actual=["; actual; "]"
     END IF
 END SUB
 
@@ -67,14 +67,14 @@ SUB CheckNear (label AS STRING, actual AS DOUBLE, expected AS DOUBLE, tolerance 
         PassCount = PassCount + 1
     ELSE
         FailCount = FailCount + 1
-        PRINT "FAIL:"; label; " expected="; expected; " actual="; actual
+        _ECHO "FAIL:"; label; " expected="; expected; " actual="; actual
     END IF
 END SUB
 
 SUB FinishTest
     IF FailCount = 0 THEN
-        PRINT "RESULT: PASS"
+        _ECHO "RESULT: PASS"
     ELSE
-        PRINT "RESULT: FAIL"; FailCount; "failure(s)"
+        _ECHO "RESULT: FAIL"; FailCount; "failure(s)"
     END IF
 END SUB

@@ -18,3 +18,4 @@ myPts(1).y = 200
 myPts(2).x = 300
 myPts(2).y = 400
 ProcessPoints myPts()
+SYSTEM

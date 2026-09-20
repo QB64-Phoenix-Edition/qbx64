@@ -15,3 +15,4 @@ GET #fh, 1, rec
 CLOSE #fh
 
 KILL "get_put_file.tmp"
+SYSTEM

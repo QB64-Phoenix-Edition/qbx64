@@ -9,5 +9,6 @@ END _ENUM
 
 CONST DERIVED_VAL = Config.Third * 2
 
-PRINT Config.First; Config.Second; Config.Third
-PRINT DERIVED_VAL
+_ECHO Config.First; Config.Second; Config.Third
+_ECHO DERIVED_VAL
+SYSTEM

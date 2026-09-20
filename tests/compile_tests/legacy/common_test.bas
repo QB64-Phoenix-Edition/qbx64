@@ -8,3 +8,4 @@ IF x = 10 AND y = "test" THEN
 ELSE
     PRINT "FAIL"
 END IF
+SYSTEM

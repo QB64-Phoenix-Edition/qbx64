@@ -14,5 +14,5 @@ TIMER OFF 'Shouldn't matter, timer triggers as soon as Timer On runs
 SYSTEM
 
 timerhand:
-PRINT "Timer!"
+_ECHO "Timer!"
 RETURN

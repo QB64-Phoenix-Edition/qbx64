@@ -23,12 +23,12 @@ FOR i% = 0 TO 13
     SELECT CASE i%
         CASE 3, 6: _CONTINUE 'skip
         CASE ELSE
-            PRINT
-            PRINT "SCREEN Mode"; _IIF(i% = 4, 256, _IIF(i% = 5, 32, i%))
-            PRINT "---------------"
-            PRINT "_DEST before = "; _DEST
+            _ECHO
+            _ECHO "SCREEN Mode"; _IIF(i% = 4, 256, _IIF(i% = 5, 32, i%))
+            _ECHO "---------------"
+            _ECHO "_DEST before = "; _DEST
             COLOR 1, 0, , img&(i%)
-            PRINT "_DEST after  = "; _DEST
+            _ECHO "_DEST after  = "; _DEST
             _FREEIMAGE img&(i%)
     END SELECT
 NEXT i%

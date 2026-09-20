@@ -10,6 +10,6 @@ DEF FNFactorial# (X%)
 END DEF
 
 Num% = 5
-PRINT Num%; "factorial is"; FNFactorial#(Num%)
+_ECHO Num%; "factorial is"; FNFactorial#(Num%)
 
 SYSTEM

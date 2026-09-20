@@ -6,6 +6,6 @@ DIM x%, y%, z%
 x% = 10
 y% = 20
 z% = FNAdd%(x%, y%)
-PRINT z%
+_ECHO z%
 
 SYSTEM

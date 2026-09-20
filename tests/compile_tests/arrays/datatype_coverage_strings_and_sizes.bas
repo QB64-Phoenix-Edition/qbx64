@@ -68,7 +68,7 @@ SUB CheckTrue (testName AS STRING, condition AS LONG)
         PassCount = PassCount + 1
     ELSE
         FailCount = FailCount + 1
-        PRINT "FAIL:"; testName
+        _ECHO "FAIL:"; testName
     END IF
 END SUB
 
@@ -77,7 +77,7 @@ SUB CheckText (testName AS STRING, actual AS STRING, expected AS STRING)
         PassCount = PassCount + 1
     ELSE
         FailCount = FailCount + 1
-        PRINT "FAIL:"; testName; " expected=["; expected; "] actual=["; actual; "]"
+        _ECHO "FAIL:"; testName; " expected=["; expected; "] actual=["; actual; "]"
     END IF
 END SUB
 
@@ -86,15 +86,15 @@ SUB CheckNear (testName AS STRING, actual AS DOUBLE, expected AS DOUBLE, toleran
         PassCount = PassCount + 1
     ELSE
         FailCount = FailCount + 1
-        PRINT "FAIL:"; testName; " expected="; expected; " actual="; actual
+        _ECHO "FAIL:"; testName; " expected="; expected; " actual="; actual
     END IF
 END SUB
 
 SUB FinishTest
     IF FailCount = 0 THEN
-        PRINT "RESULT: PASS"
+        _ECHO "RESULT: PASS"
     ELSE
-        PRINT "RESULT: FAIL"; FailCount; "failure(s)"
+        _ECHO "RESULT: FAIL"; FailCount; "failure(s)"
     END IF
 END SUB
 

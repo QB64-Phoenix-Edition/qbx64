@@ -34,11 +34,11 @@ CONST const_replace_test_added_suffix = const__OR__test&& + const__AND__test&& +
 
 CONST const_replace_test_negative = 20 - const__negative
 
-PRINT const_replace_test
-PRINT const_replace_test_ucase
-PRINT const_replace_test_suffix
-PRINT const_replace_test_no_suffix
-PRINT const_replace_test_added_suffix
-PRINT const_replace_test_negative
+_ECHO const_replace_test
+_ECHO const_replace_test_ucase
+_ECHO const_replace_test_suffix
+_ECHO const_replace_test_no_suffix
+_ECHO const_replace_test_added_suffix
+_ECHO const_replace_test_negative
 
 SYSTEM

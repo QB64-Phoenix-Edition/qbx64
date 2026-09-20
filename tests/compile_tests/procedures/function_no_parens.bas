@@ -24,15 +24,15 @@ END DEF
 
 counter = 0
 
-PRINT NoArgs%
-PRINT DefaultArgs%
-PRINT FNDefNoArgs%
-PRINT FNDefDefault%
+_ECHO NoArgs%
+_ECHO DefaultArgs%
+_ECHO FNDefNoArgs%
+_ECHO FNDefDefault%
 
 CALL NoArgs%
 CALL DefaultArgs%
 CALL FNDefNoArgs%
 CALL FNDefDefault%
 
-PRINT counter
+_ECHO counter
 SYSTEM

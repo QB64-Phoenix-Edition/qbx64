@@ -10,5 +10,5 @@ End Function
 $Checking:On
 
 x& = 12
-Print deref&(_Offset(x&));
+_ECHO deref&(_Offset(x&));
 System

@@ -2,11 +2,11 @@
 
 $CONSOLE:ONLY
 
-PRINT "Prove availability of language builtin constants:"
-PRINT "-----------------------------------------------"
-PRINT "Base of natural logarithm:"; _E
-PRINT "Seconds in day...........:"; _SECS_IN_DAY
-PRINT "One Gigabyte.............:"; _ONE_GB
+_ECHO "Prove availability of language builtin constants:"
+_ECHO "-----------------------------------------------"
+_ECHO "Base of natural logarithm:"; _E
+_ECHO "Seconds in day...........:"; _SECS_IN_DAY
+_ECHO "One Gigabyte.............:"; _ONE_GB
 
 SYSTEM
 

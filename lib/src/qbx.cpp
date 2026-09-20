@@ -37,11 +37,13 @@ int main(int argc, char *argv[]) {
     QBX::Network::Initialize();
     QBX::MainLoop::Initialize();
 
-    std::thread programThread([]() {
+    int32_t exitCode = 0;
+    std::thread programThread([&exitCode]() {
         try {
             qbx_main();
-        } catch (const QBX::System::EndException &) {
+        } catch (const QBX::System::EndException &e) {
             // SYSTEM / END requested graceful program termination.
+            exitCode = e.exitCode;
         }
         QBX::MainLoop::NotifyProgramFinished();
     });
@@ -51,5 +53,5 @@ int main(int argc, char *argv[]) {
 
     QBX::Network::Shutdown();
     QBX::Log::Shutdown();
-    return 0;
+    return exitCode;
 }

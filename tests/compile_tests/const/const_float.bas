@@ -12,16 +12,16 @@ CONST const__float## = 32F+0
 CONST const__float_exp## = 32F+2
 CONST const__float_neg_exp## = 32F-30
 
-PRINT const__single!
-PRINT const__single_exp!
-PRINT const__single_neg_exp!
-PRINT
-PRINT const__double#
-PRINT const__double_exp#
-PRINT const__double_neg_exp#
-PRINT
-PRINT const__float##
-PRINT const__float_exp##
-PRINT const__float_neg_exp##
+_ECHO const__single!
+_ECHO const__single_exp!
+_ECHO const__single_neg_exp!
+_ECHO
+_ECHO const__double#
+_ECHO const__double_exp#
+_ECHO const__double_neg_exp#
+_ECHO
+_ECHO const__float##
+_ECHO const__float_exp##
+_ECHO const__float_neg_exp##
 
 SYSTEM

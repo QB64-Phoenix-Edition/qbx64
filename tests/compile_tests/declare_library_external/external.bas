@@ -3,7 +3,7 @@ $CONSOLE:ONLY
 $IF WIN THEN
 
     ' Windows can't use regular DECLARE LIBRARY to link against a dll, just skip this test
-    PRINT 5
+    _ECHO 5
 
 $ELSE
 
@@ -18,7 +18,7 @@ $ELSE
     $END IF
 
     result = add_values&(2, 3)
-    PRINT result
+    _ECHO result
 
 $END IF
 

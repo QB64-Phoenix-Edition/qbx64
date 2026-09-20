@@ -6,21 +6,21 @@ OPTION _EXPLICIT
 
 SUB AppendBang (BYVAL s AS STRING)
     s = s + "!"
-    PRINT s
+    _ECHO s
 END SUB
 
 SUB DoubleIt (BYVAL s AS STRING)
     s = s + s
-    PRINT s
+    _ECHO s
 END SUB
 
 DIM a AS STRING
 a = "hello"
 CALL AppendBang(a)
-PRINT a
+_ECHO a
 
 a = "go"
 CALL DoubleIt(a)
-PRINT a
+_ECHO a
 
 SYSTEM

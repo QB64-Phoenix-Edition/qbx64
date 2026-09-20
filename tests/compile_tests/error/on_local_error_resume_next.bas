@@ -8,7 +8,7 @@ SYSTEM
 SUB TestLocalResumeNext
 	ON _LOCAL ERROR RESUME NEXT
 	ERROR 11
-	PRINT "survived error 11, err="; ERR
+	_ECHO "survived error 11, err="; ERR
 	ERROR 3
-	PRINT "survived error 3, err="; ERR
+	_ECHO "survived error 3, err="; ERR
 END SUB

@@ -1,8 +1,8 @@
 $CONSOLE:ONLY
 $LET FEATURE = 0
 $IF FEATURE THEN
-PRINT "feature"
+_ECHO "feature"
 $ELSE
-PRINT "no feature"
+_ECHO "no feature"
 $END IF
 SYSTEM

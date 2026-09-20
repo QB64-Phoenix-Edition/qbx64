@@ -7,13 +7,13 @@ a(2) = 3
 
 REDIM _PRESERVE a(4) AS INTEGER
 
-PRINT a(0)
-PRINT a(1)
-PRINT a(2)
-PRINT a(3)
-PRINT a(4)
-PRINT LEN(a)
+_ECHO a(0)
+_ECHO a(1)
+_ECHO a(2)
+_ECHO a(3)
+_ECHO a(4)
+_ECHO LEN(a)
 
 ERASE a
-PRINT LEN(a)
+_ECHO LEN(a)
 SYSTEM

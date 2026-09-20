@@ -10,8 +10,8 @@ fixedArr(0) = 1
 fixedArr(1) = 2
 fixedArr(2) = 3
 ModifyArray fixedArr()
-PRINT fixedArr(0)
-PRINT fixedArr(2)
+_ECHO fixedArr(0)
+_ECHO fixedArr(2)
 
 DIM dynArr() AS LONG
 REDIM dynArr(1 TO 3) AS LONG
@@ -19,9 +19,9 @@ dynArr(1) = 10
 dynArr(2) = 20
 dynArr(3) = 30
 ModifyArray dynArr()
-PRINT dynArr(1)
-PRINT dynArr(3)
-PRINT STR$(LBOUND(dynArr))
-PRINT STR$(UBOUND(dynArr))
+_ECHO dynArr(1)
+_ECHO dynArr(3)
+_ECHO STR$(LBOUND(dynArr))
+_ECHO STR$(UBOUND(dynArr))
 
 SYSTEM

@@ -1,10 +1,10 @@
 $CONSOLE:ONLY
 $LET FEATURE = 2
 $IF FEATURE = 1 THEN
-PRINT "one"
+_ECHO "one"
 $ELSEIF FEATURE = 2 THEN
-PRINT "two"
+_ECHO "two"
 $ELSE
-PRINT "other"
+_ECHO "other"
 $END IF
 SYSTEM

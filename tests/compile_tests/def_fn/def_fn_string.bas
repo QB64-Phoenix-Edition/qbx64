@@ -4,6 +4,6 @@ DEF FNHello$ (name$)
     FNHello$ = "Hello, " + name$
 END DEF
 
-PRINT FNHello$("World")
+_ECHO FNHello$("World")
 
 SYSTEM

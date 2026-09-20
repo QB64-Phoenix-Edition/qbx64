@@ -18,14 +18,14 @@ End Type
 Dim test As t3
 test.c.s = "Hello"
 test.c.b.a = " world"
-Print test.c.s; test.c.b.a
+_ECHO test.c.s; test.c.b.a
 
 
 'Test nested variable length string in UDT array
 Dim arr(3) as t3
 For i = 0 to 3
     arr(2).c.b.a = Str$(i)
-    Print arr(2).c.b.a;
+    _ECHO arr(2).c.b.a;
 Next i
 
 System

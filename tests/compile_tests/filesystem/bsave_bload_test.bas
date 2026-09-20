@@ -9,11 +9,12 @@ BLOAD "test_bsave.bin", b()
 
 FOR i = 1 TO 10
     IF a(i) <> b(i) THEN
-        PRINT "FAILED: ", i, a(i), b(i)
+        _ECHO "FAILED: ", i, a(i), b(i)
         SYSTEM 1
     END IF
 NEXT
 
 ' Clean up
 KILL "test_bsave.bin"
-PRINT "PASS"
+_ECHO "PASS"
+SYSTEM

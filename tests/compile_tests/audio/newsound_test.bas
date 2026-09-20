@@ -4,100 +4,100 @@ Option _ExplicitArray
 
 Dim h As Long: h = _SndNew(1024, 2, 32)
 If h > 0 Then
-    Print "Handle valid"
+    _ECHO "Handle valid"
 Else
-    Print "Handle invalid"
+    _ECHO "Handle invalid"
 End If
 Dim m As _MEM: m = _MemSound(h, 0)
-Print "Size ="; m.SIZE
-Print "Type ="; m.TYPE
-Print "Element Size ="; m.ELEMENTSIZE
-Print "Sound ="; m.SOUND
-Print
+_ECHO "Size ="; m.SIZE
+_ECHO "Type ="; m.TYPE
+_ECHO "Element Size ="; m.ELEMENTSIZE
+_ECHO "Sound ="; m.SOUND
+_ECHO
 _SndClose h
 
 h = _SndNew(0, 2, 32)
 If h > 0 Then
-    Print "Handle valid"
+    _ECHO "Handle valid"
 Else
-    Print "Handle invalid"
+    _ECHO "Handle invalid"
 End If
 m = _MemSound(h, 0)
-Print "Size ="; m.SIZE
-Print "Type ="; m.TYPE
-Print "Element Size ="; m.ELEMENTSIZE
-Print "Sound ="; m.SOUND
-Print
+_ECHO "Size ="; m.SIZE
+_ECHO "Type ="; m.TYPE
+_ECHO "Element Size ="; m.ELEMENTSIZE
+_ECHO "Sound ="; m.SOUND
+_ECHO
 _SndClose h
 
 h = _SndNew(1024, 0, 32)
 If h > 0 Then
-    Print "Handle valid"
+    _ECHO "Handle valid"
 Else
-    Print "Handle invalid"
+    _ECHO "Handle invalid"
 End If
 m = _MemSound(h, 0)
-Print "Size ="; m.SIZE
-Print "Type ="; m.TYPE
-Print "Element Size ="; m.ELEMENTSIZE
-Print "Sound ="; m.SOUND
-Print
+_ECHO "Size ="; m.SIZE
+_ECHO "Type ="; m.TYPE
+_ECHO "Element Size ="; m.ELEMENTSIZE
+_ECHO "Sound ="; m.SOUND
+_ECHO
 _SndClose h
 
 h = _SndNew(1024, 1, 0)
 If h > 0 Then
-    Print "Handle valid"
+    _ECHO "Handle valid"
 Else
-    Print "Handle invalid"
+    _ECHO "Handle invalid"
 End If
 m = _MemSound(h, 0)
-Print "Size ="; m.SIZE
-Print "Type ="; m.TYPE
-Print "Element Size ="; m.ELEMENTSIZE
-Print "Sound ="; m.SOUND
-Print
+_ECHO "Size ="; m.SIZE
+_ECHO "Type ="; m.TYPE
+_ECHO "Element Size ="; m.ELEMENTSIZE
+_ECHO "Sound ="; m.SOUND
+_ECHO
 _SndClose h
 
 h = _SndNew(1024, -10, 16)
 If h > 0 Then
-    Print "Handle valid"
+    _ECHO "Handle valid"
 Else
-    Print "Handle invalid"
+    _ECHO "Handle invalid"
 End If
 m = _MemSound(h, 0)
-Print "Size ="; m.SIZE
-Print "Type ="; m.TYPE
-Print "Element Size ="; m.ELEMENTSIZE
-Print "Sound ="; m.SOUND
-Print
+_ECHO "Size ="; m.SIZE
+_ECHO "Type ="; m.TYPE
+_ECHO "Element Size ="; m.ELEMENTSIZE
+_ECHO "Sound ="; m.SOUND
+_ECHO
 _SndClose h
 
 h = _SndNew(1024, 1, -32)
 If h > 0 Then
-    Print "Handle valid"
+    _ECHO "Handle valid"
 Else
-    Print "Handle invalid"
+    _ECHO "Handle invalid"
 End If
 m = _MemSound(h, 0)
-Print "Size ="; m.SIZE
-Print "Type ="; m.TYPE
-Print "Element Size ="; m.ELEMENTSIZE
-Print "Sound ="; m.SOUND
-Print
+_ECHO "Size ="; m.SIZE
+_ECHO "Type ="; m.TYPE
+_ECHO "Element Size ="; m.ELEMENTSIZE
+_ECHO "Sound ="; m.SOUND
+_ECHO
 _SndClose h
 
 h = _SndNew(-1024, 1, 16)
 If h > 0 Then
-    Print "Handle valid"
+    _ECHO "Handle valid"
 Else
-    Print "Handle invalid"
+    _ECHO "Handle invalid"
 End If
 m = _MemSound(h, 0)
-Print "Size ="; m.SIZE
-Print "Type ="; m.TYPE
-Print "Element Size ="; m.ELEMENTSIZE
-Print "Sound ="; m.SOUND
-Print
+_ECHO "Size ="; m.SIZE
+_ECHO "Type ="; m.TYPE
+_ECHO "Element Size ="; m.ELEMENTSIZE
+_ECHO "Sound ="; m.SOUND
+_ECHO
 _SndClose h
 
 System

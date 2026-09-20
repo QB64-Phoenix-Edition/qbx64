@@ -4,6 +4,6 @@ DEF FNGetNum% = 42
 
 DIM x%
 x% = FNGetNum%
-PRINT x%
+_ECHO x%
 
 SYSTEM

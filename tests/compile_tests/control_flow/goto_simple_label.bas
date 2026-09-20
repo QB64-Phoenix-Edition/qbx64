@@ -1,13 +1,13 @@
 $CONSOLE:ONLY
 
-PRINT "Testing simple GOTO"
+_ECHO "Testing simple GOTO"
 x% = 5
 GOTO skip_calc
 
-PRINT "This should be skipped"
+_ECHO "This should be skipped"
 x% = x% + 10
 
 skip_calc:
-PRINT "x = "; x%
+_ECHO "x = "; x%
 
 SYSTEM
