@@ -84,6 +84,23 @@ _ENUM PowersOfTwo
 END _ENUM
 ```
 
+### Interoperability with `CONST`
+
+Enum member initializers can reference existing `CONST` definitions, and `CONST` statements can reference enum members:
+
+```basic
+CONST BASE_OFFSET = 100
+CONST STEP_VAL = 5
+
+_ENUM Config
+    First = BASE_OFFSET                    ' Initialized from CONST (100)
+    Second = Config.First + STEP_VAL       ' Expression with enum member and CONST (105)
+    Third                                  ' Auto-incremented (106)
+END _ENUM
+
+CONST DERIVED_VAL = Config.Third * 2       ' CONST initialized from enum member (212)
+```
+
 ### Variable Declaration & Usage
 
 Enum types can be used to type variables, array elements, and procedure parameters:
@@ -121,6 +138,47 @@ SetColor Colors.Cyan
 
 ---
 
+## C++ Lowering & Codegen Architecture
+
+The QBX64 compiler lowers `_ENUM` constructs to C++20 as follows:
+
+1. **Type & Namespace Declaration (`emitTypes`)**:
+   For an enum defined as `_ENUM Colors AS LONG`, the code generator emits a type alias and an enclosing namespace:
+   ```cpp
+   using TYPE_COLORS = int32_t;
+   namespace ENUM_COLORS {
+       constexpr int32_t Black = static_cast<int32_t>(0LL);
+       constexpr int32_t Blue = static_cast<int32_t>(1LL);
+       constexpr int32_t Green = static_cast<int32_t>(2LL);
+       constexpr int32_t Cyan = static_cast<int32_t>(3LL);
+       constexpr int32_t Red = static_cast<int32_t>(10LL);
+       constexpr int32_t Magenta = static_cast<int32_t>(11LL);
+       constexpr int32_t Yellow = static_cast<int32_t>(12LL);
+       constexpr int32_t White = static_cast<int32_t>(13LL);
+   }
+   ```
+2. **Qualified Member Access (`GenMember`)**:
+   Every qualified access such as `Colors.Red` (or case variations like `colors.red`) is lowered to:
+   ```cpp
+   ENUM_COLORS::Red
+   ```
+   Because QBX64 uses the canonical casing from the AST registration, access remains fully case-insensitive in BASIC while matching the exact C++ symbol.
+3. **Variable Lowering**:
+   A variable `DIM c AS Colors` is typed with underlying rank `int32_t` and mangled as:
+   ```cpp
+   int32_t VAR_INT32_C{};
+   ```
+   Assigning `c = Colors.Red` emits:
+   ```cpp
+   VAR_INT32_C = ENUM_COLORS::Red;
+   ```
+4. **Procedure Calling & BYREF Temporaries**:
+   Because enum members are compile-time constants (`constexpr`), passing `Colors.Red` to a non-const `BYREF` parameter causes the compiler (`RequiresByRefTemp`) to automatically create an ephemeral temporary variable (`__qbc_byref_tmp_...`), identical to passing literal numbers.
+5. **Zero Runtime Overhead**:
+   Because `TYPE_<EnumName>` is directly aliased to the underlying scalar integer type (`int8_t`, `int16_t`, `int32_t`, `int64_t`, or their unsigned variants), arithmetic operations, comparisons, array indexing, and `SELECT CASE` expressions generate direct machine instructions with zero conversion penalty.
+
+---
+
 ## Compile-Time Error Conditions
 
 - **Bare Unqualified Member Access**: Accessing `Red` instead of `Colors.Red` does not resolve to the enum member (causes an undeclared variable error under `OPTION _EXPLICIT`).
@@ -136,6 +194,7 @@ SetColor Colors.Cyan
 
 - `tests/compile_tests/types/enum_basic.bas`
 - `tests/compile_tests/types/enum_underlying_types.bas`
+- `tests/compile_tests/types/enum_const_init.bas`
 - `tests/compile_tests/types/err_enum_bare_access.bas`
 - `tests/compile_tests/types/err_enum_duplicate.bas`
 - `tests/compile_tests/types/err_enum_assign_constant.bas`
