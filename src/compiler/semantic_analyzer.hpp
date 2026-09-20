@@ -2254,7 +2254,9 @@ namespace QBC {
                 return false;
             }
 
-            if (dst.type->kind == TypeRef::Kind::Any && src.type->kind != TypeRef::Kind::Any) {
+            const TypeRef *dstLeaf = dst.type ? LeafElementType(*dst.type) : nullptr;
+            const TypeRef *srcLeaf = src.type ? LeafElementType(*src.type) : nullptr;
+            if (dstLeaf && dstLeaf->kind == TypeRef::Kind::Any && srcLeaf && srcLeaf->kind != TypeRef::Kind::Any) {
                 dst.type = src.type;
             }
 
@@ -2604,7 +2606,8 @@ namespace QBC {
                 continue;
             }
             for (const ParamSpec &param : csym->params) {
-                if (param.type && param.type->kind == TypeRef::Kind::Any) {
+                const TypeRef *leaf = param.type ? LeafElementType(*param.type) : nullptr;
+                if (leaf && leaf->kind == TypeRef::Kind::Any) {
                     // BYVAL ANY already gets its own diagnostic from ValidateParamType;
                     // skip it here to avoid a duplicate error for the same issue.
                     if (param.byVal) {
@@ -2734,30 +2737,41 @@ namespace QBC {
             }
 
             ParamSpec &param = symbol->params[i];
-            // UDT-scoped AS ANY refinement: for non-external BASIC procedures, a
-            // parameter declared AS ANY may only be refined to a User-Defined Type.
-            // Primitives (INTEGER, LONG, STRING, …) cannot be safely used with ANY
-            // across TUs because numeric literals default to INTEGER (16-bit) and
-            // would cause C++ ABI / linker mismatches with the concrete definition.
-            if (!symbol->isExternal && param.type && param.type->kind == TypeRef::Kind::Any && arg && arg->type) {
-                const TypeRef *elemType = arg->type.get();
-                if (elemType->IsArray() && elemType->elementType) {
-                    elemType = elemType->elementType.get();
-                }
-                if (elemType->kind == TypeRef::Kind::UserType) {
-                    // Refine: replace the ANY placeholder with the concrete type/array shape.
-                    symbol->params[i].type = arg->type;
-                    symbol->params[i].isArray = arg->type->IsArray();
-                    if (symbol->params[i].isArray) {
-                        symbol->params[i].arrayDimensions = GetExprArrayDimensionCount(*arg);
+            const TypeRef *paramLeaf = param.type ? LeafElementType(*param.type) : nullptr;
+            if (!symbol->isExternal && paramLeaf && paramLeaf->kind == TypeRef::Kind::Any && arg && arg->type) {
+                if (param.isArray) {
+                    const TypeRef *argArrayType = GetExprArrayType(*arg);
+                    const TypeRef *argElemType = GetExprArrayElementType(*arg);
+                    if (!argArrayType || !argElemType) {
+                        sink.Error("Argument for array parameter '" + param.name + "' must be an array", arg->location);
+                        continue;
                     }
-                    // Re-read the (now-refined) param for the checks below.
+                    if (argElemType->kind == TypeRef::Kind::UserType) {
+                        symbol->params[i].type = types.Intern(*argArrayType);
+                        if (symbol->params[i].arrayDimensions <= 0) {
+                            symbol->params[i].arrayDimensions = GetExprArrayDimensionCount(*arg);
+                        }
+                    } else {
+                        sink.Error("Parameter '" + param.name +
+                                       "' declared AS ANY can only accept a User-Defined Type (UDT) argument; "
+                                       "using a primitive type with AS ANY is not permitted in BASIC procedure declarations",
+                                   arg->location);
+                        continue;
+                    }
                 } else {
-                    sink.Error("Parameter '" + param.name +
-                                   "' declared AS ANY can only accept a User-Defined Type (UDT) argument; "
-                                   "using a primitive type with AS ANY is not permitted in BASIC procedure declarations",
-                               arg->location);
-                    continue;
+                    if (GetExprArrayType(*arg) != nullptr) {
+                        sink.Error("Cannot pass array to scalar parameter '" + param.name + "'", arg->location);
+                        continue;
+                    }
+                    if (arg->type->kind == TypeRef::Kind::UserType) {
+                        symbol->params[i].type = arg->type;
+                    } else {
+                        sink.Error("Parameter '" + param.name +
+                                       "' declared AS ANY can only accept a User-Defined Type (UDT) argument; "
+                                       "using a primitive type with AS ANY is not permitted in BASIC procedure declarations",
+                                   arg->location);
+                        continue;
+                    }
                 }
             }
             if (param.isArray && arg) {
@@ -3438,8 +3452,9 @@ namespace QBC {
         }
 
         for (size_t i = 0; i < existing->params.size(); ++i) {
-            if (existing->params[i].type && existing->params[i].type->kind == TypeRef::Kind::Any && declaredParams[i].type &&
-                declaredParams[i].type->kind != TypeRef::Kind::Any) {
+            const TypeRef *exLeaf = existing->params[i].type ? LeafElementType(*existing->params[i].type) : nullptr;
+            const TypeRef *decLeaf = declaredParams[i].type ? LeafElementType(*declaredParams[i].type) : nullptr;
+            if (exLeaf && exLeaf->kind == TypeRef::Kind::Any && decLeaf && decLeaf->kind != TypeRef::Kind::Any) {
                 existing->params[i].type = declaredParams[i].type;
             }
         }
@@ -4861,23 +4876,41 @@ namespace QBC {
 
             ParamSpec &param = symbol->params[i];
             // UDT-scoped AS ANY refinement — same logic as AnalyzeCallStmt.
-            if (!symbol->isExternal && param.type && param.type->kind == TypeRef::Kind::Any && arg && arg->type) {
-                const TypeRef *elemType = arg->type.get();
-                if (elemType->IsArray() && elemType->elementType) {
-                    elemType = elemType->elementType.get();
-                }
-                if (elemType->kind == TypeRef::Kind::UserType) {
-                    symbol->params[i].type = arg->type;
-                    symbol->params[i].isArray = arg->type->IsArray();
-                    if (symbol->params[i].isArray) {
-                        symbol->params[i].arrayDimensions = GetExprArrayDimensionCount(*arg);
+            const TypeRef *paramLeaf = param.type ? LeafElementType(*param.type) : nullptr;
+            if (!symbol->isExternal && paramLeaf && paramLeaf->kind == TypeRef::Kind::Any && arg && arg->type) {
+                if (param.isArray) {
+                    const TypeRef *argArrayType = GetExprArrayType(*arg);
+                    const TypeRef *argElemType = GetExprArrayElementType(*arg);
+                    if (!argArrayType || !argElemType) {
+                        sink.Error("Argument for array parameter '" + param.name + "' must be an array", arg->location);
+                        continue;
+                    }
+                    if (argElemType->kind == TypeRef::Kind::UserType) {
+                        symbol->params[i].type = types.Intern(*argArrayType);
+                        if (symbol->params[i].arrayDimensions <= 0) {
+                            symbol->params[i].arrayDimensions = GetExprArrayDimensionCount(*arg);
+                        }
+                    } else {
+                        sink.Error("Parameter '" + param.name +
+                                       "' declared AS ANY can only accept a User-Defined Type (UDT) argument; "
+                                       "using a primitive type with AS ANY is not permitted in BASIC procedure declarations",
+                                   arg->location);
+                        continue;
                     }
                 } else {
-                    sink.Error("Parameter '" + param.name +
-                                   "' declared AS ANY can only accept a User-Defined Type (UDT) argument; "
-                                   "using a primitive type with AS ANY is not permitted in BASIC procedure declarations",
-                               arg->location);
-                    continue;
+                    if (GetExprArrayType(*arg) != nullptr) {
+                        sink.Error("Cannot pass array to scalar parameter '" + param.name + "'", arg->location);
+                        continue;
+                    }
+                    if (arg->type->kind == TypeRef::Kind::UserType) {
+                        symbol->params[i].type = arg->type;
+                    } else {
+                        sink.Error("Parameter '" + param.name +
+                                       "' declared AS ANY can only accept a User-Defined Type (UDT) argument; "
+                                       "using a primitive type with AS ANY is not permitted in BASIC procedure declarations",
+                                   arg->location);
+                        continue;
+                    }
                 }
             }
             if (param.isArray && arg) {
