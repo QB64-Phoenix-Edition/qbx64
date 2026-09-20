@@ -18,8 +18,8 @@ END _ENUM
 
 _ENUM BitShiftFlags
     Bit0 = 1
-    Bit1 = BitShiftFlags.Bit0 _SHL 2
-    Bit2 = BitShiftFlags.Bit1 _SHL 2
+    Bit1 = BitShiftFlags.Bit0 _SHL 1
+    Bit2 = BitShiftFlags.Bit1 _SHL 1
 END _ENUM
 
 DIM b AS ByteFlags

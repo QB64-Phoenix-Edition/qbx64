@@ -5697,6 +5697,58 @@ namespace QBC {
                 return makeInt(QBX::Const::Graphics::Blue(static_cast<int32_t>(asInt(args[0])), static_cast<int32_t>(asInt(args[1]))));
             if (call->builtinId == BuiltinId::Alpha && needArgs(2))
                 return makeInt(QBX::Const::Graphics::Alpha(static_cast<int32_t>(asInt(args[0])), static_cast<int32_t>(asInt(args[1]))));
+            if (call->builtinId == BuiltinId::Shl && needArgs(2)) {
+                if (args[0].isString || args[1].isString) {
+                    return false;
+                }
+                if (args[0].isUnsigned) {
+                    out = ConstValue{};
+                    out.isUnsigned = true;
+                    out.uintValue = QBX::Math::Shl(static_cast<uint64_t>(asInt(args[0])), asInt(args[1]));
+                    out.intValue = static_cast<int64_t>(out.uintValue);
+                    return true;
+                }
+                return makeInt(QBX::Math::Shl(asInt(args[0]), asInt(args[1])));
+            }
+            if (call->builtinId == BuiltinId::Shr && needArgs(2)) {
+                if (args[0].isString || args[1].isString) {
+                    return false;
+                }
+                if (args[0].isUnsigned) {
+                    out = ConstValue{};
+                    out.isUnsigned = true;
+                    out.uintValue = QBX::Math::Shr(static_cast<uint64_t>(asInt(args[0])), asInt(args[1]));
+                    out.intValue = static_cast<int64_t>(out.uintValue);
+                    return true;
+                }
+                return makeInt(QBX::Math::Shr(asInt(args[0]), asInt(args[1])));
+            }
+            if (call->builtinId == BuiltinId::Rol && needArgs(2)) {
+                if (args[0].isString || args[1].isString) {
+                    return false;
+                }
+                if (args[0].isUnsigned) {
+                    out = ConstValue{};
+                    out.isUnsigned = true;
+                    out.uintValue = QBX::Math::Rol(static_cast<uint64_t>(asInt(args[0])), asInt(args[1]));
+                    out.intValue = static_cast<int64_t>(out.uintValue);
+                    return true;
+                }
+                return makeInt(QBX::Math::Rol(asInt(args[0]), asInt(args[1])));
+            }
+            if (call->builtinId == BuiltinId::Ror && needArgs(2)) {
+                if (args[0].isString || args[1].isString) {
+                    return false;
+                }
+                if (args[0].isUnsigned) {
+                    out = ConstValue{};
+                    out.isUnsigned = true;
+                    out.uintValue = QBX::Math::Ror(static_cast<uint64_t>(asInt(args[0])), asInt(args[1]));
+                    out.intValue = static_cast<int64_t>(out.uintValue);
+                    return true;
+                }
+                return makeInt(QBX::Math::Ror(asInt(args[0]), asInt(args[1])));
+            }
 
             return false;
         }
@@ -6030,6 +6082,54 @@ namespace QBC {
                 return true;
             case TokenKind::KwImp:
                 out.intValue = QBX::OpImp(asInt(lhs), asInt(rhs));
+                return true;
+            case TokenKind::Shl:
+                if (lhs.isString || rhs.isString) {
+                    return false;
+                }
+                if (lhs.isUnsigned) {
+                    out.isUnsigned = true;
+                    out.uintValue = QBX::Math::Shl(asUint(lhs), asInt(rhs));
+                    out.intValue = static_cast<int64_t>(out.uintValue);
+                } else {
+                    out.intValue = QBX::Math::Shl(asInt(lhs), asInt(rhs));
+                }
+                return true;
+            case TokenKind::Shr:
+                if (lhs.isString || rhs.isString) {
+                    return false;
+                }
+                if (lhs.isUnsigned) {
+                    out.isUnsigned = true;
+                    out.uintValue = QBX::Math::Shr(asUint(lhs), asInt(rhs));
+                    out.intValue = static_cast<int64_t>(out.uintValue);
+                } else {
+                    out.intValue = QBX::Math::Shr(asInt(lhs), asInt(rhs));
+                }
+                return true;
+            case TokenKind::Rol:
+                if (lhs.isString || rhs.isString) {
+                    return false;
+                }
+                if (lhs.isUnsigned) {
+                    out.isUnsigned = true;
+                    out.uintValue = QBX::Math::Rol(asUint(lhs), asInt(rhs));
+                    out.intValue = static_cast<int64_t>(out.uintValue);
+                } else {
+                    out.intValue = QBX::Math::Rol(asInt(lhs), asInt(rhs));
+                }
+                return true;
+            case TokenKind::Ror:
+                if (lhs.isString || rhs.isString) {
+                    return false;
+                }
+                if (lhs.isUnsigned) {
+                    out.isUnsigned = true;
+                    out.uintValue = QBX::Math::Ror(asUint(lhs), asInt(rhs));
+                    out.intValue = static_cast<int64_t>(out.uintValue);
+                } else {
+                    out.intValue = QBX::Math::Ror(asInt(lhs), asInt(rhs));
+                }
                 return true;
             default:
                 return false;
