@@ -1,0 +1,1 @@
+err_enum_assign_constant.bas:6:1: error: 'Colors.Red' is not an assignable expression

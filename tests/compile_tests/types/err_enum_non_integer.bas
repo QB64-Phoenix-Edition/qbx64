@@ -1,0 +1,3 @@
+_ENUM Foo AS SINGLE
+    A = 1
+END _ENUM

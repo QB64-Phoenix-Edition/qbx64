@@ -614,7 +614,8 @@ namespace QBC {
     X(TokenKind::KwExtAligned, K__ALIGNED, "_ALIGNED")                                                                                                         \
     X(TokenKind::KwExtPacked, K__PACKED, "_PACKED")                                                                                                            \
     X(TokenKind::KwExtDynamic, K__DYNAMIC, "_DYNAMIC")                                                                                                         \
-    X(TokenKind::KwExtStatic, K__STATIC, "_STATIC")
+    X(TokenKind::KwExtStatic, K__STATIC, "_STATIC")                                                                                                            \
+    X(TokenKind::KwExtEnum, K__ENUM, "_ENUM")
 
 #define QBC_KEYWORD_EXTRA(X)                                                                                                                                   \
     X(K_B, "B")                                                                                                                                                \

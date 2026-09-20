@@ -1,0 +1,1 @@
+err_enum_duplicate.bas:6:1: error: Duplicate definition of enum 'Colors'

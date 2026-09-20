@@ -199,6 +199,7 @@ namespace QBC {
         void AnalyzeFunctionDef(FunctionDefStmt &fn);
         void AnalyzeDeclare(DeclareStmt &decl);
         void AnalyzeTypeDef(TypeDefStmt &td);
+        void AnalyzeEnumDef(EnumDefStmt &stmt);
         void AnalyzePrint(PrintStmt &print);
         void AnalyzeDraw(DrawStmt &draw);
         void AnalyzeOut(OutStmt &out);
@@ -736,6 +737,9 @@ namespace QBC {
                 } else {
                     info.packing = typeDef->packing;
                 }
+                if (types.FindEnum(typeKey)) {
+                    sink.Error("Duplicate definition of '" + typeDef->name + "'", typeDef->location);
+                }
                 for (const TypeField &field : typeDef->fields) {
                     UserTypeField userField;
                     userField.name = field.name;
@@ -771,6 +775,73 @@ namespace QBC {
                     info.fields.push_back(std::move(userField));
                 }
                 types.RegisterUserType(std::move(info));
+                return;
+            }
+
+            if (auto *enumDef = dynamic_cast<EnumDefStmt *>(&stmt)) {
+                std::string enumKey = QBX::String::ToUpper(enumDef->name);
+                if (types.FindEnum(enumKey) || types.FindUserType(enumKey)) {
+                    sink.Error("Duplicate definition of enum '" + enumDef->name + "'", enumDef->location);
+                    return;
+                }
+
+                if (!enumDef->underlyingType.IsInteger()) {
+                    sink.Error("Enum underlying type must be an integer type", enumDef->location);
+                    enumDef->underlyingType = *BuiltinType::Long();
+                }
+
+                EnumInfo info;
+                info.name = enumDef->name;
+                info.underlyingType = types.Intern(enumDef->underlyingType);
+                info.location = enumDef->location;
+
+                int64_t nextValue = 0;
+                uint64_t nextUintValue = 0;
+                bool isUnsigned = enumDef->underlyingType.IsUnsigned();
+                std::unordered_set<std::string> seenMembers;
+
+                types.RegisterEnum(info);
+
+                for (auto &member : enumDef->members) {
+                    std::string mUpper = QBX::String::ToUpper(member.name);
+                    if (seenMembers.count(mUpper)) {
+                        sink.Error("Duplicate enum member '" + member.name + "' in enum '" + enumDef->name + "'", member.location);
+                    } else {
+                        seenMembers.insert(mUpper);
+                    }
+
+                    if (member.valueExpr) {
+                        ConstValue val;
+                        if (EvalConstExpr(*member.valueExpr, val)) {
+                            if (val.isString || val.isFloat) {
+                                sink.Error("Value for enum member '" + member.name + "' must be an integer constant", member.location);
+                            } else {
+                                val = CastConstValue(val, enumDef->underlyingType);
+                                member.evaluatedValue = val.intValue;
+                                member.evaluatedUint = val.uintValue;
+                                member.isUnsigned = isUnsigned;
+                                nextValue = val.intValue + 1;
+                                nextUintValue = val.uintValue + 1;
+                            }
+                        }
+                    } else {
+                        member.evaluatedValue = nextValue;
+                        member.evaluatedUint = nextUintValue;
+                        member.isUnsigned = isUnsigned;
+                        nextValue++;
+                        nextUintValue++;
+                    }
+
+                    EnumMemberInfo mInfo;
+                    mInfo.name = member.name;
+                    mInfo.value = member.evaluatedValue;
+                    mInfo.uintValue = member.evaluatedUint;
+                    mInfo.isUnsigned = isUnsigned;
+                    mInfo.location = member.location;
+                    info.members.push_back(std::move(mInfo));
+                    types.RegisterEnum(info);
+                }
+                return;
             }
         };
 
@@ -877,6 +948,8 @@ namespace QBC {
             AnalyzeDeclare(*decl);
         } else if (auto *typeDef = dynamic_cast<TypeDefStmt *>(&stmt)) {
             AnalyzeTypeDef(*typeDef);
+        } else if (auto *enumDef = dynamic_cast<EnumDefStmt *>(&stmt)) {
+            AnalyzeEnumDef(*enumDef);
         } else if (auto *outStmt = dynamic_cast<OutStmt *>(&stmt)) {
             AnalyzeOut(*outStmt);
         } else if (auto *input = dynamic_cast<InputStmt *>(&stmt)) {
@@ -1308,6 +1381,13 @@ namespace QBC {
 
     inline void SemanticAnalyzer::ResolveTypeRef(TypeRef &ref) const {
         if (ref.kind == TypeRef::Kind::UserType && ref.userTypeName != KeywordName(TokenKind::KwAny)) {
+            std::string upper = QBX::String::ToUpper(ref.userTypeName);
+            if (const EnumInfo *enumInfo = types.FindEnum(upper)) {
+                ref.kind = TypeRef::Kind::Enum;
+                ref.userTypeName = enumInfo->name;
+                ref.elementType = enumInfo->underlyingType;
+                return;
+            }
             std::string resolved = ResolveUserType(ref.userTypeName);
             if (!resolved.empty()) {
                 ref.userTypeName = std::move(resolved);
@@ -1833,6 +1913,12 @@ namespace QBC {
         }
 
         if (auto *mem = dynamic_cast<const MemberExpr *>(&expr)) {
+            if (auto *baseVar = dynamic_cast<const VariableExpr *>(mem->object.get())) {
+                std::string baseUpper = QBX::String::ToUpper(baseVar->name);
+                if (types.FindEnum(baseUpper)) {
+                    return true;
+                }
+            }
             if (mem->object) {
                 return IsConstExpression(*mem->object);
             }
@@ -3366,6 +3452,54 @@ namespace QBC {
                 }
                 info->fields[i].type = resolvedType;
             }
+        }
+    }
+
+    inline void SemanticAnalyzer::AnalyzeEnumDef(EnumDefStmt &stmt) {
+        std::string enumKey = QBX::String::ToUpper(stmt.name);
+        const EnumInfo *existing = types.FindEnum(enumKey);
+        if (!existing) {
+            return;
+        }
+
+        int64_t nextValue = 0;
+        uint64_t nextUintValue = 0;
+        bool isUnsigned = stmt.underlyingType.IsUnsigned();
+
+        EnumInfo updatedInfo = *existing;
+        updatedInfo.members.clear();
+
+        for (size_t i = 0; i < stmt.members.size(); ++i) {
+            auto &member = stmt.members[i];
+            if (member.valueExpr) {
+                AnalyzeExpr(*member.valueExpr);
+                ConstValue val;
+                if (!EvalConstExpr(*member.valueExpr, val) || val.isString || val.isFloat) {
+                    sink.Error("Value for enum member '" + member.name + "' must be an integer constant", member.location);
+                } else {
+                    val = CastConstValue(val, stmt.underlyingType);
+                    member.evaluatedValue = val.intValue;
+                    member.evaluatedUint = val.uintValue;
+                    member.isUnsigned = isUnsigned;
+                    nextValue = val.intValue + 1;
+                    nextUintValue = val.uintValue + 1;
+                }
+            } else {
+                member.evaluatedValue = nextValue;
+                member.evaluatedUint = nextUintValue;
+                member.isUnsigned = isUnsigned;
+                nextValue++;
+                nextUintValue++;
+            }
+
+            EnumMemberInfo mInfo;
+            mInfo.name = member.name;
+            mInfo.value = member.evaluatedValue;
+            mInfo.uintValue = member.evaluatedUint;
+            mInfo.isUnsigned = isUnsigned;
+            mInfo.location = member.location;
+            updatedInfo.members.push_back(std::move(mInfo));
+            types.RegisterEnum(updatedInfo);
         }
     }
 
@@ -4983,6 +5117,17 @@ namespace QBC {
             currentExpr = m->object.get();
         }
         if (auto *baseVar = dynamic_cast<VariableExpr *>(currentExpr)) {
+            if (currentExpr == mem.object.get()) {
+                std::string baseUpper = QBX::String::ToUpper(baseVar->name);
+                if (const EnumInfo *enumInfo = types.FindEnum(baseUpper)) {
+                    const EnumMemberInfo *mInfo = enumInfo->FindMember(mem.member);
+                    if (!mInfo) {
+                        sink.Error("Unknown member '" + mem.member + "' in enum '" + enumInfo->name + "'", mem.location);
+                    }
+                    mem.type = enumInfo->underlyingType;
+                    return;
+                }
+            }
             std::string possibleFullName = baseVar->name + fullDottedName;
             std::string upper = QBX::String::ToUpper(possibleFullName);
             if (Symbol *sym = symbols.Lookup(upper, SymbolKind::Variable)) {
@@ -5189,6 +5334,23 @@ namespace QBC {
             out.isString = true;
             out.stringValue = lit->value;
             return true;
+        }
+        if (auto *mem = dynamic_cast<const MemberExpr *>(&expr)) {
+            if (auto *baseVar = dynamic_cast<const VariableExpr *>(mem->object.get())) {
+                std::string baseUpper = QBX::String::ToUpper(baseVar->name);
+                if (const EnumInfo *enumInfo = types.FindEnum(baseUpper)) {
+                    if (const EnumMemberInfo *mInfo = enumInfo->FindMember(mem->member)) {
+                        out = ConstValue{};
+                        out.intValue = mInfo->value;
+                        out.uintValue = mInfo->uintValue;
+                        out.isUnsigned = mInfo->isUnsigned;
+                        out.isFloat = false;
+                        out.isString = false;
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
         if (auto *var = dynamic_cast<const VariableExpr *>(&expr)) {
             if (var->builtinId == BuiltinId::KeepBackground) {

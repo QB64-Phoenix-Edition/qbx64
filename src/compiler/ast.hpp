@@ -60,6 +60,7 @@ namespace QBC {
             UnsignedBit, // _UNSIGNED _BIT
             Mem,         // _MEM
             UserType,    // TYPE...END TYPE
+            Enum,        // _ENUM...END _ENUM
             Array,       // wraps another TypeRef + dimensions
         };
 
@@ -102,6 +103,10 @@ namespace QBC {
 
         [[nodiscard]] bool IsUserType() const {
             return kind == Kind::UserType;
+        }
+
+        [[nodiscard]] bool IsEnum() const {
+            return kind == Kind::Enum;
         }
 
         [[nodiscard]] bool IsInteger() const;
@@ -894,6 +899,27 @@ namespace QBC {
 
         [[nodiscard]] std::string_view NodeKind() const override {
             return "TypeDef";
+        }
+    };
+
+    // ── _ENUM definitions ─────────────────────────────────────────────────────────
+
+    struct EnumMember {
+        std::string name;
+        ExprPtr valueExpr;          // Optional explicit '= <expr>'
+        int64_t evaluatedValue = 0; // Evaluated by semantic analyzer
+        uint64_t evaluatedUint = 0;
+        bool isUnsigned = false;
+        SourceLocation location;
+    };
+
+    struct EnumDefStmt final : Stmt {
+        std::string name;
+        TypeRef underlyingType;
+        std::vector<EnumMember> members;
+
+        [[nodiscard]] std::string_view NodeKind() const override {
+            return "EnumDef";
         }
     };
 

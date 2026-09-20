@@ -82,6 +82,31 @@ namespace QBC {
         [[nodiscard]] const UserTypeField *FindField(std::string_view fname) const;
     };
 
+    struct EnumMemberInfo {
+        std::string name;
+        int64_t value = 0;
+        uint64_t uintValue = 0;
+        bool isUnsigned = false;
+        SourceLocation location;
+    };
+
+    struct EnumInfo {
+        std::string name;
+        std::shared_ptr<TypeRef> underlyingType;
+        std::vector<EnumMemberInfo> members;
+        SourceLocation location;
+
+        [[nodiscard]] const EnumMemberInfo *FindMember(std::string_view fname) const {
+            std::string upper = QBX::String::ToUpper(fname);
+            for (const auto &m : members) {
+                if (QBX::String::ToUpper(m.name) == upper) {
+                    return &m;
+                }
+            }
+            return nullptr;
+        }
+    };
+
     // ── TypeSystem ────────────────────────────────────────────────────────────────
 
     // Forward declarations for helpers defined later in this header.
@@ -101,6 +126,12 @@ namespace QBC {
 
         // Look up a user-defined TYPE by name (upper-cased).
         [[nodiscard]] const UserTypeInfo *FindUserType(std::string_view name) const;
+
+        // Register an enum definition.
+        void RegisterEnum(EnumInfo info);
+
+        // Look up an enum by name (upper-cased).
+        [[nodiscard]] const EnumInfo *FindEnum(std::string_view name) const;
 
         // Convenience: build an array TypeRef wrapping an element TypeRef.
         std::shared_ptr<TypeRef> MakeArray(std::shared_ptr<TypeRef> elemType, std::vector<TypeRef::Dimension> dims, bool dynamicArray = false);
@@ -126,6 +157,7 @@ namespace QBC {
 
       private:
         std::unordered_map<std::string, UserTypeInfo> userTypes;
+        std::unordered_map<std::string, EnumInfo> enums;
         std::vector<std::shared_ptr<TypeRef>> interned;
 
         [[nodiscard]] std::string TypeKey(const TypeRef &ref) const;
@@ -152,6 +184,7 @@ namespace QBC {
         case Kind::UnsignedOffset:
         case Kind::Bit:
         case Kind::UnsignedBit:
+        case Kind::Enum:
             return true;
         default:
             return false;
@@ -180,6 +213,7 @@ namespace QBC {
         case Kind::UnsignedOffset:
         case Kind::Bit:
         case Kind::UnsignedBit:
+        case Kind::Enum:
             return true;
         default:
             return false;
@@ -187,6 +221,9 @@ namespace QBC {
     }
 
     inline bool TypeRef::IsUnsigned() const {
+        if (kind == Kind::Enum && elementType) {
+            return elementType->IsUnsigned();
+        }
         switch (kind) {
         case Kind::UnsignedByte:
         case Kind::UnsignedInteger:
@@ -240,6 +277,12 @@ namespace QBC {
             return "QBX::type_mem_block";
         case Kind::UserType: {
             return "TYPE_" + QBX::String::ToUpperIdentifier(userTypeName);
+        }
+        case Kind::Enum: {
+            if (elementType) {
+                return elementType->CppTypeName();
+            }
+            return "int32_t";
         }
         case Kind::Array: {
             if (!elementType) {
@@ -315,6 +358,8 @@ namespace QBC {
             return KeywordName(TokenKind::KwExtMem);
         case Kind::UserType:
             return userTypeName;
+        case Kind::Enum:
+            return userTypeName.empty() ? "ENUM" : userTypeName;
         case Kind::Array:
             return "ARRAY";
         }
@@ -502,6 +547,17 @@ namespace QBC {
         return it == userTypes.end() ? nullptr : &it->second;
     }
 
+    inline void TypeSystem::RegisterEnum(EnumInfo info) {
+        std::string upper = QBX::String::ToUpper(info.name);
+        enums[upper] = std::move(info);
+    }
+
+    inline const EnumInfo *TypeSystem::FindEnum(std::string_view name) const {
+        std::string upper = QBX::String::ToUpper(name);
+        auto it = enums.find(upper);
+        return it == enums.end() ? nullptr : &it->second;
+    }
+
     inline std::shared_ptr<TypeRef> TypeSystem::MakeArray(std::shared_ptr<TypeRef> elemType, std::vector<TypeRef::Dimension> dims, bool dynamicArray) {
         TypeRef ref;
         ref.kind = TypeRef::Kind::Array;
@@ -587,6 +643,9 @@ namespace QBC {
     }
 
     inline int TypeSystem::NumericRank(const TypeRef &type) const {
+        if (type.kind == TypeRef::Kind::Enum && type.elementType) {
+            return NumericRank(*type.elementType);
+        }
         switch (type.kind) {
         case TypeRef::Kind::Byte:
         case TypeRef::Kind::UnsignedByte:
@@ -597,6 +656,7 @@ namespace QBC {
             return 2;
         case TypeRef::Kind::Long:
         case TypeRef::Kind::UnsignedLong:
+        case TypeRef::Kind::Enum:
             return 3;
         case TypeRef::Kind::Integer64:
         case TypeRef::Kind::UnsignedInteger64:

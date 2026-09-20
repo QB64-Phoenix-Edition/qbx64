@@ -226,6 +226,7 @@ namespace QBC {
         KwExtPacked,      // _PACKED (TYPE modifier)
         KwExtDynamic,     // _DYNAMIC (TYPE array field modifier)
         KwExtStatic,      // _STATIC (TYPE array field modifier)
+        KwExtEnum,        // _ENUM
         KwAssert,         // _ASSERT
 
         // Dedicated statement-level keywords (no longer fall through KwExtBuiltin).
@@ -680,6 +681,8 @@ namespace QBC {
             return "KwExtDynamic";
         case TokenKind::KwExtStatic:
             return "KwExtStatic";
+        case TokenKind::KwExtEnum:
+            return "KwExtEnum";
         case TokenKind::KwAssert:
             return "KwAssert";
         case TokenKind::KwClip:

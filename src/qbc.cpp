@@ -13,17 +13,18 @@
 
 namespace {
 
-    void PrintUsage(const char *argv0) {
-        (void)argv0; // Unused parameter
-        int needed = QBC::ApiGetHelpText("qbc", nullptr, nullptr, 0);
-        if (needed <= 0)
+    void PrintUsage() {
+        auto needed = QBC::ApiGetHelpText("qbc", nullptr, nullptr, 0);
+        if (needed <= 0) {
             return;
+        }
+
         std::string helpBuffer(static_cast<std::size_t>(needed) + 1, '\0');
         QBC::ApiGetHelpText("qbc", nullptr, helpBuffer.data(), needed + 1);
         std::printf("%s\n", helpBuffer.c_str());
     }
 
-    static std::string DefaultOutputPath(const std::string &inputPath) {
+    std::string DefaultOutputPath(const std::string &inputPath) {
         std::filesystem::path in(inputPath);
         std::filesystem::path out = in.parent_path() / in.stem();
 #ifdef _WIN32
@@ -36,7 +37,7 @@ namespace {
 
 int main(int argc, char *argv[]) {
     if (argc < 2) {
-        PrintUsage(argv[0]);
+        PrintUsage();
         return 1;
     }
 
@@ -52,7 +53,7 @@ int main(int argc, char *argv[]) {
         std::string argUpper = QBX::String::ToUpper(arg);
 
         if (argUpper == "--HELP" || argUpper == "-H" || argUpper == "-?") {
-            PrintUsage(argv[0]);
+            PrintUsage();
             return 0;
         }
         if (argUpper == "--VERSION" || argUpper == "-V") {
@@ -143,7 +144,7 @@ int main(int argc, char *argv[]) {
 
     if (inputPaths.empty()) {
         std::fprintf(stderr, "error: no input file\n");
-        PrintUsage(argv[0]);
+        PrintUsage();
         return 1;
     }
 
@@ -190,7 +191,7 @@ int main(int argc, char *argv[]) {
         opts.isMainModule = (i == 0);
         QBC::Compiler compiler(opts);
         QBC::CompileResult result = compiler.CompileFile(inputPaths[i], outputPath);
-        
+
         if (!result.ok) {
             allOk = false;
             totalErrorCount += result.errorCount;
@@ -199,7 +200,7 @@ int main(int argc, char *argv[]) {
             if (i == 0) {
                 mainMetadata = result.metadata;
             }
-            for (const auto& flag : result.extraLinkerFlags) {
+            for (const auto &flag : result.extraLinkerFlags) {
                 extraLinkerFlags.push_back(flag);
             }
         }
@@ -215,7 +216,7 @@ int main(int argc, char *argv[]) {
             totalErrorCount += 1;
         } else {
             if (!opts.keepCpp) {
-                for (const auto& cppPath : generatedCppPaths) {
+                for (const auto &cppPath : generatedCppPaths) {
                     std::error_code ec;
                     std::filesystem::remove(cppPath, ec);
                 }

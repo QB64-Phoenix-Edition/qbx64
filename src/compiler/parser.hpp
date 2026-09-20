@@ -110,6 +110,7 @@ namespace QBC {
         StmtPtr ParseDefFn();
         StmtPtr ParseDeclare();
         StmtPtr ParseTypeDef();
+        StmtPtr ParseEnumDef();
         StmtPtr ParsePrint();
         StmtPtr ParseDraw();
         StmtPtr ParseWrite();
@@ -421,6 +422,8 @@ namespace QBC {
             return ParseDeclare();
         case TokenKind::KwType:
             return ParseTypeDef();
+        case TokenKind::KwExtEnum:
+            return ParseEnumDef();
         case TokenKind::KwOpen:
             return ParseOpen();
         case TokenKind::KwClose:
@@ -1845,6 +1848,83 @@ namespace QBC {
         return stmt;
     }
 
+    inline StmtPtr Parser::ParseEnumDef() {
+        Token start = Advance();
+        auto stmt = std::make_unique<EnumDefStmt>();
+        stmt->location = start.location;
+
+        Token nameTok = Peek();
+        if (IsNameToken(nameTok) || nameTok.kind == TokenKind::KwExtBuiltin) {
+            stmt->name = Advance().text;
+        } else {
+            sink.Error("expected enum name after _ENUM", nameTok.location);
+        }
+
+        std::optional<TypeRef> asType = ParseOptionalAs();
+        if (asType.has_value()) {
+            stmt->underlyingType = *asType;
+        } else {
+            stmt->underlyingType = *BuiltinType::Long();
+        }
+
+        while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind) && !Check(TokenKind::KwEnd)) {
+            Advance();
+        }
+        SkipNewlines();
+
+        while (!Check(TokenKind::Eof) && !Check(TokenKind::KwEnd)) {
+            if (Check(TokenKind::Newline) || Check(TokenKind::Colon)) {
+                Advance();
+                SkipNewlines();
+                continue;
+            }
+
+            Token memNameTok = Peek();
+            if (!IsNameToken(memNameTok) && memNameTok.kind != TokenKind::KwExtBuiltin) {
+                sink.Error("expected enum member name", memNameTok.location);
+                SyncToNextStatement();
+                continue;
+            }
+
+            EnumMember member;
+            member.location = memNameTok.location;
+            member.name = Advance().text;
+
+            if (HasTypeSuffix(member.name)) {
+                sink.Error("Enum member cannot have a type suffix", member.location);
+            }
+            if (Check(TokenKind::Percent) || Check(TokenKind::Ampersand) || Check(TokenKind::Bang) || Check(TokenKind::Hash)) {
+                sink.Error("Enum member cannot have a type suffix", Peek().location);
+                Advance();
+            }
+
+            if (Match(TokenKind::Eq)) {
+                member.valueExpr = ParseExpr();
+                if (!member.valueExpr) {
+                    sink.Error("expected expression after '=' in enum member", Peek().location);
+                }
+            }
+
+            stmt->members.push_back(std::move(member));
+
+            if (Match(TokenKind::Comma)) {
+                continue;
+            }
+
+            while (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind) && !Check(TokenKind::KwEnd)) {
+                Advance();
+            }
+            SkipNewlines();
+        }
+
+        if (!Match(TokenKind::KwEnd)) {
+            sink.Error("expected END _ENUM", Peek().location);
+            return stmt;
+        }
+        Expect(TokenKind::KwExtEnum, "expected _ENUM after END");
+        return stmt;
+    }
+
     inline StmtPtr Parser::ParseDraw() {
         Token start = Advance();
         auto stmt = std::make_unique<DrawStmt>();
@@ -2678,7 +2758,7 @@ namespace QBC {
         if (Check(TokenKind::KwEnd)) {
             TokenKind afterEnd = Peek2().kind;
             if (afterEnd == TokenKind::KwSelect || afterEnd == TokenKind::KwSub || afterEnd == TokenKind::KwFunction || afterEnd == TokenKind::KwType ||
-                afterEnd == TokenKind::KwDeclare || afterEnd == TokenKind::KwIf) {
+                afterEnd == TokenKind::KwDeclare || afterEnd == TokenKind::KwIf || afterEnd == TokenKind::KwExtEnum) {
                 return label;
             }
         }
@@ -4930,6 +5010,7 @@ namespace QBC {
         case TokenKind::KwExtOrElse:
         case TokenKind::KwExtDynamic:
         case TokenKind::KwExtStatic:
+        case TokenKind::KwExtEnum:
             return false;
         default:
             return true;

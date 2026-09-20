@@ -1,0 +1,37 @@
+_ENUM ByteFlags AS _BYTE
+    Negative = -10
+    Zero = 0
+    Positive = 50
+END _ENUM
+
+_ENUM LargeFlags AS _INTEGER64
+    Low = 1
+    High = 4294967296
+    Max = 9000000000
+END _ENUM
+
+_ENUM ULongFlags AS _UNSIGNED LONG
+    MinVal = 0
+    MidVal = 2147483648
+    MaxVal = 4294967295
+END _ENUM
+
+_ENUM BitShiftFlags
+    Bit0 = 1
+    Bit1 = BitShiftFlags.Bit0 _SHL 2
+    Bit2 = BitShiftFlags.Bit1 _SHL 2
+END _ENUM
+
+DIM b AS ByteFlags
+b = ByteFlags.Negative
+PRINT b; ByteFlags.Positive
+
+DIM l AS LargeFlags
+l = LargeFlags.High
+PRINT l; LargeFlags.Max
+
+DIM u AS ULongFlags
+u = ULongFlags.MidVal
+PRINT u; ULongFlags.MaxVal
+
+PRINT BitShiftFlags.Bit0; BitShiftFlags.Bit1; BitShiftFlags.Bit2

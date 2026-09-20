@@ -112,7 +112,7 @@ namespace QBC {
             uint32_t maxId = 0;
             for (const auto &[name, info] : builtins_) {
                 (void)name;
-                const uint32_t id = static_cast<uint32_t>(info.id);
+                const auto id = static_cast<uint32_t>(info.id);
                 if (id > maxId) {
                     maxId = id;
                 }

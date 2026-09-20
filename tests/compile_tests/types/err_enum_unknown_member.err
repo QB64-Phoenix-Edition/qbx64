@@ -1,0 +1,1 @@
+err_enum_unknown_member.bas:7:12: error: Unknown member 'Yellow' in enum 'Colors'

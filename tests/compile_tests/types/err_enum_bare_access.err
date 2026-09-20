@@ -1,0 +1,1 @@
+err_enum_bare_access.bas:9:7: error: Variable 'Red' must be declared (OPTION _EXPLICIT)

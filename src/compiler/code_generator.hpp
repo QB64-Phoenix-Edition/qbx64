@@ -548,6 +548,40 @@ namespace QBC {
             if (!stmt) {
                 return;
             }
+            if (auto *enumDef = dynamic_cast<const EnumDefStmt *>(stmt)) {
+                std::string enumKey = QBX::String::ToUpper(enumDef->name);
+                const EnumInfo *registeredEnum = types.FindEnum(enumKey);
+                std::string cppType = registeredEnum && registeredEnum->underlyingType ? registeredEnum->underlyingType->CppTypeName() : "int32_t";
+                EmitLine("using TYPE_" + QBX::String::ToUpperIdentifier(enumDef->name) + " = " + cppType + ";");
+                EmitLine("namespace ENUM_" + QBX::String::ToUpperIdentifier(enumDef->name) + " {");
+                {
+                    IndentGuard guard(*this);
+                    if (registeredEnum) {
+                        for (const auto &m : registeredEnum->members) {
+                            std::string valStr;
+                            if (m.isUnsigned) {
+                                valStr = std::to_string(m.uintValue) + "ULL";
+                            } else {
+                                valStr = std::to_string(m.value) + "LL";
+                            }
+                            EmitLine("constexpr " + cppType + " " + m.name + " = static_cast<" + cppType + ">(" + valStr + ");");
+                        }
+                    } else {
+                        for (const auto &m : enumDef->members) {
+                            std::string valStr;
+                            if (m.isUnsigned) {
+                                valStr = std::to_string(m.evaluatedUint) + "ULL";
+                            } else {
+                                valStr = std::to_string(m.evaluatedValue) + "LL";
+                            }
+                            EmitLine("constexpr " + cppType + " " + m.name + " = static_cast<" + cppType + ">(" + valStr + ");");
+                        }
+                    }
+                }
+                EmitLine("}");
+                EmitLine("");
+                return;
+            }
             if (auto *typeDef = dynamic_cast<const TypeDefStmt *>(stmt)) {
                 std::string typeKey = typeDef->resolvedTypeName.empty() ? QBX::String::ToUpper(typeDef->name) : typeDef->resolvedTypeName;
                 const UserTypeInfo *registeredType = types.FindUserType(typeKey);
@@ -1788,10 +1822,11 @@ namespace QBC {
         // included header files.
         // BlockStmt is also excluded from line directives: it is a purely structural container
         // and each child handles its own #line through recursive GenStmt calls.
-        const bool isCompileTimeOnly =
-            dynamic_cast<const ConstStmt *>(&stmt) || dynamic_cast<const MetaStmt *>(&stmt) || dynamic_cast<const OptionBaseStmt *>(&stmt) ||
-            dynamic_cast<const TypeDefStmt *>(&stmt) || dynamic_cast<const DataStmt *>(&stmt) || dynamic_cast<const DefTypeStmt *>(&stmt) ||
-            dynamic_cast<const DefSegStmt *>(&stmt) || dynamic_cast<const SharedStmt *>(&stmt) || dynamic_cast<const CommonStmt *>(&stmt);
+        const bool isCompileTimeOnly = dynamic_cast<const ConstStmt *>(&stmt) || dynamic_cast<const MetaStmt *>(&stmt) ||
+                                       dynamic_cast<const OptionBaseStmt *>(&stmt) || dynamic_cast<const TypeDefStmt *>(&stmt) ||
+                                       dynamic_cast<const EnumDefStmt *>(&stmt) || dynamic_cast<const DataStmt *>(&stmt) ||
+                                       dynamic_cast<const DefTypeStmt *>(&stmt) || dynamic_cast<const DefSegStmt *>(&stmt) ||
+                                       dynamic_cast<const SharedStmt *>(&stmt) || dynamic_cast<const CommonStmt *>(&stmt);
         const bool isAssertNoop = dynamic_cast<const AssertStmt *>(&stmt) != nullptr && (!opts.metadata || !opts.metadata->assertsEnabled);
         const bool checkingEnabled = opts.metadata ? opts.metadata->CheckingAt(EffectiveLocation(stmt.location)) : true;
         const bool suppressLineDirective = isCompileTimeOnly || isAssertNoop || dynamic_cast<const BlockStmt *>(&stmt) != nullptr;
@@ -1901,6 +1936,8 @@ namespace QBC {
                 // OPTION BASE is compile-time only; semantic analysis consumes it.
             } else if (auto *defType = dynamic_cast<const DefTypeStmt *>(&stmt)) {
                 (void)defType; // compile-time only
+            } else if (dynamic_cast<const EnumDefStmt *>(&stmt)) {
+                // _ENUM is compile-time only; emitted in emitTypes.
             } else if (dynamic_cast<const DefSegStmt *>(&stmt)) {
                 // DEF SEG is a no-op in flat-memory environments.
             } else if (auto *cst = dynamic_cast<const ConstStmt *>(&stmt)) {
@@ -8091,6 +8128,15 @@ namespace QBC {
     }
 
     inline std::string CodeGenerator::GenMember(const MemberExpr &mem) {
+        if (auto *baseVar = dynamic_cast<const VariableExpr *>(mem.object.get())) {
+            std::string upper = QBX::String::ToUpper(baseVar->name);
+            if (const EnumInfo *enumInfo = types.FindEnum(upper)) {
+                if (const EnumMemberInfo *mInfo = enumInfo->FindMember(mem.member)) {
+                    return "ENUM_" + QBX::String::ToUpperIdentifier(enumInfo->name) + "::" + mInfo->name;
+                }
+                return "ENUM_" + QBX::String::ToUpperIdentifier(enumInfo->name) + "::" + mem.member;
+            }
+        }
         std::string fullName = "." + mem.member;
         const Expr *curr = mem.object.get();
         while (auto *m = dynamic_cast<const MemberExpr *>(curr)) {
@@ -8215,7 +8261,17 @@ namespace QBC {
             return true;
         }
 
-        if (dynamic_cast<const IndexExpr *>(&expr) || dynamic_cast<const MemberExpr *>(&expr)) {
+        if (dynamic_cast<const IndexExpr *>(&expr)) {
+            return true;
+        }
+
+        if (auto *mem = dynamic_cast<const MemberExpr *>(&expr)) {
+            if (auto *baseVar = dynamic_cast<const VariableExpr *>(mem->object.get())) {
+                std::string baseUpper = QBX::String::ToUpper(baseVar->name);
+                if (types.FindEnum(baseUpper)) {
+                    return false;
+                }
+            }
             return true;
         }
 
@@ -8249,6 +8305,12 @@ namespace QBC {
         }
 
         if (auto *mem = dynamic_cast<const MemberExpr *>(&expr)) {
+            if (auto *baseVar = dynamic_cast<const VariableExpr *>(mem->object.get())) {
+                std::string baseUpper = QBX::String::ToUpper(baseVar->name);
+                if (types.FindEnum(baseUpper)) {
+                    return true;
+                }
+            }
             if (mem->object) {
                 return IsConstExpression(*mem->object);
             }
@@ -8349,6 +8411,11 @@ namespace QBC {
             return "MEM";
         case TypeRef::Kind::UserType:
             return KeywordName(TokenKind::KwType);
+        case TypeRef::Kind::Enum:
+            if (type.elementType) {
+                return VarTypePrefix(*type.elementType);
+            }
+            return "INT32";
         default:
             return "UNKNOWN";
         }

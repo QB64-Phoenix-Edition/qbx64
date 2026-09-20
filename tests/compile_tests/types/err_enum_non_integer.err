@@ -1,0 +1,1 @@
+err_enum_non_integer.bas:1:1: error: Enum underlying type must be an integer type
