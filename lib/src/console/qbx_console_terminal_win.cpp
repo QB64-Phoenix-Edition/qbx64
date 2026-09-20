@@ -349,6 +349,14 @@ namespace QBX {
         return s_terminal != nullptr && s_terminal->controlChrOff;
     }
 
+    int64_t Console::TerminalWidth() {
+        if (s_terminal != nullptr) {
+            UpdateTerminalSize();
+            return s_terminal->cols;
+        }
+        return 80;
+    }
+
     int64_t Console::Width() {
         if (ShouldUseTerminal()) {
             UpdateTerminalSize();

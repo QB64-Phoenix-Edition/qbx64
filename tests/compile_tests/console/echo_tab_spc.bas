@@ -1,0 +1,7 @@
+$CONSOLE:ONLY
+
+_ECHO "A"; TAB(10); "B"; TAB(20); "C"
+_ECHO "X"; SPC(5); "Y"
+_ECHO TAB(15); "Z"
+
+SYSTEM

@@ -916,10 +916,6 @@ namespace QBC {
             AnalyzeOnEvent(*onEvent);
         } else if (auto *print = dynamic_cast<PrintStmt *>(&stmt)) {
             AnalyzePrint(*print);
-        } else if (auto *echo = dynamic_cast<EchoStmt *>(&stmt)) {
-            if (echo->value.has_value() && echo->value.value()) {
-                AnalyzeExpr(*echo->value.value());
-            }
         } else if (auto *assign = dynamic_cast<AssignStmt *>(&stmt)) {
             AnalyzeAssign(*assign);
         } else if (auto *call = dynamic_cast<CallStmt *>(&stmt)) {

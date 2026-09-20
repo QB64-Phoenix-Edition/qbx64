@@ -8,33 +8,6 @@
 
 namespace QBX {
 
-    namespace {
-
-        void AdvanceTextCursor(const std::string &text, int64_t &cursorCol) {
-            for (char ch : text) {
-                if (ch == '\n') {
-                    cursorCol = 0;
-                } else if (ch != '\r') {
-                    ++cursorCol;
-                }
-            }
-        }
-
-        std::string FilterControlCharacters(const std::string &text) {
-            std::string filtered;
-            filtered.reserve(text.size());
-            for (unsigned char ch : text) {
-                if (ch < 0x20) {
-                    filtered.push_back(' ');
-                } else {
-                    filtered.push_back(static_cast<char>(ch));
-                }
-            }
-            return filtered;
-        }
-
-    } // namespace
-
     void Console::Print(std::string_view s, bool newline) {
         if (Error::IsPending()) {
             return;

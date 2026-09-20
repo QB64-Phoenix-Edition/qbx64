@@ -1967,12 +1967,6 @@ namespace QBC {
                 GenOut(*outStmt);
             } else if (auto *input = dynamic_cast<const InputStmt *>(&stmt)) {
                 GenInput(*input);
-            } else if (auto *echo = dynamic_cast<const EchoStmt *>(&stmt)) {
-                if (echo->value.has_value() && echo->value.value()) {
-                    EmitLine("QBX::Console::Echo(" + GenExpr(*echo->value.value()) + ", true);");
-                } else {
-                    EmitLine("QBX::Console::Echo(QBX::DString(\"\"), true);");
-                }
             } else if (auto *assign = dynamic_cast<const AssignStmt *>(&stmt)) {
                 GenAssign(*assign);
             } else if (auto *ifStmt = dynamic_cast<const IfStmt *>(&stmt)) {
@@ -3267,13 +3261,6 @@ namespace QBC {
             return;
         }
 
-        if (auto *echo = dynamic_cast<const EchoStmt *>(&stmt)) {
-            if (echo->value.has_value()) {
-                collectExpr(echo->value.value());
-            }
-            return;
-        }
-
         if (auto *print = dynamic_cast<const PrintStmt *>(&stmt)) {
             if (print->fileNum.has_value()) {
                 collectExpr(print->fileNum.value());
@@ -3664,7 +3651,7 @@ namespace QBC {
     }
 
     inline void CodeGenerator::GenPrint(const PrintStmt &print) {
-        if (print.isLprint)
+        if (print.isLprint && !print.isEcho)
             EmitLine("QBX::Console::SetLprintMode(true);");
         if (print.isWrite) {
             EmitLine("{");
@@ -3698,7 +3685,7 @@ namespace QBC {
                 }
             }
             EmitLine("}");
-            if (print.isLprint)
+            if (print.isLprint && !print.isEcho)
                 EmitLine("QBX::Console::SetLprintMode(false);");
             return;
         }
@@ -3728,25 +3715,30 @@ namespace QBC {
                 EmitLine("QBX::FileIO::Print(" + fileExpr + ", __qbc_file_print_text, " + (suppressNewline ? "false" : "true") + ");");
             }
             EmitLine("}");
-            if (print.isLprint)
+            if (print.isLprint && !print.isEcho)
                 EmitLine("QBX::Console::SetLprintMode(false);");
             return;
         }
 
-        auto emitPrintDirective = [this](const Expr &expr) -> bool {
+        const std::string printFunc = print.isEcho ? "QBX::Console::Echo" : "QBX::Console::Print";
+        const std::string tabFunc = print.isEcho ? "QBX::Console::EchoTab" : "QBX::Console::PrintTab";
+        const std::string spcFunc = print.isEcho ? "QBX::Console::EchoSpc" : "QBX::Console::PrintSpc";
+        const std::string newlineFunc = print.isEcho ? "QBX::Console::EchoNewline" : "QBX::Console::PrintNewline";
+
+        auto emitPrintDirective = [&](const Expr &expr) -> bool {
             auto *callExpr = dynamic_cast<const CallExpr *>(&expr);
             if (!callExpr) {
                 return false;
             }
             if (callExpr->builtinId == BuiltinId::Spc && callExpr->args.size() == 1) {
-                EmitLine("QBX::Console::PrintSpc(static_cast<int64_t>(" + GenExpr(*callExpr->args[0]) + "));");
+                EmitLine(spcFunc + "(static_cast<int64_t>(" + GenExpr(*callExpr->args[0]) + "));");
                 return true;
             }
             if (callExpr->builtinId == BuiltinId::Tab) {
                 if (callExpr->args.empty()) {
-                    EmitLine("QBX::Console::PrintTab();");
+                    EmitLine(tabFunc + "();");
                 } else {
-                    EmitLine("QBX::Console::PrintTab(static_cast<int64_t>(" + GenExpr(*callExpr->args[0]) + "));");
+                    EmitLine(tabFunc + "(static_cast<int64_t>(" + GenExpr(*callExpr->args[0]) + "));");
                 }
                 return true;
             }
@@ -3765,7 +3757,7 @@ namespace QBC {
                 for (const PrintItem &item : print.items) {
                     if (item.expr) {
                         if (emitPrintDirective(*item.expr)) {
-                            EmitLine("if (__printUsingText.Length() > 0) QBX::Console::Print(__printUsingText, false);");
+                            EmitLine("if (__printUsingText.Length() > 0) " + printFunc + "(__printUsingText, false);");
                             EmitLine("__printUsingText = QBX::DString(\"\");");
                             continue;
                         }
@@ -3811,8 +3803,8 @@ namespace QBC {
                     }
 
                     if (item.sep == PrintItem::Separator::Comma) {
-                        EmitLine("if (__printUsingText.Length() > 0) QBX::Console::Print(__printUsingText, false);");
-                        EmitLine("QBX::Console::PrintTab();");
+                        EmitLine("if (__printUsingText.Length() > 0) " + printFunc + "(__printUsingText, false);");
+                        EmitLine(tabFunc + "();");
                         EmitLine("__printUsingText = QBX::DString(\"\");");
                     }
                 }
@@ -3821,18 +3813,18 @@ namespace QBC {
                 if (!print.items.empty() && print.items.back().sep != PrintItem::Separator::None) {
                     newline = false;
                 }
-                EmitLine("if (__printUsingText.Length() > 0 || " + std::string(newline ? "true" : "false") + ") QBX::Console::Print(__printUsingText, " +
+                EmitLine("if (__printUsingText.Length() > 0 || " + std::string(newline ? "true" : "false") + ") " + printFunc + "(__printUsingText, " +
                          std::string(newline ? "true" : "false") + ");");
             }
             EmitLine("}");
-            if (print.isLprint)
+            if (print.isLprint && !print.isEcho)
                 EmitLine("QBX::Console::SetLprintMode(false);");
             return;
         }
 
         if (print.items.empty()) {
-            EmitLine("QBX::Console::PrintNewline();");
-            if (print.isLprint)
+            EmitLine(newlineFunc + "();");
+            if (print.isLprint && !print.isEcho)
                 EmitLine("QBX::Console::SetLprintMode(false);");
             return;
         }
@@ -3841,18 +3833,18 @@ namespace QBC {
             if (item.expr) {
                 if (emitPrintDirective(*item.expr)) {
                     if ((i + 1 == print.items.size()) && item.sep == PrintItem::Separator::None) {
-                        EmitLine("QBX::Console::PrintNewline();");
+                        EmitLine(newlineFunc + "();");
                     }
                     continue;
                 }
                 bool newline = (i + 1 == print.items.size()) && item.sep == PrintItem::Separator::None;
-                EmitLine("QBX::Console::Print(" + GenExpr(*item.expr) + ", " + (newline ? "true" : "false") + ");");
+                EmitLine(printFunc + "(" + GenExpr(*item.expr) + ", " + (newline ? "true" : "false") + ");");
             }
             if (item.sep == PrintItem::Separator::Comma) {
-                EmitLine("QBX::Console::PrintTab();");
+                EmitLine(tabFunc + "();");
             }
         }
-        if (print.isLprint)
+        if (print.isLprint && !print.isEcho)
             EmitLine("QBX::Console::SetLprintMode(false);");
     }
 

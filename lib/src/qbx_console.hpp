@@ -64,6 +64,18 @@ namespace QBX {
         static void Echo(long double f, bool newline = true);
         static void Echo(bool b, bool newline = true);
 
+        template <typename T>
+        requires(std::is_same_v<T, intptr_t> && !std::is_same_v<intptr_t, int64_t> && !std::is_same_v<intptr_t, int32_t>)
+        inline static void Echo(T i, bool newline = true) {
+            Echo(static_cast<int64_t>(i), newline);
+        }
+
+        template <typename T>
+        requires(std::is_same_v<T, uintptr_t> && !std::is_same_v<uintptr_t, uint64_t> && !std::is_same_v<uintptr_t, uint32_t>)
+        inline static void Echo(T i, bool newline = true) {
+            Echo(static_cast<uint64_t>(i), newline);
+        }
+
         // Explicit overloads to avoid ambiguity for all numeric types the codegen emits.
         inline static void Print(int8_t v, bool newline = true) {
             Print(static_cast<int64_t>(v), newline);
@@ -172,6 +184,9 @@ namespace QBX {
         static void PrintNewline();
         static void PrintTab(int64_t column = -1);
         static void PrintSpc(int64_t count);
+        static void EchoNewline();
+        static void EchoTab(int64_t column = -1);
+        static void EchoSpc(int64_t count);
         static void Locate(int64_t row, int64_t col, int32_t visible = -1);
         static void Cls();
         static void SetColor(int32_t fg, int32_t bg, int32_t border);
@@ -232,6 +247,9 @@ namespace QBX {
         static std::deque<int32_t> s_consoleKeyQueue;
 
         static bool ShouldUseTerminal();
+        static int64_t TerminalWidth();
+        static void AdvanceTextCursor(std::string_view text, int64_t &cursorCol);
+        static std::string FilterControlCharacters(std::string_view text);
 
         static void FeedInput(char c);
     };

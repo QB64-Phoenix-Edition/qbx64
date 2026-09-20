@@ -22,7 +22,8 @@ namespace QBX {
     std::deque<int32_t> Console::s_consoleKeyQueue;
 
     void Console::PrintSpc(int64_t count) {
-        if (IsLprintMode()) return;
+        if (IsLprintMode())
+            return;
         if (Error::IsPending()) {
             return;
         }
@@ -39,6 +40,28 @@ namespace QBX {
         }
     }
 
+    void Console::AdvanceTextCursor(std::string_view text, int64_t &cursorCol) {
+        for (char ch : text) {
+            if (ch == '\n') {
+                cursorCol = 0;
+            } else if (ch != '\r') {
+                ++cursorCol;
+            }
+        }
+    }
+
+    std::string Console::FilterControlCharacters(std::string_view text) {
+        std::string filtered;
+        filtered.reserve(text.size());
+        for (unsigned char ch : text) {
+            if (ch < 0x20) {
+                filtered.push_back(' ');
+            } else {
+                filtered.push_back(static_cast<char>(ch));
+            }
+        }
+        return filtered;
+    }
 
     static bool g_lprintMode = false;
 

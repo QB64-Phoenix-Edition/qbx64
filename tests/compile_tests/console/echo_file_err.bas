@@ -1,0 +1,5 @@
+$CONSOLE:ONLY
+
+_ECHO #1, "invalid"
+
+SYSTEM

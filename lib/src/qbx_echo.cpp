@@ -1,7 +1,7 @@
 #include "qbx_console.hpp"
 #include "qbx_error.hpp"
-#include "qbx_graphics.hpp"
 
+#include <iostream>
 #include <string>
 
 namespace QBX {
@@ -10,10 +10,76 @@ namespace QBX {
         if (Error::IsPending()) {
             return;
         }
-        const int64_t oldDest = Graphics::GetDest();
-        Graphics::Dest(Graphics::ConsoleImageHandle());
-        Print(s, newline);
-        Graphics::Dest(oldDest);
+        const std::string text(s);
+        const std::string &output = Console::ControlChrOff() ? FilterControlCharacters(text) : text;
+        std::cout << output;
+        AdvanceTextCursor(output, textCursorCol);
+        if (newline) {
+            std::cout << '\n';
+            textCursorCol = 0;
+        }
+        std::cout.flush();
+    }
+
+    void Console::EchoNewline() {
+        if (Error::IsPending()) {
+            return;
+        }
+        std::cout << '\n';
+        textCursorCol = 0;
+        std::cout.flush();
+    }
+
+    void Console::EchoTab(int64_t column) {
+        if (Error::IsPending()) {
+            return;
+        }
+        constexpr int64_t ColumnWidth = 14;
+        int64_t currentCol = textCursorCol;
+        int64_t xsize = TerminalWidth();
+        int64_t targetCol = 0;
+        if (column < 0) {
+            targetCol = ((currentCol / ColumnWidth) + 1) * ColumnWidth;
+        } else {
+            targetCol = column - 1;
+            if (targetCol < 0) {
+                targetCol = 0;
+            }
+            if (xsize > 0) {
+                targetCol %= xsize;
+            }
+            if (targetCol < currentCol) {
+                std::cout << '\n';
+                textCursorCol = 0;
+                currentCol = 0;
+                targetCol = 0;
+            }
+        }
+
+        if (targetCol > currentCol) {
+            const int64_t spaces = targetCol - currentCol;
+            std::string pad(static_cast<std::size_t>(spaces), ' ');
+            std::cout << pad;
+            textCursorCol += spaces;
+        }
+        std::cout.flush();
+    }
+
+    void Console::EchoSpc(int64_t count) {
+        if (Error::IsPending()) {
+            return;
+        }
+        if (count < 0) {
+            count = 0;
+        }
+        const int64_t xsize = TerminalWidth();
+        if (xsize > 0) {
+            count %= xsize;
+        }
+        if (count > 0) {
+            std::string pad(static_cast<std::size_t>(count), ' ');
+            Echo(DString(pad), false);
+        }
     }
 
     void Console::Echo(int64_t i, bool newline) {

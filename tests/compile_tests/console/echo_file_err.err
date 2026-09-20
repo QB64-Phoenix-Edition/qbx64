@@ -1,0 +1,1 @@
+echo_file_err.bas:3:1: error: file number is not permitted with '_ECHO'

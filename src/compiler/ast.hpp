@@ -580,6 +580,7 @@ namespace QBC {
 
     struct PrintStmt final : Stmt {
         bool isLprint = false;
+        bool isEcho = false;
         std::optional<ExprPtr> fileNum; // PRINT #n, ...
         bool isUsing = false;
         bool isWrite = false;            // true for WRITE #n, ... / WRITE expr, ...
@@ -587,15 +588,7 @@ namespace QBC {
         std::vector<PrintItem> items;
 
         [[nodiscard]] std::string_view NodeKind() const override {
-            return "Print";
-        }
-    };
-
-    struct EchoStmt final : Stmt {
-        std::optional<ExprPtr> value;
-
-        [[nodiscard]] std::string_view NodeKind() const override {
-            return "Echo";
+            return isEcho ? "Echo" : "Print";
         }
     };
 

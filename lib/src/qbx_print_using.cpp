@@ -73,14 +73,42 @@ namespace QBX {
             std::size_t valLen = valueStr.size();
             const std::size_t fmtLen = format.size();
 
+            auto isFieldSpecifier = [](char c) -> bool { return c == '#' || c == '&' || c == '!' || c == '\\' || c == '$' || c == '*'; };
+
+            auto consumeTrailingLiterals = [&]() {
+                while (pos < static_cast<int32_t>(fmtLen) && fmt[pos] != '\0') {
+                    if (isFieldSpecifier(fmt[pos])) {
+                        break;
+                    }
+                    if (fmt[pos] == ',') {
+                        pos++;
+                        break;
+                    }
+                    if (fmt[pos] == '_') {
+                        pos++;
+                        if (pos < static_cast<int32_t>(fmtLen) && fmt[pos] != '\0') {
+                            result = result + DString(&fmt[pos], 1);
+                            pos++;
+                        }
+                    } else {
+                        result = result + DString(&fmt[pos], 1);
+                        pos++;
+                    }
+                }
+            };
+
             while (pos < static_cast<int32_t>(fmtLen) && fmt[pos] != '\0') {
                 if (fmt[pos] == '#') {
                     // Numeric field: a run of '#' optionally followed by '.' and more '#'.
                     result = result + FormatNumericPrintUsing(format, pos, valueStr);
+                    consumeTrailingLiterals();
+                    break;
                 } else if (fmt[pos] == '&') {
                     result = result + DString(val + valIdx, static_cast<int64_t>(valLen - valIdx));
                     valIdx = valLen;
                     pos++;
+                    consumeTrailingLiterals();
+                    break;
                 } else if (fmt[pos] == '!') {
                     if (valIdx < valLen) {
                         result = result + DString(&val[valIdx], 1);
@@ -89,9 +117,10 @@ namespace QBX {
                         result = result + DString(" ", 1);
                     }
                     pos++;
+                    consumeTrailingLiterals();
+                    break;
                 } else if (fmt[pos] == ',') {
                     pos++;
-                    break;
                 } else if (fmt[pos] == ';') {
                     pos++;
                 } else if (fmt[pos] == '_') {
@@ -117,8 +146,14 @@ namespace QBX {
     namespace Format {
 
         int32_t PrintUsing(std::string_view format, int32_t pos, DString &text, std::string_view value) {
+            if (pos >= static_cast<int32_t>(format.size())) {
+                pos = 0;
+            }
             DString formatted = FormatPrintUsing(format, pos, value);
             text = text + formatted;
+            if (pos >= static_cast<int32_t>(format.size())) {
+                pos = 0;
+            }
             return pos;
         }
 

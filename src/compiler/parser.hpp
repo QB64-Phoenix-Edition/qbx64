@@ -115,7 +115,6 @@ namespace QBC {
         StmtPtr ParseDraw();
         StmtPtr ParseWrite();
         StmtPtr ParseSeek();
-        StmtPtr ParseEcho();
         StmtPtr ParseOut();
         StmtPtr ParseInput();
         StmtPtr ParseOpen();
@@ -395,11 +394,10 @@ namespace QBC {
             return ParseOption();
         case TokenKind::KwPrint:
         case TokenKind::KwLprint:
+        case TokenKind::KwExtEcho:
             return ParsePrint();
         case TokenKind::KwBeep:
             return ParseKeywordCallStmt(KeywordName(TokenKind::KwBeep));
-        case TokenKind::KwExtEcho:
-            return ParseEcho();
         case TokenKind::KwInput:
             return ParseInput();
         case TokenKind::KwIf:
@@ -1944,6 +1942,8 @@ namespace QBC {
         stmt->location = start.location;
         if (start.kind == TokenKind::KwLprint) {
             stmt->isLprint = true;
+        } else if (start.kind == TokenKind::KwExtEcho) {
+            stmt->isEcho = true;
         }
 
         auto isPrintExprStart = [&](TokenKind kind) {
@@ -1956,6 +1956,9 @@ namespace QBC {
         };
 
         if (Match(TokenKind::Hash)) {
+            if (stmt->isEcho) {
+                sink.Error("file number is not permitted with '_ECHO'", start.location);
+            }
             stmt->fileNum = ParseExpr();
             if (!Match(TokenKind::Comma) && !Match(TokenKind::Semicolon)) {
                 sink.Error("expected ',' or ';' after PRINT file number", Peek().location);
@@ -1966,7 +1969,7 @@ namespace QBC {
             stmt->isUsing = true;
             stmt->usingFmt = ParseExpr();
             if (!Match(TokenKind::Semicolon)) {
-                sink.Error("expected ';' after PRINT USING format", Peek().location);
+                sink.Error("expected ';' after " + std::string(stmt->isEcho ? "_ECHO" : "PRINT") + " USING format", Peek().location);
             }
         }
 
@@ -2078,16 +2081,6 @@ namespace QBC {
             stmt->args.push_back(ParseExpr());
         }
 
-        return stmt;
-    }
-
-    inline StmtPtr Parser::ParseEcho() {
-        Token start = Advance();
-        auto stmt = std::make_unique<EchoStmt>();
-        stmt->location = start.location;
-        if (!Check(TokenKind::Eof) && !IsStatementEnd(Peek().kind)) {
-            stmt->value = ParseExpr();
-        }
         return stmt;
     }
 
