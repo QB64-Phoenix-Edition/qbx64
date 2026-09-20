@@ -1,14 +1,20 @@
-' Secondary translation unit defining procedures with concrete UDT parameters.
+' Main translation unit: declares procedures with AS ANY, refined by UDT calls.
 TYPE XYPoint
     x AS LONG
     y AS LONG
 END TYPE
 
-SUB ProcessPoint (pt AS XYPoint)
-    PRINT pt.x; pt.y
-END SUB
+DECLARE SUB ProcessPoint (pt AS ANY)
+DECLARE SUB ProcessPoints (pts() AS ANY)
 
-SUB ProcessPoints (pts() AS XYPoint)
-    PRINT pts(1).x; pts(1).y
-    PRINT pts(2).x; pts(2).y
-END SUB
+DIM myPt AS XYPoint
+myPt.x = 42
+myPt.y = 84
+ProcessPoint myPt
+
+DIM myPts(2) AS XYPoint
+myPts(1).x = 100
+myPts(1).y = 200
+myPts(2).x = 300
+myPts(2).y = 400
+ProcessPoints myPts()

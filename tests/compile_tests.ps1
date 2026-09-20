@@ -149,18 +149,28 @@ foreach ($testFile in $testFiles) {
         $compilerFlags = @($flagContent -split '\s+' | Where-Object { $_ })
     }
 
+    # Check for secondary translation units (.modules)
+    $extraModules = @()
+    $modulesFile = Join-Path $testDir "$testName.modules"
+    if (Test-Path $modulesFile) {
+        $modulesContent = Get-Content $modulesFile -Raw
+        $extraModules = @($modulesContent -split '\s+' | Where-Object { $_ })
+    }
+
     # Check for compile-from-base
     $compileFromBase = Test-Path (Join-Path $testDir "$testName.compile-from-base")
 
     $compileResultOutput = Join-Path $RESULTS_DIR "$testCategory-$testName-compile_result.txt"
 
     # Run compilation and preserve generated C++ next to test output.
+    # The primary test file is passed first so it acts as the main module (inputPaths[0]),
+    # followed by secondary translation units (@extraModules) and compiler flags (@compilerFlags).
     if ($compileFromBase) {
-        & $QB64_PATH -f:OptimizeCppProgram=true -f:StripDebugSymbols=false @compilerFlags -q -m -x -z1 $testFile.FullName -o $EXE 2>&1 | Out-File $compileResultOutput
+        & $QB64_PATH -f:OptimizeCppProgram=true -f:StripDebugSymbols=false -q -m -x -z1 $testFile.FullName @extraModules @compilerFlags -o $EXE 2>&1 | Out-File $compileResultOutput
     }
     else {
         Push-Location $testDir
-        & $QB64_PATH -f:OptimizeCppProgram=true -f:StripDebugSymbols=false @compilerFlags -q -m -x -z1 $testFile.Name -o $EXE 2>&1 | Out-File $compileResultOutput
+        & $QB64_PATH -f:OptimizeCppProgram=true -f:StripDebugSymbols=false -q -m -x -z1 $testFile.Name @extraModules @compilerFlags -o $EXE 2>&1 | Out-File $compileResultOutput
         Pop-Location
     }
 
