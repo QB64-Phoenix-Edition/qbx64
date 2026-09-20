@@ -7,27 +7,34 @@ QBX64 extends standard QuickBASIC and QB64-PE constant declarations with explici
 ## 1. Explicit `CONST AS <type>` Typing
 
 ### QB64-PE Baseline
+
 In QB64-PE:
+
 - Constants determine their type through type suffixes (`%`, `&`, `!`, `#`, `$`, `%%`, etc.) attached to the constant name (e.g. `CONST MaxCount% = 100`).
 - If no suffix is provided, the type is inferred from the literal or expression.
 - QB64-PE rejects explicit `AS <type>` clauses in `CONST` declarations.
 
 ### Extended Syntax
+
 ```basic
 CONST [AS <type>] <name> [AS <type>] = <valueExpr> [, ...]
 ```
 
 - **Per-Constant `AS <type>`**: Explicitly specifies the type following the constant name:
+
   ```basic
   CONST x AS LONG = 5
   CONST y AS SINGLE = 3.14
   CONST name AS STRING = "QBX64"
   ```
+
 - **Prefix `CONST AS <type>`**: When placed directly after `CONST`, the type applies to all subsequent comma-separated constants in that declaration list:
+
   ```basic
   CONST AS LONG a = 1, b = 2, c = 3
   CONST AS SINGLE pi = 3.14159, e = 2.71828
   ```
+
 - **Precedence**: When both a type suffix and an explicit `AS <type>` clause are present, the explicit `AS <type>` takes precedence.
 - **Allowed Types**: All scalar primitive types (integers, floats, offsets, bytes, strings) are supported. User-defined types and arrays are not allowed in `CONST` statements.
 
@@ -36,9 +43,11 @@ CONST [AS <type>] <name> [AS <type>] = <valueExpr> [, ...]
 ## 2. `_OFFSET` and `_UNSIGNED _OFFSET` Constants and Expressions
 
 ### QB64-PE Baseline
+
 QB64-PE rejects `_OFFSET` and `_UNSIGNED _OFFSET` values in `CONST` declarations and reports a compile error for pointer-sized integer constants like `CONST foobar = 234%&`.
 
 ### Extended Syntax
+
 QBX64 permits pointer-sized integer constants to be declared with `%&` and `~%&` suffixes or with explicit `AS _OFFSET` / `AS _UNSIGNED _OFFSET` clauses. These constants evaluate as compile-time values of type `intptr_t` and `uintptr_t` respectively:
 
 ```basic

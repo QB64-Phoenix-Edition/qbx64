@@ -144,6 +144,7 @@ The QBX64 compiler lowers `_ENUM` constructs to C++20 as follows:
 
 1. **Type & Namespace Declaration (`emitTypes`)**:
    For an enum defined as `_ENUM Colors AS LONG`, the code generator emits a type alias and an enclosing namespace:
+
    ```cpp
    using TYPE_COLORS = int32_t;
    namespace ENUM_COLORS {
@@ -157,21 +158,28 @@ The QBX64 compiler lowers `_ENUM` constructs to C++20 as follows:
        constexpr int32_t White = static_cast<int32_t>(13LL);
    }
    ```
+
 2. **Qualified Member Access (`GenMember`)**:
    Every qualified access such as `Colors.Red` (or case variations like `colors.red`) is lowered to:
+
    ```cpp
    ENUM_COLORS::Red
    ```
+
    Because QBX64 uses the canonical casing from the AST registration, access remains fully case-insensitive in BASIC while matching the exact C++ symbol.
 3. **Variable Lowering**:
    A variable `DIM c AS Colors` is typed with underlying rank `int32_t` and mangled as:
+
    ```cpp
    int32_t VAR_INT32_C{};
    ```
+
    Assigning `c = Colors.Red` emits:
+
    ```cpp
    VAR_INT32_C = ENUM_COLORS::Red;
    ```
+
 4. **Procedure Calling & BYREF Temporaries**:
    Because enum members are compile-time constants (`constexpr`), passing `Colors.Red` to a non-const `BYREF` parameter causes the compiler (`RequiresByRefTemp`) to automatically create an ephemeral temporary variable (`__qbc_byref_tmp_...`), identical to passing literal numbers.
 5. **Zero Runtime Overhead**:

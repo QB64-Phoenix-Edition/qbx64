@@ -7,9 +7,11 @@ QBX64 extends QuickBASIC and QB64-PE structured and unstructured error handling 
 ## 1. `ON ERROR RESUME NEXT`
 
 ### QB64-PE Baseline
+
 QB64-PE supports `ON ERROR GOTO label`, `ON ERROR GOTO 0`, and the handler history stack (`_NEWHANDLER` / `_LASTHANDLER`), but explicitly rejects `ON ERROR RESUME NEXT`.
 
 ### Extended Syntax
+
 ```basic
 ON ERROR RESUME NEXT
 ```
@@ -27,6 +29,7 @@ PRINT "survived, err="; ERR   ' prints: survived, err= 5
 ## 2. Procedure-Scoped Error Handlers (`ON _LOCAL ERROR`)
 
 ### Extended Syntax
+
 Inspired by Microsoft PDS 7.1 and VBDOS 1.0 `ON LOCAL ERROR`, but prefixed with an underscore (`_LOCAL`) in accordance with QB64 extension conventions:
 
 ```basic
@@ -61,6 +64,7 @@ END SUB
 ## 3. Error Location Tracking (`_ERRORFILE$`, `$ERRORLOCATION`)
 
 ### Functions
+
 QBX64 provides built-in functions to determine the exact source location of the most recent runtime error:
 
 | Function | Description |
@@ -71,6 +75,7 @@ QBX64 provides built-in functions to determine the exact source location of the 
 | `_INCLERRORLINE` | Line number in the `$INCLUDE` file where the error occurred. |
 
 ### `$ERRORLOCATION` Metacommand
+
 By default, the compiler optimizes line information tracking. Adding `$ERRORLOCATION` activates per-statement location tracking, ensuring that `_ERRORLINE`, `_ERRORFILE$`, `_INCLERRORLINE`, and `_INCLERRORFILE$` accurately report the line of the faulting statement even when an error occurs mid-statement.
 
 ```basic

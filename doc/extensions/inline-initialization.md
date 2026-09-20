@@ -5,6 +5,7 @@ QBX64 extends the standard QB64 language by adding support for inline initializa
 ## QB64-PE Baseline
 
 In standard QB64-PE:
+
 - `DIM` declares variables and arrays with optional `SHARED`, `AS <type>`, and type suffixes.
 - Initializers are **not** permitted in `DIM` statements; variables must be assigned in subsequent statements after declaration.
 - Brace `{ ... }` aggregate initialization syntax is not supported.

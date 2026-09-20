@@ -7,9 +7,11 @@ QBX64 supports multi-source compilation across independent translation units and
 ## 1. Multi-Translation-Unit (Multi-TU) Compilation
 
 ### QB64-PE Baseline
+
 In QB64-PE, programs must be structured as a single main source file, relying on `$INCLUDE` directives to pull in supporting code. Passing multiple source files to the compiler command line is not supported.
 
 ### QBX64 Extension
+
 The `qbc` compiler driver accepts multiple `.bas` source files in a single invocation:
 
 ```bash
@@ -25,6 +27,7 @@ The `qbc` compiler driver accepts multiple `.bas` source files in a single invoc
 ## 2. `COMMON` Blocks
 
 ### Syntax
+
 ```basic
 COMMON [SHARED] [/blockname/] variable [AS type] [, ...]
 ```
@@ -34,6 +37,7 @@ COMMON [SHARED] [/blockname/] variable [AS type] [, ...]
 - **`SHARED` Modifier**: Makes the common variables directly accessible inside procedures within that translation unit without needing a separate `SHARED` declaration.
 
 ### Supported Forms
+
 ```basic
 ' Blank common block
 COMMON x AS INTEGER, y AS LONG
@@ -46,6 +50,7 @@ COMMON SHARED /EngineData/ FrameRate AS SINGLE, DeltaTime AS SINGLE
 ```
 
 ### C++ Lowering
+
 COMMON block variables are lowered to C++ using inline global variables (`inline` linkage) within a dedicated namespace. This enables modern C++ linkers to coalesce matching COMMON symbols across translation units without multiple-definition errors or auxiliary linker scripts.
 
 ---

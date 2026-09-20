@@ -7,9 +7,11 @@ QBX64 extends standard QuickBASIC and QB64-PE procedure handling with explicit p
 ## 1. Parameter Modifiers, Defaults, and `CONST` Parameters
 
 ### QB64-PE Baseline
+
 QB64-PE accepts parameter declarations of the form `SUB PrintSum (n AS INTEGER, m AS INTEGER)`. It rejects `BYVAL` or `BYREF` keywords inside user-defined `SUB`/`FUNCTION` bodies (restricting them to `DECLARE LIBRARY`), does not support `DEF FN`, does not permit default parameter values, and does not support `CONST` parameter modifiers.
 
 ### Extended Syntax
+
 ```basic
 SUB | FUNCTION | DEF FN name ([CONST] [BYVAL | BYREF] param [AS type] [= defaultExpr], ...)
 ```
@@ -24,6 +26,7 @@ SUB | FUNCTION | DEF FN name ([CONST] [BYVAL | BYREF] param [AS type] [= default
 - **Temporary ByRef Copies**: Passing a non-lvalue expression (literal, arithmetic result, function call, or parenthesized variable) to a non-`CONST` `BYREF` parameter passes a temporary copy and issues a compiler warning. Double parentheses (e.g. `SubName ((x))`) explicitly pass by value without a warning.
 
 ### Restrictions
+
 - `CONST` parameters cannot appear on the LHS of assignments, in `INPUT`/`READ`, in `SWAP`, or as `FOR` loop counters.
 - A `CONST` array parameter cannot be `REDIM`ed, `ERASE`d, or passed to a non-`CONST` `BYREF` array parameter.
 - A `CONST` scalar (parameter, variable, or literal) passed to a non-`CONST` `BYREF` parameter automatically creates a temporary copy to protect the caller's value.
@@ -33,9 +36,11 @@ SUB | FUNCTION | DEF FN name ([CONST] [BYVAL | BYREF] param [AS type] [= default
 ## 2. Explicit Function Return Types (`FUNCTION ... AS <type>`)
 
 ### QB64-PE Baseline
+
 In QB64-PE, a function's return type is determined solely by a type suffix (`%`, `&`, `!`, `#`, `$`, `%%`, etc.) attached to the function name (e.g. `FUNCTION AddNumbers& (a, b)`). QB64-PE rejects explicit `AS <type>` clauses on function headers.
 
 ### Extended Syntax
+
 ```basic
 FUNCTION name [([parameters])] [BYREF | BYVAL] [AS <type>] [STATIC]
     name = returnValue
@@ -51,10 +56,13 @@ END FUNCTION
 ## 3. `STATIC` Procedure Syntax (Prefix and Postfix)
 
 ### Extended Syntax
+
 In QuickBASIC 4.5, `STATIC` is placed at the end of the procedure definition line:
+
 ```basic
 SUB BoxInit () STATIC
 ```
+
 To maintain compatibility with Microsoft PDS 7.1 / VBDOS 1.0 code and provide clean procedure definitions, QBX64 also allows the `STATIC` keyword to be placed **before** the `SUB`, `FUNCTION`, or `DEF FN` keywords:
 
 ```basic
@@ -78,6 +86,7 @@ Both prefix and postfix forms are semantically identical. In a `STATIC` procedur
 ## 4. `CALL` with `FUNCTION` / `DEF FN` (Discard Return Value)
 
 ### Extended Syntax
+
 QB64-PE requires `CALL` to target `SUB`s only. In QBX64, `CALL` may be used with user-defined `FUNCTION` and `DEF FN` procedures when the procedure is executed solely for its side effects and the return value is intentionally discarded:
 
 ```basic
@@ -99,6 +108,7 @@ PRINT counter      ' 1
 ## 5. Procedural `DECLARE` Extensions
 
 ### Extended Syntax
+
 ```basic
 DECLARE SUB Foo
 DECLARE FUNCTION Bar% ()
