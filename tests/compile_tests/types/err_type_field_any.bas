@@ -1,0 +1,3 @@
+TYPE Foo
+    x AS ANY
+END TYPE

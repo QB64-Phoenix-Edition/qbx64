@@ -1,0 +1,1 @@
+err_declare_any_unrefined.bas:3:13: error: Parameter 'x' of 'DOSOMETHING' is declared AS ANY but was never called with a User-Defined Type (UDT) argument in this translation unit; AS ANY is only permitted for UDT parameters in BASIC procedure declarations

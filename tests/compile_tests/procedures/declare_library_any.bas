@@ -1,0 +1,25 @@
+$CONSOLE:ONLY
+DECLARE CUSTOMTYPE LIBRARY
+    SUB memcpy ALIAS "memcpy" (dest AS ANY, src AS ANY, BYVAL n AS _OFFSET)
+END DECLARE
+
+DIM a AS LONG: a = &H12345678
+DIM b AS LONG: b = 0
+memcpy b, a, 4
+IF b = &H12345678 THEN PRINT "PASS: LONG"
+
+DIM s AS STRING: s = "HELLO"
+DIM d AS STRING: d = "12345"
+memcpy d, s, 5
+IF d = "HELLO" THEN PRINT "PASS: STRING"
+
+DIM arr(0 TO 3) AS INTEGER
+arr(0) = 11: arr(1) = 22: arr(2) = 33: arr(3) = 44
+DIM arr2(0 TO 3) AS INTEGER
+memcpy arr2(), arr(), 8
+IF arr2(2) = 33 THEN PRINT "PASS: ARRAY"
+
+memcpy b, 99999&, 4
+IF b = 99999 THEN PRINT "PASS: LITERAL"
+
+SYSTEM

@@ -1,0 +1,1 @@
+err_function_return_any.bas:1:18: error: FUNCTION return type cannot be 'ANY'

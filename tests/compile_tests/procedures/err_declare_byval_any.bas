@@ -1,0 +1,1 @@
+DECLARE SUB Foo (BYVAL x AS ANY)

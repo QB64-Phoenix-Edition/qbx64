@@ -48,6 +48,7 @@ namespace QBC {
         inline std::shared_ptr<TypeRef> UnsignedOff(); // _UNSIGNED _OFFSET
         inline std::shared_ptr<TypeRef> Bit();         // _BIT
         inline std::shared_ptr<TypeRef> UnsignedBit(); // _UNSIGNED _BIT
+        inline std::shared_ptr<TypeRef> Any();         // ANY (in procedure declarations)
     } // namespace BuiltinType
 
     // ── Default type resolution (DEF INT / DEF SNG / etc.) ────────────────────────
@@ -311,6 +312,8 @@ namespace QBC {
             }
             return result;
         }
+        case Kind::Any:
+            return "void*";
         default:
             return "int32_t";
         }
@@ -362,6 +365,8 @@ namespace QBC {
             return userTypeName.empty() ? "ENUM" : userTypeName;
         case Kind::Array:
             return "ARRAY";
+        case Kind::Any:
+            return KeywordName(TokenKind::KwAny);
         }
         return KeywordName(TokenKind::KwInteger);
     }
@@ -458,6 +463,11 @@ namespace QBC {
                 t->fixedLength = 1;
                 return t;
             }();
+            return type;
+        }
+
+        inline std::shared_ptr<TypeRef> Any() {
+            static std::shared_ptr<TypeRef> type = MakeBuiltin(TypeRef::Kind::Any);
             return type;
         }
     } // namespace BuiltinType

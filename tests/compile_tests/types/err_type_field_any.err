@@ -1,0 +1,1 @@
+err_type_field_any.bas:1:1: error: Type field 'x' cannot have type 'ANY'

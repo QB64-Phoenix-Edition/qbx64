@@ -1,0 +1,1 @@
+err_declare_byval_any.bas:1:13: error: Parameter 'x' cannot be passed BYVAL with type 'ANY'

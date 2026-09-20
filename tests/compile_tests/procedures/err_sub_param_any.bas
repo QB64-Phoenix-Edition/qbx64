@@ -1,0 +1,2 @@
+SUB Foo (x AS ANY)
+END SUB

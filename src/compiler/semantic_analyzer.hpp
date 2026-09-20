@@ -237,6 +237,11 @@ namespace QBC {
         void AnalyzeSwap(SwapStmt &sw);
         void AnalyzeShared(SharedStmt &shared);
 
+        // Post-analysis pass: emit errors for non-external procedures that still have
+        // unrefined AS ANY parameters (i.e., parameters that were never called with a
+        // concrete UDT argument and no concrete definition was seen in this TU).
+        void ValidateProcedureDeclarations();
+
         // ── Expression visitors ───────────────────────────────────────────────────
         void AnalyzeExpr(Expr &expr);
         void AnalyzeIntLiteral(IntLiteralExpr &lit);
@@ -329,7 +334,7 @@ namespace QBC {
         bool ValidateUserIdentifier(std::string_view name, const SourceLocation &location, bool checkStringBuiltin = true);
 
         // Validate a parameter declaration for BYVAL and type restrictions.
-        void ValidateParamType(const ParamDecl &param, const SourceLocation &location, bool isExternal = false);
+        void ValidateParamType(const ParamDecl &param, const SourceLocation &location, bool isExternal = false, bool isDeclaration = false);
 
         // Validate a FUNCTION/DECLARE return type for BYREF and complex-object restrictions.
         void ValidateFunctionReturnType(const TypeRef &returnType, bool returnByRef, const SourceLocation &location, bool isExternal = false);
@@ -474,6 +479,7 @@ namespace QBC {
         }
         EndLabelContext();
         ResolveOpenArrayParameters();
+        ValidateProcedureDeclarations();
         return !sink.HasErrors();
     }
 
@@ -1380,7 +1386,7 @@ namespace QBC {
     }
 
     inline void SemanticAnalyzer::ResolveTypeRef(TypeRef &ref) const {
-        if (ref.kind == TypeRef::Kind::UserType && ref.userTypeName != KeywordName(TokenKind::KwAny)) {
+        if (ref.kind == TypeRef::Kind::UserType) {
             std::string upper = QBX::String::ToUpper(ref.userTypeName);
             if (const EnumInfo *enumInfo = types.FindEnum(upper)) {
                 ref.kind = TypeRef::Kind::Enum;
@@ -1408,7 +1414,7 @@ namespace QBC {
         return true;
     }
 
-    inline void SemanticAnalyzer::ValidateParamType(const ParamDecl &param, const SourceLocation &location, bool isExternal) {
+    inline void SemanticAnalyzer::ValidateParamType(const ParamDecl &param, const SourceLocation &location, bool isExternal, bool isDeclaration) {
         (void)isExternal;
         if (param.isArray && param.byVal) {
             sink.Error("Array parameter '" + param.name + "' cannot be passed BYVAL", location);
@@ -1418,10 +1424,21 @@ namespace QBC {
                 sink.Error("BYVAL parameter '" + param.name + "' type contains an array or dynamic string", location);
             }
         }
+        if (param.type.kind == TypeRef::Kind::Any) {
+            if (!isDeclaration) {
+                sink.Error("Parameter '" + param.name + "' cannot have type 'ANY' in a procedure definition", location);
+            } else if (param.byVal) {
+                sink.Error("Parameter '" + param.name + "' cannot be passed BYVAL with type 'ANY'", location);
+            }
+        }
     }
 
     inline void SemanticAnalyzer::ValidateFunctionReturnType(const TypeRef &returnType, bool returnByRef, const SourceLocation &location, bool isExternal) {
         (void)returnByRef;
+        if (returnType.kind == TypeRef::Kind::Any) {
+            sink.Error("FUNCTION return type cannot be 'ANY'", location);
+            return;
+        }
         if (returnType.IsArray()) {
             sink.Error("FUNCTION return type cannot be an array", location);
             return;
@@ -1553,6 +1570,9 @@ namespace QBC {
                     sink.Error("Unknown type '" + decl.type.userTypeName + "'", dim.location);
                     type = BuiltinType::Single();
                 }
+            } else if (decl.type.kind == TypeRef::Kind::Any) {
+                sink.Error("Variable '" + decl.name + "' cannot have type 'ANY'", dim.location);
+                type = BuiltinType::Single();
             } else {
                 type = types.Intern(decl.type);
             }
@@ -2042,6 +2062,10 @@ namespace QBC {
             return true;
         }
 
+        if (paramType.kind == TypeRef::Kind::Any && dynamic_cast<const StringLiteralExpr *>(&expr)) {
+            return true;
+        }
+
         return false;
     }
 
@@ -2081,8 +2105,7 @@ namespace QBC {
 
     inline bool SemanticAnalyzer::TypesMatchForByRef(const TypeRef &paramType, const TypeRef &argType) const {
         // AS ANY is a wildcard for BYREF parameter/argument compatibility.
-        auto isAnyType = [](const TypeRef &t) { return t.kind == TypeRef::Kind::UserType && t.userTypeName == KeywordName(TokenKind::KwAny); };
-        if (isAnyType(paramType) || isAnyType(argType)) {
+        if (paramType.kind == TypeRef::Kind::Any || argType.kind == TypeRef::Kind::Any) {
             return true;
         }
         if (paramType.IsArray() && argType.IsArray()) {
@@ -2102,10 +2125,7 @@ namespace QBC {
 
     inline bool SemanticAnalyzer::ProcedureParamTypesMatch(const TypeRef &a, const TypeRef &b) const {
         // AS ANY is a wildcard that matches any concrete parameter/return type.
-        if (a.kind == TypeRef::Kind::UserType && a.userTypeName == KeywordName(TokenKind::KwAny)) {
-            return true;
-        }
-        if (b.kind == TypeRef::Kind::UserType && b.userTypeName == KeywordName(TokenKind::KwAny)) {
+        if (a.kind == TypeRef::Kind::Any || b.kind == TypeRef::Kind::Any) {
             return true;
         }
         if (a.kind != b.kind) {
@@ -2144,7 +2164,7 @@ namespace QBC {
                 return "ARRAY() of " + ParamTypeDescription({"", std::make_shared<TypeRef>(*elem), false, false, false, false, false, 0});
             }
         }
-        if (param.type->kind == TypeRef::Kind::UserType && param.type->userTypeName == KeywordName(TokenKind::KwAny)) {
+        if (param.type->kind == TypeRef::Kind::Any) {
             return "ANY";
         }
         return param.type->TypeName();
@@ -2232,6 +2252,10 @@ namespace QBC {
                                "' in one place and type '" + ParamTypeDescription(src) + "' in another",
                            loc);
                 return false;
+            }
+
+            if (dst.type->kind == TypeRef::Kind::Any && src.type->kind != TypeRef::Kind::Any) {
+                dst.type = src.type;
             }
 
             // Collect default values from both sides.  If both provide a default,
@@ -2566,6 +2590,36 @@ namespace QBC {
         }
     }
 
+    inline void SemanticAnalyzer::ValidateProcedureDeclarations() {
+        for (const Symbol *csym : symbols.RootScope()->AllSymbols()) {
+            if (csym->kind != SymbolKind::Sub && csym->kind != SymbolKind::Function) {
+                continue;
+            }
+            if (csym->isExternal) {
+                continue;
+            }
+            // Concrete definitions already get ValidateParamType errors during analysis;
+            // only check forward declarations (no body in this TU) for unrefined ANY.
+            if (csym->hasBody) {
+                continue;
+            }
+            for (const ParamSpec &param : csym->params) {
+                if (param.type && param.type->kind == TypeRef::Kind::Any) {
+                    // BYVAL ANY already gets its own diagnostic from ValidateParamType;
+                    // skip it here to avoid a duplicate error for the same issue.
+                    if (param.byVal) {
+                        continue;
+                    }
+                    sink.Error("Parameter '" + param.name + "' of '" + csym->name +
+                                   "' is declared AS ANY but was never called with a User-Defined Type (UDT) argument "
+                                   "in this translation unit; AS ANY is only permitted for UDT parameters in BASIC procedure declarations",
+                               csym->declaredAt);
+                    break;
+                }
+            }
+        }
+    }
+
     inline void SemanticAnalyzer::AnalyzeAssign(AssignStmt &assign) {
         if (assign.lvalue) {
             AnalyzeExpr(*assign.lvalue);
@@ -2680,6 +2734,32 @@ namespace QBC {
             }
 
             ParamSpec &param = symbol->params[i];
+            // UDT-scoped AS ANY refinement: for non-external BASIC procedures, a
+            // parameter declared AS ANY may only be refined to a User-Defined Type.
+            // Primitives (INTEGER, LONG, STRING, …) cannot be safely used with ANY
+            // across TUs because numeric literals default to INTEGER (16-bit) and
+            // would cause C++ ABI / linker mismatches with the concrete definition.
+            if (!symbol->isExternal && param.type && param.type->kind == TypeRef::Kind::Any && arg && arg->type) {
+                const TypeRef *elemType = arg->type.get();
+                if (elemType->IsArray() && elemType->elementType) {
+                    elemType = elemType->elementType.get();
+                }
+                if (elemType->kind == TypeRef::Kind::UserType) {
+                    // Refine: replace the ANY placeholder with the concrete type/array shape.
+                    symbol->params[i].type = arg->type;
+                    symbol->params[i].isArray = arg->type->IsArray();
+                    if (symbol->params[i].isArray) {
+                        symbol->params[i].arrayDimensions = GetExprArrayDimensionCount(*arg);
+                    }
+                    // Re-read the (now-refined) param for the checks below.
+                } else {
+                    sink.Error("Parameter '" + param.name +
+                                   "' declared AS ANY can only accept a User-Defined Type (UDT) argument; "
+                                   "using a primitive type with AS ANY is not permitted in BASIC procedure declarations",
+                               arg->location);
+                    continue;
+                }
+            }
             if (param.isArray && arg) {
                 if (!ValidateArrayArgument(*arg, param, symbol->name, symbol->isExternal, arg->location)) {
                     continue;
@@ -2935,7 +3015,7 @@ namespace QBC {
                 pType = types.MakeArray(pType, {}, true);
                 param.type = *pType;
             }
-            ValidateParamType(param, sub.location, false);
+            ValidateParamType(param, sub.location, false, false);
             builtParams.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
                                      param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions, param.defaultValue);
         }
@@ -3089,7 +3169,7 @@ namespace QBC {
                 pType = types.MakeArray(pType, {}, true);
                 param.type = *pType;
             }
-            ValidateParamType(param, fn.location, false);
+            ValidateParamType(param, fn.location, false, false);
             builtParams.emplace_back(param.name, pType, param.isArray, param.byVal, param.isConst, static_cast<bool>(param.defaultValue),
                                      param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions, param.defaultValue);
         }
@@ -3162,7 +3242,6 @@ namespace QBC {
                 pType = types.MakeArray(pType, {}, true);
                 param.type = *pType;
             }
-            ValidateParamType(param, fn.location, false);
             if (!param.byVal && !param.isConst && param.defaultValue && !param.defaultValue->parenthesized) {
                 sink.Warning("BYREF parameter '" + param.name + "' has a default value; omitted arguments will use a temporary copy", fn.location);
             }
@@ -3270,7 +3349,7 @@ namespace QBC {
             // CONST is meaningful for user-defined procedures, but C linkage in DECLARE LIBRARY
             // does not carry the same contract, so ignore it for external declarations.
             const bool paramIsConst = isExternal ? false : param.isConst;
-            ValidateParamType(param, decl.location, isExternal);
+            ValidateParamType(param, decl.location, isExternal, true);
             declaredParams.emplace_back(param.name, pType, param.isArray, param.byVal, paramIsConst, static_cast<bool>(param.defaultValue),
                                         param.defaultValue && param.defaultValue->parenthesized, param.arrayDimensions, param.defaultValue);
         }
@@ -3358,6 +3437,13 @@ namespace QBC {
             return;
         }
 
+        for (size_t i = 0; i < existing->params.size(); ++i) {
+            if (existing->params[i].type && existing->params[i].type->kind == TypeRef::Kind::Any && declaredParams[i].type &&
+                declaredParams[i].type->kind != TypeRef::Kind::Any) {
+                existing->params[i].type = declaredParams[i].type;
+            }
+        }
+
         // Merge external attributes; if either declaration is external, the routine is.
         existing->isExternal = existing->isExternal || isExternal;
         existing->originalName = decl.name;
@@ -3398,7 +3484,9 @@ namespace QBC {
             if (field.type.kind == TypeRef::Kind::Unknown) {
                 sink.Error("Type field '" + field.name + "' is missing a type", td.location);
             }
-            if (field.type.kind == TypeRef::Kind::UserType && field.type.userTypeName != KeywordName(TokenKind::KwAny)) {
+            if (field.type.kind == TypeRef::Kind::Any) {
+                sink.Error("Type field '" + field.name + "' cannot have type 'ANY'", td.location);
+            } else if (field.type.kind == TypeRef::Kind::UserType) {
                 ResolveTypeRef(field.type);
                 if (!types.FindUserType(field.type.userTypeName)) {
                     sink.Error("Unknown type '" + field.type.userTypeName + "'", td.location);
@@ -4772,6 +4860,26 @@ namespace QBC {
             }
 
             ParamSpec &param = symbol->params[i];
+            // UDT-scoped AS ANY refinement — same logic as AnalyzeCallStmt.
+            if (!symbol->isExternal && param.type && param.type->kind == TypeRef::Kind::Any && arg && arg->type) {
+                const TypeRef *elemType = arg->type.get();
+                if (elemType->IsArray() && elemType->elementType) {
+                    elemType = elemType->elementType.get();
+                }
+                if (elemType->kind == TypeRef::Kind::UserType) {
+                    symbol->params[i].type = arg->type;
+                    symbol->params[i].isArray = arg->type->IsArray();
+                    if (symbol->params[i].isArray) {
+                        symbol->params[i].arrayDimensions = GetExprArrayDimensionCount(*arg);
+                    }
+                } else {
+                    sink.Error("Parameter '" + param.name +
+                                   "' declared AS ANY can only accept a User-Defined Type (UDT) argument; "
+                                   "using a primitive type with AS ANY is not permitted in BASIC procedure declarations",
+                               arg->location);
+                    continue;
+                }
+            }
             if (param.isArray && arg) {
                 if (!ValidateArrayArgument(*arg, param, symbol->name, symbol->isExternal, arg->location)) {
                     continue;

@@ -4963,8 +4963,7 @@ namespace QBC {
         } else if (Match(TokenKind::KwExtMem)) {
             t.kind = TypeRef::Kind::Mem;
         } else if (Match(TokenKind::KwAny)) {
-            t.kind = TypeRef::Kind::UserType;
-            t.userTypeName = KeywordName(TokenKind::KwAny);
+            t.kind = TypeRef::Kind::Any;
         } else {
             t.kind = TypeRef::Kind::UserType;
             t.userTypeName = k.text;

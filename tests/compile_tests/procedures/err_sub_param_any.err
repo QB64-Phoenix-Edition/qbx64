@@ -1,0 +1,1 @@
+err_sub_param_any.bas:1:1: error: Parameter 'x' cannot have type 'ANY' in a procedure definition

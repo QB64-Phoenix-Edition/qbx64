@@ -62,6 +62,7 @@ namespace QBC {
             UserType,    // TYPE...END TYPE
             Enum,        // _ENUM...END _ENUM
             Array,       // wraps another TypeRef + dimensions
+            Any,         // ANY (in procedure declarations)
         };
 
         Kind kind = Kind::Unknown;
@@ -107,6 +108,10 @@ namespace QBC {
 
         [[nodiscard]] bool IsEnum() const {
             return kind == Kind::Enum;
+        }
+
+        [[nodiscard]] bool IsAny() const {
+            return kind == Kind::Any;
         }
 
         [[nodiscard]] bool IsInteger() const;

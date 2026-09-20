@@ -996,16 +996,21 @@ namespace QBC {
 
                     if (param.isArray) {
                         const TypeRef *elemType = paramType.IsArray() ? LeafElementType(paramType) : &paramType;
-                        std::string elemTypeName = elemType ? elemType->CppTypeName() : "int32_t";
+                        std::string elemTypeName = (elemType && elemType->kind != TypeRef::Kind::Any) ? elemType->CppTypeName() : "void";
                         std::string ptrType = (param.isConst ? std::string("const ") : std::string{}) + elemTypeName + "*";
                         sig << (param.isConst ? "const void* " : "void* ") << paramName;
-                        cArgs << "static_cast<" + ptrType + ">(" + paramName + ")";
+                        cArgs << (elemTypeName == "void" ? paramName : ("static_cast<" + ptrType + ">(" + paramName + ")"));
                         types << (param.isConst ? "const void*" : "void*");
                     } else if (paramType.IsString()) {
                         std::string cStrType = param.isConst ? "const char*" : "char*";
                         sig << cStrType << " " << paramName;
                         cArgs << paramName;
                         types << cStrType;
+                    } else if (paramType.kind == TypeRef::Kind::Any) {
+                        std::string ptrType = param.isConst ? "const void*" : "void*";
+                        sig << ptrType << " " << paramName;
+                        cArgs << paramName;
+                        types << ptrType;
                     } else {
                         sig << EmitParamType(paramType, false, param.byVal, param.isConst) << paramName;
                         if (param.byVal) {
@@ -8422,6 +8427,8 @@ namespace QBC {
                 return VarTypePrefix(*type.elementType);
             }
             return "INT32";
+        case TypeRef::Kind::Any:
+            return "ANY";
         default:
             return "UNKNOWN";
         }
@@ -8480,7 +8487,13 @@ namespace QBC {
     inline std::string CodeGenerator::EmitParamType(const TypeRef &type, bool isArray, bool byVal, bool isConst) const {
         if (isArray) {
             const TypeRef &elemType = (type.IsArray() && type.elementType) ? *type.elementType : type;
+            if (elemType.kind == TypeRef::Kind::Any) {
+                return (isConst ? "const void* " : "void* ");
+            }
             return "QBX::ArrayView<" + (isConst ? std::string("const ") : std::string{}) + elemType.CppTypeName() + ">& ";
+        }
+        if (type.kind == TypeRef::Kind::Any) {
+            return (isConst ? std::string("const void* ") : std::string("void* "));
         }
         return (isConst ? std::string("const ") : std::string{}) + type.CppTypeName() + (byVal ? " " : "& ");
     }
@@ -8488,13 +8501,23 @@ namespace QBC {
     inline std::string CodeGenerator::ByRefTempType(const TypeRef &type, bool isArray, bool isConst) const {
         if (isArray) {
             const TypeRef &elemType = (type.IsArray() && type.elementType) ? *type.elementType : type;
+            if (elemType.kind == TypeRef::Kind::Any) {
+                return (isConst ? "const void*" : "void*");
+            }
             return "QBX::ArrayView<" + (isConst ? std::string("const ") : std::string{}) + elemType.CppTypeName() + ">";
+        }
+        if (type.kind == TypeRef::Kind::Any) {
+            return (isConst ? "const void*" : "void*");
         }
         return (isConst ? std::string("const ") : std::string{}) + type.CppTypeName();
     }
 
     inline bool CodeGenerator::RequiresByRefTemp(const ParamDecl &param, const Expr *arg) const {
         if (param.byVal || !arg) {
+            return false;
+        }
+
+        if (param.type.kind == TypeRef::Kind::Any) {
             return false;
         }
 
@@ -8539,6 +8562,41 @@ namespace QBC {
         }
         if (!arg) {
             return "";
+        }
+
+        if (param.type.kind == TypeRef::Kind::Any) {
+            if (param.isArray || (arg && (IsArrayReference(*arg) || (arg->type && arg->type->IsArray())))) {
+                return GenExternalArrayArg(*arg, param.isConst);
+            }
+            if (arg && arg->type && arg->type->IsString()) {
+                bool argIsLvalue = IsAssignableExpr(*arg);
+                if (argIsLvalue) {
+                    std::string dataExpr = GenExpr(*arg) + ".Data()";
+                    if (param.isConst) {
+                        return "static_cast<const void*>(" + dataExpr + ")";
+                    }
+                    return "const_cast<void*>(static_cast<const void*>(" + dataExpr + "))";
+                }
+                std::string tempName = "__qbx_ext_str_" + std::to_string(++tempCounter);
+                tempDecl = "QBX::DString " + tempName + " = " + GenExpr(*arg) + ";";
+                if (param.isConst) {
+                    return "static_cast<const void*>(" + tempName + ".Data())";
+                }
+                return "const_cast<void*>(static_cast<const void*>(" + tempName + ".Data()))";
+            }
+            if (arg && IsAssignableExpr(*arg)) {
+                if (param.isConst) {
+                    return "static_cast<const void*>(&(" + GenExpr(*arg) + "))";
+                }
+                return "const_cast<void*>(static_cast<const void*>(&(" + GenExpr(*arg) + ")))";
+            }
+            std::string tempName = "__qbc_any_tmp_" + std::to_string(++tempCounter);
+            std::string tempType = (arg && arg->type) ? arg->type->CppTypeName() : "int32_t";
+            tempDecl = tempType + " " + tempName + " = " + GenExpr(*arg) + ";";
+            if (param.isConst) {
+                return "static_cast<const void*>(&" + tempName + ")";
+            }
+            return "const_cast<void*>(static_cast<const void*>(&" + tempName + "))";
         }
 
         if (isExternal && param.type.IsString()) {

@@ -1,0 +1,2 @@
+err_declare_any_primitive.bas:8:13: error: Parameter 'x' declared AS ANY can only accept a User-Defined Type (UDT) argument; using a primitive type with AS ANY is not permitted in BASIC procedure declarations
+err_declare_any_primitive.bas:6:13: error: Parameter 'x' of 'DOSOMETHING' is declared AS ANY but was never called with a User-Defined Type (UDT) argument in this translation unit; AS ANY is only permitted for UDT parameters in BASIC procedure declarations
